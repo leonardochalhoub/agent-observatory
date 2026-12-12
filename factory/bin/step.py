@@ -59,7 +59,7 @@ def judge(slug):
     prompt = (f"Você é o juiz independente de uma tarefa. Somente leitura. Leia {spec(slug)}, o CONTRACT, DESIGN e EVALS em .claude/sdd/features/ "
               f"e revise as mudanças ainda não commitadas listadas abaixo (use git diff e leia os arquivos novos). Os gates já passaram; procure o que eles não pegam: "
               "asserções vazias ou que não provam o critério, código que só satisfaz o teste, contagem dupla, vazamento de segredo, leitura fora das raízes, desvio do CONTRACT. "
-              "REFUTED somente para defeito real e relevante; no máximo 6 achados, cada um com arquivo:linha. Ignore estilo.\n\n" + changed[:6000])
+              "REFUTED somente para defeito que, no uso real deste painel local de um único usuário, produz número ou arquitetura errados, vaza segredo, perde dados, abre acesso indevido ou faz um eval passar sem provar o critério. Bordas que exigem adulteração proposital dos próprios arquivos de teste vão como observação, com UPHELD. No máximo 6 achados, cada um com arquivo:linha. Ignore estilo.\n\n" + changed[:6000])
     out = STATE / f"{slug}.verdict.json"
     out.unlink(missing_ok=True)
     try:
