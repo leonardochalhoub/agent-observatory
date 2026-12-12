@@ -1,0 +1,35 @@
+{
+  "name": "agent-observatory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev -H 127.0.0.1 -p ${PORT:-4317}",
+    "start": "NEXT_TELEMETRY_DISABLED=1 next start -H 127.0.0.1 -p ${PORT:-4317}",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build",
+    "typecheck": "tsc --noEmit",
+    "test": "NEXT_TELEMETRY_DISABLED=1 vitest run",
+    "e2e": "NEXT_TELEMETRY_DISABLED=1 playwright test",
+    "ingest": "tsx scripts/ingest.ts",
+    "reconcile": "tsx scripts/reconcile.ts"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "3.1.5",
+    "@xyflow/react": "13.1.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.11.3",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "25.9.13",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}
