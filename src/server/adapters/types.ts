@@ -1,0 +1,95 @@
+import { createHash } from "node:crypto";
+import { readdirSync, realpathSync, statSync, type Dirent } from "node:fs";
+import { join, sep } from "node:path";
+import type { Config } from "../config";
+import type { Db } from "../db";
+import type { Provider, Tokens } from "../types";
+
+export type Row =
+  | {
+      kind: "run";
+      externalId: string;
+      project?: string;
+      startedAt?: string | null;
+      endedAt?: string | null;
+      runKind?: "main" | "subagent" | "bot" | "fabrica_role";
+      role?: string;
+      name?: string;
+      title?: string;
+      cwd?: string;
+      branch?: string;
+      taskId?: string;
+      parentExternalId?: string;
+      toolUseId?: string;
+      billing?: "subscription" | "api";
+      /** null limpa o resultado anterior */
+      outcome?: "done" | "failed" | null;
+      inferred?: boolean;
+    }
+  | { kind: "usage"; runExternalId: string; callId: string; provider: Provider; model: string | null; at: string | null; tokens: Tokens; speed?: string | null; geo?: string | null }
+  | { kind: "event"; runExternalId: string; type: string; name?: string | null; body: string; at?: string | null; key: string; ref?: string | null; error?: boolean }
+  | { kind: "decision"; runExternalId: string; who: string; what: string; why: string | null; evidenceRef: string; at: string | null; taskId: string; line?: number }
+  | { kind: "edge"; from: string; to: string; edge: "spawn" | "participated"; evidence: string; inferred: boolean }
+  | { kind: "cost"; runExternalId: string; model: string; costUsd: number | null; input: number | null; output: number | null; cacheWrite: number | null; cacheRead: number | null }
+  | { kind: "drop-fallback"; runExternalId: string }
+  | { kind: "ignored"; reason: string }
+  | { kind: "issue"; reason: string };
+
+export interface ParseCtx {
+  path: string;
+  line: number;
+  db: Db;
+  config: Config;
+  /** memória por arquivo, persistida junto do cursor */
+  state: Record<string, any>;
+}
+
+export interface SourceAdapter {
+  id: string;
+  files(config: Config): Iterable<string> | AsyncIterable<string>;
+  parseLine(line: string, ctx: ParseCtx): Row[];
+  /** arquivo lido inteiro (md, json) em vez de linha a linha */
+  whole?(path: string): boolean;
+  /** dados de um arquivo vizinho, relidos quando o principal é lido */
+  sidecar?(path: string, config: Config): Row[];
+}
+
+export const sha = (s: string) => createHash("sha1").update(s).digest("hex");
+export const text = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
+export const count = (v: unknown): number | null => (Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : null);
+export const obj = (v: unknown): Record<string, any> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, any>) : {});
+export const taskIdIn = (s: string | undefined) => s?.match(/T-\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*/)?.[0];
+
+/** ISO UTC com milissegundos; sem fuso ou inválido não é um instante. */
+export function instant(v: unknown): string | null {
+  if (typeof v !== "string" || !/T.*(Z|[+-]\d{2}:?\d{2})$/.test(v)) return null;
+  const t = Date.parse(v);
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+}
+
+const entries = (dir: string): Dirent[] => {
+  try {
+    return readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return []; // raiz ausente
+  }
+};
+
+/** Subpastas de verdade: symlink de pasta nunca é seguido. */
+export const dirs = (dir: string) => entries(dir).filter((e) => e.isDirectory()).map((e) => join(dir, e.name));
+
+/** Arquivos que casam com `name` e cujo realpath continua dentro de `root`. */
+export function filesIn(dir: string, root: string, name: RegExp): string[] {
+  return entries(dir)
+    .filter((e) => (e.isFile() || e.isSymbolicLink()) && name.test(e.name))
+    .map((e) => join(dir, e.name))
+    .filter((p) => inside(p, root));
+}
+
+export function inside(path: string, root: string): boolean {
+  try {
+    return realpathSync(path).startsWith(realpathSync(root) + sep) && statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}

@@ -1,0 +1,70 @@
+import { chmodSync, closeSync, mkdirSync, openSync } from "node:fs";
+import { dirname } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS run (
+  id INTEGER PRIMARY KEY, external_id TEXT NOT NULL UNIQUE, source TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'main', name TEXT, title TEXT, role TEXT, project TEXT NOT NULL DEFAULT '',
+  cwd TEXT, branch TEXT, task_id TEXT, parent_ext TEXT, tool_use_id TEXT,
+  billing TEXT NOT NULL DEFAULT 'unknown', observed_billing TEXT,
+  started_at TEXT, ended_at TEXT, start_path TEXT, start_line INTEGER, start_read_at TEXT, end_path TEXT, end_line INTEGER, end_read_at TEXT,
+  outcome TEXT, inferred INTEGER NOT NULL DEFAULT 1,
+  src_path TEXT, src_line INTEGER, read_at TEXT, mtime REAL, origin_removed INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS event (
+  id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL, ts TEXT, type TEXT NOT NULL, name TEXT, body TEXT,
+  truncated INTEGER NOT NULL DEFAULT 0, ref TEXT, error INTEGER NOT NULL DEFAULT 0,
+  mark TEXT, -- prova de criação lida do corpo inteiro, antes do corte
+  src_path TEXT NOT NULL, src_line INTEGER NOT NULL, read_at TEXT NOT NULL, key TEXT NOT NULL UNIQUE);
+CREATE INDEX IF NOT EXISTS event_run ON event(run_id);
+CREATE INDEX IF NOT EXISTS event_ref ON event(ref);
+CREATE TABLE IF NOT EXISTS usage (
+  id INTEGER PRIMARY KEY, source TEXT NOT NULL, message_id TEXT NOT NULL, run_id INTEGER NOT NULL, ts TEXT,
+  provider TEXT NOT NULL, model TEXT, input INTEGER, output INTEGER, cache_write_short INTEGER,
+  cache_write_long INTEGER, cache_read INTEGER, reasoning INTEGER, speed TEXT, geo TEXT,
+  src_path TEXT NOT NULL, src_line INTEGER NOT NULL, read_at TEXT NOT NULL,
+  origins TEXT NOT NULL, -- por campo: [arquivo, linha, lido em]; linha negativa = já não está lá
+  UNIQUE (source, message_id));
+CREATE INDEX IF NOT EXISTS usage_run ON usage(run_id);
+CREATE INDEX IF NOT EXISTS usage_ts ON usage(ts);
+CREATE TABLE IF NOT EXISTS decision (
+  id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL, task_id TEXT, who TEXT NOT NULL, what TEXT NOT NULL, why TEXT,
+  evidence_ref TEXT NOT NULL, ts TEXT, src_path TEXT NOT NULL, src_line INTEGER NOT NULL, read_at TEXT NOT NULL,
+  key TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS edge (
+  from_id INTEGER NOT NULL, to_id INTEGER NOT NULL, kind TEXT NOT NULL, evidence TEXT NOT NULL,
+  inferred INTEGER NOT NULL, origin TEXT NOT NULL, origin_removed INTEGER NOT NULL DEFAULT 0, UNIQUE (from_id, to_id, kind));
+CREATE TABLE IF NOT EXISTS cost_state (
+  run_id INTEGER NOT NULL, model TEXT NOT NULL, input INTEGER, output INTEGER, cache_write INTEGER, cache_read INTEGER,
+  cost_usd REAL, src_path TEXT NOT NULL, src_line INTEGER NOT NULL, UNIQUE (run_id, model));
+CREATE TABLE IF NOT EXISTS cursor (
+  path TEXT PRIMARY KEY, inode INTEGER, size INTEGER, mtime REAL, offset INTEGER NOT NULL, line INTEGER NOT NULL,
+  state TEXT NOT NULL, updated_at TEXT NOT NULL, removed INTEGER NOT NULL DEFAULT 0,
+  tail TEXT NOT NULL DEFAULT '', side TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS ingest_issue (
+  path TEXT NOT NULL, line INTEGER NOT NULL, reason TEXT NOT NULL, ignored INTEGER NOT NULL, UNIQUE (path, line));
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+PRAGMA user_version = 1;
+`;
+
+export interface Db {
+  raw: DatabaseSync;
+  close(): void;
+}
+
+/** `readOnly` não cria nem altera nada (reconciliação). */
+export function openDb(path: string, { readOnly = false } = {}): Db {
+  if (!readOnly) {
+    // o banco guarda conteúdo redigido, ainda sensível: 0600 (o WAL herda o modo)
+    mkdirSync(dirname(path), { recursive: true });
+    closeSync(openSync(path, "a", 0o600));
+    chmodSync(path, 0o600);
+  }
+  const raw = new DatabaseSync(path, { readOnly });
+  raw.exec("PRAGMA busy_timeout = 5000");
+  if (!readOnly) {
+    raw.exec("PRAGMA journal_mode = WAL");
+    raw.exec(SCHEMA);
+  }
+  return { raw, close: () => raw.close() };
+}
