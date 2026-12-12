@@ -134,3 +134,4 @@ Textos fixos: "Equivalente em API (estimativa)", "não é cobrança", "Não regi
 - O relatório de reconciliação tem também `checked: [{externalId, source, app, reference, diff}]` com todas as comparações externas (`diff` = |app − reference|); `external` é o subconjunto com diff ≠ 0. O DOM de F-CODEX é provado pelos e2e (E-SEC-3).
 - `Metric.agents` = número de execuções distintas cujas chamadas entram na métrica. Reconciliação sem divergência sai com código 0 e `ok: true`; com divergência só externa, idem, e `external` não vazio.
 - Precisão de P19 (a redação "em qualquer língua" era inexequível): servidor e reconciliação rodam com `LC_ALL=C` nos evals; erro de permissão = código de saída ≠ esperado ou EACCES, EPERM, EROFS, PermissionError, "permission denied", "read-only file system", "operation not permitted", sem diferenciar caixa.
+- `Metric.startedAt`, `endedAt` e `durationMs` derivam das chamadas: sem chamada (nós da Fábrica sem sessão), os três são `null`.

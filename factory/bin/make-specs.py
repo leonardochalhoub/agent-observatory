@@ -55,6 +55,12 @@ TASKS = [
    "P20 métricas own e subtree de TODOS os nós de cada árvore conferidas, inclusive nós intermediários vistos a partir de uma raiz acima. "
    "P1 a P15 do spec v3 (em tasks/parked/) já foram provadas; refute sobre elas só por regressão"},
   [("eval_1","B-1","node factory/gates/coverage.mjs server && ! npx vitest run >/dev/null 2>&1")]),
+ ("evals-servidor-v5", "XS", ["fixtures-oraculo-v3"], "Horários dos nós sem chamada nos evals de árvore (substitui v4, esgotada)",
+  ["tests/unit/","tests/integration/"],
+  {"B-1":"Lista fechada de propriedades: "
+   "P21 em own e subtree de TODO nó de toda árvore, startedAt, endedAt e durationMs são conferidos sem verificação condicional: nó ou subárvore sem chamada (nós da Fábrica, sem sessão em expected) exige os três iguais a null. "
+   "P1 a P20 das specs v3 e v4 (em tasks/parked/) já foram provadas; refute sobre elas só por regressão"},
+  [("eval_1","B-1","node factory/gates/coverage.mjs server && ! npx vitest run >/dev/null 2>&1")]),
  ("evals-e2e", "M", ["fixtures-oraculo-v3"], "Escrever os evals de navegador antes da interface",
   ["tests/e2e/"],
   {"B-1":"Lista fechada de propriedades: "
@@ -65,7 +71,7 @@ TASKS = [
    "P5 conteúdo hostil e segredos verificados no DOM, no HTML e no payload, sem requisição fora da origem. "
    "P6 nenhum teste passa com página vazia ou sem o elemento que verifica (assere presença antes de ausência). P7 sem skip, todo, only ou espera cega como única sincronização"},
   [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
- ("nucleo-puro", "M", ["evals-servidor-v4"], "Implementar redação, períodos, preços, tipos e configuração",
+ ("nucleo-puro", "M", ["evals-servidor-v5"], "Implementar redação, períodos, preços, tipos e configuração",
   ["src/server/redact.ts","src/server/pricing.ts","src/server/config.ts","src/server/types.ts","src/lib/"],
   {"B-1":"GIVEN os evals de redação, período e preço WHEN os módulos puros são implementados THEN passam"},
   [("eval_1","B-1",vt("tests/unit/redact.spec.ts","tests/unit/period.spec.ts","tests/unit/pricing.spec.ts")),
