@@ -131,7 +131,16 @@ TASKS = [
    "Os demais itens das specs anteriores já foram revisados; refute sobre eles só por regressão"},
   [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
    ("eval_2","B-1","npm run typecheck")]),
- ("servidor", "M", ["nucleo-dados-v3"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
+ ("nucleo-dados-v4", "S", ["evals-servidor-v5","evals-e2e-v5"], "Três provas restantes do núcleo de dados (substitui v3, esgotada)",
+  ["src/server/","src/lib/","scripts/","tests/unit/"],
+  {"B-1":"Lista fechada de propriedades, cada uma provada em tests/unit/dados.spec.ts (testes dos outros arquivos não mudam): "
+   "G1 a detecção de `codex exec` falha fechada: só conta a invocação cuja execução é certa na leitura estática (sequência por ; nova linha, pipe ou &, subshell, substituição, bash -c, prefixos env/timeout/nohup/nice/npx, e depois de && somente se todos os anteriores da cadeia forem cd, export, mkdir, true ou atribuição). Depois de ||, dentro de if, while, until, for, case, função ou grupo { }, inclusive em substituição aninhada ali, não conta, mesmo que na prática rodasse. "
+   "G2 se a saída da ferramenta traz mais ids de sessões Codex iniciadas na janela do que invocações contadas, nenhuma aresta nasce dela (ambíguo não atribui); painel e reconcile concordam em G1 e G2. "
+   "G3 o readAt de um registro só é preservado numa releitura se o conteúdo citado é o mesmo: lição ou decisão editada na mesma linha ganha o horário da leitura nova, e a intacta mantém o antigo. "
+   "F1, F3, F4 e os casos de F5 do spec v3, além das specs anteriores, já foram revisados; refute sobre eles só por regressão"},
+  [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
+   ("eval_2","B-1","npm run typecheck")]),
+ ("servidor", "M", ["nucleo-dados-v4"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
   ["src/middleware.ts","src/app/api/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts"],
   {"B-1":"GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam"},
   [("eval_1","B-1","npm run build && npx vitest run")]),
