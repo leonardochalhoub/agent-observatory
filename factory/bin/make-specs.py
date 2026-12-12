@@ -82,6 +82,14 @@ TASKS = [
    "P13 E-ARCH confere a direção desenhada de cada traço (início no card de origem, ponta no card de destino), sem ordenar extremos. "
    "P1 a P7 da spec evals-e2e (em tasks/parked/) já foram provadas no restante; refute sobre elas só por regressão"},
   [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
+ ("evals-e2e-v3", "XS", ["fixtures-oraculo-v3"], "Três lacunas restantes dos evals de navegador (substitui evals-e2e-v2, esgotada)",
+  ["tests/e2e/"],
+  {"B-1":"Lista fechada de propriedades: "
+   "P14 E-PROV varre também o painel de procedência: métrica ali fora de data-metric reprova; isentos só arquivo:linha, a linha Regra:, o horário Lido em: e o conteúdo original da fonte. "
+   "P15 msg_d2 no detalhe: input, cache_write, cache_write_short, cache_write_long, cache_read e todo campo ausente exigem, cada um no próprio elemento, texto sem dado. "
+   "P16 E-ARCH exige que a ponta do traço seja pintada (fill ou stroke computados diferentes de none, opacidade maior que zero, tamanho do marker maior que zero). "
+   "P1 a P13 das specs anteriores (em tasks/parked/) já foram provadas no restante; refute sobre elas só por regressão"},
+  [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
  ("nucleo-puro", "M", ["evals-servidor-v5"], "Implementar redação, períodos, preços, tipos e configuração",
   ["src/server/redact.ts","src/server/pricing.ts","src/server/config.ts","src/server/types.ts","src/lib/"],
   {"B-1":"GIVEN os evals de redação, período e preço WHEN os módulos puros são implementados THEN passam"},
@@ -101,7 +109,7 @@ TASKS = [
   ["src/middleware.ts","src/app/api/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts"],
   {"B-1":"GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam"},
   [("eval_1","B-1","npm run build && npx vitest run")]),
- ("tela-execucoes", "L", ["servidor","evals-e2e-v2"], "Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo",
+ ("tela-execucoes", "L", ["servidor","evals-e2e-v3"], "Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo",
   ["src/app/","src/components/"],
   {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e da tela de execuções rodam THEN passam"},
   [("eval_1","B-1","npm run typecheck && npm run build && npx playwright test --grep-invert 'E-FIN|E-DOC'")]),
