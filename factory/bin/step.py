@@ -3,6 +3,7 @@
   step.py start  <slug>                      gera e assina o spec, commita e emite o handoff
   step.py finish <slug> --agent <id> [--note T] [--human N]
                                              gates (taskspec accept) -> juiz Codex -> ledger -> commit se aceito
+      --base <sha>                           julga também o que já foi commitado como wip desde <sha>
 """
 import argparse, datetime, glob, json, os, pathlib, shutil, subprocess, sys
 from zoneinfo import ZoneInfo
@@ -49,15 +50,19 @@ def agent_tokens(agent_id):
     keys = {"input": "input_tokens", "output": "output_tokens", "cache_write": "cache_creation_input_tokens", "cache_read": "cache_read_input_tokens"}
     return {k: sum(u.get(v) or 0 for u in usage.values()) for k, v in keys.items()}, model
 
-def judge(slug):
+def judge(slug, base=None):
     """Codex, somente leitura. Devolve (verify, achados, tokens, modelo)."""
     schema = STATE / "verdict.schema.json"
     schema.write_text(json.dumps({"type": "object", "additionalProperties": False, "required": ["verdict", "findings"], "properties": {
         "verdict": {"type": "string", "enum": ["UPHELD", "REFUTED"]},
         "findings": {"type": "array", "items": {"type": "string"}}}}))
     changed = sh("git", "status", "--porcelain", "--untracked-files=all").stdout
+    scope = "as mudanças ainda não commitadas listadas abaixo (use git diff e leia os arquivos novos)"
+    if base:
+        changed = sh("git", "diff", "--name-status", base, "--", "src", "scripts", "tests", "package.json", "README.md").stdout + changed
+        scope = f"as mudanças desde o commit {base} listadas abaixo, commitadas como wip e ainda não aceitas, mais o que não foi commitado (use git diff {base} e leia os arquivos novos)"
     prompt = (f"Você é o juiz independente de uma tarefa. Somente leitura. Leia {spec(slug)}, o CONTRACT, DESIGN e EVALS em .claude/sdd/features/ "
-              f"e revise as mudanças ainda não commitadas listadas abaixo (use git diff e leia os arquivos novos). Os gates já passaram; procure o que eles não pegam: "
+              f"e revise {scope}. Os gates já passaram; procure o que eles não pegam: "
               "asserções vazias ou que não provam o critério, código que só satisfaz o teste, contagem dupla, vazamento de segredo, leitura fora das raízes, desvio do CONTRACT. "
               "Se o spec tiver uma 'Lista fechada de propriedades', julgue contra ela: refute se alguma propriedade não for provada, citando o número; uma lacuna real fora da lista também refuta e deve começar com LACUNA-NOVA. REFUTED somente para defeito que, no uso real deste painel local de um único usuário, produz número ou arquitetura errados, vaza segredo, perde dados, abre acesso indevido ou faz um eval passar sem provar o critério. Bordas que exigem adulteração proposital dos próprios arquivos de teste vão como observação, com UPHELD. No máximo 6 achados, cada um com arquivo:linha. Ignore estilo.\n\n" + changed[:6000])
     out = STATE / f"{slug}.verdict.json"
@@ -77,12 +82,12 @@ def judge(slug):
             tokens = {"input_total": u.get("input_tokens"), "cached_input": u.get("cached_input_tokens"), "output": u.get("output_tokens")}
     return v["verdict"], v["findings"], tokens, "codex"
 
-def finish(slug, agent, note, human):
+def finish(slug, agent, note, human, base, executor, model_name):
     st_path = STATE / f"{slug}.json"
     st = json.loads(st_path.read_text())
     st["passes"] += 1
     st["human"] += human
-    tokens, model = agent_tokens(agent) if agent else (None, None)
+    tokens, model = agent_tokens(agent) if agent else (None, model_name)
     # o handoff é reemitido sobre o HEAD atual: commits do supervisor (ledger) não contam no raio da tarefa
     commit(f"factory: supervisor antes do aceite de {slug}", ["factory", ".claude/sdd", "tasks/.plans", "tasks/_metrics.jsonl", "tasks/_state.yaml"])
     h = sh("taskspec", "handoff", spec(slug), "--backend", "claude", "--out", str(STATE / f"{slug}.handoff.json"), "--force")
@@ -91,14 +96,14 @@ def finish(slug, agent, note, human):
     gates_ok = acc.returncode == 0
     (STATE / f"{slug}.accept.log").write_text(acc.stdout + acc.stderr)
     verify, findings, jtok, jmodel = ("SKIPPED", [], None, None)
-    if gates_ok: verify, findings, jtok, jmodel = judge(slug)
+    if gates_ok: verify, findings, jtok, jmodel = judge(slug, base)
     accepted = gates_ok and verify == "UPHELD"
     state = "SETTLED" if accepted else ("EXHAUSTED" if st["passes"] >= MAX_ATTEMPTS else "BLOCKED")
     ended = now()
     prev = {"fixtures-oraculo-v2": "fixtures-oraculo", "fixtures-oraculo-v3": "fixtures-oraculo-v2"}.get(slug)
     m = __import__("re").match(r"(.*)-v(\d+)$", slug)
     if m and not prev: prev = m[1] if m[2] == "2" else f"{m[1]}-v{int(m[2])-1}"
-    row = {"supersedes": prev, "task": slug, "task_id": f"T-20261212-{slug}", "executor": "claude-subagent", "agent_id": agent, "model": model,
+    row = {"supersedes": prev, "task": slug, "task_id": f"T-20261212-{slug}", "executor": executor, "agent_id": agent, "model": model,
            "judge": jmodel, "state": state, "verify": verify, "gates": "pass" if gates_ok else "fail", "accepted": accepted,
            "accepted_by": "gates+juiz" if accepted else None,
            "passes": st["passes"], "started_at": st.get("attempt_started_at") or st["started_at"], "ended_at": ended,
@@ -112,7 +117,7 @@ def finish(slug, agent, note, human):
     if accepted:
         pathlib.Path("tasks/done").mkdir(exist_ok=True)
         shutil.move(spec(slug), f"tasks/done/T-20261212-{slug}.md")
-        commit(f"feat: {slug} (aceita pela fábrica, juiz {verify})", ["."])
+        commit(f"feat: {slug} (aceita pela fábrica, juiz {verify})", [".", ":(exclude).claude/agents"])
     else:
         sh("git", "checkout", "--", spec(slug))  # desfaz o carimbo accepted: o juiz recusou
         shutil.rmtree(f".taskspec/acceptance/T-20261212-{slug}", ignore_errors=True)
@@ -120,6 +125,6 @@ def finish(slug, agent, note, human):
 
 p = argparse.ArgumentParser()
 p.add_argument("cmd", choices=["start", "finish"]); p.add_argument("slug")
-p.add_argument("--agent"); p.add_argument("--note", default=""); p.add_argument("--human", type=int, default=0)
+p.add_argument("--agent"); p.add_argument("--base"); p.add_argument("--executor", default="claude-subagent"); p.add_argument("--model"); p.add_argument("--note", default=""); p.add_argument("--human", type=int, default=0)
 a = p.parse_args()
-start(a.slug) if a.cmd == "start" else finish(a.slug, a.agent, a.note, a.human)
+start(a.slug) if a.cmd == "start" else finish(a.slug, a.agent, a.note, a.human, a.base, a.executor, a.model)
