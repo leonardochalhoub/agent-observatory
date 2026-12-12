@@ -1,0 +1,216 @@
+"""Gera os Task-Specs (format v3) a partir de uma tabela única. Fonte: este arquivo."""
+import datetime, pathlib, textwrap
+
+COMMON = [".claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md", ".claude/sdd/features/DESIGN_AGENT_OBSERVATORY.md", ".claude/sdd/features/EVALS_AGENT_OBSERVATORY.md"]
+def vt(*files): return "npx vitest run " + " ".join(files)
+
+TASKS = [
+ ("harness", "M", [], "Montar o esqueleto Next.js, TypeScript, vitest, Playwright e as configurações",
+  ["package.json","package-lock.json","tsconfig.json","next.config.ts","vitest.config.ts","playwright.config.ts","next-env.d.ts","config/observatory.json","config/prices.json",".gitignore","src/app/layout.tsx","src/app/page.tsx"],
+  {"B-1":"GIVEN o repo sem código WHEN as dependências são instaladas THEN `npm run typecheck` e `npm run build` terminam com 0, e `dev` e `start` escutam só em 127.0.0.1",
+   "B-2":"GIVEN os preços do DESIGN WHEN `config/prices.json` é lido THEN segue o formato do CONTRACT e os valores batem com as tabelas"},
+  [("eval_1","B-1","npm run typecheck && npm run build && node -e 'const s=require(\"./package.json\").scripts; for (const k of [\"dev\",\"start\"]) if(!s[k].includes(\"-H 127.0.0.1\")) process.exit(1)'"),
+   ("eval_2","B-2","node factory/gates/prices.mjs")]),
+ ("fixtures-oraculo", "M", ["harness"], "Gerar fixtures sintéticas, expected.json à mão e o segundo leitor independente",
+  ["tests/fixtures/","tests/oracle/"],
+  {"B-1":"GIVEN um diretório vazio WHEN `node tests/fixtures/make.ts <dir>` roda THEN cria as fontes sintéticas de todos os cenários F-* do plano de evals",
+   "B-2":"GIVEN as fixtures WHEN `tests/oracle/reconcile.py` roda THEN o resultado é igual ao `expected.json` escrito à mão, sem importar nada de src/"},
+  [("eval_1","B-1, B-2","python factory/gates/oracle.py")]),
+ ("evals-servidor", "M", ["fixtures-oraculo"], "Escrever os evals unitários e de integração antes do código",
+  ["tests/unit/","tests/integration/"],
+  {"B-1":"GIVEN o plano de evals WHEN os testes são escritos THEN cada eval não visual aparece no título de um teste, com as asserções do critério",
+   "B-2":"GIVEN que o código ainda não existe WHEN a suíte roda THEN falha (vermelho), nunca passa no vazio"},
+  [("eval_1","B-1","node factory/gates/coverage.mjs server"),("eval_2","B-2","! npx vitest run >/dev/null 2>&1")]),
+ ("evals-e2e", "M", ["fixtures-oraculo"], "Escrever os evals de navegador antes da interface",
+  ["tests/e2e/"],
+  {"B-1":"GIVEN o plano de evals WHEN os e2e são escritos THEN cada eval de tela aparece no título de um teste, usando os data-testid do CONTRACT"},
+  [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
+ ("nucleo-puro", "M", ["evals-servidor"], "Implementar redação, períodos, preços, tipos e configuração",
+  ["src/server/redact.ts","src/server/pricing.ts","src/server/config.ts","src/server/types.ts","src/lib/"],
+  {"B-1":"GIVEN os evals de redação, período e preço WHEN os módulos puros são implementados THEN passam"},
+  [("eval_1","B-1",vt("tests/unit/redact.spec.ts","tests/unit/period.spec.ts","tests/unit/pricing.spec.ts")),
+   ("eval_2","B-1","npm run typecheck")]),
+ ("ingestao", "L", ["nucleo-puro"], "Implementar banco e ingestão idempotente de Claude Code e Codex",
+  ["src/server/db.ts","src/server/ingest.ts","src/server/adapters/","scripts/ingest.ts"],
+  {"B-1":"GIVEN as fixtures WHEN são ingeridas, reingeridas e apagadas THEN os evals de ingestão, uso, Codex e adapter passam"},
+  [("eval_1","B-1",vt("tests/unit/ingest.spec.ts","tests/unit/usage.spec.ts","tests/unit/codex.spec.ts","tests/unit/adapter.spec.ts")),
+   ("eval_2","B-1","npm run typecheck")]),
+ ("metricas-fontes", "L", ["ingestao"], "Implementar métricas únicas, árvore, FinOps, procedência, Orca, Fábrica e reconciliação",
+  ["src/server/metrics.ts","src/server/adapters/","src/server/ingest.ts","src/server/db.ts","src/server/types.ts","scripts/reconcile.ts"],
+  {"B-1":"GIVEN o banco ingerido WHEN métricas, árvore e FinOps são consultados THEN conferem com o expected.json e com o oráculo"},
+  [("eval_1","B-1",vt("tests/unit","tests/integration/metrics.spec.ts","tests/integration/finops.spec.ts","tests/integration/oracle.spec.ts","tests/integration/orca.spec.ts")),
+   ("eval_2","B-1","npm run typecheck")]),
+ ("servidor", "M", ["metricas-fontes"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
+  ["src/middleware.ts","src/app/api/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts"],
+  {"B-1":"GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam"},
+  [("eval_1","B-1","npm run build && npx vitest run")]),
+ ("tela-execucoes", "L", ["servidor","evals-e2e"], "Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo",
+  ["src/app/","src/components/"],
+  {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e da tela de execuções rodam THEN passam"},
+  [("eval_1","B-1","npm run typecheck && npm run build && npx playwright test --grep-invert 'E-FIN|E-DOC'")]),
+ ("finops-docs", "M", ["tela-execucoes"], "Construir a aba FinOps, a tela de ingestão e o README",
+  ["src/app/","src/components/","README.md"],
+  {"B-1":"GIVEN as fixtures WHEN a suíte inteira roda THEN tudo passa e o README explica como rodar e o que muda antes de um deploy"},
+  [("eval_1","B-1","npm run typecheck && npm run build && npx vitest run && npx playwright test")]),
+]
+
+date = "20261212"
+def tid(slug): return f"T-{date}-{slug}"
+now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+import sys
+only = sys.argv[1:]
+for i,(slug,size,deps,title,paths,beh,evals) in enumerate(TASKS):
+    if only and slug not in only: continue
+    have = [p for p in paths if pathlib.Path(p).exists()]
+    new = [p for p in paths if not pathlib.Path(p).exists()]
+    lst = lambda xs: ("\n" + "\n".join("  - "+x for x in xs)) if xs else " []"
+    fm = f"""---
+id: {tid(slug)}
+title: "{title}"
+status: ready
+format_version: 3
+profile: standard
+effort: {size}
+budget_iterations: 3
+agent: claude
+parent: .claude/sdd/features/DESIGN_AGENT_OBSERVATORY.md
+depends_on: [{", ".join(tid(d) for d in deps)}]
+supersedes: (none)
+touches_paths:{lst(have)}
+creates_paths:{lst(new)}
+source_note: "Ordem {i+1}. Aprovado pelo dono em 2026-12-12."
+created: {now}
+tags: [v1]
+owner: owner
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: claude
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+---
+"""
+    funcs = "\n".join(f"# {n}: {b}\n{n}() {{\n  ( cd \"$(git rev-parse --show-toplevel)\" && {c} )\n}}\n" for n,b,c in evals)
+    card = "".join(f"""  - id: {n}
+    description: gate {n} de {slug}
+    runnable: bash
+    check_type: deterministic
+    verifies: [{b}]
+    terminal: true
+    expected_duration_sec: 300
+""" for n,b,c in evals)
+    body = f"""
+# "{title}"
+
+> **Why:** parte da v1 do agent-observatory, construída em fábrica com gates fora do executor.
+
+---
+
+## Goal
+
+{title}. Pronto quando o Exit Check passa e o juiz não refuta.
+
+---
+
+## Context
+
+Leia antes: {", ".join("`"+c+"`" for c in COMMON)}. O CONTRACT manda nas interfaces. Não leia nem escreva fora deste repo, salvo leitura de formato indicada no pedido. Nada de rede além do `npm`.
+
+---
+
+## Behavior
+
+{chr(10).join(f"- **{k}** — {v}" for k,v in beh.items())}
+
+---
+
+## Success Criteria
+
+```bash
+{funcs}```
+
+---
+
+## Validation Card
+
+```yaml
+success_criteria:
+{card}
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails, operations]
+  produce:
+    - code
+    - tests
+  required_tools: [git, bash, node]
+  timeout_minutes: 60
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit:
+    - pass
+    - fail
+    - retry_with_reason
+    - parked_with_context
+  backend_metadata:
+    model: sonnet
+    effort: low
+```
+
+---
+
+## Exit Check
+
+```bash
+{" && ".join(n for n,_,_ in evals)}
+```
+
+---
+
+## Rollback Plan
+
+Descartar as mudanças nos caminhos declarados (`git checkout`/remoção); não há dado migrado.
+
+---
+
+## Observability Hooks
+
+Uma linha em `factory/runs.jsonl` por tentativa.
+
+---
+
+## Anti-Patterns
+
+- **Não mude testes, gates, fixtures ou specs fora do seu escopo** — o gate perderia o sentido. Se um teste estiver errado, pare e explique.
+- **Não grave nem leia dados reais em fixtures** — só sintético.
+- **Não faça commit, push nem remoto** — o supervisor commita só o que for aceito.
+
+---
+
+## Do-Not-Touch
+
+- factory/, tasks/, .claude/, ~/caixa-forte-app, ~/.claude, ~/.codex, config do Orca
+
+---
+
+## Open Questions
+
+(none — this task is fully specified)
+"""
+    p = pathlib.Path("tasks")/f"{tid(slug)}.md"
+    p.write_text(fm+body, encoding="utf-8")

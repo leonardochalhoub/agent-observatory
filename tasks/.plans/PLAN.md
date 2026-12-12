@@ -1,0 +1,16 @@
+# Plano da fábrica: v1
+
+Specs geradas por `factory/bin/make-specs.py <slug>` logo antes do despacho (caminhos já existentes entram como `touches`). Aceitas vão para `tasks/done/`.
+
+| # | Task | Tam. | Depende de | Caminhos de escrita | Gates |
+|---|------|------|-----------|---------------------|-------|
+| 1 | harness: Montar o esqueleto Next.js, TypeScript, vitest, Playwright e as configurações | M | — | `package.json` `package-lock.json` `tsconfig.json` `next.config.ts` `vitest.config.ts` `playwright.config.ts` `next-env.d.ts` `config/observatory.json` `config/prices.json` `.gitignore` `src/app/layout.tsx` `src/app/page.tsx` | `npm run typecheck && npm run build && node -e 'const s=require("./package.json").scripts; for (const k of ["dev","start"]) if(!s[k].includes("-H 127.0.0.1")) process.exit(1)'`<br>`node factory/gates/prices.mjs` |
+| 2 | fixtures-oraculo: Gerar fixtures sintéticas, expected.json à mão e o segundo leitor independente | M | harness | `tests/fixtures/` `tests/oracle/` | `python factory/gates/oracle.py` |
+| 3 | evals-servidor: Escrever os evals unitários e de integração antes do código | M | fixtures-oraculo | `tests/unit/` `tests/integration/` | `node factory/gates/coverage.mjs server`<br>`! npx vitest run >/dev/null 2>&1` |
+| 4 | evals-e2e: Escrever os evals de navegador antes da interface | M | fixtures-oraculo | `tests/e2e/` | `node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null` |
+| 5 | nucleo-puro: Implementar redação, períodos, preços, tipos e configuração | M | evals-servidor | `src/server/redact.ts` `src/server/pricing.ts` `src/server/config.ts` `src/server/types.ts` `src/lib/` | `npx vitest run tests/unit/redact.spec.ts tests/unit/period.spec.ts tests/unit/pricing.spec.ts`<br>`npm run typecheck` |
+| 6 | ingestao: Implementar banco e ingestão idempotente de Claude Code e Codex | L | nucleo-puro | `src/server/db.ts` `src/server/ingest.ts` `src/server/adapters/` `scripts/ingest.ts` | `npx vitest run tests/unit/ingest.spec.ts tests/unit/usage.spec.ts tests/unit/codex.spec.ts tests/unit/adapter.spec.ts`<br>`npm run typecheck` |
+| 7 | metricas-fontes: Implementar métricas únicas, árvore, FinOps, procedência, Orca, Fábrica e reconciliação | L | ingestao | `src/server/metrics.ts` `src/server/adapters/` `src/server/ingest.ts` `src/server/db.ts` `src/server/types.ts` `scripts/reconcile.ts` | `npx vitest run tests/unit tests/integration/metrics.spec.ts tests/integration/finops.spec.ts tests/integration/oracle.spec.ts tests/integration/orca.spec.ts`<br>`npm run typecheck` |
+| 8 | servidor: Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos | M | metricas-fontes | `src/middleware.ts` `src/app/api/` `src/server/watch.ts` `src/server/runtime.ts` `src/instrumentation.ts` | `npm run build && npx vitest run` |
+| 9 | tela-execucoes: Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo | L | servidor, evals-e2e | `src/app/` `src/components/` | `npm run typecheck && npm run build && npx playwright test --grep-invert 'E-FIN\|E-DOC'` |
+| 10 | finops-docs: Construir a aba FinOps, a tela de ingestão e o README | M | tela-execucoes | `src/app/` `src/components/` `README.md` | `npm run typecheck && npm run build && npx vitest run && npx playwright test` |
