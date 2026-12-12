@@ -121,3 +121,9 @@ Textos fixos: "Equivalente em API (estimativa)", "não é cobrança", "Não regi
 
 `tests/fixtures/make.ts` exporta `makeFixtures(dir: string): { configPath: string; dir: string }` criando `claude/`, `codex/`, `fabrica/`, um stub `orca` executável e `observatory.json` apontando para eles, com os cenários de EVALS (nomes de projeto: `f-solo`, `f-sup`, `f-dirty`, `f-sec`, `f-xss`, `f-bill`, `f-time`, `f-tree`, `f-codex` no cwd). CLI: `node tests/fixtures/make.ts <dir>`. `tests/fixtures/expected.json` é escrito à mão: `{ sessions: { [externalId]: { project, calls, tokens:{input,output,cacheWriteShort,cacheWriteLong,cacheRead,total}, nanoUsd: number|null, missing, startedAt, endedAt } }, edges: [{from: externalId, to: externalId, kind}], totals: {...} }`.
 `tests/oracle/reconcile.py --config <observatory.json> [--json]` (stdlib, env `dev-env`, tabela de preços própria, nada de `src/`) imprime `{ sessions: { [externalId]: {calls, tokens, nanoUsd, missing, startedAt, endedAt, project} } }` com o mesmo formato. `npm run reconcile` roda o oráculo e compara com o banco, gravando `data/reconcile.json` (script em `scripts/reconcile.ts`).
+
+## Emendas do supervisor (durante a fábrica)
+
+- `ingestAll(db, config, adapters?: SourceAdapter[])`; `SourceAdapter { id: string; files(config): Iterable<string>|AsyncIterable<string>; parseLine(line, ctx: { path: string; line: number; db: Db }): Row[] }`; `Row = { kind: "run", externalId, project, startedAt } | { kind: "usage", runExternalId, callId, provider, model, at, tokens }` (os adapters internos podem produzir mais tipos).
+- `scripts/reconcile.ts` grava o relatório em `OBS_REPORT` (default `data/reconcile.json`): `{ ok, diffs: [{externalId, field, app, oracle}], external: [{externalId, source: "cost-state"|"codex-state", app, reference}] }`. Roda o oráculo com o `python3` do ambiente.
+- `observatory.json` aceita `codex_state: string|null` (gabarito externo; só a reconciliação lê, sobre uma cópia).
