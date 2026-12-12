@@ -110,7 +110,7 @@ TASKS = [
  ("nucleo-dados-v2", "M", ["evals-servidor-v5","evals-e2e-v5"], "Seis lacunas do núcleo de dados (substitui nucleo-dados, esgotada)",
   ["src/server/","src/lib/","scripts/"],
   {"B-1":"Lista fechada de propriedades: "
-   "D1 aresta de criação por pasta de bot só quando uma execução única estava ativa (início <= início do filho <= fim); ambíguo ou fora do intervalo não atribui; reconcile aplica a mesma regra. "
+   "D1 aresta de criação por pasta de bot só quando uma execução única estava ativa (início do pai <= início do filho <= fim do pai + 60 s de folga, pois o fim é o da última chamada registrada; vale para pasta de bot e worktree com várias execuções); ambíguo ou fora da janela não atribui; reconcile aplica a mesma regra. "
    "D2 quem tem criação comprovada (inclusive parentWorktreeId) não recebe participação; painel e reconcile concordam. "
    "D3 nós da Fábrica distintos por repositório, tarefa, papel e tentativa/agente. "
    "D4 chamada sem preço ou tokens ausentes nunca viram 0: ficam sem dado/parcial em métricas e reconcile. "

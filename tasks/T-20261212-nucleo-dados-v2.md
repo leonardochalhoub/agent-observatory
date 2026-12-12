@@ -16,7 +16,7 @@ touches_paths:
   - scripts/
 creates_paths: []
 source_note: "Ordem 16. Aprovado pelo dono em 2026-12-12."
-created: 2026-12-12T19:33:16Z
+created: 2026-12-12T19:40:40Z
 tags: [v1]
 owner: owner
 priority: P1
@@ -30,12 +30,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-12T19:34:19Z
+signed_off_at: 2026-12-12T19:41:41Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:3feb8c86ed4169e99d07871c7de587efe4079fd411e8989038feaf29928d5419
+signed_off_sig: hmac-sha256-v3:705d1b9b:57984a0de16572a2c32a977525820c065bf8801e73e0f9d40deb5e4d223c883a
 ---
 
 # "Seis lacunas do núcleo de dados (substitui nucleo-dados, esgotada)"
@@ -58,7 +58,7 @@ Leia antes: `.claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md`, `.claude/sdd/f
 
 ## Behavior
 
-- **B-1** — Lista fechada de propriedades: D1 aresta de criação por pasta de bot só quando uma execução única estava ativa (início <= início do filho <= fim); ambíguo ou fora do intervalo não atribui; reconcile aplica a mesma regra. D2 quem tem criação comprovada (inclusive parentWorktreeId) não recebe participação; painel e reconcile concordam. D3 nós da Fábrica distintos por repositório, tarefa, papel e tentativa/agente. D4 chamada sem preço ou tokens ausentes nunca viram 0: ficam sem dado/parcial em métricas e reconcile. D5 ingestStatus.linesRead é do ciclo. D6 read_at da procedência é o da leitura da linha citada. Os demais itens das specs anteriores já foram revisados; refute sobre eles só por regressão
+- **B-1** — Lista fechada de propriedades: D1 aresta de criação por pasta de bot só quando uma execução única estava ativa (início do pai <= início do filho <= fim do pai + 60 s de folga, pois o fim é o da última chamada registrada; vale para pasta de bot e worktree com várias execuções); ambíguo ou fora da janela não atribui; reconcile aplica a mesma regra. D2 quem tem criação comprovada (inclusive parentWorktreeId) não recebe participação; painel e reconcile concordam. D3 nós da Fábrica distintos por repositório, tarefa, papel e tentativa/agente. D4 chamada sem preço ou tokens ausentes nunca viram 0: ficam sem dado/parcial em métricas e reconcile. D5 ingestStatus.linesRead é do ciclo. D6 read_at da procedência é o da leitura da linha citada. Os demais itens das specs anteriores já foram revisados; refute sobre eles só por regressão
 
 ---
 
