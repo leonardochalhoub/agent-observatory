@@ -132,3 +132,4 @@ Textos fixos: "Equivalente em API (estimativa)", "não é cobrança", "Não regi
 - SSE (corrige desvio do contrato em relação ao DESIGN, Decision 6): `event: change`, `data: {"ts": ISO, "runIds": number[]}` com as execuções alteradas; sem mudança, nenhum evento com `runIds` não vazio.
 - Exigências dos evals: cada item de `external[]` do relatório tem `diff`; chats de bots viram runs `kind: "bot"`; CSP `script-src` só `'self'` e nonce; README cita os comandos `npm` e a autenticação exigida antes de deploy.
 - O relatório de reconciliação tem também `checked: [{externalId, source, app, reference, diff}]` com todas as comparações externas (`diff` = |app − reference|); `external` é o subconjunto com diff ≠ 0. O DOM de F-CODEX é provado pelos e2e (E-SEC-3).
+- `Metric.agents` = número de execuções distintas cujas chamadas entram na métrica. Reconciliação sem divergência sai com código 0 e `ok: true`; com divergência só externa, idem, e `external` não vazio.
