@@ -140,7 +140,18 @@ TASKS = [
    "F1, F3, F4 e os casos de F5 do spec v3, além das specs anteriores, já foram revisados; refute sobre eles só por regressão"},
   [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
    ("eval_2","B-1","npm run typecheck")]),
- ("servidor", "M", ["nucleo-dados-v4"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
+ ("nucleo-dados-v5", "S", ["evals-servidor-v5","evals-e2e-v5"], "Detector de codex exec com gramática mínima (substitui v4, esgotada)",
+  ["src/server/","src/lib/","scripts/","tests/unit/"],
+  {"B-1":"Lista fechada de propriedades, provada em tests/unit/dados.spec.ts: "
+   "H1 a detecção de `codex exec` é uma gramática mínima e falha fechada; perder uma aresta real é aceito, criar uma falsa não. Só conta a invocação no nível principal do comando: programa `codex` seguido de `exec` ou `e`, precedido no máximo por atribuições e pelos prefixos env, timeout, nohup e nice com as opções usuais. "
+   "Nada dentro de substituição, subshell, substituição de processo, aspas ou heredoc conta; bash -c, eval, xargs, npx, sudo e qualquer outro programa não são atravessados. "
+   "Ligações aceitas: ; nova linha | & e && somente se todos os anteriores da cadeia forem cd, export, mkdir, true ou atribuição sem substituição. O que vem depois de || (até o fim da lista), de exit, return ou exec não conta; depois de set -e, ; vale como &&. "
+   "if, while, until, for, select, case, função, { } ou alias em qualquer ponto zeram a contagem do comando inteiro. "
+   "O juiz só refuta H1 por comando em que a contagem seja maior que o número de `codex exec` que o bash de fato executaria, em forma plausível num transcript real; aresta perdida não refuta. "
+   "G2, G3, F1 a F5 e as specs anteriores já passaram; refute sobre eles só por regressão"},
+  [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
+   ("eval_2","B-1","npm run typecheck")]),
+ ("servidor", "M", ["nucleo-dados-v5"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
   ["src/middleware.ts","src/app/api/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts"],
   {"B-1":"GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam"},
   [("eval_1","B-1","npm run build && npx vitest run")]),
