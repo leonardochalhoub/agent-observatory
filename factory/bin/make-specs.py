@@ -45,6 +45,16 @@ TASKS = [
    "P10 E-CX-BAD confere as três chamadas inválidas uma a uma. P11 E-ORCA exige bot chats de cada bot. P12 E-PRICE-2 e E-CX-PRICE testam as fronteiras com cache empurrando o prompt. "
    "P13 E-RO cobre também a reconciliação. P14 E-HOST recusa Host e Origin locais diferentes entre si. P15 todo ID de `factory/gates/coverage.mjs` cumpre o critério da sua linha no plano de evals"},
   [("eval_1","B-1","node factory/gates/coverage.mjs server && ! npx vitest run >/dev/null 2>&1")]),
+ ("evals-servidor-v4", "XS", ["fixtures-oraculo-v3"], "Cinco propriedades restantes dos evals do servidor (substitui v3, esgotada)",
+  ["tests/unit/","tests/integration/"],
+  {"B-1":"Lista fechada de propriedades: "
+   "P16 E-CX-ORACLE exige em `checked` TODAS as sessões do state_5.sqlite, com app, reference e diff de cada uma. "
+   "P17 E-FIN-SUM confere, em cada um dos cinco períodos SEM filtro de projeto, o total contra valores declarados à mão. "
+   "P18 nenhuma linha de balde ou quebra com calls 0 pode ter tokens ou valor: confira antes de descartar (ou exija que não existam). "
+   "P19 E-RO falha se a reconciliação sair com código diferente do esperado ou imprimir erro de permissão em qualquer língua ou formato (Permission denied, EACCES, EPERM, EROFS, PermissionError). "
+   "P20 métricas own e subtree de TODOS os nós de cada árvore conferidas, inclusive nós intermediários vistos a partir de uma raiz acima. "
+   "P1 a P15 do spec v3 (em tasks/parked/) já foram provadas; refute sobre elas só por regressão"},
+  [("eval_1","B-1","node factory/gates/coverage.mjs server && ! npx vitest run >/dev/null 2>&1")]),
  ("evals-e2e", "M", ["fixtures-oraculo-v3"], "Escrever os evals de navegador antes da interface",
   ["tests/e2e/"],
   {"B-1":"Lista fechada de propriedades: "
@@ -55,7 +65,7 @@ TASKS = [
    "P5 conteúdo hostil e segredos verificados no DOM, no HTML e no payload, sem requisição fora da origem. "
    "P6 nenhum teste passa com página vazia ou sem o elemento que verifica (assere presença antes de ausência). P7 sem skip, todo, only ou espera cega como única sincronização"},
   [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
- ("nucleo-puro", "M", ["evals-servidor-v3"], "Implementar redação, períodos, preços, tipos e configuração",
+ ("nucleo-puro", "M", ["evals-servidor-v4"], "Implementar redação, períodos, preços, tipos e configuração",
   ["src/server/redact.ts","src/server/pricing.ts","src/server/config.ts","src/server/types.ts","src/lib/"],
   {"B-1":"GIVEN os evals de redação, período e preço WHEN os módulos puros são implementados THEN passam"},
   [("eval_1","B-1",vt("tests/unit/redact.spec.ts","tests/unit/period.spec.ts","tests/unit/pricing.spec.ts")),
