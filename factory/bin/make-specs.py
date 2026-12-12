@@ -108,7 +108,7 @@ TASKS = [
   [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
    ("eval_2","B-1","npm run typecheck")]),
  ("nucleo-dados-v2", "M", ["evals-servidor-v5","evals-e2e-v5"], "Seis lacunas do núcleo de dados (substitui nucleo-dados, esgotada)",
-  ["src/server/","src/lib/","scripts/"],
+  ["src/server/","src/lib/","scripts/","tests/unit/"],
   {"B-1":"Lista fechada de propriedades: "
    "D1 aresta de criação por pasta de bot só quando uma execução única estava ativa (início do pai <= início do filho <= fim do pai + 60 s de folga, pois o fim é o da última chamada registrada; vale para pasta de bot e worktree com várias execuções); ambíguo ou fora da janela não atribui; reconcile aplica a mesma regra. "
    "D2 quem tem criação comprovada (inclusive parentWorktreeId) não recebe participação; painel e reconcile concordam. "
@@ -116,6 +116,7 @@ TASKS = [
    "D4 chamada sem preço ou tokens ausentes nunca viram 0: ficam sem dado/parcial em métricas e reconcile. "
    "D5 ingestStatus.linesRead é do ciclo. "
    "D6 read_at da procedência é o da leitura da linha citada. "
+   "Cada propriedade D1 a D6 é provada por um teste novo em tests/unit/dados.spec.ts que falha sem a correção (testes existentes não mudam). "
    "Os demais itens das specs anteriores já foram revisados; refute sobre eles só por regressão"},
   [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
    ("eval_2","B-1","npm run typecheck")]),
