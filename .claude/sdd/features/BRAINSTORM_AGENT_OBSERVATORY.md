@@ -1,6 +1,6 @@
 # BRAINSTORM: Agent Observatory
 
-> Exploração antes dos requisitos. As perguntas abertas aguardam o dono; nada foi implementado.
+> Exploração antes dos requisitos. As perguntas foram decididas pelo dono; nada foi implementado.
 
 ## Metadata
 
@@ -9,7 +9,7 @@
 | **Feature** | AGENT_OBSERVATORY |
 | **Date** | 2026-12-12 |
 | **Author** | brainstorm-agent (Claude) |
-| **Status** | Approaches Identified (falta a confirmação do dono para "Ready for Define") |
+| **Status** | ✅ Complete (Defined) |
 
 ---
 
@@ -146,9 +146,9 @@ Modos de cobrança nunca são somados. Gráficos com `recharts`, como no caixa-f
 
 | Attribute | Value |
 |-----------|-------|
-| **Chosen** | Pendente (recomendada: A) |
-| **User Confirmation** | Aguardando |
-| **Reasoning** | — |
+| **Chosen** | Approach A |
+| **User Confirmation** | 2026-12-12, com os padrões P1 a P8 (dinheiro: preço oficial de API como valor principal, sem mensalidade) |
+| **Reasoning** | Histórico, FinOps e procedência sem tocar nas fontes |
 
 ---
 
@@ -179,12 +179,12 @@ Propostas, sujeitas à confirmação.
 
 ## Incremental Validations
 
-Nenhuma ainda: o dono responde pelo coordenador.
+O dono respondeu pelo coordenador.
 
 | Section | Presented | User Feedback | Adjusted? |
 |---------|-----------|---------------|-----------|
-| Abordagem e escopo | enviado | aguardando | — |
-| Confiança e FinOps | enviado | aguardando | — |
+| Abordagem e escopo | enviado | aprovado | Sim |
+| Confiança e FinOps | enviado | aprovado | Sim |
 
 ---
 
@@ -219,12 +219,12 @@ O dono não consegue ver, nem conferir, como seus agentes se organizam e o que c
 | Questions Asked | 8 abertas, 5 já respondidas |
 | Approaches Explored | 3 |
 | Features Removed (YAGNI) | 5 |
-| Validations Completed | 0 |
+| Validations Completed | 2 |
 
-`DEFINE`, `DESIGN` e `EVALS` desta pasta foram escritos antes deste pedido e são **rascunhos**: ainda não têm a aba FinOps nem os evals de fidedignidade, e serão conciliados depois das respostas.
+`DEFINE`, `DESIGN` e `EVALS` desta pasta já incorporam as respostas.
 
 ---
 
 ## Next Step
 
-**Depois das respostas:** `/define .claude/sdd/features/BRAINSTORM_AGENT_OBSERVATORY.md`
+**Feito:** `/define .claude/sdd/features/BRAINSTORM_AGENT_OBSERVATORY.md`

@@ -10,7 +10,7 @@
 | **Date** | 2026-12-12 |
 | **Author** | design-agent |
 | **DEFINE** | [DEFINE_AGENT_OBSERVATORY.md](./DEFINE_AGENT_OBSERVATORY.md) |
-| **Status** | Draft (rascunho anterior ao BRAINSTORM; conciliar antes de usar) |
+| **Status** | Ready for Build (aguarda aprovação do dono) |
 
 Nenhum código de produto existe ainda. O rascunho anterior a esta fase foi só leitura de formatos e preços; o que ele achou está incorporado aqui.
 
@@ -48,9 +48,11 @@ Confiança: 0,80 (há agentes e KB de testes e modelagem; não há KB de Next.js
 | Pricing | Equivalente em API por chamada | `config/prices.json` |
 | Watcher | Detectar mudanças | `fs.watch` recursivo mais varredura a cada 2 s |
 | API e SSE | Leitura para a UI | Route handlers do Next.js (runtime Node) |
-| UI | Três zonas, grafo, linha do tempo | React, `@xyflow/react`, `@dagrejs/dagre`, CSS próprio |
+| Métricas | Uma única camada que soma tokens, equivalente e tempo, com procedência | TypeScript + SQL |
+| Reconciliação | Segundo leitor independente e comparação com `cost-state` | Python (só stdlib, env `dev-env`), sem importar `src/` |
+| UI | Três zonas, grafo, linha do tempo, FinOps | React, `@xyflow/react`, `@dagrejs/dagre`, `recharts`, CSS próprio |
 
-Dependências novas: `next`, `react`, `react-dom`, `@xyflow/react`, `@dagrejs/dagre`, `yaml`; para testes `vitest` e `@playwright/test`. Versões exatas fixadas no lockfile.
+Dependências novas: `next`, `react`, `react-dom`, `@xyflow/react`, `@dagrejs/dagre`, `recharts`, `yaml`; para testes `vitest` e `@playwright/test`. Versões exatas fixadas no lockfile.
 
 ---
 
@@ -66,8 +68,11 @@ Dependências novas: `next`, `react`, `react-dom`, `@xyflow/react`, `@dagrejs/da
 | `artifact` | id, run_id, kind (PR, receipt, arquivo), ref, title | (run_id, kind, ref) |
 | `price` | model, valid_from, min_prompt_tokens, input, cache_write_5m, cache_write_1h, cache_read, output, source_url, checked_at | (model, valid_from, min_prompt_tokens) |
 | `blob` | hash, body redigido | hash |
+| `cost_state` | run_id, model, tokens por categoria, cost_usd, src_offset | (run_id, model); gabarito, nunca fonte de total |
 | `cursor` | path, inode, size, offset, updated_at | path |
 | `ingest_issue` | path, offset, reason | (path, offset) |
+
+Todos os instantes são guardados em UTC. `America/Sao_Paulo` (IANA) só na exibição e no agrupamento. Cada linha de `usage` e `decision` guarda `src_path`, `src_line` e `read_at`.
 
 Status: `running` (mudou há menos de 60 s e sem resultado final), `done`, `failed`, `idle`, `unknown`. O status inferido é rotulado como inferido.
 
@@ -114,19 +119,62 @@ Status: `running` (mudou há menos de 60 s e sem resultado final), `done`, `fail
 
 **Choice:** `/api/stream` envia `{runIds, ts}`; o cliente busca de novo e aplica status e totais nos nós existentes. O layout do dagre só roda quando o conjunto de nós ou arestas muda. **Rationale:** um único caminho de redação e sem salto visual.
 
-### Decision 7: equivalente em API, por modo, nunca "custo"
+### Decision 7: equivalente em API é o valor principal
 
-**Choice:** rótulo fixo "Equivalente em API (estimativa)", `≈ US$`, aviso "não é cobrança; assinatura tem preço fixo e limites de uso". Calculado por chamada:
+**Context:** o dono usa assinatura pessoal, subsidiada, e quer ver o preço oficial de API. O Finance Advisor pediu para não chamar de custo nem somar modos como dinheiro. **Choice:** rótulo fixo "Equivalente em API (estimativa)", `≈ US$`, aviso "não é cobrança". Um total único do equivalente, com quebra e filtro por modo; não existe "total em dinheiro" nem mensalidade. **Rationale:** o equivalente é a mesma medida hipotética em qualquer modo; somar não afirma que algo foi pago. Calculado por chamada:
 
 ```text
 (input×p_in + output×p_out + w5m×p_w5 + w1h×p_w1 + read×p_r) / 1e6  × multiplicadores
 ```
 
-- Preço escolhido por modelo, data da chamada e faixa do prompt (input + cache) no caso do Haiku 5.5.
+- Preço por modelo, data da chamada e faixa do prompt (input + cache) no Haiku 5.5.
 - `speed=fast` e `inference_geo=us` têm multiplicadores próprios; combinação sem preço confirmado = "sem dado".
-- Modo: `credential=login` → assinatura; `unrecorded` ou ausente → desconhecido; valor de chave de API só é mapeado depois de observado, ou por override do dono em configuração.
-- Três totais separados. "Total em dinheiro" só existe para API. Mensalidade aparece à parte, sem rateio.
+- Modo: `credential=login` → assinatura; `unrecorded` ou ausente → desconhecido; API só quando um valor for observado ou por override.
 - Parcela sem preço ou sem contagem marca o total como "parcial (N chamadas sem dado)".
+- Dinheiro somado em inteiros (nano-dólares) para não acumular erro de ponto flutuante.
+
+### Decision 9: uma só camada de métricas, com procedência
+
+**Choice:** cartão do agente, painel, topo e FinOps chamam `metrics(escopo, período)`, que devolve valor, `missing` (quantas parcelas sem dado) e `sources`. **Rationale:** duas somas diferentes para o mesmo número destroem a confiança. **Alternatives Rejected:** somar no cliente; tabelas pré-agregadas (desatualizam; o volume não exige).
+
+| Campo | Regra |
+|-------|-------|
+| Início, fim | menor e maior `timestamp` da execução |
+| Duração | fim − início ("tempo de parede", inclui esperas) |
+| Só este agente | chamadas da própria execução |
+| Com os filhos | própria mais descendentes por arestas de criação (subagente, worktree filho), cada `message.id` uma vez, protegido contra ciclo |
+| Tempo com os filhos | menor início e maior fim da árvore; **não** é soma de durações |
+| Handoff entre bots | aresta desenhada, mas **não** é filho e não entra na soma |
+| Total de tokens | soma das quatro categorias |
+
+### Decision 10: gabarito independente
+
+**Choice:** `tests/oracle/reconcile.py` lê os mesmos arquivos com código e tabela de preços próprios (transcritos da página oficial). `npm run reconcile` compara painel, script e `cost-state` e grava o relatório em `data/`. **Consequences:** a tabela de preços existe em dois lugares de propósito. Divergência com `cost-state` em dados reais é esperada em alguns casos (ele pode contar chamadas que não viram linha de transcript): é mostrada, nunca ajustada.
+
+### Decision 11: cartão do agente
+
+**Choice:** um popover acessível por nó, aberto por hover (após 150 ms), foco de teclado ou toque; fecha com Esc ou toque fora; o conteúdo pode receber o ponteiro. Não usa só `title`. No toque, o primeiro toque abre o cartão, que tem o botão "Abrir detalhes"; com mouse, o clique abre o painel.
+
+```text
+Executor · claude-sonnet-5-5 · concluído
+                        Só este agente     Com os filhos
+Equivalente em API*     ≈ US$ 0,42         ≈ US$ 1,10
+Input                   1.204              3.900
+Output                  18.330             41.007
+Cache write             96.169             150.020
+Cache read              819.045            1.950.400
+Total de tokens         934.748            2.145.327
+Início (São Paulo)      12/12 12:05:22     12/12 12:05:22
+Fim                     12/12 12:07:17     12/12 12:19:40
+Duração                 1 min 55 s         14 min 18 s
+* estimativa; não é cobrança
+```
+
+Sem filhos: uma coluna, com "este agente não tem filhos". Grupo recolhido: "soma de N agentes". Nó sem execução: "ainda não rodou". No mapa de bots, o cartão diz o período somado.
+
+### Decision 12: aba FinOps
+
+**Choice:** pílulas Dia, Semana, Mês, 6 meses e De/Até com o intervalo escrito, como o `PeriodFilter` do caixa-forte-app; cartões com rótulo em caixa alta e números tabulares; `recharts`. Barras empilhadas de tokens por categoria (por hora no dia; por dia na semana e no mês; por semana nos 6 meses), equivalente em gráfico separado (sem eixo duplo), quebras por modelo, agente ou bot, projeto e modo, cada uma com tabela; bloco "qualidade do dado". O período é atribuído pelo instante de cada chamada, em São Paulo. Tempo agregado: "soma do tempo de parede (execuções em paralelo contam cada uma)", cortado nos limites do período. Se o histórico começa depois do início do período, a tela diz desde quando há dados.
 
 ### Decision 8: grafo
 
@@ -146,7 +194,7 @@ Status: `running` (mudou há menos de 60 s e sem resultado final), `done`, `fail
 ## Screens
 
 ```text
-┌─ topo: duração │ tokens (4 linhas) │ equivalente em API por modo │ agentes ativos ────────┐
+┌─ topo: [Execuções] [FinOps] [Ingestão] │ duração │ tokens │ ≈ US$ │ ativos ────────┐
 │ Execuções      │  [Arquitetura] [Linha do tempo] [Tabela]        │ Nó selecionado         │
 │ filtro, busca  │           grafo (foco)                          │ Contexto · Entrada e   │
 │                │                                                 │ saída · Decisões ·     │
@@ -164,7 +212,7 @@ No celular: lista, depois grafo; o painel vira folha inferior. Linha do tempo: u
 |---|------|--------|---------|-------|--------------|
 | 1 | `package.json`, `tsconfig.json`, `next.config.ts` | Create | Base, scripts presos a 127.0.0.1 | (general) | None |
 | 2 | `config/observatory.json`, `config/prices.json` | Create | Raízes, filtro, preços com data e fonte | (general) | None |
-| 3 | `tests/fixtures/**` | Create | Corpus sintético e gerador | @test-generator | None |
+| 3 | `tests/fixtures/**`, `tests/oracle/reconcile.py` | Create | Corpus sintético e gerador | @test-generator | None |
 | 4 | `tests/unit/**`, `tests/e2e/**` | Create | Evals, antes do código | @test-generator | 3 |
 | 5 | `src/server/redact.ts` | Create | Redação e allowlist | @code-reviewer (revisão) | 1 |
 | 6 | `src/server/db.ts` | Create | Schema e consultas | @schema-designer | 1 |
@@ -175,6 +223,9 @@ No celular: lista, depois grafo; o painel vira folha inferior. Linha do tempo: u
 | 11 | `middleware.ts`, `src/app/api/**` | Create | Guarda, CSP, API, SSE | @code-reviewer (revisão) | 6, 9, 10 |
 | 12 | `src/app/**`, `src/components/**` | Create | UI | (general), skill dataviz | 11 |
 | 13 | `README.md`, `.gitignore` | Modify | Como rodar, pré-deploy | @code-documenter | 12 |
+| 14 | `src/server/metrics.ts`, `src/lib/period.ts` | Create | Soma única e períodos em São Paulo | (general) | 6, 9 |
+| 15 | `src/components/AgentCard.tsx`, `src/components/Provenance.tsx` | Create | Cartão do agente e "ver a fonte" | (general) | 14 |
+| 16 | `src/app/finops/**` | Create | Aba FinOps | (general), skill dataviz | 14 |
 
 ---
 
@@ -221,11 +272,11 @@ export function completeLines(chunk: Buffer): { lines: string[]; consumed: numbe
 # config/observatory.json (mostrado como YAML)
 port: 4317
 claude_projects: ~/.claude/projects
-project_filter: ["*caixa*"]   # inclui também as pastas dos bots e os worktrees em /tmp/cvg-wt-*
+default_project_filter: ["*caixa*"]   # só o filtro inicial da lista; a ingestão pega tudo
 factory_repos: [~/caixa-forte-app]
 max_body_bytes: 32768
 billing_override: {}
-subscription_monthly_usd: null
+timezone: America/Sao_Paulo
 ```
 
 ### Preços verificados em 2026-12-12 (US$ por milhão)
@@ -277,7 +328,7 @@ Nada externo.
 | E2E | telas, conteúdo hostil, ao vivo | `tests/e2e/**` | Playwright | R6, R10, R12, R15 |
 | Manual | aparência com dados reais, claro e escuro | screenshots em `data/` | navegador | R15 |
 
-O detalhe está no plano de evals.
+Reconciliação: `tests/oracle/reconcile.py` (R19). O detalhe está no plano de evals.
 
 ---
 
@@ -300,11 +351,11 @@ O detalhe está no plano de evals.
 |------------|------|---------|-------------|
 | `port` | int | 4317 | porta em 127.0.0.1 |
 | `claude_projects` | string | `~/.claude/projects` | raiz dos transcripts |
-| `project_filter` | string[] | `["*caixa*"]` | filtro inicial, editável |
+| `default_project_filter` | string[] | `["*caixa*"]` | filtro inicial da lista de execuções |
 | `factory_repos` | string[] | `["~/caixa-forte-app"]` | repos com Fábrica |
 | `max_body_bytes` | int | 32768 | corte por corpo |
 | `billing_override` | object | `{}` | modo por projeto |
-| `subscription_monthly_usd` | number\|null | null | exibido à parte |
+| `timezone` | string | `America/Sao_Paulo` | exibição e agrupamento |
 | `OBS_CONFIG`, `OBS_DB` | env | `config/`, `data/obs.db` | usados pelos evals |
 
 ---
@@ -347,6 +398,7 @@ O detalhe está no plano de evals.
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-12 | design-agent | Versão inicial |
+| 2.0 | 2026-12-12 | design-agent | Métricas únicas, procedência, gabarito, cartão do agente, FinOps; decisões do dono |
 
 ---
 

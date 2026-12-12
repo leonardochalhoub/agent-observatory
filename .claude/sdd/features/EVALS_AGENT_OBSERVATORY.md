@@ -2,7 +2,7 @@
 
 > Plano de evals escrito antes do código. Os arquivos de teste ainda não existem: são o primeiro passo do `/build` e devem falhar antes de haver implementação.
 
-> **Rascunho** anterior ao BRAINSTORM: faltam a aba FinOps e os evals de fidedignidade.
+> Escritos por nós, não pelo dono. Por isso o gabarito não sai do código testado: respostas declaradas à mão nas fixtures, um segundo leitor independente e o `cost-state` do Claude Code.
 
 ## Regras
 
@@ -10,12 +10,17 @@
 - Os "segredos" são montados em tempo de execução (prefixo concatenado) e contêm `FAKE`, para não disparar scanners nem parecer reais.
 - Os evals usam `OBS_CONFIG` e `OBS_DB` temporários. Um stub substitui o `orca`. Nada lê `~/.claude`.
 - Passa só com 100% dos MUST. Eval pulado conta como falha. Sem limiar parcial para segurança.
+- Cada fixture tem um `expected.json` escrito à mão, nunca gerado por `src/`.
+- Relógio fixo e `TZ=UTC` no processo de teste (e uma rodada com `TZ=Asia/Tokyo`), para o fuso vir do código.
 - Comandos: `npm run typecheck && npm test && npm run build && npm run e2e`.
 
 ## Fixtures
 
 | Fixture | Conteúdo |
 |---------|----------|
+| F-TIME | chamadas às 01:30Z, 02:59Z e 03:00Z em viradas de dia, semana, mês e ano; sessão retomada após horas; filho que termina depois do pai |
+| F-TREE | supervisor, 2 workers e 1 neto; um filho sem contagem; um handoff entre bots; um ciclo forjado |
+| F-BIG | 100 mil chamadas em 7 meses, gerada com seed |
 | F-SOLO | 1 sessão, 4 chamadas; um message id repetido em 3 linhas; usage com write 5m e 1h |
 | F-SUP | supervisor com 2 subagentes (`meta.json`), um com falha; e uma variante com 6 workers iguais |
 | F-DIRTY | linha final sem `\n`, JSON inválido, tipo desconhecido, usage sem campos, modelo inexistente, `<synthetic>` |
@@ -39,8 +44,8 @@
 | E-PRICE-2 | R4 | idem | Haiku 100.000 e 100.001 tokens de prompt; fast; geo US; data anterior ao `valid_from` | faixa certa; fast = "sem dado"; 1,1× em US; sem preço vigente = "sem dado" |
 | E-PRICE-3 | R4, AT-009 | idem | modelo fora da tabela | `null`, nunca 0; total "parcial (1 sem dado)" |
 | E-PRICE-4 | R4 | idem | valida `prices.json` | toda linha tem `source_url`, `checked_at`, `valid_from` |
-| E-BILL | R5, R18, AT-010 | `unit/billing.spec.ts` + `e2e/totais.spec.ts` | F-BILL | três totais; nenhum elemento com a soma entre modos; "total em dinheiro" = só API; mensalidade separada |
-| E-LABEL | R4, R5 | `e2e/totais.spec.ts` | varre o texto das telas | há "Equivalente em API (estimativa)", `≈` e o aviso; não há "custo" nem "gasto" nos rótulos |
+| E-BILL | R4, R5, AT-010 | `unit/billing.spec.ts` + `e2e/totais.spec.ts` | F-BILL | equivalente total = soma dos três modos; quebra por modo confere; nenhum "total em dinheiro" nem mensalidade |
+| E-LABEL | R4, R5 | `e2e/totais.spec.ts` | varre o texto de todas as telas, inclusive cartão e FinOps | há "Equivalente em API (estimativa)", `≈` e o aviso; não há "custo", "gasto" nem "mensalidade" nos rótulos |
 | E-ARCH | R6, AT-011 | `e2e/grafo.spec.ts` | F-SOLO, F-SUP | 1 nó; 3 nós com 2 arestas cheias e 2 tracejadas; 6 iguais viram 1 grupo que expande; status tem texto |
 | E-HISTUI | R7, AT-013 | `e2e/detalhe.spec.ts` | abre o nó | abas presentes; entrada, saída, ferramenta e modelo do fixture visíveis; thinking vazio e tokens ausentes mostram "Não registrado" |
 | E-LIVE | R8, AT-012 | `e2e/ao-vivo.spec.ts` | acrescenta linha com a tela aberta | visível em ≤ 3 s; posições dos nós inalteradas; sem recarregar |
@@ -64,12 +69,45 @@
 | E-ADAPT | R16 | `unit/adapter.spec.ts` | registra um adapter falso | ingere sem alterar ingest, store ou UI |
 | E-DOC | R17 | `unit/docs.spec.ts` | README e `.gitignore` | seções "Como rodar" e "Antes de qualquer deploy"; `data/`, `*.db*` e screenshots ignorados |
 
+## Fidedignidade (cada número e cada arquitetura contra a fonte)
+
+| Eval | Req | Arquivo | O que faz | Critério de aprovação |
+|------|-----|---------|-----------|-----------------------|
+| E-TIME | R18, AT-014 | `unit/period.spec.ts` + `e2e/tempo.spec.ts` | F-TIME: início, fim, duração e balde de cada período | igual ao `expected.json` ao segundo; data e hora em São Paulo; execução aberta = "em andamento"; sem carimbo = "sem dado"; igual nos dois `TZ` |
+| E-REL | R18 | `unit/tree.spec.ts` | F-SUP, F-TREE, F-ORCA, F-FAB | conjunto de arestas exatamente o esperado, cada uma com evidência; nenhuma aresta sem evidência; ciclo não trava |
+| E-MODEL | R18 | `unit/usage.spec.ts` | execução com dois modelos e um `<synthetic>` | os dois listados, tokens separados por modelo; sintético fora |
+| E-DEC | R18, R14 | `unit/fabrica.spec.ts` | cada decisão de F-FAB | quem, o quê, por quê, quando e evidência iguais; porquê ausente = "não registrado" |
+| E-PROV | R18, AT-017 | `e2e/procedencia.spec.ts` | percorre todo elemento com `data-metric` em todas as telas | 100% têm "ver a fonte" (arquivo, linha, regra, hora da leitura) ou "sem dado"; a linha apontada contém o valor; nenhum número de métrica fora de `data-metric` |
+| E-NODATA | R18 | `e2e/sem-dado.spec.ts` | F-DIRTY | campo ausente nunca vira 0, vazio ou traço sem explicação |
+| E-SAME | R18 | `integration/metrics.spec.ts` | mesmo escopo em cartão, painel, topo e FinOps | valores idênticos |
+| E-ORACLE | R19 | `integration/oracle.spec.ts` | roda `reconcile.py` e o app sobre F-SOLO, F-TREE, F-TIME, F-BILL | diferença 0 entre os dois e contra `expected.json`; o script não importa nada de `src/` |
+| E-COSTSTATE | R19, AT-018 | idem | fixture com `cost-state` igual e outro divergente | igual = "confere"; divergente = relatório com as duas parcelas e a diferença; o total do painel não muda |
+| E-MUT | R18 | `unit/mutation.spec.ts` | troca um preço, um token e uma aresta na cópia da fixture | a reconciliação acusa as três (prova de que os evals não passam no vazio) |
+
+## Cartão do agente (R21)
+
+| Eval | Req | Arquivo | O que faz | Critério de aprovação |
+|------|-----|---------|-----------|-----------------------|
+| E-CARD-1 | R21 | `e2e/cartao.spec.ts` | hover, foco por Tab e toque (viewport móvel) em nó de F-SOLO | os três abrem o mesmo cartão; Esc e toque fora fecham; axe sem violação séria; cabe na tela a 390 px |
+| E-CARD-2 | R21, AT-015 | idem | supervisor, worker e neto de F-TREE | equivalente, 4 categorias, total, início, fim e duração iguais ao `expected.json`; supervisor mostra "Só este agente" e "Com os filhos"; handoff não entra; neto contado uma vez; duração da árvore não é soma |
+| E-CARD-3 | R21, AT-016 | idem | filho sem contagem; nó sem execução; grupo de 6 | "parcial (N sem dado)", nunca 0; "ainda não rodou"; "soma de 6 agentes" |
+
+## FinOps (R20)
+
+| Eval | Req | Arquivo | O que faz | Critério de aprovação |
+|------|-----|---------|-----------|-----------------------|
+| E-FIN-PER | R20 | `unit/period.spec.ts` | Dia, Semana, Mês, 6 meses e De/Até com relógio fixo | limites de calendário em São Paulo; semana começa na segunda; De/Até inclusivo e invertido é corrigido |
+| E-FIN-SUM | R20 | `integration/finops.spec.ts` | F-TIME e F-TREE em cada período e filtro | soma dos baldes = cartão = soma das linhas de cada quebra = `expected.json`; filtro de projeto confere |
+| E-FIN-UI | R20 | `e2e/finops.spec.ts` | pílulas, De/Até, projeto; claro, escuro e 390 px | intervalo escrito; tabela para cada gráfico; sem eixo duplo; aviso "dados desde <data>" quando o histórico é menor que o período; estado vazio diz "sem dado" |
+| E-FIN-PERF | R20 | `integration/finops.spec.ts` | F-BIG, consulta de 6 meses | menos de 2 s |
+
 ## Aceite manual (não automatizável)
 
 | Item | Critério |
 |------|----------|
 | Dados reais | o dono abre uma execução do caixa-forte e reconhece a arquitetura |
-| Conferência de tokens | numa sessão real com `cost-state`, a soma por modelo é comparada; diferença registrada e explicada |
+| Reconciliação real | `npm run reconcile` nos dados reais: 0 diferenças entre painel e script; cada diferença com `cost-state` listada e explicada; relatório só em `data/` |
+| Conferência do dono | abre "ver a fonte" numa amostra de 5 execuções e reconhece os números |
 | Aparência | screenshots claro e escuro, fora do git, aprovados pelo dono |
 
 ## Limites conhecidos destes evals

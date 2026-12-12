@@ -1,6 +1,6 @@
 # DEFINE: Agent Observatory (v1)
 
-> Painel local, em português, para ver arquiteturas e execuções de agentes de IA, com histórico que sobrevive à limpeza dos transcripts.
+> Painel local, em português, para ver arquiteturas e execuções de agentes de IA, com histórico que sobrevive à limpeza dos transcripts e números que o dono pode conferir.
 
 ## Metadata
 
@@ -9,14 +9,14 @@
 | **Feature** | AGENT_OBSERVATORY |
 | **Date** | 2026-12-12 |
 | **Author** | define-agent (Claude), com pareceres dos bots Software Engineer, Code Reviewer, Designer e Finance Advisor |
-| **Status** | Draft (rascunho anterior ao BRAINSTORM; conciliar antes de usar) |
-| **Clarity Score** | 14/15 |
+| **Status** | ✅ Complete (Designed). O `/build` só começa depois da aprovação do dono |
+| **Clarity Score** | 15/15 |
 
 ---
 
 ## Problem Statement
 
-O dono não consegue ver como seus agentes se organizam (sozinhos, supervisor com workers, bots do Orca) nem o que cada um recebeu, fez, decidiu e consumiu; e o Claude Code apaga transcripts antigos, levando o histórico junto.
+O dono não consegue ver como seus agentes se organizam (sozinhos, supervisor com workers, bots do Orca) nem o que cada um recebeu, fez, decidiu e consumiu; e o Claude Code apaga transcripts antigos, levando o histórico junto. Sem conferir de onde cada número vem, o dono não pode confiar no painel.
 
 ---
 
@@ -35,8 +35,8 @@ O dono não consegue ver como seus agentes se organizam (sozinhos, supervisor co
 | **MUST** | R1. Ingerir transcripts do Claude Code (inclusive `subagents/`) para SQLite local, de forma idempotente e incremental |
 | **MUST** | R2. Histórico sobrevive ao apagamento do arquivo de origem |
 | **MUST** | R3. Tokens em quatro categorias (input, output, cache write, cache read), deduplicados por message id; ausente = `null`, nunca zero |
-| **MUST** | R4. "Equivalente em API (estimativa)" em US$, com preço por modelo e categoria, versionado por data e fonte; modelo sem preço ou chamada sem contagem = "sem dado" |
-| **MUST** | R5. Modo de cobrança por execução (assinatura, API, desconhecido); modos nunca somados; só API entra em total de dinheiro |
+| **MUST** | R4. "Equivalente em API (estimativa)" em US$, ao preço oficial de API, é o valor principal em toda a tela; preço por modelo e categoria, versionado por data e fonte; sem preço ou sem contagem = "sem dado"; sem mensalidade na tela |
+| **MUST** | R5. Modo de cobrança por execução (assinatura, API, desconhecido) visível como filtro e quebra; nenhum valor é apresentado como cobrança ou dinheiro pago |
 | **MUST** | R6. Ver a arquitetura como grafo (agente sozinho; supervisor com workers), com delegação e retorno |
 | **MUST** | R7. Histórico por execução: contexto registrado, entradas, saídas, ferramentas, modelos, decisões; o que não existe aparece como indisponível |
 | **MUST** | R8. Atualização ao vivo (SSE) observando arquivos, sem hooks e sem escrever em `~/.claude`, no Orca ou no caixa-forte-app |
@@ -49,19 +49,25 @@ O dono não consegue ver como seus agentes se organizam (sozinhos, supervisor co
 | **SHOULD** | R15. Layout de três zonas, vistas "Arquitetura" e "Linha do tempo", tabela acessível de agentes; folha inferior no celular |
 | **SHOULD** | R16. Leitor de fonte isolado, para Codex, Grok e Gemini depois |
 | **SHOULD** | R17. README com como rodar e o que muda antes de qualquer deploy |
-| **COULD** | R18. Mensalidade informada pelo dono, exibida à parte, sem rateio |
+| **MUST** | R18. Confiança: início e fim (data, hora, `America/Sao_Paulo`), duração, pai e filho, modelo, tokens por categoria, equivalente e decisões conferem com a fonte; cada número tem "ver a fonte"; o que falta é "sem dado" |
+| **MUST** | R19. Reconciliação: relatório que confere o painel com um segundo leitor independente e com o `cost-state` do Claude Code |
+| **MUST** | R20. Aba FinOps de toda a operação (todos os projetos, filtro por projeto): Dia, Semana, Mês, 6 meses (calendário) e De/Até, no estilo do caixa-forte-app |
+| **MUST** | R21. No grafo, hover, foco por teclado ou toque num agente que já rodou mostra equivalente total, tokens por categoria e total, início, fim e duração (São Paulo), ou "sem dado"; diz se o valor é só do agente ou inclui os filhos, e mostra os dois no supervisor |
 
 ---
 
 ## Success Criteria
 
-- [ ] 100% dos requisitos R1 a R18 têm um eval executável em `EVALS_AGENT_OBSERVATORY.md` e todos os MUST passam
+- [ ] 100% dos requisitos R1 a R21 têm um eval executável em `EVALS_AGENT_OBSERVATORY.md` e todos os MUST passam
 - [ ] Reingerir o mesmo corpus duas vezes gera 0 linhas novas
 - [ ] 0 ocorrências de segredo plantado no arquivo do banco (inclusive WAL), nas respostas HTTP, no SSE e no DOM
 - [ ] Soma de tokens do fixture sintético confere com diferença 0
 - [ ] Linha gravada no fixture aparece na tela em até 3 s
 - [ ] 0 escritas fora de `data/` durante os evals
 - [ ] 0 requisições a hosts externos na navegação E2E
+- [ ] Diferença 0 entre painel, segundo leitor e gabarito sintético, campo a campo
+- [ ] 100% dos números exibidos abrem a procedência ou mostram "sem dado"
+- [ ] FinOps responde Dia, Semana, Mês e 6 meses em menos de 2 s com 100 mil chamadas sintéticas
 - [ ] `typecheck`, `build` e testes terminam com código 0
 
 ---
@@ -79,10 +85,15 @@ O dono não consegue ver como seus agentes se organizam (sozinhos, supervisor co
 | AT-007 | Conteúdo hostil | `<script>`, `<img src=http://…>`, link `javascript:` | Abrir a execução | Aparece como texto; nada executa nem carrega |
 | AT-008 | Host forjado | Servidor no ar | Requisição com `Host` ou `Origin` alheio, inclusive SSE | 403 |
 | AT-009 | Modelo sem preço | Chamada de modelo fora da tabela | Ver totais | "sem dado", total marcado como parcial |
-| AT-010 | Modos de cobrança | Execuções de assinatura, API e desconhecido | Ver totais | Três valores separados; total de dinheiro só com API |
+| AT-010 | Modos de cobrança | Execuções de assinatura, API e desconhecido | Ver totais | Um equivalente total, com a quebra por modo; nada rotulado como cobrança |
 | AT-011 | Supervisor | Sessão com 2 subagentes | Abrir "Arquitetura" | 3 nós, delegação cheia e retorno tracejado |
 | AT-012 | Ao vivo | Tela aberta | Acrescentar linha ao fixture | Status atualiza sem mover os nós |
 | AT-013 | Dado inexistente | Raciocínio oculto (thinking vazio) | Abrir o nó | Tela diz que não foi registrado |
+| AT-014 | Virada de dia | Chamada às 01:30Z do dia 1 | Filtrar o mês anterior | Aparece no dia anterior, 22:30 em São Paulo |
+| AT-015 | Cartão do supervisor | Supervisor com 2 workers | Hover, foco ou toque | "Só este agente" e "Com os filhos", sem contar duas vezes |
+| AT-016 | Cartão com buraco | Um filho sem contagem | Hover no supervisor | Total "parcial", com quantas chamadas ou agentes sem dado |
+| AT-017 | Ver a fonte | Qualquer número | Abrir a procedência | Arquivo, linha, regra e hora da leitura |
+| AT-018 | Divergência | `cost-state` diferente da soma | Ver a reconciliação | Diferença mostrada com as duas parcelas, sem ajuste silencioso |
 
 ---
 
@@ -93,7 +104,7 @@ O dono não consegue ver como seus agentes se organizam (sozinhos, supervisor co
 - Instalar hooks, mudar `~/.claude` ou configs do Orca
 - Ler os bancos internos do Orca em `~/.orca/*.db` (usar só a CLI)
 - Agir sobre os agentes (enviar mensagem, parar, aprovar): o painel só lê
-- Conversão para reais, alertas, orçamento, rateio de assinatura
+- Mensalidade da assinatura, rateio, conversão para reais, alertas e orçamento
 - Exibir imagens ou documentos anexados aos transcripts (só o registro de que existem)
 
 ---
@@ -134,7 +145,7 @@ Volumes medidos nesta máquina em 2026-12-12. Todas as fontes são somente leitu
 | `cvg/.taskspec/acceptance/*/*.json`, `cvg/receipts/*.json`, `cvg/execution/*/`, `cvg/loop` (vazio hoje), `cvg/docs/lessons/*.md` | JSON, YAML, Markdown | dezenas | ao vivo | Converge |
 | `docs/adr/*.md`, `.cvg/gate.yaml` | Markdown, YAML | 10 ADRs | raro | caixa-forte-app |
 
-O filtro inicial são as pastas `*caixa*`, definido em configuração, não no código.
+Todos os projetos são ingeridos. A lista de execuções abre filtrada em `*caixa*` (configurável); a FinOps abre com tudo.
 
 ### Schema Contract
 
@@ -150,6 +161,7 @@ O filtro inicial são as pastas `*caixa*`, definido em configuração, não no c
 | Layer | Target | Measurement |
 |-------|--------|-------------|
 | Arquivo → tela | ≤ 3 s | eval E-LIVE |
+| Consulta FinOps de 6 meses | ≤ 2 s | eval E-FIN-PERF |
 | Orca CLI → tela | ≤ 35 s | intervalo de consulta |
 
 ### Completeness Metrics
@@ -182,20 +194,27 @@ O filtro inicial são as pastas `*caixa*`, definido em configuração, não no c
 |---------|-------------|-------|
 | Problem | 3 | Específico e com impacto |
 | Users | 3 | Um usuário conhecido |
-| Goals | 3 | R1 a R18 priorizados |
+| Goals | 3 | R1 a R21 priorizados |
 | Success | 3 | Numéricos e executáveis |
-| Scope | 2 | Exclusões claras; há três perguntas abaixo com padrão proposto |
-| **Total** | **14/15** | |
+| Scope | 3 | P1 a P8 decididas pelo dono |
+| **Total** | **15/15** | |
 
 ---
 
 ## Open Questions
 
-O padrão vale se o dono aprovar sem comentar.
+Nenhuma bloqueia o desenho. O dono aprovou a abordagem A e os padrões:
 
-1. **Guardar o contexto (system prompt e blocos de requisição)?** Padrão: sim, redigido e deduplicado por hash. É o que mais aumenta o volume de dado sensível no banco.
-2. **Limite por corpo de evento?** Padrão: 32 KiB depois de redigir; acima disso, trunca e avisa. O trecho cortado se perde quando o arquivo de origem for apagado.
-3. **"EDD"** foi entendido como desenvolvimento guiado por evals. Confirmar.
+| # | Decisão |
+|---|---------|
+| P1 | Períodos de calendário (hoje; semana de segunda a domingo; mês corrente; 6 meses de calendário, contando o corrente) e De/Até |
+| P2 | FinOps cobre todos os projetos, com filtro |
+| P3 | Dinheiro só como equivalente em API em US$ (preço oficial, pois a assinatura é subsidiada) |
+| P4 | Mensalidade não aparece |
+| P5 | Contexto guardado, redigido |
+| P6 | 32 KiB por corpo, com aviso de corte |
+| P7 | "Ver a fonte" e relatório de reconciliação |
+| P8 | Dados reais na tela, só local |
 
 ---
 
@@ -204,6 +223,7 @@ O padrão vale se o dono aprovar sem comentar.
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-12 | define-agent | Versão inicial, com os quatro pareceres |
+| 2.0 | 2026-12-12 | define-agent | Conciliada com o BRAINSTORM e as decisões do dono: FinOps, confiança, cartão do agente; R5 sem total em dinheiro; mensalidade removida |
 
 ---
 
