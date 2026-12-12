@@ -71,6 +71,17 @@ TASKS = [
    "P5 conteúdo hostil e segredos verificados no DOM, no HTML e no payload, sem requisição fora da origem. "
    "P6 nenhum teste passa com página vazia ou sem o elemento que verifica (assere presença antes de ausência). P7 sem skip, todo, only ou espera cega como única sincronização"},
   [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
+ ("evals-e2e-v2", "S", ["fixtures-oraculo-v3"], "Fechar as seis lacunas restantes dos evals de navegador (substitui evals-e2e, esgotada)",
+  ["tests/e2e/"],
+  {"B-1":"Lista fechada de propriedades: "
+   "P8 nenhum número de métrica fora de data-metric passa em E-PROV, seja qual for o rótulo (ex.: Tokens: 42), inclusive dentro e ao lado de gráficos; só eixos e marcas do gráfico são isentos. "
+   "P9 a procedência mostra a regra com conteúdo específico esperado (não só a palavra) e o horário da leitura, distinto do horário do evento e dentro da janela da ingestão do teste. "
+   "P10 E-CARD-4 exige os valores próprios, dos descendentes e o total VISÍVEIS. "
+   "P11 cartão de agente com filhos: as duas colunas conferidas campo a campo por hover, por foco de teclado e por toque. "
+   "P12 E-NODATA rejeita zero apenas nos campos ausentes; zeros legítimos (ex.: cache de msg_d3) devem aparecer como 0. "
+   "P13 E-ARCH confere a direção desenhada de cada traço (início no card de origem, ponta no card de destino), sem ordenar extremos. "
+   "P1 a P7 da spec evals-e2e (em tasks/parked/) já foram provadas no restante; refute sobre elas só por regressão"},
+  [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
  ("nucleo-puro", "M", ["evals-servidor-v5"], "Implementar redação, períodos, preços, tipos e configuração",
   ["src/server/redact.ts","src/server/pricing.ts","src/server/config.ts","src/server/types.ts","src/lib/"],
   {"B-1":"GIVEN os evals de redação, período e preço WHEN os módulos puros são implementados THEN passam"},
@@ -90,7 +101,7 @@ TASKS = [
   ["src/middleware.ts","src/app/api/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts"],
   {"B-1":"GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam"},
   [("eval_1","B-1","npm run build && npx vitest run")]),
- ("tela-execucoes", "L", ["servidor","evals-e2e"], "Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo",
+ ("tela-execucoes", "L", ["servidor","evals-e2e-v2"], "Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo",
   ["src/app/","src/components/"],
   {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e da tela de execuções rodam THEN passam"},
   [("eval_1","B-1","npm run typecheck && npm run build && npx playwright test --grep-invert 'E-FIN|E-DOC'")]),
