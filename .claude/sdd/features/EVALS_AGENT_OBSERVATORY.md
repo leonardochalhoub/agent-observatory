@@ -21,6 +21,7 @@
 | F-TIME | chamadas às 01:30Z, 02:59Z e 03:00Z em viradas de dia, semana, mês e ano; sessão retomada após horas; filho que termina depois do pai |
 | F-TREE | supervisor, 2 workers e 1 neto; um filho sem contagem; um handoff entre bots; um ciclo forjado |
 | F-BIG | 100 mil chamadas em 7 meses, gerada com seed |
+| F-CODEX | rollouts sintéticos: 3 chamadas com acumulados; cached, cache write e reasoning maiores que zero; `token_count` duplicado; uma chamada com 272.000 e outra com 272.001 de input; uma com total incoerente; arquivo sem `token_usage_record`; `encrypted_content` e ids de conta plantados; juiz ligado a uma tarefa sem prova de criação |
 | F-SOLO | 1 sessão, 4 chamadas; um message id repetido em 3 linhas; usage com write 5m e 1h |
 | F-SUP | supervisor com 2 subagentes (`meta.json`), um com falha; e uma variante com 6 workers iguais |
 | F-DIRTY | linha final sem `\n`, JSON inválido, tipo desconhecido, usage sem campos, modelo inexistente, `<synthetic>` |
@@ -84,12 +85,27 @@
 | E-COSTSTATE | R19, AT-018 | idem | fixture com `cost-state` igual e outro divergente | igual = "confere"; divergente = relatório com as duas parcelas e a diferença; o total do painel não muda |
 | E-MUT | R18 | `unit/mutation.spec.ts` | troca um preço, um token e uma aresta na cópia da fixture | a reconciliação acusa as três (prova de que os evals não passam no vazio) |
 
+## Codex (R22)
+
+Todos os evals de ingestão, segurança, tempo, procedência, FinOps e oráculo rodam também com F-CODEX.
+
+| Eval | Req | Arquivo | O que faz | Critério de aprovação |
+|------|-----|---------|-----------|-----------------------|
+| E-CX-TOK | R22, AT-019 | `unit/codex.spec.ts` | normaliza cada chamada | quatro categorias disjuntas iguais ao `expected.json`; soma = `total_tokens`; reasoning não somado |
+| E-CX-CUM | R22, AT-020 | idem | acumulados, `token_count` repetido, reingestão, arquivo sem registro por chamada | cada `response_id` uma vez; total da sessão = último acumulado; fallback sem duplicar |
+| E-CX-PRICE | R22 | `unit/pricing.spec.ts` | 272.000 e 272.001; write; AT-019; modelo sem preço | faixa certa para a chamada inteira; AT-019 = US$ 0,00716; suposição "Standard, 30 min" visível; sem preço = "sem dado" |
+| E-CX-BAD | R22 | `unit/codex.spec.ts` | total incoerente e campo ausente | "sem dado", nunca negativo nem 0; registrado em ingestão |
+| E-CX-SEC | R22, R9 | `integration/vazamento.spec.ts` | ids de conta e `encrypted_content` | 0 ocorrências no banco, API e DOM; `auth.json` nunca aberto |
+| E-CX-REL | R22 | `unit/tree.spec.ts` | juiz sem prova e juiz com id na saída da ferramenta | sem prova: fora de "com descendentes", linha "participou da tarefa"; com prova: filho |
+| E-CX-ORACLE | R19, R22 | `integration/oracle.spec.ts` | `reconcile.py` contra o app e contra um `state_5.sqlite` sintético | diferença 0; divergência de `tokens_used` é mostrada |
+
 ## Cartão do agente (R21)
 
 | Eval | Req | Arquivo | O que faz | Critério de aprovação |
 |------|-----|---------|-----------|-----------------------|
 | E-CARD-1 | R21 | `e2e/cartao.spec.ts` | hover, foco por Tab e toque (viewport móvel) em nó de F-SOLO | os três abrem o mesmo cartão; Esc e toque fora fecham; axe sem violação séria; cabe na tela a 390 px |
 | E-CARD-2 | R21, AT-015 | idem | supervisor, worker e neto de F-TREE | equivalente, 4 categorias, total, início, fim e duração iguais ao `expected.json`; supervisor mostra "Só este agente" e "Com os filhos"; handoff não entra; neto contado uma vez; duração da árvore não é soma |
+| E-CARD-4 | R21, AT-021 | idem | F-TREE sem interagir | cada card mostra o próprio e um único "com descendentes" (ou "sem descendentes"), iguais ao `expected.json`; topo = união das chamadas, menor que a soma dos cards "com descendentes" e igual à soma dos cards próprios |
 | E-CARD-3 | R21, AT-016 | idem | filho sem contagem; nó sem execução; grupo de 6 | "parcial (N sem dado)", nunca 0; "ainda não rodou"; "soma de 6 agentes" |
 
 ## FinOps (R20)
@@ -106,6 +122,7 @@
 | Item | Critério |
 |------|----------|
 | Dados reais | o dono abre uma execução do caixa-forte e reconhece a arquitetura |
+| Codex real | numa sessão, o dono compara o total com o que o Codex mostra |
 | Reconciliação real | `npm run reconcile` nos dados reais: 0 diferenças entre painel e script; cada diferença com `cost-state` listada e explicada; relatório só em `data/` |
 | Conferência do dono | abre "ver a fonte" numa amostra de 5 execuções e reconhece os números |
 | Aparência | screenshots claro e escuro, fora do git, aprovados pelo dono |

@@ -22,6 +22,7 @@ Nenhum código de produto existe ainda. O rascunho anterior a esta fase foi só 
  FONTES (somente leitura)                        PROCESSO ÚNICO Next.js em 127.0.0.1
 ┌──────────────────────────┐   ┌──────────────────────────────────────────────────────┐
 │ ~/.claude/projects       │──▶│ adapter claude-code ─┐                                │
+│ ~/.codex/sessions        │──▶│ adapter codex       ─┤                                │
 │ orca CLI (--json)        │──▶│ adapter orca        ─┼▶ redact ▶ store (SQLite) ◀─┐  │
 │ caixa-forte-app (cvg,    │──▶│ adapter fabrica     ─┘      data/obs.db           │  │
 │ factory, docs/adr)       │   │        ▲                        │                 │  │
@@ -49,7 +50,7 @@ Confiança: 0,80 (há agentes e KB de testes e modelagem; não há KB de Next.js
 | Watcher | Detectar mudanças | `fs.watch` recursivo mais varredura a cada 2 s |
 | API e SSE | Leitura para a UI | Route handlers do Next.js (runtime Node) |
 | Métricas | Uma única camada que soma tokens, equivalente e tempo, com procedência | TypeScript + SQL |
-| Reconciliação | Segundo leitor independente e comparação com `cost-state` | Python (só stdlib, env `dev-env`), sem importar `src/` |
+| Reconciliação | Segundo leitor independente e comparação com `cost-state` | Python (só stdlib, env `dev-env`), sem importar `src/`; inclui o adapter Codex |
 | UI | Três zonas, grafo, linha do tempo, FinOps | React, `@xyflow/react`, `@dagrejs/dagre`, `recharts`, CSS próprio |
 
 Dependências novas: `next`, `react`, `react-dom`, `@xyflow/react`, `@dagrejs/dagre`, `recharts`, `yaml`; para testes `vitest` e `@playwright/test`. Versões exatas fixadas no lockfile.
@@ -63,10 +64,10 @@ Dependências novas: `next`, `react`, `react-dom`, `@xyflow/react`, `@dagrejs/da
 | `agent` | id, kind (`main`, `subagent`, `bot`, `fabrica_role`), name, role, source | (source, external_id) |
 | `run` | id, agent_id, parent_run_id, task_id, repo, branch, cwd, model, started_at, ended_at, status, billing_mode, origin_removed | (source, external_id) |
 | `event` | id, run_id, ts, type (`message`, `tool_call`, `tool_result`, `decision`, `handoff`, `gate`, `context`), name, body, truncated, blob_hash, src_path, src_offset | (source, uuid ou hash da linha, índice do bloco). Só inserção |
-| `usage` | message_id, run_id, ts, model, input, output, cache_write_5m, cache_write_1h, cache_read, speed, geo | (source, message_id); `UPSERT` mantendo o maior valor não nulo |
+| `usage` | message_id, run_id, ts, model, input, output, cache_write_short, cache_write_long, cache_read, reasoning, speed, geo, assumptions | (source, message_id); `UPSERT` mantendo o maior valor não nulo |
 | `decision` | id, run_id, task_id, who, what, why, evidence_ref, ts | (source, ref) |
 | `artifact` | id, run_id, kind (PR, receipt, arquivo), ref, title | (run_id, kind, ref) |
-| `price` | model, valid_from, min_prompt_tokens, input, cache_write_5m, cache_write_1h, cache_read, output, source_url, checked_at | (model, valid_from, min_prompt_tokens) |
+| `price` | provider, model, tier, valid_from, min_prompt_tokens, input, cache_write_short, cache_write_long, cache_read, output, source_url, checked_at | (provider, model, tier, valid_from, min_prompt_tokens) |
 | `blob` | hash, body redigido | hash |
 | `cost_state` | run_id, model, tokens por categoria, cost_usd, src_offset | (run_id, model); gabarito, nunca fonte de total |
 | `cursor` | path, inode, size, offset, updated_at | path |
@@ -124,12 +125,13 @@ Status: `running` (mudou há menos de 60 s e sem resultado final), `done`, `fail
 **Context:** o dono usa assinatura pessoal, subsidiada, e quer ver o preço oficial de API. O Finance Advisor pediu para não chamar de custo nem somar modos como dinheiro. **Choice:** rótulo fixo "Equivalente em API (estimativa)", `≈ US$`, aviso "não é cobrança". Um total único do equivalente, com quebra e filtro por modo; não existe "total em dinheiro" nem mensalidade. **Rationale:** o equivalente é a mesma medida hipotética em qualquer modo; somar não afirma que algo foi pago. Calculado por chamada:
 
 ```text
-(input×p_in + output×p_out + w5m×p_w5 + w1h×p_w1 + read×p_r) / 1e6  × multiplicadores
+(input×p_in + output×p_out + w_short×p_ws + w_long×p_wl + read×p_r) / 1e6  × multiplicadores
 ```
 
 - Preço por modelo, data da chamada e faixa do prompt (input + cache) no Haiku 5.5.
 - `speed=fast` e `inference_geo=us` têm multiplicadores próprios; combinação sem preço confirmado = "sem dado".
-- Modo: `credential=login` → assinatura; `unrecorded` ou ausente → desconhecido; API só quando um valor for observado ou por override.
+- Codex: `plan_type` presente → assinatura; ausente → desconhecido. `auth.json` nunca é lido.
+- Modo (Claude): `credential=login` → assinatura; `unrecorded` ou ausente → desconhecido; API só quando um valor for observado ou por override.
 - Parcela sem preço ou sem contagem marca o total como "parcial (N chamadas sem dado)".
 - Dinheiro somado em inteiros (nano-dólares) para não acumular erro de ponto flutuante.
 
@@ -144,6 +146,8 @@ Status: `running` (mudou há menos de 60 s e sem resultado final), `done`, `fail
 | Só este agente | chamadas da própria execução |
 | Com os filhos | própria mais descendentes por arestas de criação (subagente, worktree filho), cada `message.id` uma vez, protegido contra ciclo |
 | Tempo com os filhos | menor início e maior fim da árvore; **não** é soma de durações |
+| Total da execução | união das chamadas de todos os nós da árvore, cada uma uma vez; **não** é a soma dos cards "com descendentes" |
+| Mesma tarefa sem criação provada (juiz Codex) | nó ligado por linha pontilhada "participou da tarefa"; fora de "com descendentes", dentro do total da tarefa, mostrado à parte |
 | Handoff entre bots | aresta desenhada, mas **não** é filho e não entra na soma |
 | Total de tokens | soma das quatro categorias |
 
@@ -156,7 +160,7 @@ Status: `running` (mudou há menos de 60 s e sem resultado final), `done`, `fail
 **Choice:** um popover acessível por nó, aberto por hover (após 150 ms), foco de teclado ou toque; fecha com Esc ou toque fora; o conteúdo pode receber o ponteiro. Não usa só `title`. No toque, o primeiro toque abre o cartão, que tem o botão "Abrir detalhes"; com mouse, o clique abre o painel.
 
 ```text
-Executor · claude-sonnet-5-5 · concluído
+Executor · Claude · claude-sonnet-5-5 · concluído
                         Só este agente     Com os filhos
 Equivalente em API*     ≈ US$ 0,42         ≈ US$ 1,10
 Input                   1.204              3.900
@@ -176,9 +180,29 @@ Sem filhos: uma coluna, com "este agente não tem filhos". Grupo recolhido: "som
 
 **Choice:** pílulas Dia, Semana, Mês, 6 meses e De/Até com o intervalo escrito, como o `PeriodFilter` do caixa-forte-app; cartões com rótulo em caixa alta e números tabulares; `recharts`. Barras empilhadas de tokens por categoria (por hora no dia; por dia na semana e no mês; por semana nos 6 meses), equivalente em gráfico separado (sem eixo duplo), quebras por modelo, agente ou bot, projeto e modo, cada uma com tabela; bloco "qualidade do dado". O período é atribuído pelo instante de cada chamada, em São Paulo. Tempo agregado: "soma do tempo de parede (execuções em paralelo contam cada uma)", cortado nos limites do período. Se o histórico começa depois do início do período, a tela diz desde quando há dados.
 
+### Decision 13: adapter Codex
+
+**Context:** os três números de uma chamada Codex se sobrepõem, e cada arquivo repete acumulados. **Choice:** a única fonte de uso é `token_usage_record.payload.usage`, com chave `response_id`.
+
+```text
+cache_read  = cached_input_tokens
+cache_write = cache_write_input_tokens            (short, suposto 30 min)
+input       = input_tokens − cache_read − cache_write
+output      = output_tokens                       (reasoning já está dentro)
+total       = input + output + cache_write + cache_read  == total_tokens
+```
+
+- `turn_token_usage`, `thread_token_usage` e `event_msg/token_count` **nunca são somados**: servem para conferir. `token_count` só é fallback se o arquivo não tiver `token_usage_record` (versão antiga), usando `last_token_usage` quando o acumulado muda, com chave (sessão, acumulado).
+- Resultado negativo ou `total` diferente do registrado → chamada "sem dado" e registro em `ingest_issue`.
+- Faixa longa: `input_tokens` > 272.000 aplica a tarifa longa à chamada inteira.
+- Allowlist: nunca gravar `creator_user_id`, `creator_account_id` nem `encrypted_content`; `world_state` é ignorado. Instruções base e mensagens passam pela mesma redação.
+- `state_5.sqlite` não é fonte do painel; só a reconciliação o usa, sobre uma cópia em `data/`.
+
+**Alternatives Rejected:** somar `token_count` (duplica o registro por chamada); ler os SQLite do Codex como fonte (esquema interno e mutável).
+
 ### Decision 8: grafo
 
-**Choice:** React Flow com dagre, de cima para baixo. Cartões de tamanho fixo: papel, nome, modelo, status (ícone e texto), tokens, equivalente. Linha cheia = delegação, tracejada = retorno; rótulo só no hover ou seleção; cor de destaque só para rodando e falha; animação só na aresta ativa e desligada com `prefers-reduced-motion`; 5 ou mais workers do mesmo papel viram grupo recolhível. **Alternatives Rejected:** elkjs (mais pesado, sem ganho em árvores); SVG próprio (refaz zoom e pan).
+**Choice:** React Flow com dagre, de cima para baixo. Cartões de tamanho fixo: papel, nome, fonte (Claude ou Codex), modelo, status (ícone e texto), tokens, "≈ US$ próprio" e, numa única linha rotulada, "≈ US$ com descendentes" (em nó sem filhos, "sem descendentes"). O total da execução fica fixo no topo do grafo. Linha cheia = delegação, tracejada = retorno; rótulo só no hover ou seleção; cor de destaque só para rodando e falha; animação só na aresta ativa e desligada com `prefers-reduced-motion`; 5 ou mais workers do mesmo papel viram grupo recolhível. **Alternatives Rejected:** elkjs (mais pesado, sem ganho em árvores); SVG próprio (refaz zoom e pan).
 
 **Arestas, com a evidência de cada uma:**
 
@@ -188,6 +212,7 @@ Sem filhos: uma coluna, com "este agente não tem filhos". Grupo recolhido: "som
 | bot → worker | `orca worktree ps` (`parentWorktreeId`) |
 | bot → bot | cabeçalho `From: ORCA_SESSION_ID:` no prompt, casado com os chats do Orca; sem casamento, aresta não é desenhada |
 | supervisor da fábrica → executor → juiz | `factory/runs.jsonl` (`executor`, `judge`, `verify`) |
+| sessão Claude → `codex exec` | só com o id da sessão Codex na saída da ferramenta do Claude, ou `parent_thread_id` registrado; sem isso, apenas "participou da tarefa" (`cwd` ou branch com o id da tarefa e horário dentro do run), marcada como inferida |
 
 ---
 
@@ -217,7 +242,7 @@ No celular: lista, depois grafo; o painel vira folha inferior. Linha do tempo: u
 | 5 | `src/server/redact.ts` | Create | Redação e allowlist | @code-reviewer (revisão) | 1 |
 | 6 | `src/server/db.ts` | Create | Schema e consultas | @schema-designer | 1 |
 | 7 | `src/server/ingest.ts` | Create | Cursor e idempotência | (general) | 5, 6 |
-| 8 | `src/server/adapters/{types,claude-code,orca,fabrica}.ts` | Create | Fontes | (general) | 7 |
+| 8 | `src/server/adapters/{types,claude-code,codex,orca,fabrica}.ts` | Create | Fontes | (general) | 7 |
 | 9 | `src/server/pricing.ts` | Create | Equivalente em API | (general) | 2, 6 |
 | 10 | `src/server/watch.ts` | Create | Mudanças | (general) | 7 |
 | 11 | `middleware.ts`, `src/app/api/**` | Create | Guarda, CSP, API, SSE | @code-reviewer (revisão) | 6, 9, 10 |
@@ -247,7 +272,7 @@ No celular: lista, depois grafo; o painel vira folha inferior. Linha do tempo: u
 
 ```ts
 export interface SourceAdapter {
-  id: "claude-code" | "orca" | "fabrica";
+  id: "claude-code" | "codex" | "orca" | "fabrica";
   roots(): string[];
   files(): AsyncIterable<string>;
   parseLine(line: string, ctx: FileContext): Row[]; // [] quando o formato é desconhecido
@@ -272,6 +297,7 @@ export function completeLines(chunk: Buffer): { lines: string[]; consumed: numbe
 # config/observatory.json (mostrado como YAML)
 port: 4317
 claude_projects: ~/.claude/projects
+codex_roots: [~/.codex/sessions, ~/.codex/archived_sessions]
 default_project_filter: ["*caixa*"]   # só o filtro inicial da lista; a ingestão pega tudo
 factory_repos: [~/caixa-forte-app]
 max_body_bytes: 32768
@@ -279,7 +305,7 @@ billing_override: {}
 timezone: America/Sao_Paulo
 ```
 
-### Preços verificados em 2026-12-12 (US$ por milhão)
+### Preços da Anthropic verificados em 2026-12-12 (US$ por milhão)
 
 Fonte: <https://platform.claude.com/docs/en/about-claude/pricing>
 
@@ -292,6 +318,17 @@ Fonte: <https://platform.claude.com/docs/en/about-claude/pricing>
 | claude-haiku-5-5 (prompt > 100 mil) | 0,50 | 0,625 | 1 | 0,05 | 2,50 |
 
 Fast (input/output): Opus 5.5 8/40, Opus 5 10/50; a página não traz os preços de cache em fast, então chamada fast = "sem dado". `inference_geo=us`: 1,1×. `<synthetic>` não é modelo e não gera chamada. Fable 5.x também está na página e entra na tabela.
+
+### Preços da OpenAI verificados em 2026-12-12 (US$ por milhão, Standard)
+
+Fontes: <https://developers.openai.com/api/docs/pricing> e <https://developers.openai.com/api/docs/models/gpt-6.3-astra>
+
+| Modelo | Faixa | Input | Cache read | Write 30 min | Write 12 h | Output |
+|--------|-------|------:|-----------:|-------------:|-----------:|-------:|
+| gpt-6.3-astra | ≤ 272 mil | 8 | 0,40 | 10 | 20 | 40 |
+| gpt-6.3-astra | > 272 mil | 16 | 0,80 | 20 | 40 | 60 |
+
+Fast é 2× e há acréscimo regional de 10%, mas o Codex não registra nenhum dos dois: a chamada é estimada em Standard, com a suposição visível. Só entram na tabela modelos com uso observado; outro modelo = "sem preço" até ser adicionado com data e fonte.
 
 ---
 
@@ -312,6 +349,7 @@ Fast (input/output): Opus 5.5 8/40, Opus 5 10/50; a página não traz os preços
 | External System | Integration Type | Authentication |
 |-----------------|-----------------|----------------|
 | Claude Code | leitura de arquivos | permissão do SO |
+| Codex | leitura de arquivos | permissão do SO; `auth.json` fora das raízes |
 | Orca | CLI local, três comandos de leitura | a da CLI |
 | Fábrica e Converge | leitura de arquivos | permissão do SO |
 
@@ -351,6 +389,7 @@ Reconciliação: `tests/oracle/reconcile.py` (R19). O detalhe está no plano de 
 |------------|------|---------|-------------|
 | `port` | int | 4317 | porta em 127.0.0.1 |
 | `claude_projects` | string | `~/.claude/projects` | raiz dos transcripts |
+| `codex_roots` | string[] | `~/.codex/sessions`, `archived_sessions` | rollouts do Codex |
 | `default_project_filter` | string[] | `["*caixa*"]` | filtro inicial da lista de execuções |
 | `factory_repos` | string[] | `["~/caixa-forte-app"]` | repos com Fábrica |
 | `max_body_bytes` | int | 32768 | corte por corpo |
@@ -398,6 +437,7 @@ Reconciliação: `tests/oracle/reconcile.py` (R19). O detalhe está no plano de 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-12 | design-agent | Versão inicial |
+| 3.0 | 2026-12-12 | design-agent | Adapter e preços do Codex; card com valor próprio e com descendentes |
 | 2.0 | 2026-12-12 | design-agent | Métricas únicas, procedência, gabarito, cartão do agente, FinOps; decisões do dono |
 
 ---

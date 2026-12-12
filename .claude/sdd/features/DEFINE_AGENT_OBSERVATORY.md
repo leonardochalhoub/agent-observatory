@@ -47,18 +47,19 @@ O dono não consegue ver como seus agentes se organizam (sozinhos, supervisor co
 | **MUST** | R13. Papel dos bots do Orca na orquestração (bots, chats, worktrees, "sob o bot X") |
 | **SHOULD** | R14. Decisões e tarefas da Fábrica, do Converge e dos Task-Specs |
 | **SHOULD** | R15. Layout de três zonas, vistas "Arquitetura" e "Linha do tempo", tabela acessível de agentes; folha inferior no celular |
-| **SHOULD** | R16. Leitor de fonte isolado, para Codex, Grok e Gemini depois |
+| **SHOULD** | R16. Leitor de fonte isolado, para Grok e Gemini depois |
 | **SHOULD** | R17. README com como rodar e o que muda antes de qualquer deploy |
 | **MUST** | R18. Confiança: início e fim (data, hora, `America/Sao_Paulo`), duração, pai e filho, modelo, tokens por categoria, equivalente e decisões conferem com a fonte; cada número tem "ver a fonte"; o que falta é "sem dado" |
 | **MUST** | R19. Reconciliação: relatório que confere o painel com um segundo leitor independente e com o `cost-state` do Claude Code |
 | **MUST** | R20. Aba FinOps de toda a operação (todos os projetos, filtro por projeto): Dia, Semana, Mês, 6 meses (calendário) e De/Até, no estilo do caixa-forte-app |
-| **MUST** | R21. No grafo, hover, foco por teclado ou toque num agente que já rodou mostra equivalente total, tokens por categoria e total, início, fim e duração (São Paulo), ou "sem dado"; diz se o valor é só do agente ou inclui os filhos, e mostra os dois no supervisor |
+| **MUST** | R21. No grafo, hover, foco por teclado ou toque num agente que já rodou mostra equivalente total, tokens por categoria e total, início, fim e duração (São Paulo), ou "sem dado"; diz se o valor é só do agente ou inclui os filhos, e mostra os dois no supervisor. A face de todo card mostra o equivalente do próprio agente e, em um só lugar, o total com descendentes; o total da execução fica visível, sem dupla contagem |
+| **MUST** | R22. Codex na v1: ler `~/.codex/sessions` e `archived_sessions` (somente leitura), com preço oficial da API da OpenAI com data, a mesma procedência e os mesmos evals de fidedignidade; nunca contar duas vezes cached input, cache write, reasoning ou totais acumulados |
 
 ---
 
 ## Success Criteria
 
-- [ ] 100% dos requisitos R1 a R21 têm um eval executável em `EVALS_AGENT_OBSERVATORY.md` e todos os MUST passam
+- [ ] 100% dos requisitos R1 a R22 têm um eval executável em `EVALS_AGENT_OBSERVATORY.md` e todos os MUST passam
 - [ ] Reingerir o mesmo corpus duas vezes gera 0 linhas novas
 - [ ] 0 ocorrências de segredo plantado no arquivo do banco (inclusive WAL), nas respostas HTTP, no SSE e no DOM
 - [ ] Soma de tokens do fixture sintético confere com diferença 0
@@ -93,6 +94,9 @@ O dono não consegue ver como seus agentes se organizam (sozinhos, supervisor co
 | AT-015 | Cartão do supervisor | Supervisor com 2 workers | Hover, foco ou toque | "Só este agente" e "Com os filhos", sem contar duas vezes |
 | AT-016 | Cartão com buraco | Um filho sem contagem | Hover no supervisor | Total "parcial", com quantas chamadas ou agentes sem dado |
 | AT-017 | Ver a fonte | Qualquer número | Abrir a procedência | Arquivo, linha, regra e hora da leitura |
+| AT-019 | Cached dentro do input | Codex: input 1.000, cached 400, write 100, output 50, reasoning 20 | Ingestão | Input 500, cache read 400, cache write 100, output 50; total 1.050 |
+| AT-020 | Acumulado | Sessão Codex com 3 chamadas e totais acumulados | Ver totais | Soma das 3 chamadas; acumulados só conferem |
+| AT-021 | Card | Supervisor com filhos | Olhar o card sem interagir | Equivalente próprio e total com descendentes; topo mostra o total da execução uma vez |
 | AT-018 | Divergência | `cost-state` diferente da soma | Ver a reconciliação | Diferença mostrada com as duas parcelas, sem ajuste silencioso |
 
 ---
@@ -100,7 +104,7 @@ O dono não consegue ver como seus agentes se organizam (sozinhos, supervisor co
 ## Out of Scope
 
 - Deploy, repositório remoto, push, autenticação (apenas documentada)
-- Leitores de Codex, Grok e Gemini (só a interface)
+- Leitores de Grok e Gemini (só a interface)
 - Instalar hooks, mudar `~/.claude` ou configs do Orca
 - Ler os bancos internos do Orca em `~/.orca/*.db` (usar só a CLI)
 - Agir sobre os agentes (enviar mensagem, parar, aprovar): o painel só lê
@@ -139,6 +143,7 @@ Volumes medidos nesta máquina em 2026-12-12. Todas as fontes são somente leitu
 | Source | Type | Volume | Freshness | Owner |
 |--------|------|--------|-----------|-------|
 | `~/.claude/projects/**/*.jsonl` e `subagents/*.{jsonl,meta.json}` | JSONL | 397 MB, ~5.270 chamadas | ao vivo (≤ 3 s) | Claude Code |
+| `~/.codex/sessions/**/rollout-*.jsonl` (e `archived_sessions`) | JSONL | 47 sessões, 74 chamadas, todas `codex exec` com `gpt-6.3-astra` | ao vivo (≤ 3 s) | Codex |
 | `orca bot list`, `orca bot chats --bot`, `orca worktree ps` (`--json`) | CLI | 11 bots | a cada 30 s | Orca |
 | `caixa-forte-app/factory/runs.jsonl`, `factory/catalog.yaml` | JSONL, YAML | 23 runs | ao vivo | Fábrica |
 | `cvg/tasks/T-*.md`, `_state.yaml`, `_metrics.jsonl` | Markdown com frontmatter, YAML, JSONL | 11 tarefas | ao vivo | Task-Specs |
@@ -151,10 +156,25 @@ Todos os projetos são ingeridos. A lista de execuções abre filtrada em `*caix
 
 | Column | Type | Constraints | PII? |
 |--------|------|-------------|------|
-| `usage.message_id` | TEXT | único por fonte | não |
-| `usage.input_tokens`, `output_tokens`, `cache_write_5m_tokens`, `cache_write_1h_tokens`, `cache_read_tokens` | INTEGER | `NULL` quando ausente; `cache_write` exibido = 5m + 1h | não |
+| `usage.message_id` | TEXT | único por fonte (`message.id` no Claude, `response_id` no Codex) | não |
+| `usage.input_tokens`, `output_tokens`, `cache_write_short_tokens`, `cache_write_long_tokens`, `cache_read_tokens` | INTEGER | categorias **disjuntas**; `NULL` quando ausente; short = 5 min (Claude) ou 30 min (Codex), long = 1 h ou 12 h | não |
+| `usage.reasoning_tokens` | INTEGER | parte do output; informativo, nunca somado | não |
 | `event.body` | TEXT | redigido, limitado, com marca de truncamento | **sim** |
 | `run.billing_mode` | TEXT | `subscription`, `api`, `unknown` | não |
+
+### O que o Codex registra e o que não registra
+
+Conferido em 47 arquivos (`cli_version` 0.177.3), em 2026-12-12.
+
+| Registra | Não registra (a tela diz "não registrado") |
+|----------|---------------------------------------------|
+| uso por chamada (`token_usage_record` com `response_id`), com cached, cache write, output e reasoning | camada de serviço (Standard ou Fast) |
+| totais acumulados por turno e por sessão | tempo de vida da escrita em cache (30 min ou 12 h) |
+| modelo, início e fim de turno, cwd, branch, commit | texto do raciocínio (vem cifrado) |
+| instruções base, mensagens, chamadas de ferramenta e saídas | custo em dinheiro e processamento regional |
+| `plan_type` nos limites de uso (`plus`) | ligação com a sessão que disparou o `codex exec` (nenhuma observada) |
+
+Não foram observados nos dados reais: subagentes do Codex, chamadas com cache write maior que zero e chamadas acima de 272 mil tokens de input. Essas regras vêm da documentação oficial e são provadas só com fixtures.
 
 ### Freshness SLAs
 
@@ -184,6 +204,9 @@ Todos os projetos são ingeridos. A lista de execuções abre filtrada em `*caix
 | A-003 | A fórmula de preço reproduz o `cost-state` do próprio Claude Code | Estimativa errada | [x] uma sessão Sonnet 5.5 conferiu exatamente (US$ 0,6587105) |
 | A-004 | Sessões de bots se identificam pela pasta (`~/.orca/bots/<pasta>`) | Bot sem execuções | [x] para as pastas; o id de sessão do Orca **não** é o nome do transcript |
 | A-005 | O contexto está nos registros `api-request-shape` e `api-request-blob` | Aba "contexto" quase vazia | [ ] existem em sessões recentes; cobertura não medida |
+| A-007 | No Codex, `input_tokens` contém cached e cache write; output contém reasoning | Contagem em dobro | [x] `total = input + output` e cached ≤ input em 74 de 74; cache write contido no input segundo o guia oficial de prompt caching |
+| A-008 | Chamada Codex sem camada e sem TTL é Standard com escrita de 30 min | Estimativa baixa se foi Fast ou 12 h | [ ] não registrado; a tela mostra a suposição |
+| A-009 | `threads.tokens_used` de `state_5.sqlite` serve de gabarito externo | Perde uma conferência | [x] igual ao acumulado em 47 de 47 sessões |
 | A-006 | `node:sqlite` basta (Node 25 local) | Trocar por `better-sqlite3` | [ ] |
 
 ---
@@ -194,7 +217,7 @@ Todos os projetos são ingeridos. A lista de execuções abre filtrada em `*caix
 |---------|-------------|-------|
 | Problem | 3 | Específico e com impacto |
 | Users | 3 | Um usuário conhecido |
-| Goals | 3 | R1 a R21 priorizados |
+| Goals | 3 | R1 a R22 priorizados |
 | Success | 3 | Numéricos e executáveis |
 | Scope | 3 | P1 a P8 decididas pelo dono |
 | **Total** | **15/15** | |
@@ -223,6 +246,7 @@ Nenhuma bloqueia o desenho. O dono aprovou a abordagem A e os padrões:
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-12-12 | define-agent | Versão inicial, com os quatro pareceres |
+| 3.0 | 2026-12-12 | define-agent | Codex na v1 (R22); card com valor próprio e total com descendentes |
 | 2.0 | 2026-12-12 | define-agent | Conciliada com o BRAINSTORM e as decisões do dono: FinOps, confiança, cartão do agente; R5 sem total em dinheiro; mensalidade removida |
 
 ---
