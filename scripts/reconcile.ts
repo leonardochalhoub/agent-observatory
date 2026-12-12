@@ -172,10 +172,10 @@ function sourceEdges(history: Set<string>, proven: { id: string; gone: boolean }
   for (const r of results) {
     const call = tools.get(r.tool);
     if (!call?.codexCall || call.run !== r.run) continue;
-    for (const m of r.content.matchAll(/session id:\s*([0-9A-Za-z][0-9A-Za-z-]*)/g)) {
-      const child = seen.get(redact(m[1]!));
-      if (child?.source === "codex" && startedDuring(child.start, call.at, r.at)) session(m[1]!, r.run);
-    }
+    const ids = new Set([...r.content.matchAll(/session id:\s*([0-9A-Za-z][0-9A-Za-z-]*)/g)].map((m) => m[1]!));
+    const [id] = ids;
+    const child = ids.size === 1 ? seen.get(redact(id!)) : undefined;
+    if (child?.source === "codex" && startedDuring(child.start, call.at, r.at)) session(id!, r.run);
   }
 
   // Orca: o que a CLI mostra agora, pelos mesmos três subcomandos de leitura

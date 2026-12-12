@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-12T23:44:40Z",
+  "accepted_by": "leochalhoub",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "39e9f858-cee7-4c5c-b3bc-927c729c27a5",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:da7f226889f848c660d212721f2a836c1dcc33caf390eb162be625447b4bf15d",
+    "base_commit": "833b7d4965c8630982030e975265204bb2587e87",
+    "task_id": "T-20261212-nucleo-dados-v7",
+    "task_revision_digest": "sha256:b7c472ce487d617bcdb0a374653e44e430f04831e5e104f7b6ab256a08f393cc"
+  }
+}

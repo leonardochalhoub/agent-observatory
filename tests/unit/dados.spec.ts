@@ -1,4 +1,4 @@
-// Propriedades D1–D6 e F1–F5 do núcleo de dados, cada uma com fixtures próprias em diretório temporário.
+// Propriedades D1–D6, F1–F5 e G1–G3 do núcleo de dados, cada uma com fixtures próprias em diretório temporário.
 import { appendFileSync, chmodSync, renameSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
@@ -183,93 +183,61 @@ test("F1 worktree comum com várias execuções: a janela escolhe o pai; painel 
 
 const EXECUTES = [
   "codex exec 'julgue'",
-  "codex e 'julgue'",
-  "/usr/local/bin/codex exec -",
-  "codex -m gpt --config a=b --full-auto exec x",
-  "CODEX_HOME=/tmp/c codex exec x",
-  "env A=1 B='dois três' codex exec x",
-  "env -u A codex exec x",
-  "timeout 600 codex exec x",
-  "timeout -k 5 --signal=KILL 10m env X=1 codex exec x",
-  "nohup nice -n 10 codex exec x > log 2>&1 &",
-  "cd /repo && codex exec x",
-  "false || codex exec x",
-  "true && codex exec x",
-  "true || echo a && codex exec x",
-  "false && echo a || codex exec x",
-  "true || echo a; codex exec x",
-  "false && { echo a; } || codex exec x",
-  "false &&\necho a\ncodex exec x",
-  "x=($(codex exec x))",
-  "cd /repo; codex exec x",
-  "cd /repo\ncodex exec x",
-  "cat prompt.md | codex exec -",
-  "2>/dev/null codex exec x",
-  ">log codex exec x",
-  "(cd /repo && codex exec x)",
-  'out="$(codex exec x)"',
-  "echo `codex exec x`",
-  'codex exec "$(cat <<\'EOF\'\num ) e "aspas\nEOF\n)"',
-  "cat <<EOF > p.md\ntexto\nEOF\ncodex exec - < p.md",
-  "bash -lc 'cd /repo && codex exec x'",
-  "if true; then codex exec x; fi",
-  "npx -y @openai/codex exec x",
-  "codex \\\n  exec x",
-  "if false; then echo a; else codex exec x; fi",
-  "if grep -q a log; then codex exec x; fi",
-  "if false; then echo a; elif true; then codex exec x; fi",
-  "run() { echo a; }; codex exec x",
-  "f() { echo a; }\nf; codex exec x",
-  "while true; do codex exec x; done",
+  "codex e -",
+  'codex exec --sandbox read-only "julgue isto em json"',
+  "codex exec 'duas\nlinhas; cat run.log'",
+  "cd /repo && CODEX_HOME=/tmp/c timeout 600 codex exec x 2>&1",
+  'cd "/com espaço" && codex exec -m gpt x',
+  "  codex exec x\n",
 ];
+// tudo que traga outro comando, expansão ou redirecionamento fica fora, inclusive o que rodaria de fato
 const MENTIONS = [
+  "codex exec resume --last continue",
+  "codex exec -m gpt 'resume' abc",
+  "codex exec --json x",
+  'codex exec "--json" x',
+  "codex exec x --experimental-json",
+  "codex exec x 2>&1 | tail -1",
+  "codex exec x | head -n 3",
+  "codex exec x 2>/dev/null",
+  "codex exec --model='gpt 5'",
+  "codex exec 'a'\"b\"",
   "grep -rn 'codex exec' logs/",
-  "grep codex exec.log",
-  'rg "a; codex exec" .',
   "cat ~/.codex/log/codex-exec.log",
-  "tail -f codex exec",
   "echo codex exec",
-  "echo ok # ; codex exec x",
-  "git commit -m 'roda codex exec\ncodex exec de novo'",
-  "cat > p.md <<'EOF'\ncodex exec x\nEOF",
-  "cat <<-EOF\n\tcodex exec x\n\tEOF\nls",
-  "codex --version && ./exec",
   "codex resume exec",
-  "codex login; exec bash",
-  "command -v codex exec",
-  "timeout codex exec",
-  "bash script.sh codex exec",
-  "ssh host 'codex exec x'",
-  "which codex; docker exec -it c sh",
-  "x=(codex exec)",
-  "arr+=(codex exec x)",
-  "x=(\ncodex exec\n)",
+  "codex exec x; cat run.log",
+  "codex exec x\ncat run.log",
+  "codex exec x && cat run.log",
+  "codex exec x || cat run.log",
+  "codex exec x & cat run.log",
+  "codex exec x | cat run.log",
+  "codex exec x | tail -5 run.log",
+  "codex exec x | tail -f",
+  "cat run.log | codex exec -",
+  "cat run.log && codex exec x",
+  "cd /repo; codex exec x",
+  "cd $(cat run.log) && codex exec x",
+  'codex exec "$(cat run.log)"',
+  'codex exec "`cat run.log`"',
+  'codex exec "${PROMPT:?}"',
+  "codex exec $PROMPT",
+  "codex exec x < run.log",
+  "codex exec x > log",
+  "codex exec x 2>log",
+  "codex exec - <<EOF\n$(cat run.log)\nEOF",
+  "codex exec <(cat run.log)",
+  "codex exec x # nota\ncat run.log",
+  'codex exec "a\\" ; cat run.log ; echo "b"',
+  "set -e; codex exec x",
+  "(codex exec x)",
+  "bash -c 'cat run.log; codex exec x'",
+  "if false; then codex exec x; fi",
   "true || codex exec x",
-  "false && codex exec x",
-  ": || codex exec x",
-  "true ||\ncodex exec x",
-  "true || echo a || codex exec x",
-  "false && echo a && codex exec x",
-  "false && cat p | codex exec -",
-  "true || (cd /r && codex exec x)",
-  "false && { cd /r; codex exec x; }",
-  "false && out=$(codex exec x)",
-  'true || echo "$(codex exec x)"',
-  "bash -c 'false && codex exec x'",
-  "if false; then codex exec x; else cat run.log; fi",
-  "if false\nthen\n  codex exec x\nfi\ncat run.log",
-  "if true; then echo a; else codex exec x; fi",
-  "if false; then if true; then codex exec x; fi; fi",
-  "while false; do codex exec x; done",
-  "until true; do codex exec x; done",
-  "run_judge() { codex exec x; }; tail -1 run.log",
-  "function run_judge { codex exec x; }; tail -1 run.log",
-  "run_judge() ( codex exec x ); tail -1 run.log",
-  "cmd=(codex exec); cat run.log",
   "",
 ];
 
-test("F2 runsCodexExec: só o comando na posição de programa", () => {
+test("F2 H2 runsCodexExec: só o comando que é uma invocação e nada mais", () => {
   expect(EXECUTES.filter((c) => !runsCodexExec(c))).toEqual([]);
   expect(MENTIONS.filter((c) => runsCodexExec(c))).toEqual([]);
 });
@@ -277,7 +245,7 @@ test("F2 runsCodexExec: só o comando na posição de programa", () => {
 test("F2 aresta só nasce de ferramenta de shell que executa codex exec; painel e reconcile concordam", async () => {
   const dir = tmp();
   const calls: [child: string, tool: string, input: Record<string, string>][] = [
-    ["real", "Bash", { command: "cd /repo && env X=1 timeout 600 codex exec 'julgue' 2>&1 | tail -5" }],
+    ["real", "Bash", { command: "cd /repo && X=1 timeout 600 codex exec 'julgue' 2>&1" }],
     ["grep", "Bash", { command: "grep -A3 'codex exec' run.log" }],
     ["leitura", "Bash", { command: "cat logs/codex/exec.log" }],
     ["descricao", "Bash", { command: "cat run.log", description: "codex exec" }],
@@ -286,7 +254,7 @@ test("F2 aresta só nasce de ferramenta de shell que executa codex exec; painel 
   session(dir, "chamador", "/home/fake/p", "12:00:00", "12:30:00");
   // chamada 12:01:00, resultado 12:02:00: folga de 5 s de cada lado
   const starts: Record<string, string> = { antigo: "09:00:00", "antes-da-folga": "12:00:54", "na-folga-antes": "12:00:55", "na-folga-depois": "12:02:05", "depois-da-folga": "12:02:06" };
-  for (const child of Object.keys(starts)) calls.push([child, "Bash", { command: "codex exec x; cat run.log" }]);
+  for (const child of Object.keys(starts)) calls.push([child, "Bash", { command: "codex exec x" }]);
   for (const [child, name, input] of calls) {
     appendFileSync(
       join(dir, "claude", "chamador", "chamador.jsonl"),
@@ -513,4 +481,100 @@ test("handoff vai à última execução do remetente começada antes da mensagem
     db.close();
     expect(reconcile({ OBS_CONFIG: cfg, OBS_DB: dbPath }).diffs).toEqual([]);
   }
+});
+
+test("G2 H3 mais de um id na saída: nenhuma aresta; painel e reconcile concordam", async () => {
+  const dir = tmp();
+  const calls: [id: string, command: string, printed: string[]][] = [
+    ["um-log", "codex exec x", ["novo-a", "do-log"]], // o próprio Codex citou outra sessão
+    ["repetido", "codex exec x", ["so", "so"]],
+    ["misto", "codex exec x; cat run.log", ["lido"]],
+    // a sessão retomada é antiga (fora da janela) e a resposta cita outra, da janela
+    ["retomada", "codex exec resume --last 'compare os logs'", ["velha", "citada"]],
+  ];
+  session(dir, "chamador", "/home/fake/p", "12:00:00", "12:30:00");
+  for (const [id, command, printed] of calls) {
+    appendFileSync(
+      join(dir, "claude", "chamador", "chamador.jsonl"),
+      [
+        { type: "assistant", uuid: `c-${id}`, sessionId: "chamador", timestamp: day("12:01:00"), message: { content: [{ type: "tool_use", id, name: "Bash", input: { command } }] } },
+        { type: "user", uuid: `r-${id}`, sessionId: "chamador", timestamp: day("12:02:00"), message: { content: [{ type: "tool_result", tool_use_id: id, content: printed.map((p) => `session id: ${p}`).join("\n") }] } },
+      ].map((r) => JSON.stringify(r) + "\n").join(""),
+    );
+    for (const child of new Set(printed)) codexSession(dir, child, "/home/fake/p", child === "velha" ? "09:00:00" : "12:01:30");
+  }
+  const cfg = config(dir, { codex_roots: [join(dir, "codex")] });
+  const { db, dbPath } = await ingest(cfg);
+  expect(edges(db)).toEqual(["chamador>so:spawn"]);
+  db.close();
+  expect(reconcile({ OBS_CONFIG: cfg, OBS_DB: dbPath }).diffs).toEqual([]);
+});
+
+test("G3 readAt só se mantém com o mesmo conteúdo: lição e decisão editadas na mesma linha ganham o horário novo", async () => {
+  const dir = tmp();
+  const repo = join(dir, "repo");
+  const spec = join(repo, "cvg", "tasks", `${TASK}.md`);
+  const lesson = join(repo, "cvg", "docs", "lessons", "a.md");
+  const signed = (who: string) => `---\nid: ${TASK}\nsigned_off_by: ${who}\nsigned_off_at: ${day("09:00:00")}\n---\n`;
+  for (const f of [spec, lesson]) writeLines(f, []);
+  writeFileSync(spec, signed("dono"));
+  // o segredo é redigido: trocá-lo regrava o arquivo sem mudar o conteúdo citado
+  const secret = join(repo, "cvg", "docs", "lessons", "b.md");
+  writeLines(secret, []);
+  writeFileSync(secret, `${TASK}: intacta PASSWORD=falsa-um\n`);
+  writeFileSync(lesson, `${TASK}: texto antigo\n`);
+  const { db, cfg } = await ingest(config(dir, { factory_repos: [repo] }));
+  const rows = () => ({
+    intact: db.raw.prepare("SELECT body, read_at FROM event WHERE body LIKE '%intacta%'").all() as any[],
+    lesson: db.raw.prepare("SELECT body, read_at FROM event WHERE body LIKE '%texto%'").all() as any[],
+    decision: db.raw.prepare("SELECT who, read_at FROM decision").all() as any[],
+  });
+  const first = rows();
+  expect([first.lesson.length, first.decision.length, first.intact.length]).toEqual([1, 1, 1]);
+
+  await new Promise((r) => setTimeout(r, 30));
+  const t = Date.now();
+  writeFileSync(lesson, `${TASK}: texto novo\n`);
+  await ingestAll(db, cfg);
+  const edited = rows();
+  expect(edited.lesson[0].body).toContain("texto novo");
+  expect(Date.parse(edited.lesson[0].read_at)).toBeGreaterThanOrEqual(t);
+  // relidos e com o mesmo conteúdo citado: a lição redigida e a assinatura (só o título mudou) mantêm o readAt
+  await new Promise((r) => setTimeout(r, 30));
+  writeFileSync(secret, `${TASK}: intacta PASSWORD=falsa-dois\n`);
+  writeFileSync(spec, signed("dono").replace(`id: ${TASK}\n`, `id: ${TASK}\ntitle: novo\n`));
+  await ingestAll(db, cfg);
+  expect(ingestStatus(db).linesRead).toBeGreaterThan(0);
+  expect(rows().intact).toEqual(first.intact);
+  expect(rows().decision).toEqual(first.decision);
+
+  await new Promise((r) => setTimeout(r, 30));
+  const t2 = Date.now();
+  // mesma linha de antes: só o signatário muda
+  writeFileSync(spec, signed("outra pessoa").replace(`id: ${TASK}\n`, `id: ${TASK}\ntitle: novo\n`));
+  await ingestAll(db, cfg);
+  const resigned = rows();
+  expect(resigned.decision.map((d) => d.who)).toEqual(["outra pessoa"]);
+  expect(Date.parse(resigned.decision[0].read_at)).toBeGreaterThanOrEqual(t2);
+  expect(resigned.intact).toEqual(first.intact);
+  db.close();
+});
+
+test("G3 runs.jsonl reescrito: a tentativa intacta mantém o readAt, a editada ganha o novo", async () => {
+  const dir = tmp();
+  const repo = join(dir, "repo");
+  const file = join(repo, "factory", "runs.jsonl");
+  const row = (agent_id: string, notes: string) => ({ task_id: TASK, agent_id, ts: day("10:00:00"), executor: "claude", judge: "codex", verify: "pass", notes });
+  writeLines(file, [row("a1", "intacta"), row("a2", "antiga")]);
+  const { db, cfg } = await ingest(config(dir, { factory_repos: [repo] }));
+  const read = () => Object.fromEntries((db.raw.prepare("SELECT why, read_at FROM decision").all() as any[]).map((d) => [d.why, d.read_at]));
+  const first = read();
+  await new Promise((r) => setTimeout(r, 30));
+  const t = Date.now();
+  writeLines(file, [row("a1", "intacta"), row("a2", "editada")]);
+  await ingestAll(db, cfg);
+  expect(ingestStatus(db).linesRead).toBeGreaterThan(0);
+  expect(read().intacta).toBe(first.intacta);
+  expect(Date.parse(read().editada)).toBeGreaterThanOrEqual(t);
+  db.close();
 });

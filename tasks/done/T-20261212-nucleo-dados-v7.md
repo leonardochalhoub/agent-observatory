@@ -32,11 +32,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-12T23:41:02Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-12T23:44:40Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:da7f226889f848c660d212721f2a836c1dcc33caf390eb162be625447b4bf15d
+accepted_tier: 1
+accepted_attempt_id: 39e9f858-cee7-4c5c-b3bc-927c729c27a5
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:da7f226889f848c660d212721f2a836c1dcc33caf390eb162be625447b4bf15d
+acceptance_record_digest: sha256:4cc45b1d7fcb08fa44302a577eb81f38eee8f4954c24203a5551bd68977102c1
 ---
 
 # "Um único id na saída para haver aresta de codex exec (substitui v6, esgotada)"

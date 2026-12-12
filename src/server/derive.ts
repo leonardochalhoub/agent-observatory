@@ -54,16 +54,16 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
     if (result && !String(result.body).startsWith("Async agent launched")) outcome.run(result.error ? "failed" : "done", child.id);
   }
 
-  // sessão Claude → `codex exec`: só com o id da sessão Codex na saída da própria ferramenta,
+  // sessão Claude → `codex exec`: só com um único id de sessão Codex na saída da própria ferramenta,
   // e a sessão filha começada enquanto a ferramenta rodava
   for (const e of q(`SELECT tr.run_id, tr.mark, tc.ts AS called, tr.ts AS returned FROM event tr
       JOIN event tc ON tc.ref = tr.ref AND tc.type = 'tool_call' AND tc.run_id = tr.run_id
       JOIN run r ON r.id = tr.run_id
       WHERE tr.type = 'tool_result' AND r.source = 'claude-code' AND tc.mark = 'codex-exec' AND tr.mark IS NOT NULL`)) {
-    for (const id of String(e.mark).split(",")) {
-      const child = byExt.get(id);
-      if (child?.source === "codex" && startedDuring(child.started_at, e.called, e.returned)) edge(byId.get(Number(e.run_id))!, child, "spawn", "codex", "id da sessão Codex na saída de `codex exec`");
-    }
+    // dois ids ou mais: algum foi citado (log, resposta), e não se sabe qual é o da sessão criada
+    const ids = String(e.mark).split(",");
+    const child = ids.length === 1 ? byExt.get(ids[0]!) : undefined;
+    if (child?.source === "codex" && startedDuring(child.started_at, e.called, e.returned)) edge(byId.get(Number(e.run_id))!, child, "spawn", "codex", "id da sessão Codex na saída de `codex exec`");
   }
 
   db.raw.exec("UPDATE run SET kind = 'main', role = NULL WHERE kind = 'bot'");

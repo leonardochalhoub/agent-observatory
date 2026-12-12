@@ -49,7 +49,7 @@ function markOf(type: string, name: string | null | undefined, body: string): st
   // só a ferramenta de shell executa; o corpo dela é a entrada em JSON
   if (type === "tool_call") return name === "Bash" && runsCodexExec(String(JSON.parse(body).command ?? "")) ? "codex-exec" : null;
   if (type !== "tool_result") return null;
-  return [...body.matchAll(/session id:\s*([0-9A-Za-z][0-9A-Za-z-]*)/g)].map((m) => m[1]).join(",") || null;
+  return [...new Set([...body.matchAll(/session id:\s*([0-9A-Za-z][0-9A-Za-z-]*)/g)].map((m) => m[1]))].join(",") || null;
 }
 
 const opt = (v: string | null | undefined) => v || null;
@@ -93,11 +93,12 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
     event: sql(`INSERT OR IGNORE INTO event (run_id, ts, type, name, body, truncated, ref, error, src_path, src_line, read_at, key, mark)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
     findEvent: sql("SELECT src_path, src_line FROM event WHERE key = ?"),
-    moveEvent: sql("UPDATE event SET src_path = ?, src_line = ?, read_at = ? WHERE key = ?"),
+    moveEvent: sql("UPDATE event SET src_path = ?, src_line = ?, read_at = CASE WHEN body IS ? THEN read_at ELSE ? END WHERE key = ?"),
     decision: sql(`INSERT OR IGNORE INTO decision (run_id, task_id, who, what, why, evidence_ref, ts, src_path, src_line, read_at, key)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
     findDecision: sql("SELECT src_path, src_line FROM decision WHERE key = ?"),
-    moveDecision: sql("UPDATE decision SET who = ?, why = ?, src_path = ?, src_line = ?, read_at = ? WHERE key = ?"),
+    // reescrito ou movido: o que continua dizendo o mesmo mantém a hora da primeira leitura
+    moveDecision: sql("UPDATE decision SET read_at = CASE WHEN who IS ? AND why IS ? THEN read_at ELSE ? END, who = ?, why = ?, src_path = ?, src_line = ? WHERE key = ?"),
     edge: sql("INSERT OR IGNORE INTO edge (from_id, to_id, kind, evidence, inferred, origin) VALUES (?, ?, ?, ?, ?, 'fabrica')"),
     cost: sql("INSERT OR REPLACE INTO cost_state VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"),
     // o fallback é da sessão: o arquivo pode ter sido movido desde que o gravou
@@ -174,7 +175,7 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
         if (r.changes) changed.add(id);
         else {
           const old = st.findEvent.get(row.key);
-          if (old && relocate(old.src_path, old.src_line, path)) st.moveEvent.run(path, line, readAt, row.key);
+          if (old && relocate(old.src_path, old.src_line, path)) st.moveEvent.run(path, line, body, readAt, row.key);
         }
         added(r);
         break;
@@ -186,7 +187,7 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
         const r = st.decision.run(run(row.runExternalId), row.taskId, row.who, row.what, why, row.evidenceRef, row.at, path, at, readAt, key);
         if (!r.changes) {
           const old = st.findDecision.get(key);
-          if (old && relocate(old.src_path, old.src_line, path)) st.moveDecision.run(row.who, why, path, at, readAt, key);
+          if (old && relocate(old.src_path, old.src_line, path)) st.moveDecision.run(row.who, why, readAt, row.who, why, path, at, key);
         }
         added(r);
         break;
@@ -315,19 +316,19 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
         const readAt = contentAt;
         const rows = parse(content, 1);
         // gravação pela metade ou inválida não apaga o que a versão anterior trouxe
-        // o que já estava lá e continua igual (mesma chave) mantém a hora da primeira leitura
-        const firstRead = new Map<string, string>();
+        // o que já estava lá com o mesmo conteúdo citado mantém a hora da primeira leitura; editado, ganha a nova
+        const firstRead: { t: string; key: string; said: string; at: string }[] = [];
+        const said = { decision: "json_array(who, what, why, ts)", event: "json_array(type, name, body, ts)" };
         if (rows) {
-          for (const t of ["decision", "event"])
-            for (const r of db.raw.prepare(`SELECT key, read_at FROM ${t} WHERE src_path = ?`).all(path) as any[]) firstRead.set(`${t} ${r.key}`, r.read_at);
+          for (const t of ["decision", "event"] as const)
+            for (const r of db.raw.prepare(`SELECT key, read_at, ${said[t]} AS said FROM ${t} WHERE src_path = ?`).all(path) as any[])
+              firstRead.push({ t, key: r.key, said: r.said, at: r.read_at });
           prepare(db, "DELETE FROM decision WHERE src_path = ?").run(path);
           prepare(db, "DELETE FROM event WHERE src_path = ?").run(path);
         }
         put(rows ?? [{ kind: "ignored", reason: "arquivo incompleto ou inválido; vale a versão anterior" }], 1, readAt);
-        for (const [k, at] of firstRead) {
-          const [t, key] = [k.slice(0, k.indexOf(" ")), k.slice(k.indexOf(" ") + 1)];
-          db.raw.prepare(`UPDATE ${t} SET read_at = ? WHERE key = ? AND src_path = ?`).run(at, key, path);
-        }
+        for (const f of firstRead)
+          db.raw.prepare(`UPDATE ${f.t} SET read_at = ? WHERE key = ? AND src_path = ? AND ${said[f.t as keyof typeof said]} = ?`).run(f.at, f.key, path, f.said);
         report.linesRead += content.split("\n").filter(Boolean).length;
         offset = stat.size;
       } else {
