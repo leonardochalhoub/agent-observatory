@@ -34,11 +34,28 @@ TASKS = [
   ["tests/unit/","tests/integration/"],
   {"B-1":"GIVEN os testes da tarefa anterior WHEN corrigidos THEN (a) E-SAME e o total geral contam todas as chamadas conforme o CONTRACT e o finops informa quality.undatedCalls; (b) E-SEC-2 só encerra o stream depois de ver o evento da linha acrescentada e o conteúdo servido; (c) E-RO cobre também a reconciliação; (d) E-HOST recusa Host e Origin locais diferentes entre si; (e) E-FIN-SUM confere chaves e parcelas de byAgent. Escopo do juiz: só estes cinco itens e regressões que causem"},
   [("eval_1","B-1","node factory/gates/coverage.mjs server && ! npx vitest run >/dev/null 2>&1")]),
+ ("evals-servidor-v3", "S", ["fixtures-oraculo-v3"], "Evals do servidor contra a lista fechada de propriedades (substitui v2, aceite revogado)",
+  ["tests/unit/","tests/integration/"],
+  {"B-1":"Lista fechada de propriedades (cada uma precisa ser provada por um teste que falha com a implementação errada): "
+   "P1 SSE: o evento `change` traz data {ts, runIds:number[]} (CONTRACT emendado); após o append, o teste exige um evento completo cujo runIds contém o id da execução alterada, e exige nenhum evento com runIds não vazio em 12 s de ociosidade antes do append (emissor periódico falha). "
+   "P2 E-SEC-2 procura segredos no stream inteiro e o marcador da linha nova nas respostas servidas. "
+   "P3 E-FIN-SUM confere chaves e parcelas de byAgent também em F-TIME, por período (dia, semana, mes, 6meses, intervalo), contra valores declarados à mão no teste a partir da fixture, além de F-TREE, F-BILL e f-codex; total sem filtro contra expected.json; quality.undatedCalls 2 no geral e 0 em f-tree; a consulta de 6 meses cronometrada exige a contagem exata. "
+   "P4 E-ADAPT registra e ingere um adapter falso. P5 E-MUT roda `npm run reconcile` nas três mutações e exige acusação no relatório. P6 E-CX-ORACLE exige a divergência de codex_state no relatório. "
+   "P7 E-DEC compara o conjunto completo de decisões. P8 E-CX-SEC observa tentativas de abrir auth.json. P9 E-REL compara arestas árvore por árvore, sem esconder duplicata, com evidência não vazia. "
+   "P10 E-CX-BAD confere as três chamadas inválidas uma a uma. P11 E-ORCA exige bot chats de cada bot. P12 E-PRICE-2 e E-CX-PRICE testam as fronteiras com cache empurrando o prompt. "
+   "P13 E-RO cobre também a reconciliação. P14 E-HOST recusa Host e Origin locais diferentes entre si. P15 todo ID de `factory/gates/coverage.mjs` cumpre o critério da sua linha no plano de evals"},
+  [("eval_1","B-1","node factory/gates/coverage.mjs server && ! npx vitest run >/dev/null 2>&1")]),
  ("evals-e2e", "M", ["fixtures-oraculo-v3"], "Escrever os evals de navegador antes da interface",
   ["tests/e2e/"],
-  {"B-1":"GIVEN o plano de evals WHEN os e2e são escritos THEN cada eval de tela aparece no título de um teste, usando os data-testid do CONTRACT"},
+  {"B-1":"Lista fechada de propriedades: "
+   "P1 todo ID e2e de `factory/gates/coverage.mjs` cumpre o critério da sua linha no plano de evals, com valores esperados do expected.json, nunca recalculados pelo código testado. "
+   "P2 usa só os data-testid, textos e rotas do CONTRACT; cada teste sobe o servidor de produção com fixtures em diretório temporário. "
+   "P3 cartão do agente: hover, foco por teclado e toque; só este agente e com os filhos, campo a campo. "
+   "P4 toda métrica visível tem data-metric e procedência ou diz sem dado. "
+   "P5 conteúdo hostil e segredos verificados no DOM, no HTML e no payload, sem requisição fora da origem. "
+   "P6 nenhum teste passa com página vazia ou sem o elemento que verifica (assere presença antes de ausência). P7 sem skip, todo, only ou espera cega como única sincronização"},
   [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
- ("nucleo-puro", "M", ["evals-servidor-v2"], "Implementar redação, períodos, preços, tipos e configuração",
+ ("nucleo-puro", "M", ["evals-servidor-v3"], "Implementar redação, períodos, preços, tipos e configuração",
   ["src/server/redact.ts","src/server/pricing.ts","src/server/config.ts","src/server/types.ts","src/lib/"],
   {"B-1":"GIVEN os evals de redação, período e preço WHEN os módulos puros são implementados THEN passam"},
   [("eval_1","B-1",vt("tests/unit/redact.spec.ts","tests/unit/period.spec.ts","tests/unit/pricing.spec.ts")),

@@ -59,7 +59,7 @@ def judge(slug):
     prompt = (f"Você é o juiz independente de uma tarefa. Somente leitura. Leia {spec(slug)}, o CONTRACT, DESIGN e EVALS em .claude/sdd/features/ "
               f"e revise as mudanças ainda não commitadas listadas abaixo (use git diff e leia os arquivos novos). Os gates já passaram; procure o que eles não pegam: "
               "asserções vazias ou que não provam o critério, código que só satisfaz o teste, contagem dupla, vazamento de segredo, leitura fora das raízes, desvio do CONTRACT. "
-              "REFUTED somente para defeito que, no uso real deste painel local de um único usuário, produz número ou arquitetura errados, vaza segredo, perde dados, abre acesso indevido ou faz um eval passar sem provar o critério. Bordas que exigem adulteração proposital dos próprios arquivos de teste vão como observação, com UPHELD. No máximo 6 achados, cada um com arquivo:linha. Ignore estilo.\n\n" + changed[:6000])
+              "Se o spec tiver uma 'Lista fechada de propriedades', julgue contra ela: refute se alguma propriedade não for provada, citando o número; uma lacuna real fora da lista também refuta e deve começar com LACUNA-NOVA. REFUTED somente para defeito que, no uso real deste painel local de um único usuário, produz número ou arquitetura errados, vaza segredo, perde dados, abre acesso indevido ou faz um eval passar sem provar o critério. Bordas que exigem adulteração proposital dos próprios arquivos de teste vão como observação, com UPHELD. No máximo 6 achados, cada um com arquivo:linha. Ignore estilo.\n\n" + changed[:6000])
     out = STATE / f"{slug}.verdict.json"
     out.unlink(missing_ok=True)
     try:
@@ -77,7 +77,7 @@ def judge(slug):
             tokens = {"input_total": u.get("input_tokens"), "cached_input": u.get("cached_input_tokens"), "output": u.get("output_tokens")}
     return v["verdict"], v["findings"], tokens, "codex"
 
-def finish(slug, agent, note, human, waive=False):
+def finish(slug, agent, note, human):
     st_path = STATE / f"{slug}.json"
     st = json.loads(st_path.read_text())
     st["passes"] += 1
@@ -91,17 +91,16 @@ def finish(slug, agent, note, human, waive=False):
     gates_ok = acc.returncode == 0
     (STATE / f"{slug}.accept.log").write_text(acc.stdout + acc.stderr)
     verify, findings, jtok, jmodel = ("SKIPPED", [], None, None)
-    if gates_ok and not waive: verify, findings, jtok, jmodel = judge(slug)
-    if waive:
-        # aceite com ressalvas (decisão do supervisor): o gate precisa passar; o veredito do juiz fica registrado como estava
-        last = [r for r in map(json.loads, RUNS.read_text().splitlines()) if r["task"] == slug and r["findings"]][-1]
-        verify, findings, jmodel = last["verify"], last["findings"], last["judge"]
-    accepted = gates_ok and (waive or verify in ("UPHELD", "UNAVAILABLE"))
+    if gates_ok: verify, findings, jtok, jmodel = judge(slug)
+    accepted = gates_ok and verify == "UPHELD"
     state = "SETTLED" if accepted else ("EXHAUSTED" if st["passes"] >= MAX_ATTEMPTS else "BLOCKED")
     ended = now()
-    row = {"task": slug, "task_id": f"T-20261212-{slug}", "executor": "claude-subagent", "agent_id": agent, "model": model,
+    prev = {"fixtures-oraculo-v2": "fixtures-oraculo", "fixtures-oraculo-v3": "fixtures-oraculo-v2"}.get(slug)
+    m = __import__("re").match(r"(.*)-v(\d+)$", slug)
+    if m and not prev: prev = m[1] if m[2] == "2" else f"{m[1]}-v{int(m[2])-1}"
+    row = {"supersedes": prev, "task": slug, "task_id": f"T-20261212-{slug}", "executor": "claude-subagent", "agent_id": agent, "model": model,
            "judge": jmodel, "state": state, "verify": verify, "gates": "pass" if gates_ok else "fail", "accepted": accepted,
-           "accepted_by": ("supervisor-com-ressalvas" if waive else "gates+juiz") if accepted else None,
+           "accepted_by": "gates+juiz" if accepted else None,
            "passes": st["passes"], "started_at": st.get("attempt_started_at") or st["started_at"], "ended_at": ended,
            "duration_s": int((datetime.datetime.fromisoformat(ended) - datetime.datetime.fromisoformat(st.get("attempt_started_at") or st["started_at"])).total_seconds()),
            "tokens": {"executor": tokens, "judge": jtok}, "human_interventions": st["human"], "findings": findings[:6], "notes": note}
@@ -113,7 +112,7 @@ def finish(slug, agent, note, human, waive=False):
     if accepted:
         pathlib.Path("tasks/done").mkdir(exist_ok=True)
         shutil.move(spec(slug), f"tasks/done/T-20261212-{slug}.md")
-        commit(f"feat: {slug} ({'aceita com ressalvas' if waive else 'aceita pela fábrica'}, juiz {verify})", ["."])
+        commit(f"feat: {slug} (aceita pela fábrica, juiz {verify})", ["."])
     else:
         sh("git", "checkout", "--", spec(slug))  # desfaz o carimbo accepted: o juiz recusou
         shutil.rmtree(f".taskspec/acceptance/T-20261212-{slug}", ignore_errors=True)
@@ -121,6 +120,6 @@ def finish(slug, agent, note, human, waive=False):
 
 p = argparse.ArgumentParser()
 p.add_argument("cmd", choices=["start", "finish"]); p.add_argument("slug")
-p.add_argument("--agent"); p.add_argument("--note", default=""); p.add_argument("--human", type=int, default=0); p.add_argument("--ressalvas", action="store_true")
+p.add_argument("--agent"); p.add_argument("--note", default=""); p.add_argument("--human", type=int, default=0)
 a = p.parse_args()
-start(a.slug) if a.cmd == "start" else finish(a.slug, a.agent, a.note, a.human, a.ressalvas)
+start(a.slug) if a.cmd == "start" else finish(a.slug, a.agent, a.note, a.human)
