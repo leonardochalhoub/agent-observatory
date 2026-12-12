@@ -1,0 +1,402 @@
+// Única fonte de números: cartão, painel, topo, FinOps e reconciliação somam aqui.
+import { existsSync } from "node:fs";
+import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
+import type { Db } from "./db";
+import { loadPrices, priceCall, type PriceTable } from "./pricing";
+import { redact } from "./redact";
+import type { Billing, Provider, Source, Tokens } from "./types";
+
+export interface Metric {
+  tokens: Tokens & { total: number | null };
+  nanoUsd: number | null;
+  missing: number;
+  calls: number;
+  startedAt: string | null;
+  endedAt: string | null;
+  durationMs: number | null;
+  agents: number;
+}
+export interface RunSummary {
+  id: number;
+  externalId: string;
+  source: Source;
+  kind: "main" | "subagent" | "bot" | "fabrica_role";
+  name: string;
+  role: string | null;
+  project: string;
+  cwd: string | null;
+  branch: string | null;
+  taskId: string | null;
+  model: string | null;
+  models: string[];
+  status: "running" | "done" | "failed" | "idle" | "unknown";
+  statusInferred: boolean;
+  billing: Billing;
+  startedAt: string | null;
+  endedAt: string | null;
+  originRemoved: boolean;
+}
+export type Node = RunSummary & { own: Metric; subtree: Metric; hasChildren: boolean };
+export interface Edge {
+  from: number;
+  to: number;
+  kind: "spawn" | "handoff" | "participated";
+  evidence: string;
+  inferred: boolean;
+  originRemoved?: boolean;
+}
+export interface EventRow {
+  id: number;
+  ts: string | null;
+  type: string;
+  name: string | null;
+  body: string;
+  truncated: boolean;
+  sourcePath: string;
+  line: number;
+}
+export interface Decision {
+  who: string;
+  what: string;
+  why: string | null;
+  evidenceRef: string;
+  at: string | null;
+  taskId: string | null;
+}
+
+interface Call {
+  runId: number;
+  ts: string | null;
+  model: string | null;
+  tokens: Tokens;
+  nanoUsd: number | null;
+}
+
+const CATEGORIES = ["input", "output", "cacheWriteShort", "cacheWriteLong", "cacheRead"] as const;
+
+const prices = (): PriceTable => loadPrices(process.env.OBS_PRICES || "config/prices.json");
+const clock = () => (process.env.OBS_NOW ? Date.parse(process.env.OBS_NOW) : Date.now());
+
+function rows(db: Db, sql: string, ...args: (string | number)[]): any[] {
+  return db.raw.prepare(sql).all(...args) as any[];
+}
+
+/** Chamadas com o equivalente calculado; `where` é SQL fixo, valores sempre em `args`. */
+function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
+  const table = prices();
+  return rows(db, `SELECT run_id, ts, provider, model, input, output, cache_write_short, cache_write_long, cache_read, reasoning, speed, geo FROM usage WHERE ${where}`, ...args).map((r) => {
+    const tokens: Tokens = {
+      input: r.input,
+      output: r.output,
+      cacheWriteShort: r.cache_write_short,
+      cacheWriteLong: r.cache_write_long,
+      cacheRead: r.cache_read,
+      reasoning: r.reasoning,
+    };
+    const price = priceCall(table, { provider: r.provider as Provider, model: r.model ?? "", at: new Date(r.ts ?? NaN), tokens, speed: r.speed, geo: r.geo });
+    return { runId: r.run_id, ts: r.ts, model: r.model, tokens, nanoUsd: price.nanoUsd };
+  });
+}
+
+type Span = { startedAt: string | null; endedAt: string | null };
+
+/**
+ * Soma. Ausente continua null. Com `spans`, início, fim e duração são os das execuções que têm chamadas;
+ * sem ele (recortes do FinOps e por modelo), os das próprias chamadas, e a duração é a soma por execução.
+ */
+function metric(list: Call[], spans?: Map<number, Span>): Metric {
+  const sum: Record<string, number | null> = { input: null, output: null, cacheWriteShort: null, cacheWriteLong: null, cacheRead: null, reasoning: null, total: null };
+  const add = (key: string, v: number | null) => {
+    if (v !== null) sum[key] = (sum[key] ?? 0) + v;
+  };
+  let nanoUsd: number | null = null;
+  let missing = 0;
+  const own = new Map<number, [string, string]>();
+  const agents = new Set<number>();
+  for (const c of list) {
+    agents.add(c.runId);
+    for (const k of CATEGORIES) {
+      add(k, c.tokens[k]);
+      add("total", c.tokens[k]);
+    }
+    add("reasoning", c.tokens.reasoning);
+    if (c.nanoUsd === null) missing++;
+    else nanoUsd = (nanoUsd ?? 0) + c.nanoUsd;
+    if (!spans && c.ts) {
+      const at = own.get(c.runId);
+      if (!at) own.set(c.runId, [c.ts, c.ts]);
+      else {
+        if (c.ts < at[0]) at[0] = c.ts;
+        if (c.ts > at[1]) at[1] = c.ts;
+      }
+    }
+  }
+  let startedAt: string | null = null;
+  let endedAt: string | null = null;
+  const stretch = (a: string | null, b: string | null) => {
+    if (a && (!startedAt || a < startedAt)) startedAt = a;
+    if (b && (!endedAt || b > endedAt)) endedAt = b;
+  };
+  if (spans) for (const id of agents) stretch(spans.get(id)?.startedAt ?? null, spans.get(id)?.endedAt ?? null);
+  else for (const [a, b] of own.values()) stretch(a, b);
+  const durationMs = spans
+    ? startedAt && endedAt
+      ? Date.parse(endedAt) - Date.parse(startedAt)
+      : null
+    : own.size
+      ? [...own.values()].reduce((t, [a, b]) => t + Date.parse(b) - Date.parse(a), 0)
+      : null;
+  return { tokens: sum as unknown as Metric["tokens"], nanoUsd, missing, calls: list.length, startedAt, endedAt, durationMs, agents: agents.size };
+}
+
+function group<K, T = Call>(list: T[], key: (c: T) => K): Map<K, T[]> {
+  const map = new Map<K, T[]>();
+  for (const c of list) {
+    const k = key(c);
+    const g = map.get(k);
+    if (g) g.push(c);
+    else map.set(k, [c]);
+  }
+  return map;
+}
+
+function summary(r: any, models: Map<string | null, Call[]>): RunSummary {
+  const used = [...models.entries()].filter((e): e is [string, Call[]] => !!e[0]).sort((a, b) => b[1].length - a[1].length);
+  const live = r.mtime && Math.abs(clock() - Number(r.mtime)) < 60_000;
+  const [status, statusInferred]: [RunSummary["status"], boolean] = r.outcome
+    ? [r.outcome, !!r.inferred]
+    : live && r.source !== "fabrica"
+      ? ["running", true]
+      : [r.ended_at ? "idle" : "unknown", true];
+  return {
+    id: r.id,
+    externalId: r.external_id,
+    source: r.source,
+    kind: r.kind,
+    name: redact(r.name ?? r.title ?? r.role ?? r.external_id),
+    role: r.role && redact(r.role),
+    project: redact(r.project),
+    cwd: r.cwd && redact(r.cwd),
+    branch: r.branch && redact(r.branch),
+    taskId: r.task_id,
+    model: used[0]?.[0] ?? null,
+    models: used.map(([m]) => m),
+    status,
+    statusInferred,
+    billing: r.billing,
+    startedAt: r.started_at,
+    endedAt: r.ended_at,
+    originRemoved: !!r.origin_removed,
+  };
+}
+
+const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { startedAt: r.started_at, endedAt: r.ended_at }]));
+
+export function listRuns(db: Db, f: { project?: string } = {}): RunSummary[] {
+  const runs = f.project
+    ? rows(db, "SELECT * FROM run WHERE project = ? ORDER BY started_at DESC, id", redact(f.project))
+    : rows(db, "SELECT * FROM run ORDER BY started_at DESC, id");
+  const models = new Map<number, Map<string | null, Call[]>>();
+  for (const r of rows(db, "SELECT run_id, model, count(*) AS n FROM usage GROUP BY run_id, model")) {
+    const m = models.get(r.run_id) ?? new Map();
+    models.set(r.run_id, m.set(r.model, { length: r.n }));
+  }
+  return runs.map((r) => summary(r, models.get(r.id) ?? new Map()));
+}
+
+/** Total das execuções da lista (todas as chamadas, com ou sem instante). */
+export function totalMetric(db: Db, project?: string): Metric {
+  const list = project ? calls(db, "run_id IN (SELECT id FROM run WHERE project = ?)", redact(project)) : calls(db);
+  return metric(list, spansOf(rows(db, "SELECT id, started_at, ended_at FROM run")));
+}
+
+const marks = (ids: number[]) => ids.map(() => "?").join(",");
+
+export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; total: Metric } {
+  const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
+  const edges: Edge[] = [];
+  const ids = new Set([rootRunId]);
+  // um Set é percorrido enquanto cresce e não repete: ciclo não trava
+  for (const id of ids)
+    for (const e of outgoing.all(id) as any[]) {
+      edges.push({ from: e.from_id, to: e.to_id, kind: e.kind, evidence: redact(e.evidence), inferred: !!e.inferred, originRemoved: !!e.origin_removed });
+      ids.add(e.to_id);
+    }
+  const all = [...ids];
+  const runs = rows(db, `SELECT * FROM run WHERE id IN (${marks(all)})`, ...all);
+  const byRun = group(calls(db, `run_id IN (${marks(all)})`, ...all), (c) => c.runId);
+  const spans = spansOf(runs);
+  const children = group(edges.filter((e) => e.kind === "spawn") as any[], (e: any) => e.from as number) as unknown as Map<number, Edge[]>;
+  const subtree = (id: number) => {
+    const reach = new Set([id]);
+    for (const from of reach) for (const e of children.get(from) ?? []) reach.add(e.to);
+    return metric([...reach].flatMap((x) => byRun.get(x) ?? []), spans);
+  };
+  const nodes = runs.map((r) => {
+    const own = byRun.get(r.id) ?? [];
+    return { ...summary(r, group(own, (c) => c.model)), own: metric(own, spans), subtree: subtree(r.id), hasChildren: children.has(r.id) };
+  });
+  return { root: rootRunId, nodes, edges, total: subtree(rootRunId) };
+}
+
+export function runDetail(db: Db, runId: number): { run: RunSummary; events: EventRow[]; decisions: Decision[]; byModel: { model: string; metric: Metric }[] } {
+  const [r] = rows(db, "SELECT * FROM run WHERE id = ?", runId);
+  if (!r) throw new RangeError("execução inexistente");
+  const own = calls(db, "run_id = ?", runId);
+  const models = group(own, (c) => c.model);
+  // redige de novo na saída: regra nova vale para o que já está no banco
+  const events = rows(db, "SELECT * FROM event WHERE run_id = ? ORDER BY ts, id", runId).map((e) => ({
+    id: e.id,
+    ts: e.ts,
+    type: e.type,
+    name: e.name && redact(e.name),
+    body: redact(e.body),
+    truncated: !!e.truncated,
+    sourcePath: redact(e.src_path),
+    line: Math.abs(e.src_line),
+  }));
+  const decisions = rows(db, "SELECT * FROM decision WHERE run_id = ? ORDER BY ts, id", runId).map((d) => ({
+    who: redact(d.who),
+    what: d.what,
+    why: d.why && redact(d.why),
+    evidenceRef: redact(d.evidence_ref),
+    at: d.ts,
+    taskId: d.task_id,
+  }));
+  const byModel = [...models].map(([model, list]) => ({ model: model ?? "sem modelo", metric: metric(list) }));
+  return { run: summary(r, models), events, decisions, byModel };
+}
+
+/**
+ * cost-state (gravado pelo Claude Code) contra a soma da sessão com os subagentes. US$.
+ * `missing` > 0: a soma do app é parcial. Nenhuma chamada com preço: app e diff null, nunca 0.
+ */
+export function costStateChecks(db: Db): { runId: number; externalId: string; app: number | null; reference: number; diff: number | null; missing: number }[] {
+  const nano = (usd: number) => Math.round(usd * 1e9);
+  return rows(db, "SELECT r.id, r.external_id, sum(c.cost_usd) AS usd FROM cost_state c JOIN run r ON r.id = c.run_id WHERE c.cost_usd IS NOT NULL GROUP BY r.id ORDER BY r.external_id").map((r) => {
+    const list = calls(db, "run_id = ? OR run_id IN (SELECT id FROM run WHERE source = 'claude-code' AND parent_ext = ?)", r.id, r.external_id);
+    const { nanoUsd: app, missing } = metric(list);
+    const reference = nano(r.usd);
+    return { runId: r.id, externalId: r.external_id, app: app === null ? null : app / 1e9, reference: reference / 1e9, diff: app === null ? null : Math.abs(app - reference) / 1e9, missing };
+  });
+}
+
+export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date }) {
+  const custom = q.from && q.to ? { from: q.from, to: q.to } : undefined;
+  const range = periodRange(q.period, q.now, custom);
+  const scope = q.project ? "run_id IN (SELECT id FROM run WHERE project = ?)" : "1";
+  const args = q.project ? [redact(q.project)] : [];
+  const list = calls(db, `ts >= ? AND ts < ? AND ${scope}`, range.from.toISOString(), range.to.toISOString(), ...args);
+  const runs = new Map(rows(db, "SELECT id, external_id, project, billing, started_at, ended_at FROM run").map((r) => [r.id as number, r]));
+  // tempo de parede (Decision 12): a execução cortada no período, e não a distância entre as chamadas dele.
+  // Entram as que têm alguma chamada, em qualquer data: quem atravessa a meia-noite conta dos dois lados.
+  const clipped = new Map<number, [number, number]>();
+  for (const { run_id } of rows(db, `SELECT DISTINCT run_id FROM usage WHERE ${scope}`, ...args)) {
+    const r = runs.get(run_id)!;
+    if (!r.started_at || !r.ended_at) continue;
+    const [a, b] = [Math.max(Date.parse(r.started_at), range.from.getTime()), Math.min(Date.parse(r.ended_at), range.to.getTime())];
+    // execução instantânea conta zero; a que só encosta na borda fica fora
+    if (a < b || (a === b && a < range.to.getTime() && r.started_at === r.ended_at)) clipped.set(run_id, [a, b]);
+  }
+  const wall = (ids: Iterable<number>) => {
+    let total: number | null = null;
+    for (const id of ids) {
+      const span = clipped.get(id);
+      if (span) total = (total ?? 0) + span[1] - span[0];
+    }
+    return total;
+  };
+  const bucket: Bucket = range.bucket;
+  /** Uma linha por chave. `spent`: tempo por chave, que também cria linha sem chamada no período. */
+  const breakdown = (key: (c: Call) => string, spent: Map<string, number | null>) => {
+    const groups = group(list, key);
+    for (const [k, ms] of spent) if (ms !== null && !groups.has(k)) groups.set(k, []);
+    return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, g]) => ({ key: k, metric: { ...metric(g), durationMs: spent.get(k) ?? null } }));
+  };
+  const byRun = (key: (r: any) => string, ids: Iterable<number>) =>
+    new Map([...group([...ids], (id) => key(runs.get(id)))].map(([k, g]) => [k, wall(g)]));
+  const perBucket = new Map<string, number>();
+  for (const [a, b] of clipped.values())
+    // o fuso tem hora cheia: cortar na hora UTC corta também nos limites de hora, dia e semana
+    for (let t = a; t < b; ) {
+      const next = Math.min(b, (Math.floor(t / 3_600_000) + 1) * 3_600_000);
+      const k = bucketKey(new Date(t), bucket);
+      perBucket.set(k, (perBucket.get(k) ?? 0) + next - t);
+      t = next;
+    }
+  const inRange = new Set(list.map((c) => c.runId));
+  const [first] = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args);
+  const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
+  const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
+  return {
+    range,
+    total: { ...metric(list), durationMs: wall(clipped.keys()) },
+    buckets: breakdown((c) => bucketKey(new Date(c.ts!), bucket), perBucket),
+    // o tempo de uma execução não se divide entre os modelos que ela usou
+    byModel: breakdown((c) => c.model ?? "sem modelo", new Map()),
+    byAgent: breakdown((c) => runs.get(c.runId)!.external_id, byRun((r) => r.external_id, inRange)),
+    byProject: breakdown((c) => runs.get(c.runId)!.project, byRun((r) => r.project, clipped.keys())),
+    byBilling: breakdown((c) => runs.get(c.runId)!.billing, byRun((r) => r.billing, clipped.keys())),
+    quality: {
+      unpricedCalls: list.filter((c) => c.nanoUsd === null).length,
+      undatedCalls: Number(undated.n),
+      ignoredLines: Number(ignored.n),
+      costStateDiffs: costStateChecks(db).filter((c) => !!c.diff && inRange.has(c.runId)).length,
+    },
+    dataSince: (first.since as string | null) ?? null,
+  };
+}
+
+export interface Provenance {
+  sourcePath: string;
+  line: number;
+  rule: string;
+  readAt: string;
+  originRemoved: boolean;
+}
+
+const RULES = {
+  usage: "Chamada contada uma vez (message.id no Claude, response_id no Codex), maior valor por categoria",
+  start: "Menor timestamp da execução",
+  end: "Maior timestamp da execução",
+  decision: "Decisão registrada pela fonte",
+  event: "Registro da fonte",
+};
+
+export function provenance(db: Db, q: { runId?: number; callId?: string }): Provenance[] {
+  const items: { path: string; line: number; rule: string; readAt: string }[] = [];
+  const take = (sql: string, rule: string, arg: string | number) => {
+    for (const r of rows(db, sql, arg)) items.push({ path: r.src_path, line: r.src_line, rule, readAt: r.read_at });
+  };
+  /** Cada linha que sustenta algum valor atual da chamada. */
+  const usage = (where: string, arg: string | number) => {
+    for (const u of rows(db, `SELECT origins FROM usage WHERE ${where} ORDER BY ts, id`, arg)) {
+      const lines = new Map(Object.values(JSON.parse(u.origins) as Record<string, [string, number, string]>).map((o) => [`${o[0]}:${o[1]}`, o]));
+      for (const [path, line, readAt] of lines.values()) items.push({ path, line, rule: RULES.usage, readAt });
+    }
+  };
+  if (q.callId !== undefined) usage("message_id = ?", redact(q.callId));
+  else if (q.runId !== undefined) {
+    usage("run_id = ?", q.runId);
+    take("SELECT src_path, src_line, read_at FROM decision WHERE run_id = ? ORDER BY ts, id", RULES.decision, q.runId);
+    take("SELECT start_path AS src_path, start_line AS src_line, start_read_at AS read_at FROM run WHERE id = ? AND start_path IS NOT NULL", RULES.start, q.runId);
+    take("SELECT end_path AS src_path, end_line AS src_line, end_read_at AS read_at FROM run WHERE id = ? AND end_path IS NOT NULL", RULES.end, q.runId);
+    if (!items.length) take("SELECT src_path, src_line, read_at FROM event WHERE run_id = ? ORDER BY id", RULES.event, q.runId);
+  }
+  // caminho redigido não abre: vale o que a última ingestão viu. Linha negativa: o arquivo foi reescrito sem ela.
+  const cursor = db.raw.prepare("SELECT removed FROM cursor WHERE path = ?");
+  const removed = (path: string) => (path.includes("[REDIGIDO:") ? !!(cursor.get(path) as any)?.removed : !existsSync(path));
+  return items.map((i) => ({ sourcePath: redact(i.path), line: Math.abs(i.line), rule: i.rule, readAt: i.readAt, originRemoved: i.line < 0 || removed(i.path) }));
+}
+
+/** Tela e rota de ingestão. */
+export function ingestStatus(db: Db) {
+  const meta = new Map(rows(db, "SELECT key, value FROM meta").map((r) => [r.key, r.value as string]));
+  const last = meta.has("last_ingest") ? JSON.parse(meta.get("last_ingest")!) : null;
+  const issues = rows(db, "SELECT path, line, reason FROM ingest_issue ORDER BY path, line").map((i) => ({ path: redact(i.path as string), line: i.line as number, reason: i.reason as string }));
+  const down = meta.get("orca_error_since");
+  if (down) issues.unshift({ path: "orca", line: 1, reason: `Orca indisponível desde ${formatDateTime(new Date(down))}` });
+  const [files] = rows(db, "SELECT count(*) AS n FROM cursor");
+  const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
+  return { files: Number(files.n), linesRead: Number(last?.linesRead ?? 0), ignored: Number(ignored.n), lastAt: (last?.at as string | undefined) ?? null, issues };
+}

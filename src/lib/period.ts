@@ -1,0 +1,101 @@
+// Calendário de São Paulo, independente do TZ da máquina. Puro: serve no cliente.
+export type PeriodKey = "dia" | "semana" | "mes" | "6meses" | "intervalo";
+export type Bucket = "hour" | "day" | "week";
+
+const DAY = 86_400_000;
+const PARTS = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Sao_Paulo", hourCycle: "h23",
+  year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+});
+
+function wall(at: Date) {
+  const p = Object.fromEntries(PARTS.formatToParts(at).map((x) => [x.type, x.value]));
+  return { y: p.year!, m: p.month!, d: p.day!, h: p.hour!, min: p.minute!, s: p.second! };
+}
+
+/** Relógio de parede de São Paulo lido como se fosse UTC. */
+function wallMs(t: number): number {
+  const w = wall(new Date(t));
+  return Date.UTC(+w.y, +w.m - 1, +w.d, +w.h, +w.min, +w.s);
+}
+
+/** Meia-noite de São Paulo do dia civil `day` (ms de 00:00 UTC desse dia). */
+function midnight(day: number): Date {
+  const offset = (t: number) => wallMs(t) - t;
+  let t = day - offset(day - offset(day));
+  if (wallMs(t) < day) t += 3_600_000; // horário de verão antigo: 00:00 não existiu
+  return new Date(t);
+}
+
+const iso = (day: number) => new Date(day).toISOString().slice(0, 10);
+const br = (day: number) => iso(day).split("-").reverse().join("/");
+const civil = (at: Date) => {
+  const w = wall(at);
+  return Date.UTC(+w.y, +w.m - 1, +w.d);
+};
+const monday = (day: number) => day - ((new Date(day).getUTCDay() + 6) % 7) * DAY;
+
+function parseDay(s: string): number {
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(`${s}T00:00:00Z`) : NaN;
+  if (Number.isNaN(t) || iso(t) !== s) throw new RangeError("data inválida: use aaaa-mm-dd");
+  return t;
+}
+
+/** `to` é exclusivo. */
+export function periodRange(key: PeriodKey, now: Date, custom?: { from: string; to: string }): { from: Date; to: Date; bucket: Bucket; label: string } {
+  const today = civil(now);
+  const y = new Date(today).getUTCFullYear();
+  const m = new Date(today).getUTCMonth();
+  let first: number;
+  let end: number; // exclusivo
+  let bucket: Bucket = "day";
+  if (key === "dia") {
+    [first, end, bucket] = [today, today + DAY, "hour"];
+  } else if (key === "semana") {
+    first = monday(today);
+    end = first + 7 * DAY;
+  } else if (key === "mes") {
+    [first, end] = [Date.UTC(y, m, 1), Date.UTC(y, m + 1, 1)];
+  } else if (key === "6meses") {
+    [first, end, bucket] = [Date.UTC(y, m - 5, 1), Date.UTC(y, m + 1, 1), "week"];
+  } else if (key === "intervalo") {
+    if (!custom) throw new RangeError("intervalo exige from e to");
+    const [a, b] = [parseDay(custom.from), parseDay(custom.to)];
+    [first, end] = [Math.min(a, b), Math.max(a, b) + DAY];
+    const days = (end - first) / DAY;
+    bucket = days <= 1 ? "hour" : days <= 62 ? "day" : "week";
+  } else {
+    throw new RangeError("período desconhecido");
+  }
+  const last = end - DAY;
+  return { from: midnight(first), to: midnight(end), bucket, label: first === last ? br(first) : `${br(first)} a ${br(last)}` };
+}
+
+// o fuso de São Paulo tem hora cheia: a chave é a mesma na hora UTC inteira. Intl por chamada seria lento em 100 mil linhas.
+const KEYS = new Map<string, string>();
+
+export function bucketKey(at: Date, bucket: Bucket): string {
+  const memo = `${bucket}${Math.floor(at.getTime() / 3_600_000)}`;
+  let key = KEYS.get(memo);
+  if (key === undefined) KEYS.set(memo, (key = keyOf(at, bucket)));
+  return key;
+}
+
+function keyOf(at: Date, bucket: Bucket): string {
+  if (bucket === "hour") return `${iso(civil(at))}T${wall(at).h}`;
+  return iso(bucket === "week" ? monday(civil(at)) : civil(at));
+}
+
+export function formatDateTime(at: Date): string {
+  const w = wall(at);
+  return `${w.d}/${w.m}/${w.y} ${w.h}:${w.min}:${w.s}`;
+}
+
+export function formatDuration(ms: number): string {
+  const total = Math.round(ms / 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const h = Math.floor(total / 3600);
+  const min = Math.floor(total / 60) % 60;
+  if (h) return `${h} h ${pad(min)} min`;
+  return min ? `${min} min ${pad(total % 60)} s` : `${total} s`;
+}

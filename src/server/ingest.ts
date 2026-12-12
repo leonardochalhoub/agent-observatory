@@ -1,0 +1,434 @@
+// Ingestão: cursor por arquivo, só linhas completas, idempotente por chave. As fontes só são abertas para leitura.
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from "node:fs";
+import { claudeCode } from "./adapters/claude-code";
+import { codex } from "./adapters/codex";
+import { fabrica } from "./adapters/fabrica";
+import { mergeOrca, readOrca, type OrcaState } from "./adapters/orca";
+import { sha, type Row, type SourceAdapter } from "./adapters/types";
+import type { Config } from "./config";
+import type { Db } from "./db";
+import { derive } from "./derive";
+import { redact, redactJson, truncate } from "./redact";
+import { runsCodexExec } from "./shell";
+
+export { loadConfig } from "./config";
+export type { Row, SourceAdapter } from "./adapters/types";
+
+export interface IngestReport {
+  files: number;
+  linesRead: number;
+  inserted: number;
+  ignored: number;
+  /** execuções alteradas neste ciclo */
+  runIds: number[];
+}
+
+const CHUNK = 1 << 20;
+
+/** Redige e corta. O pré-corte limita o custo; a folga garante que nada cortado ali chegue ao corpo final. */
+function clean(body: string, max: number) {
+  const capped = body.slice(0, max * 8).replace(/[A-Za-z0-9+/]{2000,}={0,2}/g, "[base64 omitido]");
+  const t = truncate(redact(capped), max);
+  return { body: t.body, truncated: t.truncated || body.length > max * 8 };
+}
+
+/** Redige cada string antes de serializar (entrada de ferramenta chega como JSON). */
+function cleanBody(body: string, max: number) {
+  if (body.startsWith("{") && body.length <= max * 8) {
+    try {
+      return clean(JSON.stringify(JSON.parse(body), (_, v) => (typeof v === "string" ? redact(v) : v)), max);
+    } catch {
+      /* não era JSON */
+    }
+  }
+  return clean(body, max);
+}
+
+/** `codex exec` na chamada, ids de sessão Codex na saída: procurados no texto inteiro, o corpo guardado é cortado. */
+function markOf(type: string, name: string | null | undefined, body: string): string | null {
+  // só a ferramenta de shell executa; o corpo dela é a entrada em JSON
+  if (type === "tool_call") return name === "Bash" && runsCodexExec(String(JSON.parse(body).command ?? "")) ? "codex-exec" : null;
+  if (type !== "tool_result") return null;
+  return [...body.matchAll(/session id:\s*([0-9A-Za-z][0-9A-Za-z-]*)/g)].map((m) => m[1]).join(",") || null;
+}
+
+const opt = (v: string | null | undefined) => v || null;
+const safe = (v: any) => (typeof v === "string" ? redact(v) : v);
+
+/**
+ * Única porta de escrita e de busca por chave: toda string é redigida, caminhos inclusive.
+ * O caminho cru só serve para abrir o arquivo. Os nomes dos transcripts são UUIDs: a versão redigida não colide.
+ */
+function prepare(db: Db, sql: string) {
+  const st = db.raw.prepare(sql);
+  return { run: (...args: any[]) => st.run(...args.map(safe)), get: (...args: any[]) => st.get(...args.map(safe)) as any };
+}
+
+/** A procedência muda para a linha nova quando a antiga sumiu: arquivo movido, apagado ou reescrito. */
+const relocate = (path: string | null, line: number | null, now: string) =>
+  path === null || line === null || (path === redact(now) ? line < 0 : !existsSync(path));
+
+const FIELDS = ["ts", "model", "speed", "geo", "input", "output", "cache_write_short", "cache_write_long", "cache_read", "reasoning"] as const;
+type Origin = [path: string, line: number, readAt: string];
+
+function writer(db: Db, config: Config, source: string, report: IngestReport, changed: Set<number>) {
+  const sql = (s: string) => prepare(db, s);
+  const st = {
+    newRun: sql("INSERT OR IGNORE INTO run (external_id, source) VALUES (?, ?)"),
+    runId: sql("SELECT id FROM run WHERE external_id = ?"),
+    patch: sql(`UPDATE run SET project = coalesce(?, project), kind = CASE WHEN kind = 'bot' THEN kind ELSE coalesce(?, kind) END,
+      role = coalesce(?, role), name = coalesce(?, name), title = coalesce(?, title), cwd = coalesce(cwd, ?), branch = coalesce(?, branch),
+      task_id = coalesce(task_id, ?), parent_ext = coalesce(?, parent_ext), tool_use_id = coalesce(?, tool_use_id),
+      observed_billing = coalesce(?, observed_billing), inferred = coalesce(?, inferred), src_path = ?, src_line = ?, read_at = ?, mtime = max(coalesce(mtime, 0), ?) WHERE id = ?`),
+    // um arquivo mais antigo relido depois não desfaz o resultado
+    outcome: sql("UPDATE run SET outcome = ?1 WHERE id = ?2 AND (?3 IS NULL OR ended_at IS NULL OR ended_at <= ?3)"),
+    span: sql("SELECT started_at, start_path, start_line, ended_at, end_path, end_line FROM run WHERE id = ?"),
+    start: sql("UPDATE run SET started_at = ?, start_path = ?, start_line = ?, start_read_at = ? WHERE id = ?"),
+    end: sql("UPDATE run SET ended_at = ?, end_path = ?, end_line = ?, end_read_at = ? WHERE id = ?"),
+    findUsage: sql("SELECT * FROM usage WHERE source = ? AND message_id = ?"),
+    perCall: sql("SELECT 1 FROM usage WHERE run_id = ? AND source = ? AND message_id NOT LIKE 'count:%'"),
+    newUsage: sql(`INSERT INTO usage (source, message_id, run_id, provider, src_path, src_line, read_at, origins, ${FIELDS.join(", ")})
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${FIELDS.map(() => "?").join(", ")})`),
+    setUsage: sql(`UPDATE usage SET src_path = ?, src_line = ?, read_at = ?, origins = ?, ${FIELDS.map((f) => `${f} = ?`).join(", ")} WHERE id = ?`),
+    event: sql(`INSERT OR IGNORE INTO event (run_id, ts, type, name, body, truncated, ref, error, src_path, src_line, read_at, key, mark)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    findEvent: sql("SELECT src_path, src_line FROM event WHERE key = ?"),
+    moveEvent: sql("UPDATE event SET src_path = ?, src_line = ?, read_at = ? WHERE key = ?"),
+    decision: sql(`INSERT OR IGNORE INTO decision (run_id, task_id, who, what, why, evidence_ref, ts, src_path, src_line, read_at, key)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    findDecision: sql("SELECT src_path, src_line FROM decision WHERE key = ?"),
+    moveDecision: sql("UPDATE decision SET who = ?, why = ?, src_path = ?, src_line = ?, read_at = ? WHERE key = ?"),
+    edge: sql("INSERT OR IGNORE INTO edge (from_id, to_id, kind, evidence, inferred, origin) VALUES (?, ?, ?, ?, ?, 'fabrica')"),
+    cost: sql("INSERT OR REPLACE INTO cost_state VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"),
+    // o fallback é da sessão: o arquivo pode ter sido movido desde que o gravou
+    drop: sql("DELETE FROM usage WHERE run_id = ? AND source = ? AND message_id LIKE 'count:%'"),
+    issue: sql("INSERT OR REPLACE INTO ingest_issue (path, line, reason, ignored) VALUES (?, ?, ?, ?)"),
+  };
+  const run = (external: string) => {
+    st.newRun.run(external, source);
+    return Number(st.runId.get(external).id);
+  };
+  const added = (r: { changes: number | bigint }) => (report.inserted += Number(r.changes));
+
+  return (row: Row, path: string, line: number, mtime: number, readAt: string) => {
+    switch (row.kind) {
+      case "run": {
+        const id = run(row.externalId);
+        st.patch.run(
+          opt(row.project), row.runKind ?? null, opt(row.role), opt(row.name), row.title ? clean(row.title, 500).body : null, opt(row.cwd), opt(row.branch),
+          row.taskId ?? null, opt(row.parentExternalId), opt(row.toolUseId), row.billing ?? null,
+          row.inferred === undefined ? null : Number(row.inferred), path, line, readAt, mtime, id,
+        );
+        if (row.outcome !== undefined) st.outcome.run(row.outcome, id, row.endedAt ?? null);
+        const span = st.span.get(id);
+        const { startedAt: from, endedAt: to } = row;
+        if (from && (!span.started_at || from < span.started_at || (from === span.started_at && relocate(span.start_path, span.start_line, path))))
+          st.start.run(from, path, line, readAt, id);
+        if (to && (!span.ended_at || to > span.ended_at || (to === span.ended_at && relocate(span.end_path, span.end_line, path))))
+          st.end.run(to, path, line, readAt, id);
+        changed.add(id);
+        break;
+      }
+      case "usage": {
+        const id = run(row.runExternalId);
+        // sessão com registro por chamada não usa o acumulado, venha ele de que arquivo vier
+        if (row.callId.startsWith("count:") && st.perCall.get(id, source)) break;
+        const t = row.tokens;
+        const next: Record<(typeof FIELDS)[number], string | number | null> = {
+          ts: row.at, model: opt(row.model), speed: opt(row.speed), geo: opt(row.geo), input: t.input, output: t.output,
+          cache_write_short: t.cacheWriteShort, cache_write_long: t.cacheWriteLong, cache_read: t.cacheRead, reasoning: t.reasoning,
+        };
+        const here: Origin = [redact(path), line, readAt];
+        const old = st.findUsage.get(source, row.callId);
+        const origins: Record<string, Origin> = old ? JSON.parse(old.origins) : {};
+        const value = old ?? { ...next };
+        let grew = !old;
+        for (const f of FIELDS) {
+          const v = next[f];
+          if (v === null) continue;
+          // chamada repetida: vale o maior valor; a procedência é a da linha que sustenta o valor atual
+          if (!old || value[f] === null || (typeof v === "number" && v > value[f])) {
+            value[f] = v;
+            origins[f] = here;
+            grew = true;
+          } else if (origins[f] && safe(v) === value[f] && relocate(origins[f]![0], origins[f]![1], path)) origins[f] = here;
+        }
+        // chamada sem nenhum valor ainda precisa apontar para a sua linha
+        if (!Object.keys(origins).length || (origins.call && relocate(origins.call[0], origins.call[1], path))) origins.call = here;
+        const main = origins.output ?? Object.values(origins)[0]!;
+        const values = FIELDS.map((f) => value[f]);
+        const json = redactJson(origins);
+        if (old) {
+          if (json !== old.origins) st.setUsage.run(main[0], main[1], grew ? readAt : old.read_at, json, ...values, old.id);
+        } else {
+          st.newUsage.run(source, row.callId, id, row.provider, main[0], main[1], readAt, json, ...values);
+          report.inserted++;
+        }
+        changed.add(id);
+        break;
+      }
+      case "event": {
+        const id = run(row.runExternalId);
+        const { body, truncated } = cleanBody(row.body, config.max_body_bytes);
+        const r = st.event.run(id, row.at ?? null, row.type, opt(row.name), body, Number(truncated), opt(row.ref), Number(row.error ?? false), path, line, readAt, row.key, markOf(row.type, row.name, row.body));
+        if (r.changes) changed.add(id);
+        else {
+          const old = st.findEvent.get(row.key);
+          if (old && relocate(old.src_path, old.src_line, path)) st.moveEvent.run(path, line, readAt, row.key);
+        }
+        added(r);
+        break;
+      }
+      case "decision": {
+        const why = row.why?.trim() ? clean(row.why, config.max_body_bytes).body : null;
+        const key = `${path}|${row.what}|${row.at}|${row.taskId}|${row.runExternalId}`;
+        const at = row.line || line;
+        const r = st.decision.run(run(row.runExternalId), row.taskId, row.who, row.what, why, row.evidenceRef, row.at, path, at, readAt, key);
+        if (!r.changes) {
+          const old = st.findDecision.get(key);
+          if (old && relocate(old.src_path, old.src_line, path)) st.moveDecision.run(row.who, why, path, at, readAt, key);
+        }
+        added(r);
+        break;
+      }
+      case "edge":
+        st.edge.run(run(row.from), run(row.to), row.edge, row.evidence, Number(row.inferred));
+        break;
+      case "cost":
+        st.cost.run(run(row.runExternalId), row.model, row.input, row.output, row.cacheWrite, row.cacheRead, row.costUsd, path, line);
+        break;
+      case "drop-fallback":
+        st.drop.run(run(row.runExternalId), source);
+        break;
+      case "ignored":
+        report.ignored++;
+        st.issue.run(path, line, row.reason, 1);
+        break;
+      case "issue":
+        st.issue.run(path, line, row.reason, 0);
+        break;
+    }
+  };
+}
+
+/** Linhas terminadas em "\n" a partir de `offset`, em blocos: memória limitada ao tamanho da maior linha. */
+function* completeLines(fd: number, offset: number): Generator<{ text: string; end: number }> {
+  const chunk = Buffer.alloc(CHUNK);
+  let pending: Buffer[] = [];
+  let position = offset;
+  for (;;) {
+    const n = readSync(fd, chunk, 0, CHUNK, position);
+    if (!n) return;
+    let from = 0;
+    for (let nl = chunk.indexOf(10); nl >= 0 && nl < n; nl = chunk.indexOf(10, from)) {
+      pending.push(chunk.subarray(from, nl));
+      yield { text: Buffer.concat(pending).toString("utf8"), end: position + nl + 1 };
+      pending = [];
+      from = nl + 1;
+    }
+    if (from < n) pending.push(Buffer.from(chunk.subarray(from, n)));
+    position += n;
+  }
+}
+
+/** Assinatura do fim do trecho já lido: se mudou, o arquivo foi reescrito e não apenas acrescido. */
+function tailOf(fd: number, offset: number): string {
+  const buf = Buffer.alloc(Math.min(offset, 4096));
+  const n = readSync(fd, buf, 0, buf.length, offset - buf.length);
+  return sha(buf.toString("base64", 0, n));
+}
+
+/** Encadeia os hashes das linhas lidas: diz se um trecho relido é o mesmo sem guardar o conteúdo. */
+const link = (chain: string, line: string) => sha(chain + line);
+
+/** As primeiras `lines` linhas ainda são as que foram lidas e terminam no mesmo ponto. */
+function samePrefix(fd: number, lines: number, offset: number, chain: string): boolean {
+  let seen = "";
+  let n = 0;
+  for (const { text, end } of completeLines(fd, 0)) {
+    seen = link(seen, text);
+    if (++n === lines) return end === offset && seen === chain;
+  }
+  return false;
+}
+
+/** O que veio deste arquivo fica como histórico, marcado (linha negativa) até ser visto de novo. */
+function markStale(db: Db, path: string) {
+  const shown = redact(path);
+  for (const t of ["event", "decision"]) db.raw.prepare(`UPDATE ${t} SET src_line = -abs(src_line) WHERE src_path = ?`).run(shown);
+  db.raw.prepare("UPDATE run SET start_line = -abs(start_line) WHERE start_path = ?").run(shown);
+  db.raw.prepare("UPDATE run SET end_line = -abs(end_line) WHERE end_path = ?").run(shown);
+  db.raw.prepare("UPDATE run SET src_line = -abs(src_line) WHERE src_path = ?").run(shown);
+  const set = db.raw.prepare("UPDATE usage SET origins = ?, src_line = ? WHERE id = ?");
+  for (const u of db.raw.prepare("SELECT id, origins, src_path, src_line FROM usage WHERE instr(origins, ?) > 0").all(JSON.stringify(shown)) as any[]) {
+    const origins = JSON.parse(u.origins) as Record<string, Origin>;
+    for (const o of Object.values(origins)) if (o[0] === shown) o[1] = -Math.abs(o[1]);
+    set.run(JSON.stringify(origins), u.src_path === shown ? -Math.abs(u.src_line) : u.src_line, u.id);
+  }
+}
+
+/** Lê o que há de novo num arquivo, numa transação só, com o cursor junto. */
+function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string, write: ReturnType<typeof writer>, report: IngestReport) {
+  const fd = openSync(path, "r");
+  try {
+    const stat = fstatSync(fd);
+    const prev = prepare(db, "SELECT * FROM cursor WHERE path = ?").get(path);
+    const whole = adapter.whole?.(path) ?? false;
+    const same = !!prev && Number(prev.inode) === stat.ino;
+    const unchanged = same && Number(prev.size) === stat.size && Number(prev.mtime) === stat.mtimeMs;
+    // o vizinho (.meta.json) muda por conta própria: é relido sempre
+    const side = adapter.sidecar?.(path, config) ?? [];
+    const sideKey = side.length ? sha(JSON.stringify(side)) : "";
+    if (unchanged && (!sideKey || sideKey === prev.side)) return;
+    const [tail, seen = ""] = String(prev?.tail ?? "").split(" ");
+    // arquivo inteiro: lido uma vez só, e a hora é a desta leitura
+    const content = whole && !unchanged ? readFileSync(fd, "utf8") : "";
+    const contentAt = new Date().toISOString();
+    // só cresceu; ou mudou a data, ou foi regravado, com o já lido idêntico: não há o que reler nem readAt a trocar
+    const grew = same && !whole && stat.size > Number(prev.size) && tailOf(fd, Number(prev.offset)) === tail;
+    const identical =
+      !!prev && !unchanged && !grew && !!seen && (whole ? sha(content) === seen : samePrefix(fd, Number(prev.line), Number(prev.offset), seen));
+    const resume = unchanged || grew || identical;
+    let offset = resume ? Number(prev.offset) : 0;
+    let line = resume ? Number(prev.line) : 0;
+    const state = resume ? JSON.parse(prev.state) : {};
+    let chain = whole && !unchanged ? sha(content) : resume ? seen : "";
+    const now = () => new Date().toISOString(); // hora de leitura: tomada a cada linha, quando é lida
+
+    db.raw.exec("BEGIN IMMEDIATE");
+    try {
+      if (prev && !resume) prepare(db, "DELETE FROM ingest_issue WHERE path = ?").run(path);
+      const parse = (content: string, at: number): Row[] | null => {
+        try {
+          return adapter.parseLine(content, { path, line: at, db, config, state });
+        } catch {
+          return null;
+        }
+      };
+      const invalid: Row = { kind: "ignored", reason: "conteúdo inválido (JSON)" };
+      const put = (rows: Row[], at: number, readAt: string) => {
+        for (const row of rows) write(row, path, at, stat.mtimeMs, readAt);
+      };
+      if (unchanged || (whole && identical)) {
+        // conteúdo igual: no máximo o vizinho mudou
+      } else if (whole) {
+        const readAt = contentAt;
+        const rows = parse(content, 1);
+        // gravação pela metade ou inválida não apaga o que a versão anterior trouxe
+        // o que já estava lá e continua igual (mesma chave) mantém a hora da primeira leitura
+        const firstRead = new Map<string, string>();
+        if (rows) {
+          for (const t of ["decision", "event"])
+            for (const r of db.raw.prepare(`SELECT key, read_at FROM ${t} WHERE src_path = ?`).all(path) as any[]) firstRead.set(`${t} ${r.key}`, r.read_at);
+          prepare(db, "DELETE FROM decision WHERE src_path = ?").run(path);
+          prepare(db, "DELETE FROM event WHERE src_path = ?").run(path);
+        }
+        put(rows ?? [{ kind: "ignored", reason: "arquivo incompleto ou inválido; vale a versão anterior" }], 1, readAt);
+        for (const [k, at] of firstRead) {
+          const [t, key] = [k.slice(0, k.indexOf(" ")), k.slice(k.indexOf(" ") + 1)];
+          db.raw.prepare(`UPDATE ${t} SET read_at = ? WHERE key = ? AND src_path = ?`).run(at, key, path);
+        }
+        report.linesRead += content.split("\n").filter(Boolean).length;
+        offset = stat.size;
+      } else {
+        if (prev && !resume) markStale(db, path);
+        for (const { text, end } of completeLines(fd, offset)) {
+          const readAt = now();
+          line++;
+          offset = end;
+          chain = link(chain, text);
+          report.linesRead++;
+          if (text.trim()) put(parse(text, line) ?? [invalid], line, readAt);
+        }
+      }
+      // sem execução ainda (nenhuma linha completa) o vizinho fica para depois
+      const known = prepare(db, "SELECT 1 FROM run WHERE external_id = ?");
+      const apply = side.filter((r) => r.kind === "run" && known.get(r.externalId));
+      for (const row of apply) write(row, path, Math.max(line, 1), stat.mtimeMs, now());
+      // o estado já vai como JSON redigido valor a valor
+      db.raw
+        .prepare("INSERT OR REPLACE INTO cursor (path, inode, size, mtime, offset, line, state, updated_at, tail, side) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(redact(path), stat.ino, stat.size, stat.mtimeMs, offset, line, redactJson(state), now(), `${tailOf(fd, offset)} ${chain}`, apply.length ? sideKey : "");
+      db.raw.exec("COMMIT");
+    } catch (e) {
+      db.raw.exec("ROLLBACK");
+      throw e;
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
+
+const getMeta = (db: Db, key: string) => (db.raw.prepare("SELECT value FROM meta WHERE key = ?").get(key) as any)?.value as string | undefined;
+const setMeta = (db: Db, key: string, value: string) => db.raw.prepare("INSERT OR REPLACE INTO meta VALUES (?, ?)").run(key, value);
+
+export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter[]): Promise<IngestReport> {
+  const report: IngestReport = { files: 0, linesRead: 0, inserted: 0, ignored: 0, runIds: [] };
+  const changed = new Set<number>();
+
+  // o Orca fica fora das transações (é assíncrono); na falha vale o último estado
+  let orcaChanged = false;
+  if (!adapters && config.orca_bin) {
+    try {
+      const seen = JSON.parse(redactJson(await readOrca(config.orca_bin))) as OrcaState;
+      const prev = getMeta(db, "orca");
+      const state = JSON.stringify(mergeOrca(prev ? (JSON.parse(prev) as OrcaState) : null, seen));
+      orcaChanged = state !== getMeta(db, "orca");
+      if (orcaChanged) setMeta(db, "orca", state);
+      db.raw.prepare("DELETE FROM meta WHERE key = 'orca_error_since'").run();
+    } catch {
+      db.raw.prepare("INSERT OR IGNORE INTO meta VALUES ('orca_error_since', ?)").run(new Date().toISOString());
+    }
+  }
+
+  const present = new Set<string>();
+  for (const adapter of adapters ?? [claudeCode, codex, fabrica]) {
+    const write = writer(db, config, adapter.id, report, changed);
+    for await (const path of adapter.files(config)) {
+      report.files++;
+      present.add(redact(path));
+      try {
+        ingestFile(db, config, adapter, path, write, report);
+      } catch (e) {
+        // um arquivo ilegível não para os outros; o motivo não leva conteúdo
+        const code = (e as NodeJS.ErrnoException).code ?? "erro";
+        prepare(db, "INSERT OR REPLACE INTO ingest_issue VALUES (?, 1, ?, 0)").run(path, `falha ao ler o arquivo (${String(code)})`);
+      }
+    }
+  }
+
+  // caminho redigido não abre: vale o que a listagem deste ciclo achou
+  const gone = (path: string) => Number(!present.has(path) && !existsSync(path));
+  const cursorRemoved = db.raw.prepare("UPDATE cursor SET removed = ? WHERE path = ?");
+  for (const c of db.raw.prepare("SELECT path FROM cursor").all() as any[]) cursorRemoved.run(gone(c.path), c.path);
+  const mark = db.raw.prepare("UPDATE run SET origin_removed = ? WHERE id = ?");
+  for (const r of db.raw.prepare("SELECT id, src_path, origin_removed FROM run WHERE src_path IS NOT NULL").all() as any[]) {
+    const removed = gone(r.src_path);
+    if (removed !== Number(r.origin_removed)) {
+      mark.run(removed, r.id);
+      changed.add(Number(r.id));
+    }
+  }
+
+  // a configuração também muda o que é derivado, mesmo sem arquivo novo; só o hash vai ao banco
+  const derivedFrom = sha(JSON.stringify(config.billing_override));
+  if (changed.size || orcaChanged || derivedFrom !== getMeta(db, "derived_config")) {
+    const orca = getMeta(db, "orca");
+    const snapshot = () => db.raw.prepare("SELECT id, billing, kind FROM run").all() as any[];
+    const before = new Map(snapshot().map((r) => [r.id, `${r.billing} ${r.kind}`]));
+    db.raw.exec("BEGIN IMMEDIATE");
+    try {
+      // o que o Orca já mostrou é histórico, mesmo com o Orca desligado depois
+      derive(db, config, orca ? (JSON.parse(orca) as OrcaState) : null);
+      setMeta(db, "derived_config", derivedFrom);
+      db.raw.exec("COMMIT");
+    } catch (e) {
+      db.raw.exec("ROLLBACK");
+      throw e;
+    }
+    for (const r of snapshot()) if (before.get(r.id) !== `${r.billing} ${r.kind}`) changed.add(Number(r.id));
+  }
+  setMeta(db, "last_ingest", JSON.stringify({ at: new Date().toISOString(), files: report.files, linesRead: report.linesRead }));
+  report.runIds = [...changed];
+  return report;
+}
