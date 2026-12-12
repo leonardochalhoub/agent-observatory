@@ -107,7 +107,19 @@ TASKS = [
   {"B-1":"GIVEN as fixtures WHEN ingeridas, reingeridas, apagadas e consultadas THEN todos os evals unitários (menos E-DOC) e os de integração sem servidor (FinOps e oráculo) passam"},
   [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
    ("eval_2","B-1","npm run typecheck")]),
- ("servidor", "M", ["nucleo-dados"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
+ ("nucleo-dados-v2", "M", ["evals-servidor-v5","evals-e2e-v5"], "Seis lacunas do núcleo de dados (substitui nucleo-dados, esgotada)",
+  ["src/server/","src/lib/","scripts/"],
+  {"B-1":"Lista fechada de propriedades: "
+   "D1 aresta de criação por pasta de bot só quando uma execução única estava ativa (início <= início do filho <= fim); ambíguo ou fora do intervalo não atribui; reconcile aplica a mesma regra. "
+   "D2 quem tem criação comprovada (inclusive parentWorktreeId) não recebe participação; painel e reconcile concordam. "
+   "D3 nós da Fábrica distintos por repositório, tarefa, papel e tentativa/agente. "
+   "D4 chamada sem preço ou tokens ausentes nunca viram 0: ficam sem dado/parcial em métricas e reconcile. "
+   "D5 ingestStatus.linesRead é do ciclo. "
+   "D6 read_at da procedência é o da leitura da linha citada. "
+   "Os demais itens das specs anteriores já foram revisados; refute sobre eles só por regressão"},
+  [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
+   ("eval_2","B-1","npm run typecheck")]),
+ ("servidor", "M", ["nucleo-dados-v2"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
   ["src/middleware.ts","src/app/api/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts"],
   {"B-1":"GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam"},
   [("eval_1","B-1","npm run build && npx vitest run")]),
