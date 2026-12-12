@@ -96,6 +96,12 @@ TASKS = [
    "P17 E-ARCH prova a ponta visível por PIXELS, não por atributos: para cada traço, captura o recorte em torno da extremidade de destino com e sem marker-end; a diferença tem área mínima de ponta, se alarga para trás do ápice na direção do destino, e o mesmo recorte na origem não muda. Heurísticas de atributo do marcador que isso torna desnecessárias são removidas. "
    "P1 a P16 das specs anteriores (em tasks/parked/) já foram provadas no restante; refute sobre elas só por regressão"},
   [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
+ ("evals-e2e-v5", "XS", ["fixtures-oraculo-v3"], "Posição do ápice da seta na extremidade de destino (substitui evals-e2e-v4, esgotada)",
+  ["tests/e2e/"],
+  {"B-1":"Lista fechada de propriedades: "
+   "P18 o ápice medido por pixels fica a no máximo 3 px (tela) da extremidade de destino do path, na direção do traço; a mesma seta deslocada 15 px para trás ou além do destino reprova. "
+   "P1 a P17 das specs anteriores (em tasks/parked/) já foram provadas no restante; refute sobre elas só por regressão"},
+  [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
  ("nucleo-puro", "M", ["evals-servidor-v5"], "Implementar redação, períodos, preços, tipos e configuração",
   ["src/server/redact.ts","src/server/pricing.ts","src/server/config.ts","src/server/types.ts","src/lib/"],
   {"B-1":"GIVEN os evals de redação, período e preço WHEN os módulos puros são implementados THEN passam"},
@@ -115,7 +121,7 @@ TASKS = [
   ["src/middleware.ts","src/app/api/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts"],
   {"B-1":"GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam"},
   [("eval_1","B-1","npm run build && npx vitest run")]),
- ("tela-execucoes", "L", ["servidor","evals-e2e-v4"], "Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo",
+ ("tela-execucoes", "L", ["servidor","evals-e2e-v5"], "Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo",
   ["src/app/","src/components/"],
   {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e da tela de execuções rodam THEN passam"},
   [("eval_1","B-1","npm run typecheck && npm run build && npx playwright test --grep-invert 'E-FIN|E-DOC'")]),
