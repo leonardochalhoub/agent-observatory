@@ -151,7 +151,17 @@ TASKS = [
    "G2, G3, F1 a F5 e as specs anteriores já passaram; refute sobre eles só por regressão"},
   [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
    ("eval_2","B-1","npm run typecheck")]),
- ("servidor", "M", ["nucleo-dados-v5"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
+ ("nucleo-dados-v6", "XS", ["evals-servidor-v5","evals-e2e-v5"], "Aresta de codex exec só de comando que é uma invocação e nada mais (substitui v5, esgotada)",
+  ["src/server/","src/lib/","scripts/","tests/unit/"],
+  {"B-1":"Lista fechada de propriedades, provada em tests/unit/dados.spec.ts: "
+   "H2 o comando inteiro precisa casar com a forma fechada `[cd ARG && ] [NOME=ARG ]* [timeout N[smh] ] codex exec|e [ARG]* [2>&1|2>/dev/null] [| tail|head [-N|-n N]]`, "
+   "onde ARG é uma palavra sem metacaractere, um texto entre aspas simples, ou entre aspas duplas sem $, crase ou barra invertida. Qualquer outra coisa não gera aresta. "
+   "Como nada mais no comando imprime texto, um id na saída vem do próprio Codex, rode ele ou não (cd que falha só imprime o erro). Perder aresta real é o comportamento pedido e não refuta: a sessão aparece como participação inferida. "
+   "O juiz só refuta H2 por comando aceito pela forma acima em que a saída da ferramenta possa trazer id de sessão que não veio daquele codex exec, ou por detector que aceite algo fora da forma. "
+   "G2, G3, F1 a F5 e as specs anteriores já passaram; refute sobre eles só por regressão"},
+  [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
+   ("eval_2","B-1","npm run typecheck")]),
+ ("servidor", "M", ["nucleo-dados-v6"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
   ["src/middleware.ts","src/app/api/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts"],
   {"B-1":"GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam"},
   [("eval_1","B-1","npm run build && npx vitest run")]),
