@@ -1,0 +1,78 @@
+import { detailTexts, expect, expectUsd, node, noDigitFields, openCard, openFinops, openRun, S, setProject, setRange, test, screenText } from "./app";
+
+const MODES: [RegExp, string, string][] = [
+  [/assinatura/i, "subscription", "bill-login"],
+  [/desconhecid/i, "unknown", "bill-unrecorded"],
+  [/^\s*API\b/i, "api", "bill-api"],
+];
+
+test("E-BILL equivalente total é a soma dos três modos, com quebra por modo e nada de total em dinheiro", async ({ page, start }) => {
+  const app = await start();
+  await openFinops(page, app);
+  await setRange(page, "2026-12-09", "2026-12-09"); // 09/12 só tem F-BILL
+  const total = MODES.reduce((a, [, , id]) => a + S[id].nanoUsd, 0);
+  await expectUsd(page.getByTestId("finops-total"), total);
+  for (const [label, , id] of MODES) {
+    const row = page.locator("tr").filter({ has: page.locator("th, td").first().filter({ hasText: label }) });
+    await expect(row, String(label)).toHaveCount(1);
+    await expectUsd(row, S[id].nanoUsd);
+  }
+  // valores exatos por trás da tela (a tela arredonda)
+  const api = await app.json("/api/finops?period=intervalo&from=2026-12-09&to=2026-12-09");
+  expect(api.total.nanoUsd).toBe(total);
+  expect(Object.fromEntries(api.byBilling.filter((x: any) => x.metric.calls).map((x: any) => [x.key, x.metric.nanoUsd])))
+    .toEqual(Object.fromEntries(MODES.map(([, mode, id]) => [mode, S[id].nanoUsd])));
+  await setProject(page, "f-bill-api");
+  await expectUsd(page.getByTestId("finops-total"), S["bill-api"].nanoUsd);
+  const text = await page.locator("body").innerText();
+  expect(text).toContain("Equivalente em API (estimativa)");
+  expect(text).not.toMatch(/total em dinheiro|total pago|a pagar|mensalidade|fatura/i);
+});
+
+test("E-LABEL todas as telas, cartão e FinOps usam os rótulos de estimativa e nenhum proibido", async ({ page, start }) => {
+  const app = await start();
+  const seen: [string, string][] = [];
+  const scan = async (where: string) => {
+    await noDigitFields(page.locator("body"), where);
+    const text = await page.locator("body").evaluate(screenText);
+    expect(text.trim().length, where).toBeGreaterThan(0);
+    seen.push([where, text]);
+    return text;
+  };
+  const estimate = (text: string, where: string) => {
+    expect(text, where).toContain("Equivalente em API (estimativa)");
+    expect(text, where).toContain("≈");
+    expect(text, where).toContain("não é cobrança");
+  };
+
+  await page.goto(app.url("/"));
+  await expect(page.getByTestId("run-item").first()).toBeVisible();
+  await scan("/");
+  await openRun(page, app, "sup-main");
+  estimate(await scan("arquitetura"), "arquitetura");
+  const card = await openCard(page, node(page, "sup-main"));
+  await expect(card).toContainText("Equivalente em API");
+  await expect(card).toContainText("≈");
+  await expect(card).toContainText("não é cobrança");
+  await scan("cartão");
+  await card.getByTestId("ver-fonte").or(card.locator("button[data-metric]")).first().click();
+  await expect(page.getByTestId("provenance")).toBeVisible();
+  await scan("procedência");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await node(page, "sup-main").click();
+  for (const [tab, text] of Object.entries(await detailTexts(page))) seen.push([`detalhe ${tab}`, text]);
+  for (const tab of ["tab-linha", "tab-tabela"]) {
+    await page.getByTestId(tab).click();
+    await expect(page.getByTestId(tab)).toHaveAttribute("aria-selected", "true");
+    await scan(tab);
+  }
+  await openFinops(page, app);
+  await expect(page.getByTestId("finops-total")).toContainText("≈");
+  estimate(await scan("finops"), "finops");
+  await page.goto(app.url("/ingestao"));
+  await expect(page.locator("main")).toBeVisible();
+  await scan("ingestao");
+
+  for (const [where, text] of seen) expect(text, where).not.toMatch(/(?<!\p{L})(custos?|gastos?|mensalidades?)(?!\p{L})/iu);
+});
