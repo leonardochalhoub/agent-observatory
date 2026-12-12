@@ -215,6 +215,12 @@ const EXECUTES = [
   "if true; then codex exec x; fi",
   "npx -y @openai/codex exec x",
   "codex \\\n  exec x",
+  "if false; then echo a; else codex exec x; fi",
+  "if grep -q a log; then codex exec x; fi",
+  "if false; then echo a; elif true; then codex exec x; fi",
+  "run() { echo a; }; codex exec x",
+  "f() { echo a; }\nf; codex exec x",
+  "while true; do codex exec x; done",
 ];
 const MENTIONS = [
   "grep -rn 'codex exec' logs/",
@@ -250,6 +256,16 @@ const MENTIONS = [
   "false && out=$(codex exec x)",
   'true || echo "$(codex exec x)"',
   "bash -c 'false && codex exec x'",
+  "if false; then codex exec x; else cat run.log; fi",
+  "if false\nthen\n  codex exec x\nfi\ncat run.log",
+  "if true; then echo a; else codex exec x; fi",
+  "if false; then if true; then codex exec x; fi; fi",
+  "while false; do codex exec x; done",
+  "until true; do codex exec x; done",
+  "run_judge() { codex exec x; }; tail -1 run.log",
+  "function run_judge { codex exec x; }; tail -1 run.log",
+  "run_judge() ( codex exec x ); tail -1 run.log",
+  "cmd=(codex exec); cat run.log",
   "",
 ];
 
@@ -446,4 +462,55 @@ test("F5 releitura sem mudança de conteúdo (data, regravação, troca de arqui
   await ingestAll(db, cfg);
   expect(ingestStatus(db).linesRead).toBe(2);
   db.close();
+});
+
+test("F5 mudança válida no Markdown da tarefa mantém o readAt da assinatura; a assinatura nova ganha o seu", async () => {
+  const dir = tmp();
+  const repo = join(dir, "repo");
+  const spec = join(repo, "cvg", "tasks", `${TASK}.md`);
+  writeLines(spec, []);
+  const head = `---\nid: ${TASK}\nsigned_off_by: dono\nsigned_off_at: ${day("09:00:00")}\n`;
+  writeFileSync(spec, `${head}---\n`);
+  session(dir, "s", "/home/fake/p", "12:00:00", "12:00:10");
+  const t0 = Date.now();
+  const { db, cfg } = await ingest(config(dir, { factory_repos: [repo] }));
+  const t1 = Date.now();
+  const supervisor = runOf(db, `fabrica:${TASK}:supervisor`).id;
+  const first = provenance(db, { runId: supervisor }) as any[];
+  expect(first).toHaveLength(1);
+  expect(Date.parse(first[0].readAt)).toBeGreaterThanOrEqual(t0);
+  expect(Date.parse(first[0].readAt)).toBeLessThanOrEqual(t1);
+
+  // campos acrescentados depois da assinatura: o conteúdo muda, a assinatura continua a mesma linha
+  await new Promise((r) => setTimeout(r, 30));
+  writeFileSync(spec, `${head}accepted: false\npriority: P1\n---\ncorpo novo\n`);
+  await ingestAll(db, cfg);
+  expect(provenance(db, { runId: supervisor })).toEqual(first);
+
+  // outra assinatura é outro fato: ganha a sua hora de leitura, posterior à primeira
+  await new Promise((r) => setTimeout(r, 30));
+  const t2 = Date.now();
+  writeFileSync(spec, `---\nid: ${TASK}\nsigned_off_by: dono\nsigned_off_at: ${day("10:00:00")}\n---\n`);
+  await ingestAll(db, cfg);
+  const after = provenance(db, { runId: supervisor }) as any[];
+  expect(after).toHaveLength(1);
+  expect(Date.parse(after[0].readAt)).toBeGreaterThanOrEqual(t2);
+  expect(Date.parse(after[0].readAt)).toBeGreaterThan(Date.parse(first[0].readAt));
+  db.close();
+});
+
+test("handoff vai à última execução do remetente começada antes da mensagem, qualquer que seja a ordem de ingestão; painel e reconcile iguais", async () => {
+  // nomes em ordem alfabética oposta à do tempo: o arquivo que entra primeiro no banco muda de um caso para o outro
+  for (const [antiga, recente] of [["a-antiga", "z-recente"], ["z-antiga", "a-recente"]] as const) {
+    const dir = tmp();
+    session(dir, antiga, "/home/fake/bots/remetente", "11:00:00", "11:00:10");
+    session(dir, recente, "/home/fake/bots/remetente", "12:00:00", "12:00:10");
+    writeLines(join(dir, "claude", "receptor", "receptor.jsonl"), [{ ...userRow("receptor", day("12:30:00"), "From: ORCA_SESSION_ID:chat-1\nrevise o resultado"), cwd: "/home/fake/p" }]);
+    const worktree = { ...bot("remetente"), agents: [{ orcaSessionId: "chat-1" }] };
+    const cfg = config(dir, { orca_bin: orcaStub(dir, [worktree]) });
+    const { db, dbPath } = await ingest(cfg);
+    expect(edges(db).filter((e) => e.endsWith(":handoff"))).toEqual([`${recente}>receptor:handoff`]);
+    db.close();
+    expect(reconcile({ OBS_CONFIG: cfg, OBS_DB: dbPath }).diffs).toEqual([]);
+  }
 });

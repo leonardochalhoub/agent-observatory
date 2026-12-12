@@ -2,6 +2,7 @@
 // substituições) e olha só a posição de programa. Usado pela ingestão e pela reconciliação.
 // Não expande variáveis, alias nem scripts: nesses casos não há prova e não sai aresta.
 // `true || …` e `false && …` literais não executam; itens de array `x=(…)` não são comandos.
+// Ramo de `if`/`while`/`until` com condição literal que não o escolhe não executa; corpo de função só é definido, não rodado.
 
 const SLACK_MS = 5_000;
 
@@ -35,19 +36,46 @@ function scan(src: string, i: number, close: string, out: string[][], array = fa
   let previous = false;
   let grouped = false;
   let braces = 0;
-  const skipped = () => braces > 0 || (op === "&&" ? status === false : op === "||" ? status === true : op === "|" && previous);
-  const sink = () => (skipped() ? [] : out);
+  // `if`/`while`/`until` abertos: `dead` = o ramo atual não executa (condição literal que o descarta)
+  const ctx: { kind: string; phase: string; cond: boolean | null; taken: boolean; dead: boolean }[] = [];
+  let definingFunction = false; // o próximo corpo (`{ … }` ou `( … )`) só define uma função
+  const skipped = () => braces > 0 || ctx.some((c) => c.dead) || (op === "&&" ? status === false : op === "||" ? status === true : op === "|" && previous);
+  const sink = () => (skipped() || definingFunction ? [] : out);
   const endCommand = (then = ";") => {
     endWord();
     redirect = false;
     // quebra de linha depois de `&&`, `||` ou `|` continua a lista
     if (!words.length && !grouped && then === "\n") return;
-    const skip = skipped();
-    if (skip && words[0] === "{") braces++;
+    // palavras de controle no começo do comando; o resto é o comando de fato
+    while (words.length && !array) {
+      const k = words[0]!;
+      const cur = ctx.at(-1);
+      if (k === "if" || k === "while" || k === "until") ctx.push({ kind: k, phase: "cond", cond: null, taken: false, dead: false });
+      else if (cur && k === "then" && cur.kind === "if") Object.assign(cur, { phase: "body", dead: cur.taken || cur.cond === false });
+      else if (cur && k === "elif" && cur.kind === "if") Object.assign(cur, { taken: cur.taken || cur.cond === true, phase: "cond", cond: null, dead: cur.taken || cur.cond === true });
+      else if (cur && k === "else" && cur.kind === "if") Object.assign(cur, { taken: cur.taken || (cur.phase === "body" && cur.cond === true), phase: "else", dead: cur.taken || (cur.phase === "body" && cur.cond === true) });
+      else if (cur && k === "fi" && cur.kind === "if") ctx.pop();
+      else if (cur && k === "do" && cur.kind !== "if") Object.assign(cur, { phase: "body", dead: (cur.kind === "while" && cur.cond === false) || (cur.kind === "until" && cur.cond === true) });
+      else if (cur && k === "done" && cur.kind !== "if") ctx.pop();
+      else break;
+      words = words.slice(1);
+    }
+    let skip = skipped();
+    if (!array && words[0] === "function") {
+      skip = true;
+      if (words.includes("{")) braces++;
+      else definingFunction = true;
+    } else if (definingFunction) {
+      skip = true;
+      definingFunction = false;
+      if (words[0] === "{") braces++;
+    } else if (skip && words[0] === "{") braces++;
     else if (braces && words[0] === "}") braces--;
     if (!skip) {
       if (words.length && !array) out.push(words);
       status = grouped ? null : literal(words);
+      const cur = ctx.at(-1);
+      if (cur?.phase === "cond" && words.length) cur.cond = status;
     }
     previous = skip;
     op = then;
@@ -102,10 +130,17 @@ function scan(src: string, i: number, close: string, out: string[][], array = fa
       redirect = true;
     } else if (c === "(" && src[i - 1] === "=") {
       i = scan(src, i + 1, ")", sink(), true) + 1;
+    } else if (c === "(" && !array && (word !== null ? words.length === 0 || words[0] === "function" : words.length === 1 || words[0] === "function") && /^\s*\)/.test(src.slice(i + 1))) {
+      // `nome() corpo` / `function nome() corpo`: define, não executa
+      endWord();
+      words = [];
+      i = src.indexOf(")", i) + 1;
+      definingFunction = true;
     } else if (c === "(") {
       endWord();
       if (words.length) endCommand();
       i = scan(src, i + 1, ")", sink()) + 1;
+      definingFunction = false;
       grouped = true;
     } else if (";&|)\n".includes(c)) {
       const double = (c === "&" || c === "|") && next === c;

@@ -133,7 +133,7 @@ function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: S
     const session = String(e.body).match(/^From: ORCA_SESSION_ID:\s*(\S+)/m)?.[1];
     const sender = session ? botWorktree.get(orca.chats[session] ?? "") : undefined;
     // handoff não é criação: vale a última execução do remetente começada antes da mensagem
-    const from = sender ? (at.get(sender.path) ?? []).filter((r) => r.started_at && e.ts && r.started_at <= e.ts).at(-1) : undefined;
+    const from = sender ? [...(at.get(sender.path) ?? [])].filter((r) => r.started_at && e.ts && r.started_at <= e.ts).sort((a, b) => a.started_at!.localeCompare(b.started_at!)).at(-1) : undefined;
     const to = byId.get(Number(e.run_id));
     if (from && to && to.kind !== "subagent") edge(from, to, "handoff", "orca", "cabeçalho From: ORCA_SESSION_ID no prompt, casado com os chats do Orca", true, !!sender!.gone || goneChats.has(session!));
   }

@@ -315,11 +315,19 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
         const readAt = contentAt;
         const rows = parse(content, 1);
         // gravação pela metade ou inválida não apaga o que a versão anterior trouxe
+        // o que já estava lá e continua igual (mesma chave) mantém a hora da primeira leitura
+        const firstRead = new Map<string, string>();
         if (rows) {
+          for (const t of ["decision", "event"])
+            for (const r of db.raw.prepare(`SELECT key, read_at FROM ${t} WHERE src_path = ?`).all(path) as any[]) firstRead.set(`${t} ${r.key}`, r.read_at);
           prepare(db, "DELETE FROM decision WHERE src_path = ?").run(path);
           prepare(db, "DELETE FROM event WHERE src_path = ?").run(path);
         }
         put(rows ?? [{ kind: "ignored", reason: "arquivo incompleto ou inválido; vale a versão anterior" }], 1, readAt);
+        for (const [k, at] of firstRead) {
+          const [t, key] = [k.slice(0, k.indexOf(" ")), k.slice(k.indexOf(" ") + 1)];
+          db.raw.prepare(`UPDATE ${t} SET read_at = ? WHERE key = ? AND src_path = ?`).run(at, key, path);
+        }
         report.linesRead += content.split("\n").filter(Boolean).length;
         offset = stat.size;
       } else {
