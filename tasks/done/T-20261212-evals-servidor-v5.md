@@ -30,11 +30,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-12T18:22:16Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-12T18:23:12Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:8d0afd236695de34a161d188976786363bee4564bf22d04b58ca1455f372338f
+accepted_tier: 1
+accepted_attempt_id: 328cf867-730c-4cac-9edd-a3caae5a0ede
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8d0afd236695de34a161d188976786363bee4564bf22d04b58ca1455f372338f
+acceptance_record_digest: sha256:3431bf4ac37bcdf736406205b1ae5780cf9795bf2b04d55a3d77fa18f5060e56
 ---
 
 # "Horários dos nós sem chamada nos evals de árvore (substitui v4, esgotada)"

@@ -1,0 +1,57 @@
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+import { expected, expectMetric, fixtures, ingest, treeOf } from "../unit/helpers";
+import { sleep, startServer } from "./server";
+
+const links = (tree: any) => {
+  const ext = new Map<number, string>(tree.nodes.map((n: any) => [n.id, n.externalId]));
+  return tree.edges.map((e: any) => `${ext.get(e.from)}>${ext.get(e.to)}:${e.kind}`).sort();
+};
+const WANT = ["tree-bot-a>tree-bot-b:handoff", "tree-bot-a>tree-worker-wt:spawn"];
+
+describe("Orca", () => {
+  test("E-ORCA bot, chat e worker ligados; só os três subcomandos; na falha, aviso e dados anteriores", async () => {
+    const fx = fixtures();
+    const bin = join(fx.dir, "bin", "orca");
+    // sem orcaSessionId no worktree ps, o remetente do handoff só se acha pelos `bot chats`
+    const stub = readFileSync(bin, "utf8");
+    const noSession = stub.replace(/"agents":\[\{[^\]]*\}\]/g, '"agents":[]');
+    expect(noSession).not.toBe(stub);
+    writeFileSync(bin, noSession);
+    const first = await ingest(fx.configPath);
+    const tree = treeOf(first.db, "tree-bot-a");
+    expect(links(tree)).toEqual(WANT);
+    const kinds = Object.fromEntries(tree.nodes.map((n: any) => [n.externalId, n.kind]));
+    expect([kinds["tree-bot-a"], kinds["tree-bot-b"]]).toEqual(["bot", "bot"]);
+    expect(kinds["tree-worker-wt"]).not.toBe("bot");
+    expectMetric(tree.total, expected.subtrees.executionTotals["tree-bot-a"], "tree-bot-a.total");
+    first.db.close();
+
+    const calls = readFileSync(`${bin}.log`, "utf8").trim().split("\n").map((l) => JSON.parse(l).join(" "));
+    expect(calls).toContain("bot list --json");
+    expect(calls).toContain("worktree ps --json");
+    for (const bot of ["bot-a", "bot-b"]) expect(calls).toContain(`bot chats --bot ${bot} --json`);
+    for (const c of calls) expect(c).toMatch(/^(bot list --json|bot chats --bot bot-[ab] --json|worktree ps --json)$/);
+
+    writeFileSync(bin, "#!/bin/sh\necho 'orca indisponivel (stub)' >&2\nexit 1\n");
+    chmodSync(bin, 0o755);
+    const server = await startServer(fx.configPath, { dbPath: first.dbPath });
+    try {
+      await server.ready();
+      const bot = (await server.runs()).get("tree-bot-a");
+      expect(links(await server.json(`/api/runs/${bot.id}/tree`))).toEqual(WANT);
+      const screens = async () => JSON.stringify(await server.json("/api/ingest")) + (await server.get("/ingestao")).body;
+      // a ingestão de partida roda em segundo plano: o aviso pode demorar um ciclo
+      let text = await screens();
+      for (let i = 0; i < 40 && !/Orca indispon[ií]vel/i.test(text); i++) {
+        await sleep(500);
+        text = await screens();
+      }
+      expect(text).toMatch(/Orca indispon[ií]vel/i);
+      expect(links(await server.json(`/api/runs/${bot.id}/tree`))).toEqual(WANT);
+    } finally {
+      await server.stop();
+    }
+  }, 120_000);
+});
