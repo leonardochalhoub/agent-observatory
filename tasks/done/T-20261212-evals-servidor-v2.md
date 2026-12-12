@@ -30,11 +30,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-12T17:59:33Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-12T18:04:53Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:c5fcbf5368d94ef45621181b3d2a9c4cfcd835c302776e9ec940d51e6ffc3184
+accepted_tier: 1
+accepted_attempt_id: 7b895e08-5afc-4d5d-b8e5-69d691e8dd87
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c5fcbf5368d94ef45621181b3d2a9c4cfcd835c302776e9ec940d51e6ffc3184
+acceptance_record_digest: sha256:e58cca0da19ac7307ed07b9904c36f8115275c0e8669053c0d3336e9d39efe8c
 ---
 
 # "Fechar as cinco lacunas restantes dos evals (substitui evals-servidor, esgotada)"
