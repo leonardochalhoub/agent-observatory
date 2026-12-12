@@ -102,7 +102,7 @@ TASKS = [
    "P18 o ápice medido por pixels fica a no máximo 3 px (tela) da extremidade de destino do path, na direção do traço; a mesma seta deslocada 15 px para trás ou além do destino reprova. "
    "P1 a P17 das specs anteriores (em tasks/parked/) já foram provadas no restante; refute sobre elas só por regressão"},
   [("eval_1","B-1","node factory/gates/coverage.mjs e2e && npx playwright test --list >/dev/null")]),
- ("nucleo-puro", "M", ["evals-servidor-v5"], "Implementar redação, períodos, preços, tipos e configuração",
+ ("nucleo-puro", "M", ["evals-servidor-v5","evals-e2e-v5"], "Implementar redação, períodos, preços, tipos e configuração",
   ["src/server/redact.ts","src/server/pricing.ts","src/server/config.ts","src/server/types.ts","src/lib/"],
   {"B-1":"GIVEN os evals de redação, período e preço WHEN os módulos puros são implementados THEN passam"},
   [("eval_1","B-1",vt("tests/unit/redact.spec.ts","tests/unit/period.spec.ts","tests/unit/pricing.spec.ts")),
