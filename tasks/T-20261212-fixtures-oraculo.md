@@ -15,7 +15,7 @@ creates_paths:
   - tests/fixtures/
   - tests/oracle/
 source_note: "Ordem 2. Aprovado pelo dono em 2026-12-12."
-created: 2026-12-12T17:26:42Z
+created: 2026-12-12T17:27:51Z
 tags: [v1]
 owner: owner
 priority: P1
@@ -29,12 +29,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-12T17:26:42Z
+signed_off_at: 2026-12-12T17:27:52Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:4c6d03303955916cb470cad385585d4db3145fedae8b82c6d2fb8212ce78f508
+signed_off_sig: hmac-sha256-v3:705d1b9b:bdceb562a03ef8fcac5ea212aa84818dae300a2ab42c2b12af17715d68796f4a
 ---
 
 # "Gerar fixtures sintéticas, expected.json à mão e o segundo leitor independente"
