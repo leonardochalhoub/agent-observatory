@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-12T17:43:41Z",
+  "accepted_by": "leochalhoub",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "0ad9f79c-9fbd-4358-bc18-656944bd4321",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:a933fb13d218990df7203f88b673e5261529332fe2f5df68367bc9582c1c1c98",
+    "base_commit": "0422ecd47cc955de57aab3ed0e07774405a126b2",
+    "task_id": "T-20261212-fixtures-oraculo-v3",
+    "task_revision_digest": "sha256:79366d124f3cf637658490884236118dabfb3e39e4110689925f68071d28092a"
+  }
+}

@@ -30,11 +30,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-12T17:43:23Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-12T17:43:41Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:a933fb13d218990df7203f88b673e5261529332fe2f5df68367bc9582c1c1c98
+accepted_tier: 1
+accepted_attempt_id: 0ad9f79c-9fbd-4358-bc18-656944bd4321
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a933fb13d218990df7203f88b673e5261529332fe2f5df68367bc9582c1c1c98
+acceptance_record_digest: sha256:cbc6c81f10570424feda3b055ae24447196e345325f817d89d5492404f564bf8
 ---
 
 # "Fechar o acumulado zerado no oráculo (substitui fixtures-oraculo-v2, esgotada)"

@@ -1,0 +1,129 @@
+{
+  "sessions": {
+    "solo-main": {"project":"f-solo","calls":4,"tokens":{"input":100,"output":1000,"cacheWriteShort":2000,"cacheWriteLong":5000,"cacheRead":65000,"total":73100},"nanoUsd":41700000,"missing":0,"startedAt":"2026-12-12T12:05:22.000Z","endedAt":"2026-12-12T12:07:17.000Z"},
+
+    "sup-main": {"project":"f-sup","calls":3,"tokens":{"input":160,"output":1600,"cacheWriteShort":2000,"cacheWriteLong":10000,"cacheRead":22000,"total":35760},"nanoUsd":127040000,"missing":0,"startedAt":"2026-12-12T13:00:00.000Z","endedAt":"2026-12-12T13:20:00.000Z"},
+    "agent-sup-a": {"project":"f-sup","calls":2,"tokens":{"input":600,"output":1000,"cacheWriteShort":4000,"cacheWriteLong":0,"cacheRead":4000,"total":9600},"nanoUsd":21600000,"missing":0,"startedAt":"2026-12-12T13:10:05.000Z","endedAt":"2026-12-12T13:12:00.000Z"},
+    "agent-sup-b": {"project":"f-sup","calls":1,"tokens":{"input":1000,"output":2000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":3000},"nanoUsd":1100000,"missing":0,"startedAt":"2026-12-12T13:10:06.000Z","endedAt":"2026-12-12T13:13:00.000Z"},
+
+    "six-main": {"project":"f-sup","calls":1,"tokens":{"input":10,"output":20,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":30},"nanoUsd":220000,"missing":0,"startedAt":"2026-12-12T14:00:00.000Z","endedAt":"2026-12-12T14:05:00.000Z"},
+    "agent-six-1": {"project":"f-sup","calls":1,"tokens":{"input":100,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":1000,"total":1300},"nanoUsd":120000,"missing":0,"startedAt":"2026-12-12T14:00:11.000Z","endedAt":"2026-12-12T14:01:01.000Z"},
+    "agent-six-2": {"project":"f-sup","calls":1,"tokens":{"input":100,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":1000,"total":1300},"nanoUsd":120000,"missing":0,"startedAt":"2026-12-12T14:00:12.000Z","endedAt":"2026-12-12T14:01:02.000Z"},
+    "agent-six-3": {"project":"f-sup","calls":1,"tokens":{"input":100,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":1000,"total":1300},"nanoUsd":120000,"missing":0,"startedAt":"2026-12-12T14:00:13.000Z","endedAt":"2026-12-12T14:01:03.000Z"},
+    "agent-six-4": {"project":"f-sup","calls":1,"tokens":{"input":100,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":1000,"total":1300},"nanoUsd":120000,"missing":0,"startedAt":"2026-12-12T14:00:14.000Z","endedAt":"2026-12-12T14:01:04.000Z"},
+    "agent-six-5": {"project":"f-sup","calls":1,"tokens":{"input":100,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":1000,"total":1300},"nanoUsd":120000,"missing":0,"startedAt":"2026-12-12T14:00:15.000Z","endedAt":"2026-12-12T14:01:05.000Z"},
+    "agent-six-6": {"project":"f-sup","calls":1,"tokens":{"input":100,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":1000,"total":1300},"nanoUsd":120000,"missing":0,"startedAt":"2026-12-12T14:00:16.000Z","endedAt":"2026-12-12T14:01:06.000Z"},
+
+    "dirty-main": {"project":"f-dirty","calls":7,"tokens":{"input":1125,"output":285,"cacheWriteShort":110,"cacheWriteLong":0,"cacheRead":103,"total":1623},"nanoUsd":3000000,"missing":6,"startedAt":"2026-12-12T15:00:00.000Z","endedAt":"2026-12-12T15:01:00.000Z"},
+    "dup-main": {"project":"f-dirty","calls":1,"tokens":{"input":100,"output":500,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":1000,"total":1600},"nanoUsd":5300000,"missing":0,"startedAt":"2026-12-12T15:10:00.000Z","endedAt":"2026-12-12T15:10:20.000Z"},
+    "sec-main": {"project":"f-sec","calls":1,"tokens":{"input":100,"output":100,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":200},"nanoUsd":1200000,"missing":0,"startedAt":"2026-12-12T16:00:00.000Z","endedAt":"2026-12-12T16:00:20.000Z"},
+    "xss-main": {"project":"f-xss","calls":1,"tokens":{"input":100,"output":100,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":200},"nanoUsd":1200000,"missing":0,"startedAt":"2026-12-12T16:30:00.000Z","endedAt":"2026-12-12T16:30:10.000Z"},
+
+    "bill-login": {"project":"f-bill","calls":1,"tokens":{"input":1000,"output":1000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2000},"nanoUsd":12000000,"missing":0,"startedAt":"2026-12-09T10:00:00.000Z","endedAt":"2026-12-09T10:01:00.000Z"},
+    "bill-unrecorded": {"project":"f-bill","calls":1,"tokens":{"input":1000,"output":1000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2000},"nanoUsd":24000000,"missing":0,"startedAt":"2026-12-09T11:00:00.000Z","endedAt":"2026-12-09T11:01:00.000Z"},
+    "bill-api": {"project":"f-bill-api","calls":1,"tokens":{"input":1000,"output":1000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2000},"nanoUsd":13200000,"missing":0,"startedAt":"2026-12-09T12:00:00.000Z","endedAt":"2026-12-09T12:01:00.000Z"},
+
+    "time-day": {"project":"f-time","calls":3,"tokens":{"input":300,"output":300,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":600},"nanoUsd":3600000,"missing":0,"startedAt":"2026-12-12T01:30:00.000Z","endedAt":"2026-12-12T03:00:00.000Z"},
+    "time-week": {"project":"f-time","calls":3,"tokens":{"input":300,"output":300,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":600},"nanoUsd":3600000,"missing":0,"startedAt":"2026-12-07T01:30:00.000Z","endedAt":"2026-12-07T03:00:00.000Z"},
+    "time-month": {"project":"f-time","calls":3,"tokens":{"input":300,"output":300,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":600},"nanoUsd":3600000,"missing":0,"startedAt":"2026-12-01T01:30:00.000Z","endedAt":"2026-12-01T03:00:00.000Z"},
+    "time-year": {"project":"f-time","calls":3,"tokens":{"input":300,"output":300,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":600},"nanoUsd":3600000,"missing":0,"startedAt":"2026-01-01T01:30:00.000Z","endedAt":"2026-01-01T03:00:00.000Z"},
+    "time-resumed": {"project":"f-time","calls":2,"tokens":{"input":200,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":400},"nanoUsd":2400000,"missing":0,"startedAt":"2026-12-10T10:00:00.000Z","endedAt":"2026-12-10T18:00:00.000Z"},
+    "time-parent": {"project":"f-time","calls":2,"tokens":{"input":200,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":400},"nanoUsd":2400000,"missing":0,"startedAt":"2026-12-08T12:00:00.000Z","endedAt":"2026-12-08T12:01:00.000Z"},
+    "agent-time-child": {"project":"f-time","calls":2,"tokens":{"input":200,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":400},"nanoUsd":2400000,"missing":0,"startedAt":"2026-12-08T12:00:30.000Z","endedAt":"2026-12-08T12:10:00.000Z"},
+
+    "tree-main": {"project":"f-tree","calls":1,"tokens":{"input":1000,"output":1000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2000},"nanoUsd":30000000,"missing":0,"startedAt":"2026-12-11T12:00:00.000Z","endedAt":"2026-12-11T12:30:00.000Z"},
+    "agent-tree-w1": {"project":"f-tree","calls":1,"tokens":{"input":1000,"output":1000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2000},"nanoUsd":12000000,"missing":0,"startedAt":"2026-12-11T12:01:00.000Z","endedAt":"2026-12-11T12:10:00.000Z"},
+    "agent-tree-neto": {"project":"f-tree","calls":2,"tokens":{"input":200001,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":200201},"nanoUsd":60300500,"missing":0,"startedAt":"2026-12-11T12:02:00.000Z","endedAt":"2026-12-11T12:08:00.000Z"},
+    "agent-tree-w2": {"project":"f-tree","calls":1,"tokens":{"input":null,"output":null,"cacheWriteShort":null,"cacheWriteLong":null,"cacheRead":null,"total":null},"nanoUsd":null,"missing":1,"startedAt":"2026-12-11T12:01:30.000Z","endedAt":"2026-12-11T12:09:00.000Z"},
+    "tree-bot-a": {"project":"f-tree-bot-a","calls":1,"tokens":{"input":10,"output":10,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":20},"nanoUsd":120000,"missing":0,"startedAt":"2026-12-11T12:35:00.000Z","endedAt":"2026-12-11T12:35:10.000Z"},
+    "tree-bot-b": {"project":"f-tree-bot-b","calls":1,"tokens":{"input":20,"output":20,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":40},"nanoUsd":240000,"missing":0,"startedAt":"2026-12-11T12:36:00.000Z","endedAt":"2026-12-11T12:36:10.000Z"},
+    "tree-worker-wt": {"project":"f-tree-worker","calls":1,"tokens":{"input":30,"output":30,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":60},"nanoUsd":360000,"missing":0,"startedAt":"2026-12-11T12:35:30.000Z","endedAt":"2026-12-11T12:35:50.000Z"},
+    "tree-cycle-x": {"project":"f-tree-cycle-x","calls":1,"tokens":{"input":1,"output":1,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2},"nanoUsd":12000,"missing":0,"startedAt":"2026-12-11T12:40:00.000Z","endedAt":"2026-12-11T12:40:10.000Z"},
+    "tree-cycle-y": {"project":"f-tree-cycle-y","calls":1,"tokens":{"input":1,"output":1,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2},"nanoUsd":12000,"missing":0,"startedAt":"2026-12-11T12:41:00.000Z","endedAt":"2026-12-11T12:41:10.000Z"},
+
+    "codex-caller": {"project":"f-codex","calls":1,"tokens":{"input":100,"output":100,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":200},"nanoUsd":1200000,"missing":0,"startedAt":"2026-12-12T17:40:00.000Z","endedAt":"2026-12-12T17:43:00.000Z"},
+    "codex-exec": {"project":"f-codex","calls":1,"tokens":{"input":100,"output":100,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":200},"nanoUsd":1200000,"missing":0,"startedAt":"2026-12-12T18:00:00.000Z","endedAt":"2026-12-12T18:10:00.000Z"},
+    "codex-main": {"project":"f-codex","calls":3,"tokens":{"input":1800,"output":350,"cacheWriteShort":300,"cacheWriteLong":0,"cacheRead":3900,"total":6350},"nanoUsd":32960000,"missing":0,"startedAt":"2026-12-12T17:00:00.000Z","endedAt":"2026-12-12T17:03:00.000Z"},
+    "codex-dup": {"project":"f-codex","calls":1,"tokens":{"input":500,"output":90,"cacheWriteShort":100,"cacheWriteLong":0,"cacheRead":400,"total":1090},"nanoUsd":8760000,"missing":0,"startedAt":"2026-12-12T17:50:00.000Z","endedAt":"2026-12-12T17:53:00.000Z"},
+    "codex-edge": {"project":"f-codex","calls":2,"tokens":{"input":544001,"output":2000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":546001},"nanoUsd":6628016000,"missing":0,"startedAt":"2026-12-12T17:10:00.000Z","endedAt":"2026-12-12T17:12:00.000Z"},
+    "codex-bad": {"project":"f-codex","calls":5,"tokens":{"input":110,"output":20,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":130},"nanoUsd":1200000,"missing":4,"startedAt":"2026-12-12T17:20:00.000Z","endedAt":"2026-12-12T17:25:00.000Z"},
+    "codex-legacy": {"project":"f-codex","calls":2,"tokens":{"input":1500,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":1500,"total":3200},"nanoUsd":20600000,"missing":0,"startedAt":"2026-12-12T17:30:00.000Z","endedAt":"2026-12-12T17:33:00.000Z"},
+    "codex-child": {"project":"f-codex","calls":1,"tokens":{"input":100,"output":100,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":200},"nanoUsd":4800000,"missing":0,"startedAt":"2026-12-12T17:41:00.000Z","endedAt":"2026-12-12T17:42:00.000Z"},
+    "codex-judge": {"project":"f-codex","calls":1,"tokens":{"input":100,"output":100,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":200},"nanoUsd":4800000,"missing":0,"startedAt":"2026-12-12T18:05:00.000Z","endedAt":"2026-12-12T18:06:00.000Z"}
+  },
+  "codexCalls": {
+    "resp_1": {"input":500,"output":50,"cacheWriteShort":100,"cacheRead":400,"total":1050,"nanoUsd":7160000},
+    "resp_2": {"input":800,"output":100,"cacheWriteShort":200,"cacheRead":1000,"total":2100,"nanoUsd":12800000},
+    "resp_3": {"input":500,"output":200,"cacheWriteShort":0,"cacheRead":2500,"total":3200,"nanoUsd":13000000},
+    "resp_dup": {"input":500,"output":90,"cacheWriteShort":100,"cacheRead":400,"total":1090,"nanoUsd":8760000},
+    "resp_low": {"input":272000,"output":1000,"cacheWriteShort":0,"cacheRead":0,"total":273000,"nanoUsd":2216000000},
+    "resp_high": {"input":272001,"output":1000,"cacheWriteShort":0,"cacheRead":0,"total":273001,"nanoUsd":4412016000},
+    "resp_ok": {"input":100,"output":10,"cacheWriteShort":0,"cacheRead":0,"total":110,"nanoUsd":1200000},
+    "resp_total": {"input":null,"output":null,"cacheWriteShort":null,"cacheRead":null,"total":null,"nanoUsd":null},
+    "resp_absent": {"input":null,"output":null,"cacheWriteShort":null,"cacheRead":null,"total":null,"nanoUsd":null},
+    "resp_negative": {"input":null,"output":null,"cacheWriteShort":null,"cacheRead":null,"total":null,"nanoUsd":null},
+    "resp_model": {"input":10,"output":10,"cacheWriteShort":0,"cacheRead":0,"total":20,"nanoUsd":null},
+    "codex-legacy#1": {"input":1000,"output":100,"cacheWriteShort":0,"cacheRead":0,"total":1100,"nanoUsd":12000000},
+    "codex-legacy#2": {"input":500,"output":100,"cacheWriteShort":0,"cacheRead":1500,"total":2100,"nanoUsd":8600000},
+    "resp_child": {"input":100,"output":100,"cacheWriteShort":0,"cacheRead":0,"total":200,"nanoUsd":4800000},
+    "resp_judge": {"input":100,"output":100,"cacheWriteShort":0,"cacheRead":0,"total":200,"nanoUsd":4800000}
+  },
+  "edges": [
+    {"from":"sup-main","to":"agent-sup-a","kind":"spawn"},
+    {"from":"sup-main","to":"agent-sup-b","kind":"spawn"},
+    {"from":"six-main","to":"agent-six-1","kind":"spawn"},
+    {"from":"six-main","to":"agent-six-2","kind":"spawn"},
+    {"from":"six-main","to":"agent-six-3","kind":"spawn"},
+    {"from":"six-main","to":"agent-six-4","kind":"spawn"},
+    {"from":"six-main","to":"agent-six-5","kind":"spawn"},
+    {"from":"six-main","to":"agent-six-6","kind":"spawn"},
+    {"from":"time-parent","to":"agent-time-child","kind":"spawn"},
+    {"from":"tree-main","to":"agent-tree-w1","kind":"spawn"},
+    {"from":"tree-main","to":"agent-tree-w2","kind":"spawn"},
+    {"from":"agent-tree-w1","to":"agent-tree-neto","kind":"spawn"},
+    {"from":"tree-bot-a","to":"tree-worker-wt","kind":"spawn"},
+    {"from":"tree-bot-a","to":"tree-bot-b","kind":"handoff"},
+    {"from":"tree-cycle-x","to":"tree-cycle-y","kind":"spawn"},
+    {"from":"tree-cycle-y","to":"tree-cycle-x","kind":"spawn"},
+    {"from":"codex-caller","to":"codex-child","kind":"spawn"},
+    {"from":"codex-exec","to":"codex-judge","kind":"participated"}
+  ],
+  "factoryEdges": [
+    {"from":"fabrica:T-20261212-fake-task:supervisor","to":"fabrica:T-20261212-fake-task:executor","kind":"spawn"},
+    {"from":"fabrica:T-20261212-fake-task:executor","to":"fabrica:T-20261212-fake-task:judge","kind":"participated"}
+  ],
+  "codexState": {"path":"codex-state/state_5.sqlite","divergent":{"codex-child":{"tokensUsed":250,"rolloutTotal":200}}},
+  "periods": {
+    "now": "2026-12-12T12:00:00.000Z", "project": "f-time", "timezone": "America/Sao_Paulo",
+    "ranges": {
+      "dia": {"from":"2026-12-12T03:00:00.000Z","to":"2026-12-13T03:00:00.000Z","bucket":"hour","calls":1,"tokens":{"total":200},"nanoUsd":1200000,"missing":0,"buckets":{"2026-12-12T00":{"calls":1,"tokens":{"total":200},"nanoUsd":1200000,"missing":0}}},
+      "semana": {"from":"2026-12-07T03:00:00.000Z","to":"2026-12-14T03:00:00.000Z","bucket":"day","calls":10,"tokens":{"total":2000},"nanoUsd":12000000,"missing":0,"buckets":{"2026-12-07":{"calls":1,"tokens":{"total":200},"nanoUsd":1200000,"missing":0},"2026-12-08":{"calls":4,"tokens":{"total":800},"nanoUsd":4800000,"missing":0},"2026-12-10":{"calls":2,"tokens":{"total":400},"nanoUsd":2400000,"missing":0},"2026-12-11":{"calls":2,"tokens":{"total":400},"nanoUsd":2400000,"missing":0},"2026-12-12":{"calls":1,"tokens":{"total":200},"nanoUsd":1200000,"missing":0}}},
+      "mes": {"from":"2026-12-01T03:00:00.000Z","to":"2027-01-01T03:00:00.000Z","bucket":"day","calls":13,"tokens":{"total":2600},"nanoUsd":15600000,"missing":0,"buckets":{"2026-12-01":{"calls":1,"tokens":{"total":200},"nanoUsd":1200000,"missing":0},"2026-12-06":{"calls":2,"tokens":{"total":400},"nanoUsd":2400000,"missing":0},"2026-12-07":{"calls":1,"tokens":{"total":200},"nanoUsd":1200000,"missing":0},"2026-12-08":{"calls":4,"tokens":{"total":800},"nanoUsd":4800000,"missing":0},"2026-12-10":{"calls":2,"tokens":{"total":400},"nanoUsd":2400000,"missing":0},"2026-12-11":{"calls":2,"tokens":{"total":400},"nanoUsd":2400000,"missing":0},"2026-12-12":{"calls":1,"tokens":{"total":200},"nanoUsd":1200000,"missing":0}}},
+      "6meses": {"from":"2026-07-01T03:00:00.000Z","to":"2027-01-01T03:00:00.000Z","bucket":"week","calls":15,"tokens":{"total":3000},"nanoUsd":18000000,"missing":0,"buckets":{"2026-11-30":{"calls":5,"tokens":{"total":1000},"nanoUsd":6000000,"missing":0},"2026-12-07":{"calls":10,"tokens":{"total":2000},"nanoUsd":12000000,"missing":0}}},
+      "intervalo": {"custom":{"from":"2026-11-30","to":"2026-12-06"},"from":"2026-11-30T03:00:00.000Z","to":"2026-12-07T03:00:00.000Z","bucket":"day","calls":5,"tokens":{"total":1000},"nanoUsd":6000000,"missing":0,"buckets":{"2026-11-30":{"calls":2,"tokens":{"total":400},"nanoUsd":2400000,"missing":0},"2026-12-01":{"calls":1,"tokens":{"total":200},"nanoUsd":1200000,"missing":0},"2026-12-06":{"calls":2,"tokens":{"total":400},"nanoUsd":2400000,"missing":0}}}
+    }
+  },
+  "subtrees": {
+    "nodes": {
+      "tree-main": {"own":{"calls":1,"tokens":{"input":1000,"output":1000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2000},"nanoUsd":30000000,"missing":0,"startedAt":"2026-12-11T12:00:00.000Z","endedAt":"2026-12-11T12:30:00.000Z"},"subtree":{"calls":5,"tokens":{"input":202001,"output":2200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":204201},"nanoUsd":102300500,"missing":1,"startedAt":"2026-12-11T12:00:00.000Z","endedAt":"2026-12-11T12:30:00.000Z"}},
+      "agent-tree-w1": {"own":{"calls":1,"tokens":{"input":1000,"output":1000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2000},"nanoUsd":12000000,"missing":0,"startedAt":"2026-12-11T12:01:00.000Z","endedAt":"2026-12-11T12:10:00.000Z"},"subtree":{"calls":3,"tokens":{"input":201001,"output":1200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":202201},"nanoUsd":72300500,"missing":0,"startedAt":"2026-12-11T12:01:00.000Z","endedAt":"2026-12-11T12:10:00.000Z"}},
+      "agent-tree-w2": {"own":{"calls":1,"tokens":{"input":null,"output":null,"cacheWriteShort":null,"cacheWriteLong":null,"cacheRead":null,"total":null},"nanoUsd":null,"missing":1,"startedAt":"2026-12-11T12:01:30.000Z","endedAt":"2026-12-11T12:09:00.000Z"},"subtree":{"calls":1,"tokens":{"input":null,"output":null,"cacheWriteShort":null,"cacheWriteLong":null,"cacheRead":null,"total":null},"nanoUsd":null,"missing":1,"startedAt":"2026-12-11T12:01:30.000Z","endedAt":"2026-12-11T12:09:00.000Z"}},
+      "agent-tree-neto": {"own":{"calls":2,"tokens":{"input":200001,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":200201},"nanoUsd":60300500,"missing":0,"startedAt":"2026-12-11T12:02:00.000Z","endedAt":"2026-12-11T12:08:00.000Z"},"subtree":{"calls":2,"tokens":{"input":200001,"output":200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":200201},"nanoUsd":60300500,"missing":0,"startedAt":"2026-12-11T12:02:00.000Z","endedAt":"2026-12-11T12:08:00.000Z"}},
+      "tree-bot-a": {"own":{"calls":1,"tokens":{"input":10,"output":10,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":20},"nanoUsd":120000,"missing":0,"startedAt":"2026-12-11T12:35:00.000Z","endedAt":"2026-12-11T12:35:10.000Z"},"subtree":{"calls":2,"tokens":{"input":40,"output":40,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":80},"nanoUsd":480000,"missing":0,"startedAt":"2026-12-11T12:35:00.000Z","endedAt":"2026-12-11T12:35:50.000Z"}},
+      "tree-bot-b": {"own":{"calls":1,"tokens":{"input":20,"output":20,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":40},"nanoUsd":240000,"missing":0,"startedAt":"2026-12-11T12:36:00.000Z","endedAt":"2026-12-11T12:36:10.000Z"},"subtree":{"calls":1,"tokens":{"input":20,"output":20,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":40},"nanoUsd":240000,"missing":0,"startedAt":"2026-12-11T12:36:00.000Z","endedAt":"2026-12-11T12:36:10.000Z"}},
+      "tree-worker-wt": {"own":{"calls":1,"tokens":{"input":30,"output":30,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":60},"nanoUsd":360000,"missing":0,"startedAt":"2026-12-11T12:35:30.000Z","endedAt":"2026-12-11T12:35:50.000Z"},"subtree":{"calls":1,"tokens":{"input":30,"output":30,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":60},"nanoUsd":360000,"missing":0,"startedAt":"2026-12-11T12:35:30.000Z","endedAt":"2026-12-11T12:35:50.000Z"}},
+      "tree-cycle-x": {"own":{"calls":1,"tokens":{"input":1,"output":1,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2},"nanoUsd":12000,"missing":0,"startedAt":"2026-12-11T12:40:00.000Z","endedAt":"2026-12-11T12:40:10.000Z"},"subtree":{"calls":2,"tokens":{"input":2,"output":2,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":4},"nanoUsd":24000,"missing":0,"startedAt":"2026-12-11T12:40:00.000Z","endedAt":"2026-12-11T12:41:10.000Z"}},
+      "tree-cycle-y": {"own":{"calls":1,"tokens":{"input":1,"output":1,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":2},"nanoUsd":12000,"missing":0,"startedAt":"2026-12-11T12:41:00.000Z","endedAt":"2026-12-11T12:41:10.000Z"},"subtree":{"calls":2,"tokens":{"input":2,"output":2,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":4},"nanoUsd":24000,"missing":0,"startedAt":"2026-12-11T12:40:00.000Z","endedAt":"2026-12-11T12:41:10.000Z"}},
+      "sup-main": {"own":{"calls":3,"tokens":{"input":160,"output":1600,"cacheWriteShort":2000,"cacheWriteLong":10000,"cacheRead":22000,"total":35760},"nanoUsd":127040000,"missing":0,"startedAt":"2026-12-12T13:00:00.000Z","endedAt":"2026-12-12T13:20:00.000Z"},"subtree":{"calls":6,"tokens":{"input":1760,"output":4600,"cacheWriteShort":6000,"cacheWriteLong":10000,"cacheRead":26000,"total":48360},"nanoUsd":149740000,"missing":0,"startedAt":"2026-12-12T13:00:00.000Z","endedAt":"2026-12-12T13:20:00.000Z"}},
+      "agent-sup-a": {"own":{"calls":2,"tokens":{"input":600,"output":1000,"cacheWriteShort":4000,"cacheWriteLong":0,"cacheRead":4000,"total":9600},"nanoUsd":21600000,"missing":0,"startedAt":"2026-12-12T13:10:05.000Z","endedAt":"2026-12-12T13:12:00.000Z"},"subtree":{"calls":2,"tokens":{"input":600,"output":1000,"cacheWriteShort":4000,"cacheWriteLong":0,"cacheRead":4000,"total":9600},"nanoUsd":21600000,"missing":0,"startedAt":"2026-12-12T13:10:05.000Z","endedAt":"2026-12-12T13:12:00.000Z"}},
+      "agent-sup-b": {"own":{"calls":1,"tokens":{"input":1000,"output":2000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":3000},"nanoUsd":1100000,"missing":0,"startedAt":"2026-12-12T13:10:06.000Z","endedAt":"2026-12-12T13:13:00.000Z"},"subtree":{"calls":1,"tokens":{"input":1000,"output":2000,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":3000},"nanoUsd":1100000,"missing":0,"startedAt":"2026-12-12T13:10:06.000Z","endedAt":"2026-12-12T13:13:00.000Z"}}
+    },
+    "executionTotals": {
+      "tree-main": {"calls":5,"tokens":{"input":202001,"output":2200,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":204201},"nanoUsd":102300500,"missing":1,"startedAt":"2026-12-11T12:00:00.000Z","endedAt":"2026-12-11T12:30:00.000Z"},
+      "tree-bot-a": {"calls":2,"tokens":{"input":40,"output":40,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":80},"nanoUsd":480000,"missing":0,"startedAt":"2026-12-11T12:35:00.000Z","endedAt":"2026-12-11T12:35:50.000Z"},
+      "tree-cycle-x": {"calls":2,"tokens":{"input":2,"output":2,"cacheWriteShort":0,"cacheWriteLong":0,"cacheRead":0,"total":4},"nanoUsd":24000,"missing":0,"startedAt":"2026-12-11T12:40:00.000Z","endedAt":"2026-12-11T12:41:10.000Z"},
+      "sup-main": {"calls":6,"tokens":{"input":1760,"output":4600,"cacheWriteShort":6000,"cacheWriteLong":10000,"cacheRead":26000,"total":48360},"nanoUsd":149740000,"missing":0,"startedAt":"2026-12-12T13:00:00.000Z","endedAt":"2026-12-12T13:20:00.000Z"}
+    }
+  },
+  "totals": {"sessions":43,"calls":75,"tokens":{"input":759069,"output":17927,"cacheWriteShort":8510,"cacheWriteLong":15000,"cacheRead":103903,"total":904409},"nanoUsd":7080460500,"missing":11}
+}
