@@ -1,0 +1,165 @@
+---
+id: T-20261212-nucleo-dados-v3
+title: "Cinco provas restantes do núcleo de dados (substitui v2, esgotada)"
+status: ready
+format_version: 3
+profile: standard
+effort: S
+budget_iterations: 3
+agent: claude
+parent: .claude/sdd/features/DESIGN_AGENT_OBSERVATORY.md
+depends_on: [T-20261212-evals-servidor-v5, T-20261212-evals-e2e-v5]
+supersedes: (none)
+touches_paths:
+  - src/server/
+  - src/lib/
+  - scripts/
+  - tests/unit/
+creates_paths: []
+source_note: "Ordem 17. Aprovado pelo dono em 2026-12-12."
+created: 2026-12-12T19:55:14Z
+tags: [v1]
+owner: owner
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-12T19:56:21Z
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+signed_off_sig: hmac-sha256-v3:705d1b9b:19a451e5c5f58c889cfe7ae22141b242c1b84af65cde132940bf8efbfcd6182e
+---
+
+# "Cinco provas restantes do núcleo de dados (substitui v2, esgotada)"
+
+> **Why:** parte da v1 do agent-observatory, construída em fábrica com gates fora do executor.
+
+---
+
+## Goal
+
+Cinco provas restantes do núcleo de dados (substitui v2, esgotada). Pronto quando o Exit Check passa e o juiz não refuta.
+
+---
+
+## Context
+
+Leia antes: `.claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md`, `.claude/sdd/features/DESIGN_AGENT_OBSERVATORY.md`, `.claude/sdd/features/EVALS_AGENT_OBSERVATORY.md`. O CONTRACT manda nas interfaces. Não leia nem escreva fora deste repo, salvo leitura de formato indicada no pedido. Nada de rede além do `npm`.
+
+---
+
+## Behavior
+
+- **B-1** — Lista fechada de propriedades, cada uma provada em tests/unit/dados.spec.ts (testes dos outros arquivos não mudam): F1 a janela de D1 também vale e é testada para worktree comum com várias execuções. F2 aresta de codex exec só nasce de um comando que de fato executa `codex exec` (ferramenta de shell, comando na posição de programa), não de texto que apenas o menciona; painel e reconcile concordam; há caso negativo (grep/leitura de log). F3 nós da Fábrica separados por tarefa e por agente, com teste que falha se agent_id ou a tarefa forem ignorados. F4 chamada com tokens e modelo sem preço deixa a soma parcial com os valores conhecidos, nunca 0, com teste. F5 procedência: o teste exige que exista, que readAt seja o horário real da primeira leitura e que a linha acrescentada tenha horário posterior distinto. Os demais itens das specs anteriores já foram revisados; refute sobre eles só por regressão
+
+---
+
+## Success Criteria
+
+```bash
+# eval_1: B-1
+eval_1() {
+  ( cd "$(git rev-parse --show-toplevel)" && npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts' )
+}
+
+# eval_2: B-1
+eval_2() {
+  ( cd "$(git rev-parse --show-toplevel)" && npm run typecheck )
+}
+```
+
+---
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: gate eval_1 de nucleo-dados-v3
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1]
+    terminal: true
+    expected_duration_sec: 300
+  - id: eval_2
+    description: gate eval_2 de nucleo-dados-v3
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1]
+    terminal: true
+    expected_duration_sec: 300
+
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails, operations]
+  produce:
+    - code
+    - tests
+  required_tools: [git, bash, node]
+  timeout_minutes: 60
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit:
+    - pass
+    - fail
+    - retry_with_reason
+    - parked_with_context
+  backend_metadata:
+    model: sonnet
+    effort: low
+```
+
+---
+
+## Exit Check
+
+```bash
+eval_1 && eval_2
+```
+
+---
+
+## Rollback Plan
+
+Descartar as mudanças nos caminhos declarados (`git checkout`/remoção); não há dado migrado.
+
+---
+
+## Observability Hooks
+
+Uma linha em `factory/runs.jsonl` por tentativa.
+
+---
+
+## Anti-Patterns
+
+- **Não mude testes, gates, fixtures ou specs fora do seu escopo** — o gate perderia o sentido. Se um teste estiver errado, pare e explique.
+- **Não grave nem leia dados reais em fixtures** — só sintético.
+- **Não faça commit, push nem remoto** — o supervisor commita só o que for aceito.
+
+---
+
+## Do-Not-Touch
+
+- factory/, tasks/, .claude/, ~/caixa-forte-app, ~/.claude, ~/.codex, config do Orca
+
+---
+
+## Open Questions
+
+(none — this task is fully specified)
