@@ -106,6 +106,8 @@ def finish(slug, agent, note, human):
         shutil.move(spec(slug), f"tasks/done/T-20261212-{slug}.md")
         commit(f"feat: {slug} (aceita pela fábrica, juiz {verify})", ["."])
     else:
+        sh("git", "checkout", "--", spec(slug))  # desfaz o carimbo accepted: o juiz recusou
+        shutil.rmtree(f".taskspec/acceptance/T-20261212-{slug}", ignore_errors=True)
         commit(f"factory: ledger {slug}", ["factory/runs.jsonl"])
 
 p = argparse.ArgumentParser()

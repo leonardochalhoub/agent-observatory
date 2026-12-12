@@ -1,1 +1,2 @@
 {"schema_version":1,"ts":"2026-12-12T17:19:46Z","task":"T-20261212-t01-scaffold","event":"created","author":"leochalhoub","source":"x","effort":"S","agent":"claude"}
+{"acceptance_record_digest":"sha256:e94de6e62a5c2bc819982a27f0241ae41d1933793c8259db63fa230144a5c38b","acceptance_tier":1,"attempt_id":"c0a54bcf-3a9b-40bd-a0da-b48d9e482785","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261212-harness","ts":"2026-12-12T17:25:37Z"}
