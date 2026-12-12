@@ -99,6 +99,10 @@ def finish(slug, agent, note, human, base, executor, model_name):
     if gates_ok: verify, findings, jtok, jmodel = judge(slug, base)
     accepted = gates_ok and verify == "UPHELD"
     state = "SETTLED" if accepted else ("EXHAUSTED" if st["passes"] >= MAX_ATTEMPTS else "BLOCKED")
+    passes = st["passes"]
+    if verify == "UNAVAILABLE":  # juiz fora do ar (cota, timeout): não é um passe
+        state, verify, jmodel, findings = "AWAITING_JUDGE", None, None, []
+        st["passes"] -= 1
     ended = now()
     prev = {"fixtures-oraculo-v2": "fixtures-oraculo", "fixtures-oraculo-v3": "fixtures-oraculo-v2"}.get(slug)
     m = __import__("re").match(r"(.*)-v(\d+)$", slug)
@@ -106,7 +110,7 @@ def finish(slug, agent, note, human, base, executor, model_name):
     row = {"supersedes": prev, "task": slug, "task_id": f"T-20261212-{slug}", "executor": executor, "agent_id": agent, "model": model,
            "judge": jmodel, "state": state, "verify": verify, "gates": "pass" if gates_ok else "fail", "accepted": accepted,
            "accepted_by": "gates+juiz" if accepted else None,
-           "passes": st["passes"], "started_at": st.get("attempt_started_at") or st["started_at"], "ended_at": ended,
+           "passes": passes, "started_at": st.get("attempt_started_at") or st["started_at"], "ended_at": ended,
            "duration_s": int((datetime.datetime.fromisoformat(ended) - datetime.datetime.fromisoformat(st.get("attempt_started_at") or st["started_at"])).total_seconds()),
            "tokens": {"executor": tokens, "judge": jtok}, "human_interventions": st["human"], "findings": findings[:6], "notes": note}
     with RUNS.open("a", encoding="utf-8") as f: f.write(json.dumps(row, ensure_ascii=False) + "\n")
