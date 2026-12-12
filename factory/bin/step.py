@@ -83,6 +83,10 @@ def finish(slug, agent, note, human):
     st["passes"] += 1
     st["human"] += human
     tokens, model = agent_tokens(agent) if agent else (None, None)
+    # o handoff é reemitido sobre o HEAD atual: commits do supervisor (ledger) não contam no raio da tarefa
+    commit(f"factory: supervisor antes do aceite de {slug}", ["factory", "tasks/.plans"])
+    h = sh("taskspec", "handoff", spec(slug), "--backend", "claude", "--out", str(STATE / f"{slug}.handoff.json"))
+    if h.returncode: sys.exit(h.stdout + h.stderr)
     acc = sh("taskspec", "accept", "--handoff", str(STATE / f"{slug}.handoff.json"), "--stamp", spec(slug), timeout=1800)
     gates_ok = acc.returncode == 0
     (STATE / f"{slug}.accept.log").write_text(acc.stdout + acc.stderr)
