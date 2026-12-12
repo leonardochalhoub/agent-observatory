@@ -120,7 +120,18 @@ TASKS = [
    "Os demais itens das specs anteriores já foram revisados; refute sobre eles só por regressão"},
   [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
    ("eval_2","B-1","npm run typecheck")]),
- ("servidor", "M", ["nucleo-dados-v2"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
+ ("nucleo-dados-v3", "S", ["evals-servidor-v5","evals-e2e-v5"], "Cinco provas restantes do núcleo de dados (substitui v2, esgotada)",
+  ["src/server/","src/lib/","scripts/","tests/unit/"],
+  {"B-1":"Lista fechada de propriedades, cada uma provada em tests/unit/dados.spec.ts (testes dos outros arquivos não mudam): "
+   "F1 a janela de D1 também vale e é testada para worktree comum com várias execuções. "
+   "F2 aresta de codex exec só nasce de um comando que de fato executa `codex exec` (ferramenta de shell, comando na posição de programa), não de texto que apenas o menciona; painel e reconcile concordam; há caso negativo (grep/leitura de log). "
+   "F3 nós da Fábrica separados por tarefa e por agente, com teste que falha se agent_id ou a tarefa forem ignorados. "
+   "F4 chamada com tokens e modelo sem preço deixa a soma parcial com os valores conhecidos, nunca 0, com teste. "
+   "F5 procedência: o teste exige que exista, que readAt seja o horário real da primeira leitura e que a linha acrescentada tenha horário posterior distinto. "
+   "Os demais itens das specs anteriores já foram revisados; refute sobre eles só por regressão"},
+  [("eval_1","B-1","npx vitest run tests/unit tests/integration/finops.spec.ts tests/integration/oracle.spec.ts --exclude '**/docs.spec.ts'"),
+   ("eval_2","B-1","npm run typecheck")]),
+ ("servidor", "M", ["nucleo-dados-v3"], "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos",
   ["src/middleware.ts","src/app/api/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts"],
   {"B-1":"GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam"},
   [("eval_1","B-1","npm run build && npx vitest run")]),
