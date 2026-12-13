@@ -1,0 +1,10 @@
+# Catálogo mínimo da fábrica: o supervisor (/fabrica) escolhe daqui.
+version: 1
+updated: 2026-12-13
+engines:
+  claude: { role: executor, status: ok, gate: true, model: sonnet, effort: low }
+  codex:  { role: judge, status: ok, gate: true }
+roles:
+  review:
+    - { agent: claude-best-practices-specialist, origin: global, use: "diff com cheiro de excesso; hook" }
+missing: []
