@@ -9,7 +9,7 @@ budget_iterations: 3
 agent: claude
 parent: (none)
 depends_on: []
-supersedes: T-20261213-trava-nucleo
+supersedes: (none)
 
 touches_paths:
   - hooks/context_guard.py
@@ -27,14 +27,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T17:03:32Z
+signed_off_at: 2026-12-13T17:06:40Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:79fe81e919492774360118da4e8095b9bc0d2e21546f7254ea0cbf6fc3bd0f5b
+signed_off_sig: hmac-sha256-v3:705d1b9b:e39d0dd1d2e1a521261f121bbb7867568d69e33b34c275a82511ae7b0a0bc129
 accepted_tier: 1
 accepted_attempt_id: 08bbbd50-ebd7-4a5d-b73e-5c62da30bbc6
 accepted_authorization_ref: hmac-sha256-v3:705d1b9b:79fe81e919492774360118da4e8095b9bc0d2e21546f7254ea0cbf6fc3bd0f5b
