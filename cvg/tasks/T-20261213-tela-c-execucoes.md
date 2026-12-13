@@ -11,6 +11,7 @@ parent: .claude/sdd/features/DESIGN_AGENT_OBSERVATORY.md
 depends_on: [T-20261213-tela-b-finops]
 supersedes: (none)
 touches_paths:
+  - src/server/adapters/claude-code.ts
   - src/app/page.tsx
   - tests/e2e/procedencia.spec.ts
 creates_paths:
@@ -36,12 +37,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T06:26:38Z
+signed_off_at: 2026-12-13T14:50:45Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:81cfa87dff2ecc760decfdc8e1c4a17ee5b2416fe1026c50e897124c58b7ba41
+signed_off_sig: hmac-sha256-v3:705d1b9b:60185b2cad28d5bd2aaae7672e43e4c3a2533e4973bf119d2299f9f8f06b53f7
 ---
 
 # "Tela de execuções: grafo, cartão, detalhe, histórico do navegador"
@@ -64,7 +65,7 @@ Leia antes: `.claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md`, `.claude/sdd/f
 
 ## Behavior
 
-- **B-1** — Regra estrita do dono: defeito que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este é um leaf de três (cerca de 12 arquivos): julgue o diff deste leaf contra as propriedades abaixo; a falta do que é de outro leaf não refuta. A tela inteira passa os e2e menos o da documentação, e: P3 o status e o fim 'em andamento' do cartão valem para o recorte. P5 as suposições do Codex (tarifa Standard, cache de escrita de trinta minutos) ficam visíveis no cartão, no detalhe e na fonte. P6 a aresta ativa distingue delegação (cheia) de retorno (tracejado). P7 (tela) a escrita de cache do Codex não é rotulada como de 5 min; tests/e2e/procedencia.spec.ts muda só para exigir, em número só do Codex, a regra de trinta minutos. H o botão Voltar e o Avançar do navegador mudam a execução mostrada (lista, grafo e totais) junto com a URL, e voltar para '/' não deixa execução antiga na tela (tests/e2e/historico.spec.ts).
+- **B-1** — Regra estrita do dono: defeito que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este é um leaf de três (cerca de 12 arquivos): julgue o diff deste leaf contra as propriedades abaixo; a falta do que é de outro leaf não refuta. Escopo deste leaf (tudo isto é pedido, não é mudança fora do escopo): a página de execuções conforme CONTRACT e DESIGN (lista com busca e filtro inicial default_project_filter, grafo, grupos, cartões do agente, painel com abas, linha do tempo, tabela, ao vivo); no adapter do Claude Code, pensamento vazio vira evento sem corpo para o detalhe mostrar 'Não registrado pela fonte' (E-HISTUI). A tela inteira passa os e2e menos o da documentação, e: P3 o status e o fim 'em andamento' do cartão valem para o recorte. P5 as suposições do Codex (tarifa Standard, cache de escrita de trinta minutos) ficam visíveis no cartão, no detalhe e na fonte. P6 a aresta ativa distingue delegação (cheia) de retorno (tracejado). P7 (tela) a escrita de cache do Codex não é rotulada como de 5 min; tests/e2e/procedencia.spec.ts muda só para exigir, em número só do Codex, a regra de trinta minutos. H o botão Voltar e o Avançar do navegador mudam a execução mostrada (lista, grafo e totais) junto com a URL, e voltar para '/' não deixa execução antiga na tela (tests/e2e/historico.spec.ts).
 
 ---
 
