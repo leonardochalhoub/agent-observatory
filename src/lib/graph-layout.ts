@@ -23,12 +23,14 @@ export function layoutGraph(root: number, input: LayoutInput[], links: LayoutEdg
   // quem ainda espera o criador não é posicionado por outra ligação, seja qual for a ordem das arestas
   const free = (id: number) => !work.some((x) => x.kind === "spawn" && x.to === id && !layer.has(x.from));
   for (;;) {
-    const loose = [...agents].filter((id) => !layer.has(id));
+    const loose = [...agents].filter((id) => !layer.has(id)).sort((a, b) => a - b);
     if (!loose.length) break;
-    const reach = work.filter((x) => layer.has(x.from) && !layer.has(x.to));
-    // sem caminho a partir do supervisor: o topo do pedaço solto fica com os workers; ciclo de criação: o primeiro
+    // entre as outras ligações vale a de origem mais alta (caminho mais curto), não a primeira da lista
+    const reach = work.filter((x) => layer.has(x.from) && !layer.has(x.to)).sort((a, b) => layer.get(a.from)! - layer.get(b.from)!);
     const linked = reach.find((x) => free(x.to));
-    const head = linked ? undefined : loose.find(free);
+    // sem caminho a partir do supervisor: o topo do pedaço solto fica com os workers
+    const head = linked ? undefined : (loose.find((id) => free(id) && !work.some((x) => x.to === id && loose.includes(x.from))) ?? loose.find(free));
+    // ciclo de criação: ninguém está livre
     const e = linked ?? (head === undefined ? reach[0] : undefined);
     if (e) place(e.to, layer.get(e.from)! + 1);
     else place(head ?? loose[0]!, 2);
@@ -39,7 +41,7 @@ export function layoutGraph(root: number, input: LayoutInput[], links: LayoutEdg
     for (const judge of judges) {
       const touching = links.flatMap((e) => (e.from === judge && agents.has(e.to) ? [{ e, judged: e.to }] : e.to === judge && agents.has(e.from) ? [{ e, judged: e.from }] : []));
       // com mais de uma ligação, o julgado é quem não é o supervisor
-      const link = touching.find((t) => t.judged !== root) ?? touching[0];
+      const link = touching.sort((a, b) => Number(a.judged === root) - Number(b.judged === root) || a.judged - b.judged)[0];
       if (!link) continue;
       evaluations.push({ ...link.e, from: judge, to: root, kind: "evaluation", judged: link.judged });
       layer.set(judge, 0);

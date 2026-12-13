@@ -21,7 +21,7 @@ describe("layoutGraph: dataset dourado", () => {
   it("criação manda na camada, com qualquer ordem e quaisquer outras ligações", () => {
     let seed = 1;
     const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
-    for (let round = 0; round < 500; round++) {
+    for (let round = 0; round < 20000; round++) {
       const ids = Array.from({ length: 2 + random(7) }, (_, i) => i + 1);
       // floresta de criação (pai sempre menor que o filho), com pedaços soltos, mais handoffs quaisquer
       const spawn = ids.slice(1).flatMap((to) => (random(4) ? [{ from: 1 + random(to - 1), to, kind: "spawn" }] : []));
@@ -29,6 +29,11 @@ describe("layoutGraph: dataset dourado", () => {
       const edges = [...spawn, ...other].map((e) => [random(1000), e] as const).sort((a, b) => a[0] - b[0]).map(([, e]) => e);
       const layer = new Map(layoutGraph(1, ids.map((id) => ({ id, role: null })), edges).nodes.map((n) => [n.id, n.layer]));
       for (const e of spawn) expect(layer.get(e.to), JSON.stringify(edges)).toBe(layer.get(e.from)! + 1);
+      // handoff direto do supervisor a quem não tem criador: é worker
+      for (const e of other) if (e.from === 1 && e.to !== 1 && !spawn.some((s) => s.to === e.to)) expect(layer.get(e.to), JSON.stringify(edges)).toBe(2);
+      // a ordem das arestas não muda camada
+      const reversed = layoutGraph(1, ids.map((id) => ({ id, role: null })), [...edges].reverse()).nodes;
+      expect(new Map(reversed.map((n) => [n.id, n.layer])), JSON.stringify(edges)).toEqual(layer);
     }
   });
 });
