@@ -1,3 +1,11 @@
+# Passagem: finops-rotulos ACEITA (tier 1, 2026-12-13)
+
+- Handoff no commit assinado `e2f0c6d`, `cvg verify --judge codex --base e2f0c6d` UPHELD, `taskspec accept --handoff` ACCEPTED=1. PR para painel-v1.
+- Julgado: src/tests da FinOps e esta folha. Não julgado: factory/, docs, CLAUDE.md. Suíte e2e completa não passa (telas não construídas).
+- Obs do juiz: o teste de data não cobre semana iniciada no ano anterior, rótulos dos gráficos nem rótulo de hora.
+
+---
+
 # Passagem: finops-rotulos corrigida e UPHELD, NÃO mergeada (teto de 15 min)
 
 - Branch `leaf-b-finops-9` (painel-v1 já trazido). Codex UPHELD na 2ª rodada; reconexao+finops 29 ok; vitest 89 ok.

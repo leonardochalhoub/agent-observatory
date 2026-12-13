@@ -139,3 +139,8 @@ O leaf B (M, cerca de 600 linhas de código) gastou 8 dos 15 min numa rodada de 
 ## grafo-layout (2026-12-13)
 - Cortar a regra não pedida (posição por handoff) fechou a folha que estourou o teto.
 - O worktree do `cvg loop` não tem `node_modules`: com `TMPDIR` próprio, ligar `node_modules` nele, senão o eval fica vermelho e o loop estagna.
+
+## finops-rotulos: aceite parado por falta de handoff (2026-12-13)
+- `TIER_TOO_LOW` vinha de `HANDOFF_MISSING_OR_LEGACY` (aceite chamado sem `--handoff`), não da falta de recibo do `cvg loop`. O motivo está em `tier2_reasons` de `src/accept/preflight.py`.
+- Passo que faltou: worktree no commit assinado, `taskspec handoff <spec> --backend claude --out <fora do repo>`, trazer o código, `cvg verify --base <assinado>`, `taskspec accept --stamp --handoff`. O handoff feito depois ainda vale se o HEAD for o commit anterior ao código.
+- `node_modules` por link quebra o build (Turbopack): no worktree do aceite, `npm ci`.
