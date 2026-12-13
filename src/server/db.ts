@@ -46,7 +46,12 @@ CREATE TABLE IF NOT EXISTS cursor (
 CREATE TABLE IF NOT EXISTS ingest_issue (
   path TEXT NOT NULL, line INTEGER NOT NULL, reason TEXT NOT NULL, ignored INTEGER NOT NULL, UNIQUE (path, line));
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-PRAGMA user_version = 1;
+`;
+
+// banco da versão 1: a Fábrica é relida inteira (julgamento) e o início igual ao fim, que era inventado, sai antes
+const FROM_V1 = `
+UPDATE run SET started_at = NULL, start_path = NULL, start_line = NULL, start_read_at = NULL WHERE source = 'fabrica' AND started_at = ended_at;
+DELETE FROM cursor WHERE path LIKE '%runs.jsonl' AND path LIKE '%factory%';
 `;
 
 export interface Db {
@@ -66,7 +71,10 @@ export function openDb(path: string, { readOnly = false } = {}): Db {
   raw.exec("PRAGMA busy_timeout = 5000");
   if (!readOnly) {
     raw.exec("PRAGMA journal_mode = WAL");
+    const { user_version } = raw.prepare("PRAGMA user_version").get() as { user_version: number };
     raw.exec(SCHEMA);
+    if (user_version === 1) raw.exec(FROM_V1);
+    raw.exec("PRAGMA user_version = 2");
   }
   return { raw, close: () => raw.close() };
 }

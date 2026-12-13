@@ -1,5 +1,7 @@
 import { join } from "node:path";
 import { expect, test } from "vitest";
+import { openDb } from "../../src/server/db";
+import { ingestAll } from "../../src/server/ingest";
 import { listRuns, runDetail, runTree } from "../../src/server/metrics";
 import { config, ingest, tmp, writeLines } from "./helpers";
 
@@ -46,4 +48,21 @@ test("juiz-ledger: juiz criado por spawn não é filho, mas continua no total", 
   const node = tree.nodes.find((n) => n.id === root)!;
   expect([node.hasChildren, node.subtree.tokens.output, tree.total.tokens.output]).toEqual([false, null, 7]);
   db.close();
+});
+
+test("juiz-ledger: banco já ingerido ganha o julgamento e perde o início inventado", async () => {
+  const dir = tmp();
+  const repo = join(dir, "repo");
+  const row = { task_id: "T-20261212-velha", executor: "claude", judge: "codex", verify: "UPHELD" };
+  writeLines(join(repo, "factory", "runs.jsonl"), [{ ...row, ts, duration_s: 30 }, { ...row, task_id: "T-20261212-sem", ts }]);
+  const { db, cfg, dbPath } = await ingest(config(dir, { factory_repos: [repo] }));
+  // o banco como a versão anterior o deixava
+  db.raw.exec("DROP TABLE judgment; UPDATE run SET started_at = ended_at; PRAGMA user_version = 1");
+  db.close();
+  const next = openDb(dbPath);
+  await ingestAll(next, cfg);
+  const judge = (task: string) => listRuns(next).find((r) => r.taskId === task && r.role === "judge")!;
+  expect([judge("T-20261212-velha").judgment?.verdict, judge("T-20261212-velha").startedAt]).toEqual(["UPHELD", "2026-12-12T09:59:30.000Z"]);
+  expect([judge("T-20261212-sem").judgment?.verdict, judge("T-20261212-sem").startedAt]).toEqual(["UPHELD", null]);
+  next.close();
 });
