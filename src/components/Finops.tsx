@@ -1,0 +1,267 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import type { finops, Metric } from "@/server/metrics";
+import type { PeriodKey } from "@/lib/period";
+import { dateTime, LABELS, value } from "./format";
+import { Num, type Source } from "./Provenance";
+
+type Result = ReturnType<typeof finops>;
+type Row = { key: string; metric: Metric };
+type Query = { period: PeriodKey; from?: string; to?: string; project?: string };
+/** Uma carga inteira: as duas respostas, o pedido que as gerou e a hora. Sem `data`, a carga falhou. */
+type Snapshot = { query: Query; data?: Result; runs?: { project: string | null }[]; at?: string };
+const TIMEOUT_MS = 10_000;
+// o padrão corta em três casas: frações de centavo virariam rótulos repetidos de zero
+const tickLabel = (v: number) => v.toLocaleString("pt-BR", { maximumSignificantDigits: 12 });
+const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
+const SERIES = [["input", "#2a78d6"], ["output", "#eb6834"], ["cache_write", "#1baf7a"], ["cache_read", "#7a68d8"]] as const;
+const BILLING: Record<string, string> = { subscription: "Assinatura", api: "API", unknown: "Desconhecido" };
+
+const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : `${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`);
+/** Rótulo de cada projeto como o HTML o mostra: nunca "Todos" (a opção sem filtro) nem igual ao de outro. */
+function projectLabels(projects: string[]) {
+  const used = new Set(["Todos"]);
+  return projects.map((p) => {
+    const name = p.replace(/\s+/g, " ").trim() || "(sem nome)";
+    let label = name === "Todos" ? "Todos (projeto)" : name;
+    for (let n = 2; used.has(label); n++) label = `${name} (${n})`;
+    used.add(label);
+    return [p, label] as const;
+  });
+}
+
+const chartNumber = (m: Metric, field: string) => {
+  if (field === "usd") return m.nanoUsd === null ? null : m.nanoUsd / 1e9;
+  const t = m.tokens;
+  return field === "input" ? t.input : field === "output" ? t.output : field === "cache_read" ? t.cacheRead : t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0);
+};
+
+/** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. */
+function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source }) {
+  return (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{head}</th>
+            {fields.map((f) => (
+              <th key={f}>{LABELS[f]}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <th scope="row">{label(r.key)}</th>
+              {fields.map((f) => (
+                <td key={f}>
+                  <Num text={value(r.metric, f)} src={{ ...source(r.key), field: f }} field={f} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Chart({ title, rows, series, label }: { title: string; rows: Row[]; series: (readonly [string, string])[]; label: (k: string) => string }) {
+  const data = rows.map((r) => ({ label: label(r.key), ...Object.fromEntries(series.map(([f]) => [f, chartNumber(r.metric, f)])) }));
+  // o Recharts põe um <title> vazio em cada SVG; o gráfico não tem balão nem título (os valores estão na tabela)
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = () => box.current!.querySelectorAll("svg > title").forEach((t) => !t.textContent && t.remove());
+    strip();
+    const observer = new MutationObserver(strip);
+    observer.observe(box.current!, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={box}>
+      <h2>{title}</h2>
+      <ul className="legend">
+        {series.map(([f, color]) => (
+          <li key={f}>
+            <span style={{ background: color }} aria-hidden="true" /> {LABELS[f]}
+          </li>
+        ))}
+      </ul>
+      <ResponsiveContainer width="100%" height={220}>
+        <BarChart data={data} accessibilityLayer={false}>
+          <CartesianGrid stroke="var(--border)" vertical={false} />
+          <XAxis dataKey="label" tick={{ fill: "var(--fg)", fontSize: 11 }} />
+          <YAxis width={90} domain={[0, "auto"]} tickFormatter={tickLabel} tick={{ fill: "var(--fg)", fontSize: 11 }} />
+          {series.map(([f, color]) => (
+            <Bar key={f} dataKey={f} stackId="a" fill={color} isAnimationActive={false} />
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function Finops() {
+  // cada objeto é um pedido: trocar o filtro ou pedir de novo cria outro, e só a resposta do atual aparece
+  const [query, setQuery] = useState<Query>({ period: "mes" });
+  const [range, setRange] = useState({ from: "", to: "" });
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  useEffect(() => {
+    const request = new AbortController();
+    const limit = setTimeout(() => request.abort(), TIMEOUT_MS);
+    let dropped = false;
+    const get = async (url: string) => {
+      const r = await fetch(url, { signal: request.signal });
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    };
+    Promise.all([get(`/api/finops?${new URLSearchParams(query)}`), get("/api/runs")])
+      .then(([data, list]) => {
+        if (dropped) return;
+        setSnapshot({ query, data, runs: list.runs, at: new Date().toISOString() });
+      })
+      .catch(() => {
+        if (!dropped) setSnapshot({ query });
+      })
+      .finally(() => clearTimeout(limit));
+    return () => {
+      dropped = true;
+      clearTimeout(limit);
+      request.abort();
+    };
+  }, [query]);
+  const current = snapshot?.query === query ? snapshot : null;
+  const data = current?.data;
+  const { period, project = "", ...dates } = query;
+  const reload = () => setQuery({ ...query });
+  // o escolhido continua na lista mesmo que ela não o traga (ou não tenha chegado)
+  const projects = [...new Set([...(snapshot?.runs ?? []).map((r) => r.project), project])].filter((p): p is string => !!p).sort();
+  const apply = (next: PeriodKey, interval?: { from: string; to: string }) => setQuery({ period: next, ...interval, ...(project ? { project } : {}) });
+  const custom = (next: { from: string; to: string }) => {
+    setRange(next);
+    if (next.from && next.to) apply("intervalo", next);
+    else if (period === "intervalo") apply("mes");
+  };
+  // a fonte pede as datas que o instantâneo resolveu, nunca o período relativo (o dia pode virar com a tela aberta)
+  const day = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const src = (extra: Source = {}) => ({
+    ...query,
+    period: "intervalo",
+    from: day(Date.parse(String(data!.range.from))),
+    to: day(Date.parse(String(data!.range.to)) - 1), // `range.to` é exclusivo
+    ...extra,
+  });
+  const since = data?.dataSince && Date.parse(data.dataSince) > Date.parse(String(data.range.from)) ? dateTime(data.dataSince).slice(0, 10) : null;
+  // o ano entra quando as datas do recorte, ou o começo de uma semana dele, caem em anos diferentes
+  const years = data ? new Set([src().from, src().to, ...data.buckets.map((b) => b.key)].map((d) => d.slice(0, 4))).size > 1 : false;
+  const when = (k: string) => bucketLabel(k, years);
+  const tables: [string, string, Row[], string, (k: string) => string][] = data
+    ? [
+        ["Por forma de cobrança", "Cobrança", data.byBilling, "billing", (k) => BILLING[k] ?? k],
+        ["Por modelo", "Modelo", data.byModel, "model", (k) => k],
+        ["Por agente", "Agente", data.byAgent, "agent", (k) => k],
+        ["Por projeto", "Projeto", data.byProject, "project", (k) => k],
+      ]
+    : [];
+  return (
+    <main className="page">
+      <h1>FinOps</h1>
+      <p className="muted">Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.</p>
+      <div className="filters">
+        {PERIODS.map(([key, label]) => (
+          <button key={key} data-testid={`period-${key}`} aria-pressed={period === key} onClick={() => {
+              // limpa De/Até: repetir as mesmas datas volta a valer como intervalo
+              setRange({ from: "", to: "" });
+              if (key !== period) apply(key); // o período já ativo não recarrega (S1)
+            }}>
+            {label}
+          </button>
+        ))}
+        <label>
+          De <input type="date" data-testid="period-from" value={range.from} onChange={(e) => custom({ ...range, from: e.target.value })} />
+        </label>
+        <label>
+          Até <input type="date" data-testid="period-to" value={range.to} onChange={(e) => custom({ ...range, to: e.target.value })} />
+        </label>
+        <label>
+          Projeto{" "}
+          <select data-testid="finops-project" value={project} onChange={(e) => setQuery({ period, ...dates, ...(e.target.value ? { project: e.target.value } : {}) })}>
+            <option value="">Todos</option>
+            {projectLabels(projects).map(([p, label]) => (
+              <option key={p} value={p}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button data-testid="finops-refresh" onClick={reload}>
+          Atualizar
+        </button>
+      </div>
+      {!range.from !== !range.to && <p role="status">Intervalo não aplicado: falta a data {range.from ? "final (Até)" : "inicial (De)"}.</p>}
+      {!current && <p role="status">Carregando…</p>}
+      {current && !data && (
+        <div role="alert">
+          <p>Não foi possível carregar os dados.</p>
+          <button data-testid="finops-retry" onClick={reload}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
+      {data && (
+        <>
+          <p className="muted" data-testid="loaded-at">dados de {dateTime(current?.at ?? null)}</p>
+          <p data-testid="period-label">{data.range.label}</p>
+          {since && <p data-testid="data-since">dados desde {since}</p>}
+          {/* qualidade do dado: avisos sem número solto; as linhas ignoradas estão em /ingestao */}
+          <ul className="quality" aria-label="Qualidade do dado">
+            {data.quality.undatedCalls > 0 && <li>Há chamadas sem instante registrado: ficam fora de qualquer período.</li>}
+            {data.quality.unpricedCalls > 0 && <li>Há chamadas sem preço neste período: o equivalente é parcial.</li>}
+            {data.quality.ignoredLines > 0 && (
+              <li>
+                Há linhas ignoradas na leitura: ver <a href="/ingestao">Ingestão</a>.
+              </li>
+            )}
+            {data.quality.costStateDiffs > 0 && <li>Há diferença entre o painel e o cost-state do Claude Code.</li>}
+          </ul>
+          <p className="big" data-testid="finops-total">
+            <Num text={value(data.total, "usd")} src={src({ field: "usd" })} />
+          </p>
+          <dl className="fields wide">
+            {["input", "output", "cache_write", "cache_read", "total", "calls", "agents"].map((f) => (
+              <div key={f} data-field={f}>
+                <dt>{LABELS[f]}</dt>
+                <dd>
+                  <Num text={value(data.total, f)} src={src({ field: f })} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <dl className="fields wide">
+            <div data-field="duracao">
+              <dt>Tempo de parede somado (execuções em paralelo contam cada uma)</dt>
+              <dd>
+                <Num text={value(data.total, "duracao")} src={src({ field: "duracao" })} />
+              </dd>
+            </div>
+          </dl>
+          <section>
+            <Chart title="Tokens por intervalo" rows={data.buckets} series={[...SERIES]} label={when} />
+            <Rows head="Quando" rows={data.buckets} fields={["input", "output", "cache_write", "cache_read"]} label={when} source={(k) => src({ bucket: k })} />
+          </section>
+          <section>
+            <Chart title="Equivalente em API (estimativa) por intervalo" rows={data.buckets} series={[["usd", "#2a78d6"]]} label={when} />
+            <Rows head="Quando" rows={data.buckets} fields={["usd"]} label={when} source={(k) => src({ bucket: k })} />
+          </section>
+          {tables.map(([title, head, rows, param, label]) => (
+            <section key={param}>
+              <h2>{title}</h2>
+              <Rows head={head} rows={rows} fields={["usd", "total"]} label={label} source={(k) => src({ [param]: k })} />
+            </section>
+          ))}
+        </>
+      )}
+    </main>
+  );
+}

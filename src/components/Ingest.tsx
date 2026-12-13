@@ -1,0 +1,45 @@
+"use client";
+import { useJson, useLive } from "./data";
+import { dateTime } from "./format";
+
+type Report = { files: number; linesRead: number; ignored: number; lastAt: string | null; issues: { path: string; line: number; reason: string }[] };
+
+export function Ingest() {
+  const data = useJson<Report>("/api/ingest", useLive());
+  return (
+    <main className="page">
+      <h1>Ingestão</h1>
+      {data && (
+        <>
+          <dl className="fields wide">
+            <div>
+              <dt>Arquivos lidos</dt>
+              <dd>{data.files}</dd>
+            </div>
+            <div>
+              <dt>Linhas lidas</dt>
+              <dd>{data.linesRead}</dd>
+            </div>
+            <div>
+              <dt>Linhas ignoradas</dt>
+              <dd>{data.ignored}</dd>
+            </div>
+            <div>
+              <dt>Última leitura</dt>
+              <dd>{dateTime(data.lastAt)}</dd>
+            </div>
+          </dl>
+          <h2>Problemas</h2>
+          <ul className="events">
+            {data.issues.map((i, k) => (
+              <li key={k}>
+                <code>{`${i.path}:${i.line}`}</code> {i.reason}
+              </li>
+            ))}
+          </ul>
+          {!data.issues.length && <p>Nenhuma linha ignorada.</p>}
+        </>
+      )}
+    </main>
+  );
+}

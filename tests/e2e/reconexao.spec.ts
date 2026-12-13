@@ -1,0 +1,506 @@
+// FinOps é um instantâneo (só carrega ao abrir, ao filtrar e no botão); a Ingestão segue ao vivo.
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page, Route } from "@playwright/test";
+import { formatDuration } from "../../src/lib/period";
+import { type App, asstRow, expect, expected, openFinops, setProject, test, writeRows } from "./app";
+
+const FINOPS = /\/api\/finops\?/;
+const api = async (app: App, period: string) => ((await app.json(`/api/finops?period=${period}`)) as any).total.calls as number;
+const callsOf = (page: Page) => page.locator('[data-field="calls"] [data-metric]');
+const staleOf = (page: Page) => page.getByText(/desatualizad/i);
+const newCall = (app: App) =>
+  writeRows(join(app.dir, "claude", "f-sup", "sup-main.jsonl"), [asstRow("sup-main", "2026-12-12T13:21:00.000Z", "msg-nova", 100_000, "claude-opus-5-5")]);
+const periodOf = (route: Route) => new URL(route.request().url()).searchParams.get("period")!;
+const projectOf = (route: Route) => new URL(route.request().url()).searchParams.get("project");
+const select = (page: Page) => page.getByTestId("finops-project");
+const dialogOf = (page: Page) => page.getByTestId("provenance");
+const totalUsd = (page: Page) => page.getByTestId("finops-total").locator("[data-metric]");
+const refresh = (page: Page) => page.getByTestId("finops-refresh");
+const retry = (page: Page) => page.getByTestId("finops-retry");
+const loadedAt = (page: Page) => page.getByTestId("loaded-at");
+
+function gate() {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  return { held, release: () => release() };
+}
+
+test("S1 S2 a FinOps não se atualiza sozinha; Atualizar traz o dado novo e a hora nova", async ({ page, start }) => {
+  const app = await start();
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (/\/api\/(finops|runs|stream)/.test(r.url())) asked.push(new URL(r.url()).pathname);
+  });
+  await openFinops(page, app);
+  const before = await api(app, "mes");
+  await expect(callsOf(page).first()).toHaveText(String(before));
+  await expect(loadedAt(page)).toHaveText(/^dados de \d\d\/\d\d\/\d{4},? \d\d:\d\d:\d\d$/);
+  const at = await loadedAt(page).innerText();
+  const first = asked.length;
+  newCall(app);
+  await expect.poll(() => api(app, "mes")).toBe(before + 1);
+  await page.waitForTimeout(4_000); // sem sinal de tela para "não mudou sozinha"
+  expect(asked.length).toBe(first);
+  expect(asked).not.toContain("/api/stream");
+  await expect(callsOf(page).first()).toHaveText(String(before));
+  await expect(loadedAt(page)).toHaveText(at);
+  await refresh(page).click();
+  await expect(callsOf(page).first()).toHaveText(String(before + 1));
+  await expect(loadedAt(page)).not.toHaveText(at);
+});
+
+test("S3 F4 Atualizar pendente esconde os números e fecha a fonte", async ({ page, start }) => {
+  const app = await start();
+  await openFinops(page, app);
+  await totalUsd(page).click();
+  await expect(dialogOf(page)).toBeVisible();
+  const slow = gate();
+  await page.route(FINOPS, async (route) => {
+    await slow.held;
+    await route.continue().catch(() => {});
+  });
+  await refresh(page).click();
+  await expect(dialogOf(page)).toHaveCount(0);
+  await expect(page.locator("[data-metric]")).toHaveCount(0);
+  await expect(loadedAt(page)).toHaveCount(0);
+  await expect(page.getByText(/carregando/i)).toBeVisible();
+  slow.release();
+  await expect(callsOf(page).first()).toBeVisible();
+  await expect(dialogOf(page)).toHaveCount(0);
+});
+
+test("S4 falha mostra erro sem número, não repete sozinha, e Tentar de novo recupera", async ({ page, start }) => {
+  const app = await start();
+  await openFinops(page, app);
+  let down = true;
+  let asked = 0;
+  await page.route(FINOPS, (route) => {
+    asked++;
+    return down ? route.fulfill({ status: 503, body: "" }) : route.continue();
+  });
+  await refresh(page).click();
+  await expect(retry(page)).toBeVisible();
+  await expect(page.locator("[data-metric]")).toHaveCount(0);
+  await expect(loadedAt(page)).toHaveCount(0);
+  await page.waitForTimeout(4_000); // sem sinal de tela para "não repetiu"
+  expect(asked).toBe(1);
+  await expect(staleOf(page)).toHaveCount(0);
+  down = false;
+  await retry(page).click();
+  await expect(callsOf(page).first()).toHaveText(String(await api(app, "mes")));
+  await expect(retry(page)).toHaveCount(0);
+});
+
+test("D6 carga que não responde em 10 s vira erro com tentar de novo", async ({ page, start }) => {
+  const app = await start();
+  await page.route(FINOPS, () => {});
+  await page.goto(app.url("/finops"));
+  await expect(page.getByText(/carregando/i)).toBeVisible();
+  await expect(retry(page)).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("[data-metric]")).toHaveCount(0);
+});
+
+test("D1 trocar de período com pedido pendente: a resposta antiga não aparece e a falha dele não marca o novo", async ({ page, start }) => {
+  const app = await start();
+  await openFinops(page, app);
+  const label = page.getByTestId("period-label");
+  let day = gate();
+  let dayDown = false;
+  await page.route(FINOPS, async (route) => {
+    if (periodOf(route) === "dia") {
+      await day.held;
+      if (dayDown) return route.fulfill({ status: 503, body: "" }).catch(() => {});
+    }
+    await route.continue().catch(() => {});
+  });
+  for (const down of [false, true]) {
+    dayDown = down;
+    day = gate();
+    await page.getByTestId("period-dia").click();
+    await expect(callsOf(page)).toHaveCount(0); // nada do período anterior sob o filtro novo
+    await page.getByTestId("period-semana").click();
+    await expect(callsOf(page).first()).toHaveText(String(await api(app, "semana")));
+    const week = await label.innerText();
+    day.release();
+    await page.waitForTimeout(700); // sem sinal de tela para "não mudou"
+    await expect(label).toHaveText(week);
+    await expect(retry(page)).toHaveCount(0);
+    await page.getByTestId("period-mes").click();
+    await expect(callsOf(page).first()).toHaveText(String(await api(app, "mes")));
+  }
+});
+
+test("F1 escolher o projeto já aplica; pendente, nada do filtro anterior aparece", async ({ page, start }) => {
+  const app = await start();
+  const slow = gate();
+  await page.route(FINOPS, async (route) => {
+    if (projectOf(route)) await slow.held;
+    await route.continue();
+  });
+  await openFinops(page, app);
+  await select(page).selectOption("f-sup");
+  await expect(select(page)).toHaveValue("f-sup");
+  await expect(callsOf(page)).toHaveCount(0);
+  slow.release();
+  const wanted = ((await app.json("/api/finops?period=mes&project=f-sup")) as any).total.calls as number;
+  await expect(callsOf(page).first()).toHaveText(String(wanted));
+});
+
+test("F2 o projeto escolhido continua selecionado quando a lista não o traz ou falha", async ({ page, start }) => {
+  const app = await start();
+  let mode = "ok";
+  await page.route(/\/api\/runs/, (route) =>
+    mode === "ok" ? route.continue() : mode === "empty" ? route.fulfill({ json: { runs: [] } }) : route.fulfill({ status: 503, body: "" }));
+  await openFinops(page, app);
+  await select(page).selectOption("f-sup");
+  await expect(callsOf(page).first()).toBeVisible();
+  mode = "empty";
+  await refresh(page).click();
+  await expect(callsOf(page).first()).toBeVisible();
+  await expect(select(page)).toHaveValue("f-sup");
+  mode = "down";
+  await refresh(page).click();
+  await expect(retry(page)).toBeVisible(); // lista que falha é falha da carga inteira
+  await expect(page.locator("[data-metric]")).toHaveCount(0);
+  await expect(select(page)).toHaveValue("f-sup");
+});
+
+test("F4 fonte aberta ou pendente fecha na troca de filtro ou período", async ({ page, start }) => {
+  const app = await start();
+  await openFinops(page, app);
+  await totalUsd(page).click();
+  await expect(dialogOf(page)).toBeVisible();
+  await select(page).selectOption("f-sup");
+  await expect(dialogOf(page)).toHaveCount(0);
+  await totalUsd(page).click();
+  await expect(dialogOf(page)).toBeVisible();
+  await page.getByTestId("period-semana").click();
+  await expect(dialogOf(page)).toHaveCount(0);
+
+  const slow = gate();
+  await page.route(/\/api\/provenance\?/, async (route) => {
+    await slow.held;
+    await route.continue().catch(() => {});
+  });
+  const asked = page.waitForRequest(/\/api\/provenance\?/);
+  await totalUsd(page).click();
+  await asked;
+  await select(page).selectOption("");
+  await expect(callsOf(page).first()).toBeVisible();
+  slow.release();
+  await page.waitForTimeout(1_000); // sem sinal de tela para "não abriu"
+  await expect(dialogOf(page)).toHaveCount(0);
+});
+
+test("D5 fechar a fonte com o pedido pendente: a resposta que chega depois não abre nada", async ({ page, start }) => {
+  const app = await start();
+  const slow = gate();
+  await page.route(/\/api\/provenance\?/, async (route) => {
+    await slow.held;
+    await route.continue();
+  });
+  await openFinops(page, app);
+  const asked = page.waitForRequest(/\/api\/provenance\?/);
+  await page.getByTestId("finops-total").locator("[data-metric]").click();
+  await asked;
+  await page.keyboard.press("Escape");
+  slow.release();
+  await page.waitForTimeout(1_000); // sem sinal de tela para "não abriu"
+  await expect(page.getByTestId("provenance")).toHaveCount(0);
+  // e o clique seguinte abre normalmente
+  await page.locator('[data-field="duracao"] [data-metric]').click();
+  await expect(page.getByTestId("provenance")).toContainText("Soma do tempo de parede");
+});
+
+test("a fonte mostrada é sempre a do último número clicado", async ({ page, start }) => {
+  const app = await start();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let fail = false;
+  await page.route(/\/api\/provenance\?/, async (route) => {
+    if (fail) return route.fulfill({ status: 503, body: "" });
+    if (new URL(route.request().url()).searchParams.get("field") === "usd") await held;
+    await route.continue();
+  });
+  await openFinops(page, app);
+  const dialog = page.getByTestId("provenance");
+  const usd = page.getByTestId("finops-total").locator("[data-metric]");
+  const wall = page.locator('[data-field="duracao"] [data-metric]');
+  const late = page.waitForResponse((r) => r.url().includes("field=usd"), { timeout: 3_000 }).catch(() => null);
+  await usd.click();
+  await wall.click();
+  await expect(dialog).toContainText("Soma do tempo de parede");
+  release();
+  await late; // a resposta antiga chega depois (ou o pedido foi cancelado)
+  await page.waitForTimeout(500); // sem sinal de tela para "não mudou"
+  await expect(dialog).toContainText("Soma do tempo de parede");
+  await expect(dialog).not.toContainText("Equivalente em API");
+
+  // pedido que falha não deixa a fonte do número anterior na tela
+  fail = true;
+  await page.locator('[data-field="calls"] [data-metric]').first().click();
+  await expect(page.getByText("Soma do tempo de parede das")).toHaveCount(0);
+});
+
+test("F5 intervalo incompleto não é aplicado e a tela diz; apagar uma data volta ao mês", async ({ page, start }) => {
+  const app = await start();
+  const empty: string[] = [];
+  page.on("request", (r) => {
+    if (/[?&](from|to)=(&|$)/.test(r.url())) empty.push(r.url());
+  });
+  await openFinops(page, app);
+  const label = page.getByTestId("period-label");
+  const month = await label.innerText();
+  const at = await loadedAt(page).innerText();
+  await page.getByTestId("period-from").fill("2026-12-01");
+  await page.waitForTimeout(1_500); // incompleto não recarrega
+  await expect(loadedAt(page)).toHaveText(at);
+  await expect(page.getByText(/falta/i)).toBeVisible();
+  await expect(label).toHaveText(month);
+  await page.getByTestId("period-to").fill("2026-12-05");
+  await expect(page.getByText(/falta/i)).toHaveCount(0);
+  await expect(label).not.toHaveText(month);
+  await page.getByTestId("period-to").fill("");
+  await expect(label).toHaveText(month);
+  await expect(page.getByTestId("period-mes")).toHaveAttribute("aria-pressed", "true");
+  await expect(retry(page)).toHaveCount(0);
+  expect(empty).toEqual([]);
+});
+
+test("P9 o tempo de parede exibido é o somado que o servidor calcula", async ({ page, start }) => {
+  const app = await start();
+  await openFinops(page, app);
+  const total = ((await app.json("/api/finops?period=mes")) as any).total.durationMs as number;
+  await expect(page.locator('[data-field="duracao"] [data-metric]')).toHaveText(formatDuration(total));
+  await page.locator('[data-field="duracao"] [data-metric]').click();
+  await expect(page.getByTestId("provenance")).toContainText("Soma do tempo de parede");
+});
+
+// centavos abaixo do arredondamento, centavos e centenas de milhões de dólares (em nano)
+for (const [name, nanoUsd] of [["fração de centavo", 200_000], ["centavos", 30_000_000], ["centenas de milhões", 345_678_901e9]] as const)
+  test(`F6 eixo Y começa em 0, sem rótulo repetido, e cobre o maior valor: ${name}`, async ({ page, start }) => {
+    const app = await start();
+    await page.route(FINOPS, async (route) => {
+      const body = await (await route.fetch()).json();
+      for (const bucket of body.buckets) bucket.metric.nanoUsd = nanoUsd;
+      await route.fulfill({ json: body }).catch(() => {});
+    });
+    await openFinops(page, app);
+    const ticks = page.locator(".recharts-wrapper").nth(1).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
+    await expect.poll(() => ticks.count()).toBeGreaterThan(1);
+    const labels = await ticks.allTextContents();
+    const values = labels.map((l) => Number(l.replace(/[^\d,-]/g, "").replace(",", ".")));
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(Math.min(...values)).toBe(0);
+    expect(values.filter((v) => v > 0).length).toBe(values.length - 1);
+    expect(Math.max(...values)).toBeGreaterThanOrEqual(nanoUsd / 1e9);
+  });
+
+test("S1 clicar no período já ativo não recarrega", async ({ page, start }) => {
+  const app = await start();
+  await openFinops(page, app);
+  await expect(callsOf(page).first()).toBeVisible();
+  const at = await loadedAt(page).innerText();
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (/\/api\/(finops|runs)/.test(r.url())) asked.push(r.url());
+  });
+  await page.getByTestId("period-mes").click();
+  await page.waitForTimeout(1_500); // sem sinal de tela para "não recarregou"
+  expect(asked).toEqual([]);
+  await expect(loadedAt(page)).toHaveText(at);
+});
+
+test("S2 a resposta de /api/runs faz parte do instantâneo, sem estado próprio", () => {
+  expect(readFileSync("src/components/Finops.tsx", "utf8")).not.toMatch(/\bsetRuns\b/);
+});
+
+test("F6 gráfico de tokens: o topo cobre a soma da pilha", async ({ page, start }) => {
+  const app = await start();
+  await page.route(FINOPS, async (route) => {
+    const body = await (await route.fetch()).json();
+    for (const b of body.buckets) b.metric.tokens = { input: 100_000_000, output: 100_000_000, cacheRead: 100_000_000, cacheWriteShort: 50_000_000, cacheWriteLong: 50_000_000 };
+    await route.fulfill({ json: body }).catch(() => {});
+  });
+  await openFinops(page, app);
+  const ticks = page.locator(".recharts-wrapper").nth(0).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
+  await expect.poll(() => ticks.count()).toBeGreaterThan(1);
+  const values = (await ticks.allTextContents()).map((l) => Number(l.replace(/[^\d,-]/g, "").replace(",", ".")));
+  expect(Math.min(...values)).toBe(0);
+  expect(Math.max(...values)).toBeGreaterThanOrEqual(400_000_000);
+});
+
+// ---------- a Ingestão segue ao vivo ----------
+
+/** Canal ao vivo na mão do teste. */
+async function fakeLive(page: Page) {
+  await page.addInitScript(() => {
+    (window as any).EventSource = class extends EventTarget {
+      constructor() {
+        super();
+        (window as any).__live = this;
+      }
+      close() {}
+    };
+  });
+  return (type = "change") => page.evaluate((t) => (window as any).__live.dispatchEvent(new Event(t)), type);
+}
+
+const INGEST = /\/api\/ingest$/;
+const ignored = async (app: App) => ((await app.json("/api/ingest")) as any).ignored as number;
+const shown = (page: Page) => page.locator("dl > div").filter({ hasText: "Linhas ignoradas" }).locator("dd");
+
+async function openIngest(page: Page, app: App) {
+  await page.goto(app.url("/ingestao"));
+  const before = await ignored(app);
+  await expect(shown(page)).toHaveText(String(before));
+  return before;
+}
+
+async function badLine(app: App, before: number) {
+  appendFileSync(join(app.dir, "claude", "f-sup", "sup-main.jsonl"), "isto não é json\n");
+  await expect.poll(() => ignored(app)).toBe(before + 1);
+}
+
+test("P8 ao reconectar o aviso ao vivo, a Ingestão busca o que perdeu", async ({ page, start }) => {
+  const live = await fakeLive(page);
+  const app = await start();
+  const before = await openIngest(page, app);
+  await live("error");
+  await page.waitForLoadState("networkidle");
+  await badLine(app, before);
+  await expect(shown(page)).toHaveText(String(before));
+  await live("open");
+  await expect(shown(page)).toHaveText(String(before + 1));
+});
+
+test("D2 D3 falha na Ingestão: avisa, insiste sozinha e o aviso fica até funcionar", async ({ page, start }) => {
+  const live = await fakeLive(page);
+  const app = await start();
+  const before = await openIngest(page, app);
+  await badLine(app, before);
+  let down = true;
+  let asked = 0;
+  await page.route(INGEST, (route) => {
+    asked++;
+    return down ? route.fulfill({ status: 503, body: "" }) : route.continue();
+  });
+  await live();
+  await expect(staleOf(page)).toBeVisible();
+  await live();
+  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+  await expect(staleOf(page)).toBeVisible();
+  await expect(shown(page)).toHaveText(String(before));
+  down = false;
+  await expect(shown(page)).toHaveText(String(before + 1), { timeout: 15_000 });
+  await expect(staleOf(page)).toHaveCount(0);
+});
+
+test("D6 pedido da Ingestão sem resposta conta como falha e é repetido", async ({ page, start }) => {
+  const live = await fakeLive(page);
+  const app = await start();
+  const before = await openIngest(page, app);
+  await badLine(app, before);
+  let hang = true;
+  await page.route(INGEST, (route) => (hang ? undefined : route.continue()));
+  await live();
+  await expect(staleOf(page)).toBeVisible({ timeout: 20_000 });
+  hang = false;
+  await expect(shown(page)).toHaveText(String(before + 1), { timeout: 30_000 });
+  await expect(staleOf(page)).toHaveCount(0);
+});
+
+test("D7 avisos mais rápidos que a resposta: a Ingestão se atualiza assim mesmo", async ({ page, start }) => {
+  await fakeLive(page);
+  const app = await start();
+  const before = await openIngest(page, app);
+  await badLine(app, before);
+  await page.route(INGEST, async (route) => {
+    await new Promise((r) => setTimeout(r, 1_500));
+    await route.continue().catch(() => {});
+  });
+  await page.evaluate(() => void setInterval(() => (window as any).__live.dispatchEvent(new Event("change")), 300));
+  await expect(shown(page)).toHaveText(String(before + 1), { timeout: 8_000 });
+});
+
+// o relógio do servidor vira com a tela aberta: a fonte continua sendo a do intervalo do instantâneo
+for (const [name, period, later] of [
+  ["a meia-noite", "dia", "2026-12-13T12:00:00.000Z"],
+  ["a semana", "semana", "2026-12-14T12:00:00.000Z"],
+  ["o mês", "mes", "2027-01-01T12:00:00.000Z"],
+  ["o mês na janela de 6 meses", "6meses", "2027-07-01T12:00:00.000Z"],
+] as const)
+  test(`F4 virar ${name} depois da carga não muda a fonte (${period})`, async ({ page, start }, info) => {
+    const clock = info.outputPath("clock");
+    const preload = info.outputPath("clock.cjs");
+    mkdirSync(info.outputDir, { recursive: true });
+    writeFileSync(clock, expected.periods.now);
+    writeFileSync(preload, `const fs = require("node:fs"); setInterval(() => { process.env.OBS_NOW = fs.readFileSync(${JSON.stringify(clock)}, "utf8") || process.env.OBS_NOW; }, 20).unref();`);
+    const app = await start({ env: { NODE_OPTIONS: `--require ${JSON.stringify(preload)}` } });
+    await openFinops(page, app);
+    if (period !== "mes") await page.getByTestId(`period-${period}`).click();
+    await expect(page.getByTestId(`period-${period}`)).toHaveAttribute("aria-pressed", "true");
+    await expect(totalUsd(page)).toBeVisible();
+
+    const section = (title: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+    const numbers = {
+      total: totalUsd(page),
+      chamadas: callsOf(page).first(),
+      "tempo de parede": page.locator('[data-field="duracao"] [data-metric]'),
+      faixa: section("Tokens por intervalo").locator("tbody [data-metric]").first(),
+      cobrança: section("Por forma de cobrança").locator("tbody [data-metric]").first(),
+      modelo: section("Por modelo").locator("tbody [data-metric]").first(),
+      agente: section("Por agente").locator("tbody [data-metric]").first(),
+      projeto: section("Por projeto").locator("tbody [data-metric]").first(),
+    };
+    const sources = async () => {
+      const seen: Record<string, string> = {};
+      for (const [key, number] of Object.entries(numbers)) {
+        await number.click();
+        await expect(dialogOf(page)).toBeVisible();
+        seen[key] = await dialogOf(page).innerText();
+        await page.keyboard.press("Escape");
+        await expect(dialogOf(page)).toHaveCount(0);
+      }
+      return seen;
+    };
+    const rangeNow = async () => JSON.stringify(((await app.json(`/api/finops?period=${period}`)) as any).range);
+    const before = await sources();
+    const range = await rangeNow();
+    writeFileSync(clock, later);
+    await expect.poll(rangeNow).not.toBe(range);
+    expect(await sources()).toEqual(before);
+  });
+
+test("F1 projeto chamado Todos não se confunde com a opção sem filtro", async ({ page, start }) => {
+  const app = await start();
+  await page.route(/\/api\/runs$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, runs: [...body.runs, ...["Todos", "Todos ", "Todos (projeto)"].map((project) => ({ ...body.runs[0], project }))] } });
+  });
+  await openFinops(page, app);
+  await expect(select(page).locator('option[value=""]')).toHaveText("Todos");
+  await expect(select(page).locator('option[value="Todos"]')).toHaveText("Todos (projeto)");
+  const shown = (await select(page).locator("option").allTextContents()).map((t) => t.replace(/\s+/g, " ").trim());
+  expect(new Set(shown).size).toBe(shown.length);
+  const asked = page.waitForRequest((r) => FINOPS.test(r.url()));
+  await select(page).selectOption({ value: "Todos " });
+  expect(new URL((await asked).url()).searchParams.get("project")).toBe("Todos ");
+  await expect(loadedAt(page)).toBeVisible(); // sem rota pendente quando o servidor cai
+});
+
+test("intervalo que cruza anos leva o ano no rótulo; no mesmo ano não", async ({ page, start }) => {
+  const app = await start();
+  await openFinops(page, app);
+  const day = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tokens por intervalo", exact: true }) }).locator("tbody th").first();
+  const interval = async (from: string, to: string) => {
+    await page.getByTestId("period-from").fill(from);
+    await page.getByTestId("period-to").fill(to);
+  };
+  await interval("2026-12-01", "2026-12-31");
+  await expect(day).toHaveText(/^\d\d\/\d\d$/);
+  await interval("2026-12-01", "2027-01-05");
+  await expect(day).toHaveText(/^\d\d\/\d\d\/2026$/);
+});

@@ -389,9 +389,11 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
     const bucket = /^(\d\d\/\d\d(\/\d{4})?( ?[–-] ?\d\d\/\d\d(\/\d{4})?|,? \d{1,2}(h|:00))?|\d{4}-\d\d-\d\d(T\d\d(:00)?)?|\d{1,2}(h|:00)|(\d\d|\p{L}{3}\.?)\/\d{4})$/u;
     const heads = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>("tr > :first-child")].filter((c) => bucket.test(c.innerText.trim())) : [];
     const datedText = dated.map((e) => e.innerText).join("\n");
+    // a hora do instantâneo do FinOps: só o formato exato fica isento
+    const loaded = location.pathname !== "/finops" ? [] : [...document.querySelectorAll<HTMLElement>('[data-testid="loaded-at"]')].filter((e) => /^dados de \d\d\/\d\d\/\d{4},? \d\d:\d\d:\d\d$/.test(e.innerText.trim()));
     // o rótulo fixo do filtro de período; "6 meses" em qualquer outro lugar continua sendo número solto
     const pill = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>('[data-testid="period-6meses"]')].filter((b) => b.innerText.trim() === "6 meses") : [];
-    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span'), ...dated, ...heads]
+    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span'), ...dated, ...loaded, ...heads]
       .map((e) => [e, e.style.display] as const);
     for (const [e] of hidden) e.style.display = "none";
     for (const b of pill) b.style.visibility = "hidden"; // só o rótulo: o title continua varrido

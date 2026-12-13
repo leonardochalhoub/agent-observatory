@@ -4,11 +4,11 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261213-tela-b-finops.md`
 - **Contract:** `cvg/execution/T-20261213-tela-b-finops/execution-profile.yaml`
-- **Epoch:** `T-20261213-tela-b-finops@e20d6a40ab24`
+- **Epoch:** `T-20261213-tela-b-finops@ec539288e000`
 
 ## Goal
 
-Telas FinOps e Ingestão com reconexão ao vivo. Pronto quando o Exit Check passa e o juiz não refuta.
+Telas FinOps por instantâneo e Ingestão ao vivo. Pronto quando o Exit Check passa e o juiz não refuta.
 
 ## You may write ONLY these paths
 
@@ -16,6 +16,7 @@ Telas FinOps e Ingestão com reconexão ao vivo. Pronto quando o Exit Check pass
 - `src/app/globals.css`
 - `src/app/ingestao/page.tsx`
 - `src/app/layout.tsx`
+- `src/components/Announcer.tsx`
 - `src/components/Fields.tsx`
 - `src/components/Finops.tsx`
 - `src/components/Ingest.tsx`
@@ -23,6 +24,7 @@ Telas FinOps e Ingestão com reconexão ao vivo. Pronto quando o Exit Check pass
 - `src/components/ThemeButton.tsx`
 - `src/components/data.ts`
 - `src/components/format.ts`
+- `tests/e2e/procedencia.spec.ts`
 - `tests/e2e/reconexao.spec.ts`
 
 **Never touch:**

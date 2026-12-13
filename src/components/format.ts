@@ -1,0 +1,58 @@
+import type { Metric } from "@/server/metrics";
+import { formatDateTime, formatDuration } from "@/lib/period";
+
+export const NO_DATA = "sem dado";
+/** Título é uma linha: o resto do prompt fica no detalhe. */
+export const firstLine = (s: string) => s.split("\n", 1)[0]!;
+
+export function usd(nano: number | null, missing = 0): string {
+  if (nano === null) return NO_DATA;
+  const v = nano / 1e9;
+  const digits = v === 0 || v >= 0.01 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { minimumSignificantDigits: 2, maximumSignificantDigits: 2 };
+  return `≈ US$ ${v.toLocaleString("pt-BR", digits)}${missing ? ` parcial (${missing} sem dado)` : ""}`;
+}
+export const int = (n: number | null) => (n === null ? NO_DATA : n.toLocaleString("pt-BR"));
+export const dateTime = (iso: string | null) => (iso ? formatDateTime(new Date(iso)) : NO_DATA);
+export const duration = (ms: number | null) => (ms === null ? NO_DATA : formatDuration(ms));
+
+export const LABELS: Record<string, string> = {
+  usd: "Equivalente em API",
+  input: "Entrada",
+  output: "Saída",
+  cache_write: "Escrita de cache",
+  cache_write_short: "Escrita de cache de 5 min",
+  cache_write_long: "Escrita de cache de 1 h",
+  cache_read: "Leitura de cache",
+  reasoning: "Raciocínio (incluído na saída)",
+  total: "Total de tokens",
+  calls: "Chamadas",
+  agents: "Agentes",
+  inicio: "Início",
+  fim: "Fim",
+  duracao: "Duração",
+};
+
+export const STATUS: Record<string, string> = { done: "concluído", failed: "falhou", running: "em andamento", idle: "inativo", unknown: "desconhecido" };
+export const SOURCE: Record<string, string> = { "claude-code": "Claude", codex: "Codex", orca: "Orca", fabrica: "Fábrica" };
+
+/** Texto de um campo de uma Metric. `running`: a execução ainda não tem fim. */
+export function value(m: Metric, field: string, running = false): string {
+  const t = m.tokens;
+  switch (field) {
+    case "usd": return usd(m.nanoUsd, m.missing);
+    case "input": return int(t.input);
+    case "output": return int(t.output);
+    case "cache_write": return int(t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0));
+    case "cache_write_short": return int(t.cacheWriteShort);
+    case "cache_write_long": return int(t.cacheWriteLong);
+    case "cache_read": return int(t.cacheRead);
+    case "reasoning": return int(t.reasoning);
+    case "total": return int(t.total);
+    case "calls": return int(m.calls);
+    case "agents": return int(m.agents);
+    case "inicio": return dateTime(m.startedAt);
+    case "fim": return running ? "em andamento" : dateTime(m.endedAt);
+    case "duracao": return duration(m.durationMs);
+    default: return NO_DATA;
+  }
+}

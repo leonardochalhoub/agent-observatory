@@ -115,6 +115,17 @@ Todos os evals de ingestão, segurança, tempo, procedência, FinOps e oráculo 
 | E-FIN-PER | R20 | `unit/period.spec.ts` | Dia, Semana, Mês, 6 meses e De/Até com relógio fixo | limites de calendário em São Paulo; semana começa na segunda; De/Até inclusivo e invertido é corrigido |
 | E-FIN-SUM | R20 | `integration/finops.spec.ts` | F-TIME e F-TREE em cada período e filtro | soma dos baldes = cartão = soma das linhas de cada quebra = `expected.json`; filtro de projeto confere |
 | E-FIN-UI | R20 | `e2e/finops.spec.ts` | pílulas, De/Até, projeto; claro, escuro e 390 px | intervalo escrito; tabela para cada gráfico; sem eixo duplo; aviso "dados desde <data>" quando o histórico é menor que o período; estado vazio diz "sem dado" |
+| E-FIN-SNAP | R20 | `e2e/reconexao.spec.ts` | dado novo no disco com a FinOps aberta | nenhum `/api/stream`, nada muda sozinho; "Atualizar" traz o dado novo e a hora nova |
+| E-FIN-LOAD | R20 | idem | carga pendente, por filtro ou botão | nenhum número da carga anterior; fonte aberta fecha; resposta antiga não aparece |
+| E-FIN-SRC | R20 | `e2e/reconexao.spec.ts` | fonte pedida depois de o relógio do servidor cruzar meia-noite, semana e mês com a tela aberta | mesma fonte de antes da virada, para todo tipo de número: a fonte usa o intervalo de datas do instantâneo |
+| E-FIN-AXIS | R20 | `e2e/reconexao.spec.ts` | custos de fração de centavo, de centavos e de centenas de milhões | eixo Y com base 0, rótulos distintos, topo >= maior pilha |
+| E-FIN-ERR | R20 | idem | falha, 10 s sem resposta, lista de projetos que falha | erro com "Tentar de novo", sem número, sem nova tentativa sozinha |
+| E-ING-LIVE | R8 | idem | Ingestão aberta: linha nova, reconexão, falha | atualiza sozinha, avisa "desatualizados" e repete até funcionar |
+
+Removidos da FinOps (dono, 2026-12-13, sem atualização automática): P8, D2, D3, D4, D7, repetição e aviso de F3, parte "dado novo" de F4. P8, D2, D3, D6 e D7 seguem na Ingestão.
+
+| Eval | Req | Arquivo | O que faz | Critério de aprovação |
+|------|-----|---------|-----------|-----------------------|
 | E-FIN-PERF | R20 | `integration/finops.spec.ts` | F-BIG, consulta de 6 meses | menos de 2 s |
 
 ## Aceite manual (não automatizável)

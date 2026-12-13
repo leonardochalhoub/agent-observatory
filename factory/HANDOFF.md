@@ -1,3 +1,29 @@
+# Passagem: finops-rotulos ACEITA (tier 1, 2026-12-13)
+
+- Handoff no commit assinado `e2f0c6d`, `cvg verify --judge codex --base e2f0c6d` UPHELD, `taskspec accept --handoff` ACCEPTED=1. PR para painel-v1.
+- Julgado: src/tests da FinOps e esta folha. Não julgado: factory/, docs, CLAUDE.md. Suíte e2e completa não passa (telas não construídas).
+- Obs do juiz: o teste de data não cobre semana iniciada no ano anterior, rótulos dos gráficos nem rótulo de hora.
+
+---
+
+# Passagem: finops-rotulos corrigida e UPHELD, NÃO mergeada (teto de 15 min)
+
+- Branch `leaf-b-finops-9` (painel-v1 já trazido). Codex UPHELD na 2ª rodada; reconexao+finops 29 ok; vitest 89 ok.
+- Falta o aceite: `taskspec accept` recusa com `TIER_TOO_LOW` (sem recibo de `cvg loop`; pede `--allow-tier2 --supervised-by`, não usado). Depois: PR para painel-v1, merge, prévia 4400.
+- Julgado: src/tests da FinOps (`f55a7d8..93f205a`, codex + Gemini) e o incremento desta folha. Não julgado: factory/, docs, CLAUDE.md.
+- Suíte e2e completa não passa: há specs de telas ainda não construídas (travam).
+
+---
+
+# Passagem: folha 1 (finops-usavel) NÃO aceita, parada no teto de 15 min
+
+Vale sobre o que vier abaixo. Plano das folhas: `factory/TASKPLAN.md`.
+
+- Branch `leaf-b-finops-8` (enviado). Código em `93f205a`: fonte usa o intervalo resolvido do instantâneo; gate verde (typecheck, build, e2e). Não mergeado.
+- 2º juiz (Gemini) deu APROVADO no mesmo diff; os dois achados do codex foram conferidos só por leitura, então o teste vermelho decide se bloqueiam.
+- codex REFUTED, 1 reprovação (2 bloqueantes): (a) `bucketLabel` em `src/components/Finops.tsx` omite o ano, então intervalo que cruza anos mostra dois "12/12"; (b) projeto chamado "Todos" fica igual à opção sem filtro (F1).
+- Próximo worker (folha finops-rotulos, fecha a folha 1): um teste vermelho por achado em `tests/e2e/reconexao.spec.ts`, as duas regras no `Behavior`, `cvg tasks gate --stamp`, `cvg bind`, `cvg loop ... --judge codex --base f55a7d8`. O relógio conta do zero para a folha; loop leva cerca de 8 min.
+- Depois de aceito: PR da folha para `painel-v1`, merge, prévia em 127.0.0.1:4400 com setsid.
 # Passagem: folha grafo-layout ACEITA (codex UPHELD, 2026-12-13)
 - `src/lib/graph-layout.ts`: camada só por `spawn`; sem criador = worker. Falta só a tela (folha grafo-tela).
 - Obs: juiz ligado a vários agentes guarda um só em `judged`.
@@ -62,7 +88,7 @@ A FinOps deixa de se atualizar sozinha. Botão "Atualizar" e "dados de <hora>" �
 - Achados do juiz a não repetir: eixo Y com `toLocaleString` de 3 casas (`Finops.tsx`, `Chart`, os dois gráficos); remoção do `next-route-announcer` dentro do `ThemeButton` (não pode só apagar: `totais.spec.ts` varre o `body` e reprova shadow root).
 
 ### Como rodar
-Branch novo a partir de `painel-v1`; spec + `cvg tasks gate --stamp`, commit; `git checkout <branch do código> -- src tests`, testes vermelhos, commit; `cvg bind --task` (demora alguns minutos), commit; `cvg loop --issue <spec> --agent claude --model sonnet --effort low --verify --judge codex --base <commit da assinatura>` em background. `CVG_HOME=~/caixa-forte-app/.agents` (só leitura), `LD_LIBRARY_PATH=~/miniconda3/envs/dev-env/lib`, `TMPDIR=<pasta própria>` (senão outra sessão pode apagar o worktree em `/tmp`). O trabalho do executor fica sem commit no worktree do loop: commitar antes de remover.
+Branch novo a partir de `painel-v1`; spec + `cvg tasks gate --stamp`, commit; `git checkout <branch do código> -- src tests`, testes vermelhos, commit; `cvg bind --task` (demora alguns minutos), commit; `cvg loop --issue <spec> --agent claude --model sonnet --effort low --verify --judge codex --base <commit da assinatura>` em background. `CVG_HOME=/home/leochalhoub/fabrica/.agents`, `LD_LIBRARY_PATH=~/miniconda3/envs/dev-env/lib`, `TMPDIR=<pasta própria>` (senão outra sessão pode apagar o worktree em `/tmp`). O trabalho do executor fica sem commit no worktree do loop: commitar antes de remover.
 
 ## 2. `tela-c-execucoes`: assinado, não julgado; depende do B
 Usa `data.ts`, `Fields`, `format`, `Provenance` do B. Base no branch local `wip-tela`; o adapter do Claude (pensamento vazio) é deste leaf. Achados antigos a cobrir: P1 (filhos sem papel agrupados por tipo), P7 (regra de `cache_write` do Codex), P8 (reconexão), P9 (execução cortada no período), botão Voltar. O `Behavior` do spec manda. Stash `painel-v1-tela-v2-passe2-task_684dab6328cf` (46378462895f54413cd4e226caebed25424d0d59): não apagar.
