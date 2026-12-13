@@ -30,7 +30,7 @@ Código não aceito: stash `painel-v1-tela-v2-passe2-task_684dab6328cf` (`git st
 A tela foi dividida em três leaves (`cvg/tasks/`) por causa da cerca de 12. Regra do dono: reprovação sem causa no código (plugin, juiz fora, harness) não conta; por código, máximo 2.
 
 - `tela-a-servidor`: ACEITO (juiz UPHELD, `ACCEPTED=1`) e enviado.
-- `tela-b-finops`: PARADO depois das 2 rodadas sem perguntar (lista fechada D1-D7). Único bloqueante aberto: o aviso global em `src/components/data.ts` usa um contador de módulo fora do estado único. Código do executor no branch local `loop/T-20261213-tela-b-finops-1455900` (não aceito).
+- `tela-b-finops`: PARADO depois da rodada extra com store único. Bloqueante aberto: o campo de projeto em `src/components/Finops.tsx` pode mostrar um nome diferente do filtro aplicado. Código no branch local `loop/T-20261213-tela-b-finops-1599889` (não aceito).
 - `tela-c-execucoes`: assinado, não julgado; depende do B. Base no branch local `wip-tela`; o adapter do Claude (pensamento vazio) agora é deste leaf.
 
 Decisão pendente do dono sobre o leaf B.

@@ -83,3 +83,23 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **O que houve:** o supervisor commitou só o que estava no índice, o `git switch` seguinte abortou e um `git checkout <commit> -- <arquivo>` sobrescreveu os testes novos; o loop rodou sobre a base antiga e deu `NO_OP`. Os testes foram recriados; nenhuma rodada foi gasta.
 **Evidência:** loop do `tela-b-finops` de 2026-12-13 12:32 (`already green on arrival`).
 **Regra proposta:** antes do `cvg loop`, o preflight exige árvore limpa e confere que o diff base..HEAD contém os testes novos; roteiro de preparação usa `set -e`.
+
+## 17. Reprovações repetidas no mesmo mecanismo pedem mudança de desenho
+**O que houve:** o aviso de desatualizado foi remendado transição por transição e reprovado várias vezes; o achado do contador paralelo só sumiu quando o spec exigiu um único store e um gate o conferiu.
+**Evidência:** linhas do run `tela-b-finops` em `factory/runs.jsonl` (passes 1 a 6).
+**Regra proposta:** na segunda reprovação do mesmo mecanismo, o supervisor muda o desenho no spec (uma única fonte de estado) e põe um gate determinístico para ele, em vez de outro remendo.
+
+## 18. Teste de isolamento que passa sabotado
+**O que houve:** o D1b trocando só o projeto passou com a proteção removida, porque o sucesso do pedido novo apagava a marca antes da conferência.
+**Evidência:** execução local do D1b sabotado em 2026-12-13, antes do loop.
+**Regra proposta:** teste de isolamento muda uma variável por vez, mantém o pedido novo pendente na hora da conferência e é rodado contra a versão sabotada.
+
+## 19. `cvg bind` sem commit derruba o loop
+**O que houve:** o `bind` reescreveu o perfil de execução, o loop saiu do HEAD sem ele e parou com `stale profile`, sem julgamento.
+**Evidência:** primeiro `cvg loop` do `tela-b-finops` de 2026-12-13 13:0x (`TASK_LOOP=ERROR`, 0/3).
+**Regra proposta:** commitar o que o `cvg bind` gravou antes do `cvg loop`.
+
+## 20. Valor digitado diferente do filtro aplicado
+**O que houve:** o campo de projeto mostrava o texto novo enquanto totais, gráficos e fontes ainda eram do filtro anterior.
+**Evidência:** passe 6 do `tela-b-finops`.
+**Regra proposta:** a tabela de transições de tela com filtro inclui "editado e ainda não aplicado": o filtro aplicado aparece rotulado ou é aplicado na própria edição.
