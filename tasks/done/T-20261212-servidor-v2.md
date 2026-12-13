@@ -38,11 +38,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-13T00:12:16Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-13T00:19:45Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:0f4517e4ee1f9b658ecb19541e2c867749f6d32ed42d8f884cb89812db4ba338
+accepted_tier: 1
+accepted_attempt_id: c0b1fba5-adfb-48fb-926a-1f398400997a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:0f4517e4ee1f9b658ecb19541e2c867749f6d32ed42d8f884cb89812db4ba338
+acceptance_record_digest: sha256:401e73ca1997babb67fcd7b6fd2039f0602cdeb58df9cd59c7c4bb476c92b0a1
 ---
 
 # "Duas provas restantes do servidor (substitui servidor, esgotada)"
