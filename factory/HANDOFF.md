@@ -1,3 +1,12 @@
+# Passagem: finops-rotulos corrigida e UPHELD, NÃO mergeada (teto de 15 min)
+
+- Branch `leaf-b-finops-9` (painel-v1 já trazido). Codex UPHELD na 2ª rodada; reconexao+finops 29 ok; vitest 89 ok.
+- Falta o aceite: `taskspec accept` recusa com `TIER_TOO_LOW` (sem recibo de `cvg loop`; pede `--allow-tier2 --supervised-by`, não usado). Depois: PR para painel-v1, merge, prévia 4400.
+- Julgado: src/tests da FinOps (`f55a7d8..93f205a`, codex + Gemini) e o incremento desta folha. Não julgado: factory/, docs, CLAUDE.md.
+- Suíte e2e completa não passa: há specs de telas ainda não construídas (travam).
+
+---
+
 # Passagem: folha 1 (finops-usavel) NÃO aceita, parada no teto de 15 min
 
 Vale sobre o que vier abaixo. Plano das folhas: `factory/TASKPLAN.md`.
