@@ -62,6 +62,25 @@ def measurements(path, sidechain):
             continue  # linha inválida ou incompleta
 
 
+def is_dispatched(path):
+    """A primeira mensagem de usuário é de executor do cvg loop ou de worker do Orca?"""
+    with open(path, "rb") as f:
+        for raw in f:
+            try:
+                line = json.loads(raw)
+                if line.get("type") != "user" or line.get("isMeta") or line.get("isSidechain"):
+                    continue
+            except (ValueError, AttributeError, RecursionError):
+                continue
+            # só esta mensagem conta; formato inesperado sobe e o hook falha aberto
+            text = line["message"]["content"]
+            if isinstance(text, list):
+                text = "".join(b["text"] for b in text if b.get("type") == "text")
+            return text.startswith("You are executing ONE Converge task") or (
+                text.startswith("You are working inside Orca") and "You are a dispatched worker" in text)
+    return False
+
+
 def hook(data):
     """Devolve o hookSpecificOutput, ou None para ficar em silêncio."""
     event = data.get("hook_event_name")
@@ -83,6 +102,9 @@ def hook(data):
     history = measurements(path, sidechain=subagent)
     last_id, total = next(history, (None, None))
     if total is None or total < WARN:
+        return None
+    # o limite é de supervisor e worker; sessão interativa fica em silêncio
+    if not subagent and not is_dispatched(path):
         return None
 
     handoff = ("faça a passagem (HANDOFF) e não abra worker novo. "
