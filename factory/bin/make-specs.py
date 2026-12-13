@@ -181,12 +181,19 @@ TASKS = [
    "T2 com a CLI do Orca travada e comprovadamente em execução, a linha nova é avisada em até 3 s nos intervalos de produção, e a chamada já está no banco no instante do aviso. "
    "O restante do servidor (guarda, CSP, rotas, SSE, somente leitura, vazamento) já foi revisado nos três passes anteriores; refute sobre ele só por regressão"},
   [("eval_1","B-1","npm run build && npx vitest run --exclude '**/docs.spec.ts'")]),
- ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v5"], "Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo",
-  ["src/app/","src/components/"],
-  {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e da tela de execuções rodam THEN passam"},
-  [("eval_1","B-1","npm run typecheck && npm run build && npx playwright test --grep-invert 'E-FIN|E-DOC'")]),
- ("finops-docs", "M", ["tela-execucoes"], "Construir a aba FinOps, a tela de ingestão e o README",
-  ["src/app/","src/components/","README.md"],
+ ("evals-e2e-v6", "XS", ["evals-e2e-v5"], "Corrigir três defeitos do eval E-PROV que reprovam qualquer implementação (substitui a v5 nesses pontos)",
+  ["tests/e2e/procedencia.spec.ts"],
+  {"B-1":"Lista fechada de propriedades, todas em tests/e2e/procedencia.spec.ts, sem afrouxar o que o E-PROV exige da tela: "
+   "P1 chamada de modelo sem preço (claude-fake-9 das fixtures) entra no gabarito sem quebrar o cálculo (antes: TypeError em aggregate, para qualquer implementação). "
+   "P2 números de eixo de gráfico ficam fora da varredura: o innerText do Chrome inclui <text> de SVG sob display:none em <g> (mas não sob visibility:hidden), e o Recharts 3 desenha os rótulos em .recharts-cartesian-axis-tick-labels, fora de .recharts-cartesian-axis. Nada além de eixo pode deixar de ser varrido. "
+   "P3 o rótulo fixo '6 meses' (exigido pelo E-PT) é reconhecido: antes, a remoção das palavras sem dígito levava 'meses' e sobrava '6'"},
+  [("eval_1","B-1","npm run typecheck && npx playwright test tests/e2e/procedencia.spec.ts --list")]),
+ ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v6"], "Construir as telas: execuções (lista, grafo, cards, cartão do agente, painel, linha do tempo, ao vivo), FinOps e ingestão",
+  ["src/app/","src/components/","src/server/metrics.ts","src/server/adapters/claude-code.ts"],
+  {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e rodam (menos o da documentação) THEN passam"},
+  [("eval_1","B-1","npm run typecheck && npm run build && npx vitest run --exclude '**/docs.spec.ts' && npx playwright test --grep-invert 'E-DOC'")]),
+ ("finops-docs", "XS", ["tela-execucoes"], "Escrever o README e fechar a suíte inteira",
+  ["README.md"],
   {"B-1":"GIVEN as fixtures WHEN a suíte inteira roda THEN tudo passa e o README explica como rodar e o que muda antes de um deploy"},
   [("eval_1","B-1","npm run typecheck && npm run build && npx vitest run && npx playwright test")]),
 ]
