@@ -133,3 +133,6 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **O que houve:** o teste do eixo Y procurava as marcas dentro de `.recharts-yAxis`; no recharts 3 elas ficam em outra camada. O vermelho parecia esperado e gastou um loop (STALLED).
 **Evidência:** `Received: 0` marcas nas 2 tentativas; 3 passed só trocando o seletor.
 **Regra proposta:** antes de assinar ou rodar, ver o seletor novo achar elementos na tela atual ou num stub.
+
+## Folha grande estoura o teto (2026-12-13)
+O leaf B (M, cerca de 600 linhas de código) gastou 8 dos 15 min numa rodada de loop: não cabe reprovação. Proposta: folha nova é XS/S; ao retomar um diff grande, o juiz recebe só o incremento por folha.

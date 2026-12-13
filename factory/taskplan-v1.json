@@ -1,0 +1,750 @@
+{
+ "api_version": "taskspec.dev/v1",
+ "kind": "TaskPlan",
+ "approved": false,
+ "metadata": {
+  "name": "painel-v1-folhas",
+  "source": "factory/HANDOFF.md"
+ },
+ "units": [
+  {
+   "id": "T-20261213-finops-usavel",
+   "title": "FinOps por instantâneo com 'ver a fonte' no intervalo resolvido; eixo Y em 0; Ingestão ao ",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [],
+   "touches_paths": [
+    "src/components/Finops.tsx",
+    "src/components/Provenance.tsx",
+    "src/app/finops/page.tsx"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: S1-S4 D1 D5 D6 F1 F2 F4 F5 F6 P4",
+   "why": "Requisitos do dono: S1-S4 D1 D5 D6 F1 F2 F4 F5 F6 P4",
+   "goal": "FinOps por instantâneo com 'ver a fonte' no intervalo resolvido; eixo Y em 0; Ingestão ao vivo",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "FinOps por instantâneo com 'ver a fonte' no intervalo resolvido; eixo Y em 0; Ingestão ao vivo"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "FinOps por instantâneo com 'ver a fonte' no intervalo resolvido; eixo Y em 0; Ingestão ao vivo",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/reconexao.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-finops-rotulos",
+   "title": "rótulo do dia leva o ano quando o intervalo cruza anos; projeto chamado Todos não se confu",
+   "effort": "XS",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-finops-usavel"
+   ],
+   "touches_paths": [
+    "src/components/Finops.tsx",
+    "tests/e2e/reconexao.spec.ts"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: F1 achados codex",
+   "why": "Requisitos do dono: F1 achados codex",
+   "goal": "rótulo do dia leva o ano quando o intervalo cruza anos; projeto chamado Todos não se confunde com o filtro vazio",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "rótulo do dia leva o ano quando o intervalo cruza anos; projeto chamado Todos não se confunde com o filtro vazio"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "rótulo do dia leva o ano quando o intervalo cruza anos; projeto chamado Todos não se confunde com o filtro vazio",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/finops-rotulos.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-grafo-layout",
+   "title": "função pura: juízes em cima, supervisor, workers, sub-workers; um nó por agente; juiz apon",
+   "effort": "XS",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-finops-usavel"
+   ],
+   "touches_paths": [
+    "src/lib/graph-layout.ts"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: F G",
+   "why": "Requisitos do dono: F G",
+   "goal": "função pura: juízes em cima, supervisor, workers, sub-workers; um nó por agente; juiz aponta para supervisor",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "função pura: juízes em cima, supervisor, workers, sub-workers; um nó por agente; juiz aponta para supervisor"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "função pura: juízes em cima, supervisor, workers, sub-workers; um nó por agente; juiz aponta para supervisor",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/grafo-layout.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-exec-lista",
+   "title": "lista de execuções: busca, filtro inicial, nome curto, selos workers/juízes/>200k, filtros",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-finops-usavel"
+   ],
+   "touches_paths": [
+    "src/app/page.tsx",
+    "src/components/RunList.tsx"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: C1 H-historico P9",
+   "why": "Requisitos do dono: C1 H-historico P9",
+   "goal": "lista de execuções: busca, filtro inicial, nome curto, selos workers/juízes/>200k, filtros, voltar/avançar (base: branch wip-tela)",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "lista de execuções: busca, filtro inicial, nome curto, selos workers/juízes/>200k, filtros, voltar/avançar (base: branch wip-tela)"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "lista de execuções: busca, filtro inicial, nome curto, selos workers/juízes/>200k, filtros, voltar/avançar (base: branch wip-tela)",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/exec-lista.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-grafo-tela",
+   "title": "React Flow desenha os nós; cabeçalho 1 supervisor, N workers, M juízes; delegação, retorno",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-exec-lista",
+    "T-20261213-grafo-layout"
+   ],
+   "touches_paths": [
+    "src/components/Graph.tsx",
+    "src/app/page.tsx"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: F G P6 C2 C3 C8",
+   "why": "Requisitos do dono: F G P6 C2 C3 C8",
+   "goal": "React Flow desenha os nós; cabeçalho 1 supervisor, N workers, M juízes; delegação, retorno e avaliação distinguíveis sem cor",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "React Flow desenha os nós; cabeçalho 1 supervisor, N workers, M juízes; delegação, retorno e avaliação distinguíveis sem cor"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "React Flow desenha os nós; cabeçalho 1 supervisor, N workers, M juízes; delegação, retorno e avaliação distinguíveis sem cor",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/grafo-tela.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-grafo-zoom",
+   "title": "aproximar, afastar, centralizar tudo por teclado; abre enquadrado",
+   "effort": "XS",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-grafo-tela"
+   ],
+   "touches_paths": [
+    "src/components/Graph.tsx"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: H",
+   "why": "Requisitos do dono: H",
+   "goal": "aproximar, afastar, centralizar tudo por teclado; abre enquadrado",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "aproximar, afastar, centralizar tudo por teclado; abre enquadrado"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "aproximar, afastar, centralizar tudo por teclado; abre enquadrado",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/grafo-zoom.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-juiz-ledger",
+   "title": "veredito, passes, início/fim, judge_type e judge_temperature do ledger; linha encerrada nu",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-finops-usavel"
+   ],
+   "touches_paths": [
+    "src/server/adapters",
+    "src/server/metrics.ts"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: I2 I3 E secao-3",
+   "why": "Requisitos do dono: I2 I3 E secao-3",
+   "goal": "veredito, passes, início/fim, judge_type e judge_temperature do ledger; linha encerrada nunca fica 'inativo'; juiz fora de filhos",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "veredito, passes, início/fim, judge_type e judge_temperature do ledger; linha encerrada nunca fica 'inativo'; juiz fora de filhos"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "veredito, passes, início/fim, judge_type e judge_temperature do ledger; linha encerrada nunca fica 'inativo'; juiz fora de filhos",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/juiz-ledger.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-juiz-sessoes",
+   "title": "tokens/modelo/effort/custo do juiz e executor pela sessão Codex/Claude casada (inferida, s",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-juiz-ledger"
+   ],
+   "touches_paths": [
+    "src/server/adapters",
+    "src/server/derive.ts"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: I2 secao-3",
+   "why": "Requisitos do dono: I2 secao-3",
+   "goal": "tokens/modelo/effort/custo do juiz e executor pela sessão Codex/Claude casada (inferida, sem reuso)",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "tokens/modelo/effort/custo do juiz e executor pela sessão Codex/Claude casada (inferida, sem reuso)"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "tokens/modelo/effort/custo do juiz e executor pela sessão Codex/Claude casada (inferida, sem reuso)",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/juiz-sessoes.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-juiz-tela",
+   "title": "nó de juiz só se chamado e sempre ligado; linha Juízes separada no total",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-grafo-tela",
+    "T-20261213-juiz-ledger"
+   ],
+   "touches_paths": [
+    "src/components/Graph.tsx"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: E I1 secao-3",
+   "why": "Requisitos do dono: E I1 secao-3",
+   "goal": "nó de juiz só se chamado e sempre ligado; linha Juízes separada no total",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "nó de juiz só se chamado e sempre ligado; linha Juízes separada no total"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "nó de juiz só se chamado e sempre ligado; linha Juízes separada no total",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/juiz-tela.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-cartao-agente",
+   "title": "modelo, temperatura, effort, custo próprio e total, contexto máximo (selo >200k); sem colu",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-grafo-tela"
+   ],
+   "touches_paths": [
+    "src/components/AgentCard.tsx"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: D C4 P3 P5 P7",
+   "why": "Requisitos do dono: D C4 P3 P5 P7",
+   "goal": "modelo, temperatura, effort, custo próprio e total, contexto máximo (selo >200k); sem coluna duplicada; suposições do Codex visíveis",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "modelo, temperatura, effort, custo próprio e total, contexto máximo (selo >200k); sem coluna duplicada; suposições do Codex visíveis"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "modelo, temperatura, effort, custo próprio e total, contexto máximo (selo >200k); sem coluna duplicada; suposições do Codex visíveis",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/cartao-agente.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-spans-spec",
+   "title": "DEFINE, DESIGN e EVALS de spans (nomes conferidos em MLflow e OpenTelemetry GenAI)",
+   "effort": "XS",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-finops-usavel"
+   ],
+   "touches_paths": [
+    ".claude/sdd/features"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: spans",
+   "why": "Requisitos do dono: spans",
+   "goal": "DEFINE, DESIGN e EVALS de spans (nomes conferidos em MLflow e OpenTelemetry GenAI)",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "DEFINE, DESIGN e EVALS de spans (nomes conferidos em MLflow e OpenTelemetry GenAI)"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "DEFINE, DESIGN e EVALS de spans (nomes conferidos em MLflow e OpenTelemetry GenAI)",
+     "command": "test -s .claude/sdd/features/EVALS_AGENT_OBSERVATORY.md && grep -qi span .claude/sdd/features/EVALS_AGENT_OBSERVATORY.md",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-spans-dados",
+   "title": "árvore de spans redigida; tokens só em chamada de modelo; duração inferida marcada",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-spans-spec"
+   ],
+   "touches_paths": [
+    "src/server/adapters",
+    "src/server/metrics.ts"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: spans",
+   "why": "Requisitos do dono: spans",
+   "goal": "árvore de spans redigida; tokens só em chamada de modelo; duração inferida marcada",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "árvore de spans redigida; tokens só em chamada de modelo; duração inferida marcada"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "árvore de spans redigida; tokens só em chamada de modelo; duração inferida marcada",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/spans-dados.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-painel-detalhe",
+   "title": "abas, linha do tempo, ao vivo com reconexão; pensamento vazio = Não registrado",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-cartao-agente"
+   ],
+   "touches_paths": [
+    "src/components/Detail.tsx",
+    "src/server/adapters"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: E-HISTUI P8 B3",
+   "why": "Requisitos do dono: E-HISTUI P8 B3",
+   "goal": "abas, linha do tempo, ao vivo com reconexão; pensamento vazio = Não registrado",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "abas, linha do tempo, ao vivo com reconexão; pensamento vazio = Não registrado"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "abas, linha do tempo, ao vivo com reconexão; pensamento vazio = Não registrado",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/painel-detalhe.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-spans-tela",
+   "title": "cascata, detalhe, filtro por tipo e erro, 30 visíveis, totais = soma",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-spans-dados",
+    "T-20261213-painel-detalhe"
+   ],
+   "touches_paths": [
+    "src/components/Spans.tsx"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: spans",
+   "why": "Requisitos do dono: spans",
+   "goal": "cascata, detalhe, filtro por tipo e erro, 30 visíveis, totais = soma",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "cascata, detalhe, filtro por tipo e erro, 30 visíveis, totais = soma"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "cascata, detalhe, filtro por tipo e erro, 30 visíveis, totais = soma",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/spans-tela.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-lista-30",
+   "title": "componente único 30 visíveis + Mais N itens, totais de todos, busca antes do corte, número",
+   "effort": "XS",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-finops-usavel"
+   ],
+   "touches_paths": [
+    "src/components/Limited.tsx",
+    "src/components/Finops.tsx",
+    "src/components/Ingest.tsx"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: B2 B3 B4",
+   "why": "Requisitos do dono: B2 B3 B4",
+   "goal": "componente único 30 visíveis + Mais N itens, totais de todos, busca antes do corte, números à direita",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "componente único 30 visíveis + Mais N itens, totais de todos, busca antes do corte, números à direita"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "componente único 30 visíveis + Mais N itens, totais de todos, busca antes do corte, números à direita",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/lista-30.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-tabela-agentes",
+   "title": "colunas na ordem do HANDOFF; ler temperatura, effort e veredito",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-lista-30",
+    "T-20261213-exec-lista",
+    "T-20261213-juiz-ledger"
+   ],
+   "touches_paths": [
+    "src/components/AgentTable.tsx",
+    "src/server/adapters"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: B1 B5 D",
+   "why": "Requisitos do dono: B1 B5 D",
+   "goal": "colunas na ordem do HANDOFF; ler temperatura, effort e veredito",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "colunas na ordem do HANDOFF; ler temperatura, effort e veredito"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "colunas na ordem do HANDOFF; ler temperatura, effort e veredito",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/tabela-agentes.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-grafico-tokens",
+   "title": "balão no hover, legenda liga/desliga, clique na barra filtra, custo antes de tokens, tabel",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-finops-usavel"
+   ],
+   "touches_paths": [
+    "src/components/Finops.tsx",
+    "src/app/globals.css"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: A C5 F6",
+   "why": "Requisitos do dono: A C5 F6",
+   "goal": "balão no hover, legenda liga/desliga, clique na barra filtra, custo antes de tokens, tabelas em abas",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "balão no hover, legenda liga/desliga, clique na barra filtra, custo antes de tokens, tabelas em abas"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "balão no hover, legenda liga/desliga, clique na barra filtra, custo antes de tokens, tabelas em abas",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/grafico-tokens.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-arvore-estreita",
+   "title": "árvore em lista abaixo de 900px",
+   "effort": "XS",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-grafo-tela"
+   ],
+   "touches_paths": [
+    "src/components/Tree.tsx"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: C6",
+   "why": "Requisitos do dono: C6",
+   "goal": "árvore em lista abaixo de 900px",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "árvore em lista abaixo de 900px"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "árvore em lista abaixo de 900px",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/arvore-estreita.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-acabamento",
+   "title": "'Não registrado' uma vez no cabeçalho; cartões duplicados em ?run=29; escopo dos números n",
+   "effort": "XS",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-painel-detalhe"
+   ],
+   "touches_paths": [
+    "src/components/Fields.tsx",
+    "src/components/Ingest.tsx"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: C7 C9 C10 C11 C12",
+   "why": "Requisitos do dono: C7 C9 C10 C11 C12",
+   "goal": "'Não registrado' uma vez no cabeçalho; cartões duplicados em ?run=29; escopo dos números na Ingestão; aviso de cost-state com os dois valores",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "'Não registrado' uma vez no cabeçalho; cartões duplicados em ?run=29; escopo dos números na Ingestão; aviso de cost-state com os dois valores"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "'Não registrado' uma vez no cabeçalho; cartões duplicados em ?run=29; escopo dos números na Ingestão; aviso de cost-state com os dois valores",
+     "command": "npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/acabamento.spec.ts --max-failures=3",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261213-dados-reais",
+   "title": "ingest + reconcile + API em 127.0.0.1 com dados reais, só local, nada no git",
+   "effort": "XS",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261213-juiz-sessoes",
+    "T-20261213-tabela-agentes",
+    "T-20261213-spans-tela"
+   ],
+   "touches_paths": [
+    "factory/HANDOFF.md"
+   ],
+   "creates_paths": [],
+   "source_note": "factory/HANDOFF.md: secao-4",
+   "why": "Requisitos do dono: secao-4",
+   "goal": "ingest + reconcile + API em 127.0.0.1 com dados reais, só local, nada no git",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário usa o que esta folha entrega",
+     "then": "ingest + reconcile + API em 127.0.0.1 com dados reais, só local, nada no git"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "ingest + reconcile + API em 127.0.0.1 com dados reais, só local, nada no git",
+     "command": "npm run reconcile",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  }
+ ]
+}
