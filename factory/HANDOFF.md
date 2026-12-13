@@ -19,7 +19,7 @@ A FinOps deixa de se atualizar sozinha. Botão "Atualizar" e "dados de <hora>" �
 4. Em aberto, confirmar com o coordenador: a Ingestão também é do leaf B e usa o mesmo store; a decisão só fala da FinOps, então por ora ela segue ao vivo (P8/D2 valem para ela).
 
 ### O que já existe (branches locais deste repo)
-- ``: código mais novo (rodada 1 mais o passe interrompido, NÃO julgado).
+- `loop/T-20261213-tela-b-finops-2125503`: código mais novo (rodada 1 desta série, REFUTED). O passe interrompido da rodada 2 se perdeu com o worktree; não fazia falta (nunca julgado).
 - `leaf-b-finops-4`: spec assinado com F6 (eixo Y junta custos pequenos em "0") e o anunciador em `src/components/Announcer.tsx`; testes F6 e de lista de projetos em `tests/e2e/reconexao.spec.ts`.
 - Achados do juiz a não repetir: eixo Y com `toLocaleString` de 3 casas (`Finops.tsx`, `Chart`, os dois gráficos); remoção do `next-route-announcer` dentro do `ThemeButton` (não pode só apagar: `totais.spec.ts` varre o `body` e reprova shadow root).
 
