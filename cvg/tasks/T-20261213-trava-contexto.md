@@ -1,0 +1,161 @@
+---
+id: T-20261213-trava-contexto
+title: "Trava de contexto: medir pelo transcript e avisar/bloquear por hook"
+status: ready
+format_version: 3
+profile: standard
+effort: S
+budget_iterations: 3
+agent: claude
+parent: (none)
+depends_on: []
+supersedes: (none)
+
+touches_paths:
+  - hooks/context_guard.py
+creates_paths: [hooks/context_guard.py]
+source_note: "(none)"
+created: 2026-12-13T16:51:23Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: claude  # OPEN STRING naming the executor. L must use a backend listed in TASKSPEC_LONG_HORIZON_BACKENDS.
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-13T16:52:17Z
+accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+signed_off_sig: hmac-sha256-v3:705d1b9b:3b010d3c47030a580bbf7fa6755900594766934ec0b135c2557e90b4508fd61f
+---
+
+# "Trava de contexto: medir pelo transcript e avisar/bloquear por hook"
+
+> **Why:** o limite de 200k por agente era só texto e sessões chegaram a 370k.
+
+---
+
+## Goal
+
+`hooks/context_guard.py` (um arquivo, só stdlib) mede o contexto de uma sessão do Claude Code e serve de hook. Pronto quando `tests/test_context_guard.py` passa sem ser alterado.
+
+---
+
+## Context
+
+Os testes em `tests/test_context_guard.py` são o contrato executável. Transcript é JSONL; linhas `type=assistant` têm `message.id` e `message.usage`. Várias linhas podem repetir o mesmo `message.id` (um bloco por linha). Transcripts têm dezenas de MB: leia de trás para a frente e pare cedo. Não toque em `~/.claude`.
+
+---
+
+## Behavior
+
+- **B-1** — CLI `context_guard.py <transcript.jsonl>` imprime um inteiro: input_tokens + cache_read_input_tokens + cache_creation_input_tokens da última chamada (sem output), ignorando linhas `isSidechain`, modelo `<synthetic>` e linhas inválidas. Se um `system/compact_boundary` for posterior à última chamada, vale `compactMetadata.postTokens`. Sem medida: nada no stdout, exit 1.
+- **B-2** — `--hook` lê o JSON do hook no stdin e sempre sai com 0. Qualquer erro, entrada estranha ou medida ausente: não imprime nada (falha aberto). Nunca emite `permissionDecision: allow`. Saída: `{"hookSpecificOutput": {"hookEventName": ..., ...}}`.
+- **B-3** — De 160000 a aviso: `additionalContext` em português citando 160k e HANDOFF. No PreToolUse só quando a chamada anterior (outro `message.id`) estava abaixo de 160000 ou em outra faixa de 10000; no UserPromptSubmit sempre que >= 160000. UserPromptSubmit nunca bloqueia.
+- **B-4** — A partir de 200000, PreToolUse de trabalho novo sai com `permissionDecision: deny` e motivo que manda fazer passagem (HANDOFF), diz que salvar, commitar e reportar continuam livres e que o sucessor se abre com prompt começando por `HANDOFF:`. Trabalho novo: ferramentas Agent, Task, Workflow, CronCreate, RemoteTrigger; e, em Bash, comando (na posição de comando, depois de atribuições, `nohup`, `timeout N`, `env`, `time`; separado por `; & | ( )` ou nova linha) `orca orchestration worker-start|dispatch`, `orca worktree create` com `--agent`, `orca terminal create|split` cujo `--command` começa por claude/codex/agy/grok, `cvg loop` sem `--estimate`, `cvg tasks new`, `cvg compose materialize`, `taskspec batch`, `claude -p|--print`, `codex exec`, `agy -p`, `grok -p`. Texto entre aspas e corpo de heredoc não contam como comando. Comando que não dá para analisar passa.
+- **B-5** — Todo o resto passa em qualquer contexto (Write, Edit, Read, git, gh, `orca orchestration send|ask|task-update`, `cvg verify|lesson|tasks accept`). Comando `orca` de B-4 com um argumento começando por `HANDOFF` é o sucessor e passa; para os demais comandos isso não vale.
+- **B-6** — Com `agent_id` no JSON, mede `<transcript_path sem .jsonl>/subagents/agent-<agent_id>.jsonl` (lá as linhas são sidechain e contam); se não existir, silêncio. Nunca usa o número do pai.
+
+---
+
+## Success Criteria
+
+```bash
+# eval-1: os testes do contrato passam
+eval_1() {
+  python3 -m unittest discover -s tests -p 'test_context_guard.py'
+}
+# eval-2: os testes não foram alterados e o script não importa nada fora da stdlib
+eval_2() {
+  git diff --quiet HEAD -- tests && python3 -c 'import ast,sys; t=ast.parse(open("hooks/context_guard.py").read()); m={(n.module if isinstance(n,ast.ImportFrom) else a.name).split(".")[0] for n in ast.walk(t) if isinstance(n,(ast.Import,ast.ImportFrom)) for a in n.names}; sys.exit(bool(m-set(sys.stdlib_module_names)))'
+}
+```
+
+---
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: testes do contrato passam
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
+    terminal: true
+    expected_duration_sec: 30
+  - id: eval_2
+    description: testes intactos e só stdlib
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-2]
+    terminal: true
+    expected_duration_sec: 5
+
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails, operations]
+  produce: [code]
+  required_tools: [git, bash]
+  timeout_minutes: 20
+  sandbox_type: host
+  output_artifacts: [hooks/context_guard.py]
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+---
+
+## Exit Check
+
+```bash
+eval_1 && eval_2
+```
+
+---
+
+## Rollback Plan
+
+(none — arquivo novo)
+
+---
+
+## Observability Hooks
+
+(none — no runtime observability required)
+
+---
+
+## Anti-Patterns
+
+- **Don't usar exit 2 nem deixar exceção escapar no modo hook** — bloquearia a ferramenta. Capture tudo e saia com 0.
+- **Don't bloquear por substring** — mensagem de commit citaria o comando. Analise a posição de comando.
+- **Don't editar os testes** — são o contrato.
+
+---
+
+## Do-Not-Touch
+
+- tests/
+- cvg/
+- .cvg/
+
+---
+
+## Open Questions
+
+(none — this task is fully specified)
