@@ -29,12 +29,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T22:55:08Z
+signed_off_at: 2026-12-13T22:57:48Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:63fed7760c39140520dc5deec5edf58eb78ba0e442eb1c87ed1daa181675dc7f
+signed_off_sig: hmac-sha256-v3:705d1b9b:f589ae2dc36bff8c32ab2c196deea4156739332f763c4aa64b392bcc1de0b440
 ---
 
 # "Layout puro do grafo"
@@ -57,7 +57,7 @@ Entrada é o formato de `runTree` (`src/server/metrics.ts`): nós com `id` e `ro
 
 ## Behavior
 
-- **B-1** — Camadas: 0 os juízes, 1 o supervisor (`root`), 2 os workers, 3 em diante os sub-workers; `y` cresce com a camada e não há dois nós na mesma posição. Um nó por agente. Só a criação (`spawn`) define a camada de um agente: a do criador mais 1. Agente sem criador é tratado como worker (camada 2). Retorno ou handoff nunca muda a camada de ninguém. Cada juiz aponta para o supervisor: uma única aresta `evaluation` do juiz para `root`, com `judged` = o agente julgado (quem o juiz avaliou), e nenhuma outra aresta toca juiz. Juiz sem supervisor não vira nó; juiz sem ligação com agente também não.
+- **B-1** — Camadas: 0 os juízes, 1 o supervisor (`root`), 2 os workers, 3 em diante os sub-workers; `y` cresce com a camada e não há dois nós na mesma posição. Um nó por agente. Só a criação (`spawn`) define a camada de um agente: a do criador mais 1. Agente sem criador é tratado como worker (camada 2). Retorno ou handoff nunca muda a camada de ninguém. Cada juiz aponta para o supervisor: uma única aresta `evaluation` do juiz para `root`, com `judged` = o agente julgado, que é o ligado ao juiz por `participated` (havendo mais de um, o que não é o supervisor); outra ligação com o juiz só vale como julgado se não houver `participated`, e nenhuma outra aresta toca juiz. Juiz sem supervisor não vira nó; juiz sem ligação com agente também não.
 
 ---
 
