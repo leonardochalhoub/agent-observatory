@@ -472,3 +472,29 @@ for (const [name, period, later] of [
     await expect.poll(rangeNow).not.toBe(range);
     expect(await sources()).toEqual(before);
   });
+
+test("F1 projeto chamado Todos não se confunde com a opção sem filtro", async ({ page, start }) => {
+  const app = await start();
+  await page.route(/\/api\/runs$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, runs: [...body.runs, { ...body.runs[0], project: "Todos" }] } });
+  });
+  await openFinops(page, app);
+  await expect(select(page).locator('option[value=""]')).toHaveText("Todos");
+  await expect(select(page).locator('option[value="Todos"]')).toHaveText("Todos (projeto)");
+});
+
+test("intervalo que cruza anos leva o ano no rótulo; no mesmo ano não", async ({ page, start }) => {
+  const app = await start();
+  await openFinops(page, app);
+  const day = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tokens por intervalo", exact: true }) }).locator("tbody th").first();
+  const interval = async (from: string, to: string) => {
+    await page.getByTestId("period-from").fill(from);
+    await page.getByTestId("period-to").fill(to);
+  };
+  await interval("2026-12-01", "2026-12-31");
+  await expect(day).toHaveText(/^\d\d\/\d\d$/);
+  await interval("2026-12-01", "2027-01-05");
+  await expect(day).toHaveText(/^\d\d\/\d\d\/2026$/);
+});

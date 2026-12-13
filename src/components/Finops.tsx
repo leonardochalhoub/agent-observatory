@@ -18,7 +18,9 @@ const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses
 const SERIES = [["input", "#2a78d6"], ["output", "#eb6834"], ["cache_write", "#1baf7a"], ["cache_read", "#7a68d8"]] as const;
 const BILLING: Record<string, string> = { subscription: "Assinatura", api: "API", unknown: "Desconhecido" };
 
-const bucketLabel = (key: string) => (key.includes("T") ? `${key.slice(11)}h` : `${key.slice(8, 10)}/${key.slice(5, 7)}`);
+const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : `${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`);
+// "Todos" é o rótulo de "sem filtro": projeto com esse nome (ou com o nome já sufixado) ganha o sufixo, e nenhum repete o outro
+const projectLabel = (p: string) => (/^Todos( \(projeto\))*$/.test(p.replace(/\s+/g, " ").trim()) ? `${p} (projeto)` : p);
 const chartNumber = (m: Metric, field: string) => {
   if (field === "usd") return m.nanoUsd === null ? null : m.nanoUsd / 1e9;
   const t = m.tokens;
@@ -55,8 +57,8 @@ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]
   );
 }
 
-function Chart({ title, rows, series }: { title: string; rows: Row[]; series: (readonly [string, string])[] }) {
-  const data = rows.map((r) => ({ label: bucketLabel(r.key), ...Object.fromEntries(series.map(([f]) => [f, chartNumber(r.metric, f)])) }));
+function Chart({ title, rows, series, label }: { title: string; rows: Row[]; series: (readonly [string, string])[]; label: (k: string) => string }) {
+  const data = rows.map((r) => ({ label: label(r.key), ...Object.fromEntries(series.map(([f]) => [f, chartNumber(r.metric, f)])) }));
   // o Recharts põe um <title> vazio em cada SVG; o gráfico não tem balão nem título (os valores estão na tabela)
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -141,6 +143,9 @@ export function Finops() {
     ...extra,
   });
   const since = data?.dataSince && Date.parse(data.dataSince) > Date.parse(String(data.range.from)) ? dateTime(data.dataSince).slice(0, 10) : null;
+  // o ano entra quando as datas do recorte, ou o começo de uma semana dele, caem em anos diferentes
+  const years = data ? new Set([src().from, src().to, ...data.buckets.map((b) => b.key)].map((d) => d.slice(0, 4))).size > 1 : false;
+  const when = (k: string) => bucketLabel(k, years);
   const tables: [string, string, Row[], string, (k: string) => string][] = data
     ? [
         ["Por forma de cobrança", "Cobrança", data.byBilling, "billing", (k) => BILLING[k] ?? k],
@@ -175,7 +180,7 @@ export function Finops() {
             <option value="">Todos</option>
             {projects.map((p) => (
               <option key={p} value={p}>
-                {p}
+                {projectLabel(p)}
               </option>
             ))}
           </select>
@@ -232,12 +237,12 @@ export function Finops() {
             </div>
           </dl>
           <section>
-            <Chart title="Tokens por intervalo" rows={data.buckets} series={[...SERIES]} />
-            <Rows head="Quando" rows={data.buckets} fields={["input", "output", "cache_write", "cache_read"]} label={bucketLabel} source={(k) => src({ bucket: k })} />
+            <Chart title="Tokens por intervalo" rows={data.buckets} series={[...SERIES]} label={when} />
+            <Rows head="Quando" rows={data.buckets} fields={["input", "output", "cache_write", "cache_read"]} label={when} source={(k) => src({ bucket: k })} />
           </section>
           <section>
-            <Chart title="Equivalente em API (estimativa) por intervalo" rows={data.buckets} series={[["usd", "#2a78d6"]]} />
-            <Rows head="Quando" rows={data.buckets} fields={["usd"]} label={bucketLabel} source={(k) => src({ bucket: k })} />
+            <Chart title="Equivalente em API (estimativa) por intervalo" rows={data.buckets} series={[["usd", "#2a78d6"]]} label={when} />
+            <Rows head="Quando" rows={data.buckets} fields={["usd"]} label={when} source={(k) => src({ bucket: k })} />
           </section>
           {tables.map(([title, head, rows, param, label]) => (
             <section key={param}>
