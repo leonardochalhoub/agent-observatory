@@ -1,0 +1,3 @@
+{"inputs": "lista -> execução tree-main", "expectations": "um nó por agente; filhos abaixo do pai; cabeçalho com contagem; ligação 'delegou'"}
+{"inputs": "supervisor da Fábrica com juiz", "expectations": "juiz acima do supervisor, ligado por 'avalia'; ausente = 'não registrado'"}
+{"inputs": "/?run=999999", "expectations": "'Execução não encontrada', sem grafo"}
