@@ -39,12 +39,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T14:53:06Z
+signed_off_at: 2026-12-13T15:28:13Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:8f4388cd19fb9becf9ceefac89c51682cda1453207cf63fb809ea1c6198634bd
+signed_off_sig: hmac-sha256-v3:705d1b9b:06f0a4e99f5bcac43f51e5edc03f4c17c481197ffad941aa10447a06552b5a8e
 ---
 
 # "Telas FinOps e Ingestão com reconexão ao vivo"
@@ -67,7 +67,7 @@ Leia antes: `.claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md`, `.claude/sdd/f
 
 ## Behavior
 
-- **B-1** — Regra estrita do dono: defeito que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este é um leaf de três (cerca de 12 arquivos): julgue o diff deste leaf contra as propriedades abaixo; a falta do que é de outro leaf não refuta. Escopo deste leaf (tudo isto é pedido, não é mudança fora do escopo): as telas FinOps (períodos, intervalo, filtro de projeto, totais, gráficos com tabela, quebras por cobrança, modelo, agente e projeto) e Ingestão, conforme CONTRACT e DESIGN; o layout com navegação e botão de tema; os estilos globais de todas as telas; a procedência de cada número e os componentes compartilhados que o leaf de execuções usa (Fields, format, Provenance, data). Propriedades: P4 o FinOps informa a qualidade do dado, inclusive chamadas sem instante fora dos totais. P8 depois de o SSE cair e reconectar, a tela busca o que perdeu; tests/e2e/reconexao.spec.ts insere a chamada entre o erro e a reconexão. P9 (tela) o FinOps mostra o tempo de parede somado e abre a fonte dele. A página de execuções é de outro leaf. P8b se a busca falha (inclusive a que segue a reconexão), a tela avisa que os dados estão desatualizados e repete a busca sozinha, sem esperar outro aviso; o aviso some quando a busca volta a funcionar; vale para toda tela que usa a busca (tests/e2e/reconexao.spec.ts). F a fonte mostrada é sempre a do último número clicado: resposta antiga, falha ou fechamento nunca deixam a fonte de outro número na tela (tests/e2e/reconexao.spec.ts).
+- **B-1** — Regra estrita do dono: defeito que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este é um leaf de três (cerca de 12 arquivos): julgue o diff deste leaf contra as propriedades abaixo; a falta do que é de outro leaf não refuta. Escopo deste leaf (tudo isto é pedido, não é mudança fora do escopo): as telas FinOps (períodos, intervalo, filtro de projeto, totais, gráficos com tabela, quebras por cobrança, modelo, agente e projeto) e Ingestão, conforme CONTRACT e DESIGN; o layout com navegação e botão de tema; os estilos globais de todas as telas; a procedência de cada número e os componentes compartilhados que o leaf de execuções usa (Fields, format, Provenance, data). Lista fechada de propriedades (P4 em tests/e2e/reconexao.spec.ts ou pelo gate; as demais, cada uma com o seu teste em tests/e2e/reconexao.spec.ts). Desenho obrigatório em src/components/data.ts: em useJson, URL (período e filtros), resposta, erro e aviso de desatualizado vivem num ÚNICO estado, sem ref ou contador paralelo que possa divergir; mudar a URL descarta tudo de uma vez; o aviso global é derivado desse estado. P4 o FinOps informa a qualidade do dado, inclusive chamadas sem instante fora dos totais. P8 depois de o SSE cair e reconectar, a tela busca o que perdeu. P9 (tela) o FinOps mostra o tempo de parede somado e abre a fonte dele. D1 trocar de período ou filtro com pedido pendente: resposta ou falha do pedido antigo nunca aparece nem marca o novo; número de outra URL nunca é mostrado. D2 falha repetida: a tela tenta de novo sozinha, sem outro aviso, e mantém o aviso 'Dados desatualizados' até uma busca da mesma URL funcionar; vale para toda tela que usa a busca. D3 aviso SSE durante a falha (nova busca pendente ou falhando de novo): o aviso fica e o número velho não passa por atual. D4 voltar a um período que falhou, com pedido pendente: o número antigo nunca aparece sem o aviso (pode sumir até a resposta chegar). D5 diálogo de procedência com pedido pendente: Escape cancela e a resposta atrasada não abre nada; a fonte mostrada é sempre a do último número clicado; falha não deixa a fonte de outro número na tela. D6 pedido sem resposta em 10 s conta como falha (aviso e nova tentativa). A página de execuções é de outro leaf.
 
 ---
 
@@ -76,7 +76,7 @@ Leia antes: `.claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md`, `.claude/sdd/f
 ```bash
 # eval_1: B-1
 eval_1() {
-  ( cd "$(git rev-parse --show-toplevel)" && { [ -e node_modules ] || cp -al /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules 2>/dev/null || cp -a /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules; } && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run typecheck && npm run build && npx playwright test tests/e2e/reconexao.spec.ts )
+  ( cd "$(git rev-parse --show-toplevel)" && { [ -e node_modules ] || cp -al /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules 2>/dev/null || cp -a /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules; } && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run typecheck && npm run build && npx playwright test tests/e2e/reconexao.spec.ts --max-failures=5 )
 }
 ```
 
