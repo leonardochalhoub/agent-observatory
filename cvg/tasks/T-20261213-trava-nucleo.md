@@ -30,11 +30,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-13T17:03:32Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: converge-loop
+accepted_at: 2026-12-13T17:05:15Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:79fe81e919492774360118da4e8095b9bc0d2e21546f7254ea0cbf6fc3bd0f5b
+accepted_tier: 1
+accepted_attempt_id: 08bbbd50-ebd7-4a5d-b73e-5c62da30bbc6
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:79fe81e919492774360118da4e8095b9bc0d2e21546f7254ea0cbf6fc3bd0f5b
+acceptance_record_digest: sha256:1c8195119ff575c0b910fb74d7ef420916ca836e27f94b7337cd9377c0260c78
 ---
 
 # "Trava de contexto, leaf 1: medir, avisar e bloquear ferramentas de agente"
