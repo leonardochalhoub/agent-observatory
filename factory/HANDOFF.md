@@ -1,3 +1,16 @@
+# Passagem: leaf B (FinOps por instantâneo), NÃO aceito: 2 rodadas do codex, REFUTED
+
+Branch local `leaf-b-finops-6` (não enviado): spec com a regra do eixo Y assinado em `f55a7d8`; topo `84f0a20` = testes + código do executor (rodada 2), gate verde, NÃO aceito.
+
+- Rodada 1: clicar no período já ativo recarregava. Corrigido, com teste.
+- Rodada 2 (ABERTO): a fonte é pedida com o período relativo (`dia`, `semana`, `mes`, `6meses`). Instantâneo aberto que cruza a meia-noite de São Paulo mostra a fonte de outro período. Observações não bloqueantes: teste S2 só procura o nome `setRuns`; teste D7 não prova a segunda busca.
+
+Próximo passo (novo ciclo, decisão do coordenador): a fonte usa o intervalo de/até já resolvido no instantâneo (`src/components/Finops.tsx`), com teste que vira o relógio do servidor; acrescentar esse teste, `cvg loop ... --judge codex --base f55a7d8`. É defeito de número confiável, não corte recomendado. Se o mecanismo "fonte lida no clique" reprovar outra vez, aí cortar: fonte por linha na FinOps (não pedida pelo dono para este leaf) ou incluí-la no instantâneo.
+
+Cuidado: no recharts 3 as marcas do eixo ficam em `.recharts-yAxis-tick-labels`, fora de `.recharts-yAxis`.
+
+---
+
 # Passagem: leaf B, desenho novo ASSINADO, loop ainda não rodado (worker parou a 192k de contexto)
 
 Feito, no branch local `leaf-b-finops-5` (não enviado):
