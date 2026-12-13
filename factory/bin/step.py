@@ -65,6 +65,9 @@ def judge(slug, base=None):
               f"e revise {scope}. Os gates já passaram; procure o que eles não pegam: "
               "asserções vazias ou que não provam o critério, código que só satisfaz o teste, contagem dupla, vazamento de segredo, leitura fora das raízes, desvio do CONTRACT. "
               "Se o spec tiver uma 'Lista fechada de propriedades', julgue contra ela: refute se alguma propriedade não for provada, citando o número; uma lacuna real fora da lista também refuta e deve começar com LACUNA-NOVA. REFUTED somente para defeito que, no uso real deste painel local de um único usuário, produz número ou arquitetura errados, vaza segredo, perde dados, abre acesso indevido ou faz um eval passar sem provar o critério. Bordas que exigem adulteração proposital dos próprios arquivos de teste vão como observação, com UPHELD. No máximo 6 achados, cada um com arquivo:linha. Ignore estilo.\n\n" + changed[:6000])
+    crit = ROOT / "factory" / "criteria.json"  # critério do dono por tarefa; sem entrada vale o prompt acima
+    if crit.exists() and (override := json.loads(crit.read_text()).get(slug)):
+        prompt = prompt.replace("\n\n" + changed[:6000], "") + "\n\n" + override + "\n\n" + changed[:6000]
     out = STATE / f"{slug}.verdict.json"
     out.unlink(missing_ok=True)
     try:
