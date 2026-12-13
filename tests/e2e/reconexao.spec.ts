@@ -478,11 +478,17 @@ test("F1 projeto chamado Todos não se confunde com a opção sem filtro", async
   await page.route(/\/api\/runs$/, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    await route.fulfill({ response, json: { ...body, runs: [...body.runs, { ...body.runs[0], project: "Todos" }] } });
+    await route.fulfill({ response, json: { ...body, runs: [...body.runs, ...["Todos", "Todos ", "Todos (projeto)"].map((project) => ({ ...body.runs[0], project }))] } });
   });
   await openFinops(page, app);
   await expect(select(page).locator('option[value=""]')).toHaveText("Todos");
   await expect(select(page).locator('option[value="Todos"]')).toHaveText("Todos (projeto)");
+  const shown = (await select(page).locator("option").allTextContents()).map((t) => t.replace(/\s+/g, " ").trim());
+  expect(new Set(shown).size).toBe(shown.length);
+  const asked = page.waitForRequest((r) => FINOPS.test(r.url()));
+  await select(page).selectOption({ value: "Todos " });
+  expect(new URL((await asked).url()).searchParams.get("project")).toBe("Todos ");
+  await expect(loadedAt(page)).toBeVisible(); // sem rota pendente quando o servidor cai
 });
 
 test("intervalo que cruza anos leva o ano no rótulo; no mesmo ano não", async ({ page, start }) => {

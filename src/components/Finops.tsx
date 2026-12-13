@@ -19,8 +19,18 @@ const SERIES = [["input", "#2a78d6"], ["output", "#eb6834"], ["cache_write", "#1
 const BILLING: Record<string, string> = { subscription: "Assinatura", api: "API", unknown: "Desconhecido" };
 
 const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : `${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`);
-// "Todos" é o rótulo de "sem filtro": projeto com esse nome (ou com o nome já sufixado) ganha o sufixo, e nenhum repete o outro
-const projectLabel = (p: string) => (/^Todos( \(projeto\))*$/.test(p.replace(/\s+/g, " ").trim()) ? `${p} (projeto)` : p);
+/** Rótulo de cada projeto como o HTML o mostra: nunca "Todos" (a opção sem filtro) nem igual ao de outro. */
+function projectLabels(projects: string[]) {
+  const used = new Set(["Todos"]);
+  return projects.map((p) => {
+    const name = p.replace(/\s+/g, " ").trim() || "(sem nome)";
+    let label = name === "Todos" ? "Todos (projeto)" : name;
+    for (let n = 2; used.has(label); n++) label = `${name} (${n})`;
+    used.add(label);
+    return [p, label] as const;
+  });
+}
+
 const chartNumber = (m: Metric, field: string) => {
   if (field === "usd") return m.nanoUsd === null ? null : m.nanoUsd / 1e9;
   const t = m.tokens;
@@ -178,9 +188,9 @@ export function Finops() {
           Projeto{" "}
           <select data-testid="finops-project" value={project} onChange={(e) => setQuery({ period, ...dates, ...(e.target.value ? { project: e.target.value } : {}) })}>
             <option value="">Todos</option>
-            {projects.map((p) => (
+            {projectLabels(projects).map(([p, label]) => (
               <option key={p} value={p}>
-                {projectLabel(p)}
+                {label}
               </option>
             ))}
           </select>
