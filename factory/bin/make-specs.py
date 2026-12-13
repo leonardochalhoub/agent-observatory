@@ -189,7 +189,8 @@ TASKS = [
    "P3 o rótulo fixo '6 meses' (exigido pelo E-PT) é reconhecido: antes, a remoção das palavras sem dígito levava 'meses' e sobrava '6'. "
    "P4 categoria ausente numa chamada (msg_d2) não produz NaN nos totais do gabarito, que o filtro de tokens descartaria em silêncio. "
    "P5 início, fim e duração aceitam só linhas cujo horário explica o valor. "
-   "P6 a janela de procedência não pode ter data-metric próprio, que escaparia da varredura e da conferência"},
+   "P6 a janela de procedência não pode ter data-metric próprio, que escaparia da varredura e da conferência, nem na própria raiz. "
+   "P7 toda métrica visível no grafo (inclusive as do cabeçalho da execução) e no painel de detalhe inteiro é clicada e tem a fonte conferida"},
   [("eval_1","B-1","npm run typecheck && npx playwright test tests/e2e/procedencia.spec.ts --list")]),
  ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v6"], "Construir as telas: execuções (lista, grafo, cards, cartão do agente, painel, linha do tempo, ao vivo), FinOps e ingestão",
   ["src/app/","src/components/","src/server/metrics.ts","src/server/adapters/claude-code.ts"],
