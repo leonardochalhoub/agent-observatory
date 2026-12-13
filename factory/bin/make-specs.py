@@ -174,7 +174,14 @@ TASKS = [
   ["next.config.ts","src/middleware.ts","src/app/api/","src/app/layout.tsx","src/app/finops/","src/app/ingestao/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts","tests/unit/watch.spec.ts"],
   {"B-1":"GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam. As páginas /finops e /ingestao são provisórias (a tela é de finops-docs). E-DOC é provado em finops-docs. Lacunas novas do juiz, provadas em tests/unit/watch.spec.ts: S1 mudança só do Orca que altera o grafo avisa as execuções ligadas; S2 a CLI do Orca lenta ou travada não atrasa o aviso de linha nova (até 3 s)"},
   [("eval_1","B-1","npm run build && npx vitest run --exclude '**/docs.spec.ts'")]),
- ("tela-execucoes", "L", ["servidor","evals-e2e-v5"], "Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo",
+ ("servidor-v2", "XS", ["nucleo-dados-v7"], "Duas provas restantes do servidor (substitui servidor, esgotada)",
+  ["next.config.ts","src/middleware.ts","src/app/api/","src/app/layout.tsx","src/app/finops/","src/app/ingestao/","src/server/watch.ts","src/server/runtime.ts","src/instrumentation.ts","tests/unit/watch.spec.ts"],
+  {"B-1":"Lista fechada de propriedades, provada em tests/unit/watch.spec.ts: "
+   "T1 mudança só do Orca que cria uma aresta avisa exatamente as execuções ligadas: a aresta está no banco no instante do aviso e uma execução sem relação não é avisada. "
+   "T2 com a CLI do Orca travada e comprovadamente em execução, a linha nova é avisada em até 3 s nos intervalos de produção, e a chamada já está no banco no instante do aviso. "
+   "O restante do servidor (guarda, CSP, rotas, SSE, somente leitura, vazamento) já foi revisado nos três passes anteriores; refute sobre ele só por regressão"},
+  [("eval_1","B-1","npm run build && npx vitest run --exclude '**/docs.spec.ts'")]),
+ ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v5"], "Construir a tela de execuções: lista, grafo, cards, cartão do agente, painel, linha do tempo e ao vivo",
   ["src/app/","src/components/"],
   {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e da tela de execuções rodam THEN passam"},
   [("eval_1","B-1","npm run typecheck && npm run build && npx playwright test --grep-invert 'E-FIN|E-DOC'")]),
