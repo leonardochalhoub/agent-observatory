@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261213-grafo-layout@5599d9a921b0",
+    "epoch": "T-20261213-grafo-layout@1672e9980c77",
     "grants": [
       {
         "capability": "fs.read",
@@ -293,7 +293,7 @@
     "id": "T-20261213-grafo-layout",
     "spec_ref": {
       "path": "cvg/tasks/T-20261213-grafo-layout.md",
-      "sha256": "5599d9a921b0346e9e4b3f1641de7e9557732dc5ff8cd8221ea1f8dbd355616b"
+      "sha256": "1672e9980c77c628f78118a65b30d76f5a23d7504e45d32d1cd9475c7d382341"
     }
   },
   "topology": {
