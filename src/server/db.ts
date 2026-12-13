@@ -48,11 +48,8 @@ CREATE TABLE IF NOT EXISTS ingest_issue (
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
-// banco da versão 1: a Fábrica é relida inteira (julgamento) e o início igual ao fim, que era inventado, sai antes
-const FROM_V1 = `
-UPDATE run SET started_at = NULL, start_path = NULL, start_line = NULL, start_read_at = NULL WHERE source = 'fabrica' AND started_at = ended_at;
-DELETE FROM cursor WHERE path LIKE '%runs.jsonl' AND path LIKE '%factory%';
-`;
+// banco da versão 1: o cursor da Fábrica deixa de valer e o arquivo é relido como reescrito (julgamento e início)
+const FROM_V1 = "UPDATE cursor SET size = -1, tail = '' WHERE path LIKE '%factory%runs.jsonl'";
 
 export interface Db {
   raw: DatabaseSync;

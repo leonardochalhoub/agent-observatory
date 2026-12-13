@@ -54,10 +54,10 @@ test("juiz-ledger: banco já ingerido ganha o julgamento e perde o início inven
   const dir = tmp();
   const repo = join(dir, "repo");
   const row = { task_id: "T-20261212-velha", executor: "claude", judge: "codex", verify: "UPHELD" };
-  writeLines(join(repo, "factory", "runs.jsonl"), [{ ...row, ts, duration_s: 30 }, { ...row, task_id: "T-20261212-sem", ts }]);
+  writeLines(join(repo, "factory", "runs.jsonl"), [{ ...row, ts, duration_s: 30 }, { ...row, task_id: "T-20261212-sem", ts }, { ...row, task_id: "T-20261212-zero", ts, wall_s: 0 }]);
   const { db, cfg, dbPath } = await ingest(config(dir, { factory_repos: [repo] }));
   // o banco como a versão anterior o deixava
-  db.raw.exec("DROP TABLE judgment; UPDATE run SET started_at = ended_at; PRAGMA user_version = 1");
+  db.raw.exec("DROP TABLE judgment; UPDATE run SET started_at = ended_at, start_path = end_path, start_line = end_line; PRAGMA user_version = 1");
   db.close();
   const old = openDb(dbPath, { readOnly: true });
   const any = listRuns(old)[0]!;
@@ -68,5 +68,6 @@ test("juiz-ledger: banco já ingerido ganha o julgamento e perde o início inven
   const judge = (task: string) => listRuns(next).find((r) => r.taskId === task && r.role === "judge")!;
   expect([judge("T-20261212-velha").judgment?.verdict, judge("T-20261212-velha").startedAt]).toEqual(["UPHELD", "2026-12-12T09:59:30.000Z"]);
   expect([judge("T-20261212-sem").judgment?.verdict, judge("T-20261212-sem").startedAt]).toEqual(["UPHELD", null]);
+  expect(judge("T-20261212-zero").startedAt).toBe(ts);
   next.close();
 });
