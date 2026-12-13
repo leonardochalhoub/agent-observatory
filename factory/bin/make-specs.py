@@ -203,7 +203,13 @@ TASKS = [
    "(chamada sem preço não quebra o gabarito; número de eixo de gráfico fora da varredura; rótulo fixo '6 meses' reconhecido) "
    "e nada mais frouxo que a v5. O resto é observação registrada"},
   [("eval_1","B-1","npm run typecheck && npx playwright test tests/e2e/procedencia.spec.ts --list")]),
- ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v11"], "Construir as telas: execuções (lista, grafo, cards, cartão do agente, painel, linha do tempo, ao vivo), FinOps e ingestão",
+ ("evals-e2e-v12", "XS", ["evals-e2e-v5"], "E-PROV sem os três defeitos da v5, sem afrouxar (critério A do dono; substitui evals-e2e-v11, esgotada)",
+  ["tests/e2e/procedencia.spec.ts"],
+  {"B-1":"Critério do dono (2026-12-13, factory/criteria.json), em tests/e2e/procedencia.spec.ts: os 3 defeitos da v5 corrigidos "
+   "(chamada sem preço não quebra o gabarito; número de eixo de gráfico fora da varredura; o rótulo fixo '6 meses' reconhecido SÓ na pílula do filtro de período do FinOps) "
+   "e nada mais frouxo que a v5 (os mínimos de métricas da v5 continuam nos seletores da v5). O resto é observação registrada"},
+  [("eval_1","B-1","npm run typecheck && npx playwright test tests/e2e/procedencia.spec.ts --list")]),
+ ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v12"], "Construir as telas: execuções (lista, grafo, cards, cartão do agente, painel, linha do tempo, ao vivo), FinOps e ingestão",
   ["src/app/","src/components/","src/server/metrics.ts","src/server/adapters/claude-code.ts"],
   {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e rodam (menos o da documentação) THEN passam"},
   [("eval_1","B-1","npm run typecheck && npm run build && npx vitest run --exclude '**/docs.spec.ts' && npx playwright test --grep-invert 'E-DOC'")]),
