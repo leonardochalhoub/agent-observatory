@@ -12,7 +12,7 @@ describe("layoutGraph: dataset dourado", () => {
     expect(new Set(nodes.map((n) => n.id)).size).toBe(nodes.length);
     expect(new Set(nodes.map((n) => `${n.x},${n.y}`)).size).toBe(nodes.length);
     for (const a of nodes) for (const b of nodes) expect(Math.sign(a.y - b.y)).toBe(Math.sign(a.layer - b.layer));
-    expect(edges.filter((e) => e.kind === "evaluation").map((e) => [e.from, e.to, e.judged])).toEqual(expectations.judgeEdges);
+    expect(edges.filter((e) => e.kind === "evaluation").map((e: any) => [e.from, e.to, e.judged])).toEqual(expectations.judgeEdges);
     // as demais arestas passam inteiras; nenhuma outra toca um juiz
     const judges = new Set(inputs.nodes.filter((n: any) => n.role === "judge").map((n: any) => n.id));
     expect(edges.filter((e) => e.kind !== "evaluation")).toEqual(inputs.edges.filter((e: any) => !judges.has(e.from) && !judges.has(e.to)));
