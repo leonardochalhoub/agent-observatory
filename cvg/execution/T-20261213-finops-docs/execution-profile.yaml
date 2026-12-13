@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261213-finops-docs@050502132977",
+    "epoch": "T-20261213-finops-docs@47b79feb0381",
     "grants": [
       {
         "capability": "fs.read",
@@ -29,6 +29,7 @@
         "granted": true,
         "phase": "implement",
         "scope": [
+          ".gitignore",
           "README.md"
         ]
       },
@@ -51,6 +52,7 @@
         "granted": true,
         "phase": "settle",
         "scope": [
+          ".gitignore",
           "README.md"
         ]
       },
@@ -293,7 +295,7 @@
     "id": "T-20261213-finops-docs",
     "spec_ref": {
       "path": "cvg/tasks/T-20261213-finops-docs.md",
-      "sha256": "05050213297719f24ca4398c97d90c125da194bc04bd629397e5f3ad16d55d1a"
+      "sha256": "47b79feb03815f2b91ac88ebb92b372da018789b4b36b3972fd3edaf5378e18b"
     }
   },
   "topology": {

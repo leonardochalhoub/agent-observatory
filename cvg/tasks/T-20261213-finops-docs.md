@@ -12,6 +12,7 @@ depends_on: [T-20261213-tela-a-servidor]
 supersedes: (none)
 touches_paths:
   - README.md
+  - .gitignore
 creates_paths: []
 source_note: "Ordem 28. Aprovado pelo dono em 2026-12-12."
 created: 2026-12-13T16:00:00Z
@@ -28,12 +29,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T16:10:31Z
+signed_off_at: 2026-12-13T16:13:21Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:c7c2a11b9e6338a98cbdd08c64372b4b0289d09d24c09ce6cb3706da3e970bf7
+signed_off_sig: hmac-sha256-v3:705d1b9b:a19354cf79121d26e0737a6867a3a52fa133f20f96bdff3ac725fa650e9be439
 ---
 
 # "README: como rodar e o que falta antes de deploy"
@@ -56,7 +57,7 @@ Leia `package.json`, `config/observatory.json`, `scripts/` e `src/app/`. Documen
 
 ## Behavior
 
-- **B-1** — Regra estrita do dono: afirmação que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este leaf muda só README.md. O README tem a seção 'Como rodar' (instalar, `npm run ingest`, `npm run build`, `npm run start`, `npm run dev`, `npm test`, `npm run e2e`, `npm run reconcile`, o que config/observatory.json aponta, escuta só em 127.0.0.1) e a seção 'Antes de qualquer deploy' (não há autenticação; os dados são transcripts locais). Todo comando, caminho, porta e variável citados existem no repositório e fazem o que o texto diz. Valores em dólar são descritos como estimativa em equivalente de API, não cobrança. O estado das telas é dito como é nesta árvore: /finops e /ingestao são provisórias e as telas de execuções não estão nela. E-DOC (tests/unit/docs.spec.ts) passa sem mudar o teste.
+- **B-1** — Regra estrita do dono: afirmação que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este leaf muda só README.md e .gitignore (que passa a ignorar também os arquivos auxiliares do SQLite, como *.db-wal e *.db-shm, sem deixar de ignorar o que já ignora). O README tem a seção 'Como rodar' (instalar, `npm run ingest`, `npm run build`, `npm run start`, `npm run dev`, `npm test`, `npm run e2e`, `npm run reconcile`, o que config/observatory.json aponta, escuta só em 127.0.0.1) e a seção 'Antes de qualquer deploy' (não há autenticação; os dados são transcripts locais). Todo comando, caminho, porta e variável citados existem no repositório e fazem o que o texto diz. Valores em dólar são descritos como estimativa em equivalente de API, não cobrança. O estado das telas é dito como é nesta árvore: /finops e /ingestao são provisórias e as telas de execuções não estão nela. E-DOC (tests/unit/docs.spec.ts) passa sem mudar o teste.
 
 ---
 

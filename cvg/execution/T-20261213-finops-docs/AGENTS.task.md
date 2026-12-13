@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261213-finops-docs.md`
 - **Contract:** `cvg/execution/T-20261213-finops-docs/execution-profile.yaml`
-- **Epoch:** `T-20261213-finops-docs@050502132977`
+- **Epoch:** `T-20261213-finops-docs@47b79feb0381`
 
 ## Goal
 
@@ -12,6 +12,7 @@ README com como rodar o painel e o que é obrigatório antes de qualquer deploy.
 
 ## You may write ONLY these paths
 
+- `.gitignore`
 - `README.md`
 
 **Never touch:**
