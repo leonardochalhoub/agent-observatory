@@ -136,6 +136,12 @@ class Hook(Base):
         for tool in ("Write", "Edit", "Read", "Bash", "Skill", "SendMessage", "AskUserQuestion", "TaskCreate"):
             self.assertNotIn("permissionDecision", self.hook(250000, tool=tool, prev=249000), tool)
 
+    def test_compaction_counts_as_the_previous_measurement(self):
+        boundary = {"type": "system", "subtype": "compact_boundary", "compactMetadata": {"postTokens": 24000}}
+        payload = {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {},
+                   "transcript_path": str(self.transcript(call(165000, "a"), boundary, call(166000, "b")))}
+        self.assertIn("additionalContext", self.send(json.dumps(payload)))
+
     def test_first_call_above_warn_is_a_crossing(self):
         payload = {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {},
                    "transcript_path": str(self.transcript(call(165000, "a")))}
@@ -158,8 +164,11 @@ class Hook(Base):
         for stdin in ("", "lixo", "[]", "{}", json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Agent",
                       "transcript_path": "/nao/existe"}), json.dumps({"transcript_path": 5})):
             self.assertEqual(self.send(stdin), {}, stdin)
-        for tool in (5, None, ["Agent"], {"a": 1}):
-            self.assertNotIn("permissionDecision", self.hook(210000, tool=tool), tool)
+        transcript = str(self.transcript(call(210000, "a")))
+        base = {"hook_event_name": "PreToolUse", "transcript_path": transcript, "tool_input": {}}
+        self.assertEqual(self.send(json.dumps(base)), {})
+        for tool in (5, None, "", ["Agent"], {"a": 1}):
+            self.assertEqual(self.send(json.dumps({**base, "tool_name": tool})), {}, tool)
 
 
 if __name__ == "__main__":
