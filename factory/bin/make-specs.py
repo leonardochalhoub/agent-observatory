@@ -181,7 +181,7 @@ TASKS = [
    "T2 com a CLI do Orca travada e comprovadamente em execução, a linha nova é avisada em até 3 s nos intervalos de produção, e a chamada já está no banco no instante do aviso. "
    "O restante do servidor (guarda, CSP, rotas, SSE, somente leitura, vazamento) já foi revisado nos três passes anteriores; refute sobre ele só por regressão"},
   [("eval_1","B-1","npm run build && npx vitest run --exclude '**/docs.spec.ts'")]),
- ("evals-e2e-v8", "XS", ["evals-e2e-v5"], "E-PROV sem os três defeitos da v5 e com as lacunas do juiz (substitui evals-e2e-v7, esgotada)",
+ ("evals-e2e-v9", "XS", ["evals-e2e-v5"], "E-PROV sem os três defeitos da v5 e com as lacunas do juiz (substitui evals-e2e-v8, esgotada)",
   ["tests/e2e/procedencia.spec.ts"],
   {"B-1":"Lista fechada de propriedades, todas em tests/e2e/procedencia.spec.ts, sem afrouxar o que o E-PROV exige da tela: "
    "P1 chamada de modelo sem preço (claude-fake-9 das fixtures) entra no gabarito sem quebrar o cálculo (antes: TypeError em aggregate, para qualquer implementação). "
@@ -195,7 +195,7 @@ TASKS = [
    "P9 o número bate com o gabarito inteiro das chamadas (maior valor por categoria de TODAS as repetições) e também com o recalculado só pelas linhas apontadas. "
    "P10 o percurso só congela a contagem de métricas depois de os dados chegarem (resposta de /api/runs/:id e contagem estável) e confere no fim que nenhuma métrica apareceu depois na própria tela percorrida, sem recarregá-la. A tolerância a valor de uma chamada só vale dentro do conteúdo da aba Entrada e saída: cabeçalho, linha do tempo e tabela são exatos"},
   [("eval_1","B-1","npm run typecheck && npx playwright test tests/e2e/procedencia.spec.ts --list")]),
- ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v8"], "Construir as telas: execuções (lista, grafo, cards, cartão do agente, painel, linha do tempo, ao vivo), FinOps e ingestão",
+ ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v9"], "Construir as telas: execuções (lista, grafo, cards, cartão do agente, painel, linha do tempo, ao vivo), FinOps e ingestão",
   ["src/app/","src/components/","src/server/metrics.ts","src/server/adapters/claude-code.ts"],
   {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e rodam (menos o da documentação) THEN passam"},
   [("eval_1","B-1","npm run typecheck && npm run build && npx vitest run --exclude '**/docs.spec.ts' && npx playwright test --grep-invert 'E-DOC'")]),
