@@ -1,4 +1,5 @@
-// provisória: a tela é da tarefa finops-docs
+import { Finops } from "@/components/Finops";
+
 export default function Page() {
-  return <main><h1>FinOps</h1></main>
+  return <Finops />;
 }

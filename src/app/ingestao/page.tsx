@@ -1,4 +1,5 @@
-// provisória: a tela é da tarefa finops-docs
+import { Ingest } from "@/components/Ingest";
+
 export default function Page() {
-  return <main><h1>Ingestão</h1></main>
+  return <Ingest />;
 }
