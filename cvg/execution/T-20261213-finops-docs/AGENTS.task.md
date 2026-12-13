@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261213-finops-docs.md`
 - **Contract:** `cvg/execution/T-20261213-finops-docs/execution-profile.yaml`
-- **Epoch:** `T-20261213-finops-docs@47b79feb0381`
+- **Epoch:** `T-20261213-finops-docs@3671d8a30155`
 
 ## Goal
 

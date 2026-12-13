@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261213-finops-docs@47b79feb0381",
+    "epoch": "T-20261213-finops-docs@3671d8a30155",
     "grants": [
       {
         "capability": "fs.read",
@@ -295,7 +295,7 @@
     "id": "T-20261213-finops-docs",
     "spec_ref": {
       "path": "cvg/tasks/T-20261213-finops-docs.md",
-      "sha256": "47b79feb03815f2b91ac88ebb92b372da018789b4b36b3972fd3edaf5378e18b"
+      "sha256": "3671d8a301553e57478da6a9dafb46335c06d7b2cff124ac449e4a0a067afaf5"
     }
   },
   "topology": {

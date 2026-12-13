@@ -29,12 +29,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T16:13:21Z
+signed_off_at: 2026-12-13T16:15:32Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:a19354cf79121d26e0737a6867a3a52fa133f20f96bdff3ac725fa650e9be439
+signed_off_sig: hmac-sha256-v3:705d1b9b:1eb6e3906fdba2bd02dc5c6edc6d99728604f9c6dcd321c0a3350b18cf23f4bd
 ---
 
 # "README: como rodar e o que falta antes de deploy"
@@ -57,7 +57,7 @@ Leia `package.json`, `config/observatory.json`, `scripts/` e `src/app/`. Documen
 
 ## Behavior
 
-- **B-1** — Regra estrita do dono: afirmação que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este leaf muda só README.md e .gitignore (que passa a ignorar também os arquivos auxiliares do SQLite, como *.db-wal e *.db-shm, sem deixar de ignorar o que já ignora). O README tem a seção 'Como rodar' (instalar, `npm run ingest`, `npm run build`, `npm run start`, `npm run dev`, `npm test`, `npm run e2e`, `npm run reconcile`, o que config/observatory.json aponta, escuta só em 127.0.0.1) e a seção 'Antes de qualquer deploy' (não há autenticação; os dados são transcripts locais). Todo comando, caminho, porta e variável citados existem no repositório e fazem o que o texto diz. Valores em dólar são descritos como estimativa em equivalente de API, não cobrança. O estado das telas é dito como é nesta árvore: /finops e /ingestao são provisórias e as telas de execuções não estão nela. E-DOC (tests/unit/docs.spec.ts) passa sem mudar o teste.
+- **B-1** — Regra estrita do dono: afirmação que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este leaf muda só README.md e .gitignore (que passa a ignorar também os arquivos auxiliares do SQLite, como *.db-wal e *.db-shm, sem deixar de ignorar o que já ignora). O README tem a seção 'Como rodar' (instalar, `npm run ingest`, `npm run build`, `npm run start`, `npm run dev`, `npm test`, `npm run e2e`, `npm run reconcile`, o que config/observatory.json aponta, escuta só em 127.0.0.1) e a seção 'Antes de qualquer deploy' (não há autenticação; os dados são transcripts locais). Todo comando, caminho, porta e variável citados existem no repositório e fazem o que o texto diz. Valores em dólar são descritos como estimativa em equivalente de API, não cobrança. O estado das telas é dito como é nesta árvore: /finops e /ingestao são provisórias e as telas de execuções não estão nela. O texto de `npm run reconcile` diz exatamente o que decide o código de saída (só divergências com o segundo leitor), que TODAS as comparações externas (cost-state do Claude Code e state_5 do Codex, este pelo campo codex_state da configuração) vão só para o relatório e que sair com 0 não confirma valores nem custos. E-DOC (tests/unit/docs.spec.ts) passa sem mudar o teste.
 
 ---
 
@@ -67,7 +67,7 @@ Leia `package.json`, `config/observatory.json`, `scripts/` e `src/app/`. Documen
 # eval_1: B-1
 # task-spec:allow-existence-only (o produto é um documento; o juiz confere o texto)
 eval_1() {
-  ( cd "$(git rev-parse --show-toplevel)" && { [ -e node_modules ] || cp -al /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules 2>/dev/null || cp -a /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules; } && npx vitest run tests/unit/docs.spec.ts )
+  ( cd "$(git rev-parse --show-toplevel)" && { [ -e node_modules ] || cp -al /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules 2>/dev/null || cp -a /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules; } && grep -q 'state_5' README.md && npx vitest run tests/unit/docs.spec.ts )
 }
 ```
 
