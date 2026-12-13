@@ -20,9 +20,17 @@ export function layoutGraph(root: number, input: LayoutInput[], links: LayoutEdg
       for (const e of work) if (e.kind === "spawn" && e.from === from && !layer.has(e.to)) layer.set(e.to, depth + 1);
   };
   if (agents.has(root)) place(root, 1);
-  for (let e; (e = work.find((x) => layer.has(x.from) && !layer.has(x.to))); ) place(e.to, layer.get(e.from)! + 1);
-  // sem caminho a partir do supervisor: continua sendo um agente, fica com os workers
-  for (const id of agents) if (!layer.has(id)) layer.set(id, 2);
+  for (;;) {
+    const e = work.find((x) => layer.has(x.from) && !layer.has(x.to));
+    if (e) {
+      place(e.to, layer.get(e.from)! + 1);
+      continue;
+    }
+    // sem caminho a partir do supervisor: o topo do pedaço solto fica com os workers, e os dele abaixo
+    const loose = [...agents].filter((id) => !layer.has(id));
+    if (!loose.length) break;
+    place(loose.find((id) => !work.some((x) => x.to === id && !layer.has(x.from))) ?? loose[0]!, 2);
+  }
 
   const evaluations: (LayoutEdge & { judged?: number })[] = [];
   if (agents.has(root))
