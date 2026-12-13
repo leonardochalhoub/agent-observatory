@@ -58,3 +58,13 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **Regra proposta:** eval de Playwright em Task-Spec leva `--max-failures`; uma assinatura por vez, em background.
 
 **Decisão do dono (2026-12-13):** reprovação cuja causa não é o código (arquivo de plugin, juiz indisponível, erro do harness) não conta como reprovação nem pede nova pergunta: registra-se e corrige-se a causa. Correção: `.claude/agents/` no `.gitignore` e a pasta é removida antes do aceite.
+
+## 12. Spec que só lista os achados vira reprovação por "fora do escopo"
+**O que houve:** o `verify-work.py` mostra ao juiz só o `Behavior`. Os leaves listavam apenas as propriedades P*, e o leaf A foi reprovado por uma mudança necessária a outro eval (adapter, E-HISTUI).
+**Evidência:** linhas do run `tela-a-servidor` em `factory/runs.jsonl`.
+**Regra proposta:** o `Behavior` de um leaf descreve todo o escopo do diff, e cada mudança fica no leaf cuja propriedade ou eval ela atende.
+
+## 13. Estado de falha testado só no caminho curto
+**O que houve:** o aviso de dados desatualizados passou no teste, mas some quando outro aviso SSE chega durante a falha; o teste não enviava esse segundo aviso.
+**Evidência:** segunda linha do run `tela-b-finops`.
+**Regra proposta:** teste de estado de falha repete o gatilho (novo aviso, novo clique, fechar) enquanto a falha continua e exige que o estado se mantenha.

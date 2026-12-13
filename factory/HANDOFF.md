@@ -25,18 +25,19 @@ Achados abertos, todos com gates verdes:
 
 Código não aceito: stash `painel-v1-tela-v2-passe2-task_684dab6328cf` (`git stash apply 46378462895f54413cd4e226caebed25424d0d59`; não apagar). E2e sem `E-DOC`: 30/30.
 
-## Rodada extra (opção A): parada no leaf A
+## Rodada extra (opção A)
 
-A tela (23 arquivos) foi dividida em três leaves em `cvg/tasks/` por causa da cerca de 12. Testes dos cinco achados escritos e vistos falhar sem a correção (P8 com `data.ts` sabotado para buscar só no erro). Base com código e testes: branch local `wip-tela`.
+A tela foi dividida em três leaves (`cvg/tasks/`) por causa da cerca de 12. Regra do dono: reprovação sem causa no código (plugin, juiz fora, harness) não conta; por código, máximo 2.
 
-- `tela-a-servidor` (P1, P2, P7, P9): gates verdes na 2ª tentativa; juiz REFUTED só por `.claude/agents/README.md` do plugin. Código do executor no branch local `loop/T-20261213-tela-a-servidor-1104159` (não aceito, não enviado).
-- `tela-b-finops` (P4, P8, P9 na tela) e `tela-c-execucoes` (P3, P5, P6, P7, Voltar): assinados, não julgados. O B nasce verde, então o `cvg loop` daria NO_OP: julgar com `cvg verify --judge codex --base <commit antes do wip>`.
+- `tela-a-servidor`: ACEITO (juiz UPHELD, `ACCEPTED=1`) e enviado.
+- `tela-b-finops`: PARADO, duas reprovações por código. Aberto: em `src/components/data.ts`, um novo aviso durante a falha apaga o aviso de dados desatualizados antes de a busca voltar. Código do executor no branch local `loop/T-20261213-tela-b-finops-1289335` (não aceito).
+- `tela-c-execucoes`: assinado, não julgado; depende do B. Base no branch local `wip-tela`; o adapter do Claude (pensamento vazio) agora é deste leaf.
 
-Decisão pendente do dono: autorizar novo julgamento com `.claude/agents/` ignorado.
+Decisão pendente do dono sobre o leaf B.
 
 ## Falta
 
-1. Decisão do dono sobre `tela-execucoes-v2`.
+1. Decisão do dono sobre `tela-b-finops`; depois `tela-c-execucoes`.
 2. `finops-docs` (README e `E-DOC`), depois a conferência local com dados reais.
 3. Conduzir pelo `cvg`: funciona com `CVG_HOME=~/caixa-forte-app/.agents` (só leitura); falta `cvg init` neste repo.
 
