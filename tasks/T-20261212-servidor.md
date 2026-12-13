@@ -20,9 +20,10 @@ touches_paths:
   - src/server/watch.ts
   - src/server/runtime.ts
   - src/instrumentation.ts
+  - tests/unit/watch.spec.ts
 creates_paths: []
 source_note: "Ordem 22. Aprovado pelo dono em 2026-12-12."
-created: 2026-12-12T23:51:46Z
+created: 2026-12-12T23:58:30Z
 tags: [v1]
 owner: owner
 priority: P1
@@ -36,12 +37,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-12T23:54:14Z
+signed_off_at: 2026-12-13T00:01:06Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:e3961b4b4c7d8ae53bd8a81ef243e90b6940c23443c92374189e97b3dcac31e4
+signed_off_sig: hmac-sha256-v3:705d1b9b:cb52d44572bb980e19be140e6655354ecff12b2329d2e83c081984c0b91623d8
 ---
 
 # "Expor API, SSE, guarda de Host e Origin, CSP e observação de arquivos"
@@ -64,7 +65,7 @@ Leia antes: `.claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md`, `.claude/sdd/f
 
 ## Behavior
 
-- **B-1** — GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam. As páginas /finops e /ingestao são provisórias (a tela é de finops-docs). E-DOC é provado em finops-docs
+- **B-1** — GIVEN o servidor de produção sobre as fixtures WHEN os evals de integração rodam THEN guarda, cabeçalhos, escuta, caminhos, vazamento e somente leitura passam. As páginas /finops e /ingestao são provisórias (a tela é de finops-docs). E-DOC é provado em finops-docs. Lacunas novas do juiz, provadas em tests/unit/watch.spec.ts: S1 mudança só do Orca que altera o grafo avisa as execuções ligadas; S2 a CLI do Orca lenta ou travada não atrasa o aviso de linha nova (até 3 s)
 
 ---
 
