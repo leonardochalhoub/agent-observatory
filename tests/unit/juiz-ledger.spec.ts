@@ -59,6 +59,10 @@ test("juiz-ledger: banco já ingerido ganha o julgamento e perde o início inven
   // o banco como a versão anterior o deixava
   db.raw.exec("DROP TABLE judgment; UPDATE run SET started_at = ended_at; PRAGMA user_version = 1");
   db.close();
+  const old = openDb(dbPath, { readOnly: true });
+  const any = listRuns(old)[0]!;
+  expect([any.judgment, runDetail(old, any.id).run.judgment, runTree(old, any.id).nodes[0]!.judgment]).toEqual([null, null, null]);
+  old.close();
   const next = openDb(dbPath);
   await ingestAll(next, cfg);
   const judge = (task: string) => listRuns(next).find((r) => r.taskId === task && r.role === "judge")!;

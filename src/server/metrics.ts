@@ -170,6 +170,8 @@ function group<K, T = Call>(list: T[], key: (c: T) => K): Map<K, T[]> {
 }
 
 function judgments(db: Db): Map<number, Judgment> {
+  // somente leitura num banco ainda não migrado: sem a tabela, o julgamento é "não registrado"
+  if (!rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'judgment'").length) return new Map();
   return new Map(
     rows(db, "SELECT * FROM judgment").map((j) => [
       j.run_id as number,
