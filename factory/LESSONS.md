@@ -103,3 +103,8 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **O que houve:** o campo de projeto mostrava o texto novo enquanto totais, gráficos e fontes ainda eram do filtro anterior.
 **Evidência:** passe 6 do `tela-b-finops`.
 **Regra proposta:** a tabela de transições de tela com filtro inclui "editado e ainda não aplicado": o filtro aplicado aparece rotulado ou é aplicado na própria edição.
+
+## 21. Spec assinado sem rodar o eval contra um stub honesto
+**O que houve:** o leaf finops-docs liberava só o README, mas o E-DOC também exige `*.db-wal`/`*.db-shm` no `.gitignore`; o loop estagnou em duas tentativas sem julgamento.
+**Evidência:** primeiro loop do `finops-docs` de 2026-12-13 (`TASK_LOOP=STALLED`).
+**Regra proposta:** antes de assinar, rodar o eval contra um stub mínimo mostra todo arquivo que precisa entrar em `touches_paths`.
