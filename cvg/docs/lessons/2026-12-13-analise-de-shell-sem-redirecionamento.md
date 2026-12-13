@@ -3,3 +3,6 @@
 **O que houve:** o spec da trava listava os separadores de comando, mas não redirecionamentos nem palavras do shell; a implementação passou nos gates e deixava `codex exec< prompt.txt` passar aos 200k.
 **Evidência:** `cvg loop` do `trava-contexto` de 2026-12-13, passe 1, `CHECK_VERIFY=REFUTED` pelo codex.
 **Regra proposta:** eval de analisador de comando cobre redirecionamento colado e separado, heredoc, herestring, substituição e palavras do shell, nos dois sentidos (bloqueia e libera).
+
+**Passe 2 (mesmo leaf):** `usage` parcial virava medida 0, redirecionamento sem alvo era bloqueado e `agent_id` vazio caía no transcript do pai.
+**Regra proposta:** hook que falha aberto tem eval para cada entrada parcial (campo ausente, vazio, tipo errado) e o spec declara o que fica fora da gramática.

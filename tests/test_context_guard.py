@@ -58,6 +58,19 @@ class Measure(Base):
         noise = {"type": "attachment", "text": "ção" * 200000}
         self.assertEqual(self.measured(noise, call(150000, "a"), noise), 150000)
 
+    def test_partial_or_bad_usage_is_not_a_measurement(self):
+        for usage in ({}, {"input_tokens": 5}, None, "x",
+                      {"input_tokens": "1", "cache_read_input_tokens": 2, "cache_creation_input_tokens": 3},
+                      {"input_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}):
+            bad = call(1007, "z")
+            bad["message"]["usage"] = usage
+            self.assertEqual(self.measured(call(210000, "a"), bad), 210000, usage)
+
+    def test_compaction_without_post_tokens_is_unmeasurable(self):
+        boundary = {"type": "system", "subtype": "compact_boundary", "compactMetadata": {}}
+        r = self.run_script(str(self.transcript(call(276000, "a"), boundary)))
+        self.assertEqual((r.returncode, r.stdout), (1, ""))
+
     def test_unmeasurable_exits_1_silently(self):
         for path in (self.dir / "nao-existe.jsonl", self.transcript({"type": "user"})):
             r = self.run_script(str(path))
@@ -149,6 +162,24 @@ class Hook(Base):
                         "git log >cvg 2>&1"):
             self.assertNotIn("permissionDecision", self.bash(command), command)
 
+    def test_invalid_syntax_fails_open(self):
+        for command in ("codex exec >", "codex exec <", "codex exec > ; echo", "cvg loop 2>",
+                        "codex exec 'sem fim"):
+            self.assertNotIn("permissionDecision", self.bash(command), command)
+
+    def test_quotes_comments_and_continuations(self):
+        for command in (
+            "echo \"<<EOF\"\ncodex exec x",
+            "echo ok # don't\ncodex exec x",
+            "cvg \\\nloop --issue s.md",
+            "cat <<-EOF\n\ttexto\n\tEOF\ncodex exec x",
+            "orca worktree create --name n --agent=codex",
+            "orca terminal create --command=codex",
+        ):
+            self.assertEqual(self.bash(command).get("permissionDecision"), "deny", command)
+        for command in ("git status # ; cvg loop", "# codex exec x", "echo 'a\ncodex exec x'"):
+            self.assertNotIn("permissionDecision", self.bash(command), command)
+
     def test_never_blocks_save_commit_report(self):
         for command in (
             "git add factory/HANDOFF.md && git commit -m 'passagem: não rodei cvg loop'",
@@ -188,7 +219,8 @@ class Hook(Base):
                    "tool_name": "Agent", "tool_input": {}}
         self.assertEqual(self.send(json.dumps({**payload, "agent_id": "ab1"})), {})
         self.assertEqual(self.send(json.dumps({**payload, "agent_id": "cd2"}))["permissionDecision"], "deny")
-        self.assertEqual(self.send(json.dumps({**payload, "agent_id": "sumiu"})), {})
+        for agent in ("sumiu", "", None, 5):
+            self.assertEqual(self.send(json.dumps({**payload, "agent_id": agent})), {}, agent)
 
     def test_fails_open(self):
         for stdin in ("", "lixo", "[]", "{}", json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Agent",
