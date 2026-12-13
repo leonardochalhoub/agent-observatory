@@ -186,7 +186,10 @@ TASKS = [
   {"B-1":"Lista fechada de propriedades, todas em tests/e2e/procedencia.spec.ts, sem afrouxar o que o E-PROV exige da tela: "
    "P1 chamada de modelo sem preço (claude-fake-9 das fixtures) entra no gabarito sem quebrar o cálculo (antes: TypeError em aggregate, para qualquer implementação). "
    "P2 números de eixo de gráfico ficam fora da varredura: o innerText do Chrome inclui <text> de SVG sob display:none em <g> (mas não sob visibility:hidden), e o Recharts 3 desenha os rótulos em .recharts-cartesian-axis-tick-labels, fora de .recharts-cartesian-axis. Nada além de eixo pode deixar de ser varrido. "
-   "P3 o rótulo fixo '6 meses' (exigido pelo E-PT) é reconhecido: antes, a remoção das palavras sem dígito levava 'meses' e sobrava '6'"},
+   "P3 o rótulo fixo '6 meses' (exigido pelo E-PT) é reconhecido: antes, a remoção das palavras sem dígito levava 'meses' e sobrava '6'. "
+   "P4 categoria ausente numa chamada (msg_d2) não produz NaN nos totais do gabarito, que o filtro de tokens descartaria em silêncio. "
+   "P5 início, fim e duração aceitam só linhas cujo horário explica o valor. "
+   "P6 a janela de procedência não pode ter data-metric próprio, que escaparia da varredura e da conferência"},
   [("eval_1","B-1","npm run typecheck && npx playwright test tests/e2e/procedencia.spec.ts --list")]),
  ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v6"], "Construir as telas: execuções (lista, grafo, cards, cartão do agente, painel, linha do tempo, ao vivo), FinOps e ingestão",
   ["src/app/","src/components/","src/server/metrics.ts","src/server/adapters/claude-code.ts"],
