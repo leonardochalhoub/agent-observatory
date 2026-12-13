@@ -7,6 +7,18 @@ Painel local das arquiteturas e execuções de agentes.
 `hooks/context_guard.py` (só stdlib) mede o contexto pelo transcript
 (`input + cache read + cache write` da última chamada) e serve de hook.
 
+Vale só para supervisores e workers; sessão interativa (inclusive chat de bot)
+não recebe nada. Reconhecimento:
+
+- subagente: `agent_id` no payload do hook;
+- worker ou supervisor despachado: a primeira mensagem do transcript começa com
+  `You are working inside Orca` e contém `You are a dispatched worker`;
+- executor do `cvg loop`: começa com `You are executing ONE Converge task`.
+
+Na dúvida é sessão. Ficam sem cobertura: chat interativo que atua como
+supervisor de fábrica; worker iniciado fora desses caminhos; transcript novo sem
+o preâmbulo; juiz `codex`.
+
 - A partir de 160k avisa (a cada faixa de 10k; e em todo prompt novo).
 - A partir de 200k manda fazer a passagem (HANDOFF) e bloqueia as ferramentas
   `Agent`, `Task`, `Workflow`, `CronCreate` e `RemoteTrigger`.
