@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261213-tela-b-finops@e20d6a40ab24",
+    "epoch": "T-20261213-tela-b-finops@ec539288e000",
     "grants": [
       {
         "capability": "fs.read",
@@ -33,6 +33,7 @@
           "src/app/globals.css",
           "src/app/ingestao/page.tsx",
           "src/app/layout.tsx",
+          "src/components/Announcer.tsx",
           "src/components/Fields.tsx",
           "src/components/Finops.tsx",
           "src/components/Ingest.tsx",
@@ -40,6 +41,7 @@
           "src/components/ThemeButton.tsx",
           "src/components/data.ts",
           "src/components/format.ts",
+          "tests/e2e/procedencia.spec.ts",
           "tests/e2e/reconexao.spec.ts"
         ]
       },
@@ -66,6 +68,7 @@
           "src/app/globals.css",
           "src/app/ingestao/page.tsx",
           "src/app/layout.tsx",
+          "src/components/Announcer.tsx",
           "src/components/Fields.tsx",
           "src/components/Finops.tsx",
           "src/components/Ingest.tsx",
@@ -73,6 +76,7 @@
           "src/components/ThemeButton.tsx",
           "src/components/data.ts",
           "src/components/format.ts",
+          "tests/e2e/procedencia.spec.ts",
           "tests/e2e/reconexao.spec.ts"
         ]
       },
@@ -315,7 +319,7 @@
     "id": "T-20261213-tela-b-finops",
     "spec_ref": {
       "path": "cvg/tasks/T-20261213-tela-b-finops.md",
-      "sha256": "e20d6a40ab24b69d6a5d8abc9c865c5ba7a649107579dbfeb9675b799e5baf8c"
+      "sha256": "ec539288e0005ee99f467ffc1bf142609aff9a95aea5410df49aed9f8e7d8a42"
     }
   },
   "topology": {
