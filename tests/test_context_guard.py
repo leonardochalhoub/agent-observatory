@@ -17,6 +17,14 @@ def call(total, mid, **extra):
             "message": {"id": mid, "model": "claude-x", "usage": usage}, **extra}
 
 
+def said(text, **extra):
+    return {"type": "user", "isSidechain": False, "message": {"role": "user", "content": text}, **extra}
+
+
+ORCA = "You are working inside Orca, a multi-agent IDE. You are a dispatched worker.\nYour task ID is: t"
+CVG = "You are executing ONE Converge task under a signed contract.\n"
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -78,6 +86,30 @@ class Measure(Base):
 
 
 class Hook(Base):
+    def transcript(self, *lines, name="s.jsonl"):
+        if "subagents" not in name:
+            lines = (said(ORCA), *lines)  # papel de worker por padrão
+        return super().transcript(*lines, name=name)
+
+    def role_output(self, *head, total=250000, event="PreToolUse"):
+        path = Base.transcript(self, *head, call(total, "a"), name="r.jsonl")
+        return self.send(json.dumps({"hook_event_name": event, "transcript_path": str(path),
+                                     "tool_name": "Agent", "tool_input": {}}))
+
+    def test_interactive_session_gets_nothing(self):
+        for head in ((), (said("oi, abra um worker"),), (said("[Orca: you are in your first run]"),),
+                     (said("veja este texto: " + ORCA),), (said("You are working inside Orca, a multi-agent IDE."),),
+                     (said("oi"), said(ORCA)), (said("oi"), said(CVG))):
+            for event in ("PreToolUse", "UserPromptSubmit"):
+                self.assertEqual(self.role_output(*head, event=event), {}, head)
+
+    def test_dispatched_worker_and_cvg_executor_are_limited(self):
+        blocks = [{"type": "text", "text": ORCA}]
+        for head in ((said(ORCA),), (said(CVG),), (said(blocks),),
+                     ({"type": "attachment"}, said("aviso", isMeta=True), said(ORCA))):
+            self.assertIn("additionalContext", self.role_output(*head, total=160000), head)
+            self.assertEqual(self.role_output(*head, total=200000)["permissionDecision"], "deny", head)
+
     def hook(self, total, event="PreToolUse", tool="Read", tool_input=None, prev=None, **extra):
         lines = [call(prev if prev is not None else total, "p"), call(total, "q")]
         payload = {"hook_event_name": event, "transcript_path": str(self.transcript(*lines)),
@@ -155,6 +187,10 @@ class Hook(Base):
         self.transcript(call(210000, "c", isSidechain=True), name="sess/subagents/agent-cd2.jsonl")
         payload = {"hook_event_name": "PreToolUse", "transcript_path": str(parent),
                    "tool_name": "Agent", "tool_input": {}}
+        session = Base.transcript(self, said("oi"), call(250000, "a"), name="chat.jsonl")
+        self.transcript(call(210000, "c", isSidechain=True), name="chat/subagents/agent-cd2.jsonl")
+        self.assertEqual(self.send(json.dumps({**payload, "transcript_path": str(session),
+                                               "agent_id": "cd2"}))["permissionDecision"], "deny")
         self.assertEqual(self.send(json.dumps({**payload, "agent_id": "ab1"})), {})
         self.assertEqual(self.send(json.dumps({**payload, "agent_id": "cd2"}))["permissionDecision"], "deny")
         for agent in ("sumiu", "", None, 5):
