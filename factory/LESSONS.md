@@ -133,3 +133,7 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **O que houve:** o teste do eixo Y procurava as marcas dentro de `.recharts-yAxis`; no recharts 3 elas ficam em outra camada. O vermelho parecia esperado e gastou um loop (STALLED).
 **Evidência:** `Received: 0` marcas nas 2 tentativas; 3 passed só trocando o seletor.
 **Regra proposta:** antes de assinar ou rodar, ver o seletor novo achar elementos na tela atual ou num stub.
+
+## grafo-layout (2026-12-13)
+- Cortar a regra não pedida (posição por handoff) fechou a folha que estourou o teto.
+- O worktree do `cvg loop` não tem `node_modules`: com `TMPDIR` próprio, ligar `node_modules` nele, senão o eval fica vermelho e o loop estagna.
