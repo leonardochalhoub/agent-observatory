@@ -30,11 +30,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-13T22:57:48Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: converge-loop
+accepted_at: 2026-12-13T22:59:08Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:f589ae2dc36bff8c32ab2c196deea4156739332f763c4aa64b392bcc1de0b440
+accepted_tier: 1
+accepted_attempt_id: c8acef6b-2019-4597-8aaf-f80bad66c13c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f589ae2dc36bff8c32ab2c196deea4156739332f763c4aa64b392bcc1de0b440
+acceptance_record_digest: sha256:424d103215d49c028e00c40872fe3e612d907c74c0d38d498faecfbe64a8b6cf
 ---
 
 # "Layout puro do grafo"
