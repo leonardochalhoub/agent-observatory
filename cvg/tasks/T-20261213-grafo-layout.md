@@ -29,12 +29,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T22:52:07Z
+signed_off_at: 2026-12-13T22:55:08Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:e6e20705395300bbe8a8d4b93b4418b07f71885cecd28ff4e861f80fb209aa75
+signed_off_sig: hmac-sha256-v3:705d1b9b:63fed7760c39140520dc5deec5edf58eb78ba0e442eb1c87ed1daa181675dc7f
 ---
 
 # "Layout puro do grafo"
@@ -51,7 +51,7 @@ Função pura `layoutGraph(root, nodes, edges)`, sem tela. Pronto quando o Exit 
 
 ## Context
 
-Entrada é o formato de `runTree` (`src/server/metrics.ts`): nós com `id` e `role`, arestas `from`, `to`, `kind`. `root` é a execução aberta, que é o supervisor do trace. Juiz é o nó com `role === "judge"`.
+Entrada é o formato de `runTree` (`src/server/metrics.ts`): nós com `id` e `role`, arestas `from`, `to`, `kind`. `root` é a execução aberta, que é o supervisor do trace. O `kind` de entrada é só `spawn`, `handoff` ou `participated`; `evaluation` e `judged` existem só na saída. Juiz é o nó com `role === "judge"`.
 
 ---
 
