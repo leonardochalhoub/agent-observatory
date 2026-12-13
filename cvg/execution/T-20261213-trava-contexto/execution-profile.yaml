@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261213-trava-contexto@f775f3fd3ba8",
+    "epoch": "T-20261213-trava-contexto@e7581f248f3a",
     "grants": [
       {
         "capability": "fs.read",
@@ -295,7 +295,7 @@
     "id": "T-20261213-trava-contexto",
     "spec_ref": {
       "path": "cvg/tasks/T-20261213-trava-contexto.md",
-      "sha256": "f775f3fd3ba87d159bdd6a4fa7f792ce69fce9c30629eaaefc37888d720cc7e5"
+      "sha256": "e7581f248f3aeea8dcaab9dc3c6d3353301a0d58197b8c35d40372f80f9c8a68"
     }
   },
   "topology": {
