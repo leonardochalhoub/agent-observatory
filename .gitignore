@@ -3,6 +3,10 @@ node_modules/
 .env*
 *.db
 *.sqlite*
+# auxiliares do SQLite
+*.db-wal
+*.db-shm
+*.db-journal
 data/
 test-results/
 playwright-report/

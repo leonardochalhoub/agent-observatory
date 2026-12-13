@@ -30,11 +30,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-13T16:15:32Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: converge-loop
+accepted_at: 2026-12-13T16:17:23Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:1eb6e3906fdba2bd02dc5c6edc6d99728604f9c6dcd321c0a3350b18cf23f4bd
+accepted_tier: 1
+accepted_attempt_id: 9867cb2a-79bd-4c25-89d6-41a49c389deb
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:1eb6e3906fdba2bd02dc5c6edc6d99728604f9c6dcd321c0a3350b18cf23f4bd
+acceptance_record_digest: sha256:07068c284dd7f3aa2c931fc237ab5d38815c377d4eab32cbf2b43a187f67b652
 ---
 
 # "README: como rodar e o que falta antes de deploy"

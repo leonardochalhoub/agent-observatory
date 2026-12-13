@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-13T16:17:23Z",
+  "accepted_by": "converge-loop",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "9867cb2a-79bd-4c25-89d6-41a49c389deb",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:1eb6e3906fdba2bd02dc5c6edc6d99728604f9c6dcd321c0a3350b18cf23f4bd",
+    "base_commit": "585378a84b73a13a5c5a4b85fc16378d5fe04032",
+    "task_id": "T-20261213-finops-docs",
+    "task_revision_digest": "sha256:4014d3f8232a696b1c94c9015cd3834934ec2b301c8606d506f1e39f738592bd"
+  }
+}
