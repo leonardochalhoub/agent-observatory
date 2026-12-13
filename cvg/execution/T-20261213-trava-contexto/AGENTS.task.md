@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261213-trava-contexto.md`
 - **Contract:** `cvg/execution/T-20261213-trava-contexto/execution-profile.yaml`
-- **Epoch:** `T-20261213-trava-contexto@b35ce202af83`
+- **Epoch:** `T-20261213-trava-contexto@515c867b7bc1`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
