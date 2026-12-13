@@ -100,6 +100,7 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
     // reescrito ou movido: o que continua dizendo o mesmo mantém a hora da primeira leitura
     moveDecision: sql("UPDATE decision SET read_at = CASE WHEN who IS ? AND why IS ? THEN read_at ELSE ? END, who = ?, why = ?, src_path = ?, src_line = ? WHERE key = ?"),
     edge: sql("INSERT OR IGNORE INTO edge (from_id, to_id, kind, evidence, inferred, origin) VALUES (?, ?, ?, ?, ?, 'fabrica')"),
+    judgment: sql("INSERT OR REPLACE INTO judgment VALUES (?, ?, ?, ?, ?)"),
     cost: sql("INSERT OR REPLACE INTO cost_state VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"),
     // o fallback é da sessão: o arquivo pode ter sido movido desde que o gravou
     drop: sql("DELETE FROM usage WHERE run_id = ? AND source = ? AND message_id LIKE 'count:%'"),
@@ -194,6 +195,9 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
       }
       case "edge":
         st.edge.run(run(row.from), run(row.to), row.edge, row.evidence, Number(row.inferred));
+        break;
+      case "judgment":
+        st.judgment.run(run(row.runExternalId), opt(row.verdict), row.passes, opt(row.judgeType), row.judgeTemperature);
         break;
       case "cost":
         st.cost.run(run(row.runExternalId), row.model, row.input, row.output, row.cacheWrite, row.cacheRead, row.costUsd, path, line);
