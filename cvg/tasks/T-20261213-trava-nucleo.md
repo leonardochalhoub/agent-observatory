@@ -27,14 +27,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T17:00:05Z
+signed_off_at: 2026-12-13T17:03:32Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:ad7b61e4cd566113d45969e464dd5c5492f148240636c1f1884b6048136c2a65
+signed_off_sig: hmac-sha256-v3:705d1b9b:79fe81e919492774360118da4e8095b9bc0d2e21546f7254ea0cbf6fc3bd0f5b
 ---
 
 # "Trava de contexto, leaf 1: medir, avisar e bloquear ferramentas de agente"
