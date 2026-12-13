@@ -56,3 +56,5 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **O que houve:** `gate --stamp` e `bind` executam o e2e inteiro na árvore sem a tela; cada teste espera até o timeout, e duas assinaturas concorrentes ficaram rodando por mais de 15 min.
 **Evidência:** leaf `tela-c-execucoes`, assinado só depois de `--max-failures=5` no eval.
 **Regra proposta:** eval de Playwright em Task-Spec leva `--max-failures`; uma assinatura por vez, em background.
+
+**Decisão do dono (2026-12-13):** reprovação cuja causa não é o código (arquivo de plugin, juiz indisponível, erro do harness) não conta como reprovação nem pede nova pergunta: registra-se e corrige-se a causa. Correção: `.claude/agents/` no `.gitignore` e a pasta é removida antes do aceite.

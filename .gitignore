@@ -6,3 +6,5 @@ node_modules/
 data/
 test-results/
 playwright-report/
+# plugin AgentSpec recria a pasta a cada sessão; fora do diff julgado (lições 5 e 10)
+.claude/agents/
