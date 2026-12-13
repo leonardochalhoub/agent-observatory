@@ -1,3 +1,11 @@
+# Passagem: folha grafo-layout NÃO aceita, parada no teto de 4 reprovações (2026-12-13)
+- Branch local `grafo-layout` (sem push, sem PR). `tsc` e os 11 testes do layout passam; o codex reprovou 4 vezes, a última com o código atual.
+- Aberto: handoff de retorno entre agentes sem criador muda a camada de outro (3→2 handoff, 3→4 spawn, 4→3 handoff).
+- Causa: as 4 reprovações vêm de posicionar por handoff quem a criação não alcança, regra que ninguém pediu (G: "retornos não mudam as camadas").
+- Recomendado em ciclo novo: camada só por `spawn`; quem não tem criador é worker (camada 2). Apaga o laço de heurística e mantém os casos dourados de criação; o caso "retorno, atalho e ciclo" e o teste com `handoff` mudam.
+- Obs (Gemini): juiz ligado a dois agentes guarda só um em `judged`.
+- Lição: na 2ª reprovação no mesmo mecanismo, cortar a regra não pedida em vez de remendar.
+
 # Passagem: leaf B (FinOps por instantâneo), NÃO aceito: 2 rodadas do codex, REFUTED
 
 Branch local `leaf-b-finops-6` (não enviado): spec com a regra do eixo Y assinado em `f55a7d8`; topo `84f0a20` = testes + código do executor (rodada 2), gate verde, NÃO aceito.
