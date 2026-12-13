@@ -20,16 +20,18 @@ export function layoutGraph(root: number, input: LayoutInput[], links: LayoutEdg
       for (const e of work) if (e.kind === "spawn" && e.from === from && !layer.has(e.to)) layer.set(e.to, depth + 1);
   };
   if (agents.has(root)) place(root, 1);
+  // quem ainda espera o criador não é posicionado por outra ligação, seja qual for a ordem das arestas
+  const free = (id: number) => !work.some((x) => x.kind === "spawn" && x.to === id && !layer.has(x.from));
   for (;;) {
-    const e = work.find((x) => layer.has(x.from) && !layer.has(x.to));
-    if (e) {
-      place(e.to, layer.get(e.from)! + 1);
-      continue;
-    }
-    // sem caminho a partir do supervisor: o topo do pedaço solto fica com os workers, e os dele abaixo
     const loose = [...agents].filter((id) => !layer.has(id));
     if (!loose.length) break;
-    place(loose.find((id) => !work.some((x) => x.to === id && !layer.has(x.from))) ?? loose[0]!, 2);
+    const reach = work.filter((x) => layer.has(x.from) && !layer.has(x.to));
+    // sem caminho a partir do supervisor: o topo do pedaço solto fica com os workers; ciclo de criação: o primeiro
+    const linked = reach.find((x) => free(x.to));
+    const head = linked ? undefined : loose.find(free);
+    const e = linked ?? (head === undefined ? reach[0] : undefined);
+    if (e) place(e.to, layer.get(e.from)! + 1);
+    else place(head ?? loose[0]!, 2);
   }
 
   const evaluations: (LayoutEdge & { judged?: number })[] = [];
