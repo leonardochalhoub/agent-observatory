@@ -1,6 +1,6 @@
 ---
 id: T-20261213-tela-b-finops
-title: "Telas FinOps e Ingestão com reconexão ao vivo"
+title: "Telas FinOps por instantâneo e Ingestão ao vivo"
 status: ready
 format_version: 3
 profile: standard
@@ -14,6 +14,7 @@ touches_paths:
   - src/app/layout.tsx
   - src/app/finops/page.tsx
   - src/app/ingestao/page.tsx
+  - tests/e2e/procedencia.spec.ts
 creates_paths:
   - src/app/globals.css
   - src/components/Finops.tsx
@@ -23,6 +24,7 @@ creates_paths:
   - src/components/Provenance.tsx
   - src/components/ThemeButton.tsx
   - src/components/Fields.tsx
+  - src/components/Announcer.tsx
   - tests/e2e/reconexao.spec.ts
 source_note: "Ordem 28. Aprovado pelo dono em 2026-12-12."
 created: 2026-12-13T06:00:00Z
@@ -39,15 +41,15 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T16:28:00Z
+signed_off_at: 2026-12-13T18:42:18Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:9a312231d64cc4108c1da151ce51eb732722bb9dcc94bc876a3e1501bb55bd25
+signed_off_sig: hmac-sha256-v3:705d1b9b:64e8fd8ae5fafebde7f39065f93ddfb43f9d7dc0a51ced74b564e9f7a6fa0b4a
 ---
 
-# "Telas FinOps e Ingestão com reconexão ao vivo"
+# "Telas FinOps por instantâneo e Ingestão ao vivo"
 
 > **Why:** parte da v1 do agent-observatory, construída em fábrica com gates fora do executor.
 
@@ -55,7 +57,7 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:9a312231d64cc4108c1da151ce51eb732722bb9d
 
 ## Goal
 
-Telas FinOps e Ingestão com reconexão ao vivo. Pronto quando o Exit Check passa e o juiz não refuta.
+Telas FinOps por instantâneo e Ingestão ao vivo. Pronto quando o Exit Check passa e o juiz não refuta.
 
 ---
 
@@ -67,7 +69,15 @@ Leia antes: `.claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md`, `.claude/sdd/f
 
 ## Behavior
 
-- **B-1** — Regra estrita do dono: defeito que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este é um leaf de três (cerca de 12 arquivos): julgue o diff deste leaf contra as propriedades abaixo; a falta do que é de outro leaf não refuta. Escopo deste leaf (tudo isto é pedido, não é mudança fora do escopo): as telas FinOps (períodos, intervalo, filtro de projeto, totais, gráficos com tabela, quebras por cobrança, modelo, agente e projeto) e Ingestão, conforme CONTRACT e DESIGN; o layout com navegação e botão de tema; os estilos globais de todas as telas; a procedência de cada número e os componentes compartilhados que o leaf de execuções usa (Fields, format, Provenance, data). Lista fechada de propriedades (P4 em tests/e2e/reconexao.spec.ts ou pelo gate; as demais, cada uma com o seu teste em tests/e2e/reconexao.spec.ts). Desenho obrigatório em src/components/data.ts: um ÚNICO store guarda, por busca montada, URL (período e filtros), resposta, erro, aviso de desatualizado e espera; a tela lê o seu registro e o banner global é derivado dos MESMOS registros (algum em falha), na mesma leitura, sem contador de módulo, flag, ref ou efeito que copie a falha para outro lugar; mudar a URL descarta tudo de uma vez. Filtro de projeto (escolha do dono): é uma lista (select, data-testid finops-project) com 'Todos' e os projetos de /api/runs; escolher já aplica, e não existe valor digitado, rascunho ou escolhido e não aplicado. F1 o valor mostrado na lista é sempre o filtro da consulta: números, gráficos e fontes na tela são dele ou não aparecem (pedido pendente). F2 o projeto escolhido continua na lista e selecionado mesmo que a lista recarregada não o traga, falhe ou ainda não tenha chegado. F3 lista de projetos que falha usa a mesma busca, store e aviso. Estilos: a regra global que desliga animação e transição não usa !important, para o pulso de delegação do leaf de execuções poder valer. D3 e P9 têm teste próprio; o de P9 também abre a fonte do tempo de parede. F4 a fonte aberta ou pendente pertence ao número clicado: quando esse número sai da tela ou muda (troca de projeto, período, intervalo ou página, ou dado novo com outro valor), a janela fecha e o pedido é cancelado; resposta atrasada não abre nada. Vale para todo número com fonte, em qualquer tela, sem cada tela ter de lembrar de fechar. F5 intervalo: com só uma data preenchida ele não é aplicado e a tela diz que falta a outra, mantendo rotulado o período aplicado; apagar uma data de um intervalo aplicado volta ao período Mês; nunca se pede URL com data vazia. P4 o FinOps informa a qualidade do dado, inclusive chamadas sem instante fora dos totais. P8 depois de o SSE cair e reconectar, a tela busca o que perdeu. P9 (tela) o FinOps mostra o tempo de parede somado e abre a fonte dele. D1 trocar de período ou filtro com pedido pendente: resposta ou falha do pedido antigo nunca aparece nem marca o novo; número de outra URL nunca é mostrado. D2 falha repetida: a tela tenta de novo sozinha, sem outro aviso, e mantém o aviso 'Dados desatualizados' até uma busca da mesma URL funcionar; vale para toda tela que usa a busca. D3 aviso SSE durante a falha (nova busca pendente ou falhando de novo): o aviso fica e o número velho não passa por atual. D4 voltar a um período que falhou, com pedido pendente: o número antigo nunca aparece sem o aviso (pode sumir até a resposta chegar). D5 diálogo de procedência com pedido pendente: Escape cancela e a resposta atrasada não abre nada; a fonte mostrada é sempre a do último número clicado; falha não deixa a fonte de outro número na tela. D6 pedido sem resposta em 10 s conta como falha (aviso e nova tentativa). D7 com avisos SSE chegando mais rápido que a resposta (ingestão contínua), a busca em andamento não é cancelada por aviso da mesma URL: ela termina e, se houve aviso no meio, busca mais uma vez; a tela se atualiza e se recupera de falha assim mesmo. O aviso de D1 vale também para falha que chega depois de trocar de filtro. A página de execuções é de outro leaf.
+- **B-1** — Regra estrita do dono: defeito que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este é um leaf de três: julgue o diff deste leaf contra as propriedades abaixo; a falta do que é de outro leaf não refuta. Escopo (tudo isto é pedido): as telas FinOps (períodos, intervalo, filtro de projeto, totais, gráficos com tabela, quebras por cobrança, modelo, agente e projeto) e Ingestão, conforme CONTRACT e DESIGN; o layout com navegação e botão de tema; os estilos globais de todas as telas; a procedência de cada número e os componentes compartilhados que o leaf de execuções usa (Fields, format, Provenance, data); em tests/e2e/procedencia.spec.ts, só a isenção da hora dos dados. Lista fechada de propriedades, cada uma com teste em tests/e2e/reconexao.spec.ts (P4 e estilos pelo gate).
+
+DECISÃO DO DONO: a FinOps NÃO se atualiza sozinha. S1 ela carrega só ao abrir, ao trocar filtro ou período, no botão "Atualizar" (data-testid finops-refresh) e em "Tentar de novo" (finops-retry): sem SSE, sem polling, sem repetição automática e sem aviso de desatualizado. S2 cada carga é um instantâneo único: respostas de /api/finops e /api/runs, o filtro pedido e a hora chegam juntos num só estado, preso ao pedido atual; na tela aparece "dados de <data e hora de São Paulo>" (data-testid loaded-at). S3 enquanto a carga está pendente (inclusive por "Atualizar") nenhum número aparece e a tela diz "Carregando". S4 se qualquer uma das duas respostas falhar: erro com "Tentar de novo", sem número. D1 resposta ou falha de pedido antigo nunca aparece nem marca o novo. D6 10 s sem resposta contam como falha. Desenho: src/components/Finops.tsx não usa o store ao vivo (useLive, useJson) de data.ts.
+
+F1 o valor mostrado na lista de projeto (select, data-testid finops-project, com 'Todos' e os projetos de /api/runs) é sempre o filtro da consulta; escolher já aplica. F2 o projeto escolhido continua na lista e selecionado mesmo que a lista recarregada não o traga, falhe ou não tenha chegado. F4 a fonte aberta ou pendente pertence ao número clicado: trocar filtro, período, página ou "Atualizar" a fecha e cancela o pedido; resposta atrasada não abre nada. D5 Escape cancela a fonte pendente; a fonte mostrada é sempre a do último número clicado; falha não deixa a fonte de outro número na tela. A fonte é consultada no momento do clique e cada linha traz a sua hora de leitura (não faz parte do instantâneo; é o desenho). O recorte pedido à fonte é o intervalo de datas absolutas já resolvido no instantâneo (period=intervalo com from e to de São Paulo, tirados de data.range), nunca o período relativo: virar o dia, a semana ou o mês com a tela aberta não muda o que a fonte de nenhum número mostra (totais, tempo de parede, faixas e linhas das quebras). F5 intervalo com só uma data não é aplicado, não recarrega e a tela diz que falta a outra; apagar uma data de um intervalo aplicado volta ao Mês; nunca se pede URL com data vazia. F6 (regra do dono, vale para todo gráfico) o eixo Y começa em 0 e sobe até cobrir o maior valor mostrado (barra empilhada: a soma da pilha): a marca de base é 0; havendo valor positivo, os rótulos das marcas são diferentes entre si e de zero (custos abaixo de US$ 0,0005 não aparecem como zero) e a marca do topo é maior ou igual ao maior valor, de centavos a centenas de milhões. P4 a FinOps informa a qualidade do dado, inclusive chamadas sem instante fora dos totais. P9 a FinOps mostra o tempo de parede somado e abre a fonte dele.
+
+A Ingestão CONTINUA ao vivo, pelo store único de src/components/data.ts (URL, resposta, falha, espera; o aviso 'Dados desatualizados' é derivado dos mesmos registros), que as execuções também vão usar: P8 depois de o SSE cair e reconectar ela busca o que perdeu; D2/D3 falha é repetida sozinha e o aviso fica até funcionar, mesmo com novos avisos SSE; D6 10 s sem resposta contam como falha; D7 aviso SSE mais rápido que a resposta não cancela o pedido em andamento: ele termina e busca mais uma vez.
+
+Estilos: a regra global que desliga animação e transição não usa !important. O anunciador de rota do Next é retirado por um componente próprio (src/components/Announcer.tsx), montado pelo layout, e não pelo botão de tema: toda navegação é de página inteira, então ele nunca fala, e é um shadow root que os evals de texto em tela proíbem. A página de execuções é de outro leaf.
 
 ---
 
@@ -76,7 +86,7 @@ Leia antes: `.claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md`, `.claude/sdd/f
 ```bash
 # eval_1: B-1
 eval_1() {
-  ( cd "$(git rev-parse --show-toplevel)" && { [ -e node_modules ] || cp -al /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules 2>/dev/null || cp -a /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules; } && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && grep -q '<select' src/components/Finops.tsx && ! grep -nE 'setDraft' src/components/Finops.tsx && ! grep -nE 'animation: *none *!important' src/app/globals.css && ! grep -nE 'count\(-?1\)|^let +[A-Za-z_]+ *= *-?[0-9]' src/components/data.ts && npm run typecheck && npm run build && npx playwright test tests/e2e/reconexao.spec.ts --max-failures=5 )
+  ( cd "$(git rev-parse --show-toplevel)" && { [ -e node_modules ] || cp -al /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules 2>/dev/null || cp -a /home/leochalhoub/orca/workspaces/agent-observatory/painel-v1/node_modules node_modules; } && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && grep -q '<select' src/components/Finops.tsx && ! grep -nE 'setDraft|useLive|useJson|EventSource|setInterval' src/components/Finops.tsx && ! grep -q 'next-route-announcer' src/components/ThemeButton.tsx && ! grep -nE 'animation: *none *!important' src/app/globals.css && ! grep -nE 'count\(-?1\)|^let +[A-Za-z_]+ *= *-?[0-9]' src/components/data.ts && npm run typecheck && npm run build && npx playwright test tests/e2e/reconexao.spec.ts tests/e2e/finops.spec.ts --max-failures=5 )
 }
 ```
 
@@ -144,7 +154,7 @@ Uma linha em `factory/runs.jsonl` por tentativa.
 
 ## Anti-Patterns
 
-- **Não mude os testes já escritos para os cinco achados; corrija o código**. Fora isso, não mude testes, gates, fixtures ou specs fora do seu escopo — o gate perderia o sentido. Se um teste estiver errado, pare e explique.
+- **Não mude os testes já escritos; corrija o código**. Não mude testes, gates, fixtures ou specs fora do seu escopo — o gate perderia o sentido. Se um teste estiver errado, pare e explique.
 - **Não grave nem leia dados reais em fixtures** — só sintético.
 - **Não faça commit, push nem remoto** — o supervisor commita só o que for aceito.
 

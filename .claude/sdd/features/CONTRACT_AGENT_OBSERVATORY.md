@@ -112,7 +112,7 @@ Todas as rotas passam pelo middleware: `Host` ∈ {`127.0.0.1:PORT`,`localhost:P
 | `agent-card` (role="tooltip" ou dialog), `card-own`, `card-subtree`, `card-open` | cartão no hover, foco ou toque; dentro, linhas `data-field="usd|input|output|cache_write|cache_read|total|inicio|fim|duracao"` |
 | `detail` e `detail-tab-contexto|io|decisoes|tokens` | painel (folha inferior no celular) |
 | `run-total-usd` | total da execução no topo |
-| `period-dia|semana|mes|6meses`, `period-from`, `period-to`, `period-label`, `finops-project`, `finops-total`, `data-since` | FinOps |
+| `period-dia|semana|mes|6meses`, `period-from`, `period-to`, `period-label`, `finops-project`, `finops-total`, `data-since`, `finops-refresh` ("Atualizar"), `finops-retry` ("Tentar de novo"), `loaded-at` ("dados de dd/mm/aaaa hh:mm:ss") | FinOps |
 
 Todo número de métrica fica em elemento com `data-metric="<nome>"` e é botão ou tem um ao lado (`data-testid="ver-fonte"`) que abre `data-testid="provenance"` (arquivo, linha, regra, hora da leitura). Sem valor: texto "sem dado" (ou "parcial (N sem dado)").
 Textos fixos: "Equivalente em API (estimativa)", "não é cobrança", "Não registrado pela fonte", "ainda não rodou", "sem descendentes", "Só este agente", "Com os filhos". Proibido nos rótulos: "custo", "gasto", "mensalidade". Dinheiro: `≈ US$ 0,42` (pt-BR).
