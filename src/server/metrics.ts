@@ -56,6 +56,7 @@ export interface EventRow {
   line: number;
 }
 export interface Decision {
+  id: number;
   who: string;
   what: string;
   why: string | null;
@@ -212,7 +213,11 @@ export function totalMetric(db: Db, project?: string): Metric {
 
 const marks = (ids: number[]) => ids.map(() => "?").join(",");
 
-export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; total: Metric } {
+/** Filhos iguais e sem filhos, a partir deste tanto, podem ser mostrados recolhidos. */
+const GROUP_AT = 5;
+export interface Group { id: string; parent: number; role: string; members: number[]; metric: Metric }
+
+export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
   const ids = new Set([rootRunId]);
@@ -236,7 +241,18 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
     const own = byRun.get(r.id) ?? [];
     return { ...summary(r, group(own, (c) => c.model)), own: metric(own, spans), subtree: subtree(r.id), hasChildren: children.has(r.id) };
   });
-  return { root: rootRunId, nodes, edges, total: subtree(rootRunId) };
+  // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
+  const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);
+  const groups: Group[] = [...children].flatMap(([parent, list]) => {
+    const members = list.map((e) => e.to).filter((id) => provable(id) && !edges.some((x) => x.from === id) && edges.filter((x) => x.to === id).length === 1);
+    // só workers do mesmo papel se juntam (Decision 8)
+    const roles = group(members.map((id) => nodes.find((n) => n.id === id)!).filter((n) => n.role !== null), (n) => n.role!);
+    return [...roles].flatMap(([role, same]) => {
+      const ids = same.map((n) => n.id);
+      return ids.length >= GROUP_AT ? [{ id: `g${parent}:${role}`, parent, role, members: ids, metric: metric(ids.flatMap((id) => byRun.get(id) ?? []), spans) }] : [];
+    });
+  });
+  return { root: rootRunId, nodes, edges, groups, total: subtree(rootRunId) };
 }
 
 export function runDetail(db: Db, runId: number): { run: RunSummary; events: EventRow[]; decisions: Decision[]; byModel: { model: string; metric: Metric }[] } {
@@ -256,6 +272,7 @@ export function runDetail(db: Db, runId: number): { run: RunSummary; events: Eve
     line: Math.abs(e.src_line),
   }));
   const decisions = rows(db, "SELECT * FROM decision WHERE run_id = ? ORDER BY ts, id", runId).map((d) => ({
+    id: d.id,
     who: redact(d.who),
     what: d.what,
     why: d.why && redact(d.why),
@@ -281,6 +298,19 @@ export function costStateChecks(db: Db): { runId: number; externalId: string; ap
   });
 }
 
+// tempo de parede (Decision 12): a execução cortada no período, e não a distância entre as chamadas dele.
+// Entram as que têm alguma chamada, em qualquer data: quem atravessa a meia-noite conta dos dois lados.
+function clippedRuns(db: Db, runs: Map<number, any>, range: { from: Date; to: Date }, scope: string, args: (string | number)[]) {
+  const clipped = new Map<number, [number, number]>();
+  for (const { run_id } of rows(db, `SELECT DISTINCT run_id FROM usage WHERE ${scope}`, ...args)) {
+    const r = runs.get(run_id)!;
+    if (!r.started_at || !r.ended_at) continue;
+    const [a, b] = [Math.max(Date.parse(r.started_at), range.from.getTime()), Math.min(Date.parse(r.ended_at), range.to.getTime())];
+    if (a < b || (a === b && a < range.to.getTime() && r.started_at === r.ended_at)) clipped.set(run_id, [a, b]);
+  }
+  return clipped;
+}
+
 export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date }) {
   const custom = q.from && q.to ? { from: q.from, to: q.to } : undefined;
   const range = periodRange(q.period, q.now, custom);
@@ -288,16 +318,7 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   const args = q.project ? [redact(q.project)] : [];
   const list = calls(db, `ts >= ? AND ts < ? AND ${scope}`, range.from.toISOString(), range.to.toISOString(), ...args);
   const runs = new Map(rows(db, "SELECT id, external_id, project, billing, started_at, ended_at FROM run").map((r) => [r.id as number, r]));
-  // tempo de parede (Decision 12): a execução cortada no período, e não a distância entre as chamadas dele.
-  // Entram as que têm alguma chamada, em qualquer data: quem atravessa a meia-noite conta dos dois lados.
-  const clipped = new Map<number, [number, number]>();
-  for (const { run_id } of rows(db, `SELECT DISTINCT run_id FROM usage WHERE ${scope}`, ...args)) {
-    const r = runs.get(run_id)!;
-    if (!r.started_at || !r.ended_at) continue;
-    const [a, b] = [Math.max(Date.parse(r.started_at), range.from.getTime()), Math.min(Date.parse(r.ended_at), range.to.getTime())];
-    // execução instantânea conta zero; a que só encosta na borda fica fora
-    if (a < b || (a === b && a < range.to.getTime() && r.started_at === r.ended_at)) clipped.set(run_id, [a, b]);
-  }
+  const clipped = clippedRuns(db, runs, range, scope, args);
   const wall = (ids: Iterable<number>) => {
     let total: number | null = null;
     for (const id of ids) {
@@ -383,10 +404,143 @@ export function provenance(db: Db, q: { runId?: number; callId?: string }): Prov
     take("SELECT end_path AS src_path, end_line AS src_line, end_read_at AS read_at FROM run WHERE id = ? AND end_path IS NOT NULL", RULES.end, q.runId);
     if (!items.length) take("SELECT src_path, src_line, read_at FROM event WHERE run_id = ? ORDER BY id", RULES.event, q.runId);
   }
-  // caminho redigido não abre: vale o que a última ingestão viu. Linha negativa: o arquivo foi reescrito sem ela.
-  const cursor = db.raw.prepare("SELECT removed FROM cursor WHERE path = ?");
-  const removed = (path: string) => (path.includes("[REDIGIDO:") ? !!(cursor.get(path) as any)?.removed : !existsSync(path));
+  // linha negativa: o arquivo foi reescrito sem ela
+  const removed = removedCheck(db);
   return items.map((i) => ({ sourcePath: redact(i.path), line: Math.abs(i.line), rule: i.rule, readAt: i.readAt, originRemoved: i.line < 0 || removed(i.path) }));
+}
+
+/** A linha "Regra:" de cada métrica (DESIGN, Decision 9). */
+export const FIELD_RULES: Record<string, string> = {
+  usd: "Equivalente em API (estimativa): tokens × preço vigente na data da chamada, somando entrada, saída, escrita de cache e leitura de cache",
+  input: "Tokens de entrada, cada chamada uma vez",
+  output: "Tokens de saída, cada chamada uma vez",
+  cache_write: "Tokens de escrita de cache (5 min e 1 h), cada chamada uma vez",
+  cache_write_short: "Tokens de escrita de cache de 5 min, cada chamada uma vez",
+  cache_write_long: "Tokens de escrita de cache de 1 h, cada chamada uma vez",
+  cache_read: "Tokens de leitura de cache, cada chamada uma vez",
+  reasoning: "Tokens de raciocínio, já incluídos na saída, cada chamada uma vez",
+  total: "Soma das quatro categorias: entrada, saída, escrita de cache e leitura de cache",
+  calls: "Contagem de chamadas distintas",
+  agents: "Contagem de execuções distintas com chamadas",
+  inicio: "Menor timestamp da execução",
+  fim: "Maior timestamp da execução",
+  duracao: "Fim − início (tempo de parede, inclui esperas)",
+  instante: "Timestamp do registro",
+};
+
+export interface SourceQuery {
+  field: string;
+  /** um registro só: o horário de um evento ou de uma decisão */
+  event?: number;
+  decision?: number;
+  /** execuções do recorte (cartão, face, topo, grupo, painel) */
+  runs?: number[];
+  /** recorte do FinOps */
+  finops?: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date; bucket?: string; model?: string; agent?: string; billing?: string };
+}
+
+/** As linhas que explicam UM número: só as do recorte dele. */
+export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
+  const found = new Map<string, [string, number, string]>();
+  const put = (path: string | null, line: number | null, readAt: string | null) => {
+    if (path !== null && line !== null) found.set(`${path}:${line}`, [path, line, readAt ?? ""]);
+  };
+  const one = (sql: string, id: number) => rows(db, sql, id).forEach((r) => put(r.src_path, r.src_line, r.read_at));
+
+  let rule = FIELD_RULES[q.field] ?? FIELD_RULES.instante!;
+  let note: string | undefined;
+  if (q.event !== undefined) one("SELECT src_path, src_line, read_at FROM event WHERE id = ?", q.event);
+  else if (q.decision !== undefined) one("SELECT src_path, src_line, read_at FROM decision WHERE id = ?", q.decision);
+  else if (q.finops && q.field === "duracao") {
+    // o total somado: início e fim de CADA execução que entra na soma
+    const f = q.finops;
+    const range = periodRange(f.period, f.now, f.from && f.to ? { from: f.from, to: f.to } : undefined);
+    const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
+    const scope = f.project ? "run_id IN (SELECT id FROM run WHERE project = ?)" : "1";
+    // os mesmos recortes das linhas do FinOps; modelo não tem tempo, faixa só as execuções que passam por ela
+    const summed = [...clippedRuns(db, runs, range, scope, f.project ? [redact(f.project)] : [])].filter(([id, [a, b]]) => {
+      const r = runs.get(id)!;
+      if (f.model !== undefined) return false;
+      if (f.agent !== undefined && r.external_id !== redact(f.agent)) return false;
+      if (f.billing !== undefined && r.billing !== redact(f.billing)) return false;
+      if (f.bucket === undefined) return true;
+      for (let t = a; t < b; t = (Math.floor(t / 3_600_000) + 1) * 3_600_000) if (bucketKey(new Date(t), range.bucket) === f.bucket) return true;
+      return false;
+    });
+    let cut = false;
+    for (const [id, [a, b]] of summed) {
+      const r = runs.get(id)!;
+      put(r.start_path, r.start_line, r.start_read_at);
+      put(r.end_path, r.end_line, r.end_read_at);
+      cut ||= a > Date.parse(r.started_at) || b < Date.parse(r.ended_at);
+    }
+    if (summed.length > 1) rule = "Soma do tempo de parede das execuções (em paralelo contam cada uma)";
+    if (cut) rule += `, cortado nos limites do período (${formatDateTime(range.from)} a ${formatDateTime(range.to)})`;
+    if (f.bucket !== undefined) rule += `, contando só o trecho dentro da faixa ${f.bucket}`;
+  } else {
+    let where = "0";
+    let args: (string | number)[] = [];
+    if (q.runs?.length) [where, args] = [`run_id IN (${marks(q.runs)})`, q.runs];
+    else if (q.finops) {
+      const f = q.finops;
+      const range = periodRange(f.period, f.now, f.from && f.to ? { from: f.from, to: f.to } : undefined);
+      where = "ts >= ? AND ts < ?";
+      args = [range.from.toISOString(), range.to.toISOString()];
+      const add = (sql: string, v: string | undefined) => {
+        if (v === undefined) return;
+        where += ` AND ${sql}`;
+        args.push(redact(v));
+      };
+      add("run_id IN (SELECT id FROM run WHERE project = ?)", f.project);
+      add("run_id IN (SELECT id FROM run WHERE external_id = ?)", f.agent);
+      add("run_id IN (SELECT id FROM run WHERE billing = ?)", f.billing);
+      add("coalesce(model, 'sem modelo') = ?", f.model);
+    }
+    let usage = rows(db, `SELECT run_id, ts, provider, origins FROM usage WHERE ${where} ORDER BY ts, id`, ...args);
+    const bucket = q.finops?.bucket;
+    if (bucket !== undefined) {
+      const f = q.finops!;
+      const unit = periodRange(f.period, f.now, f.from && f.to ? { from: f.from, to: f.to } : undefined).bucket;
+      usage = usage.filter((u) => bucketKey(new Date(u.ts), unit) === bucket);
+    }
+    if (["inicio", "fim", "duracao"].includes(q.field)) {
+      // como na soma: os instantes são os das execuções do recorte que têm chamadas
+      const ids = [...new Set(usage.map((u) => u.run_id as number))];
+      const runs = ids.length ? rows(db, `SELECT * FROM run WHERE id IN (${marks(ids)})`, ...ids) : [];
+      const edge = (at: "started_at" | "ended_at", pre: "start" | "end", sign: 1 | -1) => {
+        const best = runs.filter((r) => r[at]).sort((a, b) => sign * String(a[at]).localeCompare(String(b[at])))[0];
+        if (best) put(best[`${pre}_path`], best[`${pre}_line`], best[`${pre}_read_at`]);
+      };
+      if (q.field !== "fim") edge("started_at", "start", 1);
+      if (q.field !== "inicio") edge("ended_at", "end", -1);
+    } else {
+      if (["usd", "cache_write", "cache_write_short"].includes(q.field) && usage.some((u) => u.provider === "openai"))
+        note = "Codex: estimado na tarifa Standard, com cache de escrita de trinta minutos (suposição, o Codex não registra).";
+      // a regra não pode dizer 5 min quando a fonte é o Codex
+      if (usage.length && usage.every((u) => u.provider === "openai"))
+        rule = rule.replace("(5 min e 1 h)", "(trinta min, suposição)").replace("de 5 min", "de trinta min (suposição)").replace("de 1 h", "longa (o Codex não registra)");
+      for (const u of usage) for (const [path, line, readAt] of Object.values(JSON.parse(u.origins) as Record<string, [string, number, string]>)) put(path, line, readAt);
+    }
+    // membro de grupo que ainda não chamou o modelo conta, e quem prova é a linha em que ele começa
+    if (q.field === "agents" && q.runs?.length) {
+      const called = new Set(usage.map((u) => u.run_id as number));
+      const idle = q.runs.filter((id) => !called.has(id));
+      if (idle.length) rule = "Contagem dos agentes do grupo: os que têm chamadas e os que ainda não têm (linha em que começam)";
+      for (const id of idle) one("SELECT coalesce(start_path, src_path) AS src_path, coalesce(start_line, src_line) AS src_line, coalesce(start_read_at, read_at) AS read_at FROM run WHERE id = ?", id);
+    }
+  }
+  const removed = removedCheck(db);
+  return {
+    rule,
+    note,
+    items: [...found.values()].map(([path, line, readAt]) => ({ sourcePath: redact(path), line: Math.abs(line), readAt, originRemoved: line < 0 || removed(path) })),
+  };
+}
+
+/** Caminho redigido não abre: vale o que a última ingestão viu. */
+function removedCheck(db: Db) {
+  const cursor = db.raw.prepare("SELECT removed FROM cursor WHERE path = ?");
+  return (path: string) => (path.includes("[REDIGIDO:") ? !!(cursor.get(path) as any)?.removed : !existsSync(path));
 }
 
 /** Tela e rota de ingestão. */

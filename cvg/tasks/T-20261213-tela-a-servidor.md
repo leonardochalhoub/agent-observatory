@@ -32,11 +32,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-13T05:59:22Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-13T14:37:34Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:5dcc86958cb174c7c25a40ba0c9c495d955f330f26ddb1ae4809179f1cbb2107
+accepted_tier: 1
+accepted_attempt_id: 2afad5b3-a5a5-4eba-95a5-94cd6a373b26
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:5dcc86958cb174c7c25a40ba0c9c495d955f330f26ddb1ae4809179f1cbb2107
+acceptance_record_digest: sha256:dc5b2f8b850d4264a8de7777e1d7cea16bc319f7aedeedefa4917ba971789b93
 ---
 
 # "Dados da tela no servidor: grupos, fontes e regras"

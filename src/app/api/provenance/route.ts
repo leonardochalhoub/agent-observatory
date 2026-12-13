@@ -1,8 +1,31 @@
-import { provenance } from "@/server/metrics";
-import { badRequest, reply, runId } from "@/server/runtime";
+import type { PeriodKey } from "@/lib/period";
+import { provenance, sources, type SourceQuery } from "@/server/metrics";
+import { badRequest, now, reply, runId } from "@/server/runtime";
+
+const PERIODS = ["dia", "semana", "mes", "6meses", "intervalo"];
 
 export function GET(request: Request) {
-  const id = runId(new URL(request.url).searchParams.get("runId"));
-  if (id === null) return badRequest();
-  return reply((db) => ({ items: provenance(db, { runId: id }) }));
+  const q = new URL(request.url).searchParams;
+  const field = q.get("field");
+  if (field === null) {
+    const id = runId(q.get("runId"));
+    return id === null ? badRequest() : reply((db) => ({ items: provenance(db, { runId: id }) }));
+  }
+  const query: SourceQuery = { field };
+  const [event, decision, runs, period] = [q.get("event"), q.get("decision"), q.get("runs"), q.get("period")];
+  if (event !== null || decision !== null) {
+    const id = runId(event ?? decision);
+    if (id === null) return badRequest();
+    query[event !== null ? "event" : "decision"] = id;
+  } else if (runs !== null) {
+    if (!/^\d{1,15}(,\d{1,15}){0,999}$/.test(runs)) return badRequest();
+    query.runs = runs.split(",").map(Number);
+  } else {
+    const get = (k: string) => q.get(k) ?? undefined;
+    const [from, to] = [get("from"), get("to")];
+    const day = (d?: string) => d === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)));
+    if (!period || !PERIODS.includes(period) || !day(from) || !day(to) || (period === "intervalo" && !(from && to))) return badRequest();
+    query.finops = { period: period as PeriodKey, from, to, now: now(), project: get("project"), bucket: get("bucket"), model: get("model"), agent: get("agent"), billing: get("billing") };
+  }
+  return reply((db) => sources(db, query));
 }
