@@ -29,8 +29,11 @@ describe("layoutGraph: dataset dourado", () => {
       const edges = [...spawn, ...other].map((e) => [random(1000), e] as const).sort((a, b) => a[0] - b[0]).map(([, e]) => e);
       const layer = new Map(layoutGraph(1, ids.map((id) => ({ id, role: null })), edges).nodes.map((n) => [n.id, n.layer]));
       for (const e of spawn) expect(layer.get(e.to), JSON.stringify(edges)).toBe(layer.get(e.from)! + 1);
-      // handoff direto do supervisor a quem não tem criador: é worker
-      for (const e of other) if (e.from === 1 && e.to !== 1 && !spawn.some((s) => s.to === e.to)) expect(layer.get(e.to), JSON.stringify(edges)).toBe(2);
+      // sem criador é worker
+      for (const id of ids.slice(1)) if (!spawn.some((s) => s.to === id)) expect(layer.get(id), JSON.stringify(edges)).toBe(2);
+      // handoff e retorno não mudam camada de ninguém
+      const bySpawn = layoutGraph(1, ids.map((id) => ({ id, role: null })), spawn).nodes;
+      expect(new Map(bySpawn.map((n) => [n.id, n.layer])), JSON.stringify(edges)).toEqual(layer);
       // a ordem das arestas não muda camada
       const reversed = layoutGraph(1, ids.map((id) => ({ id, role: null })), [...edges].reverse()).nodes;
       expect(new Map(reversed.map((n) => [n.id, n.layer])), JSON.stringify(edges)).toEqual(layer);
