@@ -1,3 +1,9 @@
+# Passagem: folha grafo-layout ACEITA (codex UPHELD, 2026-12-13)
+- `src/lib/graph-layout.ts`: camada só por `spawn`; sem criador = worker. Falta só a tela (folha grafo-tela).
+- Obs: juiz ligado a vários agentes guarda um só em `judged`.
+
+---
+
 # Passagem: leaf B (FinOps por instantâneo), NÃO aceito: 2 rodadas do codex, REFUTED
 
 Branch local `leaf-b-finops-6` (não enviado): spec com a regra do eixo Y assinado em `f55a7d8`; topo `84f0a20` = testes + código do executor (rodada 2), gate verde, NÃO aceito.
