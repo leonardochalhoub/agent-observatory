@@ -1,2 +1,3 @@
 {"schema_version":1,"ts":"2026-12-13T16:51:23Z","task":"T-20261213-trava-contexto","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
 {"acceptance_record_digest":"sha256:1c8195119ff575c0b910fb74d7ef420916ca836e27f94b7337cd9377c0260c78","acceptance_tier":1,"attempt_id":"08bbbd50-ebd7-4a5d-b73e-5c62da30bbc6","author":"converge-loop","event":"accepted","schema_version":1,"task":"T-20261213-trava-nucleo","ts":"2026-12-13T17:05:15Z"}
+{"acceptance_record_digest":"sha256:ef02b5e326fb1d888aac068c4509d556197bee130a7aaacfd7ca176a206f27cd","acceptance_tier":1,"attempt_id":"456e647d-ccad-4432-bd36-7d45652a6fd6","author":"converge-loop","event":"accepted","schema_version":1,"task":"T-20261213-trava-nucleo-v2","ts":"2026-12-13T17:08:09Z"}
