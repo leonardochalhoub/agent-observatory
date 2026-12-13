@@ -190,7 +190,7 @@ TASKS = [
    "P4 categoria ausente numa chamada (msg_d2) não produz NaN nos totais do gabarito, que o filtro de tokens descartaria em silêncio. "
    "P5 início, fim e duração aceitam só linhas cujo horário explica o valor. "
    "P6 a janela de procedência não pode ter data-metric próprio, que escaparia da varredura e da conferência, nem na própria raiz. "
-   "P7 toda métrica visível no grafo (inclusive as do cabeçalho da execução) e no painel de detalhe inteiro é clicada e tem a fonte conferida, também com o grupo recolhido (grupo, nó pai e cabeçalho) e no detalhe das execuções do cenário completo; o mínimo de métricas de cada aba é contado na própria aba. "
+   "P7 toda métrica visível no grafo (inclusive as do cabeçalho da execução) e no painel de detalhe inteiro é clicada e tem a fonte conferida, também com o grupo recolhido (grupo, nó pai e cabeçalho) e no detalhe das execuções do cenário completo; o mínimo de métricas de cada aba é contado na própria aba, só entre as visíveis; no cenário completo o detalhe de cada execução percorrida (com ou sem filhos) passa pelas quatro abas, com varredura de número solto. "
    "P8 as linhas apontadas, sozinhas (maior valor por categoria de cada chamada), dão o número exibido. Critério do EVALS E-PROV (a linha apontada contém o valor): a repetição de uma chamada que não sustenta nenhum valor não precisa ser listada; 'sem truncar' é não cortar as linhas que sustentam o número"},
   [("eval_1","B-1","npm run typecheck && npx playwright test tests/e2e/procedencia.spec.ts --list")]),
  ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v7"], "Construir as telas: execuções (lista, grafo, cards, cartão do agente, painel, linha do tempo, ao vivo), FinOps e ingestão",
