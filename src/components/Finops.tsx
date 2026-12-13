@@ -131,7 +131,15 @@ export function Finops() {
     if (next.from && next.to) apply("intervalo", next);
     else if (period === "intervalo") apply("mes");
   };
-  const src = (extra: Source = {}) => ({ ...query, ...extra });
+  // a fonte pede as datas que o instantâneo resolveu, nunca o período relativo (o dia pode virar com a tela aberta)
+  const day = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const src = (extra: Source = {}) => ({
+    ...query,
+    period: "intervalo",
+    from: day(Date.parse(String(data!.range.from))),
+    to: day(Date.parse(String(data!.range.to)) - 1), // `range.to` é exclusivo
+    ...extra,
+  });
   const since = data?.dataSince && Date.parse(data.dataSince) > Date.parse(String(data.range.from)) ? dateTime(data.dataSince).slice(0, 10) : null;
   const tables: [string, string, Row[], string, (k: string) => string][] = data
     ? [
