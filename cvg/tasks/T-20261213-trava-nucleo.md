@@ -9,7 +9,7 @@ budget_iterations: 3
 agent: claude
 parent: (none)
 depends_on: []
-supersedes: (none)
+supersedes: T-20261213-trava-contexto
 
 touches_paths:
   - hooks/context_guard.py

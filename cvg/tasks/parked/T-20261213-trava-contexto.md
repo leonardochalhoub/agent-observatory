@@ -1,7 +1,7 @@
 ---
 id: T-20261213-trava-contexto
 title: "Trava de contexto: medir pelo transcript e avisar/bloquear por hook"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S
@@ -13,7 +13,7 @@ supersedes: (none)
 
 touches_paths:
   - hooks/context_guard.py
-creates_paths: [hooks/context_guard.py]
+creates_paths: []
 source_note: "(none)"
 created: 2026-12-13T16:51:23Z
 tags: []
@@ -22,7 +22,7 @@ priority: P1
 severity: feature
 due_date: (none)
 precondition: (none)
-blocked_reason: (none)
+blocked_reason: "teto de reprovações; substituído por T-20261213-trava-nucleo"
 security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
