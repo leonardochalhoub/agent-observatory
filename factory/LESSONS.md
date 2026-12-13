@@ -108,3 +108,13 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **O que houve:** o leaf finops-docs liberava só o README, mas o E-DOC também exige `*.db-wal`/`*.db-shm` no `.gitignore`; o loop estagnou em duas tentativas sem julgamento.
 **Evidência:** primeiro loop do `finops-docs` de 2026-12-13 (`TASK_LOOP=STALLED`).
 **Regra proposta:** antes de assinar, rodar o eval contra um stub mínimo mostra todo arquivo que precisa entrar em `touches_paths`.
+
+## 22. Sessão única acumulando leaves estoura o contexto
+**O que houve:** um só worker conduziu os leaves em sequência e passou de 360k de contexto, acima do padrão do dono (200k).
+**Evidência:** aviso do coordenador em 2026-12-13.
+**Regra proposta:** worker novo por leaf; o supervisor delega e não acumula; conferir o tamanho do contexto antes de dar trabalho novo a uma sessão.
+
+## 23. Mudança detectada pelo texto formatado
+**O que houve:** a fonte aberta só fechava se o texto do número mudasse; o arredondamento escondia a mudança de valor.
+**Evidência:** passe 8 do `tela-b-finops`.
+**Regra proposta:** invalidação compara o dado bruto (ou a resposta), nunca o texto exibido, com teste de dois valores que formatam igual.
