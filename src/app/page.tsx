@@ -7,8 +7,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const id = run === undefined ? null : String(run);
   return (
     <main>
-      <h1>{id ? "Arquitetura da execução" : "Execuções"}</h1>
-      {id ? (
+      <h1>{id !== null ? "Arquitetura da execução" : "Execuções"}</h1>
+      {id !== null ? (
         <>
           <p><a href="/">← Execuções</a></p>
           <Graph run={id} />
