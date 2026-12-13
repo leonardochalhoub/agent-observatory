@@ -1,3 +1,12 @@
+# Passagem: folha juiz-ledger NÃO aceita, teto de 4 reprovações (2026-12-13)
+
+- Branch `leaf-juiz-ledger` (só local, sem PR). Typecheck, build e vitest 92 ok; e2e não rodado. Codex REFUTED 4x.
+- Aberto: banco v1 relido não troca o início derivado por `started_at` explícito POSTERIOR (B-1b). Correção proposta em `src/server/ingest.ts`: se a linha relida é a que gravou o início (mesmo arquivo e linha, Fábrica), gravar o valor novo, inclusive null; isso substitui o ramo `unstart`. Falta o teste.
+- Depois: `cvg verify --base <commit "factory: estado juiz-ledger">`, `taskspec handoff` nesse commit, `taskspec accept --stamp --handoff`.
+- Instável visto 1x: teste de `readAt` em vitest (passou na repetição).
+
+---
+
 # Passagem: finops-rotulos ACEITA (tier 1, 2026-12-13)
 
 - Handoff no commit assinado `e2f0c6d`, `cvg verify --judge codex --base e2f0c6d` UPHELD, `taskspec accept --handoff` ACCEPTED=1. PR para painel-v1.
