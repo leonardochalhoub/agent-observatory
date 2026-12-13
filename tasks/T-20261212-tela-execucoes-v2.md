@@ -17,9 +17,10 @@ touches_paths:
   - src/server/adapters/claude-code.ts
   - tests/unit/tela.spec.ts
   - tests/e2e/tela.spec.ts
+  - tests/e2e/procedencia.spec.ts
 creates_paths: []
 source_note: "Ordem 28. Aprovado pelo dono em 2026-12-12."
-created: 2026-12-13T04:48:07Z
+created: 2026-12-13T05:16:02Z
 tags: [v1]
 owner: owner
 priority: P1
@@ -33,12 +34,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T04:59:29Z
+signed_off_at: 2026-12-13T05:27:51Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:91fea7d28bf411ba509b70da5ea3154914dde34fe69f36ace93fc2dc0245832a
+signed_off_sig: hmac-sha256-v3:705d1b9b:c49485409b6fdd5c7081652a84a92b303af1f3469d2333556d706c0bb933088d
 ---
 
 # "Telas com as lacunas do juiz fechadas (substitui tela-execucoes, esgotada)"
@@ -61,7 +62,7 @@ Leia antes: `.claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md`, `.claude/sdd/f
 
 ## Behavior
 
-- **B-1** — Lista fechada de propriedades. A tela inteira (execuções, grafo, cartões, painel, linha do tempo, tabela, ao vivo, FinOps, ingestão) passa os e2e menos o da documentação, e além disso: P1 só workers do mesmo papel viram grupo (tests/unit/tela.spec.ts). P2 a contagem do grupo é provada pelas linhas, também a do membro sem chamadas (tests/unit/tela.spec.ts). P3 o status e o fim 'em andamento' do cartão valem para o recorte: filho rodando mantém 'Com os filhos' em andamento (tests/e2e/tela.spec.ts). P4 o FinOps informa a qualidade do dado, inclusive chamadas sem instante fora dos totais (tests/e2e/tela.spec.ts). P5 as suposições do Codex (tarifa Standard, cache de escrita de trinta minutos) ficam visíveis no cartão, no detalhe e na fonte (tests/e2e/tela.spec.ts). P6 a aresta ativa continua distinguindo delegação (cheia) de retorno (tracejado) (tests/e2e/tela.spec.ts). P7 a escrita de cache do Codex não é rotulada como de 5 min (tests/e2e/tela.spec.ts). P8 depois de o SSE reconectar, a tela busca o que perdeu (tests/e2e/tela.spec.ts). P9 o FinOps mostra o tempo de parede somado e a fonte dele aponta início e fim de cada execução somada (tests/unit/tela.spec.ts e tests/e2e/tela.spec.ts)
+- **B-1** — Lista fechada de propriedades. A tela inteira (execuções, grafo, cartões, painel, linha do tempo, tabela, ao vivo, FinOps, ingestão) passa os e2e menos o da documentação, e além disso: P1 só workers do mesmo papel viram grupo (tests/unit/tela.spec.ts). P2 a contagem do grupo é provada pelas linhas, também a do membro sem chamadas (tests/unit/tela.spec.ts). P3 o status e o fim 'em andamento' do cartão valem para o recorte: filho rodando mantém 'Com os filhos' em andamento (tests/e2e/tela.spec.ts). P4 o FinOps informa a qualidade do dado, inclusive chamadas sem instante fora dos totais (tests/e2e/tela.spec.ts). P5 as suposições do Codex (tarifa Standard, cache de escrita de trinta minutos) ficam visíveis no cartão, no detalhe e na fonte (tests/e2e/tela.spec.ts). P6 a aresta ativa continua distinguindo delegação (cheia) de retorno (tracejado) (tests/e2e/tela.spec.ts). P7 a escrita de cache do Codex não é rotulada como de 5 min, nem no rótulo nem na regra da fonte (tests/e2e/tela.spec.ts; tests/e2e/procedencia.spec.ts muda só para exigir, em número só do Codex, a mesma regra com 'trinta min (suposição)' no lugar de '5 min'; nada mais nele muda). P8 depois de o SSE reconectar, a tela busca o que perdeu (tests/e2e/tela.spec.ts). P9 o FinOps mostra o tempo de parede somado e a fonte dele aponta início e fim de cada execução somada (tests/unit/tela.spec.ts e tests/e2e/tela.spec.ts)
 
 ---
 

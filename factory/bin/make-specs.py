@@ -214,7 +214,7 @@ TASKS = [
   {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e rodam (menos o da documentação) THEN passam"},
   [("eval_1","B-1","npm run typecheck && npm run build && npx vitest run --exclude '**/docs.spec.ts' && npx playwright test --grep-invert 'E-DOC'")]),
  ("tela-execucoes-v2", "L", ["servidor-v2","evals-e2e-v12"], "Telas com as lacunas do juiz fechadas (substitui tela-execucoes, esgotada)",
-  ["src/app/","src/components/","src/server/metrics.ts","src/server/adapters/claude-code.ts","tests/unit/tela.spec.ts","tests/e2e/tela.spec.ts"],
+  ["src/app/","src/components/","src/server/metrics.ts","src/server/adapters/claude-code.ts","tests/unit/tela.spec.ts","tests/e2e/tela.spec.ts","tests/e2e/procedencia.spec.ts"],
   {"B-1":"Lista fechada de propriedades. A tela inteira (execuções, grafo, cartões, painel, linha do tempo, tabela, ao vivo, FinOps, ingestão) passa os e2e menos o da documentação, e além disso: "
    "P1 só workers do mesmo papel viram grupo (tests/unit/tela.spec.ts). "
    "P2 a contagem do grupo é provada pelas linhas, também a do membro sem chamadas (tests/unit/tela.spec.ts). "
@@ -222,7 +222,8 @@ TASKS = [
    "P4 o FinOps informa a qualidade do dado, inclusive chamadas sem instante fora dos totais (tests/e2e/tela.spec.ts). "
    "P5 as suposições do Codex (tarifa Standard, cache de escrita de trinta minutos) ficam visíveis no cartão, no detalhe e na fonte (tests/e2e/tela.spec.ts). "
    "P6 a aresta ativa continua distinguindo delegação (cheia) de retorno (tracejado) (tests/e2e/tela.spec.ts). "
-   "P7 a escrita de cache do Codex não é rotulada como de 5 min (tests/e2e/tela.spec.ts). "
+   "P7 a escrita de cache do Codex não é rotulada como de 5 min, nem no rótulo nem na regra da fonte (tests/e2e/tela.spec.ts; "
+   "tests/e2e/procedencia.spec.ts muda só para exigir, em número só do Codex, a mesma regra com 'trinta min (suposição)' no lugar de '5 min'; nada mais nele muda). "
    "P8 depois de o SSE reconectar, a tela busca o que perdeu (tests/e2e/tela.spec.ts). "
    "P9 o FinOps mostra o tempo de parede somado e a fonte dele aponta início e fim de cada execução somada (tests/unit/tela.spec.ts e tests/e2e/tela.spec.ts)"},
   [("eval_1","B-1","npm run typecheck && npm run build && npx vitest run --exclude '**/docs.spec.ts' && npx playwright test --grep-invert 'E-DOC'")]),
