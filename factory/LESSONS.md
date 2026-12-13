@@ -1,6 +1,6 @@
 # Lições da fábrica (agent-observatory, v1)
 
-Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para a skill `/fabrica`. A skill não foi editada daqui.
+Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para a skill `/fabrica`. Em 2026-12-13 as que faltavam foram levadas à skill `fabrica-licoes` (revisão do codex: APROVADO).
 
 ## 1. Código antes do SDD
 **O que houve:** o primeiro trabalho começou pelo código, antes de DEFINE/DESIGN/CONTRACT/EVALS. `DESIGN_AGENT_OBSERVATORY.md` registra o "rascunho anterior a esta fase".
