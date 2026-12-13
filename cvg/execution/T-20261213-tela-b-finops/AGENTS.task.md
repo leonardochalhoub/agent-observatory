@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261213-tela-b-finops.md`
 - **Contract:** `cvg/execution/T-20261213-tela-b-finops/execution-profile.yaml`
-- **Epoch:** `T-20261213-tela-b-finops@b4580747aa95`
+- **Epoch:** `T-20261213-tela-b-finops@adf025529bb0`
 
 ## Goal
 

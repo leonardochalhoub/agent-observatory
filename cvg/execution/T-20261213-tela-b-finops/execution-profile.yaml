@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261213-tela-b-finops@b4580747aa95",
+    "epoch": "T-20261213-tela-b-finops@adf025529bb0",
     "grants": [
       {
         "capability": "fs.read",
@@ -315,7 +315,7 @@
     "id": "T-20261213-tela-b-finops",
     "spec_ref": {
       "path": "cvg/tasks/T-20261213-tela-b-finops.md",
-      "sha256": "b4580747aa95393154c96be5fe0fd76b62cdb62e4e718320ee3de8c12868f1e6"
+      "sha256": "adf025529bb06518901252300006ae9542a22e74770d7e93efacb68173401ba4"
     }
   },
   "topology": {

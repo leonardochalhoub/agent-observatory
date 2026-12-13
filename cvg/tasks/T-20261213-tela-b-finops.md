@@ -39,12 +39,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T14:38:26Z
+signed_off_at: 2026-12-13T14:53:06Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:0a1b264b45a1010f139f25e42aa29df5516785bf650f50b2c8ebb3be60091a38
+signed_off_sig: hmac-sha256-v3:705d1b9b:8f4388cd19fb9becf9ceefac89c51682cda1453207cf63fb809ea1c6198634bd
 ---
 
 # "Telas FinOps e Ingestão com reconexão ao vivo"
@@ -67,7 +67,7 @@ Leia antes: `.claude/sdd/features/CONTRACT_AGENT_OBSERVATORY.md`, `.claude/sdd/f
 
 ## Behavior
 
-- **B-1** — Regra estrita do dono: defeito que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este é um leaf de três (cerca de 12 arquivos): julgue o diff deste leaf contra as propriedades abaixo; a falta do que é de outro leaf não refuta. Escopo deste leaf (tudo isto é pedido, não é mudança fora do escopo): as telas FinOps (períodos, intervalo, filtro de projeto, totais, gráficos com tabela, quebras por cobrança, modelo, agente e projeto) e Ingestão, conforme CONTRACT e DESIGN; o layout com navegação e botão de tema; os estilos globais de todas as telas; a procedência de cada número e os componentes compartilhados que o leaf de execuções usa (Fields, format, Provenance, data). Propriedades: P4 o FinOps informa a qualidade do dado, inclusive chamadas sem instante fora dos totais. P8 depois de o SSE cair e reconectar, a tela busca o que perdeu; tests/e2e/reconexao.spec.ts insere a chamada entre o erro e a reconexão. P9 (tela) o FinOps mostra o tempo de parede somado e abre a fonte dele. A página de execuções é de outro leaf.
+- **B-1** — Regra estrita do dono: defeito que leve o usuário a confiar em número ou arquitetura errada é bloqueante. Este é um leaf de três (cerca de 12 arquivos): julgue o diff deste leaf contra as propriedades abaixo; a falta do que é de outro leaf não refuta. Escopo deste leaf (tudo isto é pedido, não é mudança fora do escopo): as telas FinOps (períodos, intervalo, filtro de projeto, totais, gráficos com tabela, quebras por cobrança, modelo, agente e projeto) e Ingestão, conforme CONTRACT e DESIGN; o layout com navegação e botão de tema; os estilos globais de todas as telas; a procedência de cada número e os componentes compartilhados que o leaf de execuções usa (Fields, format, Provenance, data). Propriedades: P4 o FinOps informa a qualidade do dado, inclusive chamadas sem instante fora dos totais. P8 depois de o SSE cair e reconectar, a tela busca o que perdeu; tests/e2e/reconexao.spec.ts insere a chamada entre o erro e a reconexão. P9 (tela) o FinOps mostra o tempo de parede somado e abre a fonte dele. A página de execuções é de outro leaf. P8b se a busca falha (inclusive a que segue a reconexão), a tela avisa que os dados estão desatualizados e repete a busca sozinha, sem esperar outro aviso; o aviso some quando a busca volta a funcionar; vale para toda tela que usa a busca (tests/e2e/reconexao.spec.ts). F a fonte mostrada é sempre a do último número clicado: resposta antiga, falha ou fechamento nunca deixam a fonte de outro número na tela (tests/e2e/reconexao.spec.ts).
 
 ---
 
