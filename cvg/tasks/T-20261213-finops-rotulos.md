@@ -30,11 +30,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-13T23:09:29Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-13T23:21:27Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:92ce3e8e398a9ba651b5177a46244ad71bdc8fed59317c6bcc94494b4d3d1f30
+accepted_tier: 1
+accepted_attempt_id: 03f235a5-048b-4e38-91ec-af602f3be05b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:92ce3e8e398a9ba651b5177a46244ad71bdc8fed59317c6bcc94494b4d3d1f30
+acceptance_record_digest: sha256:b8614f96e89417cc084482b184389663d3eddfa49b9fa2c6133575da48d326aa
 ---
 
 # "Rótulos da FinOps: ano no dia e projeto Todos"
