@@ -93,9 +93,6 @@ class Hook(Base):
         self.assertNotEqual(out.get("permissionDecision"), "allow")
         return out
 
-    def bash(self, command, total=210000):
-        return self.hook(total, tool="Bash", tool_input={"command": command})
-
     def test_below_warn_is_silent(self):
         self.assertEqual(self.hook(159999, tool="Agent"), {})
         self.assertEqual(self.hook(159999, event="UserPromptSubmit"), {})
@@ -124,126 +121,27 @@ class Hook(Base):
             self.assertIn("HANDOFF", out["permissionDecisionReason"])
         self.assertNotIn("permissionDecision", self.hook(199999, tool="Agent", prev=150000))
 
-    def test_blocks_new_work_commands(self):
-        for command in (
-            "orca orchestration worker-start --spec 'x' --agent claude",
-            "orca orchestration dispatch --task t --to y",
-            "cd /x && cvg loop --issue s.md --agent claude",
-            "cvg tasks new slug S",
-            "cvg compose materialize",
-            "taskspec batch plan.yaml",
-            "orca worktree create --name n --agent codex",
-            "orca terminal create --command 'codex'",
-            "orca terminal split --command \"claude --model sonnet\"",
-            "claude -p 'faça isso'",
-            "FOO=1 timeout 600 codex exec 'faça'",
-            "echo ok\nnohup agy -p 'x' &",
-            "/usr/local/bin/cvg loop --issue s.md",
-        ):
-            self.assertEqual(self.bash(command).get("permissionDecision"), "deny", command)
 
-    def test_redirections_and_shell_keywords_do_not_hide_new_work(self):
-        for command in (
-            "codex exec< prompt.txt",
-            "codex exec<<<'faça'",
-            "codex exec <<EOF\nfaça\nEOF",
-            "claude -p>out.txt",
-            "cvg loop>log 2>&1 --issue s.md",
-            ">log cvg loop --issue s.md",
-            "2>/dev/null codex exec x",
-            "if true; then codex exec x; fi",
-            "for i in 1; do cvg loop --issue $i; done",
-            "{ claude -p x; }",
-            "! codex exec x",
-            "out=$(codex exec x)",
-        ):
-            self.assertEqual(self.bash(command).get("permissionDecision"), "deny", command)
-        for command in ("echo x > codex exec", "cat < claude -p", "cvg loop --issue s --estimate>out",
-                        "git log >cvg 2>&1"):
-            self.assertNotIn("permissionDecision", self.bash(command), command)
 
-    def test_substitution_is_one_argument_and_is_scanned(self):
-        for command in (
-            "orca worktree create feature-$(date +%s) --agent codex",
-            "orca worktree create --name $(basename $(pwd)) --agent codex",
-            "echo $(codex exec x)",
-            "ls <(codex exec x)",
-            "echo $((1+2)); codex exec x",
-            "timeout -k 5 600 codex exec x",
-            "codex -c a=b exec x",
-            "claude --model sonnet -p x",
-        ):
-            self.assertEqual(self.bash(command).get("permissionDecision"), "deny", command)
-        for command in ("orca orchestration send --body $(echo ok)", "cvg loop --issue $(ls s) --estimate",
-                        "echo $(date) codex exec"):
-            self.assertNotIn("permissionDecision", self.bash(command), command)
 
-    def test_handoff_prefix_only_counts_in_spec_or_prompt(self):
-        for command in (
-            "orca orchestration dispatch --prompt 'status=HANDOFF pending'",
-            "orca orchestration worker-start --spec 'faça x' --name HANDOFF:1",
-            "orca orchestration worker-start --spec 'HANDOFF pendente' --agent claude",
-        ):
-            self.assertEqual(self.bash(command).get("permissionDecision"), "deny", command)
-        for command in (
-            "orca orchestration worker-start --spec='HANDOFF: siga' --agent claude",
-            "orca orchestration dispatch --prompt 'HANDOFF: siga'",
-        ):
-            self.assertNotIn("permissionDecision", self.bash(command), command)
+
+    def test_bash_is_only_warned_never_blocked(self):
+        for command in ("orca orchestration worker-start --spec x", "cvg loop --issue s.md",
+                        "codex exec x", "git commit -m x"):
+            out = self.hook(250000, tool="Bash", tool_input={"command": command}, prev=239000)
+            self.assertNotIn("permissionDecision", out, command)
+            self.assertIn("HANDOFF", out["additionalContext"])
+
+    def test_never_blocks_save_or_report_tools(self):
+        for tool in ("Write", "Edit", "Read", "Bash", "Skill", "SendMessage", "AskUserQuestion", "TaskCreate"):
+            self.assertNotIn("permissionDecision", self.hook(250000, tool=tool, prev=249000), tool)
 
     def test_first_call_above_warn_is_a_crossing(self):
         payload = {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {},
                    "transcript_path": str(self.transcript(call(165000, "a")))}
         self.assertIn("additionalContext", self.send(json.dumps(payload)))
 
-    def test_invalid_syntax_fails_open(self):
-        for command in ("codex exec >", "codex exec <", "codex exec > ; echo", "cvg loop 2>",
-                        "codex exec 'sem fim"):
-            self.assertNotIn("permissionDecision", self.bash(command), command)
 
-    def test_quotes_comments_and_continuations(self):
-        for command in (
-            "echo \"<<EOF\"\ncodex exec x",
-            "echo ok # don't\ncodex exec x",
-            "cvg \\\nloop --issue s.md",
-            "cat <<-EOF\n\ttexto\n\tEOF\ncodex exec x",
-            "orca worktree create --name n --agent=codex",
-            "orca terminal create --command=codex",
-        ):
-            self.assertEqual(self.bash(command).get("permissionDecision"), "deny", command)
-        for command in ("git status # ; cvg loop", "# codex exec x", "echo 'a\ncodex exec x'"):
-            self.assertNotIn("permissionDecision", self.bash(command), command)
-
-    def test_never_blocks_save_commit_report(self):
-        for command in (
-            "git add factory/HANDOFF.md && git commit -m 'passagem: não rodei cvg loop'",
-            "git commit -m \"$(cat <<'EOF'\npassagem\ncvg loop --issue s.md\nclaude -p x\nEOF\n)\"",
-            "cat > factory/HANDOFF.md <<EOF\norca orchestration worker-start --spec x\ndon't\nEOF",
-            "git push -u origin branch; gh pr create --body 'orca orchestration dispatch'",
-            "orca orchestration send --type worker_done --body 'parei antes do cvg loop'",
-            "orca orchestration ask --question 'quem continua?'",
-            "orca orchestration task-update --note n",
-            "cvg loop --issue s.md --estimate",
-            "cvg tasks accept s.md",
-            "cvg verify --judge codex",
-            "cvg lesson cvg/docs/lessons/x.md",
-            "orca terminal create --command 'npm run dev'",
-            "grep -r 'codex exec' .",
-            "codex --version",
-            "echo 'aspas abertas",
-        ):
-            self.assertEqual(self.bash(command, total=250000).get("permissionDecision"), None, command)
-        for tool in ("Write", "Edit", "Read", "Skill", "SendMessage", "AskUserQuestion"):
-            out = self.hook(250000, tool=tool, prev=249000)
-            self.assertNotIn("permissionDecision", out, tool)
-
-    def test_successor_launch_for_handoff_passes(self):
-        for command in (
-            "orca orchestration worker-start --spec 'HANDOFF: leia factory/HANDOFF.md' --agent claude",
-            "orca worktree create --name n --agent claude --prompt 'HANDOFF: continue'",
-        ):
-            self.assertNotIn("permissionDecision", self.bash(command), command)
-        self.assertEqual(self.bash("cvg loop --issue 'HANDOFF.md'").get("permissionDecision"), "deny")
 
     def test_subagent_uses_its_own_transcript(self):
         parent = self.transcript(call(250000, "a"), name="sess.jsonl")
@@ -260,7 +158,8 @@ class Hook(Base):
         for stdin in ("", "lixo", "[]", "{}", json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Agent",
                       "transcript_path": "/nao/existe"}), json.dumps({"transcript_path": 5})):
             self.assertEqual(self.send(stdin), {}, stdin)
-        self.assertEqual(self.hook(210000, tool="Bash", tool_input={"command": 5}, prev=209000), {})
+        for tool in (5, None, ["Agent"], {"a": 1}):
+            self.assertNotIn("permissionDecision", self.hook(210000, tool=tool), tool)
 
 
 if __name__ == "__main__":

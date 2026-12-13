@@ -9,3 +9,6 @@
 
 **Passe 3:** `$(...)` cortava o comando ao meio e a exceção `HANDOFF` aceitava texto depois de qualquer `=`.
 **Regra proposta:** exceção a um bloqueio é descrita pela flag e pelo prefixo exatos, com eval dos quase-iguais; o scanner trata substituição como parte da palavra.
+
+**Desfecho:** 4 reprovações em 2 ciclos; o leaf `trava-contexto` foi estacionado (testes de Bash no commit anterior a este; código não aceito na branch local `loop/T-20261213-trava-contexto-2061155`, commit f1e7e96).
+**Proposta de desenho para o leaf 2:** cobrar o limite onde o worker nasce (no comando que abre worker) ou no gate de aceite, em vez de analisar texto de comando Bash.
