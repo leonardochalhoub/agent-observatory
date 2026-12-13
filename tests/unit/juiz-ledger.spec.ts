@@ -1,0 +1,49 @@
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import { listRuns, runDetail, runTree } from "../../src/server/metrics";
+import { config, ingest, tmp, writeLines } from "./helpers";
+
+const ts = "2026-12-12T10:00:00.000Z";
+
+test("juiz-ledger: julgamento lido do ledger, nunca inativo, ausente = null", async () => {
+  const dir = tmp();
+  const repo = join(dir, "repo");
+  const base = { executor: "claude", judge: "codex" };
+  writeLines(join(repo, "factory", "runs.jsonl"), [
+    { ...base, task_id: "T-20261212-cheia", ts, wall_s: 60, verify: "UPHELD", passes: 2, judge_type: "adversarial-verification", judge_temperature: 0 },
+    { ...base, task_id: "T-20261212-duracao", ts, duration_s: 30, verify: "REFUTED", passes: 0 },
+    { ...base, task_id: "T-20261212-vazia", ts },
+    { ...base, task_id: "T-20261212-inicio", started_at: "2026-12-12T09:00:00.000Z", ts },
+  ]);
+  const { db } = await ingest(config(dir, { factory_repos: [repo] }));
+  const runs = listRuns(db);
+  expect(runs.filter((r) => r.status === "idle")).toEqual([]);
+  const of = (task: string, role: string) => {
+    const r = runs.find((x) => x.taskId === `T-20261212-${task}` && x.role === role)!;
+    return runDetail(db, r.id).run;
+  };
+  const seen = (task: string) => {
+    const j = of(task, "judge");
+    return [j.judgment, j.startedAt, j.endedAt];
+  };
+  expect(seen("cheia")).toEqual([{ verdict: "UPHELD", passes: 2, judgeType: "adversarial-verification", judgeTemperature: 0 }, "2026-12-12T09:59:00.000Z", ts]);
+  expect(seen("duracao")).toEqual([{ verdict: "REFUTED", passes: 0, judgeType: null, judgeTemperature: null }, "2026-12-12T09:59:30.000Z", ts]);
+  expect(seen("vazia")).toEqual([{ verdict: null, passes: null, judgeType: null, judgeTemperature: null }, null, ts]);
+  expect(seen("inicio")[1]).toBe("2026-12-12T09:00:00.000Z");
+  expect(of("cheia", "executor").judgment).toBeNull();
+  db.close();
+});
+
+test("juiz-ledger: juiz criado por spawn não é filho, mas continua no total", async () => {
+  const dir = tmp();
+  const { db } = await ingest(config(dir));
+  const add = db.raw.prepare("INSERT INTO run (external_id, source, role) VALUES (?, 'claude-code', ?)");
+  const id = (ext: string, role: string | null) => Number(add.run(ext, role).lastInsertRowid);
+  const [root, judge] = [id("raiz", null), id("juiz", "judge")];
+  db.raw.prepare("INSERT INTO edge (from_id, to_id, kind, evidence, inferred, origin) VALUES (?, ?, 'spawn', 'x', 0, 'fabrica')").run(root, judge);
+  db.raw.prepare("INSERT INTO usage (source, message_id, run_id, provider, output, src_path, src_line, read_at, origins) VALUES ('claude-code', 'm', ?, 'anthropic', 7, 'x', 1, 'x', '{}')").run(judge);
+  const tree = runTree(db, root);
+  const node = tree.nodes.find((n) => n.id === root)!;
+  expect([node.hasChildren, node.subtree.tokens.output, tree.total.tokens.output]).toEqual([false, null, 7]);
+  db.close();
+});
