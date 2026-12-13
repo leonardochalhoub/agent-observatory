@@ -1,4 +1,4 @@
-# Passagem: estado da fábrica (2026-12-12)
+# Passagem: estado da fábrica (2026-12-13)
 
 Retomada local, na máquina do dono, com o Codex (somente leitura) como juiz.
 
@@ -7,28 +7,31 @@ Retomada local, na máquina do dono, com o Codex (somente leitura) como juiz.
 - `nucleo-dados-v7` (19fc5df). v3 a v6 esgotadas (specs em `tasks/parked/`).
 - `servidor-v2` (000df78). `servidor` esgotada (só rigor de teste nos últimos passes).
 
-## Parado: o eval E-PROV não passa no juiz (2026-12-13)
+## Aceito depois (2026-12-13)
 
-`evals-e2e` v6 a v10 esgotadas (a última rodada da v8 é inválida, erro do supervisor). O coordenador parou sem responder sobre a regra; mantida a regra estrita do dono, a v10 foi a última tentativa. O E-PROV da v5 reprova qualquer tela por três defeitos (P1 a P3); as lacunas restantes são frouxidões que já existiam na v5 aceita.
+- `evals-e2e-v12`, pelo critério A do dono (`factory/criteria.json`). Observação registrada: o gabarito guarda o raciocínio da última repetição, não o máximo (já era assim na v5).
 
-- Correção não aceita: `data/evals-e2e-v10.patch` (local, fora do git). Passa 3/3 contra a tela.
-- Lacunas do último veredito: dinheiro de categoria ausente; máximo de raciocínio no gabarito; FinOps percorrido antes de o gráfico aparecer (ver `factory/runs.jsonl`).
+## Parado: `tela-execucoes-v2`, duas reprovações (linhas 93 e 94 do ledger)
 
-Decisão do dono: (A) julgar a correção só pelos três defeitos e por "nada mais frouxo que a v5"; (B) v11 com as três lacunas; (C) o juiz recusa só o que uma implementação honesta poderia errar.
+Pela regra da skill `/fabrica` (no máximo 2 reprovações por leaf), não há passe 3 sem decisão do dono. `tela-execucoes` esgotou antes (linhas 90 a 92).
 
-## Tela, construída e NÃO julgada
+Achados abertos, todos com gates verdes:
 
-No stash `painel-v1-tela-exec-ui-task_1433fdaeb793` (SHA ba591e78103dcb703d67284e77fe5b10fc2bd7f4; não apagar). Telas de execuções, FinOps e ingestão. Com o patch do eval: e2e 25/25 (sem `E-DOC`), unit+integração 68/68.
+1. P1: filhos sem papel declarado são agrupados pelo tipo.
+2. P7: a regra de `cache_write` de número do Codex ainda diz "5 min e 1 h".
+3. P8: o teste de reconexão não insere a chamada perdida entre o erro e a reconexão.
+4. P9: execução cortada no limite do período: a fonte diz "Fim − início".
+5. Lacuna nova: o botão Voltar do navegador não muda a execução mostrada.
 
-Para rodar: `git stash apply ba591e7`, `git apply data/evals-e2e-v10.patch`, `npm run build`, `npx playwright test --grep-invert E-DOC` (sem libasound no sistema: `LD_LIBRARY_PATH=$PWD/data/lib`). Screenshots em `data/screenshots/`.
+Código não aceito: stash `painel-v1-tela-v2-passe2-task_684dab6328cf` (`git stash apply 46378462895f54413cd4e226caebed25424d0d59`; não apagar). E2e sem `E-DOC`: 30/30.
 
 ## Falta
 
-1. Aceitar um eval E-PROV que uma implementação possa passar.
-2. Julgar `tela-execucoes`.
-3. `finops-docs`: README ("Como rodar", "Antes de qualquer deploy") e `E-DOC`.
+1. Decisão do dono sobre `tela-execucoes-v2`.
+2. `finops-docs` (README e `E-DOC`), depois a conferência local com dados reais.
+3. Conduzir pelo `cvg`: funciona com `CVG_HOME=~/caixa-forte-app/.agents` (só leitura); falta `cvg init` neste repo.
 
-O `git merge` de `origin/wip/nuvem` entrou como wip não aceito. Detalhes por tentativa em `factory/runs.jsonl`.
+Lições em `factory/LESSONS.md`.
 
 ## Regras
 

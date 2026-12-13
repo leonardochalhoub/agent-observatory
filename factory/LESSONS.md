@@ -1,0 +1,48 @@
+# Lições da fábrica (agent-observatory, v1)
+
+Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para a skill `/fabrica`. A skill não foi editada daqui.
+
+## 1. Código antes do SDD
+**O que houve:** o primeiro trabalho começou pelo código, antes de DEFINE/DESIGN/CONTRACT/EVALS. `DESIGN_AGENT_OBSERVATORY.md` registra o "rascunho anterior a esta fase".
+**Evidência:** não há linha no ledger (foi antes dele); só a nota no DESIGN.
+**Regra proposta:** sem Task-Spec assinado, o supervisor não deixa arquivo de produto entrar em commit; rascunho de exploração vive fora do repositório.
+
+## 2. Eval aceito que reprovava qualquer tela
+**O que houve:** `evals-e2e-v5` foi aceita com três defeitos (chamada sem preço quebrava o cálculo, número de eixo de gráfico, rótulo "6 meses"). Só apareceram quando a tela foi construída.
+**Evidência:** linha 38 (SETTLED); linhas 68 a 89, sete specs e mais de vinte passes para consertar.
+**Regra proposta:** eval de tela só é aceito depois de passar contra uma implementação de referência mínima (stub) e falhar contra uma versão sabotada.
+
+## 3. Lista de propriedades que crescia a cada veredito
+**O que houve:** cada recusa acrescentava uma lacuna à lista, e a rodada seguinte achava outra um nível mais fino. O alvo nunca fechava.
+**Evidência:** linhas 68 a 82 (v6 a v10, todas EXHAUSTED). Terminou só com o critério do dono (linha 83).
+**Regra proposta:** o comportamento nasce com gramática fechada e eval negativo antes da assinatura; o juiz marca como `obs` o que não faz o usuário confiar em número ou arquitetura errada.
+
+## 4. Passe gasto sem o patch (erro do supervisor)
+**O que houve:** o passe 3 da `evals-e2e-v8` foi julgado sem as mudanças na árvore.
+**Evidência:** linha 76 ("INVÁLIDO por erro do supervisor").
+**Regra proposta:** o `finish` recusa rodar se nenhum caminho de `touches_paths` estiver modificado desde a assinatura.
+
+## 5. Gate sem o ambiente (erro do supervisor)
+**O que houve:** o aceite da tela rodou sem `LD_LIBRARY_PATH`; o Chromium não abriu e o passe foi gasto. Antes, o `.claude/agents/` criado por plugin derrubou aceites por `BLAST_RADIUS`.
+**Evidência:** linha 90 (gates fail, mesmo código da linha 91); linhas 23-24 e 49.
+**Regra proposta:** antes do primeiro passe, um `preflight` roda o ambiente do aceite (navegador abre, árvore sem arquivos de ferramenta, juiz responde); falha de ambiente não conta passe.
+
+## 6. Teste que não prova a propriedade
+**O que houve:** teste novo aceitava qualquer dígito, ou só o texto do aviso, e o juiz recusou por prova fraca.
+**Evidência:** linha 93 (P4, P5, P9).
+**Regra proposta:** cada propriedade da lista vem com o seu contraexemplo: o teste tem de falhar com a implementação errada, demonstrado antes do juiz.
+
+## 7. Teste aceito que congelava um texto errado
+**O que houve:** o E-PROV exigia a regra "cache de 5 min" também em número do Codex, onde a suposição é de trinta minutos. A tela certa reprovaria o eval.
+**Evidência:** linha 93 (P7).
+**Regra proposta:** texto esperado em eval vem do CONTRACT por fonte de dado, e o eval cobre cada fonte com o seu texto.
+
+## 8. Aceite com ressalvas revogado
+**O que houve:** o supervisor aceitou `evals-servidor-v2` com achados pendentes; o dono revogou.
+**Evidência:** linhas 17 e 18.
+**Regra proposta:** o supervisor não tem como gravar `accepted: true` sem `CHECK_VERIFY=UPHELD`; a ferramenta recusa a linha.
+
+## 9. Correção parcial do mesmo defeito
+**O que houve:** o Codex chamado de "5 min" foi corrigido no rótulo, depois na regra de `cache_write_short`, e a regra de `cache_write` continuou dizendo "5 min e 1 h". O teste novo seguiu a correção, não a propriedade.
+**Evidência:** linhas 93 e 94 (P7).
+**Regra proposta:** ao receber um achado, o supervisor lista todos os lugares onde a mesma afirmação aparece (grep) e o eval cobre todos antes do próximo passe.
