@@ -67,6 +67,9 @@ def hook(data):
     event = data.get("hook_event_name")
     if event not in ("PreToolUse", "UserPromptSubmit"):
         return None
+    tool = data.get("tool_name")
+    if event == "PreToolUse" and (not isinstance(tool, str) or not tool):
+        return None
     path = data["transcript_path"]
     if not isinstance(path, str):
         return None
@@ -86,7 +89,7 @@ def hook(data):
                "Salvar, commitar e reportar continuam livres.")
     out = {"hookEventName": event}
     if event == "PreToolUse":
-        if total >= BLOCK and data.get("tool_name") in BLOCKED_TOOLS:
+        if total >= BLOCK and tool in BLOCKED_TOOLS:
             out["permissionDecision"] = "deny"
             out["permissionDecisionReason"] = f"Contexto em {total} tokens (limite 200k): {handoff}"
             return out
