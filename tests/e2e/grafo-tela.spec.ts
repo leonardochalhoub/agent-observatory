@@ -40,8 +40,10 @@ test("juiz fica em cima, ligado ao supervisor; ausente é 'não registrado'", as
 
 test("execução inexistente avisa em vez de desenhar", async ({ page, start }) => {
   const app = await start();
-  await page.goto(app.url("/?run=999999"));
-  await expect(page.getByText("Execução não encontrada")).toBeVisible();
-  await expect(page.getByTestId("graph")).toHaveCount(0);
-  await expect(page.locator(".stale")).toHaveCount(0);
+  for (const bad of ["999999", "123a", ""]) {
+    await page.goto(app.url(`/?run=${bad}`));
+    await expect(page.getByText("Execução não encontrada")).toBeVisible();
+    await expect(page.getByTestId("graph")).toHaveCount(0);
+    await expect(page.locator(".stale")).toHaveCount(0);
+  }
 });
