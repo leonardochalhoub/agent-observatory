@@ -1,0 +1,60 @@
+"use client";
+import "@xyflow/react/dist/style.css";
+import { ReactFlow } from "@xyflow/react";
+import { layoutGraph } from "@/lib/graph-layout";
+import type { runTree } from "@/server/metrics";
+import { useJson } from "./data";
+import { firstLine, usd } from "./format";
+
+const NONE = "não registrado";
+const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
+const ROLE: Record<string, string> = { judge: "juiz", supervisor: "supervisor", executor: "worker" };
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export function Graph({ run }: { run: string }) {
+  // a lista decide se o id existe: assim um id inexistente não vira "dados desatualizados"
+  const list = useJson<{ runs: { id: number }[] }>("/api/runs");
+  const known = list?.runs.some((r) => String(r.id) === run);
+  const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  if (list && !known) return <p>Execução não encontrada.</p>;
+  if (!tree) return <p>Carregando…</p>;
+
+  const { nodes, edges } = layoutGraph(tree.root, tree.nodes, tree.edges);
+  const judges = nodes.filter((n) => n.layer === 0).length;
+  const workers = nodes.length - judges - 1;
+  return (
+    <>
+      <p data-testid="graph-header">1 supervisor, {count(workers, "worker", "workers")}, {count(judges, "juiz", "juízes")}</p>
+      <div data-testid="graph" style={{ height: "70vh" }}>
+        <ReactFlow
+          fitView
+          minZoom={0.1}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          nodes={nodes.map((n) => ({
+            id: String(n.id),
+            position: { x: n.x, y: n.y },
+            data: {
+              label: (
+                <div data-testid="node" data-external-id={n.externalId} title={n.name}>
+                  <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
+                  <div style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{firstLine(n.name)}</div>
+                  <div>modelo: {n.model ?? NONE}</div>
+                  <div>{n.own.nanoUsd === null ? `custo ${NONE}` : usd(n.own.nanoUsd, n.own.missing)}</div>
+                </div>
+              ),
+            },
+          }))}
+          // o tipo de ligação vai escrito e no traço: não depende de cor
+          edges={edges.map((e, i) => ({
+            id: String(i),
+            source: String(e.from),
+            target: String(e.to),
+            label: LABEL[e.kind as keyof typeof LABEL],
+            style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
+          }))}
+        />
+      </div>
+    </>
+  );
+}

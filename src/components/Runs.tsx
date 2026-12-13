@@ -1,0 +1,32 @@
+"use client";
+import type { RunSummary } from "@/server/metrics";
+import { useJson } from "./data";
+import { dateTime, firstLine, SOURCE } from "./format";
+
+// mínimo para escolher a execução; busca e filtros são da folha exec-lista, o componente dos 30 é da lista-30
+export function Runs() {
+  const data = useJson<{ runs: RunSummary[] }>("/api/runs");
+  if (!data) return <p>Carregando…</p>;
+  const runs = data.runs.filter((r) => r.kind === "main" || (r.source === "fabrica" && r.role === "supervisor"));
+  const items = (list: RunSummary[]) => (
+    <ul>
+      {list.map((r) => (
+        <li key={r.id}>
+          <a href={`/?run=${r.id}`}>{firstLine(r.name)}</a> · {r.project} · {SOURCE[r.source]} · {dateTime(r.startedAt)}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <>
+      {runs.length === 0 && <p>Nenhuma execução registrada.</p>}
+      {items(runs.slice(0, 30))}
+      {runs.length > 30 && (
+        <details>
+          <summary>Mais {runs.length - 30} itens</summary>
+          {items(runs.slice(30))}
+        </details>
+      )}
+    </>
+  );
+}
