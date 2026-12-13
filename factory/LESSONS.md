@@ -68,3 +68,13 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **O que houve:** o aviso de dados desatualizados passou no teste, mas some quando outro aviso SSE chega durante a falha; o teste não enviava esse segundo aviso.
 **Evidência:** segunda linha do run `tela-b-finops`.
 **Regra proposta:** teste de estado de falha repete o gatilho (novo aviso, novo clique, fechar) enquanto a falha continua e exige que o estado se mantenha.
+
+## 14. Estado de falha corrigido transição por transição
+**O que houve:** o leaf B foi reprovado três vezes no mesmo mecanismo (busca que falha): sem aviso; aviso apagado por um novo sinal; aviso apagado ao trocar de período e voltar. Cada correção cobriu só a transição que o teste novo exercitava.
+**Evidência:** linhas do run `tela-b-finops` em `factory/runs.jsonl`.
+**Regra proposta:** propriedade sobre estado assíncrono traz no spec a tabela de transições (falha, novo sinal, troca de filtro, volta, fechamento, resposta atrasada) com o resultado esperado de cada uma, e um teste por linha antes da primeira assinatura.
+
+## 15. Aceite fora do `cvg loop` recusado por `HANDOFF_STALE`
+**O que houve:** com o spec em `cvg/tasks/`, o `taskspec handoff` assumiu `cvg/` como workspace e o `taskspec accept` recusou; `cvg tasks accept` também recusa sem recibo do loop. O mesmo vale para leaf que já nasce verde (o loop dá `NO_OP` sem juiz).
+**Evidência:** aceite do `tela-a-servidor` (2026-12-13).
+**Regra proposta:** a skill documenta o caminho sem loop: handoff antes de o código entrar, `cvg verify --base`, depois `taskspec accept`, com `TASKSPEC_BACKLOG_DIR=cvg/tasks` e `TASKSPEC_WORKSPACE_ROOT=<raiz do repo>`.

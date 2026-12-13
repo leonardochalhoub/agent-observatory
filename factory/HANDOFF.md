@@ -30,7 +30,7 @@ Código não aceito: stash `painel-v1-tela-v2-passe2-task_684dab6328cf` (`git st
 A tela foi dividida em três leaves (`cvg/tasks/`) por causa da cerca de 12. Regra do dono: reprovação sem causa no código (plugin, juiz fora, harness) não conta; por código, máximo 2.
 
 - `tela-a-servidor`: ACEITO (juiz UPHELD, `ACCEPTED=1`) e enviado.
-- `tela-b-finops`: PARADO, duas reprovações por código. Aberto: em `src/components/data.ts`, um novo aviso durante a falha apaga o aviso de dados desatualizados antes de a busca voltar. Código do executor no branch local `loop/T-20261213-tela-b-finops-1289335` (não aceito).
+- `tela-b-finops`: PARADO, rodada extra também reprovada por código. Aberto: `useJson` zera a falha quando a URL muda mas guarda a resposta anterior (falha no Mês, ir para Dia e voltar mostra total velho sem aviso enquanto o pedido está pendente). Código do executor no branch local `loop/T-20261213-tela-b-finops-1358506` (não aceito; contém as correções anteriores).
 - `tela-c-execucoes`: assinado, não julgado; depende do B. Base no branch local `wip-tela`; o adapter do Claude (pensamento vazio) agora é deste leaf.
 
 Decisão pendente do dono sobre o leaf B.
