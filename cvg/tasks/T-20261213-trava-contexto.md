@@ -29,12 +29,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T16:52:32Z
+signed_off_at: 2026-12-13T16:54:34Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:0bfdad765fb29c7602bbb6929b15f0205e951c39e0a01fc06ac09f664f83f22c
+signed_off_sig: hmac-sha256-v3:705d1b9b:c3d36e1e6b4261f68cc353d2b4548f63c83384e6ccd1c5f3bd0f1adc74b84e34
 ---
 
 # "Trava de contexto: medir pelo transcript e avisar/bloquear por hook"
@@ -60,7 +60,7 @@ Os testes em `tests/test_context_guard.py` são o contrato executável. Transcri
 - **B-1** — CLI `context_guard.py <transcript.jsonl>` imprime um inteiro: input_tokens + cache_read_input_tokens + cache_creation_input_tokens da última chamada (sem output), ignorando linhas `isSidechain`, modelo `<synthetic>` e linhas inválidas. Se um `system/compact_boundary` for posterior à última chamada, vale `compactMetadata.postTokens`. Sem medida: nada no stdout, exit 1.
 - **B-2** — `--hook` lê o JSON do hook no stdin e sempre sai com 0. Qualquer erro, entrada estranha ou medida ausente: não imprime nada (falha aberto). Nunca emite `permissionDecision: allow`. Saída: `{"hookSpecificOutput": {"hookEventName": ..., ...}}`.
 - **B-3** — De 160000 a aviso: `additionalContext` em português citando 160k e HANDOFF. No PreToolUse só quando a chamada anterior (outro `message.id`) estava abaixo de 160000 ou em outra faixa de 10000; no UserPromptSubmit sempre que >= 160000. UserPromptSubmit nunca bloqueia.
-- **B-4** — A partir de 200000, PreToolUse de trabalho novo sai com `permissionDecision: deny` e motivo que manda fazer passagem (HANDOFF), diz que salvar, commitar e reportar continuam livres e que o sucessor se abre com prompt começando por `HANDOFF:`. Trabalho novo: ferramentas Agent, Task, Workflow, CronCreate, RemoteTrigger; e, em Bash, comando (na posição de comando, depois de atribuições, `nohup`, `timeout N`, `env`, `time`; separado por `; & | ( )` ou nova linha) `orca orchestration worker-start|dispatch`, `orca worktree create` com `--agent`, `orca terminal create|split` cujo `--command` começa por claude/codex/agy/grok, `cvg loop` sem `--estimate`, `cvg tasks new`, `cvg compose materialize`, `taskspec batch`, `claude -p|--print`, `codex exec`, `agy -p`, `grok -p`. Texto entre aspas e corpo de heredoc não contam como comando. Comando que não dá para analisar passa.
+- **B-4** — A partir de 200000, PreToolUse de trabalho novo sai com `permissionDecision: deny` e motivo que manda fazer passagem (HANDOFF), diz que salvar, commitar e reportar continuam livres e que o sucessor se abre com prompt começando por `HANDOFF:`. Trabalho novo: ferramentas Agent, Task, Workflow, CronCreate, RemoteTrigger; e, em Bash, comando (na posição de comando, depois de atribuições, `nohup`, `timeout N`, `env`, `time`; separado por `; & | ( )` ou nova linha) `orca orchestration worker-start|dispatch`, `orca worktree create` com `--agent`, `orca terminal create|split` cujo `--command` começa por claude/codex/agy/grok, `cvg loop` sem `--estimate`, `cvg tasks new`, `cvg compose materialize`, `taskspec batch`, `claude -p|--print`, `codex exec`, `agy -p`, `grok -p`. Redirecionamentos (`<`, `>`, `>>`, `<<<`, `2>`, `>&`), com ou sem espaço, antes, no meio ou depois, não fazem parte do comando nem o escondem (o alvo do redirecionamento não é argumento); palavras do shell `if then else elif do while until { !` antes do comando são puladas. Texto entre aspas e corpo de heredoc não contam como comando. Comando que não dá para analisar passa.
 - **B-5** — Todo o resto passa em qualquer contexto (Write, Edit, Read, git, gh, `orca orchestration send|ask|task-update`, `cvg verify|lesson|tasks accept`). Comando `orca` de B-4 com um argumento começando por `HANDOFF` é o sucessor e passa; para os demais comandos isso não vale.
 - **B-6** — Com `agent_id` no JSON, mede `<transcript_path sem .jsonl>/subagents/agent-<agent_id>.jsonl` (lá as linhas são sidechain e contam); se não existir, silêncio. Nunca usa o número do pai.
 

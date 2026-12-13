@@ -129,6 +129,26 @@ class Hook(Base):
         ):
             self.assertEqual(self.bash(command).get("permissionDecision"), "deny", command)
 
+    def test_redirections_and_shell_keywords_do_not_hide_new_work(self):
+        for command in (
+            "codex exec< prompt.txt",
+            "codex exec<<<'faça'",
+            "codex exec <<EOF\nfaça\nEOF",
+            "claude -p>out.txt",
+            "cvg loop>log 2>&1 --issue s.md",
+            ">log cvg loop --issue s.md",
+            "2>/dev/null codex exec x",
+            "if true; then codex exec x; fi",
+            "for i in 1; do cvg loop --issue $i; done",
+            "{ claude -p x; }",
+            "! codex exec x",
+            "out=$(codex exec x)",
+        ):
+            self.assertEqual(self.bash(command).get("permissionDecision"), "deny", command)
+        for command in ("echo x > codex exec", "cat < claude -p", "cvg loop --issue s --estimate>out",
+                        "git log >cvg 2>&1"):
+            self.assertNotIn("permissionDecision", self.bash(command), command)
+
     def test_never_blocks_save_commit_report(self):
         for command in (
             "git add factory/HANDOFF.md && git commit -m 'passagem: não rodei cvg loop'",
