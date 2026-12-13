@@ -136,3 +136,6 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 
 ## Folha grande estoura o teto (2026-12-13)
 O leaf B (M, cerca de 600 linhas de código) gastou 8 dos 15 min numa rodada de loop: não cabe reprovação. Proposta: folha nova é XS/S; ao retomar um diff grande, o juiz recebe só o incremento por folha.
+## grafo-layout (2026-12-13)
+- Cortar a regra não pedida (posição por handoff) fechou a folha que estourou o teto.
+- O worktree do `cvg loop` não tem `node_modules`: com `TMPDIR` próprio, ligar `node_modules` nele, senão o eval fica vermelho e o loop estagna.
