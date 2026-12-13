@@ -3,6 +3,7 @@
 Vale sobre o que vier abaixo. Plano das folhas: `factory/TASKPLAN.md`.
 
 - Branch `leaf-b-finops-8` (enviado). Código em `93f205a`: fonte usa o intervalo resolvido do instantâneo; gate verde (typecheck, build, e2e). Não mergeado.
+- 2º juiz (Gemini) deu APROVADO no mesmo diff; os dois achados do codex foram conferidos só por leitura, então o teste vermelho decide se bloqueiam.
 - codex REFUTED, 1 reprovação (2 bloqueantes): (a) `bucketLabel` em `src/components/Finops.tsx` omite o ano, então intervalo que cruza anos mostra dois "12/12"; (b) projeto chamado "Todos" fica igual à opção sem filtro (F1).
 - Próximo worker (folha finops-rotulos, fecha a folha 1): um teste vermelho por achado em `tests/e2e/reconexao.spec.ts`, as duas regras no `Behavior`, `cvg tasks gate --stamp`, `cvg bind`, `cvg loop ... --judge codex --base f55a7d8`. O relógio conta do zero para a folha; loop leva cerca de 8 min.
 - Depois de aceito: PR da folha para `painel-v1`, merge, prévia em 127.0.0.1:4400 com setsid.
