@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261213-grafo-layout.md`
 - **Contract:** `cvg/execution/T-20261213-grafo-layout/execution-profile.yaml`
-- **Epoch:** `T-20261213-grafo-layout@ae36808c983a`
+- **Epoch:** `T-20261213-grafo-layout@5599d9a921b0`
 
 ## Goal
 
