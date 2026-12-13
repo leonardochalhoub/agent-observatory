@@ -46,3 +46,13 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **O que houve:** o Codex chamado de "5 min" foi corrigido no rótulo, depois na regra de `cache_write_short`, e a regra de `cache_write` continuou dizendo "5 min e 1 h". O teste novo seguiu a correção, não a propriedade.
 **Evidência:** linhas 93 e 94 (P7).
 **Regra proposta:** ao receber um achado, o supervisor lista todos os lugares onde a mesma afirmação aparece (grep) e o eval cobre todos antes do próximo passe.
+
+## 10. Arquivo de plugin dentro do diff julgado
+**O que houve:** o executor do `cvg loop` abriu uma sessão `claude` no worktree; o plugin AgentSpec criou `.claude/agents/README.md`, o `verify-work.py` leu todo arquivo não rastreado e o juiz reprovou o leaf só por isso (gates verdes, nenhum achado de código bloqueante). Repete a lição 5.
+**Evidência:** linha do run `tela-a-servidor` em `factory/runs.jsonl`.
+**Regra proposta:** o repositório ignora `.claude/agents/` (`.gitignore`) antes do primeiro loop, e o `preflight` falha se uma sessão `claude` vazia no worktree deixar arquivo não rastreado.
+
+## 11. Gate de spec sobre tela ausente
+**O que houve:** `gate --stamp` e `bind` executam o e2e inteiro na árvore sem a tela; cada teste espera até o timeout, e duas assinaturas concorrentes ficaram rodando por mais de 15 min.
+**Evidência:** leaf `tela-c-execucoes`, assinado só depois de `--max-failures=5` no eval.
+**Regra proposta:** eval de Playwright em Task-Spec leva `--max-failures`; uma assinatura por vez, em background.

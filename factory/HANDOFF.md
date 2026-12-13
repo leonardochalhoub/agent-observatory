@@ -25,6 +25,15 @@ Achados abertos, todos com gates verdes:
 
 Código não aceito: stash `painel-v1-tela-v2-passe2-task_684dab6328cf` (`git stash apply 46378462895f54413cd4e226caebed25424d0d59`; não apagar). E2e sem `E-DOC`: 30/30.
 
+## Rodada extra (opção A): parada no leaf A
+
+A tela (23 arquivos) foi dividida em três leaves em `cvg/tasks/` por causa da cerca de 12. Testes dos cinco achados escritos e vistos falhar sem a correção (P8 com `data.ts` sabotado para buscar só no erro). Base com código e testes: branch local `wip-tela`.
+
+- `tela-a-servidor` (P1, P2, P7, P9): gates verdes na 2ª tentativa; juiz REFUTED só por `.claude/agents/README.md` do plugin. Código do executor no branch local `loop/T-20261213-tela-a-servidor-1104159` (não aceito, não enviado).
+- `tela-b-finops` (P4, P8, P9 na tela) e `tela-c-execucoes` (P3, P5, P6, P7, Voltar): assinados, não julgados. O B nasce verde, então o `cvg loop` daria NO_OP: julgar com `cvg verify --judge codex --base <commit antes do wip>`.
+
+Decisão pendente do dono: autorizar novo julgamento com `.claude/agents/` ignorado.
+
 ## Falta
 
 1. Decisão do dono sobre `tela-execucoes-v2`.
