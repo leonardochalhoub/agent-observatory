@@ -118,3 +118,13 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **O que houve:** a fonte aberta só fechava se o texto do número mudasse; o arredondamento escondia a mudança de valor.
 **Evidência:** passe 8 do `tela-b-finops`.
 **Regra proposta:** invalidação compara o dado bruto (ou a resposta), nunca o texto exibido, com teste de dois valores que formatam igual.
+
+## 24. Requisito não pedido gerando reprovações repetidas
+**O que houve:** a atualização automática da FinOps, que o dono não pediu, gerou quase todas as reprovações do leaf B (aviso, repetição, fonte aberta, dado novo); o dono cortou o requisito.
+**Evidência:** linhas do `tela-b-finops` em `factory/runs.jsonl`.
+**Regra proposta:** quando um requisito não pedido gera reprovações repetidas, levar ao dono o corte do requisito antes de outro remendo.
+
+## 25. Worktree do loop apagado por outra sessão
+**O que houve:** o worktree em `/tmp/cvg-wt-*` e o branch sumiram 23 s depois do início, com outras sessões rodando `cvg`; o autor não foi identificado.
+**Evidência:** `TASK_LOOP=ERROR` em 2026-12-13 14:0x.
+**Regra proposta:** rodar o `cvg loop` com `TMPDIR` próprio.

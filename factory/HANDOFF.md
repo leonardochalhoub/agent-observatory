@@ -7,12 +7,24 @@ Esta seção e as seguintes bastam para continuar. Branch `painel-v1` (enviado).
 - `finops-docs` (README, `.gitignore`; codex UPHELD na 2ª rodada).
 - Antes: `nucleo-dados-v7`, `servidor-v2`, `evals-e2e-v12`.
 
-## 1. `tela-b-finops`: NÃO aceito, parado
-- Spec: `cvg/tasks/T-20261213-tela-b-finops.md` (assinado; o `Behavior` tem as propriedades P4, P8, P9, D1-D7, F1-F5 e o desenho de store único).
-- Código mais recente: branch local `loop/T-20261213-tela-b-finops-1863526` (src e tests). Testes: `tests/e2e/reconexao.spec.ts` nesse branch.
-- Único bloqueante aberto: `Num` em `src/components/Provenance.tsx` compara o texto formatado; US$ 1,001 para 1,003 não muda o texto e a fonte velha fica aberta ou pendente. A fonte deve fechar pelo valor bruto/dado novo, não pelo texto. Obs: o teste F4 precisa cobrir colisão de arredondamento.
-- Como rodar: branch novo a partir de `painel-v1`; atualizar o spec (F4 + gate), `cvg tasks gate --stamp`, commit; `git checkout <branch do código> -- src tests`, acrescentar o teste que falha, commit; `cvg bind --task`, commit; `cvg loop --issue <spec> --agent claude --model sonnet --effort low --verify --judge codex --base <commit da assinatura>`. `CVG_HOME=~/caixa-forte-app/.agents` (só leitura), `LD_LIBRARY_PATH=~/miniconda3/envs/dev-env/lib`. O trabalho do executor fica sem commit no worktree `/tmp/cvg-wt-*`: commitar antes de remover.
-- Limite: a escolha do dono deu 2 rodadas e as duas foram usadas. A skill `fabrica-licoes` hoje permite novo ciclo sem chamar o dono e estaciona após 2 ciclos; o B já passou disso, então confirme com o coordenador antes de rodar.
+## 1. `tela-b-finops`: NÃO aceito; DESENHO NOVO aprovado pelo dono (vai para worker novo)
+
+### Decisão do dono (vale já; contador novo, até 2 rodadas, sem perguntar sobre rodada de correção)
+A FinOps deixa de se atualizar sozinha. Botão "Atualizar" e "dados de <hora>" à vista. Só carrega ao abrir, ao trocar filtro/período ou no botão. Sem SSE, polling nem banner de desatualizado na FinOps. Cada carga é um instantâneo único (dados, filtro e hora juntos); trocar filtro ou atualizar fecha a fonte aberta; enquanto carrega não mostra número do filtro anterior; falha mostra erro com "tentar de novo", sem número antigo sem rótulo. O tempo real segue nas execuções e no grafo.
+
+### A fazer
+1. Reescrever o `Behavior` do spec, atualizar DESIGN e EVALS, ajustar os testes, assinar e rodar pela `/fabrica`.
+2. Propriedades que só existiam pela atualização automática (remover da FinOps e registrar no spec): P8 (reconexão), D2 (repetição sozinha e aviso), D3 (aviso SSE durante a falha), D4 (voltar a período que falhou, com aviso), D7 (avisos mais rápidos que a resposta), a repetição/aviso de F3, e em F4 a parte "dado novo" (inclui a comparação de dado bruto e a escopo da lista de projetos).
+3. Ficam: P4, P9, D1 (resposta antiga nunca aparece nem marca o pedido novo), D5, D6 (10 s sem resposta = erro com tentar de novo), F1, F2, F4 (trocar filtro/período/atualizar fecha a fonte; resposta atrasada não abre nada), F5, F6 (eixo dos gráficos).
+4. Em aberto, confirmar com o coordenador: a Ingestão também é do leaf B e usa o mesmo store; a decisão só fala da FinOps, então por ora ela segue ao vivo (P8/D2 valem para ela).
+
+### O que já existe (branches locais deste repo)
+- ``: código mais novo (rodada 1 mais o passe interrompido, NÃO julgado).
+- `leaf-b-finops-4`: spec assinado com F6 (eixo Y junta custos pequenos em "0") e o anunciador em `src/components/Announcer.tsx`; testes F6 e de lista de projetos em `tests/e2e/reconexao.spec.ts`.
+- Achados do juiz a não repetir: eixo Y com `toLocaleString` de 3 casas (`Finops.tsx`, `Chart`, os dois gráficos); remoção do `next-route-announcer` dentro do `ThemeButton` (não pode só apagar: `totais.spec.ts` varre o `body` e reprova shadow root).
+
+### Como rodar
+Branch novo a partir de `painel-v1`; spec + `cvg tasks gate --stamp`, commit; `git checkout <branch do código> -- src tests`, testes vermelhos, commit; `cvg bind --task` (demora alguns minutos), commit; `cvg loop --issue <spec> --agent claude --model sonnet --effort low --verify --judge codex --base <commit da assinatura>` em background. `CVG_HOME=~/caixa-forte-app/.agents` (só leitura), `LD_LIBRARY_PATH=~/miniconda3/envs/dev-env/lib`, `TMPDIR=<pasta própria>` (senão outra sessão pode apagar o worktree em `/tmp`). O trabalho do executor fica sem commit no worktree do loop: commitar antes de remover.
 
 ## 2. `tela-c-execucoes`: assinado, não julgado; depende do B
 Usa `data.ts`, `Fields`, `format`, `Provenance` do B. Base no branch local `wip-tela`; o adapter do Claude (pensamento vazio) é deste leaf. Achados antigos a cobrir: P1 (filhos sem papel agrupados por tipo), P7 (regra de `cache_write` do Codex), P8 (reconexão), P9 (execução cortada no período), botão Voltar. O `Behavior` do spec manda. Stash `painel-v1-tela-v2-passe2-task_684dab6328cf` (46378462895f54413cd4e226caebed25424d0d59): não apagar.
@@ -27,6 +39,59 @@ Usa `data.ts`, `Fields`, `format`, `Provenance` do B. Base no branch local `wip-
 
 ## 4. Depois do B e do C
 Conferência local com dados reais (`npm run ingest`, `npm run reconcile`, API em 127.0.0.1; nada no git), ainda não feita. No fim, um PR único `painel-v1` para `main`, sem merge e sem deploy.
+
+## Requisitos do dono e do Designer para DEPOIS do leaf B (não implementados)
+Ausente = "não registrado", nunca inventar. Cada conferência abaixo vira eval.
+
+### A. Gráfico "Tokens por intervalo" interativo (FinOps)
+Balão no hover com data, cada série e total; clicar no dia filtra; legenda liga e desliga séries. Propostas do Designer sobre o gráfico entram aqui (balão, legenda, clique na barra filtra).
+
+### B. Tabelas
+1. Tabela de agentes, colunas nesta ordem: status; agente e papel; projeto (nome curto); modelo; temperatura; effort; supervisor ou pai; nº de workers; juiz e veredito; início; duração; tokens (entrada, saída, cache); custo próprio e total com filhos; contexto máximo (marcar acima de 200k); ferramenta (Claude ou Codex); branch ou tarefa.
+2. Nenhuma tabela ou lista infinita: no máximo 30 visíveis, o resto em bloco recolhível fechado com a contagem, em todas as tabelas e na lista de execuções. Totais somam TODOS os itens.
+3. Componente único "30 visíveis + <details> Mais N itens" (agentes, linha do tempo, eventos, FinOps, Ingestão, execuções), montado só ao abrir; busca e filtro antes do corte; item selecionado fora dos 30 abre o bloco; rodapé com total de todos; cabeçalho e coluna do agente fixos; números à direita.
+4. Evals: 31 itens = 30 + "Mais 1 item"; 30 = sem bloco; total igual aberto ou fechado e igual à soma da API; busca acha o item 31; ordem das colunas.
+5. Veredito do juiz, temperatura e effort não são lidos pelos adaptadores hoje: confirmar a fonte e passar a ler.
+
+### C. Revisão do Designer (nesta ordem)
+1. Lista: nome curto repositório+workspace, título, data, custo, selos de workers, juízes e >200k; filtros só-com-workers e por fonte; rolar até o aberto.
+2+3. Aresta supervisor->juiz agrupada por tarefa com o tipo do juiz; supervisor destacado com cabeçalho "1 supervisor, N workers, M juízes".
+4. Cartão: modelo, temperatura, custo próprio e total, maior contexto (selo só acima de 200000).
+5. FinOps: balão, legenda liga/desliga, clique na barra filtra, custo antes de tokens, tabelas em abas; limite de linhas visíveis é 30 (regra do dono, não 10).
+6. Árvore em lista abaixo de 900px.
+7. "Não registrado" uma vez no cabeçalho.
+8. Ligação ativa distinguível sem cor.
+9. Investigar cartões duplicados no ?run=29.
+10-12. Acabamento; escopo dos números na Ingestão; aviso de cost-state com os dois valores.
+
+### D. Sem coluna duplicada (junto das tabelas e cartões)
+No cartão ao passar o mouse, no detalhe, na tabela e no cartão do grafo: agente sem filhos mostra uma única coluna, sem "Com os filhos", e uma linha curta "sem workers". Com filhos, as duas colunas.
+Eval: fixture sem filhos não tem o texto "Com os filhos"; com 1 filho tem as duas e os totais diferem.
+
+### E. Juiz não é filho (decisão do dono; substitui a regra anterior de juiz no total com filhos)
+Custo, tokens e tempo de juiz NÃO entram em "com os filhos" nem em "nº de workers"; aparecem numa linha própria "Juízes" (quantidade, tokens, custo). O total da execução inteira soma agente, filhos e juízes, com a composição visível. A ligação supervisor->juiz é de avaliação, com traço próprio, diferente de delegação e retorno. Supervisor só com juízes mostra uma coluna e "sem workers".
+Eval: fixture com 1 juiz e sem filhos não tem "Com os filhos", tem a linha "Juízes", e o total da execução é próprio + juiz.
+
+### F. Um nó por agente, sem agrupar (ANTES do leaf C)
+Substitui a Decision 8 do DESIGN (workers do mesmo papel num grupo), o P1 como "agrupados por tipo" e a coluna por tarefa como item único. Cada supervisor, worker, executor e juiz é um nó próprio, com cartão, modelo, tokens, custo e tempo, mesmo com papel ou nome iguais; repetições levam numeração ou tarefa. O limite de 30 vale para tabelas e listas, não esconde nós do grafo (zoom e rolagem).
+Pré-requisito do leaf C: atualizar DESIGN e EVALS (e o Behavior do spec `tela-c-execucoes`, com nova assinatura) antes de rodar.
+Eval: N agentes de mesmo papel desenham N nós e nenhum nó de grupo.
+
+### G. Layout fixo do grafo (leaf C; substitui qualquer layout anterior; atualizar DESIGN e EVALS antes)
+Em todo trace: camada 1 (topo) os JUÍZES, um nó cada, seta do juiz para o SUPERVISOR; camada 2 o supervisor; camada 3 os N workers (executores da fábrica são workers), seta do supervisor para cada um; abaixo, workers chamados por workers, na profundidade que houver. Juiz nunca abaixo de executor nem ligado a worker (o executor julgado é informação da ligação). Agente sozinho com juiz: juiz em cima apontando para o agente. Retornos, se desenhados, não mudam as camadas.
+Eval (2 juízes, 3 workers, 1 sub-worker): todo juiz com y menor que o supervisor, supervisor menor que os workers, sub-worker maior que o pai; origem e destino das arestas nesses sentidos.
+O sentido da seta (juiz -> supervisor) substitui o "supervisor->juiz" dos itens C e E.
+
+### H. Zoom e centralizar no grafo (leaf C)
+Botões visíveis, acessíveis por teclado e com rótulo: aproximar (+), afastar (-) e "centralizar tudo" (enquadra e centraliza o grafo inteiro). Ao abrir uma execução o grafo já vem enquadrado. Usar Controls/fitView do React Flow.
+Eval: os três botões existem; depois de afastar e arrastar, "centralizar tudo" deixa todos os nós dentro da área visível, inclusive com muitos workers.
+
+### I. Defeito do dono: juiz sozinho e sem dados (corrigir no leaf C)
+Visto: cartão "judge · Fábrica · codex · inativo · ainda não rodou", tudo "sem dado", sem ligação.
+1. Nó de juiz só existe se o juiz foi chamado, sempre com seta juiz -> supervisor que o chamou; nunca solto. Sem julgamento (verify ausente/SKIPPED, juiz não chamado), sem nó.
+2. "Sem dado" só quando nenhuma fonte tem. No ledger do caixa-forte-app (conferido pelo coordenador): 76 linhas com judge, verify, passes, wall_s e ts, tokens nulos; o painel não mostra veredito nem tempo. Ler do ledger veredito, passes e início/fim/duração. Tokens, modelo, effort e custo do juiz: sessão do Codex (`~/.codex/sessions`) casada por diretório/worktree, task_id no prompt e janela de tempo; marcar "inferida" sem identificador direto; nunca a mesma sessão em dois julgamentos; sem correspondência, "não registrado" com o motivo. Igual para executores da fábrica (sessões do Claude no worktree do cvg).
+3. "Ainda não rodou" e "inativo" não aparecem em linha de ledger encerrada.
+Evals (fixture): nenhum nó de juiz sem aresta para supervisor; linha com verify mostra veredito e duração; sessão Codex casada preenche tokens e custo. Dados reais só local.
 
 ## Regras
 
