@@ -26,15 +26,15 @@ blocked_reason: (none)
 security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
-execution_backend: claude  # OPEN STRING naming the executor. L must use a backend listed in TASKSPEC_LONG_HORIZON_BACKENDS.
+execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T16:52:17Z
-accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
+signed_off_at: 2026-12-13T16:52:32Z
+accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:3b010d3c47030a580bbf7fa6755900594766934ec0b135c2557e90b4508fd61f
+signed_off_sig: hmac-sha256-v3:705d1b9b:0bfdad765fb29c7602bbb6929b15f0205e951c39e0a01fc06ac09f664f83f22c
 ---
 
 # "Trava de contexto: medir pelo transcript e avisar/bloquear por hook"
