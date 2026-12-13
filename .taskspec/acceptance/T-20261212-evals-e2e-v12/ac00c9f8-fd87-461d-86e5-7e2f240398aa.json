@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-13T03:46:39Z",
+  "accepted_by": "leochalhoub",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "ac00c9f8-fd87-461d-86e5-7e2f240398aa",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:fd2c653b4353ca84ed13345a353924ede69936a184f2b5a4ce75838f625edec0",
+    "base_commit": "727013e31594eba38de59a0d76e79621437ac531",
+    "task_id": "T-20261212-evals-e2e-v12",
+    "task_revision_digest": "sha256:3d3f9ff5d40863567dfcba6d2abf0da3c61bff4e64e8a757f5a4ad6c3602a3ff"
+  }
+}

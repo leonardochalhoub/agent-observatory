@@ -24,8 +24,8 @@ const PRICE: Record<string, [number, number, number, number, number]> = {
   "claude-haiku-5-5": [100, 500, 125, 200, 10], // faixa <= 100 mil
   "gpt-6.3-astra": [8000, 40000, 10000, 10000, 400], // faixa <= 272 mil
 };
-interface Call { id: string; run: string; model: string; reasoning: number; t: number[] } // t = input, output, write curto, write longo, read
-interface Line { path: string; line: number; run: string; at: number; call?: string }
+interface Call { id: string; run: string; model: string; reasoning?: number; t: number[] } // t = input, output, write curto, write longo, read
+interface Line { path: string; line: number; run: string; at: number; call?: string; t?: number[]; reasoning?: number }
 
 const files = (dir: string) => (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith(".jsonl")).map((f) => join(dir, f));
 
@@ -47,15 +47,17 @@ function truth(dir: string) {
       let call: Call | undefined;
       if (r.type === "assistant" && r.message.model !== "<synthetic>") {
         const u = r.message.usage;
-        const w1 = u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
-        const w5 = u.cache_creation?.ephemeral_5m_input_tokens ?? u.cache_creation_input_tokens ?? 0;
-        call = { id: r.message.id, run, model: r.message.model, reasoning: u.output_tokens_details?.thinking_tokens ?? 0, t: [u.input_tokens, u.output_tokens, w5, w1, u.cache_read_input_tokens] };
+        const w1 = u.cache_creation?.ephemeral_1h_input_tokens;
+        const w5 = u.cache_creation?.ephemeral_5m_input_tokens ?? u.cache_creation_input_tokens;
+        call = { id: r.message.id, run, model: r.message.model, reasoning: u.output_tokens_details?.thinking_tokens, t: [u.input_tokens, u.output_tokens, w5, w1, u.cache_read_input_tokens] };
       } else if (r.type === "token_usage_record") {
         const u = r.payload.usage;
-        call = { id: r.payload.response_id, run, model: r.payload.model, reasoning: u.reasoning_output_tokens ?? 0, t: [u.input_tokens - u.cached_input_tokens - u.cache_write_input_tokens, u.output_tokens, u.cache_write_input_tokens, 0, u.cached_input_tokens] };
+        call = { id: r.payload.response_id, run, model: r.payload.model, reasoning: u.reasoning_output_tokens, t: [u.input_tokens - u.cached_input_tokens - u.cache_write_input_tokens, u.output_tokens, u.cache_write_input_tokens, 0, u.cached_input_tokens] };
       }
       if (call) {
         line.call = call.id;
+        line.t = call.t;
+        line.reasoning = call.reasoning;
         // id repetido: maior valor por categoria, como manda o DESIGN
         const old = calls.get(call.id);
         calls.set(call.id, old ? { ...call, t: call.t.map((n, k) => Math.max(n ?? 0, old.t[k] ?? 0)) } : call);
@@ -90,7 +92,7 @@ function truth(dir: string) {
 const WORD = /\p{L}[\p{L}\p{N}_.\-\/:]*/gu;
 type Truth = ReturnType<typeof truth>;
 
-const cost = (c: Call) => c.t.reduce((a, n, i) => a + n * PRICE[c.model]![i]!, 0);
+const cost = (c: Call) => c.t.reduce((a, n, i) => a + (n || 0) * (PRICE[c.model]?.[i] ?? 0), 0); // modelo sem preço (claude-fake-9) não soma
 const spawned = (id: string) => {
   const reach = new Set([id]);
   for (const from of reach) for (const e of expected.edges) if (e.from === from && e.kind === "spawn") reach.add(e.to);
@@ -98,14 +100,14 @@ const spawned = (id: string) => {
 };
 
 function aggregate(list: Call[]) {
-  const sum = (i: number) => list.reduce((a, c) => a + c.t[i]!, 0);
+  const sum = (i: number) => list.reduce((a, c) => a + (c.t[i] || 0), 0); // categoria ausente não vira NaN
   const [input, output, short, long, read] = [0, 1, 2, 3, 4].map(sum) as [number, number, number, number, number];
   return {
     input, output, cache_write: short + long, cache_read: read, total: input + output + short + long + read,
     nano: list.reduce((a, c) => a + cost(c), 0),
-    cache_write_short: short, cache_write_long: long, reasoning: list.reduce((a, c) => a + c.reasoning, 0),
+    cache_write_short: short, cache_write_long: long, reasoning: list.reduce((a, c) => a + (c.reasoning || 0), 0),
     nanoByKind: Object.fromEntries(Object.entries({ input: [0], output: [1], cache_write: [2, 3], cache_write_short: [2], cache_write_long: [3], cache_read: [4] })
-      .map(([k, is]) => [k, list.reduce((a, c) => a + is.reduce((b, i) => b + c.t[i]! * PRICE[c.model]![i]!, 0), 0)])) as Record<string, number>,
+      .map(([k, is]) => [k, list.reduce((a, c) => a + is.reduce((b, i) => b + (c.t[i] || 0) * (PRICE[c.model]?.[i] ?? 0), 0), 0)])) as Record<string, number>,
     calls: list.length, agents: new Set(list.map((c) => c.run)).size,
   };
 }
@@ -125,6 +127,8 @@ async function openSource(page: Page, metric: Locator, gold: Truth) {
   await (await source(metric)).click();
   const panel = page.getByTestId("provenance");
   await expect(panel).toBeVisible();
+  // a janela da fonte não tem métrica própria: número ali só em arquivo:linha, regra, leitura e conteúdo original
+  await expect(panel.locator("xpath=descendant-or-self::*[@data-metric]")).toHaveCount(0);
   const text = await panel.innerText();
   // a hora da leitura é a da ingestão deste teste (relógio real), não a do evento nem OBS_NOW
   const reads = [...text.matchAll(/(?:lido em|hora da leitura)\s*:?\s*(\d{2}\/\d{2}\/\d{4}),? (\d{2}:\d{2}:\d{2})/gi)].map((m) => `${m[1]} ${m[2]}`);
@@ -197,11 +201,15 @@ const MONEY_RULE: Record<string, string> = Object.fromEntries(
   }).map(([k, name]) => [k, `Equivalente em API (estimativa) de ${name}: tokens × preço vigente na data da chamada`]),
 );
 
-interface Ctx { field: string | null; face: "own" | "subtree" | null; node: string | null; column: "own" | "subtree" | null; runTotal: boolean; finopsTotal: boolean }
+interface Ctx { inTab: boolean; group: boolean; field: string | null; face: "own" | "subtree" | null; node: string | null; column: "own" | "subtree" | null; runTotal: boolean; finopsTotal: boolean }
 const context = (metric: Locator): Promise<Ctx> =>
   metric.evaluate((el) => {
     const up = (s: string) => el.closest(s) ?? el.querySelector(s);
     return {
+      group: !!el.closest('[data-testid="node-group"]'),
+      // só o painel que a aba Entrada e saída controla
+      inTab: !!document.querySelector('[data-testid="detail-tab-io"]')?.getAttribute("aria-controls") &&
+        !!el.closest(`[id="${document.querySelector('[data-testid="detail-tab-io"]')!.getAttribute("aria-controls")}"]`),
       field: up("[data-field]")?.getAttribute("data-field") ?? null,
       face: up('[data-testid="node-subtree-usd"]') ? "subtree" : up('[data-testid="node-own-usd"]') ? "own" : null,
       node: el.closest('[data-testid="node"]')?.getAttribute("data-external-id") ?? null,
@@ -236,6 +244,8 @@ function explains(raw: string, ctx: Ctx, { refs, rules }: { refs: Line[]; rules:
 
   if (kind === "inicio" || kind === "fim") {
     const iso = kind === "inicio" ? start : end;
+    // só as linhas que explicam o valor: nenhuma com outro horário
+    for (const r of refs) expect(r.at, `${label}: ${basename(r.path)}:${r.line} não explica ${kind}`).toBe(Date.parse(iso));
     expect(text, `${label} ${kind}`).toBe(dateTime(iso));
     return has(iso);
   }
@@ -245,35 +255,100 @@ function explains(raw: string, ctx: Ctx, { refs, rules }: { refs: Line[]; rules:
   }
   if (kind === "duracao") {
     expect(text, label).toMatch(duration(start, end));
+    for (const r of refs) expect([Date.parse(start), Date.parse(end)], `${label}: ${basename(r.path)}:${r.line} não explica a duração`).toContain(r.at);
     has(start);
     return has(end);
   }
   // tokens, dinheiro e contagens: só linhas de chamada
   for (const r of refs) expect(r.call, `${label}: ${basename(r.path)}:${r.line} não traz uso`).toBeTruthy();
   const ids = [...new Set(refs.map((r) => r.call!))].sort();
-  if (scope.exact)
+  // fora do agregado, só valor de UMA chamada: subconjunto qualquer não é explicação
+  if (scope.exact || ids.length !== 1)
     expect(ids, `${label}: chamadas apontadas`).toEqual([...gold.calls.values()].filter((c) => scope.runs.includes(c.run)).map((c) => c.id).sort());
-  const a = aggregate(ids.map((id) => gold.calls.get(id)!));
-  if (kind === "usd") return expect(text, label).toBe(usd(a.nano));
-  if (text.includes("US$")) {
-    expect(Object.keys(a.nanoByKind), `${label}: dinheiro em data-field="${kind}"`).toContain(kind);
-    return expect(text, `${label} ${kind}`).toBe(usd(a.nanoByKind[kind!]!));
+  // o número sai das linhas APONTADAS (maior valor por categoria de cada chamada), não do gabarito da chamada
+  const shownCalls = new Map<string, Call>();
+  for (const r of refs) {
+    const old = shownCalls.get(r.call!);
+    shownCalls.set(r.call!, { ...gold.calls.get(r.call!)!, reasoning: Math.max(r.reasoning || 0, old?.reasoning ?? 0), t: r.t!.map((n, k) => Math.max(n || 0, old?.t[k] ?? 0)) });
   }
-  const counts = ["input", "output", "cache_write", "cache_write_short", "cache_write_long", "cache_read", "reasoning", "total", "calls", "agents"] as const;
-  expect(counts as readonly string[], `${label}: data-field desconhecido`).toContain(kind);
-  expect(text, `${label} ${kind}`).toBe(int(a[kind as (typeof counts)[number]]));
+  // ausência não é zero: se alguma linha da chamada registra a categoria do número, uma das apontadas tem de registrá-la
+  const WANTS: Record<string, number[]> = { input: [0], output: [1], cache_write: [2, 3], cache_write_short: [2], cache_write_long: [3], cache_read: [4] };
+  const wanted = text.includes("US$") && kind === "usd" ? [0, 1, 2, 3, 4] : (WANTS[kind!] ?? (kind === "total" ? [0, 1, 2, 3, 4] : []));
+  const records = (list: Line[], id: string, k: number) => list.some((l) => l.call === id && Number.isFinite(l.t![k]));
+  for (const id of ids)
+    for (const k of wanted)
+      if (records(gold.lines.filter((l) => scope.runs.includes(l.run)), id, k))
+        expect(records(refs, id, k), `${label}: nenhuma linha apontada de ${id} registra a categoria ${k}`).toBe(true);
+  // e sem registro nenhum no recorte não existe número, nem zero
+  const inScope = gold.lines.filter((l) => l.call && ids.includes(l.call) && scope.runs.includes(l.run));
+  if (kind === "reasoning") expect(refs.some((r) => Number.isFinite(r.reasoning)), `${label}: nenhuma linha registra raciocínio`).toBe(true);
+  else if (WANTS[kind!] && !text.includes("US$")) expect(WANTS[kind!]!.some((k) => inScope.some((l) => Number.isFinite(l.t![k]))), `${label}: ${kind} sem registro tem de ser sem dado`).toBe(true);
+  // duas contas, e as duas têm de dar o texto: o gabarito das chamadas (maior valor de todas as repetições) e só as linhas apontadas
+  for (const [from, a] of [["gabarito", aggregate(ids.map((id) => gold.calls.get(id)!))], ["linhas apontadas", aggregate([...shownCalls.values()])]] as const) {
+    if (kind === "usd") {
+      expect(text, `${label} (${from})`).toBe(usd(a.nano));
+      continue;
+    }
+    if (text.includes("US$")) {
+      expect(Object.keys(a.nanoByKind), `${label}: dinheiro em data-field="${kind}"`).toContain(kind);
+      expect(text, `${label} ${kind} (${from})`).toBe(usd(a.nanoByKind[kind!]!));
+      continue;
+    }
+    const counts = ["input", "output", "cache_write", "cache_write_short", "cache_write_long", "cache_read", "reasoning", "total", "calls", "agents"] as const;
+    expect(counts as readonly string[], `${label}: data-field desconhecido`).toContain(kind);
+    expect(text, `${label} ${kind} (${from})`).toBe(int(a[kind as (typeof counts)[number]]));
+  }
 }
 
-/** Percorre os data-metric de UM contêiner. `open` recompõe o estado e `within` devolve as métricas dele. */
-async function walk(page: Page, gold: Truth, name: string, open: () => Promise<unknown>, within: () => Promise<Locator> | Locator, min: number, scopeOf: (c: Ctx) => Scope) {
-  const get = async () => {
-    await open();
-    return (await within()).locator("visible=true");
-  };
-  let metrics = await get();
+/** O próprio contêiner e os descendentes. */
+const SELF = "xpath=descendant-or-self::*[@data-metric]";
+
+/** Métricas com número no texto que se VÊ (o mesmo critério do percurso). */
+const valued = async (list: Locator) => (await list.locator("visible=true").allInnerTexts()).filter((t) => /\d/.test(t)).length;
+/** Os da aba, só se o painel dela estiver DENTRO do detalhe (o que o percurso alcança). */
+const tabValued = async (page: Page, panel: Locator) => valued(page.getByTestId("detail").locator(`[id="${await panel.getAttribute("id")}"]`).locator("[data-metric]"));
+
+/** O mínimo da v5, no seletor da v5 e só com valor visível: o percurso mais largo não o dilui. */
+const atLeast = (list: () => Locator, min: number) => () => expect.poll(() => valued(list()), { message: "mínimo da v5" }).toBeGreaterThanOrEqual(min);
+
+/** Identidade de cada métrica na ordem da tela: o que é, onde está e o que mostra. */
+const identities = (list: Locator) =>
+  list.evaluateAll((els) => els.map((el) => [
+    // o próprio elemento: trocar de lugar ou ser substituído muda a lista, mesmo com o mesmo valor
+    // e a carga da página: recarregar reinicia o contador, mas não repete este sorteio
+    String(((window as any).__e2eDoc ??= Math.random())),
+    el.getAttribute("data-e2e-id") ?? (el.setAttribute("data-e2e-id", String(((window as any).__e2eId = ((window as any).__e2eId ?? 0) + 1))), el.getAttribute("data-e2e-id")),
+    el.getAttribute("data-metric"), el.getAttribute("data-field"), (el as HTMLElement).innerText,
+    el.closest('[data-testid="node"]')?.getAttribute("data-external-id") ?? "",
+    el.closest("[data-testid]")?.getAttribute("data-testid") ?? "",
+  ].join("|")));
+
+/** A lista estável em duas leituras seguidas. */
+async function settled(list: Locator) {
+  let last = "";
+  await expect.poll(async () => {
+    const now = JSON.stringify(await identities(list));
+    const same = now === last;
+    last = now;
+    return same;
+  }, { intervals: [500] }).toBe(true);
+  return identities(list);
+}
+
+/**
+ * Percorre os data-metric de UM contêiner, numa abertura só: `open` monta o estado uma vez e `within` devolve as métricas dele.
+ * Esc fecha a procedência e mais nada; a lista (identidade e ordem) não muda entre os cliques.
+ */
+async function walk(page: Page, gold: Truth, name: string, open: () => Promise<unknown>, within: () => Promise<Locator> | Locator, min: number, scopeOf: (c: Ctx) => Scope, ready?: () => Promise<unknown>) {
+  await open();
+  await ready?.(); // exigência da abertura que vai ser percorrida, não de outra
+  const metrics = (await within()).locator("visible=true");
   await expect.poll(() => metrics.count(), { message: name }).toBeGreaterThanOrEqual(min);
-  const total = await metrics.count();
-  for (let i = 0; i < total; i++) {
+  const before = await settled(metrics);
+  // o mínimo vale na lista assentada e conta só o que tem valor: "sem dado" não é conferido por clique
+  await ready?.();
+  expect((await metrics.allInnerTexts()).filter((t) => /\d/.test(t)).length, `${name}: métricas com valor`).toBeGreaterThanOrEqual(min);
+  for (let i = 0; i < before.length; i++) {
     const metric = metrics.nth(i);
     const text = await metric.innerText();
     if (!/\d/.test(text)) {
@@ -284,8 +359,17 @@ async function walk(page: Page, gold: Truth, name: string, open: () => Promise<u
     const proof = await openSource(page, metric, gold);
     explains(text, ctx, proof, scopeOf(ctx), gold, `${name} #${i}`);
     await page.keyboard.press("Escape");
-    if ((await page.getByTestId("provenance").isVisible()) || !(await metrics.nth(i).isVisible())) metrics = await get();
+    await expect(page.getByTestId("provenance"), `${name} #${i}: Esc fecha a procedência`).toBeHidden();
+    expect(await identities(metrics), `${name} #${i}: a tela percorrida mudou`).toEqual(before);
   }
+  expect(await settled(metrics), `${name}: métrica que chegou depois`).toEqual(before);
+}
+
+/** Abre o detalhe de um nó e só segue quando os dados dele chegaram (CONTRACT: GET /api/runs/:id). */
+async function openDetail(page: Page, app: App, id: string) {
+  const loaded = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/runs/${app.runId(id)}`);
+  await node(page, id).click();
+  await (await loaded).finished();
 }
 
 /** Preços da tabela, o único dinheiro permitido fora de data-metric. */
@@ -305,15 +389,25 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
     const bucket = /^(\d\d\/\d\d(\/\d{4})?( ?[–-] ?\d\d\/\d\d(\/\d{4})?|,? \d{1,2}(h|:00))?|\d{4}-\d\d-\d\d(T\d\d(:00)?)?|\d{1,2}(h|:00)|(\d\d|\p{L}{3}\.?)\/\d{4})$/u;
     const heads = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>("tr > :first-child")].filter((c) => bucket.test(c.innerText.trim())) : [];
     const datedText = dated.map((e) => e.innerText).join("\n");
-    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], .recharts-cartesian-axis, #recharts_measurement_span'), ...dated, ...heads]
+    // o rótulo fixo do filtro de período; "6 meses" em qualquer outro lugar continua sendo número solto
+    const pill = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>('[data-testid="period-6meses"]')].filter((b) => b.innerText.trim() === "6 meses") : [];
+    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span'), ...dated, ...heads]
       .map((e) => [e, e.style.display] as const);
     for (const [e] of hidden) e.style.display = "none";
+    for (const b of pill) b.style.visibility = "hidden"; // só o rótulo: o title continua varrido
+    // eixos: o innerText do Chrome ignora display:none em <g> de SVG, mas respeita visibility;
+    // o Recharts 3 desenha os rótulos numa camada fora de .recharts-cartesian-axis
+    const AXIS = ".recharts-cartesian-axis, .recharts-cartesian-axis-tick-labels";
+    const axes = [...document.querySelectorAll<SVGElement>(AXIS)];
+    for (const e of axes) e.style.visibility = "hidden";
     const extra = [
-      ...[...document.querySelectorAll("svg text")].filter((e) => e.checkVisibility()).map((e) => e.textContent ?? ""),
+      ...[...document.querySelectorAll("svg text")].filter((e) => e.checkVisibility() && !e.closest(AXIS)).map((e) => e.textContent ?? ""),
       ...[...document.querySelectorAll<HTMLElement>("[title]")].filter((e) => e.checkVisibility()).map((e) => e.title),
     ];
     const text = [document.body.innerText, ...extra].join("\n");
     for (const [e, d] of hidden) e.style.display = d;
+    for (const e of axes) e.style.visibility = "";
+    for (const b of pill) b.style.visibility = "";
     return { text, dated: datedText, metrics };
   });
   for (const m of metrics) {
@@ -321,7 +415,7 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
     expect(m.text, `${name}: data-metric é só o valor`).toMatch(VALUE);
     if (/\d/.test(m.text.replace(/parcial \(\d+ sem dado\)/, ""))) expect(m.source, `${name}: "${m.text}" sem "ver a fonte"`).toBe(true);
   }
-  expect(dated.replace(/\d\d\/\d\d(\/\d{4})?|(\p{L}{3}\.?|\p{L}+ de) \d{4}|6 meses/gu, ""), `${name}: número no intervalo`).not.toMatch(/\d/);
+  expect(dated.replace(/\d\d\/\d\d(\/\d{4})?|(\p{L}{3}\.?|\p{L}+ de) \d{4}/gu, ""), `${name}: número no intervalo`).not.toMatch(/\d/);
   expect(text.trim().length, name).toBeGreaterThan(0);
   expect(text.replace(/US\$\s*[\d.,]+\s*(\/|por)\s*(1 )?(milhão|M)/gi, ""), `${name}: dinheiro`).not.toMatch(/US\$\s*\d/);
   const all = [...gold.calls.values()];
@@ -348,8 +442,7 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
   rest = rest
     .replace(/[^\s]+\.jsonl:\d+/g, " ") // referência de evidência (arquivo:linha)
     .replace(WORD, (w) => (w.replace(/[.\-:/]+$/, "").split(/[\/:]/).every((p) => !/\d/.test(p) || gold.words.has(p)) || gold.words.has(w.replace(/[.\-:/]+$/, "")) ? " " : w))
-    .replace(/US\$\s*(\d+(,\d+)?)\s*(\/|por)\s*(1 )?(milhão|M)(?!\p{L})/giu, (m, v) => (PRICES.has(Number(v.replace(",", "."))) ? " " : m))
-    .replace(/6 meses/g, " "); // "parcial (N sem dado)" só dentro do data-metric (já escondido)
+    .replace(/US\$\s*(\d+(,\d+)?)\s*(\/|por)\s*(1 )?(milhão|M)(?!\p{L})/giu, (m, v) => (PRICES.has(Number(v.replace(",", "."))) ? " " : m)); // "parcial (N sem dado)" só dentro do data-metric (já escondido)
   expect(rest.match(/.{0,30}\d.{0,15}/g), `${name}: número fora de data-metric`).toBeNull();
 }
 
@@ -388,8 +481,10 @@ for (const run of ["solo-main", "codex-main"] as const) {
     await nothingOutside(page, "lista", gold);
 
     const graph = () => openRun(page, app, run);
-    const inGraph = () => page.locator('[data-testid="graph"] [data-metric], [data-testid="run-total-usd"] [data-metric], [data-testid="run-total-usd"][data-metric]');
-    await walk(page, gold, "grafo", graph, inGraph, 2, solo(true));
+    // toda métrica da tela, também as do cabeçalho da execução
+    const inGraph = () => page.locator("[data-metric]");
+    const v5Graph = () => page.locator('[data-testid="graph"] [data-metric], [data-testid="run-total-usd"] [data-metric], [data-testid="run-total-usd"][data-metric]');
+    await walk(page, gold, "grafo", graph, inGraph, 2, solo(true), atLeast(v5Graph, 2));
     await nothingOutside(page, "grafo", gold);
     for (const id of ["run-total-usd", "node-own-usd"])
       expect(await page.getByTestId(id).evaluate((e) => !!(e.closest("[data-metric]") ?? e.querySelector("[data-metric]"))), id).toBe(true);
@@ -398,8 +493,8 @@ for (const run of ["solo-main", "codex-main"] as const) {
       await graph();
       await openCard(page, node(page, run));
     };
-    await walk(page, gold, "cartão", card, () => page.getByTestId("agent-card").locator("[data-metric]"), 9, solo(true));
-    await card();
+    await walk(page, gold, "cartão", card, () => page.getByTestId("agent-card").locator(SELF), 9, solo(true),
+      atLeast(() => page.getByTestId("agent-card").locator("[data-metric]"), 9));
     await nothingOutside(page, "cartão", gold);
 
     // presença mínima em cada painel: contexto e decisões não registrados; uma métrica na conversa; cinco categorias nos tokens
@@ -407,12 +502,14 @@ for (const run of ["solo-main", "codex-main"] as const) {
       let panel: Locator;
       const detail = async () => {
         await graph();
-        await node(page, run).click();
+        await openDetail(page, app, run);
         panel = await openDetailTab(page, tab);
       };
       // entrada e saída pode mostrar valores de uma chamada só
-      await walk(page, gold, `detalhe ${tab}`, detail, () => panel.locator("[data-metric]"), min, solo(tab !== "io"));
-      await detail();
+      await walk(page, gold, `detalhe ${tab}`, detail, () => page.getByTestId("detail").locator(SELF).or(panel.locator("[data-metric]")), min, (c) => ({ runs: [run], exact: !(tab === "io" && c.inTab) }), // só o conteúdo da aba io mostra valor de uma chamada
+        () => expect.poll(() => tabValued(page, panel!), { message: `aba ${tab}` }).toBeGreaterThanOrEqual(min));
+      // o mínimo é da aba, não do painel inteiro (o cabeçalho não conta)
+      await expect.poll(() => tabValued(page, panel!), { message: `aba ${tab}` }).toBeGreaterThanOrEqual(min);
       expect((await panel!.innerText()).trim().length, tab).toBeGreaterThan(0);
       if (run === "solo-main" && (tab === "contexto" || tab === "decisoes")) await expect(panel!).toContainText("Não registrado");
       await nothingOutside(page, `detalhe ${tab}`, gold);
@@ -424,13 +521,11 @@ for (const run of ["solo-main", "codex-main"] as const) {
         await page.getByTestId(tab).click();
         panel = await panelOf(page, tab);
       };
-      await walk(page, gold, tab, view, () => panel.locator("[data-metric]"), min, solo(tab === "tab-tabela"));
-      await view();
+      await walk(page, gold, tab, view, () => panel.locator(SELF), min, solo(true), atLeast(() => panel.locator("[data-metric]"), min));
       await nothingOutside(page, tab, gold);
     }
     const finops = () => openFinops(page, app);
     await walk(page, gold, "finops", finops, all, 5, solo(true));
-    await finops();
     await expect(page.locator(".recharts-wrapper").first()).toBeVisible();
     await nothingOutside(page, "finops", gold);
     await noChartPopups(page, "finops");
@@ -446,6 +541,7 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
   const before = Date.now();
   const app = await start();
   const after = Date.now();
+  test.setTimeout(900_000); // cada número do cenário é clicado e conferido
   const gold = truth(app.dir);
   gold.read = [before, after];
   // na tela com várias execuções, N tem de ser o de alguma execução ou árvore do gabarito
@@ -456,7 +552,7 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
     const a = aggregate([...gold.calls.values()].filter((c) => c.run === id));
     expect([a.total, a.nano], id).toEqual([S[id].tokens.total, S[id].nanoUsd]);
   }
-  const faces = () => page.locator('[data-testid="node"] [data-metric], [data-testid="node"][data-metric], [data-testid="run-total-usd"][data-metric], [data-testid="run-total-usd"] [data-metric]');
+  const faces = () => page.locator("[data-metric]"); // faces e cabeçalho: toda métrica da tela
 
   const six = [1, 2, 3, 4, 5, 6].map((i) => `agent-six-${i}`);
   const collapsed = async () => {
@@ -466,19 +562,22 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
   };
   const grouped = () => page.locator('[data-testid="node-group"] [data-metric], [data-testid="node-group"][data-metric]');
   // ao menos a contagem (6) e o equivalente do grupo
-  await walk(page, gold, "grupo recolhido", collapsed, grouped, 2, () => ({ runs: six, exact: true }));
-  await collapsed();
+  // a tela inteira com o grupo recolhido: grupo, nó pai e cabeçalho
+  await walk(page, gold, "grupo recolhido", collapsed, () => page.locator("[data-metric]"), 4, (c) =>
+    c.group ? { runs: six, exact: true } : { runs: c.node && c.face !== "subtree" ? [c.node] : spawned("six-main"), exact: true },
+    () => expect.poll(() => valued(grouped()), { message: "grupo recolhido" }).toBeGreaterThanOrEqual(2));
   await nothingOutside(page, "grupo recolhido", gold);
   const groupCard = async () => {
     await collapsed();
     await openCard(page, page.getByTestId("node-group"));
   };
-  await walk(page, gold, "cartão do grupo", groupCard, () => page.getByTestId("agent-card").locator("[data-metric]"), 9, () => ({ runs: six, exact: true }));
-  await groupCard();
+  await walk(page, gold, "cartão do grupo", groupCard, () => page.getByTestId("agent-card").locator(SELF), 9, () => ({ runs: six, exact: true }),
+    atLeast(() => page.getByTestId("agent-card").locator("[data-metric]"), 9));
   await nothingOutside(page, "cartão do grupo", gold);
 
   for (const [root, id, hasChildren] of [
     ["sup-main", "sup-main", true], ["six-main", "agent-six-3", false], ["tree-bot-a", "tree-bot-a", true], ["codex-main", "codex-main", false],
+    ["dup-main", "dup-main", false], // chamada repetida com valores que divergem (10, 500, 20): só a linha dos 500 sustenta
   ] as const) {
     const graph = async () => {
       await openRun(page, app, root);
@@ -490,24 +589,29 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
       if (c.node) return { runs: c.face === "subtree" ? spawned(c.node) : [c.node], exact: true };
       return { runs: spawned(root), exact: true };
     };
-    await walk(page, gold, `faces ${root}`, graph, faces, 2, scope);
-    await graph();
+    // o mínimo da v5 continua nas faces dos nós e no total, não no que o cabeçalho tiver a mais
+    const nodeFaces = () => page.locator('[data-testid="node"] [data-metric], [data-testid="node"][data-metric], [data-testid="run-total-usd"][data-metric], [data-testid="run-total-usd"] [data-metric]');
+    await walk(page, gold, `faces ${root}`, graph, faces, 2, scope,
+      () => expect.poll(() => valued(nodeFaces()), { message: `faces ${root}` }).toBeGreaterThanOrEqual(2));
     await nothingOutside(page, `grafo ${root}`, gold);
     const card = async () => {
       await graph();
       await openCard(page, node(page, id));
     };
-    await walk(page, gold, `cartão ${id}`, card, () => page.getByTestId("agent-card").locator("[data-metric]"), hasChildren ? 18 : 9, scope);
-    await card();
+    await walk(page, gold, `cartão ${id}`, card, () => page.getByTestId("agent-card").locator(SELF), hasChildren ? 18 : 9, scope,
+      atLeast(() => page.getByTestId("agent-card").locator("[data-metric]"), hasChildren ? 18 : 9));
     await nothingOutside(page, `cartão ${id}`, gold);
-    if (!hasChildren) {
+    // o detalhe de cada execução do cenário, com ou sem filhos, nas quatro abas
+    for (const [tab, min] of [["contexto", 0], ["io", 1], ["decisoes", 0], ["tokens", 5]] as const) {
       let panel: Locator;
       const detail = async () => {
         await graph();
-        await node(page, id).click();
-        panel = await openDetailTab(page, "tokens");
+        await openDetail(page, app, id);
+        panel = await openDetailTab(page, tab);
       };
-      await walk(page, gold, `tokens ${id}`, detail, () => panel.locator("[data-metric]"), 5, () => ({ runs: [id], exact: true }));
+      await walk(page, gold, `${tab} ${id}`, detail, () => page.getByTestId("detail").locator(SELF).or(panel.locator("[data-metric]")), min, (c) => ({ runs: [id], exact: !(tab === "io" && c.inTab) }),
+        () => expect.poll(() => tabValued(page, panel!), { message: `${tab} ${id}` }).toBeGreaterThanOrEqual(min));
+      await nothingOutside(page, `${tab} ${id}`, gold);
     }
   }
 });
