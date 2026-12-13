@@ -6,3 +6,6 @@
 
 **Passe 2 (mesmo leaf):** `usage` parcial virava medida 0, redirecionamento sem alvo era bloqueado e `agent_id` vazio caía no transcript do pai.
 **Regra proposta:** hook que falha aberto tem eval para cada entrada parcial (campo ausente, vazio, tipo errado) e o spec declara o que fica fora da gramática.
+
+**Passe 3:** `$(...)` cortava o comando ao meio e a exceção `HANDOFF` aceitava texto depois de qualquer `=`.
+**Regra proposta:** exceção a um bloqueio é descrita pela flag e pelo prefixo exatos, com eval dos quase-iguais; o scanner trata substituição como parte da palavra.

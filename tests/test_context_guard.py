@@ -162,6 +162,40 @@ class Hook(Base):
                         "git log >cvg 2>&1"):
             self.assertNotIn("permissionDecision", self.bash(command), command)
 
+    def test_substitution_is_one_argument_and_is_scanned(self):
+        for command in (
+            "orca worktree create feature-$(date +%s) --agent codex",
+            "orca worktree create --name $(basename $(pwd)) --agent codex",
+            "echo $(codex exec x)",
+            "ls <(codex exec x)",
+            "echo $((1+2)); codex exec x",
+            "timeout -k 5 600 codex exec x",
+            "codex -c a=b exec x",
+            "claude --model sonnet -p x",
+        ):
+            self.assertEqual(self.bash(command).get("permissionDecision"), "deny", command)
+        for command in ("orca orchestration send --body $(echo ok)", "cvg loop --issue $(ls s) --estimate",
+                        "echo $(date) codex exec"):
+            self.assertNotIn("permissionDecision", self.bash(command), command)
+
+    def test_handoff_prefix_only_counts_in_spec_or_prompt(self):
+        for command in (
+            "orca orchestration dispatch --prompt 'status=HANDOFF pending'",
+            "orca orchestration worker-start --spec 'faça x' --name HANDOFF:1",
+            "orca orchestration worker-start --spec 'HANDOFF pendente' --agent claude",
+        ):
+            self.assertEqual(self.bash(command).get("permissionDecision"), "deny", command)
+        for command in (
+            "orca orchestration worker-start --spec='HANDOFF: siga' --agent claude",
+            "orca orchestration dispatch --prompt 'HANDOFF: siga'",
+        ):
+            self.assertNotIn("permissionDecision", self.bash(command), command)
+
+    def test_first_call_above_warn_is_a_crossing(self):
+        payload = {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {},
+                   "transcript_path": str(self.transcript(call(165000, "a")))}
+        self.assertIn("additionalContext", self.send(json.dumps(payload)))
+
     def test_invalid_syntax_fails_open(self):
         for command in ("codex exec >", "codex exec <", "codex exec > ; echo", "cvg loop 2>",
                         "codex exec 'sem fim"):
