@@ -1,3 +1,22 @@
+# Passagem: leaf B, desenho novo ASSINADO, loop ainda não rodado (worker parou a 192k de contexto)
+
+Feito, no branch local `leaf-b-finops-5` (não enviado):
+- `657b9af`: Behavior reescrito, DESIGN, EVALS e CONTRACT atualizados (propriedades removidas registradas), spec assinado.
+- commit `wip` seguinte: `src` e `tests` do loop antigo + `reconexao.spec.ts` novo + isenção de `loaded-at` em `procedencia.spec.ts`. Typecheck e build passam; o Playwright estourou 580 s antes de dar resultado (rode em background). Código da FinOps ainda é o antigo, então os testes novos devem falhar (não confirmado).
+
+Falta, nesta ordem:
+1. Acrescentar a regra do eixo Y (abaixo) ao `Behavior` e aos EVALS, mais o teste, e ASSINAR DE NOVO (`cvg tasks gate --stamp`; o spec só, com `tests` fora do commit da assinatura se quiser manter o padrão).
+2. Confirmar testes vermelhos, commit, `cvg bind --task`, commit, `cvg loop ... --judge codex --base <commit da assinatura>` (até 2 rodadas novas; nenhuma usada).
+3. Aceitar: trazer para `painel-v1`, dizer ao coordenador o commit para a prévia. Reprovação por algo não pedido pelo dono: parar e dizer o que cortar (candidato: a fonte é lida no clique, fora do instantâneo).
+
+## Regra do dono: eixo Y (vale para TODO gráfico, atuais e próximos)
+O eixo Y começa em 0 (barras e linhas, séries ligadas ou desligadas) e sobe até cobrir o maior valor. Entra no Behavior e nos EVALS do leaf B: marca de base 0; demais marcas diferentes entre si e de zero quando há valor positivo; topo >= maior valor. Eval com centavos e com centenas de milhões.
+
+## Item próprio (NÃO no leaf B): spans dentro de cada trace (dono)
+Passa por DEFINE, DESIGN e EVALS antes do código; as especificações não citam span. trace = execução inteira; span = cada passo, em árvore (pai/filho): chamada de modelo (modelo, temperatura, effort, tokens entrada/saída/cache, custo, contexto no momento), ferramenta (nome, entrada, saída, erro, duração), delegação a worker (subárvore), julgamento (tipo, veredito), gate da fábrica, contexto/decisão. Cada span: nome, tipo, início, fim, duração, status, entrada e saída redigidas. Visão: cascata com indentação e barras no tempo, clique abre o detalhe, filtro por tipo e erros, 30 visíveis com o resto recolhível, totais iguais à soma dos spans. Já ingerido: tool_call e tool_result com ref (dão duração), message, context, gate, usage por mensagem. Tokens e custo só em chamada de modelo, nunca rateados; duração de chamada sem início registrado é inferida e marcada. Ausente = não registrado. Nomes alinhados com tracing do MLflow e OpenTelemetry GenAI (conferir a documentação).
+
+---
+
 # Passagem: estado da fábrica (2026-12-13, fim da sessão do worker)
 
 Esta seção e as seguintes bastam para continuar. Branch `painel-v1` (enviado). Coordenador: `orca_session_id:e7e07a01-2bf4-4d6d-9dc6-252aa662f74f`. Um worker novo por leaf.
