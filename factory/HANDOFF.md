@@ -30,7 +30,7 @@ Código não aceito: stash `painel-v1-tela-v2-passe2-task_684dab6328cf` (`git st
 A tela foi dividida em três leaves (`cvg/tasks/`) por causa da cerca de 12. Regra do dono: reprovação sem causa no código (plugin, juiz fora, harness) não conta; por código, máximo 2.
 
 - `tela-a-servidor`: ACEITO (juiz UPHELD, `ACCEPTED=1`) e enviado.
-- `tela-b-finops`: PARADO, rodada extra também reprovada por código. Aberto: `useJson` zera a falha quando a URL muda mas guarda a resposta anterior (falha no Mês, ir para Dia e voltar mostra total velho sem aviso enquanto o pedido está pendente). Código do executor no branch local `loop/T-20261213-tela-b-finops-1358506` (não aceito; contém as correções anteriores).
+- `tela-b-finops`: PARADO depois das 2 rodadas sem perguntar (lista fechada D1-D7). Único bloqueante aberto: o aviso global em `src/components/data.ts` usa um contador de módulo fora do estado único. Código do executor no branch local `loop/T-20261213-tela-b-finops-1455900` (não aceito).
 - `tela-c-execucoes`: assinado, não julgado; depende do B. Base no branch local `wip-tela`; o adapter do Claude (pensamento vazio) agora é deste leaf.
 
 Decisão pendente do dono sobre o leaf B.
@@ -50,3 +50,5 @@ Lições em `factory/LESSONS.md`.
 - Só dados sintéticos no git. Conferência com dados reais é local.
 - Sem deploy. Não mexer no branch main nem no caixa-forte-app.
 - O plugin AgentSpec recria `.claude/agents/` no início da sessão: mova para fora antes do aceite (senão `BLAST_RADIUS`).
+
+Adaptações aprovadas pelo dono (2026-12-13): wip local do stash julgado no loop; item que já nasce verde vai a `cvg verify` avulso; medidor e lições em `factory/`; sem PR por leaf, um PR único `painel-v1` para `main` no fim, sem merge.

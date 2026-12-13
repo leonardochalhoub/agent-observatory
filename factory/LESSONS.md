@@ -78,3 +78,8 @@ Evidência = linha de `factory/runs.jsonl`. Cada lição traz UMA proposta para 
 **O que houve:** com o spec em `cvg/tasks/`, o `taskspec handoff` assumiu `cvg/` como workspace e o `taskspec accept` recusou; `cvg tasks accept` também recusa sem recibo do loop. O mesmo vale para leaf que já nasce verde (o loop dá `NO_OP` sem juiz).
 **Evidência:** aceite do `tela-a-servidor` (2026-12-13).
 **Regra proposta:** a skill documenta o caminho sem loop: handoff antes de o código entrar, `cvg verify --base`, depois `taskspec accept`, com `TASKSPEC_BACKLOG_DIR=cvg/tasks` e `TASKSPEC_WORKSPACE_ROOT=<raiz do repo>`.
+
+## 16. Arquivo não rastreado pelo `git add` perdido na troca de branch
+**O que houve:** o supervisor commitou só o que estava no índice, o `git switch` seguinte abortou e um `git checkout <commit> -- <arquivo>` sobrescreveu os testes novos; o loop rodou sobre a base antiga e deu `NO_OP`. Os testes foram recriados; nenhuma rodada foi gasta.
+**Evidência:** loop do `tela-b-finops` de 2026-12-13 12:32 (`already green on arrival`).
+**Regra proposta:** antes do `cvg loop`, o preflight exige árvore limpa e confere que o diff base..HEAD contém os testes novos; roteiro de preparação usa `set -e`.
