@@ -181,7 +181,7 @@ TASKS = [
    "T2 com a CLI do Orca travada e comprovadamente em execução, a linha nova é avisada em até 3 s nos intervalos de produção, e a chamada já está no banco no instante do aviso. "
    "O restante do servidor (guarda, CSP, rotas, SSE, somente leitura, vazamento) já foi revisado nos três passes anteriores; refute sobre ele só por regressão"},
   [("eval_1","B-1","npm run build && npx vitest run --exclude '**/docs.spec.ts'")]),
- ("evals-e2e-v6", "XS", ["evals-e2e-v5"], "Corrigir três defeitos do eval E-PROV que reprovam qualquer implementação (substitui a v5 nesses pontos)",
+ ("evals-e2e-v7", "XS", ["evals-e2e-v5"], "E-PROV sem os três defeitos da v5 e com as lacunas do juiz (substitui evals-e2e-v6, esgotada)",
   ["tests/e2e/procedencia.spec.ts"],
   {"B-1":"Lista fechada de propriedades, todas em tests/e2e/procedencia.spec.ts, sem afrouxar o que o E-PROV exige da tela: "
    "P1 chamada de modelo sem preço (claude-fake-9 das fixtures) entra no gabarito sem quebrar o cálculo (antes: TypeError em aggregate, para qualquer implementação). "
@@ -190,9 +190,10 @@ TASKS = [
    "P4 categoria ausente numa chamada (msg_d2) não produz NaN nos totais do gabarito, que o filtro de tokens descartaria em silêncio. "
    "P5 início, fim e duração aceitam só linhas cujo horário explica o valor. "
    "P6 a janela de procedência não pode ter data-metric próprio, que escaparia da varredura e da conferência, nem na própria raiz. "
-   "P7 toda métrica visível no grafo (inclusive as do cabeçalho da execução) e no painel de detalhe inteiro é clicada e tem a fonte conferida"},
+   "P7 toda métrica visível no grafo (inclusive as do cabeçalho da execução) e no painel de detalhe inteiro é clicada e tem a fonte conferida, também com o grupo recolhido (grupo, nó pai e cabeçalho) e no detalhe das execuções do cenário completo; o mínimo de métricas de cada aba é contado na própria aba. "
+   "P8 as linhas apontadas, sozinhas (maior valor por categoria de cada chamada), dão o número exibido. Critério do EVALS E-PROV (a linha apontada contém o valor): a repetição de uma chamada que não sustenta nenhum valor não precisa ser listada; 'sem truncar' é não cortar as linhas que sustentam o número"},
   [("eval_1","B-1","npm run typecheck && npx playwright test tests/e2e/procedencia.spec.ts --list")]),
- ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v6"], "Construir as telas: execuções (lista, grafo, cards, cartão do agente, painel, linha do tempo, ao vivo), FinOps e ingestão",
+ ("tela-execucoes", "L", ["servidor-v2","evals-e2e-v7"], "Construir as telas: execuções (lista, grafo, cards, cartão do agente, painel, linha do tempo, ao vivo), FinOps e ingestão",
   ["src/app/","src/components/","src/server/metrics.ts","src/server/adapters/claude-code.ts"],
   {"B-1":"GIVEN as fixtures no servidor de produção WHEN os e2e rodam (menos o da documentação) THEN passam"},
   [("eval_1","B-1","npm run typecheck && npm run build && npx vitest run --exclude '**/docs.spec.ts' && npx playwright test --grep-invert 'E-DOC'")]),
