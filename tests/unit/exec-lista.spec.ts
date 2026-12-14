@@ -41,16 +41,16 @@ test("selos batem com o grafo de cada execução", async () => {
     let judges = 0;
     for (const r of listRuns(db)) {
       const { nodes } = runTree(db, r.id);
-      const below = nodes.filter((n) => n.id !== r.id);
-      const j = below.filter((n) => n.role === "judge").length;
-      expect([r.externalId, r.workers, r.judges, r.over200k]).toEqual([r.externalId, below.length - j, j, nodes.filter((n) => (n.maxContext ?? 0) > 200_000).length]);
+      const j = nodes.filter((n) => n.role === "judge").length;
+      const w = nodes.filter((n) => n.id !== r.id && n.role !== "judge").length;
+      expect([r.externalId, r.workers, r.judges, r.over200k]).toEqual([r.externalId, w, j, nodes.filter((n) => (n.maxContext ?? 0) > 200_000).length]);
       workers += r.workers;
       judges += r.judges;
     }
     // juiz sozinho (a própria raiz) não vira -1 worker
     const alone = listRuns(db).filter((r) => r.role === "judge");
     expect(alone.length).toBeGreaterThan(0);
-    for (const r of alone) expect([r.externalId, r.workers, r.judges]).toEqual([r.externalId, 0, 0]);
+    for (const r of alone) expect([r.externalId, r.workers, r.judges]).toEqual([r.externalId, 0, 1]);
     expect(workers).toBeGreaterThan(0);
     expect(judges).toBeGreaterThan(0);
   } finally {

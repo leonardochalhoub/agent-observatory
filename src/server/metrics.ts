@@ -249,15 +249,14 @@ export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
     const reach = new Set<number>([r.id]);
     for (const from of reach) for (const e of next.get(from) ?? []) reach.add(e.to_id);
     const nodes = [...reach];
-    // a raiz é o primeiro: não conta como worker nem como juiz dela mesma
-    const below = nodes.slice(1);
-    const judges = below.filter((id) => judgeIds.has(id)).length;
+    const judges = nodes.filter((id) => judgeIds.has(id)).length;
     const repo = repoOf(r.cwd && redact(r.cwd), redact(r.project));
     return {
       ...summary(r, models.get(r.id) ?? new Map(), judged, spawned),
       label: labelOf({ name: r.name, title: r.title, role: r.role, kind: r.kind, startedAt: r.started_at }, first.get(r.id) ?? null, repo),
       repo,
-      workers: below.length - judges,
+      // a raiz (primeiro nó) não é worker dela mesma
+      workers: nodes.slice(1).filter((id) => !judgeIds.has(id)).length,
       judges,
       over200k: nodes.filter((id) => big.has(id)).length,
     };
