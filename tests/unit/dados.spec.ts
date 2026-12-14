@@ -1,11 +1,11 @@
 // Propriedades D1–D6, F1–F5 e G1–G3 do núcleo de dados, cada uma com fixtures próprias em diretório temporário.
 import { appendFileSync, chmodSync, renameSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { ingestAll } from "../../src/server/ingest";
 import { openDb } from "../../src/server/db";
 import { runsCodexExec } from "../../src/server/shell";
-import { costStateChecks, ingestStatus, listRuns, provenance, totalMetric } from "../../src/server/metrics";
+import { costStateChecks, finops, ingestStatus, listRuns, provenance, totalMetric } from "../../src/server/metrics";
 import { asstRow, config, ingest, nodeOf, reconcile, runOf, tmp, userRow, writeLines } from "./helpers";
 
 const MODEL = "claude-sonnet-5-5";
@@ -577,4 +577,100 @@ test("G3 runs.jsonl reescrito: a tentativa intacta mantém o readAt, a editada g
   expect(read().intacta).toBe(first.intacta);
   expect(Date.parse(read().editada)).toBeGreaterThanOrEqual(t);
   db.close();
+});
+
+// T-20261214-custo-reconciliacao: diferença do cost-state no FinOps, um caso da tabela por teste.
+describe("custo-reconciliacao", () => {
+const MODEL = "claude-sonnet-5-5";
+const NOW = new Date("2026-12-14T12:00:00Z");
+const DIA = { period: "intervalo" as const, from: "2026-12-12", to: "2026-12-13", now: NOW };
+const ANTIGO = new Date("2026-12-12T13:00:00Z");
+const CHAMADAS: [number, number][] = [[1000, 1000]];
+
+type Sessao = { id: string; project: string; calls: [number, number][]; cost?: { usd: number; input: number; output: number }; live: boolean };
+
+function escreve(dir: string, s: Sessao) {
+  const cwd = `/home/fake/${s.project}`;
+  const rows: any[] = s.calls.map(([i, o], n) => ({ ...asstRow(s.id, `2026-12-12T12:00:0${n}Z`, `${s.id}-m${n}`, MODEL, i, o), cwd }));
+  if (s.cost)
+    rows.push({
+      type: "cost-state",
+      sessionId: s.id,
+      cwd,
+      modelUsage: { [MODEL]: { inputTokens: s.cost.input, outputTokens: s.cost.output, cacheReadInputTokens: 0, cacheCreationInputTokens: 0, costUSD: s.cost.usd } },
+    });
+  const path = join(dir, "claude", s.project, `${s.id}.jsonl`);
+  writeLines(path, rows);
+  if (!s.live) utimesSync(path, ANTIGO, ANTIGO);
+}
+
+async function painel(sessoes: Sessao[]) {
+  const dir = tmp();
+  for (const s of sessoes) escreve(dir, s);
+  const { db } = await ingest(config(dir));
+  return db;
+}
+
+/** Equivalente do painel para as chamadas dadas (US$), lido de uma fixture sem cost-state. */
+async function custoDoPainel(calls: [number, number][]) {
+  const db = await painel([{ id: "referencia", project: "ref", calls, live: false }]);
+  return finops(db, DIA).total.nanoUsd! / 1e9;
+}
+
+test("nenhuma diferença: a linha some", async () => {
+  const usd = await custoDoPainel(CHAMADAS);
+  const db = await painel([{ id: "igual", project: "alfa", calls: CHAMADAS, cost: { usd, input: 1000, output: 1000 }, live: false }]);
+  const cs = finops(db, DIA).quality.costState;
+  expect([cs.over.runs, cs.behind.runs, cs.rows]).toEqual([0, 0, []]);
+});
+
+test("só painel abaixo: o cost-state a mais conta em N execuções, com US$ e tokens", async () => {
+  const appUsd = await custoDoPainel(CHAMADAS);
+  const db = await painel([{ id: "abaixo", project: "alfa", calls: CHAMADAS, cost: { usd: 5, input: 1100, output: 1000 }, live: false }]);
+  const cs = finops(db, DIA).quality.costState;
+  expect([cs.over.runs, cs.behind.runs]).toEqual([1, 0]);
+  expect(cs.over.usd).toBeCloseTo(5 - appUsd, 6);
+  expect(cs.over.tokens).toBe(100);
+  expect(cs.rows.map((r) => [r.id, r.live, r.usd > 0])).toEqual([["abaixo", false, true]]);
+  expect(cs.rows[0].costState).toMatch(/abaixo\.jsonl:\d+$/);
+  expect(cs.rows[0].transcript).toMatch(/abaixo\.jsonl:\d+$/);
+});
+
+test("só sessão viva: o cost-state atrasado aparece à parte, com sinal negativo", async () => {
+  const appUsd = await custoDoPainel(CHAMADAS);
+  const db = await painel([{ id: "viva", project: "alfa", calls: CHAMADAS, cost: { usd: 0, input: 1000, output: 1000 }, live: true }]);
+  const cs = finops(db, DIA).quality.costState;
+  expect([cs.over.runs, cs.behind.runs]).toEqual([0, 1]);
+  expect(cs.behind.usd).toBeCloseTo(-appUsd, 6);
+  expect(cs.rows.map((r) => [r.id, r.live])).toEqual([["viva", true]]);
+});
+
+test("os dois sentidos: cada um com a sua contagem, sem somar um no outro", async () => {
+  const appUsd = await custoDoPainel(CHAMADAS);
+  const db = await painel([
+    { id: "abaixo", project: "alfa", calls: CHAMADAS, cost: { usd: 5, input: 1100, output: 1000 }, live: false },
+    { id: "viva", project: "alfa", calls: CHAMADAS, cost: { usd: 0, input: 1000, output: 1000 }, live: true },
+  ]);
+  const cs = finops(db, DIA).quality.costState;
+  expect([cs.over.runs, cs.behind.runs]).toEqual([1, 1]);
+  expect(cs.behind.usd).toBeCloseTo(-appUsd, 6);
+  expect(cs.rows.map((r) => r.id).sort()).toEqual(["abaixo", "viva"]);
+});
+
+test("filtro de projeto sem diferença: nenhuma linha no projeto escolhido", async () => {
+  const db = await painel([
+    { id: "abaixo", project: "alfa", calls: CHAMADAS, cost: { usd: 5, input: 1100, output: 1000 }, live: false },
+    { id: "sem-custo", project: "beta", calls: CHAMADAS, live: false },
+  ]);
+  const beta = runOf(db, "sem-custo").project;
+  const cs = finops(db, { ...DIA, project: beta }).quality.costState;
+  expect([cs.over.runs, cs.behind.runs, cs.rows]).toEqual([0, 0, []]);
+  expect(finops(db, DIA).quality.costState.over.runs).toBe(1);
+});
+
+test("período sem execução: nenhuma linha fora do recorte", async () => {
+  const db = await painel([{ id: "abaixo", project: "alfa", calls: CHAMADAS, cost: { usd: 5, input: 1100, output: 1000 }, live: false }]);
+  const cs = finops(db, { ...DIA, from: "2026-12-01", to: "2026-12-02" }).quality.costState;
+  expect([cs.over.runs, cs.behind.runs, cs.rows]).toEqual([0, 0, []]);
+});
 });
