@@ -250,3 +250,20 @@ Lições em `factory/LESSONS.md`.
 - Defeito achado e corrigido com teste: parecer repetido com veredito oposto ligava os dois juízes.
 - Merge de folha agora é por `folha.py merge <pr>`, que cobra spec aceito e linha no medidor.
 - Gaps do juiz (cobertura, não defeito): tipo `spawn` e rótulo "ligação: inferida" sem teste explícito; várias respostas do assistente no mesmo juiz.
+
+---
+
+# Passagem: folha juiz-faltando (parada por contexto, 2026-12-14)
+
+Branch `juiz-faltando` (de `origin/painel-v1` 8a10bc1). Relógio da folha: `folha.py inicio` ainda não rodado; começou às 08:19 (use `--ha` com os minutos desde então).
+
+Feito: diagnóstico no banco real, Task-Spec `cvg/tasks/T-20261214-juiz-faltando.md` (validate e dod OK, **ainda não assinado**) e `tests/unit/juiz-faltando.spec.ts` (vermelho, sem código).
+
+Falta: `cvg tasks gate --stamp` (passa de 2 min: rodar em background ou `folha.py fundo`), preflight, bind, `cvg loop`, juiz codex, aceite, medidor, PR para `painel-v1`, prévia. Ferramentas: `~/fabrica-uso/bin/folha.py`, `CVG_HOME=$HOME/fabrica-uso/.agents`. Outra sessão tinha um `taskspec accept` rodando na máquina.
+
+Diagnóstico (banco da prévia, contagens):
+- Juízes do `cvg loop` rodam na pasta `cvg-wt-*` do executor, com o pedido "You are an adversarial verifier" e resposta JSON: 151. Fora de `cvg-wt` e `cvg-judge`, mais 38 com o mesmo pedido.
+- Nos 151: o parecer impresso liga 74; a chamada que cobre o juiz e nomeia a pasta, ou as linhas do loop, liga mais 17; concordância com o parecer 54/54. Id da folha + veredito na chamada que cobre liga mais 24; concordância 33/33.
+- Previsão: cerca de 115 de 151 ligados, cerca de 36 sem prova (saída do loop filtrada, sem pasta nem id, ou várias chamadas cobrindo). Fora de `cvg-wt`: 29 ligam pelo parecer.
+- 84 sessões "Você é o juiz independente" (pasta painel-v1, pareceres repetidos) não são do verificador do `cvg`: ficam fora, sem ligar.
+- Exemplo do dono: as sessões 809 e 811 ligam ao worker 173 pela chamada que cobre e nomeia a pasta.
