@@ -14,6 +14,7 @@ test("nome: título registrado; sem título, a 1ª linha do pedido como foi escr
   expect(labelOf({ ...base, name: "Home", title: "Título" }, "pedido", "p")).toBe("Título");
   expect(labelOf({ ...base, name: UUID, title: `sessão ${UUID}` }, "pedido", "p")).toBe("pedido");
   expect(labelOf({ ...base, title: `Revisar\nID: ${UUID}` }, "pedido", "p")).toBe("pedido");
+  expect(labelOf({ ...base, title: "Revisar\nfluxo" }, "pedido", "p")).toBe("Revisar\nfluxo");
   // na Fábrica o nome é o papel; o título é o da tarefa
   expect(labelOf({ ...base, source: "fabrica", name: "supervisor", title: "Folha da lista" }, null, "p")).toBe("Folha da lista");
   // nada é limpo nem reescrito

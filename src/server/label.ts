@@ -15,8 +15,8 @@ const firstLine = (text: string | null) => (text && redact(text).split("\n").map
 
 /** "Home" é pasta e UUID é identificador: não são título. */
 const registered = (title: string | null) => {
-  const line = firstLine(title);
-  return line && line !== "Home" && !UUID.test(title!) ? line : null;
+  const whole = title && redact(title).trim();
+  return whole && whole !== "Home" && !UUID.test(title) ? whole : null;
 };
 
 export function labelOf(
