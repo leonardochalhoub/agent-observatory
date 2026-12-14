@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { lanesOf } from "@/lib/timeline";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { Capped } from "./Capped";
@@ -26,11 +26,20 @@ export function Timeline({ run }: { run: string }) {
   const list = useJson<{ runs: RunSummary[] }>("/api/runs");
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
-  const line = useMemo(() => {
-    if (!tree) return null;
-    const now = Date.now();
-    return { now, ...lanesOf(tree.nodes, now) };
-  }, [tree]);
+  // "agora" da linha: árvore nova lê o relógio na própria renderização; com agente rodando, avança a cada segundo
+  const [now, setNow] = useState(() => Date.now());
+  const [visto, setVisto] = useState(tree);
+  if (visto !== tree) {
+    setVisto(tree);
+    setNow(Date.now());
+  }
+  const rodando = tree?.nodes.some((n) => n.status === "running") ?? false;
+  useEffect(() => {
+    if (!rodando) return;
+    const tique = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tique);
+  }, [rodando]);
+  const line = useMemo(() => (tree ? { now, ...lanesOf(tree.nodes, now) } : null), [tree, now]);
   if (list && !known) return <p>Execução não encontrada.</p>;
   if (!tree || !line) return <p>Carregando…</p>;
 
