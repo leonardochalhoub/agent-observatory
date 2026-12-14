@@ -51,6 +51,9 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 // banco da versão 1: o cursor da Fábrica deixa de valer e o arquivo é relido como reescrito (julgamento e início)
 const FROM_V1 = "UPDATE cursor SET size = -1, tail = '' WHERE path LIKE '%factory%runs.jsonl'";
+// banco da versão 3: papel e especialista (src/server/papel.ts); só as colunas que faltam, sem tocar nas linhas
+const PAPEL_COLUMNS = ["papel TEXT", "especialista TEXT", "catalogo TEXT", "fontes TEXT", "declarado TEXT"];
+const VERSION = 4;
 
 // banco da versão 2: só acrescenta as colunas que faltam em usage (o registro model-calls)
 const FROM_V2 = [
@@ -78,11 +81,15 @@ export function openDb(path: string, { readOnly = false } = {}): Db {
     const { user_version } = raw.prepare("PRAGMA user_version").get() as { user_version: number };
     raw.exec(SCHEMA);
     if (user_version === 1) raw.exec(FROM_V1);
-    if (user_version < 3) {
-      const have = new Set((raw.prepare("PRAGMA table_info(usage)").all() as { name: string }[]).map((c) => c.name));
-      for (const [column, type] of FROM_V2) if (!have.has(column)) raw.exec(`ALTER TABLE usage ADD COLUMN ${column} ${type}`);
+    // colunas por existência: um banco chega aqui com a versão 2 ou 3, conforme a branch que o gravou
+    if (user_version < VERSION) {
+      const cols = (table: string) => new Set((raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name));
+      const usage = cols("usage");
+      for (const [column, type] of FROM_V2) if (!usage.has(column)) raw.exec(`ALTER TABLE usage ADD COLUMN ${column} ${type}`);
+      const run = cols("run");
+      for (const def of PAPEL_COLUMNS) if (!run.has(def.split(" ")[0]!)) raw.exec(`ALTER TABLE run ADD COLUMN ${def}`);
     }
-    raw.exec("PRAGMA user_version = 3");
+    raw.exec(`PRAGMA user_version = ${VERSION}`);
   }
   return { raw, close: () => raw.close() };
 }

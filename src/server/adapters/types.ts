@@ -26,6 +26,8 @@ export type Row =
       /** null limpa o resultado anterior */
       outcome?: "done" | "failed" | null;
       inferred?: boolean;
+      /** agentes que o medidor declara (`agentes` de factory/runs.jsonl); ausente = a linha não traz */
+      declarado?: unknown[];
     }
   | {
       kind: "usage";
