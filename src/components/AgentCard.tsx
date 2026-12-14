@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type Key
 import { flushSync } from "react-dom";
 import type { runTree } from "@/server/metrics";
 import { CARD_FIELDS, CODEX_ASSUMPTION, Fields } from "./Fields";
+import { temperature } from "@/lib/temperature";
 import { firstLine } from "./format";
 
 const CARD = "agent-card";
@@ -106,6 +107,7 @@ export const withSubtree = (n: { hasChildren: boolean; role: string | null }) =>
 
 export function AgentCard({ node, subtreeRunning, state }: Props) {
   const withChildren = withSubtree(node);
+  const temp = temperature(node.model, node.source);
   return (
     <div
       ref={state.card}
@@ -117,6 +119,8 @@ export function AgentCard({ node, subtreeRunning, state }: Props) {
       aria-label={`Cartão do agente ${firstLine(node.name)}`}
     >
       <p className="one-line"><strong>{firstLine(node.name)}</strong></p>
+      <p>temperatura: {temp.text}</p>
+      {temp.source && <p className="muted">fonte da temperatura: {temp.source}</p>}
       {/* lado a lado: empilhadas, o cartão dobra de altura e cobre os nós vizinhos */}
       <div className="columns">
         <section data-testid="card-own" aria-labelledby="card-own-title">

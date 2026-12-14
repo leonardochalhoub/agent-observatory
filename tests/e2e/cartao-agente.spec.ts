@@ -20,7 +20,7 @@ test("com filhos tem próprio e total; sem filhos um custo só e 'sem workers'",
   await expect(boss).toContainText("com os filhos: ≈ US$");
   await expect(boss).not.toContainText("sem workers");
   await expect(boss).toContainText("modelo: claude-opus-5");
-  await expect(boss).toContainText("temperatura: não registrado");
+  await expect(boss).toContainText("temperatura: 1,0 · padrão da API");
   await expect(boss).toContainText("contexto máximo: 1.000");
   await expect(boss).not.toContainText(">200k");
   const leaf = node(page, "agent-tree-neto");

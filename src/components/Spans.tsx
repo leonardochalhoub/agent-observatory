@@ -2,6 +2,7 @@
 import type { Metric } from "@/server/metrics";
 import type { Span, SpanDetail } from "@/server/spans";
 import { type ReactNode, useState } from "react";
+import { type Temperature, temperature } from "@/lib/temperature";
 import { Capped } from "./Capped";
 import { useJson } from "./data";
 import { duration, usd } from "./format";
@@ -92,7 +93,7 @@ function Detail({ run, passo }: { run: string; passo: string }) {
   ));
 }
 
-function ToolDetail({ run, passo, children }: { run: string; passo: string; children: ReactNode }) {
+function ToolDetail({ run, passo, children, temp }: { run: string; passo: string; children: ReactNode; temp?: Temperature }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -101,6 +102,12 @@ function ToolDetail({ run, passo, children }: { run: string; passo: string; chil
         Detalhe
       </button>
       {children}
+      {open && temp && (
+        <>
+          <p>temperatura: {temp.text}</p>
+          {temp.source && <p className="muted">fonte da temperatura: {temp.source}</p>}
+        </>
+      )}
       {open && <Detail run={run} passo={passo} />}
     </>
   );
@@ -115,7 +122,7 @@ const list = (run: string, barOf: ReturnType<typeof timeBars>, onCard: Set<Span>
         <li key={s.id} data-testid="span" data-span-id={s.id} data-depth={s.depth} style={{ marginLeft: `${s.depth * INDENT}rem` }}>
           {text(s, onCard.has(s))}
           {s.kind === "agente" || s.kind === "modelo" || s.kind === "ferramenta" ? (
-            <ToolDetail run={run} passo={s.id}>
+            <ToolDetail run={run} passo={s.id} temp={s.kind === "modelo" ? temperature(s.name) : undefined}>
               {track}
             </ToolDetail>
           ) : (
