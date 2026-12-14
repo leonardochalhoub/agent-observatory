@@ -18,7 +18,8 @@ function onlyCalls(spans: Span[]) {
     path.length = s.depth;
     if (s.kind === "modelo") {
       const agent = path.findLast((p) => p.kind === "agente");
-      calls.set(agent, [...(calls.get(agent) ?? []), s]);
+      if (calls.has(agent)) calls.get(agent)!.push(s);
+      else calls.set(agent, [s]);
     }
     path.push(s);
   }
