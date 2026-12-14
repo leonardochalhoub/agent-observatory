@@ -5,5 +5,9 @@ import { runSpans } from "@/server/spans";
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = runId((await params).id);
   if (id === null) return badRequest();
-  return reply((db) => (db.raw.prepare("SELECT 1 FROM run WHERE id = ?").get(id) ? { spans: runSpans(db, id), total: runTree(db, id).total } : undefined));
+  return reply((db) => {
+    if (!db.raw.prepare("SELECT 1 FROM run WHERE id = ?").get(id)) return undefined;
+    const tree = runTree(db, id);
+    return { spans: runSpans(db, id, tree), total: tree.total };
+  });
 }

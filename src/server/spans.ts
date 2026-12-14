@@ -22,8 +22,20 @@ function between(a: string | null, b: string | null | undefined): number | null 
   return ms >= 0 ? ms : null;
 }
 
-export function runSpans(db: Db, root: number): Span[] {
-  const { nodes, edges } = runTree(db, root);
+/** Maior instante estritamente anterior a `at`, em lista crescente; `at` NaN não tem. */
+function lastBefore(sorted: number[], at: number): number | undefined {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid]! < at) lo = mid + 1;
+    else hi = mid;
+  }
+  return sorted[lo - 1];
+}
+
+export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[] {
+  const { nodes, edges } = tree;
   const byId = new Map(nodes.map((n) => [n.id, n]));
   // pai = primeira aresta que chega, na ordem de descoberta: cada agente uma vez, sem ciclo
   const seen = new Set([root]);
@@ -53,11 +65,14 @@ export function runSpans(db: Db, root: number): Span[] {
       const span: Span = { id: `f${c.id}`, depth: depth + 1, kind: "ferramenta", name: c.name ? redact(c.name) : "nome não registrado", durationMs: between(c.ts, result?.ts), status };
       return { at: c.ts, add: () => void out.push(span) };
     });
-    const times = (stamps.all(runId) as any[]).map((e) => Date.parse(e.ts));
+    const times = (stamps.all(runId) as any[])
+      .map((e) => Date.parse(e.ts))
+      .filter((t) => !Number.isNaN(t))
+      .sort((a, b) => a - b);
     for (const c of callSpans(db, runId)) {
       const at = c.ts ? Date.parse(c.ts) : NaN;
-      const prev = times.reduce((max, t) => (t < at && t > max ? t : max), -Infinity);
-      const durationMs = prev > -Infinity ? at - prev : null;
+      const prev = lastBefore(times, at);
+      const durationMs = prev === undefined ? null : at - prev;
       const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: c.model ? redact(c.model) : "modelo não registrado", durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true };
       items.push({ at: c.ts, add: () => void out.push(span) });
     }

@@ -49,3 +49,22 @@ test("rota de passos: id inválido é 400 e inexistente é 404, como a da árvor
     expect(a!.ok).toBe(false);
   }
 });
+
+test("filtro por tipo e só erros mantém os ancestrais e não muda o total", async ({ page, start }) => {
+  const app = await start({ prepare });
+  await page.goto(app.url(`/?run=${app.runId("muitos")}`));
+  const items = page.getByTestId("span");
+  await expect(items).toHaveCount(81);
+  const total = await page.getByTestId("spans-total").textContent();
+  await page.getByLabel("Só erros").check();
+  await expect(items).toHaveCount(2);
+  await expect(items.nth(0)).toContainText("agente:");
+  await expect(items.nth(1)).toContainText("erro");
+  await page.getByLabel("Tipo de passo").selectOption("modelo");
+  await expect(items).toHaveCount(0);
+  await expect(page.getByText("Nenhum passo com este filtro.")).toBeVisible();
+  await page.getByLabel("Só erros").uncheck();
+  await expect(items).toHaveCount(41);
+  await expect(items.filter({ visible: true })).toHaveCount(30);
+  await expect(page.getByTestId("spans-total")).toHaveText(total!);
+});
