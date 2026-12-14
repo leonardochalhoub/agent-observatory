@@ -20,8 +20,8 @@ supervisor de fábrica; worker iniciado fora desses caminhos; transcript novo se
 o preâmbulo; juiz `codex`.
 
 - A partir de 160k avisa (a cada faixa de 10k; e em todo prompt novo).
-- A partir de 200k avisa que o contexto pode crescer quando necessário e manda
-  preparar a passagem (HANDOFF) como segurança.
+- A partir de 200k avisa que o contexto pode crescer quando necessário e nada é
+  bloqueado; diz para grave HANDOFF como segurança e siga a folha.
 - Nunca bloqueia agente nem ferramenta: nenhuma saída tem `permissionDecision`.
 - Falha aberto.
 

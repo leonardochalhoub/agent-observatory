@@ -114,11 +114,11 @@ def hook(data):
     # só aviso: nada é bloqueado, em nenhum caso
     if total >= BLOCK:
         advice = (f"Contexto em {total} tokens, a partir de 200k: o contexto pode crescer quando necessário "
-                  "e nada é bloqueado. Faça a passagem (HANDOFF) como segurança; "
-                  "salvar, commitar e reportar continuam livres.")
+                  "e nada é bloqueado; grave HANDOFF como segurança e siga a folha. "
+                  "Salvar, commitar e reportar continuam livres.")
     else:
         advice = (f"Contexto em {total} tokens, acima do aviso de 160k: "
-                  "prepare a passagem (HANDOFF) antes de chegar a 200k.")
+                  "grave HANDOFF como segurança e siga a folha.")
     return {"hookEventName": event, "additionalContext": advice}
 
 
