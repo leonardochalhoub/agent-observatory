@@ -13,53 +13,86 @@ const SHELL_CALLS = `SELECT tc.run_id, tc.ts AS called, tc.body, tr.ts AS return
 
 // `orca`, `"${ORCA_CLI_COMMAND:-orca}"` ou `$O`, com ou sem aspas, no começo de um comando: `grep 'orchestration dispatch'` não conta
 // antes do executável: palavra reservada, `X=1`, `timeout 60`
-const DISPATCHES = /(^|[;&|(])\s*(?:(?:then|do|else|!)\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:timeout(?:\s+-\S+)*\s+\d+[smhd]?\s+)?(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)(?![\w-])/m;
+const DISPATCHES = /(^|[;&|(`])\s*(?:(?:then|do|else|!)\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:timeout(?:\s+-\S+)*\s+\d+[smhd]?\s+)?(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)(?![\w-])/m;
 
 /** Palavra entre aspas que é o próprio executável (caminho pode ter espaço). */
 const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|([^;&|()'"\n]*\/)?orca)$/;
-// na ordem em que aparecem: conta `((…))`, comentário (1), escape (2), '…', "$(… <<FIM … FIM)" (3), "…", <<<,
-// <<[-]FIM (4, 5, 6) e fim de linha
-const TOKEN = /\(\((?:[^()\n]|\([^()\n]*\))*\)\)|((?<![^\s;&|()])#[^\n]*)|\\([\s\S])|'[^']*'|"\$\([^"\n]*<<-?[ \t]*\\?['"]?([\w.-]+)['"]?[^\n]*\n[\s\S]*?\n\t*\3\s*\)"|"(?:\\[\s\S]|[^"\\])*"|<<<|<<(-?)[ \t]*\\?(['"]?)([^\s'"<>;&|()\\]+)\5|\n/g;
+const ARITHMETIC = /\(\((?:[^()\n]|\([^()\n]*\))*\)\)/y;
+const HEREDOC = /<<(-?)[ \t]*\\?(['"]?)([^\s'"<>;&|()\\]+)\2/y;
 
 /** Só o que o shell executa: sem heredoc, comentário nem texto entre aspas (um script que cita o comando não o roda). */
 function executed(command: string): string {
-  const token = new RegExp(TOKEN);
+  let i = 0;
   const pending: { tabs: boolean; end: string }[] = [];
-  let out = "";
-  let at = 0;
-  for (let m = token.exec(command); m; m = token.exec(command)) {
-    const [text, comment, escaped, , dash, , end] = m;
-    out += command.slice(at, m.index);
-    at = token.lastIndex;
-    if (end !== undefined) pending.push({ tabs: dash === "-", end });
-    else if (comment !== undefined) continue;
-    else if (escaped !== undefined) out += escaped === "\n" ? " " : text;
-    // `"$(…)"` roda o que está dentro
-    else if (text.startsWith('"$(') && text.endsWith(')"') && !text.includes("<<")) out += `(${executed(text.slice(3, -2))})`;
-    else if (text[0] === "'" || text[0] === '"') out += ORCA_WORD.test(text.slice(1, -1)) ? "orca" : "_";
-    else if (text !== "\n") out += text;
-    else {
-      out += text;
-      // corpos dos heredocs abertos nesta linha: a linha final é o delimitador sozinho (tabs só com `<<-`)
-      while (pending.length && at < command.length) {
-        const stop = command.indexOf("\n", at);
-        const line = command.slice(at, stop < 0 ? command.length : stop);
-        at = stop < 0 ? command.length : stop + 1;
-        if ((pending[0]!.tabs ? line.replace(/^\t+/, "") : line) === pending[0]!.end) pending.shift();
-      }
-      token.lastIndex = at;
+  const at = (re: RegExp) => ((re.lastIndex = i), re.exec(command));
+  const word = (text: string) => (ORCA_WORD.test(text) ? "orca" : "_");
+  /** Corpos dos heredocs abertos na linha: fecha no delimitador sozinho (tabs só com `<<-`). */
+  const skipBodies = () => {
+    while (pending.length && i < command.length) {
+      const stop = command.indexOf("\n", i);
+      const line = command.slice(i, stop < 0 ? command.length : stop);
+      i = stop < 0 ? command.length : stop + 1;
+      if ((pending[0]!.tabs ? line.replace(/^\t+/, "") : line) === pending[0]!.end) pending.shift();
     }
-  }
-  return out + command.slice(at);
+  };
+  /** Entre aspas duplas só roda o que está em `$(…)` ou crases; o resto é texto. */
+  const quoted = (): string => {
+    let text = "";
+    let ran = "";
+    for (i++; i < command.length && command[i] !== '"'; ) {
+      if (command[i] === "\\") ((text += command.slice(i, i + 2)), (i += 2));
+      else if (command.startsWith("$(", i) && command[i + 2] !== "(") ((i += 2), (ran += `(${shell(true)})`));
+      else if (command[i] === "`") {
+        const end = command.indexOf("`", i + 1);
+        ran += `(${executed(command.slice(i + 1, end < 0 ? undefined : end))})`;
+        i = end < 0 ? command.length : end + 1;
+      } else text += command[i++];
+    }
+    i++;
+    return ran || word(text);
+  };
+  /** Comandos até o fim, ou até o `)` que fecha o `$(`. */
+  const shell = (nested: boolean): string => {
+    let out = "";
+    let depth = 0;
+    while (i < command.length) {
+      const c = command[i]!;
+      const sum = c === "(" ? at(ARITHMETIC) : null;
+      const doc = c === "<" && command[i + 1] === "<" && command[i + 2] !== "<" ? at(HEREDOC) : null;
+      if (sum) ((out += sum[0]), (i += sum[0].length));
+      else if (doc) (pending.push({ tabs: doc[1] === "-", end: doc[3]! }), (i += doc[0].length));
+      else if (command.startsWith("<<<", i)) ((out += "<<<"), (i += 3));
+      else if (c === "#" && (i === 0 || /[\s;&|()]/.test(command[i - 1]!))) while (i < command.length && command[i] !== "\n") i++;
+      else if (c === "\\") ((out += command[i + 1] === "\n" ? " " : command.slice(i, i + 2)), (i += 2));
+      else if (c === "'") {
+        const end = command.indexOf("'", i + 1);
+        out += word(command.slice(i + 1, end < 0 ? undefined : end));
+        i = end < 0 ? command.length : end + 1;
+      } else if (c === '"') out += quoted();
+      else {
+        if (nested && c === ")" && !depth) return (i++, out);
+        if (c === "(") depth++;
+        if (c === ")") depth--;
+        out += c;
+        i++;
+        if (c === "\n") skipBodies();
+      }
+    }
+    return out;
+  };
+  return shell(false);
 }
 
 /**
  * O comando despacha e a saída é a resposta dele. Com `||` um dos lados pode não ter rodado, e o outro
  * imprime qualquer coisa (um log antigo): não serve de prova.
  */
-const dispatches = (command: string): boolean => {
+const dispatches = (command: string): number => {
   const run = executed(command);
-  return DISPATCHES.test(run) && !run.includes("||");
+  if (run.includes("||")) return 0;
+  const count = run.match(new RegExp(DISPATCHES, "gm"))?.length ?? 0;
+  // num laço o mesmo comando despacha várias vezes
+  return count && /(^|[;\n])\s*done\b/.test(run) ? Infinity : count;
 };
 
 const commandOf = (body: string): string => {
@@ -82,7 +115,7 @@ const commandOf = (body: string): string => {
 function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number> {
   const linked = new Set<number>();
   const judges = new Set([...byId.values()].filter(isJudge).map((r) => r.id));
-  const calls = (db.raw.prepare(SHELL_CALLS).all("%orchestration%") as any[]).filter((c) => !judges.has(c.run_id) && dispatches(commandOf(c.body)));
+  const calls = (db.raw.prepare(SHELL_CALLS).all("%orchestration%") as any[]).map((c) => ({ ...c, max: judges.has(c.run_id) ? 0 : dispatches(commandOf(c.body)) })).filter((c) => c.max);
   for (const m of db.raw.prepare(FIRST_USER).all() as any[]) {
     const body = String(m.body);
     const id = body.includes("You are a dispatched worker") ? body.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
@@ -91,7 +124,7 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
     const born = Date.parse(child.started_at);
     // chamada anterior ao nascimento do worker: quem só leu ou citou o id depois não conta
     const answer = new RegExp(`dispatch_?[Ii]d["=:\\s\\\\]+${id}(?![0-9a-f])`);
-    const found = calls.filter((c) => c.run_id !== child.id && c.called && Date.parse(c.called) < born && answer.test(String(c.output)) && new Set(String(c.output).match(/dispatch_?[Ii]d["=:\s\\]+ctx_[0-9a-f]+/g)?.map((m) => m.match(/ctx_[0-9a-f]+/)![0])).size === 1);
+    const found = calls.filter((c) => c.run_id !== child.id && c.called && Date.parse(c.called) < born && answer.test(String(c.output)) && new Set(String(c.output).match(/dispatch_?[Ii]d["=:\s\\]+ctx_[0-9a-f]+/g)?.map((m) => m.match(/ctx_[0-9a-f]+/)![0])).size <= c.max);
     const [call] = found;
     if (!call || new Set(found.map((c) => c.run_id)).size !== 1) continue;
     edge(byId.get(Number(call.run_id))!, child, "spawn", "dispatch", `${id}: resposta de \`orchestration\` e preâmbulo do worker`);

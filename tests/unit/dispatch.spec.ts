@@ -79,6 +79,15 @@ async function scene() {
     { type: "session_meta", timestamp: at(10), payload: { session_id: "barrafim", cwd: "/tmp/cvg-judge-b/" } },
     { type: "response_item", timestamp: at(11), payload: { type: "message", role: "user", content: [{ text: brief("ctx_f1") }] } },
   ]);
+  call("aninhado", 'result="$("$O" orchestration worker-start --spec x)"; echo "$result"', "ctx_e0a");
+  call("crase", 'r="`orca orchestration worker-start`"', "ctx_e0b");
+  const lote = (name: string, command: string, ids: string[]) => {
+    claude(name, [userRow(name, at(0), "vai"), ...bash(name, 1, `c-${name}`, command, ids.map((id) => `dispatchId=${id}`).join("\n"))]);
+    for (const id of ids) claude(`w-${id}`, [userRow(`w-${id}`, at(10), brief(id))]);
+  };
+  lote("dupla", "orca orchestration worker-start --spec a; orca orchestration worker-start --spec b", ["ctx_a1", "ctx_a2"]);
+  lote("laco", "for s in a b; do orca orchestration worker-start --spec $s; done", ["ctx_a3", "ctx_a4"]);
+  lote("sobra", "cat log; orca orchestration worker-start", ["ctx_a5", "ctx_a6"]);
   call("paraojuiz", "orca orchestration worker-start --spec x", "ctx_f1");
   writeLines(join(dir, "codex", "jw.jsonl"), [
     { type: "session_meta", timestamp: at(10), payload: { session_id: "w-ctx_f1-juiz", cwd: "/tmp/cvg-judge-jw" } },
@@ -98,8 +107,8 @@ describe("workers e juízes", () => {
       "coord>worker:spawn:false",
     ]);
     const open = [...runs.values()].filter(openable).map((r) => r.externalId);
-    expect(open).toEqual(expect.arrayContaining(["coord", "curioso", "leitor", "orfao", "tarde", "w3", "w-ctx_e1", "w-ctx_e2", "w-ctx_e3", "w-ctx_e4", "w-ctx_e5", "w-ctx_e6", "w-ctx_e7", "w-ctx_e8", "w-ctx_e9", "w-ctx_ea", "w-ctx_eb", "w-ctx_ec", "w-ctx_ed", "w-ctx_ee"]));
-    for (const id of ["w-ctx_d1", "w-ctx_d2", "w-ctx_d3", "w-ctx_d4", "w-ctx_d5", "w-ctx_d6", "w-ctx_d7", "w-ctx_d8", "w-ctx_d9", "w-ctx_da", "w-ctx_db", "w-ctx_dc", "w-ctx_dd", "w-ctx_de", "w-ctx_f1-juiz", "barrafim"]) expect(open, id).not.toContain(id);
+    expect(open).toEqual(expect.arrayContaining(["coord", "curioso", "leitor", "orfao", "tarde", "w3", "w-ctx_e1", "w-ctx_e2", "w-ctx_e3", "w-ctx_e4", "w-ctx_e5", "w-ctx_e6", "w-ctx_e7", "w-ctx_e8", "w-ctx_e9", "w-ctx_ea", "w-ctx_eb", "w-ctx_ec", "w-ctx_ed", "w-ctx_ee", "w-ctx_a5", "w-ctx_a6"]));
+    for (const id of ["w-ctx_d1", "w-ctx_d2", "w-ctx_d3", "w-ctx_d4", "w-ctx_d5", "w-ctx_d6", "w-ctx_d7", "w-ctx_d8", "w-ctx_d9", "w-ctx_da", "w-ctx_db", "w-ctx_dc", "w-ctx_dd", "w-ctx_de", "w-ctx_e0a", "w-ctx_e0b", "w-ctx_a1", "w-ctx_a2", "w-ctx_a3", "w-ctx_a4", "w-ctx_f1-juiz", "barrafim"]) expect(open, id).not.toContain(id);
     const children = (name: string) => {
       const t = runTree(db, runs.get(name)!.id);
       return t.nodes.filter((n) => n.id !== t.root).map((n) => n.externalId);
@@ -117,6 +126,11 @@ describe("workers e juízes", () => {
     expect(children("argv-direto")).toEqual(["w-ctx_dd"]);
     expect(children("argv-shell")).toEqual(["w-ctx_de"]);
     for (const id of ["status", "numerico", "argv-eco", "argv-grep"]) expect(children(id), id).toEqual([]);
+    expect(children("aninhado")).toEqual(["w-ctx_e0a"]);
+    expect(children("crase")).toEqual(["w-ctx_e0b"]);
+    expect(children("dupla").sort()).toEqual(["w-ctx_a1", "w-ctx_a2"]);
+    expect(children("laco").sort()).toEqual(["w-ctx_a3", "w-ctx_a4"]);
+    expect(children("sobra")).toEqual([]);
     expect(children("atribuido")).toEqual(["w-ctx_db"]);
     expect(children("desloca")).toEqual(["w-ctx_da"]);
     for (const id of ["fecho", "tab", "varias", "subst", "citado", "hifen", "barra", "comentario", "reserva", "antes"]) expect(children(id), id).toEqual([]);
