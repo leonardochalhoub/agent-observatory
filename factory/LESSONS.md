@@ -163,3 +163,8 @@ Juiz reprovou 2x atribuição falsa: folga de horário, `.slice(-1)` em ambiguid
 - Evidência: `tsc: not found` nas 2 tentativas (STALLED); o executor tinha escrito o código certo. Repetição da lição do grafo-layout.
 - Proposta: o `cvg loop` prepara as dependências do worktree (correção na Fábrica); até lá, trazer o diff e usar `folha.py aceite`, que roda `npm ci`.
 - Estado de folha antiga sem `fim` em `.git/folha/` limita o tempo do `folha.py fundo` das folhas novas; foi renomeado para `.velha`.
+
+## Filtro posicional do Playwright casa o caminho do worktree (spans-a a spans-c, 2026-12-14)
+
+- O `cvg loop` roda em `/tmp/cvg-wt-<id>`; com id `…spans-c`, `playwright test spans` casa todos os arquivos e o eval roda a suíte inteira, com as falhas da base: `STALLED` falso (evidência: linha `spans-c` do medidor; 7 passam no checkout normal).
+- Proposta para `fabrica-licoes`: eval de Playwright cita arquivos (`spans.spec.ts`, não `spans`), e `preflight` recusa filtro que seja parte do id da folha.
