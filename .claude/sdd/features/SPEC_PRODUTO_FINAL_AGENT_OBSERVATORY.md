@@ -32,7 +32,7 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 | R20 | Gráficos: hover, clique no dia filtra, legenda liga/desliga, Y em 0 | PARCIAL (#3): só Y em 0 | 21 |
 | R21 | Evals de fidedignidade, datas e horas | PARCIAL: `tests/unit` (pricing, period, dados), direto e #3 | cada folha, 23 |
 | R22 | Conferência com dados reais só local | NÃO (`scripts/reconcile.ts` existe) | 23 |
-| R23 | Pontos do Designer | NÃO | 22 |
+| R23 | Pontos do Designer | NÃO | 22a-22d |
 | R24 | e2e verde | NÃO: o HANDOFF registra falhas (hostil, idioma, procedencia, totais); não rodei | 13 |
 | R25 | Prévia estável em :4400 (systemd `obs-previa`) | FEITO: serviço ativo, HTTP 200 em 2026-12-13; não derrubar | 13, 26 (conferir HTTP 200, sem derrubar) |
 | R26 | Arquitetura de agentes visível | PARCIAL (#4): grafo sem os vínculos de R2 | 01-05 |
