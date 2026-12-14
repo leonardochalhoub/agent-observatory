@@ -1,3 +1,13 @@
+# Passagem: juiz-faltando-c2 UPHELD, NÃO aceita nem mergeada (2026-12-14)
+
+- Código em `ea58c97` (branch `juiz-faltando`): codex UPHELD na 4ª rodada (base = bind `43d8f3c`), typecheck, build e vitest 136 ok.
+- `taskspec accept`: `BLAST_RADIUS` em `tests/unit/juiz-faltando.spec.ts`, que recebeu os testes dos achados e não está em `touches_paths` (erro de spec do supervisor).
+- `folha.py` manda estacionar em vez de abrir c3; nenhum gate foi contornado. Decisão pedida ao coordenador.
+- Correção para a skill: `touches_paths` leva os arquivos de teste da folha, porque todo achado do juiz vira teste depois do bind.
+- c1 parou por dataset dourado (`factory/golden/grafo-layout.jsonl`) que fixava a regra antiga da seta.
+
+---
+
 # Passagem: cartao-agente ACEITA (codex UPHELD, tier 1, 2026-12-13)
 
 - Aceite no commit do código `20d11fc`, em background, com `TMPDIR` curto (longo derruba `reconcile` do tsx no vitest, causa inferida). PR para painel-v1.
