@@ -11,16 +11,27 @@ const SHELL_CALLS = `SELECT tc.run_id, tc.ts AS called, tc.body, tr.ts AS return
   LEFT JOIN event tr ON tr.ref = tc.ref AND tr.run_id = tc.run_id AND tr.type = 'tool_result'
   WHERE tc.type = 'tool_call' AND tc.body LIKE ? ORDER BY tc.ts`;
 
-// `orca`, `"${ORCA_CLI_COMMAND:-orca}"` ou `$O` no começo de um comando: `grep 'orchestration dispatch'` não conta
-const DISPATCHES = /(^|[;&|(])\s*("?\$\{ORCA_CLI_COMMAND:-orca\}"?|"?\$\{?O\}?"?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)\b/m;
+// `orca`, `"${ORCA_CLI_COMMAND:-orca}"` ou `$O`, com ou sem aspas, no começo de um comando: `grep 'orchestration dispatch'` não conta
+const DISPATCHES = /(^|[;&|(])\s*(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)\b/m;
+
+/** Palavra entre aspas que é o próprio executável: fica sem as aspas; o resto do texto citado some. */
+const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|([^\s;&|()'"]*\/)?orca)$/;
 
 /** Só o que o shell executa: sem heredoc nem texto entre aspas (um script que cita o comando não o roda). */
 const executed = (command: string): string =>
   command
-    .replace(/"\$\{ORCA_CLI_COMMAND:-orca\}"|"\$\{?O\}?"/g, "orca")
     .replace(HEREDOC, "$3")
-    .replace(/'[^']*'|"(\\.|[^"\\])*"/g, "_")
+    .replace(/'[^']*'|"(\\.|[^"\\])*"/g, (quoted) => (ORCA_WORD.test(quoted.slice(1, -1)) ? quoted.slice(1, -1) : "_"))
     .replace(COMMENT, "$1");
+
+/**
+ * O comando despacha e a saída é a resposta dele. Com `||` um dos lados pode não ter rodado, e o outro
+ * imprime qualquer coisa (um log antigo): não serve de prova.
+ */
+const dispatches = (command: string): boolean => {
+  const run = executed(command);
+  return DISPATCHES.test(run) && !run.includes("||");
+};
 
 const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(\n[ \t]*\2(?![\w])|$)/g;
 const COMMENT = /(^|[\s;])#.*$/gm;
@@ -44,12 +55,13 @@ const commandOf = (body: string): string => {
  */
 function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number> {
   const linked = new Set<number>();
-  const calls = (db.raw.prepare(SHELL_CALLS).all("%orchestration%") as any[]).filter((c) => DISPATCHES.test(executed(commandOf(c.body))));
+  const judges = new Set([...byId.values()].filter(isJudge).map((r) => r.id));
+  const calls = (db.raw.prepare(SHELL_CALLS).all("%orchestration%") as any[]).filter((c) => !judges.has(c.run_id) && dispatches(commandOf(c.body)));
   for (const m of db.raw.prepare(FIRST_USER).all() as any[]) {
     const body = String(m.body);
     const id = body.includes("You are a dispatched worker") ? body.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
     const child = byId.get(Number(m.run_id));
-    if (!id || !child?.started_at || child.kind === "subagent") continue;
+    if (!id || !child?.started_at || child.kind === "subagent" || isJudge(child)) continue;
     const born = Date.parse(child.started_at);
     // chamada anterior ao nascimento do worker: quem só leu ou citou o id depois não conta
     const answer = new RegExp(`dispatch_?[Ii]d["=:\\s\\\\]+${id}(?![0-9a-f])`);
@@ -62,13 +74,16 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
   return linked;
 }
 
+/** Juiz não é worker nem participante: nenhuma ligação inferida ou por texto chega nele. */
+const isJudge = (r: Run) => r.source === "codex" && /\/cvg-judge-[^/]*$/.test(r.cwd ?? "");
+
 /**
  * Sessão `codex exec` numa pasta `cvg-judge-*` é juiz: sai da lista. A ligação com quem o chamou não tem id
  * direto e está estacionada (folha lig-juiz-codex): a inferência por horário e tarefa dava falso vínculo.
  */
 function markJudges(db: Db, byId: Map<number, Run>) {
   const mark = db.raw.prepare("UPDATE run SET role = 'judge' WHERE id = ?");
-  for (const r of byId.values()) if (r.source === "codex" && /\/cvg-judge-[^/]*$/.test(r.cwd ?? "")) mark.run(r.id);
+  for (const r of byId.values()) if (isJudge(r)) mark.run(r.id);
 }
 
 interface Run {
@@ -143,7 +158,7 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   // só depois de todas as provas de criação, as do Orca inclusive
   // mesma tarefa e horário dentro da sessão, sem prova de criação
   for (const child of runs) {
-    if (child.source !== "codex" || !child.task_id || !child.started_at || spawned.has(child.id)) continue;
+    if (child.source !== "codex" || isJudge(child) || !child.task_id || !child.started_at || spawned.has(child.id)) continue;
     for (const r of runs)
       if (r.source === "claude-code" && r.kind !== "subagent" && r.task_id === child.task_id && r.started_at && r.ended_at && r.started_at <= child.started_at && child.started_at <= r.ended_at)
         edge(r, child, "participated", "tarefa", `mesma tarefa ${child.task_id} no branch ou cwd, dentro do horário; criação não provada`, true);
@@ -205,7 +220,7 @@ function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: S
     // handoff não é criação: vale a última execução do remetente começada antes da mensagem
     const from = sender ? [...(at.get(sender.path) ?? [])].filter((r) => r.started_at && e.ts && r.started_at <= e.ts).sort((a, b) => a.started_at!.localeCompare(b.started_at!)).at(-1) : undefined;
     const to = byId.get(Number(e.run_id));
-    if (from && to && to.kind !== "subagent") edge(from, to, "handoff", "orca", "cabeçalho From: ORCA_SESSION_ID no prompt, casado com os chats do Orca", true, !!sender!.gone || goneChats.has(session!));
+    if (from && to && to.kind !== "subagent" && !isJudge(to)) edge(from, to, "handoff", "orca", "cabeçalho From: ORCA_SESSION_ID no prompt, casado com os chats do Orca", true, !!sender!.gone || goneChats.has(session!));
   }
   return proven;
 }

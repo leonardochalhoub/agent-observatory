@@ -32,6 +32,22 @@ async function scene() {
   claude("curioso", [userRow("curioso", at(0), "veja"), ...bash("curioso", 1, "t4", "grep 'orchestration dispatch' log", "dispatchId=ctx_ccc")]);
   claude("tarde", [userRow("tarde", at(0), "vai"), ...bash("tarde", 12, "t5", "orca orchestration worker-start", "dispatchId=ctx_ccc")]);
   claude("w3", [userRow("w3", at(10), brief("ctx_ccc"))]);
+  // `orca` entre aspas é executado; o que o `||` imprime pode não ser a resposta; juiz nunca é worker
+  const call = (name: string, command: string, id: string) => {
+    claude(name, [userRow(name, at(0), "vai"), ...bash(name, 1, `c-${name}`, command, `dispatchId=${id}`)]);
+    claude(`w-${id}`, [userRow(`w-${id}`, at(10), brief(id))]);
+  };
+  call("aspas", "'orca' orchestration worker-start --spec x", "ctx_d1");
+  call("caminho", 'cd /r && "/opt/bin/orca" orchestration dispatch --task t', "ctx_d2");
+  call("variavel", '"$ORCA_CLI_COMMAND" orchestration worker-start', "ctx_d3");
+  call("citado", `echo "x; 'orca' orchestration worker-start"`, "ctx_e1");
+  call("reserva", "orca orchestration worker-start --spec x || cat log", "ctx_e2");
+  call("antes", "cat log || orca orchestration worker-start --spec x", "ctx_e3");
+  call("paraojuiz", "orca orchestration worker-start --spec x", "ctx_f1");
+  writeLines(join(dir, "codex", "jw.jsonl"), [
+    { type: "session_meta", timestamp: at(10), payload: { session_id: "w-ctx_f1-juiz", cwd: "/tmp/cvg-judge-jw" } },
+    { type: "response_item", timestamp: at(11), payload: { type: "message", role: "user", content: [{ text: brief("ctx_f1") }] } },
+  ]);
   judge("juiz", 35, "T-20261213-folha");
   return (await ingest(config(dir, { codex_roots: [join(dir, "codex")] }))).db;
 }
@@ -45,7 +61,18 @@ describe("workers e juízes", () => {
     expect(tree.edges.map((e) => `${ext.get(e.from)}>${ext.get(e.to)}:${e.kind}:${e.inferred}`).sort()).toEqual([
       "coord>worker:spawn:false",
     ]);
-    expect([...runs.values()].filter(openable).map((r) => r.externalId).sort()).toEqual(["coord", "curioso", "leitor", "orfao", "tarde", "w3"]);
+    const open = [...runs.values()].filter(openable).map((r) => r.externalId);
+    expect(open).toEqual(expect.arrayContaining(["coord", "curioso", "leitor", "orfao", "tarde", "w3", "w-ctx_e1", "w-ctx_e2", "w-ctx_e3"]));
+    for (const id of ["w-ctx_d1", "w-ctx_d2", "w-ctx_d3", "w-ctx_f1-juiz"]) expect(open, id).not.toContain(id);
+    const children = (name: string) => {
+      const t = runTree(db, runs.get(name)!.id);
+      return t.nodes.filter((n) => n.id !== t.root).map((n) => n.externalId);
+    };
+    expect(children("aspas")).toEqual(["w-ctx_d1"]);
+    expect(children("caminho")).toEqual(["w-ctx_d2"]);
+    expect(children("variavel")).toEqual(["w-ctx_d3"]);
+    for (const id of ["citado", "reserva", "antes"]) expect(children(id), id).toEqual([]);
+    expect(children("paraojuiz")).toEqual(["w-ctx_f1"]);
     for (const id of ["curioso", "tarde"]) expect(runTree(db, runs.get(id)!.id).edges, id).toEqual([]);
     db.close();
   });
