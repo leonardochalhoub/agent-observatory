@@ -219,5 +219,16 @@ class Hook(Base):
             self.assertEqual(self.send(json.dumps({**base, "tool_name": tool})), {}, tool)
 
 
+class Readme(unittest.TestCase):
+    def test_readme_describes_the_200k_advice(self):
+        # espaços normalizados: a frase do README quebra linha no meio de "nada é bloqueado"
+        readme = SCRIPT.parent.parent / "README.md"
+        text = " ".join(readme.read_text(encoding="utf-8").split())
+        self.assertIn("nada é bloqueado", text)
+        self.assertIn("grave HANDOFF como segurança e siga a folha", text)
+        self.assertNotIn("diz para grave", text)
+        self.assertNotIn("preparar a passagem", text)
+
+
 if __name__ == "__main__":
     unittest.main()
