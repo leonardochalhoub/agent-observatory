@@ -14,3 +14,4 @@
 {"caso": "W6", "descricao": "todos os horários iguais: sem início fica listrada, com início só o traço", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts W6", "e2e": "E-R2-W6"}
 {"caso": "I1", "descricao": "inferido com barra, com e sem início: listrado e dito", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts I1", "e2e": "E-R2-I1"}
 {"caso": "I2", "descricao": "inferido sem barra: só o texto", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts I2", "e2e": "E-R2-I2"}
+{"caso": "C4c", "descricao": "fim gravado depois de agora, com outro rodando", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts C4c", "e2e": "E-R2-C4c"}

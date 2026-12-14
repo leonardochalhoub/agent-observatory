@@ -17,7 +17,11 @@ export function Timeline({ run }: { run: string }) {
   const list = useJson<{ runs: RunSummary[] }>("/api/runs");
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
-  const line = useMemo(() => (tree ? lanesOf(tree.nodes, Date.now()) : null), [tree]);
+  const line = useMemo(() => {
+    if (!tree) return null;
+    const now = Date.now();
+    return { now, ...lanesOf(tree.nodes, now) };
+  }, [tree]);
   if (list && !known) return <p>Execução não encontrada.</p>;
   if (!tree || !line) return <p>Carregando…</p>;
 
@@ -31,7 +35,9 @@ export function Timeline({ run }: { run: string }) {
   const { fromMs, toMs } = line;
   // ninguém começa na borda esquerda: ela é o fim de quem não tem início
   const before = !sane.some((l) => l.startMs === fromMs);
-  const running = line.lanes.some((l) => l.running);
+  // "agora" só quando a borda direita é mesmo o relógio; horário gravado à frente dele aparece com a própria fonte
+  const agora = toMs === line.now && line.lanes.some((l) => l.running);
+  const endField = sane.some((l) => l.endMs === toMs) ? "fim" : "inicio";
 
   return (
     <>
@@ -50,7 +56,7 @@ export function Timeline({ run }: { run: string }) {
         <span>
           Fim:{" "}
           <span data-testid="axis-end">
-            {running ? `agora, ${at(toMs)}` : toMs === null ? NO_DATA : <Num text={at(toMs)} src={source("fim", toMs)} />}
+            {agora ? `agora, ${at(toMs)}` : toMs === null ? NO_DATA : <Num text={at(toMs)} src={source(endField, toMs)} />}
           </span>
         </span>
       </p>
