@@ -484,7 +484,7 @@ for (const run of ["solo-main", "codex-main"] as const) {
     const listed = (await app.json("/api/runs")).runs.find((r: any) => r.id === app.runId(run));
     const item = page.getByTestId("run-item");
     await expect(item).toHaveCount(1);
-    await expect(page.getByTestId("run-count")).toHaveText("1 execuções");
+    await expect(page.getByTestId("run-count")).toHaveText("1 execução");
     expect(await item.locator(".badge").allInnerTexts()).toEqual([
       ...(listed.workers ? [`${listed.workers} ${listed.workers === 1 ? "worker" : "workers"}`] : []),
       ...(listed.judges ? [`${listed.judges} ${listed.judges === 1 ? "juiz" : "juízes"}`] : []),
