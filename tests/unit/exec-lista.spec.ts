@@ -32,6 +32,8 @@ test("nome: redigido antes do corte em 80", () => {
   const got = labelOf(base, `${"a ".repeat(30)}ghp_${"A1".repeat(20)} fim`, "p");
   expect(got).not.toContain("ghp_");
   expect([...got].length).toBeLessThanOrEqual(80);
+  // o nome de reserva também é redigido
+  expect(labelOf(base, null, `ghp_${"A1".repeat(20)}`)).not.toContain("ghp_");
 });
 
 test("injetado é só o contexto do Codex, não marcação colada", () => {

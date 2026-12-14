@@ -28,7 +28,7 @@ export function labelOf(
   const source = run.source === "codex" ? "Codex" : run.source === "fabrica" ? "Fábrica" : "Claude";
   const label = found ?? [source, repo, run.startedAt && formatDateTime(new Date(run.startedAt))].filter(Boolean).join(" · ");
   // corta por caractere, sem partir emoji
-  return Array.from(label).slice(0, 80).join("");
+  return Array.from(redact(label)).slice(0, 80).join("");
 }
 
 export function repoOf(cwd: string | null, project: string): string {
