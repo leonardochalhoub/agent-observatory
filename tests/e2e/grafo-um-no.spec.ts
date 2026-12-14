@@ -11,13 +11,44 @@ test("um nó por agente, nunca agrupado", async ({ page, start }) => {
   await expect(page.getByTestId("node-group")).toHaveCount(0);
 });
 
-test("sem juiz e com até um worker, o custo fica só no cartão; fora disso o total aparece", async ({ page, start }) => {
+test("o total não repete o cartão do supervisor, com qualquer número de workers", async ({ page, start }) => {
   const app = await start();
-  for (const [name, nodes, totals] of [["solo-main", 1, 0], ["codex-caller", 2, 0], ["sup-main", 3, 1]] as const) {
+  for (const [name, nodes] of [["solo-main", 1], ["codex-caller", 2], ["sup-main", 3], ["six-main", 7]] as const) {
     await page.goto(app.url(`/?run=${app.runId(name)}`));
     await expect(page.getByTestId("node"), name).toHaveCount(nodes);
-    await expect(page.getByTestId("graph-header"), name).toBeVisible();
-    await expect(page.getByTestId("graph-total"), name).toHaveCount(totals);
+    await expect(page.getByTestId("graph-total"), name).toHaveCount(0);
     await expect(node(page, name), name).toContainText(/US\$|custo não registrado/);
+  }
+});
+
+test("total e custo dos juízes aparecem só quando trazem valor que nenhum cartão mostra", async ({ page, start }) => {
+  const app = await start();
+  const id = app.runId("sup-main");
+  let change: (tree: any) => void = () => {};
+  await page.route(`**/api/runs/${id}/tree`, async (route) => {
+    const tree = await (await route.fetch()).json();
+    change(tree);
+    await route.fulfill({ json: tree });
+  });
+  const open = async () => {
+    await page.goto(app.url(`/?run=${id}`));
+    await expect(page.getByTestId("node")).toHaveCount(3);
+  };
+  change = (t) => (t.total = { ...t.total, nanoUsd: 987e9, missing: 0 });
+  await open();
+  await expect(page.getByTestId("graph-total")).toHaveText("Total (com juízes): ≈ US$ 987,00");
+});
+
+test("o total das chamadas não repete custo, e some quando há uma chamada só", async ({ page, start }) => {
+  const app = await start();
+  for (const name of ["solo-main", "sup-main", "codex-caller"]) {
+    const id = app.runId(name);
+    const { spans } = await app.json(`/api/runs/${id}/spans`);
+    const calls = spans.filter((s: any) => s.kind === "modelo").length;
+    await page.goto(app.url(`/?run=${id}`));
+    await expect(page.getByTestId("span").first()).toBeVisible();
+    const total = page.getByTestId("spans-total");
+    await expect(total, name).toHaveCount(calls > 1 ? 1 : 0);
+    if (calls > 1) await expect(total, name).toHaveText(/^Total das chamadas: ([\d.]+ tokens|tokens não registrados)$/);
   }
 });
