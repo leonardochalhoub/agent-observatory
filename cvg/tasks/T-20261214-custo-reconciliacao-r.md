@@ -33,6 +33,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T17:02:59Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c660f877c484d0715d4f4cf1f66e019ebccb150a7c1acadfa6be3a7bedaf9742
 ---
 
 # "FinOps: diferença do cost-state com número e fonte; tabela de tokens sem execução"
