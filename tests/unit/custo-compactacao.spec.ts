@@ -19,7 +19,8 @@ function setup() {
   const transcript = join(dir, "claude", PROJECT, `${SESSION}.jsonl`);
   const calls = join(dir, "claude", PROJECT, SESSION, "subagents", "model-calls", "calls.jsonl.record");
   // a sessão pai existe: duas linhas de transcript, sem uso
-  writeLines(transcript, [userRow(SESSION, T(1), "pedido sintético"), { ...asstRow(SESSION, T(2), "msg_main", SONNET, 0, 0), message: { id: "msg_main", type: "message", role: "assistant", model: SONNET, content: [{ type: "text", text: "ok" }] } }]);
+  // modelo "<synthetic>": o adaptador não conta uso nele, então a sessão pai não vira chamada sozinha
+  writeLines(transcript, [userRow(SESSION, T(1), "pedido sintético"), { ...asstRow(SESSION, T(2), "msg_main", SONNET, 0, 0), message: { id: "msg_main", type: "message", role: "assistant", model: "<synthetic>", content: [{ type: "text", text: "ok" }] } }]);
   return { dir, cfgPath, transcript, calls };
 }
 
