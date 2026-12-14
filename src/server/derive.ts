@@ -53,7 +53,7 @@ const isJudge = (r: Run) => r.source === "codex" && /\/cvg-judge-[^/]*\/*$/.test
 
 /** Resultados de ferramenta que imprimem um parecer do `cvg`, com o instante da chamada; juiz não chama juiz. */
 const VERDICT_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body FROM event tr
-  JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'
+  LEFT JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'
   WHERE tr.type = 'tool_result' AND tr.body LIKE '%CHECK_VERIFY=%'`;
 
 /**
@@ -90,7 +90,7 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
     if (said.get(block) !== 1 || !from || !to) continue;
     // quem mostra o parecer antes de o juiz terminar não o chamou
     const seen = results.filter((r) => r.returned >= to && String(r.body).includes(block));
-    const covering = new Set(seen.filter((r) => r.called <= from).map((r) => Number(r.run_id)));
+    const covering = new Set(seen.filter((r) => r.called && r.called <= from).map((r) => Number(r.run_id)));
     const callers = covering.size ? covering : new Set(seen.map((r) => Number(r.run_id)));
     if (callers.size !== 1) continue;
     edge(byId.get([...callers][0]!)!, run, "spawn", "juiz", covering.size

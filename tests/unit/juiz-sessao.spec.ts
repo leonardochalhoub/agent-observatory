@@ -18,6 +18,7 @@ const CASES: Record<string, { seen: [string, number, number][]; from?: string; i
   antes_de_terminar: { seen: [["g", 10, 20]] },
   ninguem: { seen: [] },
   igual1: { seen: [["h", 50, 130]], why: "mesmo texto" },
+  sem_chamada: { seen: [["orfa", -1, 200]], from: "orfa", inferred: true },
   igual2: { seen: [], why: "mesmo texto" },
 };
 
@@ -34,7 +35,7 @@ test("juiz liga a quem o chamou só com prova única; sem prova fica sem ligaç�
       const ref = `${name}-${n}`;
       sessions.set(session, [
         ...(sessions.get(session) ?? [userRow(session, at(0), "vai")]),
-        { ...asstRow(session, at(called), ref, "claude-x", 1, 1), message: { id: ref, model: "claude-x", content: [{ type: "tool_use", id: ref, name: "Bash", input: { command: "x" } }] } },
+        ...(called < 0 ? [] : [{ ...asstRow(session, at(called), ref, "claude-x", 1, 1), message: { id: ref, model: "claude-x", content: [{ type: "tool_use", id: ref, name: "Bash", input: { command: "x" } }] } }]),
         { ...userRow(session, at(returned), "", n + 1), uuid: `${ref}-r`, message: { role: "user", content: [{ type: "tool_result", tool_use_id: ref, content: printed(why) }] } },
       ]);
     });
