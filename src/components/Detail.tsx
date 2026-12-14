@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { marcaContexto, rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
-import type { AgentDetail } from "@/server/detail";
+import type { AgentDetail, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
 import { useJson } from "./data";
+import { dolar, int, LABELS, NO_DATA } from "./format";
+import { Num } from "./Provenance";
 
 /** Abre o detalhe de um agente; `voltar` é o elemento que recebe o foco quando o painel fecha. */
 export type Abrir = (agente: string, voltar: HTMLElement) => void;
@@ -11,6 +13,8 @@ export type Abrir = (agente: string, voltar: HTMLElement) => void;
 const ABAS = [
   { id: "contexto", label: "Contexto" },
   { id: "io", label: "Entrada e saída" },
+  { id: "decisoes", label: "Decisões" },
+  { id: "tokens", label: "Tokens" },
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
 
@@ -29,10 +33,21 @@ function Trecho({ titulo, texto, cortada }: { titulo: string; texto: string; cor
   );
 }
 
-/** Painel de um agente: contexto (com o máximo) e o histórico de entrada e saída. Só o banco local; nada sai da máquina. */
+// custo próprio: a mesma leitura do cartão (US$ com a parte sem dado), sem o total com os filhos
+const custo = (t: TokensDoAgente["tokens"]) => (t.usd === null ? NO_DATA : `≈ ${dolar(t.usd)}${t.missing ? ` parcial (${t.missing} sem dado)` : ""}`);
+
+const LINHAS_TOKENS = [
+  { campo: "input", valor: (t: TokensDoAgente["tokens"]) => t.input },
+  { campo: "output", valor: (t: TokensDoAgente["tokens"]) => t.output },
+  { campo: "cache_write", valor: (t: TokensDoAgente["tokens"]) => t.cacheWrite },
+  { campo: "cache_read", valor: (t: TokensDoAgente["tokens"]) => t.cacheRead },
+  { campo: "total", valor: (t: TokensDoAgente["tokens"]) => t.total },
+] as const;
+
+/** Painel de um agente: contexto (com o máximo), histórico de entrada e saída, decisões e tokens. Só o banco local; nada sai da máquina. */
 export function Detail({ run, agente, onClose }: { run: string; agente: string; onClose: () => void }) {
   const [aba, setAba] = useState<Aba>("contexto");
-  const detail = useJson<AgentDetail>(`/api/runs/${run}/agentes/${agente}`);
+  const detail = useJson<AgentDetail & { decisoes: Decisao[] } & TokensDoAgente>(`/api/runs/${run}/agentes/${agente}`);
   const tree = useJson<ReturnType<typeof runTree>>(`/api/runs/${run}/tree`);
   const emAndamento = tree?.nodes.find((n) => String(n.id) === agente)?.status === "running";
   const vazio = semParte(emAndamento);
@@ -110,6 +125,49 @@ export function Detail({ run, agente, onClose }: { run: string; agente: string; 
                 <p>{vazio}</p>
               )}
               {rodape(detail.passos, emAndamento) && <p>{rodape(detail.passos, emAndamento)}</p>}
+            </>,
+          )}
+          {panel(
+            "decisoes",
+            detail.decisoes.length ? (
+              detail.decisoes.map((d, i) => (
+                <section key={i}>
+                  <Trecho titulo={d.quem} texto={d.oque} cortada={d.cortada} />
+                  <p>Porquê: {d.porque ?? "Não registrado pela fonte"}</p>
+                  <p className="muted">
+                    Fonte: <code>{d.fonte}</code>
+                  </p>
+                </section>
+              ))
+            ) : (
+              <p>Nenhuma decisão registrada pela fonte</p>
+            ),
+          )}
+          {panel(
+            "tokens",
+            <>
+              <dl className="fields">
+                {LINHAS_TOKENS.map((l) => (
+                  <div key={l.campo} data-field={l.campo}>
+                    <dt>{LABELS[l.campo]}</dt>
+                    <dd>
+                      <Num text={int(l.valor(detail.tokens))} src={{ field: l.campo, runs: agente }} />
+                    </dd>
+                  </div>
+                ))}
+                <div data-field="usd">
+                  <dt>{LABELS.usd}</dt>
+                  <dd>
+                    <Num text={custo(detail.tokens)} src={{ field: "usd", runs: agente }} />
+                  </dd>
+                </div>
+              </dl>
+              <h3>Chamadas</h3>
+              <ol>
+                {detail.chamadas.map((c, i) => (
+                  <li key={i}>{c.modelo ?? "sem modelo"}</li>
+                ))}
+              </ol>
             </>,
           )}
         </>
