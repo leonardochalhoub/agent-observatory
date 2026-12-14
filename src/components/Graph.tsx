@@ -1,8 +1,8 @@
 "use client";
 import "@xyflow/react/dist/style.css";
 import { Panel, ReactFlow, type ReactFlowInstance } from "@xyflow/react";
-import { useRef } from "react";
-import { layoutGraph, openView } from "@/lib/graph-layout";
+import { useRef, useState } from "react";
+import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
@@ -17,6 +17,8 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 export function Graph({ run }: { run: string }) {
   const box = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
   const list = useJson<{ runs: RunSummary[] }>("/api/runs");
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
@@ -24,23 +26,72 @@ export function Graph({ run }: { run: string }) {
   if (list && !known) return <p>Execução não encontrada.</p>;
   if (!tree) return <p>Carregando…</p>;
 
-  const { nodes, edges } = layoutGraph(tree.root, tree.nodes, tree.edges);
+  const { nodes, edges, compact } = layoutGraph(tree.root, tree.nodes, tree.edges);
   const judges = nodes.filter((n) => n.layer === 0).length;
   const workers = nodes.length - judges - 1;
+
+  // juiz sem papel legível: o rótulo cru vira português, com o modelo
+  const nameOf = (n: (typeof nodes)[number]) =>
+    n.layer === 0 && n.name.toLowerCase() === "judge" ? `avaliador ${n.model ?? "sem modelo registrado"}` : firstLine(n.name);
+  const card = (n: (typeof nodes)[number]) => (
+    <>
+      <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
+      <div className="one-line">{nameOf(n)}</div>
+      <div>modelo: {n.model ?? NONE}</div>
+      <div>temperatura: {n.judgment?.judgeTemperature ?? NONE}</div>
+      <div>
+        contexto máximo: {n.maxContext?.toLocaleString("pt-BR") ?? NONE}
+        {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
+      </div>
+      {n.hasChildren && n.layer !== 0 ? (
+        <>
+          <div>próprio: {cost(n.own)}</div>
+          <div>com os filhos: {cost(n.subtree)}</div>
+        </>
+      ) : (
+        <div>{cost(n.own)}</div>
+      )}
+      {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
+      {n.layer === 0 && (
+        <>
+          <div>veredito: {n.judgment?.verdict ?? NONE}</div>
+          <div>passes: {n.judgment?.passes ?? NONE}</div>
+          <div>início: {n.startedAt ? dateTime(n.startedAt) : NONE}</div>
+          <div>duração: {n.startedAt && n.endedAt ? duration(Date.parse(n.endedAt) - Date.parse(n.startedAt)) : NONE}</div>
+          <div>tipo: {n.judgment?.judgeType ?? NONE}</div>
+          {tree.edges.some((e) => e.inferred && e.to === n.id) && <div>ligação: inferida</div>}
+        </>
+      )}
+    </>
+  );
+  const open = () => {
+    const { clientWidth, clientHeight } = box.current!;
+    void flow.current?.setViewport(openView(nodes, clientWidth, clientHeight));
+  };
+  const detail = compact ? nodes.find((n) => n.layer === 0 && String(n.id) === (hovered ?? focused)) : undefined;
+
   return (
     <>
       <p data-testid="graph-header">1 supervisor, {count(workers, "worker", "workers")}, {count(judges, "juiz", "juízes")}</p>
       <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>
       {judges > 0 && <p data-testid="graph-judges">Juízes ({judges}): {cost(tree.judges)}</p>}
-      <div ref={box} data-testid="graph" style={{ height: "70vh" }}>
+      <div
+        ref={box}
+        data-testid="graph"
+        style={{ height: "70vh" }}
+        // o React Flow não expõe foco por nó: o evento sobe até aqui
+        onFocus={(e) => setFocused(e.target.closest(".react-flow__node")?.getAttribute("data-id") ?? null)}
+        onBlur={() => setFocused(null)}
+      >
         <ReactFlow
           key={run}
           // só na abertura: atualização ao vivo não reenquadra
           onInit={(instance) => {
             flow.current = instance as unknown as ReactFlowInstance;
-            const { clientWidth, clientHeight } = box.current!;
-            void instance.setViewport(openView(nodes, clientWidth, clientHeight));
+            open();
           }}
+          onNodeMouseEnter={(_, node) => setHovered(node.id)}
+          onNodeMouseLeave={() => setHovered(null)}
           minZoom={0.05}
           panOnScroll
           nodesDraggable={false}
@@ -50,37 +101,24 @@ export function Graph({ run }: { run: string }) {
             position: { x: n.x, y: n.y },
             data: {
               label: (
-                <div data-testid="node" data-external-id={n.externalId} title={n.name}>
-                  <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
-                  <div style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{firstLine(n.name)}</div>
-                  <div>modelo: {n.model ?? NONE}</div>
-                  <div>temperatura: {n.judgment?.judgeTemperature ?? NONE}</div>
-                  <div>
-                    contexto máximo: {n.maxContext?.toLocaleString("pt-BR") ?? NONE}
-                    {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
-                  </div>
-                  {n.hasChildren && n.layer !== 0 ? (
+                <div data-testid="node" data-external-id={n.externalId} title={nameOf(n)}>
+                  {compact && n.layer === 0 ? (
                     <>
-                      <div>próprio: {cost(n.own)}</div>
-                      <div>com os filhos: {cost(n.subtree)}</div>
+                      <div aria-hidden="true">
+                        <strong>juiz</strong>
+                        {n.judgment?.verdict && <div className="one-line">{n.judgment.verdict}</div>}
+                        <div className="one-line">{nameOf(n)}</div>
+                      </div>
+                      {/* o texto completo fica para o leitor de tela */}
+                      <div className="sr-only">{card(n)}</div>
                     </>
                   ) : (
-                    <div>{cost(n.own)}</div>
-                  )}
-                  {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
-                  {n.layer === 0 && (
-                    <>
-                      <div>veredito: {n.judgment?.verdict ?? NONE}</div>
-                      <div>passes: {n.judgment?.passes ?? NONE}</div>
-                      <div>início: {n.startedAt ? dateTime(n.startedAt) : NONE}</div>
-                      <div>duração: {n.startedAt && n.endedAt ? duration(Date.parse(n.endedAt) - Date.parse(n.startedAt)) : NONE}</div>
-                      <div>tipo: {n.judgment?.judgeType ?? NONE}</div>
-                      {tree.edges.some((e) => e.inferred && e.to === n.id) && <div>ligação: inferida</div>}
-                    </>
+                    card(n)
                   )}
                 </div>
               ),
             },
+            ...(compact && n.layer === 0 && { style: { width: COMPACT_W, padding: 4, lineHeight: 1.3 } }),
           }))}
           // o tipo de ligação vai escrito e no traço: não depende de cor
           edges={edges.map((e, i) => ({
@@ -94,8 +132,14 @@ export function Graph({ run }: { run: string }) {
           <Panel position="top-right">
             <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
             <button type="button" aria-label="Afastar" onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
-            <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>
+            <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
+            <button type="button" onClick={open}>Ir ao supervisor</button>
           </Panel>
+          {detail && (
+            <Panel position="bottom-left">
+              <div data-testid="judge-detail" className="judge-detail">{card(detail)}</div>
+            </Panel>
+          )}
         </ReactFlow>
       </div>
     </>
