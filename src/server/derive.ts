@@ -69,7 +69,7 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
   const answer = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'assistant' ORDER BY ts DESC, id DESC LIMIT 1");
   const forget = db.raw.prepare("DELETE FROM judgment WHERE run_id = ?");
   const judgment = db.raw.prepare("INSERT OR REPLACE INTO judgment (run_id, verdict) VALUES (?, ?)");
-  const judges: { run: Run; why: string; block: string; verdict: string }[] = [];
+  const judges: { run: Run; why: string | null; block: string; verdict: string }[] = [];
   const said = new Map<string, number>();
   for (const run of byId.values()) {
     if (!isJudge(run)) continue;
@@ -82,18 +82,18 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
       continue; // resposta ausente ou fora do formato: sem veredito e sem ligação
     }
     if (v.verdict !== "UPHELD" && v.verdict !== "REFUTED") continue;
-    if (typeof v.reasoning !== "string" || !v.reasoning.trim()) continue;
-    judgment.run(run.id, v.verdict);
-    const block = `reasoning    ${v.reasoning}\nCHECK_VERIFY=${v.verdict}`;
-    judges.push({ run, why: v.reasoning, block, verdict: v.verdict });
-    said.set(v.reasoning, (said.get(v.reasoning) ?? 0) + 1); // parecer repetido vale mesmo com veredito oposto
+        // sem motivo o parecer está fora do formato (não vira julgamento), mas as provas do loop seguem valendo
+    const why = typeof v.reasoning === "string" && v.reasoning.trim() ? v.reasoning : null;
+    if (why) judgment.run(run.id, v.verdict);
+    judges.push({ run, why, block: `reasoning    ${why}\nCHECK_VERIFY=${v.verdict}`, verdict: v.verdict });
+    if (why) said.set(why, (said.get(why) ?? 0) + 1); // parecer repetido vale mesmo com veredito oposto
   }
   const results: Result[] = (db.raw.prepare(CALLER_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
   for (const { run, why, block, verdict } of judges) {
     const { started_at: from, ended_at: to } = run;
     if (!from || !to) continue;
     // quem mostra o parecer antes de o juiz terminar não o chamou
-    const seen = said.get(why) === 1 ? results.filter((r) => r.returned >= to && String(r.body).includes(block)) : [];
+    const seen = why && said.get(why) === 1 ? results.filter((r) => r.returned >= to && String(r.body).includes(block)) : [];
     const covering = new Set(seen.filter((r) => r.called && r.called <= from).map((r) => Number(r.run_id)));
     const callers = covering.size ? covering : new Set(seen.map((r) => Number(r.run_id)));
     if (callers.size === 1) {
@@ -107,7 +107,8 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
   }
 }
 
-/** Fim de um nome de pasta, id ou veredito: nada colado. */
+/** Começo e fim de um nome de pasta, id ou veredito: nada colado. */
+const START = String.raw`(?<![\p{L}\p{N}_-])`;
 const END = String.raw`(?![\p{L}\p{N}_-])`;
 const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -116,17 +117,16 @@ const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * pasta; a primeira que achar alguma sessão decide: uma liga, duas ou mais não ligam. Nenhum comando é lido.
  */
 function proveByLoop(judge: Run, verdict: string, results: Result[], byId: Map<number, Run>): { from: number; evidence: string; inferred: boolean } | undefined {
-  const dir = judge.cwd?.match(/\/(cvg-wt-[^/]+)/)?.[1];
+  const [, path, dir] = judge.cwd?.match(/^(.*?\/(cvg-wt-[^/]+))/) ?? [];
   const { started_at: from, ended_at: to } = judge;
-  if (!dir || !from || !to) return;
+  if (!path || !dir || !from || !to) return;
   const name = literal(dir);
-  const inside = new RegExp(`/${name}(?:/|$)`);
-  const outside = results.filter((r) => !inside.test(byId.get(Number(r.run_id))!.cwd ?? ""));
-  const covers = (r: Result) => !!r.called && r.called <= from && r.returned >= to;
-  const names = new RegExp(name + END, "u");
-  const loopLine = new RegExp(String.raw`^(?:isolation: worktree |worktree KEPT for inspection: |  git -C .+ worktree remove --force )\S*/${name}${END}`, "mu");
+  const outside = results.filter((r) => !`${byId.get(Number(r.run_id))!.cwd ?? ""}/`.startsWith(`${path}/`));
+  const covers = (r: Result) => !!r.called && r.called <= from && r.returned > to;
+  const names = new RegExp(START + name + END, "u");
+  const loopLine = new RegExp(String.raw`^(?:isolation: worktree |worktree KEPT for inspection: |  git -C .+ worktree remove --force )${literal(path)}${END}`, "mu");
   const task = dir.match(/T-\d{8}-[\p{L}\p{N}_-]+/u)?.[0];
-  const taskName = task ? new RegExp(literal(task) + END, "u") : undefined;
+  const taskName = task ? new RegExp(START + literal(task) + END, "u") : undefined;
   const mark = new RegExp(`CHECK_VERIFY=${verdict}${END}|TASK_LOOP=`, "u");
   const proofs: { match: (r: Result) => boolean; evidence: string; inferred: boolean }[] = [
     { match: (r) => covers(r) && names.test(r.body), evidence: "pasta do worktree do juiz no resultado da ferramenta que cobriu a execução dele", inferred: false },

@@ -26,6 +26,12 @@ const CASES: Record<string, { seen: Seen[]; from?: string; inferred?: boolean; c
   tarefa_sem_marca: { seen: [["m", 50, 130, "grep T-20261231-tarefa_sem_marca"]] },
   tarefa_outro_veredito: { seen: [["n", 50, 130, "T-20261231-tarefa_outro_veredito CHECK_VERIFY=REFUTED"]] },
   tarefa_sufixo: { seen: [["o", 50, 130, "T-20261231-tarefa_sufixo-c2 TASK_LOOP=SETTLED"]] },
+  // achados do juiz
+  fim_igual: { seen: [["q", 50, 110, wt("fim_igual")]] }, // o resultado não voltou depois do fim do juiz
+  sem_motivo: { why: "", seen: [["r", 50, 130, wt("sem_motivo")]], from: "r", inferred: false },
+  homonima: { seen: [["homonimo", 50, 130, wt("homonima")]], from: "homonimo", inferred: false }, // mesma pasta em outro lugar
+  com_espaco: { cwd: "/tmp/meu projeto/cvg-wt-T-20261231-com_espaco.AbC123", seen: [["s", 200, 201, "isolation: worktree /tmp/meu projeto/cvg-wt-T-20261231-com_espaco.AbC123 (branch b)"]], from: "s", inferred: true },
+  outro_lugar: { seen: [["t", 200, 201, "isolation: worktree /tmp/outro/cvg-wt-T-20261231-outro_lugar.AbC123 (branch b)"]] },
   // fora de cvg-wt e de cvg-judge: o pedido do verificador basta, e o parecer impresso liga
   fora: { cwd: "/home/fake/repo", seen: [["p", 50, 130, "reasoning    motivo fora\nCHECK_VERIFY=UPHELD"]], why: "motivo fora", from: "p", inferred: false },
 };
@@ -57,6 +63,7 @@ test("juiz em pasta do loop liga só a um chamador provado pelo registro", async
     { ...asstRow("executor", at(40), ref, "claude-x", 1, 1), cwd: wt("pasta_coberta"), message: { id: ref, model: "claude-x", content: [{ type: "tool_use", id: ref, name: "Bash", input: { command: "x" } }] } },
     { ...userRow("executor", at(140), "", 1), cwd: wt("pasta_coberta"), message: { role: "user", content: [{ type: "tool_result", tool_use_id: ref, content: wt("pasta_coberta") }] } },
   ]);
+  sessions.set("homonimo", sessions.get("homonimo")!.map((r: any) => ({ ...r, cwd: "/tmp/y/cvg-wt-T-20261231-homonima.AbC123" })));
   for (const [name, rows] of sessions) writeLines(join(dir, "claude", "p", `${name}.jsonl`), rows);
   // codex na pasta do loop sem o pedido do verificador é executor, não juiz
   codex("codex_executor", wt("codex_executor"), "implemente a tarefa", "x");
