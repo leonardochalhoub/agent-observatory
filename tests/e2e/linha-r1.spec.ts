@@ -136,3 +136,16 @@ test("E-R1-8 janela de um instante: sem barra cheia, só o traço de início", a
   expect(await lane(page, "solo-main").getByTestId("lane-bar").evaluate((e) => e.getBoundingClientRect().width)).toBe(0);
   await expect(lane(page, "solo-main").getByTestId("lane-start")).toBeVisible();
 });
+
+test("E-R1-9 fim antes do início diz que os horários são inconsistentes; cada métrica uma vez; o eixo tem fonte", async ({ page, start }) => {
+  const app = await start();
+  await only(page, [["2026-12-13T12:00:00.000Z", "2026-12-13T13:00:00.000Z"], ["2026-12-13T12:30:00.000Z", "2026-12-13T12:10:00.000Z"]]);
+  await openLinha(page, app, "solo-main");
+  await expect(lane(page, "s1")).toContainText("horários inconsistentes");
+  await expect(lane(page, "s1").getByTestId("lane-bar")).toHaveCount(0);
+  for (const field of ["duracao", "usd", "total", "inicio", "fim"]) {
+    await expect(lane(page, "s1").locator(`[data-field="${field}"]`)).toHaveCount(field === "inicio" || field === "fim" ? 0 : 1);
+  }
+  await expect(page.getByTestId("axis-start").getByRole("button")).toBeVisible();
+  await expect(page.getByTestId("axis-end").getByRole("button")).toBeVisible();
+});

@@ -1,7 +1,11 @@
 import type { Node } from "@/server/metrics";
 
 type Input = Pick<Node, "id" | "externalId" | "name" | "role" | "status" | "judgment"> & { own: Pick<Node["own"], "startedAt" | "endedAt"> };
-const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
+// data ausente ou ilegível é "sem dado", nunca NaN
+const ms = (iso: string | null) => {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isNaN(t) ? null : t;
+};
 
 /** Uma faixa por nó, sem corte (o corte de 30 é da tela), com posição em % da janela. */
 export function lanesOf(nodes: Input[]) {
@@ -13,10 +17,12 @@ export function lanesOf(nodes: Input[]) {
       externalId: n.externalId,
       name: n.name,
       judge: n.role === "judge",
-      tipo: n.judgment?.judgeType ?? null,
+      tipo: n.judgment?.judgeType?.trim() || null,
       startMs,
       endMs,
-      bar: startMs !== null && endMs !== null && n.status !== "running",
+      // fim antes do início (relógios divergentes): não há intervalo a desenhar, nem entra no eixo
+      reversed: startMs !== null && endMs !== null && endMs < startMs,
+      bar: startMs !== null && endMs !== null && endMs >= startMs && n.status !== "running",
     };
   });
   base.sort((a, b) => (a.startMs ?? Infinity) - (b.startMs ?? Infinity) || a.id - b.id);
@@ -27,7 +33,7 @@ export function lanesOf(nodes: Input[]) {
     if (!l.bar) return { ...l, left: 0, width: 0 };
     const span = toMs! - fromMs!;
     if (!span) return { ...l, left: 0, width: 100 };
-    return { ...l, left: ((l.startMs! - fromMs!) / span) * 100, width: (Math.max(0, l.endMs! - l.startMs!) / span) * 100 };
+    return { ...l, left: ((l.startMs! - fromMs!) / span) * 100, width: ((l.endMs! - l.startMs!) / span) * 100 };
   });
   return { lanes, fromMs, toMs };
 }

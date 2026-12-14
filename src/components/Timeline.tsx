@@ -44,6 +44,7 @@ export function Timeline({ run }: { run: string }) {
                   {l.judge && ` ${firstLine(l.name)} · tipo: ${l.tipo ?? "não registrado"}`}
                   {` · ${STATUS[nodes.get(l.id)!.status]}`}
                   {nodes.get(l.id)!.statusInferred && " (inferido)"}
+                  {l.reversed && " · horários inconsistentes: fim antes do início"}
                 </div>
                 <div className="lane" aria-hidden="true">
                   {l.bar && (

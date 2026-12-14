@@ -49,6 +49,23 @@ describe("linha do tempo: lanesOf", () => {
     expect(lanes.find((l) => l.id === 4)).toMatchObject({ judge: true, tipo: null });
   });
 
+  test("U6 fim antes do início ou data ilegível: sem barra e fora do eixo", () => {
+    const ok = node(1, {}, { startedAt: at("10:00"), endedAt: at("10:10") });
+    const invertido = node(2, {}, { startedAt: at("10:20"), endedAt: at("10:05") });
+    const ilegivel = node(3, {}, { startedAt: "ontem", endedAt: at("11:00") });
+    const { lanes, fromMs, toMs } = lanesOf([ok, invertido, ilegivel]);
+    expect([fromMs, toMs]).toEqual([Date.parse(at("10:00")), Date.parse(at("10:10"))]);
+    expect(lanes.find((l) => l.id === 2)).toMatchObject({ bar: false, reversed: true, left: 0, width: 0 });
+    expect(lanes.find((l) => l.id === 3)).toMatchObject({ bar: false, startMs: null });
+  });
+
+  test("U7 tipo de juiz vazio ou só espaços é tipo não registrado", () => {
+    for (const judgeType of ["", "  "]) {
+      const n = node(1, { role: "judge", judgment: { verdict: "APPROVED", passes: 1, judgeType, judgeTemperature: null } });
+      expect(lanesOf([n]).lanes[0]!.tipo).toBeNull();
+    }
+  });
+
   test("U5 vazio e janela sem nenhuma barra: eixo sem dado, nunca zero", () => {
     expect(lanesOf([])).toEqual({ lanes: [], fromMs: null, toMs: null });
     const { fromMs, toMs } = lanesOf([node(1, {}, { endedAt: null })]);
