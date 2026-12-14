@@ -7,7 +7,7 @@ test("E-LIVE linha acrescentada aparece em até 3 s, sem mover os nós e sem rec
   await openRun(page, app, "sup-main");
   await (await subscribed).response();
   await expect(page.getByTestId("node")).toHaveCount(3);
-  await expectUsd(page.getByTestId("run-total-usd"), SUB["sup-main"].subtree.nanoUsd);
+  await expectUsd(node(page, "sup-main").getByTestId("node-subtree-usd"), SUB["sup-main"].subtree.nanoUsd);
   const ids = ["sup-main", "agent-sup-a", "agent-sup-b"];
   const positions = () => Promise.all(ids.map(async (id) => {
     const b = (await node(page, id).boundingBox())!;
@@ -26,7 +26,7 @@ test("E-LIVE linha acrescentada aparece em até 3 s, sem mover os nós e sem rec
   // opus: 100.000 de saída = US$ 2,00
   writeRows(join(app.dir, "claude", "f-sup", "sup-main.jsonl"), [asstRow("sup-main", "2026-12-12T13:21:00.000Z", "msg-live", 100_000, "claude-opus-5-5")]);
   const appended = Date.now();
-  await expectUsd(page.getByTestId("run-total-usd"), SUB["sup-main"].subtree.nanoUsd + 2_000_000_000, 3000);
+  await expectUsd(node(page, "sup-main").getByTestId("node-subtree-usd"), SUB["sup-main"].subtree.nanoUsd + 2_000_000_000, 3000);
   await expectUsd(node(page, "sup-main").getByTestId("node-own-usd"), S["sup-main"].nanoUsd + 2_000_000_000, Math.max(1, 3000 - (Date.now() - appended)));
   expect(await positions()).toEqual(before);
   expect(await page.evaluate(() => (window as any).__semRecarga)).toBe(true);

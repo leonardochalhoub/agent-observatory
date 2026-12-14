@@ -1,3 +1,4 @@
+import { LiveStatus } from "@/components/data";
 import { Runs } from "@/components/Runs";
 import { RunTabs } from "@/components/RunTabs";
 
@@ -8,6 +9,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   return (
     <main>
       <h1>{id !== null ? "Arquitetura da execução" : "Execuções"}</h1>
+      <LiveStatus />
       {id !== null ? (
         <>
           <p><a href="/">← Execuções</a></p>
