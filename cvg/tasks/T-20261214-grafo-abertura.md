@@ -20,7 +20,7 @@ creates_paths: []
 source_note: "Pedido do dono, folha grafo-abertura."
 created: 2026-12-14T03:11:11Z
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 tags: [v1]
 owner: owner
@@ -36,6 +36,12 @@ execution_backend: claude
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T03:12:03Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:3430985603d45e6c6b7274786db63fab55665d10fcb91ee9d332ed3c46c37bf8
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T03:25:24Z
+accepted_tier: 1
+accepted_attempt_id: ec95f332-a01d-4dcf-8dc6-9805b39a1f78
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3430985603d45e6c6b7274786db63fab55665d10fcb91ee9d332ed3c46c37bf8
+acceptance_record_digest: sha256:27b4322684a63251571294b8a3f0c02e9635b496a0f1116408b9f5144ffa1792
 ---
 
 # "Grafo abre enquadrado no supervisor"
