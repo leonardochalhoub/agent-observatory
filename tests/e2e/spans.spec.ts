@@ -18,19 +18,27 @@ function prepare(dir: string) {
 test("a lista Passos sob o grafo mostra os mesmos passos da API, 30 à vista e o resto recolhido", async ({ page, start }) => {
   const app = await start({ prepare });
   const id = app.runId("muitos");
-  const { spans } = await app.json(`/api/runs/${id}/spans`);
-  expect(spans).toHaveLength(41);
+  const { spans, total } = await app.json(`/api/runs/${id}/spans`);
+  expect(spans).toHaveLength(81); // raiz, 40 chamadas de modelo e 40 ferramentas
+  const models = spans.filter((s: any) => s.kind === "modelo");
+  expect(models).toHaveLength(40);
+  const sum = (key: string) => models.reduce((t: number | null, s: any) => (s[key] === null ? t : (t ?? 0) + s[key]), null);
+  expect([sum("tokens"), sum("nanoUsd")]).toEqual([total.tokens.total, total.nanoUsd]);
+  expect(total).toEqual((await app.json(`/api/runs/${id}/tree`)).total);
   await page.goto(app.url(`/?run=${id}`));
   await expect(page.getByRole("heading", { name: "Passos" })).toBeVisible();
   const items = page.getByTestId("span");
-  await expect(items).toHaveCount(41);
+  await expect(items).toHaveCount(81);
+  await expect(page.getByTestId("spans-total")).toContainText("80 tokens");
   expect(await items.evaluateAll((els) => els.map((e) => [e.getAttribute("data-span-id"), e.getAttribute("data-depth")]))).toEqual(spans.map((s: any) => [s.id, String(s.depth)]));
   await expect(items.filter({ visible: true })).toHaveCount(30);
-  await expect(items.nth(1)).toContainText("Bash · 1 s · erro");
-  await expect(items.nth(2)).toContainText("ok");
+  await expect(items.filter({ hasText: "modelo:" }).first()).toContainText("(inferida)");
+  await expect(items.filter({ hasText: "modelo:" }).first()).toContainText("2 tokens");
+  await expect(items.filter({ hasText: "Bash" }).nth(0)).toContainText("Bash · 1 s · erro");
+  await expect(items.filter({ hasText: "Bash" }).nth(1)).toContainText("ok");
   await expect(items.nth(0)).toContainText("status não registrado");
-  await page.getByText("Mais 11 itens").click();
-  await expect(items.filter({ visible: true })).toHaveCount(41);
+  await page.getByText("Mais 51 itens").click();
+  await expect(items.filter({ visible: true })).toHaveCount(81);
 });
 
 test("rota de passos: id inválido é 400 e inexistente é 404, como a da árvore", async ({ start }) => {
