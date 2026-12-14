@@ -1,3 +1,17 @@
+# Passagem: juiz-ledger ACEITA (codex UPHELD, tier 1, 2026-12-13)
+
+- Banco v1 relido desfaz só o início que a própria linha derivava na v1 (`v1StartedAt`); depois vale o mínimo das linhas. typecheck e vitest 93 ok. Vale sobre as seções juiz-ledger abaixo.
+- Telas ainda não mostram veredito, passes nem tempo do juiz: folha juiz-tela.
+
+## e2e que falham (testes mantidos ativos)
+
+- `hostil` E-XSS, `idioma` E-PT, `procedencia` E-PROV (solo-main já falhava na base; codex-main também): falta `[data-testid=run-item]`. Folha exec-lista (4) cria o item; o resto de E-PROV ("todas as telas") fecha com painel-detalhe (13).
+- `totais` E-LABEL (solo-main, falha já na base): folha exec-lista (4); se sobrar rótulo de detalhe, painel-detalhe (13).
+- Atribuição por leitura da falha, não demonstrada. Na última rodada (teto global de 90 s): 5 ok, 4 falharam, 48 não rodaram.
+- Obs do juiz (cobertura): juízes junto de filhos comuns em grupo; linha com `wall_s` e `duration_s`.
+
+---
+
 # Passagem: grafo-tela ACEITA (codex UPHELD, tier 1, 2026-12-13)
 
 - `/?run=` só abre id que a lista mostra (`openable` em `Runs.tsx`). Aceite com `--handoff`. Vale sobre a seção abaixo.
@@ -10,6 +24,15 @@
 - Aberto: `/?run=<id de juiz>` passa (Graph aceita qualquer id de /api/runs) e o juiz é rotulado supervisor.
 - Correção proposta: em `Graph.tsx`, aceitar só o id que `Runs` lista (mesmo predicado, uma função só), com teste do id de juiz; assinar de novo e verificar.
 - `tela-c-execucoes` movido para `factory/substituidas/` (colidia com as folhas).
+
+---
+
+# Passagem: folha juiz-ledger NÃO aceita, teto de 4 reprovações (2026-12-13)
+
+- Branch `leaf-juiz-ledger` (só local, sem PR). Typecheck, build e vitest 92 ok; e2e não rodado. Codex REFUTED 4x.
+- Aberto: banco v1 relido não troca o início derivado por `started_at` explícito POSTERIOR (B-1b). Correção proposta em `src/server/ingest.ts`: se a linha relida é a que gravou o início (mesmo arquivo e linha, Fábrica), gravar o valor novo, inclusive null; isso substitui o ramo `unstart`. Falta o teste.
+- Depois: `cvg verify --base <commit "factory: estado juiz-ledger">`, `taskspec handoff` nesse commit, `taskspec accept --stamp --handoff`.
+- Instável visto 1x: teste de `readAt` em vitest (passou na repetição).
 
 ---
 

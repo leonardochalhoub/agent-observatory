@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import type { Config } from "../config";
-import { dirs, filesIn, instant, obj, sha, taskIdIn, text, type ParseCtx, type Row, type SourceAdapter } from "./types";
+import { count, dirs, filesIn, instant, obj, sha, taskIdIn, text, type ParseCtx, type Row, type SourceAdapter } from "./types";
 
 function files(config: Config): string[] {
   return config.factory_repos.flatMap((repo) => {
@@ -63,9 +63,12 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
     ctx.db.raw.prepare("INSERT OR IGNORE INTO meta VALUES (?, ?)").run(claim, attempt);
     const first = (ctx.db.raw.prepare("SELECT value FROM meta WHERE key = ?").get(claim) as any).value;
     const n = attempt === first ? "" : `:${attempt.slice(0, 8)}`;
-    const startedAt = at && typeof r.wall_s === "number" ? new Date(Date.parse(at) - r.wall_s * 1000).toISOString() : at;
+    const seconds = [r.wall_s, r.duration_s].find((v) => typeof v === "number");
+    const startedAt = instant(r.started_at) ?? (at && seconds !== undefined ? new Date(Date.parse(at) - seconds * 1000).toISOString() : null);
     const outcome = r.accepted === true ? "done" : r.verify === "fail" ? "failed" : null;
-    const span = { startedAt, endedAt: at, outcome } as const;
+    // o que a v1 gravava como início: só serve para desfazê-lo na releitura do banco v1
+    const v1StartedAt = at && typeof r.wall_s === "number" ? new Date(Date.parse(at) - r.wall_s * 1000).toISOString() : at;
+    const span = { startedAt, v1StartedAt, endedAt: at, outcome } as const;
     const judge = text(r.judge);
     const evidence = `factory/runs.jsonl linha ${ctx.line}`;
     const out: Row[] = [
@@ -75,6 +78,14 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
     ];
     if (judge) {
       out.push(run(task, "judge", { ...span, name: judge }, n));
+      out.push({
+        kind: "judgment",
+        runExternalId: id(task, "judge", n),
+        verdict: text(r.verify) ?? null,
+        passes: count(r.passes),
+        judgeType: text(r.judge_type) ?? null,
+        judgeTemperature: Number.isFinite(r.judge_temperature) ? r.judge_temperature : null,
+      });
       out.push({ kind: "edge", from: id(task, "executor", n), to: id(task, "judge", n), edge: "participated", evidence, inferred: false });
     }
     const verify = text(r.verify);
