@@ -10,7 +10,7 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 
 | R | Requisito | Estado e evidência | Folhas |
 |---|---|---|---|
-| R1 | Claude Code e Codex ingeridos | FEITO, direto (`adapters/claude-code.ts`, `codex.ts`) | |
+| R1 | Claude Code e Codex ingeridos | FEITO, direto (`adapters/claude-code.ts`, `codex.ts`) | 13 (regressão), 23 |
 | R2 | Ligar cada worker e juiz a quem o chamou; juiz não é execução separada | **NÃO, defeito prioritário** | 01-05 |
 | R3 | Histórico, contexto, entradas, saídas, decisões | PARCIAL: API `runDetail` direto; nenhuma tela | 14 |
 | R4 | Modelos e tempo real | PARCIAL: modelo no nó e SSE (`data.ts`), direto | 15 |
@@ -19,7 +19,7 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 | R7 | Grafo: juiz em cima -> supervisor -> workers -> sub-workers; um nó por agente | FEITO para as arestas que existem (#2, #4) | 01-04 dão as arestas |
 | R8 | Juiz não é filho, linha própria; vários por trace | FEITO (#6); sessões do Codex fora (R2) | 03 |
 | R9 | Juiz nunca sozinho nem sem dado quando a fonte tem | PARCIAL (#5, #6): veredito e tempo sim; tokens/modelo/custo BRANCH `juiz-sessoes` | 05, 06 |
-| R10 | Tipo do juiz sempre visível (Databricks/MLflow; "não registrado" sem prova) | FEITO (#5, #6) | |
+| R10 | Tipo do juiz sempre visível (Databricks/MLflow; "não registrado" sem prova) | FEITO (#5, #6) | 03, 13 (regressão) |
 | R11 | Zoom +/-, "centralizar tudo", abre enquadrado | PARCIAL (#4): só `fitView`; sem botões | 12 |
 | R12 | Nomes legíveis (há UUIDs) | NÃO: `name ?? title ?? role ?? external_id` | 08 |
 | R13 | Busca, filtros, voltar/avançar | NÃO (`Runs.tsx`) | 09 |
@@ -28,13 +28,13 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 | R16 | Spans: cascata, detalhe, filtro tipo/erro, totais = soma | BRANCH `spans-spec` (só documentos) | 16-18 |
 | R17 | Tabela de agentes completa | NÃO | 19, 20 |
 | R18 | Máx. 30 linhas visíveis em qualquer lista, totais sobre tudo | PARCIAL (#4): só a lista de execuções | 10 |
-| R19 | FinOps: dia/semana/mês/6 meses, De/Até, projeto em lista aplicado na hora, Atualizar com hora, sem automático, "ver a fonte" | FEITO (#3) | |
+| R19 | FinOps: dia/semana/mês/6 meses, De/Até, projeto em lista aplicado na hora, Atualizar com hora, sem automático, "ver a fonte" | FEITO (#3) | 13 (regressão), 21 |
 | R20 | Gráficos: hover, clique no dia filtra, legenda liga/desliga, Y em 0 | PARCIAL (#3): só Y em 0 | 21 |
 | R21 | Evals de fidedignidade, datas e horas | PARCIAL: `tests/unit` (pricing, period, dados), direto e #3 | cada folha, 23 |
 | R22 | Conferência com dados reais só local | NÃO (`scripts/reconcile.ts` existe) | 23 |
 | R23 | Pontos do Designer | NÃO | 22 |
 | R24 | e2e verde | NÃO: o HANDOFF registra falhas (hostil, idioma, procedencia, totais); não rodei | 13 |
-| R25 | Prévia estável em :4400 (systemd `obs-previa`) | FEITO: serviço ativo, HTTP 200 em 2026-12-13; não derrubar | |
+| R25 | Prévia estável em :4400 (systemd `obs-previa`) | FEITO: serviço ativo, HTTP 200 em 2026-12-13; não derrubar | 13, 26 (conferir HTTP 200, sem derrubar) |
 | R26 | Arquitetura de agentes visível | PARCIAL (#4): grafo sem os vínculos de R2 | 01-05 |
 | R27 | Depois Vercel: autenticação e só métricas sanitizadas antes de qualquer deploy | NÃO | 24, 25 |
 | R28 | Um PR `painel-v1` -> `main`, sem deploy | NÃO | 26 |
@@ -67,7 +67,7 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 | título | `ai-title`, `custom-title` | 1º pedido do usuário | `title` do Task-Spec | parcial |
 
 ### 2.4 Demais decisões
-- Totais: próprio; com filhos (sem juiz); juízes em linha própria; execução = soma das três parcelas. Tempo: duração própria e do início ao fim do trace, nunca somada entre pai e filho.
+- Totais: próprio; com filhos (= próprio + descendentes, sem juiz); juízes em linha própria; execução = "com filhos" da raiz + juízes (o próprio nunca é somado de novo: supervisor 1, workers 2, juiz 1 = 4). Tempo: duração própria e do início ao fim do trace, nunca somada entre pai e filho.
 - Nome legível: nome dado > título > 1ª linha do pedido (sem preâmbulo, redigida, 80 car.) > "papel · projeto · hora". Nunca UUID. Repetidos levam a hora.
 - Spans: o desenho do branch `spans-spec` (Decision 14 e mapa OTel/MLflow) é reaproveitado, com as duas correções do juiz (folha 16).
 - Juiz-sessões: reaproveita `src/server/sessions.ts` do branch `juiz-sessoes`.
