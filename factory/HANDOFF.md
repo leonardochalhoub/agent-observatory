@@ -1,3 +1,20 @@
+# Passagem: cartao-agente ACEITA (codex UPHELD, tier 1, 2026-12-13)
+
+- Aceite no commit do código `20d11fc`, em background, com `TMPDIR` curto (longo derruba `reconcile` do tsx no vitest, causa inferida). PR para painel-v1.
+- Falta a folha cartao-effort e a juiz-sessoes (modelo/custo dos nós).
+
+---
+
+# Passagem: cartao-agente UPHELD, NÃO aceita nem mergeada (teto de 15 min, 2026-12-13)
+
+- Branch `cartao-agente`: spec assinado `9e26dda`, `cvg verify --judge codex --base 9e26dda` UPHELD (1ª), 10 e2e e 93 vitest ok.
+- Falta: `taskspec accept --stamp --handoff` (cortado 2x: 200 s e 230 s, parado em "Independent evaluation"; o eval leva mais de 2 min, rodar em background), PR para painel-v1, merge, prévia. Handoff novo se o da scratchpad sumir: worktree em `9e26dda`.
+- Folha nova `cartao-effort` (XS): os transcripts do Claude registram `effort` e os adaptadores não leem; inclui as suposições do Codex visíveis.
+- `/?run=875` sem modelo nem custo: o ledger da Fábrica não tem modelo e traz tokens nulos; o dado está nas sessões Claude/Codex, que o painel não casa com esses nós. É a folha 8 (juiz-sessoes), ainda não feita.
+- Pendente: lição do `cvg/tasks/_state.yaml` na skill fabrica-licoes (PR em ~/fabrica).
+
+---
+
 # Passagem: juiz-tela ACEITA (codex UPHELD na 3a, tier 1, 2026-12-13)
 
 - Nó do juiz mostra veredito, passes, início, duração e tipo; total com linha "Juízes (M)" (`tree.judges`). e2e da folha 6/6, vitest 93.

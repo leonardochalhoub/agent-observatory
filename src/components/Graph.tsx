@@ -11,8 +11,9 @@ const NONE = "não registrado";
 const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
 const ROLE: Record<string, string> = { judge: "juiz", supervisor: "supervisor", executor: "worker" };
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `custo ${NONE}` : usd(m.nanoUsd, m.missing));
-// o cartão do juiz é mais alto que o vão entre camadas: sobe para não cobrir o supervisor
-const JUDGE_LIFT = 120;
+// os cartões são mais altos que o vão do layout: as camadas se afastam e o juiz, o mais alto, ainda sobe
+const SPREAD = 1.6;
+const JUDGE_LIFT = 100;
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function Graph({ run }: { run: string }) {
@@ -39,14 +40,27 @@ export function Graph({ run }: { run: string }) {
           nodesConnectable={false}
           nodes={nodes.map((n) => ({
             id: String(n.id),
-            position: { x: n.x, y: n.layer === 0 ? n.y - JUDGE_LIFT : n.y },
+            position: { x: n.x, y: n.y * SPREAD - (n.layer === 0 ? JUDGE_LIFT : 0) },
             data: {
               label: (
                 <div data-testid="node" data-external-id={n.externalId} title={n.name}>
                   <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
                   <div style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{firstLine(n.name)}</div>
                   <div>modelo: {n.model ?? NONE}</div>
-                  <div>{cost(n.own)}</div>
+                  <div>temperatura: {n.judgment?.judgeTemperature ?? NONE}</div>
+                  <div>
+                    contexto máximo: {n.maxContext?.toLocaleString("pt-BR") ?? NONE}
+                    {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
+                  </div>
+                  {n.hasChildren && n.layer !== 0 ? (
+                    <>
+                      <div>próprio: {cost(n.own)}</div>
+                      <div>com os filhos: {cost(n.subtree)}</div>
+                    </>
+                  ) : (
+                    <div>{cost(n.own)}</div>
+                  )}
+                  {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
                   {n.layer === 0 && (
                     <>
                       <div>veredito: {n.judgment?.verdict ?? NONE}</div>
