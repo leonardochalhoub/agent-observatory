@@ -1,13 +1,7 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import type { Config } from "../config";
 import { count, dirs, filesIn, instant, obj, sha, taskIdIn, text, type ParseCtx, type Row, type SourceAdapter } from "./types";
-
-// o próprio painel roda de uma cópia sem git (a prévia): o nome vem do package.json, não da pasta
-function isDashboard(repo: string) {
-  const manifest = join(repo, "package.json");
-  return repo === process.cwd() && existsSync(manifest) && obj(JSON.parse(readFileSync(manifest, "utf8"))).name === "agent-observatory";
-}
 
 function files(config: Config): string[] {
   return config.factory_repos.flatMap((repo) => {
@@ -29,7 +23,8 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
   const repo = ctx.config.factory_repos.filter((r) => ctx.path.startsWith(r + sep)).sort((a, b) => b.length - a.length)[0];
   if (!repo) return [];
   const ref = relative(repo, ctx.path).split(sep).join("/");
-  const project = isDashboard(repo) ? "agent-observatory" : basename(realpathSync(repo));
+  // o painel roda na própria raiz, às vezes numa cópia sem git (a prévia): o nome é o dele, não o da pasta
+  const project = repo === process.cwd() ? "agent-observatory" : basename(realpathSync(repo));
   // um repositório (o primeiro configurado na primeira leitura) usa o id curto; os demais levam o repositório.
   // Gravado no banco: reordenar a configuração depois não funde nós de repositórios diferentes.
   ctx.db.raw.prepare("INSERT OR IGNORE INTO meta VALUES ('factory_home', ?)").run(sha(ctx.config.factory_repos[0]!));
