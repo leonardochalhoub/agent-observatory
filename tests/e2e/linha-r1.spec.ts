@@ -17,7 +17,7 @@ const openLinha = async (page: Page, app: any, run: string) => {
   await expect(page.getByTestId("tab-linha")).toHaveAttribute("aria-selected", "true");
 };
 
-test("E-R1-1 uma faixa por agente; barra só com início e fim e fora de andamento; eixo real", async ({ page, start }) => {
+test("E-R1-1 uma faixa por agente; parado sem fim não tem barra; eixo real", async ({ page, start }) => {
   const app = await start();
   const a = "2026-12-13T12:00:00.000Z";
   const b = "2026-12-13T13:00:00.000Z";
@@ -30,11 +30,11 @@ test("E-R1-1 uma faixa por agente; barra só com início e fim e fora de andamen
   const total = (await app.json(`/api/runs/${app.runId("tree-main")}/tree`)).nodes.length + 1;
   await openLinha(page, app, "tree-main");
   await expect(page.locator('[data-testid="lane"]')).toHaveCount(total);
-  await expect(page.locator('[data-testid="lane-bar"]')).toHaveCount(total - 2);
+  await expect(page.locator('[data-testid="lane-bar"]')).toHaveCount(total - 1);
   await expect(lane(page, WORKER).getByTestId("lane-bar")).toHaveCount(0);
-  await expect(lane(page, "rodando").getByTestId("lane-bar")).toHaveCount(0);
+  await expect(lane(page, "rodando").getByTestId("lane-bar")).toHaveCount(1);
   await expect(page.getByTestId("axis-start")).toHaveText(dateTime(a));
-  await expect(page.getByTestId("axis-end")).toHaveText(dateTime(b));
+  await expect(page.getByTestId("axis-end")).toContainText("agora, ");
 });
 
 test("E-R1-2 juiz: a faixa aparece com o tipo; sem prova, tipo não registrado", async ({ page, start }) => {
