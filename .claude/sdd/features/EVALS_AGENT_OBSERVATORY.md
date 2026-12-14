@@ -147,18 +147,19 @@ Removidos da FinOps (dono, 2026-12-13, sem atualização automática): P8, D2, D
 
 ## Spans (v4)
 
-Fixture F-SPAN (sintética, em `tests/fixtures/make.ts`): raiz Claude com 2 chamadas de modelo (uma sem `usage`), ferramenta ok, ferramenta com erro, ferramenta sem resultado, 1 delegação com worker que chama 1 ferramenta, 1 juiz `REFUTED` e 1 gate; segredo plantado na entrada de uma ferramenta; uma sessão Codex com 1 ferramenta. Variante de 31 passos. Cada linha abaixo falha na implementação sabotada indicada.
+Fixture F-SPAN (sintética, em `tests/fixtures/make.ts`): raiz Claude com 2 chamadas de modelo (uma sem `usage`), ferramenta ok, ferramenta com erro, ferramenta sem resultado, 1 delegação com worker que chama 1 ferramenta, 1 juiz `REFUTED` e 1 gate; segredo plantado na entrada de uma ferramenta; uma sessão Codex com 1 ferramenta. Também 1 contexto e 1 decisão; uma chamada com `effort` gravado (Codex, `high`) e a "sem usage" com modelo gravado. Variante de 31 passos. Cada linha abaixo falha na implementação sabotada indicada.
 
 | Eval | Req | Arquivo (folha) | Critério | Sabotagem que reprova |
 |------|-----|-----------------|----------|-----------------------|
 | E-SPAN-1 | S1, AT-S1 | `unit/spans.spec.ts` (spans-dados) | árvore exata (id, parentId, type, nome); worker sob a delegação; juiz sob a raiz | filho pendurado na raiz |
 | E-SPAN-2 | S4, AT-S2 | idem | erro = error com duração registrada; sem resultado = fim nulo, unset; Codex = unset; `REFUTED` = ok | sem resultado vira ok ou duração 0 |
-| E-SPAN-3 | S3, S5 | idem | tokens/custo/contexto só em `llm`; chamada sem usage = nulos; temperatura nula | rateio, 0 no lugar de nulo, temperatura 1.0 |
+| E-SPAN-3 | S3, S5 | idem | tokens/custo/contexto só em `llm`; chamada sem usage existe, com nulos; `model` igual ao gravado; `effort` `high` no Codex e nulo onde não há; temperatura nula | rateio, chamada sem usage omitida, 0 no lugar de nulo, temperatura 1.0, effort ou modelo descartado |
 | E-SPAN-4 | S6 | idem | toda duração de `llm` é `inferred`; sem anterior = nula; negativa = nula | inferida sem marca |
-| E-SPAN-5 | S7, AT-S3 | idem | soma dos `llm` = `tree.total`; os sob `judgment` = `tree.judges` (tokens e nanoUsd, diferença 0) | pai soma o filho no próprio span |
+| E-SPAN-5 | S7, AT-S3 | idem | soma dos `llm` = `tree.total`; os sob `judgment` = `tree.judges` (tokens e nanoUsd, diferença 0); `count` por tipo = contagem exata da fixture; agentes sob `delegation` = workers da árvore e `judgment` = juízes | pai soma o filho no próprio span; contagem que pula ou duplica um tipo |
 | E-SPAN-6 | AT-S4 | `e2e/spans-dados.spec.ts` | rota responde; id inexistente, de juiz e malformado = 404; segredo ausente; corpo grande com `truncated` | corpo cru |
 | E-SPAN-7 | esquema | `unit/spans.spec.ts` | banco sem `call_id` relido: 0 eventos novos, `call_id` preenchido; origem apagada: saída "não registrada" | reler duplica |
-| E-SPAN-8 | S8 | `e2e/spans-tela.spec.ts` (spans-tela) | indentação por nível; clique mostra entrada e saída; "só erros" mostra o erro e os ancestrais, total igual; sem tempo = sem barra | total muda com o filtro |
+| E-SPAN-8 | S8, AT-S4 | `e2e/spans-tela.spec.ts` (spans-tela) | indentação por nível; clique mostra entrada e saída; "só erros" mostra o erro e os ancestrais; filtro por tipo `tool` mostra só ferramentas e ancestrais; total igual nos dois; sem tempo = sem barra e "não registrado"; segredo plantado ausente do DOM inteiro, com os detalhes abertos | total muda com o filtro; sem filtro por tipo; detalhe lê corpo cru |
 | E-SPAN-9 | S8 | idem | 31 spans = 30 visíveis + "Mais 1 item"; 30 = sem bloco | lista inteira |
+| E-SPAN-10 | S1, S2, S4 | `unit/spans.spec.ts` (spans-dados) | para cada um dos 8 tipos: nome, `type`, início, fim, duração, status, entrada e saída iguais ao esperado da fixture (nulo onde não há); julgamento com tipo e `REFUTED`; gate, contexto e decisão instantâneos; nomes OTel/MLflow iguais à tabela do DESIGN | tipo omitido; veredito perdido; instantâneo com duração 0; nome fora do mapa |
 
 Comandos: `npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/spans-dados.spec.ts --max-failures=3` (idem `spans-tela`).

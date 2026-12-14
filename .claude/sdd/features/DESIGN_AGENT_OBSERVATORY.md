@@ -490,7 +490,7 @@ O painel guarda `input` sem cache; o OTel pede `input_tokens` com cache. Quem ex
 ### Montagem
 
 - **Agente:** início e fim do `run`. Status: `failed` = error, `done` = ok, resto = unset. Filhos: seus passos em ordem de (`ts`, arquivo, linha).
-- **Chamada de modelo:** uma por linha de `usage`. Saída: blocos `message` com o mesmo `call_id`. Entrada: não registrada. Início = `ts` do evento anterior do mesmo agente que não é da chamada; fim = maior `ts` dos blocos (ou `usage.ts`); duração sempre `inferred: true`; sem evento anterior, início nulo. Status unset. No Codex, o registro de uso não aponta os blocos: os itens desde o uso anterior vão para a chamada seguinte, marcados `inferred`.
+- **Chamada de modelo:** uma por linha de `usage`. Chamada "sem usage" também tem linha: o adaptador do Claude grava mensagem com modelo e sem `usage` com todos os tokens nulos (e o do Codex, registro incoerente); o span existe com tokens, custo e contexto nulos. Saída: blocos `message` com o mesmo `call_id`. Entrada: não registrada. Início = `ts` do evento anterior do mesmo agente que não é da chamada; fim = maior `ts` dos blocos (ou `usage.ts`); duração sempre `inferred: true`; sem evento anterior, início nulo. Status unset. No Codex, o registro de uso não aponta os blocos: os itens desde o uso anterior vão para a chamada seguinte, marcados `inferred`.
 - **Ferramenta:** `tool_call` + `tool_result` com o mesmo `ref` no mesmo agente; duração = diferença dos `ts`, registrada. Sem resultado: fim e duração nulos, unset. `error=1` = error; Claude com resultado sem erro = ok; Codex não registra erro = unset.
 - **Delegação:** ferramenta cujo `ref` é o `tool_use_id` de um filho `spawn`; o agente filho vai embaixo. Filho sem `tool_use_id` fica sob o agente pai, marcado `inferred`.
 - **Julgamento:** um por execução de juiz ligada ao trace, filho do agente raiz; as chamadas do juiz ficam embaixo (os tokens estão nelas). Início e fim do ledger. Veredito `REFUTED` não é erro de span (o juiz funcionou): status ok; sem veredito, unset.
@@ -500,7 +500,7 @@ O painel guarda `input` sem cache; o OTel pede `input_tokens` com cache. Quem ex
 
 ### API e tela
 
-`GET /api/runs/[id]/spans` → `{ spans: Span[], totals }`, lista plana com `parentId`; mesmas guardas e mesma regra de quem pode abrir das outras rotas; id inválido = 404. Corpos já redigidos na ingestão, redigidos de novo na saída, com `truncated`.
+`GET /api/runs/[id]/spans` → `{ spans: Span[], totals }` (`totals`: tokens, nanoUsd e `count` por `type`), lista plana com `parentId`; mesmas guardas e mesma regra de quem pode abrir das outras rotas; id inválido = 404. Corpos já redigidos na ingestão, redigidos de novo na saída, com `truncated`.
 
 Tela na aba da execução: cascata (indentação por profundidade, barra posicionada no tempo do trace; sem início ou fim, sem barra e "não registrado"; "inferida" em texto), clique abre o detalhe, filtro por tipo e "só erros" (mantém os ancestrais do item achado), componente `lista-30` na ordem da árvore. Totais sempre de todos os spans, com o filtro aplicado rotulado ("mostrando N de M").
 

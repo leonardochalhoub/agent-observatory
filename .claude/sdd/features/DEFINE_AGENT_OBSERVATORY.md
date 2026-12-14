@@ -269,7 +269,7 @@ Nenhuma bloqueia o desenho. O dono aprovou a abordagem A e os padrões:
 | S4 | Ferramenta: nome, entrada, saída, erro, duração. Julgamento: tipo, veredito |
 | S5 | Tokens e custo só em chamada de modelo, nunca rateados nem copiados para pai, ferramenta ou julgamento |
 | S6 | Duração calculada sem início registrado é marcada "inferida" |
-| S7 | Totais de tokens, custo e contagens do trace = soma dos spans, e iguais aos totais que o painel já mostra (diferença 0) |
+| S7 | Totais de tokens, custo e contagens por tipo do trace = soma dos spans; tokens, custo, workers e juízes iguais aos que o painel já mostra (diferença 0) |
 | S8 | Tela: cascata com indentação e barras no tempo; clique abre o detalhe; filtro por tipo e por erro; 30 visíveis e o resto recolhível |
 
 **Aceite:** AT-S1 trace com 1 delegação mostra a subárvore do worker sob a ferramenta que o criou. AT-S2 ferramenta que falhou aparece com status erro e o filtro "erros" a acha. AT-S3 soma dos spans = total do trace. AT-S4 segredo plantado não aparece na resposta nem no DOM.
