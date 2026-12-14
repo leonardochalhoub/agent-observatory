@@ -4,7 +4,24 @@ export interface InputEdge { from: number; to: number; kind: string } // entrada
 export type LayoutEdge<E> = E | { from: number; to: number; kind: "evaluation"; judged: number };
 
 const GAP_X = 200;
-const GAP_Y = 140;
+const PER_ROW = 6;
+// avanço depois de cada fileira: o cartão de juiz é o mais alto
+const JUDGE_ROW = 340;
+const ROW = 260;
+const CARD_W = 150;
+const PAD = 16;
+
+// Enquadramento de abertura: mostra o máximo sem encolher abaixo do legível, no topo e com o supervisor (x=0) no centro.
+export function openView(positions: { x: number; y: number }[], width: number, height: number): { x: number; y: number; zoom: number } {
+  const xs = positions.map((p) => p.x);
+  const ys = positions.map((p) => p.y);
+  const top = Math.min(...ys);
+  const boxWidth = Math.max(...xs) - Math.min(...xs) + CARD_W;
+  const boxHeight = Math.max(...ys) - top + ROW;
+  const fit = Math.min(width / (boxWidth + 2 * PAD), height / (boxHeight + 2 * PAD));
+  const zoom = Math.min(1, Math.max(0.85, fit));
+  return { x: width / 2 - (CARD_W / 2) * zoom, y: PAD - top * zoom, zoom };
+}
 
 export function layoutGraph<N extends InputNode, E extends InputEdge>(root: number, nodes: N[], edges: E[]): { nodes: (N & { layer: number; x: number; y: number })[]; edges: LayoutEdge<E>[] } {
   const judges = new Set(nodes.filter((n) => n.role === "judge").map((n) => n.id));
@@ -37,13 +54,21 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(root: numb
       evaluations.push({ from: judge, to: root, kind: "evaluation", judged });
     }
 
-  const width = new Map<number, number>();
-  const placed = nodes.flatMap((n) => {
+  const layers = new Map<number, N[]>();
+  for (const n of nodes) {
     const l = layer.get(n.id);
-    if (l === undefined) return [];
-    const column = width.get(l) ?? 0;
-    width.set(l, column + 1);
-    return [{ ...n, layer: l, x: column * GAP_X, y: l * GAP_Y }];
-  });
+    if (l === undefined) continue;
+    const members = layers.get(l);
+    if (members) members.push(n);
+    else layers.set(l, [n]);
+  }
+  let y = 0;
+  const placed: (N & { layer: number; x: number; y: number })[] = [];
+  for (const [l, members] of [...layers].sort(([a], [b]) => a - b))
+    for (let start = 0; start < members.length; start += PER_ROW) {
+      const row = members.slice(start, start + PER_ROW);
+      row.forEach((n, i) => placed.push({ ...n, layer: l, x: (i - (row.length - 1) / 2) * GAP_X, y }));
+      y += l === 0 ? JUDGE_ROW : ROW;
+    }
   return { nodes: placed, edges: [...kept, ...evaluations] };
 }
