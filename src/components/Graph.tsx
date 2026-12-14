@@ -1,8 +1,8 @@
 "use client";
 import "@xyflow/react/dist/style.css";
 import { Panel, ReactFlow, type ReactFlowInstance } from "@xyflow/react";
-import { useRef } from "react";
-import { layoutGraph, openView } from "@/lib/graph-layout";
+import { useMemo, useRef, useState } from "react";
+import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
@@ -14,88 +14,152 @@ const ROLE: Record<string, string> = { judge: "juiz", supervisor: "supervisor", 
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `custo ${NONE}` : usd(m.nanoUsd, m.missing));
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+// fora do componente e memorizado por árvore: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
+function build(tree: ReturnType<typeof runTree>) {
+  const { nodes, edges, compact } = layoutGraph(tree.root, tree.nodes, tree.edges);
+  const judges = nodes.filter((n) => n.layer === 0).length;
+  // juiz sem papel legível: o rótulo cru vira português, com o modelo
+  const fullName = (n: (typeof nodes)[number]) =>
+    n.layer === 0 && n.name.toLowerCase() === "judge" ? `avaliador ${n.model ?? "sem modelo registrado"}` : n.name;
+  const card = (n: (typeof nodes)[number]) => (
+    <>
+      <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
+      <div className="one-line">{firstLine(fullName(n))}</div>
+      <div>modelo: {n.model ?? NONE}</div>
+      <div>temperatura: {n.judgment?.judgeTemperature ?? NONE}</div>
+      <div>
+        contexto máximo: {n.maxContext?.toLocaleString("pt-BR") ?? NONE}
+        {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
+      </div>
+      {n.hasChildren && n.layer !== 0 ? (
+        <>
+          <div>próprio: {cost(n.own)}</div>
+          <div>com os filhos: {cost(n.subtree)}</div>
+        </>
+      ) : (
+        <div>{cost(n.own)}</div>
+      )}
+      {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
+      {n.layer === 0 && (
+        <>
+          <div>veredito: {n.judgment?.verdict ?? NONE}</div>
+          <div>passes: {n.judgment?.passes ?? NONE}</div>
+          <div>início: {n.startedAt ? dateTime(n.startedAt) : NONE}</div>
+          <div>duração: {n.startedAt && n.endedAt ? duration(Date.parse(n.endedAt) - Date.parse(n.startedAt)) : NONE}</div>
+          <div>tipo: {n.judgment?.judgeType ?? NONE}</div>
+          {tree.edges.some((e) => e.inferred && e.to === n.id) && <div>ligação: inferida</div>}
+        </>
+      )}
+    </>
+  );
+  const flowNodes = nodes.map((n) => ({
+    id: String(n.id),
+    position: { x: n.x, y: n.y },
+    data: {
+      label: (
+        <div data-testid="node" data-external-id={n.externalId} title={fullName(n)}>
+          {compact && n.layer === 0 ? (
+            <>
+              <div aria-hidden="true">
+                <strong>juiz</strong>
+                {n.judgment?.verdict && <div className="one-line">{n.judgment.verdict}</div>}
+                <div className="one-line">{firstLine(fullName(n))}</div>
+              </div>
+              {/* o texto completo fica para o leitor de tela */}
+              <div className="sr-only">{card(n)}</div>
+            </>
+          ) : (
+            card(n)
+          )}
+        </div>
+      ),
+    },
+    ...(compact && n.layer === 0 && { style: { width: COMPACT_W, padding: 4, lineHeight: 1.3 } }),
+  }));
+  // o tipo de ligação vai escrito e no traço: não depende de cor
+  const flowEdges = edges.map((e, i) => ({
+    id: String(i),
+    source: String(e.from),
+    target: String(e.to),
+    label: LABEL[e.kind as keyof typeof LABEL],
+    style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
+  }));
+  return { nodes, compact, judges, card, flowNodes, flowEdges };
+}
+
 export function Graph({ run }: { run: string }) {
   const box = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  // mouse e teclado em juízes diferentes: vale o último gesto
+  const [last, setLast] = useState<"hover" | "focus">("hover");
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
   const list = useJson<{ runs: RunSummary[] }>("/api/runs");
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  const graph = useMemo(() => (tree ? build(tree) : null), [tree]);
   if (list && !known) return <p>Execução não encontrada.</p>;
-  if (!tree) return <p>Carregando…</p>;
+  if (!tree || !graph) return <p>Carregando…</p>;
 
-  const { nodes, edges } = layoutGraph(tree.root, tree.nodes, tree.edges);
-  const judges = nodes.filter((n) => n.layer === 0).length;
+  const { nodes, compact, judges, card, flowNodes, flowEdges } = graph;
   const workers = nodes.length - judges - 1;
+
+  const open = () => {
+    const { clientWidth, clientHeight } = box.current!;
+    void flow.current?.setViewport(openView(nodes, clientWidth, clientHeight));
+  };
+  const judge = (id: string | null) => (compact ? nodes.find((n) => n.layer === 0 && String(n.id) === id) : undefined);
+  const [first, second] = last === "hover" ? [hovered, focused] : [focused, hovered];
+  // o mouse parado fora de um juiz não apaga o detalhe do juiz focado
+  const detail = judge(first) ?? judge(second);
+
   return (
     <>
       <p data-testid="graph-header">1 supervisor, {count(workers, "worker", "workers")}, {count(judges, "juiz", "juízes")}</p>
       <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>
       {judges > 0 && <p data-testid="graph-judges">Juízes ({judges}): {cost(tree.judges)}</p>}
-      <div ref={box} data-testid="graph" style={{ height: "70vh" }}>
+      <div
+        ref={box}
+        data-testid="graph"
+        style={{ height: "70vh" }}
+        // o React Flow não expõe foco por nó: o evento sobe até aqui
+        onFocus={(e) => {
+          setFocused(e.target.closest(".react-flow__node")?.getAttribute("data-id") ?? null);
+          setLast("focus");
+        }}
+        onBlur={() => setFocused(null)}
+      >
         <ReactFlow
           key={run}
           // só na abertura: atualização ao vivo não reenquadra
           onInit={(instance) => {
             flow.current = instance as unknown as ReactFlowInstance;
-            const { clientWidth, clientHeight } = box.current!;
-            void instance.setViewport(openView(nodes, clientWidth, clientHeight));
+            open();
           }}
+          onNodeMouseEnter={(_, node) => {
+            setHovered(node.id);
+            setLast("hover");
+          }}
+          onNodeMouseLeave={() => setHovered(null)}
           minZoom={0.05}
           panOnScroll
           nodesDraggable={false}
           nodesConnectable={false}
-          nodes={nodes.map((n) => ({
-            id: String(n.id),
-            position: { x: n.x, y: n.y },
-            data: {
-              label: (
-                <div data-testid="node" data-external-id={n.externalId} title={n.name}>
-                  <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
-                  <div style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{firstLine(n.name)}</div>
-                  <div>modelo: {n.model ?? NONE}</div>
-                  <div>temperatura: {n.judgment?.judgeTemperature ?? NONE}</div>
-                  <div>
-                    contexto máximo: {n.maxContext?.toLocaleString("pt-BR") ?? NONE}
-                    {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
-                  </div>
-                  {n.hasChildren && n.layer !== 0 ? (
-                    <>
-                      <div>próprio: {cost(n.own)}</div>
-                      <div>com os filhos: {cost(n.subtree)}</div>
-                    </>
-                  ) : (
-                    <div>{cost(n.own)}</div>
-                  )}
-                  {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
-                  {n.layer === 0 && (
-                    <>
-                      <div>veredito: {n.judgment?.verdict ?? NONE}</div>
-                      <div>passes: {n.judgment?.passes ?? NONE}</div>
-                      <div>início: {n.startedAt ? dateTime(n.startedAt) : NONE}</div>
-                      <div>duração: {n.startedAt && n.endedAt ? duration(Date.parse(n.endedAt) - Date.parse(n.startedAt)) : NONE}</div>
-                      <div>tipo: {n.judgment?.judgeType ?? NONE}</div>
-                      {tree.edges.some((e) => e.inferred && e.to === n.id) && <div>ligação: inferida</div>}
-                    </>
-                  )}
-                </div>
-              ),
-            },
-          }))}
-          // o tipo de ligação vai escrito e no traço: não depende de cor
-          edges={edges.map((e, i) => ({
-            id: String(i),
-            source: String(e.from),
-            target: String(e.to),
-            label: LABEL[e.kind as keyof typeof LABEL],
-            style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
-          }))}
+          nodes={flowNodes}
+          edges={flowEdges}
         >
           <Panel position="top-right">
             <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
             <button type="button" aria-label="Afastar" onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
-            <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>
+            <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
+            <button type="button" onClick={open}>Ir ao supervisor</button>
           </Panel>
+          {detail && (
+            <Panel position="bottom-left" style={{ pointerEvents: "none" }}>
+              <div data-testid="judge-detail" className="judge-detail">{card(detail)}</div>
+            </Panel>
+          )}
         </ReactFlow>
       </div>
     </>

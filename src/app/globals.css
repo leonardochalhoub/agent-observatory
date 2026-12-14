@@ -39,6 +39,9 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 
 .agent-card { position: fixed; z-index: 20; max-height: calc(100vh - 16px); overflow-y: auto; background: var(--bg); border: 1px solid var(--accent); border-radius: 8px; padding: 8px; font-size: 12px; }
 .agent-card p { margin: 2px 0; }
+.judge-detail { max-width: 280px; background: var(--bg); border: 1px solid var(--accent); border-radius: 8px; padding: 8px; font-size: 12px; }
+.one-line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .columns section { min-width: 0; }
 .fields { margin: 0; }

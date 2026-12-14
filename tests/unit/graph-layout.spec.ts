@@ -55,34 +55,65 @@ describe("layoutGraph: fileiras", () => {
     return ys.map((y) => placed.filter((n) => n.layer === layer && n.y === y));
   };
 
-  it("quebra em fileiras de no máximo 6, na ordem de entrada, um nó por agente", () => {
+  it("quebra em fileiras na ordem de entrada: 6 por fileira, um nó por agente", () => {
     expect(placed).toHaveLength(nodes.length);
     expect(rows(2)).toHaveLength(9);
-    expect(rows(0).map((r) => r.length)).toEqual([6, 2]);
+    expect(rows(2).every((r) => r.length <= 6)).toBe(true);
     expect(rows(2).flat().map((n) => n.id)).toEqual(workers(51).map((n) => n.id));
+  });
+
+  it("até 6 juízes ficam completos; acima disso, compactos com 12 por fileira", () => {
+    const run = (count: number) => {
+      const ids = workers(count, 100);
+      return layoutGraph(1, [{ id: 1, role: null }, ...ids.map((n) => ({ ...n, role: "judge" }))], ids.map((j) => ({ from: j.id, to: 1, kind: "participated" })));
+    };
+    const sizes = (count: number) => {
+      const judges = run(count).nodes.filter((n) => n.layer === 0);
+      return [...new Set(judges.map((n) => n.y))].map((y) => judges.filter((n) => n.y === y).length);
+    };
+    expect(run(6).compact).toBe(false);
+    expect(run(7).compact).toBe(true);
+    expect(sizes(6)).toEqual([6]);
+    expect(sizes(83)).toEqual([12, 12, 12, 12, 12, 12, 11]);
+    const big = run(83).nodes;
+    const boss = big.find((n) => n.id === 1)!;
+    const judges = big.filter((n) => n.layer === 0);
+    const ys = [...new Set(judges.map((n) => n.y))];
+    ys.slice(1).forEach((y, i) => expect(y - ys[i]!).toBeGreaterThanOrEqual(60));
+    expect(boss.y - ys.at(-1)!).toBeLessThanOrEqual(120);
+    expect(boss.y - ys.at(-1)!).toBeGreaterThanOrEqual(60);
+    // cartão compacto tem 112 de largura: o centro da fileira cai no centro do supervisor (150)
+    const row = judges.filter((n) => n.y === ys[0]);
+    expect((row[0]!.x + row.at(-1)!.x) / 2 + 56).toBeCloseTo(boss.x + 75);
+    row.slice(1).forEach((n, i) => expect(n.x - row[i]!.x).toBeGreaterThanOrEqual(116));
   });
 
   it("camadas em ordem, sem sobrepor, cada fileira centrada no supervisor", () => {
     const boss = placed.find((n) => n.id === 1)!;
     for (let layer = 1; layer <= 3; layer++) expect(rows(layer)[0]![0]!.y).toBeGreaterThan(rows(layer - 1).at(-1)![0]!.y);
-    const all = [0, 1, 2, 3].flatMap(rows);
-    all.slice(1).forEach((row, i) => expect(row[0]!.y - all[i]![0]!.y).toBeGreaterThanOrEqual(all[i]![0]!.layer === 0 ? 340 : 260));
-    for (const row of all) {
+    for (const row of [1, 2, 3].flatMap(rows)) {
       expect((row[0]!.x + row.at(-1)!.x) / 2).toBeCloseTo(boss.x);
       row.slice(1).forEach((n, i) => expect(n.x - row[i]!.x).toBeGreaterThanOrEqual(200));
     }
+    const all = [1, 2, 3].flatMap(rows);
+    all.slice(1).forEach((row, i) => expect(row[0]!.y - all[i]![0]!.y).toBeGreaterThanOrEqual(260));
   });
 });
 
 describe("openView", () => {
-  const at = (x: number, y: number) => ({ x, y });
-  it("grafo pequeno abre inteiro em escala 1, supervisor centralizado e topo visível", () => {
-    expect(openView([at(0, 0), at(0, 340)], 1000, 800)).toEqual({ zoom: 1, x: 425, y: 16 });
+  const at = (layer: number, x: number, y: number) => ({ layer, x, y });
+  it("enquadra da fileira de juízes mais próxima até a primeira de workers, no supervisor", () => {
+    // as fileiras de juízes mais altas e as de workers mais baixas não entram na conta
+    const view = openView([at(0, 0, -900), at(0, 0, -90), at(1, 0, 0), at(2, 0, 260), at(2, 0, 3000)], 1000, 800);
+    expect(view).toEqual({ zoom: 1, x: 425, y: 106 });
   });
-  it("grafo grande não encolhe abaixo de 0.85 e abre no topo", () => {
-    const view = openView([at(-500, -20), at(500, 3000)], 800, 600);
-    expect(view.zoom).toBe(0.85);
-    expect(view.x).toBeCloseTo(400 - 75 * 0.85);
-    expect(view.y).toBeCloseTo(16 + 20 * 0.85);
+  it("tela baixa ou estreita encolhe até caber, sem passar de 0.7", () => {
+    const rows = [at(0, 0, -90), at(1, 0, 0), at(2, -500, 260), at(2, 500, 260)];
+    expect(openView(rows, 2000, 500).zoom).toBeCloseTo((500 - 32) / 550);
+    expect(openView(rows, 1000, 900).zoom).toBeCloseTo(1000 / 1182);
+    expect(openView(rows, 300, 200).zoom).toBe(0.7);
+  });
+  it("sem juízes e sem workers abre no supervisor", () => {
+    expect(openView([at(1, 0, 0)], 1000, 800)).toEqual({ zoom: 1, x: 425, y: 16 });
   });
 });
