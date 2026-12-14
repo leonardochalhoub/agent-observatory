@@ -5,8 +5,10 @@ import type { Db } from "./db";
 import { redact } from "./redact";
 import { startedDuring } from "./shell";
 
-/** A primeira mensagem do usuário de cada execução. */
-const FIRST_USER = `SELECT run_id, body, min(coalesce(ts, '')) FROM event WHERE type = 'message' AND name = 'user' GROUP BY run_id`;
+/** A primeira mensagem do usuário de cada execução; o contexto que o Codex injeta antes dela não é mensagem. */
+const FIRST_USER = `SELECT run_id, body, min(coalesce(ts, '')) FROM event WHERE type = 'message' AND name = 'user'
+  AND body NOT LIKE '<environment_context>%' AND body NOT LIKE '<user_instructions>%' AND body NOT LIKE '# AGENTS.md instructions%'
+  GROUP BY run_id`;
 /** Resultados de ferramenta que podem anunciar um worker pronto, com o instante da chamada que os produziu. */
 const READY_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.body FROM event tr
   JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'

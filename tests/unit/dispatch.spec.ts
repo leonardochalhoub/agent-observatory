@@ -56,6 +56,10 @@ async function scene() {
     { type: "response_item", timestamp: at(90), payload: { type: "function_call", name: "shell", call_id: "j1", arguments: "{}" } },
     { type: "response_item", timestamp: at(110), payload: { type: "function_call_output", call_id: "j1", output: ready("ctx_aa4") } },
   ]);
+  // o Codex grava o contexto injetado como mensagem do usuário, antes do preâmbulo
+  const says = (s: number, text: string) => ({ type: "response_item", timestamp: at(s), payload: { type: "message", role: "user", content: [{ text }] } });
+  codex("w-codex", "/r/w", BORN, [says(BORN, "# AGENTS.md instructions for /r/w"), says(BORN, "<environment_context>\n</environment_context>"), says(BORN + 1, brief("ctx_aa5"))]);
+  claude("chamador-codex", [userRow("chamador-codex", at(0), "vai"), ...tool("chamador-codex", 90, "cc1", ready("ctx_aa5"))]);
   claude("w-do-juiz", [userRow("w-do-juiz", at(BORN), brief("ctx_aa4"))]);
   return (await ingest(config(dir, { codex_roots: [join(dir, "codex")] }))).db;
 }
@@ -65,7 +69,7 @@ describe("workers no grafo de quem chamou", () => {
     const db = await scene();
     const runs = new Map(listRuns(db).map((r) => [r.externalId, r]));
     const edges = db.raw.prepare("SELECT f.external_id AS f, t.external_id AS t FROM edge e JOIN run f ON f.id = e.from_id JOIN run t ON t.id = e.to_id WHERE e.kind = 'spawn'").all() as { f: string; t: string }[];
-    expect(edges.map((e) => `${e.f}>${e.t}`).sort()).toEqual(CASES.filter((c) => c.linked).map((c) => `p0-${c.name}>w-${c.name}`).sort());
+    expect(edges.map((e) => `${e.f}>${e.t}`).sort()).toEqual([...CASES.filter((c) => c.linked).map((c) => `p0-${c.name}>w-${c.name}`), "chamador-codex>w-codex"].sort());
     const tree = runTree(db, runs.get("p0-pronto")!.id);
     expect(tree.edges.map((e) => [e.kind, e.inferred])).toEqual([["spawn", false]]);
     const open = [...runs.values()].filter(openable).map((r) => r.externalId);
