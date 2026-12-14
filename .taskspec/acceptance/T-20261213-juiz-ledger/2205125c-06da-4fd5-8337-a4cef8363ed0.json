@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-14T00:18:59Z",
+  "accepted_by": "leochalhoub",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "2205125c-06da-4fd5-8337-a4cef8363ed0",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:82b6af599f49a20006514851aef7ee724bca5cadbbb45fceac015eeced8eb9c9",
+    "base_commit": "7678cace9337a940a8c068e2b713a6e74e31982f",
+    "task_id": "T-20261213-juiz-ledger",
+    "task_revision_digest": "sha256:8d899b094f251bf8dba0e619ad75965ebbda6ec4b8e468602748091793b77fe6"
+  }
+}

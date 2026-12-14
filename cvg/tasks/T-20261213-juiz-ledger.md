@@ -37,6 +37,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-13T23:33:24Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:82b6af599f49a20006514851aef7ee724bca5cadbbb45fceac015eeced8eb9c9
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T00:18:59Z
+accepted_tier: 1
+accepted_attempt_id: 2205125c-06da-4fd5-8337-a4cef8363ed0
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:82b6af599f49a20006514851aef7ee724bca5cadbbb45fceac015eeced8eb9c9
+acceptance_record_digest: sha256:9078ad5d7d5fb6dfcf040ec4fce8d918aa19dd95f9b172fc2cb120a24c2cca11
 ---
 
 # "Juiz lido do ledger"
