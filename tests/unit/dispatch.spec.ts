@@ -35,6 +35,11 @@ async function scene() {
   // duas sessões verificam a mesma tarefa em segundo plano: juiz ambíguo não liga
   for (const n of ["bg1", "bg2"]) claude(n, [userRow(n, at(4000), "vai"), ...bash(n, 4001, `t-${n}`, "cvg loop --issue T-20261213-dupla", "ok")]);
   judge("ambiguo", 4500, "T-20261213-dupla");
+  // texto em heredoc ou aspas não é execução; outra tarefa rodando na hora não vale
+  const script = "cat > x.sh <<'EOF'\ncvg verify --task T-20261213-so-texto\nEOF\necho 'a\ncvg loop T-20261213-so-texto'";
+  claude("escritor", [userRow("escritor", at(5000), "vai"), ...bash("escritor", 5001, "t6", script, "ok")]);
+  claude("alheio", [userRow("alheio", at(5000), "vai"), ...bash("alheio", 5001, "t7", "cvg loop --issue T-20261213-alheia", "ok")]);
+  judge("texto", 5005, "T-20261213-so-texto");
   judge("juiz", 35, "T-20261213-folha");
   judge("sem-chamada", 3000, "T-20261213-outra");
   return (await ingest(config(dir, { codex_roots: [join(dir, "codex")] }))).db;
@@ -50,8 +55,8 @@ describe("workers e juízes", () => {
       "coord>worker:spawn:false",
       "worker>juiz:participated:true",
     ]);
-    expect([...runs.values()].filter(openable).map((r) => r.externalId).sort()).toEqual(["bg1", "bg2", "coord", "curioso", "leitor", "orfao", "tarde", "w3"]);
-    for (const id of ["curioso", "tarde", "bg1", "bg2"]) expect(runTree(db, runs.get(id)!.id).edges, id).toEqual([]);
+    expect([...runs.values()].filter(openable).map((r) => r.externalId).sort()).toEqual(["alheio", "bg1", "bg2", "coord", "curioso", "escritor", "leitor", "orfao", "tarde", "w3"]);
+    for (const id of ["curioso", "tarde", "bg1", "bg2", "escritor", "alheio"]) expect(runTree(db, runs.get(id)!.id).edges, id).toEqual([]);
     db.close();
   });
 });

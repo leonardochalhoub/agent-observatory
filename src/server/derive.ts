@@ -14,6 +14,13 @@ const SHELL_CALLS = `SELECT tc.run_id, tc.ts AS called, tc.body, tr.ts AS return
 // `orca`, `"${ORCA_CLI_COMMAND:-orca}"` ou `$O` no começo de um comando: `grep 'orchestration dispatch'` não conta
 const DISPATCHES = /(^|[;&|(])\s*("?\$\{ORCA_CLI_COMMAND:-orca\}"?|"?\$\{?O\}?"?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)\b/m;
 
+/** Só o que o shell executa: sem heredoc nem texto entre aspas (um script que cita o comando não o roda). */
+const executed = (command: string): string =>
+  command
+    .replace(/"\$\{ORCA_CLI_COMMAND:-orca\}"|"\$\{?O\}?"/g, "orca")
+    .replace(/<<-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(\n[ \t]*\2(?![\w])|$)/g, "$3")
+    .replace(/'[^']*'|"(\\.|[^"\\])*"/g, "_");
+
 const commandOf = (body: string): string => {
   try {
     return String(JSON.parse(body).command ?? "");
@@ -28,7 +35,7 @@ const commandOf = (body: string): string => {
  */
 function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number> {
   const linked = new Set<number>();
-  const calls = (db.raw.prepare(SHELL_CALLS).all("%orchestration%") as any[]).filter((c) => DISPATCHES.test(commandOf(c.body)));
+  const calls = (db.raw.prepare(SHELL_CALLS).all("%orchestration%") as any[]).filter((c) => DISPATCHES.test(executed(commandOf(c.body))));
   for (const m of db.raw.prepare(FIRST_USER).all() as any[]) {
     const body = String(m.body);
     const id = body.includes("You are a dispatched worker") ? body.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
@@ -37,7 +44,7 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
     const born = Date.parse(child.started_at);
     // chamada anterior ao nascimento do worker: quem só leu ou citou o id depois não conta
     const answer = new RegExp(`dispatch_?[Ii]d["=:\\s\\\\]+${id}(?![0-9a-f])`);
-    const found = calls.filter((c) => c.run_id !== child.id && c.called && Date.parse(c.called) <= born && answer.test(String(c.output)));
+    const found = calls.filter((c) => c.run_id !== child.id && c.called && Date.parse(c.called) < born && answer.test(String(c.output)));
     const [call] = found;
     if (!call || new Set(found.map((c) => c.run_id)).size !== 1) continue;
     edge(byId.get(Number(call.run_id))!, child, "spawn", "dispatch", `${id}: resposta de \`orchestration\` e preâmbulo do worker`);
@@ -59,7 +66,7 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
   if (!judges.length) return;
   const calls = (db.raw.prepare(SHELL_CALLS).all("%cvg%") as any[]).flatMap((c) => {
     const command = commandOf(c.body);
-    return c.called && RUNS_JUDGE.test(command) ? [{ ...c, command }] : [];
+    return c.called && RUNS_JUDGE.test(executed(command)) ? [{ ...c, command }] : [];
   });
   const prompts = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'user'");
   const mark = db.raw.prepare("UPDATE run SET role = 'judge' WHERE id = ?");
@@ -69,10 +76,12 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
     const task = (prompts.all(judge.id) as any[]).map((e) => String(e.body).match(/for task (T-\d{8}-[a-z0-9-]+)/)?.[1]).find(Boolean);
     const at = Date.parse(judge.started_at);
     const names = (c: any) => !!task && new RegExp(`${task}(?![a-z0-9-])`).test(c.command);
-    const during = calls.filter((c) => c.returned && startedDuring(judge.started_at, c.called, c.returned));
-    let found = during.some(names) ? during.filter(names) : during;
-    // em segundo plano a ferramenta volta na hora: valem as chamadas anteriores que citam a tarefa
-    if (!found.length) found = calls.filter((c) => names(c) && Date.parse(c.called) <= at && at - Date.parse(c.called) <= BACKGROUND_MS);
+    const during = (c: any) => !!c.returned && startedDuring(judge.started_at, c.called, c.returned);
+    // em segundo plano a ferramenta volta na hora: vale a chamada anterior que cita a tarefa
+    const recent = (c: any) => Date.parse(c.called) <= at && at - Date.parse(c.called) <= BACKGROUND_MS;
+    // com tarefa no prompt, chamada de outra tarefa não é prova
+    let found = task ? calls.filter((c) => names(c) && during(c)) : calls.filter(during);
+    if (!found.length && task) found = calls.filter((c) => names(c) && recent(c));
     if (new Set(found.map((c) => c.run_id)).size !== 1) continue;
     edge(byId.get(Number(found[0].run_id))!, judge, "participated", "juiz", "`cvg loop`/`verify` e pasta cvg-judge-*: mesma tarefa ou horário; ligação inferida", true);
   }
