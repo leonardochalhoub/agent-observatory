@@ -1,0 +1,49 @@
+{
+ "api_version": "taskspec.dev/v1",
+ "kind": "TaskPlan",
+ "approved": true,
+ "metadata": {
+  "name": "painel-v1-t1",
+  "source": ".claude/sdd/features/SPEC_RESTANTE_PAINEL_V1.md"
+ },
+ "units": [
+  {
+   "id": "T-20261214-tabela-nome-entrega",
+   "title": "Coluna Nome na aba Tabela: entrega do código pronto no painel-v1",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [],
+   "touches_paths": [
+    "src/components/Tabela.tsx",
+    "tests/unit/tabela-nome.spec.ts",
+    "tests/unit/tabela-b.spec.ts",
+    "tests/e2e/tabela-nome.spec.ts",
+    "tests/e2e/papel-estrutural-r.spec.ts"
+   ],
+   "creates_paths": [],
+   "source_note": "SPEC_RESTANTE_PAINEL_V1.md T1",
+   "why": "R12 e R17: não pode haver agente sem nome",
+   "goal": "Coluna Nome na aba Tabela, logo depois de Papel, com o mesmo título do nó; entrega do commit 330a7b1 sobre o painel-v1",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com as fixtures sintéticas",
+     "when": "o usuário abre a aba Tabela",
+     "then": "Coluna Nome na aba Tabela, logo depois de Papel, com o mesmo título do nó; entrega do commit 330a7b1 sobre o painel-v1"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "coluna Nome em unidade e e2e",
+     "command": "test -f tests/unit/tabela-nome.spec.ts && npx vitest run tests/unit/tabela-nome.spec.ts && test -f tests/e2e/tabela-nome.spec.ts && npm run build && npx playwright test tests/e2e/tabela-nome.spec.ts",
+     "verifies": [
+      "B-1"
+     ]
+    }
+   ]
+  }
+ ]
+}
