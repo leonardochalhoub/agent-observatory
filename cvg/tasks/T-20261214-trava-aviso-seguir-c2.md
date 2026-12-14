@@ -28,14 +28,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T12:46:28Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-
+signed_off_sig: hmac-sha256-v3:705d1b9b:aee9018adf2cba4366bedd0ababa587eadfdb24a2ded1b6a0ec9e7b9987620f3
 ---
 
 # "Teste do aviso de 200k no README e frase do README corrigida"
@@ -60,6 +60,12 @@ evidence_refs: []
 - causa: o juiz (`T-20261214-trava-aviso-seguir`, base `f447335`) viu só o diff depois do bind e reprovou por "sem teste"; os testes do ciclo 1 foram commitados antes do bind (`6becd20`), fora da base. A frase do README, "diz para grave HANDOFF", também saiu estranha (obs).
 - correcao: um teste do README entra no diff pós-bind, e a frase do README vira "diz: grave HANDOFF como segurança e siga a folha".
 - skill: nenhuma (a regra de base do juiz já está em `fabrica-licoes`; o caso fica como lição).
+
+---
+
+## Context
+
+O ciclo 1 já mudou `hooks/context_guard.py` e o `README.md` (commit `381219a`, cherry-pick do loop). Este ciclo cobre o que faltou para o juiz: um teste pós-bind que lê o README e a frase corrigida. O hook fica como está.
 
 ---
 
