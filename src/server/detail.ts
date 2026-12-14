@@ -49,3 +49,60 @@ export function agentDetail(db: Db, root: number, agente: number): AgentDetail |
     maximo: node.maxContext,
   };
 }
+
+/** Uma decisão registrada pela fonte: quem, o quê, o porquê e a fonte (evidence_ref), redigidos e cortados. */
+export interface Decisao {
+  quem: string;
+  oque: string;
+  porque: string | null;
+  fonte: string;
+  cortada: boolean;
+}
+
+export interface TokensDoAgente {
+  /** próprio do agente (sem os filhos); null = sem dado, nunca zero */
+  tokens: { input: number | null; output: number | null; cacheWrite: number | null; cacheRead: number | null; total: number | null; usd: number | null; missing: number };
+  /** uma chamada por linha de uso, na ordem do instante */
+  chamadas: { modelo: string | null }[];
+}
+
+// redige antes de cortar: o corte nunca parte um segredo
+const aparado = (s: string) => truncate(redact(s), MAX_BODY_BYTES);
+
+/** Decisões do agente `agente` na árvore de `root`, em ordem de instante; fora da árvore ou inexistente, undefined. */
+export function decisoesDoAgente(db: Db, root: number, agente: number): { decisoes: Decisao[] } | undefined {
+  if (!runTree(db, root).nodes.some((n) => n.id === agente)) return undefined;
+  const rows = db.raw
+    .prepare("SELECT who, what, why, evidence_ref FROM decision WHERE run_id = ? ORDER BY julianday(ts) NULLS LAST, id")
+    .all(agente) as { who: string; what: string; why: string | null; evidence_ref: string }[];
+  return {
+    decisoes: rows.map((r): Decisao => {
+      const oque = aparado(r.what);
+      const porque = r.why === null ? null : aparado(r.why);
+      const fonte = aparado(r.evidence_ref);
+      return { quem: redact(r.who), oque: oque.body, porque: porque?.body ?? null, fonte: fonte.body, cortada: oque.truncated || !!porque?.truncated || fonte.truncated };
+    }),
+  };
+}
+
+/** Tokens e chamadas do próprio agente `agente` na árvore de `root`; fora da árvore ou inexistente, undefined. */
+export function tokensDoAgente(db: Db, root: number, agente: number): TokensDoAgente | undefined {
+  const node = runTree(db, root).nodes.find((n) => n.id === agente);
+  if (!node) return undefined;
+  const { tokens: t, nanoUsd, missing } = node.own;
+  const chamadas = db.raw
+    .prepare("SELECT model FROM usage WHERE run_id = ? ORDER BY julianday(ts) NULLS LAST, id")
+    .all(agente) as { model: string | null }[];
+  return {
+    tokens: {
+      input: t.input,
+      output: t.output,
+      cacheWrite: t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0),
+      cacheRead: t.cacheRead,
+      total: t.total,
+      usd: nanoUsd === null ? null : nanoUsd / 1e9,
+      missing,
+    },
+    chamadas: chamadas.map((c) => ({ modelo: c.model === null ? null : redact(c.model) })),
+  };
+}
