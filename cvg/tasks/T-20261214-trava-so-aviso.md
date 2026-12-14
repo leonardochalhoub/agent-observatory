@@ -31,12 +31,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-14T11:54:20Z
+signed_off_at: 2026-12-14T11:54:47Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:b152c3f7162e43f4da82c612b22d7c17dc713f4f8780f3fd510f1d0148794905
+signed_off_sig: hmac-sha256-v3:705d1b9b:4c9f7378125f6627009570bed5816a79d73fac588c999a506d98efcf69fc8368
 ---
 
 # "Trava de contexto só avisa: nenhum agente é bloqueado"
@@ -65,11 +65,20 @@ Antes: a partir de 200k o hook negava `Agent`, `Task`, `Workflow`, `CronCreate` 
 
 ## Behavior
 
-- **B-1** — GIVEN supervisor ou worker com contexto de 200000 ou mais WHEN o PreToolUse é de `Agent`, `Task`, `Workflow`, `CronCreate` ou `RemoteTrigger` THEN a saída tem `additionalContext` com "200k" e "HANDOFF", diz que o contexto pode crescer e que nada é bloqueado, e NÃO tem `permissionDecision`.
-- **B-2** — GIVEN supervisor ou worker com contexto de 200000 ou mais WHEN o PreToolUse é de qualquer ferramenta (Bash, Write, Edit, Read, Agent) THEN o resultado é só aviso, sem `permissionDecision`.
-- **B-3** — GIVEN supervisor ou worker entre 160000 e 199999 WHEN o hook roda THEN o aviso de 160k é mantido, nas mesmas faixas de 10k de hoje, sem bloqueio.
-- **B-4** — GIVEN qualquer contexto, papel ou evento WHEN o hook responde THEN nenhuma saída contém `permissionDecision` (nem `deny`, nem `allow`), e `hooks/context_guard.py` não contém a palavra `permissionDecision`.
-- **B-5** — GIVEN a CLI de medida e o fail-open WHEN usadas como hoje THEN o comportamento não muda (testes de medida e de falha aberta continuam passando).
+- **B-1** — GIVEN supervisor ou worker com contexto de 200000 ou mais WHEN o PreToolUse é de `Agent`, `Task`, `Workflow`, `CronCreate` ou `RemoteTrigger` THEN a saída tem `additionalContext` com "200k" e "HANDOFF", diz que o contexto pode crescer e que nada é bloqueado, e NÃO tem `permissionDecision`. [pedido: "o contexto de supervisores e workers pode crescer quando necessário"]
+- **B-2** — GIVEN supervisor ou worker com contexto de 200000 ou mais WHEN o PreToolUse é de qualquer ferramenta (Bash, Write, Edit, Read, Agent) THEN o resultado é só aviso, sem `permissionDecision`. [pedido: "sem bloquear nenhum agente"]
+- **B-3** — GIVEN supervisor ou worker entre 160000 e 199999 WHEN o hook roda THEN o aviso de 160k é mantido, nas mesmas faixas de 10k de hoje, sem bloqueio. [pedido: "manter os avisos de 160k e 200k"]
+- **B-4** — GIVEN qualquer contexto, papel ou evento WHEN o hook responde THEN nenhuma saída contém `permissionDecision` (nem `deny`, nem `allow`), e `hooks/context_guard.py` não contém a palavra `permissionDecision`. [pedido: "sem bloquear nenhum agente"]
+- **B-5** — GIVEN a CLI de medida e o fail-open WHEN usadas como hoje THEN o comportamento não muda (testes de medida e de falha aberta continuam passando). [pedido: "mude a trava para só avisar"]
+
+## Bordas
+
+- entrada: payload do hook sem `tool_name` ou com `transcript_path` inválido: silêncio, exit 0 (`test_fails_open`).
+- legado: transcript antigo com linhas quebradas ou sidechain: medida continua ignorando (`test_ignores_sidechain_synthetic_and_broken_lines`).
+- colisao: n/a — o hook não guarda nomes nem caminhos entre chamadas, então não há colisão possível.
+- tempo: n/a — a regra não depende de data, fuso ou janela.
+- falha: transcript sumido ou JSON inválido no stdin: silêncio (`test_fails_open`).
+- real: n/a — motivo: verificado fora da folha, pelo supervisor, com o hook instalado em `~/.claude/hooks` e um transcript real acima de 200k.
 
 ---
 
