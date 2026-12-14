@@ -149,3 +149,12 @@ O leaf B (M, cerca de 600 linhas de código) gastou 8 dos 15 min numa rodada de 
 - Evidência: 3 das 4 reprovações foram o mesmo mecanismo (`?run=123a`, vazio, id de juiz).
 - Proposta (fabrica-licoes): tela que lê parâmetro de URL lista no spec as entradas (ausente, vazio, malformado, inexistente, de outro tipo) com teste por linha; a regra de "quem pode abrir" é uma função só, usada pela lista e pela tela.
 - O `cvg tasks gate --stamp` regrava `cvg/tasks/_state.yaml`: commitar junto da assinatura, senão entra no diff julgado.
+
+## Ligação por transcript (2026-12-13, ligacao-workers)
+
+Juiz reprovou 2x atribuição falsa: folga de horário, `.slice(-1)` em ambiguidade, chamada de outra tarefa, comando só citado em heredoc/aspas. Proposta: prova antes do nascimento (`<`), candidato único, casar só o que o shell executa, um teste negativo por caso antes da 1ª rodada.
+
+## 2026-12-13 ligacao-orca-resultado: provar pelo resultado registrado
+- Evidência: ciclos lendo o comando shell do coordenador (aspas, `||`, if/while, heredoc, parênteses) reprovaram sem fim; trocado por "preâmbulo + `dispatchId=… state=ready` no resultado", a folha fechou em 13 min.
+- Proposta (fabrica-licoes): prova vem do resultado registrado, nunca de interpretar comando; 2ª borda no mesmo mecanismo = trocar o desenho.
+- Medido no banco real: o resultado volta 1 a 4 s depois do nascimento do worker; a janela vale sobre o instante da chamada.
