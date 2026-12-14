@@ -32,12 +32,12 @@ describe("julgamento, gate, contexto e decisão", () => {
     const got = runSpans(scene(), 1);
     expect(got.map((s) => [s.kind, s.depth, s.name])).toEqual([
       ["agente", 0, "raiz"],
+      ["agente", 1, "juiz"],
+      ["julgamento", 2, "llm"],
       ["contexto", 1, "developer"],
       ["gate", 1, "gate run"],
       ["decisão", 1, "gate: UPHELD"],
       ["ferramenta", 1, "Read"],
-      ["agente", 1, "juiz"],
-      ["julgamento", 2, "llm"],
       ["contexto", 1, "nome não registrado"],
     ]);
     for (const s of got.filter((s) => ["gate", "contexto", "decisão", "julgamento"].includes(s.kind))) expect([s.durationMs, s.status]).toEqual([null, null]);
