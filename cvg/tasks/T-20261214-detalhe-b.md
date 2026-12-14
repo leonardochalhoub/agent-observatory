@@ -42,8 +42,8 @@ execution_backend: claude
 signed_off: true
 evidence_refs: []
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-14T18:28:30Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:43e89980b919e65cd2b69bf79241273c8e97d035ad7535e66b238dff76a318a6
+signed_off_at: 2026-12-14T18:29:45Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:77b9fc305740fe22ed468dcc5693ffeb5d74744148f0cee125e8f8d13abfff8c
 ---
 
 # "Painel detail ao clicar no nó ou na linha: abas Contexto e Entrada e saída"
@@ -78,9 +78,12 @@ Clicar (ou Enter/espaço) num nó do grafo ou numa linha da aba Tabela abre o pa
 "Clicar num nó do grafo, ou numa linha da Tabela, abre o painel `detail`."
 "Enter e espaço também abrem; Esc fecha e devolve o foco ao nó."
 "Abas `detail-tab-contexto` e `detail-tab-io`."
-"Contexto: prompt de sistema, skills e arquivos carregados, mais o contexto máximo. Marque quando o contexto passa de 200 mil, com o texto \"acima de 200k\"."
+"Contexto: prompt de sistema, skills e arquivos carregados, mais o contexto máximo."
+"Marque quando o contexto passa de 200 mil, com o texto 'acima de 200k'."
 "Entrada e saída: o que o agente recebeu e o que devolveu."
-"Use a mesma redação de segredos e o mesmo limite de 32 KiB por mensagem que o \"Detalhe\" dos Passos já usa. Não crie outra regra. Nada de dado pessoal fora do computador."
+"Use a mesma redação de segredos e o mesmo limite de 32 KiB por mensagem que o Detalhe dos Passos já usa."
+"Não crie outra regra."
+"Nada de dado pessoal fora do computador."
 "Não mexa no texto do cartão do nó."
 "Não repita no painel um dado que já está na mesma tela."
 
@@ -93,9 +96,9 @@ Clicar (ou Enter/espaço) num nó do grafo ou numa linha da aba Tabela abre o pa
 - **B-3** [pedido: "Enter e espaço também abrem; Esc fecha e devolve o foco ao nó."] — GIVEN uma linha da aba Tabela focada WHEN Enter THEN abre; WHEN Esc THEN a linha recebe o foco. Caso e2e `B-3`.
 - **B-4** [pedido: "Abas `detail-tab-contexto` e `detail-tab-io`."] — GIVEN o painel aberto WHEN clico em "Entrada e saída" THEN o tabpanel de `detail-tab-io` mostra a entrada e a saída do agente. Caso e2e `B-1`.
 - **B-5** [pedido: "Contexto: prompt de sistema, skills e arquivos carregados, mais o contexto máximo."] — o servidor devolve, por agente, as partes de contexto (`Prompt de sistema` para `system` e `base_instructions`; `Skills e arquivos carregados` para os demais) e o `maximo`. Casos unit (`agentDetail`, `rotuloParte`).
-- **B-6** [pedido: "Marque quando o contexto passa de 200 mil, com o texto \"acima de 200k\"."] — `marcaContexto(maximo)` devolve "acima de 200k" só acima de 200000; a aba Contexto mostra a marca. Casos unit e e2e `B-4`.
+- **B-6** [pedido: "Marque quando o contexto passa de 200 mil, com o texto 'acima de 200k'."] — `marcaContexto(maximo)` devolve "acima de 200k" só acima de 200000; a aba Contexto mostra a marca. Casos unit e e2e `B-4`.
 - **B-7** [pedido: "Entrada e saída: o que o agente recebeu e o que devolveu."] — entrada e saída vêm de `spanDetail`; sem dado, `semParte(emAndamento)` diz "em andamento" para o agente ainda rodando e "não registrada" para os demais. Casos unit.
-- **B-8** [pedido: "Use a mesma redação de segredos e o mesmo limite de 32 KiB por mensagem que o \"Detalhe\" dos Passos já usa."] — o texto sai redigido (`[REDIGIDO:anthropic]`) e a mensagem de 32 KiB chega com `truncated: true`. Casos unit.
+- **B-8** [pedido: "Use a mesma redação de segredos e o mesmo limite de 32 KiB por mensagem que o Detalhe dos Passos já usa."] — o texto sai redigido (`[REDIGIDO:anthropic]`) e a mensagem de 32 KiB chega com `truncated: true`. Casos unit.
 - **B-9** [pedido: "Nada de dado pessoal fora do computador."] — a rota nova só lê o banco local; nenhum `fetch` para fora. Verificado por `eval_4`.
 - **B-10** [pedido: "Não mexa no texto do cartão do nó."] — no `Graph.tsx` nenhuma linha removida traz rótulo de cartão ("estado:", "modelo:", "temperatura", "contexto máximo", "próprio", "com os filhos", "sem workers", "veredito", "passes", "início", "duração", "tipo:", "ligação"). Verificado por `eval_4`. `AgentCard.tsx`, `Provenance.tsx`, `Finops.tsx`, `Spans.tsx`, `spans.ts`, `metrics.ts` ficam como estão.
 - **B-11** [pedido: "Não repita no painel um dado que já está na mesma tela."] — a aba Contexto não repete custo, tokens, modelo, estado nem temperatura (esses ficam no cartão); o `maximo` aparece só no painel, na aba Contexto. Caso e2e `B-4` (o texto da aba não tem "US$" nem "temperatura").
