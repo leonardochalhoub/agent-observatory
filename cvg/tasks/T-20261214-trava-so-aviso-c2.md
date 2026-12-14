@@ -30,12 +30,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-14T11:58:16Z
+signed_off_at: 2026-12-14T11:59:15Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:efafb34f16a5d625a47287e07e6b299a9bdbd6b72ffbe97a6cbad5ed194696c8
+signed_off_sig: hmac-sha256-v3:705d1b9b:088fc307ec693684f0032bf59a8d489578e6bf8e523bfddf5e78e5edf08983ad
 ---
 
 # "Trava de contexto só avisa, ciclo 2: aviso de 200k em toda chamada"
@@ -104,6 +104,27 @@ eval_2() {
 eval_3() {
   python3 -c 'import ast,sys; t=ast.parse(open("hooks/context_guard.py").read()); m={(n.module if isinstance(n,ast.ImportFrom) else a.name).split(".")[0] for n in ast.walk(t) if isinstance(n,(ast.Import,ast.ImportFrom)) for a in n.names}; sys.exit(bool(m-set(sys.stdlib_module_names)))'
 }
+# eval-4: caixa-preta (sem o arquivo de testes): duas chamadas seguidas acima de 200k na mesma faixa de 10k recebem o aviso nas duas
+eval_4() {
+  python3 -I - <<'PY'
+import json, pathlib, subprocess, sys, tempfile
+
+def call(mid, total):
+    usage = {"input_tokens": 7, "cache_read_input_tokens": total - 1007, "cache_creation_input_tokens": 1000}
+    return {"type": "assistant", "isSidechain": False, "message": {"id": mid, "model": "x", "usage": usage}}
+
+head = {"type": "user", "isSidechain": False, "message": {"role": "user", "content": "You are working inside Orca, a multi-agent IDE. You are a dispatched worker.\nx"}}
+with tempfile.TemporaryDirectory() as d:
+    path = pathlib.Path(d) / "s.jsonl"
+    path.write_text("\n".join(json.dumps(x) for x in (head, call("a", 201000), call("b", 202000))) + "\n")
+    for tool in ("Read", "Agent"):
+        payload = json.dumps({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {}, "transcript_path": str(path)})
+        r = subprocess.run([sys.executable, "-I", "hooks/context_guard.py", "--hook"], input=payload, capture_output=True, text=True, timeout=20)
+        out = json.loads(r.stdout)["hookSpecificOutput"] if r.stdout.strip() else {}
+        if "HANDOFF" not in out.get("additionalContext", "") or "permissionDecision" in out:
+            sys.exit(1)
+PY
+}
 ```
 
 ---
@@ -133,6 +154,13 @@ success_criteria:
     verifies: [B-5]
     terminal: true
     expected_duration_sec: 5
+  - id: eval_4
+    description: duas chamadas seguidas acima de 200k na mesma faixa recebem o aviso nas duas (caixa-preta)
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2]
+    terminal: true
+    expected_duration_sec: 5
 
 retry_policy:
   max_iterations: 3
@@ -157,7 +185,7 @@ agent_contract:
 ## Exit Check
 
 ```bash
-eval_1 && eval_2 && eval_3
+eval_1 && eval_2 && eval_3 && eval_4
 ```
 
 ---
