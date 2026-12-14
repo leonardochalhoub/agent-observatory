@@ -1,0 +1,57 @@
+import { describe, expect, test } from "vitest";
+import { lanesOf } from "../../src/lib/timeline";
+
+// nó mínimo no formato de runTree (só os campos que a linha do tempo lê)
+const node = (id: number, over: Record<string, any> = {}, own: Record<string, any> = {}) => ({
+  id,
+  externalId: `n${id}`,
+  name: `agente ${id}`,
+  role: "worker",
+  status: "done",
+  statusInferred: false,
+  judgment: null,
+  own: { startedAt: "2026-12-14T10:00:00.000Z", endedAt: "2026-12-14T10:10:00.000Z", ...own },
+  ...over,
+}) as any;
+
+const at = (hhmm: string) => `2026-12-14T${hhmm}:00.000Z`;
+
+describe("linha do tempo: lanesOf", () => {
+  test("U1 barra só com início e fim, fora de andamento; o eixo vem só dessas", () => {
+    const ok = node(1, {}, { startedAt: at("10:00"), endedAt: at("10:10") });
+    const semFim = node(2, {}, { startedAt: at("10:15"), endedAt: null });
+    const rodando = node(3, { status: "running" }, { startedAt: at("09:00"), endedAt: at("11:00") });
+    const semInicio = node(4, {}, { startedAt: null, endedAt: at("12:00") });
+    const { lanes, fromMs, toMs } = lanesOf([ok, semFim, rodando, semInicio]);
+    expect(lanes.map((l) => l.id)).toEqual([3, 1, 2, 4]);
+    expect(lanes.filter((l) => l.bar).map((l) => l.id)).toEqual([1]);
+    expect([fromMs, toMs]).toEqual([Date.parse(at("10:00")), Date.parse(at("10:10"))]);
+    expect(lanes.find((l) => l.id === 1)).toMatchObject({ left: 0, width: 100 });
+    for (const l of lanes.filter((l) => !l.bar)) expect([l.left, l.width]).toEqual([0, 0]);
+  });
+
+  test("U2 posição proporcional ao tempo real", () => {
+    const a = node(1, {}, { startedAt: at("10:00"), endedAt: at("10:40") });
+    const b = node(2, {}, { startedAt: at("10:30"), endedAt: at("10:40") });
+    expect(lanesOf([b, a]).lanes[1]).toMatchObject({ id: 2, left: 75, width: 25 });
+  });
+
+  test("U3 quarenta agentes viram quarenta faixas; nomes iguais não se juntam", () => {
+    const { lanes } = lanesOf(Array.from({ length: 40 }, (_, i) => node(100 + i, { name: "mesmo" })));
+    expect(new Set(lanes.map((l) => l.id)).size).toBe(40);
+  });
+
+  test("U4 juiz é faixa própria com o tipo; sem prova, tipo null", () => {
+    const judge = node(3, { role: "judge", judgment: { verdict: "APPROVED", passes: 1, judgeType: "Databricks", judgeTemperature: null } });
+    const blind = node(4, { role: "judge", judgment: null });
+    const { lanes } = lanesOf([judge, blind]);
+    expect(lanes.find((l) => l.id === 3)).toMatchObject({ judge: true, tipo: "Databricks" });
+    expect(lanes.find((l) => l.id === 4)).toMatchObject({ judge: true, tipo: null });
+  });
+
+  test("U5 vazio e janela sem nenhuma barra: eixo sem dado, nunca zero", () => {
+    expect(lanesOf([])).toEqual({ lanes: [], fromMs: null, toMs: null });
+    const { fromMs, toMs } = lanesOf([node(1, {}, { endedAt: null })]);
+    expect([fromMs, toMs]).toEqual([null, null]);
+  });
+});
