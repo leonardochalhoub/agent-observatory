@@ -61,6 +61,14 @@ describe("passos", () => {
     expect(call!.durationMs).toBe(5000); // at(40); at(49) e at(50) vieram depois
   });
 
+  test("início: o registrado no agente e na ferramenta; no modelo, o evento anterior; sem instante é null", () => {
+    const db = scene();
+    db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins) VALUES ('claude-code','m8',1,?,'anthropic','claude-x',1,1,'x',1,'x','{}')").run(at(45));
+    const got = runSpans(db, 1);
+    const start = (name: string) => got.find((s) => s.name === name)!.startMs;
+    expect([start("raiz"), start("Read"), start("claude-x"), start("SemRef")]).toEqual([Date.parse(at(0)), Date.parse(at(1)), Date.parse(at(40)), null]);
+  });
+
   test("agentes indentados sob o pai, ferramentas por ts, duração e status só com prova", () => {
     const got = runSpans(scene(), 1).map((s) => [s.depth, s.kind, s.name, s.durationMs, s.status]);
     expect(got).toEqual([

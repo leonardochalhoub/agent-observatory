@@ -91,3 +91,31 @@ test("o passo de ferramenta abre entrada e saída da API; os outros passos não 
   await button.click();
   await expect(item.getByTestId("span-input")).toHaveCount(0);
 });
+
+test("cada passo com início e duração tem uma barra no mesmo eixo, que o filtro não move", async ({ page, start }) => {
+  const app = await start({ prepare });
+  const id = app.runId("muitos");
+  const { spans } = await app.json(`/api/runs/${id}/spans`);
+  await page.goto(app.url(`/?run=${id}`));
+  await expect(page.getByTestId("span")).toHaveCount(81);
+  const timed = spans.filter((s: any) => s.startMs !== null && s.durationMs !== null);
+  await expect(page.getByTestId("span-bar")).toHaveCount(timed.length);
+  const min = Math.min(...timed.map((s: any) => s.startMs));
+  const total = Math.max(...timed.map((s: any) => s.startMs + s.durationMs)) - min;
+  const error = spans.find((s: any) => s.status === "erro");
+  const item = page.locator(`[data-span-id="${error.id}"]`);
+  const ratio = async () => {
+    const track = (await item.getByTestId("span-track").boundingBox())!;
+    const bar = (await item.getByTestId("span-bar").boundingBox())!;
+    const root = (await page.getByTestId("span-track").first().boundingBox())!;
+    expect(Math.abs(track.x - root.x)).toBeLessThan(1); // mesmo eixo em qualquer nível
+    expect(Math.abs(track.width - root.width)).toBeLessThan(1);
+    return [(bar.x - track.x) / track.width, bar.width / track.width];
+  };
+  const before = await ratio();
+  expect(before[0]).toBeCloseTo((error.startMs - min) / total, 2);
+  expect(before[1]).toBeCloseTo(error.durationMs / total, 2);
+  await page.getByLabel("Só erros").check();
+  await expect(page.getByTestId("span")).toHaveCount(2);
+  expect(await ratio()).toEqual(before);
+});
