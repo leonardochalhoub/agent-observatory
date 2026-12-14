@@ -36,8 +36,8 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-13T23:25:58Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:4d406d00c14b8a2d0d627360b9752ac46f71cc440d2e2bfa4f1930b15e4fa1e1
+signed_off_at: 2026-12-14T00:04:33Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:fbd0fd027507f76c33baa399b780891475fa4e83cdf39f0aeddb7ed4a1281b23
 ---
 
 # "Tela do grafo da execução"
