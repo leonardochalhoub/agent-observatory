@@ -60,6 +60,25 @@ async function scene() {
   call("tabfim", "cat <<-EOF\n\ttexto\n\tEOF\norca orchestration worker-start", "ctx_d9");
   call("desloca", 'echo "a << b" $((1<<2))\norca orchestration worker-start', "ctx_da");
   call("atribuido", 'V="$(orca orchestration worker-start --spec x)"; echo $V', "ctx_db");
+  call("status", "orca orchestration dispatch-status --id ctx_eb", "ctx_eb");
+  call("numerico", "cat <<123\norca orchestration dispatch\n123", "ctx_ec");
+  call("conta", "(( n = 1<<2 ))\norca orchestration worker-start", "ctx_dc");
+  const argv = (name: string, command: string[], id: string) => {
+    writeLines(join(dir, "codex", `${name}.jsonl`), [
+      { type: "session_meta", timestamp: at(0), payload: { session_id: name, cwd: "/home/fake/p" } },
+      { type: "response_item", timestamp: at(1), payload: { type: "function_call", name: "shell", call_id: name, arguments: JSON.stringify({ command }) } },
+      { type: "response_item", timestamp: at(2), payload: { type: "function_call_output", call_id: name, output: `dispatchId=${id}` } },
+    ]);
+    claude(`w-${id}`, [userRow(`w-${id}`, at(10), brief(id))]);
+  };
+  argv("argv-eco", ["echo", "example; orca orchestration dispatch"], "ctx_ed");
+  argv("argv-grep", ["grep", "-c", "orca orchestration dispatch"], "ctx_ee");
+  argv("argv-direto", ["/opt/Orca CLI/orca", "orchestration", "worker-start"], "ctx_dd");
+  argv("argv-shell", ["/bin/bash", "-lc", "orca orchestration worker-start"], "ctx_de");
+  writeLines(join(dir, "codex", "barrafim.jsonl"), [
+    { type: "session_meta", timestamp: at(10), payload: { session_id: "barrafim", cwd: "/tmp/cvg-judge-b/" } },
+    { type: "response_item", timestamp: at(11), payload: { type: "message", role: "user", content: [{ text: brief("ctx_f1") }] } },
+  ]);
   call("paraojuiz", "orca orchestration worker-start --spec x", "ctx_f1");
   writeLines(join(dir, "codex", "jw.jsonl"), [
     { type: "session_meta", timestamp: at(10), payload: { session_id: "w-ctx_f1-juiz", cwd: "/tmp/cvg-judge-jw" } },
@@ -79,8 +98,8 @@ describe("workers e juízes", () => {
       "coord>worker:spawn:false",
     ]);
     const open = [...runs.values()].filter(openable).map((r) => r.externalId);
-    expect(open).toEqual(expect.arrayContaining(["coord", "curioso", "leitor", "orfao", "tarde", "w3", "w-ctx_e1", "w-ctx_e2", "w-ctx_e3", "w-ctx_e4", "w-ctx_e5", "w-ctx_e6", "w-ctx_e7", "w-ctx_e8", "w-ctx_e9", "w-ctx_ea"]));
-    for (const id of ["w-ctx_d1", "w-ctx_d2", "w-ctx_d3", "w-ctx_d4", "w-ctx_d5", "w-ctx_d6", "w-ctx_d7", "w-ctx_d8", "w-ctx_d9", "w-ctx_da", "w-ctx_db", "w-ctx_f1-juiz"]) expect(open, id).not.toContain(id);
+    expect(open).toEqual(expect.arrayContaining(["coord", "curioso", "leitor", "orfao", "tarde", "w3", "w-ctx_e1", "w-ctx_e2", "w-ctx_e3", "w-ctx_e4", "w-ctx_e5", "w-ctx_e6", "w-ctx_e7", "w-ctx_e8", "w-ctx_e9", "w-ctx_ea", "w-ctx_eb", "w-ctx_ec", "w-ctx_ed", "w-ctx_ee"]));
+    for (const id of ["w-ctx_d1", "w-ctx_d2", "w-ctx_d3", "w-ctx_d4", "w-ctx_d5", "w-ctx_d6", "w-ctx_d7", "w-ctx_d8", "w-ctx_d9", "w-ctx_da", "w-ctx_db", "w-ctx_dc", "w-ctx_dd", "w-ctx_de", "w-ctx_f1-juiz", "barrafim"]) expect(open, id).not.toContain(id);
     const children = (name: string) => {
       const t = runTree(db, runs.get(name)!.id);
       return t.nodes.filter((n) => n.id !== t.root).map((n) => n.externalId);
@@ -94,6 +113,10 @@ describe("workers e juízes", () => {
     expect(children("depois")).toEqual(["w-ctx_d7"]);
     expect(children("relativo")).toEqual(["w-ctx_d8"]);
     expect(children("tabfim")).toEqual(["w-ctx_d9"]);
+    expect(children("conta")).toEqual(["w-ctx_dc"]);
+    expect(children("argv-direto")).toEqual(["w-ctx_dd"]);
+    expect(children("argv-shell")).toEqual(["w-ctx_de"]);
+    for (const id of ["status", "numerico", "argv-eco", "argv-grep"]) expect(children(id), id).toEqual([]);
     expect(children("atribuido")).toEqual(["w-ctx_db"]);
     expect(children("desloca")).toEqual(["w-ctx_da"]);
     for (const id of ["fecho", "tab", "varias", "subst", "citado", "hifen", "barra", "comentario", "reserva", "antes"]) expect(children(id), id).toEqual([]);

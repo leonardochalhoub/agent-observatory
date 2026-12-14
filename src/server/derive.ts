@@ -13,12 +13,13 @@ const SHELL_CALLS = `SELECT tc.run_id, tc.ts AS called, tc.body, tr.ts AS return
 
 // `orca`, `"${ORCA_CLI_COMMAND:-orca}"` ou `$O`, com ou sem aspas, no começo de um comando: `grep 'orchestration dispatch'` não conta
 // antes do executável: palavra reservada, `X=1`, `timeout 60`
-const DISPATCHES = /(^|[;&|(])\s*(?:(?:then|do|else|!)\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:timeout(?:\s+-\S+)*\s+\d+[smhd]?\s+)?(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)\b/m;
+const DISPATCHES = /(^|[;&|(])\s*(?:(?:then|do|else|!)\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:timeout(?:\s+-\S+)*\s+\d+[smhd]?\s+)?(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)(?![\w-])/m;
 
 /** Palavra entre aspas que é o próprio executável (caminho pode ter espaço). */
 const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|([^;&|()'"\n]*\/)?orca)$/;
-// na ordem em que aparecem: comentário (1), escape (2), '…', "$(… <<FIM … FIM)" (3), "…", <<<, <<[-]FIM (4, 5, 6) e fim de linha
-const TOKEN = /((?<![^\s;&|()])#[^\n]*)|\\([\s\S])|'[^']*'|"\$\([^"\n]*<<-?[ \t]*\\?['"]?([\w.-]+)['"]?[^\n]*\n[\s\S]*?\n\t*\3\s*\)"|"(?:\\[\s\S]|[^"\\])*"|<<<|<<(-?)[ \t]*\\?(['"]?)([^\s'"<>;&|()\\]+)\5|\n/g;
+// na ordem em que aparecem: conta `((…))`, comentário (1), escape (2), '…', "$(… <<FIM … FIM)" (3), "…", <<<,
+// <<[-]FIM (4, 5, 6) e fim de linha
+const TOKEN = /\(\((?:[^()\n]|\([^()\n]*\))*\)\)|((?<![^\s;&|()])#[^\n]*)|\\([\s\S])|'[^']*'|"\$\([^"\n]*<<-?[ \t]*\\?['"]?([\w.-]+)['"]?[^\n]*\n[\s\S]*?\n\t*\3\s*\)"|"(?:\\[\s\S]|[^"\\])*"|<<<|<<(-?)[ \t]*\\?(['"]?)([^\s'"<>;&|()\\]+)\5|\n/g;
 
 /** Só o que o shell executa: sem heredoc, comentário nem texto entre aspas (um script que cita o comando não o roda). */
 function executed(command: string): string {
@@ -30,8 +31,7 @@ function executed(command: string): string {
     const [text, comment, escaped, , dash, , end] = m;
     out += command.slice(at, m.index);
     at = token.lastIndex;
-    if (end !== undefined && !/^\d+$/.test(end)) pending.push({ tabs: dash === "-", end });
-    else if (end !== undefined) out += text; // `1<<2` é conta
+    if (end !== undefined) pending.push({ tabs: dash === "-", end });
     else if (comment !== undefined) continue;
     else if (escaped !== undefined) out += escaped === "\n" ? " " : text;
     // `"$(…)"` roda o que está dentro
@@ -66,7 +66,10 @@ const commandOf = (body: string): string => {
   try {
     const i = JSON.parse(body); // Claude: `command`; Codex: `cmd`, ou `command` em lista
     const c = i.command ?? i.cmd ?? "";
-    return Array.isArray(c) ? String(c[1] === "-c" || c[1] === "-lc" ? c[2] : c.join(" ")) : String(c);
+    if (!Array.isArray(c)) return String(c);
+    if (/(^|\/)(ba|z|da)?sh$/.test(c[0]) && /^-l?c$/.test(c[1])) return String(c[2]);
+    // argv sem shell: cada item é uma palavra, o que tem espaço ou metacaractere não vira comando
+    return c.map((a) => (ORCA_WORD.test(a) ? "orca" : /^[\w./=:,@%+-]+$/.test(a) ? a : "_")).join(" ");
   } catch {
     return ""; // corpo cortado
   }
@@ -98,7 +101,7 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
 }
 
 /** Juiz não é worker nem participante: nenhuma ligação inferida ou por texto chega nele. */
-const isJudge = (r: Run) => r.source === "codex" && /\/cvg-judge-[^/]*$/.test(r.cwd ?? "");
+const isJudge = (r: Run) => r.source === "codex" && /\/cvg-judge-[^/]*\/*$/.test(r.cwd ?? "");
 
 /**
  * Sessão `codex exec` numa pasta `cvg-judge-*` é juiz: sai da lista. A ligação com quem o chamou não tem id
