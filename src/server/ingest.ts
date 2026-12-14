@@ -80,6 +80,7 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
       role = coalesce(?, role), name = coalesce(?, name), title = coalesce(?, title), cwd = coalesce(cwd, ?), branch = coalesce(?, branch),
       task_id = coalesce(task_id, ?), parent_ext = coalesce(?, parent_ext), tool_use_id = coalesce(?, tool_use_id),
       observed_billing = coalesce(?, observed_billing), inferred = coalesce(?, inferred), src_path = ?, src_line = ?, read_at = ?, mtime = max(coalesce(mtime, 0), ?) WHERE id = ?`),
+    declared: sql("UPDATE run SET declarado = ? WHERE id = ?"),
     // um arquivo mais antigo relido depois não desfaz o resultado
     outcome: sql("UPDATE run SET outcome = ?1 WHERE id = ?2 AND (?3 IS NULL OR ended_at IS NULL OR ended_at <= ?3)"),
     span: sql("SELECT started_at, start_path, start_line, ended_at, end_path, end_line FROM run WHERE id = ?"),
@@ -121,6 +122,7 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
           row.taskId ?? null, opt(row.parentExternalId), opt(row.toolUseId), row.billing ?? null,
           row.inferred === undefined ? null : Number(row.inferred), path, line, readAt, mtime, id,
         );
+        if (row.declarado !== undefined) st.declared.run(JSON.stringify(row.declarado), id);
         if (row.outcome !== undefined) st.outcome.run(row.outcome, id, row.endedAt ?? null);
         const span = st.span.get(id);
         const { startedAt: from, endedAt: to } = row;

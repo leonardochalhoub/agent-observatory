@@ -1,5 +1,6 @@
 // Única fonte de números: cartão, painel, topo, FinOps e reconciliação somam aqui.
 import { existsSync } from "node:fs";
+import { TEXTO_FONTE, type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import type { Db } from "./db";
 import { injected, labelOf, repoOf } from "./label";
@@ -40,6 +41,10 @@ export interface RunSummary {
   child: boolean;
   /** só na execução de juiz com linha no ledger; campo ausente = null ("não registrado") */
   judgment: Judgment | null;
+  /** papel e especialista por fonte estruturada (src/lib/papel.ts); null = não declarado */
+  papel: Papel | null;
+  especialista: string | null;
+  catalogo: Catalogo | null;
 }
 export interface Judgment {
   verdict: string | null;
@@ -222,6 +227,9 @@ function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number,
     originRemoved: !!r.origin_removed,
     child: spawned.has(r.id) || r.role === "judge",
     judgment: judged.get(r.id) ?? null,
+    papel: r.papel ?? null,
+    especialista: r.especialista ?? null,
+    catalogo: r.catalogo ?? null,
   };
 }
 
@@ -517,6 +525,7 @@ export interface SourceQuery {
 
 /** As linhas que explicam UM número: só as do recorte dele. */
 export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
+  if ((q.field === "papel" || q.field === "especialista") && q.runs?.length) return fieldSources(db, q.field, q.runs);
   const found = new Map<string, [string, number, string]>();
   const put = (path: string | null, line: number | null, readAt: string | null) => {
     if (path !== null && line !== null) found.set(`${path}:${line}`, [path, line, readAt ?? ""]);
@@ -611,6 +620,23 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
     note,
     items: [...found.values()].map(([path, line, readAt]) => ({ sourcePath: redact(path), line: Math.abs(line), readAt, originRemoved: line < 0 || removed(path) })),
   };
+}
+
+const SEM_FONTE = "Nenhuma fonte estruturada declara este valor.";
+
+/** Papel ou especialista: a regra é a fonte que venceu (`fontes`), e o item é o local dela. */
+function fieldSources(db: Db, field: "papel" | "especialista", runs: number[]): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
+  const removed = removedCheck(db);
+  const items: Omit<Provenance, "rule">[] = [];
+  let fonte: Fonte | undefined;
+  for (const r of rows(db, `SELECT fontes FROM run WHERE id IN (${marks(runs)})`, ...runs)) {
+    const local = r.fontes ? (JSON.parse(r.fontes)[field] as { fonte: Fonte; path: string | null; line: number | null; lido: string | null } | null) : null;
+    if (!local) continue;
+    fonte ??= local.fonte;
+    if (local.path === null || local.line === null) continue;
+    items.push({ sourcePath: redact(local.path), line: Math.abs(local.line), readAt: local.lido ?? "", originRemoved: local.line < 0 || removed(local.path) });
+  }
+  return { rule: fonte ? TEXTO_FONTE[fonte] : SEM_FONTE, items };
 }
 
 /** Caminho redigido não abre: vale o que a última ingestão viu. */

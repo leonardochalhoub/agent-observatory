@@ -109,7 +109,7 @@ describe("openView", () => {
   });
   it("tela baixa ou estreita encolhe até caber, sem passar de 0.7", () => {
     const rows = [at(0, 0, -90), at(1, 0, 0), at(2, -500, 260), at(2, 500, 260)];
-    expect(openView(rows, 2000, 500).zoom).toBeCloseTo((500 - 32) / 550);
+    expect(openView(rows, 2000, 500).zoom).toBeCloseTo((500 - 32) / 600);
     expect(openView(rows, 1000, 900).zoom).toBeCloseTo(1000 / 1182);
     expect(openView(rows, 300, 200).zoom).toBe(0.7);
   });

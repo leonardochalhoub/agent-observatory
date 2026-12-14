@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
-import type { runTree } from "@/server/metrics";
+import type { Node, runTree } from "@/server/metrics";
 import { CARD_FIELDS, CODEX_ASSUMPTION, Fields } from "./Fields";
+import { especialistaRotulo, papelRotulo } from "@/lib/papel";
 import { temperature } from "@/lib/temperature";
 import { firstLine } from "./format";
+import { Num } from "./Provenance";
 
 const CARD = "agent-card";
 const NODE = ".react-flow__node";
@@ -102,6 +104,25 @@ export function useAgentCard(allowed: (id: string) => boolean) {
 
 type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; state: ReturnType<typeof useAgentCard> };
 
+/** Papel e especialista: com valor, o número abre a fonte; sem valor, "não declarado" e nenhum botão. Usado no nó e no cartão. */
+export function PapelLinhas({ node }: { node: Pick<Node, "id" | "papel" | "especialista" | "catalogo"> }) {
+  return (
+    <>
+      <div>
+        papel: {node.papel ? <Num text={papelRotulo(node.papel)} src={{ field: "papel", runs: String(node.id) }} field="papel" /> : "não declarado"}
+      </div>
+      <div>
+        especialista:{" "}
+        {node.especialista ? (
+          <Num text={especialistaRotulo(node)} src={{ field: "especialista", runs: String(node.id) }} field="especialista" />
+        ) : (
+          "não declarado"
+        )}
+      </div>
+    </>
+  );
+}
+
 /** Juiz avalia, não tem filhos: a mesma regra vale para o nó e para o cartão. */
 export const withSubtree = (n: { hasChildren: boolean; role: string | null }) => n.hasChildren && n.role !== "judge";
 
@@ -119,6 +140,7 @@ export function AgentCard({ node, subtreeRunning, state }: Props) {
       aria-label={`Cartão do agente ${firstLine(node.name)}`}
     >
       <p className="one-line"><strong>{firstLine(node.name)}</strong></p>
+      <PapelLinhas node={node} />
       <p>temperatura: {temp.text}</p>
       {temp.source && <p className="muted">fonte da temperatura: {temp.source}</p>}
       {/* lado a lado: empilhadas, o cartão dobra de altura e cobre os nós vizinhos */}

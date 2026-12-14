@@ -50,6 +50,9 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 // banco da versão 1: o cursor da Fábrica deixa de valer e o arquivo é relido como reescrito (julgamento e início)
 const FROM_V1 = "UPDATE cursor SET size = -1, tail = '' WHERE path LIKE '%factory%runs.jsonl'";
+// banco da versão 3: papel e especialista (src/server/papel.ts); só as colunas que faltam, sem tocar nas linhas
+const PAPEL_COLUMNS = ["papel TEXT", "especialista TEXT", "catalogo TEXT", "fontes TEXT", "declarado TEXT"];
+const VERSION = 3;
 
 export interface Db {
   raw: DatabaseSync;
@@ -71,7 +74,11 @@ export function openDb(path: string, { readOnly = false } = {}): Db {
     const { user_version } = raw.prepare("PRAGMA user_version").get() as { user_version: number };
     raw.exec(SCHEMA);
     if (user_version === 1) raw.exec(FROM_V1);
-    raw.exec("PRAGMA user_version = 2");
+    if (user_version < VERSION) {
+      const have = new Set((raw.prepare("PRAGMA table_info(run)").all() as { name: string }[]).map((c) => c.name));
+      for (const def of PAPEL_COLUMNS) if (!have.has(def.split(" ")[0]!)) raw.exec(`ALTER TABLE run ADD COLUMN ${def}`);
+    }
+    raw.exec(`PRAGMA user_version = ${VERSION}`);
   }
   return { raw, close: () => raw.close() };
 }
