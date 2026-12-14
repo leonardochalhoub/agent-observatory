@@ -153,6 +153,6 @@ describe("papel estrutural e especialista na tabela", () => {
     const c = linha(1, { role: "Líder sintético", papel: "worker", especialista: "Líder sintético", catalogo: "outro" }).celulas;
     expect(c.papel.texto).toBe("worker");
     expect(c.especialista.texto).toBe("Líder sintético (outro)");
-    expect(COLUNAS.map((x) => x.id).slice(0, 2)).toEqual(["papel", "especialista"]);
+    expect(COLUNAS.map((x) => x.id).slice(0, 3)).toEqual(["papel", "nome", "especialista"]);
   });
 });
