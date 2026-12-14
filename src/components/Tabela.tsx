@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Node } from "@/server/metrics";
 import { temperature } from "@/lib/temperature";
 import { Capped } from "./Capped";
+import type { Abrir } from "./Detail";
 import { dateTime, duration, firstLine, int, NO_DATA, STATUS, usd } from "./format";
 import { Num } from "./Provenance";
 import { nomeDoJuiz } from "./Timeline";
@@ -110,9 +111,9 @@ export function ariaSort(atual: Ordenacao | null, coluna: ColunaId): "ascending"
 
 /**
  * Uma linha por agente, sem agrupar. `sort` é a ordenação inicial; o clique (ou Enter/espaço) no
- * cabeçalho troca a ordem. Linhas focáveis por Tab; Enter na linha não faz nada.
+ * cabeçalho troca a ordem. Linhas focáveis por Tab; clique ou Enter/espaço na linha abre o detalhe.
  */
-export function Tabela({ nodes, sort }: { nodes: Node[]; sort?: Ordenacao }) {
+export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao; abrir?: Abrir }) {
   const [ordem, setOrdem] = useState<Ordenacao | null>(sort ?? null);
   const agora = Date.now();
   const linhas = nodes.map((no) => ({ id: no.id, celulas: celulas(no, agora) }));
@@ -134,7 +135,20 @@ export function Tabela({ nodes, sort }: { nodes: Node[]; sort?: Ordenacao }) {
           </thead>
           <tbody>
             {shown.map((l) => (
-              <tr key={l.id} data-testid="linha-agente" tabIndex={0}>
+              <tr
+                key={l.id}
+                data-testid="linha-agente"
+                tabIndex={0}
+                // Enter ou espaço na própria linha; um botão dentro da célula (fonte) é outro gesto
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                  e.preventDefault();
+                  abrir?.(String(l.id), e.currentTarget);
+                }}
+                onClick={(e) => {
+                  if (!(e.target as HTMLElement).closest("button")) abrir?.(String(l.id), e.currentTarget);
+                }}
+              >
                 {COLUNAS.map((c) => {
                   const campo = CAMPO[c.id];
                   return (
