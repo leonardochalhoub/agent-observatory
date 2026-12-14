@@ -18,3 +18,7 @@ Todos os testes passam por `openRun`, que clica `tab-arquitetura`: nenhum vira v
 ## Fatia c (grafo-c)
 
 `node-group` não será feito: regra do dono é um nó por agente, nunca agrupado. Estão **desatualizados** nesse ponto `grafo.spec.ts` (E-ARCH, "6 iguais viram grupo"), `cartao.spec.ts` (cartão do grupo) e `procedencia.spec.ts` (grupo recolhido e cartão do grupo); ficam como estão até as telas que eles pedem existirem, e devem então passar a exigir 6 nós. O que vale está em `grafo-um-no.spec.ts`.
+
+## Fatia d (grafo-d)
+
+Passo "lista" do E-PROV agora segue exec-lista (contagem e selos) e passa; o teste segue vermelho em `tab-arquitetura`. Regra do dono: nenhum dado duplicado na mesma tela. `graph-total` e `graph-judges` só aparecem com valor que nenhum cartão mostra; "Total das chamadas" perdeu o custo e some com uma chamada só. E2E: 61 ok, 23 falham (telas não construídas).
