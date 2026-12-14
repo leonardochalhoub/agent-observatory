@@ -40,11 +40,11 @@ execution_backend: claude
 evidence_refs: []
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-14T20:30:55Z
+signed_off_at: 2026-12-14T20:31:24Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
-signed_off_sig: hmac-sha256-v3:705d1b9b:e5d05182256d6880b097c6c72266c448baef611a76f59b9df3bbc997769aff46
+signed_off_sig: hmac-sha256-v3:705d1b9b:86a02d0a4c9d46b1f61b0049002fb39925b62444dbc62a5d69e20d3ffedde48e
 ---
 
 # "Coluna Nome na aba Tabela, com o mesmo título que o nó do grafo mostra"
@@ -77,7 +77,8 @@ A aba Tabela ganha a coluna Nome, logo depois de Papel. O texto dela sai da mesm
 - "Ela usa o mesmo título que o nó do grafo mostra, vindo da mesma função, sem segunda regra."
 - "A coluna é ordenável como as outras."
 - "O texto longo é cortado com reticências, e o nome completo aparece no title ou no hover."
-- "O juiz mostra o nome que o nó dele mostra ("avaliador …")."
+- "O juiz mostra o nome que o nó dele mostra ('avaliador …')."
+- "Um teste confere que o Nome da linha é igual ao título do nó correspondente."
 
 ---
 
@@ -85,7 +86,7 @@ A aba Tabela ganha a coluna Nome, logo depois de Papel. O texto dela sai da mesm
 
 - **B-1** [pedido: "Acrescente a coluna Nome, logo depois de Papel."] — `COLUNAS` tem `{ id: "nome", rotulo: "Nome" }` logo depois de `papel` e antes de `especialista`. A tabela renderiza essa coluna no cabeçalho e nas linhas (`td[data-coluna="nome"]`).
 - **B-2** [pedido: "Ela usa o mesmo título que o nó do grafo mostra, vindo da mesma função, sem segunda regra."] — `tituloDoNo({ name, model, juiz })` em `src/lib/titulo.ts` é a única regra do título (o `fullName` de hoje, movido para lá). `Graph.tsx` passa `juiz: n.layer === 0`; `Tabela.tsx` passa `juiz: no.papel === "juiz"`. A linha do nó e a célula Nome usam `firstLine(tituloDoNo(...))`.
-- **B-3** [pedido: "O juiz mostra o nome que o nó dele mostra ("avaliador …")."] — juiz com `name` "judge" (qualquer caixa) e modelo "claude-x" vira "avaliador claude-x"; sem modelo, "avaliador sem modelo registrado". Juiz com outro nome mostra esse nome.
+- **B-3** [pedido: "O juiz mostra o nome que o nó dele mostra"] — juiz com `name` "judge" (qualquer caixa) e modelo "claude-x" vira "avaliador claude-x"; sem modelo, "avaliador sem modelo registrado". Juiz com outro nome mostra esse nome.
 - **B-4** [pedido: "O texto longo é cortado com reticências, e o nome completo aparece no title ou no hover."] — `cortaNome(texto, 60)`: até 60 caracteres fica igual; acima disso, 59 caracteres e "…" (total de 60). A célula Nome leva `title` com o nome completo (`Celula.completo`). O nó do grafo não muda de corte.
 - **B-5** [pedido: "A coluna é ordenável como as outras."] — `ordenar(linhas, "nome", dir)` usa `localeCompare` em pt-BR; nome ausente fica sempre por último em asc e desc; empates mantêm a ordem de entrada (sort estável). O botão do cabeçalho segue `aria-sort` como as outras colunas.
 - **B-6** [pedido: "Um teste confere que o Nome da linha é igual ao título do nó correspondente."] — E2E: para cada linha da aba Tabela, a célula Nome (texto ou `title`) é igual ao `title` do `[data-testid="node"]` de mesmo `data-external-id`, no caso de fixture com nomes de até 60 caracteres.
@@ -122,8 +123,6 @@ A aba Tabela ganha a coluna Nome, logo depois de Papel. O texto dela sai da mesm
 - supervisor: Teo | agentspec:architect:genai-architect
 - worker: Nora | claude-best-practices-specialist
 - juiz: Argos | agentspec:python:code-reviewer
-
----
 
 ## Success Criteria
 
