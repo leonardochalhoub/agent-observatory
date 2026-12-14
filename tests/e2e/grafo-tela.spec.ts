@@ -10,7 +10,7 @@ test("lista leva à execução e desenha um nó por agente, em camadas", async (
   await page.locator(`a[href="/?run=${id}"]`).click();
   await expect(page.getByTestId("graph")).toBeVisible();
   await expect(page.getByTestId("node")).toHaveCount(tree.nodes.length);
-  await expect(page.getByTestId("graph-header")).toHaveText(`1 supervisor, ${tree.nodes.length - 1} workers, 0 juízes`);
+  await expect(page.getByTestId("graph-header")).toHaveText("1 supervisor, 2 workers, 1 sub-worker, 0 juízes");
   for (const e of tree.edges.filter((e: any) => e.kind === "spawn")) {
     const ext = (n: number) => tree.nodes.find((x: any) => x.id === n).externalId;
     expect(await top(node(page, ext(e.to)))).toBeGreaterThan(await top(node(page, ext(e.from))));

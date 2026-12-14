@@ -12,7 +12,7 @@ const metric = (over: Record<string, any> = {}) => ({
   ...over,
 });
 const agente = (over: Record<string, any> = {}, own: Record<string, any> = {}) => ({
-  id: 1, externalId: "a1", name: "agente um", role: "worker", status: "done", statusInferred: false,
+  id: 1, externalId: "a1", name: "agente um", role: "worker", papel: "worker", especialista: "x", catalogo: "outro", status: "done", statusInferred: false,
   model: "claude-sonnet-5-5", source: "claude-code", maxContext: 50_000, judgment: null,
   own: metric(own), ...over,
 }) as any;
@@ -45,7 +45,7 @@ describe("aria-sort (B-2)", () => {
 
 describe("ordenação por tipo de coluna (tabela de casos)", () => {
   test("T-texto: papel asc e desc", () => {
-    const linhas = [linha(1, { role: "worker-b" }), linha(2, { role: "worker-a" }), linha(3, { role: "worker-c" })];
+    const linhas = [linha(1, { papel: "sub-worker" }), linha(2, { papel: "agente" }), linha(3, { papel: "supervisor" })];
     expect(ids(ordenar(linhas, "papel", "asc"))).toEqual([2, 1, 3]);
     expect(ids(ordenar(linhas, "papel", "desc"))).toEqual([3, 1, 2]);
   });
@@ -86,7 +86,7 @@ describe("ordenação por tipo de coluna (tabela de casos)", () => {
 describe("valor ausente vai sempre para o fim (B-5)", () => {
   // um agente com o campo ausente; o outro tem valor em tudo. Ausente fica por último nos dois sentidos.
   const AUSENTE: Partial<Record<ColunaId, [Record<string, any>, Record<string, any>]>> = {
-    papel: [{ role: null }, {}],
+    especialista: [{ especialista: null, catalogo: null }, {}],
     modelo: [{ model: null }, {}],
     temperatura: [{ model: null }, {}],
     inicio: [{}, { startedAt: null }],
@@ -126,9 +126,9 @@ describe("mais de 30 agentes (B-7)", () => {
 
 describe("juiz e execução de 1 agente (tabela de casos)", () => {
   test("T-juiz: papel mostra 'juiz Bruno' e ordena com os demais papéis", () => {
-    const juiz = linha(2, { role: "judge", name: "Bruno" });
+    const juiz = linha(2, { role: "judge", papel: "juiz", name: "Bruno" });
     expect(juiz.celulas.papel.texto).toBe("juiz Bruno");
-    const linhas = [linha(1, { role: "worker-a" }), juiz, linha(3, { role: "agente" })];
+    const linhas = [linha(1), juiz, linha(3, { papel: "agente" })];
     expect(ids(ordenar(linhas, "papel", "asc"))).toEqual([3, 2, 1]);
   });
 
@@ -142,8 +142,17 @@ describe("juiz e execução de 1 agente (tabela de casos)", () => {
     }
   });
 
-  test("T-colisão: dois agentes com o mesmo nome e sem papel ficam os dois, na ordem da lista", () => {
+  test("T-colisão: dois agentes com o mesmo nome e mesmo papel ficam os dois, na ordem da lista", () => {
     const linhas = [linha(1, { role: null, name: "x" }), linha(2, { role: null, name: "x" })];
     expect(ids(ordenar(linhas, "papel", "asc"))).toEqual([1, 2]);
+  });
+});
+
+describe("papel estrutural e especialista na tabela", () => {
+  test("T-papel: a coluna Papel usa o papel da posição, nunca o role", () => {
+    const c = linha(1, { role: "Líder sintético", papel: "worker", especialista: "Líder sintético", catalogo: "outro" }).celulas;
+    expect(c.papel.texto).toBe("worker");
+    expect(c.especialista.texto).toBe("Líder sintético (outro)");
+    expect(COLUNAS.map((x) => x.id).slice(0, 2)).toEqual(["papel", "especialista"]);
   });
 });
