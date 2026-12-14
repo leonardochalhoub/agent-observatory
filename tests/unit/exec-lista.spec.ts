@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { labelOf, repoOf } from "../../src/server/label";
+import { injected, labelOf, repoOf } from "../../src/server/label";
 import { listRuns, runTree } from "../../src/server/metrics";
 import { asstRow, config, fixtures, ingest, tmp, userRow, writeLines } from "./helpers";
 import { join } from "node:path";
@@ -29,6 +29,13 @@ test("nome: redigido antes do corte em 80", () => {
   const got = labelOf(base, `${"a ".repeat(30)}ghp_${"A1".repeat(20)} fim`, "p");
   expect(got).not.toContain("ghp_");
   expect(got.length).toBeLessThanOrEqual(80);
+});
+
+test("injetado é só o contexto do Codex, não marcação colada", () => {
+  expect(injected("# AGENTS.md instructions for /x\n\n<INSTRUCTIONS>r</INSTRUCTIONS>")).toBe(true);
+  expect(injected("<environment_context>x</environment_context>")).toBe(true);
+  expect(injected("<user_instructions>x</user_instructions>\nPedido")).toBe(false);
+  expect(injected("<div>Erro</div>")).toBe(false);
 });
 
 test("projeto curto", () => {

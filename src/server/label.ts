@@ -29,8 +29,10 @@ const usable = (s: string | null | undefined) => {
   return t && t !== "Home" && !UUID.test(t) ? t : null;
 };
 
+/** O que o Codex injeta antes do pedido: lista fechada, para não confundir com marcação colada pelo usuário. */
+const INJECTED = /<(environment_context|user_instructions|INSTRUCTIONS)>[\s\S]*?<\/\1>|^# AGENTS\.md instructions.*$/gm;
 /** Mensagem do Codex que é só contexto injetado. */
-export const injected = (message: string) => spoken(withoutBlocks(message)).length === 0;
+export const injected = (message: string) => message.replace(INJECTED, "").trim() === "";
 
 /** 1ª linha do pedido, sem o que foi injetado em volta dele. */
 function requestLine(message: string): string | null {
