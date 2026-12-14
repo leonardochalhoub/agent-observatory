@@ -10,17 +10,24 @@ export const KNOWN = new Set(
     "artifact-autoreact-ledger artifact-comment-monitor worktree-state").split(" "),
 );
 
+const RECORD = "calls.jsonl.record";
+
 function files(config: Config): string[] {
   const root = config.claude_projects;
   const main: string[] = [];
   const sub: string[] = [];
+  const record: string[] = [];
   for (const project of dirs(root)) {
     main.push(...filesIn(project, root, /\.jsonl$/));
     for (const session of dirs(project))
-      for (const d of dirs(session)) if (basename(d) === "subagents") sub.push(...filesIn(d, root, /^agent-.*\.jsonl$/));
+      for (const d of dirs(session))
+        if (basename(d) === "subagents") {
+          sub.push(...filesIn(d, root, /^agent-.*\.jsonl$/));
+          for (const m of dirs(d)) if (basename(m) === "model-calls") record.push(...filesIn(m, root, /^calls\.jsonl\.record$/));
+        }
   }
-  // principais primeiro: a chamada repetida fica com quem apareceu primeiro
-  return [...main.sort(), ...sub.sort()];
+  // principais primeiro: a chamada repetida fica com quem apareceu primeiro; o registro vem depois (a dedupe vale nos dois sentidos)
+  return [...main.sort(), ...sub.sort(), ...record.sort()];
 }
 
 function where(path: string) {
@@ -64,7 +71,57 @@ function tokens(u: Record<string, any>) {
   };
 }
 
+/**
+ * Registro model-calls da sessão: cada chamada é um `sent` (modelo), uma linha `user` de meta e um `came` (resposta).
+ * Só `came` vira usage da sessão pai. O modelo vem do `sent` pela cadeia de parentUuid, guardada em `state`
+ * (persiste entre ingestões); sem `sent` achado, o modelo é null.
+ */
+function parseRecord(line: string, ctx: ParseCtx): Row[] {
+  const parsed: unknown = JSON.parse(line);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return [{ kind: "ignored", reason: "registro não é um objeto" }];
+  const r = parsed as Record<string, any>;
+  const uuid = text(r.uuid);
+  const att = obj(r.attachment);
+  ctx.state.up = ctx.state.up ?? {}; // uuid de uma linha user de meta -> parentUuid
+  ctx.state.model = ctx.state.model ?? {}; // uuid de um sent -> modelo
+  const up: Record<string, string | undefined> = ctx.state.up;
+  const model: Record<string, string | undefined> = ctx.state.model;
+  if (r.type === "user" && r.isMeta === true && uuid) up[uuid] = text(r.parentUuid);
+  if (r.type !== "attachment" || att.type !== "model_call") return [];
+  if (att.sent && uuid) model[uuid] = text(obj(att.sent).model);
+  if (!att.came) return [];
+
+  const came = obj(att.came);
+  const requestId = text(came.requestId);
+  const session = text(r.sessionId);
+  if (!requestId || !session) return [{ kind: "ignored", reason: "chamada sem requestId ou sessão" }];
+  // came -> user de meta -> sent: até 4 saltos
+  let from = text(r.parentUuid);
+  let found: string | null = null;
+  for (let hop = 0; hop < 4 && from && !found; hop++) {
+    found = model[from] ?? null;
+    from = up[from];
+  }
+  const u = obj(came.usage); // só a compactação traz usage; sem ele, os campos de tokens ficam null
+  return [
+    {
+      kind: "usage",
+      runExternalId: session,
+      callId: requestId,
+      requestId,
+      purpose: text(att.source) ?? "sem tipo",
+      provider: "anthropic",
+      model: found,
+      at: instant(r.timestamp),
+      tokens: tokens(u),
+      speed: text(u.speed),
+      geo: text(u.inference_geo),
+    },
+  ];
+}
+
 function parseLine(line: string, ctx: ParseCtx): Row[] {
+  if (basename(ctx.path) === RECORD) return parseRecord(line, ctx);
   const parsed: unknown = JSON.parse(line);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return [{ kind: "ignored", reason: "registro não é um objeto" }];
   const r = parsed as Record<string, any>;
@@ -157,7 +214,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
       const u = message.usage;
       // mensagem com modelo e sem usage é uma chamada sem dado, não uma chamada que não houve
       if (id && model !== "<synthetic>" && (model || (u && typeof u === "object")))
-        out.push({ kind: "usage", runExternalId: externalId, callId: id, provider: "anthropic", model, at, tokens: tokens(obj(u)), speed: text(obj(u).speed), geo: text(obj(u).inference_geo) });
+        out.push({ kind: "usage", runExternalId: externalId, callId: id, requestId: text(r.requestId) ?? null, purpose: null, provider: "anthropic", model, at, tokens: tokens(obj(u)), speed: text(obj(u).speed), geo: text(obj(u).inference_geo) });
       break;
     }
   }
