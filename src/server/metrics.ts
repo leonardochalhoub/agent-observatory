@@ -374,6 +374,54 @@ export function costStateChecks(db: Db): { runId: number; externalId: string; ap
   });
 }
 
+export interface CostStateDiff {
+  id: string;
+  project: string;
+  models: string[];
+  usd: number;
+  tokens: number;
+  live: boolean;
+  costState: string;
+  transcript: string;
+}
+
+/** Diferença por execução, sinal cost-state menos painel. Só execuções do recorte e com painel não-nulo. */
+function costStateDiff(db: Db, inRange: Set<number>) {
+  const found: (CostStateDiff & { nano: number })[] = [];
+  const scope = "run_id = ? OR run_id IN (SELECT id FROM run WHERE source = 'claude-code' AND parent_ext = ?)";
+  for (const c of costStateChecks(db)) {
+    if (c.app === null || !inRange.has(c.runId)) continue;
+    const nano = Math.round(c.reference * 1e9) - Math.round(c.app * 1e9);
+    if (!nano) continue;
+    const list = calls(db, scope, c.runId, c.externalId);
+    const run = summary(rows(db, "SELECT * FROM run WHERE id = ?", c.runId)[0], group(list, (x) => x.model), new Map(), new Set());
+    const [ref] = rows(db, "SELECT sum(coalesce(input, 0) + coalesce(output, 0) + coalesce(cache_write, 0) + coalesce(cache_read, 0)) AS tokens FROM cost_state WHERE run_id = ? AND cost_usd IS NOT NULL", c.runId);
+    const [cost] = rows(db, "SELECT src_path, src_line FROM cost_state WHERE run_id = ? AND cost_usd IS NOT NULL ORDER BY src_path, abs(src_line) LIMIT 1", c.runId);
+    const [first] = rows(db, `SELECT origins FROM usage WHERE ${scope} ORDER BY ts, id LIMIT 1`, c.runId, c.externalId);
+    const [path, line] = (Object.values(JSON.parse(first.origins)) as [string, number][])[0]!;
+    found.push({
+      id: redact(c.externalId),
+      project: run.project,
+      models: run.models,
+      nano,
+      usd: nano / 1e9,
+      tokens: Number(ref.tokens) - (metric(list).tokens.total ?? 0),
+      live: run.status === "running",
+      costState: `${redact(cost.src_path)}:${Math.abs(cost.src_line)}`,
+      transcript: `${redact(path)}:${Math.abs(line)}`,
+    });
+  }
+  // os dois sentidos nunca se somam: cada total é de um lado só
+  const over = found.filter((r) => r.nano > 0);
+  const behind = found.filter((r) => r.nano < 0 && r.live);
+  const usd = (list: typeof found) => list.reduce((s, r) => s + r.nano, 0) / 1e9;
+  return {
+    over: { runs: over.length, usd: usd(over), tokens: over.reduce((s, r) => s + r.tokens, 0) },
+    behind: { runs: behind.length, usd: usd(behind) },
+    rows: found.sort((a, b) => Math.abs(b.nano) - Math.abs(a.nano)).map(({ nano: _, ...r }): CostStateDiff => r),
+  };
+}
+
 // tempo de parede (Decision 12): a execução cortada no período, e não a distância entre as chamadas dele.
 // Entram as que têm alguma chamada, em qualquer data: quem atravessa a meia-noite conta dos dois lados.
 function clippedRuns(db: Db, runs: Map<number, any>, range: { from: Date; to: Date }, scope: string, args: (string | number)[]) {
@@ -425,6 +473,7 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   const [first] = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args);
   const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
+  const costState = costStateDiff(db, inRange);
   return {
     range,
     total: { ...metric(list), durationMs: wall(clipped.keys()) },
@@ -438,7 +487,8 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
       unpricedCalls: list.filter((c) => c.nanoUsd === null).length,
       undatedCalls: Number(undated.n),
       ignoredLines: Number(ignored.n),
-      costStateDiffs: costStateChecks(db).filter((c) => !!c.diff && inRange.has(c.runId)).length,
+      costStateDiffs: costState.rows.length,
+      costState,
     },
     dataSince: (first.since as string | null) ?? null,
   };

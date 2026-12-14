@@ -42,8 +42,63 @@ const chartNumber = (m: Metric, field: string) => {
 /** Balde ou total sem execução: o texto que o substitui; `null` quando houve chamada. */
 const idleText = (m: Metric) => (m.calls === 0 ? "nenhuma execução · US$ 0,00" : null);
 
+const signed = (v: number) => `${v < 0 ? "−" : "+"}US$ ${Math.abs(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+
+/** A diferença contra o cost-state: número por sentido e, a pedido, a fonte de cada execução. */
+function CostState({ diff: { over, behind, rows } }: { diff: Result["quality"]["costState"] }) {
+  const [open, setOpen] = useState(false);
+  const table = (list: typeof rows) => (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            {["Execução", "Projeto", "Modelo", "Diferença (US$)", "Diferença (tokens)", "Linha do cost-state", "Linha do transcript"].map((h) => (
+              <th key={h}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((r) => (
+            <tr key={r.id} data-testid="cost-state-row">
+              <th scope="row">{r.id}</th>
+              <td>{r.project}</td>
+              <td>{r.models.join(", ")}</td>
+              <td>{signed(r.usd)}</td>
+              <td>{int(r.tokens)}</td>
+              <td><code>{r.costState}</code></td>
+              <td><code>{r.transcript}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+  return (
+    <li>
+      {over.runs > 0 && (
+        <span>
+          O cost-state do Claude Code registra {signed(over.usd)} ({int(over.tokens)} tokens) a mais em {over.runs} {over.runs === 1 ? "execução" : "execuções"}, sem registro nos arquivos locais. O total acima conta só o que tem fonte.{" "}
+        </span>
+      )}
+      {behind.runs > 0 && (
+        <span>
+          Em {behind.runs} {behind.runs === 1 ? "sessão ainda aberta" : "sessões ainda abertas"} o cost-state está atrasado ({signed(behind.usd)}).{" "}
+        </span>
+      )}
+      {/* só execução encerrada com o painel acima: a diferença continua visível */}
+      {!over.runs && !behind.runs && <span>Há diferença entre o painel e o cost-state do Claude Code. </span>}
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        ver a fonte
+      </button>
+      {open && <Capped items={rows} render={table} />}
+    </li>
+  );
+}
+
 /** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. */
 function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source }) {
+  // a tabela de tokens (sem coluna de US$) conta o vazio em tokens
+  const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? "nenhuma execução · 0 tokens" : idleText(m));
   const table = (list: Row[]) => (
     <div className="scroll">
       <table>
@@ -59,9 +114,9 @@ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]
           {list.map((r) => (
             <tr key={r.key}>
               <th scope="row">{label(r.key)}</th>
-              {idleText(r.metric) ? (
+              {idle(r.metric) ? (
                 <td colSpan={fields.length}>
-                  <Num text={idleText(r.metric)!} src={{ ...source(r.key), field: fields[0] }} field={fields[0]} />
+                  <Num text={idle(r.metric)!} src={{ ...source(r.key), field: fields[0] }} field={fields[0]} />
                 </td>
               ) : (
                 fields.map((f) => (
@@ -286,7 +341,7 @@ export function Finops() {
                 Há linhas ignoradas na leitura: ver <a href="/ingestao">Ingestão</a>.
               </li>
             )}
-            {data.quality.costStateDiffs > 0 && <li>Há diferença entre o painel e o cost-state do Claude Code.</li>}
+            {data.quality.costState.rows.length > 0 && <CostState diff={data.quality.costState} />}
           </ul>
           <p className="big" data-testid="finops-total">
             <Num text={idleText(data.total) ?? value(data.total, "usd")} src={src({ field: "usd" })} />
