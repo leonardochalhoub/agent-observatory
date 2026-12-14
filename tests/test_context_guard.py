@@ -228,8 +228,9 @@ class Readme(unittest.TestCase):
         text = " ".join(" ".join(lines[start:end]).split())
         self.assertIn("nada é bloqueado", text)
         self.assertIn("grave HANDOFF como segurança e siga a folha", text)
-        self.assertNotIn("diz para grave", text)
-        self.assertNotIn("preparar a passagem", text)
+        whole = " ".join(" ".join(lines).split())
+        self.assertNotIn("diz para grave", whole)
+        self.assertNotIn("preparar a passagem", whole)
 
 
 if __name__ == "__main__":
