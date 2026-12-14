@@ -1,7 +1,7 @@
 ---
 id: T-20261214-detalhe-c
 title: "Painel detail: abas Decisões (com a fonte) e Tokens (por chamada, com procedência)"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S
