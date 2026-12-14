@@ -37,8 +37,8 @@ tests:
     - tests/unit/custo-compactacao.spec.ts
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-14T16:12:17Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:245d5c496e0868b113a5dd64b9583da1734fe13a08c3a841d23b0597e9ab4380
+signed_off_at: 2026-12-14T16:43:11Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:d1a0bdfe5febb16f0870dad37b3c2586c2a316dae4d2e24ace6cb0dfcdab9cc7
 ---
 
 Papel: worker | agentspec:python:python-developer (TypeScript neste repositório); leia a definição dele e atue como tal.
