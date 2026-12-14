@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T09:00:34Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:3d55b67a18b1a002021051f8a20fbb10186a59cba83df42c69c6c75831e3ef94
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T09:19:06Z
+accepted_tier: 1
+accepted_attempt_id: 9a3e110f-fe0f-47eb-9ef7-4e985e4a6049
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3d55b67a18b1a002021051f8a20fbb10186a59cba83df42c69c6c75831e3ef94
+acceptance_record_digest: sha256:573d6ca3250b15add0fdf80a6008545679df4573f6779d5b3a9d6f7006e70ae3
 ---
 
 # "Primeira aba do detalhe da execução e três repetições a menos"
