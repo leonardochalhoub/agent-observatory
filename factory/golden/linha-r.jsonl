@@ -1,0 +1,16 @@
+{"caso": "C3", "descricao": "com início, sem fim e parado: sem barra, o início vale para o eixo", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts C3", "e2e": "E-R2-C3"}
+{"caso": "C4", "descricao": "rodando sem fim: vai até agora e o eixo acaba em agora", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts C4", "e2e": "E-R2-C4"}
+{"caso": "C4a", "descricao": "rodando com último horário gravado: ainda vai até agora", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts C4a", "e2e": "E-R2-C4a"}
+{"caso": "C4b", "descricao": "rodando com início depois de agora: só o traço, sem largura negativa", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts C4b", "e2e": "E-R2-C4b"}
+{"caso": "C5", "descricao": "sem início, com fim: listrada até o fim, e o eixo considera o fim", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts C5", "e2e": "E-R2-C5"}
+{"caso": "C6", "descricao": "sem início e sem fim, parado: sem barra", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts C6", "e2e": "E-R2-C6"}
+{"caso": "C7", "descricao": "sem início, rodando: listrada até agora", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts C7", "e2e": "E-R2-C7"}
+{"caso": "W1", "descricao": "nenhum agente com início: os fins continuam no eixo", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts W1", "e2e": "E-R2-W1"}
+{"caso": "W1a", "descricao": "só um agente rodando e sem início: eixo sem começo, barra até agora", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts W1a", "e2e": "E-R2-W1a"}
+{"caso": "W2", "descricao": "nenhum horário: eixo sem dado e nenhuma barra", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts W2", "e2e": "E-R2-W2"}
+{"caso": "W3", "descricao": "1 agente: a barra ocupa o eixo inteiro", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts W3", "e2e": "E-R2-W3"}
+{"caso": "W4", "descricao": "período que cruza o dia (São Paulo): datas completas e posição proporcional", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts W4", "e2e": "E-R2-W4"}
+{"caso": "W5", "descricao": "fim sem início anterior ao primeiro início: o eixo começa antes dele", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts W5", "e2e": "E-R2-W5"}
+{"caso": "W6", "descricao": "todos os horários iguais: sem início fica listrada, com início só o traço", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts W6", "e2e": "E-R2-W6"}
+{"caso": "I1", "descricao": "inferido com barra, com e sem início: listrado e dito", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts I1", "e2e": "E-R2-I1"}
+{"caso": "I2", "descricao": "inferido sem barra: só o texto", "tabela": "tests/fixtures/linha-cases.ts", "unit": "tests/unit/timeline-bordas.spec.ts I2", "e2e": "E-R2-I2"}
