@@ -200,11 +200,10 @@ export function duration(from: string, to: string): RegExp {
   return new RegExp(`^\\s*${body.replaceAll(" ", "\\s")}\\s*$`);
 }
 
-/** CONTRACT: 2 casas a partir de US$ 0,01 (e no zero real); abaixo disso, 2 algarismos significativos. */
+/** CONTRACT: sempre 2 casas; acima de zero e abaixo de 1 centavo, "<0,01". */
 export function usd(nano: number) {
   const v = nano / 1e9;
-  const digits = v === 0 || v >= 0.01 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { minimumSignificantDigits: 2, maximumSignificantDigits: 2 };
-  return `≈ US$ ${v.toLocaleString("pt-BR", digits)}`;
+  return `≈ US$ ${v > 0 && v < 0.01 ? "<0,01" : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /** O(s) elemento(s) data-metric de um escopo (ele mesmo ou descendentes): o texto de cada um é só o valor. */

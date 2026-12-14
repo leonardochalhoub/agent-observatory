@@ -5,11 +5,13 @@ export const NO_DATA = "sem dado";
 /** Título é uma linha: o resto do prompt fica no detalhe. */
 export const firstLine = (s: string) => s.split("\n", 1)[0]!;
 
+/** US$ sem sinal, sempre 2 casas; `v` >= 0. */
+export const dolar = (v: number) => (v > 0 && v < 0.01 ? "US$ <0,01" : `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+export const signed = (v: number) => (v < 0 ? "−" : "+") + dolar(Math.abs(v));
+
 export function usd(nano: number | null, missing = 0): string {
   if (nano === null) return NO_DATA;
-  const v = nano / 1e9;
-  const digits = v === 0 || v >= 0.01 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { minimumSignificantDigits: 2, maximumSignificantDigits: 2 };
-  return `≈ US$ ${v.toLocaleString("pt-BR", digits)}${missing ? ` parcial (${missing} sem dado)` : ""}`;
+  return `≈ ${dolar(nano / 1e9)}${missing ? ` parcial (${missing} sem dado)` : ""}`;
 }
 export const int = (n: number | null) => (n === null ? NO_DATA : n.toLocaleString("pt-BR"));
 export const dateTime = (iso: string | null) => (iso ? formatDateTime(new Date(iso)) : NO_DATA);
