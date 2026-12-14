@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import type { Config } from "../config";
 import { count, dirs, filesIn, instant, obj, sha, taskIdIn, text, type ParseCtx, type Row, type SourceAdapter } from "./types";
@@ -23,7 +23,8 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
   const repo = ctx.config.factory_repos.filter((r) => ctx.path.startsWith(r + sep)).sort((a, b) => b.length - a.length)[0];
   if (!repo) return [];
   const ref = relative(repo, ctx.path).split(sep).join("/");
-  const project = basename(realpathSync(repo));
+  // o próprio painel roda de uma cópia sem git (a prévia): o nome vem do package.json, não da pasta
+  const project = repo === process.cwd() ? String(obj(JSON.parse(readFileSync(join(repo, "package.json"), "utf8"))).name) : basename(realpathSync(repo));
   // um repositório (o primeiro configurado na primeira leitura) usa o id curto; os demais levam o repositório.
   // Gravado no banco: reordenar a configuração depois não funde nós de repositórios diferentes.
   ctx.db.raw.prepare("INSERT OR IGNORE INTO meta VALUES ('factory_home', ?)").run(sha(ctx.config.factory_repos[0]!));
@@ -53,7 +54,7 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
 
   if (ref === "factory/runs.jsonl") {
     const r = obj(JSON.parse(content));
-    const task = text(r.task_id);
+    const task = text(r.task_id) ?? text(r.task); // o medidor do folha.py grava `task`
     if (!task) return [{ kind: "ignored", reason: "execução sem task_id" }];
     const at = instant(r.ts);
     // cada linha é uma tentativa, identificada pelo conteúdo e não pela posição (sobrevive à rotação do arquivo).
