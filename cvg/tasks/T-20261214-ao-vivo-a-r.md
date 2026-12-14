@@ -30,9 +30,12 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 accepted: false
 evidence_refs: []
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T19:16:59Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5405a6a6cc1cfbd560ef8776b06b1d49d966f429581d620111f1564a3ad9636f
 ---
 
 # "Ao vivo, parte a: vigia de 35 s no cliente e heartbeat visível do servidor"
