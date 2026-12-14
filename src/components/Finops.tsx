@@ -16,7 +16,7 @@ const TIMEOUT_MS = 10_000;
 // o padrão corta em três casas: frações de centavo virariam rótulos repetidos de zero
 const tickLabel = (v: number) => v.toLocaleString("pt-BR", { maximumSignificantDigits: 12 });
 const usdTick = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const PERIODS =[["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
+const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
 const SERIES = [["input", "#2a78d6"], ["output", "#eb6834"], ["cache_write", "#1baf7a"], ["cache_read", "#7a68d8"]] as const;
 const NO_THROTTLE: [] = [];
 const BILLING: Record<string, string> = { subscription: "Assinatura", api: "API", unknown: "Desconhecido" };
