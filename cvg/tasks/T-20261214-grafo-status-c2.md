@@ -30,6 +30,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T08:22:42Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:94e2c18f3adfb387de64a22e3d53b3a8876960cca688325c0d263f1749dc787f
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T08:24:26Z
+accepted_tier: 1
+accepted_attempt_id: 03146733-4e36-454f-b8ac-75c44a4585f4
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:94e2c18f3adfb387de64a22e3d53b3a8876960cca688325c0d263f1749dc787f
+acceptance_record_digest: sha256:936866f5821c8254da4e4fc01d9de3ec55442c26a06cb0094386df52c2078c46
 ---
 
 # "Status nos nós e tipo nas ligações do grafo"
