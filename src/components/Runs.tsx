@@ -1,4 +1,5 @@
 "use client";
+import { Capped } from "./Capped";
 import { useState } from "react";
 import type { ListedRun, RunSummary } from "@/server/metrics";
 import { useJson } from "./data";
@@ -51,13 +52,7 @@ export function Runs() {
       </div>
       {found.length === 0 && <p>{filtering ? "Nenhuma execução com esse filtro." : "Nenhuma execução registrada."}</p>}
       <div data-testid="run-list">
-        {items(found.slice(0, 30))}
-        {found.length > 30 && (
-          <details>
-            <summary>Mais {found.length - 30} itens</summary>
-            {items(found.slice(30))}
-          </details>
-        )}
+        <Capped items={found} render={items} />
       </div>
     </>
   );

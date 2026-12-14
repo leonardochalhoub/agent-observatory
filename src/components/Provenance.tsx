@@ -1,4 +1,5 @@
 "use client";
+import { Capped } from "./Capped";
 import { createContext, useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useRevision } from "./data";
 import { dateTime } from "./format";
@@ -59,8 +60,11 @@ export function ProvenanceProvider({ children }: { children: ReactNode }) {
           <button onClick={close}>Fechar</button>
           <p>Regra: {found.rule}</p>
           {found.note && <p className="muted">{found.note}</p>}
+          <Capped
+            items={found.items}
+            render={(list) => (
           <ul>
-            {found.items.map((i) => (
+            {list.map((i) => (
               <li key={`${i.sourcePath}:${i.line}`}>
                 <code>{`${i.sourcePath}:${i.line}`}</code>
                 {i.originRemoved && " (origem removida)"}
@@ -69,6 +73,8 @@ export function ProvenanceProvider({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
+            )}
+          />
           {!found.items.length && <p>Não registrado pela fonte</p>}
         </div>
       )}

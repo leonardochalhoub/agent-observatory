@@ -1,4 +1,5 @@
 "use client";
+import { Capped } from "./Capped";
 import { useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import type { finops, Metric } from "@/server/metrics";
@@ -39,7 +40,7 @@ const chartNumber = (m: Metric, field: string) => {
 
 /** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. */
 function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source }) {
-  return (
+  const table = (list: Row[]) => (
     <div className="scroll">
       <table>
         <thead>
@@ -51,7 +52,7 @@ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {list.map((r) => (
             <tr key={r.key}>
               <th scope="row">{label(r.key)}</th>
               {fields.map((f) => (
@@ -65,6 +66,7 @@ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]
       </table>
     </div>
   );
+  return <Capped items={rows} render={table} />;
 }
 
 function Chart({ title, rows, series, label }: { title: string; rows: Row[]; series: (readonly [string, string])[]; label: (k: string) => string }) {

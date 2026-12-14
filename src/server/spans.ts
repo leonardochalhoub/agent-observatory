@@ -1,15 +1,19 @@
-// Passos de uma execução: a raiz, cada agente alcançado e, sob cada um, suas ferramentas.
+// Passos de uma execução: a raiz, cada agente alcançado e, sob cada um, suas chamadas de modelo e ferramentas.
 import type { Db } from "./db";
-import { runTree } from "./metrics";
+import { callSpans, runTree } from "./metrics";
 import { redact } from "./redact";
 
 export interface Span {
   id: string;
   depth: number;
-  kind: "agente" | "ferramenta";
+  kind: "agente" | "ferramenta" | "modelo";
   name: string;
   durationMs: number | null;
   status: "ok" | "erro" | null;
+  /** só nas chamadas de modelo; a duração delas é inferida */
+  tokens?: number | null;
+  nanoUsd?: number | null;
+  inferred?: true;
 }
 
 /** Só com os dois instantes e fim não antes do início. */
@@ -32,6 +36,9 @@ export function runSpans(db: Db, root: number): Span[] {
   const calls = db.raw.prepare("SELECT id, ts, name, ref FROM event WHERE run_id = ? AND type = 'tool_call' ORDER BY id");
   const results = db.raw.prepare("SELECT ts, ref, error FROM event WHERE run_id = ? AND type = 'tool_result' AND ref IS NOT NULL ORDER BY id");
 
+  // a fonte só registra o instante da chamada: a duração é o tempo desde o evento anterior do mesmo run
+  const stamps = db.raw.prepare("SELECT ts FROM event WHERE run_id = ? AND ts IS NOT NULL");
+
   const out: Span[] = [];
   const walk = (runId: number, depth: number) => {
     const run = byId.get(runId);
@@ -46,6 +53,14 @@ export function runSpans(db: Db, root: number): Span[] {
       const span: Span = { id: `f${c.id}`, depth: depth + 1, kind: "ferramenta", name: c.name ? redact(c.name) : "nome não registrado", durationMs: between(c.ts, result?.ts), status };
       return { at: c.ts, add: () => void out.push(span) };
     });
+    const times = (stamps.all(runId) as any[]).map((e) => Date.parse(e.ts));
+    for (const c of callSpans(db, runId)) {
+      const at = c.ts ? Date.parse(c.ts) : NaN;
+      const prev = times.reduce((max, t) => (t < at && t > max ? t : max), -Infinity);
+      const durationMs = prev > -Infinity ? at - prev : null;
+      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: c.model ? redact(c.model) : "modelo não registrado", durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true };
+      items.push({ at: c.ts, add: () => void out.push(span) });
+    }
     for (const id of children.get(runId) ?? []) items.push({ at: byId.get(id)?.startedAt ?? null, add: () => walk(id, depth + 1) });
 
     const time = (at: string | null) => (at ? Date.parse(at) : Number.MAX_SAFE_INTEGER); // sem instante vai ao fim

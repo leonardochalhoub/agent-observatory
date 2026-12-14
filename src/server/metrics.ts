@@ -79,6 +79,7 @@ export interface Decision {
 }
 
 interface Call {
+  id: number;
   runId: number;
   ts: string | null;
   model: string | null;
@@ -98,7 +99,7 @@ function rows(db: Db, sql: string, ...args: (string | number)[]): any[] {
 /** Chamadas com o equivalente calculado; `where` é SQL fixo, valores sempre em `args`. */
 function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
   const table = prices();
-  return rows(db, `SELECT run_id, ts, provider, model, input, output, cache_write_short, cache_write_long, cache_read, reasoning, speed, geo FROM usage WHERE ${where}`, ...args).map((r) => {
+  return rows(db, `SELECT id, run_id, ts, provider, model, input, output, cache_write_short, cache_write_long, cache_read, reasoning, speed, geo FROM usage WHERE ${where}`, ...args).map((r) => {
     const tokens: Tokens = {
       input: r.input,
       output: r.output,
@@ -108,8 +109,13 @@ function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
       reasoning: r.reasoning,
     };
     const price = priceCall(table, { provider: r.provider as Provider, model: r.model ?? "", at: new Date(r.ts ?? NaN), tokens, speed: r.speed, geo: r.geo });
-    return { runId: r.run_id, ts: r.ts, model: r.model, tokens, nanoUsd: price.nanoUsd };
+    return { id: r.id, runId: r.run_id, ts: r.ts, model: r.model, tokens, nanoUsd: price.nanoUsd };
   });
+}
+
+/** Cada chamada de um run, com o id da linha, o total de tokens e o equivalente. */
+export function callSpans(db: Db, runId: number): { id: number; ts: string | null; model: string | null; tokens: number | null; nanoUsd: number | null }[] {
+  return calls(db, "run_id = ?", runId).map((c) => ({ id: c.id, ts: c.ts, model: c.model, tokens: metric([c]).tokens.total, nanoUsd: c.nanoUsd }));
 }
 
 type Span = { startedAt: string | null; endedAt: string | null };
