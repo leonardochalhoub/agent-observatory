@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import type { Db } from "./db";
-import { labelOf, repoOf } from "./label";
+import { labelOf, repoOf, requestLine } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
 import { redact } from "./redact";
 import type { Billing, Provider, Source, Tokens } from "./types";
@@ -219,11 +219,8 @@ function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number,
   };
 }
 
-/** A primeira mensagem do usuário; o contexto que o Codex injeta não conta (mesmo recorte de derive.ts). */
-const FIRST_USER = `SELECT e.run_id, e.body, min(coalesce(julianday(e.ts), 0)) FROM event e JOIN run r ON r.id = e.run_id
-  WHERE e.type = 'message' AND e.name = 'user' AND NOT (r.source = 'codex' AND (e.body LIKE '<environment\\_context>%' ESCAPE '\\'
-    OR e.body LIKE '<user\\_instructions>%' ESCAPE '\\' OR e.body LIKE '# AGENTS.md instructions%'))
-  GROUP BY e.run_id`;
+/** Mensagens do usuário por execução, na ordem do instante; a 1ª que tiver um pedido dá o nome. */
+const USER_MESSAGES = `SELECT run_id, body FROM event WHERE type = 'message' AND name = 'user' ORDER BY run_id, julianday(ts), id`;
 /** Execuções com alguma chamada de contexto acima de 200k (mesma soma de `maxContext`). */
 const BIG_CONTEXT = `SELECT DISTINCT run_id FROM usage
   WHERE input + coalesce(cache_read, 0) + coalesce(cache_write_short, 0) + coalesce(cache_write_long, 0) > 200000`;
@@ -244,7 +241,9 @@ export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
   const next = group(rows(db, "SELECT from_id, to_id FROM edge"), (e: any) => e.from_id as number);
   const judgeIds = new Set<number>(rows(db, "SELECT id FROM run WHERE role = 'judge'").map((r) => r.id));
   const big = new Set<number>(rows(db, BIG_CONTEXT).map((r) => r.run_id));
-  const first = new Map<number, string>(rows(db, FIRST_USER).map((r) => [r.run_id, r.body]));
+  const first = new Map<number, string>();
+  for (const m of db.raw.prepare(USER_MESSAGES).iterate() as Iterable<any>)
+    if (!first.has(m.run_id) && requestLine(m.body)) first.set(m.run_id, m.body);
   return runs.map((r) => {
     const reach = new Set<number>([r.id]);
     for (const from of reach) for (const e of next.get(from) ?? []) reach.add(e.to_id);

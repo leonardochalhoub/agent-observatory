@@ -101,10 +101,10 @@ test("no Codex, só o contexto injetado (com sublinhado) é pulado", async () =>
     const id = (db.raw.prepare("SELECT id FROM run WHERE source = 'codex' AND name IS NULL AND title IS NULL LIMIT 1").get() as any).id;
     db.raw.prepare("DELETE FROM event WHERE run_id = ? AND type = 'message'").run(id);
     const add = db.raw.prepare("INSERT INTO event (run_id, ts, type, name, body, src_path, src_line, read_at, key) VALUES (?, ?, 'message', 'user', ?, 'x', 1, 'x', ?)");
-    add.run(id, "2026-12-12T10:00:00Z", "<environment_context>x</environment_context>", "k1");
-    add.run(id, "2026-12-12T10:00:01Z", "<environment-context>y</environment-context>\nPedido com hífen", "k2");
+    add.run(id, "2026-12-12T10:00:00Z", "# AGENTS.md instructions for /x\n\n<INSTRUCTIONS>regras</INSTRUCTIONS>", "k1");
+    add.run(id, "2026-12-12T10:00:01Z", "<environment_context>y</environment_context>\nPedido no mesmo texto", "k2");
     add.run(id, "2026-12-12T10:00:02Z", "Depois", "k3");
-    expect(listRuns(db).find((r) => r.id === id)!.label).toContain("Pedido com hífen");
+    expect(listRuns(db).find((r) => r.id === id)!.label).toContain("Pedido no mesmo texto");
   } finally {
     db.close();
   }

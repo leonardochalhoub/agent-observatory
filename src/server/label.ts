@@ -18,7 +18,7 @@ const usable = (s: string | null | undefined) => {
 };
 
 /** 1ª linha do pedido, sem o que foi injetado em volta dele. */
-function requestLine(message: string): string | null {
+export function requestLine(message: string): string | null {
   // tira os blocos antes de procurar o TASK: um despacho citado dentro deles não é o pedido
   const bare = withoutBlocks(message);
   const at = bare.indexOf(TASK);
@@ -26,7 +26,8 @@ function requestLine(message: string): string | null {
   if (at < 0 && PREAMBLE.test(text)) return null;
   for (const raw of text.split("\n")) {
     const line = raw.trim();
-    if (!line || line.startsWith("<") || line.startsWith("=")) continue;
+    // o cabeçalho que o Codex injeta antes das instruções não é pedido
+    if (!line || line.startsWith("<") || line.startsWith("=") || line.startsWith("# AGENTS.md instructions")) continue;
     const clean = line.replace(/^#+\s*/, "");
     if (clean) return clean;
   }
