@@ -12,6 +12,15 @@ import { openable } from "./Runs";
 const LANE_FIELDS = ["duracao", "usd", "total"];
 const at = (ms: number | null) => dateTime(ms === null ? null : new Date(ms).toISOString());
 
+/**
+ * Nome do juiz a mostrar depois do papel "juiz" (em negrito). Nome vazio ou igual ao papel
+ * ("juiz" / "judge", qualquer caixa, com espaços) não repete: devolve null.
+ */
+export function nomeDoJuiz(name: string | null | undefined): string | null {
+  const first = firstLine(name ?? "").trim();
+  return first === "" || ["juiz", "judge"].includes(first.toLowerCase()) ? null : first;
+}
+
 export function Timeline({ run }: { run: string }) {
   // mesma regra do grafo: só busca a árvore de um id que a lista mostra
   const list = useJson<{ runs: RunSummary[] }>("/api/runs");
@@ -68,7 +77,7 @@ export function Timeline({ run }: { run: string }) {
               <li key={l.id} data-testid="lane" data-external-id={l.externalId}>
                 <div className="one-line">
                   <strong>{l.judge ? "juiz" : firstLine(l.name)}</strong>
-                  {l.judge && ` ${firstLine(l.name)} · tipo: ${l.tipo ?? "não registrado"}`}
+                  {l.judge && `${nomeDoJuiz(l.name) ? ` ${nomeDoJuiz(l.name)}` : ""} · tipo: ${l.tipo ?? "não registrado"}`}
                   {` · ${STATUS[nodes.get(l.id)!.status]}`}
                   {l.inferred && " (inferido)"}
                   {l.noStart && " · sem início registrado"}

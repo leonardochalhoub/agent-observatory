@@ -6,7 +6,7 @@ import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
 import { temperature } from "@/lib/temperature";
 import type { RunSummary, runTree } from "@/server/metrics";
 import type { Source } from "@/server/types";
-import { AgentCard, useAgentCard, withSubtree } from "./AgentCard";
+import { AgentCard, PapelLinhas, useAgentCard, withSubtree } from "./AgentCard";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
 import { Num } from "./Provenance";
@@ -15,7 +15,6 @@ import { Spans } from "./Spans";
 
 const NONE = "não registrado";
 const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
-const ROLE: Record<string, string> = { judge: "juiz", supervisor: "supervisor", executor: "worker" };
 const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `custo ${NONE}` : usd(m.nanoUsd, m.missing));
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -49,7 +48,7 @@ function build(tree: ReturnType<typeof runTree>) {
     );
   const card = (n: (typeof nodes)[number], face = false) => (
     <>
-      <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
+      <PapelLinhas node={n} />
       <div className="one-line">{firstLine(fullName(n))}</div>
       <div>estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
       <div>modelo: {n.model ?? NONE}</div>
@@ -107,7 +106,8 @@ function build(tree: ReturnType<typeof runTree>) {
         </div>
       ),
     },
-    ...(compact && n.layer === 0 && { style: { width: COMPACT_W, padding: 4, lineHeight: 1.3 } }),
+    // papel e especialista deixam o cartão mais alto (a fileira de baixo está a ROW = 260 px): margem e entrelinha mais justas
+    style: { padding: 4, lineHeight: 1.3, ...(compact && n.layer === 0 && { width: COMPACT_W }) },
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
   const external = new Map(nodes.map((n) => [n.id, n.externalId]));

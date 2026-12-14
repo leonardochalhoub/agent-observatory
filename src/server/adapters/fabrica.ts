@@ -72,13 +72,15 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
     const span = { startedAt, v1StartedAt, endedAt: at, outcome } as const;
     const judge = text(r.judge);
     const evidence = `factory/runs.jsonl linha ${ctx.line}`;
+    // o medidor declara os agentes desta tentativa: vão para supervisor, executor e juiz
+    const agentes = Array.isArray(r.agentes) ? { declarado: r.agentes as unknown[] } : {};
     const out: Row[] = [
-      run(task, "supervisor", { ...span, name: "supervisor" }),
-      run(task, "executor", { ...span, name: text(r.executor) ?? "executor" }, n),
+      run(task, "supervisor", { ...span, name: "supervisor", ...agentes }),
+      run(task, "executor", { ...span, name: text(r.executor) ?? "executor", ...agentes }, n),
       { kind: "edge", from: id(task, "supervisor"), to: id(task, "executor", n), edge: "spawn", evidence, inferred: false },
     ];
     if (judge) {
-      out.push(run(task, "judge", { ...span, name: judge }, n));
+      out.push(run(task, "judge", { ...span, name: judge, ...agentes }, n));
       out.push({
         kind: "judgment",
         runExternalId: id(task, "judge", n),

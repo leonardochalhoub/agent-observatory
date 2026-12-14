@@ -2,6 +2,7 @@
 import type { OrcaState } from "./adapters/orca";
 import type { Config } from "./config";
 import type { Db } from "./db";
+import { deriveAgentes } from "./papel";
 import { redact } from "./redact";
 import { startedDuring } from "./shell";
 
@@ -240,6 +241,8 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
     WHERE kind = 'subagent' AND observed_billing IS NULL`);
   const override = db.raw.prepare("UPDATE run SET billing = ? WHERE project = ?");
   for (const [project, mode] of Object.entries(config.billing_override)) override.run(mode, redact(project)); // o projeto no banco é o redigido
+  // depois de papel de Orca e de juiz: eles são fontes do papel
+  deriveAgentes(db);
 }
 
 type Link = (from: Run, to: Run, kind: "spawn" | "handoff" | "participated", origin: string, evidence: string, inferred?: boolean, gone?: boolean) => void;

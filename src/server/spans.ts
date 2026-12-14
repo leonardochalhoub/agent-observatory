@@ -21,6 +21,20 @@ export interface Span {
   temperature?: number | null;
 }
 
+const PURPOSE = new Map([
+  ["compact", "compactação"],
+  ["recap", "recap"],
+  ["side_question", "side_question"],
+]);
+
+/** Nome do passo de modelo: o modelo e, na chamada do registro, a finalidade; tipo desconhecido vai cru e marcado. */
+function modelName(c: { model: string | null; purpose: string | null }): string {
+  const model = c.model ? redact(c.model) : "modelo não registrado";
+  if (c.purpose === null) return model;
+  const label = PURPOSE.get(c.purpose);
+  return label ? `${model} · ${label}` : `${model} · ${redact(c.purpose)} · tipo não reconhecido`;
+}
+
 /** Só com os dois instantes e fim não antes do início. */
 function between(a: string | null, b: string | null | undefined): number | null {
   const ms = a && b ? Date.parse(b) - Date.parse(a) : NaN;
@@ -85,7 +99,7 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
       const at = c.ts ? Date.parse(c.ts) : NaN;
       const prev = lastBefore(times, at);
       const durationMs = prev === undefined ? null : at - prev;
-      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: c.model ? redact(c.model) : "modelo não registrado", startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true };
+      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: modelName(c), startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true };
       items.push({ at: c.ts, add: () => void out.push(span) });
     }
     const point = (id: string, kind: Span["kind"], ts: string | null, name: string) => {

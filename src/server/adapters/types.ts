@@ -26,8 +26,24 @@ export type Row =
       /** null limpa o resultado anterior */
       outcome?: "done" | "failed" | null;
       inferred?: boolean;
+      /** agentes que o medidor declara (`agentes` de factory/runs.jsonl); ausente = a linha não traz */
+      declarado?: unknown[];
     }
-  | { kind: "usage"; runExternalId: string; callId: string; provider: Provider; model: string | null; at: string | null; tokens: Tokens; speed?: string | null; geo?: string | null }
+  | {
+      kind: "usage";
+      runExternalId: string;
+      callId: string;
+      /** requestId da API: liga a linha do transcript à do registro model-calls */
+      requestId?: string | null;
+      /** finalidade da chamada do registro (attachment.source cru); null no transcript */
+      purpose?: string | null;
+      provider: Provider;
+      model: string | null;
+      at: string | null;
+      tokens: Tokens;
+      speed?: string | null;
+      geo?: string | null;
+    }
   | { kind: "event"; runExternalId: string; type: string; name?: string | null; body: string; at?: string | null; key: string; ref?: string | null; error?: boolean }
   | { kind: "decision"; runExternalId: string; who: string; what: string; why: string | null; evidenceRef: string; at: string | null; taskId: string; line?: number }
   | { kind: "edge"; from: string; to: string; edge: "spawn" | "participated"; evidence: string; inferred: boolean }
