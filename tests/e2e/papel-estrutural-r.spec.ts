@@ -38,6 +38,6 @@ test("aba Tabela: coluna Papel com o papel estrutural e coluna Especialista", as
   await expect(page.getByTestId("linha-agente")).toHaveCount(4);
   const papeis = await page.locator('td[data-coluna="papel"]').allTextContents();
   expect([...papeis].sort()).toEqual(["sub-worker", "supervisor", "worker", "worker"]);
-  await expect(page.locator("thead th").nth(1)).toHaveText("Especialista");
+  await expect(page.locator("thead th").nth(2)).toHaveText("Especialista");
   await expect(page.locator('td[data-coluna="especialista"]')).toHaveCount(4);
 });
