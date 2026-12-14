@@ -35,6 +35,10 @@ execution_backend: claude
 tests:
   paths:
     - tests/unit/custo-compactacao.spec.ts
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T16:12:17Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:245d5c496e0868b113a5dd64b9583da1734fe13a08c3a841d23b0597e9ab4380
 ---
 
 Papel: worker | agentspec:python:python-developer (TypeScript neste repositório); leia a definição dele e atue como tal.
