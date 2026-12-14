@@ -1,0 +1,5 @@
+{"inputs":"juiz codex, uma sessão codex no worktree /r/orca/workspaces/repo/x dentro da janela, sem task_id","expectations":"casa, inferida"}
+{"inputs":"sessão com o task_id da linha (sufixo de pid do loop)","expectations":"casa, não inferida"}
+{"inputs":"duas sessões possíveis","expectations":"não registrado: mais de uma sessão possível"}
+{"inputs":"mesma sessão serviria a dois julgamentos","expectations":"nenhum dos dois casa"}
+{"inputs":"outro diretório, outra janela, outro task_id, sessão sem uso ou motor gemini","expectations":"não registrado com o motivo"}
