@@ -31,15 +31,11 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T11:59:15Z
-accepted: true
-accepted_by: converge-loop
-accepted_at: 2026-12-14T12:00:23Z
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:088fc307ec693684f0032bf59a8d489578e6bf8e523bfddf5e78e5edf08983ad
-accepted_tier: 1
-accepted_attempt_id: 8c19132e-82bd-4325-a3f0-f23bac9e48b2
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:088fc307ec693684f0032bf59a8d489578e6bf8e523bfddf5e78e5edf08983ad
-acceptance_record_digest: sha256:5b5f4a664be7a398bfc9c2d649f25514f760336261f231d5c9a95cba29d40066
 ---
 
 # "Trava de contexto só avisa, ciclo 2: aviso de 200k em toda chamada"
