@@ -1,6 +1,6 @@
 import { expect, node, test } from "./app";
 
-test("nó do juiz mostra o julgamento; Juízes em linha separada do total", async ({ page, start }) => {
+test("nó do juiz mostra o julgamento; sem total repetido", async ({ page, start }) => {
   const app = await start();
   const { runs } = await app.json("/api/runs");
   let found: any;
@@ -18,8 +18,9 @@ test("nó do juiz mostra o julgamento; Juízes em linha separada do total", asyn
   await expect(card).toContainText(/início: \d{2}\/\d{2}/);
   await expect(card).toContainText(/duração: \d/);
   await expect(card).toContainText("tipo: não registrado");
-  await expect(page.getByTestId("graph-total")).toContainText("Total");
-  await expect(page.getByTestId("graph-judges")).toContainText(`Juízes (${judges.length}): custo não registrado`);
+  // juízes sem chamada: total e soma dos juízes repetiriam o que os cartões já dizem
+  await expect(page.getByTestId("graph-total")).toHaveCount(0);
+  await expect(page.getByTestId("graph-judges")).toHaveCount(0);
   // o cartão do juiz, mais alto, não cobre o do supervisor
   const a = (await card.boundingBox())!;
   const b = (await node(page, found.r.externalId).boundingBox())!;
@@ -29,7 +30,32 @@ test("nó do juiz mostra o julgamento; Juízes em linha separada do total", asyn
 test("sem juiz chamado não há nó nem linha de juízes", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  await expect(page.getByTestId("graph-total")).toContainText("Total");
+  await expect(page.getByTestId("graph-total")).toHaveCount(0);
   await expect(page.getByTestId("graph-judges")).toHaveCount(0);
   await expect(page.getByTestId("graph").getByText("veredito:")).toHaveCount(0);
+});
+
+test("custo dos juízes só aparece se não repetir o cartão de um juiz", async ({ page, start }) => {
+  const app = await start();
+  const { runs } = await app.json("/api/runs");
+  let id = 0;
+  for (const r of runs.filter((r: any) => r.source === "fabrica" && r.role === "supervisor")) {
+    const tree = await app.json(`/api/runs/${r.id}/tree`);
+    if (tree.nodes.some((n: any) => n.role === "judge")) { id = r.id; break; }
+  }
+  let onCard = false;
+  await page.route(`**/api/runs/${id}/tree`, async (route) => {
+    const tree = await (await route.fetch()).json();
+    tree.judges = { ...tree.judges, nanoUsd: 5e9, missing: 0 };
+    tree.total = { ...tree.total, nanoUsd: 12e9, missing: 0 };
+    if (onCard) tree.nodes.find((n: any) => n.role === "judge").own = tree.judges;
+    await route.fulfill({ json: tree });
+  });
+  await page.goto(app.url(`/?run=${id}`));
+  await expect(page.getByTestId("graph-judges")).toHaveText("Custo dos juízes: ≈ US$ 5,00");
+  await expect(page.getByTestId("graph-total")).toHaveText("Total (com juízes): ≈ US$ 12,00");
+  onCard = true;
+  await page.reload();
+  await expect(page.getByTestId("graph-total")).toBeVisible();
+  await expect(page.getByTestId("graph-judges")).toHaveCount(0);
 });

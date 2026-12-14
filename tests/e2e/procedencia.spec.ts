@@ -480,7 +480,17 @@ for (const run of ["solo-main", "codex-main"] as const) {
       await expect(page.getByTestId("run-item").first()).toBeVisible();
     };
     await walk(page, gold, "lista", list, all, 0, solo(true));
-    await nothingOutside(page, "lista", gold);
+    // exec-lista: o dono pediu contagem e selos na lista; dinheiro e tokens continuam proibidos ali
+    const listed = (await app.json("/api/runs")).runs.find((r: any) => r.id === app.runId(run));
+    const item = page.getByTestId("run-item");
+    await expect(item).toHaveCount(1);
+    await expect(page.getByTestId("run-count")).toHaveText("1 execuções");
+    expect(await item.locator(".badge").allInnerTexts()).toEqual([
+      ...(listed.workers ? [`${listed.workers} ${listed.workers === 1 ? "worker" : "workers"}`] : []),
+      ...(listed.judges ? [`${listed.judges} ${listed.judges === 1 ? "juiz" : "juízes"}`] : []),
+      ...(listed.over200k ? [`${listed.over200k} acima de 200k`] : []),
+    ]);
+    await expect(page.locator("main")).not.toContainText(/US\$|tokens|chamadas/);
 
     const graph = () => openRun(page, app, run);
     // toda métrica da tela, também as do cabeçalho da execução
