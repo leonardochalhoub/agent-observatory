@@ -149,8 +149,9 @@ export async function openRun(page: Page, app: App, root: string) {
 }
 
 export async function openCard(page: Page, target: Locator) {
-  await page.keyboard.press("Escape");
+  // o ponteiro sai do grafo antes do Esc: com ele parado num nó, o cartão reabre depois do Esc e nada mais o fecha
   await page.mouse.move(0, 0);
+  await page.keyboard.press("Escape");
   await expect(page.getByTestId("agent-card")).toBeHidden();
   await target.hover();
   const card = page.getByTestId("agent-card");

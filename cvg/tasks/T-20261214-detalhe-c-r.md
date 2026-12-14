@@ -12,6 +12,7 @@ depends_on: [T-20261214-detalhe-b-c2]
 supersedes: T-20261214-detalhe-c
 
 touches_paths:
+  - tests/e2e/app.ts
   - src/components/Detail.tsx
   - src/server/detail.ts
   - src/app/api/runs/[id]/agentes/[agente]/route.ts
@@ -121,8 +122,8 @@ Os testes estão em `tests/unit/detalhe-c.spec.ts` (servidor) e `tests/e2e/detal
 
 ## Ciclo anterior
 
-- causa: detalhe-c estacionada: `cartao-c.spec.ts:27` vermelho no e2e completo da folha (2/2), verde na base (1/1)
-- correcao: ponto de partida atualizado com o painel-v1 (PR 59) e e2e completo 3x na base e 3x na folha; sem código novo
+- causa: corrida do apoio e2e `openCard` (também na base: 8/30 sob carga): Esc antes de tirar o mouse do nó deixava o cartão reaberto
+- correcao: ponto de partida atualizado com o painel-v1 (PR 59) ; `openCard` tira o ponteiro antes do Esc (30/30 sob carga); sem código de produto novo
 - skill: fabrica-licoes (comparar conjuntos de vermelhos com a mesma base atual)
 
 ---
