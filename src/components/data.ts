@@ -3,6 +3,8 @@ import { createElement, useEffect, useId, useState, useSyncExternalStore } from 
 
 const RETRY_MS = 2000;
 const TIMEOUT_MS = 10_000;
+// o servidor manda heartbeat a cada 15 s: 35 s sem nada é conexão morta
+const VIGIA_MS = 35_000;
 
 /** Tudo de uma busca montada. `version` é o último aviso ao vivo recebido; `waiting`, pedido ou nova tentativa pendente; `revision` sobe quando a resposta muda. */
 type Search = { url: string; data: unknown; revision: number; failed: boolean; waiting: boolean; version: number; run: () => void };
@@ -42,6 +44,8 @@ let fonte: EventSource | null = null;
 let pausa: ReturnType<typeof setTimeout> | undefined;
 let tentativa = 0;
 let caiu = false;
+let vigia: ReturnType<typeof setTimeout> | undefined;
+let ultimoAviso: string | null = null;
 
 const mudaEstado = (parcial: Partial<typeof estado>) => {
   estado = { ...estado, ...parcial };
@@ -91,10 +95,31 @@ function avisaTodos() {
   assinantes.forEach((a) => a.sobe());
 }
 
+/** Qualquer sinal da conexão (abertura, aviso, heartbeat) zera o relógio de silêncio. */
+function rearma(s: EventSource) {
+  clearTimeout(vigia);
+  vigia = setTimeout(() => cai(s), VIGIA_MS);
+}
+
+/** Queda do navegador e vigia estourado fazem o mesmo: fecha e refaz com espera crescente. Conexão velha não faz nada. */
+function cai(s: EventSource) {
+  if (fonte !== s) return;
+  clearTimeout(vigia);
+  // o EventSource reconectaria sozinho com espera fixa: fecha e refaz com a espera crescente
+  s.close();
+  fonte = null;
+  caiu = true;
+  mudaEstado({ conectado: false });
+  pausa = setTimeout(abre, esperaDe(tentativa++));
+}
+
 function abre() {
   const s = new EventSource("/api/stream");
   fonte = s;
+  rearma(s);
   s.addEventListener("open", () => {
+    if (fonte !== s) return;
+    rearma(s);
     tentativa = 0;
     mudaEstado({ conectado: true });
     if (caiu) {
@@ -102,15 +127,21 @@ function abre() {
       avisaTodos();
     }
   });
-  s.addEventListener("change", (e) => avisa(runIdsDe((e as MessageEvent).data)));
-  // o EventSource reconectaria sozinho com espera fixa: fecha e refaz com a espera crescente
-  s.addEventListener("error", () => {
-    s.close();
-    fonte = null;
-    caiu = true;
-    mudaEstado({ conectado: false });
-    pausa = setTimeout(abre, esperaDe(tentativa++));
+  s.addEventListener("change", (e) => {
+    if (fonte !== s) return;
+    rearma(s);
+    const dados = (e as MessageEvent).data;
+    // aviso repetido (mesmo texto do último) não entra de novo
+    if (dados === ultimoAviso) return;
+    ultimoAviso = dados;
+    avisa(runIdsDe(dados));
   });
+  // heartbeat do servidor: só zera o relógio, não é dado novo
+  s.addEventListener("vivo", () => {
+    if (fonte !== s) return;
+    rearma(s);
+  });
+  s.addEventListener("error", () => cai(s));
 }
 
 function liga() {
@@ -121,15 +152,22 @@ function liga() {
 function desliga() {
   document.removeEventListener("visibilitychange", avisaTodos);
   clearTimeout(pausa);
+  clearTimeout(vigia);
   fonte?.close();
   fonte = null;
   caiu = false;
   tentativa = 0;
+  ultimoAviso = null;
   mudaEstado({ conectado: false, ultimoMs: null });
 }
 
+/** Estado da conexão ao vivo, sem assinar. */
+export function estadoAoVivo(): { conectado: boolean; ultimoMs: number | null } {
+  return estado;
+}
+
 /** A conexão abre com o primeiro assinante e fecha com o último. */
-function assina(a: Assinante): () => void {
+export function assina(a: Assinante): () => void {
   if (assinantes.size === 0) liga();
   assinantes.add(a);
   return () => {

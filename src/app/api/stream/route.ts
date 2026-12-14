@@ -9,7 +9,8 @@ export function GET(request: Request) {
     start(controller) {
       const send = (text: string) => controller.enqueue(encoder.encode(text));
       const listener = (runIds: number[]) => send(`event: change\ndata: ${JSON.stringify({ ts: new Date().toISOString(), runIds })}\n\n`);
-      const beat = setInterval(() => send(": vivo\n\n"), 15_000);
+      // comentário SSE não chega ao JavaScript do navegador: o heartbeat é um evento `vivo`
+      const beat = setInterval(() => send("event: vivo\ndata: 1\n\n"), 15_000);
       stop = () => {
         clearInterval(beat);
         listeners.delete(listener);
