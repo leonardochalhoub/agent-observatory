@@ -1,10 +1,10 @@
 "use client";
 import { Capped } from "./Capped";
 import { useEffect, useRef, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { finops, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
-import { dateTime, LABELS, value } from "./format";
+import { dateTime, int, LABELS, value } from "./format";
 import { Num, type Source } from "./Provenance";
 
 type Result = ReturnType<typeof finops>;
@@ -69,8 +69,40 @@ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]
   return <Capped items={rows} render={table} />;
 }
 
-function Chart({ title, rows, series, label }: { title: string; rows: Row[]; series: (readonly [string, string])[]; label: (k: string) => string }) {
-  const data = rows.map((r) => ({ label: label(r.key), ...Object.fromEntries(series.map(([f]) => [f, chartNumber(r.metric, f)])) }));
+function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row[]; series: (readonly [string, string])[]; label: (k: string) => string; onDay: (day: string) => void }) {
+  const [off, setOff] = useState<string[]>([]);
+  const on = series.filter(([f]) => !off.includes(f));
+  const data = rows.map((r) => ({ label: label(r.key), metric: r.metric, ...Object.fromEntries(on.map(([f]) => [f, chartNumber(r.metric, f)])) }));
+  const tooltip = ({ active, payload }: { active?: boolean; payload?: readonly { payload?: { label: string; metric: Metric } }[] }) => {
+    const row = payload?.[0]?.payload;
+    if (!active || !row) return null;
+    // sem chamada não é "sem dado": o dia tem uma linha só
+    if (row.metric.calls === 0) return <div className="chart-tip">{row.label} · nenhuma execução · US$ 0,00</div>;
+    const known = on.map(([f]) => chartNumber(row.metric, f)).filter((n) => n !== null);
+    const missing = series.some(([f]) => f === "usd") ? row.metric.missing : 0;
+    return (
+      <div className="chart-tip">
+        <strong>{row.label}</strong>
+        <ul className="legend">
+          {on.map(([f, color]) => (
+            <li key={f}>
+              <span style={{ background: color }} aria-hidden="true" /> {LABELS[f]}: {value(row.metric, f)}
+            </li>
+          ))}
+          {/* só o gráfico de tokens tem 2 ou mais séries: o total é sempre inteiro */}
+          {on.length > 1 && <li>Total: {int(known.length ? known.reduce((sum, n) => sum + n, 0) : null)}</li>}
+          {missing > 0 && <li>{int(missing)} {missing === 1 ? "chamada" : "chamadas"} sem custo calculado</li>}
+        </ul>
+      </div>
+    );
+  };
+  // o alvo é a faixa do dia. Sai da posição do clique: o índice do onClick do Recharts é o do hover, que só chega no quadro seguinte
+  const pick = (e: React.MouseEvent) => {
+    const area = e.currentTarget.querySelector(".recharts-cartesian-grid")?.getBoundingClientRect();
+    if (!area || e.clientX < area.left || e.clientX >= area.right || e.clientY < area.top || e.clientY > area.bottom) return;
+    const row = rows[Math.floor(((e.clientX - area.left) / area.width) * rows.length)];
+    if (row) onDay(row.key.slice(0, 10)); // baldes de hora trazem "T" na chave
+  };
   // o Recharts põe um <title> vazio em cada SVG; o gráfico não tem balão nem título (os valores estão na tabela)
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -86,20 +118,30 @@ function Chart({ title, rows, series, label }: { title: string; rows: Row[]; ser
       <ul className="legend">
         {series.map(([f, color]) => (
           <li key={f}>
-            <span style={{ background: color }} aria-hidden="true" /> {LABELS[f]}
+            <button type="button" aria-pressed={!off.includes(f)} onClick={() => setOff(off.includes(f) ? off.filter((x) => x !== f) : [...off, f])}>
+              <span style={{ background: color }} aria-hidden="true" /> {LABELS[f]}
+            </button>
           </li>
         ))}
       </ul>
-      <ResponsiveContainer width="100%" height={220}>
-        <BarChart data={data} accessibilityLayer={false}>
-          <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="label" tick={{ fill: "var(--fg)", fontSize: 11 }} />
-          <YAxis width={90} domain={[0, "auto"]} tickFormatter={tickLabel} tick={{ fill: "var(--fg)", fontSize: 11 }} />
-          {series.map(([f, color]) => (
-            <Bar key={f} dataKey={f} stackId="a" fill={color} isAnimationActive={false} />
-          ))}
-        </BarChart>
-      </ResponsiveContainer>
+      {on.length === 0 ? (
+        <p role="status">Nenhuma série ligada</p>
+      ) : (
+        <div onClick={pick} style={{ cursor: "pointer" }}>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={data} accessibilityLayer={false}>
+              <CartesianGrid stroke="var(--border)" vertical={false} />
+              <XAxis dataKey="label" tick={{ fill: "var(--fg)", fontSize: 11 }} />
+              <YAxis width={90} domain={[0, "auto"]} tickFormatter={tickLabel} tick={{ fill: "var(--fg)", fontSize: 11 }} />
+              {/* sem filterNull={false} o dia sem dado perde o payload e o tooltip some */}
+              <Tooltip content={tooltip} filterNull={false} isAnimationActive={false} />
+              {on.map(([f, color]) => (
+                <Bar key={f} dataKey={f} name={LABELS[f]} stackId="a" fill={color} isAnimationActive={false} />
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </div>
   );
 }
@@ -249,12 +291,12 @@ export function Finops() {
             </div>
           </dl>
           <section>
-            <Chart title="Tokens por intervalo" rows={data.buckets} series={[...SERIES]} label={when} />
-            <Rows head="Quando" rows={data.buckets} fields={["input", "output", "cache_write", "cache_read"]} label={when} source={(k) => src({ bucket: k })} />
+            <Chart title="Equivalente em API (estimativa) por intervalo" rows={data.buckets} series={[["usd", "#2a78d6"]]} label={when} onDay={(d) => custom({ from: d, to: d })} />
+            <Rows head="Quando" rows={data.buckets} fields={["usd"]} label={when} source={(k) => src({ bucket: k })} />
           </section>
           <section>
-            <Chart title="Equivalente em API (estimativa) por intervalo" rows={data.buckets} series={[["usd", "#2a78d6"]]} label={when} />
-            <Rows head="Quando" rows={data.buckets} fields={["usd"]} label={when} source={(k) => src({ bucket: k })} />
+            <Chart title="Tokens por intervalo" rows={data.buckets} series={[...SERIES]} label={when} onDay={(d) => custom({ from: d, to: d })} />
+            <Rows head="Quando" rows={data.buckets} fields={["input", "output", "cache_write", "cache_read"]} label={when} source={(k) => src({ bucket: k })} />
           </section>
           {tables.map(([title, head, rows, param, label]) => (
             <section key={param}>
