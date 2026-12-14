@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-14T09:06:43Z",
+  "accepted_by": "converge-loop",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "656519fa-9b6e-4dc4-a61e-4728f3fae03c",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:3d55b67a18b1a002021051f8a20fbb10186a59cba83df42c69c6c75831e3ef94",
+    "base_commit": "d0a6d801f2ce24d563926786d48a6d7b5653996e",
+    "task_id": "T-20261214-detalhe-a",
+    "task_revision_digest": "sha256:7d6b45a52ddb1a934f41d130c7ff56a8f8983048b5c00a137c0f3b855b2c9398"
+  }
+}
