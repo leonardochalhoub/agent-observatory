@@ -241,3 +241,12 @@ Lições em `factory/LESSONS.md`.
 - Os e2e antigos que falham (`grafo.spec`, `layout.spec`, `tema.spec`) são fechados pela folha **13 (e2e-verde)** do TASKPLAN.
 - Falta das folhas 03-05: nó "chamador não encontrado", executor do `cvg loop` (04), ledger da `fabrica` (05), casar nó do ledger com a sessão.
 - Feito direto, sem Task-Spec assinado nem `cvg loop` (contexto do worker); juiz codex UPHELD no diff.
+
+---
+
+# Passagem: PR 12 regularizado (retroativo, 2026-12-14)
+
+- O PR 12 entrou sem Task-Spec assinado, loop nem medidor. `T-20261214-juiz-retro` foi assinado depois sobre o mesmo diff; codex UPHELD e aceite tier 1 (base `ee7c4aa`, branch `retro-juiz-2`).
+- Defeito achado e corrigido com teste: parecer repetido com veredito oposto ligava os dois juízes.
+- Merge de folha agora é por `folha.py merge <pr>`, que cobra spec aceito e linha no medidor.
+- Gaps do juiz (cobertura, não defeito): tipo `spawn` e rótulo "ligação: inferida" sem teste explícito; várias respostas do assistente no mesmo juiz.
