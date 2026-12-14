@@ -36,11 +36,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T03:52:41Z
-accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T03:54:18Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:2f702c30eba12d68032f08ec23a0bc6b10e56c181b3b27d6637b3eaae092e063
+accepted_tier: 1
+accepted_attempt_id: 4ebbb922-a0e9-434f-becd-379e75fe7f1a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2f702c30eba12d68032f08ec23a0bc6b10e56c181b3b27d6637b3eaae092e063
+acceptance_record_digest: sha256:b3fb0069b92540b855baa2030d723b4f12f9dabc057a9c11b1596bf830e44da6
 ---
 
 # "Lista de execuções legível"
