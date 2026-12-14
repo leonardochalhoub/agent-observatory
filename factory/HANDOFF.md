@@ -1,3 +1,13 @@
+# Passagem: juiz-sessoes NÃO aceita, teto de 4 reprovações do codex (2026-12-13)
+
+- Branch `juiz-sessoes` (enviado), sem PR nem merge. Spec `cvg/tasks/T-20261213-juiz-sessoes.md`, assinado em `b9fe967`. Testes da folha e typecheck ok.
+- ABERTO: em `src/server/sessions.ts`, sessão do motor na janela e no diretório, mas com outro task_id, sai com o motivo "nenhuma sessão...". Correção proposta: motivo próprio ("sessão na janela é de outra tarefa"), com teste.
+- Depois: `cvg verify --judge codex --base b9fe967`, `taskspec handoff` em `b9fe967` (worktree), `taskspec accept --stamp --handoff`, PR para painel-v1.
+- Gaps: effort não é ingerido; a linha "Juízes (M)" continua sem somar o custo das sessões casadas.
+- Lição: decidir a regra de diretório/worktree e a lista de motivos no spec antes do 1º passe.
+
+---
+
 # Passagem: juiz-tela ACEITA (codex UPHELD na 3a, tier 1, 2026-12-13)
 
 - Nó do juiz mostra veredito, passes, início, duração e tipo; total com linha "Juízes (M)" (`tree.judges`). e2e da folha 6/6, vitest 93.
