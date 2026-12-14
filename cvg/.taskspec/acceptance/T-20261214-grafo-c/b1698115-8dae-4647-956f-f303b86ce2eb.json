@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-14T08:35:56Z",
+  "accepted_by": "converge-loop",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "b1698115-8dae-4647-956f-f303b86ce2eb",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:4c38bea65a69d84a59d17be632083b139eaa194dcb270958c1c03b938b8b0b87",
+    "base_commit": "cf9204586cf28756a29f823cab33e6882ef05166",
+    "task_id": "T-20261214-grafo-c",
+    "task_revision_digest": "sha256:09063a9c64e897f4df0dcb4baf5d3baf433e3cca920b85b7d603dabfe8721f97"
+  }
+}
