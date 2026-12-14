@@ -31,11 +31,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T12:46:28Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T12:49:27Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:aee9018adf2cba4366bedd0ababa587eadfdb24a2ded1b6a0ec9e7b9987620f3
+accepted_tier: 1
+accepted_attempt_id: 39e8139a-76bd-4fc1-82b9-0c6aee1493eb
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:aee9018adf2cba4366bedd0ababa587eadfdb24a2ded1b6a0ec9e7b9987620f3
+acceptance_record_digest: sha256:e5a504f281072f9caacb3ae92659c2a5dd81977871ceacf2b80d57e766f072fa
 ---
 
 # "Teste do aviso de 200k no README e frase do README corrigida"

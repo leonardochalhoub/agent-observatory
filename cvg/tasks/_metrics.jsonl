@@ -8,3 +8,4 @@
 {"acceptance_record_digest":"sha256:5463d2302e474a9ea21e3a43c2d7d4a9d5f8d8af5ae9d3d75f1aad32f3ac05fe","acceptance_tier":1,"attempt_id":"0efaa4dc-fe31-4677-bf33-246c8bc61a64","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261214-trava-so-aviso-c2","ts":"2026-12-14T12:00:54Z"}
 {"schema_version":1,"ts":"2026-12-14T12:41:17Z","task":"T-20261214-trava-aviso-seguir","event":"created","author":"leochalhoub","source":"(none)","effort":"XS","agent":"any"}
 {"schema_version":1,"ts":"2026-12-14T12:45:44Z","task":"T-20261214-trava-aviso-seguir-c2","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
+{"acceptance_record_digest":"sha256:e5a504f281072f9caacb3ae92659c2a5dd81977871ceacf2b80d57e766f072fa","acceptance_tier":1,"attempt_id":"39e8139a-76bd-4fc1-82b9-0c6aee1493eb","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261214-trava-aviso-seguir-c2","ts":"2026-12-14T12:49:27Z"}
