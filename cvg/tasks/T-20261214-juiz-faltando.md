@@ -16,7 +16,7 @@ touches_paths:
 creates_paths: []
 source_note: "Pedido do dono em 2026-12-14: na execução vista faltou o juiz."
 created: 2026-12-14T11:22:21Z
-signed_off: false
+signed_off: true
 accepted: false
 evidence_refs: []
 tags: [v1]
@@ -30,6 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T11:29:06Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ef085e92e33ffa92f60bfbbd2944d1541e90c955559b59d172b8f4b609466de1
 ---
 
 # "Juiz do cvg loop ligado a quem o chamou, pelo registro"
