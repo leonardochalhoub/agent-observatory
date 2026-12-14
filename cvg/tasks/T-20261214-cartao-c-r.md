@@ -31,12 +31,12 @@ tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-14T12:45:24Z
+signed_off_at: 2026-12-14T12:51:58Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:387d1435e4ba642133e4ca742893ed7cbccb3df68b6d678a6baecbe75d5d3848
+signed_off_sig: hmac-sha256-v3:705d1b9b:ee9a809c03e1a72cbccb4dc3e2e8e3e14361247188088d7cf77c3869d1636279
 ---
 
 # "Valor com os filhos como métrica do nó e do cartão"
@@ -75,9 +75,9 @@ quando o agente não tem filhos, não mostre coluna "com os filhos"
 
 ## Behavior
 
-- **B-1** [pedido: "com os filhos" como métrica no nó e no cartão] — em agente com filhos, que não é juiz, o valor com os filhos do nó fica em `node-subtree-usd`, num `data-metric` com `data-field="usd"` cuja fonte são as linhas do agente e de todos os descendentes somados (juízes fora, como já é o valor).
-- **B-2** [pedido: "valor "com os filhos" como métrica do cartão"] — o cartão do mesmo agente tem a coluna `card-subtree`, título "Com os filhos", com os mesmos campos de `card-own`, cada um com fonte no mesmo recorte; "fim" diz "em andamento" se algum agente do recorte está em andamento.
-- **B-3** [pedido: "quando o agente não tem filhos, não mostre coluna "com os filhos""] — agente sem filhos não tem `card-subtree`, nem `node-subtree-usd`, nem o texto "com os filhos"; juiz também não tem, mesmo com filho não-juiz e em qualquer `layer`, no nó, no fallback sem fonte e no resumo.
+- **B-1** [pedido: "como métrica no nó e no cartão"] — em agente com filhos, que não é juiz, o valor com os filhos do nó fica em `node-subtree-usd`, num `data-metric` com `data-field="usd"` cuja fonte são as linhas do agente e de todos os descendentes somados (juízes fora, como já é o valor).
+- **B-2** [pedido: "como métrica do cartão"] — o cartão do mesmo agente tem a coluna `card-subtree`, título "Com os filhos", com os mesmos campos de `card-own`, cada um com fonte no mesmo recorte; "fim" diz "em andamento" se algum agente do recorte está em andamento.
+- **B-3** [pedido: "não mostre coluna"] — agente sem filhos não tem `card-subtree`, nem `node-subtree-usd`, nem o texto "com os filhos"; juiz também não tem, mesmo com filho não-juiz e em qualquer `layer`, no nó, no fallback sem fonte e no resumo.
 
 ---
 
