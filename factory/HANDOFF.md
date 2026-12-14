@@ -1,3 +1,12 @@
+# Passagem: juiz-faltando-r ACEITA (codex UPHELD, tier 1, 2026-12-14)
+
+- Banco real (cópia da prévia), juízes Codex ligados: cvg-wt 115/151, cvg-judge 327/381, outra pasta 29/38. Sem prova: 36 + 54 + 9, ficam sem ligar.
+- Exemplo do dono: sessões 809 e 811 ligam ao worker 173 pela pasta, provada.
+- juiz-faltando e -c2 ficam no branch `juiz-faltando` (registro, não mergeado): c2 parou porque o teste não estava em `touches_paths`.
+- Regra: `touches_paths` leva os arquivos de teste da folha; regra nova pede grep em `factory/golden/` antes de assinar.
+
+---
+
 # Passagem: cartao-agente ACEITA (codex UPHELD, tier 1, 2026-12-13)
 
 - Aceite no commit do código `20d11fc`, em background, com `TMPDIR` curto (longo derruba `reconcile` do tsx no vitest, causa inferida). PR para painel-v1.
