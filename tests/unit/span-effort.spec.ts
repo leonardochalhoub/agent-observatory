@@ -9,7 +9,7 @@ import { config, tmp, writeLines } from "./helpers";
 
 const at = (s: number) => new Date(Date.UTC(2026, 11, 13, 10, 0, s)).toISOString();
 
-function scene() {
+function scene(extra = 0) {
   const dir = tmp();
   const base = (s: number) => ({ sessionId: "s1", timestamp: at(s), cwd: "/r", uuid: `u${s}`, isSidechain: false });
   const msg = (s: number, id: string, block: unknown, effort?: string) => ({ ...base(s), type: "assistant", ...(effort && { effort }), message: { id, role: "assistant", model: "claude-x", content: [block], usage: { input_tokens: 1, output_tokens: 1 } } });
@@ -29,6 +29,7 @@ function scene() {
     use(3, "r1"),
     x(4, "event_msg", { type: "task_started" }),
     say(5),
+    ...Array.from({ length: extra }, (_, i) => say(100 + i)),
     use(6, "r2"),
   ]);
   const cfg = loadConfig(config(dir, { codex_roots: [join(dir, "codex")] }));
@@ -54,7 +55,7 @@ describe("effort e call_id", () => {
     await ingestAll(db, cfg);
     const count = () => db.raw.prepare("SELECT (SELECT count(*) FROM event) AS e, (SELECT count(*) FROM usage) AS u, (SELECT count(*) FROM event WHERE src_line < 0) AS stale").get();
     const before = count();
-    db.raw.exec("ALTER TABLE event DROP COLUMN call_id; ALTER TABLE usage DROP COLUMN effort; PRAGMA user_version = 2");
+    db.raw.exec("ALTER TABLE event DROP COLUMN call_id; ALTER TABLE usage DROP COLUMN effort; PRAGMA user_version = 0");
     db.close();
     const again = openDb(path);
     await ingestAll(again, cfg);
@@ -62,5 +63,11 @@ describe("effort e call_id", () => {
     expect(calls(again)).toEqual(want.calls);
     const after = again.raw.prepare("SELECT (SELECT count(*) FROM event) AS e, (SELECT count(*) FROM usage) AS u, (SELECT count(*) FROM event WHERE src_line < 0) AS stale").get();
     expect(after).toEqual(before);
+  });
+
+  test("uso atrasado: mais de 500 blocos pendentes recebem o call_id", async () => {
+    const { db, cfg } = scene(600);
+    await ingestAll(db, cfg);
+    expect(calls(db).filter((c) => c === "r2")).toHaveLength(601);
   });
 });

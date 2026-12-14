@@ -66,8 +66,8 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
   const produced = (...args: Parameters<typeof event>) => {
     const before = out.length;
     event(...args);
-    // teto para sessões sem registro por chamada, que nunca esvaziam a lista
-    if (out.length > before) s.pending = [...(s.pending ?? []), `codex:${uid}`].slice(-500);
+    // sem teto: cortar perderia o call_id dos blocos antigos quando o registro de uso atrasa
+    if (out.length > before) s.pending = [...(s.pending ?? []), `codex:${uid}`];
   };
   const usage = (callId: string, model: string | null, t: Tokens | null) => {
     out.push({ kind: "usage", runExternalId: id, callId, provider: "openai", model, at, tokens: t ?? NONE, effort: s.effort });

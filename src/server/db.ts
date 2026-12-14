@@ -62,7 +62,8 @@ function migrate(raw: DatabaseSync) {
     const { user_version } = raw.prepare("PRAGMA user_version").get() as { user_version: number };
     raw.exec(SCHEMA);
     if (user_version === 1) raw.exec(FROM_V1);
-    if (user_version === 1 || user_version === 2) {
+    // inclui a versão 0 (banco sem versão): vale a coluna que falta; em banco novo não há cursor
+    if (user_version < 3) {
       for (const [table, column] of [["usage", "effort"], ["event", "call_id"]] as const)
         if (!raw.prepare("SELECT 1 FROM pragma_table_info(?) WHERE name = ?").get(table, column)) raw.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
       raw.exec(BEFORE_V3);
