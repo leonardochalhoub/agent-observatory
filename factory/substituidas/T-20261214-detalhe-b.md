@@ -1,7 +1,7 @@
 ---
 id: T-20261214-detalhe-b
 title: "Painel detail ao clicar no nó ou na linha: abas Contexto e Entrada e saída"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S
@@ -34,7 +34,7 @@ priority: P1
 severity: feature
 due_date: (none)
 precondition: (none)
-blocked_reason: (none)
+blocked_reason: "substituída pelo ciclo c2 (T-20261214-detalhe-b-c2), mesmo escopo de arquivos"
 security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
