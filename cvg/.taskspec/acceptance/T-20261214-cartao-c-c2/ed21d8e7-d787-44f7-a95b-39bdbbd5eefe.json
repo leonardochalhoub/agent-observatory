@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-14T11:26:53Z",
+  "accepted_by": "converge-loop",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "ed21d8e7-d787-44f7-a95b-39bdbbd5eefe",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:e075e8bf6d399794dedc42d256cca291849167dd72dc4f3483a44da8c679328f",
+    "base_commit": "a3e392724de54349ad872922f1f531098573af69",
+    "task_id": "T-20261214-cartao-c-c2",
+    "task_revision_digest": "sha256:5ca73f7cd5956a70c785190495468e52e49acbbb8ae2b4de6b36a0dbee821766"
+  }
+}
