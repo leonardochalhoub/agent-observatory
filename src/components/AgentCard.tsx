@@ -58,6 +58,9 @@ export function useAgentCard(allowed: (id: string) => boolean) {
     const outside = (e: Event) => {
       if (!within(e.target, `${KEEP}, ${NODE}`)) setId(null);
     };
+    // o foco saiu do documento (outra janela ou o navegador): não há focusin
+    const away = () => setId(null);
+    window.addEventListener("blur", away);
     document.addEventListener("keydown", esc);
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("focusin", outside);
@@ -66,6 +69,7 @@ export function useAgentCard(allowed: (id: string) => boolean) {
     return () => {
       if (before) node?.setAttribute("aria-describedby", before);
       else node?.removeAttribute("aria-describedby");
+      window.removeEventListener("blur", away);
       document.removeEventListener("keydown", esc);
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("focusin", outside);
