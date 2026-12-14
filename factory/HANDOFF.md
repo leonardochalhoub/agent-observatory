@@ -1,3 +1,17 @@
+# Passagem: juiz-ledger ACEITA (codex UPHELD, tier 1, 2026-12-13)
+
+- Banco v1 relido desfaz só o início que a própria linha derivava na v1 (`v1StartedAt`); depois vale o mínimo das linhas. typecheck e vitest 93 ok. Vale sobre as seções juiz-ledger abaixo.
+- Telas ainda não mostram veredito, passes nem tempo do juiz: folha juiz-tela.
+
+## e2e que falham (testes mantidos ativos)
+
+- `hostil` E-XSS, `idioma` E-PT, `procedencia` E-PROV (solo-main já falhava na base; codex-main também): falta `[data-testid=run-item]`. Folha exec-lista (4) cria o item; o resto de E-PROV ("todas as telas") fecha com painel-detalhe (13).
+- `totais` E-LABEL (solo-main, falha já na base): folha exec-lista (4); se sobrar rótulo de detalhe, painel-detalhe (13).
+- Atribuição por leitura da falha, não demonstrada. Na última rodada (teto global de 90 s): 5 ok, 4 falharam, 48 não rodaram.
+- Obs do juiz (cobertura): juízes junto de filhos comuns em grupo; linha com `wall_s` e `duration_s`.
+
+---
+
 # Passagem: grafo-tela ACEITA (codex UPHELD, tier 1, 2026-12-13)
 
 - `/?run=` só abre id que a lista mostra (`openable` em `Runs.tsx`). Aceite com `--handoff`. Vale sobre a seção abaixo.
