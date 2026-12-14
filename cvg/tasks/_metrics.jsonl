@@ -30,4 +30,3 @@
 {"schema_version":1,"ts":"2026-12-14T08:44:51Z","task":"T-20261214-grafo-d","event":"created","author":"leochalhoub","source":"(none)","effort":"XS","agent":"any"}
 {"acceptance_record_digest":"sha256:67da6ebac51242b16ff24a0249256e1f9ae8cbc651526fed4283198d89b05a0c","acceptance_tier":1,"attempt_id":"91e22196-80bd-4629-9280-486a2c77070b","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261214-grafo-d","ts":"2026-12-14T08:52:56Z"}
 {"schema_version":1,"ts":"2026-12-14T08:59:21Z","task":"T-20261214-detalhe-a","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
-{"acceptance_record_digest":"sha256:6832db733ae13dd598e64c0a01aa6929292558964ac155c17a55e4e540d40043","acceptance_tier":1,"attempt_id":"656519fa-9b6e-4dc4-a61e-4728f3fae03c","author":"converge-loop","event":"accepted","schema_version":1,"task":"T-20261214-detalhe-a","ts":"2026-12-14T09:06:43Z"}
