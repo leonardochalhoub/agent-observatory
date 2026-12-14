@@ -3,7 +3,9 @@ import "@xyflow/react/dist/style.css";
 import { Panel, ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
+import { temperature } from "@/lib/temperature";
 import type { RunSummary, runTree } from "@/server/metrics";
+import type { Source } from "@/server/types";
 import { AgentCard, useAgentCard, withSubtree } from "./AgentCard";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
@@ -17,6 +19,16 @@ const ROLE: Record<string, string> = { judge: "juiz", supervisor: "supervisor", 
 const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `custo ${NONE}` : usd(m.nanoUsd, m.missing));
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+// a temperatura vem da regra do provedor, não do ledger; a fonte fica no title e para o leitor de tela
+const tempLine = (n: { model: string | null; source: Source }) => {
+  const t = temperature(n.model, n.source);
+  return (
+    <div title={t.source ?? undefined}>
+      temperatura: {t.text}
+      {t.source && <span className="sr-only"> fonte da temperatura: {t.source}</span>}
+    </div>
+  );
+};
 
 // fora do componente e memorizado por árvore: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
 function build(tree: ReturnType<typeof runTree>) {
@@ -41,7 +53,7 @@ function build(tree: ReturnType<typeof runTree>) {
       <div className="one-line">{firstLine(fullName(n))}</div>
       <div>estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
       <div>modelo: {n.model ?? NONE}</div>
-      <div>temperatura: {n.judgment?.judgeTemperature ?? NONE}</div>
+      {tempLine(n)}
       <div>
         contexto máximo: {n.maxContext?.toLocaleString("pt-BR") ?? NONE}
         {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
