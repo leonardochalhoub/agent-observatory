@@ -1,6 +1,6 @@
 // Única fonte de números: cartão, painel, topo, FinOps e reconciliação somam aqui.
 import { existsSync } from "node:fs";
-import { TEXTO_FONTE, type Catalogo, type Fonte, type Papel } from "../lib/papel";
+import { papelDaPosicao, TEXTO_FONTE,type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import type { Db } from "./db";
 import { injected, labelOf, repoOf } from "./label";
@@ -41,8 +41,7 @@ export interface RunSummary {
   child: boolean;
   /** só na execução de juiz com linha no ledger; campo ausente = null ("não registrado") */
   judgment: Judgment | null;
-  /** papel e especialista por fonte estruturada (src/lib/papel.ts); null = não declarado */
-  papel: Papel | null;
+  /** especialista por fonte estruturada (src/lib/papel.ts); null = não declarado */
   especialista: string | null;
   catalogo: Catalogo | null;
 }
@@ -54,7 +53,7 @@ export interface Judgment {
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
 export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number };
-export type Node = RunSummary & { own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null };
+export type Node = RunSummary & { papel: Papel; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null };
 export interface Edge {
   from: number;
   to: number;
@@ -230,7 +229,6 @@ function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number,
     originRemoved: !!r.origin_removed,
     child: spawned.has(r.id) || r.role === "judge",
     judgment: judged.get(r.id) ?? null,
-    papel: r.papel ?? null,
     especialista: r.especialista ?? null,
     catalogo: r.catalogo ?? null,
   };
@@ -323,10 +321,23 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   const sum = (list: number[]) => metric(list.flatMap((x) => byRun.get(x) ?? []), spans);
   const judged = judgments(db);
   const spawned = spawnedIds(db);
+  // papel pela posição: quem delegou a cada um, e quem avalia
+  const parents = group(edges.filter((e) => e.kind === "spawn" && !judges.has(e.to)), (e) => e.to);
+  const evaluators = new Set(edges.filter((e) => (e.kind as string) === "evaluation").map((e) => e.to));
+  const papelOf = (r: any) => {
+    const from = parents.get(r.id);
+    return papelDaPosicao({
+      juiz: judges.has(r.id) || r.role === "juiz" || evaluators.has(r.id),
+      executor: r.kind === "fabrica_role" && r.role === "executor",
+      raiz: r.id === rootRunId,
+      comFilhos: children.has(r.id),
+      pai: from ? (from.some((e) => e.from === rootRunId) ? "raiz" : "outro") : null,
+    });
+  };
   const nodes = runs.map((r) => {
     const own = byRun.get(r.id) ?? [];
     const subtreeRuns = reach(r.id);
-    return { ...summary(r, group(own, (c) => c.model), judged, spawned), own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own) };
+    return { ...summary(r, group(own, (c) => c.model), judged, spawned), papel: papelOf(r), own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own) };
   });
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
   const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);
@@ -591,7 +602,7 @@ export interface SourceQuery {
 
 /** As linhas que explicam UM número: só as do recorte dele. */
 export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
-  if ((q.field === "papel" || q.field === "especialista") && q.runs?.length) return fieldSources(db, q.field, q.runs);
+  if (q.field === "especialista" && q.runs?.length) return fieldSources(db, q.runs);
   const found = new Map<string, [string, number, string]>();
   const put = (path: string | null, line: number | null, readAt: string | null) => {
     if (path !== null && line !== null) found.set(`${path}:${line}`, [path, line, readAt ?? ""]);
@@ -690,13 +701,13 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
 
 const SEM_FONTE = "Nenhuma fonte estruturada declara este valor.";
 
-/** Papel ou especialista: a regra é a fonte que venceu (`fontes`), e o item é o local dela. */
-function fieldSources(db: Db, field: "papel" | "especialista", runs: number[]): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
+/** Especialista: a regra é a fonte que venceu (`fontes`), e o item é o local dela. */
+function fieldSources(db: Db, runs: number[]): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
   const removed = removedCheck(db);
   const items: Omit<Provenance, "rule">[] = [];
   let fonte: Fonte | undefined;
   for (const r of rows(db, `SELECT fontes FROM run WHERE id IN (${marks(runs)})`, ...runs)) {
-    const local = r.fontes ? (JSON.parse(r.fontes)[field] as { fonte: Fonte; path: string | null; line: number | null; lido: string | null } | null) : null;
+    const local = r.fontes ? (JSON.parse(r.fontes).especialista as { fonte: Fonte; path: string | null; line: number | null; lido: string | null } | null) : null;
     if (!local) continue;
     fonte ??= local.fonte;
     if (local.path === null || local.line === null) continue;

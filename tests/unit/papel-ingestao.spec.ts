@@ -70,19 +70,18 @@ describe("ingestão grava papel, especialista e a fonte de cada valor", () => {
     deriveAgentes(db);
 
     const lido = (ext: string) =>
-      raw.prepare("SELECT papel, especialista, catalogo, fontes FROM run WHERE external_id = ?").get(ext) as {
-        papel: string | null;
+      raw.prepare("SELECT especialista, catalogo, fontes FROM run WHERE external_id = ?").get(ext) as {
         especialista: string | null;
         catalogo: string | null;
         fontes: string | null;
       };
-    expect(lido("sub-1")).toMatchObject({ papel: "subagente", especialista: "agentspec:python:code-reviewer", catalogo: "AgentSpec" });
+    expect(lido("sub-1")).toMatchObject({ especialista: "agentspec:python:code-reviewer", catalogo: "AgentSpec" });
     expect(JSON.parse(lido("sub-1").fontes!).especialista).toEqual({ fonte: "1", path: "/sint/main.jsonl", line: 7, lido: "2026-12-14T10:00:30Z" });
-    expect(lido("bot-1")).toMatchObject({ papel: "worker", especialista: "cv-scorer", catalogo: "outro" });
+    expect(lido("bot-1")).toMatchObject({ especialista: "cv-scorer", catalogo: "outro" });
     expect(JSON.parse(lido("bot-1").fontes!).especialista).toEqual({ fonte: "4", path: "/sint/bot.jsonl", line: 4, lido: "2026-12-14T10:02:00Z" });
-    expect(lido("fabrica:T:executor")).toMatchObject({ papel: "executor", especialista: "claude-best-practices-specialist", catalogo: "Mirante" });
+    expect(lido("fabrica:T:executor")).toMatchObject({ especialista: "claude-best-practices-specialist", catalogo: "Mirante" });
     expect(JSON.parse(lido("fabrica:T:executor").fontes!).especialista).toMatchObject({ fonte: "3", path: "factory/runs.jsonl", line: 3 });
-    expect(lido("main-2")).toEqual({ papel: null, especialista: null, catalogo: null, fontes: null });
+    expect(lido("main-2")).toEqual({ especialista: null, catalogo: null, fontes: null });
     db.close();
   });
 });

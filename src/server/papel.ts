@@ -1,4 +1,5 @@
-// Papel e especialista de cada execução, gravados no banco a cada derivação (a tabela está em src/lib/papel.ts).
+// Especialista de cada execução, gravado no banco a cada derivação (a tabela está em src/lib/papel.ts).
+// O papel não é gravado: runTree o calcula pela posição a cada leitura.
 import { candidatos, resolve, type Declarado, type Entrada, type Fonte } from "../lib/papel";
 import type { Db } from "./db";
 
@@ -31,11 +32,11 @@ function subagentTypeOf(body: unknown): string | null {
   }
 }
 
-/** Grava papel, especialista, catálogo e a fonte de cada valor (fontes = NULL quando nenhum tem valor). */
+/** Grava especialista,catálogo e a fonte de cada valor (fontes = NULL quando nenhum tem valor). */
 export function deriveAgentes(db: Db): void {
   const runs = db.raw.prepare("SELECT id, source, kind, role, name, tool_use_id, declarado, src_path, src_line, read_at FROM run").all() as any[];
   const call = db.raw.prepare(CALL);
-  const save = db.raw.prepare("UPDATE run SET papel = ?, especialista = ?, catalogo = ?, fontes = ? WHERE id = ?");
+  const save = db.raw.prepare("UPDATE run SET especialista = ?, catalogo = ?, fontes = ? WHERE id = ?");
   for (const r of runs) {
     const chamada = r.kind === "subagent" && r.tool_use_id ? (call.get(r.tool_use_id, r.id) as any) : undefined;
     const entrada: Entrada = {
@@ -51,10 +52,7 @@ export function deriveAgentes(db: Db): void {
     const local = (fonte: Fonte): Local =>
       fonte === "1" && chamada ? { path: chamada.src_path, line: chamada.src_line, lido: chamada.read_at } : { path: r.src_path, line: r.src_line, lido: r.read_at };
     const item = (fonte: Fonte | null) => (fonte === null ? null : { fonte, ...local(fonte) });
-    const fontes =
-      c.papelFonte === null && c.especialistaFonte === null
-        ? null
-        : JSON.stringify({ papel: item(c.papelFonte), especialista: item(c.especialistaFonte) });
-    save.run(c.papel, c.especialista, c.catalogo, fontes, r.id);
+    const fontes = c.especialistaFonte === null ? null : JSON.stringify({ especialista: item(c.especialistaFonte) });
+    save.run(c.especialista, c.catalogo, fontes, r.id);
   }
 }
