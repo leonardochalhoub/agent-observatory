@@ -78,6 +78,11 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
     await page.locator(".react-flow__node", { has: page.locator('[data-external-id="tree-main"]') }).hover();
     await expect(detail).toContainText("veredito: REFUTED");
     await page.mouse.move(0, 0);
+    // o painel não captura o mouse: cobrindo um juiz, não derruba o próprio hover
+    await target.hover();
+    const panel = (await detail.boundingBox())!;
+    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('[data-testid="judge-detail"]'), [panel.x + panel.width / 2, panel.y + panel.height / 2])).toBe(false);
+    await page.mouse.move(0, 0);
     // vale o último gesto: mouse parado num juiz, teclado noutro
     await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
     const other = page.locator(".react-flow__node", { has: page.locator('[data-external-id="x9076"]') });

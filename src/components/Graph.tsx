@@ -156,7 +156,7 @@ export function Graph({ run }: { run: string }) {
             <button type="button" onClick={open}>Ir ao supervisor</button>
           </Panel>
           {detail && (
-            <Panel position="bottom-left">
+            <Panel position="bottom-left" style={{ pointerEvents: "none" }}>
               <div data-testid="judge-detail" className="judge-detail">{card(detail)}</div>
             </Panel>
           )}
