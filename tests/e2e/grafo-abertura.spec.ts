@@ -9,7 +9,7 @@ const crowd = async (page: Page) =>
     const extra = (id: number, over: object) => ({ ...boss, id, externalId: `x${id}`, hasChildren: false, judgment: null, ...over });
     const judges = Array.from({ length: 83 }, (_, i) =>
       extra(9000 + i, { name: "judge", role: "judge", model: i ? "gpt-teste" : null, judgment: { verdict: "REFUTED", passes: null, judgeType: null, judgeTemperature: null } }));
-    const workers = Array.from({ length: 53 }, (_, i) => extra(5000 + i, { name: `tarefa ${i}`, role: null }));
+    const workers = Array.from({ length: 53 }, (_, i) => extra(5000 + i, { name: `tarefa ${i}\nsegunda linha`, role: null }));
     await route.fulfill({
       json: {
         ...tree,
@@ -72,6 +72,15 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
     await expect(detail).toHaveCount(0);
     await target.focus();
     await expect(detail).toContainText("veredito: REFUTED");
+    // o mouse parado num worker não esconde o detalhe do juiz focado
+    await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
+    await target.focus();
+    await page.locator(".react-flow__node", { has: page.locator('[data-external-id="tree-main"]') }).hover();
+    await expect(detail).toContainText("veredito: REFUTED");
+    await page.mouse.move(0, 0);
+    // o tooltip guarda o nome inteiro
+    await expect(node(page, "x5000")).toHaveAttribute("title", "tarefa 0\nsegunda linha");
+    await expect(node(page, "x9001")).toHaveAttribute("title", "avaliador gpt-teste");
     await target.blur();
     await expect(detail).toHaveCount(0);
 

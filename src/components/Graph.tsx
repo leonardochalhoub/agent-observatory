@@ -1,7 +1,7 @@
 "use client";
 import "@xyflow/react/dist/style.css";
 import { Panel, ReactFlow, type ReactFlowInstance } from "@xyflow/react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { useJson } from "./data";
@@ -14,29 +14,17 @@ const ROLE: Record<string, string> = { judge: "juiz", supervisor: "supervisor", 
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `custo ${NONE}` : usd(m.nanoUsd, m.missing));
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export function Graph({ run }: { run: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const flow = useRef<ReactFlowInstance | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [focused, setFocused] = useState<string | null>(null);
-  // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
-  const list = useJson<{ runs: RunSummary[] }>("/api/runs");
-  const known = list?.runs.some((r) => String(r.id) === run && openable(r));
-  const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
-  if (list && !known) return <p>Execução não encontrada.</p>;
-  if (!tree) return <p>Carregando…</p>;
-
+// fora do componente e memorizado por árvore: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
+function build(tree: ReturnType<typeof runTree>) {
   const { nodes, edges, compact } = layoutGraph(tree.root, tree.nodes, tree.edges);
   const judges = nodes.filter((n) => n.layer === 0).length;
-  const workers = nodes.length - judges - 1;
-
   // juiz sem papel legível: o rótulo cru vira português, com o modelo
-  const nameOf = (n: (typeof nodes)[number]) =>
-    n.layer === 0 && n.name.toLowerCase() === "judge" ? `avaliador ${n.model ?? "sem modelo registrado"}` : firstLine(n.name);
+  const fullName = (n: (typeof nodes)[number]) =>
+    n.layer === 0 && n.name.toLowerCase() === "judge" ? `avaliador ${n.model ?? "sem modelo registrado"}` : n.name;
   const card = (n: (typeof nodes)[number]) => (
     <>
       <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
-      <div className="one-line">{nameOf(n)}</div>
+      <div className="one-line">{firstLine(fullName(n))}</div>
       <div>modelo: {n.model ?? NONE}</div>
       <div>temperatura: {n.judgment?.judgeTemperature ?? NONE}</div>
       <div>
@@ -64,11 +52,64 @@ export function Graph({ run }: { run: string }) {
       )}
     </>
   );
+  const flowNodes = nodes.map((n) => ({
+    id: String(n.id),
+    position: { x: n.x, y: n.y },
+    data: {
+      label: (
+        <div data-testid="node" data-external-id={n.externalId} title={fullName(n)}>
+          {compact && n.layer === 0 ? (
+            <>
+              <div aria-hidden="true">
+                <strong>juiz</strong>
+                {n.judgment?.verdict && <div className="one-line">{n.judgment.verdict}</div>}
+                <div className="one-line">{firstLine(fullName(n))}</div>
+              </div>
+              {/* o texto completo fica para o leitor de tela */}
+              <div className="sr-only">{card(n)}</div>
+            </>
+          ) : (
+            card(n)
+          )}
+        </div>
+      ),
+    },
+    ...(compact && n.layer === 0 && { style: { width: COMPACT_W, padding: 4, lineHeight: 1.3 } }),
+  }));
+  // o tipo de ligação vai escrito e no traço: não depende de cor
+  const flowEdges = edges.map((e, i) => ({
+    id: String(i),
+    source: String(e.from),
+    target: String(e.to),
+    label: LABEL[e.kind as keyof typeof LABEL],
+    style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
+  }));
+  return { nodes, compact, judges, card, flowNodes, flowEdges };
+}
+
+export function Graph({ run }: { run: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const flow = useRef<ReactFlowInstance | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
+  const list = useJson<{ runs: RunSummary[] }>("/api/runs");
+  const known = list?.runs.some((r) => String(r.id) === run && openable(r));
+  const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  const graph = useMemo(() => (tree ? build(tree) : null), [tree]);
+  if (list && !known) return <p>Execução não encontrada.</p>;
+  if (!tree || !graph) return <p>Carregando…</p>;
+
+  const { nodes, compact, judges, card, flowNodes, flowEdges } = graph;
+  const workers = nodes.length - judges - 1;
+
   const open = () => {
     const { clientWidth, clientHeight } = box.current!;
     void flow.current?.setViewport(openView(nodes, clientWidth, clientHeight));
   };
-  const detail = compact ? nodes.find((n) => n.layer === 0 && String(n.id) === (hovered ?? focused)) : undefined;
+  const judge = (id: string | null) => (compact ? nodes.find((n) => n.layer === 0 && String(n.id) === id) : undefined);
+  // o mouse parado fora de um juiz não apaga o detalhe do juiz focado
+  const detail = judge(hovered) ?? judge(focused);
 
   return (
     <>
@@ -96,38 +137,8 @@ export function Graph({ run }: { run: string }) {
           panOnScroll
           nodesDraggable={false}
           nodesConnectable={false}
-          nodes={nodes.map((n) => ({
-            id: String(n.id),
-            position: { x: n.x, y: n.y },
-            data: {
-              label: (
-                <div data-testid="node" data-external-id={n.externalId} title={nameOf(n)}>
-                  {compact && n.layer === 0 ? (
-                    <>
-                      <div aria-hidden="true">
-                        <strong>juiz</strong>
-                        {n.judgment?.verdict && <div className="one-line">{n.judgment.verdict}</div>}
-                        <div className="one-line">{nameOf(n)}</div>
-                      </div>
-                      {/* o texto completo fica para o leitor de tela */}
-                      <div className="sr-only">{card(n)}</div>
-                    </>
-                  ) : (
-                    card(n)
-                  )}
-                </div>
-              ),
-            },
-            ...(compact && n.layer === 0 && { style: { width: COMPACT_W, padding: 4, lineHeight: 1.3 } }),
-          }))}
-          // o tipo de ligação vai escrito e no traço: não depende de cor
-          edges={edges.map((e, i) => ({
-            id: String(i),
-            source: String(e.from),
-            target: String(e.to),
-            label: LABEL[e.kind as keyof typeof LABEL],
-            style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
-          }))}
+          nodes={flowNodes}
+          edges={flowEdges}
         >
           <Panel position="top-right">
             <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
