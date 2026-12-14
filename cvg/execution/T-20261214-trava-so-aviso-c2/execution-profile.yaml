@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261214-trava-so-aviso-c2@1b468a7b7f1f",
+    "epoch": "T-20261214-trava-so-aviso-c2@d26cc0cd3838",
     "grants": [
       {
         "capability": "fs.read",
@@ -298,7 +298,7 @@
     "id": "T-20261214-trava-so-aviso-c2",
     "spec_ref": {
       "path": "cvg/tasks/T-20261214-trava-so-aviso-c2.md",
-      "sha256": "1b468a7b7f1f68aa58c84f64b934e874b4f48daaeeebc1900e3826a03397f129"
+      "sha256": "d26cc0cd38381725aa04c25c01a352b8fc95edd7d18ce0a5b7b7c82badec0e62"
     }
   },
   "topology": {

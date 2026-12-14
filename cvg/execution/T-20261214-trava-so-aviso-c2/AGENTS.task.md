@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261214-trava-so-aviso-c2.md`
 - **Contract:** `cvg/execution/T-20261214-trava-so-aviso-c2/execution-profile.yaml`
-- **Epoch:** `T-20261214-trava-so-aviso-c2@1b468a7b7f1f`
+- **Epoch:** `T-20261214-trava-so-aviso-c2@d26cc0cd3838`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -29,7 +29,7 @@ Done is not your judgement — it is this command exiting zero from a clean chec
 
 ```bash
 ```bash
-eval_1 && eval_2 && eval_3
+eval_1 && eval_2 && eval_3 && eval_4
 ```
 
 ---
