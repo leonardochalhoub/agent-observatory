@@ -99,21 +99,37 @@ export function useAgentCard(allowed: (id: string) => boolean) {
   };
 }
 
-export function AgentCard({ node, state }: { node: ReturnType<typeof runTree>["nodes"][number]; state: ReturnType<typeof useAgentCard> }) {
+type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; state: ReturnType<typeof useAgentCard> };
+
+/** Juiz avalia, não tem filhos: a mesma regra vale para o nó e para o cartão. */
+export const withSubtree = (n: { hasChildren: boolean; role: string | null }) => n.hasChildren && n.role !== "judge";
+
+export function AgentCard({ node, subtreeRunning, state }: Props) {
+  const withChildren = withSubtree(node);
   return (
     <div
       ref={state.card}
       id={CARD}
       data-testid={CARD}
       className="agent-card"
+      style={withChildren ? { width: "min(400px, calc(100vw - 16px))" } : undefined}
       role="group"
       aria-label={`Cartão do agente ${firstLine(node.name)}`}
     >
       <p className="one-line"><strong>{firstLine(node.name)}</strong></p>
-      <section data-testid="card-own" aria-labelledby="card-own-title">
-        <h3 id="card-own-title">Só este agente</h3>
-        <Fields metric={node.own} runs={[node.id]} fields={CARD_FIELDS} running={node.status === "running"} />
-      </section>
+      {/* lado a lado: empilhadas, o cartão dobra de altura e cobre os nós vizinhos */}
+      <div className="columns">
+        <section data-testid="card-own" aria-labelledby="card-own-title">
+          <h3 id="card-own-title">Só este agente</h3>
+          <Fields metric={node.own} runs={[node.id]} fields={CARD_FIELDS} running={node.status === "running"} />
+        </section>
+        {withChildren && (
+          <section data-testid="card-subtree" aria-labelledby="card-subtree-title">
+            <h3 id="card-subtree-title">Com os filhos</h3>
+            <Fields metric={node.subtree} runs={node.subtreeRuns} fields={CARD_FIELDS} running={subtreeRunning} />
+          </section>
+        )}
+      </div>
       {node.source === "codex" && <p className="muted">{CODEX_ASSUMPTION}</p>}
     </div>
   );

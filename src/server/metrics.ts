@@ -49,7 +49,7 @@ export interface Judgment {
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
 export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number };
-export type Node = RunSummary & { own: Metric; subtree: Metric; hasChildren: boolean; maxContext: number | null };
+export type Node = RunSummary & { own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null };
 export interface Edge {
   from: number;
   to: number;
@@ -304,16 +304,18 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   // juiz avalia, não é filho: fica fora de filhos, subtree e grupos, mas continua no total
   const judges = new Set<number>(runs.filter((r) => r.role === "judge").map((r) => r.id));
   const children = group(edges.filter((e) => e.kind === "spawn" && !judges.has(e.to)) as any[], (e: any) => e.from as number) as unknown as Map<number, Edge[]>;
-  const subtree = (id: number, extra: Iterable<number> = []) => {
-    const reach = new Set([id, ...extra]);
-    for (const from of reach) for (const e of children.get(from) ?? []) reach.add(e.to);
-    return metric([...reach].flatMap((x) => byRun.get(x) ?? []), spans);
+  const reach = (id: number, extra: Iterable<number> = []) => {
+    const set = new Set([id, ...extra]);
+    for (const from of set) for (const e of children.get(from) ?? []) set.add(e.to);
+    return [...set];
   };
+  const sum = (list: number[]) => metric(list.flatMap((x) => byRun.get(x) ?? []), spans);
   const judged = judgments(db);
   const spawned = spawnedIds(db);
   const nodes = runs.map((r) => {
     const own = byRun.get(r.id) ?? [];
-    return { ...summary(r, group(own, (c) => c.model), judged, spawned), own: metric(own, spans), subtree: subtree(r.id), hasChildren: children.has(r.id), maxContext: maxContext(own) };
+    const subtreeRuns = reach(r.id);
+    return { ...summary(r, group(own, (c) => c.model), judged, spawned), own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own) };
   });
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
   const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);
@@ -326,7 +328,7 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
       return ids.length >= GROUP_AT ? [{ id: `g${parent}:${role}`, parent, role, members: ids, metric: metric(ids.flatMap((id) => byRun.get(id) ?? []), spans) }] : [];
     });
   });
-  return { root: rootRunId, nodes, edges, groups, total: subtree(rootRunId, judges), judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans) };
+  return { root: rootRunId, nodes, edges, groups, total: sum(reach(rootRunId, judges)), judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans) };
 }
 
 export function runDetail(db: Db, runId: number): { run: RunSummary; events: EventRow[]; decisions: Decision[]; byModel: { model: string; metric: Metric }[] } {

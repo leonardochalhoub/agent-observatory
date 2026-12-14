@@ -4,7 +4,7 @@ import { Panel, ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/rea
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
 import type { RunSummary, runTree } from "@/server/metrics";
-import { AgentCard, useAgentCard } from "./AgentCard";
+import { AgentCard, useAgentCard, withSubtree } from "./AgentCard";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
 import { Num } from "./Provenance";
@@ -46,10 +46,16 @@ function build(tree: ReturnType<typeof runTree>) {
         contexto máximo: {n.maxContext?.toLocaleString("pt-BR") ?? NONE}
         {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
       </div>
-      {n.hasChildren && n.layer !== 0 ? (
+      {withSubtree(n) ? (
         <>
           {own(n, face, "próprio: ")}
-          <div>com os filhos: {cost(n.subtree)}</div>
+          {face ? (
+            <div data-testid="node-subtree-usd">
+              com os filhos: <Num text={usd(n.subtree.nanoUsd, n.subtree.missing)} src={{ field: "usd", runs: n.subtreeRuns.join(",") }} field="usd" />
+            </div>
+          ) : (
+            <div>com os filhos: {cost(n.subtree)}</div>
+          )}
         </>
       ) : (
         own(n, face)
@@ -138,7 +144,7 @@ export function Graph({ run }: { run: string }) {
   const { nodes, compact, judges, card, flowNodes, flowEdges } = graph;
   const workers = nodes.length - judges - 1;
   // resumo só entra se o valor não está escrito em um cartão nem na outra linha
-  const onCards = new Set(nodes.flatMap((n) => (n.hasChildren && n.layer !== 0 ? [cost(n.own), cost(n.subtree)] : [cost(n.own)])));
+  const onCards = new Set(nodes.flatMap((n) => (withSubtree(n) ? [cost(n.own), cost(n.subtree)] : [cost(n.own)])));
   const showJudges = judges > 0 && !onCards.has(cost(tree.judges));
   const showTotal = !onCards.has(cost(tree.total)) && !(showJudges && cost(tree.total) === cost(tree.judges));
 
@@ -211,7 +217,9 @@ export function Graph({ run }: { run: string }) {
           )}
         </ReactFlow>
       </div>
-      {carded && <AgentCard node={carded} state={agent} />}
+      {carded && (
+        <AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />
+      )}
       <Spans run={run} />
     </>
   );
