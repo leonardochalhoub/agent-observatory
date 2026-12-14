@@ -108,7 +108,8 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
 }
 
 /** Começo e fim de um nome de pasta, id ou veredito: nada colado. */
-const START = String.raw`(?<![\p{L}\p{N}_-])`;
+// `-` pode vir antes: linha removida de um diff
+const START = String.raw`(?<![\p{L}\p{N}_])`;
 const END = String.raw`(?![\p{L}\p{N}_-])`;
 const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
