@@ -197,10 +197,23 @@ export function LiveStatus() {
   return createElement("p", { role: "status" }, rotuloAoVivo(conectado, ultimoMs));
 }
 
-/** JSON de uma rota local. Ao recarregar a mesma URL, mantém o que já estava na tela. */
+/** Quem assina por esta URL: `null` = a lista (todo aviso), número = a execução, `undefined` = ninguém (não abre conexão). */
+const alvoDaUrl = (url: string | null): number | null | undefined => {
+  if (url === null) return undefined;
+  if (url === "/api/runs") return null;
+  const m = /^\/api\/runs\/(\d+)\/(?:tree|spans)$/.exec(url);
+  return m ? Number(m[1]) : undefined;
+};
+
+/** JSON de uma rota local. Ao recarregar a mesma URL, mantém o que já estava na tela. Lista e execução buscam de novo com o aviso que as atinge. */
 export function useJson<T>(url: string | null, version = 0): T | null {
   const key = useId();
   const record = useSyncExternalStore(subscribe, () => records.get(key), () => undefined);
+  // avisos ao vivo que atingem esta URL somam à versão; as outras URLs não assinam
+  const alvo = alvoDaUrl(url);
+  const [avisos, setAvisos] = useState(0);
+  useEffect(() => (alvo === undefined ? undefined : assina({ run: alvo, sobe: () => setAvisos((c) => c + 1) })), [alvo]);
+  const efetiva = version + avisos;
 
   useEffect(() => {
     if (!url) return;
@@ -230,7 +243,7 @@ export function useJson<T>(url: string | null, version = 0): T | null {
         clearTimeout(limit);
       }
     };
-    records.set(key, { url, data: null, revision: 0, failed: false, waiting: false, version, run });
+    records.set(key, { url, data: null, revision: 0, failed: false, waiting: false, version: efetiva, run });
     run();
     // outra URL descarta tudo de uma vez (resposta, falha e espera)
     return () => {
@@ -245,10 +258,10 @@ export function useJson<T>(url: string | null, version = 0): T | null {
   // aviso novo não cancela o pedido em andamento
   useEffect(() => {
     const current = records.get(key);
-    if (!current || current.version === version) return;
-    patch(key, { version });
+    if (!current || current.version === efetiva) return;
+    patch(key, { version: efetiva });
     if (!current.waiting) current.run();
-  }, [key, version]);
+  }, [key, efetiva]);
 
   // até o efeito trocar o registro, o da URL anterior não é mostrado
   return record?.url === url ? (record.data as T | null) : null;
