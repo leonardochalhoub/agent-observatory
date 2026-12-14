@@ -287,7 +287,7 @@ for (const [name, nanoUsd] of [["fração de centavo", 200_000], ["centavos", 30
       await route.fulfill({ json: body }).catch(() => {});
     });
     await openFinops(page, app);
-    const ticks = page.locator(".recharts-wrapper").nth(1).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
+    const ticks = page.locator("section").filter({ has: page.getByRole("heading", { name: "Equivalente em API (estimativa) por intervalo", exact: true }) }).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
     await expect.poll(() => ticks.count()).toBeGreaterThan(1);
     const labels = await ticks.allTextContents();
     const values = labels.map((l) => Number(l.replace(/[^\d,-]/g, "").replace(",", ".")));
@@ -324,7 +324,7 @@ test("F6 gráfico de tokens: o topo cobre a soma da pilha", async ({ page, start
     await route.fulfill({ json: body }).catch(() => {});
   });
   await openFinops(page, app);
-  const ticks = page.locator(".recharts-wrapper").nth(0).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
+  const ticks = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tokens por intervalo", exact: true }) }).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
   await expect.poll(() => ticks.count()).toBeGreaterThan(1);
   const values = (await ticks.allTextContents()).map((l) => Number(l.replace(/[^\d,-]/g, "").replace(",", ".")));
   expect(Math.min(...values)).toBe(0);
