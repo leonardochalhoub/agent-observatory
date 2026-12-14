@@ -1,7 +1,9 @@
+import { useState } from "react";
 import type { Node } from "@/server/metrics";
 import { temperature } from "@/lib/temperature";
 import { Capped } from "./Capped";
 import { dateTime, duration, firstLine, int, NO_DATA, STATUS, usd } from "./format";
+import { Num } from "./Provenance";
 import { nomeDoJuiz } from "./Timeline";
 
 /** Regra do dono: no máximo 30 linhas à vista; o resto é recolhido pelo `Capped`. */
@@ -16,6 +18,7 @@ export const COLUNAS = [
   { id: "duracao", rotulo: "Duração" },
   { id: "entrada", rotulo: "Entrada" },
   { id: "saida", rotulo: "Saída" },
+  { id: "total", rotulo: "Total" },
   { id: "cacheEscrita", rotulo: "Escrita de cache" },
   { id: "cacheLeitura", rotulo: "Leitura de cache" },
   { id: "custo", rotulo: "Custo" },
@@ -29,6 +32,13 @@ export type Ordem = number | string | null;
 export type Celula = { texto: string; ordem: Ordem };
 export type Celulas = Record<ColunaId, Celula>;
 export type Direcao = "asc" | "desc";
+export type Ordenacao = { coluna: ColunaId; direcao: Direcao };
+
+/** Colunas com número de procedência: a célula vira um `Num` com o campo de `FIELD_RULES`. */
+const CAMPO: Partial<Record<ColunaId, string>> = {
+  entrada: "input", saida: "output", total: "total", cacheEscrita: "cache_write", cacheLeitura: "cache_read",
+  custo: "usd", inicio: "inicio", fim: "fim", duracao: "duracao",
+};
 
 const EM_ANDAMENTO = "em andamento";
 const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
@@ -44,13 +54,16 @@ export function celulas(no: Node, _agora: number): Celulas {
   const rodando = m.endedAt === null;
   const cacheEscrita = t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0);
   // juiz: o papel é "juiz"; sem role, o nome do agente (ou "sem dado" quando não há role)
-  const papel = no.role === null || no.role.trim() === ""
+  const role = no.role ?? "";
+  const semPapel = role.trim() === "";
+  const papel = semPapel
     ? `${NO_DATA} · ${firstLine(no.name)}`
-    : no.role === "judge" || no.role === "juiz"
+    : role === "judge" || role === "juiz"
       ? ["juiz", nomeDoJuiz(no.name)].filter(Boolean).join(" ")
-      : no.role;
+      : role;
   return {
-    papel: { texto: papel, ordem: papel },
+    // sem role é ausente: vai ao fim na ordenação (o texto "sem dado · …" não entra na ordem)
+    papel: { texto: papel, ordem: semPapel ? null : papel },
     modelo: { texto: no.model ?? NO_DATA, ordem: no.model },
     temperatura: { texto: temp.text, ordem: temp.source === null ? null : temp.text },
     inicio: { texto: dateTime(m.startedAt), ordem: ms(m.startedAt) },
@@ -58,6 +71,7 @@ export function celulas(no: Node, _agora: number): Celulas {
     duracao: { texto: rodando ? EM_ANDAMENTO : duration(m.durationMs), ordem: rodando ? null : m.durationMs },
     entrada: { texto: int(t.input), ordem: t.input },
     saida: { texto: int(t.output), ordem: t.output },
+    total: { texto: int(t.total), ordem: t.total },
     cacheEscrita: { texto: int(cacheEscrita), ordem: cacheEscrita },
     cacheLeitura: { texto: int(t.cacheRead), ordem: t.cacheRead },
     custo: { texto: usd(m.nanoUsd, m.missing), ordem: m.nanoUsd },
@@ -82,11 +96,27 @@ export function ordenar<L extends { celulas: Celulas }>(linhas: L[], coluna: Col
   });
 }
 
-/** Uma linha por agente, sem agrupar. Cabeçalho simples; o botão de ordenação fica em `tabela-aba`. */
-export function Tabela({ nodes, sort }: { nodes: Node[]; sort?: { coluna: ColunaId; direcao: Direcao } }) {
+/** Próxima ordenação ao clicar no cabeçalho: inativa → asc; asc → desc; desc → nenhuma. Função pura. */
+export function proximaOrdem(atual: Ordenacao | null, coluna: ColunaId): Ordenacao | null {
+  if (atual?.coluna !== coluna) return { coluna, direcao: "asc" };
+  return atual.direcao === "asc" ? { coluna, direcao: "desc" } : null;
+}
+
+/** Valor de `aria-sort` do cabeçalho: só a coluna ativa tem sentido; as outras são "none". Função pura. */
+export function ariaSort(atual: Ordenacao | null, coluna: ColunaId): "ascending" | "descending" | "none" {
+  if (atual?.coluna !== coluna) return "none";
+  return atual.direcao === "asc" ? "ascending" : "descending";
+}
+
+/**
+ * Uma linha por agente, sem agrupar. `sort` é a ordenação inicial; o clique (ou Enter/espaço) no
+ * cabeçalho troca a ordem. Linhas focáveis por Tab; Enter na linha não faz nada.
+ */
+export function Tabela({ nodes, sort }: { nodes: Node[]; sort?: Ordenacao }) {
+  const [ordem, setOrdem] = useState<Ordenacao | null>(sort ?? null);
   const agora = Date.now();
   const linhas = nodes.map((no) => ({ id: no.id, celulas: celulas(no, agora) }));
-  const ordenadas = sort ? ordenar(linhas, sort.coluna, sort.direcao) : linhas;
+  const ordenadas = ordem ? ordenar(linhas, ordem.coluna, ordem.direcao) : linhas;
   return (
     <Capped
       items={ordenadas}
@@ -96,16 +126,23 @@ export function Tabela({ nodes, sort }: { nodes: Node[]; sort?: { coluna: Coluna
           <thead>
             <tr>
               {COLUNAS.map((c) => (
-                <th key={c.id} scope="col">{c.rotulo}</th>
+                <th key={c.id} scope="col" aria-sort={ariaSort(ordem, c.id)}>
+                  <button type="button" onClick={() => setOrdem(proximaOrdem(ordem, c.id))}>{c.rotulo}</button>
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {shown.map((l) => (
-              <tr key={l.id} data-testid="linha-agente">
-                {COLUNAS.map((c) => (
-                  <td key={c.id} data-coluna={c.id}>{l.celulas[c.id].texto}</td>
-                ))}
+              <tr key={l.id} data-testid="linha-agente" tabIndex={0}>
+                {COLUNAS.map((c) => {
+                  const campo = CAMPO[c.id];
+                  return (
+                    <td key={c.id} data-coluna={c.id} data-field={campo}>
+                      {campo ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} field={campo} /> : l.celulas[c.id].texto}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
