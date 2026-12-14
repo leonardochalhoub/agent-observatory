@@ -100,6 +100,8 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
       if (text(obj(p.rate_limits).plan_type)) run.billing = "subscription";
       const total = obj(obj(p.info).total_token_usage);
       // só versões antigas: sem registro por chamada, uma chamada a cada mudança do acumulado
+      // blocos cobertos pelo acumulado não ficam para o response_id de uma chamada posterior
+      if (!s.hasRecords) delete s.pending;
       if (!s.hasRecords && count(total.total_tokens))
         usage(`count:${id}:${JSON.stringify(total, Object.keys(total).sort())}`, s.model ?? null, tokens(obj(p.info).last_token_usage));
     }

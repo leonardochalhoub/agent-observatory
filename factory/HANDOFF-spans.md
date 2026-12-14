@@ -24,3 +24,9 @@ Regra do dono (2026-12-14): no máximo 30 linhas visíveis em qualquer lista, o 
 - Transcript Claude traz `effort` no topo da linha; a última sessão Codex lida não traz `effort` no `turn_context` (ficará "não registrado").
 - Depois: fatia g.
 - Cuidados: `npm run e2e` não compila (rodar `npm run build` antes, senão testa build velho); o worktree já tem `node_modules`, não criar link por cima.
+
+## Passagem 2026-12-14 04:58 (folha 2 estacionada no limite do ciclo c2)
+
+- Branch `spans-f2` (sem PR, sem merge). Ciclo 1: eval rodava `npm test` antes do build (STALLED). Ciclo c2 (`T-20261214-spans-f2-c2`): eval verde; aceite REFUTED 3 vezes, sempre com achado novo (banco versão 0, teto de 500 pendentes, registro sem `response_id`, padrão do ledger, fallback `token_count`). Todos corrigidos com commit; **o último (token_count) não foi julgado** e não tem teste próprio.
+- Falta: teste do fallback `token_count`, aceite (`--base 25d53ae`; precisa de ciclo/relógio novo, decisão de quem coordena), PR para painel-v1, merge só com UPHELD, prévia.
+- Lição pendente nas skills da Fábrica: `cvg/docs/lessons/2026-12-14-eval-build-antes-dos-testes.md` (não apliquei em `~/fabrica`). O loop fica preso em "settlement" depois do GREEN e o `cvg loop` morre com o terminal do worker.
