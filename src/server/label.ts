@@ -7,36 +7,39 @@ const TASK = "=== TASK ===";
 
 // bloco sem outro igual dentro; repetir tira os aninhados de dentro para fora
 const BLOCK = /<([A-Za-z][\w-]*)\b[^>]*>(?:(?!<\1\b)[\s\S])*?<\/\1\b[^>]*>/g;
+/** Onde havia um bloco: linha que começa por ele não conta. */
+const GONE = "\u0000";
 function withoutBlocks(text: string): string {
-  // a marca "<>" mantém a regra: linha que começa em tag não conta, nem o resto dela
-  const next = text.replace(BLOCK, "<>");
+  const next = text.replace(BLOCK, GONE);
   return next === text ? text : withoutBlocks(next);
 }
+
+/** Linhas do texto, já sem os blocos, que podem ser um pedido. */
+const spoken = (text: string) =>
+  text
+    .split("\n")
+    .map((l) => l.trim())
+    // o cabeçalho que o Codex injeta antes das instruções também não é pedido
+    .filter((l) => !/^([<=\u0000]|# AGENTS\.md instructions)/.test(l))
+    .map((l) => l.replaceAll(GONE, "").replace(/\s+/g, " ").replace(/^#+\s*/, ""))
+    .filter(Boolean);
 
 const usable = (s: string | null | undefined) => {
   const t = s?.trim();
   return t && t !== "Home" && !UUID.test(t) ? t : null;
 };
 
-/** 1ª linha do pedido, sem o que foi injetado em volta dele. */
-/** Mensagem do Codex que é só contexto injetado: blocos e o cabeçalho do AGENTS.md. */
-export const injected = (message: string) =>
-  withoutBlocks(message).split("\n").every((l) => ["", "<>"].includes(l.trim()) || l.startsWith("# AGENTS.md instructions"));
+/** Mensagem do Codex que é só contexto injetado. */
+export const injected = (message: string) => spoken(withoutBlocks(message)).length === 0;
 
+/** 1ª linha do pedido, sem o que foi injetado em volta dele. */
 function requestLine(message: string): string | null {
   // tira os blocos antes de procurar o TASK: um despacho citado dentro deles não é o pedido
   const bare = withoutBlocks(message);
   const at = bare.indexOf(TASK);
-  const text = (at < 0 ? bare : bare.slice(at + TASK.length)).trim();
-  if (at < 0 && PREAMBLE.test(text)) return null;
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    // o cabeçalho que o Codex injeta antes das instruções não é pedido
-    if (!line || line.startsWith("<") || line.startsWith("=") || line.startsWith("# AGENTS.md instructions")) continue;
-    const clean = line.replace(/^#+\s*/, "");
-    if (clean) return clean;
-  }
-  return null;
+  const lines = spoken(at < 0 ? bare : bare.slice(at + TASK.length));
+  if (at < 0 && lines[0] && PREAMBLE.test(lines[0])) return null;
+  return lines[0] ?? null;
 }
 
 export function labelOf(

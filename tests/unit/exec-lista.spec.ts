@@ -17,6 +17,8 @@ test("nome: dado > título > 1ª linha do pedido > papel · projeto · hora; UUI
   expect(labelOf(base, '<pasted_content id="a">\ncolado\n</pasted_content id="a">\nO pedido', "p")).toBe("O pedido");
   expect(labelOf(base, "<context>\n<context>citado</context>\ninjetado\n</context>\nPedido real", "p")).toBe("Pedido real");
   expect(labelOf(base, "<context>dados</context> instrução injetada\nPedido real", "p")).toBe("Pedido real");
+  expect(labelOf(base, "Corrigir <context>interno</context> o grafo", "p")).toBe("Corrigir o grafo");
+  expect(labelOf(base, "<environment_context>x</environment_context>\nYou are working inside Orca.\nInstruções", "p")).toBe("sessão · p · 23:30");
   // sem nada: hora de São Paulo
   expect(labelOf(base, null, "p")).toBe("sessão · p · 23:30");
   expect(labelOf({ ...base, role: "Manager", startedAt: null }, "  ", "p")).toBe("Manager · p");
