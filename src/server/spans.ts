@@ -6,7 +6,7 @@ import { redact } from "./redact";
 export interface Span {
   id: string;
   depth: number;
-  kind: "agente" | "ferramenta" | "modelo";
+  kind: "agente" | "ferramenta" | "modelo" | "julgamento" | "gate" | "contexto" | "decisão";
   name: string;
   /** início em ms da época; no modelo, inferido como a duração */
   startMs: number | null;
@@ -16,6 +16,9 @@ export interface Span {
   tokens?: number | null;
   nanoUsd?: number | null;
   inferred?: true;
+  /** só no julgamento */
+  verdict?: string | null;
+  temperature?: number | null;
 }
 
 /** Só com os dois instantes e fim não antes do início. */
@@ -57,6 +60,8 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
 
   // a fonte só registra o instante da chamada: a duração é o tempo desde o evento anterior do mesmo run
   const stamps = db.raw.prepare("SELECT ts FROM event WHERE run_id = ? AND ts IS NOT NULL");
+  const marks = db.raw.prepare("SELECT id, ts, type, name FROM event WHERE run_id = ? AND type IN ('gate', 'context') ORDER BY id");
+  const decisions = db.raw.prepare("SELECT id, ts, who, what FROM decision WHERE run_id = ? ORDER BY id");
 
   const out: Span[] = [];
   const walk = (runId: number, depth: number) => {
@@ -82,6 +87,21 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
       const durationMs = prev === undefined ? null : at - prev;
       const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: c.model ? redact(c.model) : "modelo não registrado", startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true };
       items.push({ at: c.ts, add: () => void out.push(span) });
+    }
+    const point = (id: string, kind: Span["kind"], ts: string | null, name: string) => {
+      const span: Span = { id, depth: depth + 1, kind, name, startMs: epoch(ts), durationMs: null, status: null };
+      items.push({ at: ts, add: () => void out.push(span) });
+    };
+    for (const e of marks.all(runId) as any[]) {
+      const name = e.name ? redact(e.name) : "nome não registrado";
+      if (e.type === "gate") point(`e${e.id}`, "gate", e.ts, `gate ${name}`);
+      else point(`e${e.id}`, "contexto", e.ts, name);
+    }
+    for (const d of decisions.all(runId) as any[]) point(`d${d.id}`, "decisão", d.ts, redact(`${d.who}: ${d.what}`));
+    const j = run.judgment; // já redigido em runTree
+    if (j) {
+      const span: Span = { id: `j${runId}`, depth: depth + 1, kind: "julgamento", name: j.judgeType || "tipo não registrado", startMs: null, durationMs: null, status: null, verdict: j.verdict, temperature: j.judgeTemperature };
+      items.push({ at: null, add: () => void out.push(span) });
     }
     for (const id of children.get(runId) ?? []) items.push({ at: byId.get(id)?.startedAt ?? null, add: () => walk(id, depth + 1) });
 

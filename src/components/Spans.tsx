@@ -11,6 +11,11 @@ const tokens = (n: number | null) => (n === null ? "tokens não registrados" : `
 const cost = (nano: number | null, missing = 0) => (nano === null ? "custo não registrado" : usd(nano, missing));
 
 function text(s: Span) {
+  if (s.kind === "julgamento") {
+    const temperature = s.temperature == null ? "" : ` · temperatura ${s.temperature.toLocaleString("pt-BR")}`;
+    return `${s.kind}: ${s.name} · veredito ${s.verdict || "não registrado"}${temperature}`;
+  }
+  if (s.kind === "gate" || s.kind === "contexto" || s.kind === "decisão") return `${s.kind}: ${s.name}`;
   const time = s.durationMs === null ? "duração não registrada" : `${duration(s.durationMs)}${s.inferred ? " (inferida)" : ""}`;
   const tail = s.kind === "modelo" ? `${tokens(s.tokens ?? null)} · ${cost(s.nanoUsd ?? null)}` : (s.status ?? "status não registrado");
   return `${s.kind}: ${s.name} · ${time} · ${tail}`;
@@ -141,6 +146,10 @@ export function Spans({ run }: { run: string }) {
             <option value="agente">agente</option>
             <option value="ferramenta">ferramenta</option>
             <option value="modelo">modelo</option>
+            <option value="julgamento">julgamento</option>
+            <option value="gate">gate</option>
+            <option value="contexto">contexto</option>
+            <option value="decisão">decisão</option>
           </select>
         </label>{" "}
         <label>
