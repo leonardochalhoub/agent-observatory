@@ -1,7 +1,7 @@
-// Papel e especialista de cada agente, só por fonte estruturada. Puro (sem I/O): usado no servidor e no cliente.
-// Tabela de prioridade: cada valor pega a fonte de menor número que tiver valor; sem nenhuma, não declarado.
+// Papel (posição na árvore) e especialista (só por fonte estruturada) de cada agente. Puro (sem I/O): usado no servidor e no cliente.
+// Especialista, tabela de prioridade: cada valor pega a fonte de menor número que tiver valor; sem nenhuma, não declarado.
 
-export type Papel = "supervisor" | "worker" | "juiz" | "executor" | "subagente";
+export type Papel = "supervisor" | "worker" | "sub-worker" | "agente" | "executor" | "juiz";
 export type Fonte = "1" | "2" | "3" | "4";
 export type Catalogo = "AgentSpec" | "Mirante" | "embutido do Claude Code" | "Converge/Fábrica" | "outro";
 
@@ -22,14 +22,43 @@ export interface Entrada {
   declarado: Declarado[] | null;
 }
 
+export interface Situacao {
+  juiz: boolean;
+  executor: boolean;
+  raiz: boolean;
+  /** tem filhos de delegação (sem contar juízes) */
+  comFilhos: boolean;
+  /** quem delegou: a raiz, outro agente, ou ninguém */
+  pai: "raiz" | "outro" | null;
+}
+
+/** A única regra do papel, na ordem de precedência. */
+export function papelDaPosicao({ juiz, executor, raiz, comFilhos, pai }: Situacao): Papel {
+  if (juiz) return "juiz";
+  if (executor) return "executor";
+  if (raiz) return comFilhos ? "supervisor" : "agente";
+  return pai === "outro" ? "sub-worker" : "worker";
+}
+
+/** Contagem sobre os mesmos papéis dos nós; `demais` são todos menos a raiz. Executor conta como worker. */
+export function cabecalho(raiz: Papel, demais: Papel[]): string {
+  const count = (papeis: Papel[], um: string, varios: string) => {
+    const n = demais.filter((p) => papeis.includes(p)).length;
+    return `${n} ${n === 1 ? um : varios}`;
+  };
+  return [
+    `1 ${raiz}`,
+    count(["worker", "executor"], "worker", "workers"),
+    ...(demais.includes("sub-worker") ? [count(["sub-worker"], "sub-worker", "sub-workers")] : []),
+    count(["juiz"], "juiz", "juízes"),
+  ].join(", ");
+}
+
 export interface Candidatos {
-  papel: Partial<Record<Fonte, Papel>>;
   especialista: Partial<Record<Fonte, string>>;
 }
 
 export interface Resolvido {
-  papel: Papel | null;
-  papelFonte: Fonte | null;
   especialista: string | null;
   especialistaFonte: Fonte | null;
   catalogo: Catalogo | null;
@@ -40,13 +69,12 @@ const FONTES: Fonte[] = ["1", "2", "3", "4"];
 /** Uma frase por fonte: é o texto da janela "ver a fonte". */
 export const TEXTO_FONTE: Record<Fonte, string> = {
   "1": "subagent_type da chamada Agent ou Task do transcript do pai, casada pelo id do subagente",
-  "2": "papel registrado pelo Converge e pela Fábrica (supervisor, executor ou juiz)",
+  "2": "avaliador registrado pelo Converge e pela Fábrica",
   "3": "registro de agentes do factory/runs.jsonl, no papel de mesmo nome",
   "4": "role gravado no banco: nome do bot do Orca ou subagente sem chamada do pai",
 };
 
 const EMBUTIDOS = new Set(["general-purpose", "Explore", "Plan", "statusline-setup", "claude-code-guide", "web-fetch"]);
-const FABRICA_PAPEL: Record<string, Papel> = { supervisor: "supervisor", executor: "executor", judge: "juiz" };
 /** papel do medidor (factory/runs.jsonl) que corresponde a cada papel da execução */
 const DECLARADO_PAPEL: Record<string, string> = { supervisor: "supervisor", executor: "worker", judge: "juiz" };
 
@@ -62,34 +90,24 @@ export function catalogOf(valor: string, fonte: Fonte): Catalogo {
   return "outro";
 }
 
-/** Valores de cada fonte que a entrada sustenta. Nada sai de texto livre. */
+/** Valores de cada fonte que a entrada sustenta. Nada sai de texto livre; o role é especialista, nunca papel. */
 export function candidatos(e: Entrada): Candidatos {
-  const papel: Candidatos["papel"] = {};
   const especialista: Candidatos["especialista"] = {};
   const role = filled(e.role);
   if (e.kind === "subagent") {
     const tipo = filled(e.subagentType);
-    if (tipo) {
-      papel["1"] = "subagente";
-      especialista["1"] = tipo;
-    }
-    papel["4"] = "subagente";
+    if (tipo) especialista["1"] = tipo;
     if (role) especialista["4"] = role;
   } else if (e.kind === "bot") {
-    papel["4"] = "worker";
     if (role) especialista["4"] = role;
-  } else if (e.kind === "main" && role && FABRICA_PAPEL[role]) {
-    // juiz do Codex vem com role "judge" gravado no banco, sem texto livre: papel da fonte 4
-    papel["4"] = FABRICA_PAPEL[role];
   } else if (e.kind === "fabrica_role" && role) {
-    if (FABRICA_PAPEL[role]) papel["2"] = FABRICA_PAPEL[role];
     const nome = filled(e.name);
     if (role === "judge" && nome) especialista["2"] = `avaliador ${capitalize(nome)}`;
     const alvo = DECLARADO_PAPEL[role];
     const hit = e.declarado?.find((d) => d.papel === alvo);
     if (hit) especialista["3"] = hit.especialista;
   }
-  return { papel, especialista };
+  return { especialista };
 }
 
 const first = <V>(m: Partial<Record<Fonte, V>>): { valor: V; fonte: Fonte } | undefined => {
@@ -99,18 +117,13 @@ const first = <V>(m: Partial<Record<Fonte, V>>): { valor: V; fonte: Fonte } | un
 
 /** Escolhe por fonte (a de menor número) e deriva o catálogo do especialista. */
 export function resolve(c: Candidatos): Resolvido {
-  const p = first(c.papel);
   const e = first(c.especialista);
   return {
-    papel: p?.valor ?? null,
-    papelFonte: p?.fonte ?? null,
     especialista: e?.valor ?? null,
     especialistaFonte: e?.fonte ?? null,
     catalogo: e ? catalogOf(e.valor, e.fonte) : null,
   };
 }
-
-export const papelRotulo = (papel: Papel | null): string => papel ?? "não declarado";
 
 export function especialistaRotulo(r: { especialista: string | null; catalogo: Catalogo | null }): string {
   if (!r.especialista) return "não declarado";
