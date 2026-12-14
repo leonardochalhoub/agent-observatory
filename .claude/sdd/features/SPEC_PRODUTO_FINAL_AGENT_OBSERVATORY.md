@@ -69,7 +69,7 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 
 ### 2.4 Demais decisões
 - Totais: próprio; com filhos (= próprio + descendentes, sem juiz); juízes em linha própria; execução = "com filhos" da raiz + juízes (o próprio nunca é somado de novo: supervisor 1, workers 2, juiz 1 = 4). Tempo: duração própria e do início ao fim do trace, nunca somada entre pai e filho.
-- Nome legível: nome dado > título > 1ª linha do pedido (sem preâmbulo, redigida, 80 car.) > "papel · projeto · hora". Nunca UUID. Repetidos levam a hora.
+- Nome legível: nome dado > título > 1ª linha do pedido (sem preâmbulo, redigida, 80 car.) > "papel · projeto · hora". Nome, título ou pedido que seja ou contenha só um UUID é descartado e passa ao próximo da precedência. Nunca UUID. Repetidos levam a hora.
 - Spans: o desenho do branch `spans-spec` (Decision 14 e mapa OTel/MLflow) é reaproveitado, com as duas correções do juiz (folha 16).
 - Juiz-sessões: reaproveita `src/server/sessions.ts` do branch `juiz-sessoes`.
 - Vercel: exporta um arquivo só de agregados (data, projeto por apelido, modelo, tokens, custo, duração); nada de corpo, caminho, branch ou título. Autenticação em `src/lib/` (`**/auth/**` é protegido). Deploy e gasto exigem o dono.
