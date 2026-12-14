@@ -51,13 +51,54 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
 /** Juiz não é worker nem participante: nenhuma ligação inferida ou por texto chega nele. */
 const isJudge = (r: Run) => r.source === "codex" && /\/cvg-judge-[^/]*\/*$/.test(r.cwd ?? "");
 
+/** Resultados de ferramenta que imprimem um parecer do `cvg`, com o instante da chamada; juiz não chama juiz. */
+const VERDICT_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body FROM event tr
+  LEFT JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'
+  WHERE tr.type = 'tool_result' AND tr.body LIKE '%CHECK_VERIFY=%'`;
+
 /**
- * Sessão `codex exec` numa pasta `cvg-judge-*` é juiz: sai da lista. A ligação com quem o chamou não tem id
- * direto e está estacionada (folha lig-juiz-codex): a inferência por horário e tarefa dava falso vínculo.
+ * Sessão `codex exec` numa pasta `cvg-judge-*` é juiz: sai da lista. Quem o chamou é quem tem, num resultado de
+ * ferramenta, o parecer que ele registrou (`reasoning    <texto>` seguido de `CHECK_VERIFY=`); nenhum comando é lido.
+ * Provada: uma só sessão cuja chamada cobre o juiz inteiro. Inferida: ninguém cobre e uma só sessão o mostra depois
+ * (execução em segundo plano). Zero, várias, ou dois juízes com o mesmo texto: sem ligação.
  */
-function markJudges(db: Db, byId: Map<number, Run>) {
+function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
   const mark = db.raw.prepare("UPDATE run SET role = 'judge' WHERE id = ?");
-  for (const r of byId.values()) if (isJudge(r)) mark.run(r.id);
+  const answer = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'assistant' ORDER BY ts DESC, id DESC LIMIT 1");
+  const forget = db.raw.prepare("DELETE FROM judgment WHERE run_id = ?");
+  const judgment = db.raw.prepare("INSERT OR REPLACE INTO judgment (run_id, verdict) VALUES (?, ?)");
+  const judges: { run: Run; why: string; block: string }[] = [];
+  const said = new Map<string, number>();
+  for (const run of byId.values()) {
+    if (!isJudge(run)) continue;
+    mark.run(run.id);
+    forget.run(run.id); // a transcrição cresce: vale só a última resposta
+    let v: { verdict?: unknown; reasoning?: unknown };
+    try {
+      v = JSON.parse(String((answer.get(run.id) as any)?.body)) ?? {};
+    } catch {
+      continue; // resposta ausente ou fora do formato: sem veredito e sem ligação
+    }
+    if (v.verdict !== "UPHELD" && v.verdict !== "REFUTED") continue;
+    if (typeof v.reasoning !== "string" || !v.reasoning.trim()) continue;
+    judgment.run(run.id, v.verdict);
+    const block = `reasoning    ${v.reasoning}\nCHECK_VERIFY=${v.verdict}`;
+    judges.push({ run, why: v.reasoning, block });
+    said.set(v.reasoning, (said.get(v.reasoning) ?? 0) + 1); // parecer repetido vale mesmo com veredito oposto
+  }
+  const results = (db.raw.prepare(VERDICT_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
+  for (const { run, why, block } of judges) {
+    const { started_at: from, ended_at: to } = run;
+    if (said.get(why) !== 1 || !from || !to) continue;
+    // quem mostra o parecer antes de o juiz terminar não o chamou
+    const seen = results.filter((r) => r.returned >= to && String(r.body).includes(block));
+    const covering = new Set(seen.filter((r) => r.called && r.called <= from).map((r) => Number(r.run_id)));
+    const callers = covering.size ? covering : new Set(seen.map((r) => Number(r.run_id)));
+    if (callers.size !== 1) continue;
+    edge(byId.get([...callers][0]!)!, run, "spawn", "juiz", covering.size
+      ? "parecer do juiz no resultado da ferramenta que estava em execução enquanto ele rodava"
+      : "parecer do juiz lido depois num resultado de ferramenta; chamada não provada", !covering.size);
+  }
 }
 
 interface Run {
@@ -124,7 +165,7 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   db.raw.exec("UPDATE run SET kind = 'main', role = NULL WHERE kind = 'bot'");
   // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
   const dispatched = deriveDispatch(db, byId, edge);
-  markJudges(db, byId);
+  deriveJudges(db, byId, edge);
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
   const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_proven', ?)").run(JSON.stringify(proven));
