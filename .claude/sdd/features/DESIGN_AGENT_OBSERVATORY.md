@@ -456,7 +456,7 @@ Reconciliação: `tests/oracle/reconcile.py` (R19). O detalhe está no plano de 
 
 A árvore é montada a partir de `run`, `edge`, `usage`, `event`, `judgment` e `decision`. Rejeitado: tabela `span` materializada (segunda cópia dos números, que pode divergir) e SDK de tracing (as fontes são arquivos prontos).
 
-Colunas novas, únicas mudanças de esquema: `event.call_id` (mensagem do modelo que produziu o bloco) e `run.effort`. Banco antigo: reler os cursores e preencher `call_id` onde for nulo, sem duplicar evento. Origem apagada: `call_id` fica nulo, a saída da chamada fica "não registrada" e os blocos aparecem soltos sob o agente.
+Colunas novas, únicas mudanças de esquema: `event.call_id` (mensagem do modelo que produziu o bloco) e `usage.effort` (effort é por chamada: pode mudar entre turnos). Banco antigo: reler os cursores e preencher `call_id` onde for nulo, sem duplicar evento. Origem apagada: `call_id` fica nulo, a saída da chamada fica "não registrada" e os blocos aparecem soltos sob o agente.
 
 ### Nomes (conferidos em 2026-12-13)
 
@@ -478,7 +478,7 @@ Colunas novas, únicas mudanças de esquema: `event.call_id` (mensagem do modelo
 | `status` `unset`/`ok`/`error` | abaixo | status `Unset`/`Ok`/`Error`; `error.type`=`_OTHER` | `UNSET`/`OK`/`ERROR` |
 | `model` | `usage.model` | `gen_ai.response.model` | `mlflow.llm.model` |
 | `temperature` | nenhuma fonte hoje: nulo. Juiz: `judgment.judge_temperature` | `gen_ai.request.temperature` | atributo |
-| `effort` | `run.effort`: Codex `turn_context`; Claude, o campo do transcript se a fixture real o mostrar, senão nulo | sem nome padrão: `observatory.effort` | atributo |
+| `effort` | `usage.effort`: no Codex, o do último `turn_context` antes da chamada; no Claude, o campo do transcript da própria chamada se a fixture real o mostrar, senão nulo | sem nome padrão: `observatory.effort` | atributo |
 | `tokens.input` (sem cache), `cacheRead`, `cacheWrite*`, `output`, `reasoning` | `usage` | `gen_ai.usage.input_tokens` = input + cacheRead + cacheWrite; `.cache_read.input_tokens`; `.cache_write.input_tokens`; `gen_ai.usage.output_tokens`; `.reasoning.output_tokens` | `mlflow.chat.tokenUsage` |
 | `costNanoUsd` | `priceCall` (o mesmo das métricas) | sem nome padrão | `mlflow.llm.cost` |
 | `contextTokens` | input + cacheRead + cacheWrite da própria chamada; nulo se faltar parcela | sem nome padrão | atributo |
@@ -506,6 +506,6 @@ Tela na aba da execução: cascata (indentação por profundidade, barra posicio
 
 ### Arquivos previstos
 
-`src/server/spans.ts` (novo: montagem e mapa de nomes), `src/server/{db,ingest}.ts` e `adapters/{claude-code,codex}.ts` (`call_id`, `effort`), `src/app/api/runs/[id]/spans/route.ts`, depois `src/components/Spans.tsx`.
+`src/server/spans.ts` (novo: montagem e mapa de nomes), `src/server/{db,ingest}.ts` e `adapters/{claude-code,codex}.ts` (`event.call_id`, `usage.effort`), `src/app/api/runs/[id]/spans/route.ts`, depois `src/components/Spans.tsx`.
 
 Fontes: [OTel GenAI spans](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md), [agent spans](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md), [execute tool](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/execute-tool.md), [events](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-events.md), [MLflow span.py](https://github.com/mlflow/mlflow/blob/master/mlflow/entities/span.py), [constant.py](https://github.com/mlflow/mlflow/blob/master/mlflow/tracing/constant.py).
