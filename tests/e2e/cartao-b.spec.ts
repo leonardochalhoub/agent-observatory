@@ -6,16 +6,21 @@ const IDS = ["tree-main", "agent-tree-w1", "agent-tree-neto", "agent-tree-w2"];
 test("cartao-b: cada nó tem o próprio valor como métrica com fonte, e o hover mostra o mesmo valor", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "tree-main");
-  for (const id of IDS) await expectUsd(node(page, id).getByTestId("node-own-usd"), SUB[id].own.nanoUsd!);
+  for (const id of IDS) {
+    const own = node(page, id).getByTestId("node-own-usd");
+    if (SUB[id].own.nanoUsd === null) await expect(metric(own)).toHaveText("sem dado");
+    else await expectUsd(own, SUB[id].own.nanoUsd);
+  }
 
-  const num = metric(node(page, "agent-tree-w2").getByTestId("node-own-usd"));
+  const num = metric(node(page, "agent-tree-w1").getByTestId("node-own-usd"));
   await num.click();
   await expect(page.getByTestId("provenance")).toContainText("Regra:");
   // o cartão do hover repete o valor: os dois ficam
   const card = page.getByTestId("agent-card");
-  await expectColumn(card.getByTestId("card-own"), SUB["agent-tree-w2"].own, "w2");
+  await expectColumn(card.getByTestId("card-own"), SUB["agent-tree-w1"].own, "w1");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("provenance")).toBeHidden();
+  await page.mouse.move(0, 0);
 
   // foco num número de outro nó troca o cartão; Enter abre a fonte dele
   await metric(node(page, "agent-tree-neto").getByTestId("node-own-usd")).focus();
@@ -27,11 +32,8 @@ test("cartao-b: cada nó tem o próprio valor como métrica com fonte, e o hover
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
 });
 
-test("cartao-b: valor não registrado é 'sem dado' e parcial vem marcado", async ({ page, start }) => {
+test("cartao-b: valor parcial vem marcado no nó", async ({ page, start }) => {
   const app = await start();
-  await openRun(page, app, "cx-absent");
-  const own = node(page, "cx-absent").getByTestId("node-own-usd");
-  await expect(metric(own)).toHaveText("sem dado");
   await openRun(page, app, "dirty-main");
   await expect(metric(node(page, "dirty-main").getByTestId("node-own-usd"))).toContainText(`parcial (${S["dirty-main"].missing} sem dado)`);
 });
@@ -45,5 +47,6 @@ test.describe("toque", () => {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     await expect(page.getByTestId("agent-card")).toBeVisible();
     await expect(page.getByTestId("provenance")).toBeHidden();
+  await page.mouse.move(0, 0);
   });
 });
