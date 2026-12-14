@@ -4,6 +4,7 @@ import { Panel, ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/rea
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
 import type { RunSummary, runTree } from "@/server/metrics";
+import { AgentCard, useAgentCard } from "./AgentCard";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
 import { openable } from "./Runs";
@@ -106,6 +107,8 @@ export function Graph({ run }: { run: string }) {
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const graph = useMemo(() => (tree ? build(tree) : null), [tree]);
+  // juiz compacto fica só com o judge-detail
+  const agent = useAgentCard((id) => !(graph?.compact && graph.nodes.some((n) => n.layer === 0 && String(n.id) === id)));
   // altura da caixa = até o pé do cartão mais baixo no enquadramento de abertura, medido no DOM
   const fit = () => {
     if (!view.current || !graph) return;
@@ -138,6 +141,7 @@ export function Graph({ run }: { run: string }) {
   const [first, second] = last === "hover" ? [hovered, focused] : [focused, hovered];
   // o mouse parado fora de um juiz não apaga o detalhe do juiz focado
   const detail = judge(first) ?? judge(second);
+  const carded = nodes.find((n) => String(n.id) === agent.id);
 
   return (
     <>
@@ -152,8 +156,10 @@ export function Graph({ run }: { run: string }) {
         onFocus={(e) => {
           setFocused(e.target.closest(".react-flow__node")?.getAttribute("data-id") ?? null);
           setLast("focus");
+          agent.focus(e);
         }}
         onBlur={() => setFocused(null)}
+        onKeyDown={agent.key}
       >
         <ReactFlow
           key={run}
@@ -167,8 +173,13 @@ export function Graph({ run }: { run: string }) {
           onNodeMouseEnter={(_, node) => {
             setHovered(node.id);
             setLast("hover");
+            agent.show(node.id);
           }}
           onNodeMouseLeave={() => setHovered(null)}
+          onNodeClick={(_, node) => agent.show(node.id)}
+          onMove={agent.place}
+          // sem seleção: o React Flow tiraria o foco do nó no Esc
+          elementsSelectable={false}
           minZoom={0.05}
           panOnScroll
           nodesDraggable={false}
@@ -189,6 +200,7 @@ export function Graph({ run }: { run: string }) {
           )}
         </ReactFlow>
       </div>
+      {carded && <AgentCard node={carded} state={agent} />}
       <Spans run={run} />
     </>
   );
