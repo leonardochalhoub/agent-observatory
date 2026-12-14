@@ -47,7 +47,7 @@ export function Graph({ run }: { run: string }) {
                   <div style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{firstLine(n.name)}</div>
                   <div>modelo: {n.model ?? NONE}</div>
                   <div>{cost(n.own)}</div>
-                  {n.role === "judge" && (
+                  {n.layer === 0 && (
                     <>
                       <div>veredito: {n.judgment?.verdict ?? NONE}</div>
                       <div>passes: {n.judgment?.passes ?? NONE}</div>
