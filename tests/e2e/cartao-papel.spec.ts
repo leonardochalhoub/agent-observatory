@@ -17,7 +17,7 @@ test("nó e cartão mostram o papel e o especialista com o catálogo de origem",
   const app = await start();
   await comPapel(page);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  const leaf = node(page, "tree-worker-wt");
+  const leaf = node(page, "agent-tree-w1");
   await expect(leaf).toContainText("papel: subagente");
   await expect(leaf).toContainText("especialista: agentspec:python:code-reviewer (AgentSpec)");
   await leaf.hover();
@@ -43,7 +43,7 @@ test("ver a fonte do especialista abre a janela da fonte e o cartão continua ab
   const app = await start();
   await comPapel(page);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  await node(page, "tree-worker-wt").hover();
+  await node(page, "agent-tree-w1").hover();
   const card = page.getByTestId("agent-card");
   await card.locator('button[data-field="especialista"]').click();
   await expect(page.getByTestId("provenance")).toBeVisible();
