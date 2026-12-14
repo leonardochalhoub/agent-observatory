@@ -1,6 +1,6 @@
 "use client";
 import type { Metric } from "@/server/metrics";
-import type { Span } from "@/server/spans";
+import type { Span, SpanDetail } from "@/server/spans";
 import { useState } from "react";
 import { Capped } from "./Capped";
 import { useJson } from "./data";
@@ -15,11 +15,47 @@ function text(s: Span) {
   return `${s.kind}: ${s.name} · ${time} · ${tail}`;
 }
 
-const list = (spans: Span[]) => (
+function Detail({ run, passo }: { run: string; passo: string }) {
+  const data = useJson<SpanDetail>(`/api/runs/${run}/spans/${passo}`);
+  if (!data) return null;
+  const parts = [["Entrada", "span-input", data.input], ["Saída", "span-output", data.output]] as const;
+  return parts.map(([title, testId, part]) => (
+    <div key={testId}>
+      <h3>
+        {title}
+        {part?.truncated && " (cortada)"}
+      </h3>
+      {part ? (
+        // tabIndex: a rolagem também pelo teclado
+        <pre data-testid={testId} tabIndex={0} role="region" aria-label={title} style={{ maxHeight: "15rem", overflow: "auto" }}>
+          {part.text}
+        </pre>
+      ) : (
+        <p data-testid={testId}>não registrada</p>
+      )}
+    </div>
+  ));
+}
+
+function ToolDetail({ run, passo }: { run: string; passo: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {" "}
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Detalhe
+      </button>
+      {open && <Detail run={run} passo={passo} />}
+    </>
+  );
+}
+
+const list = (run: string) => (spans: Span[]) => (
   <ul>
     {spans.map((s) => (
       <li key={s.id} data-testid="span" data-span-id={s.id} data-depth={s.depth} style={{ marginLeft: `${s.depth * 1.5}rem` }}>
         {text(s)}
+        {s.kind === "ferramenta" && <ToolDetail run={run} passo={s.id} />}
       </li>
     ))}
   </ul>
@@ -63,7 +99,7 @@ export function Spans({ run }: { run: string }) {
           <input type="checkbox" checked={errorsOnly} onChange={(e) => setErrorsOnly(e.target.checked)} /> Só erros
         </label>
       </p>
-      {shown.length ? <Capped items={shown} render={list} /> : <p>Nenhum passo com este filtro.</p>}
+      {shown.length ? <Capped items={shown} render={list(run)} /> : <p>Nenhum passo com este filtro.</p>}
     </section>
   );
 }
