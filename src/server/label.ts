@@ -12,8 +12,10 @@ const usable = (s: string | null | undefined) => {
 
 /** 1ª linha do pedido, sem o que foi injetado em volta dele. */
 function requestLine(message: string): string | null {
-  const at = message.indexOf(TASK);
-  const text = (at < 0 ? message : message.slice(at + TASK.length)).replace(/<([A-Za-z][\w-]*)\b[^>]*>[\s\S]*?<\/\1>/g, "").trim();
+  // tira os blocos antes de procurar o TASK: um despacho citado dentro deles não é o pedido
+  const bare = message.replace(/<([A-Za-z][\w-]*)\b[^>]*>[\s\S]*?<\/\1\b[^>]*>/g, "");
+  const at = bare.indexOf(TASK);
+  const text = (at < 0 ? bare : bare.slice(at + TASK.length)).trim();
   if (at < 0 && PREAMBLE.test(text)) return null;
   for (const raw of text.split("\n")) {
     const line = raw.trim();

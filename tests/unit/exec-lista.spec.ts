@@ -13,6 +13,8 @@ test("nome: dado > título > 1ª linha do pedido > papel · projeto · hora; UUI
   expect(labelOf({ ...base, name: "Home", title: `sessão ${UUID}` }, "\n# Arrumar o grafo\nresto", "p")).toBe("Arrumar o grafo");
   expect(labelOf(base, "You are working inside Orca.\n=== TASK ===\nFolha da lista\nmais", "p")).toBe("Folha da lista");
   expect(labelOf(base, "<system-reminder>\nx\n</system-reminder>\nPedido real", "p")).toBe("Pedido real");
+  expect(labelOf(base, "<context>\n=== TASK ===\nCitada\n</context>\nPedido de verdade", "p")).toBe("Pedido de verdade");
+  expect(labelOf(base, '<pasted_content id="a">\ncolado\n</pasted_content id="a">\nO pedido', "p")).toBe("O pedido");
   // sem nada: hora de São Paulo
   expect(labelOf(base, null, "p")).toBe("sessão · p · 23:30");
   expect(labelOf({ ...base, role: "Manager", startedAt: null }, "  ", "p")).toBe("Manager · p");
@@ -71,6 +73,22 @@ test(">200k conta agente acima do limite, não no limite; pedido vira o nome", a
     const by = new Map(listRuns(db).map((r) => [r.externalId, r]));
     expect([by.get("no-limite")!.over200k, by.get("acima")!.over200k]).toEqual([0, 1]);
     expect(by.get("acima")!.label).toBe("Pedido de acima");
+  } finally {
+    db.close();
+  }
+});
+
+test("primeira mensagem é a do instante mais antigo, mesmo com outro fuso", async () => {
+  const dir = tmp();
+  const cfg = config(dir);
+  writeLines(join(dir, "claude", "p", "fusos.jsonl"), [
+    userRow("fusos", "2026-12-12T10:00:00-03:00", "Segundo", 1),
+    userRow("fusos", "2026-12-12T12:00:00Z", "Primeiro", 2),
+    asstRow("fusos", "2026-12-12T13:00:01Z", "fusos-m", "claude-sonnet-5-5", 1, 1),
+  ]);
+  const { db } = await ingest(cfg);
+  try {
+    expect(listRuns(db).find((r) => r.externalId === "fusos")!.label).toBe("Primeiro");
   } finally {
     db.close();
   }
