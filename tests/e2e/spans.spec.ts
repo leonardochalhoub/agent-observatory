@@ -68,3 +68,26 @@ test("filtro por tipo e só erros mantém os ancestrais e não muda o total", as
   await expect(items.filter({ visible: true })).toHaveCount(30);
   await expect(page.getByTestId("spans-total")).toHaveText(total!);
 });
+
+test("o passo de ferramenta abre entrada e saída da API; os outros passos não têm detalhe", async ({ page, start }) => {
+  const app = await start({ prepare });
+  const id = app.runId("muitos");
+  const { spans } = await app.json(`/api/runs/${id}/spans`);
+  const tool = spans.find((s: any) => s.kind === "ferramenta");
+  const detail = await app.json(`/api/runs/${id}/spans/${tool.id}`);
+  expect([detail.input.text, detail.output.text]).toEqual(["{}", "ok"]);
+  for (const [path, status] of [[`${id}/spans/a${id}`, 404], [`${id}/spans/f999999`, 404], [`999999/spans/${tool.id}`, 404], [`x/spans/${tool.id}`, 400]] as const)
+    expect((await fetch(app.url(`/api/runs/${path}`))).status, path).toBe(status);
+  await page.goto(app.url(`/?run=${id}`));
+  await expect(page.getByTestId("span")).toHaveCount(81);
+  await expect(page.getByTestId("span").nth(0).getByRole("button")).toHaveCount(0);
+  const item = page.locator(`[data-span-id="${tool.id}"]`);
+  const button = item.getByRole("button", { name: "Detalhe" });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(item.getByTestId("span-input")).toHaveText("{}");
+  await expect(item.getByTestId("span-output")).toHaveText("ok");
+  await button.click();
+  await expect(item.getByTestId("span-input")).toHaveCount(0);
+});
