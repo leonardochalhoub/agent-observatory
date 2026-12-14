@@ -32,7 +32,7 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 | R20 | Gráficos: hover, clique no dia filtra, legenda liga/desliga, Y em 0 | PARCIAL (#3): só Y em 0 | 21 |
 | R21 | Evals de fidedignidade, datas e horas | PARCIAL: `tests/unit` (pricing, period, dados), direto e #3 | cada folha, 23 |
 | R22 | Conferência com dados reais só local | NÃO (`scripts/reconcile.ts` existe) | 23 |
-| R23 | Pontos do Designer | NÃO | 22a-22d |
+| R23 | Pontos do Designer | NÃO | 09, 10, 11, 12, 20, 21 (C1-C5), 22a-22d (C6-C12) |
 | R24 | e2e verde | NÃO: o HANDOFF registra falhas (hostil, idioma, procedencia, totais); não rodei | 13 |
 | R25 | Prévia estável em :4400 (systemd `obs-previa`) | FEITO: serviço ativo, HTTP 200 em 2026-12-13; não derrubar | 13, 26 (conferir HTTP 200, sem derrubar) |
 | R26 | Arquitetura de agentes visível | PARCIAL (#4): grafo sem os vínculos de R2 | 01-05 |
@@ -52,7 +52,8 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 - **Juiz Codex:** é juiz se o cwd é `/tmp/cvg-judge-*`; fora dele, só se o 1º pedido começa com "You are an adversarial verifier" **e** há chamada `cvg verify|loop` da mesma tarefa na janela. O texto sozinho não basta: a sessão continua listada. Tarefa = `T-…` do pedido. Supervisor = a sessão cuja chamada `cvg verify|loop` cita a tarefa e cuja janela contém o início do juiz; senão o supervisor do ledger da tarefa; sem nenhum, grupo "juiz sem chamador registrado", fora da lista.
 - **Executor `cvg loop` (Claude ou Codex em `cvg-wt`):** mesmo critério por tarefa e janela; é worker de quem rodou o loop.
 - **Sessão ligada a um nó do ledger é o mesmo agente:** um nó só, um custo só.
-- Ambíguo (dois candidatos) não liga. Raiz = sem aresta `spawn` de entrada e não é juiz.
+- Ambíguo (dois candidatos) não liga a nenhum deles. Worker com preâmbulo nunca é raiz: com coordenador ausente ou ambíguo fica sob o nó "coordenador Orca <4 hex> (sessão não encontrada | ambígua)", que é o item da lista.
+- Raiz = sem aresta `spawn` de entrada, não é juiz e não é worker com preâmbulo.
 
 ### 2.3 Onde cada dado existe
 | Dado | Claude Code | Codex | Ledger da Fábrica | Hoje |
