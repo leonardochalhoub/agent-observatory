@@ -38,8 +38,8 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-14T17:52:27Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:c2f9841b39670351aae90ae6a5afd16eff62e05cd8818a16847c56e1d95ef394
+signed_off_at: 2026-12-14T17:57:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4186b83620828802572770e991c18d5eb22f27de81dd32cc93a1c3abb3c3919e
 ---
 
 # "FinOps: US$ com 2 casas, chamada sem tokens à parte e dois casos do cost-state"
@@ -83,7 +83,7 @@ Faça só isto:
 ## Behavior
 
 - **B-1** — Todo valor em US$ tem 2 casas pela mesma função (`dolar` em `format.ts`): positivo, negativo, menos de 1 centavo e zero, inclusive o eixo do gráfico [pedido: "Valor em US$ sempre com 2 casas, com a mesma função de formatação do resto do painel."].
-- **B-2** — Chamada sem registro de tokens não conta como sem preço nem marca parcial, e é dita à parte; chamada com tokens e sem preço continua parcial [pedido: "Se for chamada sem tokens (registro de compactação sem usage), ela não deve contar como \"sem preço\"."].
+- **B-2** — Chamada sem registro de tokens não conta como sem preço nem marca parcial, e é dita à parte; chamada com tokens e sem preço continua parcial [pedido: "Se for chamada sem tokens (registro de compactação sem usage), ela não deve contar como"].
 - **B-3** — Execução só no cost-state entra no recorte [pedido: "execução que só aparece no cost-state, sem nenhuma chamada local, precisa entrar no recorte"].
 - **B-4** — Execução encerrada com o painel acima do cost-state tem frase própria [pedido: "execução encerrada em que o painel está acima do cost-state ganha uma frase própria"].
 
