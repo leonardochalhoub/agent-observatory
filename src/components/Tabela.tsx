@@ -2,9 +2,10 @@ import { useState } from "react";
 import { especialistaRotulo } from "@/lib/papel";
 import type { Node } from "@/server/metrics";
 import { temperature } from "@/lib/temperature";
+import { cortaNome, tituloDoNo } from "@/lib/titulo";
 import { Capped } from "./Capped";
 import type { Abrir } from "./Detail";
-import { dateTime, duration, int, NO_DATA, STATUS, usd } from "./format";
+import { dateTime, duration, firstLine, int, NO_DATA, STATUS, usd } from "./format";
 import { Num } from "./Provenance";
 import { nomeDoJuiz } from "./Timeline";
 
@@ -13,6 +14,7 @@ export const VISIVEIS = 30;
 
 export const COLUNAS = [
   { id: "papel", rotulo: "Papel" },
+  { id: "nome", rotulo: "Nome" },
   { id: "especialista", rotulo: "Especialista" },
   { id: "modelo", rotulo: "Modelo" },
   { id: "temperatura", rotulo: "Temperatura" },
@@ -32,7 +34,8 @@ export const COLUNAS = [
 export type ColunaId = (typeof COLUNAS)[number]["id"];
 /** Valor para ordenar: número (datas em ms, tokens, custo) ou texto. `null` = ausente. */
 export type Ordem = number | string | null;
-export type Celula = { texto: string; ordem: Ordem };
+/** `completo`: texto inteiro quando `texto` foi cortado; vai no `title` da célula. */
+export type Celula = { texto: string; ordem: Ordem; completo?: string };
 export type Celulas = Record<ColunaId, Celula>;
 export type Direcao = "asc" | "desc";
 export type Ordenacao = { coluna: ColunaId; direcao: Direcao };
@@ -58,8 +61,11 @@ export function celulas(no: Node, _agora: number): Celulas {
   const cacheEscrita = t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0);
   const papel = no.papel === "juiz" ? ["juiz", nomeDoJuiz(no.name)].filter(Boolean).join(" ") : no.papel;
   const especialista = especialistaRotulo(no);
+  const titulo = tituloDoNo({ name: no.name, model: no.model, juiz: no.papel === "juiz" });
+  const nome = firstLine(titulo);
   return {
     papel: { texto: papel, ordem: papel },
+    nome: { texto: cortaNome(nome, 60), ordem: nome || null, completo: titulo },
     especialista: { texto: especialista, ordem: no.especialista ? especialista : null },
     modelo: { texto: no.model ?? NO_DATA, ordem: no.model },
     temperatura: { texto: temp.text, ordem: temp.source === null ? null : temp.text },
@@ -148,7 +154,7 @@ export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao
                 {COLUNAS.map((c) => {
                   const campo = CAMPO[c.id];
                   return (
-                    <td key={c.id} data-coluna={c.id} data-field={campo}>
+                    <td key={c.id} data-coluna={c.id} data-field={campo} title={l.celulas[c.id].completo}>
                       {campo ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} field={campo} /> : l.celulas[c.id].texto}
                     </td>
                   );

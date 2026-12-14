@@ -42,3 +42,4 @@
 {"acceptance_record_digest":"sha256:3062087376d47407ed783faef8f1f359b8062ae2bffedb1bacfe908fd9324f4f","acceptance_tier":1,"attempt_id":"dd3d933e-7626-45f2-9133-8cfa09140af4","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261214-linha-r1","ts":"2026-12-14T15:51:24Z"}
 {"schema_version":1,"ts":"2026-12-14T16:49:19Z","task":"T-20261214-linha-rotulo-juiz","event":"created","author":"leochalhoub","source":"(none)","effort":"XS","agent":"any"}
 {"schema_version":1,"ts":"2026-12-14T18:26:36Z","task":"T-20261214-detalhe-b","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"claude"}
+{"schema_version":1,"ts":"2026-12-14T20:30:01Z","task":"T-20261214-tabela-nome","event":"created","author":"leochalhoub","source":"folha tabela-nome (dono, 2026-12-14)","effort":"S","agent":"claude"}
