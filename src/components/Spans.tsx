@@ -10,14 +10,26 @@ const INDENT = 1.5; // rem por nível
 const tokens = (n: number | null) => (n === null ? "tokens não registrados" : `${n.toLocaleString("pt-BR")} tokens`);
 const cost = (nano: number | null, missing = 0) => (nano === null ? "custo não registrado" : usd(nano, missing));
 
-function text(s: Span) {
-  if (s.kind === "julgamento") {
-    const temperature = s.temperature == null ? "" : ` · temperatura ${s.temperature.toLocaleString("pt-BR")}`;
-    return `${s.kind}: ${s.name} · veredito ${s.verdict || "não registrado"}${temperature}`;
+/** Chamadas de modelo que são a única do seu agente: o custo delas já está no cartão (`spans` em pré-ordem). */
+function onlyCalls(spans: Span[]) {
+  const path: Span[] = []; // caminho da raiz até o passo atual
+  const calls = new Map<Span | undefined, Span[]>();
+  for (const s of spans) {
+    path.length = s.depth;
+    if (s.kind === "modelo") {
+      const agent = path.findLast((p) => p.kind === "agente");
+      calls.set(agent, [...(calls.get(agent) ?? []), s]);
+    }
+    path.push(s);
   }
-  if (s.kind === "gate" || s.kind === "contexto" || s.kind === "decisão") return `${s.kind}: ${s.name}`;
+  return new Set([...calls.values()].flatMap((c) => (c.length === 1 ? c : [])));
+}
+
+function text(s: Span, onCard: boolean) {
+  // veredito e temperatura do julgamento ficam no cartão do juiz
+  if (s.kind === "julgamento" || s.kind === "gate" || s.kind === "contexto" || s.kind === "decisão") return `${s.kind}: ${s.name}`;
   const time = s.durationMs === null ? "duração não registrada" : `${duration(s.durationMs)}${s.inferred ? " (inferida)" : ""}`;
-  const tail = s.kind === "modelo" ? `${tokens(s.tokens ?? null)} · ${cost(s.nanoUsd ?? null)}` : (s.status ?? "status não registrado");
+  const tail = s.kind === "modelo" ? `${tokens(s.tokens ?? null)}${onCard ? "" : ` · ${cost(s.nanoUsd ?? null)}`}` : (s.status ?? "status não registrado");
   return `${s.kind}: ${s.name} · ${time} · ${tail}`;
 }
 
@@ -93,14 +105,14 @@ function ToolDetail({ run, passo, children }: { run: string; passo: string; chil
   );
 }
 
-const list = (run: string, barOf: ReturnType<typeof timeBars>) => (spans: Span[]) => (
+const list = (run: string, barOf: ReturnType<typeof timeBars>, onCard: Set<Span>) => (spans: Span[]) => (
   <ul>
     {spans.map((s) => {
       const bar = barOf(s);
       const track = bar && <Track span={s} bar={bar} />;
       return (
         <li key={s.id} data-testid="span" data-span-id={s.id} data-depth={s.depth} style={{ marginLeft: `${s.depth * INDENT}rem` }}>
-          {text(s)}
+          {text(s, onCard.has(s))}
           {s.kind === "agente" || s.kind === "modelo" || s.kind === "ferramenta" ? (
             <ToolDetail run={run} passo={s.id}>
               {track}
@@ -155,7 +167,7 @@ export function Spans({ run }: { run: string }) {
           <input type="checkbox" checked={errorsOnly} onChange={(e) => setErrorsOnly(e.target.checked)} /> Só erros
         </label>
       </p>
-      {shown.length ? <Capped items={shown} render={list(run, timeBars(data.spans))} /> : <p>Nenhum passo com este filtro.</p>}
+      {shown.length ? <Capped items={shown} render={list(run, timeBars(data.spans), onlyCalls(data.spans))} /> : <p>Nenhum passo com este filtro.</p>}
     </section>
   );
 }

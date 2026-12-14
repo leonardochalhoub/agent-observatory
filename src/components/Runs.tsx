@@ -47,7 +47,7 @@ export function Runs() {
           <input type="checkbox" checked={onlyWorkers} onChange={(e) => setOnlyWorkers(e.target.checked)} /> Só com workers
         </label>
         <span className="muted" data-testid="run-count">
-          {`${filtering ? `${found.length} de ` : ""}${runs.length} execuções`}
+          {`${filtering ? `${found.length} de ` : ""}${plural(runs.length, "execução", "execuções")}`}
         </span>
       </div>
       {found.length === 0 && <p>{filtering ? "Nenhuma execução com esse filtro." : "Nenhuma execução registrada."}</p>}
