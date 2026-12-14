@@ -78,6 +78,9 @@ export function candidatos(e: Entrada): Candidatos {
   } else if (e.kind === "bot") {
     papel["4"] = "worker";
     if (role) especialista["4"] = role;
+  } else if (e.kind === "main" && role && FABRICA_PAPEL[role]) {
+    // juiz do Codex vem com role "judge" gravado no banco, sem texto livre: papel da fonte 4
+    papel["4"] = FABRICA_PAPEL[role];
   } else if (e.kind === "fabrica_role" && role) {
     if (FABRICA_PAPEL[role]) papel["2"] = FABRICA_PAPEL[role];
     const nome = filled(e.name);

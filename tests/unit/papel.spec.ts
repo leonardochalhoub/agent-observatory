@@ -115,6 +115,15 @@ describe("fonte (4): role gravado no banco para os demais", () => {
     });
   });
 
+  it("sessão principal do Codex com role judge no banco: papel juiz da fonte 4, sem especialista inventado", () => {
+    expect(run({ kind: "main", source: "codex", role: "judge" })).toEqual({
+      papel: "juiz",
+      papelFonte: "4",
+      especialista: null,
+      especialistaFonte: null,
+      catalogo: null,
+    });
+  });
   it("subagente sem chamada do pai no banco: papel subagente e o role como especialista, fonte 4", () => {
     expect(run({ kind: "subagent", role: "conselheiro-financas" })).toEqual({
       papel: "subagente",
