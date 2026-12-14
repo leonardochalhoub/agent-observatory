@@ -26,8 +26,7 @@ test("E-FIN-UI pílulas, De/Até e projeto; intervalo escrito, tabelas, um eixo,
   await setProject(page, "f-tree");
   await expectUsd(total, expected.subtrees.executionTotals["tree-main"].nanoUsd);
   await page.getByTestId("period-dia").click();
-  await expect(total).toContainText("sem dado"); // F-TREE é de 11/12
-  await expect(total).not.toContainText(/\d[,.]\d|US\$/);
+  await expect(total).toHaveText("nenhuma execução · US$ 0,00"); // F-TREE é de 11/12: o dia não tem execução
 
   await setProject(page, "f-bill");
   for (const [from, to] of [["2026-12-09", "2026-12-10"], ["2026-12-10", "2026-12-09"]]) {
@@ -37,8 +36,7 @@ test("E-FIN-UI pílulas, De/Até e projeto; intervalo escrito, tabelas, um eixo,
     await expectUsd(total, S["bill-login"].nanoUsd + S["bill-unrecorded"].nanoUsd);
   }
   await setRange(page, "2026-10-01", "2026-10-02");
-  await expect(total).toContainText("sem dado");
-  await expect(total).not.toContainText("US$");
+  await expect(total).toHaveText("nenhuma execução · US$ 0,00");
 
   await openFinops(page, app); // sem filtro de projeto
   await page.getByTestId("period-6meses").click();
@@ -68,8 +66,7 @@ test("E-FIN-UI pílulas, De/Até e projeto; intervalo escrito, tabelas, um eixo,
     await expectCharts(page, buckets, `f-codex ${key}`);
   }
   await setRange(page, ranges.intervalo.custom.from, ranges.intervalo.custom.to); // F-CODEX não tem nada antes de 12/12
-  await expect(total).toContainText("sem dado");
-  await expect(total).not.toContainText("US$");
+  await expect(total).toHaveText("nenhuma execução · US$ 0,00");
 
   for (const scheme of ["light", "dark"] as const)
     for (const width of [1440, 390]) {
