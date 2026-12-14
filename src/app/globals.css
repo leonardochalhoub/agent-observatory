@@ -91,3 +91,5 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 @keyframes pulse { to { stroke-width: 4px; } }
 @media (prefers-reduced-motion: reduce) { .link.active > path:first-of-type { animation: none; } }
 .quality { margin: 4px 0; }
+.axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.lane [data-testid="lane-bar"] { min-width: 2px; border-radius: 4px; }
