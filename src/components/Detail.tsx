@@ -44,6 +44,36 @@ const LINHAS_TOKENS = [
   { campo: "total", valor: (t: TokensDoAgente["tokens"]) => t.total },
 ] as const;
 
+// regra do dono: no máximo 30 linhas visíveis; o resto abre com "mais N"
+const LIMITE_DECISOES = 30;
+
+/** Decisões estruturais, em ordem de hora; cada linha mostra a fonte (arquivo e linha, ou o evento). */
+function Decisoes({ decisoes }: { decisoes: Decisao[] }) {
+  const [todas, setTodas] = useState(false);
+  const visiveis = todas ? decisoes : decisoes.slice(0, LIMITE_DECISOES);
+  return (
+    <>
+      <ol>
+        {visiveis.map((d, i) => (
+          <li key={i} data-testid="detail-decisao" style={TEXTO}>
+            {d.texto}
+            {d.cortada && <span className="muted"> (cortado no limite de 32 KiB)</span>}
+            <br />
+            <span className="muted">
+              Fonte: <code>{d.fonte}</code>
+            </span>
+          </li>
+        ))}
+      </ol>
+      {!todas && decisoes.length > LIMITE_DECISOES && (
+        <button type="button" data-testid="detail-decisoes-mais" onClick={() => setTodas(true)}>
+          mais {decisoes.length - LIMITE_DECISOES}
+        </button>
+      )}
+    </>
+  );
+}
+
 /** Painel de um agente: contexto (com o máximo), histórico de entrada e saída, decisões e tokens. Só o banco local; nada sai da máquina. */
 export function Detail({ run, agente, onClose }: { run: string; agente: string; onClose: () => void }) {
   const [aba, setAba] = useState<Aba>("contexto");
@@ -130,15 +160,7 @@ export function Detail({ run, agente, onClose }: { run: string; agente: string; 
           {panel(
             "decisoes",
             detail.decisoes.length ? (
-              detail.decisoes.map((d, i) => (
-                <section key={i}>
-                  <Trecho titulo={d.quem} texto={d.oque} cortada={d.cortada} />
-                  <p>Porquê: {d.porque ?? "Não registrado pela fonte"}</p>
-                  <p className="muted">
-                    Fonte: <code>{d.fonte}</code>
-                  </p>
-                </section>
-              ))
+              <Decisoes decisoes={detail.decisoes} />
             ) : (
               <p>Nenhuma decisão registrada pela fonte</p>
             ),

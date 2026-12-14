@@ -53,7 +53,7 @@ test("juiz: decisões e tokens são só os do próprio juiz", () => {
   decision(judge, "Bruno", "aprovou", null, "fonte-juiz.jsonl:7");
   usage(main, "claude-sonnet-5-5", 100, 10, 0, 0);
   usage(judge, "gpt-6.3-astra", 5, 1, 0, 0);
-  expect(decisoesDoAgente(db, main, judge)!.decisoes.map((d) => d.quem)).toEqual(["Bruno"]);
+  expect(decisoesDoAgente(db, main, judge)!.decisoes.filter((d) => d.tipo === "registrada").map((d) => d.texto)).toEqual(["Bruno: aprovou"]);
   const tokens = tokensDoAgente(db, main, judge)!;
   expect(tokens.chamadas.map((c) => c.modelo)).toEqual(["gpt-6.3-astra"]);
   expect(tokens.tokens.input).toBe(5);
@@ -64,9 +64,9 @@ test("mensagem acima de 32 KiB: decisão chega com o corte e marcada como cortad
   const id = run("longo");
   decision(id, "Teo", "x".repeat(LIMITE + 5000), null, "fonte.jsonl:2");
   const [d] = decisoesDoAgente(db, id, id)!.decisoes;
-  expect(d!.oque).toBe("x".repeat(LIMITE));
+  expect(d!.texto.startsWith("Teo: xxx")).toBe(true);
   expect(d!.cortada).toBe(true);
-  expect(Buffer.byteLength(d!.oque, "utf8")).toBeLessThanOrEqual(LIMITE);
+  expect(Buffer.byteLength(d!.texto, "utf8")).toBeLessThanOrEqual(LIMITE);
 });
 
 test("segredo no texto: decisão sai redigida, sem o segredo no JSON", () => {
@@ -74,15 +74,15 @@ test("segredo no texto: decisão sai redigida, sem o segredo no JSON", () => {
   const id = run("segredo");
   decision(id, "Teo", `usou a chave ${secret}`, `motivo ${secret}`, "fonte.jsonl:3");
   const detail = decisoesDoAgente(db, id, id)!;
-  expect(detail.decisoes[0]!.oque).toBe("usou a chave [REDIGIDO:anthropic]");
+  expect(detail.decisoes[0]!.texto).toContain("usou a chave [REDIGIDO:anthropic]");
   expect(JSON.stringify(detail)).not.toContain(secret);
 });
 
-test("agente em andamento: os tokens já gravados aparecem, sem decisão nenhuma", () => {
+test("agente em andamento: os tokens já gravados aparecem, só a linha do modelo", () => {
   const { db, run, usage } = banco();
   const id = run("andamento", { ended: null });
   usage(id, "claude-sonnet-5-5", 40, 4, 0, 0);
-  expect(decisoesDoAgente(db, id, id)).toEqual({ decisoes: [] });
+  expect(decisoesDoAgente(db, id, id)!.decisoes.map((d) => d.tipo)).toEqual(["modelo"]);
   expect(tokensDoAgente(db, id, id)!.tokens.input).toBe(40);
 });
 
@@ -91,8 +91,8 @@ test("execução de 1 agente: decisão com a fonte e uma chamada com o modelo e 
   const id = run("solo");
   decision(id, "Teo", "escolheu o Read", "arquivo pedido", "decisions.jsonl:12");
   usage(id, "claude-sonnet-5-5", 100, 1000, 7000, 65000);
-  expect(decisoesDoAgente(db, id, id)!.decisoes).toEqual([
-    { quem: "Teo", oque: "escolheu o Read", porque: "arquivo pedido", fonte: "decisions.jsonl:12", cortada: false },
+  expect(decisoesDoAgente(db, id, id)!.decisoes.filter((d) => d.tipo === "registrada")).toMatchObject([
+    { texto: "Teo: escolheu o Read · porquê: arquivo pedido", fonte: "decisions.jsonl:12", cortada: false },
   ]);
   const tokens = tokensDoAgente(db, id, id)!;
   expect(tokens.chamadas).toEqual([{ modelo: "claude-sonnet-5-5" }]);

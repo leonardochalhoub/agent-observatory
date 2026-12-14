@@ -1,0 +1,221 @@
+{
+ "api_version": "taskspec.dev/v1",
+ "kind": "TaskPlan",
+ "approved": true,
+ "metadata": {
+  "name": "painel-v1-t2",
+  "source": ".claude/sdd/features/SPEC_RESTANTE_PAINEL_V1.md"
+ },
+ "units": [
+  {
+   "id": "T-20261214-detalhe-decisoes-r",
+   "title": "Detalhe: decisões estruturais com a fonte",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [],
+   "touches_paths": [
+    "src/server/detail.ts",
+    "src/components/Detail.tsx",
+    "tests/unit/detalhe-c.spec.ts",
+    "tests/e2e/detalhe-c.spec.ts",
+    "tests/unit/detalhe-decisoes.spec.ts",
+    "tests/e2e/detalhe-decisoes.spec.ts"
+   ],
+   "creates_paths": [],
+   "source_note": "SPEC_RESTANTE_PAINEL_V1.md T2",
+   "why": "R3 e R18: painel de detalhe completo",
+   "goal": "A aba Decisões lista delegações, julgamentos, modelo e compactação, cada uma com a fonte",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "decisões estruturais com a fonte"
+    },
+    {
+     "id": "B-2",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "no máximo 30 linhas com mais N"
+    },
+    {
+     "id": "B-3",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "sem nada: Nenhuma decisão registrada pela fonte"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "A aba Decisões lista delegações, julgamentos, modelo e compactação, cada uma com a fonte",
+     "command": "test -f tests/unit/detalhe-decisoes.spec.ts && npx vitest run tests/unit/detalhe-decisoes.spec.ts && test -f tests/e2e/detalhe-decisoes.spec.ts && npm run build && npx playwright test tests/e2e/detalhe-decisoes.spec.ts",
+     "verifies": [
+      "B-1",
+      "B-2",
+      "B-3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261214-detalhe-chamadas",
+   "title": "Detalhe: cada chamada com hora, modelo, tokens, custo e fonte",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261214-detalhe-decisoes-r"
+   ],
+   "touches_paths": [
+    "src/server/detail.ts",
+    "src/components/Detail.tsx",
+    "tests/e2e/detalhe.spec.ts",
+    "tests/unit/detalhe-c.spec.ts",
+    "tests/unit/detalhe-chamadas.spec.ts",
+    "tests/e2e/detalhe-chamadas.spec.ts"
+   ],
+   "creates_paths": [],
+   "source_note": "SPEC_RESTANTE_PAINEL_V1.md T2",
+   "why": "R3 e R18: painel de detalhe completo",
+   "goal": "A aba Tokens lista as chamadas; a soma é igual ao total",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "cada chamada com hora, modelo, quatro tokens, custo e fonte"
+    },
+    {
+     "id": "B-2",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "soma igual ao total; sem dado quando falta usage"
+    },
+    {
+     "id": "B-3",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "no máximo 30 linhas com mais N"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "A aba Tokens lista as chamadas; a soma é igual ao total",
+     "command": "test -f tests/unit/detalhe-chamadas.spec.ts && npx vitest run tests/unit/detalhe-chamadas.spec.ts && test -f tests/e2e/detalhe-chamadas.spec.ts && npm run build && npx playwright test tests/e2e/detalhe-chamadas.spec.ts",
+     "verifies": [
+      "B-1",
+      "B-2",
+      "B-3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261214-pensamento-vazio-r",
+   "title": "Detalhe: pensamento sem texto aparece no histórico",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261214-detalhe-chamadas"
+   ],
+   "touches_paths": [
+    "src/lib/detalhe.ts",
+    "src/server/adapters/claude-code.ts",
+    "src/server/adapters/codex.ts",
+    "src/server/detail.ts",
+    "tests/e2e/detalhe.spec.ts",
+    "tests/unit/pensamento-vazio.spec.ts"
+   ],
+   "creates_paths": [],
+   "source_note": "SPEC_RESTANTE_PAINEL_V1.md T2",
+   "why": "R3 e R18: painel de detalhe completo",
+   "goal": "Pensamento vazio ou protegido vira linha no histórico; E-HISTUI verde",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "pensamento vazio vira texto omitido pelo provedor"
+    },
+    {
+     "id": "B-2",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "redacted_thinking vira protegido pelo provedor"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "Pensamento vazio ou protegido vira linha no histórico; E-HISTUI verde",
+     "command": "test -f tests/unit/pensamento-vazio.spec.ts && npx vitest run tests/unit/pensamento-vazio.spec.ts && npm run build && npx playwright test tests/e2e/detalhe.spec.ts",
+     "verifies": [
+      "B-1",
+      "B-2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T-20261214-detalhe-layout",
+   "title": "Detalhe: foco, rolagem, Esc e limites de 30",
+   "effort": "S",
+   "profile": "standard",
+   "agent": "claude",
+   "execution_backend": "claude",
+   "depends_on": [
+    "T-20261214-pensamento-vazio-r"
+   ],
+   "touches_paths": [
+    "src/components/Detail.tsx",
+    "src/components/RunTabs.tsx",
+    "src/components/Graph.tsx",
+    "src/app/globals.css",
+    "tests/e2e/detalhe-layout.spec.ts"
+   ],
+   "creates_paths": [],
+   "source_note": "SPEC_RESTANTE_PAINEL_V1.md T2",
+   "why": "R3 e R18: painel de detalhe completo",
+   "goal": "O painel abre visível com foco e limita blocos e listas a 30",
+   "behaviors": [
+    {
+     "id": "B-1",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "ao abrir rola até o painel e foca a primeira aba; Esc devolve o foco ao nó"
+    },
+    {
+     "id": "B-2",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "blocos longos mostram 30 linhas com ver tudo"
+    },
+    {
+     "id": "B-3",
+     "given": "o painel com dados sintéticos",
+     "when": "o usuário abre o detalhe de um agente",
+     "then": "listas mostram no máximo 30 itens com mais N"
+    }
+   ],
+   "evals": [
+    {
+     "id": "eval_1",
+     "description": "O painel abre visível com foco e limita blocos e listas a 30",
+     "command": "test -f tests/e2e/detalhe-layout.spec.ts && npm run build && npx playwright test tests/e2e/detalhe-layout.spec.ts",
+     "verifies": [
+      "B-1",
+      "B-2",
+      "B-3"
+     ]
+    }
+   ]
+  }
+ ]
+}
