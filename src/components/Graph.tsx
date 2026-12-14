@@ -92,6 +92,8 @@ export function Graph({ run }: { run: string }) {
   const flow = useRef<ReactFlowInstance | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  // mouse e teclado em juízes diferentes: vale o último gesto
+  const [last, setLast] = useState<"hover" | "focus">("hover");
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
   const list = useJson<{ runs: RunSummary[] }>("/api/runs");
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
@@ -108,8 +110,9 @@ export function Graph({ run }: { run: string }) {
     void flow.current?.setViewport(openView(nodes, clientWidth, clientHeight));
   };
   const judge = (id: string | null) => (compact ? nodes.find((n) => n.layer === 0 && String(n.id) === id) : undefined);
+  const [first, second] = last === "hover" ? [hovered, focused] : [focused, hovered];
   // o mouse parado fora de um juiz não apaga o detalhe do juiz focado
-  const detail = judge(hovered) ?? judge(focused);
+  const detail = judge(first) ?? judge(second);
 
   return (
     <>
@@ -121,7 +124,10 @@ export function Graph({ run }: { run: string }) {
         data-testid="graph"
         style={{ height: "70vh" }}
         // o React Flow não expõe foco por nó: o evento sobe até aqui
-        onFocus={(e) => setFocused(e.target.closest(".react-flow__node")?.getAttribute("data-id") ?? null)}
+        onFocus={(e) => {
+          setFocused(e.target.closest(".react-flow__node")?.getAttribute("data-id") ?? null);
+          setLast("focus");
+        }}
         onBlur={() => setFocused(null)}
       >
         <ReactFlow
@@ -131,7 +137,10 @@ export function Graph({ run }: { run: string }) {
             flow.current = instance as unknown as ReactFlowInstance;
             open();
           }}
-          onNodeMouseEnter={(_, node) => setHovered(node.id)}
+          onNodeMouseEnter={(_, node) => {
+            setHovered(node.id);
+            setLast("hover");
+          }}
           onNodeMouseLeave={() => setHovered(null)}
           minZoom={0.05}
           panOnScroll

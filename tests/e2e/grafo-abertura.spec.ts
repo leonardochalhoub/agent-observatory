@@ -78,10 +78,22 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
     await page.locator(".react-flow__node", { has: page.locator('[data-external-id="tree-main"]') }).hover();
     await expect(detail).toContainText("veredito: REFUTED");
     await page.mouse.move(0, 0);
+    // vale o último gesto: mouse parado num juiz, teclado noutro
+    await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
+    const other = page.locator(".react-flow__node", { has: page.locator('[data-external-id="x9076"]') });
+    await target.hover();
+    await expect(detail).toContainText("gpt-teste");
+    const unnamed = page.locator(".react-flow__node", { has: page.locator('[data-external-id="x9000"]') });
+    await unnamed.focus();
+    await expect(detail).toContainText("sem modelo registrado");
+    await other.hover();
+    await expect(detail).toContainText("avaliador gpt-teste");
+    await page.mouse.move(0, 0);
+    await expect(detail).toContainText("sem modelo registrado");
     // o tooltip guarda o nome inteiro
     await expect(node(page, "x5000")).toHaveAttribute("title", "tarefa 0\nsegunda linha");
     await expect(node(page, "x9001")).toHaveAttribute("title", "avaliador gpt-teste");
-    await target.blur();
+    await unnamed.blur();
     await expect(detail).toHaveCount(0);
 
     await page.getByRole("button", { name: "Centralizar tudo", exact: true }).click();
