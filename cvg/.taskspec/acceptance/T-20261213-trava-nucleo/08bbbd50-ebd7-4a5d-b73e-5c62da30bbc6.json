@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-13T17:05:15Z",
+  "accepted_by": "converge-loop",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "08bbbd50-ebd7-4a5d-b73e-5c62da30bbc6",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:79fe81e919492774360118da4e8095b9bc0d2e21546f7254ea0cbf6fc3bd0f5b",
+    "base_commit": "009117bc9482364f35aa108e3dc497d877d54e0c",
+    "task_id": "T-20261213-trava-nucleo",
+    "task_revision_digest": "sha256:14de1cef3e2b374c0247071a61b8ef2d2d0d06480ad4da6ff87524467f934d3b"
+  }
+}
