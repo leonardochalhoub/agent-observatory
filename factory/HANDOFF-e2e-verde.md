@@ -22,3 +22,19 @@ Todos os testes passam por `openRun`, que clica `tab-arquitetura`: nenhum vira v
 ## Fatia d (grafo-d)
 
 Passo "lista" do E-PROV agora segue exec-lista (contagem e selos) e passa; o teste segue vermelho em `tab-arquitetura`. Regra do dono: nenhum dado duplicado na mesma tela. `graph-total` e `graph-judges` só aparecem com valor que nenhum cartão mostra; "Total das chamadas" perdeu o custo e some com uma chamada só. E2E: 61 ok, 23 falham (telas não construídas).
+
+## Fatia detalhe-a
+
+`/?run=` tem a aba Arquitetura (`tab-arquitetura`); passo de julgamento sem veredito e temperatura, agente de uma chamada sem custo no passo, "1 execução". E2E: 65 ok, 23 falham; nenhuma para mais em `tab-arquitetura`. Agora param em `agent-card` (maioria), `detail`, `tab-linha`, `node-own-usd`, `node-group` e nas métricas `data-metric` do grafo (procedencia).
+
+Próximas folhas (uma por Task-Spec, ainda não assinadas), nesta ordem:
+
+| Folha | Tam | Só isto |
+|---|---|---|
+| cartao-a | S | `agent-card` por hover, foco e toque; Esc e toque fora fecham (cartao E-CARD-1) |
+| cartao-b | S | `node-own-usd` e `data-metric` no cartão do nó, sem repetir o valor em outra parte |
+| cartao-c | XS | cartão com filhos: próprio e com os filhos (E-CARD-2) |
+| detalhe-b | S | painel `detail` ao clicar no nó, abas `detail-tab-contexto` e `io` |
+| detalhe-c | S | abas `decisoes` e `tokens` |
+| linha-a | S | aba `tab-linha` (linha do tempo) |
+| tabela-a | S | aba `tab-tabela` |
