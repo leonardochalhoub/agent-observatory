@@ -78,7 +78,11 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
     const row = payload?.[0]?.payload;
     if (!active || !row) return null;
     // sem chamada não é "sem dado": o dia tem uma linha só
-    if (row.metric.calls === 0) return <div className="chart-tip">{bucketLabel(row.key, false)} · nenhuma execução · US$ 0,00</div>;
+    if (row.metric.calls === 0) {
+      // o eixo da hora mostra só "09h"; aqui a linha é sozinha e leva o dia junto
+      const day = bucketLabel(row.key.slice(0, 10), false);
+      return <div className="chart-tip">{row.key.includes("T") ? `${day} ${bucketLabel(row.key, false)}` : day} · nenhuma execução · US$ 0,00</div>;
+    }
     const known = on.map(([f]) => chartNumber(row.metric, f)).filter((n) => n !== null);
     const missing = series.some(([f]) => f === "usd") ? row.metric.missing : 0;
     return (
