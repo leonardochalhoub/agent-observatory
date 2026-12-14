@@ -123,6 +123,10 @@ export function Graph({ run }: { run: string }) {
 
   const { nodes, compact, judges, card, flowNodes, flowEdges } = graph;
   const workers = nodes.length - judges - 1;
+  // resumo só entra se o valor não está escrito em um cartão nem na outra linha
+  const onCards = new Set(nodes.flatMap((n) => (n.hasChildren && n.layer !== 0 ? [cost(n.own), cost(n.subtree)] : [cost(n.own)])));
+  const showJudges = judges > 0 && !onCards.has(cost(tree.judges));
+  const showTotal = !onCards.has(cost(tree.total)) && !(showJudges && cost(tree.total) === cost(tree.judges));
 
   const open = () => {
     // o zoom sai da altura máxima, não da atual: senão a caixa encolhida mudaria o enquadramento seguinte
@@ -138,9 +142,8 @@ export function Graph({ run }: { run: string }) {
   return (
     <>
       <p data-testid="graph-header">1 supervisor, {count(workers, "worker", "workers")}, {count(judges, "juiz", "juízes")}</p>
-      {/* sem juiz e com até um worker, o total repete o custo do cartão do supervisor */}
-      {(judges > 0 || workers > 1) && <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>}
-      {judges > 0 && <p data-testid="graph-judges">Juízes ({judges}): {cost(tree.judges)}</p>}
+      {showTotal && <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>}
+      {showJudges && <p data-testid="graph-judges">Custo dos juízes: {cost(tree.judges)}</p>}
       <div
         ref={box}
         data-testid="graph"

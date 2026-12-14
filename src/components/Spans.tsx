@@ -135,9 +135,8 @@ export function Spans({ run }: { run: string }) {
   return (
     <section>
       <h2>Passos</h2>
-      <p data-testid="spans-total">
-        Total das chamadas: {tokens(data.total.tokens.total)} · {cost(data.total.nanoUsd, data.total.missing)}
-      </p>
+      {/* sem custo (o grafo já mostra); com uma chamada, repetiria o passo dela */}
+      {data.spans.filter((s) => s.kind === "modelo").length > 1 && <p data-testid="spans-total">Total das chamadas: {tokens(data.total.tokens.total)}</p>}
       <p>
         <label>
           Tipo de passo{" "}
