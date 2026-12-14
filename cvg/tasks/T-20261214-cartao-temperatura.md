@@ -39,6 +39,10 @@ source_action_item: (none)
 tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
 execution_backend: claude
 evidence_refs: []
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T14:23:29Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:baf659c50a7d8641194968a75979fec46610f9969dc1366a9cfa013f0c84639b
 ---
 
 # "Temperatura do modelo no cartão e no Detalhe, com fonte"
