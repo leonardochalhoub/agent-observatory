@@ -18,7 +18,7 @@ const DISPATCHES = /(^|[;&|(`])\s*(?:(?:then|do|else|!)\s+)?(?:[A-Za-z_]\w*=\S*\
 /** Palavra entre aspas que é o próprio executável (caminho pode ter espaço). */
 const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|([^;&|()'"\n]*\/)?orca)$/;
 const ARITHMETIC = /\(\((?:[^()\n]|\([^()\n]*\))*\)\)/y;
-const HEREDOC = /<<(-?)[ \t]*\\?(['"]?)([^\s'"<>;&|()\\]+)\2/y;
+const HEREDOC = /<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([^\s'"<>;&|()\\]+))/y;
 
 /** Só o que o shell executa: sem heredoc, comentário nem texto entre aspas (um script que cita o comando não o roda). */
 function executed(command: string): string {
@@ -60,7 +60,7 @@ function executed(command: string): string {
       const sum = c === "(" ? at(ARITHMETIC) : null;
       const doc = c === "<" && command[i + 1] === "<" && command[i + 2] !== "<" ? at(HEREDOC) : null;
       if (sum) ((out += sum[0]), (i += sum[0].length));
-      else if (doc) (pending.push({ tabs: doc[1] === "-", end: doc[3]! }), (i += doc[0].length));
+      else if (doc) (pending.push({ tabs: doc[1] === "-", end: (doc[2] ?? doc[3] ?? doc[4])! }), (i += doc[0].length));
       else if (command.startsWith("<<<", i)) ((out += "<<<"), (i += 3));
       else if (c === "#" && (i === 0 || /[\s;&|()]/.test(command[i - 1]!))) while (i < command.length && command[i] !== "\n") i++;
       else if (c === "\\") ((out += command[i + 1] === "\n" ? " " : command.slice(i, i + 2)), (i += 2));
@@ -108,6 +108,8 @@ const commandOf = (body: string): string => {
   }
 };
 
+const PREAMBLE = /^(You are working inside Orca|Please carry out this task from my Orca coordinator)/;
+
 /**
  * Worker da Orca → quem o abriu: o `--dispatch-id` do preâmbulo (primeira mensagem do worker) é o mesmo
  * `dispatchId` da resposta de `orchestration worker-start`/`dispatch`. Sem os dois lados, não há ligação.
@@ -117,14 +119,16 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
   const judges = new Set([...byId.values()].filter(isJudge).map((r) => r.id));
   const calls = (db.raw.prepare(SHELL_CALLS).all("%orchestration%") as any[]).map((c) => ({ ...c, max: judges.has(c.run_id) ? 0 : dispatches(commandOf(c.body)) })).filter((c) => c.max);
   for (const m of db.raw.prepare(FIRST_USER).all() as any[]) {
-    const body = String(m.body);
-    const id = body.includes("You are a dispatched worker") ? body.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
+    // só o preâmbulo, no começo da mensagem: transcript colado num pedido ou id citado na tarefa não contam
+    const preamble = String(m.body).split("=== TASK ===")[0]!.trimStart();
+    const id = PREAMBLE.test(preamble) && preamble.includes("You are a dispatched worker") ? preamble.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
     const child = byId.get(Number(m.run_id));
     if (!id || !child?.started_at || child.kind === "subagent" || isJudge(child)) continue;
     const born = Date.parse(child.started_at);
-    // chamada anterior ao nascimento do worker: quem só leu ou citou o id depois não conta
+    // o worker nasce enquanto a chamada roda (`worker-start` espera por ele): quem leu ou citou o id depois,
+    // ou imprimiu um log antigo sem despachar, não conta
     const answer = new RegExp(`dispatch_?[Ii]d["=:\\s\\\\]+${id}(?![0-9a-f])`);
-    const found = calls.filter((c) => c.run_id !== child.id && c.called && Date.parse(c.called) < born && answer.test(String(c.output)) && new Set(String(c.output).match(/dispatch_?[Ii]d["=:\s\\]+ctx_[0-9a-f]+/g)?.map((m) => m.match(/ctx_[0-9a-f]+/)![0])).size <= c.max);
+    const found = calls.filter((c) => c.run_id !== child.id && c.called && Date.parse(c.called) < born && startedDuring(child.started_at, c.called, c.returned) && answer.test(String(c.output)) && new Set(String(c.output).match(/dispatch_?[Ii]d["=:\s\\]+ctx_[0-9a-f]+/g)?.map((m) => m.match(/ctx_[0-9a-f]+/)![0])).size <= c.max);
     const [call] = found;
     if (!call || new Set(found.map((c) => c.run_id)).size !== 1) continue;
     edge(byId.get(Number(call.run_id))!, child, "spawn", "dispatch", `${id}: resposta de \`orchestration\` e preâmbulo do worker`);
