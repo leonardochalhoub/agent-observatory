@@ -3,10 +3,11 @@ import "@xyflow/react/dist/style.css";
 import { Panel, ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
+import { cabecalho } from "@/lib/papel";
 import { temperature } from "@/lib/temperature";
 import type { RunSummary, runTree } from "@/server/metrics";
 import type { Source } from "@/server/types";
-import { AgentCard, PapelLinhas, useAgentCard, withSubtree } from "./AgentCard";
+import { AgentCard, EspecialistaLinha, useAgentCard, withSubtree } from "./AgentCard";
 import type { Abrir } from "./Detail";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
@@ -18,7 +19,6 @@ const NONE = "não registrado";
 const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
 const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `custo ${NONE}` : usd(m.nanoUsd, m.missing));
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 // a temperatura vem da regra do provedor, não do ledger; a fonte fica no title e para o leitor de tela
 const tempLine = (n: { model: string | null; source: Source }) => {
   const t = temperature(n.model, n.source);
@@ -49,8 +49,9 @@ function build(tree: ReturnType<typeof runTree>) {
     );
   const card = (n: (typeof nodes)[number], face = false) => (
     <>
-      <PapelLinhas node={n} />
+      <div><strong>{n.papel}</strong></div>
       <div className="one-line">{firstLine(fullName(n))}</div>
+      <EspecialistaLinha node={n} />
       <div>estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
       <div>modelo: {n.model ?? NONE}</div>
       {tempLine(n)}
@@ -155,7 +156,10 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   if (!tree || !graph) return <p>Carregando…</p>;
 
   const { nodes, compact, judges, card, flowNodes, flowEdges } = graph;
-  const workers = nodes.length - judges - 1;
+  const header = cabecalho(
+    nodes.find((n) => n.id === tree.root)!.papel,
+    nodes.filter((n) => n.id !== tree.root).map((n) => n.papel),
+  );
   // resumo só entra se o valor não está escrito em um cartão nem na outra linha
   const onCards = new Set(nodes.flatMap((n) => (withSubtree(n) ? [cost(n.own), cost(n.subtree)] : [cost(n.own)])));
   const showJudges = judges > 0 && !onCards.has(cost(tree.judges));
@@ -175,7 +179,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
 
   return (
     <>
-      <p data-testid="graph-header">1 supervisor, {count(workers, "worker", "workers")}, {count(judges, "juiz", "juízes")}</p>
+      <p data-testid="graph-header">{header}</p>
       {showTotal && <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>}
       {showJudges && <p data-testid="graph-judges">Custo dos juízes: {cost(tree.judges)}</p>}
       <div

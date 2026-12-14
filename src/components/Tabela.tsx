@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { especialistaRotulo } from "@/lib/papel";
 import type { Node } from "@/server/metrics";
 import { temperature } from "@/lib/temperature";
 import { Capped } from "./Capped";
 import type { Abrir } from "./Detail";
-import { dateTime, duration, firstLine, int, NO_DATA, STATUS, usd } from "./format";
+import { dateTime, duration, int, NO_DATA, STATUS, usd } from "./format";
 import { Num } from "./Provenance";
 import { nomeDoJuiz } from "./Timeline";
 
@@ -12,6 +13,7 @@ export const VISIVEIS = 30;
 
 export const COLUNAS = [
   { id: "papel", rotulo: "Papel" },
+  { id: "especialista", rotulo: "Especialista" },
   { id: "modelo", rotulo: "Modelo" },
   { id: "temperatura", rotulo: "Temperatura" },
   { id: "inicio", rotulo: "Início" },
@@ -54,17 +56,11 @@ export function celulas(no: Node, _agora: number): Celulas {
   const temp = temperature(no.model, no.source);
   const rodando = m.endedAt === null;
   const cacheEscrita = t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0);
-  // juiz: o papel é "juiz"; sem role, o nome do agente (ou "sem dado" quando não há role)
-  const role = no.role ?? "";
-  const semPapel = role.trim() === "";
-  const papel = semPapel
-    ? `${NO_DATA} · ${firstLine(no.name)}`
-    : role === "judge" || role === "juiz"
-      ? ["juiz", nomeDoJuiz(no.name)].filter(Boolean).join(" ")
-      : role;
+  const papel = no.papel === "juiz" ? ["juiz", nomeDoJuiz(no.name)].filter(Boolean).join(" ") : no.papel;
+  const especialista = especialistaRotulo(no);
   return {
-    // sem role é ausente: vai ao fim na ordenação (o texto "sem dado · …" não entra na ordem)
-    papel: { texto: papel, ordem: semPapel ? null : papel },
+    papel: { texto: papel, ordem: papel },
+    especialista: { texto: especialista, ordem: no.especialista ? especialista : null },
     modelo: { texto: no.model ?? NO_DATA, ordem: no.model },
     temperatura: { texto: temp.text, ordem: temp.source === null ? null : temp.text },
     inicio: { texto: dateTime(m.startedAt), ordem: ms(m.startedAt) },

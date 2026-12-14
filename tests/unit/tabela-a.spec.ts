@@ -10,7 +10,7 @@ const metric = (over: Record<string, any> = {}) => ({
   ...over,
 });
 const agente = (over: Record<string, any> = {}, own: Record<string, any> = {}) => ({
-  id: 1, externalId: "a1", name: "agente um", role: null, status: "done", statusInferred: false,
+  id: 1, externalId: "a1", name: "agente um", role: null, papel: "agente", especialista: null, catalogo: null, status: "done", statusInferred: false,
   model: "claude-sonnet-5-5", source: "claude-code", maxContext: 50_000, judgment: null,
   own: metric(own), ...over,
 }) as any;
@@ -19,19 +19,19 @@ const NOW = Date.parse("2026-12-14T12:00:00.000Z");
 // Valor esperado de cada coluna por caso: texto exato que a célula mostra.
 const CASOS: Record<string, [any, Record<string, string>]> = {
   "agente concluído": [agente(), {
-    papel: "sem dado · agente um", modelo: "claude-sonnet-5-5", temperatura: "1,0 · padrão fixo da API",
+    papel: "agente", especialista: "não declarado", modelo: "claude-sonnet-5-5", temperatura: "1,0 · padrão fixo da API",
     inicio: dateTime("2026-12-14T10:00:00.000Z"), fim: dateTime("2026-12-14T10:05:00.000Z"), duracao: duration(300_000),
     entrada: "100", saida: "20", cacheEscrita: "5", cacheLeitura: "300", custo: usd(1_500_000_000),
     contexto: "50.000", estado: "concluído",
   }],
-  "juiz": [agente({ role: "judge", name: "judge", status: "done" }), {
-    papel: "juiz", modelo: "claude-sonnet-5-5", temperatura: "1,0 · padrão fixo da API",
+  "juiz": [agente({ role: "judge", papel: "juiz", name: "judge", status: "done" }), {
+    papel: "juiz", especialista: "não declarado", modelo: "claude-sonnet-5-5", temperatura: "1,0 · padrão fixo da API",
     inicio: dateTime("2026-12-14T10:00:00.000Z"), fim: dateTime("2026-12-14T10:05:00.000Z"), duracao: duration(300_000),
     entrada: "100", saida: "20", cacheEscrita: "5", cacheLeitura: "300", custo: usd(1_500_000_000),
     contexto: "50.000", estado: "concluído",
   }],
   "agente sem fim": [agente({ status: "running" }, { endedAt: null, durationMs: null }), {
-    papel: "sem dado · agente um", modelo: "claude-sonnet-5-5", temperatura: "1,0 · padrão fixo da API",
+    papel: "agente", especialista: "não declarado", modelo: "claude-sonnet-5-5", temperatura: "1,0 · padrão fixo da API",
     inicio: dateTime("2026-12-14T10:00:00.000Z"), fim: "em andamento", duracao: "em andamento",
     entrada: "100", saida: "20", cacheEscrita: "5", cacheLeitura: "300", custo: usd(1_500_000_000),
     contexto: "50.000", estado: "em andamento",

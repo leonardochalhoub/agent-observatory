@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type Key
 import { flushSync } from "react-dom";
 import type { Node, runTree } from "@/server/metrics";
 import { CARD_FIELDS, CODEX_ASSUMPTION, Fields } from "./Fields";
-import { especialistaRotulo, papelRotulo } from "@/lib/papel";
+import { especialistaRotulo } from "@/lib/papel";
 import { temperature } from "@/lib/temperature";
 import { firstLine } from "./format";
 import { Num } from "./Provenance";
@@ -104,22 +104,17 @@ export function useAgentCard(allowed: (id: string) => boolean) {
 
 type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; state: ReturnType<typeof useAgentCard> };
 
-/** Papel e especialista: com valor, o número abre a fonte; sem valor, "não declarado" e nenhum botão. Usado no nó e no cartão. */
-export function PapelLinhas({ node }: { node: Pick<Node, "id" | "papel" | "especialista" | "catalogo"> }) {
+/** Especialista: com valor, o número abre a fonte; sem valor, "não declarado" e nenhum botão. Usado no nó e no cartão. */
+export function EspecialistaLinha({ node }: { node: Pick<Node, "id" | "especialista" | "catalogo"> }) {
   return (
-    <>
-      <div>
-        papel: {node.papel ? <Num text={papelRotulo(node.papel)} src={{ field: "papel", runs: String(node.id) }} field="papel" /> : "não declarado"}
-      </div>
-      <div>
-        especialista:{" "}
-        {node.especialista ? (
-          <Num text={especialistaRotulo(node)} src={{ field: "especialista", runs: String(node.id) }} field="especialista" />
-        ) : (
-          "não declarado"
-        )}
-      </div>
-    </>
+    <div>
+      especialista:{" "}
+      {node.especialista ? (
+        <Num text={especialistaRotulo(node)} src={{ field: "especialista", runs: String(node.id) }} field="especialista" />
+      ) : (
+        "não declarado"
+      )}
+    </div>
   );
 }
 
@@ -139,8 +134,9 @@ export function AgentCard({ node, subtreeRunning, state }: Props) {
       role="group"
       aria-label={`Cartão do agente ${firstLine(node.name)}`}
     >
-      <p className="one-line"><strong>{firstLine(node.name)}</strong></p>
-      <PapelLinhas node={node} />
+      <p><strong>{node.papel}</strong></p>
+      <p className="one-line">{firstLine(node.name)}</p>
+      <EspecialistaLinha node={node} />
       <p>temperatura: {temp.text}</p>
       {temp.source && <p className="muted">fonte da temperatura: {temp.source}</p>}
       {/* lado a lado: empilhadas, o cartão dobra de altura e cobre os nós vizinhos */}
