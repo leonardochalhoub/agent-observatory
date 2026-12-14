@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261214-custo-compactacao.md`
 - **Contract:** `cvg/execution/T-20261214-custo-compactacao/execution-profile.yaml`
-- **Epoch:** `T-20261214-custo-compactacao@f4e9bfaebfbb`
+- **Epoch:** `T-20261214-custo-compactacao@69a05601538c`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal

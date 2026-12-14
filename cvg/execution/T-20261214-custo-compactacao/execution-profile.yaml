@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261214-custo-compactacao@f4e9bfaebfbb",
+    "epoch": "T-20261214-custo-compactacao@69a05601538c",
     "grants": [
       {
         "capability": "fs.read",
@@ -305,7 +305,7 @@
     "id": "T-20261214-custo-compactacao",
     "spec_ref": {
       "path": "cvg/tasks/T-20261214-custo-compactacao.md",
-      "sha256": "f4e9bfaebfbbb92dc82f66b4c1fcda54a51bb7a187fa3e76ad14aed3e739cea4"
+      "sha256": "69a05601538cc0daee3f72e69d612cdcffd3284215126e3922bb80a8dcdd6399"
     }
   },
   "topology": {
