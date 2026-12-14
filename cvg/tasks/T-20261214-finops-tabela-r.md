@@ -30,7 +30,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
 execution_backend: claude
-signed_off: false
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T15:40:17Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a9dd7ac7295d8d6c8b3a6699bf6edf65bed057b0c7cad55d11bab20f733859ea
 ---
 
 # "FinOps: dia sem execução não mostra sem dado nas tabelas e nos totais"
