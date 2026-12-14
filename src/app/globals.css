@@ -73,7 +73,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 .legend { display: flex; flex-wrap: wrap; gap: 12px; }
 @media (pointer: coarse) {
   /* no toque o card inteiro abre o cartão; a fonte de cada número está dentro dele */
-  .node .num { pointer-events: none; }
+  .node .num, .react-flow__node .num { pointer-events: none; }
 }
 .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 

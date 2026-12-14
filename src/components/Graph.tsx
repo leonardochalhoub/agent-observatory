@@ -7,6 +7,7 @@ import type { RunSummary, runTree } from "@/server/metrics";
 import { AgentCard, useAgentCard } from "./AgentCard";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
+import { Num } from "./Provenance";
 import { openable } from "./Runs";
 import { Spans } from "./Spans";
 
@@ -24,7 +25,17 @@ function build(tree: ReturnType<typeof runTree>) {
   // juiz sem papel legível: o rótulo cru vira português, com o modelo
   const fullName = (n: (typeof nodes)[number]) =>
     n.layer === 0 && n.name.toLowerCase() === "judge" ? `avaliador ${n.model ?? "sem modelo registrado"}` : n.name;
-  const card = (n: (typeof nodes)[number]) => (
+  // na face do nó o valor próprio é métrica com fonte; no judge-detail e no sr-only fica texto puro, sem botão
+  const own = (n: (typeof nodes)[number], face: boolean, label = "") =>
+    face ? (
+      <div data-testid="node-own-usd">
+        {label}
+        <Num text={usd(n.own.nanoUsd, n.own.missing)} src={{ field: "usd", runs: String(n.id) }} field="usd" />
+      </div>
+    ) : (
+      <div>{label}{cost(n.own)}</div>
+    );
+  const card = (n: (typeof nodes)[number], face = false) => (
     <>
       <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
       <div className="one-line">{firstLine(fullName(n))}</div>
@@ -37,11 +48,11 @@ function build(tree: ReturnType<typeof runTree>) {
       </div>
       {n.hasChildren && n.layer !== 0 ? (
         <>
-          <div>próprio: {cost(n.own)}</div>
+          {own(n, face, "próprio: ")}
           <div>com os filhos: {cost(n.subtree)}</div>
         </>
       ) : (
-        <div>{cost(n.own)}</div>
+        own(n, face)
       )}
       {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
       {n.layer === 0 && (
@@ -73,7 +84,7 @@ function build(tree: ReturnType<typeof runTree>) {
               <div className="sr-only">{card(n)}</div>
             </>
           ) : (
-            card(n)
+            card(n, true)
           )}
         </div>
       ),
