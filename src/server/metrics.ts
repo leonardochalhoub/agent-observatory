@@ -221,8 +221,8 @@ function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number,
 
 /** A primeira mensagem do usuário; o contexto que o Codex injeta não conta (mesmo recorte de derive.ts). */
 const FIRST_USER = `SELECT e.run_id, e.body, min(coalesce(julianday(e.ts), 0)) FROM event e JOIN run r ON r.id = e.run_id
-  WHERE e.type = 'message' AND e.name = 'user' AND NOT (r.source = 'codex' AND (e.body LIKE '<environment_context>%'
-    OR e.body LIKE '<user_instructions>%' OR e.body LIKE '# AGENTS.md instructions%'))
+  WHERE e.type = 'message' AND e.name = 'user' AND NOT (r.source = 'codex' AND (e.body LIKE '<environment\\_context>%' ESCAPE '\\'
+    OR e.body LIKE '<user\\_instructions>%' ESCAPE '\\' OR e.body LIKE '# AGENTS.md instructions%'))
   GROUP BY e.run_id`;
 /** Execuções com alguma chamada de contexto acima de 200k (mesma soma de `maxContext`). */
 const BIG_CONTEXT = `SELECT DISTINCT run_id FROM usage

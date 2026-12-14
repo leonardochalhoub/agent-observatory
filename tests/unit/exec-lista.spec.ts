@@ -15,6 +15,7 @@ test("nome: dado > título > 1ª linha do pedido > papel · projeto · hora; UUI
   expect(labelOf(base, "<system-reminder>\nx\n</system-reminder>\nPedido real", "p")).toBe("Pedido real");
   expect(labelOf(base, "<context>\n=== TASK ===\nCitada\n</context>\nPedido de verdade", "p")).toBe("Pedido de verdade");
   expect(labelOf(base, '<pasted_content id="a">\ncolado\n</pasted_content id="a">\nO pedido', "p")).toBe("O pedido");
+  expect(labelOf(base, "<context>\n<context>citado</context>\ninjetado\n</context>\nPedido real", "p")).toBe("Pedido real");
   // sem nada: hora de São Paulo
   expect(labelOf(base, null, "p")).toBe("sessão · p · 23:30");
   expect(labelOf({ ...base, role: "Manager", startedAt: null }, "  ", "p")).toBe("Manager · p");
@@ -89,6 +90,21 @@ test("primeira mensagem é a do instante mais antigo, mesmo com outro fuso", asy
   const { db } = await ingest(cfg);
   try {
     expect(listRuns(db).find((r) => r.externalId === "fusos")!.label).toBe("Primeiro");
+  } finally {
+    db.close();
+  }
+});
+
+test("no Codex, só o contexto injetado (com sublinhado) é pulado", async () => {
+  const { db } = await ingest(fixtures().configPath);
+  try {
+    const id = (db.raw.prepare("SELECT id FROM run WHERE source = 'codex' AND name IS NULL AND title IS NULL LIMIT 1").get() as any).id;
+    db.raw.prepare("DELETE FROM event WHERE run_id = ? AND type = 'message'").run(id);
+    const add = db.raw.prepare("INSERT INTO event (run_id, ts, type, name, body, src_path, src_line, read_at, key) VALUES (?, ?, 'message', 'user', ?, 'x', 1, 'x', ?)");
+    add.run(id, "2026-12-12T10:00:00Z", "<environment_context>x</environment_context>", "k1");
+    add.run(id, "2026-12-12T10:00:01Z", "<environment-context>y</environment-context>\nPedido com hífen", "k2");
+    add.run(id, "2026-12-12T10:00:02Z", "Depois", "k3");
+    expect(listRuns(db).find((r) => r.id === id)!.label).toContain("Pedido com hífen");
   } finally {
     db.close();
   }

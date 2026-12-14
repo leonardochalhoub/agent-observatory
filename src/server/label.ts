@@ -5,6 +5,13 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const PREAMBLE = /^(You are working inside Orca|Please carry out this task from my Orca coordinator)/;
 const TASK = "=== TASK ===";
 
+// bloco sem outro igual dentro; repetir tira os aninhados de dentro para fora
+const BLOCK = /<([A-Za-z][\w-]*)\b[^>]*>(?:(?!<\1\b)[\s\S])*?<\/\1\b[^>]*>/g;
+function withoutBlocks(text: string): string {
+  const next = text.replace(BLOCK, "");
+  return next === text ? text : withoutBlocks(next);
+}
+
 const usable = (s: string | null | undefined) => {
   const t = s?.trim();
   return t && t !== "Home" && !UUID.test(t) ? t : null;
@@ -13,7 +20,7 @@ const usable = (s: string | null | undefined) => {
 /** 1ª linha do pedido, sem o que foi injetado em volta dele. */
 function requestLine(message: string): string | null {
   // tira os blocos antes de procurar o TASK: um despacho citado dentro deles não é o pedido
-  const bare = message.replace(/<([A-Za-z][\w-]*)\b[^>]*>[\s\S]*?<\/\1\b[^>]*>/g, "");
+  const bare = withoutBlocks(message);
   const at = bare.indexOf(TASK);
   const text = (at < 0 ? bare : bare.slice(at + TASK.length)).trim();
   if (at < 0 && PREAMBLE.test(text)) return null;

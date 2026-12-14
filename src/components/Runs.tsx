@@ -37,24 +37,18 @@ export function Runs() {
   );
   return (
     <>
-      {runs.length === 0 ? (
-        <p>Nenhuma execução registrada.</p>
-      ) : (
-        <>
-          <div className="filters">
-            <label>
-              Buscar <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </label>
-            <label>
-              <input type="checkbox" checked={onlyWorkers} onChange={(e) => setOnlyWorkers(e.target.checked)} /> Só com workers
-            </label>
-            <span className="muted" data-testid="run-count">
-              {`${query || onlyWorkers ? `${found.length} de ` : ""}${runs.length} execuções`}
-            </span>
-          </div>
-          {found.length === 0 && <p>Nenhuma execução com esse filtro.</p>}
-        </>
-      )}
+      <div className="filters">
+        <label>
+          Buscar <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <label>
+          <input type="checkbox" checked={onlyWorkers} onChange={(e) => setOnlyWorkers(e.target.checked)} /> Só com workers
+        </label>
+        <span className="muted" data-testid="run-count">
+          {`${query || onlyWorkers ? `${found.length} de ` : ""}${runs.length} execuções`}
+        </span>
+      </div>
+      {found.length === 0 && <p>{runs.length === 0 ? "Nenhuma execução registrada." : "Nenhuma execução com esse filtro."}</p>}
       {items(found.slice(0, 30))}
       {found.length > 30 && (
         <details>

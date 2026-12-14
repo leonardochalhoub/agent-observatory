@@ -69,3 +69,12 @@ test("dado real das fixtures: sem UUID na lista e o link abre o grafo", async ({
   await page.locator(`a[href="/?run=${app.runId("tree-main")}"]`).click();
   await expect(page.getByTestId("graph")).toBeVisible();
 });
+
+test("sem execução: campos e contagem continuam", async ({ page, start }) => {
+  const app = await start();
+  await page.route("**/api/runs", async (route) => route.fulfill({ json: { ...(await (await route.fetch()).json()), runs: [] } }));
+  await page.goto(app.url("/"));
+  await expect(page.getByTestId("run-count")).toHaveText("0 execuções");
+  await expect(page.getByLabel("Só com workers")).toBeVisible();
+  await expect(page.getByText("Nenhuma execução registrada.")).toBeVisible();
+});
