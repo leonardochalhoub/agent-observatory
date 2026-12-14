@@ -1,11 +1,12 @@
 import { expect, openRun, panelOf, test } from "./app";
 
-test("o detalhe da execução tem a aba Arquitetura, com o grafo e os passos no painel", async ({ page, start }) => {
+test("o detalhe da execução tem as abas Arquitetura e Linha do tempo; a primeira, com o grafo e os passos no painel", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "sup-main");
   const panel = await panelOf(page, "tab-arquitetura");
   await expect(page.getByTestId("tab-arquitetura")).toHaveRole("tab");
-  await expect(page.getByRole("tablist").getByRole("tab")).toHaveCount(1);
+  await expect(page.getByRole("tablist").getByRole("tab")).toHaveCount(2);
+  await expect(page.getByTestId("tab-linha")).toHaveText("Linha do tempo");
   await expect(panel.getByTestId("graph")).toBeVisible();
   await expect(panel.getByTestId("span").first()).toBeVisible();
 });
