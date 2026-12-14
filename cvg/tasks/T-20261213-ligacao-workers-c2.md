@@ -2,15 +2,15 @@
 id: T-20261213-ligacao-workers-c2
 title: "Workers e juízes no grafo de quem chamou"
 status: ready
-signed_off: false
+signed_off: true
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 2
 agent: claude
 parent: .claude/sdd/features/DESIGN_AGENT_OBSERVATORY.md
 depends_on: []
-supersedes: T-20261213-ligacao-workers
+supersedes: (none)
 touches_paths:
   - src/server/derive.ts
   - src/server/metrics.ts
@@ -33,6 +33,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T01:48:24Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:deef6300de5908e4f253a581ce170115f684df11152d07c9306eb5d53008d801
 ---
 
 # "Workers e juízes no grafo de quem chamou"
@@ -89,7 +92,7 @@ Só prova real liga; nunca inventar ligação. Julgue só este diff.
 ```bash
 # eval_1: B-1 B-2 B-3 B-4 B-5
 eval_1() {
-  ( cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/juiz-tela.spec.ts tests/e2e/grafo-tela.spec.ts --max-failures=2 )
+  ( cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run typecheck && npx vitest run tests/unit/dispatch.spec.ts && npm run build && npx vitest run && npx playwright test tests/e2e/juiz-tela.spec.ts tests/e2e/grafo-tela.spec.ts --max-failures=2 )
 }
 ```
 
