@@ -40,6 +40,13 @@ test("juiz liga a quem o chamou só com prova única; sem prova fica sem ligaç�
     });
   }
   for (const [name, rows] of sessions) writeLines(join(dir, "claude", "p", `${name}.jsonl`), rows);
+  // fora do formato: sem veredito e sem ligação
+  const bad = { ausente: null, texto: "ok", sem_motivo: '{"verdict":"UPHELD"}', veredito_outro: '{"verdict":"ok","reasoning":"x"}', nulo: "null" };
+  for (const [name, text] of Object.entries(bad))
+    writeLines(join(dir, "codex", `${name}.jsonl`), [
+      { type: "session_meta", timestamp: at(100), payload: { session_id: name, cwd: `/tmp/cvg-judge-${name}` } },
+      ...(text === null ? [] : [{ type: "response_item", timestamp: at(110), payload: { type: "message", role: "assistant", content: [{ text }] } }]),
+    ]);
   const path = config(dir, { codex_roots: [join(dir, "codex")] });
   const { db } = await ingest(path);
   derive(db, loadConfig(path), null); // reler não duplica
@@ -53,7 +60,16 @@ test("juiz liga a quem o chamou só com prova única; sem prova fica sem ligaç�
     const into = edges.filter((e) => e.to_id === judge.id);
     expect([name, into.map((e) => [e.from_id, !!e.inferred])]).toEqual([name, c.from ? [[byExt.get(c.from)!.id, c.inferred]] : []]);
   }
+  for (const name of Object.keys(bad)) expect([name, byExt.get(name)!.role, byExt.get(name)!.judgment]).toEqual([name, "judge", null]);
   const tree = runTree(db, byExt.get("a")!.id);
   expect(tree.nodes.filter((n) => n.role === "judge").map((n) => n.externalId)).toEqual(["cobre"]);
+  db.close();
+});
+
+test("medidor do folha.py (campo task) é lido", async () => {
+  const dir = tmp();
+  writeLines(join(dir, "repo", "factory", "runs.jsonl"), [{ task: "folha-x", state: "SETTLED", verify: "UPHELD", accepted: true }]);
+  const { db } = await ingest(config(dir, { factory_repos: [join(dir, "repo")] }));
+  expect(listRuns(db).map((r) => r.taskId)).toContain("folha-x");
   db.close();
 });

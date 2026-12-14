@@ -78,8 +78,8 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
       continue; // resposta ausente ou fora do formato: sem veredito e sem ligação
     }
     if (v.verdict !== "UPHELD" && v.verdict !== "REFUTED") continue;
-    judgment.run(run.id, v.verdict);
     if (typeof v.reasoning !== "string" || !v.reasoning.trim()) continue;
+    judgment.run(run.id, v.verdict);
     const block = `reasoning    ${v.reasoning}\nCHECK_VERIFY=${v.verdict}`;
     judges.push({ run, block });
     said.set(block, (said.get(block) ?? 0) + 1);
