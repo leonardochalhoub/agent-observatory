@@ -18,12 +18,21 @@ const DISPATCHES = /(^|[;&|(])\s*("?\$\{ORCA_CLI_COMMAND:-orca\}"?|"?\$\{?O\}?"?
 const executed = (command: string): string =>
   command
     .replace(/"\$\{ORCA_CLI_COMMAND:-orca\}"|"\$\{?O\}?"/g, "orca")
-    .replace(/<<-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(\n[ \t]*\2(?![\w])|$)/g, "$3")
-    .replace(/'[^']*'|"(\\.|[^"\\])*"/g, "_");
+    .replace(HEREDOC, "$3")
+    .replace(/'[^']*'|"(\\.|[^"\\])*"/g, "_")
+    .replace(COMMENT, "$1");
+
+const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(\n[ \t]*\2(?![\w])|$)/g;
+const COMMENT = /(^|[\s;])#.*$/gm;
+/** Tarefas citadas fora de heredoc e de comentário. */
+const tasksIn = (command: string) => new Set(command.replace(HEREDOC, "$3").replace(COMMENT, "$1").match(/T-\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*/g));
+const inBackground = (body: string, command: string) => /"run_in_background":\s*true/.test(body) || /(^|[^&>])&\s*$/.test(command);
 
 const commandOf = (body: string): string => {
   try {
-    return String(JSON.parse(body).command ?? "");
+    const i = JSON.parse(body); // Claude: `command`; Codex: `cmd`, ou `command` em lista
+    const c = i.command ?? i.cmd ?? "";
+    return Array.isArray(c) ? String(c.at(-1) ?? "") : String(c);
   } catch {
     return ""; // corpo cortado
   }
@@ -75,10 +84,13 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
     if (!judge.started_at) continue;
     const task = (prompts.all(judge.id) as any[]).map((e) => String(e.body).match(/for task (T-\d{8}-[a-z0-9-]+)/)?.[1]).find(Boolean);
     const at = Date.parse(judge.started_at);
-    const names = (c: any) => !!task && new RegExp(`${task}(?![a-z0-9-])`).test(c.command);
+    const names = (c: any) => {
+      const ids = tasksIn(c.command);
+      return !!task && ids.size === 1 && ids.has(task);
+    };
     const during = (c: any) => !!c.returned && startedDuring(judge.started_at, c.called, c.returned);
     // em segundo plano a ferramenta volta na hora: vale a chamada anterior que cita a tarefa
-    const recent = (c: any) => Date.parse(c.called) <= at && at - Date.parse(c.called) <= BACKGROUND_MS;
+    const recent = (c: any) => inBackground(c.body, c.command) && Date.parse(c.called) < at && at - Date.parse(c.called) <= BACKGROUND_MS;
     // com tarefa no prompt, chamada de outra tarefa não é prova
     let found = task ? calls.filter((c) => names(c) && during(c)) : calls.filter(during);
     if (!found.length && task) found = calls.filter((c) => names(c) && recent(c));
