@@ -519,12 +519,20 @@ export async function tipDefect(path: Locator): Promise<string | null> {
 
 export interface Bucket { input: number; output: number; cacheWrite: number; cacheRead: number; nano: number; missing: number }
 
-export const TOOLTIP = ".recharts-tooltip-wrapper, .recharts-wrapper title, .recharts-wrapper [title]";
+/** Tooltip aberto (visível) ou balão nativo: sem gráfico com hover, nada disto aparece. */
+export const TOOLTIP = ".recharts-tooltip-wrapper:visible, .recharts-wrapper title, .recharts-wrapper [title]";
+const TITLES = ".recharts-wrapper title, .recharts-wrapper [title]";
 
-/** Passa o ponteiro sobre cada barra, ponto, fatia e linha (e varre cada gráfico): nada de texto novo pode surgir. */
+/** Passa o ponteiro sobre cada barra, ponto, fatia e linha (e varre cada gráfico): só o tooltip do gráfico pode aparecer; nenhum balão nativo nem texto fora dele. */
 export async function noChartPopups(page: Page, label: string) {
-  const text = () => page.evaluate(() => new Promise<string>((done) => requestAnimationFrame(() => requestAnimationFrame(() =>
-    done([document.body.innerText, ...[...document.querySelectorAll("svg text")].filter((e) => e.checkVisibility()).map((e) => e.textContent)].join("\n"))))));
+  // o tooltip é o único texto que o ponteiro pode trazer: fica de fora da comparação
+  const text = () => page.evaluate(() => new Promise<string>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const tips = [...document.querySelectorAll<HTMLElement>(".recharts-tooltip-wrapper")];
+    tips.forEach((t) => (t.style.display = "none"));
+    const s = [document.body.innerText, ...[...document.querySelectorAll("svg text")].filter((e) => e.checkVisibility()).map((e) => e.textContent)].join("\n");
+    tips.forEach((t) => (t.style.display = ""));
+    done(s);
+  }))));
   await page.mouse.move(0, 0);
   const before = await text();
   let marks = 0;
@@ -561,7 +569,7 @@ export async function noChartPopups(page: Page, label: string) {
       await page.mouse.move(p.x, p.y);
       marks += Number(p.mark);
       expect(await text(), `${label}: ponteiro em ${Math.round(p.x)},${Math.round(p.y)} mostrou algo`).toBe(before);
-      await expect(page.locator(TOOLTIP), label).toHaveCount(0);
+      await expect(page.locator(TITLES), label).toHaveCount(0); // balão nativo (title); o tooltip do gráfico é permitido
     }
   }
   expect(marks, `${label}: barras, pontos ou fatias`).toBeGreaterThan(0);
