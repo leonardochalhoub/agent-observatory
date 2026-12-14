@@ -65,6 +65,7 @@ test("GI-3 legenda liga e desliga uma série: some do gráfico e do tooltip; lig
   await page.mouse.move(p.x, p.y);
   await expect(tip(page)).toHaveCount(1);
   await expect(tip(page)).not.toContainText("Entrada");
+  await expect(section(page, TOKENS).locator('.recharts-bar-rectangle [fill="#2a78d6"]')).toHaveCount(0); // some das barras, não só do tooltip
   const ticks = await section(page, TOKENS).locator(".recharts-yAxis-tick-labels text").allTextContents(); // SVG não tem innerText
   expect(ticks).toContain("0");
   await entrada.click();
@@ -165,5 +166,52 @@ test("GI-6 dia sem execução, dia sem dado e dia zerado continuam na faixa, no 
   await page.reload();
   await page.getByTestId("period-semana").click();
   await hover(CUSTO, 0, ["08/12 · nenhuma execução · US$ 0,00"]);
+  for (const name of SERIES.slice(1)) await section(page, TOKENS).locator("ul.legend").first().getByRole("button", { name }).click();
+  await hover(TOKENS, 0, ["08/12 · nenhuma execução · US$ 0,00"]);
   await clica(CUSTO, 0, "2026-12-08");
+});
+
+test("GI-2 na divisa entre dois dias e nas bordas do gráfico, o clique filtra o mesmo dia que o tooltip mostra", async ({ page, start }) => {
+  const app = await start({});
+  const dias = ["06", "07", "08", "09", "10", "11", "12"];
+  await page.route(/\/api\/finops\?/, async (route) => {
+    const body = await (await route.fetch()).json();
+    body.buckets = dias.map((d) => balde(`2026-12-${d}`, 1, 0, 100, 1_000_000_000)); // mesmos baldes em qualquer período
+    await route.fulfill({ json: body }).catch(() => {});
+  });
+  await openFinops(page, app);
+  await page.getByTestId("period-semana").click();
+  const sec = section(page, CUSTO);
+  const de = page.getByTestId("period-from");
+  const area = async () => {
+    await sec.locator(".recharts-wrapper").scrollIntoViewIfNeeded();
+    return (await sec.locator(".recharts-cartesian-grid").boundingBox())!;
+  };
+  type Area = Awaited<ReturnType<typeof area>>;
+  const pontos: [string, (a: Area) => { x: number; y: number }][] = [];
+  for (const d of [-1.5, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.5])
+    pontos.push([`divisa ${d}px`, (a) => ({ x: a.x + (2 * a.width) / dias.length + d, y: a.y + 3 })]);
+  for (const d of [-0.5, 0, 0.5]) {
+    pontos.push([`borda esquerda ${d}px`, (a) => ({ x: a.x + d, y: a.y + 3 })]);
+    pontos.push([`borda direita ${d}px`, (a) => ({ x: a.x + a.width + d, y: a.y + 3 })]);
+    pontos.push([`borda de cima ${d}px`, (a) => ({ x: a.x + a.width / 2, y: a.y + d })]);
+    pontos.push([`borda de baixo ${d}px`, (a) => ({ x: a.x + a.width / 2, y: a.y + a.height + d })]);
+  }
+  const errados: string[] = [];
+  for (const [nome, ponto] of pontos) {
+    const longe = await faixa(page, CUSTO, 5); // filtra outro dia antes: um clique ignorado não passa por acerto
+    await page.mouse.click(longe.x, longe.y);
+    await expect(de).toHaveValue("2026-12-11");
+    await page.waitForTimeout(150);
+    const p = ponto(await area());
+    await page.mouse.move(0, 0);
+    await page.mouse.move(p.x, p.y);
+    await page.waitForTimeout(150); // o tooltip segue o ponteiro no quadro seguinte
+    const mostrado = (await tip(page).count()) === 1 ? (await tip(page).locator("strong").innerText()).slice(0, 2) : null;
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(150);
+    const filtrado = (await de.inputValue()).slice(8);
+    if (filtrado !== (mostrado ?? "11")) errados.push(`${nome}: tooltip ${mostrado ?? "fechado"}, filtrou ${filtrado}`);
+  }
+  expect(errados, "o clique filtra o dia do tooltip (sem tooltip, não filtra): as duas coisas saem da mesma fonte").toEqual([]);
 });
