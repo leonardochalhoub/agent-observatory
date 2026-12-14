@@ -142,3 +142,23 @@ Removidos da FinOps (dono, 2026-12-13, sem atualização automática): P8, D2, D
 
 - A redação só é provada para os padrões listados; segredo de formato desconhecido ou dado financeiro em texto livre pode ficar.
 - As fixtures imitam o formato atual do Claude Code; uma mudança de formato aparece como "ignoradas" na tela de ingestão, não como falha de teste.
+
+---
+
+## Spans (v4)
+
+Fixture F-SPAN (sintética, em `tests/fixtures/make.ts`): raiz Claude com 2 chamadas de modelo (uma sem `usage`), ferramenta ok, ferramenta com erro, ferramenta sem resultado, 1 delegação com worker que chama 1 ferramenta, 1 juiz `REFUTED` e 1 gate; segredo plantado na entrada de uma ferramenta; uma sessão Codex com 1 ferramenta. Variante de 31 passos. Cada linha abaixo falha na implementação sabotada indicada.
+
+| Eval | Req | Arquivo (folha) | Critério | Sabotagem que reprova |
+|------|-----|-----------------|----------|-----------------------|
+| E-SPAN-1 | S1, AT-S1 | `unit/spans.spec.ts` (spans-dados) | árvore exata (id, parentId, type, nome); worker sob a delegação; juiz sob a raiz | filho pendurado na raiz |
+| E-SPAN-2 | S4, AT-S2 | idem | erro = error com duração registrada; sem resultado = fim nulo, unset; Codex = unset; `REFUTED` = ok | sem resultado vira ok ou duração 0 |
+| E-SPAN-3 | S3, S5 | idem | tokens/custo/contexto só em `llm`; chamada sem usage = nulos; temperatura nula | rateio, 0 no lugar de nulo, temperatura 1.0 |
+| E-SPAN-4 | S6 | idem | toda duração de `llm` é `inferred`; sem anterior = nula; negativa = nula | inferida sem marca |
+| E-SPAN-5 | S7, AT-S3 | idem | soma dos `llm` = `tree.total`; os sob `judgment` = `tree.judges` (tokens e nanoUsd, diferença 0) | pai soma o filho no próprio span |
+| E-SPAN-6 | AT-S4 | `e2e/spans-dados.spec.ts` | rota responde; id inexistente, de juiz e malformado = 404; segredo ausente; corpo grande com `truncated` | corpo cru |
+| E-SPAN-7 | esquema | `unit/spans.spec.ts` | banco sem `call_id` relido: 0 eventos novos, `call_id` preenchido; origem apagada: saída "não registrada" | reler duplica |
+| E-SPAN-8 | S8 | `e2e/spans-tela.spec.ts` (spans-tela) | indentação por nível; clique mostra entrada e saída; "só erros" mostra o erro e os ancestrais, total igual; sem tempo = sem barra | total muda com o filtro |
+| E-SPAN-9 | S8 | idem | 31 spans = 30 visíveis + "Mais 1 item"; 30 = sem bloco | lista inteira |
+
+Comandos: `npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/spans-dados.spec.ts --max-failures=3` (idem `spans-tela`).

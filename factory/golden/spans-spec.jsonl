@@ -1,0 +1,3 @@
+{"inputs": "DEFINE de spans", "expectations": "cobre o pedido do dono no item 'spans' do HANDOFF: tipos de passo, campos de cada span, cascata, detalhe, filtro por tipo e erro, 30 visíveis, totais = soma, tokens só em chamada de modelo, duração inferida marcada"}
+{"inputs": "nomes de tracing no DESIGN", "expectations": "operação, atributo e SpanType existem na documentação OTel GenAI e MLflow; nome sem padrão é declarado como do painel"}
+{"inputs": "DESIGN e EVALS juntos", "expectations": "o spans-dados consegue implementar sem adivinhar; nada é inventado quando a fonte não registra; cada requisito tem eval"}

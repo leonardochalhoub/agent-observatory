@@ -447,3 +447,65 @@ Reconciliação: `tests/oracle/reconcile.py` (R19). O detalhe está no plano de 
 ## Next Step
 
 **Ready for:** `/build .claude/sdd/features/DESIGN_AGENT_OBSERVATORY.md`, somente após a aprovação do dono. Ordem: fixtures e evals primeiro (vermelhos), depois o código até ficarem verdes.
+
+---
+
+## Spans (v4)
+
+### Decision 14: spans derivados na leitura, sem tabela nova de spans
+
+A árvore é montada a partir de `run`, `edge`, `usage`, `event`, `judgment` e `decision`. Rejeitado: tabela `span` materializada (segunda cópia dos números, que pode divergir) e SDK de tracing (as fontes são arquivos prontos).
+
+Colunas novas, únicas mudanças de esquema: `event.call_id` (mensagem do modelo que produziu o bloco) e `run.effort`. Banco antigo: reler os cursores e preencher `call_id` onde for nulo, sem duplicar evento. Origem apagada: `call_id` fica nulo, a saída da chamada fica "não registrada" e os blocos aparecem soltos sob o agente.
+
+### Nomes (conferidos em 2026-12-13)
+
+| Tipo no painel (`type`) | OTel `gen_ai.operation.name` e nome do span | MLflow `SpanType` |
+|---|---|---|
+| `agent` | `invoke_agent`, "invoke_agent {agente}" | `AGENT` |
+| `llm` | `chat`, "chat {modelo}" | `CHAT_MODEL` |
+| `tool` | `execute_tool`, "execute_tool {ferramenta}" | `TOOL` |
+| `delegation` | `execute_tool` (a ferramenta), com um `invoke_agent` filho | `TOOL` |
+| `judgment` | sem operação própria; o resultado é o evento `gen_ai.evaluation.result`. Nome do painel: "evaluate {tipo do juiz}" | `EVALUATOR` |
+| `gate` | sem equivalente; "gate {nome}" | `GUARDRAIL` |
+| `context`, `decision` | sem equivalente; nome do painel | texto livre `CONTEXT`, `DECISION` (o MLflow aceita tipo próprio) |
+
+`delegation` é rótulo do painel. As convenções GenAI do OTel estão em estado *Development*; se mudarem, muda este mapa (um só arquivo).
+
+| Campo do span | Fonte | OTel | MLflow |
+|---|---|---|---|
+| `id`, `parentId` | determinísticos: `agent:<run>`, `llm:<source>:<message_id>`, `tool:<run>:<ref>`, `judgment:<run>`, `ev:<event.key>` | span id, parent | `parent_id` |
+| `status` `unset`/`ok`/`error` | abaixo | status `Unset`/`Ok`/`Error`; `error.type`=`_OTHER` | `UNSET`/`OK`/`ERROR` |
+| `model` | `usage.model` | `gen_ai.response.model` | `mlflow.llm.model` |
+| `temperature` | nenhuma fonte hoje: nulo. Juiz: `judgment.judge_temperature` | `gen_ai.request.temperature` | atributo |
+| `effort` | `run.effort`: Codex `turn_context`; Claude, o campo do transcript se a fixture real o mostrar, senão nulo | sem nome padrão: `observatory.effort` | atributo |
+| `tokens.input` (sem cache), `cacheRead`, `cacheWrite*`, `output`, `reasoning` | `usage` | `gen_ai.usage.input_tokens` = input + cacheRead + cacheWrite; `.cache_read.input_tokens`; `.cache_write.input_tokens`; `gen_ai.usage.output_tokens`; `.reasoning.output_tokens` | `mlflow.chat.tokenUsage` |
+| `costNanoUsd` | `priceCall` (o mesmo das métricas) | sem nome padrão | `mlflow.llm.cost` |
+| `contextTokens` | input + cacheRead + cacheWrite da própria chamada; nulo se faltar parcela | sem nome padrão | atributo |
+| entrada / saída de ferramenta | `body` de `tool_call` / `tool_result` | `gen_ai.tool.call.arguments` / `.result`; `gen_ai.tool.name`, `gen_ai.tool.call.id` | `mlflow.spanInputs` / `mlflow.spanOutputs` |
+| veredito, tipo | `judgment` | `gen_ai.evaluation.score.label`, `gen_ai.evaluation.name` | `EVALUATOR` |
+
+O painel guarda `input` sem cache; o OTel pede `input_tokens` com cache. Quem exportar soma; a tela mostra as parcelas.
+
+### Montagem
+
+- **Agente:** início e fim do `run`. Status: `failed` = error, `done` = ok, resto = unset. Filhos: seus passos em ordem de (`ts`, arquivo, linha).
+- **Chamada de modelo:** uma por linha de `usage`. Saída: blocos `message` com o mesmo `call_id`. Entrada: não registrada. Início = `ts` do evento anterior do mesmo agente que não é da chamada; fim = maior `ts` dos blocos (ou `usage.ts`); duração sempre `inferred: true`; sem evento anterior, início nulo. Status unset. No Codex, o registro de uso não aponta os blocos: os itens desde o uso anterior vão para a chamada seguinte, marcados `inferred`.
+- **Ferramenta:** `tool_call` + `tool_result` com o mesmo `ref` no mesmo agente; duração = diferença dos `ts`, registrada. Sem resultado: fim e duração nulos, unset. `error=1` = error; Claude com resultado sem erro = ok; Codex não registra erro = unset.
+- **Delegação:** ferramenta cujo `ref` é o `tool_use_id` de um filho `spawn`; o agente filho vai embaixo. Filho sem `tool_use_id` fica sob o agente pai, marcado `inferred`.
+- **Julgamento:** um por execução de juiz ligada ao trace, filho do agente raiz; as chamadas do juiz ficam embaixo (os tokens estão nelas). Início e fim do ledger. Veredito `REFUTED` não é erro de span (o juiz funcionou): status ok; sem veredito, unset.
+- **Gate, contexto, decisão:** instantâneos (`start` = `end` = `ts`, duração nula, sem barra).
+- **Duração nunca é somada entre pai e filho.** Trace: do menor início ao maior fim.
+- Valor negativo de duração (relógios diferentes) vira nulo.
+
+### API e tela
+
+`GET /api/runs/[id]/spans` → `{ spans: Span[], totals }`, lista plana com `parentId`; mesmas guardas e mesma regra de quem pode abrir das outras rotas; id inválido = 404. Corpos já redigidos na ingestão, redigidos de novo na saída, com `truncated`.
+
+Tela na aba da execução: cascata (indentação por profundidade, barra posicionada no tempo do trace; sem início ou fim, sem barra e "não registrado"; "inferida" em texto), clique abre o detalhe, filtro por tipo e "só erros" (mantém os ancestrais do item achado), componente `lista-30` na ordem da árvore. Totais sempre de todos os spans, com o filtro aplicado rotulado ("mostrando N de M").
+
+### Arquivos previstos
+
+`src/server/spans.ts` (novo: montagem e mapa de nomes), `src/server/{db,ingest}.ts` e `adapters/{claude-code,codex}.ts` (`call_id`, `effort`), `src/app/api/runs/[id]/spans/route.ts`, depois `src/components/Spans.tsx`.
+
+Fontes: [OTel GenAI spans](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md), [agent spans](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md), [execute tool](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/execute-tool.md), [events](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-events.md), [MLflow span.py](https://github.com/mlflow/mlflow/blob/master/mlflow/entities/span.py), [constant.py](https://github.com/mlflow/mlflow/blob/master/mlflow/tracing/constant.py).
