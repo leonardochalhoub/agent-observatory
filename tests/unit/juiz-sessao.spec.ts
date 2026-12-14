@@ -7,10 +7,10 @@ import { listRuns, runTree } from "../../src/server/metrics";
 import { asstRow, config, ingest, tmp, userRow, writeLines } from "./helpers";
 
 const at = (s: number) => new Date(Date.UTC(2026, 11, 31, 23, 59, s)).toISOString(); // cruza a virada do ano
-const printed = (why: string) => `judge codex\nreasoning    ${why}\nCHECK_VERIFY=UPHELD`;
+const printed = (why: string, verdict: string) => `judge codex\nreasoning    ${why}\nCHECK_VERIFY=${verdict}`;
 
 /** nome do juiz -> quem mostra o parecer: [sessão, segundo da chamada, segundo do resultado] e a ligação esperada. */
-const CASES: Record<string, { seen: [string, number, number][]; from?: string; inferred?: boolean; why?: string }> = {
+const CASES: Record<string, { seen: [string, number, number][]; from?: string; inferred?: boolean; why?: string; verdict?: string }> = {
   cobre: { seen: [["a", 50, 130], ["leitor", 200, 201]], from: "a", inferred: false },
   depois: { seen: [["b", 200, 201]], from: "b", inferred: true },
   dois_cobrem: { seen: [["c", 50, 130], ["d", 60, 140]] },
@@ -20,6 +20,9 @@ const CASES: Record<string, { seen: [string, number, number][]; from?: string; i
   igual1: { seen: [["h", 50, 130]], why: "mesmo texto" },
   sem_chamada: { seen: [["orfa", -1, 200]], from: "orfa", inferred: true },
   igual2: { seen: [], why: "mesmo texto" },
+  // mesmo parecer com vereditos opostos, cada um com um chamador só: continua repetido
+  oposto1: { seen: [["i", 50, 130]], why: "curto" },
+  oposto2: { seen: [["j", 50, 130]], why: "curto", verdict: "REFUTED" },
 };
 
 test("juiz liga a quem o chamou só com prova única; sem prova fica sem ligação", async () => {
@@ -29,14 +32,14 @@ test("juiz liga a quem o chamou só com prova única; sem prova fica sem ligaç�
     const why = c.why ?? `parecer ${name}`;
     writeLines(join(dir, "codex", `${name}.jsonl`), [
       { type: "session_meta", timestamp: at(100), payload: { session_id: name, cwd: `/tmp/cvg-judge-${name}` } },
-      { type: "response_item", timestamp: at(110), payload: { type: "message", role: "assistant", content: [{ text: JSON.stringify({ verdict: "UPHELD", reasoning: why }) }] } },
+      { type: "response_item", timestamp: at(110), payload: { type: "message", role: "assistant", content: [{ text: JSON.stringify({ verdict: c.verdict ?? "UPHELD", reasoning: why }) }] } },
     ]);
     c.seen.forEach(([session, called, returned], n) => {
       const ref = `${name}-${n}`;
       sessions.set(session, [
         ...(sessions.get(session) ?? [userRow(session, at(0), "vai")]),
         ...(called < 0 ? [] : [{ ...asstRow(session, at(called), ref, "claude-x", 1, 1), message: { id: ref, model: "claude-x", content: [{ type: "tool_use", id: ref, name: "Bash", input: { command: "x" } }] } }]),
-        { ...userRow(session, at(returned), "", n + 1), uuid: `${ref}-r`, message: { role: "user", content: [{ type: "tool_result", tool_use_id: ref, content: printed(why) }] } },
+        { ...userRow(session, at(returned), "", n + 1), uuid: `${ref}-r`, message: { role: "user", content: [{ type: "tool_result", tool_use_id: ref, content: printed(why, c.verdict ?? "UPHELD") }] } },
       ]);
     });
   }
@@ -57,7 +60,7 @@ test("juiz liga a quem o chamou só com prova única; sem prova fica sem ligaç�
   const edges = db.raw.prepare("SELECT * FROM edge").all() as any[];
   for (const [name, c] of Object.entries(CASES)) {
     const judge = byExt.get(name)!;
-    expect([name, judge.role, judge.child, judge.judgment?.verdict]).toEqual([name, "judge", true, "UPHELD"]);
+    expect([name, judge.role, judge.child, judge.judgment?.verdict]).toEqual([name, "judge", true, c.verdict ?? "UPHELD"]);
     const into = edges.filter((e) => e.to_id === judge.id);
     expect([name, into.map((e) => [e.from_id, !!e.inferred])]).toEqual([name, c.from ? [[byExt.get(c.from)!.id, c.inferred]] : []]);
   }
