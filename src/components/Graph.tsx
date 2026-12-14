@@ -7,7 +7,8 @@ import { cabecalho } from "@/lib/papel";
 import { temperature } from "@/lib/temperature";
 import type { RunSummary, runTree } from "@/server/metrics";
 import type { Source } from "@/server/types";
-import { AgentCard, EspecialistaLinha,useAgentCard, withSubtree } from "./AgentCard";
+import { AgentCard, EspecialistaLinha, useAgentCard, withSubtree } from "./AgentCard";
+import type { Abrir } from "./Detail";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
 import { Num } from "./Provenance";
@@ -123,7 +124,7 @@ function build(tree: ReturnType<typeof runTree>) {
   return { nodes, compact, judges, card, flowNodes, flowEdges };
 }
 
-export function Graph({ run }: { run: string }) {
+export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   const box = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance | null>(null);
   const view = useRef<{ x: number; y: number; zoom: number } | null>(null);
@@ -189,10 +190,17 @@ export function Graph({ run }: { run: string }) {
         onFocus={(e) => {
           setFocused(e.target.closest(".react-flow__node")?.getAttribute("data-id") ?? null);
           setLast("focus");
-          agent.focus(e);
+          // o foco que volta do painel detail (Esc, Fechar) não reabre o cartão do nó
+          const vemDoDetalhe = e.relatedTarget instanceof Element && !!e.relatedTarget.closest('[data-testid="detail"]');
+          if (!vemDoDetalhe) agent.focus(e);
         }}
         onBlur={() => setFocused(null)}
-        onKeyDown={agent.key}
+        onKeyDown={(e) => {
+          agent.key(e);
+          // Enter ou espaço no próprio nó abre o detalhe; um número dentro do nó é outro gesto
+          const no = e.target as HTMLElement;
+          if ((e.key === "Enter" || e.key === " ") && no.matches(".react-flow__node")) abrir(no.dataset.id!, no);
+        }}
       >
         <ReactFlow
           key={run}
@@ -209,7 +217,10 @@ export function Graph({ run }: { run: string }) {
             agent.show(node.id);
           }}
           onNodeMouseLeave={() => setHovered(null)}
-          onNodeClick={(_, node) => agent.show(node.id)}
+          onNodeClick={(_, node) => {
+            agent.show(node.id);
+            abrir(node.id, box.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${node.id}"]`)!);
+          }}
           onMove={agent.place}
           // sem seleção: o React Flow tiraria o foco do nó no Esc
           elementsSelectable={false}
