@@ -1,4 +1,4 @@
-# Passagem: folha de spans (2026-12-14) - fatia a entregue (T-20261214-spans-a); b a f pendentes
+# Passagem: folha de spans (2026-12-14) - fatias a e b entregues (T-20261214-spans-a, spans-b); c a f pendentes
 
 Pendente da fábrica: `cvg loop` para STALLED porque o `next build` (Turbopack) não acha `next` com `node_modules` em link no worktree do executor, e o executor não tem permissão de rodar o Exit Check.
 
@@ -13,3 +13,5 @@ Fatias XS/S propostas, cada uma com Task-Spec próprio (copiar o formato de `cvg
 - d: detalhe (entrada e saída redigidas).
 - e: barras no tempo (cascata).
 - f: julgamento, gate, contexto, decisão; `event.call_id` e `usage.effort` (os 2 achados do spans-spec).
+
+Regra do dono (2026-12-14): no máximo 30 linhas visíveis em qualquer lista, o resto recolhido; usar `src/components/Capped.tsx`. Obs do juiz em spans-b, sem medição em run grande: duração inferida varre os eventos a cada chamada; a rota `spans` calcula `runTree` duas vezes.
