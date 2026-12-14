@@ -1,6 +1,6 @@
 // Casa cada registro do ledger (juiz ou executor) com a sessão Codex/Claude que o executou.
 // Na dúvida não casa: número de outra sessão é pior que "não registrado".
-import { basename, dirname } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 
 export interface Claim {
   id: number;
@@ -28,8 +28,12 @@ const sourceOf = (engine: string) => (/codex/i.test(engine) ? "codex" : /claude|
 /** task_id igual, com ou sem o sufixo numérico que o `cvg loop` põe no branch */
 const sameTask = (session: string | null, task: string | null) => !!session && !!task && (session === task || (session.startsWith(`${task}-`) && /^\d+$/.test(session.slice(task.length + 1))));
 
-const inRepo = (cwd: string | null, repo: string | null) =>
-  !!cwd && !!repo && (cwd === repo || cwd.startsWith(`${repo}/`) || cwd.startsWith(`${dirname(repo)}/orca/workspaces/${basename(repo)}/`));
+/** compara caminhos normalizados: barra final, `.` e `..` não mudam a pasta */
+function inRepo(cwd: string | null, repo: string | null) {
+  if (!cwd || !repo) return false;
+  const [at, root] = [resolve(cwd), resolve(repo)];
+  return at === root || at.startsWith(`${root}/`) || at.startsWith(`${dirname(root)}/orca/workspaces/${basename(root)}/`);
+}
 
 function match(c: Claim, sessions: Candidate[]): Match {
   const source = sourceOf(c.engine);

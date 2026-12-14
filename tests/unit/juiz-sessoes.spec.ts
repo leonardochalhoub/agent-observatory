@@ -13,6 +13,10 @@ test("casa por worktree (inferida) e por task_id (direta)", () => {
   expect(one(claim(), [s()])).toEqual({ sessionId: 100, inferred: true });
   expect(one(claim(), [s({ cwd: "/r/repo" })])).toEqual({ sessionId: 100, inferred: true });
   expect(one(claim(), [s({ cwd: "/tmp/cvg-wt", taskId: "T-20261212-a-628440" })])).toEqual({ sessionId: 100, inferred: false });
+  // barra final e `..` são a mesma pasta
+  expect(one(claim({ repo: "/r/repo/" }), [s({ cwd: "/r/repo/src" })])).toEqual({ sessionId: 100, inferred: true });
+  expect(one(claim(), [s({ cwd: "/r/x/../repo/" })])).toEqual({ sessionId: 100, inferred: true });
+  expect((one(claim(), [s({ cwd: "/r/repo/../outro" })]) as { reason: string }).reason).toContain("nenhuma");
   // o identificador direto vence a sessão só inferida
   expect(one(claim(), [s(), s({ id: 101, taskId: "T-20261212-a" })])).toEqual({ sessionId: 101, inferred: false });
 });
