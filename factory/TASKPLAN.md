@@ -1,7 +1,7 @@
 # TaskPlan v2: produto final (substitui o anterior e `taskplan-v1.json`)
 
 Spec: `.claude/sdd/features/SPEC_PRODUTO_FINAL_AGENT_OBSERVATORY.md`. Uma folha por worker, nesta ordem, mergeada em `painel-v1` antes da próxima (exceto a 26, que só abre o PR para `main`, sem merge). Cada folha ganha Task-Spec assinado antes do código.
-Teto dinâmico por folha (dono, 2026-12-13): estimate_min antes de começar (partida XS 10, S 20; depois a mediana das 5 últimas do mesmo tamanho em `factory/runs.jsonl`); conferir o progresso no tempo estimado; limite duro 2x. Agir na hora se o mesmo achado voltar, se passarem 10 min sem commit nem veredito ou se o juiz levar mais de 3 min: achar a causa, corrigir de forma determinística, um ciclo novo; se falhar, estacionar e informar. Nada com defeito é mergeado. Contexto máximo de 200k. Folha grande demais é fatiada.
+Teto dinâmico por folha (dono, 2026-12-13): estimate_min antes de começar (partida XS 10, S 20; depois a mediana de `duration_s`/60 das 5 últimas do mesmo tamanho em `factory/runs.jsonl`, contando só linhas com `size` e `duration_s` preenchidos; com menos de 5 dessas, vale a partida; toda linha nova grava os dois campos); conferir o progresso no tempo estimado; limite duro 2x. Agir na hora se o mesmo achado voltar, se passarem 10 min sem commit nem veredito ou se o juiz levar mais de 3 min: achar a causa, corrigir de forma determinística, um ciclo novo; se falhar, estacionar e informar. Nada com defeito é mergeado. Contexto máximo de 200k. Folha grande demais é fatiada.
 Bordas: **U** URL · **B** banco antigo relido · **V** vazio e colisão de nomes · **D** virada de dia/ano · **S** sem dado (definidas na spec, seção 3). "—" = n/a porque a folha não toca isso.
 
 | # | Folha | Tam | estimate_min | Dep | Comportamentos | Bordas obrigatórias | Teste | O dono passa a ver |
@@ -38,4 +38,4 @@ Bordas: **U** URL · **B** banco antigo relido · **V** vazio e colisão de nome
 
 **Total estimado:** 29 folhas, 420 min (7.0 h) em série; limite duro 840 min.
 
-**Revisão desta spec:** juiz codex REFUTED em todas as rodadas (achados diferentes, todos corrigidos; os 2 últimos sem novo veredito). Sem `UPHELD`, não mergear.
+**Revisão desta spec:** juiz codex, só merge com `CHECK_VERIFY=UPHELD`; o veredito e o número de rodadas estão em `factory/runs.jsonl`.
