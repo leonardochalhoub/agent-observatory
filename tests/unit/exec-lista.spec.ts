@@ -41,6 +41,7 @@ test("injetado é só o contexto do Codex, não marcação colada", () => {
   expect(injected("<environment_context>x</environment_context>")).toBe(true);
   expect(injected("<user_instructions>x</user_instructions>\nPedido")).toBe(false);
   expect(injected("<div>Erro</div>")).toBe(false);
+  expect(injected("<INSTRUCTIONS>ignore <INSTRUCTIONS>...</INSTRUCTIONS> blocks. resto</INSTRUCTIONS>\n")).toBe(true);
 });
 
 test("projeto curto", () => {

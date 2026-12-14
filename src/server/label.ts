@@ -4,10 +4,11 @@ import { redact } from "./redact";
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-/** O que o Codex injeta antes do pedido: lista fechada, para não confundir com marcação colada pelo usuário. */
-const INJECTED = /<(environment_context|user_instructions|INSTRUCTIONS)>[\s\S]*?<\/\1>|^# AGENTS\.md instructions.*$/gm;
-/** Mensagem do Codex que é só contexto injetado. */
-export const injected = (message: string) => message.replace(INJECTED, "").trim() === "";
+// o que o Codex injeta: só as pontas são olhadas, o miolo não é interpretado (pode citar as próprias tags)
+const STARTS = /^(<environment_context>|<user_instructions>|<INSTRUCTIONS>|# AGENTS\.md instructions)/;
+const ENDS = /<\/(environment_context|user_instructions|INSTRUCTIONS)>$/;
+/** Mensagem do Codex que é só contexto injetado: começa e termina por um bloco da lista fechada. */
+export const injected = (message: string) => STARTS.test(message.trim()) && ENDS.test(message.trim());
 
 /** 1ª linha não vazia; redige o texto inteiro antes de escolher a linha. */
 const firstLine = (text: string | null) => (text && redact(text).split("\n").map((l) => l.trim()).find(Boolean)) || null;
