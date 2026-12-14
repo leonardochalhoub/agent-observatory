@@ -1,7 +1,7 @@
 ---
 id: T-20261214-cartao-temperatura
 title: "Temperatura do modelo no cartão e no Detalhe, com fonte"
-status: ready
+status: parked
 format_version: 3
 profile: standard  # lite | standard | full — scales required zones to effort/blast-radius (see docs/concepts/profiles.md)
 effort: S
