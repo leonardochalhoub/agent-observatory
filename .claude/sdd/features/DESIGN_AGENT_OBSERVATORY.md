@@ -478,7 +478,7 @@ Colunas novas, únicas mudanças de esquema: `event.call_id` (mensagem do modelo
 | `status` `unset`/`ok`/`error` | abaixo | status `Unset`/`Ok`/`Error`; `error.type`=`_OTHER` | `UNSET`/`OK`/`ERROR` |
 | `model` | `usage.model` | `gen_ai.response.model` | `mlflow.llm.model` |
 | `temperature` | nenhuma fonte hoje: nulo. Juiz: `judgment.judge_temperature` | `gen_ai.request.temperature` | atributo |
-| `effort` | `usage.effort`: no Codex, o do último `turn_context` antes da chamada; no Claude, o campo do transcript da própria chamada se a fixture real o mostrar, senão nulo | sem nome padrão: `observatory.effort` | atributo |
+| `effort` | `usage.effort`: no Codex, só o do `turn_context` do mesmo turno da chamada (`task_started` e cada novo `turn_context` descartam o anterior; turno sem `turn_context` ou sem o campo = nulo); no Claude, o campo do transcript da própria chamada se a fixture real o mostrar, senão nulo | sem nome padrão: `observatory.effort` | atributo |
 | `tokens.input` (sem cache), `cacheRead`, `cacheWrite*`, `output`, `reasoning` | `usage` | `gen_ai.usage.input_tokens` = input + cacheRead + cacheWrite; `.cache_read.input_tokens`; `.cache_write.input_tokens`; `gen_ai.usage.output_tokens`; `.reasoning.output_tokens` | `mlflow.chat.tokenUsage` |
 | `costNanoUsd` | `priceCall` (o mesmo das métricas) | sem nome padrão | `mlflow.llm.cost` |
 | `contextTokens` | input + cacheRead + cacheWrite da própria chamada; nulo se faltar parcela | sem nome padrão | atributo |
