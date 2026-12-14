@@ -1,0 +1,56 @@
+// Passos de uma execução: a raiz, cada agente alcançado e, sob cada um, suas ferramentas.
+import type { Db } from "./db";
+import { runTree } from "./metrics";
+import { redact } from "./redact";
+
+export interface Span {
+  id: string;
+  depth: number;
+  kind: "agente" | "ferramenta";
+  name: string;
+  durationMs: number | null;
+  status: "ok" | "erro" | null;
+}
+
+/** Só com os dois instantes e fim não antes do início. */
+function between(a: string | null, b: string | null | undefined): number | null {
+  const ms = a && b ? Date.parse(b) - Date.parse(a) : NaN;
+  return ms >= 0 ? ms : null;
+}
+
+export function runSpans(db: Db, root: number): Span[] {
+  const { nodes, edges } = runTree(db, root);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  // pai = primeira aresta que chega, na ordem de descoberta: cada agente uma vez, sem ciclo
+  const seen = new Set([root]);
+  const children = new Map<number, number[]>();
+  for (const e of edges) {
+    if (seen.has(e.to)) continue;
+    seen.add(e.to);
+    children.set(e.from, [...(children.get(e.from) ?? []), e.to]);
+  }
+  const calls = db.raw.prepare("SELECT id, ts, name, ref FROM event WHERE run_id = ? AND type = 'tool_call' ORDER BY id");
+  const results = db.raw.prepare("SELECT ts, ref, error FROM event WHERE run_id = ? AND type = 'tool_result' AND ref IS NOT NULL ORDER BY id");
+
+  const out: Span[] = [];
+  const walk = (runId: number, depth: number) => {
+    const run = byId.get(runId);
+    if (!run) return;
+    out.push({ id: `a${runId}`, depth, kind: "agente", name: run.name, durationMs: between(run.startedAt, run.endedAt), status: null });
+
+    const first = new Map<string, any>();
+    for (const r of results.all(runId) as any[]) if (!first.has(r.ref)) first.set(r.ref, r);
+    const items: { at: string | null; add: () => void }[] = (calls.all(runId) as any[]).map((c) => {
+      const result = c.ref === null ? undefined : first.get(c.ref);
+      const status = result?.error ? "erro" : result && run.source === "claude-code" ? "ok" : null;
+      const span: Span = { id: `f${c.id}`, depth: depth + 1, kind: "ferramenta", name: c.name ? redact(c.name) : "nome não registrado", durationMs: between(c.ts, result?.ts), status };
+      return { at: c.ts, add: () => void out.push(span) };
+    });
+    for (const id of children.get(runId) ?? []) items.push({ at: byId.get(id)?.startedAt ?? null, add: () => walk(id, depth + 1) });
+
+    const time = (at: string | null) => (at ? Date.parse(at) : Number.MAX_SAFE_INTEGER); // sem instante vai ao fim
+    for (const item of items.sort((a, b) => time(a.at) - time(b.at))) item.add();
+  };
+  walk(root, 0);
+  return out;
+}

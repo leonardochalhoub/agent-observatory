@@ -7,6 +7,7 @@ import type { RunSummary, runTree } from "@/server/metrics";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
 import { openable } from "./Runs";
+import { Spans } from "./Spans";
 
 const NONE = "não registrado";
 const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
@@ -162,6 +163,7 @@ export function Graph({ run }: { run: string }) {
           )}
         </ReactFlow>
       </div>
+      <Spans run={run} />
     </>
   );
 }
