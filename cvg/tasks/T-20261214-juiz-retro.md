@@ -20,7 +20,7 @@ creates_paths:
 source_note: "Retroativo: PR 12 mergeado sem spec assinado, loop nem medidor."
 created: 2026-12-14T03:10:00Z
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 tags: [v1]
 owner: owner
@@ -36,6 +36,12 @@ execution_backend: claude
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T03:23:18Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:125e62fed1d72fae43865b474dd66a2e26c551862dd786f6d8c11d9b63b54ec1
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T03:27:21Z
+accepted_tier: 1
+accepted_attempt_id: 49666753-16f5-4d9a-b834-2a9943ff2e99
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:125e62fed1d72fae43865b474dd66a2e26c551862dd786f6d8c11d9b63b54ec1
+acceptance_record_digest: sha256:af6f8ae8b50e4d35f702d9c57fe53d6f404e35fc7df61b8649073a72d1c7be78
 ---
 
 # "Retroativo do PR 12: juízes no grafo, ligados por resultado registrado"
