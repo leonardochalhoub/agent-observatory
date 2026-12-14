@@ -35,6 +35,13 @@ execution_backend: claude
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T01:57:41Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:57a1bd2612f39fa5d72e6144013d27a6cab74eddfe51fc02f51b4524a494ca3c
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T02:10:38Z
+accepted_tier: 1
+accepted_attempt_id: 63fd07ae-21d8-4d30-8ac2-db6559c0db95
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:57a1bd2612f39fa5d72e6144013d27a6cab74eddfe51fc02f51b4524a494ca3c
+acceptance_record_digest: sha256:4ef2b7852d98563c9ce84d93f5d45df4258a896320b1b07624e2ee477422169c
 ---
 
 # "Workers no grafo de quem chamou, pelo resultado registrado"

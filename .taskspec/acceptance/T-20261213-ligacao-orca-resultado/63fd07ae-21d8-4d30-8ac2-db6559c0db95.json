@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-14T02:10:38Z",
+  "accepted_by": "leochalhoub",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "63fd07ae-21d8-4d30-8ac2-db6559c0db95",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:57a1bd2612f39fa5d72e6144013d27a6cab74eddfe51fc02f51b4524a494ca3c",
+    "base_commit": "3d88c689bc165a93ea94bd1d06f9b73a4969758a",
+    "task_id": "T-20261213-ligacao-orca-resultado",
+    "task_revision_digest": "sha256:71779c591cdfc46a0e8638ac3fc54734242aab850899ee076d72f313681b6455"
+  }
+}
