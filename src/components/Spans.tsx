@@ -17,7 +17,7 @@ function text(s: Span) {
   }
   if (s.kind === "gate" || s.kind === "contexto" || s.kind === "decisão") return `${s.kind}: ${s.name}`;
   const time = s.durationMs === null ? "duração não registrada" : `${duration(s.durationMs)}${s.inferred ? " (inferida)" : ""}`;
-  const tail = s.kind === "modelo" ? `${tokens(s.tokens ?? null)} · ${cost(s.nanoUsd ?? null)}` : (s.status ?? "status não registrado");
+  const tail = s.kind === "modelo" ? `${tokens(s.tokens ?? null)} · ${s.effort ? `effort ${s.effort}` : "effort não registrado"} · ${cost(s.nanoUsd ?? null)}` : (s.status ?? "status não registrado");
   return `${s.kind}: ${s.name} · ${time} · ${tail}`;
 }
 

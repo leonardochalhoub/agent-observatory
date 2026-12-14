@@ -38,7 +38,8 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
   const at = instant(r.timestamp);
   const s = ctx.state;
   if (r.type === "session_meta" && !s.id) {
-    s.id = text(p.session_id);
+    // rollout sem session_id traz só o id da thread
+    s.id = text(p.session_id) ?? text(p.id);
     s.cwd = text(p.cwd);
     s.branch = text(obj(p.git).branch);
     s.parent = text(p.parent_thread_id);
@@ -61,8 +62,15 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
   const event = (type: string, name: string | null, body: string, ref?: string) => {
     if (body) out.push({ kind: "event", runExternalId: id, type, name, body, at, ref, key: `codex:${uid}` });
   };
+  /** bloco do assistente: espera o response_id do próximo uso */
+  const produced = (...args: Parameters<typeof event>) => {
+    const before = out.length;
+    event(...args);
+    // teto para sessões sem registro por chamada, que nunca esvaziam a lista
+    if (out.length > before) s.pending = [...(s.pending ?? []), `codex:${uid}`].slice(-500);
+  };
   const usage = (callId: string, model: string | null, t: Tokens | null) => {
-    out.push({ kind: "usage", runExternalId: id, callId, provider: "openai", model, at, tokens: t ?? NONE });
+    out.push({ kind: "usage", runExternalId: id, callId, provider: "openai", model, at, tokens: t ?? NONE, effort: s.effort });
     if (!t) out.push({ kind: "issue", reason: "uso ausente, negativo ou com total incoerente" });
   };
 
@@ -70,6 +78,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     event("context", "base_instructions", text(obj(p.base_instructions).text) ?? "");
   } else if (r.type === "turn_context") {
     s.model = text(p.model) ?? s.model;
+    s.effort = text(p.effort);
   } else if (r.type === "token_usage_record") {
     const responseId = text(p.response_id);
     if (!responseId) return [...out, { kind: "issue", reason: "registro de uso sem response_id" }];
@@ -77,9 +86,14 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     if (!s.hasRecords) out.push({ kind: "drop-fallback", runExternalId: id });
     s.hasRecords = true;
     usage(responseId, text(p.model) ?? s.model ?? null, tokens(p.usage));
+    if (s.pending) out.push({ kind: "call-id", keys: s.pending, callId: responseId });
+    delete s.pending;
   } else if (r.type === "event_msg") {
     if (p.type === "task_complete") Object.assign(run, { outcome: "done", inferred: false });
-    else if (p.type === "task_started") run.outcome = null;
+    else if (p.type === "task_started") {
+      run.outcome = null;
+      delete s.effort;
+    }
     else if (p.type === "token_count") {
       if (text(obj(p.rate_limits).plan_type)) run.billing = "subscription";
       const total = obj(obj(p.info).total_token_usage);
@@ -91,13 +105,13 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     const kind = String(p.type);
     if (kind === "message") {
       const role = text(p.role) ?? "?";
-      event(role === "user" || role === "assistant" ? "message" : "context", role, textOf(p.content));
+      (role === "assistant" ? produced : event)(role === "user" || role === "assistant" ? "message" : "context", role, textOf(p.content));
     } else if (kind === "reasoning") {
-      event("message", "thinking", textOf(p.summary)); // encrypted_content nunca é gravado
+      produced("message", "thinking", textOf(p.summary)); // encrypted_content nunca é gravado
     } else if (kind.endsWith("_call_output")) {
       event("tool_result", null, textOf(p.output) || "(sem texto)", text(p.call_id));
     } else if (kind.endsWith("_call")) {
-      event("tool_call", text(p.name) ?? kind, text(p.arguments) ?? text(p.input) ?? JSON.stringify(p.action ?? {}), text(p.call_id));
+      produced("tool_call",text(p.name) ?? kind, text(p.arguments) ?? text(p.input) ?? JSON.stringify(p.action ?? {}), text(p.call_id));
     }
   }
   return out;

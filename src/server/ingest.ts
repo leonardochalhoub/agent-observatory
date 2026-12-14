@@ -68,7 +68,7 @@ function prepare(db: Db, sql: string) {
 const relocate = (path: string | null, line: number | null, now: string) =>
   path === null || line === null || (path === redact(now) ? line < 0 : !existsSync(path));
 
-const FIELDS = ["ts", "model", "speed", "geo", "input", "output", "cache_write_short", "cache_write_long", "cache_read", "reasoning"] as const;
+const FIELDS = ["ts", "model", "speed", "geo", "input", "output", "cache_write_short", "cache_write_long", "cache_read", "reasoning", "effort"] as const;
 type Origin = [path: string, line: number, readAt: string];
 
 function writer(db: Db, config: Config, source: string, report: IngestReport, changed: Set<number>) {
@@ -90,8 +90,9 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
     newUsage: sql(`INSERT INTO usage (source, message_id, run_id, provider, src_path, src_line, read_at, origins, ${FIELDS.join(", ")})
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${FIELDS.map(() => "?").join(", ")})`),
     setUsage: sql(`UPDATE usage SET src_path = ?, src_line = ?, read_at = ?, origins = ?, ${FIELDS.map((f) => `${f} = ?`).join(", ")} WHERE id = ?`),
-    event: sql(`INSERT OR IGNORE INTO event (run_id, ts, type, name, body, truncated, ref, error, src_path, src_line, read_at, key, mark)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    event: sql(`INSERT OR IGNORE INTO event (run_id, ts, type, name, body, truncated, ref, error, src_path, src_line, read_at, key, mark, call_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    callId: sql("UPDATE event SET call_id = ? WHERE key = ? AND call_id IS NULL"),
     findEvent: sql("SELECT src_path, src_line FROM event WHERE key = ?"),
     moveEvent: sql("UPDATE event SET src_path = ?, src_line = ?, read_at = CASE WHEN body IS ? THEN read_at ELSE ? END WHERE key = ?"),
     decision: sql(`INSERT OR IGNORE INTO decision (run_id, task_id, who, what, why, evidence_ref, ts, src_path, src_line, read_at, key)
@@ -138,7 +139,7 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
         const t = row.tokens;
         const next: Record<(typeof FIELDS)[number], string | number | null> = {
           ts: row.at, model: opt(row.model), speed: opt(row.speed), geo: opt(row.geo), input: t.input, output: t.output,
-          cache_write_short: t.cacheWriteShort, cache_write_long: t.cacheWriteLong, cache_read: t.cacheRead, reasoning: t.reasoning,
+          cache_write_short: t.cacheWriteShort, cache_write_long: t.cacheWriteLong, cache_read: t.cacheRead, reasoning: t.reasoning, effort: opt(row.effort),
         };
         const here: Origin = [redact(path), line, readAt];
         const old = st.findUsage.get(source, row.callId);
@@ -152,7 +153,8 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
           if (!old || value[f] === null || (typeof v === "number" && v > value[f])) {
             value[f] = v;
             origins[f] = here;
-            grew = true;
+            // effort preenchido depois não é nova leitura do uso
+            if (f !== "effort") grew = true;
           } else if (origins[f] && safe(v) === value[f] && relocate(origins[f]![0], origins[f]![1], path)) origins[f] = here;
         }
         // chamada sem nenhum valor ainda precisa apontar para a sua linha
@@ -172,9 +174,10 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
       case "event": {
         const id = run(row.runExternalId);
         const { body, truncated } = cleanBody(row.body, config.max_body_bytes);
-        const r = st.event.run(id, row.at ?? null, row.type, opt(row.name), body, Number(truncated), opt(row.ref), Number(row.error ?? false), path, line, readAt, row.key, markOf(row.type, row.name, row.body));
+        const r = st.event.run(id, row.at ?? null, row.type, opt(row.name), body, Number(truncated), opt(row.ref), Number(row.error ?? false), path, line, readAt, row.key, markOf(row.type, row.name, row.body), opt(row.callId));
         if (r.changes) changed.add(id);
         else {
+          if (row.callId) st.callId.run(row.callId, row.key);
           const old = st.findEvent.get(row.key);
           if (old && relocate(old.src_path, old.src_line, path)) st.moveEvent.run(path, line, body, readAt, row.key);
         }
@@ -201,6 +204,9 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
         break;
       case "cost":
         st.cost.run(run(row.runExternalId), row.model, row.input, row.output, row.cacheWrite, row.cacheRead, row.costUsd, path, line);
+        break;
+      case "call-id":
+        for (const key of row.keys) st.callId.run(row.callId, key);
         break;
       case "drop-fallback":
         st.drop.run(run(row.runExternalId), source);

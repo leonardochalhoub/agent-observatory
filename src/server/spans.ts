@@ -16,6 +16,8 @@ export interface Span {
   tokens?: number | null;
   nanoUsd?: number | null;
   inferred?: true;
+  /** só nas chamadas de modelo */
+  effort?: string | null;
   /** só no julgamento */
   verdict?: string | null;
   temperature?: number | null;
@@ -63,6 +65,10 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
   const marks = db.raw.prepare("SELECT id, ts, type, name FROM event WHERE run_id = ? AND type IN ('gate', 'context') ORDER BY id");
   const decisions = db.raw.prepare("SELECT id, ts, who, what FROM decision WHERE run_id = ? ORDER BY id");
 
+  // banco antigo aberto somente leitura não tem a coluna
+  const hasEffort = db.raw.prepare("SELECT 1 FROM pragma_table_info('usage') WHERE name = 'effort'").get();
+  const effortOf = hasEffort ? db.raw.prepare("SELECT effort FROM usage WHERE id = ?") : null;
+
   const out: Span[] = [];
   const walk = (runId: number, depth: number) => {
     const run = byId.get(runId);
@@ -85,7 +91,9 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
       const at = c.ts ? Date.parse(c.ts) : NaN;
       const prev = lastBefore(times, at);
       const durationMs = prev === undefined ? null : at - prev;
-      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: c.model ? redact(c.model) : "modelo não registrado", startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true };
+      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: c.model ? redact(c.model) : "modelo não registrado", startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true, effort: null };
+      const effort = (effortOf?.get(c.id) as { effort: string | null } | undefined)?.effort;
+      if (effort) span.effort = redact(effort);
       items.push({ at: c.ts, add: () => void out.push(span) });
     }
     const point = (id: string, kind: Span["kind"], ts: string | null, name: string) => {

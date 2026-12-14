@@ -27,12 +27,14 @@ export type Row =
       outcome?: "done" | "failed" | null;
       inferred?: boolean;
     }
-  | { kind: "usage"; runExternalId: string; callId: string; provider: Provider; model: string | null; at: string | null; tokens: Tokens; speed?: string | null; geo?: string | null }
-  | { kind: "event"; runExternalId: string; type: string; name?: string | null; body: string; at?: string | null; key: string; ref?: string | null; error?: boolean }
+  | { kind: "usage"; runExternalId: string; callId: string; provider: Provider; model: string | null; at: string | null; tokens: Tokens; speed?: string | null; geo?: string | null; effort?: string | null }
+  | { kind: "event"; runExternalId: string; type: string; name?: string | null; body: string; at?: string | null; key: string; ref?: string | null; error?: boolean; callId?: string | null }
   | { kind: "decision"; runExternalId: string; who: string; what: string; why: string | null; evidenceRef: string; at: string | null; taskId: string; line?: number }
   | { kind: "edge"; from: string; to: string; edge: "spawn" | "participated"; evidence: string; inferred: boolean }
   | { kind: "judgment"; runExternalId: string; verdict: string | null; passes: number | null; judgeType: string | null; judgeTemperature: number | null }
   | { kind: "cost"; runExternalId: string; model: string; costUsd: number | null; input: number | null; output: number | null; cacheWrite: number | null; cacheRead: number | null }
+  /** a chamada só é conhecida depois dos blocos que ela produziu */
+  | { kind: "call-id"; keys: string[]; callId: string }
   | { kind: "drop-fallback"; runExternalId: string }
   | { kind: "ignored"; reason: string }
   | { kind: "issue"; reason: string };

@@ -86,7 +86,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
   if (!KNOWN.has(r.type)) return [...out, { kind: "ignored", reason: "tipo desconhecido" }];
 
   const uid = text(r.uuid) ?? sha(line);
-  const event = (i: number | string, type: string, name: string | null, body: string, extra: { ref?: string; error?: boolean } = {}) => {
+  const event = (i: number | string, type: string, name: string | null, body: string, extra: { ref?: string; error?: boolean; callId?: string } = {}) => {
     if (body) out.push({ kind: "event", runExternalId: externalId, type, name, body, at, key: `claude-code:${uid}:${i}`, ...extra });
   };
   const message = obj(r.message);
@@ -145,19 +145,19 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     }
     case "assistant": {
       run.outcome = message.stop_reason === "end_turn" ? "done" : null;
+      const id = text(message.id);
       (Array.isArray(message.content) ? message.content : []).forEach((raw: unknown, i: number) => {
         const b = obj(raw);
         // um message.id vem em várias linhas, cada uma com o seu uuid e um bloco
-        if (b.type === "text") event(i, "message", "assistant", text(b.text) ?? "");
-        else if (b.type === "thinking") event(i, "message", "thinking", text(b.thinking) ?? "");
-        else if (b.type === "tool_use") event(i, "tool_call", text(b.name) ?? "?", JSON.stringify(b.input ?? {}), { ref: text(b.id) });
+        if (b.type === "text") event(i, "message", "assistant", text(b.text) ?? "", { callId: id });
+        else if (b.type === "thinking") event(i, "message", "thinking", text(b.thinking) ?? "", { callId: id });
+        else if (b.type === "tool_use") event(i, "tool_call", text(b.name) ?? "?", JSON.stringify(b.input ?? {}), { ref: text(b.id), callId: id });
       });
-      const id = text(message.id);
       const model = text(message.model) ?? null;
       const u = message.usage;
       // mensagem com modelo e sem usage é uma chamada sem dado, não uma chamada que não houve
       if (id && model !== "<synthetic>" && (model || (u && typeof u === "object")))
-        out.push({ kind: "usage", runExternalId: externalId, callId: id, provider: "anthropic", model, at, tokens: tokens(obj(u)), speed: text(obj(u).speed), geo: text(obj(u).inference_geo) });
+        out.push({ kind: "usage", runExternalId: externalId, callId: id, provider: "anthropic", model, at, tokens: tokens(obj(u)), speed: text(obj(u).speed), geo: text(obj(u).inference_geo), effort: text(r.effort) });
       break;
     }
   }
