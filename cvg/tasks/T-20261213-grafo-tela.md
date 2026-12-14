@@ -62,7 +62,7 @@ Usa `src/lib/graph-layout.ts` (já julgado) e a API existente. Busca, filtros e 
 
 - **B-1** — A página inicial lista as execuções que podem ser abertas (principais e supervisores da Fábrica), no máximo 30 visíveis e o resto recolhido com a contagem; cada uma leva a `/?run=<id>`.
 - **B-2** — `/?run=<id>` desenha um nó por agente da execução, nas posições de `layoutGraph` (juízes em cima, supervisor, workers, sub-workers), sem agrupar, com cabeçalho "1 supervisor, N workers, M juízes". Juiz só aparece ligado. Modelo ou custo ausente aparece como "não registrado".
-- **B-3** — Delegação, passagem de tarefa e avaliação se distinguem por texto e traço, sem depender de cor. Id inexistente mostra "Execução não encontrada", sem grafo.
+- **B-3** — Delegação, passagem de tarefa e avaliação se distinguem por texto e traço, sem depender de cor. Só abre id que a lista mostra: `?run=` vazio, malformado, inexistente ou de execução não listada (juiz, executor, filho) mostra "Execução não encontrada", sem grafo.
 
 ---
 

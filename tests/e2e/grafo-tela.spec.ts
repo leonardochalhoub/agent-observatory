@@ -47,3 +47,22 @@ test("execução inexistente avisa em vez de desenhar", async ({ page, start }) 
     await expect(page.locator(".stale")).toHaveCount(0);
   }
 });
+
+test("id que a lista não mostra (juiz, executor, filho) não abre grafo", async ({ page, start }) => {
+  const app = await start();
+  const { runs } = await app.json("/api/runs");
+  await page.goto(app.url("/"));
+  await expect(page.locator('a[href^="/?run="]').first()).toBeVisible();
+  const listed = await page.locator('a[href^="/?run="]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!.slice("/?run=".length)));
+  const hidden = runs.filter((r: any) => !listed.includes(String(r.id)));
+  const judge = hidden.find((r: any) => r.role === "judge");
+  expect(judge).toBeTruthy();
+  // um de cada tipo que a lista esconde
+  const sample = new Map<string, any>(hidden.map((r: any) => [`${r.source}/${r.kind}/${r.role}`, r]));
+  for (const r of [judge, ...sample.values()]) {
+    await page.goto(app.url(`/?run=${r.id}`));
+    await expect(page.getByText("Execução não encontrada")).toBeVisible();
+    await expect(page.getByTestId("graph")).toHaveCount(0);
+    await expect(page.locator(".stale")).toHaveCount(0);
+  }
+});

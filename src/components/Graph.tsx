@@ -2,9 +2,10 @@
 import "@xyflow/react/dist/style.css";
 import { ReactFlow } from "@xyflow/react";
 import { layoutGraph } from "@/lib/graph-layout";
-import type { runTree } from "@/server/metrics";
+import type { RunSummary, runTree } from "@/server/metrics";
 import { useJson } from "./data";
 import { firstLine, usd } from "./format";
+import { openable } from "./Runs";
 
 const NONE = "não registrado";
 const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
@@ -12,9 +13,9 @@ const ROLE: Record<string, string> = { judge: "juiz", supervisor: "supervisor", 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function Graph({ run }: { run: string }) {
-  // a lista decide se o id existe: assim um id inexistente não vira "dados desatualizados"
-  const list = useJson<{ runs: { id: number }[] }>("/api/runs");
-  const known = list?.runs.some((r) => String(r.id) === run);
+  // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
+  const list = useJson<{ runs: RunSummary[] }>("/api/runs");
+  const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   if (list && !known) return <p>Execução não encontrada.</p>;
   if (!tree) return <p>Carregando…</p>;
