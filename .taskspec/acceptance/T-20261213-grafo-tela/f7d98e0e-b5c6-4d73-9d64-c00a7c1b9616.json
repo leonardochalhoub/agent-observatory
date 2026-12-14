@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-14T00:05:17Z",
+  "accepted_by": "leochalhoub",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "f7d98e0e-b5c6-4d73-9d64-c00a7c1b9616",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:fbd0fd027507f76c33baa399b780891475fa4e83cdf39f0aeddb7ed4a1281b23",
+    "base_commit": "41a13b657dd8b4cc5db4d6bb5bc988641b56f272",
+    "task_id": "T-20261213-grafo-tela",
+    "task_revision_digest": "sha256:3dbb07ea872748fcdb0d8e429b6f5b32990f5ef2cdb3d2ab3c2e9ed36c390310"
+  }
+}

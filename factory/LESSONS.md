@@ -144,3 +144,8 @@ O leaf B (M, cerca de 600 linhas de código) gastou 8 dos 15 min numa rodada de 
 - `TIER_TOO_LOW` vinha de `HANDOFF_MISSING_OR_LEGACY` (aceite chamado sem `--handoff`), não da falta de recibo do `cvg loop`. O motivo está em `tier2_reasons` de `src/accept/preflight.py`.
 - Passo que faltou: worktree no commit assinado, `taskspec handoff <spec> --backend claude --out <fora do repo>`, trazer o código, `cvg verify --base <assinado>`, `taskspec accept --stamp --handoff`. O handoff feito depois ainda vale se o HEAD for o commit anterior ao código.
 - `node_modules` por link quebra o build (Turbopack): no worktree do aceite, `npm ci`.
+
+## 2026-12-13 grafo-tela: parâmetro de URL sem tabela de entradas
+- Evidência: 3 das 4 reprovações foram o mesmo mecanismo (`?run=123a`, vazio, id de juiz).
+- Proposta (fabrica-licoes): tela que lê parâmetro de URL lista no spec as entradas (ausente, vazio, malformado, inexistente, de outro tipo) com teste por linha; a regra de "quem pode abrir" é uma função só, usada pela lista e pela tela.
+- O `cvg tasks gate --stamp` regrava `cvg/tasks/_state.yaml`: commitar junto da assinatura, senão entra no diff julgado.

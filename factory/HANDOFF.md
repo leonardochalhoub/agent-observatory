@@ -1,3 +1,18 @@
+# Passagem: grafo-tela ACEITA (codex UPHELD, tier 1, 2026-12-13)
+
+- `/?run=` só abre id que a lista mostra (`openable` em `Runs.tsx`). Aceite com `--handoff`. Vale sobre a seção abaixo.
+
+---
+
+# Passagem: grafo-tela NÃO aceita, parada no teto de 4 reprovações do codex (2026-12-13)
+
+- Branch `grafo-tela` (enviado), Task-Spec assinado em `326de59`; 3 e2e da folha verdes. Não mergeado, sem PR.
+- Aberto: `/?run=<id de juiz>` passa (Graph aceita qualquer id de /api/runs) e o juiz é rotulado supervisor.
+- Correção proposta: em `Graph.tsx`, aceitar só o id que `Runs` lista (mesmo predicado, uma função só), com teste do id de juiz; assinar de novo e verificar.
+- `tela-c-execucoes` movido para `factory/substituidas/` (colidia com as folhas).
+
+---
+
 # Passagem: finops-rotulos ACEITA (tier 1, 2026-12-13)
 
 - Handoff no commit assinado `e2f0c6d`, `cvg verify --judge codex --base e2f0c6d` UPHELD, `taskspec accept --handoff` ACCEPTED=1. PR para painel-v1.
