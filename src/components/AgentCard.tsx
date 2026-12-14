@@ -48,9 +48,8 @@ export function useAgentCard(allowed: (id: string) => boolean) {
     // bolha no document: com a fonte aberta, o Esc dela (captura no window) vem antes e não chega aqui
     const esc = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      const inside = card.current?.contains(document.activeElement);
       setId(null);
-      if (!inside) return;
+      // o foco vai sempre ao dono do cartão, também quando quem o abriu foi o hover
       refocusing.current = true;
       nodeElement(id)?.focus();
       refocusing.current = false;
