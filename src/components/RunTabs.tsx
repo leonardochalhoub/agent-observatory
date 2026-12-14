@@ -1,11 +1,26 @@
 "use client";
 import { useState, type KeyboardEvent } from "react";
+import type { RunSummary, runTree } from "@/server/metrics";
 import { Graph } from "./Graph";
+import { useJson } from "./data";
+import { openable } from "./Runs";
+import { Tabela } from "./Tabela";
 import { Timeline } from "./Timeline";
 
-const TABS = [
+/** Mesma busca da linha do tempo: só pede a árvore de um id que a lista mostra. */
+function TabelaDaExecucao({ run }: { run: string }) {
+  const list = useJson<{ runs: RunSummary[] }>("/api/runs");
+  const known = list?.runs.some((r) => String(r.id) === run && openable(r));
+  const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  if (list && !known) return <p>Execução não encontrada.</p>;
+  if (!tree) return <p>Carregando…</p>;
+  return <Tabela nodes={tree.nodes} />;
+}
+
+export const TABS = [
   { id: "arquitetura", label: "Arquitetura", Panel: Graph },
   { id: "linha", label: "Linha do tempo", Panel: Timeline },
+  { id: "tabela", label: "Tabela", Panel: TabelaDaExecucao },
 ];
 
 export function RunTabs({ run }: { run: string }) {

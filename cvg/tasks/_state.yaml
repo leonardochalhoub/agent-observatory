@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-14T18:00:00Z
-graph_revision_digest: sha256:31f2e62d96a6c1b9ea6fae3aeede63f7d923c5489cb1f268ac6f0622fa50aa66
+graph_revision_digest: sha256:3e25c9d10d5125b6eee0758bb39dca7b6c9b145a3c525160c26a8d17ba63bb45
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -121,6 +121,12 @@ tasks:
   validator_version: 2
 - id: T-20261214-cartao-temperatura-c2
   path: tasks/T-20261214-cartao-temperatura-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-14T18:00:00Z
+  validator_version: 2
+- id: T-20261214-custo-compactacao
+  path: tasks/T-20261214-custo-compactacao.md
   status: ready
   effort: S
   last_validated: 2026-12-14T18:00:00Z
@@ -257,6 +263,12 @@ tasks:
   effort: S
   last_validated: 2026-12-14T18:00:00Z
   validator_version: 2
+- id: T-20261214-tabela-aba
+  path: tasks/T-20261214-tabela-aba.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-14T18:00:00Z
+  validator_version: 2
 - id: T-20261214-exec-lista
   path: tasks/parked/T-20261214-exec-lista.md
   status: parked
@@ -284,6 +296,7 @@ ready_queue:
   - T-20261214-cartao-c-r
   - T-20261214-cartao-papel-c2
   - T-20261214-cartao-temperatura-c2
+  - T-20261214-custo-compactacao
   - T-20261214-detalhe-a
   - T-20261214-e2e-verde-a
   - T-20261214-exec-lista-c2
@@ -306,14 +319,15 @@ ready_queue:
   - T-20261214-spans-f
   - T-20261214-spans-g
   - T-20261214-tabela-a
+  - T-20261214-tabela-aba
 
 in_progress:
 
 blocked:
 
 stats:
-  total: 43
-  ready: 41
+  total: 45
+  ready: 43
   in_progress: 0
   blocked: 0
   done: 0

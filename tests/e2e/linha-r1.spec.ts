@@ -90,11 +90,11 @@ test("E-R1-5 teclado: setas, Home e End trocam de aba e levam o foco", async ({ 
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByTestId("tab-arquitetura")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("End");
-  await expect(page.getByTestId("tab-linha")).toBeFocused();
+  await expect(page.getByTestId("tab-tabela")).toBeFocused(); // a última aba agora é Tabela
   await page.keyboard.press("Home");
   await expect(page.getByTestId("tab-arquitetura")).toBeFocused();
   await page.keyboard.press("ArrowLeft"); // volta: da primeira para a última
-  await expect(page.getByTestId("tab-linha")).toBeFocused();
+  await expect(page.getByTestId("tab-tabela")).toBeFocused();
   await page.keyboard.press("ArrowRight"); // volta: da última para a primeira
   await expect(page.getByTestId("tab-arquitetura")).toBeFocused();
 });
