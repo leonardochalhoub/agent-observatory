@@ -149,3 +149,8 @@ O leaf B (M, cerca de 600 linhas de código) gastou 8 dos 15 min numa rodada de 
 - Evidência: 3 das 4 reprovações foram o mesmo mecanismo (`?run=123a`, vazio, id de juiz).
 - Proposta (fabrica-licoes): tela que lê parâmetro de URL lista no spec as entradas (ausente, vazio, malformado, inexistente, de outro tipo) com teste por linha; a regra de "quem pode abrir" é uma função só, usada pela lista e pela tela.
 - O `cvg tasks gate --stamp` regrava `cvg/tasks/_state.yaml`: commitar junto da assinatura, senão entra no diff julgado.
+
+## Spec de documentos com muitos campos (spans-spec, 2026-12-13)
+
+- 4 reprovações, quase todas "eval não reprova tal sabotagem" ou "fonte ausente/antiga sem regra". Evidência: linha spans-spec em `runs.jsonl`.
+- Proposta: já na 1ª versão, um eval de saída dourada (comparação profunda de todos os campos) e, para cada coluna nova, a regra de banco antigo; para cada valor exibido, o eval da tela.

@@ -1,3 +1,11 @@
+# Passagem: spans-spec NÃO aceita, teto de 4 reprovações do codex (2026-12-13)
+
+- Branch `spans-spec`, spec assinado em `f434b28`. Sem PR, sem merge.
+- Aberto: (a) DESIGN não diz como preencher `usage.effort` em banco já ingerido (reler o Codex e preencher onde nulo, com caso no E-SPAN-7); (b) E-SPAN-8 precisa exigir o texto "inferida" na tela.
+- Próximo: corrigir os dois, `cvg verify --task cvg/tasks/T-20261213-spans-spec.md --judge codex --base f434b28`, `taskspec accept --handoff` (handoff novo nesse commit).
+
+---
+
 # Passagem: juiz-tela ACEITA (codex UPHELD na 3a, tier 1, 2026-12-13)
 
 - Nó do juiz mostra veredito, passes, início, duração e tipo; total com linha "Juízes (M)" (`tree.judges`). e2e da folha 6/6, vitest 93.
