@@ -63,6 +63,7 @@ export function Graph({ run }: { run: string }) {
                   {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
                   {n.layer === 0 && (
                     <>
+                      {tree.edges.some((e) => e.to === n.id && e.inferred) && <div>ligação: inferida</div>}
                       <div>veredito: {n.judgment?.verdict ?? NONE}</div>
                       <div>passes: {n.judgment?.passes ?? NONE}</div>
                       <div>início: {n.startedAt ? dateTime(n.startedAt) : NONE}</div>

@@ -5,6 +5,71 @@ import type { Db } from "./db";
 import { redact } from "./redact";
 import { startedDuring } from "./shell";
 
+/** A primeira mensagem do usuário de cada execução. */
+const FIRST_USER = `SELECT run_id, body, min(coalesce(ts, '')) FROM event WHERE type = 'message' AND name = 'user' GROUP BY run_id`;
+const SHELL_CALLS = `SELECT tc.run_id, tc.ts AS called, tc.body, tr.ts AS returned, tr.body AS output FROM event tc
+  LEFT JOIN event tr ON tr.ref = tc.ref AND tr.run_id = tc.run_id AND tr.type = 'tool_result'
+  WHERE tc.type = 'tool_call' AND tc.body LIKE ? ORDER BY tc.ts`;
+
+/**
+ * Worker da Orca → quem o abriu: o `--dispatch-id` do preâmbulo (primeira mensagem do worker) é o mesmo
+ * `dispatchId` da resposta de `orchestration worker-start`/`dispatch`. Sem os dois lados, não há ligação.
+ */
+function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number> {
+  const linked = new Set<number>();
+  const calls = (db.raw.prepare(SHELL_CALLS).all("%orchestration%") as any[]).filter((c) => /orchestration\s+(worker-start|dispatch)\b/.test(c.body));
+  for (const m of db.raw.prepare(FIRST_USER).all() as any[]) {
+    const body = String(m.body);
+    const id = body.includes("You are a dispatched worker") ? body.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
+    const child = byId.get(Number(m.run_id));
+    if (!id || !child?.started_at || child.kind === "subagent") continue;
+    const born = Date.parse(child.started_at) + 5_000;
+    // chamada anterior ao nascimento do worker: quem só leu ou citou o id depois não conta
+    const call = calls.find((c) => c.run_id !== child.id && c.called && Date.parse(c.called) <= born && new RegExp(`${id}(?![0-9a-f])`).test(String(c.output)));
+    if (!call) continue;
+    edge(byId.get(Number(call.run_id))!, child, "spawn", "dispatch", `${id}: resposta de \`orchestration\` e preâmbulo do worker`);
+    linked.add(child.id);
+  }
+  return linked;
+}
+
+// só a invocação no começo de um comando, não o texto citado
+const RUNS_JUDGE = /(^|[;&|(]|\btime|\btimeout\s+\d+[smh]?)\s*cvg\s+(loop|verify)\b/m;
+const BACKGROUND_MS = 40 * 60_000;
+
+/**
+ * Sessão do juiz (`codex exec` numa pasta `cvg-judge-*`) → quem rodou `cvg loop`/`verify`. Não há id direto:
+ * pela tarefa do prompt e pelo horário, sempre inferida; na dúvida (nenhuma ou várias sessões) não liga.
+ */
+function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
+  const judges = [...byId.values()].filter((r) => r.source === "codex" && /\/cvg-judge-[^/]*$/.test(r.cwd ?? ""));
+  if (!judges.length) return;
+  const calls = (db.raw.prepare(SHELL_CALLS).all("%cvg%") as any[]).flatMap((c) => {
+    let command = "";
+    try {
+      command = String(JSON.parse(c.body).command ?? "");
+    } catch {
+      /* corpo cortado */
+    }
+    return c.called && RUNS_JUDGE.test(command) ? [{ ...c, command }] : [];
+  });
+  const prompts = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'user'");
+  const mark = db.raw.prepare("UPDATE run SET role = 'judge' WHERE id = ?");
+  for (const judge of judges) {
+    mark.run(judge.id);
+    if (!judge.started_at) continue;
+    const task = (prompts.all(judge.id) as any[]).map((e) => String(e.body).match(/for task (T-\d{8}-[a-z0-9-]+)/)?.[1]).find(Boolean);
+    const at = Date.parse(judge.started_at);
+    const names = (c: any) => !!task && new RegExp(`${task}(?![a-z0-9-])`).test(c.command);
+    const during = calls.filter((c) => c.returned && startedDuring(judge.started_at, c.called, c.returned));
+    let found = during.some(names) ? during.filter(names) : during;
+    // em segundo plano a ferramenta volta na hora: vale a última chamada anterior que cita a tarefa
+    if (!found.length) found = calls.filter((c) => names(c) && Date.parse(c.called) <= at && at - Date.parse(c.called) <= BACKGROUND_MS).slice(-1);
+    if (new Set(found.map((c) => c.run_id)).size !== 1) continue;
+    edge(byId.get(Number(found[0].run_id))!, judge, "participated", "juiz", "`cvg loop`/`verify` e pasta cvg-judge-*: mesma tarefa ou horário; ligação inferida", true);
+  }
+}
+
 interface Run {
   id: number;
   external_id: string;
@@ -67,8 +132,11 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   }
 
   db.raw.exec("UPDATE run SET kind = 'main', role = NULL WHERE kind = 'bot'");
+  // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
+  const dispatched = deriveDispatch(db, byId, edge);
+  deriveJudges(db, byId, edge);
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
-  const proven = orca ? deriveOrca(db, runs, orca, edge, spawned) : [];
+  const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_proven', ?)").run(JSON.stringify(proven));
 
   // só depois de todas as provas de criação, as do Orca inclusive
@@ -88,9 +156,9 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   for (const [project, mode] of Object.entries(config.billing_override)) override.run(mode, redact(project)); // o projeto no banco é o redigido
 }
 
-type Link = (from: Run, to: Run, kind: "spawn" | "handoff", origin: string, evidence: string, inferred?: boolean, gone?: boolean) => void;
+type Link = (from: Run, to: Run, kind: "spawn" | "handoff" | "participated", origin: string, evidence: string, inferred?: boolean, gone?: boolean) => void;
 
-function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: Set<number>) {
+function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: Set<number>, dispatched: Set<number>) {
   const at = new Map<string, Run[]>();
   for (const r of runs) {
     if (r.kind === "subagent" || r.source === "fabrica" || !r.cwd) continue;
@@ -121,6 +189,7 @@ function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: S
     const parent = w.parent ? worktrees.find((p) => p.id === w.parent) : undefined;
     if (!parent) continue;
     for (const child of at.get(w.path) ?? []) {
+      if (dispatched.has(child.id)) continue;
       const from = active(parent, child.started_at);
       if (from) edge(from, child, "spawn", "orca", "parentWorktreeId em `orca worktree ps`", false, !!w.gone || !!parent.gone);
     }

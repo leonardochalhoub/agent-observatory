@@ -32,7 +32,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T01:28:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0941f5fcf30934579b3226d187322b0b716f3fc5b5171032bca375b0c591d719
 ---
 
 # "Workers e juízes no grafo de quem chamou"
