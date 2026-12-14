@@ -67,7 +67,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 .page { padding: 8px 16px; max-width: 1100px; margin: auto; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .big { font-size: 24px; }
-.badge { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); font-size: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; }
 @media (pointer: coarse) {
   /* no toque o card inteiro abre o cartão; a fonte de cada número está dentro dele */

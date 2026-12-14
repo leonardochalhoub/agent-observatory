@@ -4,33 +4,34 @@ import { listRuns, runTree } from "../../src/server/metrics";
 import { asstRow, config, fixtures, ingest, tmp, userRow, writeLines } from "./helpers";
 import { join } from "node:path";
 
-const base = { name: null, title: null, role: null, kind: "main", startedAt: "2026-12-14T02:30:00Z" };
+const base = { name: null, title: null, source: "claude-code", startedAt: "2026-12-14T02:30:00Z" };
 const UUID = "3f2b8c1a-9d4e-4f6a-8b2c-1a2b3c4d5e6f";
 
-test("nome: dado > título > 1ª linha do pedido > papel · projeto · hora; UUID e 'Home' nunca", () => {
+test("nome: título registrado; sem título, a 1ª linha do pedido como foi escrita", () => {
   expect(labelOf({ ...base, name: "Dado", title: "T" }, "pedido", "p")).toBe("Dado");
-  expect(labelOf({ ...base, name: UUID, title: "Título" }, "pedido", "p")).toBe("Título");
-  expect(labelOf({ ...base, name: "Home", title: `sessão ${UUID}` }, "\n# Arrumar o grafo\nresto", "p")).toBe("Arrumar o grafo");
-  expect(labelOf(base, "You are working inside Orca.\n=== TASK ===\nFolha da lista\nmais", "p")).toBe("Folha da lista");
-  expect(labelOf(base, "<system-reminder>\nx\n</system-reminder>\nPedido real", "p")).toBe("Pedido real");
-  expect(labelOf(base, "<context>\n=== TASK ===\nCitada\n</context>\nPedido de verdade", "p")).toBe("Pedido de verdade");
-  expect(labelOf(base, '<pasted_content id="a">\ncolado\n</pasted_content id="a">\nO pedido', "p")).toBe("O pedido");
-  expect(labelOf(base, "<context>\n<context>citado</context>\ninjetado\n</context>\nPedido real", "p")).toBe("Pedido real");
-  expect(labelOf(base, "<context>dados</context> instrução injetada\nPedido real", "p")).toBe("Pedido real");
-  expect(labelOf(base, "Corrigir <context>interno</context> o grafo", "p")).toBe("Corrigir o grafo");
-  expect(labelOf(base, "<environment_context>x</environment_context>\nYou are working inside Orca.\nInstruções", "p")).toBe("sessão · p · 23:30");
-  expect(labelOf(base, "<Box>\n<Box />\nTexto interno\n</Box>\nPedido real", "p")).toBe("Pedido real");
-  expect(labelOf(base, 'Trocar "a  b" por "a b"', "p")).toBe('Trocar "a  b" por "a b"');
-  // sem nada: hora de São Paulo
-  expect(labelOf(base, null, "p")).toBe("sessão · p · 23:30");
-  expect(labelOf({ ...base, role: "Manager", startedAt: null }, "  ", "p")).toBe("Manager · p");
-  expect(labelOf({ ...base, kind: "bot", role: "Manager", name: "Fechar o mês" }, null, "p")).toBe("Manager · Fechar o mês");
+  expect(labelOf({ ...base, title: "Título" }, "pedido", "p")).toBe("Título");
+  // "Home" e UUID são pasta e identificador, não título
+  expect(labelOf({ ...base, name: "Home", title: "Título" }, "pedido", "p")).toBe("Título");
+  expect(labelOf({ ...base, name: UUID, title: `sessão ${UUID}` }, "pedido", "p")).toBe("pedido");
+  // na Fábrica o nome é o papel; o título é o da tarefa
+  expect(labelOf({ ...base, source: "fabrica", name: "supervisor", title: "Folha da lista" }, null, "p")).toBe("Folha da lista");
+  // nada é limpo nem reescrito
+  for (const line of ["# Arrumar o grafo", "<context>dados</context> x", 'Trocar "a  b" por "a b"', "You are working inside Orca."])
+    expect(labelOf(base, `\n  \n${line}\nresto`, "p")).toBe(line);
+  expect(labelOf(base, `${"é".repeat(79)}😀fim`, "p")).toBe(`${"é".repeat(79)}😀`);
+});
+
+test("sem título nem pedido: fonte, projeto, data e hora de São Paulo", () => {
+  expect(labelOf(base, null, "p")).toBe("Claude · p · 13/12/2026 23:30:00");
+  expect(labelOf({ ...base, source: "codex" }, " \n ", "p")).toBe("Codex · p · 13/12/2026 23:30:00");
+  expect(labelOf({ ...base, source: "fabrica", name: "supervisor" }, null, "p")).toBe("Fábrica · p · 13/12/2026 23:30:00");
+  expect(labelOf({ ...base, startedAt: null }, null, "p")).toBe("Claude · p");
 });
 
 test("nome: redigido antes do corte em 80", () => {
   const got = labelOf(base, `${"a ".repeat(30)}ghp_${"A1".repeat(20)} fim`, "p");
   expect(got).not.toContain("ghp_");
-  expect(got.length).toBeLessThanOrEqual(80);
+  expect([...got].length).toBeLessThanOrEqual(80);
 });
 
 test("injetado é só o contexto do Codex, não marcação colada", () => {
@@ -114,15 +115,15 @@ test("no Codex, só o contexto injetado (com sublinhado) é pulado", async () =>
     db.raw.prepare("DELETE FROM event WHERE run_id = ? AND type = 'message'").run(id);
     const add = db.raw.prepare("INSERT INTO event (run_id, ts, type, name, body, src_path, src_line, read_at, key) VALUES (?, ?, 'message', 'user', ?, 'x', 1, 'x', ?)");
     add.run(id, "2026-12-12T10:00:00Z", "# AGENTS.md instructions for /x\n\n<INSTRUCTIONS>regras</INSTRUCTIONS>", "k1");
-    add.run(id, "2026-12-12T10:00:01Z", "<environment_context>y</environment_context>\nPedido no mesmo texto", "k2");
+    add.run(id, "2026-12-12T10:00:01Z", "Pedido do usuário", "k2");
     add.run(id, "2026-12-12T10:00:02Z", "Depois", "k3");
-    expect(listRuns(db).find((r) => r.id === id)!.label).toContain("Pedido no mesmo texto");
+    expect(listRuns(db).find((r) => r.id === id)!.label).toBe("Pedido do usuário");
   } finally {
     db.close();
   }
 });
 
-test("preâmbulo sem TASK não dá a vez à mensagem seguinte", async () => {
+test("o 1º pedido não dá a vez à mensagem seguinte", async () => {
   const dir = tmp();
   const cfg = config(dir);
   writeLines(join(dir, "claude", "p", "orca.jsonl"), [
@@ -132,7 +133,7 @@ test("preâmbulo sem TASK não dá a vez à mensagem seguinte", async () => {
   ]);
   const { db } = await ingest(cfg);
   try {
-    expect(listRuns(db).find((r) => r.externalId === "orca")!.label).not.toContain("Continue");
+    expect(listRuns(db).find((r) => r.externalId === "orca")!.label).toBe("You are working inside Orca.");
   } finally {
     db.close();
   }
