@@ -20,7 +20,7 @@ creates_paths: []
 source_note: "Pedido do dono, folha grafo-zoom (R11) mais legibilidade."
 created: 2026-12-13T23:30:00Z
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 tags: [v1]
 owner: owner
@@ -36,6 +36,12 @@ execution_backend: claude
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T02:21:18Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:88618d56a88e367db8fc4ab0bb8b4783d1466bae1874eb082dc0638e1a99aa29
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T02:22:15Z
+accepted_tier: 1
+accepted_attempt_id: 195afd81-c240-41e6-aef2-d3d33044ecc4
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:88618d56a88e367db8fc4ab0bb8b4783d1466bae1874eb082dc0638e1a99aa29
+acceptance_record_digest: sha256:e42b85c9b0fd267a68c2c26f01e11097e4d6415aab220695402ec3eb29bec916
 ---
 
 # "Grafo legível com fileiras e zoom"

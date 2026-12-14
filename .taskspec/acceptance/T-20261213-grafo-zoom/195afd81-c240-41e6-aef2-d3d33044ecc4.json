@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-14T02:22:15Z",
+  "accepted_by": "leochalhoub",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "195afd81-c240-41e6-aef2-d3d33044ecc4",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:88618d56a88e367db8fc4ab0bb8b4783d1466bae1874eb082dc0638e1a99aa29",
+    "base_commit": "1698976f9727332c109515fb7d65be872f21d021",
+    "task_id": "T-20261213-grafo-zoom",
+    "task_revision_digest": "sha256:2492b324995fa7a0fb8dca78a22ce55b1470ccb4a84548ed29045aea0ebdf3bc"
+  }
+}

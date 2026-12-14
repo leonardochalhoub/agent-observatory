@@ -158,3 +158,8 @@ Juiz reprovou 2x atribuição falsa: folga de horário, `.slice(-1)` em ambiguid
 - Evidência: ciclos lendo o comando shell do coordenador (aspas, `||`, if/while, heredoc, parênteses) reprovaram sem fim; trocado por "preâmbulo + `dispatchId=… state=ready` no resultado", a folha fechou em 13 min.
 - Proposta (fabrica-licoes): prova vem do resultado registrado, nunca de interpretar comando; 2ª borda no mesmo mecanismo = trocar o desenho.
 - Medido no banco real: o resultado volta 1 a 4 s depois do nascimento do worker; a janela vale sobre o instante da chamada.
+
+## 2026-12-13 grafo-zoom: eval vermelho em 0 s no worktree do loop
+- Evidência: `tsc: not found` nas 2 tentativas (STALLED); o executor tinha escrito o código certo. Repetição da lição do grafo-layout.
+- Proposta: o `cvg loop` prepara as dependências do worktree (correção na Fábrica); até lá, trazer o diff e usar `folha.py aceite`, que roda `npm ci`.
+- Estado de folha antiga sem `fim` em `.git/folha/` limita o tempo do `folha.py fundo` das folhas novas; foi renomeado para `.velha`.
