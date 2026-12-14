@@ -1,0 +1,72 @@
+import { expect, test } from "vitest";
+import { labelOf, repoOf } from "../../src/server/label";
+import { listRuns, runTree } from "../../src/server/metrics";
+import { asstRow, config, fixtures, ingest, tmp, userRow, writeLines } from "./helpers";
+import { join } from "node:path";
+
+const base = { name: null, title: null, role: null, kind: "main", startedAt: "2026-12-14T02:30:00Z" };
+const UUID = "3f2b8c1a-9d4e-4f6a-8b2c-1a2b3c4d5e6f";
+
+test("nome: dado > título > 1ª linha do pedido > papel · projeto · hora; UUID e 'Home' nunca", () => {
+  expect(labelOf({ ...base, name: "Dado", title: "T" }, "pedido", "p")).toBe("Dado");
+  expect(labelOf({ ...base, name: UUID, title: "Título" }, "pedido", "p")).toBe("Título");
+  expect(labelOf({ ...base, name: "Home", title: `sessão ${UUID}` }, "\n# Arrumar o grafo\nresto", "p")).toBe("Arrumar o grafo");
+  expect(labelOf(base, "You are working inside Orca.\n=== TASK ===\nFolha da lista\nmais", "p")).toBe("Folha da lista");
+  expect(labelOf(base, "<system-reminder>\nx\n</system-reminder>\nPedido real", "p")).toBe("Pedido real");
+  // sem nada: hora de São Paulo
+  expect(labelOf(base, null, "p")).toBe("sessão · p · 23:30");
+  expect(labelOf({ ...base, role: "Manager", startedAt: null }, "  ", "p")).toBe("Manager · p");
+  expect(labelOf({ ...base, kind: "bot", role: "Manager", name: "Fechar o mês" }, null, "p")).toBe("Manager · Fechar o mês");
+});
+
+test("nome: redigido antes do corte em 80", () => {
+  const got = labelOf(base, `${"a ".repeat(30)}ghp_${"A1".repeat(20)} fim`, "p");
+  expect(got).not.toContain("ghp_");
+  expect(got.length).toBeLessThanOrEqual(80);
+});
+
+test("projeto curto", () => {
+  expect(repoOf("/home/x/orca/workspaces/repo-a/galho", "-home-x-orca-workspaces-repo-a-galho")).toBe("repo-a");
+  expect(repoOf("/home/x/.orca/bots/manager", "p")).toBe("bot manager");
+  expect(repoOf("/tmp/cvg-wt-T-1-abc", "p")).toBe("cópia temporária");
+  expect(repoOf("/home/x/meu-repo/", "p")).toBe("meu-repo");
+  expect(repoOf(null, "meu-repo")).toBe("meu-repo");
+  expect(repoOf(null, "")).toBe("não registrado");
+});
+
+test("selos batem com o grafo de cada execução", async () => {
+  const { db } = await ingest(fixtures().configPath);
+  try {
+    let workers = 0;
+    let judges = 0;
+    for (const r of listRuns(db)) {
+      const { nodes } = runTree(db, r.id);
+      const j = nodes.filter((n) => n.role === "judge").length;
+      expect([r.externalId, r.workers, r.judges, r.over200k]).toEqual([r.externalId, nodes.length - j - 1, j, nodes.filter((n) => (n.maxContext ?? 0) > 200_000).length]);
+      workers += r.workers;
+      judges += r.judges;
+    }
+    expect(workers).toBeGreaterThan(0);
+    expect(judges).toBeGreaterThan(0);
+  } finally {
+    db.close();
+  }
+});
+
+test(">200k conta agente acima do limite, não no limite; pedido vira o nome", async () => {
+  const dir = tmp();
+  const cfg = config(dir);
+  for (const [s, input] of [["no-limite", 200_000], ["acima", 200_001]] as const)
+    writeLines(join(dir, "claude", "p", `${s}.jsonl`), [
+      userRow(s, "2026-12-12T10:00:00Z", `Pedido de ${s}`),
+      asstRow(s, "2026-12-12T10:00:01Z", `${s}-m`, "claude-sonnet-5-5", input, 1),
+    ]);
+  const { db } = await ingest(cfg);
+  try {
+    const by = new Map(listRuns(db).map((r) => [r.externalId, r]));
+    expect([by.get("no-limite")!.over200k, by.get("acima")!.over200k]).toEqual([0, 1]);
+    expect(by.get("acima")!.label).toBe("Pedido de acima");
+  } finally {
+    db.close();
+  }
+});
