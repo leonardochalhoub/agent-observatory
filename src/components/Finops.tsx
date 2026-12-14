@@ -111,7 +111,7 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
     const row = isTooltipActive && activeIndex != null ? data[Number(activeIndex)] : undefined;
     if (row) onDay(row.key.slice(0, 10)); // baldes de hora trazem "T" na chave
   };
-  // o Recharts põe um <title> vazio em cada SVG; o gráfico não tem balão nem título (os valores estão na tabela)
+  // o Recharts põe um <title> vazio em cada SVG: sai, para não haver balão nativo junto do tooltip
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const strip = () => box.current!.querySelectorAll("svg > title").forEach((t) => !t.textContent && t.remove());

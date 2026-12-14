@@ -34,7 +34,7 @@ test("GI-1 passar o mouse na faixa do dia mostra as séries ligadas, o total e o
   // o valor de entrada no tooltip é o da linha 1 da tabela de tokens (mesma fonte, mesmo número)
   const cell = (await section(page, TOKENS).locator("tbody tr").filter({ has: page.locator("td") }).first().locator("td").first().innerText()).replace(/\s*parcial.*$/s, "").trim();
   expect(cell).not.toBe("");
-  await expect(tip(page)).toContainText(cell);
+  await expect(tip(page)).toContainText(`Entrada: ${cell}`);
 });
 
 test("GI-2 clicar na faixa do dia filtra esse dia: De e Até iguais, o rótulo do período mostra o dia e nenhuma pílula fica ativa", async ({ page, start }) => {
