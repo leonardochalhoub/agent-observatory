@@ -5,3 +5,4 @@
 {"schema_version":1,"ts":"2026-12-14T11:53:48Z","task":"T-20261214-trava-so-aviso","event":"created","author":"leochalhoub","source":"(none)","effort":"XS","agent":"any"}
 {"acceptance_record_digest":"sha256:886b488788857e19d82d7e8ad0c040d0eb5fe63fd467cfc85cc59754e9397acd","acceptance_tier":1,"attempt_id":"a759be0b-66ef-4eb0-8ef3-07e429056a2d","author":"converge-loop","event":"accepted","schema_version":1,"task":"T-20261214-trava-so-aviso","ts":"2026-12-14T11:56:57Z"}
 {"schema_version":1,"ts":"2026-12-14T11:57:53Z","task":"T-20261214-trava-so-aviso-c2","event":"created","author":"leochalhoub","source":"(none)","effort":"XS","agent":"any"}
+{"acceptance_record_digest":"sha256:5b5f4a664be7a398bfc9c2d649f25514f760336261f231d5c9a95cba29d40066","acceptance_tier":1,"attempt_id":"8c19132e-82bd-4325-a3f0-f23bac9e48b2","author":"converge-loop","event":"accepted","schema_version":1,"task":"T-20261214-trava-so-aviso-c2","ts":"2026-12-14T12:00:23Z"}
