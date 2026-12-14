@@ -16,6 +16,7 @@ test("nome: dado > título > 1ª linha do pedido > papel · projeto · hora; UUI
   expect(labelOf(base, "<context>\n=== TASK ===\nCitada\n</context>\nPedido de verdade", "p")).toBe("Pedido de verdade");
   expect(labelOf(base, '<pasted_content id="a">\ncolado\n</pasted_content id="a">\nO pedido', "p")).toBe("O pedido");
   expect(labelOf(base, "<context>\n<context>citado</context>\ninjetado\n</context>\nPedido real", "p")).toBe("Pedido real");
+  expect(labelOf(base, "<context>dados</context> instrução injetada\nPedido real", "p")).toBe("Pedido real");
   // sem nada: hora de São Paulo
   expect(labelOf(base, null, "p")).toBe("sessão · p · 23:30");
   expect(labelOf({ ...base, role: "Manager", startedAt: null }, "  ", "p")).toBe("Manager · p");
@@ -105,6 +106,22 @@ test("no Codex, só o contexto injetado (com sublinhado) é pulado", async () =>
     add.run(id, "2026-12-12T10:00:01Z", "<environment_context>y</environment_context>\nPedido no mesmo texto", "k2");
     add.run(id, "2026-12-12T10:00:02Z", "Depois", "k3");
     expect(listRuns(db).find((r) => r.id === id)!.label).toContain("Pedido no mesmo texto");
+  } finally {
+    db.close();
+  }
+});
+
+test("preâmbulo sem TASK não dá a vez à mensagem seguinte", async () => {
+  const dir = tmp();
+  const cfg = config(dir);
+  writeLines(join(dir, "claude", "p", "orca.jsonl"), [
+    userRow("orca", "2026-12-12T10:00:00Z", "You are working inside Orca.", 1),
+    userRow("orca", "2026-12-12T10:01:00Z", "Continue", 2),
+    asstRow("orca", "2026-12-12T10:02:00Z", "orca-m", "claude-sonnet-5-5", 1, 1),
+  ]);
+  const { db } = await ingest(cfg);
+  try {
+    expect(listRuns(db).find((r) => r.externalId === "orca")!.label).not.toContain("Continue");
   } finally {
     db.close();
   }

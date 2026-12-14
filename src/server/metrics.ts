@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import type { Db } from "./db";
-import { labelOf, repoOf, requestLine } from "./label";
+import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
 import { redact } from "./redact";
 import type { Billing, Provider, Source, Tokens } from "./types";
@@ -219,8 +219,9 @@ function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number,
   };
 }
 
-/** Mensagens do usuário por execução, na ordem do instante; a 1ª que tiver um pedido dá o nome. */
-const USER_MESSAGES = `SELECT run_id, body FROM event WHERE type = 'message' AND name = 'user' ORDER BY run_id, julianday(ts), id`;
+/** Mensagens do usuário por execução, na ordem do instante; a 1ª dá o nome (no Codex, a 1ª que não é só contexto injetado). */
+const USER_MESSAGES = `SELECT e.run_id, e.body, r.source FROM event e JOIN run r ON r.id = e.run_id
+  WHERE e.type = 'message' AND e.name = 'user' ORDER BY e.run_id, julianday(e.ts), e.id`;
 /** Execuções com alguma chamada de contexto acima de 200k (mesma soma de `maxContext`). */
 const BIG_CONTEXT = `SELECT DISTINCT run_id FROM usage
   WHERE input + coalesce(cache_read, 0) + coalesce(cache_write_short, 0) + coalesce(cache_write_long, 0) > 200000`;
@@ -243,7 +244,7 @@ export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
   const big = new Set<number>(rows(db, BIG_CONTEXT).map((r) => r.run_id));
   const first = new Map<number, string>();
   for (const m of db.raw.prepare(USER_MESSAGES).iterate() as Iterable<any>)
-    if (!first.has(m.run_id) && requestLine(m.body)) first.set(m.run_id, m.body);
+    if (!first.has(m.run_id) && !(m.source === "codex" && injected(m.body))) first.set(m.run_id, m.body);
   return runs.map((r) => {
     const reach = new Set<number>([r.id]);
     for (const from of reach) for (const e of next.get(from) ?? []) reach.add(e.to_id);

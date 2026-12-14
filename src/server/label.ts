@@ -8,7 +8,8 @@ const TASK = "=== TASK ===";
 // bloco sem outro igual dentro; repetir tira os aninhados de dentro para fora
 const BLOCK = /<([A-Za-z][\w-]*)\b[^>]*>(?:(?!<\1\b)[\s\S])*?<\/\1\b[^>]*>/g;
 function withoutBlocks(text: string): string {
-  const next = text.replace(BLOCK, "");
+  // a marca "<>" mantém a regra: linha que começa em tag não conta, nem o resto dela
+  const next = text.replace(BLOCK, "<>");
   return next === text ? text : withoutBlocks(next);
 }
 
@@ -18,7 +19,11 @@ const usable = (s: string | null | undefined) => {
 };
 
 /** 1ª linha do pedido, sem o que foi injetado em volta dele. */
-export function requestLine(message: string): string | null {
+/** Mensagem do Codex que é só contexto injetado: blocos e o cabeçalho do AGENTS.md. */
+export const injected = (message: string) =>
+  withoutBlocks(message).split("\n").every((l) => ["", "<>"].includes(l.trim()) || l.startsWith("# AGENTS.md instructions"));
+
+function requestLine(message: string): string | null {
   // tira os blocos antes de procurar o TASK: um despacho citado dentro deles não é o pedido
   const bare = withoutBlocks(message);
   const at = bare.indexOf(TASK);
