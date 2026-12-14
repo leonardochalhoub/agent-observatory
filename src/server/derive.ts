@@ -49,25 +49,27 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
 }
 
 /** Juiz não é worker nem participante: nenhuma ligação inferida ou por texto chega nele. */
-const isJudge = (r: Run) => r.source === "codex" && /\/cvg-judge-[^/]*\/*$/.test(r.cwd ?? "");
+const isJudge = (r: Run) => r.source === "codex" && (!!r.verifier || /\/cvg-judge-[^/]*\/*$/.test(r.cwd ?? ""));
+/** O pedido do verificador do `cvg` marca o juiz em qualquer pasta. */
+const isVerifierPrompt = (body: string) => body.startsWith("You are an adversarial verifier.") && body.includes("You are reviewing a change for task ");
 
-/** Resultados de ferramenta que imprimem um parecer do `cvg`, com o instante da chamada; juiz não chama juiz. */
-const VERDICT_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body FROM event tr
+/** Resultados de ferramenta que podem provar quem chamou um juiz, com o instante da chamada; juiz não chama juiz. */
+const CALLER_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body FROM event tr
   LEFT JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'
-  WHERE tr.type = 'tool_result' AND tr.body LIKE '%CHECK_VERIFY=%'`;
+  WHERE tr.type = 'tool_result' AND (tr.body LIKE '%CHECK_VERIFY=%' OR tr.body LIKE '%TASK_LOOP=%' OR tr.body LIKE '%cvg-wt-%')`;
 
 /**
- * Sessão `codex exec` numa pasta `cvg-judge-*` é juiz: sai da lista. Quem o chamou é quem tem, num resultado de
+ * Juiz (`isJudge`) sai da lista. Quem o chamou é quem tem, num resultado de
  * ferramenta, o parecer que ele registrou (`reasoning    <texto>` seguido de `CHECK_VERIFY=`); nenhum comando é lido.
  * Provada: uma só sessão cuja chamada cobre o juiz inteiro. Inferida: ninguém cobre e uma só sessão o mostra depois
- * (execução em segundo plano). Zero, várias, ou dois juízes com o mesmo texto: sem ligação.
+ * (execução em segundo plano). Sem chamador único por aí, juiz do `cvg loop` tenta `proveByLoop`.
  */
 function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
   const mark = db.raw.prepare("UPDATE run SET role = 'judge' WHERE id = ?");
   const answer = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'assistant' ORDER BY ts DESC, id DESC LIMIT 1");
   const forget = db.raw.prepare("DELETE FROM judgment WHERE run_id = ?");
   const judgment = db.raw.prepare("INSERT OR REPLACE INTO judgment (run_id, verdict) VALUES (?, ?)");
-  const judges: { run: Run; why: string; block: string }[] = [];
+  const judges: { run: Run; why: string; block: string; verdict: string }[] = [];
   const said = new Map<string, number>();
   for (const run of byId.values()) {
     if (!isJudge(run)) continue;
@@ -83,22 +85,65 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
     if (typeof v.reasoning !== "string" || !v.reasoning.trim()) continue;
     judgment.run(run.id, v.verdict);
     const block = `reasoning    ${v.reasoning}\nCHECK_VERIFY=${v.verdict}`;
-    judges.push({ run, why: v.reasoning, block });
+    judges.push({ run, why: v.reasoning, block, verdict: v.verdict });
     said.set(v.reasoning, (said.get(v.reasoning) ?? 0) + 1); // parecer repetido vale mesmo com veredito oposto
   }
-  const results = (db.raw.prepare(VERDICT_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
-  for (const { run, why, block } of judges) {
+  const results: Result[] = (db.raw.prepare(CALLER_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
+  for (const { run, why, block, verdict } of judges) {
     const { started_at: from, ended_at: to } = run;
-    if (said.get(why) !== 1 || !from || !to) continue;
+    if (!from || !to) continue;
     // quem mostra o parecer antes de o juiz terminar não o chamou
-    const seen = results.filter((r) => r.returned >= to && String(r.body).includes(block));
+    const seen = said.get(why) === 1 ? results.filter((r) => r.returned >= to && String(r.body).includes(block)) : [];
     const covering = new Set(seen.filter((r) => r.called && r.called <= from).map((r) => Number(r.run_id)));
     const callers = covering.size ? covering : new Set(seen.map((r) => Number(r.run_id)));
-    if (callers.size !== 1) continue;
-    edge(byId.get([...callers][0]!)!, run, "spawn", "juiz", covering.size
-      ? "parecer do juiz no resultado da ferramenta que estava em execução enquanto ele rodava"
-      : "parecer do juiz lido depois num resultado de ferramenta; chamada não provada", !covering.size);
+    if (callers.size === 1) {
+      edge(byId.get([...callers][0]!)!, run, "spawn", "juiz", covering.size
+        ? "parecer do juiz no resultado da ferramenta que estava em execução enquanto ele rodava"
+        : "parecer do juiz lido depois num resultado de ferramenta; chamada não provada", !covering.size);
+      continue;
+    }
+    const proof = proveByLoop(run, verdict, results, byId);
+    if (proof && (!callers.size || callers.has(proof.from))) edge(byId.get(proof.from)!, run, "spawn", "juiz", proof.evidence, proof.inferred);
   }
+}
+
+/** Fim de um nome de pasta, id ou veredito: nada colado. */
+const END = String.raw`(?![\p{L}\p{N}_-])`;
+const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Juiz do `cvg loop` roda na pasta `cvg-wt-*` do executor. Provas em ordem, só com resultados de sessões de fora dessa
+ * pasta; a primeira que achar alguma sessão decide: uma liga, duas ou mais não ligam. Nenhum comando é lido.
+ */
+function proveByLoop(judge: Run, verdict: string, results: Result[], byId: Map<number, Run>): { from: number; evidence: string; inferred: boolean } | undefined {
+  const dir = judge.cwd?.match(/\/(cvg-wt-[^/]+)/)?.[1];
+  const { started_at: from, ended_at: to } = judge;
+  if (!dir || !from || !to) return;
+  const name = literal(dir);
+  const inside = new RegExp(`/${name}(?:/|$)`);
+  const outside = results.filter((r) => !inside.test(byId.get(Number(r.run_id))!.cwd ?? ""));
+  const covers = (r: Result) => !!r.called && r.called <= from && r.returned >= to;
+  const names = new RegExp(name + END, "u");
+  const loopLine = new RegExp(String.raw`^(?:isolation: worktree |worktree KEPT for inspection: |  git -C .+ worktree remove --force )\S*/${name}${END}`, "mu");
+  const task = dir.match(/T-\d{8}-[\p{L}\p{N}_-]+/u)?.[0];
+  const taskName = task ? new RegExp(literal(task) + END, "u") : undefined;
+  const mark = new RegExp(`CHECK_VERIFY=${verdict}${END}|TASK_LOOP=`, "u");
+  const proofs: { match: (r: Result) => boolean; evidence: string; inferred: boolean }[] = [
+    { match: (r) => covers(r) && names.test(r.body), evidence: "pasta do worktree do juiz no resultado da ferramenta que cobriu a execução dele", inferred: false },
+    { match: (r) => r.returned > from && loopLine.test(r.body), evidence: "linha do `cvg loop` sobre a pasta do juiz num resultado de ferramenta; chamada não provada", inferred: true },
+    { match: (r) => covers(r) && !!taskName?.test(r.body) && mark.test(r.body), evidence: "id da folha e desfecho do loop no resultado da ferramenta que cobriu o juiz; chamada não provada", inferred: true },
+  ];
+  for (const { match, evidence, inferred } of proofs) {
+    const found = new Set(outside.filter(match).map((r) => Number(r.run_id)));
+    if (found.size) return found.size === 1 ? { from: [...found][0]!, evidence, inferred } : undefined;
+  }
+}
+
+interface Result {
+  run_id: number;
+  called: string | null;
+  returned: string;
+  body: string;
 }
 
 interface Run {
@@ -112,6 +157,8 @@ interface Run {
   tool_use_id: string | null;
   started_at: string | null;
   ended_at: string | null;
+  /** primeiro pedido é o do verificador; calculado em `derive`, não é coluna */
+  verifier?: boolean;
 }
 
 export function derive(db: Db, config: Config, orca: OrcaState | null) {
@@ -119,6 +166,12 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   const runs = q("SELECT * FROM run") as Run[];
   const byId = new Map(runs.map((r) => [r.id, r]));
   const byExt = new Map(runs.map((r) => [r.external_id, r]));
+
+  // antes de qualquer ligação: `isJudge` depende disto
+  for (const m of q(FIRST_USER)) {
+    const run = byId.get(Number(m.run_id));
+    if (run) run.verifier = isVerifierPrompt(String(m.body));
+  }
 
   db.raw.exec("DELETE FROM edge WHERE origin <> 'fabrica'");
   const insert = db.raw.prepare("INSERT OR IGNORE INTO edge (from_id, to_id, kind, evidence, inferred, origin, origin_removed) VALUES (?, ?, ?, ?, ?, ?, ?)");
