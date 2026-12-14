@@ -17,6 +17,7 @@ const TIMEOUT_MS = 10_000;
 const tickLabel = (v: number) => v.toLocaleString("pt-BR", { maximumSignificantDigits: 12 });
 const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
 const SERIES = [["input", "#2a78d6"], ["output", "#eb6834"], ["cache_write", "#1baf7a"], ["cache_read", "#7a68d8"]] as const;
+const NO_THROTTLE: [] = [];
 const BILLING: Record<string, string> = { subscription: "Assinatura", api: "API", unknown: "Desconhecido" };
 
 const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : `${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`);
@@ -72,9 +73,11 @@ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]
 function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row[]; series: (readonly [string, string])[]; label: (k: string) => string; onDay: (day: string) => void }) {
   const [off, setOff] = useState<string[]>([]);
   const on = series.filter(([f]) => !off.includes(f));
-  const data = rows.map((r) => ({ label: label(r.key), metric: r.metric, ...Object.fromEntries(on.map(([f]) => [f, chartNumber(r.metric, f)])) }));
-  const tooltip = ({ active, payload }: { active?: boolean; payload?: readonly { payload?: { label: string; metric: Metric } }[] }) => {
+  const data = rows.map((r) => ({ key: r.key, label: label(r.key), metric: r.metric, ...Object.fromEntries(on.map(([f]) => [f, chartNumber(r.metric, f)])) }));
+  const shown = useRef<string | null>(null); // balde do tooltip visível: é nele que o clique age
+  const tooltip = ({ active, payload }: { active?: boolean; payload?: readonly { payload?: { key: string; label: string; metric: Metric } }[] }) => {
     const row = payload?.[0]?.payload;
+    shown.current = active && row ? row.key : null;
     if (!active || !row) return null;
     // sem chamada não é "sem dado": o dia tem uma linha só
     if (row.metric.calls === 0) return <div className="chart-tip">{row.label} · nenhuma execução · US$ 0,00</div>;
@@ -96,12 +99,9 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
       </div>
     );
   };
-  // o alvo é a faixa do dia. Sai da posição do clique: o índice do onClick do Recharts é o do hover, que só chega no quadro seguinte
-  const pick = (e: React.MouseEvent) => {
-    const area = e.currentTarget.querySelector(".recharts-cartesian-grid")?.getBoundingClientRect();
-    if (!area || e.clientX < area.left || e.clientX >= area.right || e.clientY < area.top || e.clientY > area.bottom) return;
-    const row = rows[Math.floor(((e.clientX - area.left) / area.width) * rows.length)];
-    if (row) onDay(row.key.slice(0, 10)); // baldes de hora trazem "T" na chave
+  // o alvo é a faixa do dia, a mesma do tooltip (divisa e bordas inclusive)
+  const pick = () => {
+    if (shown.current) onDay(shown.current.slice(0, 10)); // baldes de hora trazem "T" na chave
   };
   // o Recharts põe um <title> vazio em cada SVG; o gráfico não tem balão nem título (os valores estão na tabela)
   const box = useRef<HTMLDivElement>(null);
@@ -129,7 +129,8 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
       ) : (
         <div onClick={pick} style={{ cursor: "pointer" }}>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={data} accessibilityLayer={false}>
+            {/* sem atraso de quadro no ponteiro: no clique, o tooltip já é o do ponto clicado */}
+            <BarChart data={data} accessibilityLayer={false} throttledEvents={NO_THROTTLE}>
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis dataKey="label" tick={{ fill: "var(--fg)", fontSize: 11 }} />
               <YAxis width={90} domain={[0, "auto"]} tickFormatter={tickLabel} tick={{ fill: "var(--fg)", fontSize: 11 }} />
