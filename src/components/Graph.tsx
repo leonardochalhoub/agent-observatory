@@ -138,7 +138,8 @@ export function Graph({ run }: { run: string }) {
   return (
     <>
       <p data-testid="graph-header">1 supervisor, {count(workers, "worker", "workers")}, {count(judges, "juiz", "juízes")}</p>
-      <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>
+      {/* sem juiz e com até um worker, o total repete o custo do cartão do supervisor */}
+      {(judges > 0 || workers > 1) && <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>}
       {judges > 0 && <p data-testid="graph-judges">Juízes ({judges}): {cost(tree.judges)}</p>}
       <div
         ref={box}
