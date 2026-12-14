@@ -32,7 +32,7 @@ const commandOf = (body: string): string => {
   try {
     const i = JSON.parse(body); // Claude: `command`; Codex: `cmd`, ou `command` em lista
     const c = i.command ?? i.cmd ?? "";
-    return Array.isArray(c) ? String(c.at(-1) ?? "") : String(c);
+    return Array.isArray(c) ? String(c[1] === "-c" || c[1] === "-lc" ? c[2] : c.join(" ")) : String(c);
   } catch {
     return ""; // corpo cortado
   }
@@ -53,7 +53,7 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
     const born = Date.parse(child.started_at);
     // chamada anterior ao nascimento do worker: quem só leu ou citou o id depois não conta
     const answer = new RegExp(`dispatch_?[Ii]d["=:\\s\\\\]+${id}(?![0-9a-f])`);
-    const found = calls.filter((c) => c.run_id !== child.id && c.called && Date.parse(c.called) < born && answer.test(String(c.output)));
+    const found = calls.filter((c) => c.run_id !== child.id && c.called && Date.parse(c.called) < born && answer.test(String(c.output)) && new Set(String(c.output).match(/dispatch_?[Ii]d["=:\s\\]+ctx_[0-9a-f]+/g)?.map((m) => m.match(/ctx_[0-9a-f]+/)![0])).size === 1);
     const [call] = found;
     if (!call || new Set(found.map((c) => c.run_id)).size !== 1) continue;
     edge(byId.get(Number(call.run_id))!, child, "spawn", "dispatch", `${id}: resposta de \`orchestration\` e preâmbulo do worker`);
