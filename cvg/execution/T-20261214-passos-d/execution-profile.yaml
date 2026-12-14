@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261214-passos-d@3ba25f1a36a7",
+    "epoch": "T-20261214-passos-d@04a2f27826e7",
     "grants": [
       {
         "capability": "fs.read",
@@ -29,7 +29,7 @@
         "granted": true,
         "phase": "implement",
         "scope": [
-          "src/app/api/runs/*/spans/*/route.ts",
+          "src/app/api/runs",
           "src/components/Spans.tsx",
           "src/server/spans.ts"
         ]
@@ -53,7 +53,7 @@
         "granted": true,
         "phase": "settle",
         "scope": [
-          "src/app/api/runs/*/spans/*/route.ts",
+          "src/app/api/runs",
           "src/components/Spans.tsx",
           "src/server/spans.ts"
         ]
@@ -297,7 +297,7 @@
     "id": "T-20261214-passos-d",
     "spec_ref": {
       "path": "cvg/tasks/T-20261214-passos-d.md",
-      "sha256": "3ba25f1a36a7edb3a39bdd216aca878cccbc3a58bb81d36b9021cdc56421b927"
+      "sha256": "04a2f27826e76b08f6f620028210835beedea35b998eaa9e4e994a1ca99425e5"
     }
   },
   "topology": {

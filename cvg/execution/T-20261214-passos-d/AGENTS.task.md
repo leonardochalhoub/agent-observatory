@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261214-passos-d.md`
 - **Contract:** `cvg/execution/T-20261214-passos-d/execution-profile.yaml`
-- **Epoch:** `T-20261214-passos-d@3ba25f1a36a7`
+- **Epoch:** `T-20261214-passos-d@04a2f27826e7`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -13,7 +13,7 @@ Fatia d de spans. Pronto quando o Exit Check passa e o juiz não refuta.
 
 ## You may write ONLY these paths
 
-- `src/app/api/runs/*/spans/*/route.ts`
+- `src/app/api/runs`
 - `src/components/Spans.tsx`
 - `src/server/spans.ts`
 
