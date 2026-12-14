@@ -38,3 +38,22 @@ test("cartao-c: sem filhos não há 'com os filhos' no nó nem coluna no cartão
     await page.mouse.move(0, 0);
   }
 });
+
+test("cartao-c: juiz marcado com filhos continua sem 'com os filhos'", async ({ page, start }) => {
+  const app = await start();
+  const { runs } = await app.json("/api/runs");
+  let id = 0;
+  let judge = "";
+  for (const r of runs.filter((r: any) => r.source === "fabrica" && r.role === "supervisor")) {
+    const found = (await app.json(`/api/runs/${r.id}/tree`)).nodes.find((n: any) => n.role === "judge");
+    if (found) { id = r.id; judge = found.externalId; break; }
+  }
+  await page.route(`**/api/runs/${id}/tree`, async (route) => {
+    const tree = await (await route.fetch()).json();
+    tree.nodes.find((n: any) => n.externalId === judge).hasChildren = true;
+    await route.fulfill({ json: tree });
+  });
+  await page.goto(app.url(`/?run=${id}`));
+  await expect(node(page, judge)).toContainText("veredito:");
+  await expect(node(page, judge)).not.toContainText("com os filhos");
+});

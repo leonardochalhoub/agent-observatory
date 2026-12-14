@@ -101,8 +101,11 @@ export function useAgentCard(allowed: (id: string) => boolean) {
 
 type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; state: ReturnType<typeof useAgentCard> };
 
+/** Juiz avalia, não tem filhos: a mesma regra vale para o nó e para o cartão. */
+export const withSubtree = (n: { hasChildren: boolean; role: string | null }) => n.hasChildren && n.role !== "judge";
+
 export function AgentCard({ node, subtreeRunning, state }: Props) {
-  const withChildren = node.hasChildren && node.role !== "judge";
+  const withChildren = withSubtree(node);
   return (
     <div
       ref={state.card}
