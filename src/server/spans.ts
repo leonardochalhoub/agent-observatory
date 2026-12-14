@@ -117,13 +117,63 @@ export interface SpanDetail {
   output: { text: string; truncated: boolean } | null;
 }
 
-/** Entrada e saída redigidas de um passo de ferramenta de um run da árvore de `root`; senão, undefined. */
+interface Event {
+  ts: string | null;
+  type: string;
+  name: string | null;
+  body: string | null;
+  truncated: number;
+}
+
+/** Junta os corpos redigidos (tool_call como `nome corpo`); sem nenhum, o lado é null. */
+function side(events: Event[]): SpanDetail["input"] {
+  const used = events.filter((e) => e.body !== null || (e.type === "tool_call" && e.name));
+  if (!used.length) return null;
+  const text = used.map((e) => redact(e.type === "tool_call" ? [e.name, e.body].filter(Boolean).join(" ") : e.body!)).join("\n\n");
+  return { text, truncated: used.some((e) => !!e.truncated) };
+}
+
+/** Entrada e saída redigidas de um passo (agente, modelo ou ferramenta) de um run da árvore de `root`; senão, undefined. */
 export function spanDetail(db: Db, root: number, passo: string): SpanDetail | undefined {
-  const id = /^f([1-9]\d{0,14})$/.exec(passo)?.[1];
-  if (!id) return undefined;
-  const call = db.raw.prepare("SELECT run_id, ref, body, truncated FROM event WHERE id = ? AND type = 'tool_call'").get(Number(id)) as any;
-  if (!call || !runTree(db, root).nodes.some((n) => n.id === call.run_id)) return undefined;
-  const result = call.ref === null ? undefined : (db.raw.prepare("SELECT body, truncated FROM event WHERE run_id = ? AND type = 'tool_result' AND ref = ? ORDER BY id LIMIT 1").get(call.run_id, call.ref) as any);
-  const part = (e: any) => (!e || e.body === null ? null : { text: redact(e.body), truncated: !!e.truncated });
-  return { input: part(call), output: part(result) };
+  const [, kind, digits] = /^([afm])([1-9]\d{0,14})$/.exec(passo) ?? [];
+  if (!kind) return undefined;
+  const id = Number(digits);
+  const call = kind === "f" ? (db.raw.prepare("SELECT run_id, ref, body, truncated FROM event WHERE id = ? AND type = 'tool_call'").get(id) as any) : undefined;
+  const runId: number | undefined = kind === "a" ? id : kind === "f" ? call?.run_id : (db.raw.prepare("SELECT run_id FROM usage WHERE id = ?").get(id) as any)?.run_id;
+  const run = runTree(db, root).nodes.find((n) => n.id === runId);
+  if (!run) return undefined;
+
+  if (kind === "f") {
+    const result = call.ref === null ? undefined : (db.raw.prepare("SELECT body, truncated FROM event WHERE run_id = ? AND type = 'tool_result' AND ref = ? ORDER BY id LIMIT 1").get(run.id, call.ref) as any);
+    // na ferramenta o nome já está no passo: só o corpo
+    const part = (e: any) => (!e || e.body === null ? null : { text: redact(e.body), truncated: !!e.truncated });
+    return { input: part(call), output: part(result) };
+  }
+
+  const events = db.raw.prepare("SELECT ts, type, name, body, truncated FROM event WHERE run_id = ? AND type IN ('message', 'tool_call', 'tool_result') ORDER BY julianday(ts) NULLS LAST, id").all(run.id) as unknown as Event[];
+  const message = (e: Event, ...names: string[]) => e.type === "message" && names.includes(e.name ?? "");
+
+  if (kind === "a") {
+    const first = events.find((e) => message(e, "user"));
+    const last = events.filter((e) => message(e, "assistant")).at(-1);
+    return { input: side(first ? [first] : []), output: side(last ? [last] : []) };
+  }
+
+  const calls = callSpans(db, run.id);
+  const mine = calls.find((c) => c.id === id);
+  if (!mine) return undefined;
+  const times = calls.map((c) => epoch(c.ts)).filter((t) => t !== null);
+  const at = epoch(mine.ts);
+  // só a ordem do Claude permite ligar eventos a chamadas, e só com instante único
+  if (run.source !== "claude-code" || at === null || times.filter((t) => t === at).length > 1) return { input: null, output: null };
+  const prev = Math.max(-Infinity, ...times.filter((t) => t < at));
+  const next = Math.min(Infinity, ...times.filter((t) => t > at));
+  const within = (from: number, to: number) => (e: Event) => {
+    const t = epoch(e.ts);
+    return t !== null && t >= from && t < to;
+  };
+  return {
+    input: side(events.filter(within(prev, at)).filter((e) => e.type === "tool_result" || message(e, "user"))),
+    output: side(events.filter(within(at, next)).filter((e) => e.type === "tool_call" || message(e, "assistant", "thinking"))),
+  };
 }
