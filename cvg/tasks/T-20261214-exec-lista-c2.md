@@ -33,14 +33,13 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
 execution_backend: claude
-signed_off: true
-signed_off_by: leochalhoub
-signed_off_at: 2026-12-14T03:50:31Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:8def181d66b481c9bc3f93f74080762b90bc5a6b7f368557633ef7faafa981ac
 ---
 
 # "Lista de execuções legível"
@@ -86,7 +85,7 @@ Ciclo c2: "nome = título já registrado na fonte (título da sessão / assunto 
 ## Behavior
 
 - **B-1** [pedido: "nome = título já registrado na fonte"] — `src/server/label.ts` exporta `labelOf({name,title,source,startedAt}, primeiroPedido, repo)` e `repoOf(cwd, project)`. Regra única: (1) título registrado na fonte: `name` (título dado à sessão) e depois `title` (título da sessão, descrição do subagente, título da tarefa); na fonte `fabrica` o `name` é o papel e só `title` vale; "Home" (pasta) e valor com UUID (identificador) não são título. (2) Sem título, a primeira linha não vazia do 1º pedido, sem os espaços das pontas, como foi escrita. (3) Sem pedido, "Codex", "Claude" ou "Fábrica" (a fonte) + " · " + repo + " · " + data e hora de São Paulo (sem hora: sem o trecho). Nos três casos: redige (`redact`, o texto inteiro antes) e corta em 80 caracteres. `repoOf`: `/orca/workspaces/<repo>/` → repo; `/.orca/bots/<b>` → "bot b"; `/cvg-wt-` ou `/cvg-judge-` → "cópia temporária"; senão última pasta do cwd; sem cwd, project; vazio, "não registrado".
-- **B-2** [pedido: "supervisor com selos de nº de workers, juízes e >200k"] — `listRuns` devolve em cada item `label`, `repo`, `workers`, `judges`, `over200k`, contados sobre os mesmos nós de `runTree` (juízes = `role` judge; workers = os demais menos a raiz; over200k = agentes, juízes inclusive, com contexto máximo acima de 200000). 1º pedido = a primeira mensagem do usuário pelo instante; no Codex, mensagem que é só contexto injetado (`environment_context`, `user_instructions`, `INSTRUCTIONS`, cabeçalho do AGENTS.md) não é pedido. A lista mostra `label` (link), `repo`, fonte, data e, só quando maior que zero, os selos "N worker(s)", "N juiz(es)", "N acima de 200k".
+- **B-2** [pedido: "supervisor com selos de nº de workers, juízes e >200k"] — `listRuns` devolve em cada item `label`, `repo`, `workers`, `judges`, `over200k`, contados sobre os mesmos nós de `runTree` (juízes = `role` judge; workers = os demais menos a raiz; over200k = agentes, juízes inclusive, com contexto máximo acima de 200000). 1º pedido = a primeira mensagem do usuário pelo instante; no Codex, a mensagem é contexto injetado, e não pedido, quando (sem os espaços das pontas) começa com `<environment_context>`, `<user_instructions>`, `<INSTRUCTIONS>` ou `# AGENTS.md instructions` E termina com o fecho `</environment_context>`, `</user_instructions>` ou `</INSTRUCTIONS>`. Só as pontas são olhadas, de propósito: o miolo não é interpretado. Medido no banco real: o Codex manda o contexto em mensagem própria (443 de 443 nesse formato, nenhuma com pedido junto); mensagem que mistura contexto e pedido e termina em fecho não existe na fonte e é `obs`. A lista mostra `label` (link), `repo`, fonte, data e, só quando maior que zero, os selos "N worker(s)", "N juiz(es)", "N acima de 200k".
 - **B-3** [pedido: "busca"] — campo `type="search"` com rótulo "Buscar": procura em label, repo, branch e tarefa, sem diferenciar acento nem caixa, sobre todos os itens antes do corte dos 30. `data-testid="run-count"` mostra "X de Y execuções" com filtro ativo ("Y execuções" sem). Sem resultado: "Nenhuma execução com esse filtro."
 - **B-4** [pedido: "filtro 'só com workers'"] — caixa "Só com workers", desmarcada por padrão (a spec do produto não pede ligada); marcada, mostra só `workers > 0`.
 - **B-5** [pedido: "ordenação por data"] — a tela ordena por `startedAt`, mais recente primeiro; sem data vai para o fim.
