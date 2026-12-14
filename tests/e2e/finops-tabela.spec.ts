@@ -1,0 +1,128 @@
+import type { Page } from "@playwright/test";
+import { expect, openFinops, test } from "./app";
+
+// Tabelas e totais da FinOps seguem a regra do tooltip (grafico-faixa-r2): sem execução, zero, nulo,
+// parcial e tudo nulo. O tooltip já tem os seus testes (TB-1 a TB-4 em grafico-interativo.spec.ts).
+// Fixture sintética: cada caso é um balde (ou o total) inventado aqui.
+const CUSTO = "Equivalente em API (estimativa) por intervalo";
+const TOKENS = "Tokens por intervalo";
+const SEM_EXECUCAO = "nenhuma execução · US$ 0,00";
+
+type N = number | null;
+const balde = (o: { calls: number; nanoUsd: N; missing: number; input: N; output: N; write: N; read: N }) => {
+  const known = [o.input, o.output, o.write, o.read];
+  return {
+    calls: o.calls,
+    missing: o.missing,
+    nanoUsd: o.nanoUsd,
+    startedAt: null,
+    endedAt: null,
+    durationMs: 1000,
+    agents: 0,
+    tokens: {
+      input: o.input,
+      output: o.output,
+      cacheWriteShort: o.write,
+      cacheWriteLong: o.write,
+      cacheRead: o.read,
+      reasoning: null,
+      total: known.every((n) => n !== null) ? known.reduce((s, n) => s + n!, 0) : null,
+    },
+  };
+};
+
+// um caso por linha; `tabelaCusto`, `tabelaTokens` e `total` são o que a tela deve mostrar
+const CASOS = [
+  {
+    nome: "sem execução",
+    metric: balde({ calls: 0, nanoUsd: null, missing: 0, input: null, output: null, write: null, read: null }),
+    tabelaCusto: SEM_EXECUCAO,
+    tabelaTokens: SEM_EXECUCAO,
+    total: SEM_EXECUCAO,
+    dl: null,
+  },
+  {
+    nome: "zero",
+    metric: balde({ calls: 4, nanoUsd: 0, missing: 0, input: 0, output: 0, write: 0, read: 0 }),
+    tabelaCusto: "≈ US$ 0,00",
+    tabelaTokens: "0 | 0 | 0 | 0",
+    total: "≈ US$ 0,00",
+    dl: { input: "0", output: "0", total: "0" },
+  },
+  {
+    nome: "nulo",
+    metric: balde({ calls: 4, nanoUsd: 1_000_000_000, missing: 0, input: 100, output: null, write: 0, read: 0 }),
+    tabelaCusto: "≈ US$ 1,00",
+    tabelaTokens: "100 | sem dado | 0 | 0",
+    total: "≈ US$ 1,00",
+    dl: { input: "100", output: "sem dado", total: "sem dado" },
+  },
+  {
+    nome: "parcial",
+    metric: balde({ calls: 4, nanoUsd: 1_000_000_000, missing: 1, input: 100, output: 200, write: 0, read: 0 }),
+    tabelaCusto: "≈ US$ 1,00 parcial (1 sem dado)",
+    tabelaTokens: "100 | 200 | 0 | 0",
+    total: "≈ US$ 1,00 parcial (1 sem dado)",
+    dl: { input: "100", output: "200", total: "300" },
+  },
+  {
+    nome: "tudo nulo",
+    metric: balde({ calls: 3, nanoUsd: null, missing: 3, input: null, output: null, write: null, read: null }),
+    tabelaCusto: "sem dado",
+    tabelaTokens: "sem dado | sem dado | sem dado | sem dado",
+    total: "sem dado",
+    dl: { input: "sem dado", output: "sem dado", total: "sem dado" },
+  },
+] as const;
+
+const section = (page: Page, title: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+/** Texto das células de uma linha, separado por " | " (a linha com "sem execução" tem uma célula só). */
+const cells = async (row: ReturnType<Page["locator"]>) => (await row.locator("td").allInnerTexts()).map((t) => t.trim()).join(" | ");
+/** Colunas que a linha ocupa (cabeçalho + células, com colspan): tem que bater com o cabeçalho da tabela. */
+const ocupa = (row: ReturnType<Page["locator"]>) => row.evaluate((tr) => [...tr.children].reduce((n, c) => n + (c as HTMLTableCellElement).colSpan, 0));
+const colunas = (sec: ReturnType<Page["locator"]>) => sec.locator("thead th").count();
+
+/** Abre a FinOps no período semana com os baldes dados e, se pedido, troca o total do período. */
+async function com(page: Page, app: Parameters<typeof openFinops>[1], buckets: unknown[] | null, total?: unknown) {
+  await page.route(/\/api\/finops\?/, async (route) => {
+    const body = await (await route.fetch()).json();
+    if (buckets) body.buckets = buckets;
+    if (total) body.total = total;
+    await route.fulfill({ json: body }).catch(() => {});
+  });
+  await openFinops(page, app);
+  await page.getByTestId("period-semana").click();
+}
+
+for (const caso of CASOS) {
+  test(`FT-custo ${caso.nome}: a linha "Quando" do custo segue a regra do tooltip`, async ({ page, start }) => {
+    const app = await start({});
+    await com(page, app, [{ key: "2026-12-09", metric: caso.metric }]);
+    const row = section(page, CUSTO).locator("tbody tr").first();
+    await expect(row.locator("th")).toHaveText("09/12");
+    await expect.poll(() => cells(row)).toBe(caso.tabelaCusto);
+    expect(await ocupa(row)).toBe(await colunas(section(page, CUSTO)));
+  });
+
+  test(`FT-tokens ${caso.nome}: a linha "Quando" dos tokens segue a regra do tooltip`, async ({ page, start }) => {
+    const app = await start({});
+    await com(page, app, [{ key: "2026-12-09", metric: caso.metric }]);
+    const row = section(page, TOKENS).locator("tbody tr").first();
+    await expect(row.locator("th")).toHaveText("09/12");
+    await expect.poll(() => cells(row)).toBe(caso.tabelaTokens);
+    expect(await ocupa(row)).toBe(await colunas(section(page, TOKENS)));
+  });
+
+  test(`FT-total ${caso.nome}: o total do período e as linhas de tokens seguem a regra do tooltip`, async ({ page, start }) => {
+    const app = await start({});
+    await com(page, app, null, caso.metric);
+    await expect(page.getByTestId("finops-total")).toHaveText(caso.total);
+    if (caso.dl === null) {
+      await expect(page.locator("dl [data-field='input']")).toHaveCount(0);
+    } else {
+      await expect(page.locator("dl [data-field='input'] dd")).toHaveText(caso.dl.input);
+      await expect(page.locator("dl [data-field='output'] dd")).toHaveText(caso.dl.output);
+      await expect(page.locator("dl [data-field='total'] dd")).toHaveText(caso.dl.total);
+    }
+  });
+}
