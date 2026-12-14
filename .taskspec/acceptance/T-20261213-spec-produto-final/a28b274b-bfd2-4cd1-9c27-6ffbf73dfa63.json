@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-14T01:24:13Z",
+  "accepted_by": "leochalhoub",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "a28b274b-bfd2-4cd1-9c27-6ffbf73dfa63",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:cc8b0730b4ab8a66128d345280c9bd6122eb065371532bda27d3fc59ab0d7755",
+    "base_commit": "0ec88142a8780f32b9861f0b6ba31aa474cf561a",
+    "task_id": "T-20261213-spec-produto-final",
+    "task_revision_digest": "sha256:f5f20e77ccdc76aa8cc7c91fea916364dc175a91a4ccf485561ad1472f252670"
+  }
+}
