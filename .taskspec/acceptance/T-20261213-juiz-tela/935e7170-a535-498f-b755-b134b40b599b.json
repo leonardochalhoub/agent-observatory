@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-14T00:29:32Z",
+  "accepted_by": "leochalhoub",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "935e7170-a535-498f-b755-b134b40b599b",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:aa518b333c8671299a29b919eaf78153f3fc8e968838380caa3d7f377558b23f",
+    "base_commit": "b10fc87efdaf7acd4a2c771f8267a26d852ef233",
+    "task_id": "T-20261213-juiz-tela",
+    "task_revision_digest": "sha256:1f58d2ad347728ca8d531380bb6788445622483376e2a6091a4514ecab8fe7d3"
+  }
+}

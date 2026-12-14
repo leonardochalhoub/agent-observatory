@@ -19,7 +19,7 @@ creates_paths:
 source_note: "TASKPLAN folha 9."
 created: 2026-12-14T00:26:00Z
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 tags: [v1]
 owner: owner
@@ -35,6 +35,12 @@ execution_backend: claude
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T00:26:09Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:aa518b333c8671299a29b919eaf78153f3fc8e968838380caa3d7f377558b23f
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T00:29:32Z
+accepted_tier: 1
+accepted_attempt_id: 935e7170-a535-498f-b755-b134b40b599b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:aa518b333c8671299a29b919eaf78153f3fc8e968838380caa3d7f377558b23f
+acceptance_record_digest: sha256:1faab2b2787d53e3de59dfc6c422372ba1900cd109f157277d088e1ad77a364d
 ---
 
 # "Juiz na tela do grafo"

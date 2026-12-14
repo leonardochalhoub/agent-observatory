@@ -1,3 +1,11 @@
+# Passagem: juiz-tela ACEITA (codex UPHELD na 3a, tier 1, 2026-12-13)
+
+- Nó do juiz mostra veredito, passes, início, duração e tipo; total com linha "Juízes (M)" (`tree.judges`). e2e da folha 6/6, vitest 93.
+- `taskspec` regrava `cvg/tasks/_state.yaml`: reverter antes do `cvg verify`, senão o juiz reprova por escopo.
+- Obs do juiz: o cartão do juiz sobe 120px fixos; texto muito longo poderia cobrir o supervisor (não reproduzido).
+
+---
+
 # Passagem: juiz-ledger ACEITA (codex UPHELD, tier 1, 2026-12-13)
 
 - Banco v1 relido desfaz só o início que a própria linha derivava na v1 (`v1StartedAt`); depois vale o mínimo das linhas. typecheck e vitest 93 ok. Vale sobre as seções juiz-ledger abaixo.
