@@ -4,3 +4,4 @@
 {"acceptance_record_digest":"sha256:25689e529b46bb28f3a28db07c19272fa9363283ddc117af3bf17183949c24b3","acceptance_tier":1,"attempt_id":"b02ff204-f6f4-445e-8bd6-a556640c3015","author":"converge-loop","event":"accepted","schema_version":1,"task":"T-20261213-trava-papel","ts":"2026-12-13T17:14:29Z"}
 {"schema_version":1,"ts":"2026-12-14T11:53:48Z","task":"T-20261214-trava-so-aviso","event":"created","author":"leochalhoub","source":"(none)","effort":"XS","agent":"any"}
 {"acceptance_record_digest":"sha256:886b488788857e19d82d7e8ad0c040d0eb5fe63fd467cfc85cc59754e9397acd","acceptance_tier":1,"attempt_id":"a759be0b-66ef-4eb0-8ef3-07e429056a2d","author":"converge-loop","event":"accepted","schema_version":1,"task":"T-20261214-trava-so-aviso","ts":"2026-12-14T11:56:57Z"}
+{"schema_version":1,"ts":"2026-12-14T11:57:53Z","task":"T-20261214-trava-so-aviso-c2","event":"created","author":"leochalhoub","source":"(none)","effort":"XS","agent":"any"}
