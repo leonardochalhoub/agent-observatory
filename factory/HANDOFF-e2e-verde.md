@@ -1,0 +1,16 @@
+# e2e-verde: fatia a aceita; a folha inteira está parada
+
+Base `painel-v1` e6ff842: 46 ok, 23 falham. Depois da fatia a: 48 ok (2 testes novos), as mesmas 23 falham; a suíte roda em 2,6 min (antes não terminava em 9).
+Nenhuma das 23 é teste desatualizado por inteiro: todas pedem telas do contrato que `painel-v1` nunca teve. Sondagem pulando o clique em `tab-arquitetura`:
+
+| Falta | Testes | Folha do TASKPLAN | Tipo |
+|---|---|---|---|
+| cartão `agent-card`, `node-own-usd` | cartao (5), rede, tema, tempo (2), vazamento | 11 | tela não construída |
+| painel `detail` e abas | detalhe, idioma, hostil, vazamento | 14 | tela não construída |
+| abas `tab-linha`/`tab-tabela`, três zonas | layout, idioma, totais, hostil | 14, 18, 20 | tela não construída |
+| SSE no navegador | ao-vivo | 15 | tela não construída |
+| `data-status`, `edge`, `node-group` | grafo, tempo (aberta), procedencia (cartões), sem-dado (2) | sem folha própria | defeito: contrato não cumprido |
+| contagem e selos fora de `data-metric` na lista | procedencia (solo-main, codex-main) | 13 | teste desatualizado nesse passo: o dono pediu contagem e selos (spec exec-lista-c2 B-2, B-3); depois ainda falham nas telas acima |
+
+Próximas fatias (XS/S): b = `data-status`/`edge` no grafo; c = `node-group`; d = passo "lista" do E-PROV conforme exec-lista; depois 11, 14, 15, 18, 20, e só então a suíte fecha. A folha 13 depende delas, não só da 09.
+Todos os testes passam por `openRun`, que clica `tab-arquitetura`: nenhum vira verde antes das abas existirem.
