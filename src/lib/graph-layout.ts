@@ -10,7 +10,9 @@ const JUDGE_ROW = 340;
 const ROW = 260;
 const CARD_W = 150;
 const PAD = 16;
-const BOTTOM = 200;
+// altura do cartão de worker com papel e especialista (244 px no pior caso medido, com folga): sem isso a fileira de baixo
+// fica encostada na borda da caixa de 70vh e um hover nela rola a página
+const BOTTOM = 250;
 // com muitos juízes: cartão mais estreito e baixo, mais colunas e menos fileiras
 export const COMPACT_W = 112;
 const COMPACT_GAP_X = 120;
