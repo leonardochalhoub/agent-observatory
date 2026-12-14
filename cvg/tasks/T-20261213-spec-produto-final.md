@@ -18,7 +18,7 @@ creates_paths:
 source_note: "pedido do dono de 2026-12-13."
 created: 2026-12-14T00:26:00Z
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 tags: [v1]
 owner: owner
@@ -34,6 +34,12 @@ execution_backend: claude
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T01:14:34Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:cc8b0730b4ab8a66128d345280c9bd6122eb065371532bda27d3fc59ab0d7755
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T01:24:13Z
+accepted_tier: 1
+accepted_attempt_id: a28b274b-bfd2-4cd1-9c27-6ffbf73dfa63
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:cc8b0730b4ab8a66128d345280c9bd6122eb065371532bda27d3fc59ab0d7755
+acceptance_record_digest: sha256:bc2c561681a1f30be8de6ade93411d45bcd24da94d9d1b89614b86b759807fa2
 ---
 
 # "Spec do produto final e TaskPlan v2"
