@@ -67,6 +67,13 @@ test("cartao-a: hover e teclado mostram os mesmos valores do próprio agente; Es
   await node(page, "agent-tree-w2").hover();
   await expectColumn(card.getByTestId("card-own"), SUB["agent-tree-w2"].own, "hover com outro focado");
   await expect(focused).not.toHaveAttribute("aria-describedby", /agent-card/);
+  // Esc depois de abrir por hover, com o foco noutro nó: o foco vai para o dono do cartão, sem reabrir
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+  await expect(page.locator('.react-flow__node:focus [data-testid="node"]')).toHaveAttribute("data-external-id", "agent-tree-w2");
+  await expect(card).toBeHidden();
+  await page.mouse.move(0, 0);
+  await tabTo(page, "tree-main");
   await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).focus();
   await expect(card).toBeHidden();
 });
