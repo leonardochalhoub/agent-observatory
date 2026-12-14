@@ -17,3 +17,4 @@
 {"acceptance_record_digest":"sha256:b3fb0069b92540b855baa2030d723b4f12f9dabc057a9c11b1596bf830e44da6","acceptance_tier":1,"attempt_id":"4ebbb922-a0e9-434f-becd-379e75fe7f1a","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261214-exec-lista-c2","ts":"2026-12-14T03:54:18Z"}
 {"schema_version":1,"ts":"2026-12-14T05:45:27Z","task":"T-20261214-e2e-verde-a","event":"created","author":"leochalhoub","source":"(none)","effort":"XS","agent":"any"}
 {"acceptance_record_digest":"sha256:c719bd5f948158bbf9de0328ab8d8eb36afbbac925cb1c917f854322575df776","acceptance_tier":1,"attempt_id":"477ed940-6acc-49b5-ba51-7fdf6e08138b","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261214-e2e-verde-a","ts":"2026-12-14T05:52:04Z"}
+{"schema_version":1,"ts":"2026-12-14T06:07:11Z","task":"T-20261214-spans-a","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
