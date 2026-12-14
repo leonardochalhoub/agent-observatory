@@ -1,0 +1,5 @@
+# Teste escrito antes do bind fica fora da base do juiz
+
+**O que houve:** no ciclo 1 de `T-20261214-trava-aviso-seguir` eu escrevi o teste vermelho antes do bind (commit `6becd20`). O bind (`f447335`) virou a base do juiz, então o diff julgado não tinha teste, e o juiz Codex reprovou com `CHECK_VERIFY=REFUTED` ("sem teste"). No ciclo 2 (`-c2`), o teste do README foi escrito no loop, depois do bind, e o juiz aprovou em duas rodadas.
+**Evidência:** `folha.py juiz --base f447335` (ciclo 1, REFUTED pelo diff sem teste); `folha.py juiz --base 654a0ef` (ciclo 2, REFUTED pelo teste que varria o README inteiro, depois UPHELD em `da3dd86` e `3dd882b`).
+**Regra:** o teste que a folha exige sai do loop, não do supervisor: não escreva teste antes do bind se o juiz deve julgá-lo. O eval vermelho pode ficar no spec (ele roda no checkout do loop); o arquivo de teste nasce dentro do loop. Se o teste já foi commitado antes do bind, o juiz não o vê: ele reprova por falta de teste, e a correção é um ciclo novo com o teste no diff pós-bind.
