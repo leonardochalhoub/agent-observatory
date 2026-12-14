@@ -20,14 +20,12 @@ supervisor de fábrica; worker iniciado fora desses caminhos; transcript novo se
 o preâmbulo; juiz `codex`.
 
 - A partir de 160k avisa (a cada faixa de 10k; e em todo prompt novo).
-- A partir de 200k manda fazer a passagem (HANDOFF) e bloqueia as ferramentas
-  `Agent`, `Task`, `Workflow`, `CronCreate` e `RemoteTrigger`.
-- Falha aberto. Nunca bloqueia salvar, commitar ou reportar.
+- A partir de 200k avisa que o contexto pode crescer quando necessário e manda
+  preparar a passagem (HANDOFF) como segurança.
+- Nunca bloqueia agente nem ferramenta: nenhuma saída tem `permissionDecision`.
+- Falha aberto.
 
-**Não cobre:** worker aberto pelo Bash (`orca orchestration worker-start`,
-`cvg loop`, `codex exec`) só recebe aviso, não bloqueio. Sessões do Codex não
-são medidas. Proposta para o próximo leaf: cobrar o limite onde o worker nasce
-ou no gate de aceite, em vez de analisar o texto do comando.
+**Não cobre:** sessões do Codex não são medidas.
 
 Instalar: copie o script para `~/.claude/hooks/` e, em `~/.claude/settings.json`,
 acrescente em `hooks.PreToolUse` (com `"matcher": "*"`) e `hooks.UserPromptSubmit`

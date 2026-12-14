@@ -108,7 +108,7 @@ class Hook(Base):
         for head in ((said(ORCA),), (said(CVG),), (said(blocks),),
                      ({"type": "attachment"}, said("aviso", isMeta=True), said(ORCA))):
             self.assertIn("additionalContext", self.role_output(*head, total=160000), head)
-            self.assertEqual(self.role_output(*head, total=200000)["permissionDecision"], "deny", head)
+            self.assertNotIn("permissionDecision", self.role_output(*head, total=200000), head)
 
     def hook(self, total, event="PreToolUse", tool="Read", tool_input=None, prev=None, **extra):
         lines = [call(prev if prev is not None else total, "p"), call(total, "q")]
@@ -146,11 +146,12 @@ class Hook(Base):
             self.assertIn("additionalContext", out)
             self.assertNotIn("permissionDecision", out)
 
-    def test_blocks_new_work_tools_from_200k(self):
+    def test_warns_new_work_tools_from_200k_without_blocking(self):
         for tool in ("Agent", "Task", "Workflow", "CronCreate", "RemoteTrigger"):
-            out = self.hook(200000, tool=tool)
-            self.assertEqual(out.get("permissionDecision"), "deny", tool)
-            self.assertIn("HANDOFF", out["permissionDecisionReason"])
+            out = self.hook(200000, tool=tool, prev=199000)
+            self.assertNotIn("permissionDecision", out, tool)
+            self.assertIn("HANDOFF", out["additionalContext"], tool)
+            self.assertIn("nada é bloqueado", out["additionalContext"], tool)
         self.assertNotIn("permissionDecision", self.hook(199999, tool="Agent", prev=150000))
 
 
@@ -189,10 +190,11 @@ class Hook(Base):
                    "tool_name": "Agent", "tool_input": {}}
         session = Base.transcript(self, said("oi"), call(250000, "a"), name="chat.jsonl")
         self.transcript(call(210000, "c", isSidechain=True), name="chat/subagents/agent-cd2.jsonl")
-        self.assertEqual(self.send(json.dumps({**payload, "transcript_path": str(session),
-                                               "agent_id": "cd2"}))["permissionDecision"], "deny")
+        for out in (self.send(json.dumps({**payload, "transcript_path": str(session), "agent_id": "cd2"})),
+                    self.send(json.dumps({**payload, "agent_id": "cd2"}))):
+            self.assertIn("additionalContext", out)
+            self.assertNotIn("permissionDecision", out)
         self.assertEqual(self.send(json.dumps({**payload, "agent_id": "ab1"})), {})
-        self.assertEqual(self.send(json.dumps({**payload, "agent_id": "cd2"}))["permissionDecision"], "deny")
         for agent in ("sumiu", "", None, 5):
             self.assertEqual(self.send(json.dumps({**payload, "agent_id": agent})), {}, agent)
 

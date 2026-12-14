@@ -9,9 +9,7 @@ import os
 import sys
 
 WARN = 160_000
-BLOCK = 200_000
-# Bash fica de fora de propósito: o texto do comando não é analisado.
-BLOCKED_TOOLS = ("Agent", "Task", "Workflow", "CronCreate", "RemoteTrigger")
+BLOCK = 200_000  # só aviso: a trava nunca bloqueia ferramenta nenhuma
 USAGE_KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 
 
@@ -107,21 +105,20 @@ def hook(data):
     if not subagent and not is_dispatched(path):
         return None
 
-    handoff = ("faça a passagem (HANDOFF) e não abra worker novo. "
-               "Salvar, commitar e reportar continuam livres.")
-    out = {"hookEventName": event}
     if event == "PreToolUse":
-        if total >= BLOCK and tool in BLOCKED_TOOLS:
-            out["permissionDecision"] = "deny"
-            out["permissionDecisionReason"] = f"Contexto em {total} tokens (limite 200k): {handoff}"
-            return out
         previous = next((tokens for mid, tokens in history if mid is None or mid != last_id), None)
         if previous is not None and previous >= WARN and previous // 10_000 == total // 10_000:
             return None
 
-    advice = handoff if total >= BLOCK else "prepare a passagem (HANDOFF) antes de chegar a 200k."
-    out["additionalContext"] = f"Contexto em {total} tokens, acima do aviso de 160k: {advice}"
-    return out
+    # só aviso: nada é bloqueado, em nenhum caso
+    if total >= BLOCK:
+        advice = (f"Contexto em {total} tokens, a partir de 200k: o contexto pode crescer quando necessário "
+                  "e nada é bloqueado. Faça a passagem (HANDOFF) como segurança; "
+                  "salvar, commitar e reportar continuam livres.")
+    else:
+        advice = (f"Contexto em {total} tokens, acima do aviso de 160k: "
+                  "prepare a passagem (HANDOFF) antes de chegar a 200k.")
+    return {"hookEventName": event, "additionalContext": advice}
 
 
 def main(argv):
