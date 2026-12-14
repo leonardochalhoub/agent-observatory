@@ -1,7 +1,8 @@
 "use client";
 import "@xyflow/react/dist/style.css";
-import { ReactFlow } from "@xyflow/react";
-import { layoutGraph } from "@/lib/graph-layout";
+import { Panel, ReactFlow, type ReactFlowInstance } from "@xyflow/react";
+import { useRef } from "react";
+import { layoutGraph, openView } from "@/lib/graph-layout";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
@@ -11,12 +12,11 @@ const NONE = "não registrado";
 const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
 const ROLE: Record<string, string> = { judge: "juiz", supervisor: "supervisor", executor: "worker" };
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `custo ${NONE}` : usd(m.nanoUsd, m.missing));
-// os cartões são mais altos que o vão do layout: as camadas se afastam e o juiz, o mais alto, ainda sobe
-const SPREAD = 1.6;
-const JUDGE_LIFT = 100;
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function Graph({ run }: { run: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const flow = useRef<ReactFlowInstance | null>(null);
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
   const list = useJson<{ runs: RunSummary[] }>("/api/runs");
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
@@ -32,15 +32,22 @@ export function Graph({ run }: { run: string }) {
       <p data-testid="graph-header">1 supervisor, {count(workers, "worker", "workers")}, {count(judges, "juiz", "juízes")}</p>
       <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>
       {judges > 0 && <p data-testid="graph-judges">Juízes ({judges}): {cost(tree.judges)}</p>}
-      <div data-testid="graph" style={{ height: "70vh" }}>
+      <div ref={box} data-testid="graph" style={{ height: "70vh" }}>
         <ReactFlow
-          fitView
-          minZoom={0.1}
+          key={run}
+          // só na abertura: atualização ao vivo não reenquadra
+          onInit={(instance) => {
+            flow.current = instance as unknown as ReactFlowInstance;
+            const { clientWidth, clientHeight } = box.current!;
+            void instance.setViewport(openView(nodes, clientWidth, clientHeight));
+          }}
+          minZoom={0.05}
+          panOnScroll
           nodesDraggable={false}
           nodesConnectable={false}
           nodes={nodes.map((n) => ({
             id: String(n.id),
-            position: { x: n.x, y: n.y * SPREAD - (n.layer === 0 ? JUDGE_LIFT : 0) },
+            position: { x: n.x, y: n.y },
             data: {
               label: (
                 <div data-testid="node" data-external-id={n.externalId} title={n.name}>
@@ -82,7 +89,13 @@ export function Graph({ run }: { run: string }) {
             label: LABEL[e.kind as keyof typeof LABEL],
             style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
           }))}
-        />
+        >
+          <Panel position="top-right">
+            <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
+            <button type="button" aria-label="Afastar" onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
+            <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>
+          </Panel>
+        </ReactFlow>
       </div>
     </>
   );
