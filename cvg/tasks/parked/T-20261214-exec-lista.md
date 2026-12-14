@@ -1,7 +1,7 @@
 ---
 id: T-20261214-exec-lista
 title: "Lista de execuções legível"
-status: ready
+status: parked
 format_version: 3
 profile: standard  # lite | standard | full — scales required zones to effort/blast-radius (see docs/concepts/profiles.md)
 effort: S
@@ -18,8 +18,7 @@ touches_paths:
   - src/app/globals.css
   - tests/unit/exec-lista.spec.ts
   - tests/e2e/exec-lista.spec.ts
-creates_paths:
-  - src/server/label.ts
+creates_paths: []
 source_note: "Pedido do dono, folha exec-lista."
 created: 2026-12-14T03:28:06Z
 tags: [v1]
@@ -28,7 +27,7 @@ priority: P1
 severity: feature
 due_date: (none)
 precondition: (none)
-blocked_reason: (none)
+blocked_reason: "substituída por T-20261214-exec-lista-c2"
 security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>

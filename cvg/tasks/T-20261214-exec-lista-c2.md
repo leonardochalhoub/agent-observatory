@@ -9,7 +9,7 @@ budget_iterations: 2
 agent: claude
 parent: .claude/sdd/features/SPEC_PRODUTO_FINAL_AGENT_OBSERVATORY.md
 depends_on: []
-supersedes: (none)
+supersedes: T-20261214-exec-lista
 
 touches_paths:
   - src/server/label.ts
@@ -33,13 +33,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T03:50:31Z
 accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
+signed_off_sig: hmac-sha256-v3:705d1b9b:8def181d66b481c9bc3f93f74080762b90bc5a6b7f368557633ef7faafa981ac
 ---
 
 # "Lista de execuções legível"
