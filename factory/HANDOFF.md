@@ -232,3 +232,12 @@ Evals (fixture): nenhum nó de juiz sem aresta para supervisor; linha com verify
 Adaptações aprovadas pelo dono (2026-12-13): wip local do stash julgado no loop; item que já nasce verde vai a `cvg verify` avulso; medidor e lições em `factory/`; sem PR por leaf, um PR único `painel-v1` para `main` no fim, sem merge.
 
 Lições em `factory/LESSONS.md`.
+
+---
+
+# Passagem: juízes ligados à sessão chamadora (2026-12-13, fatia de lig-juiz-codex/lig-ledgers)
+
+- Prova: o parecer do juiz impresso num resultado de ferramenta (nenhum comando lido). Banco real: 95 de 104 ligados (83 provados, 12 inferidos).
+- Os e2e antigos que falham (`grafo.spec`, `layout.spec`, `tema.spec`) são fechados pela folha **13 (e2e-verde)** do TASKPLAN.
+- Falta das folhas 03-05: nó "chamador não encontrado", executor do `cvg loop` (04), ledger da `fabrica` (05), casar nó do ledger com a sessão.
+- Feito direto, sem Task-Spec assinado nem `cvg loop` (contexto do worker); juiz codex UPHELD no diff.

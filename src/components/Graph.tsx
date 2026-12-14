@@ -75,6 +75,7 @@ export function Graph({ run }: { run: string }) {
                       <div>início: {n.startedAt ? dateTime(n.startedAt) : NONE}</div>
                       <div>duração: {n.startedAt && n.endedAt ? duration(Date.parse(n.endedAt) - Date.parse(n.startedAt)) : NONE}</div>
                       <div>tipo: {n.judgment?.judgeType ?? NONE}</div>
+                      {tree.edges.some((e) => e.inferred && e.to === n.id) && <div>ligação: inferida</div>}
                     </>
                   )}
                 </div>
