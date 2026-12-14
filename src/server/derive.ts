@@ -12,17 +12,26 @@ const SHELL_CALLS = `SELECT tc.run_id, tc.ts AS called, tc.body, tr.ts AS return
   WHERE tc.type = 'tool_call' AND tc.body LIKE ? ORDER BY tc.ts`;
 
 // `orca`, `"${ORCA_CLI_COMMAND:-orca}"` ou `$O`, com ou sem aspas, no começo de um comando: `grep 'orchestration dispatch'` não conta
-const DISPATCHES = /(^|[;&|(])\s*(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)\b/m;
+// antes do executável: palavra reservada, `X=1`, `timeout 60`
+const DISPATCHES = /(^|[;&|(])\s*(?:(?:then|do|else|!)\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:timeout(?:\s+-\S+)*\s+\d+[smhd]?\s+)?(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)\b/m;
 
-/** Palavra entre aspas que é o próprio executável: fica sem as aspas; o resto do texto citado some. */
-const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|([^\s;&|()'"]*\/)?orca)$/;
+/** Palavra entre aspas que é o próprio executável (caminho pode ter espaço). */
+const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|orca|([~./$][^;&|()'"\n]*)?\/orca)$/;
+/** Comentário, escape ou aspas, na ordem em que aparecem: um apóstrofo no comentário não abre texto. */
+const TOKEN = /(^|[\s;&|(])#[^\n]*|\\.|'[^']*'|"(\\[\s\S]|[^"\\])*"/g;
 
-/** Só o que o shell executa: sem heredoc nem texto entre aspas (um script que cita o comando não o roda). */
+/** Só o que o shell executa: sem heredoc, comentário nem texto entre aspas (um script que cita o comando não o roda). */
 const executed = (command: string): string =>
   command
     .replace(HEREDOC, "$3")
-    .replace(/'[^']*'|"(\\.|[^"\\])*"/g, (quoted) => (ORCA_WORD.test(quoted.slice(1, -1)) ? quoted.slice(1, -1) : "_"))
-    .replace(COMMENT, "$1");
+    .replace(/\\\n/g, " ")
+    .replace(TOKEN, (token, before: string | undefined) => {
+      if (before !== undefined) return before;
+      if (token[0] === "\\") return token;
+      return ORCA_WORD.test(token.slice(1, -1)) ? "orca" : "_";
+    });
+
+const HEREDOC = /(?<!<)<<-?[ \t]*\\?(['"]?)([^\s'"<>;&|()\\]+)\1([^\n]*)\n[\s\S]*?(\n[ \t]*\2(?![^\s;)])|$)/g;
 
 /**
  * O comando despacha e a saída é a resposta dele. Com `||` um dos lados pode não ter rodado, e o outro
@@ -32,12 +41,6 @@ const dispatches = (command: string): boolean => {
   const run = executed(command);
   return DISPATCHES.test(run) && !run.includes("||");
 };
-
-const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?(\n[ \t]*\2(?![\w])|$)/g;
-const COMMENT = /(^|[\s;])#.*$/gm;
-/** Tarefas citadas fora de heredoc e de comentário. */
-const tasksIn = (command: string) => new Set(command.replace(HEREDOC, "$3").replace(COMMENT, "$1").match(/T-\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*/g));
-const inBackground = (body: string, command: string) => /"run_in_background":\s*true/.test(body) || /(^|[^&>])&\s*$/.test(command);
 
 const commandOf = (body: string): string => {
   try {
@@ -177,7 +180,7 @@ type Link = (from: Run, to: Run, kind: "spawn" | "handoff" | "participated", ori
 function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: Set<number>, dispatched: Set<number>) {
   const at = new Map<string, Run[]>();
   for (const r of runs) {
-    if (r.kind === "subagent" || r.source === "fabrica" || !r.cwd) continue;
+    if (r.kind === "subagent" || r.source === "fabrica" || isJudge(r) || !r.cwd) continue;
     at.set(r.cwd, [...(at.get(r.cwd) ?? []), r]);
   }
   /**

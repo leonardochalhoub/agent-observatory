@@ -2,6 +2,8 @@
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { openable } from "../../src/components/Runs";
+import { loadConfig } from "../../src/server/config";
+import { derive } from "../../src/server/derive";
 import { listRuns, runTree } from "../../src/server/metrics";
 import { asstRow, config, ingest, tmp, userRow, writeLines } from "./helpers";
 
@@ -43,6 +45,13 @@ async function scene() {
   call("citado", `echo "x; 'orca' orchestration worker-start"`, "ctx_e1");
   call("reserva", "orca orchestration worker-start --spec x || cat log", "ctx_e2");
   call("antes", "cat log || orca orchestration worker-start --spec x", "ctx_e3");
+  call("hifen", "cat <<'WORKER-SPEC'\norca orchestration dispatch\nWORKER-SPEC", "ctx_e4");
+  call("barra", "cat <<\\EOF.md\norca orchestration dispatch\nEOF.md", "ctx_e5");
+  call("comentario", "# don't\necho 'x; orca orchestration dispatch'", "ctx_e6");
+  call("espaco", '"/opt/Orca CLI/bin/orca" orchestration worker-start', "ctx_d4");
+  call("prazo", "X=1 timeout 60 orca orchestration worker-start", "ctx_d5");
+  call("continua", "orca \\\n  orchestration worker-start", "ctx_d6");
+  call("depois", "cat <<'A-B'\ntexto\nA-B\norca orchestration worker-start", "ctx_d7");
   call("paraojuiz", "orca orchestration worker-start --spec x", "ctx_f1");
   writeLines(join(dir, "codex", "jw.jsonl"), [
     { type: "session_meta", timestamp: at(10), payload: { session_id: "w-ctx_f1-juiz", cwd: "/tmp/cvg-judge-jw" } },
@@ -62,8 +71,8 @@ describe("workers e juízes", () => {
       "coord>worker:spawn:false",
     ]);
     const open = [...runs.values()].filter(openable).map((r) => r.externalId);
-    expect(open).toEqual(expect.arrayContaining(["coord", "curioso", "leitor", "orfao", "tarde", "w3", "w-ctx_e1", "w-ctx_e2", "w-ctx_e3"]));
-    for (const id of ["w-ctx_d1", "w-ctx_d2", "w-ctx_d3", "w-ctx_f1-juiz"]) expect(open, id).not.toContain(id);
+    expect(open).toEqual(expect.arrayContaining(["coord", "curioso", "leitor", "orfao", "tarde", "w3", "w-ctx_e1", "w-ctx_e2", "w-ctx_e3", "w-ctx_e4", "w-ctx_e5", "w-ctx_e6"]));
+    for (const id of ["w-ctx_d1", "w-ctx_d2", "w-ctx_d3", "w-ctx_d4", "w-ctx_d5", "w-ctx_d6", "w-ctx_d7", "w-ctx_f1-juiz"]) expect(open, id).not.toContain(id);
     const children = (name: string) => {
       const t = runTree(db, runs.get(name)!.id);
       return t.nodes.filter((n) => n.id !== t.root).map((n) => n.externalId);
@@ -71,9 +80,27 @@ describe("workers e juízes", () => {
     expect(children("aspas")).toEqual(["w-ctx_d1"]);
     expect(children("caminho")).toEqual(["w-ctx_d2"]);
     expect(children("variavel")).toEqual(["w-ctx_d3"]);
-    for (const id of ["citado", "reserva", "antes"]) expect(children(id), id).toEqual([]);
+    expect(children("espaco")).toEqual(["w-ctx_d4"]);
+    expect(children("prazo")).toEqual(["w-ctx_d5"]);
+    expect(children("continua")).toEqual(["w-ctx_d6"]);
+    expect(children("depois")).toEqual(["w-ctx_d7"]);
+    for (const id of ["citado", "hifen", "barra", "comentario", "reserva", "antes"]) expect(children(id), id).toEqual([]);
     expect(children("paraojuiz")).toEqual(["w-ctx_f1"]);
     for (const id of ["curioso", "tarde"]) expect(runTree(db, runs.get(id)!.id).edges, id).toEqual([]);
     db.close();
   });
+});
+
+test("juiz não é remetente nem destino de handoff do Orca", async () => {
+  const dir = tmp();
+  writeLines(join(dir, "codex", "j.jsonl"), [
+    { type: "session_meta", timestamp: at(0), payload: { session_id: "juiz", cwd: "/tmp/cvg-judge-j" } },
+    { type: "response_item", timestamp: at(1), payload: { type: "message", role: "user", content: [{ text: "julgue" }] } },
+  ]);
+  writeLines(join(dir, "claude", "p", "dest.jsonl"), [userRow("dest", at(10), "From: ORCA_SESSION_ID: s1\noi")]);
+  const cfg = config(dir, { codex_roots: [join(dir, "codex")] });
+  const { db } = await ingest(cfg);
+  derive(db, loadConfig(cfg), { chats: { s1: "bot" }, goneChats: [], worktrees: [{ id: "w", path: "/tmp/cvg-judge-j", parent: null, bot: "bot" }] });
+  expect(db.raw.prepare("SELECT * FROM edge").all()).toEqual([]);
+  db.close();
 });
