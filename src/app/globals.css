@@ -76,6 +76,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
   .node .num, .react-flow__node .num { pointer-events: none; }
 }
 .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.legend button[aria-pressed="false"] { opacity: 0.5; text-decoration: line-through; }
+.chart-tip { padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+.chart-tip .legend { flex-direction: column; gap: 2px; }
 
 @media (max-width: 900px) {
   .runs, .runs.with-detail { grid-template-columns: minmax(0, 1fr); }
