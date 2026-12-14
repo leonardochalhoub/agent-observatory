@@ -16,22 +16,42 @@ const SHELL_CALLS = `SELECT tc.run_id, tc.ts AS called, tc.body, tr.ts AS return
 const DISPATCHES = /(^|[;&|(])\s*(?:(?:then|do|else|!)\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:timeout(?:\s+-\S+)*\s+\d+[smhd]?\s+)?(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)\b/m;
 
 /** Palavra entre aspas que é o próprio executável (caminho pode ter espaço). */
-const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|orca|([~./$][^;&|()'"\n]*)?\/orca)$/;
-/** Comentário, escape ou aspas, na ordem em que aparecem: um apóstrofo no comentário não abre texto. */
-const TOKEN = /(^|[\s;&|(])#[^\n]*|\\.|'[^']*'|"(\\[\s\S]|[^"\\])*"/g;
+const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|([^;&|()'"\n]*\/)?orca)$/;
+// na ordem em que aparecem: comentário (1), escape (2), '…', "$(… <<FIM … FIM)" (3), "…", <<<, <<[-]FIM (4, 5, 6) e fim de linha
+const TOKEN = /((?<![^\s;&|()])#[^\n]*)|\\([\s\S])|'[^']*'|"\$\([^"\n]*<<-?[ \t]*\\?['"]?([\w.-]+)['"]?[^\n]*\n[\s\S]*?\n\t*\3\s*\)"|"(?:\\[\s\S]|[^"\\])*"|<<<|<<(-?)[ \t]*\\?(['"]?)([^\s'"<>;&|()\\]+)\5|\n/g;
 
 /** Só o que o shell executa: sem heredoc, comentário nem texto entre aspas (um script que cita o comando não o roda). */
-const executed = (command: string): string =>
-  command
-    .replace(HEREDOC, "$3")
-    .replace(/\\\n/g, " ")
-    .replace(TOKEN, (token, before: string | undefined) => {
-      if (before !== undefined) return before;
-      if (token[0] === "\\") return token;
-      return ORCA_WORD.test(token.slice(1, -1)) ? "orca" : "_";
-    });
-
-const HEREDOC = /(?<!<)<<-?[ \t]*\\?(['"]?)([^\s'"<>;&|()\\]+)\1([^\n]*)\n[\s\S]*?(\n[ \t]*\2(?![^\s;)])|$)/g;
+function executed(command: string): string {
+  const token = new RegExp(TOKEN);
+  const pending: { tabs: boolean; end: string }[] = [];
+  let out = "";
+  let at = 0;
+  for (let m = token.exec(command); m; m = token.exec(command)) {
+    const [text, comment, escaped, , dash, , end] = m;
+    out += command.slice(at, m.index);
+    at = token.lastIndex;
+    if (end !== undefined && !/^\d+$/.test(end)) pending.push({ tabs: dash === "-", end });
+    else if (end !== undefined) out += text; // `1<<2` é conta
+    else if (comment !== undefined) continue;
+    else if (escaped !== undefined) out += escaped === "\n" ? " " : text;
+    // `"$(…)"` roda o que está dentro
+    else if (text.startsWith('"$(') && text.endsWith(')"') && !text.includes("<<")) out += `(${executed(text.slice(3, -2))})`;
+    else if (text[0] === "'" || text[0] === '"') out += ORCA_WORD.test(text.slice(1, -1)) ? "orca" : "_";
+    else if (text !== "\n") out += text;
+    else {
+      out += text;
+      // corpos dos heredocs abertos nesta linha: a linha final é o delimitador sozinho (tabs só com `<<-`)
+      while (pending.length && at < command.length) {
+        const stop = command.indexOf("\n", at);
+        const line = command.slice(at, stop < 0 ? command.length : stop);
+        at = stop < 0 ? command.length : stop + 1;
+        if ((pending[0]!.tabs ? line.replace(/^\t+/, "") : line) === pending[0]!.end) pending.shift();
+      }
+      token.lastIndex = at;
+    }
+  }
+  return out + command.slice(at);
+}
 
 /**
  * O comando despacha e a saída é a resposta dele. Com `||` um dos lados pode não ter rodado, e o outro
