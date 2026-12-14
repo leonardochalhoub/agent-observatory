@@ -32,11 +32,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T13:22:08Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T13:55:47Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:2dbf5641e928cc89f0ada1982c4061e8a4fd03256744512b9e8f1579b2e3d273
+accepted_tier: 1
+accepted_attempt_id: c8bb6f6b-efbc-4d9d-b4c2-fcd054000a30
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2dbf5641e928cc89f0ada1982c4061e8a4fd03256744512b9e8f1579b2e3d273
+acceptance_record_digest: sha256:2d6593146e7db2ac3a21c01742204c6b8a3950957a4138d75c01ded6efba0e88
 ---
 
 # "Valor com os filhos como métrica do nó e do cartão"
