@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { filterSpans } from "../../src/components/Spans";
 import type { Span } from "../../src/server/spans";
 
-const s = (id: string, depth: number, kind: Span["kind"], status: Span["status"] = null): Span => ({ id, depth, kind, name: id, durationMs: null, status });
+const s = (id: string, depth: number, kind: Span["kind"], status: Span["status"] = null): Span => ({ id, depth, kind, name: id, startMs: null, durationMs: null, status });
 const spans = [
   s("raiz", 0, "agente"),
   s("f1", 1, "ferramenta", "ok"),

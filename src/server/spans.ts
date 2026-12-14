@@ -8,6 +8,8 @@ export interface Span {
   depth: number;
   kind: "agente" | "ferramenta" | "modelo";
   name: string;
+  /** início em ms da época; no modelo, inferido como a duração */
+  startMs: number | null;
   durationMs: number | null;
   status: "ok" | "erro" | null;
   /** só nas chamadas de modelo; a duração delas é inferida */
@@ -20,6 +22,11 @@ export interface Span {
 function between(a: string | null, b: string | null | undefined): number | null {
   const ms = a && b ? Date.parse(b) - Date.parse(a) : NaN;
   return ms >= 0 ? ms : null;
+}
+
+function epoch(ts: string | null): number | null {
+  const ms = ts ? Date.parse(ts) : NaN;
+  return Number.isNaN(ms) ? null : ms;
 }
 
 /** Maior instante estritamente anterior a `at`, em lista crescente; `at` NaN não tem. */
@@ -55,14 +62,14 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
   const walk = (runId: number, depth: number) => {
     const run = byId.get(runId);
     if (!run) return;
-    out.push({ id: `a${runId}`, depth, kind: "agente", name: run.name, durationMs: between(run.startedAt, run.endedAt), status: null });
+    out.push({ id: `a${runId}`, depth, kind: "agente", name: run.name, startMs: epoch(run.startedAt), durationMs: between(run.startedAt, run.endedAt), status: null });
 
     const first = new Map<string, any>();
     for (const r of results.all(runId) as any[]) if (!first.has(r.ref)) first.set(r.ref, r);
     const items: { at: string | null; add: () => void }[] = (calls.all(runId) as any[]).map((c) => {
       const result = c.ref === null ? undefined : first.get(c.ref);
       const status = result?.error ? "erro" : result && run.source === "claude-code" ? "ok" : null;
-      const span: Span = { id: `f${c.id}`, depth: depth + 1, kind: "ferramenta", name: c.name ? redact(c.name) : "nome não registrado", durationMs: between(c.ts, result?.ts), status };
+      const span: Span = { id: `f${c.id}`, depth: depth + 1, kind: "ferramenta", name: c.name ? redact(c.name) : "nome não registrado", startMs: epoch(c.ts), durationMs: between(c.ts, result?.ts), status };
       return { at: c.ts, add: () => void out.push(span) };
     });
     const times = (stamps.all(runId) as any[])
@@ -73,7 +80,7 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
       const at = c.ts ? Date.parse(c.ts) : NaN;
       const prev = lastBefore(times, at);
       const durationMs = prev === undefined ? null : at - prev;
-      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: c.model ? redact(c.model) : "modelo não registrado", durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true };
+      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: c.model ? redact(c.model) : "modelo não registrado", startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true };
       items.push({ at: c.ts, add: () => void out.push(span) });
     }
     for (const id of children.get(runId) ?? []) items.push({ at: byId.get(id)?.startedAt ?? null, add: () => walk(id, depth + 1) });

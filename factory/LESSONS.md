@@ -168,3 +168,7 @@ Juiz reprovou 2x atribuição falsa: folga de horário, `.slice(-1)` em ambiguid
 
 - O `cvg loop` roda em `/tmp/cvg-wt-<id>`; com id `…spans-c`, `playwright test spans` casa todos os arquivos e o eval roda a suíte inteira, com as falhas da base: `STALLED` falso (evidência: linha `spans-c` do medidor; 7 passam no checkout normal).
 - Proposta para `fabrica-licoes`: eval de Playwright cita arquivos (`spans.spec.ts`, não `spans`), e `preflight` recusa filtro que seja parte do id da folha.
+
+## 2026-12-14 · spans-e: o loop grava aceite próprio
+
+O `cvg loop` deixou na branch o commit "protected acceptance" (`cvg/.taskspec/acceptance/`), e o `folha.py aceite` recusou com `BLAST_RADIUS`. Contorno: levar só o commit "green eval" antes do aceite. Proposta: `folha.py aceite` ignorar esse caminho.
