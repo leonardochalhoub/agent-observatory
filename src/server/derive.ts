@@ -117,7 +117,8 @@ const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * pasta; a primeira que achar alguma sessão decide: uma liga, duas ou mais não ligam. Nenhum comando é lido.
  */
 function proveByLoop(judge: Run, verdict: string, results: Result[], byId: Map<number, Run>): { from: number; evidence: string; inferred: boolean } | undefined {
-  const [, path, dir] = judge.cwd?.match(/^(.*?\/(cvg-wt-[^/]+))/) ?? [];
+  // a última `cvg-wt-*` do caminho: worktree aninhada é a do juiz
+  const [, path, dir] = judge.cwd?.match(/^(.*\/(cvg-wt-[^/]+))/) ?? [];
   const { started_at: from, ended_at: to } = judge;
   if (!path || !dir || !from || !to) return;
   const name = literal(dir);

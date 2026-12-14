@@ -36,6 +36,7 @@ const CASES: Record<string, { seen: Seen[]; from?: string; inferred?: boolean; c
   linha_backup: { seen: [["v", 200, 201, `${loop("linha_backup").split(" (")[0]}.backup`]] },
   linha_subpasta: { seen: [["w", 200, 201, `worktree KEPT for inspection: ${wt("linha_subpasta")}/sub`]] },
   linha_no_fim: { seen: [["y", 200, 201, `  git -C /r worktree remove --force ${wt("linha_no_fim")}\r\nok`]], from: "y", inferred: true },
+  aninhada: { cwd: `${wt("aninhada_pai")}/tmp/cvg-wt-T-20261231-aninhada.AbC123`, seen: [["z", 50, 130, wt("aninhada")]], from: "z", inferred: false },
   // fora de cvg-wt e de cvg-judge: o pedido do verificador basta, e o parecer impresso liga
   fora: { cwd: "/home/fake/repo", seen: [["p", 50, 130, "reasoning    motivo fora\nCHECK_VERIFY=UPHELD"]], why: "motivo fora", from: "p", inferred: false },
 };
