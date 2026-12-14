@@ -61,7 +61,9 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(root: numb
       // havendo vários, o de menor id que não é o supervisor
       const judged = others.filter((id) => id !== root).sort((a, b) => a - b)[0] ?? root;
       layer.set(judge, 0);
-      evaluations.push({ from: judge, to: root, kind: "evaluation", judged });
+      // a seta vai para quem chamou o juiz; sem essa prova, para o supervisor
+      const caller = edges.find((e) => e.kind === "spawn" && e.to === judge && agents.has(e.from))?.from;
+      evaluations.push({ from: judge, to: caller ?? root, kind: "evaluation", judged });
     }
 
   const layers = new Map<number, N[]>();
