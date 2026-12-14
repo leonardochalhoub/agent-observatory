@@ -1,0 +1,95 @@
+"use client";
+import { useMemo } from "react";
+import { lanesOf } from "@/lib/timeline";
+import type { RunSummary, runTree } from "@/server/metrics";
+import { Capped } from "./Capped";
+import { useJson } from "./data";
+import { Fields } from "./Fields";
+import { dateTime, firstLine, NO_DATA, STATUS } from "./format";
+import { Num } from "./Provenance";
+import { openable } from "./Runs";
+
+const LANE_FIELDS = ["duracao", "usd", "total"];
+const at = (ms: number | null) => dateTime(ms === null ? null : new Date(ms).toISOString());
+
+export function Timeline({ run }: { run: string }) {
+  // mesma regra do grafo: só busca a árvore de um id que a lista mostra
+  const list = useJson<{ runs: RunSummary[] }>("/api/runs");
+  const known = list?.runs.some((r) => String(r.id) === run && openable(r));
+  const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  const line = useMemo(() => {
+    if (!tree) return null;
+    const now = Date.now();
+    return { now, ...lanesOf(tree.nodes, now) };
+  }, [tree]);
+  if (list && !known) return <p>Execução não encontrada.</p>;
+  if (!tree || !line) return <p>Carregando…</p>;
+
+  const nodes = new Map(tree.nodes.map((n) => [n.id, n]));
+  // a fonte do eixo são só as execuções cujo horário gravado é o mostrado
+  const sane = line.lanes.filter((l) => !l.reversed);
+  const source = (field: "inicio" | "fim", t: number) => ({
+    field,
+    runs: sane.filter((l) => (field === "inicio" ? l.startMs : l.endMs) === t).map((l) => l.id).join(","),
+  });
+  const { fromMs, toMs } = line;
+  // ninguém começa na borda esquerda: ela é o fim de quem não tem início
+  const before = !sane.some((l) => l.startMs === fromMs);
+  // "agora" só quando a borda direita é mesmo o relógio; horário gravado à frente dele aparece com a própria fonte
+  const agora = toMs === line.now && line.lanes.some((l) => l.running);
+  const endField = sane.some((l) => l.endMs === toMs) ? "fim" : "inicio";
+
+  return (
+    <>
+      <p className="axis">
+        <span>
+          Início:{" "}
+          <span data-testid="axis-start">
+            {fromMs === null ? NO_DATA : (
+              <>
+                {before && "antes de "}
+                <Num text={at(fromMs)} src={source(before ? "fim" : "inicio", fromMs)} />
+              </>
+            )}
+          </span>
+        </span>
+        <span>
+          Fim:{" "}
+          <span data-testid="axis-end">
+            {agora ? `agora, ${at(toMs)}` : toMs === null ? NO_DATA : <Num text={at(toMs)} src={source(endField, toMs)} />}
+          </span>
+        </span>
+      </p>
+      <Capped
+        items={line.lanes}
+        render={(shown) => (
+          <ul className="timeline">
+            {shown.map((l) => (
+              <li key={l.id} data-testid="lane" data-external-id={l.externalId}>
+                <div className="one-line">
+                  <strong>{l.judge ? "juiz" : firstLine(l.name)}</strong>
+                  {l.judge && ` ${firstLine(l.name)} · tipo: ${l.tipo ?? "não registrado"}`}
+                  {` · ${STATUS[nodes.get(l.id)!.status]}`}
+                  {l.inferred && " (inferido)"}
+                  {l.noStart && " · sem início registrado"}
+                  {!l.noStart && !l.running && l.endMs === null && " · sem fim registrado"}
+                  {l.reversed && " · horários inconsistentes: fim antes do início"}
+                </div>
+                <div className="lane" aria-hidden="true">
+                  {l.bar && (
+                    <>
+                      <div data-testid="lane-bar" data-nostart={l.noStart} data-inferred={l.inferred} style={{ left: `${l.left}%`, width: `${l.width}%` }} />
+                      {/* a barra é a duração exata; o traço marca o instante conhecido (início; sem ele, o fim), para um agente curto não sumir */}
+                      <div data-testid="lane-start" style={{ left: `min(${l.noStart ? l.width : l.left}%, calc(100% - 2px))` }} />
+                    </>
+                  )}
+                </div>
+                <Fields metric={nodes.get(l.id)!.own} runs={[l.id]} fields={LANE_FIELDS} running={l.running} />
+              </li>
+            ))}
+          </ul>
+        )}
+      />
+    </>
+  );
+}
