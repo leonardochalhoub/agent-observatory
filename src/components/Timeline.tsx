@@ -24,6 +24,8 @@ export function Timeline({ run }: { run: string }) {
   const nodes = new Map(tree.nodes.map((n) => [n.id, n]));
   // a fonte do eixo são só as execuções que formam a janela
   const runs = line.lanes.filter((l) => l.bar).map((l) => l.id).join(",");
+  // janela de um ponto só: não há proporção a desenhar, fica apenas o traço de início
+  const instant = line.fromMs === line.toMs;
 
   return (
     <>
@@ -44,7 +46,13 @@ export function Timeline({ run }: { run: string }) {
                   {nodes.get(l.id)!.statusInferred && " (inferido)"}
                 </div>
                 <div className="lane" aria-hidden="true">
-                  {l.bar && <div data-testid="lane-bar" style={{ left: `${l.left}%`, width: `${l.width}%` }} />}
+                  {l.bar && (
+                    <>
+                      <div data-testid="lane-bar" style={{ left: `${l.left}%`, width: instant ? 0 : `${l.width}%` }} />
+                      {/* a barra é a duração exata; o traço só marca o início, para um agente curto não sumir */}
+                      <div data-testid="lane-start" style={{ left: `min(${l.left}%, calc(100% - 2px))` }} />
+                    </>
+                  )}
                 </div>
                 <Fields metric={nodes.get(l.id)!.own} runs={[l.id]} fields={LANE_FIELDS} running={nodes.get(l.id)!.status === "running"} />
               </li>

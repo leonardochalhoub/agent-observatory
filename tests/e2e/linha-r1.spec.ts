@@ -93,6 +93,10 @@ test("E-R1-5 teclado: setas, Home e End trocam de aba e levam o foco", async ({ 
   await expect(page.getByTestId("tab-linha")).toBeFocused();
   await page.keyboard.press("Home");
   await expect(page.getByTestId("tab-arquitetura")).toBeFocused();
+  await page.keyboard.press("ArrowLeft"); // volta: da primeira para a última
+  await expect(page.getByTestId("tab-linha")).toBeFocused();
+  await page.keyboard.press("ArrowRight"); // volta: da última para a primeira
+  await expect(page.getByTestId("tab-arquitetura")).toBeFocused();
 });
 
 test("E-R1-6 execução que não existe: a aba diz que não encontrou e não desenha faixa", async ({ page, start }) => {
@@ -101,4 +105,34 @@ test("E-R1-6 execução que não existe: a aba diz que não encontrou e não des
   await page.getByTestId("tab-linha").click();
   await expect(page.getByText("Execução não encontrada.")).toBeVisible();
   await expect(page.locator('[data-testid="lane"]')).toHaveCount(0);
+});
+
+// achado do juiz: a barra é a duração exata (sem largura mínima) e nada passa da borda
+const only = (page: Page, spans: [string, string][]) =>
+  withTree(page, (tree) => {
+    const root = tree.nodes.find((n: any) => n.id === tree.root);
+    tree.nodes = spans.map(([startedAt, endedAt], i) => ({ ...root, id: i ? 9400 + i : root.id, externalId: i ? `s${i}` : "solo-main", status: "done", own: { ...root.own, startedAt, endedAt } }));
+    tree.edges = [];
+  });
+const box = async (page: Page, ext: string, el: string) => (await lane(page, ext).locator(el).boundingBox())!;
+
+test("E-R1-7 agente curtíssimo no fim da janela: barra proporcional, traço visível e nada fora da faixa", async ({ page, start }) => {
+  const app = await start();
+  await only(page, [["2026-12-13T12:00:00.000Z", "2026-12-13T13:00:00.000Z"], ["2026-12-13T12:59:59.000Z", "2026-12-13T13:00:00.000Z"]]);
+  await openLinha(page, app, "solo-main");
+  const track = await box(page, "s1", ".lane");
+  const bar = (await lane(page, "s1").getByTestId("lane-bar").evaluate((e) => e.getBoundingClientRect().width));
+  expect(bar).toBeCloseTo(track.width / 3600, 1);
+  const tick = await box(page, "s1", '[data-testid="lane-start"]');
+  expect(tick.width).toBeCloseTo(2, 0);
+  expect(tick.x + tick.width).toBeLessThanOrEqual(track.x + track.width + 0.5);
+});
+
+test("E-R1-8 janela de um instante: sem barra cheia, só o traço de início", async ({ page, start }) => {
+  const app = await start();
+  const t = "2026-12-13T12:00:00.000Z";
+  await only(page, [[t, t]]);
+  await openLinha(page, app, "solo-main");
+  expect(await lane(page, "solo-main").getByTestId("lane-bar").evaluate((e) => e.getBoundingClientRect().width)).toBe(0);
+  await expect(lane(page, "solo-main").getByTestId("lane-start")).toBeVisible();
 });
