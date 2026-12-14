@@ -14,3 +14,7 @@ Nenhuma das 23 é teste desatualizado por inteiro: todas pedem telas do contrato
 
 Próximas fatias (XS/S): b = `data-status`/`edge` no grafo; c = `node-group`; d = passo "lista" do E-PROV conforme exec-lista; depois 11, 14, 15, 18, 20, e só então a suíte fecha. A folha 13 depende delas, não só da 09.
 Todos os testes passam por `openRun`, que clica `tab-arquitetura`: nenhum vira verde antes das abas existirem.
+
+## Fatia c (grafo-c)
+
+`node-group` não será feito: regra do dono é um nó por agente, nunca agrupado. Estão **desatualizados** nesse ponto `grafo.spec.ts` (E-ARCH, "6 iguais viram grupo"), `cartao.spec.ts` (cartão do grupo) e `procedencia.spec.ts` (grupo recolhido e cartão do grupo); ficam como estão até as telas que eles pedem existirem, e devem então passar a exigir 6 nós. O que vale está em `grafo-um-no.spec.ts`.
