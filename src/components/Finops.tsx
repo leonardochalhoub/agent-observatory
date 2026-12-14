@@ -74,13 +74,11 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
   const [off, setOff] = useState<string[]>([]);
   const on = series.filter(([f]) => !off.includes(f));
   const data = rows.map((r) => ({ key: r.key, label: label(r.key), metric: r.metric, ...Object.fromEntries(on.map(([f]) => [f, chartNumber(r.metric, f)])) }));
-  const shown = useRef<string | null>(null); // balde do tooltip visível: é nele que o clique age
   const tooltip = ({ active, payload }: { active?: boolean; payload?: readonly { payload?: { key: string; label: string; metric: Metric } }[] }) => {
     const row = payload?.[0]?.payload;
-    shown.current = active && row ? row.key : null;
     if (!active || !row) return null;
     // sem chamada não é "sem dado": o dia tem uma linha só
-    if (row.metric.calls === 0) return <div className="chart-tip">{row.label} · nenhuma execução · US$ 0,00</div>;
+    if (row.metric.calls === 0) return <div className="chart-tip">{bucketLabel(row.key, false)} · nenhuma execução · US$ 0,00</div>;
     const known = on.map(([f]) => chartNumber(row.metric, f)).filter((n) => n !== null);
     const missing = series.some(([f]) => f === "usd") ? row.metric.missing : 0;
     return (
@@ -99,9 +97,11 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
       </div>
     );
   };
-  // o alvo é a faixa do dia, a mesma do tooltip (divisa e bordas inclusive)
-  const pick = () => {
-    if (shown.current) onDay(shown.current.slice(0, 10)); // baldes de hora trazem "T" na chave
+  // o alvo é a faixa do dia: o estado que o Recharts entrega no clique é o mesmo do tooltip (divisa e bordas inclusive)
+  // e, no toque, já está atualizado antes de o React redesenhar o balão
+  const pick = ({ isTooltipActive, activeIndex }: { isTooltipActive: boolean; activeIndex?: unknown }) => {
+    const row = isTooltipActive && activeIndex != null ? data[Number(activeIndex)] : undefined;
+    if (row) onDay(row.key.slice(0, 10)); // baldes de hora trazem "T" na chave
   };
   // o Recharts põe um <title> vazio em cada SVG; o gráfico não tem balão nem título (os valores estão na tabela)
   const box = useRef<HTMLDivElement>(null);
@@ -127,10 +127,10 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
       {on.length === 0 ? (
         <p role="status">Nenhuma série ligada</p>
       ) : (
-        <div onClick={pick} style={{ cursor: "pointer" }}>
+        <div style={{ cursor: "pointer" }}>
           <ResponsiveContainer width="100%" height={220}>
             {/* sem atraso de quadro no ponteiro: no clique, o tooltip já é o do ponto clicado */}
-            <BarChart data={data} accessibilityLayer={false} throttledEvents={NO_THROTTLE}>
+            <BarChart data={data} accessibilityLayer={false} throttledEvents={NO_THROTTLE} onClick={pick}>
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis dataKey="label" tick={{ fill: "var(--fg)", fontSize: 11 }} />
               <YAxis width={90} domain={[0, "auto"]} tickFormatter={tickLabel} tick={{ fill: "var(--fg)", fontSize: 11 }} />
