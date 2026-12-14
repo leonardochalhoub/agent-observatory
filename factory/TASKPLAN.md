@@ -1,29 +1,34 @@
-# TaskPlan: folhas do painel-v1 (manifesto: `taskplan-v1.json`)
+# TaskPlan v2: produto final (substitui o anterior e `taskplan-v1.json`)
 
-Uma folha por worker, na ordem abaixo; cada uma é mergeada antes da próxima (PR para `painel-v1`). Teto: 15 min e 4 reprovações.
-Antes de cada folha: Task-Spec próprio assinado (os caminhos são a previsão; confira), dataset dourado em `factory/golden/`, juiz só com diff e spec.
-Folha que não couber é fatiada de novo. Ordem por prioridade do dono: FinOps, grafo, sem dado duplicado com um só agente (cartao-agente), spans, depois tabelas, gráfico e Designer. Toda lista nova usa `lista-30`; todo gráfico começa o eixo Y em 0; ausente = "não registrado".
-Código antigo não aceito (branch `wip-tela`, stash 46378462) entra só pelas folhas. O spec `tela-c-execucoes` é substituído por estas folhas.
+Spec: `.claude/sdd/features/SPEC_PRODUTO_FINAL_AGENT_OBSERVATORY.md`. Uma folha por worker, nesta ordem, mergeada em `painel-v1` antes da próxima. Cada folha ganha Task-Spec assinado antes do código.
+Teto por folha (dono, 2026-12-13): a folha segue enquanto há progresso. Para se o mesmo achado voltar depois de corrigido, aos 60 min ou na 8ª reprovação; então achar a causa, corrigir de forma determinística e abrir um ciclo novo. Se o ciclo novo falhar, estacionar e informar. Nada com defeito é mergeado. Contexto máximo de 200k. Folha grande demais é fatiada.
+Bordas: **U** URL · **B** banco antigo relido · **V** vazio e colisão de nomes · **D** virada de dia/ano · **S** sem dado (definidas na spec, seção 3). "—" = n/a porque a folha não toca isso.
 
-| # | Folha | Tam. | Depende de | Entrega | Requisitos |
-|---|---|---|---|---|---|
-| 1 | finops-usavel | S | — | FinOps por instantâneo com 'ver a fonte' no intervalo resolvido; eixo Y em 0; Ingestão ao vivo | S1-S4 D1 D5 D6 F1 F2 F4 F5 F6 P4 |
-| 2 | finops-rotulos | XS | finops-usavel | rótulo do dia leva o ano quando o intervalo cruza anos; projeto chamado Todos não se confunde com o filtro vazio | F1 achados codex |
-| 3 | grafo-layout | XS | finops-usavel | função pura: juízes em cima, supervisor, workers, sub-workers; um nó por agente; juiz aponta para supervisor | F G |
-| 4 | exec-lista | S | finops-usavel | lista de execuções: busca, filtro inicial, nome curto, selos workers/juízes/>200k, filtros, voltar/avançar (base: branch wip-tela) | C1 H-historico P9 |
-| 5 | grafo-tela | S | exec-lista, grafo-layout | React Flow desenha os nós; cabeçalho 1 supervisor, N workers, M juízes; delegação, retorno e avaliação distinguíveis sem cor | F G P6 C2 C3 C8 |
-| 6 | grafo-zoom | XS | grafo-tela | aproximar, afastar, centralizar tudo por teclado; abre enquadrado | H |
-| 7 | juiz-ledger | S | finops-usavel | veredito, passes, início/fim, judge_type e judge_temperature do ledger; linha encerrada nunca fica 'inativo'; juiz fora de filhos | I2 I3 E secao-3 |
-| 8 | juiz-sessoes | S | juiz-ledger | tokens/modelo/effort/custo do juiz e executor pela sessão Codex/Claude casada (inferida, sem reuso) | I2 secao-3 |
-| 9 | juiz-tela | S | grafo-tela, juiz-ledger | nó de juiz só se chamado e sempre ligado; linha Juízes separada no total | E I1 secao-3 |
-| 10 | cartao-agente | S | grafo-tela | modelo, temperatura, effort, custo próprio e total, contexto máximo (selo >200k); sem coluna duplicada; suposições do Codex visíveis | D C4 P3 P5 P7 |
-| 11 | spans-spec | XS | finops-usavel | DEFINE, DESIGN e EVALS de spans (nomes conferidos em MLflow e OpenTelemetry GenAI) | spans |
-| 12 | spans-dados | S | spans-spec | árvore de spans redigida; tokens só em chamada de modelo; duração inferida marcada | spans |
-| 13 | painel-detalhe | S | cartao-agente | abas, linha do tempo, ao vivo com reconexão; pensamento vazio = Não registrado | E-HISTUI P8 B3 |
-| 14 | spans-tela | S | spans-dados, painel-detalhe | cascata, detalhe, filtro por tipo e erro, 30 visíveis, totais = soma | spans |
-| 15 | lista-30 | XS | finops-usavel | componente único 30 visíveis + Mais N itens, totais de todos, busca antes do corte, números à direita | B2 B3 B4 |
-| 16 | tabela-agentes | S | lista-30, exec-lista, juiz-ledger | colunas na ordem do HANDOFF; ler temperatura, effort e veredito | B1 B5 D |
-| 17 | grafico-tokens | S | finops-usavel | balão no hover, legenda liga/desliga, clique na barra filtra, custo antes de tokens, tabelas em abas | A C5 F6 |
-| 18 | arvore-estreita | XS | grafo-tela | árvore em lista abaixo de 900px | C6 |
-| 19 | acabamento | XS | painel-detalhe | 'Não registrado' uma vez no cabeçalho; cartões duplicados em ?run=29; escopo dos números na Ingestão; aviso de cost-state com os dois valores | C7 C9 C10 C11 C12 |
-| 20 | dados-reais | XS | juiz-sessoes, tabela-agentes, spans-tela | ingest + reconcile + API em 127.0.0.1 com dados reais, só local, nada no git | secao-4 |
+| # | Folha | Tam | Dep | Comportamentos | Bordas obrigatórias | Teste | O dono passa a ver |
+|---|---|---|---|---|---|---|---|
+| 01 | lig-orca | S | — | preâmbulo vira `spawn` coordenador->worker (regras 2.2) | U—; B: reler não duplica aresta e liga o antigo; V: coordenador sem sessão vira nó próprio, dois candidatos não ligam; D: worker começa após a meia-noite; S: preâmbulo sem id | unit derive + dourado | workers abaixo do supervisor |
+| 02 | lig-raiz | XS | 01 | lista só raízes; `/?run=` de filho abre o trace do pai com o filho marcado | U: os 6 casos; B: aresta nova tira o item antigo; V: lista vazia, ciclo de arestas; D—; S: coordenador não encontrado é raiz rotulada | unit + e2e | fim das execuções soltas |
+| 03 | lig-juiz-codex | S | 01 | sessão de juiz vira nó de juiz do supervisor; nunca na lista | U: id de juiz não abre sozinho; B: reclassifica sessão já ingerida; V: duas rodadas = dois nós; D: janela cruza o dia; S: sem chamador = grupo rotulado | unit + e2e | juízes em cima do supervisor |
+| 04 | lig-cvg-exec | S | 03 | executor do `cvg loop` vira worker de quem rodou; casa com o nó do ledger (um nó) | U—; B: idem; V: duas tarefas de nome parecido (sufixo `-2`); D: loop cruza o dia; S: sem chamada `cvg` não liga | unit + dourado completo | árvore completa da fábrica |
+| 05 | lig-ledgers | XS | 04 | ler ledgers de `agent-observatory` e `fabrica`, além do caixa-forte (só leitura) | U—; B: ids por repositório não se fundem; V: repo sem ledger; mesmo task_id em dois repos; D—; S: linha sem juiz não cria nó | unit fabrica | juízes dos outros projetos |
+| 06 | juiz-sessoes | S | 05 | aproveitar o branch; tokens, modelo, custo pela sessão casada; motivo próprio para "outra tarefa"; juiz entra na linha Juízes | U—; B: reler; V: sessão disputada; D: janela na virada; S: motivo do "não registrado" | os do branch + o do achado | custo e modelo dos juízes |
+| 07 | effort | XS | 01 | ler effort por chamada (Claude e Codex); coluna `usage.effort` | U—; B: preenche onde nulo sem duplicar; V: efforts mistos listados; D—; S: turno sem campo não herda | unit adapters | effort no cartão |
+| 08 | nomes | XS | 02 | nome legível (2.4), nome do bot | U—; B: recalcula antigos; V: pedido vazio; dois iguais levam hora; D: hora com ano se não for o atual; S: sem título | unit + e2e sem UUID no DOM | lista legível |
+| 09 | lista-busca | S | 08 | busca, filtros (fonte, projeto, com workers, com juiz, >200k, período), voltar/avançar | U: cada filtro com os 6 casos; B—; V: nada achado, projeto "Todos"; D: período na virada; S: sem data fica fora do período e é contado | e2e | achar e voltar a uma execução |
+| 10 | lista-30 | XS | 02 | componente 30 + "Mais N itens" em todas as listas; totais de tudo; busca antes do corte | U: item selecionado >30 abre o bloco; B—; V: 0, 30, 31; D—; S: total parcial marcado | e2e | nenhuma lista infinita |
+| 11 | cartao-completo | S | 06,07 | hover e cartão com tokens, custo, tempo, próprio e total; modelo, temperatura, effort, contexto, selo; preços conferidos na página oficial; suposições do Codex visíveis | U—; B—; V: sem filhos = 1 coluna e "sem workers"; D: duração cruza o dia; S: cada campo | e2e + pricing | todos os números no grafo |
+| 12 | grafo-zoom | XS | 02 | +, -, centralizar tudo por teclado | U: trocar `?run` reenquadra; B—; V: 1 nó e 100 nós; D—; S— | e2e | zoom |
+| 13 | e2e-verde | XS | 09 | corrigir as specs que falham (item `run-item`, rótulos), sem afrouxar asserção | as das specs; U,V nelas; B—; D: relógio fixo; S: E-PT | suíte inteira | e2e verde |
+| 14 | detalhe | S | 11 | abas: histórico, contexto, entradas, saídas, decisões; redigido | U: aba e run, 6 casos; B: origem apagada; V: sem eventos; D: datas completas na linha do tempo; S: pensamento vazio | e2e + vazamento | o que cada agente fez |
+| 15 | ao-vivo | XS | 14 | SSE com reconexão em lista, grafo e detalhe | U—; B—; V: primeira execução aparece; D: atravessa meia-noite; S: parado = "desconhecido" | e2e ao-vivo | tempo real |
+| 16 | spans-spec | XS | 07 | fechar os 2 achados do branch (effort em banco antigo; texto "inferida") | B: caso no E-SPAN-7; demais nas 17-18 | juiz no doc | — (documento) |
+| 17 | spans-dados | S | 16 | árvore de spans e rota (desenho do branch) | U: id 6 casos; B: preenche `call_id`; V: trace sem passos; D: duração cruza o dia; S: chamada sem usage | E-SPAN-1..7,10,11 | API |
+| 18 | spans-tela | S | 17,10 | cascata, detalhe, filtro tipo/erro, totais = soma | U: filtro na URL; B—; V: filtro sem resultado; D: eixo cruza o dia; S: sem barra | E-SPAN-8,9 | cascata |
+| 19 | tabela-api | XS | 06,07 | linhas por agente com todos os campos (status, papel, projeto curto, modelo, temperatura, effort, supervisor, nº workers, juiz/veredito, início, duração, tokens in/out/cache, custo próprio/total, contexto, fonte, branch/tarefa) | U: filtro 6 casos; B: antigo com nulos; V: projetos curtos iguais se distinguem; D: início por fuso; S: cada campo | unit: soma = total | — (dado) |
+| 20 | tabela-tela | S | 19,10 | tabela ordenável, colunas fixas, sem duplicata | U: ordenação inválida; B—; V: vazia; D: ano visível; S: "não registrado" uma vez no cabeçalho se a coluna inteira | e2e | tabela de agentes |
+| 21 | grafico-interativo | S | 10 | hover com série e total; clique no dia filtra; legenda liga/desliga; Y em 0; custo antes de tokens | U: dia na URL 6 casos; B—; V: todas as séries desligadas; D: dois "12/12" com ano; S: balde sem dado não é zero | e2e finops | gráficos interativos |
+| 22 | designer | S | 12,14,20 | restantes do HANDOFF C: abas, árvore em lista <900px, aresta por tarefa com tipo, ligação ativa sem depender de cor, cartões duplicados em `?run=29`, escopo na Ingestão, aviso de cost-state com os dois valores | U; V; S por item; B: run antigo sem duplicar; D— | e2e layout | acabamento |
+| 23 | dados-reais | XS | 18,20,21 | ingest + reconcile + conferência das 250 execuções (soltas, UUIDs, diferença de custo); só local | B: banco real antigo; V,D,S medidos | relatório só com contagens | números conferidos |
+| 24 | export-sanitizado | S | 23 | gerar agregados sanitizados (2.4) | U—; B; V: export vazio; projetos com apelido sem colisão; D: dia no fuso; S: nulo continua nulo | unit: segredo/caminho plantado ausente | arquivo conferível |
+| 25 | vercel-auth | S | 24 | versão somente-agregados com login; sem deploy | U: rota sem sessão = 401 em todos os casos; B—; V: sem dados; D: sessão expira; S: segredo ausente = fecha | e2e local | painel remoto pronto para o dono aprovar |
+| 26 | pr-main | XS | todas | PR `painel-v1` -> `main`, Outcome Brief; sem deploy | suíte, typecheck, build | checks | um PR |
