@@ -40,6 +40,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T14:25:12Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:02b25d817eba0603653665e77e9373be251370a5d019713b628fbbe7b3762611
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T14:41:17Z
+accepted_tier: 1
+accepted_attempt_id: 435b0cfc-31b6-41b2-bf7a-409771efbf9f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:02b25d817eba0603653665e77e9373be251370a5d019713b628fbbe7b3762611
+acceptance_record_digest: sha256:a2f73c73891c6b9506bb4be088248c2949292044c38d050284725e436e02c56c
 ---
 
 # Gráficos da FinOps: barras no tamanho real, faixa do dia, legenda, custo antes de tokens e dia sem dado
