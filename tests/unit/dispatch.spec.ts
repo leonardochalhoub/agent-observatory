@@ -89,3 +89,18 @@ test("juiz não é remetente nem destino de handoff do Orca", async () => {
   expect(db.raw.prepare("SELECT * FROM edge").all()).toEqual([]);
   db.close();
 });
+
+test("worker sem candidato único não ganha criador pela pasta-mãe do Orca", async () => {
+  const dir = tmp();
+  const claude = (name: string, cwd: string, rows: Record<string, unknown>[]) => writeLines(join(dir, "claude", "p", `${name}.jsonl`), rows.map((r) => ({ ...r, cwd })));
+  claude("mae", "/r/mae", [userRow("mae", at(0), "vai"), userRow("mae", at(200), "fim")]);
+  claude("sozinho", "/r/sozinho", [userRow("sozinho", at(100), brief("ctx_bb1"))]);
+  claude("disputado", "/r/disputado", [userRow("disputado", at(100), brief("ctx_bb2"))]);
+  for (const p of ["a", "b"]) claude(p, `/r/${p}`, [userRow(p, at(0), "vai"), ...tool(p, 90, `${p}-1`, ready("ctx_bb2"))]);
+  const cfg = config(dir);
+  const { db } = await ingest(cfg);
+  const child = (name: string) => ({ id: name, path: `/r/${name}`, parent: "mae", bot: null });
+  derive(db, loadConfig(cfg), { chats: {}, goneChats: [], worktrees: [{ id: "mae", path: "/r/mae", parent: null, bot: null }, child("sozinho"), child("disputado")] });
+  expect(db.raw.prepare("SELECT * FROM edge").all()).toEqual([]);
+  db.close();
+});

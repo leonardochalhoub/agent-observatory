@@ -19,10 +19,10 @@ const PREAMBLE = /^(You are working inside Orca|Please carry out this task from 
 /**
  * Worker da Orca → quem o abriu, pelo que ficou registrado (nenhum comando é lido): o `--dispatch-id` do preâmbulo
  * (primeira mensagem do worker) e uma linha `dispatchId=<id> … state=ready` no resultado de uma ferramenta chamada
- * pouco antes de ele nascer. Zero ou mais de uma sessão candidata: sem ligação.
+ * pouco antes de ele nascer. Zero ou mais de uma sessão candidata: sem ligação, por nenhuma outra via de pasta.
  */
 function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number> {
-  const linked = new Set<number>();
+  const workers = new Set<number>();
   const results = (db.raw.prepare(READY_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
   for (const m of db.raw.prepare(FIRST_USER).all() as any[]) {
     // só o preâmbulo, no começo da mensagem: transcript colado num pedido ou id citado na tarefa não contam
@@ -30,6 +30,8 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
     const id = PREAMBLE.test(preamble) && preamble.includes("You are a dispatched worker") ? preamble.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
     const child = byId.get(Number(m.run_id));
     if (!id || !child?.started_at || child.kind === "subagent" || isJudge(child)) continue;
+    // worker da Orca só liga pelo despacho: sem candidato único, nem a pasta-mãe adivinha um criador
+    workers.add(child.id);
     const born = Date.parse(child.started_at);
     const own = new RegExp(`(?<![\\w])dispatchId=${id}(?![0-9a-f])`);
     const parents = new Set<number>();
@@ -39,9 +41,8 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
     }
     if (parents.size !== 1) continue;
     edge(byId.get([...parents][0]!)!, child, "spawn", "dispatch", `${id}: \`state=ready\` no resultado de uma ferramenta e preâmbulo do worker`);
-    linked.add(child.id);
   }
-  return linked;
+  return workers;
 }
 
 /** Juiz não é worker nem participante: nenhuma ligação inferida ou por texto chega nele. */
