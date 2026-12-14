@@ -37,7 +37,7 @@ test("C-4 a aba Decisões mostra quem decidiu, o quê, o porquê e a fonte de ca
     await route.fulfill({
       json: {
         ...data,
-        decisoes: [{ quem: "Bruno", oque: "aprovou o passo", porque: "sem falha", fonte: "decisions.jsonl:12", cortada: false }],
+        decisoes: [{ tipo: "registrada", texto: "Bruno: aprovou o passo · porquê: sem falha", fonte: "decisions.jsonl:12", instante: null, cortada: false }],
       },
     });
   });
