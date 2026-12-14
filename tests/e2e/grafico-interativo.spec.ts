@@ -215,3 +215,47 @@ test("GI-2 na divisa entre dois dias e nas bordas do gráfico, o clique filtra o
   }
   expect(errados, "o clique filtra o dia do tooltip (sem tooltip, não filtra): as duas coisas saem da mesma fonte").toEqual([]);
 });
+
+test.describe("toque", () => {
+  test.use({ hasTouch: true });
+  test("GI-2 no toque (sem hover antes) o toque na faixa filtra o dia tocado, não o do toque anterior", async ({ page, start }) => {
+    const app = await start({});
+    const dias = ["06", "07", "08", "09", "10", "11", "12"];
+    await page.route(/\/api\/finops\?/, async (route) => {
+      const body = await (await route.fetch()).json();
+      body.buckets = dias.map((d) => balde(`2026-12-${d}`, 1, 0, 100, 1_000_000_000));
+      await route.fulfill({ json: body }).catch(() => {});
+    });
+    await openFinops(page, app);
+    await page.getByTestId("period-semana").click();
+    for (const i of [1, 4, 2]) {
+      const p = await faixa(page, CUSTO, i);
+      await page.touchscreen.tap(p.x, p.y);
+      await expect(page.getByTestId("period-from")).toHaveValue(`2026-12-${dias[i]}`);
+      await page.waitForTimeout(150);
+    }
+  });
+});
+
+test("GI-6 em período que cruza o ano, o dia sem execução continua DD/MM", async ({ page, start }) => {
+  const app = await start({});
+  await page.route(/\/api\/finops\?/, async (route) => {
+    const body = await (await route.fetch()).json();
+    body.range = { ...body.range, from: "2025-12-31", to: "2026-01-01" };
+    body.buckets = ["2025-12-31", "2026-01-01"].map(semExecucao);
+    await route.fulfill({ json: body }).catch(() => {});
+  });
+  await openFinops(page, app);
+  await page.getByTestId("period-semana").click();
+  await expect(section(page, CUSTO).locator("tbody th[scope='row']").first()).toHaveText("31/12/2025"); // o período é mesmo de dois anos
+  for (const title of [CUSTO, TOKENS]) {
+    await expect
+      .poll(async () => {
+        const p = await faixa(page, title, 0);
+        await page.mouse.move(0, 0);
+        await page.mouse.move(p.x, p.y);
+        return (await tip(page).count()) === 1 ? (await tip(page).innerText()).trim() : null;
+      })
+      .toBe("31/12 · nenhuma execução · US$ 0,00");
+  }
+});
