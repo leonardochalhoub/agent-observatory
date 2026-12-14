@@ -66,7 +66,9 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
     const seconds = [r.wall_s, r.duration_s].find((v) => typeof v === "number");
     const startedAt = instant(r.started_at) ?? (at && seconds !== undefined ? new Date(Date.parse(at) - seconds * 1000).toISOString() : null);
     const outcome = r.accepted === true ? "done" : r.verify === "fail" ? "failed" : null;
-    const span = { startedAt, endedAt: at, outcome } as const;
+    // o que a v1 gravava como início: só serve para desfazê-lo na releitura do banco v1
+    const v1StartedAt = at && typeof r.wall_s === "number" ? new Date(Date.parse(at) - r.wall_s * 1000).toISOString() : at;
+    const span = { startedAt, v1StartedAt, endedAt: at, outcome } as const;
     const judge = text(r.judge);
     const evidence = `factory/runs.jsonl linha ${ctx.line}`;
     const out: Row[] = [

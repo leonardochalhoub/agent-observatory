@@ -11,6 +11,7 @@ export type Row =
       externalId: string;
       project?: string;
       startedAt?: string | null;
+      v1StartedAt?: string | null;
       endedAt?: string | null;
       runKind?: "main" | "subagent" | "bot" | "fabrica_role";
       role?: string;

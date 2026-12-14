@@ -71,3 +71,25 @@ test("juiz-ledger: banco já ingerido ganha o julgamento e perde o início inven
   expect(judge("T-20261212-zero").startedAt).toBe(ts);
   next.close();
 });
+
+test("juiz-ledger: banco v1 relido troca o início derivado pelo started_at posterior", async () => {
+  const dir = tmp();
+  const repo = join(dir, "repo");
+  const row = { task_id: "T-20261212-tarde", executor: "claude", judge: "codex", verify: "UPHELD" };
+  // duas tentativas: a segunda sustentava o início v1 do supervisor (= fim), e o real dela é posterior ao da primeira
+  writeLines(join(repo, "factory", "runs.jsonl"), [
+    { ...row, ts: "2026-12-12T12:00:00.000Z", wall_s: 3600 },
+    { ...row, ts: "2026-12-12T12:00:00.000Z", wall_s: 7200, started_at: "2026-12-12T11:30:00.000Z" },
+  ]);
+  const { db, cfg, dbPath } = await ingest(config(dir, { factory_repos: [repo] }));
+  // o que a v1 gravava: ts - wall_s de cada linha; o supervisor fica com o menor
+  db.raw.exec("DROP TABLE judgment; UPDATE run SET started_at = '2026-12-12T10:00:00.000Z'; PRAGMA user_version = 1");
+  db.raw.exec("UPDATE run SET started_at = '2026-12-12T11:00:00.000Z' WHERE external_id IN ('fabrica:T-20261212-tarde:judge', 'fabrica:T-20261212-tarde:executor')");
+  db.close();
+  const next = openDb(dbPath);
+  await ingestAll(next, cfg);
+  const starts = listRuns(next).map((r) => [r.role, r.startedAt]).sort();
+  expect(starts.filter((s) => s[0] === "supervisor")).toEqual([["supervisor", "2026-12-12T11:00:00.000Z"]]);
+  expect(starts.filter((s) => s[0] === "judge")).toEqual([["judge", "2026-12-12T11:00:00.000Z"], ["judge", "2026-12-12T11:30:00.000Z"]]);
+  next.close();
+});

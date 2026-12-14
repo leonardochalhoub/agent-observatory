@@ -100,7 +100,6 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
     // reescrito ou movido: o que continua dizendo o mesmo mantém a hora da primeira leitura
     moveDecision: sql("UPDATE decision SET read_at = CASE WHEN who IS ? AND why IS ? THEN read_at ELSE ? END, who = ?, why = ?, src_path = ?, src_line = ? WHERE key = ?"),
     edge: sql("INSERT OR IGNORE INTO edge (from_id, to_id, kind, evidence, inferred, origin) VALUES (?, ?, ?, ?, ?, 'fabrica')"),
-    unstart: sql("UPDATE run SET started_at = NULL, start_path = NULL, start_line = NULL, start_read_at = NULL WHERE id = ?"),
     judgment: sql("INSERT OR REPLACE INTO judgment VALUES (?, ?, ?, ?, ?)"),
     cost: sql("INSERT OR REPLACE INTO cost_state VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"),
     // o fallback é da sessão: o arquivo pode ter sido movido desde que o gravou
@@ -125,11 +124,6 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
         if (row.outcome !== undefined) st.outcome.run(row.outcome, id, row.endedAt ?? null);
         const span = st.span.get(id);
         const { startedAt: from, endedAt: to } = row;
-        // a linha que sustentava um início inventado (= fim) é relida sem início: ele sai. Sem a linha, nada muda.
-        if (row.runKind === "fabrica_role" && from === null && to && span.started_at === to && span.start_path === path && Math.abs(span.start_line) === line) {
-          st.unstart.run(id);
-          span.started_at = null;
-        }
         if (from && (!span.started_at || from < span.started_at || (from === span.started_at && relocate(span.start_path, span.start_line, path))))
           st.start.run(from, path, line, readAt, id);
         if (to && (!span.ended_at || to > span.ended_at || (to === span.ended_at && relocate(span.end_path, span.end_line, path))))
@@ -343,6 +337,15 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
         offset = stat.size;
       } else {
         if (prev && !resume) markStale(db, path);
+        // banco v1 (cursor invalidado): o início que a própria linha derivava na v1 sai antes da releitura, e vale o mínimo de agora
+        if (prev && Number(prev.size) === -1) {
+          const unstart = prepare(db, `UPDATE run SET started_at = NULL, start_path = NULL, start_line = NULL, start_read_at = NULL
+            WHERE external_id = ? AND started_at = ? AND start_path = ?`);
+          let n = 0;
+          for (const { text } of completeLines(fd, 0))
+            for (const r of parse(text, ++n) ?? [])
+              if (r.kind === "run" && r.v1StartedAt && r.startedAt !== r.v1StartedAt) unstart.run(r.externalId, r.v1StartedAt, path);
+        }
         for (const { text, end } of completeLines(fd, offset)) {
           const readAt = now();
           line++;
