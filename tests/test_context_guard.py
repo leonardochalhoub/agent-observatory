@@ -154,6 +154,12 @@ class Hook(Base):
             self.assertIn("nada é bloqueado", out["additionalContext"], tool)
         self.assertNotIn("permissionDecision", self.hook(199999, tool="Agent", prev=150000))
 
+    def test_consecutive_calls_above_200k_all_warn(self):
+        for tool in ("Read", "Agent"):
+            out = self.hook(202000, tool=tool, prev=201000)
+            self.assertIn("HANDOFF", out["additionalContext"], tool)
+            self.assertNotIn("permissionDecision", out, tool)
+
 
 
 

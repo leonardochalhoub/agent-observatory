@@ -107,7 +107,8 @@ def hook(data):
 
     if event == "PreToolUse":
         previous = next((tokens for mid, tokens in history if mid is None or mid != last_id), None)
-        if previous is not None and previous >= WARN and previous // 10_000 == total // 10_000:
+        # a supressão por faixa de 10k vale só abaixo de 200k; acima, avisa em toda chamada
+        if previous is not None and previous >= WARN and total < BLOCK and previous // 10_000 == total // 10_000:
             return None
 
     # só aviso: nada é bloqueado, em nenhum caso
