@@ -2,7 +2,7 @@
 import "@xyflow/react/dist/style.css";
 import { ReactFlow } from "@xyflow/react";
 import { layoutGraph } from "@/lib/graph-layout";
-import type { RunSummary, runTree } from "@/server/metrics";
+import type { RunSummary, runTree, SessionData } from "@/server/metrics";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
 import { openable } from "./Runs";
@@ -14,6 +14,25 @@ const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === 
 // o cartão do juiz é mais alto que o vão entre camadas: sobe para não cobrir o supervisor
 const JUDGE_LIFT = 120;
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function Session({ s }: { s: SessionData }) {
+  if ("reason" in s)
+    return (
+      <>
+        <div>modelo, tokens, custo e effort: {NONE}</div>
+        <div>motivo: {s.reason}</div>
+      </>
+    );
+  return (
+    <>
+      <div>sessão: {s.inferred ? "inferida" : "identificada pela tarefa"}</div>
+      <div>modelo: {s.model ?? NONE}</div>
+      <div>tokens: {s.tokens === null ? NONE : s.tokens.toLocaleString("pt-BR")}</div>
+      <div>{cost(s)}</div>
+      <div>effort: {NONE}</div>
+    </>
+  );
+}
 
 export function Graph({ run }: { run: string }) {
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
@@ -45,8 +64,14 @@ export function Graph({ run }: { run: string }) {
                 <div data-testid="node" data-external-id={n.externalId} title={n.name}>
                   <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
                   <div style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{firstLine(n.name)}</div>
-                  <div>modelo: {n.model ?? NONE}</div>
-                  <div>{cost(n.own)}</div>
+                  {n.session ? (
+                    <Session s={n.session} />
+                  ) : (
+                    <>
+                      <div>modelo: {n.model ?? NONE}</div>
+                      <div>{cost(n.own)}</div>
+                    </>
+                  )}
                   {n.layer === 0 && (
                     <>
                       <div>veredito: {n.judgment?.verdict ?? NONE}</div>

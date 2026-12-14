@@ -4,6 +4,7 @@ import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } f
 import type { Db } from "./db";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
 import { redact } from "./redact";
+import { matchSessions, type Claim } from "./sessions";
 import type { Billing, Provider, Source, Tokens } from "./types";
 
 export interface Metric {
@@ -37,7 +38,13 @@ export interface RunSummary {
   originRemoved: boolean;
   /** só na execução de juiz com linha no ledger; campo ausente = null ("não registrado") */
   judgment: Judgment | null;
+  /** juiz e executor do ledger: a sessão casada, ou o motivo de não haver; nas demais execuções, null.
+   *  Só informa o cartão: as chamadas continuam contadas uma vez, na própria sessão. */
+  session: SessionData | null;
 }
+export type SessionData =
+  | { inferred: boolean; model: string | null; tokens: number | null; nanoUsd: number | null; missing: number }
+  | { reason: string };
 export interface Judgment {
   verdict: string | null;
   passes: number | null;
@@ -180,7 +187,35 @@ function judgments(db: Db): Map<number, Judgment> {
   );
 }
 
-function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number, Judgment>): RunSummary {
+function sessions(db: Db): Map<number, SessionData> {
+  const claims: Claim[] = rows(db, "SELECT * FROM run WHERE source = 'fabrica' AND role IN ('executor', 'judge')").map((r) => ({
+    id: r.id,
+    engine: r.name ?? "",
+    taskId: r.task_id,
+    repo: r.cwd ?? r.src_path?.replace(/\/factory\/runs\.jsonl$/, "") ?? null,
+    startedAt: r.started_at,
+    endedAt: r.ended_at,
+  }));
+  // sessão sem chamada de modelo (aberta e fechada) não disputa
+  const found = matchSessions(
+    claims,
+    rows(db, "SELECT * FROM run r WHERE source != 'fabrica' AND EXISTS (SELECT 1 FROM usage u WHERE u.run_id = r.id)").map((r) => ({
+      id: r.id, source: r.source, taskId: r.task_id, cwd: r.cwd, startedAt: r.started_at, endedAt: r.ended_at,
+    })),
+  );
+  return new Map(
+    [...found].map(([id, m]): [number, SessionData] => {
+      if ("reason" in m) return [id, m];
+      const own = calls(db, "run_id = ?", m.sessionId);
+      const { tokens, nanoUsd, missing } = metric(own);
+      const byModel = [...group(own, (c) => c.model)].filter((e) => e[0]).sort((a, b) => b[1].length - a[1].length);
+      const model = byModel[0]?.[0];
+      return [id, { inferred: m.inferred, model: model ? redact(model) : null, tokens: tokens.total, nanoUsd, missing }];
+    }),
+  );
+}
+
+function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number, Judgment>, matched: Map<number, SessionData>): RunSummary {
   const used = [...models.entries()].filter((e): e is [string, Call[]] => !!e[0]).sort((a, b) => b[1].length - a[1].length);
   const live = r.mtime && Math.abs(clock() - Number(r.mtime)) < 60_000;
   const [status, statusInferred]: [RunSummary["status"], boolean] = r.outcome
@@ -208,6 +243,7 @@ function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number,
     endedAt: r.ended_at,
     originRemoved: !!r.origin_removed,
     judgment: judged.get(r.id) ?? null,
+    session: matched.get(r.id) ?? null,
   };
 }
 
@@ -223,7 +259,8 @@ export function listRuns(db: Db, f: { project?: string } = {}): RunSummary[] {
     models.set(r.run_id, m.set(r.model, { length: r.n }));
   }
   const judged = judgments(db);
-  return runs.map((r) => summary(r, models.get(r.id) ?? new Map(), judged));
+  const matched = sessions(db);
+  return runs.map((r) => summary(r, models.get(r.id) ?? new Map(), judged, matched));
 }
 
 /** Total das execuções da lista (todas as chamadas, com ou sem instante). */
@@ -261,9 +298,10 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
     return metric([...reach].flatMap((x) => byRun.get(x) ?? []), spans);
   };
   const judged = judgments(db);
+  const matched = sessions(db);
   const nodes = runs.map((r) => {
     const own = byRun.get(r.id) ?? [];
-    return { ...summary(r, group(own, (c) => c.model), judged), own: metric(own, spans), subtree: subtree(r.id), hasChildren: children.has(r.id) };
+    return { ...summary(r, group(own, (c) => c.model), judged, matched), own: metric(own, spans), subtree: subtree(r.id), hasChildren: children.has(r.id) };
   });
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
   const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);
@@ -305,7 +343,7 @@ export function runDetail(db: Db, runId: number): { run: RunSummary; events: Eve
     taskId: d.task_id,
   }));
   const byModel = [...models].map(([model, list]) => ({ model: model ?? "sem modelo", metric: metric(list) }));
-  return { run: summary(r, models, judgments(db)), events, decisions, byModel };
+  return { run: summary(r, models, judgments(db), sessions(db)), events, decisions, byModel };
 }
 
 /**
