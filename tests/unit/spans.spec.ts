@@ -2,6 +2,7 @@
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { openDb } from "../../src/server/db";
+import { runTree } from "../../src/server/metrics";
 import { runSpans } from "../../src/server/spans";
 import { tmp } from "./helpers";
 
@@ -52,6 +53,13 @@ describe("passos", () => {
     ]);
   });
 
+
+  test("o evento anterior é o de maior instante, mesmo gravado fora de ordem e a árvore já calculado", () => {
+    const db = scene();
+    db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins) VALUES ('claude-code','m9',1,?,'anthropic','claude-x',1,1,'x',1,'x','{}')").run(at(45));
+    const [call] = runSpans(db, 1, runTree(db, 1)).filter((s) => s.kind === "modelo");
+    expect(call!.durationMs).toBe(5000); // at(40); at(49) e at(50) vieram depois
+  });
 
   test("agentes indentados sob o pai, ferramentas por ts, duração e status só com prova", () => {
     const got = runSpans(scene(), 1).map((s) => [s.depth, s.kind, s.name, s.durationMs, s.status]);
