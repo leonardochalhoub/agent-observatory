@@ -136,8 +136,6 @@ Quero saber qual é o agente do worker; se for SQL Specialist, deve aparecer. N�
 - worker: Hermes | agentspec:python:python-developer
 - juiz: Argos | agentspec:python:code-reviewer
 
----
-
 ## Success Criteria
 
 Checkout limpo não tem build: o eval roda `npm run build` antes de qualquer teste. Cada arquivo de teste novo tem comando próprio, para que a ausência dele faça o eval falhar.
