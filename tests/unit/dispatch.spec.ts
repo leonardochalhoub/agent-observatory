@@ -60,6 +60,9 @@ async function scene() {
   const says = (s: number, text: string) => ({ type: "response_item", timestamp: at(s), payload: { type: "message", role: "user", content: [{ text }] } });
   codex("w-codex", "/r/w", BORN, [says(BORN, "# AGENTS.md instructions for /r/w"), says(BORN, "<environment_context>\n</environment_context>"), says(BORN + 1, brief("ctx_aa5"))]);
   claude("chamador-codex", [userRow("chamador-codex", at(0), "vai"), ...tool("chamador-codex", 90, "cc1", ready("ctx_aa5"))]);
+  // no Claude não há contexto injetado: preâmbulo na segunda mensagem é texto encaminhado
+  claude("encaminhado", [userRow("encaminhado", at(BORN), "# AGENTS.md instructions for /r"), userRow("encaminhado", at(BORN + 1), brief("ctx_aa6"))]);
+  claude("chamador-enc", [userRow("chamador-enc", at(0), "vai"), ...tool("chamador-enc", 90, "ce1", ready("ctx_aa6"))]);
   claude("w-do-juiz", [userRow("w-do-juiz", at(BORN), brief("ctx_aa4"))]);
   return (await ingest(config(dir, { codex_roots: [join(dir, "codex")] }))).db;
 }
@@ -74,7 +77,7 @@ describe("workers no grafo de quem chamou", () => {
     expect(tree.edges.map((e) => [e.kind, e.inferred])).toEqual([["spawn", false]]);
     const open = [...runs.values()].filter(openable).map((r) => r.externalId);
     for (const c of CASES) expect(open.includes(`w-${c.name}`), c.name).toBe(!c.linked);
-    expect(open).toEqual(expect.arrayContaining(["colado", "natarefa", "w-do-juiz"]));
+    expect(open).toEqual(expect.arrayContaining(["colado", "natarefa", "w-do-juiz", "encaminhado"]));
     for (const judge of ["juiz-filho", "juiz-pai"]) expect(open).not.toContain(judge);
     db.close();
   });
