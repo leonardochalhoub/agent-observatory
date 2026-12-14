@@ -124,10 +124,10 @@ function proveByLoop(judge: Run, verdict: string, results: Result[], byId: Map<n
   const outside = results.filter((r) => !`${byId.get(Number(r.run_id))!.cwd ?? ""}/`.startsWith(`${path}/`));
   const covers = (r: Result) => !!r.called && r.called <= from && r.returned > to;
   const names = new RegExp(START + name + END, "u");
-  const loopLine = new RegExp(String.raw`^(?:isolation: worktree |worktree KEPT for inspection: |  git -C .+ worktree remove --force )${literal(path)}${END}`, "mu");
+  const loopLine = new RegExp(String.raw`^(?:isolation: worktree |worktree KEPT for inspection: |  git -C .+ worktree remove --force )${literal(path)}(?=[ \t\r]|$)`, "mu");
   const task = dir.match(/T-\d{8}-[\p{L}\p{N}_-]+/u)?.[0];
   const taskName = task ? new RegExp(START + literal(task) + END, "u") : undefined;
-  const mark = new RegExp(`CHECK_VERIFY=${verdict}${END}|TASK_LOOP=`, "u");
+  const mark = new RegExp(`${START}(?:CHECK_VERIFY=${verdict}${END}|TASK_LOOP=)`, "u");
   const proofs: { match: (r: Result) => boolean; evidence: string; inferred: boolean }[] = [
     { match: (r) => covers(r) && names.test(r.body), evidence: "pasta do worktree do juiz no resultado da ferramenta que cobriu a execução dele", inferred: false },
     { match: (r) => r.returned > from && loopLine.test(r.body), evidence: "linha do `cvg loop` sobre a pasta do juiz num resultado de ferramenta; chamada não provada", inferred: true },

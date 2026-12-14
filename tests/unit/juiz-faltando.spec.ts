@@ -32,6 +32,10 @@ const CASES: Record<string, { seen: Seen[]; from?: string; inferred?: boolean; c
   homonima: { seen: [["homonimo", 50, 130, wt("homonima")]], from: "homonimo", inferred: false }, // mesma pasta em outro lugar
   com_espaco: { cwd: "/tmp/meu projeto/cvg-wt-T-20261231-com_espaco.AbC123", seen: [["s", 200, 201, "isolation: worktree /tmp/meu projeto/cvg-wt-T-20261231-com_espaco.AbC123 (branch b)"]], from: "s", inferred: true },
   outro_lugar: { seen: [["t", 200, 201, "isolation: worktree /tmp/outro/cvg-wt-T-20261231-outro_lugar.AbC123 (branch b)"]] },
+  marca_prefixada: { seen: [["u", 50, 130, "T-20261231-marca_prefixada PREV_CHECK_VERIFY=UPHELD LAST_TASK_LOOP=SETTLED"]] },
+  linha_backup: { seen: [["v", 200, 201, `${loop("linha_backup").split(" (")[0]}.backup`]] },
+  linha_subpasta: { seen: [["w", 200, 201, `worktree KEPT for inspection: ${wt("linha_subpasta")}/sub`]] },
+  linha_no_fim: { seen: [["y", 200, 201, `  git -C /r worktree remove --force ${wt("linha_no_fim")}\r\nok`]], from: "y", inferred: true },
   // fora de cvg-wt e de cvg-judge: o pedido do verificador basta, e o parecer impresso liga
   fora: { cwd: "/home/fake/repo", seen: [["p", 50, 130, "reasoning    motivo fora\nCHECK_VERIFY=UPHELD"]], why: "motivo fora", from: "p", inferred: false },
 };
