@@ -23,6 +23,7 @@ export function Runs() {
   const found = runs.filter(
     (r) => (!onlyWorkers || r.workers > 0) && (!query || [r.label, r.repo, r.branch, r.taskId].some((v) => v && fold(v).includes(query))),
   );
+  const filtering = !!query || onlyWorkers;
   const items = (list: ListedRun[]) => (
     <ul>
       {list.map((r) => (
@@ -45,10 +46,10 @@ export function Runs() {
           <input type="checkbox" checked={onlyWorkers} onChange={(e) => setOnlyWorkers(e.target.checked)} /> Só com workers
         </label>
         <span className="muted" data-testid="run-count">
-          {`${query || onlyWorkers ? `${found.length} de ` : ""}${runs.length} execuções`}
+          {`${filtering ? `${found.length} de ` : ""}${runs.length} execuções`}
         </span>
       </div>
-      {found.length === 0 && <p>{runs.length === 0 ? "Nenhuma execução registrada." : "Nenhuma execução com esse filtro."}</p>}
+      {found.length === 0 && <p>{filtering ? "Nenhuma execução com esse filtro." : "Nenhuma execução registrada."}</p>}
       {items(found.slice(0, 30))}
       {found.length > 30 && (
         <details>

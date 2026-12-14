@@ -77,4 +77,7 @@ test("sem execução: campos e contagem continuam", async ({ page, start }) => {
   await expect(page.getByTestId("run-count")).toHaveText("0 execuções");
   await expect(page.getByLabel("Só com workers")).toBeVisible();
   await expect(page.getByText("Nenhuma execução registrada.")).toBeVisible();
+  await page.getByLabel("Só com workers").check();
+  await expect(page.getByText("Nenhuma execução com esse filtro.")).toBeVisible();
+  await expect(page.getByTestId("run-count")).toHaveText("0 de 0 execuções");
 });
