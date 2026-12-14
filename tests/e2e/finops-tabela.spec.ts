@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openFinops, test } from "./app";
+import { expect, openFinops, setRange, test } from "./app";
 
 // Tabelas e totais da FinOps seguem a regra do tooltip (grafico-faixa-r2): sem execução, zero, nulo,
 // parcial e tudo nulo. O tooltip já tem os seus testes (TB-1 a TB-4 em grafico-interativo.spec.ts).
@@ -37,7 +37,7 @@ const CASOS = [
     nome: "sem execução",
     metric: balde({ calls: 0, nanoUsd: null, missing: 0, input: null, output: null, write: null, read: null }),
     tabelaCusto: SEM_EXECUCAO,
-    tabelaTokens: SEM_EXECUCAO,
+    tabelaTokens: "nenhuma execução · 0 tokens",
     total: SEM_EXECUCAO,
     dl: null,
   },
@@ -126,3 +126,25 @@ for (const caso of CASOS) {
     }
   });
 }
+
+// Fixture: bill-login tem cost-state 0,013 contra 0,012 calculado, 1100+1000 tokens contra 1000+1000 (2026-12-09).
+test("CR-1 o aviso diz sentido, número e fonte; 'ver a fonte' lista a execução com as duas linhas", async ({ page, start }) => {
+  const app = await start({});
+  await openFinops(page, app);
+  await setRange(page, "2026-12-09", "2026-12-09");
+  await expect(page.locator("ul.quality")).toContainText(
+    "O cost-state do Claude Code registra +US$ 0,001 (100 tokens) a mais em 1 execução, sem registro nos arquivos locais. O total acima conta só o que tem fonte.",
+  );
+  await page.getByRole("button", { name: "ver a fonte" }).click();
+  const linha = page.getByTestId("cost-state-row").filter({ hasText: "bill-login.jsonl:" });
+  await expect(linha).toHaveCount(1);
+  await expect(linha).toContainText("bill-login.jsonl:");
+});
+
+test("CR-2 sem diferença no período, a linha do aviso some", async ({ page, start }) => {
+  const app = await start({});
+  await openFinops(page, app);
+  await setRange(page, "2026-12-10", "2026-12-10");
+  await expect(page.locator("ul.quality")).not.toContainText("cost-state");
+  await expect(page.getByRole("button", { name: "ver a fonte" })).toHaveCount(0);
+});
