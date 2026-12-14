@@ -43,6 +43,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T14:36:11Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:1bc69492a7ed0453986d11aee761f4af4a93051a26ba09d1cb000b535665d1b8
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T15:04:27Z
+accepted_tier: 1
+accepted_attempt_id: 1a2f47f3-a498-42d7-a9b1-5b1bf9939b16
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:1bc69492a7ed0453986d11aee761f4af4a93051a26ba09d1cb000b535665d1b8
+acceptance_record_digest: sha256:4aea0a79c3247b383d1096521a22b59d239a2bf7489ad549f5186acdfaed317d
 ---
 
 # "Temperatura do modelo no cartão e no Detalhe, com fonte"
