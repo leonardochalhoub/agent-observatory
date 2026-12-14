@@ -88,8 +88,11 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
     end: sql("UPDATE run SET ended_at = ?, end_path = ?, end_line = ?, end_read_at = ? WHERE id = ?"),
     findUsage: sql("SELECT * FROM usage WHERE source = ? AND message_id = ?"),
     perCall: sql("SELECT 1 FROM usage WHERE run_id = ? AND source = ? AND message_id NOT LIKE 'count:%'"),
-    newUsage: sql(`INSERT INTO usage (source, message_id, run_id, provider, src_path, src_line, read_at, origins, ${FIELDS.join(", ")})
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${FIELDS.map(() => "?").join(", ")})`),
+    newUsage: sql(`INSERT INTO usage (source, message_id, run_id, provider, src_path, src_line, read_at, origins, request_id, purpose, ${FIELDS.join(", ")})
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${FIELDS.map(() => "?").join(", ")})`),
+    // a mesma chamada no transcript (purpose NULL) e no registro (purpose preenchido), no mesmo run
+    transcriptCall: sql("SELECT 1 FROM usage WHERE run_id = ? AND request_id = ? AND purpose IS NULL"),
+    dropRecordCall: sql("DELETE FROM usage WHERE run_id = ? AND request_id = ? AND purpose IS NOT NULL"),
     setUsage: sql(`UPDATE usage SET src_path = ?, src_line = ?, read_at = ?, origins = ?, ${FIELDS.map((f) => `${f} = ?`).join(", ")} WHERE id = ?`),
     event: sql(`INSERT OR IGNORE INTO event (run_id, ts, type, name, body, truncated, ref, error, src_path, src_line, read_at, key, mark)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
@@ -137,13 +140,18 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
         const id = run(row.runExternalId);
         // sessão com registro por chamada não usa o acumulado, venha ele de que arquivo vier
         if (row.callId.startsWith("count:") && st.perCall.get(id, source)) break;
+        const old = st.findUsage.get(source, row.callId);
+        // chamada nova que já existe no run por requestId: o registro cede ao transcript; o transcript apaga a linha do registro
+        if (!old && row.requestId) {
+          if (row.purpose == null) st.dropRecordCall.run(id, row.requestId);
+          else if (st.transcriptCall.get(id, row.requestId)) break;
+        }
         const t = row.tokens;
         const next: Record<(typeof FIELDS)[number], string | number | null> = {
           ts: row.at, model: opt(row.model), speed: opt(row.speed), geo: opt(row.geo), input: t.input, output: t.output,
           cache_write_short: t.cacheWriteShort, cache_write_long: t.cacheWriteLong, cache_read: t.cacheRead, reasoning: t.reasoning,
         };
         const here: Origin = [redact(path), line, readAt];
-        const old = st.findUsage.get(source, row.callId);
         const origins: Record<string, Origin> = old ? JSON.parse(old.origins) : {};
         const value = old ?? { ...next };
         let grew = !old;
@@ -165,7 +173,7 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
         if (old) {
           if (json !== old.origins) st.setUsage.run(main[0], main[1], grew ? readAt : old.read_at, json, ...values, old.id);
         } else {
-          st.newUsage.run(source, row.callId, id, row.provider, main[0], main[1], readAt, json, ...values);
+          st.newUsage.run(source, row.callId, id, row.provider, main[0], main[1], readAt, json, opt(row.requestId), opt(row.purpose), ...values);
           report.inserted++;
         }
         changed.add(id);
