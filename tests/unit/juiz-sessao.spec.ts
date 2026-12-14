@@ -74,3 +74,23 @@ test("medidor do folha.py (campo task) é lido", async () => {
   expect(listRuns(db).map((r) => r.taskId)).toContain("folha-x");
   db.close();
 });
+
+test("o medidor do próprio painel leva o nome do projeto; repositório sem package.json segue pela pasta", async () => {
+  const run = async (files: Record<string, unknown>) => {
+    const repo = join(tmp(), "copia");
+    writeLines(join(repo, "factory", "runs.jsonl"), [{ task: "folha-y" }]);
+    for (const [name, body] of Object.entries(files)) writeLines(join(repo, name), [body]);
+    const before = process.cwd();
+    process.chdir(repo);
+    try {
+      const { db } = await ingest(config(tmp(), { factory_repos: ["."] }));
+      const projects = [...new Set(listRuns(db).map((r) => r.project))];
+      db.close();
+      return projects;
+    } finally {
+      process.chdir(before);
+    }
+  };
+  expect(await run({ "package.json": { name: "agent-observatory" } })).toEqual(["agent-observatory"]);
+  expect(await run({})).toEqual(["copia"]);
+});
