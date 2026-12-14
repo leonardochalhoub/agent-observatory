@@ -1,11 +1,12 @@
 "use client";
 import type { Metric } from "@/server/metrics";
 import type { Span, SpanDetail } from "@/server/spans";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Capped } from "./Capped";
 import { useJson } from "./data";
 import { duration, usd } from "./format";
 
+const INDENT = 1.5; // rem por nível
 const tokens = (n: number | null) => (n === null ? "tokens não registrados" : `${n.toLocaleString("pt-BR")} tokens`);
 const cost = (nano: number | null, missing = 0) => (nano === null ? "custo não registrado" : usd(nano, missing));
 
@@ -13,6 +14,42 @@ function text(s: Span) {
   const time = s.durationMs === null ? "duração não registrada" : `${duration(s.durationMs)}${s.inferred ? " (inferida)" : ""}`;
   const tail = s.kind === "modelo" ? `${tokens(s.tokens ?? null)} · ${cost(s.nanoUsd ?? null)}` : (s.status ?? "status não registrado");
   return `${s.kind}: ${s.name} · ${time} · ${tail}`;
+}
+
+/** Posição em % de cada passo na janela de todos os que têm início e duração. */
+export function timeBars(spans: Span[]) {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const s of spans) {
+    if (s.startMs === null || s.durationMs === null) continue;
+    min = Math.min(min, s.startMs);
+    max = Math.max(max, s.startMs + s.durationMs);
+  }
+  const total = max - min;
+  const pct = (ms: number) => (total > 0 ? (ms / total) * 100 : 0);
+  return (s: Span) => (s.startMs === null || s.durationMs === null ? null : { left: pct(s.startMs - min), width: pct(s.durationMs) });
+}
+
+function Track({ span, bar }: { span: Span; bar: { left: number; width: number } }) {
+  const color = span.status === "erro" ? "var(--bad)" : "var(--accent)";
+  return (
+    // margem negativa desfaz o recuo do li: o mesmo eixo em todos os níveis
+    <div data-testid="span-track" aria-hidden="true" style={{ position: "relative", height: 8, margin: `2px 0 4px -${span.depth * INDENT}rem`, background: "var(--panel)" }}>
+      <div
+        data-testid="span-bar"
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: `min(${bar.left}%, calc(100% - 2px))`,
+          width: `${bar.width}%`,
+          minWidth: 2,
+          // inferida é listrada; erro muda a cor
+          background: span.inferred ? `repeating-linear-gradient(135deg, ${color} 0 3px, transparent 3px 5px)` : color,
+        }}
+      />
+    </div>
+  );
 }
 
 function Detail({ run, passo }: { run: string; passo: string }) {
@@ -37,7 +74,7 @@ function Detail({ run, passo }: { run: string; passo: string }) {
   ));
 }
 
-function ToolDetail({ run, passo }: { run: string; passo: string }) {
+function ToolDetail({ run, passo, children }: { run: string; passo: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -45,19 +82,30 @@ function ToolDetail({ run, passo }: { run: string; passo: string }) {
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         Detalhe
       </button>
+      {children}
       {open && <Detail run={run} passo={passo} />}
     </>
   );
 }
 
-const list = (run: string) => (spans: Span[]) => (
+const list = (run: string, barOf: ReturnType<typeof timeBars>) => (spans: Span[]) => (
   <ul>
-    {spans.map((s) => (
-      <li key={s.id} data-testid="span" data-span-id={s.id} data-depth={s.depth} style={{ marginLeft: `${s.depth * 1.5}rem` }}>
-        {text(s)}
-        {s.kind === "ferramenta" && <ToolDetail run={run} passo={s.id} />}
-      </li>
-    ))}
+    {spans.map((s) => {
+      const bar = barOf(s);
+      const track = bar && <Track span={s} bar={bar} />;
+      return (
+        <li key={s.id} data-testid="span" data-span-id={s.id} data-depth={s.depth} style={{ marginLeft: `${s.depth * INDENT}rem` }}>
+          {text(s)}
+          {s.kind === "ferramenta" ? (
+            <ToolDetail run={run} passo={s.id}>
+              {track}
+            </ToolDetail>
+          ) : (
+            track
+          )}
+        </li>
+      );
+    })}
   </ul>
 );
 
@@ -99,7 +147,7 @@ export function Spans({ run }: { run: string }) {
           <input type="checkbox" checked={errorsOnly} onChange={(e) => setErrorsOnly(e.target.checked)} /> Só erros
         </label>
       </p>
-      {shown.length ? <Capped items={shown} render={list(run)} /> : <p>Nenhum passo com este filtro.</p>}
+      {shown.length ? <Capped items={shown} render={list(run, timeBars(data.spans))} /> : <p>Nenhum passo com este filtro.</p>}
     </section>
   );
 }
