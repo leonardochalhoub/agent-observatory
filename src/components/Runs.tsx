@@ -27,7 +27,7 @@ export function Runs() {
   const items = (list: ListedRun[]) => (
     <ul>
       {list.map((r) => (
-        <li key={r.id} data-testid="run-item">
+        <li key={r.id} data-testid="run-item" data-run-id={r.id}>
           <a href={`/?run=${r.id}`}>{r.label}</a> · {r.repo} · {SOURCE[r.source]} · {dateTime(r.startedAt)}
           {r.workers > 0 && <span className="badge">{plural(r.workers, "worker", "workers")}</span>}
           {r.judges > 0 && <span className="badge">{plural(r.judges, "juiz", "juízes")}</span>}
@@ -50,13 +50,15 @@ export function Runs() {
         </span>
       </div>
       {found.length === 0 && <p>{filtering ? "Nenhuma execução com esse filtro." : "Nenhuma execução registrada."}</p>}
-      {items(found.slice(0, 30))}
-      {found.length > 30 && (
-        <details>
-          <summary>Mais {found.length - 30} itens</summary>
-          {items(found.slice(30))}
-        </details>
-      )}
+      <div data-testid="run-list">
+        {items(found.slice(0, 30))}
+        {found.length > 30 && (
+          <details>
+            <summary>Mais {found.length - 30} itens</summary>
+            {items(found.slice(30))}
+          </details>
+        )}
+      </div>
     </>
   );
 }
