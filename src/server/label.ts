@@ -22,7 +22,8 @@ const spoken = (text: string) =>
     .map((l) => l.trim())
     // o cabeçalho que o Codex injeta antes das instruções também não é pedido
     .filter((l) => !/^([<=\u0000]|# AGENTS\.md instructions)/.test(l))
-    .map((l) => l.replaceAll(GONE, "").replace(/\s+/g, " ").replace(/^#+\s*/, ""))
+    // só os espaços em volta do bloco que saiu se juntam; o resto do pedido fica como foi escrito
+    .map((l) => l.replace(/[ \t]*(\u0000[ \t]*)+/g, " ").trim().replace(/^#+\s*/, ""))
     .filter(Boolean);
 
 const usable = (s: string | null | undefined) => {

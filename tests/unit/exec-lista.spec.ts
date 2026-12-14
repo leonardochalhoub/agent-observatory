@@ -20,6 +20,7 @@ test("nome: dado > título > 1ª linha do pedido > papel · projeto · hora; UUI
   expect(labelOf(base, "Corrigir <context>interno</context> o grafo", "p")).toBe("Corrigir o grafo");
   expect(labelOf(base, "<environment_context>x</environment_context>\nYou are working inside Orca.\nInstruções", "p")).toBe("sessão · p · 23:30");
   expect(labelOf(base, "<Box>\n<Box />\nTexto interno\n</Box>\nPedido real", "p")).toBe("Pedido real");
+  expect(labelOf(base, 'Trocar "a  b" por "a b"', "p")).toBe('Trocar "a  b" por "a b"');
   // sem nada: hora de São Paulo
   expect(labelOf(base, null, "p")).toBe("sessão · p · 23:30");
   expect(labelOf({ ...base, role: "Manager", startedAt: null }, "  ", "p")).toBe("Manager · p");
