@@ -27,7 +27,7 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 | R15 | Sem coluna duplicada sem filhos | FEITO no cartão (#7); detalhe e tabela NÃO existem | 11, 14, 20 |
 | R16 | Spans: cascata, detalhe, filtro tipo/erro, totais = soma | BRANCH `spans-spec` (só documentos) | 16-18 |
 | R17 | Tabela de agentes completa | NÃO | 19, 20 |
-| R18 | Máx. 30 linhas visíveis em qualquer lista, totais sobre tudo | PARCIAL (#4): só a lista de execuções | 10 |
+| R18 | Máx. 30 linhas visíveis em qualquer lista, totais sobre tudo, números à direita | PARCIAL (#4): só a lista de execuções | 10 |
 | R19 | FinOps: dia/semana/mês/6 meses, De/Até, projeto em lista aplicado na hora, Atualizar com hora, sem automático, "ver a fonte" | FEITO (#3) | 13 (regressão), 21 |
 | R20 | Gráficos: hover, clique no dia filtra, legenda liga/desliga, Y em 0 | PARCIAL (#3): só Y em 0 | 21 |
 | R21 | Evals de fidedignidade, datas e horas | PARCIAL: `tests/unit` (pricing, period, dados), direto e #3 | cada folha, 23 |
