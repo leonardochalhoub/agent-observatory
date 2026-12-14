@@ -11,22 +11,35 @@ const SHELL_CALLS = `SELECT tc.run_id, tc.ts AS called, tc.body, tr.ts AS return
   LEFT JOIN event tr ON tr.ref = tc.ref AND tr.run_id = tc.run_id AND tr.type = 'tool_result'
   WHERE tc.type = 'tool_call' AND tc.body LIKE ? ORDER BY tc.ts`;
 
+// `orca`, `"${ORCA_CLI_COMMAND:-orca}"` ou `$O` no começo de um comando: `grep 'orchestration dispatch'` não conta
+const DISPATCHES = /(^|[;&|(])\s*("?\$\{ORCA_CLI_COMMAND:-orca\}"?|"?\$\{?O\}?"?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)\b/m;
+
+const commandOf = (body: string): string => {
+  try {
+    return String(JSON.parse(body).command ?? "");
+  } catch {
+    return ""; // corpo cortado
+  }
+};
+
 /**
  * Worker da Orca → quem o abriu: o `--dispatch-id` do preâmbulo (primeira mensagem do worker) é o mesmo
  * `dispatchId` da resposta de `orchestration worker-start`/`dispatch`. Sem os dois lados, não há ligação.
  */
 function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number> {
   const linked = new Set<number>();
-  const calls = (db.raw.prepare(SHELL_CALLS).all("%orchestration%") as any[]).filter((c) => /orchestration\s+(worker-start|dispatch)\b/.test(c.body));
+  const calls = (db.raw.prepare(SHELL_CALLS).all("%orchestration%") as any[]).filter((c) => DISPATCHES.test(commandOf(c.body)));
   for (const m of db.raw.prepare(FIRST_USER).all() as any[]) {
     const body = String(m.body);
     const id = body.includes("You are a dispatched worker") ? body.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
     const child = byId.get(Number(m.run_id));
     if (!id || !child?.started_at || child.kind === "subagent") continue;
-    const born = Date.parse(child.started_at) + 5_000;
+    const born = Date.parse(child.started_at);
     // chamada anterior ao nascimento do worker: quem só leu ou citou o id depois não conta
-    const call = calls.find((c) => c.run_id !== child.id && c.called && Date.parse(c.called) <= born && new RegExp(`${id}(?![0-9a-f])`).test(String(c.output)));
-    if (!call) continue;
+    const answer = new RegExp(`dispatch_?[Ii]d["=:\\s\\\\]+${id}(?![0-9a-f])`);
+    const found = calls.filter((c) => c.run_id !== child.id && c.called && Date.parse(c.called) <= born && answer.test(String(c.output)));
+    const [call] = found;
+    if (!call || new Set(found.map((c) => c.run_id)).size !== 1) continue;
     edge(byId.get(Number(call.run_id))!, child, "spawn", "dispatch", `${id}: resposta de \`orchestration\` e preâmbulo do worker`);
     linked.add(child.id);
   }
@@ -45,12 +58,7 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
   const judges = [...byId.values()].filter((r) => r.source === "codex" && /\/cvg-judge-[^/]*$/.test(r.cwd ?? ""));
   if (!judges.length) return;
   const calls = (db.raw.prepare(SHELL_CALLS).all("%cvg%") as any[]).flatMap((c) => {
-    let command = "";
-    try {
-      command = String(JSON.parse(c.body).command ?? "");
-    } catch {
-      /* corpo cortado */
-    }
+    const command = commandOf(c.body);
     return c.called && RUNS_JUDGE.test(command) ? [{ ...c, command }] : [];
   });
   const prompts = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'user'");
@@ -63,8 +71,8 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
     const names = (c: any) => !!task && new RegExp(`${task}(?![a-z0-9-])`).test(c.command);
     const during = calls.filter((c) => c.returned && startedDuring(judge.started_at, c.called, c.returned));
     let found = during.some(names) ? during.filter(names) : during;
-    // em segundo plano a ferramenta volta na hora: vale a última chamada anterior que cita a tarefa
-    if (!found.length) found = calls.filter((c) => names(c) && Date.parse(c.called) <= at && at - Date.parse(c.called) <= BACKGROUND_MS).slice(-1);
+    // em segundo plano a ferramenta volta na hora: valem as chamadas anteriores que citam a tarefa
+    if (!found.length) found = calls.filter((c) => names(c) && Date.parse(c.called) <= at && at - Date.parse(c.called) <= BACKGROUND_MS);
     if (new Set(found.map((c) => c.run_id)).size !== 1) continue;
     edge(byId.get(Number(found[0].run_id))!, judge, "participated", "juiz", "`cvg loop`/`verify` e pasta cvg-judge-*: mesma tarefa ou horário; ligação inferida", true);
   }

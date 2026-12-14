@@ -28,6 +28,13 @@ async function scene() {
       { type: "session_meta", timestamp: at(s), payload: { session_id: id, cwd: `/tmp/cvg-judge-${id}` } },
       { type: "response_item", timestamp: at(s + 1), payload: { type: "message", role: "user", content: [{ text: `for task ${task}.` }] } },
     ]);
+  // leu o id antes do worker nascer, e chamada depois do nascimento: nenhuma é prova
+  claude("curioso", [userRow("curioso", at(0), "veja"), ...bash("curioso", 1, "t4", "grep 'orchestration dispatch' log", "dispatchId=ctx_ccc")]);
+  claude("tarde", [userRow("tarde", at(0), "vai"), ...bash("tarde", 12, "t5", "orca orchestration worker-start", "dispatchId=ctx_ccc")]);
+  claude("w3", [userRow("w3", at(10), brief("ctx_ccc"))]);
+  // duas sessões verificam a mesma tarefa em segundo plano: juiz ambíguo não liga
+  for (const n of ["bg1", "bg2"]) claude(n, [userRow(n, at(4000), "vai"), ...bash(n, 4001, `t-${n}`, "cvg loop --issue T-20261213-dupla", "ok")]);
+  judge("ambiguo", 4500, "T-20261213-dupla");
   judge("juiz", 35, "T-20261213-folha");
   judge("sem-chamada", 3000, "T-20261213-outra");
   return (await ingest(config(dir, { codex_roots: [join(dir, "codex")] }))).db;
@@ -43,7 +50,8 @@ describe("workers e juízes", () => {
       "coord>worker:spawn:false",
       "worker>juiz:participated:true",
     ]);
-    expect([...runs.values()].filter(openable).map((r) => r.externalId).sort()).toEqual(["coord", "leitor", "orfao"]);
+    expect([...runs.values()].filter(openable).map((r) => r.externalId).sort()).toEqual(["bg1", "bg2", "coord", "curioso", "leitor", "orfao", "tarde", "w3"]);
+    for (const id of ["curioso", "tarde", "bg1", "bg2"]) expect(runTree(db, runs.get(id)!.id).edges, id).toEqual([]);
     db.close();
   });
 });
