@@ -48,12 +48,13 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 4. `config/observatory.json` lê só o ledger de `~/caixa-forte-app`.
 
 ### 2.2 Regras de ligação (nesta ordem; a primeira que provar vale; cada aresta guarda a evidência)
+- **Identidade de tarefa:** em toda regra, chave, agrupamento e casamento, "tarefa" é o par (repositório, `T-…`); o repositório vem do cwd ou do ledger, e worktrees do mesmo repositório contam como um. Sem repositório conhecido, a chave é a própria sessão. O mesmo `T-…` em dois repositórios nunca se funde.
 - **Worker Orca:** pai = a sessão cujo preâmbulo diz "Your Orca session ID" = coordenador; senão a única sessão que rodou `orca orchestration … --from <coordenador>` (resolveu 8 de 10 coordenadores da amostra); senão o chat do bot (`orca.chats`) ativo no início do worker (inferida); senão nó **"coordenador Orca <4 hex> (sessão não encontrada)"**, raiz dos seus workers. Um worker nunca é rotulado supervisor.
 - **Juiz Codex:** é juiz se o cwd é `/tmp/cvg-judge-*`; fora dele, só se o 1º pedido começa com "You are an adversarial verifier" **e** há chamada `cvg verify|loop` da mesma tarefa na janela. O texto sozinho não basta: a sessão continua listada. Tarefa = `T-…` do pedido. Supervisor = a sessão cuja chamada `cvg verify|loop` cita a tarefa e cuja janela contém o início do juiz; senão o supervisor do ledger da tarefa; sem nenhum, vale a regra de raiz abaixo.
 - **Executor `cvg loop` (Claude ou Codex em `cvg-wt`):** mesmo critério por tarefa e janela; é worker de quem rodou o loop.
 - **Sessão ligada a um nó do ledger é o mesmo agente:** um nó só, um custo só.
 - Ambíguo (dois candidatos) não liga a nenhum deles. Worker com preâmbulo nunca é raiz: com coordenador ausente ou ambíguo fica sob o nó "coordenador Orca <4 hex> (sessão não encontrada | ambígua)", que é o item da lista.
-- **Regra de raiz (única, vale para todo tipo):** sessão com prova de que foi chamada (preâmbulo Orca, cwd `cvg-wt`/`cvg-judge-*`, `parent_thread_id`, pasta `subagents`, juiz classificado) **nunca é item da lista**. Sem chamador identificado, fica sob um nó "chamador não encontrado (<tipo>, <chave>)": chave = coordenador Orca, ou tarefa `T-…`, ou a própria sessão. Esse nó é o item da lista. Raiz comum = sessão sem prova nenhuma de chamada.
+- **Regra de raiz (única, vale para todo tipo):** sessão com prova de que foi chamada (preâmbulo Orca, cwd `cvg-wt`/`cvg-judge-*`, `parent_thread_id`, pasta `subagents`, juiz classificado) **nunca é item da lista**. Sem chamador identificado, fica sob um nó "chamador não encontrado (<tipo>, <chave>)": chave = coordenador Orca, ou tarefa (repositório, `T-…`), ou a própria sessão. Esse nó é o item da lista. Raiz comum = sessão sem prova nenhuma de chamada.
 
 ### 2.3 Onde cada dado existe
 | Dado | Claude Code | Codex | Ledger da Fábrica | Hoje |
