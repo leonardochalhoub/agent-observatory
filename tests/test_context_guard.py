@@ -134,6 +134,8 @@ class Hook(Base):
         self.assertNotIn("permissionDecision", out)
         self.assertIn("HANDOFF", out["additionalContext"])
         self.assertIn("160k", out["additionalContext"])
+        self.assertIn("grave HANDOFF como segurança e siga a folha", out["additionalContext"])
+        self.assertNotIn("passagem", out["additionalContext"])
 
     def test_warning_repeats_only_every_10k(self):
         self.assertEqual(self.hook(168000, prev=163000), {})
@@ -152,6 +154,8 @@ class Hook(Base):
             self.assertNotIn("permissionDecision", out, tool)
             self.assertIn("HANDOFF", out["additionalContext"], tool)
             self.assertIn("nada é bloqueado", out["additionalContext"], tool)
+            self.assertIn("grave HANDOFF como segurança e siga a folha", out["additionalContext"], tool)
+            self.assertNotIn("passagem", out["additionalContext"], tool)
         self.assertNotIn("permissionDecision", self.hook(199999, tool="Agent", prev=150000))
 
     def test_consecutive_calls_above_200k_all_warn(self):
