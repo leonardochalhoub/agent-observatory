@@ -65,12 +65,14 @@ const VERDICT_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, t
 function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
   const mark = db.raw.prepare("UPDATE run SET role = 'judge' WHERE id = ?");
   const answer = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'assistant' ORDER BY ts DESC, id DESC LIMIT 1");
+  const forget = db.raw.prepare("DELETE FROM judgment WHERE run_id = ?");
   const judgment = db.raw.prepare("INSERT OR REPLACE INTO judgment (run_id, verdict) VALUES (?, ?)");
   const judges: { run: Run; block: string }[] = [];
   const said = new Map<string, number>();
   for (const run of byId.values()) {
     if (!isJudge(run)) continue;
     mark.run(run.id);
+    forget.run(run.id); // a transcrição cresce: vale só a última resposta
     let v: { verdict?: unknown; reasoning?: unknown };
     try {
       v = JSON.parse(String((answer.get(run.id) as any)?.body)) ?? {};

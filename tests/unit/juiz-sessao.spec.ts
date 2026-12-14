@@ -62,6 +62,9 @@ test("juiz liga a quem o chamou só com prova única; sem prova fica sem ligaç�
     expect([name, into.map((e) => [e.from_id, !!e.inferred])]).toEqual([name, c.from ? [[byExt.get(c.from)!.id, c.inferred]] : []]);
   }
   for (const name of Object.keys(bad)) expect([name, byExt.get(name)!.role, byExt.get(name)!.judgment]).toEqual([name, "judge", null]);
+  db.raw.prepare("UPDATE event SET body = 'texto solto' WHERE type = 'message' AND run_id = ?").run(byExt.get("depois")!.id);
+  derive(db, loadConfig(path), null);
+  expect(listRuns(db).find((r) => r.externalId === "depois")!.judgment).toBeNull();
   const tree = runTree(db, byExt.get("a")!.id);
   expect(tree.nodes.filter((n) => n.role === "judge").map((n) => n.externalId)).toEqual(["cobre"]);
   db.close();
