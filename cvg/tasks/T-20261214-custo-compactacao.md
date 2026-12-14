@@ -109,7 +109,8 @@ eval_1() {
 }
 # eval_2: B-11 — nenhum arquivo de tela ou da aba FinOps mudou em relação ao base
 eval_2() {
-  ( cd "$(git rev-parse --show-toplevel)" && ! git diff --name-only origin/painel-v1 -- src/components src/app | grep -q . )
+  # base = merge-base com origin/painel-v1 (a base do branch), não a ponta atual do painel-v1, que anda com outras folhas
+  ( cd "$(git rev-parse --show-toplevel)" && ! git diff --name-only "$(git merge-base HEAD origin/painel-v1)" -- src/components src/app | grep -q . )
 }
 ```
 
