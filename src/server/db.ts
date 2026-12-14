@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS decision (
   id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL, task_id TEXT, who TEXT NOT NULL, what TEXT NOT NULL, why TEXT,
   evidence_ref TEXT NOT NULL, ts TEXT, src_path TEXT NOT NULL, src_line INTEGER NOT NULL, read_at TEXT NOT NULL,
   key TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS judgment (
+  run_id INTEGER PRIMARY KEY, verdict TEXT, passes INTEGER, judge_type TEXT, judge_temperature REAL);
 CREATE TABLE IF NOT EXISTS edge (
   from_id INTEGER NOT NULL, to_id INTEGER NOT NULL, kind TEXT NOT NULL, evidence TEXT NOT NULL,
   inferred INTEGER NOT NULL, origin TEXT NOT NULL, origin_removed INTEGER NOT NULL DEFAULT 0, UNIQUE (from_id, to_id, kind));
@@ -44,8 +46,10 @@ CREATE TABLE IF NOT EXISTS cursor (
 CREATE TABLE IF NOT EXISTS ingest_issue (
   path TEXT NOT NULL, line INTEGER NOT NULL, reason TEXT NOT NULL, ignored INTEGER NOT NULL, UNIQUE (path, line));
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-PRAGMA user_version = 1;
 `;
+
+// banco da versão 1: o cursor da Fábrica deixa de valer e o arquivo é relido como reescrito (julgamento e início)
+const FROM_V1 = "UPDATE cursor SET size = -1, tail = '' WHERE path LIKE '%factory%runs.jsonl'";
 
 export interface Db {
   raw: DatabaseSync;
@@ -64,7 +68,10 @@ export function openDb(path: string, { readOnly = false } = {}): Db {
   raw.exec("PRAGMA busy_timeout = 5000");
   if (!readOnly) {
     raw.exec("PRAGMA journal_mode = WAL");
+    const { user_version } = raw.prepare("PRAGMA user_version").get() as { user_version: number };
     raw.exec(SCHEMA);
+    if (user_version === 1) raw.exec(FROM_V1);
+    raw.exec("PRAGMA user_version = 2");
   }
   return { raw, close: () => raw.close() };
 }

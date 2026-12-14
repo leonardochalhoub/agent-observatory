@@ -35,6 +35,14 @@ export interface RunSummary {
   startedAt: string | null;
   endedAt: string | null;
   originRemoved: boolean;
+  /** só na execução de juiz com linha no ledger; campo ausente = null ("não registrado") */
+  judgment: Judgment | null;
+}
+export interface Judgment {
+  verdict: string | null;
+  passes: number | null;
+  judgeType: string | null;
+  judgeTemperature: number | null;
 }
 export type Node = RunSummary & { own: Metric; subtree: Metric; hasChildren: boolean };
 export interface Edge {
@@ -161,14 +169,25 @@ function group<K, T = Call>(list: T[], key: (c: T) => K): Map<K, T[]> {
   return map;
 }
 
-function summary(r: any, models: Map<string | null, Call[]>): RunSummary {
+function judgments(db: Db): Map<number, Judgment> {
+  // somente leitura num banco ainda não migrado: sem a tabela, o julgamento é "não registrado"
+  if (!rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'judgment'").length) return new Map();
+  return new Map(
+    rows(db, "SELECT * FROM judgment").map((j) => [
+      j.run_id as number,
+      { verdict: j.verdict && redact(j.verdict), passes: j.passes, judgeType: j.judge_type && redact(j.judge_type), judgeTemperature: j.judge_temperature },
+    ]),
+  );
+}
+
+function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number, Judgment>): RunSummary {
   const used = [...models.entries()].filter((e): e is [string, Call[]] => !!e[0]).sort((a, b) => b[1].length - a[1].length);
   const live = r.mtime && Math.abs(clock() - Number(r.mtime)) < 60_000;
   const [status, statusInferred]: [RunSummary["status"], boolean] = r.outcome
     ? [r.outcome, !!r.inferred]
     : live && r.source !== "fabrica"
       ? ["running", true]
-      : [r.ended_at ? "idle" : "unknown", true];
+      : [r.ended_at && r.source !== "fabrica" ? "idle" : "unknown", true]; // linha do ledger já está encerrada
   return {
     id: r.id,
     externalId: r.external_id,
@@ -188,6 +207,7 @@ function summary(r: any, models: Map<string | null, Call[]>): RunSummary {
     startedAt: r.started_at,
     endedAt: r.ended_at,
     originRemoved: !!r.origin_removed,
+    judgment: judged.get(r.id) ?? null,
   };
 }
 
@@ -202,7 +222,8 @@ export function listRuns(db: Db, f: { project?: string } = {}): RunSummary[] {
     const m = models.get(r.run_id) ?? new Map();
     models.set(r.run_id, m.set(r.model, { length: r.n }));
   }
-  return runs.map((r) => summary(r, models.get(r.id) ?? new Map()));
+  const judged = judgments(db);
+  return runs.map((r) => summary(r, models.get(r.id) ?? new Map(), judged));
 }
 
 /** Total das execuções da lista (todas as chamadas, com ou sem instante). */
@@ -231,15 +252,18 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   const runs = rows(db, `SELECT * FROM run WHERE id IN (${marks(all)})`, ...all);
   const byRun = group(calls(db, `run_id IN (${marks(all)})`, ...all), (c) => c.runId);
   const spans = spansOf(runs);
-  const children = group(edges.filter((e) => e.kind === "spawn") as any[], (e: any) => e.from as number) as unknown as Map<number, Edge[]>;
-  const subtree = (id: number) => {
-    const reach = new Set([id]);
+  // juiz avalia, não é filho: fica fora de filhos, subtree e grupos, mas continua no total
+  const judges = new Set<number>(runs.filter((r) => r.role === "judge").map((r) => r.id));
+  const children = group(edges.filter((e) => e.kind === "spawn" && !judges.has(e.to)) as any[], (e: any) => e.from as number) as unknown as Map<number, Edge[]>;
+  const subtree = (id: number, extra: Iterable<number> = []) => {
+    const reach = new Set([id, ...extra]);
     for (const from of reach) for (const e of children.get(from) ?? []) reach.add(e.to);
     return metric([...reach].flatMap((x) => byRun.get(x) ?? []), spans);
   };
+  const judged = judgments(db);
   const nodes = runs.map((r) => {
     const own = byRun.get(r.id) ?? [];
-    return { ...summary(r, group(own, (c) => c.model)), own: metric(own, spans), subtree: subtree(r.id), hasChildren: children.has(r.id) };
+    return { ...summary(r, group(own, (c) => c.model), judged), own: metric(own, spans), subtree: subtree(r.id), hasChildren: children.has(r.id) };
   });
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
   const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);
@@ -252,7 +276,7 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
       return ids.length >= GROUP_AT ? [{ id: `g${parent}:${role}`, parent, role, members: ids, metric: metric(ids.flatMap((id) => byRun.get(id) ?? []), spans) }] : [];
     });
   });
-  return { root: rootRunId, nodes, edges, groups, total: subtree(rootRunId) };
+  return { root: rootRunId, nodes, edges, groups, total: subtree(rootRunId, judges) };
 }
 
 export function runDetail(db: Db, runId: number): { run: RunSummary; events: EventRow[]; decisions: Decision[]; byModel: { model: string; metric: Metric }[] } {
@@ -281,7 +305,7 @@ export function runDetail(db: Db, runId: number): { run: RunSummary; events: Eve
     taskId: d.task_id,
   }));
   const byModel = [...models].map(([model, list]) => ({ model: model ?? "sem modelo", metric: metric(list) }));
-  return { run: summary(r, models), events, decisions, byModel };
+  return { run: summary(r, models, judgments(db)), events, decisions, byModel };
 }
 
 /**

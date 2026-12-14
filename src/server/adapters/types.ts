@@ -11,6 +11,7 @@ export type Row =
       externalId: string;
       project?: string;
       startedAt?: string | null;
+      v1StartedAt?: string | null;
       endedAt?: string | null;
       runKind?: "main" | "subagent" | "bot" | "fabrica_role";
       role?: string;
@@ -30,6 +31,7 @@ export type Row =
   | { kind: "event"; runExternalId: string; type: string; name?: string | null; body: string; at?: string | null; key: string; ref?: string | null; error?: boolean }
   | { kind: "decision"; runExternalId: string; who: string; what: string; why: string | null; evidenceRef: string; at: string | null; taskId: string; line?: number }
   | { kind: "edge"; from: string; to: string; edge: "spawn" | "participated"; evidence: string; inferred: boolean }
+  | { kind: "judgment"; runExternalId: string; verdict: string | null; passes: number | null; judgeType: string | null; judgeTemperature: number | null }
   | { kind: "cost"; runExternalId: string; model: string; costUsd: number | null; input: number | null; output: number | null; cacheWrite: number | null; cacheRead: number | null }
   | { kind: "drop-fallback"; runExternalId: string }
   | { kind: "ignored"; reason: string }
