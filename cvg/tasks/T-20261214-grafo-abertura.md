@@ -34,8 +34,8 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-14T03:11:50Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:1c595b63051d2a6f6ce0175ce89cc75394b799df476766eb5c702ba754b7c048
+signed_off_at: 2026-12-14T03:12:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3430985603d45e6c6b7274786db63fab55665d10fcb91ee9d332ed3c46c37bf8
 ---
 
 # "Grafo abre enquadrado no supervisor"
@@ -80,7 +80,7 @@ O grafo abre no supervisor, com juízes acima e workers abaixo à vista. Pronto 
 - colisao: juízes com o mesmo nome "judge" têm posição e detalhe pelo id (eval_1)
 - tempo: ordem das fileiras é a de entrada; atualização ao vivo não reenquadra (eval_1)
 - falha: n/a — sem I/O novo
-- real: prévia com a execução 37 (83 juízes), vista do Windows
+- real: prévia com a execução 37 (83 juízes), vista do Windows (tests/e2e/grafo-abertura.spec.ts e conferência da prévia)
 
 ---
 
