@@ -22,7 +22,7 @@ creates_paths:
 source_note: "Ordem 28. Aprovado pelo dono em 2026-12-12."
 created: 2026-12-13T23:25:00Z
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 tags: [v1]
 owner: owner
@@ -38,6 +38,12 @@ execution_backend: claude
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T00:04:33Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:fbd0fd027507f76c33baa399b780891475fa4e83cdf39f0aeddb7ed4a1281b23
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T00:05:17Z
+accepted_tier: 1
+accepted_attempt_id: f7d98e0e-b5c6-4d73-9d64-c00a7c1b9616
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:fbd0fd027507f76c33baa399b780891475fa4e83cdf39f0aeddb7ed4a1281b23
+acceptance_record_digest: sha256:1eab708ee6911801586eb8c6d320a6831edb69423a448064ff046a96cbc3a687
 ---
 
 # "Tela do grafo da execução"

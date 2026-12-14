@@ -1,3 +1,9 @@
+# Passagem: grafo-tela ACEITA (codex UPHELD, tier 1, 2026-12-13)
+
+- `/?run=` só abre id que a lista mostra (`openable` em `Runs.tsx`). Aceite com `--handoff`. Vale sobre a seção abaixo.
+
+---
+
 # Passagem: grafo-tela NÃO aceita, parada no teto de 4 reprovações do codex (2026-12-13)
 
 - Branch `grafo-tela` (enviado), Task-Spec assinado em `326de59`; 3 e2e da folha verdes. Não mergeado, sem PR.
