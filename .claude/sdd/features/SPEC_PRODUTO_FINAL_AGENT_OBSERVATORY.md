@@ -16,7 +16,7 @@ Estados: **FEITO** (conferido no código de `origin/painel-v1` @ a5ea0a1; PR ind
 | R4 | Modelos e tempo real | PARCIAL: modelo no nó e SSE (`data.ts`), direto | 15 |
 | R5 | Papel dos bots | PARCIAL: `derive.ts` marca `kind=bot`, e a lista esconde (`openable`) | 02, 08 |
 | R6 | Tokens, custo e tempo no hover e em cada cartão, próprio e total | PARCIAL (#7): só custo; sem tokens, hover ou tempo (só no juiz) | 11 |
-| R7 | Grafo: juiz em cima -> supervisor -> workers -> sub-workers; um nó por agente | FEITO para as arestas que existem (#2, #4) | 01-04 dão as arestas |
+| R7 | Grafo: juiz em cima -> supervisor -> workers -> sub-workers; um nó por agente | PARCIAL (#2, #4): camadas prontas para as arestas que existem; cartões duplicados relatados em `?run=29` | 01-04, 22c |
 | R8 | Juiz não é filho, linha própria; vários por trace | FEITO (#6); sessões do Codex fora (R2) | 03 |
 | R9 | Juiz nunca sozinho nem sem dado quando a fonte tem | PARCIAL (#5, #6): veredito e tempo sim; tokens/modelo/custo BRANCH `juiz-sessoes` | 05, 06 |
 | R10 | Tipo do juiz sempre visível (Databricks/MLflow; "não registrado" sem prova) | FEITO (#5, #6) | 03, 13 (regressão) |
