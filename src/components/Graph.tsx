@@ -7,6 +7,7 @@ import type { RunSummary, runTree } from "@/server/metrics";
 import { AgentCard, useAgentCard } from "./AgentCard";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
+import { Num } from "./Provenance";
 import { openable } from "./Runs";
 import { Spans } from "./Spans";
 
@@ -24,38 +25,48 @@ function build(tree: ReturnType<typeof runTree>) {
   // juiz sem papel legível: o rótulo cru vira português, com o modelo
   const fullName = (n: (typeof nodes)[number]) =>
     n.layer === 0 && n.name.toLowerCase() === "judge" ? `avaliador ${n.model ?? "sem modelo registrado"}` : n.name;
-  const card = (n: (typeof nodes)[number]) => (
-    <>
-      <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
-      <div className="one-line">{firstLine(fullName(n))}</div>
-      <div>estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
-      <div>modelo: {n.model ?? NONE}</div>
-      <div>temperatura: {n.judgment?.judgeTemperature ?? NONE}</div>
-      <div>
-        contexto máximo: {n.maxContext?.toLocaleString("pt-BR") ?? NONE}
-        {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
-      </div>
-      {n.hasChildren && n.layer !== 0 ? (
-        <>
-          <div>próprio: {cost(n.own)}</div>
-          <div>com os filhos: {cost(n.subtree)}</div>
-        </>
-      ) : (
-        <div>{cost(n.own)}</div>
-      )}
-      {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
-      {n.layer === 0 && (
-        <>
-          <div>veredito: {n.judgment?.verdict ?? NONE}</div>
-          <div>passes: {n.judgment?.passes ?? NONE}</div>
-          <div>início: {n.startedAt ? dateTime(n.startedAt) : NONE}</div>
-          <div>duração: {n.startedAt && n.endedAt ? duration(Date.parse(n.endedAt) - Date.parse(n.startedAt)) : NONE}</div>
-          <div>tipo: {n.judgment?.judgeType ?? NONE}</div>
-          {tree.edges.some((e) => e.inferred && e.to === n.id) && <div>ligação: inferida</div>}
-        </>
-      )}
-    </>
-  );
+  // face: o valor próprio é métrica com fonte; no judge-detail e no sr-only é texto (sem botão escondido)
+  const card = (n: (typeof nodes)[number], face = false) => {
+    const own = face ? (
+      <span data-testid="node-own-usd">
+        <Num text={usd(n.own.nanoUsd, n.own.missing)} src={{ field: "usd", runs: String(n.id) }} field="usd" />
+      </span>
+    ) : (
+      cost(n.own)
+    );
+    return (
+      <>
+        <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
+        <div className="one-line">{firstLine(fullName(n))}</div>
+        <div>estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
+        <div>modelo: {n.model ?? NONE}</div>
+        <div>temperatura: {n.judgment?.judgeTemperature ?? NONE}</div>
+        <div>
+          contexto máximo: {n.maxContext?.toLocaleString("pt-BR") ?? NONE}
+          {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
+        </div>
+        {n.hasChildren && n.layer !== 0 ? (
+          <>
+            <div>próprio: {own}</div>
+            <div>com os filhos: {cost(n.subtree)}</div>
+          </>
+        ) : (
+          <div>{own}</div>
+        )}
+        {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
+        {n.layer === 0 && (
+          <>
+            <div>veredito: {n.judgment?.verdict ?? NONE}</div>
+            <div>passes: {n.judgment?.passes ?? NONE}</div>
+            <div>início: {n.startedAt ? dateTime(n.startedAt) : NONE}</div>
+            <div>duração: {n.startedAt && n.endedAt ? duration(Date.parse(n.endedAt) - Date.parse(n.startedAt)) : NONE}</div>
+            <div>tipo: {n.judgment?.judgeType ?? NONE}</div>
+            {tree.edges.some((e) => e.inferred && e.to === n.id) && <div>ligação: inferida</div>}
+          </>
+        )}
+      </>
+    );
+  };
   const flowNodes = nodes.map((n) => ({
     id: String(n.id),
     position: { x: n.x, y: n.y },
@@ -73,7 +84,7 @@ function build(tree: ReturnType<typeof runTree>) {
               <div className="sr-only">{card(n)}</div>
             </>
           ) : (
-            card(n)
+            card(n, true)
           )}
         </div>
       ),
