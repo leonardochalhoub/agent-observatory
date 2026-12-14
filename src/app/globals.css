@@ -12,8 +12,8 @@ button { cursor: pointer; }
 a { color: var(--accent); }
 h1 { font-size: 20px; } h2 { font-size: 16px; } h3 { font-size: 13px; margin: 4px 0; }
 .muted { color: var(--muted); }
-.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--border); }
-.top button { margin-left: auto; }
+header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--border); }
+header.top button { margin-left: auto; }
 button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; overflow-wrap: normal; }
 
 .runs { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 8px; padding: 8px; }
