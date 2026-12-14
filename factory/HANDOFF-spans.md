@@ -1,4 +1,6 @@
-# Passagem: folha de spans (2026-12-14) - nenhum código de produto ainda
+# Passagem: folha de spans (2026-12-14) - fatia a entregue (T-20261214-spans-a); b a f pendentes
+
+Pendente da fábrica: `cvg loop` para STALLED porque o `next build` (Turbopack) não acha `next` com `node_modules` em link no worktree do executor, e o executor não tem permissão de rodar o Exit Check.
 
 Parada por contexto (186k de 200k) antes de assinar o Task-Spec. Relógio da folha não foi ligado.
 Pedido do dono: "controle dos spans dentro dos traces". Integração `painel-v1`, sem deploy, só dados sintéticos.

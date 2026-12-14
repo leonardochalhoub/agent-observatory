@@ -18,3 +18,4 @@
 {"schema_version":1,"ts":"2026-12-14T05:45:27Z","task":"T-20261214-e2e-verde-a","event":"created","author":"leochalhoub","source":"(none)","effort":"XS","agent":"any"}
 {"acceptance_record_digest":"sha256:c719bd5f948158bbf9de0328ab8d8eb36afbbac925cb1c917f854322575df776","acceptance_tier":1,"attempt_id":"477ed940-6acc-49b5-ba51-7fdf6e08138b","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261214-e2e-verde-a","ts":"2026-12-14T05:52:04Z"}
 {"schema_version":1,"ts":"2026-12-14T06:07:11Z","task":"T-20261214-spans-a","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
+{"acceptance_record_digest":"sha256:cb72e6f40c54414e392f17c650ce0148a1c878e1dbd70ebe36ab92a246384ec0","acceptance_tier":1,"attempt_id":"37ec23f7-5013-4efa-b112-64ca79d91f10","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261214-spans-a","ts":"2026-12-14T06:11:29Z"}
