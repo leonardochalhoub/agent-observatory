@@ -91,6 +91,8 @@ interface Call {
   purpose: string | null;
   tokens: Tokens;
   nanoUsd: number | null;
+  /** registro model-calls sem usage: não há o que precificar, e não é "sem preço" */
+  noTokens: boolean;
 }
 
 const CATEGORIES = ["input", "output", "cacheWriteShort", "cacheWriteLong", "cacheRead"] as const;
@@ -115,7 +117,7 @@ function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
       reasoning: r.reasoning,
     };
     const price = priceCall(table, { provider: r.provider as Provider, model: r.model ?? "", at: new Date(r.ts ?? NaN), tokens, speed: r.speed, geo: r.geo });
-    return { id: r.id, runId: r.run_id, ts: r.ts, model: r.model, purpose: r.purpose ?? null, tokens, nanoUsd: price.nanoUsd };
+    return { id: r.id, runId: r.run_id, ts: r.ts, model: r.model, purpose: r.purpose ?? null, tokens, nanoUsd: price.nanoUsd, noTokens: r.purpose != null && CATEGORIES.every((k) => tokens[k] === null) };
   });
 }
 
@@ -146,7 +148,7 @@ function metric(list: Call[], spans?: Map<number, Span>): Metric {
       add("total", c.tokens[k]);
     }
     add("reasoning", c.tokens.reasoning);
-    if (c.nanoUsd === null) missing++;
+    if (c.nanoUsd === null) missing += c.noTokens ? 0 : 1;
     else nanoUsd = (nanoUsd ?? 0) + c.nanoUsd;
     if (!spans && c.ts) {
       const at = own.get(c.runId);
@@ -391,42 +393,54 @@ export interface CostStateDiff {
   tokens: number;
   live: boolean;
   costState: string;
-  transcript: string;
+  /** `null`: execução só no cost-state, sem chamada local */
+  transcript: string | null;
 }
 
-/** Diferença por execução, sinal cost-state menos painel. Só execuções do recorte e com painel não-nulo. */
-function costStateDiff(db: Db, inRange: Set<number>) {
+/**
+ * Diferença por execução, sinal cost-state menos painel. Execuções do recorte com painel não-nulo,
+ * mais as sem NENHUMA chamada (painel 0), datadas por fim, início ou mtime do arquivo.
+ */
+function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Date }, project?: string) {
   const found: (CostStateDiff & { nano: number })[] = [];
   const scope = "run_id = ? OR run_id IN (SELECT id FROM run WHERE source = 'claude-code' AND parent_ext = ?)";
   for (const c of costStateChecks(db)) {
-    if (c.app === null || !inRange.has(c.runId)) continue;
-    const nano = Math.round(c.reference * 1e9) - Math.round(c.app * 1e9);
-    if (!nano) continue;
     const list = calls(db, scope, c.runId, c.externalId);
-    const run = summary(rows(db, "SELECT * FROM run WHERE id = ?", c.runId)[0], group(list, (x) => x.model), new Map(), new Set());
+    const [row] = rows(db, "SELECT * FROM run WHERE id = ?", c.runId);
+    if (list.length) {
+      if (c.app === null || !inRange.has(c.runId)) continue;
+    } else {
+      const at = Date.parse(row.ended_at ?? row.started_at ?? "") || Number(row.mtime ?? NaN);
+      if (!(at >= range.from.getTime() && at < range.to.getTime()) || (project && row.project !== redact(project))) continue;
+    }
+    const nano = Math.round(c.reference * 1e9) - Math.round((c.app ?? 0) * 1e9);
+    if (!nano) continue;
+    const run = summary(row, group(list, (x) => x.model), new Map(), new Set());
     const [ref] = rows(db, "SELECT sum(coalesce(input, 0) + coalesce(output, 0) + coalesce(cache_write, 0) + coalesce(cache_read, 0)) AS tokens FROM cost_state WHERE run_id = ? AND cost_usd IS NOT NULL", c.runId);
     const [cost] = rows(db, "SELECT src_path, src_line FROM cost_state WHERE run_id = ? AND cost_usd IS NOT NULL ORDER BY src_path, abs(src_line) LIMIT 1", c.runId);
     const [first] = rows(db, `SELECT origins FROM usage WHERE ${scope} ORDER BY ts, id LIMIT 1`, c.runId, c.externalId);
-    const [path, line] = (Object.values(JSON.parse(first.origins)) as [string, number][])[0]!;
+    const origin = first && (Object.values(JSON.parse(first.origins)) as [string, number][])[0]!;
     found.push({
       id: redact(c.externalId),
       project: run.project,
-      models: run.models,
+      models: list.length ? run.models : rows(db, "SELECT DISTINCT model FROM cost_state WHERE run_id = ? AND cost_usd IS NOT NULL ORDER BY model", c.runId).map((m) => redact(m.model)),
       nano,
       usd: nano / 1e9,
       tokens: Number(ref.tokens) - (metric(list).tokens.total ?? 0),
       live: run.status === "running",
       costState: `${redact(cost.src_path)}:${Math.abs(cost.src_line)}`,
-      transcript: `${redact(path)}:${Math.abs(line)}`,
+      transcript: origin ? `${redact(origin[0])}:${Math.abs(origin[1])}` : null,
     });
   }
   // os dois sentidos nunca se somam: cada total é de um lado só
   const over = found.filter((r) => r.nano > 0);
   const behind = found.filter((r) => r.nano < 0 && r.live);
+  const above = found.filter((r) => r.nano < 0 && !r.live);
   const usd = (list: typeof found) => list.reduce((s, r) => s + r.nano, 0) / 1e9;
   return {
     over: { runs: over.length, usd: usd(over), tokens: over.reduce((s, r) => s + r.tokens, 0) },
     behind: { runs: behind.length, usd: usd(behind) },
+    above: { runs: above.length, usd: usd(above) },
     rows: found.sort((a, b) => Math.abs(b.nano) - Math.abs(a.nano)).map(({ nano: _, ...r }): CostStateDiff => r),
   };
 }
@@ -482,7 +496,7 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   const [first] = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args);
   const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
-  const costState = costStateDiff(db, inRange);
+  const costState = costStateDiff(db, inRange, range, q.project);
   return {
     range,
     total: { ...metric(list), durationMs: wall(clipped.keys()) },
@@ -493,7 +507,8 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
     byProject: breakdown((c) => runs.get(c.runId)!.project, byRun((r) => r.project, clipped.keys())),
     byBilling: breakdown((c) => runs.get(c.runId)!.billing, byRun((r) => r.billing, clipped.keys())),
     quality: {
-      unpricedCalls: list.filter((c) => c.nanoUsd === null).length,
+      unpricedCalls: list.filter((c) => c.nanoUsd === null && !c.noTokens).length,
+      callsWithoutTokens: list.filter((c) => c.noTokens).length,
       undatedCalls: Number(undated.n),
       ignoredLines: Number(ignored.n),
       costStateDiffs: costState.rows.length,

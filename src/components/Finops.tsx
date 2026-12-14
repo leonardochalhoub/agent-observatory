@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { finops, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
-import { dateTime, int, LABELS, value } from "./format";
+import { dateTime, int, LABELS, signed, value } from "./format";
 import { Num, type Source } from "./Provenance";
 
 type Result = ReturnType<typeof finops>;
@@ -15,6 +15,7 @@ type Snapshot = { query: Query; data?: Result; runs?: { project: string | null }
 const TIMEOUT_MS = 10_000;
 // o padrão corta em três casas: frações de centavo virariam rótulos repetidos de zero
 const tickLabel = (v: number) => v.toLocaleString("pt-BR", { maximumSignificantDigits: 12 });
+const usdTick = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
 const SERIES = [["input", "#2a78d6"], ["output", "#eb6834"], ["cache_write", "#1baf7a"], ["cache_read", "#7a68d8"]] as const;
 const NO_THROTTLE: [] = [];
@@ -42,10 +43,8 @@ const chartNumber = (m: Metric, field: string) => {
 /** Balde ou total sem execução: o texto que o substitui; `null` quando houve chamada. */
 const idleText = (m: Metric) => (m.calls === 0 ? "nenhuma execução · US$ 0,00" : null);
 
-const signed = (v: number) => `${v < 0 ? "−" : "+"}US$ ${Math.abs(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
-
 /** A diferença contra o cost-state: número por sentido e, a pedido, a fonte de cada execução. */
-function CostState({ diff: { over, behind, rows } }: { diff: Result["quality"]["costState"] }) {
+function CostState({ diff: { over, behind, above, rows } }: { diff: Result["quality"]["costState"] }) {
   const [open, setOpen] = useState(false);
   const table = (list: typeof rows) => (
     <div className="scroll">
@@ -66,7 +65,7 @@ function CostState({ diff: { over, behind, rows } }: { diff: Result["quality"]["
               <td>{signed(r.usd)}</td>
               <td>{int(r.tokens)}</td>
               <td><code>{r.costState}</code></td>
-              <td><code>{r.transcript}</code></td>
+              <td>{r.transcript === null ? "sem chamada local" : <code>{r.transcript}</code>}</td>
             </tr>
           ))}
         </tbody>
@@ -85,8 +84,11 @@ function CostState({ diff: { over, behind, rows } }: { diff: Result["quality"]["
           Em {behind.runs} {behind.runs === 1 ? "sessão ainda aberta" : "sessões ainda abertas"} o cost-state está atrasado ({signed(behind.usd)}).{" "}
         </span>
       )}
-      {/* só execução encerrada com o painel acima: a diferença continua visível */}
-      {!over.runs && !behind.runs && <span>Há diferença entre o painel e o cost-state do Claude Code. </span>}
+      {above.runs > 0 && (
+        <span>
+          Em {above.runs} {above.runs === 1 ? "execução encerrada" : "execuções encerradas"} o painel está acima do cost-state do Claude Code ({signed(above.usd)}).{" "}
+        </span>
+      )}
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         ver a fonte
       </button>
@@ -206,7 +208,7 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
             <BarChart data={data} accessibilityLayer={false} throttledEvents={NO_THROTTLE} onClick={pick}>
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis dataKey="label" tick={{ fill: "var(--fg)", fontSize: 11 }} />
-              <YAxis width={90} domain={[0, "auto"]} tickFormatter={tickLabel} tick={{ fill: "var(--fg)", fontSize: 11 }} />
+              <YAxis width={90} domain={series.some(([f]) => f === "usd") ? [0, (max: number) => Math.max(max, 0.04)] : [0, "auto"]} tickFormatter={series.some(([f]) => f === "usd") ? usdTick : tickLabel} tick={{ fill: "var(--fg)", fontSize: 11 }} />
               {/* sem filterNull={false} o dia sem dado perde o payload e o tooltip some */}
               <Tooltip content={tooltip} filterNull={false} isAnimationActive={false} />
               {on.map(([f, color]) => (
@@ -336,6 +338,11 @@ export function Finops() {
           <ul className="quality" aria-label="Qualidade do dado">
             {data.quality.undatedCalls > 0 && <li>Há chamadas sem instante registrado: ficam fora de qualquer período.</li>}
             {data.quality.unpricedCalls > 0 && <li>Há chamadas sem preço neste período: o equivalente é parcial.</li>}
+            {data.quality.callsWithoutTokens > 0 && (
+              <li>
+                {int(data.quality.callsWithoutTokens)} {data.quality.callsWithoutTokens === 1 ? "chamada sem registro de tokens nos arquivos locais: não entra" : "chamadas sem registro de tokens nos arquivos locais: não entram"} no equivalente.
+              </li>
+            )}
             {data.quality.ignoredLines > 0 && (
               <li>
                 Há linhas ignoradas na leitura: ver <a href="/ingestao">Ingestão</a>.
