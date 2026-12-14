@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import type { Db } from "./db";
+import { labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
 import { redact } from "./redact";
 import type { Billing, Provider, Source, Tokens } from "./types";
@@ -46,6 +47,8 @@ export interface Judgment {
   judgeType: string | null;
   judgeTemperature: number | null;
 }
+/** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
+export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number };
 export type Node = RunSummary & { own: Metric; subtree: Metric; hasChildren: boolean; maxContext: number | null };
 export interface Edge {
   from: number;
@@ -216,9 +219,18 @@ function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number,
   };
 }
 
+/** A primeira mensagem do usuário; o contexto que o Codex injeta não conta (mesmo recorte de derive.ts). */
+const FIRST_USER = `SELECT e.run_id, e.body, min(coalesce(e.ts, '')) FROM event e JOIN run r ON r.id = e.run_id
+  WHERE e.type = 'message' AND e.name = 'user' AND NOT (r.source = 'codex' AND (e.body LIKE '<environment_context>%'
+    OR e.body LIKE '<user_instructions>%' OR e.body LIKE '# AGENTS.md instructions%'))
+  GROUP BY e.run_id`;
+/** Execuções com alguma chamada de contexto acima de 200k (mesma soma de `maxContext`). */
+const BIG_CONTEXT = `SELECT DISTINCT run_id FROM usage
+  WHERE input + coalesce(cache_read, 0) + coalesce(cache_write_short, 0) + coalesce(cache_write_long, 0) > 200000`;
+
 const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { startedAt: r.started_at, endedAt: r.ended_at }]));
 
-export function listRuns(db: Db, f: { project?: string } = {}): RunSummary[] {
+export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
   const runs = f.project
     ? rows(db, "SELECT * FROM run WHERE project = ? ORDER BY started_at DESC, id", redact(f.project))
     : rows(db, "SELECT * FROM run ORDER BY started_at DESC, id");
@@ -229,7 +241,25 @@ export function listRuns(db: Db, f: { project?: string } = {}): RunSummary[] {
   }
   const judged = judgments(db);
   const spawned = spawnedIds(db);
-  return runs.map((r) => summary(r, models.get(r.id) ?? new Map(), judged, spawned));
+  const next = group(rows(db, "SELECT from_id, to_id FROM edge"), (e: any) => e.from_id as number);
+  const judgeIds = new Set<number>(rows(db, "SELECT id FROM run WHERE role = 'judge'").map((r) => r.id));
+  const big = new Set<number>(rows(db, BIG_CONTEXT).map((r) => r.run_id));
+  const first = new Map<number, string>(rows(db, FIRST_USER).map((r) => [r.run_id, r.body]));
+  return runs.map((r) => {
+    const reach = new Set<number>([r.id]);
+    for (const from of reach) for (const e of next.get(from) ?? []) reach.add(e.to_id);
+    const nodes = [...reach];
+    const judges = nodes.filter((id) => judgeIds.has(id)).length;
+    const repo = repoOf(r.cwd && redact(r.cwd), redact(r.project));
+    return {
+      ...summary(r, models.get(r.id) ?? new Map(), judged, spawned),
+      label: labelOf({ name: r.name, title: r.title, role: r.role, kind: r.kind, startedAt: r.started_at }, first.get(r.id) ?? null, repo),
+      repo,
+      workers: nodes.length - judges - 1,
+      judges,
+      over200k: nodes.filter((id) => big.has(id)).length,
+    };
+  });
 }
 
 /** Total das execuções da lista (todas as chamadas, com ou sem instante). */
