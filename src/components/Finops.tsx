@@ -39,6 +39,9 @@ const chartNumber = (m: Metric, field: string) => {
   return field === "input" ? t.input : field === "output" ? t.output : field === "cache_read" ? t.cacheRead : t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0);
 };
 
+/** Balde ou total sem execução: o texto que o substitui; `null` quando houve chamada. */
+const idleText = (m: Metric) => (m.calls === 0 ? "nenhuma execução · US$ 0,00" : null);
+
 /** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. */
 function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source }) {
   const table = (list: Row[]) => (
@@ -56,11 +59,17 @@ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]
           {list.map((r) => (
             <tr key={r.key}>
               <th scope="row">{label(r.key)}</th>
-              {fields.map((f) => (
-                <td key={f}>
-                  <Num text={value(r.metric, f)} src={{ ...source(r.key), field: f }} field={f} />
+              {idleText(r.metric) ? (
+                <td colSpan={fields.length}>
+                  <Num text={idleText(r.metric)!} src={{ ...source(r.key), field: fields[0] }} field={fields[0]} />
                 </td>
-              ))}
+              ) : (
+                fields.map((f) => (
+                  <td key={f}>
+                    <Num text={value(r.metric, f)} src={{ ...source(r.key), field: f }} field={f} />
+                  </td>
+                ))
+              )}
             </tr>
           ))}
         </tbody>
@@ -80,7 +89,8 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
     // o eixo da hora mostra só "09h"; o tooltip leva o dia junto
     const when = row.key.includes("T") ? `${bucketLabel(row.key.slice(0, 10), false)} ${row.label}` : row.label;
     // sem chamada não é "sem dado": o dia tem uma linha só
-    if (row.metric.calls === 0) return <div className="chart-tip">{when} · nenhuma execução · US$ 0,00</div>;
+    const idle = idleText(row.metric);
+    if (idle) return <div className="chart-tip">{when} · {idle}</div>;
     // o total (só tokens tem 2 ou mais séries) soma todas, ocultas também; nulo nunca vira zero calado
     const known = series.map(([f]) => chartNumber(row.metric, f)).filter((n) => n !== null);
     const nulls = series.length - known.length;
@@ -279,10 +289,13 @@ export function Finops() {
             {data.quality.costStateDiffs > 0 && <li>Há diferença entre o painel e o cost-state do Claude Code.</li>}
           </ul>
           <p className="big" data-testid="finops-total">
-            <Num text={value(data.total, "usd")} src={src({ field: "usd" })} />
+            <Num text={idleText(data.total) ?? value(data.total, "usd")} src={src({ field: "usd" })} />
           </p>
           <dl className="fields wide">
-            {["input", "output", "cache_write", "cache_read", "total", "calls", "agents"].map((f) => (
+            {["input", "output", "cache_write", "cache_read", "total", "calls", "agents"]
+              // sem execução, o total acima já diz tudo: os campos de tokens saem
+              .filter((f) => !idleText(data.total) || f === "calls" || f === "agents")
+              .map((f) => (
               <div key={f} data-field={f}>
                 <dt>{LABELS[f]}</dt>
                 <dd>
