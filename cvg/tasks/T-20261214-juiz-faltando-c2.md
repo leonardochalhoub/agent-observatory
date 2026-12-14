@@ -9,14 +9,14 @@ budget_iterations: 2
 agent: claude
 parent: .claude/sdd/features/SPEC_PRODUTO_FINAL_AGENT_OBSERVATORY.md
 depends_on: []
-supersedes: T-20261214-juiz-faltando
+supersedes: (none)
 touches_paths:
   - src/server/derive.ts
   - src/lib/graph-layout.ts
 creates_paths: []
 source_note: "Pedido do dono em 2026-12-14: na execução vista faltou o juiz."
 created: 2026-12-14T11:22:21Z
-signed_off: false
+signed_off: true
 accepted: false
 evidence_refs: []
 tags: [v1]
@@ -30,6 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T12:04:33Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:de952386f7cabdd0dacfece63ab47105a487234a9af39db0ec2f41be4642d5b5
 ---
 
 # "Juiz do cvg loop ligado a quem o chamou, pelo registro"
