@@ -11,7 +11,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       {id !== null ? (
         <>
           <p><a href="/">← Execuções</a></p>
-          <Graph run={id} />
+          {/* uma aba só: sem estado nem setas; entram quando houver a segunda */}
+          <div role="tablist" aria-label="Detalhe da execução">
+            <button type="button" role="tab" id="tab-arquitetura" data-testid="tab-arquitetura" aria-selected="true" aria-controls="painel-arquitetura">
+              Arquitetura
+            </button>
+          </div>
+          <div role="tabpanel" id="painel-arquitetura" aria-labelledby="tab-arquitetura">
+            <Graph run={id} />
+          </div>
         </>
       ) : <Runs />}
     </main>
