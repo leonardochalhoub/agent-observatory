@@ -82,7 +82,7 @@ export interface Decision {
   taskId: string | null;
 }
 
-interface Call {
+export interface Call {
   id: number;
   runId: number;
   ts: string | null;
@@ -90,6 +90,8 @@ interface Call {
   purpose: string | null;
   tokens: Tokens;
   nanoUsd: number | null;
+  /** arquivo e linha da linha de uso na fonte */
+  fonte: string;
   /** registro model-calls sem usage: não há o que precificar, e não é "sem preço" */
   noTokens: boolean;
 }
@@ -106,7 +108,7 @@ function rows(db: Db, sql: string, ...args: (string | number)[]): any[] {
 /** Chamadas com o equivalente calculado; `where` é SQL fixo, valores sempre em `args`. */
 function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
   const table = prices();
-  return rows(db, `SELECT id, run_id, ts, provider, model, purpose, input, output, cache_write_short, cache_write_long, cache_read, reasoning, speed, geo FROM usage WHERE ${where}`, ...args).map((r) => {
+  return rows(db, `SELECT id, run_id, ts, provider, model, purpose, input, output, cache_write_short, cache_write_long, cache_read, reasoning, speed, geo, src_path, src_line FROM usage WHERE ${where}`, ...args).map((r) => {
     const tokens: Tokens = {
       input: r.input,
       output: r.output,
@@ -116,8 +118,13 @@ function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
       reasoning: r.reasoning,
     };
     const price = priceCall(table, { provider: r.provider as Provider, model: r.model ?? "", at: new Date(r.ts ?? NaN), tokens, speed: r.speed, geo: r.geo });
-    return { id: r.id, runId: r.run_id, ts: r.ts, model: r.model, purpose: r.purpose ?? null, tokens, nanoUsd: price.nanoUsd, noTokens: r.purpose != null && CATEGORIES.every((k) => tokens[k] === null) };
+    return { id: r.id, runId: r.run_id, ts: r.ts, model: r.model, purpose: r.purpose ?? null, tokens, nanoUsd: price.nanoUsd, fonte: `${r.src_path}:${r.src_line}`, noTokens: r.purpose != null && CATEGORIES.every((k) => tokens[k] === null) };
   });
+}
+
+/** Chamadas de um run, uma por linha de uso, com os tokens de cada categoria, o equivalente e a fonte; na ordem da tabela, sem ordenar por hora. */
+export function callDetails(db: Db, runId: number): Call[] {
+  return calls(db, "run_id = ?", runId);
 }
 
 /** Cada chamada de um run, com o id da linha, o total de tokens, o equivalente e a finalidade (só no registro model-calls). */

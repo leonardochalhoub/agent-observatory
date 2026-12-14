@@ -1,7 +1,7 @@
 // Detalhe de um agente (folha detalhe-b): contexto e histórico do agente, lidos do banco local.
 import { rotuloParte, type ParteDeContexto, type Passo } from "../lib/detalhe";
 import type { Db } from "./db";
-import { runTree } from "./metrics";
+import { callDetails, runTree } from "./metrics";
 import { redact, truncate } from "./redact";
 
 // mesmo corte por mensagem do ingest (max_body_bytes, padrão de config/observatory.json): o painel não passa disso
@@ -59,11 +59,25 @@ export interface Decisao {
   cortada: boolean;
 }
 
+/** Uma chamada do agente (uma linha de uso): null = sem dado, nunca zero. */
+export interface Chamada {
+  instante: string | null;
+  modelo: string | null;
+  input: number | null;
+  output: number | null;
+  /** curto + longo; null só se os dois faltarem */
+  cacheWrite: number | null;
+  cacheRead: number | null;
+  usd: number | null;
+  /** arquivo e linha da linha de uso na fonte */
+  fonte: string;
+}
+
 export interface TokensDoAgente {
   /** próprio do agente (sem os filhos); null = sem dado, nunca zero */
   tokens: { input: number | null; output: number | null; cacheWrite: number | null; cacheRead: number | null; total: number | null; usd: number | null; missing: number };
-  /** uma chamada por linha de uso, na ordem do instante */
-  chamadas: { modelo: string | null }[];
+  /** uma chamada por linha de uso, na ordem do instante; sem instante vai para o fim */
+  chamadas: Chamada[];
 }
 
 // redige antes de cortar: o corte nunca parte um segredo
@@ -163,9 +177,12 @@ export function tokensDoAgente(db: Db, root: number, agente: number): TokensDoAg
   const node = runTree(db, root).nodes.find((n) => n.id === agente);
   if (!node) return undefined;
   const { tokens: t, nanoUsd, missing } = node.own;
-  const chamadas = db.raw
-    .prepare("SELECT model FROM usage WHERE run_id = ? ORDER BY julianday(ts) NULLS LAST, id")
-    .all(agente) as { model: string | null }[];
+  // a ordem é a da aba (hora; sem hora no fim); empates ficam na ordem de criação, como em decisoesDoAgente
+  const chamadas = callDetails(db, agente).sort((a, b) => {
+    const x = hora(a.ts);
+    const y = hora(b.ts);
+    return x < y ? -1 : x > y ? 1 : 0;
+  });
   return {
     tokens: {
       input: t.input,
@@ -176,6 +193,15 @@ export function tokensDoAgente(db: Db, root: number, agente: number): TokensDoAg
       usd: nanoUsd === null ? null : nanoUsd / 1e9,
       missing,
     },
-    chamadas: chamadas.map((c) => ({ modelo: c.model === null ? null : redact(c.model) })),
+    chamadas: chamadas.map((c) => ({
+      instante: c.ts,
+      modelo: c.model === null ? null : redact(c.model),
+      input: c.tokens.input,
+      output: c.tokens.output,
+      cacheWrite: c.tokens.cacheWriteShort === null && c.tokens.cacheWriteLong === null ? null : (c.tokens.cacheWriteShort ?? 0) + (c.tokens.cacheWriteLong ?? 0),
+      cacheRead: c.tokens.cacheRead,
+      usd: c.nanoUsd === null ? null : c.nanoUsd / 1e9,
+      fonte: redact(c.fonte),
+    })),
   };
 }
