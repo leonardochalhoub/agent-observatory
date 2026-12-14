@@ -1,0 +1,44 @@
+// Nome e projeto curto de uma execução, calculados na leitura. O texto livre não é limpo nem reescrito.
+import { formatDateTime } from "../lib/period";
+import { redact } from "./redact";
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+// o que o Codex injeta: só as pontas são olhadas, o miolo não é interpretado (pode citar as próprias tags)
+const STARTS = /^(<environment_context>|<user_instructions>|<INSTRUCTIONS>|# AGENTS\.md instructions)/;
+const ENDS = /<\/(environment_context|user_instructions|INSTRUCTIONS)>$/;
+/** Mensagem do Codex que é só contexto injetado: começa e termina por um bloco da lista fechada. */
+export const injected = (message: string) => STARTS.test(message.trim()) && ENDS.test(message.trim());
+
+/** 1ª linha não vazia; redige o texto inteiro antes de escolher a linha. */
+const firstLine = (text: string | null) => (text && redact(text).split("\n").map((l) => l.trim()).find(Boolean)) || null;
+
+/** "Home" é pasta e UUID é identificador: não são título. */
+const registered = (title: string | null) => {
+  const whole = title && redact(title).trim();
+  return whole && whole !== "Home" && !UUID.test(title) ? whole : null;
+};
+
+export function labelOf(
+  run: { name: string | null; title: string | null; source: string; startedAt: string | null },
+  firstRequest: string | null,
+  repo: string,
+): string {
+  // na Fábrica o nome é o papel (supervisor, executor, juiz), não um título
+  const found = (run.source === "fabrica" ? null : registered(run.name)) ?? registered(run.title) ?? firstLine(firstRequest);
+  const source = run.source === "codex" ? "Codex" : run.source === "fabrica" ? "Fábrica" : "Claude";
+  const label = found ?? [source, repo, run.startedAt && formatDateTime(new Date(run.startedAt))].filter(Boolean).join(" · ");
+  // corta por caractere, sem partir emoji
+  return Array.from(redact(label)).slice(0, 80).join("");
+}
+
+export function repoOf(cwd: string | null, project: string): string {
+  if (cwd) {
+    const workspace = /\/orca\/workspaces\/([^/]+)/.exec(cwd);
+    if (workspace) return workspace[1]!;
+    const bot = /\/\.orca\/bots\/([^/]+)/.exec(cwd);
+    if (bot) return `bot ${bot[1]}`;
+    if (/\/cvg-(wt|judge)-/.test(cwd)) return "cópia temporária";
+  }
+  return cwd?.split("/").filter(Boolean).pop() || project || "não registrado";
+}
