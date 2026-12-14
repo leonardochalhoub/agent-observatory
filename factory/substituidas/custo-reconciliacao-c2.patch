@@ -1,0 +1,166 @@
+diff --git a/src/components/Finops.tsx b/src/components/Finops.tsx
+index c28b7dc..0e692e1 100644
+--- a/src/components/Finops.tsx
++++ b/src/components/Finops.tsx
+@@ -42,8 +42,63 @@ const chartNumber = (m: Metric, field: string) => {
+ /** Balde ou total sem execução: o texto que o substitui; `null` quando houve chamada. */
+ const idleText = (m: Metric) => (m.calls === 0 ? "nenhuma execução · US$ 0,00" : null);
+ 
++const signed = (v: number) => `${v < 0 ? "−" : "+"}US$ ${Math.abs(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
++
++/** A diferença contra o cost-state: número por sentido e, a pedido, a fonte de cada execução. */
++function CostState({ diff: { over, behind, rows } }: { diff: Result["quality"]["costState"] }) {
++  const [open, setOpen] = useState(false);
++  const table = (list: typeof rows) => (
++    <div className="scroll">
++      <table>
++        <thead>
++          <tr>
++            {["Execução", "Projeto", "Modelo", "Diferença (US$)", "Diferença (tokens)", "Linha do cost-state", "Linha do transcript"].map((h) => (
++              <th key={h}>{h}</th>
++            ))}
++          </tr>
++        </thead>
++        <tbody>
++          {list.map((r) => (
++            <tr key={r.id}>
++              <th scope="row">{r.id}</th>
++              <td>{r.project}</td>
++              <td>{r.models.join(", ")}</td>
++              <td>{signed(r.usd)}</td>
++              <td>{int(r.tokens)}</td>
++              <td><code>{r.costState}</code></td>
++              <td><code>{r.transcript}</code></td>
++            </tr>
++          ))}
++        </tbody>
++      </table>
++    </div>
++  );
++  return (
++    <li>
++      {over.runs > 0 && (
++        <span>
++          O cost-state do Claude Code registra {signed(over.usd)} ({int(over.tokens)} tokens) a mais em {over.runs} {over.runs === 1 ? "execução" : "execuções"}, sem registro nos arquivos locais. O total acima conta só o que tem fonte.{" "}
++        </span>
++      )}
++      {behind.runs > 0 && (
++        <span>
++          Em {behind.runs} {behind.runs === 1 ? "sessão ainda aberta" : "sessões ainda abertas"} o cost-state está atrasado ({signed(behind.usd)}).{" "}
++        </span>
++      )}
++      {/* só execução encerrada com o painel acima: a diferença continua visível */}
++      {!over.runs && !behind.runs && <span>Há diferença entre o painel e o cost-state do Claude Code. </span>}
++      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
++        ver a fonte
++      </button>
++      {open && <Capped items={rows} render={table} />}
++    </li>
++  );
++}
++
+ /** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. */
+ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source }) {
++  // a tabela de tokens (sem coluna de US$) conta o vazio em tokens
++  const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? "nenhuma execução · 0 tokens" : idleText(m));
+   const table = (list: Row[]) => (
+     <div className="scroll">
+       <table>
+@@ -59,9 +114,9 @@ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]
+           {list.map((r) => (
+             <tr key={r.key}>
+               <th scope="row">{label(r.key)}</th>
+-              {idleText(r.metric) ? (
++              {idle(r.metric) ? (
+                 <td colSpan={fields.length}>
+-                  <Num text={idleText(r.metric)!} src={{ ...source(r.key), field: fields[0] }} field={fields[0]} />
++                  <Num text={idle(r.metric)!} src={{ ...source(r.key), field: fields[0] }} field={fields[0]} />
+                 </td>
+               ) : (
+                 fields.map((f) => (
+@@ -286,7 +341,7 @@ export function Finops() {
+                 Há linhas ignoradas na leitura: ver <a href="/ingestao">Ingestão</a>.
+               </li>
+             )}
+-            {data.quality.costStateDiffs > 0 && <li>Há diferença entre o painel e o cost-state do Claude Code.</li>}
++            {data.quality.costState.rows.length > 0 && <CostState diff={data.quality.costState} />}
+           </ul>
+           <p className="big" data-testid="finops-total">
+             <Num text={idleText(data.total) ?? value(data.total, "usd")} src={src({ field: "usd" })} />
+diff --git a/src/server/metrics.ts b/src/server/metrics.ts
+index e4b7d85..7067330 100644
+--- a/src/server/metrics.ts
++++ b/src/server/metrics.ts
+@@ -374,6 +374,54 @@ export function costStateChecks(db: Db): { runId: number; externalId: string; ap
+   });
+ }
+ 
++export interface CostStateDiff {
++  id: string;
++  project: string;
++  models: string[];
++  usd: number;
++  tokens: number;
++  live: boolean;
++  costState: string;
++  transcript: string;
++}
++
++/** Diferença por execução, sinal cost-state menos painel. Só execuções do recorte e com painel não-nulo. */
++function costStateDiff(db: Db, inRange: Set<number>) {
++  const found: (CostStateDiff & { nano: number })[] = [];
++  const scope = "run_id = ? OR run_id IN (SELECT id FROM run WHERE source = 'claude-code' AND parent_ext = ?)";
++  for (const c of costStateChecks(db)) {
++    if (c.app === null || !inRange.has(c.runId)) continue;
++    const nano = Math.round(c.reference * 1e9) - Math.round(c.app * 1e9);
++    if (!nano) continue;
++    const list = calls(db, scope, c.runId, c.externalId);
++    const run = summary(rows(db, "SELECT * FROM run WHERE id = ?", c.runId)[0], group(list, (x) => x.model), new Map(), new Set());
++    const [ref] = rows(db, "SELECT sum(coalesce(input, 0) + coalesce(output, 0) + coalesce(cache_write, 0) + coalesce(cache_read, 0)) AS tokens FROM cost_state WHERE run_id = ? AND cost_usd IS NOT NULL", c.runId);
++    const [cost] = rows(db, "SELECT src_path, src_line FROM cost_state WHERE run_id = ? AND cost_usd IS NOT NULL ORDER BY src_path, abs(src_line) LIMIT 1", c.runId);
++    const [first] = rows(db, `SELECT origins FROM usage WHERE ${scope} ORDER BY ts, id LIMIT 1`, c.runId, c.externalId);
++    const [path, line] = (Object.values(JSON.parse(first.origins)) as [string, number][])[0]!;
++    found.push({
++      id: redact(c.externalId),
++      project: run.project,
++      models: run.models,
++      nano,
++      usd: nano / 1e9,
++      tokens: Number(ref.tokens) - (metric(list).tokens.total ?? 0),
++      live: run.status === "running",
++      costState: `${redact(cost.src_path)}:${Math.abs(cost.src_line)}`,
++      transcript: `${redact(path)}:${Math.abs(line)}`,
++    });
++  }
++  // os dois sentidos nunca se somam: cada total é de um lado só
++  const over = found.filter((r) => r.nano > 0);
++  const behind = found.filter((r) => r.nano < 0 && r.live);
++  const usd = (list: typeof found) => list.reduce((s, r) => s + r.nano, 0) / 1e9;
++  return {
++    over: { runs: over.length, usd: usd(over), tokens: over.reduce((s, r) => s + r.tokens, 0) },
++    behind: { runs: behind.length, usd: usd(behind) },
++    rows: found.sort((a, b) => Math.abs(b.nano) - Math.abs(a.nano)).map(({ nano: _, ...r }): CostStateDiff => r),
++  };
++}
++
+ // tempo de parede (Decision 12): a execução cortada no período, e não a distância entre as chamadas dele.
+ // Entram as que têm alguma chamada, em qualquer data: quem atravessa a meia-noite conta dos dois lados.
+ function clippedRuns(db: Db, runs: Map<number, any>, range: { from: Date; to: Date }, scope: string, args: (string | number)[]) {
+@@ -425,6 +473,7 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
+   const [first] = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args);
+   const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
+   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
++  const costState = costStateDiff(db, inRange);
+   return {
+     range,
+     total: { ...metric(list), durationMs: wall(clipped.keys()) },
+@@ -438,7 +487,8 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
+       unpricedCalls: list.filter((c) => c.nanoUsd === null).length,
+       undatedCalls: Number(undated.n),
+       ignoredLines: Number(ignored.n),
+-      costStateDiffs: costStateChecks(db).filter((c) => !!c.diff && inRange.has(c.runId)).length,
++      costStateDiffs: costState.rows.length,
++      costState,
+     },
+     dataSince: (first.since as string | null) ?? null,
+   };
