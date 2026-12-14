@@ -13,7 +13,7 @@ const SHELL_CALLS = `SELECT tc.run_id, tc.ts AS called, tc.body, tr.ts AS return
 
 // `orca`, `"${ORCA_CLI_COMMAND:-orca}"` ou `$O`, com ou sem aspas, no começo de um comando: `grep 'orchestration dispatch'` não conta
 // antes do executável: palavra reservada, `X=1`, `timeout 60`
-const DISPATCHES = /(^|[;&|(`])\s*(?:(?:then|do|else|!)\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:timeout(?:\s+-\S+)*\s+\d+[smhd]?\s+)?(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)(?![\w-])/m;
+const DISPATCHES = /(^|[;&|(`])\s*(?:(?:if|elif|while|until|then|do|else|time|!)\s+)*(?:[A-Za-z_]\w*=\S*\s+)*(?:timeout(?:\s+-\S+)*\s+\d+[smhd]?\s+)?(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)(?![\w-])/m;
 
 /** Palavra entre aspas que é o próprio executável (caminho pode ter espaço). */
 const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|([^;&|()'"\n]*\/)?orca)$/;
@@ -87,9 +87,22 @@ function executed(command: string): string {
  * O comando despacha e a saída é a resposta dele. Com `||` um dos lados pode não ter rodado, e o outro
  * imprime qualquer coisa (um log antigo): não serve de prova.
  */
+/** Despacho atrás de `&&` (fora `cd`) ou num `then`/`else`, com mais comandos depois: a saída pode ser só deles. */
+const mayNotRun = (run: string): boolean => {
+  const parts = run.replace(/&&\s*\n/g, "&& ").split(/[;\n]/).map((p) => p.trim()).filter(Boolean);
+  let branches = 0;
+  return parts.some((part, i) => {
+    branches += (part.match(/(^|\s)then(\s|$)/g)?.length ?? 0) - (part.match(/(^|\s)fi(\s|\)|$)/g)?.length ?? 0);
+    const found = DISPATCHES.exec(part);
+    if (!found) return false;
+    const guarded = part.slice(0, found.index + found[1]!.length).split("&&").slice(0, -1).some((c) => !/^[\s(]*cd\s/.test(c));
+    return (guarded || branches > 0) && parts.slice(i + 1).some((p) => !/^(fi|done|[)}])$/.test(p));
+  });
+};
+
 const dispatches = (command: string): number => {
   const run = executed(command);
-  if (run.includes("||")) return 0;
+  if (run.includes("||") || mayNotRun(run)) return 0;
   const count = run.match(new RegExp(DISPATCHES, "gm"))?.length ?? 0;
   // num laço o mesmo comando despacha várias vezes
   return count && /(^|[;\n])\s*done\b/.test(run) ? Infinity : count;
