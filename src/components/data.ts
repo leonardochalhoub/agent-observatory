@@ -31,23 +31,132 @@ export function useRevision(): number {
   return useSyncExternalStore(subscribe, () => [...records.values()].reduce((sum, r) => sum + r.revision, 0), () => 0);
 }
 
-/** Sobe a cada aviso do servidor (SSE). */
-export function useLive(): number {
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    const source = new EventSource("/api/stream");
-    const bump = () => setVersion((v) => v + 1);
-    source.addEventListener("change", bump);
-    // o servidor não repete avisos perdidos: ao reconectar, busca tudo de novo
-    let lost = false;
-    source.addEventListener("error", () => (lost = true));
-    source.addEventListener("open", () => {
-      if (lost) bump();
-      lost = false;
-    });
-    return () => source.close();
-  }, []);
-  return version;
+// ---------- ao vivo: uma conexão SSE por página, contada pelos assinantes ----------
+
+/** `run` é a execução da página (null = a lista, que vê todo aviso); `sobe` avisa o contador. */
+type Assinante = { run: number | null; sobe: () => void };
+const assinantes = new Set<Assinante>();
+const ouvintesVivo = new Set<() => void>();
+let estado: { conectado: boolean; ultimoMs: number | null } = { conectado: false, ultimoMs: null };
+let fonte: EventSource | null = null;
+let pausa: ReturnType<typeof setTimeout> | undefined;
+let tentativa = 0;
+let caiu = false;
+
+const mudaEstado = (parcial: Partial<typeof estado>) => {
+  estado = { ...estado, ...parcial };
+  ouvintesVivo.forEach((l) => l());
+};
+
+/** Espera antes da tentativa n (a primeira é a 0): 1 s, 2 s, 4 s… até 30 s. */
+export function esperaDe(n: number): number {
+  return Math.min(1000 * 2 ** n, 30_000);
+}
+
+/** O aviso traz `runIds`; atinge a execução `run` se estiver na lista (null = a lista, qualquer id válido). */
+export function atinge(runIds: unknown, run: number | null): boolean {
+  if (!Array.isArray(runIds) || runIds.length === 0 || !runIds.every((id) => typeof id === "number")) return false;
+  return run === null || runIds.includes(run);
+}
+
+const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+
+/** Estado da conexão; com hora, mostra quando chegou o último dado. */
+export function rotuloAoVivo(conectado: boolean, ultimoMs: number | null): string {
+  if (!conectado) return "reconectando…";
+  return ultimoMs === null ? "ao vivo" : `ao vivo · dados de ${hora.format(ultimoMs)}`;
+}
+
+/** `runIds` do aviso; aviso ilegível vira undefined, que avisa todos. */
+const runIdsDe = (dados: string | undefined): unknown => {
+  try {
+    return JSON.parse(dados ?? "null")?.runIds;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Aviso do servidor. Sem lista de `runIds` (o servidor não disse o quê), avisa todos. */
+function avisa(runIds: unknown) {
+  mudaEstado({ ultimoMs: Date.now() });
+  if (document.visibilityState === "hidden") return;
+  assinantes.forEach((a) => {
+    if (!Array.isArray(runIds) || atinge(runIds, a.run)) a.sobe();
+  });
+}
+
+/** Sobe todos os contadores: ao reconectar (avisos perdidos na queda) e ao voltar para a aba. */
+function avisaTodos() {
+  if (document.visibilityState === "hidden") return;
+  assinantes.forEach((a) => a.sobe());
+}
+
+function abre() {
+  const s = new EventSource("/api/stream");
+  fonte = s;
+  s.addEventListener("open", () => {
+    tentativa = 0;
+    mudaEstado({ conectado: true });
+    if (caiu) {
+      caiu = false;
+      avisaTodos();
+    }
+  });
+  s.addEventListener("change", (e) => avisa(runIdsDe((e as MessageEvent).data)));
+  // o EventSource reconectaria sozinho com espera fixa: fecha e refaz com a espera crescente
+  s.addEventListener("error", () => {
+    s.close();
+    fonte = null;
+    caiu = true;
+    mudaEstado({ conectado: false });
+    pausa = setTimeout(abre, esperaDe(tentativa++));
+  });
+}
+
+function liga() {
+  document.addEventListener("visibilitychange", avisaTodos);
+  abre();
+}
+
+function desliga() {
+  document.removeEventListener("visibilitychange", avisaTodos);
+  clearTimeout(pausa);
+  fonte?.close();
+  fonte = null;
+  caiu = false;
+  tentativa = 0;
+  mudaEstado({ conectado: false, ultimoMs: null });
+}
+
+/** A conexão abre com o primeiro assinante e fecha com o último. */
+function assina(a: Assinante): () => void {
+  if (assinantes.size === 0) liga();
+  assinantes.add(a);
+  return () => {
+    assinantes.delete(a);
+    if (assinantes.size === 0) desliga();
+  };
+}
+
+/** Sobe a cada aviso do servidor que atinge esta execução (`run`); sem argumento, todo aviso. */
+export function useLive(run?: string): number {
+  const alvo = run === undefined ? null : Number(run);
+  const [contador, setContador] = useState(0);
+  useEffect(() => assina({ run: alvo, sobe: () => setContador((c) => c + 1) }), [alvo]);
+  return contador;
+}
+
+const ouvePublica = (l: () => void) => {
+  ouvintesVivo.add(l);
+  return () => void ouvintesVivo.delete(l);
+};
+const lePublica = () => estado;
+
+/** Rótulo "ao vivo · dados de HH:MM:SS" ou "reconectando…". Mantém a conexão aberta sozinho. */
+export function LiveStatus() {
+  useEffect(() => assina({ run: null, sobe: () => {} }), []);
+  const { conectado, ultimoMs } = useSyncExternalStore(ouvePublica, lePublica, lePublica);
+  return createElement("p", { role: "status" }, rotuloAoVivo(conectado, ultimoMs));
 }
 
 /** JSON de uma rota local. Ao recarregar a mesma URL, mantém o que já estava na tela. */
