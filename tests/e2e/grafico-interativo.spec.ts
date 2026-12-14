@@ -259,3 +259,24 @@ test("GI-6 em período que cruza o ano, o dia sem execução continua DD/MM", as
       .toBe("31/12 · nenhuma execução · US$ 0,00");
   }
 });
+
+test("GI-6 balde de hora sem execução diz o dia e a hora (não o dia inteiro)", async ({ page, start }) => {
+  const app = await start({});
+  await page.route(/\/api\/finops\?/, async (route) => {
+    const body = await (await route.fetch()).json();
+    body.buckets = ["2026-12-09T09", "2026-12-09T10"].map(semExecucao);
+    await route.fulfill({ json: body }).catch(() => {});
+  });
+  await openFinops(page, app);
+  await page.getByTestId("period-dia").click();
+  for (const title of [CUSTO, TOKENS]) {
+    await expect
+      .poll(async () => {
+        const p = await faixa(page, title, 0);
+        await page.mouse.move(0, 0);
+        await page.mouse.move(p.x, p.y);
+        return (await tip(page).count()) === 1 ? (await tip(page).innerText()).trim() : null;
+      })
+      .toBe("09/12 09h · nenhuma execução · US$ 0,00");
+  }
+});
