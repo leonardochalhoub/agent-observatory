@@ -16,7 +16,7 @@ const SHELL_CALLS = `SELECT tc.run_id, tc.ts AS called, tc.body, tr.ts AS return
 const DISPATCHES = /(^|[;&|(`])\s*(?:(?:if|elif|while|until|then|do|else|time|!)\s+)*(?:[A-Za-z_]\w*=\S*\s+)*(?:timeout(?:\s+-\S+)*\s+\d+[smhd]?\s+)?(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|(\S*\/)?orca)\s+orchestration\s+(worker-start|dispatch)(?![\w-])/m;
 
 /** Palavra entre aspas que é o próprio executável (caminho pode ter espaço). */
-const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|([^;&|()'"\n]*\/)?orca)$/;
+const ORCA_WORD = /^(\$\{ORCA_CLI_COMMAND:-orca\}|\$\{?ORCA_CLI_COMMAND\}?|\$\{?O\}?|([^\n]*\/)?orca)$/;
 const ARITHMETIC = /\(\((?:[^()\n]|\([^()\n]*\))*\)\)/y;
 const HEREDOC = /<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([^\s'"<>;&|()\\]+))/y;
 
@@ -87,16 +87,18 @@ function executed(command: string): string {
  * O comando despacha e a saída é a resposta dele. Com `||` um dos lados pode não ter rodado, e o outro
  * imprime qualquer coisa (um log antigo): não serve de prova.
  */
-/** Despacho atrás de `&&` (fora `cd`) ou num `then`/`else`, com mais comandos depois: a saída pode ser só deles. */
+/**
+ * Despacho condicionado não prova nada, porque a saída pode ser de outro comando: atrás de `&&` (fora `cd`,
+ * `mkdir` e atribuição, que só falham em erro) ou dentro de um `then`/`else`.
+ */
 const mayNotRun = (run: string): boolean => {
-  const parts = run.replace(/&&\s*\n/g, "&& ").split(/[;\n]/).map((p) => p.trim()).filter(Boolean);
   let branches = 0;
-  return parts.some((part, i) => {
+  return run.replace(/&&\s*\n/g, "&& ").split(/[;\n]/).some((part) => {
     branches += (part.match(/(^|\s)then(\s|$)/g)?.length ?? 0) - (part.match(/(^|\s)fi(\s|\)|$)/g)?.length ?? 0);
     const found = DISPATCHES.exec(part);
     if (!found) return false;
-    const guarded = part.slice(0, found.index + found[1]!.length).split("&&").slice(0, -1).some((c) => !/^[\s(]*cd\s/.test(c));
-    return (guarded || branches > 0) && parts.slice(i + 1).some((p) => !/^(fi|done|[)}])$/.test(p));
+    const before = part.slice(0, found.index + found[1]!.length).split("&&").slice(0, -1);
+    return branches > 0 || before.some((c) => !/^[\s(]*(cd\s|mkdir\s|[A-Za-z_]\w*=)/.test(c));
   });
 };
 
