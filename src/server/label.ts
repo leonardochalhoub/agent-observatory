@@ -10,7 +10,8 @@ const BLOCK = /<([A-Za-z][\w-]*)\b[^>]*>(?:(?!<\1\b)[\s\S])*?<\/\1\b[^>]*>/g;
 /** Onde havia um bloco: linha que começa por ele não conta. */
 const GONE = "\u0000";
 function withoutBlocks(text: string): string {
-  const next = text.replace(BLOCK, GONE);
+  // a tag autofechada sai antes: não abre nem fecha bloco
+  const next = text.replace(/<[A-Za-z][\w.-]*\b[^<>]*\/>/g, GONE).replace(BLOCK, GONE);
   return next === text ? text : withoutBlocks(next);
 }
 
