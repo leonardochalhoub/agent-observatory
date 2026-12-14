@@ -84,8 +84,9 @@ export function useAgentCard(allowed: (id: string) => boolean) {
     place,
     show,
     focus: (e: FocusEvent) => {
-      const node = e.target as HTMLElement;
-      if (node.matches(NODE) && !refocusing.current) show(node.dataset.id!);
+      // o nó ou um número dentro dele
+      const node = (e.target as HTMLElement).closest<HTMLElement>(NODE);
+      if (node && !refocusing.current) show(node.dataset.id!);
     },
     /** Enter ou espaço no nó: abre e leva o foco ao primeiro número */
     key: (e: KeyboardEvent) => {
