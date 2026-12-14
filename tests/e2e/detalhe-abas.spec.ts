@@ -5,7 +5,7 @@ test("o detalhe da execução tem as abas Arquitetura e Linha do tempo; a primei
   await openRun(page, app, "sup-main");
   const panel = await panelOf(page, "tab-arquitetura");
   await expect(page.getByTestId("tab-arquitetura")).toHaveRole("tab");
-  await expect(page.getByRole("tablist").getByRole("tab")).toHaveCount(2);
+  await expect(page.getByRole("tablist").getByRole("tab")).toHaveCount(3);
   await expect(page.getByTestId("tab-linha")).toHaveText("Linha do tempo");
   await expect(panel.getByTestId("graph")).toBeVisible();
   await expect(panel.getByTestId("span").first()).toBeVisible();
