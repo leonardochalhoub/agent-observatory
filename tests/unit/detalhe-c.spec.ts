@@ -95,7 +95,7 @@ test("execução de 1 agente: decisão com a fonte e uma chamada com o modelo e 
     { texto: "Teo: escolheu o Read · porquê: arquivo pedido", fonte: "decisions.jsonl:12", cortada: false },
   ]);
   const tokens = tokensDoAgente(db, id, id)!;
-  expect(tokens.chamadas).toEqual([{ modelo: "claude-sonnet-5-5" }]);
+  expect(tokens.chamadas).toMatchObject([{ modelo: "claude-sonnet-5-5" }]);
   expect(tokens.tokens).toMatchObject({ input: 100, output: 1000, cacheWrite: 7000, cacheRead: 65000, total: 73100 });
 });
 

@@ -24,7 +24,7 @@ test("E-HISTUI o nó abre com abas, entrada, saída, ferramenta e modelo; o que 
   await node(page, "agent-tree-w2").click();
   const w2 = await detailTexts(page);
   expect(w2.tokens).toContain("claude-sonnet-5-5");
-  expect(w2.tokens, "tokens ausentes").toContain("Não registrado");
+  expect(w2.tokens, "tokens ausentes").toContain("sem dado");
   const absent = await openDetailTab(page, "tokens");
   for (const name of ["input", "output", "cache_write", "cache_read", "total"])
     for (const row of await rows(absent, name)) await expectAbsent(row, name);
