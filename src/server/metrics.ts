@@ -44,7 +44,7 @@ export interface Judgment {
   judgeType: string | null;
   judgeTemperature: number | null;
 }
-export type Node = RunSummary & { own: Metric; subtree: Metric; hasChildren: boolean };
+export type Node = RunSummary & { own: Metric; subtree: Metric; hasChildren: boolean; maxContext: number | null };
 export interface Edge {
   from: number;
   to: number;
@@ -238,6 +238,12 @@ const marks = (ids: number[]) => ids.map(() => "?").join(",");
 const GROUP_AT = 5;
 export interface Group { id: string; parent: number; role: string; members: number[]; metric: Metric }
 
+// contexto de uma chamada: tudo o que entrou no modelo; sem a entrada não dá para saber
+function maxContext(list: Call[]): number | null {
+  const sizes = list.flatMap(({ tokens: t }) => (t.input === null ? [] : [t.input + (t.cacheRead ?? 0) + (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0)]));
+  return sizes.length ? sizes.reduce((a, b) => Math.max(a, b)) : null;
+}
+
 export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; judges: Metric } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
@@ -263,7 +269,7 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   const judged = judgments(db);
   const nodes = runs.map((r) => {
     const own = byRun.get(r.id) ?? [];
-    return { ...summary(r, group(own, (c) => c.model), judged), own: metric(own, spans), subtree: subtree(r.id), hasChildren: children.has(r.id) };
+    return { ...summary(r, group(own, (c) => c.model), judged), own: metric(own, spans), subtree: subtree(r.id), hasChildren: children.has(r.id), maxContext: maxContext(own) };
   });
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
   const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);
