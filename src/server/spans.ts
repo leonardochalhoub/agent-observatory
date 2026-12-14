@@ -84,3 +84,19 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
   walk(root, 0);
   return out;
 }
+
+export interface SpanDetail {
+  input: { text: string; truncated: boolean } | null;
+  output: { text: string; truncated: boolean } | null;
+}
+
+/** Entrada e saída redigidas de um passo de ferramenta de um run da árvore de `root`; senão, undefined. */
+export function spanDetail(db: Db, root: number, passo: string): SpanDetail | undefined {
+  const id = /^f([1-9]\d{0,14})$/.exec(passo)?.[1];
+  if (!id) return undefined;
+  const call = db.raw.prepare("SELECT run_id, ref, body, truncated FROM event WHERE id = ? AND type = 'tool_call'").get(Number(id)) as any;
+  if (!call || !runTree(db, root).nodes.some((n) => n.id === call.run_id)) return undefined;
+  const result = call.ref === null ? undefined : (db.raw.prepare("SELECT body, truncated FROM event WHERE run_id = ? AND type = 'tool_result' AND ref = ? ORDER BY id LIMIT 1").get(call.run_id, call.ref) as any);
+  const part = (e: any) => (!e || e.body === null ? null : { text: redact(e.body), truncated: !!e.truncated });
+  return { input: part(call), output: part(result) };
+}
