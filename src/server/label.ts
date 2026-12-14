@@ -1,0 +1,43 @@
+// Nome e projeto curto de uma execução, calculados na leitura. O texto livre não é limpo nem reescrito.
+import { formatDateTime } from "../lib/period";
+import { redact } from "./redact";
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+/** O que o Codex injeta antes do pedido: lista fechada, para não confundir com marcação colada pelo usuário. */
+const INJECTED = /<(environment_context|user_instructions|INSTRUCTIONS)>[\s\S]*?<\/\1>|^# AGENTS\.md instructions.*$/gm;
+/** Mensagem do Codex que é só contexto injetado. */
+export const injected = (message: string) => message.replace(INJECTED, "").trim() === "";
+
+/** 1ª linha não vazia; redige o texto inteiro antes de escolher a linha. */
+const firstLine = (text: string | null) => (text && redact(text).split("\n").map((l) => l.trim()).find(Boolean)) || null;
+
+/** "Home" é pasta e UUID é identificador: não são título. */
+const registered = (title: string | null) => {
+  const line = firstLine(title);
+  return line && line !== "Home" && !UUID.test(line) ? line : null;
+};
+
+export function labelOf(
+  run: { name: string | null; title: string | null; source: string; startedAt: string | null },
+  firstRequest: string | null,
+  repo: string,
+): string {
+  // na Fábrica o nome é o papel (supervisor, executor, juiz), não um título
+  const found = (run.source === "fabrica" ? null : registered(run.name)) ?? registered(run.title) ?? firstLine(firstRequest);
+  const source = run.source === "codex" ? "Codex" : run.source === "fabrica" ? "Fábrica" : "Claude";
+  const label = found ?? [source, repo, run.startedAt && formatDateTime(new Date(run.startedAt))].filter(Boolean).join(" · ");
+  // corta por caractere, sem partir emoji
+  return Array.from(label).slice(0, 80).join("");
+}
+
+export function repoOf(cwd: string | null, project: string): string {
+  if (cwd) {
+    const workspace = /\/orca\/workspaces\/([^/]+)/.exec(cwd);
+    if (workspace) return workspace[1]!;
+    const bot = /\/\.orca\/bots\/([^/]+)/.exec(cwd);
+    if (bot) return `bot ${bot[1]}`;
+    if (/\/cvg-(wt|judge)-/.test(cwd)) return "cópia temporária";
+  }
+  return cwd?.split("/").filter(Boolean).pop() || project || "não registrado";
+}
