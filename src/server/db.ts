@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 const FROM_V1 = "UPDATE cursor SET size = -1, tail = '' WHERE path LIKE '%factory%runs.jsonl'";
 
 // banco anterior à 3: os transcripts são relidos (-2, para não cair no tratamento da v1, que é o -1)
-const BEFORE_V3 = "UPDATE cursor SET size = -2, tail = '' WHERE path LIKE '%.jsonl' AND path NOT LIKE '%factory%runs.jsonl'";
+const BEFORE_V3 = "UPDATE cursor SET size = -2, tail = '' WHERE path LIKE '%.jsonl' AND path NOT LIKE '%/factory/runs.jsonl'";
 
 function migrate(raw: DatabaseSync) {
   // versão lida dentro da transação: duas aberturas ao mesmo tempo não criam a coluna duas vezes

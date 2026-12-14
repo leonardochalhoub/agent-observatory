@@ -26,10 +26,11 @@ function scene(extra = 0) {
     x(1, "event_msg", { type: "task_started" }),
     x(1, "turn_context", { model: "gpt-x", effort: "low" }),
     say(2),
+    ...(extra < 0 ? [x(2, "token_usage_record", { usage: {} }), say(90)] : []),
     use(3, "r1"),
     x(4, "event_msg", { type: "task_started" }),
     say(5),
-    ...Array.from({ length: extra }, (_, i) => say(100 + i)),
+    ...Array.from({ length: Math.max(extra, 0) }, (_, i) => say(100 + i)),
     use(6, "r2"),
   ]);
   const cfg = loadConfig(config(dir, { codex_roots: [join(dir, "codex")] }));
@@ -69,5 +70,16 @@ describe("effort e call_id", () => {
     const { db, cfg } = scene(600);
     await ingestAll(db, cfg);
     expect(calls(db).filter((c) => c === "r2")).toHaveLength(601);
+  });
+
+  test("registro sem response_id não empresta o id seguinte; runs.jsonl fora de factory/ é relido", async () => {
+    const { db, cfg, path } = scene(-1);
+    await ingestAll(db, cfg);
+    expect(calls(db)).toEqual([null, ...want.calls]);
+    db.raw.prepare("INSERT INTO cursor (path, size, tail, offset, line, state, updated_at) VALUES ('/logs/factory-x/runs.jsonl', 1, 'a', 0, 0, '{}', ''), ('/r/factory/runs.jsonl', 1, 'a', 0, 0, '{}', '')").run();
+    db.raw.exec("PRAGMA user_version = 2");
+    db.close();
+    const sizes = openDb(path).raw.prepare("SELECT size FROM cursor WHERE tail = 'a' OR path LIKE '%runs.jsonl' ORDER BY path").all().map((r: any) => r.size);
+    expect(sizes).toEqual([-2, 1]);
   });
 });

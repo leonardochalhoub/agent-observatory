@@ -81,6 +81,8 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     s.effort = text(p.effort);
   } else if (r.type === "token_usage_record") {
     const responseId = text(p.response_id);
+    // os blocos pendentes eram desta chamada sem id: não passam para a próxima
+    if (!responseId) delete s.pending;
     if (!responseId) return [...out, { kind: "issue", reason: "registro de uso sem response_id" }];
     // o registro por chamada manda: o fallback já gravado deste arquivo sai
     if (!s.hasRecords) out.push({ kind: "drop-fallback", runExternalId: id });
