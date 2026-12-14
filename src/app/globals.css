@@ -94,3 +94,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 .axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .lane [data-testid="lane-bar"] { border-radius: 4px; }
 .lane [data-testid="lane-start"] { width: 2px; background: var(--fg); }
+/* listras: 135 graus = sem início; 45 graus = horário inferido; os dois juntos cruzam */
+.lane [data-nostart="true"] { background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--panel) 4px 7px); }
+.lane [data-inferred="true"] { background-image: repeating-linear-gradient(45deg, transparent 0 4px, var(--panel) 4px 7px); }
+.lane [data-nostart="true"][data-inferred="true"] { background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--panel) 4px 7px), repeating-linear-gradient(45deg, transparent 0 4px, var(--panel) 4px 7px); }
