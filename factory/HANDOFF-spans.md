@@ -16,3 +16,11 @@ Fatias XS/S propostas, cada uma com Task-Spec próprio (copiar o formato de `cvg
 - g (fatia própria, não coberta pela e): botão Detalhe nos passos de modelo e de agente; hoje só ferramenta tem (`spanDetail` aceita só `f<id>`).
 
 Regra do dono (2026-12-14): no máximo 30 linhas visíveis em qualquer lista, o resto recolhido; usar `src/components/Capped.tsx`. Obs do juiz em spans-b, sem medição em run grande: duração inferida varre os eventos a cada chamada; a rota `spans` calcula `runTree` duas vezes.
+
+## Passagem 2026-12-14 04:26 (parada por contexto, 162k)
+
+- Fatia f, folha 1 (julgamento, gate, contexto, decisão): mergeada em painel-v1 (PR #22), UPHELD, ACCEPTED=1; prévia :4400 atualizada.
+- Fatia f, folha 2 (`usage.effort`, `event.call_id`): **não entregue**. Branch `spans-f2`: spec `T-20261214-spans-f2` assinado, bind e teste `tests/unit/span-effort.spec.ts`. O `cvg loop` estava na 1ª tentativa (log: /home/leochalhoub/agent-observatory/.git/folha/loop-f9f0455e/log; resultado em `task/spans-f2`, se existir). Falta: cherry-pick só do "green eval", `folha.py aceite --base <commit do bind>`, e2e, PR, merge com UPHELD, prévia.
+- Transcript Claude traz `effort` no topo da linha; a última sessão Codex lida não traz `effort` no `turn_context` (ficará "não registrado").
+- Depois: fatia g.
+- Cuidados: `npm run e2e` não compila (rodar `npm run build` antes, senão testa build velho); o worktree já tem `node_modules`, não criar link por cima.
