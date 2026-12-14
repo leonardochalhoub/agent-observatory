@@ -133,7 +133,7 @@ test("CR-1 o aviso diz sentido, número e fonte; 'ver a fonte' lista a execuçã
   await openFinops(page, app);
   await setRange(page, "2026-12-09", "2026-12-09");
   await expect(page.locator("ul.quality")).toContainText(
-    "O cost-state do Claude Code registra +US$ 0,001 (100 tokens) a mais em 1 execução, sem registro nos arquivos locais. O total acima conta só o que tem fonte.",
+    "O cost-state do Claude Code registra +US$ <0,01 (100 tokens) a mais em 1 execução, sem registro nos arquivos locais. O total acima conta só o que tem fonte.",
   );
   await page.getByRole("button", { name: "ver a fonte" }).click();
   const linha = page.getByTestId("cost-state-row").filter({ hasText: "bill-login.jsonl:" });
@@ -147,4 +147,41 @@ test("CR-2 sem diferença no período, a linha do aviso some", async ({ page, st
   await setRange(page, "2026-12-10", "2026-12-10");
   await expect(page.locator("ul.quality")).not.toContainText("cost-state");
   await expect(page.getByRole("button", { name: "ver a fonte" })).toHaveCount(0);
+});
+
+// T-20261214-custo-acabamento: as frases novas, com o corpo da API trocado por números inventados.
+test("CA-1 encerrada acima do cost-state tem frase própria e chamada sem tokens é dita à parte", async ({ page, start }) => {
+  const app = await start({});
+  await page.route(/\/api\/finops\?/, async (route) => {
+    const body = await (await route.fetch()).json();
+    body.quality.unpricedCalls = 0;
+    body.quality.callsWithoutTokens = 2;
+    body.quality.costState = {
+      over: { runs: 0, usd: 0, tokens: 0 },
+      behind: { runs: 0, usd: 0 },
+      above: { runs: 1, usd: -20.3282 },
+      rows: [{ id: "x", project: "p", models: [], usd: -20.3282, tokens: -5, live: false, costState: "x.jsonl:2", transcript: null }],
+    };
+    await route.fulfill({ json: body }).catch(() => {});
+  });
+  await openFinops(page, app);
+  const avisos = page.locator("ul.quality");
+  await expect(avisos).toContainText("Em 1 execução encerrada o painel está acima do cost-state do Claude Code (−US$ 20,33).");
+  await expect(avisos).toContainText("2 chamadas sem registro de tokens nos arquivos locais: não entram no equivalente.");
+  await expect(avisos).not.toContainText("sem preço");
+  await page.getByRole("button", { name: "ver a fonte" }).click();
+  await expect(page.getByTestId("cost-state-row")).toContainText("sem chamada local");
+});
+
+test("CA-2 o eixo do gráfico de equivalente usa 2 casas", async ({ page, start }) => {
+  const app = await start({});
+  await page.route(/\/api\/finops\?/, async (route) => {
+    const body = await (await route.fetch()).json();
+    for (const b of body.buckets) b.metric.nanoUsd = 200_000;
+    await route.fulfill({ json: body }).catch(() => {});
+  });
+  await openFinops(page, app);
+  const ticks = section(page, CUSTO).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
+  await expect.poll(() => ticks.count()).toBeGreaterThan(1);
+  for (const label of await ticks.allTextContents()) expect(label).toMatch(/^[\d.]+,\d{2}$/);
 });

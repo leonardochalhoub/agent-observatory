@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { marcaContexto, semParte } from "@/lib/detalhe";
-import type { AgentDetail, Corpo } from "@/server/detail";
+import { marcaContexto, rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
+import type { AgentDetail } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
 import { useJson } from "./data";
 
@@ -14,26 +14,22 @@ const ABAS = [
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
 
+const PAPEL = { entrada: "Entrada", saida: "Saída", pensamento: "Pensamento" } as const;
+
 // texto longo quebra linha dentro do painel; sem isso uma mensagem de 32 KiB estoura a tela
 const TEXTO: CSSProperties = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" };
 
-function Trecho({ titulo, corpo, vazio }: { titulo: string; corpo: Corpo | null; vazio: string }) {
+function Trecho({ titulo, texto, cortada }: { titulo: string; texto: string; cortada: boolean }) {
   return (
     <section>
       <h3>{titulo}</h3>
-      {corpo ? (
-        <>
-          <pre style={TEXTO}>{corpo.text}</pre>
-          {corpo.truncated && <p className="muted">cortado no limite de 32 KiB</p>}
-        </>
-      ) : (
-        <p>{vazio}</p>
-      )}
+      <pre style={TEXTO}>{texto}</pre>
+      {cortada && <p className="muted">cortado no limite de 32 KiB</p>}
     </section>
   );
 }
 
-/** Painel de um agente: contexto (com o máximo) e entrada/saída. Só o banco local; nada sai da máquina. */
+/** Painel de um agente: contexto (com o máximo) e o histórico de entrada e saída. Só o banco local; nada sai da máquina. */
 export function Detail({ run, agente, onClose }: { run: string; agente: string; onClose: () => void }) {
   const [aba, setAba] = useState<Aba>("contexto");
   const detail = useJson<AgentDetail>(`/api/runs/${run}/agentes/${agente}`);
@@ -88,7 +84,7 @@ export function Detail({ run, agente, onClose }: { run: string; agente: string; 
             "contexto",
             <>
               {detail.contexto.length ? (
-                detail.contexto.map((p, i) => <Trecho key={i} titulo={p.nome} corpo={{ text: p.texto, truncated: p.cortada }} vazio={vazio} />)
+                detail.contexto.map((p, i) => <Trecho key={i} titulo={p.nome} texto={p.texto} cortada={p.cortada} />)
               ) : (
                 <p>{vazio}</p>
               )}
@@ -101,8 +97,19 @@ export function Detail({ run, agente, onClose }: { run: string; agente: string; 
           {panel(
             "io",
             <>
-              <Trecho titulo="Entrada" corpo={detail.entrada} vazio={vazio} />
-              <Trecho titulo="Saída" corpo={detail.saida} vazio={vazio} />
+              {detail.passos.length ? (
+                detail.passos.map((p: Passo, i) => (
+                  <Trecho
+                    key={i}
+                    titulo={p.nome ? `${PAPEL[p.papel]} · ${p.nome}` : PAPEL[p.papel]}
+                    texto={textoDoPasso(p)}
+                    cortada={p.cortada}
+                  />
+                ))
+              ) : (
+                <p>{vazio}</p>
+              )}
+              {rodape(detail.passos, emAndamento) && <p>{rodape(detail.passos, emAndamento)}</p>}
             </>,
           )}
         </>
