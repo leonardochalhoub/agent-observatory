@@ -59,16 +59,15 @@ Só prova real liga; nunca inventar ligação. Julgue só este diff.
 ## Behavior
 
 - **B-1** — Worker: o `--dispatch-id` do preâmbulo (primeira mensagem) casado com a resposta de `orchestration worker-start`/`dispatch` de chamada anterior ao nascimento do worker cria aresta spawn. Sem os dois lados, ou só citação posterior, não liga. Ligação por despacho vale sobre a pasta-mãe do Orca.
-- **B-2** — Sessão codex em pasta `cvg-judge-*` é juiz. Liga (sempre inferida) à única sessão que rodou `cvg loop`/`verify` pela tarefa do prompt ou pelo horário; nenhuma ou várias: não liga.
+- **B-2** — Sessão codex em pasta `cvg-judge-*` é juiz. Não se cria ligação entre o juiz e quem o chamou (fora deste escopo).
 - **B-3** — A lista (e `?run=`) não mostra quem foi criado por outra execução nem juiz (mesmo sem ligação: decisão do pedido). Bot sem criador é mostrado.
-- **B-4** — O cartão de juiz com ligação inferida diz "ligação: inferida".
 
 ---
 
 ## Success Criteria
 
 ```bash
-# eval_1: B-1 B-2 B-3 B-4
+# eval_1: B-1 B-2 B-3
 eval_1() {
   ( cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run typecheck && npm run build && npx vitest run && npx playwright test tests/e2e/juiz-tela.spec.ts tests/e2e/grafo-tela.spec.ts --max-failures=2 )
 }
@@ -84,7 +83,7 @@ success_criteria:
     description: gate eval_1 de ligacao-workers
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4]
+    verifies: [B-1, B-2, B-3]
     terminal: true
     expected_duration_sec: 90
 
@@ -130,7 +129,7 @@ Reverter o PR.
 
 ## Observability Hooks
 
-Arestas com origin `dispatch` e `juiz`.
+Arestas com origin `dispatch`.
 
 ## Anti-Patterns
 

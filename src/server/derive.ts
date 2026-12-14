@@ -62,41 +62,13 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number>
   return linked;
 }
 
-// só a invocação no começo de um comando, não o texto citado
-const RUNS_JUDGE = /(^|[;&|(]|\btime|\btimeout\s+\d+[smh]?)\s*cvg\s+(loop|verify)\b/m;
-const BACKGROUND_MS = 40 * 60_000;
-
 /**
- * Sessão do juiz (`codex exec` numa pasta `cvg-judge-*`) → quem rodou `cvg loop`/`verify`. Não há id direto:
- * pela tarefa do prompt e pelo horário, sempre inferida; na dúvida (nenhuma ou várias sessões) não liga.
+ * Sessão `codex exec` numa pasta `cvg-judge-*` é juiz: sai da lista. A ligação com quem o chamou não tem id
+ * direto e está estacionada (folha lig-juiz-codex): a inferência por horário e tarefa dava falso vínculo.
  */
-function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
-  const judges = [...byId.values()].filter((r) => r.source === "codex" && /\/cvg-judge-[^/]*$/.test(r.cwd ?? ""));
-  if (!judges.length) return;
-  const calls = (db.raw.prepare(SHELL_CALLS).all("%cvg%") as any[]).flatMap((c) => {
-    const command = commandOf(c.body);
-    return c.called && RUNS_JUDGE.test(executed(command)) ? [{ ...c, command }] : [];
-  });
-  const prompts = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'user'");
+function markJudges(db: Db, byId: Map<number, Run>) {
   const mark = db.raw.prepare("UPDATE run SET role = 'judge' WHERE id = ?");
-  for (const judge of judges) {
-    mark.run(judge.id);
-    if (!judge.started_at) continue;
-    const task = (prompts.all(judge.id) as any[]).map((e) => String(e.body).match(/for task (T-\d{8}-[a-z0-9-]+)/)?.[1]).find(Boolean);
-    const at = Date.parse(judge.started_at);
-    const names = (c: any) => {
-      const ids = tasksIn(c.command);
-      return !!task && ids.size === 1 && ids.has(task);
-    };
-    const during = (c: any) => !!c.returned && startedDuring(judge.started_at, c.called, c.returned);
-    // em segundo plano a ferramenta volta na hora: vale a chamada anterior que cita a tarefa
-    const recent = (c: any) => inBackground(c.body, c.command) && Date.parse(c.called) < at && at - Date.parse(c.called) <= BACKGROUND_MS;
-    // com tarefa no prompt, chamada de outra tarefa não é prova
-    let found = task ? calls.filter((c) => names(c) && during(c)) : calls.filter(during);
-    if (!found.length && task) found = calls.filter((c) => names(c) && recent(c));
-    if (new Set(found.map((c) => c.run_id)).size !== 1) continue;
-    edge(byId.get(Number(found[0].run_id))!, judge, "participated", "juiz", "`cvg loop`/`verify` e pasta cvg-judge-*: mesma tarefa ou horário; ligação inferida", true);
-  }
+  for (const r of byId.values()) if (r.source === "codex" && /\/cvg-judge-[^/]*$/.test(r.cwd ?? "")) mark.run(r.id);
 }
 
 interface Run {
@@ -163,7 +135,7 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   db.raw.exec("UPDATE run SET kind = 'main', role = NULL WHERE kind = 'bot'");
   // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
   const dispatched = deriveDispatch(db, byId, edge);
-  deriveJudges(db, byId, edge);
+  markJudges(db, byId);
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
   const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_proven', ?)").run(JSON.stringify(proven));

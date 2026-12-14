@@ -32,36 +32,21 @@ async function scene() {
   claude("curioso", [userRow("curioso", at(0), "veja"), ...bash("curioso", 1, "t4", "grep 'orchestration dispatch' log", "dispatchId=ctx_ccc")]);
   claude("tarde", [userRow("tarde", at(0), "vai"), ...bash("tarde", 12, "t5", "orca orchestration worker-start", "dispatchId=ctx_ccc")]);
   claude("w3", [userRow("w3", at(10), brief("ctx_ccc"))]);
-  // duas sessões verificam a mesma tarefa em segundo plano: juiz ambíguo não liga
-  for (const n of ["bg1", "bg2"]) claude(n, [userRow(n, at(4000), "vai"), ...bash(n, 4001, `t-${n}`, "cvg loop --issue T-20261213-dupla &", "ok")]);
-  judge("ambiguo", 4500, "T-20261213-dupla");
-  // texto em heredoc ou aspas não é execução; outra tarefa rodando na hora não vale
-  const script = "cat > x.sh <<'EOF'\ncvg verify --task T-20261213-so-texto\nEOF\necho 'a\ncvg loop T-20261213-so-texto'";
-  claude("escritor", [userRow("escritor", at(5000), "vai"), ...bash("escritor", 5001, "t6", script, "ok")]);
-  claude("alheio", [userRow("alheio", at(5000), "vai"), ...bash("alheio", 5001, "t7", "cvg loop --issue T-20261213-alheia", "ok")]);
-  judge("texto", 5005, "T-20261213-so-texto");
-  // tarefa só no comentário, e chamada em primeiro plano já encerrada: não ligam
-  claude("comenta", [userRow("comenta", at(6000), "vai"), ...bash("comenta", 6001, "t8", "cvg verify T-20261213-x # retry T-20261213-so-nota", "ok")]);
-  judge("nota", 6005, "T-20261213-so-nota");
-  claude("antiga", [userRow("antiga", at(7000), "vai"), ...bash("antiga", 7001, "t9", "cvg verify T-20261213-velha", "ok")]);
-  judge("solto", 7600, "T-20261213-velha");
   judge("juiz", 35, "T-20261213-folha");
-  judge("sem-chamada", 3000, "T-20261213-outra");
   return (await ingest(config(dir, { codex_roots: [join(dir, "codex")] }))).db;
 }
 
 describe("workers e juízes", () => {
-  test("grafo do coordenador traz worker e juiz; a lista não os abre à parte", async () => {
+  test("grafo do coordenador traz o worker; a lista não os abre à parte", async () => {
     const db = await scene();
     const runs = new Map(listRuns(db).map((r) => [r.externalId, r]));
     const tree = runTree(db, runs.get("coord")!.id);
     const ext = new Map(tree.nodes.map((n) => [n.id, n.externalId]));
     expect(tree.edges.map((e) => `${ext.get(e.from)}>${ext.get(e.to)}:${e.kind}:${e.inferred}`).sort()).toEqual([
       "coord>worker:spawn:false",
-      "worker>juiz:participated:true",
     ]);
-    expect([...runs.values()].filter(openable).map((r) => r.externalId).sort()).toEqual(["alheio", "antiga", "bg1", "bg2", "comenta", "coord", "curioso", "escritor", "leitor", "orfao", "tarde", "w3"]);
-    for (const id of ["curioso", "tarde", "bg1", "bg2", "escritor", "alheio", "comenta", "antiga"]) expect(runTree(db, runs.get(id)!.id).edges, id).toEqual([]);
+    expect([...runs.values()].filter(openable).map((r) => r.externalId).sort()).toEqual(["coord", "curioso", "leitor", "orfao", "tarde", "w3"]);
+    for (const id of ["curioso", "tarde"]) expect(runTree(db, runs.get(id)!.id).edges, id).toEqual([]);
     db.close();
   });
 });
