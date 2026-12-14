@@ -34,8 +34,8 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-14T02:14:05Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:7fe18d7f621788acee006e336e3387ee3aa5a02e8346087b7087a10f0e44c017
+signed_off_at: 2026-12-14T02:21:18Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:88618d56a88e367db8fc4ab0bb8b4783d1466bae1874eb082dc0638e1a99aa29
 ---
 
 # "Grafo legível com fileiras e zoom"
@@ -87,7 +87,7 @@ O grafo abre legível e se navega por botões, arraste e rolagem. Pronto quando 
 ```bash
 # eval_1: B-1 B-2 B-3 B-4
 eval_1() {
-  ( cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run typecheck && npm run build && npx vitest run tests/unit/graph-layout.spec.ts && npx playwright test grafo-zoom grafo cartao-agente juiz-tela --max-failures=2 )
+  ( cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run typecheck && npm run build && npx vitest run tests/unit/graph-layout.spec.ts && npx playwright test grafo-zoom grafo-tela cartao-agente juiz-tela --max-failures=2 )
 }
 ```
 

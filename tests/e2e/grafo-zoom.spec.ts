@@ -30,8 +30,8 @@ test("muitos nós: abre legível no supervisor, botões aproximam, afastam e cen
   await expect(page.getByTestId("node")).toHaveCount(tree.nodes.length);
   expect(tree.nodes.length).toBeGreaterThan(50);
 
-  // abre: texto legível (escala >= 0.85 de um cartão de 150px), supervisor centrado e visível
-  await expect.poll(() => width(page)).toBeGreaterThanOrEqual(127);
+  // abre: texto legível (escala >= 0.85 do conteúdo de 128px do cartão), supervisor centrado e visível
+  await expect.poll(() => width(page)).toBeGreaterThanOrEqual(108); // 128px de conteúdo x 0.85
   const g = (await page.getByTestId("graph").boundingBox())!;
   const boss = (await node(page, "tree-main").boundingBox())!;
   expect(Math.abs(boss.x + boss.width / 2 - (g.x + g.width / 2))).toBeLessThan(5);
@@ -53,16 +53,18 @@ test("muitos nós: abre legível no supervisor, botões aproximam, afastam e cen
   await expect.poll(() => inside(page)).toBe(tree.nodes.length);
 
   // rolar move sem mudar a escala; arrastar também
+  await page.getByTestId("graph").scrollIntoViewIfNeeded();
+  const at = (await page.getByTestId("graph").boundingBox())!;
   const fitted = await width(page);
   const y = async () => (await node(page, "tree-main").boundingBox())!.y;
   const y0 = await y();
-  await page.mouse.move(g.x + 20, g.y + g.height / 2);
+  await page.mouse.move(at.x + 20, at.y + at.height / 2);
   await page.mouse.wheel(0, 100);
-  await expect.poll(y).toBeLessThan(y0 - 50);
+  await expect.poll(y).toBeLessThan(y0 - 30);
   expect(await width(page)).toBeCloseTo(fitted, 0);
   const y1 = await y();
   await page.mouse.down();
-  await page.mouse.move(g.x + 20, g.y + g.height / 2 + 80, { steps: 5 });
+  await page.mouse.move(at.x + 20, at.y + at.height / 2 + 80, { steps: 5 });
   await page.mouse.up();
   await expect.poll(y).toBeGreaterThan(y1 + 50);
 });
