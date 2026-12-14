@@ -41,11 +41,16 @@ test("selos batem com o grafo de cada execução", async () => {
     let judges = 0;
     for (const r of listRuns(db)) {
       const { nodes } = runTree(db, r.id);
-      const j = nodes.filter((n) => n.role === "judge").length;
-      expect([r.externalId, r.workers, r.judges, r.over200k]).toEqual([r.externalId, nodes.length - j - 1, j, nodes.filter((n) => (n.maxContext ?? 0) > 200_000).length]);
+      const below = nodes.filter((n) => n.id !== r.id);
+      const j = below.filter((n) => n.role === "judge").length;
+      expect([r.externalId, r.workers, r.judges, r.over200k]).toEqual([r.externalId, below.length - j, j, nodes.filter((n) => (n.maxContext ?? 0) > 200_000).length]);
       workers += r.workers;
       judges += r.judges;
     }
+    // juiz sozinho (a própria raiz) não vira -1 worker
+    const alone = listRuns(db).filter((r) => r.role === "judge");
+    expect(alone.length).toBeGreaterThan(0);
+    for (const r of alone) expect([r.externalId, r.workers, r.judges]).toEqual([r.externalId, 0, 0]);
     expect(workers).toBeGreaterThan(0);
     expect(judges).toBeGreaterThan(0);
   } finally {

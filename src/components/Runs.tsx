@@ -16,8 +16,9 @@ export function Runs() {
   const [search, setSearch] = useState("");
   const [onlyWorkers, setOnlyWorkers] = useState(false);
   if (!data) return <p>Carregando…</p>;
-  // ISO 8601 ordena como texto; sem data ("") vai para o fim
-  const runs = data.runs.filter(openable).sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? ""));
+  // compara o instante, não o texto (fusos diferentes); sem data vai para o fim
+  const at = (r: ListedRun) => Date.parse(r.startedAt ?? "") || 0;
+  const runs = data.runs.filter(openable).sort((a, b) => at(b) - at(a));
   const query = fold(search.trim());
   const found = runs.filter(
     (r) => (!onlyWorkers || r.workers > 0) && (!query || [r.label, r.repo, r.branch, r.taskId].some((v) => v && fold(v).includes(query))),

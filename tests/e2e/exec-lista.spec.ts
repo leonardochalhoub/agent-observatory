@@ -12,6 +12,9 @@ const many = async (page: Page) =>
       startedAt: new Date(Date.UTC(2026, 11, 1, (i * 7) % 34)).toISOString(),
       workers: i === 3 ? 2 : i === 4 ? 1 : 0, judges: i === 3 ? 1 : 0, over200k: i === 3 ? 2 : 0,
     }));
+    // mesma hora escrita com outro fuso: 10h-03:00 é depois de 12h Z
+    const dia = (label: string, startedAt: string | null, id: number) => ({ ...seed, id, externalId: label, label, repo: "outro", startedAt, workers: 0, judges: 0, over200k: 0 });
+    runs.push(dia("Fuso Z", "2027-01-01T12:00:00Z", 2000), dia("Fuso -03", "2027-01-01T10:00:00-03:00", 2001), dia("Sem data", null, 2002));
     await route.fulfill({ json: { ...body, runs } });
   });
 
@@ -23,11 +26,13 @@ test("lista: nome, projeto, selos, data, busca, só com workers e 30 + resto", a
   await page.goto(app.url("/"));
   await expect(rows(page)).toHaveCount(30);
   // mais recente primeiro: hora 33 é o i com (i*7)%34 = 33
-  await expect(rows(page).first()).toContainText("Tarefa 29");
+  await expect(rows(page).first()).toContainText("Fuso -03");
+  await expect(rows(page).nth(1)).toContainText("Fuso Z");
+  await expect(rows(page).nth(2)).toContainText("Tarefa 29");
   const only = page.getByLabel("Só com workers");
   await expect(only).not.toBeChecked();
-  await page.getByText("Mais 4 itens").click();
-  await expect(rows(page)).toHaveCount(34);
+  await page.getByText("Mais 7 itens").click();
+  await expect(rows(page)).toHaveCount(37);
 
   const three = rows(page).filter({ hasText: "Tarefa 03" });
   await expect(three).toContainText("repo-impar");
@@ -36,9 +41,10 @@ test("lista: nome, projeto, selos, data, busca, só com workers e 30 + resto", a
   await expect(three).toContainText("2 acima de 200k");
   await expect(rows(page).filter({ hasText: "Tarefa 00" })).not.toContainText(/worker|juiz|200k/);
 
+  await expect(rows(page).last()).toContainText("Sem data");
   await only.check();
   await expect(rows(page)).toHaveCount(2);
-  await expect(page.getByTestId("run-count")).toHaveText("2 de 34 execuções");
+  await expect(page.getByTestId("run-count")).toHaveText("2 de 37 execuções");
   const search = page.getByRole("searchbox", { name: "Buscar" });
   // busca ignora acento e caixa, e vale junto com o filtro
   await search.fill("TAREFÁ 03");
