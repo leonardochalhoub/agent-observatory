@@ -49,7 +49,13 @@ function build(tree: ReturnType<typeof runTree>) {
       {n.hasChildren && n.layer !== 0 ? (
         <>
           {own(n, face, "próprio: ")}
-          <div>com os filhos: {cost(n.subtree)}</div>
+          {face ? (
+            <div data-testid="node-subtree-usd">
+              com os filhos: <Num text={usd(n.subtree.nanoUsd, n.subtree.missing)} src={{ field: "usd", runs: n.subtreeRuns.join(",") }} field="usd" />
+            </div>
+          ) : (
+            <div>com os filhos: {cost(n.subtree)}</div>
+          )}
         </>
       ) : (
         own(n, face)
@@ -211,7 +217,9 @@ export function Graph({ run }: { run: string }) {
           )}
         </ReactFlow>
       </div>
-      {carded && <AgentCard node={carded} state={agent} />}
+      {carded && (
+        <AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />
+      )}
       <Spans run={run} />
     </>
   );
