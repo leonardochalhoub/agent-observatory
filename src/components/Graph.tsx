@@ -1,7 +1,7 @@
 "use client";
 import "@xyflow/react/dist/style.css";
-import { Panel, ReactFlow, type ReactFlowInstance } from "@xyflow/react";
-import { useMemo, useRef, useState } from "react";
+import { Panel, ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { useJson } from "./data";
@@ -12,6 +12,7 @@ import { Spans } from "./Spans";
 const NONE = "não registrado";
 const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
 const ROLE: Record<string, string> = { judge: "juiz", supervisor: "supervisor", executor: "worker" };
+const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `custo ${NONE}` : usd(m.nanoUsd, m.missing));
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -26,6 +27,7 @@ function build(tree: ReturnType<typeof runTree>) {
     <>
       <strong>{n.id === tree.root ? "supervisor" : n.layer === 0 ? "juiz" : (ROLE[n.role ?? ""] ?? n.role ?? "worker")}</strong>
       <div className="one-line">{firstLine(fullName(n))}</div>
+      <div>estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
       <div>modelo: {n.model ?? NONE}</div>
       <div>temperatura: {n.judgment?.judgeTemperature ?? NONE}</div>
       <div>
@@ -58,7 +60,7 @@ function build(tree: ReturnType<typeof runTree>) {
     position: { x: n.x, y: n.y },
     data: {
       label: (
-        <div data-testid="node" data-external-id={n.externalId} title={fullName(n)}>
+        <div data-testid="node" data-external-id={n.externalId} data-status={n.status} title={fullName(n)}>
           {compact && n.layer === 0 ? (
             <>
               <div aria-hidden="true">
@@ -78,12 +80,14 @@ function build(tree: ReturnType<typeof runTree>) {
     ...(compact && n.layer === 0 && { style: { width: COMPACT_W, padding: 4, lineHeight: 1.3 } }),
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
+  const external = new Map(nodes.map((n) => [n.id, n.externalId]));
   const flowEdges = edges.map((e, i) => ({
     id: String(i),
     source: String(e.from),
     target: String(e.to),
     label: LABEL[e.kind as keyof typeof LABEL],
     style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
+    domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
   }));
   return { nodes, compact, judges, card, flowNodes, flowEdges };
 }
@@ -91,6 +95,8 @@ function build(tree: ReturnType<typeof runTree>) {
 export function Graph({ run }: { run: string }) {
   const box = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance | null>(null);
+  const view = useRef<{ x: number; y: number; zoom: number } | null>(null);
+  const [height, setHeight] = useState<number | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   // mouse e teclado em juízes diferentes: vale o último gesto
@@ -100,6 +106,18 @@ export function Graph({ run }: { run: string }) {
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const graph = useMemo(() => (tree ? build(tree) : null), [tree]);
+  // altura da caixa = até o pé do cartão mais baixo no enquadramento de abertura, medido no DOM
+  const fit = () => {
+    if (!view.current || !graph) return;
+    const { y, zoom } = view.current;
+    const bottoms = graph.nodes.map((n) => y + (n.y + (box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${n.id}"]`)?.offsetHeight ?? 0)) * zoom);
+    setHeight(Math.ceil(Math.max(...bottoms)) + 16);
+  };
+  // árvore trocada (nó que sai ou muda de lugar não avisa por onNodesChange): mede de novo depois de desenhar
+  useEffect(() => {
+    const frame = requestAnimationFrame(fit);
+    return () => cancelAnimationFrame(frame);
+  }, [graph]);
   if (list && !known) return <p>Execução não encontrada.</p>;
   if (!tree || !graph) return <p>Carregando…</p>;
 
@@ -107,8 +125,10 @@ export function Graph({ run }: { run: string }) {
   const workers = nodes.length - judges - 1;
 
   const open = () => {
-    const { clientWidth, clientHeight } = box.current!;
-    void flow.current?.setViewport(openView(nodes, clientWidth, clientHeight));
+    // o zoom sai da altura máxima, não da atual: senão a caixa encolhida mudaria o enquadramento seguinte
+    view.current = openView(nodes, box.current!.clientWidth, window.innerHeight * 0.7);
+    void flow.current?.setViewport(view.current);
+    fit();
   };
   const judge = (id: string | null) => (compact ? nodes.find((n) => n.layer === 0 && String(n.id) === id) : undefined);
   const [first, second] = last === "hover" ? [hovered, focused] : [focused, hovered];
@@ -123,7 +143,7 @@ export function Graph({ run }: { run: string }) {
       <div
         ref={box}
         data-testid="graph"
-        style={{ height: "70vh" }}
+        style={{ height: height === null ? "70vh" : `min(70vh, max(360px, ${height}px))` }}
         // o React Flow não expõe foco por nó: o evento sobe até aqui
         onFocus={(e) => {
           setFocused(e.target.closest(".react-flow__node")?.getAttribute("data-id") ?? null);
@@ -138,6 +158,8 @@ export function Graph({ run }: { run: string }) {
             flow.current = instance as unknown as ReactFlowInstance;
             open();
           }}
+          // nó novo ou remedido: a altura acompanha
+          onNodesChange={fit}
           onNodeMouseEnter={(_, node) => {
             setHovered(node.id);
             setLast("hover");
