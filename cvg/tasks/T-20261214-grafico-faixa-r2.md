@@ -36,7 +36,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
 execution_backend: claude
-signed_off: false
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T14:25:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:02b25d817eba0603653665e77e9373be251370a5d019713b628fbbe7b3762611
 ---
 
 # Gráficos da FinOps: barras no tamanho real, faixa do dia, legenda, custo antes de tokens e dia sem dado
