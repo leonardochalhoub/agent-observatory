@@ -45,6 +45,10 @@ source_action_item: (none)
 tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
 execution_backend: claude
 evidence_refs: []
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T15:46:16Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c3bd6f3c18168e5d02f1639172a531386c95a2607a2edfdfd5a77b7938e10558
 ---
 
 # "Papel e especialista de cada agente no cartão e no nó, com a fonte"
