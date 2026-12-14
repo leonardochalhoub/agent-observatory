@@ -67,7 +67,7 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
   const answer = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'assistant' ORDER BY ts DESC, id DESC LIMIT 1");
   const forget = db.raw.prepare("DELETE FROM judgment WHERE run_id = ?");
   const judgment = db.raw.prepare("INSERT OR REPLACE INTO judgment (run_id, verdict) VALUES (?, ?)");
-  const judges: { run: Run; block: string }[] = [];
+  const judges: { run: Run; why: string; block: string }[] = [];
   const said = new Map<string, number>();
   for (const run of byId.values()) {
     if (!isJudge(run)) continue;
@@ -83,13 +83,13 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
     if (typeof v.reasoning !== "string" || !v.reasoning.trim()) continue;
     judgment.run(run.id, v.verdict);
     const block = `reasoning    ${v.reasoning}\nCHECK_VERIFY=${v.verdict}`;
-    judges.push({ run, block });
-    said.set(block, (said.get(block) ?? 0) + 1);
+    judges.push({ run, why: v.reasoning, block });
+    said.set(v.reasoning, (said.get(v.reasoning) ?? 0) + 1); // parecer repetido vale mesmo com veredito oposto
   }
   const results = (db.raw.prepare(VERDICT_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
-  for (const { run, block } of judges) {
+  for (const { run, why, block } of judges) {
     const { started_at: from, ended_at: to } = run;
-    if (said.get(block) !== 1 || !from || !to) continue;
+    if (said.get(why) !== 1 || !from || !to) continue;
     // quem mostra o parecer antes de o juiz terminar não o chamou
     const seen = results.filter((r) => r.returned >= to && String(r.body).includes(block));
     const covering = new Set(seen.filter((r) => r.called && r.called <= from).map((r) => Number(r.run_id)));
