@@ -101,7 +101,7 @@ const list = (run: string, barOf: ReturnType<typeof timeBars>) => (spans: Span[]
       return (
         <li key={s.id} data-testid="span" data-span-id={s.id} data-depth={s.depth} style={{ marginLeft: `${s.depth * INDENT}rem` }}>
           {text(s)}
-          {s.kind === "ferramenta" ? (
+          {s.kind === "agente" || s.kind === "modelo" || s.kind === "ferramenta" ? (
             <ToolDetail run={run} passo={s.id}>
               {track}
             </ToolDetail>

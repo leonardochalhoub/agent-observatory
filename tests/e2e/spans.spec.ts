@@ -69,18 +69,24 @@ test("filtro por tipo e só erros mantém os ancestrais e não muda o total", as
   await expect(page.getByTestId("spans-total")).toHaveText(total!);
 });
 
-test("o passo de ferramenta abre entrada e saída da API; os outros passos não têm detalhe", async ({ page, start }) => {
+test("ferramenta, agente e modelo abrem entrada e saída da API", async ({ page, start }) => {
   const app = await start({ prepare });
   const id = app.runId("muitos");
   const { spans } = await app.json(`/api/runs/${id}/spans`);
   const tool = spans.find((s: any) => s.kind === "ferramenta");
   const detail = await app.json(`/api/runs/${id}/spans/${tool.id}`);
   expect([detail.input.text, detail.output.text]).toEqual(["{}", "ok"]);
-  for (const [path, status] of [[`${id}/spans/a${id}`, 404], [`${id}/spans/f999999`, 404], [`999999/spans/${tool.id}`, 404], [`x/spans/${tool.id}`, 400]] as const)
+  for (const [path, status] of [[`${id}/spans/a999999`, 404], [`${id}/spans/f999999`, 404], [`999999/spans/${tool.id}`, 404], [`x/spans/${tool.id}`, 400]] as const)
     expect((await fetch(app.url(`/api/runs/${path}`))).status, path).toBe(status);
   await page.goto(app.url(`/?run=${id}`));
   await expect(page.getByTestId("span")).toHaveCount(81);
-  await expect(page.getByTestId("span").nth(0).getByRole("button")).toHaveCount(0);
+  for (const [step, texts] of [[spans.find((s: any) => s.kind === "agente"), ["vai", "não registrada"]], [spans.find((s: any) => s.kind === "modelo"), ["vai", "Bash {}"]]] as const) {
+    const li = page.locator(`[data-span-id="${step.id}"]`);
+    await li.getByRole("button", { name: "Detalhe" }).click();
+    await expect(li.getByTestId("span-input")).toHaveText(texts[0]);
+    await expect(li.getByTestId("span-output")).toHaveText(texts[1]);
+    await li.getByRole("button", { name: "Detalhe" }).click();
+  }
   const item = page.locator(`[data-span-id="${tool.id}"]`);
   const button = item.getByRole("button", { name: "Detalhe" });
   await expect(button).toHaveAttribute("aria-expanded", "false");
