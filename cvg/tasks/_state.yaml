@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-14T09:00:00Z
-graph_revision_digest: sha256:a895410956d5807418bbf27d4d3e0a5fdf6979d0697d5cecd5d0f886d1010a59
+graph_revision_digest: sha256:6b5a6cd757e1b5656799afe2a2a85c36705d2268fd92b0da70bd82b8be9b73e8
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -81,6 +81,12 @@ tasks:
   path: cvg/tasks/T-20261213-tela-b-finops.md
   status: ready
   effort: M
+  last_validated: 2026-12-14T09:00:00Z
+  validator_version: 2
+- id: T-20261214-detalhe-a
+  path: cvg/tasks/T-20261214-detalhe-a.md
+  status: ready
+  effort: S
   last_validated: 2026-12-14T09:00:00Z
   validator_version: 2
 - id: T-20261214-e2e-verde-a
@@ -187,6 +193,7 @@ ready_queue:
   - T-20261213-spec-produto-final
   - T-20261213-tela-a-servidor
   - T-20261213-tela-b-finops
+  - T-20261214-detalhe-a
   - T-20261214-e2e-verde-a
   - T-20261214-exec-lista-c2
   - T-20261214-grafo-abertura
@@ -207,8 +214,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 28
-  ready: 26
+  total: 29
+  ready: 27
   in_progress: 0
   blocked: 0
   done: 0

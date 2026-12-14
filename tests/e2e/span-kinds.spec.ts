@@ -27,6 +27,6 @@ test("julgamento, gate, contexto e decisão aparecem em Passos e no filtro", asy
     await expect(own.first()).not.toContainText("status");
   }
   await page.getByLabel("Tipo de passo").selectOption("julgamento");
-  await expect(items.filter({ hasText: /^julgamento:/ }).first()).toContainText("veredito");
+  await expect(items.filter({ hasText: /^julgamento:/ }).first()).not.toContainText(/veredito|temperatura/);
   await expect(page.getByLabel("Tipo de passo").locator("option[value=contexto]")).toHaveCount(1);
 });
