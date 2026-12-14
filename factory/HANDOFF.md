@@ -1,3 +1,10 @@
+# Passagem: cartao-agente ACEITA (codex UPHELD, tier 1, 2026-12-13)
+
+- Aceite no commit do código `20d11fc`, em background, com `TMPDIR` curto (longo derruba `reconcile` do tsx no vitest, causa inferida). PR para painel-v1.
+- Falta a folha cartao-effort e a juiz-sessoes (modelo/custo dos nós).
+
+---
+
 # Passagem: cartao-agente UPHELD, NÃO aceita nem mergeada (teto de 15 min, 2026-12-13)
 
 - Branch `cartao-agente`: spec assinado `9e26dda`, `cvg verify --judge codex --base 9e26dda` UPHELD (1ª), 10 e2e e 93 vitest ok.

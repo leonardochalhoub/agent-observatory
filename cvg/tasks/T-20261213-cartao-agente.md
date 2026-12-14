@@ -31,10 +31,16 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off: true
-accepted: false
+accepted: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T00:35:10Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:dcfa6ea0ab5624f1834aa21cacdc21ac5a90f275a3755ec131215a69e5f8a2c8
+accepted_by: leochalhoub
+accepted_at: 2026-12-14T01:05:44Z
+accepted_tier: 1
+accepted_attempt_id: 914796e2-4ae0-4f96-9182-ace07f2273d9
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:dcfa6ea0ab5624f1834aa21cacdc21ac5a90f275a3755ec131215a69e5f8a2c8
+acceptance_record_digest: sha256:2346471b8031c7a9bcc7b61c0f5c330761ab1510147e0b6ac0cdbcd3d6f561bd
 ---
 
 # "Cartão do agente no grafo"
