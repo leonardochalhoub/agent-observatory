@@ -5,6 +5,57 @@ import type { Db } from "./db";
 import { redact } from "./redact";
 import { startedDuring } from "./shell";
 
+/** A primeira mensagem do usuário de cada execução. */
+const FIRST_USER = `SELECT run_id, body, min(coalesce(ts, '')) FROM event WHERE type = 'message' AND name = 'user' GROUP BY run_id`;
+/** Resultados de ferramenta que podem anunciar um worker pronto, com o instante da chamada que os produziu. */
+const READY_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.body FROM event tr
+  JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'
+  WHERE tr.type = 'tool_result' AND tr.body LIKE '%state=ready%'`;
+/** Quanto a chamada pode começar antes de o worker nascer. */
+const WINDOW_MS = 60_000;
+
+const PREAMBLE = /^(You are working inside Orca|Please carry out this task from my Orca coordinator)/;
+
+/**
+ * Worker da Orca → quem o abriu, pelo que ficou registrado (nenhum comando é lido): o `--dispatch-id` do preâmbulo
+ * (primeira mensagem do worker) e uma linha `dispatchId=<id> … state=ready` no resultado de uma ferramenta chamada
+ * pouco antes de ele nascer. Zero ou mais de uma sessão candidata: sem ligação.
+ */
+function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number> {
+  const linked = new Set<number>();
+  const results = (db.raw.prepare(READY_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
+  for (const m of db.raw.prepare(FIRST_USER).all() as any[]) {
+    // só o preâmbulo, no começo da mensagem: transcript colado num pedido ou id citado na tarefa não contam
+    const preamble = String(m.body).split("=== TASK ===")[0]!.trimStart();
+    const id = PREAMBLE.test(preamble) && preamble.includes("You are a dispatched worker") ? preamble.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
+    const child = byId.get(Number(m.run_id));
+    if (!id || !child?.started_at || child.kind === "subagent" || isJudge(child)) continue;
+    const born = Date.parse(child.started_at);
+    const own = new RegExp(`(?<![\\w])dispatchId=${id}(?![0-9a-f])`);
+    const parents = new Set<number>();
+    for (const r of results) {
+      const before = born - Date.parse(r.called);
+      if (r.run_id !== child.id && before > 0 && before <= WINDOW_MS && String(r.body).split("\n").some((l) => own.test(l) && /(?<![\w])state=ready(?![\w-])/.test(l))) parents.add(Number(r.run_id));
+    }
+    if (parents.size !== 1) continue;
+    edge(byId.get([...parents][0]!)!, child, "spawn", "dispatch", `${id}: \`state=ready\` no resultado de uma ferramenta e preâmbulo do worker`);
+    linked.add(child.id);
+  }
+  return linked;
+}
+
+/** Juiz não é worker nem participante: nenhuma ligação inferida ou por texto chega nele. */
+const isJudge = (r: Run) => r.source === "codex" && /\/cvg-judge-[^/]*\/*$/.test(r.cwd ?? "");
+
+/**
+ * Sessão `codex exec` numa pasta `cvg-judge-*` é juiz: sai da lista. A ligação com quem o chamou não tem id
+ * direto e está estacionada (folha lig-juiz-codex): a inferência por horário e tarefa dava falso vínculo.
+ */
+function markJudges(db: Db, byId: Map<number, Run>) {
+  const mark = db.raw.prepare("UPDATE run SET role = 'judge' WHERE id = ?");
+  for (const r of byId.values()) if (isJudge(r)) mark.run(r.id);
+}
+
 interface Run {
   id: number;
   external_id: string;
@@ -67,14 +118,17 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   }
 
   db.raw.exec("UPDATE run SET kind = 'main', role = NULL WHERE kind = 'bot'");
+  // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
+  const dispatched = deriveDispatch(db, byId, edge);
+  markJudges(db, byId);
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
-  const proven = orca ? deriveOrca(db, runs, orca, edge, spawned) : [];
+  const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_proven', ?)").run(JSON.stringify(proven));
 
   // só depois de todas as provas de criação, as do Orca inclusive
   // mesma tarefa e horário dentro da sessão, sem prova de criação
   for (const child of runs) {
-    if (child.source !== "codex" || !child.task_id || !child.started_at || spawned.has(child.id)) continue;
+    if (child.source !== "codex" || isJudge(child) || !child.task_id || !child.started_at || spawned.has(child.id)) continue;
     for (const r of runs)
       if (r.source === "claude-code" && r.kind !== "subagent" && r.task_id === child.task_id && r.started_at && r.ended_at && r.started_at <= child.started_at && child.started_at <= r.ended_at)
         edge(r, child, "participated", "tarefa", `mesma tarefa ${child.task_id} no branch ou cwd, dentro do horário; criação não provada`, true);
@@ -88,12 +142,12 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   for (const [project, mode] of Object.entries(config.billing_override)) override.run(mode, redact(project)); // o projeto no banco é o redigido
 }
 
-type Link = (from: Run, to: Run, kind: "spawn" | "handoff", origin: string, evidence: string, inferred?: boolean, gone?: boolean) => void;
+type Link = (from: Run, to: Run, kind: "spawn" | "handoff" | "participated", origin: string, evidence: string, inferred?: boolean, gone?: boolean) => void;
 
-function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: Set<number>) {
+function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: Set<number>, dispatched: Set<number>) {
   const at = new Map<string, Run[]>();
   for (const r of runs) {
-    if (r.kind === "subagent" || r.source === "fabrica" || !r.cwd) continue;
+    if (r.kind === "subagent" || r.source === "fabrica" || isJudge(r) || !r.cwd) continue;
     at.set(r.cwd, [...(at.get(r.cwd) ?? []), r]);
   }
   /**
@@ -121,6 +175,7 @@ function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: S
     const parent = w.parent ? worktrees.find((p) => p.id === w.parent) : undefined;
     if (!parent) continue;
     for (const child of at.get(w.path) ?? []) {
+      if (dispatched.has(child.id)) continue;
       const from = active(parent, child.started_at);
       if (from) edge(from, child, "spawn", "orca", "parentWorktreeId em `orca worktree ps`", false, !!w.gone || !!parent.gone);
     }
@@ -135,7 +190,7 @@ function deriveOrca(db: Db, runs: Run[], orca: OrcaState, edge: Link, spawned: S
     // handoff não é criação: vale a última execução do remetente começada antes da mensagem
     const from = sender ? [...(at.get(sender.path) ?? [])].filter((r) => r.started_at && e.ts && r.started_at <= e.ts).sort((a, b) => a.started_at!.localeCompare(b.started_at!)).at(-1) : undefined;
     const to = byId.get(Number(e.run_id));
-    if (from && to && to.kind !== "subagent") edge(from, to, "handoff", "orca", "cabeçalho From: ORCA_SESSION_ID no prompt, casado com os chats do Orca", true, !!sender!.gone || goneChats.has(session!));
+    if (from && to && to.kind !== "subagent" && !isJudge(to)) edge(from, to, "handoff", "orca", "cabeçalho From: ORCA_SESSION_ID no prompt, casado com os chats do Orca", true, !!sender!.gone || goneChats.has(session!));
   }
   return proven;
 }
