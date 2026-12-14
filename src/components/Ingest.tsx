@@ -1,4 +1,5 @@
 "use client";
+import { Capped } from "./Capped";
 import { useJson, useLive } from "./data";
 import { dateTime } from "./format";
 
@@ -30,13 +31,18 @@ export function Ingest() {
             </div>
           </dl>
           <h2>Problemas</h2>
-          <ul className="events">
-            {data.issues.map((i, k) => (
-              <li key={k}>
-                <code>{`${i.path}:${i.line}`}</code> {i.reason}
-              </li>
-            ))}
-          </ul>
+          <Capped
+            items={data.issues}
+            render={(list) => (
+              <ul className="events">
+                {list.map((i) => (
+                  <li key={`${i.path}:${i.line}`}>
+                    <code>{`${i.path}:${i.line}`}</code> {i.reason}
+                  </li>
+                ))}
+              </ul>
+            )}
+          />
           {!data.issues.length && <p>Nenhuma linha ignorada.</p>}
         </>
       )}

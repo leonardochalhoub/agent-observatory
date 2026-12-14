@@ -37,6 +37,22 @@ function scene() {
 }
 
 describe("passos", () => {
+  test("chamadas de modelo com tokens, custo e duração inferida do evento anterior do mesmo run", () => {
+    const db = scene();
+    const use = (runId: number, msg: string, ts: string | null, model: string | null) =>
+      db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins) VALUES ('claude-code',?,?,?,'anthropic',?,10,5,'x',1,'x','{}')").run(msg, runId, ts, model);
+    use(1, "m1", at(2), "claude-x"); // o evento no mesmo instante não conta: o anterior é o de at(1)
+    use(2, "m2", at(5.5), null); // o run 2 não tem evento antes: os do run 1 não servem
+    use(1, "m3", null, "claude-x");
+    const got = runSpans(db, 1).filter((s) => s.kind === "modelo");
+    expect(got.map((s) => [s.depth, s.name, s.durationMs, s.inferred, s.tokens, s.nanoUsd, s.status])).toEqual([
+      [1, "claude-x", 1000, true, 15, null, null],
+      [2, "modelo não registrado", null, true, 15, null, null],
+      [1, "claude-x", null, true, 15, null, null],
+    ]);
+  });
+
+
   test("agentes indentados sob o pai, ferramentas por ts, duração e status só com prova", () => {
     const got = runSpans(scene(), 1).map((s) => [s.depth, s.kind, s.name, s.durationMs, s.status]);
     expect(got).toEqual([

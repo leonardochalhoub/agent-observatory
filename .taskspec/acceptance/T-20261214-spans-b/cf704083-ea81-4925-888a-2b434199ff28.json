@@ -1,0 +1,40 @@
+{
+  "acceptance_tier": 1,
+  "accepted_at": "2026-12-14T06:22:01Z",
+  "accepted_by": "leochalhoub",
+  "contract": "AcceptanceRecord/v1",
+  "gate_outcomes": {
+    "authorization": {
+      "code": "AUTHORIZATION_VALID",
+      "status": "pass"
+    },
+    "evaluation": {
+      "code": "EVAL_PASSED",
+      "status": "pass"
+    },
+    "evidence": {
+      "code": "EVIDENCE_SATISFIED",
+      "proof": [
+        "format v3 or earlier: v4 policy receipts are not required"
+      ],
+      "status": "pass"
+    },
+    "preflight": {
+      "code": "PREFLIGHT_PASSED",
+      "status": "pass",
+      "warnings": []
+    }
+  },
+  "outcome": {
+    "code": "ACCEPTED_TIER_1",
+    "status": "accepted"
+  },
+  "receipts": [],
+  "subject": {
+    "attempt_id": "cf704083-ea81-4925-888a-2b434199ff28",
+    "authorization_ref": "hmac-sha256-v3:705d1b9b:58c0e75ea69e971747e5a54fb936db3a86381d3e65b77b069c42602b4237d599",
+    "base_commit": "c217534d44836ac72a30cc6b733d4288a104cb90",
+    "task_id": "T-20261214-spans-b",
+    "task_revision_digest": "sha256:4e1616f6c1a39c9119b2a47827b72623e4e31be928c550722b29c2ea703a1e2e"
+  }
+}
