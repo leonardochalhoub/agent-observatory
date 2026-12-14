@@ -1,6 +1,7 @@
 "use client";
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import type { RunSummary, runTree } from "@/server/metrics";
+import { Detail, type Abrir } from "./Detail";
 import { Graph } from "./Graph";
 import { useJson } from "./data";
 import { openable } from "./Runs";
@@ -8,16 +9,16 @@ import { Tabela } from "./Tabela";
 import { Timeline } from "./Timeline";
 
 /** Mesma busca da linha do tempo: só pede a árvore de um id que a lista mostra. */
-function TabelaDaExecucao({ run }: { run: string }) {
+function TabelaDaExecucao({ run, abrir }: { run: string; abrir: Abrir }) {
   const list = useJson<{ runs: RunSummary[] }>("/api/runs");
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   if (list && !known) return <p>Execução não encontrada.</p>;
   if (!tree) return <p>Carregando…</p>;
-  return <Tabela nodes={tree.nodes} />;
+  return <Tabela nodes={tree.nodes} abrir={abrir} />;
 }
 
-export const TABS = [
+export const TABS: { id: string; label: string; Panel: (props: { run: string; abrir: Abrir }) => ReactNode }[] = [
   { id: "arquitetura", label: "Arquitetura", Panel: Graph },
   { id: "linha", label: "Linha do tempo", Panel: Timeline },
   { id: "tabela", label: "Tabela", Panel: TabelaDaExecucao },
@@ -25,6 +26,10 @@ export const TABS = [
 
 export function RunTabs({ run }: { run: string }) {
   const [active, setActive] = useState(0);
+  // o painel detail: o agente aberto e o elemento que recebe o foco ao fechar (só desta execução)
+  const [aberto, setAberto] = useState<{ run: string; agente: string; voltar: HTMLElement } | null>(null);
+  const abrir: Abrir = (agente, voltar) => setAberto({ run, agente, voltar });
+  const detalhe = aberto?.run === run ? aberto : null;
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const to: Record<string, number> = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: TABS.length - 1 };
     const next = to[e.key];
@@ -46,9 +51,19 @@ export function RunTabs({ run }: { run: string }) {
       {/* só o painel escolhido é montado: o grafo mede a própria caixa e não pode ficar escondido */}
       {TABS.map(({ id, Panel }, i) => (
         <div key={id} role="tabpanel" id={`painel-${id}`} aria-labelledby={`tab-${id}`} hidden={i !== active}>
-          {i === active && <Panel run={run} />}
+          {i === active && <Panel run={run} abrir={abrir} />}
         </div>
       ))}
+      {detalhe && (
+        <Detail
+          run={run}
+          agente={detalhe.agente}
+          onClose={() => {
+            detalhe.voltar.focus();
+            setAberto(null);
+          }}
+        />
+      )}
     </>
   );
 }

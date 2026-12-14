@@ -1,0 +1,119 @@
+"use client";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { marcaContexto, rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
+import type { AgentDetail } from "@/server/detail";
+import type { runTree } from "@/server/metrics";
+import { useJson } from "./data";
+
+/** Abre o detalhe de um agente; `voltar` é o elemento que recebe o foco quando o painel fecha. */
+export type Abrir = (agente: string, voltar: HTMLElement) => void;
+
+const ABAS = [
+  { id: "contexto", label: "Contexto" },
+  { id: "io", label: "Entrada e saída" },
+] as const;
+type Aba = (typeof ABAS)[number]["id"];
+
+const PAPEL = { entrada: "Entrada", saida: "Saída", pensamento: "Pensamento" } as const;
+
+// texto longo quebra linha dentro do painel; sem isso uma mensagem de 32 KiB estoura a tela
+const TEXTO: CSSProperties = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" };
+
+function Trecho({ titulo, texto, cortada }: { titulo: string; texto: string; cortada: boolean }) {
+  return (
+    <section>
+      <h3>{titulo}</h3>
+      <pre style={TEXTO}>{texto}</pre>
+      {cortada && <p className="muted">cortado no limite de 32 KiB</p>}
+    </section>
+  );
+}
+
+/** Painel de um agente: contexto (com o máximo) e o histórico de entrada e saída. Só o banco local; nada sai da máquina. */
+export function Detail({ run, agente, onClose }: { run: string; agente: string; onClose: () => void }) {
+  const [aba, setAba] = useState<Aba>("contexto");
+  const detail = useJson<AgentDetail>(`/api/runs/${run}/agentes/${agente}`);
+  const tree = useJson<ReturnType<typeof runTree>>(`/api/runs/${run}/tree`);
+  const emAndamento = tree?.nodes.find((n) => String(n.id) === agente)?.status === "running";
+  const vazio = semParte(emAndamento);
+
+  // Esc fecha com o foco em qualquer lugar da página; quem fecha devolve o foco
+  useEffect(() => {
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
+
+  const panel = (id: Aba, children: ReactNode) => (
+    <div role="tabpanel" id={`detail-painel-${id}`} aria-labelledby={`detail-tab-${id}`} hidden={aba !== id}>
+      {children}
+    </div>
+  );
+
+  return (
+    <section data-testid="detail" aria-label="Detalhe do agente">
+      <div>
+        <div role="tablist" aria-label="Abas do detalhe">
+          {ABAS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`detail-tab-${t.id}`}
+              data-testid={`detail-tab-${t.id}`}
+              aria-selected={aba === t.id}
+              aria-controls={`detail-painel-${t.id}`}
+              tabIndex={aba === t.id ? 0 : -1}
+              onClick={() => setAba(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={onClose}>
+          Fechar
+        </button>
+      </div>
+      {!detail ? (
+        <p>Carregando…</p>
+      ) : (
+        <>
+          {panel(
+            "contexto",
+            <>
+              {detail.contexto.length ? (
+                detail.contexto.map((p, i) => <Trecho key={i} titulo={p.nome} texto={p.texto} cortada={p.cortada} />)
+              ) : (
+                <p>{vazio}</p>
+              )}
+              <p>
+                Contexto máximo: {detail.maximo === null ? vazio : detail.maximo.toLocaleString("pt-BR")}
+                {marcaContexto(detail.maximo) && <strong> {marcaContexto(detail.maximo)}</strong>}
+              </p>
+            </>,
+          )}
+          {panel(
+            "io",
+            <>
+              {detail.passos.length ? (
+                detail.passos.map((p: Passo, i) => (
+                  <Trecho
+                    key={i}
+                    titulo={p.nome ? `${PAPEL[p.papel]} · ${p.nome}` : PAPEL[p.papel]}
+                    texto={textoDoPasso(p)}
+                    cortada={p.cortada}
+                  />
+                ))
+              ) : (
+                <p>{vazio}</p>
+              )}
+              {rodape(detail.passos, emAndamento) && <p>{rodape(detail.passos, emAndamento)}</p>}
+            </>,
+          )}
+        </>
+      )}
+    </section>
+  );
+}
