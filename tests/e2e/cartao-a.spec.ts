@@ -76,6 +76,11 @@ test("cartao-a: hover e teclado mostram os mesmos valores do próprio agente; Es
   await tabTo(page, "tree-main");
   await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).focus();
   await expect(card).toBeHidden();
+
+  // foco que sai do documento (outra janela ou controles do navegador) também fecha
+  await openCard(page, node(page, "tree-main"));
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect(card).toBeHidden();
 });
 
 test("cartao-a: toque abre, cabe a 390 px, a fonte abre sem fechar o cartão e tocar fora fecha", async ({ browser, start }) => {
