@@ -5,7 +5,7 @@ import { dateTime, firstLine, SOURCE } from "./format";
 
 // mínimo para escolher a execução; busca e filtros são da folha exec-lista, o componente dos 30 é da lista-30
 // quem pode ser aberto: a lista mostra só estes, e o grafo só aceita estes
-export const openable = (r: RunSummary) => !r.child && (r.kind === "main" || r.kind === "bot" || (r.source === "fabrica" && r.role === "supervisor"));
+export const openable = (r: RunSummary) => r.kind === "main" || (r.source === "fabrica" && r.role === "supervisor");
 
 export function Runs() {
   const data = useJson<{ runs: RunSummary[] }>("/api/runs");
