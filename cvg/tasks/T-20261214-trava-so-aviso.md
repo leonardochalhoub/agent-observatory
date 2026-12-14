@@ -32,11 +32,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-14T11:54:47Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: converge-loop
+accepted_at: 2026-12-14T11:56:57Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:4c9f7378125f6627009570bed5816a79d73fac588c999a506d98efcf69fc8368
+accepted_tier: 1
+accepted_attempt_id: a759be0b-66ef-4eb0-8ef3-07e429056a2d
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:4c9f7378125f6627009570bed5816a79d73fac588c999a506d98efcf69fc8368
+acceptance_record_digest: sha256:886b488788857e19d82d7e8ad0c040d0eb5fe63fd467cfc85cc59754e9397acd
 ---
 
 # "Trava de contexto só avisa: nenhum agente é bloqueado"
