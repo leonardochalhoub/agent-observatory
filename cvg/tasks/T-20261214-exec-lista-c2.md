@@ -33,13 +33,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-14T03:52:41Z
 accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
+signed_off_sig: hmac-sha256-v3:705d1b9b:2f702c30eba12d68032f08ec23a0bc6b10e56c181b3b27d6637b3eaae092e063
 ---
 
 # "Lista de execuções legível"
