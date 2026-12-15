@@ -9,7 +9,8 @@ import { Estado } from "./Estado";
 import { Num, type Source } from "./Provenance";
 
 type Result = ReturnType<typeof finops>;
-type Row = { key: string; metric: Metric };
+/** `name` é o texto da linha quando a API o traz (agente); sem ele, o rótulo sai da chave. */
+type Row = { key: string; name?: string; metric: Metric };
 type Query = { period: PeriodKey; from?: string; to?: string; project?: string };
 /** Uma carga inteira: as duas respostas, o pedido que as gerou e a hora. Sem `data`, a carga falhou. */
 type Snapshot = { query: Query; data?: Result; runs?: { project: string | null }[]; at?: string };
@@ -140,7 +141,7 @@ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]
         <tbody>
           {list.map((r) => (
             <tr key={r.key}>
-              <th scope="row">{label(r.key)}</th>
+              <th scope="row">{label(r.name ?? r.key)}</th>
               {idle(r.metric) ? (
                 <td colSpan={fields.length}>
                   <Num text={idle(r.metric)!} src={{ ...source(r.key), field: fields[0] }} field={fields[0]} />
