@@ -32,9 +32,12 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 accepted: false
 evidence_refs: []
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-15T18:47:43Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:29332b8750409dcdd35c847318396c9914dfe4bb36bc2549d812283f62a7fa0b
 ---
 
 # "FinOps: gráficos de 240 px com legenda em botões e tabelas em cartões"
