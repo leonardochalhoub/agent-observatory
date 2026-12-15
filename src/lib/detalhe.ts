@@ -9,6 +9,10 @@ export interface Passo {
   nome: string | null;
   texto: string | null;
   cortada: boolean;
+  /** só pensamento: tokens de raciocínio da mesma chamada; null = a fonte não registrou */
+  tokens?: number | null;
+  /** só pensamento: bloco protegido pelo provedor (redacted_thinking), sem texto por natureza */
+  protegido?: boolean;
 }
 
 /** Parte de contexto: o nome já é o rótulo da tela. */
@@ -29,8 +33,15 @@ export const rotuloParte = (nome: string | null): string => (nome === "system" |
 /** O que dizer onde falta dado: o agente ainda roda, ou a fonte não registrou. */
 export const semParte = (emAndamento: boolean): string => (emAndamento ? "em andamento" : "não registrada");
 
-/** Texto de um passo; sem texto, a fonte não registrou (pensamento vazio, por exemplo). */
-export const textoDoPasso = (passo: Passo): string => (passo.texto ? passo.texto : "Não registrado pela fonte");
+/**
+ * Texto de um passo. Pensamento sem texto: o provedor omitiu (corpo vazio) ou protegeu (redacted_thinking).
+ * Corpo nulo (nada gravado) segue dizendo "Não registrado pela fonte"; o adapter nunca grava nulo para pensamento.
+ */
+export const textoDoPasso = (passo: Passo): string => {
+  if (passo.texto) return passo.texto;
+  if (passo.papel !== "pensamento" || passo.texto === null) return "Não registrado pela fonte";
+  return passo.protegido ? "pensamento · protegido pelo provedor" : "pensamento · texto omitido pelo provedor";
+};
 
 /** Rodapé do histórico: sem saída e com o agente ainda rodando, "em andamento"; senão, nada. */
 export const rodape = (passos: Passo[], emAndamento: boolean): string | null =>

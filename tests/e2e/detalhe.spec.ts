@@ -14,7 +14,7 @@ test("E-HISTUI o nó abre com abas, entrada, saída, ferramenta e modelo; o que 
   const tabs = await detailTexts(page);
   for (const want of ["analise o arquivo sintético", "vou ler o arquivo", "resposta sintética msg_solo_2", "Read", "dados.txt", "conteúdo sintético do arquivo"])
     expect(tabs.io, want).toContain(want);
-  expect(tabs.io, "thinking vazio").toContain("Não registrado pela fonte");
+  expect(tabs.io, "thinking vazio").toContain("pensamento · texto omitido pelo provedor");
   expect(tabs.tokens).toContain("claude-sonnet-5-5");
   const tokens = await openDetailTab(page, "tokens");
   for (const [name, value] of [["input", 100], ["output", 1000], ["cache_write", 7000], ["cache_read", 65000], ["total", 73100]] as const)

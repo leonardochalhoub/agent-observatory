@@ -20,7 +20,7 @@ function papelDo(type: string, name: string | null): Passo["papel"] | null {
   if (type !== "message") return null;
   if (name === "user") return "entrada";
   if (name === "assistant") return "saida";
-  if (name === "thinking") return "pensamento";
+  if (name === "thinking" || name === "redacted_thinking") return "pensamento";
   return null;
 }
 
@@ -33,8 +33,14 @@ export function agentDetail(db: Db, root: number, agente: number): AgentDetail |
     .all(agente) as { name: string | null; body: string; truncated: number }[];
   // redigir antes de cortar: o corte nunca parte um segredo
   const history = db.raw
-    .prepare("SELECT type, name, body, truncated FROM event WHERE run_id = ? AND type IN ('message', 'tool_call', 'tool_result') ORDER BY julianday(ts) NULLS LAST, id")
-    .all(agente) as { type: string; name: string | null; body: string | null; truncated: number }[];
+    .prepare("SELECT type, name, body, truncated, ref FROM event WHERE run_id = ? AND type IN ('message', 'tool_call', 'tool_result') ORDER BY julianday(ts) NULLS LAST, id")
+    .all(agente) as { type: string; name: string | null; body: string | null; truncated: number; ref: string | null }[];
+  // tokens de raciocínio por message.id (ref do pensamento): a chamada do próprio agente
+  const reasoning = new Map(
+    (db.raw.prepare("SELECT message_id, reasoning FROM usage WHERE run_id = ? AND reasoning IS NOT NULL").all(agente) as { message_id: string; reasoning: number }[]).map(
+      (u) => [u.message_id, u.reasoning],
+    ),
+  );
   return {
     contexto: context.map((r) => {
       const t = truncate(redact(r.body), MAX_BODY_BYTES);
@@ -44,7 +50,9 @@ export function agentDetail(db: Db, root: number, agente: number): AgentDetail |
       const papel = papelDo(r.type, r.name);
       if (!papel) return [];
       const t = r.body === null ? null : truncate(redact(r.body), MAX_BODY_BYTES);
-      return [{ papel, nome: r.type === "tool_call" && r.name ? redact(r.name) : null, texto: t?.body ?? null, cortada: !!r.truncated || !!t?.truncated }];
+      const passo: Passo = { papel, nome: r.type === "tool_call" && r.name ? redact(r.name) : null, texto: t?.body ?? null, cortada: !!r.truncated || !!t?.truncated };
+      if (papel !== "pensamento") return [passo];
+      return [{ ...passo, tokens: r.ref === null ? null : (reasoning.get(r.ref) ?? null), protegido: r.name === "redacted_thinking" }];
     }),
     maximo: node.maxContext,
   };
