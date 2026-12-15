@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-15T11:10:00Z
-graph_revision_digest: sha256:001d234ac70575fdd7d912152aa61e5199c471b1f7d4b867d3c09496f7669744
+graph_revision_digest: sha256:40aef25b5eb685e9aff647e0f0ea279e84e21179c1bd66bcb64c66c097fe999b
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -431,8 +431,8 @@ tasks:
   effort: S
   last_validated: 2026-12-15T11:10:00Z
   validator_version: 2
-- id: T-20261215-total-handoff
-  path: cvg/tasks/T-20261215-total-handoff.md
+- id: T-20261215-total-handoff-c2
+  path: cvg/tasks/T-20261215-total-handoff-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-15T11:10:00Z
@@ -545,7 +545,7 @@ ready_queue:
   - T-20261215-proved-rotulos
   - T-20261215-proved-total
   - T-20261215-reconexao-p8-c2
-  - T-20261215-total-handoff
+  - T-20261215-total-handoff-c2
 
 in_progress:
 
