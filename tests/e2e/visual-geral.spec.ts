@@ -23,7 +23,7 @@ async function cada(browser: Browser, app: any, fn: (page: Page, rotulo: string,
 }
 
 // blocos de cada tela cobertos por contraste (V7), foco (V8) e toque (V9); cada folha da F2 soma os seus
-const COBERTURA: Record<string, string[]> = { FinOps: ['[data-testid="finops-filtros"]', '[data-testid="finops-kpis"]'], "Ingestão": [] };
+const COBERTURA: Record<string, string[]> = { FinOps: ['[data-testid="finops-filtros"]', '[data-testid="finops-kpis"]', '[data-testid^="finops-grafico-"]', '[data-testid^="finops-tabela-"]'], "Ingestão": [] };
 const CONTROLES = "button:not(.num), input, select, summary, a[href]";
 
 const luz = (c: string) => {
@@ -117,7 +117,7 @@ test("V7: axe color-contrast com 0 violações nos blocos cobertos de FinOps e I
   const app = await start();
   await cada(browser, app, async (page, r, tela) => {
     for (const bloco of blocos(tela)) {
-      await expect(page.locator(bloco)).toBeVisible();
+      await expect(page.locator(bloco).first()).toBeVisible();
       const { violations, passes } = await new AxeBuilder({ page }).include(bloco).withRules(["color-contrast"]).analyze();
       expect(passes.length + violations.length, `${r} ${bloco}: axe avaliou texto`).toBeGreaterThan(0);
       expect(violations.flatMap((v) => v.nodes.map((n) => n.html)), `${r} ${bloco}`).toEqual([]);
@@ -130,7 +130,7 @@ test("V8: todo controle dos blocos cobertos mostra anel de foco sólido de 2 px 
   await cada(browser, app, async (page, r, tela) => {
     let total = 0;
     for (const bloco of blocos(tela)) {
-      await expect(page.locator(bloco)).toBeVisible();
+      await expect(page.locator(bloco).first()).toBeVisible();
       await page.keyboard.press("Tab"); // o foco por script só mostra o anel depois de uma tecla
       const achados = await page.evaluate(([b, sel]) => {
         const fundo = (e: Element | null): string => {
@@ -161,7 +161,7 @@ test("V9: alvos de toque dos blocos cobertos têm 44 x 44 px a 390 e 24 x 24 px 
   const app = await start();
   await cada(browser, app, async (page, r, tela, w) => {
     for (const bloco of blocos(tela)) {
-      await expect(page.locator(bloco)).toBeVisible();
+      await expect(page.locator(bloco).first()).toBeVisible();
       const piso = w === 390 ? 44 : 24;
       const pequenos = await page.evaluate(([b, sel, min]) => [...document.querySelectorAll(`${b} :is(${sel})`)].filter((e) => (e as HTMLElement).checkVisibility()).map((e) => ({ id: e.outerHTML.slice(0, 60), r: e.getBoundingClientRect() })).filter((x) => x.r.width < (min as number) - 0.5 || x.r.height < (min as number) - 0.5).map((x) => `${x.id} ${Math.round(x.r.width)}x${Math.round(x.r.height)}`), [bloco, CONTROLES, piso] as const);
       expect(pequenos, `${r} ${bloco}`).toEqual([]);
