@@ -383,12 +383,6 @@ tasks:
   effort: S
   last_validated: 2026-12-15T09:12:55Z
   validator_version: 2
-- id: T-20261215-effort-telas
-  path: cvg/tasks/parked/T-20261215-effort-telas.md
-  status: parked
-  effort: S
-  last_validated: 2026-12-15T09:12:55Z
-  validator_version: 2
 - id: T-20261215-proved-assercoes-c2
   path: cvg/tasks/T-20261215-proved-assercoes-c2.md
   status: ready
@@ -531,7 +525,6 @@ ready_queue:
   - T-20261214-tabela-nome-entrega
   - T-20261215-ao-vivo-b3-d
   - T-20261215-effort-ingestao
-  - T-20261215-effort-telas
   - T-20261215-proved-assercoes-c2
   - T-20261215-proved-contexto
   - T-20261215-proved-duracao-dup

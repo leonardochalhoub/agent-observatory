@@ -40,13 +40,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-15T09:33:17Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
+signed_off_sig: hmac-sha256-v3:705d1b9b:f6365c286d8f70c1507b2c5de7e3f5ff0858dd1ce22bb38f637c7f0b0f8cf02a
 ---
 
 # "Mostrar o effort no nó, na Tabela e em cada chamada"
