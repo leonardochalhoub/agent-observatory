@@ -340,6 +340,7 @@ async function fakeLive(page: Page) {
       constructor() {
         super();
         (window as any).__live = this;
+        (window as any).__liveCount = ((window as any).__liveCount ?? 0) + 1;
       }
       close() {}
     };
@@ -367,7 +368,10 @@ test("P8 ao reconectar o aviso ao vivo, a Ingestão busca o que perdeu", async (
   const live = await fakeLive(page);
   const app = await start();
   const before = await openIngest(page, app);
+  const opened = await page.evaluate(() => (window as any).__liveCount as number);
   await live("error");
+  // a Ingestão refaz a conexão depois de uma espera; só a conexão nova ouve o "open" (a velha foi fechada)
+  await page.waitForFunction((n) => (window as any).__liveCount > n, opened);
   await page.waitForLoadState("networkidle");
   await badLine(app, before);
   await expect(shown(page)).toHaveText(String(before));
