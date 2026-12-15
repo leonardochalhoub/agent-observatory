@@ -182,3 +182,11 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - Expectativa de fonte vem das `origins` (só as linhas que sustentam valor), não de todas as linhas da fixture (passos c1, P6).
 - Folha corretiva no meio de outra infla o relógio da folha aberta: abra a corretiva em outra branch e confira o `progresso` da principal antes de voltar.
 - `folha.py fundo <nome>` com o mesmo nome devolve o resultado gravado: use nome novo por folha.
+
+## 2026-12-15 T4 (ao-vivo-b3-d, reconexao-p8)
+- Relógio aberto de ciclo parado (c2, 563 min) fecha com `fim` sem `--aceita` ao retomar; folha nova, tabela de casos e teste antes do bind.
+- Test-only/teste-é-a-entrega: comentário inline na linha `execution_backend` do frontmatter faz o handoff recusar ("conflicts with sealed execution_backend"). Proposta: o `preflight` recusa comentário inline nessa linha. Com `--ha` errado o relógio nasce inflado: use só o tempo real.
+- Teste instável de reconexão: o relógio do cliente (1 s) criava a conexão nova depois do `open` do teste. Espera por evento (contador de conexões), nunca por tempo; prova com CPU saturada (16 laços) e `--repeat-each=20`.
+- Eval de instabilidade precisa gerar a carga dentro do próprio eval, senão passa na base.
+- Worktree do loop prende a task branch: remova-o (`git worktree remove`) antes de dar checkout na branch para o aceite.
+- Verifique `$TMPDIR`/`$S` antes de redirecionar para `$VAR/arquivo` (vazio vira `/arquivo`).
