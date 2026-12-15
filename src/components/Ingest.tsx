@@ -1,15 +1,17 @@
 "use client";
 import { Capped } from "./Capped";
-import { useJson, useLive } from "./data";
+import { Estado } from "./Estado";
+import { useBusca, useLive } from "./data";
 import { dateTime } from "./format";
 
 type Report = { files: number; linesRead: number; ignored: number; lastAt: string | null; issues: { path: string; line: number; reason: string }[] };
 
 export function Ingest() {
-  const data = useJson<Report>("/api/ingest", useLive());
+  const { data, falhou, tentar } = useBusca<Report>("/api/ingest", useLive());
   return (
     <main className="page">
       <h1>Ingestão</h1>
+      {!data && (falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />)}
       {data && (
         <>
           <dl className="fields wide">

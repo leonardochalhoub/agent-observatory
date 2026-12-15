@@ -4,7 +4,8 @@ import { comHora } from "@/lib/titulo";
 import { lanesOf } from "@/lib/timeline";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { Capped } from "./Capped";
-import { useJson } from "./data";
+import { useBusca } from "./data";
+import { Estado } from "./Estado";
 import { Fields } from "./Fields";
 import { dateTime, firstLine, NO_DATA, STATUS } from "./format";
 import { Num } from "./Provenance";
@@ -30,9 +31,11 @@ const depois = (l: Faixa) => (l.judge ? `${nomeDoJuiz(l.name) ? ` ${nomeDoJuiz(l
 
 export function Timeline({ run }: { run: string }) {
   // mesma regra do grafo: só busca a árvore de um id que a lista mostra
-  const list = useJson<{ runs: RunSummary[] }>("/api/runs");
+  const lista = useBusca<{ runs: RunSummary[] }>("/api/runs");
+  const list = lista.data;
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
-  const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  const tree = arvore.data;
   // "agora" da linha: árvore nova lê o relógio na própria renderização; com agente rodando, avança a cada segundo
   const [now, setNow] = useState(() => Date.now());
   const [visto, setVisto] = useState(tree);
@@ -47,8 +50,14 @@ export function Timeline({ run }: { run: string }) {
     return () => clearInterval(tique);
   }, [rodando]);
   const line = useMemo(() => (tree ? { now, ...lanesOf(tree.nodes, now) } : null), [tree, now]);
-  if (list && !known) return <p>Execução não encontrada.</p>;
-  if (!tree || !line) return <p>Carregando…</p>;
+  if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
+  if (!tree || !line) {
+    const tentar = () => {
+      lista.tentar();
+      arvore.tentar();
+    };
+    return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
+  }
 
   const nodes = new Map(tree.nodes.map((n) => [n.id, n]));
   // rótulo repetido na execução ganha a hora de início da faixa, como no grafo e na Tabela

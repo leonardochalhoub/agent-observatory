@@ -2,7 +2,8 @@
 import { Capped } from "./Capped";
 import { useState } from "react";
 import type { ListedRun, RunSummary } from "@/server/metrics";
-import { useJson } from "./data";
+import { Estado } from "./Estado";
+import { useBusca } from "./data";
 import { dateTime, SOURCE } from "./format";
 
 // quem pode ser aberto: a lista mostra só estes, e o grafo só aceita estes
@@ -13,10 +14,10 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function Runs() {
-  const data = useJson<{ runs: ListedRun[] }>("/api/runs");
+  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[] }>("/api/runs");
   const [search, setSearch] = useState("");
   const [onlyWorkers, setOnlyWorkers] = useState(false);
-  if (!data) return <p>Carregando…</p>;
+  if (!data) return falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={6} />;
   // compara o instante, não o texto (fusos diferentes); sem data vai para o fim
   const at = (r: ListedRun) => Date.parse(r.startedAt ?? "") || 0;
   const runs = data.runs.filter(openable).sort((a, b) => at(b) - at(a));
@@ -50,7 +51,12 @@ export function Runs() {
           {`${filtering ? `${found.length} de ` : ""}${plural(runs.length, "execução", "execuções")}`}
         </span>
       </div>
-      {found.length === 0 && <p>{filtering ? "Nenhuma execução com esse filtro." : "Nenhuma execução registrada."}</p>}
+      {found.length === 0 &&
+        (filtering ? (
+          <p>Nenhuma execução com esse filtro.</p>
+        ) : (
+          <Estado tipo="vazio" texto="Nenhuma execução registrada." acao={{ rotulo: "Atualizar", onClick: tentar }} />
+        ))}
       <div data-testid="run-list">
         <Capped items={found} render={items} />
       </div>

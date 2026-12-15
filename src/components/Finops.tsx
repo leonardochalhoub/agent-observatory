@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import type { finops, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
 import { dateTime, int, LABELS, signed, value } from "./format";
+import { Estado } from "./Estado";
 import { Num, type Source } from "./Provenance";
 
 type Result = ReturnType<typeof finops>;
@@ -320,15 +321,8 @@ export function Finops() {
         </button>
       </div>
       {!range.from !== !range.to && <p role="status">Intervalo não aplicado: falta a data {range.from ? "final (Até)" : "inicial (De)"}.</p>}
-      {!current && <p role="status">Carregando…</p>}
-      {current && !data && (
-        <div role="alert">
-          <p>Não foi possível carregar os dados.</p>
-          <button data-testid="finops-retry" onClick={reload}>
-            Tentar de novo
-          </button>
-        </div>
-      )}
+      {!current && <Estado tipo="carregando" />}
+      {current && !data && <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", testid: "finops-retry", onClick: reload }} />}
       {data && (
         <>
           <p className="muted" data-testid="loaded-at">dados de {dateTime(current?.at ?? null)}</p>

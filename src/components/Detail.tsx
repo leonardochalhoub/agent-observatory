@@ -4,6 +4,7 @@ import { marcaContexto, rodape, semParte, textoDoPasso, type Passo } from "@/lib
 import type { AgentDetail, Chamada, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
 import { esforcoTexto } from "@/lib/esforco";
+import { Estado } from "./Estado";
 import { useJson } from "./data";
 import { dateTime, dolar, int, LABELS, NO_DATA } from "./format";
 import { Num } from "./Provenance";
@@ -211,7 +212,7 @@ export function Detail({ run, agente, quieto, onClose }: { run: string; agente: 
         </button>
       </div>
       {!detail ? (
-        <p>Carregando…</p>
+        <Estado tipo="carregando" />
       ) : (
         <>
           {panel(

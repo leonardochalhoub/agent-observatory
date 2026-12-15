@@ -10,7 +10,8 @@ import type { RunSummary, runTree } from "@/server/metrics";
 import type { Source } from "@/server/types";
 import { AgentCard, ESTIMATIVA, EspecialistaLinha, useAgentCard, withSubtree } from "./AgentCard";
 import type { Abrir } from "./Detail";
-import { useJson } from "./data";
+import { Estado } from "./Estado";
+import { useBusca } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
 import { Num } from "./Provenance";
 import { openable } from "./Runs";
@@ -144,9 +145,11 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   // mouse e teclado em juízes diferentes: vale o último gesto
   const [last, setLast] = useState<"hover" | "focus">("hover");
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
-  const list = useJson<{ runs: RunSummary[] }>("/api/runs");
+  const lista = useBusca<{ runs: RunSummary[] }>("/api/runs");
+  const list = lista.data;
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
-  const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  const tree = arvore.data;
   const graph = useMemo(() => (tree ? build(tree) : null), [tree]);
   // juiz compacto fica só com o judge-detail
   const agent = useAgentCard((id) => !(graph?.compact && graph.nodes.some((n) => n.layer === 0 && String(n.id) === id)));
@@ -162,8 +165,14 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     const frame = requestAnimationFrame(fit);
     return () => cancelAnimationFrame(frame);
   }, [graph]);
-  if (list && !known) return <p>Execução não encontrada.</p>;
-  if (!tree || !graph) return <p>Carregando…</p>;
+  if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
+  if (!tree || !graph) {
+    const tentar = () => {
+      lista.tentar();
+      arvore.tentar();
+    };
+    return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
+  }
 
   const { nodes, compact, judges, card, flowNodes, flowEdges } = graph;
   const header = cabecalho(
