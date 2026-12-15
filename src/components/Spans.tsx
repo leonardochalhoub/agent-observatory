@@ -9,7 +9,7 @@ import { duration, usd } from "./format";
 
 const INDENT = 1.5; // rem por nível
 const tokens = (n: number | null) => (n === null ? "tokens não registrados" : `${n.toLocaleString("pt-BR")} tokens`);
-const cost = (nano: number | null, missing = 0) => (nano === null ? "custo não registrado" : usd(nano, missing));
+const cost = (nano: number | null, missing = 0) => (nano === null ? "equivalente não registrado" : usd(nano, missing));
 
 /** Chamadas de modelo que são a única do seu agente: o custo delas já está no cartão (`spans` em pré-ordem). */
 function onlyCalls(spans: Span[]) {
@@ -31,7 +31,9 @@ function text(s: Span, onCard: boolean) {
   // veredito e temperatura do julgamento ficam no cartão do juiz
   if (s.kind === "julgamento" || s.kind === "gate" || s.kind === "contexto" || s.kind === "decisão") return `${s.kind}: ${s.name}`;
   const time = s.durationMs === null ? "duração não registrada" : `${duration(s.durationMs)}${s.inferred ? " (inferida)" : ""}`;
-  const tail = s.kind === "modelo" ? `${tokens(s.tokens ?? null)}${onCard ? "" : ` · ${cost(s.nanoUsd ?? null)}`}` : (s.status ?? "status não registrado");
+  // sem preço, o passo diz "equivalente não registrado" mesmo quando é a única chamada do agente (o cartão não tem o número)
+  const priced = (s.nanoUsd ?? null) !== null;
+  const tail = s.kind === "modelo" ? `${tokens(s.tokens ?? null)}${onCard && priced ? "" : ` · ${cost(s.nanoUsd ?? null)}`}` : (s.status ?? "status não registrado");
   return `${s.kind}: ${s.name} · ${time} · ${tail}`;
 }
 

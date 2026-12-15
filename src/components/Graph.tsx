@@ -19,7 +19,7 @@ import { Spans } from "./Spans";
 const NONE = "não registrado";
 const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
 const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
-const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `custo ${NONE}` : usd(m.nanoUsd, m.missing));
+const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `equivalente ${NONE}` : usd(m.nanoUsd, m.missing));
 // a temperatura vem da regra do provedor, não do ledger; a fonte fica no title e para o leitor de tela
 const tempLine = (n: { model: string | null; source: Source }) => {
   const t = temperature(n.model, n.source);
@@ -43,6 +43,8 @@ function build(tree: ReturnType<typeof runTree>) {
       <div data-testid="node-own-usd">
         {label}
         <Num text={usd(n.own.nanoUsd, n.own.missing)} src={{ field: "usd", runs: String(n.id) }} field="usd" />
+        {/* sem preço o número é "sem dado" (o cartão do agente segue assim); o rótulo do equivalente vai junto */}
+        {n.own.nanoUsd === null && ` · ${cost(n.own)}`}
       </div>
     ) : (
       <div>{label}{cost(n.own)}</div>
@@ -65,6 +67,7 @@ function build(tree: ReturnType<typeof runTree>) {
           {face ? (
             <div data-testid="node-subtree-usd">
               com os filhos: <Num text={usd(n.subtree.nanoUsd, n.subtree.missing)} src={{ field: "usd", runs: n.subtreeRuns.join(",") }} field="usd" />
+              {n.subtree.nanoUsd === null && ` · ${cost(n.subtree)}`}
             </div>
           ) : (
             <div>com os filhos: {cost(n.subtree)}</div>
@@ -162,7 +165,8 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   );
   // resumo só entra se o valor não está escrito em um cartão nem na outra linha
   const onCards = new Set(nodes.flatMap((n) => (withSubtree(n) ? [cost(n.own), cost(n.subtree)] : [cost(n.own)])));
-  const showJudges = judges > 0 && !onCards.has(cost(tree.judges));
+  // juízes com chamada entram na linha mesmo sem nó de juiz no grafo (a soma vem da API, não do cartão)
+  const showJudges = (judges > 0 || tree.judges.agents > 0) && !onCards.has(cost(tree.judges));
   const showTotal = !onCards.has(cost(tree.total)) && !(showJudges && cost(tree.total) === cost(tree.judges));
 
   const open = () => {
@@ -182,7 +186,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
       <p data-testid="graph-header">{header}</p>
       <p className="muted">{ESTIMATIVA}</p>
       {showTotal && <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>}
-      {showJudges && <p data-testid="graph-judges">Custo dos juízes: {cost(tree.judges)}</p>}
+      {showJudges && <p data-testid="graph-judges">Equivalente em API dos juízes: {cost(tree.judges)}</p>}
       <div
         ref={box}
         data-testid="graph"

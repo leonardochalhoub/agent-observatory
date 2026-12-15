@@ -56,6 +56,7 @@ export function Timeline({ run }: { run: string }) {
   // "agora" só quando a borda direita é mesmo o relógio; horário gravado à frente dele aparece com a própria fonte
   const agora = toMs === line.now && line.lanes.some((l) => l.running);
   const endField = sane.some((l) => l.endMs === toMs) ? "fim" : "inicio";
+  const startField = before ? "fim" : "inicio";
 
   return (
     <>
@@ -66,7 +67,7 @@ export function Timeline({ run }: { run: string }) {
             {fromMs === null ? NO_DATA : (
               <>
                 {before && "antes de "}
-                <Num text={at(fromMs)} src={source(before ? "fim" : "inicio", fromMs)} />
+                <Num text={at(fromMs)} src={source(startField, fromMs)} field={startField} />
               </>
             )}
           </span>
@@ -74,7 +75,7 @@ export function Timeline({ run }: { run: string }) {
         <span>
           Fim:{" "}
           <span data-testid="axis-end">
-            {agora ? `agora, ${at(toMs)}` : toMs === null ? NO_DATA : <Num text={at(toMs)} src={source(endField, toMs)} />}
+            {agora ? `agora, ${at(toMs)}` : toMs === null ? NO_DATA : <Num text={at(toMs)} src={source(endField, toMs)} field={endField} />}
           </span>
         </span>
       </p>
