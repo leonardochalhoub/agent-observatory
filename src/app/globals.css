@@ -96,7 +96,21 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
   header.top { padding: 0 24px; }
   .shell { width: calc(100% - 48px); }
 }
-.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* FinOps: filtros num cartão; períodos em grupo; De, Até e Projeto numa linha (1440) ou De e Até acima e Projeto embaixo (390) */
+.card { background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 16px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin: 8px 0; min-width: 0; }
+.periodos { display: flex; flex-wrap: wrap; gap: 4px; }
+/* uma linha só a 1440: os três campos dividem a largura e encolhem; o nome longo do projeto corta com reticências e não alarga o cartão */
+.campos { display: flex; flex: 1 1 520px; flex-wrap: nowrap; gap: 12px 16px; align-items: flex-start; min-width: 0; }
+.campos label { display: flex; flex: 1 1 0; flex-direction: column; gap: 4px; min-width: 0; }
+.campos input, .campos select { width: 100%; min-width: 0; }
+.campos select { text-overflow: ellipsis; }
+.filtros button, .filtros input, .filtros select { min-width: 32px; min-height: 32px; }
+@media (max-width: 900px) {
+  .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .campos label:last-child { grid-column: 1 / -1; }
+  .filtros button, .filtros input, .filtros select { min-width: 44px; min-height: 44px; }
+}
 .big { font-size: 24px; }
 .badge { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); font-size: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; }

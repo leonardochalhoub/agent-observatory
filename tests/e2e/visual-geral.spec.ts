@@ -1,5 +1,5 @@
 // Teste transversal da linguagem visual (SPEC_FRONTEND_PAINEL_V1, seção 5). Cobre a casca da F1 nas quatro telas;
-// cada tarefa seguinte soma as suas telas. A largura sem rolagem do FinOps fica para a F2 (não forçar agora).
+// cada tarefa seguinte soma as suas telas. F2: largura do FinOps e, por folha, contraste, foco e toque dos blocos listados em COBERTURA.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
@@ -21,6 +21,10 @@ async function cada(browser: Browser, app: any, fn: (page: Page, rotulo: string,
     await context.close();
   }
 }
+
+// blocos de cada tela cobertos por contraste (V7), foco (V8) e toque (V9); cada folha da F2 soma os seus
+const COBERTURA: Record<string, string[]> = { FinOps: ['[data-testid="finops-filtros"]'], "Ingestão": [] };
+const CONTROLES = "button:not(.num), input, select, summary, a[href]";
 
 const luz = (c: string) => {
   const [r, g, b] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
@@ -88,12 +92,77 @@ test("V5: nenhuma cor fixa fora de globals.css em src/components e src/app", asy
   expect(achados).toEqual([]);
 });
 
-test("V6: a casca não rola na horizontal em Execuções e Ingestão; texto da casca com 12 px ou mais", async ({ browser, start }) => {
+test("V6: a casca não rola na horizontal em Execuções, FinOps (com projeto de nome longo) e Ingestão; texto da casca com 12 px ou mais", async ({ browser, start }) => {
   const app = await start();
-  // FinOps (scrollWidth 1545 a 1440 px) fica para a F2: não forçar agora
   await cada(browser, app, async (page, r, tela) => {
-    if (tela === "Execuções" || tela === "Ingestão") expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), r).toBe(true);
+    if (tela === "FinOps") {
+      // um nome de projeto longo (o select estourava a largura: scrollWidth 1545 a 1440 px)
+      await expect(page.getByTestId("finops-project")).toBeVisible();
+      await page.evaluate(() => {
+        const o = document.createElement("option");
+        o.value = "projeto-longo";
+        o.textContent = "projeto-com-nome-muito-longo-".repeat(8);
+        document.querySelector("[data-testid=finops-project]")!.appendChild(o);
+      });
+    }
+    if (tela !== "execução") expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), r).toBe(true);
     const pequeno = await page.evaluate(() => [...document.querySelectorAll("header.top, header.top *")].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.tagName));
     expect(pequeno, r).toEqual([]);
+  });
+});
+
+const blocos = (tela: string) => COBERTURA[tela] ?? [];
+
+test("V7: axe color-contrast com 0 violações nos blocos cobertos de FinOps e Ingestão", async ({ browser, start }) => {
+  const app = await start();
+  await cada(browser, app, async (page, r, tela) => {
+    for (const bloco of blocos(tela)) {
+      await expect(page.locator(bloco)).toBeVisible();
+      const { violations, passes } = await new AxeBuilder({ page }).include(bloco).withRules(["color-contrast"]).analyze();
+      expect(passes.length + violations.length, `${r} ${bloco}: axe avaliou texto`).toBeGreaterThan(0);
+      expect(violations.flatMap((v) => v.nodes.map((n) => n.html)), `${r} ${bloco}`).toEqual([]);
+    }
+  });
+});
+
+test("V8: todo controle dos blocos cobertos mostra anel de foco sólido de 2 px ou mais, com 3:1 contra o fundo", async ({ browser, start }) => {
+  const app = await start();
+  await cada(browser, app, async (page, r, tela) => {
+    for (const bloco of blocos(tela)) {
+      await expect(page.locator(bloco)).toBeVisible();
+      await page.keyboard.press("Tab"); // o foco por script só mostra o anel depois de uma tecla
+      const achados = await page.evaluate(([b, sel]) => {
+        const fundo = (e: Element | null): string => {
+          for (; e; e = e.parentElement) {
+            const c = getComputedStyle(e).backgroundColor;
+            if (!/rgba\(.*, 0\)|transparent/.test(c)) return c;
+          }
+          return "rgb(255, 255, 255)";
+        };
+        return [...document.querySelectorAll(`${b} :is(${sel})`)].filter((e) => (e as HTMLElement).checkVisibility()).map((e) => {
+          (e as HTMLElement).focus();
+          const s = getComputedStyle(e);
+          return { id: e.outerHTML.slice(0, 60), st: s.outlineStyle, w: parseFloat(s.outlineWidth), c: s.outlineColor, bg: fundo(e.parentElement) };
+        });
+      }, [bloco, CONTROLES] as const);
+      expect(achados.length, `${r} ${bloco}: há controles`).toBeGreaterThan(0);
+      for (const a of achados) {
+        expect(a.st, `${r} ${a.id}`).toBe("solid");
+        expect(a.w, `${r} ${a.id}`).toBeGreaterThanOrEqual(2);
+        expect(razao(a.c, a.bg), `${r} ${a.id}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+});
+
+test("V9: alvos de toque dos blocos cobertos têm 44 x 44 px a 390 e 24 x 24 px a 1440 (a procedência `.num` fica fora: é texto de dado)", async ({ browser, start }) => {
+  const app = await start();
+  await cada(browser, app, async (page, r, tela, w) => {
+    for (const bloco of blocos(tela)) {
+      await expect(page.locator(bloco)).toBeVisible();
+      const piso = w === 390 ? 44 : 24;
+      const pequenos = await page.evaluate(([b, sel, min]) => [...document.querySelectorAll(`${b} :is(${sel})`)].filter((e) => (e as HTMLElement).checkVisibility()).map((e) => ({ id: e.outerHTML.slice(0, 60), r: e.getBoundingClientRect() })).filter((x) => x.r.width < (min as number) - 0.5 || x.r.height < (min as number) - 0.5).map((x) => `${x.id} ${Math.round(x.r.width)}x${Math.round(x.r.height)}`), [bloco, CONTROLES, piso] as const);
+      expect(pequenos, `${r} ${bloco}`).toEqual([]);
+    }
   });
 });
