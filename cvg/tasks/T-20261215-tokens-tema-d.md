@@ -1,6 +1,6 @@
 ---
-id: T-20261215-tokens-tema-c2
-title: "Tokens do Caixa Forte, fonte Geist e tema no globals.css (c2)"
+id: T-20261215-tokens-tema-d
+title: "Tokens do Caixa Forte, fonte Geist e tema no globals.css (d)"
 status: ready
 format_version: 3
 profile: standard
@@ -19,7 +19,7 @@ tests:
   paths:
     - tests/e2e/tokens-tema.spec.ts
 source_note: "(none)"
-created: 2026-12-15T15:08:53Z
+created: 2026-12-15T15:19:27Z
 tags: []
 owner: (none)
 priority: P1
@@ -33,15 +33,15 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-15T15:10:42Z
+signed_off_at: 2026-12-15T15:20:15Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:5cde74896196e061b4802caa4afae48641add26689aa79ac22e3036d506feb47
+signed_off_sig: hmac-sha256-v3:705d1b9b:16e854d97f440efe256c67d22a534cb72c6e932259d4a603650f1bd3fe541363
 ---
 
-# "Tokens do Caixa Forte, fonte Geist e tema no globals.css (c2)"
+# "Tokens do Caixa Forte, fonte Geist e tema no globals.css (d)"
 
 > **Why:** o painel usa system-ui, fundo branco chapado e cores soltas; a F1 do front-end (SPEC_FRONTEND_PAINEL_V1, seção 2) leva a linguagem visual do Caixa Forte, e tudo que vem depois (casca, estados, telas) usa estes tokens.
 
@@ -54,9 +54,9 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:5cde74896196e061b4802caa4afae48641add266
 
 ## Ciclo anterior
 
-- causa: o spec do c1 saiu com comentário inline em `execution_backend` e `effort` (herdado do modelo do `cvg tasks new`); o handoff recusou com `backend claude conflicts with sealed execution_backend`; o loop não chegou a rodar o executor
-- correcao: frontmatter gerado sem comentário inline (script do supervisor); código e testes do c1 não existem, o c2 parte dos mesmos testes
-- skill: lição em `factory/LESSONS.md` e proposta de `preflight` recusar comentário inline no frontmatter
+- causa: o c2 do executor (Haiku 5.5 high) deixou o código verde, mas o teste T1 que escrevi comparava `#000000` com o valor computado, que o minificador do CSS encurta para `#000`: erro de teste meu
+- correcao: teste T1 compara cor na forma longa (commit anterior); o patch do c2 fica de referência fora do repositório e o executor refaz o código
+- skill: lição em `factory/LESSONS.md` (valor computado de CSS custom property vem minificado) e a do comentário inline no frontmatter
 
 ## Goal
 

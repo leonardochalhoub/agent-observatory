@@ -1,0 +1,177 @@
+---
+id: T-20261215-tokens-tema-c2
+title: "Tokens do Caixa Forte, fonte Geist e tema no globals.css (c2)"
+status: parked
+format_version: 3
+profile: standard
+effort: S
+budget_iterations: 2
+agent: claude
+parent: .claude/sdd/features/SPEC_FRONTEND_PAINEL_V1.md
+depends_on: []
+
+touches_paths:
+  - src/app/globals.css
+  - src/app/layout.tsx
+  - tests/e2e/tokens-tema.spec.ts
+creates_paths: []
+tests:
+  paths:
+    - tests/e2e/tokens-tema.spec.ts
+source_note: "(none)"
+created: 2026-12-15T15:08:53Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-15T15:10:42Z
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+signed_off_sig: hmac-sha256-v3:705d1b9b:5cde74896196e061b4802caa4afae48641add26689aa79ac22e3036d506feb47
+---
+
+# "Tokens do Caixa Forte, fonte Geist e tema no globals.css (c2)"
+
+> **Why:** o painel usa system-ui, fundo branco chapado e cores soltas; a F1 do front-end (SPEC_FRONTEND_PAINEL_V1, seção 2) leva a linguagem visual do Caixa Forte, e tudo que vem depois (casca, estados, telas) usa estes tokens.
+
+---
+
+## Papéis
+- supervisor: Teo | agentspec:architect:genai-architect
+- worker: Nina | claude-best-practices-specialist
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Ciclo anterior
+
+- causa: o spec do c1 saiu com comentário inline em `execution_backend` e `effort` (herdado do modelo do `cvg tasks new`); o handoff recusou com `backend claude conflicts with sealed execution_backend`; o loop não chegou a rodar o executor
+- correcao: frontmatter gerado sem comentário inline (script do supervisor); código e testes do c1 não existem, o c2 parte dos mesmos testes
+- skill: lição em `factory/LESSONS.md` e proposta de `preflight` recusar comentário inline no frontmatter
+
+## Goal
+
+`src/app/globals.css` define, nos temas claro e escuro, as CSS variables do Caixa Forte (`--color-canvas`, `--color-subtle`, `--color-border`, `--color-muted`, `--color-body`, `--color-strong`, `--color-ink`, `--color-income`, `--color-expense`, `--color-warn`, `--chart-1` a `--chart-8`, `--radius-sm|md|lg`); os nomes antigos (`--bg`, `--panel`, `--fg`, `--muted`, `--border`, `--accent`, `--bad`, `--good`) viram alias deles, para nenhum componente mudar. `layout.tsx` carrega Geist Sans e Geist Mono por `next/font/google`. Números em `tabular-nums`; nenhuma animação nem transição. Pronto quando `eval_1` passa.
+
+## Context
+
+- Referência só de leitura: `/home/leochalhoub/caixa-forte-app/app/globals.css` (valores) e `app/layout.tsx` (fonte). Copiar valores, não classes: o painel usa CSS simples, sem Tailwind.
+- Valores exatos estão em `tests/e2e/tokens-tema.spec.ts` (constantes LIGHT e DARK). O raio é 4, 6 e 8 px.
+- Os dois mecanismos de tema que já existem ficam: `prefers-color-scheme: dark` com `:root:not([data-theme="light"])`, e `:root[data-theme="dark"]`. O botão Tema não muda.
+- Alias sugerido: `--bg` = `--color-subtle`, `--panel` = `--color-canvas`, `--fg` = `--color-body`, `--muted` = `--color-muted`, `--border` = `--color-border`, `--accent` = `--color-strong`, `--bad` = `--color-expense`, `--good` = `--color-income`. `body` usa `background: var(--color-canvas)`.
+- Fonte: `Geist({ subsets: ["latin"], variable: "--font-geist-sans" })` e `Geist_Mono({ ..., variable: "--font-geist-mono" })` de `next/font/google`, classes no `<html>`; `body` usa `var(--font-geist-sans)` com system-ui de reserva; `pre`, `code` e `.mono` usam `var(--font-geist-mono)`. O build baixa a fonte e a serve local (a CSP `default-src 'self'` já basta); não alargue a CSP.
+- `body` leva `font-variant-numeric: tabular-nums`.
+- A animação `pulse` do grafo (`.link.active`) é da F4: não mexa nela. Fora dela, nenhuma animação nem transição nova.
+
+## Pedido do dono
+
+"deixar todo o site bonito, profissional e funcional, nos moldes do Caixa Forte. Do jeito que está agora está muito feio, muito mal feito."
+"CSS variables do Caixa Forte em globals.css, nos temas claro e escuro"
+"Geist Sans e Geist Mono com next/font/google"
+"tabular-nums para números; nenhuma animação nem transição"
+
+## Behavior
+
+- **B-1** [pedido: "CSS variables do Caixa Forte em globals.css, nos temas claro e escuro"] — GIVEN o tema claro (sistema ou `data-theme="light"`) WHEN a página abre THEN as variables de cor, `--chart-1..8` e raios do tema claro têm os valores do Caixa Forte; os nomes antigos continuam definidos como alias.
+- **B-2** [pedido: "CSS variables do Caixa Forte em globals.css, nos temas claro e escuro"] — GIVEN o tema escuro (sistema sem `data-theme`, ou `data-theme="dark"`) WHEN a página abre THEN as mesmas variables têm os valores escuros; `data-theme` vence o tema do sistema nos dois sentidos; o fundo do body é o canvas do tema.
+- **B-3** [pedido: "Geist Sans e Geist Mono com next/font/google"] — GIVEN qualquer tela WHEN renderiza THEN a fonte computada do body é Geist e a Geist Mono está disponível em `--font-geist-mono`; ambas carregadas.
+- **B-4** [pedido: "tabular-nums para números; nenhuma animação nem transição"] — GIVEN qualquer tela da casca WHEN medida THEN o body tem `tabular-nums` e nenhum elemento tem `animation-name` diferente de none nem `transition-duration` maior que 0.
+
+## Testes por comportamento
+
+B-1: T1, T3, T6; B-2: T2, T3, T4, T6; B-3: T4; B-4: T5. Todos em `tests/e2e/tokens-tema.spec.ts`.
+
+## Bordas
+
+- entrada: n/a — não há entrada do usuário nem URL nova
+- legado: `tests/e2e/tokens-tema.spec.ts` (T6, nomes antigos como alias) e a conferência dos e2e existentes (tema, layout)
+- colisao: `tests/e2e/tokens-tema.spec.ts` (T3, `data-theme` contra o tema do sistema)
+- tempo: n/a — sem estado assíncrono
+- falha: n/a — a fonte tem reserva system-ui; só CSS
+- real: `tests/e2e/tokens-tema.spec.ts` (servidor de produção real com a fixture)
+
+## Rótulos
+
+- Tema
+
+## Success Criteria
+
+```bash
+eval_1() { cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && test -f tests/e2e/tokens-tema.spec.ts && npm run typecheck && npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokens-tema.spec.ts tests/e2e/tema.spec.ts --max-failures=2; }
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: T1 a T6 de tokens-tema mais a regressão do tema
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4]
+    terminal: true
+    expected_duration_sec: 600
+retry_policy:
+  max_iterations: 2
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails, operations]
+  produce:
+    - code
+    - tests
+  required_tools: [git, bash, node]
+  timeout_minutes: 25
+  sandbox_type: host
+  output_artifacts: []
+  emit:
+    - pass
+    - fail
+    - retry_with_reason
+    - parked_with_context
+```
+
+---
+
+## Exit Check
+
+```bash
+eval_1
+```
+
+## Rollback Plan
+
+Reverter o commit da folha. Só CSS e layout.
+
+## Observability Hooks
+
+- Screenshot da prévia nos dois temas.
+
+## Anti-Patterns
+
+- Não use Tailwind nem `@import "tailwindcss"`: o painel segue em CSS simples.
+- Não renomeie classes nem mexa em componentes: os nomes antigos viram alias.
+- Não alargue a CSP nem baixe fonte à mão: use `next/font/google`.
+
+## Do-Not-Touch
+
+- Os testes já escritos: o código é que muda para eles.
+- src/components
+- src/middleware.ts
+- .cvg/
+- factory/
+
+## Open Questions
+
+(none)
