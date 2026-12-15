@@ -43,11 +43,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T10:18:29Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T10:59:57Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:c653af9f9ea0e2c9c92a0e4794f959a2581402757128288bbac6a855abc6302c
+accepted_tier: 1
+accepted_attempt_id: 37c6069b-a486-4b4b-8e35-01a91cf6603c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c653af9f9ea0e2c9c92a0e4794f959a2581402757128288bbac6a855abc6302c
+acceptance_record_digest: sha256:db07d84e288da74d5ddd70f5530b6e355f416f77104729b1abc9b790780abf15
 ---
 
 # "Mostrar o effort no nó, na Tabela e em cada chamada"
