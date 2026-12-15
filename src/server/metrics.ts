@@ -373,6 +373,12 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans) };
 }
 
+/** Métrica da soma das chamadas destas execuções (mesma regra de null: sem dado é null, nunca zero). */
+export function metricOfRuns(db: Db, ids: number[]): Metric {
+  if (!ids.length) return metric([]);
+  return metric(calls(db, `run_id IN (${marks(ids)})`, ...ids), spansOf(rows(db, `SELECT id, started_at, ended_at FROM run WHERE id IN (${marks(ids)})`, ...ids)));
+}
+
 export function runDetail(db: Db, runId: number): { run: RunSummary; events: EventRow[]; decisions: Decision[]; byModel: { model: string; metric: Metric }[] } {
   const [r] = rows(db, "SELECT * FROM run WHERE id = ?", runId);
   if (!r) throw new RangeError("execução inexistente");

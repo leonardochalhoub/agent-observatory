@@ -93,6 +93,12 @@ const WORD = /\p{L}[\p{L}\p{N}_.\-\/:]*/gu;
 type Truth = ReturnType<typeof truth>;
 
 const cost = (c: Call) => c.t.reduce((a, n, i) => a + (n || 0) * (PRICE[c.model]?.[i] ?? 0), 0); // modelo sem preço (claude-fake-9) não soma
+// T5 total-handoff: os Passos somam também quem veio por handoff; o subtotal é só dessas execuções
+const alcancadas = (id: string) => {
+  const reach = new Set([id]);
+  for (const from of reach) for (const e of expected.edges) if (e.from === from) reach.add(e.to);
+  return [...reach];
+};
 const spawned = (id: string) => {
   const reach = new Set([id]);
   for (const from of reach) for (const e of expected.edges) if (e.from === from && e.kind === "spawn") reach.add(e.to);
@@ -204,11 +210,12 @@ const MONEY_RULE: Record<string, string> = Object.fromEntries(
   }).map(([k, name]) => [k, `Equivalente em API (estimativa) de ${name}: tokens × preço vigente na data da chamada`]),
 );
 
-interface Ctx { step: string | null; inTab: boolean; group: boolean; field: string | null; face: "own" | "subtree" | null; node: string | null; column: "own" | "subtree" | null; runTotal: boolean; finopsTotal: boolean }
+interface Ctx { passos: "total" | "handoff" | null; step: string | null; inTab: boolean; group: boolean; field: string | null; face: "own" | "subtree" | null; node: string | null; column: "own" | "subtree" | null; runTotal: boolean; finopsTotal: boolean }
 const context = (metric: Locator): Promise<Ctx> =>
   metric.evaluate((el) => {
     const up = (s: string) => el.closest(s) ?? el.querySelector(s);
     return {
+      passos: el.closest('[data-testid="spans-total"]') ? "total" : el.closest('[data-testid="spans-handoff"]') ? "handoff" : null,
       step: el.closest('[data-testid="span"]')?.textContent?.split(":")[0] ?? null,
       group: !!el.closest('[data-testid="node-group"]'),
       // só o painel que a aba Entrada e saída controla
@@ -612,6 +619,8 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
     const scope = (c: Ctx): Scope => {
       if (c.column) return { runs: c.column === "own" ? [id] : spawned(id), exact: true };
       if (c.node) return { runs: c.face === "subtree" ? spawned(c.node) : [c.node], exact: true };
+      if (c.passos === "total") return { runs: alcancadas(root), exact: true };
+      if (c.passos === "handoff") return { runs: alcancadas(root).filter((r) => !spawned(root).includes(r)), exact: true };
       return { runs: spawned(root), exact: true };
     };
     // o mínimo da v5 continua nas faces dos nós e no total, não no que o cabeçalho tiver a mais
