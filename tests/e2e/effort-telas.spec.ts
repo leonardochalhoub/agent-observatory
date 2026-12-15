@@ -14,6 +14,7 @@ test("E2 a Tabela tem a coluna Esforço depois de Temperatura", async ({ page, s
   const app = await start();
   await openRun(page, app, "solo-main");
   await page.getByTestId("tab-tabela").click();
+  await expect(page.locator("table thead th").first()).toBeVisible();
   const nomes = (await page.locator("table thead th").allTextContents()).map((n) => n.trim());
   expect(nomes.indexOf("Esforço")).toBeGreaterThan(-1);
   expect(nomes.indexOf("Esforço")).toBe(nomes.indexOf("Temperatura") + 1);
