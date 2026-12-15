@@ -34,8 +34,8 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-15T00:21:43Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:c11c6b4e56c0c3624c0b09fb4a949d21f232be3e21b7eee04fbe9510f88fd0b5
+signed_off_at: 2026-12-15T00:32:14Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:cc4786c9e595a9172445f5e9828d815eb441c941c6ccf2e8d67284cc9896a546
 ---
 
 # "Detalhe: foco, rolagem, Esc e limites de 30"
@@ -71,8 +71,8 @@ Ao abrir o painel `detail`, a página rola até ele e o foco vai para a primeira
 
 - **B-1** [pedido: "a página rola até o painel e põe o foco na primeira aba"] — ao abrir (e ao trocar de agente) a página rola até o topo do painel e a primeira aba recebe o foco.
 - **B-2** [pedido: "Esc fecha e devolve o foco ao nó"] — Esc fecha o painel e o nó que abriu recebe o foco.
-- **B-3** [pedido: "as primeiras 30 linhas, com \"ver tudo\""] — bloco de contexto ou passo com mais de 30 linhas mostra as 30 primeiras e o botão `ver tudo`; com 30 ou menos, sem botão.
-- **B-4** [pedido: "no máximo 30 itens, com \"mais N\""] — as listas de contexto e de passos mostram 30 itens e `mais N`.
+- **B-3** [pedido: "blocos longos mostram as primeiras 30 linhas"] — bloco de contexto ou passo com mais de 30 linhas mostra as 30 primeiras e o botão `ver tudo`; com 30 ou menos, sem botão.
+- **B-4** [pedido: "listas mostram no máximo 30 itens"] — as listas de contexto e de passos mostram 30 itens e `mais N`.
 
 ## Testes por comportamento
 
