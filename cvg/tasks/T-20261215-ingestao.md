@@ -33,11 +33,17 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T19:44:48Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8591adcb08891c9d97d68665f1d90391cf7fecd991cd592cb457f09b86f64b92
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T20:09:30Z
+accepted_tier: 1
+accepted_attempt_id: c0a39ffc-0726-476e-95b6-dca12d95303d
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8591adcb08891c9d97d68665f1d90391cf7fecd991cd592cb457f09b86f64b92
+acceptance_record_digest: sha256:2a5969e944a63712b4e11c9d0014d0e492ed6eed5ee34bca3301995f47262e27
 ---
 
 # "Ingestão: quatro KPIs em cartões, tabela de problemas com 30 itens e vazio com ✓"
