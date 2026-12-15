@@ -59,6 +59,11 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 .agent-card .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
 .judge-detail { max-width: 280px; background: var(--bg); border: 1px solid var(--accent); border-radius: 8px; padding: 8px; font-size: 12px; }
 .one-line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* estado: esqueleto em cor sólida, sem animação; aviso de conexão discreto */
+.esqueleto { height: 16px; margin: 8px 0; background: var(--color-border); border-radius: var(--radius-sm); }
+.aviso-conexao { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--color-muted); margin: 4px 0; }
+.aviso-conexao p { margin: 0; }
+.aviso-conexao.desconectado > p::before { content: "⚠ "; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .columns section { min-width: 0; }

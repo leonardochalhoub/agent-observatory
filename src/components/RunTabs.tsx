@@ -2,19 +2,25 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { Detail, type Abrir } from "./Detail";
+import { Estado } from "./Estado";
 import { Graph } from "./Graph";
-import { useJson } from "./data";
+import { useBusca } from "./data";
 import { openable } from "./Runs";
 import { Tabela } from "./Tabela";
 import { Timeline } from "./Timeline";
 
 /** Mesma busca da linha do tempo: só pede a árvore de um id que a lista mostra. */
 function TabelaDaExecucao({ run, abrir }: { run: string; abrir: Abrir }) {
-  const list = useJson<{ runs: RunSummary[] }>("/api/runs");
-  const known = list?.runs.some((r) => String(r.id) === run && openable(r));
-  const tree = useJson<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
-  if (list && !known) return <p>Execução não encontrada.</p>;
-  if (!tree) return <p>Carregando…</p>;
+  const lista = useBusca<{ runs: RunSummary[] }>("/api/runs");
+  const known = lista.data?.runs.some((r) => String(r.id) === run && openable(r));
+  const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+  const tentar = () => {
+    lista.tentar();
+    arvore.tentar();
+  };
+  if (lista.data && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
+  if (!arvore.data) return arvore.falhou || lista.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
+  const tree = arvore.data;
   return <Tabela nodes={tree.nodes} abrir={abrir} />;
 }
 

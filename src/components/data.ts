@@ -190,11 +190,23 @@ const ouvePublica = (l: () => void) => {
 };
 const lePublica = () => estado;
 
-/** Rótulo "ao vivo · dados de HH:MM:SS" ou "reconectando…". Mantém a conexão aberta sozinho. */
+/** Abre a conexão agora, sem esperar a espera da queda. Não faz nada se já há uma aberta. */
+export function reconecta() {
+  if (fonte) return;
+  clearTimeout(pausa);
+  abre();
+}
+
+/** Rótulo "ao vivo · dados de HH:MM:SS" ou "reconectando…", com "Reconectar agora" só quando caiu. Mantém a conexão aberta sozinho. */
 export function LiveStatus() {
   useEffect(() => assina({ run: null, sobe: () => {} }), []);
   const { conectado, ultimoMs } = useSyncExternalStore(ouvePublica, lePublica, lePublica);
-  return createElement("p", { role: "status" }, rotuloAoVivo(conectado, ultimoMs));
+  return createElement(
+    "div",
+    { "data-testid": "aviso-conexao", className: conectado ? "aviso-conexao" : "aviso-conexao desconectado" },
+    createElement("p", { role: "status" }, rotuloAoVivo(conectado, ultimoMs)),
+    conectado ? null : createElement("button", { type: "button", onClick: reconecta }, "Reconectar agora"),
+  );
 }
 
 /** Quem assina por esta URL: `null` = a lista (todo aviso), número = a execução, `undefined` = ninguém (não abre conexão). */
@@ -207,6 +219,11 @@ const alvoDaUrl = (url: string | null): number | null | undefined => {
 
 /** JSON de uma rota local. Ao recarregar a mesma URL, mantém o que já estava na tela. Lista e execução buscam de novo com o aviso que as atinge. */
 export function useJson<T>(url: string | null, version = 0): T | null {
+  return useBusca<T>(url, version).data;
+}
+
+/** Busca de uma rota local: `falhou` vale enquanto a última tentativa falhou; `tentar` pede de novo agora, sem esperar a nova tentativa automática. */
+export function useBusca<T>(url: string | null, version = 0): { data: T | null; falhou: boolean; tentar: () => void } {
   const key = useId();
   const record = useSyncExternalStore(subscribe, () => records.get(key), () => undefined);
   // avisos ao vivo que atingem esta URL somam à versão; as outras URLs não assinam
@@ -221,6 +238,8 @@ export function useJson<T>(url: string | null, version = 0): T | null {
     let request: AbortController;
     let retry: ReturnType<typeof setTimeout>;
     const run = async () => {
+      // pedido manual ou automático: a espera pendente não dispara outro
+      clearTimeout(retry);
       const served = records.get(key)!.version;
       patch(key, { waiting: true });
       request = new AbortController();
@@ -264,5 +283,6 @@ export function useJson<T>(url: string | null, version = 0): T | null {
   }, [key, efetiva]);
 
   // até o efeito trocar o registro, o da URL anterior não é mostrado
-  return record?.url === url ? (record.data as T | null) : null;
+  const atual = record?.url === url ? record : undefined;
+  return { data: atual ? (atual.data as T | null) : null, falhou: !!atual?.failed, tentar: () => records.get(key)?.run() };
 }
