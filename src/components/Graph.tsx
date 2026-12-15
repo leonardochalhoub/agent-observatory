@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
 import { cabecalho } from "@/lib/papel";
 import { temperature } from "@/lib/temperature";
-import { tituloDoNo } from "@/lib/titulo";
+import { comHora, tituloDoNo } from "@/lib/titulo";
 import type { RunSummary, runTree } from "@/server/metrics";
 import type { Source } from "@/server/types";
 import { AgentCard, ESTIMATIVA, EspecialistaLinha, useAgentCard, withSubtree } from "./AgentCard";
@@ -35,8 +35,9 @@ const tempLine = (n: { model: string | null; source: Source }) => {
 function build(tree: ReturnType<typeof runTree>) {
   const { nodes, edges, compact } = layoutGraph(tree.root, tree.nodes, tree.edges);
   const judges = nodes.filter((n) => n.layer === 0).length;
-  // juiz sem papel legível: o rótulo cru vira português, com o modelo
-  const fullName = (n: (typeof nodes)[number]) => tituloDoNo({ name: n.name, model: n.model, juiz: n.layer === 0 });
+  // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
+  const titulos = comHora(nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.layer === 0 }), inicio: n.own.startedAt })));
+  const fullName = (n: (typeof nodes)[number]) => titulos.get(n.id)!;
   // na face do nó o valor próprio é métrica com fonte; no judge-detail e no sr-only fica texto puro, sem botão
   const own = (n: (typeof nodes)[number], face: boolean, label = "") =>
     face ? (

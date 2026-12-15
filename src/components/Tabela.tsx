@@ -3,7 +3,7 @@ import { especialistaRotulo } from "@/lib/papel";
 import type { Node } from "@/server/metrics";
 import { esforcoTexto } from "@/lib/esforco";
 import { temperature } from "@/lib/temperature";
-import { cortaNome, tituloDoNo } from "@/lib/titulo";
+import { comHora, cortaNome, tituloDoNo } from "@/lib/titulo";
 import { Capped } from "./Capped";
 import type { Abrir } from "./Detail";
 import { dateTime, duration, firstLine, int, NO_DATA, STATUS, usd } from "./format";
@@ -54,8 +54,9 @@ const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
 /**
  * Células de um agente, com o texto que o cartão já mostra. Função pura.
  * O relógio não entra: "em andamento" vem de não haver `endedAt`, não de comparar com agora.
+ * `nomeComHora` (de `comHora`) troca o nome só quando há repetido; sem ele, o nome é o de `tituloDoNo`.
  */
-export function celulas(no: Node, _agora: number): Celulas {
+export function celulas(no: Node, _agora: number, nomeComHora?: string): Celulas {
   const m = no.own;
   const t = m.tokens;
   const temp = temperature(no.model, no.source);
@@ -64,10 +65,12 @@ export function celulas(no: Node, _agora: number): Celulas {
   const papel = no.papel === "juiz" ? ["juiz", nomeDoJuiz(no.name)].filter(Boolean).join(" ") : no.papel;
   const especialista = especialistaRotulo(no);
   const titulo = tituloDoNo({ name: no.name, model: no.model, juiz: no.papel === "juiz" });
-  const nome = firstLine(titulo);
+  const completo = nomeComHora ?? titulo;
+  // o corte de 60 vale só para o nome base: a hora e o (n) que vêm de `comHora` ficam sempre à vista
+  const sufixo = completo.startsWith(titulo) ? completo.slice(titulo.length) : "";
   return {
     papel: { texto: papel, ordem: papel },
-    nome: { texto: cortaNome(nome, 60), ordem: nome || null, completo: titulo },
+    nome: { texto: cortaNome(firstLine(titulo), 60 - [...sufixo].length) + sufixo, ordem: firstLine(completo) || null, completo },
     especialista: { texto: especialista, ordem: no.especialista ? especialista : null },
     modelo: { texto: no.model ?? NO_DATA, ordem: no.model },
     temperatura: { texto: temp.text, ordem: temp.source === null ? null : temp.text },
@@ -121,7 +124,9 @@ export function ariaSort(atual: Ordenacao | null, coluna: ColunaId): "ascending"
 export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao; abrir?: Abrir }) {
   const [ordem, setOrdem] = useState<Ordenacao | null>(sort ?? null);
   const agora = Date.now();
-  const linhas = nodes.map((no) => ({ id: no.id, celulas: celulas(no, agora) }));
+  // nomes repetidos nesta execução (a árvore que a tela mostra) ganham a hora de início
+  const nomes = comHora(nodes.map((no) => ({ id: no.id, texto: tituloDoNo({ name: no.name, model: no.model, juiz: no.papel === "juiz" }), inicio: no.own.startedAt })));
+  const linhas = nodes.map((no) => ({ id: no.id, celulas: celulas(no, agora, nomes.get(no.id)) }));
   const ordenadas = ordem ? ordenar(linhas, ordem.coluna, ordem.direcao) : linhas;
   return (
     <Capped
