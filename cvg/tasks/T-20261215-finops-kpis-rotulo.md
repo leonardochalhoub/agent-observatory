@@ -31,9 +31,12 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 accepted: false
 evidence_refs: []
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-15T19:26:58Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:297843f7cdc8ca84cec47da392e2c2b3eaf22a2b685e5fe4355ac8b7e0a98a22
 ---
 
 # "FinOps: o título do KPI de custo usa o rótulo de estimativa, sem a palavra proibida"
