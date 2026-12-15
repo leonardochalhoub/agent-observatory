@@ -43,6 +43,8 @@ export type Row =
       tokens: Tokens;
       speed?: string | null;
       geo?: string | null;
+      /** effort lido da fonte nesta chamada; null = a fonte não trouxe (nunca presumido) */
+      effort?: string | null;
     }
   | { kind: "event"; runExternalId: string; type: string; name?: string | null; body: string; at?: string | null; key: string; ref?: string | null; error?: boolean }
   | { kind: "decision"; runExternalId: string; who: string; what: string; why: string | null; evidenceRef: string; at: string | null; taskId: string; line?: number }

@@ -63,7 +63,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     if (body || vazio) out.push({ kind: "event", runExternalId: id, type, name, body, at, ref, key: `codex:${uid}` });
   };
   const usage = (callId: string, model: string | null, t: Tokens | null) => {
-    out.push({ kind: "usage", runExternalId: id, callId, provider: "openai", model, at, tokens: t ?? NONE });
+    out.push({ kind: "usage", runExternalId: id, callId, provider: "openai", model, at, tokens: t ?? NONE, effort: s.effort ?? null });
     if (!t) out.push({ kind: "issue", reason: "uso ausente, negativo ou com total incoerente" });
   };
 
@@ -71,6 +71,8 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     event("context", "base_instructions", text(obj(p.base_instructions).text) ?? "");
   } else if (r.type === "turn_context") {
     s.model = text(p.model) ?? s.model;
+    // o effort é do turno: um turno sem o campo não herda o do anterior
+    s.effort = text(p.effort) ?? null;
   } else if (r.type === "token_usage_record") {
     const responseId = text(p.response_id);
     if (!responseId) return [...out, { kind: "issue", reason: "registro de uso sem response_id" }];
