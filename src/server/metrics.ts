@@ -638,7 +638,7 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
     }
   } else if (q.step) {
     rule = "Instante da chamada − instante do registro anterior da execução (inferida)";
-    const [c] = rows(db, "SELECT run_id, ts, src_path, src_line, read_at FROM usage WHERE id = ?", Number(q.step.slice(1)));
+    const [c] = rows(db, "SELECT run_id, ts, src_path, src_line, read_at, origins FROM usage WHERE id = ?", Number(q.step.slice(1)));
     if (c) {
       // como em `runSpans`: o de maior instante estritamente anterior à chamada
       const at = Date.parse(c.ts);
@@ -648,7 +648,10 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
         if (t < at && (!prev || t > Date.parse(prev.ts))) prev = e;
       }
       if (prev) put(prev.src_path, prev.src_line, prev.read_at);
-      put(c.src_path, c.src_line, c.read_at);
+      // a linha do horário da chamada (`ts`): `call` quando existir; `ts` é a do primeiro registro dela; sem nenhum, a do maior valor
+      const o = JSON.parse(c.origins) as Record<string, [string, number, string]>;
+      const [path, line, readAt] = o.call ?? o.ts ?? [c.src_path, c.src_line, c.read_at];
+      put(path, line, readAt);
     }
   } else if (q.finops && q.field === "duracao") {
     // o total somado: início e fim de CADA execução que entra na soma
