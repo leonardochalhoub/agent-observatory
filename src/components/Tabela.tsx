@@ -26,7 +26,7 @@ export const COLUNAS = [
   { id: "total", rotulo: "Total" },
   { id: "cacheEscrita", rotulo: "Escrita de cache" },
   { id: "cacheLeitura", rotulo: "Leitura de cache" },
-  { id: "custo", rotulo: "Custo" },
+  { id: "custo", rotulo: "Equivalente" },
   { id: "contexto", rotulo: "Contexto" },
   { id: "estado", rotulo: "Estado" },
 ] as const;
