@@ -208,3 +208,8 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - Spec novo de teste transversal que "nasce vermelho": ache o que já está fora da regra na base (aqui, hex em `Finops.tsx` tocado pela F1) e ponha isso no escopo; sem um caso vermelho o `bind_guard` para.
 - `folha.py fundo` do loop/aceite mostra `PARADO: N min sem commit` durante a espera do cadeado e a liquidação (eval de 3 min dentro do `cvg loop`): falso alarme; compare com o limite duro. Espere o loop sair (`FUNDO=FIM`) antes do `git checkout task/<slug>`.
 - `systemd-run --user -E PATH=$PATH` quebra com o PATH do WSL (espaços de `/mnt/c/Program Files`): use um PATH limpo (dev-env/bin:/usr/bin:/bin). Script de prévia: `systemctl reset-failed ... || true` sob `set -e`.
+
+## F2 (FinOps e Ingestão, 2026-12-15)
+- Fixture não é dado real: número pequeno e 8 baldes escondiam o estouro de largura (415 px a 390) e o limite de 30. Teste de largura com mock de números enormes; meça o fixture pela API antes de escrever a expectativa.
+- Título novo com a palavra proibida (custo) quebrou o E-LABEL; a conferência por rótulo não puxou `totais.spec.ts`. Folha de tela leva `--sempre tests/e2e/totais.spec.ts`.
+- Loop em `factory/<slug>`, nunca em `task/<slug>`; heredoc com `<<'EOF'`; `pkill -f` casa com o próprio shell.
