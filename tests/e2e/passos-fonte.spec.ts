@@ -114,3 +114,13 @@ test("P9 com handoff, a fonte do total traz só as execuções somadas nele", as
   await expect(num).toHaveText(total.toLocaleString("pt-BR"));
   expect(soma).toBe(total);
 });
+
+test("P10 chamada repetida: a duração do passo aponta a linha do horário da chamada", async ({ page, start }) => {
+  const app = await start();
+  await openRun(page, app, "dup-main");
+  const num = step(page, "modelo:").locator('[data-metric][data-field="duracao"]');
+  const text = await num.innerText();
+  const { refs } = await sources(page, app.dir, num);
+  expect(refs).toHaveLength(2);
+  expect(Math.abs(refs[1]!.at - refs[0]!.at) / 1000).toBe(seconds(text));
+});
