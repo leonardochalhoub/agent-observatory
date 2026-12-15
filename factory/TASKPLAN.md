@@ -55,3 +55,8 @@ Bordas: **U** URL · **B** banco antigo relido · **V** vazio e colisão de nome
 | reconexao P8 | T4 | vermelho nesta base; reportado |
 
 Folhas S, nesta ordem: e2e-cartao, e2e-grafo, e2e-semdado, e2e-proced.
+
+### T3: estado final (2026-12-15)
+- Entregues: e2e-cartao (PR 72), e2e-semdado-c2 (PR 73).
+- Estacionada: e2e-grafo (retorno tracejado e ponta de seta; Haiku high e Sonnet low não fecharam a medida da ponta).
+- Estacionada antes do spec: e2e-proced (E-PROV x3). Falta (1) procedência por passo em `Spans.tsx` (tokens e US$ sem "ver a fonte"), (2) atualizar o teste para `worker (outro)` em data-metric, total não repetido, um nó por agente e cartão aberto pelo foco. Depois disso pode haver mais passos que o walk ainda não alcançou.
