@@ -1,7 +1,7 @@
 ---
 id: T-20261214-e2e-semdado
 title: "Rótulo de estimativa na arquitetura e no cartão, e um data-field só por número da Tabela"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S
@@ -39,9 +39,6 @@ tracker_ref: (none)
 execution_backend: claude
 evidence_refs: []
 signed_off: true
-signed_off_by: leochalhoub
-signed_off_at: 2026-12-15T03:06:40Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3ea11fa7311f2e003df2dd1e63ddb7f426ffe99fa64ccad5e1adca8853aa6d49
 ---
 
 # "Rótulo de estimativa na arquitetura e no cartão, e um data-field só por número da Tabela"
