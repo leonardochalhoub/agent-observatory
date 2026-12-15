@@ -39,3 +39,19 @@ Bordas: **U** URL · **B** banco antigo relido · **V** vazio e colisão de nome
 **Total estimado:** 29 folhas, 420 min (7.0 h) em série com as estimativas de partida; é referência, não teto: cada folha recalcula o próprio limite (2x a estimativa do momento).
 
 **Revisão desta spec:** juiz codex, só merge com `CHECK_VERIFY=UPHELD`; o veredito e o número de rodadas estão em `factory/runs.jsonl`.
+
+## T3 e2e verde (2026-12-14, base painel-v1 7d8c4e5): triagem
+| Vermelho | Classe | Motivo |
+|---|---|---|
+| E-CARD-1 | asserção desatualizada | `card-open` saiu (spec do que falta, T3: "`card-open` não existe mais"; o toque no nó abre o painel) |
+| E-CARD-3 | misto | "grupo é soma de 6" desatualizada ("um nó por agente, nunca agrupado"); "ainda não rodou" é defeito: cartão do nó sem execução mostra "sem dado" |
+| E-CARD-4 | asserção desatualizada | rótulo "com os filhos" e folha sem coluna (cartao-c: "não mostre coluna"); total não se repete (grafo-d: "nenhum dado duplicado na mesma tela") |
+| E-ARCH | misto | grupo desatualizado (mesma regra); defeito: o grafo não desenha o retorno tracejado nem a ponta de seta (CONTRACT: "cheio mais retorno tracejado", "marker-end no destino"; DEFINE R6) |
+| E-PROV solo-main, codex-main | asserção desatualizada no 1º passo | mínimo 2 métricas contava o total repetido (grafo-d); passos seguintes conferidos na folha |
+| E-PROV cartões | asserção desatualizada | percorre `node-group` (nunca agrupado) |
+| E-NODATA x2 | asserção desatualizada no 1º passo | `run-total-usd` não existe quando o cartão já mostra o valor (grafo-d) |
+| E-LABEL | defeito real | Arquitetura e cartão mostram "≈ US$" sem "Equivalente em API (estimativa)" nem "não é cobrança" (CONTRACT, textos fixos; DEFINE R4) |
+| E-UI | fora (T7) | fica vermelho |
+| reconexao P8 | T4 | vermelho nesta base; reportado |
+
+Folhas S, nesta ordem: e2e-cartao, e2e-grafo, e2e-semdado, e2e-proced.
