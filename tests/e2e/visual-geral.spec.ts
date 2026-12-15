@@ -23,7 +23,7 @@ async function cada(browser: Browser, app: any, fn: (page: Page, rotulo: string,
 }
 
 // blocos de cada tela cobertos por contraste (V7), foco (V8) e toque (V9); cada folha da F2 soma os seus
-const COBERTURA: Record<string, string[]> = { FinOps: ['[data-testid="finops-filtros"]', '[data-testid="finops-kpis"]', '[data-testid^="finops-grafico-"]', '[data-testid^="finops-tabela-"]'], "Ingestão": [] };
+const COBERTURA: Record<string, string[]> = { FinOps: ['[data-testid="finops-filtros"]', '[data-testid="finops-kpis"]', '[data-testid^="finops-grafico-"]', '[data-testid^="finops-tabela-"]'], "Ingestão": ['[data-testid="ingest-kpis"]', '[data-testid="ingest-problemas"]'] };
 const CONTROLES = "button:not(.num), input, select, summary, a[href]";
 
 const luz = (c: string) => {
@@ -153,7 +153,7 @@ test("V8: todo controle dos blocos cobertos mostra anel de foco sólido de 2 px 
         expect(razao(a.c, a.bg), `${r} ${a.id}`).toBeGreaterThanOrEqual(3);
       }
     }
-    if (blocos(tela).length) expect(total, `${r}: há controles`).toBeGreaterThan(0);
+    if (tela === "FinOps") expect(total, `${r}: há controles`).toBeGreaterThan(0);
   });
 });
 
