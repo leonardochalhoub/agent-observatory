@@ -289,37 +289,41 @@ export function Finops() {
     <main className="page">
       <h1>FinOps</h1>
       <p className="muted">Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.</p>
-      <div className="filters">
-        {PERIODS.map(([key, label]) => (
-          <button key={key} data-testid={`period-${key}`} aria-pressed={period === key} onClick={() => {
-              // limpa De/Até: repetir as mesmas datas volta a valer como intervalo
-              setRange({ from: "", to: "" });
-              if (key !== period) apply(key); // o período já ativo não recarrega (S1)
-            }}>
-            {label}
-          </button>
-        ))}
-        <label>
-          De <input type="date" data-testid="period-from" value={range.from} onChange={(e) => custom({ ...range, from: e.target.value })} />
-        </label>
-        <label>
-          Até <input type="date" data-testid="period-to" value={range.to} onChange={(e) => custom({ ...range, to: e.target.value })} />
-        </label>
-        <label>
-          Projeto{" "}
-          <select data-testid="finops-project" value={project} onChange={(e) => setQuery({ period, ...dates, ...(e.target.value ? { project: e.target.value } : {}) })}>
-            <option value="">Todos</option>
-            {projectLabels(projects).map(([p, label]) => (
-              <option key={p} value={p}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <section className="card filtros" data-testid="finops-filtros" aria-label="Filtros">
+        <div role="group" aria-label="Período" className="periodos">
+          {PERIODS.map(([key, label]) => (
+            <button key={key} data-testid={`period-${key}`} aria-pressed={period === key} onClick={() => {
+                // limpa De/Até: repetir as mesmas datas volta a valer como intervalo
+                setRange({ from: "", to: "" });
+                if (key !== period) apply(key); // o período já ativo não recarrega (S1)
+              }}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="campos">
+          <label>
+            De <input type="date" data-testid="period-from" value={range.from} onChange={(e) => custom({ ...range, from: e.target.value })} />
+          </label>
+          <label>
+            Até <input type="date" data-testid="period-to" value={range.to} onChange={(e) => custom({ ...range, to: e.target.value })} />
+          </label>
+          <label>
+            Projeto{" "}
+            <select data-testid="finops-project" value={project} onChange={(e) => setQuery({ period, ...dates, ...(e.target.value ? { project: e.target.value } : {}) })}>
+              <option value="">Todos</option>
+              {projectLabels(projects).map(([p, label]) => (
+                <option key={p} value={p}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <button data-testid="finops-refresh" onClick={reload}>
           Atualizar
         </button>
-      </div>
+      </section>
       {!range.from !== !range.to && <p role="status">Intervalo não aplicado: falta a data {range.from ? "final (Até)" : "inicial (De)"}.</p>}
       {!current && <Estado tipo="carregando" />}
       {current && !data && <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", testid: "finops-retry", onClick: reload }} />}
