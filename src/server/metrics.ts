@@ -603,6 +603,10 @@ export interface SourceQuery {
   decision?: number;
   /** execuções do recorte (cartão, face, topo, grupo, painel) */
   runs?: number[];
+  /** uma chamada de modelo (id em `usage`) */
+  call?: number;
+  /** um passo de modelo (`m<id>` de `usage`) ou de ferramenta (`f<id>` de `event`): os dois registros da duração */
+  step?: string;
   /** recorte do FinOps */
   finops?: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date; bucket?: string; model?: string; agent?: string; billing?: string };
 }
@@ -620,7 +624,30 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
   let note: string | undefined;
   if (q.event !== undefined) one("SELECT src_path, src_line, read_at FROM event WHERE id = ?", q.event);
   else if (q.decision !== undefined) one("SELECT src_path, src_line, read_at FROM decision WHERE id = ?", q.decision);
-  else if (q.finops && q.field === "duracao") {
+  else if (q.step?.startsWith("f")) {
+    rule = "Instante do resultado − instante da chamada";
+    const [c] = rows(db, "SELECT run_id, ref, src_path, src_line, read_at FROM event WHERE id = ? AND type = 'tool_call'", Number(q.step.slice(1)));
+    if (c) {
+      put(c.src_path, c.src_line, c.read_at);
+      // o mesmo resultado de `runSpans`: o primeiro do mesmo run e ref
+      const [r] = c.ref === null ? [] : rows(db, "SELECT src_path, src_line, read_at FROM event WHERE run_id = ? AND type = 'tool_result' AND ref = ? ORDER BY id LIMIT 1", c.run_id, c.ref);
+      if (r) put(r.src_path, r.src_line, r.read_at);
+    }
+  } else if (q.step) {
+    rule = "Instante da chamada − instante do registro anterior da execução (inferida)";
+    const [c] = rows(db, "SELECT run_id, ts, src_path, src_line, read_at FROM usage WHERE id = ?", Number(q.step.slice(1)));
+    if (c) {
+      // como em `runSpans`: o de maior instante estritamente anterior à chamada
+      const at = Date.parse(c.ts);
+      let prev: any;
+      for (const e of rows(db, "SELECT ts, src_path, src_line, read_at FROM event WHERE run_id = ? AND ts IS NOT NULL ORDER BY id", c.run_id)) {
+        const t = Date.parse(e.ts);
+        if (t < at && (!prev || t > Date.parse(prev.ts))) prev = e;
+      }
+      if (prev) put(prev.src_path, prev.src_line, prev.read_at);
+      put(c.src_path, c.src_line, c.read_at);
+    }
+  } else if (q.finops && q.field === "duracao") {
     // o total somado: início e fim de CADA execução que entra na soma
     const f = q.finops;
     const range = periodRange(f.period, f.now, f.from && f.to ? { from: f.from, to: f.to } : undefined);
@@ -649,7 +676,8 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
   } else {
     let where = "0";
     let args: (string | number)[] = [];
-    if (q.runs?.length) [where, args] = [`run_id IN (${marks(q.runs)})`, q.runs];
+    if (q.call !== undefined) [where, args] = ["id = ?", [q.call]];
+    else if (q.runs?.length) [where, args] =[`run_id IN (${marks(q.runs)})`, q.runs];
     else if (q.finops) {
       const f = q.finops;
       const range = periodRange(f.period, f.now, f.from && f.to ? { from: f.from, to: f.to } : undefined);

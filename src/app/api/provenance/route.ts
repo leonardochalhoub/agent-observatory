@@ -13,7 +13,15 @@ export function GET(request: Request) {
   }
   const query: SourceQuery = { field };
   const [event, decision, runs, period] = [q.get("event"), q.get("decision"), q.get("runs"), q.get("period")];
-  if (event !== null || decision !== null) {
+  const [call, step] = [q.get("call"), q.get("step")];
+  if (call !== null) {
+    const id = runId(call);
+    if (id === null || (field !== "total" && field !== "usd")) return badRequest();
+    query.call = id;
+  } else if (step !== null) {
+    if (!/^[mf][1-9]\d{0,14}$/.test(step) || field !== "duracao") return badRequest();
+    query.step = step;
+  } else if (event !== null || decision !== null) {
     const id = runId(event ?? decision);
     if (id === null) return badRequest();
     query[event !== null ? "event" : "decision"] = id;
