@@ -32,9 +32,12 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 accepted: false
 evidence_refs: []
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-15T19:44:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8591adcb08891c9d97d68665f1d90391cf7fecd991cd592cb457f09b86f64b92
 ---
 
 # "Ingestão: quatro KPIs em cartões, tabela de problemas com 30 itens e vazio com ✓"
