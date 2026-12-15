@@ -183,5 +183,5 @@ test("CA-2 o eixo do gráfico de equivalente usa 2 casas", async ({ page, start 
   await openFinops(page, app);
   const ticks = section(page, CUSTO).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
   await expect.poll(() => ticks.count()).toBeGreaterThan(1);
-  for (const label of await ticks.allTextContents()) expect(label).toMatch(/^[\d.]+,\d{2}$/);
+  for (const label of await ticks.allTextContents()) expect(label).toMatch(/^US\$ [\d.]+,\d{2}$/); // F3 finops-eixos: ticks em US$ pt-BR
 });

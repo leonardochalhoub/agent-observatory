@@ -326,7 +326,12 @@ test("F6 gráfico de tokens: o topo cobre a soma da pilha", async ({ page, start
   await openFinops(page, app);
   const ticks = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tokens por intervalo", exact: true }) }).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
   await expect.poll(() => ticks.count()).toBeGreaterThan(1);
-  const values = (await ticks.allTextContents()).map((l) => Number(l.replace(/[^\d,-]/g, "").replace(",", ".")));
+  // F3 finops-eixos: ticks compactos pt-BR ("500 mi", "1,6 bi")
+  const mult: Record<string, number> = { mil: 1e3, mi: 1e6, bi: 1e9 };
+  const values = (await ticks.allTextContents()).map((l) => {
+    const m = /^([\d,]+)(?: (mil|mi|bi))?$/.exec(l.replace(/\s+/g, " ").trim())!;
+    return Number(m[1]!.replace(",", ".")) * (mult[m[2] ?? ""] ?? 1);
+  });
   expect(Math.min(...values)).toBe(0);
   expect(Math.max(...values)).toBeGreaterThanOrEqual(400_000_000);
 });
