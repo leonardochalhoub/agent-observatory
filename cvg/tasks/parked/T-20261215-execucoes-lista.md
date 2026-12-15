@@ -1,7 +1,7 @@
 ---
 id: T-20261215-execucoes-lista
 title: "Execuções: lista em cartões compactos, filtros num bloco e estados"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S
