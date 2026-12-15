@@ -8,6 +8,6 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   return reply((db) => {
     if (!db.raw.prepare("SELECT 1 FROM run WHERE id = ?").get(id)) return undefined;
     const tree = runTree(db, id);
-    return { spans: runSpans(db, id, tree), total: tree.total };
+    return { spans: runSpans(db, id, tree), total: tree.total, runs: tree.totalRuns };
   });
 }

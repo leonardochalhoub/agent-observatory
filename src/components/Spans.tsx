@@ -187,7 +187,7 @@ export function filterSpans(spans: Span[], kind: Span["kind"] | "", errorsOnly: 
 }
 
 export function Spans({ run }: { run: string }) {
-  const data = useJson<{ spans: Span[]; total: Metric }>(`/api/runs/${run}/spans`);
+  const data = useJson<{ spans: Span[]; total: Metric; runs: number[] }>(`/api/runs/${run}/spans`);
   const [kind, setKind] = useState<Span["kind"] | "">("");
   const [errorsOnly, setErrorsOnly] = useState(false);
   if (!data) return null;
@@ -196,7 +196,7 @@ export function Spans({ run }: { run: string }) {
     <section>
       <h2>Passos</h2>
       {/* sem custo (o grafo já mostra); com uma chamada, repetiria o passo dela */}
-      {data.spans.filter((s) => s.kind === "modelo").length > 1 && <p data-testid="spans-total">Total das chamadas: {tokens(data.total.tokens.total, { field: "total", runs: data.spans.flatMap((s) => s.run ?? []).join(",") })}</p>}
+      {data.spans.filter((s) => s.kind === "modelo").length > 1 && <p data-testid="spans-total">Total das chamadas: {tokens(data.total.tokens.total, { field: "total", runs: data.runs.join(",") })}</p>}
       <p>
         <label>
           Tipo de passo{" "}

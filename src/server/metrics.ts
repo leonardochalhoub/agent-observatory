@@ -303,7 +303,7 @@ function maxContext(list: Call[]): number | null {
   return sizes.length ? sizes.reduce((a, b) => Math.max(a, b)) : null;
 }
 
-export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; judges: Metric } {
+export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
   const ids = new Set([rootRunId]);
@@ -357,7 +357,9 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
       return ids.length >= GROUP_AT ? [{ id: `g${parent}:${role}`, parent, role, members: ids, metric: metric(ids.flatMap((id) => byRun.get(id) ?? []), spans) }] : [];
     });
   });
-  return { root: rootRunId, nodes, edges, groups, total: sum(reach(rootRunId, judges)), judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans) };
+  // o total e a fonte dele usam as mesmas execuções: handoff fica de fora dos dois
+  const totalRuns = reach(rootRunId, judges);
+  return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans) };
 }
 
 export function runDetail(db: Db, runId: number): { run: RunSummary; events: EventRow[]; decisions: Decision[]; byModel: { model: string; metric: Metric }[] } {
