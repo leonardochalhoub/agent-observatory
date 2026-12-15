@@ -65,7 +65,7 @@ test("GI-3 legenda liga e desliga uma série: some do gráfico e do tooltip; lig
   await page.mouse.move(p.x, p.y);
   await expect(tip(page)).toHaveCount(1);
   await expect(tip(page)).not.toContainText("Entrada");
-  await expect(section(page, TOKENS).locator('.recharts-bar-rectangle [fill="#2a78d6"]')).toHaveCount(0); // some das barras, não só do tooltip
+  await expect(section(page, TOKENS).locator('.recharts-bar-rectangle [fill="var(--chart-1)"]')).toHaveCount(0); // some das barras, não só do tooltip
   const ticks = await section(page, TOKENS).locator(".recharts-yAxis-tick-labels text").allTextContents(); // SVG não tem innerText
   expect(ticks).toContain("0");
   await entrada.click();

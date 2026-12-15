@@ -18,7 +18,7 @@ const TIMEOUT_MS = 10_000;
 const tickLabel = (v: number) => v.toLocaleString("pt-BR", { maximumSignificantDigits: 12 });
 const usdTick = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
-const SERIES = [["input", "#2a78d6"], ["output", "#eb6834"], ["cache_write", "#1baf7a"], ["cache_read", "#7a68d8"]] as const;
+const SERIES = [["input", "var(--chart-1)"], ["output", "var(--chart-8)"], ["cache_write", "var(--chart-2)"], ["cache_read", "var(--chart-5)"]] as const;
 const NO_THROTTLE: [] = [];
 const BILLING: Record<string, string> = { subscription: "Assinatura", api: "API", unknown: "Desconhecido" };
 
@@ -369,7 +369,7 @@ export function Finops() {
             </div>
           </dl>
           <section>
-            <Chart title="Equivalente em API (estimativa) por intervalo" rows={data.buckets} series={[["usd", "#2a78d6"]]} label={when} onDay={(d) => custom({ from: d, to: d })} />
+            <Chart title="Equivalente em API (estimativa) por intervalo" rows={data.buckets} series={[["usd", "var(--chart-1)"]]} label={when} onDay={(d) => custom({ from: d, to: d })} />
             <Rows head="Quando" rows={data.buckets} fields={["usd"]} label={when} source={(k) => src({ bucket: k })} />
           </section>
           <section>
