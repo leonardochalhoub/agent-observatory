@@ -71,6 +71,7 @@ function text(s: Span, onCard: boolean): ReactNode {
       {time}
       {" · "}
       {tail}
+      {s.handoff && " · handoff"}
     </>
   );
 }
@@ -159,7 +160,7 @@ const list = (run: string, barOf: ReturnType<typeof timeBars>, onCard: Set<Span>
       const bar = barOf(s);
       const track = bar && <Track span={s} bar={bar} />;
       return (
-        <li key={s.id} data-testid="span" data-span-id={s.id} data-depth={s.depth} style={{ marginLeft: `${s.depth * INDENT}rem` }}>
+        <li key={s.id} data-testid="span" data-span-id={s.id} data-depth={s.depth} data-handoff={s.handoff ? "true" : undefined} style={{ marginLeft: `${s.depth * INDENT}rem` }}>
           {text(s, onCard.has(s))}
           {s.kind === "agente" || s.kind === "modelo" || s.kind === "ferramenta" ? (
             <ToolDetail run={run} passo={s.id} temp={s.kind === "modelo" ? temperature(s.name) : undefined}>
@@ -187,7 +188,7 @@ export function filterSpans(spans: Span[], kind: Span["kind"] | "", errorsOnly: 
 }
 
 export function Spans({ run }: { run: string }) {
-  const data = useJson<{ spans: Span[]; total: Metric; runs: number[] }>(`/api/runs/${run}/spans`);
+  const data = useJson<{ spans: Span[]; total: Metric; runs: number[]; handoff: { runs: number[]; total: Metric } | null }>(`/api/runs/${run}/spans`);
   const [kind, setKind] = useState<Span["kind"] | "">("");
   const [errorsOnly, setErrorsOnly] = useState(false);
   if (!data) return null;
@@ -197,6 +198,7 @@ export function Spans({ run }: { run: string }) {
       <h2>Passos</h2>
       {/* sem custo (o grafo já mostra); com uma chamada, repetiria o passo dela */}
       {data.spans.filter((s) => s.kind === "modelo").length > 1 && <p data-testid="spans-total">Total das chamadas: {tokens(data.total.tokens.total, { field: "total", runs: data.runs.join(",") })}</p>}
+      {data.handoff && <p data-testid="spans-handoff">Subtotal das chamadas recebidas por handoff: {tokens(data.handoff.total.tokens.total, { field: "total", runs: data.handoff.runs.join(",") })}</p>}
       <p>
         <label>
           Tipo de passo{" "}

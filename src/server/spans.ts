@@ -1,6 +1,6 @@
 // Passos de uma execução: a raiz, cada agente alcançado e, sob cada um, suas chamadas de modelo e ferramentas.
 import type { Db } from "./db";
-import { callSpans, runTree } from "./metrics";
+import { callSpans, metricOfRuns, runTree, type Metric } from "./metrics";
 import { redact } from "./redact";
 
 export interface Span {
@@ -15,6 +15,8 @@ export interface Span {
   /** id do agente (só no passo de agente) e da linha em `usage` (só no de modelo): o que a fonte pede */
   run?: number;
   call?: number;
+  /** só nos passos de agente e de modelo de execução alcançada só por handoff (fora da soma de `runTree.totalRuns`) */
+  handoff?: true;
   /** só nas chamadas de modelo; a duração delas é inferida */
   tokens?: number | null;
   nanoUsd?: number | null;
@@ -81,10 +83,12 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
   const decisions = db.raw.prepare("SELECT id, ts, who, what FROM decision WHERE run_id = ? ORDER BY id");
 
   const out: Span[] = [];
+  const counted = new Set(tree.totalRuns);
   const walk = (runId: number, depth: number) => {
     const run = byId.get(runId);
     if (!run) return;
-    out.push({ id: `a${runId}`, depth, kind: "agente", name: run.name, startMs: epoch(run.startedAt), durationMs: between(run.startedAt, run.endedAt), status: null, run: runId });
+    const hand = counted.has(runId) ? {} : { handoff: true as const };
+    out.push({ id: `a${runId}`, depth, kind: "agente", name: run.name, startMs: epoch(run.startedAt), durationMs: between(run.startedAt, run.endedAt), status: null, run: runId, ...hand });
 
     const first = new Map<string, any>();
     for (const r of results.all(runId) as any[]) if (!first.has(r.ref)) first.set(r.ref, r);
@@ -102,7 +106,7 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
       const at = c.ts ? Date.parse(c.ts) : NaN;
       const prev = lastBefore(times, at);
       const durationMs = prev === undefined ? null : at - prev;
-      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: modelName(c), startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true, call: c.id };
+      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: modelName(c), startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true, call: c.id, ...hand };
       items.push({ at: c.ts, add: () => void out.push(span) });
     }
     const point = (id: string, kind: Span["kind"], ts: string | null, name: string) => {
@@ -127,6 +131,19 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
   };
   walk(root, 0);
   return out;
+}
+
+/**
+ * Passos de `root` e os totais deles. `total` e `runs` são as execuções que a lista mostra (todas as linhas de modelo);
+ * `handoff` só existe com execuções recebidas por handoff: o subtotal é só delas. Sem handoff, `handoff` é null.
+ */
+export function passos(db: Db, root: number): { spans: Span[]; total: Metric; runs: number[]; handoff: { runs: number[]; total: Metric } | null } {
+  const tree = runTree(db, root);
+  const spans = runSpans(db, root, tree);
+  const runs = spans.filter((s) => s.kind === "agente").map((s) => s.run!);
+  const counted = new Set(tree.totalRuns);
+  const hand = runs.filter((id) => !counted.has(id));
+  return { spans, total: metricOfRuns(db, runs), runs, handoff: hand.length ? { runs: hand, total: metricOfRuns(db, hand) } : null };
 }
 
 export interface SpanDetail {
