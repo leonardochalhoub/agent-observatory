@@ -1,13 +1,13 @@
 ---
-id: T-20261215-tokens-tema
-title: "Tokens do Caixa Forte, fonte Geist e tema no globals.css"
+id: T-20261215-tokens-tema-c2
+title: "Tokens do Caixa Forte, fonte Geist e tema no globals.css (c2)"
 status: ready
 format_version: 3
-profile: standard  # lite | standard | full — scales required zones to effort/blast-radius (see docs/concepts/profiles.md)
-effort: S  # LEAF: XS|S|M|L. NODE: XL|XXL (must declare children; never delegated directly).
+profile: standard
+effort: S
 budget_iterations: 2
 agent: claude
-parent: .claude/sdd/features/SPEC_FRONTEND_PAINEL_V1.md  # FEATURE-altitude PRD/SDD this task decomposes from (path or url); the task DISTILLS it, never embeds it
+parent: .claude/sdd/features/SPEC_FRONTEND_PAINEL_V1.md
 depends_on: []
 
 touches_paths:
@@ -19,29 +19,29 @@ tests:
   paths:
     - tests/e2e/tokens-tema.spec.ts
 source_note: "(none)"
-created: 2026-12-15T15:04:57Z
+created: 2026-12-15T15:08:53Z
 tags: []
 owner: (none)
 priority: P1
-severity: feature  # cosmetic | refactor | feature | bugfix | security | financial-critical
+severity: feature
 due_date: (none)
 precondition: (none)
 blocked_reason: (none)
 security_class: (none)
 source_action_item: (none)
-tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
-execution_backend: claude  # OPEN STRING naming the executor. L must use a backend listed in TASKSPEC_LONG_HORIZON_BACKENDS.
+tracker_ref: (none)
+execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-15T15:07:31Z
-accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
+signed_off_at: 2026-12-15T15:10:42Z
+accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:f4e77c9de70e482733bc7dc65bcc3d74b02ff397a134e65c33584d45c45b7b42
+signed_off_sig: hmac-sha256-v3:705d1b9b:5cde74896196e061b4802caa4afae48641add26689aa79ac22e3036d506feb47
 ---
 
-# "Tokens do Caixa Forte, fonte Geist e tema no globals.css"
+# "Tokens do Caixa Forte, fonte Geist e tema no globals.css (c2)"
 
 > **Why:** o painel usa system-ui, fundo branco chapado e cores soltas; a F1 do front-end (SPEC_FRONTEND_PAINEL_V1, seção 2) leva a linguagem visual do Caixa Forte, e tudo que vem depois (casca, estados, telas) usa estes tokens.
 
@@ -51,6 +51,12 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:f4e77c9de70e482733bc7dc65bcc3d74b02ff397
 - supervisor: Teo | agentspec:architect:genai-architect
 - worker: Nina | claude-best-practices-specialist
 - juiz: Bruno | agentspec:python:code-reviewer
+
+## Ciclo anterior
+
+- causa: o spec do c1 saiu com comentário inline em `execution_backend` e `effort` (herdado do modelo do `cvg tasks new`); o handoff recusou com `backend claude conflicts with sealed execution_backend`; o loop não chegou a rodar o executor
+- correcao: frontmatter gerado sem comentário inline (script do supervisor); código e testes do c1 não existem, o c2 parte dos mesmos testes
+- skill: lição em `factory/LESSONS.md` e proposta de `preflight` recusar comentário inline no frontmatter
 
 ## Goal
 
