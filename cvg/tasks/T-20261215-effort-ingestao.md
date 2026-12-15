@@ -37,11 +37,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T08:50:41Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T09:12:55Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:e7c229a2f4da8a2d17b47c03f5e549e7c7d277c5cbdcbf2844f7248b50c83081
+accepted_tier: 1
+accepted_attempt_id: 19e9a4b7-fc3a-45dc-b3ca-73757919d066
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e7c229a2f4da8a2d17b47c03f5e549e7c7d277c5cbdcbf2844f7248b50c83081
+acceptance_record_digest: sha256:b881922c9166b7214af14ed565740458d2780c35d615c956092cfa36ed3fb696
 ---
 
 # "Ler o effort por chamada e guardar no banco"
