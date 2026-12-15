@@ -34,11 +34,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T22:53:22Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T22:58:14Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:de46ed00efdcaee4111dfeff8bb69a2a1fe56583d54d6b8f7c10a7c37d45cdef
+accepted_tier: 1
+accepted_attempt_id: 8167ddd1-0a3b-448c-aa83-29c317185816
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:de46ed00efdcaee4111dfeff8bb69a2a1fe56583d54d6b8f7c10a7c37d45cdef
+acceptance_record_digest: sha256:c17e5e03bea81690fe9ee52b753e974ee00324bb76e828bad830529c55d192eb
 ---
 
 # "Lista de Execuções: custo de cada execução na API"

@@ -85,6 +85,8 @@ test("o medidor da raiz onde o painel roda leva o nome do painel, qualquer que s
   const repo = join(tmp(), "copia");
   writeLines(join(repo, "factory", "runs.jsonl"), [{ task: "folha-y" }]);
   const before = process.cwd();
+  // o custo da lista usa a tabela de preços, que é lida a partir da pasta do processo
+  process.env.OBS_PRICES = join(before, "config/prices.json");
   process.chdir(repo);
   try {
     const { db } = await ingest(config(tmp(), { factory_repos: ["."] }));
@@ -92,5 +94,6 @@ test("o medidor da raiz onde o painel roda leva o nome do painel, qualquer que s
     db.close();
   } finally {
     process.chdir(before);
+    delete process.env.OBS_PRICES;
   }
 });
