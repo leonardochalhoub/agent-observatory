@@ -17,7 +17,7 @@ test("o total não repete o cartão do supervisor, com qualquer número de worke
     await page.goto(app.url(`/?run=${app.runId(name)}`));
     await expect(page.getByTestId("node"), name).toHaveCount(nodes);
     await expect(page.getByTestId("graph-total"), name).toHaveCount(0);
-    await expect(node(page, name), name).toContainText(/US\$|custo não registrado/);
+    await expect(node(page, name), name).toContainText(/US\$|equivalente não registrado/);
   }
 });
 
