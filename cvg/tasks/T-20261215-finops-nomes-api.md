@@ -20,7 +20,7 @@ tests:
     - tests/integration/finops.spec.ts
     - tests/integration/metrics.spec.ts
 source_note: "(none)"
-created: 2026-12-15T21:18:10Z
+created: 2026-12-15T21:18:29Z
 tags: []
 owner: (none)
 priority: P1
@@ -34,12 +34,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-15T21:18:22Z
+signed_off_at: 2026-12-15T21:18:38Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:84fb6250967a0a322d6e7782355d2805b22cfffb7fee59185a0dd068b0f75bc8
+signed_off_sig: hmac-sha256-v3:705d1b9b:1c479cca7e4f742ca06e92f0c648ef766e4fb3e574899a8ac9ac061b06c33aeb
 ---
 
 # "FinOps API: nome legível por agente e projetos agrupados, sem mudar nenhum número"
@@ -68,6 +68,7 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:84fb6250967a0a322d6e7782355d2805b22cfffb
 ## Pedido do dono
 
 "Nunca UUID."
+"com a hora quando o nome se repete"
 "Agrupe pela mesma regra da lista de Execuções"
 "A soma dos grupos tem que ser igual ao total."
 "Aqui pode mudar a API do FinOps, para devolver o nome e o grupo do projeto, sem mudar nenhum número."
