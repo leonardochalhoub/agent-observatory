@@ -35,11 +35,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T21:59:25Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T22:21:50Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:bf17e7bc26c517f9cfc59f69c010e57b225d75319409a79f2ccb06ae473e2fbd
+accepted_tier: 1
+accepted_attempt_id: dd4f80b7-307b-4600-bfa0-9697d4899f06
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:bf17e7bc26c517f9cfc59f69c010e57b225d75319409a79f2ccb06ae473e2fbd
+acceptance_record_digest: sha256:75855a3d2f8cc8495039b33335722ae5dbefe1555b92086ef172ee11079018be
 ---
 
 # "FinOps: tabela Por agente com nome legível e Por projeto com o grupo"
