@@ -42,6 +42,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T04:29:35Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:95de7f317bbc3200e932faafe8e58f453440625380752f52a905d05369c566e6
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T04:57:16Z
+accepted_tier: 1
+accepted_attempt_id: 7fc0e8b7-8762-47dc-bfed-b5e3ec440f9f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:95de7f317bbc3200e932faafe8e58f453440625380752f52a905d05369c566e6
+acceptance_record_digest: sha256:9a1c93ef19d90e16291daccc792b7519d2935554d688a8f99afbb0acd6245430
 ---
 
 # "Rotulos sem a palavra proibida no grafo e nos Passos, e campo do horario na Linha do tempo"
