@@ -39,6 +39,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T05:41:01Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:863bc7eeee34bb05ef2e3160971cfcc599bb66cf8593392785408ad131893625
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T05:50:50Z
+accepted_tier: 1
+accepted_attempt_id: fce4bead-3852-4dc5-87fe-37cff5b19de0
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:863bc7eeee34bb05ef2e3160971cfcc599bb66cf8593392785408ad131893625
+acceptance_record_digest: sha256:7d6e21d44b8ede4a82e6aeef8a62e0f003902aea05ff8785db97c3d0f2537ac4
 ---
 
 # "Contexto maximo abre o arquivo e a linha da chamada no grafo, no detalhe e na Tabela"
