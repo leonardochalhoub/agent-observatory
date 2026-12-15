@@ -35,11 +35,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T23:04:03Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T23:15:04Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:d1471f590cee99aa73b4adb254a73d537b0d041afb8a51070288c701bc0491e5
+accepted_tier: 1
+accepted_attempt_id: c56815e9-56b7-445f-9e36-cc7442073bcc
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d1471f590cee99aa73b4adb254a73d537b0d041afb8a51070288c701bc0491e5
+acceptance_record_digest: sha256:fd53a3870a08531b8d838b0de9155cd9d7b36c1d2f208713071e1f614eaa03ad
 ---
 
 # "Lista de Execuções: custo em uma passada só"
