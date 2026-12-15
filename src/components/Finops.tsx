@@ -14,9 +14,9 @@ type Query = { period: PeriodKey; from?: string; to?: string; project?: string }
 /** Uma carga inteira: as duas respostas, o pedido que as gerou e a hora. Sem `data`, a carga falhou. */
 type Snapshot = { query: Query; data?: Result; runs?: { project: string | null }[]; at?: string };
 const TIMEOUT_MS = 10_000;
-// o padrão corta em três casas: frações de centavo virariam rótulos repetidos de zero
-const tickLabel = (v: number) => v.toLocaleString("pt-BR", { maximumSignificantDigits: 12 });
-const usdTick = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usdTick = (v: number) => `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// tokens no formato compacto pt-BR: 500 mi, 1,5 bi
+const compactTick = (v: number) => v.toLocaleString("pt-BR", { notation: "compact" });
 const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
 const SERIES = [["input", "var(--chart-1)"], ["output", "var(--chart-8)"], ["cache_write", "var(--chart-2)"], ["cache_read", "var(--chart-5)"]] as const;
 const NO_THROTTLE: [] = [];
@@ -40,6 +40,19 @@ const chartNumber = (m: Metric, field: string) => {
   const t = m.tokens;
   return field === "input" ? t.input : field === "output" ? t.output : field === "cache_read" ? t.cacheRead : t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0);
 };
+
+/**
+ * Eixo de 0 a um topo redondo >= `max`: passo de 1, 2, 2,5 ou 5 × 10^n, com 4 a 6 ticks iguais.
+ * Passo que não é centavo inteiro fica de fora: US$ mostra dois decimais e repetiria rótulos.
+ */
+function niceAxis(max: number, minTop: number): number[] {
+  const top = Math.max(max, minTop);
+  const e = Math.floor(Math.log10(top));
+  const steps = [-2, -1, 0, 1].flatMap((d) => [1, 2, 2.5, 5].map((m) => m * 10 ** (e + d)));
+  const centavos = (s: number) => Math.abs(s * 100 - Math.round(s * 100)) < 1e-9;
+  const step = steps.find((s) => centavos(s) && Math.ceil(top / s) <= 5)!;
+  return Array.from({ length: Math.ceil(top / step) + 1 }, (_, i) => i * step);
+}
 
 /** Balde ou total sem execução: o texto que o substitui; `null` quando houve chamada. */
 const idleText = (m: Metric) => (m.calls === 0 ? "nenhuma execução · US$ 0,00" : null);
@@ -152,6 +165,11 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
   const [off, setOff] = useState<string[]>([]);
   const on = series.filter(([f]) => !off.includes(f));
   const data = rows.map((r) => ({ key: r.key, label: label(r.key), metric: r.metric, ...Object.fromEntries(on.map(([f]) => [f, chartNumber(r.metric, f)])) }));
+  const emUsd = series.some(([f]) => f === "usd");
+  // o topo é o maior total empilhado das séries ligadas; sem tokens, o eixo vai a 1 mil
+  const maxTotal = rows.reduce((m, r) => Math.max(m, on.reduce((sum, [f]) => sum + (chartNumber(r.metric, f) ?? 0), 0)), 0);
+  const ticks = niceAxis(maxTotal, emUsd ? 0.04 : 1000);
+  const topo = ticks[ticks.length - 1]!;
   const tooltip = ({ active, payload }: { active?: boolean; payload?: readonly { payload?: { key: string; label: string; metric: Metric } }[] }) => {
     const row = payload?.[0]?.payload;
     if (!active || !row) return null;
@@ -222,7 +240,7 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
             <BarChart data={data} accessibilityLayer={false} throttledEvents={NO_THROTTLE} onClick={pick}>
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis dataKey="label" tick={{ fill: "var(--fg)", fontSize: 11 }} />
-              <YAxis width={90} domain={series.some(([f]) => f === "usd") ? [0, (max: number) => Math.max(max, 0.04)] : [0, "auto"]} tickFormatter={series.some(([f]) => f === "usd") ? usdTick : tickLabel} tick={{ fill: "var(--fg)", fontSize: 11 }} />
+              <YAxis width={90} domain={[0, topo]} ticks={ticks} tickFormatter={emUsd ? usdTick : compactTick} tick={{ fill: "var(--fg)", fontSize: 11 }} />
               {/* sem filterNull={false} o dia sem dado perde o payload e o tooltip some */}
               <Tooltip content={tooltip} filterNull={false} isAnimationActive={false} />
               {on.map(([f, color]) => (
