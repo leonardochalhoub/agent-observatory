@@ -25,7 +25,7 @@ tests:
     - tests/e2e/juiz-tela.spec.ts
     - tests/e2e/grafo-um-no.spec.ts
 source_note: "T3b, SPEC_RESTANTE_PAINEL_V1.md"
-created: 2026-12-15T04:29:17Z
+created: 2026-12-15T04:29:34Z
 tags: []
 owner: (none)
 priority: P1
@@ -40,8 +40,8 @@ execution_backend: claude
 evidence_refs: []
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-15T04:29:24Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:bbdd08144b8212ae6b080b4c932a3ed76cc015eb8e44b8cb02181a072e110529
+signed_off_at: 2026-12-15T04:29:35Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:95de7f317bbc3200e932faafe8e58f453440625380752f52a905d05369c566e6
 ---
 
 # "Rotulos sem a palavra proibida no grafo e nos Passos, e campo do horario na Linha do tempo"
@@ -67,15 +67,15 @@ O grafo e os Passos dizem 'equivalente' em vez de 'custo', e os dois horários d
 
 ## Pedido do dono
 
-- ""custo não registrado" e "Custo dos juízes" no grafo usam palavra que o contrato de rótulos proíbe. Faça um teste novo, falhando antes, e corrija."
+- "usam palavra que o contrato de rótulos proíbe. Faça um teste novo, falhando antes, e corrija."
 - "Arquivo e linha de cada número"
 
 ---
 
 ## Behavior
 
-- **B-1** [pedido: ""custo não registrado" e "Custo dos juízes" no grafo usam palavra que o contrato de rótulos proíbe. Faça um teste novo, falhando antes, e corrija."] — a linha dos juízes no grafo diz 'Equivalente em API dos juízes: <valor>'.
-- **B-2** [pedido: ""custo não registrado" e "Custo dos juízes" no grafo usam palavra que o contrato de rótulos proíbe. Faça um teste novo, falhando antes, e corrija."] — nó, total e passo sem preço dizem 'equivalente não registrado'; nenhum texto da tela usa 'custo não registrado' nem 'Custo dos'.
+- **B-1** [pedido: "usam palavra que o contrato de rótulos proíbe. Faça um teste novo, falhando antes, e corrija."] — a linha dos juízes no grafo diz 'Equivalente em API dos juízes: <valor>'.
+- **B-2** [pedido: "usam palavra que o contrato de rótulos proíbe. Faça um teste novo, falhando antes, e corrija."] — nó, total e passo sem preço dizem 'equivalente não registrado'; nenhum texto da tela usa 'custo não registrado' nem 'Custo dos'.
 - **B-3** [pedido: "Arquivo e linha de cada número"] — o horário inicial do eixo da Linha do tempo tem `data-field="inicio"` e o final `data-field="fim"` (ou o campo que o `source` já usa).
 
 ---
