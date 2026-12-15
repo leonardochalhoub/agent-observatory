@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
-import type { Node, runTree } from "@/server/metrics";
+import type { Metric, Node, runTree } from "@/server/metrics";
 import { CARD_FIELDS, CODEX_ASSUMPTION, Fields } from "./Fields";
 import { especialistaRotulo } from "@/lib/papel";
 import { temperature } from "@/lib/temperature";
@@ -124,6 +124,8 @@ export const withSubtree = (n: { hasChildren: boolean; role: string | null }) =>
 export function AgentCard({ node, subtreeRunning, state }: Props) {
   const withChildren = withSubtree(node);
   const temp = temperature(node.model, node.source);
+  // nó do ledger da fábrica sem chamada nem início: a sessão ainda não rodou (não é zero, nem falta de dado)
+  const naoRodou = (m: Metric) => node.source === "fabrica" && m.calls === 0 && m.startedAt === null;
   return (
     <div
       ref={state.card}
@@ -143,12 +145,12 @@ export function AgentCard({ node, subtreeRunning, state }: Props) {
       <div className="columns">
         <section data-testid="card-own" aria-labelledby="card-own-title">
           <h3 id="card-own-title">Só este agente</h3>
-          <Fields metric={node.own} runs={[node.id]} fields={CARD_FIELDS} running={node.status === "running"} />
+          <Fields metric={node.own} runs={[node.id]} fields={CARD_FIELDS} running={node.status === "running"} naoRodou={naoRodou(node.own)} />
         </section>
         {withChildren && (
           <section data-testid="card-subtree" aria-labelledby="card-subtree-title">
             <h3 id="card-subtree-title">Com os filhos</h3>
-            <Fields metric={node.subtree} runs={node.subtreeRuns} fields={CARD_FIELDS} running={subtreeRunning} />
+            <Fields metric={node.subtree} runs={node.subtreeRuns} fields={CARD_FIELDS} running={subtreeRunning} naoRodou={naoRodou(node.subtree)} />
           </section>
         )}
       </div>

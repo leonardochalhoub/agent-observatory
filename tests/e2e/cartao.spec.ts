@@ -93,7 +93,9 @@ test("E-CARD-1 hover, Tab e toque abrem o mesmo cartão; Esc e toque fora fecham
   const touched = phone.getByTestId("agent-card");
   await node(phone, "solo-main").tap();
   await expect(touched).toBeVisible();
-  await expect(phone.getByTestId("card-open")).toBeVisible();
+  // o botão card-open saiu: o mesmo toque no nó abre o painel de detalhe
+  await expect(phone.getByTestId("detail")).toBeVisible();
+  await expect(phone.getByTestId("card-open")).toHaveCount(0);
   expect(await values(phone)).toEqual(hovered);
   const box = (await touched.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -141,7 +143,7 @@ test("E-CARD-2 supervisor, worker e neto iguais ao gabarito; com os filhos sem h
   await expect(field(card.getByTestId("card-subtree"), "usd")).toContainText("≈ US$ <0,01");
 });
 
-test("E-CARD-3 sem contagem é sem dado ou parcial, nó sem execução ainda não rodou, grupo é soma de 6 agentes", async ({ page, start }) => {
+test("E-CARD-3 sem contagem é sem dado ou parcial, nó sem execução ainda não rodou, seis iguais são seis cartões", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "tree-main");
   let card = await openCard(page, node(page, "tree-main"));
@@ -158,17 +160,14 @@ test("E-CARD-3 sem contagem é sem dado ou parcial, nó sem execução ainda nã
   for (const f of ["input", "output", "cache_write", "cache_read", "total"])
     for (const row of await field(card, f).all()) await expect(row).not.toHaveText(/(^|\s)0(\s|$)/);
 
+  // regra do dono: um nó por agente, nunca agrupado
   await openRun(page, app, "six-main");
-  card = await openCard(page, page.getByTestId("node-group"));
-  await expect(card).toContainText("soma de 6 agentes");
-  const six = [1, 2, 3, 4, 5, 6].map((i) => S[`agent-six-${i}`]);
-  const sum = (pick: (s: any) => number) => six.reduce((a, s) => a + pick(s), 0);
-  const write = sum((s) => s.tokens.cacheWriteShort + s.tokens.cacheWriteLong);
-  for (const [name, value] of [["input", sum((s) => s.tokens.input)], ["output", sum((s) => s.tokens.output)], ["cache_write", write], ["cache_read", sum((s) => s.tokens.cacheRead)], ["total", sum((s) => s.tokens.total)]] as const)
-    await expectTokens(field(card, name).first(), value, `grupo.${name}`);
-  await expectUsd(field(card, "usd").first(), sum((s) => s.nanoUsd));
-  await expect(metric(field(card, "inicio").first())).toHaveText(exact(dateTime(six[0].startedAt)));
-  await expect(metric(field(card, "fim").first())).toHaveText(exact(dateTime(six[5].endedAt)));
+  await expect(page.getByTestId("node-group")).toHaveCount(0);
+  for (let i = 1; i <= 6; i++) {
+    card = await openCard(page, node(page, `agent-six-${i}`));
+    await expectColumn(card.getByTestId("card-own"), S[`agent-six-${i}`], `six-${i}`);
+    await expect(card).not.toContainText("soma de");
+  }
 });
 
 test("E-CARD-4 sem interagir: próprio e um único com descendentes em cada card; topo é a união", async ({ page, start }) => {
@@ -182,7 +181,7 @@ test("E-CARD-4 sem interagir: próprio e um único com descendentes em cada card
     const own = node(page, id).getByTestId("node-own-usd");
     const sub = node(page, id).getByTestId("node-subtree-usd");
     await expect(own, id).toHaveCount(1);
-    await expect(sub, id).toHaveCount(1);
+    await expect(sub, id).toHaveCount(parents.includes(id) ? 1 : 0);
     if (SUB[id].own.nanoUsd === null) {
       await expect(own).toContainText("sem dado");
       await expect(own).not.toContainText(/\d/);
@@ -194,25 +193,25 @@ test("E-CARD-4 sem interagir: próprio e um único com descendentes em cada card
       await partial(own, SUB[id].own.missing);
     }
     if (parents.includes(id)) {
-      await expect(sub).toContainText(/com descendentes/i);
+      await expect(sub).toContainText(/com os filhos/i);
       await expectUsd(sub, SUB[id].subtree.nanoUsd);
       await sees(sub, usd(SUB[id].subtree.nanoUsd));
-      await sees(sub, "com descendentes");
+      await sees(sub, "com os filhos");
       await partial(sub, SUB[id].subtree.missing);
       shownSubtrees += SUB[id].subtree.nanoUsd;
     } else {
-      await expect(sub).toContainText("sem descendentes");
-      await expect(sub).not.toContainText("US$");
-      await sees(sub, "sem descendentes");
+      // sem filhos: nenhuma linha "com os filhos", só "sem workers"
+      await expect(sub).toHaveCount(0);
+      await expect(node(page, id)).toContainText("sem workers");
       shownSubtrees += SUB[id].subtree.nanoUsd ?? 0;
     }
-    expect((await node(page, id).innerText()).match(/(com|sem) descendentes/gi), id).toHaveLength(1);
+    expect((await node(page, id).innerText()).match(/com os filhos|sem workers/gi), id).toHaveLength(1);
   }
   const union = expected.subtrees.executionTotals["tree-main"].nanoUsd;
-  await expect(page.getByTestId("run-total-usd")).toHaveCount(1);
-  await expectUsd(page.getByTestId("run-total-usd"), union);
-  await sees(page.getByTestId("run-total-usd"), usd(union));
-  await partial(page.getByTestId("run-total-usd"), expected.subtrees.executionTotals["tree-main"].missing);
+  // nenhum dado duplicado: a união já está no cartão do supervisor, então não há total no cabeçalho
+  await expect(page.getByTestId("graph-total")).toHaveCount(0);
+  await expect(page.getByTestId("run-total-usd")).toHaveCount(0);
+  expect(SUB["tree-main"].subtree.nanoUsd).toBe(union);
   expect(union).toBeLessThan(shownSubtrees);
   expect(union).toBe(["tree-main", "agent-tree-w1", "agent-tree-neto", "agent-tree-w2"].reduce((a, id) => a + (SUB[id].own.nanoUsd ?? 0), 0));
 });

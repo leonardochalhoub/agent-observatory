@@ -37,8 +37,11 @@ export const LABELS: Record<string, string> = {
 export const STATUS: Record<string, string> = { done: "concluído", failed: "falhou", running: "em andamento", idle: "inativo", unknown: "desconhecido" };
 export const SOURCE: Record<string, string> = { "claude-code": "Claude", codex: "Codex", orca: "Orca", fabrica: "Fábrica" };
 
-/** Texto de um campo de uma Metric. `running`: a execução ainda não tem fim. */
-export function value(m: Metric, field: string, running = false): string {
+const NAO_RODOU = "ainda não rodou";
+
+/** Texto de um campo de uma Metric. `running`: a execução ainda não tem fim. `naoRodou`: nó sem sessão, nunca 0 nem "sem dado". */
+export function value(m: Metric, field: string, running = false, naoRodou = false): string {
+  if (naoRodou) return NAO_RODOU;
   const t = m.tokens;
   switch (field) {
     case "usd": return usd(m.nanoUsd, m.missing);
