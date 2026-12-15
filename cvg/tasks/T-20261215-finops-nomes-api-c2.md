@@ -1,5 +1,5 @@
 ---
-id: T-20261215-finops-nomes-api
+id: T-20261215-finops-nomes-api-c2
 title: "FinOps API: nome legível por agente e projetos agrupados, sem mudar nenhum número"
 status: ready
 format_version: 3
@@ -20,7 +20,7 @@ tests:
     - tests/integration/finops.spec.ts
     - tests/integration/metrics.spec.ts
 source_note: "(none)"
-created: 2026-12-15T21:18:29Z
+created: 2026-12-15T21:23:39Z
 tags: []
 owner: (none)
 priority: P1
@@ -34,12 +34,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-15T21:18:38Z
+signed_off_at: 2026-12-15T21:24:34Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:1c479cca7e4f742ca06e92f0c648ef766e4fb3e574899a8ac9ac061b06c33aeb
+signed_off_sig: hmac-sha256-v3:705d1b9b:0448a7915bd6da265873f50c93bd9b6d0aa7f7e03bf83311eec93659d62bb9be
 ---
 
 # "FinOps API: nome legível por agente e projetos agrupados, sem mudar nenhum número"
@@ -55,7 +55,7 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:1c479cca7e4f742ca06e92f0c648ef766e4fb3e5
 
 ## Goal
 
-`finops()` devolve, em cada linha de byAgent, o campo `name` (nome legível da execução, o mesmo da lista de Execuções, com a hora quando o nome se repete) e agrupa byProject pelo projeto curto da lista de Execuções (pastas cvg-wt e cvg-judge viram o grupo cópia temporária). O filtro de projeto e a fonte dos números aceitam o grupo. Nenhum número muda. Pronto quando eval_1 passa.
+`finops()` devolve, em cada linha de byAgent, o campo `name` (nome legível da execução, o mesmo da lista de Execuções, com a hora quando o nome se repete) e agrupa byProject pelo projeto curto da lista de Execuções (pastas cvg-wt e cvg-judge viram o grupo cópia temporária). O filtro de projeto e a fonte dos números aceitam o grupo. Nenhum número muda. Pronto quando eval_1 passa. Este é o ciclo 2 (o código do ciclo 1 estava correto; o teste tinha erro de tipo, já corrigido).
 
 ## Context
 
@@ -149,6 +149,11 @@ eval_1
 ## Rollback Plan
 
 Reverter o commit da folha. Só apresentação.
+
+## Ciclo anterior
+- causa: o teste N-2 do supervisor tinha erro de tipo (Map string para string onde cabe número) e o typecheck do eval reprovou um código que passava nos 5 testes
+- correcao: tipo do mapa corrigido no teste, commitado antes do bind do c2
+- skill: rodar `npm run typecheck` nos testes novos antes do bind (lição do painel F3)
 
 ## Observability Hooks
 

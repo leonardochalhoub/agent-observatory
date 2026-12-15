@@ -42,7 +42,7 @@ describe("FinOps: nomes e grupos", () => {
 
   test("N-2: cada linha de 'Por agente' leva o nome legível da execução (o mesmo da lista), nunca o UUID", () => {
     const r: any = finops(db, Q);
-    const porId = new Map<string, string>(db.raw.prepare("SELECT id, external_id FROM run").all().map((x: any) => [x.external_id, x.id]));
+    const porId = new Map<string, number>(db.raw.prepare("SELECT id, external_id FROM run").all().map((x: any) => [x.external_id, x.id]));
     const rotulo = new Map<number, string>(listRuns(db).map((x: any) => [x.id, x.label]));
     for (const row of r.byAgent) {
       expect(typeof row.name, `${row.key} tem name`).toBe("string");
