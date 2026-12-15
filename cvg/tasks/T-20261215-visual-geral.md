@@ -34,11 +34,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T16:44:37Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T17:03:33Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:ba2d5364a7c36a868be1c4c96c0e39692cec5658bcb241578c141e4744e4b155
+accepted_tier: 1
+accepted_attempt_id: fb4f17b5-e920-482b-a816-49f90782fe06
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:ba2d5364a7c36a868be1c4c96c0e39692cec5658bcb241578c141e4744e4b155
+acceptance_record_digest: sha256:bea208abf9e12db85d277e4a8663464e9e26a8fa0255f8018b12fcc06ebfaea5
 ---
 
 # "visual-geral: teste transversal da casca e cor só por token"
