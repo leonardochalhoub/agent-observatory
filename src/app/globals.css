@@ -149,6 +149,11 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .kpi .big, .kpi [data-field='total'] dd, .kpi [data-field='calls'] dd, .kpi [data-field='agents'] dd { font-size: 28px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 /* só os campos de tokens são menores; total, chamadas e agentes ficam com o número grande acima (mesma especificidade: não pode haver `.kpi .fields dd`) */
 .kpi [data-field='input'] dd, .kpi [data-field='output'] dd, .kpi [data-field='cache_write'] dd, .kpi [data-field='cache_read'] dd { font-size: 14px; }
+/* Ingestão em cartões: o número é o grande; a data da última leitura, menor; os cartões ocupam a linha sem o respiro de `.card + .card` */
+[data-testid="ingest-kpis"] > .card { margin-top: 0; }
+[data-testid="ingest-kpis"] dd { margin: 0; font-size: 28px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+[data-testid="kpi-ultima"] dd { font-size: 18px; }
+[data-testid="ingest-problemas"] td { font-variant-numeric: tabular-nums; }
 /* avisos num cartão: o ⚠ é a única cor de destaque; o detalhe recolhido e os botões seguem o corpo */
 .avisos [data-aviso-icone] { color: var(--color-warn); }
 .avisos summary, .avisos button, .avisos a { min-height: 32px; }
