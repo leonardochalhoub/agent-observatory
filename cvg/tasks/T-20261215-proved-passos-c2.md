@@ -40,6 +40,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T05:20:04Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:d57a226446d8516bfad7829c44831846998e5fa002dc9ef2b3d6c403fd41856a
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T05:33:36Z
+accepted_tier: 1
+accepted_attempt_id: 5b27e528-a5c9-4c8f-9ac5-e97643c277e5
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d57a226446d8516bfad7829c44831846998e5fa002dc9ef2b3d6c403fd41856a
+acceptance_record_digest: sha256:b11872c1d54f5faf0858932d6d25840e1fb61fcb2c1041b2ad944de848d8c8d9
 ---
 
 # "Cada numero da lista de Passos abre o arquivo e a linha que o explicam"
