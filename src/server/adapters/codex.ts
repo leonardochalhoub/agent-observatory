@@ -58,8 +58,9 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
   };
   const out: Row[] = [run];
   const uid = sha(id + line);
-  const event = (type: string, name: string | null, body: string, ref?: string) => {
-    if (body) out.push({ kind: "event", runExternalId: id, type, name, body, at, ref, key: `codex:${uid}` });
+  // vazio: só o pensamento sem summary entra, porque o bloco existe no log (sem bloco, sem passo)
+  const event = (type: string, name: string | null, body: string, ref?: string, vazio = false) => {
+    if (body || vazio) out.push({ kind: "event", runExternalId: id, type, name, body, at, ref, key: `codex:${uid}` });
   };
   const usage = (callId: string, model: string | null, t: Tokens | null) => {
     out.push({ kind: "usage", runExternalId: id, callId, provider: "openai", model, at, tokens: t ?? NONE });
@@ -93,7 +94,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
       const role = text(p.role) ?? "?";
       event(role === "user" || role === "assistant" ? "message" : "context", role, textOf(p.content));
     } else if (kind === "reasoning") {
-      event("message", "thinking", textOf(p.summary)); // encrypted_content nunca é gravado
+      event("message", "thinking", textOf(p.summary), undefined, true); // encrypted_content nunca é gravado
     } else if (kind.endsWith("_call_output")) {
       event("tool_result", null, textOf(p.output) || "(sem texto)", text(p.call_id));
     } else if (kind.endsWith("_call")) {

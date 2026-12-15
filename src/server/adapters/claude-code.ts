@@ -143,8 +143,10 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
   if (!KNOWN.has(r.type)) return [...out, { kind: "ignored", reason: "tipo desconhecido" }];
 
   const uid = text(r.uuid) ?? sha(line);
-  const event = (i: number | string, type: string, name: string | null, body: string, extra: { ref?: string; error?: boolean } = {}) => {
-    if (body) out.push({ kind: "event", runExternalId: externalId, type, name, body, at, key: `claude-code:${uid}:${i}`, ...extra });
+  // `vazio`: pensamento sem texto (o provedor omite ou protege) ainda vira passo; o corpo fica vazio, nada é inventado
+  const event = (i: number | string, type: string, name: string | null, body: string, extra: { ref?: string; error?: boolean; vazio?: boolean } = {}) => {
+    const { vazio, ...rest } = extra;
+    if (body || vazio) out.push({ kind: "event", runExternalId: externalId, type, name, body, at, key: `claude-code:${uid}:${i}`, ...rest });
   };
   const message = obj(r.message);
 
@@ -202,14 +204,16 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     }
     case "assistant": {
       run.outcome = message.stop_reason === "end_turn" ? "done" : null;
+      const id = text(message.id);
       (Array.isArray(message.content) ? message.content : []).forEach((raw: unknown, i: number) => {
         const b = obj(raw);
         // um message.id vem em várias linhas, cada uma com o seu uuid e um bloco
         if (b.type === "text") event(i, "message", "assistant", text(b.text) ?? "");
-        else if (b.type === "thinking") event(i, "message", "thinking", text(b.thinking) ?? "");
+        // o ref do pensamento é o message.id: a leitura junta os tokens de raciocínio da mesma chamada
+        else if (b.type === "thinking") event(i, "message", "thinking", text(b.thinking) ?? "", { ref: id, vazio: true });
+        else if (b.type === "redacted_thinking") event(i, "message", "redacted_thinking", "", { ref: id, vazio: true });
         else if (b.type === "tool_use") event(i, "tool_call", text(b.name) ?? "?", JSON.stringify(b.input ?? {}), { ref: text(b.id) });
       });
-      const id = text(message.id);
       const model = text(message.model) ?? null;
       const u = message.usage;
       // mensagem com modelo e sem usage é uma chamada sem dado, não uma chamada que não houve
