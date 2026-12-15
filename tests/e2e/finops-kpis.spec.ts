@@ -123,3 +123,31 @@ test("K-6: cartão de avisos com contraste do axe, alvos de 44 px a 390 e sem ro
     }
   }
 });
+
+test("K-7: com números enormes (dados reais passam de bilhões de tokens) os cartões não estouram a largura, a 390 e a 1440 px", async ({ browser, start }) => {
+  const app = await start();
+  for (const w of [390, 1440]) {
+    const context = await browser.newContext({ viewport: { width: w, height: 900 } });
+    const page = await context.newPage();
+    await page.route(/\/api\/finops\?/, async (route) => {
+      const body = await (await route.fetch()).json();
+      Object.assign(body.total.tokens, { input: 98_765_432_101, output: 12_345_678_901, cacheRead: 7_654_321_098_765, cacheWriteShort: 4_321_098_765 });
+      body.total.calls = 987_654_321;
+      body.total.agents = 123_456;
+      await route.fulfill({ json: body }).catch(() => {});
+    });
+    await openFinops(page, app);
+    await expect(page.getByTestId("kpi-tokens")).toContainText("98.765.432.101");
+    const m = await page.evaluate(() => ({
+      doc: document.documentElement.scrollWidth,
+      janela: window.innerWidth,
+      cartoes: [...document.querySelectorAll('[data-testid^="kpi-"]')].map((c) => ({ id: c.getAttribute("data-testid"), sobra: c.scrollWidth - c.clientWidth, fora: Math.max(...[...c.querySelectorAll("*")].map((e) => e.getBoundingClientRect().right)) - c.getBoundingClientRect().right })),
+    }));
+    expect(m.doc, `${w} página`).toBeLessThanOrEqual(m.janela);
+    for (const c of m.cartoes) {
+      expect(c.sobra, `${w} ${c.id} rola por dentro`).toBeLessThanOrEqual(0);
+      expect(c.fora, `${w} ${c.id} conteúdo fora do cartão`).toBeLessThanOrEqual(0.5);
+    }
+    await context.close();
+  }
+});
