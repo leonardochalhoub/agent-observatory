@@ -34,13 +34,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-15T08:50:34Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
+signed_off_sig: hmac-sha256-v3:705d1b9b:75254588726ac7cafd7f2dc78c4176ceb3c829a17d3bbb81f1114d349bd5a589
 ---
 
 # "Ler o effort por chamada e guardar no banco"
