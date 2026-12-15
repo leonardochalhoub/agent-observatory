@@ -1,0 +1,107 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+
+const TEMAS = {
+  light: { subtle: "rgb(255, 255, 255)", canvas: "rgb(220, 220, 224)", strong: "rgb(0, 0, 0)" },
+  dark: { subtle: "rgb(24, 24, 27)", canvas: "rgb(9, 9, 11)", strong: "rgb(228, 228, 231)" },
+} as const;
+const ABAS = [["Execuções", "/"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
+
+const css = (page: Page, sel: string, props: string[]) =>
+  page.locator(sel).first().evaluate((e, p) => Object.fromEntries(p.map((k) => [k, getComputedStyle(e).getPropertyValue(k)])), props);
+const abrir = async (browser: any, app: any, scheme: "light" | "dark", width: number, path = "/") => {
+  const page: Page = await (await browser.newContext({ colorScheme: scheme, viewport: { width, height: 900 } })).newPage();
+  await page.goto(app.url(path));
+  await expect(page.locator("header.top")).toBeVisible();
+  return page;
+};
+
+test("C1 e C9: barra de 48 px em subtle, com borda inferior, marca à esquerda, nos dois temas", async ({ browser, start }) => {
+  const app = await start();
+  for (const scheme of ["light", "dark"] as const) {
+    const page = await abrir(browser, app, scheme, 1440);
+    const box = (await page.locator("header.top").boundingBox())!;
+    expect(box.height, scheme).toBe(48);
+    expect(box.y).toBe(0);
+    const s = await css(page, "header.top", ["background-color", "border-bottom-width", "border-bottom-style"]);
+    expect(s["background-color"]).toBe(TEMAS[scheme].subtle);
+    expect(s["border-bottom-width"]).toBe("1px");
+    const marca = (await page.getByText("Agent Observatory", { exact: true }).first().boundingBox())!;
+    expect(marca.x).toBeLessThan(48);
+    const abas = page.locator("header.top nav a");
+    expect(await abas.allTextContents()).toEqual(ABAS.map(([n]) => n));
+  }
+});
+
+test("C2: só a aba da tela atual leva aria-current=page e sublinhado de 2 px (ainda com ?run=)", async ({ browser, start }) => {
+  const app = await start();
+  for (const [path, atual] of [["/", "Execuções"], ["/?run=999999", "Execuções"], ["/finops", "FinOps"], ["/ingestao", "Ingestão"]] as const) {
+    const page = await abrir(browser, app, "light", 1440, path);
+    const marcadas = await page.locator("header.top nav a[aria-current]").evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute("aria-current")]));
+    expect(marcadas, path).toEqual([[atual, "page"]]);
+    const linha = (nome: string) => css(page, `header.top nav a:text-is("${nome}")`, ["border-bottom-width", "border-bottom-color"]);
+    const on = await linha(atual);
+    expect(on["border-bottom-width"]).toBe("2px");
+    expect(on["border-bottom-color"]).toBe(TEMAS.light.strong);
+    const off = await linha(ABAS.map(([n]) => n).find((n) => n !== atual)!);
+    expect(off["border-bottom-color"]).not.toBe(TEMAS.light.strong);
+  }
+});
+
+test("C3: Tema fica à direita da barra, depois das abas, e as abas têm 32 px de altura", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abrir(browser, app, "light", 1440);
+  const tema = (await page.getByTestId("tema").boundingBox())!;
+  const ultima = (await page.locator("header.top nav a").last().boundingBox())!;
+  expect(tema.x).toBeGreaterThan(ultima.x + ultima.width);
+  expect(tema.x + tema.width).toBeGreaterThanOrEqual(1440 - 32);
+  for (const a of await page.locator("header.top nav a").all()) expect((await a.boundingBox())!.height).toBe(32);
+  expect((await page.getByTestId("tema").boundingBox())!.height).toBe(32);
+});
+
+test("C4: a 390 px a barra tem uma linha de 48 px e rola na horizontal só ela", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abrir(browser, app, "light", 390);
+  expect((await page.locator("header.top").boundingBox())!.height).toBe(48);
+  expect(["auto", "scroll"]).toContain((await css(page, "header.top", ["overflow-x"]))["overflow-x"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByTestId("tema").scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("C5 e C6: conteúdo num cartão sobre o canvas, com largura máxima 1280 e margem de 16 a 24", async ({ browser, start }) => {
+  const app = await start();
+  for (const path of ["/", "/finops", "/ingestao"]) {
+    const wide = await abrir(browser, app, "light", 1440, path);
+    const shell = (await wide.getByTestId("shell").boundingBox())!;
+    expect(shell.width, path).toBeLessThanOrEqual(1280);
+    expect(shell.width).toBeGreaterThanOrEqual(1100);
+    expect(shell.x).toBeGreaterThanOrEqual(24);
+    const card = await css(wide, '[data-testid="shell"] > main', ["background-color", "border-top-left-radius", "border-top-width"]);
+    expect(card["background-color"], path).toBe(TEMAS.light.subtle);
+    expect(card["border-top-left-radius"]).toBe("8px");
+    expect(card["border-top-width"]).toBe("1px");
+    expect(await wide.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(TEMAS.light.canvas);
+    const main = (await wide.locator('[data-testid="shell"] > main').boundingBox())!;
+    expect(main.width).toBeGreaterThanOrEqual(shell.width - 2);
+
+    const narrow = await abrir(browser, app, "dark", 390, path);
+    const n = (await narrow.getByTestId("shell").boundingBox())!;
+    expect(n.x, path).toBe(16);
+    expect(n.width).toBe(390 - 32);
+    expect((await css(narrow, '[data-testid="shell"] > main', ["background-color"]))["background-color"]).toBe(TEMAS.dark.subtle);
+  }
+});
+
+test("C7: foco por teclado com anel de 2 px na cor strong e offset de 2 px, nas abas e no Tema", async ({ browser, start }) => {
+  const app = await start();
+  for (const scheme of ["light", "dark"] as const) {
+    const page = await abrir(browser, app, scheme, 1440);
+    for (const nome of ["Execuções", "FinOps", "Ingestão", "Tema"]) {
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => document.activeElement?.textContent), `${scheme} ${nome}`).toBe(nome);
+      const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });
+      expect(o, `${scheme} ${nome}`).toEqual(["2px", "solid", TEMAS[scheme].strong, "2px"]);
+    }
+  }
+});
