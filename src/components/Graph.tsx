@@ -199,7 +199,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           agent.key(e);
           // Enter ou espaço no próprio nó abre o detalhe; um número dentro do nó é outro gesto
           const no = e.target as HTMLElement;
-          if ((e.key === "Enter" || e.key === " ") && no.matches(".react-flow__node")) abrir(no.dataset.id!, no);
+          if ((e.key === "Enter" || e.key === " ") && no.matches(".react-flow__node")) abrir(no.dataset.id!, no, true);
         }}
       >
         <ReactFlow
@@ -217,9 +217,11 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
             agent.show(node.id);
           }}
           onNodeMouseLeave={() => setHovered(null)}
-          onNodeClick={(_, node) => {
+          onNodeClick={(event, node) => {
             agent.show(node.id);
-            abrir(node.id, box.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${node.id}"]`)!);
+            // no toque o cartão abre neste mesmo gesto: focar ou rolar o painel o fecharia
+            const toque = (event.nativeEvent as PointerEvent).pointerType === "touch";
+            abrir(node.id, box.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${node.id}"]`)!, toque);
           }}
           onMove={agent.place}
           // sem seleção: o React Flow tiraria o foco do nó no Esc
