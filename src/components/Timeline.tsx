@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { comHora } from "@/lib/titulo";
 import { lanesOf } from "@/lib/timeline";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { Capped } from "./Capped";
@@ -20,6 +21,12 @@ export function nomeDoJuiz(name: string | null | undefined): string | null {
   const first = firstLine(name ?? "").trim();
   return first === "" || ["juiz", "judge"].includes(first.toLowerCase()) ? null : first;
 }
+
+type Faixa = { judge: boolean; name: string; tipo: string | null };
+/** Parte do rótulo da faixa em negrito: "juiz", ou o nome do agente. */
+const negrito = (l: Faixa) => (l.judge ? "juiz" : firstLine(l.name));
+/** O que vem depois do negrito: nome e tipo do juiz. Agente que não é juiz não tem nada aqui. */
+const depois = (l: Faixa) => (l.judge ? `${nomeDoJuiz(l.name) ? ` ${nomeDoJuiz(l.name)}` : ""} · tipo: ${l.tipo ?? "não registrado"}` : "");
 
 export function Timeline({ run }: { run: string }) {
   // mesma regra do grafo: só busca a árvore de um id que a lista mostra
@@ -44,6 +51,8 @@ export function Timeline({ run }: { run: string }) {
   if (!tree || !line) return <p>Carregando…</p>;
 
   const nodes = new Map(tree.nodes.map((n) => [n.id, n]));
+  // rótulo repetido na execução ganha a hora de início da faixa, como no grafo e na Tabela
+  const rotulos = comHora(line.lanes.map((l) => ({ id: l.id, texto: negrito(l) + depois(l), inicio: l.startMs === null ? null : new Date(l.startMs).toISOString() })));
   // a fonte do eixo são só as execuções cujo horário gravado é o mostrado
   const sane = line.lanes.filter((l) => !l.reversed);
   const source = (field: "inicio" | "fim", t: number) => ({
@@ -86,8 +95,8 @@ export function Timeline({ run }: { run: string }) {
             {shown.map((l) => (
               <li key={l.id} data-testid="lane" data-external-id={l.externalId}>
                 <div className="one-line">
-                  <strong>{l.judge ? "juiz" : firstLine(l.name)}</strong>
-                  {l.judge && `${nomeDoJuiz(l.name) ? ` ${nomeDoJuiz(l.name)}` : ""} · tipo: ${l.tipo ?? "não registrado"}`}
+                  <strong>{negrito(l)}</strong>
+                  {rotulos.get(l.id)!.slice(negrito(l).length)}
                   {` · ${STATUS[nodes.get(l.id)!.status]}`}
                   {l.inferred && " (inferido)"}
                   {l.noStart && " · sem início registrado"}

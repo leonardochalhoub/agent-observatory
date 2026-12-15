@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-15T12:14:08Z
-graph_revision_digest: sha256:5243eff0ce339da1c5fe14e2a1713bc2e50c7001f706fd95c9c19a1e2640198b
+graph_revision_digest: sha256:121a80defb70c235a57ee41b90968b610ef078f9c2fd5488d75565d008599c2b
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -389,8 +389,8 @@ tasks:
   effort: S
   last_validated: 2026-12-15T12:14:08Z
   validator_version: 2
-- id: T-20261215-nomes-repetidos
-  path: cvg/tasks/T-20261215-nomes-repetidos.md
+- id: T-20261215-nomes-repetidos-c2
+  path: cvg/tasks/T-20261215-nomes-repetidos-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-15T12:14:08Z
@@ -544,7 +544,7 @@ ready_queue:
   - T-20261215-ao-vivo-b3-d
   - T-20261215-effort-ingestao
   - T-20261215-effort-telas-d
-  - T-20261215-nomes-repetidos
+  - T-20261215-nomes-repetidos-c2
   - T-20261215-proved-assercoes-c2
   - T-20261215-proved-contexto
   - T-20261215-proved-duracao-dup
