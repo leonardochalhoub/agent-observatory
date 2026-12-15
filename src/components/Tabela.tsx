@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { especialistaRotulo } from "@/lib/papel";
 import type { Node } from "@/server/metrics";
+import { esforcoTexto } from "@/lib/esforco";
 import { temperature } from "@/lib/temperature";
 import { cortaNome, tituloDoNo } from "@/lib/titulo";
 import { Capped } from "./Capped";
@@ -18,6 +19,7 @@ export const COLUNAS = [
   { id: "especialista", rotulo: "Especialista" },
   { id: "modelo", rotulo: "Modelo" },
   { id: "temperatura", rotulo: "Temperatura" },
+  { id: "esforco", rotulo: "Esforço" },
   { id: "inicio", rotulo: "Início" },
   { id: "fim", rotulo: "Fim" },
   { id: "duracao", rotulo: "Duração" },
@@ -69,6 +71,7 @@ export function celulas(no: Node, _agora: number): Celulas {
     especialista: { texto: especialista, ordem: no.especialista ? especialista : null },
     modelo: { texto: no.model ?? NO_DATA, ordem: no.model },
     temperatura: { texto: temp.text, ordem: temp.source === null ? null : temp.text },
+    esforco: { texto: esforcoTexto(no.effort), ordem: no.effort },
     inicio: { texto: dateTime(m.startedAt), ordem: ms(m.startedAt) },
     fim: { texto: rodando ? EM_ANDAMENTO : dateTime(m.endedAt), ordem: ms(m.endedAt) },
     duracao: { texto: rodando ? EM_ANDAMENTO : duration(m.durationMs), ordem: rodando ? null : m.durationMs },

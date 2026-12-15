@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import type { Metric, Node, runTree } from "@/server/metrics";
 import { CARD_FIELDS, CODEX_ASSUMPTION, Fields } from "./Fields";
 import { especialistaRotulo } from "@/lib/papel";
+import { esforcoTexto } from "@/lib/esforco";
 import { temperature } from "@/lib/temperature";
 import { firstLine } from "./format";
 import { Num } from "./Provenance";
@@ -144,6 +145,7 @@ export function AgentCard({ node, subtreeRunning, state }: Props) {
       <EspecialistaLinha node={node} />
       <p>temperatura: {temp.text}</p>
       {temp.source && <p className="muted">fonte da temperatura: {temp.source}</p>}
+      <p>esforço: {esforcoTexto(node.effort)}</p>
       {/* lado a lado: empilhadas, o cartão dobra de altura e cobre os nós vizinhos */}
       <div className="columns">
         <section data-testid="card-own" aria-labelledby="card-own-title">

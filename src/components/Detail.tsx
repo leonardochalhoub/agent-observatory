@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { marcaContexto, rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
 import type { AgentDetail, Chamada, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
+import { esforcoTexto } from "@/lib/esforco";
 import { useJson } from "./data";
 import { dateTime, dolar, int, LABELS, NO_DATA } from "./format";
 import { Num } from "./Provenance";
@@ -88,7 +89,7 @@ function Chamadas({ chamadas }: { chamadas: Chamada[] }) {
       <ol>
         {visiveis.map((c, i) => (
           <li key={i} data-testid="detail-chamada">
-            <span>{dateTime(c.instante)}</span> · <span>{c.modelo ?? "sem modelo"}</span>
+            <span>{dateTime(c.instante)}</span> · <span>{c.modelo ?? "sem modelo"}</span> · <span>esforço: {esforcoTexto(c.esforco)}</span>
             <br />
             <span>
               {LABELS.input}: <span data-col="input">{int(c.input)}</span>

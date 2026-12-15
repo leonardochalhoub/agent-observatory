@@ -1,5 +1,6 @@
 // Detalhe de um agente (folha detalhe-b): contexto e histórico do agente, lidos do banco local.
 import { rotuloParte, type ParteDeContexto, type Passo } from "../lib/detalhe";
+import { esforcoTexto } from "../lib/esforco";
 import type { Db } from "./db";
 import { callDetails, runTree } from "./metrics";
 import { redact, truncate } from "./redact";
@@ -77,6 +78,8 @@ export interface Chamada {
   cacheWrite: number | null;
   cacheRead: number | null;
   usd: number | null;
+  /** effort lido da fonte nesta chamada; null = sem dado */
+  esforco: string | null;
   /** arquivo e linha da linha de uso na fonte */
   fonte: string;
 }
@@ -138,10 +141,11 @@ export function decisoesDoAgente(db: Db, root: number, agente: number): { deciso
 
   // modelo: a primeira chamada com modelo e cada troca; compactou: cada chamada de compactação
   const chamadas = db.raw
-    .prepare("SELECT model, ts, purpose, input, output, cache_read, cache_write_short, cache_write_long, src_path, src_line FROM usage WHERE run_id = ? ORDER BY julianday(ts) NULLS LAST, id")
+    .prepare("SELECT model, ts, purpose, effort, input, output, cache_read, cache_write_short, cache_write_long, src_path, src_line FROM usage WHERE run_id = ? ORDER BY julianday(ts) NULLS LAST, id")
     .all(agente) as {
     model: string | null;
     ts: string | null;
+    effort: string | null;
     purpose: string | null;
     input: number | null;
     output: number | null;
@@ -151,12 +155,16 @@ export function decisoesDoAgente(db: Db, root: number, agente: number): { deciso
     src_path: string;
     src_line: number;
   }[];
+  // o par (modelo, esforço) muda: sem esforço depois de ter existido também conta como troca
   let modeloAtual: string | null = null;
+  let esforcoAtual: string | null = null;
   for (const c of chamadas) {
     const fonte = `${c.src_path}:${c.src_line}`;
-    if (c.model !== null && c.model !== modeloAtual) {
+    const esforco = c.effort || null;
+    if (c.model !== null && (c.model !== modeloAtual || esforco !== esforcoAtual)) {
       modeloAtual = c.model;
-      junta("modelo", `modelo ${c.model} · esforço não registrado`, fonte, c.ts);
+      esforcoAtual = esforco;
+      junta("modelo", `modelo ${c.model} · esforço ${esforcoTexto(esforco)}`, fonte, c.ts);
     }
     if (c.purpose === "compact") {
       const entrada = [c.input, c.cache_read, c.cache_write_short, c.cache_write_long];
@@ -209,6 +217,7 @@ export function tokensDoAgente(db: Db, root: number, agente: number): TokensDoAg
       cacheWrite: c.tokens.cacheWriteShort === null && c.tokens.cacheWriteLong === null ? null : (c.tokens.cacheWriteShort ?? 0) + (c.tokens.cacheWriteLong ?? 0),
       cacheRead: c.tokens.cacheRead,
       usd: c.nanoUsd === null ? null : c.nanoUsd / 1e9,
+      esforco: c.effort,
       fonte: redact(c.fonte),
     })),
   };
