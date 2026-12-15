@@ -32,11 +32,17 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T20:29:06Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:2d296c0efc3a194559bb38ed69d398f53c8e735ea3a7936d4a78f9cb9ea02189
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T20:41:07Z
+accepted_tier: 1
+accepted_attempt_id: 182eec31-987c-4222-bdf0-7236028dfe72
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2d296c0efc3a194559bb38ed69d398f53c8e735ea3a7936d4a78f9cb9ea02189
+acceptance_record_digest: sha256:90fa26a8e8137ff6ca4e341d95cdd66a7cb6a4b39eada5b488e71d3c4fb8d1bc
 ---
 
 # "FinOps: números enormes nos KPIs não estouram a largura do cartão nem da página"
