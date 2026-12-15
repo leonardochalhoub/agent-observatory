@@ -17,6 +17,8 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
         JSON.stringify([e.from_id, e.to_id, e.kind, e.evidence, e.inferred, e.origin_removed]),
       ),
     );
+  // quem está acima de uma execução: a página dela mostra a árvore da raiz, que sobe pelas mesmas arestas
+  const above = db.raw.prepare("SELECT from_id FROM edge WHERE to_id = ?");
   const loop = (cfg: Config, ms: number) => {
     const run = async () => {
       if (stopped) return;
@@ -27,6 +29,8 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
         const ids = new Set(report.runIds);
         for (const edge of [...before, ...after])
           if (!before.has(edge) || !after.has(edge)) for (const id of (JSON.parse(edge) as number[]).slice(0, 2)) ids.add(id);
+        // um Set percorrido enquanto cresce não repete: ciclo de arestas não trava
+        for (const id of ids) for (const e of above.all(id) as { from_id: number }[]) ids.add(e.from_id);
         if (ids.size) changed([...ids]);
       } catch (e) {
         // só o código: a mensagem pode carregar conteúdo ou caminho
