@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-15T09:12:55Z
-graph_revision_digest: sha256:652853fc969d2c019d614243645b14369113078d721bd1b6d08d15264f1c23b9
+graph_revision_digest: sha256:1e29ed367af7121dd08440c8570cc5ea30248766363ec0935b519cd575aede6d
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -383,6 +383,12 @@ tasks:
   effort: S
   last_validated: 2026-12-15T09:12:55Z
   validator_version: 2
+- id: T-20261215-effort-telas-d
+  path: cvg/tasks/T-20261215-effort-telas-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-15T09:12:55Z
+  validator_version: 2
 - id: T-20261215-proved-assercoes-c2
   path: cvg/tasks/T-20261215-proved-assercoes-c2.md
   status: ready
@@ -525,6 +531,7 @@ ready_queue:
   - T-20261214-tabela-nome-entrega
   - T-20261215-ao-vivo-b3-d
   - T-20261215-effort-ingestao
+  - T-20261215-effort-telas-d
   - T-20261215-proved-assercoes-c2
   - T-20261215-proved-contexto
   - T-20261215-proved-duracao-dup
