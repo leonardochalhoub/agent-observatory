@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-15T08:06:59Z
-graph_revision_digest: sha256:3e4879415b444523846e65b74e19cd88fac18106e6f29583af3feae800cf7f92
+graph_revision_digest: sha256:1fe3ac0e0cbbe7f6872840f1e04fa457861522723d8acc6e67085648fec21a49
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -413,8 +413,8 @@ tasks:
   effort: S
   last_validated: 2026-12-15T08:06:59Z
   validator_version: 2
-- id: T-20261215-reconexao-p8
-  path: cvg/tasks/T-20261215-reconexao-p8.md
+- id: T-20261215-reconexao-p8-c2
+  path: cvg/tasks/T-20261215-reconexao-p8-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-15T08:06:59Z
@@ -524,7 +524,7 @@ ready_queue:
   - T-20261215-proved-passos-c2
   - T-20261215-proved-rotulos
   - T-20261215-proved-total
-  - T-20261215-reconexao-p8
+  - T-20261215-reconexao-p8-c2
 
 in_progress:
 
