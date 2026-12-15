@@ -20,7 +20,7 @@ tests:
     - tests/e2e/finops-filtros.spec.ts
     - tests/e2e/visual-geral.spec.ts
 source_note: "(none)"
-created: 2026-12-15T18:10:08Z
+created: 2026-12-15T18:10:24Z
 tags: []
 owner: (none)
 priority: P1
@@ -83,7 +83,7 @@ B-1: K-1 (`finops-kpis.spec.ts`); B-2: K-2; B-3: K-3; B-4: K-4; B-5: K-5; B-6: K
 
 ## Bordas
 
-- entrada: recorte sem execução (K-3) e sem aviso (K-5); aviso com cost-state longo (K-4)
+- entrada: recorte sem execução (K-3) e sem aviso (K-5); aviso com cost-state longo (K-4), tudo em tests/e2e/finops-kpis.spec.ts
 - legado: testids finops-total, data-field, ul.quality, ver a fonte e os textos dos avisos seguem (finops-tabela.spec.ts, finops.spec.ts, sem-dado.spec.ts)
 - colisao: n/a — não há estado compartilhado novo
 - tempo: n/a — só apresentação
