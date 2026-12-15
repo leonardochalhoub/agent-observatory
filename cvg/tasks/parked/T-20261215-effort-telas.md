@@ -1,7 +1,7 @@
 ---
 id: T-20261215-effort-telas
 title: "Mostrar o effort no nó, na Tabela e em cada chamada"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S

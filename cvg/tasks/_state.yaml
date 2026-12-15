@@ -384,8 +384,8 @@ tasks:
   last_validated: 2026-12-15T09:12:55Z
   validator_version: 2
 - id: T-20261215-effort-telas
-  path: cvg/tasks/T-20261215-effort-telas.md
-  status: ready
+  path: cvg/tasks/parked/T-20261215-effort-telas.md
+  status: parked
   effort: S
   last_validated: 2026-12-15T09:12:55Z
   validator_version: 2
