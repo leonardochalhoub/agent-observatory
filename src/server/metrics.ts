@@ -580,6 +580,7 @@ export function provenance(db: Db, q: { runId?: number; callId?: string }): Prov
 /** A linha "Regra:" de cada métrica (DESIGN, Decision 9). */
 export const FIELD_RULES: Record<string, string> = {
   usd: "Equivalente em API (estimativa): tokens × preço vigente na data da chamada, somando entrada, saída, escrita de cache e leitura de cache",
+  contexto: "Maior contexto de uma chamada: entrada, escrita e leitura de cache",
   input: "Tokens de entrada, cada chamada uma vez",
   output: "Tokens de saída, cada chamada uma vez",
   cache_write: "Tokens de escrita de cache (5 min e 1 h), cada chamada uma vez",
@@ -673,6 +674,10 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
     if (summed.length > 1) rule = "Soma do tempo de parede das execuções (em paralelo contam cada uma)";
     if (cut) rule += `, cortado nos limites do período (${formatDateTime(range.from)} a ${formatDateTime(range.to)})`;
     if (f.bucket !== undefined) rule += `, contando só o trecho dentro da faixa ${f.bucket}`;
+  } else if (q.field === "contexto" && q.runs?.length) {
+    // só a chamada de maior contexto dos runs pedidos: a mesma soma de `maxContext`
+    const [c] = rows(db, `SELECT origins FROM usage WHERE run_id IN (${marks(q.runs)}) AND input IS NOT NULL ORDER BY input + coalesce(cache_read, 0) + coalesce(cache_write_short, 0) + coalesce(cache_write_long, 0) DESC, ts, id LIMIT 1`, ...q.runs);
+    if (c) for (const [path, line, readAt] of Object.values(JSON.parse(c.origins) as Record<string, [string, number, string]>)) put(path, line, readAt);
   } else {
     let where = "0";
     let args: (string | number)[] = [];

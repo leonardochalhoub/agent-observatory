@@ -58,7 +58,13 @@ function build(tree: ReturnType<typeof runTree>) {
       <div>modelo: {n.model ?? NONE}</div>
       {tempLine(n)}
       <div>
-        contexto máximo: {n.maxContext?.toLocaleString("pt-BR") ?? NONE}
+        contexto máximo:{" "}
+        {/* sem contexto não há chamada a apontar: texto puro, sem botão */}
+        {face && n.maxContext !== null ? (
+          <Num text={n.maxContext.toLocaleString("pt-BR")} src={{ field: "contexto", runs: String(n.id) }} field="contexto" />
+        ) : (
+          n.maxContext?.toLocaleString("pt-BR") ?? NONE
+        )}
         {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
       </div>
       {withSubtree(n) ? (

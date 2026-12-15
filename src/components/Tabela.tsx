@@ -43,7 +43,7 @@ export type Ordenacao = { coluna: ColunaId; direcao: Direcao };
 /** Colunas com número de procedência: a célula vira um `Num` com o campo de `FIELD_RULES`. */
 const CAMPO: Partial<Record<ColunaId, string>> = {
   entrada: "input", saida: "output", total: "total", cacheEscrita: "cache_write", cacheLeitura: "cache_read",
-  custo: "usd", inicio: "inicio", fim: "fim", duracao: "duracao",
+  custo: "usd", inicio: "inicio", fim: "fim", duracao: "duracao", contexto: "contexto",
 };
 
 const EM_ANDAMENTO = "em andamento";
@@ -153,10 +153,12 @@ export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao
               >
                 {COLUNAS.map((c) => {
                   const campo = CAMPO[c.id];
+                  // contexto sem valor não tem chamada a apontar: texto puro, sem data-field
+                  const comFonte = campo !== undefined && (c.id !== "contexto" || l.celulas.contexto.ordem !== null);
                   return (
-                    <td key={c.id} data-coluna={c.id} data-field={campo} title={l.celulas[c.id].completo}>
+                    <td key={c.id} data-coluna={c.id} data-field={comFonte ? campo : undefined} title={l.celulas[c.id].completo}>
                       {/* o data-field fica no td; o Num não repete (dois data-field no mesmo número) */}
-                      {campo ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} /> : l.celulas[c.id].texto}
+                      {comFonte ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} /> : l.celulas[c.id].texto}
                     </td>
                   );
                 })}

@@ -222,7 +222,8 @@ export function Detail({ run, agente, quieto, onClose }: { run: string; agente: 
                 <p>{vazio}</p>
               )}
               <p>
-                Contexto máximo: {detail.maximo === null ? vazio : detail.maximo.toLocaleString("pt-BR")}
+                Contexto máximo:{" "}
+                {detail.maximo === null ? vazio : <Num text={detail.maximo.toLocaleString("pt-BR")} src={{ field: "contexto", runs: agente }} field="contexto" />}
                 {marcaContexto(detail.maximo) && <strong> {marcaContexto(detail.maximo)}</strong>}
               </p>
             </>,
