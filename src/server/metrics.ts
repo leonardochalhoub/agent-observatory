@@ -53,7 +53,7 @@ export interface Judgment {
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
 export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number };
-export type Node = RunSummary & { papel: Papel; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null };
+export type Node = RunSummary & { papel: Papel; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null };
 export interface Edge {
   from: number;
   to: number;
@@ -94,6 +94,8 @@ export interface Call {
   fonte: string;
   /** registro model-calls sem usage: não há o que precificar, e não é "sem preço" */
   noTokens: boolean;
+  /** effort lido da fonte nesta chamada; null = a fonte não trouxe (nunca presumido) */
+  effort: string | null;
 }
 
 const CATEGORIES = ["input", "output", "cacheWriteShort", "cacheWriteLong", "cacheRead"] as const;
@@ -108,7 +110,7 @@ function rows(db: Db, sql: string, ...args: (string | number)[]): any[] {
 /** Chamadas com o equivalente calculado; `where` é SQL fixo, valores sempre em `args`. */
 function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
   const table = prices();
-  return rows(db, `SELECT id, run_id, ts, provider, model, purpose, input, output, cache_write_short, cache_write_long, cache_read, reasoning, speed, geo, src_path, src_line FROM usage WHERE ${where}`, ...args).map((r) => {
+  return rows(db, `SELECT id, run_id, ts, provider, model, purpose, input, output, cache_write_short, cache_write_long, cache_read, reasoning, speed, geo, effort, src_path, src_line FROM usage WHERE ${where}`, ...args).map((r) => {
     const tokens: Tokens = {
       input: r.input,
       output: r.output,
@@ -118,7 +120,7 @@ function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
       reasoning: r.reasoning,
     };
     const price = priceCall(table, { provider: r.provider as Provider, model: r.model ?? "", at: new Date(r.ts ?? NaN), tokens, speed: r.speed, geo: r.geo });
-    return { id: r.id, runId: r.run_id, ts: r.ts, model: r.model, purpose: r.purpose ?? null, tokens, nanoUsd: price.nanoUsd, fonte: `${r.src_path}:${r.src_line}`, noTokens: r.purpose != null && CATEGORIES.every((k) => tokens[k] === null) };
+    return { id: r.id, runId: r.run_id, ts: r.ts, model: r.model, purpose: r.purpose ?? null, tokens, nanoUsd: price.nanoUsd, fonte: `${r.src_path}:${r.src_line}`, noTokens: r.purpose != null && CATEGORIES.every((k) => tokens[k] === null), effort: r.effort || null };
   });
 }
 
@@ -303,6 +305,15 @@ function maxContext(list: Call[]): number | null {
   return sizes.length ? sizes.reduce((a, b) => Math.max(a, b)) : null;
 }
 
+/** Effort da última chamada que o traz (ordem da hora; sem hora vai para o fim; empate fica na ordem da tabela). Sem nenhum, null. */
+function lastEffort(list: Call[]): string | null {
+  const instante = (c: Call) => (c.ts === null || Number.isNaN(Date.parse(c.ts)) ? Infinity : Date.parse(c.ts));
+  const com = list
+    .filter((c) => c.effort !== null)
+    .sort((a, b) => (instante(a) < instante(b) ? -1 : instante(a) > instante(b) ? 1 : 0));
+  return com.length ? com[com.length - 1]!.effort : null;
+}
+
 export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
@@ -344,7 +355,7 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   const nodes = runs.map((r) => {
     const own = byRun.get(r.id) ?? [];
     const subtreeRuns = reach(r.id);
-    return { ...summary(r, group(own, (c) => c.model), judged, spawned), papel: papelOf(r), own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own) };
+    return { ...summary(r, group(own, (c) => c.model), judged, spawned), papel: papelOf(r), own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
   });
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
   const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);

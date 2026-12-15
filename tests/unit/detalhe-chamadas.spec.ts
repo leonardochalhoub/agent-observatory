@@ -49,7 +49,7 @@ test("usage ausente é null, nunca zero; sem modelo e sem hora também", () => {
   const id = run("vazio");
   usage(id, { ts: null, model: null, t: [null, null, null, null, null] });
   expect(tokensDoAgente(db, id, id)!.chamadas).toEqual([
-    { instante: null, modelo: null, input: null, output: null, cacheWrite: null, cacheRead: null, usd: null, fonte: "u.jsonl:1" },
+    { instante: null, modelo: null, input: null, output: null, cacheWrite: null, cacheRead: null, usd: null, esforco: null, fonte: "u.jsonl:1" },
   ]);
 });
 
