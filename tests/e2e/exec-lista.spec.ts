@@ -57,7 +57,7 @@ test("lista: nome, projeto, selos, data, busca, só com workers e 30 + resto", a
   await expect(rows(page)).toHaveCount(1);
   await search.fill("nada disso");
   await expect(rows(page)).toHaveCount(0);
-  await expect(page.getByText("Nenhuma execução com esse filtro.")).toBeVisible();
+  await expect(page.getByText("Nenhuma execução neste filtro")).toBeVisible();
 });
 
 test("dado real das fixtures: sem UUID na lista e o link abre o grafo", async ({ page, start }) => {
@@ -78,6 +78,6 @@ test("sem execução: campos e contagem continuam", async ({ page, start }) => {
   await expect(page.getByLabel("Só com workers")).toBeVisible();
   await expect(page.getByText("Nenhuma execução registrada.")).toBeVisible();
   await page.getByLabel("Só com workers").check();
-  await expect(page.getByText("Nenhuma execução com esse filtro.")).toBeVisible();
+  await expect(page.getByText("Nenhuma execução neste filtro")).toBeVisible();
   await expect(page.getByTestId("run-count")).toHaveText("0 de 0 execuções");
 });
