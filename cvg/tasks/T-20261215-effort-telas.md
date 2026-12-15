@@ -41,12 +41,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-15T09:15:23Z
+signed_off_at: 2026-12-15T09:15:28Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:8b55796b879d55bb008c2a69e2c93496bf40587249c16b410e10bff63f60d66a
+signed_off_sig: hmac-sha256-v3:705d1b9b:3605e3d852b7bc0fa412e53daf168bd47002155f2e4f6a29235099c7d13c145d
 ---
 
 # "Mostrar o effort no nó, na Tabela e em cada chamada"
@@ -76,8 +76,8 @@ O effort aparece no nó e no cartão do agente (`esforço: <valor>`), na Tabela 
 
 ## Pedido do dono
 
-"mostrar o effort no cartão do nó, na Tabela (coluna Esforço), em cada chamada do painel de detalhe e na decisão \"modelo e esforço\""
-"sem dado mostra \"não registrado\", nunca um padrão presumido"
+"mostrar o effort no cartão do nó, na Tabela (coluna Esforço), em cada chamada do painel de detalhe e na decisão modelo e esforço"
+"sem dado mostra não registrado, nunca um padrão presumido"
 "se mudou no meio, o cartão mostra o último e a lista de chamadas mostra cada um"
 
 ## Behavior
@@ -85,7 +85,7 @@ O effort aparece no nó e no cartão do agente (`esforço: <valor>`), na Tabela 
 - **B-1** [pedido: "mostrar o effort no cartão do nó"] — o nó e o cartão mostram `esforço: <valor>`; com effort que mudou no meio, o do último registrado.
 - **B-2** [pedido: "na Tabela (coluna Esforço)"] — a Tabela tem a coluna Esforço logo depois de Temperatura, com o valor do nó; sem dado, `não registrado`.
 - **B-3** [pedido: "em cada chamada do painel de detalhe"] — cada chamada da aba Tokens mostra o seu `esforço`; a sem dado mostra `não registrado`.
-- **B-4** [pedido: "na decisão \"modelo e esforço\""] — a decisão de modelo cita o esforço da fonte, na primeira chamada e a cada mudança de modelo ou esforço.
+- **B-4** [pedido: "na decisão modelo e esforço"] — a decisão de modelo cita o esforço da fonte, na primeira chamada e a cada mudança de modelo ou esforço.
 - **B-5** [pedido: "nunca um padrão presumido"] — nenhuma tela mostra um effort que a fonte não trouxe; o texto sem dado é sempre `não registrado`.
 
 ## Testes por comportamento
