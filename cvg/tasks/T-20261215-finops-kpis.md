@@ -32,9 +32,12 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 accepted: false
 evidence_refs: []
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-15T18:12:15Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7a622d818d3df99bd98955a8e22978014109c82eb0b7b4358ed4dd6ad5f1c3fc
 ---
 
 # "FinOps: quatro KPIs em cartões e avisos de qualidade num cartão com aviso"
