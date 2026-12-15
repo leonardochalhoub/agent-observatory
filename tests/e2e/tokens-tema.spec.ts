@@ -16,8 +16,11 @@ const DARK: Record<string, string> = {
   "--chart-5": "#9085e9", "--chart-6": "#e66767", "--chart-7": "#d55181", "--chart-8": "#d95926",
   "--radius-sm": "4px", "--radius-md": "6px", "--radius-lg": "8px",
 };
-const read = (names: string[]) => (page: any) =>
-  page.evaluate((n: string[]) => Object.fromEntries(n.map((k) => [k, getComputedStyle(document.documentElement).getPropertyValue(k).trim().toLowerCase()])), names);
+// o minificador do CSS encurta #000000 para #000: compara sempre na forma longa
+const long = (v: string) => v.replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/, "#$1$1$2$2$3$3");
+const read = (names: string[]) => async (page: any) =>
+  Object.fromEntries(
+    Object.entries(await page.evaluate((n: string[]) => Object.fromEntries(n.map((k) => [k, getComputedStyle(document.documentElement).getPropertyValue(k).trim().toLowerCase()])), names)).map(([k, v]) => [k, long(v as string)]));
 const tokens = read(Object.keys(LIGHT));
 
 test("T1 e T2: tokens do Caixa Forte no tema claro e no escuro (sistema)", async ({ browser, start }) => {
