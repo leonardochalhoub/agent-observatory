@@ -35,11 +35,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T22:29:37Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T22:49:02Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:dc3ab8a1db6387793aa2e38239e3c091a35876f6bb47f2c1b555411235d80404
+accepted_tier: 1
+accepted_attempt_id: 17212a64-491f-41b7-a5e5-24ab82b85f84
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:dc3ab8a1db6387793aa2e38239e3c091a35876f6bb47f2c1b555411235d80404
+acceptance_record_digest: sha256:21a23d4a70c6823d8dfbaae8dbd32e1bc8940b76be0a72a55e74eb29ce6ca1be
 ---
 
 # "FinOps: números à direita e tabulares em todas as tabelas"
