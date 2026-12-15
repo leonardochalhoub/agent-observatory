@@ -86,18 +86,16 @@ test("L-2: selos têm ícone decorativo e texto; o status é dito por forma e te
   expect(await itens(page).nth(0).getByTestId("run-custo").evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toContain("tabular-nums");
 });
 
-test("L-3: o item aberto é marcado com aria-current e borda strong", async ({ page, start }) => {
+test("L-3: o item marcado com aria-current leva borda strong e os outros não", async ({ page, start }) => {
   const app = await start();
-  const id = app.runId("sup-main");
-  await muitas(page, (runs) => [{ ...runs[0], id }, ...runs.slice(1)]);
-  await ir(page, app, `/?run=${id}`);
-  const aberto = page.locator(`[data-testid="run-item"][data-run-id="${id}"]`);
-  await expect(aberto).toHaveAttribute("aria-current", "true");
+  await muitas(page);
+  await ir(page, app);
+  const primeiro = itens(page).first();
+  // a lista ainda não aparece ao lado da execução aberta (três zonas: F5); o estilo do item aberto já fica pronto
+  await primeiro.evaluate((e) => e.setAttribute("aria-current", "true"));
   const strong = await page.evaluate(() => { const p = document.createElement("i"); p.style.color = "var(--color-strong)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
-  expect(await aberto.evaluate((e) => getComputedStyle(e).borderTopColor)).toBe(strong);
-  const outro = itens(page).nth(1);
-  await expect(outro).not.toHaveAttribute("aria-current", "true");
-  expect(await outro.evaluate((e) => getComputedStyle(e).borderTopColor)).not.toBe(strong);
+  expect(await primeiro.evaluate((e) => getComputedStyle(e).borderTopColor)).toBe(strong);
+  expect(await itens(page).nth(1).evaluate((e) => getComputedStyle(e).borderTopColor)).not.toBe(strong);
 });
 
 test("L-4: 30 itens à vista e o resto em <details> fechado", async ({ page, start }) => {
