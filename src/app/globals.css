@@ -101,6 +101,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 .card + .card { margin-top: 16px; }
 section[data-testid^="finops-"] h2 { font-size: 14px; font-weight: 500; color: var(--color-muted); }
 section[data-testid^="finops-"] table { color: var(--color-body); }
+/* FinOps tabelas: números e o cabeçalho das colunas numéricas à direita, em tabular-nums; a primeira coluna e a linha sem execução (colspan > 1) seguem à esquerda; o botão do número encosta na borda direita */
+section[data-testid^="finops-"] table :is(th, td):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+section[data-testid^="finops-"] table td[colspan]:not([colspan="1"]) { text-align: left; }
+section[data-testid^="finops-"] table button.num { text-align: right; }
 .filtros { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin: 8px 0; min-width: 0; }
 .periodos { display: flex; flex-wrap: wrap; gap: 4px; }
 /* uma linha só a 1440: os três campos dividem a largura e encolhem; o nome longo do projeto corta com reticências e não alarga o cartão */
