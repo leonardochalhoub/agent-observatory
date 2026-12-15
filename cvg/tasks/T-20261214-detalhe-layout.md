@@ -36,6 +36,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T00:32:14Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:cc4786c9e595a9172445f5e9828d815eb441c941c6ccf2e8d67284cc9896a546
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T00:51:03Z
+accepted_tier: 1
+accepted_attempt_id: 9ebcfc27-7700-4b67-ae66-3206cd750bda
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:cc4786c9e595a9172445f5e9828d815eb441c941c6ccf2e8d67284cc9896a546
+acceptance_record_digest: sha256:66d82a4138f9a62275fe6bc201fde039cfbda0670f080965e48d2f4335b74bec
 ---
 
 # "Detalhe: foco, rolagem, Esc e limites de 30"

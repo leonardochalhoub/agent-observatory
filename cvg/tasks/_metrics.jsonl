@@ -44,3 +44,4 @@
 {"schema_version":1,"ts":"2026-12-14T18:26:36Z","task":"T-20261214-detalhe-b","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"claude"}
 {"schema_version":1,"ts":"2026-12-14T20:30:01Z","task":"T-20261214-tabela-nome","event":"created","author":"leochalhoub","source":"folha tabela-nome (dono, 2026-12-14)","effort":"S","agent":"claude"}
 {"acceptance_record_digest":"sha256:faff9819b1c2f708ca901e96f0d71004a8560d47c54ffbf492fa12d97186e643","acceptance_tier":1,"attempt_id":"50267c12-3fc6-43ba-8b02-e6e8085efa10","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261214-pensamento-vazio-r","ts":"2026-12-15T00:09:57Z"}
+{"acceptance_record_digest":"sha256:66d82a4138f9a62275fe6bc201fde039cfbda0670f080965e48d2f4335b74bec","acceptance_tier":1,"attempt_id":"9ebcfc27-7700-4b67-ae66-3206cd750bda","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261214-detalhe-layout","ts":"2026-12-15T00:51:03Z"}
