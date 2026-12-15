@@ -20,7 +20,7 @@ tests:
     - tests/e2e/ingestao.spec.ts
     - tests/e2e/visual-geral.spec.ts
 source_note: "(none)"
-created: 2026-12-15T19:43:14Z
+created: 2026-12-15T19:43:23Z
 tags: []
 owner: (none)
 priority: P1
@@ -74,7 +74,7 @@ A Ingestão mostra quatro KPIs em cartões (`ingest-kpis`), os problemas numa ta
 
 - **B-1** [pedido: "4 KPIs em cartões"] — GIVEN a Ingestão WHEN abre THEN há quatro cartões na ordem arquivos, linhas, ignoradas e última leitura em `ingest-kpis`, cada um com título, borda, raio de 8 px e padding de 16 px ou mais, número tabular (24 px ou mais, exceto a data) e o mesmo valor da API.
 - **B-2** [pedido: "tabela de problemas com 30 itens e o resto recolhível"] — GIVEN 35 problemas WHEN abre THEN `ingest-problemas` mostra uma tabela Arquivo, Linha e Motivo com 30 linhas e um `<details>` fechado "Mais 5 itens" com as 5 restantes; o total (30 + 5) é o KPI de linhas ignoradas.
-- **B-3** [pedido: "vazio "Nenhuma linha ignorada", com ✓"] — GIVEN nenhum problema WHEN abre THEN o cartão mostra o `Estado` vazio com "✓" e "Nenhuma linha ignorada", sem tabela.
+- **B-3** [pedido: "com ✓"] — GIVEN nenhum problema WHEN abre THEN o cartão mostra o `Estado` vazio com "✓" e "Nenhuma linha ignorada", sem tabela.
 - **B-4** [pedido: "componente `Estado` (F1) para carregando e erro"] — GIVEN a API lenta ou com erro WHEN abre THEN aparece o `Estado` de carregando (esqueleto) e depois o de erro com "Tentar de novo", que recarrega.
 - **B-5** [pedido: "`visual-geral` passa a cobrir a tela tocada: largura, contraste com axe, foco, toque ≥ 44 px a 390 e cor fixa = 0"] — GIVEN a Ingestão com e sem problemas WHEN medida nos dois temas e tamanhos THEN axe color-contrast tem 0 violações, os alvos têm 44 px a 390 e 24 px a 1440, a página não rola na horizontal e não há cor fixa em src.
 
