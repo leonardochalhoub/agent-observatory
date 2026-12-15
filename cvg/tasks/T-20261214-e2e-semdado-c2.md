@@ -40,7 +40,10 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 evidence_refs: []
-signed_off: false
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-15T03:33:28Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2088ea283150df19fb755b27ae65bbfa80f7dcbb17d1d257a20cc0afba0c3fdb
 ---
 
 # "Rótulo de estimativa na arquitetura e no cartão, e um data-field só por número da Tabela"
