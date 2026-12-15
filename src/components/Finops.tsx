@@ -350,7 +350,7 @@ export function Finops() {
           {/* os quatro indicadores em cartões; a duração fica abaixo deles, fora dos cartões */}
           <section className="kpis" data-testid="finops-kpis" aria-label="Indicadores">
             <article className="card kpi" data-testid="kpi-custo">
-              <h3>Custo</h3>
+              <h3>Equivalente em API (estimativa)</h3>
               <p className="big" data-testid="finops-total">
                 <Num text={idleText(data.total) ?? value(data.total, "usd")} src={src({ field: "usd" })} />
               </p>

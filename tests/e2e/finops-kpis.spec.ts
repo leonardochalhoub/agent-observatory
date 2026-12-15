@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, int, openFinops, setProject, test } from "./app";
 
-const KPIS = [["kpi-custo", "Custo"], ["kpi-tokens", "Tokens"], ["kpi-chamadas", "Chamadas"], ["kpi-agentes", "Agentes"]] as const;
+const KPIS = [["kpi-custo", "Equivalente em API (estimativa)"], ["kpi-tokens", "Tokens"], ["kpi-chamadas", "Chamadas"], ["kpi-agentes", "Agentes"]] as const;
 
 const comAvisos = async (page: Page) =>
   page.route(/\/api\/finops\?/, async (route) => {
