@@ -32,9 +32,12 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 accepted: false
 evidence_refs: []
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-15T17:26:15Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a499ed28a7910a98a200e6ec0e40e4f87bce4f36e885e389508d69c478bce80e
 ---
 
 # "FinOps: filtros num cartão, períodos em grupo e nada estoura a largura"
