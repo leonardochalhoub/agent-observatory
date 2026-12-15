@@ -33,11 +33,17 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T18:12:15Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:7a622d818d3df99bd98955a8e22978014109c82eb0b7b4358ed4dd6ad5f1c3fc
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T18:39:39Z
+accepted_tier: 1
+accepted_attempt_id: 0181c4e0-add1-4cae-8d0c-46743a82f01c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7a622d818d3df99bd98955a8e22978014109c82eb0b7b4358ed4dd6ad5f1c3fc
+acceptance_record_digest: sha256:5a16b81fbc48f7311cb4491049f45d56a754aac8eb0e4322f290e154b657cba1
 ---
 
 # "FinOps: quatro KPIs em cartões e avisos de qualidade num cartão com aviso"
