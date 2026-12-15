@@ -33,11 +33,17 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T17:26:15Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:a499ed28a7910a98a200e6ec0e40e4f87bce4f36e885e389508d69c478bce80e
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T17:56:19Z
+accepted_tier: 1
+accepted_attempt_id: 00339c2e-cb21-41c4-b058-b57a90fb10c9
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a499ed28a7910a98a200e6ec0e40e4f87bce4f36e885e389508d69c478bce80e
+acceptance_record_digest: sha256:b61546e23c0c42b983d3a468b9e3d6958e7648fd7de9b763ba93af03aa9cdf00
 ---
 
 # "FinOps: filtros num cartão, períodos em grupo e nada estoura a largura"
