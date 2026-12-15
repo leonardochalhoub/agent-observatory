@@ -36,6 +36,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T06:36:23Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:9bc3990e60a5ec794b1646d8674ca8bd070b5e5f0e9e302c5901f89d9b022e19
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T06:53:24Z
+accepted_tier: 1
+accepted_attempt_id: 53a66767-c0a7-4dc4-8746-dfc4607ff6e1
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:9bc3990e60a5ec794b1646d8674ca8bd070b5e5f0e9e302c5901f89d9b022e19
+acceptance_record_digest: sha256:ff5928cda0a937ec94e2fe787ae193da628c32dd6ee34185125bae69890ba3e9
 ---
 
 # "Chamada repetida: a fonte da duracao do passo aponta a linha do horario da chamada"
