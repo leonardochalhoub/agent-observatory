@@ -172,3 +172,6 @@ Juiz reprovou 2x atribuição falsa: folga de horário, `.slice(-1)` em ambiguid
 ## 2026-12-14 · spans-e: o loop grava aceite próprio
 
 O `cvg loop` deixou na branch o commit "protected acceptance" (`cvg/.taskspec/acceptance/`), e o `folha.py aceite` recusou com `BLAST_RADIUS`. Contorno: levar só o commit "green eval" antes do aceite. Proposta: `folha.py aceite` ignorar esse caminho.
+
+## Cartão e painel abrem no mesmo gesto (detalhe-layout, 2026-12-14)
+Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do cartão que abre no mesmo clique, toque ou Enter.
