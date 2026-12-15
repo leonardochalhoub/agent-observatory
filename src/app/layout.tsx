@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 import { Announcer } from "@/components/Announcer"
 import { ProvenanceProvider }from "@/components/Provenance"
 import { Stale } from "@/components/data"
-import { ThemeButton } from "@/components/ThemeButton"
+import { Abas, ThemeButton } from "@/components/ThemeButton"
 import "./globals.css"
 
 export const metadata = { title: "Agent Observatory" }
@@ -19,14 +19,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <header className="top">
           <strong>Agent Observatory</strong>
-          <a href="/">Execuções</a>
-          <a href="/finops">FinOps</a>
-          <a href="/ingestao">Ingestão</a>
+          <Abas />
           <ThemeButton />
         </header>
         <Announcer />
-        <Stale />
-        <ProvenanceProvider>{children}</ProvenanceProvider>
+        <div className="shell" data-testid="shell">
+          <Stale />
+          <ProvenanceProvider>{children}</ProvenanceProvider>
+        </div>
       </body>
     </html>
   )
