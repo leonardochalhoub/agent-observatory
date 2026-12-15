@@ -31,13 +31,17 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off: true
-accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T08:22:29Z
 evidence_refs: []
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T08:15:02Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:49797a20e0bba340af25494157f8116c0fece9333d4d417e119f17b93a5280b3
+accepted_tier: 1
+accepted_attempt_id: 9b8ad8b1-ed7a-4594-b8a1-2911ed34408c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:49797a20e0bba340af25494157f8116c0fece9333d4d417e119f17b93a5280b3
+acceptance_record_digest: sha256:52d0b9f426ca3866e55e237c82b2a6d33fde785d6ef6739628f21c0f4953aeb4
 ---
 
 # "Reconexão P8: o teste espera a conexão nova antes do open"
