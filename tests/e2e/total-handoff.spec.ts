@@ -1,4 +1,4 @@
-// T5 total-handoff no navegador, execução tree-bot-a (bot-a 20 tokens, handoff para bot-b com 40).
+// T5 total-handoff no navegador, execução tree-bot-a (bot-a 20 tokens e o worker 60 por spawn; handoff para bot-b com 40; total 120, subtotal 40).
 // E1 o total é a soma das linhas visíveis; E2 a linha de handoff é marcada; E3 o subtotal é só das marcadas;
 // E4 a fonte do total soma o mesmo valor; E5 sem handoff (tree-main) nada é marcado e não há subtotal.
 import { expect, openRun, test } from "./app";
@@ -29,7 +29,7 @@ test("E2 a chamada recebida por handoff aparece marcada", async ({ page, start }
   const marcadas = linhas.and(page.locator('[data-handoff="true"]'));
   await expect(marcadas).toHaveCount(1);
   await expect(marcadas.first()).toContainText("handoff");
-  await expect(linhas.and(page.locator(':not([data-handoff="true"])'))).toHaveCount(1);
+  await expect(linhas.and(page.locator(':not([data-handoff="true"])'))).toHaveCount(2);
 });
 
 test("E3 o subtotal de handoff é a soma só das linhas marcadas", async ({ page, start }) => {
@@ -45,13 +45,13 @@ test("E3 o subtotal de handoff é a soma só das linhas marcadas", async ({ page
 test("E4 a fonte do total e a do subtotal apontam as linhas que cada número soma", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "tree-bot-a");
-  for (const [id, esperado] of [["spans-total", 60], ["spans-handoff", 40]] as const) {
+  for (const [id, esperado] of [["spans-total", 120], ["spans-handoff", 40]] as const) {
     const numero = page.getByTestId(id).locator('[data-metric][data-field="total"]');
     await expect(numero).toHaveText(esperado.toLocaleString("pt-BR"));
     await numero.click();
     const painel = page.getByTestId("provenance");
     await expect(painel).toBeVisible();
-    await expect(painel.locator("code")).toHaveCount(esperado === 60 ? 2 : 1);
+    await expect(painel.locator("code")).toHaveCount(esperado === 120 ? 3 : 1);
     await page.keyboard.press("Escape");
     await expect(painel).toBeHidden();
   }
