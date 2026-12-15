@@ -218,7 +218,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
       const u = message.usage;
       // mensagem com modelo e sem usage é uma chamada sem dado, não uma chamada que não houve
       if (id && model !== "<synthetic>" && (model || (u && typeof u === "object")))
-        out.push({ kind: "usage", runExternalId: externalId, callId: id, requestId: text(r.requestId) ?? null, purpose: null, provider: "anthropic", model, at, tokens: tokens(obj(u)), speed: text(obj(u).speed), geo: text(obj(u).inference_geo) });
+        out.push({ kind: "usage", runExternalId: externalId, callId: id, requestId: text(r.requestId) ?? null, purpose: null, provider: "anthropic", model, at, tokens: tokens(obj(u)), speed: text(obj(u).speed), geo: text(obj(u).inference_geo), effort: text(r.effort) ?? null });
       break;
     }
   }

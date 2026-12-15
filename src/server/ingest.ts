@@ -68,7 +68,7 @@ function prepare(db: Db, sql: string) {
 const relocate = (path: string | null, line: number | null, now: string) =>
   path === null || line === null || (path === redact(now) ? line < 0 : !existsSync(path));
 
-const FIELDS = ["ts", "model", "speed", "geo", "input", "output", "cache_write_short", "cache_write_long", "cache_read", "reasoning"] as const;
+const FIELDS = ["ts", "model", "speed", "geo", "effort", "input", "output", "cache_write_short", "cache_write_long", "cache_read", "reasoning"] as const;
 type Origin = [path: string, line: number, readAt: string];
 
 function writer(db: Db, config: Config, source: string, report: IngestReport, changed: Set<number>) {
@@ -148,7 +148,7 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
         }
         const t = row.tokens;
         const next: Record<(typeof FIELDS)[number], string | number | null> = {
-          ts: row.at, model: opt(row.model), speed: opt(row.speed), geo: opt(row.geo), input: t.input, output: t.output,
+          ts: row.at, model: opt(row.model), speed: opt(row.speed), geo: opt(row.geo), effort: opt(row.effort), input: t.input, output: t.output,
           cache_write_short: t.cacheWriteShort, cache_write_long: t.cacheWriteLong, cache_read: t.cacheRead, reasoning: t.reasoning,
         };
         const here: Origin = [redact(path), line, readAt];
@@ -313,9 +313,9 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
     db.raw.exec("BEGIN IMMEDIATE");
     try {
       if (prev && !resume) prepare(db, "DELETE FROM ingest_issue WHERE path = ?").run(path);
-      const parse = (content: string, at: number): Row[] | null => {
+      const parse = (content: string, at: number, st: Record<string, any> = state): Row[] | null => {
         try {
-          return adapter.parseLine(content, { path, line: at, db, config, state });
+          return adapter.parseLine(content, { path, line: at, db, config, state: st });
         } catch {
           return null;
         }
@@ -352,8 +352,9 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
           const unstart = prepare(db, `UPDATE run SET started_at = NULL, start_path = NULL, start_line = NULL, start_read_at = NULL
             WHERE external_id = ? AND started_at = ? AND start_path = ?`);
           let n = 0;
+          const scratch: Record<string, any> = {}; // a passada não deixa estado (turno, effort) para a leitura de verdade
           for (const { text } of completeLines(fd, 0))
-            for (const r of parse(text, ++n) ?? [])
+            for (const r of parse(text, ++n, scratch) ?? [])
               if (r.kind === "run" && r.v1StartedAt && r.startedAt !== r.v1StartedAt) unstart.run(r.externalId, r.v1StartedAt, path);
         }
         for (const { text, end } of completeLines(fd, offset)) {
