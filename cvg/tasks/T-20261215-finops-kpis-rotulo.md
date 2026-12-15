@@ -32,11 +32,17 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off: true
-accepted: false
+accepted: true
 evidence_refs: []
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T19:26:58Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:297843f7cdc8ca84cec47da392e2c2b3eaf22a2b685e5fe4355ac8b7e0a98a22
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T19:36:10Z
+accepted_tier: 1
+accepted_attempt_id: 635d5291-6120-40c5-8abb-726ace9c5786
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:297843f7cdc8ca84cec47da392e2c2b3eaf22a2b685e5fe4355ac8b7e0a98a22
+acceptance_record_digest: sha256:8b920d61a7235eb0078a636c8a9cb781bb5f35dc65f9ad10520d29673c9d4548
 ---
 
 # "FinOps: o título do KPI de custo usa o rótulo de estimativa, sem a palavra proibida"
