@@ -19,7 +19,8 @@ test("E-NODATA campo ausente nunca vira 0, vazio ou traço sem explicação", as
   await openRun(page, app, "dirty-main");
   await filled(page, "grafo");
   await expect(node(page, "dirty-main").getByTestId("node-own-usd")).toContainText(`parcial (${S["dirty-main"].missing} sem dado)`);
-  await expect(page.getByTestId("run-total-usd")).toContainText(`parcial (${S["dirty-main"].missing} sem dado)`);
+  // nenhum dado duplicado na mesma tela: o total igual ao do cartão não se repete no cabeçalho
+  await expect(page.getByTestId("graph-total")).toHaveCount(0);
   let card = await openCard(page, node(page, "dirty-main"));
   await filled(page, "cartão", 9);
   await expectColumn(card.getByTestId("card-own"), S["dirty-main"], "dirty-main");
@@ -89,29 +90,28 @@ test("E-NODATA cada campo ausente de cada chamada suja mostra sem dado no própr
   ];
   for (const [session, absent, present] of all) {
     await openRun(page, app, session);
-    for (const money of [node(page, session).getByTestId("node-own-usd"), page.getByTestId("run-total-usd")]) {
-      await expect(money, session).toContainText("sem dado");
-      expect(numbers(await money.innerText()), session).toEqual([]);
-    }
+    const money = node(page, session).getByTestId("node-own-usd");
+    await expect(money, session).toContainText("sem dado");
+    expect(numbers(await money.innerText()), session).toEqual([]);
+    await expect(page.getByTestId("graph-total"), session).toHaveCount(0);
     const own = (await openCard(page, node(page, session))).getByTestId("card-own");
     // cada campo ausente, no seu elemento, no cartão e na aba Tokens do detalhe; o elemento tem de existir
     const check = async (scope: Locator, where: string) => {
-      for (const name of absent) {
+      // a aba Tokens tem entrada, saída, escrita e leitura de cache e custo (pedido do dono, detalhe-c B-3): sem linhas de 5 min, 1 h e raciocínio
+      for (const name of absent.filter((n) => !/_(short|long)$|^reasoning$/.test(n))) {
         const row = field(scope, name);
         await expect(row.first(), `${where}.${name}`).toBeVisible();
         for (const one of await row.all()) await expectAbsent(one, `${where}.${name}`);
       }
-      for (const [name, value] of Object.entries(present)) {
+      for (const [name, value] of Object.entries(present).filter(([n]) => !/_(short|long)$|^reasoning$/.test(n))) {
         await expect(field(scope, name).first(), `${where}.${name}`).toBeVisible();
         for (const one of await field(scope, name).all()) await expectTokens(one, value, `${where}.${name}`);
       }
     };
-    // os writes de 5 min e 1 h e o raciocínio têm linha própria só no detalhe
     const inCard = absent.filter((n) => !/_(short|long)$|^reasoning$/.test(n));
     for (const name of inCard) {
       await expectAbsent(field(own, name), `${session}.${name}`);
     }
-    // short, long e reasoning só têm linha no detalhe
     for (const [name, value] of Object.entries(present).filter(([n]) => !/_(short|long)$/.test(n))) await expectTokens(field(own, name), value, `${session}.${name}`);
     await filled(page, `${session} cartão`, 9);
     await page.keyboard.press("Escape");
@@ -119,15 +119,17 @@ test("E-NODATA cada campo ausente de cada chamada suja mostra sem dado no própr
     const panel = await openDetailTab(page, "tokens");
     await check(panel, `${session} detalhe`);
     // linha do tempo e tabela mostram as mesmas categorias: zero legítimo é "0", ausente é "sem dado"
+    // a faixa da linha do tempo mostra duração, equivalente e tokens uma vez (dono, linha-r1 B-4): sem categorias
     for (const tab of ["tab-linha", "tab-tabela"]) {
+      const shownFields = (n: string) => tab === "tab-tabela" || n === "usd" || n === "total";
       await openRun(page, app, session);
       await page.getByTestId(tab).click();
       const view = await panelOf(page, tab);
-      for (const name of inCard) {
+      for (const name of inCard.filter(shownFields)) {
         await expect(field(view, name).first(), `${session} ${tab}.${name}`).toBeVisible();
         for (const one of await field(view, name).all()) await expectAbsent(one, `${session} ${tab}.${name}`);
       }
-      for (const [name, value] of Object.entries(present).filter(([n]) => !/_(short|long)$/.test(n))) {
+      for (const [name, value] of Object.entries(present).filter(([n]) => !/_(short|long)$/.test(n) && shownFields(n))) {
         await expect(field(view, name).first(), `${session} ${tab}.${name}`).toBeVisible();
         for (const one of await field(view, name).all()) await expectTokens(one, value, `${session} ${tab}.${name}`);
       }

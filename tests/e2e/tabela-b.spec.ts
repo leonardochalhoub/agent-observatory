@@ -8,7 +8,7 @@ test("TB-1 cabeçalho ordena por Enter e espaço com aria-sort; Tab alcança as 
   await expect(page.getByTestId("tab-tabela")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("table tbody tr")).toHaveCount(3);
 
-  const custo = page.locator("table thead th").filter({ hasText: "Custo" }).first();
+  const custo = page.locator("table thead th").filter({ hasText: "Equivalente" }).first();
   const botao = custo.getByRole("button");
   await expect(custo).toHaveAttribute("aria-sort", "none");
   await botao.click();

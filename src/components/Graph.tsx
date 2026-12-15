@@ -8,7 +8,7 @@ import { temperature } from "@/lib/temperature";
 import { tituloDoNo } from "@/lib/titulo";
 import type { RunSummary, runTree } from "@/server/metrics";
 import type { Source } from "@/server/types";
-import { AgentCard, EspecialistaLinha, useAgentCard, withSubtree } from "./AgentCard";
+import { AgentCard, ESTIMATIVA, EspecialistaLinha, useAgentCard, withSubtree } from "./AgentCard";
 import type { Abrir } from "./Detail";
 import { useJson } from "./data";
 import { dateTime, duration, firstLine, usd } from "./format";
@@ -180,6 +180,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   return (
     <>
       <p data-testid="graph-header">{header}</p>
+      <p className="muted">{ESTIMATIVA}</p>
       {showTotal && <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>}
       {showJudges && <p data-testid="graph-judges">Custo dos juízes: {cost(tree.judges)}</p>}
       <div

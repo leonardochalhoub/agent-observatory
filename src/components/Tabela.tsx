@@ -26,7 +26,7 @@ export const COLUNAS = [
   { id: "total", rotulo: "Total" },
   { id: "cacheEscrita", rotulo: "Escrita de cache" },
   { id: "cacheLeitura", rotulo: "Leitura de cache" },
-  { id: "custo", rotulo: "Custo" },
+  { id: "custo", rotulo: "Equivalente" },
   { id: "contexto", rotulo: "Contexto" },
   { id: "estado", rotulo: "Estado" },
 ] as const;
@@ -155,7 +155,8 @@ export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao
                   const campo = CAMPO[c.id];
                   return (
                     <td key={c.id} data-coluna={c.id} data-field={campo} title={l.celulas[c.id].completo}>
-                      {campo ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} field={campo} /> : l.celulas[c.id].texto}
+                      {/* o data-field fica no td; o Num não repete (dois data-field no mesmo número) */}
+                      {campo ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} /> : l.celulas[c.id].texto}
                     </td>
                   );
                 })}
