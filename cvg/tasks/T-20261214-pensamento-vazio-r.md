@@ -42,6 +42,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T00:04:29Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:38e7093c889dd0031fa580e7e0754893667ee9916cb0eef14cb63a082f007bc1
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T00:09:57Z
+accepted_tier: 1
+accepted_attempt_id: 50267c12-3fc6-43ba-8b02-e6e8085efa10
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:38e7093c889dd0031fa580e7e0754893667ee9916cb0eef14cb63a082f007bc1
+acceptance_record_digest: sha256:faff9819b1c2f708ca901e96f0d71004a8560d47c54ffbf492fa12d97186e643
 ---
 
 # "Pensamento sem texto vira passo no histórico, com a frase do provedor"
