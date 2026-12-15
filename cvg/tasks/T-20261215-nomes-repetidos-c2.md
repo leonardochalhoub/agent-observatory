@@ -35,13 +35,17 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 signed_off: true
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T14:19:33Z
 evidence_refs: []
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T13:47:28Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f701b31d46b6000bee7f307a36ea4794723835a8fefef1fb91746286e30a2a62
+accepted_tier: 1
+accepted_attempt_id: bb350bcc-4669-4c2c-8f90-c400afe66af6
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f701b31d46b6000bee7f307a36ea4794723835a8fefef1fb91746286e30a2a62
+acceptance_record_digest: sha256:75d48af3b78a1fe4e3dcffb780072344cf54ff02ec2c2bd41866346b4e97e68e
 ---
 
 # "Nomes repetidos na mesma execução levam a hora"
