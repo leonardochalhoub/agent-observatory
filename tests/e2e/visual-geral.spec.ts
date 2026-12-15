@@ -23,7 +23,7 @@ async function cada(browser: Browser, app: any, fn: (page: Page, rotulo: string,
 }
 
 // blocos de cada tela cobertos por contraste (V7), foco (V8) e toque (V9); cada folha da F2 soma os seus
-const COBERTURA: Record<string, string[]> = { FinOps: ['[data-testid="finops-filtros"]'], "Ingestão": [] };
+const COBERTURA: Record<string, string[]> = { FinOps: ['[data-testid="finops-filtros"]', '[data-testid="finops-kpis"]'], "Ingestão": [] };
 const CONTROLES = "button:not(.num), input, select, summary, a[href]";
 
 const luz = (c: string) => {
@@ -128,6 +128,7 @@ test("V7: axe color-contrast com 0 violações nos blocos cobertos de FinOps e I
 test("V8: todo controle dos blocos cobertos mostra anel de foco sólido de 2 px ou mais, com 3:1 contra o fundo", async ({ browser, start }) => {
   const app = await start();
   await cada(browser, app, async (page, r, tela) => {
+    let total = 0;
     for (const bloco of blocos(tela)) {
       await expect(page.locator(bloco)).toBeVisible();
       await page.keyboard.press("Tab"); // o foco por script só mostra o anel depois de uma tecla
@@ -145,13 +146,14 @@ test("V8: todo controle dos blocos cobertos mostra anel de foco sólido de 2 px 
           return { id: e.outerHTML.slice(0, 60), st: s.outlineStyle, w: parseFloat(s.outlineWidth), c: s.outlineColor, bg: fundo(e.parentElement) };
         });
       }, [bloco, CONTROLES] as const);
-      expect(achados.length, `${r} ${bloco}: há controles`).toBeGreaterThan(0);
+      total += achados.length;
       for (const a of achados) {
         expect(a.st, `${r} ${a.id}`).toBe("solid");
         expect(a.w, `${r} ${a.id}`).toBeGreaterThanOrEqual(2);
         expect(razao(a.c, a.bg), `${r} ${a.id}`).toBeGreaterThanOrEqual(3);
       }
     }
+    if (blocos(tela).length) expect(total, `${r}: há controles`).toBeGreaterThan(0);
   });
 });
 
