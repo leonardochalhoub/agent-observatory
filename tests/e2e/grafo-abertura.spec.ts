@@ -97,7 +97,7 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
     await expect(detail).toContainText("sem modelo registrado");
     // o tooltip guarda o nome inteiro
     await expect(node(page, "x5000")).toHaveAttribute("title", "tarefa 0\nsegunda linha");
-    await expect(node(page, "x9001")).toHaveAttribute("title", "avaliador gpt-teste");
+    await expect(node(page, "x9001")).toHaveAttribute("title", /^avaliador gpt-teste( · \d\d:\d\d:\d\d( \(\d+\))?)?$/);
     await unnamed.blur();
     await expect(detail).toHaveCount(0);
 

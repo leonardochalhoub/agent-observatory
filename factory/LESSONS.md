@@ -190,3 +190,12 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - Eval de instabilidade precisa gerar a carga dentro do próprio eval, senão passa na base.
 - Worktree do loop prende a task branch: remova-o (`git worktree remove`) antes de dar checkout na branch para o aceite.
 - Verifique `$TMPDIR`/`$S` antes de redirecionar para `$VAR/arquivo` (vazio vira `/arquivo`).
+
+## 2026-12-15 T5 (effort, total-handoff, nomes-repetidos)
+- Teste que lê o DOM espera o elemento antes (`toBeVisible` no primeiro `th`/nó); `allTextContents` logo após o clique devolve `[]`. Dois loops da folha nomes-repetidos (81 min de 40,7) foram erro meu de teste, não do executor.
+- Mock de dado leva todos os campos que a regra lê (`papel: "juiz"` para virar "avaliador <modelo>"). Antes de rodar o loop de novo, rode o teste no worktree mantido.
+- Spec lista os testes existentes que fixam forma exata (`detalhe-chamadas`, `procedencia`) e o e2e que a regra nova altera: grep por `toEqual`, valores de fixture e títulos. `grafo-abertura.spec.ts:100` fixava o título sem hora e só caiu na rodada completa, depois do aceite; o eval do spec deve incluir os e2e que tocam o rótulo mudado.
+- Linha nova na face do nó estoura a altura fixa do layout (ROW 260; cartão de worker 244 px): dado novo vai no cartão do hover, nunca na face.
+- Confira os valores da fixture antes de escrever a expectativa (tree-bot-a soma 120, não 60).
+- `folha.py aceite` faz checkout do HEAD atual: rode na task branch, não na branch de trabalho.
+- Erro do supervisor infla o relógio da folha: estoura o 2x mesmo com o loop verde. Precedente T4: feche sem `--aceita` e abra folha nova com o código verde como base (`-c2`/`-d`), sem `supersedes:`.
