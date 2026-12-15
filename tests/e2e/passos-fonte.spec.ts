@@ -72,7 +72,9 @@ test("P6 o total das chamadas aponta as linhas de todas as chamadas", async ({ p
   const app = await solo(page, start);
   const num = page.getByTestId("spans-total").locator('[data-metric][data-field="total"]');
   const { refs } = await sources(page, app.dir, num);
-  expect(refs.map((r) => r.line).sort((a, b) => a - b)).toEqual([3, 4, 5, 7, 8, 9]);
+  // a fonte traz só as linhas que sustentam algum valor: toda chamada tem a sua
+  const ids = refs.map((r) => JSON.parse(readFileSync(r.file, "utf8").split("\n")[r.line - 1]!).message.id);
+  expect([...new Set(ids)].sort()).toEqual(["msg_solo_1", "msg_solo_2", "msg_solo_3", "msg_solo_4"]);
 });
 
 test("P7 sem preço não há número para clicar", async ({ page, start }) => {

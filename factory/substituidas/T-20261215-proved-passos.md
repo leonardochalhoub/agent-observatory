@@ -1,7 +1,7 @@
 ---
 id: T-20261215-proved-passos
 title: "Cada numero da lista de Passos abre o arquivo e a linha que o explicam"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S
