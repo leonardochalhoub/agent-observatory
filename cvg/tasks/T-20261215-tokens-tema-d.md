@@ -34,11 +34,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T15:20:15Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T15:30:05Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:16e854d97f440efe256c67d22a534cb72c6e932259d4a603650f1bd3fe541363
+accepted_tier: 1
+accepted_attempt_id: ed1aa933-4cc3-444d-8f39-271f5bc04d39
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:16e854d97f440efe256c67d22a534cb72c6e932259d4a603650f1bd3fe541363
+acceptance_record_digest: sha256:5f8c5c1e9b5e6cc76d08bc6448c5fb5d8f472ba4d6db29c285a31d0d41926488
 ---
 
 # "Tokens do Caixa Forte, fonte Geist e tema no globals.css (d)"
