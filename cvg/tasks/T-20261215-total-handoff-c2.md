@@ -41,11 +41,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T11:35:46Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T12:14:08Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:ca5737a95f0bfd087fc2d386bf408ba277a1a5002607fb2bea9c0b2e8b98be54
+accepted_tier: 1
+accepted_attempt_id: f1cf5485-85d5-48cb-8a2a-1ef1a1a40925
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:ca5737a95f0bfd087fc2d386bf408ba277a1a5002607fb2bea9c0b2e8b98be54
+acceptance_record_digest: sha256:f195337b26b5384f6963ef4a324f1ce03987c4589b722b3cef170db0ceca08ce
 ---
 
 # "Total dos Passos soma as chamadas de handoff, marcadas, com subtotal"
