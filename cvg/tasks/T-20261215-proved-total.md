@@ -38,6 +38,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T06:05:24Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:65a73cf682efc45caf311efe72fdca4b865a182644cc82ef5569252836eb322f
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T06:21:08Z
+accepted_tier: 1
+accepted_attempt_id: d65c54b9-b1fe-4375-863e-4eb0e3cc7893
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:65a73cf682efc45caf311efe72fdca4b865a182644cc82ef5569252836eb322f
+acceptance_record_digest: sha256:f9735bc55d01916c5a187a58270392fbe51f0b60a8656f464cdc5de28ba18cfe
 ---
 
 # "A fonte do total dos Passos traz so as execucoes somadas nele"
