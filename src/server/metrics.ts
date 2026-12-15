@@ -268,6 +268,8 @@ export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
   const judgeIds = new Set<number>(rows(db, "SELECT id FROM run WHERE role = 'judge'").map((r) => r.id));
   const big = new Set<number>(rows(db, BIG_CONTEXT).map((r) => r.run_id));
   const first = primeiroPedido(db);
+  // uma leitura da tabela de preços e das chamadas para a lista toda; cada custo soma as chamadas do próprio alcance
+  const porRun = group(calls(db), (c) => c.runId);
   return runs.map((r) => {
     const reach = new Set<number>([r.id]);
     for (const from of reach) for (const e of next.get(from) ?? []) reach.add(e.to_id);
@@ -283,7 +285,7 @@ export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
       judges,
       over200k: nodes.filter((id) => big.has(id)).length,
       // custo da execução + tudo que ela chamou; null sem chamada (mesma regra de metricOfRuns)
-      nanoUsd: metricOfRuns(db, nodes).nanoUsd,
+      nanoUsd: metric(nodes.flatMap((id) => porRun.get(id) ?? [])).nanoUsd,
     };
   });
 }
