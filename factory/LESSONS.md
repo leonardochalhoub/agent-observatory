@@ -199,3 +199,12 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - Confira os valores da fixture antes de escrever a expectativa (tree-bot-a soma 120, não 60).
 - `folha.py aceite` faz checkout do HEAD atual: rode na task branch, não na branch de trabalho.
 - Erro do supervisor infla o relógio da folha: estoura o 2x mesmo com o loop verde. Precedente T4: feche sem `--aceita` e abra folha nova com o código verde como base (`-c2`/`-d`), sem `supersedes:`.
+
+## 2026-12-15 F1 (tokens, casca, estado, visual-geral)
+- Frontmatter do spec sem comentário inline: o modelo do `cvg tasks new` traz `# ...` em `effort:` e `execution_backend:`, e o handoff recusa (`backend claude conflicts with sealed execution_backend`). Gere o frontmatter por script, sem comentário (tokens-tema c1 parado).
+- No script de preparo, `folha.py preflight ... | tail` esconde o exit code: o bind andou sem preflight e a citação `[pedido: ...]` com aspas escapadas só falhou depois (casca c1). Redirecione para arquivo, cheque `PREFLIGHT=OK` e use `set -e`. Citação do pedido sem aspas internas.
+- Valor computado de custom property sai minificado (`#000000` vira `#000`): o teste compara na forma longa (tokens-tema c2, erro de teste meu).
+- `cvg` não deixa um c2 repetir em `creates_paths` o que o c1 já declarou (`DUAL_CREATE_COLLISION`), mesmo com o c1 `parked`: o c2 põe o componente novo num arquivo existente em `touches_paths` ou o c1 não declara.
+- Spec novo de teste transversal que "nasce vermelho": ache o que já está fora da regra na base (aqui, hex em `Finops.tsx` tocado pela F1) e ponha isso no escopo; sem um caso vermelho o `bind_guard` para.
+- `folha.py fundo` do loop/aceite mostra `PARADO: N min sem commit` durante a espera do cadeado e a liquidação (eval de 3 min dentro do `cvg loop`): falso alarme; compare com o limite duro. Espere o loop sair (`FUNDO=FIM`) antes do `git checkout task/<slug>`.
+- `systemd-run --user -E PATH=$PATH` quebra com o PATH do WSL (espaços de `/mnt/c/Program Files`): use um PATH limpo (dev-env/bin:/usr/bin:/bin). Script de prévia: `systemctl reset-failed ... || true` sob `set -e`.
