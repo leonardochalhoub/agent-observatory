@@ -54,13 +54,19 @@ test("G-3: a legenda é um grupo de botões com aria-pressed, e a amostra de cad
   await expect(usd.getByRole("button")).toHaveCount(1);
 });
 
-test("G-4: a tabela de cada gráfico mostra até 30 linhas e recolhe o resto em <details> fechado; o total da API é a soma das linhas", async ({ page, start }) => {
+test("G-4: a tabela de cada gráfico mostra até 30 linhas e recolhe o resto em <details> fechado; o total da API é a soma dos baldes", async ({ page, start }) => {
   const app = await start();
   const api = await app.json("/api/finops?period=mes");
   const soma = api.buckets.reduce((a: number, b: any) => a + (b.metric.nanoUsd ?? 0), 0);
   expect(soma).toBe(api.total.nanoUsd);
-  const n = api.buckets.length;
-  expect(n).toBeGreaterThan(30);
+  // o recorte do fixture tem poucos baldes: repete o primeiro em 35 dias para exercitar o limite de 30 (só a forma, os números não são conferidos aqui)
+  const n = 35;
+  await page.route(/\/api\/finops\?/, async (route) => {
+    const body = await (await route.fetch()).json();
+    const base = Date.UTC(2026, 9, 1);
+    body.buckets = Array.from({ length: n }, (_, i) => ({ key: new Date(base + i * 86400000).toISOString().slice(0, 10), metric: body.buckets[0].metric }));
+    await route.fulfill({ json: body }).catch(() => {});
+  });
   await openFinops(page, app);
   for (const id of SECOES) {
     const secao = page.getByTestId(id);
@@ -69,7 +75,7 @@ test("G-4: a tabela de cada gráfico mostra até 30 linhas e recolhe o resto em 
     const resto = secao.locator("details");
     await expect(resto, id).toHaveCount(1);
     await expect(resto, id).not.toHaveAttribute("open", "");
-    await expect(resto.locator("summary"), id).toHaveText(`Mais ${n - 30} ${n - 30 === 1 ? "itens" : "itens"}`);
+    await expect(resto.locator("summary"), id).toHaveText(`Mais ${n - 30} itens`);
     await resto.locator("summary").click();
     await expect(resto.locator("tbody tr"), id).toHaveCount(n - 30);
   }
