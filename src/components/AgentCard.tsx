@@ -121,6 +121,9 @@ export function EspecialistaLinha({ node }: { node: Pick<Node, "id" | "especiali
 /** Juiz avalia, não tem filhos: a mesma regra vale para o nó e para o cartão. */
 export const withSubtree = (n: { hasChildren: boolean; role: string | null }) => n.hasChildren && n.role !== "judge";
 
+/** Aviso do equivalente em API: a mesma frase do FinOps, usada na Arquitetura e no cartão. */
+export const ESTIMATIVA = "Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.";
+
 export function AgentCard({ node, subtreeRunning, state }: Props) {
   const withChildren = withSubtree(node);
   const temp = temperature(node.model, node.source);
@@ -154,6 +157,7 @@ export function AgentCard({ node, subtreeRunning, state }: Props) {
           </section>
         )}
       </div>
+      <p className="muted">{ESTIMATIVA}</p>
       {node.source === "codex" && <p className="muted">{CODEX_ASSUMPTION}</p>}
     </div>
   );
