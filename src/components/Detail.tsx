@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { marcaContexto, rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
 import type { AgentDetail, Chamada, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
@@ -7,8 +7,8 @@ import { useJson } from "./data";
 import { dateTime, dolar, int, LABELS, NO_DATA } from "./format";
 import { Num } from "./Provenance";
 
-/** Abre o detalhe de um agente; `voltar` é o elemento que recebe o foco quando o painel fecha. */
-export type Abrir = (agente: string, voltar: HTMLElement) => void;
+/** Abre o detalhe de um agente; `voltar` é o elemento que recebe o foco quando o painel fecha; `quieto` abre sem focar nem rolar (o cartão do nó abriu no mesmo gesto). */
+export type Abrir = (agente: string, voltar: HTMLElement, quieto?: boolean) => void;
 
 const ABAS = [
   { id: "contexto", label: "Contexto" },
@@ -23,13 +23,41 @@ const PAPEL = { entrada: "Entrada", saida: "Saída", pensamento: "Pensamento" } 
 // texto longo quebra linha dentro do painel; sem isso uma mensagem de 32 KiB estoura a tela
 const TEXTO: CSSProperties = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" };
 
-function Trecho({ titulo, texto, cortada }: { titulo: string; texto: string; cortada: boolean }) {
+// regra do dono: bloco longo mostra as 30 primeiras linhas; "ver tudo" abre o resto
+const LIMITE_LINHAS = 30;
+const LIMITE_LISTA = 30;
+
+function Trecho({ testid, titulo, texto, cortada }: { testid: string; titulo: string; texto: string; cortada: boolean }) {
+  const [todo, setTodo] = useState(false);
+  const linhas = texto.split("\n");
+  const longo = linhas.length > LIMITE_LINHAS;
   return (
-    <section>
+    <section data-testid={testid}>
       <h3>{titulo}</h3>
-      <pre style={TEXTO}>{texto}</pre>
+      <pre style={TEXTO}>{todo || !longo ? texto : linhas.slice(0, LIMITE_LINHAS).join("\n")}</pre>
+      {longo && !todo && (
+        <button type="button" onClick={() => setTodo(true)}>
+          ver tudo
+        </button>
+      )}
       {cortada && <p className="muted">cortado no limite de 32 KiB</p>}
     </section>
+  );
+}
+
+/** Lista com no máximo 30 itens visíveis; o resto abre com "mais N" (testid `${testid}-mais`). */
+function Limitada<T>({ testid, itens, render }: { testid: string; itens: T[]; render: (item: T, i: number) => ReactNode }) {
+  const [todos, setTodos] = useState(false);
+  const visiveis = todos ? itens : itens.slice(0, LIMITE_LISTA);
+  return (
+    <>
+      {visiveis.map(render)}
+      {!todos && itens.length > LIMITE_LISTA && (
+        <button type="button" data-testid={`${testid}-mais`} onClick={() => setTodos(true)}>
+          mais {itens.length - LIMITE_LISTA}
+        </button>
+      )}
+    </>
   );
 }
 
@@ -121,12 +149,26 @@ function Decisoes({ decisoes }: { decisoes: Decisao[] }) {
 }
 
 /** Painel de um agente: contexto (com o máximo), histórico de entrada e saída, decisões e tokens. Só o banco local; nada sai da máquina. */
-export function Detail({ run, agente, onClose }: { run: string; agente: string; onClose: () => void }) {
+export function Detail({ run, agente, quieto, onClose }: { run: string; agente: string; quieto?: boolean; onClose: () => void }) {
   const [aba, setAba] = useState<Aba>("contexto");
   const detail = useJson<AgentDetail & { decisoes: Decisao[] } & TokensDoAgente>(`/api/runs/${run}/agentes/${agente}`);
   const tree = useJson<ReturnType<typeof runTree>>(`/api/runs/${run}/tree`);
   const emAndamento = tree?.nodes.find((n) => String(n.id) === agente)?.status === "running";
   const vazio = semParte(emAndamento);
+  const raiz = useRef<HTMLElement>(null);
+  const carregado = detail !== null;
+
+  // ao abrir (ou trocar de agente) a página rola até o painel e a primeira aba recebe o foco
+  useEffect(() => {
+    if (quieto) return;
+    raiz.current?.querySelector<HTMLElement>('[role="tab"]')?.focus({ preventScroll: true });
+    raiz.current?.scrollIntoView({ block: "start" });
+  }, [agente]);
+
+  // o conteúdo chega depois de montar e a página cresce embaixo do painel: refaz a rolagem nessa hora
+  useEffect(() => {
+    if (carregado && !quieto) raiz.current?.scrollIntoView({ block: "start" });
+  }, [agente, carregado]);
 
   // Esc fecha com o foco em qualquer lugar da página; quem fecha devolve o foco
   useEffect(() => {
@@ -144,7 +186,7 @@ export function Detail({ run, agente, onClose }: { run: string; agente: string; 
   );
 
   return (
-    <section data-testid="detail" aria-label="Detalhe do agente">
+    <section ref={raiz} data-testid="detail" aria-label="Detalhe do agente">
       <div>
         <div role="tablist" aria-label="Abas do detalhe">
           {ABAS.map((t) => (
@@ -175,7 +217,7 @@ export function Detail({ run, agente, onClose }: { run: string; agente: string; 
             "contexto",
             <>
               {detail.contexto.length ? (
-                detail.contexto.map((p, i) => <Trecho key={i} titulo={p.nome} texto={p.texto} cortada={p.cortada} />)
+                <Limitada testid="detail-partes" itens={detail.contexto} render={(p, i) => <Trecho key={i} testid="detail-parte" titulo={p.nome} texto={p.texto} cortada={p.cortada} />} />
               ) : (
                 <p>{vazio}</p>
               )}
@@ -189,14 +231,19 @@ export function Detail({ run, agente, onClose }: { run: string; agente: string; 
             "io",
             <>
               {detail.passos.length ? (
-                detail.passos.map((p: Passo, i) => (
-                  <Trecho
-                    key={i}
-                    titulo={p.nome ? `${PAPEL[p.papel]} · ${p.nome}` : PAPEL[p.papel]}
-                    texto={textoDoPasso(p)}
-                    cortada={p.cortada}
-                  />
-                ))
+                <Limitada
+                  testid="detail-passos"
+                  itens={detail.passos}
+                  render={(p: Passo, i) => (
+                    <Trecho
+                      key={i}
+                      testid="detail-passo"
+                      titulo={p.nome ? `${PAPEL[p.papel]} · ${p.nome}` : PAPEL[p.papel]}
+                      texto={textoDoPasso(p)}
+                      cortada={p.cortada}
+                    />
+                  )}
+                />
               ) : (
                 <p>{vazio}</p>
               )}
