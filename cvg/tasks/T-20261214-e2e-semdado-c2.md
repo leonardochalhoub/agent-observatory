@@ -19,11 +19,13 @@ touches_paths:
   - src/app/globals.css
   - tests/e2e/sem-dado.spec.ts
   - tests/e2e/totais.spec.ts
+  - tests/e2e/tabela-b.spec.ts
 creates_paths: []
 tests:
   paths:
     - tests/e2e/sem-dado.spec.ts
     - tests/e2e/totais.spec.ts
+    - tests/e2e/tabela-b.spec.ts
 source_note: "T3 e2e verde, SPEC_RESTANTE_PAINEL_V1.md"
 created: 2026-12-14T23:00:00Z
 tags: []
