@@ -44,6 +44,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T03:33:28Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:2088ea283150df19fb755b27ae65bbfa80f7dcbb17d1d257a20cc0afba0c3fdb
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T03:52:31Z
+accepted_tier: 1
+accepted_attempt_id: ae15f940-01b3-473a-82f3-d2c5e1308f54
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2088ea283150df19fb755b27ae65bbfa80f7dcbb17d1d257a20cc0afba0c3fdb
+acceptance_record_digest: sha256:6ecac8515ebf89ada6bcdd8604a669706aa95d108315bd9ca8e1b82c68a9d0fd
 ---
 
 # "Rótulo de estimativa na arquitetura e no cartão, e um data-field só por número da Tabela"
