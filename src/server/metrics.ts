@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { papelDaPosicao, TEXTO_FONTE,type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
+import { comHora } from "../lib/titulo";
 import type { Db } from "./db";
 import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
@@ -266,18 +267,16 @@ export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
   const next = group(rows(db, "SELECT from_id, to_id FROM edge"), (e: any) => e.from_id as number);
   const judgeIds = new Set<number>(rows(db, "SELECT id FROM run WHERE role = 'judge'").map((r) => r.id));
   const big = new Set<number>(rows(db, BIG_CONTEXT).map((r) => r.run_id));
-  const first = new Map<number, string>();
-  for (const m of db.raw.prepare(USER_MESSAGES).iterate() as Iterable<any>)
-    if (!first.has(m.run_id) && !(m.source === "codex" && injected(m.body))) first.set(m.run_id, m.body);
+  const first = primeiroPedido(db);
   return runs.map((r) => {
     const reach = new Set<number>([r.id]);
     for (const from of reach) for (const e of next.get(from) ?? []) reach.add(e.to_id);
     const nodes = [...reach];
     const judges = nodes.filter((id) => judgeIds.has(id)).length;
-    const repo = repoOf(r.cwd && redact(r.cwd), redact(r.project));
+    const { label, repo } = nomeDaExecucao(r, first.get(r.id) ?? null);
     return {
       ...summary(r, models.get(r.id) ?? new Map(), judged, spawned),
-      label: labelOf({ name: r.name, title: r.title, source: r.source, startedAt: r.started_at }, first.get(r.id) ?? null, repo),
+      label,
       repo,
       // a raiz (primeiro nó) não é worker dela mesma
       workers: nodes.slice(1).filter((id) => !judgeIds.has(id)).length,
@@ -289,11 +288,47 @@ export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
 
 /** Total das execuções da lista (todas as chamadas, com ou sem instante). */
 export function totalMetric(db: Db, project?: string): Metric {
-  const list = project ? calls(db, "run_id IN (SELECT id FROM run WHERE project = ?)", redact(project)) : calls(db);
-  return metric(list, spansOf(rows(db, "SELECT id, started_at, ended_at FROM run")));
+  const [where, args]: [string, number[]] = project ? inRuns(runsOfProject(db, project)) : ["1", []];
+  return metric(calls(db, where, ...args), spansOf(rows(db, "SELECT id, started_at, ended_at FROM run")));
 }
 
 const marks = (ids: number[]) => ids.map(() => "?").join(",");
+/** Cláusula `run_id` para ids inteiros, como parâmetros; lista vazia não casa nada. */
+const inRuns = (ids: number[]): [string, number[]] => (ids.length ? [`run_id IN (${marks(ids)})`, ids] : ["0", []]);
+
+/** Projeto curto de uma execução: a mesma regra da lista de Execuções (cópia temporária junta as worktrees). */
+const projetoCurto = (r: { cwd: string | null; project: string }) => repoOf(r.cwd && redact(r.cwd), redact(r.project));
+
+/** Execuções de um projeto, pelo nome cru ou pelo projeto curto (grupo). Devolve só ids: nada do texto da URL vai para a SQL. */
+function runsOfProject(db: Db, project: string): number[] {
+  const nome = redact(project);
+  return rows(db, "SELECT id, project, cwd FROM run").filter((r) => r.project === nome || projetoCurto(r) === nome).map((r) => r.id as number);
+}
+
+/** 1º pedido do usuário de cada execução (no Codex, a 1ª que não é só contexto injetado). */
+function primeiroPedido(db: Db): Map<number, string> {
+  const first = new Map<number, string>();
+  for (const m of db.raw.prepare(USER_MESSAGES).iterate() as Iterable<any>)
+    if (!first.has(m.run_id) && !(m.source === "codex" && injected(m.body))) first.set(m.run_id, m.body);
+  return first;
+}
+
+/** Nome da lista de Execuções e projeto curto de uma execução: uma só regra, usada pela lista e pelo FinOps. */
+function nomeDaExecucao(r: any, pedido: string | null): { label: string; repo: string } {
+  const repo = projetoCurto(r);
+  return { label: labelOf({ name: r.name, title: r.title, source: r.source, startedAt: r.started_at }, pedido, repo), repo };
+}
+
+/** Nome de cada agente (external_id) em "Por agente": o da execução de menor id; nomes repetidos ganham a hora. */
+function nomesDeAgente(runs: Map<number, any>, ids: Iterable<number>, pedidos: Map<number, string>): Map<string, string> {
+  const porAgente = new Map<string, any>();
+  for (const id of [...ids].sort((a, b) => a - b)) {
+    const r = runs.get(id)!;
+    if (!porAgente.has(r.external_id)) porAgente.set(r.external_id, r);
+  }
+  const nomes = comHora([...porAgente.values()].map((r) => ({ id: r.id as number, texto: nomeDaExecucao(r, pedidos.get(r.id) ?? null).label, inicio: r.started_at as string | null })));
+  return new Map<string, string>([...porAgente].map(([externalId, r]) => [externalId, nomes.get(r.id)!]));
+}
 
 /** Filhos iguais e sem filhos, a partir deste tanto, podem ser mostrados recolhidos. */
 const GROUP_AT = 5;
@@ -440,6 +475,7 @@ export interface CostStateDiff {
  */
 function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Date }, project?: string) {
   const found: (CostStateDiff & { nano: number })[] = [];
+  const doProjeto = project ? new Set(runsOfProject(db, project)) : null;
   const scope = "run_id = ? OR run_id IN (SELECT id FROM run WHERE source = 'claude-code' AND parent_ext = ?)";
   for (const c of costStateChecks(db)) {
     const list = calls(db, scope, c.runId, c.externalId);
@@ -448,7 +484,7 @@ function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Da
       if (c.app === null || !inRange.has(c.runId)) continue;
     } else {
       const at = Date.parse(row.ended_at ?? row.started_at ?? "") || Number(row.mtime ?? NaN);
-      if (!(at >= range.from.getTime() && at < range.to.getTime()) || (project && row.project !== redact(project))) continue;
+      if (!(at >= range.from.getTime() && at < range.to.getTime()) || (doProjeto && !doProjeto.has(c.runId))) continue;
     }
     const nano = Math.round(c.reference * 1e9) - Math.round((c.app ?? 0) * 1e9);
     if (!nano) continue;
@@ -498,10 +534,9 @@ function clippedRuns(db: Db, runs: Map<number, any>, range: { from: Date; to: Da
 export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date }) {
   const custom = q.from && q.to ? { from: q.from, to: q.to } : undefined;
   const range = periodRange(q.period, q.now, custom);
-  const scope = q.project ? "run_id IN (SELECT id FROM run WHERE project = ?)" : "1";
-  const args = q.project ? [redact(q.project)] : [];
+  const [scope, args]: [string, number[]] = q.project ? inRuns(runsOfProject(db, q.project)) : ["1", []];
   const list = calls(db, `ts >= ? AND ts < ? AND ${scope}`, range.from.toISOString(), range.to.toISOString(), ...args);
-  const runs = new Map(rows(db, "SELECT id, external_id, project, billing, started_at, ended_at FROM run").map((r) => [r.id as number, r]));
+  const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
   const clipped = clippedRuns(db, runs, range, scope, args);
   const wall = (ids: Iterable<number>) => {
     let total: number | null = null;
@@ -530,6 +565,7 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
       t = next;
     }
   const inRange = new Set(list.map((c) => c.runId));
+  const nomes = nomesDeAgente(runs, inRange, primeiroPedido(db));
   const [first] = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args);
   const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
@@ -540,8 +576,8 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
     buckets: breakdown((c) => bucketKey(new Date(c.ts!), bucket), perBucket),
     // o tempo de uma execução não se divide entre os modelos que ela usou
     byModel: breakdown((c) => c.model ?? "sem modelo", new Map()),
-    byAgent: breakdown((c) => runs.get(c.runId)!.external_id, byRun((r) => r.external_id, inRange)),
-    byProject: breakdown((c) => runs.get(c.runId)!.project, byRun((r) => r.project, clipped.keys())),
+    byAgent: breakdown((c) => runs.get(c.runId)!.external_id, byRun((r) => r.external_id, inRange)).map((x) => ({ ...x, name: nomes.get(x.key)! })),
+    byProject: breakdown((c) => projetoCurto(runs.get(c.runId)!), byRun(projetoCurto, clipped.keys())),
     byBilling: breakdown((c) => runs.get(c.runId)!.billing, byRun((r) => r.billing, clipped.keys())),
     quality: {
       unpricedCalls: list.filter((c) => c.nanoUsd === null && !c.noTokens).length,
@@ -675,9 +711,9 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
     const f = q.finops;
     const range = periodRange(f.period, f.now, f.from && f.to ? { from: f.from, to: f.to } : undefined);
     const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
-    const scope = f.project ? "run_id IN (SELECT id FROM run WHERE project = ?)" : "1";
+    const [scope, scopeArgs]: [string, number[]] = f.project ? inRuns(runsOfProject(db, f.project)) : ["1", []];
     // os mesmos recortes das linhas do FinOps; modelo não tem tempo, faixa só as execuções que passam por ela
-    const summed = [...clippedRuns(db, runs, range, scope, f.project ? [redact(f.project)] : [])].filter(([id, [a, b]]) => {
+    const summed = [...clippedRuns(db, runs, range, scope, scopeArgs)].filter(([id, [a, b]]) => {
       const r = runs.get(id)!;
       if (f.model !== undefined) return false;
       if (f.agent !== undefined && r.external_id !== redact(f.agent)) return false;
@@ -715,7 +751,11 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
         where += ` AND ${sql}`;
         args.push(redact(v));
       };
-      add("run_id IN (SELECT id FROM run WHERE project = ?)", f.project);
+      if (f.project !== undefined) {
+        const [sql, ids] = inRuns(runsOfProject(db, f.project));
+        where += ` AND ${sql}`;
+        args.push(...ids);
+      }
       add("run_id IN (SELECT id FROM run WHERE external_id = ?)", f.agent);
       add("run_id IN (SELECT id FROM run WHERE billing = ?)", f.billing);
       add("coalesce(model, 'sem modelo') = ?", f.model);
