@@ -35,6 +35,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T07:09:21Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:ad38ed36ba3d8c2a4461fbd7c9f187df4370815f44f5da11300ac7fdda3ce58d
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T07:15:02Z
+accepted_tier: 1
+accepted_attempt_id: 15815ea1-8963-4140-8428-e961b7193da3
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:ad38ed36ba3d8c2a4461fbd7c9f187df4370815f44f5da11300ac7fdda3ce58d
+acceptance_record_digest: sha256:80e2dab7b943e5ea977d368807addefd5cc583643c97c467da4b239440e9364b
 ---
 
 # "E-PROV de acordo com as regras do dono e com as fontes dos Passos e do contexto"

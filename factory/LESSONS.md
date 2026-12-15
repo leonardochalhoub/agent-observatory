@@ -175,3 +175,10 @@ O `cvg loop` deixou na branch o commit "protected acceptance" (`cvg/.taskspec/ac
 
 ## Cartão e painel abrem no mesmo gesto (detalhe-layout, 2026-12-14)
 Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do cartão que abre no mesmo clique, toque ou Enter.
+
+## T3b: procedência dos Passos (2026-12-15)
+- Folha só de teste: faça o merge do painel-v1 ANTES do bind. Merge depois põe arquivos de outras folhas no diff da base e o aceite recusa com `BLAST_RADIUS` (assercoes c1); a saída foi o ciclo c2 sobre o painel-v1 atual.
+- Fonte de um número tem de ser o mesmo conjunto que o número soma, também com handoff e com `message.id` repetido (folhas total e duracao-dup): o E-PROV achou os dois só depois de a lista de Passos ter botões.
+- Expectativa de fonte vem das `origins` (só as linhas que sustentam valor), não de todas as linhas da fixture (passos c1, P6).
+- Folha corretiva no meio de outra infla o relógio da folha aberta: abra a corretiva em outra branch e confira o `progresso` da principal antes de voltar.
+- `folha.py fundo <nome>` com o mesmo nome devolve o resultado gravado: use nome novo por folha.

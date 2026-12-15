@@ -60,3 +60,8 @@ Folhas S, nesta ordem: e2e-cartao, e2e-grafo, e2e-semdado, e2e-proced.
 - Entregues: e2e-cartao (PR 72), e2e-semdado-c2 (PR 73).
 - Estacionada: e2e-grafo (retorno tracejado e ponta de seta; Haiku high e Sonnet low não fecharam a medida da ponta).
 - Estacionada antes do spec: e2e-proced (E-PROV x3). Falta (1) procedência por passo em `Spans.tsx` (tokens e US$ sem "ver a fonte"), (2) atualizar o teste para `worker (outro)` em data-metric, total não repetido, um nó por agente e cartão aberto pelo foco. Depois disso pode haver mais passos que o walk ainda não alcançou.
+
+### T3b: procedência dos Passos (2026-12-15)
+- Entregues, sem juiz: PR 75 (rótulos e campo da Linha do tempo), 76 (fonte dos Passos), 77 (contexto máximo com fonte), 78 (fonte do total com handoff), 79 (fonte da duração com chamada repetida) e as asserções do E-PROV.
+- e2e completo, 3 rodadas seguidas: 236 verdes; vermelhos só E-ARCH e E-UI (T7).
+- Pendência: a lista de Passos mostra as chamadas do handoff e o total não as soma (comportamento anterior); decidir com o dono se o total deve somá-las.
