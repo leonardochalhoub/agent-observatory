@@ -35,11 +35,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T20:52:26Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T21:15:29Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:3bd84d607d34efe58a302e5c667aa29f163ec09a76f349f6152ea57122ec68df
+accepted_tier: 1
+accepted_attempt_id: 93b49edf-145b-4fa8-a20d-cbec75c0fc90
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3bd84d607d34efe58a302e5c667aa29f163ec09a76f349f6152ea57122ec68df
+acceptance_record_digest: sha256:ff2205c7155978e9b65264a7377cd436264edc94c43b0c7abd7fcaab66082b5c
 ---
 
 # "FinOps: eixos y dos gráficos com escala redonda e ticks em pt-BR"
