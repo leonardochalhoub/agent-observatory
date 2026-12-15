@@ -1,6 +1,6 @@
 "use client";
 import { Capped } from "./Capped";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { finops, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
@@ -44,6 +44,13 @@ const chartNumber = (m: Metric, field: string) => {
 /** Balde ou total sem execução: o texto que o substitui; `null` quando houve chamada. */
 const idleText = (m: Metric) => (m.calls === 0 ? "nenhuma execução · US$ 0,00" : null);
 
+/** Uma linha de aviso com o ⚠ à frente; o ícone é decorativo, o texto já diz o aviso. */
+const Aviso = ({ children }: { children: ReactNode }) => (
+  <li>
+    <span data-aviso-icone aria-hidden="true">⚠</span> {children}
+  </li>
+);
+
 /** A diferença contra o cost-state: número por sentido e, a pedido, a fonte de cada execução. */
 function CostState({ diff: { over, behind, above, rows } }: { diff: Result["quality"]["costState"] }) {
   const [open, setOpen] = useState(false);
@@ -74,27 +81,31 @@ function CostState({ diff: { over, behind, above, rows } }: { diff: Result["qual
     </div>
   );
   return (
-    <li>
-      {over.runs > 0 && (
-        <span>
-          O cost-state do Claude Code registra {signed(over.usd)} ({int(over.tokens)} tokens) a mais em {over.runs} {over.runs === 1 ? "execução" : "execuções"}, sem registro nos arquivos locais. O total acima conta só o que tem fonte.{" "}
-        </span>
-      )}
-      {behind.runs > 0 && (
-        <span>
-          Em {behind.runs} {behind.runs === 1 ? "sessão ainda aberta" : "sessões ainda abertas"} o cost-state está atrasado ({signed(behind.usd)}).{" "}
-        </span>
-      )}
-      {above.runs > 0 && (
-        <span>
-          Em {above.runs} {above.runs === 1 ? "execução encerrada" : "execuções encerradas"} o painel está acima do cost-state do Claude Code ({signed(above.usd)}).{" "}
-        </span>
-      )}
+    <Aviso>
+      Há diferença para o cost-state do Claude Code.
+      <details>
+        <summary>Detalhe</summary>
+        {over.runs > 0 && (
+          <span>
+            O cost-state do Claude Code registra {signed(over.usd)} ({int(over.tokens)} tokens) a mais em {over.runs} {over.runs === 1 ? "execução" : "execuções"}, sem registro nos arquivos locais. O total acima conta só o que tem fonte.{" "}
+          </span>
+        )}
+        {behind.runs > 0 && (
+          <span>
+            Em {behind.runs} {behind.runs === 1 ? "sessão ainda aberta" : "sessões ainda abertas"} o cost-state está atrasado ({signed(behind.usd)}).{" "}
+          </span>
+        )}
+        {above.runs > 0 && (
+          <span>
+            Em {above.runs} {above.runs === 1 ? "execução encerrada" : "execuções encerradas"} o painel está acima do cost-state do Claude Code ({signed(above.usd)}).{" "}
+          </span>
+        )}
+      </details>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         ver a fonte
       </button>
       {open && <Capped items={rows} render={table} />}
-    </li>
+    </Aviso>
   );
 }
 
@@ -285,6 +296,8 @@ export function Finops() {
         ["Por projeto", "Projeto", data.byProject, "project", (k) => k],
       ]
     : [];
+  const q = data?.quality;
+  const aviso = !!q && (q.undatedCalls > 0 || q.unpricedCalls > 0 || q.callsWithoutTokens > 0 || q.ignoredLines > 0 || q.costState.rows.length > 0);
   return (
     <main className="page">
       <h1>FinOps</h1>
@@ -332,38 +345,53 @@ export function Finops() {
           <p className="muted" data-testid="loaded-at">dados de {dateTime(current?.at ?? null)}</p>
           <p data-testid="period-label">{data.range.label}</p>
           {since && <p data-testid="data-since">dados desde {since}</p>}
-          {/* qualidade do dado: avisos sem número solto; as linhas ignoradas estão em /ingestao */}
-          <ul className="quality" aria-label="Qualidade do dado">
-            {data.quality.undatedCalls > 0 && <li>Há chamadas sem instante registrado: ficam fora de qualquer período.</li>}
-            {data.quality.unpricedCalls > 0 && <li>Há chamadas sem preço neste período: o equivalente é parcial.</li>}
-            {data.quality.callsWithoutTokens > 0 && (
-              <li>
-                {int(data.quality.callsWithoutTokens)} {data.quality.callsWithoutTokens === 1 ? "chamada sem registro de tokens nos arquivos locais: não entra" : "chamadas sem registro de tokens nos arquivos locais: não entram"} no equivalente.
-              </li>
+          {/* os quatro indicadores em cartões; a duração fica abaixo deles, fora dos cartões */}
+          <section className="kpis" data-testid="finops-kpis" aria-label="Indicadores">
+            <article className="card kpi" data-testid="kpi-custo">
+              <h3>Custo</h3>
+              <p className="big" data-testid="finops-total">
+                <Num text={idleText(data.total) ?? value(data.total, "usd")} src={src({ field: "usd" })} />
+              </p>
+            </article>
+            {/* sem execução, o custo já diz tudo: o cartão de tokens não aparece */}
+            {!idleText(data.total) && (
+              <article className="card kpi" data-testid="kpi-tokens">
+                <h3>Tokens</h3>
+                <dl className="fields">
+                  {["total", "input", "output", "cache_write", "cache_read"].map((f) => (
+                    <div key={f} data-field={f}>
+                      <dt>{LABELS[f]}</dt>
+                      <dd>
+                        <Num text={value(data.total, f)} src={src({ field: f })} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
             )}
-            {data.quality.ignoredLines > 0 && (
-              <li>
-                Há linhas ignoradas na leitura: ver <a href="/ingestao">Ingestão</a>.
-              </li>
-            )}
-            {data.quality.costState.rows.length > 0 && <CostState diff={data.quality.costState} />}
-          </ul>
-          <p className="big" data-testid="finops-total">
-            <Num text={idleText(data.total) ?? value(data.total, "usd")} src={src({ field: "usd" })} />
-          </p>
-          <dl className="fields wide">
-            {["input", "output", "cache_write", "cache_read", "total", "calls", "agents"]
-              // sem execução, o total acima já diz tudo: os campos de tokens saem
-              .filter((f) => !idleText(data.total) || f === "calls" || f === "agents")
-              .map((f) => (
-              <div key={f} data-field={f}>
-                <dt>{LABELS[f]}</dt>
-                <dd>
-                  <Num text={value(data.total, f)} src={src({ field: f })} />
-                </dd>
-              </div>
-            ))}
-          </dl>
+            <article className="card kpi" data-testid="kpi-chamadas">
+              <h3>Chamadas</h3>
+              <dl className="fields">
+                <div data-field="calls">
+                  <dt>{LABELS.calls}</dt>
+                  <dd>
+                    <Num text={value(data.total, "calls")} src={src({ field: "calls" })} />
+                  </dd>
+                </div>
+              </dl>
+            </article>
+            <article className="card kpi" data-testid="kpi-agentes">
+              <h3>Agentes</h3>
+              <dl className="fields">
+                <div data-field="agents">
+                  <dt>{LABELS.agents}</dt>
+                  <dd>
+                    <Num text={value(data.total, "agents")} src={src({ field: "agents" })} />
+                  </dd>
+                </div>
+              </dl>
+            </article>
+          </section>
           <dl className="fields wide">
             <div data-field="duracao">
               <dt>Tempo de parede somado (execuções em paralelo contam cada uma)</dt>
@@ -372,6 +400,27 @@ export function Finops() {
               </dd>
             </div>
           </dl>
+          {/* qualidade do dado: avisos sem número solto; as linhas ignoradas estão em /ingestao. Sem aviso, o cartão não existe */}
+          {aviso && (
+            <section className="card avisos" data-testid="finops-avisos">
+              <h2>Qualidade do dado</h2>
+              <ul className="quality" aria-label="Qualidade do dado">
+                {data.quality.undatedCalls > 0 && <Aviso>Há chamadas sem instante registrado: ficam fora de qualquer período.</Aviso>}
+                {data.quality.unpricedCalls > 0 && <Aviso>Há chamadas sem preço neste período: o equivalente é parcial.</Aviso>}
+                {data.quality.callsWithoutTokens > 0 && (
+                  <Aviso>
+                    {int(data.quality.callsWithoutTokens)} {data.quality.callsWithoutTokens === 1 ? "chamada sem registro de tokens nos arquivos locais: não entra" : "chamadas sem registro de tokens nos arquivos locais: não entram"} no equivalente.
+                  </Aviso>
+                )}
+                {data.quality.ignoredLines > 0 && (
+                  <Aviso>
+                    Há linhas ignoradas na leitura: ver <a href="/ingestao">Ingestão</a>.
+                  </Aviso>
+                )}
+                {data.quality.costState.rows.length > 0 && <CostState diff={data.quality.costState} />}
+              </ul>
+            </section>
+          )}
           <section>
             <Chart title="Equivalente em API (estimativa) por intervalo" rows={data.buckets} series={[["usd", "var(--chart-1)"]]} label={when} onDay={(d) => custom({ from: d, to: d })} />
             <Rows head="Quando" rows={data.buckets} fields={["usd"]} label={when} source={(k) => src({ bucket: k })} />

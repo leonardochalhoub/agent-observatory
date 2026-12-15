@@ -134,6 +134,23 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 @keyframes pulse { to { stroke-width: 4px; } }
 @media (prefers-reduced-motion: reduce) { .link.active > path:first-of-type { animation: none; } }
 .quality { margin: 4px 0; }
+/* FinOps em cartões: quatro KPIs numa grade (duas colunas a 900 px ou menos); o número grande é o do cartão, tabular */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 8px 0; }
+.kpi { min-width: 0; }
+.kpi h3 { font-size: 13px; font-weight: 500; color: var(--color-muted); }
+.kpi .big, .kpi [data-field='total'] dd, .kpi [data-field='calls'] dd, .kpi [data-field='agents'] dd { font-size: 28px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+/* só os campos de tokens são menores; total, chamadas e agentes ficam com o número grande acima (mesma especificidade: não pode haver `.kpi .fields dd`) */
+.kpi [data-field='input'] dd, .kpi [data-field='output'] dd, .kpi [data-field='cache_write'] dd, .kpi [data-field='cache_read'] dd { font-size: 14px; }
+/* avisos num cartão: o ⚠ é a única cor de destaque; o detalhe recolhido e os botões seguem o corpo */
+.avisos [data-aviso-icone] { color: var(--color-warn); }
+.avisos summary, .avisos button, .avisos a { min-height: 32px; }
+.avisos a { display: inline-flex; align-items: center; }
+.avisos details { margin: 4px 0; }
+.avisos summary { cursor: pointer; }
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .avisos summary, .avisos button, .avisos a { min-height: 44px; min-width: 44px; }
+}
 .axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .lane [data-testid="lane-bar"] { border-radius: 4px; }
 .lane [data-testid="lane-start"] { width: 2px; background: var(--fg); }
