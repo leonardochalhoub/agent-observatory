@@ -1,4 +1,4 @@
-import { detailTexts, expect, expectUsd, node, noDigitFields, openCard, openFinops, openRun, S, setProject, setRange, test, screenText } from "./app";
+import { detailTexts, expect, expectUsd, node, noDigitFields, openCard, openFinops, openRun, panelOf, S, setProject, setRange, test, screenText } from "./app";
 
 const MODES: [RegExp, string, string][] = [
   [/assinatura/i, "subscription", "bill-login"],
@@ -65,6 +65,8 @@ test("E-LABEL todas as telas, cartão e FinOps usam os rótulos de estimativa e 
   for (const tab of ["tab-linha", "tab-tabela"]) {
     await page.getByTestId(tab).click();
     await expect(page.getByTestId(tab)).toHaveAttribute("aria-selected", "true");
+    // espera a aba desenhar: varrer antes disso fazia o teste passar ou falhar conforme a máquina
+    await expect((await panelOf(page, tab)).locator("[data-metric]").first()).toBeVisible();
     await scan(tab);
   }
   await openFinops(page, app);
