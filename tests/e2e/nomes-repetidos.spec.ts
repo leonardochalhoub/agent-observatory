@@ -12,7 +12,7 @@ const tresJuizes = (page: Page) =>
     const tree = await (await route.fetch()).json();
     const boss = tree.nodes.find((n: any) => n.id === tree.root);
     const judge = (id: number, hora: string) => ({
-      ...boss, id, externalId: `rep${id}`, name: "judge", role: "judge", model: "gpt-teste", hasChildren: false, judgment: null,
+      ...boss, id, externalId: `rep${id}`, name: "judge", role: "judge", papel: "juiz", model: "gpt-teste", hasChildren: false, judgment: null,
       own: { ...boss.own, startedAt: `2026-12-14T12:0${hora}:00Z`, endedAt: `2026-12-14T12:0${hora}:30Z` },
     });
     const extra = [judge(9001, "1"), judge(9002, "2"), judge(9003, "3")];
@@ -34,6 +34,7 @@ test("R2 a Tabela mostra o nome com a hora nas três linhas", async ({ page, sta
   await tresJuizes(page);
   await openRun(page, app, "tree-main");
   await page.getByTestId("tab-tabela").click();
+  await expect(page.locator('table tbody td[data-coluna="nome"]').first()).toBeVisible();
   const nomes = await page.locator('table tbody td[data-coluna="nome"]').evaluateAll((tds) => tds.map((td) => td.getAttribute("title") ?? td.textContent ?? ""));
   for (const hora of HORAS) expect(nomes).toContain(`avaliador gpt-teste · ${hora}`);
 });
@@ -54,10 +55,13 @@ test("R4 nenhum nome, célula ou faixa mostra um UUID", async ({ page, start }) 
   const app = await start();
   await tresJuizes(page);
   await openRun(page, app, "tree-main");
+  await expect(node(page, "rep9003")).toBeVisible();
   const grafo = await page.getByTestId("node").evaluateAll((els) => els.map((e) => e.getAttribute("title") ?? ""));
   await page.getByTestId("tab-tabela").click();
+  await expect(page.locator('table tbody td[data-coluna="nome"]').first()).toBeVisible();
   const tabela = await page.locator('table tbody td[data-coluna="nome"]').allInnerTexts();
   await page.getByTestId("tab-linha").click();
+  await expect(page.getByTestId("lane").first()).toBeVisible();
   const linha = await page.getByTestId("lane").allInnerTexts();
   for (const t of [...grafo, ...tabela, ...linha]) expect(t).not.toMatch(UUID);
 });
