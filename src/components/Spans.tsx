@@ -6,10 +6,18 @@ import { type Temperature, temperature } from "@/lib/temperature";
 import { Capped } from "./Capped";
 import { useJson } from "./data";
 import { duration, usd } from "./format";
+import { Num, type Source } from "./Provenance";
 
 const INDENT = 1.5; // rem por nível
-const tokens = (n: number | null) => (n === null ? "tokens não registrados" : `${n.toLocaleString("pt-BR")} tokens`);
-const cost = (nano: number | null, missing = 0) => (nano === null ? "equivalente não registrado" : usd(nano, missing));
+// sem valor, texto simples: não há fonte a abrir
+const tokens = (n: number | null, src: Source) =>
+  n === null ? (
+    "tokens não registrados"
+  ) : (
+    <>
+      <Num text={n.toLocaleString("pt-BR")} src={src} field="total" /> tokens
+    </>
+  );
 
 /** Chamadas de modelo que são a única do seu agente: o custo delas já está no cartão (`spans` em pré-ordem). */
 function onlyCalls(spans: Span[]) {
@@ -27,14 +35,44 @@ function onlyCalls(spans: Span[]) {
   return new Set([...calls.values()].flatMap((c) => (c.length === 1 ? c : [])));
 }
 
-function text(s: Span, onCard: boolean) {
+function text(s: Span, onCard: boolean): ReactNode {
   // veredito e temperatura do julgamento ficam no cartão do juiz
   if (s.kind === "julgamento" || s.kind === "gate" || s.kind === "contexto" || s.kind === "decisão") return `${s.kind}: ${s.name}`;
-  const time = s.durationMs === null ? "duração não registrada" : `${duration(s.durationMs)}${s.inferred ? " (inferida)" : ""}`;
+  const time =
+    s.durationMs === null ? (
+      "duração não registrada"
+    ) : (
+      <>
+        <Num text={duration(s.durationMs)} src={s.kind === "agente" ? { field: "duracao", runs: s.run } : { field: "duracao", step: s.id }} field="duracao" />
+        {s.inferred && " (inferida)"}
+      </>
+    );
   // sem preço, o passo diz "equivalente não registrado" mesmo quando é a única chamada do agente (o cartão não tem o número)
-  const priced = (s.nanoUsd ?? null) !== null;
-  const tail = s.kind === "modelo" ? `${tokens(s.tokens ?? null)}${onCard && priced ? "" : ` · ${cost(s.nanoUsd ?? null)}`}` : (s.status ?? "status não registrado");
-  return `${s.kind}: ${s.name} · ${time} · ${tail}`;
+  const nano = s.nanoUsd ?? null;
+  const tail =
+    s.kind === "modelo" ? (
+      <>
+        {tokens(s.tokens ?? null, { field: "total", call: s.call })}
+        {nano === null ? (
+          " · equivalente não registrado"
+        ) : onCard ? null : (
+          <>
+            {" · "}
+            <Num text={usd(nano, 0)} src={{ field: "usd", call: s.call }} field="usd" />
+          </>
+        )}
+      </>
+    ) : (
+      (s.status ?? "status não registrado")
+    );
+  return (
+    <>
+      {`${s.kind}: ${s.name} · `}
+      {time}
+      {" · "}
+      {tail}
+    </>
+  );
 }
 
 /** Posição em % de cada passo na janela de todos os que têm início e duração. */
@@ -158,7 +196,7 @@ export function Spans({ run }: { run: string }) {
     <section>
       <h2>Passos</h2>
       {/* sem custo (o grafo já mostra); com uma chamada, repetiria o passo dela */}
-      {data.spans.filter((s) => s.kind === "modelo").length > 1 && <p data-testid="spans-total">Total das chamadas: {tokens(data.total.tokens.total)}</p>}
+      {data.spans.filter((s) => s.kind === "modelo").length > 1 && <p data-testid="spans-total">Total das chamadas: {tokens(data.total.tokens.total, { field: "total", runs: data.spans.flatMap((s) => s.run ?? []).join(",") })}</p>}
       <p>
         <label>
           Tipo de passo{" "}
