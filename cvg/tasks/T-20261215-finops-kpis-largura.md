@@ -31,9 +31,12 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 accepted: false
 evidence_refs: []
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-15T20:29:06Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2d296c0efc3a194559bb38ed69d398f53c8e735ea3a7936d4a78f9cb9ea02189
 ---
 
 # "FinOps: números enormes nos KPIs não estouram a largura do cartão nem da página"
