@@ -36,12 +36,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-15T08:50:34Z
+signed_off_at: 2026-12-15T08:50:41Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:75254588726ac7cafd7f2dc78c4176ceb3c829a17d3bbb81f1114d349bd5a589
+signed_off_sig: hmac-sha256-v3:705d1b9b:e7c229a2f4da8a2d17b47c03f5e549e7c7d277c5cbdcbf2844f7248b50c83081
 ---
 
 # "Ler o effort por chamada e guardar no banco"
@@ -98,7 +98,7 @@ B-1: C1, C2; B-2: C3, C4, C5, C7; B-3: C5, C6, C9; B-4: C8; B-5: C2, C4, C7 (tes
 ## Success Criteria
 
 ```bash
-eval_1() { cd "$(git rev-parse --show-toplevel)" && test -f tests/unit/effort-ingestao.spec.ts && npx vitest run tests/unit/effort-ingestao.spec.ts && npm run typecheck && flock /tmp/agent-observatory-e2e.lock npm test; }
+eval_1() { cd "$(git rev-parse --show-toplevel)" && test -f tests/unit/effort-ingestao.spec.ts && npx vitest run tests/unit/effort-ingestao.spec.ts && npm run typecheck && npm run build && flock /tmp/agent-observatory-e2e.lock npm test; }
 ```
 
 ## Validation Card
