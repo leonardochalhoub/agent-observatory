@@ -1,7 +1,7 @@
 ---
 id: T-20261215-finops-nomes-api-c2
 title: "FinOps API: nome legível por agente e projetos agrupados, sem mudar nenhum número"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S
