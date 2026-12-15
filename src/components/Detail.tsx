@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { marcaContexto, rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
-import type { AgentDetail, Decisao, TokensDoAgente } from "@/server/detail";
+import type { AgentDetail, Chamada, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
 import { useJson } from "./data";
-import { dolar, int, LABELS, NO_DATA } from "./format";
+import { dateTime, dolar, int, LABELS, NO_DATA } from "./format";
 import { Num } from "./Provenance";
 
 /** Abre o detalhe de um agente; `voltar` é o elemento que recebe o foco quando o painel fecha. */
@@ -46,6 +46,52 @@ const LINHAS_TOKENS = [
 
 // regra do dono: no máximo 30 linhas visíveis; o resto abre com "mais N"
 const LIMITE_DECISOES = 30;
+
+// no máximo 30 chamadas visíveis, como as decisões; o resto abre com "mais N"
+const LIMITE_CHAMADAS = 30;
+const custoChamada = (usd: number | null) => (usd === null ? NO_DATA : `≈ ${dolar(usd)}`);
+
+/** Chamadas do agente, em ordem de hora: hora, modelo, os quatro tokens, custo e a fonte (recolhida em "ver a fonte"). */
+function Chamadas({ chamadas }: { chamadas: Chamada[] }) {
+  const [todas, setTodas] = useState(false);
+  const visiveis = todas ? chamadas : chamadas.slice(0, LIMITE_CHAMADAS);
+  return (
+    <>
+      <ol>
+        {visiveis.map((c, i) => (
+          <li key={i} data-testid="detail-chamada">
+            <span>{dateTime(c.instante)}</span> · <span>{c.modelo ?? "sem modelo"}</span>
+            <br />
+            <span>
+              {LABELS.input}: <span data-col="input">{int(c.input)}</span>
+            </span>{" "}
+            <span>
+              {LABELS.output}: <span data-col="output">{int(c.output)}</span>
+            </span>{" "}
+            <span>
+              {LABELS.cache_write}: <span data-col="cache_write">{int(c.cacheWrite)}</span>
+            </span>{" "}
+            <span>
+              {LABELS.cache_read}: <span data-col="cache_read">{int(c.cacheRead)}</span>
+            </span>{" "}
+            <span>
+              {LABELS.usd}: <span data-col="usd">{custoChamada(c.usd)}</span>
+            </span>
+            <details>
+              <summary>ver a fonte</summary>
+              <code>{c.fonte}</code>
+            </details>
+          </li>
+        ))}
+      </ol>
+      {!todas && chamadas.length > LIMITE_CHAMADAS && (
+        <button type="button" data-testid="detail-chamadas-mais" onClick={() => setTodas(true)}>
+          mais {chamadas.length - LIMITE_CHAMADAS}
+        </button>
+      )}
+    </>
+  );
+}
 
 /** Decisões estruturais, em ordem de hora; cada linha mostra a fonte (arquivo e linha, ou o evento). */
 function Decisoes({ decisoes }: { decisoes: Decisao[] }) {
@@ -185,11 +231,7 @@ export function Detail({ run, agente, onClose }: { run: string; agente: string; 
                 </div>
               </dl>
               <h3>Chamadas</h3>
-              <ol>
-                {detail.chamadas.map((c, i) => (
-                  <li key={i}>{c.modelo ?? "sem modelo"}</li>
-                ))}
-              </ol>
+              <Chamadas chamadas={detail.chamadas} />
             </>,
           )}
         </>
