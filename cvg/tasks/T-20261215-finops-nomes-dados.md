@@ -35,11 +35,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T21:35:15Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-15T21:50:43Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:2364c19aad1121e434be68a5731f888a0b6431b6d27f74b5921e2d10fc639cf5
+accepted_tier: 1
+accepted_attempt_id: 5fb1ee39-fe4c-4284-b9fe-983212e1bc76
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2364c19aad1121e434be68a5731f888a0b6431b6d27f74b5921e2d10fc639cf5
+acceptance_record_digest: sha256:5907f9dad834f879b5fce57fca5be785cf4ea743ea671fadde4ca33bd473f35d
 ---
 
 # "FinOps API: nome legível por agente e projetos agrupados, sem mudar nenhum número"
