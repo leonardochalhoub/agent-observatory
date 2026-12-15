@@ -95,3 +95,22 @@ test("P8 pedido de fonte malformado é recusado", async ({ start }) => {
   for (const q of ["field=total&call=x", "field=duracao&step=z1", "field=duracao&step=m", "field=total&call=-1"])
     expect((await fetch(app.url(`/api/provenance?${q}`))).status, q).toBe(400);
 });
+
+test("P9 com handoff, a fonte do total traz só as execuções somadas nele", async ({ page, start }) => {
+  const app = await start();
+  await openRun(page, app, "tree-bot-a");
+  const num = page.getByTestId("spans-total").locator('[data-metric][data-field="total"]');
+  const total = (await (await fetch(app.url(`/api/runs/${app.runId("tree-bot-a")}/spans`))).json()).total.tokens.total;
+  const { refs } = await sources(page, app.dir, num);
+  let soma = 0;
+  const vistos = new Map<string, number>();
+  for (const r of refs) {
+    const m = JSON.parse(readFileSync(r.file, "utf8").split("\n")[r.line - 1]!).message;
+    const u = m.usage;
+    const t = u.input_tokens + u.output_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+    vistos.set(m.id, Math.max(t, vistos.get(m.id) ?? 0));
+  }
+  for (const t of vistos.values()) soma += t;
+  await expect(num).toHaveText(total.toLocaleString("pt-BR"));
+  expect(soma).toBe(total);
+});
