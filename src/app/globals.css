@@ -98,6 +98,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 }
 /* FinOps: filtros num cartão; períodos em grupo; De, Até e Projeto numa linha (1440) ou De e Até acima e Projeto embaixo (390) */
 .card { background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 16px; }
+.card + .card { margin-top: 16px; }
+section[data-testid^="finops-"] h2 { font-size: 14px; font-weight: 500; color: var(--color-muted); }
+section[data-testid^="finops-"] table { color: var(--color-body); }
 .filtros { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin: 8px 0; min-width: 0; }
 .periodos { display: flex; flex-wrap: wrap; gap: 4px; }
 /* uma linha só a 1440: os três campos dividem a largura e encolhem; o nome longo do projeto corta com reticências e não alarga o cartão */
@@ -118,8 +121,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
   /* no toque o card inteiro abre o cartão; a fonte de cada número está dentro dele */
   .node .num, .react-flow__node .num { pointer-events: none; }
 }
-.legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.legend span { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+.legend button { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px; }
 .legend button[aria-pressed="false"] { opacity: 0.5; text-decoration: line-through; }
+details > summary { min-height: 32px; display: flex; align-items: center; }
+@media (max-width: 900px) {
+  .legend button, details > summary { min-height: 44px; min-width: 44px; }
+}
 .chart-tip { padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
 .chart-tip .legend { flex-direction: column; gap: 2px; }
 

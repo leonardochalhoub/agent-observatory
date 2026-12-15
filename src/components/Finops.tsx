@@ -202,20 +202,22 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
   return (
     <div ref={box}>
       <h2>{title}</h2>
-      <ul className="legend">
-        {series.map(([f, color]) => (
-          <li key={f}>
-            <button type="button" aria-pressed={!off.includes(f)} onClick={() => setOff(off.includes(f) ? off.filter((x) => x !== f) : [...off, f])}>
-              <span style={{ background: color }} aria-hidden="true" /> {LABELS[f]}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div role="group" aria-label="Séries">
+        <ul className="legend">
+          {series.map(([f, color]) => (
+            <li key={f}>
+              <button type="button" aria-pressed={!off.includes(f)} onClick={() => setOff(off.includes(f) ? off.filter((x) => x !== f) : [...off, f])}>
+                <span style={{ background: color }} aria-hidden="true" /> {LABELS[f]}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
       {on.length === 0 ? (
         <p role="status">Nenhuma série ligada</p>
       ) : (
         <div style={{ cursor: "pointer" }}>
-          <ResponsiveContainer width="100%" height={220}>
+          <ResponsiveContainer width="100%" height={240}>
             {/* sem atraso de quadro no ponteiro: no clique, o tooltip já é o do ponto clicado */}
             <BarChart data={data} accessibilityLayer={false} throttledEvents={NO_THROTTLE} onClick={pick}>
               <CartesianGrid stroke="var(--border)" vertical={false} />
@@ -421,16 +423,16 @@ export function Finops() {
               </ul>
             </section>
           )}
-          <section>
+          <section className="card" data-testid="finops-grafico-usd">
             <Chart title="Equivalente em API (estimativa) por intervalo" rows={data.buckets} series={[["usd", "var(--chart-1)"]]} label={when} onDay={(d) => custom({ from: d, to: d })} />
             <Rows head="Quando" rows={data.buckets} fields={["usd"]} label={when} source={(k) => src({ bucket: k })} />
           </section>
-          <section>
+          <section className="card" data-testid="finops-grafico-tokens">
             <Chart title="Tokens por intervalo" rows={data.buckets} series={[...SERIES]} label={when} onDay={(d) => custom({ from: d, to: d })} />
             <Rows head="Quando" rows={data.buckets} fields={["input", "output", "cache_write", "cache_read"]} label={when} source={(k) => src({ bucket: k })} />
           </section>
           {tables.map(([title, head, rows, param, label]) => (
-            <section key={param}>
+            <section key={param} className="card" data-testid={`finops-tabela-${param}`}>
               <h2>{title}</h2>
               <Rows head={head} rows={rows} fields={["usd", "total"]} label={label} source={(k) => src({ [param]: k })} />
             </section>
