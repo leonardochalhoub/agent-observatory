@@ -192,9 +192,13 @@ function usage([input, output, w5, w1, read]: Use, extra: Obj = {}): Obj {
   };
 }
 
+// T5 effort: só estas chamadas trazem o campo `effort` no registro assistant; as demais ficam sem (sem dado)
+const EFFORT: Record<string, string> = { msg_solo_1: "low", msg_solo_2: "high" };
+
 function asst(c: Ctx, ts: string, id: string, model: string, u: Use | Obj, content?: Obj[], line = 0): Obj {
   return {
     ...base(c, "assistant", ts, `${id}-${line}`),
+    ...(EFFORT[id] ? { effort: EFFORT[id] } : {}),
     requestId: `req-${id}`,
     message: {
       id,
