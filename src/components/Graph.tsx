@@ -52,7 +52,7 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>) {
   const card = (n: (typeof nodes)[number]) => (
     <>
       <div>
-        <strong>{n.layer === 0 ? `Juiz · ${n.judgment?.judgeType ?? NONE}` : n.papel === "supervisor" ? "SUPERVISOR" : n.papel}</strong>
+        <strong>{n.layer === 0 ? `Juiz · ${n.judgment?.judgeType ?? NONE}` : n.id === tree.root && n.papel === "supervisor" ? "SUPERVISOR" : n.papel}</strong>
       </div>
       <div>{firstLine(fullName(n))}</div>
       <EspecialistaLinha node={n} />
@@ -94,6 +94,7 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>) {
     </>
   );
   // largura fixa, altura do conteúdo; o supervisor tem a borda mais forte (a dos demais é a normal)
+  // supervisor é a raiz da árvore: outro nó com o mesmo papel fica com a borda normal
   const flowNodes = nodes.map((n) => ({
     id: String(n.id),
     position: { x: n.x, y: n.y },
@@ -104,7 +105,7 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>) {
         </div>
       ),
     },
-    style: { width: CARD_W, padding: 4, lineHeight: 1.3, ...(n.papel === "supervisor" && { border: "2px solid var(--color-strong)" }) },
+    style: { width: CARD_W, padding: 4, lineHeight: 1.3, ...(n.id === tree.root && n.papel === "supervisor" && { border: "2px solid var(--color-strong)" }) },
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
   const external = new Map(nodes.map((n) => [n.id, n.externalId]));
@@ -195,6 +196,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
       </div>
       <div
         ref={box}
+        className="graph"
         data-testid="graph"
         style={height === null ? undefined : { height }}
         // o React Flow não expõe foco por nó: o evento sobe até aqui
