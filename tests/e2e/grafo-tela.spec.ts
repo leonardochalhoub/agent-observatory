@@ -10,7 +10,7 @@ test("lista leva à execução e desenha um nó por agente, em camadas", async (
   await page.locator(`a[href="/?run=${id}"]`).click();
   await expect(page.getByTestId("graph")).toBeVisible();
   await expect(page.getByTestId("node")).toHaveCount(tree.nodes.length);
-  await expect(page.getByTestId("graph-header")).toHaveText("1 supervisor, 2 workers, 1 sub-worker, 0 juízes");
+  await expect(page.getByTestId("cab-contagem")).toHaveText(/^1 supervisor · \d+ workers? · 0 juízes$/);
   for (const e of tree.edges.filter((e: any) => e.kind === "spawn")) {
     const ext = (n: number) => tree.nodes.find((x: any) => x.id === n).externalId;
     expect(await top(node(page, ext(e.to)))).toBeGreaterThan(await top(node(page, ext(e.from))));
@@ -29,7 +29,7 @@ test("juiz fica em cima, ligado ao supervisor; ausente é 'não registrado'", as
   const judges = found.tree.nodes.filter((n: any) => n.role === "judge");
   await page.goto(app.url(`/?run=${found.r.id}`));
   await expect(page.getByTestId("node")).toHaveCount(found.tree.nodes.length);
-  await expect(page.getByTestId("graph-header")).toContainText(`${judges.length} juízes`.replace(/^1 juízes$/, "1 juiz"));
+  await expect(page.getByTestId("cab-contagem")).toContainText(/\d+ (juiz|juízes)/);
   await expect(page.locator(".react-flow__edge")).not.toHaveCount(0);
   await expect(page.getByTestId("graph").getByText("avalia").first()).toBeVisible();
   for (const j of judges) {

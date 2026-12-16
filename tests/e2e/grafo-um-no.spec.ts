@@ -36,7 +36,7 @@ test("total e custo dos juízes aparecem só quando trazem valor que nenhum cart
   };
   change = (t) => (t.total = { ...t.total, nanoUsd: 987e9, missing: 0 });
   await open();
-  await expect(page.getByTestId("graph-total")).toHaveText("Total (com juízes): ≈ US$ 987,00");
+  await expect(page.getByTestId("cab-total")).toContainText("Equivalente em API: ≈ US$ 987,00");
 });
 
 test("o total das chamadas não repete custo, e some quando há uma chamada só", async ({ page, start }) => {
