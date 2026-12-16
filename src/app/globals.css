@@ -61,6 +61,18 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 .graph { border: 1px solid var(--border); border-radius: 6px; }
 .graph-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0; }
 .graph-bar p { margin: 0; }
+/* abaixo de 900 px a execução é uma lista em árvore e o grafo só aparece pelo botão; a partir daí, só o grafo */
+.graph-tree, .abrir-grafo { display: none; }
+.graph-tree ul { list-style: none; margin: 0; padding: 0; }
+.graph-tree li { padding: 4px 0; border-bottom: 1px solid var(--border); }
+@media (max-width: 899px) {
+  .graph-tree { display: block; }
+  .abrir-grafo { display: inline-block; min-height: 44px; margin: 4px 0; }
+  /* não usar display:none: o React Flow precisa medir os cartões. O * vence o visibility:visible que ele põe em cada nó */
+  .grafo-caixa.fechado { height: 0; overflow: hidden; }
+  .grafo-caixa.fechado, .grafo-caixa.fechado * { visibility: hidden !important; }
+  .grafo-caixa.fechado .graph-bar { display: none; }
+}
 /* nomes longos sem espaço quebram dentro do cartão do grafo; nada corta */
 .grafo-no { overflow-wrap: anywhere; }
 .rotulo-supervisor { text-transform: uppercase; }
