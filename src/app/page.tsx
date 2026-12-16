@@ -10,12 +10,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
     <main>
       <h1>{id !== null ? "Arquitetura da execução" : "Execuções"}</h1>
       <LiveStatus />
-      {id !== null ? (
-        <>
-          <p><a href="/">← Execuções</a></p>
-          <RunTabs run={id} />
-        </>
-      ) : <Runs />}
+      {id !== null ? <RunTabs run={id} /> : <Runs />}
     </main>
   );
 }

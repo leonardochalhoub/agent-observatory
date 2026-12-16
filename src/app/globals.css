@@ -42,6 +42,19 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 .view { min-width: 0; }
 .totals { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; min-height: 40px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+/* Execução: cartão do cabeçalho (título, projeto, tempo, contagem, total), voltar ghost e abas em grupo de botões com a atual marcada; texto longo quebra e nada passa da borda */
+.run-cabecalho { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.run-cabecalho > * { min-width: 0; }
+.cab-titulo { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.cab-linha { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
+.cab-linha > span { min-width: 0; overflow-wrap: anywhere; }
+.ghost { justify-self: start; display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--color-body); text-decoration: none; }
+.run-cabecalho .tabs { margin: 0; }
+.run-cabecalho .tabs [role="tab"] { min-height: 24px; background: var(--color-subtle); }
+.run-cabecalho .tabs [role="tab"][aria-selected="true"] { background: var(--color-canvas); font-weight: 600; }
+@media (max-width: 900px) {
+  .ghost, .run-cabecalho .tabs [role="tab"] { min-height: 44px; min-width: 44px; }
+}
 .graph { height: calc(100vh - 210px); min-height: 440px; border: 1px solid var(--border); border-radius: 6px; }
 .graph .react-flow__handle { opacity: 0; width: 1px; height: 1px; min-width: 0; min-height: 0; border: 0; }
 .link > path { fill: none; stroke: var(--muted); stroke-width: 2px; }
