@@ -23,7 +23,7 @@ async function cada(browser: Browser, app: any, fn: (page: Page, rotulo: string,
 }
 
 // blocos de cada tela cobertos por contraste (V7), foco (V8) e toque (V9); cada folha da F2 soma os seus
-const COBERTURA: Record<string, string[]> = { "Execuções": ['[data-testid="run-filtros"]', '[data-testid="run-list"]'], FinOps: ['[data-testid="finops-filtros"]', '[data-testid="finops-kpis"]', '[data-testid^="finops-grafico-"]', '[data-testid^="finops-tabela-"]'], "Ingestão": ['[data-testid="ingest-kpis"]', '[data-testid="ingest-problemas"]'] };
+const COBERTURA: Record<string, string[]> = { "execução": ['[data-testid="run-cabecalho"]'], "Execuções": ['[data-testid="run-filtros"]', '[data-testid="run-list"]'], FinOps: ['[data-testid="finops-filtros"]', '[data-testid="finops-kpis"]', '[data-testid^="finops-grafico-"]', '[data-testid^="finops-tabela-"]'], "Ingestão": ['[data-testid="ingest-kpis"]', '[data-testid="ingest-problemas"]'] };
 const CONTROLES = "button:not(.num), input, select, summary, a[href]";
 
 const luz = (c: string) => {
