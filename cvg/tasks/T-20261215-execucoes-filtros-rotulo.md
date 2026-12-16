@@ -33,11 +33,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-16T03:47:43Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-16T04:04:59Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:aca98fdc9111a6e5b28400c8f6dd4974aca91fd86b0e2ba7d0ff6f22bda61ec1
+accepted_tier: 1
+accepted_attempt_id: 07e3e315-e5fd-4665-805b-88b6826ce591
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:aca98fdc9111a6e5b28400c8f6dd4974aca91fd86b0e2ba7d0ff6f22bda61ec1
+acceptance_record_digest: sha256:721377c8f7ebf1b2a27fb0e528cae697b1dc2afd9c405df5c85e8d9ffc1b3ded
 ---
 
 # "Execuções: rótulo Buscar inteiro a 390 px"
