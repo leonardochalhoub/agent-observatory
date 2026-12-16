@@ -213,3 +213,11 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - Fixture não é dado real: número pequeno e 8 baldes escondiam o estouro de largura (415 px a 390) e o limite de 30. Teste de largura com mock de números enormes; meça o fixture pela API antes de escrever a expectativa.
 - Título novo com a palavra proibida (custo) quebrou o E-LABEL; a conferência por rótulo não puxou `totais.spec.ts`. Folha de tela leva `--sempre tests/e2e/totais.spec.ts`.
 - Loop em `factory/<slug>`, nunca em `task/<slug>`; heredoc com `<<'EOF'`; `pkill -f` casa com o próprio shell.
+
+## F3 (Execuções, cabeçalho da execução, FinOps; 2026-12-15/16)
+- Teste novo passa por `npm run typecheck` antes do bind: tipo errado no teste trava o loop (finops-nomes-api c1) e derruba o `next build`, o que aparece como "servidor saiu".
+- Eval de teste de integração que sobe o servidor precisa de `npm run build`.
+- Número novo na tela nasce como `Num` com fonte (E-PROV) e a conferência de folha de tela roda `procedencia.spec.ts`: o `conferencia.py` não o puxou e 3 vermelhos só apareceram no e2e final. Métrica de cabeçalho cobre a árvore (`tree.totalRuns`).
+- Eval de folha leva só os arquivos-alvo e a regressão curta: eval com 7 arquivos estourou o limite duro antes do aceite.
+- Confira que o cenário do teste existe na tela (a lista não aparece em `/?run=`).
+- Olhe os screenshots antes de reportar: o rótulo "Buscar" quebrado a 390 passou por todos os testes.
