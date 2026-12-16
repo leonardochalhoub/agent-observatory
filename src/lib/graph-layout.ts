@@ -3,12 +3,11 @@ export interface InputNode { id: number; role: string | null }
 export interface InputEdge { from: number; to: number; kind: string } // entrada: spawn, handoff ou participated
 export type LayoutEdge<E> = E | { from: number; to: number; kind: "evaluation"; judged: number };
 
-// todo cartão tem a mesma largura; a altura é a medida no DOM (Graph.tsx) e, antes da medida, a reservada
+// todo cartão tem a mesma largura; a altura é a medida no DOM (Graph.tsx) e, antes da medida, a padrão
 export const CARD_W = 232;
 const GAP_X = CARD_W + 16; // folga mínima de 16 px entre vizinhos na fileira
 const ROW_GAP = 24; // cada fileira começa 24 px abaixo do cartão mais alto da anterior
-// altura reservada por fileira: 244 px no pior cartão medido, mais uma linha de crescimento ao vivo. Enquanto os cartões couberem, uma linha nova não move nenhum nó; só cartão mais alto que isso refaz as posições
-const RESERVA_H = 300;
+const DEFAULT_H = 250; // altura antes da medida: cartão de worker com papel e especialista (244 px no pior caso medido, com folga)
 const PER_ROW = 6;
 const JUDGES_PER_ROW = 12; // com mais de 6 juízes
 const PAD = 16;
@@ -28,6 +27,11 @@ export function openView(positions: { layer: number; x: number; y: number }[], w
   const fit = Math.min((height - 2 * PAD) / (bottom - top), width / (rowWidth + 2 * PAD));
   const zoom = Math.min(1, Math.max(0.7, fit));
   return { x: width / 2 - (CARD_W / 2) * zoom, y: PAD - top * zoom, zoom };
+}
+
+export function sobrepoe(nodes: { id: number; x: number; y: number }[], heights: Map<number, number>): boolean {
+  const h = (id: number) => heights.get(id) ?? DEFAULT_H;
+  return nodes.some((a, i) => nodes.slice(i + 1).some((b) => Math.abs(a.x - b.x) < CARD_W && a.y < b.y + h(b.id) && b.y < a.y + h(a.id)));
 }
 
 // x é a borda esquerda do cartão; o supervisor fica em x=0, então a fileira inteira é centrada nele
@@ -85,7 +89,7 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(
     for (let start = 0; start < members.length; start += perRow) {
       const row = members.slice(start, start + perRow);
       row.forEach((n, i) => placed.push({ ...n, layer: l, x: (i - (row.length - 1) / 2) * GAP_X, y }));
-      y += Math.max(RESERVA_H, ...row.map((n) => heights?.get(n.id) ?? 0)) + ROW_GAP;
+      y += Math.max(...row.map((n) => heights?.get(n.id) ?? DEFAULT_H)) + ROW_GAP;
     }
   }
   return { nodes: placed, edges: [...kept, ...evaluations] };
