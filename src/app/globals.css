@@ -76,9 +76,14 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 /* nomes longos sem espaço quebram dentro do cartão do grafo; nada corta */
 .grafo-no { overflow-wrap: anywhere; }
 .rotulo-supervisor { text-transform: uppercase; }
-.graph .react-flow__handle { opacity: 0; width: 1px; height: 1px; min-width: 0; min-height: 0; border: 0; }
+.graph .react-flow__handle { opacity: 0; }
+.graph .react-flow__edge-path { stroke: var(--muted); }
+.graph .react-flow__arrowhead polyline { stroke-width: 0.5 !important; }
 /* os handles ficam dentro da caixa do nó (senão contam como texto cortado) */
 .graph .react-flow__handle-top, .graph .react-flow__handle-bottom { transform: translateX(-50%); }
+.graph .react-flow__handle-bottom { bottom: -1px; }
+/* a ida termina 2 px acima do cartão: a ponta não fica sob a borda */
+.graph .react-flow__handle-top { top: -3px; }
 /* borda normal; a do supervisor (2 px, strong) vem inline do Graph.tsx */
 .graph .react-flow__node { border: 1px solid var(--border); }
 .link > path { fill: none; stroke: var(--muted); stroke-width: 2px; }
@@ -198,10 +203,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .run-list { max-height: 30vh; }
   .detail { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: 70vh; border-left: 0; border-top: 2px solid var(--accent); }
 }
-/* a delegação continua cheia: a atividade é cor e pulso, nunca tracejado */
-.link.active > path:first-of-type { stroke: var(--good); animation: pulse 0.9s ease-in-out infinite alternate; }
-@keyframes pulse { to { stroke-width: 4px; } }
-@media (prefers-reduced-motion: reduce) { .link.active > path:first-of-type { animation: none; } }
 .quality { margin: 4px 0; }
 /* FinOps em cartões: quatro KPIs numa grade (uma coluna a 900 px ou menos); o número grande é o do cartão, tabular */
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 8px 0; }

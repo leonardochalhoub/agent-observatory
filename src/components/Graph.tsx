@@ -1,6 +1,6 @@
 "use client";
 import "@xyflow/react/dist/style.css";
-import { ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/react";
+import { BaseEdge, getBezierPath, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CARD_W, layoutGraph, openView, sobrepoe } from "@/lib/graph-layout";
 import { temperature } from "@/lib/temperature";
@@ -30,6 +30,25 @@ const tempLine = (n: { model: string | null; source: Source }) => {
     </div>
   );
 };
+// ponta em px fixos: não cresce com o traço grosso da aresta ativa
+const SETA = { type: MarkerType.ArrowClosed, width: 28, height: 28, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
+// retornos que chegam ao mesmo pai, cada um num ponto próprio
+const RETORNOS = [48, -48, 72, -72];
+
+// delegação: ida cheia (com o rótulo) e retorno tracejado, do topo do filho à base do pai, ao lado da ida
+function Criacao({ sourceX, sourceY, targetX, targetY, markerEnd, style, label, data }: EdgeProps) {
+  const dx = data!.dx as number;
+  const [ida, labelX, labelY] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition: Position.Bottom, targetPosition: Position.Top });
+  const [volta] = getBezierPath({ sourceX: targetX + dx, sourceY: targetY, targetX: sourceX + dx, targetY: sourceY + 2, sourcePosition: Position.Top, targetPosition: Position.Bottom });
+  return (
+    <>
+      <BaseEdge path={ida} markerEnd={markerEnd} style={style} label={label} labelX={labelX} labelY={labelY} />
+      <BaseEdge path={volta} markerEnd={markerEnd} style={{ strokeDasharray: "6 4" }} />
+    </>
+  );
+}
+const EDGE_TYPES = { criacao: Criacao };
+
 type Posicoes = Map<number, { x: number; y: number }>;
 const medido = (nodes: { id: number }[], heights: Map<number, number>) => nodes.every((n) => heights.get(n.id));
 // depois da primeira medição completa, o mesmo conjunto de nós fica onde está, salvo se passar a se sobrepor
@@ -120,12 +139,25 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
   const external = new Map(nodes.map((n) => [n.id, n.externalId]));
+  const running = new Set(nodes.filter((n) => n.status === "running").map((n) => n.id));
+  const retornos = new Map<number, number>();
+  const retorno = (pai: number) => {
+    const i = retornos.get(pai) ?? 0;
+    retornos.set(pai, i + 1);
+    return RETORNOS[i % RETORNOS.length]!;
+  };
   const flowEdges = edges.map((e, i) => ({
     id: String(i),
     source: String(e.from),
     target: String(e.to),
-    label: LABEL[e.kind as keyof typeof LABEL],
-    style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
+    ...(e.kind === "spawn" && { type: "criacao", data: { dx: retorno(e.from) } }),
+    // aresta ativa: traço mais grosso e texto, sem animação
+    label: LABEL[e.kind as keyof typeof LABEL] + (running.has(e.to) ? " · em andamento" : ""),
+    style: {
+      ...(e.kind !== "spawn" && { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" }),
+      ...(running.has(e.to) && { strokeWidth: 3 }),
+    },
+    markerEnd: SETA,
     domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
   }));
   // lista em árvore (tela estreita): juízes, depois a raiz e os filhos em pré-ordem; nó que ninguém delegou entra no nível 1
@@ -253,6 +285,8 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           <button type="button" onClick={open}>Ir ao supervisor</button>
         </div>
         <p className="muted">{ESTIMATIVA}</p>
+        {/* a legenda fica fora da caixa: nunca cobre um nó, e a altura da caixa já a desconta */}
+        <p className="muted" data-testid="graph-legend">Linha cheia: delegou. Linha tracejada: retorno ao criador, passagem de tarefa, participação ou avaliação.</p>
       </div>
       <div
         ref={box}
@@ -294,6 +328,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           panOnScroll
           nodesDraggable={false}
           nodesConnectable={false}
+          edgeTypes={EDGE_TYPES}
           nodes={flowNodes}
           edges={flowEdges}
         />
