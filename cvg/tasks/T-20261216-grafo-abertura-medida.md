@@ -32,11 +32,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-16T08:22:39Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-16T08:47:26Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:37d8d2f0b1a9b947c5bde906e6614031b563a994c20d15c28bd7f4ce8594e96a
+accepted_tier: 1
+accepted_attempt_id: 392cf142-1678-4c3b-8df5-4fad2539a86c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:37d8d2f0b1a9b947c5bde906e6614031b563a994c20d15c28bd7f4ce8594e96a
+acceptance_record_digest: sha256:84e086eb179fec573659456962f62bb64ce212f87b0f2559bb9ac9cd0faa97b1
 ---
 
 # "Grafo: a primeira medição reposiciona e enquadra; depois o ao vivo não move nós"
