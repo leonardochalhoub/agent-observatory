@@ -136,8 +136,10 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
 export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   const box = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance | null>(null);
-  // o enquadramento de abertura refaz uma vez, quando as alturas medidas chegam; a atualização ao vivo não reenquadra
-  const reabrir = useRef(false);
+  // instância do React Flow em estado: o onInit chega depois da montagem, então o enquadramento espera por ela
+  const [instancia, setInstancia] = useState<ReactFlowInstance | null>(null);
+  // a instância que já foi enquadrada: cada uma enquadra uma vez, com as alturas medidas; a atualização ao vivo não reenquadra
+  const enquadradaEm = useRef<ReactFlowInstance | null>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [heights, setHeights] = useState<Map<number, number>>(() => new Map());
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
@@ -172,12 +174,12 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     const frame = requestAnimationFrame(medir);
     return () => cancelAnimationFrame(frame);
   }, [graph]);
-  // a primeira medida muda as posições: o enquadramento de abertura é refeito uma vez, com elas
+  // o enquadramento de abertura acontece uma vez, com as alturas medidas; depois disso nada chama setViewport
   useEffect(() => {
-    if (!reabrir.current || !graph || !flow.current || !box.current || height === null || !medido(graph.nodes, heights)) return;
-    reabrir.current = false;
-    void flow.current.setViewport(openView(graph.nodes, box.current.clientWidth, box.current.clientHeight));
-  }, [graph, height]);
+    if (!instancia || enquadradaEm.current === instancia || !graph || !box.current || height === null || !medido(graph.nodes, heights)) return;
+    enquadradaEm.current = instancia;
+    void instancia.setViewport(openView(graph.nodes, box.current.clientWidth, box.current.clientHeight));
+  }, [instancia, graph, height, heights]);
   if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
   if (!tree || !graph) {
     const tentar = () => {
@@ -233,8 +235,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           key={run}
           onInit={(instance) => {
             flow.current = instance as unknown as ReactFlowInstance;
-            reabrir.current = true;
-            open();
+            setInstancia(flow.current);
           }}
           // nó novo ou remedido: as alturas acompanham
           onNodesChange={medir}
