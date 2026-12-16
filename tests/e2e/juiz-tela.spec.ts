@@ -12,7 +12,9 @@ test("nó do juiz mostra o julgamento; sem total repetido", async ({ page, start
   const j = judges.find((n: any) => n.judgment?.passes === 1);
   expect(found.tree.judges.agents).toBe(0); // sem chamadas: nada a somar, e nada inventado
   await page.goto(app.url(`/?run=${found.r.id}`));
-  const card = node(page, j.externalId);
+  const no = node(page, j.externalId);
+  await no.hover();
+  const card = page.getByTestId("agent-card");
   await expect(card).toContainText(`veredito: ${j.judgment.verdict}`);
   await expect(card).toContainText("passes: 1");
   await expect(card).toContainText(/início: \d{2}\/\d{2}/);
@@ -22,7 +24,9 @@ test("nó do juiz mostra o julgamento; sem total repetido", async ({ page, start
   await expect(page.getByTestId("graph-total")).toHaveCount(0);
   await expect(page.getByTestId("graph-judges")).toHaveCount(0);
   // o cartão do juiz, mais alto, não cobre o do supervisor
-  const a = (await card.boundingBox())!;
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Escape");
+  const a = (await no.boundingBox())!;
   const b = (await node(page, found.r.externalId).boundingBox())!;
   expect(a.y + a.height).toBeLessThan(b.y);
 });

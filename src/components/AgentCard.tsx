@@ -6,10 +6,11 @@ import { CARD_FIELDS, CODEX_ASSUMPTION, Fields } from "./Fields";
 import { especialistaRotulo } from "@/lib/papel";
 import { esforcoTexto } from "@/lib/esforco";
 import { temperature } from "@/lib/temperature";
-import { firstLine } from "./format";
+import { dateTime, duration, firstLine } from "./format";
 import { Num } from "./Provenance";
 
 const CARD = "agent-card";
+const NONE = "não registrado";
 const NODE = ".react-flow__node";
 // a janela da fonte faz parte do cartão: usá-la não o fecha
 const KEEP = `[data-testid="${CARD}"], [data-testid="provenance"]`;
@@ -103,7 +104,7 @@ export function useAgentCard(allowed: (id: string) => boolean) {
   };
 }
 
-type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; state: ReturnType<typeof useAgentCard> };
+type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; inferida: boolean; state: ReturnType<typeof useAgentCard> };
 
 /** Especialista: com valor, o número abre a fonte; sem valor, "não declarado" e nenhum botão. Usado no nó e no cartão. */
 export function EspecialistaLinha({ node }: { node: Pick<Node, "id" | "especialista" | "catalogo"> }) {
@@ -125,7 +126,7 @@ export const withSubtree = (n: { hasChildren: boolean; role: string | null }) =>
 /** Aviso do equivalente em API: a mesma frase do FinOps, usada na Arquitetura e no cartão. */
 export const ESTIMATIVA = "Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.";
 
-export function AgentCard({ node, subtreeRunning, state }: Props) {
+export function AgentCard({ node, subtreeRunning, inferida, state }: Props) {
   const withChildren = withSubtree(node);
   const temp = temperature(node.model, node.source);
   // nó do ledger da fábrica sem chamada nem início: a sessão ainda não rodou (não é zero, nem falta de dado)
@@ -151,6 +152,16 @@ export function AgentCard({ node, subtreeRunning, state }: Props) {
         <section data-testid="card-own" aria-labelledby="card-own-title">
           <h3 id="card-own-title">Só este agente</h3>
           <Fields metric={node.own} runs={[node.id]} fields={CARD_FIELDS} running={node.status === "running"} naoRodou={naoRodou(node.own)} />
+          <p>
+            contexto máximo:{" "}
+            {/* sem contexto não há chamada a apontar: texto puro, sem botão */}
+            {node.maxContext !== null ? (
+              <Num text={node.maxContext.toLocaleString("pt-BR")} src={{ field: "contexto", runs: String(node.id) }} field="contexto" />
+            ) : (
+              NONE
+            )}
+            {(node.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
+          </p>
         </section>
         {withChildren && (
           <section data-testid="card-subtree" aria-labelledby="card-subtree-title">
@@ -159,6 +170,16 @@ export function AgentCard({ node, subtreeRunning, state }: Props) {
           </section>
         )}
       </div>
+      {node.role === "judge" && (
+        <>
+          <p>veredito: {node.judgment?.verdict ?? NONE}</p>
+          <p>passes: {node.judgment?.passes ?? NONE}</p>
+          <p>tipo: {node.judgment?.judgeType ?? NONE}</p>
+          <p>início: {node.startedAt ? dateTime(node.startedAt) : NONE}</p>
+          <p>duração: {node.startedAt && node.endedAt ? duration(Date.parse(node.endedAt) - Date.parse(node.startedAt)) : NONE}</p>
+          {inferida && <p>ligação: inferida</p>}
+        </>
+      )}
       <p className="muted">{ESTIMATIVA}</p>
       {node.source === "codex" && <p className="muted">{CODEX_ASSUMPTION}</p>}
     </div>

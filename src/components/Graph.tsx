@@ -3,15 +3,14 @@ import "@xyflow/react/dist/style.css";
 import { BaseEdge, getBezierPath, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CARD_W, layoutGraph, openView, sobrepoe } from "@/lib/graph-layout";
-import { temperature } from "@/lib/temperature";
+import { esforcoTexto } from "@/lib/esforco";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import type { RunSummary, runTree } from "@/server/metrics";
-import type { Source } from "@/server/types";
-import { AgentCard, ESTIMATIVA, EspecialistaLinha, useAgentCard, withSubtree } from "./AgentCard";
+import { AgentCard, ESTIMATIVA, useAgentCard, withSubtree } from "./AgentCard";
 import type { Abrir } from "./Detail";
 import { Estado } from "./Estado";
 import { useBusca } from "./data";
-import { dateTime, duration, firstLine, usd } from "./format";
+import { firstLine, usd } from "./format";
 import { Num } from "./Provenance";
 import { openable } from "./Runs";
 import { Spans } from "./Spans";
@@ -19,17 +18,9 @@ import { Spans } from "./Spans";
 const NONE = "não registrado";
 const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
 const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
+// a face mostra o estado com ícone e texto: a cor não é o único canal
+const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `equivalente ${NONE}` : usd(m.nanoUsd, m.missing));
-// a temperatura vem da regra do provedor, não do ledger; a fonte fica no title e para o leitor de tela
-const tempLine = (n: { model: string | null; source: Source }) => {
-  const t = temperature(n.model, n.source);
-  return (
-    <div title={t.source ?? undefined}>
-      temperatura: {t.text}
-      {t.source && <span className="sr-only"> fonte da temperatura: {t.source}</span>}
-    </div>
-  );
-};
 // ponta em px fixos: não cresce com o traço grosso da aresta ativa
 const SETA = { type: MarkerType.ArrowClosed, width: 28, height: 28, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
 // retornos que chegam ao mesmo pai, cada um num ponto próprio
@@ -86,20 +77,8 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
         </strong>
       </div>
       <div>{firstLine(fullName(n))}</div>
-      <EspecialistaLinha node={n} />
-      <div>estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
-      <div>modelo: {n.model ?? NONE}</div>
-      {tempLine(n)}
-      <div>
-        contexto máximo:{" "}
-        {/* sem contexto não há chamada a apontar: texto puro, sem botão */}
-        {n.maxContext !== null ? (
-          <Num text={n.maxContext.toLocaleString("pt-BR")} src={{ field: "contexto", runs: String(n.id) }} field="contexto" />
-        ) : (
-          NONE
-        )}
-        {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
-      </div>
+      <div>{n.model ?? NONE} · {esforcoTexto(n.effort)}</div>
+      <div><span aria-hidden="true">{ICONE[n.status]}</span> estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
       {withSubtree(n) ? (
         <>
           {own(n, "próprio: ")}
@@ -112,16 +91,6 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
         own(n)
       )}
       {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
-      {n.layer === 0 && (
-        <>
-          <div>veredito: {n.judgment?.verdict ?? NONE}</div>
-          <div>passes: {n.judgment?.passes ?? NONE}</div>
-          <div>início: {n.startedAt ? dateTime(n.startedAt) : NONE}</div>
-          <div>duração: {n.startedAt && n.endedAt ? duration(Date.parse(n.endedAt) - Date.parse(n.startedAt)) : NONE}</div>
-          <div>tipo: {n.judgment?.judgeType ?? NONE}</div>
-          {tree.edges.some((e) => e.inferred && e.to === n.id) && <div>ligação: inferida</div>}
-        </>
-      )}
     </>
   );
   // largura fixa, altura do conteúdo; o supervisor tem a borda mais forte (a dos demais é a normal)
@@ -357,7 +326,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
       </div>
       </div>
       {!aberto && <Arvore arvore={grupos} />}
-      {carded &&<AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />}
+      {carded &&<AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} inferida={tree.edges.some((e) => e.inferred && e.to === carded.id)} state={agent} />}
       <Spans run={run} />
     </>
   );

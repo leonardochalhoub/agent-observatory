@@ -20,7 +20,6 @@ test("nó e cartão mostram o papel em negrito e o especialista com o catálogo 
   const leaf = node(page, "agent-tree-w1");
   await expect(leaf.locator("strong").first()).toHaveText("worker");
   await expect(leaf).not.toContainText("papel:");
-  await expect(leaf).toContainText("especialista: agentspec:python:code-reviewer (AgentSpec)");
   await leaf.hover();
   const card = page.getByTestId("agent-card");
   await expect(card.locator("strong").first()).toHaveText("worker");
@@ -34,7 +33,6 @@ test("sem especialista na API, o nó e o cartão dizem não declarado; o papel d
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   const boss = node(page, "tree-main");
   await expect(boss.locator("strong").first()).toHaveText(/^supervisor$/i);
-  await expect(boss).toContainText("especialista: não declarado");
   await boss.hover();
   const card = page.getByTestId("agent-card");
   await expect(card.locator("strong").first()).toHaveText(/^supervisor$/i);

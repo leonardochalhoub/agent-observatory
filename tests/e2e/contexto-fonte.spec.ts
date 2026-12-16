@@ -15,7 +15,8 @@ async function proof(page: Page, num: Locator) {
 test("C1 o contexto máximo do nó do grafo aponta a chamada", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "solo-main");
-  await proof(page, node(page, "solo-main").locator('[data-metric][data-field="contexto"]'));
+  await node(page, "solo-main").hover();
+  await proof(page, page.getByTestId("agent-card").locator('[data-metric][data-field="contexto"]'));
 });
 
 test("C2 o contexto máximo da aba Contexto aponta a chamada", async ({ page, start }) => {
@@ -43,6 +44,7 @@ test("C4 agente sem contexto não tem botão", async ({ page, start }) => {
     await route.fulfill({ json: tree });
   });
   await openRun(page, app, "solo-main");
-  await expect(node(page, "solo-main")).toContainText("contexto máximo:");
-  await expect(node(page, "solo-main").locator('[data-field="contexto"]')).toHaveCount(0);
+  await node(page, "solo-main").hover();
+  await expect(page.getByTestId("agent-card")).toContainText("contexto máximo:");
+  await expect(page.getByTestId("agent-card").locator('[data-field="contexto"]')).toHaveCount(0);
 });

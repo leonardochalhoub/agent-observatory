@@ -17,9 +17,9 @@ test("cartao-b: cada nó tem o próprio valor como métrica com fonte, e o hover
   await expect(page.getByTestId("provenance")).toContainText("Regra:");
   // o cartão do hover repete o valor: os dois ficam
   const card = page.getByTestId("agent-card");
-  await expectColumn(card.getByTestId("card-own"), SUB["agent-tree-w1"].own, "w1");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("provenance")).toBeHidden();
+  await expectColumn(card.getByTestId("card-own"), SUB["agent-tree-w1"].own, "w1");
   await page.mouse.move(0, 0);
 
   // foco num número de outro nó troca o cartão; Enter abre a fonte dele
