@@ -14,6 +14,7 @@ test("R1 a linha dos juízes diz Equivalente em API, sem a palavra proibida", as
   const id = app.runId("sup-main");
   await tree(page, id, (t) => (t.judges = { ...t.judges, agents: 1, nanoUsd: 7_770_000_000, missing: 0 }));
   await page.goto(app.url(`/?run=${id}`));
+  await expect(page.getByTestId("node").first()).toBeVisible();
   await expect(page.getByTestId("graph-judges")).toHaveCount(0);
 });
 

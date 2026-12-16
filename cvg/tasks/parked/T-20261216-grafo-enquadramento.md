@@ -1,7 +1,7 @@
 ---
 id: T-20261216-grafo-enquadramento
 title: "Grafo: sem cabeçalho repetido, controles numa barra própria e abertura sem cortar nó"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S
