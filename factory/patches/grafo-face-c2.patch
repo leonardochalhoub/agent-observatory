@@ -1,0 +1,350 @@
+diff --git a/src/app/globals.css b/src/app/globals.css
+index cda6731..35b743c 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -88,6 +88,9 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
+ .graph .react-flow__node { border: 1px solid var(--border); }
+ .link > path { fill: none; stroke: var(--muted); stroke-width: 2px; }
+ .link marker path { fill: var(--muted); }
++/* 18 px x o zoom mínimo de abertura (0,7) = 12,6 px na tela */
++.grafo-no { font-size: 18px; }
++.graph .react-flow__edge-text { font-size: 18px; }
+ .node { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; min-height: 200px; font-size: 13px; text-align: left; cursor: pointer; }
+ .node .name { font-weight: 600; max-height: 2.8em; overflow: hidden; }
+ .node .row { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 4px; }
+diff --git a/src/components/AgentCard.tsx b/src/components/AgentCard.tsx
+index e42a7ef..7aeee5d 100644
+--- a/src/components/AgentCard.tsx
++++ b/src/components/AgentCard.tsx
+@@ -6,7 +6,7 @@ import { CARD_FIELDS, CODEX_ASSUMPTION, Fields } from "./Fields";
+ import { especialistaRotulo } from "@/lib/papel";
+ import { esforcoTexto } from "@/lib/esforco";
+ import { temperature } from "@/lib/temperature";
+-import { firstLine } from "./format";
++import { dateTime, duration, firstLine } from "./format";
+ import { Num } from "./Provenance";
+ 
+ const CARD = "agent-card";
+@@ -103,7 +103,7 @@ export function useAgentCard(allowed: (id: string) => boolean) {
+   };
+ }
+ 
+-type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; state: ReturnType<typeof useAgentCard> };
++type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; inferida: boolean; state: ReturnType<typeof useAgentCard> };
+ 
+ /** Especialista: com valor, o número abre a fonte; sem valor, "não declarado" e nenhum botão. Usado no nó e no cartão. */
+ export function EspecialistaLinha({ node }: { node: Pick<Node, "id" | "especialista" | "catalogo"> }) {
+@@ -125,7 +125,7 @@ export const withSubtree = (n: { hasChildren: boolean; role: string | null }) =>
+ /** Aviso do equivalente em API: a mesma frase do FinOps, usada na Arquitetura e no cartão. */
+ export const ESTIMATIVA = "Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.";
+ 
+-export function AgentCard({ node, subtreeRunning, state }: Props) {
++export function AgentCard({ node, subtreeRunning, inferida, state }: Props) {
+   const withChildren = withSubtree(node);
+   const temp = temperature(node.model, node.source);
+   // nó do ledger da fábrica sem chamada nem início: a sessão ainda não rodou (não é zero, nem falta de dado)
+@@ -159,6 +159,27 @@ export function AgentCard({ node, subtreeRunning, state }: Props) {
+           </section>
+         )}
+       </div>
++      {/* depois das colunas: o Enter no nó leva o foco ao primeiro número delas, como antes */}
++      <p>
++        contexto máximo:{" "}
++        {/* sem contexto não há chamada a apontar: texto puro, sem botão */}
++        {node.maxContext !== null ? (
++          <Num text={node.maxContext.toLocaleString("pt-BR")} src={{ field: "contexto", runs: String(node.id) }} field="contexto" />
++        ) : (
++          "não registrado"
++        )}
++        {(node.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
++      </p>
++      {node.role === "judge" && (
++        <>
++          <p>veredito: {node.judgment?.verdict ?? "não registrado"}</p>
++          <p>passes: {node.judgment?.passes ?? "não registrado"}</p>
++          <p>tipo: {node.judgment?.judgeType ?? "não registrado"}</p>
++          <p>início: {node.startedAt ? dateTime(node.startedAt) : "não registrado"}</p>
++          <p>duração: {node.startedAt && node.endedAt ? duration(Date.parse(node.endedAt) - Date.parse(node.startedAt)) : "não registrado"}</p>
++          {inferida && <p>ligação: inferida</p>}
++        </>
++      )}
+       <p className="muted">{ESTIMATIVA}</p>
+       {node.source === "codex" && <p className="muted">{CODEX_ASSUMPTION}</p>}
+     </div>
+diff --git a/src/components/Graph.tsx b/src/components/Graph.tsx
+index f541fa4..5666945 100644
+--- a/src/components/Graph.tsx
++++ b/src/components/Graph.tsx
+@@ -3,15 +3,14 @@ import "@xyflow/react/dist/style.css";
+ import { BaseEdge, getBezierPath, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
+ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+ import { CARD_W, layoutGraph, openView, sobrepoe } from "@/lib/graph-layout";
+-import { temperature } from "@/lib/temperature";
++import { esforcoTexto } from "@/lib/esforco";
+ import { comHora, tituloDoNo } from "@/lib/titulo";
+ import type { RunSummary, runTree } from "@/server/metrics";
+-import type { Source } from "@/server/types";
+-import { AgentCard, ESTIMATIVA, EspecialistaLinha, useAgentCard, withSubtree } from "./AgentCard";
++import { AgentCard, ESTIMATIVA, useAgentCard, withSubtree } from "./AgentCard";
+ import type { Abrir } from "./Detail";
+ import { Estado } from "./Estado";
+ import { useBusca } from "./data";
+-import { dateTime, duration, firstLine, usd } from "./format";
++import { firstLine, usd } from "./format";
+ import { Num } from "./Provenance";
+ import { openable } from "./Runs";
+ import { Spans } from "./Spans";
+@@ -19,17 +18,8 @@ import { Spans } from "./Spans";
+ const NONE = "não registrado";
+ const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
+ const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
++const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
+ const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `equivalente ${NONE}` : usd(m.nanoUsd, m.missing));
+-// a temperatura vem da regra do provedor, não do ledger; a fonte fica no title e para o leitor de tela
+-const tempLine = (n: { model: string | null; source: Source }) => {
+-  const t = temperature(n.model, n.source);
+-  return (
+-    <div title={t.source ?? undefined}>
+-      temperatura: {t.text}
+-      {t.source && <span className="sr-only"> fonte da temperatura: {t.source}</span>}
+-    </div>
+-  );
+-};
+ // ponta em px fixos: não cresce com o traço grosso da aresta ativa
+ const SETA = { type: MarkerType.ArrowClosed, width: 28, height: 28, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
+ // retornos que chegam ao mesmo pai, cada um num ponto próprio
+@@ -59,14 +49,69 @@ function manter<N extends { id: number; x: number; y: number }>(nodes: N[], fixa
+ }
+ const mesmasAlturas = (a: Map<number, number>, b: Map<number, number>) => a.size === b.size && [...b].every(([id, h]) => a.get(id) === h);
+ 
++type Arv = ReturnType<typeof runTree>;
++type No = Arv["nodes"][number];
++type Item = No & { grupo: No[] | null; chave: string };
++
++// mais de 4 irmãos do mesmo papel (workers: mesmo criador; juízes: a fileira deles) viram um nó só, até ser expandido.
++// O id do grupo é negativo, para não colidir com o de um agente.
++function agrupar(tree: Arv, abertos: ReadonlySet<string>) {
++  const spawns = tree.edges.filter((e) => e.kind === "spawn");
++  const criador = new Map<number, number>();
++  for (const e of spawns) if (!criador.has(e.to)) criador.set(e.to, e.from);
++  const irmaos = new Map<string, No[]>();
++  for (const n of tree.nodes) {
++    const pai = n.role === "judge" ? "juizes" : criador.get(n.id);
++    if (pai === undefined || n.id === tree.root) continue;
++    const chave = `${pai}:${n.papel}`;
++    irmaos.set(chave, [...(irmaos.get(chave) ?? []), n]);
++  }
++  const fechados = [...irmaos].filter(([chave, m]) => m.length > 4 && !abertos.has(chave));
++  const grupoDe = new Map(fechados.flatMap(([, m]) => m.map((n) => [n.id, -m[0]!.id] as const)));
++  // some quem está num grupo e tudo o que ele delegou (um Set cresce enquanto é percorrido)
++  const ocultos = new Set(grupoDe.keys());
++  for (const id of ocultos) for (const e of spawns) if (e.from === id && e.to !== tree.root) ocultos.add(e.to);
++  const grupos: Item[] = fechados
++    .filter(([, m]) => m[0]!.role === "judge" || !ocultos.has(criador.get(m[0]!.id)!))
++    .map(([chave, m]) => ({ ...m[0]!, id: -m[0]!.id, externalId: `grupo-${m[0]!.externalId}`, status: m.some((n) => n.status === "running") ? "running" : m[0]!.status, grupo: m, chave }));
++  const items: Item[] = [...tree.nodes.filter((n) => !ocultos.has(n.id)).map((n) => ({ ...n, grupo: null, chave: "" })), ...grupos];
++  const presentes = new Set(items.map((n) => n.id));
++  const edges = new Map<string, Arv["edges"][number]>();
++  for (const e of tree.edges) {
++    const [from, to] = [grupoDe.get(e.from) ?? e.from, grupoDe.get(e.to) ?? e.to];
++    if (from !== to && presentes.has(from) && presentes.has(to)) edges.set(`${from}>${to}:${e.kind}`, { ...e, from, to });
++  }
++  return { items, edges: [...edges.values()] };
++}
++
++function resumo(membros: No[]) {
++  const comPreco = membros.filter((n) => n.own.nanoUsd !== null);
++  // membro sem preço conta como "sem dado", nunca como zero
++  const semDado = membros.reduce((s, n) => s + (n.own.nanoUsd === null ? Math.max(1, n.own.missing) : n.own.missing), 0);
++  const custo = usd(comPreco.length ? comPreco.reduce((s, n) => s + n.own.nanoUsd!, 0) : null, semDado);
++  if (membros[0]!.role !== "judge") {
++    // membro de grupo nunca é a raiz: além de sub-worker e executor, o que sobra é worker
++    const { papel } = membros[0]!;
++    return { titulo: `${membros.length} ${papel === "sub-worker" || papel === "executor" ? papel : "worker"}s`, custo };
++  }
++  const vereditos = new Map<string, number>();
++  for (const n of membros) {
++    const v = n.judgment?.verdict?.trim().split(/\s+/)[0] || "sem veredito";
++    vereditos.set(v, (vereditos.get(v) ?? 0) + 1);
++  }
++  const contagem = [...vereditos].sort((a, b) => b[1] - a[1]).map(([v, q]) => `${q} ${v}`);
++  return { titulo: [`${membros.length} juízes`, ...contagem].join(" · "), custo };
++}
++
+ // fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
+-function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, fixas: Posicoes | null) {
+-  const layout = layoutGraph(tree.root, tree.nodes, tree.edges, heights);
++function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, abertos: ReadonlySet<string>) {
++  const visiveis = agrupar(tree, abertos);
++  const layout = layoutGraph(tree.root, visiveis.items, visiveis.edges, heights);
+   const { edges } = layout;
+   const nodes = manter(layout.nodes, fixas, heights);
+   // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
+-  const titulos = comHora(nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.layer === 0 }), inicio: n.own.startedAt })));
+-  const fullName = (n: (typeof nodes)[number]) => titulos.get(n.id)!;
++  const titulos = comHora(tree.nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.role === "judge" }), inicio: n.own.startedAt })));
++  const fullName = (n: No) => titulos.get(n.id)!;
+   // o valor próprio é métrica com fonte no cartão
+   const own = (n: (typeof nodes)[number], label = "") => (
+     <div data-testid="node-own-usd">
+@@ -85,19 +130,9 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
+         </strong>
+       </div>
+       <div>{firstLine(fullName(n))}</div>
+-      <EspecialistaLinha node={n} />
+-      <div>estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
+-      <div>modelo: {n.model ?? NONE}</div>
+-      {tempLine(n)}
++      <div>{n.model ?? NONE} · {esforcoTexto(n.effort)}</div>
+       <div>
+-        contexto máximo:{" "}
+-        {/* sem contexto não há chamada a apontar: texto puro, sem botão */}
+-        {n.maxContext !== null ? (
+-          <Num text={n.maxContext.toLocaleString("pt-BR")} src={{ field: "contexto", runs: String(n.id) }} field="contexto" />
+-        ) : (
+-          NONE
+-        )}
+-        {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
++        <span aria-hidden="true">{ICONE[n.status]}</span> estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}
+       </div>
+       {withSubtree(n) ? (
+         <>
+@@ -111,30 +146,30 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
+         own(n)
+       )}
+       {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
+-      {n.layer === 0 && (
+-        <>
+-          <div>veredito: {n.judgment?.verdict ?? NONE}</div>
+-          <div>passes: {n.judgment?.passes ?? NONE}</div>
+-          <div>início: {n.startedAt ? dateTime(n.startedAt) : NONE}</div>
+-          <div>duração: {n.startedAt && n.endedAt ? duration(Date.parse(n.endedAt) - Date.parse(n.startedAt)) : NONE}</div>
+-          <div>tipo: {n.judgment?.judgeType ?? NONE}</div>
+-          {tree.edges.some((e) => e.inferred && e.to === n.id) && <div>ligação: inferida</div>}
+-        </>
+-      )}
+     </>
+   );
++  const face = (n: (typeof nodes)[number]) => {
++    if (!n.grupo)
++      return (
++        <div data-testid="node" className="grafo-no" data-external-id={n.externalId} data-status={n.status} title={fullName(n)}>
++          {card(n)}
++        </div>
++      );
++    const { titulo, custo } = resumo(n.grupo);
++    return (
++      <div data-testid="node-group" className="grafo-no">
++        <strong>{titulo}</strong>
++        <div>{custo}</div>
++        <div className="muted">Expandir</div>
++      </div>
++    );
++  };
+   // largura fixa, altura do conteúdo; o supervisor tem a borda mais forte (a dos demais é a normal)
+   // supervisor é a raiz da árvore: outro nó com o mesmo papel fica com a borda normal
+   const flowNodes = nodes.map((n) => ({
+     id: String(n.id),
+     position: { x: n.x, y: n.y },
+-    data: {
+-      label: (
+-        <div data-testid="node" className="grafo-no" data-external-id={n.externalId} data-status={n.status} title={fullName(n)}>
+-          {card(n)}
+-        </div>
+-      ),
+-    },
++    data: { label: face(n) },
+     style: { width: CARD_W, padding: 4, lineHeight: 1.3, ...(n.id === tree.root && n.papel === "supervisor" && { border: "2px solid var(--color-strong)" }) },
+   }));
+   // o tipo de ligação vai escrito e no traço: não depende de cor
+@@ -160,8 +195,9 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
+     markerEnd: SETA,
+     domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
+   }));
+-  // lista em árvore (tela estreita): juízes, depois a raiz e os filhos em pré-ordem; nó que ninguém delegou entra no nível 1
+-  const porId = new Map(nodes.map((n) => [n.id, n]));
++  // lista em árvore (tela estreita), com todos os agentes, sem grupos: juízes, depois a raiz e os filhos em pré-ordem; nó que ninguém delegou entra no nível 1
++  const todos = layoutGraph(tree.root, tree.nodes, tree.edges);
++  const porId = new Map(todos.nodes.map((n) => [n.id, n]));
+   const linhas: { id: number; externalId: string; titulo: string; estado: string; nivel: number }[] = [];
+   const vistos = new Set<number>();
+   const visitar = (id: number, nivel: number) => {
+@@ -169,11 +205,11 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
+     if (!n || vistos.has(id)) return;
+     vistos.add(id);
+     linhas.push({ id, externalId: n.externalId, titulo: firstLine(fullName(n)), estado: STATE[n.status] + (n.statusInferred ? " (inferido)" : ""), nivel });
+-    for (const e of edges) if (e.kind === "spawn" && e.from === id) visitar(e.to, nivel + 1);
++    for (const e of todos.edges) if (e.kind === "spawn" && e.from === id) visitar(e.to, nivel + 1);
+   };
+-  for (const n of nodes) if (n.layer === 0) visitar(n.id, 0);
++  for (const n of todos.nodes) if (n.layer === 0) visitar(n.id, 0);
+   visitar(tree.root, 0);
+-  for (const n of nodes) visitar(n.id, 1);
++  for (const n of todos.nodes) visitar(n.id, 1);
+   return { nodes, flowNodes, flowEdges, linhas };
+ }
+ 
+@@ -220,11 +256,15 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
+   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
+   const tree = arvore.data;
+   const fixas = useRef<Posicoes | null>(null);
+-  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current) : null), [tree, heights]);
++  // grupos expandidos, por execução: a atualização ao vivo não os recolhe
++  const [expandidos, setExpandidos] = useState<Record<string, ReadonlySet<string>>>({});
++  const abertos = expandidos[run];
++  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current, abertos ?? new Set()) : null), [tree, heights, abertos]);
+   useEffect(() => {
+     if (graph && medido(graph.nodes, heights)) fixas.current = new Map(graph.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
+   }, [graph]);
+-  const agent = useAgentCard(() => true);
++  // o grupo (id negativo) não abre cartão nem detalhe: só expande
++  const agent = useAgentCard((id) => Number(id) > 0);
+   // só vale na tela estreita (CSS): a execução em que o botão abriu o grafo
+   const [abertoEm, setAbertoEm] = useState<string | null>(null);
+   const aberto = abertoEm === run;
+@@ -267,6 +307,11 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
+   const open = () => {
+     void flow.current?.setViewport(openView(nodes, box.current!.clientWidth, box.current!.clientHeight, heights));
+   };
++  const expandir = (id: string) => {
++    const chave = nodes.find((n) => String(n.id) === id)?.chave;
++    if (chave) setExpandidos((prev) => ({ ...prev, [run]: new Set(prev[run]).add(chave) }));
++    return !!chave;
++  };
+   const carded = nodes.find((n) => String(n.id) === agent.id);
+ 
+   return (
+@@ -300,10 +345,13 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
+           if (!vemDoDetalhe) agent.focus(e);
+         }}
+         onKeyDown={(e) => {
+-          agent.key(e);
+-          // Enter ou espaço no próprio nó abre o detalhe; um número dentro do nó é outro gesto
++          // Enter ou espaço no próprio nó; um número dentro do nó é outro gesto
+           const no = e.target as HTMLElement;
+-          if ((e.key === "Enter" || e.key === " ") && no.matches(".react-flow__node")) abrir(no.dataset.id!, no, true);
++          const noNo = (e.key === "Enter" || e.key === " ") && no.matches(".react-flow__node");
++          // no grupo só expande
++          if (noNo && expandir(no.dataset.id!)) return e.preventDefault();
++          agent.key(e);
++          if (noNo) abrir(no.dataset.id!, no, true);
+         }}
+       >
+         <ReactFlow
+@@ -316,6 +364,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
+           onNodesChange={medir}
+           onNodeMouseEnter={(_, node) => agent.show(node.id)}
+           onNodeClick={(event, node) => {
++            if (expandir(node.id)) return;
+             agent.show(node.id);
+             // no toque o cartão abre neste mesmo gesto: focar ou rolar o painel o fecharia
+             const toque = (event.nativeEvent as PointerEvent).pointerType === "touch";
+@@ -335,7 +384,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
+       </div>
+       </div>
+       {!aberto && <Arvore linhas={linhas} />}
+-      {carded &&<AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />}
++      {carded && <AgentCard node={carded} subtreeRunning={tree.nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} inferida={tree.edges.some((e) => e.inferred && e.to === carded.id)} state={agent} />}
+       <Spans run={run} />
+     </>
+   );

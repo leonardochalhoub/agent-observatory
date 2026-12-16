@@ -237,3 +237,9 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - Folha que muda o que aparece numa largura migra os e2e daquela largura (openRun abre o grafo abaixo de 900 px).
 - E-ARCH: três ciclos pararam na forma da ponta. Com ROW_GAP maior e dx próprio por retorno, faltou só a razão (1,42 contra 1,5) em um par: parta de grafo-arestas-d-parcial.patch.
 - Worktree do loop parado tem código não commitado: salve o diff antes de removê-lo.
+
+## F4c (setas, face enxuta, árvore a 390; 2026-12-16)
+- Folha que muda a face ou agrupa nós: antes de assinar, rode o e2e do grafo inteiro contra um protótipo e migre TODOS os testes da forma antiga (face, "nunca agrupado", contagem de nós, vista estreita). Achar por grep deixou testes para trás em três ciclos.
+- Ponta de seta: `getSmoothStepPath` deixa o trecho final reto e a ponta igual em todas as arestas; bezier em leque falha a forma. Ponta 28 px (24 falha no escuro). Cada retorno precisa de um ponto próprio no pai.
+- Grupo expandido precisa reenquadrar; com a fonte de 18 px a fileira de sub-workers sai da caixa a 1280x720.
+- Relógio: reinício do app conta no teto da folha.
