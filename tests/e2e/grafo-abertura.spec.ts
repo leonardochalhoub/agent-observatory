@@ -27,7 +27,7 @@ const boxes = async (page: Page, prefix: string) => Promise.all((await page.loca
 const within = (g: any, b: any) => b.x >= g.x && b.y >= g.y && b.x + b.width <= g.x + g.width && b.y + b.height <= g.y + g.height;
 
 for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
-  test(`${w}x${h}: abre no supervisor vendo juízes e workers; detalhe no hover e foco; botões`, async ({ page, start }) => {
+  test(`${w}x${h}: abre no supervisor vendo juízes e workers; juiz completo na face; botões`, async ({ page, start }) => {
     await page.setViewportSize({ width: w, height: h });
     const app = await start();
     await crowd(page);
@@ -61,46 +61,13 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
     await expect(node(page, "x9000")).toContainText("avaliador sem modelo registrado");
     await expect(node(page, "x9001").getByText("judge", { exact: true })).toHaveCount(0);
 
-    const detail = page.getByTestId("judge-detail");
-    await expect(detail).toHaveCount(0);
-    const target = page.locator(".react-flow__node", { has: page.locator('[data-external-id="x9077"]') });
-    await target.hover();
-    await expect(detail).toBeVisible();
+    // sem modo compacto: o juiz mostra tudo na própria face
+    await expect(page.getByTestId("judge-detail")).toHaveCount(0);
     for (const text of ["avaliador gpt-teste", "veredito: REFUTED", "passes:", "início:", "duração:", "tipo:", "temperatura:", "contexto máximo:", "modelo: gpt-teste"])
-      await expect(detail).toContainText(text);
-    await page.mouse.move(0, 0);
-    await expect(detail).toHaveCount(0);
-    await target.focus();
-    await expect(detail).toContainText("veredito: REFUTED");
-    // o mouse parado num worker não esconde o detalhe do juiz focado
-    await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
-    await target.focus();
-    await page.locator(".react-flow__node", { has: page.locator('[data-external-id="tree-main"]') }).hover();
-    await expect(detail).toContainText("veredito: REFUTED");
-    await page.mouse.move(0, 0);
-    // o painel não captura o mouse: cobrindo um juiz, não derruba o próprio hover
-    await target.hover();
-    const panel = (await detail.boundingBox())!;
-    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('[data-testid="judge-detail"]'), [panel.x + panel.width / 2, panel.y + panel.height / 2])).toBe(false);
-    await page.mouse.move(0, 0);
-    // vale o último gesto: mouse parado num juiz, teclado noutro
-    await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
-    const other = page.locator(".react-flow__node", { has: page.locator('[data-external-id="x9076"]') });
-    await target.hover();
-    await expect(detail).toContainText("gpt-teste");
-    const unnamed = page.locator(".react-flow__node", { has: page.locator('[data-external-id="x9000"]') });
-    await unnamed.focus();
-    await expect(detail).toContainText("sem modelo registrado");
-    await other.hover();
-    await expect(detail).toContainText("avaliador gpt-teste");
-    await page.mouse.move(0, 0);
-    await expect(detail).toContainText("sem modelo registrado");
+      await expect(node(page, "x9001")).toContainText(text);
     // o tooltip guarda o nome inteiro
     await expect(node(page, "x5000")).toHaveAttribute("title", "tarefa 0\nsegunda linha");
     await expect(node(page, "x9001")).toHaveAttribute("title", /^avaliador gpt-teste( · \d\d:\d\d:\d\d( \(\d+\))?)?$/);
-    await unnamed.blur();
-    await expect(detail).toHaveCount(0);
-
     await page.getByRole("button", { name: "Centralizar tudo", exact: true }).click();
     await expect.poll(async () => {
       const at = await box(graph as any);
