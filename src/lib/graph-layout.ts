@@ -3,11 +3,12 @@ export interface InputNode { id: number; role: string | null }
 export interface InputEdge { from: number; to: number; kind: string } // entrada: spawn, handoff ou participated
 export type LayoutEdge<E> = E | { from: number; to: number; kind: "evaluation"; judged: number };
 
-// todo cartão tem a mesma largura; a altura é a medida no DOM (Graph.tsx) e, antes da medida, a padrão
+// todo cartão tem a mesma largura; a altura é a medida no DOM (Graph.tsx) e, antes da medida, a reservada
 export const CARD_W = 232;
 const GAP_X = CARD_W + 16; // folga mínima de 16 px entre vizinhos na fileira
 const ROW_GAP = 24; // cada fileira começa 24 px abaixo do cartão mais alto da anterior
-const DEFAULT_H = 250; // altura antes da medida: cartão de worker com papel e especialista (244 px no pior caso medido, com folga)
+// altura reservada por fileira: 244 px no pior cartão medido, mais uma linha de crescimento ao vivo. Enquanto os cartões couberem, uma linha nova não move nenhum nó; só cartão mais alto que isso refaz as posições
+const RESERVA_H = 300;
 const PER_ROW = 6;
 const JUDGES_PER_ROW = 12; // com mais de 6 juízes
 const PAD = 16;
@@ -84,7 +85,7 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(
     for (let start = 0; start < members.length; start += perRow) {
       const row = members.slice(start, start + perRow);
       row.forEach((n, i) => placed.push({ ...n, layer: l, x: (i - (row.length - 1) / 2) * GAP_X, y }));
-      y += Math.max(...row.map((n) => heights?.get(n.id) ?? DEFAULT_H)) + ROW_GAP;
+      y += Math.max(RESERVA_H, ...row.map((n) => heights?.get(n.id) ?? 0)) + ROW_GAP;
     }
   }
   return { nodes: placed, edges: [...kept, ...evaluations] };

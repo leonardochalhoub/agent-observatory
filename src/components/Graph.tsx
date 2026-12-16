@@ -52,7 +52,10 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>) {
   const card = (n: (typeof nodes)[number]) => (
     <>
       <div>
-        <strong>{n.layer === 0 ? `Juiz · ${n.judgment?.judgeType ?? NONE}` : n.id === tree.root && n.papel === "supervisor" ? "SUPERVISOR" : n.papel}</strong>
+        {/* o papel é o texto original; o supervisor sai em maiúsculas só pelo CSS */}
+        <strong className={n.id === tree.root && n.papel === "supervisor" ? "rotulo-supervisor" : undefined}>
+          {n.layer === 0 ? `Juiz · ${n.judgment?.judgeType ?? NONE}` : n.papel}
+        </strong>
       </div>
       <div>{firstLine(fullName(n))}</div>
       <EspecialistaLinha node={n} />
