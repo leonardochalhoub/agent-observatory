@@ -3,21 +3,15 @@ export interface InputNode { id: number; role: string | null }
 export interface InputEdge { from: number; to: number; kind: string } // entrada: spawn, handoff ou participated
 export type LayoutEdge<E> = E | { from: number; to: number; kind: "evaluation"; judged: number };
 
-const GAP_X = 200;
+// todo cartão tem a mesma largura; a altura é a medida no DOM (Graph.tsx) e, antes da medida, a padrão
+export const CARD_W = 232;
+const GAP_X = CARD_W + 16; // folga mínima de 16 px entre vizinhos na fileira
+const ROW_GAP = 24; // cada fileira começa 24 px abaixo do cartão mais alto da anterior
+const DEFAULT_H = 250; // altura antes da medida: cartão de worker com papel e especialista (244 px no pior caso medido, com folga)
 const PER_ROW = 6;
-// avanço depois de cada fileira: o cartão de juiz é o mais alto
-const JUDGE_ROW = 340;
-const ROW = 260;
-const CARD_W = 150;
+const JUDGES_PER_ROW = 12; // com mais de 6 juízes
 const PAD = 16;
-// altura do cartão de worker com papel e especialista (244 px no pior caso medido, com folga): sem isso a fileira de baixo
-// fica encostada na borda da caixa de 70vh e um hover nela rola a página
 const BOTTOM = 250;
-// com muitos juízes: cartão mais estreito e baixo, mais colunas e menos fileiras
-export const COMPACT_W = 112;
-const COMPACT_GAP_X = 120;
-const COMPACT_ROW = 70;
-const COMPACT_LAST_ROW = 90;
 
 // Enquadramento de abertura: da fileira de juízes mais próxima à primeira de workers, sem encolher abaixo do legível,
 // no topo e com o supervisor (x=0) no centro.
@@ -35,7 +29,13 @@ export function openView(positions: { layer: number; x: number; y: number }[], w
   return { x: width / 2 - (CARD_W / 2) * zoom, y: PAD - top * zoom, zoom };
 }
 
-export function layoutGraph<N extends InputNode, E extends InputEdge>(root: number, nodes: N[], edges: E[]): { nodes: (N & { layer: number; x: number; y: number })[]; edges: LayoutEdge<E>[]; compact: boolean } {
+// x é a borda esquerda do cartão; o supervisor fica em x=0, então a fileira inteira é centrada nele
+export function layoutGraph<N extends InputNode, E extends InputEdge>(
+  root: number,
+  nodes: N[],
+  edges: E[],
+  heights?: Map<number, number>,
+): { nodes: (N & { layer: number; x: number; y: number })[]; edges: LayoutEdge<E>[] } {
   const judges = new Set(nodes.filter((n) => n.role === "judge").map((n) => n.id));
   const agents = new Set(nodes.filter((n) => !judges.has(n.id)).map((n) => n.id));
   const kept = edges.filter((e) => !judges.has(e.from) && !judges.has(e.to));
@@ -78,19 +78,14 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(root: numb
   }
   let y = 0;
   const placed: (N & { layer: number; x: number; y: number })[] = [];
-  const compact = (layers.get(0)?.length ?? 0) > 6;
+  const judgeCount = layers.get(0)?.length ?? 0;
   for (const [l, members] of [...layers].sort(([a], [b]) => a - b)) {
-    const small = compact && l === 0;
-    const perRow = small ? 2 * PER_ROW : PER_ROW;
-    const gap = small ? COMPACT_GAP_X : GAP_X;
-    // cartão estreito: desloca para o centro da fileira cair no centro do supervisor
-    const shift = small ? (CARD_W - COMPACT_W) / 2 : 0;
+    const perRow = l === 0 && judgeCount > PER_ROW ? JUDGES_PER_ROW : PER_ROW;
     for (let start = 0; start < members.length; start += perRow) {
       const row = members.slice(start, start + perRow);
-      row.forEach((n, i) => placed.push({ ...n, layer: l, x: (i - (row.length - 1) / 2) * gap + shift, y }));
-      const last = start + perRow >= members.length;
-      y += small ? (last ? COMPACT_LAST_ROW : COMPACT_ROW) : l === 0 ? JUDGE_ROW : ROW;
+      row.forEach((n, i) => placed.push({ ...n, layer: l, x: (i - (row.length - 1) / 2) * GAP_X, y }));
+      y += Math.max(...row.map((n) => heights?.get(n.id) ?? DEFAULT_H)) + ROW_GAP;
     }
   }
-  return { nodes: placed, edges: [...kept, ...evaluations], compact };
+  return { nodes: placed, edges: [...kept, ...evaluations] };
 }

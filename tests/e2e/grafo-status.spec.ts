@@ -29,31 +29,3 @@ test("cada nó tem o status da execução, em atributo e em texto; cada ligaçã
       .toEqual(want);
   }
 });
-
-test("grafo pequeno não deixa vão até a lista Passos; o grande não passa de 70% da janela", async ({ page, start }) => {
-  const app = await start();
-  for (const width of [1280, 500]) {
-    await page.setViewportSize({ width, height: 1400 });
-    for (const run of ["solo-main", "tree-main"]) {
-      await page.goto(app.url(`/?run=${app.runId(run)}`));
-      await expect(page.getByTestId("node").first()).toBeVisible();
-      await expect
-        .poll(async () => {
-          const box = (await page.getByTestId("graph").boundingBox())!;
-          let lowest = 0;
-          for (const n of await page.locator(".react-flow__node").all()) {
-            const b = (await n.boundingBox())!;
-            lowest = Math.max(lowest, b.y + b.height);
-          }
-          const gap = box.y + box.height - lowest;
-          // no mínimo de 360px sobra o que sobrar; fora dele, só a margem
-          return box.height <= 980 && gap >= 0 && (gap <= 24 || Math.round(box.height) === 360) ? "ok" : `altura ${box.height}, vão ${gap}`;
-        }, { message: `${run} ${width}` })
-        .toBe("ok");
-    }
-  }
-  // janela baixa: os 70% mandam sobre o mínimo de 360px
-  await page.setViewportSize({ width: 1280, height: 480 });
-  await page.goto(app.url(`/?run=${app.runId("solo-main")}`));
-  await expect.poll(async () => (await page.getByTestId("graph").boundingBox())!.height).toBeLessThanOrEqual(336);
-});

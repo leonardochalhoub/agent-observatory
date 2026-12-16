@@ -1,8 +1,8 @@
 "use client";
 import "@xyflow/react/dist/style.css";
 import { Panel, ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { COMPACT_W, layoutGraph, openView } from "@/lib/graph-layout";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CARD_W, layoutGraph, openView } from "@/lib/graph-layout";
 import { cabecalho } from "@/lib/papel";
 import { temperature } from "@/lib/temperature";
 import { comHora, tituloDoNo } from "@/lib/titulo";
@@ -31,30 +31,30 @@ const tempLine = (n: { model: string | null; source: Source }) => {
     </div>
   );
 };
+const mesmasAlturas = (a: Map<number, number>, b: Map<number, number>) => a.size === b.size && [...b].every(([id, h]) => a.get(id) === h);
 
-// fora do componente e memorizado por árvore: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
-function build(tree: ReturnType<typeof runTree>) {
-  const { nodes, edges, compact } = layoutGraph(tree.root, tree.nodes, tree.edges);
+// fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
+function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>) {
+  const { nodes, edges } = layoutGraph(tree.root, tree.nodes, tree.edges, heights);
   const judges = nodes.filter((n) => n.layer === 0).length;
   // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
   const titulos = comHora(nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.layer === 0 }), inicio: n.own.startedAt })));
   const fullName = (n: (typeof nodes)[number]) => titulos.get(n.id)!;
-  // na face do nó o valor próprio é métrica com fonte; no judge-detail e no sr-only fica texto puro, sem botão
-  const own = (n: (typeof nodes)[number], face: boolean, label = "") =>
-    face ? (
-      <div data-testid="node-own-usd">
-        {label}
-        <Num text={usd(n.own.nanoUsd, n.own.missing)} src={{ field: "usd", runs: String(n.id) }} field="usd" />
-        {/* sem preço o número é "sem dado" (o cartão do agente segue assim); o rótulo do equivalente vai junto */}
-        {n.own.nanoUsd === null && ` · ${cost(n.own)}`}
-      </div>
-    ) : (
-      <div>{label}{cost(n.own)}</div>
-    );
-  const card = (n: (typeof nodes)[number], face = false) => (
+  // o valor próprio é métrica com fonte no cartão
+  const own = (n: (typeof nodes)[number], label = "") => (
+    <div data-testid="node-own-usd">
+      {label}
+      <Num text={usd(n.own.nanoUsd, n.own.missing)} src={{ field: "usd", runs: String(n.id) }} field="usd" />
+      {/* sem preço o número é "sem dado" (o cartão do agente segue assim); o rótulo do equivalente vai junto */}
+      {n.own.nanoUsd === null && ` · ${cost(n.own)}`}
+    </div>
+  );
+  const card = (n: (typeof nodes)[number]) => (
     <>
-      <div><strong>{n.papel}</strong></div>
-      <div className="one-line">{firstLine(fullName(n))}</div>
+      <div>
+        <strong>{n.layer === 0 ? `Juiz · ${n.judgment?.judgeType ?? NONE}` : n.id === tree.root && n.papel === "supervisor" ? "SUPERVISOR" : n.papel}</strong>
+      </div>
+      <div>{firstLine(fullName(n))}</div>
       <EspecialistaLinha node={n} />
       <div>estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
       <div>modelo: {n.model ?? NONE}</div>
@@ -62,27 +62,23 @@ function build(tree: ReturnType<typeof runTree>) {
       <div>
         contexto máximo:{" "}
         {/* sem contexto não há chamada a apontar: texto puro, sem botão */}
-        {face && n.maxContext !== null ? (
+        {n.maxContext !== null ? (
           <Num text={n.maxContext.toLocaleString("pt-BR")} src={{ field: "contexto", runs: String(n.id) }} field="contexto" />
         ) : (
-          n.maxContext?.toLocaleString("pt-BR") ?? NONE
+          NONE
         )}
         {(n.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
       </div>
       {withSubtree(n) ? (
         <>
-          {own(n, face, "próprio: ")}
-          {face ? (
-            <div data-testid="node-subtree-usd">
-              com os filhos: <Num text={usd(n.subtree.nanoUsd, n.subtree.missing)} src={{ field: "usd", runs: n.subtreeRuns.join(",") }} field="usd" />
-              {n.subtree.nanoUsd === null && ` · ${cost(n.subtree)}`}
-            </div>
-          ) : (
-            <div>com os filhos: {cost(n.subtree)}</div>
-          )}
+          {own(n, "próprio: ")}
+          <div data-testid="node-subtree-usd">
+            com os filhos: <Num text={usd(n.subtree.nanoUsd, n.subtree.missing)} src={{ field: "usd", runs: n.subtreeRuns.join(",") }} field="usd" />
+            {n.subtree.nanoUsd === null && ` · ${cost(n.subtree)}`}
+          </div>
         </>
       ) : (
-        own(n, face)
+        own(n)
       )}
       {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
       {n.layer === 0 && (
@@ -97,30 +93,19 @@ function build(tree: ReturnType<typeof runTree>) {
       )}
     </>
   );
+  // largura fixa, altura do conteúdo; o supervisor tem a borda mais forte (a dos demais é a normal)
+  // supervisor é a raiz da árvore: outro nó com o mesmo papel fica com a borda normal
   const flowNodes = nodes.map((n) => ({
     id: String(n.id),
     position: { x: n.x, y: n.y },
     data: {
       label: (
-        <div data-testid="node" data-external-id={n.externalId} data-status={n.status} title={fullName(n)}>
-          {compact && n.layer === 0 ? (
-            <>
-              <div aria-hidden="true">
-                <strong>juiz</strong>
-                {n.judgment?.verdict && <div className="one-line">{n.judgment.verdict}</div>}
-                <div className="one-line">{firstLine(fullName(n))}</div>
-              </div>
-              {/* o texto completo fica para o leitor de tela */}
-              <div className="sr-only">{card(n)}</div>
-            </>
-          ) : (
-            card(n, true)
-          )}
+        <div data-testid="node" className="grafo-no" data-external-id={n.externalId} data-status={n.status} title={fullName(n)}>
+          {card(n)}
         </div>
       ),
     },
-    // papel e especialista deixam o cartão mais alto (a fileira de baixo está a ROW = 260 px): margem e entrelinha mais justas
-    style: { padding: 4, lineHeight: 1.3, ...(compact && n.layer === 0 && { width: COMPACT_W }) },
+    style: { width: CARD_W, padding: 4, lineHeight: 1.3, ...(n.id === tree.root && n.papel === "supervisor" && { border: "2px solid var(--color-strong)" }) },
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
   const external = new Map(nodes.map((n) => [n.id, n.externalId]));
@@ -132,39 +117,50 @@ function build(tree: ReturnType<typeof runTree>) {
     style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
     domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
   }));
-  return { nodes, compact, judges, card, flowNodes, flowEdges };
+  return { nodes, judges, flowNodes, flowEdges };
 }
 
 export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   const box = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance | null>(null);
-  const view = useRef<{ x: number; y: number; zoom: number } | null>(null);
+  // o enquadramento de abertura refaz uma vez, quando as alturas medidas chegam; a atualização ao vivo não reenquadra
+  const reabrir = useRef(false);
   const [height, setHeight] = useState<number | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [focused, setFocused] = useState<string | null>(null);
-  // mouse e teclado em juízes diferentes: vale o último gesto
-  const [last, setLast] = useState<"hover" | "focus">("hover");
+  const [heights, setHeights] = useState<Map<number, number>>(() => new Map());
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
   const lista = useBusca<{ runs: RunSummary[] }>("/api/runs");
   const list = lista.data;
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const tree = arvore.data;
-  const graph = useMemo(() => (tree ? build(tree) : null), [tree]);
-  // juiz compacto fica só com o judge-detail
-  const agent = useAgentCard((id) => !(graph?.compact && graph.nodes.some((n) => n.layer === 0 && String(n.id) === id)));
-  // altura da caixa = até o pé do cartão mais baixo no enquadramento de abertura, medido no DOM
-  const fit = () => {
-    if (!view.current || !graph) return;
-    const { y, zoom } = view.current;
-    const bottoms = graph.nodes.map((n) => y + (n.y + (box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${n.id}"]`)?.offsetHeight ?? 0)) * zoom);
-    setHeight(Math.ceil(Math.max(...bottoms)) + 16);
+  const graph = useMemo(() => (tree ? build(tree, heights) : null), [tree, heights]);
+  const agent = useAgentCard(() => true);
+
+  // altura da caixa = a janela menos o que está acima dela; mínimo de 440 px a partir de 900 px de largura, 360 px abaixo disso
+  useLayoutEffect(() => {
+    if (!box.current) return;
+    const ajusta = () => setHeight(Math.max(window.innerWidth >= 900 ? 440 : 360, window.innerHeight - (box.current!.getBoundingClientRect().top + window.scrollY)));
+    ajusta();
+    window.addEventListener("resize", ajusta);
+    return () => window.removeEventListener("resize", ajusta);
+  }, [graph]);
+  // altura real de cada cartão (offsetHeight não sofre o zoom): o layout depende dela e só muda quando ela muda
+  const medir = () => {
+    const next = new Map<number, number>();
+    box.current?.querySelectorAll<HTMLElement>(".react-flow__node").forEach((el) => next.set(Number(el.dataset.id), el.offsetHeight));
+    setHeights((prev) => (mesmasAlturas(prev, next) ? prev : next));
   };
-  // árvore trocada (nó que sai ou muda de lugar não avisa por onNodesChange): mede de novo depois de desenhar
+  // árvore nova: mede de novo depois de desenhar (nó que entra não avisa por onNodesChange sem remedir)
   useEffect(() => {
-    const frame = requestAnimationFrame(fit);
+    const frame = requestAnimationFrame(medir);
     return () => cancelAnimationFrame(frame);
   }, [graph]);
+  // a primeira medida muda as posições: o enquadramento de abertura é refeito uma vez, com elas
+  useEffect(() => {
+    if (!reabrir.current || !graph || !flow.current || !box.current || height === null || heights.size === 0) return;
+    reabrir.current = false;
+    void flow.current.setViewport(openView(graph.nodes, box.current.clientWidth, box.current.clientHeight));
+  }, [graph, height]);
   if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
   if (!tree || !graph) {
     const tentar = () => {
@@ -174,7 +170,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
-  const { nodes, compact, judges, card, flowNodes, flowEdges } = graph;
+  const { nodes, judges, flowNodes, flowEdges } = graph;
   const header = cabecalho(
     nodes.find((n) => n.id === tree.root)!.papel,
     nodes.filter((n) => n.id !== tree.root).map((n) => n.papel),
@@ -186,36 +182,29 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   const showTotal = !onCards.has(cost(tree.total)) && !(showJudges && cost(tree.total) === cost(tree.judges));
 
   const open = () => {
-    // o zoom sai da altura máxima, não da atual: senão a caixa encolhida mudaria o enquadramento seguinte
-    view.current = openView(nodes, box.current!.clientWidth, window.innerHeight * 0.7);
-    void flow.current?.setViewport(view.current);
-    fit();
+    void flow.current?.setViewport(openView(nodes, box.current!.clientWidth, box.current!.clientHeight));
   };
-  const judge = (id: string | null) => (compact ? nodes.find((n) => n.layer === 0 && String(n.id) === id) : undefined);
-  const [first, second] = last === "hover" ? [hovered, focused] : [focused, hovered];
-  // o mouse parado fora de um juiz não apaga o detalhe do juiz focado
-  const detail = judge(first) ?? judge(second);
   const carded = nodes.find((n) => String(n.id) === agent.id);
 
   return (
     <>
-      <p data-testid="graph-header">{header}</p>
-      <p className="muted">{ESTIMATIVA}</p>
-      {showTotal && <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>}
-      {showJudges && <p data-testid="graph-judges">Equivalente em API dos juízes: {cost(tree.judges)}</p>}
+      <div className="grafo-resumo">
+        <p data-testid="graph-header">{header}</p>
+        <p className="muted">{ESTIMATIVA}</p>
+        {showTotal && <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>}
+        {showJudges && <p data-testid="graph-judges">Equivalente em API dos juízes: {cost(tree.judges)}</p>}
+      </div>
       <div
         ref={box}
+        className="graph"
         data-testid="graph"
-        style={{ height: height === null ? "70vh" : `min(70vh, max(360px, ${height}px))` }}
+        style={height === null ? undefined : { height }}
         // o React Flow não expõe foco por nó: o evento sobe até aqui
         onFocus={(e) => {
-          setFocused(e.target.closest(".react-flow__node")?.getAttribute("data-id") ?? null);
-          setLast("focus");
           // o foco que volta do painel detail (Esc, Fechar) não reabre o cartão do nó
           const vemDoDetalhe = e.relatedTarget instanceof Element && !!e.relatedTarget.closest('[data-testid="detail"]');
           if (!vemDoDetalhe) agent.focus(e);
         }}
-        onBlur={() => setFocused(null)}
         onKeyDown={(e) => {
           agent.key(e);
           // Enter ou espaço no próprio nó abre o detalhe; um número dentro do nó é outro gesto
@@ -225,19 +214,14 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
       >
         <ReactFlow
           key={run}
-          // só na abertura: atualização ao vivo não reenquadra
           onInit={(instance) => {
             flow.current = instance as unknown as ReactFlowInstance;
+            reabrir.current = true;
             open();
           }}
-          // nó novo ou remedido: a altura acompanha
-          onNodesChange={fit}
-          onNodeMouseEnter={(_, node) => {
-            setHovered(node.id);
-            setLast("hover");
-            agent.show(node.id);
-          }}
-          onNodeMouseLeave={() => setHovered(null)}
+          // nó novo ou remedido: as alturas acompanham
+          onNodesChange={medir}
+          onNodeMouseEnter={(_, node) => agent.show(node.id)}
           onNodeClick={(event, node) => {
             agent.show(node.id);
             // no toque o cartão abre neste mesmo gesto: focar ou rolar o painel o fecharia
@@ -260,16 +244,9 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
             <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
             <button type="button" onClick={open}>Ir ao supervisor</button>
           </Panel>
-          {detail && (
-            <Panel position="bottom-left" style={{ pointerEvents: "none" }}>
-              <div data-testid="judge-detail" className="judge-detail">{card(detail)}</div>
-            </Panel>
-          )}
         </ReactFlow>
       </div>
-      {carded && (
-        <AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />
-      )}
+      {carded && <AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />}
       <Spans run={run} />
     </>
   );
