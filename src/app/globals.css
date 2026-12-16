@@ -62,6 +62,7 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 .grafo-resumo p { margin: 4px 0; }
 /* nomes longos sem espaço quebram dentro do cartão do grafo; nada corta */
 .grafo-no { overflow-wrap: anywhere; }
+.rotulo-supervisor { text-transform: uppercase; }
 .graph .react-flow__handle { opacity: 0; width: 1px; height: 1px; min-width: 0; min-height: 0; border: 0; }
 /* os handles ficam dentro da caixa do nó (senão contam como texto cortado) */
 .graph .react-flow__handle-top, .graph .react-flow__handle-bottom { transform: translateX(-50%); }
