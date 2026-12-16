@@ -30,10 +30,10 @@ test("T-1: a 390 o padrão é a árvore, supervisor primeiro e filhos recuados, 
   await expect(itens).toHaveCount(55);
   await expect(lista.locator('[data-testid="tree-item"]:visible')).toHaveCount(30);
   await expect(lista.locator("summary")).toHaveText("Mais 25 itens");
-  await expect(itens.nth(0)).toHaveAttribute("data-external-id", "tree-main");
+  await expect(itens.nth(0)).toHaveAttribute("data-tree-id", "tree-main");
   // pai antes dos filhos: o sub-worker vem logo depois do seu worker, um nível abaixo
-  await expect(itens.nth(1)).toHaveAttribute("data-external-id", "x5000");
-  await expect(itens.nth(2)).toHaveAttribute("data-external-id", "x7000");
+  await expect(itens.nth(1)).toHaveAttribute("data-tree-id", "x5000");
+  await expect(itens.nth(2)).toHaveAttribute("data-tree-id", "x7000");
   const x = async (i: number) => (await itens.nth(i).locator("[data-testid=tree-nome]").boundingBox())!.x;
   expect(await x(1)).toBeGreaterThan(await x(0));
   expect(await x(2)).toBeGreaterThan(await x(1));
