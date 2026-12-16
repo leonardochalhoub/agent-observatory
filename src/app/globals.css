@@ -60,6 +60,11 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 /* a altura da caixa vem do JS (a janela menos o cabeçalho); o resumo acima dela fica com margens justas */
 .graph { border: 1px solid var(--border); border-radius: 6px; }
 .grafo-resumo p { margin: 4px 0; }
+/* legenda fixa abaixo da caixa do grafo, fora dos nós */
+.grafo-legenda { font-size: 12px; margin: 4px 0; }
+/* arestas e pontas na cor do tema; a espessura vem do estilo de cada aresta (a ativa é mais grossa) */
+.graph .react-flow__edge-path { stroke: var(--muted); fill: none; }
+.graph marker :is(path, polyline) { fill: var(--muted); stroke: var(--muted); }
 /* nomes longos sem espaço quebram dentro do cartão do grafo; nada corta */
 .grafo-no { overflow-wrap: anywhere; }
 .rotulo-supervisor { text-transform: uppercase; }
@@ -185,10 +190,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .run-list { max-height: 30vh; }
   .detail { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: 70vh; border-left: 0; border-top: 2px solid var(--accent); }
 }
-/* a delegação continua cheia: a atividade é cor e pulso, nunca tracejado */
-.link.active > path:first-of-type { stroke: var(--good); animation: pulse 0.9s ease-in-out infinite alternate; }
-@keyframes pulse { to { stroke-width: 4px; } }
-@media (prefers-reduced-motion: reduce) { .link.active > path:first-of-type { animation: none; } }
 .quality { margin: 4px 0; }
 /* FinOps em cartões: quatro KPIs numa grade (uma coluna a 900 px ou menos); o número grande é o do cartão, tabular */
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 8px 0; }

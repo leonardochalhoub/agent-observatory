@@ -1,0 +1,64 @@
+// F4 grafo-arestas: seta em toda aresta, legenda que não cobre nó, aresta ativa mais grossa e com texto, sem animação.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, REPO, test, type App } from "./app";
+
+async function abrir(page: Page, app: App, w = 1440, rodando?: string) {
+  await page.setViewportSize({ width: w, height: 900 });
+  if (rodando)
+    await page.route("**/api/runs/*/tree", async (route) => {
+      const tree = await (await route.fetch()).json();
+      tree.nodes.find((n: any) => n.externalId === rodando).status = "running";
+      await route.fulfill({ json: tree });
+    });
+  await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
+  await expect(page.getByTestId("edge").first()).toBeAttached();
+}
+
+test("A-1: toda aresta desenhada tem ponta de seta", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app);
+  const sem = await page.locator(".react-flow__edge").evaluateAll((es) =>
+    es.flatMap((e) => [...e.querySelectorAll("path.react-flow__edge-path")].filter((p) => !p.getAttribute("marker-end")).map(() => e.getAttribute("data-to"))));
+  expect(sem).toEqual([]);
+});
+
+for (const w of [1440, 390])
+  test(`A-2 a ${w} px: a legenda explica delegação e retorno e não cobre nenhum nó`, async ({ page, start }) => {
+    const app = await start();
+    await abrir(page, app, w);
+    const legenda = page.getByTestId("graph-legend");
+    await expect(legenda).toBeVisible();
+    await expect(legenda).toContainText(/delegou/i);
+    await expect(legenda).toContainText(/retorno/i);
+    await expect(legenda).toContainText(/tracejad/i);
+    const l = (await legenda.boundingBox())!;
+    const g = (await page.getByTestId("graph").boundingBox())!;
+    for (const n of await page.locator(".react-flow__node").all()) {
+      // o nó é recortado pela caixa do grafo: o que passa dela não é pintado
+      const r = (await n.boundingBox())!;
+      const [x, y] = [Math.max(r.x, g.x), Math.max(r.y, g.y)];
+      const b = { x, y, width: Math.min(r.x + r.width, g.x + g.width) - x, height: Math.min(r.y + r.height, g.y + g.height) - y };
+      if (b.width <= 0 || b.height <= 0) continue;
+      expect(l.x < b.x + b.width && b.x < l.x + l.width && l.y < b.y + b.height && b.y < l.y + l.height).toBe(false);
+    }
+  });
+
+test("A-3: a aresta para um agente em andamento é mais grossa e diz 'em andamento'", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app, 1440, "agent-tree-w1");
+  const aresta = (to: string) => page.locator(`[data-testid="edge"][data-to="${to}"]`);
+  const traco = (to: string) => aresta(to).locator("path.react-flow__edge-path").first().evaluate((p) => parseFloat(getComputedStyle(p).strokeWidth));
+  expect(await traco("agent-tree-w1")).toBeGreaterThan(await traco("agent-tree-w2"));
+  await expect(aresta("agent-tree-w1")).toContainText("em andamento");
+  await expect(aresta("agent-tree-w2")).not.toContainText("em andamento");
+});
+
+test("A-4: nada no grafo se anima, nem a aresta ativa", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app, 1440, "agent-tree-w1");
+  const mexe = await page.getByTestId("graph").evaluate((g) => [...g.querySelectorAll("*")].filter((e) => getComputedStyle(e).animationName !== "none").length);
+  expect(mexe).toBe(0);
+  expect(readFileSync(join(REPO, "src/app/globals.css"), "utf8")).not.toMatch(/@keyframes/);
+});
