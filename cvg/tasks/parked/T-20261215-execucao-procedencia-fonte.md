@@ -1,7 +1,7 @@
 ---
 id: T-20261215-execucao-procedencia-fonte
 title: "Lista e cabeçalho: todo número aponta a fonte"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S
