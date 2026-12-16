@@ -89,3 +89,4 @@
 {"schema_version":1,"ts":"2026-12-16T09:08:47Z","task":"T-20261216-grafo-arestas-medida","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
 {"schema_version":1,"ts":"2026-12-16T09:37:26Z","task":"T-20261216-grafo-arestas-medida-c2","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
 {"schema_version":1,"ts":"2026-12-16T10:03:07Z","task":"T-20261216-grafo-enquadramento","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
+{"schema_version":1,"ts":"2026-12-16T10:26:59Z","task":"T-20261216-grafo-enquadramento-c2","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
