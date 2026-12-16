@@ -48,6 +48,8 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 .cab-titulo { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .cab-linha { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
 .cab-linha > span { min-width: 0; overflow-wrap: anywhere; }
+.run-custo, .cab-linha > span { min-width: 0; }
+.run-custo button.num, .cab-linha button.num { max-width: 100%; overflow-wrap: anywhere; }
 .ghost { justify-self: start; display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--color-body); text-decoration: none; }
 .run-cabecalho .tabs { margin: 0; }
 .run-cabecalho .tabs [role="tab"] { min-height: 24px; background: var(--color-subtle); }
