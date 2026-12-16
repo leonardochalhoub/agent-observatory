@@ -33,11 +33,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-16T14:37:05Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-16T15:01:53Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:e77ba83d074aaab07808b8dd94ad003c3eedaf3469cd01953cc32b8932ea5b90
+accepted_tier: 1
+accepted_attempt_id: 2267671e-8924-40c9-9bca-58b13e9c504b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e77ba83d074aaab07808b8dd94ad003c3eedaf3469cd01953cc32b8932ea5b90
+acceptance_record_digest: sha256:3dbd87d52460be8f42d6c855acf0ba6d989c83d2fb8a3218a7e51b4698e601a9
 ---
 
 # "Grafo: ponta de seta visível em toda aresta, retorno tracejado e legenda fora dos nós"
