@@ -1,6 +1,6 @@
 // F4 grafo-layout: 232 px, altura medida, sem sobreposição nem corte; ordem vertical, rótulos e altura da caixa.
 import type { Page } from "@playwright/test";
-import { expect, node, test, type App } from "./app";
+import { expect, node, test, type App, expandirGrupos } from "./app";
 
 const LONGO = "Avaliação-sem-espaço-nenhum-".repeat(4);
 const grande = (page: Page) =>
@@ -25,10 +25,15 @@ const grande = (page: Page) =>
     });
   });
 
-async function abrir(page: Page, app: App, w = 1440, h = 900) {
+async function abrir(page: Page, app: App, w = 1440, h = 900, expandir = true) {
   await page.setViewportSize({ width: w, height: h });
   await grande(page);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
+  // recolhido (abertura): 8 juízes e 6 workers viram 2 grupos ao lado do supervisor e dos 2 sub-workers
+  if (!expandir) return expect(node(page, "tree-main")).toBeAttached();
+  await expandirGrupos(page);
+  const ir = page.getByRole("button", { name: "Ir ao supervisor", exact: true });
+  if (await ir.isVisible()) await ir.click();
   await expect(page.getByTestId("node")).toHaveCount(17);
 }
 /** medidas do cartão em px do layout (offset*, sem o zoom) e a caixa na tela */
@@ -98,7 +103,7 @@ test("L-5: cada juiz tem o selo 'Juiz · tipo'", async ({ page, start }) => {
 for (const [w, h, min] of [[1440, 900, 440], [1440, 420, 440], [390, 844, 360], [390, 380, 360]] as const)
   test(`L-6 ${w}x${h}: a caixa ocupa a janela menos o cabeçalho, com mínimo de ${min}`, async ({ page, start }) => {
     const app = await start();
-    await abrir(page, app, w, h);
+    await abrir(page, app, w, h, false);
     const g = (await page.getByTestId("graph").boundingBox())!;
     const cab = (await page.getByTestId("run-cabecalho").boundingBox())!;
     expect(g.height).toBeGreaterThanOrEqual(min - 1);

@@ -150,6 +150,23 @@ export async function openRun(page: Page, app: App, root: string) {
   await expect(node(page, root)).toBeVisible();
 }
 
+/** mais de 4 irmãos abrem recolhidos num grupo: expande todos pelo teclado (vale para nó fora da caixa) */
+export async function expandirGrupos(page: Page) {
+  const grupos = page.getByTestId("node-group");
+  await expect(grupos.first()).toBeAttached();
+  // tela estreita: o grafo fica fechado (sem foco) até o botão; abre, expande e fecha de novo
+  const botao = page.getByRole("button", { name: "Abrir o grafo", exact: true });
+  const fechado = await botao.isVisible();
+  if (fechado) await botao.click();
+  // o Enter pode cair no quadro em que o React Flow esconde o nó para remedir: repete até expandir
+  await expect(async () => {
+    if (await grupos.count()) await page.locator(".react-flow__node").filter({ has: grupos }).first().press("Enter", { timeout: 2_000 });
+    await expect(grupos).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  // a 390x380 o grafo aberto cobre o botão: fecha pelo próprio elemento
+  if (fechado) await botao.dispatchEvent("click");
+}
+
 export async function openCard(page: Page, target: Locator) {
   // o ponteiro sai do grafo antes do Esc: com ele parado num nó, o cartão reabre depois do Esc e nada mais o fecha
   await page.mouse.move(0, 0);
