@@ -33,11 +33,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-16T10:29:06Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-16T10:59:00Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:226421a66ce7afb6023ba3cbd9a2e2474240456a21f8e2d7dcac1d453a7c508c
+accepted_tier: 1
+accepted_attempt_id: 20070543-70a5-469f-856d-e26737470adc
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:226421a66ce7afb6023ba3cbd9a2e2474240456a21f8e2d7dcac1d453a7c508c
+acceptance_record_digest: sha256:08bb59592cf82f805f0a9e512492b2454c1d532bb307c906238d028d52f945d9
 ---
 
 # "Grafo: sem cabeçalho repetido, controles numa barra própria e abertura sem cortar nó"
