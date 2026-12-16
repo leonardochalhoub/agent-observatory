@@ -42,6 +42,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-16T04:50:42Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:7dafb2fa48a9a5b1412d52894add0edd1e74a07bebb8cc2b8bb87be4c7d691f9
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-16T05:22:20Z
+accepted_tier: 1
+accepted_attempt_id: 2a8f30eb-a84d-49a7-a036-a541f0786c3c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7dafb2fa48a9a5b1412d52894add0edd1e74a07bebb8cc2b8bb87be4c7d691f9
+acceptance_record_digest: sha256:846baab95af1bf9f8260fa48fdb2782fd997ab45115193ae6f34df2c312f38b3
 ---
 
 # "Grafo: nós de 232 px com altura medida, sem sobreposição nem texto cortado"
