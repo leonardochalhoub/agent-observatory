@@ -38,8 +38,8 @@ test("muitos nós: abre legível no supervisor, botões aproximam, afastam e cen
   expect(boss.y).toBeGreaterThanOrEqual(g.y);
   expect(boss.y + boss.height).toBeLessThanOrEqual(g.y + g.height);
 
-  // o painel dos botões não herda o estilo do cabeçalho (.top)
-  await expect(page.locator(".react-flow__panel.top.right")).toHaveCSS("border-bottom-width", "0px");
+  // os botões ficam na barra própria, fora da caixa dos nós
+  await expect(page.getByTestId("graph-controls")).toBeVisible();
 
   // nenhum cartão sobre outro
   const boxes = await Promise.all((await page.getByTestId("node").all()).map(async (n) => (await n.boundingBox())!));

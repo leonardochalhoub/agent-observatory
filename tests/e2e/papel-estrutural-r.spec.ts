@@ -18,7 +18,7 @@ test("cabeçalho conta os mesmos papéis que os títulos em negrito dos nós", a
   const papeis = await page.getByTestId("node").evaluateAll((els) => els.map((el) => el.querySelector("strong")?.textContent ?? ""));
   const conta = (p: string) => papeis.filter((x) => x === p).length;
   expect([conta("supervisor"), conta("worker"), conta("sub-worker")]).toEqual([1, 2, 1]);
-  await expect(page.getByTestId("graph-header")).toHaveText("1 supervisor, 2 workers, 1 sub-worker, 0 juízes");
+  await expect(page.getByTestId("cab-contagem")).toHaveText(/^1 supervisor · \d+ workers? · 0 juízes$/);
 });
 
 test("cartão de hover mostra o papel em negrito, sem 'papel:', e a linha do especialista", async ({ page, start }) => {

@@ -9,23 +9,31 @@ const GAP_X = CARD_W + 16; // folga mínima de 16 px entre vizinhos na fileira
 const ROW_GAP = 24; // cada fileira começa 24 px abaixo do cartão mais alto da anterior
 const DEFAULT_H = 250; // altura antes da medida: cartão de worker com papel e especialista (244 px no pior caso medido, com folga)
 const PER_ROW = 6;
-const JUDGES_PER_ROW = 12; // com mais de 6 juízes
+const JUDGES_PER_ROW = 12; // com mais de 12 juízes; até lá, 6 por fileira
 const PAD = 16;
-const BOTTOM = 250;
+const MIN_ZOOM = 0.7;
+const MIN_ZOOM_JUDGES = 0.48; // várias fileiras de juízes ou fileiras largas: o cartão (220 px) ainda passa de 104 px
 
-// Enquadramento de abertura: da fileira de juízes mais próxima à primeira de workers, sem encolher abaixo do legível,
-// no topo e com o supervisor (x=0) no centro.
-export function openView(positions: { layer: number; x: number; y: number }[], width: number, height: number): { x: number; y: number; zoom: number } {
+// Enquadramento de abertura: juízes (até 12, todas as fileiras; acima disso, a mais próxima), supervisor e a primeira
+// fileira de workers, no topo, com o supervisor (x=0) no centro e nenhuma fileira cortada na horizontal.
+// Se nem o zoom mínimo basta, corta: o texto não pode sumir.
+export function openView(
+  positions: { id?: number; layer: number; x: number; y: number }[],
+  width: number,
+  height: number,
+  heights?: Map<number, number>,
+): { x: number; y: number; zoom: number } {
   const boss = positions.find((p) => p.layer === 1) ?? positions[0]!;
   const judges = positions.filter((p) => p.layer === 0).map((p) => p.y);
-  const top = judges.length ? Math.max(...judges) : boss.y;
+  const wrapped = judges.length > PER_ROW && judges.length <= JUDGES_PER_ROW;
+  const top = judges.length ? (wrapped ? Math.min(...judges) : Math.max(...judges)) : boss.y;
   const below = positions.filter((p) => p.layer >= 2);
   const first = Math.min(...below.map((p) => p.y));
-  const xs = below.filter((p) => p.y === first).map((p) => p.x);
-  const bottom = (xs.length ? first : boss.y) + BOTTOM;
-  const rowWidth = xs.length ? Math.max(...xs) - Math.min(...xs) + CARD_W : 0;
+  const row = below.length ? below.filter((p) => p.y === first) : [boss];
+  const bottom = row[0]!.y + Math.max(...row.map((p) => heights?.get(p.id!) ?? DEFAULT_H));
+  const rowWidth = 2 * Math.max(...positions.map((p) => Math.abs(p.x))) + CARD_W;
   const fit = Math.min((height - 2 * PAD) / (bottom - top), width / (rowWidth + 2 * PAD));
-  const zoom = Math.min(1, Math.max(0.7, fit));
+  const zoom = Math.min(1, Math.max(judges.length > PER_ROW ? MIN_ZOOM_JUDGES : MIN_ZOOM, fit));
   return { x: width / 2 - (CARD_W / 2) * zoom, y: PAD - top * zoom, zoom };
 }
 
@@ -85,7 +93,7 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(
   const placed: (N & { layer: number; x: number; y: number })[] = [];
   const judgeCount = layers.get(0)?.length ?? 0;
   for (const [l, members] of [...layers].sort(([a], [b]) => a - b)) {
-    const perRow = l === 0 && judgeCount > PER_ROW ? JUDGES_PER_ROW : PER_ROW;
+    const perRow = l === 0 && judgeCount > JUDGES_PER_ROW ? JUDGES_PER_ROW : PER_ROW;
     for (let start = 0; start < members.length; start += perRow) {
       const row = members.slice(start, start + perRow);
       row.forEach((n, i) => placed.push({ ...n, layer: l, x: (i - (row.length - 1) / 2) * GAP_X, y }));

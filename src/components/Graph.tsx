@@ -1,9 +1,8 @@
 "use client";
 import "@xyflow/react/dist/style.css";
-import { Panel, ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/react";
+import { ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CARD_W, layoutGraph, openView, sobrepoe } from "@/lib/graph-layout";
-import { cabecalho } from "@/lib/papel";
 import { temperature } from "@/lib/temperature";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import type { RunSummary, runTree } from "@/server/metrics";
@@ -46,7 +45,6 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
   const layout = layoutGraph(tree.root, tree.nodes, tree.edges, heights);
   const { edges } = layout;
   const nodes = manter(layout.nodes, fixas, heights);
-  const judges = nodes.filter((n) => n.layer === 0).length;
   // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
   const titulos = comHora(nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.layer === 0 }), inicio: n.own.startedAt })));
   const fullName = (n: (typeof nodes)[number]) => titulos.get(n.id)!;
@@ -130,7 +128,7 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
     style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
     domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
   }));
-  return { nodes, judges, flowNodes, flowEdges };
+  return { nodes, flowNodes, flowEdges };
 }
 
 export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
@@ -178,7 +176,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   useEffect(() => {
     if (!instancia || enquadradaEm.current === instancia || !graph || !box.current || height === null || !medido(graph.nodes, heights)) return;
     enquadradaEm.current = instancia;
-    void instancia.setViewport(openView(graph.nodes, box.current.clientWidth, box.current.clientHeight));
+    void instancia.setViewport(openView(graph.nodes, box.current.clientWidth, box.current.clientHeight, heights));
   }, [instancia, graph, height, heights]);
   if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
   if (!tree || !graph) {
@@ -189,29 +187,23 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
-  const { nodes, judges, flowNodes, flowEdges } = graph;
-  const header = cabecalho(
-    nodes.find((n) => n.id === tree.root)!.papel,
-    nodes.filter((n) => n.id !== tree.root).map((n) => n.papel),
-  );
-  // resumo só entra se o valor não está escrito em um cartão nem na outra linha
-  const onCards = new Set(nodes.flatMap((n) => (withSubtree(n) ? [cost(n.own), cost(n.subtree)] : [cost(n.own)])));
-  // juízes com chamada entram na linha mesmo sem nó de juiz no grafo (a soma vem da API, não do cartão)
-  const showJudges = (judges > 0 || tree.judges.agents > 0) && !onCards.has(cost(tree.judges));
-  const showTotal = !onCards.has(cost(tree.total)) && !(showJudges && cost(tree.total) === cost(tree.judges));
-
+  const { nodes, flowNodes, flowEdges } = graph;
   const open = () => {
-    void flow.current?.setViewport(openView(nodes, box.current!.clientWidth, box.current!.clientHeight));
+    void flow.current?.setViewport(openView(nodes, box.current!.clientWidth, box.current!.clientHeight, heights));
   };
   const carded = nodes.find((n) => String(n.id) === agent.id);
 
   return (
     <>
-      <div className="grafo-resumo">
-        <p data-testid="graph-header">{header}</p>
+      <div className="graph-bar">
+        {/* barra fora da caixa: os botões nunca cobrem um nó */}
+        <div data-testid="graph-controls">
+          <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
+          <button type="button" aria-label="Afastar" onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
+          <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
+          <button type="button" onClick={open}>Ir ao supervisor</button>
+        </div>
         <p className="muted">{ESTIMATIVA}</p>
-        {showTotal && <p data-testid="graph-total">Total (com juízes): {cost(tree.total)}</p>}
-        {showJudges && <p data-testid="graph-judges">Equivalente em API dos juízes: {cost(tree.judges)}</p>}
       </div>
       <div
         ref={box}
@@ -255,14 +247,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           nodesConnectable={false}
           nodes={flowNodes}
           edges={flowEdges}
-        >
-          <Panel position="top-right">
-            <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
-            <button type="button" aria-label="Afastar" onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
-            <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
-            <button type="button" onClick={open}>Ir ao supervisor</button>
-          </Panel>
-        </ReactFlow>
+        />
       </div>
       {carded && <AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />}
       <Spans run={run} />

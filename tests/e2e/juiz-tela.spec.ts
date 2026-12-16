@@ -52,10 +52,11 @@ test("custo dos juízes só aparece se não repetir o cartão de um juiz", async
     await route.fulfill({ json: tree });
   });
   await page.goto(app.url(`/?run=${id}`));
-  await expect(page.getByTestId("graph-judges")).toHaveText("Equivalente em API dos juízes: ≈ US$ 5,00");
-  await expect(page.getByTestId("graph-total")).toHaveText("Total (com juízes): ≈ US$ 12,00");
+  await expect(page.getByTestId("cab-total")).toContainText("Equivalente em API: ≈ US$ 12,00");
+  await expect(page.getByTestId("graph-judges")).toHaveCount(0);
+  await expect(page.getByTestId("graph-total")).toHaveCount(0);
   onCard = true;
   await page.reload();
-  await expect(page.getByTestId("graph-total")).toBeVisible();
+  await expect(page.getByTestId("cab-total")).toBeVisible();
   await expect(page.getByTestId("graph-judges")).toHaveCount(0);
 });
