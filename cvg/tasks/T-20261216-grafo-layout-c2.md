@@ -1,5 +1,5 @@
 ---
-id: T-20261216-grafo-layout
+id: T-20261216-grafo-layout-c2
 title: "Grafo: nós de 232 px com altura medida, sem sobreposição nem texto cortado"
 status: ready
 format_version: 3
@@ -11,14 +11,14 @@ parent: .claude/sdd/features/SPEC_FRONTEND_PAINEL_V1.md
 depends_on: []
 
 touches_paths:
+  - tests/e2e/grafo-layout.spec.ts
   - src/components/Graph.tsx
   - src/lib/graph-layout.ts
   - src/app/globals.css
   - tests/e2e/grafo-abertura.spec.ts
   - tests/e2e/grafo-status.spec.ts
   - tests/unit/graph-layout.spec.ts
-creates_paths:
-  - tests/e2e/grafo-layout.spec.ts
+creates_paths: []
 tests:
   paths:
     - tests/e2e/grafo-layout.spec.ts
@@ -40,8 +40,8 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-16T04:31:53Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:13a44f2d54b27b8b8030db4642cebb4092eeae295a941ce57213e4d0eb5bda46
+signed_off_at: 2026-12-16T04:50:42Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7dafb2fa48a9a5b1412d52894add0edd1e74a07bebb8cc2b8bb87be4c7d691f9
 ---
 
 # "Grafo: nós de 232 px com altura medida, sem sobreposição nem texto cortado"
@@ -54,6 +54,12 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:13a44f2d54b27b8b8030db4642cebb4092eeae29
 - supervisor: Teo | agentspec:architect:genai-architect
 - worker: Nina | claude-best-practices-specialist
 - juiz: Bruno | agentspec:python:code-reviewer
+
+## Ciclo anterior
+
+- causa: o teste de abertura exigia 6 juízes inteiros visíveis, impossível com o cartão inteiro na face; e o executor deixou scrollHeight > clientHeight no nó (os handles do React Flow ficam para fora) e a borda do worker igual à do supervisor.
+- correcao: o teste passa a exigir juízes visíveis em parte; o c2 parte do código do c1 e só corrige L-2 (handles dentro do nó, ex.: `.react-flow__handle` sem sair da caixa) e L-4 (worker com borda de 1px em `var(--border)`, supervisor 2px em `var(--color-strong)`).
+- skill: fabrica-licoes, "Painel".
 
 ## Goal
 

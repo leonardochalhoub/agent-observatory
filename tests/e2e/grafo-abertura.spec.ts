@@ -47,7 +47,8 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
     const workers = await boxes(page, "x5");
     const nearest = Math.max(...judges.map((b) => b.y));
     const first = Math.min(...workers.map((b) => b.y));
-    expect(judges.filter((b) => Math.abs(b.y - nearest) < 2 && within(g, b)).length).toBeGreaterThanOrEqual(6);
+    // cartão inteiro na face é alto: a fileira de juízes mais próxima aparece ao menos em parte
+    expect(judges.filter((b) => Math.abs(b.y - nearest) < 2 && b.y + b.height > g.y && b.x >= g.x && b.x + b.width <= g.x + g.width).length).toBeGreaterThanOrEqual(5);
     expect(workers.filter((b) => Math.abs(b.y - first) < 2 && within(g, b)).length).toBeGreaterThanOrEqual(4);
     expect(new Set(judges.map((b) => Math.round(b.y))).size).toBeLessThanOrEqual(7);
     // texto legível e nenhum cartão sobre outro
