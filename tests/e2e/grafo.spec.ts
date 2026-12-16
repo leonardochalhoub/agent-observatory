@@ -125,6 +125,8 @@ test("E-ARCH F-SOLO 1 nó; F-SUP 3 nós, 2 arestas cheias e 2 tracejadas; 6 igua
   await expect.poll(() => edges(page)).toEqual(edgesFrom("six-main"));
   await directed(page, goldEdges("six-main"));
 
+  // três fileiras só cabem sem texto abaixo de 12 px a partir de 1440x900
+  await page.setViewportSize({ width: 1440, height: 900 });
   await openRun(page, app, "tree-main");
   await expect.poll(() => edges(page)).toEqual(edgesFrom("tree-main", "agent-tree-w1"));
   await directed(page, goldEdges("tree-main", "agent-tree-w1"));

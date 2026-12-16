@@ -92,3 +92,35 @@ test.describe("toque", () => {
     await expect(page.locator('[data-testid="node"][data-external-id^="j"]')).toHaveCount(8);
   });
 });
+
+test("F-6: na abertura com 8 juízes e 53 workers nenhum texto do grafo fica abaixo de 12 px na tela", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app, 8, 53);
+  await expect(grupo(page, /workers/)).toContainText("53 workers");
+  await expect
+    .poll(() =>
+      page.getByTestId("graph").evaluate((g) => {
+        const zoom = new DOMMatrix(getComputedStyle(g.querySelector<HTMLElement>(".react-flow__viewport")!).transform).a;
+        const ruins: string[] = [];
+        for (const e of g.querySelectorAll<HTMLElement>(".react-flow__viewport *")) {
+          if (e.closest(".sr-only, .react-flow__handle") || ![...e.childNodes].some((c) => c.nodeType === 3 && c.textContent!.trim())) continue;
+          const px = parseFloat(getComputedStyle(e).fontSize) * zoom;
+          if (px < 11.95) ruins.push(`${e.textContent!.trim().slice(0, 20)} ${px.toFixed(1)}`);
+        }
+        return ruins;
+      }),
+    )
+    .toEqual([]);
+});
+
+test("F-8: na abertura a 1440x900 os sub-workers aparecem sem rolar quando cabem", async ({ page, start }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const app = await start();
+  await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
+  await expect(node(page, "agent-tree-neto")).toBeVisible();
+  const g = (await page.getByTestId("graph").boundingBox())!;
+  await expect.poll(async () => {
+    const n = (await node(page, "agent-tree-neto").boundingBox())!;
+    return n.y + n.height - (g.y + g.height);
+  }).toBeLessThanOrEqual(1);
+});
