@@ -103,3 +103,15 @@ test("H-6: a 390 px o voltar e as abas têm 44 px de altura ou mais", async ({ b
     expect((await loc.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await context.close();
 });
+
+test("H-7: o total e o equivalente do cabeçalho apontam a fonte; numa execução de um nó só o total não se repete", async ({ page, start }) => {
+  const app = await start();
+  await ir(page, app);
+  const numeros = cartao(page).getByTestId("cab-total").locator("button[data-metric]");
+  await expect(numeros).toHaveCount(2);
+  await numeros.last().click();
+  await expect(page.getByTestId("provenance")).toContainText(/:\d+/);
+  await page.goto(app.url(`/?run=${app.runId("solo-main")}`));
+  await expect(cartao(page)).toContainText("supervisor");
+  await expect(cartao(page).getByTestId("cab-total")).toHaveCount(0);
+});

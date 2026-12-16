@@ -519,12 +519,20 @@ for (const run of ["solo-main", "codex-main"] as const) {
     const item = page.getByTestId("run-item");
     await expect(item).toHaveCount(1);
     await expect(page.getByTestId("run-count")).toHaveText("1 execução");
-    expect(await item.locator(".badge").allInnerTexts()).toEqual([
+    // F3: o cartão tem também o selo de status (ícone e texto)
+    expect((await item.locator(".badge").allInnerTexts()).filter((t) => !/(concluído|falhou|em andamento|inativo|desconhecido)$/.test(t))).toEqual([
       ...(listed.workers ? [`${listed.workers} ${listed.workers === 1 ? "worker" : "workers"}`] : []),
       ...(listed.judges ? [`${listed.judges} ${listed.judges === 1 ? "juiz" : "juízes"}`] : []),
       ...(listed.over200k ? [`${listed.over200k} acima de 200k`] : []),
     ]);
-    await expect(page.locator("main")).not.toContainText(/US\$|tokens|chamadas/);
+    await expect(page.locator("main")).not.toContainText(/tokens|chamadas/);
+    // F3: o cartão mostra o equivalente em US$, e todo número dele aponta a fonte
+    if ((await item.getByTestId("run-custo").innerText()) !== "sem dado") {
+      await expect(item.getByTestId("run-custo").locator("button[data-metric]")).toHaveCount(1);
+      await item.getByTestId("run-custo").locator("button[data-metric]").click();
+      await expect(page.getByTestId("provenance")).toContainText(/:\d+/);
+      await page.keyboard.press("Escape");
+    }
 
     const graph = () => openRun(page, app, run);
     // toda métrica da tela, também as do cabeçalho da execução
