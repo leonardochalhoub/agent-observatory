@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, node, test } from "./app";
+import { expect, node, test, expandirGrupos } from "./app";
 
 // 83 juízes e 53 workers sintéticos injetados na resposta da árvore, no formato do servidor
 const crowd = async (page: Page) =>
@@ -32,6 +32,8 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
     const app = await start();
     await crowd(page);
     await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
+    await expandirGrupos(page);
+    await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
     await expect(page.getByTestId("node")).toHaveCount(137);
     const boss = node(page, "tree-main");
     const graph = page.getByTestId("graph");

@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, node, test } from "./app";
+import { expect, node, test, expandirGrupos } from "./app";
 
 // 48 cópias sintéticas do w2: 51 agentes abaixo do supervisor
 const many = (dir: string) => {
@@ -27,6 +27,8 @@ test("muitos nós: abre legível no supervisor, botões aproximam, afastam e cen
   const id = app.runId("tree-main");
   const tree = await app.json(`/api/runs/${id}/tree`);
   await page.goto(app.url(`/?run=${id}`));
+  await expandirGrupos(page);
+  await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
   await expect(page.getByTestId("node")).toHaveCount(tree.nodes.length);
   expect(tree.nodes.length).toBeGreaterThan(50);
 

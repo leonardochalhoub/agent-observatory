@@ -50,3 +50,45 @@ test("F-2: o que saiu da face do juiz continua no cartão do agente", async ({ p
   for (const t of ["contexto máximo", "veredito", "REFUTED", "passes", "3", "tipo", "codigo", "início", "duração"]) await expect(card).toContainText(t);
 });
 
+test("F-3: 8 juízes viram um grupo acima do supervisor, com contagem, vereditos e custo somado; o clique expande", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app, 8, 2);
+  const g = grupo(page, /juízes/);
+  await expect(g).toHaveCount(1);
+  await expect(g).toContainText("8 juízes · 6 UPHELD · 2 REFUTED");
+  await expect(g).toContainText("8,00");
+  await expect(page.locator('[data-testid="node"][data-external-id^="j"]')).toHaveCount(0);
+  const [gb, sb] = [await caixa(g), await caixa(node(page, "tree-main"))];
+  expect(gb.y + gb.height).toBeLessThan(sb.y);
+  await g.click();
+  await expect(page.locator('[data-testid="node"][data-external-id^="j"]')).toHaveCount(8);
+  await expect(g).toHaveCount(0);
+});
+
+test("F-4: o grupo expande com Enter", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app, 2, 6);
+  const g = grupo(page, /workers/);
+  await expect(g).toContainText("6 workers");
+  await expect(g).toContainText("6,00");
+  await page.locator(".react-flow__node").filter({ has: g }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator('[data-testid="node"][data-external-id^="w"]')).toHaveCount(6);
+});
+
+test("F-5: até 4 irmãos não há grupo", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app, 4, 4);
+  await expect(page.locator('[data-testid="node"][data-external-id^="j"]')).toHaveCount(4);
+  await expect(page.getByTestId("node-group")).toHaveCount(0);
+});
+
+test.describe("toque", () => {
+  test.use({ hasTouch: true });
+  test("F-7: um toque expande o grupo", async ({ page, start }) => {
+    const app = await start();
+    await abrir(page, app, 8, 2);
+    await grupo(page, /juízes/).tap();
+    await expect(page.locator('[data-testid="node"][data-external-id^="j"]')).toHaveCount(8);
+  });
+});

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { basename, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { Locator, Page } from "@playwright/test";
-import { type App, dateTime, duration, expect, expected, int, noChartPopups, node, noDigitFields, openCard, openDetailTab, openFinops, openRun, panelOf, S, screenText, test, usd } from "./app";
+import { type App, dateTime, duration, expect, expected, int, noChartPopups, node, noDigitFields, openCard, openDetailTab, openFinops, openRun, panelOf, S, screenText, test, usd, expandirGrupos } from "./app";
 
 /** "ver a fonte" da métrica: o próprio elemento, um filho ou o irmão ao lado. */
 async function source(metric: Locator) {
@@ -611,9 +611,9 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
   }
   const faces = () => page.locator('[data-metric]:not([data-testid="agent-card"] *)'); // faces e cabeçalho; o cartão que o foco abre é percorrido à parte
 
-  // regra do dono: um nó por agente, nunca agrupado
+  // mais de 4 irmãos abrem agrupados; expandido, é um nó por agente
   await openRun(page, app, "six-main");
-  await expect(page.getByTestId("node-group")).toHaveCount(0);
+  await expandirGrupos(page);
   await expect(page.getByTestId("node")).toHaveCount(7);
 
   for (const [root, id, hasChildren] of [
@@ -622,6 +622,7 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
   ] as const) {
     const graph = async () => {
       await openRun(page, app, root);
+      if (root === "six-main") await expandirGrupos(page);
       await expect(node(page, id)).toBeVisible();
     };
     const scope = (c: Ctx): Scope => {

@@ -1,6 +1,6 @@
 // F4b enquadramento: sem cabeçalho repetido, controles fora dos nós e abertura sem cortar nó na borda.
 import type { Page } from "@playwright/test";
-import { expect, node, test, type App } from "./app";
+import { expect, node, test, type App, expandirGrupos } from "./app";
 
 // mock grande sintético: 8 juízes, 53 workers, 3 sub-workers e textos longos
 const grande = (page: Page) =>
@@ -29,6 +29,8 @@ async function abrir(page: Page, app: App, w: number, h: number) {
   await page.setViewportSize({ width: w, height: h });
   await grande(page);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
+  await expandirGrupos(page);
+  await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
   await expect(page.getByTestId("node")).toHaveCount(65);
 }
 const box = async (l: ReturnType<Page["getByTestId"]>) => (await l.boundingBox())!;
