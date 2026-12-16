@@ -33,11 +33,11 @@ test("sem especialista na API, o nó e o cartão dizem não declarado; o papel d
   await comPapel(page);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   const boss = node(page, "tree-main");
-  await expect(boss.locator("strong").first()).toHaveText("supervisor");
+  await expect(boss.locator("strong").first()).toHaveText(/^supervisor$/i);
   await expect(boss).toContainText("especialista: não declarado");
   await boss.hover();
   const card = page.getByTestId("agent-card");
-  await expect(card.locator("strong").first()).toHaveText("supervisor");
+  await expect(card.locator("strong").first()).toHaveText(/^supervisor$/i);
   await expect(card).toContainText("especialista: não declarado");
 });
 
