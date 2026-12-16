@@ -1,5 +1,5 @@
 ---
-id: T-20261215-execucao-procedencia
+id: T-20261215-execucao-procedencia-fonte
 title: "Lista e cabeçalho: todo número aponta a fonte"
 status: ready
 format_version: 3
@@ -23,7 +23,7 @@ tests:
     - tests/e2e/execucao-cabecalho.spec.ts
     - tests/e2e/execucoes-lista.spec.ts
 source_note: "(none)"
-created: 2026-12-16T01:06:16Z
+created: 2026-12-16T01:30:51Z
 tags: []
 owner: (none)
 priority: P1
@@ -37,12 +37,12 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-16T01:08:38Z
+signed_off_at: 2026-12-16T01:33:20Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-signed_off_sig: hmac-sha256-v3:705d1b9b:29ebf4a3003db8422ac4e6c1c6590b2dfdb9ab7fdaaec0557060c18d1484c0e5
+signed_off_sig: hmac-sha256-v3:705d1b9b:390e26a042b7b09132ddb24b2d2cb6cea2169cb42531071843ab1418ad7da9a1
 ---
 
 # "Lista e cabeçalho: todo número aponta a fonte"
@@ -67,6 +67,7 @@ O equivalente de cada cartão da lista e o total de tokens e o equivalente do ca
 - Cabeçalho (`RunTabs.tsx` ou onde está o cartão): `cab-total` usa `Num` para os tokens e para o equivalente, com `tree.totalRuns`; quando a árvore tem um nó só, `cab-total` não é desenhado (nenhum dado duplicado na mesma tela).
 - `button.num` tem `overflow-wrap: normal` global: dentro de `run-custo` e `cab-total` ele precisa quebrar sem estourar (L-1, H-4), em `globals.css`.
 - Os testes (`procedencia.spec.ts`, `execucao-cabecalho.spec.ts`, `execucoes-lista.spec.ts`) já existem; não os edite. Não toque em `Graph.tsx`.
+- A fonte de um número é o mesmo conjunto que o número soma: em `cab-tempo`, início e duração mostrados são os da execução aberta, então a fonte é `{ field: "inicio" | "duracao", runs: <id da execução aberta> }` (nunca `totalRuns`); se a data ou a duração for `sem dado`, é texto. Em `cab-total` a fonte é `tree.totalRuns`. A contagem `cab-contagem` não é métrica: texto puro, como o `graph-header`.
 
 ## Pedido do dono
 
