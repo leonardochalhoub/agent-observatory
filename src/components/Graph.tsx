@@ -2,7 +2,7 @@
 import "@xyflow/react/dist/style.css";
 import { Panel, ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CARD_W, layoutGraph, openView } from "@/lib/graph-layout";
+import { CARD_W, layoutGraph, openView, sobrepoe } from "@/lib/graph-layout";
 import { cabecalho } from "@/lib/papel";
 import { temperature } from "@/lib/temperature";
 import { comHora, tituloDoNo } from "@/lib/titulo";
@@ -31,11 +31,21 @@ const tempLine = (n: { model: string | null; source: Source }) => {
     </div>
   );
 };
+type Posicoes = Map<number, { x: number; y: number }>;
+const medido = (nodes: { id: number }[], heights: Map<number, number>) => nodes.every((n) => heights.get(n.id));
+// depois da primeira medição completa, o mesmo conjunto de nós fica onde está, salvo se passar a se sobrepor
+function manter<N extends { id: number; x: number; y: number }>(nodes: N[], fixas: Posicoes | null, heights: Map<number, number>): N[] {
+  if (!fixas || fixas.size !== nodes.length || !nodes.every((n) => fixas.has(n.id))) return nodes;
+  const mantidos = nodes.map((n) => ({ ...n, ...fixas.get(n.id)! }));
+  return sobrepoe(mantidos, heights) ? nodes : mantidos;
+}
 const mesmasAlturas = (a: Map<number, number>, b: Map<number, number>) => a.size === b.size && [...b].every(([id, h]) => a.get(id) === h);
 
 // fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
-function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>) {
-  const { nodes, edges } = layoutGraph(tree.root, tree.nodes, tree.edges, heights);
+function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, fixas: Posicoes | null) {
+  const layout = layoutGraph(tree.root, tree.nodes, tree.edges, heights);
+  const { edges } = layout;
+  const nodes = manter(layout.nodes, fixas, heights);
   const judges = nodes.filter((n) => n.layer === 0).length;
   // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
   const titulos = comHora(nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.layer === 0 }), inicio: n.own.startedAt })));
@@ -136,7 +146,11 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const tree = arvore.data;
-  const graph = useMemo(() => (tree ? build(tree, heights) : null), [tree, heights]);
+  const fixas = useRef<Posicoes | null>(null);
+  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current) : null), [tree, heights]);
+  useEffect(() => {
+    if (graph && medido(graph.nodes, heights)) fixas.current = new Map(graph.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
+  }, [graph]);
   const agent = useAgentCard(() => true);
 
   // altura da caixa = a janela menos o que está acima dela; mínimo de 440 px a partir de 900 px de largura, 360 px abaixo disso
@@ -160,7 +174,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   }, [graph]);
   // a primeira medida muda as posições: o enquadramento de abertura é refeito uma vez, com elas
   useEffect(() => {
-    if (!reabrir.current || !graph || !flow.current || !box.current || height === null || heights.size === 0) return;
+    if (!reabrir.current || !graph || !flow.current || !box.current || height === null || !medido(graph.nodes, heights)) return;
     reabrir.current = false;
     void flow.current.setViewport(openView(graph.nodes, box.current.clientWidth, box.current.clientHeight));
   }, [graph, height]);
