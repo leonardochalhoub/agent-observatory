@@ -1,0 +1,127 @@
+diff --git a/src/app/globals.css b/src/app/globals.css
+index b52cd40..17e24d8 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -64,9 +64,14 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
+ /* nomes longos sem espaço quebram dentro do cartão do grafo; nada corta */
+ .grafo-no { overflow-wrap: anywhere; }
+ .rotulo-supervisor { text-transform: uppercase; }
+-.graph .react-flow__handle { opacity: 0; width: 1px; height: 1px; min-width: 0; min-height: 0; border: 0; }
++.graph .react-flow__handle { opacity: 0; }
++.graph .react-flow__edge-path { stroke: var(--muted); }
++.graph .react-flow__arrowhead polyline { stroke-width: 0.5 !important; }
+ /* os handles ficam dentro da caixa do nó (senão contam como texto cortado) */
+ .graph .react-flow__handle-top, .graph .react-flow__handle-bottom { transform: translateX(-50%); }
++.graph .react-flow__handle-bottom { bottom: -1px; }
++/* a ida termina 2 px acima do cartão: a ponta não fica sob a borda */
++.graph .react-flow__handle-top { top: -3px; }
+ /* borda normal; a do supervisor (2 px, strong) vem inline do Graph.tsx */
+ .graph .react-flow__node { border: 1px solid var(--border); }
+ .link > path { fill: none; stroke: var(--muted); stroke-width: 2px; }
+@@ -186,10 +191,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
+   .run-list { max-height: 30vh; }
+   .detail { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: 70vh; border-left: 0; border-top: 2px solid var(--accent); }
+ }
+-/* a delegação continua cheia: a atividade é cor e pulso, nunca tracejado */
+-.link.active > path:first-of-type { stroke: var(--good); animation: pulse 0.9s ease-in-out infinite alternate; }
+-@keyframes pulse { to { stroke-width: 4px; } }
+-@media (prefers-reduced-motion: reduce) { .link.active > path:first-of-type { animation: none; } }
+ .quality { margin: 4px 0; }
+ /* FinOps em cartões: quatro KPIs numa grade (uma coluna a 900 px ou menos); o número grande é o do cartão, tabular */
+ .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 8px 0; }
+diff --git a/src/components/Graph.tsx b/src/components/Graph.tsx
+index a11eb04..ea33fe8 100644
+--- a/src/components/Graph.tsx
++++ b/src/components/Graph.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ import "@xyflow/react/dist/style.css";
+-import { ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/react";
++import { BaseEdge, getBezierPath, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
+ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+ import { CARD_W, layoutGraph, openView, sobrepoe } from "@/lib/graph-layout";
+ import { temperature } from "@/lib/temperature";
+@@ -30,6 +30,25 @@ const tempLine = (n: { model: string | null; source: Source }) => {
+     </div>
+   );
+ };
++// ponta em px fixos: não cresce com o traço grosso da aresta ativa
++const SETA = { type: MarkerType.ArrowClosed, width: 20, height: 20, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
++// retornos que chegam ao mesmo pai, cada um num ponto próprio
++const RETORNOS = [48, -48, 72, -72];
++
++// delegação: ida cheia (com o rótulo) e retorno tracejado, do topo do filho à base do pai, ao lado da ida
++function Criacao({ sourceX, sourceY, targetX, targetY, markerEnd, style, label, data }: EdgeProps) {
++  const dx = data!.dx as number;
++  const [ida, labelX, labelY] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition: Position.Bottom, targetPosition: Position.Top });
++  const [volta] = getBezierPath({ sourceX: targetX + dx, sourceY: targetY, targetX: sourceX + dx, targetY: sourceY + 2, sourcePosition: Position.Top, targetPosition: Position.Bottom });
++  return (
++    <>
++      <BaseEdge path={ida} markerEnd={markerEnd} style={style} label={label} labelX={labelX} labelY={labelY} />
++      <BaseEdge path={volta} markerEnd={markerEnd} style={{ strokeDasharray: "6 4" }} />
++    </>
++  );
++}
++const EDGE_TYPES = { criacao: Criacao };
++
+ type Posicoes = Map<number, { x: number; y: number }>;
+ const medido = (nodes: { id: number }[], heights: Map<number, number>) => nodes.every((n) => heights.get(n.id));
+ // depois da primeira medição completa, o mesmo conjunto de nós fica onde está, salvo se passar a se sobrepor
+@@ -120,12 +139,25 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
+   }));
+   // o tipo de ligação vai escrito e no traço: não depende de cor
+   const external = new Map(nodes.map((n) => [n.id, n.externalId]));
++  const running = new Set(nodes.filter((n) => n.status === "running").map((n) => n.id));
++  const retornos = new Map<number, number>();
++  const retorno = (pai: number) => {
++    const i = retornos.get(pai) ?? 0;
++    retornos.set(pai, i + 1);
++    return RETORNOS[i % RETORNOS.length]!;
++  };
+   const flowEdges = edges.map((e, i) => ({
+     id: String(i),
+     source: String(e.from),
+     target: String(e.to),
+-    label: LABEL[e.kind as keyof typeof LABEL],
+-    style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
++    ...(e.kind === "spawn" && { type: "criacao", data: { dx: retorno(e.from) } }),
++    // aresta ativa: traço mais grosso e texto, sem animação
++    label: LABEL[e.kind as keyof typeof LABEL] + (running.has(e.to) ? " · em andamento" : ""),
++    style: {
++      ...(e.kind !== "spawn" && { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" }),
++      ...(running.has(e.to) && { strokeWidth: 3 }),
++    },
++    markerEnd: SETA,
+     domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
+   }));
+   return { nodes, flowNodes, flowEdges };
+@@ -204,6 +236,8 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
+           <button type="button" onClick={open}>Ir ao supervisor</button>
+         </div>
+         <p className="muted">{ESTIMATIVA}</p>
++        {/* a legenda fica fora da caixa: nunca cobre um nó, e a altura da caixa já a desconta */}
++        <p className="muted" data-testid="graph-legend">Linha cheia: delegou. Linha tracejada: retorno ao criador, passagem de tarefa, participação ou avaliação.</p>
+       </div>
+       <div
+         ref={box}
+@@ -245,6 +279,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
+           panOnScroll
+           nodesDraggable={false}
+           nodesConnectable={false}
++          edgeTypes={EDGE_TYPES}
+           nodes={flowNodes}
+           edges={flowEdges}
+         />
+diff --git a/src/lib/graph-layout.ts b/src/lib/graph-layout.ts
+index 048b7d1..3de2922 100644
+--- a/src/lib/graph-layout.ts
++++ b/src/lib/graph-layout.ts
+@@ -6,7 +6,7 @@ export type LayoutEdge<E> = E | { from: number; to: number; kind: "evaluation";
+ // todo cartão tem a mesma largura; a altura é a medida no DOM (Graph.tsx) e, antes da medida, a padrão
+ export const CARD_W = 232;
+ const GAP_X = CARD_W + 16; // folga mínima de 16 px entre vizinhos na fileira
+-const ROW_GAP = 24; // cada fileira começa 24 px abaixo do cartão mais alto da anterior
++const ROW_GAP = 60; // cada fileira começa 60 px abaixo do cartão mais alto da anterior: cabem a ponta da seta e o rótulo
+ const DEFAULT_H = 250; // altura antes da medida: cartão de worker com papel e especialista (244 px no pior caso medido, com folga)
+ const PER_ROW = 6;
+ const JUDGES_PER_ROW = 12; // com mais de 12 juízes; até lá, 6 por fileira
