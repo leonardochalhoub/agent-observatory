@@ -150,8 +150,9 @@ section[data-testid^="finops-"] table button.num { text-align: right; }
 .run-data { grid-column: 2; grid-row: 1; text-align: right; }
 .run-custo { grid-column: 2; grid-row: 2; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) {
-  .run-filtros label { flex: 1 1 100%; min-height: 44px; }
-  .run-filtros input[type="search"] { width: 100%; min-height: 44px; }
+  /* nowrap: o rótulo não quebra no meio da palavra; min-width 0: o campo encolhe para caber ao lado dele */
+  .run-filtros label { flex: 1 1 100%; min-height: 44px; white-space: nowrap; }
+  .run-filtros input[type="search"] { width: 100%; min-width: 0; min-height: 44px; }
   .run-filtros input[type="checkbox"] { width: 44px; height: 44px; }
   .run-nome { min-height: 44px; }
 }
