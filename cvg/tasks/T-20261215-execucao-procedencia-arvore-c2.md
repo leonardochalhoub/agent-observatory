@@ -38,11 +38,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-16T02:51:53Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-16T03:23:02Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:b46f4afe9967f27ac754a742d82d8cab888b184ca357599dde2206c86fcff82b
+accepted_tier: 1
+accepted_attempt_id: 5753e324-6480-4c7d-8651-85be80c0dcad
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:b46f4afe9967f27ac754a742d82d8cab888b184ca357599dde2206c86fcff82b
+acceptance_record_digest: sha256:a3f5f8ef7e6a55e5e6a8af38882e2415387d110846b9e0aa53056f2db385b930
 ---
 
 # "Lista e cabeçalho: todo número aponta a fonte"
