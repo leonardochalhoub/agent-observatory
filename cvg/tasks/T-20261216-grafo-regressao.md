@@ -30,11 +30,17 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-acceptance_record_digest: sha256:846baab95af1bf9f8260fa48fdb2782fd997ab45115193ae6f34df2c312f38b3
+acceptance_record_digest: sha256:0cd7263b2d2aa4012f79e2b376eeceecbc68a47c8456dcd074abd957bcf5dd2f
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-16T06:44:50Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:af639b01db41c00210822de348634be0d52b66a85805912ca4ea2cf50fddfd51
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-16T07:03:32Z
+accepted_tier: 1
+accepted_attempt_id: 1d8e18c4-1c66-4d14-b692-ec842ca74a99
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:af639b01db41c00210822de348634be0d52b66a85805912ca4ea2cf50fddfd51
 ---
 
 # "Grafo: atualização ao vivo não move nós e o papel volta ao texto original"
