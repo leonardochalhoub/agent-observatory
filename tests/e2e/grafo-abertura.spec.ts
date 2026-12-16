@@ -64,8 +64,12 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
 
     // sem modo compacto: o juiz mostra tudo na própria face
     await expect(page.getByTestId("judge-detail")).toHaveCount(0);
-    for (const text of ["avaliador gpt-teste", "veredito: REFUTED", "passes:", "início:", "duração:", "tipo:", "temperatura:", "contexto máximo:", "modelo: gpt-teste"])
-      await expect(node(page, "x9001")).toContainText(text);
+    for (const text of ["avaliador gpt-teste", "gpt-teste · "]) await expect(node(page, "x9001")).toContainText(text);
+    // o resto saiu da face e está no cartão do agente
+    await page.locator(".react-flow__node").filter({ has: node(page, "x9001") }).focus();
+    for (const text of ["veredito: REFUTED", "passes:", "início:", "duração:", "tipo:", "temperatura:", "contexto máximo:"])
+      await expect(page.getByTestId("agent-card")).toContainText(text);
+    await page.keyboard.press("Escape");
     // o tooltip guarda o nome inteiro
     await expect(node(page, "x5000")).toHaveAttribute("title", "tarefa 0\nsegunda linha");
     await expect(node(page, "x9001")).toHaveAttribute("title", /^avaliador gpt-teste( · \d\d:\d\d:\d\d( \(\d+\))?)?$/);

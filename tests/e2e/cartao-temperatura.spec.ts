@@ -24,9 +24,6 @@ test("cartão do agente mostra a temperatura da regra e a fonte, no cartão de f
   const app = await start();
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   const boss = node(page, "tree-main");
-  await expect(boss).toContainText("temperatura: 1,0 · padrão da API");
-  await expect(boss.locator(`[title="${CLAUDE_CODE}"]`)).toHaveCount(1);
-
   await boss.hover();
   const card = page.getByTestId("agent-card");
   await expect(card).toContainText("temperatura: 1,0 · padrão da API");
@@ -47,14 +44,16 @@ test("juiz com modelo gpt-* mostra o padrão do provedor com a fonte do Codex; s
   await judges(page);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
 
-  const codex = node(page, "x9001");
-  await expect(codex).toContainText("temperatura: padrão do provedor · não ajustável no Codex");
-  await expect(codex.locator(`[title="${CODEX}"]`)).toHaveCount(1);
+  const card = page.getByTestId("agent-card");
+  await node(page, "x9001").hover();
+  await expect(card).toContainText("temperatura: padrão do provedor · não ajustável no Codex");
+  await expect(card).toContainText(`fonte da temperatura: ${CODEX}`);
 
-  const none = node(page, "x9002");
-  await expect(none).toContainText("temperatura: não registrado");
-  await expect(none).not.toContainText("fonte da temperatura");
-  await expect(none.locator(`[title="${CODEX}"], [title="${CLAUDE_CODE}"]`)).toHaveCount(0);
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Escape");
+  await node(page, "x9002").hover();
+  await expect(card).toContainText("temperatura: não registrado");
+  await expect(card).not.toContainText("fonte da temperatura");
 });
 
 test("cartão de foco pelo teclado mostra a temperatura e a fonte", async ({ page, start }) => {
@@ -84,7 +83,8 @@ test("juiz gpt-* com judgeTemperature no ledger: o número não vai ao cartão, 
     });
   });
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  const j = node(page, "x9003");
+  await node(page, "x9003").hover();
+  const j = page.getByTestId("agent-card");
   await expect(j).toContainText("temperatura: padrão do provedor · não ajustável no Codex");
   await expect(j).not.toContainText("temperatura: 0,2");
   await expect(j).not.toContainText("temperatura: 0.2");
