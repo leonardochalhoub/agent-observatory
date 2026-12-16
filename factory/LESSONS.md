@@ -221,3 +221,9 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - Eval de folha leva só os arquivos-alvo e a regressão curta: eval com 7 arquivos estourou o limite duro antes do aceite.
 - Confira que o cenário do teste existe na tela (a lista não aparece em `/?run=`).
 - Olhe os screenshots antes de reportar: o rótulo "Buscar" quebrado a 390 passou por todos os testes.
+
+## F4 (grafo da arquitetura; 2026-12-16)
+- Teste de geometria é escrito contra o que cabe na tela: "6 juízes inteiros visíveis" era impossível com o cartão completo na face, e a legenda x nó tem que recortar o nó pela caixa do grafo (dois ciclos perdidos por teste do supervisor).
+- `scrollHeight <= clientHeight` no nó do React Flow conta os handles: o desenho dos pontos de conexão vai no spec junto com o das pontas de seta, senão uma folha desfaz a outra.
+- Arquivo de teste novo vai em `creates_paths` (em `touches_paths` o gate bloqueia: caminho inexistente).
+- E-ARCH (forma e área visível da ponta) não se acerta por tentativa do executor: o próximo ciclo nasce com o desenho medido (tamanho do marcador x zoom mínimo) no spec.
