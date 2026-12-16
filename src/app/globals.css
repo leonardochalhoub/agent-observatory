@@ -57,9 +57,10 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 @media (max-width: 900px) {
   .ghost, .run-cabecalho .tabs [role="tab"] { min-height: 44px; min-width: 44px; }
 }
-/* a altura da caixa vem do JS (a janela menos o cabeçalho); o resumo acima dela fica com margens justas */
+/* a altura da caixa vem do JS (a janela menos o cabeçalho); a barra acima dela fica com margens justas */
 .graph { border: 1px solid var(--border); border-radius: 6px; }
-.grafo-resumo p { margin: 4px 0; }
+.graph-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0; }
+.graph-bar p { margin: 0; }
 /* nomes longos sem espaço quebram dentro do cartão do grafo; nada corta */
 .grafo-no { overflow-wrap: anywhere; }
 .rotulo-supervisor { text-transform: uppercase; }
