@@ -50,6 +50,7 @@ function Criacao({ sourceX, sourceY, targetX, targetY, markerEnd, style, label, 
 const EDGE_TYPES = { criacao: Criacao };
 
 type Posicoes = Map<number, { x: number; y: number }>;
+type Linha = { id: number; externalId: string; titulo: string; estado: string; nivel: number };
 const medido = (nodes: { id: number }[], heights: Map<number, number>) => nodes.every((n) => heights.get(n.id));
 // depois da primeira medição completa, o mesmo conjunto de nós fica onde está, salvo se passar a se sobrepor
 function manter<N extends { id: number; x: number; y: number }>(nodes: N[], fixas: Posicoes | null, heights: Map<number, number>): N[] {
@@ -160,44 +161,65 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
     markerEnd: SETA,
     domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
   }));
-  // lista em árvore (tela estreita): juízes, depois a raiz e os filhos em pré-ordem; nó que ninguém delegou entra no nível 1
+  // lista em árvore (tela estreita): o supervisor primeiro, fora de grupo; depois juízes e workers, cada um em grupo.
+  // workers = tudo que não é juiz, em pré-ordem a partir do supervisor (sub-worker no nível seguinte); nó que ninguém delegou entra no nível 1
   const porId = new Map(nodes.map((n) => [n.id, n]));
-  const linhas: { id: number; externalId: string; titulo: string; estado: string; nivel: number }[] = [];
   const vistos = new Set<number>();
+  const linha = (n: (typeof nodes)[number], nivel: number): Linha => ({ id: n.id, externalId: n.externalId, titulo: firstLine(fullName(n)), estado: STATE[n.status] + (n.statusInferred ? " (inferido)" : ""), nivel });
+  // juiz não leva os filhos: o que ele criou (se criou) cai nos workers
+  const juizes: Linha[] = [];
+  for (const n of nodes) if (n.layer === 0) { vistos.add(n.id); juizes.push(linha(n, 0)); }
+  const supervisor: Linha[] = [];
+  const raiz = porId.get(tree.root);
+  if (raiz) { vistos.add(raiz.id); supervisor.push(linha(raiz, 0)); }
+  const trabalhadores: Linha[] = [];
   const visitar = (id: number, nivel: number) => {
     const n = porId.get(id);
     if (!n || vistos.has(id)) return;
     vistos.add(id);
-    linhas.push({ id, externalId: n.externalId, titulo: firstLine(fullName(n)), estado: STATE[n.status] + (n.statusInferred ? " (inferido)" : ""), nivel });
+    trabalhadores.push(linha(n, nivel));
     for (const e of edges) if (e.kind === "spawn" && e.from === id) visitar(e.to, nivel + 1);
   };
-  for (const n of nodes) if (n.layer === 0) visitar(n.id, 0);
-  visitar(tree.root, 0);
+  for (const e of edges) if (e.kind === "spawn" && e.from === tree.root) visitar(e.to, 1);
   for (const n of nodes) visitar(n.id, 1);
-  return { nodes, flowNodes, flowEdges, linhas };
+  return { nodes, flowNodes, flowEdges, arvore: { supervisor, juizes, trabalhadores } };
 }
 
 const VISIVEIS = 30;
-function Arvore({ linhas }: { linhas: ReturnType<typeof build>["linhas"] }) {
-  const lista = (parte: typeof linhas) => (
-    <ul>
-      {parte.map((l) => (
-        <li key={l.id} data-testid="tree-item" data-tree-id={l.externalId}>
-          <div data-testid="tree-nome" style={{ marginLeft: l.nivel * 16 }}>
-            {l.titulo} <span className="muted">· {l.estado}</span>
-          </div>
-        </li>
-      ))}
-    </ul>
+function Arvore({ arvore }: { arvore: ReturnType<typeof build>["arvore"] }) {
+  const { supervisor, juizes, trabalhadores } = arvore;
+  const todas = [...supervisor, ...juizes, ...trabalhadores];
+  // os 30 primeiros da ordem da lista (supervisor incluído) ficam visíveis; o resto vai para "Mais N itens"
+  const visiveis = new Set(todas.slice(0, VISIVEIS).map((l) => l.id));
+  const item = (l: Linha) => (
+    <li key={l.id} data-testid="tree-item" data-tree-id={l.externalId}>
+      <div data-testid="tree-nome" style={{ marginLeft: l.nivel * 16 }}>
+        {l.titulo} <span className="muted">· {l.estado}</span>
+      </div>
+    </li>
   );
+  const lista = (parte: Linha[]) => <ul>{parte.filter((l) => visiveis.has(l.id)).map(item)}</ul>;
+  // grupo recolhível, aberto por padrão; sem integrantes não aparece
+  const grupo = (rotulo: string, parte: Linha[]) =>
+    parte.length > 0 && (
+      <details open>
+        <summary>
+          {rotulo} ({parte.length})
+        </summary>
+        {lista(parte)}
+      </details>
+    );
+  const ocultas = todas.slice(VISIVEIS);
   return (
     <div className="graph-tree" data-testid="graph-tree">
-      {linhas.length === 1 && <p>Esta execução não delegou a ninguém</p>}
-      {lista(linhas.slice(0, VISIVEIS))}
-      {linhas.length > VISIVEIS && (
+      {todas.length === 1 && <p>Esta execução não delegou a ninguém</p>}
+      {lista(supervisor)}
+      {grupo("Juízes", juizes)}
+      {grupo("Workers", trabalhadores)}
+      {ocultas.length > 0 && (
         <details>
-          <summary>Mais {linhas.length - VISIVEIS} itens</summary>
-          {lista(linhas.slice(VISIVEIS))}
+          <summary>Mais {ocultas.length} itens</summary>
+          <ul>{ocultas.map(item)}</ul>
         </details>
       )}
     </div>
@@ -263,7 +285,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
-  const { nodes, flowNodes, flowEdges, linhas } = graph;
+  const { nodes, flowNodes, flowEdges, arvore: grupos } = graph;
   const open = () => {
     void flow.current?.setViewport(openView(nodes, box.current!.clientWidth, box.current!.clientHeight, heights));
   };
@@ -334,7 +356,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
         />
       </div>
       </div>
-      {!aberto && <Arvore linhas={linhas} />}
+      {!aberto && <Arvore arvore={grupos} />}
       {carded &&<AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />}
       <Spans run={run} />
     </>
