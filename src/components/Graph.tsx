@@ -128,7 +128,48 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
     style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
     domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
   }));
-  return { nodes, flowNodes, flowEdges };
+  // lista em árvore (tela estreita): juízes, depois a raiz e os filhos em pré-ordem; nó que ninguém delegou entra no nível 1
+  const porId = new Map(nodes.map((n) => [n.id, n]));
+  const linhas: { id: number; externalId: string; titulo: string; estado: string; nivel: number }[] = [];
+  const vistos = new Set<number>();
+  const visitar = (id: number, nivel: number) => {
+    const n = porId.get(id);
+    if (!n || vistos.has(id)) return;
+    vistos.add(id);
+    linhas.push({ id, externalId: n.externalId, titulo: firstLine(fullName(n)), estado: STATE[n.status] + (n.statusInferred ? " (inferido)" : ""), nivel });
+    for (const e of edges) if (e.kind === "spawn" && e.from === id) visitar(e.to, nivel + 1);
+  };
+  for (const n of nodes) if (n.layer === 0) visitar(n.id, 0);
+  visitar(tree.root, 0);
+  for (const n of nodes) visitar(n.id, 1);
+  return { nodes, flowNodes, flowEdges, linhas };
+}
+
+const VISIVEIS = 30;
+function Arvore({ linhas }: { linhas: ReturnType<typeof build>["linhas"] }) {
+  const lista = (parte: typeof linhas) => (
+    <ul>
+      {parte.map((l) => (
+        <li key={l.id} data-testid="tree-item" data-tree-id={l.externalId}>
+          <div data-testid="tree-nome" style={{ marginLeft: l.nivel * 16 }}>
+            {l.titulo} <span className="muted">· {l.estado}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="graph-tree" data-testid="graph-tree">
+      {linhas.length === 1 && <p>Esta execução não delegou a ninguém</p>}
+      {lista(linhas.slice(0, VISIVEIS))}
+      {linhas.length > VISIVEIS && (
+        <details>
+          <summary>Mais {linhas.length - VISIVEIS} itens</summary>
+          {lista(linhas.slice(VISIVEIS))}
+        </details>
+      )}
+    </div>
+  );
 }
 
 export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
@@ -152,6 +193,9 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     if (graph && medido(graph.nodes, heights)) fixas.current = new Map(graph.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
   }, [graph]);
   const agent = useAgentCard(() => true);
+  // só vale na tela estreita (CSS): a execução em que o botão abriu o grafo
+  const [abertoEm, setAbertoEm] = useState<string | null>(null);
+  const aberto = abertoEm === run;
 
   // altura da caixa = a janela menos o que está acima dela; mínimo de 440 px a partir de 900 px de largura, 360 px abaixo disso
   useLayoutEffect(() => {
@@ -160,7 +204,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     ajusta();
     window.addEventListener("resize", ajusta);
     return () => window.removeEventListener("resize", ajusta);
-  }, [graph]);
+  }, [graph, aberto]);
   // altura real de cada cartão (offsetHeight não sofre o zoom): o layout depende dela e só muda quando ela muda
   const medir = () => {
     const next = new Map<number, number>();
@@ -171,7 +215,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   useEffect(() => {
     const frame = requestAnimationFrame(medir);
     return () => cancelAnimationFrame(frame);
-  }, [graph]);
+  }, [graph, aberto]);
   // o enquadramento de abertura acontece uma vez, com as alturas medidas; depois disso nada chama setViewport
   useEffect(() => {
     if (!instancia || enquadradaEm.current === instancia || !graph || !box.current || height === null || !medido(graph.nodes, heights)) return;
@@ -187,7 +231,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
-  const { nodes, flowNodes, flowEdges } = graph;
+  const { nodes, flowNodes, flowEdges, linhas } = graph;
   const open = () => {
     void flow.current?.setViewport(openView(nodes, box.current!.clientWidth, box.current!.clientHeight, heights));
   };
@@ -195,6 +239,11 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
 
   return (
     <>
+      <button type="button" className="abrir-grafo" aria-expanded={aberto} onClick={() => setAbertoEm(aberto ? null : run)}>
+        Abrir o grafo
+      </button>
+      {/* fechado, o grafo continua montado e medido (só invisível); a lista vem depois para não empurrar a caixa */}
+      <div className={aberto ? "grafo-caixa" : "grafo-caixa fechado"}>
       <div className="graph-bar">
         {/* barra fora da caixa: os botões nunca cobrem um nó */}
         <div data-testid="graph-controls">
@@ -249,7 +298,9 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           edges={flowEdges}
         />
       </div>
-      {carded && <AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />}
+      </div>
+      {!aberto && <Arvore linhas={linhas} />}
+      {carded &&<AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />}
       <Spans run={run} />
     </>
   );

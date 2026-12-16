@@ -144,6 +144,8 @@ export const node = (page: Page, externalId: string) => page.locator(`[data-test
 export async function openRun(page: Page, app: App, root: string) {
   await page.goto(app.url(`/?run=${app.runId(root)}`));
   await page.getByTestId("tab-arquitetura").click();
+  // abaixo de 900 px a execução abre como árvore: o grafo abre pelo botão
+  if ((page.viewportSize()?.width ?? 1280) < 900) await page.getByRole("button", { name: "Abrir o grafo", exact: true }).click();
   await expect(page.getByTestId("graph")).toBeVisible();
   await expect(node(page, root)).toBeVisible();
 }
