@@ -6,7 +6,7 @@ export type LayoutEdge<E> = E | { from: number; to: number; kind: "evaluation"; 
 // todo cartão tem a mesma largura; a altura é a medida no DOM (Graph.tsx) e, antes da medida, a padrão
 export const CARD_W = 232;
 const GAP_X = CARD_W + 16; // folga mínima de 16 px entre vizinhos na fileira
-const ROW_GAP = 24; // cada fileira começa 24 px abaixo do cartão mais alto da anterior
+const ROW_GAP = 60; // cada fileira começa 60 px abaixo do cartão mais alto da anterior: cabem a ponta da seta e o rótulo
 const DEFAULT_H = 250; // altura antes da medida: cartão de worker com papel e especialista (244 px no pior caso medido, com folga)
 const PER_ROW = 6;
 const JUDGES_PER_ROW = 12; // com mais de 12 juízes; até lá, 6 por fileira
