@@ -1,7 +1,7 @@
 ---
 id: T-20261216-grafo-arestas-medida
 title: "Grafo: ponta de seta visível em toda aresta, retorno tracejado e legenda fora dos nós"
-status: ready
+status: parked
 format_version: 3
 profile: standard
 effort: S

@@ -87,3 +87,4 @@
 {"schema_version":1,"ts":"2026-12-16T08:18:36Z","task":"T-20261216-grafo-abertura-medida","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
 {"acceptance_record_digest":"sha256:84e086eb179fec573659456962f62bb64ce212f87b0f2559bb9ac9cd0faa97b1","acceptance_tier":1,"attempt_id":"392cf142-1678-4c3b-8df5-4fad2539a86c","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261216-grafo-abertura-medida","ts":"2026-12-16T08:47:26Z"}
 {"schema_version":1,"ts":"2026-12-16T09:08:47Z","task":"T-20261216-grafo-arestas-medida","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
+{"schema_version":1,"ts":"2026-12-16T09:37:26Z","task":"T-20261216-grafo-arestas-medida-c2","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
