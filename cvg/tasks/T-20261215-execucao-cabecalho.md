@@ -36,11 +36,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-16T00:23:28Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-16T00:46:16Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:d418cde9dd0582f783e5c07b88c443022595cbc65cecdc727f37c8d75530b379
+accepted_tier: 1
+accepted_attempt_id: 1fdb3926-d825-4eed-a322-3a7d017bed95
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d418cde9dd0582f783e5c07b88c443022595cbc65cecdc727f37c8d75530b379
+acceptance_record_digest: sha256:66d97a6e6bfc78a21cd212e98cd967177e80cbe4de5f02b432291aa019fa85f7
 ---
 
 # "Execução: cabeçalho num cartão com contagem, total, voltar e abas"
