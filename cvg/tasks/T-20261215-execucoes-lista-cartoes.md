@@ -36,11 +36,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-15T23:48:49Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-16T00:15:11Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:5339d779d5cfbd414075cdad10671a3ab587d01902aa535c676bb548130514ca
+accepted_tier: 1
+accepted_attempt_id: 1b472a99-0672-4e47-9ca0-c85542215fe3
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:5339d779d5cfbd414075cdad10671a3ab587d01902aa535c676bb548130514ca
+acceptance_record_digest: sha256:2f5774a16823f8fa4e41eb92817f102097cbab4cdb39497dad287d74fa6a781f
 ---
 
 # "Execuções: lista em cartões compactos, filtros num bloco e estados"
