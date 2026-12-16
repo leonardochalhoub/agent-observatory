@@ -229,3 +229,11 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - E-ARCH (forma e área visível da ponta) não se acerta por tentativa do executor: o próximo ciclo nasce com o desenho medido (tamanho do marcador x zoom mínimo) no spec.
 - Folha de correção leva no eval TODOS os e2e do grafo: a correção do "ao vivo move nós" quebrou a abertura, que não estava no eval (só o e2e completo viu).
 - A conferência por folha não pegou o rótulo em maiúsculas nem os nós que se moviam ao vivo: folha de layout roda `ao-vivo.spec.ts` e `papel-estrutural-r.spec.ts`.
+
+## F4b (abertura, arestas, enquadramento, 390; 2026-12-16)
+- Seletor de teste novo não reaproveita atributo que outros testes usam para contar (data-external-id na lista quebrou grafo-abertura).
+- Teste de ausência (toHaveCount(0)) espera antes um elemento presente: senão o teste acaba com a resposta simulada pendente.
+- Citação em `[pedido: "..."]` não pode conter aspas internas: o preflight recusa; rode o preflight antes de gastar relógio, e não encadeie o loop se o bind não rodou.
+- Folha que muda o que aparece numa largura migra os e2e daquela largura (openRun abre o grafo abaixo de 900 px).
+- E-ARCH: três ciclos pararam na forma da ponta. Com ROW_GAP maior e dx próprio por retorno, faltou só a razão (1,42 contra 1,5) em um par: parta de grafo-arestas-d-parcial.patch.
+- Worktree do loop parado tem código não commitado: salve o diff antes de removê-lo.
