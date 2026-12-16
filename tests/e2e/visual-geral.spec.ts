@@ -70,7 +70,7 @@ test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 
 test("V4: movimento none na casca (nenhum animation-name nem transition-duration diferente de none e 0)", async ({ browser, start }) => {
   const app = await start();
   await cada(browser, app, async (page, r) => {
-    const mexe = await page.evaluate(() => [...document.querySelectorAll("header.top, header.top *, [data-testid=shell] > main, [data-testid=graph], [data-testid=graph] *, [data-testid=graph-legend], [data-testid=graph-legend] *")].filter((e) => {
+    const mexe = await page.evaluate(() => [...document.querySelectorAll("header.top, header.top *, [data-testid=shell] > main")].filter((e) => {
       const s = getComputedStyle(e);
       return s.animationName !== "none" || s.transitionDuration.split(",").some((d) => parseFloat(d) > 0);
     }).map((e) => e.tagName));

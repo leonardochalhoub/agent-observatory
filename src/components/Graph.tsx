@@ -1,6 +1,6 @@
 "use client";
 import "@xyflow/react/dist/style.css";
-import { BaseEdge, MarkerType, Panel, Position, ReactFlow, getBezierPath, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
+import { Panel, ReactFlow, type Edge, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CARD_W, layoutGraph, openView, sobrepoe } from "@/lib/graph-layout";
 import { cabecalho } from "@/lib/papel";
@@ -40,23 +40,6 @@ function manter<N extends { id: number; x: number; y: number }>(nodes: N[], fixa
   return sobrepoe(mantidos, heights) ? nodes : mantidos;
 }
 const mesmasAlturas = (a: Map<number, number>, b: Map<number, number>) => a.size === b.size && [...b].every(([id, h]) => a.get(id) === h);
-// delegação: a ida cheia e o retorno tracejado correm lado a lado, na mesma aresta (um só data-testid="edge")
-const RETORNO_DX = 24;
-function Criacao({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, label, style, markerEnd, interactionWidth }: EdgeProps) {
-  const [ida, labelX, labelY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
-  const [volta] = getBezierPath({
-    sourceX: targetX + RETORNO_DX, sourceY: targetY, sourcePosition: Position.Top,
-    targetX: sourceX + RETORNO_DX, targetY: sourceY, targetPosition: Position.Bottom,
-  });
-  return (
-    <>
-      <BaseEdge path={ida} label={label} labelX={labelX} labelY={labelY} style={style} markerEnd={markerEnd} interactionWidth={interactionWidth} />
-      <BaseEdge path={volta} style={{ ...style, strokeDasharray: "6 4" }} markerEnd={markerEnd} interactionWidth={interactionWidth} />
-    </>
-  );
-}
-// fora do componente: tipo de aresta estável entre renderizações
-const EDGE_TYPES = { criacao: Criacao };
 
 // fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
 function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, fixas: Posicoes | null) {
@@ -139,27 +122,19 @@ function build(tree: ReturnType<typeof runTree>, heights: Map<number, number>, f
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
   const external = new Map(nodes.map((n) => [n.id, n.externalId]));
-  const status = new Map(nodes.map((n) => [n.id, n.status]));
-  // toda aresta tem ponta; a que chega a um agente em andamento é mais grossa e diz isso no rótulo
-  const flowEdges = edges.map((e, i) => {
-    const ativa = status.get(e.to) === "running";
-    return {
-      id: String(i),
-      source: String(e.from),
-      target: String(e.to),
-      type: e.kind === "spawn" ? "criacao" : undefined,
-      label: `${LABEL[e.kind as keyof typeof LABEL]}${ativa ? " · em andamento" : ""}`,
-      style: { strokeWidth: ativa ? 4 : 2, ...(e.kind !== "spawn" && { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" }) },
-      markerEnd: { type: MarkerType.ArrowClosed },
-      domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
-    };
-  });
+  const flowEdges = edges.map((e, i) => ({
+    id: String(i),
+    source: String(e.from),
+    target: String(e.to),
+    label: LABEL[e.kind as keyof typeof LABEL],
+    style: e.kind === "spawn" ? undefined : { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" },
+    domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
+  }));
   return { nodes, judges, flowNodes, flowEdges };
 }
 
 export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   const box = useRef<HTMLDivElement>(null);
-  const legenda = useRef<HTMLParagraphElement>(null);
   const flow = useRef<ReactFlowInstance | null>(null);
   // instância do React Flow em estado: o onInit chega depois da montagem, então o enquadramento espera por ela
   const [instancia, setInstancia] = useState<ReactFlowInstance | null>(null);
@@ -180,10 +155,10 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   }, [graph]);
   const agent = useAgentCard(() => true);
 
-  // altura da caixa = a janela menos o que está acima dela e a legenda (abaixo da caixa, com 8 px de margem); mínimo de 440 px a partir de 900 px de largura, 360 px abaixo disso
+  // altura da caixa = a janela menos o que está acima dela; mínimo de 440 px a partir de 900 px de largura, 360 px abaixo disso
   useLayoutEffect(() => {
     if (!box.current) return;
-    const ajusta = () => setHeight(Math.max(window.innerWidth >= 900 ? 440 : 360, window.innerHeight - (box.current!.getBoundingClientRect().top + window.scrollY) - (legenda.current?.offsetHeight ?? 0) - 8));
+    const ajusta = () => setHeight(Math.max(window.innerWidth >= 900 ? 440 : 360, window.innerHeight - (box.current!.getBoundingClientRect().top + window.scrollY)));
     ajusta();
     window.addEventListener("resize", ajusta);
     return () => window.removeEventListener("resize", ajusta);
@@ -280,7 +255,6 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           nodesConnectable={false}
           nodes={flowNodes}
           edges={flowEdges}
-          edgeTypes={EDGE_TYPES}
         >
           <Panel position="top-right">
             <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
@@ -290,7 +264,6 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           </Panel>
         </ReactFlow>
       </div>
-      <p ref={legenda} className="muted grafo-legenda" data-testid="graph-legend">Linha cheia: delegou · linha tracejada: retorno</p>
       {carded && <AgentCard node={carded} subtreeRunning={nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} state={agent} />}
       <Spans run={run} />
     </>
