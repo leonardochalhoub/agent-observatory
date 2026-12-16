@@ -227,3 +227,5 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - `scrollHeight <= clientHeight` no nó do React Flow conta os handles: o desenho dos pontos de conexão vai no spec junto com o das pontas de seta, senão uma folha desfaz a outra.
 - Arquivo de teste novo vai em `creates_paths` (em `touches_paths` o gate bloqueia: caminho inexistente).
 - E-ARCH (forma e área visível da ponta) não se acerta por tentativa do executor: o próximo ciclo nasce com o desenho medido (tamanho do marcador x zoom mínimo) no spec.
+- Folha de correção leva no eval TODOS os e2e do grafo: a correção do "ao vivo move nós" quebrou a abertura, que não estava no eval (só o e2e completo viu).
+- A conferência por folha não pegou o rótulo em maiúsculas nem os nós que se moviam ao vivo: folha de layout roda `ao-vivo.spec.ts` e `papel-estrutural-r.spec.ts`.
