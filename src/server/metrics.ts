@@ -53,7 +53,7 @@ export interface Judgment {
   judgeTemperature: number | null;
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
-export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null };
+export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[] };
 export type Node = RunSummary & { papel: Papel; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null };
 export interface Edge {
   from: number;
@@ -276,6 +276,8 @@ export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
     const nodes = [...reach];
     const judges = nodes.filter((id) => judgeIds.has(id)).length;
     const { label, repo } = nomeDaExecucao(r, first.get(r.id) ?? null);
+    // custo da execução + tudo que ela chamou; null sem chamada (mesma regra de metricOfRuns)
+    const { nanoUsd, missing } = metric(nodes.flatMap((id) => porRun.get(id) ?? []));
     return {
       ...summary(r, models.get(r.id) ?? new Map(), judged, spawned),
       label,
@@ -284,8 +286,9 @@ export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
       workers: nodes.slice(1).filter((id) => !judgeIds.has(id)).length,
       judges,
       over200k: nodes.filter((id) => big.has(id)).length,
-      // custo da execução + tudo que ela chamou; null sem chamada (mesma regra de metricOfRuns)
-      nanoUsd: metric(nodes.flatMap((id) => porRun.get(id) ?? [])).nanoUsd,
+      nanoUsd,
+      missing,
+      runIds: nodes,
     };
   });
 }

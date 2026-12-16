@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { ListedRun, RunSummary } from "@/server/metrics";
 import { Estado } from "./Estado";
+import { Num } from "./Provenance";
 import { useBusca } from "./data";
 import { dateTime, SOURCE, STATUS, usd } from "./format";
 
@@ -56,7 +57,9 @@ export function Runs() {
             <Selo icone={ICONE_STATUS[r.status] ?? "○"} cor={COR_STATUS[r.status]}>{STATUS[r.status] ?? r.status}</Selo>
           </span>
           <span className="muted run-data" data-testid="run-data">{dateTime(r.startedAt)}</span>
-          <span className="run-custo" data-testid="run-custo">{usd(r.nanoUsd)}</span>
+          <span className="run-custo" data-testid="run-custo">
+            {r.nanoUsd === null ? usd(null) : <Num text={usd(r.nanoUsd, r.missing)} field="usd" src={{ field: "usd", runs: r.runIds.join(",") }} />}
+          </span>
         </li>
       ))}
     </ul>

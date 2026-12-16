@@ -4,6 +4,7 @@ import type { ListedRun, RunSummary, runTree } from "@/server/metrics";
 import { Detail, type Abrir } from "./Detail";
 import { Estado } from "./Estado";
 import { Graph } from "./Graph";
+import { Num } from "./Provenance";
 import { useBusca } from "./data";
 import { dateTime, duration, int, usd } from "./format";
 import { openable } from "./Runs";
@@ -26,20 +27,32 @@ function Cabecalho({ run }: { run: string }) {
     };
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
-  const { tokens, nanoUsd } = arvore.data.total;
-  const ms = known.startedAt && known.endedAt ? Date.parse(known.endedAt) - Date.parse(known.startedAt) : null;
+  const { nodes, total, totalRuns } = arvore.data;
+  const { tokens, nanoUsd, missing } = total;
+  // tempo da árvore somada, não só o da raiz; compara o instante, não o texto
+  const somados = nodes.filter((n) => totalRuns.includes(n.id));
+  const instantes = (v: (string | null)[]) => v.filter((x): x is string => !!x).sort((a, b) => Date.parse(a) - Date.parse(b));
+  const inicio = instantes(somados.map((n) => n.startedAt))[0] ?? null;
+  const fim = instantes(somados.map((n) => n.endedAt)).at(-1) ?? null;
+  const ms = inicio && fim ? Date.parse(fim) - Date.parse(inicio) : null;
+  const num = (field: string, valor: unknown, text: string) => (valor === null ? text : <Num text={text} field={field} src={{ field, runs: totalRuns.join(",") }} />);
   return (
     <>
       <h2 className="cab-titulo" data-testid="cab-titulo">{known.label}</h2>
       <p className="cab-linha muted">
         <span data-testid="cab-projeto">{known.repo}</span>
         <span data-testid="cab-tempo">
-          <time dateTime={known.startedAt ?? undefined}>{dateTime(known.startedAt)}</time> · {duration(ms)}
+          <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {num("duracao", ms, duration(ms))}
         </span>
       </p>
       <p className="cab-linha">
         <span data-testid="cab-contagem">{`1 supervisor · ${plural(known.workers, "worker", "workers")} · ${plural(known.judges, "juiz", "juízes")}`}</span>
-        <span data-testid="cab-total">{`${tokens.total === null ? "tokens: sem dado" : `${int(tokens.total)} tokens`} · Equivalente em API: ${usd(nanoUsd)}`}</span>
+        {/* um nó só: o total já está no nó, não se repete aqui */}
+        {nodes.length > 1 && (
+          <span data-testid="cab-total">
+            {tokens.total === null ? "tokens: sem dado" : <>{num("total", tokens.total, int(tokens.total))} tokens</>} · Equivalente em API: {num("usd", nanoUsd, usd(nanoUsd, missing))}
+          </span>
+        )}
       </p>
     </>
   );
