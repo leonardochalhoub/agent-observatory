@@ -32,14 +32,14 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-16T17:40:59Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-16T18:07:49Z
 evidence_refs: []
 accepted_tier: 1
-accepted_attempt_id: 2267671e-8924-40c9-9bca-58b13e9c504b
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e77ba83d074aaab07808b8dd94ad003c3eedaf3469cd01953cc32b8932ea5b90
-acceptance_record_digest: sha256:3dbd87d52460be8f42d6c855acf0ba6d989c83d2fb8a3218a7e51b4698e601a9
+accepted_attempt_id: e9fe7a25-ff62-41ba-92c3-4a9303f6e9f3
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:de612c5d412408ddd43d1b86a417cbb3e2c7d9f304e893cc86314f5e948a9dc1
+acceptance_record_digest: sha256:7e57517102996cd672f6c84375b7e620530a961b01700ccec62572eb73b1fcaa
 signed_off_sig: hmac-sha256-v3:705d1b9b:de612c5d412408ddd43d1b86a417cbb3e2c7d9f304e893cc86314f5e948a9dc1
 ---
 
