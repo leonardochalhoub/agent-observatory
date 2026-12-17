@@ -505,7 +505,7 @@ export async function tipDefect(path: Locator): Promise<string | null> {
   const tip = await changed(to, ["marker-end"]);
   const styles = await path.evaluate((el) => {
     const others = [...document.querySelectorAll<SVGElement>("svg :is(path, line, polyline)")].filter(
-      (o) => o !== el && !o.closest('marker, pattern, defs, mask, button, [data-testid="node"], [data-testid="node-group"]'));
+      (o) => o !== el && !o.closest('marker, pattern, defs, mask, button, [data-testid="node"], [data-testid="node-group"], [data-testid="graph-legend"]'));
     const styles = others.map((o) => o.getAttribute("style"));
     others.forEach((o) => o.style.setProperty("display", "none", "important"));
     return styles;
@@ -543,7 +543,7 @@ export async function tipDefect(path: Locator): Promise<string | null> {
   } finally {
     await path.evaluate((el, styles) => {
       const others = [...document.querySelectorAll<SVGElement>("svg :is(path, line, polyline)")].filter(
-        (o) => o !== el && !o.closest('marker, pattern, defs, mask, button, [data-testid="node"], [data-testid="node-group"]'));
+        (o) => o !== el && !o.closest('marker, pattern, defs, mask, button, [data-testid="node"], [data-testid="node-group"], [data-testid="graph-legend"]'));
       others.forEach((o, i) => (styles[i] == null ? o.removeAttribute("style") : o.setAttribute("style", styles[i]!)));
     }, styles);
   }

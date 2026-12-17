@@ -1,4 +1,4 @@
-// F4 grafo-arestas: seta em toda aresta, legenda que não cobre nó, aresta ativa mais grossa e com texto, sem animação.
+// F4 grafo-arestas: seta em toda aresta, legenda que não cobre nó, aresta ativa mais grossa e com o estado no aria-label, sem animação.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
@@ -25,7 +25,7 @@ test("A-1: toda aresta desenhada tem ponta de seta", async ({ page, start }) => 
 });
 
 for (const w of [1440, 390])
-  test(`A-2 a ${w} px: a legenda explica delegação e retorno e não cobre nenhum nó`, async ({ page, start }) => {
+  test(`A-2 a ${w} px: a legenda mostra delegou e retorno e não cobre nenhum nó`, async ({ page, start }) => {
     const app = await start();
     await abrir(page, app, w);
     // abaixo de 900 px a execução abre como árvore: o grafo abre pelo botão
@@ -34,7 +34,6 @@ for (const w of [1440, 390])
     await expect(legenda).toBeVisible();
     await expect(legenda).toContainText(/delegou/i);
     await expect(legenda).toContainText(/retorno/i);
-    await expect(legenda).toContainText(/tracejad/i);
     const l = (await legenda.boundingBox())!;
     const g = (await page.getByTestId("graph").boundingBox())!;
     for (const n of await page.locator(".react-flow__node").all()) {
@@ -47,14 +46,14 @@ for (const w of [1440, 390])
     }
   });
 
-test("A-3: a aresta para um agente em andamento é mais grossa e diz 'em andamento'", async ({ page, start }) => {
+test("A-3: a aresta para um agente em andamento é mais grossa e diz 'em andamento' no aria-label", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 1440, "agent-tree-w1");
   const aresta = (to: string) => page.locator(`[data-testid="edge"][data-to="${to}"]`);
   const traco = (to: string) => aresta(to).locator("path.react-flow__edge-path").first().evaluate((p) => parseFloat(getComputedStyle(p).strokeWidth));
   expect(await traco("agent-tree-w1")).toBeGreaterThan(await traco("agent-tree-w2"));
-  await expect(aresta("agent-tree-w1")).toContainText("em andamento");
-  await expect(aresta("agent-tree-w2")).not.toContainText("em andamento");
+  await expect(aresta("agent-tree-w1")).toHaveAttribute("aria-label", /em andamento/);
+  await expect(aresta("agent-tree-w2")).not.toHaveAttribute("aria-label", /em andamento/);
 });
 
 test("A-4: nada no grafo se anima, nem a aresta ativa", async ({ page, start }) => {

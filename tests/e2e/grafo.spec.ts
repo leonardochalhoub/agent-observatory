@@ -51,7 +51,7 @@ const drawn = (page: Page) =>
       return true;
     };
     for (const p of graph.querySelectorAll<SVGGeometryElement>("svg :is(path, line, polyline)")) {
-      if (p.closest('marker, pattern, defs, mask, button, [data-testid="node"], [data-testid="node-group"]')) continue;
+      if (p.closest('marker, pattern, defs, mask, button, [data-testid="node"], [data-testid="node-group"], [data-testid="graph-legend"]')) continue;
       const css = getComputedStyle(p);
       const width = parseFloat(css.strokeWidth);
       // traço pintado: espessura, tinta, algum trecho no tracejado, sem recorte nem máscara
