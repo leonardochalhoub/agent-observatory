@@ -218,6 +218,12 @@ function Casca({ rotulo, titulo, chave, cab, onClose, children }: { rotulo: stri
 
 // juiz: primeira palavra do veredito; sem veredito, a frase diz isso
 const veredito = (n: No) => n.judgment?.verdict?.trim().split(/\s+/)[0] || "sem veredito";
+// ícone da linha do grupo: juiz pelo veredito (✕ REFUTED, ✓ UPHELD, ? outro); o resto pelo estado
+const iconeDoGrupo = (n: No) => {
+  if (n.role !== "judge") return ICONE[n.status];
+  const v = veredito(n);
+  return v === "REFUTED" ? "✕" : v === "UPHELD" ? "✓" : "?";
+};
 const LIMITE_GRUPO = 30;
 
 // mesmo título da face: juízes; senão o papel no plural (worker, sub-worker, executor)
@@ -235,7 +241,7 @@ function Grupo({ run, chave, vez, onClose, abrirFilho }: { run: string; chave: s
   const linha = (n: No) => (
     <li key={n.id} data-testid="grupo-linha" data-external-id={n.externalId}>
       <button type="button" onClick={() => abrirFilho(String(n.id))}>
-        <span aria-hidden="true">{ICONE[n.status]}</span>{" "}
+        <span aria-hidden="true" data-testid="grupo-icone">{iconeDoGrupo(n)}</span>{" "}
         {n.role === "judge" ? veredito(n) : STATE[n.status]} · {n.model ?? "modelo não registrado"} · {dateTime(n.own.startedAt)} · {usd(n.own.nanoUsd, n.own.missing)}
       </button>
     </li>
