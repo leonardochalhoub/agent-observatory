@@ -6,7 +6,7 @@ import { CARD_W, layoutGraph, openView, sobrepoe } from "@/lib/graph-layout";
 import { esforcoTexto } from "@/lib/esforco";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import type { RunSummary, runTree } from "@/server/metrics";
-import { ESTIMATIVA, withSubtree } from "./AgentCard";
+import { withSubtree } from "./AgentCard";
 import { Balao } from "./Balao";
 import type { Abrir } from "./Detail";
 import { Estado } from "./Estado";
@@ -321,7 +321,13 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     const ajusta = () => setHeight(window.innerWidth >= 900 ? Math.max(440, window.innerHeight - (box.current!.getBoundingClientRect().top + window.scrollY)) : null);
     ajusta();
     window.addEventListener("resize", ajusta);
-    return () => window.removeEventListener("resize", ajusta);
+    // o que fica acima da caixa muda de altura depois da montagem (dados que chegam, aviso que aparece): a caixa acompanha
+    const observa = new ResizeObserver(ajusta);
+    observa.observe(document.body);
+    return () => {
+      window.removeEventListener("resize", ajusta);
+      observa.disconnect();
+    };
   }, [graph, aberto]);
   // altura real de cada cartão (offsetHeight não sofre o zoom): o layout depende dela e só muda quando ela muda
   const medir = () => {
@@ -371,16 +377,6 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
       </button>
       {/* fechado, o grafo continua montado e medido (só invisível); a lista vem depois para não empurrar a caixa */}
       <div className={aberto ? "grafo-caixa" : "grafo-caixa fechado"}>
-      <div className="graph-bar">
-        {/* barra fora da caixa: os botões nunca cobrem um nó */}
-        <div data-testid="graph-controls">
-          <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
-          <button type="button" aria-label="Afastar" onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
-          <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
-          <button type="button" onClick={open}>Ir ao supervisor</button>
-        </div>
-        <p className="muted">{ESTIMATIVA}</p>
-      </div>
       <div
         ref={box}
         className="graph"
@@ -396,6 +392,15 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           abrirNo(no.dataset.id!, no);
         }}
       >
+        {/* tira no topo, dentro da caixa, à esquerda: os botões ficam fora da área do grafo, então nunca cobrem um nó */}
+        <div className="graph-bar">
+          <div data-testid="graph-controls">
+            <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
+            <button type="button" aria-label="Afastar" onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
+            <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
+            <button type="button" onClick={open}>Ir ao supervisor</button>
+          </div>
+        </div>
         <div className="grafo-area">
           <ReactFlow
             key={run}

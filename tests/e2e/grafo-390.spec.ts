@@ -48,7 +48,12 @@ test("T-2: a 390 o botão abre o grafo e os controles não cobrem nó", async ({
   await expect(page.getByTestId("node").first()).toBeVisible();
   const b = (await page.getByTestId("graph-controls").boundingBox())!;
   const g = (await page.getByTestId("graph").boundingBox())!;
-  expect(b.y + b.height <= g.y || b.y >= g.y + g.height).toBe(true);
+  // F5d: os controles ficam dentro da caixa, na tira do topo, e nunca sobre um nó
+  expect(b.x >= g.x && b.y >= g.y && b.x + b.width <= g.x + g.width && b.y + b.height <= g.y + g.height).toBe(true);
+  for (const n of await page.getByTestId("node").all()) {
+    const r = (await n.boundingBox())!;
+    expect(b.x + b.width <= r.x || r.x + r.width <= b.x || b.y + b.height <= r.y || r.y + r.height <= b.y).toBe(true);
+  }
 });
 
 test("T-3: a 390, execução sem filhos diz que não delegou a ninguém", async ({ page, start }) => {

@@ -54,6 +54,16 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 .run-cabecalho .tabs { margin: 0; }
 .run-cabecalho .tabs [role="tab"] { min-height: 24px; background: var(--color-subtle); }
 .run-cabecalho .tabs [role="tab"][aria-selected="true"] { background: var(--color-canvas); font-weight: 600; }
+/* a partir de 900 px o cabeçalho tem duas linhas: voltar, título e abas; depois a linha de dados (com o "ao vivo" no fim) */
+@media (min-width: 900px) {
+  .run-cabecalho.card { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "voltar titulo abas" "linha linha linha"; align-items: center; gap: 4px 12px; padding: 8px 16px; }
+  .run-cabecalho > .ghost { grid-area: voltar; }
+  .run-cabecalho > .cab-titulo { grid-area: titulo; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .run-cabecalho > .tabs { grid-area: abas; }
+  .run-cabecalho > .cab-linha, .run-cabecalho > .aviso-conexao { grid-area: linha; }
+}
+.cab-linha .aviso-conexao, .run-cabecalho > .aviso-conexao { margin: 0 0 0 auto; }
+.aviso-conexao button { min-height: 44px; min-width: 44px; }
 @media (max-width: 900px) {
   .ghost, .run-cabecalho .tabs [role="tab"] { min-height: 44px; min-width: 44px; }
 }
@@ -64,8 +74,8 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 .legenda { flex: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 6px 8px; list-style: none; border-top: 1px solid var(--border); background: inherit; color: var(--muted); font-size: 14px; }
 .legenda li { display: flex; align-items: center; gap: 6px; }
 .legenda svg { flex: none; }
-.graph-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0; }
-.graph-bar p { margin: 0; }
+/* tira no topo da caixa: os botões ficam dentro dela, sem cobrir nó (a legenda é a tira de baixo) */
+.graph-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; flex: none; padding: 4px 8px; border-bottom: 1px solid var(--border); }
 /* abaixo de 900 px a execução é uma lista em árvore e o grafo só aparece pelo botão; a partir daí, só o grafo */
 .graph-tree, .abrir-grafo { display: none; }
 .graph-tree ul { list-style: none; margin: 0; padding: 0; }
