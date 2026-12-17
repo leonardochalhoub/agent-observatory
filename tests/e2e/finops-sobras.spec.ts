@@ -1,16 +1,16 @@
 // F5b finops-sobras: o filtro Projeto agrupa as cópias temporárias sob um só item; os 4 cartões de KPI ficam alinhados.
-// Dados fictícios: a lista de execuções da fixture ganha 300 execuções com pastas temporárias de nomes diferentes.
+// Dados fictícios: a resposta do FinOps ganha o projeto "cópia temporária" (o agrupamento em si é testado no servidor).
 import { expect, openFinops, test } from "./app";
 
 test("FS-1: o filtro Projeto tem no máximo um item por projeto (cópias temporárias juntas)", async ({ page, start }) => {
   const app = await start();
   let projetos = 0;
-  await page.route(/\/api\/runs$/, async (route) => {
+  // F5e: os nomes do filtro vêm de `projects` em /api/finops; o servidor junta as cópias temporárias (FP-1, tests/unit/finops-projetos.spec.ts)
+  await page.route(/\/api\/finops\?/, async (route) => {
     const body = await (await route.fetch()).json();
-    const molde = body.runs.find((r: any) => r.kind === "main");
-    const temporarias = Array.from({ length: 300 }, (_, i) => ({ ...molde, id: 70_000 + i, project: `/tmp/cvg-wt-${i}x`, repo: "cópia temporária" }));
-    projetos = new Set([...body.runs, ...temporarias].map((r: any) => r.repo).filter(Boolean)).size;
-    await route.fulfill({ json: { ...body, runs: [...body.runs, ...temporarias] } });
+    body.projects = [...new Set([...(body.projects ?? []), "cópia temporária"])].sort();
+    projetos = body.projects.length;
+    await route.fulfill({ json: body });
   });
   await openFinops(page, app);
   const opcoes = page.getByTestId("finops-project").locator("option");

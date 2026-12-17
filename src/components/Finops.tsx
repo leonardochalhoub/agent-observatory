@@ -12,8 +12,8 @@ type Result = ReturnType<typeof finops>;
 /** `name` é o texto da linha quando a API o traz (agente); sem ele, o rótulo sai da chave. */
 type Row = { key: string; name?: string; metric: Metric };
 type Query = { period: PeriodKey; from?: string; to?: string; project?: string };
-/** Uma carga inteira: as duas respostas, o pedido que as gerou e a hora. Sem `data`, a carga falhou. */
-type Snapshot = { query: Query; data?: Result; runs?: { repo: string | null }[]; at?: string };
+/** Uma carga inteira: a resposta de /api/finops, o pedido que a gerou e a hora. Sem `data`, a carga falhou. */
+type Snapshot = { query: Query; data?: Result; at?: string };
 const TIMEOUT_MS = 10_000;
 const usdTick = (v: number) => `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // tokens no formato compacto pt-BR: 500 mi, 1,5 bi
@@ -269,10 +269,10 @@ export function Finops() {
       if (!r.ok) throw new Error(String(r.status));
       return r.json();
     };
-    Promise.all([get(`/api/finops?${new URLSearchParams(query)}`), get("/api/runs")])
-      .then(([data, list]) => {
+    get(`/api/finops?${new URLSearchParams(query)}`)
+      .then((data) => {
         if (dropped) return;
-        setSnapshot({ query, data, runs: list.runs, at: new Date().toISOString() });
+        setSnapshot({ query, data, at: new Date().toISOString() });
       })
       .catch(() => {
         if (!dropped) setSnapshot({ query });
@@ -289,7 +289,7 @@ export function Finops() {
   const { period, project = "", ...dates } = query;
   const reload = () => setQuery({ ...query });
   // o escolhido continua na lista mesmo que ela não o traga (ou não tenha chegado)
-  const projects = [...new Set([...(snapshot?.runs ?? []).map((r) => r.repo), project])].filter((p): p is string => !!p).sort();
+  const projects = [...new Set([...(snapshot?.data?.projects ?? []), project])].filter((p): p is string => !!p).sort();
   const apply = (next: PeriodKey, interval?: { from: string; to: string }) => setQuery({ period: next, ...interval, ...(project ? { project } : {}) });
   const custom = (next: { from: string; to: string }) => {
     setRange(next);
