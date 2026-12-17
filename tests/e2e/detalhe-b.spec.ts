@@ -45,14 +45,17 @@ test("B-3 Enter numa linha da Tabela abre o detalhe; Esc devolve o foco à linha
   await expect(row).toBeFocused();
 });
 
-test("B-4 contexto acima de 200 mil traz a marca 'acima de 200k' na aba Contexto", async ({ page, start }) => {
+test("B-4 contexto acima de 200 mil traz a marca '>200k' no resumo, e a aba Contexto não a repete", async ({ page, start }) => {
   const app = await start();
-  await page.route("**/api/runs/*/agentes/*", async (route) => {
-    const data = await (await route.fetch()).json();
-    await route.fulfill({ json: { ...data, maximo: 250000 } });
+  const id = app.runId("solo-main");
+  await page.route(`**/api/runs/${id}/tree`, async (route) => {
+    const tree = await (await route.fetch()).json();
+    for (const n of tree.nodes) n.maxContext = 250000;
+    await route.fulfill({ json: tree });
   });
   await openRun(page, app, "solo-main");
   await node(page, "solo-main").click();
+  await expect(page.getByTestId("card-own")).toContainText(">200k");
   const contexto = await panelOf(page, "detail-tab-contexto");
-  await expect(contexto).toContainText("acima de 200k");
+  await expect(contexto).not.toContainText("200k");
 });

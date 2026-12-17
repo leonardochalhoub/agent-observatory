@@ -19,12 +19,13 @@ test("C1 o contexto máximo do nó do grafo aponta a chamada", async ({ page, st
   await proof(page, page.getByTestId("agent-card").locator('[data-metric][data-field="contexto"]'));
 });
 
-test("C2 o contexto máximo da aba Contexto aponta a chamada", async ({ page, start }) => {
+test("C2 com a aba Contexto aberta, o número do resumo aponta a chamada e a aba não o repete", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "solo-main");
   await node(page, "solo-main").click();
   const panel = await openDetailTab(page, "contexto");
-  await proof(page, panel.locator('[data-metric][data-field="contexto"]'));
+  await expect(panel.locator('[data-field="contexto"]')).toHaveCount(0);
+  await proof(page, page.getByTestId("card-own").locator('[data-metric][data-field="contexto"]'));
 });
 
 test("C3 a coluna Contexto da Tabela aponta a chamada", async ({ page, start }) => {
