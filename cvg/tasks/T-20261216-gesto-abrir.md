@@ -35,8 +35,8 @@ execution_backend: claude
 signed_off: true
 evidence_refs: []
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-17T01:09:33Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:4d68cff2145b725558aeec3579ae5155bb9b73a7988a067bfabb75698a8243f8
+signed_off_at: 2026-12-17T01:11:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7f63a84558aa21f9c0b1b9794a6d0a2c951c1176b6005c94b345e75e9f68949f
 ---
 
 
@@ -87,8 +87,8 @@ Base: GA-1 falha em `painel.getByTestId("agent-card")` toHaveCount(1), recebe 0;
 - entrada: grupo de irmãos só expande, não abre painel (tests/e2e/grafo-face.spec.ts)
 - legado: os valores do cartão não mudam (tests/e2e/cartao.spec.ts)
 - colisao: clicar num número da face abre a fonte, não o painel (tests/e2e/cartao-b.spec.ts)
-- tempo: abrir de novo o mesmo nó foca o título outra vez (GA-2)
-- falha: nó que não está na árvore mostra o título "Agente" sem cartão — n/a, só ids da árvore abrem
+- tempo: abrir de novo o mesmo nó foca o título outra vez (tests/e2e/gesto-abrir.spec.ts)
+- falha: n/a — só ids que a árvore tem abrem o painel; não há E/S nova
 - real: tests/e2e/gesto-abrir.spec.ts
 
 ## Rótulos
