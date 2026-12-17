@@ -36,6 +36,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T04:12:26Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:47607bd4cb45d12e388db8eb60640a85f2aa5c741298360baede32e2da6123e7
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T04:36:24Z
+accepted_tier: 1
+accepted_attempt_id: 2afadf96-c9ea-4147-8238-a8bda7e8b968
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:47607bd4cb45d12e388db8eb60640a85f2aa5c741298360baede32e2da6123e7
+acceptance_record_digest: sha256:c7fedac0df1838a8496397e4659865d397d95823f1c01595b1858f1213eaf83e
 ---
 
 # "Lista de execuções rápida: /api/runs pagina e filtra no servidor"
