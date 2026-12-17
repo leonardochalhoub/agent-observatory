@@ -241,8 +241,8 @@ function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row
             {/* sem atraso de quadro no ponteiro: no clique, o tooltip já é o do ponto clicado */}
             <BarChart data={data} accessibilityLayer={false} throttledEvents={NO_THROTTLE} onClick={pick}>
               <CartesianGrid stroke="var(--border)" vertical={false} />
-              <XAxis dataKey="label" tick={{ fill: "var(--fg)", fontSize: 11 }} />
-              <YAxis width={90} domain={[0, topo]} ticks={ticks} tickFormatter={emUsd ? usdTick : compactTick} tick={{ fill: "var(--fg)", fontSize: 11 }} />
+              <XAxis dataKey="label" tick={{ fill: "var(--fg)", fontSize: 12 }} />
+              <YAxis width={90} domain={[0, topo]} ticks={ticks} tickFormatter={emUsd ? usdTick : compactTick} tick={{ fill: "var(--fg)", fontSize: 12 }} />
               {/* sem filterNull={false} o dia sem dado perde o payload e o tooltip some */}
               <Tooltip content={tooltip} filterNull={false} isAnimationActive={false} />
               {on.map(([f, color]) => (

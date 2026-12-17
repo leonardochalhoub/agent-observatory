@@ -6,23 +6,25 @@
   --color-income: #14532d; --color-expense: #7f1d1d; --color-warn: #b45309;
   --chart-1: #2a78d6; --chart-2: #1baf7a; --chart-3: #eda100; --chart-4: #008300;
   --chart-5: #4a3aa7; --chart-6: #e34948; --chart-7: #e87ba4; --chart-8: #eb6834;
+  --color-control-border: var(--color-border);
   --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
   /* nomes antigos: alias dos tokens, para nenhum componente mudar */
   --bg: var(--color-subtle); --panel: var(--color-canvas); --fg: var(--color-body); --muted: var(--color-muted);
   --border: var(--color-border); --accent: var(--color-strong); --bad: var(--color-expense); --good: var(--color-income);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { color-scheme: dark; --color-canvas: #09090b; --color-subtle: #18181b; --color-border: #27272a; --color-muted: #a1a1aa; --color-body: #d4d4d8; --color-strong: #e4e4e7; --color-ink: #fafafa; --color-income: #22c55e; --color-expense: #ef4444; --color-warn: #fbbf24; --chart-1: #3987e5; --chart-2: #199e70; --chart-3: #c98500; --chart-4: #008300; --chart-5: #9085e9; --chart-6: #e66767; --chart-7: #d55181; --chart-8: #d95926; }
+  :root:not([data-theme="light"]) { color-scheme: dark; --color-canvas: #09090b; --color-subtle: #18181b; --color-border: #27272a; --color-muted: #a1a1aa; --color-body: #d4d4d8; --color-strong: #e4e4e7; --color-ink: #fafafa; --color-control-border: var(--color-muted); --color-income: #22c55e; --color-expense: #ef4444; --color-warn: #fbbf24; --chart-1: #3987e5; --chart-2: #199e70; --chart-3: #c98500; --chart-4: #008300; --chart-5: #9085e9; --chart-6: #e66767; --chart-7: #d55181; --chart-8: #d95926; }
 }
-:root[data-theme="dark"] { color-scheme: dark; --color-canvas: #09090b; --color-subtle: #18181b; --color-border: #27272a; --color-muted: #a1a1aa; --color-body: #d4d4d8; --color-strong: #e4e4e7; --color-ink: #fafafa; --color-income: #22c55e; --color-expense: #ef4444; --color-warn: #fbbf24; --chart-1: #3987e5; --chart-2: #199e70; --chart-3: #c98500; --chart-4: #008300; --chart-5: #9085e9; --chart-6: #e66767; --chart-7: #d55181; --chart-8: #d95926; }
+:root[data-theme="dark"] { color-scheme: dark; --color-canvas: #09090b; --color-subtle: #18181b; --color-border: #27272a; --color-muted: #a1a1aa; --color-body: #d4d4d8; --color-strong: #e4e4e7; --color-ink: #fafafa; --color-control-border: var(--color-muted); --color-income: #22c55e; --color-expense: #ef4444; --color-warn: #fbbf24; --chart-1: #3987e5; --chart-2: #199e70; --chart-3: #c98500; --chart-4: #008300; --chart-5: #9085e9; --chart-6: #e66767; --chart-7: #d55181; --chart-8: #d95926; }
 
 *, *::before, *::after { box-sizing: border-box; animation: none; transition: none; }
 body { margin: 0; background: var(--color-canvas); color: var(--fg); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-button, input, select { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; max-width: 100%; }
+button, input, select { font: inherit; color: inherit; background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: 4px; padding: 2px 8px; max-width: 100%; }
+button[aria-pressed="true"], button[aria-selected="true"] { background: var(--color-ink); color: var(--color-canvas); border-color: var(--color-ink); }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a { color: var(--accent); }
-h1 { font-size: 20px; } h2 { font-size: 16px; } h3 { font-size: 13px; margin: 4px 0; }
+h1 { font-size: 20px; font-weight: 600; } h2, h3 { font-size: 14px; font-weight: 500; color: var(--color-muted); } h3 { margin: 4px 0; }
 .muted { color: var(--muted); }
 /* barra de 48 px: só ela rola na horizontal (abaixo de 900 px), o documento nunca */
 header.top { display: flex; flex-wrap: nowrap; gap: 16px; align-items: center; height: 48px; padding: 0 16px; background: var(--color-subtle); border-bottom: 1px solid var(--color-border); overflow-x: auto; white-space: nowrap; }
@@ -45,15 +47,15 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 /* Execução: cartão do cabeçalho (título, projeto, tempo, contagem, total), voltar ghost e abas em grupo de botões com a atual marcada; texto longo quebra e nada passa da borda */
 .run-cabecalho { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .run-cabecalho > * { min-width: 0; }
-.cab-titulo { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.cab-titulo { margin: 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .cab-linha { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
 .cab-linha > span { min-width: 0; overflow-wrap: anywhere; }
 .run-custo, .cab-linha > span { min-width: 0; }
 .run-custo button.num, .cab-linha button.num { max-width: 100%; overflow-wrap: anywhere; }
 .ghost { justify-self: start; display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--color-body); text-decoration: none; }
 .run-cabecalho .tabs { margin: 0; }
-.run-cabecalho .tabs [role="tab"] { min-height: 24px; background: var(--color-subtle); }
-.run-cabecalho .tabs [role="tab"][aria-selected="true"] { background: var(--color-canvas); font-weight: 600; }
+.run-cabecalho .tabs [role="tab"] { min-height: 24px; }
+.run-cabecalho .tabs [role="tab"][aria-selected="true"] { font-weight: 600; }
 /* a partir de 900 px o cabeçalho tem duas linhas: voltar, título e abas; depois a linha de dados (com o "ao vivo" no fim) */
 @media (min-width: 900px) {
   .run-cabecalho.card { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "voltar titulo abas" "linha linha linha"; align-items: center; gap: 4px 12px; padding: 8px 16px; }
@@ -127,7 +129,8 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 .columns section { min-width: 0; }
 .fields { margin: 0; }
 .fields > div { padding: 1px 0; }
-.fields dt { color: var(--muted); font-size: 11px; }
+.fields dt { color: var(--muted); font-size: 12px; }
+.react-flow__attribution { font-size: 12px; }
 .fields dd { margin: 0; }
 .fields.wide, .timeline .fields { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 
@@ -141,7 +144,7 @@ th, td { border: 1px solid var(--border); padding: 3px 8px; text-align: left; ve
 .detail { min-width: 0; max-height: calc(100vh - 70px); overflow-y: auto; border-left: 1px solid var(--border); padding: 0 8px; background: var(--bg); }
 .detail header { display: flex; justify-content: space-between; gap: 8px; padding-top: 4px; }
 .events li { border-bottom: 1px solid var(--border); padding: 6px 0; }
-pre, code, .mono { font-family: var(--font-geist-mono), ui-monospace, monospace; }
+pre, code, .mono, [data-testid="cab-projeto"] { font-family: var(--font-geist-mono), ui-monospace, monospace; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background: var(--panel); padding: 6px; border-radius: 4px; }
 .provenance { position: fixed; z-index: 40; right: 8px; bottom: 8px; width: min(560px, calc(100vw - 16px)); max-height: 40vh; overflow-y: auto; background: var(--bg); border: 2px solid var(--accent); border-radius: 8px; padding: 12px; }
 
@@ -225,7 +228,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 /* FinOps em cartões: quatro KPIs numa grade (uma coluna a 900 px ou menos); o número grande é o do cartão, tabular */
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 8px 0; }
 .kpi { min-width: 0; }
-.kpi h3 { font-size: 13px; font-weight: 500; color: var(--color-muted); }
 .kpi .big, .kpi [data-field='total'] dd, .kpi [data-field='calls'] dd, .kpi [data-field='agents'] dd { font-size: 28px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 /* só os campos de tokens são menores; total, chamadas e agentes ficam com o número grande acima (mesma especificidade: não pode haver `.kpi .fields dd`) */
 .kpi [data-field='input'] dd, .kpi [data-field='output'] dd, .kpi [data-field='cache_write'] dd, .kpi [data-field='cache_read'] dd { font-size: 14px; }
@@ -271,7 +273,7 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .zona-lista { display: block; max-height: calc(100vh - 16px); overflow-y: auto; position: sticky; top: 8px; }
 }
 .detalhe-cab { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--color-border); flex: none; }
-.detalhe-cab h2 { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+.detalhe-cab h2 { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; font-weight: 700; color: inherit; }
 .detalhe-corpo { overflow-y: auto; padding: 0 16px 16px; flex: 1; min-height: 0; }
 @media (max-width: 899px) {
   .zona-detalhe .columns, .zona-detalhe .agent-card .fields { grid-template-columns: minmax(0, 1fr); }
