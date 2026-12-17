@@ -476,15 +476,36 @@ export function runDetail(db: Db, runId: number): { run: RunSummary; events: Eve
   return { run: summary(r, models, judgments(db), spawnedIds(db)), events, decisions, byModel };
 }
 
+/** Chamadas por execução com cost-state (dona): as dela e as dos filhos (`claude-code`, `parent_ext` = o external_id dela), por id. Uma consulta de `usage`. */
+function chamadasPorDono(db: Db): Map<number, Call[]> {
+  const donos = rows(db, "SELECT DISTINCT r.id, r.external_id FROM cost_state c JOIN run r ON r.id = c.run_id WHERE c.cost_usd IS NOT NULL");
+  const ownIds = new Set<number>(donos.map((d) => d.id));
+  const porExt = group(donos, (d) => d.external_id as string);
+  const paiDo = new Map<number, string>(rows(db, "SELECT id, parent_ext FROM run WHERE source = 'claude-code' AND parent_ext IN (SELECT r.external_id FROM cost_state c JOIN run r ON r.id = c.run_id WHERE c.cost_usd IS NOT NULL)").map((f) => [f.id, f.parent_ext]));
+  const where = "run_id IN (SELECT run_id FROM cost_state WHERE cost_usd IS NOT NULL) OR run_id IN (SELECT id FROM run WHERE source = 'claude-code' AND parent_ext IN (SELECT r.external_id FROM cost_state c JOIN run r ON r.id = c.run_id WHERE c.cost_usd IS NOT NULL))";
+  const porDono = new Map<number, Call[]>();
+  // por id: a lista de cada dona sai na ordem do id; uma chamada entra uma vez em cada dona (a própria e a do pai)
+  for (const c of calls(db, where).sort((a, b) => a.id - b.id)) {
+    const donas = new Set<number>(ownIds.has(c.runId) ? [c.runId] : []);
+    const pai = paiDo.get(c.runId);
+    if (pai !== undefined) for (const d of porExt.get(pai) ?? []) donas.add(d.id);
+    for (const d of donas) {
+      const list = porDono.get(d);
+      if (list) list.push(c);
+      else porDono.set(d, [c]);
+    }
+  }
+  return porDono;
+}
+
 /**
  * cost-state (gravado pelo Claude Code) contra a soma da sessão com os subagentes. US$.
  * `missing` > 0: a soma do app é parcial. Nenhuma chamada com preço: app e diff null, nunca 0.
  */
-export function costStateChecks(db: Db): { runId: number; externalId: string; app: number | null; reference: number; diff: number | null; missing: number }[] {
+export function costStateChecks(db: Db, porDono: Map<number, Call[]> = chamadasPorDono(db)): { runId: number; externalId: string; app: number | null; reference: number; diff: number | null; missing: number }[] {
   const nano = (usd: number) => Math.round(usd * 1e9);
   return rows(db, "SELECT r.id, r.external_id, sum(c.cost_usd) AS usd FROM cost_state c JOIN run r ON r.id = c.run_id WHERE c.cost_usd IS NOT NULL GROUP BY r.id ORDER BY r.external_id").map((r) => {
-    const list = calls(db, "run_id = ? OR run_id IN (SELECT id FROM run WHERE source = 'claude-code' AND parent_ext = ?)", r.id, r.external_id);
-    const { nanoUsd: app, missing } = metric(list);
+    const { nanoUsd: app, missing } = metric(porDono.get(r.id) ?? []);
     const reference = nano(r.usd);
     return { runId: r.id, externalId: r.external_id, app: app === null ? null : app / 1e9, reference: reference / 1e9, diff: app === null ? null : Math.abs(app - reference) / 1e9, missing };
   });
@@ -505,14 +526,23 @@ export interface CostStateDiff {
 /**
  * Diferença por execução, sinal cost-state menos painel. Execuções do recorte com painel não-nulo,
  * mais as sem NENHUMA chamada (painel 0), datadas por fim, início ou mtime do arquivo.
+ * Cada consulta de cost-state é uma só para todas as execuções (não uma por execução).
  */
-function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Date }, project?: string) {
+function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Date }, porDono: Map<number, Call[]>, project?: string) {
   const found: (CostStateDiff & { nano: number })[] = [];
   const doProjeto = project ? new Set(runsOfProject(db, project)) : null;
-  const scope = "run_id = ? OR run_id IN (SELECT id FROM run WHERE source = 'claude-code' AND parent_ext = ?)";
-  for (const c of costStateChecks(db)) {
-    const list = calls(db, scope, c.runId, c.externalId);
-    const [row] = rows(db, "SELECT * FROM run WHERE id = ?", c.runId);
+  const runs = new Map<number, any>(rows(db, "SELECT * FROM run WHERE id IN (SELECT run_id FROM cost_state WHERE cost_usd IS NOT NULL)").map((r) => [r.id as number, r]));
+  const tokens = new Map<number, number>(rows(db, "SELECT run_id, sum(coalesce(input, 0) + coalesce(output, 0) + coalesce(cache_write, 0) + coalesce(cache_read, 0)) AS tokens FROM cost_state WHERE cost_usd IS NOT NULL GROUP BY run_id").map((r) => [r.run_id as number, r.tokens as number]));
+  // a menor linha de cada execução: a primeira da ordem, como `LIMIT 1` daria
+  const menor = new Map<number, any>();
+  for (const r of rows(db, "SELECT run_id, src_path, src_line FROM cost_state WHERE cost_usd IS NOT NULL ORDER BY src_path, abs(src_line)")) if (!menor.has(r.run_id)) menor.set(r.run_id, r);
+  const modelos = group(rows(db, "SELECT DISTINCT run_id, model FROM cost_state WHERE cost_usd IS NOT NULL ORDER BY model"), (m) => m.run_id as number);
+  // a primeira chamada da execução: sem instante antes, menor instante, empate pelo id (a ordem de `ORDER BY ts, id`)
+  const antes = (a: Call, b: Call) => (a.ts === b.ts ? a.id < b.id : a.ts === null || (b.ts !== null && a.ts < b.ts));
+  const origemDe = db.raw.prepare("SELECT origins FROM usage WHERE id = ?");
+  for (const c of costStateChecks(db, porDono)) {
+    const list = porDono.get(c.runId) ?? [];
+    const row = runs.get(c.runId);
     if (list.length) {
       if (c.app === null || !inRange.has(c.runId)) continue;
     } else {
@@ -522,17 +552,17 @@ function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Da
     const nano = Math.round(c.reference * 1e9) - Math.round((c.app ?? 0) * 1e9);
     if (!nano) continue;
     const run = summary(row, group(list, (x) => x.model), new Map(), new Set());
-    const [ref] = rows(db, "SELECT sum(coalesce(input, 0) + coalesce(output, 0) + coalesce(cache_write, 0) + coalesce(cache_read, 0)) AS tokens FROM cost_state WHERE run_id = ? AND cost_usd IS NOT NULL", c.runId);
-    const [cost] = rows(db, "SELECT src_path, src_line FROM cost_state WHERE run_id = ? AND cost_usd IS NOT NULL ORDER BY src_path, abs(src_line) LIMIT 1", c.runId);
-    const [first] = rows(db, `SELECT origins FROM usage WHERE ${scope} ORDER BY ts, id LIMIT 1`, c.runId, c.externalId);
-    const origin = first && (Object.values(JSON.parse(first.origins)) as [string, number][])[0]!;
+    const cost = menor.get(c.runId);
+    let first: Call | undefined;
+    for (const x of list) if (!first || antes(x, first)) first = x;
+    const origin = first && (Object.values(JSON.parse((origemDe.get(first.id) as any).origins)) as [string, number][])[0]!;
     found.push({
       id: redact(c.externalId),
       project: run.project,
-      models: list.length ? run.models : rows(db, "SELECT DISTINCT model FROM cost_state WHERE run_id = ? AND cost_usd IS NOT NULL ORDER BY model", c.runId).map((m) => redact(m.model)),
+      models: list.length ? run.models : (modelos.get(c.runId) ?? []).map((m) => redact(m.model)),
       nano,
       usd: nano / 1e9,
-      tokens: Number(ref.tokens) - (metric(list).tokens.total ?? 0),
+      tokens: Number(tokens.get(c.runId)) - (metric(list).tokens.total ?? 0),
       live: run.status === "running",
       costState: `${redact(cost.src_path)}:${Math.abs(cost.src_line)}`,
       transcript: origin ? `${redact(origin[0])}:${Math.abs(origin[1])}` : null,
@@ -602,7 +632,7 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   const [first] = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args);
   const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
-  const costState = costStateDiff(db, inRange, range, q.project);
+  const costState = costStateDiff(db, inRange, range, chamadasPorDono(db), q.project);
   return {
     range,
     // o filtro Projeto não encolhe a si mesmo: a lista vem de todas as execuções
@@ -625,6 +655,21 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
     dataSince: (first.since as string | null) ?? null,
   };
 }
+
+/** Linhas à vista na primeira carga do FinOps; o resto vem sob demanda (`more`). */
+export const A_VISTA = 30;
+
+/** A primeira carga do FinOps: o cálculo inteiro, com só as 30 primeiras das duas tabelas longas e os totais de cada uma. */
+export function paginaFinops(r: ReturnType<typeof finops>) {
+  const cs = r.quality.costState;
+  return {
+    ...r,
+    byAgent: r.byAgent.slice(0, A_VISTA),
+    byAgentTotal: r.byAgent.length,
+    quality: { ...r.quality, costState: { ...cs, rows: cs.rows.slice(0, A_VISTA), rowsTotal: cs.rows.length } },
+  };
+}
+export type FinopsPagina = ReturnType<typeof paginaFinops>;
 
 export interface Provenance {
   sourcePath: string;
