@@ -22,7 +22,7 @@ const STATE = { done: "concluído", failed: "falhou", running: "em andamento", i
 const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `equivalente ${NONE}` : usd(m.nanoUsd, m.missing));
 // ponta em px fixos: não cresce com o traço grosso da aresta ativa
-const SETA = { type: MarkerType.ArrowClosed, width: 28, height: 28, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
+const SETA = { type: MarkerType.ArrowClosed, width: 32, height: 32, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
 // retornos que chegam ao mesmo pai, cada um num ponto próprio
 const RETORNOS = [40, -40, 64, -64, 88, -88, 104, -104];
 
@@ -171,7 +171,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
     id: String(n.id),
     position: { x: n.x, y: n.y },
     data: { label: face(n) },
-    style: { width: CARD_W, padding: 4, lineHeight: 1.3, ...(n.id === tree.root && n.papel === "supervisor" && { border: "2px solid var(--color-strong)" }) },
+    style: { width: CARD_W, padding: 4, lineHeight: 1.2, ...(n.id === tree.root && n.papel === "supervisor" && { border: "2px solid var(--color-strong)" }) },
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
   const external = new Map(nodes.map((n) => [n.id, n.externalId]));

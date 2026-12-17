@@ -32,7 +32,11 @@ export function openView(
   const row = below.length ? below.filter((p) => p.y === first) : [boss];
   const bottom = row[0]!.y + Math.max(...row.map((p) => heights?.get(p.id!) ?? DEFAULT_H));
   const rowWidth = 2 * Math.max(...positions.map((p) => Math.abs(p.x))) + CARD_W;
-  const fit = Math.min((height - 2 * PAD) / (bottom - top), width / (rowWidth + 2 * PAD));
+  // todas as fileiras (sub-workers inclusive) entram quando cabem sem encolher abaixo do mínimo
+  const fundo = Math.max(...positions.map((p) => p.y + (heights?.get(p.id ?? -1) ?? DEFAULT_H)));
+  const largura = 2 * Math.max(...positions.map((p) => Math.max(-p.x, p.x + CARD_W))) - CARD_W;
+  const tudo = Math.min((height - 2 * PAD) / (fundo - top), width / (largura + 2 * PAD));
+  const fit = tudo >= MIN_ZOOM ? tudo : Math.min((height - 2 * PAD) / (bottom - top), width / (rowWidth + 2 * PAD));
   const zoom = Math.min(1, Math.max(judges.length > PER_ROW ? MIN_ZOOM_JUDGES : MIN_ZOOM, fit));
   return { x: width / 2 - (CARD_W / 2) * zoom, y: PAD - top * zoom, zoom };
 }
