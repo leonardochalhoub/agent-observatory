@@ -32,13 +32,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-17T17:07:13Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
+signed_off_sig: hmac-sha256-v3:705d1b9b:cc6c053139d44bc327d38dbd8237246b44918eb51b2b46a76df0505735bb7369
 ---
 
 # "Execução aberta sem a lista inteira de execuções"
