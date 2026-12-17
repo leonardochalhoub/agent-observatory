@@ -32,11 +32,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T15:51:45Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T16:12:27Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:4a73c4976ee24dd50b1a6a9bbac52d354dd53f203dba4d0cd2a2f4639012a6c6
+accepted_tier: 1
+accepted_attempt_id: 398967c1-cb65-45cc-be33-dd7509045917
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:4a73c4976ee24dd50b1a6a9bbac52d354dd53f203dba4d0cd2a2f4639012a6c6
+acceptance_record_digest: sha256:ea0e912ee00d66a0c58a9cfd959a63970cb549c1f8040f85457d18ca34079ecf
 ---
 
 # "Ingestão do vigia fora do processo das requisições"
