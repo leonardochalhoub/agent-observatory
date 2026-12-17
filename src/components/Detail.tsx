@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { marcaContexto, rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
+import { rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
 import type { AgentDetail, Chamada, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
 import { esforcoTexto } from "@/lib/esforco";
@@ -345,11 +345,6 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
                 ) : (
                   <p>{vazio}</p>
                 )}
-                <p>
-                  Contexto máximo:{" "}
-                  {detail.maximo === null ? vazio : <Num text={detail.maximo.toLocaleString("pt-BR")} src={{ field: "contexto", runs: agente }} field="contexto" />}
-                  {marcaContexto(detail.maximo) && <strong> {marcaContexto(detail.maximo)}</strong>}
-                </p>
               </>,
             )}
             {panel(
