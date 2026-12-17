@@ -4,13 +4,14 @@ import { marcaContexto, rodape, semParte, textoDoPasso, type Passo } from "@/lib
 import type { AgentDetail, Chamada, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
 import { esforcoTexto } from "@/lib/esforco";
+import { AgentCard } from "./AgentCard";
 import { Estado } from "./Estado";
 import { useJson } from "./data";
-import { dateTime, dolar, int, LABELS, NO_DATA } from "./format";
+import { dateTime, dolar, firstLine, int, LABELS, NO_DATA } from "./format";
 import { Num } from "./Provenance";
 
-/** Abre o detalhe de um agente; `voltar` é o elemento que recebe o foco quando o painel fecha; `quieto` abre sem focar nem rolar (o cartão do nó abriu no mesmo gesto). */
-export type Abrir = (agente: string, voltar: HTMLElement, quieto?: boolean) => void;
+/** Abre o detalhe de um agente; `voltar` é o elemento que recebe o foco quando o painel fecha. */
+export type Abrir = (agente: string, voltar: HTMLElement) => void;
 
 const ABAS = [
   { id: "contexto", label: "Contexto" },
@@ -151,25 +152,26 @@ function Decisoes({ decisoes }: { decisoes: Decisao[] }) {
 }
 
 /** Painel de um agente: contexto (com o máximo), histórico de entrada e saída, decisões e tokens. Só o banco local; nada sai da máquina. */
-export function Detail({ run, agente, quieto, onClose }: { run: string; agente: string; quieto?: boolean; onClose: () => void }) {
+export function Detail({ run, agente, vez, onClose }: { run: string; agente: string; vez: number; onClose: () => void }) {
   const [aba, setAba] = useState<Aba>("contexto");
   const detail = useJson<AgentDetail & { decisoes: Decisao[] } & TokensDoAgente>(`/api/runs/${run}/agentes/${agente}`);
   const tree = useJson<ReturnType<typeof runTree>>(`/api/runs/${run}/tree`);
-  const emAndamento = tree?.nodes.find((n) => String(n.id) === agente)?.status === "running";
+  const node = tree?.nodes.find((n) => String(n.id) === agente);
+  const emAndamento = node?.status === "running";
   const vazio = semParte(emAndamento);
   const raiz = useRef<HTMLElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
   const carregado = detail !== null;
 
-  // ao abrir (ou trocar de agente) a página rola até o painel e a primeira aba recebe o foco
+  // a cada abertura (mesmo agente, de novo) a página rola até o painel e o título recebe o foco
   useEffect(() => {
-    if (quieto) return;
-    raiz.current?.querySelector<HTMLElement>('[role="tab"]')?.focus({ preventScroll: true });
+    titulo.current?.focus({ preventScroll: true });
     raiz.current?.scrollIntoView({ block: "start" });
-  }, [agente]);
+  }, [agente, vez]);
 
   // o conteúdo chega depois de montar e a página cresce embaixo do painel: refaz a rolagem nessa hora
   useEffect(() => {
-    if (carregado && !quieto) raiz.current?.scrollIntoView({ block: "start" });
+    if (carregado) raiz.current?.scrollIntoView({ block: "start" });
   }, [agente, carregado]);
 
   // Esc fecha com o foco em qualquer lugar da página; quem fecha devolve o foco
@@ -189,6 +191,12 @@ export function Detail({ run, agente, quieto, onClose }: { run: string; agente: 
 
   return (
     <section ref={raiz} data-testid="detail" aria-label="Detalhe do agente">
+      <h2 ref={titulo} tabIndex={-1}>
+        {node ? firstLine(node.name) : "Agente"}
+      </h2>
+      {node && tree && (
+        <AgentCard node={node} subtreeRunning={tree.nodes.some((n) => n.status === "running" && node.subtreeRuns.includes(n.id))} inferida={tree.edges.some((e) => e.inferred && e.to === node.id)} />
+      )}
       <div>
         <div role="tablist" aria-label="Abas do detalhe">
           {ABAS.map((t) => (

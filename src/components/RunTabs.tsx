@@ -81,9 +81,9 @@ export const TABS: { id: string; label: string; Panel: (props: { run: string; ab
 
 export function RunTabs({ run }: { run: string }) {
   const [active, setActive] = useState(0);
-  // o painel detail: o agente aberto e o elemento que recebe o foco ao fechar (só desta execução)
-  const [aberto, setAberto] = useState<{ run: string; agente: string; voltar: HTMLElement; quieto?: boolean } | null>(null);
-  const abrir: Abrir = (agente, voltar, quieto) => setAberto({ run, agente, voltar, quieto });
+  // o painel detail: o agente aberto, o elemento que recebe o foco ao fechar (só desta execução) e a vez, que soma a cada abertura
+  const [aberto, setAberto] = useState<{ run: string; agente: string; voltar: HTMLElement; vez: number } | null>(null);
+  const abrir: Abrir = (agente, voltar) => setAberto((prev) => ({ run, agente, voltar, vez: (prev?.vez ?? 0) + 1 }));
   const detalhe = aberto?.run === run ? aberto : null;
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const to: Record<string, number> = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: TABS.length - 1 };
@@ -117,7 +117,7 @@ export function RunTabs({ run }: { run: string }) {
         <Detail
           run={run}
           agente={detalhe.agente}
-          quieto={detalhe.quieto}
+          vez={detalhe.vez}
           onClose={() => {
             detalhe.voltar.focus();
             setAberto(null);
