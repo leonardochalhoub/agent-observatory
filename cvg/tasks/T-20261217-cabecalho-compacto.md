@@ -31,14 +31,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-17T09:36:09Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-
+signed_off_sig: hmac-sha256-v3:705d1b9b:b6001f29d43f01e24caac329d11bb845dc6f00edc6ed9631ba34163fced69750
 ---
 
 # "Cabeçalho compacto e grafo inteiro a 1280x720"
