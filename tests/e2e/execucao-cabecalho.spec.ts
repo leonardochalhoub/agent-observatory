@@ -86,7 +86,7 @@ test("H-5: enquanto carrega há esqueleto; erro mostra Tentar de novo; execuçã
   const app = await start();
   await page.route("**/api/runs", () => {});
   await page.goto(app.url(`/?run=${app.runId("sup-main")}`));
-  await expect(page.getByTestId("estado").filter({ has: page.getByTestId("esqueleto") }).first()).toBeVisible();
+  await expect(page.locator(".zona-centro").getByTestId("estado").filter({ has: page.getByTestId("esqueleto") }).first()).toBeVisible();
   await page.unroute("**/api/runs");
   await page.goto(app.url("/?run=999999"));
   await expect(page.getByText("Execução não encontrada.")).toBeVisible();
