@@ -81,7 +81,7 @@ function TabelaDaExecucao({ run, abrir }: { run: string; abrir: Abrir }) {
   return <Tabela nodes={tree.nodes} abrir={abrir} />;
 }
 
-export const TABS: { id: string; label: string; Panel: (props: { run: string; abrir: Abrir }) => ReactNode }[] = [
+export const TABS: { id: string; label: string; Panel: (props: { run: string; abrir: Abrir; agente?: string | null }) => ReactNode }[] = [
   { id: "arquitetura", label: "Arquitetura", Panel: Graph },
   { id: "linha", label: "Linha do tempo", Panel: Timeline },
   { id: "tabela", label: "Tabela", Panel: TabelaDaExecucao },
@@ -122,7 +122,7 @@ export function RunTabs({ run }: { run: string }) {
         {/* só o painel escolhido é montado: o grafo mede a própria caixa e não pode ficar escondido */}
         {TABS.map(({ id, Panel }, i) => (
           <div key={id} role="tabpanel" id={`painel-${id}`} aria-labelledby={`tab-${id}`} hidden={i !== active}>
-            {i === active && <Panel run={run} abrir={abrir} />}
+            {i === active && <Panel run={run} abrir={abrir} agente={detalhe?.agente ?? null} />}
           </div>
         ))}
       </div>

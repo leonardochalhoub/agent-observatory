@@ -130,6 +130,7 @@ test("G-7: o ícone de cada linha acompanha o veredito (REFUTED ✕, UPHELD ✓)
   const app = await start();
   await abrir(page, app, 8, 2);
   await grupo(page, /juízes/).click();
+  await expect(linhas(page)).toHaveCount(8);
   const pares = await linhas(page).evaluateAll((ls) => ls.map((l) => [l.querySelector('[data-testid="grupo-icone"]')?.textContent, l.textContent?.includes("REFUTED") ? "REFUTED" : "UPHELD"]));
   expect(pares).toEqual([["✕", "REFUTED"], ["✕", "REFUTED"], ...Array.from({ length: 6 }, () => ["✓", "UPHELD"])]);
   expect(await page.getByTestId("grupo-lista").evaluate((ul) => getComputedStyle(ul).listStyleType)).toBe("none");

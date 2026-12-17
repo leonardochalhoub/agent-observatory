@@ -2,7 +2,7 @@
 import "@xyflow/react/dist/style.css";
 import { BaseEdge, getSmoothStepPath, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CARD_W, layoutGraph, openView, sobrepoe } from "@/lib/graph-layout";
+import { CARD_W, layoutGraph, openView, reenquadra, sobrepoe } from "@/lib/graph-layout";
 import { esforcoTexto } from "@/lib/esforco";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import type { RunSummary, runTree } from "@/server/metrics";
@@ -274,7 +274,9 @@ function Arvore({ arvore, abrir }: { arvore: ReturnType<typeof build>["arvore"];
   );
 }
 
-export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
+export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir; agente?: string | null }) {
+  // lista de grupo (grupo:...) e nada aberto: sem agente escolhido
+  const escolhido = agente !== null && /^\d+$/.test(agente) ? Number(agente) : null;
   const box = useRef<HTMLDivElement>(null);
   // o enquadramento usa a área do React Flow (a caixa menos a legenda), não a caixa inteira
   const area = () => box.current!.querySelector<HTMLElement>(".grafo-area")!;
@@ -348,6 +350,39 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     const a = area();
     void instancia.setViewport(openView(graph.nodes, a.clientWidth, a.clientHeight, heights));
   }, [instancia, graph, height, heights]);
+  // reenquadra quando o agente aberto muda e quando a janela muda; a altura da caixa assenta depois da largura, então um
+  // ResizeObserver reenquadra enquanto o gatilho está armado (500 ms depois de cada gatilho, e sempre com um agente aberto)
+  const ultimo = useRef({ graph, heights, escolhido });
+  ultimo.current = { graph, heights, escolhido };
+  const anterior = useRef<number | null>(null);
+  useEffect(() => {
+    if (!instancia || !box.current) return;
+    const alvo = area();
+    let ate = 0;
+    const arma = () => { ate = Date.now() + 500; };
+    const refaz = () => {
+      const { graph: g, heights: hs, escolhido: e } = ultimo.current;
+      if (g && enquadradaEm.current === instancia) void instancia.setViewport(reenquadra(g.nodes, alvo.clientWidth, alvo.clientHeight, hs, e));
+    };
+    const observa = new ResizeObserver(() => {
+      if (ultimo.current.escolhido === null && Date.now() > ate) return;
+      refaz();
+      arma();
+    });
+    observa.observe(alvo);
+    const onResize = () => { arma(); refaz(); };
+    window.addEventListener("resize", onResize);
+    // só arma e reenquadra quando o agente aberto muda depois da abertura enquadrada, nunca na montagem
+    const muda = anterior.current !== escolhido && enquadradaEm.current === instancia;
+    anterior.current = escolhido;
+    if (muda) arma();
+    const frame = muda ? requestAnimationFrame(refaz) : 0;
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", onResize);
+      observa.disconnect();
+    };
+  }, [instancia, escolhido]);
   if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
   if (!tree || !graph) {
     const tentar = () => {
