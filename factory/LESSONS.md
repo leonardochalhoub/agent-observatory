@@ -260,3 +260,15 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - O eval "gesto-abrir" (typecheck, build, e2e) levou 64 de 66,6 min do limite duro: o teto de 33 min contou 30 min de leitura e protótipo (`--ha`). Para folha cujo protótipo é do supervisor, ligue o relógio depois do protótipo.
 - Layout: com a lista de volta na página da execução, a largura do grafo cai; a zona de lista só existe a partir de 1400 px, e abaixo disso ficam centro e detalhe. A 1440 o grafo fica com cerca de 514 px com o detalhe aberto (pendência).
 - Painel de detalhe em coluna sticky precisa de cabeçalho fora do corpo rolável; `scrollIntoView` no painel passa a ser desnecessário.
+
+## F5b (api-runs-rapido, tabela-fixa, finops-sobras; 2026-12-17)
+- Lentidão de `/api/runs`: não era SQL (~0,24 s) mas `listRuns` calculando custo e `runIds` de todas as execuções (filhos incluídos) e `totalMetric` relendo o uso, para uma tela de 30 itens (2,3 MB). Paginar e filtrar no servidor e calcular só a página; sem cache.
+- Teste de rota com banco sintético: o vigia do `runtime()` apaga as arestas inseridas à mão. Mocke `reply` (vi.mock) e abra o banco direto.
+- Worktree de protótipo precisa de `node_modules` copiado (`cp -a`); symlink quebra o build do turbopack.
+- Nunca `git stash` no worktree do protótipo (pilha compartilhada): salve `git diff > patch`.
+- Mock de e2e por glob `**/api/runs` não casa `/api/runs?limit=…`: use `**/api/runs*` e uma função que emule o servidor paginado (`respostaDeLista` em app.ts). Para o molde, busque a lista inteira (a página pedida pode vir vazia).
+- Antes do bind, `git grep` por TODO consumidor do campo que muda, não só pelos mocks da rota: o filtro Projeto passou de `project` para `repo` e o teste `reconexao F1` (mock de `/api/runs` com `project`) só apareceu na conferência.
+- Teste editado depois do aceite quebra o `fim` ("mudou depois do aceite") e o aceite (BLAST_RADIUS: caminho fora do escopo). Corrija em PR só de teste antes, compatível com a base e com a folha, e volte o branch da folha ao commit verde (sem merge de painel-v1 nele).
+- `leaf.sh`: commit do spec precisa tolerar "nada a commitar" e o `_metrics.jsonl` sujo trava o preflight (`git checkout --` antes).
+- KPIs desalinhados: `.card + .card { margin-top }` só afeta do 2º cartão em diante; o número do primeiro ficava mais alto por faltar o rótulo `dt`. A 390 os cartões empilham: o critério é vão igual e número na mesma altura (desvio aceito pelo coordenador).
+- Esperar loop/aceite: `sleep` em blocos dentro do timeout e nunca terminar o turno (a Orca trata o fim do turno como parada).
