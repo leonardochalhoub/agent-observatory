@@ -354,6 +354,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
   // ResizeObserver reenquadra enquanto o gatilho está armado (500 ms depois de cada gatilho, e sempre com um agente aberto)
   const ultimo = useRef({ graph, heights, escolhido });
   ultimo.current = { graph, heights, escolhido };
+  const anterior = useRef<number | null>(null);
   useEffect(() => {
     if (!instancia || !box.current) return;
     const alvo = area();
@@ -371,9 +372,12 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
     observa.observe(alvo);
     const onResize = () => { arma(); refaz(); };
     window.addEventListener("resize", onResize);
-    arma();
-    const frame = requestAnimationFrame(refaz);
-    const timeout = window.setTimeout(refaz, 250);
+    // só arma e reenquadra quando o agente aberto muda depois da abertura enquadrada, nunca na montagem
+    const muda = anterior.current !== escolhido && enquadradaEm.current === instancia;
+    anterior.current = escolhido;
+    if (muda) arma();
+    const frame = muda ? requestAnimationFrame(refaz) : 0;
+    const timeout = muda ? window.setTimeout(refaz, 250) : 0;
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(timeout);
