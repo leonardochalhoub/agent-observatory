@@ -315,10 +315,10 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     };
   }, [sobre, tree]);
 
-  // altura da caixa = a janela menos o que está acima dela; mínimo de 440 px a partir de 900 px de largura, 360 px abaixo disso
+  // altura da caixa = a janela menos o que está acima dela, mínimo de 440 px, a partir de 900 px de largura; abaixo disso a altura é do CSS (sem valor medido)
   useLayoutEffect(() => {
     if (!box.current) return;
-    const ajusta = () => setHeight(Math.max(window.innerWidth >= 900 ? 440 : 360, window.innerHeight - (box.current!.getBoundingClientRect().top + window.scrollY)));
+    const ajusta = () => setHeight(window.innerWidth >= 900 ? Math.max(440, window.innerHeight - (box.current!.getBoundingClientRect().top + window.scrollY)) : null);
     ajusta();
     window.addEventListener("resize", ajusta);
     return () => window.removeEventListener("resize", ajusta);
@@ -336,7 +336,8 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   }, [graph, aberto]);
   // o enquadramento de abertura acontece uma vez, com as alturas medidas; depois disso nada chama setViewport
   useEffect(() => {
-    if (!instancia || enquadradaEm.current === instancia || !graph || !box.current || height === null || !medido(graph.nodes, heights)) return;
+    // abaixo de 900 px a caixa não tem altura medida (height fica null): o enquadramento não espera por ela
+    if (!instancia || enquadradaEm.current === instancia || !graph || !box.current || (height === null && window.innerWidth >= 900) || !medido(graph.nodes, heights)) return;
     enquadradaEm.current = instancia;
     const a = area();
     void instancia.setViewport(openView(graph.nodes, a.clientWidth, a.clientHeight, heights));
