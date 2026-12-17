@@ -32,11 +32,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T16:24:25Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T16:38:19Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:03cc6fcaeea9a052e6be3b9bae21e38d548eec135a77a008ea93ca8255443967
+accepted_tier: 1
+accepted_attempt_id: 2764fc8c-1929-458a-8441-d51d7cc59f9b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:03cc6fcaeea9a052e6be3b9bae21e38d548eec135a77a008ea93ca8255443967
+acceptance_record_digest: sha256:654f162bd83ec1a7749925bbccd219594d52b71ec0a1b9cf1274208a67a43b4d
 ---
 
 # "FinOps sem a lista inteira de execuções"
