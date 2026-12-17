@@ -15,6 +15,7 @@ const comAvisos = async (page: Page) =>
       behind: { runs: 0, usd: 0 },
       above: { runs: 1, usd: -20.3282 },
       rows: [{ id: "x", project: "p", models: [], usd: -20.3282, tokens: -5, live: false, costState: "x.jsonl:2", transcript: null }],
+      rowsTotal: 1,
     };
     await route.fulfill({ json: body }).catch(() => {});
   });
@@ -93,7 +94,7 @@ test("K-5: sem avisos de qualidade não há cartão de avisos", async ({ page, s
   const app = await start();
   await page.route(/\/api\/finops\?/, async (route) => {
     const body = await (await route.fetch()).json();
-    body.quality = { ...body.quality, undatedCalls: 0, unpricedCalls: 0, callsWithoutTokens: 0, ignoredLines: 0, costState: { over: { runs: 0, usd: 0, tokens: 0 }, behind: { runs: 0, usd: 0 }, above: { runs: 0, usd: 0 }, rows: [] } };
+    body.quality = { ...body.quality, undatedCalls: 0, unpricedCalls: 0, callsWithoutTokens: 0, ignoredLines: 0, costState: { over: { runs: 0, usd: 0, tokens: 0 }, behind: { runs: 0, usd: 0 }, above: { runs: 0, usd: 0 }, rows: [], rowsTotal: 0 } };
     await route.fulfill({ json: body }).catch(() => {});
   });
   await openFinops(page, app);

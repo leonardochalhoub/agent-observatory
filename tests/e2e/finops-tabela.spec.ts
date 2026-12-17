@@ -161,6 +161,7 @@ test("CA-1 encerrada acima do cost-state tem frase própria e chamada sem tokens
       behind: { runs: 0, usd: 0 },
       above: { runs: 1, usd: -20.3282 },
       rows: [{ id: "x", project: "p", models: [], usd: -20.3282, tokens: -5, live: false, costState: "x.jsonl:2", transcript: null }],
+      rowsTotal: 1,
     };
     await route.fulfill({ json: body }).catch(() => {});
   });

@@ -1,14 +1,15 @@
 "use client";
 import { Capped } from "./Capped";
+import { CappedRemoto } from "./CappedRemoto";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { finops, Metric } from "@/server/metrics";
+import type { CostStateDiff, FinopsPagina, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
 import { dateTime, int, LABELS, signed, value } from "./format";
 import { Estado } from "./Estado";
 import { Num, type Source } from "./Provenance";
 
-type Result = ReturnType<typeof finops>;
+type Result = FinopsPagina;
 /** `name` é o texto da linha quando a API o traz (agente); sem ele, o rótulo sai da chave. */
 type Row = { key: string; name?: string; metric: Metric };
 type Query = { period: PeriodKey; from?: string; to?: string; project?: string };
@@ -66,7 +67,7 @@ const Aviso = ({ children }: { children: ReactNode }) => (
 );
 
 /** A diferença contra o cost-state: número por sentido e, a pedido, a fonte de cada execução. */
-function CostState({ diff: { over, behind, above, rows } }: { diff: Result["quality"]["costState"] }) {
+function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { diff: Result["quality"]["costState"]; more: () => Promise<CostStateDiff[]> }) {
   const [open, setOpen] = useState(false);
   const table = (list: typeof rows) => (
     <div className="scroll">
@@ -118,13 +119,13 @@ function CostState({ diff: { over, behind, above, rows } }: { diff: Result["qual
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         ver a fonte
       </button>
-      {open && <Capped items={rows} render={table} />}
+      {open && <CappedRemoto items={rows} total={rowsTotal} more={more} render={table} />}
     </Aviso>
   );
 }
 
 /** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. */
-function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source }) {
+function Rows({ head, rows, fields, label, source, remoto }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source; remoto?: { total: number; more: () => Promise<Row[]> } }) {
   // a tabela de tokens (sem coluna de US$) conta o vazio em tokens
   const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? "nenhuma execução · 0 tokens" : idleText(m));
   const table = (list: Row[]) => (
@@ -159,7 +160,7 @@ function Rows({ head, rows, fields, label, source }: { head: string; rows: Row[]
       </table>
     </div>
   );
-  return <Capped items={rows} render={table} />;
+  return remoto ? <CappedRemoto items={rows} total={remoto.total} more={remoto.more} render={table} /> : <Capped items={rows} render={table} />;
 }
 
 function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row[]; series: (readonly [string, string])[]; label: (k: string) => string; onDay: (day: string) => void }) {
@@ -305,6 +306,16 @@ export function Finops() {
     to: day(Date.parse(String(data!.range.to)) - 1), // `range.to` é exclusivo
     ...extra,
   });
+  // o resto de uma tabela longa: o mesmo recorte que a carga resolveu (`src()`), nunca o período relativo
+  const resto = <T,>(more: "agent" | "costState") => {
+    const params = new URLSearchParams(Object.entries({ ...src(), more }).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return fetch(`/api/finops?${params}`)
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json() as Promise<{ rows: T[] }>;
+      })
+      .then((j) => j.rows);
+  };
   const since = data?.dataSince && Date.parse(data.dataSince) > Date.parse(String(data.range.from)) ? dateTime(data.dataSince).slice(0, 10) : null;
   // o ano entra quando as datas do recorte, ou o começo de uma semana dele, caem em anos diferentes
   const years = data ? new Set([src().from, src().to, ...data.buckets.map((b) => b.key)].map((d) => d.slice(0, 4))).size > 1 : false;
@@ -318,7 +329,9 @@ export function Finops() {
       ]
     : [];
   const q = data?.quality;
-  const aviso = !!q && (q.undatedCalls > 0 || q.unpricedCalls > 0 || q.callsWithoutTokens > 0 || q.ignoredLines > 0 || q.costState.rows.length > 0);
+  // a carga traz 30 linhas do cost-state e o total; resposta antiga sem o total conta as linhas que vieram
+  const costTotal = q ? (q.costState.rowsTotal ?? q.costState.rows.length) : 0;
+  const aviso = !!q && (q.undatedCalls > 0 || q.unpricedCalls > 0 || q.callsWithoutTokens > 0 || q.ignoredLines > 0 || costTotal > 0);
   return (
     <main className="page">
       <h1>FinOps</h1>
@@ -438,7 +451,7 @@ export function Finops() {
                     Há linhas ignoradas na leitura: ver <a href="/ingestao">Ingestão</a>.
                   </Aviso>
                 )}
-                {data.quality.costState.rows.length > 0 && <CostState diff={data.quality.costState} />}
+                {costTotal > 0 && <CostState diff={data.quality.costState} more={() => resto<CostStateDiff>("costState")} />}
               </ul>
             </section>
           )}
@@ -453,7 +466,14 @@ export function Finops() {
           {tables.map(([title, head, rows, param, label]) => (
             <section key={param} className="card" data-testid={`finops-tabela-${param}`}>
               <h2>{title}</h2>
-              <Rows head={head} rows={rows} fields={["usd", "total"]} label={label} source={(k) => src({ [param]: k })} />
+              <Rows
+                head={head}
+                rows={rows}
+                fields={["usd", "total"]}
+                label={label}
+                source={(k) => src({ [param]: k })}
+                remoto={param === "agent" ? { total: data.byAgentTotal ?? data.byAgent.length, more: () => resto<Row>("agent") } : undefined}
+              />
             </section>
           ))}
         </>
