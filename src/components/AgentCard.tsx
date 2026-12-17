@@ -57,7 +57,7 @@ export function AgentCard({ node, subtreeRunning, inferida }: Props) {
             ) : (
               NONE
             )}
-            {(node.maxContext ?? 0) > 200_000 && <strong> &gt;200k</strong>}
+            {(node.maxContext ?? 0) > 200_000 && <strong className="selo-warn"> &gt;200k</strong>}
           </p>
         </section>
         {withChildren && (

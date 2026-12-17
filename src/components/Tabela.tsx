@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { especialistaRotulo } from "@/lib/papel";
+import { acimaDe200k } from "@/lib/detalhe";
 import type { Node } from "@/server/metrics";
 import { esforcoTexto } from "@/lib/esforco";
 import { temperature } from "@/lib/temperature";
@@ -126,55 +127,58 @@ export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao
   const agora = Date.now();
   // nomes repetidos nesta execução (a árvore que a tela mostra) ganham a hora de início
   const nomes = comHora(nodes.map((no) => ({ id: no.id, texto: tituloDoNo({ name: no.name, model: no.model, juiz: no.papel === "juiz" }), inicio: no.own.startedAt })));
-  const linhas = nodes.map((no) => ({ id: no.id, celulas: celulas(no, agora, nomes.get(no.id)) }));
+  const linhas = nodes.map((no) => ({ id: no.id, celulas: celulas(no, agora, nomes.get(no.id)), acima: acimaDe200k(no.maxContext) }));
   const ordenadas = ordem ? ordenar(linhas, ordem.coluna, ordem.direcao) : linhas;
   return (
-    <Capped
-      items={ordenadas}
-      render={(shown) => (
-        // cada trecho é uma tabela completa: o `Capped` põe o resto dentro de <details>, que não pode ficar dentro de <table>
-        <table>
-          <thead>
-            <tr>
-              {COLUNAS.map((c) => (
-                <th key={c.id} scope="col" aria-sort={ariaSort(ordem, c.id)}>
-                  <button type="button" onClick={() => setOrdem(proximaOrdem(ordem, c.id))}>{c.rotulo}</button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((l) => (
-              <tr
-                key={l.id}
-                data-testid="linha-agente"
-                tabIndex={0}
-                // Enter ou espaço na própria linha; um botão dentro da célula (fonte) é outro gesto
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
-                  e.preventDefault();
-                  abrir?.(String(l.id), e.currentTarget);
-                }}
-                onClick={(e) => {
-                  if (!(e.target as HTMLElement).closest("button")) abrir?.(String(l.id), e.currentTarget);
-                }}
-              >
-                {COLUNAS.map((c) => {
-                  const campo = CAMPO[c.id];
-                  // contexto sem valor não tem chamada a apontar: texto puro, sem data-field
-                  const comFonte = campo !== undefined && (c.id !== "contexto" || l.celulas.contexto.ordem !== null);
-                  return (
-                    <td key={c.id} data-coluna={c.id} data-field={comFonte ? campo : undefined} title={l.celulas[c.id].completo}>
-                      {/* o data-field fica no td; o Num não repete (dois data-field no mesmo número) */}
-                      {comFonte ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} /> : l.celulas[c.id].texto}
-                    </td>
-                  );
-                })}
+    <div className="tabela-rolagem" data-testid="tabela-rolagem">
+      <Capped
+        items={ordenadas}
+        render={(shown) => (
+          // cada trecho é uma tabela completa: o `Capped` põe o resto dentro de <details>, que não pode ficar dentro de <table>
+          <table>
+            <thead>
+              <tr>
+                {COLUNAS.map((c) => (
+                  <th key={c.id} scope="col" data-coluna={c.id} aria-sort={ariaSort(ordem, c.id)}>
+                    <button type="button" onClick={() => setOrdem(proximaOrdem(ordem, c.id))}>{c.rotulo}</button>
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    />
+            </thead>
+            <tbody>
+              {shown.map((l) => (
+                <tr
+                  key={l.id}
+                  data-testid="linha-agente"
+                  tabIndex={0}
+                  // Enter ou espaço na própria linha; um botão dentro da célula (fonte) é outro gesto
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                    e.preventDefault();
+                    abrir?.(String(l.id), e.currentTarget);
+                  }}
+                  onClick={(e) => {
+                    if (!(e.target as HTMLElement).closest("button")) abrir?.(String(l.id), e.currentTarget);
+                  }}
+                >
+                  {COLUNAS.map((c) => {
+                    const campo = CAMPO[c.id];
+                    // contexto sem valor não tem chamada a apontar: texto puro, sem data-field
+                    const comFonte = campo !== undefined && (c.id !== "contexto" || l.celulas.contexto.ordem !== null);
+                    return (
+                      <td key={c.id} data-coluna={c.id} data-field={comFonte ? campo : undefined} title={l.celulas[c.id].completo}>
+                        {/* o data-field fica no td; o Num não repete (dois data-field no mesmo número) */}
+                        {comFonte ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} /> : l.celulas[c.id].texto}
+                        {c.id === "contexto" && l.acima && <strong className="selo-warn"> ▲ &gt;200k</strong>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      />
+    </div>
   );
 }
