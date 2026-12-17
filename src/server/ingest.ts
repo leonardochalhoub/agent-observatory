@@ -1,5 +1,5 @@
 // Ingestão: cursor por arquivo, só linhas completas, idempotente por chave. As fontes só são abertas para leitura.
-import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { claudeCode } from "./adapters/claude-code";
 import { codex } from "./adapters/codex";
 import { fabrica } from "./adapters/fabrica";
@@ -387,6 +387,19 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
 const getMeta = (db: Db, key: string) => (db.raw.prepare("SELECT value FROM meta WHERE key = ?").get(key) as any)?.value as string | undefined;
 const setMeta = (db: Db, key: string, value: string) => db.raw.prepare("INSERT OR REPLACE INTO meta VALUES (?, ?)").run(key, value);
 
+const seenFiles = new WeakMap<Db, { sig: string; files: Map<string, { stamp: string; shown: string }> }>();
+
+const stampOf = (path: string) => {
+  try {
+    const s = statSync(path);
+    return `${s.ino}:${s.size}:${s.mtimeMs}`;
+  } catch {
+    return "-";
+  }
+};
+
+const cursorSig = (db: Db) => JSON.stringify(db.raw.prepare("SELECT count(*) AS n, sum(offset) AS o, sum(size) AS s FROM cursor").get());
+
 export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter[]): Promise<IngestReport> {
   const report: IngestReport = { files: 0, linesRead: 0, inserted: 0, ignored: 0, runIds: [] };
   const changed = new Set<number>();
@@ -407,14 +420,28 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   }
 
   const present = new Set<string>();
+  // arquivos já lidos e sem mudança (stamp igual) não são abertos; banco mexido por fora invalida o mapa
+  let memo = seenFiles.get(db);
+  if (!memo || memo.sig !== cursorSig(db)) seenFiles.set(db, (memo = { sig: "", files: new Map() }));
   for (const adapter of adapters ?? [claudeCode, codex, fabrica]) {
     const write = writer(db, config, adapter.id, report, changed);
     for await (const path of adapter.files(config)) {
       report.files++;
-      present.add(redact(path));
+      // o stamp vem ANTES da leitura: linha escrita durante ela muda o stamp e é lida no ciclo seguinte
+      const side = adapter.sidecarPath?.(path, config);
+      const stamp = side ? `${stampOf(path)} ${stampOf(side)}` : stampOf(path);
+      const known = memo.files.get(path);
+      if (known && known.stamp === stamp) {
+        present.add(known.shown);
+        continue;
+      }
+      const shown = redact(path);
+      present.add(shown);
       try {
         ingestFile(db, config, adapter, path, write, report);
+        memo.files.set(path, { stamp, shown });
       } catch (e) {
+        memo.files.delete(path);
         // um arquivo ilegível não para os outros; o motivo não leva conteúdo
         const code = (e as NodeJS.ErrnoException).code ?? "erro";
         prepare(db, "INSERT OR REPLACE INTO ingest_issue VALUES (?, 1, ?, 0)").run(path, `falha ao ler o arquivo (${String(code)})`);
@@ -425,7 +452,10 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   // caminho redigido não abre: vale o que a listagem deste ciclo achou
   const gone = (path: string) => Number(!present.has(path) && !existsSync(path));
   const cursorRemoved = db.raw.prepare("UPDATE cursor SET removed = ? WHERE path = ?");
-  for (const c of db.raw.prepare("SELECT path FROM cursor").all() as any[]) cursorRemoved.run(gone(c.path), c.path);
+  for (const c of db.raw.prepare("SELECT path, removed FROM cursor").all() as any[]) {
+    const removed = gone(c.path);
+    if (removed !== Number(c.removed)) cursorRemoved.run(removed, c.path);
+  }
   const mark = db.raw.prepare("UPDATE run SET origin_removed = ? WHERE id = ?");
   for (const r of db.raw.prepare("SELECT id, src_path, origin_removed FROM run WHERE src_path IS NOT NULL").all() as any[]) {
     const removed = gone(r.src_path);
@@ -453,6 +483,7 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
     }
     for (const r of snapshot()) if (before.get(r.id) !== `${r.billing} ${r.kind}`) changed.add(Number(r.id));
   }
+  memo.sig = cursorSig(db);
   setMeta(db, "last_ingest", JSON.stringify({ at: new Date().toISOString(), files: report.files, linesRead: report.linesRead }));
   report.runIds = [...changed];
   return report;

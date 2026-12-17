@@ -72,6 +72,8 @@ export interface SourceAdapter {
   whole?(path: string): boolean;
   /** dados de um arquivo vizinho, relidos quando o principal é lido */
   sidecar?(path: string, config: Config): Row[];
+  /** caminho do vizinho que `sidecar` lê */
+  sidecarPath?(path: string, config: Config): string | null;
 }
 
 export const sha = (s: string) => createHash("sha1").update(s).digest("hex");
@@ -102,13 +104,14 @@ export const dirs = (dir: string) => entries(dir).filter((e) => e.isDirectory())
 export function filesIn(dir: string, root: string, name: RegExp): string[] {
   return entries(dir)
     .filter((e) => (e.isFile() || e.isSymbolicLink()) && name.test(e.name))
-    .map((e) => join(dir, e.name))
-    .filter((p) => inside(p, root));
+    // arquivo comum já está dentro da raiz (`dirs` não segue symlink de pasta); só o symlink é conferido
+    .filter((e) => e.isFile() || inside(join(dir, e.name), root))
+    .map((e) => join(dir, e.name));
 }
 
 export function inside(path: string, root: string): boolean {
   try {
-    return realpathSync(path).startsWith(realpathSync(root) + sep) && statSync(path).isFile();
+    return realpathSync.native(path).startsWith(realpathSync.native(root) + sep) && statSync(path).isFile();
   } catch {
     return false;
   }
