@@ -58,7 +58,12 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
   .ghost, .run-cabecalho .tabs [role="tab"] { min-height: 44px; min-width: 44px; }
 }
 /* a altura da caixa vem do JS (a janela menos o cabeçalho); a barra acima dela fica com margens justas */
-.graph { border: 1px solid var(--border); border-radius: 6px; }
+.graph { border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; }
+/* a área do React Flow é a caixa menos a legenda; a legenda fica embaixo, dentro da caixa */
+.grafo-area { flex: 1; min-height: 0; position: relative; }
+.legenda { flex: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 6px 8px; list-style: none; border-top: 1px solid var(--border); background: inherit; color: var(--muted); font-size: 14px; }
+.legenda li { display: flex; align-items: center; gap: 6px; }
+.legenda svg { flex: none; }
 .graph-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0; }
 .graph-bar p { margin: 0; }
 /* abaixo de 900 px a execução é uma lista em árvore e o grafo só aparece pelo botão; a partir daí, só o grafo */
@@ -237,7 +242,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .lane [data-nostart="true"][data-inferred="true"] { background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--panel) 4px 7px), repeating-linear-gradient(45deg, transparent 0 4px, var(--panel) 4px 7px); }
 /* 17,5 px x o zoom mínimo de abertura (0,7) = 12,25 px na tela */
 .grafo-no { font-size: 17.5px; line-height: 1.2; }
-.graph .react-flow__edge-text { font-size: 17.5px; }
 .balao { position: fixed; z-index: 20; pointer-events: none; width: min(280px, calc(100vw - 16px)); background: var(--color-subtle); border: 1px solid var(--color-strong); border-radius: 8px; padding: 8px; font-size: 14px; }
 .react-flow__node[data-destacado="true"] { outline: 2px solid var(--color-strong); outline-offset: 2px; }
 [data-testid="edge"][data-destacada="true"] .react-flow__edge-path { stroke: var(--color-strong); stroke-width: 3; }

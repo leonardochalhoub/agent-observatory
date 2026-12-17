@@ -17,7 +17,10 @@ import { openable } from "./Runs";
 import { Spans } from "./Spans";
 
 const NONE = "não registrado";
-const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
+// o nome de cada tipo é o aria-label da aresta e o texto da legenda; o traço é o mesmo na aresta e na legenda
+const NOME = { spawn: "delegou", retorno: "retorno", evaluation: "avaliação", handoff: "passou a tarefa", participated: "participou" };
+const TRACO = { spawn: "none", retorno: "6 4", evaluation: "2 3", handoff: "10 3 2 3", participated: "1 4" };
+type Tipo = keyof typeof NOME;
 export const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
 // a face mostra o estado com ícone e texto: a cor não é o único canal
 export const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
@@ -28,14 +31,14 @@ const SETA = { type: MarkerType.ArrowClosed, width: 32, height: 32, color: "var(
 const RETORNOS = [40, -40, 64, -64, 88, -88, 104, -104];
 
 // delegação: ida cheia (com o rótulo) e retorno tracejado, do topo do filho à base do pai, ao lado da ida
-function Criacao({ sourceX, sourceY, targetX, targetY, markerEnd, style, label, data }: EdgeProps) {
+function Criacao({ sourceX, sourceY, targetX, targetY, markerEnd, style, data }: EdgeProps) {
   const dx = data!.dx as number;
-  const [ida, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition: Position.Bottom, targetPosition: Position.Top });
+  const [ida] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition: Position.Bottom, targetPosition: Position.Top });
   const [volta] = getSmoothStepPath({ sourceX: targetX + dx, sourceY: targetY, targetX: sourceX + dx, targetY: sourceY + 2, sourcePosition: Position.Top, targetPosition: Position.Bottom });
   return (
     <>
-      <BaseEdge path={ida} markerEnd={markerEnd} style={style} label={label} labelX={labelX} labelY={labelY} />
-      <BaseEdge path={volta} markerEnd={markerEnd} style={{ strokeDasharray: "6 4" }} />
+      <BaseEdge path={ida} markerEnd={markerEnd} style={style} />
+      <BaseEdge path={volta} markerEnd={markerEnd} style={{ strokeDasharray: TRACO.retorno }} />
     </>
   );
 }
@@ -184,15 +187,19 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null) 
     retornos.set(pai, i + 1);
     return RETORNOS[i % RETORNOS.length]!;
   };
+  // legenda: só os tipos desenhados, nesta ordem; delegação traz ida e retorno juntos
+  const desenhados = new Set(edges.map((e) => e.kind));
+  const legenda = (["spawn", "retorno", "evaluation", "handoff", "participated"] as const).filter((t) => desenhados.has(t === "retorno" ? "spawn" : t));
   const flowEdges = edges.map((e, i) => ({
     id: String(i),
     source: String(e.from),
     target: String(e.to),
     ...(e.kind === "spawn" && { type: "criacao", data: { dx: retorno(e.from) } }),
-    // aresta ativa: traço mais grosso e texto, sem animação
-    label: LABEL[e.kind as keyof typeof LABEL] + (running.has(e.to) ? " · em andamento" : ""),
+    // sem texto na aresta: o tipo vai no aria-label; a ativa diz "em andamento" nele
+    ariaLabel: NOME[e.kind as Tipo] + (running.has(e.to) ? " · em andamento" : ""),
+    // aresta ativa: traço mais grosso, sem animação
     style: {
-      ...(e.kind !== "spawn" && { strokeDasharray: e.kind === "evaluation" ? "6 4" : "2 3" }),
+      ...(e.kind !== "spawn" && { strokeDasharray: TRACO[e.kind as Tipo] }),
       ...(running.has(e.to) && { strokeWidth: 3 }),
     },
     markerEnd: SETA,
@@ -221,7 +228,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null) 
   };
   for (const e of todos.edges) if (e.kind === "spawn" && e.from === tree.root) visitar(e.to, 1);
   for (const n of todos.nodes) visitar(n.id, 1);
-  return { nodes, flowNodes, flowEdges, arvore: { supervisor, juizes, trabalhadores } };
+  return { nodes, flowNodes, flowEdges, legenda, arvore: { supervisor, juizes, trabalhadores } };
 }
 
 const VISIVEIS = 30;
@@ -269,6 +276,8 @@ function Arvore({ arvore, abrir }: { arvore: ReturnType<typeof build>["arvore"];
 
 export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   const box = useRef<HTMLDivElement>(null);
+  // o enquadramento usa a área do React Flow (a caixa menos a legenda), não a caixa inteira
+  const area = () => box.current!.querySelector<HTMLElement>(".grafo-area")!;
   const flow = useRef<ReactFlowInstance | null>(null);
   // instância do React Flow em estado: o onInit chega depois da montagem, então o enquadramento espera por ela
   const [instancia, setInstancia] = useState<ReactFlowInstance | null>(null);
@@ -329,7 +338,8 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   useEffect(() => {
     if (!instancia || enquadradaEm.current === instancia || !graph || !box.current || height === null || !medido(graph.nodes, heights)) return;
     enquadradaEm.current = instancia;
-    void instancia.setViewport(openView(graph.nodes, box.current.clientWidth, box.current.clientHeight, heights));
+    const a = area();
+    void instancia.setViewport(openView(graph.nodes, a.clientWidth, a.clientHeight, heights));
   }, [instancia, graph, height, heights]);
   if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
   if (!tree || !graph) {
@@ -340,12 +350,13 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
-  const { nodes, flowNodes, flowEdges, arvore: grupos } = graph;
+  const { nodes, flowNodes, flowEdges, legenda, arvore: grupos } = graph;
   // balão só para agente (id positivo) que existe na árvore e está desenhado; o de grupo não tem
   const sobreNo = sobre && Number(sobre) > 0 ? tree.nodes.find((n) => String(n.id) === sobre) : undefined;
   const sobreDe = sobreNo ? box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${sobre}"]`) : null;
   const open = () => {
-    void flow.current?.setViewport(openView(nodes, box.current!.clientWidth, box.current!.clientHeight, heights));
+    const a = area();
+    void flow.current?.setViewport(openView(nodes, a.clientWidth, a.clientHeight, heights));
   };
   // agente abre o painel dele; grupo abre a lista do grupo (chave), sem mexer no grafo
   const abrirNo = (id: string, voltar: HTMLElement) => {
@@ -368,8 +379,6 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           <button type="button" onClick={open}>Ir ao supervisor</button>
         </div>
         <p className="muted">{ESTIMATIVA}</p>
-        {/* a legenda fica fora da caixa: nunca cobre um nó, e a altura da caixa já a desconta */}
-        <p className="muted" data-testid="graph-legend">Linha cheia: delegou. Linha tracejada: retorno ao criador, passagem de tarefa, participação ou avaliação.</p>
       </div>
       <div
         ref={box}
@@ -386,28 +395,43 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           abrirNo(no.dataset.id!, no);
         }}
       >
-        <ReactFlow
-          key={run}
-          onInit={(instance) => {
-            flow.current = instance as unknown as ReactFlowInstance;
-            setInstancia(flow.current);
-          }}
-          // nó novo ou remedido: as alturas acompanham
-          onNodesChange={medir}
-          onNodeClick={(_, node) => abrirNo(node.id, box.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${node.id}"]`)!)}
-          onNodeMouseEnter={(_, node) => setSobre(node.id)}
-          onNodeMouseLeave={() => setSobre(null)}
-          onMove={() => setSobre(null)}
-          // sem seleção: o React Flow tiraria o foco do nó no Esc
-          elementsSelectable={false}
-          minZoom={0.05}
-          panOnScroll
-          nodesDraggable={false}
-          nodesConnectable={false}
-          edgeTypes={EDGE_TYPES}
-          nodes={flowNodes}
-          edges={flowEdges}
-        />
+        <div className="grafo-area">
+          <ReactFlow
+            key={run}
+            onInit={(instance) => {
+              flow.current = instance as unknown as ReactFlowInstance;
+              setInstancia(flow.current);
+            }}
+            // nó novo ou remedido: as alturas acompanham
+            onNodesChange={medir}
+            onNodeClick={(_, node) => abrirNo(node.id, box.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${node.id}"]`)!)}
+            onNodeMouseEnter={(_, node) => setSobre(node.id)}
+            onNodeMouseLeave={() => setSobre(null)}
+            onMove={() => setSobre(null)}
+            // sem seleção: o React Flow tiraria o foco do nó no Esc
+            elementsSelectable={false}
+            minZoom={0.05}
+            panOnScroll
+            nodesDraggable={false}
+            nodesConnectable={false}
+            edgeTypes={EDGE_TYPES}
+            nodes={flowNodes}
+            edges={flowEdges}
+          />
+        </div>
+        {/* legenda dentro da caixa, abaixo da área do grafo: nunca cobre um nó; só os tipos desenhados */}
+        {legenda.length > 0 && (
+          <ul className="legenda" data-testid="graph-legend">
+            {legenda.map((t) => (
+              <li key={t} data-testid="legenda-item" data-kind={t}>
+                <svg width={32} height={8} aria-hidden="true">
+                  <line x1={0} x2={32} y1={4} y2={4} stroke="var(--muted)" strokeWidth={2} strokeDasharray={TRACO[t]} />
+                </svg>
+                {NOME[t]}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       </div>
       {!aberto && <Arvore arvore={grupos} abrir={abrir} />}
