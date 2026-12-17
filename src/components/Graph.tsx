@@ -7,6 +7,7 @@ import { esforcoTexto } from "@/lib/esforco";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { ESTIMATIVA, withSubtree } from "./AgentCard";
+import { Balao } from "./Balao";
 import type { Abrir } from "./Detail";
 import { Estado } from "./Estado";
 import { useBusca } from "./data";
@@ -291,6 +292,21 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   // só vale na tela estreita (CSS): a execução em que o botão abriu o grafo
   const [abertoEm, setAbertoEm] = useState<string | null>(null);
   const aberto = abertoEm === run;
+  // nó sob o mouse ou o foco: destaca o nó e as ligações dele, e abre o balão (grupo, id negativo, não tem balão)
+  const [sobre, setSobre] = useState<string | null>(null);
+  // marca no DOM sem recriar nós (nó recriado é remedido pelo React Flow e some por um instante)
+  useEffect(() => {
+    const ext = tree?.nodes.find((n) => String(n.id) === sobre)?.externalId;
+    if (!ext || !box.current) return;
+    box.current.querySelector<HTMLElement>(`[data-external-id="${ext}"]`)?.closest<HTMLElement>(".react-flow__node")?.setAttribute("data-destacado", "true");
+    box.current.querySelectorAll<HTMLElement>('[data-testid="edge"]').forEach((e) => {
+      if (e.dataset.from === ext || e.dataset.to === ext) e.setAttribute("data-destacada", "true");
+    });
+    return () => {
+      box.current?.querySelectorAll("[data-destacado]").forEach((el) => el.removeAttribute("data-destacado"));
+      box.current?.querySelectorAll("[data-destacada]").forEach((el) => el.removeAttribute("data-destacada"));
+    };
+  }, [sobre, tree]);
 
   // altura da caixa = a janela menos o que está acima dela; mínimo de 440 px a partir de 900 px de largura, 360 px abaixo disso
   useLayoutEffect(() => {
@@ -327,6 +343,9 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   }
 
   const { nodes, flowNodes, flowEdges, arvore: grupos } = graph;
+  // balão só para agente (id positivo) que existe na árvore e está desenhado; o de grupo não tem
+  const sobreNo = sobre && Number(sobre) > 0 ? tree.nodes.find((n) => String(n.id) === sobre) : undefined;
+  const sobreDe = sobreNo ? box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${sobre}"]`) : null;
   const open = () => {
     void flow.current?.setViewport(openView(nodes, box.current!.clientWidth, box.current!.clientHeight, heights));
   };
@@ -362,6 +381,8 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
         className="graph"
         data-testid="graph"
         style={height === null ? undefined : { height }}
+        onFocus={(e) => setSobre((e.target as HTMLElement).closest<HTMLElement>(".react-flow__node")?.dataset.id ?? null)}
+        onBlur={() => setSobre(null)}
         onKeyDown={(e) => {
           // Enter ou espaço no próprio nó; um número dentro do nó é outro gesto
           const no = e.target as HTMLElement;
@@ -384,6 +405,9 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
             if (expandir(node.id)) return;
             abrir(node.id, box.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${node.id}"]`)!);
           }}
+          onNodeMouseEnter={(_, node) => setSobre(node.id)}
+          onNodeMouseLeave={() => setSobre(null)}
+          onMove={() => setSobre(null)}
           // sem seleção: o React Flow tiraria o foco do nó no Esc
           elementsSelectable={false}
           minZoom={0.05}
@@ -397,6 +421,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
       </div>
       </div>
       {!aberto && <Arvore arvore={grupos} abrir={abrir} />}
+      {sobreNo && sobreDe && <Balao node={sobreNo} de={sobreDe} />}
       <Spans run={run} />
     </>
   );
