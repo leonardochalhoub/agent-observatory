@@ -272,3 +272,13 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - `leaf.sh`: commit do spec precisa tolerar "nada a commitar" e o `_metrics.jsonl` sujo trava o preflight (`git checkout --` antes).
 - KPIs desalinhados: `.card + .card { margin-top }` só afeta do 2º cartão em diante; o número do primeiro ficava mais alto por faltar o rótulo `dt`. A 390 os cartões empilham: o critério é vão igual e número na mesma altura (desvio aceito pelo coordenador).
 - Esperar loop/aceite: `sleep` em blocos dentro do timeout e nunca terminar o turno (a Orca trata o fim do turno como parada).
+
+## F5c (grupo-lista, arestas-legenda, altura-390, grupo-icone; 2026-12-17)
+- Grupo que não expande derruba os e2e que usavam `expandirGrupos` (21 no protótipo). Testes com árvore mockada ganham um `papel` próprio por nó (a chave do grupo é pai:papel, então nenhum grupo se forma e o estresse de muitos nós fica); testes de fixture real (six-main) passam a abrir a lista (`abrirGrupo`, `abrirDoGrupo`) e checar o dado ali.
+- Número dentro do nó (`Num`) é outro gesto: o clique no centro do grupo caía no custo. O custo do grupo é texto simples e o resumo fica em `data-testid="grupo-resumo"`, fora da varredura de número do E-PROV.
+- Estado de "linha escolhida" no painel vale por abertura (`vez`): clicar no nó do grupo de novo, com um agente aberto, tem de mostrar a lista.
+- Legenda dentro da caixa sem cobrir nó: a caixa vira coluna, o React Flow fica em `.grafo-area` e a legenda é a faixa de baixo; o enquadramento mede a área. Os testes recortam o nó pela área (não pela caixa) e o traço da legenda sai da contagem de traços do E-ARCH (`drawn`, `tipDefect`).
+- O preflight exige que a citação `[pedido: "..."]` seja literal e contígua: com reticências o spec é recusado e custa um re-carimbo.
+- Olhar o screenshot antes de fechar a tarefa achou um defeito que nenhum teste pegava: a linha de juiz REFUTED com o ícone ✓ do estado. Virou a folha `grupo-icone`. Todo teste de "ícone e texto" confere o ícone, não só o texto.
+- Enquanto o loop roda, o eval dele espera o cadeado do e2e: não rode e2e do protótipo nesse intervalo (o `folha.py progresso` acusa PARADO, falso alarme).
+- `git checkout -- .` no worktree do protótipo apaga o trabalho não commitado: commite o protótipo antes de mudar de folha.
