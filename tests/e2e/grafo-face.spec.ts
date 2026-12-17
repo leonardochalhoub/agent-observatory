@@ -50,7 +50,7 @@ test("F-2: o que saiu da face do juiz continua no cartão do agente", async ({ p
   for (const t of ["contexto máximo", "veredito", "REFUTED", "passes", "3", "tipo", "codigo", "início", "duração"]) await expect(card).toContainText(t);
 });
 
-test("F-3: 8 juízes viram um grupo acima do supervisor, com contagem, vereditos e custo somado; o clique expande", async ({ page, start }) => {
+test("F-3: 8 juízes viram um grupo acima do supervisor, com contagem, vereditos e custo somado; o clique abre a lista no painel", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 8, 2);
   const g = grupo(page, /juízes/);
@@ -61,11 +61,14 @@ test("F-3: 8 juízes viram um grupo acima do supervisor, com contagem, vereditos
   const [gb, sb] = [await caixa(g), await caixa(node(page, "tree-main"))];
   expect(gb.y + gb.height).toBeLessThan(sb.y);
   await g.click();
-  await expect(page.locator('[data-testid="node"][data-external-id^="j"]')).toHaveCount(8);
-  await expect(g).toHaveCount(0);
+  await expect(page.getByTestId("grupo-lista")).toBeVisible();
+  await expect(page.getByTestId("grupo-linha")).toHaveCount(8);
+  // o grupo não expande no grafo
+  await expect(page.locator('[data-testid="node"][data-external-id^="j"]')).toHaveCount(0);
+  await expect(g).toHaveCount(1);
 });
 
-test("F-4: o grupo expande com Enter", async ({ page, start }) => {
+test("F-4: o grupo abre a lista com Enter", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 2, 6);
   const g = grupo(page, /workers/);
@@ -73,7 +76,7 @@ test("F-4: o grupo expande com Enter", async ({ page, start }) => {
   await expect(g).toContainText("6,00");
   await page.locator(".react-flow__node").filter({ has: g }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator('[data-testid="node"][data-external-id^="w"]')).toHaveCount(6);
+  await expect(page.getByTestId("grupo-linha")).toHaveCount(6);
 });
 
 test("F-5: até 4 irmãos não há grupo", async ({ page, start }) => {
@@ -85,11 +88,11 @@ test("F-5: até 4 irmãos não há grupo", async ({ page, start }) => {
 
 test.describe("toque", () => {
   test.use({ hasTouch: true });
-  test("F-7: um toque expande o grupo", async ({ page, start }) => {
+  test("F-7: um toque abre a lista do grupo", async ({ page, start }) => {
     const app = await start();
     await abrir(page, app, 8, 2);
     await grupo(page, /juízes/).tap();
-    await expect(page.locator('[data-testid="node"][data-external-id^="j"]')).toHaveCount(8);
+    await expect(page.getByTestId("grupo-linha")).toHaveCount(8);
   });
 });
 

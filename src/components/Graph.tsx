@@ -18,9 +18,9 @@ import { Spans } from "./Spans";
 
 const NONE = "não registrado";
 const LABEL = { spawn: "delegou", handoff: "passou a tarefa", participated: "participou", evaluation: "avalia" };
-const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
+export const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
 // a face mostra o estado com ícone e texto: a cor não é o único canal
-const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
+export const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `equivalente ${NONE}` : usd(m.nanoUsd, m.missing));
 // ponta em px fixos: não cresce com o traço grosso da aresta ativa
 const SETA = { type: MarkerType.ArrowClosed, width: 32, height: 32, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
@@ -52,13 +52,13 @@ function manter<N extends { id: number; x: number; y: number }>(nodes: N[], fixa
 }
 const mesmasAlturas = (a: Map<number, number>, b: Map<number, number>) => a.size === b.size && [...b].every(([id, h]) => a.get(id) === h);
 
-type Arv = ReturnType<typeof runTree>;
-type No = Arv["nodes"][number];
+export type Arv = ReturnType<typeof runTree>;
+export type No = Arv["nodes"][number];
 type Item = No & { grupo: No[] | null; chave: string };
 
-// mais de 4 irmãos do mesmo papel (workers: mesmo criador; juízes: a fileira deles) viram um nó só, até ser expandido.
-// O id do grupo é negativo, para não colidir com o de um agente.
-function agrupar(tree: Arv, abertos: ReadonlySet<string>) {
+// mais de 4 irmãos do mesmo papel (workers: mesmo criador; juízes: a fileira deles) viram um nó só, que nunca expande no grafo:
+// o clique abre a lista dele no painel de detalhe. O id do grupo é negativo, para não colidir com o de um agente.
+export function agrupar(tree: Arv) {
   const spawns = tree.edges.filter((e) => e.kind === "spawn");
   const criador = new Map<number, number>();
   for (const e of spawns) if (!criador.has(e.to)) criador.set(e.to, e.from);
@@ -69,7 +69,7 @@ function agrupar(tree: Arv, abertos: ReadonlySet<string>) {
     const chave = `${pai}:${n.papel}`;
     irmaos.set(chave, [...(irmaos.get(chave) ?? []), n]);
   }
-  const fechados = [...irmaos].filter(([chave, m]) => m.length > 4 && !abertos.has(chave));
+  const fechados = [...irmaos].filter(([, m]) => m.length > 4);
   const grupoDe = new Map(fechados.flatMap(([, m]) => m.map((n) => [n.id, -m[0]!.id] as const)));
   // some quem está num grupo e tudo o que ele delegou (um Set cresce enquanto é percorrido)
   const ocultos = new Set(grupoDe.keys());
@@ -106,9 +106,9 @@ function resumo(membros: No[]) {
   return { titulo: [`${membros.length} juízes`, ...contagem].join(" · "), custo };
 }
 
-// fora do componente e memorizado por árvore, alturas medidas e grupos abertos: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
-function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, abertos: ReadonlySet<string>) {
-  const visiveis = agrupar(tree, abertos);
+// fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
+function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null) {
+  const visiveis = agrupar(tree);
   const layout = layoutGraph(tree.root, visiveis.items, visiveis.edges, heights);
   const { edges } = layout;
   const nodes = manter(layout.nodes, fixas, heights);
@@ -149,7 +149,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
       {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
     </>
   );
-  // grupo recolhido: contagem, vereditos e custo somado; expande com clique, Enter ou toque
+  // grupo recolhido: contagem, vereditos e custo somado; clique, Enter ou toque abrem a lista dele no painel de detalhe
   const face = (n: (typeof nodes)[number]) => {
     if (!n.grupo)
       return (
@@ -158,11 +158,12 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
         </div>
       );
     const { titulo, custo } = resumo(n.grupo);
+    // o custo é texto simples (sem Num): o clique no nó nunca cai num número
     return (
-      <div data-testid="node-group" className="grafo-no">
-        <strong>{titulo}</strong>
-        <div>{custo}</div>
-        <div className="muted">Expandir</div>
+      <div data-testid="node-group" className="grafo-no" data-external-id={n.externalId}>
+        <strong data-testid="grupo-resumo">{titulo}</strong>
+        <div data-testid="grupo-resumo">{custo}</div>
+        <div className="muted" data-testid="grupo-resumo">Ver os {n.grupo.length}</div>
       </div>
     );
   };
@@ -282,10 +283,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const tree = arvore.data;
   const fixas = useRef<Posicoes | null>(null);
-  // grupos expandidos, por execução: a atualização ao vivo não os recolhe
-  const [expandidos, setExpandidos] = useState<Record<string, Set<string>>>({});
-  const abertos = expandidos[run];
-  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current, abertos ?? new Set()) : null), [tree, heights, abertos]);
+  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current) : null), [tree, heights]);
   useEffect(() => {
     if (graph && medido(graph.nodes, heights)) fixas.current = new Map(graph.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
   }, [graph]);
@@ -349,13 +347,10 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   const open = () => {
     void flow.current?.setViewport(openView(nodes, box.current!.clientWidth, box.current!.clientHeight, heights));
   };
-  // expande o grupo e reenquadra quando as alturas dos membros chegarem; devolve false se o id não é de grupo
-  const expandir = (id: string) => {
+  // agente abre o painel dele; grupo abre a lista do grupo (chave), sem mexer no grafo
+  const abrirNo = (id: string, voltar: HTMLElement) => {
     const chave = nodes.find((n) => String(n.id) === id)?.chave;
-    if (!chave) return false;
-    enquadradaEm.current = null;
-    setExpandidos((prev) => ({ ...prev, [run]: new Set(prev[run]).add(chave) }));
-    return true;
+    abrir(chave ? `grupo:${chave}` : id, voltar);
   };
   return (
     <>
@@ -388,9 +383,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           const no = e.target as HTMLElement;
           if ((e.key !== "Enter" && e.key !== " ") || !no.matches(".react-flow__node")) return;
           e.preventDefault();
-          // no grupo só expande
-          if (expandir(no.dataset.id!)) return;
-          abrir(no.dataset.id!, no);
+          abrirNo(no.dataset.id!, no);
         }}
       >
         <ReactFlow
@@ -401,10 +394,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           }}
           // nó novo ou remedido: as alturas acompanham
           onNodesChange={medir}
-          onNodeClick={(_, node) => {
-            if (expandir(node.id)) return;
-            abrir(node.id, box.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${node.id}"]`)!);
-          }}
+          onNodeClick={(_, node) => abrirNo(node.id, box.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${node.id}"]`)!)}
           onNodeMouseEnter={(_, node) => setSobre(node.id)}
           onNodeMouseLeave={() => setSobre(null)}
           onMove={() => setSobre(null)}

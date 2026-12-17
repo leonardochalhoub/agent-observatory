@@ -4,7 +4,7 @@ import { edges, edgesFrom, expect, expected, node, openRun, test, tipDefect } fr
 /** Cada traço desenhado (fora de cards e marcadores) como "início>ponta:estilo", com repetições; marca cada um com data-probe. */
 const drawn = (page: Page) =>
   page.getByTestId("graph").evaluate((graph) => {
-    const nodes = [...graph.querySelectorAll('[data-testid="node"]')].map((n) => ({ id: n.getAttribute("data-external-id")!, box: n.getBoundingClientRect() }));
+    const nodes = [...graph.querySelectorAll('[data-testid="node"], [data-testid="node-group"]')].map((n) => ({ id: n.getAttribute("data-external-id")!, box: n.getBoundingClientRect() }));
     const out: string[] = [];
     // opacidade efetiva (produto de todos os ancestrais) > 0 e nenhum display:none; <defs> nunca é exibido, por definição.
     // visibility é herdada: o valor computado do próprio elemento já reflete os ancestrais
@@ -90,7 +90,7 @@ const STATUS: Record<string, RegExp> = {
   done: /conclu[ií]d/i, failed: /falh|erro/i, running: /rodando|em andamento|executando/i, idle: /ocios|inativ|parad/i, unknown: /desconhecid/i,
 };
 
-test("E-ARCH F-SOLO 1 nó; F-SUP 3 nós, 2 arestas cheias e 2 tracejadas; 6 iguais viram grupo que expande; status em texto", async ({ page, start }) => {
+test("E-ARCH F-SOLO 1 nó; F-SUP 3 nós, 2 arestas cheias e 2 tracejadas; 6 iguais viram grupo que abre a lista; status em texto", async ({ page, start }) => {
   const app = await start();
 
   await openRun(page, app, "solo-main");
@@ -119,11 +119,15 @@ test("E-ARCH F-SOLO 1 nó; F-SUP 3 nós, 2 arestas cheias e 2 tracejadas; 6 igua
   const workers = page.locator('[data-testid="node"][data-external-id^="agent-six-"]');
   await expect(page.getByTestId("node")).toHaveCount(1);
   await expect(workers).toHaveCount(0);
+  // o grupo não expande: o clique abre a lista no painel, com um agente por linha (as 6 delegações do gabarito)
   await group.click();
-  await expect(workers).toHaveCount(6);
-  for (let i = 1; i <= 6; i++) await expect(node(page, `agent-six-${i}`)).toBeVisible();
-  await expect.poll(() => edges(page)).toEqual(edgesFrom("six-main"));
-  await directed(page, goldEdges("six-main"));
+  const linhas = page.getByTestId("grupo-linha");
+  await expect(linhas).toHaveCount(6);
+  expect(await linhas.evaluateAll((ls) => ls.map((l) => l.getAttribute("data-external-id")).sort())).toEqual(goldEdges("six-main").map((e: any) => e.to).sort());
+  await expect(workers).toHaveCount(0);
+  // no grafo, uma delegação cheia e o retorno tracejado, do supervisor ao grupo
+  await expect.poll(() => edges(page)).toEqual(["six-main>grupo-agent-six-1:spawn"]);
+  await directed(page, [{ from: "six-main", to: "grupo-agent-six-1", kind: "spawn" }]);
 
   // três fileiras só cabem sem texto abaixo de 12 px a partir de 1440x900
   await page.setViewportSize({ width: 1440, height: 900 });

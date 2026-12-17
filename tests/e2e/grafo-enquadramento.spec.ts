@@ -1,13 +1,13 @@
 // F4b enquadramento: sem cabeçalho repetido, controles fora dos nós e abertura sem cortar nó na borda.
 import type { Page } from "@playwright/test";
-import { expect, node, test, type App, expandirGrupos } from "./app";
+import { expect, node, test, type App } from "./app";
 
 // mock grande sintético: 8 juízes, 53 workers, 3 sub-workers e textos longos
 const grande = (page: Page) =>
   page.route("**/api/runs/*/tree", async (route) => {
     const tree = await (await route.fetch()).json();
     const boss = tree.nodes.find((n: any) => n.id === tree.root);
-    const extra = (id: number, over: object) => ({ ...boss, id, externalId: `x${id}`, hasChildren: false, judgment: null, ...over });
+    const extra = (id: number, over: object) => ({ ...boss, id, externalId: `x${id}`, hasChildren: false, judgment: null, papel: `p${id}`, ...over });
     const judges = Array.from({ length: 8 }, (_, i) =>
       extra(9000 + i, { name: "judge", role: "judge", model: "gpt-teste", judgment: { verdict: "REFUTED", passes: null, judgeType: null, judgeTemperature: null } }));
     const workers = Array.from({ length: 53 }, (_, i) => extra(5000 + i, { name: `tarefa ${i} com um texto bem longo que precisa quebrar dentro do cartão\nsegunda linha`, role: null }));
@@ -29,7 +29,6 @@ async function abrir(page: Page, app: App, w: number, h: number) {
   await page.setViewportSize({ width: w, height: h });
   await grande(page);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  await expandirGrupos(page);
   await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
   await expect(page.getByTestId("node")).toHaveCount(65);
 }
