@@ -34,6 +34,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T04:44:58Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:9db0169900ffcc3696315b8523e4c08fa0db32b866410c18196e68f0123dff07
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T05:01:04Z
+accepted_tier: 1
+accepted_attempt_id: dd3fe90e-e155-46f9-a151-237912147230
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:9db0169900ffcc3696315b8523e4c08fa0db32b866410c18196e68f0123dff07
+acceptance_record_digest: sha256:81d5c937a7ad1e61ac155e1c49d30a5b62f3b2facf20009759d44c627a8b5486
 ---
 
 # "Tabela de agentes: cabeçalho e primeira coluna fixos, números à direita, selo >200k em warn"
