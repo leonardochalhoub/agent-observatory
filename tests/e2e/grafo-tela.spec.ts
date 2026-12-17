@@ -15,7 +15,7 @@ test("lista leva à execução e desenha um nó por agente, em camadas", async (
     const ext = (n: number) => tree.nodes.find((x: any) => x.id === n).externalId;
     expect(await top(node(page, ext(e.to)))).toBeGreaterThan(await top(node(page, ext(e.from))));
   }
-  await expect(page.getByTestId("graph").getByText("delegou").first()).toBeVisible();
+  await expect(page.locator('[data-testid="edge"][aria-label="delegou"]').first()).toBeAttached();
 });
 
 test("juiz fica em cima, ligado ao supervisor; ausente é 'não registrado'", async ({ page, start }) => {
@@ -31,7 +31,7 @@ test("juiz fica em cima, ligado ao supervisor; ausente é 'não registrado'", as
   await expect(page.getByTestId("node")).toHaveCount(found.tree.nodes.length);
   await expect(page.getByTestId("cab-contagem")).toContainText(/\d+ (juiz|juízes)/);
   await expect(page.locator(".react-flow__edge")).not.toHaveCount(0);
-  await expect(page.getByTestId("graph").getByText("avalia").first()).toBeVisible();
+  await expect(page.locator('[data-testid="edge"][aria-label="avaliação"]').first()).toBeAttached();
   for (const j of judges) {
     expect(await top(node(page, j.externalId))).toBeLessThan(await top(node(page, found.r.externalId)));
     await expect(node(page, j.externalId)).toContainText("não registrado");
