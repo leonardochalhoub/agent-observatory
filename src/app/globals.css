@@ -57,7 +57,7 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 @media (max-width: 900px) {
   .ghost, .run-cabecalho .tabs [role="tab"] { min-height: 44px; min-width: 44px; }
 }
-/* a altura da caixa vem do JS (a janela menos o cabeçalho); a barra acima dela fica com margens justas */
+/* a altura da caixa vem do JS a partir de 900 px (a janela menos o cabeçalho) e do CSS abaixo disso (bloco 899px); a barra acima dela fica com margens justas */
 .graph { border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; }
 /* a área do React Flow é a caixa menos a legenda; a legenda fica embaixo, dentro da caixa */
 .grafo-area { flex: 1; min-height: 0; position: relative; }
@@ -74,6 +74,8 @@ button.num { background: none; border: 0; padding: 0; text-align: left; text-dec
 @media (max-width: 899px) {
   .graph-tree { display: block; }
   .abrir-grafo { display: inline-block; min-height: 44px; margin: 4px 0; }
+  /* sem altura medida em JS: a altura sai da janela atual, com piso de 360 px */
+  .graph { height: max(360px, calc(100svh - 300px)); }
   /* não usar display:none: o React Flow precisa medir os cartões. O * vence o visibility:visible que ele põe em cada nó */
   .grafo-caixa.fechado { height: 0; overflow: hidden; }
   .grafo-caixa.fechado, .grafo-caixa.fechado * { visibility: hidden !important; }
