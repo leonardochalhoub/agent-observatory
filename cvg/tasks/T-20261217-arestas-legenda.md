@@ -29,14 +29,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-17T06:56:26Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
-
+signed_off_sig: hmac-sha256-v3:705d1b9b:9f7b49c2bedfcbbefaaade5c7ae0f12e5ad665ef7889e522824c3825d4ea1bbd
 ---
 
 # "Arestas sem rótulo e legenda de traços"
