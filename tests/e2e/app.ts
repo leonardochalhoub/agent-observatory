@@ -11,10 +11,15 @@ import { makeFixtures } from "../fixtures/make";
 
 export { expect };
 
-/** Resposta de `/api/runs` para uma lista sintética: sem `limit` é a lista inteira (RunTabs); com `limit`, a página do servidor (busca, "só com workers", ordem por data e contagens). */
+/** Resposta de `/api/runs` para uma lista sintética: sem `limit` é a lista inteira; com `id`, só essa execução; com `limit`, a página do servidor (busca, "só com workers", ordem por data e contagens). */
 export function respostaDeLista(url: string, body: any, runs: any[]) {
   const p = new URL(url).searchParams;
   if (!p.has("limit")) return { ...body, runs };
+  // F5e: a execução aberta pede só a sua (?id=N&limit=1), no mesmo formato de uma página
+  if (p.has("id")) {
+    const achada = runs.filter((r) => String(r.id) === p.get("id"));
+    return { runs: achada.slice(0, Number(p.get("limit"))), count: achada.length, all: runs.length };
+  }
   const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const q = fold((p.get("q") ?? "").trim());
   const at = (r: any) => Date.parse(r.startedAt ?? "") || 0;

@@ -255,7 +255,7 @@ const BIG_CONTEXT = `SELECT DISTINCT run_id FROM usage
 const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { startedAt: r.started_at, endedAt: r.ended_at }]));
 
 /** Uma página da lista: as `limit` execuções abríveis mais recentes que passam em `q` e `workers`, com o total que passa (`count`) e o de abríveis (`all`). */
-export interface Pagina { limit: number; q?: string; workers?: boolean }
+export interface Pagina { limit: number; q?: string; workers?: boolean; id?: number }
 export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number }
 
 export function listRuns(db: Db, f: { project?: string; page: Pagina }): PaginaDeExecucoes;
@@ -301,13 +301,13 @@ export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): L
     const porRun = group(calls(db), (c) => c.runId);
     return base.map((b) => completa(b, porRun));
   }
-  const { limit, q = "", workers } = f.page;
+  const { limit, q = "", workers, id } = f.page;
   const busca = fold(q.trim());
   // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
   const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
   const abriveis = base.filter((b) => openable(b.row)).sort((a, b) => at(b) - at(a));
   const passam = abriveis.filter(
-    ({ row }) => (!workers || row.workers > 0) && (!busca || [row.label, row.repo, row.branch, row.taskId].some((v) => v && fold(v).includes(busca))),
+    ({ row }) => (id === undefined || row.id === id) && (!workers || row.workers > 0) && (!busca || [row.label, row.repo, row.branch, row.taskId].some((v) => v && fold(v).includes(busca))),
   );
   const escolhidas = passam.slice(0, limit);
   // só as chamadas das execuções desta página; o custo de cada uma soma o próprio alcance

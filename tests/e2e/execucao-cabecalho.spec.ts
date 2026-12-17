@@ -3,6 +3,8 @@ import { expect, test, type App } from "./app";
 import type { Page } from "@playwright/test";
 
 const LONGO = "TituloSemEspacoNenhum".repeat(10);
+/** Pedido da execução aberta: /api/runs com id (e limit). */
+const daExecucao = (u: URL) => u.pathname === "/api/runs" && u.searchParams.has("id");
 const cartao = (page: Page) => page.getByTestId("run-cabecalho");
 
 async function ir(page: Page, app: App) {
@@ -62,7 +64,8 @@ test("H-4: título e projeto sem espaço e totais enormes não passam da borda d
   for (const w of [390, 1440]) {
     const context = await browser.newContext({ viewport: { width: w, height: 900 } });
     const page = await context.newPage();
-    await page.route("**/api/runs", async (route) => {
+    // F5e: a execução aberta pede /api/runs?id=N&limit=1 (antes a lista inteira)
+    await page.route(daExecucao, async (route) => {
       const body = await (await route.fetch()).json();
       for (const r of body.runs) if (r.id === id) Object.assign(r, { label: LONGO, repo: LONGO, workers: 999_999, judges: 123_456 });
       await route.fulfill({ json: body }).catch(() => {});
@@ -84,10 +87,10 @@ test("H-4: título e projeto sem espaço e totais enormes não passam da borda d
 
 test("H-5: enquanto carrega há esqueleto; erro mostra Tentar de novo; execução inexistente não mostra título", async ({ page, start }) => {
   const app = await start();
-  await page.route("**/api/runs", () => {});
+  await page.route(daExecucao, () => {});
   await page.goto(app.url(`/?run=${app.runId("sup-main")}`));
   await expect(page.locator(".zona-centro").getByTestId("estado").filter({ has: page.getByTestId("esqueleto") }).first()).toBeVisible();
-  await page.unroute("**/api/runs");
+  await page.unroute(daExecucao);
   await page.goto(app.url("/?run=999999"));
   await expect(page.getByText("Execução não encontrada.")).toBeVisible();
   await expect(page.getByTestId("cab-titulo")).toHaveCount(0);

@@ -16,7 +16,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 /** Título, projeto, tempo, contagem e total da execução. Só mostra o que a lista e a árvore dizem: sem dado nunca vira 0. */
 function Cabecalho({ run }: { run: string }) {
-  const lista = useBusca<{ runs: ListedRun[] }>("/api/runs");
+  const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const known = lista.data?.runs.find((r) => String(r.id) === run && openable(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   // execução inexistente não tem cabeçalho de dados: o painel abaixo já diz que não foi encontrada; o aviso "ao vivo" segue
@@ -68,7 +68,7 @@ function Cabecalho({ run }: { run: string }) {
 
 /** Mesma busca da linha do tempo: só pede a árvore de um id que a lista mostra. */
 function TabelaDaExecucao({ run, abrir }: { run: string; abrir: Abrir }) {
-  const lista = useBusca<{ runs: RunSummary[] }>("/api/runs");
+  const lista = useBusca<{ runs: RunSummary[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const known = lista.data?.runs.some((r) => String(r.id) === run && openable(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const tentar = () => {

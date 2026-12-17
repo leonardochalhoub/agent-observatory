@@ -31,7 +31,7 @@ const depois = (l: Faixa) => (l.judge ? `${nomeDoJuiz(l.name) ? ` ${nomeDoJuiz(l
 
 export function Timeline({ run }: { run: string }) {
   // mesma regra do grafo: só busca a árvore de um id que a lista mostra
-  const lista = useBusca<{ runs: RunSummary[] }>("/api/runs");
+  const lista = useBusca<{ runs: RunSummary[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const list = lista.data;
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
