@@ -29,6 +29,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-17T22:07:37Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:30160c71e321800605545c5bfd412438aed1182fd95eb0d460ec1cbe071871ed
 ---
 
 
