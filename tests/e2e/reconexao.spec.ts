@@ -150,8 +150,13 @@ test("F1 escolher o projeto já aplica; pendente, nada do filtro anterior aparec
 test("F2 o projeto escolhido continua selecionado quando a lista não o traz ou falha", async ({ page, start }) => {
   const app = await start();
   let mode = "ok";
-  await page.route(/\/api\/runs/, (route) =>
-    mode === "ok" ? route.continue() : mode === "empty" ? route.fulfill({ json: { runs: [] } }) : route.fulfill({ status: 503, body: "" }));
+  // F5e: os nomes do filtro vêm de `projects` em /api/finops; "empty" os esvazia e "down" derruba a carga inteira
+  await page.route(FINOPS, async (route) => {
+    if (mode === "ok") return route.continue();
+    if (mode === "down") return route.fulfill({ status: 503, body: "" });
+    const body = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...body, projects: [] } });
+  });
   await openFinops(page, app);
   await select(page).selectOption("f-sup");
   await expect(callsOf(page).first()).toBeVisible();
@@ -161,7 +166,7 @@ test("F2 o projeto escolhido continua selecionado quando a lista não o traz ou 
   await expect(select(page)).toHaveValue("f-sup");
   mode = "down";
   await refresh(page).click();
-  await expect(retry(page)).toBeVisible(); // lista que falha é falha da carga inteira
+  await expect(retry(page)).toBeVisible(); // o /api/finops que falha é falha da carga inteira
   await expect(page.locator("[data-metric]")).toHaveCount(0);
   await expect(select(page)).toHaveValue("f-sup");
 });
@@ -484,10 +489,10 @@ for (const [name, period, later] of [
 
 test("F1 projeto chamado Todos não se confunde com a opção sem filtro", async ({ page, start }) => {
   const app = await start();
-  await page.route(/\/api\/runs$/, async (route) => {
+  await page.route(FINOPS, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    await route.fulfill({ response, json: { ...body, runs: [...body.runs, ...["Todos", "Todos ", "Todos (projeto)"].map((project) => ({ ...body.runs[0], project, repo: project }))] } });
+    await route.fulfill({ response, json: { ...body, projects: [...(body.projects ?? []), "Todos", "Todos ", "Todos (projeto)"] } });
   });
   await openFinops(page, app);
   await expect(select(page).locator('option[value=""]')).toHaveText("Todos");
