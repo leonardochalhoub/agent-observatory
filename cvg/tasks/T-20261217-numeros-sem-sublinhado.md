@@ -60,7 +60,7 @@ Só `src/app/globals.css` e `src/components/Provenance.tsx`.
 Revisão visual do Designer (F6, 17/12/2026), item 12:
 sublinhado só em hover e foco
 o número é um botão com foco visível (anel de 2 px) e cursor pointer
-"Fonte" no title
+a palavra Fonte no title
 O clique continua abrindo a fonte, e os e2e de proveniência continuam verdes.
 
 ## Behavior
@@ -68,7 +68,7 @@ O clique continua abrindo a fonte, e os e2e de proveniência continuam verdes.
 - **B-1** [pedido: "sublinhado só em hover e foco"] — THEN em repouso, nenhum número com fonte (`button.num`) visível das 7 telas tem `text-decoration-line` diferente de `none`, nos dois tamanhos e nos dois temas.
 - **B-2** [pedido: "sublinhado só em hover e foco"] — THEN com o mouse sobre o número ou com o foco do teclado nele, o sublinhado aparece, e o foco mostra um anel sólido de 2 px.
 - **B-3** [pedido: "o número é um botão com foco visível (anel de 2 px) e cursor pointer"] — THEN todo `button.num` visível tem `cursor: pointer`.
-- **B-4** [pedido: "\"Fonte\" no title"] — THEN todo `button.num` visível tem `title` igual a `Fonte`.
+- **B-4** [pedido: "a palavra Fonte no title"] — THEN todo `button.num` visível tem `title` igual a `Fonte`.
 - **B-5** [pedido: "O clique continua abrindo a fonte"] — THEN o clique (ou Enter) no número abre o painel de fonte, e os e2e de proveniência seguem verdes.
 
 ## Testes por comportamento
