@@ -34,11 +34,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T09:36:09Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T09:57:57Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:b6001f29d43f01e24caac329d11bb845dc6f00edc6ed9631ba34163fced69750
+accepted_tier: 1
+accepted_attempt_id: 1707f1c6-38ef-4223-bce0-bc1a25fb3f18
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:b6001f29d43f01e24caac329d11bb845dc6f00edc6ed9631ba34163fced69750
+acceptance_record_digest: sha256:fc9740cf173ed86b67a37923bf28456d33f05907fbf1bc15d99121c453d7121e
 ---
 
 # "Cabeçalho compacto e grafo inteiro a 1280x720"
