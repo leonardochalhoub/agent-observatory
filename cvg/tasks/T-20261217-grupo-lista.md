@@ -32,11 +32,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T06:20:21Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T06:38:10Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:0d74fe7ccd3b3bfc6faa079438773cb7ed8043381d5d223aa9bd6bc120c0220a
+accepted_tier: 1
+accepted_attempt_id: f2c07f7f-7014-4029-bfdb-feb16eee1da2
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:0d74fe7ccd3b3bfc6faa079438773cb7ed8043381d5d223aa9bd6bc120c0220a
+acceptance_record_digest: sha256:02ce943332ba7e9c94790164c6d385711009a9ac486706ef19d5f5ff90e07cf9
 ---
 
 # "Grupo abre a lista de agentes no painel de detalhe"
