@@ -35,11 +35,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T17:07:13Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T17:30:03Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:cc6c053139d44bc327d38dbd8237246b44918eb51b2b46a76df0505735bb7369
+accepted_tier: 1
+accepted_attempt_id: 7baca31e-c977-4394-bbe2-88cc9871c04e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:cc6c053139d44bc327d38dbd8237246b44918eb51b2b46a76df0505735bb7369
+acceptance_record_digest: sha256:910f6e8b55c25a3440d15de11ebe1a21642962e361bfb9bdd66becb3f6d90fd4
 ---
 
 # "Execução aberta sem a lista inteira de execuções"
