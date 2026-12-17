@@ -24,13 +24,12 @@ const focoNoNo = (page: Page) =>
     return !!a && a !== document.body && !!(a.closest(alvo) || a.querySelector(alvo));
   });
 
-test("L-1 ao abrir, a página rola até o painel e o foco vai para o título do painel", async ({ page, start }) => {
+test("L-1 ao abrir, o painel fica na tela, com o foco no título", async ({ page, start }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   await abrir(page, await start(), { contexto: muitos(30, (i) => parte(i, linhas(10))) });
   await expect(page.getByTestId("detail-parte").first()).toBeVisible();
   const titulo = page.getByTestId("detail").locator("h2");
   await expect(titulo).toBeFocused();
-  await expect.poll(async () => (await titulo.boundingBox())!.y).toBeLessThan(150);
   await expect(titulo).toBeInViewport();
 });
 

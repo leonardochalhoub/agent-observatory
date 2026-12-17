@@ -7,7 +7,7 @@ import { Graph } from "./Graph";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
 import { dateTime, duration, int, usd } from "./format";
-import { openable } from "./Runs";
+import { Runs, openable } from "./Runs";
 import { Tabela } from "./Tabela";
 import { Timeline } from "./Timeline";
 
@@ -95,24 +95,29 @@ export function RunTabs({ run }: { run: string }) {
     e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[i]!.focus();
   };
   return (
-    <>
-      <div className="card run-cabecalho" data-testid="run-cabecalho">
-        <a className="ghost" href="/">← Execuções</a>
-        <Cabecalho run={run} />
-        <div role="tablist" aria-label="Detalhe da execução" className="tabs" onKeyDown={key}>
-          {TABS.map((t, i) => (
-            <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} data-testid={`tab-${t.id}`} aria-selected={i === active} aria-controls={`painel-${t.id}`} tabIndex={i === active ? 0 : -1} onClick={() => setActive(i)}>
-              {t.label}
-            </button>
-          ))}
+    <div className={detalhe ? "zonas com-detalhe" : "zonas"}>
+      <aside className="zona-lista" aria-label="Execuções">
+        <Runs />
+      </aside>
+      <div className="zona-centro">
+        <div className="card run-cabecalho" data-testid="run-cabecalho">
+          <a className="ghost" href="/">← Execuções</a>
+          <Cabecalho run={run} />
+          <div role="tablist" aria-label="Detalhe da execução" className="tabs" onKeyDown={key}>
+            {TABS.map((t, i) => (
+              <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} data-testid={`tab-${t.id}`} aria-selected={i === active} aria-controls={`painel-${t.id}`} tabIndex={i === active ? 0 : -1} onClick={() => setActive(i)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
+        {/* só o painel escolhido é montado: o grafo mede a própria caixa e não pode ficar escondido */}
+        {TABS.map(({ id, Panel }, i) => (
+          <div key={id} role="tabpanel" id={`painel-${id}`} aria-labelledby={`tab-${id}`} hidden={i !== active}>
+            {i === active && <Panel run={run} abrir={abrir} />}
+          </div>
+        ))}
       </div>
-      {/* só o painel escolhido é montado: o grafo mede a própria caixa e não pode ficar escondido */}
-      {TABS.map(({ id, Panel }, i) => (
-        <div key={id} role="tabpanel" id={`painel-${id}`} aria-labelledby={`tab-${id}`} hidden={i !== active}>
-          {i === active && <Panel run={run} abrir={abrir} />}
-        </div>
-      ))}
       {detalhe && (
         <Detail
           run={run}
@@ -124,6 +129,6 @@ export function RunTabs({ run }: { run: string }) {
           }}
         />
       )}
-    </>
+    </div>
   );
 }

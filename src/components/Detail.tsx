@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { marcaContexto, rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
 import type { AgentDetail, Chamada, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
@@ -159,20 +159,35 @@ export function Detail({ run, agente, vez, onClose }: { run: string; agente: str
   const node = tree?.nodes.find((n) => String(n.id) === agente);
   const emAndamento = node?.status === "running";
   const vazio = semParte(emAndamento);
-  const raiz = useRef<HTMLElement>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
-  const carregado = detail !== null;
+  const arraste = useRef<number | null>(null);
+  // abaixo de 900 px o painel é a folha inferior (CSS); a posição fica com o CSS, não com scrollIntoView
+  const [estreito, setEstreito] = useState(false);
 
-  // a cada abertura (mesmo agente, de novo) a página rola até o painel e o título recebe o foco
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 899px)");
+    const ler = () => setEstreito(mq.matches);
+    ler();
+    mq.addEventListener("change", ler);
+    return () => mq.removeEventListener("change", ler);
+  }, []);
+
+  // a cada abertura (mesmo agente, de novo) o título recebe o foco
   useEffect(() => {
     titulo.current?.focus({ preventScroll: true });
-    raiz.current?.scrollIntoView({ block: "start" });
   }, [agente, vez]);
 
-  // o conteúdo chega depois de montar e a página cresce embaixo do painel: refaz a rolagem nessa hora
-  useEffect(() => {
-    if (carregado) raiz.current?.scrollIntoView({ block: "start" });
-  }, [agente, carregado]);
+  // setas trocam de aba (circulares); Home e End vão à primeira e à última; o foco acompanha a aba
+  const teclas = (e: KeyboardEvent<HTMLDivElement>) => {
+    const atual = ABAS.findIndex((t) => t.id === aba);
+    const to: Record<string, number> = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: ABAS.length - 1 };
+    const next = to[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const { id } = ABAS[(next + ABAS.length) % ABAS.length]!;
+    setAba(id);
+    document.getElementById(`detail-tab-${id}`)?.focus();
+  };
 
   // Esc fecha com o foco em qualquer lugar da página; quem fecha devolve o foco
   useEffect(() => {
@@ -190,110 +205,138 @@ export function Detail({ run, agente, vez, onClose }: { run: string; agente: str
   );
 
   return (
-    <section ref={raiz} data-testid="detail" aria-label="Detalhe do agente">
-      <h2 ref={titulo} tabIndex={-1}>
-        {node ? firstLine(node.name) : "Agente"}
-      </h2>
-      {node && tree && (
-        <AgentCard node={node} subtreeRunning={tree.nodes.some((n) => n.status === "running" && node.subtreeRuns.includes(n.id))} inferida={tree.edges.some((e) => e.inferred && e.to === node.id)} />
+    <section
+      data-testid="detail"
+      aria-label="Detalhe do agente"
+      className="zona-detalhe"
+      role={estreito ? "dialog" : undefined}
+      aria-modal={estreito || undefined}
+    >
+      {estreito && (
+        <div
+          className="alca"
+          data-testid="detail-alca"
+          onPointerDown={(e) => {
+            arraste.current = e.clientY;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerUp={(e) => {
+            if (arraste.current !== null && e.clientY - arraste.current > 60) onClose();
+            arraste.current = null;
+          }}
+          onPointerCancel={() => {
+            arraste.current = null;
+          }}
+        />
       )}
-      <div>
-        <div role="tablist" aria-label="Abas do detalhe">
-          {ABAS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`detail-tab-${t.id}`}
-              data-testid={`detail-tab-${t.id}`}
-              aria-selected={aba === t.id}
-              aria-controls={`detail-painel-${t.id}`}
-              tabIndex={aba === t.id ? 0 : -1}
-              onClick={() => setAba(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      <div className="detalhe-cab" data-testid="detail-cab">
+        <h2 ref={titulo} tabIndex={-1}>
+          {node ? firstLine(node.name) : "Agente"}
+        </h2>
+        {node && <span className="badge">{node.papel}</span>}
         <button type="button" onClick={onClose}>
           Fechar
         </button>
       </div>
-      {!detail ? (
-        <Estado tipo="carregando" />
-      ) : (
-        <>
-          {panel(
-            "contexto",
-            <>
-              {detail.contexto.length ? (
-                <Limitada testid="detail-partes" itens={detail.contexto} render={(p, i) => <Trecho key={i} testid="detail-parte" titulo={p.nome} texto={p.texto} cortada={p.cortada} />} />
+      <div className="detalhe-corpo" data-testid="detail-corpo">
+        {node && tree && (
+          <AgentCard node={node} subtreeRunning={tree.nodes.some((n) => n.status === "running" && node.subtreeRuns.includes(n.id))} inferida={tree.edges.some((e) => e.inferred && e.to === node.id)} />
+        )}
+        <div>
+          <div role="tablist" aria-label="Abas do detalhe" onKeyDown={teclas}>
+            {ABAS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                id={`detail-tab-${t.id}`}
+                data-testid={`detail-tab-${t.id}`}
+                aria-selected={aba === t.id}
+                aria-controls={`detail-painel-${t.id}`}
+                tabIndex={aba === t.id ? 0 : -1}
+                onClick={() => setAba(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {!detail ? (
+          <Estado tipo="carregando" />
+        ) : (
+          <>
+            {panel(
+              "contexto",
+              <>
+                {detail.contexto.length ? (
+                  <Limitada testid="detail-partes" itens={detail.contexto} render={(p, i) => <Trecho key={i} testid="detail-parte" titulo={p.nome} texto={p.texto} cortada={p.cortada} />} />
+                ) : (
+                  <p>{vazio}</p>
+                )}
+                <p>
+                  Contexto máximo:{" "}
+                  {detail.maximo === null ? vazio : <Num text={detail.maximo.toLocaleString("pt-BR")} src={{ field: "contexto", runs: agente }} field="contexto" />}
+                  {marcaContexto(detail.maximo) && <strong> {marcaContexto(detail.maximo)}</strong>}
+                </p>
+              </>,
+            )}
+            {panel(
+              "io",
+              <>
+                {detail.passos.length ? (
+                  <Limitada
+                    testid="detail-passos"
+                    itens={detail.passos}
+                    render={(p: Passo, i) => (
+                      <Trecho
+                        key={i}
+                        testid="detail-passo"
+                        titulo={p.nome ? `${PAPEL[p.papel]} · ${p.nome}` : PAPEL[p.papel]}
+                        texto={textoDoPasso(p)}
+                        cortada={p.cortada}
+                      />
+                    )}
+                  />
+                ) : (
+                  <p>{vazio}</p>
+                )}
+                {rodape(detail.passos, emAndamento) && <p>{rodape(detail.passos, emAndamento)}</p>}
+              </>,
+            )}
+            {panel(
+              "decisoes",
+              detail.decisoes.length ? (
+                <Decisoes decisoes={detail.decisoes} />
               ) : (
-                <p>{vazio}</p>
-              )}
-              <p>
-                Contexto máximo:{" "}
-                {detail.maximo === null ? vazio : <Num text={detail.maximo.toLocaleString("pt-BR")} src={{ field: "contexto", runs: agente }} field="contexto" />}
-                {marcaContexto(detail.maximo) && <strong> {marcaContexto(detail.maximo)}</strong>}
-              </p>
-            </>,
-          )}
-          {panel(
-            "io",
-            <>
-              {detail.passos.length ? (
-                <Limitada
-                  testid="detail-passos"
-                  itens={detail.passos}
-                  render={(p: Passo, i) => (
-                    <Trecho
-                      key={i}
-                      testid="detail-passo"
-                      titulo={p.nome ? `${PAPEL[p.papel]} · ${p.nome}` : PAPEL[p.papel]}
-                      texto={textoDoPasso(p)}
-                      cortada={p.cortada}
-                    />
-                  )}
-                />
-              ) : (
-                <p>{vazio}</p>
-              )}
-              {rodape(detail.passos, emAndamento) && <p>{rodape(detail.passos, emAndamento)}</p>}
-            </>,
-          )}
-          {panel(
-            "decisoes",
-            detail.decisoes.length ? (
-              <Decisoes decisoes={detail.decisoes} />
-            ) : (
-              <p>Nenhuma decisão registrada pela fonte</p>
-            ),
-          )}
-          {panel(
-            "tokens",
-            <>
-              <dl className="fields">
-                {LINHAS_TOKENS.map((l) => (
-                  <div key={l.campo} data-field={l.campo}>
-                    <dt>{LABELS[l.campo]}</dt>
+                <p>Nenhuma decisão registrada pela fonte</p>
+              ),
+            )}
+            {panel(
+              "tokens",
+              <>
+                <dl className="fields">
+                  {LINHAS_TOKENS.map((l) => (
+                    <div key={l.campo} data-field={l.campo}>
+                      <dt>{LABELS[l.campo]}</dt>
+                      <dd>
+                        <Num text={int(l.valor(detail.tokens))} src={{ field: l.campo, runs: agente }} />
+                      </dd>
+                    </div>
+                  ))}
+                  <div data-field="usd">
+                    <dt>{LABELS.usd}</dt>
                     <dd>
-                      <Num text={int(l.valor(detail.tokens))} src={{ field: l.campo, runs: agente }} />
+                      <Num text={custo(detail.tokens)} src={{ field: "usd", runs: agente }} />
                     </dd>
                   </div>
-                ))}
-                <div data-field="usd">
-                  <dt>{LABELS.usd}</dt>
-                  <dd>
-                    <Num text={custo(detail.tokens)} src={{ field: "usd", runs: agente }} />
-                  </dd>
-                </div>
-              </dl>
-              <h3>Chamadas</h3>
-              <Chamadas chamadas={detail.chamadas} />
-            </>,
-          )}
-        </>
-      )}
+                </dl>
+                <h3>Chamadas</h3>
+                <Chamadas chamadas={detail.chamadas} />
+              </>,
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }
