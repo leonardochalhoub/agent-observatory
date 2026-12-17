@@ -243,3 +243,10 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - Ponta de seta: `getSmoothStepPath` deixa o trecho final reto e a ponta igual em todas as arestas; bezier em leque falha a forma. Ponta 28 px (24 falha no escuro). Cada retorno precisa de um ponto próprio no pai.
 - Grupo expandido precisa reenquadrar; com a fonte de 18 px a fileira de sub-workers sai da caixa a 1280x720.
 - Relógio: reinício do app conta no teto da folha.
+
+## F4d (face enxuta, grupo de irmãos, texto legível; 2026-12-16)
+- Recortar a folha grande em três (face, grupo, enquadramento) passou; antes de assinar, rodar os e2e contra um protótipo descartável achou todos os testes a migrar menos um intermitente.
+- Apoio de teste que aperta Enter uma vez falha quando o React Flow esconde o nó para remedir: repetir até o efeito (`expect(...).toPass`). Custou um ciclo da grupo-irmaos.
+- O eval roda três vezes (tentativa, liquidação, aceite): com 6 a 7 min por rodada, a folha S não aguenta uma falha no aceite. Manter o eval em até uns 4 min.
+- Fonte e zoom mudam juntos a ponta das setas (32 px) e o que cabe na caixa: medir no navegador antes do spec.
+- `grep` sem resultado num roteiro com `set -eo pipefail` encerra o roteiro em silêncio: `|| true`.
