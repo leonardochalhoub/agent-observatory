@@ -1,7 +1,7 @@
 // Um banco e um vigia por processo. No globalThis porque instrumentation e cada rota são empacotados à parte.
 import { loadConfig } from "./config";
 import { openDb, type Db } from "./db";
-import { watch } from "./watch";
+import { Worker } from "node:worker_threads";
 
 type Listener = (runIds: number[]) => void;
 interface Runtime {
@@ -14,10 +14,28 @@ const store = globalThis as typeof globalThis & { observatory?: Runtime };
 export function runtime(): Runtime {
   if (!store.observatory) {
     const config = loadConfig();
-    const db = openDb(process.env.OBS_DB || "data/obs.db");
+    const dbPath = process.env.OBS_DB || "data/obs.db";
+    const db = openDb(dbPath);
     const listeners = new Set<Listener>();
     store.observatory = { db, listeners };
-    watch(db, config, (ids) => listeners.forEach((l) => l(ids)));
+    let ending = false;
+    process.once("exit", () => (ending = true));
+    const start = () => {
+      const worker = new Worker(new URL("./ingest-worker.ts", import.meta.url), { workerData: { dbPath, config } });
+      worker.on("message", (ids: number[]) => listeners.forEach((l) => l(ids)));
+      worker.unref();
+      let restarted = false;
+      const again = () => {
+        if (restarted || ending) return;
+        restarted = true;
+        // sem a mensagem do erro: pode citar caminho
+        console.error("ingestão parou; reiniciando");
+        setTimeout(start, 1_000).unref();
+      };
+      worker.on("error", again);
+      worker.on("exit", again);
+    };
+    start();
   }
   return store.observatory;
 }
