@@ -31,11 +31,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T12:57:24Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T13:22:32Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:c43333a18f26754529d5cebdb3e9703a3a90489f9e74381e7b0f77ced20ada30
+accepted_tier: 1
+accepted_attempt_id: 4a1c6eb8-61b1-4920-9957-b0ff734ccc3e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c43333a18f26754529d5cebdb3e9703a3a90489f9e74381e7b0f77ced20ada30
+acceptance_record_digest: sha256:15ff828d3d1efb34f22ca66c26d36f3896ebc4adf76cbff22b796c6ab1b84d9a
 ---
 
 # "Reenquadramento sem armar na montagem"
