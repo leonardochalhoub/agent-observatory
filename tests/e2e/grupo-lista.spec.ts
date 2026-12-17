@@ -125,3 +125,12 @@ test.describe("toque a 390 px", () => {
     await expect(folha.getByTestId("grupo-linha")).toHaveCount(8);
   });
 });
+
+test("G-7: o ícone de cada linha acompanha o veredito (REFUTED ✕, UPHELD ✓) e a lista não tem marcadores", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app, 8, 2);
+  await grupo(page, /juízes/).click();
+  const pares = await linhas(page).evaluateAll((ls) => ls.map((l) => [l.querySelector('[data-testid="grupo-icone"]')?.textContent, l.textContent?.includes("REFUTED") ? "REFUTED" : "UPHELD"]));
+  expect(pares).toEqual([["✕", "REFUTED"], ["✕", "REFUTED"], ...Array.from({ length: 6 }, () => ["✓", "UPHELD"])]);
+  expect(await page.getByTestId("grupo-lista").evaluate((ul) => getComputedStyle(ul).listStyleType)).toBe("none");
+});
