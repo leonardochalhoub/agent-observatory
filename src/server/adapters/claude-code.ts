@@ -237,4 +237,8 @@ function sidecar(path: string, config: Config): Row[] {
   }
 }
 
-export const claudeCode: SourceAdapter = { id: "claude-code", files, parseLine, sidecar };
+function sidecarPath(path: string): string | null {
+  return where(path).parent ? path.replace(/\.jsonl$/, ".meta.json") : null;
+}
+
+export const claudeCode: SourceAdapter = { id: "claude-code", files, parseLine, sidecar, sidecarPath };
