@@ -83,10 +83,10 @@ Migração dos e2e antigos (feita antes do bind, nenhuma asserção de dado perd
 
 ## Bordas
 
-- entrada: `more` fora de `agent` e `costState` é 400 (FLE-6)
+- entrada: `more` fora de `agent` e `costState` é 400 (tests/unit/finops-leve.spec.ts)
 - legado: resposta mockada de `/api/finops` sem `byAgentTotal` ou sem `rowsTotal` não pode quebrar a tela: use `?? rows.length` onde o total faltar (tests/e2e/grafico-interativo.spec.ts, tests/e2e/finops-tabelas.spec.ts)
 - colisao: n/a — nenhum nome novo de rota
-- tempo: o recorte do resto é o resolvido pela carga (`src()`), nunca o período relativo
+- tempo: o resto pede o recorte que a carga resolveu (`src()`), nunca o período relativo (tests/e2e/finops-leve.spec.ts)
 - falha: erro do `more` mostra "Não foi possível carregar o resto." sem derrubar a tela; erro da carga segue como hoje (tests/e2e/estado.spec.ts)
 - real: tests/e2e/finops-leve.spec.ts
 
