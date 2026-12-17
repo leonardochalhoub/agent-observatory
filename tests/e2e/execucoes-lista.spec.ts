@@ -1,13 +1,15 @@
 // F3 execucoes-lista: a lista em cartões compactos (nome; projeto e fonte; selos), data e custo à direita, filtros num bloco, estados e toque.
-import { expect, test, type App } from "./app";
+import { expect, respostaDeLista, test, type App } from "./app";
 import type { Page } from "@playwright/test";
 
 const LONGO = "NomeSemEspacoNenhum".repeat(14);
 
 /** 45 execuções: nomes enormes, custos enormes, todos os status; a mais recente é a 0. */
 async function muitas(page: Page, mudar: (runs: any[], seed: any) => any[] = (r) => r) {
-  await page.route("**/api/runs", async (route) => {
-    const body = await (await route.fetch()).json();
+  await page.route("**/api/runs*", async (route) => {
+    const url = route.request().url();
+    // o molde sai da lista inteira: a página pedida pode vir vazia (busca sem resultado)
+    const body = await (await route.fetch({ url: url.split("?")[0] })).json();
     const seed = body.runs.find((r: any) => !r.child && r.kind === "main");
     const runs = Array.from({ length: 45 }, (_, i) => ({
       ...seed,
@@ -23,7 +25,7 @@ async function muitas(page: Page, mudar: (runs: any[], seed: any) => any[] = (r)
       over200k: i === 0 ? 2 : 0,
       nanoUsd: i === 1 ? 123_456_789_012_000 : i === 3 ? null : 1_234_560_000_000,
     }));
-    await route.fulfill({ json: { ...body, runs: mudar(runs, seed) } }).catch(() => {});
+    await route.fulfill({ json: respostaDeLista(route.request().url(), body, mudar(runs, seed)) }).catch(() => {});
   });
 }
 const itens = (page: Page) => page.getByTestId("run-item").filter({ visible: true });
@@ -124,7 +126,7 @@ test("L-5: filtro sem resultado diz 'Nenhuma execução neste filtro' e 'Limpar 
 
 test("L-6: carregando mostra 6 linhas de esqueleto", async ({ page, start }) => {
   const app = await start();
-  await page.route("**/api/runs", () => {});
+  await page.route("**/api/runs*", () => {});
   await page.goto(app.url("/"));
   await expect(page.getByTestId("esqueleto")).toHaveCount(6);
 });

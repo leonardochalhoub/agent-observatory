@@ -10,6 +10,19 @@ import { expect, type Locator, type Page, test as base } from "@playwright/test"
 import { makeFixtures } from "../fixtures/make";
 
 export { expect };
+
+/** Resposta de `/api/runs` para uma lista sintética: sem `limit` é a lista inteira (RunTabs); com `limit`, a página do servidor (busca, "só com workers", ordem por data e contagens). */
+export function respostaDeLista(url: string, body: any, runs: any[]) {
+  const p = new URL(url).searchParams;
+  if (!p.has("limit")) return { ...body, runs };
+  const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const q = fold((p.get("q") ?? "").trim());
+  const at = (r: any) => Date.parse(r.startedAt ?? "") || 0;
+  const achadas = [...runs]
+    .sort((a, b) => at(b) - at(a))
+    .filter((r) => (p.get("workers") !== "1" || r.workers > 0) && (!q || [r.label, r.repo, r.branch, r.taskId].some((v) => v && fold(v).includes(q))));
+  return { runs: achadas.slice(0, Number(p.get("limit"))), count: achadas.length, all: runs.length };
+}
 export const REPO = fileURLToPath(new URL("../../", import.meta.url));
 export const expected: any = JSON.parse(readFileSync(join(REPO, "tests/fixtures/expected.json"), "utf8"));
 export const S = expected.sessions;

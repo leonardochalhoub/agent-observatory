@@ -2,17 +2,15 @@
 import { Capped } from "./Capped";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import type { ListedRun, RunSummary } from "@/server/metrics";
+import type { ListedRun } from "@/server/metrics";
 import { Estado } from "./Estado";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
 import { dateTime, SOURCE, STATUS, usd } from "./format";
 
-// quem pode ser aberto: a lista mostra só estes, e o grafo só aceita estes
-export const openable = (r: RunSummary) => !r.child && (r.kind === "main" || r.kind === "bot" || (r.source === "fabrica" && r.role === "supervisor"));
+export { openable } from "./openable";
 
-// sem acento nem caixa
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const PAGINA = 50;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 // forma e texto dizem o mesmo; o ícone é decorativo (aria-hidden)
@@ -26,23 +24,22 @@ const Selo = ({ icone, cor, children }: { icone: string; cor?: string; children:
 );
 
 export function Runs() {
-  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[] }>("/api/runs");
   const [search, setSearch] = useState("");
   const [onlyWorkers, setOnlyWorkers] = useState(false);
+  const [limite, setLimite] = useState(PAGINA);
+  // o servidor filtra e pagina: a busca e o "só com workers" valem para todas as execuções
+  const query = search.trim();
+  const params = new URLSearchParams({ limit: String(limite) });
+  if (query) params.set("q", query);
+  if (onlyWorkers) params.set("workers", "1");
+  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number }>(`/api/runs?${params}`);
   // o item aberto (?run=) leva aria-current; a lista só aparece sem ?run=, então hoje ninguém o marca
   const aberto = useSearchParams().get("run");
-  if (!data) return falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={6} />;
-  // compara o instante, não o texto (fusos diferentes); sem data vai para o fim
-  const at = (r: ListedRun) => Date.parse(r.startedAt ?? "") || 0;
-  const runs = data.runs.filter(openable).sort((a, b) => at(b) - at(a));
-  const query = fold(search.trim());
-  const found = runs.filter(
-    (r) => (!onlyWorkers || r.workers > 0) && (!query || [r.label, r.repo, r.branch, r.taskId].some((v) => v && fold(v).includes(query))),
-  );
   const filtering = !!query || onlyWorkers;
   const limpar = () => {
     setSearch("");
     setOnlyWorkers(false);
+    setLimite(PAGINA);
   };
   const items = (list: ListedRun[]) => (
     <ul className="run-lista">
@@ -68,24 +65,49 @@ export function Runs() {
     <>
       <div className="card run-filtros" data-testid="run-filtros">
         <label>
-          Buscar <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+          Buscar{" "}
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setLimite(PAGINA);
+            }}
+          />
         </label>
         <label>
-          <input type="checkbox" checked={onlyWorkers} onChange={(e) => setOnlyWorkers(e.target.checked)} /> Só com workers
+          <input
+            type="checkbox"
+            checked={onlyWorkers}
+            onChange={(e) => {
+              setOnlyWorkers(e.target.checked);
+              setLimite(PAGINA);
+            }}
+          />{" "}
+          Só com workers
         </label>
         <span className="muted" data-testid="run-count">
-          {`${filtering ? `${found.length} de ` : ""}${plural(runs.length, "execução", "execuções")}`}
+          {data ? `${filtering ? `${data.count} de ` : ""}${plural(data.all, "execução", "execuções")}` : ""}
         </span>
       </div>
       <div data-testid="run-list">
-        {found.length === 0 ? (
+        {!data ? (
+          falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={6} />
+        ) : data.runs.length === 0 ? (
           filtering ? (
             <Estado tipo="vazio" texto="Nenhuma execução neste filtro" acao={{ rotulo: "Limpar filtros", onClick: limpar }} />
           ) : (
             <Estado tipo="vazio" texto="Nenhuma execução registrada." acao={{ rotulo: "Atualizar", onClick: tentar }} />
           )
         ) : (
-          <Capped items={found} render={items} />
+          <>
+            <Capped items={data.runs} render={items} />
+            {data.count > data.runs.length && (
+              <button type="button" data-testid="run-mais" onClick={() => setLimite(limite + PAGINA)}>
+                Carregar mais ({data.count - data.runs.length})
+              </button>
+            )}
+          </>
         )}
       </div>
     </>

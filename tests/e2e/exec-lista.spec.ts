@@ -1,10 +1,12 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./app";
+import { expect, respostaDeLista, test } from "./app";
 
 // 34 execuções sintéticas injetadas na resposta da lista, no formato do servidor
 const many = async (page: Page) =>
-  page.route("**/api/runs", async (route) => {
-    const body = await (await route.fetch()).json();
+  page.route("**/api/runs*", async (route) => {
+    const url = route.request().url();
+    // o molde sai da lista inteira: a página pedida pode vir vazia (busca sem resultado)
+    const body = await (await route.fetch({ url: url.split("?")[0] })).json();
     const seed = body.runs.find((r: any) => r.externalId === "tree-main");
     const runs = Array.from({ length: 34 }, (_, i) => ({
       ...seed, id: 1000 + i, externalId: `x${i}`, label: `Tarefa ${String(i).padStart(2, "0")}`, repo: i % 2 ? "repo-impar" : "repo-par",
@@ -15,7 +17,7 @@ const many = async (page: Page) =>
     // mesma hora escrita com outro fuso: 10h-03:00 é depois de 12h Z
     const dia = (label: string, startedAt: string | null, id: number) => ({ ...seed, id, externalId: label, label, repo: "outro", startedAt, workers: 0, judges: 0, over200k: 0 });
     runs.push(dia("Fuso Z", "2027-01-01T12:00:00Z", 2000), dia("Fuso -03", "2027-01-01T10:00:00-03:00", 2001), dia("Sem data", null, 2002));
-    await route.fulfill({ json: { ...body, runs } });
+    await route.fulfill({ json: respostaDeLista(route.request().url(), body, runs) });
   });
 
 const rows = (page: Page) => page.getByTestId("run-item").filter({ visible: true });
@@ -72,7 +74,7 @@ test("dado real das fixtures: sem UUID na lista e o link abre o grafo", async ({
 
 test("sem execução: campos e contagem continuam", async ({ page, start }) => {
   const app = await start();
-  await page.route("**/api/runs", async (route) => route.fulfill({ json: { ...(await (await route.fetch()).json()), runs: [] } }));
+  await page.route("**/api/runs*", async (route) => route.fulfill({ json: respostaDeLista(route.request().url(), await (await route.fetch()).json(), []) }));
   await page.goto(app.url("/"));
   await expect(page.getByTestId("run-count")).toHaveText("0 execuções");
   await expect(page.getByLabel("Só com workers")).toBeVisible();
