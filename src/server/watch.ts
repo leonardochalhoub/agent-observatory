@@ -8,7 +8,7 @@ import { ingestAll } from "./ingest";
  * Dois laços independentes: o dos arquivos (~1 s) nunca espera o do Orca, que é uma CLI e pode demorar ou travar.
  * Rodam juntos sem conflito porque toda escrita no banco é síncrona. Devolve quem para os laços.
  */
-export function watch(db: Db, config: Config, changed: (runIds: number[]) => void, every = { scan: 1_000, orca: 10_000 }) {
+export function watch(db: Db, config: Config, changed: (runIds: number[]) => void, every = { scan: 1_000, orca: 10_000 }, deriveEvery = 20_000) {
   let stopped = false;
   // uma aresta nova não muda a execução: comparar o grafo avisa as duas pontas
   const edges = () =>
@@ -24,7 +24,7 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
       if (stopped) return;
       try {
         const before = edges();
-        const report = await ingestAll(db, cfg);
+        const report = await ingestAll(db, cfg, undefined, { deriveEvery });
         const after = edges();
         const ids = new Set(report.runIds);
         for (const edge of [...before, ...after])

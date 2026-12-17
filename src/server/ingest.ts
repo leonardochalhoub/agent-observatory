@@ -389,6 +389,11 @@ const setMeta = (db: Db, key: string, value: string) => db.raw.prepare("INSERT O
 
 const seenFiles = new WeakMap<Db, { sig: string; files: Map<string, { stamp: string; shown: string }> }>();
 
+// o último derive deste processo: `maxId` é o maior run.id na hora; `pendente`, uma linha nova que esperou o intervalo
+const derivados = new WeakMap<Db, { at: number; maxId: number; pendente: boolean }>();
+const maxRunId = (db: Db) => Number((db.raw.prepare("SELECT coalesce(max(id), 0) AS m FROM run").get() as any).m);
+const fonteDe = (db: Db, id: number) => (db.raw.prepare("SELECT source FROM run WHERE id = ?").get(id) as any)?.source as string | undefined;
+
 const stampOf = (path: string) => {
   try {
     const s = statSync(path);
@@ -400,7 +405,8 @@ const stampOf = (path: string) => {
 
 const cursorSig = (db: Db) => JSON.stringify(db.raw.prepare("SELECT count(*) AS n, sum(offset) AS o, sum(size) AS s FROM cursor").get());
 
-export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter[]): Promise<IngestReport> {
+/** `deriveEvery` (ms): linha nova numa sessão Claude Code que já existia espera o intervalo antes do derive. Ausente ou 0: deriva a cada mudança. */
+export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter[], opts: { deriveEvery?: number } = {}): Promise<IngestReport> {
   const report: IngestReport = { files: 0, linesRead: 0, inserted: 0, ignored: 0, runIds: [] };
   const changed = new Set<number>();
 
@@ -467,7 +473,14 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
 
   // a configuração também muda o que é derivado, mesmo sem arquivo novo; só o hash vai ao banco
   const derivedFrom = sha(JSON.stringify(config.billing_override));
-  if (changed.size || orcaChanged || derivedFrom !== getMeta(db, "derived_config")) {
+  const configMudou = derivedFrom !== getMeta(db, "derived_config");
+  const ultimo = derivados.get(db);
+  const every = opts.deriveEvery ?? 0;
+  // espera só quando nada novo além de linhas em sessões Claude Code que já existiam: execução nova, Codex, Fábrica ou Orca deriva já
+  const soSessoesAntigas = () => maxRunId(db) === ultimo?.maxId && [...changed].every((id) => fonteDe(db, id) === "claude-code");
+  if (ultimo && every > 0 && Date.now() - ultimo.at < every && !orcaChanged && !configMudou && soSessoesAntigas()) {
+    if (changed.size) ultimo.pendente = true;
+  } else if (changed.size || orcaChanged || configMudou || ultimo?.pendente) {
     const orca = getMeta(db, "orca");
     const snapshot = () => db.raw.prepare("SELECT id, billing, kind FROM run").all() as any[];
     const before = new Map(snapshot().map((r) => [r.id, `${r.billing} ${r.kind}`]));
@@ -481,6 +494,7 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
       db.raw.exec("ROLLBACK");
       throw e;
     }
+    derivados.set(db, { at: Date.now(), maxId: maxRunId(db), pendente: false });
     for (const r of snapshot()) if (before.get(r.id) !== `${r.billing} ${r.kind}`) changed.add(Number(r.id));
   }
   memo.sig = cursorSig(db);
