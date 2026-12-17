@@ -6,7 +6,7 @@ import { CARD_W, layoutGraph, openView, sobrepoe } from "@/lib/graph-layout";
 import { esforcoTexto } from "@/lib/esforco";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import type { RunSummary, runTree } from "@/server/metrics";
-import { AgentCard, ESTIMATIVA, useAgentCard, withSubtree } from "./AgentCard";
+import { ESTIMATIVA, withSubtree } from "./AgentCard";
 import type { Abrir } from "./Detail";
 import { Estado } from "./Estado";
 import { useBusca } from "./data";
@@ -223,7 +223,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
 }
 
 const VISIVEIS = 30;
-function Arvore({ arvore }: { arvore: ReturnType<typeof build>["arvore"] }) {
+function Arvore({ arvore, abrir }: { arvore: ReturnType<typeof build>["arvore"]; abrir: Abrir }) {
   const { supervisor, juizes, trabalhadores } = arvore;
   const todas = [...supervisor, ...juizes, ...trabalhadores];
   // os 30 primeiros da ordem da lista (supervisor incluído) ficam visíveis; o resto vai para "Mais N itens"
@@ -231,7 +231,9 @@ function Arvore({ arvore }: { arvore: ReturnType<typeof build>["arvore"] }) {
   const item = (l: Linha) => (
     <li key={l.id} data-testid="tree-item" data-tree-id={l.externalId}>
       <div data-testid="tree-nome" style={{ marginLeft: l.nivel * 16 }}>
-        {l.titulo} <span className="muted">· {l.estado}</span>
+        <button type="button" className="tree-abrir" onClick={(e) => abrir(String(l.id), e.currentTarget)}>
+          {l.titulo} <span className="muted">· {l.estado}</span>
+        </button>
       </div>
     </li>
   );
@@ -286,8 +288,6 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
   useEffect(() => {
     if (graph && medido(graph.nodes, heights)) fixas.current = new Map(graph.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
   }, [graph]);
-  // o grupo (id negativo) não abre cartão nem detalhe: só expande
-  const agent = useAgentCard((id) => Number(id) > 0);
   // só vale na tela estreita (CSS): a execução em que o botão abriu o grafo
   const [abertoEm, setAbertoEm] = useState<string | null>(null);
   const aberto = abertoEm === run;
@@ -338,8 +338,6 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
     setExpandidos((prev) => ({ ...prev, [run]: new Set(prev[run]).add(chave) }));
     return true;
   };
-  const carded = nodes.find((n) => String(n.id) === agent.id);
-
   return (
     <>
       <button type="button" className="abrir-grafo" aria-expanded={aberto} onClick={() => setAbertoEm(aberto ? null : run)}>
@@ -364,20 +362,14 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
         className="graph"
         data-testid="graph"
         style={height === null ? undefined : { height }}
-        // o React Flow não expõe foco por nó: o evento sobe até aqui
-        onFocus={(e) => {
-          // o foco que volta do painel detail (Esc, Fechar) não reabre o cartão do nó
-          const vemDoDetalhe = e.relatedTarget instanceof Element && !!e.relatedTarget.closest('[data-testid="detail"]');
-          if (!vemDoDetalhe) agent.focus(e);
-        }}
         onKeyDown={(e) => {
           // Enter ou espaço no próprio nó; um número dentro do nó é outro gesto
           const no = e.target as HTMLElement;
-          const noNo = (e.key === "Enter" || e.key === " ") && no.matches(".react-flow__node");
+          if ((e.key !== "Enter" && e.key !== " ") || !no.matches(".react-flow__node")) return;
+          e.preventDefault();
           // no grupo só expande
-          if (noNo && expandir(no.dataset.id!)) return e.preventDefault();
-          agent.key(e);
-          if (noNo) abrir(no.dataset.id!, no, true);
+          if (expandir(no.dataset.id!)) return;
+          abrir(no.dataset.id!, no);
         }}
       >
         <ReactFlow
@@ -388,15 +380,10 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
           }}
           // nó novo ou remedido: as alturas acompanham
           onNodesChange={medir}
-          onNodeMouseEnter={(_, node) => agent.show(node.id)}
-          onNodeClick={(event, node) => {
+          onNodeClick={(_, node) => {
             if (expandir(node.id)) return;
-            agent.show(node.id);
-            // no toque o cartão abre neste mesmo gesto: focar ou rolar o painel o fecharia
-            const toque = (event.nativeEvent as PointerEvent).pointerType === "touch";
-            abrir(node.id, box.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${node.id}"]`)!, toque);
+            abrir(node.id, box.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${node.id}"]`)!);
           }}
-          onMove={agent.place}
           // sem seleção: o React Flow tiraria o foco do nó no Esc
           elementsSelectable={false}
           minZoom={0.05}
@@ -409,8 +396,7 @@ export function Graph({ run, abrir }: { run: string; abrir: Abrir }) {
         />
       </div>
       </div>
-      {!aberto && <Arvore arvore={grupos} />}
-      {carded &&<AgentCard node={carded} subtreeRunning={tree.nodes.some((n) => n.status === "running" && carded.subtreeRuns.includes(n.id))} inferida={tree.edges.some((e) => e.inferred && e.to === carded.id)} state={agent} />}
+      {!aberto && <Arvore arvore={grupos} abrir={abrir} />}
       <Spans run={run} />
     </>
   );

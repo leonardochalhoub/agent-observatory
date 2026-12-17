@@ -6,7 +6,7 @@ import { expect, node, openDetailTab, openRun, test } from "./app";
 test("E1 o cartão do nó mostra o último effort registrado", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "solo-main");
-  await node(page, "solo-main").hover();
+  await node(page, "solo-main").click();
   await expect(page.getByTestId("agent-card")).toContainText("esforço: high");
 });
 
@@ -44,6 +44,6 @@ test("E4 a decisão modelo e esforço cita o esforço da fonte", async ({ page, 
 test("E5 sem effort na fonte, o cartão diz não registrado e nunca um padrão", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "tree-main");
-  await node(page, "tree-main").hover();
+  await node(page, "tree-main").click();
   await expect(page.getByTestId("agent-card")).toContainText("esforço: não registrado");
 });

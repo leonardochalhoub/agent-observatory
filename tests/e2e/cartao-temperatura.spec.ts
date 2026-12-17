@@ -24,7 +24,7 @@ test("cartão do agente mostra a temperatura da regra e a fonte, no cartão de f
   const app = await start();
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   const boss = node(page, "tree-main");
-  await boss.hover();
+  await boss.click();
   const card = page.getByTestId("agent-card");
   await expect(card).toContainText("temperatura: 1,0 · padrão da API");
   await expect(card.getByText(`fonte da temperatura: ${CLAUDE_CODE}`)).toBeVisible();
@@ -45,13 +45,13 @@ test("juiz com modelo gpt-* mostra o padrão do provedor com a fonte do Codex; s
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
 
   const card = page.getByTestId("agent-card");
-  await node(page, "x9001").hover();
+  await node(page, "x9001").click();
   await expect(card).toContainText("temperatura: padrão do provedor · não ajustável no Codex");
   await expect(card).toContainText(`fonte da temperatura: ${CODEX}`);
 
   await page.mouse.move(0, 0);
   await page.keyboard.press("Escape");
-  await node(page, "x9002").hover();
+  await node(page, "x9002").click();
   await expect(card).toContainText("temperatura: não registrado");
   await expect(card).not.toContainText("fonte da temperatura");
 });
@@ -83,7 +83,7 @@ test("juiz gpt-* com judgeTemperature no ledger: o número não vai ao cartão, 
     });
   });
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  await node(page, "x9003").hover();
+  await node(page, "x9003").click();
   const j = page.getByTestId("agent-card");
   await expect(j).toContainText("temperatura: padrão do provedor · não ajustável no Codex");
   await expect(j).not.toContainText("temperatura: 0,2");

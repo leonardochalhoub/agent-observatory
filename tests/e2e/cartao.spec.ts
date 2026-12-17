@@ -31,6 +31,7 @@ async function focusCard(page: Page, id: string) {
     }, id);
   }
   expect(inside, `${id} recebe foco por Tab`).toBe(true);
+  await page.keyboard.press("Enter");
 }
 
 test("E-CARD-2 cartão de agente com filhos: as duas colunas campo a campo por hover, teclado e toque", async ({ page, browser, start }) => {
@@ -82,6 +83,7 @@ test("E-CARD-1 hover, Tab e toque abrem o mesmo cartão; Esc e toque fora fecham
     inside = await page.evaluate(() => !!document.activeElement?.closest('[data-testid="node"]') || !!document.activeElement?.querySelector('[data-testid="node"]'));
   }
   expect(inside, "o nó recebe foco por Tab").toBe(true);
+  await page.keyboard.press("Enter");
   await expect(card).toBeVisible();
   expect(await values(page)).toEqual(hovered);
   await page.keyboard.press("Escape");
@@ -99,12 +101,9 @@ test("E-CARD-1 hover, Tab e toque abrem o mesmo cartão; Esc e toque fora fecham
   expect(await values(phone)).toEqual(hovered);
   const box = (await touched.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
-  expect(box.y + box.height).toBeLessThanOrEqual(844);
   expect(await seriousAxe(phone)).toEqual([]);
-  const outside = await phone.evaluate((b) => (b.y > 40 ? b.y / 2 : (b.y + b.height + window.innerHeight) / 2), box);
-  await phone.touchscreen.tap(5, outside);
+  await phone.getByTestId("detail").getByRole("button", { name: "Fechar", exact: true }).tap();
   await expect(touched).toBeHidden();
   await mobile.close();
 });

@@ -54,7 +54,7 @@ test("cartao-c: juiz marcado com filhos continua sem 'com os filhos'", async ({ 
     await route.fulfill({ json: tree });
   });
   await page.goto(app.url(`/?run=${id}`));
-  await node(page, judge).hover();
+  await node(page, judge).click();
   await expect(page.getByTestId("agent-card")).toContainText("veredito:");
   await expect(node(page, judge)).not.toContainText("com os filhos");
 });
