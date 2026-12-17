@@ -73,7 +73,7 @@ Leia `src/components/Graph.tsx` (`LABEL`, `Criacao`, `flowEdges`, o bloco `graph
 
 - **B-1** [pedido: "Nenhum rótulo de texto nas arestas, nem 'avalia' nem 'delegou'"] — THEN nenhuma aresta tem texto e a frase antiga some (R-1).
 - **B-2** [pedido: "O tipo da ligação vai no aria-label da aresta"] — THEN cada aresta tem o `aria-label` do seu tipo (R-2).
-- **B-3** [pedido: "A legenda lista só os tipos presentes... handoff e participação entram só quando existirem"] — THEN a legenda lista só os tipos presentes, cada um com `stroke-dasharray` diferente (R-3).
+- **B-3** [pedido: "Handoff e participação entram só quando existirem na execução"] — THEN a legenda lista só os tipos presentes, cada um com `stroke-dasharray` diferente (R-3).
 - **B-4** [pedido: "uma legenda única, com a amostra de cada traço"] — THEN a amostra de cada item é o traço da aresta do mesmo tipo (R-4).
 - **B-5** [pedido: "dentro da caixa do grafo, no canto inferior esquerdo"] — THEN a 1440 e a 390 px a legenda está dentro da caixa, no canto inferior esquerdo, sem cruzar nó (R-5, grafo-arestas A-2).
 
