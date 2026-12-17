@@ -241,3 +241,22 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .balao { position: fixed; z-index: 20; pointer-events: none; width: min(280px, calc(100vw - 16px)); background: var(--color-subtle); border: 1px solid var(--color-strong); border-radius: 8px; padding: 8px; font-size: 14px; }
 .react-flow__node[data-destacado="true"] { outline: 2px solid var(--color-strong); outline-offset: 2px; }
 [data-testid="edge"][data-destacada="true"] .react-flow__edge-path { stroke: var(--color-strong); stroke-width: 3; }
+.zonas { display: block; }
+.zona-lista { display: none; }
+@media (min-width: 900px) {
+  .zonas.com-detalhe { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+  .zona-detalhe { position: sticky; top: 8px; height: calc(100vh - 16px); display: flex; flex-direction: column; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+}
+@media (min-width: 1400px) {
+  .zonas { display: grid; grid-template-columns: minmax(280px, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .zonas.com-detalhe { grid-template-columns: minmax(280px, 320px) minmax(0, 1fr) 380px; }
+  .zona-lista { display: block; max-height: calc(100vh - 16px); overflow-y: auto; position: sticky; top: 8px; }
+}
+.detalhe-cab { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--color-border); flex: none; }
+.detalhe-cab h2 { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+.detalhe-corpo { overflow-y: auto; padding: 0 16px 16px; flex: 1; min-height: 0; }
+@media (max-width: 899px) {
+  .zona-detalhe .columns, .zona-detalhe .agent-card .fields { grid-template-columns: minmax(0, 1fr); }
+  .zona-detalhe { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: 70vh; display: flex; flex-direction: column; background: var(--color-subtle); border-top: 2px solid var(--color-strong); border-radius: 12px 12px 0 0; }
+  .alca { flex: none; width: 48px; height: 44px; margin: 0 auto; touch-action: none; background: linear-gradient(var(--color-border), var(--color-border)) center / 100% 4px no-repeat; }
+}
