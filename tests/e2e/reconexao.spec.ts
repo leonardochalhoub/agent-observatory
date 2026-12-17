@@ -487,7 +487,7 @@ test("F1 projeto chamado Todos não se confunde com a opção sem filtro", async
   await page.route(/\/api\/runs$/, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    await route.fulfill({ response, json: { ...body, runs: [...body.runs, ...["Todos", "Todos ", "Todos (projeto)"].map((project) => ({ ...body.runs[0], project }))] } });
+    await route.fulfill({ response, json: { ...body, runs: [...body.runs, ...["Todos", "Todos ", "Todos (projeto)"].map((project) => ({ ...body.runs[0], project, repo: project }))] } });
   });
   await openFinops(page, app);
   await expect(select(page).locator('option[value=""]')).toHaveText("Todos");
