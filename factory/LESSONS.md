@@ -250,3 +250,13 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - O eval roda três vezes (tentativa, liquidação, aceite): com 6 a 7 min por rodada, a folha S não aguenta uma falha no aceite. Manter o eval em até uns 4 min.
 - Fonte e zoom mudam juntos a ponta das setas (32 px) e o que cabe na caixa: medir no navegador antes do spec.
 - `grep` sem resultado num roteiro com `set -eo pipefail` encerra o roteiro em silêncio: `|| true`.
+
+## F5a (gesto, balão, três zonas; 2026-12-16/17)
+- Protótipo descartável antes de assinar achou todos os testes a migrar (16 arquivos do cartão e o `procedencia`, cuja caminhada de métricas passou a incluir o cartão dentro do detalhe). Os três specs saíram sem ciclo `-c2`; o patch de testes vem do protótipo, o código vem do executor Haiku high.
+- Branch nova com `git switch -C` leva consigo a árvore suja: o protótipo ficou na árvore e a "base" do spec rodou verde por engano. Descarte `git checkout -- src` e confira que a base falha com a asserção esperada antes de assinar.
+- `git stash pop` num merge com conflito deixa marcadores no CSS e derruba o e2e inteiro (60 falhas falsas). Resolva e rode `tsc` antes do e2e; no protótipo, use um worktree em `~/.local/state/<tarefa>/` com `node_modules` copiado.
+- `pkill -f` casa com o próprio shell (exit 144) e pode matar a prévia: nunca com padrão genérico.
+- Spec com `- tempo:`/`- falha:` exige arquivo de teste entre parênteses ou `n/a — motivo`; o preflight recusa depois do carimbo e custa um re-carimbo.
+- O eval "gesto-abrir" (typecheck, build, e2e) levou 64 de 66,6 min do limite duro: o teto de 33 min contou 30 min de leitura e protótipo (`--ha`). Para folha cujo protótipo é do supervisor, ligue o relógio depois do protótipo.
+- Layout: com a lista de volta na página da execução, a largura do grafo cai; a zona de lista só existe a partir de 1400 px, e abaixo disso ficam centro e detalhe. A 1440 o grafo fica com cerca de 514 px com o detalhe aberto (pendência).
+- Painel de detalhe em coluna sticky precisa de cabeçalho fora do corpo rolável; `scrollIntoView` no painel passa a ser desnecessário.
