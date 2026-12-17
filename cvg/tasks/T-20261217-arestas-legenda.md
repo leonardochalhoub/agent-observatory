@@ -32,11 +32,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T06:57:23Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T07:12:06Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:0a1b04f4c2e9bad7840a2cc2bd28c6dbd7f91ff6b582df385f7d41375564f8b0
+accepted_tier: 1
+accepted_attempt_id: fe01cc74-579e-4596-849c-7f5fe9d5220e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:0a1b04f4c2e9bad7840a2cc2bd28c6dbd7f91ff6b582df385f7d41375564f8b0
+acceptance_record_digest: sha256:c3cd297fd19a5fb0bbb4977cbc41ee9b47500133662e18c9fd184c0938ccd7e2
 ---
 
 # "Arestas sem rótulo e legenda de traços"
