@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { basename, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { Locator, Page } from "@playwright/test";
-import { type App, dateTime, duration, expect, expected, int, noChartPopups, node, noDigitFields, openCard, openDetailTab, openFinops, openRun, panelOf, S, screenText, test, usd, expandirGrupos } from "./app";
+import { type App, dateTime, duration, expect, expected, int, noChartPopups, node, noDigitFields, openCard, abrirDoGrupo, openDetailTab, openFinops, openRun, panelOf, S, screenText, test, usd } from "./app";
 
 /** "ver a fonte" da métrica: o próprio elemento, um filho ou o irmão ao lado. */
 async function source(metric: Locator) {
@@ -400,7 +400,8 @@ async function walk(page: Page, gold: Truth, name: string, open: () => Promise<u
 /** Abre o detalhe de um nó e só segue quando os dados dele chegaram (CONTRACT: GET /api/runs/:id). */
 async function openDetail(page: Page, app: App, id: string) {
   const loaded = page.waitForResponse((r) => new RegExp(`^/api/runs/\\d+/agentes/${app.runId(id)}$`).test(new URL(r.url()).pathname));
-  await node(page, id).click();
+  if (await node(page, id).count()) await node(page, id).click();
+  else await abrirDoGrupo(page, id); // agente de grupo: a lista do grupo o abre
   await (await loaded).finished();
 }
 
@@ -425,7 +426,7 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
     const loaded = location.pathname !== "/finops" ? [] : [...document.querySelectorAll<HTMLElement>('[data-testid="loaded-at"]')].filter((e) => /^dados de \d\d\/\d\d\/\d{4},? \d\d:\d\d:\d\d$/.test(e.innerText.trim()));
     // o rótulo fixo do filtro de período; "6 meses" em qualquer outro lugar continua sendo número solto
     const pill = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>('[data-testid="period-6meses"]')].filter((b) => b.innerText.trim() === "6 meses") : [];
-    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span, [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="detail-chamada"]'), ...dated, ...loaded, ...heads]
+    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span, [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="detail-chamada"]'), ...dated, ...loaded, ...heads]
       .map((e) => [e, e.style.display] as const);
     for (const [e] of hidden) e.style.display = "none";
     for (const b of pill) b.style.visibility = "hidden"; // só o rótulo: o title continua varrido
@@ -611,10 +612,10 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
   }
   const faces = () => page.locator('[data-metric]:not([data-testid="agent-card"] *)'); // faces e cabeçalho; o cartão que o foco abre é percorrido à parte
 
-  // mais de 4 irmãos abrem agrupados; expandido, é um nó por agente
+  // mais de 4 irmãos abrem agrupados: o grafo tem o supervisor e o grupo; cada agente se abre pela lista do grupo
   await openRun(page, app, "six-main");
-  await expandirGrupos(page);
-  await expect(page.getByTestId("node")).toHaveCount(7);
+  await expect(page.getByTestId("node")).toHaveCount(1);
+  await expect(page.getByTestId("node-group")).toHaveCount(1);
 
   for (const [root, id, hasChildren] of [
     ["sup-main", "sup-main", true], ["six-main", "agent-six-3", false], ["tree-bot-a", "tree-bot-a", true], ["codex-main", "codex-main", false],
@@ -622,8 +623,8 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
   ] as const) {
     const graph = async () => {
       await openRun(page, app, root);
-      if (root === "six-main") await expandirGrupos(page);
-      await expect(node(page, id)).toBeVisible();
+      if (root === "six-main") await expect(page.getByTestId("node-group")).toBeVisible();
+      else await expect(node(page, id)).toBeVisible();
     };
     const scope = (c: Ctx): Scope => {
       if (c.column) return { runs: c.column === "own" ? [id] : spawned(id), exact: true };
@@ -639,7 +640,8 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
     await nothingOutside(page, `grafo ${root}`, gold);
     const card = async () => {
       await graph();
-      await openCard(page, node(page, id));
+      if (root === "six-main") await abrirDoGrupo(page, id);
+      else await openCard(page, node(page, id));
     };
     await walk(page, gold, `cartão ${id}`, card, () => page.getByTestId("agent-card").locator(SELF), hasChildren ? 18 : 9, scope,
       atLeast(() => page.getByTestId("agent-card").locator("[data-metric]"), hasChildren ? 18 : 9));

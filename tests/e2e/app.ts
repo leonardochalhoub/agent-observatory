@@ -163,21 +163,24 @@ export async function openRun(page: Page, app: App, root: string) {
   await expect(node(page, root)).toBeVisible();
 }
 
-/** mais de 4 irmãos abrem recolhidos num grupo: expande todos pelo teclado (vale para nó fora da caixa) */
-export async function expandirGrupos(page: Page) {
+/** mais de 4 irmãos abrem recolhidos num grupo: o clique no nó abre a lista no painel de detalhe */
+export async function abrirGrupo(page: Page, texto?: RegExp) {
   const grupos = page.getByTestId("node-group");
-  await expect(grupos.first()).toBeAttached();
-  // tela estreita: o grafo fica fechado (sem foco) até o botão; abre, expande e fecha de novo
+  const alvo = texto ? grupos.filter({ hasText: texto }) : grupos.first();
+  await expect(alvo).toBeAttached();
+  // tela estreita: o grafo fica fechado (sem foco) até o botão
   const botao = page.getByRole("button", { name: "Abrir o grafo", exact: true });
-  const fechado = await botao.isVisible();
-  if (fechado) await botao.click();
-  // o Enter pode cair no quadro em que o React Flow esconde o nó para remedir: repete até expandir
-  await expect(async () => {
-    if (await grupos.count()) await page.locator(".react-flow__node").filter({ has: grupos }).first().press("Enter", { timeout: 2_000 });
-    await expect(grupos).toHaveCount(0, { timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
-  // a 390x380 o grafo aberto cobre o botão: fecha pelo próprio elemento
-  if (fechado) await botao.dispatchEvent("click");
+  if ((await botao.isVisible()) && !(await page.getByTestId("graph").isVisible())) await botao.click();
+  await alvo.click();
+  await expect(page.getByTestId("grupo-lista")).toBeVisible();
+}
+
+/** abre o grupo e, nele, a linha do agente: o painel passa a ser o do agente */
+export async function abrirDoGrupo(page: Page, externalId: string) {
+  await page.keyboard.press("Escape");
+  await abrirGrupo(page);
+  await page.locator(`[data-testid="grupo-linha"][data-external-id="${externalId}"] button`).click();
+  await expect(page.getByTestId("agent-card")).toBeVisible();
 }
 
 export async function openCard(page: Page, target: Locator) {

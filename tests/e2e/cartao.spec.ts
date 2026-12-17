@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { edges, expect, expectColumn, expectTokens, exact, dateTime, metric, expectUsd, expected, field, inspect, node, openCard, painted, usd, openRun, S, SUB, test, expandirGrupos } from "./app";
+import { edges, expect, expectColumn, expectTokens, exact, dateTime, metric, expectUsd, expected, field, inspect, node, openCard, abrirDoGrupo, painted, usd, openRun, S, SUB, test } from "./app";
 
 const FIELDS = ["usd", "input", "output", "cache_write", "cache_read", "total", "inicio", "fim", "duracao"];
 
@@ -159,11 +159,11 @@ test("E-CARD-3 sem contagem é sem dado ou parcial, nó sem execução ainda nã
   for (const f of ["input", "output", "cache_write", "cache_read", "total"])
     for (const row of await field(card, f).all()) await expect(row).not.toHaveText(/(^|\s)0(\s|$)/);
 
-  // mais de 4 irmãos abrem agrupados; expandido, é um nó por agente
+  // mais de 4 irmãos abrem agrupados: a lista do grupo abre o cartão de cada agente
   await openRun(page, app, "six-main");
-  await expandirGrupos(page);
   for (let i = 1; i <= 6; i++) {
-    card = await openCard(page, node(page, `agent-six-${i}`));
+    await abrirDoGrupo(page, `agent-six-${i}`);
+    card = page.getByTestId("agent-card");
     await expectColumn(card.getByTestId("card-own"), S[`agent-six-${i}`], `six-${i}`);
     await expect(card).not.toContainText("soma de");
   }

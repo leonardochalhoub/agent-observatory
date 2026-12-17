@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, node, test, expandirGrupos } from "./app";
+import { expect, node, test } from "./app";
 
 // 48 cópias sintéticas do w2: 51 agentes abaixo do supervisor
 const many = (dir: string) => {
@@ -17,7 +17,7 @@ const many = (dir: string) => {
 const width = async (page: Page) => (await node(page, "tree-main").boundingBox())!.width;
 const inside = async (page: Page) => {
   const g = (await page.getByTestId("graph").boundingBox())!;
-  const boxes = await Promise.all((await page.getByTestId("node").all()).map(async (n) => (await n.boundingBox())!));
+  const boxes = await Promise.all((await page.locator(".react-flow__node").all()).map(async (n) => (await n.boundingBox())!));
   return boxes.filter((b) => b.x >= g.x && b.y >= g.y && b.x + b.width <= g.x + g.width && b.y + b.height <= g.y + g.height).length;
 };
 
@@ -27,10 +27,10 @@ test("muitos nós: abre legível no supervisor, botões aproximam, afastam e cen
   const id = app.runId("tree-main");
   const tree = await app.json(`/api/runs/${id}/tree`);
   await page.goto(app.url(`/?run=${id}`));
-  await expandirGrupos(page);
   await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
-  await expect(page.getByTestId("node")).toHaveCount(tree.nodes.length);
+  // os 50 irmãos viram um grupo (a lista abre no painel): o grafo tem o que sobra
   expect(tree.nodes.length).toBeGreaterThan(50);
+  await expect(page.getByTestId("node-group")).toHaveCount(1);
 
   // abre: texto legível (escala >= 0.85 do conteúdo de 128px do cartão), supervisor centrado e visível
   await expect.poll(() => width(page)).toBeGreaterThanOrEqual(108); // 128px de conteúdo x 0.85
@@ -44,7 +44,7 @@ test("muitos nós: abre legível no supervisor, botões aproximam, afastam e cen
   await expect(page.getByTestId("graph-controls")).toBeVisible();
 
   // nenhum cartão sobre outro
-  const boxes = await Promise.all((await page.getByTestId("node").all()).map(async (n) => (await n.boundingBox())!));
+  const boxes = await Promise.all((await page.locator(".react-flow__node").all()).map(async (n) => (await n.boundingBox())!));
   for (const [i, a] of boxes.entries())
     for (const b of boxes.slice(i + 1))
       expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
@@ -55,7 +55,7 @@ test("muitos nós: abre legível no supervisor, botões aproximam, afastam e cen
   await page.getByRole("button", { name: "Afastar", exact: true }).click();
   await expect.poll(() => width(page)).toBeLessThan(before * 1.05);
   await page.getByRole("button", { name: "Centralizar tudo", exact: true }).click();
-  await expect.poll(() => inside(page)).toBe(tree.nodes.length);
+  await expect.poll(() => inside(page)).toBe(await page.locator(".react-flow__node").count());
 
   // rolar move sem mudar a escala; arrastar também
   await page.getByTestId("graph").scrollIntoViewIfNeeded();

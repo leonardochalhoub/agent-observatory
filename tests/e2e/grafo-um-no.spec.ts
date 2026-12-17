@@ -1,22 +1,22 @@
-import { expect, node, test, expandirGrupos } from "./app";
+import { expect, node, test, abrirGrupo } from "./app";
 
-test("um nó por agente, nunca agrupado", async ({ page, start }) => {
+test("cada agente aparece uma vez: o grupo de 6 lista os 6 no painel, sem nó solto", async ({ page, start }) => {
   const app = await start();
   const id = app.runId("six-main");
   const tree = await app.json(`/api/runs/${id}/tree`);
   expect(tree.nodes).toHaveLength(7);
   await page.goto(app.url(`/?run=${id}`));
-  await expandirGrupos(page);
-  await expect(page.getByTestId("node")).toHaveCount(7);
-  for (let i = 1; i <= 6; i++) await expect(node(page, `agent-six-${i}`)).toBeVisible();
-  await expect(page.getByTestId("node-group")).toHaveCount(0);
+  await expect(page.getByTestId("node")).toHaveCount(1);
+  await expect(page.getByTestId("node-group")).toHaveCount(1);
+  await abrirGrupo(page);
+  await expect(page.getByTestId("grupo-linha")).toHaveCount(6);
+  for (let i = 1; i <= 6; i++) await expect(page.locator(`[data-testid="grupo-linha"][data-external-id="agent-six-${i}"]`)).toHaveCount(1);
 });
 
 test("o total não repete o cartão do supervisor, com qualquer número de workers", async ({ page, start }) => {
   const app = await start();
-  for (const [name, nodes] of [["solo-main", 1], ["codex-caller", 2], ["sup-main", 3], ["six-main", 7]] as const) {
+  for (const [name, nodes] of [["solo-main", 1], ["codex-caller", 2], ["sup-main", 3], ["six-main", 1]] as const) {
     await page.goto(app.url(`/?run=${app.runId(name)}`));
-    if (name === "six-main") await expandirGrupos(page);
     await expect(page.getByTestId("node"), name).toHaveCount(nodes);
     await expect(page.getByTestId("graph-total"), name).toHaveCount(0);
     await expect(node(page, name), name).toContainText(/US\$|equivalente não registrado/);

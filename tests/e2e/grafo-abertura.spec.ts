@@ -1,12 +1,12 @@
 import type { Page } from "@playwright/test";
-import { expect, node, test, expandirGrupos } from "./app";
+import { expect, node, test } from "./app";
 
 // 83 juízes e 53 workers sintéticos injetados na resposta da árvore, no formato do servidor
 const crowd = async (page: Page) =>
   page.route("**/api/runs/*/tree", async (route) => {
     const tree = await (await route.fetch()).json();
     const boss = tree.nodes.find((n: any) => n.id === tree.root);
-    const extra = (id: number, over: object) => ({ ...boss, id, externalId: `x${id}`, hasChildren: false, judgment: null, ...over });
+    const extra = (id: number, over: object) => ({ ...boss, id, externalId: `x${id}`, hasChildren: false, judgment: null, papel: `p${id}`, ...over });
     const judges = Array.from({ length: 83 }, (_, i) =>
       extra(9000 + i, { name: "judge", role: "judge", model: i ? "gpt-teste" : null, judgment: { verdict: "REFUTED", passes: null, judgeType: null, judgeTemperature: null } }));
     const workers = Array.from({ length: 53 }, (_, i) => extra(5000 + i, { name: `tarefa ${i}\nsegunda linha`, role: null }));
@@ -32,7 +32,6 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
     const app = await start();
     await crowd(page);
     await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-    await expandirGrupos(page);
     await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
     await expect(page.getByTestId("node")).toHaveCount(137);
     const boss = node(page, "tree-main");
