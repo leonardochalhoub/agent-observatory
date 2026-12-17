@@ -260,3 +260,12 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .zona-detalhe { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: 70vh; display: flex; flex-direction: column; background: var(--color-subtle); border-top: 2px solid var(--color-strong); border-radius: 12px 12px 0 0; }
   .alca { flex: none; width: 48px; height: 44px; margin: 0 auto; touch-action: none; background: linear-gradient(var(--color-border), var(--color-border)) center / 100% 4px no-repeat; }
 }
+.tabela-rolagem { overflow: auto; max-width: 100%; max-height: 70vh; }
+.tabela-rolagem table { border-collapse: separate; border-spacing: 0; }
+.tabela-rolagem :is(th, td) { border-width: 0 1px 1px 0; }
+.tabela-rolagem th { position: sticky; top: 0; z-index: 2; background: var(--color-subtle); }
+.tabela-rolagem :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--color-subtle); }
+.tabela-rolagem th:first-child { z-index: 3; }
+.tabela-rolagem :is(th, td):is([data-coluna="duracao"], [data-coluna="entrada"], [data-coluna="saida"], [data-coluna="total"], [data-coluna="cacheEscrita"], [data-coluna="cacheLeitura"], [data-coluna="custo"], [data-coluna="contexto"]) { text-align: right; font-variant-numeric: tabular-nums; }
+.tabela-rolagem tbody tr:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
+.selo-warn { color: var(--color-warn); }
