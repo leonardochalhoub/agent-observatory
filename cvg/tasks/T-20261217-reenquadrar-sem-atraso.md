@@ -31,11 +31,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T13:49:54Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T14:22:08Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:c17d97bbc54ba5f0ae04f8b36116d50c650343bb0a29ecaa1b7edc03b2eff779
+accepted_tier: 1
+accepted_attempt_id: 0ae5e96d-f494-445b-8d66-a9c9402cdc94
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c17d97bbc54ba5f0ae04f8b36116d50c650343bb0a29ecaa1b7edc03b2eff779
+acceptance_record_digest: sha256:00084010e08fa9799fa5dbd3f193e7b59f0e4fe73107dc519dc84bd8b215f23c
 ---
 
 # "Reenquadramento sem atraso agendado"
