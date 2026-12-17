@@ -605,6 +605,8 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   const costState = costStateDiff(db, inRange, range, q.project);
   return {
     range,
+    // o filtro Projeto não encolhe a si mesmo: a lista vem de todas as execuções
+    projects: [...new Set([...runs.values()].map(projetoCurto).filter(Boolean))].sort(),
     total: { ...metric(list), durationMs: wall(clipped.keys()) },
     buckets: breakdown((c) => bucketKey(new Date(c.ts!), bucket), perBucket),
     // o tempo de uma execução não se divide entre os modelos que ela usou
