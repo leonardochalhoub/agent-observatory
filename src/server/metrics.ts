@@ -198,11 +198,12 @@ function group<K, T = Call>(list: T[], key: (c: T) => K): Map<K, T[]> {
   return map;
 }
 
-function judgments(db: Db): Map<number, Judgment> {
+function judgments(db: Db, runId?: number): Map<number, Judgment> {
   // somente leitura num banco ainda não migrado: sem a tabela, o julgamento é "não registrado"
   if (!rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'judgment'").length) return new Map();
+  const [onde, args]: [string, number[]] = runId === undefined ? ["1", []] : ["run_id = ?", [runId]];
   return new Map(
-    rows(db, "SELECT * FROM judgment").map((j) => [
+    rows(db, `SELECT * FROM judgment WHERE ${onde}`, ...args).map((j) => [
       j.run_id as number,
       { verdict: j.verdict && redact(j.verdict), passes: j.passes, judgeType: j.judge_type && redact(j.judge_type), judgeTemperature: j.judge_temperature },
     ]),
@@ -211,8 +212,8 @@ function judgments(db: Db): Map<number, Judgment> {
 
 const spawnedIds = (db: Db) => new Set<number>(rows(db, "SELECT to_id FROM edge WHERE kind = 'spawn'").map((e) => e.to_id));
 
-function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number, Judgment>, spawned: Set<number>): RunSummary {
-  const used = [...models.entries()].filter((e): e is [string, Call[]] => !!e[0]).sort((a, b) => b[1].length - a[1].length);
+function summary(r: any, models: Map<string | null, { length: number }>, judged: Map<number, Judgment>, spawned: Set<number>): RunSummary {
+  const used = [...models.entries()].filter((e): e is [string, { length: number }] => !!e[0]).sort((a, b) => b[1].length - a[1].length);
   const live = r.mtime && Math.abs(clock() - Number(r.mtime)) < 60_000;
   const [status, statusInferred]: [RunSummary["status"], boolean] = r.outcome
     ? [r.outcome, !!r.inferred]
@@ -246,11 +247,11 @@ function summary(r: any, models: Map<string | null, Call[]>, judged: Map<number,
 }
 
 /** Mensagens do usuário por execução, na ordem do instante; a 1ª é o pedido (no Codex, a 1ª que não é só contexto injetado). */
-const USER_MESSAGES = `SELECT e.run_id, e.body, r.source FROM event e JOIN run r ON r.id = e.run_id
-  WHERE e.type = 'message' AND e.name = 'user' ORDER BY e.run_id, julianday(e.ts), e.id`;
-/** Execuções com alguma chamada de contexto acima de 200k (mesma soma de `maxContext`). */
-const BIG_CONTEXT = `SELECT DISTINCT run_id FROM usage
-  WHERE input + coalesce(cache_read, 0) + coalesce(cache_write_short, 0) + coalesce(cache_write_long, 0) > 200000`;
+const USER_MESSAGES = (onde: string) => `SELECT e.run_id, e.body, r.source FROM event e JOIN run r ON r.id = e.run_id
+  WHERE e.type = 'message' AND e.name = 'user'${onde} ORDER BY e.run_id, julianday(e.ts), e.id`;
+/** Execuções com alguma chamada de contexto acima de 200k (mesma soma de `maxContext`), entre as que `onde` escolhe. */
+const BIG_CONTEXT = (onde: string) => `SELECT DISTINCT run_id FROM usage
+  WHERE ${onde} AND input + coalesce(cache_read, 0) + coalesce(cache_write_short, 0) + coalesce(cache_write_long, 0) > 200000`;
 
 const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { startedAt: r.started_at, endedAt: r.ended_at }]));
 
@@ -261,10 +262,11 @@ export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: numb
 export function listRuns(db: Db, f: { project?: string; page: Pagina }): PaginaDeExecucoes;
 export function listRuns(db: Db, f?: { project?: string }): ListedRun[];
 export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): ListedRun[] | PaginaDeExecucoes {
+  if (f.page?.id !== undefined) return runPorId(db, f.project, f.page.id, f.page);
   const runs = f.project
     ? rows(db, "SELECT * FROM run WHERE project = ? ORDER BY started_at DESC, id", redact(f.project))
     : rows(db, "SELECT * FROM run ORDER BY started_at DESC, id");
-  const models = new Map<number, Map<string | null, Call[]>>();
+  const models = new Map<number, Map<string | null, { length: number }>>();
   for (const r of rows(db, "SELECT run_id, model, count(*) AS n FROM usage GROUP BY run_id, model")) {
     const m = models.get(r.run_id) ?? new Map();
     models.set(r.run_id, m.set(r.model, { length: r.n }));
@@ -273,7 +275,7 @@ export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): L
   const spawned = spawnedIds(db);
   const next = group(rows(db, "SELECT from_id, to_id FROM edge"), (e: any) => e.from_id as number);
   const judgeIds = new Set<number>(rows(db, "SELECT id FROM run WHERE role = 'judge'").map((r) => r.id));
-  const big = new Set<number>(rows(db, BIG_CONTEXT).map((r) => r.run_id));
+  const big = new Set<number>(rows(db, BIG_CONTEXT("1")).map((r) => r.run_id));
   const first = primeiroPedido(db);
   // parte barata, para todas: alcance pelas arestas, nomes e contagens; o custo fica para as que vão na lista
   const base = runs.map((r) => {
@@ -291,29 +293,79 @@ export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): L
     };
     return { nodes, row };
   });
-  // custo da execução + tudo que ela chamou; null sem chamada (mesma regra de metricOfRuns)
-  const completa = ({ nodes, row }: (typeof base)[number], porRun: Map<number, Call[]>): ListedRun => {
-    const { nanoUsd, missing } = metric(nodes.flatMap((id) => porRun.get(id) ?? []));
-    return { ...row, over200k: nodes.filter((id) => big.has(id)).length, nanoUsd, missing, runIds: nodes };
-  };
   if (!f.page) {
     // uma leitura da tabela de preços e das chamadas para a lista toda; cada custo soma as chamadas do próprio alcance
     const porRun = group(calls(db), (c) => c.runId);
-    return base.map((b) => completa(b, porRun));
+    return base.map((b) => completa(b, porRun, big));
   }
-  const { limit, q = "", workers, id } = f.page;
+  const { limit, q = "", workers } = f.page;
   const busca = fold(q.trim());
   // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
   const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
   const abriveis = base.filter((b) => openable(b.row)).sort((a, b) => at(b) - at(a));
-  const passam = abriveis.filter(
-    ({ row }) => (id === undefined || row.id === id) && (!workers || row.workers > 0) && (!busca || [row.label, row.repo, row.branch, row.taskId].some((v) => v && fold(v).includes(busca))),
-  );
+  const passam = abriveis.filter(({ row }) => casa(row, workers, busca));
   const escolhidas = passam.slice(0, limit);
   // só as chamadas das execuções desta página; o custo de cada uma soma o próprio alcance
   const [where, args] = inRuns([...new Set(escolhidas.flatMap((b) => b.nodes))]);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
-  return { runs: escolhidas.map((b) => completa(b, porRun)), count: passam.length, all: abriveis.length };
+  return { runs: escolhidas.map((b) => completa(b, porRun, big)), count: passam.length, all: abriveis.length };
+}
+
+/** Linha antes do custo: o alcance (a execução e o que ela alcança, em ordem) e os campos da lista. */
+type Base = { nodes: number[]; row: RunSummary & Pick<ListedRun, "label" | "repo" | "workers" | "judges"> };
+
+// custo da execução + tudo que ela chamou; null sem chamada (mesma regra de metricOfRuns)
+function completa({ nodes, row }: Base, porRun: Map<number, Call[]>, grandes: Set<number>): ListedRun {
+  const { nanoUsd, missing } = metric(nodes.flatMap((id) => porRun.get(id) ?? []));
+  return { ...row, over200k: nodes.filter((id) => grandes.has(id)).length, nanoUsd, missing, runIds: nodes };
+}
+
+/** Filtros da página sobre uma linha: só com workers, e a busca (já sem caixa e acento) em nome, repo, branch e tarefa. */
+const casa = (row: RunSummary & Pick<ListedRun, "label" | "repo" | "workers">, workers: boolean | undefined, busca: string) =>
+  (!workers || row.workers > 0) && (!busca || [row.label, row.repo, row.branch, row.taskId].some((v) => v && fold(v).includes(busca)));
+
+/** A execução e o que ela alcança pelas arestas, na ordem em que a tabela `edge` as dá (rowid); um SELECT por nó. */
+function alcance(db: Db, id: number): number[] {
+  const nodes = [id];
+  const seen = new Set(nodes);
+  for (const from of nodes)
+    for (const e of rows(db, "SELECT to_id FROM edge WHERE from_id = ? ORDER BY rowid", from))
+      if (!seen.has(e.to_id)) {
+        seen.add(e.to_id);
+        nodes.push(e.to_id);
+      }
+  return nodes;
+}
+
+/** `?id=N`: só a execução N, o alcance dela e o que a linha usa; a mesma saída de `listRuns` com página, sem ler a base inteira. */
+function runPorId(db: Db, project: string | undefined, id: number, { q = "", workers }: Pagina): PaginaDeExecucoes {
+  const nome = project ? redact(project) : undefined;
+  const doProjeto = nome === undefined ? "" : " AND project = ?";
+  const comProjeto: string[] = nome === undefined ? [] : [nome];
+  // `all`: as abríveis do filtro, pela mesma regra de `openable` (filho = alvo de spawn ou juiz)
+  const all = rows(db, `SELECT count(*) AS n FROM run WHERE (kind IN ('main', 'bot') OR (source = 'fabrica' AND role = 'supervisor')) AND role IS NOT 'judge' AND id NOT IN (SELECT to_id FROM edge WHERE kind = 'spawn')${doProjeto}`, ...comProjeto)[0].n as number;
+  const r = rows(db, `SELECT * FROM run WHERE id = ?${doProjeto}`, id, ...comProjeto)[0];
+  if (!r) return { runs: [], count: 0, all };
+  const models = new Map<string | null, { length: number }>(
+    rows(db, "SELECT model, count(*) AS n FROM usage WHERE run_id = ? GROUP BY model", id).map((m): [string | null, { length: number }] => [m.model, { length: m.n }]),
+  );
+  const spawned = new Set<number>(rows(db, "SELECT to_id FROM edge WHERE kind = 'spawn' AND to_id = ?", id).map((e) => e.to_id));
+  const nodes = alcance(db, id);
+  const juizes = new Set<number>(rows(db, `SELECT id FROM run WHERE role = 'judge' AND id IN (${marks(nodes)})`, ...nodes).map((j) => j.id));
+  const { label, repo } = nomeDaExecucao(r, primeiroPedido(db, id).get(id) ?? null);
+  const row = {
+    ...summary(r, models, judgments(db, id), spawned),
+    label,
+    repo,
+    // a raiz (primeiro nó) não é worker dela mesma
+    workers: nodes.slice(1).filter((n) => !juizes.has(n)).length,
+    judges: nodes.filter((n) => juizes.has(n)).length,
+  };
+  if (!openable(row) || !casa(row, workers, fold(q.trim()))) return { runs: [], count: 0, all };
+  const [where, args] = inRuns(nodes);
+  const porRun = group(calls(db, where, ...args), (c) => c.runId);
+  const grandes = new Set<number>(rows(db, BIG_CONTEXT(where), ...args).map((g) => g.run_id));
+  return { runs: [completa({ nodes, row }, porRun, grandes)], count: 1, all };
 }
 
 /** Sem acento nem caixa: a mesma comparação da busca da lista. */
@@ -338,10 +390,11 @@ function runsOfProject(db: Db, project: string): number[] {
   return rows(db, "SELECT id, project, cwd FROM run").filter((r) => r.project === nome || projetoCurto(r) === nome).map((r) => r.id as number);
 }
 
-/** 1º pedido do usuário de cada execução (no Codex, a 1ª que não é só contexto injetado). */
-function primeiroPedido(db: Db): Map<number, string> {
+/** 1º pedido do usuário de cada execução (no Codex, a 1ª que não é só contexto injetado); com `runId`, só o da execução. */
+function primeiroPedido(db: Db, runId?: number): Map<number, string> {
   const first = new Map<number, string>();
-  for (const m of db.raw.prepare(USER_MESSAGES).iterate() as Iterable<any>)
+  const [onde, args]: [string, number[]] = runId === undefined ? ["", []] : [" AND e.run_id = ?", [runId]];
+  for (const m of db.raw.prepare(USER_MESSAGES(onde)).iterate(...args) as Iterable<any>)
     if (!first.has(m.run_id) && !(m.source === "codex" && injected(m.body))) first.set(m.run_id, m.body);
   return first;
 }
