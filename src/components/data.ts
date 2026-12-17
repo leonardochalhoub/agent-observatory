@@ -212,7 +212,8 @@ export function LiveStatus() {
 /** Quem assina por esta URL: `null` = a lista (todo aviso), número = a execução, `undefined` = ninguém (não abre conexão). */
 const alvoDaUrl = (url: string | null): number | null | undefined => {
   if (url === null) return undefined;
-  if (url === "/api/runs") return null;
+  // a lista (com ou sem página e filtro) atinge com qualquer aviso ao vivo
+  if (url === "/api/runs" || url.startsWith("/api/runs?")) return null;
   const m = /^\/api\/runs\/(\d+)\/(?:tree|spans)$/.exec(url);
   return m ? Number(m[1]) : undefined;
 };

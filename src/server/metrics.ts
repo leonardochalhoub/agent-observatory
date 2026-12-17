@@ -1,5 +1,6 @@
 // Única fonte de números: cartão, painel, topo, FinOps e reconciliação somam aqui.
 import { existsSync } from "node:fs";
+import { openable } from "../components/openable";
 import { papelDaPosicao, TEXTO_FONTE,type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import { comHora } from "../lib/titulo";
@@ -253,7 +254,13 @@ const BIG_CONTEXT = `SELECT DISTINCT run_id FROM usage
 
 const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { startedAt: r.started_at, endedAt: r.ended_at }]));
 
-export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
+/** Uma página da lista: as `limit` execuções abríveis mais recentes que passam em `q` e `workers`, com o total que passa (`count`) e o de abríveis (`all`). */
+export interface Pagina { limit: number; q?: string; workers?: boolean }
+export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number }
+
+export function listRuns(db: Db, f: { project?: string; page: Pagina }): PaginaDeExecucoes;
+export function listRuns(db: Db, f?: { project?: string }): ListedRun[];
+export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): ListedRun[] | PaginaDeExecucoes {
   const runs = f.project
     ? rows(db, "SELECT * FROM run WHERE project = ? ORDER BY started_at DESC, id", redact(f.project))
     : rows(db, "SELECT * FROM run ORDER BY started_at DESC, id");
@@ -268,30 +275,49 @@ export function listRuns(db: Db, f: { project?: string } = {}): ListedRun[] {
   const judgeIds = new Set<number>(rows(db, "SELECT id FROM run WHERE role = 'judge'").map((r) => r.id));
   const big = new Set<number>(rows(db, BIG_CONTEXT).map((r) => r.run_id));
   const first = primeiroPedido(db);
-  // uma leitura da tabela de preços e das chamadas para a lista toda; cada custo soma as chamadas do próprio alcance
-  const porRun = group(calls(db), (c) => c.runId);
-  return runs.map((r) => {
+  // parte barata, para todas: alcance pelas arestas, nomes e contagens; o custo fica para as que vão na lista
+  const base = runs.map((r) => {
     const reach = new Set<number>([r.id]);
     for (const from of reach) for (const e of next.get(from) ?? []) reach.add(e.to_id);
     const nodes = [...reach];
-    const judges = nodes.filter((id) => judgeIds.has(id)).length;
     const { label, repo } = nomeDaExecucao(r, first.get(r.id) ?? null);
-    // custo da execução + tudo que ela chamou; null sem chamada (mesma regra de metricOfRuns)
-    const { nanoUsd, missing } = metric(nodes.flatMap((id) => porRun.get(id) ?? []));
-    return {
+    const row: RunSummary & Pick<ListedRun, "label" | "repo" | "workers" | "judges"> = {
       ...summary(r, models.get(r.id) ?? new Map(), judged, spawned),
       label,
       repo,
       // a raiz (primeiro nó) não é worker dela mesma
       workers: nodes.slice(1).filter((id) => !judgeIds.has(id)).length,
-      judges,
-      over200k: nodes.filter((id) => big.has(id)).length,
-      nanoUsd,
-      missing,
-      runIds: nodes,
+      judges: nodes.filter((id) => judgeIds.has(id)).length,
     };
+    return { nodes, row };
   });
+  // custo da execução + tudo que ela chamou; null sem chamada (mesma regra de metricOfRuns)
+  const completa = ({ nodes, row }: (typeof base)[number], porRun: Map<number, Call[]>): ListedRun => {
+    const { nanoUsd, missing } = metric(nodes.flatMap((id) => porRun.get(id) ?? []));
+    return { ...row, over200k: nodes.filter((id) => big.has(id)).length, nanoUsd, missing, runIds: nodes };
+  };
+  if (!f.page) {
+    // uma leitura da tabela de preços e das chamadas para a lista toda; cada custo soma as chamadas do próprio alcance
+    const porRun = group(calls(db), (c) => c.runId);
+    return base.map((b) => completa(b, porRun));
+  }
+  const { limit, q = "", workers } = f.page;
+  const busca = fold(q.trim());
+  // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
+  const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
+  const abriveis = base.filter((b) => openable(b.row)).sort((a, b) => at(b) - at(a));
+  const passam = abriveis.filter(
+    ({ row }) => (!workers || row.workers > 0) && (!busca || [row.label, row.repo, row.branch, row.taskId].some((v) => v && fold(v).includes(busca))),
+  );
+  const escolhidas = passam.slice(0, limit);
+  // só as chamadas das execuções desta página; o custo de cada uma soma o próprio alcance
+  const [where, args] = inRuns([...new Set(escolhidas.flatMap((b) => b.nodes))]);
+  const porRun = group(calls(db, where, ...args), (c) => c.runId);
+  return { runs: escolhidas.map((b) => completa(b, porRun)), count: passam.length, all: abriveis.length };
 }
+
+/** Sem acento nem caixa: a mesma comparação da busca da lista. */
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Total das execuções da lista (todas as chamadas, com ou sem instante). */
 export function totalMetric(db: Db, project?: string): Metric {
