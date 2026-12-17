@@ -32,9 +32,10 @@ describe("ingestão fora do caminho das requisições", () => {
       const lista: number[] = [];
       const laco: number[] = [];
       let contagens: number[] = [];
-      const fim = Date.now() + 14_000;
+      // termina quando a ingestão termina (as 500 aparecem) ou em 90 s; nunca por tempo fixo, que depende da máquina
+      const fim = Date.now() + 90_000;
       let proxima = 0;
-      while (Date.now() < fim) {
+      while (Date.now() < fim && (contagens.at(-1) ?? 0) < ARQUIVOS) {
         // o cabeçalho do /api/stream sai sem consulta ao banco: o tempo até ele é o atraso do laço de eventos
         const t0 = performance.now();
         await get(server.port, "/api/stream");
