@@ -17,7 +17,7 @@ creates_paths:
 tests:
   na: "testes do supervisor, commitados antes do bind"
 source_note: "(none)"
-created: 2026-12-17T15:02:55Z
+created: 2026-12-17T15:05:15Z
 tags: []
 owner: (none)
 priority: P1
@@ -63,14 +63,14 @@ Hoje `src/server/runtime.ts` abre o banco e chama `watch(db, config, cb)` no pr�
 
 ## Pedido do dono
 
-"p95 de 10 chamadas a `/api/runs?limit=50` < 1 s" "atraso máximo do laço de eventos < 200 ms" "sem leitura de dado pela metade" "os testes do \"ao vivo\" continuam verdes"
+"p95 de 10 chamadas a `/api/runs?limit=50` < 1 s" "atraso máximo do laço de eventos < 200 ms" "sem leitura de dado pela metade" "continuam verdes"
 
 ## Behavior
 
 - **B-1** [pedido: "p95 de 10 chamadas a `/api/runs?limit=50` < 1 s"] — THEN com 500 sessões novas sendo ingeridas, o p95 das chamadas a `/api/runs?limit=50` fica abaixo de 1 s.
 - **B-2** [pedido: "atraso máximo do laço de eventos < 200 ms"] — THEN nessa mesma ingestão o tempo até o cabeçalho de `/api/stream` nunca passa de 200 ms.
 - **B-3** [pedido: "sem leitura de dado pela metade"] — THEN a ingestão do worker termina (as 500 execuções aparecem em `all`) e a contagem lida nunca diminui entre duas leituras.
-- **B-4** [pedido: "os testes do \"ao vivo\" continuam verdes"] — THEN os avisos do worker chegam ao `/api/stream` e os e2e ao-vivo, ao-vivo-casos e ao-vivo-cresce seguem verdes.
+- **B-4** [pedido: "continuam verdes"] — THEN os avisos do worker chegam ao `/api/stream` e os e2e ao-vivo, ao-vivo-casos e ao-vivo-cresce seguem verdes.
 
 ## Testes por comportamento
 
