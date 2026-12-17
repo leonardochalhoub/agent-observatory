@@ -288,7 +288,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
   const [height, setHeight] = useState<number | null>(null);
   const [heights, setHeights] = useState<Map<number, number>>(() => new Map());
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
-  const lista = useBusca<{ runs: RunSummary[] }>("/api/runs");
+  const lista = useBusca<{ runs: RunSummary[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const list = lista.data;
   const known = list?.runs.some((r) => String(r.id) === run && openable(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
