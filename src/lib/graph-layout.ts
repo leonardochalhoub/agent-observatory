@@ -41,6 +41,36 @@ export function openView(
   return { x: width / 2 - (CARD_W / 2) * zoom, y: PAD - top * zoom, zoom };
 }
 
+type Pos = { id?: number; layer: number; x: number; y: number };
+// Reenquadra ao abrir, trocar ou fechar o detalhe e ao mudar a janela: a abertura se todos cabem com texto legível;
+// senão o escolhido com o supervisor (ambos inteiros); se nem os dois cabem, só o escolhido, centrado.
+export function reenquadra(
+  positions: Pos[],
+  width: number,
+  height: number,
+  heights: Map<number, number>,
+  escolhido: number | null,
+): { x: number; y: number; zoom: number } {
+  const abertura = openView(positions, width, height, heights);
+  const alvo = escolhido === null ? undefined : positions.find((p) => p.id === escolhido);
+  if (!alvo) return abertura;
+  const h = (p: Pos) => heights.get(p.id ?? -1) ?? DEFAULT_H;
+  const { x, y, zoom } = abertura;
+  const cabem = positions.every((p) => p.x * zoom + x >= 0 && p.x * zoom + x + CARD_W * zoom <= width && p.y * zoom + y >= 0 && p.y * zoom + y + h(p) * zoom <= height);
+  if (zoom >= MIN_ZOOM && cabem) return abertura;
+  const enquadra = (nos: Pos[]) => {
+    const x0 = Math.min(...nos.map((p) => p.x));
+    const x1 = Math.max(...nos.map((p) => p.x + CARD_W));
+    const y0 = Math.min(...nos.map((p) => p.y));
+    const y1 = Math.max(...nos.map((p) => p.y + h(p)));
+    const z = Math.min(1, (width - 2 * PAD) / (x1 - x0), (height - 2 * PAD) / (y1 - y0));
+    return { x: (width - (x1 - x0) * z) / 2 - x0 * z, y: (height - (y1 - y0) * z) / 2 - y0 * z, zoom: z };
+  };
+  const boss = positions.find((p) => p.layer === 1);
+  const dois = boss ? enquadra([boss, alvo]) : null;
+  return dois && dois.zoom >= MIN_ZOOM ? dois : enquadra([alvo]);
+}
+
 export function sobrepoe(nodes: { id: number; x: number; y: number }[], heights: Map<number, number>): boolean {
   const h = (id: number) => heights.get(id) ?? DEFAULT_H;
   return nodes.some((a, i) => nodes.slice(i + 1).some((b) => Math.abs(a.x - b.x) < CARD_W && a.y < b.y + h(b.id) && b.y < a.y + h(a.id)));
