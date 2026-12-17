@@ -29,13 +29,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-17T16:24:25Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
+signed_off_sig: hmac-sha256-v3:705d1b9b:03cc6fcaeea9a052e6be3b9bae21e38d548eec135a77a008ea93ca8255443967
 ---
 
 # "FinOps sem a lista inteira de execuções"
