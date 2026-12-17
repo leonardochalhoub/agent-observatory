@@ -7,7 +7,8 @@ import { esforcoTexto } from "@/lib/esforco";
 import { AgentCard } from "./AgentCard";
 import { Estado } from "./Estado";
 import { useJson } from "./data";
-import { dateTime, dolar, firstLine, int, LABELS, NO_DATA } from "./format";
+import { dateTime, dolar, firstLine, int, LABELS, NO_DATA, usd } from "./format";
+import { agrupar, type Arv, ICONE, type No, STATE } from "./Graph";
 import { Num } from "./Provenance";
 
 /** Abre o detalhe de um agente; `voltar` é o elemento que recebe o foco quando o painel fecha. */
@@ -151,15 +152,9 @@ function Decisoes({ decisoes }: { decisoes: Decisao[] }) {
   );
 }
 
-/** Painel de um agente: contexto (com o máximo), histórico de entrada e saída, decisões e tokens. Só o banco local; nada sai da máquina. */
-export function Detail({ run, agente, vez, onClose }: { run: string; agente: string; vez: number; onClose: () => void }) {
-  const [aba, setAba] = useState<Aba>("contexto");
-  const detail = useJson<AgentDetail & { decisoes: Decisao[] } & TokensDoAgente>(`/api/runs/${run}/agentes/${agente}`);
-  const tree = useJson<ReturnType<typeof runTree>>(`/api/runs/${run}/tree`);
-  const node = tree?.nodes.find((n) => String(n.id) === agente);
-  const emAndamento = node?.status === "running";
-  const vazio = semParte(emAndamento);
-  const titulo = useRef<HTMLHeadingElement>(null);
+/** Casca do painel de detalhe (agente e grupo): a folha abaixo de 900 px com alça, o título que recebe o foco a cada `chave`, Fechar e Esc. */
+function Casca({ rotulo, titulo, chave, cab, onClose, children }: { rotulo: string; titulo: string; chave: string; cab?: ReactNode; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLHeadingElement>(null);
   const arraste = useRef<number | null>(null);
   // abaixo de 900 px o painel é a folha inferior (CSS); a posição fica com o CSS, não com scrollIntoView
   const [estreito, setEstreito] = useState(false);
@@ -172,22 +167,10 @@ export function Detail({ run, agente, vez, onClose }: { run: string; agente: str
     return () => mq.removeEventListener("change", ler);
   }, []);
 
-  // a cada abertura (mesmo agente, de novo) o título recebe o foco
+  // a cada abertura (mesmo agente, de novo, ou outra vista do mesmo painel) o título recebe o foco
   useEffect(() => {
-    titulo.current?.focus({ preventScroll: true });
-  }, [agente, vez]);
-
-  // setas trocam de aba (circulares); Home e End vão à primeira e à última; o foco acompanha a aba
-  const teclas = (e: KeyboardEvent<HTMLDivElement>) => {
-    const atual = ABAS.findIndex((t) => t.id === aba);
-    const to: Record<string, number> = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: ABAS.length - 1 };
-    const next = to[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    const { id } = ABAS[(next + ABAS.length) % ABAS.length]!;
-    setAba(id);
-    document.getElementById(`detail-tab-${id}`)?.focus();
-  };
+    ref.current?.focus({ preventScroll: true });
+  }, [chave]);
 
   // Esc fecha com o foco em qualquer lugar da página; quem fecha devolve o foco
   useEffect(() => {
@@ -198,20 +181,8 @@ export function Detail({ run, agente, vez, onClose }: { run: string; agente: str
     return () => document.removeEventListener("keydown", esc);
   }, [onClose]);
 
-  const panel = (id: Aba, children: ReactNode) => (
-    <div role="tabpanel" id={`detail-painel-${id}`} aria-labelledby={`detail-tab-${id}`} hidden={aba !== id}>
-      {children}
-    </div>
-  );
-
   return (
-    <section
-      data-testid="detail"
-      aria-label="Detalhe do agente"
-      className="zona-detalhe"
-      role={estreito ? "dialog" : undefined}
-      aria-modal={estreito || undefined}
-    >
+    <section data-testid="detail" aria-label={rotulo} className="zona-detalhe" role={estreito ? "dialog" : undefined} aria-modal={estreito || undefined}>
       {estreito && (
         <div
           className="alca"
@@ -230,15 +201,110 @@ export function Detail({ run, agente, vez, onClose }: { run: string; agente: str
         />
       )}
       <div className="detalhe-cab" data-testid="detail-cab">
-        <h2 ref={titulo} tabIndex={-1}>
-          {node ? firstLine(node.name) : "Agente"}
+        <h2 ref={ref} tabIndex={-1}>
+          {titulo}
         </h2>
-        {node && <span className="badge">{node.papel}</span>}
+        {cab}
         <button type="button" onClick={onClose}>
           Fechar
         </button>
       </div>
       <div className="detalhe-corpo" data-testid="detail-corpo">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+// juiz: primeira palavra do veredito; sem veredito, a frase diz isso
+const veredito = (n: No) => n.judgment?.verdict?.trim().split(/\s+/)[0] || "sem veredito";
+const LIMITE_GRUPO = 30;
+
+// mesmo título da face: juízes; senão o papel no plural (worker, sub-worker, executor)
+function tituloDoGrupo(membros: No[]) {
+  if (membros[0]!.role === "judge") return `${membros.length} juízes`;
+  const { papel } = membros[0]!;
+  return `${membros.length} ${papel === "sub-worker" || papel === "executor" ? papel : "worker"}s`;
+}
+
+/** Lista do grupo: uma linha por agente, REFUTED primeiro; 30 linhas visíveis e o resto recolhido. Clicar numa linha abre o agente (`abrirFilho`). */
+function Grupo({ run, chave, vez, onClose, abrirFilho }: { run: string; chave: string; vez: number; onClose: () => void; abrirFilho: (id: string) => void }) {
+  const tree = useJson<Arv>(`/api/runs/${run}/tree`);
+  const membros = tree ? agrupar(tree).items.find((i) => i.chave === chave)?.grupo : undefined;
+  const ordenados = membros ? [...membros].sort((a, b) => Number(veredito(a) !== "REFUTED") - Number(veredito(b) !== "REFUTED")) : [];
+  const linha = (n: No) => (
+    <li key={n.id} data-testid="grupo-linha" data-external-id={n.externalId}>
+      <button type="button" onClick={() => abrirFilho(String(n.id))}>
+        <span aria-hidden="true">{ICONE[n.status]}</span>{" "}
+        {n.role === "judge" ? veredito(n) : STATE[n.status]} · {n.model ?? "modelo não registrado"} · {dateTime(n.own.startedAt)} · {usd(n.own.nanoUsd, n.own.missing)}
+      </button>
+    </li>
+  );
+  return (
+    <Casca rotulo="Detalhe do grupo" titulo={membros ? tituloDoGrupo(membros) : "Grupo"} chave={`${vez}:grupo:${chave}`} onClose={onClose}>
+      {!tree ? (
+        <Estado tipo="carregando" />
+      ) : !membros ? (
+        <Estado tipo="vazio" texto="Grupo não encontrado." />
+      ) : (
+        <>
+          <ul data-testid="grupo-lista">{ordenados.slice(0, LIMITE_GRUPO).map(linha)}</ul>
+          {ordenados.length > LIMITE_GRUPO && (
+            <details>
+              <summary>Mais {ordenados.length - LIMITE_GRUPO} itens</summary>
+              <ul>{ordenados.slice(LIMITE_GRUPO).map(linha)}</ul>
+            </details>
+          )}
+        </>
+      )}
+    </Casca>
+  );
+}
+
+/** Painel de um agente: contexto (com o máximo), histórico de entrada e saída, decisões e tokens. Só o banco local; nada sai da máquina. `voltar` (grupo) volta à lista. */
+function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; agente: string; vez: number; onClose: () => void; voltar?: () => void }) {
+  const [aba, setAba] = useState<Aba>("contexto");
+  const detail = useJson<AgentDetail & { decisoes: Decisao[] } & TokensDoAgente>(`/api/runs/${run}/agentes/${agente}`);
+  const tree = useJson<ReturnType<typeof runTree>>(`/api/runs/${run}/tree`);
+  const node = tree?.nodes.find((n) => String(n.id) === agente);
+  const emAndamento = node?.status === "running";
+  const vazio = semParte(emAndamento);
+
+  // setas trocam de aba (circulares); Home e End vão à primeira e à última; o foco acompanha a aba
+  const teclas = (e: KeyboardEvent<HTMLDivElement>) => {
+    const atual = ABAS.findIndex((t) => t.id === aba);
+    const to: Record<string, number> = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: ABAS.length - 1 };
+    const next = to[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const { id } = ABAS[(next + ABAS.length) % ABAS.length]!;
+    setAba(id);
+    document.getElementById(`detail-tab-${id}`)?.focus();
+  };
+
+  const panel = (id: Aba, children: ReactNode) => (
+    <div role="tabpanel" id={`detail-painel-${id}`} aria-labelledby={`detail-tab-${id}`} hidden={aba !== id}>
+      {children}
+    </div>
+  );
+
+  return (
+    <Casca
+      rotulo="Detalhe do agente"
+      titulo={node ? firstLine(node.name) : "Agente"}
+      chave={`${vez}:${agente}`}
+      onClose={onClose}
+      cab={
+        <>
+          {node && <span className="badge">{node.papel}</span>}
+          {voltar && (
+            <button type="button" data-testid="detail-voltar-grupo" onClick={voltar}>
+              Voltar ao grupo
+            </button>
+          )}
+        </>
+      }
+    >
         {node && tree && (
           <AgentCard node={node} subtreeRunning={tree.nodes.some((n) => n.status === "running" && node.subtreeRuns.includes(n.id))} inferida={tree.edges.some((e) => e.inferred && e.to === node.id)} />
         )}
@@ -336,7 +402,15 @@ export function Detail({ run, agente, vez, onClose }: { run: string; agente: str
             )}
           </>
         )}
-      </div>
-    </section>
+    </Casca>
   );
+}
+
+/** Painel de detalhe: `agente` é o id de um agente ou `grupo:<chave>` (a lista do grupo). Na lista, escolher uma linha abre o agente, com "Voltar ao grupo"; a escolha vale só para esta abertura (`vez`). */
+export function Detail({ run, agente, vez, onClose }: { run: string; agente: string; vez: number; onClose: () => void }) {
+  const [filho, setFilho] = useState<{ vez: number; id: string } | null>(null);
+  if (!agente.startsWith("grupo:")) return <DetalheAgente run={run} agente={agente} vez={vez} onClose={onClose} />;
+  const escolhido = filho?.vez === vez ? filho.id : null;
+  if (escolhido) return <DetalheAgente run={run} agente={escolhido} vez={vez} onClose={onClose} voltar={() => setFilho(null)} />;
+  return <Grupo run={run} chave={agente.slice("grupo:".length)} vez={vez} onClose={onClose} abrirFilho={(id) => setFilho({ vez, id })} />;
 }
