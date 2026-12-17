@@ -377,10 +377,8 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
     anterior.current = escolhido;
     if (muda) arma();
     const frame = muda ? requestAnimationFrame(refaz) : 0;
-    const timeout = muda ? window.setTimeout(refaz, 250) : 0;
     return () => {
       cancelAnimationFrame(frame);
-      window.clearTimeout(timeout);
       window.removeEventListener("resize", onResize);
       observa.disconnect();
     };
