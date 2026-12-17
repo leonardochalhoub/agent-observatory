@@ -44,14 +44,19 @@ test("Q-1: o total fica só no cabeçalho; as linhas antigas acima da caixa saí
 });
 
 for (const [w, h] of [[1920, 1080], [1440, 900]] as const) {
-  test(`Q-2 ${w}x${h}: zoom, centralizar e "Ir ao supervisor" ficam numa barra fora da caixa dos nós`, async ({ page, start }) => {
+  test(`Q-2 ${w}x${h}: zoom, centralizar e "Ir ao supervisor" ficam na tira do topo da caixa, sem cobrir nó`, async ({ page, start }) => {
     const app = await start();
     await abrir(page, app, w, h);
     const barra = page.getByTestId("graph-controls");
     for (const nome of ["Aproximar", "Afastar", "Centralizar tudo", "Ir ao supervisor"]) await expect(barra.getByRole("button", { name: nome, exact: true })).toBeVisible();
     const b = await box(barra);
     const g = await box(page.getByTestId("graph"));
-    expect(b.y + b.height <= g.y || b.y >= g.y + g.height || b.x + b.width <= g.x || b.x >= g.x + g.width).toBe(true);
+    // F5d: dentro da caixa, no canto superior esquerdo, e nunca sobre um nó
+    expect(b.x >= g.x && b.y >= g.y && b.x + b.width <= g.x + g.width && b.y + b.height <= g.y + g.height).toBe(true);
+    for (const n of await page.getByTestId("node").all()) {
+      const r = await box(n);
+      expect(b.x + b.width <= r.x || r.x + r.width <= b.x || b.y + b.height <= r.y || r.y + r.height <= b.y).toBe(true);
+    }
   });
 
   test(`Q-3 ${w}x${h}: abre com juízes, supervisor e 1ª fileira de workers inteiros, sem cortar nó na borda`, async ({ page, start }) => {
