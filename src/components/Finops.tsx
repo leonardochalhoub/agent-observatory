@@ -13,7 +13,7 @@ type Result = ReturnType<typeof finops>;
 type Row = { key: string; name?: string; metric: Metric };
 type Query = { period: PeriodKey; from?: string; to?: string; project?: string };
 /** Uma carga inteira: as duas respostas, o pedido que as gerou e a hora. Sem `data`, a carga falhou. */
-type Snapshot = { query: Query; data?: Result; runs?: { project: string | null }[]; at?: string };
+type Snapshot = { query: Query; data?: Result; runs?: { repo: string | null }[]; at?: string };
 const TIMEOUT_MS = 10_000;
 const usdTick = (v: number) => `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // tokens no formato compacto pt-BR: 500 mi, 1,5 bi
@@ -289,7 +289,7 @@ export function Finops() {
   const { period, project = "", ...dates } = query;
   const reload = () => setQuery({ ...query });
   // o escolhido continua na lista mesmo que ela não o traga (ou não tenha chegado)
-  const projects = [...new Set([...(snapshot?.runs ?? []).map((r) => r.project), project])].filter((p): p is string => !!p).sort();
+  const projects = [...new Set([...(snapshot?.runs ?? []).map((r) => r.repo), project])].filter((p): p is string => !!p).sort();
   const apply = (next: PeriodKey, interval?: { from: string; to: string }) => setQuery({ period: next, ...interval, ...(project ? { project } : {}) });
   const custom = (next: { from: string; to: string }) => {
     setRange(next);

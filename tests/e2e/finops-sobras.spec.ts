@@ -1,0 +1,50 @@
+// F5b finops-sobras: o filtro Projeto agrupa as cópias temporárias sob um só item; os 4 cartões de KPI ficam alinhados.
+// Dados fictícios: a lista de execuções da fixture ganha 300 execuções com pastas temporárias de nomes diferentes.
+import { expect, openFinops, test } from "./app";
+
+test("FS-1: o filtro Projeto tem no máximo um item por projeto (cópias temporárias juntas)", async ({ page, start }) => {
+  const app = await start();
+  let projetos = 0;
+  await page.route(/\/api\/runs$/, async (route) => {
+    const body = await (await route.fetch()).json();
+    const molde = body.runs.find((r: any) => r.kind === "main");
+    const temporarias = Array.from({ length: 300 }, (_, i) => ({ ...molde, id: 70_000 + i, project: `/tmp/cvg-wt-${i}x`, repo: "cópia temporária" }));
+    projetos = new Set([...body.runs, ...temporarias].map((r: any) => r.repo).filter(Boolean)).size;
+    await route.fulfill({ json: { ...body, runs: [...body.runs, ...temporarias] } });
+  });
+  await openFinops(page, app);
+  const opcoes = page.getByTestId("finops-project").locator("option");
+  await expect(opcoes.filter({ hasText: "cópia temporária" })).toHaveCount(1);
+  expect(projetos).toBeGreaterThan(1);
+  await expect(opcoes).toHaveCount(projetos + 1); // + "Todos"
+  expect(await opcoes.allTextContents()).not.toContain("/tmp/cvg-wt-0x");
+});
+
+for (const largura of [1440, 390]) {
+  test(`FS-2: a ${largura} px os 4 cartões de KPI têm o mesmo espaço entre si e o número na mesma linha de base`, async ({ browser, start }) => {
+    const app = await start();
+    const context = await browser.newContext({ viewport: { width: largura, height: 900 } });
+    const page = await context.newPage();
+    await openFinops(page, app);
+    const ids = ["kpi-custo", "kpi-tokens", "kpi-chamadas", "kpi-agentes"];
+    const m = await page.evaluate((ids) => ids.map((id) => {
+      const card = document.querySelector(`[data-testid="${id}"]`)!;
+      const c = card.getBoundingClientRect();
+      const numero = (card.querySelector(".big") ?? card.querySelector("[data-field='total'] dd, [data-field='calls'] dd, [data-field='agents'] dd"))!.getBoundingClientRect();
+      return { top: c.top, bottom: c.bottom, altura: c.height, numeroTopo: numero.top - c.top };
+    }), ids);
+    const folga = (a: number, b: number) => Math.abs(a - b);
+    for (const k of m) expect(folga(k.numeroTopo, m[0]!.numeroTopo), "número na mesma linha dentro do cartão").toBeLessThanOrEqual(1);
+    if (largura === 1440) {
+      for (const k of m) {
+        expect(folga(k.top, m[0]!.top), "mesmo topo").toBeLessThanOrEqual(1);
+        expect(folga(k.altura, m[0]!.altura), "mesma altura").toBeLessThanOrEqual(1);
+      }
+    } else {
+      // coluna única: o vão entre cartões vizinhos é o mesmo (o primeiro não pode ficar com outro respiro)
+      const vaos = m.slice(1).map((k, i) => k.top - m[i]!.bottom);
+      for (const v of vaos) expect(folga(v, vaos[0]!), "vão entre cartões").toBeLessThanOrEqual(1);
+    }
+    await context.close();
+  });
+}

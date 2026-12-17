@@ -269,3 +269,7 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .tabela-rolagem :is(th, td):is([data-coluna="duracao"], [data-coluna="entrada"], [data-coluna="saida"], [data-coluna="total"], [data-coluna="cacheEscrita"], [data-coluna="cacheLeitura"], [data-coluna="custo"], [data-coluna="contexto"]) { text-align: right; font-variant-numeric: tabular-nums; }
 .tabela-rolagem tbody tr:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
 .selo-warn { color: var(--color-warn); }
+.kpis > .card { margin-top: 0; }
+.kpi p.big { margin: 20px 0 0; }
+.kpi dt { line-height: 16px; }
+.kpi .fields > div { padding: 0; }
