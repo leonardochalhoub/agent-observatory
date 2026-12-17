@@ -64,7 +64,7 @@ export function Runs() {
   return (
     <>
       <div className="card run-filtros" data-testid="run-filtros">
-        <label>
+        <label className="busca">
           Buscar{" "}
           <input
             type="search"
