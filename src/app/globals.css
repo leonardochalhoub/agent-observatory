@@ -236,3 +236,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .lane [data-nostart="true"] { background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--panel) 4px 7px); }
 .lane [data-inferred="true"] { background-image: repeating-linear-gradient(45deg, transparent 0 4px, var(--panel) 4px 7px); }
 .lane [data-nostart="true"][data-inferred="true"] { background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--panel) 4px 7px), repeating-linear-gradient(45deg, transparent 0 4px, var(--panel) 4px 7px); }
+/* 17,5 px x o zoom mínimo de abertura (0,7) = 12,25 px na tela */
+.grafo-no { font-size: 17.5px; line-height: 1.2; }
+.graph .react-flow__edge-text { font-size: 17.5px; }
