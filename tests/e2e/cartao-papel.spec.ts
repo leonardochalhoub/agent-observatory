@@ -20,7 +20,7 @@ test("nó e cartão mostram o papel em negrito e o especialista com o catálogo 
   const leaf = node(page, "agent-tree-w1");
   await expect(leaf.locator("strong").first()).toHaveText("worker");
   await expect(leaf).not.toContainText("papel:");
-  await leaf.hover();
+  await leaf.click();
   const card = page.getByTestId("agent-card");
   await expect(card.locator("strong").first()).toHaveText("worker");
   await expect(card).not.toContainText("papel:");
@@ -33,7 +33,7 @@ test("sem especialista na API, o nó e o cartão dizem não declarado; o papel d
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   const boss = node(page, "tree-main");
   await expect(boss.locator("strong").first()).toHaveText(/^supervisor$/i);
-  await boss.hover();
+  await boss.click();
   const card = page.getByTestId("agent-card");
   await expect(card.locator("strong").first()).toHaveText(/^supervisor$/i);
   await expect(card).toContainText("especialista: não declarado");
@@ -43,7 +43,7 @@ test("ver a fonte do especialista abre a janela da fonte e o cartão continua ab
   const app = await start();
   await comPapel(page);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  await node(page, "agent-tree-w1").hover();
+  await node(page, "agent-tree-w1").click();
   const card = page.getByTestId("agent-card");
   await card.locator('button[data-field="especialista"]').click();
   await expect(page.getByTestId("provenance")).toBeVisible();

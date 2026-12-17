@@ -8,7 +8,7 @@ test("nó mostra o papel em negrito como primeira linha, sem linha 'papel:'", as
   await expect(node(page, "agent-tree-w1").locator("strong").first()).toHaveText("worker");
   await expect(node(page, "agent-tree-neto").locator("strong").first()).toHaveText("sub-worker");
   await expect(page.getByTestId("graph")).not.toContainText("papel:");
-  await node(page, "agent-tree-w1").hover();
+  await node(page, "agent-tree-w1").click();
   await expect(page.getByTestId("agent-card")).toContainText("especialista:");
 });
 
@@ -25,7 +25,7 @@ test("cabeçalho conta os mesmos papéis que os títulos em negrito dos nós", a
 test("cartão de hover mostra o papel em negrito, sem 'papel:', e a linha do especialista", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  await node(page, "agent-tree-w1").hover();
+  await node(page, "agent-tree-w1").click();
   const card = page.getByTestId("agent-card");
   await expect(card.locator("strong").first()).toHaveText("worker");
   await expect(card).not.toContainText("papel:");

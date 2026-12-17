@@ -24,18 +24,19 @@ const focoNoNo = (page: Page) =>
     return !!a && a !== document.body && !!(a.closest(alvo) || a.querySelector(alvo));
   });
 
-test("L-1 ao abrir, a página rola até o painel e o foco vai para a primeira aba", async ({ page, start }) => {
+test("L-1 ao abrir, a página rola até o painel e o foco vai para o título do painel", async ({ page, start }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   await abrir(page, await start(), { contexto: muitos(30, (i) => parte(i, linhas(10))) });
   await expect(page.getByTestId("detail-parte").first()).toBeVisible();
-  await expect(page.getByTestId("detail-tab-contexto")).toBeFocused();
-  await expect.poll(async () => (await page.getByTestId("detail-tab-contexto").boundingBox())!.y).toBeLessThan(150);
-  await expect(page.getByTestId("detail-tab-contexto")).toBeInViewport();
+  const titulo = page.getByTestId("detail").locator("h2");
+  await expect(titulo).toBeFocused();
+  await expect.poll(async () => (await titulo.boundingBox())!.y).toBeLessThan(150);
+  await expect(titulo).toBeInViewport();
 });
 
 test("L-2 Esc fecha o painel e devolve o foco ao nó", async ({ page, start }) => {
   await abrir(page, await start());
-  await expect(page.getByTestId("detail-tab-contexto")).toBeFocused();
+  await expect(page.getByTestId("detail").locator("h2")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("detail")).toHaveCount(0);
   await expect.poll(() => focoNoNo(page)).toBe(true);

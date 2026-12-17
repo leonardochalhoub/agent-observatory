@@ -168,11 +168,10 @@ export async function expandirGrupos(page: Page) {
 }
 
 export async function openCard(page: Page, target: Locator) {
-  // o ponteiro sai do grafo antes do Esc: com ele parado num nó, o cartão reabre depois do Esc e nada mais o fecha
-  await page.mouse.move(0, 0);
+  // o cartão é uma seção do painel de detalhe: Esc fecha o painel, o clique no nó o abre
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("agent-card")).toBeHidden();
-  await target.hover();
+  await target.click();
   const card = page.getByTestId("agent-card");
   await expect(card).toBeVisible();
   return card;

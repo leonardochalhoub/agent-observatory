@@ -45,7 +45,7 @@ test("F-1: a face mostra título, papel, modelo · esforço, estado e custo, e m
 test("F-2: o que saiu da face do juiz continua no cartão do agente", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 1, 1);
-  await node(page, "j0").hover();
+  await node(page, "j0").click();
   const card = page.getByTestId("agent-card");
   for (const t of ["contexto máximo", "veredito", "REFUTED", "passes", "3", "tipo", "codigo", "início", "duração"]) await expect(card).toContainText(t);
 });

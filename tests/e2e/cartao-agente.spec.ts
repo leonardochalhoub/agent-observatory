@@ -20,7 +20,7 @@ test("com filhos tem próprio e total; sem filhos um custo só e 'sem workers'",
   await expect(boss).toContainText("com os filhos: ≈ US$");
   await expect(boss).not.toContainText("sem workers");
   await expect(boss).toContainText("claude-opus-5 · ");
-  await boss.hover();
+  await boss.click();
   await expect(page.getByTestId("agent-card")).toContainText("temperatura: 1,0 · padrão da API");
   await expect(page.getByTestId("agent-card")).toContainText("contexto máximo: 1.000");
   await page.keyboard.press("Escape");
@@ -29,9 +29,9 @@ test("com filhos tem próprio e total; sem filhos um custo só e 'sem workers'",
   await expect(leaf).toContainText("sem workers");
   await expect(leaf).not.toContainText("com os filhos");
   await expect(leaf).not.toContainText("próprio:");
-  await leaf.hover();
+  await leaf.click();
   await expect(page.getByTestId("agent-card")).toContainText("contexto máximo: 100.001");
-  await node(page, "agent-tree-w2").hover();
+  await node(page, "agent-tree-w2").click();
   await expect(page.getByTestId("agent-card")).toContainText("contexto máximo: não registrado");
   await page.keyboard.press("Escape");
 
@@ -45,7 +45,7 @@ for (const [input, total, seal] of [[198_500, "200.000", false], [198_501, "200.
   test(`contexto ${total}: selo ${seal ? "presente" : "ausente"}`, async ({ page, start }) => {
     const app = await start({ prepare: call(input), calls: undefined });
     await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-    await node(page, "agent-tree-w2").hover();
+    await node(page, "agent-tree-w2").click();
     const card = page.getByTestId("agent-card");
     await expect(card).toContainText(`contexto máximo: ${total}`);
     await expect(card.getByText(">200k")).toHaveCount(seal ? 1 : 0);
@@ -61,7 +61,7 @@ test("juiz não é filho: supervisor só com juiz fica 'sem workers' e o juiz n�
   }
   await page.goto(app.url(`/?run=${found.r.id}`));
   const judge = node(page, found.tree.nodes.find((n: any) => n.role === "judge").externalId);
-  await judge.hover();
+  await judge.click();
   await expect(page.getByTestId("agent-card")).toContainText("temperatura:");
   await expect(judge).not.toContainText("sem workers");
   await expect(judge).not.toContainText("com os filhos");

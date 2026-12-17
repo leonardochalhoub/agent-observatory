@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, expectColumn, expectUsd, metric, node, openRun, S, SUB, test } from "./app";
+import { expect, expectColumn, expectUsd, metric, node, openCard, openRun, S, SUB, test } from "./app";
 
 const IDS = ["tree-main", "agent-tree-w1", "agent-tree-neto", "agent-tree-w2"];
 
@@ -15,18 +15,20 @@ test("cartao-b: cada nó tem o próprio valor como métrica com fonte, e o hover
   const num = metric(node(page, "agent-tree-w1").getByTestId("node-own-usd"));
   await num.click();
   await expect(page.getByTestId("provenance")).toContainText("Regra:");
-  // o cartão do hover repete o valor: os dois ficam
-  const card = page.getByTestId("agent-card");
+  // o cartão do agente repete o valor: os dois ficam
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("provenance")).toBeHidden();
+  const card = await openCard(page, node(page, "agent-tree-w1"));
   await expectColumn(card.getByTestId("card-own"), SUB["agent-tree-w1"].own, "w1");
-  await page.mouse.move(0, 0);
+  await page.keyboard.press("Escape");
 
-  // foco num número de outro nó troca o cartão; Enter abre a fonte dele
+  // Enter num número de outro nó abre a fonte dele, não o painel
   await metric(node(page, "agent-tree-neto").getByTestId("node-own-usd")).focus();
-  await expectColumn(card.getByTestId("card-own"), SUB["agent-tree-neto"].own, "neto");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("provenance")).toContainText("Regra:");
+  await expect(card).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expectColumn((await openCard(page, node(page, "agent-tree-neto"))).getByTestId("card-own"), SUB["agent-tree-neto"].own, "neto");
 
   const axe = await new AxeBuilder({ page }).include('[data-testid="graph"]').analyze();
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);

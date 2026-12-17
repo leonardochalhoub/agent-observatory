@@ -49,8 +49,7 @@ test("E-UI três zonas a 1440 px, folha inferior a 390 px, sem animação e tabe
   await openRun(page, app, "sup-main");
   await expect.poll(() => noSideScroll(page)).toBeLessThanOrEqual(0);
   await node(page, "sup-main").tap();
-  await expect(page.getByTestId("agent-card")).toBeVisible();
-  await page.getByTestId("card-open").tap();
+  await expect(page.getByTestId("card-open")).toHaveCount(0);
   const sheet = page.getByTestId("detail");
   await expect(sheet).toBeVisible();
   await expect.poll(async () => {

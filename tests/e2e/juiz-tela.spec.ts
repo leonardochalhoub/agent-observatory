@@ -13,7 +13,7 @@ test("nó do juiz mostra o julgamento; sem total repetido", async ({ page, start
   expect(found.tree.judges.agents).toBe(0); // sem chamadas: nada a somar, e nada inventado
   await page.goto(app.url(`/?run=${found.r.id}`));
   const no = node(page, j.externalId);
-  await no.hover();
+  await no.click();
   const card = page.getByTestId("agent-card");
   await expect(card).toContainText(`veredito: ${j.judgment.verdict}`);
   await expect(card).toContainText("passes: 1");

@@ -652,7 +652,7 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
         await openDetail(page, app, id);
         panel = await openDetailTab(page, tab);
       };
-      await walk(page, gold, `${tab} ${id}`, detail, () => page.getByTestId("detail").locator(SELF).or(panel.locator("[data-metric]")), min, (c) => ({ runs: [id], exact: !(tab === "io" && c.inTab) }),
+      await walk(page, gold, `${tab} ${id}`, detail, () => page.getByTestId("detail").locator(SELF).and(page.locator(':not([data-testid="agent-card"] *)')).or(panel.locator("[data-metric]")), min, (c) => ({ runs: [id], exact: !(tab === "io" && c.inTab) }),
         () => expect.poll(() => tabValued(page, panel!), { message: `${tab} ${id}` }).toBeGreaterThanOrEqual(min));
       await nothingOutside(page, `${tab} ${id}`, gold);
     }
