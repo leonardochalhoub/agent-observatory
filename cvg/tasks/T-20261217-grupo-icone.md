@@ -32,11 +32,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T08:17:41Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T08:33:47Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:9e8aa798c1838b981232fac8988e64230e146afa81d48c1c47c3ebb2109783ee
+accepted_tier: 1
+accepted_attempt_id: 327ee30d-1291-4aa4-b35e-b12daf71e527
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:9e8aa798c1838b981232fac8988e64230e146afa81d48c1c47c3ebb2109783ee
+acceptance_record_digest: sha256:441df0eb110856b8c7cd4b541678ab0e2200d96b8141c4c660f6caf862062212
 ---
 
 # "Ícone do veredito na lista do grupo"
