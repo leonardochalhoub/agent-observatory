@@ -33,11 +33,15 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T11:49:57Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T12:24:45Z
 evidence_refs: []
 signed_off_sig: hmac-sha256-v3:705d1b9b:2829237104e6bbf9f68f1fa34c6e7dd59cf93a8e464138300ea96ed56db488d0
+accepted_tier: 1
+accepted_attempt_id: 71313673-b1ab-485f-81e5-cc205f21d484
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2829237104e6bbf9f68f1fa34c6e7dd59cf93a8e464138300ea96ed56db488d0
+acceptance_record_digest: sha256:56e250990f92aca1056bc0da84b833d777c5b4af33446f624f8d6baf6ffbdbe0
 ---
 
 # "Rótulo Buscar numa linha e contexto máximo uma vez só"
