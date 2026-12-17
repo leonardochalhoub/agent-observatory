@@ -24,7 +24,7 @@ async function prepara(page: Page, app: App, st: Estado, pedidos: { tree: number
     st.tree?.(t);
     await route.fulfill({ json: t });
   });
-  await page.route(/\/api\/runs$/, async (route) => {
+  await page.route(/\/api\/runs(\?.*)?$/, async (route) => {
     pedidos.runs++;
     const r = await (await route.fetch()).json();
     st.runs?.(r);
@@ -196,7 +196,14 @@ test.describe("ao vivo: lista", () => {
     await expect(itens.first()).toBeVisible();
     await manda(page, "open");
     const total = await itens.count();
-    const novo = (r: any) => r.runs.push({ ...r.runs.find((x: any) => x.externalId === "sup-main"), id: 9601, label: "Execução ao vivo", startedAt: "2027-01-01T00:00:00.000Z" });
+    // a lista paginada vem ordenada e com as contagens do servidor: a nova entra no topo e conta
+    const novo = (r: any) => {
+      r.runs.unshift({ ...r.runs.find((x: any) => x.externalId === "sup-main"), id: 9601, label: "Execução ao vivo", startedAt: "2027-01-01T00:00:00.000Z" });
+      if (typeof r.all === "number") {
+        r.all++;
+        r.count++;
+      }
+    };
     return { st, pedidos, itens, total, novo };
   }
 

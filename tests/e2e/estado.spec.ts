@@ -18,7 +18,7 @@ test("E1: carregando mostra esqueleto sólido, sem animação e sem texto solto,
   const app = await start();
   const id = app.runId("sup-main");
   const casos: [string, string][] = [
-    ["/", "**/api/runs"], ["/ingestao", "**/api/ingest*"], ["/finops", "**/api/finops*"],
+    ["/", "**/api/runs*"], ["/ingestao", "**/api/ingest*"], ["/finops", "**/api/finops*"],
     [`/?run=${id}`, `**/api/runs/${id}/tree`],
   ];
   for (const [path, glob] of casos) {
@@ -43,7 +43,7 @@ test("E2 e E3: erro mostra a mensagem e Tentar de novo, que busca de novo e tira
   const app = await start();
   const id = app.runId("sup-main");
   const casos: [string, string, string][] = [
-    ["/", "**/api/runs", "run-item"], ["/ingestao", "**/api/ingest*", "Arquivos lidos"], ["/finops", "**/api/finops*", "finops-total"],
+    ["/", "**/api/runs*", "run-item"], ["/ingestao", "**/api/ingest*", "Arquivos lidos"], ["/finops", "**/api/finops*", "finops-total"],
     [`/?run=${id}`, `**/api/runs/${id}/tree`, "graph"],
   ];
   for (const [path, glob, pronto] of casos) {
@@ -68,12 +68,12 @@ test("E2 e E3: erro mostra a mensagem e Tentar de novo, que busca de novo e tira
 
 test("E4: vazio mostra frase curta e uma ação (lista vazia e execução inexistente)", async ({ page, start }) => {
   const app = await start();
-  await page.route("**/api/runs", (route) => route.fulfill({ json: { runs: [] } }));
+  await page.route("**/api/runs*", (route) => route.fulfill({ json: { runs: [], count: 0, all: 0 } }));
   await page.goto(app.url("/"));
   const e = estado(page, "vazio");
   await expect(e).toContainText("Nenhuma execução registrada.");
   await expect(e.getByRole("button", { name: "Atualizar" })).toBeVisible();
-  await page.unroute("**/api/runs");
+  await page.unroute("**/api/runs*");
   await page.goto(app.url("/?run=999999"));
   const v = estado(page, "vazio");
   await expect(v).toContainText("Execução não encontrada.");
