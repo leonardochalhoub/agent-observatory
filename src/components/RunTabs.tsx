@@ -1,11 +1,12 @@
 "use client";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ListedRun, RunSummary, runTree } from "@/server/metrics";
+import { ESTIMATIVA } from "./AgentCard";
 import { Detail, type Abrir } from "./Detail";
 import { Estado } from "./Estado";
 import { Graph } from "./Graph";
 import { Num } from "./Provenance";
-import { useBusca } from "./data";
+import { LiveStatus, useBusca } from "./data";
 import { dateTime, duration, int, usd } from "./format";
 import { Runs, openable } from "./Runs";
 import { Tabela } from "./Tabela";
@@ -18,14 +19,19 @@ function Cabecalho({ run }: { run: string }) {
   const lista = useBusca<{ runs: ListedRun[] }>("/api/runs");
   const known = lista.data?.runs.find((r) => String(r.id) === run && openable(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
-  // execução inexistente não tem cabeçalho: o painel abaixo já diz que não foi encontrada
-  if (lista.data && !known) return null;
+  // execução inexistente não tem cabeçalho de dados: o painel abaixo já diz que não foi encontrada; o aviso "ao vivo" segue
+  if (lista.data && !known) return <LiveStatus />;
   if (!known || !arvore.data) {
     const tentar = () => {
       lista.tentar();
       arvore.tentar();
     };
-    return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
+    return (
+      <>
+        {lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />}
+        <LiveStatus />
+      </>
+    );
   }
   const { nodes, total, totalRuns } = arvore.data;
   const { tokens, nanoUsd, missing } = total;
@@ -38,22 +44,24 @@ function Cabecalho({ run }: { run: string }) {
   const num = (field: string, valor: unknown, text: string) => (valor === null ? text : <Num text={text} field={field} src={{ field, runs: totalRuns.join(",") }} />);
   return (
     <>
-      <h2 className="cab-titulo" data-testid="cab-titulo">{known.label}</h2>
-      <p className="cab-linha muted">
+      <h1 className="cab-titulo" data-testid="cab-titulo">{known.label}</h1>
+      <div className="cab-linha">
         <span data-testid="cab-projeto">{known.repo}</span>
         <span data-testid="cab-tempo">
           <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {num("duracao", ms, duration(ms))}
         </span>
-      </p>
-      <p className="cab-linha">
         <span data-testid="cab-contagem">{`1 supervisor · ${plural(known.workers, "worker", "workers")} · ${plural(known.judges, "juiz", "juízes")}`}</span>
-        {/* um nó só: o total já está no nó, não se repete aqui */}
+        {/* um nó só: o total já está no nó, não se repete aqui; a nota da estimativa vira dica e texto acessível */}
         {nodes.length > 1 && (
-          <span data-testid="cab-total">
-            {tokens.total === null ? "tokens: sem dado" : <>{num("total", tokens.total, int(tokens.total))} tokens</>} · Equivalente em API: {num("usd", nanoUsd, usd(nanoUsd, missing))}
-          </span>
+          <>
+            <span data-testid="cab-total" title={ESTIMATIVA}>
+              {tokens.total === null ? "tokens: sem dado" : <>{num("total", tokens.total, int(tokens.total))} tokens</>} · Equivalente em API: {num("usd", nanoUsd, usd(nanoUsd, missing))}
+            </span>
+            <span className="sr-only">{ESTIMATIVA}</span>
+          </>
         )}
-      </p>
+        <LiveStatus />
+      </div>
     </>
   );
 }
