@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-17T05:07:10Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:dbc600811906a94567f10a32d28f35fd63f51d89a7546f4edfaf6eb2da246d26
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-17T05:30:47Z
+accepted_tier: 1
+accepted_attempt_id: cb800e21-c9d0-4c61-b1cb-e157788df7d2
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:dbc600811906a94567f10a32d28f35fd63f51d89a7546f4edfaf6eb2da246d26
+acceptance_record_digest: sha256:164b7e2c34c77bed85a3d93e395d525f0df563121c6b4803f5843b4b78deed50
 ---
 
 # "FinOps: filtro Projeto agrupado e KPIs alinhados"
