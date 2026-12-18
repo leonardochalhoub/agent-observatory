@@ -64,13 +64,14 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 .run-cabecalho .tabs { margin: 0; }
 .run-cabecalho .tabs [role="tab"] { min-height: 24px; }
 .run-cabecalho .tabs [role="tab"][aria-selected="true"] { font-weight: 600; }
-/* a partir de 900 px o cabeçalho tem duas linhas: voltar, título e abas; depois a linha de dados (com o "ao vivo" no fim) */
+/* a partir de 900 px o cabeçalho tem duas linhas: voltar, título, estado "ao vivo" e abas; depois a linha de dados */
 @media (min-width: 900px) {
-  .run-cabecalho.card { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "voltar titulo abas" "linha linha linha"; align-items: center; gap: 4px 12px; padding: 8px 16px; }
+  .run-cabecalho.card { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "voltar titulo aviso abas" "linha linha linha linha"; align-items: center; gap: 4px 12px; padding: 8px 16px; }
   .run-cabecalho > .ghost { grid-area: voltar; }
   .run-cabecalho > .cab-titulo { grid-area: titulo; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .run-cabecalho > .tabs { grid-area: abas; }
-  .run-cabecalho > .cab-linha, .run-cabecalho > .aviso-conexao { grid-area: linha; }
+  .run-cabecalho > .cab-linha { grid-area: linha; }
+  .run-cabecalho > .aviso-conexao { grid-area: aviso; align-self: start; padding-top: 4px; }
 }
 .cab-linha .aviso-conexao, .run-cabecalho > .aviso-conexao { margin: 0 0 0 auto; }
 .aviso-conexao button { min-height: 44px; min-width: 44px; }

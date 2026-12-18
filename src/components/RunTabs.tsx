@@ -60,8 +60,8 @@ function Cabecalho({ run }: { run: string }) {
             <span className="sr-only">{ESTIMATIVA}</span>
           </>
         )}
-        <LiveStatus />
       </div>
+      <LiveStatus />
     </>
   );
 }
