@@ -107,8 +107,8 @@ for (const [w, h, min] of [[1440, 900, 440], [1440, 420, 440], [390, 844, 360], 
     const g = (await page.getByTestId("graph").boundingBox())!;
     const cab = (await page.getByTestId("run-cabecalho").boundingBox())!;
     expect(g.height).toBeGreaterThanOrEqual(min - 1);
-    // abaixo de 900 px a altura é CSS (a janela menos 300 px, mínimo de 360), não medida contra o cabeçalho
-    if (w < 900) return expect(Math.abs(g.height - Math.max(min, h - 300))).toBeLessThanOrEqual(1);
+    // abaixo de 900 px a altura é CSS, não medida contra o cabeçalho: a caixa cresce até caber o grafo inteiro (F6c, fit-390), com piso de 360 px
+    if (w < 900) return expect(await page.getByTestId("graph").evaluate((e) => (e as HTMLElement).style.height)).toBe("");
     expect(g.height).toBeLessThanOrEqual(Math.max(min, h - cab.height) + 1);
     expect(g.height).toBeGreaterThanOrEqual(Math.max(min, h - (cab.y + cab.height) - 130) - 1);
   });
