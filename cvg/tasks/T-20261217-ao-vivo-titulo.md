@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-18T18:13:12Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:d9850d15045c1025d221e2552098e926504e5af5782291d0cc1405333f017bce
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-18T18:48:11Z
+accepted_tier: 1
+accepted_attempt_id: 1c532a18-8754-49b7-911d-662c71f5a7f5
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d9850d15045c1025d221e2552098e926504e5af5782291d0cc1405333f017bce
+acceptance_record_digest: sha256:95155051cc187952cd1d0906d1f8254b32d7816d3295d1f585721136cb977e64
 ---
 
 # "O estado 'ao vivo' sobe para a linha do título da execução"
