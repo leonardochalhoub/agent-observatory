@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-18T01:11:14Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:b48727e370cdfb07cde5655585800b092cf7f372f5db882aa1e2745be28360ff
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-18T01:47:13Z
+accepted_tier: 1
+accepted_attempt_id: ab4f381f-108a-4392-9557-f0969856d7b6
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:b48727e370cdfb07cde5655585800b092cf7f372f5db882aa1e2745be28360ff
+acceptance_record_digest: sha256:47975b817c283957b626d3f1dd1499b71e2d0269de01976e7e1e6296f92a3b8a
 ---
 
 
