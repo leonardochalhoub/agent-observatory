@@ -29,6 +29,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-18T23:58:58Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:da66eb33651d7e73dd73ea7c513ff1d96402e265c6ec6c9dc435c63166a37c20
 ---
 
 # "O cabeçalho da Tabela parece cabeçalho de tabela, não botão"
