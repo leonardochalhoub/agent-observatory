@@ -8,20 +8,26 @@ const moving = (page: Page) =>
   ]);
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-test("E-UI três zonas a 1440 px, folha inferior a 390 px, sem animação e tabela de agentes pelo teclado", async ({ browser, start }) => {
+test("E-UI três zonas a 1440 px (duas com o detalhe aberto), folha inferior a 390 px, sem animação e tabela de agentes pelo teclado", async ({ browser, start }) => {
   const app = await start();
 
   const wide = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   let page = await wide.newPage();
   await openRun(page, app, "sup-main");
   await node(page, "sup-main").click();
-  const zones = [page.getByTestId("run-list"), page.getByTestId("graph"), page.getByTestId("detail")];
+  // F6c: com o detalhe aberto a lista some e ficam duas zonas (centro e detalhe); sem o detalhe, as três
+  const zones = [page.getByTestId("graph"), page.getByTestId("detail")];
   for (const z of zones) await expect(z).toBeVisible();
-  const [list, graph, detail] = await Promise.all(zones.map(async (z) => (await z.boundingBox())!));
-  expect(list!.x + list!.width).toBeLessThanOrEqual(graph!.x + 1);
+  await expect(page.getByTestId("run-list")).toBeHidden();
+  const [graph, detail] = await Promise.all(zones.map(async (z) => (await z.boundingBox())!));
   expect(graph!.x + graph!.width).toBeLessThanOrEqual(detail!.x + 1);
   expect(detail!.x + detail!.width).toBeLessThanOrEqual(1441);
-  expect(graph!.width).toBeGreaterThan(list!.width);
+  expect(graph!.width).toBeGreaterThanOrEqual(780);
+  await page.getByTestId("detail").getByRole("button", { name: "Fechar", exact: true }).click();
+  await expect(page.getByTestId("detail")).toHaveCount(0);
+  const [list, graph3] = await Promise.all([page.getByTestId("run-list"), page.getByTestId("graph")].map(async (z) => { await expect(z).toBeVisible(); return (await z.boundingBox())!; }));
+  expect(list!.x + list!.width).toBeLessThanOrEqual(graph3!.x + 1);
+  expect(graph3!.width).toBeGreaterThan(list!.width);
   expect(await moving(page)).toEqual([]);
 
   await openRun(page, app, "sup-main"); // sem o painel aberto, a única tabela é a de agentes
