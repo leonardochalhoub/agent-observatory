@@ -29,6 +29,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-18T18:13:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:d9850d15045c1025d221e2552098e926504e5af5782291d0cc1405333f017bce
 ---
 
 # "O estado 'ao vivo' sobe para a linha do título da execução"
