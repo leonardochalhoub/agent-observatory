@@ -59,11 +59,13 @@ test("C3: Tema fica à direita da barra, depois das abas, e as abas têm 32 px d
   expect((await page.getByTestId("tema").boundingBox())!.height).toBe(32);
 });
 
-test("C4: a 390 px a barra tem uma linha de 48 px e rola na horizontal só ela", async ({ browser, start }) => {
+test("C4: a 390 px a barra quebra em duas linhas (marca e Tema, depois as abas) e nada rola na horizontal", async ({ browser, start }) => {
   const app = await start();
   const page = await abrir(browser, app, "light", 390);
-  expect((await page.locator("header.top").boundingBox())!.height).toBe(48);
-  expect(["auto", "scroll"]).toContain((await css(page, "header.top", ["overflow-x"]))["overflow-x"]);
+  const h = (await page.locator("header.top").boundingBox())!.height;
+  expect(h).toBeGreaterThan(48);
+  expect(h).toBeLessThanOrEqual(112);
+  expect(await page.locator("header.top").evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByTestId("tema").scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
