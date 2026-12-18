@@ -69,7 +69,7 @@ test("C4: a 390 px a barra tem uma linha de 48 px e rola na horizontal só ela",
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("C5 e C6: conteúdo num cartão sobre o canvas, com largura máxima 1280 e margem de 16 a 24", async ({ browser, start }) => {
+test("C5 e C6: conteúdo direto sobre o canvas, sem moldura de cartão, com largura máxima 1280 e margem de 16 a 24", async ({ browser, start }) => {
   const app = await start();
   for (const path of ["/", "/finops", "/ingestao"]) {
     const wide = await abrir(browser, app, "light", 1440, path);
@@ -77,10 +77,10 @@ test("C5 e C6: conteúdo num cartão sobre o canvas, com largura máxima 1280 e 
     expect(shell.width, path).toBeLessThanOrEqual(1280);
     expect(shell.width).toBeGreaterThanOrEqual(1100);
     expect(shell.x).toBeGreaterThanOrEqual(24);
-    const card = await css(wide, '[data-testid="shell"] > main', ["background-color", "border-top-left-radius", "border-top-width"]);
-    expect(card["background-color"], path).toBe(TEMAS.light.subtle);
-    expect(card["border-top-left-radius"]).toBe("8px");
-    expect(card["border-top-width"]).toBe("1px");
+    const card = await css(wide, '[data-testid="shell"] > main', ["background-color", "border-top-width"]);
+    // F6a sem-moldura: o contêiner da página não é mais um cartão (os cartões ficam direto no canvas)
+    expect(card["background-color"], path).toBe("rgba(0, 0, 0, 0)");
+    expect(card["border-top-width"]).toBe("0px");
     expect(await wide.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(TEMAS.light.canvas);
     const main = (await wide.locator('[data-testid="shell"] > main').boundingBox())!;
     expect(main.width).toBeGreaterThanOrEqual(shell.width - 2);
@@ -89,7 +89,7 @@ test("C5 e C6: conteúdo num cartão sobre o canvas, com largura máxima 1280 e 
     const n = (await narrow.getByTestId("shell").boundingBox())!;
     expect(n.x, path).toBe(16);
     expect(n.width).toBe(390 - 32);
-    expect((await css(narrow, '[data-testid="shell"] > main', ["background-color"]))["background-color"]).toBe(TEMAS.dark.subtle);
+    expect((await css(narrow, '[data-testid="shell"] > main', ["background-color"]))["background-color"]).toBe("rgba(0, 0, 0, 0)");
   }
 });
 
