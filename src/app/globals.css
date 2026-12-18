@@ -95,8 +95,8 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 @media (max-width: 899px) {
   .graph-tree { display: block; }
   .abrir-grafo { display: inline-block; min-height: 44px; margin: 4px 0; }
-  /* sem altura medida em JS: a altura sai da janela atual, com piso de 360 px */
-  .graph { height: max(360px, calc(100svh - 300px)); }
+  /* sem altura medida em JS: a altura sai da janela atual, com piso de 360 px; com o grafo medido, a caixa cresce até caber (--grafo-h) */
+  .graph { height: max(360px, var(--grafo-h, calc(100svh - 300px))); }
   /* não usar display:none: o React Flow precisa medir os cartões. O * vence o visibility:visible que ele põe em cada nó */
   .grafo-caixa.fechado { height: 0; overflow: hidden; }
   .grafo-caixa.fechado, .grafo-caixa.fechado * { visibility: hidden !important; }

@@ -13,16 +13,20 @@ const JUDGES_PER_ROW = 12; // com mais de 12 juízes; até lá, 6 por fileira
 const PAD = 16;
 const MIN_ZOOM = 0.7;
 const MIN_ZOOM_JUDGES = 0.48; // várias fileiras de juízes ou fileiras largas: o cartão (220 px) ainda passa de 104 px
+// abaixo disso a tela é estreita (CSS: max-width 899px): o grafo tem zoom fixo e a caixa cresce até caber
+export const LARGURA_ESTREITA = 900;
 
 // Enquadramento de abertura: juízes (até 12, todas as fileiras; acima disso, a mais próxima), supervisor e a primeira
 // fileira de workers, no topo, com o supervisor (x=0) no centro e nenhuma fileira cortada na horizontal.
-// Se nem o zoom mínimo basta, corta: o texto não pode sumir.
+// Se nem o zoom mínimo basta, corta: o texto não pode sumir. Estreito: zoom fixo, supervisor centrado, de cima para baixo.
 export function openView(
   positions: { id?: number; layer: number; x: number; y: number }[],
   width: number,
   height: number,
   heights?: Map<number, number>,
+  estreito = false,
 ): { x: number; y: number; zoom: number } {
+  if (estreito) return { x: width / 2 - (CARD_W / 2) * MIN_ZOOM, y: PAD - Math.min(...positions.map((p) => p.y)) * MIN_ZOOM, zoom: MIN_ZOOM };
   const boss = positions.find((p) => p.layer === 1) ?? positions[0]!;
   const judges = positions.filter((p) => p.layer === 0).map((p) => p.y);
   const wrapped = judges.length > PER_ROW && judges.length <= JUDGES_PER_ROW;
@@ -50,8 +54,10 @@ export function reenquadra(
   height: number,
   heights: Map<number, number>,
   escolhido: number | null,
+  estreito = false,
 ): { x: number; y: number; zoom: number } {
-  const abertura = openView(positions, width, height, heights);
+  const abertura = openView(positions, width, height, heights, estreito);
+  if (estreito) return abertura;
   const alvo = escolhido === null ? undefined : positions.find((p) => p.id === escolhido);
   if (!alvo) return abertura;
   const h = (p: Pos) => heights.get(p.id ?? -1) ?? DEFAULT_H;
@@ -76,12 +82,27 @@ export function sobrepoe(nodes: { id: number; x: number; y: number }[], heights:
   return nodes.some((a, i) => nodes.slice(i + 1).some((b) => Math.abs(a.x - b.x) < CARD_W && a.y < b.y + h(b.id) && b.y < a.y + h(a.id)));
 }
 
+// altura da caixa (estreita) para o grafo inteiro caber no zoom fixo: a altura de um nó é a maior medida da fileira dele
+export function alturaEstreita(positions: { id?: number; y: number }[], heights: Map<number, number>): number {
+  const fileira = new Map<number, number>();
+  for (const p of positions) {
+    const medida = heights.get(p.id ?? -1);
+    if (medida !== undefined) fileira.set(p.y, Math.max(fileira.get(p.y) ?? 0, medida));
+  }
+  const altura = (p: { y: number }) => fileira.get(p.y) ?? DEFAULT_H;
+  const topo = Math.min(...positions.map((p) => p.y));
+  const fundo = Math.max(...positions.map((p) => p.y + altura(p)));
+  return Math.ceil((fundo - topo) * MIN_ZOOM + 2 * PAD);
+}
+
 // x é a borda esquerda do cartão; o supervisor fica em x=0, então a fileira inteira é centrada nele
+// porFileira (tela estreita): corta o número de cartões por fileira, sem passar do que já era
 export function layoutGraph<N extends InputNode, E extends InputEdge>(
   root: number,
   nodes: N[],
   edges: E[],
   heights?: Map<number, number>,
+  porFileira?: number,
 ): { nodes: (N & { layer: number; x: number; y: number })[]; edges: LayoutEdge<E>[] } {
   const judges = new Set(nodes.filter((n) => n.role === "judge").map((n) => n.id));
   const agents = new Set(nodes.filter((n) => !judges.has(n.id)).map((n) => n.id));
@@ -127,7 +148,8 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(
   const placed: (N & { layer: number; x: number; y: number })[] = [];
   const judgeCount = layers.get(0)?.length ?? 0;
   for (const [l, members] of [...layers].sort(([a], [b]) => a - b)) {
-    const perRow = l === 0 && judgeCount > JUDGES_PER_ROW ? JUDGES_PER_ROW : PER_ROW;
+    const base = l === 0 && judgeCount > JUDGES_PER_ROW ? JUDGES_PER_ROW : PER_ROW;
+    const perRow = porFileira === undefined ? base : Math.min(porFileira, base);
     for (let start = 0; start < members.length; start += perRow) {
       const row = members.slice(start, start + perRow);
       row.forEach((n, i) => placed.push({ ...n, layer: l, x: (i - (row.length - 1) / 2) * GAP_X, y }));

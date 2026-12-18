@@ -2,7 +2,7 @@
 import "@xyflow/react/dist/style.css";
 import { BaseEdge, getSmoothStepPath, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CARD_W, layoutGraph, openView, reenquadra, sobrepoe } from "@/lib/graph-layout";
+import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, reenquadra, sobrepoe } from "@/lib/graph-layout";
 import { esforcoTexto } from "@/lib/esforco";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import type { RunSummary, runTree } from "@/server/metrics";
@@ -110,9 +110,9 @@ function resumo(membros: No[]) {
 }
 
 // fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
-function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null) {
+function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, estreito: boolean) {
   const visiveis = agrupar(tree);
-  const layout = layoutGraph(tree.root, visiveis.items, visiveis.edges, heights);
+  const layout = layoutGraph(tree.root, visiveis.items, visiveis.edges, heights, estreito ? 2 : undefined);
   const { edges } = layout;
   const nodes = manter(layout.nodes, fixas, heights);
   // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
@@ -305,7 +305,21 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const tree = arvore.data;
   const fixas = useRef<Posicoes | null>(null);
-  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current) : null), [tree, heights]);
+  // tela estreita (2 cartões por fileira, zoom fixo): muda com a largura; as posições fixas são do outro layout, então somem
+  const [estreito, setEstreito] = useState(() => typeof window !== "undefined" && window.innerWidth < LARGURA_ESTREITA);
+  const ultimoEstreito = useRef(estreito);
+  useEffect(() => {
+    const ajustaEstreito = () => {
+      const agora = window.innerWidth < LARGURA_ESTREITA;
+      if (agora === ultimoEstreito.current) return;
+      ultimoEstreito.current = agora;
+      fixas.current = null;
+      setEstreito(agora);
+    };
+    window.addEventListener("resize", ajustaEstreito);
+    return () => window.removeEventListener("resize", ajustaEstreito);
+  }, []);
+  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current, estreito) : null), [tree, heights, estreito]);
   useEffect(() => {
     if (graph && medido(graph.nodes, heights)) fixas.current = new Map(graph.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
   }, [graph]);
@@ -358,18 +372,30 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
     const frame = requestAnimationFrame(medir);
     return () => cancelAnimationFrame(frame);
   }, [graph, aberto]);
+  // estreita: a caixa cresce até caber o grafo inteiro no zoom fixo, pela propriedade CSS --grafo-h (nunca style.height);
+  // a moldura (barra e legenda) é o que a caixa tem além da área do grafo. Fechado, a barra some e a moldura muda: abrir remede
+  useLayoutEffect(() => {
+    const caixa = box.current;
+    if (!caixa) return;
+    if (!estreito || !graph || !medido(graph.nodes, heights)) {
+      caixa.style.removeProperty("--grafo-h");
+      return;
+    }
+    const moldura = caixa.offsetHeight - area().clientHeight;
+    caixa.style.setProperty("--grafo-h", alturaEstreita(graph.nodes, heights) + moldura + "px");
+  }, [graph, heights, estreito, aberto]);
   // o enquadramento de abertura acontece uma vez, com as alturas medidas; depois disso nada chama setViewport
   useEffect(() => {
     // abaixo de 900 px a caixa não tem altura medida (height fica null): o enquadramento não espera por ela
     if (!instancia || enquadradaEm.current === instancia || !graph || !box.current || (height === null && window.innerWidth >= 900) || !medido(graph.nodes, heights)) return;
     enquadradaEm.current = instancia;
     const a = area();
-    void instancia.setViewport(openView(graph.nodes, a.clientWidth, a.clientHeight, heights));
-  }, [instancia, graph, height, heights]);
+    void instancia.setViewport(openView(graph.nodes, a.clientWidth, a.clientHeight, heights, estreito));
+  }, [instancia, graph, height, heights, estreito]);
   // reenquadra quando o agente aberto muda e quando a janela muda; a altura da caixa assenta depois da largura, então um
   // ResizeObserver reenquadra enquanto o gatilho está armado (500 ms depois de cada gatilho, e sempre com um agente aberto)
-  const ultimo = useRef({ graph, heights, escolhido });
-  ultimo.current = { graph, heights, escolhido };
+  const ultimo = useRef({ graph, heights, escolhido, estreito });
+  ultimo.current = { graph, heights, escolhido, estreito };
   const anterior = useRef<number | null>(null);
   useEffect(() => {
     if (!instancia || !box.current) return;
@@ -377,8 +403,8 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
     let ate = 0;
     const arma = () => { ate = Date.now() + 500; };
     const refaz = () => {
-      const { graph: g, heights: hs, escolhido: e } = ultimo.current;
-      if (g && enquadradaEm.current === instancia) void instancia.setViewport(reenquadra(g.nodes, alvo.clientWidth, alvo.clientHeight, hs, e));
+      const { graph: g, heights: hs, escolhido: e, estreito: es } = ultimo.current;
+      if (g && enquadradaEm.current === instancia) void instancia.setViewport(reenquadra(g.nodes, alvo.clientWidth, alvo.clientHeight, hs, e, es));
     };
     const observa = new ResizeObserver(() => {
       if (ultimo.current.escolhido === null && Date.now() > ate) return;
@@ -414,7 +440,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
   const sobreDe = sobreNo ? box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${sobre}"]`) : null;
   const open = () => {
     const a = area();
-    void flow.current?.setViewport(openView(nodes, a.clientWidth, a.clientHeight, heights));
+    void flow.current?.setViewport(openView(nodes, a.clientWidth, a.clientHeight, heights, estreito));
   };
   // agente abre o painel dele; grupo abre a lista do grupo (chave), sem mexer no grafo
   const abrirNo = (id: string, voltar: HTMLElement) => {
