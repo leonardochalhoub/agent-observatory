@@ -66,7 +66,7 @@ o cabeçalho continua com ≤ 120 px a 1280x720
 - **B-1** [pedido: "o estado está na mesma linha visual do título (mesmo top, ±4 px)"] — THEN a 1280 e a 1440 o topo do estado difere do topo do título em até 4 px, e o texto é "ao vivo" ou "dados de hh:mm:ss".
 - **B-2** [pedido: "a 1280 e a 1440, o cabeçalho tem ≤ 3 linhas"] — THEN a 1280 e a 1440 os elementos do cabeçalho ocupam no máximo 3 linhas visuais.
 - **B-3** [pedido: "o cabeçalho continua com ≤ 120 px a 1280x720"] — THEN a 1280x720 o cabeçalho tem até 120 px e o estado fica inteiro dentro dele.
-- **B-4** [pedido: "O estado fica na linha do título"] — THEN o estado fica à direita do título e termina antes das abas, sem cobri-las.
+- **B-4** [pedido: "fica na linha do título"] — THEN o estado fica à direita do título e termina antes das abas, sem cobri-las.
 - **B-5** [pedido: "e não numa 3ª linha"] — THEN o `cabecalho-compacto` K-1 (migrado) vale: o estado está dentro do cabeçalho, na linha 1 (a do título), e a linha 2 segue com projeto, data, duração, contagens e total.
 
 ## Testes por comportamento
@@ -82,7 +82,7 @@ Migração dos e2e antigos: a suíte completa rodou contra um protótipo descart
 - entrada: n/a — sem entrada de dados
 - legado: n/a — sem dado persistido
 - colisao: n/a — sem nomes nem chaves
-- tempo: o estado desconectado ("dados de hh:mm:ss" com o botão "Reconectar agora") usa o mesmo componente e a mesma área; coberto pelos e2e `reconexao*` e `ao-vivo*` na conferência (sem mudança de lógica)
+- tempo: n/a — sem data nem relógio novos; o estado desconectado ("dados de hh:mm:ss" com o botão "Reconectar agora") usa o mesmo componente e a mesma área; coberto por `tests/e2e/reconexao.spec.ts` e `tests/e2e/ao-vivo.spec.ts` na conferência (sem mudança de lógica)
 - falha: n/a — sem I/O novo
 - real: n/a — dados fictícios nos testes; o supervisor confere a execução 77 no navegador com dados reais antes de fechar a tarefa
 
