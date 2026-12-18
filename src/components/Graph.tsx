@@ -137,7 +137,16 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null) 
       </div>
       <div>{firstLine(fullName(n))}</div>
       <div>{n.model ?? NONE} · {esforcoTexto(n.effort)}</div>
-      <div><span aria-hidden="true">{ICONE[n.status]}</span> estado: {STATE[n.status]}{n.statusInferred && " (inferido)"}</div>
+      {/* uma linha: o "*" é visual; o leitor de tela lê "inferido" (sr-only) e o title traz o mesmo */}
+      <div data-testid="node-estado" title={n.statusInferred ? "inferido" : undefined}>
+        <span aria-hidden="true">{ICONE[n.status]}</span> {STATE[n.status]}
+        {n.statusInferred && (
+          <>
+            <span aria-hidden="true">*</span>
+            <span className="sr-only"> (inferido)</span>
+          </>
+        )}
+      </div>
       {withSubtree(n) ? (
         <>
           {own(n, "próprio: ")}
@@ -149,7 +158,6 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null) 
       ) : (
         own(n)
       )}
-      {!n.hasChildren && n.layer !== 0 && <div>sem workers</div>}
     </>
   );
   // grupo recolhido: contagem, vereditos e custo somado; clique, Enter ou toque abrem a lista dele no painel de detalhe
@@ -170,13 +178,16 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null) 
       </div>
     );
   };
+  // fileira = nós com o mesmo y: a altura mínima de cada um é a maior natural da fileira (o layout segue com as naturais)
+  const fileira = new Map<number, number>();
+  for (const n of nodes) fileira.set(n.y, Math.max(fileira.get(n.y) ?? 0, heights.get(n.id) ?? 0));
   // largura fixa, altura do conteúdo; o supervisor tem a borda mais forte (a dos demais é a normal)
   // supervisor é a raiz da árvore: outro nó com o mesmo papel fica com a borda normal
   const flowNodes = nodes.map((n) => ({
     id: String(n.id),
     position: { x: n.x, y: n.y },
     data: { label: face(n) },
-    style: { width: CARD_W, padding: 4, lineHeight: 1.2, ...(n.id === tree.root && n.papel === "supervisor" && { border: "2px solid var(--color-strong)" }) },
+    style: { width: CARD_W, minHeight: fileira.get(n.y), padding: 4, lineHeight: 1.2, ...(n.id === tree.root && n.papel === "supervisor" && { border: "2px solid var(--color-strong)" }) },
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
   const external = new Map(nodes.map((n) => [n.id, n.externalId]));
@@ -228,7 +239,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null) 
   };
   for (const e of todos.edges) if (e.kind === "spawn" && e.from === tree.root) visitar(e.to, 1);
   for (const n of todos.nodes) visitar(n.id, 1);
-  return { nodes, flowNodes, flowEdges, legenda, arvore: { supervisor, juizes, trabalhadores } };
+  return { nodes, flowNodes, flowEdges, legenda, inferido: nodes.some((n) => n.statusInferred), arvore: { supervisor, juizes, trabalhadores } };
 }
 
 const VISIVEIS = 30;
@@ -331,10 +342,15 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
       observa.disconnect();
     };
   }, [graph, aberto]);
-  // altura real de cada cartão (offsetHeight não sofre o zoom): o layout depende dela e só muda quando ela muda
+  // altura natural de cada cartão (offsetHeight não sofre o zoom): o conteúdo mais a moldura do invólucro. A altura mínima
+  // da fileira fica no invólucro, então medir o invólucro faria a fileira só crescer. O layout depende disso e só muda quando isso muda
   const medir = () => {
     const next = new Map<number, number>();
-    box.current?.querySelectorAll<HTMLElement>(".react-flow__node").forEach((el) => next.set(Number(el.dataset.id), el.offsetHeight));
+    box.current?.querySelectorAll<HTMLElement>(".react-flow__node").forEach((el) => {
+      const s = getComputedStyle(el);
+      const moldura = ["padding-top", "padding-bottom", "border-top-width", "border-bottom-width"].reduce((t, p) => t + parseFloat(s.getPropertyValue(p)), 0);
+      next.set(Number(el.dataset.id), el.querySelector<HTMLElement>(".grafo-no")!.offsetHeight + moldura);
+    });
     setHeights((prev) => (mesmasAlturas(prev, next) ? prev : next));
   };
   // árvore nova: mede de novo depois de desenhar (nó que entra não avisa por onNodesChange sem remedir)
@@ -392,7 +408,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
-  const { nodes, flowNodes, flowEdges, legenda, arvore: grupos } = graph;
+  const { nodes, flowNodes, flowEdges, legenda, inferido, arvore: grupos } = graph;
   // balão só para agente (id positivo) que existe na árvore e está desenhado; o de grupo não tem
   const sobreNo = sobre && Number(sobre) > 0 ? tree.nodes.find((n) => String(n.id) === sobre) : undefined;
   const sobreDe = sobreNo ? box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${sobre}"]`) : null;
@@ -461,7 +477,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
           />
         </div>
         {/* legenda dentro da caixa, abaixo da área do grafo: nunca cobre um nó; só os tipos desenhados */}
-        {legenda.length > 0 && (
+        {(legenda.length > 0 || inferido) && (
           <ul className="legenda" data-testid="graph-legend">
             {legenda.map((t) => (
               <li key={t} data-testid="legenda-item" data-kind={t}>
@@ -471,6 +487,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
                 {NOME[t]}
               </li>
             ))}
+            {inferido && <li data-testid="legenda-inferido">* estado inferido</li>}
           </ul>
         )}
       </div>
