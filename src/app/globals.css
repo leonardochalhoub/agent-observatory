@@ -32,7 +32,8 @@ header.top nav { display: flex; gap: 4px; }
 header.top nav a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; color: var(--color-body); text-decoration: none; border-bottom: 2px solid transparent; border-radius: var(--radius-sm); }
 header.top nav a[aria-current="page"] { border-bottom-color: var(--color-strong); }
 header.top button { margin-left: auto; height: 32px; }
-button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; overflow-wrap: normal; }
+button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: none; text-underline-offset: 3px; overflow-wrap: normal; }
+button.num:hover, button.num:focus-visible { text-decoration: underline; }
 
 .runs { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 8px; padding: 8px; }
 .runs.with-detail { grid-template-columns: 240px minmax(0, 1fr) 380px; }
