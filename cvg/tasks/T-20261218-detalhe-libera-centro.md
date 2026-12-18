@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-18T19:53:06Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:3dd8996b386d0d1f99f0df023ca4b7a9a82c1310e44f39a117ad26ed1160a850
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-18T20:26:00Z
+accepted_tier: 1
+accepted_attempt_id: 193d4341-ce66-44f4-8746-32133f714842
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3dd8996b386d0d1f99f0df023ca4b7a9a82c1310e44f39a117ad26ed1160a850
+acceptance_record_digest: sha256:d9227947b7adc1d9f5979e5d586f65789fc90dede599ba1c045698d878d6096e
 ---
 
 # "Com o detalhe aberto, a lista de execuções some e o centro ganha espaço"
