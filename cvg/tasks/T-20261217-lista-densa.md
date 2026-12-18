@@ -28,6 +28,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-18T16:31:39Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2b40dd15898b5fab940eeabef2f7fee43115c627a7f9e2e265035210bf78a195
 ---
 
 # "Lista de execuções densa, com a linha toda como alvo único"
