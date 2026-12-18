@@ -51,7 +51,9 @@ test("L-1: cada item é um cartão de 3 linhas (nome; projeto e fonte; selos) co
       return { nome: r("run-nome"), proj: r("run-projeto"), selos: r("run-selos"), data: r("run-data"), custo: r("run-custo"), card: e.getBoundingClientRect() };
     });
     expect(g.proj.y, `${w} projeto abaixo do nome`).toBeGreaterThanOrEqual(g.nome.bottom - 1);
-    expect(g.selos.y, `${w} selos abaixo do projeto`).toBeGreaterThanOrEqual(g.proj.bottom - 1);
+    // a 1440 (F6b lista-densa) o projeto e os selos dividem a 2ª linha; a 390 seguem empilhados
+    if (w === 1440) expect(g.selos.y, `${w} selos abaixo do nome`).toBeGreaterThanOrEqual(g.nome.bottom - 1);
+    else expect(g.selos.y, `${w} selos abaixo do projeto`).toBeGreaterThanOrEqual(g.proj.bottom - 1);
     for (const [k, v] of [["data", g.data], ["custo", g.custo]] as const) {
       expect(v.right, `${w} ${k} encostado à direita`).toBeGreaterThanOrEqual(g.card.right - 24);
       expect(v.x, `${w} ${k} à direita do nome`).toBeGreaterThan(g.card.x + g.card.width / 3);
