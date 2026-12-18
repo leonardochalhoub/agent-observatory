@@ -28,6 +28,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-18T19:53:06Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3dd8996b386d0d1f99f0df023ca4b7a9a82c1310e44f39a117ad26ed1160a850
 ---
 
 # "Com o detalhe aberto, a lista de execuções some e o centro ganha espaço"
