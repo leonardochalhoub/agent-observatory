@@ -27,12 +27,18 @@ button { cursor: pointer; }
 a { color: var(--accent); }
 h1 { font-size: 20px; font-weight: 600; } h2, h3 { font-size: 14px; font-weight: 500; color: var(--color-muted); } h3 { margin: 4px 0; }
 .muted { color: var(--muted); }
-/* barra de 48 px: só ela rola na horizontal (abaixo de 900 px), o documento nunca */
+/* barra de 48 px numa linha: só ela rola na horizontal (abaixo de 900 px), o documento nunca; abaixo de 600 px ela quebra em duas linhas (marca e Tema, depois as abas) */
 header.top { display: flex; flex-wrap: nowrap; gap: 16px; align-items: center; height: 48px; padding: 0 16px; background: var(--color-subtle); border-bottom: 1px solid var(--color-border); overflow-x: auto; white-space: nowrap; }
 header.top nav { display: flex; gap: 4px; }
 header.top nav a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; color: var(--color-body); text-decoration: none; border-bottom: 2px solid transparent; border-radius: var(--radius-sm); }
 header.top nav a[aria-current="page"] { border-bottom-color: var(--color-strong); }
 header.top button { margin-left: auto; height: 32px; }
+@media (max-width: 600px) {
+  header.top { flex-wrap: wrap; height: auto; padding: 4px 16px; gap: 0 16px; overflow-x: visible; }
+  header.top nav { order: 3; flex: 1 0 100%; }
+  header.top nav a { height: 44px; }
+  header.top button { height: 44px; min-width: 44px; }
+}
 button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: none; text-underline-offset: 3px; overflow-wrap: normal; }
 button.num:hover, button.num:focus-visible { text-decoration: underline; }
 
