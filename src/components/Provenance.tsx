@@ -93,6 +93,7 @@ export function Num({ text, src, field, name }: { text: string; src: Source; fie
     <button
       type="button"
       className="num"
+      title="Fonte"
       data-metric={name ?? String(src.field)}
       data-field={field}
       aria-description="ver a fonte"
