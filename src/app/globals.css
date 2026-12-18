@@ -8,6 +8,7 @@
   --chart-5: #4a3aa7; --chart-6: #e34948; --chart-7: #e87ba4; --chart-8: #eb6834;
   --color-control-border: var(--color-border);
   --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   /* nomes antigos: alias dos tokens, para nenhum componente mudar */
   --bg: var(--color-subtle); --panel: var(--color-canvas); --fg: var(--color-body); --muted: var(--color-muted);
   --border: var(--color-border); --accent: var(--color-strong); --bad: var(--color-expense); --good: var(--color-income);
@@ -150,16 +151,15 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 .provenance { position: fixed; z-index: 40; right: 8px; bottom: 8px; width: min(560px, calc(100vw - 16px)); max-height: 40vh; overflow-y: auto; background: var(--bg); border: 2px solid var(--accent); border-radius: 8px; padding: 12px; }
 
 .stale { margin: 0; padding: 4px 16px; color: var(--bad); border-bottom: 1px solid var(--bad); }
-.page { padding: 8px 16px; }
-/* o cartão (main) ocupa a largura inteira do shell; a margem lateral é a do próprio shell, fora da caixa medida */
+.page { padding: 0; }
+/* o main ocupa a largura do shell sem fundo, borda nem preenchimento: os cartões ficam direto no canvas; a margem lateral é a do próprio shell */
 .shell { max-width: 1280px; width: calc(100% - 32px); margin: 16px auto; }
-.shell > main { background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 16px; }
 @media (min-width: 900px) {
   header.top { padding: 0 24px; }
   .shell { width: calc(100% - 48px); }
 }
 /* FinOps: filtros num cartão; períodos em grupo; De, Até e Projeto numa linha (1440) ou De e Até acima e Projeto embaixo (390) */
-.card { background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 16px; }
+.card { background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
 .card + .card { margin-top: 16px; }
 section[data-testid^="finops-"] h2 { font-size: 14px; font-weight: 500; color: var(--color-muted); }
 section[data-testid^="finops-"] table { color: var(--color-body); }
