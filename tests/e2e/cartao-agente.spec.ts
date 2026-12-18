@@ -12,7 +12,7 @@ const call = (input: number) => (dir: string) => {
   appendFileSync(file, JSON.stringify(last) + "\n");
 };
 
-test("com filhos tem próprio e total; sem filhos um custo só e 'sem workers'", async ({ page, start }) => {
+test("com filhos tem próprio e total; sem filhos um custo só e nenhum texto 'sem workers'", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   const boss = node(page, "tree-main");
@@ -26,7 +26,7 @@ test("com filhos tem próprio e total; sem filhos um custo só e 'sem workers'",
   await page.keyboard.press("Escape");
   await expect(boss).not.toContainText(">200k");
   const leaf = node(page, "agent-tree-neto");
-  await expect(leaf).toContainText("sem workers");
+  await expect(leaf).not.toContainText("sem workers");
   await expect(leaf).not.toContainText("com os filhos");
   await expect(leaf).not.toContainText("próprio:");
   await leaf.click();

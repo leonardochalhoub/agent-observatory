@@ -199,12 +199,12 @@ test("E-CARD-4 sem interagir: próprio e um único com descendentes em cada card
       await partial(sub, SUB[id].subtree.missing);
       shownSubtrees += SUB[id].subtree.nanoUsd;
     } else {
-      // sem filhos: nenhuma linha "com os filhos", só "sem workers"
+      // sem filhos: nenhuma linha "com os filhos" e (F6c) nenhum texto "sem workers"
       await expect(sub).toHaveCount(0);
-      await expect(node(page, id)).toContainText("sem workers");
+      await expect(node(page, id)).not.toContainText("sem workers");
       shownSubtrees += SUB[id].subtree.nanoUsd ?? 0;
     }
-    expect((await node(page, id).innerText()).match(/com os filhos|sem workers/gi), id).toHaveLength(1);
+    expect((await node(page, id).innerText()).match(/com os filhos|sem workers/gi) ?? [], id).toHaveLength(parents.includes(id) ? 1 : 0);
   }
   const union = expected.subtrees.executionTotals["tree-main"].nanoUsd;
   // nenhum dado duplicado: a união já está no cartão do supervisor, então não há total no cabeçalho
