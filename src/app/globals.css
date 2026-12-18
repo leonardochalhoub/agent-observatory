@@ -68,7 +68,7 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 @media (min-width: 900px) {
   .run-cabecalho.card { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "voltar titulo aviso abas" "linha linha linha linha"; align-items: center; gap: 4px 12px; padding: 8px 16px; }
   .run-cabecalho > .ghost { grid-area: voltar; }
-  .run-cabecalho > .cab-titulo { grid-area: titulo; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .run-cabecalho > .cab-titulo { grid-area: titulo; }
   .run-cabecalho > .tabs { grid-area: abas; }
   .run-cabecalho > .cab-linha { grid-area: linha; }
   .run-cabecalho > .aviso-conexao { grid-area: aviso; align-self: start; padding-top: 4px; }
@@ -294,7 +294,8 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 }
 @media (min-width: 1400px) {
   .zonas { display: grid; grid-template-columns: minmax(280px, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
-  .zonas.com-detalhe { grid-template-columns: minmax(280px, 320px) minmax(0, 1fr) 380px; }
+  .zonas.com-detalhe { grid-template-columns: minmax(0, 1fr) 380px; }
+  .zonas.com-detalhe .zona-lista { display: none; }
   .zona-lista { display: block; max-height: calc(100vh - 16px); overflow-y: auto; position: sticky; top: 8px; }
 }
 .detalhe-cab { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--color-border); flex: none; }

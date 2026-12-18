@@ -1,16 +1,17 @@
 import { expect, node, openRun, test } from "./app";
 
-test("TZ-1 a 1440 px a lista tem 280 a 320 px e o detalhe 380 px; o cabeçalho do detalhe fica fixo e só o corpo rola", async ({ browser, start }) => {
+test("TZ-1 a 1440 px a lista tem 280 a 320 px sem o detalhe; com ele a lista some e o detalhe tem 380 px; o cabeçalho do detalhe fica fixo e só o corpo rola", async ({ browser, start }) => {
   const app = await start();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 420 } });
   const page = await ctx.newPage();
   await openRun(page, app, "tree-main");
-  await node(page, "tree-main").click();
   await expect(page.getByTestId("run-list")).toBeVisible();
   const lista = (await page.getByTestId("run-list").boundingBox())!;
-  const detalhe = (await page.getByTestId("detail").boundingBox())!;
   expect(lista.width).toBeGreaterThanOrEqual(280);
   expect(lista.width).toBeLessThanOrEqual(320);
+  await node(page, "tree-main").click();
+  await expect(page.getByTestId("run-list")).toBeHidden();
+  const detalhe = (await page.getByTestId("detail").boundingBox())!;
   expect(Math.round(detalhe.width)).toBe(380);
   const cab = page.getByTestId("detail-cab");
   await expect(cab.locator("h2")).toBeVisible();
