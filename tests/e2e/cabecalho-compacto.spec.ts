@@ -52,14 +52,19 @@ test("K-1: o cabeçalho tem até 120 px; linha 1 com voltar, título e abas; lin
   };
   const linha1 = [await centro(c.getByRole("link", { name: "← Execuções" })), await centro(c.getByTestId("cab-titulo")), await centro(c.getByRole("tablist"))];
   expect(Math.max(...linha1) - Math.min(...linha1)).toBeLessThanOrEqual(12);
-  for (const t of ["cab-projeto", "cab-tempo", "cab-contagem", "cab-total", "aviso-conexao"]) {
+  for (const t of ["cab-projeto", "cab-tempo", "cab-contagem", "cab-total"]) {
     const l = c.getByTestId(t);
     await expect(l, t).toBeVisible();
     const b = await box(l);
     expect(dentro(cb, b), `${t} dentro do cabeçalho`).toBe(true);
     expect(await centro(l), `${t} na linha 2`).toBeGreaterThan(Math.max(...linha1) + 8);
   }
-  await expect(c.getByTestId("aviso-conexao")).toContainText("ao vivo");
+  // F6b ao-vivo-titulo: o estado sobe para a linha do título (linha 1), dentro do cabeçalho
+  const estado = c.getByTestId("aviso-conexao");
+  await expect(estado).toBeVisible();
+  expect(dentro(cb, await box(estado)), "estado dentro do cabeçalho").toBe(true);
+  expect(Math.abs((await centro(estado)) - Math.min(...linha1)), "estado na linha 1").toBeLessThanOrEqual(12);
+  await expect(estado).toContainText("ao vivo");
 });
 
 test("K-2: o topo da caixa do grafo fica em y ≤ 180 e a caixa vai até o fim da janela, com pelo menos 440 px", async ({ page, start }) => {
