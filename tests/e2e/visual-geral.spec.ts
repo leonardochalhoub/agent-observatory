@@ -142,7 +142,8 @@ test("V8: todo controle dos blocos cobertos mostra anel de foco sólido de 2 px 
         };
         return [...document.querySelectorAll(`${b} :is(${sel})`)].filter((e) => (e as HTMLElement).checkVisibility()).map((e) => {
           (e as HTMLElement).focus();
-          const s = getComputedStyle(e);
+          // F6b lista-densa: o anel do título da lista vai na linha inteira (o link se estica sobre ela)
+          const s = getComputedStyle(e.matches('.run-nome') ? e.closest('.run-item') ?? e : e);
           return { id: e.outerHTML.slice(0, 60), st: s.outlineStyle, w: parseFloat(s.outlineWidth), c: s.outlineColor, bg: fundo(e.parentElement) };
         });
       }, [bloco, CONTROLES] as const);
