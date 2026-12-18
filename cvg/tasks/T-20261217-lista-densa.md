@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-18T16:31:39Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:2b40dd15898b5fab940eeabef2f7fee43115c627a7f9e2e265035210bf78a195
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-18T17:25:10Z
+accepted_tier: 1
+accepted_attempt_id: aa6019de-04af-401a-a602-51d18a562870
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2b40dd15898b5fab940eeabef2f7fee43115c627a7f9e2e265035210bf78a195
+acceptance_record_digest: sha256:078a7b3d7f45ba7b1c59fa54495fd8cfec8c282c896cc2c344850465d0758e86
 ---
 
 # "Lista de execuções densa, com a linha toda como alvo único"
