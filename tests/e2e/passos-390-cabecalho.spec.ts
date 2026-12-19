@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
+import { abrirRaiz } from "./grupos";
 
 const at = (s: number) => new Date(Date.UTC(2026, 11, 13, 10, 0, s)).toISOString();
 function prepare(dir: string) {
@@ -33,6 +34,7 @@ async function abre(page: Page, app: any, w: number) {
   });
   await page.goto(app.url(`/?run=${id}`));
   await expect(page.getByRole("table", { name: "Passos da execução" })).toBeVisible();
+  await abrirRaiz(page);
   await page.mouse.move(0, 0);
 }
 

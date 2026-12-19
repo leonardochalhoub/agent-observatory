@@ -211,7 +211,7 @@ const MONEY_RULE: Record<string, string> = Object.fromEntries(
   }).map(([k, name]) => [k, `Equivalente em API (estimativa) de ${name}: tokens × preço vigente na data da chamada`]),
 );
 
-interface Ctx { passos: "total" | "handoff" | null; step: string | null; inTab: boolean; group: boolean; field: string | null; face: "own" | "subtree" | null; node: string | null; column: "own" | "subtree" | null; runTotal: boolean; finopsTotal: boolean }
+interface Ctx { passos: "total" | "handoff" | null; step: string | null; inTab: boolean; group: boolean; rowGroup: boolean; field: string | null; face: "own" | "subtree" | null; node: string | null; column: "own" | "subtree" | null; runTotal: boolean; finopsTotal: boolean }
 const context = (metric: Locator): Promise<Ctx> =>
   metric.evaluate((el) => {
     const up = (s: string) => el.closest(s) ?? el.querySelector(s);
@@ -219,6 +219,8 @@ const context = (metric: Locator): Promise<Ctx> =>
       passos: el.closest('[data-testid="spans-total"]') ? "total" : el.closest('[data-testid="spans-handoff"]') ? "handoff" : null,
       step: el.closest('[data-testid="span"]')?.querySelector('td[data-coluna="tipo"]')?.textContent ?? null,
       group: !!el.closest('[data-testid="node-group"]'),
+      // F7a: linha de grupo dos Passos (a raiz com mais de 10 filhos diretos também): o equivalente é a soma dos modelos de baixo
+      rowGroup: !!el.closest('[data-testid="span"]')?.querySelector(".grupo-btn"),
       // só o painel que a aba Entrada e saída controla
       inTab: !!document.querySelector('[data-testid="detail-tab-io"]')?.getAttribute("aria-controls") &&
         !!el.closest(`[id="${document.querySelector('[data-testid="detail-tab-io"]')!.getAttribute("aria-controls")}"]`),
@@ -239,7 +241,12 @@ function explains(raw: string, ctx: Ctx, { refs, rules }: { refs: Line[]; rules:
   // os Passos listam a árvore inteira: filhos e também quem veio por handoff
   const reach = new Set(scope.runs);
   for (const from of reach) for (const e of expected.edges) if (e.from === from) reach.add(e.to);
-  if (ctx.step) {
+  if (ctx.step && ctx.rowGroup && ctx.field === "usd") {
+    // soma de um grupo: as linhas são de vários agentes, todos da árvore do escopo
+    const runs = [...new Set(refs.map((x) => x.run))];
+    for (const r of runs) expect([...reach], `${label}: passo de outra execução`).toContain(r);
+    scope = { runs, exact: false };
+  } else if (ctx.step) {
     // um passo é de um agente só; modelo e ferramenta são de um registro só dele
     const runs = [...new Set(refs.map((x) => x.run))];
     expect(runs.length, `${label}: passo de mais de um agente`).toBe(1);

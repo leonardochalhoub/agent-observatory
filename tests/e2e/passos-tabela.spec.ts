@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
-import { abrirGrupos, mostrarTudo } from "./grupos";
+import { abrirRaiz, abrirGrupos, mostrarTudo } from "./grupos";
 
 const at = (s: number) => new Date(Date.UTC(2026, 11, 13, 10, 0, s)).toISOString();
 /** Uma execução sintética com 40 ferramentas, para passar do corte de 30. */
@@ -23,6 +23,7 @@ async function abre(page: Page, app: any, w = 1440) {
   await page.setViewportSize({ width: w, height: 900 });
   await page.goto(app.url(`/?run=${app.runId("muitos")}`));
   await expect(page.getByRole("table", { name: "Passos da execução" }).first()).toBeVisible();
+  await abrirRaiz(page);
   await page.mouse.move(0, 0);
 }
 
