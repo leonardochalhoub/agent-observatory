@@ -16,6 +16,11 @@ async function abrir(page: Page, app: App, dados: Record<string, unknown> = {}) 
   await node(page, "solo-main").click();
   await expect(page.getByTestId("detail")).toBeVisible();
 }
+// o painel abre no Resumo (F6e): os testes de contexto abrem a aba antes
+async function abrirContexto(page: Page, app: App, dados: Record<string, unknown> = {}) {
+  await abrir(page, app, dados);
+  await openDetailTab(page, "contexto");
+}
 
 const focoNoNo = (page: Page) =>
   page.evaluate(() => {
@@ -27,10 +32,11 @@ const focoNoNo = (page: Page) =>
 test("L-1 ao abrir, o painel fica na tela, com o foco no título", async ({ page, start }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   await abrir(page, await start(), { contexto: muitos(30, (i) => parte(i, linhas(10))) });
-  await expect(page.getByTestId("detail-parte").first()).toBeVisible();
   const titulo = page.getByTestId("detail").locator("h2");
   await expect(titulo).toBeFocused();
   await expect(titulo).toBeInViewport();
+  await openDetailTab(page, "contexto");
+  await expect(page.getByTestId("detail-parte").first()).toBeVisible();
 });
 
 test("L-2 Esc fecha o painel e devolve o foco ao nó", async ({ page, start }) => {
@@ -42,7 +48,7 @@ test("L-2 Esc fecha o painel e devolve o foco ao nó", async ({ page, start }) =
 });
 
 test("L-3 bloco com mais de 30 linhas mostra as 30 primeiras e ver tudo", async ({ page, start }) => {
-  await abrir(page, await start(), { contexto: [parte(1, linhas(40))] });
+  await abrirContexto(page, await start(), { contexto: [parte(1, linhas(40))] });
   const bloco = page.getByTestId("detail-parte");
   await expect(bloco).toContainText("linha 30");
   await expect(bloco).not.toContainText("linha 31");
@@ -51,13 +57,13 @@ test("L-3 bloco com mais de 30 linhas mostra as 30 primeiras e ver tudo", async 
 });
 
 test("L-4 bloco com 30 linhas não tem ver tudo", async ({ page, start }) => {
-  await abrir(page, await start(), { contexto: [parte(1, linhas(30))] });
+  await abrirContexto(page, await start(), { contexto: [parte(1, linhas(30))] });
   await expect(page.getByTestId("detail-parte")).toContainText("linha 30");
   await expect(page.getByRole("button", { name: "ver tudo" })).toHaveCount(0);
 });
 
 test("L-5 listas de contexto e de passos mostram 30 itens e mais N; bloco longo de passo também corta", async ({ page, start }) => {
-  await abrir(page, await start(), { contexto: muitos(31, (i) => parte(i)), passos: muitos(32, (i) => passo(i, i === 1 ? linhas(31) : undefined)) });
+  await abrirContexto(page, await start(), { contexto: muitos(31, (i) => parte(i)), passos: muitos(32, (i) => passo(i, i === 1 ? linhas(31) : undefined)) });
   await expect(page.getByTestId("detail-parte")).toHaveCount(30);
   await expect(page.getByTestId("detail-partes-mais")).toHaveText("mais 1");
   await page.getByTestId("detail-partes-mais").click();

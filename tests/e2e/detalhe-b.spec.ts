@@ -3,13 +3,14 @@ import { expect, node, openRun, panelOf, test } from "./app";
 
 const nodeFace = (page: import("@playwright/test").Page, ext: string) => page.locator(`.react-flow__node:has([data-testid="node"][data-external-id="${ext}"])`);
 
-test("B-1 clicar num nó abre o detalhe com Contexto em primeiro e Entrada e saída depois", async ({ page, start }) => {
+test("B-1 clicar num nó abre o detalhe com Resumo selecionado, depois Contexto e Entrada e saída", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "solo-main");
   await expect(page.getByTestId("detail")).toHaveCount(0);
   await node(page, "solo-main").click();
   await expect(page.getByTestId("detail")).toBeVisible();
-  await expect(page.getByTestId("detail-tab-contexto")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("detail-tab-resumo")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("detail-tab-contexto")).toHaveAttribute("aria-selected", "false");
   await expect(page.getByTestId("detail-tab-io")).toHaveAttribute("aria-selected", "false");
   await page.getByTestId("detail-tab-io").click();
   const io = await panelOf(page, "detail-tab-io");
@@ -56,6 +57,7 @@ test("B-4 contexto acima de 200 mil traz a marca '>200k' no resumo, e a aba Cont
   await openRun(page, app, "solo-main");
   await node(page, "solo-main").click();
   await expect(page.getByTestId("card-own")).toContainText(">200k");
+  await page.getByTestId("detail-tab-contexto").click();
   const contexto = await panelOf(page, "detail-tab-contexto");
   await expect(contexto).not.toContainText("200k");
 });

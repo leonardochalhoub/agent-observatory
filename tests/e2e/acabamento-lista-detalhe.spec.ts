@@ -32,13 +32,15 @@ test("A-2: com o detalhe aberto em qualquer aba, 'contexto máximo' aparece uma 
   const detalhe = page.getByTestId("detail");
   await expect(detalhe).toBeVisible();
   await expect(page.getByTestId("card-own")).toContainText("contexto máximo:");
-  for (const aba of ["contexto", "io", "decisoes", "tokens"]) {
+  // as métricas ficam só na aba Resumo (F6e): nas outras abas o texto não aparece, e no DOM há um único campo
+  for (const aba of ["resumo", "contexto", "io", "decisoes", "tokens"]) {
     await page.getByTestId(`detail-tab-${aba}`).click();
     await expect(page.getByTestId(`detail-tab-${aba}`)).toHaveAttribute("aria-selected", "true");
     const texto = await detalhe.innerText();
-    expect(texto.match(/contexto máximo/gi) ?? [], `aba ${aba}`).toHaveLength(1);
+    expect(texto.match(/contexto máximo/gi) ?? [], `aba ${aba}`).toHaveLength(aba === "resumo" ? 1 : 0);
     await expect(detalhe.locator('[data-field="contexto"]'), `aba ${aba}`).toHaveCount(1);
   }
+  await page.getByTestId("detail-tab-resumo").click();
   await expect(page.getByTestId("card-own")).toContainText("contexto máximo:");
   await expect(page.getByTestId("card-own").locator('[data-field="contexto"]')).toHaveCount(1);
 });
@@ -53,7 +55,7 @@ test("A-3: sem contexto registrado o painel diz 'não registrado' uma vez só", 
   });
   await openRun(page, app, "solo-main");
   await node(page, "solo-main").click();
-  await page.getByTestId("detail-tab-contexto").click();
+  // o resumo fica na aba Resumo (F6e), aberta por padrão: nela o texto aparece uma vez só
   await expect(page.getByTestId("card-own")).toContainText("contexto máximo: não registrado");
   const texto = await page.getByTestId("detail").innerText();
   expect(texto.match(/contexto máximo/gi) ?? []).toHaveLength(1);
