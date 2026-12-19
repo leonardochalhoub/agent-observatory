@@ -6,7 +6,7 @@ import type { ListedRun } from "@/server/metrics";
 import { Estado } from "./Estado";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
-import { dateTime, SOURCE, STATUS, usd } from "./format";
+import { dataCurta, dateTime, SOURCE, STATUS, usd } from "./format";
 
 export { openable } from "./openable";
 
@@ -16,10 +16,16 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 // forma e texto dizem o mesmo; o ícone é decorativo (aria-hidden)
 const ICONE_STATUS: Record<string, string> = { done: "●", failed: "✕", running: "▶", idle: "○", unknown: "?" };
 const COR_STATUS: Record<string, string> = { failed: "var(--color-expense)", running: "var(--color-income)" };
-const Selo = ({ icone, cor, children }: { icone: string; cor?: string; children: string }) => (
-  <span className="badge" style={cor ? { color: cor } : undefined}>
+// com `num`, na coluna estreita só o número fica à vista (.selo-palavra some); o texto inteiro segue no title e no DOM
+const Selo = ({ icone, cor, num, children }: { icone: string; cor?: string; num?: number; children: string }) => (
+  <span className="badge" style={cor ? { color: cor } : undefined} title={children}>
     <span aria-hidden="true">{icone} </span>
-    {children}
+    {num === undefined ? children : (
+      <>
+        <span>{num}</span>
+        <span className="selo-palavra"> {children.slice(String(num).length + 1)}</span>
+      </>
+    )}
   </span>
 );
 
@@ -45,15 +51,15 @@ export function Runs() {
     <ul className="run-lista">
       {list.map((r) => (
         <li key={r.id} className="run-item" data-testid="run-item" data-run-id={r.id} aria-current={String(r.id) === aberto ? "true" : undefined}>
-          <a className="run-nome" data-testid="run-nome" href={`/?run=${r.id}`}>{r.label}</a>
-          <span className="muted run-projeto" data-testid="run-projeto">{r.repo} · {SOURCE[r.source]}</span>
+          <a className="run-nome" data-testid="run-nome" href={`/?run=${r.id}`} title={r.label}>{r.label}</a>
+          <span className="muted run-projeto" data-testid="run-projeto" title={`${r.repo} · ${SOURCE[r.source]}`}>{r.repo} · {SOURCE[r.source]}</span>
           <span className="run-selos" data-testid="run-selos">
-            {r.workers > 0 && <Selo icone="◆">{plural(r.workers, "worker", "workers")}</Selo>}
-            {r.judges > 0 && <Selo icone="◇">{plural(r.judges, "juiz", "juízes")}</Selo>}
-            {r.over200k > 0 && <Selo icone="▲">{`${r.over200k} acima de 200k`}</Selo>}
+            {r.workers > 0 && <Selo icone="◆" num={r.workers}>{plural(r.workers, "worker", "workers")}</Selo>}
+            {r.judges > 0 && <Selo icone="◇" num={r.judges}>{plural(r.judges, "juiz", "juízes")}</Selo>}
+            {r.over200k > 0 && <Selo icone="▲" num={r.over200k}>{`${r.over200k} acima de 200k`}</Selo>}
             <Selo icone={ICONE_STATUS[r.status] ?? "○"} cor={COR_STATUS[r.status]}>{STATUS[r.status] ?? r.status}</Selo>
           </span>
-          <span className="muted run-data" data-testid="run-data">{dateTime(r.startedAt)}</span>
+          <span className="muted run-data" data-testid="run-data" title={dateTime(r.startedAt)}>{dataCurta(r.startedAt)}</span>
           <span className="run-custo" data-testid="run-custo">
             {r.nanoUsd === null ? usd(null) : <Num text={usd(r.nanoUsd, r.missing)} field="usd" src={{ field: "usd", runs: r.runIds.join(",") }} />}
           </span>
