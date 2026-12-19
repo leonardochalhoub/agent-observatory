@@ -1,4 +1,5 @@
 import { expect, test } from "./app";
+import { abrirGrupos } from "./grupos";
 
 test("julgamento, gate, contexto e decisão aparecem em Passos e no filtro", async ({ page, start }) => {
   const app = await start();
@@ -15,6 +16,7 @@ test("julgamento, gate, contexto e decisão aparecem em Passos e no filtro", asy
   }
   expect(id, "as fixtures têm julgamento").toBeGreaterThan(0);
   await page.goto(app.url(`/?run=${id}`));
+  await abrirGrupos(page);
   const items = page.getByTestId("span");
   await expect(items).toHaveCount(spans.length);
   for (const kind of ["julgamento", "gate", "decisão"]) {

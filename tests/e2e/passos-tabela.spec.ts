@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
+import { abrirGrupos } from "./grupos";
 
 const at = (s: number) => new Date(Date.UTC(2026, 11, 13, 10, 0, s)).toISOString();
 /** Uma execução sintética com 40 ferramentas, para passar do corte de 30. */
@@ -121,6 +122,7 @@ test("PT-5: a 390 cada linha tem 44 px ou mais e a página não estoura; o recuo
     await route.fulfill({ json: { ...data, spans: [passo(1, 0, "agente"), passo(2, 1, "agente"), passo(3, 2, "agente"), passo(4, 3, "agente")] } });
   });
   await abre(page, app, 390);
+  await abrirGrupos(page);
   const r = await page.evaluate(() => {
     const rs = [...document.querySelectorAll("[data-testid=span]")];
     const pl = (e: Element) => parseFloat(getComputedStyle(e.querySelector('td[data-coluna="nome"]')!).paddingLeft);

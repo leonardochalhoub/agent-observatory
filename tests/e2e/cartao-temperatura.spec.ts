@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, node, test } from "./app";
+import { abrirGrupos } from "./grupos";
 
 const CLAUDE_CODE = "o Claude Code não envia temperatura";
 const CODEX = "o config do Codex não tem chave de temperatura, só model_reasoning_effort";
@@ -33,6 +34,7 @@ test("cartão do agente mostra a temperatura da regra e a fonte, no cartão de f
 test("passo de modelo no Detalhe mostra a temperatura e a fonte", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
+  await abrirGrupos(page);
   const call = page.getByTestId("span").filter({ hasText: /^modeloclaude-opus-5/ }).first();
   await call.click();
   const aberto = page.getByTestId("span-detalhe");

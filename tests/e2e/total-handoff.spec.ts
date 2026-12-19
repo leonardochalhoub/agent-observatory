@@ -3,11 +3,13 @@
 // E4 a fonte do total soma o mesmo valor; E5 sem handoff (tree-main) nada é marcado e não há subtotal.
 import { expect, openRun, test } from "./app";
 import type { Page } from "@playwright/test";
+import { abrirGrupos } from "./grupos";
 
 const celula = (t: string) => Number(t.replace(/\./g, ""));
 const num = (t: string) => Number(/([\d.]+) tokens/.exec(t)![1]!.replace(/\./g, ""));
 
 async function linhasDeModelo(page: Page) {
+  await abrirGrupos(page);
   const mais = page.getByText(/^Mais \d+ itens?$/);
   if (await mais.count()) await mais.first().click();
   return page.getByTestId("span").filter({ hasText: /^modelo/ });

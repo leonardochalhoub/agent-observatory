@@ -1,4 +1,5 @@
 import { expect, openRun, panelOf, respostaDeLista, test } from "./app";
+import { abrirGrupos } from "./grupos";
 
 test("o detalhe da execução tem as abas Arquitetura e Linha do tempo; a primeira, com o grafo e os passos no painel", async ({ page, start }) => {
   const app = await start();
@@ -34,6 +35,7 @@ test("agente com uma chamada só não repete no passo o custo do cartão", async
     await route.fulfill({ json: { ...data, spans: [agent(1, 0), call(1, 1), agent(2, 1), call(2, 2), call(3, 1)] } });
   });
   await page.goto(app.url(`/?run=${id}`));
+  await abrirGrupos(page);
   const step = (n: number) => page.getByTestId("span").filter({ hasText: new RegExp(`^modelomodelo ${n}(?!\\d)`) });
   await expect(step(1)).toContainText("US$");
   await expect(step(3)).toContainText("US$");
