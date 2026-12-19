@@ -99,7 +99,7 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
   );
   return (
     <Aviso>
-      Há diferença para o cost-state do Claude Code.
+      Há diferença para o cost-state do Claude Code.{" "}
       <span>
         {over.runs > 0 && (
           <span>

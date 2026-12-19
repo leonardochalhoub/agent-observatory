@@ -42,7 +42,7 @@ test("IE-2: KPI de valor 0 aparece em muted e com explicação (visível ou no t
     expect(r[k].cor, `${k} em muted`).toBe(r.muted);
     expect(r[k].title.length > 15 || r[k].texto.length > 60, `${k} com explicação`).toBe(true);
   }
-  expect(r.linhas.title + r.linhas.texto).toContain("nada novo desde a última");
+  expect((r.linhas.title + r.linhas.texto).toLowerCase()).toContain("nada novo desde a última");
   expect(r.arquivos.cor, "arquivos (12) fica em ink").toBe(r.ink);
 });
 

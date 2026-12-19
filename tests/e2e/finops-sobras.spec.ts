@@ -31,10 +31,12 @@ for (const largura of [1440, 390]) {
       const card = document.querySelector(`[data-testid="${id}"]`)!;
       const c = card.getBoundingClientRect();
       const numero = (card.querySelector(".big") ?? card.querySelector("[data-field='total'] dd, [data-field='calls'] dd, [data-field='agents'] dd"))!.getBoundingClientRect();
-      return { top: c.top, bottom: c.bottom, altura: c.height, numeroTopo: numero.top - c.top };
+      const titulo = card.querySelector('h3')!.getBoundingClientRect();
+      return { top: c.top, bottom: c.bottom, altura: c.height, numeroTopo: numero.top - c.top, vaoTitulo: numero.top - titulo.bottom };
     }), ids);
     const folga = (a: number, b: number) => Math.abs(a - b);
-    for (const k of m) expect(folga(k.numeroTopo, m[0]!.numeroTopo), "número na mesma linha dentro do cartão").toBeLessThanOrEqual(1);
+    // F6g: a 1440 são cinco colunas e o título longo do 1º cartão pode quebrar em 2 linhas; então o que se alinha é o vão entre o título e o número
+    for (const k of m) expect(largura === 1440 ? folga(k.vaoTitulo, m[0]!.vaoTitulo) : folga(k.numeroTopo, m[0]!.numeroTopo), "número na mesma linha dentro do cartão").toBeLessThanOrEqual(1);
     if (largura === 1440) {
       // F6f: cada cartão tem a própria altura (align-items: start); só o topo é o mesmo
       for (const k of m) expect(folga(k.top, m[0]!.top), "mesmo topo").toBeLessThanOrEqual(1);
