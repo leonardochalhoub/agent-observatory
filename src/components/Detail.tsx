@@ -15,6 +15,7 @@ import { Num } from "./Provenance";
 export type Abrir = (agente: string, voltar: HTMLElement) => void;
 
 const ABAS = [
+  { id: "resumo", label: "Resumo" },
   { id: "contexto", label: "Contexto" },
   { id: "io", label: "Entrada e saída" },
   { id: "decisoes", label: "Decisões" },
@@ -272,7 +273,7 @@ function Grupo({ run, chave, vez, onClose, abrirFilho }: { run: string; chave: s
 
 /** Painel de um agente: contexto (com o máximo), histórico de entrada e saída, decisões e tokens. Só o banco local; nada sai da máquina. `voltar` (grupo) volta à lista. */
 function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; agente: string; vez: number; onClose: () => void; voltar?: () => void }) {
-  const [aba, setAba] = useState<Aba>("contexto");
+  const [aba, setAba] = useState<Aba>("resumo");
   const detail = useJson<AgentDetail & { decisoes: Decisao[] } & TokensDoAgente>(`/api/runs/${run}/agentes/${agente}`);
   const tree = useJson<ReturnType<typeof runTree>>(`/api/runs/${run}/tree`);
   const node = tree?.nodes.find((n) => String(n.id) === agente);
@@ -314,9 +315,6 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
         </>
       }
     >
-        {node && tree && (
-          <AgentCard node={node} subtreeRunning={tree.nodes.some((n) => n.status === "running" && node.subtreeRuns.includes(n.id))} inferida={tree.edges.some((e) => e.inferred && e.to === node.id)} />
-        )}
         <div>
           <div role="tablist" aria-label="Abas do detalhe" onKeyDown={teclas}>
             {ABAS.map((t) => (
@@ -336,6 +334,14 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
             ))}
           </div>
         </div>
+        {panel(
+          "resumo",
+          node && tree ? (
+            <AgentCard node={node} subtreeRunning={tree.nodes.some((n) => n.status === "running" && node.subtreeRuns.includes(n.id))} inferida={tree.edges.some((e) => e.inferred && e.to === node.id)} />
+          ) : (
+            <Estado tipo="carregando" />
+          ),
+        )}
         {!detail ? (
           <Estado tipo="carregando" />
         ) : (
