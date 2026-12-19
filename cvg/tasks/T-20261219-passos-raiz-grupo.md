@@ -78,7 +78,7 @@ Testes antigos contraditos, migrados no próprio spec antes do bind (nenhuma ass
 
 ## Bordas
 
-- entrada: raiz sem filho, com 10 e com 11 filhos diretos (RG-4 e RG-1)
+- entrada: raiz com 10 e com 11 filhos diretos (tests/e2e/passos-raiz-grupo.spec.ts, RG-4 e RG-1)
 - legado: n/a — sem dado persistido
 - colisao: n/a — sem nomes nem chaves
 - tempo: n/a — sem data nem relógio
