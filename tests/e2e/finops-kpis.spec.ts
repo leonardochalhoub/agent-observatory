@@ -68,7 +68,7 @@ test("K-3: sem execução no recorte o cartão de custo diz isso, o de tokens n�
   await expect(page.getByTestId("kpi-agentes")).toBeVisible();
 });
 
-test("K-4: os avisos ficam num cartão com ⚠ e o texto longo (cost-state) recolhido; sem aviso, o cartão não existe", async ({ page, start }) => {
+test("K-4: os avisos ficam num cartão com ⚠ e o texto do cost-state à vista; sem aviso, o cartão não existe", async ({ page, start }) => {
   const app = await start();
   await comAvisos(page);
   await openFinops(page, app);
@@ -79,12 +79,9 @@ test("K-4: os avisos ficam num cartão com ⚠ e o texto longo (cost-state) reco
   await expect(cartao.locator("[data-aviso-icone]").first()).toHaveText("⚠");
   const avisos = cartao.locator("ul.quality");
   await expect(avisos).toContainText("2 chamadas sem registro de tokens nos arquivos locais: não entram no equivalente.");
-  const detalhe = cartao.locator("details").filter({ hasText: "cost-state" }).first();
-  await expect(detalhe).toHaveCount(1);
-  await expect(detalhe).not.toHaveAttribute("open", "");
-  await expect(detalhe.getByText("acima do cost-state")).toBeHidden();
-  await detalhe.locator("summary").click();
-  await expect(detalhe.getByText("acima do cost-state")).toBeVisible();
+  // F6f: o detalhe é o próprio texto do aviso, sem recolher
+  await expect(cartao.locator("details")).toHaveCount(0);
+  await expect(cartao.getByText("acima do cost-state")).toBeVisible();
   await page.getByRole("button", { name: "ver a fonte" }).click();
   await expect(page.getByTestId("cost-state-row")).toContainText("sem chamada local");
   await page.unrouteAll();

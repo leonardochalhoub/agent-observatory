@@ -16,6 +16,8 @@ type Query = { period: PeriodKey; from?: string; to?: string; project?: string }
 /** Uma carga inteira: a resposta de /api/finops, o pedido que a gerou e a hora. Sem `data`, a carga falhou. */
 type Snapshot = { query: Query; data?: Result; at?: string };
 const TIMEOUT_MS = 10_000;
+// espera depois da última mudança de filtro, antes de pedir a busca de novo
+const DEBOUNCE_MS = 300;
 const usdTick = (v: number) => `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // tokens no formato compacto pt-BR: 500 mi, 1,5 bi
 const compactTick = (v: number) => v.toLocaleString("pt-BR", { notation: "compact" });
@@ -98,8 +100,7 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
   return (
     <Aviso>
       Há diferença para o cost-state do Claude Code.
-      <details>
-        <summary>Detalhe</summary>
+      <span>
         {over.runs > 0 && (
           <span>
             O cost-state do Claude Code registra {signed(over.usd)} ({int(over.tokens)} tokens) a mais em {over.runs} {over.runs === 1 ? "execução" : "execuções"}, sem registro nos arquivos locais. O total acima conta só o que tem fonte.{" "}
@@ -115,7 +116,7 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
             Em {above.runs} {above.runs === 1 ? "execução encerrada" : "execuções encerradas"} o painel está acima do cost-state do Claude Code ({signed(above.usd)}).{" "}
           </span>
         )}
-      </details>
+      </span>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         ver a fonte
       </button>
@@ -261,26 +262,37 @@ export function Finops() {
   const [query, setQuery] = useState<Query>({ period: "mes" });
   const [range, setRange] = useState({ from: "", to: "" });
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  // a 1ª carga e o "Tentar de novo" saem na hora; mudança de filtro espera DEBOUNCE_MS
+  const primeira = useRef(true);
+  const agora = useRef(false);
   useEffect(() => {
+    const espera = primeira.current || agora.current ? 0 : DEBOUNCE_MS;
+    primeira.current = false;
+    agora.current = false;
     const request = new AbortController();
     const limit = setTimeout(() => request.abort(), TIMEOUT_MS);
     let dropped = false;
+    let pending: ReturnType<typeof setTimeout> | undefined;
     const get = async (url: string) => {
       const r = await fetch(url, { signal: request.signal });
       if (!r.ok) throw new Error(String(r.status));
       return r.json();
     };
-    get(`/api/finops?${new URLSearchParams(query)}`)
-      .then((data) => {
-        if (dropped) return;
-        setSnapshot({ query, data, at: new Date().toISOString() });
-      })
-      .catch(() => {
-        if (!dropped) setSnapshot({ query });
-      })
-      .finally(() => clearTimeout(limit));
+    const busca = () =>
+      get(`/api/finops?${new URLSearchParams(query)}`)
+        .then((data) => {
+          if (dropped) return;
+          setSnapshot({ query, data, at: new Date().toISOString() });
+        })
+        .catch(() => {
+          if (!dropped) setSnapshot({ query });
+        })
+        .finally(() => clearTimeout(limit));
+    if (espera) pending = setTimeout(busca, espera);
+    else busca();
     return () => {
       dropped = true;
+      clearTimeout(pending);
       clearTimeout(limit);
       request.abort();
     };
@@ -288,7 +300,10 @@ export function Finops() {
   const current = snapshot?.query === query ? snapshot : null;
   const data = current?.data;
   const { period, project = "", ...dates } = query;
-  const reload = () => setQuery({ ...query });
+  const reload = () => {
+    agora.current = true;
+    setQuery({ ...query });
+  };
   // o escolhido continua na lista mesmo que ela não o traga (ou não tenha chegado)
   const projects = [...new Set([...(snapshot?.data?.projects ?? []), project])].filter((p): p is string => !!p).sort();
   const apply = (next: PeriodKey, interval?: { from: string; to: string }) => setQuery({ period: next, ...interval, ...(project ? { project } : {}) });
@@ -350,10 +365,10 @@ export function Finops() {
         </div>
         <div className="campos">
           <label>
-            De <input type="date" data-testid="period-from" value={range.from} onChange={(e) => custom({ ...range, from: e.target.value })} />
+            De (dd/mm/aaaa) <input type="date" lang="pt-BR" data-testid="period-from" value={range.from} onChange={(e) => custom({ ...range, from: e.target.value })} />
           </label>
           <label>
-            Até <input type="date" data-testid="period-to" value={range.to} onChange={(e) => custom({ ...range, to: e.target.value })} />
+            Até (dd/mm/aaaa) <input type="date" lang="pt-BR" data-testid="period-to" value={range.to} onChange={(e) => custom({ ...range, to: e.target.value })} />
           </label>
           <label>
             Projeto{" "}
@@ -367,9 +382,6 @@ export function Finops() {
             </select>
           </label>
         </div>
-        <button data-testid="finops-refresh" onClick={reload}>
-          Atualizar
-        </button>
       </section>
       {!range.from !== !range.to && <p role="status">Intervalo não aplicado: falta a data {range.from ? "final (Até)" : "inicial (De)"}.</p>}
       {!current && <Estado tipo="carregando" />}

@@ -18,7 +18,7 @@ test("F-1: os filtros ficam num cartão com borda, raio de 8 px e margem interna
   const { page, context } = await abrir(browser, app, 1440, "light");
   const cartao = page.getByTestId("finops-filtros");
   await expect(cartao).toBeVisible();
-  for (const id of ["period-dia", "period-semana", "period-mes", "period-6meses", "period-from", "period-to", "finops-project", "finops-refresh"]) {
+  for (const id of ["period-dia", "period-semana", "period-mes", "period-6meses", "period-from", "period-to", "finops-project"]) {
     await expect(cartao.getByTestId(id), id).toBeVisible();
   }
   const s = await cartao.evaluate((e) => { const c = getComputedStyle(e); return { borda: parseFloat(c.borderTopWidth), raio: parseFloat(c.borderTopLeftRadius), pad: parseFloat(c.paddingLeft), pad2: parseFloat(c.paddingTop) }; });
@@ -64,7 +64,7 @@ test("F-3: De, Até e Projeto na mesma linha a 1440 px; a 390 px De e Até numa 
       expect(projeto.width, "Projeto inteiro").toBeGreaterThanOrEqual(from.width);
     }
     const cartao = await box(page, "finops-filtros");
-    for (const b of [from, to, projeto, await box(page, "finops-refresh")]) {
+    for (const b of [from, to, projeto]) {
       expect(b.x).toBeGreaterThanOrEqual(cartao.x - 0.5);
       expect(b.x + b.width).toBeLessThanOrEqual(cartao.x + cartao.width + 0.5);
     }

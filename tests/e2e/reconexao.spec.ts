@@ -16,7 +16,14 @@ const projectOf = (route: Route) => new URL(route.request().url()).searchParams.
 const select = (page: Page) => page.getByTestId("finops-project");
 const dialogOf = (page: Page) => page.getByTestId("provenance");
 const totalUsd = (page: Page) => page.getByTestId("finops-total").locator("[data-metric]");
-const refresh = (page: Page) => page.getByTestId("finops-refresh");
+// F6f: sem botão Atualizar; pedir de novo é trocar de período e voltar no mesmo instante (um pedido só, depois da espera)
+const refresh = (page: Page) =>
+  page.evaluate(async () => {
+    for (const id of ["period-semana", "period-mes"]) {
+      (document.querySelector(`[data-testid="${id}"]`) as HTMLElement).click();
+      await new Promise((r) => setTimeout(r, 0)); // o React refaz a tela entre os cliques (senão o 2º vê o período antigo e some)
+    }
+  });
 const retry = (page: Page) => page.getByTestId("finops-retry");
 const loadedAt = (page: Page) => page.getByTestId("loaded-at");
 
@@ -26,7 +33,7 @@ function gate() {
   return { held, release: () => release() };
 }
 
-test("S1 S2 a FinOps não se atualiza sozinha; Atualizar traz o dado novo e a hora nova", async ({ page, start }) => {
+test("S1 S2 a FinOps não se atualiza sozinha; recarregar (período e volta) traz o dado novo e a hora nova", async ({ page, start }) => {
   const app = await start();
   const asked: string[] = [];
   page.on("request", (r) => {
@@ -45,12 +52,12 @@ test("S1 S2 a FinOps não se atualiza sozinha; Atualizar traz o dado novo e a ho
   expect(asked).not.toContain("/api/stream");
   await expect(callsOf(page).first()).toHaveText(String(before));
   await expect(loadedAt(page)).toHaveText(at);
-  await refresh(page).click();
+  await refresh(page);
   await expect(callsOf(page).first()).toHaveText(String(before + 1));
   await expect(loadedAt(page)).not.toHaveText(at);
 });
 
-test("S3 F4 Atualizar pendente esconde os números e fecha a fonte", async ({ page, start }) => {
+test("S3 F4 recarga pendente esconde os números e fecha a fonte", async ({ page, start }) => {
   const app = await start();
   await openFinops(page, app);
   await totalUsd(page).click();
@@ -60,7 +67,7 @@ test("S3 F4 Atualizar pendente esconde os números e fecha a fonte", async ({ pa
     await slow.held;
     await route.continue().catch(() => {});
   });
-  await refresh(page).click();
+  await refresh(page);
   await expect(dialogOf(page)).toHaveCount(0);
   await expect(page.locator("[data-metric]")).toHaveCount(0);
   await expect(loadedAt(page)).toHaveCount(0);
@@ -79,7 +86,7 @@ test("S4 falha mostra erro sem número, não repete sozinha, e Tentar de novo re
     asked++;
     return down ? route.fulfill({ status: 503, body: "" }) : route.continue();
   });
-  await refresh(page).click();
+  await refresh(page);
   await expect(retry(page)).toBeVisible();
   await expect(page.locator("[data-metric]")).toHaveCount(0);
   await expect(loadedAt(page)).toHaveCount(0);
@@ -161,11 +168,11 @@ test("F2 o projeto escolhido continua selecionado quando a lista não o traz ou 
   await select(page).selectOption("f-sup");
   await expect(callsOf(page).first()).toBeVisible();
   mode = "empty";
-  await refresh(page).click();
+  await refresh(page);
   await expect(callsOf(page).first()).toBeVisible();
   await expect(select(page)).toHaveValue("f-sup");
   mode = "down";
-  await refresh(page).click();
+  await refresh(page);
   await expect(retry(page)).toBeVisible(); // o /api/finops que falha é falha da carga inteira
   await expect(page.locator("[data-metric]")).toHaveCount(0);
   await expect(select(page)).toHaveValue("f-sup");
