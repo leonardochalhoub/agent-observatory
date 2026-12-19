@@ -29,6 +29,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-19T03:43:33Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2fd538d0901d235833acdd3e325acedc31a25a3c12aeaa8bd288752c0b8bd166
 ---
 
 # "O item da lista de execuções cabe em ≤ 72 px, sem texto quebrado em coluna estreita"
