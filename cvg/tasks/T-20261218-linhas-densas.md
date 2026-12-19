@@ -30,6 +30,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-19T00:44:43Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9486501e0f5f2cb8b7a7641ade72a85ad08e39b926bca080c0a1ee22b4c0edc3
 ---
 
 # "As linhas da Tabela são baixas e legíveis: nome largo em 2 linhas, o resto numa linha, datas curtas"
