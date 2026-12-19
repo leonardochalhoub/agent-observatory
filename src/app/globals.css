@@ -345,3 +345,8 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .grupo-texto { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grupo-hora, .grupo-custo { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .grupo-custo { text-align: right; }
+/* abas do detalhe: uma linha só, estilo sublinhado, fixas no topo do corpo que rola; a rolagem é na horizontal se faltar espaço */
+.abas-detalhe { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: nowrap; gap: 0; overflow-x: auto; scroll-snap-type: x proximity; background: var(--color-subtle); border-bottom: 1px solid var(--color-border); margin: 0 -16px; padding: 0 16px; }
+.abas-detalhe [role="tab"] { flex: none; scroll-snap-align: start; white-space: nowrap; font-size: 13px; padding: 8px 10px; min-height: 32px; background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--color-muted); box-shadow: none; }
+.abas-detalhe [role="tab"][aria-selected="true"] { background: transparent; color: var(--color-ink); border-bottom-color: var(--color-ink); box-shadow: none; }
+@media (max-width: 899px) { .abas-detalhe [role="tab"] { min-height: 44px; } }

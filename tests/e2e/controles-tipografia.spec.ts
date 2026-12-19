@@ -4,8 +4,9 @@ import { expect, test } from "./app";
 import { cada, razao, token } from "./telas";
 
 // controle "em repouso": input, select e botão secundário (fora o número de proveniência, o ghost "Voltar", o rótulo do cabeçalho da Tabela, checkbox e o item selecionado)
-const REPOUSO = 'button:not(.num):not(.ghost):not(thead th button):not([aria-pressed="true"]):not([aria-selected="true"]), select, input:not([type="checkbox"]):not([type="radio"])';
-const SELECIONADO = 'button[aria-pressed="true"], button[aria-selected="true"]';
+const REPOUSO = 'button:not(.num):not(.ghost):not(thead th button):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-testid^="detail-tab-"]), select, input:not([type="checkbox"]):not([type="radio"])';
+// F6g: as abas do detalhe (detail-tab-*) deixam o fundo ink e usam o sublinhado
+const SELECIONADO = 'button[aria-pressed="true"], button[aria-selected="true"]:not([data-testid^="detail-tab-"])';
 const visivel = `(e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }`;
 
 test("CT-1: input, select e botão secundário têm fundo --color-subtle e borda de contraste ≥ 3:1, nas 7 telas, dois tamanhos e dois temas", async ({ browser, start }) => {
