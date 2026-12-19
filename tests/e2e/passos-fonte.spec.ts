@@ -34,7 +34,7 @@ const step = (page: Page, text: string | RegExp) => page.getByTestId("span").fil
 
 test("P1 os tokens de uma chamada apontam a linha dela", async ({ page, start }) => {
   const app = await solo(page, start);
-  const num = step(page, "13.220 tokens").locator('[data-metric][data-field="total"]');
+  const num = step(page, "13.220").locator('[data-metric][data-field="total"]');
   await expect(num).toHaveText("13.220");
   const { refs } = await sources(page, app.dir, num);
   expect(refs.map((r) => r.line)).toEqual([7]);
@@ -42,14 +42,14 @@ test("P1 os tokens de uma chamada apontam a linha dela", async ({ page, start })
 
 test("P2 o equivalente de uma chamada aponta a mesma linha", async ({ page, start }) => {
   const app = await solo(page, start);
-  const num = step(page, "13.220 tokens").locator('[data-metric][data-field="usd"]');
+  const num = step(page, "13.220").locator('[data-metric][data-field="usd"]');
   await expect(num).toHaveText(/^≈ US\$ (<)?\d/);
   const { refs, rule } = await sources(page, app.dir, num);
   expect(refs.map((r) => r.line)).toEqual([7]);
   expect(rule).toContain("Regra: Equivalente em API (estimativa)");
 });
 
-for (const [caso, kind] of [["P3 a duração inferida da chamada aponta o evento anterior e a chamada", "modelo:"], ["P4 a duração da ferramenta aponta a chamada e o resultado", "ferramenta:"]] as const)
+for (const [caso, kind] of [["P3 a duração inferida da chamada aponta o evento anterior e a chamada", /^modelo/], ["P4 a duração da ferramenta aponta a chamada e o resultado", /^ferramenta/]] as const)
   test(caso, async ({ page, start }) => {
     const app = await solo(page, start);
     const num = step(page, kind).locator('[data-metric][data-field="duracao"]');
@@ -61,7 +61,7 @@ for (const [caso, kind] of [["P3 a duração inferida da chamada aponta o evento
 
 test("P5 a duração do agente aponta o primeiro e o último registro dele", async ({ page, start }) => {
   const app = await solo(page, start);
-  const num = step(page, "agente:").locator('[data-metric][data-field="duracao"]');
+  const num = step(page, /^agente/).locator('[data-metric][data-field="duracao"]');
   await expect(num).toHaveText("1 min 55 s");
   const { refs } = await sources(page, app.dir, num);
   const at = refs.map((r) => r.at);
@@ -86,8 +86,8 @@ test("P7 sem preço não há número para clicar", async ({ page, start }) => {
     await route.fulfill({ json: data });
   });
   await openRun(page, app, "solo-main");
-  await expect(step(page, "modelo:")).toContainText("equivalente não registrado");
-  await expect(step(page, "modelo:").locator('[data-field="usd"]')).toHaveCount(0);
+  await expect(step(page, /^modelo/)).toContainText("equivalente não registrado");
+  await expect(step(page, /^modelo/).locator('[data-field="usd"]')).toHaveCount(0);
 });
 
 test("P8 pedido de fonte malformado é recusado", async ({ start }) => {
@@ -118,7 +118,7 @@ test("P9 com handoff, a fonte do total traz só as execuções somadas nele", as
 test("P10 chamada repetida: a duração do passo aponta a linha do horário da chamada", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "dup-main");
-  const num = step(page, "modelo:").locator('[data-metric][data-field="duracao"]');
+  const num = step(page, /^modelo/).locator('[data-metric][data-field="duracao"]');
   const text = await num.innerText();
   const { refs } = await sources(page, app.dir, num);
   expect(refs).toHaveLength(2);

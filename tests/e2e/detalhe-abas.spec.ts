@@ -20,7 +20,7 @@ test("o passo de julgamento não repete veredito nem temperatura do cartão do j
     await route.fulfill({ json: data });
   });
   await page.goto(app.url(`/?run=${id}`));
-  await expect(page.getByTestId("span").filter({ hasText: /^julgamento:/ }).last()).toHaveText("julgamento: tipo sintético");
+  await expect(page.getByTestId("span").filter({ hasText: /^julgamento/ }).last().locator('td[data-coluna="nome"]')).toHaveText("tipo sintético");
 });
 
 test("agente com uma chamada só não repete no passo o custo do cartão", async ({ page, start }) => {
@@ -34,10 +34,10 @@ test("agente com uma chamada só não repete no passo o custo do cartão", async
     await route.fulfill({ json: { ...data, spans: [agent(1, 0), call(1, 1), agent(2, 1), call(2, 2), call(3, 1)] } });
   });
   await page.goto(app.url(`/?run=${id}`));
-  const step = (n: number) => page.getByTestId("span").filter({ hasText: `modelo: modelo ${n} ` });
+  const step = (n: number) => page.getByTestId("span").filter({ hasText: new RegExp(`^modelomodelo ${n}(?!\\d)`) });
   await expect(step(1)).toContainText("US$");
   await expect(step(3)).toContainText("US$");
-  await expect(step(2)).toContainText("10 tokens");
+  await expect(step(2).locator('td[data-coluna="tokens"]')).toHaveText("10");
   await expect(step(2)).not.toContainText(/US\$|custo/);
 });
 

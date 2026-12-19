@@ -21,12 +21,12 @@ test("julgamento, gate, contexto e decisão aparecem em Passos e no filtro", asy
     const expected = spans.filter((s) => s.kind === kind).length;
     expect(expected, kind).toBeGreaterThan(0);
     await page.getByLabel("Tipo de passo").selectOption(kind);
-    const own = items.filter({ hasText: new RegExp(`^${kind}:`) });
+    const own = items.filter({ hasText: new RegExp(`^${kind}`) });
     await expect(own).toHaveCount(expected);
     await expect(own.first()).not.toContainText("duração");
     await expect(own.first()).not.toContainText("status");
   }
   await page.getByLabel("Tipo de passo").selectOption("julgamento");
-  await expect(items.filter({ hasText: /^julgamento:/ }).first()).not.toContainText(/veredito|temperatura/);
+  await expect(items.filter({ hasText: /^julgamento/ }).first()).not.toContainText(/veredito|temperatura/);
   await expect(page.getByLabel("Tipo de passo").locator("option[value=contexto]")).toHaveCount(1);
 });

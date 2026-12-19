@@ -4,22 +4,23 @@
 import { expect, openRun, test } from "./app";
 import type { Page } from "@playwright/test";
 
+const celula = (t: string) => Number(t.replace(/\./g, ""));
 const num = (t: string) => Number(/([\d.]+) tokens/.exec(t)![1]!.replace(/\./g, ""));
 
 async function linhasDeModelo(page: Page) {
   const mais = page.getByText(/^Mais \d+ itens?$/);
   if (await mais.count()) await mais.first().click();
-  return page.getByTestId("span").filter({ hasText: "modelo:" });
+  return page.getByTestId("span").filter({ hasText: /^modelo/ });
 }
 
 test("E1 o total das chamadas é a soma de todas as linhas de modelo que a lista mostra", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "tree-bot-a");
   const linhas = await linhasDeModelo(page);
-  const textos = await linhas.allInnerTexts();
+  const textos = await linhas.locator('td[data-coluna="tokens"]').allInnerTexts();
   expect(textos.length).toBeGreaterThan(1);
   const total = num(await page.getByTestId("spans-total").innerText());
-  expect(total).toBe(textos.map(num).reduce((a, b) => a + b, 0));
+  expect(total).toBe(textos.map(celula).reduce((a, b) => a + b, 0));
 });
 
 test("E2 a chamada recebida por handoff aparece marcada", async ({ page, start }) => {
@@ -36,9 +37,9 @@ test("E3 o subtotal de handoff é a soma só das linhas marcadas", async ({ page
   const app = await start();
   await openRun(page, app, "tree-bot-a");
   const linhas = await linhasDeModelo(page);
-  const marcadas = await linhas.and(page.locator('[data-handoff="true"]')).allInnerTexts();
+  const marcadas = await linhas.and(page.locator('[data-handoff="true"]')).locator('td[data-coluna="tokens"]').allInnerTexts();
   const sub = num(await page.getByTestId("spans-handoff").innerText());
-  expect(sub).toBe(marcadas.map(num).reduce((a, b) => a + b, 0));
+  expect(sub).toBe(marcadas.map(celula).reduce((a, b) => a + b, 0));
   expect(sub).toBeLessThan(num(await page.getByTestId("spans-total").innerText()));
 });
 
