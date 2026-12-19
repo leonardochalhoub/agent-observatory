@@ -379,7 +379,7 @@ export function Finops() {
           <p className="muted" data-testid="loaded-at">dados de {dateTime(current?.at ?? null)}</p>
           <p data-testid="period-label">{data.range.label}</p>
           {since && <p data-testid="data-since">dados desde {since}</p>}
-          {/* os quatro indicadores em cartões; a duração fica abaixo deles, fora dos cartões */}
+          {/* os cinco indicadores em cartões: o título é o único rótulo; cada cartão tem a própria altura */}
           <section className="kpis" data-testid="finops-kpis" aria-label="Indicadores">
             <article className="card kpi" data-testid="kpi-custo">
               <h3>Equivalente em API (estimativa)</h3>
@@ -405,35 +405,24 @@ export function Finops() {
             )}
             <article className="card kpi" data-testid="kpi-chamadas">
               <h3>Chamadas</h3>
-              <dl className="fields">
-                <div data-field="calls">
-                  <dt>{LABELS.calls}</dt>
-                  <dd>
-                    <Num text={value(data.total, "calls")} src={src({ field: "calls" })} />
-                  </dd>
-                </div>
-              </dl>
+              <p className="big" data-field="calls">
+                <Num text={value(data.total, "calls")} src={src({ field: "calls" })} />
+              </p>
             </article>
             <article className="card kpi" data-testid="kpi-agentes">
               <h3>Agentes</h3>
-              <dl className="fields">
-                <div data-field="agents">
-                  <dt>{LABELS.agents}</dt>
-                  <dd>
-                    <Num text={value(data.total, "agents")} src={src({ field: "agents" })} />
-                  </dd>
-                </div>
-              </dl>
+              <p className="big" data-field="agents">
+                <Num text={value(data.total, "agents")} src={src({ field: "agents" })} />
+              </p>
+            </article>
+            <article className="card kpi" data-testid="kpi-parede">
+              <h3>Tempo de parede</h3>
+              <p className="big" data-field="duracao">
+                <Num text={value(data.total, "duracao")} src={src({ field: "duracao" })} />
+              </p>
+              <p className="muted">Soma das execuções; as em paralelo contam cada uma.</p>
             </article>
           </section>
-          <dl className="fields wide">
-            <div data-field="duracao">
-              <dt>Tempo de parede somado (execuções em paralelo contam cada uma)</dt>
-              <dd>
-                <Num text={value(data.total, "duracao")} src={src({ field: "duracao" })} />
-              </dd>
-            </div>
-          </dl>
           {/* qualidade do dado: avisos sem número solto; as linhas ignoradas estão em /ingestao. Sem aviso, o cartão não existe */}
           {aviso && (
             <section className="card avisos" data-testid="finops-avisos">

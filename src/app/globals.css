@@ -251,15 +251,15 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .detail { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: 70vh; border-left: 0; border-top: 2px solid var(--accent); }
 }
 .quality { margin: 4px 0; }
-/* FinOps em cartões: quatro KPIs numa grade (uma coluna a 900 px ou menos); o número grande é o do cartão, tabular */
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 8px 0; }
+/* FinOps em cartões: cinco KPIs numa grade que quebra conforme a largura (uma coluna a 900 px ou menos); cada cartão tem a própria altura (`start`); o número grande é o do cartão, tabular */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin: 8px 0; align-items: start; }
 .kpi { min-width: 0; }
 .kpi .big, .kpi [data-field='total'] dd, .kpi [data-field='calls'] dd, .kpi [data-field='agents'] dd { font-size: 28px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 /* só os campos de tokens são menores; total, chamadas e agentes ficam com o número grande acima (mesma especificidade: não pode haver `.kpi .fields dd`) */
 .kpi [data-field='input'] dd, .kpi [data-field='output'] dd, .kpi [data-field='cache_write'] dd, .kpi [data-field='cache_read'] dd { font-size: 14px; }
 /* número enorme não estoura o cartão: o item da grade e o número podem encolher e quebrar em qualquer caractere; sem `overflow: hidden` (esconderia dado) */
 .kpis > * { min-width: 0; }
-.kpi dd, .kpi button.num { min-width: 0; overflow-wrap: anywhere; }
+.kpi dd, .kpi button.num, .kpi .big { min-width: 0; overflow-wrap: anywhere; }
 /* Ingestão em cartões: o número é o grande; a data da última leitura, menor; os cartões ocupam a linha sem o respiro de `.card + .card` */
 [data-testid="ingest-kpis"] > .card { margin-top: 0; }
 [data-testid="ingest-kpis"] dd { margin: 0; font-size: 28px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
@@ -328,6 +328,7 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .selo-warn { color: var(--color-warn); }
 .kpis > .card { margin-top: 0; }
 .kpi p.big { margin: 20px 0 0; }
+.kpi p.muted { margin: 8px 0 0; }
 .kpi dt { line-height: 16px; }
 .kpi .fields > div { padding: 0; }
 /* linhas do grupo: lista alinhada à esquerda, sem fundo de botão em repouso; hover com fundo e foco com o anel global de 2 px */
