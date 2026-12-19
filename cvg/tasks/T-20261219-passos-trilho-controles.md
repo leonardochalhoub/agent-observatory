@@ -83,7 +83,7 @@ Controles:
 Critérios f), h) e i) do Designer:
 - f) A barra tem altura computada de 4 px, largura proporcional (teste com 3 durações conhecidas) e aria-hidden="true".
 - h) "Mostrar mais" soma exatamente 30 (ou o restante), e o contador reflete o total real.
-- i) Com "Só erros" ativo, aparecem só linhas com erro e o contador fica coerente. Sem nenhuma, aparece "Nenhum passo com erro".
+- i) Com "Só erros" ativo, aparecem só linhas com erro e o contador fica coerente. Sem nenhuma, aparece Nenhum passo com erro.
 Nenhum trilho nem traço fica fora da coluna Duração. A altura computada da barra de controles é 36 px (±1).
 
 ## Behavior
