@@ -29,12 +29,13 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-19T11:14:09Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
+signed_off_sig: hmac-sha256-v3:705d1b9b:8bc3267a742a11c276449aea243c9a219852aaee386d2b697861b54f3f564ad7
 ---
 
 # "Abas do detalhe numa linha, com sublinhado e fixas"
