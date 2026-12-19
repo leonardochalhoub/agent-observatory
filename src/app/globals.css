@@ -311,7 +311,10 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .zona-detalhe [data-testid="grupo-lista"] li + li, .zona-detalhe details ul li + li { margin-top: 4px; }
 .tabela-rolagem { overflow: auto; max-width: 100%; max-height: 70vh; }
 .tabela-rolagem table { border-collapse: separate; border-spacing: 0; }
-.tabela-rolagem td { border-width: 0 1px 1px 0; }
+.tabela-rolagem td { border-width: 0 1px 1px 0; padding: 8px; vertical-align: middle; font-size: 14px; white-space: nowrap; }
+.tabela-rolagem td[data-coluna="nome"] { min-width: 220px; max-width: 320px; }
+/* nome em no máximo 2 linhas; o nome inteiro vai no title da célula */
+.tabela-rolagem .nome-clamp { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 /* cabeçalho sem cara de botão: sem borda, rótulo de 12 px muted; a divisória de baixo é sombra inset */
 .tabela-rolagem th { position: sticky; top: 0; z-index: 2; background: var(--color-subtle); border: 0; box-shadow: inset 0 -1px 0 var(--color-border); padding: 6px 8px; font-size: 12px; font-weight: 500; color: var(--color-muted); white-space: nowrap; }
 .tabela-rolagem th button { border: 0; background: transparent; padding: 0; min-height: 0; border-radius: 0; font: inherit; color: inherit; }

@@ -7,7 +7,7 @@ import { temperature } from "@/lib/temperature";
 import { comHora, cortaNome, tituloDoNo } from "@/lib/titulo";
 import { Capped } from "./Capped";
 import type { Abrir } from "./Detail";
-import { dateTime, duration, firstLine, int, NO_DATA, STATUS, usd } from "./format";
+import { dataCurta, dateTime, duration, firstLine, int, NO_DATA, STATUS, usd } from "./format";
 import { Num } from "./Provenance";
 import { nomeDoJuiz } from "./Timeline";
 
@@ -76,8 +76,10 @@ export function celulas(no: Node, _agora: number, nomeComHora?: string): Celulas
     modelo: { texto: no.model ?? NO_DATA, ordem: no.model },
     temperatura: { texto: temp.text, ordem: temp.source === null ? null : temp.text },
     esforco: { texto: esforcoTexto(no.effort), ordem: no.effort },
-    inicio: { texto: dateTime(m.startedAt), ordem: ms(m.startedAt) },
-    fim: { texto: rodando ? EM_ANDAMENTO : dateTime(m.endedAt), ordem: ms(m.endedAt) },
+    inicio: { texto: dataCurta(m.startedAt), ordem: ms(m.startedAt), completo: dateTime(m.startedAt) },
+    fim: rodando
+      ? { texto: EM_ANDAMENTO, ordem: ms(m.endedAt) }
+      : { texto: dataCurta(m.endedAt), ordem: ms(m.endedAt), completo: dateTime(m.endedAt) },
     duracao: { texto: rodando ? EM_ANDAMENTO : duration(m.durationMs), ordem: rodando ? null : m.durationMs },
     entrada: { texto: int(t.input), ordem: t.input },
     saida: { texto: int(t.output), ordem: t.output },
@@ -171,7 +173,7 @@ export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao
                     return (
                       <td key={c.id} data-coluna={c.id} data-field={comFonte ? campo : undefined} title={l.celulas[c.id].completo}>
                         {/* o data-field fica no td; o Num não repete (dois data-field no mesmo número) */}
-                        {comFonte ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} /> : l.celulas[c.id].texto}
+                        {comFonte ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} /> : c.id === "nome" ? <span className="nome-clamp">{l.celulas[c.id].texto}</span> : l.celulas[c.id].texto}
                         {c.id === "contexto" && l.acima && <strong className="selo-warn"> ▲ &gt;200k</strong>}
                       </td>
                     );

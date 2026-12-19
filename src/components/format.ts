@@ -15,6 +15,12 @@ export function usd(nano: number | null, missing = 0): string {
 }
 export const int = (n: number | null) => (n === null ? NO_DATA : n.toLocaleString("pt-BR"));
 export const dateTime = (iso: string | null) => (iso ? formatDateTime(new Date(iso)) : NO_DATA);
+/** "dd/mm hh:mm": o `dateTime` sem o ano e sem os segundos, no mesmo fuso. */
+export function dataCurta(iso: string | null): string {
+  if (!iso) return NO_DATA;
+  const completa = dateTime(iso);
+  return `${completa.slice(0, 5)} ${completa.slice(11, 16)}`;
+}
 export const duration = (ms: number | null) => (ms === null ? NO_DATA : formatDuration(ms));
 
 export const LABELS: Record<string, string> = {
