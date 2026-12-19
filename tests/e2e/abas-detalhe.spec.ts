@@ -29,7 +29,7 @@ test("AD-1: a 1440 o topo das abas fica a 140 px ou menos do topo do painel, ant
 test("AD-2: as abas são Resumo, Contexto, Entrada e saída, Decisões e Tokens, com Resumo selecionada ao abrir", async ({ page, start }) => {
   const app = await start();
   await abrirWorker(page, app);
-  await expect(page.getByTestId("detail").getByRole("tab")).toHaveText(["Resumo", "Contexto", "Entrada e saída", "Decisões", "Tokens"]);
+  await expect(page.getByTestId("detail").getByRole("tab")).toHaveText(["Resumo", "Contexto", "E/S", "Decisões", "Tokens"]);
   await expect(aba(page, "resumo")).toHaveAttribute("aria-selected", "true");
   await expect(aba(page, "contexto")).toHaveAttribute("aria-selected", "false");
 });

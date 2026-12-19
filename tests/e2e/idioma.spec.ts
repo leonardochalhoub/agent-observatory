@@ -13,7 +13,7 @@ test("E-PT lang pt-BR e rótulos principais em português", async ({ page, start
   await expect(page.getByTestId("tab-linha")).toContainText("Linha do tempo");
   await expect(page.getByTestId("tab-tabela")).toContainText("Tabela");
   await node(page, "solo-main").click();
-  for (const [tab, label] of [["contexto", "Contexto"], ["io", "Entrada e saída"], ["decisoes", "Decisões"], ["tokens", "Tokens"]])
+  for (const [tab, label] of [["contexto", "Contexto"], ["io", "E/S"], ["decisoes", "Decisões"], ["tokens", "Tokens"]])
     await expect(page.getByTestId(`detail-tab-${tab}`)).toContainText(label!);
 
   await openFinops(page, app);
