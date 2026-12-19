@@ -165,6 +165,8 @@ function Linha({
     alterna(s.id);
   };
   const temp = s.kind === "modelo" ? temperature(s.name) : undefined;
+  // a 390 o cabeçalho some (visually-hidden): cada célula com valor diz a coluna ao leitor de tela; célula vazia não tem rótulo
+  const equivValor = (s.kind === "modelo" && !(nano !== null && onCard)) || (grupo?.modelos ?? 0) > 0;
   return (
     <>
       <tr
@@ -194,7 +196,7 @@ function Linha({
           {s.inferred && s.durationMs !== null && <span className="muted"> · (inferida)</span>}
           {s.handoff && <span className="muted"> · handoff</span>}
         </td>
-        <td data-coluna="duracao">
+        <td data-coluna="duracao" aria-label={SEM_METRICA.has(s.kind) ? undefined : "Duração"}>
           {SEM_METRICA.has(s.kind) ? null : s.durationMs === null ? (
             "não registrada"
           ) : (
@@ -207,10 +209,10 @@ function Linha({
             </>
           )}
         </td>
-        <td data-coluna="tokens">
+        <td data-coluna="tokens" aria-label={s.kind === "modelo" ? "Tokens" : undefined}>
           {s.kind === "modelo" && (n === null ? "não registrados" : <Num text={n.toLocaleString("pt-BR")} src={{ field: "total", call: s.call }} field="total" />)}
         </td>
-        <td data-coluna="equivalente">
+        <td data-coluna="equivalente" aria-label={equivValor ? "Equivalente" : undefined}>
           {s.kind === "modelo" &&
             (nano === null ? "equivalente não registrado" : onCard ? null : <Num text={usd(nano, 0)} src={{ field: "usd", call: s.call }} field="usd" />)}
           {grupo &&
