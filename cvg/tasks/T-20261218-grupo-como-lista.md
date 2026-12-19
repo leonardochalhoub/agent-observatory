@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T05:08:23Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f64bcc9e38224a5efb3cf0ad3bdb071a86a58bac0e235c076144298f36a999bd
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T05:49:53Z
+accepted_tier: 1
+accepted_attempt_id: 9cd7b550-0586-4241-8c3a-fba5fd0291fa
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f64bcc9e38224a5efb3cf0ad3bdb071a86a58bac0e235c076144298f36a999bd
+acceptance_record_digest: sha256:c9eedcb10e56a98c92c1d93143d7c9062709a09545de47b433fd968dac002948
 ---
 
 # "As linhas do grupo de juízes são linhas de lista, não botões cinza"
