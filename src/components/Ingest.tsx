@@ -10,17 +10,19 @@ type Report = { files: number; linesRead: number; ignored: number; lastAt: strin
 // a mesma regra do Capped (30 linhas à vista, o resto recolhido); aqui a tabela não cabe dentro do Capped, que repete o render
 const VISIVEIS = 30;
 
-/** Um cartão de indicador: o título é o rótulo; o `dt` fica só para leitores de tela e para o `dl > div > dd` que os testes leem. */
-function Kpi({ id, titulo, valor }: { id: string; titulo: string; valor: ReactNode }) {
+/** Um cartão de indicador: o título é o rótulo; o `dt` fica só para leitores de tela e para o `dl > div > dd` que os testes leem. Com valor 0 e `zero`, o número vai em muted e a frase explica no corpo e no `title`. */
+function Kpi({ id, titulo, valor, zero }: { id: string; titulo: string; valor: ReactNode; zero?: string }) {
+  const explica = valor === 0 && zero !== undefined;
   return (
-    <article className="card kpi" data-testid={id}>
+    <article className="card kpi" data-testid={id} title={explica ? zero : undefined}>
       <h3>{titulo}</h3>
       <dl className="fields">
         <div>
           <dt className="sr-only">{titulo}</dt>
-          <dd>{valor}</dd>
+          <dd className={explica ? "zero" : undefined}>{valor}</dd>
         </div>
       </dl>
+      {explica && <p className="muted">{zero}</p>}
     </article>
   );
 }
@@ -44,10 +46,10 @@ export function Ingest() {
       {data && (
         <>
           <section className="kpis" data-testid="ingest-kpis" aria-label="Indicadores">
-            <Kpi id="kpi-arquivos" titulo="Arquivos lidos" valor={data.files} />
-            <Kpi id="kpi-linhas" titulo="Linhas lidas" valor={data.linesRead} />
-            <Kpi id="kpi-ignoradas" titulo="Linhas ignoradas" valor={data.ignored} />
-            <Kpi id="kpi-ultima" titulo="Última leitura" valor={dateTime(data.lastAt)} />
+            <Kpi id="kpi-arquivos" titulo="Arquivos lidos (no total)" valor={data.files} zero="Arquivos lidos (no total): 0 — nada encontrado" />
+            <Kpi id="kpi-linhas" titulo="Linhas lidas (nesta leitura)" valor={data.linesRead} zero="Linhas lidas (nesta leitura): 0 — nada novo desde a última" />
+            <Kpi id="kpi-ignoradas" titulo="Linhas ignoradas (no total)" valor={data.ignored} zero="Linhas ignoradas (no total): 0 — nenhuma com problema" />
+            <Kpi id="kpi-ultima" titulo="Última leitura (nesta leitura)" valor={dateTime(data.lastAt)} />
           </section>
           <section className="card" data-testid="ingest-problemas">
             <h2>Problemas</h2>
@@ -79,7 +81,7 @@ export function Ingest() {
                 )}
               </>
             ) : (
-              <Estado tipo="vazio" texto="✓ Nenhuma linha ignorada" />
+              <Estado tipo="vazio" texto="✓ Nenhum problema na última leitura" />
             )}
           </section>
         </>

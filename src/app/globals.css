@@ -264,6 +264,7 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 [data-testid="ingest-kpis"] > .card { margin-top: 0; }
 [data-testid="ingest-kpis"] dd { margin: 0; font-size: 28px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 [data-testid="kpi-ultima"] dd { font-size: 18px; }
+[data-testid="ingest-kpis"] dd.zero { color: var(--color-muted); }
 [data-testid="ingest-problemas"] td { font-variant-numeric: tabular-nums; }
 /* avisos num cartão: o ⚠ é a única cor de destaque; o detalhe recolhido e os botões seguem o corpo */
 .avisos [data-aviso-icone] { color: var(--color-warn); }
