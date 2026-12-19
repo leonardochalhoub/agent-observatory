@@ -36,10 +36,8 @@ for (const largura of [1440, 390]) {
     const folga = (a: number, b: number) => Math.abs(a - b);
     for (const k of m) expect(folga(k.numeroTopo, m[0]!.numeroTopo), "número na mesma linha dentro do cartão").toBeLessThanOrEqual(1);
     if (largura === 1440) {
-      for (const k of m) {
-        expect(folga(k.top, m[0]!.top), "mesmo topo").toBeLessThanOrEqual(1);
-        expect(folga(k.altura, m[0]!.altura), "mesma altura").toBeLessThanOrEqual(1);
-      }
+      // F6f: cada cartão tem a própria altura (align-items: start); só o topo é o mesmo
+      for (const k of m) expect(folga(k.top, m[0]!.top), "mesmo topo").toBeLessThanOrEqual(1);
     } else {
       // coluna única: o vão entre cartões vizinhos é o mesmo (o primeiro não pode ficar com outro respiro)
       const vaos = m.slice(1).map((k, i) => k.top - m[i]!.bottom);
