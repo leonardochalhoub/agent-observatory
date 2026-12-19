@@ -330,3 +330,11 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .kpi p.big { margin: 20px 0 0; }
 .kpi dt { line-height: 16px; }
 .kpi .fields > div { padding: 0; }
+/* linhas do grupo: lista alinhada à esquerda, sem fundo de botão em repouso; hover com fundo e foco com o anel global de 2 px */
+.grupo-lista { list-style: none; margin: 0; padding: 0; }
+.grupo-lista button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 4px 8px; text-align: left; background: transparent; border: 0; border-radius: var(--radius-md); }
+.grupo-lista button:hover { background: var(--panel); }
+.grupo-lista button:focus-visible { outline-offset: -2px; }
+.grupo-texto { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grupo-hora, .grupo-custo { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.grupo-custo { text-align: right; }

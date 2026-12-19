@@ -241,8 +241,11 @@ function Grupo({ run, chave, vez, onClose, abrirFilho }: { run: string; chave: s
   const linha = (n: No) => (
     <li key={n.id} data-testid="grupo-linha" data-external-id={n.externalId}>
       <button type="button" onClick={() => abrirFilho(String(n.id))}>
-        <span aria-hidden="true" data-testid="grupo-icone">{iconeDoGrupo(n)}</span>{" "}
-        {n.role === "judge" ? veredito(n) : STATE[n.status]} · {n.model ?? "modelo não registrado"} · {dateTime(n.own.startedAt)} · {usd(n.own.nanoUsd, n.own.missing)}
+        <span aria-hidden="true" data-testid="grupo-icone">{iconeDoGrupo(n)}</span>
+        <span className="grupo-texto">{n.role === "judge" ? veredito(n) : STATE[n.status]} · {n.model ?? "modelo não registrado"}</span>
+        <span className="grupo-hora muted" data-testid="grupo-hora">{dateTime(n.own.startedAt)}</span>
+        <span className="grupo-custo" data-testid="grupo-custo">{usd(n.own.nanoUsd, n.own.missing)}</span>
+        <span aria-hidden="true" data-testid="grupo-chevron">›</span>
       </button>
     </li>
   );
@@ -254,11 +257,11 @@ function Grupo({ run, chave, vez, onClose, abrirFilho }: { run: string; chave: s
         <Estado tipo="vazio" texto="Grupo não encontrado." />
       ) : (
         <>
-          <ul data-testid="grupo-lista">{ordenados.slice(0, LIMITE_GRUPO).map(linha)}</ul>
+          <ul data-testid="grupo-lista" className="grupo-lista">{ordenados.slice(0, LIMITE_GRUPO).map(linha)}</ul>
           {ordenados.length > LIMITE_GRUPO && (
             <details>
               <summary>Mais {ordenados.length - LIMITE_GRUPO} itens</summary>
-              <ul>{ordenados.slice(LIMITE_GRUPO).map(linha)}</ul>
+              <ul className="grupo-lista">{ordenados.slice(LIMITE_GRUPO).map(linha)}</ul>
             </details>
           )}
         </>
