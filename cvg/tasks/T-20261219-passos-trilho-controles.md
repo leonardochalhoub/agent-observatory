@@ -31,7 +31,7 @@ tracker_ref: (none)
 execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-19T16:03:32Z
+signed_off_at: 2026-12-19T16:11:12Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -39,7 +39,7 @@ accepted_tier: 1
 accepted_attempt_id: 4228c9f0-469e-41ec-be69-c75b1f3ab23a
 accepted_authorization_ref: hmac-sha256-v3:705d1b9b:461d68de012cb02a442e6ec0725519a4a98c8e67713a05f19833fbb3ce1c3526
 acceptance_record_digest: sha256:69e35748d2f3bc505287bbdf0d4c736a67e06bef6657a6367cce85517bafe3da
-signed_off_sig: hmac-sha256-v3:705d1b9b:4868e7557e1ace68da947f73d357bfead6f4b0b245ffa517729d20ac8c6b9743
+signed_off_sig: hmac-sha256-v3:705d1b9b:4a0cfcf2d50afe1a8eb6e001b98570ee0d1694d4cc4670a9d328c258c98513d7
 ---
 
 # "Passos: trilho fino de duração, controles numa barra e Mostrar mais"
@@ -79,7 +79,7 @@ Trilho de duração:
 Controles:
 - "Tipo de passo" e "Só erros" numa barra única, com rótulos visíveis e 36 px de altura;
 - o contador "mostrando X de Y";
-- 30 linhas visíveis e o botão "Mostrar mais N" (mais 30 por clique) no lugar do texto "Mais N itens".
+- 30 linhas visíveis e o botão Mostrar mais N (mais 30 por clique) no lugar do texto Mais N itens.
 Critérios f), h) e i) do Designer:
 - f) A barra tem altura computada de 4 px, largura proporcional (teste com 3 durações conhecidas) e aria-hidden="true".
 - h) "Mostrar mais" soma exatamente 30 (ou o restante), e o contador reflete o total real.
