@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-18T23:58:58Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:da66eb33651d7e73dd73ea7c513ff1d96402e265c6ec6c9dc435c63166a37c20
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T00:31:09Z
+accepted_tier: 1
+accepted_attempt_id: 06855baf-6d34-4f0b-940a-bf6cbd6b541f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:da66eb33651d7e73dd73ea7c513ff1d96402e265c6ec6c9dc435c63166a37c20
+acceptance_record_digest: sha256:97f66e6b589183389ce44723e0ea01599988d6f92dc90478d5dc134fb058fcf6
 ---
 
 # "O cabeçalho da Tabela parece cabeçalho de tabela, não botão"
