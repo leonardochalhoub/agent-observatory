@@ -266,6 +266,9 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 [data-testid="kpi-ultima"] dd { font-size: 18px; }
 [data-testid="ingest-kpis"] dd.zero { color: var(--color-muted); }
 [data-testid="ingest-problemas"] td { font-variant-numeric: tabular-nums; }
+/* tabela de problemas no estilo da Tabela da execução: sem grade vertical; cabeçalho de rótulo (12 px, muted) com a divisória de baixo */
+[data-testid="ingest-problemas"] :is(th, td) { border-width: 0 0 1px 0; }
+[data-testid="ingest-problemas"] th { background: var(--color-subtle); border-bottom: 1px solid var(--color-border); font-size: 12px; font-weight: 500; color: var(--color-muted); }
 /* avisos num cartão: o ⚠ é a única cor de destaque; o detalhe recolhido e os botões seguem o corpo */
 .avisos [data-aviso-icone] { color: var(--color-warn); }
 .avisos summary, .avisos button, .avisos a { min-height: 32px; }
@@ -327,6 +330,8 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .tabela-rolagem :is(th, td):is([data-coluna="duracao"], [data-coluna="entrada"], [data-coluna="saida"], [data-coluna="total"], [data-coluna="cacheEscrita"], [data-coluna="cacheLeitura"], [data-coluna="custo"], [data-coluna="contexto"]) { text-align: right; font-variant-numeric: tabular-nums; }
 .tabela-rolagem tbody tr:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
 .selo-warn { color: var(--color-warn); }
+/* a 1440 (área útil de ~1232 px) cabem os cinco cartões do FinOps numa fileira só */
+@media (min-width: 1200px) { [data-testid="finops-kpis"] { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .kpis > .card { margin-top: 0; }
 .kpi p.big { margin: 20px 0 0; }
 .kpi p.muted { margin: 8px 0 0; }

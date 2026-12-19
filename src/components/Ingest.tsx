@@ -27,10 +27,27 @@ function Kpi({ id, titulo, valor, zero }: { id: string; titulo: string; valor: R
   );
 }
 
+/** Caminho curto: diretório sem o prefixo do projeto Claude Code e com as palavras da esquerda cortadas até 28 caracteres; arquivo com nome longo vira "…" + 6 últimos + extensão. O completo fica no `title`. */
+function curto(caminho: string): string {
+  const partes = caminho.split("/");
+  const arquivo = partes[partes.length - 1] ?? "";
+  let dir = partes.length > 1 ? (partes[partes.length - 2] ?? "") : "";
+  dir = dir.replace(/^-home-[^-]+-/, "");
+  if (dir.length > 28) {
+    const palavras = dir.split("-");
+    while (palavras.length > 1 && palavras.join("-").length > 28) palavras.shift();
+    dir = palavras.join("-");
+  }
+  const ponto = arquivo.lastIndexOf(".");
+  const base = ponto > 0 ? arquivo.slice(0, ponto) : arquivo;
+  const nome = base.length > 12 ? `…${base.slice(-6)}${ponto > 0 ? arquivo.slice(ponto) : ""}` : arquivo;
+  return dir ? `${dir}/${nome}` : nome;
+}
+
 const linha = (i: Issue) => (
   <tr key={`${i.path}:${i.line}`}>
     <td>
-      <code>{i.path}</code>
+      <code title={i.path}>{curto(i.path)}</code>
     </td>
     <td>{i.line}</td>
     <td>{i.reason}</td>
@@ -46,9 +63,9 @@ export function Ingest() {
       {data && (
         <>
           <section className="kpis" data-testid="ingest-kpis" aria-label="Indicadores">
-            <Kpi id="kpi-arquivos" titulo="Arquivos lidos (no total)" valor={data.files} zero="Arquivos lidos (no total): 0 — nada encontrado" />
-            <Kpi id="kpi-linhas" titulo="Linhas lidas (nesta leitura)" valor={data.linesRead} zero="Linhas lidas (nesta leitura): 0 — nada novo desde a última" />
-            <Kpi id="kpi-ignoradas" titulo="Linhas ignoradas (no total)" valor={data.ignored} zero="Linhas ignoradas (no total): 0 — nenhuma com problema" />
+            <Kpi id="kpi-arquivos" titulo="Arquivos lidos (no total)" valor={data.files} zero="Nada encontrado" />
+            <Kpi id="kpi-linhas" titulo="Linhas lidas (nesta leitura)" valor={data.linesRead} zero="Nada novo desde a última leitura" />
+            <Kpi id="kpi-ignoradas" titulo="Linhas ignoradas (no total)" valor={data.ignored} zero="Nenhuma com problema" />
             <Kpi id="kpi-ultima" titulo="Última leitura (nesta leitura)" valor={dateTime(data.lastAt)} />
           </section>
           <section className="card" data-testid="ingest-problemas">
