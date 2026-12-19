@@ -29,6 +29,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-19T05:08:23Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f64bcc9e38224a5efb3cf0ad3bdb071a86a58bac0e235c076144298f36a999bd
 ---
 
 # "As linhas do grupo de juízes são linhas de lista, não botões cinza"
