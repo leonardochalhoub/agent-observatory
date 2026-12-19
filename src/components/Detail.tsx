@@ -14,14 +14,16 @@ import { Num } from "./Provenance";
 /** Abre o detalhe de um agente; `voltar` é o elemento que recebe o foco quando o painel fecha. */
 export type Abrir = (agente: string, voltar: HTMLElement) => void;
 
-const ABAS = [
+// label é o texto visível (curto); nome e dica (aria-label e title) só onde o rótulo curto não basta
+type AbaDef = { id: "resumo" | "contexto" | "io" | "decisoes" | "tokens"; label: string; nome?: string; dica?: string };
+const ABAS: readonly AbaDef[] = [
   { id: "resumo", label: "Resumo" },
   { id: "contexto", label: "Contexto" },
-  { id: "io", label: "Entrada e saída" },
+  { id: "io", label: "E/S", nome: "E/S, entrada e saída", dica: "Entrada e saída" },
   { id: "decisoes", label: "Decisões" },
   { id: "tokens", label: "Tokens" },
-] as const;
-type Aba = (typeof ABAS)[number]["id"];
+];
+type Aba = AbaDef["id"];
 
 const PAPEL = { entrada: "Entrada", saida: "Saída", pensamento: "Pensamento" } as const;
 
@@ -315,24 +317,24 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
         </>
       }
     >
-        <div>
-          <div role="tablist" aria-label="Abas do detalhe" onKeyDown={teclas}>
-            {ABAS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                id={`detail-tab-${t.id}`}
-                data-testid={`detail-tab-${t.id}`}
-                aria-selected={aba === t.id}
-                aria-controls={`detail-painel-${t.id}`}
-                tabIndex={aba === t.id ? 0 : -1}
-                onClick={() => setAba(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+        <div role="tablist" aria-label="Abas do detalhe" className="abas-detalhe" onKeyDown={teclas}>
+          {ABAS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`detail-tab-${t.id}`}
+              data-testid={`detail-tab-${t.id}`}
+              aria-selected={aba === t.id}
+              aria-controls={`detail-painel-${t.id}`}
+              aria-label={t.nome}
+              title={t.dica}
+              tabIndex={aba === t.id ? 0 : -1}
+              onClick={() => setAba(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
         {panel(
           "resumo",
