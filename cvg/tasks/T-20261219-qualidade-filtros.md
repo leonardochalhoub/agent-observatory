@@ -61,7 +61,7 @@ Revisão visual do Designer (F6, 17/12/2026), itens 6 e 13, e a tarefa F6f:
 O aviso de qualidade tem uma ação só ("ver a fonte"); o "Detalhe" solto sai ou vira o próprio texto do aviso.
 Os filtros (período, De/Até, projeto) passam a valer ao mudar, com uma espera curta (debounce de cerca de 300 ms) e cancelando a busca anterior; o botão Atualizar sai.
 O rótulo dos campos de data diz o formato esperado ("De (dd/mm/aaaa)"), com `lang="pt-BR"` no campo.
-não existe botão com o texto "Atualizar" no FinOps
+não existe botão com o texto Atualizar no FinOps
 mudar o período, uma data ou o projeto muda os números sem outro clique, e os números batem com os da API para o mesmo filtro
 mudanças rápidas seguidas fazem no máximo 1 busca depois da espera
 o aviso de qualidade tem exatamente 1 controle interativo
@@ -69,7 +69,7 @@ os rótulos de data dizem o formato
 
 ## Behavior
 
-- **B-1** [pedido: "não existe botão com o texto "Atualizar" no FinOps"] — THEN o FinOps não tem botão "Atualizar" (nem o `finops-refresh`).
+- **B-1** [pedido: "não existe botão com o texto Atualizar no FinOps"] — THEN o FinOps não tem botão "Atualizar" (nem o `finops-refresh`).
 - **B-2** [pedido: "mudar o período, uma data ou o projeto muda os números sem outro clique, e os números batem com os da API para o mesmo filtro"] — THEN mudar o período, as datas ou o projeto muda os números sem outro clique, e eles batem com os da API para o mesmo filtro.
 - **B-3** [pedido: "mudanças rápidas seguidas fazem no máximo 1 busca depois da espera"] — THEN três mudanças de período no mesmo instante fazem um único pedido a `/api/finops` (o do último período).
 - **B-4** [pedido: "o aviso de qualidade tem exatamente 1 controle interativo"] — THEN o aviso do cost-state não tem `details` nem `summary`, mostra o texto do detalhe à vista e tem exatamente 1 controle (o botão "ver a fonte"), que abre a lista de execuções.
@@ -90,7 +90,7 @@ Migração dos e2e antigos: a suíte da área (cerca de 160 testes, `finops*`, `
 - legado: n/a — sem dado persistido
 - colisao: mudanças em sequência: só vale a última (o pedido anterior é cancelado e o timer limpo)
 - tempo: espera de 300 ms; teto de 10 s por pedido, como antes
-- falha: pedido que falha mostra o erro com "Tentar de novo", que sai na hora
+- falha: pedido que falha mostra o erro com "Tentar de novo", que sai na hora (`tests/e2e/reconexao.spec.ts` S4 e `tests/e2e/estado.spec.ts` E2/E3)
 - real: n/a — dados fictícios nos testes; o supervisor confere o FinOps com os dados reais da prévia
 
 ## Rótulos
