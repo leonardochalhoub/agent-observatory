@@ -140,7 +140,10 @@ export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao
               <tr>
                 {COLUNAS.map((c) => (
                   <th key={c.id} scope="col" data-coluna={c.id} aria-sort={ariaSort(ordem, c.id)}>
-                    <button type="button" onClick={() => setOrdem(proximaOrdem(ordem, c.id))}>{c.rotulo}</button>
+                    <button type="button" onClick={() => setOrdem(proximaOrdem(ordem, c.id))}>
+                      {c.rotulo}
+                      {ordem?.coluna === c.id && <span className="seta" aria-hidden="true">{ordem.direcao === "asc" ? "▲" : "▼"}</span>}
+                    </button>
                   </th>
                 ))}
               </tr>
