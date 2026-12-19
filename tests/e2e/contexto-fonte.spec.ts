@@ -25,6 +25,7 @@ test("C2 com a aba Contexto aberta, o número do resumo aponta a chamada e a aba
   await node(page, "solo-main").click();
   const panel = await openDetailTab(page, "contexto");
   await expect(panel.locator('[data-field="contexto"]')).toHaveCount(0);
+  await page.getByTestId("detail-tab-resumo").click(); // as métricas ficam na aba Resumo (F6e)
   await proof(page, page.getByTestId("card-own").locator('[data-metric][data-field="contexto"]'));
 });
 

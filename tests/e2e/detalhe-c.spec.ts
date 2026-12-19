@@ -1,14 +1,14 @@
 // Abas Decisões e Tokens do painel detail (folha detalhe-c).
 import { expect, expectAbsent, expectTokens, field, node, openDetailTab, openRun, panelOf, test } from "./app";
 
-test("C-1 o painel tem as abas Contexto, Entrada e saída, Decisões e Tokens, nessa ordem", async ({ page, start }) => {
+test("C-1 o painel tem as abas Resumo, Contexto, Entrada e saída, Decisões e Tokens, nessa ordem", async ({ page, start }) => {
   const app = await start();
   await openRun(page, app, "solo-main");
   await node(page, "solo-main").click();
   await expect(page.getByTestId("detail-tab-decisoes")).toContainText("Decisões");
   await expect(page.getByTestId("detail-tab-tokens")).toContainText("Tokens");
   const labels = await page.locator('[data-testid="detail"] [role="tab"]').allInnerTexts();
-  expect(labels.map((t) => t.trim())).toEqual(["Contexto", "Entrada e saída", "Decisões", "Tokens"]);
+  expect(labels.map((t) => t.trim())).toEqual(["Resumo", "Contexto", "Entrada e saída", "Decisões", "Tokens"]);
 });
 
 test("C-2 a aba Tokens mostra entrada, saída, escrita e leitura de cache, total e o modelo da chamada", async ({ page, start }) => {
