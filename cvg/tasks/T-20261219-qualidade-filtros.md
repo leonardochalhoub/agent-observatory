@@ -88,8 +88,8 @@ Migração dos e2e antigos: a suíte da área (cerca de 160 testes, `finops*`, `
 
 - entrada: datas incompletas continuam não aplicadas (a tela diz "Intervalo não aplicado"), como em `reconexao.spec.ts` F5
 - legado: n/a — sem dado persistido
-- colisao: mudanças em sequência: só vale a última (o pedido anterior é cancelado e o timer limpo)
-- tempo: espera de 300 ms; teto de 10 s por pedido, como antes
+- colisao: n/a — sem nomes nem chaves; mudanças em sequência valem só pela última (`tests/e2e/qualidade-filtros.spec.ts` QF-3)
+- tempo: espera de 300 ms antes de cada busca de filtro; teto de 10 s por pedido, como antes (`tests/e2e/qualidade-filtros.spec.ts` QF-3 e `tests/e2e/reconexao.spec.ts` D6)
 - falha: pedido que falha mostra o erro com "Tentar de novo", que sai na hora (`tests/e2e/reconexao.spec.ts` S4 e `tests/e2e/estado.spec.ts` E2/E3)
 - real: n/a — dados fictícios nos testes; o supervisor confere o FinOps com os dados reais da prévia
 
