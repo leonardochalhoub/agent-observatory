@@ -29,12 +29,13 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-19T12:30:10Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
+signed_off_sig: hmac-sha256-v3:705d1b9b:057b4189acc44336875e676d4d7c42303f96629514e64bd0a8e45157f3cdc107
 ---
 
 # "Passos da execução em tabela densa, com a linha clicável"
