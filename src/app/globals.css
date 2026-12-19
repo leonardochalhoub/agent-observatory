@@ -369,3 +369,7 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .passos tr[tabindex]:hover { background: var(--color-subtle); }
 .passos tr[tabindex]:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
 .passos .passos-detalhe td { white-space: normal; text-align: left; background: var(--color-subtle); }
+/* botão "N passos" da linha de grupo: fundo e borda vêm da regra global de button (CT-1) */
+.passos .grupo-btn { font-size: 12px; line-height: 1.4; padding: 0 8px; margin-right: 4px; }
+.passos .grupo-btn:disabled { cursor: default; color: var(--color-muted); }
+.passos .grupo-btn:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 1px; }

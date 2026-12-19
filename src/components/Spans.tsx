@@ -76,7 +76,66 @@ function Detail({ run, passo }: { run: string; passo: string }) {
 /** Só agente, modelo e ferramenta abrem detalhe: a linha inteira é o alvo (mouse, Enter e Espaço). */
 const abre = (s: Span) => s.kind === "agente" || s.kind === "modelo" || s.kind === "ferramenta";
 
-function Linha({ run, s, onCard, aberta, alterna }: { run: string; s: Span; onCard: boolean; aberta: boolean; alterna: (id: string) => void }) {
+type Grupo = { count: number; nano: number | null; missing: number; modelos: number; runs: string };
+
+/** Agente filho (depth ≥ 1) com passos abaixo vira grupo: os de baixo são os seguintes com depth maior (`spans` em pré-ordem). */
+export function grupos(spans: Span[]): Map<string, Grupo> {
+  const out = new Map<string, Grupo>();
+  spans.forEach((s, i) => {
+    if (s.kind !== "agente" || s.depth < 1) return;
+    let j = i + 1;
+    while (j < spans.length && spans[j]!.depth > s.depth) j++;
+    if (j === i + 1) return;
+    const below = spans.slice(i + 1, j);
+    const modelos = below.filter((b) => b.kind === "modelo");
+    const precos = modelos.flatMap((m) => (m.nanoUsd == null ? [] : [m.nanoUsd]));
+    const runs = [s, ...below].flatMap((b) => (b.kind === "agente" && b.run !== undefined ? [b.run] : []));
+    out.set(s.id, {
+      count: below.length,
+      nano: precos.length ? precos.reduce((soma, v) => soma + v, 0) : null,
+      missing: modelos.length - precos.length,
+      modelos: modelos.length,
+      runs: runs.join(","),
+    });
+  });
+  return out;
+}
+
+/** Passos que não estão dentro de grupo recolhido (`abrir` verdadeiro devolve todos). */
+export function visiveis(spans: Span[], grupo: Map<string, Grupo>, abertos: Set<string>, abrir: boolean): Span[] {
+  if (abrir) return spans;
+  const path: Span[] = []; // caminho da raiz até o passo atual
+  const out: Span[] = [];
+  for (const s of spans) {
+    path.length = s.depth;
+    const oculto = path.some((p) => grupo.has(p.id) && !abertos.has(p.id));
+    path.push(s);
+    if (!oculto) out.push(s);
+  }
+  return out;
+}
+
+function Linha({
+  run,
+  s,
+  onCard,
+  aberta,
+  alterna,
+  grupo,
+  grupoAberto,
+  fixo,
+  alternaGrupo,
+}: {
+  run: string;
+  s: Span;
+  onCard: boolean;
+  aberta: boolean;
+  alterna: (id: string) => void;
+  grupo?: Grupo;
+  grupoAberto: boolean;
+  fixo: boolean;
+  alternaGrupo: (id: string) => void;
+}) {
   const interativa = abre(s);
   const n = s.tokens ?? null;
   // sem preço, o passo diz "equivalente não registrado" mesmo quando é a única chamada do agente (o cartão não tem o número)
@@ -108,6 +167,13 @@ function Linha({ run, s, onCard, aberta, alterna }: { run: string; s: Span; onCa
           <span className="badge">{s.kind}</span>
         </td>
         <td data-coluna="nome" title={s.name} style={{ paddingLeft: 8 + Math.min(s.depth, 2) * 16 }}>
+          {grupo && (
+            <>
+              <button type="button" className="grupo-btn" aria-expanded={grupoAberto} disabled={fixo} title={fixo ? "Filtro ativo: grupos abertos" : undefined} onClick={() => alternaGrupo(s.id)}>
+                <span aria-hidden="true">{grupoAberto ? "▾" : "▸"}</span> {grupo.count} {grupo.count === 1 ? "passo" : "passos"}
+              </button>{" "}
+            </>
+          )}
           {s.name}
           {(s.kind === "agente" || s.kind === "ferramenta") && <span className="muted"> · {s.status ?? "status não registrado"}</span>}
           {s.inferred && s.durationMs !== null && <span className="muted"> · (inferida)</span>}
@@ -126,6 +192,9 @@ function Linha({ run, s, onCard, aberta, alterna }: { run: string; s: Span; onCa
         <td data-coluna="equivalente">
           {s.kind === "modelo" &&
             (nano === null ? "equivalente não registrado" : onCard ? null : <Num text={usd(nano, 0)} src={{ field: "usd", call: s.call }} field="usd" />)}
+          {grupo &&
+            grupo.modelos > 0 &&
+            (grupo.nano === null ? "equivalente não registrado" : <Num text={usd(grupo.nano, grupo.missing)} src={{ field: "usd", runs: grupo.runs }} field="usd" />)}
         </td>
       </tr>
       {aberta && (
@@ -145,7 +214,29 @@ function Linha({ run, s, onCard, aberta, alterna }: { run: string; s: Span; onCa
   );
 }
 
-function Tabela({ run, spans, primeira, onCard, aberto, alterna }: { run: string; spans: Span[]; primeira: boolean; onCard: Set<Span>; aberto: string | null; alterna: (id: string) => void }) {
+function Tabela({
+  run,
+  spans,
+  primeira,
+  onCard,
+  aberto,
+  alterna,
+  grupo,
+  abertos,
+  fixo,
+  alternaGrupo,
+}: {
+  run: string;
+  spans: Span[];
+  primeira: boolean;
+  onCard: Set<Span>;
+  aberto: string | null;
+  alterna: (id: string) => void;
+  grupo: Map<string, Grupo>;
+  abertos: Set<string>;
+  fixo: boolean;
+  alternaGrupo: (id: string) => void;
+}) {
   return (
     <div className="passos-rolagem">
       <table className="passos">
@@ -163,7 +254,18 @@ function Tabela({ run, spans, primeira, onCard, aberto, alterna }: { run: string
         )}
         <tbody>
           {spans.map((s) => (
-            <Linha key={s.id} run={run} s={s} onCard={onCard.has(s)} aberta={aberto === s.id} alterna={alterna} />
+            <Linha
+              key={s.id}
+              run={run}
+              s={s}
+              onCard={onCard.has(s)}
+              aberta={aberto === s.id}
+              alterna={alterna}
+              grupo={grupo.get(s.id)}
+              grupoAberto={fixo || abertos.has(s.id)}
+              fixo={fixo}
+              alternaGrupo={alternaGrupo}
+            />
           ))}
         </tbody>
       </table>
@@ -188,9 +290,20 @@ export function Spans({ run }: { run: string }) {
   const [kind, setKind] = useState<Span["kind"] | "">("");
   const [errorsOnly, setErrorsOnly] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null); // um detalhe aberto por vez
+  const [abertos, setAbertos] = useState<Set<string>>(() => new Set()); // grupos abertos; começa vazio: todos recolhidos
   if (!data) return null;
   const shown = filterSpans(data.spans, kind, errorsOnly);
+  const fixo = kind !== "" || errorsOnly; // filtro ativo: grupos abertos, para o resultado não sumir dentro de um grupo recolhido
+  const grupo = grupos(data.spans);
+  const rows = visiveis(shown, grupo, abertos, fixo);
   const alterna = (id: string) => setAberto((atual) => (atual === id ? null : id));
+  const alternaGrupo = (id: string) =>
+    setAbertos((atual) => {
+      const prox = new Set(atual);
+      if (prox.has(id)) prox.delete(id);
+      else prox.add(id);
+      return prox;
+    });
   const onCard = onlyCalls(data.spans);
   return (
     <section>
@@ -218,7 +331,7 @@ export function Spans({ run }: { run: string }) {
       </p>
       {/* o Capped chama render primeiro com as 30 à vista (a tabela com cabeçalho), depois com o resto */}
       {shown.length ? (
-        <Capped items={shown} render={(lista) => <Tabela run={run} spans={lista} primeira={lista[0] === shown[0]} onCard={onCard} aberto={aberto} alterna={alterna} />} />
+        <Capped items={rows} render={(lista) => <Tabela run={run} spans={lista} primeira={lista[0] === rows[0]} onCard={onCard} aberto={aberto} alterna={alterna} grupo={grupo} abertos={abertos} fixo={fixo} alternaGrupo={alternaGrupo} />} />
       ) : (
         <p>Nenhum passo com este filtro.</p>
       )}
