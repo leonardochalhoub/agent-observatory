@@ -373,3 +373,12 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .passos .grupo-btn { font-size: 12px; line-height: 1.4; padding: 0 8px; margin-right: 4px; }
 .passos .grupo-btn:disabled { cursor: default; color: var(--color-muted); }
 .passos .grupo-btn:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 1px; }
+/* controles dos Passos numa barra de 36 px; até 899 px quebram linha */
+.controles-passos { display: flex; align-items: center; gap: 16px; height: 36px; margin: 8px 0; font-size: 13px; }
+.controles-passos .muted { margin-left: auto; font-variant-numeric: tabular-nums; }
+@media (max-width: 899px) { .controles-passos { height: auto; min-height: 44px; flex-wrap: wrap; gap: 8px 16px; } }
+/* trilho fino de duração: largura proporcional ao maior do mesmo nível; com erro, vermelho */
+.passos .trilho { display: block; height: 4px; margin-top: 3px; background: var(--color-subtle); }
+.passos .trilho i { display: block; height: 100%; background: var(--color-muted); }
+.passos .trilho[data-erro] i { background: var(--color-expense); }
+.passos-mais { margin: 8px 0; }

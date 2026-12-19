@@ -1,9 +1,22 @@
-// F6h passos-grupos: os grupos de Passos vêm recolhidos; o teste que lê os passos de dentro deles abre todos antes.
+// F6h: os Passos vêm com os grupos recolhidos (passos-grupos) e 30 linhas à vista (passos-trilho-controles); o teste que lê tudo abre antes.
 import type { Page } from "@playwright/test";
 
-/** Abre todos os grupos recolhidos dos Passos (um por vez: abrir um grupo pode revelar outros). */
+const maisBotao = (page: Page) => page.getByRole("button", { name: /^Mostrar mais/ });
+
+/** Clica em "Mostrar mais" até a lista dos Passos inteira estar na tabela (30 linhas por vez). */
+export async function mostrarTudo(page: Page) {
+  await page.getByTestId("span").first().waitFor({ timeout: 3000 }).catch(() => {}); // os passos chegam depois da página
+  const mais = maisBotao(page);
+  for (let i = 0; i < 100 && (await mais.count()) > 0; i++) await mais.first().click();
+}
+
+/** Abre todos os grupos recolhidos dos Passos e mostra todas as linhas (abrir um grupo pode revelar outros e mais linhas). */
 export async function abrirGrupos(page: Page) {
   await page.getByTestId("span").first().waitFor({ timeout: 3000 }).catch(() => {}); // os passos chegam depois da página; telas sem Passos seguem
   const fechados = page.locator('.passos .grupo-btn[aria-expanded="false"]');
-  for (let i = 0; i < 200 && (await fechados.count()) > 0; i++) await fechados.first().click();
+  for (let i = 0; i < 200; i++) {
+    if ((await maisBotao(page).count()) > 0) await maisBotao(page).first().click();
+    else if ((await fechados.count()) > 0) await fechados.first().click();
+    else break;
+  }
 }

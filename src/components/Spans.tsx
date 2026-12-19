@@ -3,7 +3,6 @@ import type { Metric } from "@/server/metrics";
 import type { Span, SpanDetail } from "@/server/spans";
 import { type KeyboardEvent, type MouseEvent, useState } from "react";
 import { temperature } from "@/lib/temperature";
-import { Capped } from "./Capped";
 import { useJson } from "./data";
 import { duration, usd } from "./format";
 import { Num, type Source } from "./Provenance";
@@ -11,6 +10,8 @@ import { Num, type Source } from "./Provenance";
 const COLUNAS = ["Tipo", "Nome ou modelo", "Duração", "Tokens", "Equivalente"];
 // julgamento, gate, contexto e decisão: só nome, sem duração, tokens nem equivalente
 const SEM_METRICA = new Set<Span["kind"]>(["julgamento", "gate", "contexto", "decisão"]);
+// linhas à vista; "Mostrar mais" soma o mesmo lote
+const LOTE = 30;
 // sem valor, texto simples: não há fonte a abrir
 const tokens = (n: number | null, src: Source) =>
   n === null ? (
@@ -49,6 +50,16 @@ export function timeBars(spans: Span[]) {
   const total = max - min;
   const pct = (ms: number) => (total > 0 ? (ms / total) * 100 : 0);
   return (s: Span) => (s.startMs === null || s.durationMs === null ? null : { left: pct(s.startMs - min), width: pct(s.durationMs) });
+}
+
+/** Maior duração de cada nível (depth) entre os passos com métrica: a base do trilho, mesmo fora da lista visível. */
+export function maiorPorNivel(spans: Span[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const s of spans) {
+    if (SEM_METRICA.has(s.kind) || s.durationMs === null) continue;
+    out.set(s.depth, Math.max(out.get(s.depth) ?? 0, s.durationMs));
+  }
+  return out;
 }
 
 function Detail({ run, passo }: { run: string; passo: string }) {
@@ -125,6 +136,7 @@ function Linha({
   grupoAberto,
   fixo,
   alternaGrupo,
+  maior,
 }: {
   run: string;
   s: Span;
@@ -135,9 +147,12 @@ function Linha({
   grupoAberto: boolean;
   fixo: boolean;
   alternaGrupo: (id: string) => void;
+  maior: number; // maior duração do mesmo nível (`maiorPorNivel`)
 }) {
   const interativa = abre(s);
   const n = s.tokens ?? null;
+  const erro = s.status === "erro";
+  const pct = s.durationMs === null || maior === 0 ? 0 : (s.durationMs / maior) * 100;
   // sem preço, o passo diz "equivalente não registrado" mesmo quando é a única chamada do agente (o cartão não tem o número)
   const nano = s.nanoUsd ?? null;
   const onClick = (e: MouseEvent<HTMLTableRowElement>) => {
@@ -183,7 +198,13 @@ function Linha({
           {SEM_METRICA.has(s.kind) ? null : s.durationMs === null ? (
             "não registrada"
           ) : (
-            <Num text={duration(s.durationMs)} src={s.kind === "agente" ? { field: "duracao", runs: s.run } : { field: "duracao", step: s.id }} field="duracao" />
+            <>
+              <Num text={duration(s.durationMs)} src={s.kind === "agente" ? { field: "duracao", runs: s.run } : { field: "duracao", step: s.id }} field="duracao" />
+              {erro && <span className="muted"> erro</span>}
+              <span className="trilho" aria-hidden="true" data-testid="trilho" data-erro={erro ? "true" : undefined}>
+                <i style={{ width: `max(2px, ${pct}%)` }} />
+              </span>
+            </>
           )}
         </td>
         <td data-coluna="tokens">
@@ -217,7 +238,6 @@ function Linha({
 function Tabela({
   run,
   spans,
-  primeira,
   onCard,
   aberto,
   alterna,
@@ -225,10 +245,10 @@ function Tabela({
   abertos,
   fixo,
   alternaGrupo,
+  maior,
 }: {
   run: string;
   spans: Span[];
-  primeira: boolean;
   onCard: Set<Span>;
   aberto: string | null;
   alterna: (id: string) => void;
@@ -236,22 +256,21 @@ function Tabela({
   abertos: Set<string>;
   fixo: boolean;
   alternaGrupo: (id: string) => void;
+  maior: Map<number, number>;
 }) {
   return (
     <div className="passos-rolagem">
       <table className="passos">
-        {primeira ? <caption className="sr-only">Passos da execução</caption> : <caption className="sr-only">Mais passos, nas mesmas colunas</caption>}
-        {primeira && (
-          <thead>
-            <tr>
-              {COLUNAS.map((c) => (
-                <th key={c} scope="col">
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-        )}
+        <caption className="sr-only">Passos da execução</caption>
+        <thead>
+          <tr>
+            {COLUNAS.map((c) => (
+              <th key={c} scope="col">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
         <tbody>
           {spans.map((s) => (
             <Linha
@@ -265,6 +284,7 @@ function Tabela({
               grupoAberto={fixo || abertos.has(s.id)}
               fixo={fixo}
               alternaGrupo={alternaGrupo}
+              maior={maior.get(s.depth) ?? 0}
             />
           ))}
         </tbody>
@@ -291,11 +311,16 @@ export function Spans({ run }: { run: string }) {
   const [errorsOnly, setErrorsOnly] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null); // um detalhe aberto por vez
   const [abertos, setAbertos] = useState<Set<string>>(() => new Set()); // grupos abertos; começa vazio: todos recolhidos
+  const [limite, setLimite] = useState(LOTE); // linhas à vista; mudar um filtro volta a LOTE
   if (!data) return null;
   const shown = filterSpans(data.spans, kind, errorsOnly);
   const fixo = kind !== "" || errorsOnly; // filtro ativo: grupos abertos, para o resultado não sumir dentro de um grupo recolhido
   const grupo = grupos(data.spans);
   const rows = visiveis(shown, grupo, abertos, fixo);
+  const vistas = rows.slice(0, limite);
+  const sobra = rows.length - vistas.length;
+  const contador = `mostrando ${Math.min(limite, rows.length).toLocaleString("pt-BR")} de ${rows.length.toLocaleString("pt-BR")}`;
+  const maior = maiorPorNivel(data.spans);
   const alterna = (id: string) => setAberto((atual) => (atual === id ? null : id));
   const alternaGrupo = (id: string) =>
     setAbertos((atual) => {
@@ -311,10 +336,16 @@ export function Spans({ run }: { run: string }) {
       {/* sem custo (o grafo já mostra); com uma chamada, repetiria o passo dela */}
       {data.spans.filter((s) => s.kind === "modelo").length > 1 && <p data-testid="spans-total">Total das chamadas: {tokens(data.total.tokens.total, { field: "total", runs: data.runs.join(",") })}</p>}
       {data.handoff && <p data-testid="spans-handoff">Subtotal das chamadas recebidas por handoff: {tokens(data.handoff.total.tokens.total, { field: "total", runs: data.handoff.runs.join(",") })}</p>}
-      <p>
+      <div className="controles-passos">
         <label>
           Tipo de passo{" "}
-          <select value={kind} onChange={(e) => setKind(e.target.value as Span["kind"] | "")}>
+          <select
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value as Span["kind"] | "");
+              setLimite(LOTE);
+            }}
+          >
             <option value="">todos</option>
             <option value="agente">agente</option>
             <option value="ferramenta">ferramenta</option>
@@ -324,16 +355,33 @@ export function Spans({ run }: { run: string }) {
             <option value="contexto">contexto</option>
             <option value="decisão">decisão</option>
           </select>
-        </label>{" "}
-        <label>
-          <input type="checkbox" checked={errorsOnly} onChange={(e) => setErrorsOnly(e.target.checked)} /> Só erros
         </label>
-      </p>
-      {/* o Capped chama render primeiro com as 30 à vista (a tabela com cabeçalho), depois com o resto */}
+        <label>
+          <input
+            type="checkbox"
+            checked={errorsOnly}
+            onChange={(e) => {
+              setErrorsOnly(e.target.checked);
+              setLimite(LOTE);
+            }}
+          />{" "}
+          Só erros
+        </label>
+        <span className="muted" data-testid="passos-contador">
+          {contador}
+        </span>
+      </div>
       {shown.length ? (
-        <Capped items={rows} render={(lista) => <Tabela run={run} spans={lista} primeira={lista[0] === rows[0]} onCard={onCard} aberto={aberto} alterna={alterna} grupo={grupo} abertos={abertos} fixo={fixo} alternaGrupo={alternaGrupo} />} />
+        <>
+          <Tabela run={run} spans={vistas} onCard={onCard} aberto={aberto} alterna={alterna} grupo={grupo} abertos={abertos} fixo={fixo} alternaGrupo={alternaGrupo} maior={maior} />
+          {sobra > 0 && (
+            <button type="button" className="passos-mais" onClick={() => setLimite(limite + LOTE)}>
+              Mostrar mais {Math.min(LOTE, sobra)}
+            </button>
+          )}
+        </>
       ) : (
-        <p>Nenhum passo com este filtro.</p>
+        <p>{kind === "" && errorsOnly ? "Nenhum passo com erro" : "Nenhum passo com este filtro."}</p>
       )}
     </section>
   );

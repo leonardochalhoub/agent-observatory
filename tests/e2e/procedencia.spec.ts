@@ -430,7 +430,7 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
     const loaded = location.pathname !== "/finops" ? [] : [...document.querySelectorAll<HTMLElement>('[data-testid="loaded-at"]')].filter((e) => /^dados de \d\d\/\d\d\/\d{4},? \d\d:\d\d:\d\d$/.test(e.innerText.trim()));
     // o rótulo fixo do filtro de período; "6 meses" em qualquer outro lugar continua sendo número solto
     const pill = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>('[data-testid="period-6meses"]')].filter((b) => b.innerText.trim() === "6 meses") : [];
-    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span, [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="detail-chamada"], .passos .grupo-btn'), ...dated, ...loaded, ...heads]
+    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span, [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="detail-chamada"], .passos .grupo-btn, [data-testid="passos-contador"], .passos-mais'), ...dated, ...loaded, ...heads]
       .map((e) => [e, e.style.display] as const);
     for (const [e] of hidden) e.style.display = "none";
     for (const b of pill) b.style.visibility = "hidden"; // só o rótulo: o title continua varrido
