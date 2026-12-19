@@ -84,6 +84,7 @@ A hierarquia aparece só pelo recuo de 16 px por nível, até 2 níveis.
 A 1440, cada linha tem altura de 32 a 44 px e não há rolagem horizontal.
 Todo passo que existia antes está na tabela, com a mesma duração, os mesmos tokens e o mesmo custo.
 Abrir um passo pelo teclado mostra o mesmo detalhe que o antigo botão Detalhe abria.
+Os controles Tipo de passo e Só erros continuam como estão nesta folha.
 
 ## Behavior
 
@@ -95,7 +96,7 @@ Abrir um passo pelo teclado mostra o mesmo detalhe que o antigo botão Detalhe a
 - **B-6** [pedido: "Foco visível com anel de 2 px, hover com fundo subtle"] — THEN a linha focada tem outline de ao menos 2 px.
 - **B-7** [pedido: "A 1440, cada linha tem altura de 32 a 44 px e não há rolagem horizontal"] — THEN a 1440 as 30 linhas à vista medem de 32 a 44 px e `scrollWidth` ≤ `innerWidth`; números à direita com `tabular-nums`.
 - **B-8** [pedido: "A hierarquia aparece só pelo recuo de 16 px por nível, até 2 níveis"] — THEN a célula de nome recua 16 px por nível até o nível 2; a 390 cada linha tem ao menos 44 px e a página não estoura.
-- **B-9** [pedido: "Os filtros Só erros e Tipo de passo continuam"] — THEN o filtro por tipo e "Só erros" mantêm os ancestrais, "Nenhum passo com este filtro." aparece sem resultado, 30 linhas à vista e "Mais N itens" mostra o resto.
+- **B-9** [pedido: "Os controles Tipo de passo e Só erros continuam como estão nesta folha"] — THEN o filtro por tipo e "Só erros" mantêm os ancestrais, "Nenhum passo com este filtro." aparece sem resultado, 30 linhas à vista e "Mais N itens" mostra o resto.
 
 ## Testes por comportamento
 
