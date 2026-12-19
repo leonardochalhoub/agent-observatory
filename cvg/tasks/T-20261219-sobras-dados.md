@@ -33,10 +33,14 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T10:06:27Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T10:52:22Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:e32e5eca72c8db0080548a94c247a4256897c7a60d1e084199bd6b934a7b7224
+accepted_tier: 1
+accepted_attempt_id: 129510bd-37b6-4c49-835a-c80db317551b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e32e5eca72c8db0080548a94c247a4256897c7a60d1e084199bd6b934a7b7224
+acceptance_record_digest: sha256:e59bf81a68d2fdbcddf79fda2e673af191c84bfe126118d698599a6f2a2dea7b
 ---
 
 # "Ingestão e FinOps sem sobras de dados"
