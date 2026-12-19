@@ -272,7 +272,9 @@ function explains(raw: string, ctx: Ctx, { refs, rules }: { refs: Line[]; rules:
     const iso = kind === "inicio" ? start : end;
     // só as linhas que explicam o valor: nenhuma com outro horário
     for (const r of refs) expect(r.at, `${label}: ${basename(r.path)}:${r.line} não explica ${kind}`).toBe(Date.parse(iso));
-    expect(text, `${label} ${kind}`).toBe(dateTime(iso));
+    // na aba Tabela a data é curta ("dd/mm hh:mm"; F6d linhas-densas); nas demais telas, a completa
+    const completa = dateTime(iso);
+    expect(text, `${label} ${kind}`).toBe(label.startsWith("tab-tabela") ? `${completa.slice(0, 5)} ${completa.slice(11, 16)}` : completa);
     return has(iso);
   }
   if (kind === "instante") {
@@ -408,7 +410,7 @@ async function openDetail(page: Page, app: App, id: string) {
 /** Preços da tabela, o único dinheiro permitido fora de data-metric. */
 const PRICES = new Set(Object.values(PRICE).flat().map((n) => n / 1000));
 const CACHE_LABEL = /((escrita|cache|write)[^\n\d]{0,30}?)(5 ?m(in)?|1 ?h)(?![\p{L}\d])/giu;
-const VALUE = /^(≈ US\$ [\d.]+(,\d+)?|\d{1,3}(\.\d{3})*|\d\d\/\d\d\/\d{4},? \d\d:\d\d(:\d\d)?|\d+ h \d\d min|\d+ min( \d+ s)?|\d+ s|sem dado|parcial \(\d+ sem dado\)|ainda não rodou|sem descendentes|em andamento|Não registrado( pela fonte)?|≈ US\$ <0,01|[\w-]+ \(outro\))( \(?parcial \(\d+ sem dado\)\)?)?$/;
+const VALUE = /^(≈ US\$ [\d.]+(,\d+)?|\d{1,3}(\.\d{3})*|\d\d\/\d\d\/\d{4},? \d\d:\d\d(:\d\d)?|\d\d\/\d\d \d\d:\d\d|\d+ h \d\d min|\d+ min( \d+ s)?|\d+ s|sem dado|parcial \(\d+ sem dado\)|ainda não rodou|sem descendentes|em andamento|Não registrado( pela fonte)?|≈ US\$ <0,01|[\w-]+ \(outro\))( \(?parcial \(\d+ sem dado\)\)?)?$/;
 
 /** Sobra da tela sem os [data-metric]: nenhum número além de eixos do gráfico, identificadores, textos das fixtures e rótulos fixos. */
 async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbers = true } = {}) {
@@ -437,7 +439,8 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
     for (const e of axes) e.style.visibility = "hidden";
     const extra = [
       ...[...document.querySelectorAll("svg text")].filter((e) => e.checkVisibility() && !e.closest(AXIS)).map((e) => e.textContent ?? ""),
-      ...[...document.querySelectorAll<HTMLElement>("[title]")].filter((e) => e.checkVisibility()).map((e) => e.title),
+      // o title da célula de início/fim da Tabela traz a data completa do número que a própria célula mostra, e aponta, em "dd/mm hh:mm" (F6d linhas-densas)
+      ...[...document.querySelectorAll<HTMLElement>("[title]")].filter((e) => e.checkVisibility() && !e.matches('td[data-coluna="inicio"], td[data-coluna="fim"]')).map((e) => e.title),
     ];
     const text = [document.body.innerText, ...extra].join("\n").replace(/a API recusa (outro valor \(400\)|o parâmetro \(400\))|1,0 · padrão fixo da API/g, " ");
     for (const [e, d] of hidden) e.style.display = d;

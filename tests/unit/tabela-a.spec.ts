@@ -2,6 +2,9 @@ import { describe, expect, test } from "vitest";
 import { celulas, COLUNAS, ordenar, VISIVEIS } from "../../src/components/Tabela";
 import { dateTime, duration, usd } from "../../src/components/format";
 
+// "dd/mm hh:mm": a data completa sem o ano e sem os segundos (F6d linhas-densas)
+const curta = (iso: string) => `${dateTime(iso).slice(0, 5)} ${dateTime(iso).slice(11, 16)}`;
+
 // Um agente de exemplo (formato de runTree); cada caso muda só o que descreve.
 const metric = (over: Record<string, any> = {}) => ({
   tokens: { input: 100, output: 20, cacheWriteShort: 5, cacheWriteLong: 0, cacheRead: 300, reasoning: null, total: 425 },
@@ -20,19 +23,19 @@ const NOW = Date.parse("2026-12-14T12:00:00.000Z");
 const CASOS: Record<string, [any, Record<string, string>]> = {
   "agente concluído": [agente(), {
     papel: "agente", especialista: "não declarado", modelo: "claude-sonnet-5-5", temperatura: "1,0 · padrão fixo da API",
-    inicio: dateTime("2026-12-14T10:00:00.000Z"), fim: dateTime("2026-12-14T10:05:00.000Z"), duracao: duration(300_000),
+    inicio: curta("2026-12-14T10:00:00.000Z"), fim: curta("2026-12-14T10:05:00.000Z"), duracao: duration(300_000),
     entrada: "100", saida: "20", cacheEscrita: "5", cacheLeitura: "300", custo: usd(1_500_000_000),
     contexto: "50.000", estado: "concluído",
   }],
   "juiz": [agente({ role: "judge", papel: "juiz", name: "judge", status: "done" }), {
     papel: "juiz", especialista: "não declarado", modelo: "claude-sonnet-5-5", temperatura: "1,0 · padrão fixo da API",
-    inicio: dateTime("2026-12-14T10:00:00.000Z"), fim: dateTime("2026-12-14T10:05:00.000Z"), duracao: duration(300_000),
+    inicio: curta("2026-12-14T10:00:00.000Z"), fim: curta("2026-12-14T10:05:00.000Z"), duracao: duration(300_000),
     entrada: "100", saida: "20", cacheEscrita: "5", cacheLeitura: "300", custo: usd(1_500_000_000),
     contexto: "50.000", estado: "concluído",
   }],
   "agente sem fim": [agente({ status: "running" }, { endedAt: null, durationMs: null }), {
     papel: "agente", especialista: "não declarado", modelo: "claude-sonnet-5-5", temperatura: "1,0 · padrão fixo da API",
-    inicio: dateTime("2026-12-14T10:00:00.000Z"), fim: "em andamento", duracao: "em andamento",
+    inicio: curta("2026-12-14T10:00:00.000Z"), fim: "em andamento", duracao: "em andamento",
     entrada: "100", saida: "20", cacheEscrita: "5", cacheLeitura: "300", custo: usd(1_500_000_000),
     contexto: "50.000", estado: "em andamento",
   }],
