@@ -29,6 +29,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-19T01:54:34Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0ba291f48742adee7696140eea546129bf0149493e6475122bcc0d9a6c56b054
 ---
 
 # "A Tabela termina na tela: rola dentro do contêiner e a última linha aparece inteira"
