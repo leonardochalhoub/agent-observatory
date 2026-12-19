@@ -102,7 +102,7 @@ Migração dos e2e antigos (antes do bind, sem perder asserção de dado): `inge
 
 ## Bordas
 
-- entrada: SD-1 — caminho sem diretório, com um só segmento ou curto fica como está (`fx/arquivo-1.jsonl`)
+- entrada: caminho curto, sem diretório ou com um só segmento fica como está (tests/e2e/sobras-dados.spec.ts, SD-1)
 - legado: n/a — sem dado persistido
 - colisao: n/a — sem nomes nem chaves
 - tempo: n/a — sem data nem relógio
