@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T06:02:26Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:4a0abeaba1684299807ceab898bb66c60627e951a1249c102e83be1ef6600acc
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T06:47:13Z
+accepted_tier: 1
+accepted_attempt_id: 28878843-00aa-43c6-ad46-55b3837c2178
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:4a0abeaba1684299807ceab898bb66c60627e951a1249c102e83be1ef6600acc
+acceptance_record_digest: sha256:193d47c478f436600216002b5373182a680b1efd467bef88a4607000ec1ac311
 ---
 
 # "As abas do detalhe ficam logo abaixo da identidade do agente; as métricas vão para a aba Resumo"
