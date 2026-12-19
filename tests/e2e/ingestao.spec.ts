@@ -60,10 +60,10 @@ test("I-2: a tabela de problemas mostra 30 linhas e recolhe as outras num <detai
   // 30 + 5 = 35 = o KPI de linhas ignoradas
   await expect(page.getByTestId("kpi-ignoradas").locator("dd")).toHaveText("35");
   await expect(cartao).toContainText("fx/arquivo-35.jsonl");
-  await expect(cartao.getByText("Nenhuma linha ignorada")).toHaveCount(0);
+  await expect(cartao.getByText("Nenhum problema na última leitura")).toHaveCount(0);
 });
 
-test("I-3: sem problema, o vazio diz 'Nenhuma linha ignorada' com ✓ e não há tabela", async ({ page, start }) => {
+test("I-3: sem problema, o vazio diz 'Nenhum problema na última leitura' com ✓ e não há tabela", async ({ page, start }) => {
   const app = await start();
   await comProblemas(page, 0);
   await page.goto(app.url("/ingestao"));
@@ -72,7 +72,7 @@ test("I-3: sem problema, o vazio diz 'Nenhuma linha ignorada' com ✓ e não há
   await expect(vazio).toBeVisible();
   await expect(vazio).toHaveAttribute("data-tipo", "vazio");
   await expect(vazio).toContainText("✓");
-  await expect(vazio).toContainText("Nenhuma linha ignorada");
+  await expect(vazio).toContainText("Nenhum problema na última leitura");
   await expect(cartao.locator("table")).toHaveCount(0);
 });
 
