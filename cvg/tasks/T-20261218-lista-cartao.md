@@ -87,10 +87,10 @@ Migração dos e2e antigos: a suíte da área (cerca de 70 arquivos: `lista*`, `
 
 ## Bordas
 
-- entrada: título e projeto sem espaço e com mais de 100 caracteres cortam com reticências, sem quebrar letra por letra
+- entrada: tests/e2e/lista-cartao.spec.ts (LC-2; título sem espaço e projeto com mais de 70 caracteres)
 - legado: n/a — sem dado persistido
 - colisao: n/a — sem nomes nem chaves
-- tempo: a data curta usa o `dataCurta` existente (mesmo fuso do `dateTime`)
+- tempo: tests/e2e/lista-cartao.spec.ts (LC-4; a data curta usa o `dataCurta` existente, no mesmo fuso do `dateTime`)
 - falha: n/a — sem I/O novo
 - real: n/a — dados fictícios nos testes; o supervisor confere a lista real e a execução 77 com dados reais antes de fechar a tarefa
 
