@@ -34,6 +34,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T00:44:43Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:9486501e0f5f2cb8b7a7641ade72a85ad08e39b926bca080c0a1ee22b4c0edc3
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T01:37:10Z
+accepted_tier: 1
+accepted_attempt_id: fc38e11b-305f-4fac-aa46-ac488101432d
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:9486501e0f5f2cb8b7a7641ade72a85ad08e39b926bca080c0a1ee22b4c0edc3
+acceptance_record_digest: sha256:c8a86ec85cbc3c7bd6019030f5d00ec24bf65cf77e12f14d8968032c2a31a41d
 ---
 
 # "As linhas da Tabela são baixas e legíveis: nome largo em 2 linhas, o resto numa linha, datas curtas"
