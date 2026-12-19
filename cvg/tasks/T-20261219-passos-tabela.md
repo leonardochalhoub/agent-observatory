@@ -32,10 +32,14 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T12:30:10Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T13:21:39Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:057b4189acc44336875e676d4d7c42303f96629514e64bd0a8e45157f3cdc107
+accepted_tier: 1
+accepted_attempt_id: b4519d01-b340-4a5b-a5a9-a5b06d33d9f6
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:057b4189acc44336875e676d4d7c42303f96629514e64bd0a8e45157f3cdc107
+acceptance_record_digest: sha256:d3cb27a923a5a8ae81554cebe104cb94728841d8c6d1d8da0e080e232464f1e7
 ---
 
 # "Passos da execução em tabela densa, com a linha clicável"
