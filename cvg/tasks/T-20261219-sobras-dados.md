@@ -30,12 +30,13 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-19T10:06:27Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
+signed_off_sig: hmac-sha256-v3:705d1b9b:e32e5eca72c8db0080548a94c247a4256897c7a60d1e084199bd6b934a7b7224
 ---
 
 # "Ingestão e FinOps sem sobras de dados"
