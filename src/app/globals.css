@@ -309,7 +309,8 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 /* lista do grupo (e a recolhida "Mais N itens"): sem marcadores e 4 px entre as linhas */
 .zona-detalhe [data-testid="grupo-lista"], .zona-detalhe details ul { list-style: none; margin: 0; padding: 0; }
 .zona-detalhe [data-testid="grupo-lista"] li + li, .zona-detalhe details ul li + li { margin-top: 4px; }
-.tabela-rolagem { overflow: auto; max-width: 100%; max-height: 70vh; }
+/* a altura máxima acompanha a janela: a caixa termina 16 px acima da borda de baixo; o piso de 240 px vale para janelas baixas e para o 390 */
+.tabela-rolagem { overflow: auto; max-width: 100%; max-height: max(240px, calc(100svh - var(--tabela-topo, 160px) - 16px)); }
 .tabela-rolagem table { border-collapse: separate; border-spacing: 0; }
 .tabela-rolagem td { border-width: 0 1px 1px 0; padding: 8px; vertical-align: middle; font-size: 14px; white-space: nowrap; }
 .tabela-rolagem td[data-coluna="nome"] { min-width: 220px; max-width: 320px; }
