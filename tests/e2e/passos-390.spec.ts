@@ -127,3 +127,17 @@ test("P3-5: a 1440 nada muda: tabela de 5 colunas, cabeçalho visível, largura 
   expect(Math.max(...r.h)).toBeLessThanOrEqual(44);
   await abrirGrupos(page);
 });
+
+test("P3-6: a 390, passo sem tokens nem preço ('equivalente não registrado') não alarga a tabela nem a página", async ({ page, start }) => {
+  const app = await start({ prepare });
+  const sem = [passo("r", 0, "agente", { run: 1, status: null }), { ...passo("m", 1, "modelo"), tokens: null, nanoUsd: null }, passo("a", 1, "agente", { run: 2, status: null }), { ...passo("f", 1, "ferramenta"), status: null }];
+  await abre(page, app, 390, sem);
+  const r = await page.evaluate(() => {
+    const c = document.querySelector(".passos-rolagem") as HTMLElement;
+    const t = document.querySelector("table.passos") as HTMLElement;
+    return { cs: c.scrollWidth, cc: c.clientWidth, tw: t.getBoundingClientRect().width, pagina: document.documentElement.scrollWidth };
+  });
+  expect(r.cs).toBeLessThanOrEqual(r.cc);
+  expect(r.tw).toBeLessThanOrEqual(r.cc);
+  expect(r.pagina).toBeLessThanOrEqual(390);
+});
