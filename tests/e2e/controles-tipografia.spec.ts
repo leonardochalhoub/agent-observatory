@@ -3,8 +3,8 @@
 import { expect, test } from "./app";
 import { cada, razao, token } from "./telas";
 
-// controle "em repouso": input, select e botão secundário (fora o número de proveniência, o ghost "Voltar", checkbox e o item selecionado)
-const REPOUSO = 'button:not(.num):not(.ghost):not([aria-pressed="true"]):not([aria-selected="true"]), select, input:not([type="checkbox"]):not([type="radio"])';
+// controle "em repouso": input, select e botão secundário (fora o número de proveniência, o ghost "Voltar", o rótulo do cabeçalho da Tabela, checkbox e o item selecionado)
+const REPOUSO = 'button:not(.num):not(.ghost):not(thead th button):not([aria-pressed="true"]):not([aria-selected="true"]), select, input:not([type="checkbox"]):not([type="radio"])';
 const SELECIONADO = 'button[aria-pressed="true"], button[aria-selected="true"]';
 const visivel = `(e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }`;
 
