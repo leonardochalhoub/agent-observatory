@@ -30,6 +30,10 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 acceptance_record_digest: sha256:f0cc49b661e976e281d45a98ea1218202d5e514c12f11a42202c12d39d6db161
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-19T22:25:04Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1b6634494bf0f4a9a9af05b223e88864c742409e5c15b33c8a413c5b70981329
 ---
 
 # "Passos a 390 px: cabeçalho oculto e células rotuladas (F7a, item 1 do Designer)"
