@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T01:54:34Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:0ba291f48742adee7696140eea546129bf0149493e6475122bcc0d9a6c56b054
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T02:31:46Z
+accepted_tier: 1
+accepted_attempt_id: 04a8c00b-f7eb-4ad0-bb23-cd021dc3d04c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:0ba291f48742adee7696140eea546129bf0149493e6475122bcc0d9a6c56b054
+acceptance_record_digest: sha256:d468c06b1000bc621e2ffc59de69b29314eb4b9b36338d4b9a58770f25c1dd72
 ---
 
 # "A Tabela termina na tela: rola dentro do contêiner e a última linha aparece inteira"
