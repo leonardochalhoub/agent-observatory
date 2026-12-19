@@ -3,6 +3,7 @@ import { basename, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { Locator, Page } from "@playwright/test";
 import { type App, dateTime, duration, expect, expected, int, noChartPopups, node, noDigitFields, openCard, abrirDoGrupo, openDetailTab, openFinops, openRun, panelOf, S, screenText, test, usd } from "./app";
+import { abrirGrupos } from "./grupos";
 
 /** "ver a fonte" da métrica: o próprio elemento, um filho ou o irmão ao lado. */
 async function source(metric: Locator) {
@@ -414,6 +415,7 @@ const VALUE = /^(≈ US\$ [\d.]+(,\d+)?|\d{1,3}(\.\d{3})*|\d\d\/\d\d\/\d{4},? \d
 
 /** Sobra da tela sem os [data-metric]: nenhum número além de eixos do gráfico, identificadores, textos das fixtures e rótulos fixos. */
 async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbers = true } = {}) {
+  await abrirGrupos(page); // os passos dentro dos grupos recolhidos continuam varridos
   const { text, dated, metrics } = await page.evaluate(() => {
     const metrics = [...document.querySelectorAll<HTMLElement>("[data-metric]")].filter((e) => e.checkVisibility()).map((e) => ({
       text: e.innerText.replace(/\s+/g, " ").trim(),
@@ -428,7 +430,7 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
     const loaded = location.pathname !== "/finops" ? [] : [...document.querySelectorAll<HTMLElement>('[data-testid="loaded-at"]')].filter((e) => /^dados de \d\d\/\d\d\/\d{4},? \d\d:\d\d:\d\d$/.test(e.innerText.trim()));
     // o rótulo fixo do filtro de período; "6 meses" em qualquer outro lugar continua sendo número solto
     const pill = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>('[data-testid="period-6meses"]')].filter((b) => b.innerText.trim() === "6 meses") : [];
-    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span, [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="detail-chamada"]'), ...dated, ...loaded, ...heads]
+    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span, [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="detail-chamada"], .passos .grupo-btn'), ...dated, ...loaded, ...heads]
       .map((e) => [e, e.style.display] as const);
     for (const [e] of hidden) e.style.display = "none";
     for (const b of pill) b.style.visibility = "hidden"; // só o rótulo: o title continua varrido
