@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { especialistaRotulo } from "@/lib/papel";
 import { acimaDe200k } from "@/lib/detalhe";
 import type { Node } from "@/server/metrics";
@@ -126,13 +126,23 @@ export function ariaSort(atual: Ordenacao | null, coluna: ColunaId): "ascending"
  */
 export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao; abrir?: Abrir }) {
   const [ordem, setOrdem] = useState<Ordenacao | null>(sort ?? null);
+  const caixa = useRef<HTMLDivElement>(null);
+  // mede a distância do topo da caixa até o topo do documento; a altura máxima do CSS usa essa distância para caber na janela
+  useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!el) return;
+    const medir = () => el.style.setProperty("--tabela-topo", `${el.getBoundingClientRect().top + window.scrollY}px`);
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, []);
   const agora = Date.now();
   // nomes repetidos nesta execução (a árvore que a tela mostra) ganham a hora de início
   const nomes = comHora(nodes.map((no) => ({ id: no.id, texto: tituloDoNo({ name: no.name, model: no.model, juiz: no.papel === "juiz" }), inicio: no.own.startedAt })));
   const linhas = nodes.map((no) => ({ id: no.id, celulas: celulas(no, agora, nomes.get(no.id)), acima: acimaDe200k(no.maxContext) }));
   const ordenadas = ordem ? ordenar(linhas, ordem.coluna, ordem.direcao) : linhas;
   return (
-    <div className="tabela-rolagem" data-testid="tabela-rolagem">
+    <div ref={caixa} className="tabela-rolagem" data-testid="tabela-rolagem">
       <Capped
         items={ordenadas}
         render={(shown) => (
