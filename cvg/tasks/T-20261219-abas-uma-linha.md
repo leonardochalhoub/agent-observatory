@@ -32,10 +32,14 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T11:14:09Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T12:00:12Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8bc3267a742a11c276449aea243c9a219852aaee386d2b697861b54f3f564ad7
+accepted_tier: 1
+accepted_attempt_id: 59ad4782-24f7-4cdb-818c-389326035b58
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8bc3267a742a11c276449aea243c9a219852aaee386d2b697861b54f3f564ad7
+acceptance_record_digest: sha256:9a919fec06d1794afadd660541d658682645fd29b29c18be6df6fa7711eeb147
 ---
 
 # "Abas do detalhe numa linha, com sublinhado e fixas"
