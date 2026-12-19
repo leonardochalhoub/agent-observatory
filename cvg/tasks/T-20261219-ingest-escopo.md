@@ -29,6 +29,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-19T08:58:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8cb6cf3a57a30ebbf314151d861640c8829b25d34a26553f46adbba57b3ac2bb
 ---
 
 # "A Ingestão diz o escopo de cada número, explica o zero e mostra o vazio com ✓"
