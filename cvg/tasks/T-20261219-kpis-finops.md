@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T07:41:59Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:accf877069ef7e36299f8dd9a318bb94a23cb9133533b8a7bd03a0248b72fafc
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T08:00:04Z
+accepted_tier: 1
+accepted_attempt_id: 3b20a147-6d75-4387-9949-c544e552db54
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:accf877069ef7e36299f8dd9a318bb94a23cb9133533b8a7bd03a0248b72fafc
+acceptance_record_digest: sha256:f12525bf7d0f3df08aae2d05046a91ed73f527d153f106c1423d851837199812
 ---
 
 # "Os KPIs do FinOps ficam limpos: sem rótulo repetido, cada um no seu cartão e com a própria altura"
