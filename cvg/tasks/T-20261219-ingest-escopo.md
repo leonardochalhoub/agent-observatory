@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T08:58:12Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8cb6cf3a57a30ebbf314151d861640c8829b25d34a26553f46adbba57b3ac2bb
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T09:28:42Z
+accepted_tier: 1
+accepted_attempt_id: c5d5a985-1996-4b6c-a5c6-27cfe91e2f78
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8cb6cf3a57a30ebbf314151d861640c8829b25d34a26553f46adbba57b3ac2bb
+acceptance_record_digest: sha256:50345ca859ce082576465c687ce76be000cce516bd8659169a1ec5f5612728f9
 ---
 
 # "A Ingestão diz o escopo de cada número, explica o zero e mostra o vazio com ✓"
