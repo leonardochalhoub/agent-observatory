@@ -92,7 +92,7 @@ Migração dos e2e antigos: a suíte da área (cerca de 70 arquivos: `lista*`, `
 - colisao: n/a — sem nomes nem chaves
 - tempo: a data curta usa o `dataCurta` existente (mesmo fuso do `dateTime`)
 - falha: n/a — sem I/O novo
-- real: dados fictícios nos testes; o supervisor confere a lista real e a execução 77 com dados reais antes de fechar a tarefa
+- real: n/a — dados fictícios nos testes; o supervisor confere a lista real e a execução 77 com dados reais antes de fechar a tarefa
 
 ## Rótulos
 
