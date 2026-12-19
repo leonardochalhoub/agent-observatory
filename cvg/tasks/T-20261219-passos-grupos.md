@@ -32,10 +32,14 @@ execution_backend: claude
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T14:26:55Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T15:18:39Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:461d68de012cb02a442e6ec0725519a4a98c8e67713a05f19833fbb3ce1c3526
+accepted_tier: 1
+accepted_attempt_id: 4228c9f0-469e-41ec-be69-c75b1f3ab23a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:461d68de012cb02a442e6ec0725519a4a98c8e67713a05f19833fbb3ce1c3526
+acceptance_record_digest: sha256:69e35748d2f3bc505287bbdf0d4c736a67e06bef6657a6367cce85517bafe3da
 ---
 
 # "Passos: agente filho vira grupo recolhível, com o resumo na própria linha"
