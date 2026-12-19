@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T03:43:33Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:2fd538d0901d235833acdd3e325acedc31a25a3c12aeaa8bd288752c0b8bd166
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T04:57:26Z
+accepted_tier: 1
+accepted_attempt_id: 4bc5046a-1170-43cf-9df5-26eec2ecab42
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2fd538d0901d235833acdd3e325acedc31a25a3c12aeaa8bd288752c0b8bd166
+acceptance_record_digest: sha256:0dfb809434002d30ab4ae1cad3e5c3079bdad1e35ef86b2569eb0c7c25e31f2b
 ---
 
 # "O item da lista de execuções cabe em ≤ 72 px, sem texto quebrado em coluna estreita"
