@@ -28,6 +28,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-19T08:20:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8282210ce84a88f57b241babaa400995a54aa6bc2d8a580111e60f51c91ad675
 ---
 
 # "O FinOps vale ao mudar o filtro, sem botão Atualizar, e o aviso do cost-state tem uma ação só"
