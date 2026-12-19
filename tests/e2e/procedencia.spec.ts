@@ -216,7 +216,7 @@ const context = (metric: Locator): Promise<Ctx> =>
     const up = (s: string) => el.closest(s) ?? el.querySelector(s);
     return {
       passos: el.closest('[data-testid="spans-total"]') ? "total" : el.closest('[data-testid="spans-handoff"]') ? "handoff" : null,
-      step: el.closest('[data-testid="span"]')?.textContent?.split(":")[0] ?? null,
+      step: el.closest('[data-testid="span"]')?.querySelector('td[data-coluna="tipo"]')?.textContent ?? null,
       group: !!el.closest('[data-testid="node-group"]'),
       // só o painel que a aba Entrada e saída controla
       inTab: !!document.querySelector('[data-testid="detail-tab-io"]')?.getAttribute("aria-controls") &&

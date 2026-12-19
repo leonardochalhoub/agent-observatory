@@ -350,3 +350,22 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .abas-detalhe [role="tab"] { flex: none; scroll-snap-align: start; white-space: nowrap; font-size: 13px; padding: 8px 10px; min-height: 32px; background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--color-muted); box-shadow: none; }
 .abas-detalhe [role="tab"][aria-selected="true"] { background: transparent; color: var(--color-ink); border-bottom-color: var(--color-ink); box-shadow: none; }
 @media (max-width: 899px) { .abas-detalhe [role="tab"] { min-height: 44px; } }
+/* Passos (F6g): tabela densa; a linha inteira é o alvo; sem barras nem botão Detalhe. Só tokens de cor */
+.passos-rolagem { overflow-x: auto; max-width: 100%; }
+.passos { width: 100%; min-width: 640px; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.passos :is(th, td) { padding: 7px 8px; border: 0; border-bottom: 1px solid var(--color-border); text-align: left; white-space: nowrap; vertical-align: middle; }
+@media (max-width: 899px) { .passos :is(th, td) { padding-top: 14px; padding-bottom: 14px; } }
+.passos th { background: var(--color-subtle); font-size: 12px; font-weight: 500; color: var(--color-muted); }
+.passos :is(th, td):nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+.passos :is(th, td):nth-child(1) { width: 96px; }
+.passos :is(th, td):nth-child(3) { width: 90px; }
+.passos :is(th, td):nth-child(4) { width: 120px; }
+.passos :is(th, td):nth-child(5) { width: 190px; }
+.passos td[data-coluna="nome"] { overflow: hidden; text-overflow: ellipsis; }
+.passos td:first-child { border-left: 3px solid transparent; }
+.passos tr[aria-current="true"] td:first-child { border-left-color: var(--color-ink); }
+.passos .badge { margin: 0; }
+.passos tr[tabindex] { cursor: pointer; }
+.passos tr[tabindex]:hover { background: var(--color-subtle); }
+.passos tr[tabindex]:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
+.passos .passos-detalhe td { white-space: normal; text-align: left; background: var(--color-subtle); }

@@ -39,7 +39,7 @@ test("R3 passo sem preço diz equivalente não registrado", async ({ page, start
     await route.fulfill({ json: data });
   });
   await page.goto(app.url(`/?run=${id}`));
-  await expect(page.getByTestId("span").filter({ hasText: "modelo:" }).first()).toContainText("equivalente não registrado");
+  await expect(page.getByTestId("span").filter({ hasText: /^modelo/ }).first()).toContainText("equivalente não registrado");
   await expect(page.getByTestId("span").filter({ hasText: "custo" })).toHaveCount(0);
 });
 

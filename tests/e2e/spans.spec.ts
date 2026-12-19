@@ -32,10 +32,12 @@ test("a lista Passos sob o grafo mostra os mesmos passos da API, 30 à vista e o
   await expect(page.getByTestId("spans-total")).toContainText("80 tokens");
   expect(await items.evaluateAll((els) => els.map((e) => [e.getAttribute("data-span-id"), e.getAttribute("data-depth")]))).toEqual(spans.map((s: any) => [s.id, String(s.depth)]));
   await expect(items.filter({ visible: true })).toHaveCount(30);
-  await expect(items.filter({ hasText: "modelo:" }).first()).toContainText("(inferida)");
-  await expect(items.filter({ hasText: "modelo:" }).first()).toContainText("2 tokens");
-  await expect(items.filter({ hasText: "Bash" }).nth(0)).toContainText("Bash · 1 s · erro");
-  await expect(items.filter({ hasText: "Bash" }).nth(1)).toContainText("ok");
+  await expect(items.filter({ hasText: /^modelo/ }).first().locator('td[data-coluna="nome"]')).toContainText("(inferida)");
+  await expect(items.filter({ hasText: /^modelo/ }).first().locator('td[data-coluna="tokens"]')).toHaveText("2");
+  const bash0 = items.filter({ hasText: "Bash" }).nth(0);
+  await expect(bash0.locator('td[data-coluna="nome"]')).toContainText("Bash · erro");
+  await expect(bash0.locator('td[data-coluna="duracao"]')).toHaveText("1 s");
+  await expect(items.filter({ hasText: "Bash" }).nth(1).locator('td[data-coluna="nome"]')).toContainText("ok");
   await expect(items.nth(0)).toContainText("status não registrado");
   await page.getByText("Mais 51 itens").click();
   await expect(items.filter({ visible: true })).toHaveCount(81);
@@ -58,8 +60,8 @@ test("filtro por tipo e só erros mantém os ancestrais e não muda o total", as
   const total = await page.getByTestId("spans-total").textContent();
   await page.getByLabel("Só erros").check();
   await expect(items).toHaveCount(2);
-  await expect(items.nth(0)).toContainText("agente:");
-  await expect(items.nth(1)).toContainText("erro");
+  await expect(items.nth(0).locator('td[data-coluna="tipo"]')).toHaveText("agente");
+  await expect(items.nth(1).locator('td[data-coluna="nome"]')).toContainText("erro");
   await page.getByLabel("Tipo de passo").selectOption("modelo");
   await expect(items).toHaveCount(0);
   await expect(page.getByText("Nenhum passo com este filtro.")).toBeVisible();
@@ -82,46 +84,30 @@ test("ferramenta, agente e modelo abrem entrada e saída da API", async ({ page,
   await expect(page.getByTestId("span")).toHaveCount(81);
   for (const [step, texts] of [[spans.find((s: any) => s.kind === "agente"), ["vai", "não registrada"]], [spans.find((s: any) => s.kind === "modelo"), ["vai", "Bash {}"]]] as const) {
     const li = page.locator(`[data-span-id="${step.id}"]`);
-    await li.getByRole("button", { name: "Detalhe" }).click();
-    await expect(li.getByTestId("span-input")).toHaveText(texts[0]);
-    await expect(li.getByTestId("span-output")).toHaveText(texts[1]);
-    await li.getByRole("button", { name: "Detalhe" }).click();
+    await li.click();
+    await expect(page.getByTestId("span-input")).toHaveText(texts[0]);
+    await expect(page.getByTestId("span-output")).toHaveText(texts[1]);
+    await li.click();
   }
   const item = page.locator(`[data-span-id="${tool.id}"]`);
-  const button = item.getByRole("button", { name: "Detalhe" });
-  await expect(button).toHaveAttribute("aria-expanded", "false");
-  await button.click();
-  await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(item.getByTestId("span-input")).toHaveText("{}");
-  await expect(item.getByTestId("span-output")).toHaveText("ok");
-  await button.click();
-  await expect(item.getByTestId("span-input")).toHaveCount(0);
+  await expect(item).toHaveAttribute("aria-expanded", "false");
+  await item.click();
+  await expect(item).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("span-input")).toHaveText("{}");
+  await expect(page.getByTestId("span-output")).toHaveText("ok");
+  await item.click();
+  await expect(page.getByTestId("span-input")).toHaveCount(0);
 });
 
-test("cada passo com início e duração tem uma barra no mesmo eixo, que o filtro não move", async ({ page, start }) => {
+// F6g: as barras saem da lista (a tabela tem só texto); o trilho de duração com a mesma proporção volta na F6h. Aqui fica a guarda: nenhuma barra, e o filtro não muda os passos.
+test("a lista de Passos não tem barras nem trilhos; o filtro Só erros continua mostrando o passo com erro", async ({ page, start }) => {
   const app = await start({ prepare });
   const id = app.runId("muitos");
-  const { spans } = await app.json(`/api/runs/${id}/spans`);
   await page.goto(app.url(`/?run=${id}`));
   await expect(page.getByTestId("span")).toHaveCount(81);
-  const timed = spans.filter((s: any) => s.startMs !== null && s.durationMs !== null);
-  await expect(page.getByTestId("span-bar")).toHaveCount(timed.length);
-  const min = Math.min(...timed.map((s: any) => s.startMs));
-  const total = Math.max(...timed.map((s: any) => s.startMs + s.durationMs)) - min;
-  const error = spans.find((s: any) => s.status === "erro");
-  const item = page.locator(`[data-span-id="${error.id}"]`);
-  const ratio = async () => {
-    const track = (await item.getByTestId("span-track").boundingBox())!;
-    const bar = (await item.getByTestId("span-bar").boundingBox())!;
-    const root = (await page.getByTestId("span-track").first().boundingBox())!;
-    expect(Math.abs(track.x - root.x)).toBeLessThan(1); // mesmo eixo em qualquer nível
-    expect(Math.abs(track.width - root.width)).toBeLessThan(1);
-    return [(bar.x - track.x) / track.width, bar.width / track.width];
-  };
-  const before = await ratio();
-  expect(before[0]).toBeCloseTo((error.startMs - min) / total, 2);
-  expect(before[1]).toBeCloseTo(error.durationMs / total, 2);
+  await expect(page.getByTestId("span-bar")).toHaveCount(0);
+  await expect(page.getByTestId("span-track")).toHaveCount(0);
   await page.getByLabel("Só erros").check();
   await expect(page.getByTestId("span")).toHaveCount(2);
-  expect(await ratio()).toEqual(before);
+  await expect(page.getByTestId("span-bar")).toHaveCount(0);
 });

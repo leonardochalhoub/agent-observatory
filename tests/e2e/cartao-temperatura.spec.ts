@@ -33,10 +33,11 @@ test("cartão do agente mostra a temperatura da regra e a fonte, no cartão de f
 test("passo de modelo no Detalhe mostra a temperatura e a fonte", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  const call = page.getByTestId("span").filter({ hasText: /^modelo: claude-opus-5 / }).first();
-  await call.getByRole("button", { name: "Detalhe" }).click();
-  await expect(call).toContainText("temperatura: 1,0 · padrão da API");
-  await expect(call).toContainText(`fonte da temperatura: ${CLAUDE_CODE}`);
+  const call = page.getByTestId("span").filter({ hasText: /^modeloclaude-opus-5/ }).first();
+  await call.click();
+  const aberto = page.getByTestId("span-detalhe");
+  await expect(aberto).toContainText("temperatura: 1,0 · padrão da API");
+  await expect(aberto).toContainText(`fonte da temperatura: ${CLAUDE_CODE}`);
 });
 
 test("juiz com modelo gpt-* mostra o padrão do provedor com a fonte do Codex; sem modelo, não registrado sem fonte", async ({ page, start }) => {

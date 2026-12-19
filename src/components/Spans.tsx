@@ -1,14 +1,16 @@
 "use client";
 import type { Metric } from "@/server/metrics";
 import type { Span, SpanDetail } from "@/server/spans";
-import { type ReactNode, useState } from "react";
-import { type Temperature, temperature } from "@/lib/temperature";
+import { type KeyboardEvent, type MouseEvent, useState } from "react";
+import { temperature } from "@/lib/temperature";
 import { Capped } from "./Capped";
 import { useJson } from "./data";
 import { duration, usd } from "./format";
 import { Num, type Source } from "./Provenance";
 
-const INDENT = 1.5; // rem por nível
+const COLUNAS = ["Tipo", "Nome ou modelo", "Duração", "Tokens", "Equivalente"];
+// julgamento, gate, contexto e decisão: só nome, sem duração, tokens nem equivalente
+const SEM_METRICA = new Set<Span["kind"]>(["julgamento", "gate", "contexto", "decisão"]);
 // sem valor, texto simples: não há fonte a abrir
 const tokens = (n: number | null, src: Source) =>
   n === null ? (
@@ -35,47 +37,6 @@ function onlyCalls(spans: Span[]) {
   return new Set([...calls.values()].flatMap((c) => (c.length === 1 ? c : [])));
 }
 
-function text(s: Span, onCard: boolean): ReactNode {
-  // veredito e temperatura do julgamento ficam no cartão do juiz
-  if (s.kind === "julgamento" || s.kind === "gate" || s.kind === "contexto" || s.kind === "decisão") return `${s.kind}: ${s.name}`;
-  const time =
-    s.durationMs === null ? (
-      "duração não registrada"
-    ) : (
-      <>
-        <Num text={duration(s.durationMs)} src={s.kind === "agente" ? { field: "duracao", runs: s.run } : { field: "duracao", step: s.id }} field="duracao" />
-        {s.inferred && " (inferida)"}
-      </>
-    );
-  // sem preço, o passo diz "equivalente não registrado" mesmo quando é a única chamada do agente (o cartão não tem o número)
-  const nano = s.nanoUsd ?? null;
-  const tail =
-    s.kind === "modelo" ? (
-      <>
-        {tokens(s.tokens ?? null, { field: "total", call: s.call })}
-        {nano === null ? (
-          " · equivalente não registrado"
-        ) : onCard ? null : (
-          <>
-            {" · "}
-            <Num text={usd(nano, 0)} src={{ field: "usd", call: s.call }} field="usd" />
-          </>
-        )}
-      </>
-    ) : (
-      (s.status ?? "status não registrado")
-    );
-  return (
-    <>
-      {`${s.kind}: ${s.name} · `}
-      {time}
-      {" · "}
-      {tail}
-      {s.handoff && " · handoff"}
-    </>
-  );
-}
-
 /** Posição em % de cada passo na janela de todos os que têm início e duração. */
 export function timeBars(spans: Span[]) {
   let min = Infinity;
@@ -88,28 +49,6 @@ export function timeBars(spans: Span[]) {
   const total = max - min;
   const pct = (ms: number) => (total > 0 ? (ms / total) * 100 : 0);
   return (s: Span) => (s.startMs === null || s.durationMs === null ? null : { left: pct(s.startMs - min), width: pct(s.durationMs) });
-}
-
-function Track({ span, bar }: { span: Span; bar: { left: number; width: number } }) {
-  const color = span.status === "erro" ? "var(--bad)" : "var(--accent)";
-  return (
-    // margem negativa desfaz o recuo do li: o mesmo eixo em todos os níveis
-    <div data-testid="span-track" aria-hidden="true" style={{ position: "relative", height: 8, margin: `2px 0 4px -${span.depth * INDENT}rem`, background: "var(--panel)" }}>
-      <div
-        data-testid="span-bar"
-        style={{
-          position: "absolute",
-          top: 0,
-          bottom: 0,
-          left: `min(${bar.left}%, calc(100% - 2px))`,
-          width: `${bar.width}%`,
-          minWidth: 2,
-          // inferida é listrada; erro muda a cor
-          background: span.inferred ? `repeating-linear-gradient(135deg, ${color} 0 3px, transparent 3px 5px)` : color,
-        }}
-      />
-    </div>
-  );
 }
 
 function Detail({ run, passo }: { run: string; passo: string }) {
@@ -134,46 +73,103 @@ function Detail({ run, passo }: { run: string; passo: string }) {
   ));
 }
 
-function ToolDetail({ run, passo, children, temp }: { run: string; passo: string; children: ReactNode; temp?: Temperature }) {
-  const [open, setOpen] = useState(false);
+/** Só agente, modelo e ferramenta abrem detalhe: a linha inteira é o alvo (mouse, Enter e Espaço). */
+const abre = (s: Span) => s.kind === "agente" || s.kind === "modelo" || s.kind === "ferramenta";
+
+function Linha({ run, s, onCard, aberta, alterna }: { run: string; s: Span; onCard: boolean; aberta: boolean; alterna: (id: string) => void }) {
+  const interativa = abre(s);
+  const n = s.tokens ?? null;
+  // sem preço, o passo diz "equivalente não registrado" mesmo quando é a única chamada do agente (o cartão não tem o número)
+  const nano = s.nanoUsd ?? null;
+  const onClick = (e: MouseEvent<HTMLTableRowElement>) => {
+    // botões de procedência (números) dentro da linha abrem a fonte, não o detalhe
+    if (!(e.target as HTMLElement).closest("button, a, input")) alterna(s.id);
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLTableRowElement>) => {
+    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    alterna(s.id);
+  };
+  const temp = s.kind === "modelo" ? temperature(s.name) : undefined;
   return (
     <>
-      {" "}
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Detalhe
-      </button>
-      {children}
-      {open && temp && (
-        <>
-          <p>temperatura: {temp.text}</p>
-          {temp.source && <p className="muted">fonte da temperatura: {temp.source}</p>}
-        </>
+      <tr
+        data-testid="span"
+        data-span-id={s.id}
+        data-depth={s.depth}
+        data-handoff={s.handoff ? "true" : undefined}
+        tabIndex={interativa ? 0 : undefined}
+        aria-expanded={interativa ? aberta : undefined}
+        aria-current={aberta ? "true" : undefined}
+        onClick={interativa ? onClick : undefined}
+        onKeyDown={interativa ? onKeyDown : undefined}
+      >
+        <td data-coluna="tipo">
+          <span className="badge">{s.kind}</span>
+        </td>
+        <td data-coluna="nome" title={s.name} style={{ paddingLeft: 8 + Math.min(s.depth, 2) * 16 }}>
+          {s.name}
+          {(s.kind === "agente" || s.kind === "ferramenta") && <span className="muted"> · {s.status ?? "status não registrado"}</span>}
+          {s.inferred && s.durationMs !== null && <span className="muted"> · (inferida)</span>}
+          {s.handoff && <span className="muted"> · handoff</span>}
+        </td>
+        <td data-coluna="duracao">
+          {SEM_METRICA.has(s.kind) ? null : s.durationMs === null ? (
+            "não registrada"
+          ) : (
+            <Num text={duration(s.durationMs)} src={s.kind === "agente" ? { field: "duracao", runs: s.run } : { field: "duracao", step: s.id }} field="duracao" />
+          )}
+        </td>
+        <td data-coluna="tokens">
+          {s.kind === "modelo" && (n === null ? "não registrados" : <Num text={n.toLocaleString("pt-BR")} src={{ field: "total", call: s.call }} field="total" />)}
+        </td>
+        <td data-coluna="equivalente">
+          {s.kind === "modelo" &&
+            (nano === null ? "equivalente não registrado" : onCard ? null : <Num text={usd(nano, 0)} src={{ field: "usd", call: s.call }} field="usd" />)}
+        </td>
+      </tr>
+      {aberta && (
+        <tr data-testid="span-detalhe" className="passos-detalhe">
+          <td colSpan={5}>
+            {temp && (
+              <>
+                <p>temperatura: {temp.text}</p>
+                {temp.source && <p className="muted">fonte da temperatura: {temp.source}</p>}
+              </>
+            )}
+            <Detail run={run} passo={s.id} />
+          </td>
+        </tr>
       )}
-      {open && <Detail run={run} passo={passo} />}
     </>
   );
 }
 
-const list = (run: string, barOf: ReturnType<typeof timeBars>, onCard: Set<Span>) => (spans: Span[]) => (
-  <ul>
-    {spans.map((s) => {
-      const bar = barOf(s);
-      const track = bar && <Track span={s} bar={bar} />;
-      return (
-        <li key={s.id} data-testid="span" data-span-id={s.id} data-depth={s.depth} data-handoff={s.handoff ? "true" : undefined} style={{ marginLeft: `${s.depth * INDENT}rem` }}>
-          {text(s, onCard.has(s))}
-          {s.kind === "agente" || s.kind === "modelo" || s.kind === "ferramenta" ? (
-            <ToolDetail run={run} passo={s.id} temp={s.kind === "modelo" ? temperature(s.name) : undefined}>
-              {track}
-            </ToolDetail>
-          ) : (
-            track
-          )}
-        </li>
-      );
-    })}
-  </ul>
-);
+function Tabela({ run, spans, primeira, onCard, aberto, alterna }: { run: string; spans: Span[]; primeira: boolean; onCard: Set<Span>; aberto: string | null; alterna: (id: string) => void }) {
+  return (
+    <div className="passos-rolagem">
+      <table className="passos">
+        {primeira ? <caption className="sr-only">Passos da execução</caption> : <caption className="sr-only">Mais passos, nas mesmas colunas</caption>}
+        {primeira && (
+          <thead>
+            <tr>
+              {COLUNAS.map((c) => (
+                <th key={c} scope="col">
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
+        <tbody>
+          {spans.map((s) => (
+            <Linha key={s.id} run={run} s={s} onCard={onCard.has(s)} aberta={aberto === s.id} alterna={alterna} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** Passos que casam com o filtro, mais os ancestrais deles (`spans` em pré-ordem). */
 export function filterSpans(spans: Span[], kind: Span["kind"] | "", errorsOnly: boolean): Span[] {
@@ -191,8 +187,11 @@ export function Spans({ run }: { run: string }) {
   const data = useJson<{ spans: Span[]; total: Metric; runs: number[]; handoff: { runs: number[]; total: Metric } | null }>(`/api/runs/${run}/spans`);
   const [kind, setKind] = useState<Span["kind"] | "">("");
   const [errorsOnly, setErrorsOnly] = useState(false);
+  const [aberto, setAberto] = useState<string | null>(null); // um detalhe aberto por vez
   if (!data) return null;
   const shown = filterSpans(data.spans, kind, errorsOnly);
+  const alterna = (id: string) => setAberto((atual) => (atual === id ? null : id));
+  const onCard = onlyCalls(data.spans);
   return (
     <section>
       <h2>Passos</h2>
@@ -217,7 +216,12 @@ export function Spans({ run }: { run: string }) {
           <input type="checkbox" checked={errorsOnly} onChange={(e) => setErrorsOnly(e.target.checked)} /> Só erros
         </label>
       </p>
-      {shown.length ? <Capped items={shown} render={list(run, timeBars(data.spans), onlyCalls(data.spans))} /> : <p>Nenhum passo com este filtro.</p>}
+      {/* o Capped chama render primeiro com as 30 à vista (a tabela com cabeçalho), depois com o resto */}
+      {shown.length ? (
+        <Capped items={shown} render={(lista) => <Tabela run={run} spans={lista} primeira={lista[0] === shown[0]} onCard={onCard} aberto={aberto} alterna={alterna} />} />
+      ) : (
+        <p>Nenhum passo com este filtro.</p>
+      )}
     </section>
   );
 }
