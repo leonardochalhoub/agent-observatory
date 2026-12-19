@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
-import { abrirGrupos } from "./grupos";
+import { abrirGrupos, mostrarTudo } from "./grupos";
 
 const at = (s: number) => new Date(Date.UTC(2026, 11, 13, 10, 0, s)).toISOString();
 /** Uma execução sintética com 40 ferramentas, para passar do corte de 30. */
@@ -32,6 +32,7 @@ test("PT-1: Passos é uma tabela com cabeçalho de colunas, sem lista, sem botã
   const t = page.getByRole("table", { name: "Passos da execução" }).first();
   await expect(t.locator("thead th")).toHaveText(["Tipo", "Nome ou modelo", "Duração", "Tokens", "Equivalente"]);
   expect(await t.locator("thead th").evaluateAll((l) => l.map((e) => e.getAttribute("scope")))).toEqual(Array(5).fill("col"));
+  await mostrarTudo(page);
   await expect(linhas(page)).toHaveCount(81);
   expect(await linhas(page).first().evaluate((e) => e.tagName)).toBe("TR");
   const r = await page.evaluate(() => {
@@ -46,6 +47,7 @@ test("PT-2: todo passo da API está na tabela, com tipo, duração, tokens e equ
   const id = app.runId("muitos");
   const { spans } = await app.json(`/api/runs/${id}/spans`);
   await abre(page, app);
+  await mostrarTudo(page);
   const ids = await linhas(page).evaluateAll((l) => l.map((e) => e.getAttribute("data-span-id")));
   expect(ids).toEqual(spans.map((s: any) => s.id));
   const modelo = linhas(page).filter({ hasText: /^modelo/ }).first();
@@ -135,11 +137,11 @@ test("PT-5: a 390 cada linha tem 44 px ou mais e a página não estoura; o recuo
   expect(r.p[3]).toBe(r.p[2]);
 });
 
-test("PT-6: o filtro Só erros e Tipo de passo continuam, com a tabela e os ancestrais; 'Mais 51 itens' mostra o resto", async ({ page, start }) => {
+test("PT-6: o filtro Só erros e Tipo de passo continuam, com a tabela e os ancestrais; 'Mostrar mais' mostra o resto", async ({ page, start }) => {
   const app = await start({ prepare });
   await abre(page, app);
   await expect(linhas(page).filter({ visible: true })).toHaveCount(30);
-  await page.getByText("Mais 51 itens").click();
+  await mostrarTudo(page);
   await expect(linhas(page).filter({ visible: true })).toHaveCount(81);
   await page.getByLabel("Só erros").check();
   await expect(linhas(page)).toHaveCount(2);
