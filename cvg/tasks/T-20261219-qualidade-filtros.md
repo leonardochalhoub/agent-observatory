@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T08:20:46Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8282210ce84a88f57b241babaa400995a54aa6bc2d8a580111e60f51c91ad675
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-19T08:45:59Z
+accepted_tier: 1
+accepted_attempt_id: 84474e48-54cd-4afa-8024-0014953bd1b1
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8282210ce84a88f57b241babaa400995a54aa6bc2d8a580111e60f51c91ad675
+acceptance_record_digest: sha256:1e829bdeddb1d26b95fdfa60f611e8133910650c30ff05a24bfbcfed529ed684
 ---
 
 # "O FinOps vale ao mudar o filtro, sem botão Atualizar, e o aviso do cost-state tem uma ação só"
