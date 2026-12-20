@@ -28,6 +28,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-20T07:42:58Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5ff664a4bcfc437c1862df9d43c4dc6dd43f849a0b1de71af049d7c72f31fc15
 ---
 
 # "Passos: nenhum trilho quando a duração mostrada é 0 s (F7c, sobra da F7a)"
