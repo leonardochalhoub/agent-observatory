@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 import { loadConfig } from "../../src/server/config";
 import { derive } from "../../src/server/derive";
 import { listRuns } from "../../src/server/metrics";
-import { tiposDoGrupo } from "../../src/lib/papel";
+import * as papel from "../../src/lib/papel";
 import { asstRow, config, ingest, tmp, userRow, writeLines } from "./helpers";
 
 const at = (s: number) => new Date(Date.UTC(2026, 11, 31, 23, 59, s)).toISOString();
@@ -80,7 +80,7 @@ test("tipo do juiz, ligação do de fidelidade e especialista pelo tipo", async 
 
 test("o grupo de juízes rotula os tipos", () => {
   const j = (judgeType: string | null) => ({ judgment: { verdict: "UPHELD", passes: null, judgeType, judgeTemperature: null } });
-  expect(tiposDoGrupo([j(CODIGO), j(CODIGO), j(FIDELIDADE), j(CODIGO)])).toEqual(["3 de código e SQL", "1 de fidelidade dos números"]);
-  expect(tiposDoGrupo([j(null), j(FIDELIDADE)])).toEqual(["1 de fidelidade dos números"]); // sem tipo não se conta
-  expect(tiposDoGrupo([j(null), { judgment: null }])).toEqual([]);
+  expect(papel.tiposDoGrupo?.([j(CODIGO), j(CODIGO), j(FIDELIDADE), j(CODIGO)])).toEqual(["3 de código e SQL", "1 de fidelidade dos números"]);
+  expect(papel.tiposDoGrupo?.([j(null), j(FIDELIDADE)])).toEqual(["1 de fidelidade dos números"]); // sem tipo não se conta
+  expect(papel.tiposDoGrupo?.([j(null), { judgment: null }])).toEqual([]);
 });
