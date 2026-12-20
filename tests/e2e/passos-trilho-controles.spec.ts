@@ -13,8 +13,8 @@ function prepare(dir: string) {
 }
 
 const passo = (id: string, depth: number, kind: string, ms: number | null, extra: object = {}) => ({ id, depth, kind, name: `${kind} ${id}`, startMs: null, durationMs: ms, status: "ok", ...extra });
-/** Raiz e três ferramentas do nível 1 (4 s, 2 s e 1 ms), uma com erro; mais um agente de nível 2 de 10 s, só para provar que a base é o nível. */
-const TRES = [passo("r", 0, "agente", 60000), passo("a", 1, "ferramenta", 4000), passo("b", 1, "ferramenta", 2000), passo("c", 1, "ferramenta", 1, { status: "erro" }), passo("d", 1, "ferramenta", null)];
+/** Raiz e três ferramentas do nível 1 (400 s, 200 s e 500 ms, que a tela mostra como "1 s"), uma com erro; mais um agente de nível 2 de 10 s, só para provar que a base é o nível. */
+const TRES = [passo("r", 0, "agente", 60000), passo("a", 1, "ferramenta", 400000), passo("b", 1, "ferramenta", 200000), passo("c", 1, "ferramenta", 500, { status: "erro" }), passo("d", 1, "ferramenta", null)];
 const MUITOS = [passo("r", 0, "agente", 60000), ...Array.from({ length: 70 }, (_, i) => passo(`f${i}`, 1, "ferramenta", 1000 + i))];
 
 const linhas = (page: Page) => page.getByTestId("span");
@@ -43,8 +43,8 @@ test("TC-1: o trilho é fino (4 px), aria-hidden, com a largura proporcional ao 
   });
   expect(m.h).toEqual([4, 4, 4]);
   expect(Math.abs(m.a - m.total)).toBeLessThanOrEqual(1); // o maior do nível ocupa a coluna inteira
-  expect(Math.abs(m.b - m.total / 2)).toBeLessThanOrEqual(1.5); // 2 s de 4 s
-  expect(Math.abs(m.c - 2)).toBeLessThanOrEqual(0.5); // 1 ms: mínimo de 2 px
+  expect(Math.abs(m.b - m.total / 2)).toBeLessThanOrEqual(1.5); // 200 s de 400 s
+  expect(Math.abs(m.c - 2)).toBeLessThanOrEqual(0.5); // 500 ms ("1 s" na tela): mínimo de 2 px
   expect(m.r, "a raiz é sozinha no nível 0: a base é o próprio valor").toBeGreaterThan(0);
   // passo sem duração não tem trilho
   await expect(trilho(page, "d")).toHaveCount(0);

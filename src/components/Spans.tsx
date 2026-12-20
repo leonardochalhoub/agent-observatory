@@ -216,8 +216,8 @@ function Linha({
             <>
               <Num text={duration(s.durationMs)} src={s.kind === "agente" ? { field: "duracao", runs: s.run } : { field: "duracao", step: s.id }} field="duracao" />
               {erro && <span className="muted"> erro</span>}
-              {/* F7a: duração 0 s não tem trilho */}
-              {s.durationMs > 0 && (
+              {/* F7c: o trilho segue o texto mostrado (formatDuration arredonda para segundos); "0 s" não tem trilho, inclusive 1–499 ms */}
+              {Math.round(s.durationMs / 1000) > 0 && (
                 <span className="trilho" aria-hidden="true" data-testid="trilho" data-erro={erro ? "true" : undefined}>
                   <i style={{ width: `max(2px, ${pct}%)` }} />
                 </span>
