@@ -59,8 +59,15 @@ test("id que a lista não mostra (juiz, executor, filho) não abre grafo", async
   expect(judge).toBeTruthy();
   // um de cada tipo que a lista esconde
   const sample = new Map<string, any>(hidden.map((r: any) => [`${r.source}/${r.kind}/${r.role}`, r]));
+  // F8b: a execução despachada (filha por spawn, tipo abrível, não juiz) abre por id com a linha "Parte de"; juiz, executor e subagente seguem sem grafo
+  const despachada = (r: any) => r.child && r.role !== "judge" && (r.kind === "main" || r.kind === "bot" || (r.source === "fabrica" && r.role === "supervisor"));
   for (const r of [judge, ...sample.values()]) {
     await page.goto(app.url(`/?run=${r.id}`));
+    if (despachada(r)) {
+      await expect(page.getByTestId("parte-de")).toBeVisible();
+      await expect(page.getByText("Execução não encontrada")).toHaveCount(0);
+      continue;
+    }
     await expect(page.getByText("Execução não encontrada")).toBeVisible();
     await expect(page.getByTestId("graph")).toHaveCount(0);
     await expect(page.locator(".stale")).toHaveCount(0);

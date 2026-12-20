@@ -1,6 +1,6 @@
 "use client";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
-import type { ListedRun, RunSummary, runTree } from "@/server/metrics";
+import type { ListedRun, runTree } from "@/server/metrics";
 import { ESTIMATIVA } from "./AgentCard";
 import { Detail, type Abrir } from "./Detail";
 import { Estado } from "./Estado";
@@ -8,7 +8,8 @@ import { Graph } from "./Graph";
 import { Num } from "./Provenance";
 import { LiveStatus, useBusca } from "./data";
 import { dateTime, duration, int, usd } from "./format";
-import { Runs, openable } from "./Runs";
+import { Runs } from "./Runs";
+import { abre } from "./openable";
 import { Tabela } from "./Tabela";
 import { Timeline } from "./Timeline";
 
@@ -17,7 +18,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 /** Título, projeto, tempo, contagem e total da execução. Só mostra o que a lista e a árvore dizem: sem dado nunca vira 0. */
 function Cabecalho({ run }: { run: string }) {
   const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
-  const known = lista.data?.runs.find((r) => String(r.id) === run && openable(r));
+  const known = lista.data?.runs.find((r) => String(r.id) === run && abre(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   // execução inexistente não tem cabeçalho de dados: o painel abaixo já diz que não foi encontrada; o aviso "ao vivo" segue
   if (lista.data && !known) return <LiveStatus />;
@@ -46,6 +47,11 @@ function Cabecalho({ run }: { run: string }) {
     <>
       <h1 className="cab-titulo" data-testid="cab-titulo">{known.label}</h1>
       <div className="cab-linha">
+        {known.parte && (
+          <span data-testid="parte-de">
+            Parte de <a href={`/?run=${known.parte.root}`}>{known.parte.label}</a>
+          </span>
+        )}
         <span data-testid="cab-projeto">{known.repo}</span>
         <span data-testid="cab-tempo">
           <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {num("duracao", ms, duration(ms))}
@@ -68,8 +74,8 @@ function Cabecalho({ run }: { run: string }) {
 
 /** Mesma busca da linha do tempo: só pede a árvore de um id que a lista mostra. */
 function TabelaDaExecucao({ run, abrir }: { run: string; abrir: Abrir }) {
-  const lista = useBusca<{ runs: RunSummary[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
-  const known = lista.data?.runs.some((r) => String(r.id) === run && openable(r));
+  const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
+  const known = lista.data?.runs.some((r) => String(r.id) === run && abre(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const tentar = () => {
     lista.tentar();
