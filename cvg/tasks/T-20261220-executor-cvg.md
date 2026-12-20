@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T18:18:18Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:4470d27adedb9c1d55c8232063402aa395307da3db0f120758f11400eab02d1b
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T18:29:18Z
+accepted_tier: 1
+accepted_attempt_id: 69dd377c-021c-4bd3-8a7d-123a508c6d10
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:4470d27adedb9c1d55c8232063402aa395307da3db0f120758f11400eab02d1b
+acceptance_record_digest: sha256:f50c809f1fd051ca69ba04fca28a220bc60316e6eeace3a02f6f428809527fc6
 ---
 
 # "Executor do cvg loop liga ao supervisor (F8a-1)"
