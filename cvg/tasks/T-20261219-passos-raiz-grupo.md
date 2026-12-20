@@ -28,11 +28,17 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-acceptance_record_digest: sha256:c58ee925c7e354e7a10636bed4b23ae7cbaaaca3745477388f2f67a86bb3e3df
+acceptance_record_digest: sha256:21ecd591a584c47f408fc80bbd4cd4f7a4f2d745afb542acc5b5b405a4821256
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-19T23:34:53Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:946e0c53b96dcfefdbba2a5323e26549310fed0913fb4cae58409727142a498a
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T00:24:21Z
+accepted_tier: 1
+accepted_attempt_id: f0c0b7d0-cdb3-422e-b8e9-7a93455e0a71
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:946e0c53b96dcfefdbba2a5323e26549310fed0913fb4cae58409727142a498a
 ---
 
 # "Passos: a raiz com mais de 10 filhos diretos vira grupo recolhido (F7a, item 2 do Designer)"
