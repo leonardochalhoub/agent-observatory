@@ -60,7 +60,7 @@ As linhas com duração de 1 s ou mais mantêm o trilho de 4 px.
 
 ## Behavior
 
-- **B-1** [pedido: "Nenhuma barra aparece quando a duração exibida é \"0 s\""] — THEN uma linha cuja célula de duração mostra "0 s" não tem `.trilho` no DOM, para 0 ms, 1 ms e 499 ms.
+- **B-1** [pedido: "Nenhuma barra aparece quando a duração exibida é"] — THEN uma linha cuja célula de duração mostra "0 s" não tem `.trilho` no DOM, para 0 ms, 1 ms e 499 ms.
 - **B-2** [pedido: "As linhas com duração de 1 s ou mais mantêm o trilho de 4 px"] — THEN uma linha de 500 ms (que a tela mostra como "1 s"), de 3 s e de 4 s tem exatamente 1 trilho de 4 px de altura (guarda: a base já cumpre).
 - **B-3** [pedido: "O critério vem do texto mostrado, não do valor bruto"] — THEN na execução da fixture nenhuma linha com texto "0 s" tem trilho e toda linha com outro texto de duração tem um (guarda: a base já cumpre).
 
