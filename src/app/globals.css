@@ -353,6 +353,8 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .abas-detalhe [role="tab"] { flex: none; scroll-snap-align: start; white-space: nowrap; font-size: 13px; padding: 8px 10px; min-height: 32px; background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--color-muted); box-shadow: none; }
 .abas-detalhe [role="tab"][aria-selected="true"] { background: transparent; color: var(--color-ink); border-bottom-color: var(--color-ink); box-shadow: none; }
 @media (max-width: 899px) { .abas-detalhe [role="tab"] { min-height: 44px; } }
+/* respiro (F7b item 4): o 1º filho do painel fica 12 px abaixo do tablist sticky; o tablist segue opaco */
+.zona-detalhe [role="tabpanel"] { padding-top: 12px; }
 /* Passos (F6g): tabela densa; a linha inteira é o alvo; sem barras nem botão Detalhe. Só tokens de cor */
 .passos-rolagem { overflow-x: auto; max-width: 100%; }
 .passos { width: 100%; min-width: 640px; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
