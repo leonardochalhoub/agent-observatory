@@ -85,7 +85,7 @@ Testes antigos contraditos: nenhum. A lista de `grafo*`, `arvore*`, `juiz*`, `pa
 - legado: n/a — a aresta é refeita a cada derivação, sem dado persistido novo
 - colisao: duas sessões provando o mesmo executor não ligam; ciclo c1/c2/d não se confundem pelo `END` que recusa `-`
 - tempo: virada do ano nas fixtures (23:59 de 31/12); a prova (a) usa só os instantes da chamada e do resultado
-- falha: sem `started_at`/`ended_at` ou sem cwd, sem aresta
+- falha: n/a — sem I/O, gravação nem compensação novos: a derivação só lê o banco e refaz as arestas
 - real: n/a — fixtures sintéticas; o supervisor mede a 3500 na cópia dos dados reais e na prévia antes de fechar a tarefa
 
 ## Rótulos
