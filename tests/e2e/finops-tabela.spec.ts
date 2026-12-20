@@ -122,7 +122,7 @@ for (const caso of CASOS) {
     } else {
       await expect(page.locator("dl [data-field='input'] dd")).toHaveText(caso.dl.input);
       await expect(page.locator("dl [data-field='output'] dd")).toHaveText(caso.dl.output);
-      await expect(page.locator("dl [data-field='total'] dd")).toHaveText(caso.dl.total);
+      await expect(page.getByTestId("kpi-tokens").locator("[data-field='total']")).toHaveText(caso.dl.total);
     }
   });
 }
