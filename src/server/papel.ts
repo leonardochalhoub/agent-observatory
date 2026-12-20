@@ -1,6 +1,6 @@
 // Especialista de cada execução, gravado no banco a cada derivação (a tabela está em src/lib/papel.ts).
 // O papel não é gravado: runTree o calcula pela posição a cada leitura.
-import { candidatos, resolve, type Declarado, type Entrada, type Fonte } from "../lib/papel";
+import { candidatos, resolve, tipoDoPedido, type Declarado, type Entrada, type Fonte, type Tipo } from "../lib/papel";
 import type { Db } from "./db";
 
 /** A chamada Agent/Task do pai que criou o subagente (casada pelo tool_use_id). */
@@ -44,6 +44,8 @@ interface Folha {
 }
 interface Registro extends Folha {
   papel: string;
+  /** tipo do juiz, pelo pedido que cita a folha */
+  tipo?: Tipo;
 }
 
 /** Grava especialista,catálogo e a fonte de cada valor (fontes = NULL quando nenhum tem valor). */
@@ -63,22 +65,25 @@ export function deriveAgentes(db: Db): void {
     supervisorDe.set(e.to_id, e.from_id);
     executoresDe.set(e.from_id, [...(executoresDe.get(e.from_id) ?? []), e.to_id]);
   }
-  // a folha citada no pedido do verificador (a primeira mensagem que cita uma)
-  const citada = new Map<number, string>();
+  // a folha citada no pedido do verificador (a primeira mensagem que cita uma), com o tipo do juiz que esse pedido declara
+  const citada = new Map<number, { task: string; tipo: Tipo }>();
   for (const m of db.raw.prepare(PEDIDO).all() as { run_id: number; body: string }[]) {
     const achada = citada.has(m.run_id) ? undefined : String(m.body).match(CITADA)?.[1];
-    if (achada) citada.set(m.run_id, achada);
+    if (achada) citada.set(m.run_id, { task: achada, tipo: tipoDoPedido(String(m.body)) });
   }
   // a folha é o task_id sem o sufixo numérico (`T-AAAAMMDD-fol-c2-1235` → `T-AAAAMMDD-fol-c2`)
   const folha = (task: string | null | undefined): Folha | undefined => {
     const id = task?.replace(/-\d+$/, "");
     return id ? folhas.get(id) : undefined;
   };
-  const com = (papel: string, f: Folha | undefined): Registro | undefined => (f ? { papel, ...f } : undefined);
-  /** Registro da execução pela prova: executor (folha própria), supervisor (folhas que ligou) ou juiz (folha citada). */
+  const com = (papel: string, f: Folha | undefined, tipo?: Tipo): Registro | undefined => (f ? { papel, ...f, tipo } : undefined);
+  /** Registro da execução pela prova: executor (folha própria), supervisor (folhas que ligou) ou juiz (folha citada, com o tipo dele). */
   const registroDe = (r: any): Registro | undefined => {
     if (r.kind === "fabrica_role") return undefined; // a própria linha já declara (`declarado`)
-    if (r.role === "judge") return com("juiz", folha(citada.get(r.id)));
+    if (r.role === "judge") {
+      const c = citada.get(r.id);
+      return com("juiz", folha(c?.task), c?.tipo);
+    }
     if (supervisorDe.has(r.id)) return com("worker", folha(r.task_id));
     const ligados = executoresDe.get(r.id);
     if (!ligados) return undefined;
@@ -99,7 +104,7 @@ export function deriveAgentes(db: Db): void {
       name: r.name ?? null,
       subagentType: chamada ? subagentTypeOf(chamada.body) : null,
       declarado: declaradoOf(r.declarado),
-      registro: registro ? { papel: registro.papel, declarado: registro.declarado } : null,
+      registro: registro ? { papel: registro.papel, declarado: registro.declarado, tipo: registro.tipo } : null,
     };
     const c = resolve(candidatos(entrada));
     // a fonte (1) está na chamada do pai; a (3) de um registro ligado, na linha do registro; as demais, na própria execução

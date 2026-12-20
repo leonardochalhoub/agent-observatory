@@ -4,6 +4,7 @@ import { BaseEdge, getSmoothStepPath, MarkerType, Position, ReactFlow, type Edge
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, reenquadra, sobrepoe } from "@/lib/graph-layout";
 import { esforcoTexto } from "@/lib/esforco";
+import { tiposDoGrupo } from "@/lib/papel";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import type { RunSummary, runTree } from "@/server/metrics";
 import { withSubtree } from "./AgentCard";
@@ -106,7 +107,7 @@ function resumo(membros: No[]) {
     vereditos.set(v, (vereditos.get(v) ?? 0) + 1);
   }
   const contagem = [...vereditos].sort((a, b) => b[1] - a[1]).map(([v, q]) => `${q} ${v}`);
-  return { titulo: [`${membros.length} juízes`, ...contagem].join(" · "), custo };
+  return { titulo: [`${membros.length} juízes`, ...tiposDoGrupo(membros), ...contagem].join(" · "), custo };
 }
 
 // fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave

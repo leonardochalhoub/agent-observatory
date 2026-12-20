@@ -4,6 +4,7 @@ import { rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
 import type { AgentDetail, Chamada, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
 import { esforcoTexto } from "@/lib/esforco";
+import { tiposDoGrupo } from "@/lib/papel";
 import { AgentCard } from "./AgentCard";
 import { Estado } from "./Estado";
 import { useJson } from "./data";
@@ -229,9 +230,9 @@ const iconeDoGrupo = (n: No) => {
 };
 const LIMITE_GRUPO = 30;
 
-// mesmo título da face: juízes; senão o papel no plural (worker, sub-worker, executor)
+// mesmo título da face: juízes e a contagem por tipo; senão o papel no plural (worker, sub-worker, executor)
 function tituloDoGrupo(membros: No[]) {
-  if (membros[0]!.role === "judge") return `${membros.length} juízes`;
+  if (membros[0]!.role === "judge") return [`${membros.length} juízes`, ...tiposDoGrupo(membros)].join(" · ");
   const { papel } = membros[0]!;
   return `${membros.length} ${papel === "sub-worker" || papel === "executor" ? papel : "worker"}s`;
 }

@@ -10,6 +10,25 @@ export interface Declarado {
   papel: string;
   especialista: string;
   nome?: string;
+  /** tipo do juiz (`codigo` ou `fidelidade`) quando o registro o declara; sem ele, vale a ordem */
+  tipo?: string;
+}
+
+/** Tipo de juiz: código e SQL, ou fidelidade dos números (o pedido do juiz de fidelidade traz a linha `Judge type: ...`). */
+export type Tipo = "codigo" | "fidelidade";
+export const TIPO_JUIZ: Record<Tipo, string> = { codigo: "juiz de código e SQL", fidelidade: "juiz de fidelidade dos números" };
+
+/** Tipo do juiz pelo pedido dele: fidelidade quando uma linha do pedido começa com a marca; senão, código. */
+export function tipoDoPedido(pedido: string): Tipo {
+  return /^Judge type: FIDELITY OF THE NUMBERS/m.test(pedido) ? "fidelidade" : "codigo";
+}
+
+/** Contagem por tipo dos juízes do grupo, na ordem de `TIPO_JUIZ`; juiz sem tipo não entra. */
+export function tiposDoGrupo(membros: { judgment?: { judgeType?: string | null } | null }[]): string[] {
+  return (Object.keys(TIPO_JUIZ) as Tipo[]).flatMap((t) => {
+    const n = membros.filter((m) => m.judgment?.judgeType === TIPO_JUIZ[t]).length;
+    return n ? [`${n} ${TIPO_JUIZ[t].replace(/^juiz /, "")}`] : [];
+  });
 }
 
 /** O que a ingestão sabe de uma execução. `subagentType` vem da chamada Agent/Task do pai. */
@@ -20,8 +39,8 @@ export interface Entrada {
   name: string | null;
   subagentType: string | null;
   declarado: Declarado[] | null;
-  /** execução ligada à folha do registro por prova (loop ou pedido do juiz): o papel dela e as entradas `agentes` da folha */
-  registro?: { papel: string; declarado: Declarado[] } | null;
+  /** execução ligada à folha do registro por prova (loop ou pedido do juiz): o papel dela, as entradas `agentes` da folha e, no juiz, o tipo dele */
+  registro?: { papel: string; declarado: Declarado[]; tipo?: Tipo } | null;
 }
 
 export interface Situacao {
@@ -111,11 +130,18 @@ export function candidatos(e: Entrada): Candidatos {
   }
   // o registro da folha só vale com um único especialista do papel dela: dois valores não se escolhem
   if (e.registro) {
-    const { papel, declarado } = e.registro;
-    const valores = new Set(declarado.filter((d) => d.papel === papel).map((d) => filled(d.especialista)).filter((v): v is string => v !== null));
+    const { papel, declarado, tipo } = e.registro;
+    const valores = new Set(porTipo(declarado.filter((d) => d.papel === papel), tipo).map((d) => filled(d.especialista)).filter((v): v is string => v !== null));
     if (valores.size === 1) especialista["3"] = [...valores][0]!;
   }
   return { especialista };
+}
+
+/** Entradas do papel que valem para o tipo: sem tipo ou com uma só, todas; com 2 ou mais e `tipo` em alguma, as de mesmo tipo; sem `tipo`, a ordem (1ª código, 2ª fidelidade). */
+function porTipo(entradas: Declarado[], tipo: Tipo | undefined): Declarado[] {
+  if (!tipo || entradas.length < 2) return entradas;
+  if (entradas.some((d) => typeof d.tipo === "string")) return entradas.filter((d) => d.tipo === tipo);
+  return [entradas[tipo === "codigo" ? 0 : 1]!];
 }
 
 const first = <V>(m: Partial<Record<Fonte, V>>): { valor: V; fonte: Fonte } | undefined => {
