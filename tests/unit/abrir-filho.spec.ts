@@ -32,8 +32,11 @@ test("AF-1 a filha despachada abre por id com a coordenadora em `parte`; a raiz 
   const db = await scene();
   const [coord, sup, w, solo] = ["coord", "sup", "w", "solo"].map((e) => idDe(db, e));
   expect(pagina(db, sup!).runs.map((r) => r.id)).toEqual([sup]);
-  const rotulo = pagina(db, coord!).runs[0]!.label;
-  expect((pagina(db, sup!).runs[0] as any).parte).toEqual({ id: coord, root: coord, label: rotulo });
+  // F9a: o rótulo do pai nunca é a 1ª mensagem (AT-2): sem nome nem título vira o título de reserva da lista
+  const parte = (pagina(db, sup!).runs[0] as any).parte;
+  expect(parte).toMatchObject({ id: coord, root: coord });
+  expect(parte.label).toMatch(/^Claude · /);
+  expect(parte.label).not.toContain("coordene");
   // a neta aponta para a mãe e a raiz do trace
   expect(pagina(db, w!).runs.map((r) => r.id)).toEqual([w]);
   expect((pagina(db, w!).runs[0] as any).parte).toMatchObject({ id: sup, root: coord });
