@@ -154,3 +154,4 @@
 {"acceptance_record_digest":"sha256:994557f16f6c35d7a4618901f6921a4d15c7e72887048628b4d4054724a38de0","acceptance_tier":1,"attempt_id":"148ad522-fdea-4398-ae1b-6addd5cf60c1","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261220-tipo-juiz","ts":"2026-12-20T19:36:24Z"}
 {"schema_version":1,"ts":"2026-12-20T20:36:48Z","task":"T-20261220-abrir-filho","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
 {"schema_version":1,"ts":"2026-12-20T20:51:42Z","task":"T-20261220-abrir-filho","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
+{"schema_version":1,"ts":"2026-12-20T21:14:44Z","task":"T-20261220-abrir-filho-c2","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
