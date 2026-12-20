@@ -28,6 +28,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-20T18:18:18Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4470d27adedb9c1d55c8232063402aa395307da3db0f120758f11400eab02d1b
 ---
 
 # "Executor do cvg loop liga ao supervisor (F8a-1)"
