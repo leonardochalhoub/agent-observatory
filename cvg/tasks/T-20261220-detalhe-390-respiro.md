@@ -28,6 +28,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-20T03:54:39Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:05e20b4a3c71b4b7dac6365276e5083d0cf0a15795a215d39a5a55f00976e66f
 ---
 
 # "Detalhe: respiro de 12 px entre o tablist sticky e o conteúdo da aba (F7b, item 4 do Designer)"
