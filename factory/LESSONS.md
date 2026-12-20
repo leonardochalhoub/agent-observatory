@@ -457,3 +457,18 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - `conferencia.py <spec> --sempre totais.spec.ts` listou só o totais; a suíte da área (regex por `passos|controles-tipografia|numeros|detalhe|finops|ingest|layout|visual-geral|totais|foco|...`) foi o que rodou (348 e 351 e2e, 9 min).
 - Espera por comando longo: uma chamada de espera por vez (`sleep` em chamadas paralelas não espera) e `timeout` abaixo de 120 s; `folha.py aceite` fora do `fundo` também sai 75 e se repete.
 - Tempo (Haiku 5.5 high, 1ª iteração nas 2 folhas): loop mais liquidação 23 e 23 min, aceite 5 e 8 min, conferência 13 e 13 min; folhas de 31 e 38 min contra 49 e 41,5 estimados.
+
+## F8a: trace da fábrica no painel (executor, especialista, tipo de juiz; 2026-12-20)
+
+- **Prova do executor não pode exigir `TASK_LOOP=`.** O supervisor lê o loop por `fundo`/`tail`, que só mostra o início e o fim: dos 9 executores da 3500, só 1 teve a pasta no resultado em execução. A prova ficou em 4 degraus (pasta no resultado em execução ao começar → linha `isolation: worktree` → id da folha → fim do loop que cobriu a execução inteira); uma sessão decide, duas não ligam.
+- **O transcript do `claude --agent` não registra o agente** (nem `agentSetting`, nem o nome): a fonte determinística é o `agentes` do `factory/runs.jsonl`, casado pelo id da folha (sem o sufixo numérico do ramo). O repositório do exemplo tem de estar em `factory_repos` do painel.
+- **O registro `agentes` tem 2 juízes por folha sem tipo.** O painel escolhe pela entrada `tipo` (`codigo`/`fidelidade`) e, sem ela, pela ordem (1º código, 2º fidelidade). Grave `tipo` nas entradas `juiz` dos próximos medidores.
+- **Saída cortada vira prova fraca.** O supervisor rodou o juiz de fidelidade com `| tail -8 | cut -c1-500`: o parecer saiu cortado e o texto exato não casou. O painel aceita agora a linha `reasoning` com 80+ letras que é começo do parecer, dentro da chamada que cobriu o juiz (inferida). Processo: `tee` num arquivo e `tail` só na tela; nunca `cut` no parecer.
+- **Tipo do juiz = pedido.** `bin/juiz_fidelidade.py` declara `Judge type: FIDELITY OF THE NUMBERS`; o `cvg verify` não declara nada, então "sem linha" = código e SQL.
+- **Protótipo com `str.replace` do Python acerta a 1ª ocorrência**, que pode estar em outra função (quebrou a prova do juiz): confira `git diff` só com adições e rode o unitário do juiz antes de seguir.
+- **Turbopack recusa `node_modules` por link simbólico** para fora da raiz: no worktree do protótipo use `cp -al`.
+- **Fixtures de tempo com vários casos num mesmo supervisor:** dê a cada caso a própria janela (`off = 1000 * i`); senão a chamada de um caso cobre o executor de outro e vira ambiguidade.
+- **`bind.sh` e `cvg tasks gate` esperam o cadeado:** com uma suíte rodando, o bind leva o tempo da suíte.
+- **Spec:** o trecho de `[pedido: "…"]` tem de ser literal (sem tirar aspas nem crases); `Bordas` aceita `- tipo: caso (arquivo de teste)` ou `n/a — motivo`.
+- **Execução despachada por outra sessão do Orca não é raiz:** a 3500 recebeu uma aresta `dispatch` da sessão coordenadora, então `?run=3500` diz "Execução não encontrada" (filho não abre por id) e o trace só abre pela raiz da coordenadora. Para o exemplo ser uma raiz, o supervisor não deve ser despachado por uma sessão que o painel ingere; senão, confirme no navegador por qual id o trace abre, não só pela API da árvore.
+- **A API da árvore abre qualquer id; a tela só abre raiz.** Confirme sempre na tela (`/?run=<id>`) antes de dizer onde achar o trace.
