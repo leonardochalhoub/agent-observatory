@@ -32,6 +32,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-20T19:26:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:bcf2c96630d700e2056d0ed53dd123f5c89d13b446afab6df1fd1ed3d6a6bdbc
 ---
 
 # "Tipo de cada juiz e juiz de fidelidade ligado ao supervisor (F8a-3)"
