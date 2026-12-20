@@ -12,6 +12,8 @@ const COLUNAS = ["Tipo", "Nome ou modelo", "Duração", "Tokens", "Equivalente"]
 const SEM_METRICA = new Set<Span["kind"]>(["julgamento", "gate", "contexto", "decisão"]);
 // linhas à vista; "Mostrar mais" soma o mesmo lote
 const LOTE = 30;
+// raiz com mais filhos diretos que isso vira grupo recolhido
+const RAIZ_MAX = 10;
 // sem valor, texto simples: não há fonte a abrir
 const tokens = (n: number | null, src: Source) =>
   n === null ? (
@@ -89,15 +91,16 @@ const abre = (s: Span) => s.kind === "agente" || s.kind === "modelo" || s.kind =
 
 type Grupo = { count: number; nano: number | null; missing: number; modelos: number; runs: string };
 
-/** Agente filho (depth ≥ 1) com passos abaixo vira grupo: os de baixo são os seguintes com depth maior (`spans` em pré-ordem). */
+/** Agente com passos abaixo vira grupo: os de baixo são os seguintes com depth maior (`spans` em pré-ordem). A raiz (depth 0) só vira grupo com mais de `RAIZ_MAX` filhos diretos. */
 export function grupos(spans: Span[]): Map<string, Grupo> {
   const out = new Map<string, Grupo>();
   spans.forEach((s, i) => {
-    if (s.kind !== "agente" || s.depth < 1) return;
+    if (s.kind !== "agente") return;
     let j = i + 1;
     while (j < spans.length && spans[j]!.depth > s.depth) j++;
     if (j === i + 1) return;
     const below = spans.slice(i + 1, j);
+    if (s.depth < 1 && below.filter((b) => b.depth === s.depth + 1).length <= RAIZ_MAX) return;
     const modelos = below.filter((b) => b.kind === "modelo");
     const precos = modelos.flatMap((m) => (m.nanoUsd == null ? [] : [m.nanoUsd]));
     const runs = [s, ...below].flatMap((b) => (b.kind === "agente" && b.run !== undefined ? [b.run] : []));

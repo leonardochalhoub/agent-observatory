@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
-import { mostrarTudo } from "./grupos";
+import { abrirRaiz, mostrarTudo } from "./grupos";
 
 const at = (s: number) => new Date(Date.UTC(2026, 11, 13, 10, 0, s)).toISOString();
 /** Uma execução sintética com 40 ferramentas, para passar do corte de 30. */
@@ -29,6 +29,8 @@ test("a lista Passos sob o grafo mostra os mesmos passos da API, 30 à vista e o
   await page.goto(app.url(`/?run=${id}`));
   await expect(page.getByRole("heading", { name: "Passos" })).toBeVisible();
   const items = page.getByTestId("span");
+  await expect(items).toHaveCount(1); // F7a: a raiz tem 80 filhos diretos e vem recolhida
+  await abrirRaiz(page);
   await expect(items).toHaveCount(30); // 30 à vista; o resto vem com "Mostrar mais"
   await expect(page.getByTestId("spans-total")).toContainText("80 tokens");
   expect(await items.evaluateAll((els) => els.map((e) => [e.getAttribute("data-span-id"), e.getAttribute("data-depth")]))).toEqual(spans.slice(0, 30).map((s: any) => [s.id, String(s.depth)]));
