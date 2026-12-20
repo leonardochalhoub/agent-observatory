@@ -81,10 +81,10 @@ Testes antigos contraditos: nenhum. A lista de `grafo*`, `arvore*`, `juiz*`, `pa
 
 ## Bordas
 
-- entrada: pasta com espaço, pasta parecida (`…9`), id de folha com sufixo de ciclo, chamada que não cobre (executor-cvg.spec.ts)
+- entrada: pasta parecida (`…9`), pasta com id de ciclo e chamada que não cobre (tests/unit/executor-cvg.spec.ts)
 - legado: n/a — a aresta é refeita a cada derivação, sem dado persistido novo
-- colisao: duas sessões provando o mesmo executor não ligam; ciclo c1/c2/d não se confundem pelo `END` que recusa `-`
-- tempo: virada do ano nas fixtures (23:59 de 31/12); a prova (a) usa só os instantes da chamada e do resultado
+- colisao: duas sessões provando o mesmo executor não ligam; `-c2` não casa com `-c1` (tests/unit/executor-cvg.spec.ts, casos duas_provam e marca_de_outra_folha)
+- tempo: virada do ano nas fixtures e chamada que começa depois do executor (tests/unit/executor-cvg.spec.ts, caso folha_sem_cobrir)
 - falha: n/a — sem I/O, gravação nem compensação novos: a derivação só lê o banco e refaz as arestas
 - real: n/a — fixtures sintéticas; o supervisor mede a 3500 na cópia dos dados reais e na prévia antes de fechar a tarefa
 
