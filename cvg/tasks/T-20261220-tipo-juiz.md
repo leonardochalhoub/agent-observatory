@@ -36,6 +36,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T19:26:49Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:bcf2c96630d700e2056d0ed53dd123f5c89d13b446afab6df1fd1ed3d6a6bdbc
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T19:36:24Z
+accepted_tier: 1
+accepted_attempt_id: 148ad522-fdea-4398-ae1b-6addd5cf60c1
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:bcf2c96630d700e2056d0ed53dd123f5c89d13b446afab6df1fd1ed3d6a6bdbc
+acceptance_record_digest: sha256:994557f16f6c35d7a4618901f6921a4d15c7e72887048628b4d4054724a38de0
 ---
 
 # "Tipo de cada juiz e juiz de fidelidade ligado ao supervisor (F8a-3)"
