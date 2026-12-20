@@ -41,7 +41,11 @@ test("a lista Passos sob o grafo mostra os mesmos passos da API, 30 à vista e o
   await expect(bash0.locator('td[data-coluna="nome"]')).toContainText("Bash · erro");
   await expect(bash0.locator('td[data-coluna="duracao"]')).toHaveText("1 s erro"); // o trilho do erro também diz "erro" (F6h)
   await expect(items.filter({ hasText: "Bash" }).nth(1).locator('td[data-coluna="nome"]')).toContainText("ok");
-  await expect(items.nth(0)).toContainText("status não registrado");
+  // F7a: o "status não registrado" sai da linha e fica no detalhe
+  await expect(items.nth(0)).not.toContainText("status não registrado");
+  await items.nth(0).locator('td[data-coluna="tipo"]').click();
+  await expect(page.getByTestId("span-detalhe").first()).toContainText("status não registrado");
+  await items.nth(0).locator('td[data-coluna="tipo"]').click();
   await mostrarTudo(page);
   await expect(items).toHaveCount(81);
   expect(await items.evaluateAll((els) => els.map((e) => [e.getAttribute("data-span-id"), e.getAttribute("data-depth")]))).toEqual(spans.map((s: any) => [s.id, String(s.depth)]));

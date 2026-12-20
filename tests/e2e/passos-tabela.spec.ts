@@ -59,7 +59,11 @@ test("PT-2: todo passo da API está na tabela, com tipo, duração, tokens e equ
   await expect(bash.locator('td[data-coluna="duracao"]')).toContainText("1 s");
   await expect(bash.locator('td[data-coluna="nome"]')).toContainText("erro");
   await expect(linhas(page).filter({ hasText: "Bash" }).nth(1).locator('td[data-coluna="nome"]')).toContainText("ok");
-  await expect(linhas(page).first().locator('td[data-coluna="nome"]')).toContainText("status não registrado");
+  // F7a: o "status não registrado" sai da linha e fica no detalhe
+  const primeira = linhas(page).first();
+  await expect(primeira.locator('td[data-coluna="nome"]')).not.toContainText("status não registrado");
+  await primeira.locator('td[data-coluna="tipo"]').click();
+  await expect(page.getByTestId("span-detalhe")).toContainText("status não registrado");
 });
 
 test("PT-3: Enter e Espaço na linha abrem o mesmo detalhe de antes; só um aberto por vez, com aria-current e aria-expanded", async ({ page, start }) => {
