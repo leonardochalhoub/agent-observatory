@@ -29,6 +29,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-20T02:49:29Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0708ca23ada8973802f5c23a57512b6626a5bc63583cf8ad90af62128ba0c28c
 ---
 
 # "FinOps: cinco cartões de KPI com a mesma altura, título em 1 linha e detalhe de tokens abaixo da grade (F7b, item 3 do Designer)"
