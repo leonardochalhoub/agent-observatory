@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T03:54:39Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:05e20b4a3c71b4b7dac6365276e5083d0cf0a15795a215d39a5a55f00976e66f
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T05:06:37Z
+accepted_tier: 1
+accepted_attempt_id: 1c47c186-9214-4f10-8423-37dfcbaeef81
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:05e20b4a3c71b4b7dac6365276e5083d0cf0a15795a215d39a5a55f00976e66f
+acceptance_record_digest: sha256:2c01fa660fcaf6b629152b0128f2bd6e9aee893b994a47a05ef7269977ad85b5
 ---
 
 # "Detalhe: respiro de 12 px entre o tablist sticky e o conteúdo da aba (F7b, item 4 do Designer)"
