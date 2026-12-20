@@ -87,7 +87,7 @@ test("especialista do loop vem do registro da folha, só com a ligação provada
   const got = (n: string) => [n, byExt.get(n)!.especialista, byExt.get(n)!.catalogo];
   for (const [name, [esp, cat]] of Object.entries(ESPERADO)) expect(got(name)).toEqual([name, esp, cat]);
   expect(got("juiz_fol")).toEqual(["juiz_fol", CR, "AgentSpec"]); // um só juiz no registro
-  expect(got("juiz_dois")).toEqual(["juiz_dois", null, null]); // dois juízes sem tipo: não se escolhe
+  expect(got("juiz_dois")).toEqual(["juiz_dois", CR, "AgentSpec"]); // dois juízes sem campo tipo: o juiz de código (pedido sem `Judge type`) fica com a 1ª entrada (F8a-3)
   expect(got("juiz_sem")).toEqual(["juiz_sem", null, null]);
   // a fonte é o registro: a linha do medidor, não o transcript da sessão
   const fonte = JSON.parse((db.raw.prepare("SELECT fontes FROM run WHERE external_id = 'fol'").get() as any).fontes).especialista;

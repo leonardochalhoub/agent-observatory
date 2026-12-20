@@ -1,6 +1,7 @@
 // Arestas e atributos que dependem de mais de um arquivo: refeitos a partir do banco depois de cada ciclo.
 import type { OrcaState } from "./adapters/orca";
 import type { Config } from "./config";
+import { TIPO_JUIZ, tipoDoPedido } from "../lib/papel";
 import type { Db } from "./db";
 import { deriveAgentes } from "./papel";
 import { redact } from "./redact";
@@ -74,7 +75,9 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
   const mark = db.raw.prepare("UPDATE run SET role = 'judge' WHERE id = ?");
   const answer = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'assistant' ORDER BY ts DESC, id DESC LIMIT 1");
   const forget = db.raw.prepare("DELETE FROM judgment WHERE run_id = ?");
-  const judgment = db.raw.prepare("INSERT OR REPLACE INTO judgment (run_id, verdict) VALUES (?, ?)");
+  const judgment = db.raw.prepare("INSERT OR REPLACE INTO judgment (run_id, verdict, judge_type) VALUES (?, ?, ?)");
+  // primeira mensagem de cada execução: o pedido que diz o tipo do juiz
+  const pedidos = new Map((db.raw.prepare(FIRST_USER).all() as any[]).map((m) => [Number(m.run_id), String(m.body)]));
   const judges: { run: Run; why: string | null; block: string; verdict: string }[] = [];
   const said = new Map<string, number>();
   for (const run of byId.values()) {
@@ -90,7 +93,7 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
     if (v.verdict !== "UPHELD" && v.verdict !== "REFUTED") continue;
     // sem motivo o parecer está fora do formato (não vira julgamento), mas as provas do loop seguem valendo
     const why = typeof v.reasoning === "string" && v.reasoning.trim() ? v.reasoning : null;
-    if (why) judgment.run(run.id, v.verdict);
+    if (why) judgment.run(run.id, v.verdict, TIPO_JUIZ[tipoDoPedido(pedidos.get(run.id) ?? "")]);
     judges.push({ run, why, block: `reasoning    ${why}\nCHECK_VERIFY=${v.verdict}`, verdict: v.verdict });
     if (why) said.set(why, (said.get(why) ?? 0) + 1); // parecer repetido vale mesmo com veredito oposto
   }
@@ -110,7 +113,29 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
     }
     const proof = proveByLoop(run, verdict, results, byId);
     if (proof && (!callers.size || callers.has(proof.from))) edge(byId.get(proof.from)!, run, "spawn", "juiz", proof.evidence, proof.inferred);
+    else if (!seen.length && why && said.get(why) === 1) {
+      // parecer que a saída da ferramenta cortou: só o começo dele aparece, e a sessão que o mostrou cobriu o juiz
+      const cortada = proveByCorte(run, why, verdict, results);
+      if (cortada) edge(byId.get(cortada)!, run, "spawn", "juiz", "começo do parecer cortado no resultado da ferramenta que cobriu a execução do juiz; chamada não provada", true);
+    }
   }
+}
+
+/** Parecer cortado: uma linha `reasoning    <começo do parecer, 80 letras ou mais>` seguida de `CHECK_VERIFY=<veredito>`, num resultado que cobriu o juiz. Uma sessão só; nenhum comando é lido. */
+function proveByCorte(run: Run, why: string, verdict: string, results: Result[]): number | undefined {
+  const { started_at: from, ended_at: to } = run;
+  if (!from || !to) return;
+  const found = new Set<number>();
+  for (const r of results) {
+    if (!r.called || r.called > from || r.returned < to) continue;
+    const linhas = String(r.body).split(/\r?\n/);
+    const achou = linhas.some((l, i) => {
+      const texto = l.match(/^reasoning {4}(.*)$/)?.[1] ?? "";
+      return texto.length >= 80 && why.startsWith(texto) && linhas[i + 1] === `CHECK_VERIFY=${verdict}`;
+    });
+    if (achou) found.add(Number(r.run_id));
+  }
+  return found.size === 1 ? [...found][0] : undefined;
 }
 
 /** Começo e fim de um nome de pasta, id ou veredito: nada colado. */
