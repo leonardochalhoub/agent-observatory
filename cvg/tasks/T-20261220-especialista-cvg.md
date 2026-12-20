@@ -67,8 +67,8 @@ Sem registro, o agente continua "não declarado", sem invenção.
 
 - **B-1** [pedido: "O especialista do executor vem de uma fonte determinística"] — THEN o executor ligado ao supervisor pela prova do loop mostra o especialista do papel `worker` da linha da folha dele no `runs.jsonl`, com o catálogo (AgentSpec ou Mirante), e a fonte aponta a linha do registro; o ciclo c2 usa a própria linha (unit: `especialista-cvg.spec.ts`, casos fol, fol_c2, out).
 - **B-2** [pedido: "O supervisor e o juiz também mostram o especialista registrado"] — THEN o supervisor mostra o especialista quando as folhas que ligou concordam, e o juiz mostra o do registro da folha do pedido dele quando há um só juiz; com dois supervisores diferentes ou dois juízes sem tipo, nenhum é escolhido (unit: supA, supB, juiz_fol, juiz_dois).
-- **B-3** [pedido: "Sem registro, o agente continua não declarado"] — THEN executor sem linha no registro, executor com linha mas sem prova de loop, supervisor sem folha e juiz de folha sem linha ficam sem especialista (unit: sem_registro, solto, supC, juiz_sem).
-- **B-4** [pedido: "não da linha Papel: que o modelo ignora"] — THEN a primeira mensagem do executor que diz `Papel: outro · fonte: Mirante` não muda o especialista (unit: fol, fol_c2, mis).
+- **B-3** [pedido: "sem invenção"] — THEN executor sem linha no registro, executor com linha mas sem prova de loop, supervisor sem folha e juiz de folha sem linha ficam sem especialista (unit: sem_registro, solto, supC, juiz_sem).
+- **B-4** [pedido: "que o modelo ignora"] — THEN a primeira mensagem do executor que diz `Papel: outro · fonte: Mirante` não muda o especialista (unit: fol, fol_c2, mis).
 
 ## Testes por comportamento
 
