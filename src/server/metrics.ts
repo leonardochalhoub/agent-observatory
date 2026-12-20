@@ -382,7 +382,9 @@ function coordenadora(db: Db, id: number): { id: number; root: number; label: st
   }
   const r = rows(db, "SELECT * FROM run WHERE id = ?", imediata)[0];
   if (!r) return undefined;
-  return { id: imediata, root, label: nomeDaExecucao(r, primeiroPedido(db, imediata).get(imediata) ?? null).label };
+  // título curto, nunca a 1ª mensagem: bot sem nome/título usa o nome do bot (role); senão o nome ou o título de reserva
+  const label = r.kind === "bot" && !r.name && !r.title && r.role ? redact(r.role) : nomeDaExecucao(r, null).label;
+  return { id: imediata, root, label };
 }
 
 /** Sem acento nem caixa: a mesma comparação da busca da lista. */
