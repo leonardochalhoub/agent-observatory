@@ -58,6 +58,11 @@ const isVerifierPrompt = (body: string) => body.startsWith("You are an adversari
 const CALLER_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body FROM event tr
   LEFT JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'
   WHERE tr.type = 'tool_result' AND (tr.body LIKE '%CHECK_VERIFY=%' OR tr.body LIKE '%TASK_LOOP=%' OR tr.body LIKE '%cvg-wt-%')`;
+/** Resultados de ferramenta que podem provar quem rodou um executor do `cvg loop`, com o instante da chamada. */
+const EXECUTOR_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body FROM event tr
+  LEFT JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'
+  WHERE tr.type = 'tool_result' AND (tr.body LIKE '%cvg-wt-%' OR tr.body LIKE '%cvg/execution/T-%' OR tr.body LIKE '%TASK_LOOP=%'
+    OR tr.body LIKE '%FUNDO=%' OR tr.body LIKE '%worktree removed%')`;
 
 /**
  * Juiz (`isJudge`) sai da lista. Quem o chamou é quem tem, num resultado de
@@ -113,6 +118,8 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
 const START = String.raw`(?<![\p{L}\p{N}_])`;
 const END = String.raw`(?![\p{L}\p{N}_-])`;
 const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Linha em que o `cvg loop` fala da pasta: `isolation: worktree`, `KEPT for inspection` ou o `git worktree remove` do fim. */
+const loopLineOf = (path: string) => new RegExp(String.raw`^(?:isolation: worktree |worktree KEPT for inspection: |  git -C .+ worktree remove --force )${literal(path)}(?=[ \t\r]|$)`, "mu");
 
 /**
  * Juiz do `cvg loop` roda na pasta `cvg-wt-*` do executor. Provas em ordem, só com resultados de sessões de fora dessa
@@ -127,7 +134,7 @@ function proveByLoop(judge: Run, verdict: string, results: Result[], byId: Map<n
   const outside = results.filter((r) => !`${byId.get(Number(r.run_id))!.cwd ?? ""}/`.startsWith(`${path}/`));
   const covers = (r: Result) => !!r.called && r.called <= from && r.returned > to;
   const names = new RegExp(START + name + END, "u");
-  const loopLine = new RegExp(String.raw`^(?:isolation: worktree |worktree KEPT for inspection: |  git -C .+ worktree remove --force )${literal(path)}(?=[ \t\r]|$)`, "mu");
+  const loopLine = loopLineOf(path);
   const task = dir.match(/T-\d{8}-[\p{L}\p{N}_-]+/u)?.[0];
   const taskName = task ? new RegExp(START + literal(task) + END, "u") : undefined;
   const mark = new RegExp(`${START}(?:CHECK_VERIFY=${verdict}${END}|TASK_LOOP=)`, "u");
@@ -135,6 +142,49 @@ function proveByLoop(judge: Run, verdict: string, results: Result[], byId: Map<n
     { match: (r) => covers(r) && names.test(r.body), evidence: "pasta do worktree do juiz no resultado da ferramenta que cobriu a execução dele", inferred: false },
     { match: (r) => r.returned > from && loopLine.test(r.body), evidence: "linha do `cvg loop` sobre a pasta do juiz num resultado de ferramenta; chamada não provada", inferred: true },
     { match: (r) => covers(r) && !!taskName?.test(r.body) && mark.test(r.body), evidence: "id da folha e desfecho do loop no resultado da ferramenta que cobriu o juiz; chamada não provada", inferred: true },
+  ];
+  for (const { match, evidence, inferred } of proofs) {
+    const found = new Set(outside.filter(match).map((r) => Number(r.run_id)));
+    if (found.size) return found.size === 1 ? { from: [...found][0]!, evidence, inferred } : undefined;
+  }
+}
+
+/**
+ * Executor do `cvg loop` (sessão em `cvg-wt-*`, nem juiz nem subagente) liga ao supervisor que o rodou, pelas mesmas
+ * regras do juiz (`proveByLoop`) e com aresta de origem `loop`. Sem prova, segue solto. Nenhum comando é lido.
+ */
+function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link) {
+  const rename = db.raw.prepare("UPDATE run SET name = ? WHERE id = ?");
+  const results: Result[] = (db.raw.prepare(EXECUTOR_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
+  for (const run of byId.values()) {
+    if (isJudge(run) || run.kind === "subagent") continue;
+    // a última `cvg-wt-*` do caminho: worktree aninhada é a do executor
+    const [, path, dir] = run.cwd?.match(/^(.*\/(cvg-wt-[^/]+))/) ?? [];
+    if (!path || !dir) continue;
+    const proof = proveExecutor(run, path, dir, results, byId);
+    if (!proof) continue;
+    edge(byId.get(proof.from)!, run, "spawn", "loop", proof.evidence, proof.inferred);
+    // `T-AAAAMMDD-fol-c2-1235` → folha `fol`, ciclo `c2`; sem sufixo de ciclo é `c1`; sem task_id não há folha para nomear
+    const [, folha, ciclo] = run.task_id?.replace(/-\d+$/, "").match(/^T-\d{8}-(.+?)(?:-(c\d+|d))?$/) ?? [];
+    if (folha) rename.run(`executor ${folha} · ${ciclo ?? "c1"}`, run.id);
+  }
+}
+
+function proveExecutor(run: Run, path: string, dir: string, results: Result[], byId: Map<number, Run>): { from: number; evidence: string; inferred: boolean } | undefined {
+  const { started_at: from, ended_at: to } = run;
+  if (!from || !to) return;
+  const outside = results.filter((r) => !`${byId.get(Number(r.run_id))!.cwd ?? ""}/`.startsWith(`${path}/`));
+  // a chamada estava em curso quando o executor começou
+  const running = (r: Result) => !!r.called && r.called <= from && from <= r.returned;
+  const names = new RegExp(START + literal(dir) + END, "u");
+  const loop = loopLineOf(path);
+  // id da folha sem o sufixo numérico: `-c2` não casa com `-c1`
+  const leaf = run.task_id ? new RegExp(START + literal(run.task_id.replace(/-\d+$/, "")) + END, "u") : undefined;
+  const proofs: { match: (r: Result) => boolean; evidence: string; inferred: boolean }[] = [
+    { match: (r) => running(r) && names.test(r.body), evidence: "pasta do worktree do executor no resultado da ferramenta que estava em execução quando ele começou", inferred: false },
+    { match: (r) => r.returned > from && loop.test(r.body), evidence: "linha do `cvg loop` sobre a pasta do executor num resultado de ferramenta; chamada não provada", inferred: true },
+    { match: (r) => running(r) && !!leaf?.test(r.body), evidence: "id da folha no resultado da ferramenta que estava em execução quando o executor começou; chamada não provada", inferred: true },
+    { match: (r) => !!r.called && r.called <= from && r.returned >= to && /FUNDO=|worktree removed/.test(r.body), evidence: "fim do loop no resultado da ferramenta que cobriu a execução do executor; chamada não provada", inferred: true },
   ];
   for (const { match, evidence, inferred } of proofs) {
     const found = new Set(outside.filter(match).map((r) => Number(r.run_id)));
@@ -222,6 +272,7 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
   const dispatched = deriveDispatch(db, byId, edge);
   deriveJudges(db, byId, edge);
+  deriveExecutors(db, byId, edge);
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
   const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_proven', ?)").run(JSON.stringify(proven));
