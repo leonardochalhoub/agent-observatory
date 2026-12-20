@@ -75,12 +75,12 @@ test("QF-4: o aviso do cost-state tem exatamente 1 controle (ver a fonte) e o de
   await page.unrouteAll();
 });
 
-test("QF-5: os rótulos das datas dizem o formato e os campos são pt-BR", async ({ page, start }) => {
+test("QF-5: os rótulos das datas são só De e Até (F7b, sem formato) e os campos são pt-BR", async ({ page, start }) => {
   const app = await start();
   await openFinops(page, app);
   for (const [id, nome] of [["period-from", "De"], ["period-to", "Até"]] as const) {
     const campo = page.getByTestId(id);
-    await expect(campo.locator("xpath=ancestor::label")).toContainText(`${nome} (dd/mm/aaaa)`);
+    await expect(campo.locator("xpath=ancestor::label")).toHaveText(new RegExp(`^\\s*${nome}\\s*$`));
     await expect(campo).toHaveAttribute("lang", "pt-BR");
   }
 });
