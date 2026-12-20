@@ -2,14 +2,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { comHora } from "@/lib/titulo";
 import { lanesOf } from "@/lib/timeline";
-import type { RunSummary, runTree } from "@/server/metrics";
+import type { ListedRun, runTree } from "@/server/metrics";
 import { Capped } from "./Capped";
 import { useBusca } from "./data";
 import { Estado } from "./Estado";
 import { Fields } from "./Fields";
 import { dateTime, firstLine, NO_DATA, STATUS } from "./format";
 import { Num } from "./Provenance";
-import { openable } from "./Runs";
+import { abre } from "./openable";
 
 const LANE_FIELDS = ["duracao", "usd", "total"];
 const at = (ms: number | null) => dateTime(ms === null ? null : new Date(ms).toISOString());
@@ -31,9 +31,9 @@ const depois = (l: Faixa) => (l.judge ? `${nomeDoJuiz(l.name) ? ` ${nomeDoJuiz(l
 
 export function Timeline({ run }: { run: string }) {
   // mesma regra do grafo: só busca a árvore de um id que a lista mostra
-  const lista = useBusca<{ runs: RunSummary[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
+  const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const list = lista.data;
-  const known = list?.runs.some((r) => String(r.id) === run && openable(r));
+  const known = list?.runs.some((r) => String(r.id) === run && abre(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const tree = arvore.data;
   // "agora" da linha: árvore nova lê o relógio na própria renderização; com agente rodando, avança a cada segundo

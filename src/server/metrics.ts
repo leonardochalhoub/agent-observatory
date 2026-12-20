@@ -1,6 +1,6 @@
 // Única fonte de números: cartão, painel, topo, FinOps e reconciliação somam aqui.
 import { existsSync } from "node:fs";
-import { openable } from "../components/openable";
+import { despachada, openable } from "../components/openable";
 import { papelDaPosicao, TEXTO_FONTE,type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import { comHora } from "../lib/titulo";
@@ -54,7 +54,7 @@ export interface Judgment {
   judgeTemperature: number | null;
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
-export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[] };
+export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; parte?: { id: number; root: number; label: string } };
 export type Node = RunSummary & { papel: Papel; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null };
 export interface Edge {
   from: number;
@@ -361,11 +361,28 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
     workers: nodes.slice(1).filter((n) => !juizes.has(n)).length,
     judges: nodes.filter((n) => juizes.has(n)).length,
   };
-  if (!openable(row) || !casa(row, workers, fold(q.trim()))) return { runs: [], count: 0, all };
+  const parte = despachada(row) ? coordenadora(db, id) : undefined;
+  if (!(openable(row) || parte) || !casa(row, workers, fold(q.trim()))) return { runs: [], count: 0, all };
   const [where, args] = inRuns(nodes);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
   const grandes = new Set<number>(rows(db, BIG_CONTEXT(where), ...args).map((g) => g.run_id));
-  return { runs: [completa({ nodes, row }, porRun, grandes)], count: 1, all };
+  return { runs: [{ ...completa({ nodes, row }, porRun, grandes), ...(parte && { parte }) }], count: 1, all };
+}
+
+/** Coordenadora de uma execução despachada: 1ª aresta spawn que chega nela; `root` sobe os spawns sem repetir nó. */
+function coordenadora(db: Db, id: number): { id: number; root: number; label: string } | undefined {
+  const pai = (n: number) => rows(db, "SELECT from_id FROM edge WHERE kind = 'spawn' AND to_id = ? ORDER BY rowid LIMIT 1", n)[0]?.from_id as number | undefined;
+  const imediata = pai(id);
+  if (imediata === undefined) return undefined;
+  const vistos = new Set<number>([id]);
+  let root = imediata;
+  for (let p: number | undefined = imediata; p !== undefined && !vistos.has(p); p = pai(p)) {
+    vistos.add(p);
+    root = p;
+  }
+  const r = rows(db, "SELECT * FROM run WHERE id = ?", imediata)[0];
+  if (!r) return undefined;
+  return { id: imediata, root, label: nomeDaExecucao(r, primeiroPedido(db, imediata).get(imediata) ?? null).label };
 }
 
 /** Sem acento nem caixa: a mesma comparação da busca da lista. */

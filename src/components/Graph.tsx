@@ -6,7 +6,7 @@ import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, reenqu
 import { esforcoTexto } from "@/lib/esforco";
 import { tiposDoGrupo } from "@/lib/papel";
 import { comHora, tituloDoNo } from "@/lib/titulo";
-import type { RunSummary, runTree } from "@/server/metrics";
+import type { ListedRun, runTree } from "@/server/metrics";
 import { withSubtree } from "./AgentCard";
 import { Balao } from "./Balao";
 import type { Abrir } from "./Detail";
@@ -14,7 +14,7 @@ import { Estado } from "./Estado";
 import { useBusca } from "./data";
 import { firstLine, usd } from "./format";
 import { Num } from "./Provenance";
-import { openable } from "./Runs";
+import { abre } from "./openable";
 import { Spans } from "./Spans";
 
 const NONE = "não registrado";
@@ -300,9 +300,9 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
   const [height, setHeight] = useState<number | null>(null);
   const [heights, setHeights] = useState<Map<number, number>>(() => new Map());
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
-  const lista = useBusca<{ runs: RunSummary[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
+  const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const list = lista.data;
-  const known = list?.runs.some((r) => String(r.id) === run && openable(r));
+  const known = list?.runs.some((r) => String(r.id) === run && abre(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const tree = arvore.data;
   const fixas = useRef<Posicoes | null>(null);
