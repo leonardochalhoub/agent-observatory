@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T06:44:12Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:26511381d472dd30a0460295178794dca894e4817a8cacc9c090440e7fafdc58
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T07:14:21Z
+accepted_tier: 1
+accepted_attempt_id: 85a50235-1a2d-4796-bc4a-1815eefda71e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:26511381d472dd30a0460295178794dca894e4817a8cacc9c090440e7fafdc58
+acceptance_record_digest: sha256:30e3bbf46ed62c55a213db6d767f18ec670f1db7f2a387d4879f8e4ca026393c
 ---
 
 # "Foco visível pelo teclado em todas as telas e Mostrar mais com 36 px (F7c, item 9 do Designer)"
