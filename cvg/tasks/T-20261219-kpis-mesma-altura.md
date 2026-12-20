@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T02:49:29Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:0708ca23ada8973802f5c23a57512b6626a5bc63583cf8ad90af62128ba0c28c
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T03:29:55Z
+accepted_tier: 1
+accepted_attempt_id: 38055f18-fc21-497c-b4bd-e348256c7b9a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:0708ca23ada8973802f5c23a57512b6626a5bc63583cf8ad90af62128ba0c28c
+acceptance_record_digest: sha256:2e6e2c6983f8a1362e6bf50e4927a07362abd094b0545e5c468b1e310293824e
 ---
 
 # "FinOps: cinco cartões de KPI com a mesma altura, título em 1 linha e detalhe de tokens abaixo da grade (F7b, item 3 do Designer)"
