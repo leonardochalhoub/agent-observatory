@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T01:00:03Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:14a4889b4988f99aa3f780bd8167eb49050e6d27cffa33e74572bb8be6a8f881
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T01:46:35Z
+accepted_tier: 1
+accepted_attempt_id: a90f4dfe-b10e-4a10-83f9-d7b1fe9f2af8
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:14a4889b4988f99aa3f780bd8167eb49050e6d27cffa33e74572bb8be6a8f881
+acceptance_record_digest: sha256:b5643c610e50f2f9e966b594c8a580c7acb4d36675a78aa8dc732224d46ed6d6
 ---
 
 # "Passos: linha de grupo sem corte e trilho de duração uniforme (F7a, itens 6 e 7 do Designer)"
