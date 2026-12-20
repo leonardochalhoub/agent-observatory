@@ -155,3 +155,4 @@
 {"schema_version":1,"ts":"2026-12-20T20:36:48Z","task":"T-20261220-abrir-filho","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
 {"schema_version":1,"ts":"2026-12-20T20:51:42Z","task":"T-20261220-abrir-filho","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
 {"schema_version":1,"ts":"2026-12-20T21:14:44Z","task":"T-20261220-abrir-filho-c2","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
+{"acceptance_record_digest":"sha256:1d36360cd039dbda1ab661e962a25bc9066521eff15753d27d35beea1edadc43","acceptance_tier":1,"attempt_id":"09da1494-cbc1-472e-ad12-dabf4fc21180","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261220-abrir-filho-c2","ts":"2026-12-20T21:38:11Z"}

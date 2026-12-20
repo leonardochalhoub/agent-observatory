@@ -33,14 +33,18 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T21:38:11Z
 evidence_refs: []
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T21:15:14Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:68ac139897b3296f0a4fc2a03da7dc30da4256ce08ff8185964357eb25d41105
+accepted_tier: 1
+accepted_attempt_id: 09da1494-cbc1-472e-ad12-dabf4fc21180
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:68ac139897b3296f0a4fc2a03da7dc30da4256ce08ff8185964357eb25d41105
+acceptance_record_digest: sha256:1d36360cd039dbda1ab661e962a25bc9066521eff15753d27d35beea1edadc43
 ---
 
 # "Abrir por link a execução despachada, com a linha Parte de (F8b-1, ciclo c2)"
