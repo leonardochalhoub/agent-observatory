@@ -252,11 +252,9 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 }
 .quality { margin: 4px 0; }
 /* FinOps em cartões: cinco KPIs numa grade que quebra conforme a largura (uma coluna a 900 px ou menos); cada cartão tem a própria altura (`start`); o número grande é o do cartão, tabular */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin: 8px 0; align-items: start; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin: 8px 0; align-items: stretch; }
 .kpi { min-width: 0; }
 .kpi .big, .kpi [data-field='total'] dd, .kpi [data-field='calls'] dd, .kpi [data-field='agents'] dd { font-size: 28px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
-/* só os campos de tokens são menores; total, chamadas e agentes ficam com o número grande acima (mesma especificidade: não pode haver `.kpi .fields dd`) */
-.kpi [data-field='input'] dd, .kpi [data-field='output'] dd, .kpi [data-field='cache_write'] dd, .kpi [data-field='cache_read'] dd { font-size: 14px; }
 /* número enorme não estoura o cartão: o item da grade e o número podem encolher e quebrar em qualquer caractere; sem `overflow: hidden` (esconderia dado) */
 .kpis > * { min-width: 0; }
 .kpi dd, .kpi button.num, .kpi .big { min-width: 0; overflow-wrap: anywhere; }
@@ -337,6 +335,11 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .kpi p.muted { margin: 8px 0 0; }
 .kpi dt { line-height: 16px; }
 .kpi .fields > div { padding: 0; }
+/* detalhe de tokens: uma linha de pares abaixo da grade de KPIs (F7b) */
+.tokens-detalhe { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 8px 0; }
+.tokens-detalhe > div { display: flex; gap: 6px; align-items: baseline; padding: 0; }
+.tokens-detalhe dt { color: var(--color-muted); font-size: 12px; }
+.tokens-detalhe dd { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 /* linhas do grupo: lista alinhada à esquerda, sem fundo de botão em repouso; hover com fundo e foco com o anel global de 2 px */
 .grupo-lista { list-style: none; margin: 0; padding: 0; }
 .grupo-lista button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 4px 8px; text-align: left; background: transparent; border: 0; border-radius: var(--radius-md); }
