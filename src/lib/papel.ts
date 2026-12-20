@@ -20,6 +20,8 @@ export interface Entrada {
   name: string | null;
   subagentType: string | null;
   declarado: Declarado[] | null;
+  /** execução ligada à folha do registro por prova (loop ou pedido do juiz): o papel dela e as entradas `agentes` da folha */
+  registro?: { papel: string; declarado: Declarado[] } | null;
 }
 
 export interface Situacao {
@@ -106,6 +108,12 @@ export function candidatos(e: Entrada): Candidatos {
     const alvo = DECLARADO_PAPEL[role];
     const hit = e.declarado?.find((d) => d.papel === alvo);
     if (hit) especialista["3"] = hit.especialista;
+  }
+  // o registro da folha só vale com um único especialista do papel dela: dois valores não se escolhem
+  if (e.registro) {
+    const { papel, declarado } = e.registro;
+    const valores = new Set(declarado.filter((d) => d.papel === papel).map((d) => filled(d.especialista)).filter((v): v is string => v !== null));
+    if (valores.size === 1) especialista["3"] = [...valores][0]!;
   }
   return { especialista };
 }
