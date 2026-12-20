@@ -170,6 +170,15 @@ function Linha({
   const temp = s.kind === "modelo" ? temperature(s.name) : undefined;
   // a 390 o cabeçalho some (visually-hidden): cada célula com valor diz a coluna ao leitor de tela; célula vazia não tem rótulo
   const equivValor = (s.kind === "modelo" && !(nano !== null && onCard)) || (grupo?.modelos ?? 0) > 0;
+  // F7a: "status não registrado" não fica na linha (vai para o detalhe); status null não mostra nada aqui
+  const nome = (
+    <>
+      {s.name}
+      {(s.kind === "agente" || s.kind === "ferramenta") && s.status !== null && <span className="muted"> · {s.status}</span>}
+      {s.inferred && s.durationMs !== null && <span className="muted"> · (inferida)</span>}
+      {s.handoff && <span className="muted"> · handoff</span>}
+    </>
+  );
   return (
     <>
       <tr
@@ -187,17 +196,18 @@ function Linha({
           <span className="badge">{s.kind}</span>
         </td>
         <td data-coluna="nome" title={s.name} style={{ paddingLeft: 8 + Math.min(s.depth, 2) * 16 }}>
-          {grupo && (
-            <>
+          {grupo ? (
+            <div className="nome-grupo">
+              <span className="nome-txt" title={s.name}>
+                {nome}
+              </span>
               <button type="button" className="grupo-btn" aria-expanded={grupoAberto} disabled={fixo} title={fixo ? "Filtro ativo: grupos abertos" : undefined} onClick={() => alternaGrupo(s.id)}>
                 <span aria-hidden="true">{grupoAberto ? "▾" : "▸"}</span> {grupo.count} {grupo.count === 1 ? "passo" : "passos"}
-              </button>{" "}
-            </>
+              </button>
+            </div>
+          ) : (
+            nome
           )}
-          {s.name}
-          {(s.kind === "agente" || s.kind === "ferramenta") && <span className="muted"> · {s.status ?? "status não registrado"}</span>}
-          {s.inferred && s.durationMs !== null && <span className="muted"> · (inferida)</span>}
-          {s.handoff && <span className="muted"> · handoff</span>}
         </td>
         <td data-coluna="duracao" aria-label={SEM_METRICA.has(s.kind) ? undefined : "Duração"}>
           {SEM_METRICA.has(s.kind) ? null : s.durationMs === null ? (
@@ -206,9 +216,12 @@ function Linha({
             <>
               <Num text={duration(s.durationMs)} src={s.kind === "agente" ? { field: "duracao", runs: s.run } : { field: "duracao", step: s.id }} field="duracao" />
               {erro && <span className="muted"> erro</span>}
-              <span className="trilho" aria-hidden="true" data-testid="trilho" data-erro={erro ? "true" : undefined}>
-                <i style={{ width: `max(2px, ${pct}%)` }} />
-              </span>
+              {/* F7a: duração 0 s não tem trilho */}
+              {s.durationMs > 0 && (
+                <span className="trilho" aria-hidden="true" data-testid="trilho" data-erro={erro ? "true" : undefined}>
+                  <i style={{ width: `max(2px, ${pct}%)` }} />
+                </span>
+              )}
             </>
           )}
         </td>
@@ -232,6 +245,7 @@ function Linha({
                 {temp.source && <p className="muted">fonte da temperatura: {temp.source}</p>}
               </>
             )}
+            {(s.kind === "agente" || s.kind === "ferramenta") && s.status === null && <p>status não registrado</p>}
             <Detail run={run} passo={s.id} />
           </td>
         </tr>
