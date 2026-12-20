@@ -63,7 +63,7 @@ O botão "Mostrar mais N" tem a mesma altura de botão dos outros, 36 px; o alin
 - **B-1** [pedido: "O foco aparece como um anel de 2 px nas 8 telas"] — THEN em cada parada do Tab (até 60 por tela) nas 8 telas a 1440, claro e escuro, o elemento focado (ou a linha da lista, no título das Execuções) tem `outline` ou `box-shadow` de largura ≥ 2 px com contraste ≥ 3:1 contra o fundo.
 - **B-2** [pedido: "em cada parada do Tab"] — THEN o foco nunca fica em elemento escondido (display, visibility ou opacity) nem fora da tela.
 - **B-3** [pedido: "O foco aparece como um anel de 2 px nas 8 telas"] — THEN a 390 os Passos também cumprem B-1 e B-2 (guarda: a base já cumpre).
-- **B-4** [pedido: "O botão Mostrar mais N tem a mesma altura de botão dos outros, 36 px"] — THEN o botão "Mostrar mais N" tem 36 px de altura (±1), alinhado à esquerda da tabela.
+- **B-4** [pedido: "tem a mesma altura de botão dos outros, 36 px"] — THEN o botão "Mostrar mais N" tem 36 px de altura (±1), alinhado à esquerda da tabela.
 
 ## Testes por comportamento
 
