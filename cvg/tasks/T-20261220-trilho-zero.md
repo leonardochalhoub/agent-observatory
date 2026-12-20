@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T07:42:58Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:5ff664a4bcfc437c1862df9d43c4dc6dd43f849a0b1de71af049d7c72f31fc15
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T08:18:22Z
+accepted_tier: 1
+accepted_attempt_id: 41cfa5d4-15ea-4922-b016-a307fc029d5d
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:5ff664a4bcfc437c1862df9d43c4dc6dd43f849a0b1de71af049d7c72f31fc15
+acceptance_record_digest: sha256:d26bd43fb7f6d08861e9ed70cd42c52f3554c70fc4a49b295329cbe4338dcd3f
 ---
 
 # "Passos: nenhum trilho quando a duração mostrada é 0 s (F7c, sobra da F7a)"
