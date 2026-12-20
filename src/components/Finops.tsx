@@ -365,10 +365,10 @@ export function Finops() {
         </div>
         <div className="campos">
           <label>
-            De (dd/mm/aaaa) <input type="date" lang="pt-BR" data-testid="period-from" value={range.from} onChange={(e) => custom({ ...range, from: e.target.value })} />
+            De <input type="date" lang="pt-BR" data-testid="period-from" value={range.from} onChange={(e) => custom({ ...range, from: e.target.value })} />
           </label>
           <label>
-            Até (dd/mm/aaaa) <input type="date" lang="pt-BR" data-testid="period-to" value={range.to} onChange={(e) => custom({ ...range, to: e.target.value })} />
+            Até <input type="date" lang="pt-BR" data-testid="period-to" value={range.to} onChange={(e) => custom({ ...range, to: e.target.value })} />
           </label>
           <label>
             Projeto{" "}
