@@ -28,6 +28,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-20T05:30:44Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:01e65eb9cd555e5dfd1ee309449c4219b75b98e70dd954ebe6e891a8edcf9e67
 ---
 
 # "FinOps: rótulos De e Até sem formato de data (F7b, item 5 do Designer)"
