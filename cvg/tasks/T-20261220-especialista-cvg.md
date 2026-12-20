@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T19:01:28Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:a874d6d0a25714a0b07e8c793589a1a607a054fe04272129661580772e81fded
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T19:10:30Z
+accepted_tier: 1
+accepted_attempt_id: 387d242b-2df5-446b-867b-956eaafa3ff3
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a874d6d0a25714a0b07e8c793589a1a607a054fe04272129661580772e81fded
+acceptance_record_digest: sha256:7b617dad011e8a9f04ef4c4879663723c01e2f8b8dc4786ea92d29eb00be61cb
 ---
 
 # "Especialista do executor, do supervisor e do juiz vem do registro da folha (F8a-2)"
