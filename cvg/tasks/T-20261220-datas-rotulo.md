@@ -32,6 +32,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T05:30:44Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:01e65eb9cd555e5dfd1ee309449c4219b75b98e70dd954ebe6e891a8edcf9e67
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-20T05:49:32Z
+accepted_tier: 1
+accepted_attempt_id: 64bcac67-a452-439f-808a-3c443fa03b6a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:01e65eb9cd555e5dfd1ee309449c4219b75b98e70dd954ebe6e891a8edcf9e67
+acceptance_record_digest: sha256:be3395c14d986423415dd29fe7c0632b7c4bfd2c16a045d88e969f4f21f6249a
 ---
 
 # "FinOps: rótulos De e Até sem formato de data (F7b, item 5 do Designer)"
