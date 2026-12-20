@@ -28,6 +28,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-20T06:44:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:26511381d472dd30a0460295178794dca894e4817a8cacc9c090440e7fafdc58
 ---
 
 # "Foco visível pelo teclado em todas as telas e Mostrar mais com 36 px (F7c, item 9 do Designer)"
