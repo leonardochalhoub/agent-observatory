@@ -394,25 +394,19 @@ export function Finops() {
           {/* os cinco indicadores em cartões: o título é o único rótulo; cada cartão tem a própria altura */}
           <section className="kpis" data-testid="finops-kpis" aria-label="Indicadores">
             <article className="card kpi" data-testid="kpi-custo">
-              <h3>Equivalente em API (estimativa)</h3>
+              <h3>Equivalente em API</h3>
               <p className="big" data-testid="finops-total">
                 <Num text={idleText(data.total) ?? value(data.total, "usd")} src={src({ field: "usd" })} />
               </p>
+              <p className="muted">(estimativa)</p>
             </article>
             {/* sem execução, o custo já diz tudo: o cartão de tokens não aparece */}
             {!idleText(data.total) && (
               <article className="card kpi" data-testid="kpi-tokens">
                 <h3>Tokens</h3>
-                <dl className="fields">
-                  {["total", "input", "output", "cache_write", "cache_read"].map((f) => (
-                    <div key={f} data-field={f}>
-                      <dt>{LABELS[f]}</dt>
-                      <dd>
-                        <Num text={value(data.total, f)} src={src({ field: f })} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                <p className="big" data-field="total">
+                  <Num text={value(data.total, "total")} src={src({ field: "total" })} />
+                </p>
               </article>
             )}
             <article className="card kpi" data-testid="kpi-chamadas">
@@ -435,6 +429,19 @@ export function Finops() {
               <p className="muted">Soma das execuções; as em paralelo contam cada uma.</p>
             </article>
           </section>
+          {/* detalhe de tokens: uma linha de pares abaixo da grade, com os mesmos números do cartão de Tokens */}
+          {!idleText(data.total) && (
+            <dl className="tokens-detalhe" data-testid="finops-tokens-detalhe" aria-label="Tokens por tipo">
+              {["input", "output", "cache_write", "cache_read"].map((f) => (
+                <div key={f} data-field={f}>
+                  <dt>{LABELS[f]}</dt>
+                  <dd>
+                    <Num text={value(data.total, f)} src={src({ field: f })} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {/* qualidade do dado: avisos sem número solto; as linhas ignoradas estão em /ingestao. Sem aviso, o cartão não existe */}
           {aviso && (
             <section className="card avisos" data-testid="finops-avisos">

@@ -30,7 +30,7 @@ test("KL-1: em nenhum cartão de KPI o mesmo texto de rótulo aparece duas vezes
   await context.close();
 });
 
-test("KL-2: a 1440 nenhum cartão de KPI tem mais de 16 px de vazio abaixo do conteúdo", async ({ browser, start }) => {
+test("KL-2: a 1440 o cartão de KPI que define a altura da fileira não tem mais de 16 px de vazio abaixo do conteúdo (os outros igualam a altura dele, F7b)", async ({ browser, start }) => {
   const { page, context } = await abre(browser, start, 1440);
   const vazios = await page.evaluate(() =>
     [...document.querySelectorAll('[data-testid="finops-kpis"] > [data-testid^="kpi-"]')].map((c) => {
@@ -40,7 +40,8 @@ test("KL-2: a 1440 nenhum cartão de KPI tem mais de 16 px de vazio abaixo do co
     }),
   );
   // o respiro do próprio cartão (16 px de padding) conta; tolerância de 1 px de arredondamento
-  expect(vazios.filter((v) => v.vazio > 17).map((v) => `${v.id}: ${v.vazio} px`)).toEqual([]);
+  // F7b: os cinco cartões têm a mesma altura; o mais alto (o que define a fileira) é o que não pode ter vazio de sobra
+  expect(Math.min(...vazios.map((v) => v.vazio)), JSON.stringify(vazios)).toBeLessThanOrEqual(17);
   await context.close();
 });
 

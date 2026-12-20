@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, int, openFinops, setProject, test } from "./app";
 
-const KPIS = [["kpi-custo", "Equivalente em API (estimativa)"], ["kpi-tokens", "Tokens"], ["kpi-chamadas", "Chamadas"], ["kpi-agentes", "Agentes"], ["kpi-parede", "Tempo de parede"]] as const;
+const KPIS = [["kpi-custo", "Equivalente em API"], ["kpi-tokens", "Tokens"], ["kpi-chamadas", "Chamadas"], ["kpi-agentes", "Agentes"], ["kpi-parede", "Tempo de parede"]] as const;
 
 const comAvisos = async (page: Page) =>
   page.route(/\/api\/finops\?/, async (route) => {
@@ -38,7 +38,7 @@ test("K-1: cinco KPIs em cartões, na ordem custo, tokens, chamadas, agentes e t
   }
   expect(await kpis.locator('[data-testid^="kpi-"]').evaluateAll((l) => l.map((e) => e.getAttribute("data-testid")))).toEqual(KPIS.map(([id]) => id));
   const grande = async (loc: ReturnType<Page["locator"]>) => loc.first().evaluate((e) => { const s = getComputedStyle(e); return { px: parseFloat(s.fontSize), nums: s.fontVariantNumeric }; });
-  const valores = [kpis.getByTestId("kpi-custo").getByTestId("finops-total"), kpis.getByTestId("kpi-tokens").locator("[data-field='total'] dd"), kpis.getByTestId("kpi-chamadas").locator("[data-field='calls']"), kpis.getByTestId("kpi-agentes").locator("[data-field='agents']")];
+  const valores = [kpis.getByTestId("kpi-custo").getByTestId("finops-total"), kpis.getByTestId("kpi-tokens").locator("[data-field='total']"), kpis.getByTestId("kpi-chamadas").locator("[data-field='calls']"), kpis.getByTestId("kpi-agentes").locator("[data-field='agents']")];
   for (const v of valores) {
     await expect(v).toBeVisible();
     const g = await grande(v);
@@ -48,11 +48,12 @@ test("K-1: cinco KPIs em cartões, na ordem custo, tokens, chamadas, agentes e t
   await expect(valores[2]).toHaveText(int(api.total.calls));
 });
 
-test("K-2: os números e campos de antes continuam: tokens detalhados no cartão de tokens e o tempo de parede à parte", async ({ page, start }) => {
+test("K-2: os números e campos de antes continuam: o total no cartão de tokens, o detalhe na linha abaixo da grade (F7b) e o tempo de parede à parte", async ({ page, start }) => {
   const app = await start();
   await openFinops(page, app);
   const tokens = page.getByTestId("kpi-tokens");
-  for (const f of ["total", "input", "output", "cache_write", "cache_read"]) await expect(tokens.locator(`dl [data-field='${f}'] dd`), f).toHaveCount(1);
+  await expect(tokens.locator("[data-field='total'] [data-metric]")).toHaveCount(1);
+  for (const f of ["input", "output", "cache_write", "cache_read"]) await expect(page.getByTestId("finops-tokens-detalhe").locator(`[data-field='${f}'] dd`), f).toHaveCount(1);
   await expect(page.locator("[data-field='duracao'] [data-metric]")).toHaveCount(1);
   await expect(page.getByTestId("kpi-custo").getByTestId("finops-total")).toContainText("US$");
 });
@@ -135,7 +136,7 @@ test("K-7: com números enormes (dados reais passam de bilhões de tokens) os ca
       await route.fulfill({ json: body }).catch(() => {});
     });
     await openFinops(page, app);
-    await expect(page.getByTestId("kpi-tokens")).toContainText("98.765.432.101");
+    await expect(page.getByTestId("finops-tokens-detalhe")).toContainText("98.765.432.101"); // F7b: o detalhe de tokens saiu do cartão
     const m = await page.evaluate(() => ({
       doc: document.documentElement.scrollWidth,
       janela: window.innerWidth,
