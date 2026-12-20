@@ -29,6 +29,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-20T01:00:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:14a4889b4988f99aa3f780bd8167eb49050e6d27cffa33e74572bb8be6a8f881
 ---
 
 # "Passos: linha de grupo sem corte e trilho de duração uniforme (F7a, itens 6 e 7 do Designer)"
