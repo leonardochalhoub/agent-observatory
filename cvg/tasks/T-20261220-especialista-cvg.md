@@ -29,6 +29,10 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-20T19:01:28Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a874d6d0a25714a0b07e8c793589a1a607a054fe04272129661580772e81fded
 ---
 
 # "Especialista do executor, do supervisor e do juiz vem do registro da folha (F8a-2)"
