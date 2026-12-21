@@ -31,16 +31,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T06:31:20Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T06:37:54Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/repos-da-fabrica.spec.ts
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f0ed43021d13516eb4769ccfd49a8dd790f2350672bb3aa810c70565449a6daa
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7f626ea4e466bd7b4c36b54bcd874e603d481a2667af3ab658f1ea4c4f9ff2a9
 signed_off_sig: hmac-sha256-v3:705d1b9b:7f626ea4e466bd7b4c36b54bcd874e603d481a2667af3ab658f1ea4c4f9ff2a9
+accepted_tier: 1
+accepted_attempt_id: 5e92e0cb-f2c0-4a3a-85fe-0b325b866297
+acceptance_record_digest: sha256:c89a77725dab6aa5651c08589b12a5d780dfc2a7f73435d11a6320cd60bd108b
 ---
 
 Papel: worker Nina | agentspec:python:python-developer; leia a definição dele e atue como tal.
