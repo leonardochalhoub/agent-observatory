@@ -65,6 +65,10 @@ const EXECUTOR_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, 
   LEFT JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'
   WHERE tr.type = 'tool_result' AND (tr.body LIKE '%cvg-wt-%' OR tr.body LIKE '%cvg/execution/T-%' OR tr.body LIKE '%TASK_LOOP=%'
     OR tr.body LIKE '%FUNDO=%' OR tr.body LIKE '%worktree removed%')`;
+/** Chamadas Bash que citam `cvg loop`, com o instante da chamada e o do resultado (nulo enquanto ela segue em curso). */
+const LOOP_CALLS = `SELECT tc.run_id, tc.ts AS called, tr.ts AS returned, tc.body FROM event tc
+  LEFT JOIN event tr ON tr.ref = tc.ref AND tr.run_id = tc.run_id AND tr.type = 'tool_result'
+  WHERE tc.type = 'tool_call' AND tc.name = 'Bash' AND tc.body LIKE '%cvg loop%'`;
 
 /**
  * Juiz (`isJudge`) sai da lista. Quem o chamou é quem tem, num resultado de
@@ -254,23 +258,65 @@ function proveByFolha(run: Run, folhas: Map<string, Run>, byId: Map<number, Run>
 }
 
 /**
- * Executor do `cvg loop` (sessão em `cvg-wt-*`, nem juiz nem subagente) liga ao supervisor que o rodou, pela prova
- * da F8a (`proveExecutor`) e pela da folha (`proveByFolha`) juntas: supervisores diferentes não ligam. Os executores
- * que o registro já decidiu (`claimed`) não passam aqui. Sem prova, segue solto. Nenhum comando é lido.
+ * Prova pelo comando: a chamada Bash de um supervisor cujo comando é `cvg loop --issue <caminho>/T-AAAAMMDD-<folha>.md`
+ * (também dentro de `folha.py fundo … -- cvg loop …`), com o início do executor entre o instante da chamada e o do
+ * resultado (sem resultado, a chamada segue em curso). Só o id da folha é lido; o comando não vai para a evidência.
+ * Devolve os supervisores que cobrem o executor. Simplificação: o `fundo` roda em primeiro plano; chamada em segundo
+ * plano devolve na hora, antes de o executor nascer, e não é provada aqui (upgrade: ler o início do processo em background).
+ */
+function proveByComando(run: Run, path: string, calls: LoopCall[], byId: Map<number, Run>): { from: number[]; evidence: string } | undefined {
+  const folha = run.task_id?.replace(/-\d+$/, "");
+  const start = run.started_at ? Date.parse(run.started_at) : NaN;
+  if (!folha || Number.isNaN(start)) return;
+  const issue = new RegExp(String.raw`--issue\s+\S*/${literal(folha)}\.md(?![\p{L}\p{N}_.-])`, "u");
+  const found = new Set<number>();
+  for (const c of calls) {
+    // NaN (sem instante) não passa nas comparações: a chamada sem `ts` não liga
+    const called = c.called ? Date.parse(c.called) : NaN;
+    const returned = c.returned ? Date.parse(c.returned) : Infinity;
+    if (!(called <= start && start <= returned)) continue;
+    if (`${byId.get(c.run_id)?.cwd ?? ""}/`.startsWith(`${path}/`)) continue; // o próprio executor não é supervisor
+    const command = commandOf(c.body);
+    if (command?.includes("cvg loop") && issue.test(command)) found.add(c.run_id);
+  }
+  if (!found.size) return;
+  return { from: [...found], evidence: `id da folha ${folha} no comando \`cvg loop\` da chamada Bash que cobriu o início do executor; chamada provada` };
+}
+
+/** O `command` do corpo JSON de uma chamada Bash; corpo que não é JSON ou sem `command` não dá comando. */
+function commandOf(body: unknown): string | undefined {
+  try {
+    const command = JSON.parse(String(body))?.command;
+    return typeof command === "string" ? command : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Executor do `cvg loop` (sessão em `cvg-wt-*`, nem juiz nem subagente) liga ao supervisor que o rodou. Ordem das provas:
+ * a do comando (`proveByComando`) vence; sem ela, a da F8a (`proveExecutor`) e a da folha (`proveByFolha`) juntas:
+ * supervisores diferentes não ligam. Dois supervisores que cobrem o comando não ligam, e nenhuma outra prova desempata.
+ * Os executores que o registro já decidiu (`claimed`) não passam aqui. Sem prova, segue solto.
  */
 function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Set<number>) {
   const rename = db.raw.prepare("UPDATE run SET name = ? WHERE id = ?");
   const results: Result[] = (db.raw.prepare(EXECUTOR_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
+  const calls: LoopCall[] = (db.raw.prepare(LOOP_CALLS).all() as any[]).filter((c) => !isJudge(byId.get(Number(c.run_id))!));
   const folhas = folhasDaFabrica(byId);
   for (const run of byId.values()) {
     if (isJudge(run) || run.kind === "subagent" || claimed.has(run.id)) continue;
     // a última `cvg-wt-*` do caminho: worktree aninhada é a do executor
     const [, path, dir] = run.cwd?.match(/^(.*\/(cvg-wt-[^/]+))/) ?? [];
     if (!path || !dir) continue;
-    const pela = proveExecutor(run, path, dir, results, byId);
-    const pelaFolha = proveByFolha(run, folhas, byId);
+    const pelo = proveByComando(run, path, calls, byId);
+    if (pelo && pelo.from.length > 1) continue; // dois supervisores cobrem o início do executor: nenhuma outra prova desempata
+    const pela = pelo ? undefined : proveExecutor(run, path, dir, results, byId);
+    const pelaFolha = pelo ? undefined : proveByFolha(run, folhas, byId);
     // as duas provas valem juntas: supervisores diferentes não ligam; se coincidem (ou uma só existe), liga com a da F8a
-    const proof = pela && pelaFolha && pela.from !== pelaFolha.from ? undefined : (pela ?? pelaFolha);
+    const proof = pelo
+      ? { from: pelo.from[0]!, evidence: pelo.evidence, inferred: false }
+      : pela && pelaFolha && pela.from !== pelaFolha.from ? undefined : (pela ?? pelaFolha);
     if (!proof) continue;
     ligaExecutor(db, edge, byId.get(proof.from)!, run, proof.evidence, proof.inferred);
     // `T-AAAAMMDD-fol-c2-1235` → folha `fol`, ciclo `c2`; sem sufixo de ciclo é `c1`; sem task_id não há folha para nomear
@@ -305,6 +351,13 @@ interface Result {
   run_id: number;
   called: string | null;
   returned: string;
+  body: string;
+}
+
+interface LoopCall {
+  run_id: number;
+  called: string | null;
+  returned: string | null;
   body: string;
 }
 
