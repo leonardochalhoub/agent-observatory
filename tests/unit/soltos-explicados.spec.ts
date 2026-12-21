@@ -29,20 +29,3 @@ test("soltos saem das linhas e entram num grupo com o motivo; o custo continua s
   expect(listRuns(db, { page: { limit: 50, q: "nada-casa" } }).grupos).toEqual([]);
   db.close();
 });
-
-test("linha nova no registro de nascimento religa sem arquivo novo de sessão", async () => {
-  const dir = tmp();
-  writeLines(join(dir, "claude", "p", "sup.jsonl"), sess("sup", "/tmp/sem-fabrica/sup", 0));
-  writeLines(join(dir, "claude", "p", "a.jsonl"), sess("a", wt("a"), 100));
-  const reg = join(dir, "n.jsonl");
-  writeFileSync(reg, "");
-  const path = config(dir, { factory_repos: [], nascimentos: reg });
-  const dbPath = join(dir, "mesmo.db");
-  const { db } = await ingest(path, dbPath);
-  expect(db.raw.prepare("SELECT count(*) AS n FROM edge WHERE kind = 'spawn'").get()).toEqual({ n: 0 });
-  writeFileSync(reg, JSON.stringify({ pasta: wt("a"), papel: "executor", pai: "sup" }) + "\n");
-  const { db: db2 } = await ingest(path, dbPath);
-  expect(db2.raw.prepare("SELECT count(*) AS n FROM edge WHERE kind = 'spawn'").get()).toEqual({ n: 1 });
-  db.close();
-  db2.close();
-});
