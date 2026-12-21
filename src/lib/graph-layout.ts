@@ -104,7 +104,8 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(
   heights?: Map<number, number>,
   porFileira?: number,
 ): { nodes: (N & { layer: number; x: number; y: number })[]; edges: LayoutEdge<E>[] } {
-  const judges = new Set(nodes.filter((n) => n.role === "judge").map((n) => n.id));
+  // a raiz não conta como juiz: juiz aberto por id é a raiz, e ela tem que entrar em `agents` para ganhar a camada 1
+  const judges = new Set(nodes.filter((n) => n.role === "judge" && n.id !== root).map((n) => n.id));
   const agents = new Set(nodes.filter((n) => !judges.has(n.id)).map((n) => n.id));
   const kept = edges.filter((e) => !judges.has(e.from) && !judges.has(e.to));
 
