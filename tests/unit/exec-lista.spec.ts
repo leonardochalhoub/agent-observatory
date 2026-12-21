@@ -49,7 +49,8 @@ test("injetado é só o contexto do Codex, não marcação colada", () => {
 test("projeto curto", () => {
   expect(repoOf("/home/x/orca/workspaces/repo-a/galho", "-home-x-orca-workspaces-repo-a-galho")).toBe("repo-a");
   expect(repoOf("/home/x/.orca/bots/manager", "p")).toBe("bot manager");
-  expect(repoOf("/tmp/cvg-wt-T-1-abc", "p")).toBe("cópia temporária");
+  expect(repoOf("/tmp/cvg-wt-T-1-abc", "-tmp-cvg-wt-T-1-abc")).toBe("cópia temporária"); // F12: o projeto do executor solto é a pasta dele
+  expect(repoOf("/tmp/cvg-wt-T-1-abc", "repo-a")).toBe("repo-a"); // F12: ligado ao supervisor, o repositório real
   expect(repoOf("/home/x/meu-repo/", "p")).toBe("meu-repo");
   expect(repoOf(null, "meu-repo")).toBe("meu-repo");
   expect(repoOf(null, "")).toBe("não registrado");
