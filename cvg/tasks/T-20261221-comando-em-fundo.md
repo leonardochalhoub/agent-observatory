@@ -31,16 +31,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T07:20:36Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T07:23:54Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/ligar-por-comando.spec.ts
-acceptance_record_digest: sha256:9520cd1ab3997a306ed624e24b79ad4d4513832f3d5bd310a1235ec7b3a137db
+acceptance_record_digest: sha256:a0cda0a07b15f323170981a43331e4ac54b988152fdb5321c8c7528cfb41e0ff
 signed_off_sig: hmac-sha256-v3:705d1b9b:bc4118c42c991d34c2249fa59ce6486b5fec1b6f9951526a6157890d73aadc5a
+accepted_tier: 1
+accepted_attempt_id: 230aa76c-b3b9-440d-8b95-e4518078e373
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:bc4118c42c991d34c2249fa59ce6486b5fec1b6f9951526a6157890d73aadc5a
 ---
 
 Papel: worker Nina | agentspec:python:python-developer; leia a definição dele e atue como tal.
