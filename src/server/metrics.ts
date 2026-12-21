@@ -264,9 +264,8 @@ export function listRuns(db: Db, f: { project?: string; page: Pagina }): PaginaD
 export function listRuns(db: Db, f?: { project?: string }): ListedRun[];
 export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): ListedRun[] | PaginaDeExecucoes {
   if (f.page?.id !== undefined) return runPorId(db, f.project, f.page.id, f.page);
-  const runs = f.project
-    ? rows(db, "SELECT * FROM run WHERE project = ? ORDER BY started_at DESC, id", redact(f.project))
-    : rows(db, "SELECT * FROM run ORDER BY started_at DESC, id");
+  const nome = f.project ? redact(f.project) : undefined;
+  const runs = rows(db, "SELECT * FROM run ORDER BY started_at DESC, id");
   const models = new Map<number, Map<string | null, { length: number }>>();
   for (const r of rows(db, "SELECT run_id, model, count(*) AS n FROM usage GROUP BY run_id, model")) {
     const m = models.get(r.run_id) ?? new Map();
@@ -297,15 +296,16 @@ export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): L
   });
   if (!f.page) {
     // uma leitura da tabela de preços e das chamadas para a lista toda; cada custo soma as chamadas do próprio alcance
+    // com filtro, a linha sintética da Fábrica fica de fora (a lista não a mostra)
     const porRun = group(calls(db), (c) => c.runId);
-    return base.map((b) => completa(b, porRun, big));
+    return base.filter((b) => nome === undefined || (b.row.kind !== "fabrica_role" && doProjeto(nome, b.row))).map((b) => completa(b, porRun, big));
   }
   const { limit, q = "", workers } = f.page;
   const busca = fold(q.trim());
   // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
   const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
   // a linha sintética da Fábrica (fabrica_role) não é raiz da lista: o supervisor real é que aparece; por id ela segue abrindo
-  const todas = base.filter((b) => openable(b.row) && b.row.kind !== "fabrica_role").sort((a, b) => at(b) - at(a));
+  const todas = base.filter((b) => openable(b.row) && b.row.kind !== "fabrica_role" && doProjeto(nome, b.row)).sort((a, b) => at(b) - at(a));
   // executores soltos (meta `soltos`: {id da execução: motivo}) saem das linhas e vão para grupos por projeto e dia
   const soltos: Record<string, string> = JSON.parse((rows(db, "SELECT value FROM meta WHERE key = 'soltos'")[0]?.value as string | undefined) ?? "{}");
   const abriveis = todas.filter((b) => !(b.row.id in soltos));
@@ -361,11 +361,9 @@ function alcance(db: Db, id: number): number[] {
 /** `?id=N`: só a execução N, o alcance dela e o que a linha usa; a mesma saída de `listRuns` com página, sem ler a base inteira. */
 function runPorId(db: Db, project: string | undefined, id: number, { q = "", workers }: Pagina): PaginaDeExecucoes {
   const nome = project ? redact(project) : undefined;
-  const doProjeto = nome === undefined ? "" : " AND project = ?";
-  const comProjeto: string[] = nome === undefined ? [] : [nome];
   // `all`: as listáveis do filtro, pela mesma regra da lista (`openable` sem fabrica_role; filho = alvo de spawn ou juiz)
-  const all = rows(db, `SELECT count(*) AS n FROM run WHERE kind IN ('main', 'bot') AND role IS NOT 'judge' AND id NOT IN (SELECT to_id FROM edge WHERE kind = 'spawn')${doProjeto}`, ...comProjeto)[0].n as number;
-  const r = rows(db, `SELECT * FROM run WHERE id = ?${doProjeto}`, id, ...comProjeto)[0];
+  const all = nome === undefined ? (rows(db, `SELECT count(*) AS n FROM run WHERE ${LISTAVEIS}`)[0].n as number) : contaDoProjeto(db, nome);
+  const r = rows(db, "SELECT * FROM run WHERE id = ?", id)[0];
   if (!r) return { runs: [], count: 0, all };
   const models = new Map<string | null, { length: number }>(
     rows(db, "SELECT model, count(*) AS n FROM usage WHERE run_id = ? GROUP BY model", id).map((m): [string | null, { length: number }] => [m.model, { length: m.n }]),
@@ -384,7 +382,7 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
     judges: nodes.filter((n) => juizes.has(n)).length,
   };
   const parte = despachada(row) ? coordenadora(db, id, fabrica) : undefined;
-  if (!(openable(row) || parte) || !casa(row, workers, fold(q.trim()))) return { runs: [], count: 0, all };
+  if (!(openable(row) || parte) || !doProjeto(nome, row) || !casa(row, workers, fold(q.trim()))) return { runs: [], count: 0, all };
   const [where, args] = inRuns(nodes);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
   const grandes = new Set<number>(rows(db, BIG_CONTEXT(where), ...args).map((g) => g.run_id));
@@ -425,10 +423,24 @@ const inRuns = (ids: number[]): [string, number[]] => (ids.length ? [`run_id IN 
 /** Projeto curto de uma execução: a mesma regra da lista de Execuções (cópia temporária junta as worktrees). */
 const projetoCurto = (r: { cwd: string | null; project: string }) => repoOf(r.cwd && redact(r.cwd), redact(r.project));
 
-/** Execuções de um projeto, pelo nome cru ou pelo projeto curto (grupo). Devolve só ids: nada do texto da URL vai para a SQL. */
+/** Execuções listáveis: a mesma regra do `all` (sem o juiz nem o filho de spawn). */
+const LISTAVEIS = "kind IN ('main', 'bot') AND role IS NOT 'judge' AND id NOT IN (SELECT to_id FROM edge WHERE kind = 'spawn')";
+
+/** Quantas execuções listáveis passam no filtro por projeto (nome cru ou repositório resolvido). */
+function contaDoProjeto(db: Db, nome: string): number {
+  const pedidos = primeiroPedido(db);
+  const fabrica = dadosDaFabrica(db);
+  return rows(db, `SELECT id, project, cwd, name, title FROM run WHERE ${LISTAVEIS}`).filter((r) => doProjeto(nome, { project: redact(r.project), repo: repoDaExecucao(r, pedidos.get(r.id) ?? null, fabrica) })).length;
+}
+
+/** Execuções de um projeto, pelo nome cru ou pelo repositório resolvido (o da lista e do FinOps). Devolve só ids: nada do texto da URL vai para a SQL. */
 function runsOfProject(db: Db, project: string): number[] {
   const nome = redact(project);
-  return rows(db, "SELECT id, project, cwd FROM run").filter((r) => r.project === nome || projetoCurto(r) === nome).map((r) => r.id as number);
+  const pedidos = primeiroPedido(db);
+  const fabrica = dadosDaFabrica(db);
+  return rows(db, "SELECT id, project, cwd, name, title FROM run")
+    .filter((r) => doProjeto(nome, { project: r.project, repo: repoDaExecucao(r, pedidos.get(r.id) ?? null, fabrica) }))
+    .map((r) => r.id as number);
 }
 
 /** 1º pedido do usuário de cada execução (no Codex, a 1ª que não é só contexto injetado); com `runId`, só o da execução. */
@@ -472,11 +484,18 @@ function projetoDaFolha(textos: (string | null)[], projetos: Map<string, string>
  * de uma pasta temporária sem pai vira o da folha da fábrica, se ela for conhecida; `projetoCurto` (FinOps) não muda.
  */
 function nomeDaExecucao(r: any, pedido: string | null, fabrica: Fabrica): { label: string; repo: string } {
-  const repo = projetoCurto(r);
-  const label = labelOf({ name: r.name, title: r.title, source: r.source, startedAt: r.started_at }, pedido, repo, { titulos: fabrica.titulos, role: r.role });
-  const folha = repo === "cópia temporária" ? projetoDaFolha([r.name, r.title, pedido], fabrica.projetos) : undefined;
-  return { label, repo: folha ?? repo };
+  const label = labelOf({ name: r.name, title: r.title, source: r.source, startedAt: r.started_at }, pedido, projetoCurto(r), { titulos: fabrica.titulos, role: r.role });
+  return { label, repo: repoDaExecucao(r, pedido, fabrica) };
 }
+
+/** Repositório resolvido de uma execução: o da pasta, ou o da folha conhecida quando a pasta é temporária. O filtro e o FinOps usam este. */
+function repoDaExecucao(r: any, pedido: string | null, fabrica: Fabrica): string {
+  const repo = projetoCurto(r);
+  return (repo === "cópia temporária" && projetoDaFolha([r.name, r.title, pedido], fabrica.projetos)) || repo;
+}
+
+/** Filtro por projeto: o nome cru da pasta ou o repositório resolvido (`undefined`: sem filtro). */
+const doProjeto = (nome: string | undefined, r: { project: string; repo: string }) => nome === undefined || r.project === nome || r.repo === nome;
 
 /** Nome de cada agente (external_id) em "Por agente": o da execução de menor id; nomes repetidos ganham a hora. */
 function nomesDeAgente(runs: Map<number, any>, ids: Iterable<number>, pedidos: Map<number, string>, fabrica: Fabrica): Map<string, string> {
@@ -754,7 +773,11 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
       t = next;
     }
   const inRange = new Set(list.map((c) => c.runId));
-  const nomes = nomesDeAgente(runs, inRange, primeiroPedido(db), dadosDaFabrica(db));
+  const pedidos = primeiroPedido(db);
+  const fabrica = dadosDaFabrica(db);
+  // o repositório resolvido de cada execução: o grupo "Por projeto" e o filtro dizem o mesmo que a lista
+  const repos = new Map([...runs].map(([id, r]): [number, string] => [id, repoDaExecucao(r, pedidos.get(id) ?? null, fabrica)]));
+  const nomes = nomesDeAgente(runs, inRange, pedidos, fabrica);
   const [first] = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args);
   const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
@@ -762,13 +785,13 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   return {
     range,
     // o filtro Projeto não encolhe a si mesmo: a lista vem de todas as execuções
-    projects: [...new Set([...runs.values()].map(projetoCurto).filter(Boolean))].sort(),
+    projects: [...new Set(repos.values())].filter(Boolean).sort(),
     total: { ...metric(list), durationMs: wall(clipped.keys()) },
     buckets: breakdown((c) => bucketKey(new Date(c.ts!), bucket), perBucket),
     // o tempo de uma execução não se divide entre os modelos que ela usou
     byModel: breakdown((c) => c.model ?? "sem modelo", new Map()),
     byAgent: breakdown((c) => runs.get(c.runId)!.external_id, byRun((r) => r.external_id, inRange)).map((x) => ({ ...x, name: nomes.get(x.key)! })),
-    byProject: breakdown((c) => projetoCurto(runs.get(c.runId)!), byRun(projetoCurto, clipped.keys())),
+    byProject: breakdown((c) => repos.get(c.runId)!, byRun((r) => repos.get(r.id)!, clipped.keys())),
     byBilling: breakdown((c) => runs.get(c.runId)!.billing, byRun((r) => r.billing, clipped.keys())),
     quality: {
       unpricedCalls: list.filter((c) => c.nanoUsd === null && !c.noTokens).length,

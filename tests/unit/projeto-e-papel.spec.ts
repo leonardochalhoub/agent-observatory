@@ -25,7 +25,7 @@ test("P-2 subtítulo: projeto · papel · modelo", () => {
   expect(subtitulo(r({ role: "judge", source: "codex", model: "gpt-5.5-codex" }))).toBe("vagas · juiz · gpt-5.5-codex");
   expect(subtitulo(r({ role: "supervisor", model: "claude-sonnet-5-5" }))).toBe("vagas · supervisor · Sonnet 5.5");
   expect(subtitulo(r({ workers: 2, model: "claude-sonnet-5-5" }))).toBe("vagas · supervisor · Sonnet 5.5");
-  expect(subtitulo(r({ kind: "bot", role: "Tech Lead" }))).toBe("vagas · bot Tech Lead");
+  expect(subtitulo(r({ kind: "bot", role: "Tech Lead" }))).toBe("vagas · Tech Lead · Claude"); // F10b: sem "bot" repetido
   expect(subtitulo(r({ model: "claude-sonnet-5-5" }))).toBe("vagas · Claude · Sonnet 5.5");
   expect(subtitulo(r({}))).toBe("vagas · Claude");
 });

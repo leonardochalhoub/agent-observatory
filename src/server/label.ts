@@ -22,6 +22,25 @@ const CICLO = /-(c\d+|d)$/;
 const BRIEF = /tasks\/(T-\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*)\.md/;
 const EXECUTOR = /^You are executing ONE/;
 const JUIZ = /^You are an adversarial verifier/;
+const JUIZ_DIRETRIZES = /^You are a guideline judge/;
+// prompt de persona ("You are a helpful…"): não é nome. "You are working inside Orca." segue como veio (guarda)
+const PERSONA = /^You are an? /;
+// F10b: texto de máquina sem id com hífen: id com data sem slug, "Converge task" e "Exit Check" (sufixo ou no meio)
+const MAQUINA = /\bT-\d{8}(?![-\w])|\bConverge task\b|\bExit Check\b/;
+
+/** Título de máquina: tira o id sem slug, o processo e o Exit Check final; hífen vira espaço; vazio não deixa nome. */
+function limpa(linha: string): string | null {
+  const palavras = linha
+    .replace(/\bT-\d{8}(?![-\w])/g, " ")
+    .replace(/\bConverge task\b/g, " ")
+    .replace(/(?:\s*\bC\d+)?\s*\bExit Check(?:\s+\w+)?\s+failure$/, " ")
+    .replace(/\s*\bExit Check$/, " ")
+    .replace(/\bExit Check\b/g, "Conferência final")
+    .replace(/-/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return palavras ? palavras.charAt(0).toUpperCase() + palavras.slice(1) : null;
+}
 
 export interface OpcoesDoRotulo {
   /** `task_id -> titulo` do medidor da fábrica (runs.jsonl) */
@@ -56,7 +75,10 @@ function regra(texto: string, { titulos, role }: OpcoesDoRotulo): string | null 
   const id = TASK.exec(semTarefa)?.[0];
   if (id) return folha(id, titulos); // o id manda: os sufixos de processo (task, exit check, eval_N failure) saem junto
   if (JUIZ.test(semTarefa)) return "Juiz: confere a entrega";
+  if (JUIZ_DIRETRIZES.test(semTarefa)) return "Juiz: confere as diretrizes";
+  if (PERSONA.test(semTarefa)) return null;
   if (/^\[Orca/.test(semTarefa)) return role ? `Bot ${role}` : "Sessão de bot";
+  if (MAQUINA.test(semTarefa)) return limpa(semTarefa);
   return semTarefa === linha ? undefined : semTarefa;
 }
 
