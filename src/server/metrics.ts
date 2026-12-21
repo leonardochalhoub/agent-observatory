@@ -54,7 +54,7 @@ export interface Judgment {
   judgeTemperature: number | null;
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
-export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; parte?: { id: number; root: number; label: string } };
+export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; solto?: string; parte?: { id: number; root: number; label: string } };
 export type Node = RunSummary & { papel: Papel; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null };
 export interface Edge {
   from: number;
@@ -257,7 +257,8 @@ const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { 
 
 /** Uma página da lista: as `limit` execuções abríveis mais recentes que passam em `q` e `workers`, com o total que passa (`count`) e o de abríveis (`all`). */
 export interface Pagina { limit: number; q?: string; workers?: boolean; id?: number }
-export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number }
+export interface GrupoDeSoltos { key: string; repo: string; dia: string; startedAt: string | null; motivos: { motivo: string; n: number }[]; runs: ListedRun[] }
+export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[] }
 
 export function listRuns(db: Db, f: { project?: string; page: Pagina }): PaginaDeExecucoes;
 export function listRuns(db: Db, f?: { project?: string }): ListedRun[];
@@ -303,13 +304,31 @@ export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): L
   // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
   const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
   // a linha sintética da Fábrica (fabrica_role) não é raiz da lista: o supervisor real é que aparece; por id ela segue abrindo
-  const abriveis = base.filter((b) => openable(b.row) && b.row.kind !== "fabrica_role").sort((a, b) => at(b) - at(a));
+  const todas = base.filter((b) => openable(b.row) && b.row.kind !== "fabrica_role").sort((a, b) => at(b) - at(a));
+  // executores soltos (meta `soltos`: {id da execução: motivo}) saem das linhas e vão para grupos por projeto e dia
+  const soltos: Record<string, string> = JSON.parse((rows(db, "SELECT value FROM meta WHERE key = 'soltos'")[0]?.value as string | undefined) ?? "{}");
+  const abriveis = todas.filter((b) => !(b.row.id in soltos));
   const passam = abriveis.filter(({ row }) => casa(row, workers, busca));
   const escolhidas = passam.slice(0, limit);
+  // mesma janela de tempo da página: sem mais linhas a mostrar, os grupos vão até o fim
+  const corte = passam.length > limit && escolhidas.length ? at(escolhidas[escolhidas.length - 1]!) : -Infinity;
+  const nosGrupos = todas.filter((b) => b.row.id in soltos && at(b) >= corte && casa(b.row, workers, busca));
   // só as chamadas das execuções desta página; o custo de cada uma soma o próprio alcance
-  const [where, args] = inRuns([...new Set(escolhidas.flatMap((b) => b.nodes))]);
+  const [where, args] = inRuns([...new Set([...escolhidas, ...nosGrupos].flatMap((b) => b.nodes))]);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
-  return { runs: escolhidas.map((b) => completa(b, porRun, big)), count: passam.length, all: abriveis.length };
+  const grupos = new Map<string, GrupoDeSoltos>();
+  for (const b of nosGrupos) {
+    const dia = (b.row.startedAt ?? "").slice(0, 10);
+    const key = `${b.row.repo}|${dia}`;
+    const motivo = soltos[b.row.id]!;
+    const g = grupos.get(key) ?? { key, repo: b.row.repo, dia, startedAt: b.row.startedAt, motivos: [], runs: [] };
+    const m = g.motivos.find((x) => x.motivo === motivo);
+    if (m) m.n++;
+    else g.motivos.push({ motivo, n: 1 });
+    g.runs.push({ ...completa(b, porRun, big), solto: motivo });
+    grupos.set(key, g);
+  }
+  return { runs: escolhidas.map((b) => completa(b, porRun, big)), count: passam.length, all: abriveis.length, grupos: [...grupos.values()] };
 }
 
 /** Linha antes do custo: o alcance (a execução e o que ela alcança, em ordem) e os campos da lista. */

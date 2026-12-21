@@ -2,7 +2,7 @@
 import { Capped } from "./Capped";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import type { ListedRun } from "@/server/metrics";
+import type { GrupoDeSoltos, ListedRun } from "@/server/metrics";
 import { Estado } from "./Estado";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
@@ -38,7 +38,7 @@ export function Runs() {
   const params = new URLSearchParams({ limit: String(limite) });
   if (query) params.set("q", query);
   if (onlyWorkers) params.set("workers", "1");
-  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number }>(`/api/runs?${params}`);
+  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[] }>(`/api/runs?${params}`);
   // o item aberto (?run=) leva aria-current; a lista só aparece sem ?run=, então hoje ninguém o marca
   const aberto = useSearchParams().get("run");
   const filtering = !!query || onlyWorkers;
@@ -52,7 +52,7 @@ export function Runs() {
       {list.map((r) => (
         <li key={r.id} className="run-item" data-testid="run-item" data-run-id={r.id} aria-current={String(r.id) === aberto ? "true" : undefined}>
           <a className="run-nome" data-testid="run-nome" href={`/?run=${r.id}`} title={r.label}>{r.label}</a>
-          <span className="muted run-projeto" data-testid="run-projeto" title={`${r.repo} · ${SOURCE[r.source]}`}>{r.repo} · {SOURCE[r.source]}</span>
+          <span className="muted run-projeto" data-testid="run-projeto" title={`${r.repo} · ${SOURCE[r.source]}${r.solto ? ` · ${r.solto}` : ""}`}>{r.repo} · {SOURCE[r.source]}{r.solto ? ` · ${r.solto}` : ""}</span>
           <span className="run-selos" data-testid="run-selos">
             {r.workers > 0 && <Selo icone="◆" num={r.workers}>{plural(r.workers, "worker", "workers")}</Selo>}
             {r.judges > 0 && <Selo icone="◇" num={r.judges}>{plural(r.judges, "juiz", "juízes")}</Selo>}
@@ -67,6 +67,13 @@ export function Runs() {
       ))}
     </ul>
   );
+  const grupos = (data?.grupos ?? []).map((g) => (
+    <details key={g.key} className="run-grupo" data-testid="run-grupo">
+      <summary data-testid="run-grupo-titulo">{plural(g.runs.length, "worker solto", "workers soltos")} · {g.repo} · {g.dia}</summary>
+      <p className="muted run-grupo-motivo" data-testid="run-grupo-motivo">{g.motivos.map((m) => `${m.n}: ${m.motivo}`).join(" · ")}</p>
+      {items(g.runs)}
+    </details>
+  ));
   return (
     <>
       <div className="card run-filtros" data-testid="run-filtros">
@@ -99,7 +106,7 @@ export function Runs() {
       <div data-testid="run-list">
         {!data ? (
           falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={6} />
-        ) : data.runs.length === 0 ? (
+        ) : data.runs.length === 0 && grupos.length === 0 ? (
           filtering ? (
             <Estado tipo="vazio" texto="Nenhuma execução neste filtro" acao={{ rotulo: "Limpar filtros", onClick: limpar }} />
           ) : (
@@ -107,6 +114,7 @@ export function Runs() {
           )
         ) : (
           <>
+            {grupos}
             <Capped items={data.runs} render={items} />
             {data.count > data.runs.length && (
               <button type="button" data-testid="run-mais" onClick={() => setLimite(limite + PAGINA)}>
