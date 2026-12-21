@@ -48,8 +48,8 @@ interface Registro extends Folha {
   tipo?: Tipo;
 }
 
-/** Grava especialista,catálogo e a fonte de cada valor (fontes = NULL quando nenhum tem valor). */
-export function deriveAgentes(db: Db): void {
+/** Grava especialista,catálogo e a fonte de cada valor (fontes = NULL quando nenhum tem valor). `registrados`: fonte 5, por id da execução. */
+export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map()): void {
   const runs = db.raw.prepare("SELECT id, source, kind, role, name, task_id, tool_use_id, declarado, src_path, src_line, read_at FROM run ORDER BY id").all() as any[];
   const porId = new Map<number, any>(runs.map((r) => [r.id, r]));
   // registro do medidor por folha: a última linha declarada de cada id (a ordem é a de ingestão)
@@ -105,6 +105,7 @@ export function deriveAgentes(db: Db): void {
       subagentType: chamada ? subagentTypeOf(chamada.body) : null,
       declarado: declaradoOf(r.declarado),
       registro: registro ? { papel: registro.papel, declarado: registro.declarado, tipo: registro.tipo } : null,
+      registrado: registrados.get(r.id) ?? null,
     };
     const c = resolve(candidatos(entrada));
     // a fonte (1) está na chamada do pai; a (3) de um registro ligado, na linha do registro; as demais, na própria execução

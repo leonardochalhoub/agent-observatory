@@ -2,7 +2,7 @@
 // Especialista, tabela de prioridade: cada valor pega a fonte de menor número que tiver valor; sem nenhuma, não declarado.
 
 export type Papel = "supervisor" | "worker" | "sub-worker" | "agente" | "executor" | "juiz";
-export type Fonte = "1" | "2" | "3" | "4";
+export type Fonte = "1" | "2" | "3" | "4" | "5";
 export type Catalogo = "AgentSpec" | "Mirante" | "embutido do Claude Code" | "Converge/Fábrica" | "outro";
 
 /** Entrada de `factory/runs.jsonl` (campo `agentes` do medidor), gravada em `run.declarado`. */
@@ -41,6 +41,8 @@ export interface Entrada {
   declarado: Declarado[] | null;
   /** execução ligada à folha do registro por prova (loop ou pedido do juiz): o papel dela, as entradas `agentes` da folha e, no juiz, o tipo dele */
   registro?: { papel: string; declarado: Declarado[]; tipo?: Tipo } | null;
+  /** especialista que o registro de nascimento (pasta `cvg-wt-*`) ou o `executores` do runs.jsonl declara para a execução (fonte 5) */
+  registrado?: string | null;
 }
 
 export interface Situacao {
@@ -85,7 +87,7 @@ export interface Resolvido {
   catalogo: Catalogo | null;
 }
 
-const FONTES: Fonte[] = ["1", "2", "3", "4"];
+const FONTES: Fonte[] = ["1", "2", "3", "4", "5"];
 
 /** Uma frase por fonte: é o texto da janela "ver a fonte". */
 export const TEXTO_FONTE: Record<Fonte, string> = {
@@ -93,6 +95,7 @@ export const TEXTO_FONTE: Record<Fonte, string> = {
   "2": "avaliador registrado pelo Converge e pela Fábrica",
   "3": "registro de agentes do factory/runs.jsonl, no papel de mesmo nome",
   "4": "role gravado no banco: nome do bot do Orca ou subagente sem chamada do pai",
+  "5": "registro de nascimento da pasta do executor, ou executores do factory/runs.jsonl pela sessão ou pela pasta única",
 };
 
 const EMBUTIDOS = new Set(["general-purpose", "Explore", "Plan", "statusline-setup", "claude-code-guide", "web-fetch"]);
@@ -134,6 +137,9 @@ export function candidatos(e: Entrada): Candidatos {
     const valores = new Set(porTipo(declarado.filter((d) => d.papel === papel), tipo).map((d) => filled(d.especialista)).filter((v): v is string => v !== null));
     if (valores.size === 1) especialista["3"] = [...valores][0]!;
   }
+  // o registro de nascimento e o runs.jsonl valem só depois das fontes 1 a 4; sem valor, a execução segue sem
+  const registrado = filled(e.registrado ?? null);
+  if (registrado) especialista["5"] = registrado;
   return { especialista };
 }
 
