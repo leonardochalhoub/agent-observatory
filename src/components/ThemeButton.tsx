@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 
-const ABAS = [["Execuções", "/"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
+const ABAS = [["Tarefas", "/tarefas"], ["Execuções", "/"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
 
 /** Abas da casca: `/` cobre também `/?run=…`; a da rota atual leva aria-current="page". */
 export function Abas() {

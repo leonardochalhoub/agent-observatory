@@ -35,8 +35,9 @@ header.top nav a[aria-current="page"] { border-bottom-color: var(--color-strong)
 header.top button { margin-left: auto; height: 32px; }
 @media (max-width: 600px) {
   header.top { flex-wrap: wrap; height: auto; padding: 4px 16px; gap: 0 16px; overflow-x: visible; }
-  header.top nav { order: 3; flex: 1 0 100%; }
-  header.top nav a { height: 44px; }
+  /* quatro abas numa linha a 360 px: sem vão entre elas e padding menor (Tarefas entrou) */
+  header.top nav { order: 3; flex: 1 0 100%; gap: 0; }
+  header.top nav a { height: 44px; padding: 0 8px; }
   header.top button { height: 44px; min-width: 44px; }
 }
 button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: none; text-underline-offset: 3px; overflow-wrap: normal; }
@@ -418,3 +419,16 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .passos .passos-detalhe { display: block; }
   .passos .passos-detalhe td { grid-column: 1 / -1; padding: 8px; }
 }
+/* aba Tarefas: um cartão por pedido, o cartão inteiro é o link (44 px no mínimo); título e resumo cortam em 2 linhas com max-height (a rolagem mostra o corte; o title guarda o texto inteiro) */
+.tarefa-filtros { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.tarefa-filtros label { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; }
+.tarefa-filtros select { min-height: 24px; }
+.tarefa-cartoes { list-style: none; margin: 0; padding: 0; min-width: 0; }
+.tarefa-cartao { min-width: 0; margin-top: 8px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.tarefa-link { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 44px; padding: 8px 12px; color: var(--color-body); text-decoration: none; border-radius: var(--radius-md); }
+.tarefa-link:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+.tarefa-link:hover .tarefa-titulo { text-decoration: underline; text-underline-offset: 3px; }
+.tarefa-titulo { font-weight: 600; max-height: 2.8em; overflow: hidden; }
+.tarefa-estado, .tarefa-meta { font-size: 12px; }
+.tarefa-resumo { max-height: 2.8em; overflow: hidden; }
+.tarefa-numeros { display: flex; flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; }
