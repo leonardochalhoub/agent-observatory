@@ -34,9 +34,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T19:56:45Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T20:20:38Z
 evidence_refs: []
 
 tests:
@@ -44,6 +44,10 @@ tests:
     - tests/unit/soltos-no-fim.spec.ts
     - tests/e2e/soltos-no-fim.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:0f3fd2f064bdbe6f26e3df4e16b5b16700d62fbbd6ec354c0d798992823746eb
+accepted_tier: 1
+accepted_attempt_id: 0178f96d-79c1-441f-936e-3daa2000db62
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:0f3fd2f064bdbe6f26e3df4e16b5b16700d62fbbd6ec354c0d798992823746eb
+acceptance_record_digest: sha256:a0bb3c184c26e1bcbf177e699d9a2ee3fce0e694320145907793d44c4cfda599
 ---
 
 Papel: worker Ivo | agentspec:python:python-developer; leia a definição dela e atue como tal.
