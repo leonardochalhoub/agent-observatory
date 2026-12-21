@@ -17,7 +17,7 @@ describe("F11 tarefas-numeros", () => {
     const { tarefasComTotais } = await modulo();
     const t = (tarefasComTotais(db) as any[]).find((x) => x.numero === 11);
     expect(t.execucoes).toHaveLength(3);
-    expect(t.total).toMatchObject({ calls: 3, tokens: { input: 21, output: 10 } });
+    expect(t.total).toMatchObject({ calls: 4, tokens: { input: 21, output: 10 } });
     expect(t.total.nanoUsd).toBeGreaterThan(0);
   });
 
@@ -25,8 +25,8 @@ describe("F11 tarefas-numeros", () => {
     const { db } = await scene();
     const { tarefasComTotais } = await modulo();
     const por = (n: number) => (tarefasComTotais(db) as any[]).find((x) => x.numero === n);
-    // 14 reaproveita o supervisor do 11 (supervisor + worker): 17 de entrada e 8 de saída
-    expect(por(14).total).toMatchObject({ calls: 2, tokens: { input: 17, output: 8 } });
+    // 14 reaproveita o supervisor do 11 (supervisor + worker): 17 de entrada e 8 de saída (uma chamada do supervisor vem sem uso)
+    expect(por(14).total).toMatchObject({ calls: 3, tokens: { input: 17, output: 8 } });
     // 15: dois despachos, a mesma sessão (sup2): uma só vez
     expect(por(15).execucoes).toEqual([runOf(db, "sup2").id]);
     expect(por(15).total).toMatchObject({ calls: 1, tokens: { input: 4, output: 2 } });
@@ -58,7 +58,7 @@ describe("F11 tarefas-numeros", () => {
     expect(corpo.tarefas.find((t: any) => t.numero === 11).total.tokens.input).toBe(21);
     const filtradas = await (await runs.GET(new Request("http://127.0.0.1/api/runs?tarefa=11"))).json();
     expect(filtradas.runs.map((r: any) => r.externalId).sort()).toEqual(["sup1", "sup2", "w1"]);
-    const paginadas = await (await runs.GET(new Request("http://127.0.0.1/api/runs?tarefa=15&limit=50&workers=1"))).json();
+    const paginadas = await (await runs.GET(new Request("http://127.0.0.1/api/runs?tarefa=15&limit=50"))).json();
     expect(paginadas.runs.map((r: any) => r.externalId)).toEqual(["sup2"]);
     expect((await runs.GET(new Request("http://127.0.0.1/api/runs?tarefa=abc"))).status).toBe(400);
   });
