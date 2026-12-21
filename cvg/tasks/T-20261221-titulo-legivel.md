@@ -1,7 +1,7 @@
 ---
 id: T-20261221-titulo-legivel
 title: "o nome da execução na lista é o título da folha em português simples, não id nem texto de máquina"
-titulo: "A lista de Execuções mostra o que cada execução fez, em português simples"
+titulo: "A lista de Execuções diz o que cada execução fez"
 status: ready
 format_version: 3
 profile: standard
@@ -38,20 +38,20 @@ tests:
   paths:
     - tests/unit/titulo-legivel.spec.ts
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-21T11:08:28Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:bdc0550c6665180f370d51855269410ff079c96cbec58eaf106f7fa740e6e2ac
+signed_off_at: 2026-12-21T11:08:54Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7f11d2d5b7f1715cb832268e255cec119f0d1b49f45b4a329d40b8753558e7cd
 ---
 
 Papel: worker Eva | agentspec:python:python-developer; leia a definição dela e atue como tal.
 
-# A lista de Execuções mostra o que cada execução fez, em português simples
+# A lista de Execuções diz o que cada execução fez
 
 ## Pedido do dono
 do jeito que está é linguagem de máquina, não dá pra entender o que é cada execução; se eu peço algo, você já cria um título que resuma o que eu pedi, para dizer no registro de execuções
 
 ## Behavior
 - **B-1** — `labelOf` aceita um 4º argumento opcional `{ titulos?: ReadonlyMap<string,string>; role?: string|null }`. Nome ou título com id de Task-Spec (`T-AAAAMMDD-…`) vira o título do medidor da folha (o id com e sem o sufixo de ciclo `-c2`/`-d`); sem título conhecido, vira `Tarefa da fábrica: <palavras do nome da folha>` (sem data, sem ciclo, hífen vira espaço); os sufixos `task`, `Converge task`, `Cvg task`, `exit check`, `Exit Check failure`, `eval_N failure` saem [pedido: "linguagem de máquina"]
-- **B-2** — Pedido que abre com `Tarefa: <titulo>` (brief do executor da fábrica) vira `<titulo>`; pedido `You are executing ONE…` leva o id de `tasks/T-….md` do próprio pedido pelo caminho do B-1 [pedido: "o que cada execução"]
+- **B-2** — Pedido que abre com `Tarefa: <titulo>` (brief do executor da fábrica) vira `<titulo>`; pedido `You are executing ONE…` leva o id de `tasks/T-….md` do próprio pedido pelo caminho do B-1 [pedido: "entender o que é cada execução"]
 - **B-3** — `You are an adversarial verifier…` vira `Juiz: confere a entrega`; `[Orca: …` vira `Bot <role>` (ou `Sessão de bot` sem role) [pedido: "linguagem de máquina"]
 - **B-4** — Texto sem id de Task-Spec e sem esses prefixos não muda (`Rodar a task`, `executor x · c2`, `You are working inside Orca.`) [pedido: "o que eu pedi"]
 - **B-5** — A ingestão grava `titulo` do `factory/runs.jsonl` como `title` das linhas de papel da fábrica; a lista monta o mapa `task_id → title` a partir delas e passa a `labelOf`; a busca da lista continua achando o nome cru (id técnico) além do rótulo, e o cru não vai para a API [pedido: "para dizer no registro de execuções"]
@@ -75,7 +75,7 @@ Nenhum cartão da lista começa com `T-20`, `You are`, `[Orca` nem termina em `t
 - colisao: ids repetidos em ciclos -c1/-c2 dão o mesmo título (T-1, eval_1); rótulos iguais já ganham a hora em "Por agente" (guarda tests/unit/exec-lista.spec.ts, eval_2)
 - tempo: n/a — sem datas
 - falha: runs.jsonl sem `titulo` ou com valor não texto não derruba a ingestão (eval_2, tests/unit/fabrica.spec.ts)
-- real: conferido pelo supervisor na prévia, nas 50 primeiras linhas, antes e depois
+- real: n/a — conferido pelo supervisor na prévia, nas 50 primeiras linhas, antes e depois
 
 ## Success Criteria
 
