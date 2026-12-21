@@ -1,7 +1,7 @@
 // F11: tarefas = itens do Orca. Cada despacho liga às execuções pelo `--dispatch-id` do preâmbulo do supervisor.
 import type { OrcaItem, OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
-import { alcance, idDoDespacho, primeiroPedido, tituloDoDespacho } from "./metrics";
+import { alcance, idDoDespacho, metricOfRuns, primeiroPedido, tituloDoDespacho, type Metric } from "./metrics";
 
 export interface Despacho {
   ref: string;
@@ -72,6 +72,19 @@ export function tarefasDoOrca(db: Db): Tarefa[] {
       };
     })
     .sort((a, b) => b.numero - a.numero);
+}
+
+export type TarefaComTotais = Tarefa & { total: Metric };
+
+/** Cada tarefa com o total das suas execuções (`metricOfRuns`: cada execução uma vez); sem execução, `calls: 0`. */
+export function tarefasComTotais(db: Db): TarefaComTotais[] {
+  return tarefasDoOrca(db).map((t) => ({ ...t, total: metricOfRuns(db, t.execucoes) }));
+}
+
+// metrics.ts importa esta função e este módulo importa metrics.ts: ciclo só de funções, sem uso na carga.
+/** Execuções de uma tarefa, cada uma uma vez; tarefa desconhecida ou sem execução, `[]`. */
+export function execucoesDaTarefa(db: Db, numero: number): number[] {
+  return tarefasDoOrca(db).find((t) => t.numero === numero)?.execucoes ?? [];
 }
 
 /** Instantes ISO em ordem crescente; sem instante vai para o fim. */
