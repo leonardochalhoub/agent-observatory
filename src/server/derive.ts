@@ -258,9 +258,10 @@ function proveByFolha(run: Run, folhas: Map<string, Run>, byId: Map<number, Run>
 }
 
 /**
- * Prova pelo comando: a chamada Bash de um supervisor cujo comando é `cvg loop --issue <caminho>/T-AAAAMMDD-<folha>.md`
- * (também dentro de `folha.py fundo … -- cvg loop …`), com o início do executor entre o instante da chamada e o do
- * resultado (sem resultado, a chamada segue em curso). Só o id da folha é lido; o comando não vai para a evidência.
+ * Prova pelo comando: a chamada Bash de um supervisor cujo comando contém `cvg loop` e o id da folha como palavra inteira
+ * em qualquer lugar (`--issue <caminho>/T-AAAAMMDD-<folha>.md`, `S=…; … --issue "$S"`, `folha.py fundo … -- cvg loop …`),
+ * com o início do executor entre o instante da chamada e o do resultado (sem resultado, a chamada segue em curso).
+ * Só o id da folha é lido; o comando não vai para a evidência. Id de outra folha ou de outro ciclo (`-c2`) não casa.
  * Devolve os supervisores que cobrem o executor. Simplificação: o `fundo` roda em primeiro plano; chamada em segundo
  * plano devolve na hora, antes de o executor nascer, e não é provada aqui (upgrade: ler o início do processo em background).
  */
@@ -268,7 +269,7 @@ function proveByComando(run: Run, path: string, calls: LoopCall[], byId: Map<num
   const folha = run.task_id?.replace(/-\d+$/, "");
   const start = run.started_at ? Date.parse(run.started_at) : NaN;
   if (!folha || Number.isNaN(start)) return;
-  const issue = new RegExp(String.raw`--issue\s+\S*/${literal(folha)}\.md(?![\p{L}\p{N}_.-])`, "u");
+  const folhaNoComando = new RegExp(String.raw`(?<![\p{L}\p{N}_-])${literal(folha)}(?![\p{L}\p{N}_-])`, "u");
   const found = new Set<number>();
   for (const c of calls) {
     // NaN (sem instante) não passa nas comparações: a chamada sem `ts` não liga
@@ -277,7 +278,7 @@ function proveByComando(run: Run, path: string, calls: LoopCall[], byId: Map<num
     if (!(called <= start && start <= returned)) continue;
     if (`${byId.get(c.run_id)?.cwd ?? ""}/`.startsWith(`${path}/`)) continue; // o próprio executor não é supervisor
     const command = commandOf(c.body);
-    if (command?.includes("cvg loop") && issue.test(command)) found.add(c.run_id);
+    if (command?.includes("cvg loop") && folhaNoComando.test(command)) found.add(c.run_id);
   }
   if (!found.size) return;
   return { from: [...found], evidence: `id da folha ${folha} no comando \`cvg loop\` da chamada Bash que cobriu o início do executor; chamada provada` };
