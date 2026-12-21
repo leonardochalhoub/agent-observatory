@@ -310,6 +310,11 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
       cab={
         <>
           {node && <span className="badge">{node.papel}</span>}
+          {node && String(node.id) !== run && (
+            <a data-testid="abrir-trace" href={`/?run=${node.id}`}>
+              Abrir o trace
+            </a>
+          )}
           {voltar && (
             <button type="button" data-testid="detail-voltar-grupo" onClick={voltar}>
               Voltar ao grupo

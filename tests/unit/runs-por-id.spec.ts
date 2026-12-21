@@ -79,12 +79,24 @@ test("RI-2: a execução com workers volta com a contagem dos workers", async ()
   expect(body.runs.map((r: any) => [r.id, r.workers])).toEqual([[1, 2]]);
 });
 
-test("RI-3: worker (não abrível), id inexistente e id malformado não casam nenhuma execução, sem erro", async () => {
-  for (const id of [String(N + 1), "999999", "abc", "1x", "-1", "0"]) {
+test("RI-3: id inexistente e id malformado não casam nenhuma execução, sem erro", async () => {
+  for (const id of ["999999", "abc", "1x", "-1", "0"]) {
     const r = await get(`?id=${id}&limit=1`);
     expect(r.status, id).toBe(200);
     expect(r.body.runs, id).toEqual([]);
     expect(r.body.count, id).toBe(0);
+  }
+});
+
+// F9a: o worker tem mãe por spawn, então abre por id com `parte` (antes não casava nenhuma execução)
+test("RI-5: o worker abre por id, com a mãe em `parte`; o juiz sem mãe por spawn segue sem linha", async () => {
+  expect((await get(`?id=${N + 11}&limit=1`)).body.runs).toEqual([]);
+  for (const id of [N + 1]) {
+    const r = await get(`?id=${id}&limit=1`);
+    expect(r.status, String(id)).toBe(200);
+    expect(r.body.runs.map((x: any) => x.id), String(id)).toEqual([id]);
+    expect(r.body.runs[0].parte, String(id)).toBeTruthy();
+    expect(r.body.count, String(id)).toBe(1);
   }
 });
 

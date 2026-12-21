@@ -1,6 +1,7 @@
 // F5f runs-por-id: /api/runs?id=N&limit=1 busca a execução pelo id em vez de calcular a base de todas.
 // 2.000 execuções sintéticas (nenhum dado real) com pedido (mensagem do usuário), workers, juiz com julgamento, contexto acima de 200k e execução viva.
 // Mensagem esperada na base: RR-4 "linhas lidas do banco por ?id=1: expected 4xxxx to be less than 500" (o tempo, RR-2, passa na base nesta máquina: a base real, com 3.188 execuções e 178 mil eventos, leva 350 ms);
+// F9a: os casos do worker e do juiz saíram dos hashes (agora abrem, com `parte`; o RI-5 de runs-por-id.spec.ts e o AT-1 de abrir-trace.spec.ts os cobrem).
 // RR-1 (hashes das respostas) e RR-3 já passam na base: são a guarda de que a resposta não muda.
 import { createHash } from "node:crypto";
 import { join } from "node:path";
@@ -110,8 +111,6 @@ const CASOS: [string, string][] = [
   ["execução comum", "?id=500&limit=1"],
   ["contexto acima de 200k", "?id=1900&limit=1"],
   ["execução viva", "?id=2000&limit=1"],
-  ["worker (não abrível)", `?id=${N + 1}&limit=1`],
-  ["juiz (não abrível)", `?id=${N + 11}&limit=1`],
   ["id inexistente", "?id=999999&limit=1"],
   ["id malformado", "?id=12a&limit=1"],
   ["id com projeto certo", "?id=500&limit=1&project=proj-19"],
@@ -159,8 +158,6 @@ const GOLDEN: Record<string, string> = {
   "execução comum": "c93de92bcc9d",
   "contexto acima de 200k": "a9705e7d1950",
   "execução viva": "a01fa9be00ac",
-  "worker (não abrível)": "89f292413a38",
-  "juiz (não abrível)": "89f292413a38",
   "id inexistente": "89f292413a38",
   "id malformado": "89f292413a38",
   "id com projeto certo": "c9d6b8da232c",
