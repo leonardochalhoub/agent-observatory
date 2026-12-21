@@ -13,6 +13,8 @@ export interface Config {
   timezone: "America/Sao_Paulo";
   max_body_bytes: number;
   billing_override: Record<string, "api" | "subscription">;
+  /** Registro global de nascimento dos executores (JSON Lines); null desliga. */
+  nascimentos: string | null;
 }
 
 const home = (p: string) => (p === "~" || p.startsWith("~/") ? join(homedir(), p.slice(1)) : p);
@@ -53,5 +55,6 @@ export function loadConfig(path: string = process.env.OBS_CONFIG || "config/obse
     timezone: "America/Sao_Paulo",
     max_body_bytes: int("max_body_bytes", o.max_body_bytes ?? 32768, Number.MAX_SAFE_INTEGER),
     billing_override: billing as Config["billing_override"],
+    nascimentos: optional("nascimentos", "~/.local/state/fabrica/nascimentos.jsonl"),
   };
 }
