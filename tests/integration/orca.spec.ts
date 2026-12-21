@@ -11,7 +11,7 @@ const links = (tree: any) => {
 const WANT = ["tree-bot-a>tree-bot-b:handoff", "tree-bot-a>tree-worker-wt:spawn"];
 
 describe("Orca", () => {
-  test("E-ORCA bot, chat e worker ligados; só os três subcomandos; na falha, aviso e dados anteriores", async () => {
+  test("E-ORCA bot, chat e worker ligados; só os subcomandos de leitura; na falha, aviso e dados anteriores", async () => {
     const fx = fixtures();
     const bin = join(fx.dir, "bin", "orca");
     // sem orcaSessionId no worktree ps, o remetente do handoff só se acha pelos `bot chats`
@@ -32,7 +32,7 @@ describe("Orca", () => {
     expect(calls).toContain("bot list --json");
     expect(calls).toContain("worktree ps --json");
     for (const bot of ["bot-a", "bot-b"]) expect(calls).toContain(`bot chats --bot ${bot} --json`);
-    for (const c of calls) expect(c).toMatch(/^(bot list --json|bot chats --bot bot-[ab] --json|worktree ps --json)$/);
+    for (const c of calls) expect(c).toMatch(/^(bot list --json|bot chats --bot bot-[ab] --json|worktree ps --json|repo list --json)$/);
 
     writeFileSync(bin, "#!/bin/sh\necho 'orca indisponivel (stub)' >&2\nexit 1\n");
     chmodSync(bin, 0o755);
