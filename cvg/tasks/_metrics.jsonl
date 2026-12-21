@@ -170,3 +170,4 @@
 {"acceptance_record_digest":"sha256:5f6170a441ff56ced6ca755c33fa2ac792478b7dbc09cf7c90136e715aa4df0e","acceptance_tier":1,"attempt_id":"22b1a5a6-2b2d-4e58-9d2e-008c5dd5cc6b","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261221-soltos-explicados-c2","ts":"2026-12-21T09:54:29Z"}
 {"schema_version":1,"ts":"2026-12-21T11:07:56Z","task":"T-20261221-titulo-legivel","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
 {"acceptance_record_digest":"sha256:e991014c17b1c9e02c543ecb98d2bdd08d40e9c839573cee6a45e299b783011a","acceptance_tier":1,"attempt_id":"58de05a2-927e-4d61-882e-018e71040d31","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261221-titulo-legivel","ts":"2026-12-21T11:15:05Z"}
+{"schema_version":1,"ts":"2026-12-21T11:26:43Z","task":"T-20261221-projeto-e-papel","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
