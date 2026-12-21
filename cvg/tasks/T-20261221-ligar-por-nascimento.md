@@ -40,6 +40,13 @@ tests:
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T09:12:11Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:12c4e764d9a2e204a5b66de508de7af7266878928ee3511697278a8794a3f7bc
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T09:18:30Z
+accepted_tier: 1
+accepted_attempt_id: 427aede2-95f6-4b3e-ac99-6c0e819817f5
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:12c4e764d9a2e204a5b66de508de7af7266878928ee3511697278a8794a3f7bc
+acceptance_record_digest: sha256:11e493417f5c871126f71b94263bfd522d7359043b1dca0e8043093c4a7daf83
 ---
 
 Papel: worker Davi | agentspec:python:python-developer; leia a definição dele e atue como tal.
