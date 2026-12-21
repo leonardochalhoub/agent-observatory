@@ -3,6 +3,7 @@ import { Capped } from "./Capped";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { GrupoDeSoltos, ListedRun } from "@/server/metrics";
+import type { TarefaComTotais } from "@/server/tarefas";
 import { Estado } from "./Estado";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
@@ -11,6 +12,7 @@ import { dataCurta, dateTime, diaCurto, STATUS, subtitulo, usd } from "./format"
 export { openable } from "./openable";
 
 const PAGINA = 50;
+const TAREFA_NUM = /^\d{1,15}$/;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 // forma e texto dizem o mesmo; o ícone é decorativo (aria-hidden)
@@ -33,20 +35,40 @@ export function Runs() {
   const [search, setSearch] = useState("");
   const [onlyWorkers, setOnlyWorkers] = useState(false);
   const [limite, setLimite] = useState(PAGINA);
-  // o servidor filtra e pagina: a busca e o "só com workers" valem para todas as execuções
+  const urlAtual = useSearchParams();
+  // ?tarefa=<n> abre já filtrado; depois a tela troca a URL sem recarregar. null = todas as tarefas
+  const [tarefa, setTarefa] = useState<string | null>(urlAtual.get("tarefa"));
+  // fora do formato numérico o servidor responde 400: a tela não pede e mostra o vazio da tarefa
+  const tarefaInvalida = tarefa !== null && !TAREFA_NUM.test(tarefa);
+  // o servidor filtra e pagina: a busca, o "só com workers" e a tarefa valem para todas as execuções
   const query = search.trim();
   const params = new URLSearchParams({ limit: String(limite) });
   if (query) params.set("q", query);
   if (onlyWorkers) params.set("workers", "1");
-  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[] }>(`/api/runs?${params}`);
+  if (tarefa !== null && !tarefaInvalida) params.set("tarefa", tarefa);
+  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[] }>(tarefaInvalida ? null : `/api/runs?${params}`);
+  // se /api/tarefas falhar, o select fica só com "Todas as tarefas" e a lista segue
+  const tarefas = useBusca<{ tarefas: TarefaComTotais[] }>("/api/tarefas").data?.tarefas ?? [];
+  const tituloDaTarefa = tarefa === null ? "" : (tarefas.find((t) => String(t.numero) === tarefa)?.titulo ?? `Tarefa ${tarefa}`);
   // o item aberto (?run=) leva aria-current; a lista só aparece sem ?run=, então hoje ninguém o marca
-  const aberto = useSearchParams().get("run");
+  const aberto = urlAtual.get("run");
   const filtering = !!query || onlyWorkers;
   const limpar = () => {
     setSearch("");
     setOnlyWorkers(false);
     setLimite(PAGINA);
   };
+  // troca só o ?tarefa= da URL, sem router.push: a página não recarrega e o resto da URL fica
+  const escolherTarefa = (valor: string | null) => {
+    setTarefa(valor);
+    setLimite(PAGINA);
+    const p = new URLSearchParams(window.location.search);
+    if (valor === null) p.delete("tarefa");
+    else p.set("tarefa", valor);
+    const qs = p.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+  };
+  const vazioDaTarefa = <Estado tipo="vazio" texto="Nenhuma execução para esta tarefa." />;
   const items = (list: ListedRun[]) => (
     <ul className="run-lista">
       {list.map((r) => (
@@ -78,6 +100,12 @@ export function Runs() {
   // soltos de antes do registro: um só grupo, recolhido, no fim da lista
   const antigos = data?.antigos ?? [];
   const nAntigos = antigos.reduce((n, g) => n + g.runs.length, 0);
+  // com tarefa, `all` já vem filtrado pelo servidor: o contador usa `count`
+  const nDaTarefa = tarefaInvalida ? 0 : data?.count;
+  const contador =
+    tarefa !== null
+      ? nDaTarefa === undefined ? "" : `${plural(nDaTarefa, "execução", "execuções")} desta tarefa`
+      : data ? `${filtering ? `${data.count} de ` : ""}${plural(data.all, "execução", "execuções")}` : "";
   return (
     <>
       <div className="card run-filtros" data-testid="run-filtros">
@@ -103,15 +131,36 @@ export function Runs() {
           />{" "}
           Só com workers
         </label>
+        <label htmlFor="filtro-tarefa">Tarefa</label>
+        <select id="filtro-tarefa" value={tarefa ?? ""} onChange={(e) => escolherTarefa(e.target.value || null)}>
+          <option value="">Todas as tarefas</option>
+          {tarefas.map((t) => (
+            <option key={t.numero} value={String(t.numero)}>
+              {t.titulo}
+            </option>
+          ))}
+        </select>
+        {tarefa !== null && (
+          <span className="filtro-tarefa-pilula" data-testid="filtro-tarefa-pilula">
+            {tituloDaTarefa}
+            <button type="button" aria-label="Limpar filtro de tarefa" onClick={() => escolherTarefa(null)}>
+              ×
+            </button>
+          </span>
+        )}
         <span className="muted" data-testid="run-count">
-          {data ? `${filtering ? `${data.count} de ` : ""}${plural(data.all, "execução", "execuções")}` : ""}
+          {contador}
         </span>
       </div>
       <div data-testid="run-list">
-        {!data ? (
+        {tarefaInvalida ? (
+          vazioDaTarefa
+        ) : !data ? (
           falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={6} />
         ) : data.runs.length === 0 && grupos.length === 0 && antigos.length === 0 ? (
-          filtering ? (
+          tarefa !== null ? (
+            vazioDaTarefa
+          ) : filtering ? (
             <Estado tipo="vazio" texto="Nenhuma execução neste filtro" acao={{ rotulo: "Limpar filtros", onClick: limpar }} />
           ) : (
             <Estado tipo="vazio" texto="Nenhuma execução registrada." acao={{ rotulo: "Atualizar", onClick: tentar }} />

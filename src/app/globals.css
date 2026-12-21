@@ -199,6 +199,10 @@ section[data-testid^="finops-"] table button.num { text-align: right; }
 .run-filtros label.busca { flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 4px; white-space: nowrap; }
 .run-filtros label.busca input[type="search"] { width: 100%; min-width: 0; }
 .run-filtros input[type="checkbox"] { width: 24px; height: 24px; margin: 0; }
+/* filtro Tarefa: select e pílula com o piso de toque (24 px a 1440; 44 px a 390, na regra de baixo); o × da pílula limpa o filtro */
+.run-filtros select { min-height: 24px; }
+.filtro-tarefa-pilula { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; max-width: 100%; padding: 0 4px 0 8px; white-space: nowrap; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-subtle); }
+.filtro-tarefa-pilula button { min-width: 24px; min-height: 24px; padding: 0 4px; border: 0; background: transparent; line-height: 1; cursor: pointer; }
 /* coluna estreita (base): 3 linhas de 24, 18 e 18 px; título e projeto com reticências, sem quebra; selos mostram só o número (.selo-palavra) */
 .run-grupo { margin-top: 4px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); min-width: 0; }
 .run-grupo > summary { cursor: pointer; min-height: 24px; overflow-wrap: anywhere; }
@@ -233,6 +237,8 @@ section[data-testid^="finops-"] table button.num { text-align: right; }
   .run-filtros label { flex: 1 1 100%; min-height: 44px; white-space: nowrap; }
   .run-filtros input[type="search"] { width: 100%; min-width: 0; min-height: 44px; }
   .run-filtros input[type="checkbox"] { width: 44px; height: 44px; }
+  .run-filtros select, .filtro-tarefa-pilula { min-height: 44px; }
+  .filtro-tarefa-pilula button { min-width: 44px; min-height: 44px; }
   .run-nome { min-height: 44px; }
 }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; }
