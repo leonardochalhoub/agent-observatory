@@ -505,3 +505,12 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - **`bind` e `fundo` na mesma chamada estouram o timeout externo** (o `fundo` sai com 143 e o loop segue): rode o bind numa chamada e o `fundo` noutra, e repita o `fundo` para esperar.
 - **Orca `repo list --json` é um 4º subcomando de leitura:** o e2e E-ORCA limitava as chamadas a três; migrado na própria folha.
 - **Id de fixture em minúsculas:** o `task_id` derivado do branch não casa com maiúscula no meio (`vencef8a`, não `venceF8a`).
+
+## F12c: registro de nascimento (2026-12-21)
+- **Anote o pai no nascimento, no ponto por onde todo executor passa** (`eng_parse_args` do `_engine_lib.sh`, que todo adaptador carrega), nunca no fim e por um caminho só: o registro do `fim` só pegava o `folha.py fundo`, e 261 executores lançados por `leaf.sh`/`novo.sh` ficaram soltos. O ambiente do supervisor é herdado pelos scripts auxiliares.
+- **Pai = `CLAUDE_CODE_SESSION_ID` primeiro** (é o id do transcript, que o painel conhece); o `ORCA_AGENT_SESSION_ID` vai num campo à parte. Gravar só o do Orca não liga a nada no banco.
+- **A derivação só roda com dado novo.** Registro novo (ou código novo de derivação) não religava o banco existente: tamanho e instante do `nascimentos.jsonl`, mais uma marca de versão, entram no hash `derived_config` em `ingest.ts`.
+- **Campo novo na página da lista muda o hash golden de `runs-id-rapido`:** tire o campo do texto antes de hashear (o golden segue provando que o resto é igual) e afirme o campo à parte. `?id=N` não ganha o campo.
+- **Os e2e da lista interceptam `/api/runs` com JSON antigo:** o componente tolera campo novo ausente (`grupos ?? []`); sem isso 27 testes de lista caem.
+- **Dado real mostra o efeito esperado:** sem linha de nascimento para o passado, os 302 soltos recentes viram 12 grupos "lançado por script, antes do registro de nascimento"; nenhuma linha própria, nenhum `fabrica_role`. Só loops novos aparecem ligados.
+- **Desvio desta rodada:** as 3 folhas foram escritas pelo supervisor (Sonnet low), sem `cvg loop`, por tempo; o teste real de um loop lançado por script auxiliar (a prova ponta a ponta) fica pendente.
