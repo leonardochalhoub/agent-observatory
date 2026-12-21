@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-21T13:55:00Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -42,6 +42,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tarefas-do-orca.spec.ts
+signed_off_sig: hmac-sha256-v3:705d1b9b:15ecc7bbc7b5555e64d32c1606a4aa34b0ba2834041ef21e5a37576b677e241b
 ---
 
 Papel: worker Lia | agentspec:python:python-developer; leia a definição dela e atue como tal.
