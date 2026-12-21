@@ -33,6 +33,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T02:32:24Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:6059b5b80d5f9957a286fba6eca2c825c74dd14a822e01931d8195604e8efd9a
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T03:44:24Z
+accepted_tier: 1
+accepted_attempt_id: 6bd372ff-8f82-49fb-a807-f7a5b642095b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:6059b5b80d5f9957a286fba6eca2c825c74dd14a822e01931d8195604e8efd9a
+acceptance_record_digest: sha256:723ec57d040823db26b4a53471563ef508c165549fda7c3c4ae8a835893c75d7
 ---
 
 # Um retângulo por worker no grafo, com a especialidade, em contêiner recolhível (F9a-2, ciclo d)
