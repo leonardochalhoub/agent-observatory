@@ -398,10 +398,15 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
   return { runs: [{ ...completa({ nodes, row }, porRun, grandes), ...(parte && { parte }) }], count: 1, all };
 }
 
-/** Coordenadora de uma execução despachada: 1ª aresta spawn que chega nela; `root` sobe os spawns sem repetir nó. */
+/** Coordenadora de uma execução despachada: 1ª aresta spawn que chega nela; sem spawn (juiz), a 1ª `participated` em qualquer sentido; `root` sobe só os spawns, sem repetir nó. */
 function coordenadora(db: Db, id: number, fabrica: Fabrica): { id: number; root: number; label: string } | undefined {
   const pai = (n: number) => rows(db, "SELECT from_id FROM edge WHERE kind = 'spawn' AND to_id = ? ORDER BY rowid LIMIT 1", n)[0]?.from_id as number | undefined;
-  const imediata = pai(id);
+  // o juiz participou do supervisor sem spawn: a aresta vale nos dois sentidos
+  const participante = (): number | undefined => {
+    const e = rows(db, "SELECT from_id, to_id FROM edge WHERE kind = 'participated' AND from_id != to_id AND (from_id = ? OR to_id = ?) ORDER BY rowid LIMIT 1", id, id)[0];
+    return e ? (e.from_id === id ? e.to_id : e.from_id) : undefined;
+  };
+  const imediata = pai(id) ?? participante();
   if (imediata === undefined) return undefined;
   const vistos = new Set<number>([id]);
   let root = imediata;
