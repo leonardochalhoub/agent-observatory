@@ -77,9 +77,13 @@ O juiz aparece no grafo e abre por id mesmo quando só participou do supervisor.
 
 ```bash
 # eval_1: o juiz abre por id
-eval_1() { cd "$(git rev-parse --show-toplevel)" && test -f tests/unit/juiz-por-id.spec.ts && npx vitest run tests/unit/juiz-por-id.spec.ts; }
+eval_1() {
+  test -f tests/unit/juiz-por-id.spec.ts && npx vitest run tests/unit/juiz-por-id.spec.ts
+}
 # eval_2: guardas da abertura por id e dos totais
-eval_2() { cd "$(git rev-parse --show-toplevel)" && test -f tests/unit/juiz-por-id.spec.ts && npx vitest run tests/unit/abrir-filho.spec.ts tests/unit/runs-por-id.spec.ts tests/unit/runs-id-rapido.spec.ts tests/unit/tree.spec.ts; }
+eval_2() {
+  test -f tests/unit/juiz-por-id.spec.ts && npx vitest run tests/unit/abrir-filho.spec.ts tests/unit/runs-por-id.spec.ts tests/unit/runs-id-rapido.spec.ts tests/unit/tree.spec.ts
+}
 eval_1 && eval_2
 ```
 
