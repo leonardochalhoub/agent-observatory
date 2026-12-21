@@ -531,3 +531,10 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - Spec copiado de outra folha leva o carimbo `accepted*` junto e o `validate` recusa: apague esses campos antes do `gate --stamp`.
 - Antes do bind, procure no e2e os testes que assertam o texto que a folha muda (aqui, o subtítulo do cartão em `execucoes-lista`): perdi um e virou correção em commit à parte.
 - Protótipo copiado para /tmp com `node_modules` por link não faz `next build` (turbopack recusa pasta fora da raiz): só serve para os testes de unidade.
+
+## F10b: acabamento da lista (2026-12-21)
+- Padrão de config com `~` só vale se passar por `home()`: o padrão de `nascimentos` ficava com til, `lerNascimentos` dava ENOENT e o registro valia vazio na máquina real, sem erro. Os testes passavam porque usam caminho absoluto. Depois de toda folha de dado com fonte nova, conte na prévia real quantas execuções ganharam a fonte (aqui, a contagem da fonte 5 foi 0 até a folha `nascimentos-til`); contagem zero com testes verdes é bug de caminho ou de config.
+- `folha.py aceite` roda no commit em que o worktree está: depois do loop, faça `git checkout task/<slug>` antes; no branch do spec ele valida o commit do bind e dá `EVAL_FAILED` enganoso.
+- A contagem global de "não declarado" quase não se move com fonte nova: o histórico antigo não tem registro (só 15 linhas do runs.jsonl têm `executores`, 13 do nascimento). Meça o recorte que a fonte cobre (executores com pasta no registro: 5 sem especialista antes, 0 depois), não o total, e não invente valor para o resto.
+- Rótulo de máquina se mede com uma regex larga (`^T-\\d{8}|^You are |Exit Check|Converge task|^bot `) sobre a lista inteira da API, antes e depois: foram 7 e 0. Prompts em português ("Você é …") escapam da regra "You are": fica como pendência.
+- Teste que falha só na suíte completa (`procedencia` E-PROV solo-main, arredondamento de 1 s no relógio da leitura) roda sozinho 3 vezes: passou 3 de 3; registre no relatório.
