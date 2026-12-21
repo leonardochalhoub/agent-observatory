@@ -549,7 +549,16 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   }
 
   // a configuração também muda o que é derivado, mesmo sem arquivo novo; só o hash vai ao banco
-  const derivedFrom = sha(JSON.stringify(config.billing_override));
+  // o registro de nascimento (tamanho e instante) entra: linha nova liga o executor sem arquivo novo de sessão; "f12c" refaz o banco antigo
+  const nasc = (() => {
+    try {
+      const st = config.nascimentos ? statSync(config.nascimentos) : null;
+      return st ? `${st.size}:${st.mtimeMs}` : "";
+    } catch {
+      return "";
+    }
+  })();
+  const derivedFrom = sha(JSON.stringify([config.billing_override, nasc, "f12c"]));
   const configMudou = derivedFrom !== getMeta(db, "derived_config");
   const ultimo = derivados.get(db);
   const every = opts.deriveEvery ?? 0;
