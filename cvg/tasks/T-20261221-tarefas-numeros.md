@@ -36,15 +36,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T14:34:33Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T14:55:52Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/tarefas-numeros.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:fbc068c94a284702fa241be6e30fecfda63b5e9417a8856a725fa0fdff9e96b3
+accepted_tier: 1
+accepted_attempt_id: ff8b6bb3-a2b4-4eb6-8281-eeaf1d706b0c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:fbc068c94a284702fa241be6e30fecfda63b5e9417a8856a725fa0fdff9e96b3
+acceptance_record_digest: sha256:447db98fd9463e09b73d3140d1785f4ee04dad5bb931e211dabbb14d71a4774e
 ---
 
 Papel: worker Mia | agentspec:python:python-developer; leia a definição dela e atue como tal.
