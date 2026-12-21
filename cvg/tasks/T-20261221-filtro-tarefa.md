@@ -33,15 +33,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T20:42:52Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T21:37:04Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/e2e/filtro-tarefa.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:da3e8e7d3a40b3adb7af455809a114ce0bf2aa77da04cb0288e0617a10ca8941
+accepted_tier: 1
+accepted_attempt_id: 1bfc2fa7-b320-4302-8445-5daab2806e76
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:da3e8e7d3a40b3adb7af455809a114ce0bf2aa77da04cb0288e0617a10ca8941
+acceptance_record_digest: sha256:3beb365719bfd93efc5872aeeeb31970bb18a0751d8d4169848b28b336eb64e6
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
