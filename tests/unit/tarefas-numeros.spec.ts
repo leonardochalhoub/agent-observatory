@@ -41,9 +41,10 @@ describe("F11 tarefas-numeros", () => {
     expect(externos(db, 15)).toEqual(["sup2"]);
     expect(externos(db, 12)).toEqual([]);
     expect(externos(db, 999)).toEqual([]);
-    const pagina = (listRuns as any)(db, { tarefa: 11, page: { limit: 50, workers: true } });
-    expect(pagina.runs.map((r: any) => r.externalId).sort()).toEqual(["sup1", "sup2", "w1"]);
-    expect(pagina.count).toBe(3);
+    const pagina = (listRuns as any)(db, { tarefa: 11, page: { limit: 50 } });
+    // a página lista as raízes (o worker w1 vem dentro do sup1)
+    expect(pagina.runs.map((r: any) => r.externalId).sort()).toEqual(["sup1", "sup2"]);
+    expect(pagina.count).toBe(2);
     expect((listRuns(db) as any[]).map((r) => r.externalId).sort()).toEqual(["avulsa", "sup1", "sup2", "w1"]);
   });
 
