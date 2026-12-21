@@ -31,16 +31,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T07:07:44Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T07:11:51Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/exec-lista.spec.ts
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c41eee9142f936fec7f369fc694c718e6ac4cbf8a6eeeed0d16e1bbbcca6f642
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a68ab4a4dd840994e1f4fc3eb9b4cf77f84b3b217c7e7a261966e7e1714f24ed
 signed_off_sig: hmac-sha256-v3:705d1b9b:a68ab4a4dd840994e1f4fc3eb9b4cf77f84b3b217c7e7a261966e7e1714f24ed
+accepted_tier: 1
+accepted_attempt_id: eacbeb76-a58f-4f8b-bd78-93ea234dffcc
+acceptance_record_digest: sha256:9520cd1ab3997a306ed624e24b79ad4d4513832f3d5bd310a1235ec7b3a137db
 ---
 
 Papel: worker Nina | agentspec:python:python-developer; leia a definição dele e atue como tal.
