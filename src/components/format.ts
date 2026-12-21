@@ -53,16 +53,20 @@ export function modeloCurto(modelo: string | null): string | null {
 
 /** Papel no cartão: o que a execução faz na fábrica; fora da fábrica, a fonte (Claude, Codex). */
 function papel(r: Pick<ListedRun, "kind" | "role" | "workers" | "source" | "solto">): string {
-  if (r.kind === "bot") return r.role ? `bot ${r.role}` : "bot";
   if (r.role === "judge") return "juiz";
   if (r.role === "executor" || r.solto) return "executor da fábrica";
   if (r.role === "supervisor" || r.workers > 0) return "supervisor";
   return SOURCE[r.source] ?? r.source;
 }
 
-/** Subtítulo do cartão: projeto · papel · modelo, e o motivo do solto no fim. Sem modelo, sem a 3ª parte. */
+/**
+ * Subtítulo do cartão: projeto · papel · modelo, e o motivo do solto no fim. Sem modelo, sem a 3ª parte.
+ * Bot (F10b): o repositório `bot <nome>` sai (o "bot" não se repete), o papel vem sem prefixo e, sem modelo, a fonte fecha.
+ */
 export const subtitulo = (r: Pick<ListedRun, "repo" | "kind" | "role" | "workers" | "source" | "model" | "solto">) =>
-  [r.repo, papel(r), modeloCurto(r.model), r.solto].filter(Boolean).join(" · ");
+  r.kind === "bot"
+    ? [r.repo.startsWith("bot ") ? null : r.repo, r.role, modeloCurto(r.model) ?? SOURCE[r.source] ?? r.source, r.solto].filter(Boolean).join(" · ")
+    : [r.repo, papel(r), modeloCurto(r.model), r.solto].filter(Boolean).join(" · ");
 
 const NAO_RODOU = "ainda não rodou";
 
