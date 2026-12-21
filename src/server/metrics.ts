@@ -278,12 +278,13 @@ export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): L
   const judgeIds = new Set<number>(rows(db, "SELECT id FROM run WHERE role = 'judge'").map((r) => r.id));
   const big = new Set<number>(rows(db, BIG_CONTEXT("1")).map((r) => r.run_id));
   const first = primeiroPedido(db);
+  const titulos = titulosDaFabrica(db);
   // parte barata, para todas: alcance pelas arestas, nomes e contagens; o custo fica para as que vão na lista
   const base = runs.map((r) => {
     const reach = new Set<number>([r.id]);
     for (const from of reach) for (const e of next.get(from) ?? []) reach.add(e.to_id);
     const nodes = [...reach];
-    const { label, repo } = nomeDaExecucao(r, first.get(r.id) ?? null);
+    const { label, repo } = nomeDaExecucao(r, first.get(r.id) ?? null, titulos);
     const row: RunSummary & Pick<ListedRun, "label" | "repo" | "workers" | "judges"> = {
       ...summary(r, models.get(r.id) ?? new Map(), judged, spawned),
       label,
@@ -340,9 +341,9 @@ function completa({ nodes, row }: Base, porRun: Map<number, Call[]>, grandes: Se
   return { ...row, over200k: nodes.filter((id) => grandes.has(id)).length, nanoUsd, missing, runIds: nodes };
 }
 
-/** Filtros da página sobre uma linha: só com workers, e a busca (já sem caixa e acento) em nome, repo, branch e tarefa. */
+/** Filtros da página sobre uma linha: só com workers, e a busca (já sem caixa e acento) em rótulo, nome cru, repo, branch e tarefa. */
 const casa = (row: RunSummary & Pick<ListedRun, "label" | "repo" | "workers">, workers: boolean | undefined, busca: string) =>
-  (!workers || row.workers > 0) && (!busca || [row.label, row.repo, row.branch, row.taskId].some((v) => v && fold(v).includes(busca)));
+  (!workers || row.workers > 0) && (!busca || [row.label, row.name, row.repo, row.branch, row.taskId].some((v) => v && fold(v).includes(busca)));
 
 /** A execução e o que ela alcança pelas arestas, na ordem em que a tabela `edge` as dá (rowid); um SELECT por nó. */
 function alcance(db: Db, id: number): number[] {
@@ -372,7 +373,8 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
   const spawned = new Set<number>(rows(db, "SELECT to_id FROM edge WHERE kind = 'spawn' AND to_id = ?", id).map((e) => e.to_id));
   const nodes = alcance(db, id);
   const juizes = new Set<number>(rows(db, `SELECT id FROM run WHERE role = 'judge' AND id IN (${marks(nodes)})`, ...nodes).map((j) => j.id));
-  const { label, repo } = nomeDaExecucao(r, primeiroPedido(db, id).get(id) ?? null);
+  const titulos = titulosDaFabrica(db);
+  const { label, repo } = nomeDaExecucao(r, primeiroPedido(db, id).get(id) ?? null, titulos);
   const row = {
     ...summary(r, models, judgments(db, id), spawned),
     label,
@@ -381,7 +383,7 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
     workers: nodes.slice(1).filter((n) => !juizes.has(n)).length,
     judges: nodes.filter((n) => juizes.has(n)).length,
   };
-  const parte = despachada(row) ? coordenadora(db, id) : undefined;
+  const parte = despachada(row) ? coordenadora(db, id, titulos) : undefined;
   if (!(openable(row) || parte) || !casa(row, workers, fold(q.trim()))) return { runs: [], count: 0, all };
   const [where, args] = inRuns(nodes);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
@@ -390,7 +392,7 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
 }
 
 /** Coordenadora de uma execução despachada: 1ª aresta spawn que chega nela; `root` sobe os spawns sem repetir nó. */
-function coordenadora(db: Db, id: number): { id: number; root: number; label: string } | undefined {
+function coordenadora(db: Db, id: number, titulos: Map<string, string>): { id: number; root: number; label: string } | undefined {
   const pai = (n: number) => rows(db, "SELECT from_id FROM edge WHERE kind = 'spawn' AND to_id = ? ORDER BY rowid LIMIT 1", n)[0]?.from_id as number | undefined;
   const imediata = pai(id);
   if (imediata === undefined) return undefined;
@@ -403,7 +405,7 @@ function coordenadora(db: Db, id: number): { id: number; root: number; label: st
   const r = rows(db, "SELECT * FROM run WHERE id = ?", imediata)[0];
   if (!r) return undefined;
   // título curto, nunca a 1ª mensagem: bot sem nome/título usa o nome do bot (role); senão o nome ou o título de reserva
-  const label = r.kind === "bot" && !r.name && !r.title && r.role ? redact(r.role) : nomeDaExecucao(r, null).label;
+  const label = r.kind === "bot" && !r.name && !r.title && r.role ? redact(r.role) : nomeDaExecucao(r, null, titulos).label;
   return { id: imediata, root, label };
 }
 
@@ -438,20 +440,25 @@ function primeiroPedido(db: Db, runId?: number): Map<number, string> {
   return first;
 }
 
+/** Título do medidor de cada folha (`titulo` do runs.jsonl, nas linhas de papel da fábrica): lido uma vez por chamada. */
+function titulosDaFabrica(db: Db): Map<string, string> {
+  return new Map(rows(db, "SELECT task_id, title FROM run WHERE kind = 'fabrica_role' AND task_id IS NOT NULL AND title IS NOT NULL").map((r): [string, string] => [r.task_id, r.title]));
+}
+
 /** Nome da lista de Execuções e projeto curto de uma execução: uma só regra, usada pela lista e pelo FinOps. */
-function nomeDaExecucao(r: any, pedido: string | null): { label: string; repo: string } {
+function nomeDaExecucao(r: any, pedido: string | null, titulos: Map<string, string>): { label: string; repo: string } {
   const repo = projetoCurto(r);
-  return { label: labelOf({ name: r.name, title: r.title, source: r.source, startedAt: r.started_at }, pedido, repo), repo };
+  return { label: labelOf({ name: r.name, title: r.title, source: r.source, startedAt: r.started_at }, pedido, repo, { titulos, role: r.role }), repo };
 }
 
 /** Nome de cada agente (external_id) em "Por agente": o da execução de menor id; nomes repetidos ganham a hora. */
-function nomesDeAgente(runs: Map<number, any>, ids: Iterable<number>, pedidos: Map<number, string>): Map<string, string> {
+function nomesDeAgente(runs: Map<number, any>, ids: Iterable<number>, pedidos: Map<number, string>, titulos: Map<string, string>): Map<string, string> {
   const porAgente = new Map<string, any>();
   for (const id of [...ids].sort((a, b) => a - b)) {
     const r = runs.get(id)!;
     if (!porAgente.has(r.external_id)) porAgente.set(r.external_id, r);
   }
-  const nomes = comHora([...porAgente.values()].map((r) => ({ id: r.id as number, texto: nomeDaExecucao(r, pedidos.get(r.id) ?? null).label, inicio: r.started_at as string | null })));
+  const nomes = comHora([...porAgente.values()].map((r) => ({ id: r.id as number, texto: nomeDaExecucao(r, pedidos.get(r.id) ?? null, titulos).label, inicio: r.started_at as string | null })));
   return new Map<string, string>([...porAgente].map(([externalId, r]) => [externalId, nomes.get(r.id)!]));
 }
 
@@ -720,7 +727,7 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
       t = next;
     }
   const inRange = new Set(list.map((c) => c.runId));
-  const nomes = nomesDeAgente(runs, inRange, primeiroPedido(db));
+  const nomes = nomesDeAgente(runs, inRange, primeiroPedido(db), titulosDaFabrica(db));
   const [first] = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args);
   const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
