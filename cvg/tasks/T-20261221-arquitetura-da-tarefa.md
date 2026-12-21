@@ -33,15 +33,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T18:14:34Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T19:41:25Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/e2e/arquitetura-da-tarefa.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:3e2cf92ce586b25f6e99b5dd967647c1df8ff08ea975ae18f81e8237c5fa114d
+accepted_tier: 1
+accepted_attempt_id: 836639da-c976-428c-abeb-25a848e85315
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3e2cf92ce586b25f6e99b5dd967647c1df8ff08ea975ae18f81e8237c5fa114d
+acceptance_record_digest: sha256:4a9fb44222fa8bb5a3b0723b7e7af0d8e8fb2bd83d8798fcefdb4d62463b2253
 ---
 
 Papel: worker Sol | agentspec:python:python-developer; leia a definição dela e atue como tal.
