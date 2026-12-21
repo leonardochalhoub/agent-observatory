@@ -514,3 +514,10 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - **Os e2e da lista interceptam `/api/runs` com JSON antigo:** o componente tolera campo novo ausente (`grupos ?? []`); sem isso 27 testes de lista caem.
 - **Dado real mostra o efeito esperado:** sem linha de nascimento para o passado, os 302 soltos recentes viram 12 grupos "lançado por script, antes do registro de nascimento"; nenhuma linha própria, nenhum `fabrica_role`. Só loops novos aparecem ligados.
 - **Desvio desta rodada:** as 3 folhas foram escritas pelo supervisor (Sonnet low), sem `cvg loop`, por tempo; o teste real de um loop lançado por script auxiliar (a prova ponta a ponta) fica pendente.
+
+## F12d: refazer a F12c pela fábrica (2026-12-21)
+- Revert de código feito fora do executor: o PR guarda os testes, que viram o eval. Os testes guardados precisam tipar na base revertida: o `npm run build` da prévia roda o `tsc` sobre `tests/`, e a prévia ficou fora do ar até o #217 trocar os acessos a campos ausentes por `as any`.
+- Eval com Playwright dentro do `cvg loop` precisa do `LD_LIBRARY_PATH` do conda `dev-env` na própria linha do eval; sem ele o Chromium não abre (`libasound.so.2`) e o eval falha em 8 s. A folha soltos-explicados perdeu o ciclo 1 (Haiku) por isso e fechou no c2 (Sonnet low) na 1ª iteração.
+- O aceite roda no HEAD do worktree do supervisor: `merge --ff-only task/<slug>` antes do `folha.py aceite`.
+- A prova ponta a ponta saiu sozinha: o registro de nascimento (`~/.local/state/fabrica/nascimentos.jsonl`) recebeu as linhas dos loops das folhas 2 e 3, com o pai igual à sessão do supervisor, e o grafo da execução do supervisor mostra os executores ligados com o modelo e o esforço.
+- Na lista real, os soltos antigos (302) ficam em 13 grupos "lançado por script, antes do registro de nascimento"; nenhum `cvg-wt-*` como linha própria e nenhuma `fabrica_role` nas 300 mais recentes.
