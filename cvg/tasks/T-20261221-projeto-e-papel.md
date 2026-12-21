@@ -32,22 +32,15 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/projeto-e-papel.spec.ts
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-21T11:08:54Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:7f11d2d5b7f1715cb832268e255cec119f0d1b49f45b4a329d40b8753558e7cd
-accepted: true
-accepted_by: leochalhoub
-accepted_at: 2026-12-21T11:15:05Z
-accepted_tier: 1
-accepted_attempt_id: 58de05a2-927e-4d61-882e-018e71040d31
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7f11d2d5b7f1715cb832268e255cec119f0d1b49f45b4a329d40b8753558e7cd
-acceptance_record_digest: sha256:e991014c17b1c9e02c543ecb98d2bdd08d40e9c839573cee6a45e299b783011a
+signed_off_at: 2026-12-21T11:27:50Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:40d4cbd050614c7a4c946ea7c1c443c00cac99925dd188337ca5b68cbf9c0538
 ---
 
 Papel: worker Eva | agentspec:python:python-developer; leia a definição dela e atue como tal.
