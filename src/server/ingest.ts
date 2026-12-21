@@ -1,10 +1,12 @@
 // Ingestão: cursor por arquivo, só linhas completas, idempotente por chave. As fontes só são abertas para leitura.
-import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, statSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { claudeCode } from "./adapters/claude-code";
 import { codex } from "./adapters/codex";
 import { fabrica } from "./adapters/fabrica";
 import { mergeOrca, readOrca, type OrcaState } from "./adapters/orca";
-import { sha, type Row, type SourceAdapter } from "./adapters/types";
+import { obj, sha, type Row, type SourceAdapter } from "./adapters/types";
 import type { Config } from "./config";
 import type { Db } from "./db";
 import { derive } from "./derive";
@@ -405,6 +407,78 @@ const stampOf = (path: string) => {
 
 const cursorSig = (db: Db) => JSON.stringify(db.raw.prepare("SELECT count(*) AS n, sum(offset) AS o, sum(size) AS s FROM cursor").get());
 
+/** Caminho real; `null` quando não existe. */
+const real = (path: string): string | null => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return null;
+  }
+};
+
+/** Saída de um comando sem shell e com tempo máximo. */
+const saida = (bin: string, args: string[], cwd?: string) =>
+  new Promise<string>((resolve, reject) =>
+    execFile(bin, args, { cwd, timeout: 10_000, maxBuffer: 16 * 1024 * 1024 }, (error, stdout) => (error ? reject(error) : resolve(stdout))),
+  );
+
+// pasta → repositório principal (null: sem git, inexistente ou git ausente); o git de cada pasta roda uma vez por processo
+const repoDaPasta = new Map<string, string | null>();
+
+async function repoPrincipal(cwd: string): Promise<string | null> {
+  const known = repoDaPasta.get(cwd);
+  if (known !== undefined) return known;
+  let achado: string | null = null;
+  try {
+    const comum = (await saida("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd)).trim();
+    // o git comum de um worktree é <repo>/.git: o repositório principal é a pasta que o contém
+    achado = basename(comum) === ".git" ? dirname(comum) : comum;
+  } catch {
+    /* sem git, pasta inexistente ou git ausente: ignorada sem erro */
+  }
+  repoDaPasta.set(cwd, achado);
+  return achado;
+}
+
+/** `orca repo list --json`: falha ou resposta fora do formato não é erro do Orca, só não há repositório a achar. */
+async function reposDoOrca(bin: string): Promise<string[]> {
+  try {
+    const { repos } = obj(obj(JSON.parse(await saida(bin, ["repo", "list", "--json"]))).result);
+    if (!Array.isArray(repos)) return [];
+    return repos.flatMap((r: unknown) => {
+      const path = obj(r).path;
+      return typeof path === "string" && path ? [path] : [];
+    });
+  } catch {
+    return [];
+  }
+}
+
+/** Pastas das sessões Claude já no banco, sem subagente nem worktree de worker ou juiz da Fábrica. */
+const pastasDeSessao = (db: Db): string[] =>
+  (db.raw.prepare("SELECT DISTINCT cwd FROM run WHERE source = 'claude-code' AND kind <> 'subagent' AND cwd IS NOT NULL").all() as { cwd: string }[])
+    .map((r) => r.cwd)
+    .filter((cwd) => !/^cvg-(wt|judge)-/.test(basename(cwd)));
+
+/**
+ * Repositórios com `factory/runs.jsonl` fora de `factory_repos`, comparados por caminho real: os do Orca e o principal
+ * de cada pasta de sessão Claude. Ordenados e sem repetição; o que não tem Fábrica ou não existe fica de fora sem erro.
+ */
+export async function descobreRepos(db: Db, config: Config): Promise<string[]> {
+  const configurados = new Set(config.factory_repos.map((p) => real(p) ?? p));
+  const candidatos: string[] = config.orca_bin ? await reposDoOrca(config.orca_bin) : [];
+  for (const cwd of pastasDeSessao(db)) {
+    const repo = await repoPrincipal(cwd);
+    if (repo) candidatos.push(repo);
+  }
+  const achados = new Set<string>();
+  for (const candidato of candidatos) {
+    const path = real(candidato);
+    if (path && !configurados.has(path) && existsSync(join(path, "factory", "runs.jsonl"))) achados.add(path);
+  }
+  return [...achados].sort();
+}
+
 /** `deriveEvery` (ms): linha nova numa sessão Claude Code que já existia espera o intervalo antes do derive. Ausente ou 0: deriva a cada mudança. */
 export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter[], opts: { deriveEvery?: number } = {}): Promise<IngestReport> {
   const report: IngestReport = { files: 0, linesRead: 0, inserted: 0, ignored: 0, runIds: [] };
@@ -429,9 +503,12 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   // arquivos já lidos e sem mudança (stamp igual) não são abertos; banco mexido por fora invalida o mapa
   let memo = seenFiles.get(db);
   if (!memo || memo.sig !== cursorSig(db)) seenFiles.set(db, (memo = { sig: "", files: new Map() }));
+  // com os adaptadores padrão, a Fábrica também lê os repositórios descobertos; a descoberta roda depois de as sessões Claude do ciclo entrarem no banco
+  let cfg = config;
   for (const adapter of adapters ?? [claudeCode, codex, fabrica]) {
-    const write = writer(db, config, adapter.id, report, changed);
-    for await (const path of adapter.files(config)) {
+    if (!adapters && adapter === fabrica) cfg = { ...config, factory_repos: [...config.factory_repos, ...(await descobreRepos(db, config))] };
+    const write = writer(db, cfg, adapter.id, report, changed);
+    for await (const path of adapter.files(cfg)) {
       report.files++;
       // o stamp vem ANTES da leitura: linha escrita durante ela muda o stamp e é lida no ciclo seguinte
       const side = adapter.sidecarPath?.(path, config);
@@ -444,7 +521,7 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
       const shown = redact(path);
       present.add(shown);
       try {
-        ingestFile(db, config, adapter, path, write, report);
+        ingestFile(db, cfg, adapter, path, write, report);
         memo.files.set(path, { stamp, shown });
       } catch (e) {
         memo.files.delete(path);
