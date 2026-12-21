@@ -259,7 +259,10 @@ const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { 
 /** Uma página da lista: as `limit` execuções abríveis mais recentes que passam em `q` e `workers`, com o total que passa (`count`) e o de abríveis (`all`). */
 export interface Pagina { limit: number; q?: string; workers?: boolean; id?: number }
 export interface GrupoDeSoltos { key: string; repo: string; dia: string; startedAt: string | null; motivos: { motivo: string; n: number }[]; runs: ListedRun[] }
-export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[] }
+// `antigos`: soltos de antes do registro de nascimento (vão para o fim da lista); `grupos`: os demais soltos (alarme, no topo)
+export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[] }
+// mesmo texto do motivo padrão de `soltosDe` (derive.ts): o que não tem motivo do registro e nasceu antes dele
+const ANTES_DO_REGISTRO = "lançado por script, antes do registro de nascimento";
 
 export function listRuns(db: Db, f: { project?: string; tarefa?: number; page: Pagina }): PaginaDeExecucoes;
 export function listRuns(db: Db, f?: { project?: string; tarefa?: number }): ListedRun[];
@@ -322,18 +325,20 @@ export function listRuns(db: Db, f: { project?: string; tarefa?: number; page?: 
   const [where, args] = inRuns([...new Set([...escolhidas, ...nosGrupos].flatMap((b) => b.nodes))]);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
   const grupos = new Map<string, GrupoDeSoltos>();
+  const antigos = new Map<string, GrupoDeSoltos>();
   for (const b of nosGrupos) {
     const dia = (b.row.startedAt ?? "").slice(0, 10);
     const key = `${b.row.repo}|${dia}`;
     const motivo = soltos[b.row.id]!;
-    const g = grupos.get(key) ?? { key, repo: b.row.repo, dia, startedAt: b.row.startedAt, motivos: [], runs: [] };
+    const mapa = motivo === ANTES_DO_REGISTRO ? antigos : grupos;
+    const g = mapa.get(key) ?? { key, repo: b.row.repo, dia, startedAt: b.row.startedAt, motivos: [], runs: [] };
     const m = g.motivos.find((x) => x.motivo === motivo);
     if (m) m.n++;
     else g.motivos.push({ motivo, n: 1 });
     g.runs.push({ ...completa(b, porRun, big), solto: motivo });
-    grupos.set(key, g);
+    mapa.set(key, g);
   }
-  return { runs: escolhidas.map((b) => completa(b, porRun, big)), count: passam.length, all: abriveis.length, grupos: [...grupos.values()] };
+  return { runs: escolhidas.map((b) => completa(b, porRun, big)), count: passam.length, all: abriveis.length, grupos: [...grupos.values()], antigos: [...antigos.values()] };
 }
 
 /** Linha antes do custo: o alcance (a execução e o que ela alcança, em ordem) e os campos da lista. */

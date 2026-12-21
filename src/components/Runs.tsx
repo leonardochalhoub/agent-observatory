@@ -38,7 +38,7 @@ export function Runs() {
   const params = new URLSearchParams({ limit: String(limite) });
   if (query) params.set("q", query);
   if (onlyWorkers) params.set("workers", "1");
-  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[] }>(`/api/runs?${params}`);
+  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[] }>(`/api/runs?${params}`);
   // o item aberto (?run=) leva aria-current; a lista só aparece sem ?run=, então hoje ninguém o marca
   const aberto = useSearchParams().get("run");
   const filtering = !!query || onlyWorkers;
@@ -67,13 +67,17 @@ export function Runs() {
       ))}
     </ul>
   );
-  const grupos = (data?.grupos ?? []).map((g) => (
+  const gruposDoDia = (lista: GrupoDeSoltos[]) => lista.map((g) => (
     <details key={g.key} className="run-grupo" data-testid="run-grupo">
       <summary data-testid="run-grupo-titulo">{plural(g.runs.length, "worker solto", "workers soltos")} · {g.repo} · {diaCurto(g.dia)}</summary>
       <p className="muted run-grupo-motivo" data-testid="run-grupo-motivo">{g.motivos.map((m) => `${m.n}: ${m.motivo}`).join(" · ")}</p>
       {items(g.runs)}
     </details>
   ));
+  const grupos = gruposDoDia(data?.grupos ?? []);
+  // soltos de antes do registro: um só grupo, recolhido, no fim da lista
+  const antigos = data?.antigos ?? [];
+  const nAntigos = antigos.reduce((n, g) => n + g.runs.length, 0);
   return (
     <>
       <div className="card run-filtros" data-testid="run-filtros">
@@ -106,7 +110,7 @@ export function Runs() {
       <div data-testid="run-list">
         {!data ? (
           falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={6} />
-        ) : data.runs.length === 0 && grupos.length === 0 ? (
+        ) : data.runs.length === 0 && grupos.length === 0 && antigos.length === 0 ? (
           filtering ? (
             <Estado tipo="vazio" texto="Nenhuma execução neste filtro" acao={{ rotulo: "Limpar filtros", onClick: limpar }} />
           ) : (
@@ -120,6 +124,12 @@ export function Runs() {
               <button type="button" data-testid="run-mais" onClick={() => setLimite(limite + PAGINA)}>
                 Carregar mais ({data.count - data.runs.length})
               </button>
+            )}
+            {antigos.length > 0 && (
+              <details className="run-grupo" data-testid="run-grupo-antigos">
+                <summary data-testid="run-grupo-antigos-titulo">{`Antes do registro de nascimento (21/12): ${plural(nAntigos, "worker", "workers")} sem supervisor conhecido`}</summary>
+                {gruposDoDia(antigos)}
+              </details>
             )}
           </>
         )}
