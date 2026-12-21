@@ -302,7 +302,8 @@ export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): L
   const busca = fold(q.trim());
   // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
   const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
-  const abriveis = base.filter((b) => openable(b.row)).sort((a, b) => at(b) - at(a));
+  // a linha sintética da Fábrica (fabrica_role) não é raiz da lista: o supervisor real é que aparece; por id ela segue abrindo
+  const abriveis = base.filter((b) => openable(b.row) && b.row.kind !== "fabrica_role").sort((a, b) => at(b) - at(a));
   const passam = abriveis.filter(({ row }) => casa(row, workers, busca));
   const escolhidas = passam.slice(0, limit);
   // só as chamadas das execuções desta página; o custo de cada uma soma o próprio alcance
@@ -342,8 +343,8 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
   const nome = project ? redact(project) : undefined;
   const doProjeto = nome === undefined ? "" : " AND project = ?";
   const comProjeto: string[] = nome === undefined ? [] : [nome];
-  // `all`: as abríveis do filtro, pela mesma regra de `openable` (filho = alvo de spawn ou juiz)
-  const all = rows(db, `SELECT count(*) AS n FROM run WHERE (kind IN ('main', 'bot') OR (source = 'fabrica' AND role = 'supervisor')) AND role IS NOT 'judge' AND id NOT IN (SELECT to_id FROM edge WHERE kind = 'spawn')${doProjeto}`, ...comProjeto)[0].n as number;
+  // `all`: as listáveis do filtro, pela mesma regra da lista (`openable` sem fabrica_role; filho = alvo de spawn ou juiz)
+  const all = rows(db, `SELECT count(*) AS n FROM run WHERE kind IN ('main', 'bot') AND role IS NOT 'judge' AND id NOT IN (SELECT to_id FROM edge WHERE kind = 'spawn')${doProjeto}`, ...comProjeto)[0].n as number;
   const r = rows(db, `SELECT * FROM run WHERE id = ?${doProjeto}`, id, ...comProjeto)[0];
   if (!r) return { runs: [], count: 0, all };
   const models = new Map<string | null, { length: number }>(
