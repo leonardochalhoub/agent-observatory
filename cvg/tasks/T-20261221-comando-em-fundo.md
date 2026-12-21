@@ -28,9 +28,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-21T07:20:36Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -40,6 +40,7 @@ tests:
   paths:
     - tests/unit/ligar-por-comando.spec.ts
 acceptance_record_digest: sha256:9520cd1ab3997a306ed624e24b79ad4d4513832f3d5bd310a1235ec7b3a137db
+signed_off_sig: hmac-sha256-v3:705d1b9b:bc4118c42c991d34c2249fa59ce6486b5fec1b6f9951526a6157890d73aadc5a
 ---
 
 Papel: worker Nina | agentspec:python:python-developer; leia a definição dele e atue como tal.
@@ -95,7 +96,7 @@ success_criteria:
     description: "comando do loop em segundo plano liga o executor que nasce até 30 min depois; depois disso, ou de outra folha, não liga"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1]
+    verifies: [B-1, B-2]
     terminal: true
     expected_duration_sec: 60
   - id: eval_2
