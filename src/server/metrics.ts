@@ -1,6 +1,5 @@
 // Única fonte de números: cartão, painel, topo, FinOps e reconciliação somam aqui.
 import { existsSync } from "node:fs";
-import { dateTime } from "../components/format";
 import { despachada, openable } from "../components/openable";
 import { papelDaPosicao, TEXTO_FONTE,type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
@@ -55,7 +54,7 @@ export interface Judgment {
   judgeTemperature: number | null;
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
-export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; parte?: { id: number; root: number; label: string }; solto?: string };
+export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; parte?: { id: number; root: number; label: string } };
 export type Node = RunSummary & { papel: Papel; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null };
 export interface Edge {
   from: number;
@@ -258,9 +257,7 @@ const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { 
 
 /** Uma página da lista: as `limit` execuções abríveis mais recentes que passam em `q` e `workers`, com o total que passa (`count`) e o de abríveis (`all`). */
 export interface Pagina { limit: number; q?: string; workers?: boolean; id?: number }
-/** Executores que seguem sem pai, de um projeto e dia: uma linha recolhida na lista, com o motivo de cada um (F12c). */
-export interface GrupoDeSoltos { key: string; repo: string; dia: string; startedAt: string | null; motivos: { motivo: string; n: number }[]; runs: ListedRun[] }
-export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[] }
+export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number }
 
 export function listRuns(db: Db, f: { project?: string; page: Pagina }): PaginaDeExecucoes;
 export function listRuns(db: Db, f?: { project?: string }): ListedRun[];
@@ -306,30 +303,13 @@ export function listRuns(db: Db, f: { project?: string; page?: Pagina } = {}): L
   // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
   const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
   // a linha sintética da Fábrica (fabrica_role) não é raiz da lista: o supervisor real é que aparece; por id ela segue abrindo
-  const motivos: Record<string, string> = JSON.parse(String((db.raw.prepare("SELECT value FROM meta WHERE key = 'soltos'").get() as any)?.value ?? "{}"));
-  const todas = base.filter((b) => openable(b.row) && b.row.kind !== "fabrica_role");
-  // F12c: o executor solto não é linha própria; entra num grupo por projeto e dia
-  const abriveis = todas.filter((b) => !(String(b.row.id) in motivos)).sort((a, b) => at(b) - at(a));
+  const abriveis = base.filter((b) => openable(b.row) && b.row.kind !== "fabrica_role").sort((a, b) => at(b) - at(a));
   const passam = abriveis.filter(({ row }) => casa(row, workers, busca));
   const escolhidas = passam.slice(0, limit);
-  // os grupos cobrem a mesma janela da página: do mais recente até o início da última linha escolhida
-  const corte = passam.length > limit ? at(escolhidas[escolhidas.length - 1]!) : 0;
-  const soltos = todas.filter((b) => String(b.row.id) in motivos && at(b) >= corte && casa(b.row, workers, busca));
   // só as chamadas das execuções desta página; o custo de cada uma soma o próprio alcance
-  const [where, args] = inRuns([...new Set([...escolhidas, ...soltos].flatMap((b) => b.nodes))]);
+  const [where, args] = inRuns([...new Set(escolhidas.flatMap((b) => b.nodes))]);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
-  const porGrupo = group(soltos, (b) => `${b.row.repo}|${dateTime(b.row.startedAt).slice(0, 10)}`);
-  const grupos = [...porGrupo].map(([key, lista]): GrupoDeSoltos => {
-    const ordem = lista.sort((a, b) => at(b) - at(a));
-    const contagem = new Map<string, number>();
-    for (const b of ordem) contagem.set(motivos[String(b.row.id)]!, (contagem.get(motivos[String(b.row.id)]!) ?? 0) + 1);
-    return {
-      key, repo: ordem[0]!.row.repo, dia: dateTime(ordem[0]!.row.startedAt).slice(0, 10), startedAt: ordem[0]!.row.startedAt,
-      motivos: [...contagem].map(([motivo, n]) => ({ motivo, n })),
-      runs: ordem.map((b) => ({ ...completa(b, porRun, big), solto: motivos[String(b.row.id)] })),
-    };
-  }).sort((a, b) => Date.parse(b.startedAt ?? "") - Date.parse(a.startedAt ?? ""));
-  return { runs: escolhidas.map((b) => completa(b, porRun, big)), count: passam.length, all: abriveis.length, grupos };
+  return { runs: escolhidas.map((b) => completa(b, porRun, big)), count: passam.length, all: abriveis.length };
 }
 
 /** Linha antes do custo: o alcance (a execução e o que ela alcança, em ordem) e os campos da lista. */
