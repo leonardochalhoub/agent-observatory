@@ -415,3 +415,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .passos .passos-detalhe { display: block; }
   .passos .passos-detalhe td { grid-column: 1 / -1; padding: 8px; }
 }
+.run-grupo { display: block; padding: 6px 12px; }
+.run-grupo summary { cursor: pointer; }
+.run-grupo p { margin: 4px 0; }
