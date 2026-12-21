@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { basename, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { Locator, Page } from "@playwright/test";
-import { type App, dateTime, duration, expect, expected, int, noChartPopups, node, noDigitFields, openCard, abrirDoGrupo, openDetailTab, openFinops, openRun, panelOf, S, screenText, test, usd } from "./app";
+import { type App, dateTime, duration, expect, expected, int, noChartPopups, node, noDigitFields, openCard, abrirDoGrupo, openDetailTab, openFinops, openRun, recolher, panelOf, S, screenText, test, usd } from "./app";
 import { abrirGrupos } from "./grupos";
 
 /** "ver a fonte" da métrica: o próprio elemento, um filho ou o irmão ao lado. */
@@ -437,7 +437,7 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
     const loaded = location.pathname !== "/finops" ? [] : [...document.querySelectorAll<HTMLElement>('[data-testid="loaded-at"]')].filter((e) => /^dados de \d\d\/\d\d\/\d{4},? \d\d:\d\d:\d\d$/.test(e.innerText.trim()));
     // o rótulo fixo do filtro de período; "6 meses" em qualquer outro lugar continua sendo número solto
     const pill = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>('[data-testid="period-6meses"]')].filter((b) => b.innerText.trim() === "6 meses") : [];
-    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span, [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="detail-chamada"], .passos .grupo-btn, [data-testid="passos-contador"], .passos-mais'), ...dated, ...loaded, ...heads]
+    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span, [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="workers-toggle"], [data-testid="detail-chamada"], .passos .grupo-btn, [data-testid="passos-contador"], .passos-mais'), ...dated, ...loaded, ...heads]
       .map((e) => [e, e.style.display] as const);
     for (const [e] of hidden) e.style.display = "none";
     for (const b of pill) b.style.visibility = "hidden"; // só o rótulo: o title continua varrido
@@ -626,6 +626,7 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
 
   // mais de 4 irmãos abrem agrupados: o grafo tem o supervisor e o grupo; cada agente se abre pela lista do grupo
   await openRun(page, app, "six-main");
+  await recolher(page); // F9a: o contêiner dos workers abre aberto; este trecho confere o grupo recolhido
   await expect(page.getByTestId("node")).toHaveCount(1);
   await expect(page.getByTestId("node-group")).toHaveCount(1);
 
@@ -635,6 +636,7 @@ test("E-PROV cartões, faces e topo apontam as linhas da execução certa, tamb�
   ] as const) {
     const graph = async () => {
       await openRun(page, app, root);
+      if (root === "six-main") await recolher(page);
       if (root === "six-main") await expect(page.getByTestId("node-group")).toBeVisible();
       else await expect(node(page, id)).toBeVisible();
     };

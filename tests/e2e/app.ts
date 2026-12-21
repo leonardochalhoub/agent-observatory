@@ -168,8 +168,18 @@ export async function openRun(page: Page, app: App, root: string) {
   await expect(node(page, root)).toBeVisible();
 }
 
+/** F9a: os workers abrem um a um no contêiner "N workers" (aberto); quem testa o grupo recolhido fecha o contêiner antes */
+export async function recolher(page: Page) {
+  const abrir = page.getByRole("button", { name: "Abrir o grafo", exact: true });
+  if ((await abrir.isVisible()) && !(await page.getByTestId("graph").isVisible())) await abrir.click();
+  const abertos = page.locator('[data-testid="workers-toggle"][aria-expanded="true"]');
+  await page.getByTestId("graph").waitFor();
+  for (let i = 0; i < 5 && (await abertos.count()) > 0; i++) await abertos.first().click();
+}
+
 /** mais de 4 irmãos abrem recolhidos num grupo: o clique no nó abre a lista no painel de detalhe */
 export async function abrirGrupo(page: Page, texto?: RegExp) {
+  await recolher(page);
   const grupos = page.getByTestId("node-group");
   const alvo = texto ? grupos.filter({ hasText: texto }) : grupos.first();
   await expect(alvo).toBeAttached();

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { edges, edgesFrom, expect, expected, node, openRun, test, tipDefect } from "./app";
+import { edges, edgesFrom, expect, expected, node, openRun, recolher, test, tipDefect } from "./app";
 
 /** Cada traço desenhado (fora de cards e marcadores) como "início>ponta:estilo", com repetições; marca cada um com data-probe. */
 const drawn = (page: Page) =>
@@ -113,6 +113,7 @@ test("E-ARCH F-SOLO 1 nó; F-SUP 3 nós, 2 arestas cheias e 2 tracejadas; 6 igua
   await directed(page, goldEdges("sup-main"));
 
   await openRun(page, app, "six-main");
+  await recolher(page); // F9a: o contêiner dos workers abre aberto; o grupo é o estado recolhido
   const group = page.getByTestId("node-group");
   await expect(group).toHaveCount(1);
   await expect(group).toContainText(/(?<![\d.,])6(?![\d.,])/);

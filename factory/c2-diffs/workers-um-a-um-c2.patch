@@ -1,0 +1,109 @@
+diff --git a/src/components/Graph.tsx b/src/components/Graph.tsx
+index 6d2a017..bcae577 100644
+--- a/src/components/Graph.tsx
++++ b/src/components/Graph.tsx
+@@ -62,7 +62,7 @@ type Item = No & { grupo: No[] | null; chave: string };
+ 
+ // mais de 4 irmãos do mesmo papel (workers: mesmo criador; juízes: a fileira deles) viram um nó só, que nunca expande no grafo:
+ // o clique abre a lista dele no painel de detalhe. O id do grupo é negativo, para não colidir com o de um agente.
+-export function agrupar(tree: Arv) {
++export function agrupar(tree: Arv, recolhidos?: ReadonlySet<string>) {
+   const spawns = tree.edges.filter((e) => e.kind === "spawn");
+   const criador = new Map<number, number>();
+   for (const e of spawns) if (!criador.has(e.to)) criador.set(e.to, e.from);
+@@ -73,7 +73,10 @@ export function agrupar(tree: Arv) {
+     const chave = `${pai}:${n.papel}`;
+     irmaos.set(chave, [...(irmaos.get(chave) ?? []), n]);
+   }
+-  const fechados = [...irmaos].filter(([, m]) => m.length > 4);
++  const grandes = [...irmaos].filter(([, m]) => m.length > 4);
++  // com `recolhidos`, só juízes e workers recolhidos viram grupo; os outros workers ficam soltos num contêiner
++  const fechados = recolhidos ? grandes.filter(([chave, m]) => m[0]!.role === "judge" || recolhidos.has(chave)) : grandes;
++  const contêineres = recolhidos ? grandes.filter(([, m]) => m[0]!.role !== "judge").map(([chave, m]) => ({ chave, n: m.length, aberto: !recolhidos.has(chave) })) : [];
+   const grupoDe = new Map(fechados.flatMap(([, m]) => m.map((n) => [n.id, -m[0]!.id] as const)));
+   // some quem está num grupo e tudo o que ele delegou (um Set cresce enquanto é percorrido)
+   const ocultos = new Set(grupoDe.keys());
+@@ -88,7 +91,7 @@ export function agrupar(tree: Arv) {
+     const [from, to] = [grupoDe.get(e.from) ?? e.from, grupoDe.get(e.to) ?? e.to];
+     if (from !== to && presentes.has(from) && presentes.has(to)) edges.set(`${from}>${to}:${e.kind}`, { ...e, from, to });
+   }
+-  return { items, edges: [...edges.values()] };
++  return { items, edges: [...edges.values()], contêineres };
+ }
+ 
+ function resumo(membros: No[]) {
+@@ -111,8 +114,8 @@ function resumo(membros: No[]) {
+ }
+ 
+ // fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
+-function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, estreito: boolean) {
+-  const visiveis = agrupar(tree);
++function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, estreito: boolean, recolhidos: ReadonlySet<string>) {
++  const visiveis = agrupar(tree, recolhidos);
+   const layout = layoutGraph(tree.root, visiveis.items, visiveis.edges, heights, estreito ? 2 : undefined);
+   const { edges } = layout;
+   const nodes = manter(layout.nodes, fixas, heights);
+@@ -137,6 +140,9 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null,
+         </strong>
+       </div>
+       <div>{firstLine(fullName(n))}</div>
++      {n.layer !== 0 && n.id !== tree.root && (
++        <div data-testid="node-especialista">{n.especialista ? `${n.especialista.split(":").pop()!.trim()}${n.catalogo ? ` · ${n.catalogo}` : ""}` : "não declarado"}</div>
++      )}
+       <div>{n.model ?? NONE} · {esforcoTexto(n.effort)}</div>
+       {/* uma linha: o "*" é visual; o leitor de tela lê "inferido" (sr-only) e o title traz o mesmo */}
+       <div data-testid="node-estado" title={n.statusInferred ? "inferido" : undefined}>
+@@ -240,7 +246,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null,
+   };
+   for (const e of todos.edges) if (e.kind === "spawn" && e.from === tree.root) visitar(e.to, 1);
+   for (const n of todos.nodes) visitar(n.id, 1);
+-  return { nodes, flowNodes, flowEdges, legenda, inferido: nodes.some((n) => n.statusInferred), arvore: { supervisor, juizes, trabalhadores } };
++  return { conteineres: visiveis.contêineres, nodes, flowNodes, flowEdges, legenda, inferido: nodes.some((n) => n.statusInferred), arvore: { supervisor, juizes, trabalhadores } };
+ }
+ 
+ const VISIVEIS = 30;
+@@ -320,7 +326,8 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
+     window.addEventListener("resize", ajustaEstreito);
+     return () => window.removeEventListener("resize", ajustaEstreito);
+   }, []);
+-  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current, estreito) : null), [tree, heights, estreito]);
++  const [recolhidos, setRecolhidos] = useState<ReadonlySet<string>>(() => new Set());
++  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current, estreito, recolhidos) : null), [tree, heights, estreito, recolhidos]);
+   useEffect(() => {
+     if (graph && medido(graph.nodes, heights)) fixas.current = new Map(graph.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
+   }, [graph]);
+@@ -435,7 +442,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
+     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
+   }
+ 
+-  const { nodes, flowNodes, flowEdges, legenda, inferido, arvore: grupos } = graph;
++  const { nodes, flowNodes, flowEdges, legenda, inferido, arvore: grupos, conteineres } = graph;
+   // balão só para agente (id positivo) que existe na árvore e está desenhado; o de grupo não tem
+   const sobreNo = sobre && Number(sobre) > 0 ? tree.nodes.find((n) => String(n.id) === sobre) : undefined;
+   const sobreDe = sobreNo ? box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${sobre}"]`) : null;
+@@ -478,6 +485,25 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
+             <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
+             <button type="button" onClick={open}>Ir ao supervisor</button>
+           </div>
++          {conteineres.map((c) => (
++            <button
++              key={c.chave}
++              type="button"
++              className="workers-toggle"
++              data-testid="workers-toggle"
++              aria-expanded={c.aberto}
++              onClick={() => {
++                fixas.current = null;
++                setRecolhidos((prev) => {
++                  const next = new Set(prev);
++                  if (!next.delete(c.chave)) next.add(c.chave);
++                  return next;
++                });
++              }}
++            >
++              {c.aberto ? "Recolher" : "Abrir"} os {c.n} workers
++            </button>
++          ))}
+         </div>
+         <div className="grafo-area">
+           <ReactFlow
