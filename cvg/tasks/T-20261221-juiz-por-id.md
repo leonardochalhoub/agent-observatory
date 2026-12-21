@@ -32,15 +32,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T22:15:11Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T22:23:32Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/juiz-por-id.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:7005f65f069454f545a1e6c2a6c5159c63a23664dfc9ef6dad97f043dadf3105
+accepted_tier: 1
+accepted_attempt_id: 3cf3e70a-a2dc-4732-b994-4c00db07f6dd
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7005f65f069454f545a1e6c2a6c5159c63a23664dfc9ef6dad97f043dadf3105
+acceptance_record_digest: sha256:c4a3d345e728b1b80a4f868c9eac4f9973567fc959e3b31c05e0da125253898e
 ---
 
 Papel: worker Juca | agentspec:python:python-developer; leia a definição dela e atue como tal.
