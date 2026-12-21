@@ -20,11 +20,15 @@ test("soltos saem das linhas e entram num grupo com o motivo; o custo continua s
   const { db } = await ingest(config(dir, { factory_repos: [], nascimentos: reg }));
   const pagina: any = listRuns(db, { page: { limit: 50 } });
   expect(pagina.runs.map((r: any) => r.externalId)).toEqual(["sup"]);
+  // F11 2c: o de motivo "pai desconhecido" fica em `grupos`; os de antes do registro vão para `antigos`
   expect(pagina.grupos).toHaveLength(1);
   const g = pagina.grupos![0]!;
-  expect(g.runs.map((r: any) => r.externalId).sort()).toEqual(["a", "b", "c"]);
-  expect(g.motivos.map((m: any) => [m.motivo, m.n]).sort()).toEqual([["lançado por script, antes do registro de nascimento", 2], ["pai desconhecido", 1]]);
-  expect(g.runs.every((r: any) => r.nanoUsd !== null)).toBe(true);
+  expect(g.runs.map((r: any) => r.externalId)).toEqual(["c"]);
+  expect(g.motivos.map((m: any) => [m.motivo, m.n])).toEqual([["pai desconhecido", 1]]);
+  const antigos = pagina.antigos!.flatMap((x: any) => x.runs);
+  expect(antigos.map((r: any) => r.externalId).sort()).toEqual(["a", "b"]);
+  expect(pagina.antigos!.every((x: any) => x.motivos.every((m: any) => m.motivo === "lançado por script, antes do registro de nascimento"))).toBe(true);
+  expect([...g.runs, ...antigos].every((r: any) => r.nanoUsd !== null)).toBe(true);
   // a busca vale para os grupos também
   expect((listRuns(db, { page: { limit: 50, q: "nada-casa" } }) as any).grupos).toEqual([]);
   db.close();

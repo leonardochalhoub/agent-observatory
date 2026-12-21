@@ -148,7 +148,9 @@ test("RR-3: a página sem id e a lista sem limit seguem como antes", async () =>
   expect(pagina.body.all).toBe(N);
   // F12c: a página ganhou `grupos` (sem soltos nas fixtures: vazio); o resto segue igual ao de antes
   expect(pagina.body.grupos).toEqual([]);
-  expect(hash(pagina.text.replace(',"grupos":[]', ""))).toBe(GOLDEN_PAGINA);
+  // F11 2c: a página ganhou `antigos` (também vazio nas fixtures)
+  expect(pagina.body.antigos).toEqual([]);
+  expect(hash(pagina.text.replace(',"grupos":[]', "").replace(',"antigos":[]', ""))).toBe(GOLDEN_PAGINA);
   const lista = await get("");
   expect(lista.body.runs.length).toBe(N + 12);
 });
