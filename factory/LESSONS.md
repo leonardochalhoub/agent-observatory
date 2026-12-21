@@ -521,3 +521,13 @@ Folha que move foco ou rolagem ao abrir um painel inclui no eval os testes do ca
 - O aceite roda no HEAD do worktree do supervisor: `merge --ff-only task/<slug>` antes do `folha.py aceite`.
 - A prova ponta a ponta saiu sozinha: o registro de nascimento (`~/.local/state/fabrica/nascimentos.jsonl`) recebeu as linhas dos loops das folhas 2 e 3, com o pai igual à sessão do supervisor, e o grafo da execução do supervisor mostra os executores ligados com o modelo e o esforço.
 - Na lista real, os soltos antigos (302) ficam em 13 grupos "lançado por script, antes do registro de nascimento"; nenhum `cvg-wt-*` como linha própria e nenhuma `fabrica_role` nas 300 mais recentes.
+
+## F10: lista de execuções em linguagem humana (2026-12-21)
+- O título legível nasce na fábrica: o campo `titulo` do Task-Spec (gate no `preflight`), gravado no `runs.jsonl` e no começo do brief do executor (`Tarefa: <titulo>`). O painel só limpa o que sobrou (id de Task-Spec, sufixo de processo, prefixo de sistema) e usa o `titulo` do medidor pelo id da folha. Com isso, nos dados reais, os rótulos de máquina caíram de cerca de mil para 3 e "cópia temporária" caiu de 930 para 578 execuções.
+- O aceite só vale no commit sem arquivos Do-Not-Touch: as skills da fábrica vão em PR à parte, depois do aceite.
+- Nunca `git reset --hard` com aceite pendente: o recibo do `folha.py aceite` fica sem commit no worktree e se perde. Commite o recibo antes de qualquer reset.
+- Re-assinar o spec depois do bind torna a base do aceite inalcançável (`folha.py` exige só `cvg/` e `factory/` entre qualquer bind e a base). Acerte os evals antes do primeiro bind; se já foi, refaça a branch (spec, bind, `cherry-pick` do commit do executor).
+- `folha.py fundo` guarda o resultado por nome e HEAD: nome repetido devolve o log antigo de outra folha. Use um nome único por folha (`loop-<slug>`); `aceite --de-novo` refaz o aceite no mesmo HEAD.
+- Spec copiado de outra folha leva o carimbo `accepted*` junto e o `validate` recusa: apague esses campos antes do `gate --stamp`.
+- Antes do bind, procure no e2e os testes que assertam o texto que a folha muda (aqui, o subtítulo do cartão em `execucoes-lista`): perdi um e virou correção em commit à parte.
+- Protótipo copiado para /tmp com `node_modules` por link não faz `next build` (turbopack recusa pasta fora da raiz): só serve para os testes de unidade.
