@@ -44,7 +44,7 @@ test("P-3 'cópia temporária' vira o repositório quando a folha é conhecida; 
   writeLines(join(dir, "claude", "-tmp-x-cvg-wt-bbb", "orfa.jsonl"), sess("orfa", "/tmp/x/cvg-wt-bbb", "T-20261231-nao-existe-c1 Exit Check failure"));
   const { db } = await ingest(config(dir, { factory_repos: [fab] }));
   const p: any = listRuns(db, { page: { limit: 50 } });
-  const todas = [...p.runs, ...(p.grupos ?? []).flatMap((g: any) => g.runs)];
+  const todas = [...p.runs, ...(p.grupos ?? []).flatMap((g: any) => g.runs), ...(p.antigos ?? []).flatMap((g: any) => g.runs)];
   expect(todas.find((x: any) => x.externalId === "conhecida").repo).toBe("fab-real");
   expect(todas.find((x: any) => x.externalId === "orfa").repo).toBe("cópia temporária");
   db.close();
