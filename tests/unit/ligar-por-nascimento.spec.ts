@@ -30,7 +30,7 @@ test("executor liga ao pai do registro de nascimento; dois pais, pai ausente e s
   ].join("\n"));
   const path = config(dir, { factory_repos: [], nascimentos: reg });
   const { db } = await ingest(path);
-  expect(loadConfig(path).nascimentos).toBe(reg);
+  expect((loadConfig(path) as any).nascimentos).toBe(reg);
   const id = (ext: string) => (db.raw.prepare("SELECT id FROM run WHERE external_id = ?").get(ext) as any).id as number;
   const pais = (ext: string) => (db.raw.prepare("SELECT from_id, inferred, evidence FROM edge WHERE to_id = ? AND kind = 'spawn'").all(id(ext)) as any[]);
   expect(pais("liga").map((e) => [e.from_id, !!e.inferred])).toEqual([[id("sup"), false]]);

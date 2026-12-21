@@ -18,15 +18,15 @@ test("soltos saem das linhas e entram num grupo com o motivo; o custo continua s
   const reg = join(dir, "n.jsonl");
   writeFileSync(reg, JSON.stringify({ pasta: wt("c"), papel: "executor", pai: "pai desconhecido" }) + "\n");
   const { db } = await ingest(config(dir, { factory_repos: [], nascimentos: reg }));
-  const pagina = listRuns(db, { page: { limit: 50 } });
-  expect(pagina.runs.map((r) => r.externalId)).toEqual(["sup"]);
+  const pagina: any = listRuns(db, { page: { limit: 50 } });
+  expect(pagina.runs.map((r: any) => r.externalId)).toEqual(["sup"]);
   expect(pagina.grupos).toHaveLength(1);
   const g = pagina.grupos![0]!;
-  expect(g.runs.map((r) => r.externalId).sort()).toEqual(["a", "b", "c"]);
-  expect(g.motivos.map((m) => [m.motivo, m.n]).sort()).toEqual([["lançado por script, antes do registro de nascimento", 2], ["pai desconhecido", 1]]);
-  expect(g.runs.every((r) => r.nanoUsd !== null)).toBe(true);
+  expect(g.runs.map((r: any) => r.externalId).sort()).toEqual(["a", "b", "c"]);
+  expect(g.motivos.map((m: any) => [m.motivo, m.n]).sort()).toEqual([["lançado por script, antes do registro de nascimento", 2], ["pai desconhecido", 1]]);
+  expect(g.runs.every((r: any) => r.nanoUsd !== null)).toBe(true);
   // a busca vale para os grupos também
-  expect(listRuns(db, { page: { limit: 50, q: "nada-casa" } }).grupos).toEqual([]);
+  expect((listRuns(db, { page: { limit: 50, q: "nada-casa" } }) as any).grupos).toEqual([]);
   db.close();
 });
 
