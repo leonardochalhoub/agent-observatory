@@ -30,7 +30,7 @@ tracker_ref: (none)
 execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-21T06:52:43Z
+signed_off_at: 2026-12-21T06:53:15Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -40,7 +40,7 @@ tests:
   paths:
     - tests/unit/fabrica-absorvido.spec.ts
 acceptance_record_digest: sha256:c89a77725dab6aa5651c08589b12a5d780dfc2a7f73435d11a6320cd60bd108b
-signed_off_sig: hmac-sha256-v3:705d1b9b:ea617bbe4aff98616c6cf556278d950257289da9b93444d2be5b777be09f2453
+signed_off_sig: hmac-sha256-v3:705d1b9b:c41eee9142f936fec7f369fc694c718e6ac4cbf8a6eeeed0d16e1bbbcca6f642
 ---
 
 Papel: worker Nina | agentspec:python:python-developer; leia a definição dele e atue como tal.
@@ -68,7 +68,7 @@ A lista de Execuções mostra uma linha por supervisor real e nenhuma linha sint
 - entrada: n/a — sem entrada nova; a lista paginada filtra por tipo
 - legado: a linha da Fábrica abre por id e a lista completa segue com ela (tests/unit/fabrica-absorvido.spec.ts)
 - colisao: n/a — a sessão real e a linha sintética tinham a mesma folha; só a real fica
-- tempo: n/a
+- tempo: n/a — a lista não depende de janela de tempo
 - falha: n/a — sem sessão real a linha também sai da lista e abre por id (tests/unit/fabrica-absorvido.spec.ts)
 - real: n/a — a contagem na prévia sai no relatório da F12b
 
