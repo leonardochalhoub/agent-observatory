@@ -35,9 +35,9 @@ export function loadConfig(path: string = process.env.OBS_CONFIG || "config/obse
   const int = (key: string, v: unknown, max: number): number =>
     Number.isInteger(v) && (v as number) > 0 && (v as number) <= max ? (v as number) : bad(key);
   const dir = (p: string) => resolve(home(p));
-  // null desliga; ausente usa o padrão
+  // null desliga; ausente usa o padrão (com ~ expandido, como o valor dado)
   const optional = (key: string, def: string | null): string | null =>
-    o[key] === null ? null : o[key] === undefined ? def : home(str(key, o[key]));
+    o[key] === null ? null : o[key] === undefined ? (def === null ? null : home(def)) : home(str(key, o[key]));
 
   const billing = o.billing_override ?? {};
   if (typeof billing !== "object" || Array.isArray(billing)) bad("billing_override");
