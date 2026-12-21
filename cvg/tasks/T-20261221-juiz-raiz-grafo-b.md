@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-21T23:07:54Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -43,6 +43,7 @@ tests:
   paths:
     - tests/unit/grafo-raiz-juiz.spec.ts
     - tests/e2e/abrir-trace.spec.ts
+signed_off_sig: hmac-sha256-v3:705d1b9b:12dd47a718cb8a6788c0608b20ab6e85a199a399121a7d04b970fe0287a2ffdf
 ---
 
 Papel: worker Nina | agentspec:python:python-developer; leia a definição dela e atue como tal.
