@@ -1,0 +1,31 @@
+// F12c soltos-explicados: executor sem pai não é linha própria da lista; entra num grupo por projeto e dia, com o motivo.
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import { listRuns } from "../../src/server/metrics";
+import { asstRow, config, ingest, tmp, userRow, writeLines } from "./helpers";
+
+const at = (s: number) => new Date(Date.UTC(2026, 11, 31, 23, 0, 0) + s * 1000).toISOString();
+const wt = (n: string) => `/tmp/x/cvg-wt-${n}`;
+const sess = (name: string, cwd: string, off: number) => [
+  { ...userRow(name, at(off), "vai"), cwd }, { ...asstRow(name, at(off + 10), `${name}-a`, "claude-haiku-5-5", 1, 1), cwd },
+];
+
+test("soltos saem das linhas e entram num grupo com o motivo; o custo continua somado", async () => {
+  const dir = tmp();
+  writeLines(join(dir, "claude", "p", "sup.jsonl"), sess("sup", "/tmp/sem-fabrica/sup", 0));
+  for (const [i, n] of ["a", "b", "c"].entries()) writeLines(join(dir, "claude", "p", `${n}.jsonl`), sess(n, wt(n), 100 * (i + 1)));
+  const reg = join(dir, "n.jsonl");
+  writeFileSync(reg, JSON.stringify({ pasta: wt("c"), papel: "executor", pai: "pai desconhecido" }) + "\n");
+  const { db } = await ingest(config(dir, { factory_repos: [], nascimentos: reg }));
+  const pagina = listRuns(db, { page: { limit: 50 } });
+  expect(pagina.runs.map((r) => r.externalId)).toEqual(["sup"]);
+  expect(pagina.grupos).toHaveLength(1);
+  const g = pagina.grupos![0]!;
+  expect(g.runs.map((r) => r.externalId).sort()).toEqual(["a", "b", "c"]);
+  expect(g.motivos.map((m) => [m.motivo, m.n]).sort()).toEqual([["lançado por script, antes do registro de nascimento", 2], ["pai desconhecido", 1]]);
+  expect(g.runs.every((r) => r.nanoUsd !== null)).toBe(true);
+  // a busca vale para os grupos também
+  expect(listRuns(db, { page: { limit: 50, q: "nada-casa" } }).grupos).toEqual([]);
+  db.close();
+});

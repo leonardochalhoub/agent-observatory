@@ -2,7 +2,7 @@
 import { Capped } from "./Capped";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import type { ListedRun } from "@/server/metrics";
+import type { GrupoDeSoltos, ListedRun } from "@/server/metrics";
 import { Estado } from "./Estado";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
@@ -38,7 +38,7 @@ export function Runs() {
   const params = new URLSearchParams({ limit: String(limite) });
   if (query) params.set("q", query);
   if (onlyWorkers) params.set("workers", "1");
-  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number }>(`/api/runs?${params}`);
+  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos: GrupoDeSoltos[] }>(`/api/runs?${params}`);
   // o item aberto (?run=) leva aria-current; a lista só aparece sem ?run=, então hoje ninguém o marca
   const aberto = useSearchParams().get("run");
   const filtering = !!query || onlyWorkers;
@@ -47,12 +47,27 @@ export function Runs() {
     setOnlyWorkers(false);
     setLimite(PAGINA);
   };
-  const items = (list: ListedRun[]) => (
+  // linhas e grupos de soltos na mesma ordem do instante, o mais recente primeiro
+  type Entrada = { r: ListedRun } | { g: GrupoDeSoltos };
+  const entradas = (d: NonNullable<typeof data>): Entrada[] =>
+    [...d.runs.map((r): Entrada => ({ r })), ...(d.grupos ?? []).map((g): Entrada => ({ g }))].sort((a, b) => Date.parse(("r" in a ? a.r.startedAt : a.g.startedAt) ?? "") * -1 - Date.parse(("r" in b ? b.r.startedAt : b.g.startedAt) ?? "") * -1);
+  const items = (list: Entrada[]) => (
     <ul className="run-lista">
-      {list.map((r) => (
+      {list.map((e) => "g" in e ? (
+        <li key={e.g.key} className="run-item run-grupo" data-testid="run-grupo">
+          <details>
+            <summary data-testid="run-grupo-titulo">{plural(e.g.runs.length, "worker solto", "workers soltos")} · {e.g.repo} · {e.g.dia}</summary>
+            <p className="muted" data-testid="run-grupo-motivo">{e.g.motivos.map((m) => `${m.n}: ${m.motivo}`).join(" · ")}</p>
+            <ul className="run-lista">{e.g.runs.map((r) => linha(r))}</ul>
+          </details>
+        </li>
+      ) : linha(e.r))}
+    </ul>
+  );
+  const linha = (r: ListedRun) => (
         <li key={r.id} className="run-item" data-testid="run-item" data-run-id={r.id} aria-current={String(r.id) === aberto ? "true" : undefined}>
           <a className="run-nome" data-testid="run-nome" href={`/?run=${r.id}`} title={r.label}>{r.label}</a>
-          <span className="muted run-projeto" data-testid="run-projeto" title={`${r.repo} · ${SOURCE[r.source]}`}>{r.repo} · {SOURCE[r.source]}</span>
+          <span className="muted run-projeto" data-testid="run-projeto" title={`${r.repo} · ${SOURCE[r.source]}${r.solto ? ` · ${r.solto}` : ""}`}>{r.repo} · {SOURCE[r.source]}{r.solto ? ` · ${r.solto}` : ""}</span>
           <span className="run-selos" data-testid="run-selos">
             {r.workers > 0 && <Selo icone="◆" num={r.workers}>{plural(r.workers, "worker", "workers")}</Selo>}
             {r.judges > 0 && <Selo icone="◇" num={r.judges}>{plural(r.judges, "juiz", "juízes")}</Selo>}
@@ -64,8 +79,6 @@ export function Runs() {
             {r.nanoUsd === null ? usd(null) : <Num text={usd(r.nanoUsd, r.missing)} field="usd" src={{ field: "usd", runs: r.runIds.join(",") }} />}
           </span>
         </li>
-      ))}
-    </ul>
   );
   return (
     <>
@@ -99,7 +112,7 @@ export function Runs() {
       <div data-testid="run-list">
         {!data ? (
           falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={6} />
-        ) : data.runs.length === 0 ? (
+        ) : data.runs.length + (data.grupos ?? []).length === 0 ? (
           filtering ? (
             <Estado tipo="vazio" texto="Nenhuma execução neste filtro" acao={{ rotulo: "Limpar filtros", onClick: limpar }} />
           ) : (
@@ -107,7 +120,7 @@ export function Runs() {
           )
         ) : (
           <>
-            <Capped items={data.runs} render={items} />
+            <Capped items={entradas(data)} render={items} />
             {data.count > data.runs.length && (
               <button type="button" data-testid="run-mais" onClick={() => setLimite(limite + PAGINA)}>
                 Carregar mais ({data.count - data.runs.length})
