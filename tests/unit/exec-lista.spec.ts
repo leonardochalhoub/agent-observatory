@@ -26,7 +26,9 @@ test("nome: título registrado; sem título, a 1ª linha do pedido como foi escr
 test("sem título nem pedido: fonte, projeto, data e hora de São Paulo", () => {
   expect(labelOf(base, null, "p")).toBe("Claude · p · 13/12/2026 23:30:00");
   expect(labelOf({ ...base, source: "codex" }, " \n ", "p")).toBe("Codex · p · 13/12/2026 23:30:00");
-  expect(labelOf({ ...base, source: "fabrica", name: "supervisor" }, null, "p")).toBe("Fábrica · p · 13/12/2026 23:30:00");
+  // F12b: o supervisor da Fábrica sem título é o registro do medidor, sem sessão; executor e juiz da Fábrica seguem como antes
+  expect(labelOf({ ...base, source: "fabrica", name: "supervisor" }, null, "p")).toBe("Registro da fábrica sem sessão · p · 13/12/2026 23:30:00");
+  expect(labelOf({ ...base, source: "fabrica", name: "executor" }, null, "p")).toBe("Fábrica · p · 13/12/2026 23:30:00");
   expect(labelOf({ ...base, startedAt: null }, null, "p")).toBe("Claude · p");
 });
 

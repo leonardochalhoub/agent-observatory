@@ -26,7 +26,9 @@ export function labelOf(
 ): string {
   // na Fábrica o nome é o papel (supervisor, executor, juiz), não um título
   const found = (run.source === "fabrica" ? null : registered(run.name)) ?? registered(run.title) ?? firstLine(firstRequest);
-  const source = run.source === "codex" ? "Codex" : run.source === "fabrica" ? "Fábrica" : "Claude";
+  // F12b: o supervisor sem título nem pedido é o registro do medidor, sem sessão real; executor e juiz seguem "Fábrica"
+  const fabrica = run.name === "supervisor" ? "Registro da fábrica sem sessão" : "Fábrica";
+  const source = run.source === "codex" ? "Codex" : run.source === "fabrica" ? fabrica : "Claude";
   const label = found ?? [source, repo, run.startedAt && formatDateTime(new Date(run.startedAt))].filter(Boolean).join(" · ");
   // corta por caractere, sem partir emoji
   return Array.from(redact(label)).slice(0, 80).join("");
