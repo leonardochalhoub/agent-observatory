@@ -199,6 +199,9 @@ section[data-testid^="finops-"] table button.num { text-align: right; }
 .run-filtros label.busca input[type="search"] { width: 100%; min-width: 0; }
 .run-filtros input[type="checkbox"] { width: 24px; height: 24px; margin: 0; }
 /* coluna estreita (base): 3 linhas de 24, 18 e 18 px; título e projeto com reticências, sem quebra; selos mostram só o número (.selo-palavra) */
+.run-grupo { margin-top: 4px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); min-width: 0; }
+.run-grupo > summary { cursor: pointer; min-height: 24px; overflow-wrap: anywhere; }
+.run-grupo-motivo { margin: 4px 0; overflow-wrap: anywhere; }
 .run-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; min-width: 0; margin-top: 4px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .run-item[aria-current="true"] { border-color: var(--color-strong); }
 .run-nome { grid-column: 1; grid-row: 1; display: block; min-height: 24px; line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; text-decoration: none; }
