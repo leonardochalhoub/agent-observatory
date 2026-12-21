@@ -1,4 +1,4 @@
-// F3 execucoes-lista: a lista em cartões compactos (nome; projeto e fonte; selos), data e custo à direita, filtros num bloco, estados e toque.
+// F3 execucoes-lista: a lista em cartões compactos (nome; projeto e papel; selos), data e custo à direita, filtros num bloco, estados e toque.
 import { expect, respostaDeLista, test, type App } from "./app";
 import type { Page } from "@playwright/test";
 
@@ -34,7 +34,7 @@ const ir = async (page: Page, app: App, caminho = "/") => {
   await expect(itens(page).first()).toBeVisible();
 };
 
-test("L-1: cada item é um cartão de 3 linhas (nome; projeto e fonte; selos) com data e custo à direita, sem estourar a 1440 e a 390", async ({ browser, start }) => {
+test("L-1: cada item é um cartão de 3 linhas (nome; projeto e papel; selos) com data e custo à direita, sem estourar a 1440 e a 390", async ({ browser, start }) => {
   const app = await start();
   for (const w of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width: w, height: 900 } });
@@ -43,7 +43,7 @@ test("L-1: cada item é um cartão de 3 linhas (nome; projeto e fonte; selos) co
     await ir(page, app);
     const primeiro = itens(page).first();
     for (const id of ["run-nome", "run-projeto", "run-selos", "run-data", "run-custo"]) await expect(primeiro.getByTestId(id), `${w} ${id}`).toBeVisible();
-    await expect(primeiro.getByTestId("run-projeto")).toHaveText(/painel\s*·\s*Claude/);
+    await expect(primeiro.getByTestId("run-projeto")).toHaveText(/painel\s*·\s*supervisor/);
     const borda = await primeiro.evaluate((e) => parseFloat(getComputedStyle(e).borderTopWidth));
     expect(borda, "cartão tem borda").toBeGreaterThanOrEqual(1);
     const g = await primeiro.evaluate((e) => {

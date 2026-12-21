@@ -1,4 +1,4 @@
-import type { Metric } from "@/server/metrics";
+import type { ListedRun, Metric } from "@/server/metrics";
 import { formatDateTime, formatDuration } from "@/lib/period";
 
 export const NO_DATA = "sem dado";
@@ -22,6 +22,8 @@ export function dataCurta(iso: string | null): string {
   return `${completa.slice(0, 5)} ${completa.slice(11, 16)}`;
 }
 export const duration = (ms: number | null) => (ms === null ? NO_DATA : formatDuration(ms));
+/** "2026-12-20" vira "20/12": o dia do grupo, sem mudar o fuso (ele já vem calculado). */
+export const diaCurto = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8)}/${iso.slice(5, 7)}` : NO_DATA);
 
 export const LABELS: Record<string, string> = {
   usd: "Equivalente em API",
@@ -42,6 +44,25 @@ export const LABELS: Record<string, string> = {
 
 export const STATUS: Record<string, string> = { done: "concluído", failed: "falhou", running: "em andamento", idle: "inativo", unknown: "desconhecido" };
 export const SOURCE: Record<string, string> = { "claude-code": "Claude", codex: "Codex", orca: "Orca", fabrica: "Fábrica" };
+
+/** Modelo no cartão: `claude-haiku-5-5` vira `Haiku 5.5`; o que não é `claude-<nome>-<n>-<n>` segue como veio. */
+export function modeloCurto(modelo: string | null): string | null {
+  const m = /^claude-([a-z]+)-(\d+)-(\d+)$/.exec(modelo ?? "");
+  return m ? `${m[1]!.charAt(0).toUpperCase()}${m[1]!.slice(1)} ${m[2]}.${m[3]}` : modelo;
+}
+
+/** Papel no cartão: o que a execução faz na fábrica; fora da fábrica, a fonte (Claude, Codex). */
+function papel(r: Pick<ListedRun, "kind" | "role" | "workers" | "source" | "solto">): string {
+  if (r.kind === "bot") return r.role ? `bot ${r.role}` : "bot";
+  if (r.role === "judge") return "juiz";
+  if (r.role === "executor" || r.solto) return "executor da fábrica";
+  if (r.role === "supervisor" || r.workers > 0) return "supervisor";
+  return SOURCE[r.source] ?? r.source;
+}
+
+/** Subtítulo do cartão: projeto · papel · modelo, e o motivo do solto no fim. Sem modelo, sem a 3ª parte. */
+export const subtitulo = (r: Pick<ListedRun, "repo" | "kind" | "role" | "workers" | "source" | "model" | "solto">) =>
+  [r.repo, papel(r), modeloCurto(r.model), r.solto].filter(Boolean).join(" · ");
 
 const NAO_RODOU = "ainda não rodou";
 

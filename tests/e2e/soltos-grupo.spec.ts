@@ -31,7 +31,7 @@ test("SG-1: os soltos são uma linha recolhida com o total, o projeto e o dia; a
   await comGrupo(page);
   await page.goto(app.url("/"));
   await expect(page.getByTestId("run-grupo")).toHaveCount(1);
-  await expect(page.getByTestId("run-grupo-titulo")).toHaveText("3 workers soltos · painel · 2026-12-20");
+  await expect(page.getByTestId("run-grupo-titulo")).toHaveText("3 workers soltos · painel · 20/12");
   await expect(page.getByTestId("run-item").filter({ visible: true })).toHaveCount(1);
   await expect(page.getByTestId("run-grupo-motivo")).toBeHidden();
 });
