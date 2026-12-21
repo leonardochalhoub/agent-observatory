@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-21T16:13:09Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -41,6 +41,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tarefa-arquitetura.spec.ts
+signed_off_sig: hmac-sha256-v3:705d1b9b:12ec22dd4a44e50674842d78de3f0ff8e46c4480fd936e2eee1cc63639769db1
 ---
 
 Papel: worker Ravi | agentspec:python:python-developer; leia a definição dela e atue como tal.
