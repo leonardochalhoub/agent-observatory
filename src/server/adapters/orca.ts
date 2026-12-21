@@ -1,10 +1,44 @@
 import { execFile } from "node:child_process";
-import { obj, text } from "./types";
+import { instant, obj, text } from "./types";
 
+export interface OrcaDispatch {
+  ref: string;
+  /** id mais novo da mesma sessão (o despacho continuou por ele) */
+  latest: string | null;
+  /** título do link; vazio quando o Orca não traz (o do item vale) */
+  title: string;
+  state: string | null;
+  startedAt: string | null;
+  settledAt: string | null;
+  pr: unknown;
+}
+export interface OrcaItem {
+  uid: string;
+  number: number;
+  title: string;
+  description: string | null;
+  status: string | null;
+  bot: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+  dispatches: OrcaDispatch[];
+  /** o Orca deixou de mostrar o item; o último estado visto fica */
+  gone?: boolean;
+}
 export interface OrcaState {
   chats: Record<string, string>; // id de sessão do Orca → nome do bot
   worktrees: { id: string; parent: string | null; path: string; bot: string | null; gone?: boolean }[];
   goneChats?: string[];
+  /** tarefas de todos os bots; ausente = estado antigo ou leitura dos itens que falhou (vale o anterior) */
+  items?: OrcaItem[];
+}
+
+const list = (v: unknown) => (Array.isArray(v) ? v.map(obj) : []);
+
+/** Instante do Orca: milissegundos ou texto ISO; o resto não é instante. */
+function instante(v: unknown): string | null {
+  if (typeof v === "number") return Number.isFinite(v) && Math.abs(v) <= 8.64e15 ? new Date(v).toISOString() : null;
+  return instant(v);
 }
 
 /** O Orca só mostra o presente: o que já foi visto fica, marcado como removido. */
@@ -14,11 +48,21 @@ export function mergeOrca(prev: OrcaState | null, now: OrcaState): OrcaState {
   for (const w of prev?.worktrees ?? []) if (!current.has(key(w))) current.set(key(w), { ...w, gone: true });
   const chats = { ...prev?.chats, ...now.chats };
   const sorted = <T>(entries: [string, T][]) => entries.sort(([a], [b]) => a.localeCompare(b));
+  const items = mergeItems(prev?.items, now.items);
   return {
     chats: Object.fromEntries(sorted(Object.entries(chats))),
     worktrees: sorted([...current]).map(([, w]) => w),
     goneChats: Object.keys(chats).filter((id) => !(id in now.chats)).sort(),
+    ...(items ? { items } : {}),
   };
+}
+
+/** Itens pelo uid: o que o Orca mostra agora vale; o que sumiu fica com `gone`. Sem leitura nova, vale o anterior. */
+function mergeItems(prev: OrcaItem[] | undefined, now: OrcaItem[] | undefined): OrcaItem[] | undefined {
+  if (!now) return prev;
+  const current = new Map(now.map((i) => [i.uid, i]));
+  for (const i of prev ?? []) if (!current.has(i.uid)) current.set(i.uid, { ...i, gone: true });
+  return [...current.values()].sort((a, b) => a.number - b.number);
 }
 
 // os três únicos subcomandos; sem shell, e o nome do bot vai como argumento separado
@@ -37,12 +81,67 @@ function run(bin: string, args: string[]): Promise<Record<string, any>> {
   });
 }
 
+/** Item do Orca; sem uid ou número inteiro não é item. Só os links `kind: "dispatch"` viram despacho. */
+function itemDoOrca(i: Record<string, any>, bot: string): OrcaItem | undefined {
+  const uid = text(i.uid);
+  const numero = i.number;
+  if (!uid || typeof numero !== "number" || !Number.isInteger(numero)) return undefined;
+  return {
+    uid,
+    number: numero,
+    title: text(i.title) ?? "",
+    description: text(i.description) ?? null,
+    status: text(i.status) ?? null,
+    bot,
+    createdAt: instante(i.createdAt),
+    updatedAt: instante(i.updatedAt),
+    dispatches: list(i.links).flatMap((l) => {
+      const ref = text(l.ref);
+      return l.kind === "dispatch" && ref
+        ? [{ ref, latest: text(l.latest) ?? null, title: text(l.title) ?? "", state: text(l.state) ?? null, startedAt: instante(l.startedAt), settledAt: instante(l.settledAt), pr: l.pr ?? null }]
+        : [];
+    }),
+  };
+}
+
+/** Todos os itens de um bot, página a página (`nextCursor`); um cursor repetido encerra em vez de girar. */
+async function itensDoBot(bin: string, bot: string): Promise<OrcaItem[]> {
+  const itens: OrcaItem[] = [];
+  const lidos = new Set<string>();
+  let cursor: string | undefined;
+  for (;;) {
+    const reply = await run(bin, ["bot", "item", "list", "--bot", bot, "--all", "--json", "--limit", "100", ...(cursor ? ["--cursor", cursor] : [])]);
+    for (const i of list(reply.items)) {
+      const item = itemDoOrca(i, bot);
+      if (item) itens.push(item);
+    }
+    const proximo = text(reply.nextCursor);
+    if (!proximo || lidos.has(proximo)) return itens;
+    lidos.add(proximo);
+    cursor = proximo;
+  }
+}
+
+/** Itens de todos os bots; se a leitura de um falha, o estado não traz itens (vale o anterior, nada some). */
+async function itensDosBots(bin: string, bots: string[]): Promise<OrcaItem[] | undefined> {
+  const itens: OrcaItem[] = [];
+  for (const bot of bots) {
+    try {
+      itens.push(...(await itensDoBot(bin, bot)));
+    } catch {
+      return undefined;
+    }
+  }
+  return itens;
+}
+
 export async function readOrca(bin: string): Promise<OrcaState> {
-  const list = (v: unknown) => (Array.isArray(v) ? v.map(obj) : []);
   const chats: OrcaState["chats"] = {};
+  const bots: string[] = [];
   for (const bot of list((await run(bin, ["bot", "list", "--json"])).bots)) {
     const name = text(bot.name);
     if (!name) continue;
+    bots.push(name);
     for (const chat of list((await run(bin, ["bot", "chats", "--bot", name, "--json"])).chats)) if (text(chat.id)) chats[chat.id] = name;
   }
   const worktrees: OrcaState["worktrees"] = [];
@@ -54,5 +153,6 @@ export async function readOrca(bin: string): Promise<OrcaState> {
     worktrees.push({ id, path, bot, parent: text(w.parentWorktreeId) ?? null });
     if (bot) for (const a of list(w.agents)) if (text(a.orcaSessionId)) chats[a.orcaSessionId] ??= bot;
   }
-  return { chats, worktrees };
+  const items = await itensDosBots(bin, bots);
+  return { chats, worktrees, ...(items ? { items } : {}) };
 }
