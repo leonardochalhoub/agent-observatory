@@ -9,7 +9,7 @@ import { mergeOrca, readOrca, type OrcaState } from "./adapters/orca";
 import { obj, sha, type Row, type SourceAdapter } from "./adapters/types";
 import type { Config } from "./config";
 import type { Db } from "./db";
-import { derive } from "./derive";
+import { derive, lerNascimentos } from "./derive";
 import { redact, redactJson, truncate } from "./redact";
 import { runsCodexExec } from "./shell";
 
@@ -551,13 +551,16 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   // a configuração também muda o que é derivado, mesmo sem arquivo novo; só o hash vai ao banco
   const derivedFrom = sha(JSON.stringify(config.billing_override));
   const configMudou = derivedFrom !== getMeta(db, "derived_config");
+  // o registro de nascimento muda o que é derivado sem arquivo de sessão novo: vale o conteúdo lido
+  const nascimentosFrom = sha(JSON.stringify(lerNascimentos(config.nascimentos)));
+  const nascimentosMudou = nascimentosFrom !== getMeta(db, "nascimentos_sha");
   const ultimo = derivados.get(db);
   const every = opts.deriveEvery ?? 0;
   // espera só quando nada novo além de linhas em sessões Claude Code que já existiam: execução nova, Codex, Fábrica ou Orca deriva já
   const soSessoesAntigas = () => maxRunId(db) === ultimo?.maxId && [...changed].every((id) => fonteDe(db, id) === "claude-code");
-  if (ultimo && every > 0 && Date.now() - ultimo.at < every && !orcaChanged && !configMudou && soSessoesAntigas()) {
+  if (ultimo && every > 0 && Date.now() - ultimo.at < every && !orcaChanged && !configMudou && !nascimentosMudou && soSessoesAntigas()) {
     if (changed.size) ultimo.pendente = true;
-  } else if (changed.size || orcaChanged || configMudou || ultimo?.pendente) {
+  } else if (changed.size || orcaChanged || configMudou || nascimentosMudou || ultimo?.pendente) {
     const orca = getMeta(db, "orca");
     const snapshot = () => db.raw.prepare("SELECT id, billing, kind FROM run").all() as any[];
     const before = new Map(snapshot().map((r) => [r.id, `${r.billing} ${r.kind}`]));
@@ -566,6 +569,7 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
       // o que o Orca já mostrou é histórico, mesmo com o Orca desligado depois
       derive(db, config, orca ? (JSON.parse(orca) as OrcaState) : null);
       setMeta(db, "derived_config", derivedFrom);
+      setMeta(db, "nascimentos_sha", nascimentosFrom);
       db.raw.exec("COMMIT");
     } catch (e) {
       db.raw.exec("ROLLBACK");

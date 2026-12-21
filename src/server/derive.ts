@@ -1,4 +1,5 @@
 // Arestas e atributos que dependem de mais de um arquivo: refeitos a partir do banco depois de cada ciclo.
+import { readFileSync } from "node:fs";
 import type { OrcaState } from "./adapters/orca";
 import type { Config } from "./config";
 import { TIPO_JUIZ, tipoDoPedido } from "../lib/papel";
@@ -198,8 +199,9 @@ function ligaExecutor(db: Db, edge: Link, sup: Run, exec: Run, evidence: string,
  * a cada executor, achado pela sessão ou, sem ela, pela única sessão de loop com a pasta. Supervisor sem sessão no
  * banco e corpo que não é JSON são ignorados. Dois supervisores para o mesmo executor: nenhum liga.
  * Devolve os executores que o registro decidiu, ligados ou não: as outras provas não passam por eles.
+ * Executor que o registro de nascimento já decidiu não passa por aqui.
  */
-function deriveRegistro(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>, edge: Link): Set<number> {
+function deriveRegistro(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>, edge: Link, nascidos: Set<number>): Set<number> {
   const claude = (ext: unknown): Run | undefined => {
     const r = typeof ext === "string" ? byExt.get(ext) : undefined;
     return r && r.source === "claude-code" && r.kind !== "subagent" ? r : undefined;
@@ -217,7 +219,7 @@ function deriveRegistro(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>,
     for (const ex of registro.executores) {
       const pasta = typeof ex?.pasta === "string" ? [...byId.values()].filter((r) => isLoopExecutor(r) && r.cwd === ex.pasta) : [];
       const exec = claude(ex?.sessao) ?? (pasta.length === 1 ? pasta[0] : undefined);
-      if (!exec || !isLoopExecutor(exec)) continue;
+      if (!exec || !isLoopExecutor(exec) || nascidos.has(exec.id)) continue;
       const set = supervisors.get(exec.id) ?? new Set<number>();
       supervisors.set(exec.id, set.add(sup.id));
     }
@@ -225,6 +227,87 @@ function deriveRegistro(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>,
   for (const [execId, sups] of supervisors)
     if (sups.size === 1) ligaExecutor(db, edge, byId.get([...sups][0]!)!, byId.get(execId)!, "registro da folha: supervisor_sessao e executores do runs.jsonl", false);
   return new Set(supervisors.keys());
+}
+
+/** Linha do registro global de nascimento que o `cvg` grava ao lançar cada executor. */
+export interface Nascimento {
+  pasta: string;
+  papel: string;
+  pai: string;
+  esforco: string | null;
+}
+
+/** Registro de nascimento (JSON Lines): linha quebrada ou sem `pasta`, `papel` e `pai` é ignorada; arquivo ausente vale vazio. */
+export function lerNascimentos(path: string | null): Nascimento[] {
+  if (!path) return [];
+  let texto: string;
+  try {
+    texto = readFileSync(path, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw e;
+  }
+  return texto.split("\n").flatMap((linha): Nascimento[] => {
+    try {
+      const o = JSON.parse(linha);
+      if (typeof o?.pasta !== "string" || typeof o.papel !== "string" || typeof o.pai !== "string") return [];
+      return [{ pasta: o.pasta, papel: o.papel, pai: o.pai, esforco: typeof o.esforco === "string" ? o.esforco : null }];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** Pai que o `cvg` grava quando não sabe quem lançou o executor. */
+const PAI_DESCONHECIDO = "pai desconhecido";
+
+/**
+ * Registro de nascimento, primeira prova de ligação: o executor `cvg-wt-*` cuja pasta é a de uma linha de papel `executor`
+ * liga ao supervisor Claude que é o `pai` dessa linha, com aresta não inferida. Pais diferentes para a mesma pasta, pai
+ * desconhecido ou sessão inexistente não ligam, e o motivo vai para `soltos`. Esforço único da pasta preenche as chamadas
+ * do executor que o transcript não trouxe. Devolve os executores que o registro decidiu, ligados ou não, e os motivos
+ * dos que ficaram soltos. Nenhum texto do registro vai para a evidência.
+ */
+function deriveNascimentos(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>, edge: Link, linhas: Nascimento[]) {
+  const pais = new Map<string, Set<string>>();
+  const esforcos = new Map<string, Set<string>>();
+  for (const l of linhas) {
+    if (l.papel !== "executor") continue;
+    pais.set(l.pasta, (pais.get(l.pasta) ?? new Set<string>()).add(l.pai));
+    if (l.esforco) esforcos.set(l.pasta, (esforcos.get(l.pasta) ?? new Set<string>()).add(l.esforco));
+  }
+  const fillEffort = db.raw.prepare("UPDATE usage SET effort = ? WHERE run_id = ? AND effort IS NULL");
+  const claimed = new Set<number>();
+  const motivos = new Map<number, string>();
+  for (const run of byId.values()) {
+    const pasta = run.cwd?.match(/^(.*\/cvg-wt-[^/]+)/)?.[1];
+    const ps = pasta && isLoopExecutor(run) ? pais.get(pasta) : undefined;
+    if (!pasta || !ps) continue;
+    claimed.add(run.id);
+    const es = esforcos.get(pasta);
+    if (es?.size === 1) fillEffort.run([...es][0]!, run.id);
+    if (ps.size > 1) {
+      motivos.set(run.id, "dois candidatos");
+      continue;
+    }
+    const sup = byExt.get([...ps][0]!);
+    if (!sup || sup.source !== "claude-code" || sup.kind === "subagent") {
+      motivos.set(run.id, PAI_DESCONHECIDO);
+      continue;
+    }
+    edge(sup, run, "spawn", "nascimento", "registro de nascimento: a linha de papel executor desta pasta nomeia este supervisor");
+  }
+  return { claimed, motivos };
+}
+
+/** Executor `cvg-wt-*` sem aresta de criação: o motivo do registro de nascimento, ou o de quem nasceu sem linha. */
+function soltosDe(byId: Map<number, Run>, ligados: Set<number>, motivos: Map<number, string>): Record<number, string> {
+  const soltos: Record<number, string> = {};
+  for (const run of byId.values()) {
+    if (!isLoopExecutor(run) || ligados.has(run.id)) continue;
+    soltos[run.id] = motivos.get(run.id) ?? "lançado por script, antes do registro de nascimento";
+  }
+  return soltos;
 }
 
 /** Folha → repositório dela, pela linha do runs.jsonl (só essa linha traz `ended_at`). Folha em dois repositórios não tem um só. */
@@ -437,11 +520,14 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   }
 
   db.raw.exec("UPDATE run SET kind = 'main', role = NULL WHERE kind = 'bot'");
+  // o registro de nascimento é a primeira prova de ligação: o executor que ele decidiu não passa pelas outras
+  const nascimento = deriveNascimentos(db, byId, byExt, edge, lerNascimentos(config.nascimentos));
   // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
   const dispatched = deriveDispatch(db, byId, edge);
   deriveJudges(db, byId, edge);
   // o registro da folha antes das provas: o executor que ele decidiu não passa por elas
-  const claimed = deriveRegistro(db, byId, byExt, edge);
+  const claimed = deriveRegistro(db, byId, byExt, edge, nascimento.claimed);
+  for (const id of nascimento.claimed) claimed.add(id);
   deriveExecutors(db, byId, edge, claimed);
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
   const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
@@ -455,6 +541,10 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
       if (r.source === "claude-code" && r.kind !== "subagent" && r.task_id === child.task_id && r.started_at && r.ended_at && r.started_at <= child.started_at && child.started_at <= r.ended_at)
         edge(r, child, "participated", "tarefa", `mesma tarefa ${child.task_id} no branch ou cwd, dentro do horário; criação não provada`, true);
   }
+
+  // o que sobrou sem aresta de criação, com o motivo: a árvore mostra quem não liga e por quê
+  const ligados = new Set(q("SELECT DISTINCT to_id FROM edge WHERE kind = 'spawn'").map((e) => Number(e.to_id)));
+  db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('soltos', ?)").run(JSON.stringify(soltosDe(byId, ligados, nascimento.motivos)));
 
   // modo de cobrança: override por projeto, senão o observado; subagente herda o da sessão
   db.raw.exec("UPDATE run SET billing = coalesce(observed_billing, 'unknown')");
