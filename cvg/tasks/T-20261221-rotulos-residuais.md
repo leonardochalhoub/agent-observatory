@@ -34,9 +34,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T12:41:39Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T12:49:16Z
 evidence_refs: []
 
 
@@ -44,6 +44,10 @@ tests:
   paths:
     - tests/unit/rotulos-residuais.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:eda924da1dfa313a7963bd51be6141be9b77333cb02bf68155de3f69a90d8a67
+accepted_tier: 1
+accepted_attempt_id: d664e5c9-a1e0-472c-b7d8-bffdbf2826ff
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:eda924da1dfa313a7963bd51be6141be9b77333cb02bf68155de3f69a90d8a67
+acceptance_record_digest: sha256:c8775b7fabfa474e7573a9f26e527ef380d7ccb6f89e63642f607be377ff5cf4
 ---
 
 Papel: worker Eva | agentspec:python:python-developer; leia a definição dela e atue como tal.
