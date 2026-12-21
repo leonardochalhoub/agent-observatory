@@ -87,6 +87,25 @@ export function execucoesDaTarefa(db: Db, numero: number): number[] {
   return tarefasDoOrca(db).find((t) => t.numero === numero)?.execucoes ?? [];
 }
 
+export type DespachoArquitetura = Despacho & { supervisor: number | null; parado: boolean; total: Metric; ultimoEvento: string | null };
+export interface Arquitetura {
+  tarefa: TarefaComTotais;
+  despachos: DespachoArquitetura[];
+}
+
+/** Um bloco por despacho (ordem de início) e o total da tarefa; número desconhecido, `null`. */
+export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
+  const base = tarefasDoOrca(db).find((t) => t.numero === numero);
+  if (!base) return null;
+  const despachos = base.despachos.map((d): DespachoArquitetura => {
+    const total = metricOfRuns(db, d.execucoes);
+    // a 1ª execução do alcance é o próprio supervisor; sem sessão o alcance é vazio e não há supervisor
+    return { ...d, supervisor: d.execucoes[0] ?? null, parado: d.estado === "stopped", total, ultimoEvento: total.endedAt };
+  });
+  // a mesma soma de `tarefasComTotais`: cada sessão uma vez, mesmo que dois despachos a alcancem
+  return { tarefa: { ...base, total: metricOfRuns(db, base.execucoes) }, despachos };
+}
+
 /** Instantes ISO em ordem crescente; sem instante vai para o fim. */
 function ordem(a: string | null, b: string | null): number {
   if (a === b) return 0;
