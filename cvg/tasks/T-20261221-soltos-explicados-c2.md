@@ -41,6 +41,13 @@ tests:
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T09:46:51Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:37df4b186c5a4ae2a6ac573c105ea1ba6b02b5751130725e458484e4e974207c
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T09:54:29Z
+accepted_tier: 1
+accepted_attempt_id: 22b1a5a6-2b2d-4e58-9d2e-008c5dd5cc6b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:37df4b186c5a4ae2a6ac573c105ea1ba6b02b5751130725e458484e4e974207c
+acceptance_record_digest: sha256:5f6170a441ff56ced6ca755c33fa2ac792478b7dbc09cf7c90136e715aa4df0e
 ---
 
 Papel: worker Eva | agentspec:python:python-developer; leia a definição dele e atue como tal.
