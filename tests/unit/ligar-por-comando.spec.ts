@@ -31,7 +31,7 @@ test("executor liga ao supervisor cuja chamada lançou o loop da mesma folha; d�
   const dir = tmp();
   const sessions = new Map<string, any[]>();
   const add = (name: string, rows: any[]) => sessions.set(name, [...(sessions.get(name) ?? []), ...rows]);
-  const NOMES = ["unico", "dois", "fora", "outra", "ciclo", "eco", "vencef8a", "direto", "variavel", "solto"];
+  const NOMES = ["unico", "dois", "fora", "outra", "ciclo", "eco", "vencef8a", "direto", "variavel", "fundo", "longe", "solto"];
   const off = (n: string) => NOMES.indexOf(n) * 1000;
   const folhaDe = (n: string) => FOLHA(n);
   for (const n of NOMES) add(n, executor(n, folhaDe(n), off(n)));
@@ -51,6 +51,9 @@ test("executor liga ao supervisor cuja chamada lançou o loop da mesma folha; d�
   add("supX", [...supervisor("supX", off("direto"), off("direto") + 500), ...bash("supX", "x1", off("direto") + 50, off("direto") + 300, `cvg loop --issue cvg/tasks/${folhaDe("direto")}.md --agent claude`)]);
   // o id da folha vem numa variável do mesmo comando (`S=cvg/tasks/<id>.md; … cvg loop --issue "$S"`): também lança
   add("supY", [...supervisor("supY", off("variavel"), off("variavel") + 500), ...bash("supY", "y1", off("variavel") + 50, off("variavel") + 300, `S=cvg/tasks/${folhaDe("variavel")}.md; python ~/fabrica/bin/folha.py fundo loop -- cvg loop --issue "$S" --agent claude`)]);
+  // loop em segundo plano: a chamada devolve em 2 s e o executor nasce depois (dentro de 30 min da chamada); passados os 30 min não liga
+  add("supG", [...supervisor("supG", off("fundo"), off("fundo") + 500), ...bash("supG", "g1", off("fundo") + 50, off("fundo") + 52, `nohup cvg loop --issue cvg/tasks/${folhaDe("fundo")}.md --agent claude > log 2>&1 &`)]);
+  add("supL", [...supervisor("supL", off("longe"), off("longe") + 500), ...bash("supL", "l1", off("longe") + 100 - 1900, off("longe") + 100 - 1898, `nohup cvg loop --issue cvg/tasks/${folhaDe("longe")}.md --agent claude > log 2>&1 &`)]);
   // o comando vem antes das provas da F8a: a pasta do executor no resultado de OUTRA sessão não desvia a ligação
   add("supV", [...supervisor("supV", off("vencef8a"), off("vencef8a") + 500), ...bash("supV", "v1", off("vencef8a") + 50, off("vencef8a") + 300, fundo(folhaDe("vencef8a")))]);
   add("supW", [...supervisor("supW", off("vencef8a"), off("vencef8a") + 500), ...bash("supW", "w1", off("vencef8a") + 50, off("vencef8a") + 300, "ls", `path=${wt("vencef8a")}/a`)]);
@@ -61,7 +64,7 @@ test("executor liga ao supervisor cuja chamada lançou o loop da mesma folha; d�
   derive(db, loadConfig(path), null); // reler não duplica
   const id = (ext: string) => (db.raw.prepare("SELECT id FROM run WHERE external_id = ?").get(ext) as any).id as number;
   const into = (ext: string) => (db.raw.prepare("SELECT from_id, kind, origin, inferred, evidence FROM edge WHERE to_id = ? AND origin = 'loop'").all(id(ext)) as any[]);
-  const CASES: Record<string, string | undefined> = { unico: "supU", dois: undefined, fora: undefined, outra: undefined, ciclo: undefined, eco: undefined, direto: "supX", variavel: "supY", vencef8a: "supV", solto: undefined };
+  const CASES: Record<string, string | undefined> = { unico: "supU", dois: undefined, fora: undefined, outra: undefined, ciclo: undefined, eco: undefined, direto: "supX", variavel: "supY", fundo: "supG", longe: undefined, vencef8a: "supV", solto: undefined };
   for (const [name, esperado] of Object.entries(CASES)) {
     const edges = into(name);
     expect([name, edges.map((e) => [e.from_id, e.kind, !!e.inferred])]).toEqual([name, esperado ? [[id(esperado), "spawn", false]] : []]);
