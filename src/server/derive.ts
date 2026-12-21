@@ -3,6 +3,7 @@ import type { OrcaState } from "./adapters/orca";
 import type { Config } from "./config";
 import { TIPO_JUIZ, tipoDoPedido } from "../lib/papel";
 import type { Db } from "./db";
+import { repoOf } from "./label";
 import { deriveAgentes } from "./papel";
 import { redact } from "./redact";
 import { startedDuring } from "./shell";
@@ -174,21 +175,104 @@ function proveByLoop(judge: Run, verdict: string, results: Result[], byId: Map<n
   }
 }
 
+/** Executor do `cvg loop`: sessão Claude na `cvg-wt-*`, nem subagente. */
+const isLoopExecutor = (r: Run) => r.source === "claude-code" && r.kind !== "subagent" && /\/cvg-wt-[^/]+/.test(r.cwd ?? "");
+
 /**
- * Executor do `cvg loop` (sessão em `cvg-wt-*`, nem juiz nem subagente) liga ao supervisor que o rodou, pelas mesmas
- * regras do juiz (`proveByLoop`) e com aresta de origem `loop`. Sem prova, segue solto. Nenhum comando é lido.
+ * Liga o executor do loop ao supervisor: aresta `loop`, e o `project` do executor passa a ser o repositório do
+ * supervisor (`repoOf` mostra isso no lugar de "cópia temporária"). Quem não liga segue com o projeto da pasta.
  */
-function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link) {
+function ligaExecutor(db: Db, edge: Link, sup: Run, exec: Run, evidence: string, inferred: boolean) {
+  edge(sup, exec, "spawn", "loop", evidence, inferred);
+  db.raw.prepare("UPDATE run SET project = ? WHERE id = ?").run(repoOf(sup.cwd, sup.project), exec.id);
+}
+
+/**
+ * Registro da folha (evento `registro`, do `supervisor_sessao` e `executores` do runs.jsonl): o supervisor Claude liga
+ * a cada executor, achado pela sessão ou, sem ela, pela única sessão de loop com a pasta. Supervisor sem sessão no
+ * banco e corpo que não é JSON são ignorados. Dois supervisores para o mesmo executor: nenhum liga.
+ * Devolve os executores que o registro decidiu, ligados ou não: as outras provas não passam por eles.
+ */
+function deriveRegistro(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>, edge: Link): Set<number> {
+  const claude = (ext: unknown): Run | undefined => {
+    const r = typeof ext === "string" ? byExt.get(ext) : undefined;
+    return r && r.source === "claude-code" && r.kind !== "subagent" ? r : undefined;
+  };
+  const supervisors = new Map<number, Set<number>>();
+  for (const e of db.raw.prepare("SELECT body FROM event WHERE type = 'registro'").all() as any[]) {
+    let registro: any;
+    try {
+      registro = JSON.parse(String(e.body));
+    } catch {
+      continue; // corpo que não é JSON não liga nada
+    }
+    const sup = claude(registro?.supervisor_sessao?.claude);
+    if (!sup || !Array.isArray(registro.executores)) continue;
+    for (const ex of registro.executores) {
+      const pasta = typeof ex?.pasta === "string" ? [...byId.values()].filter((r) => isLoopExecutor(r) && r.cwd === ex.pasta) : [];
+      const exec = claude(ex?.sessao) ?? (pasta.length === 1 ? pasta[0] : undefined);
+      if (!exec || !isLoopExecutor(exec)) continue;
+      const set = supervisors.get(exec.id) ?? new Set<number>();
+      supervisors.set(exec.id, set.add(sup.id));
+    }
+  }
+  for (const [execId, sups] of supervisors)
+    if (sups.size === 1) ligaExecutor(db, edge, byId.get([...sups][0]!)!, byId.get(execId)!, "registro da folha: supervisor_sessao e executores do runs.jsonl", false);
+  return new Set(supervisors.keys());
+}
+
+/** Folha → repositório dela, pela linha do runs.jsonl (só essa linha traz `ended_at`). Folha em dois repositórios não tem um só. */
+function folhasDaFabrica(byId: Map<number, Run>): Map<string, Run> {
+  const repos = new Map<string, Map<string, Run>>();
+  for (const r of byId.values()) {
+    if (r.source !== "fabrica" || r.role !== "supervisor" || !r.ended_at || !r.task_id || !r.cwd) continue;
+    repos.set(r.task_id, (repos.get(r.task_id) ?? new Map<string, Run>()).set(r.cwd, r));
+  }
+  return new Map([...repos].filter(([, m]) => m.size === 1).map(([folha, m]): [string, Run] => [folha, [...m.values()][0]!]));
+}
+
+/**
+ * Prova da folha: o task_id do executor, sem o número e sem `-cN`/`-d`, é de uma linha da Fábrica. Liga ao único
+ * supervisor Claude, fora de `cvg-wt-*`, na pasta desse repositório (ou no workspace do Orca com o nome dele) cuja
+ * janela cobre a do executor. Dois candidatos ou nenhum não ligam. Inferida: nenhuma chamada é provada.
+ */
+function proveByFolha(run: Run, folhas: Map<string, Run>, byId: Map<number, Run>): { from: number; evidence: string; inferred: boolean } | undefined {
+  const { started_at: from, ended_at: to } = run;
+  const folha = run.task_id?.replace(/-\d+$/, "").replace(/-(c\d+|d)$/, "");
+  const linha = folha ? folhas.get(folha) : undefined;
+  if (!folha || !linha?.cwd || !from || !to) return;
+  const repo = linha.cwd;
+  const workspace = new RegExp(`/orca/workspaces/${literal(linha.project)}/`);
+  const found = [...byId.values()].filter(
+    (s) =>
+      s.id !== run.id && s.source === "claude-code" && s.kind !== "subagent" && !!s.cwd && !/\/cvg-(wt|judge)-/.test(s.cwd)
+      && (s.cwd === repo || s.cwd.startsWith(repo + "/") || workspace.test(s.cwd))
+      && !!s.started_at && !!s.ended_at && s.started_at <= from && to <= s.ended_at,
+  );
+  if (found.length !== 1) return;
+  return { from: found[0]!.id, evidence: `folha ${folha} do runs.jsonl: único supervisor Claude no repositório cuja janela cobre o executor; criação não provada`, inferred: true };
+}
+
+/**
+ * Executor do `cvg loop` (sessão em `cvg-wt-*`, nem juiz nem subagente) liga ao supervisor que o rodou, pela prova
+ * da F8a (`proveExecutor`) e pela da folha (`proveByFolha`) juntas: supervisores diferentes não ligam. Os executores
+ * que o registro já decidiu (`claimed`) não passam aqui. Sem prova, segue solto. Nenhum comando é lido.
+ */
+function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Set<number>) {
   const rename = db.raw.prepare("UPDATE run SET name = ? WHERE id = ?");
   const results: Result[] = (db.raw.prepare(EXECUTOR_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
+  const folhas = folhasDaFabrica(byId);
   for (const run of byId.values()) {
-    if (isJudge(run) || run.kind === "subagent") continue;
+    if (isJudge(run) || run.kind === "subagent" || claimed.has(run.id)) continue;
     // a última `cvg-wt-*` do caminho: worktree aninhada é a do executor
     const [, path, dir] = run.cwd?.match(/^(.*\/(cvg-wt-[^/]+))/) ?? [];
     if (!path || !dir) continue;
-    const proof = proveExecutor(run, path, dir, results, byId);
+    const pela = proveExecutor(run, path, dir, results, byId);
+    const pelaFolha = proveByFolha(run, folhas, byId);
+    // as duas provas valem juntas: supervisores diferentes não ligam; se coincidem (ou uma só existe), liga com a da F8a
+    const proof = pela && pelaFolha && pela.from !== pelaFolha.from ? undefined : (pela ?? pelaFolha);
     if (!proof) continue;
-    edge(byId.get(proof.from)!, run, "spawn", "loop", proof.evidence, proof.inferred);
+    ligaExecutor(db, edge, byId.get(proof.from)!, run, proof.evidence, proof.inferred);
     // `T-AAAAMMDD-fol-c2-1235` → folha `fol`, ciclo `c2`; sem sufixo de ciclo é `c1`; sem task_id não há folha para nomear
     const [, folha, ciclo] = run.task_id?.replace(/-\d+$/, "").match(/^T-\d{8}-(.+?)(?:-(c\d+|d))?$/) ?? [];
     if (folha) rename.run(`executor ${folha} · ${ciclo ?? "c1"}`, run.id);
@@ -230,6 +314,8 @@ interface Run {
   source: string;
   kind: string;
   cwd: string | null;
+  project: string;
+  role: string | null;
   task_id: string | null;
   parent_ext: string | null;
   tool_use_id: string | null;
@@ -297,7 +383,9 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
   const dispatched = deriveDispatch(db, byId, edge);
   deriveJudges(db, byId, edge);
-  deriveExecutors(db, byId, edge);
+  // o registro da folha antes das provas: o executor que ele decidiu não passa por elas
+  const claimed = deriveRegistro(db, byId, byExt, edge);
+  deriveExecutors(db, byId, edge, claimed);
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
   const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_proven', ?)").run(JSON.stringify(proven));

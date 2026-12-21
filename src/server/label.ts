@@ -38,7 +38,8 @@ export function repoOf(cwd: string | null, project: string): string {
     if (workspace) return workspace[1]!;
     const bot = /\/\.orca\/bots\/([^/]+)/.exec(cwd);
     if (bot) return `bot ${bot[1]}`;
-    if (/\/cvg-(wt|judge)-/.test(cwd)) return "cópia temporária";
+    // executor do loop ligado ao supervisor leva o repositório dele como projeto (derive); solto, a pasta temporária
+    if (/\/cvg-(wt|judge)-/.test(cwd)) return project && !/cvg-(wt|judge)-/.test(project) ? project : "cópia temporária";
   }
   return cwd?.split("/").filter(Boolean).pop() || project || "não registrado";
 }
