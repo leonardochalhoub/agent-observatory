@@ -1,4 +1,4 @@
-import { expect, node, test, abrirGrupo } from "./app";
+import { expect, node, test, abrirGrupo, recolher } from "./app";
 
 test("cada agente aparece uma vez: o grupo de 6 lista os 6 no painel, sem nó solto", async ({ page, start }) => {
   const app = await start();
@@ -6,6 +6,7 @@ test("cada agente aparece uma vez: o grupo de 6 lista os 6 no painel, sem nó so
   const tree = await app.json(`/api/runs/${id}/tree`);
   expect(tree.nodes).toHaveLength(7);
   await page.goto(app.url(`/?run=${id}`));
+  await recolher(page); // F9a: o contêiner dos workers abre aberto; o grupo é o estado recolhido
   await expect(page.getByTestId("node")).toHaveCount(1);
   await expect(page.getByTestId("node-group")).toHaveCount(1);
   await abrirGrupo(page);
@@ -15,7 +16,7 @@ test("cada agente aparece uma vez: o grupo de 6 lista os 6 no painel, sem nó so
 
 test("o total não repete o cartão do supervisor, com qualquer número de workers", async ({ page, start }) => {
   const app = await start();
-  for (const [name, nodes] of [["solo-main", 1], ["codex-caller", 2], ["sup-main", 3], ["six-main", 1]] as const) {
+  for (const [name, nodes] of [["solo-main", 1], ["codex-caller", 2], ["sup-main", 3], ["six-main", 7]] as const) {
     await page.goto(app.url(`/?run=${app.runId(name)}`));
     await expect(page.getByTestId("node"), name).toHaveCount(nodes);
     await expect(page.getByTestId("graph-total"), name).toHaveCount(0);

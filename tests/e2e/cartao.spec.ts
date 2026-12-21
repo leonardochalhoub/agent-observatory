@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { edges, expect, expectColumn, expectTokens, exact, dateTime, metric, expectUsd, expected, field, inspect, node, openCard, abrirDoGrupo, painted, usd, openRun, S, SUB, test } from "./app";
+import { edges, expect, expectColumn, expectTokens, exact, dateTime, metric, expectUsd, expected, field, inspect, node, openCard, abrirDoGrupo, painted, usd, openRun, recolher, S, SUB, test } from "./app";
 
 const FIELDS = ["usd", "input", "output", "cache_write", "cache_read", "total", "inicio", "fim", "duracao"];
 
@@ -161,6 +161,7 @@ test("E-CARD-3 sem contagem é sem dado ou parcial, nó sem execução ainda nã
 
   // mais de 4 irmãos abrem agrupados: a lista do grupo abre o cartão de cada agente
   await openRun(page, app, "six-main");
+  await recolher(page); // F9a: o contêiner dos workers abre aberto; este teste usa a lista do grupo recolhido
   for (let i = 1; i <= 6; i++) {
     await abrirDoGrupo(page, `agent-six-${i}`);
     card = page.getByTestId("agent-card");

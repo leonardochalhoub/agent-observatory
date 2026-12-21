@@ -1,6 +1,6 @@
 // F5c grupo-lista: o grupo não expande no grafo; clique, Enter ou toque abre a lista no painel de detalhe.
 import type { Page } from "@playwright/test";
-import { expect, node, test } from "./app";
+import { expect, node, recolher, test } from "./app";
 
 // árvore sintética: `juizes` juízes (os dois primeiros REFUTED, o resto UPHELD) e `workers` workers, 1 US$ cada
 const mock = (page: Page, juizes: number, workers: number) =>
@@ -26,6 +26,7 @@ async function abrir(page: Page, app: any, juizes: number, workers: number, w = 
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   if (w < 900) await page.getByRole("button", { name: "Abrir o grafo", exact: true }).click();
   await expect(node(page, "tree-main")).toBeVisible();
+  await recolher(page); // F9a: o contêiner dos workers abre aberto; estes testes medem o grupo recolhido
 }
 const grupo = (page: Page, texto: RegExp) => page.getByTestId("node-group").filter({ hasText: texto });
 const linhas = (page: Page) => page.getByTestId("grupo-linha");

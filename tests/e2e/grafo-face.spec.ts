@@ -1,6 +1,6 @@
 // F4c face-enxuta: face com título, papel, modelo·esforço, estado e custo; mais de 4 irmãos do mesmo papel viram grupo; texto >= 12 px na abertura.
 import type { Page } from "@playwright/test";
-import { expect, node, test, type App } from "./app";
+import { expect, node, recolher, test, type App } from "./app";
 
 const LONGO = "Revisão de um texto comprido sem atalho ".repeat(3);
 const mock = (page: Page, juizes: number, workers: number) =>
@@ -26,6 +26,7 @@ async function abrir(page: Page, app: App, juizes: number, workers: number) {
   await mock(page, juizes, workers);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   await expect(node(page, "tree-main")).toBeVisible();
+  await recolher(page); // F9a: o contêiner dos workers abre aberto; estes testes medem o grupo recolhido
 }
 const grupo = (page: Page, texto: RegExp) => page.getByTestId("node-group").filter({ hasText: texto });
 const caixa = async (l: ReturnType<Page["getByTestId"]>) => (await l.boundingBox())!;
