@@ -19,6 +19,8 @@ const READY_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.body FROM event tr
   WHERE tr.type = 'tool_result' AND tr.body LIKE '%state=ready%'`;
 /** Quanto a chamada pode começar antes de o worker nascer. */
 const WINDOW_MS = 60_000;
+/** Até quando a chamada do `cvg loop` pode ligar um executor: 30 min depois de chamada (o `nohup … &` devolve em segundos). */
+const LOOP_WINDOW_MS = 30 * 60_000;
 
 const PREAMBLE = /^(You are working inside Orca|Please carry out this task from my Orca coordinator)/;
 
@@ -260,10 +262,11 @@ function proveByFolha(run: Run, folhas: Map<string, Run>, byId: Map<number, Run>
 /**
  * Prova pelo comando: a chamada Bash de um supervisor cujo comando contém `cvg loop` e o id da folha como palavra inteira
  * em qualquer lugar (`--issue <caminho>/T-AAAAMMDD-<folha>.md`, `S=…; … --issue "$S"`, `folha.py fundo … -- cvg loop …`),
- * com o início do executor entre o instante da chamada e o do resultado (sem resultado, a chamada segue em curso).
- * Só o id da folha é lido; o comando não vai para a evidência. Id de outra folha ou de outro ciclo (`-c2`) não casa.
- * Devolve os supervisores que cobrem o executor. Simplificação: o `fundo` roda em primeiro plano; chamada em segundo
- * plano devolve na hora, antes de o executor nascer, e não é provada aqui (upgrade: ler o início do processo em background).
+ * com o início do executor entre o instante da chamada e o fim da janela: o maior entre o do resultado e 30 min depois
+ * da chamada (sem resultado, a chamada segue em curso). Chamada em segundo plano (`nohup … &`) devolve em segundos e o
+ * executor nasce depois, dentro dessa janela. Só o id da folha é lido; o comando não vai para a evidência. Id de outra
+ * folha ou de outro ciclo (`-c2`) não casa. Devolve os supervisores que cobrem o executor.
+ * Simplificação: 30 min fixos (upgrade: ler o fim do processo em segundo plano).
  */
 function proveByComando(run: Run, path: string, calls: LoopCall[], byId: Map<number, Run>): { from: number[]; evidence: string } | undefined {
   const folha = run.task_id?.replace(/-\d+$/, "");
@@ -274,7 +277,7 @@ function proveByComando(run: Run, path: string, calls: LoopCall[], byId: Map<num
   for (const c of calls) {
     // NaN (sem instante) não passa nas comparações: a chamada sem `ts` não liga
     const called = c.called ? Date.parse(c.called) : NaN;
-    const returned = c.returned ? Date.parse(c.returned) : Infinity;
+    const returned = c.returned ? Math.max(Date.parse(c.returned), called + LOOP_WINDOW_MS) : Infinity;
     if (!(called <= start && start <= returned)) continue;
     if (`${byId.get(c.run_id)?.cwd ?? ""}/`.startsWith(`${path}/`)) continue; // o próprio executor não é supervisor
     const command = commandOf(c.body);
