@@ -31,16 +31,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T06:53:15Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T06:57:53Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/fabrica-absorvido.spec.ts
-acceptance_record_digest: sha256:c89a77725dab6aa5651c08589b12a5d780dfc2a7f73435d11a6320cd60bd108b
+acceptance_record_digest: sha256:9bec64e3eb160aadef80d80a4e006e4980bf721325fc92fbe28fbbf6b051a162
 signed_off_sig: hmac-sha256-v3:705d1b9b:c41eee9142f936fec7f369fc694c718e6ac4cbf8a6eeeed0d16e1bbbcca6f642
+accepted_tier: 1
+accepted_attempt_id: 651495b9-77dc-4982-9d9c-ffd096915ef0
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c41eee9142f936fec7f369fc694c718e6ac4cbf8a6eeeed0d16e1bbbcca6f642
 ---
 
 Papel: worker Nina | agentspec:python:python-developer; leia a definição dele e atue como tal.
