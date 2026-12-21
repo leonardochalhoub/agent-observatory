@@ -1,5 +1,6 @@
 // Arestas e atributos que dependem de mais de um arquivo: refeitos a partir do banco depois de cada ciclo.
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { OrcaState } from "./adapters/orca";
 import type { Config } from "./config";
 import { TIPO_JUIZ, tipoDoPedido } from "../lib/papel";
@@ -235,6 +236,7 @@ export interface Nascimento {
   papel: string;
   pai: string;
   esforco: string | null;
+  especialista: string | null;
 }
 
 /** Registro de nascimento (JSON Lines): linha quebrada ou sem `pasta`, `papel` e `pai` é ignorada; arquivo ausente vale vazio. */
@@ -251,11 +253,71 @@ export function lerNascimentos(path: string | null): Nascimento[] {
     try {
       const o = JSON.parse(linha);
       if (typeof o?.pasta !== "string" || typeof o.papel !== "string" || typeof o.pai !== "string") return [];
-      return [{ pasta: o.pasta, papel: o.papel, pai: o.pai, esforco: typeof o.esforco === "string" ? o.esforco : null }];
+      return [{ pasta: o.pasta, papel: o.papel, pai: o.pai, esforco: typeof o.esforco === "string" ? o.esforco : null, especialista: typeof o.especialista === "string" ? o.especialista : null }];
     } catch {
       return [];
     }
   });
+}
+
+/** `executores` de uma linha do factory/runs.jsonl: a pasta, a sessão (id da execução, ou null) e o especialista que ela declara. */
+interface ExecutorDeclarado {
+  pasta: string;
+  sessao: string | null;
+  especialista: string;
+}
+
+/** Lê o `executores` de cada `factory/runs.jsonl` dos repositórios: linha quebrada ou sem executor com especialista não vale; arquivo ausente vale vazio. */
+function lerExecutores(repos: string[]): ExecutorDeclarado[] {
+  return repos.flatMap((repo) => {
+    let texto: string;
+    try {
+      texto = readFileSync(join(repo, "factory", "runs.jsonl"), "utf8");
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw e;
+    }
+    return texto.split("\n").flatMap((linha): ExecutorDeclarado[] => {
+      try {
+        const executores = JSON.parse(linha)?.executores;
+        if (!Array.isArray(executores)) return [];
+        return executores.flatMap((ex): ExecutorDeclarado[] =>
+          typeof ex?.pasta === "string" && typeof ex.especialista === "string" && ex.especialista.trim() !== ""
+            ? [{ pasta: ex.pasta, sessao: typeof ex.sessao === "string" ? ex.sessao : null, especialista: ex.especialista }]
+            : []);
+      } catch {
+        return [];
+      }
+    });
+  });
+}
+
+/**
+ * Especialista que o registro declara para cada execução (fonte 5), só para executor `cvg-wt-*`: a linha de papel
+ * `executor` do nascimento, pela pasta; e o `executores` do runs.jsonl, pela sessão ou, sem ela, pela pasta única de
+ * executor. Dois valores diferentes para a mesma execução não escolhem: ela fica sem especialista.
+ */
+function especialistasRegistrados(byId: Map<number, Run>, nascimentos: Nascimento[], executores: ExecutorDeclarado[]): Map<number, string> {
+  const execucoes = [...byId.values()].filter(isLoopExecutor);
+  const pastaDe = (cwd: string | null | undefined) => cwd?.match(/^(.*\/cvg-wt-[^/]+)/)?.[1];
+  const valores = new Map<number, Set<string>>();
+  const declara = (run: Run, especialista: string) => valores.set(run.id, (valores.get(run.id) ?? new Set<string>()).add(especialista));
+  const nascidos = new Map<string, Set<string>>();
+  for (const l of nascimentos) {
+    if (l.papel !== "executor" || l.especialista === null || l.especialista.trim() === "") continue;
+    nascidos.set(l.pasta, (nascidos.get(l.pasta) ?? new Set<string>()).add(l.especialista));
+  }
+  for (const run of execucoes) {
+    const pasta = pastaDe(run.cwd);
+    if (pasta) for (const v of nascidos.get(pasta) ?? []) declara(run, v);
+  }
+  for (const ex of executores) {
+    const alvos = ex.sessao !== null
+      ? execucoes.filter((r) => r.external_id === ex.sessao)
+      : execucoes.filter((r) => pastaDe(r.cwd) === ex.pasta);
+    if (alvos.length === 1) declara(alvos[0]!, ex.especialista);
+  }
+  return new Map([...valores].filter(([, vs]) => vs.size === 1).map(([id, vs]): [number, string] => [id, [...vs][0]!]));
 }
 
 /** Pai que o `cvg` grava quando não sabe quem lançou o executor. */
@@ -521,7 +583,8 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
 
   db.raw.exec("UPDATE run SET kind = 'main', role = NULL WHERE kind = 'bot'");
   // o registro de nascimento é a primeira prova de ligação: o executor que ele decidiu não passa pelas outras
-  const nascimento = deriveNascimentos(db, byId, byExt, edge, lerNascimentos(config.nascimentos));
+  const linhasNascimento = lerNascimentos(config.nascimentos);
+  const nascimento = deriveNascimentos(db, byId, byExt, edge, linhasNascimento);
   // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
   const dispatched = deriveDispatch(db, byId, edge);
   deriveJudges(db, byId, edge);
@@ -552,8 +615,8 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
     WHERE kind = 'subagent' AND observed_billing IS NULL`);
   const override = db.raw.prepare("UPDATE run SET billing = ? WHERE project = ?");
   for (const [project, mode] of Object.entries(config.billing_override)) override.run(mode, redact(project)); // o projeto no banco é o redigido
-  // depois de papel de Orca e de juiz: eles são fontes do papel
-  deriveAgentes(db);
+  // depois de papel de Orca e de juiz: eles são fontes do papel; o especialista do registro entra como fonte 5
+  deriveAgentes(db, especialistasRegistrados(byId, linhasNascimento, lerExecutores(config.factory_repos)));
 }
 
 type Link = (from: Run, to: Run, kind: "spawn" | "handoff" | "participated", origin: string, evidence: string, inferred?: boolean, gone?: boolean) => void;
