@@ -32,9 +32,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T13:05:47Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T13:07:46Z
 evidence_refs: []
 
 
@@ -42,6 +42,10 @@ tests:
   paths:
     - tests/unit/nascimentos-til.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:d2807b923853e9c3c26925ecc3a86638e8a6fa60abdeab81c30a7ffec3fe7890
+accepted_tier: 1
+accepted_attempt_id: dc13906c-65ec-4adf-88f6-acffb7444035
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d2807b923853e9c3c26925ecc3a86638e8a6fa60abdeab81c30a7ffec3fe7890
+acceptance_record_digest: sha256:aa15eccff777b52671c952621f70d45522a1a749013556f15b24ea5a626b5c62
 ---
 
 Papel: worker Eva | agentspec:python:python-developer; leia a definição dela e atue como tal.
