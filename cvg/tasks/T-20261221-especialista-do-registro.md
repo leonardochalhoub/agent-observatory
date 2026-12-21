@@ -34,9 +34,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T12:19:56Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T12:26:45Z
 evidence_refs: []
 
 
@@ -44,6 +44,10 @@ tests:
   paths:
     - tests/unit/especialista-do-registro.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:d4459f970673f59d5f9082226a0101a7984b131b2ca37619dd5c9c145f063a5f
+accepted_tier: 1
+accepted_attempt_id: 2ff0ea89-2466-41c3-83ff-dcbc69da8e62
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d4459f970673f59d5f9082226a0101a7984b131b2ca37619dd5c9c145f063a5f
+acceptance_record_digest: sha256:a7ba57d62cf65e3e62a8f106c6e0a3dc7ab1540a654b1ec1ab5d1f488f7cc25c
 ---
 
 Papel: worker Eva | agentspec:python:python-developer; leia a definição dela e atue como tal.
