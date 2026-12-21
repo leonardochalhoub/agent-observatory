@@ -35,15 +35,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T15:06:38Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T16:03:52Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/e2e/lista-de-tarefas.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:48f98f65f25832cf19176d75923efa8a77ee6bd5b199cf7f3c2bf57612b68f94
+accepted_tier: 1
+accepted_attempt_id: f677ebf4-95a0-4747-ab35-507a74f241bc
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:48f98f65f25832cf19176d75923efa8a77ee6bd5b199cf7f3c2bf57612b68f94
+acceptance_record_digest: sha256:8ad9987c6c1d21513c81a196b8e5c9b1e439dd10f12c4920de79d9a49f0340fe
 ---
 
 Papel: worker Noa | agentspec:python:python-developer; leia a definição dela e atue como tal.
