@@ -35,6 +35,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-20T23:33:27Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:4d355f2e177ed97f4c88e56c8ff40f129015f7ec4735ce0bdefb70e640877cd2
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T00:01:08Z
+accepted_tier: 1
+accepted_attempt_id: e59471f1-aaca-461e-a1d2-e097d7dabcd1
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:4d355f2e177ed97f4c88e56c8ff40f129015f7ec4735ce0bdefb70e640877cd2
+acceptance_record_digest: sha256:e0664c8195fb204f9718456fdaffc1c6b26dbf6dcc11ae494248d180664304c8
 ---
 
 # Abrir worker e juiz por id, botão Abrir o trace e rótulo curto do pai (F9a-1, ciclo c2)
