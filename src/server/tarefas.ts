@@ -1,0 +1,83 @@
+// F11: tarefas = itens do Orca. Cada despacho liga às execuções pelo `--dispatch-id` do preâmbulo do supervisor.
+import type { OrcaItem, OrcaState } from "./adapters/orca";
+import type { Db } from "./db";
+import { alcance, idDoDespacho, primeiroPedido, tituloDoDespacho } from "./metrics";
+
+export interface Despacho {
+  ref: string;
+  latest: string | null;
+  titulo: string;
+  estado: string | null;
+  inicio: string | null;
+  fim: string | null;
+  /** o supervisor despachado e o que ele alcança pelas arestas; sem sessão, vazio */
+  execucoes: number[];
+  semSessao: boolean;
+}
+export interface Tarefa {
+  numero: number;
+  titulo: string;
+  resumo: string | null;
+  estado: string | null;
+  bot: string;
+  criadaEm: string | null;
+  atualizadaEm: string | null;
+  despachos: Despacho[];
+  /** união das execuções dos despachos, cada uma uma vez */
+  execucoes: number[];
+}
+
+/** Itens do Orca lidos de `meta.orca`; sem Orca, sem estado ou sem itens, nada. */
+function itensDoOrca(db: Db): OrcaItem[] {
+  const estado = (db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value?: string } | undefined)?.value;
+  return estado ? ((JSON.parse(estado) as OrcaState).items ?? []) : [];
+}
+
+/** Tarefas do Orca, da mais nova para a mais antiga; despachos em ordem de início. Sem Orca ou sem itens, `[]`. */
+export function tarefasDoOrca(db: Db): Tarefa[] {
+  const itens = itensDoOrca(db);
+  if (!itens.length) return [];
+  // supervisor de cada `--dispatch-id`: a primeira execução (menor id) que o traz no preâmbulo
+  const supervisorDe = new Map<string, number>();
+  for (const [runId, pedido] of primeiroPedido(db)) {
+    const id = idDoDespacho(pedido);
+    if (id !== undefined && !supervisorDe.has(id)) supervisorDe.set(id, runId);
+  }
+  return itens
+    .map((item) => {
+      const despachos = item.dispatches.map((d): Despacho => {
+        const supervisor = supervisorDe.get(d.ref) ?? (d.latest === null ? undefined : supervisorDe.get(d.latest));
+        return {
+          ref: d.ref,
+          latest: d.latest,
+          titulo: tituloDoDespacho(item, d),
+          estado: d.state,
+          inicio: d.startedAt,
+          fim: d.settledAt,
+          execucoes: supervisor === undefined ? [] : alcance(db, supervisor),
+          semSessao: supervisor === undefined,
+        };
+      });
+      despachos.sort((a, b) => ordem(a.inicio, b.inicio));
+      return {
+        numero: item.number,
+        titulo: item.title,
+        resumo: item.description,
+        estado: item.status,
+        bot: item.bot,
+        criadaEm: item.createdAt,
+        atualizadaEm: item.updatedAt,
+        despachos,
+        execucoes: [...new Set(despachos.flatMap((d) => d.execucoes))],
+      };
+    })
+    .sort((a, b) => b.numero - a.numero);
+}
+
+/** Instantes ISO em ordem crescente; sem instante vai para o fim. */
+function ordem(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a < b ? -1 : 1;
+}

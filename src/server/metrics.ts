@@ -346,7 +346,7 @@ const casa = (row: RunSummary & Pick<ListedRun, "label" | "repo" | "workers">, w
   (!workers || row.workers > 0) && (!busca || [row.label, row.name, row.repo, row.branch, row.taskId].some((v) => v && fold(v).includes(busca)));
 
 /** A execução e o que ela alcança pelas arestas, na ordem em que a tabela `edge` as dá (rowid); um SELECT por nó. */
-function alcance(db: Db, id: number): number[] {
+export function alcance(db: Db, id: number): number[] {
   const nodes = [id];
   const seen = new Set(nodes);
   for (const from of nodes)
@@ -403,7 +403,8 @@ function coordenadora(db: Db, id: number, fabrica: Fabrica): { id: number; root:
   const r = rows(db, "SELECT * FROM run WHERE id = ?", imediata)[0];
   if (!r) return undefined;
   // título curto, nunca a 1ª mensagem: bot sem nome/título usa o nome do bot (role); senão o nome ou o título de reserva
-  const label = r.kind === "bot" && !r.name && !r.title && r.role ? redact(r.role) : nomeDaExecucao(r, null, fabrica).label;
+  const doDespacho = tituloDoSupervisor(primeiroPedido(db, imediata).get(imediata) ?? null, fabrica);
+  const label = doDespacho ?? (r.kind === "bot" && !r.name && !r.title && r.role ? redact(r.role) : nomeDaExecucao(r, null, fabrica).label);
   return { id: imediata, root, label };
 }
 
@@ -444,7 +445,7 @@ function runsOfProject(db: Db, project: string): number[] {
 }
 
 /** 1º pedido do usuário de cada execução (no Codex, a 1ª que não é só contexto injetado); com `runId`, só o da execução. */
-function primeiroPedido(db: Db, runId?: number): Map<number, string> {
+export function primeiroPedido(db: Db, runId?: number): Map<number, string> {
   const first = new Map<number, string>();
   const [onde, args]: [string, number[]] = runId === undefined ? ["", []] : [" AND e.run_id = ?", [runId]];
   for (const m of db.raw.prepare(USER_MESSAGES(onde)).iterate(...args) as Iterable<any>)
@@ -456,13 +457,43 @@ function primeiroPedido(db: Db, runId?: number): Map<number, string> {
 interface Fabrica {
   titulos: Map<string, string>;
   projetos: Map<string, string>;
+  /** `ref` e `latest` dos despachos do Orca → título do despacho (fonte 0 do nome) */
+  despachos: Map<string, string>;
 }
 function dadosDaFabrica(db: Db): Fabrica {
   const papeis = rows(db, "SELECT task_id, title, project FROM run WHERE kind = 'fabrica_role' AND task_id IS NOT NULL");
   return {
     titulos: new Map(papeis.filter((r) => r.title !== null).map((r): [string, string] => [r.task_id, r.title])),
     projetos: new Map(papeis.map((r): [string, string] => [r.task_id, r.project])),
+    despachos: titulosDosDespachos(db),
   };
+}
+
+/** Itens do Orca (`meta.orca`, só o formato que o adapter grava): o título do despacho é o do link ou, vazio, o do item. */
+export const tituloDoDespacho = (item: { title: string }, despacho: { title: string }): string => despacho.title || item.title;
+
+function titulosDosDespachos(db: Db): Map<string, string> {
+  const titulos = new Map<string, string>();
+  const estado = rows(db, "SELECT value FROM meta WHERE key = 'orca'")[0]?.value as string | undefined;
+  const itens = (estado ? (JSON.parse(estado) as { items?: { title: string; dispatches: { ref: string; latest: string | null; title: string }[] }[] }).items : undefined) ?? [];
+  for (const item of itens)
+    for (const d of item.dispatches) {
+      const titulo = tituloDoDespacho(item, d);
+      for (const ref of [d.ref, d.latest]) if (ref && titulo) titulos.set(ref, titulo);
+    }
+  return titulos;
+}
+
+/** `--dispatch-id` do preâmbulo do Orca (o mesmo recorte de `derive.ts`: só antes de `=== TASK ===`); sem ele, undefined. */
+export function idDoDespacho(pedido: string): string | undefined {
+  const preambulo = pedido.split("=== TASK ===")[0]!.trimStart();
+  return /^(You are working inside Orca|Please carry out this task from my Orca coordinator)/.test(preambulo) ? preambulo.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
+}
+
+/** Fonte 0 do nome: o supervisor despachado se chama pelo título do despacho, antes de nome e título gravados. */
+function tituloDoSupervisor(pedido: string | null, fabrica: Fabrica): string | null {
+  const id = pedido === null ? undefined : idDoDespacho(pedido);
+  return (id && fabrica.despachos.get(id)) || null;
 }
 
 // id de Task-Spec e ciclo (-c2, -d): mesmos padrões de label.ts, que não é tocado aqui
@@ -484,7 +515,7 @@ function projetoDaFolha(textos: (string | null)[], projetos: Map<string, string>
  * de uma pasta temporária sem pai vira o da folha da fábrica, se ela for conhecida; `projetoCurto` (FinOps) não muda.
  */
 function nomeDaExecucao(r: any, pedido: string | null, fabrica: Fabrica): { label: string; repo: string } {
-  const label = labelOf({ name: r.name, title: r.title, source: r.source, startedAt: r.started_at }, pedido, projetoCurto(r), { titulos: fabrica.titulos, role: r.role });
+  const label = tituloDoSupervisor(pedido, fabrica) ?? labelOf({ name: r.name, title: r.title, source: r.source, startedAt: r.started_at }, pedido, projetoCurto(r), { titulos: fabrica.titulos, role: r.role });
   return { label, repo: repoDaExecucao(r, pedido, fabrica) };
 }
 
