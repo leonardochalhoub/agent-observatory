@@ -38,7 +38,7 @@ export function config(dir: string, over: Record<string, unknown> = {}): string 
   mkdirSync(join(dir, "claude"), { recursive: true });
   writeFileSync(path, JSON.stringify({
     port: 4317, claude_projects: join(dir, "claude"), codex_roots: [], factory_repos: [], orca_bin: null,
-    default_project_filter: ["*"], timezone: "America/Sao_Paulo", max_body_bytes: 32768, billing_override: {}, ...over,
+    default_project_filter: ["*"], timezone: "America/Sao_Paulo", max_body_bytes: 32768, billing_override: {}, nascimentos: null, ...over,
   }));
   return path;
 }
