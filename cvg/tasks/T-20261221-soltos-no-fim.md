@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-21T19:56:45Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -43,6 +43,7 @@ tests:
   paths:
     - tests/unit/soltos-no-fim.spec.ts
     - tests/e2e/soltos-no-fim.spec.ts
+signed_off_sig: hmac-sha256-v3:705d1b9b:0f3fd2f064bdbe6f26e3df4e16b5b16700d62fbbd6ec354c0d798992823746eb
 ---
 
 Papel: worker Ivo | agentspec:python:python-developer; leia a definição dela e atue como tal.
