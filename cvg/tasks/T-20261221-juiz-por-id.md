@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-21T22:15:11Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -40,6 +40,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/juiz-por-id.spec.ts
+signed_off_sig: hmac-sha256-v3:705d1b9b:7005f65f069454f545a1e6c2a6c5159c63a23664dfc9ef6dad97f043dadf3105
 ---
 
 Papel: worker Juca | agentspec:python:python-developer; leia a definição dela e atue como tal.
