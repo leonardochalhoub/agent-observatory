@@ -73,12 +73,12 @@ eu quero ver a nível de task a arquitetura completa. Posso olhar execuções se
 - `You are working inside Orca.` (exec-lista.spec.ts:144) segue como está para a execução sem despacho de item.
 
 ## Bordas
-- entrada: item sem descrição, sem despacho, despacho com título vazio (tests/unit/tarefas-do-orca.spec.ts, T-3)
-- legado: estado antigo do Orca sem `items`; execução sem item segue com o nome de antes (T-2, T-4; exec-lista.spec.ts, eval_2)
-- colisao: a mesma execução alcançada por dois despachos conta uma vez em `execucoes` da tarefa (T-3, união sem repetir)
-- tempo: despachos em ordem de início; itens de várias páginas (T-1, T-3)
-- falha: `orca` que sai com erro nos itens não quebra a ingestão (T-5); despacho sem sessão não inventa nó (T-3)
-- real: conferido pelo supervisor na prévia, contando itens, despachos e execuções com título do item antes e depois
+- entrada: item sem descrição, sem despacho, despacho com título vazio (tests/unit/tarefas-do-orca.spec.ts, eval_1)
+- legado: estado antigo do Orca sem `items`; execução sem item segue com o nome de antes (tests/unit/tarefas-do-orca.spec.ts, eval_2)
+- colisao: a mesma execução alcançada por dois despachos conta uma vez na tarefa (tests/unit/tarefas-do-orca.spec.ts, eval_1)
+- tempo: despachos em ordem de início; itens de várias páginas (tests/unit/tarefas-do-orca.spec.ts, eval_1)
+- falha: `orca` que sai com erro nos itens não quebra a ingestão; despacho sem sessão não inventa nó (tests/unit/tarefas-do-orca.spec.ts, eval_1)
+- real: n/a — conferido pelo supervisor na prévia, contando itens, despachos e execuções com título do item antes e depois
 
 ## Success Criteria
 
