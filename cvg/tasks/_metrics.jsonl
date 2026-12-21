@@ -171,3 +171,4 @@
 {"schema_version":1,"ts":"2026-12-21T11:07:56Z","task":"T-20261221-titulo-legivel","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
 {"acceptance_record_digest":"sha256:e991014c17b1c9e02c543ecb98d2bdd08d40e9c839573cee6a45e299b783011a","acceptance_tier":1,"attempt_id":"58de05a2-927e-4d61-882e-018e71040d31","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261221-titulo-legivel","ts":"2026-12-21T11:15:05Z"}
 {"schema_version":1,"ts":"2026-12-21T11:26:43Z","task":"T-20261221-projeto-e-papel","event":"created","author":"leochalhoub","source":"(none)","effort":"S","agent":"any"}
+{"acceptance_record_digest":"sha256:0852e83c77597d3a81dbd160e0a028b728c06b9951b50546f3c3b6447b5242ae","acceptance_tier":1,"attempt_id":"bd1b1df6-2aa1-446c-bb85-71ebf0bf6229","author":"leochalhoub","event":"accepted","schema_version":1,"task":"T-20261221-projeto-e-papel","ts":"2026-12-21T11:37:14Z"}
