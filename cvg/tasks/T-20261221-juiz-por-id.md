@@ -84,7 +84,11 @@ eval_1() {
 eval_2() {
   test -f tests/unit/juiz-por-id.spec.ts && npx vitest run tests/unit/abrir-filho.spec.ts tests/unit/runs-por-id.spec.ts tests/unit/runs-id-rapido.spec.ts tests/unit/tree.spec.ts
 }
-eval_1 && eval_2
+# eval_3: tipos
+eval_3() {
+  npm run typecheck
+}
+eval_1 && eval_2 && eval_3
 ```
 
 ## Validation Card
@@ -105,6 +109,13 @@ success_criteria:
     verifies: [B-2]
     terminal: true
     expected_duration_sec: 120
+  - id: eval_3
+    description: "tipos fecham"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1]
+    terminal: true
+    expected_duration_sec: 60
 retry_policy:
   max_iterations: 5
   circuit_breaker_no_progress: 3
