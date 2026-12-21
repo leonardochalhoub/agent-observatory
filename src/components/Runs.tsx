@@ -6,7 +6,7 @@ import type { GrupoDeSoltos, ListedRun } from "@/server/metrics";
 import { Estado } from "./Estado";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
-import { dataCurta, dateTime, SOURCE, STATUS, usd } from "./format";
+import { dataCurta, dateTime, diaCurto, STATUS, subtitulo, usd } from "./format";
 
 export { openable } from "./openable";
 
@@ -52,7 +52,7 @@ export function Runs() {
       {list.map((r) => (
         <li key={r.id} className="run-item" data-testid="run-item" data-run-id={r.id} aria-current={String(r.id) === aberto ? "true" : undefined}>
           <a className="run-nome" data-testid="run-nome" href={`/?run=${r.id}`} title={r.label}>{r.label}</a>
-          <span className="muted run-projeto" data-testid="run-projeto" title={`${r.repo} · ${SOURCE[r.source]}${r.solto ? ` · ${r.solto}` : ""}`}>{r.repo} · {SOURCE[r.source]}{r.solto ? ` · ${r.solto}` : ""}</span>
+          <span className="muted run-projeto" data-testid="run-projeto" title={subtitulo(r)}>{subtitulo(r)}</span>
           <span className="run-selos" data-testid="run-selos">
             {r.workers > 0 && <Selo icone="◆" num={r.workers}>{plural(r.workers, "worker", "workers")}</Selo>}
             {r.judges > 0 && <Selo icone="◇" num={r.judges}>{plural(r.judges, "juiz", "juízes")}</Selo>}
@@ -69,7 +69,7 @@ export function Runs() {
   );
   const grupos = (data?.grupos ?? []).map((g) => (
     <details key={g.key} className="run-grupo" data-testid="run-grupo">
-      <summary data-testid="run-grupo-titulo">{plural(g.runs.length, "worker solto", "workers soltos")} · {g.repo} · {g.dia}</summary>
+      <summary data-testid="run-grupo-titulo">{plural(g.runs.length, "worker solto", "workers soltos")} · {g.repo} · {diaCurto(g.dia)}</summary>
       <p className="muted run-grupo-motivo" data-testid="run-grupo-motivo">{g.motivos.map((m) => `${m.n}: ${m.motivo}`).join(" · ")}</p>
       {items(g.runs)}
     </details>
