@@ -33,9 +33,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-21T14:34:33Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -44,6 +44,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tarefas-numeros.spec.ts
+signed_off_sig: hmac-sha256-v3:705d1b9b:fbc068c94a284702fa241be6e30fecfda63b5e9417a8856a725fa0fdff9e96b3
 ---
 
 Papel: worker Mia | agentspec:python:python-developer; leia a definição dela e atue como tal.
