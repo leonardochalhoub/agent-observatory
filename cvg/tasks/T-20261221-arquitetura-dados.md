@@ -33,15 +33,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T16:13:09Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T16:25:50Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/tarefa-arquitetura.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:12ec22dd4a44e50674842d78de3f0ff8e46c4480fd936e2eee1cc63639769db1
+accepted_tier: 1
+accepted_attempt_id: a549ff13-c8a2-4813-83c8-443f6e6e8869
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:12ec22dd4a44e50674842d78de3f0ff8e46c4480fd936e2eee1cc63639769db1
+acceptance_record_digest: sha256:7dbc9b9696b5872f01239eed15d440d92abb3297ebf8b0b8aee92fc24f37713a
 ---
 
 Papel: worker Ravi | agentspec:python:python-developer; leia a definição dela e atue como tal.
