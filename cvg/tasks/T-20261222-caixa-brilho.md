@@ -21,6 +21,7 @@ touches_paths:
   - tests/e2e/face-no.spec.ts
   - tests/e2e/grafo-face.spec.ts
   - tests/e2e/grafo-layout.spec.ts
+  - tests/e2e/grafo-arestas.spec.ts
 creates_paths:
   - src/lib/caixa.ts
   - tests/unit/caixa-estado.spec.ts
