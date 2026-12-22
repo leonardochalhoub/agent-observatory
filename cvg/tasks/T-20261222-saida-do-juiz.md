@@ -14,6 +14,8 @@ supersedes: (none)
 
 touches_paths:
   - src/server/spans.ts
+  - tests/unit/spans-io.spec.ts
+  - tests/unit/span-io-codex.spec.ts
 creates_paths: []
 source_note: "F15b saida-do-juiz"
 created: 2026-12-22T07:10:00Z
