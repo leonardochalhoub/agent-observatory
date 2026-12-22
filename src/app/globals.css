@@ -484,6 +484,15 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .traces-pilula-x { min-width: 24px; min-height: 24px; padding: 0 4px; border: 0; background: transparent; line-height: 1; cursor: pointer; }
 .traces-pilula-x::after { content: "×"; }
 .traces-vazio { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; }
+/* Recorte atual: 6 cartões numa linha; 3 colunas até 984 px e 2 até 600 px. Cartões da grade têm a mesma altura (stretch). */
+.trace-recorte { min-width: 0; margin: 8px 0; }
+.trace-recorte h2 { margin: 0 0 8px; font-size: 16px; }
+.trace-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 984px) { .trace-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .trace-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.trace-stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.trace-stat-rotulo { font-size: 12px; color: var(--color-muted); }
+.trace-stat-valor { font-size: 18px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
   .traces-filtros label { min-height: 44px; }
   .traces-filtros label.busca { flex: 1 1 100%; }
