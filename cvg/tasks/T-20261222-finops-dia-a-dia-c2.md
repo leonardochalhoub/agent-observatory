@@ -105,7 +105,7 @@ Os testes já estão no repositório: `tests/unit/dias.spec.ts`, `tests/e2e/fino
 
 ## Ciclo anterior
 
-- causa: haiku estourou 450s no 1º ataque sem commit e o worktree do loop sumiu no 2º
+- causa: pasta do laço apagada por outra tarefa (rm -rf /tmp/cvg-wt-*); o executor não falhou
 - correcao: escada: c2 em sonnet low
 - skill: fabrica-licoes
 
