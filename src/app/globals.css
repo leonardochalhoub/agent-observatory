@@ -466,6 +466,12 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .traces-tabela tbody tr:hover { background: var(--color-subtle); }
 .traces-tabela .trace-nome { font-weight: 600; color: var(--color-body); }
 .trace-papel { font-size: 12px; }
+.traces-tabela td { line-height: 18px; white-space: nowrap; }
+.traces-tabela td .muted { font-size: 12px; line-height: 16px; }
+.traces-tabela td, .traces-tabela th { padding-top: 4px; padding-bottom: 4px; }
+.trace-nome-linha { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.trace-nome-linha .trace-nome { overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.trace-corta { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .traces-cartoes { display: none; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .trace-cartao { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; margin-top: 8px; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-body); text-decoration: none; overflow-wrap: anywhere; }
 .trace-cartao-numeros { display: flex; flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }

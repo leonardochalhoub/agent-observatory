@@ -52,11 +52,15 @@ export interface TracePage {
   count: number;
   rows: TraceRow[];
   stats: TraceStats;
+  /** valores dos seletores, de todas as sessões (não mudam com o filtro) */
+  opcoes: { tarefas: string[]; projetos: string[]; modelos: string[] };
 }
 
 export interface TraceFilter {
   /** lista separada por vírgula */
   papel?: string;
+  /** título exato da folha */
+  tarefa?: string;
   projeto?: string;
   modelo?: string;
   estado?: string;
@@ -235,6 +239,24 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
   const pais = new Map<number, number[]>();
   for (const e of db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind IN ('participated', 'spawn')").all() as { from_id: number; to_id: number }[])
     pais.set(e.to_id, [...(pais.get(e.to_id) ?? []), e.from_id]);
+  // tarefa e projeto resolvidos de todas as sessões (baratos): opções e filtros
+  const identidade = new Map(
+    runs.map((r) => {
+      const node = resumos.get(r.id)!;
+      const folha = folhaDaSessao(r.id, tarefas, pais, fab);
+      const tarefa = folha ? redact(fab.titulos.get(folha) ?? folha) : null;
+      const repo = folha ? fab.projetos.get(folha) || null : null;
+      const temporaria = TEMPORARIA.test(node.project);
+      const project = !temporaria ? node.project : repo ? redact(repo) : SEM_TAREFA;
+      return [r.id, { tarefa, project, temporaria, repo }] as const;
+    }),
+  );
+  const unicos = (v: (string | null)[]) => [...new Set(v.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const opcoes = {
+    tarefas: unicos([...identidade.values()].map((i) => i.tarefa)),
+    projetos: unicos([...identidade.values()].map((i) => (i.project === SEM_TAREFA ? null : i.project))),
+    modelos: unicos(runs.flatMap((r) => resumos.get(r.id)!.models)),
+  };
   const todas = runs
     // papel e período são baratos: o custo por sessão (callDetails) só para quem passa
     .filter((r) => (!papeisPedidos || papeisPedidos.has(papeis.get(r.id)!)) && (!periodo || inside(ms(r.started_at), periodo)))
@@ -243,17 +265,13 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
       const papel = papeis.get(r.id)!;
       const chamadas = callDetails(db, r.id);
       const spans = 1 + (ferramentas.get(r.id) ?? 0) + chamadas.length + (marcas.get(r.id) ?? 0) + (decisoes.get(r.id) ?? 0) + (node.judgment ? 1 : 0);
-      // tarefa e projeto: a pasta temporária dá lugar ao repositório da folha; sem folha, o motivo
-      const folha = folhaDaSessao(r.id, tarefas, pais, fab);
-      const tarefa = folha ? redact(fab.titulos.get(folha) ?? folha) : null;
-      const repo = folha ? fab.projetos.get(folha) || null : null;
-      const temporaria = TEMPORARIA.test(node.project);
+      const { tarefa, project, temporaria, repo } = identidade.get(r.id)!;
       const row: TraceRow = {
         id: r.id,
         name: nomeResolvido(node.name, papel, node.especialista, node.judgment?.judgeType ?? null, tarefa),
         papel,
         especialista: node.especialista,
-        project: !temporaria ? node.project : repo ? redact(repo) : SEM_TAREFA,
+        project,
         tarefa,
         semProva: temporaria && !repo ? SEM_FOLHA : null,
         model: node.model,
@@ -273,14 +291,14 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
     });
 
   const filtradas = todas
-    .filter(({ row, models }) => (!f.projeto || row.project === f.projeto) && (!f.modelo || models.includes(f.modelo)) && (!f.estado || row.status === f.estado) && (!f.erro || row.errors > 0) && (!texto || row.name.toLowerCase().includes(texto) || row.project.toLowerCase().includes(texto) || (row.tarefa ?? "").toLowerCase().includes(texto)))
+    .filter(({ row, models }) => (!f.tarefa || row.tarefa === f.tarefa) && (!f.projeto || row.project === f.projeto) && (!f.modelo || models.includes(f.modelo)) && (!f.estado || row.status === f.estado) && (!f.erro || row.errors > 0) && (!texto || row.name.toLowerCase().includes(texto) || row.project.toLowerCase().includes(texto) || (row.tarefa ?? "").toLowerCase().includes(texto)))
     .map(({ row }) => row);
 
   const chave = CHAVES[f.sort ?? "inicio"];
   const desc = (f.dir ?? "desc") === "desc";
   const ordenadas = filtradas.sort((a, b) => ordem(a, b, chave, desc));
   const offset = f.offset ?? 0;
-  return { total: runs.length, count: filtradas.length, rows: ordenadas.slice(offset, offset + (f.limit ?? 30)), stats: totais(filtradas) };
+  return { total: runs.length, count: filtradas.length, rows: ordenadas.slice(offset, offset + (f.limit ?? 30)), stats: totais(filtradas), opcoes };
 }
 
 /** Instante dentro do período: `to` é exclusivo; sem instante, fora. */

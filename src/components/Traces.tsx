@@ -9,8 +9,17 @@ type Ordem = { sort: SortKey; dir: "asc" | "desc" };
 const PADRAO: Ordem = { sort: "inicio", dir: "desc" };
 // papéis do filtro (ordem do select); a API aceita lista, a tela pede um por vez
 const PAPEIS: Papel[] = ["supervisor", "worker", "sub-worker", "juiz", "agente"];
-type Filtros = { papel: Papel | ""; erro: boolean; q: string };
-const SEM_FILTRO: Filtros = { papel: "", erro: false, q: "" };
+type Periodo = "dia" | "semana" | "mes" | "6meses";
+const PERIODOS: { valor: Periodo; rotulo: string }[] = [
+  { valor: "dia", rotulo: "Dia" },
+  { valor: "semana", rotulo: "Semana" },
+  { valor: "mes", rotulo: "Mês" },
+  { valor: "6meses", rotulo: "6 meses" },
+];
+type Filtros = { papel: Papel | ""; tarefa: string; projeto: string; modelo: string; periodo: Periodo | ""; erro: boolean; q: string };
+const SEM_FILTRO: Filtros = { papel: "", tarefa: "", projeto: "", modelo: "", periodo: "", erro: false, q: "" };
+type Opcoes = TracePage["opcoes"];
+const SEM_OPCOES: Opcoes = { tarefas: [], projetos: [], modelos: [] };
 const ESPERA_BUSCA = 250;
 const TAMANHO_BUSCA = 200;
 
@@ -32,20 +41,26 @@ const COLUNAS: { rotulo: string; chave?: SortKey; num?: true }[] = [
 const papelDe = (valor: string | null): Papel | "" => PAPEIS.find((p) => p === valor) ?? "";
 /** Texto da busca: corta em 200 caracteres (como a API) e tira as pontas. */
 const limpaQ = (texto: string) => texto.slice(0, TAMANHO_BUSCA).trim();
+const periodoDe = (valor: string | null): Periodo | "" => PERIODOS.find((p) => p.valor === valor)?.valor ?? "";
+const corta = (valor: string | null) => (valor ?? "").slice(0, TAMANHO_BUSCA);
 /** Filtros e ordem da URL; valor fora da lista vira o padrão, sem erro. */
 function daUrl(search: string): { filtros: Filtros; ordem: Ordem } {
   const p = new URLSearchParams(search);
   const sort = COLUNAS.find((c) => c.chave === p.get("sort"))?.chave;
   const dir = p.get("dir");
   return {
-    filtros: { papel: papelDe(p.get("papel")), erro: p.get("erro") === "1", q: limpaQ(p.get("q") ?? "") },
+    filtros: { papel: papelDe(p.get("papel")), tarefa: corta(p.get("tarefa")), projeto: corta(p.get("projeto")), modelo: corta(p.get("modelo")), periodo: periodoDe(p.get("periodo")), erro: p.get("erro") === "1", q: limpaQ(p.get("q") ?? "") },
     ordem: { sort: sort ?? PADRAO.sort, dir: dir === "asc" || dir === "desc" ? dir : PADRAO.dir },
   };
 }
-/** Só o que sai do padrão, na ordem papel, erro, q, sort, dir. A ordem vai inteira (sort e dir) quando não é a padrão. */
+/** Só o que sai do padrão, na ordem papel, tarefa, projeto, modelo, periodo, erro, q, sort, dir. A ordem vai inteira (sort e dir) quando não é a padrão. */
 function paraUrl(f: Filtros, o: Ordem): string {
   const p = new URLSearchParams();
   if (f.papel) p.set("papel", f.papel);
+  if (f.tarefa) p.set("tarefa", f.tarefa);
+  if (f.projeto) p.set("projeto", f.projeto);
+  if (f.modelo) p.set("modelo", f.modelo);
+  if (f.periodo) p.set("periodo", f.periodo);
   if (f.erro) p.set("erro", "1");
   if (f.q) p.set("q", f.q);
   if (o.sort !== PADRAO.sort || o.dir !== PADRAO.dir) {
@@ -55,7 +70,7 @@ function paraUrl(f: Filtros, o: Ordem): string {
   const qs = p.toString();
   return qs ? `?${qs}` : "";
 }
-const chaveDe = (o: Ordem, f: Filtros) => `${o.sort}:${o.dir}|${f.papel}|${f.erro}|${f.q}`;
+const chaveDe = (o: Ordem, f: Filtros) => `${o.sort}:${o.dir}|${f.papel}|${f.tarefa}|${f.projeto}|${f.modelo}|${f.periodo}|${f.erro}|${f.q}`;
 
 // o símbolo é decorativo: o papel sai sempre em texto (nunca só o ícone)
 const SIMBOLO: Partial<Record<Papel, string>> = { supervisor: "✦", worker: "⚙", "sub-worker": "⚙", juiz: "⚖" };
@@ -91,17 +106,17 @@ function Linha({ t }: { t: TraceRow }) {
       }}
     >
       <td>
-        <a href={abre} className="trace-nome">
-          {t.name}
-        </a>
-        <div>
+        <div className="trace-nome-linha">
+          <a href={abre} className="trace-nome" title={t.name}>
+            {t.name}
+          </a>
           <PapelSelo papel={t.papel} />
         </div>
         <div className="muted">{especialista(t)}</div>
       </td>
       <td>
-        <div data-testid="trace-tarefa">{tarefa(t)}</div>
-        <div className="muted" data-testid="trace-projeto">
+        <div className="trace-corta" data-testid="trace-tarefa" title={tarefa(t)}>{tarefa(t)}</div>
+        <div className="muted trace-corta" data-testid="trace-projeto" title={projeto(t)}>
           {projeto(t)}
         </div>
       </td>
@@ -194,6 +209,24 @@ function Pilula({ texto, nome, onRemover }: { texto: string; nome: string; onRem
   );
 }
 
+/** Select de uma lista da API; valor da URL fora da lista entra como opção extra, para o controle refletir a URL. */
+function Seletor({ id, rotulo, todos, valor, opcoes, onEscolher }: { id: string; rotulo: string; todos: string; valor: string; opcoes: string[]; onEscolher: (v: string) => void }) {
+  const lista = valor && !opcoes.includes(valor) ? [...opcoes, valor] : opcoes;
+  return (
+    <>
+      <label htmlFor={id}>{rotulo}</label>
+      <select id={id} value={valor} onChange={(e) => onEscolher(e.target.value)}>
+        <option value="">{todos}</option>
+        {lista.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
+
 /** Aba Traces: uma linha por agente (supervisor, worker, sub-worker, juiz), ordenável, 30 por vez, filtrável por papel, erro e busca. */
 export function Traces() {
   const [ordem, setOrdem] = useState<Ordem>(PADRAO);
@@ -204,7 +237,7 @@ export function Traces() {
   const [lido, setLido] = useState(false);
   const chave = chaveDe(ordem, filtros);
   // as linhas da lista são de um recorte só; `chave` diz de qual. Enquanto o recorte novo não chega, a tela fica vazia.
-  const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[]; stats: TraceStats | null }>({ chave: "", count: 0, rows: [], stats: null });
+  const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[]; stats: TraceStats | null; opcoes: Opcoes }>({ chave: "", count: 0, rows: [], stats: null, opcoes: SEM_OPCOES });
   const pendente = useRef<AbortController | null>(null);
 
   // offset 0 troca a lista; offset > 0 soma. Um pedido novo cancela o anterior, então resposta atrasada não entra no recorte errado.
@@ -215,6 +248,10 @@ export function Traces() {
     const k = chaveDe(o, f);
     const query = new URLSearchParams({ sort: o.sort, dir: o.dir, limit: String(PAGINA), offset: String(offset) });
     if (f.papel) query.set("papel", f.papel);
+    if (f.tarefa) query.set("tarefa", f.tarefa);
+    if (f.projeto) query.set("projeto", f.projeto);
+    if (f.modelo) query.set("modelo", f.modelo);
+    if (f.periodo) query.set("periodo", f.periodo);
     if (f.erro) query.set("erro", "1");
     if (f.q) query.set("q", f.q);
     fetch(`/api/traces?${query}`, { signal: pedido.signal })
@@ -223,11 +260,11 @@ export function Traces() {
         const p = (await r.json()) as TracePage;
         if (pedido.signal.aborted) return;
         // `stats` é o total do recorte: a página seguinte não muda os cartões
-        setLista((atual) => ({ chave: k, count: p.count, rows: offset > 0 ? [...atual.rows, ...p.rows] : p.rows, stats: offset > 0 ? atual.stats : p.stats }));
+        setLista((atual) => ({ chave: k, count: p.count, rows: offset > 0 ? [...atual.rows, ...p.rows] : p.rows, stats: offset > 0 ? atual.stats : p.stats, opcoes: p.opcoes ?? atual.opcoes }));
       })
       .catch(() => {
         // sem dado: a tabela fica vazia e o contador diz "0 de 0 traces"; sem `stats` o bloco não aparece; a página não quebra
-        if (!pedido.signal.aborted && offset === 0) setLista({ chave: k, count: 0, rows: [], stats: null });
+        if (!pedido.signal.aborted && offset === 0) setLista((atual) => ({ chave: k, count: 0, rows: [], stats: null, opcoes: atual.opcoes }));
       });
   };
 
@@ -267,7 +304,7 @@ export function Traces() {
   const stats = pronto ? lista.stats : null;
   const linhas = pronto ? lista.rows : [];
   const restam = pronto ? lista.count - linhas.length : 0;
-  const ativos = (filtros.papel ? 1 : 0) + (filtros.erro ? 1 : 0) + (filtros.q ? 1 : 0);
+  const ativos = (filtros.papel ? 1 : 0) + (filtros.tarefa ? 1 : 0) + (filtros.projeto ? 1 : 0) + (filtros.modelo ? 1 : 0) + (filtros.periodo ? 1 : 0) + (filtros.erro ? 1 : 0) + (filtros.q ? 1 : 0);
   const ordenar = (sort: SortKey) =>
     setOrdem((o) => (o.sort === sort ? { sort, dir: o.dir === "desc" ? "asc" : "desc" } : { sort, dir: "desc" }));
   const limpar = () => {
@@ -288,6 +325,18 @@ export function Traces() {
             </option>
           ))}
         </select>
+        <Seletor id="filtro-tarefa" rotulo="Tarefa" todos="Todas as tarefas" valor={filtros.tarefa} opcoes={lista.opcoes.tarefas} onEscolher={(v) => setFiltros((f) => ({ ...f, tarefa: corta(v) }))} />
+        <Seletor id="filtro-projeto" rotulo="Projeto" todos="Todos os projetos" valor={filtros.projeto} opcoes={lista.opcoes.projetos} onEscolher={(v) => setFiltros((f) => ({ ...f, projeto: corta(v) }))} />
+        <Seletor id="filtro-modelo" rotulo="Modelo" todos="Todos os modelos" valor={filtros.modelo} opcoes={lista.opcoes.modelos} onEscolher={(v) => setFiltros((f) => ({ ...f, modelo: corta(v) }))} />
+        <label htmlFor="filtro-periodo">Período</label>
+        <select id="filtro-periodo" value={filtros.periodo} onChange={(e) => setFiltros((f) => ({ ...f, periodo: periodoDe(e.target.value) }))}>
+          <option value="">Todo o período</option>
+          {PERIODOS.map((p) => (
+            <option key={p.valor} value={p.valor}>
+              {p.rotulo}
+            </option>
+          ))}
+        </select>
         <label>
           <input type="checkbox" checked={filtros.erro} onChange={(e) => setFiltros((f) => ({ ...f, erro: e.target.checked }))} />{" "}
           Só com erro
@@ -299,6 +348,10 @@ export function Traces() {
         {ativos > 0 && (
           <>
             {!!filtros.papel && <Pilula texto={`Papel: ${filtros.papel}`} nome="Papel" onRemover={() => setFiltros((f) => ({ ...f, papel: "" }))} />}
+            {!!filtros.tarefa && <Pilula texto={`Tarefa: ${filtros.tarefa}`} nome="Tarefa" onRemover={() => setFiltros((f) => ({ ...f, tarefa: "" }))} />}
+            {!!filtros.projeto && <Pilula texto={`Projeto: ${filtros.projeto}`} nome="Projeto" onRemover={() => setFiltros((f) => ({ ...f, projeto: "" }))} />}
+            {!!filtros.modelo && <Pilula texto={`Modelo: ${filtros.modelo}`} nome="Modelo" onRemover={() => setFiltros((f) => ({ ...f, modelo: "" }))} />}
+            {!!filtros.periodo && <Pilula texto={`Período: ${PERIODOS.find((p) => p.valor === filtros.periodo)?.rotulo}`} nome="Período" onRemover={() => setFiltros((f) => ({ ...f, periodo: "" }))} />}
             {filtros.erro && <Pilula texto="Só com erro" nome="Só com erro" onRemover={() => setFiltros((f) => ({ ...f, erro: false }))} />}
             {!!filtros.q && (
               <Pilula
