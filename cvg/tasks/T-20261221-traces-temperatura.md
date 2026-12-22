@@ -34,6 +34,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/traces-temperatura.spec.ts
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T06:01:33Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2b2cb9d82e91a721c8edd5ab5aefb39ae536c9c5606d2ec0c6bba9905dabd1e7
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
