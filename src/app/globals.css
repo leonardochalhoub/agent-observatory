@@ -474,3 +474,21 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .traces-tabela { display: none; }
   .traces-cartoes { display: block; }
 }
+/* aba Traces: barra de filtros (papel, só com erro, busca) com pílulas; a 390 os controles e as pílulas têm 44 px de toque; o × é do ::after, não do texto */
+.traces-filtros { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; }
+.traces-filtros label { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; }
+.traces-filtros select { min-height: 24px; }
+.traces-filtros input[type="search"] { width: 240px; min-height: 24px; }
+.traces-filtros input[type="checkbox"] { width: 24px; height: 24px; margin: 0; }
+.traces-pilula { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; max-width: 100%; padding: 0 4px 0 8px; white-space: nowrap; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-subtle); }
+.traces-pilula-x { min-width: 24px; min-height: 24px; padding: 0 4px; border: 0; background: transparent; line-height: 1; cursor: pointer; }
+.traces-pilula-x::after { content: "×"; }
+.traces-vazio { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; }
+@media (max-width: 600px) {
+  .traces-filtros label { min-height: 44px; }
+  .traces-filtros label.busca { flex: 1 1 100%; }
+  .traces-filtros select, .traces-filtros input[type="search"], .traces-pilula { min-height: 44px; }
+  .traces-filtros input[type="search"] { width: 100%; min-width: 0; }
+  .traces-filtros input[type="checkbox"] { width: 44px; height: 44px; }
+  .traces-pilula-x { min-width: 44px; min-height: 44px; }
+}
