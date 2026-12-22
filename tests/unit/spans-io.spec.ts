@@ -8,7 +8,9 @@ import { tmp } from "./helpers";
 const at = (s: number) => new Date(Date.UTC(2026, 11, 13, 10, 0, s)).toISOString();
 const KIB32 = 32768;
 // a função ainda não existe na base: a falha tem que ser a asserção, não TypeError
-const spanIo = (db: any, root: number, passo: string): any => {
+interface Msg { role: string; name: string | null; text: string; truncated: boolean; cutAtBytes: number | null; segredos: number; fonte: string }
+interface Io { kind: string; input: Msg[]; output: Msg[]; veredito?: unknown; semLigacao?: true }
+const spanIo = (db: any, root: number, passo: string): Io | undefined => {
   expect(typeof (spans as any).spanIo, "spanIo exportada").toBe("function");
   return (spans as any).spanIo(db, root, passo);
 };
