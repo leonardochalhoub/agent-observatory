@@ -66,7 +66,8 @@ export const test = base.extend<{ start: (o?: StartOpts) => Promise<App> }>({
     testInfo.setTimeout(240_000);
     const temps: string[] = [];
     const procs: ChildProcess[] = [];
-    await use(async (opts = {}) => {
+    // F15b: a porta solta por freePort pode ser tomada antes do `next start` (EADDRINUSE); repete com outra porta, até 3 vezes
+    const lancar = async (opts: StartOpts = {}): Promise<App> => {
       const tmp = mkdtempSync(join(tmpdir(), "obs-e2e-"));
       temps.push(tmp);
       const { configPath, dir } = makeFixtures(join(tmp, "fx"));
@@ -121,6 +122,15 @@ export const test = base.extend<{ start: (o?: StartOpts) => Promise<App> }>({
           return r.id;
         },
       };
+    };
+    await use(async (opts = {}) => {
+      for (let i = 0; ; i++) {
+        try {
+          return await lancar(opts);
+        } catch (e) {
+          if (i >= 2 || !/EADDRINUSE/.test(String(e))) throw e;
+        }
+      }
     });
     for (const child of procs) {
       const exited = child.exitCode !== null ? Promise.resolve() : new Promise((r) => child.once("close", r));

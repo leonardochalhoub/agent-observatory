@@ -1,12 +1,12 @@
 ---
-id: T-20261222-trace-cascata
+id: T-20261222-trace-cascata-c2
 title: "Cascata dos spans do trace, em grupos e na escala"
 titulo: "Cascata dos spans do trace"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,9 +15,7 @@ supersedes: (none)
 touches_paths:
   - src/components/TraceDetalhe.tsx
   - src/app/globals.css
-creates_paths:
-  - src/components/TraceCascata.tsx
-  - tests/e2e/trace-cascata.spec.ts
+creates_paths: []
 source_note: "F15b trace-cascata"
 created: 2026-12-22T07:10:00Z
 tags: []
@@ -37,12 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/trace-cascata.spec.ts
-signed_off: true
-signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T09:45:08Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:cdace258181202043f5ebc760fe0e51ad810a6416d473077d42b43060508c2e5
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
 
@@ -61,6 +57,12 @@ eu quero a parte de traces e spans como uma aba, filtrável, útil. Na parte de 
 
 ## Context
 `TraceDetalhe.tsx` (folha anterior) tem o cabeçalho e as estatísticas; acrescente a cascata sem mudar o que já existe. O formato do span está em `src/server/spans.ts` (`Span`): `id` (`m12` modelo, `f34` ferramenta, `e5` contexto, `a7` agente), `depth`, `kind`, `name`, `startMs` (época em ms), `durationMs`, `status` (`"erro"` ou `"ok"`), `run` (no agente), `tokens` e `nanoUsd` (no modelo). O início do trace é o `startMs` do agente raiz (`depth 0`). A resposta de `/api/runs/<id>/spans` já existe e não muda. `duration` e `usd` estão em `format.ts`.
+
+## Ciclo anterior
+
+- causa: o c1 (Haiku 5.5 high) chegou a GREEN na 2ª iteração, mas o settlement falhou por EADDRINUSE no harness (freePort solta a porta antes do next start); não é defeito do executor
+- correcao: tests/e2e/app.ts repete com outra porta até 3 vezes quando o servidor sai com EADDRINUSE (commit do supervisor antes do bind); c2 reabre o mesmo contrato num degrau acima (Sonnet 5.5 low)
+- skill: fabrica-licoes, Painel: EADDRINUSE no settlement é flake de harness; o app.ts repete a porta; não conta como achado do executor
 
 ## Goal
 Quem abre um trace vê a sequência do que o agente fez, em grupos legíveis, com o tempo de cada coisa na escala, acha o span com erro e escolhe um para ver (o painel vem na folha seguinte).
