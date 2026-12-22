@@ -20,8 +20,8 @@ export function temperature(model: string | null | undefined, provider?: string)
   if (provider === "codex" || model.startsWith("gpt-")) return CODEX;
   // Modelo com espaço nas bordas não é casado: o valor não é alterado, então não é reconhecido.
   if (model !== model.trim()) return NONE;
-  if (model === "claude-sonnet-5-5" || model === "claude-haiku-5-5") return FIXED;
-  if (model === "claude-opus-5-5") return REMOVED;
+  if (model === "claude-sonnet-5-5" || model === "claude-sonnet-5-6" || model === "claude-haiku-5-5") return FIXED;
+  if (model === "claude-opus-5-5" || model === "claude-opus-5-6") return REMOVED;
   if (model.startsWith("claude-")) return DEFAULT;
   return NONE;
 }
