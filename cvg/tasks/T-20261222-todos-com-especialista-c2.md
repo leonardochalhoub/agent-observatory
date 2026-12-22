@@ -21,10 +21,8 @@ touches_paths:
   - src/server/derive.ts
   - src/server/papel.ts
   - src/server/metrics.ts
-  - src/server/traces.ts
   - src/lib/papel.ts
   - src/components/Graph.tsx
-  - src/components/Balao.tsx
   - src/components/AgentCard.tsx
   - tests/unit/tabela-a.spec.ts
   - tests/unit/papel.spec.ts
@@ -68,7 +66,7 @@ Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como t
 - **B-1** — Fonte nova **"0"**, a primeira, só para sessão principal (`kind = 'main'`): o `agentSetting` do transcript. Vence o registro e o nascimento. Mais de um valor na sessão: vale o último. Texto da fonte: "agente com que a sessão foi aberta, gravado no transcript dela". Passa pela mesma limpeza e limite de tamanho (`clean(…, 200)`) dos outros textos [pedido: "especialista não declarado. Não pode existir isso"]
 - **B-2** — **Supervisor**: basta uma linha do `factory/runs.jsonl` com `supervisor_sessao.claude` igual à sessão; o especialista é o de `agentes` com `papel: "supervisor"` (fonte 3); com linhas divergentes vale a mais recente (ordem `ts, id` do evento `registro`). Folha aberta (executor sem linha) não apaga as fechadas: a regra antiga `lidas.some((f) => !f)` vira "usa as que têm linha" [pedido: "especialista não declarado. Não pode existir isso"]
 - **B-3** — **Nascimento do supervisor**: linha `{"papel":"supervisor","sessao":"<id>","especialista":"…"}` em `nascimentos.jsonl` vale como fonte 5 da sessão Claude `main`; linha com `pasta` começando em `/tmp/` é ignorada; `pasta` e `pai` passam a ser opcionais nessa linha [pedido: "especialista não declarado. Não pode existir isso"]
-- **B-4** — **Papel supervisor** (também com 0 workers): sessão em `supervisor_sessao`, em nascimento de supervisor, que abriu executor (aresta `loop`) ou `main` que chamou a ferramenta `Skill` com `"skill":"fabrica"`. Gravado em `run.papel = 'supervisor'` (coluna que já existe) e lido por `runTree` e por `papeisDoGrafo` [pedido: "especialista não declarado. Não pode existir isso"]
+- **B-4** — **Papel supervisor** (também com 0 workers): sessão em `supervisor_sessao`, em nascimento de supervisor, que abriu executor (aresta `loop`) ou `main` que chamou a ferramenta `Skill` com `"skill":"fabrica"`. Gravado em `run.papel = 'supervisor'` (coluna que já existe) e lido por `runTree` (a aba Traces fica para a folha seguinte) [pedido: "especialista não declarado. Não pode existir isso"]
 - **B-5** — **"não declarado" sai das telas.** Sem especialista, `Node.semEspecialista` diz o que a sessão é: `supervisor da Fábrica`; executor `cvg-wt-*`: `aberto sem especialista`; com pai de delegação ou com `derived-from` no transcript: `chamada direta, aberta sem especialista`; senão `conversa direta, sem especialista`. `especialistaRotulo` usa esse texto (padrão: `conversa direta, sem especialista`). A caixa da raiz também mostra o especialista [pedido: "especialista não declarado. Não pode existir isso"]
 - **B-6** — **Catálogo**: `claude-best-practices-specialist`, `especialista-telas` e `especialista-dados-ts` são `Fábrica`; "Mirante" deixa de existir no tipo `Catalogo` e nas telas [pedido: "especialista não declarado. Não pode existir isso"]
 - **B-7** — **Nome da caixa**: onde o papel é "agente", a caixa mostra o nome curto do especialista (depois do último `:`); sem especialista, `chamada direta` se há `derived-from` ou pai, senão `conversa direta` (função pura `rotuloPapel` em `src/lib/papel.ts`, usada em `Graph.tsx`). O valor do papel no servidor e o filtro da aba Traces não mudam [pedido: "especialista não declarado. Não pode existir isso"]
@@ -83,8 +81,8 @@ Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como t
 - `src/server/derive.ts`: `Nascimento.sessao`; `lerNascimentos` (linha de supervisor); no fim de `derive`, os supervisores nascidos (sessão, especialista, `pasta` fora de `/tmp/`) entram em `registrados` pela execução Claude `main` e em `deriveAgentes(db, registrados, supervisoresNascidos)`
 - `src/server/papel.ts` `deriveAgentes`: seleciona `external_id` e `agente_aberto`; lê os eventos `registro` (B-2); `registroDe` usa a linha antes da regra do loop; grava `run.papel` (B-4); `Entrada.agentSetting`
 - `src/lib/papel.ts`: `Fonte` ganha `"0"` (primeira em `FONTES`, só `kind === "main"` em `candidatos`), `TEXTO_FONTE["0"]`, `Catalogo` e `catalogOf` (B-6), `semEspecialistaTexto`, `rotuloPapel`, `especialistaRotulo`
-- `src/server/metrics.ts` `runTree`: `papel` antes; `comFilhos: children.has(r.id) || r.papel === "supervisor"`; `Node.semEspecialista` (`temPai: parents.has(r.id) || !!r.aberto_por`). `src/server/traces.ts` `papeisDoGrafo`: `comFilhos` começa com os `run.papel = 'supervisor'`
-- `src/components/Graph.tsx` (raiz mostra o especialista; sem ele, `especialistaRotulo(n)`; papel por `rotuloPapel(n)`), `Balao.tsx` e `AgentCard.tsx` (`EspecialistaLinha`, `Pick` com `semEspecialista`): nenhum "não declarado"
+- `src/server/metrics.ts` `runTree`: `papel` antes; `comFilhos: children.has(r.id) || r.papel === "supervisor"`; `Node.semEspecialista` (`temPai: parents.has(r.id) || !!r.aberto_por`)
+- `src/components/Graph.tsx` (raiz mostra o especialista; sem ele, `especialistaRotulo(n)`; papel por `rotuloPapel(n)`) e `AgentCard.tsx` (`EspecialistaLinha`, `Pick` com `semEspecialista`): nenhum "não declarado"
 
 ## Context
 Os testes já estão no repositório (`tests/unit/todos-com-especialista.spec.ts` e os migrados: `tabela-a`, `papel`, `especialista-cvg`, `papel-ingestao`, `tests/e2e/cartao-papel` e `workers-um-a-um`). Rode o unitário primeiro. Nenhum total muda (FinOps, execuções, tarefas).
@@ -94,6 +92,8 @@ Os testes já estão no repositório (`tests/unit/todos-com-especialista.spec.ts
 - causa: settlement recusou: 13 arquivos passam do max_changed_files=12 do .cvg/gate.yaml
 - correcao: c2 com 11 arquivos; Balao.tsx e traces.ts vão para a folha -b
 - skill: fabrica-licoes: contar touches_paths contra max_changed_files antes de assinar
+
+Fora desta folha (limite de 12 arquivos do `.cvg/gate.yaml`): `src/components/Balao.tsx` e `src/server/traces.ts`; não mexa neles.
 
 ## Goal
 Nenhuma tela diz "não declarado" nem "Mirante"; a 4349 mostra `jesus-cristo`; supervisor com folha aberta ou sem workers mostra o especialista e o papel certos; nenhuma caixa diz só "agente".
