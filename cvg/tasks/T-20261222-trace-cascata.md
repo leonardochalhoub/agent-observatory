@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/trace-cascata.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T09:45:08Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:cdace258181202043f5ebc760fe0e51ad810a6416d473077d42b43060508c2e5
 ---
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
 
