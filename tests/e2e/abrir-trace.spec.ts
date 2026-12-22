@@ -53,12 +53,13 @@ test("ATE-2 'Abrir o trace' no detalhe do worker e do supervisor leva a /?run=<i
   await expect(page.getByTestId("abrir-trace")).toHaveCount(0);
 });
 
-test("ATE-3 (guarda) o juiz sem mãe por spawn segue 'não encontrado'; com mãe, o unit AT-1 prova a abertura", async ({ page, start }) => {
+// F11 3c: o juiz cujo pai vem por `participated` (sem spawn) agora abre por id; era a guarda "não encontrado" da F9a
+test("ATE-3 o juiz com pai só por participated abre por id (F11 3c)", async ({ page, start }) => {
   const app = await start();
   const { runs } = await app.json("/api/runs");
   const juiz = runs.find((r: any) => r.role === "judge");
   expect(juiz).toBeTruthy();
   await page.goto(app.url(`/?run=${juiz.id}`));
-  await expect(page.getByText("Execução não encontrada.").first()).toBeVisible();
-  await expect(page.getByTestId("graph")).toHaveCount(0);
+  await expect(page.getByTestId("graph")).toBeVisible();
+  await expect(page.getByText("Execução não encontrada.")).toHaveCount(0);
 });
