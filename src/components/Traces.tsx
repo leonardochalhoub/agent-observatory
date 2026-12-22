@@ -64,6 +64,10 @@ const modelo = (t: TraceRow) => `${t.model ?? "modelo não registrado"} · ${t.e
 // o texto da temperatura vem pronto da API (inclusive `não registrado`); a tela só o exibe
 const temperatura = (t: TraceRow) => `temperatura: ${t.temperature}`;
 const especialista = (t: TraceRow) => (t.especialista ? `especialista: ${t.especialista}` : "sem especialista");
+// sem tarefa: o motivo (sem prova) ou "sem tarefa da fábrica"; linha da API antiga (sem os campos) conta como sem tarefa
+const tarefa = (t: TraceRow) => t.tarefa ?? (t.semProva ? "tarefa não identificada" : "sem tarefa da fábrica");
+// o projeto não se repete: quando não há tarefa com prova, o motivo é que vai na linha de baixo
+const projeto = (t: TraceRow) => (!t.tarefa && t.semProva ? t.semProva : t.project);
 
 function PapelSelo({ papel }: { papel: Papel }) {
   return (
@@ -95,7 +99,12 @@ function Linha({ t }: { t: TraceRow }) {
         </div>
         <div className="muted">{especialista(t)}</div>
       </td>
-      <td>{t.project}</td>
+      <td>
+        <div data-testid="trace-tarefa">{tarefa(t)}</div>
+        <div className="muted" data-testid="trace-projeto">
+          {projeto(t)}
+        </div>
+      </td>
       <td>
         {modelo(t)}
         <div className="muted" data-testid="trace-temperatura">
@@ -125,6 +134,7 @@ function Cartao({ t }: { t: TraceRow }) {
       <a data-testid="trace-cartao" className="trace-cartao" href={`/traces/${t.id}`}>
         <strong>{t.name}</strong>
         <PapelSelo papel={t.papel} />
+        <span className="muted" data-testid="trace-tarefa">{tarefa(t)}</span>
         <span className="muted">{especialista(t)}</span>
         <span className="muted">{modelo(t)}</span>
         <span className="muted" data-testid="trace-temperatura">{temperatura(t)}</span>

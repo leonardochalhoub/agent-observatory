@@ -488,7 +488,7 @@ interface Fabrica {
   /** `ref` e `latest` dos despachos do Orca → título do despacho (fonte 0 do nome) */
   despachos: Map<string, string>;
 }
-function dadosDaFabrica(db: Db): Fabrica {
+export function dadosDaFabrica(db: Db): Fabrica {
   const papeis = rows(db, "SELECT task_id, title, project FROM run WHERE kind = 'fabrica_role' AND task_id IS NOT NULL");
   return {
     titulos: new Map(papeis.filter((r) => r.title !== null).map((r): [string, string] => [r.task_id, r.title])),
