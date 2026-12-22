@@ -142,7 +142,6 @@ Quem abre uma execução vê, sem ler, o que está em andamento, o que passou, o
 eval_1() { cd "$(git rev-parse --show-toplevel)" && test -f tests/unit/caixa-estado.spec.ts && npm run typecheck && npx vitest run tests/unit/caixa-estado.spec.ts; }
 # eval_2: só os casos de tela que a folha cria ou muda
 eval_2() { cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && test -f tests/e2e/caixa-brilho.spec.ts && npm run build >/dev/null 2>&1; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; if [ "$rc" -ne 0 ]; then return "$rc"; fi; flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/caixa-brilho.spec.ts tests/e2e/grafo-status.spec.ts tests/e2e/face-no.spec.ts tests/e2e/grafo-face.spec.ts tests/e2e/grafo-layout.spec.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/grafo.spec.ts tests/e2e/grafo-arestas.spec.ts -g "E-ARCH|A-5"; }
-eval_1 && eval_2
 ```
 
 ## Validation Card
