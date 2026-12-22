@@ -45,9 +45,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T19:28:06Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3efbad1528c02e96ad3328a479d4de3854e296b7d11d65d6f4a5542d9ef457fb
 ---
 Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como tal.
 
