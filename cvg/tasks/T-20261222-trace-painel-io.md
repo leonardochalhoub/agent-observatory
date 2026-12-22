@@ -14,7 +14,6 @@ supersedes: (none)
 
 touches_paths:
   - src/components/TraceDetalhe.tsx
-  - src/components/TraceCascata.tsx
   - src/app/globals.css
 creates_paths:
   - src/components/TraceIo.tsx
@@ -51,6 +50,8 @@ Papel: worker Fio | claude-best-practices-specialist; leia a definição dela e 
 ## Pedido do dono
 eu quero a parte de traces e spans como uma aba, filtrável, útil. Na parte de traces desta aba, eu quero ver de forma clara e estruturada as estatísticas, o que mais você achar útil, a Entrada literal Clara, e o output, de todas as atividades de todos os agentes
 
+eu não consigo ver detalhes dos Spans. quero poder ver detalhes de forma fácil, bem bonita e organizada, dentro da aba Traces, sem muitos cliques, que mostre de forma muito boa a entrada input e a saída output
+
 ## Behavior
 - **B-1** — Em `/traces/<id>`, o span selecionado na cascata (`?span=<id>` ou a seleção inicial) abre o painel `<aside role="region" aria-label="Entrada e saída">` (componente novo `src/components/TraceIo.tsx`, usado por `TraceDetalhe.tsx`), à direita da cascata a 1440 px (cascata ~60 %, painel ~40 %, sticky com rolagem própria, `tabindex="0"`). Lê `GET /api/runs/<id da página>/spans/<span>/io` (já existe; devolve `{ kind, input, output, veredito?, semLigacao? }` com mensagens `{ role, name, text, truncated, cutAtBytes, segredos, fonte }`). Cabeçalho do painel: tipo, nome, duração e, quando o span tem, tokens, custo, modelo e esforço [pedido: "a Entrada literal Clara, e o output"]
 - **B-2** — Duas seções empilhadas, `data-testid="io-entrada"` (Entrada) e `data-testid="io-saida"` (Saída), cada uma recolhível e aberta; cada mensagem tem o papel em texto (`data-testid="io-papel"`: `system`, `user`, `assistant`, `tool`, `tool_call`…) e o conteúdo em `data-testid="io-texto"`. O texto é **literal**: `white-space: pre-wrap`, escrito com `textContent` (nunca `innerHTML`), sem resumo nem reescrita; `<img onerror>` na entrada aparece como texto [pedido: "Entrada literal"]
@@ -61,7 +62,7 @@ eu quero a parte de traces e spans como uma aba, filtrável, útil. Na parte de 
 - **B-6** — `Esc` com o painel aberto fecha o painel e devolve o foco à linha do span; clicar ou `Enter` numa linha abre de novo. O painel usa só tokens de cor existentes, texto ≥ 12 px e axe sem violação grave nos 2 temas a 1440 px. A divisão da altura entre as duas seções, as mensagens agrupadas e a folha de baixo a 390 px são da folha seguinte (`trace-painel-altura`): aqui as duas seções ficam empilhadas, cada uma recolhível [pedido: "clara"]
 
 ## Context
-`TraceDetalhe.tsx` e `TraceCascata.tsx` (folhas anteriores) já guardam o span selecionado (`aria-selected`, `?span=`); suba o estado para o pai se precisar, sem mudar o que a cascata faz. A rota `/api/runs/[id]/spans/[passo]/io` e `spanIo` (`src/server/spans.ts`) já existem; já cortam em 32 KiB e tiram segredos (`[REDIGIDO:…]`). Peça a rota só quando o painel está aberto e cancele o pedido anterior ao trocar de span. O corte não traz o tamanho original (só 32 KiB).
+`TraceDetalhe.tsx` (folhas anteriores; a cascata está nele) já guardam o span selecionado (`aria-selected`, `?span=`); suba o estado para o pai se precisar, sem mudar o que a cascata faz. A rota `/api/runs/[id]/spans/[passo]/io` e `spanIo` (`src/server/spans.ts`) já existem; já cortam em 32 KiB e tiram segredos (`[REDIGIDO:…]`). Peça a rota só quando o painel está aberto e cancele o pedido anterior ao trocar de span. O corte não traz o tamanho original (só 32 KiB).
 
 ## Goal
 Quem seleciona um span lê, ao lado, exatamente o que entrou e o que saiu dele, em blocos legíveis, sem segredo, copiável, em qualquer tipo de agente (supervisor, worker, sub-worker ou juiz).
@@ -96,7 +97,7 @@ success_criteria:
     description: "painel Entrada e Saída: literal, formatos, segredo, corte, copiar, juiz, Esc, folha a 390 e axe (e2e) e as telas antigas da página"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7]
     terminal: true
     expected_duration_sec: 240
 retry_policy:
