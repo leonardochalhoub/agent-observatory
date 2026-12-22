@@ -44,9 +44,10 @@ tests:
   paths:
     - tests/unit/custo-acabamento.spec.ts
     - tests/unit/temperatura.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T15:24:38Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9dc11e39f7220d887d763263d261af31dea4eef5291f3b720af2c80a062901cf
 ---
 Papel: worker Fio | claude-best-practices-specialist; leia a definição dela e atue como tal.
 
