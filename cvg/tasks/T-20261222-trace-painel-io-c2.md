@@ -1,12 +1,12 @@
 ---
-id: T-20261222-trace-painel-io
+id: T-20261222-trace-painel-io-c2
 title: "Painel de entrada e saída do span, a um clique"
 titulo: "Painel de entrada e saída do span"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,9 +15,7 @@ supersedes: (none)
 touches_paths:
   - src/components/TraceDetalhe.tsx
   - src/app/globals.css
-creates_paths:
-  - src/components/TraceIo.tsx
-  - tests/e2e/trace-painel-io.spec.ts
+creates_paths: []
 source_note: "F15b trace-painel-io"
 created: 2026-12-22T07:10:00Z
 tags: []
@@ -37,12 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/trace-painel-io.spec.ts
-signed_off: true
-signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T12:02:34Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:af6a550ffdb9999a631138421957aadac5c608fbe8c5f0c2e85fa6ea516a96e1
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Fio | claude-best-practices-specialist; leia a definição dela e atue como tal.
 
@@ -64,6 +60,12 @@ eu não consigo ver detalhes dos Spans. quero poder ver detalhes de forma fácil
 
 ## Context
 `TraceDetalhe.tsx` (folhas anteriores; a cascata está nele) já guardam o span selecionado (`aria-selected`, `?span=`); suba o estado para o pai se precisar, sem mudar o que a cascata faz. A rota `/api/runs/[id]/spans/[passo]/io` e `spanIo` (`src/server/spans.ts`) já existem; já cortam em 32 KiB e tiram segredos (`[REDIGIDO:…]`). Peça a rota só quando o painel está aberto e cancele o pedido anterior ao trocar de span. O corte não traz o tamanho original (só 32 KiB).
+
+## Ciclo anterior
+
+- causa: o c1 (Haiku 5.5 high) estagnou em 3 iterações no TP-12, um teste do supervisor errado: as setas seguem a ordem da cascata (por grupo), e o teste esperava a ordem do tempo (f1 para m1)
+- correcao: TP-12 corrigido para a ordem real da cascata (f1, m2, m1, depois f1); commit do teste antes do bind; c2 em Sonnet 5.5 low (id fixado por ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5-5)
+- skill: fabrica-licoes, Painel: asserção de seta numa cascata agrupada segue a ordem dos grupos, não a do tempo; confira a ordem na fixture antes do bind
 
 ## Goal
 Quem seleciona um span lê, ao lado, exatamente o que entrou e o que saiu dele, em blocos legíveis, sem segredo, copiável, em qualquer tipo de agente (supervisor, worker, sub-worker ou juiz).

@@ -187,15 +187,18 @@ for (const id of [9601, 9602, 9603, 9604]) {
   });
 }
 
-test("TP-12: um clique em outro span, ou uma seta, troca a Entrada e a Saída, sem Enter", async ({ page, start }) => {
+test("TP-12: um clique em outro span, ou uma seta, troca a Entrada e a Saída, sem Enter (a ordem das setas é a da cascata: por grupo)", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
   await page.getByTestId("span-linha").filter({ hasText: "Bash" }).click();
   await expect(painel(page).getByTestId("io-entrada")).toContainText('{"command":"ls"}');
   await expect(painel(page).getByTestId("io-saida")).toContainText("a.txt");
-  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp"); // f1 -> m2, o último do grupo Modelo
+  await expect(painel(page)).toContainText("Sem ligação com a conversa registrada");
+  await page.keyboard.press("ArrowUp"); // m2 -> m1
   await expect(painel(page).getByTestId("io-saida")).toContainText("Resposta literal.");
   await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown"); // m1 -> m2 -> f1
   await expect(painel(page).getByTestId("io-saida")).toContainText("a.txt");
 });
 
