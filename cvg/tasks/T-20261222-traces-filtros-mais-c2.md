@@ -38,9 +38,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T08:06:50Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0adf8321cef1b095943c8f9758a2ca86cc9ce32f38b5cd7f51adcf4db86bce16
 ---
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
 
