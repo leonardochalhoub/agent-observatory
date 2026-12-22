@@ -40,9 +40,10 @@ tests:
   paths:
     - tests/e2e/trace-primeira-tela.spec.ts
     - tests/e2e/trace-cabecalho.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T17:59:34Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:858669d554453df2d6a69b36215c325870a6aad312c6ba7bb9a68f08c4d729be
 ---
 Papel: worker Fio | especialista-telas; leia a definição dela e atue como tal.
 
