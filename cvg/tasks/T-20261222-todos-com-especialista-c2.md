@@ -24,12 +24,6 @@ touches_paths:
   - src/lib/papel.ts
   - src/components/Graph.tsx
   - src/components/AgentCard.tsx
-  - tests/unit/tabela-a.spec.ts
-  - tests/unit/papel.spec.ts
-  - tests/unit/especialista-cvg.spec.ts
-  - tests/unit/papel-ingestao.spec.ts
-  - tests/e2e/cartao-papel.spec.ts
-  - tests/e2e/workers-um-a-um.spec.ts
 creates_paths: []
 source_note: "F18a todos-com-especialista"
 created: 2026-12-22T07:10:00Z
@@ -142,7 +136,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
