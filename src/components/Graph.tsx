@@ -6,6 +6,8 @@ import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, reenqu
 import { esforcoTexto } from "@/lib/esforco";
 import { especialistaRotulo, rotuloPapel, tiposDoGrupo } from "@/lib/papel";
 import { comHora, tituloDoNo } from "@/lib/titulo";
+import { estadoDaCaixa, tentativas, vereditoTexto } from "@/lib/caixa";
+import { ICONE_ESTADO } from "@/lib/estado";
 import type { ListedRun, runTree } from "@/server/metrics";
 import { withSubtree } from "./AgentCard";
 import { Balao } from "./Balao";
@@ -25,6 +27,8 @@ type Tipo = keyof typeof NOME;
 export const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
 // a face mostra o estado com ícone e texto: a cor não é o único canal
 export const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
+// o motivo aparece embaixo da caixa só nestes estados (os que não afirmam sucesso nem andamento)
+const MOTIVO_NA_CAIXA = new Set(["falhou", "sem-resultado", "sem-sinal"]);
 const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `equivalente ${NONE}` : usd(m.nanoUsd, m.missing));
 // ponta em px fixos: não cresce com o traço grosso da aresta ativa
 const SETA = { type: MarkerType.ArrowClosed, width: 32, height: 32, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
@@ -106,10 +110,12 @@ function resumo(membros: No[]) {
   }
   const vereditos = new Map<string, number>();
   for (const n of membros) {
-    const v = n.judgment?.verdict?.trim().split(/\s+/)[0] || "sem veredito";
+    const v = vereditoTexto(n.judgment?.verdict);
     vereditos.set(v, (vereditos.get(v) ?? 0) + 1);
   }
-  const contagem = [...vereditos].sort((a, b) => b[1] - a[1]).map(([v, q]) => `${q} ${v}`);
+  // em português e no plural quando passa de um: "6 aceitos · 2 refutados"; "sem veredito" não muda
+  const PLURAL: Record<string, string> = { aceito: "aceitos", refutado: "refutados" };
+  const contagem = [...vereditos].sort((a, b) => b[1] - a[1]).map(([v, q]) => `${q} ${q === 1 ? v : (PLURAL[v] ?? v)}`);
   return { titulo: [`${membros.length} juízes`, ...tiposDoGrupo(membros), ...contagem].join(" · "), custo };
 }
 
@@ -119,6 +125,10 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const layout = layoutGraph(tree.root, visiveis.items, visiveis.edges, heights, estreito ? 2 : undefined);
   const { edges } = layout;
   const nodes = manter(layout.nodes, fixas, heights);
+  // estado de cada caixa; tentativas sobre a árvore inteira; modo denso com 20 ou mais concluídas na tela
+  const estados = new Map(nodes.map((n) => [n.id, estadoDaCaixa(n)] as const));
+  const tentativa = tentativas(tree.nodes, tree.edges);
+  const denso = nodes.filter((n) => !n.grupo && estados.get(n.id)!.codigo === "concluido").length >= 20;
   // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
   const titulos = comHora(tree.nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.role === "judge" }), inicio: n.own.startedAt })));
   const fullName = (n: No) => titulos.get(n.id)!;
@@ -131,7 +141,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
       {n.own.nanoUsd === null && ` · ${cost(n.own)}`}
     </div>
   );
-  const card = (n: (typeof nodes)[number]) => (
+  const card = (n: (typeof nodes)[number], estado = estados.get(n.id)!, tent = tentativa.get(n.id)) => (
     <>
       <div>
         {/* o papel é o texto original; o supervisor sai em maiúsculas só pelo CSS */}
@@ -139,21 +149,18 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
           {n.layer === 0 ? `Juiz · ${n.judgment?.judgeType ?? NONE}` : rotuloPapel(n)}
         </strong>
       </div>
-      <div>{firstLine(fullName(n))}</div>
+      {/* tentativa: o título sai sem a hora, porque a linha da tentativa já diz quando começou */}
+      <div>{firstLine(tent ? n.name : fullName(n))}</div>
       {n.layer !== 0 && (
         <div data-testid="node-especialista">{n.especialista ? `${n.especialista.split(":").pop()!.trim()}${n.catalogo ? ` · ${n.catalogo}` : ""}` : especialistaRotulo(n)}</div>
       )}
       <div>{n.model ?? NONE} · {esforcoTexto(n.effort)}</div>
-      {/* uma linha: o "*" é visual; o leitor de tela lê "inferido" (sr-only) e o title traz o mesmo */}
-      <div data-testid="node-estado" title={n.statusInferred ? "inferido" : undefined}>
-        <span aria-hidden="true">{ICONE[n.status]}</span> {STATE[n.status]}
-        {n.statusInferred && (
-          <>
-            <span aria-hidden="true">*</span>
-            <span className="sr-only"> (inferido)</span>
-          </>
-        )}
+      {/* uma linha: ícone, espaço e texto, na cor do estado (CSS); o title traz o motivo ou, sem ele, de onde veio a leitura */}
+      <div data-testid="node-estado" title={estado.motivo ?? estado.prova}>
+        <span aria-hidden="true">{ICONE_ESTADO[estado.codigo]}</span> {estado.texto}
       </div>
+      {estado.motivo && MOTIVO_NA_CAIXA.has(estado.codigo) && <div data-testid="node-motivo">{estado.motivo}</div>}
+      {tent && <div data-testid="node-tentativa" className="muted">{tent}</div>}
       {withSubtree(n) ? (
         <>
           {own(n, "próprio: ")}
@@ -171,7 +178,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const face = (n: (typeof nodes)[number]) => {
     if (!n.grupo)
       return (
-        <div data-testid="node" className="grafo-no" data-external-id={n.externalId} data-status={n.status} title={fullName(n)}>
+        <div data-testid="node" className="grafo-no" data-external-id={n.externalId} data-status={n.status} data-estado={estados.get(n.id)!.codigo} title={fullName(n)}>
           {card(n)}
         </div>
       );
@@ -188,13 +195,14 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   // fileira = nós com o mesmo y: a altura mínima de cada um é a maior natural da fileira (o layout segue com as naturais)
   const fileira = new Map<number, number>();
   for (const n of nodes) fileira.set(n.y, Math.max(fileira.get(n.y) ?? 0, heights.get(n.id) ?? 0));
-  // largura fixa, altura do conteúdo; o supervisor tem a borda mais forte (a dos demais é a normal)
-  // supervisor é a raiz da árvore: outro nó com o mesmo papel fica com a borda normal
+  // largura fixa, altura do conteúdo. A borda é a do estado (classe caixa-<estado>, no CSS); o supervisor se distingue pelo rótulo
+  // grupo não é uma caixa de estado: fica com a borda normal
   const flowNodes = nodes.map((n) => ({
     id: String(n.id),
     position: { x: n.x, y: n.y },
     data: { label: face(n) },
-    style: { width: CARD_W, minHeight: fileira.get(n.y), padding: 4, lineHeight: 1.2, ...(n.id === tree.root && n.papel === "supervisor" && { border: "2px solid var(--color-strong)" }) },
+    ...(!n.grupo && { className: `caixa-${estados.get(n.id)!.codigo}` }),
+    style: { width: CARD_W, minHeight: fileira.get(n.y), padding: 4, lineHeight: 1.2 },
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
   const external = new Map(nodes.map((n) => [n.id, n.externalId]));
@@ -229,7 +237,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const todos = layoutGraph(tree.root, tree.nodes, tree.edges);
   const porId = new Map(todos.nodes.map((n) => [n.id, n]));
   const vistos = new Set<number>();
-  const linha = (n: (typeof todos.nodes)[number], nivel: number): Linha => ({ id: n.id, externalId: n.externalId, titulo: firstLine(fullName(n)), estado: STATE[n.status] + (n.statusInferred ? " (inferido)" : ""), nivel });
+  const linha = (n: (typeof todos.nodes)[number], nivel: number): Linha => ({ id: n.id, externalId: n.externalId, titulo: firstLine(fullName(n)), estado: estadoDaCaixa(n).texto, nivel });
   // juiz não leva os filhos: o que ele criou (se criou) cai nos workers
   const juizes: Linha[] = [];
   for (const n of todos.nodes) if (n.layer === 0) { vistos.add(n.id); juizes.push(linha(n, 0)); }
@@ -246,7 +254,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   };
   for (const e of todos.edges) if (e.kind === "spawn" && e.from === tree.root) visitar(e.to, 1);
   for (const n of todos.nodes) visitar(n.id, 1);
-  return { conteineres: visiveis.contêineres, nodes, flowNodes, flowEdges, legenda, inferido: nodes.some((n) => n.statusInferred), arvore: { supervisor, juizes, trabalhadores } };
+  return { conteineres: visiveis.contêineres, nodes, flowNodes, flowEdges, legenda, denso, arvore: { supervisor, juizes, trabalhadores } };
 }
 
 const VISIVEIS = 30;
@@ -442,7 +450,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
-  const { nodes, flowNodes, flowEdges, legenda, inferido, arvore: grupos, conteineres } = graph;
+  const { nodes, flowNodes, flowEdges, legenda, denso, arvore: grupos, conteineres } = graph;
   // balão só para agente (id positivo) que existe na árvore e está desenhado; o de grupo não tem
   const sobreNo = sobre && Number(sobre) > 0 ? tree.nodes.find((n) => String(n.id) === sobre) : undefined;
   const sobreDe = sobreNo ? box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${sobre}"]`) : null;
@@ -466,6 +474,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
         ref={box}
         className="graph"
         data-testid="graph"
+        data-denso={denso ? "true" : undefined}
         style={height === null ? undefined : { height }}
         onFocus={(e) => setSobre((e.target as HTMLElement).closest<HTMLElement>(".react-flow__node")?.dataset.id ?? null)}
         onBlur={() => setSobre(null)}
@@ -530,7 +539,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
           />
         </div>
         {/* legenda dentro da caixa, abaixo da área do grafo: nunca cobre um nó; só os tipos desenhados */}
-        {(legenda.length > 0 || inferido) && (
+        {legenda.length > 0 && (
           <ul className="legenda" data-testid="graph-legend">
             {legenda.map((t) => (
               <li key={t} data-testid="legenda-item" data-kind={t}>
@@ -540,7 +549,6 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
                 {NOME[t]}
               </li>
             ))}
-            {inferido && <li data-testid="legenda-inferido">* estado inferido</li>}
           </ul>
         )}
       </div>
