@@ -36,8 +36,8 @@ tests:
     - tests/e2e/traces-temperatura.spec.ts
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T06:03:12Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:f36f63ab113f97d455d605839c8272d21e384a188db9c48af7dcc62d9b19dfb5
+signed_off_at: 2026-12-22T06:04:55Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:fa9a390fda59998fb41f026a4aa810f62f05256cb33ed2498412fdd9515316b3
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
@@ -64,12 +64,12 @@ O dono vê a temperatura de cada trace sem abrir nada.
 - nenhum rótulo existente muda
 
 ## Bordas
-- entrada: temperatura `não registrado` aparece como texto (TTP-1)
+- entrada: temperatura `não registrado` aparece como texto (TTP-1, eval_1)
 - legado: tabela e filtros seguem iguais (eval_2)
 - colisao: n/a — texto vindo da mesma linha
 - tempo: n/a — sem relógio
 - falha: n/a — o campo é sempre string na API
-- real: capturas do supervisor na prévia com dado real
+- real: tests/e2e/traces-temperatura.spec.ts TTP-2 (390 px) e capturas do supervisor na prévia com dado real
 
 ## Success Criteria
 
