@@ -47,7 +47,7 @@ Papel: worker Fio | especialista-telas; leia a definição dela e atue como tal.
 # Traces: a barra de filtros volta para o lugar dela
 
 ## Pedido do dono
-"a barra com Tipo, Só com erro e Buscar aparece em y = -7, por cima do menu do site, com uma faixa azul atrás" (coordenador, 22/12 16:15, prévia a 1248, 1440 e 1867). A PR 258 pôs os filtros num `<div className="span-barra">`; essa classe já era a barra azul de duração de cada linha, com posição absoluta.
+"a barra com Tipo, Só com erro e Buscar aparece em y = -7, por cima do menu do site, com uma faixa azul atrás" (coordenador, 22/12 16:15, prévia a 1248, 1440 e 1867). A PR 258 pôs os filtros num `<div className="span-barra">`; essa classe já era a barra azul de duração de cada linha, com posição absoluta. A folha pedida: "um nome próprio para o contêiner dos filtros, nos dois arquivos". Testes pedidos: "o topo da barra de filtros fica abaixo da base do menu do site"; "as barras de duração das linhas continuam iguais"; "os de `trace-primeira-tela.spec.ts` passam sem mudança".
 
 ## Behavior
 - **B-1** — O contêiner dos filtros (`Tipo`, `Só com erro`, `Buscar`) ganha um nome próprio, `trace-filtros-barra`, em `src/components/TraceDetalhe.tsx` (o `<div className="span-barra">` que envolve `.traces-filtros`) e nas três regras de `src/app/globals.css` que hoje usam `.span-barra` com `.traces-filtros` ou `.span-regua` (linhas 583 a 585). `.span-barra` fica só com a barra de duração das linhas [pedido: "um nome próprio para o contêiner dos filtros, nos dois arquivos"]
@@ -75,7 +75,7 @@ A barra de filtros aparece abaixo do menu, sem faixa azul, nos 3 tamanhos, e TPT
 - colisao: n/a — nome novo de classe, única no projeto (`grep trace-filtros-barra` só devolve os dois arquivos)
 - tempo: n/a — só CSS e nome de classe
 - falha: n/a — sem I/O
-- real: o dono vê a prévia a 1248×790 depois do merge; screenshot do supervisor
+- real: n/a — o supervisor abre a prévia real a 1248×790 depois do merge e olha o screenshot
 
 ## Success Criteria
 
