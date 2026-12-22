@@ -1,9 +1,9 @@
 // Lista de traces (aba Traces): uma linha por sessão de agente, com filtros, ordem, página e totais do recorte.
-// Contagens de eventos: uma consulta com GROUP BY run_id cada. Por sessão: runTree (nome, modelo, estado) e callDetails (tokens, custo).
+// Contagens de eventos: uma consulta com GROUP BY run_id cada. Resumos (nome, modelo, estado, julgamento) de todas as sessões numa passada (runSummaries); por sessão só callDetails (tokens, custo, effort).
 import { periodRange, type PeriodKey } from "../lib/period";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
-import { callDetails, runTree, type Node } from "./metrics";
+import { callDetails, lastEffort, runSummaries, type Node } from "./metrics";
 import type { Tokens } from "./types";
 
 export const SORT_KEYS = ["inicio", "duracao", "tokens", "custo", "spans", "ferramentas", "erros", "nome"] as const;
@@ -167,11 +167,13 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
      GROUP BY c.run_id`,
   );
 
+  // resumo de todas as sessões numa passada; sem árvore por sessão (runTree refaz as varreduras da tabela inteira a cada chamada)
+  const resumos = runSummaries(db);
   const todas = runs
-    // papel e período são baratos: o custo por sessão (runTree, callDetails) só para quem passa
+    // papel e período são baratos: o custo por sessão (callDetails) só para quem passa
     .filter((r) => (!papeisPedidos || papeisPedidos.has(papeis.get(r.id)!)) && (!periodo || inside(ms(r.started_at), periodo)))
     .map((r) => {
-      const node = runTree(db, r.id).nodes.find((n) => n.id === r.id)!;
+      const node = resumos.get(r.id)!;
       const chamadas = callDetails(db, r.id);
       const spans = 1 + (ferramentas.get(r.id) ?? 0) + chamadas.length + (marcas.get(r.id) ?? 0) + (decisoes.get(r.id) ?? 0) + (node.judgment ? 1 : 0);
       const row: TraceRow = {
@@ -181,7 +183,7 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
         especialista: node.especialista,
         project: node.project,
         model: node.model,
-        effort: node.effort,
+        effort: lastEffort(chamadas),
         temperature: temperature(node.model, node.source === "codex" ? "codex" : undefined).text,
         startedAt: node.startedAt,
         endedAt: node.endedAt,
