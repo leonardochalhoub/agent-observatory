@@ -38,6 +38,13 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-22T06:04:55Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:fa9a390fda59998fb41f026a4aa810f62f05256cb33ed2498412fdd9515316b3
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-22T06:48:46Z
+accepted_tier: 1
+accepted_attempt_id: c5bab380-bca0-415a-8855-3b258ebae978
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:fa9a390fda59998fb41f026a4aa810f62f05256cb33ed2498412fdd9515316b3
+acceptance_record_digest: sha256:5107981792fcc74b8c8be2e98814f4ed74d826ea7ffc3b03e54c7a850230e8da
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
