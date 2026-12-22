@@ -105,9 +105,9 @@ describe("spans-io", () => {
     expect(io.output.map((m) => [m.role, m.text, m.fonte])).toEqual([["system", "regras do sistema sinteticas", "t.jsonl:110"]]);
   });
 
-  test("SIO-7 Codex não liga evento a chamada: vazio e marcado, nunca inventado", () => {
+  test("SIO-7 Codex liga pelo instante (a chamada vem depois da resposta): só a Entrada achada, a Saída vazia sem inventar", () => {
     const io = spanIo(scene(), 1, "m3")!;
-    expect([io.input, io.output, io.semLigacao]).toEqual([[], [], true]);
+    expect([io.input.map((m) => m.text), io.output, io.semLigacao]).toEqual([["pedido do codex sintetico"], [], undefined]);
   });
 
   test("SIO-8 passo inexistente, fora da árvore ou malformado não existe", () => {

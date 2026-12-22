@@ -293,7 +293,7 @@ const veredito = (j: Judgment): SpanIo["veredito"] => ({ verdict: j.verdict, pas
 /**
  * Entrada e saída literais de um passo de um run da árvore de `root` (agente `a`, modelo `m`, ferramenta `f`,
  * contexto `e`, julgamento `j`); passo malformado, inexistente ou de fora da árvore, undefined.
- * A janela do modelo é a de `spanDetail`.
+ * A janela do modelo é a de `spanDetail` no Claude; no Codex, (anterior, instante] (ver abaixo).
  */
 export function spanIo(db: Db, root: number, passo: string): SpanIo | undefined {
   const [, kind, digits] = /^([aefjm])([1-9]\d{0,14})$/.exec(passo) ?? [];
@@ -326,17 +326,24 @@ export function spanIo(db: Db, root: number, passo: string): SpanIo | undefined 
   if (!mine) return undefined;
   const at = epoch(mine.ts);
   const times = calls.map((c) => epoch(c.ts)).filter((t): t is number => t !== null);
-  // só a ordem do Claude permite ligar eventos a chamadas, e só com instante único
-  if (run.source !== "claude-code" || at === null || times.filter((t) => t === at).length > 1) return { kind: "modelo", input: [], output: [], semLigacao: true };
+  // só com instante único, e só nas fontes cuja ordem liga eventos a chamadas (Claude e Codex)
+  const ligavel = run.source === "claude-code" || run.source === "codex";
+  if (!ligavel || at === null || times.filter((t) => t === at).length > 1) return { kind: "modelo", input: [], output: [], semLigacao: true };
   const prev = Math.max(-Infinity, ...times.filter((t) => t < at));
   const next = Math.min(Infinity, ...times.filter((t) => t > at));
-  const within = (from: number, to: number) => (e: IoEvent) => {
+  // Claude: entrada em [anterior, i) e saída em [i, próxima). Codex: o uso vem depois da resposta, então a janela é (anterior, i]
+  const claude = run.source === "claude-code";
+  const entrada = (e: IoEvent) => {
     const t = epoch(e.ts ?? null);
-    return t !== null && t >= from && t < to;
+    return t !== null && (claude ? t >= prev && t < at : t > prev && t <= at);
+  };
+  const saida = (e: IoEvent) => {
+    const t = epoch(e.ts ?? null);
+    return t !== null && (claude ? t >= at && t < next : t > prev && t <= at);
   };
   return {
     kind: "modelo",
-    input: ioParts(events.filter(within(prev, at)).filter((e) => e.type === "context" || e.type === "tool_result" || isUser(e))),
-    output: ioParts(events.filter(within(at, next)).filter((e) => e.type === "tool_call" || (e.type === "message" && (e.name === "assistant" || e.name === "thinking")))),
+    input: ioParts(events.filter(entrada).filter((e) => e.type === "context" || e.type === "tool_result" || isUser(e))),
+    output: ioParts(events.filter(saida).filter((e) => e.type === "tool_call" || (e.type === "message" && (e.name === "assistant" || e.name === "thinking")))),
   };
 }
