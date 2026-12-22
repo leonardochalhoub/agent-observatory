@@ -17,6 +17,12 @@ describe("preços", () => {
     expect(r.reason).toBeNull();
   });
 
+  test("E-PRICE-5 Sonnet 5.6 tem preço: 1000 de cada contagem dá US$ 0,0186", () => {
+    const r = price("claude-sonnet-5-6", { input: 1000, output: 1000, cacheWriteShort: 1000, cacheWriteLong: 1000, cacheRead: 1000 });
+    expect(r.nanoUsd).toBe(18_600_000);
+    expect(r.reason).toBeNull();
+  });
+
   test("E-PRICE-2 faixa do Haiku, fast, geo US e data anterior ao valid_from", () => {
     expect(price("claude-haiku-5-5", { input: 100000, output: 100 }).nanoUsd).toBe(10050000);
     expect(price("claude-haiku-5-5", { input: 100001, output: 100 }).nanoUsd).toBe(50250500);

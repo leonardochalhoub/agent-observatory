@@ -4,6 +4,8 @@ const { rows, multipliers } = JSON.parse(readFileSync("config/prices.json", "utf
 // provider, model, tier, min, input, write_short, write_long, read, output
 const want = [
   ["anthropic","claude-opus-5-5","standard",0,4,5,8,0.2,20],
+  ["anthropic","claude-opus-5-6","standard",0,4,5,8,0.2,20],
+  ["anthropic","claude-sonnet-5-6","standard",0,2,2.5,4,0.1,10],
   ["anthropic","claude-opus-5","standard",0,5,6.25,10,0.5,25],
   ["anthropic","claude-sonnet-5-5","standard",0,2,2.5,4,0.1,10],
   ["anthropic","claude-haiku-5-5","standard",0,0.1,0.125,0.2,0.01,0.5],
