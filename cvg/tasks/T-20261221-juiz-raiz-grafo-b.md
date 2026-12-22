@@ -34,9 +34,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-21T23:07:54Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-21T23:55:38Z
 evidence_refs: []
 
 tests:
@@ -44,6 +44,10 @@ tests:
     - tests/unit/grafo-raiz-juiz.spec.ts
     - tests/e2e/abrir-trace.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:12dd47a718cb8a6788c0608b20ab6e85a199a399121a7d04b970fe0287a2ffdf
+accepted_tier: 1
+accepted_attempt_id: 34c60976-a235-4367-b0f9-35d56c3edeaf
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:12dd47a718cb8a6788c0608b20ab6e85a199a399121a7d04b970fe0287a2ffdf
+acceptance_record_digest: sha256:27dd1bf80d05f5e5c43831eb9c98e10a9436fe297bda8db7fc7b8964db8fdc17
 ---
 
 Papel: worker Nina | agentspec:python:python-developer; leia a definição dela e atue como tal.
