@@ -1,8 +1,8 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { Papel, SortKey, TracePage, TraceRow } from "@/server/traces";
-import { dataCurta, duration, int, STATUS, usd } from "./format";
+import type { Papel, SortKey, TracePage, TraceRow, TraceStats } from "@/server/traces";
+import { dataCurta, duration, int, NO_DATA, STATUS, usd } from "./format";
 
 const PAGINA = 30;
 type Ordem = { sort: SortKey; dir: "asc" | "desc" };
@@ -131,6 +131,41 @@ function Cartao({ t }: { t: TraceRow }) {
   );
 }
 
+// tokens abreviados (9,7 bi); o número completo vai no `title`
+const COMPACTO = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+/** Taxa de erro dos ferramentas do recorte, com 1 casa; sem ferramenta não há taxa. */
+const taxaErro = (s: TraceStats) =>
+  s.tools === 0 ? NO_DATA : `${((s.errors / s.tools) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+
+/** Um cartão do recorte: rótulo e valor, nesta ordem. O valor tem `data-testid="stat-<chave>"`. */
+function Estatistica({ chave, rotulo, valor, title }: { chave: string; rotulo: string; valor: string; title?: string }) {
+  return (
+    <div data-testid="trace-stat" className="trace-stat">
+      <span className="trace-stat-rotulo">{rotulo}</span>
+      <strong data-testid={`stat-${chave}`} className="trace-stat-valor" title={title}>
+        {valor}
+      </strong>
+    </div>
+  );
+}
+
+/** Totais do recorte filtrado (vêm da mesma resposta das linhas): trace, span, tokens, custo, tempo e taxa de erro. */
+function Recorte({ s }: { s: TraceStats }) {
+  return (
+    <section aria-label="Estatísticas" className="trace-recorte">
+      <h2>Recorte atual</h2>
+      <div className="trace-stats">
+        <Estatistica chave="traces" rotulo="Traces" valor={int(s.traces)} />
+        <Estatistica chave="spans" rotulo="Spans" valor={int(s.spans)} />
+        <Estatistica chave="tokens" rotulo="Tokens" valor={s.tokens === null ? NO_DATA : COMPACTO.format(s.tokens)} title={s.tokens === null ? undefined : int(s.tokens)} />
+        <Estatistica chave="custo" rotulo="Custo" valor={usd(s.nanoUsd)} />
+        <Estatistica chave="tempo" rotulo="Tempo total" valor={duration(s.durationMs)} />
+        <Estatistica chave="erro" rotulo="Taxa de erro" valor={taxaErro(s)} />
+      </div>
+    </section>
+  );
+}
+
 /** Um filtro ativo: o texto é o rótulo; o × sai por CSS, e o botão leva o nome do filtro. */
 function Pilula({ texto, nome, onRemover }: { texto: string; nome: string; onRemover: () => void }) {
   return (
@@ -151,7 +186,7 @@ export function Traces() {
   const [lido, setLido] = useState(false);
   const chave = chaveDe(ordem, filtros);
   // as linhas da lista são de um recorte só; `chave` diz de qual. Enquanto o recorte novo não chega, a tela fica vazia.
-  const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[] }>({ chave: "", count: 0, rows: [] });
+  const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[]; stats: TraceStats | null }>({ chave: "", count: 0, rows: [], stats: null });
   const pendente = useRef<AbortController | null>(null);
 
   // offset 0 troca a lista; offset > 0 soma. Um pedido novo cancela o anterior, então resposta atrasada não entra no recorte errado.
@@ -169,11 +204,12 @@ export function Traces() {
         if (!r.ok) throw new Error(String(r.status));
         const p = (await r.json()) as TracePage;
         if (pedido.signal.aborted) return;
-        setLista((atual) => ({ chave: k, count: p.count, rows: offset > 0 ? [...atual.rows, ...p.rows] : p.rows }));
+        // `stats` é o total do recorte: a página seguinte não muda os cartões
+        setLista((atual) => ({ chave: k, count: p.count, rows: offset > 0 ? [...atual.rows, ...p.rows] : p.rows, stats: offset > 0 ? atual.stats : p.stats }));
       })
       .catch(() => {
-        // sem dado: a tabela fica vazia e o contador diz "0 de 0 traces"; a página não quebra
-        if (!pedido.signal.aborted && offset === 0) setLista({ chave: k, count: 0, rows: [] });
+        // sem dado: a tabela fica vazia e o contador diz "0 de 0 traces"; sem `stats` o bloco não aparece; a página não quebra
+        if (!pedido.signal.aborted && offset === 0) setLista({ chave: k, count: 0, rows: [], stats: null });
       });
   };
 
@@ -209,6 +245,8 @@ export function Traces() {
   }, [texto]);
 
   const pronto = lista.chave === chave;
+  // os cartões seguem as linhas: só aparecem com o recorte pronto, sem números de outro filtro
+  const stats = pronto ? lista.stats : null;
   const linhas = pronto ? lista.rows : [];
   const restam = pronto ? lista.count - linhas.length : 0;
   const ativos = (filtros.papel ? 1 : 0) + (filtros.erro ? 1 : 0) + (filtros.q ? 1 : 0);
@@ -221,6 +259,7 @@ export function Traces() {
 
   return (
     <>
+      {stats && <Recorte s={stats} />}
       <div className="traces-filtros" role="group" aria-label="Filtros de traces">
         <label htmlFor="filtro-papel">Papel</label>
         <select id="filtro-papel" value={filtros.papel} onChange={(e) => setFiltros((f) => ({ ...f, papel: papelDe(e.target.value) }))}>
