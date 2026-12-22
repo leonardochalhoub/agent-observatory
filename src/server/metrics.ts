@@ -132,9 +132,23 @@ export function callDetails(db: Db, runId: number): Call[] {
   return calls(db, "run_id = ?", runId);
 }
 
-/** Cada chamada de um run, com o id da linha, o total de tokens, o equivalente e a finalidade (só no registro model-calls). */
-export function callSpans(db: Db, runId: number): { id: number; ts: string | null; model: string | null; purpose: string | null; tokens: number | null; nanoUsd: number | null }[] {
-  return calls(db, "run_id = ?", runId).map((c) => ({ id: c.id, ts: c.ts, model: c.model, purpose: c.purpose, tokens: metric([c]).tokens.total, nanoUsd: c.nanoUsd }));
+/** Tokens de cada tipo; escrita de cache é a curta mais a longa, e null só quando as duas são null. */
+export interface TokensPorTipo {
+  input: number | null;
+  output: number | null;
+  cacheWrite: number | null;
+  cacheRead: number | null;
+}
+const tokensPorTipo = (t: Tokens): TokensPorTipo => ({
+  input: t.input,
+  output: t.output,
+  cacheWrite: t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0),
+  cacheRead: t.cacheRead,
+});
+
+/** Cada chamada de um run, com o id da linha, o total de tokens, o equivalente, a finalidade (só no registro model-calls), o effort, a fonte e os tokens por tipo. */
+export function callSpans(db: Db, runId: number): { id: number; ts: string | null; model: string | null; purpose: string | null; tokens: number | null; nanoUsd: number | null; effort: string | null; fonte: string; tokensBy: TokensPorTipo }[] {
+  return calls(db, "run_id = ?", runId).map((c) => ({ id: c.id, ts: c.ts, model: c.model, purpose: c.purpose, tokens: metric([c]).tokens.total, nanoUsd: c.nanoUsd, effort: c.effort, fonte: c.fonte, tokensBy: tokensPorTipo(c.tokens) }));
 }
 
 type Span = { startedAt: string | null; endedAt: string | null };

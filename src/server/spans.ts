@@ -1,6 +1,8 @@
 // Passos de uma execução: a raiz, cada agente alcançado e, sob cada um, suas chamadas de modelo e ferramentas.
+import type { Papel } from "../lib/papel";
+import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
-import { callSpans, metricOfRuns, runTree, type Metric } from "./metrics";
+import { callSpans, metricOfRuns, runTree, type Metric, type TokensPorTipo } from "./metrics";
 import { redact } from "./redact";
 
 export interface Span {
@@ -21,9 +23,21 @@ export interface Span {
   tokens?: number | null;
   nanoUsd?: number | null;
   inferred?: true;
+  /** agente e modelo: o modelo redigido (ou null) e o esforço (null quando a fonte não trouxe) */
+  model?: string | null;
+  effort?: string | null;
+  /** só no agente: papel do nó (supervisor, worker, sub-worker, juiz...) */
+  papel?: Papel;
+  /** agente e modelo: texto de `temperature()` (nunca vazio); no julgamento, o número que a fonte gravou */
+  temperature?: string | number | null;
+  /** só nas chamadas de modelo: tokens por tipo, e arquivo:linha da chamada */
+  tokensBy?: TokensPorTipo;
+  fonte?: string;
+  /** só nas ferramentas: nome redigido (ou null) e se o resultado pareado tem erro */
+  tool?: string | null;
+  error?: boolean;
   /** só no julgamento */
   verdict?: string | null;
-  temperature?: number | null;
 }
 
 const PURPOSE = new Map([
@@ -39,6 +53,9 @@ function modelName(c: { model: string | null; purpose: string | null }): string 
   const label = PURPOSE.get(c.purpose);
   return label ? `${model} · ${label}` : `${model} · ${redact(c.purpose)} · tipo não reconhecido`;
 }
+
+/** Texto da temperatura de um modelo; o provedor é "codex" quando a fonte da execução é o Codex. */
+const tempText = (model: string | null, source: string) => temperature(model, source === "codex" ? "codex" : undefined).text;
 
 /** Só com os dois instantes e fim não antes do início. */
 function between(a: string | null, b: string | null | undefined): number | null {
@@ -88,14 +105,14 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
     const run = byId.get(runId);
     if (!run) return;
     const hand = counted.has(runId) ? {} : { handoff: true as const };
-    out.push({ id: `a${runId}`, depth, kind: "agente", name: run.name, startMs: epoch(run.startedAt), durationMs: between(run.startedAt, run.endedAt), status: null, run: runId, ...hand });
+    out.push({ id: `a${runId}`, depth, kind: "agente", name: run.name, startMs: epoch(run.startedAt), durationMs: between(run.startedAt, run.endedAt), status: null, run: runId, papel: run.papel, model: run.model ? redact(run.model) : null, effort: run.effort, temperature: tempText(run.model, run.source), ...hand });
 
     const first = new Map<string, any>();
     for (const r of results.all(runId) as any[]) if (!first.has(r.ref)) first.set(r.ref, r);
     const items: { at: string | null; add: () => void }[] = (calls.all(runId) as any[]).map((c) => {
       const result = c.ref === null ? undefined : first.get(c.ref);
       const status = result?.error ? "erro" : result && run.source === "claude-code" ? "ok" : null;
-      const span: Span = { id: `f${c.id}`, depth: depth + 1, kind: "ferramenta", name: c.name ? redact(c.name) : "nome não registrado", startMs: epoch(c.ts), durationMs: between(c.ts, result?.ts), status };
+      const span: Span = { id: `f${c.id}`, depth: depth + 1, kind: "ferramenta", name: c.name ? redact(c.name) : "nome não registrado", startMs: epoch(c.ts), durationMs: between(c.ts, result?.ts), status, tool: c.name ? redact(c.name) : null, error: !!result?.error };
       return { at: c.ts, add: () => void out.push(span) };
     });
     const times = (stamps.all(runId) as any[])
@@ -106,7 +123,7 @@ export function runSpans(db: Db, root: number, tree = runTree(db, root)): Span[]
       const at = c.ts ? Date.parse(c.ts) : NaN;
       const prev = lastBefore(times, at);
       const durationMs = prev === undefined ? null : at - prev;
-      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: modelName(c), startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true, call: c.id, ...hand };
+      const span: Span = { id: `m${c.id}`, depth: depth + 1, kind: "modelo", name: modelName(c), startMs: prev ?? null, durationMs, status: null, tokens: c.tokens, nanoUsd: c.nanoUsd, inferred: true, call: c.id, model: c.model ? redact(c.model) : null, effort: c.effort, temperature: tempText(c.model, run.source), tokensBy: c.tokensBy, fonte: c.fonte, ...hand };
       items.push({ at: c.ts, add: () => void out.push(span) });
     }
     const point = (id: string, kind: Span["kind"], ts: string | null, name: string) => {
