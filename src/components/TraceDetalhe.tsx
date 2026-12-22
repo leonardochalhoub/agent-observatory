@@ -1,7 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import type { Span } from "@/server/spans";
+import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { IoMessage, Span, SpanIo } from "@/server/spans";
 import type { TraceDetalhe as Dados, Vinculo } from "@/server/traces";
 import { dateTime, duration, int, usd } from "./format";
 import { especialista, PapelSelo, projeto, tarefa } from "./Traces";
@@ -158,10 +158,193 @@ function Linha({ s, t0, total, selecionado, onSel, onKey }: { s: Span; t0: numbe
   );
 }
 
+// ---- painel Entrada e Saída do span (fica aqui: o contrato da folha só escreve neste arquivo e no CSS; extrair para TraceIo.tsx depois) ----
+const LIMITE_LINHAS = 40;
+const LIMITE_CHARS = 4000;
+const SEGREDO = /\[REDIGIDO:[^\]]*\]/g;
+const VEREDITO: Record<string, string> = { UPHELD: "aceito", REFUTED: "refutado" };
+
+/** Segredo redigido aparece como "[segredo removido]" em --muted; o resto segue literal (nós de texto, nunca innerHTML). */
+function Literal({ texto }: { texto: string }) {
+  const partes = texto.split(SEGREDO);
+  return (
+    <>
+      {partes.map((p, i) => (
+        <span key={i}>
+          {p}
+          {i < partes.length - 1 && <span className="io-segredo">[segredo removido]</span>}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function formato(texto: string): { tipo: "codigo"; lang: string; corpo: string } | { tipo: "json"; corpo: string } | { tipo: "texto" } {
+  const t = texto.trim();
+  const cerca = /^```([^\n`]*)\n([\s\S]*?)\n?```$/.exec(t);
+  if (cerca) return { tipo: "codigo", lang: cerca[1]!.trim(), corpo: cerca[2]! };
+  if (t.startsWith("{") || t.startsWith("[")) {
+    try {
+      const v: unknown = JSON.parse(t);
+      if (v !== null && typeof v === "object") return { tipo: "json", corpo: JSON.stringify(v, null, 2) };
+    } catch {
+      /* não é JSON: segue como texto */
+    }
+  }
+  return { tipo: "texto" };
+}
+
+function Mensagem({ m, avisar }: { m: IoMessage; avisar: () => void }) {
+  const [tudo, setTudo] = useState(false);
+  const [fonte, setFonte] = useState(false);
+  // a chamada de ferramenta fica literal (o JSON que o agente enviou, sem reformatar)
+  const f = m.role === "tool_call" ? ({ tipo: "texto" } as const) : formato(m.text);
+  const base = f.tipo === "texto" ? m.text : f.corpo;
+  const longo = base.split("\n").length > LIMITE_LINHAS || base.length > LIMITE_CHARS;
+  const mostrado = longo && !tudo ? base.split("\n").slice(0, LIMITE_LINHAS).join("\n").slice(0, LIMITE_CHARS) : base;
+  const copiar = () => {
+    void navigator.clipboard?.writeText(m.text).then(avisar, () => {});
+  };
+  return (
+    <div className="io-msg">
+      <div className="io-msg-cab">
+        <strong data-testid="io-papel">{m.role}</strong>
+        {m.name && m.name !== m.role && <span className="muted">{m.name}</span>}
+        {f.tipo === "codigo" && f.lang && (
+          <span data-testid="io-linguagem" className="muted">
+            {f.lang}
+          </span>
+        )}
+        <button type="button" className="ghost" onClick={copiar}>
+          Copiar
+        </button>
+      </div>
+      {f.tipo === "texto" ? (
+        <div data-testid="io-texto" className="io-texto">
+          <Literal texto={mostrado} />
+        </div>
+      ) : (
+        <pre data-testid="io-texto" data-formato={f.tipo} className="io-texto io-mono">
+          {mostrado}
+        </pre>
+      )}
+      {longo && (
+        <>
+          <button type="button" className="ghost" aria-expanded={tudo} onClick={() => setTudo(true)}>
+            Mostrar tudo
+          </button>
+          {tudo && (
+            <button type="button" className="ghost" onClick={() => setTudo(false)}>
+              Mostrar menos
+            </button>
+          )}
+        </>
+      )}
+      {m.segredos > 0 && <p className="muted io-nota">{`${m.segredos} ${m.segredos === 1 ? "segredo removido" : "segredos removidos"} neste bloco`}</p>}
+      {m.truncated && (
+        <p data-testid="io-corte" className="io-corte">
+          {`Cortado: mostrando os primeiros ${Math.round((m.cutAtBytes ?? 32768) / 1024)} KiB`}{" "}
+          <button type="button" className="ghost" aria-expanded={fonte} onClick={() => setFonte((v) => !v)}>
+            Ver a fonte
+          </button>
+          {fonte && (
+            <code data-testid="io-fonte" className="io-mono">
+              {m.fonte}
+            </code>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Lado({ id, titulo, msgs, avisar }: { id: string; titulo: string; msgs: IoMessage[]; avisar: () => void }) {
+  const [aberto, setAberto] = useState(true);
+  return (
+    <section data-testid={id} className="io-lado">
+      <h3>
+        <button type="button" aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
+          {titulo}
+        </button>
+      </h3>
+      {aberto && (msgs.length === 0 ? <p className="muted">Sem conteúdo registrado.</p> : msgs.map((m, i) => <Mensagem key={i} m={m} avisar={avisar} />))}
+    </section>
+  );
+}
+
+function PainelIo({ run, span }: { run: string; span: Span }) {
+  const [tentativa, setTentativa] = useState(0);
+  const [res, setRes] = useState<{ chave: string; io: SpanIo | null } | null>(null);
+  const [aviso, setAviso] = useState("");
+  const chave = `${run}/${span.id}#${tentativa}`;
+  useEffect(() => {
+    const pedido = new AbortController();
+    const minha = `${run}/${span.id}#${tentativa}`;
+    setAviso("");
+    fetch(`/api/runs/${encodeURIComponent(run)}/spans/${encodeURIComponent(span.id)}/io`, { signal: pedido.signal })
+      .then(async (r) => (r.ok ? ((await r.json()) as SpanIo) : null))
+      .catch(() => null)
+      .then((io) => {
+        if (!pedido.signal.aborted) setRes({ chave: minha, io });
+      });
+    return () => pedido.abort();
+  }, [run, span.id, tentativa]);
+  const atual = res?.chave === chave ? res : null;
+  const io = atual?.io ?? null;
+  const avisar = () => setAviso("Copiado");
+  const cab = [
+    span.kind,
+    span.name,
+    span.durationMs === null ? null : duration(span.durationMs),
+    span.tokens != null ? `${int(span.tokens)} tokens` : null,
+    span.nanoUsd != null ? usd(span.nanoUsd) : null,
+    span.model || null,
+    span.effort ? `esforço ${span.effort}` : null,
+  ].filter(Boolean);
+  let corpo: ReactNode;
+  if (!atual) corpo = <p className="muted">Carregando…</p>;
+  else if (!io)
+    corpo = (
+      <div className="trace-erro">
+        <div role="alert">Não foi possível ler a entrada e a saída deste span.</div>
+        <button type="button" onClick={() => setTentativa((n) => n + 1)}>
+          Tentar de novo
+        </button>
+      </div>
+    );
+  else if (io.semLigacao) corpo = <p>Sem ligação com a conversa registrada: a fonte não permite saber a entrada e a saída desta chamada.</p>;
+  else
+    corpo = (
+      <>
+        {io.kind === "julgamento" && io.veredito && (
+          <p data-testid="io-veredito" className="io-veredito">{`${(io.veredito.verdict && VEREDITO[io.veredito.verdict]) ?? io.veredito.verdict} · ${io.veredito.judgeType}`}</p>
+        )}
+        <Lado id="io-entrada" titulo="Entrada" msgs={io.input} avisar={avisar} />
+        <Lado id="io-saida" titulo="Saída" msgs={io.output} avisar={avisar} />
+      </>
+    );
+  return (
+    <aside role="region" aria-label="Entrada e saída" tabIndex={0} className="io-painel">
+      <header className="io-cab">
+        {cab.map((c, i) => (
+          <span key={i} className={i === 0 ? "muted" : undefined}>
+            {c}
+          </span>
+        ))}
+      </header>
+      <div aria-live="polite" className="io-aviso">
+        {aviso}
+      </div>
+      {corpo}
+    </aside>
+  );
+}
+
 function Cascata({ id }: { id: string }) {
   const [tentativa, setTentativa] = useState(0);
   const [res, setRes] = useState<{ chave: string; spans: Span[] | null; t0: number; total: number } | null>(null);
   const [sel, setSel] = useState<string | null>(null);
+  const [aberto, setAberto] = useState(true);
   const [fechados, setFechados] = useState<Record<string, boolean>>({});
   const [extra, setExtra] = useState<Record<string, number>>({});
   const [tipo, setTipo] = useState("");
@@ -188,11 +371,22 @@ function Cascata({ id }: { id: string }) {
       });
     return () => pedido.abort();
   }, [id, tentativa]);
-  useEffect(() => {
+  // layout effect: o foco já está na linha quando a seleção aparece (setas logo após recarregar)
+  useLayoutEffect(() => {
     if (!mover.current) return;
     mover.current = false;
     document.querySelector<HTMLElement>('[data-testid="span-linha"][aria-selected="true"]')?.focus();
   }, [sel]);
+  useEffect(() => {
+    if (!aberto) return;
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setAberto(false);
+      document.querySelector<HTMLElement>('[data-testid="span-linha"][aria-selected="true"]')?.focus();
+    };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [aberto]);
 
   const atual = res?.chave === chave ? res : null;
   const spans = atual?.spans ?? null;
@@ -216,6 +410,7 @@ function Cascata({ id }: { id: string }) {
     const visiveis = grupos.flatMap(({ g, itens }) => (fechados[g.chave] ? [] : itens.slice(0, PAGINA + (extra[g.chave] ?? 0))));
     const escolher = (sid: string) => {
       setSel(sid);
+      setAberto(true);
       window.history.replaceState(null, "", `${window.location.pathname}?span=${encodeURIComponent(sid)}`);
     };
     const tecla = (e: KeyboardEvent, sid: string) => {
@@ -287,11 +482,15 @@ function Cascata({ id }: { id: string }) {
       </>
     );
   }
+  const aberta = aberto ? spans?.find((s) => s.id === sel) : undefined;
   return (
-    <section aria-label="Cascata de spans" className="trace-cascata">
-      <h2>Cascata de spans</h2>
-      {corpo}
-    </section>
+    <div className="trace-corpo">
+      <section aria-label="Cascata de spans" className="trace-cascata">
+        <h2>Cascata de spans</h2>
+        {corpo}
+      </section>
+      {aberta && <PainelIo run={id} span={aberta} />}
+    </div>
   );
 }
 
