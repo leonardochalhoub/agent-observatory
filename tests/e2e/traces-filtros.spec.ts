@@ -87,7 +87,7 @@ test("TF-5: a busca pede `q=`, põe `q` na URL e filtra pelo nome", async ({ pag
   await page.goto(app.url("/traces"));
   await page.getByLabel("Buscar").fill("alfa");
   await expect(page).toHaveURL(/\/traces\?q=alfa$/);
-  expect(pedidos.some((p) => p.includes("q=alfa"))).toBe(true);
+  await expect.poll(() => pedidos.some((p) => p.includes("q=alfa"))).toBe(true);
   await expect(linhas(page)).toHaveCount(6);
   await expect(contador(page)).toHaveText("6 de 6 traces");
 });
