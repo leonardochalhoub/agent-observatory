@@ -61,9 +61,10 @@ tests:
     - tests/unit/papel-ingestao.spec.ts
     - tests/e2e/cartao-papel.spec.ts
     - tests/e2e/workers-um-a-um.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T18:54:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7d7c3c0fe820c0c1027781c4595b453d26e4e8952ca7fbbd52d7559f98773124
 ---
 Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como tal.
 
