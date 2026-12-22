@@ -1,6 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import type { Span } from "@/server/spans";
 import type { TraceDetalhe as Dados, Vinculo } from "@/server/traces";
 import { dateTime, duration, int, usd } from "./format";
 import { especialista, PapelSelo, projeto, tarefa } from "./Traces";
@@ -104,6 +105,196 @@ function Estatisticas({ d }: { d: Dados }) {
   );
 }
 
+// ---- cascata dos spans da sessão (fica aqui: o contrato da folha só escreve neste arquivo e no CSS; extrair para TraceCascata.tsx depois) ----
+const GRUPOS = [
+  { chave: "modelo", titulo: "Modelo", kinds: ["modelo"], simbolo: "✦" },
+  { chave: "ferramenta", titulo: "Ferramenta", kinds: ["ferramenta"], simbolo: "⚙" },
+  { chave: "contexto", titulo: "Contexto", kinds: ["contexto"], simbolo: "▢" },
+  { chave: "julgamento", titulo: "Julgamento e decisões", kinds: ["julgamento", "gate", "decisão"], simbolo: "◇" },
+  { chave: "filho", titulo: "Filhos", kinds: ["agente"], simbolo: "◆" },
+] as const;
+const grupoDe = (s: Span) => GRUPOS.find((g) => (g.kinds as readonly string[]).includes(s.kind))!;
+const PAGINA = 100;
+const FILTRO_TIPOS = ["modelo", "ferramenta", "contexto", "filho", "julgamento"];
+
+function inicial(spans: Span[]): string | null {
+  const url = new URLSearchParams(window.location.search).get("span");
+  if (url && spans.some((s) => s.id === url)) return url;
+  const ordem = GRUPOS.flatMap((g) => spans.filter((s) => grupoDe(s) === g));
+  return (ordem.find((s) => s.status === "erro") ?? ordem.find((s) => s.kind === "modelo") ?? ordem[0])?.id ?? null;
+}
+
+function Linha({ s, t0, total, selecionado, onSel, onKey }: { s: Span; t0: number; total: number; selecionado: boolean; onSel: () => void; onKey: (e: KeyboardEvent) => void }) {
+  const g = grupoDe(s);
+  const esq = s.startMs === null ? 0 : Math.min(100, Math.max(0, ((s.startMs - t0) / total) * 100));
+  const larg = s.durationMs === null || s.startMs === null ? 0 : Math.min(100 - esq, (s.durationMs / total) * 100);
+  return (
+    <div
+      role="treeitem"
+      aria-selected={selecionado}
+      tabIndex={selecionado ? 0 : -1}
+      data-testid="span-linha"
+      className={`span-linha span-${g.chave}${s.status === "erro" ? " span-erro" : ""}`}
+      onClick={onSel}
+      onKeyDown={onKey}
+    >
+      <span className="span-nome" title={s.name}>
+        <span aria-hidden="true">{g.simbolo}</span> {s.name}
+      </span>
+      <span className="span-dur">
+        {s.durationMs === null ? "duração não registrada" : duration(s.durationMs)}
+        {s.status === "erro" && <span className="span-erro-txt"> ✕ erro</span>}
+        {s.kind === "agente" && s.run !== undefined && (
+          <>
+            {" · "}
+            <a href={`/traces/${s.run}`}>Abrir o trace</a>
+          </>
+        )}
+      </span>
+      <span data-testid="span-trilho" aria-hidden="true" className="span-trilho">
+        <span data-testid="span-barra" className="span-barra" style={{ left: `${esq}%`, width: `${larg}%` }} />
+      </span>
+    </div>
+  );
+}
+
+function Cascata({ id }: { id: string }) {
+  const [tentativa, setTentativa] = useState(0);
+  const [res, setRes] = useState<{ chave: string; spans: Span[] | null; t0: number; total: number } | null>(null);
+  const [sel, setSel] = useState<string | null>(null);
+  const [fechados, setFechados] = useState<Record<string, boolean>>({});
+  const [extra, setExtra] = useState<Record<string, number>>({});
+  const [tipo, setTipo] = useState("");
+  const [soErro, setSoErro] = useState(false);
+  const [busca, setBusca] = useState("");
+  const mover = useRef(false);
+  const chave = `${id}#${tentativa}`;
+  useEffect(() => {
+    const pedido = new AbortController();
+    fetch(`/api/runs/${encodeURIComponent(id)}/spans`, { signal: pedido.signal })
+      .then(async (r) => (r.ok ? ((await r.json()) as { spans: Span[] }).spans : null))
+      .catch(() => null)
+      .then((todos) => {
+        if (pedido.signal.aborted) return;
+        const raiz = todos?.find((s) => s.depth === 0);
+        const proprios = todos?.filter((s) => s.depth === 1) ?? null;
+        const inicio = raiz?.startMs ?? Math.min(...(todos ?? []).map((s) => s.startMs ?? Infinity));
+        const fim = Math.max(...(todos ?? []).map((s) => (s.startMs ?? 0) + (s.durationMs ?? 0)));
+        const total = raiz?.durationMs ?? fim - inicio;
+        setRes({ chave: `${id}#${tentativa}`, spans: proprios, t0: Number.isFinite(inicio) ? inicio : 0, total: total > 0 ? total : 1 });
+        // com ?span= na URL o foco vai à linha escolhida, para as setas funcionarem após recarregar
+        if (new URLSearchParams(window.location.search).has("span")) mover.current = true;
+        setSel(proprios ? inicial(proprios) : null);
+      });
+    return () => pedido.abort();
+  }, [id, tentativa]);
+  useEffect(() => {
+    if (!mover.current) return;
+    mover.current = false;
+    document.querySelector<HTMLElement>('[data-testid="span-linha"][aria-selected="true"]')?.focus();
+  }, [sel]);
+
+  const atual = res?.chave === chave ? res : null;
+  const spans = atual?.spans ?? null;
+  let corpo: ReactNode;
+  if (!atual) corpo = <p className="muted">Carregando…</p>;
+  else if (!spans)
+    corpo = (
+      <div className="trace-erro">
+        <div role="alert">Não foi possível ler os spans deste trace.</div>
+        <button type="button" onClick={() => setTentativa((n) => n + 1)}>
+          Tentar de novo
+        </button>
+      </div>
+    );
+  else if (spans.length === 0) corpo = <p className="muted">Esta sessão não tem spans.</p>;
+  else {
+    const q = busca.trim().toLowerCase();
+    const passa = (s: Span) => (!tipo || grupoDe(s).chave === tipo) && (!soErro || s.status === "erro") && (!q || s.name.toLowerCase().includes(q));
+    const filtrados = spans.filter(passa);
+    const grupos = GRUPOS.map((g) => ({ g, itens: filtrados.filter((s) => grupoDe(s) === g) })).filter((x) => x.itens.length > 0);
+    const visiveis = grupos.flatMap(({ g, itens }) => (fechados[g.chave] ? [] : itens.slice(0, PAGINA + (extra[g.chave] ?? 0))));
+    const escolher = (sid: string) => {
+      setSel(sid);
+      window.history.replaceState(null, "", `${window.location.pathname}?span=${encodeURIComponent(sid)}`);
+    };
+    const tecla = (e: KeyboardEvent, sid: string) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        escolher(sid);
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const alvo = visiveis[visiveis.findIndex((s) => s.id === sid) + (e.key === "ArrowDown" ? 1 : -1)];
+        if (alvo) {
+          mover.current = true;
+          escolher(alvo.id);
+        }
+      }
+    };
+    corpo = (
+      <>
+        <div className="traces-filtros">
+          <label htmlFor="span-tipo">Tipo</label>
+          <select id="span-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            <option value="">Todos os tipos</option>
+            {FILTRO_TIPOS.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <label>
+            <input type="checkbox" checked={soErro} onChange={(e) => setSoErro(e.target.checked)} /> Só com erro
+          </label>
+          <label htmlFor="span-busca">Buscar</label>
+          <input id="span-busca" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <span data-testid="span-contador" className="muted">{`${filtrados.length} de ${spans.length} spans`}</span>
+        </div>
+        <div data-testid="span-regua" aria-hidden="true" className="span-regua">
+          {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+            <span key={f}>{duration(atual.total * f)}</span>
+          ))}
+        </div>
+        {grupos.map(({ g, itens }) => {
+          const aberto = !fechados[g.chave];
+          const ms = itens.reduce((a, s) => a + (s.durationMs ?? 0), 0);
+          const custos = itens.filter((s) => s.nanoUsd != null);
+          const resumo = `${itens.length} spans · ${duration(ms)}${custos.length ? ` · ${usd(custos.reduce((a, s) => a + (s.nanoUsd ?? 0), 0))}` : ""}`;
+          const mostrados = itens.slice(0, PAGINA + (extra[g.chave] ?? 0));
+          const restantes = itens.length - mostrados.length;
+          return (
+            <div key={g.chave} className="span-bloco">
+              <button type="button" data-testid="span-grupo" aria-expanded={aberto} className="span-grupo" onClick={() => setFechados((f) => ({ ...f, [g.chave]: aberto }))}>
+                <strong>{g.titulo}</strong> <span className="muted">{resumo}</span>
+              </button>
+              {aberto && (
+                <>
+                  <div role="tree" aria-label={g.titulo} className="span-arvore">
+                    {mostrados.map((s) => (
+                      <Linha key={s.id} s={s} t0={atual.t0} total={atual.total} selecionado={s.id === sel} onSel={() => escolher(s.id)} onKey={(e) => tecla(e, s.id)} />
+                    ))}
+                  </div>
+                  {restantes > 0 && (
+                    <button type="button" className="ghost" onClick={() => setExtra((x) => ({ ...x, [g.chave]: (x[g.chave] ?? 0) + PAGINA }))}>
+                      {`Mostrar mais (${restantes} restantes)`}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        })}
+      </>
+    );
+  }
+  return (
+    <section aria-label="Cascata de spans" className="trace-cascata">
+      <h2>Cascata de spans</h2>
+      {corpo}
+    </section>
+  );
+}
+
 /** Página de um trace: cabeçalho (pai, filhos, tarefa) e estatísticas. Troca de id ou "Tentar de novo" refaz o pedido. */
 export function TraceDetalhe() {
   const { id } = useParams<{ id: string }>();
@@ -144,6 +335,7 @@ export function TraceDetalhe() {
         </div>
       )}
       {dados && <Estatisticas d={dados} />}
+      {dados && <Cascata id={id} />}
     </>
   );
 }
