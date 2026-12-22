@@ -52,8 +52,8 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 // banco da versão 1: o cursor da Fábrica deixa de valer e o arquivo é relido como reescrito (julgamento e início)
 const FROM_V1 = "UPDATE cursor SET size = -1, tail = '' WHERE path LIKE '%factory%runs.jsonl'";
 // banco da versão 3: papel e especialista (src/server/papel.ts); só as colunas que faltam, sem tocar nas linhas
-const PAPEL_COLUMNS = ["papel TEXT", "especialista TEXT", "catalogo TEXT", "fontes TEXT", "declarado TEXT"];
-const VERSION = 5;
+const PAPEL_COLUMNS = ["papel TEXT", "especialista TEXT", "catalogo TEXT", "fontes TEXT", "declarado TEXT", "agente_aberto TEXT", "aberto_por TEXT"];
+const VERSION = 6;
 
 // banco da versão 2: só acrescenta as colunas que faltam em usage (o registro model-calls)
 const FROM_V2 = [
@@ -90,7 +90,7 @@ export function openDb(path: string, { readOnly = false } = {}): Db {
       const usage = cols("usage");
       for (const [column, type] of FROM_V2) if (!usage.has(column)) raw.exec(`ALTER TABLE usage ADD COLUMN ${column} ${type}`);
       for (const [column, type] of FROM_V4_COLUMNS) if (!usage.has(column)) raw.exec(`ALTER TABLE usage ADD COLUMN ${column} ${type}`);
-      if (user_version < 5) raw.exec(FROM_V4_CURSOR);
+      if (user_version < 6) raw.exec(FROM_V4_CURSOR);
       const run = cols("run");
       for (const def of PAPEL_COLUMNS) if (!run.has(def.split(" ")[0]!)) raw.exec(`ALTER TABLE run ADD COLUMN ${def}`);
     }

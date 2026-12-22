@@ -232,9 +232,13 @@ function deriveRegistro(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>,
 
 /** Linha do registro global de nascimento que o `cvg` grava ao lançar cada executor. */
 export interface Nascimento {
+  /** "" na linha de supervisor que não traz pasta */
   pasta: string;
   papel: string;
+  /** "" na linha de supervisor que não traz pai */
   pai: string;
+  /** sessão Claude do supervisor (só a linha de papel `supervisor`) */
+  sessao: string | null;
   esforco: string | null;
   especialista: string | null;
 }
@@ -252,8 +256,11 @@ export function lerNascimentos(path: string | null): Nascimento[] {
   return texto.split("\n").flatMap((linha): Nascimento[] => {
     try {
       const o = JSON.parse(linha);
-      if (typeof o?.pasta !== "string" || typeof o.papel !== "string" || typeof o.pai !== "string") return [];
-      return [{ pasta: o.pasta, papel: o.papel, pai: o.pai, esforco: typeof o.esforco === "string" ? o.esforco : null, especialista: typeof o.especialista === "string" ? o.especialista : null }];
+      if (typeof o?.papel !== "string") return [];
+      const supervisor = o.papel === "supervisor";
+      // `pasta` e `pai` só são opcionais na linha de supervisor
+      if (!supervisor && (typeof o.pasta !== "string" || typeof o.pai !== "string")) return [];
+      return [{ pasta: typeof o.pasta === "string" ? o.pasta : "", papel: o.papel, pai: typeof o.pai === "string" ? o.pai : "", sessao: typeof o.sessao === "string" ? o.sessao : null, esforco: typeof o.esforco === "string" ? o.esforco : null, especialista: typeof o.especialista === "string" ? o.especialista : null }];
     } catch {
       return [];
     }
@@ -616,7 +623,17 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   const override = db.raw.prepare("UPDATE run SET billing = ? WHERE project = ?");
   for (const [project, mode] of Object.entries(config.billing_override)) override.run(mode, redact(project)); // o projeto no banco é o redigido
   // depois de papel de Orca e de juiz: eles são fontes do papel; o especialista do registro entra como fonte 5
-  deriveAgentes(db, especialistasRegistrados(byId, linhasNascimento, lerExecutores(config.factory_repos)));
+  const registrados = especialistasRegistrados(byId, linhasNascimento, lerExecutores(config.factory_repos));
+  // supervisor nascido: a sessão Claude `main` da linha (pasta em /tmp é teste da Fábrica e não vale)
+  const supervisoresNascidos = new Set<number>();
+  for (const l of linhasNascimento) {
+    if (l.papel !== "supervisor" || !l.sessao || l.pasta.startsWith("/tmp/")) continue;
+    const sup = byExt.get(l.sessao);
+    if (!sup || sup.source !== "claude-code" || sup.kind !== "main") continue;
+    supervisoresNascidos.add(sup.id);
+    if (l.especialista?.trim()) registrados.set(sup.id, l.especialista);
+  }
+  deriveAgentes(db, registrados, supervisoresNascidos);
 }
 
 type Link = (from: Run, to: Run, kind: "spawn" | "handoff" | "participated", origin: string, evidence: string, inferred?: boolean, gone?: boolean) => void;

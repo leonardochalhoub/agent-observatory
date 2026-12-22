@@ -4,7 +4,7 @@
 // WU-3 não acha `node-especialista`; WU-4 e WU-5 `workers-toggle` não achado; WU-6 guarda (passa na base); WU-7 contagem de nós (1 e não 9).
 import { expect, node, test } from "./app";
 
-const curta = (n: any) => (n.especialista ? `${String(n.especialista).split(":").pop()}${n.catalogo ? ` · ${n.catalogo}` : ""}` : "não declarado");
+const curta = (n: any) => (n.especialista ? `${String(n.especialista).split(":").pop()}${n.catalogo ? ` · ${n.catalogo}` : ""}` : n.semEspecialista);
 
 test("WU-1 um retângulo por worker, sem grupo de workers, e o contêiner começa aberto", async ({ page, start }) => {
   const app = await start();
@@ -35,8 +35,8 @@ test("WU-2 a face do worker tem nome, especialidade, modelo · esforço, estado 
     await expect(no).toContainText(w.model ?? "não registrado");
     await expect(no).toContainText(w.name);
   }
-  // o supervisor não ganha linha de especialidade
-  await expect(node(page, "six-main").getByTestId("node-especialista")).toHaveCount(0);
+  // o supervisor também mostra o especialista (ou o que ele é), nunca "não declarado"
+  await expect(node(page, "six-main").getByTestId("node-especialista")).toHaveText(curta(tree.nodes.find((n: any) => n.id === tree.root)));
 });
 
 test("WU-3 o contêiner recolhe e abre pelo teclado; recolhido, volta o grupo 'Ver os 6'", async ({ page, start }) => {

@@ -99,8 +99,11 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
     const gate = Object.fromEntries(["state", "verify", "passes", "lane", "eval_score", "accepted", "notes"].map((k) => [k, r[k]]));
     out.push(note(task, "gate", "run", JSON.stringify(gate), at, sha(content)));
     // quem lançou os executores (folha registro-liga): sem supervisor ou sem executor, nada liga
-    if (r.supervisor_sessao && Array.isArray(r.executores) && r.executores.length)
-      out.push(note(task, "registro", "registro", JSON.stringify({ supervisor_sessao: r.supervisor_sessao, executores: r.executores }), at, `registro:${sha(content)}`));
+    // o mesmo evento leva o `agentes` da folha: o supervisor leva o especialista por ele, mesmo sem executor
+    const executores = Array.isArray(r.executores) ? r.executores : [];
+    const declara = Array.isArray(r.agentes) ? r.agentes : [];
+    if (r.supervisor_sessao && (executores.length || declara.length))
+      out.push(note(task, "registro", "registro", JSON.stringify({ supervisor_sessao: r.supervisor_sessao, executores, agentes: declara }), at, `registro:${sha(content)}`));
     return out;
   }
 

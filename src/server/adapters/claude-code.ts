@@ -160,6 +160,17 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     case "ai-title":
       run.title = text(r.aiTitle);
       break;
+    case "agent-setting":
+      run.agentSetting = text(r.agentSetting);
+      break;
+    case "derived-from": {
+      const abertos = (Array.isArray(r.sessions) ? r.sessions : []).flatMap((x: unknown) => {
+        const o = obj(x);
+        return text(o.id) ? [{ id: text(o.id), via: text(o.via) ?? null }] : [];
+      });
+      if (abertos.length) run.derivedFrom = JSON.stringify(abertos);
+      break;
+    }
     case "custom-title":
       run.name = text(r.customTitle);
       break;

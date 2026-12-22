@@ -41,9 +41,9 @@ const EXECUTORES: Record<string, { branch: string; sup?: string }> = {
 const ESPERADO: Record<string, [string | null, string | null]> = {
   fol: [SQL, "AgentSpec"],
   fol_c2: [DQ, "AgentSpec"],
-  out: ["claude-best-practices-specialist", "Mirante"],
+  out: ["claude-best-practices-specialist", "Fábrica"],
   mis: [DQ, "AgentSpec"],
-  sem_registro: [null, null], // sem linha no registro: não declarado
+  sem_registro: [null, null], // sem linha no registro: sem especialista
   solto: [null, null], // linha no registro, mas sem prova de que a sessão é daquela folha
   supA: [GEN, "AgentSpec"], // as duas folhas ligadas dizem o mesmo supervisor
   supB: [null, null], // `out` e `mis` dizem supervisores diferentes: sem invenção

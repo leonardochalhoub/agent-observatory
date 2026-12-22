@@ -1,7 +1,7 @@
 // Única fonte de números: cartão, painel, topo, FinOps e reconciliação somam aqui.
 import { existsSync } from "node:fs";
 import { despachada, openable } from "../components/openable";
-import { papelDaPosicao, TEXTO_FONTE,type Catalogo, type Fonte, type Papel } from "../lib/papel";
+import { papelDaPosicao, semEspecialistaTexto, TEXTO_FONTE, type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import { comHora } from "../lib/titulo";
 import type { Db } from "./db";
@@ -56,7 +56,7 @@ export interface Judgment {
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
 export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; solto?: string; parte?: { id: number; root: number; label: string } };
-export type Node = RunSummary & { papel: Papel; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null };
+export type Node = RunSummary & { papel: Papel; /** o que a sessão é quando não há especialista (nunca "não declarado") */ semEspecialista: string; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null };
 export interface Edge {
   from: number;
   to: number;
@@ -620,14 +620,21 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
       juiz: judges.has(r.id) || r.role === "juiz" || evaluators.has(r.id),
       executor: r.kind === "fabrica_role" && r.role === "executor",
       raiz: r.id === rootRunId,
-      comFilhos: children.has(r.id),
+      // supervisor também sem workers: a ingestão grava `run.papel`
+      comFilhos: children.has(r.id) || r.papel === "supervisor",
       pai: from ? (from.some((e) => e.from === rootRunId) ? "raiz" : "outro") : null,
     });
   };
   const nodes = runs.map((r) => {
     const own = byRun.get(r.id) ?? [];
     const subtreeRuns = reach(r.id);
-    return { ...summary(r, group(own, (c) => c.model), judged, spawned), papel: papelOf(r), own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
+    const papel = papelOf(r);
+    const semEspecialista = semEspecialistaTexto({
+      supervisor: papel === "supervisor",
+      executor: /cvg-wt-/.test(r.cwd ?? ""),
+      temPai: parents.has(r.id) || !!r.aberto_por,
+    });
+    return { ...summary(r, group(own, (c) => c.model), judged, spawned), papel, semEspecialista, own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
   });
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
   const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);
