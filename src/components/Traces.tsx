@@ -7,6 +7,12 @@ import { dataCurta, duration, int, STATUS, usd } from "./format";
 const PAGINA = 30;
 type Ordem = { sort: SortKey; dir: "asc" | "desc" };
 const PADRAO: Ordem = { sort: "inicio", dir: "desc" };
+// papéis do filtro (ordem do select); a API aceita lista, a tela pede um por vez
+const PAPEIS: Papel[] = ["supervisor", "worker", "sub-worker", "juiz", "agente"];
+type Filtros = { papel: Papel | ""; erro: boolean; q: string };
+const SEM_FILTRO: Filtros = { papel: "", erro: false, q: "" };
+const ESPERA_BUSCA = 250;
+const TAMANHO_BUSCA = 200;
 
 /** Colunas na ordem do Designer. Só as com `chave` ordenam (o `sort` da API); `num` alinha à direita. */
 const COLUNAS: { rotulo: string; chave?: SortKey; num?: true }[] = [
@@ -22,6 +28,34 @@ const COLUNAS: { rotulo: string; chave?: SortKey; num?: true }[] = [
   { rotulo: "Erros", chave: "erros", num: true },
   { rotulo: "Estado" },
 ];
+
+const papelDe = (valor: string | null): Papel | "" => PAPEIS.find((p) => p === valor) ?? "";
+/** Texto da busca: corta em 200 caracteres (como a API) e tira as pontas. */
+const limpaQ = (texto: string) => texto.slice(0, TAMANHO_BUSCA).trim();
+/** Filtros e ordem da URL; valor fora da lista vira o padrão, sem erro. */
+function daUrl(search: string): { filtros: Filtros; ordem: Ordem } {
+  const p = new URLSearchParams(search);
+  const sort = COLUNAS.find((c) => c.chave === p.get("sort"))?.chave;
+  const dir = p.get("dir");
+  return {
+    filtros: { papel: papelDe(p.get("papel")), erro: p.get("erro") === "1", q: limpaQ(p.get("q") ?? "") },
+    ordem: { sort: sort ?? PADRAO.sort, dir: dir === "asc" || dir === "desc" ? dir : PADRAO.dir },
+  };
+}
+/** Só o que sai do padrão, na ordem papel, erro, q, sort, dir. A ordem vai inteira (sort e dir) quando não é a padrão. */
+function paraUrl(f: Filtros, o: Ordem): string {
+  const p = new URLSearchParams();
+  if (f.papel) p.set("papel", f.papel);
+  if (f.erro) p.set("erro", "1");
+  if (f.q) p.set("q", f.q);
+  if (o.sort !== PADRAO.sort || o.dir !== PADRAO.dir) {
+    p.set("sort", o.sort);
+    p.set("dir", o.dir);
+  }
+  const qs = p.toString();
+  return qs ? `?${qs}` : "";
+}
+const chaveDe = (o: Ordem, f: Filtros) => `${o.sort}:${o.dir}|${f.papel}|${f.erro}|${f.q}`;
 
 // o símbolo é decorativo: o papel sai sempre em texto (nunca só o ícone)
 const SIMBOLO: Partial<Record<Papel, string>> = { supervisor: "✦", worker: "⚙", "sub-worker": "⚙", juiz: "⚖" };
@@ -97,21 +131,39 @@ function Cartao({ t }: { t: TraceRow }) {
   );
 }
 
-/** Aba Traces: uma linha por agente (supervisor, worker, sub-worker, juiz), ordenável, 30 por vez. */
+/** Um filtro ativo: o texto é o rótulo; o × sai por CSS, e o botão leva o nome do filtro. */
+function Pilula({ texto, nome, onRemover }: { texto: string; nome: string; onRemover: () => void }) {
+  return (
+    <span className="traces-pilula" data-testid="trace-pilula">
+      {texto}
+      <button type="button" className="traces-pilula-x" aria-label={`Remover filtro ${nome}`} onClick={onRemover} />
+    </span>
+  );
+}
+
+/** Aba Traces: uma linha por agente (supervisor, worker, sub-worker, juiz), ordenável, 30 por vez, filtrável por papel, erro e busca. */
 export function Traces() {
   const [ordem, setOrdem] = useState<Ordem>(PADRAO);
-  const chave = `${ordem.sort}:${ordem.dir}`;
-  // as linhas da lista são de uma ordem só; `chave` diz de qual. Enquanto a ordem nova não chega, a tela fica vazia.
+  const [filtros, setFiltros] = useState<Filtros>(SEM_FILTRO);
+  // o campo mostra o que foi digitado; o filtro só muda 250 ms depois da última tecla
+  const [texto, setTexto] = useState("");
+  // a URL só é lida no cliente, depois da montagem: o HTML do servidor segue sem filtro
+  const [lido, setLido] = useState(false);
+  const chave = chaveDe(ordem, filtros);
+  // as linhas da lista são de um recorte só; `chave` diz de qual. Enquanto o recorte novo não chega, a tela fica vazia.
   const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[] }>({ chave: "", count: 0, rows: [] });
   const pendente = useRef<AbortController | null>(null);
 
-  // offset 0 troca a lista; offset > 0 soma. Um pedido novo cancela o anterior, então resposta atrasada não entra na ordem errada.
-  const buscar = (o: Ordem, offset: number) => {
+  // offset 0 troca a lista; offset > 0 soma. Um pedido novo cancela o anterior, então resposta atrasada não entra no recorte errado.
+  const buscar = (o: Ordem, f: Filtros, offset: number) => {
     pendente.current?.abort();
     const pedido = new AbortController();
     pendente.current = pedido;
-    const k = `${o.sort}:${o.dir}`;
+    const k = chaveDe(o, f);
     const query = new URLSearchParams({ sort: o.sort, dir: o.dir, limit: String(PAGINA), offset: String(offset) });
+    if (f.papel) query.set("papel", f.papel);
+    if (f.erro) query.set("erro", "1");
+    if (f.q) query.set("q", f.q);
     fetch(`/api/traces?${query}`, { signal: pedido.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(String(r.status));
@@ -125,20 +177,88 @@ export function Traces() {
       });
   };
 
-  // a busca depende só da ordem (`buscar` é recriada a cada render, mas o resultado é o mesmo)
+  // lê a URL uma vez, na montagem
   useEffect(() => {
-    buscar(ordem, 0);
+    const inicial = daUrl(window.location.search);
+    setOrdem(inicial.ordem);
+    setFiltros(inicial.filtros);
+    setTexto(inicial.filtros.q);
+    setLido(true);
+  }, []);
+
+  // a busca depende só do recorte e da ordem (`buscar` é recriada a cada render, mas o resultado é o mesmo); antes de ler a URL não pede nada
+  useEffect(() => {
+    if (!lido) return;
+    buscar(ordem, filtros, 0);
     return () => pendente.current?.abort();
-  }, [ordem]);
+  }, [lido, ordem, filtros]);
+
+  // a URL acompanha o recorte e a ordem, sem recarregar a página; o `state` do histórico (do Next) fica como está
+  useEffect(() => {
+    if (!lido) return;
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${paraUrl(filtros, ordem)}`);
+  }, [lido, ordem, filtros]);
+
+  // a busca espera 250 ms depois da última tecla
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const q = limpaQ(texto);
+      setFiltros((f) => (f.q === q ? f : { ...f, q }));
+    }, ESPERA_BUSCA);
+    return () => clearTimeout(t);
+  }, [texto]);
 
   const pronto = lista.chave === chave;
   const linhas = pronto ? lista.rows : [];
   const restam = pronto ? lista.count - linhas.length : 0;
+  const ativos = (filtros.papel ? 1 : 0) + (filtros.erro ? 1 : 0) + (filtros.q ? 1 : 0);
   const ordenar = (sort: SortKey) =>
     setOrdem((o) => (o.sort === sort ? { sort, dir: o.dir === "desc" ? "asc" : "desc" } : { sort, dir: "desc" }));
+  const limpar = () => {
+    setTexto("");
+    setFiltros(SEM_FILTRO);
+  };
 
   return (
     <>
+      <div className="traces-filtros" role="group" aria-label="Filtros de traces">
+        <label htmlFor="filtro-papel">Papel</label>
+        <select id="filtro-papel" value={filtros.papel} onChange={(e) => setFiltros((f) => ({ ...f, papel: papelDe(e.target.value) }))}>
+          <option value="">Todos os papéis</option>
+          {PAPEIS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        <label>
+          <input type="checkbox" checked={filtros.erro} onChange={(e) => setFiltros((f) => ({ ...f, erro: e.target.checked }))} />{" "}
+          Só com erro
+        </label>
+        <label className="busca">
+          Buscar{" "}
+          <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        </label>
+        {ativos > 0 && (
+          <>
+            {!!filtros.papel && <Pilula texto={`Papel: ${filtros.papel}`} nome="Papel" onRemover={() => setFiltros((f) => ({ ...f, papel: "" }))} />}
+            {filtros.erro && <Pilula texto="Só com erro" nome="Só com erro" onRemover={() => setFiltros((f) => ({ ...f, erro: false }))} />}
+            {!!filtros.q && (
+              <Pilula
+                texto={`Busca: ${filtros.q}`}
+                nome="Busca"
+                onRemover={() => {
+                  setTexto("");
+                  setFiltros((f) => ({ ...f, q: "" }));
+                }}
+              />
+            )}
+            <button type="button" className="ghost" onClick={limpar}>
+              Limpar filtros
+            </button>
+          </>
+        )}
+      </div>
       <p className="muted" data-testid="traces-contador">
         {pronto ? `${linhas.length} de ${lista.count} traces` : ""}
       </p>
@@ -176,8 +296,16 @@ export function Traces() {
           <Cartao key={t.id} t={t} />
         ))}
       </ul>
+      {pronto && linhas.length === 0 && ativos > 0 && (
+        <div className="traces-vazio" data-testid="traces-vazio">
+          <p className="muted">Nenhum trace para estes filtros.</p>
+          <button type="button" className="ghost" onClick={limpar}>
+            Limpar filtros
+          </button>
+        </div>
+      )}
       {restam > 0 && (
-        <button type="button" onClick={() => buscar(ordem, linhas.length)}>
+        <button type="button" onClick={() => buscar(ordem, filtros, linhas.length)}>
           {`Mostrar mais ${Math.min(PAGINA, restam)}`}
         </button>
       )}
