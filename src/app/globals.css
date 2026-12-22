@@ -35,9 +35,9 @@ header.top nav a[aria-current="page"] { border-bottom-color: var(--color-strong)
 header.top button { margin-left: auto; height: 32px; }
 @media (max-width: 600px) {
   header.top { flex-wrap: wrap; height: auto; padding: 4px 16px; gap: 0 16px; overflow-x: visible; }
-  /* quatro abas numa linha a 360 px: sem vão entre elas e padding menor (Tarefas entrou) */
+  /* cinco abas numa linha a 360 px: sem vão entre elas e padding menor (Traces entrou) */
   header.top nav { order: 3; flex: 1 0 100%; gap: 0; }
-  header.top nav a { height: 44px; padding: 0 8px; }
+  header.top nav a { height: 44px; padding: 0 4px; }
   header.top button { height: 44px; min-width: 44px; }
 }
 button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: none; text-underline-offset: 3px; overflow-wrap: normal; }
@@ -453,3 +453,24 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 [data-testid="tarefa-execucoes"] ul { list-style: none; margin: 0; padding: 0; }
 [data-testid="tarefa-execucoes"] li + li { margin-top: 4px; }
 [data-testid="tarefa-execucoes"] a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+/* aba Traces: tabela com números à direita e cabeçalho ordenável; abaixo de 600 px a tabela some e cada trace vira cartão de 44 px */
+.traces-tabela { min-width: 0; overflow-x: auto; }
+.traces-tabela table { width: 100%; border-collapse: collapse; }
+.traces-tabela th, .traces-tabela td { padding: 6px 8px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.traces-tabela th.num, .traces-tabela td.num { text-align: right; }
+.traces-tabela th .ghost { padding: 0 4px; font-weight: 500; color: var(--color-muted); }
+.traces-tabela th[aria-sort] .ghost { color: var(--color-body); font-weight: 600; }
+.traces-tabela th[aria-sort="descending"] .ghost::after { content: " ↓"; }
+.traces-tabela th[aria-sort="ascending"] .ghost::after { content: " ↑"; }
+.traces-tabela tbody tr { cursor: pointer; }
+.traces-tabela tbody tr:hover { background: var(--color-subtle); }
+.traces-tabela .trace-nome { font-weight: 600; color: var(--color-body); }
+.trace-papel { font-size: 12px; }
+.traces-cartoes { display: none; list-style: none; margin: 0; padding: 0; min-width: 0; }
+.trace-cartao { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; margin-top: 8px; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-body); text-decoration: none; overflow-wrap: anywhere; }
+.trace-cartao-numeros { display: flex; flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+.trace-voltar { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 600px) {
+  .traces-tabela { display: none; }
+  .traces-cartoes { display: block; }
+}

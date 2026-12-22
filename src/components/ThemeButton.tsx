@@ -1,15 +1,16 @@
 "use client";
 import { usePathname } from "next/navigation";
 
-const ABAS = [["Tarefas", "/tarefas"], ["Execuções", "/"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
+const ABAS = [["Tarefas", "/tarefas"], ["Execuções", "/"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
 
-/** Abas da casca: `/` cobre também `/?run=…`; a da rota atual leva aria-current="page". */
+/** Abas da casca: `/` cobre também `/?run=…` (só a exata); as outras cobrem a própria rota e as filhas (`/traces/<id>`); a da rota atual leva aria-current="page". */
 export function Abas() {
   const atual = usePathname();
+  const ativa = (href: string) => atual === href || (href !== "/" && atual.startsWith(`${href}/`));
   return (
     <nav aria-label="Principal">
       {ABAS.map(([nome, href]) => (
-        <a key={href} href={href} aria-current={atual === href ? "page" : undefined}>
+        <a key={href} href={href} aria-current={ativa(href) ? "page" : undefined}>
           {nome}
         </a>
       ))}
