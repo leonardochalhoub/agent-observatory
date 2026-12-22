@@ -17,15 +17,9 @@ touches_paths:
   - src/components/Capped.tsx
   - src/components/CappedRemoto.tsx
   - src/app/globals.css
-  - tests/unit/dias.spec.ts
-  - tests/e2e/finops-dias.spec.ts
-  - tests/e2e/grafico-interativo.spec.ts
-  - tests/e2e/finops-grafico.spec.ts
-  - tests/e2e/finops-eixos.spec.ts
-  - tests/e2e/finops-tabela.spec.ts
-  - tests/e2e/finops-tabelas.spec.ts
-  - tests/e2e/finops-leve.spec.ts
-creates_paths: []
+creates_paths:
+  - src/lib/dias.ts
+  - src/components/DiaADia.tsx
 source_note: "F18a finops-dia-a-dia"
 created: 2026-12-22T07:10:00Z
 tags: []
@@ -156,7 +150,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 150
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
