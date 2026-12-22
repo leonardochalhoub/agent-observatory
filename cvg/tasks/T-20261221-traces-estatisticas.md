@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/traces-estatisticas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T04:39:39Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:73a99b909518273208499d60d8c5f49e96f51ebc0f8087b1685ca7817b8e5026
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
