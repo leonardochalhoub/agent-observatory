@@ -38,11 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/traces-api.spec.ts
-acceptance_record_digest: sha256:cb5f6e9ce1cf5c5679910b611a2f8dce92d12f60a154e2659b833f063fb4da19
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T01:26:23Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3cbaa3a9a42b71971f896b15b6a8cfcb5ba09eec4c80aa193b8b23d2e98e7da6
+signed_off_at: 2026-12-22T01:26:38Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3a0db2c191210fc97d6d9849cc074474ba9ee9fbde6b686cd6362b3d841ae329
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
