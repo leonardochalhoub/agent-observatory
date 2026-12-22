@@ -33,9 +33,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-22T03:16:46Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-22T02:19:48Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:a7a19c1e2f9878fe5bc25ef6a6779a8c5ea812a871344517f36034094643f14f
+accepted_tier: 1
+accepted_attempt_id: 855b400a-6c4e-4aac-ad7e-f10ae1b0ae2e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a7a19c1e2f9878fe5bc25ef6a6779a8c5ea812a871344517f36034094643f14f
+acceptance_record_digest: sha256:83e483be07ee823eaf54368f427c329bb441257d8848f0bb389f601c236e631d
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
