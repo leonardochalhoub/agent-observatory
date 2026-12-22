@@ -41,9 +41,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/traces-tabela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T02:09:44Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f22488bfed3e48ce7ac647741fa7c4cce5b3a492817aefdc0d64d4078a1bd4d6
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
