@@ -36,9 +36,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T12:40:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:974b01d735c772d3c29c4a8d05d5b77c05f7495805824c2e0a9281202df505a2
 ---
 Papel: worker Fio | claude-best-practices-specialist; leia a definição dela e atue como tal.
 
