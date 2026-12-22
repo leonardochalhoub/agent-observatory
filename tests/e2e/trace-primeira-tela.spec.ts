@@ -13,11 +13,11 @@ const trace = {
 };
 const detalhe = { trace, pai: { id: 9600, name: "Supervisor sintético", papel: "supervisor" }, filhos: [{ id: 9701, name: "Sub sintético", papel: "sub-worker" }, { id: 9702, name: "Juiz sintético", papel: "juiz" }] };
 const sp = (id: string, kind: string, name: string, at: number, extra: object = {}) => ({ id, depth: 1, kind, name, startMs: T0 + at, durationMs: 4_000, status: "ok", ...extra });
-// 100 spans: m1 é "sem ligação" e m2 é o primeiro com conteúdo; f40 termina em erro
+// 100 spans: m1 é "sem ligação" e m2 é o primeiro com conteúdo
 const SPANS = [
   { id: "a9700", depth: 0, kind: "agente", name: LONGO, startMs: T0, durationMs: 600_000, status: "ok", run: 9700 },
   ...Array.from({ length: 60 }, (_, i) => sp(`m${i + 1}`, "modelo", "claude-sonnet-5-5", 1_000 + i * 8_000, { tokens: 10, nanoUsd: 1_000_000, model: "claude-sonnet-5-5", effort: "medium" })),
-  ...Array.from({ length: 40 }, (_, i) => sp(`f${i + 1}`, "ferramenta", "Bash", 2_000 + i * 12_000, { tool: "Bash", ...(i === 39 ? { status: "erro" } : {}) })),
+  ...Array.from({ length: 40 }, (_, i) => sp(`f${i + 1}`, "ferramenta", "Bash", 2_000 + i * 12_000, { tool: "Bash", })),
 ];
 const msg = (role: string, text: string) => ({ role, name: null, text, truncated: false, cutAtBytes: null, segredos: 0, fonte: "/tmp/sintetico.jsonl:7" });
 async function cena(page: Page, semConteudoAteM2 = true, semNenhum = false) {

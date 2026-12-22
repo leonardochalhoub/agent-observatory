@@ -1,12 +1,12 @@
 ---
-id: T-20261222-trace-primeira-tela
+id: T-20261222-trace-primeira-tela-c2
 title: "Primeira tela do trace com lista e painel à vista"
 titulo: "Primeira tela do trace"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,8 +16,7 @@ touches_paths:
   - src/components/TraceDetalhe.tsx
   - src/app/globals.css
   - tests/e2e/trace-cabecalho.spec.ts
-creates_paths:
-  - tests/e2e/trace-primeira-tela.spec.ts
+creates_paths: []
 source_note: "F15b trace-primeira-tela"
 created: 2026-12-22T07:10:00Z
 tags: []
@@ -37,13 +36,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/trace-primeira-tela.spec.ts
-    - tests/e2e/trace-cabecalho.spec.ts
-signed_off: true
-signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T17:59:34Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:858669d554453df2d6a69b36215c325870a6aad312c6ba7bb9a68f08c4d729be
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Fio | especialista-telas; leia a definição dela e atue como tal.
 
@@ -63,6 +59,12 @@ eu não consigo ver detalhes dos Spans. quero poder ver detalhes de forma fácil
 
 ## Context
 Os testes `tests/e2e/trace-cabecalho.spec.ts` TC-2..TC-5 já foram migrados para o botão `Filhos (N)` e `Mais detalhes`; `tests/e2e/trace-primeira-tela.spec.ts` (TPT-1..4) prova a folha. Cores só por tokens existentes. O painel, a cascata e os testids de `trace-painel-io`, `trace-painel-altura` e `trace-cascata` não mudam.
+
+## Ciclo anterior
+
+- causa: o teste TPT-3 tinha span com erro como primeiro candidato (B-5 põe erro primeiro): esperava modelo; executor parou em 6 de 8 linhas a 1248 e 0 a 984
+- correcao: fixture sem span com erro; o executor segue de onde parou: 984x662 ainda tem 0 linhas inteiras (layout empilha), 1440 passa de 300 px até o 1º span
+- skill: fabrica-licoes: fixture do supervisor não pode contradizer a regra de ordem da própria spec (erro primeiro)
 
 ## Goal
 Na janela do dono (1248×790) o trace abre com a lista de spans e o primeiro span com conteúdo já aberto no painel, sem rolar nem clicar.
