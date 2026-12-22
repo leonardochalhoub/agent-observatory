@@ -25,6 +25,7 @@ export function GET(request: Request) {
       db,
       {
         papel: params.get("papel") || undefined,
+        tarefa: (params.get("tarefa") ?? "").slice(0, 200) || undefined,
         projeto: params.get("projeto") || undefined,
         modelo: params.get("modelo") || undefined,
         estado: params.get("estado") || undefined,
