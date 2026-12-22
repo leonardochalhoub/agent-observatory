@@ -507,3 +507,21 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .traces-filtros input[type="checkbox"] { width: 44px; height: 44px; }
   .traces-pilula-x { min-width: 44px; min-height: 44px; }
 }
+/* página do trace: cabeçalho (identidade, pai, filhos) e estatísticas em grupos; 1 coluna no celular, 2 a partir de 601 px; alvos de 44 px abaixo de 600 px */
+.trace-cab, .trace-estatisticas { min-width: 0; margin: 8px 0; }
+.trace-cab > * { margin: 4px 0; overflow-wrap: anywhere; }
+.trace-identidade { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.trace-filhos ul { list-style: none; margin: 0; padding: 0; }
+.trace-grupos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 601px) { .trace-grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.trace-grupo { min-width: 0; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.trace-grupo h2 { margin: 0 0 4px; }
+.trace-grupo dl { margin: 0; }
+.trace-grupo p { margin: 4px 0 0; font-size: 12px; }
+.trace-par { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; min-height: 24px; }
+.trace-par dt { color: var(--color-muted); font-size: 12px; }
+.trace-par dd { margin: 0; min-width: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.trace-erro { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; }
+@media (max-width: 600px) {
+  .trace-cab a, .trace-filhos a, .trace-erro button { display: inline-flex; align-items: center; min-height: 44px; }
+}
