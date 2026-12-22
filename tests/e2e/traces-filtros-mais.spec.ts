@@ -36,9 +36,12 @@ test("TFM-2: escolher refaz o pedido com tarefa, projeto, modelo e periodo e a U
   await page.getByLabel("Projeto", { exact: true }).selectOption("repo-b");
   await page.getByLabel("Modelo", { exact: true }).selectOption("claude-haiku-5-5");
   await page.getByLabel("Período", { exact: true }).selectOption("semana");
-  await expect.poll(() => pedidos.at(-1) ?? "").toContain("tarefa=Folha+B");
-  const ultimo = new URLSearchParams(pedidos.at(-1));
-  expect([ultimo.get("projeto"), ultimo.get("modelo"), ultimo.get("periodo")]).toEqual(["repo-b", "claude-haiku-5-5", "semana"]);
+  await expect
+    .poll(() => {
+      const u = new URLSearchParams(pedidos.at(-1) ?? "");
+      return [u.get("tarefa"), u.get("projeto"), u.get("modelo"), u.get("periodo")];
+    })
+    .toEqual(["Folha B", "repo-b", "claude-haiku-5-5", "semana"]);
   await expect(page).toHaveURL(/\/traces\?tarefa=Folha\+B&projeto=repo-b&modelo=claude-haiku-5-5&periodo=semana$/);
 });
 

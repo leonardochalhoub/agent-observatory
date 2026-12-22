@@ -1,25 +1,23 @@
 ---
-id: T-20261222-traces-filtros-mais
+id: T-20261222-traces-filtros-mais-c2
 title: "Filtrar traces por tarefa, projeto, modelo e período"
 titulo: "Filtros de tarefa, projeto, modelo e período"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
-supersedes: (none)
+supersedes: T-20261222-traces-filtros-mais
 
 touches_paths:
   - src/server/traces.ts
   - src/app/api/traces/route.ts
   - src/components/Traces.tsx
   - src/app/globals.css
-creates_paths:
-  - tests/unit/traces-opcoes.spec.ts
-  - tests/e2e/traces-filtros-mais.spec.ts
+creates_paths: []
 source_note: "F15b traces-filtros-mais"
 created: 2026-12-22T07:10:00Z
 tags: []
@@ -39,9 +37,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/traces-opcoes.spec.ts
-    - tests/e2e/traces-filtros-mais.spec.ts
+  na: "testes do supervisor, commitados antes do bind"
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-22T07:47:46Z
@@ -64,6 +60,12 @@ eu quero a parte de traces e spans como uma aba, filtrável, útil. Na parte de 
 
 ## Context
 `listTraces` já filtra `projeto`, `modelo`, `estado` e `periodo` (a rota já lê `periodo`); falta `tarefa` e a lista de opções. `Traces.tsx` guarda os filtros em `Filtros` e escreve a URL com `paraUrl`; os filtros de papel, erro e busca e as pílulas já existem (folha traces-filtros): estenda sem mudar o que eles fazem. O projeto e a tarefa resolvidos vêm da folha traces-nomes.
+
+## Ciclo anterior
+
+- causa: o c1 (Haiku 5.5 high) esgotou o teto de 900 s com 2 iterações (cada eval leva 3,5 min); o vermelho que sobrou era o TFM-2, um teste do supervisor com corrida (o `expect.poll` aceitava o 1º pedido, só com `tarefa`, e lia `projeto` nulo)
+- correcao: o TFM-2 agora espera os quatro parâmetros juntos (commit do teste antes do bind); `timeout_minutes` do contrato sobe de 15 para 30; c2 em Sonnet 5.5 low, mesmo escopo
+- skill: fabrica-licoes, "Painel": `expect.poll` sobre o último pedido espera o valor completo; evals com build e playwright (~3,5 min) pedem `timeout_minutes: 30`, senão o loop só cabe 2 iterações
 
 ## Goal
 O dono recorta os traces por tarefa, projeto, modelo e período, escolhendo de uma lista, e lê uma lista densa de uma linha de cerca de 40 px.
@@ -120,7 +122,7 @@ agent_contract:
   read: [intent, behavior, contract, guardrails]
   produce: [code]
   required_tools: [git, bash]
-  timeout_minutes: 15
+  timeout_minutes: 30
   sandbox_type: host
   output_artifacts: []
   mcp_dependencies: []
