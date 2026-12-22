@@ -47,8 +47,8 @@ tests:
   na: "testes do supervisor, commitados antes do bind"
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T19:28:06Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3efbad1528c02e96ad3328a479d4de3854e296b7d11d65d6f4a5542d9ef457fb
+signed_off_at: 2026-12-22T20:08:58Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:789a15f536012079a9d9b40ca0afaaf8ca7277a6af1ce41158e1b4e3736f158b
 ---
 Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como tal.
 
@@ -177,7 +177,7 @@ Reverter os arquivos da folha; estacionar com contexto.
 - mexer em `runSummaries`, na lista de Execuções ou no FinOps; cor fixa nova
 
 ## Do-Not-Touch
-- `src/server/label.ts`, `src/server/derive.ts`, os testes
+- `src/server/label.ts`, os testes
 
 ## Open Questions
 (none)
