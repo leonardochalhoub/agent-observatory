@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/estado-verdadeiro.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T20:39:00Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1e8ef99f33f28880537467e321f600948343ef0de1737141c2c29058f2cab8b6
 ---
 Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como tal.
 
