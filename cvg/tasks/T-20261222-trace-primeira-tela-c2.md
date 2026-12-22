@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-22T18:55:03Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-22T18:28:49Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:d7eb080a22d3d2e06f655efa59e220873b94b7c99a61814c55666aa0bf1ed4ee
+accepted_tier: 1
+accepted_attempt_id: fe113cc8-ef53-47a1-9a7a-851c0cb1bccd
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d7eb080a22d3d2e06f655efa59e220873b94b7c99a61814c55666aa0bf1ed4ee
+acceptance_record_digest: sha256:5575aeb5f7174661df78641eaad05ba3f5d68415e37b29af1e83836b58698d84
 ---
 Papel: worker Fio | especialista-telas; leia a definição dela e atue como tal.
 
