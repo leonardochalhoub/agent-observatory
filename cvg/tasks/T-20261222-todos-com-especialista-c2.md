@@ -1,12 +1,12 @@
 ---
-id: T-20261222-todos-com-especialista
+id: T-20261222-todos-com-especialista-c2
 title: "Todo agente com nome, papel e especialista"
 titulo: "Todo agente com especialista"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -32,8 +32,7 @@ touches_paths:
   - tests/unit/papel-ingestao.spec.ts
   - tests/e2e/cartao-papel.spec.ts
   - tests/e2e/workers-um-a-um.spec.ts
-creates_paths:
-  - tests/unit/todos-com-especialista.spec.ts
+creates_paths: []
 source_note: "F18a todos-com-especialista"
 created: 2026-12-22T07:10:00Z
 tags: []
@@ -53,18 +52,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/todos-com-especialista.spec.ts
-    - tests/unit/tabela-a.spec.ts
-    - tests/unit/papel.spec.ts
-    - tests/unit/especialista-cvg.spec.ts
-    - tests/unit/papel-ingestao.spec.ts
-    - tests/e2e/cartao-papel.spec.ts
-    - tests/e2e/workers-um-a-um.spec.ts
-signed_off: true
-signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T18:54:03Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:7d7c3c0fe820c0c1027781c4595b453d26e4e8952ca7fbbd52d7559f98773124
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como tal.
 
@@ -97,6 +88,12 @@ Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como t
 
 ## Context
 Os testes já estão no repositório (`tests/unit/todos-com-especialista.spec.ts` e os migrados: `tabela-a`, `papel`, `especialista-cvg`, `papel-ingestao`, `tests/e2e/cartao-papel` e `workers-um-a-um`). Rode o unitário primeiro. Nenhum total muda (FinOps, execuções, tarefas).
+
+## Ciclo anterior
+
+- causa: settlement recusou: 13 arquivos passam do max_changed_files=12 do .cvg/gate.yaml
+- correcao: c2 com 11 arquivos; Balao.tsx e traces.ts vão para a folha -b
+- skill: fabrica-licoes: contar touches_paths contra max_changed_files antes de assinar
 
 ## Goal
 Nenhuma tela diz "não declarado" nem "Mirante"; a 4349 mostra `jesus-cristo`; supervisor com folha aberta ou sem workers mostra o especialista e o papel certos; nenhuma caixa diz só "agente".
