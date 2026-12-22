@@ -112,7 +112,7 @@ function Linha({ t }: { t: TraceRow }) {
           </a>
           <PapelSelo papel={t.papel} />
         </div>
-        <div className="muted">{especialista(t)}</div>
+        <div className="muted trace-corta" title={especialista(t)}>{especialista(t)}</div>
       </td>
       <td>
         <div className="trace-corta" data-testid="trace-tarefa" title={tarefa(t)}>{tarefa(t)}</div>
@@ -121,8 +121,8 @@ function Linha({ t }: { t: TraceRow }) {
         </div>
       </td>
       <td>
-        {modelo(t)}
-        <div className="muted" data-testid="trace-temperatura">
+        <div className="trace-corta" title={modelo(t)}>{modelo(t)}</div>
+        <div className="muted trace-corta" data-testid="trace-temperatura" title={temperatura(t)}>
           {temperatura(t)}
         </div>
       </td>
@@ -372,7 +372,8 @@ export function Traces() {
       <p className="muted" data-testid="traces-contador">
         {pronto ? `${linhas.length} de ${lista.count} traces` : ""}
       </p>
-      <div className="traces-tabela">
+      {/* contêiner que rola sozinho quando a tabela não cabe: rola pelo teclado (tabIndex) e tem nome (region) */}
+      <div className="traces-tabela" data-testid="traces-rolagem" role="region" aria-label="Tabela de traces" tabIndex={0}>
         <table aria-label="Traces" aria-busy={!pronto}>
           <thead>
             <tr>
