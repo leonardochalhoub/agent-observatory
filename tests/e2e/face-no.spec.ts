@@ -70,14 +70,14 @@ for (const [nome, simula] of CASOS) {
   });
 }
 
-test("FN-4: nó com estado inferido leva * e title 'inferido'; a legenda explica o *", async ({ page, start }) => {
+test("FN-4: nó com estado deduzido não afirma sucesso: sem asterisco, com o motivo no title; a legenda não tem mais 'inferido'", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 1440, height: 900 });
   await porte77(page);
   await openRun(page, app, "tree-main");
   const inferido = page.locator('[data-external-id="x5002"]').getByTestId("node-estado");
-  await expect(inferido).toHaveAttribute("title", "inferido");
-  await expect(inferido).toContainText("✓ concluído*");
-  await expect(page.locator('[data-external-id="x5000"]').getByTestId("node-estado")).not.toHaveAttribute("title", /./);
-  await expect(page.getByTestId("legenda-inferido"), "legenda sem estado inferido").toContainText("inferido");
+  await expect(inferido).toHaveAttribute("title", "terminou, resultado não registrado");
+  await expect(inferido).toHaveText("– Sem resultado");
+  await expect(page.locator('[data-external-id="x5000"]').getByTestId("node-estado")).toHaveText("✓ Concluído");
+  await expect(page.getByTestId("legenda-inferido")).toHaveCount(0);
 });
