@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-22T15:11:20Z
 evidence_refs: []
 
 tests:
@@ -43,6 +43,10 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-22T15:07:12Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:87587bb821fee8293102d80195d95df536c99e08b23f15d0069a247532b4fd3f
+accepted_tier: 1
+accepted_attempt_id: aee5bcac-4cc3-408d-b9f6-46d749d3e5cf
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:87587bb821fee8293102d80195d95df536c99e08b23f15d0069a247532b4fd3f
+acceptance_record_digest: sha256:6f82784a9f1df6db118bf651b7ee69b2c782fc5cd79465686ce1a7dd4122a031
 ---
 Papel: worker Fio | claude-best-practices-specialist; leia a definição dela e atue como tal.
 
