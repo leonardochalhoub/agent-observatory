@@ -43,9 +43,10 @@ tests:
   paths:
     - tests/unit/estados-ligacao.spec.ts
     - tests/e2e/arquitetura-da-tarefa.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T21:31:31Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3ffd1db6efd2cfc87772dcf557395bab62cf3b356e8f148be92cad03e387f677
 ---
 Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como tal.
 
