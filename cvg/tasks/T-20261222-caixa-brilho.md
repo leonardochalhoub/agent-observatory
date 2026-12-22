@@ -204,7 +204,7 @@ Reverter os arquivos da folha; estacionar com contexto.
 - mexer em `runSummaries`, na lista de Execuções ou no FinOps; cor fixa nova
 
 ## Do-Not-Touch
-- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+- `src/lib/estado.ts`, `src/server/label.ts`, `src/server/derive.ts`, e todo teste fora da lista de touches
 
 ## Open Questions
 (none)
