@@ -514,17 +514,20 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .traces-pilula-x { min-width: 44px; min-height: 44px; }
 }
 /* página do trace: cabeçalho (identidade, pai, filhos) e estatísticas em grupos; 1 coluna no celular, 2 a partir de 601 px; alvos de 44 px abaixo de 600 px */
-.trace-cab, .trace-estatisticas { min-width: 0; margin: 0 0 4px; }
-.trace-cab h1 { margin: 0; font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
+.trace-cab { min-width: 0; margin: 0; }
+.trace-estatisticas { min-width: 0; margin: 0 0 4px; }
+/* título em 22 px de linha (era 28): cada linha a menos vale 2 px na primeira tela do trace (TPT-1); com 2 linhas, 4 px */
+.trace-cab h1 { margin: 0; font-size: 22px; line-height: 22px; overflow-wrap: anywhere; }
 .trace-voltar { position: relative; align-items: center; min-height: 24px; }
 .trace-botoes { display: flex; gap: 8px; margin-left: auto; }
 .trace-botoes .ghost { border-color: var(--color-border); }
 .trace-filhos { position: absolute; top: 100%; right: 0; z-index: 10; min-width: 240px; max-width: 100%; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow-wrap: anywhere; }
 .trace-filhos p { margin: 0; }
 .trace-filhos ul { list-style: none; margin: 0; padding: 0; }
-.trace-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 2px 0; line-height: 18px; color: var(--color-muted); }
+.trace-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 0; line-height: 18px; color: var(--color-muted); }
 .trace-meta > * { min-width: 0; overflow-wrap: anywhere; }
-.trace-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0; font-size: 13px; line-height: 20px; }
+/* faixa em 16 px de linha (era 18): a chip de 13 px fica com 18 px de altura, e a faixa perde 2 px por linha (TPT-1) */
+.trace-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 13px; line-height: 16px; }
 .trace-chip { display: flex; align-items: baseline; gap: 6px; padding: 0 8px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-variant-numeric: tabular-nums; }
 .trace-chip-rotulo { font-size: 12px; color: var(--color-muted); }
 .trace-chip-valor { font-weight: 600; color: var(--color-ink); }
@@ -579,10 +582,10 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .trace-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1 1 0; min-height: 0; }
   .trace-esquerda { min-height: 0; overflow-y: auto; }
 }
-/* filtros e régua dividem a linha a partir de 1100 px; entre 600 e 1099 px a régua só fica para o leitor de tela */
-.span-barra { display: block; }
-@media (min-width: 1100px) { .span-barra { display: flex; align-items: center; gap: 16px; } .span-barra .traces-filtros { flex: 0 0 auto; margin: 0; } .span-barra .span-regua { flex: 1 1 0; min-width: 0; } }
-@media (max-width: 1099px) and (min-width: 600px) { .span-barra .span-regua { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* a barra de filtros do trace fica no fluxo, abaixo do menu, sem fundo; a régua de tempo só fica para o leitor de tela a partir de 600 px, para os filtros ocuparem a linha toda (a 1248 px a régua espremia os filtros em duas linhas) */
+.trace-filtros-barra { display: block; }
+.trace-pagina .traces-filtros { margin: 0; }
+@media (min-width: 600px) { .trace-filtros-barra .span-regua { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* a caixa some no desktop (display: contents) e o aside vira a célula da grade */
 .io-caixa { display: contents; }
 .io-painel { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin: 0; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
