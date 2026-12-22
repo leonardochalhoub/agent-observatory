@@ -44,9 +44,10 @@ tests:
   paths:
     - tests/unit/traces-detalhe.spec.ts
     - tests/e2e/trace-cabecalho.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T08:55:41Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b2c674d079e26ffd09a2d8b5448f014e52b283ae1b967d04e22a20ec05e5875d
 ---
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
 
