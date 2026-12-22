@@ -36,8 +36,8 @@ tests:
     - tests/e2e/traces-temperatura.spec.ts
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T06:01:33Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:2b2cb9d82e91a721c8edd5ab5aefb39ae536c9c5606d2ec0c6bba9905dabd1e7
+signed_off_at: 2026-12-22T06:03:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f36f63ab113f97d455d605839c8272d21e384a188db9c48af7dcc62d9b19dfb5
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
@@ -49,7 +49,7 @@ eu quero a parte de traces e spans como uma aba, filtrável, útil. Na parte de 
 
 ## Behavior
 - **B-1** — Em `src/components/Traces.tsx`, a célula de modelo de cada linha da tabela e o cartão de 390 px mostram, além de `modelo · esforço`, um elemento `data-testid="trace-temperatura"` com o texto `temperatura: <t.temperature>` (o texto já vem pronto da API, inclusive `não registrado`) [pedido: "temperatura sempre visível"]
-- **B-2** — Nada mais muda: o cabeçalho segue `Modelo · esforço`, `modelo · esforço` segue no mesmo texto, sem rolagem lateral a 390 [pedido: "sem nada fora do escopo"]
+- **B-2** — Nada mais muda: o cabeçalho segue `Modelo · esforço`, `modelo · esforço` segue no mesmo texto, sem rolagem lateral a 390 [pedido: "temperatura sempre visível"]
 
 ## Context
 `TraceRow.temperature` (string) já vem em `/api/traces`; a lista não o mostrava. `modelo(t)` em `Traces.tsx` monta `modelo · esforço` e é usado na linha e no cartão.
