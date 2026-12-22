@@ -133,7 +133,7 @@ test("CR-1 o aviso diz sentido, número e fonte; 'ver a fonte' lista a execuçã
   await openFinops(page, app);
   await setRange(page, "2026-12-09", "2026-12-09");
   await expect(page.locator("ul.quality")).toContainText(
-    "O cost-state do Claude Code registra +US$ <0,01 (100 tokens) a mais em 1 execução, sem registro nos arquivos locais. O total acima conta só o que tem fonte.",
+    "O cost-state do Claude Code registra +US$ 0,001 (100 tokens) a mais em 1 execução, sem registro nos arquivos locais. O total acima conta só o que tem fonte.",
   );
   await page.getByRole("button", { name: "ver a fonte" }).click();
   const linha = page.getByTestId("cost-state-row").filter({ hasText: "bill-login.jsonl:" });

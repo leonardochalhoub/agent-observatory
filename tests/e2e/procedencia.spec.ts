@@ -418,7 +418,7 @@ async function openDetail(page: Page, app: App, id: string) {
 /** Preços da tabela, o único dinheiro permitido fora de data-metric. */
 const PRICES = new Set(Object.values(PRICE).flat().map((n) => n / 1000));
 const CACHE_LABEL = /((escrita|cache|write)[^\n\d]{0,30}?)(5 ?m(in)?|1 ?h)(?![\p{L}\d])/giu;
-const VALUE = /^(≈ US\$ [\d.]+(,\d+)?|\d{1,3}(\.\d{3})*|\d\d\/\d\d\/\d{4},? \d\d:\d\d(:\d\d)?|\d\d\/\d\d \d\d:\d\d|\d+ h \d\d min|\d+ min( \d+ s)?|\d+ s|sem dado|parcial \(\d+ sem dado\)|ainda não rodou|sem descendentes|em andamento|Não registrado( pela fonte)?|≈ US\$ <0,01|[\w-]+ \(outro\))( \(?parcial \(\d+ sem dado\)\)?)?$/;
+const VALUE = /^(≈ US\$ [\d.]+(,\d+)?|\d{1,3}(\.\d{3})*|\d\d\/\d\d\/\d{4},? \d\d:\d\d(:\d\d)?|\d\d\/\d\d \d\d:\d\d|\d+ h \d\d min|\d+ min( \d+ s)?|\d+ s|sem dado|parcial \(\d+ sem dado\)|ainda não rodou|sem descendentes|em andamento|Não registrado( pela fonte)?|[\w-]+ \(outro\))( \(?parcial \(\d+ sem dado\)\)?)?$/;
 
 /** Sobra da tela sem os [data-metric]: nenhum número além de eixos do gráfico, identificadores, textos das fixtures e rótulos fixos. */
 async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbers = true } = {}) {

@@ -2,7 +2,7 @@
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { signed, usd } from "../../src/components/format";
+import { dolar, signed, usd } from "../../src/components/format";
 import { finops } from "../../src/server/metrics";
 import { asstRow, config, ingest, tmp, userRow, writeLines } from "./helpers";
 
@@ -18,8 +18,9 @@ describe("formatação em US$ com 2 casas", () => {
   test("negativo", () => {
     expect(signed(-20.3282)).toBe("−US$ 20,33");
   });
-  test("menos de 1 centavo", () => {
-    expect([usd(1_200_000), signed(0.001), signed(-0.001)]).toEqual(["≈ US$ <0,01", "+US$ <0,01", "−US$ <0,01"]);
+  test("menos de 1 centavo: 2 algarismos significativos, sem zeros à direita, no mínimo 2 casas", () => {
+    expect([usd(1_200_000), signed(0.001), signed(-0.001)]).toEqual(["≈ US$ 0,0012", "+US$ 0,001", "−US$ 0,001"]);
+    expect([0.00001, 0.00022, 0.0012, 0.005, 0.00996, 0.01, 0].map(dolar)).toEqual(["US$ 0,00001", "US$ 0,00022", "US$ 0,0012", "US$ 0,005", "US$ 0,01", "US$ 0,01", "US$ 0,00"]);
   });
   test("zero", () => {
     expect([usd(0), signed(0)]).toEqual(["≈ US$ 0,00", "+US$ 0,00"]);

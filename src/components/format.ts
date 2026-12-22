@@ -5,8 +5,11 @@ export const NO_DATA = "sem dado";
 /** Título é uma linha: o resto do prompt fica no detalhe. */
 export const firstLine = (s: string) => s.split("\n", 1)[0]!;
 
-/** US$ sem sinal, sempre 2 casas; `v` >= 0. */
-export const dolar = (v: number) => (v > 0 && v < 0.01 ? "US$ <0,01" : `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+/** US$ sem sinal; `v` >= 0. 2 casas; entre 0 e 1 centavo, 2 algarismos significativos (mín. 2 casas). */
+export const dolar = (v: number) => {
+  const pequeno = v > 0 && v < 0.01;
+  return `US$ ${(pequeno ? Number(v.toPrecision(2)) : v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: pequeno ? 20 : 2 })}`;
+};
 export const signed = (v: number) => (v < 0 ? "−" : "+") + dolar(Math.abs(v));
 
 export function usd(nano: number | null, missing = 0): string {

@@ -260,10 +260,12 @@ export function duration(from: string, to: string): RegExp {
   return new RegExp(`^\\s*${body.replaceAll(" ", "\\s")}\\s*$`);
 }
 
-/** CONTRACT: sempre 2 casas; acima de zero e abaixo de 1 centavo, "<0,01". */
+/** CONTRACT: 2 casas; abaixo de 1 centavo (e acima de zero), 2 algarismos significativos, sem zeros à direita, mínimo 2 casas. */
 export function usd(nano: number) {
   const v = nano / 1e9;
-  return `≈ US$ ${v > 0 && v < 0.01 ? "<0,01" : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const r = Number(v.toPrecision(2));
+  const casas = v > 0 && r < 0.01 ? -Math.floor(Math.log10(r)) + 1 : 2;
+  return `≈ US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: casas })}`;
 }
 
 /** O(s) elemento(s) data-metric de um escopo (ele mesmo ou descendentes): o texto de cada um é só o valor. */
