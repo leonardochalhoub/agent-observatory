@@ -79,8 +79,8 @@ Quem abre um trace vê, no alto, quem é o agente, de que tarefa, quem o chamou 
 - entrada: id não inteiro ou desconhecido na rota e na página (TC-4, eval_2; 404 em eval_1 `traceDetail` undefined, TD-4)
 - legado: `/?run=<id>` segue abrindo a arquitetura (link de `Voltar à arquitetura`, TT-6, eval_2); a lista não muda (eval_1 guarda `traces-api`)
 - colisao: n/a — leitura de uma sessão
-- tempo: o detalhe de uma sessão não varre as outras (a rota não chama `listTraces`)
-- falha: o 404 e o erro de rede mostram o alerta e `Tentar de novo` (TC-4)
+- tempo: n/a — o detalhe lê só uma sessão e não varre as outras (a rota não chama `listTraces`)
+- falha: tests/e2e/trace-cabecalho.spec.ts TC-4 (o 404 e o erro de rede mostram o alerta e `Tentar de novo`)
 - real: tests/e2e/trace-cabecalho.spec.ts TC-5 (axe, 390) e a conferência do supervisor na prévia com dado real
 
 ## Success Criteria
