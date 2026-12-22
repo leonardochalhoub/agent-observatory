@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T00:57:06Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -42,6 +42,7 @@ tests:
   paths:
     - tests/unit/spans-io.spec.ts
 acceptance_record_digest: sha256:cba6532011e7dfa1097815fd94b6421ff0a923180ff5f3430ef9a9072e7508b0
+signed_off_sig: hmac-sha256-v3:705d1b9b:58f88503a0d0723ec2a8d7c37e46b534d52a20fac17923836982b7abe9617de7
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
