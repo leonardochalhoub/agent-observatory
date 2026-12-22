@@ -42,9 +42,10 @@ tests:
   paths:
     - tests/unit/traces-opcoes.spec.ts
     - tests/e2e/traces-filtros-mais.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T07:47:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1e04a512ad2ca4e0ae7ae6d1b1c5ffe606120ce0b264d3d945d9e7a4bb2e6136
 ---
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
 
