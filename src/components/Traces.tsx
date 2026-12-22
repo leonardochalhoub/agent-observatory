@@ -61,6 +61,8 @@ const chaveDe = (o: Ordem, f: Filtros) => `${o.sort}:${o.dir}|${f.papel}|${f.err
 const SIMBOLO: Partial<Record<Papel, string>> = { supervisor: "✦", worker: "⚙", "sub-worker": "⚙", juiz: "⚖" };
 
 const modelo = (t: TraceRow) => `${t.model ?? "modelo não registrado"} · ${t.effort ?? "sem esforço"}`;
+// o texto da temperatura vem pronto da API (inclusive `não registrado`); a tela só o exibe
+const temperatura = (t: TraceRow) => `temperatura: ${t.temperature}`;
 const especialista = (t: TraceRow) => (t.especialista ? `especialista: ${t.especialista}` : "sem especialista");
 
 function PapelSelo({ papel }: { papel: Papel }) {
@@ -94,7 +96,12 @@ function Linha({ t }: { t: TraceRow }) {
         <div className="muted">{especialista(t)}</div>
       </td>
       <td>{t.project}</td>
-      <td>{modelo(t)}</td>
+      <td>
+        {modelo(t)}
+        <div className="muted" data-testid="trace-temperatura">
+          {temperatura(t)}
+        </div>
+      </td>
       <td>{dataCurta(t.startedAt)}</td>
       <td className="num">{duration(t.durationMs)}</td>
       <td className="num" data-testid="trace-tokens" title={int(t.tokens)}>
@@ -120,6 +127,7 @@ function Cartao({ t }: { t: TraceRow }) {
         <PapelSelo papel={t.papel} />
         <span className="muted">{especialista(t)}</span>
         <span className="muted">{modelo(t)}</span>
+        <span className="muted" data-testid="trace-temperatura">{temperatura(t)}</span>
         <span className="trace-cartao-numeros">
           <span>{duration(t.durationMs)}</span>
           <span>{`${int(t.tokens)} tokens`}</span>
