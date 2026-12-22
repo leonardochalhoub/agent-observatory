@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/trace-painel-altura.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T13:39:22Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1545045cb846ab8296701a8e499e8743e117de7ad6a3189ed8cbcad8c4780c46
 ---
 Papel: worker Fio | claude-best-practices-specialist; leia a definição dela e atue como tal.
 
