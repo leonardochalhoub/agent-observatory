@@ -2,8 +2,8 @@
 import type { Papel } from "../lib/papel";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
-import { callSpans, metricOfRuns, runTree, type Metric, type TokensPorTipo } from "./metrics";
-import { redact } from "./redact";
+import { callSpans, metricOfRuns, runTree, type Judgment, type Metric, type TokensPorTipo } from "./metrics";
+import { redact, truncate } from "./redact";
 
 export interface Span {
   id: string;
@@ -226,5 +226,117 @@ export function spanDetail(db: Db, root: number, passo: string): SpanDetail | un
   return {
     input: side(events.filter(within(prev, at)).filter((e) => e.type === "tool_result" || message(e, "user"))),
     output: side(events.filter(within(at, next)).filter((e) => e.type === "tool_call" || message(e, "assistant", "thinking"))),
+  };
+}
+
+/** Uma mensagem de entrada ou saída: texto literal, com a contagem de segredos redigidos e a fonte. */
+export interface IoMessage {
+  role: string;
+  name: string | null;
+  text: string;
+  truncated: boolean;
+  cutAtBytes: number | null;
+  segredos: number;
+  fonte: string;
+}
+
+export interface SpanIo {
+  kind: "agente" | "modelo" | "ferramenta" | "contexto" | "julgamento";
+  input: IoMessage[];
+  output: IoMessage[];
+  veredito?: Pick<Judgment, "verdict" | "passes" | "judgeType">;
+  /** modelo sem ligação com os eventos (execução que não é do Claude Code, ou instante repetido): vazio, nunca inventado */
+  semLigacao?: true;
+}
+
+const IO_MAX_BYTES = 32_768;
+
+interface IoEvent {
+  ts?: string | null;
+  type: string;
+  name: string | null;
+  ref?: string | null;
+  body: string | null;
+  truncated: number;
+  src_path: string;
+  src_line: number;
+}
+
+/** Texto literal: redigido de novo e cortado em 32 KiB; o corte que o ingest já fez também conta. */
+function ioMessage(e: IoEvent, role: string, name: string | null): IoMessage {
+  const cut = truncate(redact(e.body ?? ""), IO_MAX_BYTES);
+  const truncated = cut.truncated || !!e.truncated;
+  return {
+    role,
+    name: name === null ? null : redact(name),
+    text: cut.body,
+    truncated,
+    cutAtBytes: truncated ? IO_MAX_BYTES : null,
+    segredos: cut.body.split("[REDIGIDO:").length - 1,
+    fonte: `${e.src_path}:${e.src_line}`,
+  };
+}
+
+/** Papel por tipo: mensagem e contexto pelo nome; chamada com o nome da ferramenta; resultado é "tool". */
+function ioOf(e: IoEvent): IoMessage {
+  if (e.type === "tool_call") return ioMessage(e, "tool_call", e.name);
+  if (e.type === "tool_result") return ioMessage(e, "tool", null);
+  if (e.type === "context") return ioMessage(e, e.name ?? "context", e.name);
+  return ioMessage(e, e.name ?? "message", e.name);
+}
+
+/** Eventos com corpo; a chamada entra mesmo sem corpo, pelo nome da ferramenta. */
+const ioParts = (events: IoEvent[]): IoMessage[] => events.filter((e) => e.body !== null || e.type === "tool_call").map(ioOf);
+
+const veredito = (j: Judgment): SpanIo["veredito"] => ({ verdict: j.verdict, passes: j.passes, judgeType: j.judgeType });
+
+/**
+ * Entrada e saída literais de um passo de um run da árvore de `root` (agente `a`, modelo `m`, ferramenta `f`,
+ * contexto `e`, julgamento `j`); passo malformado, inexistente ou de fora da árvore, undefined.
+ * A janela do modelo é a de `spanDetail`.
+ */
+export function spanIo(db: Db, root: number, passo: string): SpanIo | undefined {
+  const [, kind, digits] = /^([aefjm])([1-9]\d{0,14})$/.exec(passo) ?? [];
+  if (!kind) return undefined;
+  const id = Number(digits);
+  const EVENT = "SELECT run_id, ref, type, name, body, truncated, src_path, src_line FROM event WHERE id = ? AND type = ?";
+  const step = kind === "f" ? (db.raw.prepare(EVENT).get(id, "tool_call") as any) : kind === "e" ? (db.raw.prepare(EVENT).get(id, "context") as any) : undefined;
+  const runId: number | undefined = kind === "a" || kind === "j" ? id : kind === "m" ? (db.raw.prepare("SELECT run_id FROM usage WHERE id = ?").get(id) as any)?.run_id : step?.run_id;
+  const run = runId === undefined ? undefined : runTree(db, root).nodes.find((n) => n.id === runId);
+  if (!run) return undefined;
+
+  if (kind === "e") return { kind: "contexto", input: [], output: ioParts([step]) };
+  if (kind === "f") {
+    const result = step.ref === null ? undefined : (db.raw.prepare("SELECT type, name, body, truncated, src_path, src_line FROM event WHERE run_id = ? AND type = 'tool_result' AND ref = ? ORDER BY id LIMIT 1").get(run.id, step.ref) as any);
+    return { kind: "ferramenta", input: ioParts([step]), output: ioParts(result ? [result] : []) };
+  }
+
+  const events = db.raw.prepare("SELECT ts, type, name, body, truncated, src_path, src_line FROM event WHERE run_id = ? AND type IN ('message', 'tool_call', 'tool_result', 'context') ORDER BY julianday(ts) NULLS LAST, id").all(run.id) as unknown as IoEvent[];
+  const isUser = (e: IoEvent) => e.type === "message" && e.name === "user";
+
+  if (kind === "a" || kind === "j") {
+    const first = events.find((e) => isUser(e) && e.body !== null);
+    if (kind === "j") return run.judgment ? { kind: "julgamento", input: ioParts(first ? [first] : []), output: [], veredito: veredito(run.judgment) } : undefined;
+    const last = events.filter((e) => e.type === "message" && e.name === "assistant" && e.body !== null).at(-1);
+    return { kind: "agente", input: ioParts(first ? [first] : []), output: ioParts(last ? [last] : []), ...(run.judgment ? { veredito: veredito(run.judgment) } : {}) };
+  }
+
+  const calls = callSpans(db, run.id);
+  const mine = calls.find((c) => c.id === id);
+  if (!mine) return undefined;
+  const at = epoch(mine.ts);
+  const times = calls.map((c) => epoch(c.ts)).filter((t): t is number => t !== null);
+  // só a ordem do Claude permite ligar eventos a chamadas, e só com instante único
+  if (run.source !== "claude-code" || at === null || times.filter((t) => t === at).length > 1) return { kind: "modelo", input: [], output: [], semLigacao: true };
+  const prev = Math.max(-Infinity, ...times.filter((t) => t < at));
+  const next = Math.min(Infinity, ...times.filter((t) => t > at));
+  const within = (from: number, to: number) => (e: IoEvent) => {
+    const t = epoch(e.ts ?? null);
+    return t !== null && t >= from && t < to;
+  };
+  return {
+    kind: "modelo",
+    input: ioParts(events.filter(within(prev, at)).filter((e) => e.type === "context" || e.type === "tool_result" || isUser(e))),
+    output: ioParts(events.filter(within(at, next)).filter((e) => e.type === "tool_call" || (e.type === "message" && (e.name === "assistant" || e.name === "thinking")))),
   };
 }
