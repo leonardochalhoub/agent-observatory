@@ -39,9 +39,10 @@ tests:
   paths:
     - tests/unit/span-io-codex.spec.ts
     - tests/unit/spans-io.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T15:07:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:87587bb821fee8293102d80195d95df536c99e08b23f15d0069a247532b4fd3f
 ---
 Papel: worker Fio | claude-best-practices-specialist; leia a definição dela e atue como tal.
 
