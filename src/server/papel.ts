@@ -49,8 +49,8 @@ interface Registro extends Folha {
 }
 
 /** Grava especialista,catálogo e a fonte de cada valor (fontes = NULL quando nenhum tem valor). `registrados`: fonte 5, por id da execução. */
-export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map()): void {
-  const runs = db.raw.prepare("SELECT id, source, kind, role, name, task_id, tool_use_id, declarado, src_path, src_line, read_at FROM run ORDER BY id").all() as any[];
+export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map(), supervisoresNascidos: Set<number> = new Set()): void {
+  const runs = db.raw.prepare("SELECT id, external_id, source, kind, role, name, task_id, tool_use_id, declarado, agente_aberto, src_path, src_line, read_at FROM run ORDER BY id").all() as any[];
   const porId = new Map<number, any>(runs.map((r) => [r.id, r]));
   // registro do medidor por folha: a última linha declarada de cada id (a ordem é a de ingestão)
   const folhas = new Map<string, Folha>();
@@ -65,6 +65,27 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
     supervisorDe.set(e.to_id, e.from_id);
     executoresDe.set(e.from_id, [...(executoresDe.get(e.from_id) ?? []), e.to_id]);
   }
+  // linha do runs.jsonl que cita a sessão Claude do supervisor (evento `registro`): vale a mais recente, na ordem `ts, id`
+  const supervisorLinha = new Map<string, Registro>();
+  for (const e of db.raw.prepare("SELECT body, src_path, src_line, read_at FROM event WHERE type = 'registro' ORDER BY ts, id").all() as any[]) {
+    try {
+      const corpo = JSON.parse(String(e.body));
+      const sessao = corpo?.supervisor_sessao?.claude;
+      if (typeof sessao !== "string") continue;
+      const declarado = declaradoOf(JSON.stringify(corpo.agentes ?? [])) ?? [];
+      supervisorLinha.set(sessao, { papel: "supervisor", declarado, local: { path: e.src_path, line: e.src_line, lido: e.read_at } });
+    } catch {
+      continue; // corpo que não lê como JSON não declara nada
+    }
+  }
+  // sessão principal que chamou a skill da Fábrica
+  const comSkill = new Set<number>();
+  for (const e of db.raw.prepare("SELECT run_id, body FROM event WHERE type = 'tool_call' AND name = 'Skill'").all() as { run_id: number; body: string }[])
+    try {
+      if (JSON.parse(String(e.body))?.skill === "fabrica") comSkill.add(e.run_id);
+    } catch {
+      continue;
+    }
   // a folha citada no pedido do verificador (a primeira mensagem que cita uma), com o tipo do juiz que esse pedido declara
   const citada = new Map<number, { task: string; tipo: Tipo }>();
   for (const m of db.raw.prepare(PEDIDO).all() as { run_id: number; body: string }[]) {
@@ -85,13 +106,20 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
       return com("juiz", folha(c?.task), c?.tipo);
     }
     if (supervisorDe.has(r.id)) return com("worker", folha(r.task_id));
+    // a linha que cita a sessão vem antes da regra do loop
+    const linha = r.kind === "main" ? supervisorLinha.get(r.external_id) : undefined;
+    if (linha) return linha;
     const ligados = executoresDe.get(r.id);
     if (!ligados) return undefined;
-    const lidas = ligados.map((id) => folha(porId.get(id)?.task_id));
-    // um supervisor só leva o especialista se toda folha que ligou tem linha; a linha citada é a do primeiro executor
-    if (lidas.some((f) => !f)) return undefined;
-    return { papel: "supervisor", declarado: lidas.flatMap((f) => f!.declarado), local: lidas[0]!.local };
+    // folha aberta (executor sem linha) não apaga as fechadas; a linha citada é a da primeira que tem
+    const lidas = ligados.map((id) => folha(porId.get(id)?.task_id)).filter((f): f is Folha => !!f);
+    if (!lidas.length) return undefined;
+    return { papel: "supervisor", declarado: lidas.flatMap((f) => f.declarado), local: lidas[0]!.local };
   };
+  /** Supervisor também com 0 workers: sessão em `supervisor_sessao`, nascimento de supervisor, quem abriu executor ou `main` com a skill da Fábrica. */
+  const ehSupervisor = (r: any) =>
+    r.kind === "main" && r.source === "claude-code" && (supervisorLinha.has(r.external_id) || supervisoresNascidos.has(r.id) || executoresDe.has(r.id) || comSkill.has(r.id));
+  const papelSave = db.raw.prepare("UPDATE run SET papel = ? WHERE id = ?");
   const call = db.raw.prepare(CALL);
   const save = db.raw.prepare("UPDATE run SET especialista = ?, catalogo = ?, fontes = ? WHERE id = ?");
   for (const r of runs) {
@@ -106,6 +134,7 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
       declarado: declaradoOf(r.declarado),
       registro: registro ? { papel: registro.papel, declarado: registro.declarado, tipo: registro.tipo } : null,
       registrado: registrados.get(r.id) ?? null,
+      agentSetting: r.kind === "main" ? r.agente_aberto ?? null : null,
     };
     const c = resolve(candidatos(entrada));
     // a fonte (1) está na chamada do pai; a (3) de um registro ligado, na linha do registro; as demais, na própria execução
@@ -118,5 +147,6 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
     const item = (fonte: Fonte | null) => (fonte === null ? null : { fonte, ...local(fonte) });
     const fontes = c.especialistaFonte === null ? null : JSON.stringify({ especialista: item(c.especialistaFonte) });
     save.run(c.especialista, c.catalogo, fontes, r.id);
+    papelSave.run(ehSupervisor(r) ? "supervisor" : null, r.id);
   }
 }

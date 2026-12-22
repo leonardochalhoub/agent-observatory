@@ -11,15 +11,15 @@ const NONE = "não registrado";
 
 type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; inferida: boolean };
 
-/** Especialista: com valor, o número abre a fonte; sem valor, "não declarado" e nenhum botão. Usado no nó e no cartão. */
-export function EspecialistaLinha({ node }: { node: Pick<Node, "id" | "especialista" | "catalogo"> }) {
+/** Especialista: com valor, o número abre a fonte; sem valor, o que a sessão é (`semEspecialista`) e nenhum botão. Usado no nó e no cartão. */
+export function EspecialistaLinha({ node }: { node: Pick<Node, "id" | "especialista" | "catalogo" | "semEspecialista"> }) {
   return (
     <div>
       especialista:{" "}
       {node.especialista ? (
         <Num text={especialistaRotulo(node)} src={{ field: "especialista", runs: String(node.id) }} field="especialista" />
       ) : (
-        "não declarado"
+        especialistaRotulo(node)
       )}
     </div>
   );

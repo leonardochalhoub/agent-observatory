@@ -1,9 +1,9 @@
 // Papel (posição na árvore) e especialista (só por fonte estruturada) de cada agente. Puro (sem I/O): usado no servidor e no cliente.
-// Especialista, tabela de prioridade: cada valor pega a fonte de menor número que tiver valor; sem nenhuma, não declarado.
+// Especialista, tabela de prioridade: cada valor pega a fonte de menor número que tiver valor; sem nenhuma, a tela diz o que a sessão é (`semEspecialistaTexto`).
 
 export type Papel = "supervisor" | "worker" | "sub-worker" | "agente" | "executor" | "juiz";
-export type Fonte = "1" | "2" | "3" | "4" | "5";
-export type Catalogo = "AgentSpec" | "Mirante" | "embutido do Claude Code" | "Converge/Fábrica" | "outro";
+export type Fonte = "0" | "1" | "2" | "3" | "4" | "5";
+export type Catalogo = "AgentSpec" | "Fábrica" | "embutido do Claude Code" | "Converge/Fábrica" | "outro";
 
 /** Entrada de `factory/runs.jsonl` (campo `agentes` do medidor), gravada em `run.declarado`. */
 export interface Declarado {
@@ -43,6 +43,8 @@ export interface Entrada {
   registro?: { papel: string; declarado: Declarado[]; tipo?: Tipo } | null;
   /** especialista que o registro de nascimento (pasta `cvg-wt-*`) ou o `executores` do runs.jsonl declara para a execução (fonte 5) */
   registrado?: string | null;
+  /** `agent-setting` do transcript: o agente com que a sessão foi aberta (fonte 0, só sessão principal) */
+  agentSetting?: string | null;
 }
 
 export interface Situacao {
@@ -87,10 +89,11 @@ export interface Resolvido {
   catalogo: Catalogo | null;
 }
 
-const FONTES: Fonte[] = ["1", "2", "3", "4", "5"];
+const FONTES: Fonte[] = ["0", "1", "2", "3", "4", "5"];
 
 /** Uma frase por fonte: é o texto da janela "ver a fonte". */
 export const TEXTO_FONTE: Record<Fonte, string> = {
+  "0": "agente com que a sessão foi aberta, gravado no transcript dela",
   "1": "subagent_type da chamada Agent ou Task do transcript do pai, casada pelo id do subagente",
   "2": "avaliador registrado pelo Converge e pela Fábrica",
   "3": "registro de agentes do factory/runs.jsonl, no papel de mesmo nome",
@@ -98,6 +101,7 @@ export const TEXTO_FONTE: Record<Fonte, string> = {
   "5": "registro de nascimento da pasta do executor, ou executores do factory/runs.jsonl pela sessão ou pela pasta única",
 };
 
+const FABRICA = new Set(["claude-best-practices-specialist", "especialista-telas", "especialista-dados-ts"]);
 const EMBUTIDOS = new Set(["general-purpose", "Explore", "Plan", "statusline-setup", "claude-code-guide", "web-fetch"]);
 /** papel do medidor (factory/runs.jsonl) que corresponde a cada papel da execução */
 const DECLARADO_PAPEL: Record<string, string> = { supervisor: "supervisor", executor: "worker", judge: "juiz" };
@@ -109,7 +113,7 @@ const filled = (v: string | null) => (v !== null && v.trim() !== "" ? v : null);
 export function catalogOf(valor: string, fonte: Fonte): Catalogo {
   if (fonte === "2" && valor.startsWith("avaliador ")) return "Converge/Fábrica";
   if (valor.startsWith("agentspec:")) return "AgentSpec";
-  if (valor === "claude-best-practices-specialist") return "Mirante";
+  if (FABRICA.has(valor)) return "Fábrica";
   if (EMBUTIDOS.has(valor)) return "embutido do Claude Code";
   return "outro";
 }
@@ -118,6 +122,8 @@ export function catalogOf(valor: string, fonte: Fonte): Catalogo {
 export function candidatos(e: Entrada): Candidatos {
   const especialista: Candidatos["especialista"] = {};
   const role = filled(e.role);
+  const aberto = filled(e.agentSetting ?? null);
+  if (e.kind === "main" && aberto) especialista["0"] = aberto;
   if (e.kind === "subagent") {
     const tipo = filled(e.subagentType);
     if (tipo) especialista["1"] = tipo;
@@ -165,7 +171,21 @@ export function resolve(c: Candidatos): Resolvido {
   };
 }
 
-export function especialistaRotulo(r: { especialista: string | null; catalogo: Catalogo | null }): string {
-  if (!r.especialista) return "não declarado";
+/** O que a sessão é quando nenhuma fonte nomeia o especialista. `temPai`: delegação ou `derived-from` do transcript. */
+export function semEspecialistaTexto(r: { supervisor: boolean; executor: boolean; temPai: boolean }): string {
+  if (r.supervisor) return "supervisor da Fábrica";
+  if (r.executor) return "aberto sem especialista";
+  return r.temPai ? "chamada direta, aberta sem especialista" : "conversa direta, sem especialista";
+}
+
+export function especialistaRotulo(r: { especialista: string | null; catalogo: Catalogo | null; semEspecialista?: string | null }): string {
+  if (!r.especialista) return r.semEspecialista ?? "conversa direta, sem especialista";
   return r.catalogo ? `${r.especialista} (${r.catalogo})` : r.especialista;
+}
+
+/** Nome da caixa: onde o papel é "agente", o nome curto do especialista (depois do último `:`) ou o que a sessão é; os outros papéis ficam. */
+export function rotuloPapel(n: { papel: Papel; especialista: string | null; semEspecialista?: string | null }): string {
+  if (n.papel !== "agente") return n.papel;
+  if (n.especialista) return n.especialista.split(":").pop()!.trim();
+  return n.semEspecialista?.startsWith("chamada direta") ? "chamada direta" : "conversa direta";
 }

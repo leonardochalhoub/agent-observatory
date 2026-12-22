@@ -4,7 +4,7 @@ import { BaseEdge, getSmoothStepPath, MarkerType, Position, ReactFlow, type Edge
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, reenquadra, sobrepoe } from "@/lib/graph-layout";
 import { esforcoTexto } from "@/lib/esforco";
-import { tiposDoGrupo } from "@/lib/papel";
+import { especialistaRotulo, rotuloPapel, tiposDoGrupo } from "@/lib/papel";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import type { ListedRun, runTree } from "@/server/metrics";
 import { withSubtree } from "./AgentCard";
@@ -136,12 +136,12 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
       <div>
         {/* o papel é o texto original; o supervisor sai em maiúsculas só pelo CSS */}
         <strong className={n.id === tree.root && n.papel === "supervisor" ? "rotulo-supervisor" : undefined}>
-          {n.layer === 0 ? `Juiz · ${n.judgment?.judgeType ?? NONE}` : n.papel}
+          {n.layer === 0 ? `Juiz · ${n.judgment?.judgeType ?? NONE}` : rotuloPapel(n)}
         </strong>
       </div>
       <div>{firstLine(fullName(n))}</div>
-      {n.layer !== 0 && n.id !== tree.root && (
-        <div data-testid="node-especialista">{n.especialista ? `${n.especialista.split(":").pop()!.trim()}${n.catalogo ? ` · ${n.catalogo}` : ""}` : "não declarado"}</div>
+      {n.layer !== 0 && (
+        <div data-testid="node-especialista">{n.especialista ? `${n.especialista.split(":").pop()!.trim()}${n.catalogo ? ` · ${n.catalogo}` : ""}` : especialistaRotulo(n)}</div>
       )}
       <div>{n.model ?? NONE} · {esforcoTexto(n.effort)}</div>
       {/* uma linha: o "*" é visual; o leitor de tela lê "inferido" (sr-only) e o title traz o mesmo */}

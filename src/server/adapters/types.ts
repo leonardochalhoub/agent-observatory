@@ -28,6 +28,10 @@ export type Row =
       inferred?: boolean;
       /** agentes que o medidor declara (`agentes` de factory/runs.jsonl); ausente = a linha não traz */
       declarado?: unknown[];
+      /** `agent-setting` do transcript: o agente com que a sessão foi aberta */
+      agentSetting?: string;
+      /** `derived-from` do transcript: JSON de `[{id, via}]` */
+      derivedFrom?: string;
     }
   | {
       kind: "usage";
