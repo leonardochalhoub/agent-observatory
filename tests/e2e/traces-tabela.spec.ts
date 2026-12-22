@@ -24,6 +24,12 @@ async function cena(page: Page, pedidos: string[] = []) {
     return route.fulfill({ json: pagina(route.request().url()) });
   });
   await page.route("**/api/runs/9001", (route) => route.fulfill({ json: { run: { id: 9001, name: "Agente sintético 1" } } }));
+  await page.route("**/api/traces/*", (route) => {
+    const id = Number(new URL(route.request().url()).pathname.split("/").pop());
+    const base = linha(id - 9000);
+    return route.fulfill({ json: { trace: { ...base, tarefa: null, semProva: null, tokensBy: { input: 1, output: 1, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0 }, turnos: 1, chamadas: 1, contextoMax: null }, pai: null, filhos: [] } });
+  });
+  await page.route("**/api/runs/*/spans", (route) => route.fulfill({ json: { spans: [], total: null, runs: [], handoff: null } }));
 }
 const linhas = (page: Page) => page.getByTestId("trace-linha");
 
