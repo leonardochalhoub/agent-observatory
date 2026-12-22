@@ -13,6 +13,8 @@ const texto = (s: string | null) => s || NAO;
 const quando = (iso: string | null) => (iso ? dateTime(iso) : NAO);
 const tempo = (ms: number | null) => (ms === null ? NAO : duration(ms));
 const dolares = (nano: number | null) => (nano === null ? NAO : usd(nano));
+// o chip mostra até 3 casas a partir de 1 centavo (≈ US$ 0,012); abaixo disso vale a regra de usd()
+const custoChip = (nano: number) => (nano >= 1e7 ? `≈ US$ ${(nano / 1e9).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 3 })}` : usd(nano));
 const vinculoTexto = (v: Vinculo) => `${v.name} · ${v.papel}`;
 
 function Par({ rotulo, valor }: { rotulo: string; valor: string }) {
@@ -34,33 +36,71 @@ function Grupo({ titulo, nota, children }: { titulo: string; nota?: string; chil
   );
 }
 
-/** Quem é o agente, de que tarefa, quem o chamou e quem ele chamou. */
-function Cabecalho({ d }: { d: Dados }) {
+type Topo = { id: string; filhosAberto: boolean; alternarFilhos: () => void; maisAberto: boolean; alternarMais: () => void };
+
+/** Cabeçalho compacto: voltar, título, papel e tarefa, faixa de números e o modelo. Os filhos e as estatísticas completas ficam atrás de botões. */
+function Cabecalho({ d, id, filhosAberto, alternarFilhos, maisAberto, alternarMais }: Topo & { d: Dados }) {
   const { trace: t, pai, filhos } = d;
   return (
     <>
+      <nav className="trace-voltar">
+        <a className="ghost" href="/traces">← Traces</a>
+        <a className="ghost" href={`/?run=${encodeURIComponent(id)}`}>Voltar à arquitetura</a>
+        <span className="trace-botoes">
+          <button type="button" className="ghost" aria-expanded={filhosAberto} onClick={alternarFilhos}>{`Filhos (${filhos.length})`}</button>
+          <button type="button" className="ghost" aria-expanded={maisAberto} onClick={alternarMais}>Mais detalhes</button>
+        </span>
+        {filhosAberto && (
+          <div data-testid="trace-filhos" className="trace-filhos">
+            {filhos.length === 0 ? (
+              <p>Este trace não tem filhos.</p>
+            ) : (
+              <ul>
+                {filhos.map((f) => (
+                  <li key={f.id}>
+                    <a href={`/traces/${f.id}`}>{vinculoTexto(f)}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </nav>
       <h1>{t.name}</h1>
-      <p className="trace-identidade">
+      <p className="trace-meta">
         <PapelSelo papel={t.papel} />
         <span>{especialista(t)}</span>
+        <span>{tarefa(t)}</span>
+        <span>{projeto(t)}</span>
+        {pai ? <a href={`/traces/${pai.id}`}>{`Pai: ${vinculoTexto(pai)}`}</a> : <span>Sem pai</span>}
       </p>
-      <p className="muted">
-        <span>{tarefa(t)}</span> · <span>{projeto(t)}</span>
-      </p>
-      <p>{pai ? <a href={`/traces/${pai.id}`}>{`Pai: ${vinculoTexto(pai)}`}</a> : "Sem pai"}</p>
-      <div data-testid="trace-filhos" className="trace-filhos">
-        <p>{`Filhos: ${filhos.length}`}</p>
-        {filhos.length > 0 && (
-          <ul>
-            {filhos.map((f) => (
-              <li key={f.id}>
-                <a href={`/traces/${f.id}`}>{vinculoTexto(f)}</a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <Faixa t={t} />
     </>
+  );
+}
+
+function Chip({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div data-testid="trace-chip" className="trace-chip">
+      <span className="trace-chip-rotulo">{rotulo}</span>
+      <span className="trace-chip-valor">{children}</span>
+    </div>
+  );
+}
+
+/** Os 5 números que mais importam, sempre à vista, e o modelo com a temperatura. */
+function Faixa({ t }: { t: Dados["trace"] }) {
+  return (
+    <div data-testid="trace-faixa" className="trace-faixa">
+      <Chip rotulo="Duração">{tempo(t.durationMs)}</Chip>
+      <Chip rotulo="Custo">{t.nanoUsd === null ? NAO : custoChip(t.nanoUsd)}</Chip>
+      <Chip rotulo="Tokens">{num(t.tokens)}</Chip>
+      <Chip rotulo="Spans">
+        {int(t.spans)} <small>{`${int(t.tools)} ${t.tools === 1 ? "ferramenta" : "ferramentas"}`}</small>
+      </Chip>
+      <Chip rotulo="Erros">{`${int(t.errors)} ${t.errors === 1 ? "erro" : "erros"}`}</Chip>
+      <p data-testid="trace-modelo" className="trace-modelo">{`${texto(t.model)} · ${texto(t.effort)} · temperatura ${t.temperature}`}</p>
+    </div>
   );
 }
 
@@ -71,7 +111,7 @@ function Estatisticas({ d }: { d: Dados }) {
   // escrita de cache é a curta mais a longa; sem nenhuma das duas, não há dado
   const escrita = b.cacheWriteShort === null && b.cacheWriteLong === null ? null : (b.cacheWriteShort ?? 0) + (b.cacheWriteLong ?? 0);
   return (
-    <section aria-label="Estatísticas" className="trace-estatisticas">
+    <section aria-label="Estatísticas" className="trace-estatisticas" tabIndex={0}>
       <div className="trace-grupos">
         <Grupo titulo="Tempo">
           <Par rotulo="Início" valor={quando(t.startedAt)} />
@@ -117,11 +157,26 @@ const grupoDe = (s: Span) => GRUPOS.find((g) => (g.kinds as readonly string[]).i
 const PAGINA = 100;
 const FILTRO_TIPOS = ["modelo", "ferramenta", "contexto", "filho", "julgamento"];
 
-function inicial(spans: Span[]): string | null {
-  const url = new URLSearchParams(window.location.search).get("span");
-  if (url && spans.some((s) => s.id === url)) return url;
+// B-5: candidatos na ordem de hoje (erro primeiro, depois o primeiro modelo, depois a ordem do grupo), até 10
+const CANDIDATOS = 10;
+function candidatos(spans: Span[]): Span[] {
   const ordem = GRUPOS.flatMap((g) => spans.filter((s) => grupoDe(s) === g));
-  return (ordem.find((s) => s.status === "erro") ?? ordem.find((s) => s.kind === "modelo") ?? ordem[0])?.id ?? null;
+  const lista = [ordem.find((s) => s.status === "erro"), ordem.find((s) => s.kind === "modelo"), ...ordem].filter((s): s is Span => !!s);
+  return lista.filter((s, i) => lista.indexOf(s) === i).slice(0, CANDIDATOS);
+}
+
+/** O primeiro candidato com Entrada ou Saída; sem nenhum, o primeiro candidato. */
+async function primeiroComConteudo(run: string, spans: Span[], signal: AbortSignal): Promise<string | null> {
+  const lista = candidatos(spans);
+  const ios = await Promise.all(
+    lista.map((s) =>
+      fetch(`/api/runs/${encodeURIComponent(run)}/spans/${encodeURIComponent(s.id)}/io`, { signal })
+        .then(async (r) => (r.ok ? ((await r.json()) as SpanIo) : null))
+        .catch(() => null),
+    ),
+  );
+  const i = ios.findIndex((io) => !!io && !io.semLigacao && (io.input.length > 0 || io.output.length > 0));
+  return (lista[i >= 0 ? i : 0] ?? null)?.id ?? null;
 }
 
 function Linha({ s, t0, total, selecionado, onSel, onKey }: { s: Span; t0: number; total: number; selecionado: boolean; onSel: () => void; onKey: (e: KeyboardEvent) => void }) {
@@ -337,7 +392,7 @@ const CABECALHO_SECAO = 36;
 function dividir(corpo: HTMLElement) {
   const lados = Array.from(corpo.querySelectorAll<HTMLElement>(":scope > .io-lado"));
   if (lados.length !== 2) return;
-  const lado = window.matchMedia("(min-width: 1100px)").matches;
+  const lado = window.matchMedia("(min-width: 900px)").matches;
   const areas = lados.map((l) => l.querySelector<HTMLElement>(".io-area")!);
   // scrollHeight mede o conteúdo inteiro mesmo com a área cortada: a altura natural vale em qualquer estado
   const [e = 0, s = 0] = areas.map((a) => CABECALHO_SECAO + a.scrollHeight);
@@ -358,7 +413,7 @@ function dividir(corpo: HTMLElement) {
 function useFolha(): boolean {
   const [folha, setFolha] = useState(false);
   useEffect(() => {
-    const m = window.matchMedia("(max-width: 1099px)");
+    const m = window.matchMedia("(max-width: 899px)");
     const ler = () => setFolha(m.matches);
     ler();
     m.addEventListener("change", ler);
@@ -525,7 +580,13 @@ function Cascata({ id, topo }: { id: string; topo: ReactNode }) {
         setRes({ chave: `${id}#${tentativa}`, spans: proprios, t0: Number.isFinite(inicio) ? inicio : 0, total: total > 0 ? total : 1 });
         // com ?span= na URL o foco vai à linha escolhida, para as setas funcionarem após recarregar
         if (new URLSearchParams(window.location.search).has("span")) mover.current = true;
-        setSel(proprios ? inicial(proprios) : null);
+        const url = new URLSearchParams(window.location.search).get("span");
+        if (proprios && url && proprios.some((s) => s.id === url)) setSel(url);
+        else if (!proprios) setSel(null);
+        else
+          void primeiroComConteudo(id, proprios, pedido.signal).then((sid) => {
+            if (!pedido.signal.aborted) setSel(sid);
+          });
       });
     return () => pedido.abort();
   }, [id, tentativa]);
@@ -589,6 +650,7 @@ function Cascata({ id, topo }: { id: string; topo: ReactNode }) {
     };
     corpo = (
       <>
+        <div className="span-barra">
         <div className="traces-filtros">
           <label htmlFor="span-tipo">Tipo</label>
           <select id="span-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
@@ -610,6 +672,7 @@ function Cascata({ id, topo }: { id: string; topo: ReactNode }) {
           {[0, 0.25, 0.5, 0.75, 1].map((f) => (
             <span key={f}>{duration(atual.total * f)}</span>
           ))}
+        </div>
         </div>
         {grupos.map(({ g, itens }) => {
           const aberto = !fechados[g.chave];
@@ -654,16 +717,18 @@ function Cascata({ id, topo }: { id: string; topo: ReactNode }) {
     document.querySelector<HTMLElement>('[data-testid="span-linha"][aria-selected="true"]')?.focus();
   };
   return (
-    <div className="trace-corpo">
+    <div className="trace-pagina">
+      {topo}
+      <div className="trace-corpo">
       <div className="trace-esquerda">
-        {topo}
         <section aria-label="Cascata de spans" className="trace-cascata">
-          <h2>Cascata de spans</h2>
+          <h2 className="trace-sr">Cascata de spans</h2>
           {corpo}
         </section>
       </div>
       {/* key pelo span: trocar de span começa do zero (Entrada na frente, grupos fechados, rolagem no topo) */}
       {aberta && <PainelIo key={aberta.id} run={id} span={aberta} folha={folha} temAnterior={pos > 0} temProximo={pos >= 0 && pos < navegaveis.length - 1} andar={andar} fechar={fechar} />}
+      </div>
     </div>
   );
 }
@@ -689,14 +754,22 @@ export function TraceDetalhe() {
   // null: carregando; `dados` null: falha ou 404
   const atual = resultado?.chave === chave ? resultado : null;
   const dados = atual?.dados ?? null;
+  const [filhosAberto, setFilhosAberto] = useState(false);
+  const [maisAberto, setMaisAberto] = useState(false);
   const topo = (
     <>
       <div className="trace-cab" data-testid="trace-cabecalho">
-        <nav className="trace-voltar">
-          <a className="ghost" href="/traces">← Traces</a>
-          <a className="ghost" href={`/?run=${encodeURIComponent(id)}`}>Voltar à arquitetura</a>
-        </nav>
-        {dados ? <Cabecalho d={dados} /> : <h1>Trace</h1>}
+        {dados ? (
+          <Cabecalho d={dados} id={id} filhosAberto={filhosAberto} alternarFilhos={() => setFilhosAberto((v) => !v)} maisAberto={maisAberto} alternarMais={() => setMaisAberto((v) => !v)} />
+        ) : (
+          <>
+            <nav className="trace-voltar">
+              <a className="ghost" href="/traces">← Traces</a>
+              <a className="ghost" href={`/?run=${encodeURIComponent(id)}`}>Voltar à arquitetura</a>
+            </nav>
+            <h1>Trace</h1>
+          </>
+        )}
       </div>
       {!atual && <p className="muted">Carregando…</p>}
       {atual && !dados && (
@@ -707,7 +780,7 @@ export function TraceDetalhe() {
           </button>
         </div>
       )}
-      {dados && <Estatisticas d={dados} />}
+      {dados && maisAberto && <Estatisticas d={dados} />}
     </>
   );
   // com o trace carregado, o cabeçalho e as estatísticas ficam na coluna que rola, ao lado do painel

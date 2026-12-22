@@ -35,7 +35,8 @@ test("TC-2: links ← Traces, Voltar à arquitetura, Pai com o papel e Filhos co
   const pai = page.getByRole("link", { name: /Pai: Supervisor sintético/ });
   await expect(pai).toHaveAttribute("href", "/traces/9300");
   await expect(pai).toContainText("supervisor");
-  await expect(page.getByTestId("trace-filhos")).toContainText("Filhos: 2");
+  // F15b trace-primeira-tela: os filhos viram o botão "Filhos (N)", que abre a lista
+  await page.getByRole("button", { name: "Filhos (2)" }).click();
   await expect(page.getByTestId("trace-filhos").getByRole("link")).toHaveText([/Sub sintético.*sub-worker/, /Juiz sintético.*juiz/]);
   await expect(page.getByTestId("trace-filhos").getByRole("link").nth(1)).toHaveAttribute("href", "/traces/9402");
 });
@@ -44,6 +45,8 @@ test("TC-3: a região Estatísticas tem os 5 grupos com os pares chave e valor, 
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces/9400"));
+  // F15b trace-primeira-tela: os 5 grupos moram no painel que o botão "Mais detalhes" abre
+  await page.getByRole("button", { name: "Mais detalhes" }).click();
   const reg = page.getByRole("region", { name: "Estatísticas" });
   await expect(reg.getByTestId("trace-grupo")).toHaveText([/^Tempo/, /^Tokens/, /^Custo/, /^Modelo/, /^Atividade/]);
   const par = (rotulo: string) => reg.getByTestId("trace-par").filter({ hasText: rotulo }).first();
@@ -69,7 +72,7 @@ test("TC-4: sem pai e sem filhos o cabeçalho diz 'Sem pai' e 'Filhos: 0'; trace
   await cena(page, { trace: { ...trace, temperature: "não registrada" }, pai: null, filhos: [] });
   await page.goto(app.url("/traces/9400"));
   await expect(page.getByTestId("trace-cabecalho")).toContainText("Sem pai");
-  await expect(page.getByTestId("trace-filhos")).toContainText("Filhos: 0");
+  await expect(page.getByRole("button", { name: "Filhos (0)" })).toBeVisible();
   await page.unroute("**/api/traces/9400");
   await page.route("**/api/traces/9400", (route) => route.fulfill({ status: 404, json: { error: "nao_encontrado" } }));
   await page.reload();
@@ -84,6 +87,7 @@ test("TC-5: a 390 as estatísticas empilham sem rolar na horizontal e o axe pass
   for (const tema of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: tema });
     await page.goto(app.url("/traces/9400"));
+    await page.getByRole("button", { name: "Mais detalhes" }).click();
     await expect(page.getByTestId("trace-grupo")).toHaveCount(5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const r = await new AxeBuilder({ page }).analyze();
