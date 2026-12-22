@@ -57,7 +57,7 @@ describe("fonte (2): registro do Converge e da Fábrica (run.role)", () => {
     ).toEqual({
       especialista: "claude-best-practices-specialist",
       especialistaFonte: "3",
-      catalogo: "Mirante",
+      catalogo: "Fábrica",
     });
   });
 });
@@ -144,18 +144,19 @@ describe("conflito entre fontes: vence a de número menor", () => {
   });
 });
 
-describe("nenhuma fonte: não declarado, nunca um padrão", () => {
-  it("sessão do Claude Code sem role nem chamada do pai: especialista nulo, e o rótulo diz não declarado", () => {
+describe("nenhuma fonte: sem especialista, nunca um padrão", () => {
+  it("sessão do Claude Code sem role nem chamada do pai: especialista nulo, e o rótulo diz o que a sessão é", () => {
     const r = run({});
     expect(r).toEqual(semNada);
-    expect(especialistaRotulo(r)).toBe("não declarado");
+    expect(especialistaRotulo(r)).toBe("conversa direta, sem especialista");
   });
 });
 
 describe("catálogo de origem pelo nome e pela fonte", () => {
   it.each([
     ["agentspec:python:python-developer", "1", "AgentSpec"],
-    ["claude-best-practices-specialist", "3", "Mirante"],
+    ["claude-best-practices-specialist", "3", "Fábrica"],
+    ["especialista-telas", "3", "Fábrica"],
     ["general-purpose", "1", "embutido do Claude Code"],
     ["Explore", "1", "embutido do Claude Code"],
     ["Plan", "1", "embutido do Claude Code"],

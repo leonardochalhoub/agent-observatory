@@ -79,7 +79,7 @@ describe("ingestão grava papel, especialista e a fonte de cada valor", () => {
     expect(JSON.parse(lido("sub-1").fontes!).especialista).toEqual({ fonte: "1", path: "/sint/main.jsonl", line: 7, lido: "2026-12-14T10:00:30Z" });
     expect(lido("bot-1")).toMatchObject({ especialista: "cv-scorer", catalogo: "outro" });
     expect(JSON.parse(lido("bot-1").fontes!).especialista).toEqual({ fonte: "4", path: "/sint/bot.jsonl", line: 4, lido: "2026-12-14T10:02:00Z" });
-    expect(lido("fabrica:T:executor")).toMatchObject({ especialista: "claude-best-practices-specialist", catalogo: "Mirante" });
+    expect(lido("fabrica:T:executor")).toMatchObject({ especialista: "claude-best-practices-specialist", catalogo: "Fábrica" });
     expect(JSON.parse(lido("fabrica:T:executor").fontes!).especialista).toMatchObject({ fonte: "3", path: "factory/runs.jsonl", line: 3 });
     expect(lido("main-2")).toEqual({ especialista: null, catalogo: null, fontes: null });
     db.close();
