@@ -557,13 +557,40 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 }
 
 /* painel Entrada e Saída do span: a 1440 px ao lado da cascata (60/40), sticky com rolagem própria; abaixo de 1100 px empilha */
+/* a 1100 px a coluna da esquerda (cabeçalho, estatísticas, cascata) rola por dentro e o painel Entrada e saída ocupa a altura da janela: o documento não rola. Abaixo disso, a folha de baixo (dialog) de 92 % da altura */
 .trace-corpo { display: block; }
-@media (min-width: 1100px) { .trace-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; } }
-.io-painel { min-width: 0; margin-top: 16px; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
-@media (min-width: 1100px) { .io-painel { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; margin-top: 0; } }
+.trace-esquerda { min-width: 0; }
+@media (min-width: 1100px) {
+  .trace-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); gap: 16px; height: calc(100svh - 96px); }
+  .trace-esquerda { min-height: 0; overflow-y: auto; }
+}
+/* a caixa some no desktop (display: contents) e o aside vira a célula da grade */
+.io-caixa { display: contents; }
+.io-painel { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin: 0; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+@media (max-width: 1099px) {
+  .io-caixa { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: 92svh; }
+  .io-caixa > .io-painel { height: 100%; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+  .io-abas { display: flex; gap: 4px; margin: 4px 0; }
+  .io-abas [role="tab"] { flex: 1 1 0; min-height: 44px; }
+  .io-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  .io-nav button { min-height: 44px; min-width: 44px; }
+  .io-cabecalho { height: auto; min-height: 44px; flex-wrap: wrap; }
+  .io-caixa .io-lado { flex: 1 1 auto; }
+  /* uma seção por vez: a aba escolhe qual; a outra sai do layout */
+  .io-painel[data-aba="entrada"] [data-testid="io-saida"], .io-painel[data-aba="saida"] [data-testid="io-entrada"] { display: none; }
+}
 .io-cab { display: flex; flex-wrap: wrap; gap: 4px 12px; overflow-wrap: anywhere; font-size: 14px; }
 .io-aviso { min-height: 16px; font-size: 12px; color: var(--color-muted); }
-.io-lado h3 { margin: 8px 0 4px; }
+/* altura do painel: io-corpo é a área útil; cada seção tem cabeçalho de 36 px fora da rolagem e a área rola por dentro (o JS põe a altura da seção, em dividir) */
+.io-corpo { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.io-lado { position: relative; display: flex; flex-direction: column; flex: none; min-height: 0; }
+.io-lado[data-rola="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 24px; pointer-events: none; background: linear-gradient(transparent, var(--color-subtle)); }
+.io-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px; min-width: 0; }
+.io-cabecalho h3 { margin: 0; }
+.io-acoes { display: flex; flex-wrap: wrap; gap: 4px; }
+.io-area { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.io-recolhida, .io-grupo { display: block; width: 100%; height: 28px; margin: 4px 0; padding: 0 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.io-recolhida[aria-expanded="true"] { margin-bottom: 0; }
 .io-msg { margin: 8px 0; padding: 4px 8px; border-left: 3px solid var(--color-border); min-width: 0; }
 .io-msg-cab { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 12px; }
 .io-texto { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }

@@ -1,6 +1,6 @@
 "use client";
 import { useParams } from "next/navigation";
-import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { IoMessage, Span, SpanIo } from "@/server/spans";
 import type { TraceDetalhe as Dados, Vinculo } from "@/server/traces";
 import { dateTime, duration, int, usd } from "./format";
@@ -164,7 +164,7 @@ const LIMITE_CHARS = 4000;
 const SEGREDO = /\[REDIGIDO:[^\]]*\]/g;
 const VEREDITO: Record<string, string> = { UPHELD: "aceito", REFUTED: "refutado" };
 
-/** Segredo redigido aparece como "[segredo removido]" em --muted; o resto segue literal (nós de texto, nunca innerHTML). */
+/** Segredo redigido aparece como "[segredo removido]" em --muted; o resto segue literal (nós de texto, nunca HTML cru). */
 function Literal({ texto }: { texto: string }) {
   const partes = texto.split(SEGREDO);
   return (
@@ -258,24 +258,123 @@ function Mensagem({ m, avisar }: { m: IoMessage; avisar: () => void }) {
   );
 }
 
-function Lado({ id, titulo, msgs, avisar }: { id: string; titulo: string; msgs: IoMessage[]; avisar: () => void }) {
-  const [aberto, setAberto] = useState(true);
+// regra 2: a system vem recolhida numa linha; as mensagens que não são system, exceto as 2 últimas, ficam num grupo "N mensagens anteriores"
+function Lado({ id, titulo, msgs, avisar, aberto, alternar }: { id: string; titulo: string; msgs: IoMessage[]; avisar: () => void; aberto: boolean; alternar: () => void }) {
+  const [grupo, setGrupo] = useState(false);
+  const [sistemas, setSistemas] = useState<Record<number, boolean>>({});
+  const naoSistema = msgs.flatMap((m, i) => (m.role === "system" ? [] : [i]));
+  const anteriores = naoSistema.slice(0, Math.max(0, naoSistema.length - 2));
+  const colapsavel = anteriores.length > 0 || msgs.some((m) => m.role === "system");
+  const conteudo = msgs.map((m, i) => {
+    if (m.role === "system")
+      return (
+        <Fragment key={i}>
+          <button type="button" data-testid="io-linha-recolhida" className="io-recolhida" aria-expanded={!!sistemas[i]} onClick={() => setSistemas((s) => ({ ...s, [i]: !s[i] }))}>
+            {`${m.role} · ${int(m.text.length)} caracteres · ${m.text.replace(/\s+/g, " ").slice(0, 100)}`}
+          </button>
+          {sistemas[i] && <Mensagem m={m} avisar={avisar} />}
+        </Fragment>
+      );
+    if (!anteriores.includes(i)) return <Mensagem key={i} m={m} avisar={avisar} />;
+    const n = anteriores.length;
+    return (
+      <Fragment key={i}>
+        {i === anteriores[0] && (
+          <button type="button" className="io-grupo" aria-expanded={grupo} onClick={() => setGrupo((g) => !g)}>
+            {`${n} ${n === 1 ? "mensagem anterior" : "mensagens anteriores"}`}
+          </button>
+        )}
+        {grupo && <Mensagem m={m} avisar={avisar} />}
+      </Fragment>
+    );
+  });
   return (
     <section data-testid={id} className="io-lado">
-      <h3>
-        <button type="button" aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
-          {titulo}
-        </button>
-      </h3>
-      {aberto && (msgs.length === 0 ? <p className="muted">Sem conteúdo registrado.</p> : msgs.map((m, i) => <Mensagem key={i} m={m} avisar={avisar} />))}
+      <div data-testid="io-cabecalho" className="io-cabecalho">
+        <h3>
+          <button type="button" aria-expanded={aberto} onClick={alternar}>
+            {titulo}
+          </button>
+        </h3>
+        {aberto && colapsavel && (
+          <span className="io-acoes">
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                setGrupo(true);
+                setSistemas(Object.fromEntries(msgs.flatMap((m, i) => (m.role === "system" ? [[i, true] as const] : []))));
+              }}
+            >
+              Expandir todas
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                setGrupo(false);
+                setSistemas({});
+              }}
+            >
+              Recolher todas
+            </button>
+          </span>
+        )}
+      </div>
+      <div data-testid="io-area" className="io-area">
+        {aberto && (msgs.length === 0 ? <p className="muted">Sem conteúdo registrado.</p> : conteudo)}
+      </div>
     </section>
   );
 }
 
-function PainelIo({ run, span }: { run: string; span: Span }) {
+type Aba = "entrada" | "saida";
+const ABAS: Aba[] = ["entrada", "saida"];
+const ROTULO_ABA: Record<Aba, string> = { entrada: "Entrada", saida: "Saída" };
+const CABECALHO_SECAO = 36;
+
+/** Regra 1 do Designer: a altura útil do painel (io-corpo) é dividida entre as duas seções. Curta fica natural; com uma longa, ela leva o resto; com as duas longas, 50/50. Só lado a lado (≥ 1100 px); abaixo disso a aba mostra uma seção por vez. */
+function dividir(corpo: HTMLElement) {
+  const lados = Array.from(corpo.querySelectorAll<HTMLElement>(":scope > .io-lado"));
+  if (lados.length !== 2) return;
+  const lado = window.matchMedia("(min-width: 1100px)").matches;
+  const areas = lados.map((l) => l.querySelector<HTMLElement>(".io-area")!);
+  // scrollHeight mede o conteúdo inteiro mesmo com a área cortada: a altura natural vale em qualquer estado
+  const [e = 0, s = 0] = areas.map((a) => CABECALHO_SECAO + a.scrollHeight);
+  const B = corpo.clientHeight;
+  const alvos = lado && e + s > B ? (Math.min(e, s) <= B / 2 ? (e <= s ? [e, B - e] : [B - s, s]) : [B / 2, B / 2]) : [e, s];
+  lados.forEach((l, i) => {
+    l.style.height = lado ? `${Math.floor(alvos[i] ?? 0)}px` : "";
+    const area = areas[i]!;
+    // fade e foco de teclado só quando a seção rola
+    const rola = area.scrollHeight > area.clientHeight;
+    l.dataset.rola = String(rola);
+    if (rola) area.tabIndex = 0;
+    else area.removeAttribute("tabindex");
+  });
+}
+
+/** Abaixo de 1100 px o painel vira a folha de baixo (dialog); a flag segue o media query. */
+function useFolha(): boolean {
+  const [folha, setFolha] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 1099px)");
+    const ler = () => setFolha(m.matches);
+    ler();
+    m.addEventListener("change", ler);
+    return () => m.removeEventListener("change", ler);
+  }, []);
+  return folha;
+}
+
+function PainelIo({ run, span, folha, temAnterior, temProximo, andar, fechar }: { run: string; span: Span; folha: boolean; temAnterior: boolean; temProximo: boolean; andar: (d: number) => void; fechar: () => void }) {
   const [tentativa, setTentativa] = useState(0);
   const [res, setRes] = useState<{ chave: string; io: SpanIo | null } | null>(null);
   const [aviso, setAviso] = useState("");
+  const [abertos, setAbertos] = useState<Record<Aba, boolean>>({ entrada: true, saida: true });
+  const [aba, setAba] = useState<Aba>("entrada");
+  const caixa = useRef<HTMLElement>(null);
+  const areaCorpo = useRef<HTMLDivElement>(null);
   const chave = `${run}/${span.id}#${tentativa}`;
   useEffect(() => {
     const pedido = new AbortController();
@@ -291,6 +390,21 @@ function PainelIo({ run, span }: { run: string; span: Span }) {
   }, [run, span.id, tentativa]);
   const atual = res?.chave === chave ? res : null;
   const io = atual?.io ?? null;
+  const pronto = atual !== null;
+  // a folha recebe o foco ao abrir (é um diálogo); no desktop o foco segue na lista
+  useEffect(() => {
+    if (folha && pronto) caixa.current?.focus();
+  }, [folha, pronto]);
+  // a altura é recalculada ao abrir um span, ao recolher/abrir uma seção, ao trocar de aba e ao redimensionar a janela (não ao abrir um grupo: a Saída não pode mexer)
+  useLayoutEffect(() => {
+    const el = areaCorpo.current;
+    if (!el) return;
+    dividir(el);
+    const ro = new ResizeObserver(() => dividir(el));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pronto, io, abertos, aba]);
+  const alterna = (k: Aba) => setAbertos((a) => ({ ...a, [k]: !a[k] }));
   const avisar = () => setAviso("Copiado");
   const cab = [
     span.kind,
@@ -302,8 +416,7 @@ function PainelIo({ run, span }: { run: string; span: Span }) {
     span.effort ? `esforço ${span.effort}` : null,
   ].filter(Boolean);
   let corpo: ReactNode;
-  if (!atual) corpo = <p className="muted">Carregando…</p>;
-  else if (!io)
+  if (!io)
     corpo = (
       <div className="trace-erro">
         <div role="alert">Não foi possível ler a entrada e a saída deste span.</div>
@@ -316,15 +429,15 @@ function PainelIo({ run, span }: { run: string; span: Span }) {
   else
     corpo = (
       <>
-        {io.kind === "julgamento" && io.veredito && (
-          <p data-testid="io-veredito" className="io-veredito">{`${(io.veredito.verdict && VEREDITO[io.veredito.verdict]) ?? io.veredito.verdict} · ${io.veredito.judgeType}`}</p>
-        )}
-        <Lado id="io-entrada" titulo="Entrada" msgs={io.input} avisar={avisar} />
-        <Lado id="io-saida" titulo="Saída" msgs={io.output} avisar={avisar} />
+        <Lado id="io-entrada" titulo="Entrada" msgs={io.input} avisar={avisar} aberto={abertos.entrada} alternar={() => alterna("entrada")} />
+        <Lado id="io-saida" titulo="Saída" msgs={io.output} avisar={avisar} aberto={abertos.saida} alternar={() => alterna("saida")} />
       </>
     );
-  return (
-    <aside role="region" aria-label="Entrada e saída" tabIndex={0} className="io-painel">
+  const veredito = io && !io.semLigacao && io.kind === "julgamento" && io.veredito && (
+    <p data-testid="io-veredito" className="io-veredito">{`${(io.veredito.verdict && VEREDITO[io.veredito.verdict]) ?? io.veredito.verdict} · ${io.veredito.judgeType}`}</p>
+  );
+  const painel = (
+    <aside ref={caixa} role="region" aria-label="Entrada e saída" tabIndex={0} className="io-painel" data-aba={aba}>
       <header className="io-cab">
         {cab.map((c, i) => (
           <span key={i} className={i === 0 ? "muted" : undefined}>
@@ -332,15 +445,60 @@ function PainelIo({ run, span }: { run: string; span: Span }) {
           </span>
         ))}
       </header>
+      {folha && (
+        <div className="io-nav">
+          <button type="button" disabled={!temAnterior} onClick={() => andar(-1)}>
+            Anterior
+          </button>
+          <button type="button" disabled={!temProximo} onClick={() => andar(1)}>
+            Próximo
+          </button>
+          <button type="button" onClick={fechar}>
+            Fechar
+          </button>
+        </div>
+      )}
+      {folha && (
+        <div
+          role="tablist"
+          aria-label="Seções"
+          className="io-abas"
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+            e.preventDefault();
+            const outra: Aba = aba === "entrada" ? "saida" : "entrada";
+            setAba(outra);
+            (e.currentTarget.children[ABAS.indexOf(outra)] as HTMLElement).focus();
+          }}
+        >
+          {ABAS.map((a) => (
+            <button key={a} type="button" role="tab" aria-selected={aba === a} tabIndex={aba === a ? 0 : -1} onClick={() => setAba(a)}>
+              {ROTULO_ABA[a]}
+            </button>
+          ))}
+        </div>
+      )}
       <div aria-live="polite" className="io-aviso">
         {aviso}
       </div>
-      {corpo}
+      {veredito}
+      <div ref={areaCorpo} data-testid="io-corpo" className="io-corpo">
+        {corpo}
+      </div>
     </aside>
+  );
+  // o painel só aparece pronto: a Entrada e a Saída, com os botões do cabeçalho, já existem quando ele está à vista (ou a falha, que também é um estado pronto). Tradeoff: sem "Carregando…" dentro do painel; se a leitura ficar lenta, um esqueleto fora de role="region" é o caminho
+  if (!pronto) return null;
+  // a folha é um diálogo (nome "Entrada e saída"); no desktop a caixa é transparente e o aside é a região
+  return (
+    <div className="io-caixa" role={folha ? "dialog" : undefined} aria-label={folha ? "Entrada e saída" : undefined}>
+      {painel}
+    </div>
   );
 }
 
-function Cascata({ id }: { id: string }) {
+function Cascata({ id, topo }: { id: string; topo: ReactNode }) {
+  const folha = useFolha();
   const [tentativa, setTentativa] = useState(0);
   const [res, setRes] = useState<{ chave: string; spans: Span[] | null; t0: number; total: number } | null>(null);
   const [sel, setSel] = useState<string | null>(null);
@@ -388,8 +546,15 @@ function Cascata({ id }: { id: string }) {
     return () => document.removeEventListener("keydown", esc);
   }, [aberto]);
 
+  const escolher = (sid: string) => {
+    setSel(sid);
+    setAberto(true);
+    window.history.replaceState(null, "", `${window.location.pathname}?span=${encodeURIComponent(sid)}`);
+  };
   const atual = res?.chave === chave ? res : null;
   const spans = atual?.spans ?? null;
+  // a ordem em que Anterior/Próximo andam: só as linhas que estão na tela
+  let navegaveis: Span[] = [];
   let corpo: ReactNode;
   if (!atual) corpo = <p className="muted">Carregando…</p>;
   else if (!spans)
@@ -408,11 +573,7 @@ function Cascata({ id }: { id: string }) {
     const filtrados = spans.filter(passa);
     const grupos = GRUPOS.map((g) => ({ g, itens: filtrados.filter((s) => grupoDe(s) === g) })).filter((x) => x.itens.length > 0);
     const visiveis = grupos.flatMap(({ g, itens }) => (fechados[g.chave] ? [] : itens.slice(0, PAGINA + (extra[g.chave] ?? 0))));
-    const escolher = (sid: string) => {
-      setSel(sid);
-      setAberto(true);
-      window.history.replaceState(null, "", `${window.location.pathname}?span=${encodeURIComponent(sid)}`);
-    };
+    navegaveis = visiveis;
     const tecla = (e: KeyboardEvent, sid: string) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -483,13 +644,26 @@ function Cascata({ id }: { id: string }) {
     );
   }
   const aberta = aberto ? spans?.find((s) => s.id === sel) : undefined;
+  const pos = navegaveis.findIndex((s) => s.id === sel);
+  const andar = (d: number) => {
+    const alvo = navegaveis[pos + d];
+    if (alvo) escolher(alvo.id);
+  };
+  const fechar = () => {
+    setAberto(false);
+    document.querySelector<HTMLElement>('[data-testid="span-linha"][aria-selected="true"]')?.focus();
+  };
   return (
     <div className="trace-corpo">
-      <section aria-label="Cascata de spans" className="trace-cascata">
-        <h2>Cascata de spans</h2>
-        {corpo}
-      </section>
-      {aberta && <PainelIo run={id} span={aberta} />}
+      <div className="trace-esquerda">
+        {topo}
+        <section aria-label="Cascata de spans" className="trace-cascata">
+          <h2>Cascata de spans</h2>
+          {corpo}
+        </section>
+      </div>
+      {/* key pelo span: trocar de span começa do zero (Entrada na frente, grupos fechados, rolagem no topo) */}
+      {aberta && <PainelIo key={aberta.id} run={id} span={aberta} folha={folha} temAnterior={pos > 0} temProximo={pos >= 0 && pos < navegaveis.length - 1} andar={andar} fechar={fechar} />}
     </div>
   );
 }
@@ -515,7 +689,7 @@ export function TraceDetalhe() {
   // null: carregando; `dados` null: falha ou 404
   const atual = resultado?.chave === chave ? resultado : null;
   const dados = atual?.dados ?? null;
-  return (
+  const topo = (
     <>
       <div className="trace-cab" data-testid="trace-cabecalho">
         <nav className="trace-voltar">
@@ -534,7 +708,8 @@ export function TraceDetalhe() {
         </div>
       )}
       {dados && <Estatisticas d={dados} />}
-      {dados && <Cascata id={id} />}
     </>
   );
+  // com o trace carregado, o cabeçalho e as estatísticas ficam na coluna que rola, ao lado do painel
+  return dados ? <Cascata id={id} topo={topo} /> : topo;
 }
