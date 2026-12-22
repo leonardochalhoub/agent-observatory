@@ -54,9 +54,10 @@ tests:
     - tests/e2e/grafo-layout.spec.ts
     - tests/e2e/grafo.spec.ts
     - tests/e2e/grafo-arestas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T23:10:32Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:151fb4854e37a97b9ddb3b4f0a05f50735d19a6a278b1a92348287f3147bb7d3
 ---
 Papel: worker Fio | especialista-telas; leia a definição dela e atue como tal.
 
