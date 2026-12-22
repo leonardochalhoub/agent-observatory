@@ -650,7 +650,7 @@ function Cascata({ id, topo }: { id: string; topo: ReactNode }) {
     };
     corpo = (
       <>
-        <div className="span-barra">
+        <div className="trace-filtros-barra">
         <div className="traces-filtros">
           <label htmlFor="span-tipo">Tipo</label>
           <select id="span-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
