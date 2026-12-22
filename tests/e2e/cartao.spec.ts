@@ -138,8 +138,8 @@ test("E-CARD-2 supervisor, worker e neto iguais ao gabarito; com os filhos sem h
   card = await openCard(page, node(page, "tree-bot-a"));
   await expectColumn(card.getByTestId("card-own"), SUB["tree-bot-a"].own, "bot-a own");
   await expectColumn(card.getByTestId("card-subtree"), SUB["tree-bot-a"].subtree, "bot-a subtree");
-  // menos de 1 centavo; as contagens de tokens acima já provam que o handoff (bot-b) ficou fora
-  await expect(field(card.getByTestId("card-subtree"), "usd")).toContainText("≈ US$ <0,01");
+  // menos de 1 centavo, com todas as casas; as contagens de tokens acima já provam que o handoff (bot-b) ficou fora
+  await expect(field(card.getByTestId("card-subtree"), "usd")).toContainText(usd(SUB["tree-bot-a"].subtree.nanoUsd));
 });
 
 test("E-CARD-3 sem contagem é sem dado ou parcial, nó sem execução ainda não rodou, seis iguais são seis cartões", async ({ page, start }) => {

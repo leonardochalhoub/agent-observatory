@@ -23,6 +23,13 @@ describe("temperatura por regra do provedor (B-1)", () => {
     expect(temperature("claude-haiku-5-5")).toEqual(want);
   });
 
+  test("modelos 5.6: o Sonnet segue a regra do Sonnet 5.5 e o Opus a do Opus 5.5", () => {
+    expect(temperature("claude-sonnet-5-6")).toEqual(temperature("claude-sonnet-5-5"));
+    expect(temperature("claude-opus-5-6")).toEqual(temperature("claude-opus-5-5"));
+    expect(temperature("claude-sonnet-5-6").text).toBe("1,0 · padrão fixo da API");
+    expect(temperature("claude-opus-5-6").text).toBe("fixa · parâmetro removido pela API");
+  });
+
   test("claude-opus-5-5: fixa, parâmetro removido pela API", () => {
     expect(temperature("claude-opus-5-5")).toEqual({
       text: "fixa · parâmetro removido pela API",
