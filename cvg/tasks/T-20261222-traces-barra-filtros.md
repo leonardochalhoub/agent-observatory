@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/trace-barra-filtros.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T19:29:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:52912e5f4f0a917675c24bc58d4eafbbd8465d78ed808a29799bdecf0e37a00d
 ---
 Papel: worker Fio | especialista-telas; leia a definição dela e atue como tal.
 
