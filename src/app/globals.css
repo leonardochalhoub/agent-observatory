@@ -487,7 +487,7 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .traces-cartoes { display: block; }
 }
 /* aba Traces: barra de filtros (papel, só com erro, busca) com pílulas; a 390 os controles e as pílulas têm 44 px de toque; o × é do ::after, não do texto */
-.traces-filtros { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; }
+.traces-filtros { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin: 4px 0; }
 .traces-filtros label { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; }
 .traces-filtros select { min-height: 24px; }
 .traces-filtros input[type="search"] { width: 240px; min-height: 24px; }
@@ -514,10 +514,24 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .traces-pilula-x { min-width: 44px; min-height: 44px; }
 }
 /* página do trace: cabeçalho (identidade, pai, filhos) e estatísticas em grupos; 1 coluna no celular, 2 a partir de 601 px; alvos de 44 px abaixo de 600 px */
-.trace-cab, .trace-estatisticas { min-width: 0; margin: 8px 0; }
-.trace-cab > * { margin: 4px 0; overflow-wrap: anywhere; }
-.trace-identidade { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.trace-cab, .trace-estatisticas { min-width: 0; margin: 0 0 4px; }
+.trace-cab h1 { margin: 0; font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
+.trace-voltar { position: relative; align-items: center; min-height: 24px; }
+.trace-botoes { display: flex; gap: 8px; margin-left: auto; }
+.trace-botoes .ghost { border-color: var(--color-border); }
+.trace-filhos { position: absolute; top: 100%; right: 0; z-index: 10; min-width: 240px; max-width: 100%; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.trace-filhos p { margin: 0; }
 .trace-filhos ul { list-style: none; margin: 0; padding: 0; }
+.trace-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 2px 0; line-height: 18px; color: var(--color-muted); }
+.trace-meta > * { min-width: 0; overflow-wrap: anywhere; }
+.trace-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0; font-size: 13px; line-height: 20px; }
+.trace-chip { display: flex; align-items: baseline; gap: 6px; padding: 0 8px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-variant-numeric: tabular-nums; }
+.trace-chip-rotulo { font-size: 12px; color: var(--color-muted); }
+.trace-chip-valor { font-weight: 600; color: var(--color-ink); }
+.trace-chip-valor small { font-size: 12px; font-weight: 400; color: var(--color-muted); }
+.trace-modelo { flex: 1 1 280px; min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--color-muted); }
+.trace-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.trace-estatisticas { max-height: 40svh; overflow-y: auto; }
 .trace-grupos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 @media (min-width: 601px) { .trace-grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .trace-grupo { min-width: 0; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
@@ -533,10 +547,10 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 }
 
 /* cascata dos spans do trace: grupos, linhas com régua; a 390 a linha vira 2 linhas de 44 px e a barra uma linha fina */
-.trace-cascata { min-width: 0; margin-top: 16px; }
-.span-bloco { margin-top: 8px; min-width: 0; }
-.span-grupo { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; width: 100%; min-height: 32px; text-align: left; }
-.span-regua { display: flex; justify-content: space-between; margin: 8px 0 0; padding: 0 8px 0 3px; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.trace-cascata { min-width: 0; margin-top: 4px; }
+.span-bloco { margin-top: 4px; min-width: 0; }
+.span-grupo { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; width: 100%; min-height: 24px; text-align: left; }
+.span-regua { display: flex; justify-content: space-between; margin: 0; padding: 0 8px 0 3px; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .span-linha { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr) auto; grid-template-areas: "nome trilho dur"; align-items: center; gap: 8px; min-height: 32px; padding: 4px 8px; border-left: 3px solid transparent; cursor: pointer; }
 .span-linha[aria-selected="true"] { border-left-color: var(--color-ink); background: var(--color-canvas); }
 .span-nome { grid-area: nome; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -560,14 +574,19 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 /* a 1100 px a coluna da esquerda (cabeçalho, estatísticas, cascata) rola por dentro e o painel Entrada e saída ocupa a altura da janela: o documento não rola. Abaixo disso, a folha de baixo (dialog) de 92 % da altura */
 .trace-corpo { display: block; }
 .trace-esquerda { min-width: 0; }
-@media (min-width: 1100px) {
-  .trace-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); gap: 16px; height: calc(100svh - 96px); }
+@media (min-width: 900px) {
+  .trace-pagina { margin-top: -12px; display: flex; flex-direction: column; height: calc(100svh - 80px); }
+  .trace-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1 1 0; min-height: 0; }
   .trace-esquerda { min-height: 0; overflow-y: auto; }
 }
+/* filtros e régua dividem a linha a partir de 1100 px; entre 600 e 1099 px a régua só fica para o leitor de tela */
+.span-barra { display: block; }
+@media (min-width: 1100px) { .span-barra { display: flex; align-items: center; gap: 16px; } .span-barra .traces-filtros { flex: 0 0 auto; margin: 0; } .span-barra .span-regua { flex: 1 1 0; min-width: 0; } }
+@media (max-width: 1099px) and (min-width: 600px) { .span-barra .span-regua { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* a caixa some no desktop (display: contents) e o aside vira a célula da grade */
 .io-caixa { display: contents; }
 .io-painel { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin: 0; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
-@media (max-width: 1099px) {
+@media (max-width: 899px) {
   .io-caixa { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: 92svh; }
   .io-caixa > .io-painel { height: 100%; border-radius: var(--radius-md) var(--radius-md) 0 0; }
   .io-abas { display: flex; gap: 4px; margin: 4px 0; }
