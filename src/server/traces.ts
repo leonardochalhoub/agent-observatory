@@ -3,8 +3,11 @@
 import { periodRange, type PeriodKey } from "../lib/period";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
-import { callDetails, lastEffort, runSummaries, type Node } from "./metrics";
+import { callDetails, dadosDaFabrica, lastEffort, runSummaries, type Node } from "./metrics";
+import { redact } from "./redact";
 import type { Tokens } from "./types";
+
+type Fabrica = ReturnType<typeof dadosDaFabrica>;
 
 export const SORT_KEYS = ["inicio", "duracao", "tokens", "custo", "spans", "ferramentas", "erros", "nome"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -16,6 +19,10 @@ export interface TraceRow {
   papel: Papel;
   especialista: string | null;
   project: string;
+  /** título da folha da fábrica; null sem folha */
+  tarefa: string | null;
+  /** motivo de não haver prova da folha (pasta temporária sem folha); null quando há ou não é temporária */
+  semProva: string | null;
   model: string | null;
   effort: string | null;
   temperature: string;
@@ -55,7 +62,7 @@ export interface TraceFilter {
   estado?: string;
   periodo?: PeriodKey;
   erro?: boolean;
-  /** texto, sem maiúsculas, em nome e projeto */
+  /** texto, sem maiúsculas, em nome, projeto e tarefa (já resolvidos) */
   q?: string;
   sort?: SortKey;
   dir?: "asc" | "desc";
@@ -147,6 +154,59 @@ function totais(rows: TraceRow[]): TraceStats {
   };
 }
 
+const SEM_TAREFA = "tarefa não identificada";
+const SEM_FOLHA = "pasta temporária sem folha registrada";
+const SEM_TIPO = "Juiz (tipo não registrado)";
+// nomes que só dizem o papel: a tarefa e o especialista é que os tornam legíveis
+const GENERICOS = new Set(["judge", "agente", "agent", "worker", "executor", "supervisor", "sub-worker", "subworker"]);
+// pasta temporária: cópia de executor (cvg-wt-), de juiz (cvg-judge-) ou de ferramenta (tmp…)
+const TEMPORARIA = /^(tmp|cvg-judge-|cvg-wt-)/;
+// número final e ciclo (-cN, -d) da tentativa: são da mesma folha
+const PROCESSO = /-\d+$/;
+const CICLO = /-(c\d+|d)$/;
+
+const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Vazio ou só o papel, sem caixa. */
+function generico(nome: string): boolean {
+  const n = nome.trim().toLowerCase();
+  return n === "" || GENERICOS.has(n);
+}
+
+/** Juiz pelo tipo do julgamento: "Juiz " na frente quando o tipo não começa com "juiz"; sem tipo, a lacuna explícita. */
+function nomeDoJuiz(tipo: string | null): string {
+  const t = tipo?.trim();
+  if (!t) return SEM_TIPO;
+  return maiuscula(/^juiz/i.test(t) ? t : `Juiz ${t}`);
+}
+
+/** Id da folha de um task_id: ele mesmo, sem o número final, sem o ciclo ou sem os dois; o 1º que a fábrica conhece. */
+function folhaConhecida(task: string | null | undefined, fab: Fabrica): string | null {
+  if (!task) return null;
+  const candidatos = [task, task.replace(PROCESSO, ""), task.replace(CICLO, ""), task.replace(PROCESSO, "").replace(CICLO, "")];
+  return candidatos.find((c) => fab.titulos.has(c) || fab.projetos.has(c)) ?? null;
+}
+
+/** Folha de uma sessão: a do próprio task_id; sem ela, a do 1º pai (participated ou spawn) que a fábrica conhece. */
+function folhaDaSessao(id: number, tarefas: Map<number, string | null>, pais: Map<number, number[]>, fab: Fabrica): string | null {
+  const propria = folhaConhecida(tarefas.get(id), fab);
+  if (propria) return propria;
+  for (const pai of pais.get(id) ?? []) {
+    const folha = folhaConhecida(tarefas.get(pai), fab);
+    if (folha) return folha;
+  }
+  return null;
+}
+
+/** Nome legível: o genérico vira papel + tarefa (juiz pelo tipo, worker pelo especialista, supervisor só a tarefa). */
+function nomeResolvido(nome: string, papel: Papel, especialista: string | null, tipo: string | null, tarefa: string | null): string {
+  if (!generico(nome)) return nome;
+  const alvo = tarefa ?? SEM_TAREFA;
+  if (papel === "supervisor") return alvo;
+  if (papel === "juiz") return `${nomeDoJuiz(tipo)} · ${alvo}`;
+  return `${especialista?.split(":").pop()?.trim() || papel} · ${alvo}`;
+}
+
 export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): TracePage {
   // sintéticas (fabrica_role) ficam fora de tudo
   const runs = db.raw.prepare("SELECT id, role, started_at FROM run WHERE kind != 'fabrica_role' ORDER BY id").all() as { id: number; role: string | null; started_at: string | null }[];
@@ -169,19 +229,33 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
 
   // resumo de todas as sessões numa passada; sem árvore por sessão (runTree refaz as varreduras da tabela inteira a cada chamada)
   const resumos = runSummaries(db);
+  // folha de cada sessão: linhas da fábrica (uma leitura), task_id de cada run e o pai de cada uma (uma leitura de arestas)
+  const fab = dadosDaFabrica(db);
+  const tarefas = new Map((db.raw.prepare("SELECT id, task_id FROM run").all() as { id: number; task_id: string | null }[]).map((r): [number, string | null] => [r.id, r.task_id]));
+  const pais = new Map<number, number[]>();
+  for (const e of db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind IN ('participated', 'spawn')").all() as { from_id: number; to_id: number }[])
+    pais.set(e.to_id, [...(pais.get(e.to_id) ?? []), e.from_id]);
   const todas = runs
     // papel e período são baratos: o custo por sessão (callDetails) só para quem passa
     .filter((r) => (!papeisPedidos || papeisPedidos.has(papeis.get(r.id)!)) && (!periodo || inside(ms(r.started_at), periodo)))
     .map((r) => {
       const node = resumos.get(r.id)!;
+      const papel = papeis.get(r.id)!;
       const chamadas = callDetails(db, r.id);
       const spans = 1 + (ferramentas.get(r.id) ?? 0) + chamadas.length + (marcas.get(r.id) ?? 0) + (decisoes.get(r.id) ?? 0) + (node.judgment ? 1 : 0);
+      // tarefa e projeto: a pasta temporária dá lugar ao repositório da folha; sem folha, o motivo
+      const folha = folhaDaSessao(r.id, tarefas, pais, fab);
+      const tarefa = folha ? redact(fab.titulos.get(folha) ?? folha) : null;
+      const repo = folha ? fab.projetos.get(folha) || null : null;
+      const temporaria = TEMPORARIA.test(node.project);
       const row: TraceRow = {
         id: r.id,
-        name: node.name,
-        papel: papeis.get(r.id)!,
+        name: nomeResolvido(node.name, papel, node.especialista, node.judgment?.judgeType ?? null, tarefa),
+        papel,
         especialista: node.especialista,
-        project: node.project,
+        project: !temporaria ? node.project : repo ? redact(repo) : SEM_TAREFA,
+        tarefa,
+        semProva: temporaria && !repo ? SEM_FOLHA : null,
         model: node.model,
         effort: lastEffort(chamadas),
         temperature: temperature(node.model, node.source === "codex" ? "codex" : undefined).text,
@@ -199,7 +273,7 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
     });
 
   const filtradas = todas
-    .filter(({ row, models }) => (!f.projeto || row.project === f.projeto) && (!f.modelo || models.includes(f.modelo)) && (!f.estado || row.status === f.estado) && (!f.erro || row.errors > 0) && (!texto || row.name.toLowerCase().includes(texto) || row.project.toLowerCase().includes(texto)))
+    .filter(({ row, models }) => (!f.projeto || row.project === f.projeto) && (!f.modelo || models.includes(f.modelo)) && (!f.estado || row.status === f.estado) && (!f.erro || row.errors > 0) && (!texto || row.name.toLowerCase().includes(texto) || row.project.toLowerCase().includes(texto) || (row.tarefa ?? "").toLowerCase().includes(texto)))
     .map(({ row }) => row);
 
   const chave = CHAVES[f.sort ?? "inicio"];
