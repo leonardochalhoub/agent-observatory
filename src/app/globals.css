@@ -555,3 +555,19 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .span-trilho { height: 3px; background: none; }
   .span-barra { top: 0; height: 3px; left: 0 !important; width: 100% !important; }
 }
+
+/* painel Entrada e Saída do span: a 1440 px ao lado da cascata (60/40), sticky com rolagem própria; abaixo de 1100 px empilha */
+.trace-corpo { display: block; }
+@media (min-width: 1100px) { .trace-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; } }
+.io-painel { min-width: 0; margin-top: 16px; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+@media (min-width: 1100px) { .io-painel { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; margin-top: 0; } }
+.io-cab { display: flex; flex-wrap: wrap; gap: 4px 12px; overflow-wrap: anywhere; font-size: 14px; }
+.io-aviso { min-height: 16px; font-size: 12px; color: var(--color-muted); }
+.io-lado h3 { margin: 8px 0 4px; }
+.io-msg { margin: 8px 0; padding: 4px 8px; border-left: 3px solid var(--color-border); min-width: 0; }
+.io-msg-cab { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 12px; }
+.io-texto { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.io-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.io-segredo { color: var(--muted); }
+.io-nota, .io-corte { margin: 4px 0; font-size: 12px; }
+.io-veredito { margin: 4px 0; font-weight: 600; }
