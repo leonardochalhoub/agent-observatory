@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/traces-filtros.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T03:38:56Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:293b2c046aa98ad3c227e07d825ca25c04cf8bdf66df01bdb692b9e53c464a9c
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
