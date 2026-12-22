@@ -1,5 +1,5 @@
 "use client";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Papel, SortKey, TracePage, TraceRow, TraceStats } from "@/server/traces";
 import { dataCurta, duration, int, NO_DATA, STATUS, usd } from "./format";
@@ -78,13 +78,13 @@ const SIMBOLO: Partial<Record<Papel, string>> = { supervisor: "✦", worker: "�
 const modelo = (t: TraceRow) => `${t.model ?? "modelo não registrado"} · ${t.effort ?? "sem esforço"}`;
 // o texto da temperatura vem pronto da API (inclusive `não registrado`); a tela só o exibe
 const temperatura = (t: TraceRow) => `temperatura: ${t.temperature}`;
-const especialista = (t: TraceRow) => (t.especialista ? `especialista: ${t.especialista}` : "sem especialista");
+export const especialista = (t: TraceRow) => (t.especialista ? `especialista: ${t.especialista}` : "sem especialista");
 // sem tarefa: o motivo (sem prova) ou "sem tarefa da fábrica"; linha da API antiga (sem os campos) conta como sem tarefa
-const tarefa = (t: TraceRow) => t.tarefa ?? (t.semProva ? "tarefa não identificada" : "sem tarefa da fábrica");
+export const tarefa = (t: TraceRow) => t.tarefa ?? (t.semProva ? "tarefa não identificada" : "sem tarefa da fábrica");
 // o projeto não se repete: quando não há tarefa com prova, o motivo é que vai na linha de baixo
-const projeto = (t: TraceRow) => (!t.tarefa && t.semProva ? t.semProva : t.project);
+export const projeto = (t: TraceRow) => (!t.tarefa && t.semProva ? t.semProva : t.project);
 
-function PapelSelo({ papel }: { papel: Papel }) {
+export function PapelSelo({ papel }: { papel: Papel }) {
   return (
     <span className="trace-papel">
       <span aria-hidden="true">{SIMBOLO[papel] ? `${SIMBOLO[papel]} ` : ""}</span>
@@ -419,39 +419,6 @@ export function Traces() {
           {`Mostrar mais ${Math.min(PAGINA, restam)}`}
         </button>
       )}
-    </>
-  );
-}
-
-/** Página de um trace: o nome do agente e os links de volta. O resto da página é de outra folha. */
-export function TraceId() {
-  const { id } = useParams<{ id: string }>();
-  // undefined: carregando; null: não achado (sem `run.name`, ou falha)
-  const [nome, setNome] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    const pedido = new AbortController();
-    setNome(undefined);
-    fetch(`/api/runs/${encodeURIComponent(id)}`, { signal: pedido.signal })
-      .then(async (r) => {
-        if (!r.ok) return null;
-        const corpo = (await r.json()) as { run?: { name?: string } };
-        return corpo.run?.name || null;
-      })
-      .then((n) => {
-        if (!pedido.signal.aborted) setNome(n);
-      })
-      .catch(() => {
-        if (!pedido.signal.aborted) setNome(null);
-      });
-    return () => pedido.abort();
-  }, [id]);
-  return (
-    <>
-      <nav className="trace-voltar">
-        <a className="ghost" href="/traces">← Traces</a>
-        <a className="ghost" href={`/?run=${encodeURIComponent(id)}`}>Voltar à arquitetura</a>
-      </nav>
-      <h1>{nome === undefined ? "Carregando…" : (nome ?? "trace não encontrado")}</h1>
     </>
   );
 }

@@ -1,9 +1,9 @@
-import { TraceId } from "@/components/Traces";
+import { TraceDetalhe } from "@/components/TraceDetalhe";
 
 export default function Page() {
   return (
     <main>
-      <TraceId />
+      <TraceDetalhe />
     </main>
   );
 }

@@ -1,9 +1,10 @@
 // Lista de traces (aba Traces): uma linha por sessão de agente, com filtros, ordem, página e totais do recorte.
+// Detalhe de uma sessão (`traceDetail`, /traces/<id>): a mesma linha, montada só com o que a sessão lê, mais pai, filhos e tokens por tipo.
 // Contagens de eventos: uma consulta com GROUP BY run_id cada. Resumos (nome, modelo, estado, julgamento) de todas as sessões numa passada (runSummaries); por sessão só callDetails (tokens, custo, effort).
 import { periodRange, type PeriodKey } from "../lib/period";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
-import { callDetails, dadosDaFabrica, lastEffort, runSummaries, type Node } from "./metrics";
+import { callDetails, dadosDaFabrica, lastEffort, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
 import { redact } from "./redact";
 import type { Tokens } from "./types";
 
@@ -45,6 +46,29 @@ export interface TraceStats {
   durationMs: number;
   tools: number;
   errors: number;
+}
+
+/** Tokens de uma sessão por tipo: soma das chamadas; `null` quando nenhuma chamada traz o tipo. */
+export interface TokensBy {
+  input: number | null;
+  output: number | null;
+  cacheWriteShort: number | null;
+  cacheWriteLong: number | null;
+  cacheRead: number | null;
+}
+
+/** Quem chamou ou foi chamado por uma sessão: id, nome (o da lista) e papel. */
+export interface Vinculo {
+  id: number;
+  name: string;
+  papel: Papel;
+}
+
+/** Página de um trace: a linha da lista, mais o que só o detalhe mostra; pai e filhos. */
+export interface TraceDetalhe {
+  trace: TraceRow & { tokensBy: TokensBy; turnos: number; chamadas: number; contextoMax: number | null };
+  pai: Vinculo | null;
+  filhos: Vinculo[];
 }
 
 export interface TracePage {
@@ -211,6 +235,146 @@ function nomeResolvido(nome: string, papel: Papel, especialista: string | null, 
   return `${especialista?.split(":").pop()?.trim() || papel} · ${alvo}`;
 }
 
+/** Tarefa, repositório e projeto de uma sessão. `repo` é o da folha; `temporaria` é pasta de cópia (cvg-wt-, tmp…). */
+interface Identidade {
+  tarefa: string | null;
+  project: string;
+  temporaria: boolean;
+  repo: string | null;
+}
+
+/** Identidade de uma sessão, a partir da folha dela (ou de um pai). */
+function identidadeDe(node: RunSummary, folha: string | null, fab: Fabrica): Identidade {
+  const tarefa = folha ? redact(fab.titulos.get(folha) ?? folha) : null;
+  const repo = folha ? fab.projetos.get(folha) || null : null;
+  const temporaria = TEMPORARIA.test(node.project);
+  const project = !temporaria ? node.project : repo ? redact(repo) : SEM_TAREFA;
+  return { tarefa, project, temporaria, repo };
+}
+
+/** O que a linha de uma sessão precisa: resumo, papel, identidade e contagens. Lista e detalhe montam a linha com ele. */
+interface Sessao extends Identidade {
+  node: RunSummary;
+  papel: Papel;
+  ferramentas: number;
+  marcas: number;
+  decisoes: number;
+  erros: number;
+}
+
+const nomeDe = (s: Sessao) => nomeResolvido(s.node.name, s.papel, s.node.especialista, s.node.judgment?.judgeType ?? null, s.tarefa);
+
+/** Linha de uma sessão (a da lista e a do detalhe são esta). `chamadas` são as dela, de `callDetails`. */
+function linhaDe(s: Sessao, chamadas: Call[]): TraceRow {
+  const { node } = s;
+  return {
+    id: node.id,
+    name: nomeDe(s),
+    papel: s.papel,
+    especialista: node.especialista,
+    project: s.project,
+    tarefa: s.tarefa,
+    semProva: s.temporaria && !s.repo ? SEM_FOLHA : null,
+    model: node.model,
+    effort: lastEffort(chamadas),
+    temperature: temperature(node.model, node.source === "codex" ? "codex" : undefined).text,
+    startedAt: node.startedAt,
+    endedAt: node.endedAt,
+    durationMs: duracaoDe(node.startedAt, node.endedAt),
+    tokens: somaOuNull(chamadas.map((c) => tokensDe(c.tokens))),
+    nanoUsd: somaOuNull(chamadas.map((c) => c.nanoUsd)),
+    spans: 1 + s.ferramentas + chamadas.length + s.marcas + s.decisoes + (node.judgment ? 1 : 0),
+    tools: s.ferramentas,
+    errors: s.erros,
+    status: node.status,
+  };
+}
+
+const contaSql = (db: Db, sql: string, id: number): number => (db.raw.prepare(sql).get(id) as { n: number }).n;
+
+/** Quem chamou a sessão (origem de spawn ou participated que chega nela), na ordem da tabela; sem filtro, como a lista. */
+const chamadoresDe = (db: Db, id: number): number[] =>
+  (db.raw.prepare("SELECT from_id FROM edge WHERE to_id = ? AND from_id != to_id AND kind IN ('participated', 'spawn') ORDER BY rowid").all(id) as { from_id: number }[]).map((e) => e.from_id);
+
+/** Papel de uma sessão pela regra de `papeisDoGrafo`, lendo só as arestas que tocam nela. */
+function papelDaSessao(db: Db, id: number): Papel {
+  const existe = (sql: string, valor: number) => db.raw.prepare(sql).get(valor) !== undefined;
+  const juiz = (x: number) =>
+    existe("SELECT 1 FROM run WHERE id = ? AND role = 'judge' AND kind != 'fabrica_role'", x) || existe("SELECT 1 FROM edge WHERE to_id = ? AND kind IN ('evaluation', 'participated')", x);
+  if (juiz(id)) return "juiz";
+  const delegantes = db.raw.prepare("SELECT from_id FROM edge WHERE kind = 'spawn' AND to_id = ?").all(id) as { from_id: number }[];
+  if (!delegantes.length) {
+    const delegados = db.raw.prepare("SELECT to_id FROM edge WHERE kind = 'spawn' AND from_id = ?").all(id) as { to_id: number }[];
+    return delegados.some((d) => !juiz(d.to_id)) ? "supervisor" : "agente";
+  }
+  return delegantes.some((p) => existe("SELECT 1 FROM edge WHERE kind = 'spawn' AND to_id = ?", p.from_id)) ? "sub-worker" : "worker";
+}
+
+/** Uma sessão lida sozinha (sem a lista): mesma identidade, papel e contagens que `listTraces` daria a ela. */
+function sessaoUma(db: Db, id: number, fab: Fabrica): Sessao {
+  // o resumo vem de `runDetail` (o da execução); ele lê os eventos dela, e a tabela de julgamentos e de arestas spawn
+  const node = runDetail(db, id).run;
+  const chamadores = chamadoresDe(db, id);
+  const tarefas = new Map<number, string | null>(
+    [id, ...chamadores].map((x): [number, string | null] => [x, (db.raw.prepare("SELECT task_id FROM run WHERE id = ?").get(x) as { task_id: string | null } | undefined)?.task_id ?? null]),
+  );
+  const folha = folhaDaSessao(id, tarefas, new Map([[id, chamadores]]), fab);
+  return {
+    node,
+    papel: papelDaSessao(db, id),
+    ...identidadeDe(node, folha, fab),
+    ferramentas: contaSql(db, "SELECT COUNT(*) AS n FROM event WHERE run_id = ? AND type = 'tool_call'", id),
+    marcas: contaSql(db, "SELECT COUNT(*) AS n FROM event WHERE run_id = ? AND type IN ('gate', 'context')", id),
+    decisoes: contaSql(db, "SELECT COUNT(*) AS n FROM decision WHERE run_id = ?", id),
+    // erro: o 1º tool_result com o mesmo ref (o mesmo critério da lista)
+    erros: contaSql(
+      db,
+      `SELECT COUNT(*) AS n FROM event c
+       WHERE c.run_id = ? AND c.type = 'tool_call' AND c.ref IS NOT NULL
+         AND (SELECT r.error FROM event r WHERE r.run_id = c.run_id AND r.type = 'tool_result' AND r.ref = c.ref ORDER BY r.id LIMIT 1) = 1`,
+      id,
+    ),
+  };
+}
+
+/** Vínculo de pai ou filho: id, nome e papel da sessão. */
+const vinculo = (db: Db, id: number, fab: Fabrica): Vinculo => {
+  const s = sessaoUma(db, id, fab);
+  return { id, name: nomeDe(s), papel: s.papel };
+};
+
+/** Maior contexto de uma chamada (entrada mais leitura e escrita de cache); sem entrada em nenhuma, null. Mesma regra de `maxContext` (metrics.ts). */
+function contextoMaximo(chamadas: Call[]): number | null {
+  const tamanhos = chamadas.flatMap(({ tokens: t }) => (t.input === null ? [] : [t.input + (t.cacheRead ?? 0) + (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0)]));
+  return tamanhos.length ? tamanhos.reduce((a, b) => Math.max(a, b)) : null;
+}
+
+/** Página de um trace: a linha da sessão, as estatísticas por chamada, o pai e os filhos. Sessão sintética ou desconhecida: undefined. */
+export function traceDetail(db: Db, id: number): TraceDetalhe | undefined {
+  if (!db.raw.prepare("SELECT 1 FROM run WHERE id = ? AND kind != 'fabrica_role'").get(id)) return undefined;
+  const fab = dadosDaFabrica(db);
+  const sessao = sessaoUma(db, id, fab);
+  const chamadas = callDetails(db, id);
+  const soma = (campo: keyof Call["tokens"]) => somaOuNull(chamadas.map((c) => c.tokens[campo]));
+  const pai = db.raw
+    .prepare("SELECT e.from_id AS id FROM edge e JOIN run r ON r.id = e.from_id WHERE e.to_id = ? AND e.from_id != e.to_id AND e.kind IN ('participated', 'spawn') AND r.kind != 'fabrica_role' ORDER BY e.rowid LIMIT 1")
+    .get(id) as { id: number } | undefined;
+  const filhos = db.raw
+    .prepare("SELECT DISTINCT e.to_id AS id FROM edge e JOIN run r ON r.id = e.to_id WHERE e.from_id = ? AND e.to_id != e.from_id AND e.kind IN ('spawn', 'participated') AND r.kind != 'fabrica_role' ORDER BY e.to_id")
+    .all(id) as { id: number }[];
+  return {
+    trace: {
+      ...linhaDe(sessao, chamadas),
+      tokensBy: { input: soma("input"), output: soma("output"), cacheWriteShort: soma("cacheWriteShort"), cacheWriteLong: soma("cacheWriteLong"), cacheRead: soma("cacheRead") },
+      turnos: contaSql(db, "SELECT COUNT(*) AS n FROM event WHERE run_id = ? AND type = 'message' AND name = 'user'", id),
+      chamadas: chamadas.length,
+      contextoMax: contextoMaximo(chamadas),
+    },
+    pai: pai ? vinculo(db, pai.id, fab) : null,
+    filhos: filhos.map((f) => vinculo(db, f.id, fab)),
+  };
+}
+
 export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): TracePage {
   // sintéticas (fabrica_role) ficam fora de tudo
   const runs = db.raw.prepare("SELECT id, role, started_at FROM run WHERE kind != 'fabrica_role' ORDER BY id").all() as { id: number; role: string | null; started_at: string | null }[];
@@ -240,17 +404,7 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
   for (const e of db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind IN ('participated', 'spawn')").all() as { from_id: number; to_id: number }[])
     pais.set(e.to_id, [...(pais.get(e.to_id) ?? []), e.from_id]);
   // tarefa e projeto resolvidos de todas as sessões (baratos): opções e filtros
-  const identidade = new Map(
-    runs.map((r) => {
-      const node = resumos.get(r.id)!;
-      const folha = folhaDaSessao(r.id, tarefas, pais, fab);
-      const tarefa = folha ? redact(fab.titulos.get(folha) ?? folha) : null;
-      const repo = folha ? fab.projetos.get(folha) || null : null;
-      const temporaria = TEMPORARIA.test(node.project);
-      const project = !temporaria ? node.project : repo ? redact(repo) : SEM_TAREFA;
-      return [r.id, { tarefa, project, temporaria, repo }] as const;
-    }),
-  );
+  const identidade = new Map(runs.map((r) => [r.id, identidadeDe(resumos.get(r.id)!, folhaDaSessao(r.id, tarefas, pais, fab), fab)] as const));
   const unicos = (v: (string | null)[]) => [...new Set(v.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const opcoes = {
     tarefas: unicos([...identidade.values()].map((i) => i.tarefa)),
@@ -262,32 +416,16 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
     .filter((r) => (!papeisPedidos || papeisPedidos.has(papeis.get(r.id)!)) && (!periodo || inside(ms(r.started_at), periodo)))
     .map((r) => {
       const node = resumos.get(r.id)!;
-      const papel = papeis.get(r.id)!;
-      const chamadas = callDetails(db, r.id);
-      const spans = 1 + (ferramentas.get(r.id) ?? 0) + chamadas.length + (marcas.get(r.id) ?? 0) + (decisoes.get(r.id) ?? 0) + (node.judgment ? 1 : 0);
-      const { tarefa, project, temporaria, repo } = identidade.get(r.id)!;
-      const row: TraceRow = {
-        id: r.id,
-        name: nomeResolvido(node.name, papel, node.especialista, node.judgment?.judgeType ?? null, tarefa),
-        papel,
-        especialista: node.especialista,
-        project,
-        tarefa,
-        semProva: temporaria && !repo ? SEM_FOLHA : null,
-        model: node.model,
-        effort: lastEffort(chamadas),
-        temperature: temperature(node.model, node.source === "codex" ? "codex" : undefined).text,
-        startedAt: node.startedAt,
-        endedAt: node.endedAt,
-        durationMs: duracaoDe(node.startedAt, node.endedAt),
-        tokens: somaOuNull(chamadas.map((c) => tokensDe(c.tokens))),
-        nanoUsd: somaOuNull(chamadas.map((c) => c.nanoUsd)),
-        spans,
-        tools: ferramentas.get(r.id) ?? 0,
-        errors: erros.get(r.id) ?? 0,
-        status: node.status,
+      const sessao: Sessao = {
+        ...identidade.get(r.id)!,
+        node,
+        papel: papeis.get(r.id)!,
+        ferramentas: ferramentas.get(r.id) ?? 0,
+        marcas: marcas.get(r.id) ?? 0,
+        decisoes: decisoes.get(r.id) ?? 0,
+        erros: erros.get(r.id) ?? 0,
       };
-      return { row, models: node.models };
+      return { row: linhaDe(sessao, callDetails(db, r.id)), models: node.models };
     });
 
   const filtradas = todas
