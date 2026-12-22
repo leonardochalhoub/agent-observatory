@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/trace-painel-io.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T12:02:34Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:af6a550ffdb9999a631138421957aadac5c608fbe8c5f0c2e85fa6ea516a96e1
 ---
 Papel: worker Fio | claude-best-practices-specialist; leia a definição dela e atue como tal.
 
