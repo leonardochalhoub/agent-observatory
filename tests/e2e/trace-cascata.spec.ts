@@ -124,3 +124,15 @@ test("TCA-7: a 390 a cascata não rola na horizontal, a linha tem 44 px e o axe 
     expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
   }
 });
+
+test("TCA-8: sem spans a cascata diz 'Esta sessão não tem spans.'; a falha da rota mostra o alerta e 'Tentar de novo'", async ({ page, start }) => {
+  const app = await start();
+  await cena(page, []);
+  await page.goto(app.url("/traces/9500"));
+  await expect(cascata(page)).toContainText("Esta sessão não tem spans.");
+  await page.unroute("**/api/runs/9500/spans");
+  await page.route("**/api/runs/9500/spans", (route) => route.fulfill({ status: 500, json: { error: "falha" } }));
+  await page.reload();
+  await expect(cascata(page).getByRole("alert")).toContainText("Não foi possível ler os spans deste trace.");
+  await expect(cascata(page).getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+});

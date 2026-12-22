@@ -71,11 +71,11 @@ Quem abre um trace vê a sequência do que o agente fez, em grupos legíveis, co
 - nenhum rótulo existente muda; `tests/e2e/trace-cabecalho.spec.ts` e `traces-tabela.spec.ts` seguem valendo (eles mockam `/api/runs/<id>/spans` vazio ou sem a rota)
 
 ## Bordas
-- entrada: `?span=` que não existe é ignorado (cai no 1º erro; TCA-4, eval_1); sessão sem span nenhum mostra `Esta sessão não tem spans.` (trace-cabecalho com spans vazios, eval_1)
+- entrada: `?span=` que não existe é ignorado (cai no 1º erro; TCA-4, eval_1); sessão sem span nenhum mostra `Esta sessão não tem spans.` (TCA-8, eval_1)
 - legado: o cabeçalho, as estatísticas e a lista não mudam (eval_1 guarda `trace-cabecalho`, `traces-tabela`)
 - colisao: n/a — a seleção é uma só
 - tempo: spans sem `startMs` ou `durationMs` (null) ficam com a barra de 2 px no início e `duração não registrada` (tests/e2e/trace-cascata.spec.ts TCA-3, a barra mínima, eval_1)
-- falha: a resposta que falha mostra `Não foi possível ler os spans deste trace.` e `Tentar de novo` (eval_1, trace-cabecalho TC-4 para o 404 do cabeçalho; o dos spans pelo mesmo padrão)
+- falha: a resposta que falha mostra `Não foi possível ler os spans deste trace.` e `Tentar de novo` (TCA-8, eval_1)
 - real: tests/e2e/trace-cascata.spec.ts TCA-6 (668 spans) e TCA-7 (axe, 390) e a medida do supervisor na prévia com dado real
 
 ## Success Criteria
