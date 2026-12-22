@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-22T20:43:01Z
-graph_revision_digest: sha256:489a2333b0981c7f17c517f132bbdb757c6585f90cd154fc10b068d563ad057e
+graph_revision_digest: sha256:048d6b535b6052a1dd056c73307c591fe22dfca394cc7a4dda103415ebb08318
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1223,6 +1223,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-22T20:43:01Z
   validator_version: 2
+- id: T-20261222-estado-ligacao
+  path: cvg/tasks/T-20261222-estado-ligacao.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-22T20:43:01Z
+  validator_version: 2
 - id: T-20261222-precos-5-6
   path: cvg/tasks/T-20261222-precos-5-6.md
   status: ready
@@ -1667,6 +1673,7 @@ ready_queue:
   - T-20261222-custo-pequeno-c2
   - T-20261222-custo-pequeno
   - T-20261222-estado-funcao
+  - T-20261222-estado-ligacao
   - T-20261222-precos-5-6
   - T-20261222-saida-do-juiz
   - T-20261222-todos-com-especialista-c2
@@ -1685,8 +1692,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 243
-  ready: 214
+  total: 244
+  ready: 215
   in_progress: 0
   blocked: 0
   done: 0
