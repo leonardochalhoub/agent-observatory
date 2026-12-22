@@ -1,12 +1,12 @@
 ---
-id: T-20261222-finops-dia-a-dia
+id: T-20261222-finops-dia-a-dia-c2
 title: "FinOps: um card com três painéis, tabela fechada e listas curtas"
 titulo: "FinOps dia a dia"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -25,11 +25,7 @@ touches_paths:
   - tests/e2e/finops-tabela.spec.ts
   - tests/e2e/finops-tabelas.spec.ts
   - tests/e2e/finops-leve.spec.ts
-creates_paths:
-  - src/lib/dias.ts
-  - src/components/DiaADia.tsx
-  - tests/unit/dias.spec.ts
-  - tests/e2e/finops-dias.spec.ts
+creates_paths: []
 source_note: "F18a finops-dia-a-dia"
 created: 2026-12-22T07:10:00Z
 tags: []
@@ -49,19 +45,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/dias.spec.ts
-    - tests/e2e/finops-dias.spec.ts
-    - tests/e2e/grafico-interativo.spec.ts
-    - tests/e2e/finops-grafico.spec.ts
-    - tests/e2e/finops-eixos.spec.ts
-    - tests/e2e/finops-tabela.spec.ts
-    - tests/e2e/finops-tabelas.spec.ts
-    - tests/e2e/finops-leve.spec.ts
-signed_off: true
-signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T21:53:32Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:0aa7d1f02cd9fa1d3ca7d26b68531432417d693cd7f6ef1e6dd046c1e1dc74d9
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Fio | especialista-telas; leia a definição dela e atue como tal.
 
@@ -115,6 +102,12 @@ Estrutura do balão, que os testes leem: `.chart-tip` com `strong` (a data) e `u
 
 ## Context
 Os testes já estão no repositório: `tests/unit/dias.spec.ts`, `tests/e2e/finops-dias.spec.ts` e os migrados. Rode o unitário primeiro. Nenhum número muda: a resposta de `/api/finops` é a mesma, e a folha não toca o servidor. Ficam para a próxima folha: três cartões, barras por modelo e por projeto, "Mais números".
+
+## Ciclo anterior
+
+- causa: haiku estourou 450s no 1º ataque sem commit e o worktree do loop sumiu no 2º
+- correcao: escada: c2 em sonnet low
+- skill: fabrica-licoes
 
 ## Goal
 Quem abre o FinOps vê, sem rolar, quanto custou cada dia; embaixo, no mesmo dia, quantas chamadas e quantos tokens; e chega à lista de agentes e projetos sem passar por tabelas repetidas.
