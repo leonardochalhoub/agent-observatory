@@ -578,7 +578,7 @@ function maxContext(list: Call[]): number | null {
 }
 
 /** Effort da última chamada que o traz (ordem da hora; sem hora vai para o fim; empate fica na ordem da tabela). Sem nenhum, null. */
-function lastEffort(list: Call[]): string | null {
+export function lastEffort(list: Call[]): string | null {
   const instante = (c: Call) => (c.ts === null || Number.isNaN(Date.parse(c.ts)) ? Infinity : Date.parse(c.ts));
   const com = list
     .filter((c) => c.effort !== null)
@@ -643,6 +643,22 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   // o total e a fonte dele usam as mesmas execuções: handoff fica de fora dos dois
   const totalRuns = reach(rootRunId, judges);
   return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans) };
+}
+
+/**
+ * Resumo de todas as execuções numa passada: modelos (na ordem da tabela, como runTree), julgamentos e arestas
+ * lidos uma vez cada. Mesmos campos de runTree().nodes, sem montar a árvore de cada uma.
+ */
+export function runSummaries(db: Db): Map<number, RunSummary> {
+  const models = new Map<number, Map<string | null, { length: number }>>();
+  for (const u of rows(db, "SELECT run_id, model FROM usage ORDER BY id")) {
+    const m = models.get(u.run_id) ?? new Map<string | null, { length: number }>();
+    m.set(u.model, { length: (m.get(u.model)?.length ?? 0) + 1 });
+    models.set(u.run_id, m);
+  }
+  const judged = judgments(db);
+  const spawned = spawnedIds(db);
+  return new Map(rows(db, "SELECT * FROM run ORDER BY id").map((r): [number, RunSummary] => [r.id, summary(r, models.get(r.id) ?? new Map(), judged, spawned)]));
 }
 
 /** Métrica da soma das chamadas destas execuções (mesma regra de null: sem dado é null, nunca zero). */
