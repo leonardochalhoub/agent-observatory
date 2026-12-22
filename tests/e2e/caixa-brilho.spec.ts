@@ -49,7 +49,8 @@ test("CB-1: cada estado tem ícone, texto, atributo, classe e contorno próprios
   expect(criado!.largura).toBeLessThanOrEqual(1.5);
   expect([semsinal!.estilo, semsinal!.largura, semsinal!.sombra]).toEqual(["dotted", 1, "none"]);
   expect([ocioso!.estilo, ocioso!.largura, concluido!.largura, semres!.largura]).toEqual(["solid", 1, 1, 1]);
-  expect([falhou!.estilo, falhou!.largura], "2 px nos lados, 5 px no topo").toEqual(["solid", 5]);
+  // a faixa de 5 px no topo é 2 px de borda + 3 px de sombra interna: borda de 5 px cobria a ponta da seta que chega ao topo (A-5)
+  expect([falhou!.estilo, falhou!.largura, falhou!.sombra], "2 px de borda e faixa interna no topo").toEqual(["solid", 2, expect.stringContaining("inset")]);
   for (const a of [andamento!, esperando!]) {
     expect(a.largura).toBe(2);
     expect(a.fundo).toContain("conic-gradient");

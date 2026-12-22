@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-22T20:43:01Z
-graph_revision_digest: sha256:489a2333b0981c7f17c517f132bbdb757c6585f90cd154fc10b068d563ad057e
+graph_revision_digest: sha256:75c73e6282b62a12b65081cdedb3c2a0e7b27cb1354da167448926c4346a49bf
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1205,6 +1205,12 @@ tasks:
   effort: S
   last_validated: 2026-12-22T20:43:01Z
   validator_version: 2
+- id: T-20261222-caixa-brilho
+  path: cvg/tasks/T-20261222-caixa-brilho.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-22T20:43:01Z
+  validator_version: 2
 - id: T-20261222-custo-pequeno-c2
   path: cvg/tasks/T-20261222-custo-pequeno-c2.md
   status: ready
@@ -1664,6 +1670,7 @@ ready_queue:
   - T-20261221-traces-rapida
   - T-20261221-traces-tabela
   - T-20261221-traces-temperatura
+  - T-20261222-caixa-brilho
   - T-20261222-custo-pequeno-c2
   - T-20261222-custo-pequeno
   - T-20261222-estado-funcao
@@ -1685,8 +1692,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 243
-  ready: 214
+  total: 244
+  ready: 215
   in_progress: 0
   blocked: 0
   done: 0
