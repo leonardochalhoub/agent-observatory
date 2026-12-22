@@ -35,6 +35,9 @@ describe("estado verdadeiro: uma fixture por estado", () => {
     expect(r.codigo).toBe("sem-sinal");
     expect(r.texto).toBe("Sem sinal há 45 min");
   });
+  it("sem sinal sem horário: turno aberto e nenhuma escrita registrada, texto sem número", () => {
+    expect(e({ turnoAberto: true, ultimaEscrita: null })).toMatchObject({ codigo: "sem-sinal", texto: "Sem sinal" });
+  });
   it("ocioso: turno encerrado numa conversa que pode continuar", () => {
     expect(e({ papel: "supervisor", podeContinuar: true })).toMatchObject({ codigo: "ocioso", texto: "Ocioso" });
   });

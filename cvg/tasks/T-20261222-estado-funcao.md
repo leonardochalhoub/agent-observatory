@@ -52,7 +52,7 @@ Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como t
 ## Behavior
 - **B-1** — Nova função pura `calcularEstado(e: EntradaEstado): EstadoAgente` em `src/server/estado.ts` (arquivo novo, sem I/O, sem relógio próprio: o tempo vem em `e.agora`). O tipo `EstadoAgente`, os códigos e os textos já estão em `src/lib/estado.ts` (contrato fixo: não editar). [pedido: "cada status uma leitura visual clara"]
 - **B-2** — `EntradaEstado` (exportada de `src/server/estado.ts`) tem exatamente: `agora:number; papel:string; nascido:boolean; respondeu:boolean; turnoAberto:boolean; ferramentaPendente:boolean; ultimaEscrita:number|null; podeContinuar:boolean; aceita:boolean|null; superada:boolean; despacho:"completed"|"failed"|"stopped"|"working"|null; resultadoPai:"ok"|"erro"|null; filhosAtivos:boolean; veredito:"aceito"|"refutado"|null; origem:string`. [pedido: "cada status uma leitura visual clara"]
-- **B-3** — A primeira regra que servir, nesta ordem: (1) `veredito` (aceito → concluido, texto "Aceito"; refutado → falhou, texto "Refutado"); (2) falhou: `aceita===false`, `superada`, `despacho` failed ou stopped, `resultadoPai==="erro"` (cada um com `motivo` em português simples); (3) concluido: `aceita===true`, `despacho==="completed"` ou `resultadoPai==="ok"`; (4) esperando: `filhosAtivos` e (turno encerrado ou calado há mais de 60 s); (5) criado: `nascido` e não `respondeu`; (6) turno aberto: calado há mais de 30 min → sem-sinal, texto `Sem sinal há N min` (N inteiro, minutos), `motivo` "sem escrita há mais de 30 min"; senão andamento (ferramenta pendente não muda nada: um comando de 3 min sem escrever segue em andamento); (7) `podeContinuar` → ocioso; (8) senão sem-resultado, motivo "terminou, resultado não registrado: sucesso não confirmado". [pedido: "cada status uma leitura visual clara"]
+- **B-3** — A primeira regra que servir, nesta ordem: (1) `veredito` (aceito → concluido, texto "Aceito"; refutado → falhou, texto "Refutado"); (2) falhou: `aceita===false`, `superada`, `despacho` failed ou stopped, `resultadoPai==="erro"` (cada um com `motivo` em português simples); (3) concluido: `aceita===true`, `despacho==="completed"` ou `resultadoPai==="ok"`; (4) esperando: `filhosAtivos` e (turno encerrado ou calado há mais de 60 s); (5) criado: `nascido` e não `respondeu`; (6) turno aberto: calado há mais de 30 min → sem-sinal, texto `Sem sinal há N min` (N inteiro, minutos; sem nenhuma escrita registrada, `ultimaEscrita` nulo, o texto é só `Sem sinal`), `motivo` "sem escrita há mais de 30 min"; senão andamento (ferramenta pendente não muda nada: um comando de 3 min sem escrever segue em andamento); (7) `podeContinuar` → ocioso; (8) senão sem-resultado, motivo "terminou, resultado não registrado: sucesso não confirmado". [pedido: "cada status uma leitura visual clara"]
 - **B-4** — `prova`: nas regras com prova (1 a 6) é `e.origem`; ocioso e sem-resultado dizem que é dedução (texto começa com "dedução: "). [pedido: "cada status uma leitura visual clara"]
 - **B-5** — Nenhum texto, motivo ou prova gerado pela função traz inglês nem código interno (working, completed, failed, stopped, idle, running, UPHELD, REFUTED). [pedido: "cada status uma leitura visual clara"]
 - **B-6** — Fim de turno sozinho nunca dá concluído; tentativa que não passou nunca dá concluído, mesmo com despacho completed. [pedido: "cada status uma leitura visual clara"]
@@ -62,7 +62,7 @@ Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como t
 - Nada mais. A ligação com a lista, a tarefa, o grafo e o trace é de outra folha.
 
 ## Context
-O teste já está no repositório: `tests/unit/estado-verdadeiro.spec.ts` (17 casos, relógio fixo, fixtures sintéticas). Não edite testes.
+O teste já está no repositório: `tests/unit/estado-verdadeiro.spec.ts` (18 casos, relógio fixo, fixtures sintéticas). Não edite testes.
 
 ## Goal
 `npx vitest run tests/unit/estado-verdadeiro.spec.ts` passa e `npm run typecheck` fica limpo.
@@ -71,7 +71,7 @@ O teste já está no repositório: `tests/unit/estado-verdadeiro.spec.ts` (17 ca
 - `tests/unit/estado-verdadeiro.spec.ts`: falha ao carregar, `Failed to resolve import "../../src/server/estado"` (o arquivo não existe); é o vermelho esperado de um arquivo novo.
 
 ## Bordas
-- entrada: `ultimaEscrita` nulo conta como calado para sempre (sem-sinal só em turno aberto)
+- entrada: `ultimaEscrita` nulo conta como calado, sem número no texto (tests/unit/estado-verdadeiro.spec.ts, eval_1)
 - legado: n/a — função nova, ainda sem uso
 - colisao: n/a — função pura sobre uma entrada só, sem nomes
 - tempo: relógio só por `e.agora` (estado-verdadeiro.spec.ts, eval_1)
