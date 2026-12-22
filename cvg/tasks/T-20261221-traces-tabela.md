@@ -43,8 +43,8 @@ tests:
     - tests/e2e/traces-tabela.spec.ts
 signed_off: true
 signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T02:09:44Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:f22488bfed3e48ce7ac647741fa7c4cce5b3a492817aefdc0d64d4078a1bd4d6
+signed_off_at: 2026-12-22T02:19:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a7a19c1e2f9878fe5bc25ef6a6779a8c5ea812a871344517f36034094643f14f
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
@@ -76,11 +76,11 @@ O dono abre a aba Traces e vê todos os agentes (supervisor, worker, sub-worker,
 - a barra do topo passa de 4 para 5 abas: `tests/e2e/menu-390.spec.ts`, `tests/e2e/casca.spec.ts`, `tests/e2e/lista-de-tarefas.spec.ts` e `tests/e2e/visual-geral.spec.ts` já foram migrados (itens da barra, ordem do Tab, abas por tela)
 
 ## Bordas
-- entrada: lista vazia ou `count` 0 mostra `0 de 0 traces` sem botão `Mostrar mais`; `/traces/<id>` de agente que não existe mostra `trace não encontrado` (eval_1; a 2ª parte conferida pelo supervisor na prévia)
+- entrada: `/traces/<id>` de agente que não existe mostra `trace não encontrado`; lista com `count` 0 mostra `0 de 0 traces` sem `Mostrar mais` (tests/e2e/traces-tabela.spec.ts TT-5 cobre o botão; o resto o supervisor confere na prévia, eval_1)
 - legado: abas, casca, menu a 390 e visual-geral seguem verdes com 5 abas (eval_2)
 - colisao: n/a — a ordem e a página só leem
 - tempo: n/a — sem relógio
-- falha: se `/api/traces` falhar a tabela fica vazia e o contador diz `0 de 0 traces` (sem quebrar a página)
+- falha: n/a — se `/api/traces` falhar a tabela fica vazia e o contador diz `0 de 0 traces`, sem quebrar a página; sem teste próprio nesta folha
 - real: tests/e2e/traces-tabela.spec.ts TT-8 (axe nos 2 temas, 1440 e 390) e capturas do supervisor na prévia com dado real
 
 ## Success Criteria
