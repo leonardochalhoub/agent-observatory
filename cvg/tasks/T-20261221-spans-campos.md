@@ -33,15 +33,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-22T00:41:49Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-22T00:47:59Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/spans-campos.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:6d2ecb8197b135beaa940e72a6fd95170723c94d48f251e35a6ec1b9b54954af
+accepted_tier: 1
+accepted_attempt_id: c04bfa1d-4f5c-496a-82f4-eb3d964ba432
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:6d2ecb8197b135beaa940e72a6fd95170723c94d48f251e35a6ec1b9b54954af
+acceptance_record_digest: sha256:cba6532011e7dfa1097815fd94b6421ff0a923180ff5f3430ef9a9072e7508b0
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
