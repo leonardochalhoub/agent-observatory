@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/traces-rapida.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: leochalhoub
+signed_off_at: 2026-12-22T01:43:39Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:16e8d2211ede356d98b0b87161a2c868e738d4f8c90afd48809477d0fa2be82a
 ---
 
 Papel: worker Fio | agentspec:python:python-developer; leia a definição dela e atue como tal.
