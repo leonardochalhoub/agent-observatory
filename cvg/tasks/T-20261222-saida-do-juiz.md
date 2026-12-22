@@ -67,10 +67,10 @@ O trace do juiz mostra a Entrada e a Saída de cada chamada ao modelo.
 - o aviso "Sem ligação com a conversa registrada…" só aparece nos casos sem prova (B-2)
 
 ## Bordas
-- entrada: execução sem chamada, sem mensagem na janela, chamadas no mesmo instante (SJ-3, SJ-4)
+- entrada: execução sem chamada, sem mensagem na janela e chamadas no mesmo instante (span-io-codex.spec.ts SJ-3, SJ-4)
 - legado: Claude não muda (spans-io.spec.ts SIO-1..6, 8; span-detail-run.spec.ts)
 - colisao: n/a — função de leitura
-- tempo: instante nulo ou repetido segue sem ligação (SJ-3, SIO)
+- tempo: instante nulo ou repetido segue sem ligação (span-io-codex.spec.ts SJ-3)
 - falha: n/a — sem I/O novo
 - real: n/a — fixtures sintéticas; a prévia confere em contagem quantos traces de juiz mostram Saída depois do merge
 
