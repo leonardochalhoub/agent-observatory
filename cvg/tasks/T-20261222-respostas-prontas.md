@@ -49,9 +49,10 @@ tests:
   paths:
     - tests/unit/prontas.spec.ts
     - tests/integration/respostas-prontas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Beatriz
+signed_off_at: 2026-12-23T18:03:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0e52edb3aaf2a62b5e993c36f2147bbf77094abfed6a20903bfa013f8324cf94
 ---
 Papel: worker Lino | especialista-dados-ts.
 
