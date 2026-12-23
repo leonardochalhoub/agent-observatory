@@ -36,9 +36,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T02:39:48Z
 evidence_refs: []
 
 tests:
@@ -50,6 +50,10 @@ signed_off: true
 signed_off_by: supervisor:Tereza
 signed_off_at: 2026-12-23T02:08:54Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:3b3ea96b3dae23a999ac56f2189634b7eded053d6dbb3b5d7b3cc451652d5ae6
+accepted_tier: 1
+accepted_attempt_id: a1404f67-b74e-4ab6-b191-d6c67a194ca7
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3b3ea96b3dae23a999ac56f2189634b7eded053d6dbb3b5d7b3cc451652d5ae6
+acceptance_record_digest: sha256:c75d596a3992d767672b5e919aca2bd3f2c123420d77d5c6bf95a12c8cff2320
 ---
 Papel: worker Caio | especialista-telas; leia a definição dela e atue como tal.
 
