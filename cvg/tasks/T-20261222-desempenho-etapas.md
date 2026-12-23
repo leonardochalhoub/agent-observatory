@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/etapas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olívia
+signed_off_at: 2026-12-23T22:37:45Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e73bc823e560833c687a61868447c54c70a3c4e84eb989ce908ada2029b9f009
 ---
 Papel: worker Davi | especialista-dados-ts.
 
