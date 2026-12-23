@@ -1,0 +1,97 @@
+// Os números do alto da página principal. Custo, execuções e tempo saem de resumoDoPeriodo (as contas do FinOps);
+// o aceite sai do registro da Fábrica; a comparação usa o trecho do período anterior, e o que não dá para comparar diz por quê.
+import { trechoAnterior, type PeriodoDeCalendario } from "../lib/anterior";
+import { formatDateTime, periodRange } from "../lib/period";
+import type { Db } from "./db";
+import { ingestStatus, resumoDoPeriodo } from "./metrics";
+
+export const PERIODOS = ["dia", "semana", "mes", "6meses"] as const satisfies readonly PeriodoDeCalendario[];
+export type Periodo = (typeof PERIODOS)[number];
+
+/** Uma folha (com as repetições reunidas), na hora da primeira linha dela no registro. */
+interface Folha {
+  at: number;
+  aceita: boolean;
+}
+
+// repetições da mesma folha: -c2, -v2, -d e -r no fim do nome, juntos ou não
+const REPETICOES = /(-(c2|v2|d|r))+$/;
+
+/** Uma folha por nome e pasta (cwd): a primeira linha de gate do supervisor, com `accepted`. Linha sem hora não entra. */
+function primeiraTentativa(db: Db): Folha[] {
+  // começa pelo run (filtro pequeno) e entra em event pelo índice de run_id; `event` é grande e não tem índice por tipo
+  const linhas = db.raw
+    .prepare(
+      `SELECT r.task_id AS tarefa, r.cwd AS pasta, e.ts AS ts, json_extract(e.body, '$.accepted') AS aceita
+       FROM run r CROSS JOIN event e ON e.run_id = r.id
+       WHERE r.source = 'fabrica' AND r.role = 'supervisor' AND e.type = 'gate' AND e.name = 'run' AND e.ts IS NOT NULL`,
+    )
+    .all() as { tarefa: string | null; pasta: string | null; ts: string; aceita: number | null }[];
+  const primeira = new Map<string, Folha>();
+  for (const l of linhas) {
+    const at = Date.parse(l.ts);
+    if (!l.tarefa || Number.isNaN(at)) continue;
+    const chave = `${l.pasta ?? ""}\n${l.tarefa.replace(REPETICOES, "")}`;
+    const visto = primeira.get(chave);
+    if (!visto || at < visto.at) primeira.set(chave, { at, aceita: l.aceita === 1 });
+  }
+  return [...primeira.values()];
+}
+
+/** Folhas cuja primeira tentativa cai no trecho (`to` exclusivo): quantas, e quantas foram aceitas de primeira. */
+function contaDe(folhas: Folha[], trecho: { from: Date; to: Date }): { aceitas: number; total: number } {
+  let aceitas = 0;
+  let total = 0;
+  for (const f of folhas) {
+    if (f.at < trecho.from.getTime() || f.at >= trecho.to.getTime()) continue;
+    total++;
+    if (f.aceita) aceitas++;
+  }
+  return { aceitas, total };
+}
+
+/** O dado mais antigo do banco (uso ou execução); null com o banco vazio. */
+function primeiroDado(db: Db): Date | null {
+  const row = db.raw
+    .prepare("SELECT min(t) AS primeiro FROM (SELECT min(ts) AS t FROM usage UNION ALL SELECT min(started_at) AS t FROM run)")
+    .get() as { primeiro: string | null } | undefined;
+  return row?.primeiro ? new Date(row.primeiro) : null;
+}
+
+function leitura(db: Db) {
+  const orca = db.raw.prepare("SELECT value FROM meta WHERE key = 'orca_error_since'").get() as { value: string } | undefined;
+  const erros = db.raw.prepare("SELECT count(DISTINCT path) AS n FROM ingest_issue WHERE ignored = 0").get() as { n: number };
+  return { em: ingestStatus(db).lastAt, orcaForaDesde: orca?.value ?? null, arquivosComErro: erros.n };
+}
+
+export function dashboard(db: Db, periodo: Periodo, agora: Date) {
+  const atual = periodRange(periodo, agora);
+  const trecho = trechoAnterior(periodo, agora);
+  // sem o dado desde o início do trecho, a comparação seria com um período incompleto: não há comparação
+  const primeiro = primeiroDado(db);
+  const semComparacao =
+    primeiro === null
+      ? "ainda não há dados"
+      : primeiro.getTime() > trecho.from.getTime()
+        ? `os dados começam em ${formatDateTime(primeiro).slice(0, 10)}`
+        : null;
+  const comparar = semComparacao === null;
+  const resumo = resumoDoPeriodo(db, atual);
+  const antes = comparar ? resumoDoPeriodo(db, trecho) : null;
+  const folhas = primeiraTentativa(db);
+  return {
+    periodo: { chave: periodo, de: atual.from.toISOString(), ate: atual.to.toISOString(), rotulo: atual.label },
+    anterior: comparar ? { de: trecho.from.toISOString(), ate: trecho.to.toISOString(), rotulo: trecho.rotulo } : null,
+    semComparacao,
+    custo: {
+      nanoUsd: resumo.metric.nanoUsd,
+      antes: antes?.metric.nanoUsd ?? null,
+      semPreco: resumo.metric.missing,
+      modelosSemPreco: resumo.modelosSemPreco,
+    },
+    execucoes: { total: resumo.metric.agents, antes: antes?.metric.agents ?? null },
+    tempo: { ms: resumo.metric.durationMs, antes: antes?.metric.durationMs ?? null },
+    aceite: { ...contaDe(folhas, atual), antes: antes ? contaDe(folhas, trecho) : null },
+    leitura: leitura(db),
+  };
+}

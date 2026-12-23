@@ -168,8 +168,9 @@ test("GI-7: a atualização ao vivo não recomeça a volta, e quem termina para"
       const a = document.getAnimations().find((x) => ((x.effect as KeyframeEffect).target as HTMLElement).closest(".react-flow__node")!.querySelector<HTMLElement>(".grafo-no")!.dataset.externalId === "x5000");
       return a?.startTime ?? null;
     });
+  // a animação recém-criada já conta como "running", mas a hora de início só existe um quadro depois
+  await expect.poll(inicio).not.toBeNull();
   const antes = await inicio();
-  expect(antes).not.toBeNull();
   const avisa = () => page.evaluate((id) => (window as any).__fontes.at(-1).dispatchEvent(Object.assign(new Event("change"), { data: JSON.stringify({ ts: `t${Math.random()}`, runIds: [id] }) })), app.runId("tree-main"));
   custo = 7_000_000_000;
   await avisa();
