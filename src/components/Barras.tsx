@@ -1,0 +1,101 @@
+import type { ReactNode } from "react";
+import type { Metric } from "@/server/metrics";
+import { largura, maiores } from "@/lib/barras";
+import { fatia } from "@/lib/dias";
+import { dolar } from "./format";
+import { Num, type Source } from "./Provenance";
+import "./barras.css";
+
+type Linha = { key: string; metric: Metric };
+type Props = {
+  id: string;
+  titulo: string;
+  /** "modelos" ou "projetos": só vai no título da soma de "Outros" */
+  plural: string;
+  linhas: Linha[];
+  /** custo do período inteiro, a base da fatia de cada linha */
+  total: number | null;
+  /** o nome que a pessoa lê (o técnico vai no title) */
+  nome: (k: string) => string;
+  source: (k: string) => Source;
+  /** a tabela inteira, recolhida embaixo das barras */
+  children: ReactNode;
+};
+
+/** Uma barra: nome à esquerda; valor e fatia à direita; a trilha embaixo, com a barra proporcional à maior. A trilha é `aria-hidden`: o valor já está escrito. */
+function Item({ nome, title, classe, nano, missing, maior, total, valor }: { nome: string; title?: string; classe?: string; nano: number | null; missing: number; maior: number; total: number | null; valor: ReactNode }) {
+  const parte = nano === null || total === null ? null : fatia(nano, total);
+  return (
+    <li data-barra className={classe}>
+      <div className="barras-topo">
+        <span className="barras-nome" title={title}>{nome}</span>{" "}
+        <span className="barras-valor">
+          {nano !== null && missing > 0 && (
+            <>
+              <span className="muted" title={`falta o custo de ${missing === 1 ? "1 chamada" : `${missing} chamadas`}`}>parcial</span>{" "}
+            </>
+          )}
+          {nano === null ? <span>custo não calculado</span> : valor}
+          {parte && (
+            <span className="muted">
+              {" · "}
+              <span data-testid="finops-fatia">{parte}</span>
+            </span>
+          )}
+        </span>
+      </div>
+      <div className="barras-trilha" data-trilha aria-hidden="true">
+        <span className="barras-barra" style={{ width: `${largura(nano, maior)}%` }} />
+      </div>
+    </li>
+  );
+}
+
+/** Um card de barras: as 5 maiores por custo, "Outros" com a soma do resto (a partir de 7 linhas) e, recolhida, a tabela. Sem linhas, diz isso. */
+export function Barras({ id, titulo, plural, linhas, total, nome, source, children }: Props) {
+  const { itens, outros } = maiores(linhas);
+  // a escala é a maior entre as barras e "Outros", para que nenhuma passe da trilha
+  const maior = Math.max(0, ...itens.map((l) => l.metric.nanoUsd ?? 0), outros?.nanoUsd ?? 0);
+  return (
+    <section className="card" data-testid={id}>
+      <h2>{titulo}</h2>
+      {linhas.length === 0 ? (
+        <p className="muted">Nenhuma execução neste período.</p>
+      ) : (
+        <>
+          <ul className="barras">
+            {itens.map((l) => (
+              <Item
+                key={l.key}
+                nome={nome(l.key)}
+                title={l.key || undefined}
+                nano={l.metric.nanoUsd}
+                missing={l.metric.missing}
+                maior={maior}
+                total={total}
+                valor={l.metric.nanoUsd === null ? null : <Num text={`≈ ${dolar(l.metric.nanoUsd / 1e9)}`} src={{ ...source(l.key), field: "usd" }} field="usd" />}
+              />
+            ))}
+            {outros && (
+              <Item
+                key="outros"
+                classe="barras-outros"
+                nome={`Outros (${outros.n})`}
+                title={`soma de ${outros.n} ${plural}; veja cada um em Ver todos`}
+                nano={outros.nanoUsd}
+                missing={outros.missing}
+                maior={maior}
+                total={total}
+                valor={outros.nanoUsd === null ? null : <span>≈ {dolar(outros.nanoUsd / 1e9)}</span>}
+              />
+            )}
+          </ul>
+          <details className="barras-mais">
+            <summary>{outros ? `Ver todos (${linhas.length})` : "Ver como tabela"}</summary>
+            {children}
+          </details>
+        </>
+      )}
+    </section>
+  );
+}

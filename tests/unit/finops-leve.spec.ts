@@ -88,6 +88,8 @@ test("FLE-4: as 30 primeiras mais o `more` são iguais, campo a campo, ao cálcu
 
 test("FLE-5: os números do cálculo inteiro não mudam (hash de cada bloco, medido na base)", () => {
   const r = completo();
+  // a ordem de byAgent é do FLE-7; aqui vale o conteúdo, na ordem em que o hash foi medido
+  r.byAgent.sort((a: any, b: any) => a.key.localeCompare(b.key));
   const h = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, hash(v)]));
   expect(h).toEqual({
     range: "a12bc96d5b80", projects: "84631a472586", total: "c3f010a1a8e1", buckets: "2a62034ee321", byModel: "8367ea77b6f2",
@@ -97,4 +99,12 @@ test("FLE-5: os números do cálculo inteiro não mudam (hash de cada bloco, med
 
 test("FLE-6: `more` desconhecido é pedido inválido", async () => {
   expect((await get("&more=tudo")).status).toBe(400);
+});
+
+test("FLE-7: os agentes vêm do maior custo para o menor, sem custo no fim e empate pela chave: as 30 primeiras são as mais caras", async () => {
+  const { body } = await get();
+  const todo = completo().byAgent;
+  const ordem = [...todo].sort((a: any, b: any) => (b.metric.nanoUsd ?? -1) - (a.metric.nanoUsd ?? -1) || a.key.localeCompare(b.key)).map((a: any) => a.key);
+  expect(todo.map((a: any) => a.key)).toEqual(ordem);
+  expect(body.byAgent.map((a: any) => a.key)).toEqual(ordem.slice(0, 30));
 });
