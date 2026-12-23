@@ -46,9 +46,10 @@ tests:
     - tests/e2e/traces-cabe.spec.ts
     - tests/e2e/traces-tabela.spec.ts
     - tests/e2e/trace-primeira-tela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Bruna
+signed_off_at: 2026-12-23T09:48:35Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:38cfab5407025438c75f6724ae6c26e515e21e38e4947e159e1b8c0f1a7230e7
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
