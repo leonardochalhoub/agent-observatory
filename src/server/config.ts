@@ -9,6 +9,8 @@ export interface Config {
   codex_state: string | null;
   factory_repos: string[];
   orca_bin: string | null;
+  /** Pasta de dados do Orca, onde ficam os arquivos que avisam mudança de tarefa; null desliga o aviso. */
+  orca_dados: string | null;
   default_project_filter: string[];
   timezone: "America/Sao_Paulo";
   max_body_bytes: number;
@@ -51,6 +53,7 @@ export function loadConfig(path: string = process.env.OBS_CONFIG || "config/obse
     codex_state: optional("codex_state", null),
     factory_repos: list("factory_repos", ["~/caixa-forte-app"]).map(dir),
     orca_bin: optional("orca_bin", "orca"),
+    orca_dados: optional("orca_dados", "~/.orca"),
     default_project_filter: list("default_project_filter", ["*caixa*"]),
     timezone: "America/Sao_Paulo",
     max_body_bytes: int("max_body_bytes", o.max_body_bytes ?? 32768, Number.MAX_SAFE_INTEGER),
