@@ -22,7 +22,7 @@ test("MN-1: a 390 e a 360 a barra não rola e todos os itens e o Tema ficam dent
       const alvos = [...h.querySelectorAll("nav a, button")].map((e) => { const r = e.getBoundingClientRect(); return { nome: e.textContent || e.getAttribute("aria-label"), esq: r.left, dir: r.right, larg: r.width }; });
       return { scroll: h.scrollWidth, client: h.clientWidth, janela: window.innerWidth, alvos };
     });
-    expect(m.alvos.map((a) => a.nome), `${w}: itens da barra`).toEqual(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "PT", "Modo escuro"]);
+    expect(m.alvos.map((a) => a.nome), `${w}: itens da barra`).toEqual(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "PT-BR", "Modo escuro"]);
     expect(m.scroll, `${w}: scrollWidth da barra ${m.scroll} > clientWidth ${m.client}`).toBeLessThanOrEqual(m.client);
     for (const a of m.alvos) {
       expect(a.larg, `${w}: ${a.nome} visível`).toBeGreaterThan(0);
@@ -37,7 +37,16 @@ test("MN-2: a 390 e a 360 todo alvo da barra tem 44 px ou mais de altura", async
   const app = await start();
   for (const w of LARGURAS) {
     const page = await abrir(browser, app, w);
-    const alturas = await page.evaluate(() => [...document.querySelectorAll("header.top nav a, header.top button")].map((e) => [e.textContent, e.getBoundingClientRect().height]));
+    // a altura que recebe o clique, e não a da caixa: o botão de idioma tem 32 px à vista e 44 de alvo (F28, IS-4)
+    const alturas = await page.evaluate(() => [...document.querySelectorAll("header.top nav a, header.top button")].map((e) => {
+      const r = e.getBoundingClientRect();
+      const meio = r.top + r.height / 2;
+      const dela = (y: number) => document.elementFromPoint(r.left + r.width / 2, y)?.closest("a, button") === e;
+      let [cima, baixo] = [meio, meio];
+      while (dela(cima - 1)) cima--;
+      while (dela(baixo + 1)) baixo++;
+      return [e.textContent || e.getAttribute("aria-label"), baixo - cima + 1];
+    }));
     for (const [nome, h] of alturas) expect(h as number, `${w}: altura de ${nome}`).toBeGreaterThanOrEqual(44);
   }
 });

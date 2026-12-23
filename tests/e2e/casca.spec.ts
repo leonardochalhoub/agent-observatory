@@ -102,7 +102,8 @@ test("C7: foco por teclado com anel de 2 px na cor strong e offset de 2 px, nas 
     for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
       expect(await page.evaluate(() => document.activeElement?.textContent || document.activeElement?.getAttribute("aria-label")), `${scheme} ${nome}`).toBe(nome);
-      const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });
+      // o interruptor de tema desenha o anel no trilho, que é a forma que se vê (F28, SB-3)
+      const o = await page.evaluate(() => { const e = document.activeElement!; const s = getComputedStyle(e.querySelector(".tema-trilho") ?? e); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });
       expect(o, `${scheme} ${nome}`).toEqual(["2px", "solid", TEMAS[scheme].strong, "2px"]);
     }
   }

@@ -45,11 +45,14 @@ header.top nav a[aria-current="page"] { border-bottom-color: var(--color-strong)
 header.top button { margin-left: auto; height: 32px; }
 /* o nome do site leva ao Dashboard: mesma letra e cor do texto, 32 px de altura */
 header.top .marca { display: inline-flex; align-items: center; height: 32px; color: inherit; text-decoration: none; }
-/* F28: o seletor de idioma é quem vai para a direita (idioma.css); o tema fica colado nele. Até 1200 px a barra tem 12 px entre os itens e 6 px de cada lado nas abas (a 1200, com números grandes, a conta passa de 1200 px); a regra de 600 px vem depois e vence */
+/* F28: o seletor de idioma é quem vai para a direita (idioma.css); o tema fica colado nele. Até 1320 px as abas têm 8 px de cada lado, e até 1200 px, 5 px, com 12 px entre os itens (com números grandes, a conta passa da janela); a regra de 600 px vem depois e vence */
 header.top button.tema { margin-left: 0; }
+@media (max-width: 1320px) {
+  header.top nav a { padding: 0 8px; }
+}
 @media (max-width: 1200px) {
   header.top { gap: 12px; }
-  header.top nav a { padding: 0 6px; }
+  header.top nav a { padding: 0 5px; }
 }
 @media (max-width: 600px) {
   header.top { flex-wrap: wrap; height: auto; padding: 4px 16px; gap: 0 16px; overflow-x: visible; }

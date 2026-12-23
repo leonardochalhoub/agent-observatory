@@ -4,7 +4,6 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./app";
 import { abrirEm, emPortugues, LANG, type Idioma } from "./idiomas";
-import { razao } from "./telas";
 
 const NOMES = { pt: "Português (Brasil)", es: "Español (España)", en: "English (United States)" } as const;
 const ABAS = {
@@ -46,7 +45,7 @@ const comCaminho = async (browser: Browser, app: any, rota: string, i: Idioma, [
   return page;
 };
 
-test("IS-1: a 1248 os três idiomas estão à vista, com bandeira desenhada e sigla, entre as abas e o tema", async ({ browser, start }) => {
+test("IS-1: a 1248 os três idiomas estão à vista, com bandeira desenhada, idioma e país, entre as abas e o tema", async ({ browser, start }) => {
   const app = await start();
   for (const colorScheme of ["light", "dark"] as const) {
     const page = await (await browser.newContext({ colorScheme, viewport: { width: 1248, height: 790 } })).newPage();
@@ -61,21 +60,17 @@ test("IS-1: a 1248 os três idiomas estão à vista, com bandeira desenhada e si
       const r = g.getBoundingClientRect();
       return {
         siglas: [...g.querySelectorAll("label")].map((l) => (l as HTMLElement).innerText.trim()),
-        alvos: [...g.querySelectorAll("label")].map(caixa),
-        segmentos: [...g.querySelectorAll("input")].map((e) => e.getBoundingClientRect().height),
-        bandeiras: [...g.querySelectorAll("svg")].map((e) => [...caixa(e), e.getAttribute("aria-hidden"), e.querySelectorAll("path, circle").length > 1]),
+        // 44 px de altura para o clique, mesmo com o desenho menor
+        alvos: [...g.querySelectorAll("label")].map((l) => { const c = l.getBoundingClientRect(); return [-21, 21].every((d) => document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2 + d)?.closest("label") === l); }),
+        bandeiras: [...g.querySelectorAll("svg.bandeira")].map((e) => [...caixa(e), e.getAttribute("aria-hidden"), e.querySelectorAll("path, circle").length > 1]),
         lugar: [r.left > nav.right, r.right < tema.left],
-        barra: getComputedStyle(document.querySelector("header.top")!).backgroundColor,
-        bordas: [...g.querySelectorAll("input")].map((e) => getComputedStyle(e).borderTopColor),
         emoji: /[\u{1F1E6}-\u{1F1FF}]/u.test(document.body.innerHTML),
       };
     });
-    expect(m.siglas, colorScheme).toEqual(["PT", "ES", "EN"]);
-    expect(m.alvos, `${colorScheme}: alvo de 56 x 44`).toEqual([[56, 44], [56, 44], [56, 44]]);
-    expect(m.segmentos, `${colorScheme}: desenho de 32 px`).toEqual([32, 32, 32]);
-    expect(m.bandeiras, `${colorScheme}: bandeiras de 20 x 14, fora do leitor de tela`).toEqual([[20, 14, "true", true], [20, 14, "true", true], [20, 14, "true", true]]);
+    expect(m.siglas, colorScheme).toEqual(["PT-BR", "ES-ES", "EN-US"]);
+    expect(m.alvos, `${colorScheme}: alvo de 44 px de altura`).toEqual([true, true, true]);
+    expect(m.bandeiras, `${colorScheme}: bandeiras redondas de 18 px, fora do leitor de tela`).toEqual([[18, 18, "true", true], [18, 18, "true", true], [18, 18, "true", true]]);
     expect(m.lugar, `${colorScheme}: depois das abas e antes do tema`).toEqual([true, true]);
-    for (const b of m.bordas) expect(razao(b, m.barra), `${colorScheme}: contorno`).toBeGreaterThanOrEqual(3);
     expect(m.emoji, "emoji de bandeira não aparece no Windows").toBe(false);
     await page.context().close();
   }
@@ -136,8 +131,8 @@ test("IS-4: abaixo de 1200 px um botão com a bandeira de agora abre a lista com
     const page = await (await browser.newContext({ colorScheme: "light", viewport: { width, height } })).newPage();
     await page.goto(app.url("/ingestao"));
     await expect(botao(page), r).toBeVisible();
-    await expect(botao(page), r).toHaveText("PT");
-    await expect(botao(page), r).toHaveAccessibleName(`PT, idioma: ${NOMES.pt}`); // a sigla à vista faz parte do nome falado
+    await expect(botao(page), r).toHaveText("PT-BR");
+    await expect(botao(page), r).toHaveAccessibleName(`PT-BR, idioma: ${NOMES.pt}`); // a sigla à vista faz parte do nome falado
     await expect(radio(page, "en"), `${r}: a lista começa fechada`).toBeHidden();
     // o alvo tem 44 px de altura, mesmo quando o desenho é menor
     const b = (await botao(page).boundingBox())!;
@@ -161,7 +156,7 @@ test("IS-4: abaixo de 1200 px um botão com a bandeira de agora abre a lista com
     await botao(page).click();
     await radio(page, "en").click();
     await expect(lista, `${r}: escolher com o mouse fecha`).toBeHidden();
-    await expect(botao(page), r).toHaveText("EN");
+    await expect(botao(page), r).toHaveText("EN-US");
     await barraEm(page, "en", r);
     // pelo teclado a lista fica aberta enquanto as setas trocam
     await botao(page).focus();
