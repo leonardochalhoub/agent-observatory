@@ -42,9 +42,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/registro-completo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: dono:item-141
+signed_off_at: 2026-12-23T03:01:21Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:167d8957f61a8c360523cf9d0b25ec215d64a194c708ca46388c7e5ba3621537
 ---
 Papel: worker Bia | especialista-dados-ts; leia a definição dela e atue como tal.
 
