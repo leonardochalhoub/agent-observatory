@@ -1,16 +1,26 @@
 "use client";
 import "./caminho.css";
-import { createContext, useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useBusca, useLiveCalmo } from "./data";
 import type { Caminho as CaminhoDoServidor, Passo as PassoDoServidor } from "@/server/recorte";
 
 /** A resposta de `/api/caminho`. Alvo que o banco não conhece vem com `passos` vazio e `abas` nulo. */
 type Resposta = { passos: PassoDoServidor[]; abas: CaminhoDoServidor["abas"] | null };
-type Valor = { alvo: string | null; lista: string | null; caminho: Resposta | null; falhou: boolean };
+/** O span aberto num trace; só vale quando o alvo é o trace dele. */
+type SpanDoTrace = { trace: string; nome: string };
+type Valor = {
+  alvo: string | null;
+  lista: string | null;
+  caminho: Resposta | null;
+  falhou: boolean;
+  span: SpanDoTrace | null;
+  /** O `set` do estado do span: identidade estável, para o efeito de quem chama não entrar em laço. */
+  mostraSpan: Dispatch<SetStateAction<SpanDoTrace | null>>;
+};
 
-const Contexto = createContext<Valor>({ alvo: null, lista: null, caminho: null, falhou: false });
-/** O alvo, o nome da lista (se a página é uma) e a resposta de `/api/caminho`, buscada uma vez para a faixa e as abas. */
+const Contexto = createContext<Valor>({ alvo: null, lista: null, caminho: null, falhou: false, span: null, mostraSpan: () => {} });
+/** O alvo, o nome da lista (se a página é uma), a resposta de `/api/caminho` (buscada uma vez para a faixa e as abas) e o span aberto. */
 export const useCaminho = (): Valor => useContext(Contexto);
 
 // ---------- o alvo a partir do endereço ----------
@@ -66,8 +76,14 @@ export function CaminhoProvider({ children }: { children: ReactNode }) {
   const params = useSearchParams();
   const { alvo, lista } = alvoDoEndereco(rota, params);
   const [versao, setVersao] = useState(0);
+  const [span, setSpan] = useState<SpanDoTrace | null>(null);
   const { data, falhou } = useBusca<Resposta>(alvo === null ? null : `/api/caminho?${alvo}`, versao);
-  const valor = useMemo<Valor>(() => ({ alvo, lista, caminho: data, falhou }), [alvo, lista, data, falhou]);
+  // o span só vale no trace dele: em outra página, ele não entra no caminho
+  const spanDeAgora = span !== null && alvo === `trace=${span.trace}` ? span : null;
+  const valor = useMemo<Valor>(
+    () => ({ alvo, lista, caminho: data, falhou, span: spanDeAgora, mostraSpan: setSpan }),
+    [alvo, lista, data, falhou, spanDeAgora],
+  );
   return (
     <Contexto.Provider value={valor}>
       {alvo !== null && <Ritmo aoMudar={setVersao} />}
@@ -83,15 +99,19 @@ const PALAVRA: Record<PassoDoServidor["tipo"], string | null> = { factory: null,
 /** Um passo na faixa: a palavra do tipo (se houver), o nome, o link (ou nenhum) e se é onde a pessoa está. */
 type Item = { palavra: string | null; nome: string; href: string | null; atual: boolean };
 
-/** Os passos do servidor, e na lista o próprio nome da aba como o último (o atual). Sem link, sem palavra. */
-function itensDe(passos: PassoDoServidor[], lista: string | null): Item[] {
+/**
+ * Os passos do servidor, e na lista o próprio nome da aba como o último (o atual). No trace com span, o último é o span (o atual)
+ * e o passo do trace vira link. Sem link, sem palavra.
+ */
+function itensDe(passos: PassoDoServidor[], lista: string | null, span: SpanDoTrace | null): Item[] {
   const itens: Item[] = passos.map((p, i) => ({
     palavra: p.href === null ? null : PALAVRA[p.tipo],
     nome: p.nome,
     href: p.href,
-    atual: lista === null && i === passos.length - 1,
+    atual: lista === null && span === null && i === passos.length - 1,
   }));
   if (lista !== null) itens.push({ palavra: null, nome: lista, href: null, atual: true });
+  if (span !== null) itens.push({ palavra: "Span", nome: span.nome, href: null, atual: true });
   return itens;
 }
 
@@ -109,7 +129,7 @@ function PassoDeCima({ item }: { item: Item }) {
 
 /** A faixa: cada passo, e o último é onde a pessoa está. Até 600 px é uma linha com o passo de cima e o botão "Caminho", que abre a lista. */
 export function Caminho() {
-  const { alvo, lista, caminho, falhou } = useCaminho();
+  const { alvo, lista, caminho, falhou, span } = useCaminho();
   const id = useId();
   const [aberto, setAberto] = useState(false);
   if (alvo === null || falhou) return null;
@@ -117,7 +137,7 @@ export function Caminho() {
   if (caminho === null) return <div className="caminho" aria-hidden="true" />;
   // alvo que o banco não conhece: sem faixa
   if (caminho.passos.length === 0) return null;
-  const itens = itensDe(caminho.passos, lista);
+  const itens = itensDe(caminho.passos, lista, span);
   const acima = itens.length > 1 ? itens[itens.length - 2] : undefined;
   return (
     <nav aria-label="Caminho" className="caminho" data-testid="caminho" data-aberto={aberto ? "true" : undefined}>
