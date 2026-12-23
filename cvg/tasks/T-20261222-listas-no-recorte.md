@@ -45,9 +45,10 @@ tests:
   paths:
     - tests/e2e/listas-no-recorte.spec.ts
     - tests/e2e/filtro-tarefa.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Rosa
+signed_off_at: 2026-12-23T07:08:29Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:348fa373fcb7da776354af69b65dabe082182a85184342d8463ede5f61842fb2
 ---
 Papel: worker Isa | especialista-telas; leia a definição dela e atue como tal.
 
