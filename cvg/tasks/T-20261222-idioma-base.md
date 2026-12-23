@@ -57,9 +57,10 @@ tests:
     - tests/e2e/idioma-seletor.spec.ts
     - tests/e2e/casca.spec.ts
     - tests/e2e/menu-390.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Paula
+signed_off_at: 2026-12-23T11:54:11Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4cbb78db3014e26695974b4b1ee495fb35da1839e65d1e2a0bab37d6af7b167d
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
