@@ -51,9 +51,10 @@ tests:
     - tests/e2e/dashboard-cena.ts
     - tests/e2e/casca.spec.ts
     - tests/e2e/menu-390.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olga
+signed_off_at: 2026-12-23T05:16:10Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:46535dca7fa206f7597050ee4674ed16077de86011aae7f7b6f683341de3ae8b
 ---
 Papel: worker Rui | especialista-telas; leia a definição dela e atue como tal.
 
