@@ -8,6 +8,8 @@ import { Estado } from "./Estado";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Quadro as QuadroVivo } from "./Quadro";
 import { Num } from "./Provenance";
+import { useIdioma } from "./Idioma";
+import { datas, t, traduz } from "@/lib/idioma";
 import "./dashboard.css";
 
 type Painel = ReturnType<typeof dashboard>;
@@ -26,9 +28,9 @@ const fonteDe = (p: Painel, field: string) => ({
 
 /** "falta o preço" com o modelo, quando o servidor sabe qual é. */
 function faltaPreco(modelos: string[]): string {
-  if (modelos.length === 0) return "falta o preço";
+  if (modelos.length === 0) return t("falta o preço");
   const nomes = modelos.map((m) => modeloCurto(m) ?? m).join(", ");
-  return `falta o preço ${modelos.length > 1 ? "dos modelos" : "do"} ${nomes}`;
+  return modelos.length > 1 ? t("falta o preço dos modelos {nomes}", { nomes }) : t("falta o preço do {nomes}", { nomes });
 }
 
 type Aviso = { id: string; texto: string; href: string };
@@ -37,10 +39,10 @@ type Aviso = { id: string; texto: string; href: string };
 function atencaoDe(p: Painel): Aviso[] {
   const avisos: Aviso[] = [];
   const { orcaForaDesde, arquivosComErro } = p.leitura;
-  if (orcaForaDesde) avisos.push({ id: "orca", texto: `O painel não consegue ler o Orca desde ${dataCurta(orcaForaDesde)}`, href: "/ingestao" });
-  if (arquivosComErro > 0) avisos.push({ id: "arquivos", texto: arquivosComErro === 1 ? "1 arquivo não foi lido" : `${int(arquivosComErro)} arquivos não foram lidos`, href: "/ingestao" });
+  if (orcaForaDesde) avisos.push({ id: "orca", texto: t("O painel não consegue ler o Orca desde {quando}", { quando: dataCurta(orcaForaDesde) }), href: "/ingestao" });
+  if (arquivosComErro > 0) avisos.push({ id: "arquivos", texto: arquivosComErro === 1 ? t("1 arquivo não foi lido") : t("{n} arquivos não foram lidos", { n: int(arquivosComErro) }), href: "/ingestao" });
   const sem = p.custo.semPreco;
-  if (sem > 0) avisos.push({ id: "preco", texto: `${int(sem)} ${sem === 1 ? "chamada" : "chamadas"} com custo não calculado: ${faltaPreco(p.custo.modelosSemPreco)}`, href: "/finops" });
+  if (sem > 0) avisos.push({ id: "preco", texto: t(sem === 1 ? "{n} chamada com custo não calculado: {falta}" : "{n} chamadas com custo não calculado: {falta}", { n: int(sem), falta: faltaPreco(p.custo.modelosSemPreco) }), href: "/finops" });
   return avisos;
 }
 
@@ -74,9 +76,9 @@ function Cartao({ id, nome, periodo, numero, linha, title }: { id: string; nome:
 
 /** Os cinco números do período. Sem `p` (ainda carregando), a mesma grade com a barra no lugar de cada número. */
 function Indicadores({ p, periodo, q, quadroFalhou }: { p: Painel | null; periodo: Periodo; q: Quadro | null; quadroFalhou: boolean }) {
-  const nomePeriodo = PERIODOS.find(([chave]) => chave === periodo)?.[2] ?? "";
+  const nomePeriodo = t(PERIODOS.find(([chave]) => chave === periodo)![2]);
   // a variação só sai com o período anterior: sem ele, a linha fica vazia e o cartão não muda de altura
-  const comparar = (agora: number | null, antes: number | null) => (p?.anterior && agora !== null ? (variacao(agora, antes, p.anterior.rotulo) ?? "") : "");
+  const comparar = (agora: number | null, antes: number | null) => (p?.anterior && agora !== null ? (variacao(agora, antes, traduz(datas(p.anterior.rotulo))) ?? "") : "");
 
   const nano = p ? (p.custo.nanoUsd ?? (p.execucoes.total === 0 ? 0 : null)) : null;
   const ms = p ? (p.tempo.ms ?? (p.execucoes.total === 0 ? 0 : null)) : null;
@@ -87,37 +89,37 @@ function Indicadores({ p, periodo, q, quadroFalhou }: { p: Painel | null; period
     <section data-testid="indicadores" className="indicadores" aria-busy={p === null}>
       <Cartao
         id="custo"
-        nome="Equivalente em API"
+        nome={t("Equivalente em API")}
         periodo={nomePeriodo}
-        numero={p === null ? null : nano === null ? "não calculado" : <Num text={usd(nano)} src={fonteDe(p, "usd")} />}
+        numero={p === null ? null : nano === null ? t("não calculado") : <Num text={usd(nano)} src={fonteDe(p, "usd")} />}
         linha={p === null ? "" : nano === null ? (p.execucoes.total > 0 ? faltaPreco(p.custo.modelosSemPreco) : "") : comparar(nano, p.custo.antes ?? 0)}
       />
       <Cartao
         id="tarefas"
-        nome="Tarefas concluídas"
+        nome={t("Tarefas concluídas")}
         periodo={nomePeriodo}
-        numero={concluidas !== null ? int(concluidas) : quadroFalhou ? NO_DATA : null}
+        numero={concluidas !== null ? int(concluidas) : quadroFalhou ? t(NO_DATA) : null}
         linha={concluidas === null ? "" : comparar(concluidas, q?.concluidasAntes ?? null)}
       />
       <Cartao
         id="execucoes"
-        nome="Agentes"
+        nome={t("Agentes")}
         periodo={nomePeriodo}
-        title="Quantos agentes trabalharam: cada sessão conta uma vez"
+        title={t("Quantos agentes trabalharam: cada sessão conta uma vez")}
         numero={p === null ? null : <Num text={int(p.execucoes.total)} src={fonteDe(p, "agents")} />}
         linha={p === null ? "" : comparar(p.execucoes.total, p.execucoes.antes)}
       />
       <Cartao
         id="tempo"
-        nome="Tempo dos agentes"
+        nome={t("Tempo dos agentes")}
         periodo={nomePeriodo}
-        title="Soma do tempo de cada agente; os que rodaram juntos contam cada um"
-        numero={p === null ? null : ms === null ? NO_DATA : <Num text={curto(ms)} src={fonteDe(p, "duracao")} />}
+        title={t("Soma do tempo de cada agente; os que rodaram juntos contam cada um")}
+        numero={p === null ? null : ms === null ? t(NO_DATA) : <Num text={curto(ms)} src={fonteDe(p, "duracao")} />}
         linha={p === null || ms === null ? "" : comparar(ms, p.tempo.antes ?? 0)}
       />
       <Cartao
         id="aceite"
-        nome="Aceitas na 1ª tentativa"
+        nome={t("Aceitas na 1ª tentativa")}
         periodo={nomePeriodo}
         numero={p === null ? null : pct === null ? "–" : `${pct}%`}
         linha={p === null ? "" : linhaDoAceite(p.aceite, p.aceite.antes)}
@@ -128,6 +130,7 @@ function Indicadores({ p, periodo, q, quadroFalhou }: { p: Painel | null; period
 
 /** A página que abre: período, linha de atenção e os cinco indicadores. Cada pedido tem o seu aviso ao vivo e a sua falha. */
 export function Dashboard({ inicial }: { inicial: Periodo }) {
+  useIdioma();
   const [periodo, setPeriodo] = useState<Periodo>(inicial);
   // ao vivo: o painel no máximo a cada 15 s e o quadro a cada 2 s; o último aviso nunca se perde
   const avisoPainel = useLiveCalmo(15_000);
@@ -148,7 +151,11 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
   };
 
   const texto = p
-    ? [p.periodo.rotulo, p.leitura.em ? `dados de ${dataCurta(p.leitura.em)}` : null, p.semComparacao ? `sem comparação: ${p.semComparacao}` : null]
+    ? [
+        datas(p.periodo.rotulo),
+        p.leitura.em ? t("dados de {quando}", { quando: dataCurta(p.leitura.em) }) : null,
+        p.semComparacao ? t("sem comparação: {motivo}", { motivo: datas(traduz(p.semComparacao)) }) : null,
+      ]
         .filter(Boolean)
         .join(" · ")
     : "";
@@ -157,14 +164,14 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
   return (
     <div className="dashboard">
       <div className="dashboard-cab">
-        <h1>Dashboard</h1>
+        <h1>{t("Dashboard")}</h1>
         <p className="dashboard-periodo-texto" data-testid="dashboard-periodo">
           {texto}
         </p>
-        <div role="group" aria-label="Período" className="dashboard-periodos">
+        <div role="group" aria-label={t("Período")} className="dashboard-periodos">
           {PERIODOS.map(([chave, rotulo]) => (
             <button key={chave} type="button" data-testid={`periodo-${chave}`} aria-pressed={periodo === chave} onClick={() => escolhe(chave)}>
-              {rotulo}
+              {t(rotulo)}
             </button>
           ))}
         </div>
@@ -182,7 +189,7 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
         </ul>
       )}
       {p === null && painel.falhou ? (
-        <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: painel.tentar }} />
+        <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: painel.tentar }} />
       ) : (
         <Indicadores p={p} periodo={periodo} q={quadroBusca.data} quadroFalhou={quadroBusca.falhou} />
       )}

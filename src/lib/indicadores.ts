@@ -1,5 +1,6 @@
 // Os textos dos indicadores da página principal (e dos cartões da folha seguinte). Puro: serve no servidor e na tela.
 import type { Periodo } from "../server/dashboard";
+import { localAtual, t, type Chave } from "./idioma";
 
 export type { Periodo };
 
@@ -8,10 +9,10 @@ export interface Contagem {
   total: number;
 }
 
-const pt = (n: number) => n.toLocaleString("pt-BR");
+const num = (n: number) => n.toLocaleString(localAtual());
 
-/** Os períodos da página, com o nome do botão e o nome curto que vai no título do cartão. */
-export const PERIODOS: readonly [Periodo, string, string][] = [
+/** Os períodos da página, com o nome do botão e o nome curto que vai no título do cartão. São chaves da tabela de idiomas. */
+export const PERIODOS: readonly [Periodo, Chave, Chave][] = [
   ["dia", "Hoje", "hoje"],
   ["semana", "Semana", "semana"],
   ["mes", "Mês", "mês"],
@@ -26,11 +27,11 @@ export function lePeriodo(valor: unknown): Periodo {
 /** Quanto mudou, em porcentagem inteira, com o que se compara. Sem base não inventa; antes 0 com agora > 0 diz "antes: 0". */
 export function variacao(agora: number | null, antes: number | null, rotulo?: string): string | null {
   if (agora === null || antes === null || rotulo === undefined) return null;
-  if (antes === 0 && agora === 0) return `0% sobre ${rotulo}`;
-  if (antes === 0) return "antes: 0";
+  if (antes === 0 && agora === 0) return t("{pct}% sobre {rotulo}", { pct: 0, rotulo });
+  if (antes === 0) return t("antes: 0");
   const pct = Math.round(((agora - antes) / Math.abs(antes)) * 100);
   const seta = pct > 0 ? "▲ " : pct < 0 ? "▼ " : "";
-  return `${seta}${pt(Math.abs(pct))}% sobre ${rotulo}`;
+  return `${seta}${t("{pct}% sobre {rotulo}", { pct: num(Math.abs(pct)), rotulo })}`;
 }
 
 /** Porcentagem inteira de aceitas; sem etapa, nenhuma (não é zero). */
@@ -40,13 +41,15 @@ export function porcento(c: Contagem): number | null {
 
 /** "151 de 187 etapas · ▲ 32 pontos": a diferença sai das duas porcentagens que a tela mostra. */
 export function linhaDoAceite(agora: Contagem, antes: Contagem | null): string {
-  if (agora.total === 0) return "nenhuma etapa no período";
-  const etapas = `${pt(agora.aceitas)} de ${pt(agora.total)} ${agora.total === 1 ? "etapa" : "etapas"}`;
+  if (agora.total === 0) return t("nenhuma etapa no período");
+  const valores = { n: num(agora.aceitas), total: num(agora.total) };
+  const etapas = agora.total === 1 ? t("{n} de {total} etapa", valores) : t("{n} de {total} etapas", valores);
   const pa = antes === null ? null : porcento(antes);
   if (pa === null) return etapas;
   const d = porcento(agora)! - pa;
-  if (d === 0) return `${etapas} · 0 pontos`;
-  return `${etapas} · ${d > 0 ? "▲" : "▼"} ${pt(Math.abs(d))} ${Math.abs(d) === 1 ? "ponto" : "pontos"}`;
+  if (d === 0) return `${etapas} · ${t("{n} pontos", { n: 0 })}`;
+  const pontos = Math.abs(d) === 1 ? t("{n} ponto", { n: 1 }) : t("{n} pontos", { n: num(Math.abs(d)) });
+  return `${etapas} · ${d > 0 ? "▲" : "▼"} ${pontos}`;
 }
 
 /** Duração curta: "45 s", "12 min", "1 h 5 min", "401 h". Arredonda antes de escolher a unidade: 59,6 s não vira "60 s". */
@@ -57,17 +60,17 @@ export function curto(ms: number): string {
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);
   const resto = min % 60;
-  return resto === 0 ? `${pt(h)} h` : `${pt(h)} h ${resto} min`;
+  return resto === 0 ? `${num(h)} h` : `${num(h)} h ${resto} min`;
 }
 
 /** Há quanto tempo: "agora", "há 5 min", "há 2 h", "há 3 dias". Relógio adiantado conta como agora. */
 export function ha(iso: string, agora: number): string {
   const d = agora - Date.parse(iso);
-  if (d < 60_000) return "agora";
+  if (d < 60_000) return t("agora");
   const min = Math.floor(d / 60_000);
-  if (min < 60) return `há ${min} min`;
+  if (min < 60) return t("há {n} min", { n: num(min) });
   const h = Math.floor(min / 60);
-  if (h < 24) return `há ${h} h`;
+  if (h < 24) return t("há {n} h", { n: num(h) });
   const dias = Math.floor(min / 1440);
-  return `há ${dias} ${dias === 1 ? "dia" : "dias"}`;
+  return dias === 1 ? t("há {n} dia", { n: 1 }) : t("há {n} dias", { n: num(dias) });
 }

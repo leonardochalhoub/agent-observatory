@@ -1,34 +1,36 @@
 import type { ListedRun, Metric } from "@/server/metrics";
+import { datas, localAtual, t, traduz, type Chave } from "@/lib/idioma";
 import { formatDateTime, formatDuration } from "@/lib/period";
 
-export const NO_DATA = "sem dado";
+// NO_DATA e as tabelas abaixo guardam o texto em português, que é a chave da tabela de idiomas; quem mostra chama `t`.
+export const NO_DATA: Chave = "sem dado";
 /** Título é uma linha: o resto do prompt fica no detalhe. */
 export const firstLine = (s: string) => s.split("\n", 1)[0]!;
 
 /** US$ sem sinal; `v` >= 0. 2 casas; entre 0 e 1 centavo, 2 algarismos significativos (mín. 2 casas). */
 export const dolar = (v: number) => {
   const pequeno = v > 0 && v < 0.01;
-  return `US$ ${(pequeno ? Number(v.toPrecision(2)) : v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: pequeno ? 20 : 2 })}`;
+  return `US$ ${(pequeno ? Number(v.toPrecision(2)) : v).toLocaleString(localAtual(), { minimumFractionDigits: 2, maximumFractionDigits: pequeno ? 20 : 2 })}`;
 };
 export const signed = (v: number) => (v < 0 ? "−" : "+") + dolar(Math.abs(v));
 
 export function usd(nano: number | null, missing = 0): string {
-  if (nano === null) return NO_DATA;
-  return `≈ ${dolar(nano / 1e9)}${missing ? ` parcial (${missing} sem dado)` : ""}`;
+  if (nano === null) return t(NO_DATA);
+  return `≈ ${dolar(nano / 1e9)}${missing ? ` ${t("parcial ({n} sem dado)", { n: missing })}` : ""}`;
 }
-export const int = (n: number | null) => (n === null ? NO_DATA : n.toLocaleString("pt-BR"));
-export const dateTime = (iso: string | null) => (iso ? formatDateTime(new Date(iso)) : NO_DATA);
+export const int = (n: number | null) => (n === null ? t(NO_DATA) : n.toLocaleString(localAtual()));
+export const dateTime = (iso: string | null) => (iso ? datas(formatDateTime(new Date(iso))) : t(NO_DATA));
 /** "dd/mm hh:mm": o `dateTime` sem o ano e sem os segundos, no mesmo fuso. */
 export function dataCurta(iso: string | null): string {
-  if (!iso) return NO_DATA;
-  const completa = dateTime(iso);
-  return `${completa.slice(0, 5)} ${completa.slice(11, 16)}`;
+  if (!iso) return t(NO_DATA);
+  const completa = formatDateTime(new Date(iso));
+  return datas(`${completa.slice(0, 5)} ${completa.slice(11, 16)}`);
 }
-export const duration = (ms: number | null) => (ms === null ? NO_DATA : formatDuration(ms));
+export const duration = (ms: number | null) => (ms === null ? t(NO_DATA) : formatDuration(ms));
 /** "2026-12-20" vira "20/12": o dia do grupo, sem mudar o fuso (ele já vem calculado). */
-export const diaCurto = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8)}/${iso.slice(5, 7)}` : NO_DATA);
+export const diaCurto = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? datas(`${iso.slice(8)}/${iso.slice(5, 7)}`) : t(NO_DATA));
 
-export const LABELS: Record<string, string> = {
+export const LABELS: Record<string, Chave> = {
   usd: "Equivalente em API",
   input: "Entrada",
   output: "Saída",
@@ -45,8 +47,9 @@ export const LABELS: Record<string, string> = {
   duracao: "Duração",
 };
 
-export const STATUS: Record<string, string> = { done: "concluído", failed: "falhou", running: "em andamento", idle: "inativo", unknown: "desconhecido" };
-export const SOURCE: Record<string, string> = { "claude-code": "Claude", codex: "Codex", orca: "Orca", fabrica: "Fábrica" };
+export const STATUS: Record<string, Chave> = { done: "concluído", failed: "falhou", running: "em andamento", idle: "inativo", unknown: "desconhecido" };
+/** Nome da fonte no cartão. "Factory" é o nome do produto: fica igual nos três idiomas (como Claude, Codex e Orca). */
+export const SOURCE: Record<string, string> = { "claude-code": "Claude", codex: "Codex", orca: "Orca", fabrica: "Factory" };
 
 /** Modelo no cartão: `claude-haiku-5-5` vira `Haiku 5.5`; o que não é `claude-<nome>-<n>-<n>` segue como veio. */
 export function modeloCurto(modelo: string | null): string | null {
@@ -56,10 +59,10 @@ export function modeloCurto(modelo: string | null): string | null {
 
 /** Papel no cartão: o que a execução faz na fábrica; fora da fábrica, a fonte (Claude, Codex). */
 function papel(r: Pick<ListedRun, "kind" | "role" | "workers" | "source" | "solto">): string {
-  if (r.role === "judge") return "juiz";
-  if (r.role === "executor" || r.solto) return "executor da fábrica";
-  if (r.role === "supervisor" || r.workers > 0) return "supervisor";
-  return SOURCE[r.source] ?? r.source;
+  if (r.role === "judge") return t("juiz");
+  if (r.role === "executor" || r.solto) return t("executor da fábrica");
+  if (r.role === "supervisor" || r.workers > 0) return t("supervisor");
+  return traduz(SOURCE[r.source] ?? r.source);
 }
 
 /**
@@ -71,27 +74,27 @@ export const subtitulo = (r: Pick<ListedRun, "repo" | "kind" | "role" | "workers
     ? [r.repo.startsWith("bot ") ? null : r.repo, r.role, modeloCurto(r.model) ?? SOURCE[r.source] ?? r.source, r.solto].filter(Boolean).join(" · ")
     : [r.repo, papel(r), modeloCurto(r.model), r.solto].filter(Boolean).join(" · ");
 
-const NAO_RODOU = "ainda não rodou";
+const NAO_RODOU: Chave = "ainda não rodou";
 
 /** Texto de um campo de uma Metric. `running`: a execução ainda não tem fim. `naoRodou`: nó sem sessão, nunca 0 nem "sem dado". */
 export function value(m: Metric, field: string, running = false, naoRodou = false): string {
-  if (naoRodou) return NAO_RODOU;
-  const t = m.tokens;
+  if (naoRodou) return t(NAO_RODOU);
+  const tk = m.tokens;
   switch (field) {
     case "usd": return usd(m.nanoUsd, m.missing);
-    case "input": return int(t.input);
-    case "output": return int(t.output);
-    case "cache_write": return int(t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0));
-    case "cache_write_short": return int(t.cacheWriteShort);
-    case "cache_write_long": return int(t.cacheWriteLong);
-    case "cache_read": return int(t.cacheRead);
-    case "reasoning": return int(t.reasoning);
-    case "total": return int(t.total);
+    case "input": return int(tk.input);
+    case "output": return int(tk.output);
+    case "cache_write": return int(tk.cacheWriteShort === null && tk.cacheWriteLong === null ? null : (tk.cacheWriteShort ?? 0) + (tk.cacheWriteLong ?? 0));
+    case "cache_write_short": return int(tk.cacheWriteShort);
+    case "cache_write_long": return int(tk.cacheWriteLong);
+    case "cache_read": return int(tk.cacheRead);
+    case "reasoning": return int(tk.reasoning);
+    case "total": return int(tk.total);
     case "calls": return int(m.calls);
     case "agents": return int(m.agents);
     case "inicio": return dateTime(m.startedAt);
-    case "fim": return running ? "em andamento" : dateTime(m.endedAt);
+    case "fim": return running ? t("em andamento") : dateTime(m.endedAt);
     case "duracao": return duration(m.durationMs);
-    default: return NO_DATA;
+    default: return t(NO_DATA);
   }
 }
