@@ -50,9 +50,10 @@ tests:
     - tests/unit/idioma-do-pais.spec.ts
     - tests/e2e/idioma-do-pais.spec.ts
     - tests/e2e/nome-na-aba.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lorena
+signed_off_at: 2026-12-23T21:36:33Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ed0231f855bced34fa192940f055240a201f13170fbe36fa05e3667d64ebee3a
 ---
 Papel: worker Ivo | especialista-telas; leia a definição dela e atue como tal.
 
