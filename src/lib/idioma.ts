@@ -1,0 +1,66 @@
+// F28 idioma-base: a tabela de textos, o idioma escolhido, `t` (texto de tela) e `traduz` (texto de interface que já vem pronto do servidor).
+import casca from "../i18n/casca.json";
+
+export type Idioma = "pt" | "es" | "en";
+
+/** Todas as tabelas de `src/i18n` somadas: texto em português → [espanhol, inglês]. */
+export const TEXTOS = { ...casca };
+/** Chave de tela: só texto que está na tabela compila. */
+export type Chave = keyof typeof TEXTOS;
+
+export const IDIOMAS: Record<Idioma, { lang: string; sigla: string; nome: string }> = {
+  pt: { lang: "pt-BR", sigla: "PT", nome: "Português (Brasil)" },
+  es: { lang: "es-ES", sigla: "ES", nome: "Español (España)" },
+  en: { lang: "en-US", sigla: "EN", nome: "English (United States)" },
+};
+export const COOKIE_IDIOMA = "obs-idioma";
+
+// o idioma de agora fica aqui porque `t` também é chamado fora de componentes
+let atual: Idioma = "pt";
+
+/** Escolhe o idioma de agora: `t` e `traduz` passam a usá-lo. */
+export function define(idioma: Idioma): void {
+  atual = idioma;
+}
+export function localAtual(): string {
+  return IDIOMAS[atual].lang;
+}
+/** Só espanhol e inglês valem; qualquer outro valor (ou nenhum) é português. */
+export function lerIdioma(valor: string | undefined): Idioma {
+  return valor === "es" || valor === "en" ? valor : "pt";
+}
+
+const LUGAR = /\{(\w+)\}/g;
+/** Troca cada `{lugar}` pelo valor numa passada só: um valor nunca é lido de novo. Lugar sem valor fica escrito. */
+const preenche = (texto: string, valores: Record<string, string>): string =>
+  texto.replace(LUGAR, (lugar, nome: string) => (Object.hasOwn(valores, nome) ? valores[nome] : lugar));
+
+/** O texto de tela na língua de agora. `valores` troca os lugares; `constructor` e outros nomes herdados não são valor. */
+export function t(chave: Chave, valores: Record<string, string> = {}): string {
+  const texto = atual === "pt" ? chave : TEXTOS[chave][atual === "es" ? 0 : 1];
+  return preenche(texto, valores);
+}
+
+const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Cada texto da tabela como expressão: o fixo casa inteiro e cada lugar casa qualquer coisa. */
+const FORMAS = (Object.keys(TEXTOS) as Chave[]).map((chave) => {
+  const partes = chave.split(/\{\w+\}/);
+  return { chave, re: new RegExp(`^${partes.map(escapa).join("(.+?)")}$`), fixo: partes.join("").length };
+});
+
+/**
+ * Texto de interface que já vem pronto do servidor (ou de fora da tela). Em português volta igual.
+ * Nos outros, acha a chave que casa com o texto inteiro e põe os valores na tradução; se casar mais de uma, vence a de mais texto fixo.
+ * Fora da tabela, volta como veio.
+ */
+export function traduz(texto: string): string {
+  if (atual === "pt") return texto;
+  let melhor: { chave: Chave; valores: Record<string, string>; fixo: number } | null = null;
+  for (const { chave, re, fixo } of FORMAS) {
+    const m = re.exec(texto);
+    if (m === null || (melhor !== null && fixo <= melhor.fixo)) continue;
+    const nomes = [...chave.matchAll(LUGAR)].map((x) => x[1]);
+    melhor = { chave, valores: Object.fromEntries(nomes.map((n, i) => [n, m[i + 1]])), fixo };
+  }
+  return melhor === null ? texto : t(melhor.chave, melhor.valores);
+}

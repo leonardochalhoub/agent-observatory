@@ -1,0 +1,4 @@
+src/components/ThemeButton.tsx
+src/components/Idioma.tsx
+src/components/Caminho.tsx
+src/components/data.ts

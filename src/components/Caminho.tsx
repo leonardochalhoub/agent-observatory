@@ -3,6 +3,8 @@ import "./caminho.css";
 import { createContext, useContext, useEffect, useId, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useBusca, useLiveCalmo } from "./data";
+import { useIdioma } from "./Idioma";
+import { t, type Chave } from "@/lib/idioma";
 import type { Caminho as CaminhoDoServidor, Passo as PassoDoServidor } from "@/server/recorte";
 
 /** A resposta de `/api/caminho`. Alvo que o banco não conhece vem com `passos` vazio e `abas` nulo. */
@@ -11,7 +13,8 @@ type Resposta = { passos: PassoDoServidor[]; abas: CaminhoDoServidor["abas"] | n
 type SpanDoTrace = { trace: string; nome: string };
 type Valor = {
   alvo: string | null;
-  lista: string | null;
+  /** O nome da lista (chave da tabela), se a página é uma lista. */
+  lista: Chave | null;
   caminho: Resposta | null;
   falhou: boolean;
   span: SpanDoTrace | null;
@@ -39,7 +42,7 @@ const fabricaDe = (params: Parametros) => pelo(FABRICA, "factory", params.get("f
  * O alvo que `/api/caminho` recebe (`"tarefa=10"`, ou null) e o nome da aba quando a página é uma lista.
  * Com mais de um parâmetro, vale o mais específico que a lista aceita: run > tarefa > factory.
  */
-export function alvoDoEndereco(rota: string, params: Parametros): { alvo: string | null; lista: string | null } {
+export function alvoDoEndereco(rota: string, params: Parametros): { alvo: string | null; lista: Chave | null } {
   const [, secao = "", id, resto] = rota.split("/");
   if (resto !== undefined) return { alvo: null, lista: null };
   if (id !== undefined) {
@@ -94,23 +97,24 @@ export function CaminhoProvider({ children }: { children: ReactNode }) {
 
 // ---------- a faixa ----------
 
-const PALAVRA: Record<PassoDoServidor["tipo"], string | null> = { factory: null, tarefa: "Tarefa", execucao: "Execução", trace: "Trace" };
+/** A palavra de cada tipo de passo: a chave da tabela; `t` a escreve no idioma de agora. */
+const PALAVRA: Record<PassoDoServidor["tipo"], Chave | null> = { factory: null, tarefa: "Tarefa", execucao: "Execução", trace: "Trace" };
 
 /** Um passo na faixa: a palavra do tipo (se houver), o nome, o link (ou nenhum) e se é onde a pessoa está. */
-type Item = { palavra: string | null; nome: string; href: string | null; atual: boolean };
+type Item = { palavra: Chave | null; nome: string; href: string | null; atual: boolean };
 
 /**
  * Os passos do servidor, e na lista o próprio nome da aba como o último (o atual). No trace com span, o último é o span (o atual)
  * e o passo do trace vira link. Sem link, sem palavra.
  */
-function itensDe(passos: PassoDoServidor[], lista: string | null, span: SpanDoTrace | null): Item[] {
+function itensDe(passos: PassoDoServidor[], lista: Chave | null, span: SpanDoTrace | null): Item[] {
   const itens: Item[] = passos.map((p, i) => ({
     palavra: p.href === null ? null : PALAVRA[p.tipo],
     nome: p.nome,
     href: p.href,
     atual: lista === null && span === null && i === passos.length - 1,
   }));
-  if (lista !== null) itens.push({ palavra: null, nome: lista, href: null, atual: true });
+  if (lista !== null) itens.push({ palavra: null, nome: t(lista), href: null, atual: true });
   if (span !== null) itens.push({ palavra: "Span", nome: span.nome, href: null, atual: true });
   return itens;
 }
@@ -124,11 +128,21 @@ function Nome({ item }: { item: Item }) {
 /** O passo de cima, na linha do celular: a palavra vai junto no link. */
 function PassoDeCima({ item }: { item: Item }) {
   if (item.href === null) return <span className="caminho-sem">{item.nome}</span>;
-  return <a href={item.href} title={item.nome}>{item.palavra !== null ? `${item.palavra} ${item.nome}` : item.nome}</a>;
+  return (
+    <a href={item.href} title={item.nome}>
+      {item.palavra !== null && (
+        <>
+          {t(item.palavra)}{" "}
+        </>
+      )}
+      {item.nome}
+    </a>
+  );
 }
 
 /** A faixa: cada passo, e o último é onde a pessoa está. Até 600 px é uma linha com o passo de cima e o botão "Caminho", que abre a lista. */
 export function Caminho() {
+  useIdioma();
   const { alvo, lista, caminho, falhou, span } = useCaminho();
   const id = useId();
   const [aberto, setAberto] = useState(false);
@@ -140,12 +154,12 @@ export function Caminho() {
   const itens = itensDe(caminho.passos, lista, span);
   const acima = itens.length > 1 ? itens[itens.length - 2] : undefined;
   return (
-    <nav aria-label="Caminho" className="caminho" data-testid="caminho" data-aberto={aberto ? "true" : undefined}>
+    <nav aria-label={t("Caminho")} className="caminho" data-testid="caminho" data-aberto={aberto ? "true" : undefined}>
       <div className="caminho-celular">
         {acima && <span className="caminho-seta" aria-hidden="true">{"‹ "}</span>}
         {acima && <PassoDeCima item={acima} />}
         <button type="button" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto((a) => !a)}>
-          Caminho
+          {t("Caminho")}
         </button>
       </div>
       <ol id={id} className="caminho-passos">
@@ -153,7 +167,7 @@ export function Caminho() {
           <li key={i}>
             {item.palavra !== null && (
               <>
-                <span className="caminho-tipo">{item.palavra}</span>{" "}
+                <span className="caminho-tipo">{t(item.palavra)}</span>{" "}
               </>
             )}
             <Nome item={item} />
@@ -166,11 +180,13 @@ export function Caminho() {
 
 // ---------- o recorte da lista: a pílula e o × ----------
 
-/** Cada recorte: o nome do tipo (no × e no aviso), o texto antes da resposta do caminho (só o número) e depois (o nome dele). */
-const RECORTE: Record<string, { quem: string; antes: (valor: string) => string; depois: (nome: string) => string }> = {
-  tarefa: { quem: "tarefa", antes: (n) => `Tarefa ${n}`, depois: (nome) => `Tarefa «${nome}»` },
-  factory: { quem: "factory", antes: (id) => `Factory ${id}`, depois: (nome) => nome },
-  run: { quem: "execução", antes: (id) => `Execução ${id}`, depois: (nome) => `Execução ${nome}` },
+/**
+ * Cada recorte: a chave do × (com o tipo), o texto antes da resposta do caminho (só o número, com o lugar `{n}` ou `{id}`) e depois (o nome dele; `null` = o nome cru do servidor).
+ */
+const RECORTE: Record<string, { quem: Chave; antes: Chave; depois: Chave | null }> = {
+  tarefa: { quem: "Tirar o recorte de tarefa", antes: "Tarefa {n}", depois: "Tarefa «{nome}»" },
+  factory: { quem: "Tirar o recorte de factory", antes: "Factory {id}", depois: null },
+  run: { quem: "Tirar o recorte de execução", antes: "Execução {id}", depois: "Execução {nome}" },
 };
 
 /**
@@ -179,13 +195,16 @@ const RECORTE: Record<string, { quem: string; antes: (valor: string) => string; 
  * Enquanto o caminho não responde, o × é só texto: ainda não se sabe para onde voltar. Sem recorte, ou fora de uma lista, não aparece.
  */
 export function RecorteDaLista() {
+  useIdioma();
   const { alvo, lista, caminho, falhou } = useCaminho();
   const rota = usePathname();
   const [tipo = "", valor = ""] = alvo?.split("=") ?? [];
   const f = RECORTE[tipo];
   if (alvo === null || lista === null || !f) return null;
   const passos = caminho?.passos ?? [];
-  const texto = `Recorte: ${passos.length > 0 ? f.depois(passos.at(-1)!.nome) : f.antes(valor)}`;
+  const ultimo = passos.at(-1);
+  const pedaco = ultimo === undefined ? t(f.antes, { n: valor, id: valor }) : f.depois === null ? ultimo.nome : t(f.depois, { nome: ultimo.nome });
+  const texto = t("Recorte: {nome}", { nome: pedaco });
   const acima = passos.slice(0, -1).filter((p) => p.href !== null).at(-1);
   const subiu = acima?.href ? alvoDoEndereco(acima.href, new URLSearchParams()).alvo : null;
   const href = subiu ? `${rota}?${subiu}` : rota;
@@ -193,7 +212,7 @@ export function RecorteDaLista() {
   return (
     <span className="filtro-tarefa-pilula" data-testid="recorte">
       <span className="recorte-nome" title={texto}>{texto}</span>
-      {pronto ? <a href={href} aria-label={`Tirar o recorte de ${f.quem}`}>×</a> : <span aria-hidden="true">×</span>}
+      {pronto ? <a href={href} aria-label={t(f.quem)}>×</a> : <span aria-hidden="true">×</span>}
     </span>
   );
 }
