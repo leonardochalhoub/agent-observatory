@@ -912,6 +912,19 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   };
 }
 
+/** Repositório de cada execução (id → nome): o mesmo `repoDaExecucao` da lista de Execuções e do FinOps. */
+export function repositorios(db: Db): Map<number, string> {
+  const pedidos = primeiroPedido(db);
+  const fabrica = dadosDaFabrica(db);
+  return new Map(rows(db, "SELECT id, project, cwd, name, title FROM run").map((r): [number, string] => [r.id as number, repoDaExecucao(r, pedidos.get(r.id) ?? null, fabrica)]));
+}
+
+/** Métricas das chamadas de [from, to) por grupo; `grupoDe` diz o grupo de cada execução. As mesmas `calls` e `metric` do FinOps, lidas uma vez. */
+export function metricasPorGrupo(db: Db, { from, to }: { from: Date; to: Date }, grupoDe: (runId: number) => string): Map<string, Metric> {
+  const list = calls(db, "ts >= ? AND ts < ?", from.toISOString(), to.toISOString());
+  return new Map([...group(list, (c) => grupoDe(c.runId))].map(([k, g]): [string, Metric] => [k, metric(g)]));
+}
+
 /** Linhas à vista na primeira carga do FinOps; o resto vem sob demanda (`more`). */
 export const A_VISTA = 30;
 
