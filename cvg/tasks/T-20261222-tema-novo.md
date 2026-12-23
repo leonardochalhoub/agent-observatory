@@ -47,9 +47,10 @@ tests:
     - tests/e2e/tema-novo.spec.ts
     - tests/e2e/casca.spec.ts
     - tests/e2e/menu-390.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Paula
+signed_off_at: 2026-12-23T11:04:43Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:99377624bfeb0f5b33ce6f5905c1fe12f977140a8f1eab11fbe84af66c2e6490
 ---
 Papel: worker Nico | especialista-telas; leia a definição dela e atue como tal.
 
