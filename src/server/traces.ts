@@ -4,6 +4,7 @@
 import { periodRange, type PeriodKey } from "../lib/period";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
+import { repoOf } from "./label";
 import { callDetails, dadosDaFabrica, lastEffort, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
 import { redact } from "./redact";
 import type { Tokens } from "./types";
@@ -128,9 +129,10 @@ function contagem(db: Db, sql: string): Map<number, number> {
 
 /**
  * Papel pela posição no grafo inteiro, não na raiz: juiz é quem avalia (role judge ou alvo de evaluation/participated);
- * sub-worker é delegado de quem também foi delegado; worker, delegado da raiz; supervisor delega sem ser delegado.
+ * supervisor é o que a ingestão gravou (`run.papel`) ou o que delega sem ser delegado; worker é delegado de um supervisor;
+ * sub-worker é delegado de quem também foi delegado (e não é supervisor).
  */
-function papeisDoGrafo(db: Db, runs: { id: number; role: string | null }[]): Map<number, Papel> {
+function papeisDoGrafo(db: Db, runs: { id: number; role: string | null; papel: string | null }[]): Map<number, Papel> {
   const arestas = db.raw.prepare("SELECT from_id, to_id, kind FROM edge").all() as { from_id: number; to_id: number; kind: string }[];
   const juizes = new Set(runs.filter((r) => r.role === "judge").map((r) => r.id));
   for (const e of arestas) if (e.kind === "evaluation" || e.kind === "participated") juizes.add(e.to_id);
@@ -141,11 +143,14 @@ function papeisDoGrafo(db: Db, runs: { id: number; role: string | null }[]): Map
     delegantes.set(e.to_id, [...(delegantes.get(e.to_id) ?? []), e.from_id]);
     if (!juizes.has(e.to_id)) comFilhos.add(e.from_id);
   }
+  const supervisores = new Set(runs.filter((r) => r.papel === "supervisor").map((r) => r.id));
+  for (const id of comFilhos) if (!delegantes.has(id)) supervisores.add(id);
   const papel = (id: number): Papel => {
     if (juizes.has(id)) return "juiz";
+    if (supervisores.has(id)) return "supervisor";
     const pais = delegantes.get(id);
-    if (!pais) return comFilhos.has(id) ? "supervisor" : "agente";
-    return pais.some((p) => delegantes.has(p)) ? "sub-worker" : "worker";
+    if (!pais) return "agente";
+    return pais.some((p) => delegantes.has(p) && !supervisores.has(p)) ? "sub-worker" : "worker";
   };
   return new Map(runs.map((r): [number, Papel] => [r.id, papel(r.id)]));
 }
@@ -189,8 +194,9 @@ const SEM_FOLHA = "pasta temporária sem folha registrada";
 const SEM_TIPO = "Juiz (tipo não registrado)";
 // nomes que só dizem o papel: a tarefa e o especialista é que os tornam legíveis
 const GENERICOS = new Set(["judge", "agente", "agent", "worker", "executor", "supervisor", "sub-worker", "subworker"]);
-// pasta temporária: cópia de executor (cvg-wt-), de juiz (cvg-judge-) ou de ferramenta (tmp…)
-const TEMPORARIA = /^(tmp|cvg-judge-|cvg-wt-)/;
+// pasta temporária: cópia de executor (cvg-wt-), de juiz (cvg-judge-) ou de ferramenta (tmp…). A ingestão grava a pasta crua
+// ("-tmp-cvg-wt-x": barra e ponto viram hífen, com um hífen na frente), por isso `-cvg-…-` também conta
+const TEMPORARIA = /^-?(tmp|cvg-judge-|cvg-wt-)|-cvg-(judge|wt)-/;
 // número final e ciclo (-cN, -d) da tentativa: são da mesma folha
 const PROCESSO = /-\d+$/;
 const CICLO = /-(c\d+|d)$/;
@@ -245,12 +251,12 @@ interface Identidade {
   repo: string | null;
 }
 
-/** Identidade de uma sessão, a partir da folha dela (ou de um pai). */
+/** Identidade de uma sessão, a partir da folha dela (ou de um pai). O projeto é o nome curto de `repoOf`, nunca a pasta crua. */
 function identidadeDe(node: RunSummary, folha: string | null, fab: Fabrica): Identidade {
   const tarefa = folha ? redact(fab.titulos.get(folha) ?? folha) : null;
   const repo = folha ? fab.projetos.get(folha) || null : null;
   const temporaria = TEMPORARIA.test(node.project);
-  const project = !temporaria ? node.project : repo ? redact(repo) : SEM_TAREFA;
+  const project = !temporaria ? redact(repoOf(node.cwd, node.project)) : repo ? redact(repo) : SEM_TAREFA;
   return { tarefa, project, temporaria, repo };
 }
 
@@ -298,18 +304,22 @@ const contaSql = (db: Db, sql: string, id: number): number => (db.raw.prepare(sq
 const chamadoresDe = (db: Db, id: number): number[] =>
   (db.raw.prepare("SELECT from_id FROM edge WHERE to_id = ? AND from_id != to_id AND kind IN ('participated', 'spawn') ORDER BY rowid").all(id) as { from_id: number }[]).map((e) => e.from_id);
 
-/** Papel de uma sessão pela regra de `papeisDoGrafo`, lendo só as arestas que tocam nela. */
+/** Papel de uma sessão pela regra de `papeisDoGrafo`, lendo só a linha e as arestas que tocam nela. */
 function papelDaSessao(db: Db, id: number): Papel {
   const existe = (sql: string, valor: number) => db.raw.prepare(sql).get(valor) !== undefined;
   const juiz = (x: number) =>
     existe("SELECT 1 FROM run WHERE id = ? AND role = 'judge' AND kind != 'fabrica_role'", x) || existe("SELECT 1 FROM edge WHERE to_id = ? AND kind IN ('evaluation', 'participated')", x);
+  const supervisor = (x: number): boolean => {
+    if ((db.raw.prepare("SELECT papel FROM run WHERE id = ?").get(x) as { papel: string | null } | undefined)?.papel === "supervisor") return true;
+    if (existe("SELECT 1 FROM edge WHERE kind = 'spawn' AND to_id = ?", x)) return false;
+    const delegados = db.raw.prepare("SELECT to_id FROM edge WHERE kind = 'spawn' AND from_id = ?").all(x) as { to_id: number }[];
+    return delegados.some((d) => !juiz(d.to_id));
+  };
   if (juiz(id)) return "juiz";
+  if (supervisor(id)) return "supervisor";
   const delegantes = db.raw.prepare("SELECT from_id FROM edge WHERE kind = 'spawn' AND to_id = ?").all(id) as { from_id: number }[];
-  if (!delegantes.length) {
-    const delegados = db.raw.prepare("SELECT to_id FROM edge WHERE kind = 'spawn' AND from_id = ?").all(id) as { to_id: number }[];
-    return delegados.some((d) => !juiz(d.to_id)) ? "supervisor" : "agente";
-  }
-  return delegantes.some((p) => existe("SELECT 1 FROM edge WHERE kind = 'spawn' AND to_id = ?", p.from_id)) ? "sub-worker" : "worker";
+  if (!delegantes.length) return "agente";
+  return delegantes.some((p) => !supervisor(p.from_id) && existe("SELECT 1 FROM edge WHERE kind = 'spawn' AND to_id = ?", p.from_id)) ? "sub-worker" : "worker";
 }
 
 /** Uma sessão lida sozinha (sem a lista): mesma identidade, papel e contagens que `listTraces` daria a ela. */
@@ -384,7 +394,7 @@ export function traceDetail(db: Db, id: number): TraceDetalhe | undefined {
 
 export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): TracePage {
   // sintéticas (fabrica_role) ficam fora de tudo
-  const runs = db.raw.prepare("SELECT id, role, started_at FROM run WHERE kind != 'fabrica_role' ORDER BY id").all() as { id: number; role: string | null; started_at: string | null }[];
+  const runs = db.raw.prepare("SELECT id, role, papel, started_at FROM run WHERE kind != 'fabrica_role' ORDER BY id").all() as { id: number; role: string | null; papel: string | null; started_at: string | null }[];
   const papeis = papeisDoGrafo(db, runs);
   const periodo = f.periodo ? periodRange(f.periodo, now) : null;
   const papeisPedidos = f.papel ? new Set(f.papel.split(",").map((p) => p.trim())) : null;
