@@ -52,9 +52,10 @@ tests:
     - tests/e2e/finops-barras.spec.ts
     - tests/e2e/finops-dias.spec.ts
     - tests/e2e/finops-tabelas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Dora
+signed_off_at: 2026-12-23T08:00:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:43f44957415067697664a03001862c798ad5489e8ba5c6e67a3528a96a06240b
 ---
 Papel: worker Fio | especialista-telas; leia a definição dela e atue como tal.
 
