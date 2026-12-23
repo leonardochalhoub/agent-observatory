@@ -77,7 +77,7 @@ test("AT-3: cada grupo mostra o grafo da execução do supervisor, sem a tabela 
   await blocos(page).nth(2).getByTestId("node").first().click();
   const trace = page.getByTestId("abrir-trace");
   await expect(trace).toBeVisible();
-  expect(await trace.getAttribute("href")).toMatch(/^\/\?run=\d+$/);
+  expect(await trace.getAttribute("href")).toMatch(/^\/traces\/\d+$/);
   // o supervisor do despacho 1 continua abrindo pelo link da execução
   await page.goto(app.url(`/?run=${app.runId("sup-main")}`));
   await expect(page.getByTestId("cab-titulo")).toBeVisible();

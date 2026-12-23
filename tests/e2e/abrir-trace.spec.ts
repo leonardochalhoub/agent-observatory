@@ -1,6 +1,5 @@
 // F9a abrir-trace no navegador: worker e juiz abrem por id; o pai tem título curto; o detalhe leva ao trace; os Passos do worker aparecem.
-// Fixtures sintéticas. Mensagens esperadas na base: ATE-1 "Chamado por" com o texto cru do preâmbulo (toHaveText não casa); ATE-2 o botão não existe
-// (toBeVisible falha em getByTestId("abrir-trace")); ATE-3 é guarda (passa na base).
+// Fixtures sintéticas. F26: o botão leva à página do trace, e não mais à arquitetura daquele agente sozinho; ele aparece para todo agente.
 import { join } from "node:path";
 import { asstRow, expect, node, test, writeRows } from "./app";
 
@@ -33,24 +32,18 @@ test("ATE-1 o worker abre por id: o pai tem título curto e os Passos dele apare
   await expect(page.getByTestId("span").first()).toBeVisible();
 });
 
-test("ATE-2 'Abrir o trace' no detalhe do worker e do supervisor leva a /?run=<id>; na própria execução não aparece", async ({ page, start }) => {
+test("ATE-2 'Abrir o trace' no detalhe de qualquer agente, o da própria execução inclusive, leva a /traces/<id>", async ({ page, start }) => {
   const app = await start({ prepare, calls: undefined });
   await page.goto(app.url(`/?run=${app.runId("at-coord")}`));
   await page.getByTestId("tab-arquitetura").click();
-  for (const ext of ["at-sup", "at-w"]) {
+  for (const ext of ["at-coord", "at-sup", "at-w"]) {
     await node(page, ext).click();
     const botao = page.getByTestId("abrir-trace");
     await expect(botao).toBeVisible();
     await expect(botao).toHaveText("Abrir o trace");
-    await expect(botao).toHaveAttribute("href", `/?run=${app.runId(ext)}`);
+    await expect(botao).toHaveAttribute("href", `/traces/${app.runId(ext)}`);
     await page.keyboard.press("Escape");
   }
-  // na tela do próprio worker, o detalhe dele não repete o botão
-  await page.goto(app.url(`/?run=${app.runId("at-w")}`));
-  await page.getByTestId("tab-arquitetura").click();
-  await node(page, "at-w").click();
-  await expect(page.getByTestId("agent-card")).toBeVisible();
-  await expect(page.getByTestId("abrir-trace")).toHaveCount(0);
 });
 
 // F11 3c: o juiz cujo pai vem por `participated` (sem spawn) agora abre por id; era a guarda "não encontrado" da F9a
