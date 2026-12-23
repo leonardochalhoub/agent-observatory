@@ -40,9 +40,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/trace-da-tarefa.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Bruna
+signed_off_at: 2026-12-23T13:54:53Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:223d2358af8326bdc524fa01929a5d7dd295a358c521e1a257c602e2137f9c54
 ---
 
 Papel: worker Lino | especialista-dados-ts; leia a definição dela e atue como tal.
