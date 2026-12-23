@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T08:03:43Z
 evidence_refs: []
 
 tests:
@@ -48,6 +48,10 @@ signed_off: true
 signed_off_by: supervisor:Rosa
 signed_off_at: 2026-12-23T07:47:00Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:fbc9005ff6e8524799db99f0f0cafee24e74eaac6d3fd3b6a0fe1f09b0260909
+accepted_tier: 1
+accepted_attempt_id: ac1e3ee5-9af2-4adb-a036-e8b51e80ef61
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:fbc9005ff6e8524799db99f0f0cafee24e74eaac6d3fd3b6a0fe1f09b0260909
+acceptance_record_digest: sha256:3be293177eeefeff4eceabe835f13376bed734cc95d486bbf0412cc4b2a2d30e
 ---
 Papel: worker Noa | especialista-telas; leia a definição dela e atue como tal.
 
