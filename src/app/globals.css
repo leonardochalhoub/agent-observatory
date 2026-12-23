@@ -130,6 +130,13 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
    1,5 px na folha: o navegador a 1× desenha 1 px. A falha tem 2 px de borda e 3 px de faixa interna no topo (5 px) */
 .react-flow__node.caixa-criado { background: var(--color-subtle); border: 1.5px dashed var(--criado); border-radius: 12px; box-shadow: 0 0 10px var(--criado-g); --estado-t: var(--criado-t); }
 .react-flow__node.caixa-andamento { background: linear-gradient(var(--color-subtle), var(--color-subtle)) padding-box, conic-gradient(from 135deg, var(--run-a), var(--run-b) 25%, var(--run-c) 50%, var(--run-a) 75%, var(--run-a)) border-box; border: 2px solid transparent; border-radius: 12px; box-shadow: 0 0 14px var(--run-g); --estado-t: var(--run-t); }
+/* F18a giro: o anel é o contorno da caixa em andamento girando devagar, uma volta a cada 10 s. O quadrado gira por transform;
+   a máscara deixa ver só a borda de 2 px. Centraliza com translate, nunca com transform (é da rotação). Não anima o gradiente */
+.anel { position: absolute; inset: -2px; padding: 2px; border-radius: 12px; overflow: hidden; pointer-events: none; container-type: size; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.anel > span { position: absolute; left: 50%; top: 50%; width: calc(100cqw + 100cqh); aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(from 135deg, var(--run-a), var(--run-b) 25%, var(--run-c) 50%, var(--run-a) 75%, var(--run-a)); }
+.anel[data-gira] > span { animation: giro 10s linear infinite; }
+.graph[data-pausado] .anel > span { animation-play-state: paused; }
+@keyframes giro { to { transform: rotate(360deg); } }
 .react-flow__node.caixa-esperando { background: linear-gradient(var(--color-subtle), var(--color-subtle)) padding-box, conic-gradient(var(--espera) 0 110deg, transparent 110deg 180deg, var(--espera) 180deg 290deg, transparent 290deg) border-box; border: 2px solid transparent; border-radius: 12px; box-shadow: 0 0 12px var(--espera-g); --estado-t: var(--espera-t); }
 .react-flow__node.caixa-ocioso { background: var(--color-subtle); border: 1px solid var(--ocioso); border-radius: 12px; box-shadow: 0 0 8px var(--ocioso-g); --estado-t: var(--ocioso-t); }
 .react-flow__node.caixa-concluido { background: var(--color-subtle); border: 1px solid var(--ok); border-radius: 12px; box-shadow: 0 0 8px var(--ok-g); --estado-t: var(--ok-t); }
