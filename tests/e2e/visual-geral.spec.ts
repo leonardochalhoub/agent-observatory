@@ -59,7 +59,8 @@ test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 
     for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Tema"]) {
       await page.keyboard.press("Tab");
       const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return { nome: document.activeElement!.textContent, w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });
-      expect(o.nome, `${r} ${nome}`).toBe(nome);
+      // no recorte de uma factory, tarefa ou execução a aba leva junto quantos itens a lista tem ("Execuções 25")
+      expect(o.nome!.replace(/\s?\d[\d.]*$/, ""), `${r} ${nome}`).toBe(nome);
       expect(o.st, `${r} ${nome}`).toBe("solid");
       expect(o.w, `${r} ${nome}`).toBeGreaterThanOrEqual(2);
       expect(razao(o.c, barra), `${r} ${nome}`).toBeGreaterThanOrEqual(3);

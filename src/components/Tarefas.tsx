@@ -5,6 +5,7 @@ import type { Metric } from "@/server/metrics";
 import { formatDateTime, periodRange } from "@/lib/period";
 import { opcoes, ordena, PAGINA, semExecucao, type Ordem } from "@/lib/tarefas-lista";
 import { Estado } from "./Estado";
+import { RecorteDaLista, useCaminho } from "./Caminho";
 import { useBusca } from "./data";
 import { duration, usd } from "./format";
 import "./tarefas.css";
@@ -100,7 +101,10 @@ function Cartao({ tarefa: t, agora }: { tarefa: TarefaComTotais; agora: number }
 
 /** Aba Tarefas: cartões curtos por situação (ou mais recentes), filtros de estado, bot e período, 10 à vista. */
 export function Tarefas() {
-  const { data, falhou, tentar } = useBusca<{ tarefas: TarefaComTotais[] }>("/api/tarefas");
+  // na lista de uma factory (?factory=), o pedido e o contador são só das tarefas dela
+  const { alvo } = useCaminho();
+  const factory = alvo?.startsWith("factory=") ? alvo.slice("factory=".length) : null;
+  const { data, falhou, tentar } = useBusca<{ tarefas: TarefaComTotais[] }>(factory ? `/api/tarefas?${new URLSearchParams({ factory })}` : "/api/tarefas");
   const [estado, setEstado] = useState("");
   const [bot, setBot] = useState("");
   const [periodo, setPeriodo] = useState<"" | Periodo>("");
@@ -121,7 +125,7 @@ export function Tarefas() {
   );
   const mostradas = visiveis.slice(0, limite);
   const quantas = opcoes(visiveis.length);
-  const contador = data ? `${filtrando ? `${visiveis.length} de ` : ""}${plural(tarefas.length, "tarefa", "tarefas")}` : "";
+  const contador = data ? `${filtrando ? `${visiveis.length} de ` : ""}${plural(tarefas.length, "tarefa", "tarefas")}${factory ? " desta factory" : ""}` : "";
   const limpar = () => {
     setEstado("");
     setBot("");
@@ -136,7 +140,7 @@ export function Tarefas() {
       <Estado tipo="carregando" linhas={6} />
     )
   ) : tarefas.length === 0 ? (
-    <Estado tipo="vazio" texto="Nenhuma tarefa registrada ainda." />
+    <Estado tipo="vazio" texto={factory ? "Nenhuma tarefa desta factory ainda." : "Nenhuma tarefa registrada ainda."} />
   ) : visiveis.length === 0 ? (
     <Estado tipo="vazio" texto="Nenhuma tarefa neste filtro" acao={{ rotulo: "Limpar filtros", onClick: limpar }} />
   ) : (
@@ -164,6 +168,7 @@ export function Tarefas() {
   return (
     <>
       <div className="card tarefa-filtros" data-testid="tarefa-filtros">
+        <RecorteDaLista />
         <span className="tarefa-campo">
           <label htmlFor="filtro-estado">Estado</label>
           <select
