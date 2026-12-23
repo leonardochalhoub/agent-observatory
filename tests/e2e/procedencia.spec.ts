@@ -72,6 +72,8 @@ function truth(dir: string) {
   const add = (s: string) => {
     for (const [w] of s.matchAll(WORD)) for (const part of [w, ...w.split(/[\/:]/)]) if (/^\p{L}/u.test(part) && /\d/.test(part)) words.add(part.replace(/[.\-:/]+$/, ""));
     if (/\d/.test(s) && /\p{L}/u.test(s) && /\s/.test(s) && !/^\d{4}-\d\d-/.test(s)) texts.add(s.trim());
+    // o nome curto do modelo, como a tela o escreve ("Sonnet 5.5"), é nome, não número
+    for (const [, familia, maior, menor] of s.matchAll(/\bclaude-([a-z]+)-(\d+)-(\d+)/g)) texts.add(`${familia![0]!.toUpperCase()}${familia!.slice(1)} ${maior}.${menor}`);
   };
   const visit = (v: unknown): void => {
     if (typeof v === "string") add(v);
