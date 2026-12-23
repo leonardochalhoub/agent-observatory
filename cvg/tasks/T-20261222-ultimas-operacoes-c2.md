@@ -40,8 +40,8 @@ tests:
   na: "testes do supervisor, commitados antes do bind"
 signed_off: true
 signed_off_by: supervisor:Dora
-signed_off_at: 2026-12-23T11:24:48Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:e83701c7b26b5920bf9d8dcf068034512f459a25a356e740f1a8d813c888518a
+signed_off_at: 2026-12-23T12:13:28Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2b3ea1dcf453eb2a3305b916e7042175daa9889e7b06f4ac3cc7d7bdbd7ddf5d
 ---
 
 Papel: worker Zeca | especialista-telas; leia a definição dela e atue como tal.
