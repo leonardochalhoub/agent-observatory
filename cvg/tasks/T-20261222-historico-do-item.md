@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/historico-do-item.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olívia
+signed_off_at: 2026-12-23T23:35:04Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e9b8a6e960e2d886adb386353e69c2c5059a35a7971856d1189653dea0a59658
 ---
 Papel: worker Davi | especialista-dados-ts.
 
