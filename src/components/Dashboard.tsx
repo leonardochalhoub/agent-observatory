@@ -1,11 +1,12 @@
 "use client";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { dashboard, Periodo } from "@/server/dashboard";
 import type { quadro } from "@/server/quadro";
 import { curto, linhaDoAceite, PERIODOS, porcento, variacao } from "@/lib/indicadores";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
+import { Quadro as QuadroVivo } from "./Quadro";
 import { Num } from "./Provenance";
 import "./dashboard.css";
 
@@ -134,6 +135,11 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
   const painel = useBusca<Painel>(`/api/dashboard?periodo=${periodo}`, avisoPainel);
   const quadroBusca = useBusca<Quadro>(`/api/quadro?periodo=${periodo}`, avisoQuadro);
   const p = painel.data;
+  // a última resposta do quadro fica na tela enquanto o período novo chega (B-9)
+  const [quadroVisto, setQuadroVisto] = useState<Quadro | null>(null);
+  useEffect(() => {
+    if (quadroBusca.data) setQuadroVisto(quadroBusca.data);
+  }, [quadroBusca.data]);
 
   // o endereço leva o período (Semana fica de fora) e a tela troca sem recarregar
   const escolhe = (chave: Periodo) => {
@@ -180,6 +186,7 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
       ) : (
         <Indicadores p={p} periodo={periodo} q={quadroBusca.data} quadroFalhou={quadroBusca.falhou} />
       )}
+      <QuadroVivo dados={quadroVisto} pendente={quadroBusca.data === null && !quadroBusca.falhou} falhou={quadroBusca.falhou} tentar={quadroBusca.tentar} />
     </div>
   );
 }

@@ -1,0 +1,98 @@
+/* quadro ao vivo (F13a quadro-tela): só tokens do tema; o movimento é o do anel (CSS) e o do contorno e do deslize (Element.animate). */
+
+/* sem margem acima: a linha do título vem logo abaixo dos indicadores; as colunas começam até y 240 a 1248 px (com a linha de atenção, até 282) */
+.quadro { margin-top: 0; min-width: 0; }
+.quadro[aria-busy="true"] .quadro-grade { opacity: 0.45; }
+
+.quadro-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 28px; }
+.quadro-cab h2 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); }
+.quadro-cab-direita { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.quadro-pausa { min-height: 28px; }
+
+/* cinco colunas iguais; a de Com erro vazia vira um trilho de 56 px acima de 900 px */
+.quadro-grade { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 6px; }
+@media (min-width: 901px) {
+  .quadro-grade[data-erro="vazia"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) 56px minmax(0, 1fr); }
+}
+/* as abas só aparecem até 900 px; a regra padrão vem antes da media, senão ela vence a de 900 px */
+.quadro-abas { display: none; }
+/* até 900 px: uma coluna por vez, escolhida pelos botões */
+@media (max-width: 900px) {
+  .quadro-grade { grid-template-columns: minmax(0, 1fr); }
+  .quadro-coluna:not([data-escolhida="true"]) { display: none; }
+  .quadro-abas { display: flex; flex-wrap: wrap; gap: 8px; }
+  .quadro-abas button { min-height: 44px; }
+  .quadro-pausa { min-height: 44px; }
+}
+
+.quadro-coluna {
+  --cor: var(--color-border);
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; box-sizing: border-box;
+  padding: 10px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: 14px;
+  box-shadow: inset 0 3px 0 var(--cor);
+}
+.quadro-coluna[data-coluna="planejada"] { --cor: var(--criado); }
+.quadro-coluna[data-coluna="andamento"] { --cor: var(--run-a); }
+.quadro-coluna[data-coluna="esperando"] { --cor: var(--espera); }
+.quadro-coluna[data-coluna="erro"] { --cor: var(--erro); }
+.quadro-coluna[data-coluna="concluida"] { --cor: var(--ok); }
+
+.quadro-coluna-cab { display: grid; gap: 2px; }
+.quadro-coluna h3 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); }
+.quadro-total { margin: 0; font-size: 20px; line-height: 24px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.quadro-resumo { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.quadro-vazia, .quadro-vazia-geral { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.quadro-grupo { margin: 4px 0 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-muted); }
+.quadro-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.quadro-mais { justify-self: start; min-height: 36px; }
+.quadro-resto { margin: 0; font-size: 12px; line-height: 16px; }
+.quadro-resto a { color: var(--color-body); }
+
+/* trilho: Com erro vazia, acima de 900 px. O nome fica em pé; o texto vai para o leitor de tela */
+@media (min-width: 901px) {
+  .quadro-coluna[data-coluna="erro"][data-vazia] { align-items: center; padding: 10px 6px; }
+  .quadro-coluna[data-coluna="erro"][data-vazia] h3 { writing-mode: vertical-rl; transform: rotate(180deg); }
+  .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-resumo,
+  .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-vazia {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+
+/* cartão: a caixa do link; o anel de quem trabalha é um quadrado atrás dele, e o contorno é o do Element.animate */
+.quadro-cartao {
+  --fundo: var(--color-canvas);
+  position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 44px; padding: 9px 12px;
+  border: 1px solid var(--cor); border-radius: 12px; background: var(--fundo); color: var(--color-body);
+  text-decoration: none; outline: 2px solid transparent; outline-offset: 2px;
+}
+.quadro-cartao:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+.quadro-cartao[data-estado="criado"] { border-style: dashed; }
+.quadro-cartao[data-estado="ocioso"] { border-color: var(--ocioso); }
+.quadro-cartao[data-estado="concluido"] { box-shadow: inset 0 2px 0 var(--ok); }
+.quadro-cartao[data-estado="falhou"] { border: 2px solid var(--erro); }
+.quadro-cartao[data-espera] { border-left: 4px solid var(--espera); background: color-mix(in srgb, var(--espera) 12%, var(--color-canvas)); }
+
+.quadro-cabeca { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.quadro-icone { flex: none; font-size: 12px; line-height: 19px; color: var(--cor); }
+.quadro-titulo { min-width: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
+/* texto secundário: o azul de --ocioso-t fica abaixo de 4,5:1 sobre o cartão claro; a cor do estado segue na borda */
+.quadro-agora { font-size: 12px; line-height: 16px; color: var(--color-muted); }
+/* até três linhas; o texto inteiro está no title */
+.quadro-motivo {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 12px; line-height: 16px; color: var(--color-body); overflow-wrap: anywhere;
+}
+.quadro-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.quadro-meta > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* em andamento: o anel gira no sentido horário, em 10 s; quem sai da pausa roda */
+.quadro-cartao[data-estado="andamento"] { border-color: transparent; box-shadow: 0 0 12px var(--run-g); }
+.quadro-cartao[data-estado="andamento"]::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 160vmax; height: 160vmax; translate: -50% -50%;
+  background: conic-gradient(from 135deg, var(--run-a), var(--run-b) 25%, var(--run-c) 50%, var(--run-a) 75%, var(--run-a));
+  animation: quadro-gira 10s linear infinite;
+}
+.quadro-cartao[data-estado="andamento"]::after { content: ""; position: absolute; z-index: -1; inset: 2px; border-radius: 10px; background: var(--fundo); }
+.quadro[data-pausado] .quadro-cartao[data-estado="andamento"]::before { animation-play-state: paused; }
+@keyframes quadro-gira { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
