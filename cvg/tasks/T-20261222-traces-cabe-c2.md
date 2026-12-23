@@ -102,9 +102,9 @@ Os testes já estão no repositório: `tests/e2e/traces-cabe.spec.ts` (novo) e o
 
 ## Ciclo anterior
 
-- causa: haiku, 3 tentativas: a 984 px o contador cai fora da linha da busca e a primeira linha fica em y 327 (teto 322)
-- correcao: o grupo busca+contador deve caber na mesma linha dos seletores a 984 px; a primeira linha da tabela em y<=322 a 984 px e <=262 a 1248 px
-- skill: best-practices
+- causa: o contrato não dizia o espaço entre os filtros: a 984 px a segunda linha soma 950 px, cabem 936, e a busca desce para uma terceira linha
+- correcao: o código do c1 já está na pasta e passa em 58 de 59 testes. Falta só isto, em src/app/globals.css: .traces-filtros e .traces-busca-linha com gap de 4px 12px, e 8px entre as partes do grupo Ordem. A 984 px a segunda linha soma no máximo 934. A página de um trace continua com 4px 16px. Não refaça o resto.
+- skill: medida que o teste cobra precisa estar escrita no contrato, com a conta da largura
 
 ## Goal
 O dono lê a tabela inteira de Traces na janela dele, sem rolar para o lado, sem texto cortado e com qualquer ordem a um clique.
