@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T03:22:09Z
 evidence_refs: []
 
 tests:
@@ -46,6 +46,10 @@ signed_off: true
 signed_off_by: dono:item-141
 signed_off_at: 2026-12-23T03:01:21Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:167d8957f61a8c360523cf9d0b25ec215d64a194c708ca46388c7e5ba3621537
+accepted_tier: 1
+accepted_attempt_id: 4c669f06-71b1-464c-a5c8-69fb692c521f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:167d8957f61a8c360523cf9d0b25ec215d64a194c708ca46388c7e5ba3621537
+acceptance_record_digest: sha256:e5fbbdb38dfdc6eadd5aeb501c53876167cf4f0615a82cbe48408835301106b2
 ---
 Papel: worker Bia | especialista-dados-ts; leia a definição dela e atue como tal.
 
