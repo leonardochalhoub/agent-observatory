@@ -51,9 +51,10 @@ tests:
     - tests/e2e/execucoes-rota.spec.ts
     - tests/e2e/trace-cabecalho.spec.ts
     - tests/e2e/traces-tabela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Alma
+signed_off_at: 2026-12-23T08:55:31Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b5c4ee2576ed8e06c909f6b35d3645f6e06a2c2b6bd31367312a771b44f5b2e7
 ---
 
 Papel: worker Eva | especialista-telas; leia a definição dela e atue como tal.
