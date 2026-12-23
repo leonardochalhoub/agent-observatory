@@ -46,9 +46,10 @@ tests:
     - tests/unit/tarefa-texto.spec.ts
     - tests/e2e/tarefa-pagina.spec.ts
     - tests/e2e/arquitetura-da-tarefa.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Tereza
+signed_off_at: 2026-12-23T02:08:54Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3b3ea96b3dae23a999ac56f2189634b7eded053d6dbb3b5d7b3cc451652d5ae6
 ---
 Papel: worker Caio | especialista-telas; leia a definição dela e atue como tal.
 
