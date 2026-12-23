@@ -46,5 +46,6 @@ export function GET(request: Request) {
       },
       now(),
     ),
+    request,
   );
 }

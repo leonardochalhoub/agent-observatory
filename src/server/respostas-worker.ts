@@ -1,0 +1,42 @@
+// F38 respostas-prontas: a linha à parte. Faz as contas pesadas com a própria conexão do banco; o site segue livre.
+import { parentPort, workerData } from "node:worker_threads";
+import { GET as caminho } from "@/app/api/caminho/route";
+import { GET as dashboard } from "@/app/api/dashboard/route";
+import { GET as factories } from "@/app/api/factories/route";
+import { GET as finops } from "@/app/api/finops/route";
+import { GET as quadro } from "@/app/api/quadro/route";
+import { GET as runs } from "@/app/api/runs/route";
+import { GET as tarefas } from "@/app/api/tarefas/route";
+import { GET as traces } from "@/app/api/traces/route";
+import { openDb } from "./db";
+import { aquiMesmo } from "./runtime";
+
+type Rota = (request: Request) => Response | Promise<Response>;
+const ROTAS = new Map<string, Rota>([
+  ["/api/caminho", caminho],
+  ["/api/dashboard", dashboard],
+  ["/api/factories", factories],
+  ["/api/finops", finops],
+  ["/api/quadro", quadro],
+  ["/api/runs", runs],
+  ["/api/tarefas", tarefas],
+  ["/api/traces", traces],
+]);
+
+const { dbPath } = workerData as { dbPath: string };
+aquiMesmo(openDb(dbPath));
+
+parentPort!.on("message", async ({ id, url }: { id: number; url: string }) => {
+  let status = 500;
+  let corpo = JSON.stringify({ erro: "falha interna" });
+  try {
+    const rota = ROTAS.get(new URL(url).pathname);
+    if (rota === undefined) throw new Error("rota desconhecida");
+    const r = await rota(new Request(url));
+    status = r.status;
+    corpo = await r.text();
+  } catch {
+    // a rota lançou: 500 sem mensagem, que pode citar caminho ou conteúdo
+  }
+  parentPort!.postMessage({ id, status, corpo });
+});

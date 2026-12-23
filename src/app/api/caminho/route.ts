@@ -6,5 +6,5 @@ export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const alvo = lerRecorte({ trace: params.get("trace"), run: params.get("run"), tarefa: params.get("tarefa"), factory: params.get("factory") });
   if (alvo === undefined || alvo === null) return badRequest();
-  return reply((db) => caminho(db, alvo, now()) ?? { passos: [], abas: null });
+  return reply((db) => caminho(db, alvo, now()) ?? { passos: [], abas: null }, request);
 }

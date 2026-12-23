@@ -6,5 +6,5 @@ export function GET(request: Request) {
   const raw = new URL(request.url).searchParams.get("periodo") ?? "semana";
   const periodo = PERIODOS.find((p) => p === raw);
   if (!periodo) return badRequest();
-  return reply((db) => dashboard(db, periodo, now()));
+  return reply((db) => dashboard(db, periodo, now()), request);
 }

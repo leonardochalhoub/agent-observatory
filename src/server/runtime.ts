@@ -1,12 +1,15 @@
 // Um banco e um vigia por processo. No globalThis porque instrumentation e cada rota são empacotados à parte.
 import { loadConfig } from "./config";
 import { openDb, type Db } from "./db";
+import { criaProntas, type Corpo, type Prontas, type Pronta } from "./prontas";
 import { Worker } from "node:worker_threads";
 
 type Listener = (runIds: number[]) => void;
 interface Runtime {
   db: Db;
   listeners: Set<Listener>;
+  /** só no processo do servidor: dentro da linha à parte não há (ver `aquiMesmo`) */
+  prontas?: Prontas;
 }
 
 const store = globalThis as typeof globalThis & { observatory?: Runtime };
@@ -17,12 +20,17 @@ export function runtime(): Runtime {
     const dbPath = process.env.OBS_DB || "data/obs.db";
     const db = openDb(dbPath);
     const listeners = new Set<Listener>();
-    store.observatory = { db, listeners };
+    const prontas = criaProntas(linhaPesada(dbPath), () => listeners.forEach((l) => l([])));
+    store.observatory = { db, listeners, prontas };
     let ending = false;
     process.once("exit", () => (ending = true));
     const start = () => {
       const worker = new Worker(new URL("./ingest-worker.ts", import.meta.url), { workerData: { dbPath, config } });
-      worker.on("message", (ids: number[]) => listeners.forEach((l) => l(ids)));
+      worker.on("message", (ids: number[]) => {
+        // a mudança entra antes do aviso: quem pedir por causa dele já não recebe a resposta velha
+        prontas.mudou();
+        listeners.forEach((l) => l(ids));
+      });
       worker.unref();
       let restarted = false;
       const again = () => {
@@ -40,16 +48,85 @@ export function runtime(): Runtime {
   return store.observatory;
 }
 
+/** Dentro da linha à parte: só o banco. Sem respostas prontas e sem vigia, senão a linha abriria outro vigia e se chamaria em círculo. */
+export function aquiMesmo(db: Db): void {
+  store.observatory = { db, listeners: new Set<Listener>() };
+}
+
+// A linha à parte: um Worker que faz as contas pesadas, uma mensagem por vez, com a própria conexão do banco.
+interface Feita {
+  id: number;
+  status: number;
+  corpo: string;
+}
+const aguardam = new Map<number, { ok: (c: Corpo) => void; falha: (e: unknown) => void }>();
+let linha: Worker | undefined;
+let seq = 0;
+
+function linhaPesada(dbPath: string): (url: string) => Promise<Corpo> {
+  return (url) =>
+    new Promise<Corpo>((ok, falha) => {
+      const worker = (linha ??= criaLinha(dbPath));
+      const id = ++seq;
+      aguardam.set(id, { ok, falha });
+      worker.postMessage({ id, url });
+    });
+}
+
+function criaLinha(dbPath: string): Worker {
+  const worker = new Worker(new URL("./respostas-worker.ts", import.meta.url), { workerData: { dbPath } });
+  worker.unref();
+  worker.on("message", ({ id, status, corpo }: Feita) => {
+    const quem = aguardam.get(id);
+    aguardam.delete(id);
+    quem?.ok({ status, corpo });
+  });
+  let caiu = false;
+  // se a linha sai no meio, as contas em curso falham (quem pediu faz a sua ali) e a próxima abre outra linha
+  const cai = () => {
+    if (caiu) return;
+    caiu = true;
+    if (linha === worker) linha = undefined;
+    for (const quem of aguardam.values()) quem.falha(new Error("linha das contas pesadas saiu"));
+    aguardam.clear();
+  };
+  worker.on("error", () => {
+    // sem a mensagem do erro: pode citar caminho ou conteúdo
+    console.error("linha das contas pesadas falhou; a conta segue na linha de sempre");
+    cai();
+  });
+  worker.on("exit", cai);
+  return worker;
+}
+
 export const now = () => new Date(process.env.OBS_NOW || Date.now());
 
-/** Resposta de rota: erro inesperado nunca leva mensagem, que pode citar caminho ou conteúdo. */
-export function reply(make: (db: Db) => unknown): Response {
+/** A resposta de hoje da rota. Erro inesperado nunca leva mensagem, que pode citar caminho ou conteúdo. */
+function responde(make: (db: Db) => unknown): Response {
   try {
     const body = make(runtime().db);
     return body === undefined ? Response.json({ erro: "não encontrado" }, { status: 404 }) : Response.json(body);
   } catch {
     return Response.json({ erro: "falha interna" }, { status: 500 });
   }
+}
+
+const pronta = (p: Pronta): Response =>
+  new Response(p.corpo, { status: p.status, headers: { "content-type": "application/json", "x-dados-de": new Date(p.em).toISOString() } });
+
+/**
+ * Resposta de rota. Com `pesada` (a Request da rota) e respostas prontas, a resposta é a última conta pronta, com a hora dela em `x-dados-de`;
+ * se essa via falhar, a conta é feita aqui mesmo. Sem `pesada`, a conta é feita aqui, como antes.
+ */
+export function reply(make: (db: Db) => unknown, pesada?: Request): Response | Promise<Response> {
+  const prontas = pesada ? runtime().prontas : undefined;
+  if (!pesada || !prontas) return responde(make);
+  const em = Date.now();
+  return prontas.pede(pesada.url).then(pronta, () => {
+    const r = responde(make);
+    r.headers.set("x-dados-de", new Date(em).toISOString());
+    return r;
+  });
 }
 
 export const badRequest = () => Response.json({ erro: "parâmetro inválido" }, { status: 400 });

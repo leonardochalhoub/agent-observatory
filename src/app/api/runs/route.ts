@@ -16,11 +16,11 @@ export function GET(request: Request) {
       const runs = listRuns(db, { project, dentro });
       // com recorte, o total é o das execuções listadas (o alcance delas, cada uma uma vez); sem ele, o do projeto como antes
       return { runs, total: dentro === undefined ? totalMetric(db, project) : metricOfRuns(db, [...new Set(runs.flatMap((r) => r.runIds))]) };
-    });
+    }, request);
   if (!/^\d{1,3}$/.test(limit) || Number(limit) < 1 || Number(limit) > 500) return badRequest();
   const q = params.get("q") ?? "";
   // id malformado vira -1: não casa nenhuma execução (a tela diz "não encontrada", como antes)
   const raw = params.get("id");
   const id = raw === null ? undefined : (runId(raw) ?? -1);
-  return reply((db) => listRuns(db, { project, dentro: recorte === undefined ? undefined : sessoesDe(db, recorte), page: { limit: Number(limit), q: q.slice(0, 200), workers: params.get("workers") === "1", id } }));
+  return reply((db) => listRuns(db, { project, dentro: recorte === undefined ? undefined : sessoesDe(db, recorte), page: { limit: Number(limit), q: q.slice(0, 200), workers: params.get("workers") === "1", id } }), request);
 }
