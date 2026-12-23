@@ -1,12 +1,12 @@
 ---
-id: T-20261222-estado-ligacao
+id: T-20261222-estado-ligacao-c2
 title: "O estado verdadeiro de cada agente chega à caixa e ao topo da tarefa"
 titulo: "Estado verdadeiro no servidor"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -17,10 +17,8 @@ touches_paths:
   - src/server/tarefas.ts
   - src/server/estado.ts
   - src/app/tarefas/[numero]/page.tsx
-  - tests/e2e/arquitetura-da-tarefa.spec.ts
 creates_paths:
   - src/server/estados.ts
-  - tests/unit/estados-ligacao.spec.ts
 source_note: "F18a estado-ligacao"
 created: 2026-12-22T07:10:00Z
 tags: []
@@ -40,13 +38,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/estados-ligacao.spec.ts
-    - tests/e2e/arquitetura-da-tarefa.spec.ts
-signed_off: true
-signed_off_by: leochalhoub
-signed_off_at: 2026-12-22T21:31:31Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3ffd1db6efd2cfc87772dcf557395bab62cf3b356e8f148be92cad03e387f677
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como tal.
 
@@ -80,6 +75,12 @@ Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como t
 ## Context
 Os testes já estão no repositório: `tests/unit/estados-ligacao.spec.ts` e os migrados. Rode-os primeiro. Nenhum total muda (FinOps, execuções, tarefas): a folha só acrescenta campos. A caixa que desenha o estado é outra folha; não toque em `Graph.tsx`, `Balao.tsx` nem `globals.css`.
 
+## Ciclo anterior
+
+- causa: teto de tempo estourado por falha de processo; código aprovado no eval, nenhum defeito
+- correcao: refazer o ciclo repondo o código verde do c1
+- skill: fabrica-licoes
+
 ## Goal
 A caixa de cada agente e o topo da tarefa dizem a mesma coisa, e só dizem "Concluído" quando um registro prova o sucesso.
 
@@ -106,7 +107,6 @@ A caixa de cada agente e o topo da tarefa dizem a mesma coisa, e só dizem "Conc
 eval_1() { cd "$(git rev-parse --show-toplevel)" && test -f tests/unit/estados-ligacao.spec.ts && npm run typecheck && npx vitest run tests/unit/estados-ligacao.spec.ts tests/unit/estado-verdadeiro.spec.ts tests/unit/tarefa-arquitetura.spec.ts tests/unit/tarefas-do-orca.spec.ts tests/unit/papel-estrutural-r.spec.ts; }
 # eval_2: só o e2e da página da tarefa
 eval_2() { cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run build >/dev/null 2>&1; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; if [ "$rc" -ne 0 ]; then return "$rc"; fi; flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/arquitetura-da-tarefa.spec.ts; }
-eval_1 && eval_2
 ```
 
 ## Validation Card
@@ -128,7 +128,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
