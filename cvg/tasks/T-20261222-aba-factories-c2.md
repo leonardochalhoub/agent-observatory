@@ -35,9 +35,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T03:30:44Z
 evidence_refs: []
 
 tests:
@@ -46,6 +46,10 @@ signed_off: true
 signed_off_by: supervisor:Joana
 signed_off_at: 2026-12-23T03:09:51Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:c65b213cad8ffe7ff99969b01b64f08b6ce91a1e015992a292adf0c31e21836f
+accepted_tier: 1
+accepted_attempt_id: e56c6102-10a6-4ad4-b54a-c228941b4674
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c65b213cad8ffe7ff99969b01b64f08b6ce91a1e015992a292adf0c31e21836f
+acceptance_record_digest: sha256:b3dfee8e42d3b39fa768f06f0a89226f2b24aee729d4dd6c28bb16c4f6002dbe
 ---
 Papel: worker Elisa | especialista-telas; leia a definição dela e atue como tal.
 
