@@ -44,9 +44,10 @@ tests:
     - tests/unit/desempenho-rota.spec.ts
     - tests/unit/desempenho.spec.ts
     - tests/unit/relogio-comeco.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olívia
+signed_off_at: 2026-12-23T23:19:09Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e32dfbaf6e212a9ff9c01e65d41e116cf659cfc447c41737f9dc9d2a4020e299
 ---
 Papel: worker Davi | especialista-dados-ts.
 
