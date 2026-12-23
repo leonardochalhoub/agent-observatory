@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/relogio.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olívia
+signed_off_at: 2026-12-23T22:50:01Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8a6559604f091a682f9ddced8b13fd35a36011d109a4f3b0e035355db3fe0d58
 ---
 Papel: worker Davi | especialista-dados-ts.
 
