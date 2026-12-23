@@ -1,0 +1,7 @@
+src/components/Dashboard.tsx
+src/components/Quadro.tsx
+src/components/Estado.tsx
+src/components/Provenance.tsx
+src/components/Capped.tsx
+src/components/format.ts
+src/lib/indicadores.ts
