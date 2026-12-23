@@ -57,9 +57,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/ultimas-operacoes.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Dora
+signed_off_at: 2026-12-23T10:23:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4e44384ae6097ce81b4716c73d4a3f445aa4ec0fa7eec8f4643e28c8b9ae4bc1
 ---
 
 Papel: worker Zeca | especialista-telas; leia a definição dela e atue como tal.
