@@ -45,9 +45,10 @@ tests:
     - tests/e2e/execucoes-rota.spec.ts
     - tests/e2e/filtro-tarefa.spec.ts
     - tests/e2e/casca.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-23T04:17:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:de366e4addbb23062f1ce3711003e2778eafc46569a533341c3b0a81e0d4abcb
 ---
 Papel: worker Ugo | especialista-telas; leia a definição dela e atue como tal.
 
