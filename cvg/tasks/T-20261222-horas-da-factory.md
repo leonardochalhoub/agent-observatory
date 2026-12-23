@@ -41,9 +41,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/horas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Inês
+signed_off_at: 2026-12-23T23:58:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ded599d09e839958e86ed2c04f983ddc1677ebad0394d5d8defea8858ddef6e2
 ---
 Papel: worker Caio | agentspec:python:python-developer.
 
