@@ -1,12 +1,12 @@
 ---
-id: T-20261222-traces-cabe
+id: T-20261222-traces-cabe-c2
 title: "Aba Traces: a tabela cabe na janela, sem cortar nada"
 titulo: "Tabela de Traces inteira na janela"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,14 +15,7 @@ supersedes: (none)
 touches_paths:
   - src/components/Traces.tsx
   - src/app/globals.css
-  - tests/e2e/traces-filtros-mais.spec.ts
-  - tests/e2e/traces-nomes.spec.ts
-  - tests/e2e/traces-tabela.spec.ts
-  - tests/e2e/traces-temperatura.spec.ts
-  - tests/e2e/traces-layout.spec.ts
-  - tests/e2e/trace-primeira-tela.spec.ts
-creates_paths:
-  - tests/e2e/traces-cabe.spec.ts
+creates_paths: []
 source_note: "F18a traces-cabe"
 created: 2026-12-23T09:43:30Z
 tags: []
@@ -42,14 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/traces-cabe.spec.ts
-    - tests/e2e/traces-tabela.spec.ts
-    - tests/e2e/trace-primeira-tela.spec.ts
-signed_off: true
-signed_off_by: supervisor:Bruna
-signed_off_at: 2026-12-23T09:48:35Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:38cfab5407025438c75f6724ae6c26e515e21e38e4947e159e1b8c0f1a7230e7
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
@@ -111,6 +100,12 @@ Só cores que já existem. Sem animação nem transição. A borda dos seletores
 ## Context
 Os testes já estão no repositório: `tests/e2e/traces-cabe.spec.ts` (novo) e os ajustados à tabela nova (`traces-filtros-mais`, `traces-nomes`, `traces-tabela`, `traces-temperatura`, `traces-layout`), mais o TPT-5 em `trace-primeira-tela`. Leia o novo primeiro: diz os textos exatos. `modeloCurto` já existe em `src/components/format.ts`. A API não muda. O celular (cartões abaixo de 600 px) é outra folha: aqui ele só não pode piorar.
 
+## Ciclo anterior
+
+- causa: haiku, 3 tentativas: a 984 px o contador cai fora da linha da busca e a primeira linha fica em y 327 (teto 322)
+- correcao: o grupo busca+contador deve caber na mesma linha dos seletores a 984 px; a primeira linha da tabela em y<=322 a 984 px e <=262 a 1248 px
+- skill: best-practices
+
 ## Goal
 O dono lê a tabela inteira de Traces na janela dele, sem rolar para o lado, sem texto cortado e com qualquer ordem a um clique.
 
@@ -169,7 +164,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 220
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
