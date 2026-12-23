@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/traces-papel.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Alma
+signed_off_at: 2026-12-23T08:35:40Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3305ef84da5bde62b301a282206c4c4b34950ef05b1a725227c09690205cfbb1
 ---
 
 Papel: worker Lino | especialista-dados-ts; leia a definição dela e atue como tal.
