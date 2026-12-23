@@ -41,9 +41,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/seletor-bonito.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Paula
+signed_off_at: 2026-12-23T15:52:30Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:979b6e0b4daf56ff37400d863c4ba3af9f33947914f23d6b7f88e22ceb826230
 ---
 Papel: worker Vito | especialista-telas; leia a definição dela e atue como tal.
 
