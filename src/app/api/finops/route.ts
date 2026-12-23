@@ -1,10 +1,12 @@
 import type { PeriodKey } from "@/lib/period";
-import { A_VISTA, finops, paginaFinops } from "@/server/metrics";
+import { A_VISTA, daFoto, finops, paginaFinops } from "@/server/metrics";
 import { badRequest, now, reply } from "@/server/runtime";
 
 const PERIODS = ["dia", "semana", "mes", "6meses", "intervalo"];
-/** o resto de cada tabela longa, depois das 30 primeiras da carga */
-const MAIS = ["agent", "costState"];
+/** o resto de cada tabela longa, e a lista de operações, depois da primeira carga */
+const MAIS = ["agent", "costState", "operacoes"];
+/** identificador da foto que a primeira carga devolveu (um UUID); só caracteres seguros */
+const FOTO = /^[\w-]{1,64}$/;
 
 export function GET(request: Request) {
   const q = new URL(request.url).searchParams;
@@ -14,8 +16,13 @@ export function GET(request: Request) {
   if (!PERIODS.includes(period) || !day(from) || !day(to) || (period === "intervalo" && !(from && to))) return badRequest();
   const more = q.get("more");
   if (more !== null && !MAIS.includes(more)) return badRequest();
+  const foto = q.get("foto") || undefined;
+  if (foto !== undefined && !FOTO.test(foto)) return badRequest();
   return reply((db) => {
-    const r = finops(db, { period: period as PeriodKey, from, to, project: q.get("project") || undefined, now: now() });
+    const params = { period: period as PeriodKey, from, to, project: q.get("project") || undefined, now: now() };
+    // com a foto na memória, a lista sai dela; sem ela (ou se já saiu), a conta é refeita
+    if (more === "operacoes") return { rows: (foto && daFoto(foto)) || finops(db, params).operacoes };
+    const r = finops(db, params);
     if (more === "agent") return { rows: r.byAgent.slice(A_VISTA) };
     if (more === "costState") return { rows: r.quality.costState.rows.slice(A_VISTA) };
     return paginaFinops(r);
