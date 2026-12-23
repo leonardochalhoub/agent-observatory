@@ -3,7 +3,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import type { Page, Route } from "@playwright/test";
 import { formatDuration } from "../../src/lib/period";
-import { type App, asstRow, expect, expected, openFinops, setProject, test, writeRows } from "./app";
+import { abrirTabelaDeDias, type App, asstRow, expect, expected, openFinops, setProject, test, writeRows } from "./app";
 
 const FINOPS = /\/api\/finops\?/;
 const api = async (app: App, period: string) => ((await app.json(`/api/finops?period=${period}`)) as any).total.calls as number;
@@ -299,10 +299,10 @@ for (const [name, nanoUsd] of [["fração de centavo", 200_000], ["centavos", 30
       await route.fulfill({ json: body }).catch(() => {});
     });
     await openFinops(page, app);
-    const ticks = page.locator("section").filter({ has: page.getByRole("heading", { name: "Equivalente em API (estimativa) por intervalo", exact: true }) }).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
+    const ticks = page.getByTestId("finops-grafico-usd").locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
     await expect.poll(() => ticks.count()).toBeGreaterThan(1);
     const labels = await ticks.allTextContents();
-    const values = labels.map((l) => Number(l.replace(/[^\d,-]/g, "").replace(",", ".")));
+    const values = labels.map((l) => Number(l.replace(/[^\d,-]/g, "").replace(",", ".")) * (/ mi$/.test(l.replace(/\s+/g, " ")) ? 1e6 : 1)); // 1 milhão ou mais sai na forma curta
     expect(new Set(labels).size).toBe(labels.length);
     expect(Math.min(...values)).toBe(0);
     expect(values.filter((v) => v > 0).length).toBe(values.length - 1);
@@ -336,7 +336,8 @@ test("F6 gráfico de tokens: o topo cobre a soma da pilha", async ({ page, start
     await route.fulfill({ json: body }).catch(() => {});
   });
   await openFinops(page, app);
-  const ticks = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tokens por intervalo", exact: true }) }).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
+  await page.getByTestId("finops-grafico-tokens").getByRole("button", { name: "Leitura de cache" }).click(); // F19: a leitura nasce desligada
+  const ticks = page.getByTestId("finops-grafico-tokens").locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
   await expect.poll(() => ticks.count()).toBeGreaterThan(1);
   // F3 finops-eixos: ticks compactos pt-BR ("500 mi", "1,6 bi")
   const mult: Record<string, number> = { mil: 1e3, mi: 1e6, bi: 1e9 };
@@ -469,7 +470,7 @@ for (const [name, period, later] of [
       total: totalUsd(page),
       chamadas: callsOf(page).first(),
       "tempo de parede": page.locator('[data-field="duracao"] [data-metric]'),
-      faixa: section("Tokens por intervalo").locator("tbody [data-metric]").first(),
+      faixa: page.getByTestId("finops-dias-tabela").locator("tbody [data-metric]").first(),
       cobrança: section("Por forma de cobrança").locator("tbody [data-metric]").first(),
       modelo: section("Por modelo").locator("tbody [data-metric]").first(),
       agente: section("Por agente").locator("tbody [data-metric]").first(),
@@ -477,6 +478,7 @@ for (const [name, period, later] of [
     };
     const sources = async () => {
       const seen: Record<string, string> = {};
+      await abrirTabelaDeDias(page);
       for (const [key, number] of Object.entries(numbers)) {
         await number.click();
         await expect(dialogOf(page)).toBeVisible();
@@ -515,7 +517,7 @@ test("F1 projeto chamado Todos não se confunde com a opção sem filtro", async
 test("intervalo que cruza anos leva o ano no rótulo; no mesmo ano não", async ({ page, start }) => {
   const app = await start();
   await openFinops(page, app);
-  const day = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tokens por intervalo", exact: true }) }).locator("tbody th").first();
+  const day = page.getByTestId("finops-dias-tabela").locator("tbody th").first();
   const interval = async (from: string, to: string) => {
     await page.getByTestId("period-from").fill(from);
     await page.getByTestId("period-to").fill(to);

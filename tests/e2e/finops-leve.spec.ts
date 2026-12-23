@@ -7,7 +7,7 @@ import { asstRow, expect, openFinops, test, writeRows } from "./app";
 
 const EXTRA = 40;
 
-test("FLV-1: a tabela por agente mostra 30 linhas; abrir 'Mais N itens' pede o resto uma vez e o mostra", async ({ page, start }) => {
+test("FLV-1: a tabela por agente mostra 10 linhas; abrir 'Mais N itens' pede o resto uma vez e o mostra", async ({ page, start }) => {
   test.setTimeout(120_000);
   const app = await start({
     prepare: (dir) => {
@@ -22,21 +22,21 @@ test("FLV-1: a tabela por agente mostra 30 linhas; abrir 'Mais N itens' pede o r
   });
   await openFinops(page, app);
   const secao = page.getByTestId("finops-tabela-agent");
-  await expect(secao.locator("table").first().locator("tbody tr")).toHaveCount(30);
+  await expect(secao.locator("table").first().locator("tbody tr")).toHaveCount(10);
   await expect.poll(() => respostas.length).toBeGreaterThan(0);
   expect(respostas[0].byAgent).toHaveLength(30);
   const total: number = respostas[0].byAgentTotal;
   expect(total).toBeGreaterThan(30 + EXTRA - 1);
   expect(pedidos, "pedidos antes de abrir o recolhido").not.toContain("agent");
   const resto = secao.locator("details");
-  await expect(resto.locator("summary")).toHaveText(`Mais ${total - 30} itens`);
+  await expect(resto.locator("summary")).toHaveText(`Mais ${total - 10} itens`);
   await resto.locator("summary").click();
-  await expect(resto.locator("tbody tr")).toHaveCount(total - 30);
+  await expect(resto.locator("tbody tr")).toHaveCount(total - 10);
   expect(pedidos.filter((p) => p === "agent"), "pedidos com more=agent").toHaveLength(1);
   // fechar e abrir de novo não pede outra vez
   await resto.locator("summary").click();
   await resto.locator("summary").click();
-  await expect(resto.locator("tbody tr")).toHaveCount(total - 30);
+  await expect(resto.locator("tbody tr")).toHaveCount(total - 10);
   expect(pedidos.filter((p) => p === "agent")).toHaveLength(1);
 });
 

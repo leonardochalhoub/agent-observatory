@@ -1,8 +1,8 @@
 "use client";
 import { Capped } from "./Capped";
 import { CappedRemoto } from "./CappedRemoto";
+import { DiaADia } from "./DiaADia";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CostStateDiff, FinopsPagina, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
 import { dateTime, int, LABELS, signed, value } from "./format";
@@ -18,12 +18,7 @@ type Snapshot = { query: Query; data?: Result; at?: string };
 const TIMEOUT_MS = 10_000;
 // espera depois da última mudança de filtro, antes de pedir a busca de novo
 const DEBOUNCE_MS = 300;
-const usdTick = (v: number) => `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-// tokens no formato compacto pt-BR: 500 mi, 1,5 bi
-const compactTick = (v: number) => v.toLocaleString("pt-BR", { notation: "compact" });
 const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
-const SERIES = [["input", "var(--chart-1)"], ["output", "var(--chart-8)"], ["cache_write", "var(--chart-2)"], ["cache_read", "var(--chart-5)"]] as const;
-const NO_THROTTLE: [] = [];
 const BILLING: Record<string, string> = { subscription: "Assinatura", api: "API", unknown: "Desconhecido" };
 
 const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : `${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`);
@@ -39,24 +34,13 @@ function projectLabels(projects: string[]) {
   });
 }
 
-const chartNumber = (m: Metric, field: string) => {
-  if (field === "usd") return m.nanoUsd === null ? null : m.nanoUsd / 1e9;
-  const t = m.tokens;
-  return field === "input" ? t.input : field === "output" ? t.output : field === "cache_read" ? t.cacheRead : t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0);
+/** No cartão, o número fica numa linha: só o " parcial (N sem dado)" pode ir para a linha de baixo. */
+const custoDoCartao = (t: string) => {
+  if (!t.startsWith("≈")) return t;
+  const i = t.indexOf(" parcial");
+  const junto = (s: string) => s.replace(/ /g, "\u00a0");
+  return i < 0 ? junto(t) : junto(t.slice(0, i)) + t.slice(i);
 };
-
-/**
- * Eixo de 0 a um topo redondo >= `max`: passo de 1, 2, 2,5 ou 5 × 10^n, com 4 a 6 ticks iguais.
- * Passo que não é centavo inteiro fica de fora: US$ mostra dois decimais e repetiria rótulos.
- */
-function niceAxis(max: number, minTop: number): number[] {
-  const top = Math.max(max, minTop);
-  const e = Math.floor(Math.log10(top));
-  const steps = [-2, -1, 0, 1].flatMap((d) => [1, 2, 2.5, 5].map((m) => m * 10 ** (e + d)));
-  const centavos = (s: number) => Math.abs(s * 100 - Math.round(s * 100)) < 1e-9;
-  const step = steps.find((s) => centavos(s) && Math.ceil(top / s) <= 5)!;
-  return Array.from({ length: Math.ceil(top / step) + 1 }, (_, i) => i * step);
-}
 
 /** Balde ou total sem execução: o texto que o substitui; `null` quando houve chamada. */
 const idleText = (m: Metric) => (m.calls === 0 ? "nenhuma execução · US$ 0,00" : null);
@@ -126,7 +110,7 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
 }
 
 /** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. */
-function Rows({ head, rows, fields, label, source, remoto }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source; remoto?: { total: number; more: () => Promise<Row[]> } }) {
+function Rows({ head, rows, fields, label, source, remoto, shown }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source; remoto?: { total: number; more: () => Promise<Row[]> }; shown?: number }) {
   // a tabela de tokens (sem coluna de US$) conta o vazio em tokens
   const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? "nenhuma execução · 0 tokens" : idleText(m));
   const table = (list: Row[]) => (
@@ -161,100 +145,7 @@ function Rows({ head, rows, fields, label, source, remoto }: { head: string; row
       </table>
     </div>
   );
-  return remoto ? <CappedRemoto items={rows} total={remoto.total} more={remoto.more} render={table} /> : <Capped items={rows} render={table} />;
-}
-
-function Chart({ title, rows, series, label, onDay }: { title: string; rows: Row[]; series: (readonly [string, string])[]; label: (k: string) => string; onDay: (day: string) => void }) {
-  const [off, setOff] = useState<string[]>([]);
-  const on = series.filter(([f]) => !off.includes(f));
-  const data = rows.map((r) => ({ key: r.key, label: label(r.key), metric: r.metric, ...Object.fromEntries(on.map(([f]) => [f, chartNumber(r.metric, f)])) }));
-  const emUsd = series.some(([f]) => f === "usd");
-  // o topo é o maior total empilhado das séries ligadas; sem tokens, o eixo vai a 1 mil
-  const maxTotal = rows.reduce((m, r) => Math.max(m, on.reduce((sum, [f]) => sum + (chartNumber(r.metric, f) ?? 0), 0)), 0);
-  const ticks = niceAxis(maxTotal, emUsd ? 0.04 : 1000);
-  const topo = ticks[ticks.length - 1]!;
-  const tooltip = ({ active, payload }: { active?: boolean; payload?: readonly { payload?: { key: string; label: string; metric: Metric } }[] }) => {
-    const row = payload?.[0]?.payload;
-    if (!active || !row) return null;
-    // o eixo da hora mostra só "09h"; o tooltip leva o dia junto
-    const when = row.key.includes("T") ? `${bucketLabel(row.key.slice(0, 10), false)} ${row.label}` : row.label;
-    // sem chamada não é "sem dado": o dia tem uma linha só
-    const idle = idleText(row.metric);
-    if (idle) return <div className="chart-tip">{when} · {idle}</div>;
-    // o total (só tokens tem 2 ou mais séries) soma todas, ocultas também; nulo nunca vira zero calado
-    const known = series.map(([f]) => chartNumber(row.metric, f)).filter((n) => n !== null);
-    const nulls = series.length - known.length;
-    const total = known.length ? `${int(known.reduce((sum, n) => sum + n, 0))}${nulls ? ` parcial (${nulls} sem dado)` : ""}` : "sem dado";
-    const missing = series.some(([f]) => f === "usd") ? row.metric.missing : 0;
-    return (
-      <div className="chart-tip">
-        <strong>{when}</strong>
-        <ul className="legend">
-          {on.map(([f, color]) => (
-            <li key={f}>
-              <span style={{ background: color }} aria-hidden="true" /> {LABELS[f]}: {value(row.metric, f)}
-            </li>
-          ))}
-          {series.length > 1 && (
-            <li>
-              {off.length ? "Total do dia (todas as séries)" : "Total"}: {total}
-            </li>
-          )}
-          {missing > 0 && <li>{int(missing)} {missing === 1 ? "chamada" : "chamadas"} sem custo calculado</li>}
-        </ul>
-      </div>
-    );
-  };
-  // o alvo é a faixa do dia: o estado que o Recharts entrega no clique é o mesmo do tooltip (divisa e bordas inclusive)
-  // e, no toque, já está atualizado antes de o React redesenhar o balão
-  const pick = ({ isTooltipActive, activeIndex }: { isTooltipActive: boolean; activeIndex?: unknown }) => {
-    const row = isTooltipActive && activeIndex != null ? data[Number(activeIndex)] : undefined;
-    if (row) onDay(row.key.slice(0, 10)); // baldes de hora trazem "T" na chave
-  };
-  // o Recharts põe um <title> vazio em cada SVG: sai, para não haver balão nativo junto do tooltip
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const strip = () => box.current!.querySelectorAll("svg > title").forEach((t) => !t.textContent && t.remove());
-    strip();
-    const observer = new MutationObserver(strip);
-    observer.observe(box.current!, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div ref={box}>
-      <h2>{title}</h2>
-      <div role="group" aria-label="Séries">
-        <ul className="legend">
-          {series.map(([f, color]) => (
-            <li key={f}>
-              <button type="button" aria-pressed={!off.includes(f)} onClick={() => setOff(off.includes(f) ? off.filter((x) => x !== f) : [...off, f])}>
-                <span style={{ background: color }} aria-hidden="true" /> {LABELS[f]}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-      {on.length === 0 ? (
-        <p role="status">Nenhuma série ligada</p>
-      ) : (
-        <div style={{ cursor: "pointer" }}>
-          <ResponsiveContainer width="100%" height={240}>
-            {/* sem atraso de quadro no ponteiro: no clique, o tooltip já é o do ponto clicado */}
-            <BarChart data={data} accessibilityLayer={false} throttledEvents={NO_THROTTLE} onClick={pick}>
-              <CartesianGrid stroke="var(--border)" vertical={false} />
-              <XAxis dataKey="label" tick={{ fill: "var(--fg)", fontSize: 12 }} />
-              <YAxis width={90} domain={[0, topo]} ticks={ticks} tickFormatter={emUsd ? usdTick : compactTick} tick={{ fill: "var(--fg)", fontSize: 12 }} />
-              {/* sem filterNull={false} o dia sem dado perde o payload e o tooltip some */}
-              <Tooltip content={tooltip} filterNull={false} isAnimationActive={false} />
-              {on.map(([f, color]) => (
-                <Bar key={f} dataKey={f} name={LABELS[f]} stackId="a" fill={color} isAnimationActive={false} />
-              ))}
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-    </div>
-  );
+  return remoto ? <CappedRemoto items={rows} total={remoto.total} more={remoto.more} render={table} shown={shown} /> : <Capped items={rows} render={table} shown={shown} />;
 }
 
 export function Finops() {
@@ -348,7 +239,7 @@ export function Finops() {
   const costTotal = q ? (q.costState.rowsTotal ?? q.costState.rows.length) : 0;
   const aviso = !!q && (q.undatedCalls > 0 || q.unpricedCalls > 0 || q.callsWithoutTokens > 0 || q.ignoredLines > 0 || costTotal > 0);
   return (
-    <main className="page">
+    <main className="page finops">
       <h1>FinOps</h1>
       <p className="muted">Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.</p>
       <section className="card filtros" data-testid="finops-filtros" aria-label="Filtros">
@@ -388,15 +279,17 @@ export function Finops() {
       {current && !data && <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", testid: "finops-retry", onClick: reload }} />}
       {data && (
         <>
-          <p className="muted" data-testid="loaded-at">dados de {dateTime(current?.at ?? null)}</p>
-          <p data-testid="period-label">{data.range.label}</p>
-          {since && <p data-testid="data-since">dados desde {since}</p>}
+          <div className="periodo-linha">
+            <p data-testid="period-label">{data.range.label}</p>
+            <p className="muted" data-testid="loaded-at">dados de {dateTime(current?.at ?? null)}</p>
+            {since && <p className="muted" data-testid="data-since">dados desde {since}</p>}
+          </div>
           {/* os cinco indicadores em cartões: o título é o único rótulo; cada cartão tem a própria altura */}
           <section className="kpis" data-testid="finops-kpis" aria-label="Indicadores">
             <article className="card kpi" data-testid="kpi-custo">
               <h3>Equivalente em API</h3>
               <p className="big" data-testid="finops-total">
-                <Num text={idleText(data.total) ?? value(data.total, "usd")} src={src({ field: "usd" })} />
+                <Num text={custoDoCartao(idleText(data.total) ?? value(data.total, "usd"))} src={src({ field: "usd" })} />
               </p>
               <p className="muted">(estimativa)</p>
             </article>
@@ -442,6 +335,21 @@ export function Finops() {
               ))}
             </dl>
           )}
+          <DiaADia buckets={data.buckets} bucket={data.range.bucket} total={data.total} label={when} source={(k) => src({ bucket: k })} onDay={(d) => custom({ from: d, to: d })} />
+          {tables.map(([title, head, rows, param, label]) => (
+            <section key={param} className="card" data-testid={`finops-tabela-${param}`}>
+              <h2>{title}</h2>
+              <Rows
+                head={head}
+                rows={rows}
+                fields={["usd", "total"]}
+                label={label}
+                source={(k) => src({ [param]: k })}
+                shown={param === "agent" || param === "project" ? 10 : undefined}
+                remoto={param === "agent" ? { total: data.byAgentTotal ?? data.byAgent.length, more: () => resto<Row>("agent") } : undefined}
+              />
+            </section>
+          ))}
           {/* qualidade do dado: avisos sem número solto; as linhas ignoradas estão em /ingestao. Sem aviso, o cartão não existe */}
           {aviso && (
             <section className="card avisos" data-testid="finops-avisos">
@@ -463,27 +371,6 @@ export function Finops() {
               </ul>
             </section>
           )}
-          <section className="card" data-testid="finops-grafico-usd">
-            <Chart title="Equivalente em API (estimativa) por intervalo" rows={data.buckets} series={[["usd", "var(--chart-1)"]]} label={when} onDay={(d) => custom({ from: d, to: d })} />
-            <Rows head="Quando" rows={data.buckets} fields={["usd"]} label={when} source={(k) => src({ bucket: k })} />
-          </section>
-          <section className="card" data-testid="finops-grafico-tokens">
-            <Chart title="Tokens por intervalo" rows={data.buckets} series={[...SERIES]} label={when} onDay={(d) => custom({ from: d, to: d })} />
-            <Rows head="Quando" rows={data.buckets} fields={["input", "output", "cache_write", "cache_read"]} label={when} source={(k) => src({ bucket: k })} />
-          </section>
-          {tables.map(([title, head, rows, param, label]) => (
-            <section key={param} className="card" data-testid={`finops-tabela-${param}`}>
-              <h2>{title}</h2>
-              <Rows
-                head={head}
-                rows={rows}
-                fields={["usd", "total"]}
-                label={label}
-                source={(k) => src({ [param]: k })}
-                remoto={param === "agent" ? { total: data.byAgentTotal ?? data.byAgent.length, more: () => resto<Row>("agent") } : undefined}
-              />
-            </section>
-          ))}
         </>
       )}
     </main>

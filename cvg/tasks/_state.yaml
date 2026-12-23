@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-23T01:16:54Z
-graph_revision_digest: sha256:b35cced88b7e2beeeaaf499e16c8dc814131a890fa876e0779a72ef2f623ba93
+graph_revision_digest: sha256:582e3675aa99242a1ef06398097d3b11748644f414d235d45a5c8b2ce78109a2
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1235,6 +1235,12 @@ tasks:
   effort: S
   last_validated: 2026-12-23T01:16:54Z
   validator_version: 2
+- id: T-20261222-finops-dia-a-dia-c2
+  path: cvg/tasks/T-20261222-finops-dia-a-dia-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-23T01:16:54Z
+  validator_version: 2
 - id: T-20261222-precos-5-6
   path: cvg/tasks/T-20261222-precos-5-6.md
   status: ready
@@ -1681,6 +1687,7 @@ ready_queue:
   - T-20261222-custo-pequeno
   - T-20261222-estado-funcao
   - T-20261222-estado-ligacao-c2
+  - T-20261222-finops-dia-a-dia-c2
   - T-20261222-precos-5-6
   - T-20261222-saida-do-juiz
   - T-20261222-todos-com-especialista-c2
@@ -1699,8 +1706,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 245
-  ready: 216
+  total: 246
+  ready: 217
   in_progress: 0
   blocked: 0
   done: 0

@@ -636,58 +636,50 @@ export async function noChartPopups(page: Page, label: string) {
   expect(marks, `${label}: barras, pontos ou fatias`).toBeGreaterThan(0);
 }
 
-/** Cada gráfico tem a própria tabela visível; a de tokens e a do equivalente trazem os baldes exatos, célula por célula (data-field). */
+/** Abre "Ver como tabela" no card dos dias da FinOps (a cada carga ela volta fechada) e devolve o bloco. */
+export async function abrirTabelaDeDias(page: Page) {
+  const tabela = page.getByTestId("finops-dias-tabela");
+  await expect(tabela).toBeAttached();
+  if (!(await tabela.evaluate((e) => (e as HTMLDetailsElement).open))) await tabela.locator("summary").first().click();
+  return tabela;
+}
+
+/** Os três painéis dos dias dividem uma tabela, que traz os baldes exatos, célula por célula (data-field). */
 export async function expectCharts(page: Page, buckets: Record<string, Bucket>, label: string) {
-  const charts = page.locator(".recharts-wrapper");
+  const charts = page.getByTestId("finops-dias").locator(".recharts-wrapper");
   await expect(async () => {
-    expect(await charts.count(), label).toBeGreaterThanOrEqual(2); // tokens e equivalente separados
+    await expect(charts, `${label}: custo, chamadas e tokens separados`).toHaveCount(3, { timeout: 1000 });
     await expect(page.locator(TOOLTIP), `${label}: gráfico sem tooltip`).toHaveCount(0, { timeout: 1000 });
-    const tables: { head: string; text: string; cells: Record<string, string> }[][] = [];
     for (const chart of await charts.all()) {
       await expect(chart).toBeVisible({ timeout: 1000 });
       await expect(chart.locator(".recharts-yAxis")).toHaveCount(1, { timeout: 1000 });
-      // a tabela do bloco do gráfico: o maior ancestral que não contém outro gráfico
-      const rows = await chart.evaluate((el) => {
-        for (let a = el.parentElement; a && a.querySelectorAll(".recharts-wrapper").length === 1; a = a.parentElement) {
-          const table = [...a.querySelectorAll("table")].find((t) => t.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && t.getBoundingClientRect().height > 1 && t.getBoundingClientRect().width > 1);
-          if (table)
-            return [...table.querySelectorAll<HTMLTableRowElement>("tbody tr")].filter((tr) => tr.checkVisibility()).map((tr) => ({
-              head: tr.cells[0]?.innerText.trim() ?? "",
-              text: tr.innerText.replace(/\s+/g, " "),
-              cells: Object.fromEntries([...tr.querySelectorAll<HTMLElement>("[data-metric]")].map((m) =>
-                [(m.closest("[data-field]") ?? m).getAttribute("data-field"), m.innerText.replace(/\s+/g, " ").trim()])) as Record<string, string>,
-            }));
-        }
-        return null;
-      });
-      expect(rows, `${label}: gráfico sem tabela visível própria`).not.toBeNull();
-      tables.push(rows!);
     }
-    const rowsOf = (rows: (typeof tables)[number], bucket: string) => {
+    const tabela = await abrirTabelaDeDias(page);
+    const rows = await tabela.evaluate((el) =>
+      [...el.querySelectorAll<HTMLTableRowElement>("tbody tr")].filter((tr) => tr.checkVisibility()).map((tr) => ({
+        head: tr.cells[0]?.innerText.trim() ?? "",
+        text: tr.innerText.replace(/\s+/g, " "),
+        cells: Object.fromEntries([...tr.querySelectorAll<HTMLElement>("[data-metric]")].map((m) =>
+          [(m.closest("[data-field]") ?? m).getAttribute("data-field"), m.innerText.replace(/\s+/g, " ").trim()])) as Record<string, string>,
+      })));
+    const rowsOf = (bucket: string) => {
       const [day, hour] = bucket.split("T");
       const [, mm, dd] = day!.split("-");
       const re = hour ? new RegExp(`(?<![\\d:/,])${hour}(h|:00)|${bucket}`) : new RegExp(`^(\\D*)${dd}/${mm}(?!\\d)|^${day}`);
       return rows.filter((r) => re.test(r.head));
     };
     const value = (text: string | undefined) => text?.replace(/\s\(?parcial \(\d+ sem dado\)\)?$/, "");
-    const tokens = tables.findIndex((rows) => rows.some((r) => "input" in r.cells));
-    const money = tables.findIndex((rows, i) => i !== tokens && rows.some((r) => "usd" in r.cells));
-    expect(tokens, `${label}: tabela de tokens`).toBeGreaterThanOrEqual(0);
-    expect(money, `${label}: tabela do equivalente`).toBeGreaterThanOrEqual(0);
     for (const [key, b] of Object.entries(buckets)) {
-      const t = rowsOf(tables[tokens]!, key);
-      const u = rowsOf(tables[money]!, key);
-      expect([t.length, u.length], `${label} ${key}: uma linha em cada tabela`).toEqual([1, 1]);
-      expect(["input", "output", "cache_write", "cache_read"].map((f) => value(t[0]!.cells[f])), `${label} ${key}`)
+      const r = rowsOf(key);
+      expect(r.length, `${label} ${key}: uma linha`).toBe(1);
+      expect(["input", "output", "cache_write", "cache_read"].map((f) => value(r[0]!.cells[f])), `${label} ${key}`)
         .toEqual([b.input, b.output, b.cacheWrite, b.cacheRead].map(int));
-      expect(value(u[0]!.cells.usd), `${label} ${key}`).toBe(usd(b.nano));
-      if (b.missing) expect(u[0]!.text, `${label} ${key}`).toContain(`parcial (${b.missing} sem dado)`);
+      expect(value(r[0]!.cells.usd), `${label} ${key}`).toBe(usd(b.nano));
+      if (b.missing) expect(r[0]!.text, `${label} ${key}`).toContain(`parcial (${b.missing} sem dado)`);
     }
-    for (const i of [tokens, money])
-      for (const row of tables[i]!.filter((r) => !/^total/i.test(r.head) && !Object.keys(buckets).some((k) => rowsOf([r], k).length)))
-        expect(Object.values(row.cells).join(" "), `${label}: linha a mais "${row.text}"`).not.toMatch(/[1-9]/);
-    // gráficos de quebra (se houver): a própria tabela tem valores
-    tables.forEach((rows, i) => expect(rows.some((r) => Object.keys(r.cells).length), `${label}: tabela ${i} sem valores`).toBe(true));
+    for (const row of rows.filter((r) => !/^total/i.test(r.head) && !Object.keys(buckets).some((k) => rowsOf(k).includes(r))))
+      expect(Object.values(row.cells).join(" "), `${label}: linha a mais "${row.text}"`).not.toMatch(/[1-9]/);
+    expect(rows.some((r) => Object.keys(r.cells).length), `${label}: tabela sem valores`).toBe(true);
   }).toPass({ timeout: 15_000 });
 }
 

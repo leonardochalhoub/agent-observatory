@@ -1,9 +1,9 @@
 // F3 finops-tabelas: números à direita e em tabular-nums em todas as tabelas do FinOps.
-import { expect, openFinops, test } from "./app";
+import { abrirTabelaDeDias, expect, openFinops, test } from "./app";
 
 const UUID = "3f2c1e9a-0b7d-4c55-9d1e-7a6b5c4d3e2f";
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-const TABELAS = ["finops-grafico-usd", "finops-grafico-tokens", "finops-tabela-billing", "finops-tabela-model", "finops-tabela-agent", "finops-tabela-project"];
+const TABELAS = ["finops-dias-tabela", "finops-tabela-billing", "finops-tabela-model", "finops-tabela-agent", "finops-tabela-project"];
 
 /** Respostas da API como a F3 as devolve: name em cada agente, grupos em byProject; números enormes. */
 async function mockar(page: import("@playwright/test").Page, quantos = 40) {
@@ -27,6 +27,7 @@ test("N-3: em todas as tabelas do FinOps os números ficam à direita e em tabul
     const page = await context.newPage();
     if (mock) await mockar(page);
     await openFinops(page, app);
+    await abrirTabelaDeDias(page);
     for (const id of TABELAS) {
       const sec = page.getByTestId(id);
       await expect(sec, id).toBeVisible();
