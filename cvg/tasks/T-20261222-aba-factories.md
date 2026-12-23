@@ -50,9 +50,10 @@ tests:
     - tests/e2e/factories.spec.ts
     - tests/e2e/casca.spec.ts
     - tests/e2e/menu-390.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Joana
+signed_off_at: 2026-12-23T02:55:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a6f53fc4ba77da599881f1cd79122df6485a1a00198927df224c19bec7a9209a
 ---
 Papel: worker Elisa | especialista-telas; leia a definição dela e atue como tal.
 
