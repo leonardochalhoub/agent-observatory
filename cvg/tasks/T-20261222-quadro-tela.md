@@ -41,9 +41,10 @@ tests:
   paths:
     - tests/e2e/quadro-tela.spec.ts
     - tests/e2e/pagina-inicial.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olga
+signed_off_at: 2026-12-23T06:08:21Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7b28dcc08210a621469514e4486a5fbcf6d9a661db9f23993091f66ac7afab9c
 ---
 Papel: worker Lia | especialista-telas; leia a definição dela e atue como tal.
 
