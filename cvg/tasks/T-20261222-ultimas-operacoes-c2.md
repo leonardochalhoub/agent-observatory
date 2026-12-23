@@ -13,11 +13,8 @@ depends_on: []
 supersedes: (none)
 
 touches_paths:
-  - src/components/Finops.tsx
-  - src/app/globals.css
-creates_paths:
   - src/components/UltimasOperacoes.tsx
-  - src/components/operacoes.css
+creates_paths: []
 source_note: "F18a ultimas-operacoes"
 created: 2026-12-23T10:19:44Z
 tags: []
