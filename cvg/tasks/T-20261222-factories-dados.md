@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/factories.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Joana
+signed_off_at: 2026-12-23T02:54:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1cb5f3c6df874f57c1323ee5a0f4d3a6a9b90d7f8656c7326f3ba3f5260f8333
 ---
 Papel: worker Davi | especialista-dados-ts; leia a definição dele e atue como tal.
 
