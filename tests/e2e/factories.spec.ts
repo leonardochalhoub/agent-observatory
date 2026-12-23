@@ -9,7 +9,7 @@ const antes = (min: number) => new Date(AGORA - min * 60_000).toISOString();
 const tarefa = (numero: number, titulo: string, estado: string, over: Record<string, unknown> = {}) => ({ numero, titulo, estado, atualizadaEm: antes(numero * 10), execucoes: 2, agora: false, ...over });
 const factory = (id: string, nome: string, over: Record<string, unknown> = {}) => ({
   id, nome, resumo: `O resumo da ${nome}, com uma frase comprida que não cabe inteira na largura de um cartão da lista.`, repos: [id], estado: "parada", agentesAgora: 0, ultimaAtividade: antes(300),
-  tarefas: [], execucoes: 0, nanoUsd: null, semPreco: 0, tokens: null, partes: [], ...over,
+  tarefas: [], execucoes: 0, nanoUsd: null, semPreco: 0, tokens: null, partes: [], listas: { execucoes: 0, traces: 0 }, ...over,
 });
 const HORTA = factory("horta", "Factory Horta do Bairro", {
   estado: "trabalhando", agentesAgora: 3, ultimaAtividade: antes(1), execucoes: 1188, nanoUsd: 663_490_000_000, tokens: 3_536_207_097,
@@ -69,9 +69,11 @@ test("FT-2: um cartão por factory, na ordem que o servidor manda, com o estado 
   await expect(agora.nth(1)).toHaveText("Espera a sua resposta em Preço do pão");
   await expect(agora.nth(2)).toHaveText(/^Última atividade em \d\d\/\d\d \d\d:\d\d$/);
   await expect(agora.nth(3)).toHaveText("Nenhum agente dela apareceu no painel ainda");
-  expect(await numeros(cartoes(page).nth(0))).toEqual({ "em andamento": "3", "esperando você": "1", "concluídas": "11", "execuções": "1.188" });
-  expect(await numeros(cartoes(page).nth(1))).toEqual({ "em andamento": "0", "esperando você": "1", "concluídas": "1", "execução": "1" });
-  await expect(page.getByTestId("factory-custo")).toHaveText(["≈ US$ 663,49 · 3.536.207.097 tokens", "≈ US$ 0,000005 · 900 tokens", "custo não calculado · 10 tokens", "nenhum gasto"]);
+  expect(await numeros(cartoes(page).nth(0))).toEqual({ "em andamento": "3", "esperando você": "1", "concluídas": "11" });
+  expect(await numeros(cartoes(page).nth(1))).toEqual({ "em andamento": "0", "esperando você": "1", "concluídas": "1" });
+  // o período numa linha: agentes, dinheiro e tokens (o número inteiro no title)
+  await expect(page.getByTestId("factory-custo")).toHaveText(["1.188 agentes · ≈ US$ 663,49 · 3,54 bi tokens", "1 agente · ≈ US$ 0,000005 · 900 tokens", "4 agentes · custo não calculado · 10 tokens", "nenhum gasto"]);
+  await expect(page.getByTestId("factory-custo").first()).toHaveAttribute("title", "3.536.207.097 tokens");
   await expect(page.locator("main")).not.toContainText("sem dado");
 });
 
@@ -84,7 +86,7 @@ test("FT-3: a faixa do alto soma tudo, com o que não é de nenhuma factory; e e
   });
   const sem = page.getByTestId("factory-sem");
   await expect(sem).toContainText("Sem factory");
-  await expect(sem).toContainText("7 execuções · ≈ US$ 2,00");
+  await expect(sem).toContainText("7 agentes · ≈ US$ 2,00");
   await expect(sem).toHaveAttribute("href", "/factories/sem-factory");
   await expect(sem.getByTestId("factory-estado")).toHaveCount(0);
   const [linha, lista] = [(await sem.boundingBox())!, (await page.getByTestId("factory-lista").boundingBox())!];
@@ -150,11 +152,11 @@ test("FT-6: a página da factory diz o que ela faz agora, os números e as taref
 test("FT-7: Sem factory explica de onde vem, sem selo; factory desconhecida e factory sem tarefa dizem isso", async ({ browser, start }) => {
   const app = await start();
   const sem = (await abre(browser, app, { caminho: "/factories/sem-factory" })).page;
-  await expect(sem.getByTestId("factory-partes").getByRole("listitem")).toHaveText(["Conversas com os bots5 execuções≈ US$ 1,50", "Outras pastas2 execuções≈ US$ 0,50"]);
+  await expect(sem.getByTestId("factory-partes").getByRole("listitem")).toHaveText(["Conversas com os bots5 agentes≈ US$ 1,50", "Outras pastas2 agentes≈ US$ 0,50"]);
   await expect(sem.getByTestId("factory-estado")).toHaveCount(0);
   await expect(sem.getByRole("region", { name: "Agora" })).toHaveCount(0);
   await expect(sem.getByTestId("factory-tarefa")).toHaveCount(1);
-  await expect(sem.getByTestId("factory-tarefa")).not.toContainText("0 execuções");
+  await expect(sem.getByTestId("factory-tarefa")).not.toContainText("0 agentes");
   const outra = (await abre(browser, app, { caminho: "/factories/nao-existe" })).page;
   await expect(outra.locator("main")).toContainText("Esta factory não está no arquivo factories.yaml.");
   await expect(outra.getByRole("link", { name: "Ver todas as factories" })).toHaveAttribute("href", "/factories");
