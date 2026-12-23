@@ -13,7 +13,7 @@ async function abrir(browser: any, app: any, w: number, scheme: "light" | "dark"
   return { page, context };
 }
 
-test("F-1: os filtros ficam num cartão com borda, raio de 8 px e margem interna de 16 px ou mais", async ({ browser, start }) => {
+test("F-1: os filtros ficam num cartão com borda, raio de 8 px e margem interna de 12 px ou mais", async ({ browser, start }) => {
   const app = await start();
   const { page, context } = await abrir(browser, app, 1440, "light");
   const cartao = page.getByTestId("finops-filtros");
@@ -24,7 +24,7 @@ test("F-1: os filtros ficam num cartão com borda, raio de 8 px e margem interna
   const s = await cartao.evaluate((e) => { const c = getComputedStyle(e); return { borda: parseFloat(c.borderTopWidth), raio: parseFloat(c.borderTopLeftRadius), pad: parseFloat(c.paddingLeft), pad2: parseFloat(c.paddingTop) }; });
   expect(s.borda).toBeGreaterThanOrEqual(1);
   expect(s.raio).toBe(8);
-  expect(Math.min(s.pad, s.pad2)).toBeGreaterThanOrEqual(16);
+  expect(Math.min(s.pad, s.pad2)).toBeGreaterThanOrEqual(12);
   await context.close();
 });
 

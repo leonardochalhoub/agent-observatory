@@ -14,9 +14,9 @@ async function ticks(page: Page, id: string): Promise<string[]> {
   return l.sort((a, b) => b.y - a.y).map((x) => x.t);
 }
 const usd = (t: string) => {
-  const m = /^US\$ (\d{1,3}(?:\.\d{3})*),(\d{2})$/.exec(t);
+  const m = /^US\$ (\d{1,3}(?:\.\d{3})*)(?:,(\d{2,}))?$/.exec(t);
   expect(m, `tick US$ pt-BR: "${t}"`).not.toBeNull();
-  return Number(m![1]!.replace(/\./g, "") + "." + m![2]);
+  return Number(m![1]!.replace(/\./g, "") + "." + (m![2] ?? "0"));
 };
 const compacto = (t: string) => {
   const m = /^(\d{1,3}(?:,\d+)?)(?: (mil|mi|bi|tri))?$/.exec(t);
@@ -28,8 +28,7 @@ function degraus(v: number[], id: string) {
   const passo = v[1]! - v[0]!;
   expect(passo, id).toBeGreaterThan(0);
   v.forEach((x, i) => expect(x, `${id} tick ${i} igualmente espaçado`).toBeCloseTo(i * passo, 6));
-  expect(v.length, `${id} quantidade de ticks`).toBeGreaterThanOrEqual(3);
-  expect(v.length, `${id} quantidade de ticks`).toBeLessThanOrEqual(7);
+  expect(v.length, `${id}: 0, metade e topo`).toBe(3);
 }
 
 /** Um balde com o maior valor; os outros ficam como a fixture. */
@@ -72,7 +71,7 @@ test("X-3: com os números pequenos da fixture, os dois eixos começam em 0 e o 
   const app = await start();
   const api = await app.json("/api/finops?period=mes");
   const maxUsd = Math.max(...api.buckets.map((b: any) => (b.metric.nanoUsd ?? 0) / 1e9));
-  const maxTok = Math.max(...api.buckets.map((b: any) => b.metric.tokens.input + b.metric.tokens.output + (b.metric.tokens.cacheRead ?? 0) + (b.metric.tokens.cacheWriteShort ?? 0) + (b.metric.tokens.cacheWriteLong ?? 0)));
+  const maxTok = Math.max(...api.buckets.map((b: any) => b.metric.tokens.input + b.metric.tokens.output + (b.metric.tokens.cacheWriteShort ?? 0) + (b.metric.tokens.cacheWriteLong ?? 0)));
   await openFinops(page, app);
   const u = (await ticks(page, "finops-grafico-usd")).map(usd);
   expect(u[0]).toBe(0);

@@ -1,0 +1,243 @@
+"use client";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Bar, BarChart, Cell, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { Metric } from "@/server/metrics";
+import type { Bucket } from "@/lib/period";
+import { eixo3, emCurso, fatia, NOME_DO_BALDE, rotuloContagem, rotuloUsd } from "@/lib/dias";
+import { Capped } from "./Capped";
+import { int, LABELS, usd, value } from "./format";
+import { Num, type Source } from "./Provenance";
+
+type Balde = { key: string; metric: Metric };
+type Linha = { key: string; label: string; curso: boolean; metric: Metric } & Record<string, unknown>;
+type Serie = { f: string; cor: string };
+type Balao = (p: { active?: boolean; payload?: readonly { payload?: Linha }[] }) => ReactNode;
+
+const NO_THROTTLE: [] = [];
+const MARGEM = { top: 8, right: 8, bottom: 0, left: 0 };
+const TOKENS = ["input", "output", "cache_write", "cache_read"] as const;
+const COR: Record<string, string> = {
+  usd: "var(--serie-custo)",
+  calls: "var(--serie-chamadas)",
+  input: "var(--serie-entrada)",
+  output: "var(--serie-saida)",
+  cache_write: "var(--serie-escrita)",
+  cache_read: "var(--serie-leitura)",
+};
+// pilha de baixo para cima: escrita, saída, entrada, leitura (vizinhas distinguíveis)
+const PILHA = ["cache_write", "output", "input", "cache_read"];
+const SEM_CUSTO = "custo não calculado";
+
+const chartNumber = (m: Metric, field: string) => {
+  if (field === "usd") return m.calls === 0 ? 0 : m.nanoUsd === null ? null : m.nanoUsd / 1e9;
+  if (field === "calls") return m.calls;
+  const t = m.tokens;
+  return field === "input" ? t.input : field === "output" ? t.output : field === "cache_read" ? t.cacheRead : t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0);
+};
+
+const estreitoAgora = () => window.matchMedia("(max-width: 600px)").matches;
+const assina = (fn: () => void) => {
+  const mq = window.matchMedia("(max-width: 600px)");
+  mq.addEventListener("change", fn);
+  return () => mq.removeEventListener("change", fn);
+};
+
+const custoDoDia = (m: Metric) => (m.nanoUsd === null ? SEM_CUSTO : usd(m.nanoUsd));
+
+type Painel = {
+  id: string;
+  titulo: string;
+  linhas: Linha[];
+  series: Serie[];
+  tipo: "usd" | "contagem";
+  altura: [number, number];
+  arredonda?: boolean;
+  x?: boolean;
+  extra?: ReactNode;
+  nota?: ReactNode;
+};
+
+export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buckets: Balde[]; bucket: Bucket; total: Metric; label: (k: string) => string; source: (k: string) => Source; onDay: (day: string) => void }) {
+  const nome = NOME_DO_BALDE[bucket];
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const estreito = useSyncExternalStore(assina, estreitoAgora, () => false);
+  // só a leitura de cache (quase tudo) começa desligada
+  const [off, setOff] = useState<string[]>(["cache_read"]);
+  const [foco, setFoco] = useState<string | null>(null);
+  const agora = useMemo(() => new Date(), [buckets]); // eslint-disable-line react-hooks/exhaustive-deps
+  const linhas: Linha[] = buckets.map((b) => ({
+    key: b.key,
+    label: label(b.key),
+    curso: emCurso(b.key, bucket, agora),
+    metric: b.metric,
+    ...Object.fromEntries(["usd", "calls", ...TOKENS].map((f) => [f, chartNumber(b.metric, f)])),
+  }));
+  const algumCurso = linhas.some((l) => l.curso);
+  const ligadas = PILHA.filter((f) => !off.includes(f));
+  const leitura = fatia(total.tokens.cacheRead, total.tokens.total);
+
+  /** O balão é um só, igual nos três painéis: sai apenas no painel em foco. */
+  const balao = (id: string): Balao => ({ active, payload }) => {
+    const row = payload?.[0]?.payload;
+    if (foco !== id || !active || !row) return null;
+    const when = row.key.includes("T") ? `${label(row.key.slice(0, 10)).slice(0, 5)} ${row.label}` : row.label;
+    const m = row.metric;
+    if (m.calls === 0) return <div className="chart-tip">{when} · nenhuma execução · US$ 0,00</div>;
+    const conhecidos = TOKENS.map((f) => chartNumber(m, f)).filter((n): n is number => n !== null);
+    const nulos = TOKENS.length - conhecidos.length;
+    const soma = conhecidos.length ? `${int(conhecidos.reduce((s, n) => s + n, 0))}${nulos ? ` parcial (${nulos} sem dado)` : ""}` : "sem dado";
+    return (
+      <div className="chart-tip">
+        <strong>{when}</strong>
+        <ul>
+          <li data-campo="usd"><span>{LABELS.usd}</span><b>{custoDoDia(m)}</b></li>
+          <li data-campo="calls"><span>{LABELS.calls}</span><b>{int(m.calls)}</b></li>
+          {TOKENS.map((f) => (
+            <li key={f} data-campo={f}>
+              <i style={{ background: COR[f] }} aria-hidden="true" />
+              <span>{LABELS[f]}</span>
+              <b>{value(m, f)}</b>
+            </li>
+          ))}
+          <li data-campo="total"><span>{LABELS.total}</span><b>{soma}</b></li>
+          {m.missing > 0 && (
+            <li data-campo="aviso"><span>falta o custo de {int(m.missing)} {m.missing === 1 ? "chamada" : "chamadas"}</span></li>
+          )}
+        </ul>
+      </div>
+    );
+  };
+
+  const paineis: Painel[] = [
+    { id: "usd", titulo: `Equivalente em API ${nome.por}`, linhas, series: [{ f: "usd", cor: COR.usd! }], tipo: "usd", altura: [210, 170], arredonda: true },
+    { id: "chamadas", titulo: `Chamadas ${nome.por}`, linhas, series: [{ f: "calls", cor: COR.calls! }], tipo: "contagem", altura: [110, 100], arredonda: true },
+    {
+      id: "tokens",
+      titulo: `Tokens novos ${nome.por}`,
+      linhas,
+      series: ligadas.map((f) => ({ f, cor: COR[f]! })),
+      tipo: "contagem",
+      altura: [140, 130],
+      x: true,
+      nota: leitura && <span className="nota">a leitura de cache, {leitura} dos tokens, começa desligada</span>,
+      extra: (
+        <div role="group" aria-label="Séries" className="serie-legenda">
+          {TOKENS.map((f) => (
+            <button key={f} type="button" aria-pressed={!off.includes(f)} onClick={() => setOff(off.includes(f) ? off.filter((x) => x !== f) : [...off, f])}>
+              <i style={{ background: off.includes(f) ? "transparent" : COR[f], borderColor: COR[f] }} aria-hidden="true" /> {LABELS[f]}
+            </button>
+          ))}
+        </div>
+      ),
+    },
+  ];
+
+  const tabela = (list: Linha[]) => (
+    <div className="scroll rola-dias">
+      <table>
+        <thead>
+          <tr>
+            <th>Quando</th>
+            {["usd", "calls", ...TOKENS].map((f) => <th key={f}>{LABELS[f]}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((r) => {
+            const m = r.metric;
+            const num = (f: string, text: string) => <Num text={text} src={{ ...source(r.key), field: f }} field={f} />;
+            return (
+              <tr key={r.key}>
+                <th scope="row">{r.label}</th>
+                {m.calls === 0 ? (
+                  <td colSpan={6}>{num("usd", "nenhuma execução · US$ 0,00")}</td>
+                ) : (
+                  <>
+                    <td>{num("usd", m.nanoUsd === null ? SEM_CUSTO : value(m, "usd"))}</td>
+                    <td>{num("calls", value(m, "calls"))}</td>
+                    {["input", "output", "cache_write", "cache_read"].map((f) => <td key={f}>{num(f, value(m, f))}</td>)}
+                  </>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  return (
+    <section className="card dias" data-testid="finops-dias">
+      <h2>{nome.titulo}</h2>
+      {paineis.map((p) => (
+        <Grafico key={p.id} p={p} uid={uid} estreito={estreito} onDay={onDay} balao={balao(p.id)} onFoco={() => setFoco(p.id)} />
+      ))}
+      {algumCurso && <p className="muted nota-curso">Hachurado = {nome.curso}</p>}
+      <details data-testid="finops-dias-tabela" className="dias-tabela">
+        <summary>Ver como tabela</summary>
+        <Capped items={linhas} render={tabela} />
+      </details>
+    </section>
+  );
+}
+
+function Grafico({ p, uid, estreito, onDay, balao, onFoco }: { p: Painel; uid: string; estreito: boolean; onDay: (d: string) => void; balao: Balao; onFoco: () => void }) {
+  const altura = p.altura[estreito ? 1 : 0];
+  const maxTotal = p.linhas.reduce((m, r) => Math.max(m, p.series.reduce((s, { f }) => s + (Number(r[f]) || 0), 0)), 0);
+  const ticks = eixo3(maxTotal, p.tipo);
+  const topo = ticks[2];
+  // o clique usa o estado do Recharts, o mesmo do balão: a faixa do dia, divisa e bordas inclusive
+  const pick = ({ isTooltipActive, activeIndex }: { isTooltipActive: boolean; activeIndex?: unknown }) => {
+    const row = isTooltipActive && activeIndex != null ? p.linhas[Number(activeIndex)] : undefined;
+    if (row) onDay(row.key.slice(0, 10)); // baldes de hora trazem "T" na chave
+  };
+  // o Recharts põe um <title> vazio em cada SVG: sai, para não haver balão nativo junto do balão da tela
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const strip = () => el.querySelectorAll("svg > title").forEach((t) => !t.textContent && t.remove());
+    strip();
+    const observer = new MutationObserver(strip);
+    observer.observe(el, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+  const padrao = (f: string) => `${uid}${p.id}${f}`;
+  return (
+    <div className="painel" data-testid={`finops-grafico-${p.id}`} ref={box} onPointerEnter={onFoco} onPointerDown={onFoco}>
+      <div className="painel-cab">
+        <h3>{p.titulo}</h3>
+        {p.nota}
+      </div>
+      {p.extra}
+      {p.series.length === 0 ? (
+        <p role="status" className="sem-serie" style={{ height: altura }}>Nenhuma série ligada</p>
+      ) : (
+        <div className="grafico" style={{ cursor: "pointer" }}>
+          <ResponsiveContainer width="100%" height={altura}>
+            <BarChart data={p.linhas} margin={MARGEM} barCategoryGap="18%" accessibilityLayer={false} throttledEvents={NO_THROTTLE} syncId="finops-dias" onClick={pick}>
+              <defs>
+                {p.series.map(({ f, cor }) => (
+                  <pattern key={f} id={padrao(f)} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width="3" height="6" fill={cor} />
+                  </pattern>
+                ))}
+              </defs>
+              <CartesianGrid stroke="var(--color-border)" strokeWidth={1} vertical={false} />
+              <XAxis dataKey="label" hide={!p.x} tick={{ fill: "var(--color-muted)", fontSize: 11 }} tickLine={false} axisLine={{ stroke: "var(--color-border)" }} interval="preserveStartEnd" minTickGap={8} height={22} />
+              <YAxis width={64} domain={[0, topo]} ticks={ticks} interval={0} tickLine={false} axisLine={false} tickFormatter={(v: number) => (p.tipo === "usd" ? rotuloUsd(v, topo) : rotuloContagem(v))} tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
+              {/* sem filterNull={false} o dia sem dado perde o payload e o balão some */}
+              <Tooltip content={balao} cursor={{ fill: "var(--color-muted)", fillOpacity: 0.18 }} filterNull={false} isAnimationActive={false} />
+              {p.series.map(({ f, cor }) => (
+                <Bar key={f} dataKey={f} name={LABELS[f]} stackId="a" fill={cor} maxBarSize={36} radius={p.arredonda ? [2, 2, 0, 0] : 0} isAnimationActive={false}>
+                  {p.linhas.map((r) => (
+                    <Cell key={r.key} fill={r.curso ? `url(#${padrao(f)})` : cor} />
+                  ))}
+                </Bar>
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </div>
+  );
+}

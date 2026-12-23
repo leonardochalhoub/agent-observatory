@@ -1,16 +1,14 @@
 import type { ReactNode } from "react";
 
-const SHOWN = 30;
-
-/** Regra do dono: no máximo 30 linhas à vista; o resto recolhido. */
-export function Capped<T>({ items, render }: { items: T[]; render: (list: T[]) => ReactNode }) {
+/** Regra do dono: no máximo `shown` linhas à vista (30, se a tela não pedir menos); o resto recolhido. */
+export function Capped<T>({ items, render, shown = 30 }: { items: T[]; render: (list: T[]) => ReactNode; shown?: number }) {
   return (
     <>
-      {render(items.slice(0, SHOWN))}
-      {items.length > SHOWN && (
+      {render(items.slice(0, shown))}
+      {items.length > shown && (
         <details>
-          <summary>Mais {items.length - SHOWN} itens</summary>
-          {render(items.slice(SHOWN))}
+          <summary>Mais {items.length - shown} itens</summary>
+          {render(items.slice(shown))}
         </details>
       )}
     </>
