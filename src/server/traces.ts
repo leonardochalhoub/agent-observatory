@@ -5,9 +5,10 @@ import { periodRange, type PeriodKey } from "../lib/period";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
 import { repoOf } from "./label";
-import { callDetails, dadosDaFabrica, lastEffort, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
+import { callDetails, callsByRun, dadosDaFabrica, lastEffort, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
 import { papeisDoGrafo, type Papel } from "./papeis";
 import { redact } from "./redact";
+import { chamadoresDe, donoDasSessoes, type DonoDaSessao } from "./tarefas";
 import type { Tokens } from "./types";
 
 export type { Papel };
@@ -23,7 +24,7 @@ export interface TraceRow {
   papel: Papel;
   especialista: string | null;
   project: string;
-  /** título da folha da fábrica; null sem folha */
+  /** tarefa do dono (o item do Orca, a mesma do caminho no topo); sem ela, o título da folha; null sem as duas */
   tarefa: string | null;
   /** motivo de não haver prova da folha (pasta temporária sem folha); null quando há ou não é temporária */
   semProva: string | null;
@@ -217,21 +218,35 @@ function nomeResolvido(nome: string, papel: Papel, especialista: string | null, 
   return `${especialista?.split(":").pop()?.trim() || papel} · ${alvo}`;
 }
 
-/** Tarefa, repositório e projeto de uma sessão. `repo` é o da folha; `temporaria` é pasta de cópia (cvg-wt-, tmp…). */
+/** Tarefa, título da folha, projeto e repositório de uma sessão. `repo` é o da folha, ou o da execução que chamou uma pasta de cópia. */
 interface Identidade {
+  /** a tarefa do dono; sem ela, o título da folha; null sem as duas */
   tarefa: string | null;
+  /** o título da folha da fábrica (o nome do agente usa este); null sem folha */
+  folha: string | null;
   project: string;
+  /** pasta de cópia (cvg-wt-, tmp…) */
   temporaria: boolean;
   repo: string | null;
 }
 
-/** Identidade de uma sessão, a partir da folha dela (ou de um pai). O projeto é o nome curto de `repoOf`, nunca a pasta crua. */
-function identidadeDe(node: RunSummary, folha: string | null, fab: Fabrica): Identidade {
-  const tarefa = folha ? redact(fab.titulos.get(folha) ?? folha) : null;
-  const repo = folha ? fab.projetos.get(folha) || null : null;
+/** Pasta de uma execução como a lista a lê (redigida, como `runSummaries`); sem a execução, `undefined`. */
+function pastaDaExecucao(db: Db, id: number): { cwd: string | null; project: string } | undefined {
+  const r = db.raw.prepare("SELECT project, cwd FROM run WHERE id = ?").get(id) as { project: string; cwd: string | null } | undefined;
+  return r && { cwd: r.cwd && redact(r.cwd), project: redact(r.project) };
+}
+
+/**
+ * Identidade de uma sessão. A tarefa é a do dono e, sem ela, a da folha. O projeto é o nome curto de `repoOf`, nunca a pasta crua.
+ * Pasta de cópia sem folha: o projeto é o da execução que a chamou (se ela não for cópia também); sem as duas, o motivo fica.
+ */
+function identidadeDe(node: RunSummary, folha: string | null, fab: Fabrica, dono: DonoDaSessao, execucao: { cwd: string | null; project: string } | undefined): Identidade {
+  const folhaTitulo = folha ? redact(fab.titulos.get(folha) ?? folha) : null;
   const temporaria = TEMPORARIA.test(node.project);
+  const repoDaFolha = folha ? fab.projetos.get(folha) || null : null;
+  const repo = repoDaFolha ?? (temporaria && execucao && !TEMPORARIA.test(execucao.project) ? repoOf(execucao.cwd, execucao.project) : null);
   const project = !temporaria ? redact(repoOf(node.cwd, node.project)) : repo ? redact(repo) : SEM_TAREFA;
-  return { tarefa, project, temporaria, repo };
+  return { tarefa: dono.tarefa ? redact(dono.tarefa.titulo) : folhaTitulo, folha: folhaTitulo, project, temporaria, repo };
 }
 
 /** O que a linha de uma sessão precisa: resumo, papel, identidade e contagens. Lista e detalhe montam a linha com ele. */
@@ -244,7 +259,8 @@ interface Sessao extends Identidade {
   erros: number;
 }
 
-const nomeDe = (s: Sessao) => nomeResolvido(s.node.name, s.papel, s.node.especialista, s.node.judgment?.judgeType ?? null, s.tarefa);
+/** O nome do agente segue a etapa (a folha); sem ela, a tarefa do dono. */
+const nomeDe = (s: Sessao) => nomeResolvido(s.node.name, s.papel, s.node.especialista, s.node.judgment?.judgeType ?? null, s.folha ?? s.tarefa);
 
 /** Linha de uma sessão (a da lista e a do detalhe são esta). `chamadas` são as dela, de `callDetails`. */
 function linhaDe(s: Sessao, chamadas: Call[]): TraceRow {
@@ -274,10 +290,6 @@ function linhaDe(s: Sessao, chamadas: Call[]): TraceRow {
 
 const contaSql = (db: Db, sql: string, id: number): number => (db.raw.prepare(sql).get(id) as { n: number }).n;
 
-/** Quem chamou a sessão (origem de spawn ou participated que chega nela), na ordem da tabela; sem filtro, como a lista. */
-const chamadoresDe = (db: Db, id: number): number[] =>
-  (db.raw.prepare("SELECT from_id FROM edge WHERE to_id = ? AND from_id != to_id AND kind IN ('participated', 'spawn') ORDER BY rowid").all(id) as { from_id: number }[]).map((e) => e.from_id);
-
 /** Papel de uma sessão pela regra de `papeisDoGrafo`, lendo só a linha e as arestas que tocam nela. */
 function papelDaSessao(db: Db, id: number): Papel {
   const existe = (sql: string, valor: number) => db.raw.prepare(sql).get(valor) !== undefined;
@@ -305,10 +317,11 @@ function sessaoUma(db: Db, id: number, fab: Fabrica): Sessao {
     [id, ...chamadores].map((x): [number, string | null] => [x, (db.raw.prepare("SELECT task_id FROM run WHERE id = ?").get(x) as { task_id: string | null } | undefined)?.task_id ?? null]),
   );
   const folha = folhaDaSessao(id, tarefas, new Map([[id, chamadores]]), fab);
+  const dono = donoDasSessoes(db)(id);
   return {
     node,
     papel: papelDaSessao(db, id),
-    ...identidadeDe(node, folha, fab),
+    ...identidadeDe(node, folha, fab, dono, pastaDaExecucao(db, dono.execucao)),
     ferramentas: contaSql(db, "SELECT COUNT(*) AS n FROM event WHERE run_id = ? AND type = 'tool_call'", id),
     marcas: contaSql(db, "SELECT COUNT(*) AS n FROM event WHERE run_id = ? AND type IN ('gate', 'context')", id),
     decisoes: contaSql(db, "SELECT COUNT(*) AS n FROM decision WHERE run_id = ?", id),
@@ -394,30 +407,36 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
   const pais = new Map<number, number[]>();
   for (const e of db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind IN ('participated', 'spawn')").all() as { from_id: number; to_id: number }[])
     pais.set(e.to_id, [...(pais.get(e.to_id) ?? []), e.from_id]);
-  // tarefa e projeto resolvidos de todas as sessões (baratos): opções e filtros
-  const identidade = new Map(runs.map((r) => [r.id, identidadeDe(resumos.get(r.id)!, folhaDaSessao(r.id, tarefas, pais, fab), fab)] as const));
+  // tarefa (a do dono) e projeto resolvidos de todas as sessões: opções e filtros; o dono sai de uma leitura só
+  const donoDe = donoDasSessoes(db, true);
+  const identidade = new Map(
+    runs.map((r): [number, Identidade] => {
+      const dono = donoDe(r.id);
+      return [r.id, identidadeDe(resumos.get(r.id)!, folhaDaSessao(r.id, tarefas, pais, fab), fab, dono, resumos.get(dono.execucao))];
+    }),
+  );
   const unicos = (v: (string | null)[]) => [...new Set(v.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const opcoes = {
     tarefas: unicos([...identidade.values()].map((i) => i.tarefa)),
     projetos: unicos([...identidade.values()].map((i) => (i.project === SEM_TAREFA ? null : i.project))),
     modelos: unicos(runs.flatMap((r) => resumos.get(r.id)!.models)),
   };
-  const todas = runs
-    // papel e período são baratos: o custo por sessão (callDetails) só para quem passa
-    .filter((r) => (!f.dentro || f.dentro.has(r.id)) && (!papeisPedidos || papeisPedidos.has(papeis.get(r.id)!)) && (!periodo || inside(ms(r.started_at), periodo)))
-    .map((r) => {
-      const node = resumos.get(r.id)!;
-      const sessao: Sessao = {
-        ...identidade.get(r.id)!,
-        node,
-        papel: papeis.get(r.id)!,
-        ferramentas: ferramentas.get(r.id) ?? 0,
-        marcas: marcas.get(r.id) ?? 0,
-        decisoes: decisoes.get(r.id) ?? 0,
-        erros: erros.get(r.id) ?? 0,
-      };
-      return { row: linhaDe(sessao, callDetails(db, r.id)), models: node.models };
-    });
+  // papel e período são baratos: as chamadas (callsByRun, uma consulta) só para quem passa
+  const passam = runs.filter((r) => (!f.dentro || f.dentro.has(r.id)) && (!papeisPedidos || papeisPedidos.has(papeis.get(r.id)!)) && (!periodo || inside(ms(r.started_at), periodo)));
+  const chamadas = callsByRun(db, passam.map((r) => r.id));
+  const todas = passam.map((r) => {
+    const node = resumos.get(r.id)!;
+    const sessao: Sessao = {
+      ...identidade.get(r.id)!,
+      node,
+      papel: papeis.get(r.id)!,
+      ferramentas: ferramentas.get(r.id) ?? 0,
+      marcas: marcas.get(r.id) ?? 0,
+      decisoes: decisoes.get(r.id) ?? 0,
+      erros: erros.get(r.id) ?? 0,
+    };
+    return { row: linhaDe(sessao, chamadas.get(r.id) ?? []), models: node.models };
+  });
 
   const filtradas = todas
     .filter(({ row, models }) => (!f.tarefa || row.tarefa === f.tarefa) && (!f.projeto || row.project === f.projeto) && (!f.modelo || models.includes(f.modelo)) && (!f.estado || row.status === f.estado) && (!f.erro || row.errors > 0) && (!texto || row.name.toLowerCase().includes(texto) || row.project.toLowerCase().includes(texto) || (row.tarefa ?? "").toLowerCase().includes(texto)))

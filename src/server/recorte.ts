@@ -4,7 +4,7 @@ import { formatDateTime } from "../lib/period";
 import type { Db } from "./db";
 import { factoryDasExecucoes, factoryDaTarefa, lerDeclaracao, SEM_FACTORY, SEM_NOME } from "./factories";
 import { alcance, contaListas } from "./metrics";
-import { execucoesDaTarefa, tarefasDoOrca, type Tarefa } from "./tarefas";
+import { donoDasSessoes, execucoesDaTarefa, tarefasDoOrca, type Tarefa } from "./tarefas";
 import { nomeDoTrace } from "./traces";
 
 /** O alvo de um recorte ou do caminho. `trace` só vale no caminho; `run` e `trace` são a mesma árvore de sessões. */
@@ -57,55 +57,6 @@ export function tarefasDaFactory<T extends Tarefa>(db: Db, tarefas: T[], factory
   return daFactoria(tarefas, factoryDasExecucoes(db, lerDeclaracao().declaradas), factory);
 }
 
-/** Tarefa de cada supervisor despachado: a do despacho mais novo que o chamou (`execucoes[0]` é o supervisor). */
-function tarefaDoSupervisor(tarefas: Tarefa[]): Map<number, Tarefa> {
-  const achada = new Map<number, { tarefa: Tarefa; inicio: number }>();
-  for (const t of tarefas)
-    for (const d of t.despachos) {
-      const supervisor = d.execucoes[0];
-      if (supervisor === undefined) continue;
-      const inicio = d.inicio === null ? NaN : Date.parse(d.inicio);
-      const atual = achada.get(supervisor);
-      if (!atual || (!Number.isNaN(inicio) && (Number.isNaN(atual.inicio) || inicio > atual.inicio))) achada.set(supervisor, { tarefa: t, inicio });
-    }
-  return new Map([...achada].map(([supervisor, v]): [number, Tarefa] => [supervisor, v.tarefa]));
-}
-
-/** Quem chamou cada sessão (spawn ou participated), na ordem da tabela: uma leitura da tabela de arestas. */
-function quemChamou(db: Db): Map<number, number[]> {
-  const mapa = new Map<number, number[]>();
-  for (const e of db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind IN ('participated', 'spawn') AND from_id != to_id ORDER BY rowid").all() as { from_id: number; to_id: number }[]) {
-    const lista = mapa.get(e.to_id);
-    if (lista) lista.push(e.from_id);
-    else mapa.set(e.to_id, [e.from_id]);
-  }
-  return mapa;
-}
-
-/**
- * Execução de uma sessão: o supervisor despachado mais próximo, subindo por quem a chamou (em largura). Sem nenhum,
- * a sessão do topo da cadeia, a 1ª que ninguém chamou.
- */
-function execucaoDe(id: number, chamadores: Map<number, number[]>, supervisores: Set<number>): number {
-  const vistos = new Set<number>([id]);
-  const fila: number[] = [id];
-  for (const atual of fila) {
-    if (supervisores.has(atual)) return atual;
-    for (const quem of chamadores.get(atual) ?? [])
-      if (!vistos.has(quem)) {
-        vistos.add(quem);
-        fila.push(quem);
-      }
-  }
-  let topo = id;
-  const subiu = new Set<number>([id]);
-  for (let quem = chamadores.get(topo)?.[0]; quem !== undefined && !subiu.has(quem); quem = chamadores.get(topo)?.[0]) {
-    subiu.add(quem);
-    topo = quem;
-  }
-  return topo;
-}
-
 /** Início de uma execução na hora de São Paulo: "das 11:05" no dia de hoje, "de 21/12 às 21:10" em outro; sem início, "sem horário registrado". */
 function rotuloDaExecucao(db: Db, id: number, agora: Date): string {
   const linha = db.raw.prepare("SELECT started_at FROM run WHERE id = ?").get(id) as { started_at: string | null } | undefined;
@@ -134,7 +85,7 @@ export interface Caminho {
 
 /**
  * Caminho de um alvo até a factory, com as três abas. Alvo que o banco não conhece: `undefined`.
- * A tarefa de uma execução é a do despacho mais novo do supervisor; sem supervisor, "Sem tarefa registrada".
+ * A tarefa de uma execução é a do dono (`donoDasSessoes`, a mesma da lista e da página); sem supervisor, "Sem tarefa registrada".
  */
 export function caminho(db: Db, alvo: Alvo, agora: Date): Caminho | undefined {
   const declaradas = lerDeclaracao().declaradas;
@@ -142,7 +93,6 @@ export function caminho(db: Db, alvo: Alvo, agora: Date): Caminho | undefined {
   const nomeDe = (f: string): string => nomes.get(f) ?? f;
   const dona = factoryDasExecucoes(db, declaradas);
   const tarefas = tarefasDoOrca(db);
-  const supervisores = tarefaDoSupervisor(tarefas);
 
   let factory: string;
   let tarefa: Tarefa | undefined;
@@ -159,8 +109,10 @@ export function caminho(db: Db, alvo: Alvo, agora: Date): Caminho | undefined {
     const existe = db.raw.prepare("SELECT 1 FROM run WHERE id = ? AND kind != 'fabrica_role'").get(alvo.id) !== undefined;
     if (!existe) return undefined;
     sessao = alvo.id;
-    execucao = execucaoDe(alvo.id, quemChamou(db), new Set(supervisores.keys()));
-    tarefa = supervisores.get(execucao);
+    const dono = donoDasSessoes(db)(alvo.id);
+    const doDono = dono.tarefa;
+    execucao = dono.execucao;
+    tarefa = doDono === null ? undefined : tarefas.find((t) => t.numero === doDono.numero);
     factory = tarefa ? factoryDaTarefa(tarefa, dona) : (dona.get(execucao) ?? SEM_FACTORY);
   }
 

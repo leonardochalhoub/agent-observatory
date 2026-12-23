@@ -102,6 +102,112 @@ export function execucoesDaTarefa(db: Db, numero: number): number[] {
   return tarefasDoOrca(db).find((t) => t.numero === numero)?.execucoes ?? [];
 }
 
+/** Dono de uma sessão: a execução que a cai (o supervisor despachado mais próximo, subindo por quem a chamou) e a tarefa dele. */
+export interface DonoDaSessao {
+  /** o supervisor despachado mais próximo, subindo por quem chamou; sem ele, o topo da cadeia (a 1ª que ninguém chamou) */
+  execucao: number;
+  /** a tarefa do despacho mais novo desse supervisor (título sem redigir); sem supervisor despachado, `null` */
+  tarefa: { numero: number; titulo: string } | null;
+}
+
+/** Um despacho do Orca pelo id (ref ou latest): o número do item, o título dele e o início (NaN sem horário). */
+interface DespachoPorId {
+  numero: number;
+  titulo: string;
+  inicio: number;
+}
+
+/** Despachos do Orca por id, lidos de `meta.orca`: nenhuma leitura de mensagem. */
+function despachosPorId(db: Db): Map<string, DespachoPorId[]> {
+  const porId = new Map<string, DespachoPorId[]>();
+  for (const item of itensDoOrca(db))
+    for (const d of item.dispatches) {
+      const inicio = d.startedAt === null ? NaN : Date.parse(d.startedAt);
+      for (const id of new Set([d.ref, d.latest])) {
+        if (!id) continue;
+        const despacho = { numero: item.number, titulo: item.title, inicio };
+        const lista = porId.get(id);
+        if (lista) lista.push(despacho);
+        else porId.set(id, [despacho]);
+      }
+    }
+  return porId;
+}
+
+/** O despacho que vale: o de horário mais novo (sem horário perde para o que tem); no empate de horário, o de número maior. */
+function maisNovo(a: DespachoPorId, b: DespachoPorId): DespachoPorId {
+  const ia = Number.isNaN(a.inicio) ? -Infinity : a.inicio;
+  const ib = Number.isNaN(b.inicio) ? -Infinity : b.inicio;
+  if (ia !== ib) return ia > ib ? a : b;
+  return a.numero >= b.numero ? a : b;
+}
+
+/** Quem chamou a sessão (spawn ou participated que chega nela), na ordem da tabela: lê só as arestas dela. */
+export function chamadoresDe(db: Db, id: number): number[] {
+  return (db.raw.prepare("SELECT from_id FROM edge WHERE to_id = ? AND from_id != to_id AND kind IN ('participated', 'spawn') ORDER BY rowid").all(id) as { from_id: number }[]).map((e) => e.from_id);
+}
+
+/** Quem chamou cada sessão, de todas as arestas numa leitura só (a lista). */
+function chamadoresDeTodas(db: Db): (id: number) => number[] {
+  const mapa = new Map<number, number[]>();
+  for (const e of db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind IN ('participated', 'spawn') AND from_id != to_id ORDER BY rowid").all() as { from_id: number; to_id: number }[]) {
+    const lista = mapa.get(e.to_id);
+    if (lista) lista.push(e.from_id);
+    else mapa.set(e.to_id, [e.from_id]);
+  }
+  return (id) => mapa.get(id) ?? [];
+}
+
+/** Execução de uma sessão: o supervisor despachado mais próximo, subindo por quem a chamou (em largura). Sem nenhum, o topo da cadeia. */
+function execucaoDe(id: number, chamadores: (x: number) => number[], supervisor: (x: number) => boolean): number {
+  const vistos = new Set<number>([id]);
+  const fila: number[] = [id];
+  for (const atual of fila) {
+    if (supervisor(atual)) return atual;
+    for (const quem of chamadores(atual))
+      if (!vistos.has(quem)) {
+        vistos.add(quem);
+        fila.push(quem);
+      }
+  }
+  // sem supervisor na cadeia: sobe pelo 1º que a chamou, sem voltar a uma sessão já vista (ciclo não trava)
+  const primeiro = (x: number): number | undefined => chamadores(x)[0];
+  let topo = id;
+  const subiu = new Set<number>([id]);
+  for (let quem = primeiro(topo); quem !== undefined && !subiu.has(quem); quem = primeiro(topo)) {
+    subiu.add(quem);
+    topo = quem;
+  }
+  return topo;
+}
+
+/**
+ * Dono de cada sessão: a mesma regra para a lista, a página, o pai, os filhos e o caminho. `todas` lê os pedidos e as arestas
+ * uma vez (a lista); sem ele, só a cadeia da sessão pedida (a página). A tarefa do supervisor é a do despacho mais novo
+ * cujo id é o do 1º pedido dele (ref ou latest).
+ */
+export function donoDasSessoes(db: Db, todas = false): (id: number) => DonoDaSessao {
+  const porId = despachosPorId(db);
+  const pedidos = todas && porId.size ? primeiroPedido(db) : undefined;
+  const chamadores = todas ? chamadoresDeTodas(db) : (x: number) => chamadoresDe(db, x);
+  const cache = new Map<number, DespachoPorId | null>();
+  // o despacho de um supervisor; sessão sem pedido que traga um id do Orca, null
+  const despachoDe = (sessao: number): DespachoPorId | null => {
+    const lido = cache.get(sessao);
+    if (lido !== undefined) return lido;
+    const pedido = !porId.size ? undefined : todas ? pedidos?.get(sessao) : primeiroPedido(db, sessao).get(sessao);
+    const id = pedido === undefined ? undefined : idDoDespacho(pedido);
+    const achado = (id === undefined ? undefined : porId.get(id))?.reduce(maisNovo) ?? null;
+    cache.set(sessao, achado);
+    return achado;
+  };
+  return (id) => {
+    const execucao = execucaoDe(id, chamadores, (x) => despachoDe(x) !== null);
+    const despacho = despachoDe(execucao);
+    return { execucao, tarefa: despacho === null ? null : { numero: despacho.numero, titulo: despacho.titulo } };
+  };
+}
+
 export type DespachoArquitetura = Despacho & {
   supervisor: number | null;
   parado: boolean;
