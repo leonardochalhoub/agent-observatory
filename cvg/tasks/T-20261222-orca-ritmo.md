@@ -33,9 +33,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T05:45:23Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Olga
 signed_off_at: 2026-12-23T05:18:00Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:202fc4f88ae84af3186cff88a9a8219c51005a792be465b8f80fda5442189985
+accepted_tier: 1
+accepted_attempt_id: 71e15841-c27f-427e-a6ca-a7a23fe6cf4b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:202fc4f88ae84af3186cff88a9a8219c51005a792be465b8f80fda5442189985
+acceptance_record_digest: sha256:5448b78df8e7974460b4c5298e834452387f0d02b51b1630077bc933ead070a3
 ---
 Papel: worker Tito | especialista-dados-ts; leia a definição dela e atue como tal.
 
