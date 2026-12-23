@@ -15,7 +15,7 @@ test("E-NET navegador e servidor só falam com 127.0.0.1; telemetria desligada p
     });
     const requests: string[] = [];
     context.on("request", (r) => requests.push(r.url()));
-    await page.goto(app.url("/"));
+    await page.goto(app.url("/execucoes"));
     await expect(page.getByTestId("run-item").first()).toBeVisible();
     await openRun(page, app, "sup-main");
     await openCard(page, node(page, "sup-main"));

@@ -64,7 +64,7 @@ test("E-SEC-3 nenhum segredo no HTML, no payload RSC nem no DOM, em todas as aba
   await page.goto(app.url("/ingestao"));
   await expect(page.locator("main")).toBeVisible();
   await grab();
-  for (const path of ["/", "/finops", "/ingestao", `/?run=${app.runId("sec-main")}`, `/?run=${app.runId("codex-sec")}`]) {
+  for (const path of ["/", "/execucoes", "/finops", "/ingestao", `/?run=${app.runId("sec-main")}`, `/?run=${app.runId("codex-sec")}`]) {
     const r = await fetch(app.url(path), { headers: { RSC: "1" } });
     expect(r.status, path).toBe(200);
     expect(r.headers.get("content-type"), path).toContain("text/x-component");

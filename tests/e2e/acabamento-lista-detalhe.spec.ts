@@ -19,7 +19,7 @@ for (const [w, h, caminho] of [[1440, 900, "run"], [1440, 900, "lista"], [390, 8
   test(`A-1 ${w}x${h} (${caminho}): o rótulo "Buscar" ocupa uma linha só`, async ({ page, start }) => {
     const app = await start();
     await page.setViewportSize({ width: w, height: h });
-    await page.goto(app.url(caminho === "run" ? `/?run=${app.runId("tree-main")}` : "/"));
+    await page.goto(app.url(caminho === "run" ? `/?run=${app.runId("tree-main")}` : "/execucoes"));
     await expect(page.locator('[data-testid="run-filtros"] input[type="search"]').first()).toBeVisible();
     expect(await linhasDoBuscar(page)).toBe(1);
     await expect(page.getByRole("searchbox", { name: "Buscar" }).first()).toBeVisible();

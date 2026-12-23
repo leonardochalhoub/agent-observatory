@@ -31,7 +31,7 @@ const itens = (page: Page) => page.getByTestId("run-item").filter({ visible: tru
 const abrir = async (browser: any, app: App, w: number, h = 900) => {
   const page: Page = await (await browser.newContext({ colorScheme: "light", viewport: { width: w, height: h } })).newPage();
   await muitas(page);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(itens(page).first()).toBeVisible();
   await page.mouse.move(0, 0);
   return page;
@@ -70,14 +70,14 @@ test("LD-4: um clique em qualquer ponto da linha (fora do custo) abre a execu√ß√
   const page = await abrir(browser, app, 1440);
   const id = await itens(page).nth(2).getAttribute("data-run-id");
   for (const [fx, fy] of [[0.02, 0.5], [0.3, 0.2], [0.5, 0.8], [0.45, 0.5]]) {
-    await page.goto(app.url("/"));
+    await page.goto(app.url("/execucoes"));
     await expect(itens(page).nth(2)).toBeVisible();
     await page.mouse.move(0, 0);
     const b = (await itens(page).nth(2).boundingBox())!;
     await page.mouse.click(b.x + b.width * fx, b.y + b.height * fy);
     await expect(page, `clique em ${fx},${fy}`).toHaveURL(new RegExp(`[?&]run=${id}(&|$)`));
   }
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await itens(page).nth(2).getByTestId("run-nome").focus();
   await page.keyboard.press("Enter");
   await expect(page, "Enter").toHaveURL(new RegExp(`[?&]run=${id}(&|$)`));

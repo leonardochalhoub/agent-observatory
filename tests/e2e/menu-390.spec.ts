@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 
 const LARGURAS = [390, 360] as const;
-const ABAS = [["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
+const ABAS = [["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
 
 const abrir = async (browser: any, app: any, width: number, path = "/") => {
   const page: Page = await (await browser.newContext({ colorScheme: "light", viewport: { width, height: 800 } })).newPage();
