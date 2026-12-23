@@ -5,7 +5,7 @@ titulo: "Últimas operações no FinOps"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: L
 budget_iterations: 3
 agent: any
 parent: (none)
