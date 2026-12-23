@@ -49,11 +49,11 @@ CREATE TABLE IF NOT EXISTS ingest_issue (
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
-// banco da versão 1: o cursor da Fábrica deixa de valer e o arquivo é relido como reescrito (julgamento e início)
-const FROM_V1 = "UPDATE cursor SET size = -1, tail = '' WHERE path LIKE '%factory%runs.jsonl'";
+// banco anterior à versão 7 (v1: julgamento e início; v6: hora do fim que faltava, ended_at): o cursor da Fábrica deixa de valer e o registro é relido
+const FABRICA_RELIDA = "UPDATE cursor SET size = -1, tail = '' WHERE path LIKE '%factory%runs.jsonl'";
 // banco da versão 3: papel e especialista (src/server/papel.ts); só as colunas que faltam, sem tocar nas linhas
 const PAPEL_COLUMNS = ["papel TEXT", "especialista TEXT", "catalogo TEXT", "fontes TEXT", "declarado TEXT", "agente_aberto TEXT", "aberto_por TEXT"];
-const VERSION = 6;
+const VERSION = 7;
 
 // banco da versão 2: só acrescenta as colunas que faltam em usage (o registro model-calls)
 const FROM_V2 = [
@@ -83,7 +83,7 @@ export function openDb(path: string, { readOnly = false } = {}): Db {
     raw.exec("PRAGMA journal_mode = WAL");
     const { user_version } = raw.prepare("PRAGMA user_version").get() as { user_version: number };
     raw.exec(SCHEMA);
-    if (user_version === 1) raw.exec(FROM_V1);
+    if (user_version < 7) raw.exec(FABRICA_RELIDA);
     // colunas por existência: um banco chega aqui com a versão 2 ou 3, conforme a branch que o gravou
     if (user_version < VERSION) {
       const cols = (table: string) => new Set((raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name));

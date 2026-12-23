@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-23T09:30:55Z
-graph_revision_digest: sha256:d88bb447ad0708e0a6794164365c167e8dc9e0d530f9529a997d5af742e86d71
+graph_revision_digest: sha256:0d0acac378dbda2be7900362993ea83a5f392e51e478160ca4d515e9c2cc72b2
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1367,6 +1367,12 @@ tasks:
   effort: S
   last_validated: 2026-12-23T09:30:55Z
   validator_version: 2
+- id: T-20261222-registro-completo
+  path: cvg/tasks/T-20261222-registro-completo.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-23T09:30:55Z
+  validator_version: 2
 - id: T-20261222-saida-do-juiz
   path: cvg/tasks/T-20261222-saida-do-juiz.md
   status: ready
@@ -1853,6 +1859,7 @@ ready_queue:
   - T-20261222-quadro-dados
   - T-20261222-quadro-tela
   - T-20261222-quem-chamou-c2
+  - T-20261222-registro-completo
   - T-20261222-saida-do-juiz
   - T-20261222-sem-voltar
   - T-20261222-tarefa-pagina
@@ -1874,8 +1881,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 270
-  ready: 241
+  total: 271
+  ready: 242
   in_progress: 0
   blocked: 0
   done: 0
