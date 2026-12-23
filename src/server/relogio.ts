@@ -275,7 +275,7 @@ export function relogioPorTarefa(db: Db, agora: number): Map<number, Relogio> {
     for (const d of item.dispatches) {
       if (donos.get(d.ref) !== item.number || d.startedAt === null) continue;
       const sups = [...new Set([d.ref, d.latest].flatMap((id) => (id ? (supervisorasDe.get(id) ?? []) : [])))];
-      const comeco = Date.parse(d.startedAt);
+      const comeco = Math.min(Date.parse(d.startedAt), ...(d.latest && d.latest !== d.ref ? (supervisorasDe.get(d.ref) ?? []) : []).map((s) => resumo(s).pontos[0] ?? Infinity));
       const acerto = d.settledAt === null ? null : Date.parse(d.settledAt);
       const de = sups.reduce((menor, s) => Math.min(menor, resumo(s).pontos.find((t) => t >= comeco) ?? Infinity), Infinity);
       if (de === Infinity || (acerto !== null && de > acerto)) continue;

@@ -2,6 +2,7 @@
 import { parentPort, workerData } from "node:worker_threads";
 import { GET as caminho } from "@/app/api/caminho/route";
 import { GET as dashboard } from "@/app/api/dashboard/route";
+import { GET as desempenho } from "@/app/api/desempenho/route";
 import { GET as factories } from "@/app/api/factories/route";
 import { GET as finops } from "@/app/api/finops/route";
 import { GET as quadro } from "@/app/api/quadro/route";
@@ -15,6 +16,7 @@ type Rota = (request: Request) => Response | Promise<Response>;
 const ROTAS = new Map<string, Rota>([
   ["/api/caminho", caminho],
   ["/api/dashboard", dashboard],
+  ["/api/desempenho", desempenho],
   ["/api/factories", factories],
   ["/api/finops", finops],
   ["/api/quadro", quadro],
