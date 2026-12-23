@@ -3,6 +3,8 @@ import { Capped } from "./Capped";
 import { createContext, useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useRevision } from "./data";
 import { dateTime } from "./format";
+import { useIdioma } from "./Idioma";
+import { datas, t, traduz } from "@/lib/idioma";
 
 export type Source = Record<string, string | number | undefined>;
 type Item = { sourcePath: string; line: number; readAt: string; originRemoved: boolean };
@@ -12,6 +14,7 @@ const Actions = createContext<Actions>({ open: () => {}, release: () => {} });
 
 /** "Ver a fonte": arquivo, linha, regra e hora da leitura do número clicado. */
 export function ProvenanceProvider({ children }: { children: ReactNode }) {
+  useIdioma();
   // o pedido da fonte e a resposta dele vivem juntos: clicar de novo ou fechar descarta os dois
   const [asked, setAsked] = useState<{ owner: string; query: string; found?: { rule: string; note?: string; items: Item[] } } | null>(null);
   const found = asked?.found;
@@ -56,10 +59,10 @@ export function ProvenanceProvider({ children }: { children: ReactNode }) {
     <Actions.Provider value={actions}>
       {children}
       {found && (
-        <div className="provenance" data-testid="provenance" role="dialog" aria-label="Fonte do número">
-          <button onClick={close}>Fechar</button>
-          <p>Regra: {found.rule}</p>
-          {found.note && <p className="muted">{found.note}</p>}
+        <div className="provenance" data-testid="provenance" role="dialog" aria-label={t("Fonte do número")}>
+          <button onClick={close}>{t("Fechar")}</button>
+          <p>{t("Regra: {regra}", { regra: datas(traduz(found.rule)) })}</p>
+          {found.note && <p className="muted">{traduz(found.note)}</p>}
           <Capped
             items={found.items}
             render={(list) => (
@@ -67,15 +70,15 @@ export function ProvenanceProvider({ children }: { children: ReactNode }) {
             {list.map((i) => (
               <li key={`${i.sourcePath}:${i.line}`}>
                 <code>{`${i.sourcePath}:${i.line}`}</code>
-                {i.originRemoved && " (origem removida)"}
+                {i.originRemoved && ` ${t("(origem removida)")}`}
                 <br />
-                Lido em: {dateTime(i.readAt || null)}
+                {t("Lido em: {quando}", { quando: dateTime(i.readAt || null) })}
               </li>
             ))}
           </ul>
             )}
           />
-          {!found.items.length && <p>Não registrado pela fonte</p>}
+          {!found.items.length && <p>{t("Não registrado pela fonte")}</p>}
         </div>
       )}
     </Actions.Provider>
@@ -93,10 +96,10 @@ export function Num({ text, src, field, name }: { text: string; src: Source; fie
     <button
       type="button"
       className="num"
-      title="Fonte"
+      title={t("Fonte")}
       data-metric={name ?? String(src.field)}
       data-field={field}
-      aria-description="ver a fonte"
+      aria-description={t("ver a fonte")}
       onClick={(e) => {
         e.stopPropagation();
         open(src, id);

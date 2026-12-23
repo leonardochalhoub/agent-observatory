@@ -1,3 +1,5 @@
+import { t } from "@/lib/idioma";
+
 type Acao = { rotulo: string; testid?: string } & ({ onClick: () => void } | { href: string });
 type Props = { tipo: "vazio" | "carregando" | "erro"; texto?: string; acao?: Acao; linhas?: number };
 
@@ -9,7 +11,7 @@ export function Estado({ tipo, texto, acao, linhas = 3 }: Props) {
         {Array.from({ length: linhas }, (_, i) => (
           <div key={i} data-testid="esqueleto" className="esqueleto" />
         ))}
-        <span className="sr-only">Carregando</span>
+        <span className="sr-only">{t("Carregando")}</span>
       </div>
     );
   }
@@ -17,7 +19,7 @@ export function Estado({ tipo, texto, acao, linhas = 3 }: Props) {
   if (tipo === "erro") {
     return (
       <div data-testid="estado" data-tipo={tipo} role="alert">
-        <p>Não foi possível carregar os dados.</p>
+        <p>{t("Não foi possível carregar os dados.")}</p>
         {botao}
       </div>
     );

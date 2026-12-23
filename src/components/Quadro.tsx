@@ -4,9 +4,11 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import type { quadro } from "@/server/quadro";
 import { ICONE_ESTADO } from "@/lib/estado";
 import { curto, ha } from "@/lib/indicadores";
+import { t, traduz, type Chave } from "@/lib/idioma";
 import { LiveStatus } from "./data";
 import { Estado } from "./Estado";
-import { dataCurta, usd } from "./format";
+import { dataCurta, int, usd } from "./format";
+import { useIdioma } from "./Idioma";
 import { usePausa } from "./giro";
 import "./quadro.css";
 
@@ -18,14 +20,20 @@ type IdColuna = Coluna["id"];
 
 /** Cartões que cada coluna mostra antes de "Ver todas". */
 const LIMITE: Record<IdColuna, number> = { planejada: 3, andamento: 3, esperando: 2, erro: 3, concluida: 3 };
-const VAZIA: Record<IdColuna, string> = {
+const VAZIA: Record<IdColuna, Chave> = {
   planejada: "Nada na fila.",
   andamento: "Ninguém trabalhando agora.",
   esperando: "Nada esperando.",
   erro: "Nenhuma tarefa com erro.",
   concluida: "Nenhuma tarefa concluída no período.",
 };
-const CONCLUIDAS_NO_PERIODO: Record<Periodo, string> = { dia: "hoje", semana: "nesta semana", mes: "neste mês", "6meses": "em 6 meses" };
+const CONCLUIDAS_NO_PERIODO: Record<Periodo, Chave> = { dia: "hoje", semana: "nesta semana", mes: "neste mês", "6meses": "em 6 meses" };
+/** Os motivos que escreve o próprio painel: só estes três são traduzidos. Qualquer outro foi escrito por alguém e segue como veio. */
+const MOTIVOS_DO_PAINEL = ["O Orca não informou a situação", "A última tentativa falhou", "A última tentativa foi parada antes de terminar"] satisfies Chave[];
+const motivoDoPainel = (motivo: string): string => {
+  const achado = MOTIVOS_DO_PAINEL.find((k) => k === motivo);
+  return achado === undefined ? motivo : t(achado);
+};
 /** Entre duas frases de movimento, cinco segundos; a de erro não espera. */
 const INTERVALO_FALA = 5_000;
 /** No máximo três cartões deslizam ao mesmo tempo; os outros que mudaram só ganham o contorno. */
@@ -41,19 +49,19 @@ function resumo(c: Coluna, periodo: Periodo): string {
   const cs = c.cartoes;
   switch (c.id) {
     case "planejada":
-      return "na fila";
+      return t("na fila");
     case "andamento": {
       const comAlguem = cs.filter((i) => i.estado.codigo === "andamento").length;
-      return `${comAlguem} com alguém · ${cs.length - comAlguem} sem ninguém`;
+      return `${t("{n} com alguém", { n: int(comAlguem) })} · ${t("{n} sem ninguém", { n: int(cs.length - comAlguem) })}`;
     }
     case "esperando": {
       const voce = cs.filter((i) => i.esperaVoce).length;
-      return `${voce === 1 ? "1 espera você" : `${voce} esperam você`} · ${cs.length - voce} outra coisa`;
+      return `${voce === 1 ? t("1 espera você") : t("{n} esperam você", { n: int(voce) })} · ${t("{n} outra coisa", { n: int(cs.length - voce) })}`;
     }
     case "erro":
-      return "parou com falha, ninguém refaz";
+      return t("parou com falha, ninguém refaz");
     case "concluida":
-      return CONCLUIDAS_NO_PERIODO[periodo];
+      return t(CONCLUIDAS_NO_PERIODO[periodo]);
   }
 }
 
@@ -66,27 +74,28 @@ function padrao(d: Dados): IdColuna {
 }
 
 function Meta({ c, agora }: { c: Item; agora: number }) {
-  const t = c.total;
-  const quando = c.estado.codigo === "andamento" ? "Começou em" : c.estado.codigo === "concluido" ? "Terminou em" : c.estado.codigo === "falhou" ? "Parou em" : "Última mudança em";
+  const tot = c.total;
+  // cada frase inteira na tabela: "Começou em {quando}" não é montada com pedaços
+  const quando: Chave = c.estado.codigo === "andamento" ? "Começou em {quando}" : c.estado.codigo === "concluido" ? "Terminou em {quando}" : c.estado.codigo === "falhou" ? "Parou em {quando}" : "Última mudança em {quando}";
   return (
     <span className="quadro-meta" data-testid="quadro-meta">
       <span>{c.bot}</span>
-      {t.nanoUsd !== null && (
+      {tot.nanoUsd !== null && (
         <span>
-          {usd(t.nanoUsd)}
-          {t.missing > 0 ? " parcial" : ""}
+          {usd(tot.nanoUsd)}
+          {tot.missing > 0 ? ` ${t("parcial")}` : ""}
         </span>
       )}
-      {t.durationMs !== null && <span>{curto(t.durationMs)}</span>}
-      {c.workers > 0 && <span>{c.workers === 1 ? "1 worker" : `${c.workers} workers`}</span>}
-      {c.desde !== null && <span title={`${quando} ${dataCurta(c.desde)}`}>{ha(c.desde, agora)}</span>}
+      {tot.durationMs !== null && <span>{curto(tot.durationMs)}</span>}
+      {c.workers > 0 && <span>{c.workers === 1 ? t("1 worker") : t("{n} workers", { n: int(c.workers) })}</span>}
+      {c.desde !== null && <span title={t(quando, { quando: dataCurta(c.desde) })}>{ha(c.desde, agora)}</span>}
     </span>
   );
 }
 
 function CartaoQuadro({ c, agora }: { c: Item; agora: number }) {
   // motivo e relato juntos, com o texto inteiro no title; o CSS corta em três linhas
-  const motivo = [c.motivo, c.relato].filter(Boolean).join(": ") || null;
+  const motivo = [c.motivo && motivoDoPainel(c.motivo), c.relato].filter(Boolean).join(": ") || null;
   return (
     <a href={`/tarefas/${c.numero}`} className="quadro-cartao" data-testid="quadro-cartao" data-numero={c.numero} data-estado={c.estado.codigo} data-espera={c.esperaVoce ? "" : undefined}>
       <span className="quadro-cabeca">
@@ -97,10 +106,10 @@ function CartaoQuadro({ c, agora }: { c: Item; agora: number }) {
           {c.titulo}
         </span>
       </span>
-      <span className="sr-only">. {c.estado.texto}. </span>
+      <span className="sr-only">. {traduz(c.estado.texto)}. </span>
       {c.estado.codigo === "ocioso" && (
         <span className="quadro-agora" aria-hidden="true">
-          Sem ninguém agora
+          {t("Sem ninguém agora")}
         </span>
       )}
       {motivo && (
@@ -162,21 +171,21 @@ function ColunaQuadro({ c, periodo, agora, escolhida }: { c: Coluna; periodo: Pe
       }}
     >
       <div className="quadro-coluna-cab">
-        <h3 id={`${id}-nome`}>{c.nome}</h3>
+        <h3 id={`${id}-nome`}>{traduz(c.nome)}</h3>
         <p className="quadro-total" data-testid="coluna-total">
           {c.total}
-          <span className="sr-only">{c.total === 1 ? " tarefa" : " tarefas"}</span>
+          <span className="sr-only">{` ${c.total === 1 ? t("tarefa") : t("tarefas")}`}</span>
         </p>
         <p className="quadro-resumo" data-testid="coluna-resumo">
           {resumo(c, periodo)}
         </p>
       </div>
-      {cs.length === 0 && <p className="quadro-vazia">{VAZIA[c.id]}</p>}
+      {cs.length === 0 && <p className="quadro-vazia">{t(VAZIA[c.id])}</p>}
       {separa ? (
         <>
-          <p className="quadro-grupo">Esperam você</p>
+          <p className="quadro-grupo">{t("Esperam você")}</p>
           <Lista itens={voce} agora={agora} />
-          <p className="quadro-grupo">Esperam outra coisa</p>
+          <p className="quadro-grupo">{t("Esperam outra coisa")}</p>
           <Lista itens={outra} agora={agora} />
         </>
       ) : (
@@ -184,12 +193,12 @@ function ColunaQuadro({ c, periodo, agora, escolhida }: { c: Coluna; periodo: Pe
       )}
       {cabe && (
         <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} ref={botao} onClick={() => setAberta(!aberta)}>
-          {aberta ? "Mostrar menos" : `Ver todas (${c.total})`}
+          {aberta ? t("Mostrar menos") : t("Ver todas ({n})", { n: c.total })}
         </button>
       )}
       {aberta && c.total > cs.length && (
         <p className="quadro-resto">
-          <a href="/tarefas">As outras {c.total - cs.length} estão na aba Tarefas</a>
+          <a href="/tarefas">{t("As outras {n} estão na aba Tarefas", { n: c.total - cs.length })}</a>
         </p>
       )}
     </section>
@@ -198,6 +207,7 @@ function ColunaQuadro({ c, periodo, agora, escolhida }: { c: Coluna; periodo: Pe
 
 /** Quadro ao vivo. `dados` é a última resposta boa (fica na tela durante a troca de período); `pendente` marca a troca. */
 export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | null; pendente: boolean; falhou: boolean; tentar: () => void }) {
+  useIdioma();
   const [pausa, alterna] = usePausa();
   const id = useId();
   const [escolhida, setEscolhida] = useState<IdColuna | null>(null);
@@ -316,12 +326,12 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
       };
     }
 
-    const nome = (id: IdColuna) => dados.colunas.find((c) => c.id === id)?.nome ?? id;
+    const nome = (id: IdColuna) => traduz(dados.colunas.find((c) => c.id === id)?.nome ?? id);
     const erros = movidos.filter((m) => m.para === "erro");
-    if (erros.length === 1) anuncia(`A tarefa “${erros[0]!.titulo}” foi para ${nome("erro")}.`, true);
-    else if (erros.length > 1) anuncia(`${erros.length} tarefas foram para ${nome("erro")}.`, true);
-    else if (movidos.length === 1) anuncia(`A tarefa “${movidos[0]!.titulo}” foi para ${nome(movidos[0]!.para)}.`, false);
-    else anuncia(`${movidos.length} tarefas mudaram de coluna.`, false);
+    if (erros.length === 1) anuncia(t("A tarefa “{titulo}” foi para {coluna}.", { titulo: erros[0]!.titulo, coluna: nome("erro") }), true);
+    else if (erros.length > 1) anuncia(t("{n} tarefas foram para {coluna}.", { n: int(erros.length), coluna: nome("erro") }), true);
+    else if (movidos.length === 1) anuncia(t("A tarefa “{titulo}” foi para {coluna}.", { titulo: movidos[0]!.titulo, coluna: nome(movidos[0]!.para) }), false);
+    else anuncia(t("{n} tarefas mudaram de coluna.", { n: int(movidos.length) }), false);
   }, [dados, pausa]);
 
   const temAndamento = dados?.colunas.some((c) => c.cartoes.some((i) => i.estado.codigo === "andamento")) ?? false;
@@ -332,26 +342,26 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
   return (
     <section data-testid="quadro" className="quadro" aria-busy={pendente} aria-labelledby={`${id}-titulo`} data-pausado={pausa ? "" : undefined}>
       <div className="quadro-cab">
-        <h2 id={`${id}-titulo`}>Quadro de tarefas</h2>
+        <h2 id={`${id}-titulo`}>{t("Quadro de tarefas")}</h2>
         <div className="quadro-cab-direita">
           <LiveStatus />
           {temAndamento && (
             <button type="button" className="quadro-pausa" data-testid="quadro-pausa" onClick={alterna}>
-              {pausa ? "Retomar movimento" : "Pausar movimento"}
+              {t(pausa ? "Retomar movimento" : "Pausar movimento")}
             </button>
           )}
         </div>
       </div>
       {dados && (
-        <div role="group" aria-label="Escolher coluna" className="quadro-abas">
+        <div role="group" aria-label={t("Escolher coluna")} className="quadro-abas">
           {dados.colunas.map((c) => (
             <button key={c.id} type="button" data-testid={`aba-${c.id}`} aria-pressed={aba === c.id} onClick={() => setEscolhida(c.id)}>
-              {c.nome} {c.total}
+              {traduz(c.nome)} {c.total}
             </button>
           ))}
         </div>
       )}
-      {falhou && <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} />}
+      {falhou && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} />}
       {!dados && !falhou && (
         <div className="quadro-grade" aria-hidden="true">
           {[0, 1, 2, 3, 4].map((i) => (
@@ -363,7 +373,7 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
           ))}
         </div>
       )}
-      {dados && dados.total === 0 && <p className="quadro-vazia-geral">Nenhuma tarefa registrada ainda.</p>}
+      {dados && dados.total === 0 && <p className="quadro-vazia-geral">{t("Nenhuma tarefa registrada ainda.")}</p>}
       {dados && dados.total > 0 && (
         <div
           ref={grade}
