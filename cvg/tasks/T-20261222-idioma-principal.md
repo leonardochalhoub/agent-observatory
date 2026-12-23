@@ -52,9 +52,10 @@ tests:
   paths:
     - tests/unit/idioma-principal.spec.ts
     - tests/e2e/idioma-principal.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Paula
+signed_off_at: 2026-12-23T14:36:38Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8d8fd10bf8085c44799c7587587b7925f7930b8c3040515ec39db7b9c9c252bc
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
