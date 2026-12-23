@@ -846,6 +846,16 @@ function clippedRuns(db: Db, runs: Map<number, any>, range: { from: Date; to: Da
   return clipped;
 }
 
+/** As somas de um trecho com as contas do FinOps (calls, metric e clippedRuns), sem as quebras. `to` é exclusivo. */
+export function resumoDoPeriodo(db: Db, range: { from: Date; to: Date }): { metric: Metric; modelosSemPreco: string[] } {
+  const list = calls(db, "ts >= ? AND ts < ?", range.from.toISOString(), range.to.toISOString());
+  const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
+  let durationMs: number | null = null;
+  for (const [a, b] of clippedRuns(db, runs, range, "1", []).values()) durationMs = (durationMs ?? 0) + b - a;
+  const semPreco = new Set(list.filter((c) => c.nanoUsd === null && !c.noTokens).map((c) => c.model ?? "sem modelo"));
+  return { metric: { ...metric(list), durationMs }, modelosSemPreco: [...semPreco].sort() };
+}
+
 export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date }) {
   const custom = q.from && q.to ? { from: q.from, to: q.to } : undefined;
   const range = periodRange(q.period, q.now, custom);
