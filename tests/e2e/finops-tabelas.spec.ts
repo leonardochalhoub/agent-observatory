@@ -28,6 +28,8 @@ test("N-3: em todas as tabelas do FinOps os números ficam à direita e em tabul
     if (mock) await mockar(page);
     await openFinops(page, app);
     await abrirTabelaDeDias(page);
+    // modelo e projeto têm a tabela recolhida embaixo das barras (F19)
+    for (const id of ["finops-tabela-model", "finops-tabela-project"]) await page.getByTestId(id).locator("details > summary").first().click();
     for (const id of TABELAS) {
       const sec = page.getByTestId(id);
       await expect(sec, id).toBeVisible();
