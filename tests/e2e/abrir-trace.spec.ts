@@ -1,5 +1,5 @@
 // F9a abrir-trace no navegador: worker e juiz abrem por id; o pai tem título curto; o detalhe leva ao trace; os Passos do worker aparecem.
-// Fixtures sintéticas. Mensagens esperadas na base: ATE-1 "Parte de" com o texto cru do preâmbulo (toHaveText não casa); ATE-2 o botão não existe
+// Fixtures sintéticas. Mensagens esperadas na base: ATE-1 "Chamado por" com o texto cru do preâmbulo (toHaveText não casa); ATE-2 o botão não existe
 // (toBeVisible falha em getByTestId("abrir-trace")); ATE-3 é guarda (passa na base).
 import { join } from "node:path";
 import { asstRow, expect, node, test, writeRows } from "./app";
@@ -25,7 +25,7 @@ test("ATE-1 o worker abre por id: o pai tem título curto e os Passos dele apare
   await page.goto(app.url(`/?run=${app.runId("at-w")}`));
   const parte = page.getByTestId("parte-de");
   await expect(parte).toBeVisible();
-  await expect(parte).toHaveText(/^Parte de Claude · /);
+  await expect(parte).toHaveText(/^Chamado por Claude · /);
   await expect(parte).not.toContainText("You are working inside Orca");
   await expect(parte.getByRole("link")).toHaveAttribute("href", `/?run=${app.runId("at-coord")}`);
   await page.getByTestId("tab-arquitetura").click();

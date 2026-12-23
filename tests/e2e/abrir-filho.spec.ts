@@ -1,4 +1,4 @@
-// F8b abrir-filho no navegador: /?run=<filha despachada> abre a subárvore dela com a linha "Parte de <coordenadora>" e link para a raiz.
+// F8b abrir-filho no navegador: /?run=<filha despachada> abre a subárvore dela com a linha "Chamado por <coordenadora>" e link para a raiz.
 // Fixtures sintéticas no formato do despacho do Orca. Mensagem esperada na base: "Execução não encontrada." no lugar do grafo (AF-E1).
 import { join } from "node:path";
 import { asstRow, expect, node, test, writeRows } from "./app";
@@ -29,7 +29,7 @@ test("AF-E1 a filha abre com os nós dela, sem a coordenadora, e a linha leva à
   await expect(node(page, "af-w")).toBeVisible();
   await expect(node(page, "af-coord")).toHaveCount(0);
   const parte = page.getByTestId("parte-de");
-  await expect(parte).toContainText("Parte de");
+  await expect(parte).toContainText("Chamado por");
   await expect(parte.getByRole("link")).toHaveAttribute("href", `/?run=${app.runId("af-coord")}`);
 });
 

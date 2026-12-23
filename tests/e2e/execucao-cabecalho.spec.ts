@@ -115,6 +115,7 @@ test("H-7: o total e o equivalente do cabeçalho apontam a fonte; numa execuçã
   await numeros.last().click();
   await expect(page.getByTestId("provenance")).toContainText(/:\d+/);
   await page.goto(app.url(`/?run=${app.runId("solo-main")}`));
-  await expect(cartao(page)).toContainText("supervisor");
+  // conversa sem delegação: a contagem diz o papel verdadeiro, não "1 supervisor"
+  await expect(cartao(page)).toContainText("1 agente");
   await expect(cartao(page).getByTestId("cab-total")).toHaveCount(0);
 });
