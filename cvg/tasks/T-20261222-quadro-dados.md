@@ -40,9 +40,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/quadro.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-23T03:36:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:81fbb173411f0ccae621b1628956b896e58a0fb32bb42053a376b1aaad4d3ac5
 ---
 Papel: worker Nilo | especialista-dados-ts; leia a definição dela e atue como tal.
 
