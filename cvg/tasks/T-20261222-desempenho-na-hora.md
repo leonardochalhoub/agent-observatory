@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/desempenho-na-hora.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olívia
+signed_off_at: 2026-12-23T23:29:14Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:93048ab663447403254ba1082d735233542887c6f0d643b697c66da975fafb75
 ---
 Papel: worker Davi | especialista-dados-ts.
 
