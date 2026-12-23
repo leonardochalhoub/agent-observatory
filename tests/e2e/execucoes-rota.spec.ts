@@ -15,14 +15,14 @@ test("ER-1: /execucoes abre a lista, com o aviso ao vivo e a aba marcada; a aba 
   await expect(page.locator(ativa)).toHaveText(["Execuções"]);
 });
 
-test("ER-2: a execução aberta segue em /?run=, marca Execuções, e os dois caminhos de volta levam a /execucoes", async ({ page, start }) => {
+test("ER-2: a execução aberta segue em /?run=, marca Execuções, e a aba e o aviso de execução inexistente levam a /execucoes", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url("/execucoes"));
   await page.locator(`a[href="/?run=${app.runId("tree-main")}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/\\?run=${app.runId("tree-main")}$`));
   await expect(page.locator(ativa)).toHaveText(["Execuções"]);
-  await page.getByRole("link", { name: "← Execuções" }).click();
-  await expect(page).toHaveURL(/\/execucoes$/);
+  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: /^Execuções/ }).click();
+  await expect(page).toHaveURL(/\/execucoes(\?|$)/);
   await page.goto(app.url("/?run=999999"));
   await expect(page.locator(ativa)).toHaveText(["Execuções"]);
   await expect(page.getByRole("link", { name: "Voltar às execuções" })).toHaveAttribute("href", "/execucoes");

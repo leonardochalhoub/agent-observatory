@@ -1,4 +1,4 @@
-// F15b folha 3 (trace-cabecalho): /traces/<id> mostra o cabeçalho com pai e filhos, as estatísticas do trace e os links de volta. Dados sintéticos pela rota mockada.
+// F15b folha 3 (trace-cabecalho): /traces/<id> mostra o cabeçalho com pai e filhos, e as estatísticas do trace. Dados sintéticos pela rota mockada.
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
@@ -26,12 +26,15 @@ test("TC-1: o cabeçalho tem o nome, o selo de papel, o especialista, a tarefa e
   await expect(page.getByTestId("trace-cabecalho")).toContainText("repo-a");
 });
 
-test("TC-2: links ← Traces, Voltar à arquitetura, Pai com o papel e Filhos com um link por filho", async ({ page, start }) => {
+test("TC-2: Pai com o papel e Filhos com um link por filho; a volta fica com o caminho, sem repetição, e os botões ficam na linha do título", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces/9400"));
-  await expect(page.getByRole("link", { name: "← Traces" })).toHaveAttribute("href", "/traces");
-  await expect(page.getByRole("link", { name: "Voltar à arquitetura" })).toHaveAttribute("href", "/?run=9400");
+  const titulo = page.getByRole("heading", { level: 1 });
+  await expect(titulo).toContainText("Worker sintético");
+  await expect(page.getByTestId("trace-cabecalho").getByRole("link", { name: /^(← |Voltar)/ })).toHaveCount(0);
+  const [t, b] = [(await titulo.boundingBox())!, (await page.getByRole("button", { name: "Mais detalhes" }).boundingBox())!];
+  expect(Math.abs(t.y - b.y)).toBeLessThanOrEqual(4);
   const pai = page.getByRole("link", { name: /Pai: Supervisor sintético/ });
   await expect(pai).toHaveAttribute("href", "/traces/9300");
   await expect(pai).toContainText("supervisor");

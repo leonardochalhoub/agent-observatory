@@ -74,8 +74,8 @@ test("FLE-4: as 30 primeiras mais o `more` são iguais, campo a campo, ao cálcu
   expect([...body.byAgent, ...agentes.body.rows]).toEqual(todo.byAgent);
   expect([...body.quality.costState.rows, ...linhas.body.rows]).toEqual(todo.quality.costState.rows);
   // o que não é tabela longa não muda
-  const { byAgent, byAgentTotal, quality, ...resto } = body;
-  const { byAgent: _a, quality: q2, ...restoTodo } = todo;
+  const { byAgent, byAgentTotal, quality, foto, ...resto } = body;
+  const { byAgent: _a, quality: q2, operacoes: _o, ...restoTodo } = todo;
   expect(resto).toEqual(restoTodo);
   const { costState: c1, ...q1 } = quality;
   const { costState: c2, ...q2b } = q2;
@@ -87,7 +87,8 @@ test("FLE-4: as 30 primeiras mais o `more` são iguais, campo a campo, ao cálcu
 });
 
 test("FLE-5: os números do cálculo inteiro não mudam (hash de cada bloco, medido na base)", () => {
-  const r = completo();
+  // as operações têm teste próprio (finops-operacoes.spec.ts); aqui ficam os números que já existiam
+  const { operacoes: _o, ...r } = completo();
   // a ordem de byAgent é do FLE-7; aqui vale o conteúdo, na ordem em que o hash foi medido
   r.byAgent.sort((a: any, b: any) => a.key.localeCompare(b.key));
   const h = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, hash(v)]));
@@ -107,4 +108,37 @@ test("FLE-7: os agentes vêm do maior custo para o menor, sem custo no fim e emp
   const ordem = [...todo].sort((a: any, b: any) => (b.metric.nanoUsd ?? -1) - (a.metric.nanoUsd ?? -1) || a.key.localeCompare(b.key)).map((a: any) => a.key);
   expect(todo.map((a: any) => a.key)).toEqual(ordem);
   expect(body.byAgent.map((a: any) => a.key)).toEqual(ordem.slice(0, 30));
+});
+
+test("FLE-8: a lista de operações não vai na primeira carga; com a `foto` dela, vem inteira e sem ler o banco de novo", async () => {
+  const { body } = await get();
+  expect(body.foto, "foto da carga").toMatch(/^[0-9a-f-]{36}$/);
+  expect(body.operacoes, "a lista não vai na carga").toBeUndefined();
+  const ops = await get(`&more=operacoes&foto=${body.foto}`);
+  expect(ops.status).toBe(200);
+  expect(ops.body.rows).toHaveLength(N + FILHOS);
+  expect(ops.body.rows).toEqual(completo().operacoes);
+  // uma execução nova depois da carga: a foto continua a que está na tela, e sem foto a conta é refeita
+  const db = openDb(process.env.OBS_DB!);
+  db.raw.exec("INSERT INTO run (id, external_id, source, kind, title, project, cwd, branch, billing, started_at, ended_at, outcome, inferred) VALUES (9999, 'nova', 'claude-code', 'main', 'Nova', 'proj-0', '/home/fake/proj-0', 'main', 'unknown', '2026-12-10T00:00:00.000Z', '2026-12-10T00:00:00.000Z', 'done', 0)");
+  db.raw.exec("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, cache_write_short, cache_write_long, cache_read, src_path, src_line, read_at, origins) VALUES ('claude-code', 'nova-0', 9999, '2026-12-10T00:00:00.000Z', 'anthropic', 'claude-sonnet-5-5', 1, 1, 0, 0, 0, 'x.jsonl', 1, '2026-12-10T00:00:00Z', '{}')");
+  try {
+    expect((await get(`&more=operacoes&foto=${body.foto}`)).body.rows, "mesma foto").toHaveLength(N + FILHOS);
+    expect((await get("&more=operacoes")).body.rows, "sem foto").toHaveLength(N + FILHOS + 1);
+    expect((await get("&more=operacoes&foto=nao-existe")).body.rows, "foto que não existe").toHaveLength(N + FILHOS + 1);
+  } finally {
+    db.raw.exec("DELETE FROM usage WHERE run_id = 9999; DELETE FROM run WHERE id = 9999");
+    db.close();
+  }
+});
+
+test("FLE-9: só as últimas cargas ficam na memória, e a que saiu ainda responde", async () => {
+  const primeira = (await get()).body.foto;
+  const outras = new Set([primeira]);
+  for (let i = 0; i < 8; i++) outras.add((await get()).body.foto);
+  expect(outras.size, "uma foto por carga").toBe(9);
+  const guardadas = (globalThis as any).fotosDoFinops as Map<string, unknown>;
+  expect(guardadas.size, "fotos na memória").toBeLessThanOrEqual(8);
+  expect(guardadas.has(primeira)).toBe(false);
+  expect((await get(`&more=operacoes&foto=${primeira}`)).body.rows).toHaveLength(N + FILHOS);
 });

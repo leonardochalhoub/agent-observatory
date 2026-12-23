@@ -37,16 +37,15 @@ function Grupo({ titulo, nota, children }: { titulo: string; nota?: string; chil
   );
 }
 
-type Topo = { id: string; filhosAberto: boolean; alternarFilhos: () => void; maisAberto: boolean; alternarMais: () => void };
+type Topo = { filhosAberto: boolean; alternarFilhos: () => void; maisAberto: boolean; alternarMais: () => void };
 
-/** Cabeçalho compacto: voltar, título, papel e tarefa, faixa de números e o modelo. Os filhos e as estatísticas completas ficam atrás de botões. */
-function Cabecalho({ d, id, filhosAberto, alternarFilhos, maisAberto, alternarMais }: Topo & { d: Dados }) {
+/** Cabeçalho compacto: título (a volta é o caminho no topo), papel e tarefa, faixa de números e o modelo. Os filhos e as estatísticas completas ficam atrás de botões. */
+function Cabecalho({ d, filhosAberto, alternarFilhos, maisAberto, alternarMais }: Topo & { d: Dados }) {
   const { trace: t, pai, filhos } = d;
   return (
     <>
-      <nav className="trace-voltar">
-        <a className="ghost" href="/traces">← Traces</a>
-        <a className="ghost" href={`/?run=${encodeURIComponent(id)}`}>Voltar à arquitetura</a>
+      <div className="trace-topo">
+        <h1>{t.name}</h1>
         <span className="trace-botoes">
           <button type="button" className="ghost" aria-expanded={filhosAberto} onClick={alternarFilhos}>{`Filhos (${filhos.length})`}</button>
           <button type="button" className="ghost" aria-expanded={maisAberto} onClick={alternarMais}>Mais detalhes</button>
@@ -66,8 +65,7 @@ function Cabecalho({ d, id, filhosAberto, alternarFilhos, maisAberto, alternarMa
             )}
           </div>
         )}
-      </nav>
-      <h1>{t.name}</h1>
+      </div>
       <p className="trace-meta">
         <PapelSelo papel={t.papel} />
         <span>{especialista(t)}</span>
@@ -769,15 +767,9 @@ export function TraceDetalhe() {
     <>
       <div className="trace-cab" data-testid="trace-cabecalho">
         {dados ? (
-          <Cabecalho d={dados} id={id} filhosAberto={filhosAberto} alternarFilhos={() => setFilhosAberto((v) => !v)} maisAberto={maisAberto} alternarMais={() => setMaisAberto((v) => !v)} />
+          <Cabecalho d={dados} filhosAberto={filhosAberto} alternarFilhos={() => setFilhosAberto((v) => !v)} maisAberto={maisAberto} alternarMais={() => setMaisAberto((v) => !v)} />
         ) : (
-          <>
-            <nav className="trace-voltar">
-              <a className="ghost" href="/traces">← Traces</a>
-              <a className="ghost" href={`/?run=${encodeURIComponent(id)}`}>Voltar à arquitetura</a>
-            </nav>
-            <h1>Trace</h1>
-          </>
+          <h1>Trace</h1>
         )}
       </div>
       {!atual && <p className="muted">Carregando…</p>}

@@ -66,7 +66,7 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 .view { min-width: 0; }
 .totals { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; min-height: 40px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
-/* Execução: cartão do cabeçalho (título, projeto, tempo, contagem, total), voltar ghost e abas em grupo de botões com a atual marcada; texto longo quebra e nada passa da borda */
+/* Execução: cartão do cabeçalho (título, projeto, tempo, contagem, total) e abas em grupo de botões com a atual marcada; texto longo quebra e nada passa da borda */
 .run-cabecalho { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .run-cabecalho > * { min-width: 0; }
 .cab-titulo { margin: 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
@@ -78,10 +78,9 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 .run-cabecalho .tabs { margin: 0; }
 .run-cabecalho .tabs [role="tab"] { min-height: 24px; }
 .run-cabecalho .tabs [role="tab"][aria-selected="true"] { font-weight: 600; }
-/* a partir de 900 px o cabeçalho tem duas linhas: voltar, título, estado "ao vivo" e abas; depois a linha de dados */
+/* a partir de 900 px o cabeçalho tem duas linhas: título, estado "ao vivo" e abas; depois a linha de dados. A volta é o caminho no topo */
 @media (min-width: 900px) {
-  .run-cabecalho.card { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "voltar titulo aviso abas" "linha linha linha linha"; align-items: center; gap: 4px 12px; padding: 8px 16px; }
-  .run-cabecalho > .ghost { grid-area: voltar; }
+  .run-cabecalho.card { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "titulo aviso abas" "linha linha linha"; align-items: center; gap: 4px 12px; padding: 8px 16px; }
   .run-cabecalho > .cab-titulo { grid-area: titulo; }
   .run-cabecalho > .tabs { grid-area: abas; }
   .run-cabecalho > .cab-linha { grid-area: linha; }
@@ -491,7 +490,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .traces-cartoes { display: none; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .trace-cartao { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; margin-top: 8px; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-body); text-decoration: none; overflow-wrap: anywhere; }
 .trace-cartao-numeros { display: flex; flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }
-.trace-voltar { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 600px) {
   .traces-tabela { display: none; }
   .traces-cartoes { display: block; }
@@ -528,7 +526,10 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .trace-estatisticas { min-width: 0; margin: 0 0 4px; }
 /* título em 22 px de linha (era 28): cada linha a menos vale 2 px na primeira tela do trace (TPT-1); com 2 linhas, 4 px */
 .trace-cab h1 { margin: 0; font-size: 22px; line-height: 22px; overflow-wrap: anywhere; }
-.trace-voltar { position: relative; align-items: center; min-height: 24px; }
+/* topo do trace: o título e os botões "Filhos (N)" e "Mais detalhes" na mesma linha, itens no topo; até 600 px o título ocupa a linha e os botões descem. O painel dos filhos se posiciona por este bloco */
+.trace-topo { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; min-height: 24px; }
+.trace-topo h1 { flex: 1 1 0; min-width: 0; }
+@media (max-width: 600px) { .trace-topo h1 { flex-basis: 100%; } }
 .trace-botoes { display: flex; gap: 8px; margin-left: auto; }
 .trace-botoes .ghost { border-color: var(--color-border); }
 .trace-filhos { position: absolute; top: 100%; right: 0; z-index: 10; min-width: 240px; max-width: 100%; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow-wrap: anywhere; }
