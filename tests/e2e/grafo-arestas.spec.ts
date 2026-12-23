@@ -1,4 +1,4 @@
-// F4 grafo-arestas: seta em toda aresta, legenda que não cobre nó, aresta ativa mais grossa e com o estado no aria-label, sem animação.
+// F4 grafo-arestas: seta em toda aresta, legenda que não cobre nó, aresta ativa mais grossa e com o estado no aria-label; só o anel de quem está em andamento se anima.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
@@ -56,12 +56,13 @@ test("A-3: a aresta para um agente em andamento é mais grossa e diz 'em andamen
   await expect(aresta("agent-tree-w2")).not.toHaveAttribute("aria-label", /em andamento/);
 });
 
-test("A-4: nada no grafo se anima, nem a aresta ativa", async ({ page, start }) => {
+// a exceção é uma só: o anel de quem está em andamento (F18a)
+test("A-4: no grafo só o anel de quem está em andamento se anima; a aresta ativa não", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 1440, "agent-tree-w1");
-  const mexe = await page.getByTestId("graph").evaluate((g) => [...g.querySelectorAll("*")].filter((e) => getComputedStyle(e).animationName !== "none").length);
-  expect(mexe).toBe(0);
-  expect(readFileSync(join(REPO, "src/app/globals.css"), "utf8")).not.toMatch(/@keyframes/);
+  const mexe = () => page.getByTestId("graph").evaluate((g) => [...g.querySelectorAll("*")].filter((e) => getComputedStyle(e).animationName !== "none").map((e) => `${e.parentElement!.className} em ${e.closest(".react-flow__node")?.querySelector<HTMLElement>(".grafo-no")?.dataset.externalId}`));
+  await expect.poll(mexe).toEqual(["anel em agent-tree-w1"]);
+  expect(readFileSync(join(REPO, "src/app/globals.css"), "utf8").match(/@keyframes [\w-]+/g)).toEqual(["@keyframes giro"]);
 });
 
 // tree-main fica para o E-ARCH (grafo.spec): com a face atual, parte das fileiras abre fora da caixa
