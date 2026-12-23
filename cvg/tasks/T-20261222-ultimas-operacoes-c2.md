@@ -5,16 +5,19 @@ titulo: "Últimas operações no FinOps"
 status: ready
 format_version: 3
 profile: standard
-effort: S
+effort: M
 budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
 supersedes: (none)
 
-touches_paths: []
+touches_paths:
+  - src/components/Finops.tsx
+  - src/app/globals.css
 creates_paths:
   - src/components/UltimasOperacoes.tsx
+  - src/components/operacoes.css
 source_note: "F18a ultimas-operacoes"
 created: 2026-12-23T10:19:44Z
 tags: []
