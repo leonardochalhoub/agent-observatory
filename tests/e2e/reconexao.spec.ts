@@ -510,7 +510,8 @@ for (const [name, period, later] of [
     const before = await sources();
     const range = await rangeNow();
     writeFileSync(clock, later);
-    await expect.poll(rangeNow).not.toBe(range);
+    // a resposta de uma conta pesada vale 10 s (F38): o dia novo aparece quando ela vence
+    await expect.poll(rangeNow, { timeout: 20_000 }).not.toBe(range);
     expect(await sources()).toEqual(before);
   });
 
