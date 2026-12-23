@@ -2,7 +2,7 @@
 // Especialista, tabela de prioridade: cada valor pega a fonte de menor número que tiver valor; sem nenhuma, a tela diz o que a sessão é (`semEspecialistaTexto`).
 
 export type Papel = "supervisor" | "worker" | "sub-worker" | "agente" | "executor" | "juiz";
-export type Fonte = "0" | "1" | "2" | "3" | "4" | "5";
+export type Fonte = "0" | "1" | "2" | "3" | "4" | "5" | "6";
 export type Catalogo = "AgentSpec" | "Fábrica" | "embutido do Claude Code" | "Converge/Fábrica" | "outro";
 
 /** Entrada de `factory/runs.jsonl` (campo `agentes` do medidor), gravada em `run.declarado`. */
@@ -45,6 +45,8 @@ export interface Entrada {
   registrado?: string | null;
   /** `agent-setting` do transcript: o agente com que a sessão foi aberta (fonte 0, só sessão principal) */
   agentSetting?: string | null;
+  /** especialista da linha `Papel:` do começo do pedido que a Orca entregou (fonte 6) */
+  pedido?: string | null;
 }
 
 export interface Situacao {
@@ -55,13 +57,15 @@ export interface Situacao {
   comFilhos: boolean;
   /** quem delegou: a raiz, outro agente, ou ninguém */
   pai: "raiz" | "outro" | null;
+  /** a Orca entregou o pedido desta execução (papel `worker` gravado) */
+  entregue?: boolean;
 }
 
 /** A única regra do papel, na ordem de precedência. */
-export function papelDaPosicao({ juiz, executor, raiz, comFilhos, pai }: Situacao): Papel {
+export function papelDaPosicao({ juiz, executor, raiz, comFilhos, pai, entregue }: Situacao): Papel {
   if (juiz) return "juiz";
   if (executor) return "executor";
-  if (raiz) return comFilhos ? "supervisor" : "agente";
+  if (raiz) return comFilhos ? "supervisor" : entregue ? "worker" : "agente";
   return pai === "outro" ? "sub-worker" : "worker";
 }
 
@@ -89,7 +93,7 @@ export interface Resolvido {
   catalogo: Catalogo | null;
 }
 
-const FONTES: Fonte[] = ["0", "1", "2", "3", "4", "5"];
+const FONTES: Fonte[] = ["0", "1", "2", "3", "4", "5", "6"];
 
 /** Uma frase por fonte: é o texto da janela "ver a fonte". */
 export const TEXTO_FONTE: Record<Fonte, string> = {
@@ -99,6 +103,7 @@ export const TEXTO_FONTE: Record<Fonte, string> = {
   "3": "registro de agentes do factory/runs.jsonl, no papel de mesmo nome",
   "4": "role gravado no banco: nome do bot do Orca ou subagente sem chamada do pai",
   "5": "registro de nascimento da pasta do executor, ou executores do factory/runs.jsonl pela sessão ou pela pasta única",
+  "6": "linha Papel no começo do pedido que a Orca entregou ao agente",
 };
 
 const FABRICA = new Set(["claude-best-practices-specialist", "especialista-telas", "especialista-dados-ts"]);
@@ -146,6 +151,9 @@ export function candidatos(e: Entrada): Candidatos {
   // o registro de nascimento e o runs.jsonl valem só depois das fontes 1 a 4; sem valor, a execução segue sem
   const registrado = filled(e.registrado ?? null);
   if (registrado) especialista["5"] = registrado;
+  // a linha Papel do pedido da Orca vale só quando nenhuma fonte de cima dá
+  const pedido = filled(e.pedido ?? null);
+  if (pedido) especialista["6"] = pedido;
   return { especialista };
 }
 
@@ -172,9 +180,9 @@ export function resolve(c: Candidatos): Resolvido {
 }
 
 /** O que a sessão é quando nenhuma fonte nomeia o especialista. `temPai`: delegação ou `derived-from` do transcript. */
-export function semEspecialistaTexto(r: { supervisor: boolean; executor: boolean; temPai: boolean }): string {
+export function semEspecialistaTexto(r: { supervisor: boolean; executor: boolean; temPai: boolean; entregue?: boolean }): string {
   if (r.supervisor) return "supervisor da Fábrica";
-  if (r.executor) return "aberto sem especialista";
+  if (r.executor || r.entregue) return "aberto sem especialista";
   return r.temPai ? "chamada direta, aberta sem especialista" : "conversa direta, sem especialista";
 }
 

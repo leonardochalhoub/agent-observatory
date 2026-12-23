@@ -18,41 +18,148 @@ const FIRST_USER = `SELECT e.run_id, e.body, min(coalesce(e.ts, '')) FROM event 
 /** Resultados de ferramenta que podem anunciar um worker pronto, com o instante da chamada que os produziu. */
 const READY_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.body FROM event tr
   JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'
-  WHERE tr.type = 'tool_result' AND tr.body LIKE '%state=ready%'`;
+  WHERE tr.type = 'tool_result' AND (tr.body LIKE '%state=ready%' OR (tr.body LIKE '%"dispatchId"%' AND tr.body LIKE '%"ready"%'))`;
+/** Comandos Bash de uma sessão, com o instante da chamada e o do resultado (nulo enquanto ela segue em curso). */
+const BASH_CALLS = `SELECT tc.ts AS called, tr.ts AS returned FROM event tc
+  LEFT JOIN event tr ON tr.ref = tc.ref AND tr.run_id = tc.run_id AND tr.type = 'tool_result'
+  WHERE tc.run_id = ? AND tc.type = 'tool_call' AND tc.name = 'Bash'`;
 /** Quanto a chamada pode começar antes de o worker nascer. */
 const WINDOW_MS = 60_000;
+/** Comando que voltou até isto antes do nascimento ainda conta como em curso. */
+const SLACK_MS = 2_000;
 /** Até quando a chamada do `cvg loop` pode ligar um executor: 30 min depois de chamada (o `nohup … &` devolve em segundos). */
 const LOOP_WINDOW_MS = 30 * 60_000;
 
 const PREAMBLE = /^(You are working inside Orca|Please carry out this task from my Orca coordinator)/;
 
+/** Papéis que uma linha `Papel:` do pedido pode nomear. */
+const PAPEIS_DO_PEDIDO = ["supervisor", "worker", "sub-worker", "juiz"] as const;
+
+/** O que o pedido da Orca declara sobre o próprio worker: a linha `Papel:` do começo da tarefa (nulos quando não há). */
+export interface PedidoDaOrca {
+  papel: (typeof PAPEIS_DO_PEDIDO)[number] | null;
+  especialista: string | null;
+}
+
+/** Linha `Papel: <papel> <nome> | <especialista>`: a primeira não vazia depois de `=== TASK ===`. Citada no meio da tarefa não conta. */
+function papelDoPedido(body: string): PedidoDaOrca {
+  const at = body.indexOf("=== TASK ===");
+  const linha = at < 0 ? undefined : body.slice(at + "=== TASK ===".length).split("\n").map((l) => l.trim()).find((l) => l !== "");
+  const m = linha?.match(/^Papel: (supervisor|worker|sub-worker|juiz) .+? \| ([^;]+?)\s*(?:;|$)/);
+  return { papel: PAPEIS_DO_PEDIDO.find((p) => p === m?.[1]) ?? null, especialista: m?.[2]?.trim() || null };
+}
+
+/**
+ * Anúncio do despacho num resultado: a linha `dispatchId=<id> … state=ready`, ou um objeto JSON com `"dispatchId": "<id>"`
+ * e `"state": "ready"` (compacto ou em várias linhas, em qualquer ordem, no mesmo objeto: nenhum objeto aninhado entre eles).
+ */
+function anuncia(body: string, id: string, linha: RegExp): boolean {
+  if (body.split("\n").some((l) => linha.test(l) && /(?<![\w])state=ready(?![\w-])/.test(l))) return true;
+  const despacho = new RegExp(`"dispatchId"\\s*:\\s*"${id}"`);
+  return (body.match(/\{[^{}]*\}/g) ?? []).some((objeto) => despacho.test(objeto) && /"state"\s*:\s*"ready"/.test(objeto));
+}
+
+/**
+ * Conversa citada no pedido (`orca_session_id` do preâmbulo): se o Orca diz que é de um bot, a única sessão da pasta desse
+ * bot com comando Bash em curso quando o worker nasceu. Em curso: começou até 60 s antes e ainda não voltou, ou voltou no
+ * máximo 2 s antes do nascimento. Zero ou mais de uma sessão não liga. Só ids e horas são lidos.
+ */
+function sessaoDoBot(db: Db, sessoesDe: Map<string, Run[]>, orca: OrcaState, preamble: string, born: number): Run | undefined {
+  const session = preamble.match(/orca_session_id:\s*([0-9A-Za-z-]+)/)?.[1];
+  const bot = session ? orca.chats[session] : undefined;
+  const pastas = new Set(orca.worktrees.filter((w) => w.bot === bot).map((w) => w.path));
+  const emCurso = [...new Set([...pastas].flatMap((p) => sessoesDe.get(p) ?? []))].filter((s) =>
+    (db.raw.prepare(BASH_CALLS).all(s.id) as { called: string | null; returned: string | null }[]).some((c) => {
+      const called = Date.parse(c.called ?? "");
+      const returned = Date.parse(c.returned ?? "");
+      return called <= born && called >= born - WINDOW_MS && (Number.isNaN(returned) || returned >= born - SLACK_MS);
+    }),
+  );
+  return emCurso.length === 1 ? emCurso[0] : undefined;
+}
+
 /**
  * Worker da Orca → quem o abriu, pelo que ficou registrado (nenhum comando é lido): o `--dispatch-id` do preâmbulo
- * (primeira mensagem do worker) e uma linha `dispatchId=<id> … state=ready` no resultado de uma ferramenta chamada
- * pouco antes de ele nascer. Zero ou mais de uma sessão candidata: sem ligação, por nenhuma outra via de pasta.
+ * (primeira mensagem do worker) e um anúncio `state=ready` (linha ou JSON) no resultado de uma ferramenta chamada pouco
+ * antes de ele nascer. Zero ou mais de uma sessão candidata: sem ligação, por nenhuma outra via de pasta. Sem anúncio
+ * nenhum, vale a conversa citada no pedido (`sessaoDoBot`). Devolve cada worker da Orca com o que o pedido declara.
  */
-function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link): Set<number> {
-  const workers = new Set<number>();
+function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaState | null): Map<number, PedidoDaOrca> {
+  const pedidos = new Map<number, PedidoDaOrca>();
   const results = (db.raw.prepare(READY_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
+  // sessões por pasta, sem subagente nem juiz: a pasta do bot diz quais são as dele
+  const sessoesDe = new Map<string, Run[]>();
+  for (const r of byId.values()) if (r.cwd && r.kind !== "subagent" && !isJudge(r)) sessoesDe.set(r.cwd, [...(sessoesDe.get(r.cwd) ?? []), r]);
   for (const m of db.raw.prepare(FIRST_USER).all() as any[]) {
+    const body = String(m.body);
     // só o preâmbulo, no começo da mensagem: transcript colado num pedido ou id citado na tarefa não contam
-    const preamble = String(m.body).split("=== TASK ===")[0]!.trimStart();
+    const preamble = body.split("=== TASK ===")[0]!.trimStart();
     const id = PREAMBLE.test(preamble) && preamble.includes("You are a dispatched worker") ? preamble.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
     const child = byId.get(Number(m.run_id));
     if (!id || !child?.started_at || child.kind === "subagent" || isJudge(child)) continue;
     // worker da Orca só liga pelo despacho: sem candidato único, nem a pasta-mãe adivinha um criador
-    workers.add(child.id);
+    pedidos.set(child.id, papelDoPedido(body));
     const born = Date.parse(child.started_at);
     const own = new RegExp(`(?<![\\w])dispatchId=${id}(?![0-9a-f])`);
     const parents = new Set<number>();
     for (const r of results) {
       const before = born - Date.parse(r.called);
-      if (r.run_id !== child.id && before > 0 && before <= WINDOW_MS && String(r.body).split("\n").some((l) => own.test(l) && /(?<![\w])state=ready(?![\w-])/.test(l))) parents.add(Number(r.run_id));
+      if (r.run_id !== child.id && before > 0 && before <= WINDOW_MS && anuncia(String(r.body), id, own)) parents.add(Number(r.run_id));
     }
-    if (parents.size !== 1) continue;
-    edge(byId.get([...parents][0]!)!, child, "spawn", "dispatch", `${id}: \`state=ready\` no resultado de uma ferramenta e preâmbulo do worker`);
+    if (parents.size === 1) {
+      edge(byId.get([...parents][0]!)!, child, "spawn", "dispatch", `${id}: \`state=ready\` no resultado de uma ferramenta e preâmbulo do worker`);
+    } else if (parents.size === 0 && orca) {
+      const sessao = sessaoDoBot(db, sessoesDe, orca, preamble, born);
+      if (sessao) edge(sessao, child, "spawn", "conversa", "conversa do bot citada no pedido: a única sessão da pasta dele com comando em curso quando o worker nasceu; chamada não provada", true);
+    }
   }
-  return workers;
+  return pedidos;
+}
+
+/** `aberto_por` de uma sessão: quem a abriu (`id` da sessão de origem) e como (`via`). */
+interface Aberto {
+  id: string;
+  via: unknown;
+}
+const isAberto = (a: unknown): a is Aberto => typeof a === "object" && a !== null && typeof (a as { id?: unknown }).id === "string";
+function abertosPor(texto: string): Aberto[] {
+  try {
+    const lista: unknown = JSON.parse(texto);
+    return Array.isArray(lista) ? lista.filter(isAberto) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Sessão que diz quem a abriu (`aberto_por` com `via: subprocess`): liga a sessão à origem quando nenhuma outra prova já a
+ * ligou (lido na tabela `edge`), a origem está no banco e a ligação não fecha um ciclo. `compact`, `resume` e `teleport`
+ * são a mesma conversa que continua e não ligam. Juiz e subagente ficam de fora.
+ */
+function deriveAbertas(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>, edge: Link) {
+  const temPai = db.raw.prepare("SELECT 1 FROM edge WHERE kind = 'spawn' AND to_id = ? LIMIT 1");
+  const filhos = db.raw.prepare("SELECT to_id FROM edge WHERE kind = 'spawn' AND from_id = ?");
+  // a aresta origem→sessão fecha um ciclo quando a sessão já chega à origem pelas arestas de criação
+  const chega = (de: number, ate: number): boolean => {
+    const vistos = new Set<number>([de]);
+    for (const id of vistos)
+      for (const f of filhos.all(id) as { to_id: number }[]) {
+        if (f.to_id === ate) return true;
+        vistos.add(f.to_id);
+      }
+    return false;
+  };
+  const juiz = (r: Run) => isJudge(r) || r.role === "judge";
+  for (const { id: sessaoId, aberto_por } of db.raw.prepare("SELECT id, aberto_por FROM run WHERE aberto_por IS NOT NULL").all() as { id: number; aberto_por: string }[]) {
+    const sessao = byId.get(sessaoId);
+    if (!sessao || sessao.kind === "subagent" || juiz(sessao) || temPai.get(sessaoId)) continue;
+    for (const { id, via } of abertosPor(aberto_por)) {
+      const origem = byExt.get(id);
+      if (via !== "subprocess" || !origem || origem.id === sessaoId || origem.kind === "subagent" || juiz(origem) || chega(sessaoId, origem.id)) continue;
+      edge(origem, sessao, "spawn", "derived-from", "`derived-from` do transcript: sessão aberta por subprocesso desta origem");
+      break;
+    }
+  }
 }
 
 /** Juiz não é worker nem participante: nenhuma ligação inferida ou por texto chega nele. */
@@ -530,6 +637,8 @@ interface Run {
   tool_use_id: string | null;
   started_at: string | null;
   ended_at: string | null;
+  /** `derived-from` do transcript: quem abriu a sessão, como JSON de `[{id, via}]` */
+  aberto_por: string | null;
   /** primeiro pedido é o do verificador; calculado em `derive`, não é coluna */
   verifier?: boolean;
 }
@@ -593,7 +702,8 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   const linhasNascimento = lerNascimentos(config.nascimentos);
   const nascimento = deriveNascimentos(db, byId, byExt, edge, linhasNascimento);
   // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
-  const dispatched = deriveDispatch(db, byId, edge);
+  const pedidos = deriveDispatch(db, byId, edge, orca);
+  const dispatched = new Set(pedidos.keys());
   deriveJudges(db, byId, edge);
   // o registro da folha antes das provas: o executor que ele decidiu não passa por elas
   const claimed = deriveRegistro(db, byId, byExt, edge, nascimento.claimed);
@@ -602,6 +712,8 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
   const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_proven', ?)").run(JSON.stringify(proven));
+  // depois do Orca (a aresta dele vale primeiro) e antes das ligações por tarefa
+  deriveAbertas(db, byId, byExt, edge);
 
   // só depois de todas as provas de criação, as do Orca inclusive
   // mesma tarefa e horário dentro da sessão, sem prova de criação
@@ -633,7 +745,7 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
     supervisoresNascidos.add(sup.id);
     if (l.especialista?.trim()) registrados.set(sup.id, l.especialista);
   }
-  deriveAgentes(db, registrados, supervisoresNascidos);
+  deriveAgentes(db, registrados, supervisoresNascidos, pedidos);
 }
 
 type Link = (from: Run, to: Run, kind: "spawn" | "handoff" | "participated", origin: string, evidence: string, inferred?: boolean, gone?: boolean) => void;
