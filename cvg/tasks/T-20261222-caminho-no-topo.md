@@ -40,9 +40,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/caminho-no-topo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Rosa
+signed_off_at: 2026-12-23T06:15:10Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5ea9f4d9fd6bc114ec4ca36d23111ae55ff71ab8c255041dd5a2764d42483ae4
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
