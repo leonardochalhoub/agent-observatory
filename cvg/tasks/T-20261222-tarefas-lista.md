@@ -44,9 +44,10 @@ tests:
     - tests/unit/tarefas-lista.spec.ts
     - tests/e2e/lista-de-tarefas.spec.ts
     - tests/e2e/alvos-390-tarefas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Tereza
+signed_off_at: 2026-12-23T02:08:53Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1abd7a8d794bd670c63cdf04dcb4d202dd89a12a42ac4d454bbfed7c9201bada
 ---
 Papel: worker Luana | especialista-telas; leia a definição dela e atue como tal.
 
