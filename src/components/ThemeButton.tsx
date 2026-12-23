@@ -1,7 +1,10 @@
 "use client";
+import { useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCaminho } from "./Caminho";
 import { int } from "./format";
+import { COOKIE_TEMA, type Tema } from "@/lib/tema";
+import "./tema.css";
 
 const ABAS = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
 /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
@@ -36,17 +39,62 @@ export function Abas() {
   );
 }
 
-export function ThemeButton() {
+/** Está escuro agora: a escolha no atributo data-theme vence; sem ela, vale o sistema. */
+const escuro = () => {
+  const tema = document.documentElement.dataset.theme;
+  return tema === "dark" || (tema !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+};
+
+/** Avisa quando a escolha muda (data-theme) ou o sistema muda de tema com a página aberta. */
+const avisa = (quando: () => void) => {
+  const sistema = window.matchMedia("(prefers-color-scheme: dark)");
+  const atributo = new MutationObserver(() => quando());
+  atributo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  sistema.addEventListener("change", quando);
+  return () => {
+    atributo.disconnect();
+    sistema.removeEventListener("change", quando);
+  };
+};
+
+// sol e lua: o CSS põe um no pino e o outro gravado na ponta do trilho
+const SOL = (
+  <svg className="tema-sol" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.5" />
+    <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />
+  </svg>
+);
+const LUA = (
+  <svg className="tema-lua" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+  </svg>
+);
+
+/** Interruptor claro/escuro: sem texto; o nome "Modo escuro" é o que o leitor de tela ouve. A escolha vai para o cookie e o atributo data-theme. */
+export function ThemeButton({ escolha }: { escolha: Tema | undefined }) {
+  const dark = useSyncExternalStore(avisa, escuro, () => escolha === "dark");
   return (
     <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      aria-label="Modo escuro"
       data-testid="tema"
+      className="tema"
       onClick={() => {
-        const root = document.documentElement;
-        const dark = root.dataset.theme ? root.dataset.theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-        root.dataset.theme = dark ? "light" : "dark";
+        const tema: Tema = escuro() ? "light" : "dark";
+        document.documentElement.dataset.theme = tema;
+        document.cookie = `${COOKIE_TEMA}=${tema}; path=/; max-age=31536000; samesite=lax`;
       }}
     >
-      Tema
+      <span className="tema-trilho">
+        {SOL}
+        {LUA}
+        <span className="tema-pino">
+          {SOL}
+          {LUA}
+        </span>
+      </span>
     </button>
   );
 }
