@@ -54,9 +54,10 @@ tests:
   paths:
     - tests/e2e/finops-topo.spec.ts
     - tests/unit/period.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Dora
+signed_off_at: 2026-12-23T09:08:20Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:22aacbdd4d6cd2bf15e5498d8e78513f1d4ed9a66e1f0d907f3e23d34af6cc23
 ---
 Papel: worker Bento | especialista-telas; leia a definição dela e atue como tal.
 
