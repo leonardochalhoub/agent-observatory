@@ -2,7 +2,8 @@
 import type { Browser, Page } from "@playwright/test";
 import { type App, expect, int, openFinops, setProject, test } from "./app";
 
-const IDS = ["kpi-custo", "kpi-tokens", "kpi-chamadas", "kpi-agentes", "kpi-parede"];
+const MAIS = ["kpi-tokens", "kpi-chamadas", "kpi-agentes", "kpi-parede"];
+const IDS = ["kpi-custo", ...MAIS];
 
 const abrir = async (browser: Browser, start: () => Promise<App>, largura: number) => {
   const app = await start();
@@ -20,18 +21,19 @@ const linhasDoTitulo = (page: Page, id: string) =>
     return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
   });
 
-test("KA-1: a 1440 os 5 cartões têm a mesma altura (±1 px) e o valor principal no mesmo top (±1 px)", async ({ browser, start }) => {
+test("KA-1: a 1440 os cartões de cada fileira (o topo e Mais números) têm a mesma altura (±1 px) e o valor principal no mesmo top (±1 px)", async ({ browser, start }) => {
   const { page, context } = await abrir(browser, start, 1440);
-  const m = await page.evaluate((ids) => ids.map((id) => {
-    const card = document.querySelector(`[data-testid="${id}"]`)!;
-    const valor = card.querySelector(".big, [data-field='total'] dd")!;
-    return { altura: card.getBoundingClientRect().height, top: card.getBoundingClientRect().top, valorTop: valor.getBoundingClientRect().top };
-  }), IDS);
-  expect(m).toHaveLength(5);
-  for (const k of m) {
-    expect(Math.abs(k.altura - m[0]!.altura), "mesma altura").toBeLessThanOrEqual(1);
-    expect(Math.abs(k.top - m[0]!.top), "mesmo topo").toBeLessThanOrEqual(1);
-    expect(Math.abs(k.valorTop - m[0]!.valorTop), "valor na mesma posição").toBeLessThanOrEqual(1);
+  for (const fileira of ["finops-kpis", "finops-mais-numeros"]) {
+    const m = await page.getByTestId(fileira).locator(".kpi").evaluateAll((cartoes) => cartoes.map((card) => {
+      const valor = card.querySelector(".big")!;
+      return { altura: card.getBoundingClientRect().height, top: card.getBoundingClientRect().top, valorTop: valor.getBoundingClientRect().top };
+    }));
+    expect(m.length, fileira).toBeGreaterThan(1);
+    for (const k of m) {
+      expect(Math.abs(k.altura - m[0]!.altura), `${fileira}: mesma altura`).toBeLessThanOrEqual(1);
+      expect(Math.abs(k.top - m[0]!.top), `${fileira}: mesmo topo`).toBeLessThanOrEqual(1);
+      expect(Math.abs(k.valorTop - m[0]!.valorTop), `${fileira}: valor na mesma posição`).toBeLessThanOrEqual(1);
+    }
   }
   await context.close();
 });
@@ -67,7 +69,7 @@ test("KA-4: entrada, saída, escrita e leitura de cache saem do cartão e ficam 
     await expect(campo, f).toHaveCount(1);
     await expect(campo.locator("[data-metric]"), f).toHaveText(int(n));
   }
-  const [grade, linha] = await Promise.all([page.getByTestId("finops-kpis").boundingBox(), detalhe.boundingBox()]);
+  const [grade, linha] = await Promise.all([page.getByTestId("finops-mais-numeros").locator(".kpis").boundingBox(), detalhe.boundingBox()]);
   expect(linha!.y).toBeGreaterThanOrEqual(grade!.y + grade!.height - 1);
   await expect(page.getByTestId("kpi-tokens").locator("[data-field='total'] [data-metric]")).toHaveText(int(api.total.tokens.total));
 });

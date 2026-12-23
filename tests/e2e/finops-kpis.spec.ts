@@ -1,9 +1,9 @@
-// F2 finops-kpis (F6f: 5 KPIs, o tempo de parede também em cartão): custo, tokens, chamadas, agentes, tempo de parede e os avisos de qualidade num cartão com ⚠.
+// F2 finops-kpis (F19: o custo no topo; tokens, chamadas, agentes e tempo somado em "Mais números") e os avisos de qualidade num cartão com ⚠.
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, int, openFinops, setProject, test } from "./app";
 
-const KPIS = [["kpi-custo", "Equivalente em API"], ["kpi-tokens", "Tokens"], ["kpi-chamadas", "Chamadas"], ["kpi-agentes", "Agentes"], ["kpi-parede", "Tempo de parede"]] as const;
+const KPIS = [["kpi-custo", "Equivalente em API"], ["kpi-tokens", "Tokens"], ["kpi-chamadas", "Chamadas"], ["kpi-agentes", "Agentes"], ["kpi-parede", "Tempo somado"]] as const;
 
 const comAvisos = async (page: Page) =>
   page.route(/\/api\/finops\?/, async (route) => {
@@ -20,23 +20,23 @@ const comAvisos = async (page: Page) =>
     await route.fulfill({ json: body }).catch(() => {});
   });
 
-test("K-1: cinco KPIs em cartões, na ordem custo, tokens, chamadas, agentes e tempo de parede, com o número grande e tabular", async ({ page, start }) => {
+test("K-1: o custo no topo; tokens, chamadas, agentes e tempo somado em Mais números, nesta ordem, com o número grande e tabular", async ({ page, start }) => {
   const app = await start();
   await openFinops(page, app);
-  const kpis = page.getByTestId("finops-kpis");
-  await expect(kpis).toBeVisible();
-  await expect(kpis.locator('[data-testid^="kpi-"]')).toHaveCount(5);
+  await expect(page.getByTestId("finops-kpis").getByTestId("kpi-custo")).toBeVisible();
+  await expect(page.getByTestId("finops-mais-numeros").locator('[data-testid^="kpi-"]')).toHaveCount(4);
+  const kpis = page.locator("main");
   const api = await app.json("/api/finops?period=mes");
   for (const [id, titulo] of KPIS) {
     const c = kpis.getByTestId(id);
     await expect(c, id).toBeVisible();
     await expect(c.getByRole("heading", { name: titulo }), id).toBeVisible();
-    const s = await c.evaluate((e) => { const x = getComputedStyle(e); return { borda: parseFloat(x.borderTopWidth), raio: parseFloat(x.borderTopLeftRadius), pad: parseFloat(x.paddingLeft) }; });
+    const s = await c.evaluate((e) => { const x = getComputedStyle(e.closest(".card")!); return { borda: parseFloat(x.borderTopWidth), raio: parseFloat(x.borderTopLeftRadius), pad: parseFloat(x.paddingLeft) }; });
     expect(s.borda, id).toBeGreaterThanOrEqual(1);
     expect(s.raio, id).toBe(8);
     expect(s.pad, id).toBeGreaterThanOrEqual(12);
   }
-  expect(await kpis.locator('[data-testid^="kpi-"]').evaluateAll((l) => l.map((e) => e.getAttribute("data-testid")))).toEqual(KPIS.map(([id]) => id));
+  expect(await page.getByTestId("finops-mais-numeros").locator('[data-testid^="kpi-"]').evaluateAll((l) => l.map((e) => e.getAttribute("data-testid")))).toEqual(KPIS.slice(1).map(([id]) => id));
   const grande = async (loc: ReturnType<Page["locator"]>) => loc.first().evaluate((e) => { const s = getComputedStyle(e); return { px: parseFloat(s.fontSize), nums: s.fontVariantNumeric }; });
   const valores = [kpis.getByTestId("kpi-custo").getByTestId("finops-total"), kpis.getByTestId("kpi-tokens").locator("[data-field='total']"), kpis.getByTestId("kpi-chamadas").locator("[data-field='calls']"), kpis.getByTestId("kpi-agentes").locator("[data-field='agents']")];
   for (const v of valores) {

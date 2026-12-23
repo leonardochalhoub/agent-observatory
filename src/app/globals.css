@@ -205,7 +205,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 /* FinOps: filtros num cartão; períodos em grupo; De, Até e Projeto numa linha (1440) ou De e Até acima e Projeto embaixo (390) */
 .card { background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
 .card + .card { margin-top: 16px; }
-section[data-testid^="finops-"] h2 { font-size: 14px; font-weight: 500; color: var(--color-muted); }
+section[data-testid^="finops-"] h2 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--color-muted); }
 section[data-testid^="finops-"] table { color: var(--color-body); }
 /* FinOps tabelas: números e o cabeçalho das colunas numéricas à direita, em tabular-nums; a primeira coluna e a linha sem execução (colspan > 1) seguem à esquerda; o botão do número encosta na borda direita */
 section[data-testid^="finops-"] table :is(th, td):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
@@ -378,8 +378,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .tabela-rolagem :is(th, td):is([data-coluna="duracao"], [data-coluna="entrada"], [data-coluna="saida"], [data-coluna="total"], [data-coluna="cacheEscrita"], [data-coluna="cacheLeitura"], [data-coluna="custo"], [data-coluna="contexto"]) { text-align: right; font-variant-numeric: tabular-nums; }
 .tabela-rolagem tbody tr:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
 .selo-warn { color: var(--color-warn); }
-/* a 1440 (área útil de ~1232 px) cabem os cinco cartões do FinOps numa fileira só */
-@media (min-width: 1200px) { [data-testid="finops-kpis"] { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .kpis > .card { margin-top: 0; }
 .kpi p.big { margin: 20px 0 0; }
 .kpi p.muted { margin: 8px 0 0; }
@@ -639,12 +637,12 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .finops .filtros { margin: 8px 0; padding: 12px; }
 .periodo-linha { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 0 0 8px; }
 .periodo-linha p { margin: 0; }
-.finops .kpis { gap: 8px; margin: 8px 0; }
+.finops .kpis { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px; margin: 8px 0; }
 .finops .kpi { padding: 12px; }
 .finops .kpi h3 { margin: 0 0 4px; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--color-muted); }
 .finops .kpi p.big { margin: 0; font-size: 24px; line-height: 32px; white-space: nowrap; overflow-wrap: normal; }
 .finops .kpi p.big button.num { white-space: inherit; overflow-wrap: normal; max-width: none; }
-.finops .kpi p.big[data-testid="finops-total"] { white-space: normal; }
+.finops [data-testid="finops-kpis"] .kpi p.big { white-space: normal; }
 .finops .kpi p.muted { margin: 4px 0 0; font-size: 12px; line-height: 16px; }
 .finops .tokens-detalhe { margin: 4px 0 8px; }
 .finops .dias { margin-top: 8px; padding: 12px; }
@@ -669,6 +667,16 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .dias .nota-curso { margin: 8px 0 0; font-size: 12px; }
 .dias-tabela { margin-top: 8px; }
 .dias-tabela > summary { cursor: pointer; }
+.dias .recharts-cartesian-grid line { stroke: color-mix(in srgb, var(--color-muted) 20%, transparent); }
+/* blocos recolhidos do topo: o título é o alvo de 44 px, com seta (▸ fechado, ▾ aberto); o número dentro segue o cartão do topo sem caixa própria */
+.finops details.recolhido { margin: 4px 0; }
+.finops .recolhido > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.finops .recolhido > summary::-webkit-details-marker { display: none; }
+.finops .recolhido > summary::before { content: "▸"; color: var(--color-muted); }
+.finops .recolhido[open] > summary::before { content: "▾"; }
+.finops .recolhido > summary h2 { margin: 0; font-size: 14px; font-weight: 500; color: var(--color-muted); }
+.finops .recolhido .kpis { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
+.finops .recolhido .kpi { padding: 0; }
 .rola-dias { max-height: 320px; overflow: auto; }
 .rola-dias thead th { position: sticky; top: 0; z-index: 1; background: var(--color-subtle); box-shadow: inset 0 -1px 0 var(--color-border); font-size: 12px; font-weight: 500; color: var(--color-muted); white-space: nowrap; }
 @media (max-width: 900px) {

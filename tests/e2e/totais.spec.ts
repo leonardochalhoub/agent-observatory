@@ -1,9 +1,9 @@
 import { detailTexts, expect, expectUsd, node, noDigitFields, openCard, openFinops, openRun, panelOf, S, setProject, setRange, test, screenText } from "./app";
 
 const MODES: [RegExp, string, string][] = [
-  [/assinatura/i, "subscription", "bill-login"],
-  [/desconhecid/i, "unknown", "bill-unrecorded"],
-  [/^\s*API\b/i, "api", "bill-api"],
+  [/^Pela assinatura$/, "subscription", "bill-login"],
+  [/^Cobrança não identificada$/, "unknown", "bill-unrecorded"],
+  [/^Pago por uso$/, "api", "bill-api"],
 ];
 
 test("E-BILL equivalente total é a soma dos três modos, com quebra por modo e nada de total em dinheiro", async ({ page, start }) => {
@@ -13,9 +13,9 @@ test("E-BILL equivalente total é a soma dos três modos, com quebra por modo e 
   const total = MODES.reduce((a, [, , id]) => a + S[id].nanoUsd, 0);
   await expectUsd(page.getByTestId("finops-total"), total);
   for (const [label, , id] of MODES) {
-    const row = page.locator("tr").filter({ has: page.locator("th, td").first().filter({ hasText: label }) });
-    await expect(row, String(label)).toHaveCount(1);
-    await expectUsd(row, S[id].nanoUsd);
+    const cartao = page.getByTestId("finops-kpis").locator(".kpi").filter({ has: page.getByRole("heading", { name: label }) });
+    await expect(cartao, String(label)).toHaveCount(1);
+    await expectUsd(cartao, S[id].nanoUsd);
   }
   // valores exatos por trás da tela (a tela arredonda)
   const api = await app.json("/api/finops?period=intervalo&from=2026-12-09&to=2026-12-09");

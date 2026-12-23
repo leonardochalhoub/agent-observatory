@@ -49,13 +49,13 @@ test("KL-3: todo número de KPI, inclusive o tempo de parede, está dentro de um
   const { page, context } = await abre(browser, start, 1440);
   const soltos = await page.evaluate(() =>
     ["finops-total", "total", "calls", "agents", "duracao"].flatMap((f) => {
-      const el = f === "finops-total" ? document.querySelector('[data-testid="finops-total"]') : document.querySelector(`[data-field="${f}"]`);
-      const cartao = el?.closest(".card");
-      return !el ? [`${f}: não existe`] : !cartao ? [`${f}: sem cartão`] : cartao.getAttribute("data-testid")?.startsWith("kpi-") ? [] : [`${f}: cartão sem testid kpi-`];
+      const el = f === "finops-total" ? document.querySelector('[data-testid="finops-total"]') : document.querySelector(`:is([data-testid="finops-kpis"], [data-testid="finops-mais-numeros"]) [data-field="${f}"]`);
+      const numero = el?.closest(".kpi");
+      return !el ? [`${f}: não existe`] : !el.closest(".card") ? [`${f}: sem cartão`] : numero?.getAttribute("data-testid")?.startsWith("kpi-") ? [] : [`${f}: número sem testid kpi-`];
     }),
   );
   expect(soltos).toEqual([]);
-  await expect(page.getByTestId("kpi-parede").getByRole("heading", { name: "Tempo de parede" })).toBeVisible();
+  await expect(page.getByTestId("kpi-parede").getByRole("heading", { name: "Tempo somado" })).toBeVisible();
   await context.close();
 });
 
