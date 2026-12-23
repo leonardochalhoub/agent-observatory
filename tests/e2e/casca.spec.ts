@@ -48,7 +48,7 @@ test("C2: só a aba da tela atual leva aria-current=page e sublinhado de 2 px (a
   }
 });
 
-test("C3: Tema fica à direita da barra, depois das abas, e as abas têm 32 px de altura", async ({ browser, start }) => {
+test("C3: o interruptor de tema fica à direita da barra, depois das abas; as abas têm 32 px de altura e ele, 44", async ({ browser, start }) => {
   const app = await start();
   const page = await abrir(browser, app, "light", 1440);
   const tema = (await page.getByTestId("tema").boundingBox())!;
@@ -56,7 +56,7 @@ test("C3: Tema fica à direita da barra, depois das abas, e as abas têm 32 px d
   expect(tema.x).toBeGreaterThan(ultima.x + ultima.width);
   expect(tema.x + tema.width).toBeGreaterThanOrEqual(1440 - 32);
   for (const a of await page.locator("header.top nav a").all()) expect((await a.boundingBox())!.height).toBe(32);
-  expect((await page.getByTestId("tema").boundingBox())!.height).toBe(32);
+  expect((await page.getByTestId("tema").boundingBox())!.height).toBe(44);
 });
 
 test("C4: a 390 px a barra quebra em três linhas (marca e Tema, depois as abas em duas) e nada rola na horizontal", async ({ browser, start }) => {
@@ -99,9 +99,9 @@ test("C7: foco por teclado com anel de 2 px na cor strong e offset de 2 px, nas 
   const app = await start();
   for (const scheme of ["light", "dark"] as const) {
     const page = await abrir(browser, app, scheme, 1440);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Tema"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Modo escuro"]) {
       await page.keyboard.press("Tab");
-      expect(await page.evaluate(() => document.activeElement?.textContent), `${scheme} ${nome}`).toBe(nome);
+      expect(await page.evaluate(() => document.activeElement?.textContent || document.activeElement?.getAttribute("aria-label")), `${scheme} ${nome}`).toBe(nome);
       const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });
       expect(o, `${scheme} ${nome}`).toEqual(["2px", "solid", TEMAS[scheme].strong, "2px"]);
     }

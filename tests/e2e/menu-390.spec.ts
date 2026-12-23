@@ -19,10 +19,10 @@ test("MN-1: a 390 e a 360 a barra não rola e todos os itens e o Tema ficam dent
     const page = await abrir(browser, app, w);
     const m = await page.evaluate(() => {
       const h = document.querySelector("header.top")!;
-      const alvos = [...h.querySelectorAll("nav a, button")].map((e) => { const r = e.getBoundingClientRect(); return { nome: e.textContent, esq: r.left, dir: r.right, larg: r.width }; });
+      const alvos = [...h.querySelectorAll("nav a, button")].map((e) => { const r = e.getBoundingClientRect(); return { nome: e.textContent || e.getAttribute("aria-label"), esq: r.left, dir: r.right, larg: r.width }; });
       return { scroll: h.scrollWidth, client: h.clientWidth, janela: window.innerWidth, alvos };
     });
-    expect(m.alvos.map((a) => a.nome), `${w}: itens da barra`).toEqual(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Tema"]);
+    expect(m.alvos.map((a) => a.nome), `${w}: itens da barra`).toEqual(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Modo escuro"]);
     expect(m.scroll, `${w}: scrollWidth da barra ${m.scroll} > clientWidth ${m.client}`).toBeLessThanOrEqual(m.client);
     for (const a of m.alvos) {
       expect(a.larg, `${w}: ${a.nome} visível`).toBeGreaterThan(0);
@@ -54,9 +54,10 @@ test("MN-3: a aba atual segue sublinhada a 390 (só ela), em cada tela", async (
   }
 });
 
-test("MN-4: a 1440 a barra segue de 48 px com alvos de 32 px", async ({ browser, start }) => {
+test("MN-4: a 1440 a barra segue de 48 px, com abas de 32 px e o interruptor de tema com alvo de 44", async ({ browser, start }) => {
   const app = await start();
   const page = await abrir(browser, app, 1440);
   expect((await page.locator("header.top").boundingBox())!.height).toBe(48);
-  for (const e of await page.locator("header.top nav a, header.top button").all()) expect((await e.boundingBox())!.height).toBe(32);
+  for (const e of await page.locator("header.top nav a").all()) expect((await e.boundingBox())!.height).toBe(32);
+  expect((await page.getByTestId("tema").boundingBox())!.height).toBe(44);
 });
