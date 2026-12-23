@@ -42,9 +42,10 @@ tests:
   paths:
     - tests/unit/anterior.spec.ts
     - tests/unit/dashboard.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lígia
+signed_off_at: 2026-12-23T03:02:27Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:622dd09df60a122121b83abd3d22163c101c66f205fe3618b3e54dcc7599c0f4
 ---
 Papel: worker Ivo | especialista-dados-ts; leia a definição dela e atue como tal.
 
