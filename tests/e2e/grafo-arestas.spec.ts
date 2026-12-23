@@ -9,6 +9,8 @@ async function abrir(page: Page, app: App, w = 1440, rodando?: string) {
   if (rodando)
     await page.route("**/api/runs/*/tree", async (route) => {
       const tree = await (await route.fetch()).json();
+      // só este nó está em andamento, no status e no estado que o servidor manda; os outros terminaram
+      for (const n of tree.nodes) n.estado = { codigo: n.externalId === rodando ? "andamento" : "concluido", texto: "sintético", motivo: null, prova: "registro da execução" };
       tree.nodes.find((n: any) => n.externalId === rodando).status = "running";
       await route.fulfill({ json: tree });
     });
