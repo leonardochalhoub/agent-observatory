@@ -13,6 +13,8 @@ export interface Despacho {
   estado: string | null;
   inicio: string | null;
   fim: string | null;
+  /** o `reason` do Orca: por que o despacho falhou ou parou; sem ele, `null` */
+  motivo: string | null;
   /** o supervisor despachado e o que ele alcança pelas arestas; sem sessão, vazio */
   execucoes: number[];
   semSessao: boolean;
@@ -25,6 +27,12 @@ export interface Tarefa {
   bot: string;
   criadaEm: string | null;
   atualizadaEm: string | null;
+  /** quando o Orca fechou a tarefa; `null` sem a hora (ainda aberta ou estado gravado antes) */
+  terminadaEm: string | null;
+  /** a pergunta ao dono, já redigida na ingestão; `null` quando não há */
+  pergunta: { text: string | null; gist: string | null } | null;
+  /** o que a tarefa espera; `null` quando não há */
+  espera: { text: string | null; instante: string | null } | null;
   despachos: Despacho[];
   /** união das execuções dos despachos, cada uma uma vez */
   execucoes: number[];
@@ -57,6 +65,7 @@ export function tarefasDoOrca(db: Db): Tarefa[] {
           estado: d.state,
           inicio: d.startedAt,
           fim: d.settledAt,
+          motivo: d.motivo ?? null,
           execucoes: supervisor === undefined ? [] : alcance(db, supervisor),
           semSessao: supervisor === undefined,
         };
@@ -70,6 +79,9 @@ export function tarefasDoOrca(db: Db): Tarefa[] {
         bot: item.bot,
         criadaEm: item.createdAt,
         atualizadaEm: item.updatedAt,
+        terminadaEm: item.closedAt ?? null,
+        pergunta: item.pergunta ?? null,
+        espera: item.espera ?? null,
         despachos,
         execucoes: [...new Set(despachos.flatMap((d) => d.execucoes))],
       };

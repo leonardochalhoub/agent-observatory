@@ -37,7 +37,7 @@ test("TT-1: a aba Traces vem depois de Execuções, tem rota própria e `/` segu
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces"));
-  await expect(page.locator("header.top nav a")).toHaveText(["Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
+  await expect(page.locator("header.top nav a")).toHaveText(["Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Traces");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Traces");
   await page.goto(app.url("/"));
@@ -116,7 +116,7 @@ test("TT-6: a linha toda leva a /traces/<id> (clique e Enter) e a página simple
   await expect(page).toHaveURL(/\/traces\/9002$/);
 });
 
-test("TT-7: a 390 a lista vira cartões, sem rolagem lateral, e a barra de 5 abas cabe", async ({ browser, start }) => {
+test("TT-7: a 390 a lista vira cartões, sem rolagem lateral, e a barra de 6 abas cabe", async ({ browser, start }) => {
   const app = await start();
   const page = await (await browser.newContext({ colorScheme: "light", viewport: { width: 390, height: 800 } })).newPage();
   await cena(page);

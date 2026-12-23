@@ -56,7 +56,7 @@ test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 
   await cada(browser, app, async (page, r) => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const barra = await page.evaluate(() => getComputedStyle(document.querySelector("header.top")!).backgroundColor);
-    for (const nome of ["Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Tema"]) {
+    for (const nome of ["Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Tema"]) {
       await page.keyboard.press("Tab");
       const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return { nome: document.activeElement!.textContent, w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });
       expect(o.nome, `${r} ${nome}`).toBe(nome);

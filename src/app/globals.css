@@ -45,10 +45,14 @@ header.top nav a[aria-current="page"] { border-bottom-color: var(--color-strong)
 header.top button { margin-left: auto; height: 32px; }
 @media (max-width: 600px) {
   header.top { flex-wrap: wrap; height: auto; padding: 4px 16px; gap: 0 16px; overflow-x: visible; }
-  /* cinco abas numa linha a 360 px: sem vão entre elas e padding menor (Traces entrou) */
+  /* seis abas numa linha a 390 px: sem vão entre elas e padding menor (Factories entrou) */
   header.top nav { order: 3; flex: 1 0 100%; gap: 0; }
-  header.top nav a { height: 44px; padding: 0 4px; }
+  header.top nav a { height: 44px; padding: 0 4px; font-size: 13px; }
   header.top button { height: 44px; min-width: 44px; }
+}
+/* a 360 px as seis abas cabem numa linha com letra de 12 px */
+@media (max-width: 379px) {
+  header.top nav a { font-size: 12px; }
 }
 button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: none; text-underline-offset: 3px; overflow-wrap: normal; }
 button.num:hover, button.num:focus-visible { text-decoration: underline; }
