@@ -16,7 +16,7 @@ const balde = (key: string, calls: number, nano: number | null, t: [number, numb
 const DIAS = Array.from({ length: 12 }, (_, i) => balde(`2026-12-${String(i + 1).padStart(2, "0")}`, (i % 5) * 900 + 40, ((i * 37) % 11) * 42e9 + 1e9, [1_000 * i, 400_000 * (i + 1), 2_000_000 * (i + 1), 90_000_000 * (i + 1)]));
 
 async function comDias(page: Page, app: App, buckets: unknown[] = DIAS) {
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     body.buckets = buckets;
     await route.fulfill({ json: body }).catch(() => {});
@@ -139,7 +139,7 @@ test("D-8: a 1248×790 o painel de custo aparece inteiro sem rolar; os números 
   const app = await start();
   const context = await browser.newContext({ viewport: { width: 1248, height: 790 } });
   const page = await context.newPage();
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     body.buckets = DIAS;
     // a mesma quantidade de algarismos do dado real de dezembro
@@ -165,36 +165,15 @@ test("D-8: a 1248×790 o painel de custo aparece inteiro sem rolar; os números 
   await context.close();
 });
 
-test("D-9: Por agente abre com 10 linhas, e o recolhido traz todo o resto", async ({ page, start }) => {
+test("D-10: a ordem da página: filtros, período, cartões, dia a dia, modelo e projeto, operações, mais números e, por último, a qualidade do dado", async ({ page, start }) => {
   const app = await start();
-  await page.route(/\/api\/finops\?/, async (route) => {
-    const u = new URL(route.request().url());
-    const linha = (i: number, m: unknown) => ({ key: `item-${i}`, name: `Item ${i}`, metric: m });
-    if (u.searchParams.get("more") === "agent") return route.fulfill({ json: { rows: Array.from({ length: 15 }, (_, i) => linha(30 + i, DIAS[0]!.metric)) } }).catch(() => {});
-    const body = await (await route.fetch()).json();
-    body.byAgent = Array.from({ length: 30 }, (_, i) => linha(i, DIAS[0]!.metric));
-    body.byAgentTotal = 45;
-    await route.fulfill({ json: body }).catch(() => {});
-  });
-  await openFinops(page, app);
-  const sec = page.getByTestId("finops-tabela-agent");
-  await expect(sec.locator("table").first().locator("tbody tr")).toHaveCount(10);
-  await expect(sec.locator("details summary")).toHaveText("Mais 35 itens");
-  await sec.locator("details summary").click();
-  await expect(sec.locator("tbody tr")).toHaveCount(45);
-  const nomes = (await sec.locator("tbody th").allInnerTexts()).map((t) => t.trim());
-  expect(new Set(nomes).size, "nenhuma linha repetida ou perdida").toBe(45);
-});
-
-test("D-10: a ordem da página: filtros, período, cartões, dia a dia, tabelas, mais números e, por último, a qualidade do dado", async ({ page, start }) => {
-  const app = await start();
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     body.quality.callsWithoutTokens = 2;
     await route.fulfill({ json: body }).catch(() => {});
   });
   await openFinops(page, app);
-  const ids = ["finops-filtros", "period-label", "finops-kpis", "finops-dias", "finops-tabela-model", "finops-tabela-project", "finops-tabela-agent", "finops-mais-numeros", "finops-avisos"];
+  const ids = ["finops-filtros", "period-label", "finops-kpis", "finops-dias", "finops-tabela-model", "finops-tabela-project", "finops-operacoes", "finops-mais-numeros", "finops-avisos"];
   const y = await Promise.all(ids.map(async (id) => (await page.getByTestId(id).boundingBox())!.y));
   expect(y).toEqual([...y].sort((a, b) => a - b));
   const [a, b] = [(await page.getByTestId("period-label").boundingBox())!, (await page.getByTestId("loaded-at").boundingBox())!];

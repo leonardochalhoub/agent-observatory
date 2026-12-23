@@ -61,7 +61,7 @@ const linhas = (data: string, usd: string, calls: string, t: [string, string, st
 ];
 
 async function comBaldes(page: Page, app: Parameters<typeof openFinops>[1], buckets: unknown[] | (() => unknown[]), period = "semana", range?: { from: string; to: string }) {
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     body.buckets = typeof buckets === "function" ? buckets() : buckets;
     if (range) body.range = { ...body.range, ...range };

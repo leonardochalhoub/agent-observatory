@@ -720,7 +720,7 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
 .dias-tabela > summary { cursor: pointer; }
 .dias .recharts-cartesian-grid line { stroke: color-mix(in srgb, var(--color-muted) 20%, transparent); }
 /* blocos recolhidos do topo: o título é o alvo de 44 px, com seta (▸ fechado, ▾ aberto); o número dentro segue o cartão do topo sem caixa própria */
-.finops details.recolhido { margin: 4px 0; }
+.finops details.recolhido { margin: 16px 0 0; }
 .finops .recolhido > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
 .finops .recolhido > summary::-webkit-details-marker { display: none; }
 .finops .recolhido > summary::before { content: "▸"; color: var(--color-muted); }

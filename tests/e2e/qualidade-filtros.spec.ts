@@ -4,7 +4,7 @@ import { expect, int, openFinops, setProject, setRange, test } from "./app";
 const FINOPS = /\/api\/finops\?(?!.*more=)/;
 
 const comCostState = (page: import("@playwright/test").Page) =>
-  page.route(/\/api\/finops\?/, async (route) => {
+  page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     body.quality.costState = {
       over: { runs: 0, usd: 0, tokens: 0 },

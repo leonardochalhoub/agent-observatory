@@ -6,7 +6,7 @@ import { expect, int, openFinops, setProject, test } from "./app";
 const KPIS = [["kpi-custo", "Equivalente em API"], ["kpi-tokens", "Tokens"], ["kpi-chamadas", "Chamadas"], ["kpi-agentes", "Agentes"], ["kpi-parede", "Tempo somado"]] as const;
 
 const comAvisos = async (page: Page) =>
-  page.route(/\/api\/finops\?/, async (route) => {
+  page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     body.quality.unpricedCalls = 1;
     body.quality.callsWithoutTokens = 2;
@@ -90,7 +90,7 @@ test("K-4: os avisos ficam num cartão com ⚠ e o texto do cost-state à vista;
 
 test("K-5: sem avisos de qualidade não há cartão de avisos", async ({ page, start }) => {
   const app = await start();
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     body.quality = { ...body.quality, undatedCalls: 0, unpricedCalls: 0, callsWithoutTokens: 0, ignoredLines: 0, costState: { over: { runs: 0, usd: 0, tokens: 0 }, behind: { runs: 0, usd: 0 }, above: { runs: 0, usd: 0 }, rows: [], rowsTotal: 0 } };
     await route.fulfill({ json: body }).catch(() => {});
@@ -128,7 +128,7 @@ test("K-7: com números enormes (dados reais passam de bilhões de tokens) os ca
   for (const w of [390, 1440]) {
     const context = await browser.newContext({ viewport: { width: w, height: 900 } });
     const page = await context.newPage();
-    await page.route(/\/api\/finops\?/, async (route) => {
+    await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
       const body = await (await route.fetch()).json();
       Object.assign(body.total.tokens, { input: 98_765_432_101, output: 12_345_678_901, cacheRead: 7_654_321_098_765, cacheWriteShort: 4_321_098_765 });
       body.total.calls = 987_654_321;

@@ -1,0 +1,41 @@
+/* FinOps, últimas operações: um card com filtros, a lista em tabela e, abaixo de 900 px, cada operação em duas linhas. Regras começam por .finops .card.operacoes, que vence o alinhamento à direita das tabelas do FinOps (globals.css). Sem cor nova, sem transição. */
+.finops .card.operacoes .operacoes-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.finops .card.operacoes .operacoes-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
+.finops .card.operacoes .operacoes-campo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.finops .card.operacoes .operacoes-filtros input[type="search"] { width: min(240px, 100%); }
+.finops .card.operacoes .operacoes-check { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.finops .card.operacoes .operacoes-quantas, .finops .card.operacoes .operacoes-paginas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.finops .card.operacoes .operacoes-soma { margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.finops .card.operacoes button, .finops .card.operacoes select, .finops .card.operacoes input[type="search"] { min-height: 32px; }
+.finops .card.operacoes table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
+.finops .card.operacoes :is(th, td) { padding: 8px; border-bottom: 1px solid color-mix(in srgb, var(--color-muted) 20%, transparent); text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+.finops .card.operacoes thead th { font-size: 12px; font-weight: 500; color: var(--color-muted); }
+.finops .card.operacoes tbody th { font-weight: 500; min-width: 0; }
+.finops .card.operacoes .numero { text-align: right; font-variant-numeric: tabular-nums; }
+.finops .card.operacoes .quando { white-space: nowrap; }
+/* o projeto é o que encolhe primeiro: corta com reticências e o nome inteiro fica no title */
+.finops .card.operacoes td.projeto > span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* o nome da operação corta com reticências; o inteiro fica no title */
+.finops .card.operacoes .operacao > a { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-strong); text-decoration: underline; text-underline-offset: 3px; }
+.finops .card.operacoes .detalhe { display: none; }
+.finops .card.operacoes .operacoes-voltar { margin-block: 0; }
+.finops .card.operacoes col.quando { width: 104px; }
+.finops .card.operacoes col.projeto { width: 18%; }
+.finops .card.operacoes col.modelo { width: 13%; }
+.finops .card.operacoes col.tokens { width: 120px; }
+.finops .card.operacoes col.custo { width: 156px; }
+@media (min-width: 900px) {
+  .finops .card.operacoes .operacoes-voltar { margin-block: -8px; }
+}
+@media (max-width: 899.98px) {
+  .finops .card.operacoes button, .finops .card.operacoes select, .finops .card.operacoes input[type="search"], .finops .card.operacoes .operacoes-check { min-height: 44px; }
+  .finops .card.operacoes button.num { min-height: 44px; }
+  .finops .card.operacoes thead { display: none; }
+  .finops .card.operacoes table, .finops .card.operacoes tbody { display: block; }
+  .finops .card.operacoes tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--color-muted) 20%, transparent); }
+  .finops .card.operacoes tbody :is(th, td) { padding: 0; border: 0; }
+  .finops .card.operacoes .quando, .finops .card.operacoes .projeto, .finops .card.operacoes .modelo, .finops .card.operacoes .tokens { display: none; }
+  .finops .card.operacoes .operacao > a { min-height: 44px; padding-block: 12px; line-height: 20px; }
+  .finops .card.operacoes .detalhe { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; padding-bottom: 8px; }
+  .finops .card.operacoes .custo { justify-self: end; }
+}

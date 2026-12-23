@@ -76,7 +76,7 @@ const colunas = (sec: ReturnType<Page["locator"]>) => sec.locator("thead th").co
 
 /** Abre a FinOps no período semana com os baldes dados e, se pedido, troca o total do período. */
 async function com(page: Page, app: Parameters<typeof openFinops>[1], buckets: unknown[] | null, total?: unknown) {
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     if (buckets) body.buckets = buckets;
     if (total) body.total = total;
@@ -136,7 +136,7 @@ test("CR-2 sem diferença no período, a linha do aviso some", async ({ page, st
 // T-20261214-custo-acabamento: as frases novas, com o corpo da API trocado por números inventados.
 test("CA-1 encerrada acima do cost-state tem frase própria e chamada sem tokens é dita à parte", async ({ page, start }) => {
   const app = await start({});
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     body.quality.unpricedCalls = 0;
     body.quality.callsWithoutTokens = 2;
@@ -160,7 +160,7 @@ test("CA-1 encerrada acima do cost-state tem frase própria e chamada sem tokens
 
 test("CA-2 o eixo do gráfico de equivalente usa as casas necessárias: valor pequeno nunca vira zero", async ({ page, start }) => {
   const app = await start({});
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     for (const b of body.buckets) b.metric.nanoUsd = 200_000;
     await route.fulfill({ json: body }).catch(() => {});

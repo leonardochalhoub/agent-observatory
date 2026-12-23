@@ -5,7 +5,7 @@ import type { Page, Route } from "@playwright/test";
 import { formatDuration } from "../../src/lib/period";
 import { abrirTabelaDeDias, type App, asstRow, expect, expected, openFinops, setProject, test, writeRows } from "./app";
 
-const FINOPS = /\/api\/finops\?/;
+const FINOPS = /\/api\/finops\?(?!.*more=operacoes)/;
 const api = async (app: App, period: string) => ((await app.json(`/api/finops?period=${period}`)) as any).total.calls as number;
 const callsOf = (page: Page) => page.locator('[data-field="calls"] [data-metric]');
 const staleOf = (page: Page) => page.getByText(/desatualizad/i);
@@ -473,7 +473,7 @@ for (const [name, period, later] of [
       faixa: page.getByTestId("finops-dias-tabela").locator("tbody [data-metric]").first(),
       cobrança: page.getByTestId("finops-kpis").locator('.kpi:not([data-testid="kpi-custo"]) [data-metric]').first(),
       modelo: section("Por modelo").locator("[data-barra] [data-metric]").first(),
-      agente: section("Por agente").locator("tbody [data-metric]").first(),
+      operação: page.getByTestId("finops-operacoes").locator("tbody [data-metric]").last(),
       projeto: section("Por projeto").locator("[data-barra] [data-metric]").first(),
     };
     const sources = async () => {

@@ -61,7 +61,7 @@ test("SD-3: a tabela de problemas tem cabeçalho de rótulo e nenhuma borda vert
 
 test("SD-4: o aviso do cost-state não tem ponto colado à palavra seguinte", async ({ page, start }) => {
   const app = await start({});
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     body.quality.costState = { over: { runs: 1, usd: 0.5, tokens: 100 }, behind: { runs: 0, usd: 0 }, above: { runs: 0, usd: 0 }, rows: [{ id: "x", project: "p", models: [], usd: 0.5, tokens: 100, live: false, costState: "x.jsonl:2", transcript: null }], rowsTotal: 1 };
     await route.fulfill({ json: body }).catch(() => {});
