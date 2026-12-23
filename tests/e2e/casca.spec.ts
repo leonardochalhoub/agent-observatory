@@ -5,7 +5,7 @@ const TEMAS = {
   light: { subtle: "rgb(255, 255, 255)", canvas: "rgb(220, 220, 224)", strong: "rgb(0, 0, 0)" },
   dark: { subtle: "rgb(24, 24, 27)", canvas: "rgb(9, 9, 11)", strong: "rgb(228, 228, 231)" },
 } as const;
-const ABAS = [["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
+const ABAS = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
 
 const css = (page: Page, sel: string, props: string[]) =>
   page.locator(sel).first().evaluate((e, p) => Object.fromEntries(p.map((k) => [k, getComputedStyle(e).getPropertyValue(k)])), props);
@@ -35,7 +35,7 @@ test("C1 e C9: barra de 48 px em subtle, com borda inferior, marca à esquerda, 
 
 test("C2: só a aba da tela atual leva aria-current=page e sublinhado de 2 px (ainda com ?run=)", async ({ browser, start }) => {
   const app = await start();
-  for (const [path, atual] of [["/factories", "Factories"], ["/tarefas", "Tarefas"], ["/execucoes", "Execuções"], ["/?run=999999", "Execuções"], ["/traces", "Traces"], ["/finops", "FinOps"], ["/ingestao", "Ingestão"]] as const) {
+  for (const [path, atual] of [["/", "Dashboard"], ["/factories", "Factories"], ["/tarefas", "Tarefas"], ["/execucoes", "Execuções"], ["/?run=999999", "Execuções"], ["/traces", "Traces"], ["/finops", "FinOps"], ["/ingestao", "Ingestão"]] as const) {
     const page = await abrir(browser, app, "light", 1440, path);
     const marcadas = await page.locator("header.top nav a[aria-current]").evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute("aria-current")]));
     expect(marcadas, path).toEqual([[atual, "page"]]);
@@ -59,12 +59,12 @@ test("C3: Tema fica à direita da barra, depois das abas, e as abas têm 32 px d
   expect((await page.getByTestId("tema").boundingBox())!.height).toBe(32);
 });
 
-test("C4: a 390 px a barra quebra em duas linhas (marca e Tema, depois as abas) e nada rola na horizontal", async ({ browser, start }) => {
+test("C4: a 390 px a barra quebra em três linhas (marca e Tema, depois as abas em duas) e nada rola na horizontal", async ({ browser, start }) => {
   const app = await start();
   const page = await abrir(browser, app, "light", 390);
   const h = (await page.locator("header.top").boundingBox())!.height;
   expect(h).toBeGreaterThan(48);
-  expect(h).toBeLessThanOrEqual(112);
+  expect(h).toBeLessThanOrEqual(144);
   expect(await page.locator("header.top").evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByTestId("tema").scrollIntoViewIfNeeded();
@@ -99,7 +99,7 @@ test("C7: foco por teclado com anel de 2 px na cor strong e offset de 2 px, nas 
   const app = await start();
   for (const scheme of ["light", "dark"] as const) {
     const page = await abrir(browser, app, scheme, 1440);
-    for (const nome of ["Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Tema"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Tema"]) {
       await page.keyboard.press("Tab");
       expect(await page.evaluate(() => document.activeElement?.textContent), `${scheme} ${nome}`).toBe(nome);
       const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });
