@@ -1,10 +1,8 @@
-import { tmpdir } from "node:os"
 import { fileURLToPath } from "node:url"
 import { defineConfig } from "vitest/config"
+import { temporariosNaMemoria } from "./tests/temporarios"
 
-// o socket do tsx é `$TMPDIR/tsx-<uid>/<pid>.pipe` e o Linux limita o caminho a 107 bytes:
-// TMPDIR longo (worktree do cvg loop) dava `listen EINVAL` em todo teste que roda `npm run ingest/reconcile`
-if (tmpdir().length > 70) process.env.TMPDIR = "/tmp"
+temporariosNaMemoria()
 
 export default defineConfig({
   resolve: { alias: { "@/": fileURLToPath(new URL("./src/", import.meta.url)) } },

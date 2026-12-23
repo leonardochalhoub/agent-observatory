@@ -60,7 +60,7 @@ test("id que a lista não mostra (juiz, executor, filho) não abre grafo", async
   expect(judge).toBeTruthy();
   // um de cada tipo que a lista esconde
   const sample = new Map<string, any>(hidden.map((r: any) => [`${r.source}/${r.kind}/${r.role}`, r]));
-  // F8b + F9a: toda execução com mãe por spawn (worker, juiz, subagente, supervisor despachado) abre por id com a linha "Parte de"; a que não tem mãe segue sem grafo
+  // F8b + F9a: toda execução com mãe por spawn (worker, juiz, subagente, supervisor despachado) abre por id com a linha "Chamado por"; a que não tem mãe segue sem grafo
   const despachada = async (r: any) => !!(await app.json(`/api/runs?id=${r.id}&limit=1`)).runs[0]?.parte;
   for (const r of [judge, ...sample.values()]) {
     await page.goto(app.url(`/?run=${r.id}`));
