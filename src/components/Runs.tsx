@@ -16,6 +16,15 @@ const PAGINA = 50;
 const TAREFA_NUM = /^\d{1,15}$/;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** A tarefa de cada execução: a do despacho mais novo que a chamou. Despachos por início, do mais antigo ao mais novo; o último ganha. */
+function tarefaDeCadaExecucao(tarefas: TarefaComTotais[]): Map<number, { numero: number; titulo: string }> {
+  const inicio = (iso: string | null) => Date.parse(iso ?? "") || 0;
+  const despachos = tarefas.flatMap((t) => t.despachos.map((d) => ({ t, d }))).sort((a, b) => inicio(a.d.inicio) - inicio(b.d.inicio));
+  const mapa = new Map<number, { numero: number; titulo: string }>();
+  for (const { t, d } of despachos) for (const id of d.execucoes) mapa.set(id, { numero: t.numero, titulo: t.titulo });
+  return mapa;
+}
+
 // forma e texto dizem o mesmo; o ícone é decorativo (aria-hidden)
 const ICONE_STATUS: Record<string, string> = { done: "●", failed: "✕", running: "▶", idle: "○", unknown: "?" };
 const COR_STATUS: Record<string, string> = { failed: "var(--color-expense)", running: "var(--color-income)" };
@@ -56,6 +65,7 @@ export function Runs() {
   const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[] }>(tarefaInvalida ? null : `/api/runs?${params}`);
   // se /api/tarefas falhar, o select fica só com "Todas as tarefas" e a lista segue; na factory, só as tarefas dela
   const tarefas = useBusca<{ tarefas: TarefaComTotais[] }>(factory ? `/api/tarefas?${new URLSearchParams({ factory })}` : "/api/tarefas").data?.tarefas ?? [];
+  const tarefaDaExecucao = tarefaDeCadaExecucao(tarefas);
   // o item aberto (?run=) leva aria-current; a lista só aparece sem ?run=, então hoje ninguém o marca
   const aberto = urlAtual.get("run");
   const filtering = !!query || onlyWorkers;
@@ -75,12 +85,30 @@ export function Runs() {
     window.history.replaceState(null, "", `${window.location.pathname}${valor === null ? "" : `?tarefa=${valor}`}`);
   };
   const vazioDaTarefa = <Estado tipo="vazio" texto="Nenhuma execução para esta tarefa." />;
+  // os atalhos da linha (só na lista larga, por CSS): sem execução aberta ao lado; a tarefa some dentro do recorte de uma tarefa
+  const atalhos = (r: ListedRun) => {
+    if (aberto !== null) return null;
+    const da = tarefa === null ? tarefaDaExecucao.get(r.id) : undefined;
+    return (
+      <>
+        {da && (
+          <a className="run-atalho run-tarefa" data-testid="run-tarefa" href={`/tarefas/${da.numero}`} title={da.titulo}>
+            {r.label === da.titulo ? "Abrir a tarefa" : `Tarefa: ${da.titulo}`}
+          </a>
+        )}
+        <a className="run-atalho" data-testid="run-traces" href={`/traces?run=${r.id}`}>{plural(r.runIds.length, "trace", "traces")}</a>
+      </>
+    );
+  };
   const items = (list: ListedRun[]) => (
     <ul className="run-lista">
       {list.map((r) => (
         <li key={r.id} className="run-item" data-testid="run-item" data-run-id={r.id} aria-current={String(r.id) === aberto ? "true" : undefined}>
           <a className="run-nome" data-testid="run-nome" href={`/?run=${r.id}`} title={r.label}>{r.label}</a>
-          <span className="muted run-projeto" data-testid="run-projeto" title={subtitulo(r)}>{subtitulo(r)}</span>
+          <span className="run-de">
+            <span className="muted run-projeto" data-testid="run-projeto" title={subtitulo(r)}>{subtitulo(r)}</span>
+            {atalhos(r)}
+          </span>
           <span className="run-selos" data-testid="run-selos">
             {r.workers > 0 && <Selo icone="◆" num={r.workers}>{plural(r.workers, "worker", "workers")}</Selo>}
             {r.judges > 0 && <Selo icone="◇" num={r.judges}>{plural(r.judges, "juiz", "juízes")}</Selo>}

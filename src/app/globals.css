@@ -252,7 +252,11 @@ section[data-testid^="finops-"] table button.num { text-align: right; }
 .run-nome:focus-visible { outline: none; }
 .run-item:has(.run-nome:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .run-data { grid-column: 2; grid-row: 1; text-align: right; white-space: nowrap; }
-.run-projeto { grid-column: 1; grid-row: 2; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* projeto e atalhos na linha 2, numa faixa só: o projeto encolhe com reticências; o atalho fica por cima do ::after do nome */
+.run-de { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 0 12px; min-width: 0; line-height: 18px; }
+.run-projeto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-atalho { display: none; position: relative; z-index: 1; flex: 0 0 auto; margin: -3px 0; padding: 3px 0; line-height: 18px; white-space: nowrap; color: var(--color-body); text-decoration: underline; text-decoration-color: var(--color-border); text-underline-offset: 3px; }
+.run-tarefa { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .run-custo { grid-column: 2; grid-row: 2; position: relative; z-index: 1; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .run-selos { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: nowrap; gap: 4px; overflow: hidden; }
 .run-selos .badge { margin-left: 0; min-width: 48px; text-align: center; white-space: nowrap; line-height: 18px; }
@@ -262,7 +266,7 @@ section[data-testid^="finops-"] table button.num { text-align: right; }
   .run-item { grid-template-columns: minmax(0, 1fr) auto auto; padding: 6px 12px; }
   .run-nome { grid-column: 1 / 3; }
   .run-data { grid-column: 3; grid-row: 1; }
-  .run-projeto { grid-column: 1; grid-row: 2; }
+  .run-atalho { display: block; }
   .run-selos { grid-column: 2; grid-row: 2; }
   .run-custo { grid-column: 3; grid-row: 2; }
   .selo-palavra { font-size: inherit; }

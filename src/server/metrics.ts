@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { despachada, openable } from "../components/openable";
 import type { EstadoAgente } from "../lib/estado";
 import { papelDaPosicao, semEspecialistaTexto, TEXTO_FONTE, type Catalogo, type Fonte, type Papel } from "../lib/papel";
+import { porCusto } from "../lib/barras";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import { comHora } from "../lib/titulo";
 import type { Db } from "./db";
@@ -547,8 +548,12 @@ export function dadosDaFabrica(db: Db): Fabrica {
   };
 }
 
-/** Itens do Orca (`meta.orca`, só o formato que o adapter grava): o título do despacho é o do link ou, vazio, o do item. */
-export const tituloDoDespacho = (item: { title: string }, despacho: { title: string }): string => despacho.title || item.title;
+/**
+ * Itens do Orca (`meta.orca`, só o formato que o adapter grava): o título do despacho é o do link ou, vazio, o do item.
+ * A linha "Papel: …" do pedido é instrução, não nome: não vale, e o título do item é o que fica.
+ */
+export const tituloDoDespacho = (item: { title: string }, despacho: { title: string }): string =>
+  despacho.title && !/^Papel\b/.test(despacho.title) ? despacho.title : item.title;
 
 function titulosDosDespachos(db: Db): Map<string, string> {
   const titulos = new Map<string, string>();
@@ -942,7 +947,8 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
     buckets: breakdown((c) => bucketKey(new Date(c.ts!), bucket), perBucket),
     // o tempo de uma execução não se divide entre os modelos que ela usou
     byModel: breakdown((c) => c.model ?? "sem modelo", new Map()),
-    byAgent: breakdown((c) => runs.get(c.runId)!.external_id, byRun((r) => r.external_id, inRange)).map((x) => ({ ...x, name: nomes.get(x.key)! })),
+    // do mais caro ao mais barato: a 1ª carga corta as 30 primeiras, e são as mais caras
+    byAgent: porCusto(breakdown((c) => runs.get(c.runId)!.external_id, byRun((r) => r.external_id, inRange)).map((x) => ({ ...x, name: nomes.get(x.key)! }))),
     byProject: breakdown((c) => repos.get(c.runId)!, byRun((r) => repos.get(r.id)!, clipped.keys())),
     byBilling: breakdown((c) => runs.get(c.runId)!.billing, byRun((r) => r.billing, clipped.keys())),
     quality: {

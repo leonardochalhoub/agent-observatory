@@ -5,9 +5,11 @@ import { DiaADia } from "./DiaADia";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { CostStateDiff, FinopsPagina, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
-import { dateTime, int, LABELS, signed, value } from "./format";
+import { dateTime, int, LABELS, modeloCurto, signed, value } from "./format";
 import { Estado } from "./Estado";
 import { Num, type Source } from "./Provenance";
+import { Barras } from "./Barras";
+import { porCusto } from "@/lib/barras";
 
 type Result = FinopsPagina;
 /** `name` é o texto da linha quando a API o traz (agente); sem ele, o rótulo sai da chave. */
@@ -20,6 +22,7 @@ const TIMEOUT_MS = 10_000;
 const DEBOUNCE_MS = 300;
 const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
 const BILLING: Record<string, string> = { subscription: "Assinatura", api: "API", unknown: "Desconhecido" };
+const modeloDe = (k: string) => modeloCurto(k) ?? k;
 
 const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : `${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`);
 /** Rótulo de cada projeto como o HTML o mostra: nunca "Todos" (a opção sem filtro) nem igual ao de outro. */
@@ -109,12 +112,12 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
   );
 }
 
-/** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. */
-function Rows({ head, rows, fields, label, source, remoto, shown }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source; remoto?: { total: number; more: () => Promise<Row[]> }; shown?: number }) {
+/** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. `rola`: a tabela rola dentro do card, como a do dia a dia. */
+function Rows({ head, rows, fields, label, source, remoto, shown, rola }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source; remoto?: { total: number; more: () => Promise<Row[]> }; shown?: number; rola?: boolean }) {
   // a tabela de tokens (sem coluna de US$) conta o vazio em tokens
   const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? "nenhuma execução · 0 tokens" : idleText(m));
   const table = (list: Row[]) => (
-    <div className="scroll">
+    <div className={rola ? "scroll rola-dias" : "scroll"}>
       <table>
         <thead>
           <tr>
@@ -197,6 +200,9 @@ export function Finops() {
   };
   // o escolhido continua na lista mesmo que ela não o traga (ou não tenha chegado)
   const projects = [...new Set([...(snapshot?.data?.projects ?? []), project])].filter((p): p is string => !!p).sort();
+  // o rótulo de cada projeto, como o filtro o mostra; a chave vazia também precisa de um (a lista do filtro não a traz)
+  const rotuloDoProjeto = new Map(projectLabels([...new Set([...projects, ...(data?.byProject ?? []).map((r) => r.key)])]));
+  const projetoDe = (k: string) => rotuloDoProjeto.get(k) ?? k;
   const apply = (next: PeriodKey, interval?: { from: string; to: string }) => setQuery({ period: next, ...interval, ...(project ? { project } : {}) });
   const custom = (next: { from: string; to: string }) => {
     setRange(next);
@@ -229,9 +235,7 @@ export function Finops() {
   const tables: [string, string, Row[], string, (k: string) => string][] = data
     ? [
         ["Por forma de cobrança", "Cobrança", data.byBilling, "billing", (k) => BILLING[k] ?? k],
-        ["Por modelo", "Modelo", data.byModel, "model", (k) => k],
         ["Por agente", "Agente", data.byAgent, "agent", (k) => k],
-        ["Por projeto", "Projeto", data.byProject, "project", (k) => k],
       ]
     : [];
   const q = data?.quality;
@@ -336,6 +340,15 @@ export function Finops() {
             </dl>
           )}
           <DiaADia buckets={data.buckets} bucket={data.range.bucket} total={data.total} label={when} source={(k) => src({ bucket: k })} onDay={(d) => custom({ from: d, to: d })} />
+          {/* modelo e projeto em barras, lado a lado a partir de 900 px; a tabela inteira, do maior custo para o menor, fica recolhida em cada card */}
+          <div className="barras-par">
+            <Barras id="finops-tabela-model" titulo="Por modelo" plural="modelos" linhas={data.byModel} total={data.total.nanoUsd} nome={modeloDe} source={(k) => src({ model: k })}>
+              <Rows head="Modelo" rows={porCusto(data.byModel)} fields={["usd", "total"]} label={modeloDe} source={(k) => src({ model: k })} shown={data.byModel.length} rola />
+            </Barras>
+            <Barras id="finops-tabela-project" titulo="Por projeto" plural="projetos" linhas={data.byProject} total={data.total.nanoUsd} nome={projetoDe} source={(k) => src({ project: k })}>
+              <Rows head="Projeto" rows={porCusto(data.byProject)} fields={["usd", "total"]} label={projetoDe} source={(k) => src({ project: k })} shown={data.byProject.length} rola />
+            </Barras>
+          </div>
           {tables.map(([title, head, rows, param, label]) => (
             <section key={param} className="card" data-testid={`finops-tabela-${param}`}>
               <h2>{title}</h2>
@@ -345,7 +358,7 @@ export function Finops() {
                 fields={["usd", "total"]}
                 label={label}
                 source={(k) => src({ [param]: k })}
-                shown={param === "agent" || param === "project" ? 10 : undefined}
+                shown={param === "agent" ? 10 : undefined}
                 remoto={param === "agent" ? { total: data.byAgentTotal ?? data.byAgent.length, more: () => resto<Row>("agent") } : undefined}
               />
             </section>
