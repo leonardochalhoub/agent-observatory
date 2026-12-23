@@ -4,12 +4,15 @@ import { t } from "@/lib/idioma";
 import { useIdioma } from "./Idioma";
 
 const RETRY_MS = 2000;
-const TIMEOUT_MS = 10_000;
+// resposta que demora até 30 s chega à tela; só depois disso o pedido é desistido
+const TIMEOUT_MS = 30_000;
 // o servidor manda heartbeat a cada 15 s: 35 s sem nada é conexão morta
 const VIGIA_MS = 35_000;
+/** Sem resposta por este tempo, a tela diz de que horário são os números. Uma atualização do painel leva uns 11 s e não assusta. */
+export const CALMA_MS = 20_000;
 
-/** Tudo de uma busca montada. `version` é o último aviso ao vivo recebido; `waiting`, pedido ou nova tentativa pendente; `revision` sobe quando a resposta muda. */
-type Search = { url: string; data: unknown; revision: number; failed: boolean; waiting: boolean; version: number; run: () => void };
+/** Tudo de uma busca montada. `version` é o último aviso ao vivo recebido; `waiting`, pedido ou nova tentativa pendente; `revision` sobe quando a resposta muda. `certo` é a hora dos números (null = ainda não chegou nenhum); `semResposta` é quando saiu o primeiro pedido que falha em seguida (null = o último deu certo). */
+type Search = { url: string; data: unknown; revision: number; failed: boolean; waiting: boolean; version: number; run: () => void; certo: number | null; semResposta: number | null };
 
 // o único store: a tela lê o seu registro e o aviso global sai dos mesmos registros
 const records = new Map<string, Search>();
@@ -24,11 +27,24 @@ const patch = (key: string, next: Partial<Search>) => {
   emit();
 };
 
-/** Aviso único no layout: algum número na tela pode estar velho. */
+/** Hora (em ms) dos números velhos que a tela mostra: a mais antiga entre as buscas paradas há `CALMA_MS` ou mais; null = nenhuma; 0 = paradas sem número nenhum. */
+export function dadosVelhos(buscas: Iterable<Pick<Search, "certo" | "semResposta">>, agora: number): number | null {
+  const paradas = [...buscas].filter((b) => b.semResposta !== null && agora - b.semResposta >= CALMA_MS);
+  if (paradas.length === 0) return null;
+  const certos = paradas.flatMap((b) => (b.certo === null ? [] : [b.certo]));
+  return certos.length === 0 ? 0 : Math.min(...certos);
+}
+
+/** Aviso único no layout: só aparece quando algum número da tela já é velho de verdade (ver `dadosVelhos`). */
 export function Stale() {
   useIdioma();
-  const stale = useSyncExternalStore(subscribe, () => [...records.values()].some((r) => r.failed), () => false);
-  return stale ? createElement("p", { role: "alert", className: "stale" }, t("Dados desatualizados: a busca falhou. Tentando de novo…")) : null;
+  const velho = useSyncExternalStore(subscribe, () => dadosVelhos(records.values(), Date.now()), () => null);
+  if (velho === null) return null;
+  const texto =
+    velho === 0
+      ? t("O painel não está respondendo. Tentando de novo…")
+      : t("Sem resposta do painel desde as {hora}. Os números desta tela são desse horário. Tentando de novo…", { hora: hora.format(velho).slice(0, 5) });
+  return createElement("p", { role: "alert", className: "stale" }, texto);
 }
 
 /** Muda quando alguma busca montada recebe dado diferente do anterior (dado bruto, não o texto exibido). */
@@ -147,13 +163,26 @@ function abre() {
   s.addEventListener("error", () => cai(s));
 }
 
+/** Aba escondida solta a conexão (o navegador dá só seis por site, somando as abas) e não abre outra; à vista, religa na hora e pede tudo de novo. Não mexe em `estado`: a volta não pisca "reconectando…". */
+function aoTrocarDeAba() {
+  if (document.visibilityState !== "hidden") {
+    reconecta();
+    avisaTodos();
+    return;
+  }
+  clearTimeout(pausa);
+  clearTimeout(vigia);
+  fonte?.close();
+  fonte = null;
+}
+
 function liga() {
-  document.addEventListener("visibilitychange", avisaTodos);
-  abre();
+  document.addEventListener("visibilitychange", aoTrocarDeAba);
+  if (document.visibilityState !== "hidden") abre();
 }
 
 function desliga() {
-  document.removeEventListener("visibilitychange", avisaTodos);
+  document.removeEventListener("visibilitychange", aoTrocarDeAba);
   clearTimeout(pausa);
   clearTimeout(vigia);
   fonte?.close();
@@ -228,15 +257,15 @@ export function reconecta() {
   abre();
 }
 
-/** Rótulo "ao vivo · dados de HH:MM:SS" ou "reconectando…", com "Reconectar agora" só quando caiu. Mantém a conexão aberta sozinho. */
-export function LiveStatus() {
+/** Rótulo "ao vivo · dados de HH:MM:SS" ou "reconectando…", com "Reconectar agora" só quando caiu. Mantém a conexão aberta sozinho. `dados` é a hora dos números da tela (quando ela a conhece); sem ele, vale a do último aviso. */
+export function LiveStatus({ dados }: { dados?: number | null } = {}) {
   useIdioma();
   useEffect(() => assina({ run: null, sobe: () => {} }), []);
   const { conectado, ultimoMs } = useSyncExternalStore(ouvePublica, lePublica, lePublica);
   return createElement(
     "div",
     { "data-testid": "aviso-conexao", className: conectado ? "aviso-conexao" : "aviso-conexao desconectado" },
-    createElement("p", { role: "status" }, rotuloAoVivo(conectado, ultimoMs)),
+    createElement("p", { role: "status" }, rotuloAoVivo(conectado, dados === undefined ? ultimoMs : dados)),
     conectado ? null : createElement("button", { type: "button", onClick: reconecta }, t("Reconectar agora")),
   );
 }
@@ -256,7 +285,7 @@ export function useJson<T>(url: string | null, version = 0): T | null {
 }
 
 /** Busca de uma rota local: `falhou` vale enquanto a última tentativa falhou; `tentar` pede de novo agora, sem esperar a nova tentativa automática. */
-export function useBusca<T>(url: string | null, version = 0): { data: T | null; falhou: boolean; tentar: () => void } {
+export function useBusca<T>(url: string | null, version = 0): { data: T | null; falhou: boolean; tentar: () => void; certo: number | null } {
   const key = useId();
   const record = useSyncExternalStore(subscribe, () => records.get(key), () => undefined);
   // avisos ao vivo que atingem esta URL somam à versão; as outras URLs não assinam
@@ -275,6 +304,7 @@ export function useBusca<T>(url: string | null, version = 0): { data: T | null; 
       clearTimeout(retry);
       const served = records.get(key)!.version;
       patch(key, { waiting: true });
+      const saiu = Date.now();
       request = new AbortController();
       const limit = setTimeout(() => request.abort(), TIMEOUT_MS);
       try {
@@ -284,18 +314,20 @@ export function useBusca<T>(url: string | null, version = 0): { data: T | null; 
         if (dropped) return;
         const { data: before, revision } = records.get(key)!;
         const changed = before !== null && JSON.stringify(before) !== JSON.stringify(data);
-        patch(key, { data, revision: changed ? revision + 1 : revision, failed: false, waiting: false });
+        // a hora dos números é a que o servidor diz; sem ela (ou estragada), a da chegada
+        const certo = Date.parse(r.headers.get("x-dados-de") ?? "") || Date.now();
+        patch(key, { data, revision: changed ? revision + 1 : revision, failed: false, waiting: false, certo, semResposta: null });
         // houve aviso no meio do pedido: busca mais uma vez
         if (records.get(key)!.version !== served) run();
       } catch {
         if (dropped) return;
-        patch(key, { failed: true });
+        patch(key, { failed: true, semResposta: records.get(key)!.semResposta ?? saiu });
         retry = setTimeout(run, RETRY_MS);
       } finally {
         clearTimeout(limit);
       }
     };
-    records.set(key, { url, data: null, revision: 0, failed: false, waiting: false, version: efetiva, run });
+    records.set(key, { url, data: null, revision: 0, failed: false, waiting: false, version: efetiva, run, certo: null, semResposta: null });
     run();
     // outra URL descarta tudo de uma vez (resposta, falha e espera)
     return () => {
@@ -317,5 +349,5 @@ export function useBusca<T>(url: string | null, version = 0): { data: T | null; 
 
   // até o efeito trocar o registro, o da URL anterior não é mostrado
   const atual = record?.url === url ? record : undefined;
-  return { data: atual ? (atual.data as T | null) : null, falhou: !!atual?.failed, tentar: () => records.get(key)?.run() };
+  return { data: atual ? (atual.data as T | null) : null, falhou: !!atual?.failed, tentar: () => records.get(key)?.run(), certo: atual?.certo ?? null };
 }

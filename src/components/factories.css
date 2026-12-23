@@ -4,7 +4,9 @@
 .factories h1 { margin: 8px 0 0; }
 
 /* seletor de período: botões de 32 px; 44 px abaixo de 900 px */
-.factory-periodos { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 12px; }
+.factory-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin: 8px 0 12px; }
+.factory-linha .aviso-conexao { margin: 0; }
+.factory-periodos { display: flex; flex-wrap: wrap; gap: 4px; }
 .factory-periodos button, .factory-todas { min-height: 32px; }
 .factories > .ghost { min-height: 32px; }
 
