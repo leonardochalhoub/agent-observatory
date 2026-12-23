@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-ultimas-operacoes-c2@e1c839c9dbe3",
+    "epoch": "T-20261222-ultimas-operacoes-c2@a99b44f247d3",
     "grants": [
       {
         "capability": "fs.read",
@@ -29,7 +29,10 @@
         "granted": true,
         "phase": "implement",
         "scope": [
-          "src/components/UltimasOperacoes.tsx"
+          "src/app/globals.css",
+          "src/components/Finops.tsx",
+          "src/components/UltimasOperacoes.tsx",
+          "src/components/operacoes.css"
         ]
       },
       {
@@ -51,7 +54,10 @@
         "granted": true,
         "phase": "settle",
         "scope": [
-          "src/components/UltimasOperacoes.tsx"
+          "src/app/globals.css",
+          "src/components/Finops.tsx",
+          "src/components/UltimasOperacoes.tsx",
+          "src/components/operacoes.css"
         ]
       },
       {
@@ -293,7 +299,7 @@
     "id": "T-20261222-ultimas-operacoes-c2",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-ultimas-operacoes-c2.md",
-      "sha256": "e1c839c9dbe319fb616d468a536687c7c5532865f9896d3909a9e7a2b7e59f57"
+      "sha256": "a99b44f247d33e43b5f5fab79fd29b9f6e87b4b7b908bf4468b4fabb7ecd328c"
     }
   },
   "topology": {

@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-ultimas-operacoes-c2.md`
 - **Contract:** `cvg/execution/T-20261222-ultimas-operacoes-c2/execution-profile.yaml`
-- **Epoch:** `T-20261222-ultimas-operacoes-c2@e1c839c9dbe3`
+- **Epoch:** `T-20261222-ultimas-operacoes-c2@a99b44f247d3`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -13,7 +13,10 @@ Quem abre o FinOps vê as últimas operações com data, modelo e custo, acha qu
 
 ## You may write ONLY these paths
 
+- `src/app/globals.css`
+- `src/components/Finops.tsx`
 - `src/components/UltimasOperacoes.tsx`
+- `src/components/operacoes.css`
 
 **Never touch:**
 
