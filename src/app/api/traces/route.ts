@@ -1,3 +1,4 @@
+import { lerRecorte, sessoesDe } from "@/server/recorte";
 import { badRequest, now, reply } from "@/server/runtime";
 import { listTraces, SORT_KEYS } from "@/server/traces";
 
@@ -15,7 +16,12 @@ export function GET(request: Request) {
   const sort = escolha(params.get("sort"), SORT_KEYS);
   const dir = escolha(params.get("dir"), ["asc", "desc"] as const);
   const periodo = escolha(params.get("periodo"), PERIODOS);
-  if (sort === null || dir === null || periodo === null) return badRequest();
+  // tarefa só com dígitos é a do Orca (recorte, F26); com texto, o título da folha, como antes
+  const tarefaRaw = params.get("tarefa");
+  const tarefaDoOrca = tarefaRaw !== null && /^\d+$/.test(tarefaRaw) ? tarefaRaw : undefined;
+  const tarefaTexto = (tarefaRaw !== null && tarefaDoOrca === undefined ? tarefaRaw : "").slice(0, 200) || undefined;
+  const recorte = lerRecorte({ run: params.get("run"), tarefa: tarefaDoOrca, factory: params.get("factory") });
+  if (sort === null || dir === null || periodo === null || recorte === null) return badRequest();
   const limitRaw = params.get("limit");
   if (limitRaw !== null && !(/^\d{1,3}$/.test(limitRaw) && Number(limitRaw) >= 1 && Number(limitRaw) <= 200)) return badRequest();
   const offsetRaw = params.get("offset") ?? "0";
@@ -25,7 +31,8 @@ export function GET(request: Request) {
       db,
       {
         papel: params.get("papel") || undefined,
-        tarefa: (params.get("tarefa") ?? "").slice(0, 200) || undefined,
+        tarefa: tarefaTexto,
+        dentro: recorte === undefined ? undefined : sessoesDe(db, recorte),
         projeto: params.get("projeto") || undefined,
         modelo: params.get("modelo") || undefined,
         estado: params.get("estado") || undefined,

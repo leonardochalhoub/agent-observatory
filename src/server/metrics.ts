@@ -280,13 +280,13 @@ export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: numb
 // mesmo texto do motivo padrão de `soltosDe` (derive.ts): o que não tem motivo do registro e nasceu antes dele
 const ANTES_DO_REGISTRO = "lançado por script, antes do registro de nascimento";
 
-export function listRuns(db: Db, f: { project?: string; tarefa?: number; page: Pagina }): PaginaDeExecucoes;
-export function listRuns(db: Db, f?: { project?: string; tarefa?: number }): ListedRun[];
-export function listRuns(db: Db, f: { project?: string; tarefa?: number; page?: Pagina } = {}): ListedRun[] | PaginaDeExecucoes {
-  // filtro Tarefa: só as execuções dela; tarefa desconhecida ou sem execução não passa nenhuma
-  const daTarefa = f.tarefa === undefined ? undefined : new Set(execucoesDaTarefa(db, f.tarefa));
-  const passaTarefa = (id: number) => daTarefa === undefined || daTarefa.has(id);
-  if (f.page?.id !== undefined) return runPorId(db, f.project, f.page.id, f.page, passaTarefa);
+export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?: Set<number>; page: Pagina }): PaginaDeExecucoes;
+export function listRuns(db: Db, f?: { project?: string; tarefa?: number; dentro?: Set<number> }): ListedRun[];
+export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?: Set<number>; page?: Pagina } = {}): ListedRun[] | PaginaDeExecucoes {
+  // recorte: `dentro` são as sessões dele (o filtro Tarefa põe as da tarefa); sessão fora do recorte não passa
+  const dentro = f.dentro ?? (f.tarefa === undefined ? undefined : new Set(execucoesDaTarefa(db, f.tarefa)));
+  const passa = (id: number) => dentro === undefined || dentro.has(id);
+  if (f.page?.id !== undefined) return runPorId(db, f.project, f.page.id, f.page, passa);
   const nome = f.project ? redact(f.project) : undefined;
   const runs = rows(db, "SELECT * FROM run ORDER BY started_at DESC, id");
   const models = new Map<number, Map<string | null, { length: number }>>();
@@ -321,16 +321,18 @@ export function listRuns(db: Db, f: { project?: string; tarefa?: number; page?: 
     // uma leitura da tabela de preços e das chamadas para a lista toda; cada custo soma as chamadas do próprio alcance
     // com filtro, a linha sintética da Fábrica fica de fora (a lista não a mostra)
     const porRun = group(calls(db), (c) => c.runId);
-    return base.filter((b) => passaTarefa(b.row.id) && (nome === undefined || (b.row.kind !== "fabrica_role" && doProjeto(nome, b.row)))).map((b) => completa(b, porRun, big));
+    return base.filter((b) => passa(b.row.id) && (nome === undefined || (b.row.kind !== "fabrica_role" && doProjeto(nome, b.row)))).map((b) => completa(b, porRun, big));
   }
   const { limit, q = "", workers } = f.page;
   const busca = fold(q.trim());
   // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
   const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
+  // com recorte, as execuções dele (B-2); sem, as que a lista abre
+  const execucoes = dentro === undefined ? undefined : execucoesDe(db, dentro);
   // a linha sintética da Fábrica (fabrica_role) não é raiz da lista: o supervisor real é que aparece; por id ela segue abrindo
-  const todas = base.filter((b) => openable(b.row) && b.row.kind !== "fabrica_role" && doProjeto(nome, b.row) && passaTarefa(b.row.id)).sort((a, b) => at(b) - at(a));
+  const todas = base.filter((b) => (execucoes ? execucoes.has(b.row.id) : openable(b.row)) && b.row.kind !== "fabrica_role" && doProjeto(nome, b.row)).sort((a, b) => at(b) - at(a));
   // executores soltos (meta `soltos`: {id da execução: motivo}) saem das linhas e vão para grupos por projeto e dia
-  const soltos: Record<string, string> = JSON.parse((rows(db, "SELECT value FROM meta WHERE key = 'soltos'")[0]?.value as string | undefined) ?? "{}");
+  const soltos = soltosDoBanco(db);
   const abriveis = todas.filter((b) => !(b.row.id in soltos));
   const passam = abriveis.filter(({ row }) => casa(row, workers, busca));
   const escolhidas = passam.slice(0, limit);
@@ -383,8 +385,41 @@ export function alcance(db: Db, id: number): number[] {
   return nodes;
 }
 
+/** Sessões do banco com o que a regra de abrir precisa; uma leitura da tabela `run`. */
+interface SessaoDoBanco { id: number; kind: RunSummary["kind"]; role: string | null; source: Source }
+const sessoesDoBanco = (db: Db): SessaoDoBanco[] => db.raw.prepare("SELECT id, kind, role, source FROM run").all() as unknown as SessaoDoBanco[];
+
+/** Execuções que o registro diz soltas (meta `soltos`: id → motivo). */
+const soltosDoBanco = (db: Db): Record<string, string> => JSON.parse((rows(db, "SELECT value FROM meta WHERE key = 'soltos'")[0]?.value as string | undefined) ?? "{}");
+
+/**
+ * Execuções de um recorte (B-2): as sessões dele que a lista abre e que ninguém do mesmo recorte chamou (spawn). Quem chamou
+ * de fora não conta: o supervisor chamado pela conversa de um bot aparece na tarefa, com os workers e juízes dele.
+ */
+export function execucoesDe(db: Db, sessoes: Set<number>): Set<number> {
+  const chamadas = new Set(
+    (db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind = 'spawn'").all() as { from_id: number; to_id: number }[])
+      .filter((e) => sessoes.has(e.from_id))
+      .map((e) => e.to_id),
+  );
+  return new Set(
+    sessoesDoBanco(db)
+      .filter((r) => sessoes.has(r.id) && r.kind !== "fabrica_role" && openable({ child: chamadas.has(r.id) || r.role === "judge", kind: r.kind, source: r.source, role: r.role }))
+      .map((r) => r.id),
+  );
+}
+
+/** Os números das duas listas de um recorte, pelas mesmas regras delas: execuções sem os soltos; traces sem a linha sintética da Fábrica. */
+export function contaListas(db: Db, sessoes: Set<number>): { execucoes: number; traces: number } {
+  const soltos = soltosDoBanco(db);
+  return {
+    execucoes: [...execucoesDe(db, sessoes)].filter((id) => !(id in soltos)).length,
+    traces: sessoesDoBanco(db).filter((r) => sessoes.has(r.id) && r.kind !== "fabrica_role").length,
+  };
+}
+
 /** `?id=N`: só a execução N, o alcance dela e o que a linha usa; a mesma saída de `listRuns` com página, sem ler a base inteira. */
-function runPorId(db: Db, project: string | undefined, id: number, { q = "", workers }: Pagina, passaTarefa: (id: number) => boolean): PaginaDeExecucoes {
+function runPorId(db: Db, project: string | undefined, id: number, { q = "", workers }: Pagina, passa: (id: number) => boolean): PaginaDeExecucoes {
   const nome = project ? redact(project) : undefined;
   // `all`: as listáveis do filtro, pela mesma regra da lista (`openable` sem fabrica_role; filho = alvo de spawn ou juiz)
   const all = nome === undefined ? (rows(db, `SELECT count(*) AS n FROM run WHERE ${LISTAVEIS}`)[0].n as number) : contaDoProjeto(db, nome);
@@ -407,7 +442,7 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
     judges: nodes.filter((n) => juizes.has(n)).length,
   };
   const parte = despachada(row) ? coordenadora(db, id, fabrica) : undefined;
-  if (!(openable(row) || parte) || !doProjeto(nome, row) || !casa(row, workers, fold(q.trim())) || !passaTarefa(id)) return { runs: [], count: 0, all };
+  if (!(openable(row) || parte) || !doProjeto(nome, row) || !casa(row, workers, fold(q.trim())) || !passa(id)) return { runs: [], count: 0, all };
   const [where, args] = inRuns(nodes);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
   const grandes = new Set<number>(rows(db, BIG_CONTEXT(where), ...args).map((g) => g.run_id));

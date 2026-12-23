@@ -81,6 +81,8 @@ export interface TracePage {
 }
 
 export interface TraceFilter {
+  /** só estas sessões (o recorte: run, tarefa ou factory); sem ele, todas */
+  dentro?: Set<number>;
   /** lista separada por vírgula */
   papel?: string;
   /** título exato da folha */
@@ -331,7 +333,7 @@ function sessaoUma(db: Db, id: number, fab: Fabrica): Sessao {
       db,
       `SELECT COUNT(*) AS n FROM event c
        WHERE c.run_id = ? AND c.type = 'tool_call' AND c.ref IS NOT NULL
-         AND (SELECT r.error FROM event r WHERE r.run_id = c.run_id AND r.type = 'tool_result' AND r.ref = c.ref ORDER BY r.id LIMIT 1) = 1`,
+         AND (SELECT r.error FROM event r WHERE +r.run_id = c.run_id AND r.type = 'tool_result' AND r.ref = c.ref ORDER BY r.id LIMIT 1) = 1`,
       id,
     ),
   };
@@ -342,6 +344,11 @@ const vinculo = (db: Db, id: number, fab: Fabrica): Vinculo => {
   const s = sessaoUma(db, id, fab);
   return { id, name: nomeDe(s), papel: s.papel };
 };
+
+/** Nome de um trace, o mesmo que a lista mostra. */
+export function nomeDoTrace(db: Db, id: number): string {
+  return vinculo(db, id, dadosDaFabrica(db)).name;
+}
 
 /** Maior contexto de uma chamada (entrada mais leitura e escrita de cache); sem entrada em nenhuma, null. Mesma regra de `maxContext` (metrics.ts). */
 function contextoMaximo(chamadas: Call[]): number | null {
@@ -386,12 +393,12 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
   const ferramentas = contagem(db, "SELECT run_id, COUNT(*) AS n FROM event WHERE type = 'tool_call' GROUP BY run_id");
   const marcas = contagem(db, "SELECT run_id, COUNT(*) AS n FROM event WHERE type IN ('gate', 'context') GROUP BY run_id");
   const decisoes = contagem(db, "SELECT run_id, COUNT(*) AS n FROM decision GROUP BY run_id");
-  // erro: o 1º tool_result com o mesmo ref (o mesmo critério de runSpans)
+  // erro: o 1º tool_result com o mesmo ref (o mesmo critério de runSpans). O `+` tira o índice de run_id: a busca usa o de ref (B-8)
   const erros = contagem(
     db,
     `SELECT c.run_id, COUNT(*) AS n FROM event c
      WHERE c.type = 'tool_call' AND c.ref IS NOT NULL
-       AND (SELECT r.error FROM event r WHERE r.run_id = c.run_id AND r.type = 'tool_result' AND r.ref = c.ref ORDER BY r.id LIMIT 1) = 1
+       AND (SELECT r.error FROM event r WHERE +r.run_id = c.run_id AND r.type = 'tool_result' AND r.ref = c.ref ORDER BY r.id LIMIT 1) = 1
      GROUP BY c.run_id`,
   );
 
@@ -413,7 +420,7 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
   };
   const todas = runs
     // papel e período são baratos: o custo por sessão (callDetails) só para quem passa
-    .filter((r) => (!papeisPedidos || papeisPedidos.has(papeis.get(r.id)!)) && (!periodo || inside(ms(r.started_at), periodo)))
+    .filter((r) => (!f.dentro || f.dentro.has(r.id)) && (!papeisPedidos || papeisPedidos.has(papeis.get(r.id)!)) && (!periodo || inside(ms(r.started_at), periodo)))
     .map((r) => {
       const node = resumos.get(r.id)!;
       const sessao: Sessao = {

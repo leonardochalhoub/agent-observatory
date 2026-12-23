@@ -8,14 +8,14 @@ import { papelDaPosicao, type Papel } from "../lib/papel";
 import { periodRange } from "../lib/period";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
-import { metricasPorGrupo, repositorios } from "./metrics";
+import { contaListas, metricasPorGrupo, repositorios } from "./metrics";
 import { tarefasDoOrca, type Tarefa } from "./tarefas";
 
 export const PERIODOS = ["dia", "semana", "mes", "6meses"] as const;
 export type Periodo = (typeof PERIODOS)[number];
 
 export const SEM_FACTORY = "sem-factory";
-const SEM_NOME = "Sem factory";
+export const SEM_NOME = "Sem factory";
 const SEM_RESUMO = "O que não é de nenhuma factory declarada.";
 /** Ordem da lista: quem trabalha agora primeiro. */
 const ORDEM_ESTADO: Record<EstadoFactory, number> = { trabalhando: 0, "esperando-voce": 1, parada: 2, "sem-registro": 3 };
@@ -186,6 +186,8 @@ export interface Factory extends Numeros {
   ultimaAtividade: string | null;
   tarefas: TarefaDaFactory[];
   partes: Parte[];
+  /** quantas linhas as listas da factory mostram (de sempre, não do período): as mesmas contagens que `contaListas` dá */
+  listas: { execucoes: number; traces: number };
 }
 export interface Resposta {
   periodo: { chave: Periodo; rotulo: string };
@@ -258,6 +260,12 @@ const daTarefa = (t: Tarefa, ativos: Set<number>): TarefaDaFactory => ({
   agora: t.execucoes.some((id) => ativos.has(id)),
 });
 
+/** A factory de uma tarefa: a do último supervisor que trabalhou nela (o primeiro de cada despacho com sessão); sem nenhum, "sem factory". */
+export function factoryDaTarefa(t: Tarefa, dona: Map<number, string>): string {
+  const supervisor = t.despachos.flatMap((d) => d.execucoes.slice(0, 1)).at(-1);
+  return supervisor === undefined ? SEM_FACTORY : (dona.get(supervisor) ?? SEM_FACTORY);
+}
+
 /**
  * Factories e "sem factory" do período. Um número por chamada, lida uma vez; execução com chamada conta uma vez, na
  * factory dela. Sem chamada no período, custo e tokens são `null` (não zero).
@@ -286,22 +294,20 @@ export function factories(db: Db, periodo: Periodo, agora: Date, declaracao: Dec
   const agentesAgora = new Map<string, number>();
   const ultima = new Map<string, { ms: number; texto: string }>();
   const comRegistro = new Set<string>();
+  const sessoesDaFactory = new Map<string, Set<number>>();
   for (const r of runs) {
     const f = dona.get(r.id) ?? SEM_FACTORY;
     comRegistro.add(f);
+    sessoesDaFactory.set(f, (sessoesDaFactory.get(f) ?? new Set<number>()).add(r.id));
     if (ativos.has(r.id)) agentesAgora.set(f, (agentesAgora.get(f) ?? 0) + 1);
     const texto = r.ended_at ?? r.started_at;
     const ms = texto === null ? null : instante(texto);
     if (texto !== null && ms !== null && (ultima.get(f)?.ms ?? -Infinity) < ms) ultima.set(f, { ms, texto });
   }
 
-  // a tarefa é da factory do último supervisor que trabalhou nela (o primeiro de cada despacho com sessão)
+  // a tarefa é da factory do último supervisor que trabalhou nela
   const tarefasDaFactory = new Map<string, TarefaDaFactory[]>();
-  for (const t of tarefasDoOrca(db)) {
-    const supervisor = t.despachos.flatMap((d) => d.execucoes.slice(0, 1)).at(-1);
-    const f = supervisor === undefined ? SEM_FACTORY : (dona.get(supervisor) ?? SEM_FACTORY);
-    empilha(tarefasDaFactory, f, daTarefa(t, ativos));
-  }
+  for (const t of tarefasDoOrca(db)) empilha(tarefasDaFactory, factoryDaTarefa(t, dona), daTarefa(t, ativos));
   const ordemTarefas = (a: TarefaDaFactory, b: TarefaDaFactory): number => porAtividade(a.atualizadaEm, b.atualizadaEm) || b.numero - a.numero;
 
   const monta = (base: { id: string; nome: string; resumo: string; repos: string[] }, numeros: Numeros, partes: Parte[]): Factory => {
@@ -315,7 +321,8 @@ export function factories(db: Db, periodo: Periodo, agora: Date, declaracao: Dec
           : comRegistro.has(base.id) || tarefas.length > 0
             ? "parada"
             : "sem-registro";
-    return { ...base, ...numeros, estado, agentesAgora: agentes, ultimaAtividade: ultima.get(base.id)?.texto ?? null, tarefas, partes };
+    const listas = contaListas(db, sessoesDaFactory.get(base.id) ?? new Set<number>());
+    return { ...base, ...numeros, estado, agentesAgora: agentes, ultimaAtividade: ultima.get(base.id)?.texto ?? null, tarefas, partes, listas };
   };
 
   const semNumeros = numerosDe(PARTES.map((p) => chaveDaParte(p.categoria)));
