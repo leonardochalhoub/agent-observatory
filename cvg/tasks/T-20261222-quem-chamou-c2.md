@@ -33,9 +33,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T02:15:18Z
 evidence_refs: []
 
 tests:
@@ -44,6 +44,10 @@ signed_off: true
 signed_off_by: supervisor:Helena
 signed_off_at: 2026-12-23T01:55:50Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:98982f930473af4a77774097cd6e64acecfc50dad8f9fe7e996ccf7dc928b2a3
+accepted_tier: 1
+accepted_attempt_id: e8a8a80b-4102-43f7-a176-471fab1fe35a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:98982f930473af4a77774097cd6e64acecfc50dad8f9fe7e996ccf7dc928b2a3
+acceptance_record_digest: sha256:868d48cbcd175deb7951ae2f30e48d18501f5bec023f119f2fef7395dbf583cf
 ---
 Papel: worker Rosa | especialista-dados-ts; leia a definição dele e atue como tal.
 
