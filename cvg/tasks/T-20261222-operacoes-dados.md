@@ -44,9 +44,10 @@ tests:
   paths:
     - tests/unit/operacoes.spec.ts
     - tests/integration/finops-operacoes.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Dora
+signed_off_at: 2026-12-23T09:20:00Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:fca19bb49bb28f2b2394f9eaa6ffffef16acb8c6afe870bb88fd83a1af1a907a
 ---
 Papel: worker Ravi | especialista-dados-ts; leia a definição dela e atue como tal.
 
