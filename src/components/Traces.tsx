@@ -179,7 +179,7 @@ function Linha({ t }: { t: TraceRow }) {
       </td>
       <td data-testid="trace-atividade">
         <div>{`${int(t.spans)} ${t.spans === 1 ? "span" : "spans"}`}</div>
-        <div>{`${int(t.tools)} ${t.tools === 1 ? "ferramenta" : "ferramentas"}`}</div>
+        <div className="muted">{`${int(t.tools)} ${t.tools === 1 ? "ferramenta" : "ferramentas"}`}</div>
       </td>
     </tr>
   );
