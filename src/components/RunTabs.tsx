@@ -34,8 +34,11 @@ function Cabecalho({ run }: { run: string }) {
       </>
     );
   }
-  const { nodes, total, totalRuns } = arvore.data;
+  const { nodes, total, totalRuns, root } = arvore.data;
   const { tokens, nanoUsd, missing } = total;
+  // raiz sem ninguém abaixo diz o próprio papel; com filhos, a contagem de sempre
+  const raiz = nodes.find((n) => n.id === root);
+  const contagem = raiz && nodes.length === 1 && raiz.papel !== "supervisor" ? `1 ${raiz.papel}` : `1 supervisor · ${plural(known.workers, "worker", "workers")} · ${plural(known.judges, "juiz", "juízes")}`;
   // tempo da árvore somada, não só o da raiz; compara o instante, não o texto
   const somados = nodes.filter((n) => totalRuns.includes(n.id));
   const instantes = (v: (string | null)[]) => v.filter((x): x is string => !!x).sort((a, b) => Date.parse(a) - Date.parse(b));
@@ -49,14 +52,15 @@ function Cabecalho({ run }: { run: string }) {
       <div className="cab-linha">
         {known.parte && (
           <span data-testid="parte-de">
-            Parte de <a href={`/?run=${known.parte.root}`}>{known.parte.label}</a>
+            Chamado por <a href={`/?run=${known.parte.root}`}>{known.parte.label}</a>
+            {known.parte.semSupervisor && ", sem supervisor"}
           </span>
         )}
         <span data-testid="cab-projeto">{known.repo}</span>
         <span data-testid="cab-tempo">
           <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {num("duracao", ms, duration(ms))}
         </span>
-        <span data-testid="cab-contagem">{`1 supervisor · ${plural(known.workers, "worker", "workers")} · ${plural(known.judges, "juiz", "juízes")}`}</span>
+        <span data-testid="cab-contagem">{contagem}</span>
         {/* um nó só: o total já está no nó, não se repete aqui; a nota da estimativa vira dica e texto acessível */}
         {nodes.length > 1 && (
           <>

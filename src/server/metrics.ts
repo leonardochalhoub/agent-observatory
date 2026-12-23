@@ -57,7 +57,7 @@ export interface Judgment {
   judgeTemperature: number | null;
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
-export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; solto?: string; parte?: { id: number; root: number; label: string } };
+export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; solto?: string; parte?: { id: number; root: number; label: string; semSupervisor: boolean } };
 export type Node = RunSummary & { papel: Papel; /** o que a sessão é quando não há especialista (nunca "não declarado") */ semEspecialista: string; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null; /** estado verdadeiro (F18a): o mesmo que a arquitetura da tarefa mostra para o supervisor */ estado: EstadoAgente };
 export interface Edge {
   from: number;
@@ -414,8 +414,11 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
   return { runs: [{ ...completa({ nodes, row }, porRun, grandes), ...(parte && { parte }) }], count: 1, all };
 }
 
-/** Coordenadora de uma execução despachada: 1ª aresta spawn que chega nela; sem spawn (juiz), a 1ª `participated` em qualquer sentido; `root` sobe só os spawns, sem repetir nó. */
-function coordenadora(db: Db, id: number, fabrica: Fabrica): { id: number; root: number; label: string } | undefined {
+/**
+ * Coordenadora de uma execução despachada: 1ª aresta spawn que chega nela; sem spawn (juiz), a 1ª `participated` em qualquer sentido; `root` sobe só os spawns, sem repetir nó.
+ * `semSupervisor`: a execução é worker da Orca, não chamou ninguém, e quem a chamou não tem papel gravado (bot ou conversa comum).
+ */
+function coordenadora(db: Db, id: number, fabrica: Fabrica): { id: number; root: number; label: string; semSupervisor: boolean } | undefined {
   const pai = (n: number) => rows(db, "SELECT from_id FROM edge WHERE kind = 'spawn' AND to_id = ? ORDER BY rowid LIMIT 1", n)[0]?.from_id as number | undefined;
   // o juiz participou do supervisor sem spawn: a aresta vale nos dois sentidos
   const participante = (): number | undefined => {
@@ -435,7 +438,9 @@ function coordenadora(db: Db, id: number, fabrica: Fabrica): { id: number; root:
   // título curto, nunca a 1ª mensagem: bot sem nome/título usa o nome do bot (role); senão o nome ou o título de reserva
   const doDespacho = tituloDoSupervisor(primeiroPedido(db, imediata).get(imediata) ?? null, fabrica);
   const label = doDespacho ?? (r.kind === "bot" && !r.name && !r.title && r.role ? redact(r.role) : nomeDaExecucao(r, null, fabrica).label);
-  return { id: imediata, root, label };
+  const eu = rows(db, "SELECT papel FROM run WHERE id = ?", id)[0];
+  const chamou = rows(db, "SELECT 1 AS ok FROM edge WHERE kind = 'spawn' AND from_id = ? LIMIT 1", id).length > 0;
+  return { id: imediata, root, label, semSupervisor: eu?.papel === "worker" && !chamou && !r.papel };
 }
 
 /** Sem acento nem caixa: a mesma comparação da busca da lista. */
@@ -633,6 +638,8 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
       // supervisor também sem workers: a ingestão grava `run.papel`
       comFilhos: children.has(r.id) || r.papel === "supervisor",
       pai: from ? (from.some((e) => e.from === rootRunId) ? "raiz" : "outro") : null,
+      // a Orca entregou o pedido: a raiz sem filhos é worker, não agente
+      entregue: r.papel === "worker",
     });
   };
   const base = runs.map((r) => {
@@ -643,6 +650,7 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
       supervisor: papel === "supervisor",
       executor: /cvg-wt-/.test(r.cwd ?? ""),
       temPai: parents.has(r.id) || !!r.aberto_por,
+      entregue: r.papel === "worker",
     });
     return { ...summary(r, group(own, (c) => c.model), judged, spawned), papel, semEspecialista, own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
   });
