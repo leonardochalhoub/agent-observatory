@@ -11,10 +11,11 @@ import { Num, type Source } from "./Provenance";
 import { Barras } from "./Barras";
 import { porCusto } from "@/lib/barras";
 import { fatia } from "@/lib/dias";
+import type { Operacao } from "@/lib/operacoes";
+import { ESCOLHAS, type Escolhas, UltimasOperacoes } from "./UltimasOperacoes";
 
 type Result = FinopsPagina;
-/** `name` é o texto da linha quando a API o traz (agente); sem ele, o rótulo sai da chave. */
-type Row = { key: string; name?: string; metric: Metric };
+type Row = { key: string; metric: Metric };
 type Query = { period: PeriodKey; from?: string; to?: string; project?: string };
 /** Uma carga inteira: a resposta de /api/finops, o pedido que a gerou e a hora. Sem `data`, a carga falhou. */
 type Snapshot = { query: Query; data?: Result; at?: string };
@@ -119,7 +120,7 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
 }
 
 /** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. `rola`: a tabela rola dentro do card, como a do dia a dia. */
-function Rows({ head, rows, fields, label, source, remoto, shown, rola }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source; remoto?: { total: number; more: () => Promise<Row[]> }; shown?: number; rola?: boolean }) {
+function Rows({ head, rows, fields, label, source, shown, rola }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source; shown?: number; rola?: boolean }) {
   // a tabela de tokens (sem coluna de US$) conta o vazio em tokens
   const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? "nenhuma execução · 0 tokens" : idleText(m));
   const table = (list: Row[]) => (
@@ -136,7 +137,7 @@ function Rows({ head, rows, fields, label, source, remoto, shown, rola }: { head
         <tbody>
           {list.map((r) => (
             <tr key={r.key}>
-              <th scope="row">{label(r.name ?? r.key)}</th>
+              <th scope="row">{label(r.key)}</th>
               {idle(r.metric) ? (
                 <td colSpan={fields.length}>
                   <Num text={idle(r.metric)!} src={{ ...source(r.key), field: fields[0] }} field={fields[0]} />
@@ -154,7 +155,7 @@ function Rows({ head, rows, fields, label, source, remoto, shown, rola }: { head
       </table>
     </div>
   );
-  return remoto ? <CappedRemoto items={rows} total={remoto.total} more={remoto.more} render={table} shown={shown} /> : <Capped items={rows} render={table} shown={shown} />;
+  return <Capped items={rows} render={table} shown={shown} />;
 }
 
 export function Finops() {
@@ -165,6 +166,8 @@ export function Finops() {
   // os blocos recolhidos guardam o que a pessoa abriu: a carga desmonta a página, o estado fica aqui
   const [maisAberto, setMaisAberto] = useState(false);
   const [avisosAbertos, setAvisosAbertos] = useState(false);
+  // a ordem, a quantidade e os filtros da lista de operações seguem de um período para o outro (B-5)
+  const [escolhas, setEscolhas] = useState<Escolhas>(ESCOLHAS);
   // a 1ª carga e o "Tentar de novo" saem na hora; mudança de filtro espera DEBOUNCE_MS
   const primeira = useRef(true);
   const agora = useRef(false);
@@ -227,9 +230,9 @@ export function Finops() {
     to: day(Date.parse(String(data!.range.to)) - 1), // `range.to` é exclusivo
     ...extra,
   });
-  // o resto de uma tabela longa: o mesmo recorte que a carga resolveu (`src()`), nunca o período relativo
-  const resto = <T,>(more: "agent" | "costState") => {
-    const params = new URLSearchParams(Object.entries({ ...src(), more }).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+  // o resto de uma lista longa: o mesmo recorte que a carga resolveu (`src()`), nunca o período relativo; `mais` soma o que só essa lista pede (a foto)
+  const resto = <T,>(more: "costState" | "operacoes", mais: Source = {}) => {
+    const params = new URLSearchParams(Object.entries({ ...src(), ...mais, more }).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return fetch(`/api/finops?${params}`)
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
@@ -241,11 +244,6 @@ export function Finops() {
   // o ano entra quando as datas do recorte, ou o começo de uma semana dele, caem em anos diferentes
   const years = data ? new Set([src().from, src().to, ...data.buckets.map((b) => b.key)].map((d) => d.slice(0, 4))).size > 1 : false;
   const when = (k: string) => bucketLabel(k, years);
-  const tables: [string, string, Row[], string, (k: string) => string][] = data
-    ? [
-        ["Por agente", "Agente", data.byAgent, "agent", (k) => k],
-      ]
-    : [];
   const q = data?.quality;
   // a carga traz 30 linhas do cost-state e o total; resposta antiga sem o total conta as linhas que vieram
   const costTotal = q ? (q.costState.rowsTotal ?? q.costState.rows.length) : 0;
@@ -365,20 +363,16 @@ export function Finops() {
               <Rows head="Projeto" rows={porCusto(data.byProject)} fields={["usd", "total"]} label={projetoDe} source={(k) => src({ project: k })} shown={data.byProject.length} rola />
             </Barras>
           </div>
-          {tables.map(([title, head, rows, param, label]) => (
-            <section key={param} className="card" data-testid={`finops-tabela-${param}`}>
-              <h2>{title}</h2>
-              <Rows
-                head={head}
-                rows={rows}
-                fields={["usd", "total"]}
-                label={label}
-                source={(k) => src({ [param]: k })}
-                shown={param === "agent" ? 10 : undefined}
-                remoto={param === "agent" ? { total: data.byAgentTotal ?? data.byAgent.length, more: () => resto<Row>("agent") } : undefined}
-              />
-            </section>
-          ))}
+          {/* as últimas operações: a lista vem uma vez por carga (a foto dela); trocar o período desmonta o card e a escolha segue aqui */}
+          <UltimasOperacoes
+            key={data.foto}
+            carrega={() => resto<Operacao>("operacoes", { foto: data.foto })}
+            total={data.total}
+            escolhas={escolhas}
+            muda={setEscolhas}
+            projeto={projetoDe}
+            source={(r) => src({ agent: r.agent, ...(r.model ? { model: r.model } : {}) })}
+          />
           {/* o resto do topo, recolhido: tokens, chamadas, agentes e tempo; os números mudam de lugar, a fonte é a mesma */}
           <details className="card recolhido" data-testid="finops-mais-numeros" open={maisAberto} onToggle={(e) => setMaisAberto(e.currentTarget.open)}>
             <summary>
