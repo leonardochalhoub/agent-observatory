@@ -2,6 +2,12 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
+/** Registro (`factory/runs.jsonl`) de um worktree, achado pela ingestão; `repo` é o repositório que ele representa. */
+export interface Livro {
+  arquivo: string;
+  repo: string;
+}
+
 export interface Config {
   port: number;
   claude_projects: string;
@@ -15,6 +21,8 @@ export interface Config {
   billing_override: Record<string, "api" | "subscription">;
   /** Registro global de nascimento dos executores (JSON Lines); null desliga. */
   nascimentos: string | null;
+  /** Registros dos worktrees: só a ingestão preenche; ausente fora dela. */
+  livros?: Livro[];
 }
 
 const home = (p: string) => (p === "~" || p.startsWith("~/") ? join(homedir(), p.slice(1)) : p);

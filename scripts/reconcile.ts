@@ -1,7 +1,7 @@
 // Compara o banco (como está) com o segundo leitor independente, o cost-state e o state_5 do Codex.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -9,9 +9,11 @@ import { fileURLToPath } from "node:url";
 // compartilhados: a checagem de raiz e quais registros têm horário válido (a janela tem de ser a mesma); a leitura é própria
 import { KNOWN as CLAUDE_TYPES } from "../src/server/adapters/claude-code";
 import { KNOWN as CODEX_TYPES } from "../src/server/adapters/codex";
+import { nomeDoProjeto } from "../src/server/adapters/fabrica";
 import { dirs, filesIn, inside, instant } from "../src/server/adapters/types";
 import { loadConfig } from "../src/server/config";
 import { openDb } from "../src/server/db";
+import { descobreRepos } from "../src/server/ingest";
 import { costStateChecks, listRuns, runTree } from "../src/server/metrics";
 import { redact, redactJson } from "../src/server/redact";
 // compartilhada como a janela: a regra do que executa `codex exec` é uma só
@@ -54,7 +56,11 @@ const node = (id: number) => {
  * worktree e handoff do Orca, participação na tarefa e Fábrica. Chave: "tipo filho"; valor: os pais.
  * `history` = filhos com criação que só o histórico do Orca ainda prova.
  */
-function sourceEdges(history: Set<string>, proven: { id: string; gone: boolean }[]): { edges: Map<string, Set<string>>; orcaRead: boolean } {
+function sourceEdges(
+  history: Set<string>,
+  proven: { id: string; gone: boolean }[],
+  fabricas: { repo: string; arquivo: string }[],
+): { edges: Map<string, Set<string>>; orcaRead: boolean } {
   const lines = (path: string) =>
     readFileSync(path, "utf8")
       .split("\n")
@@ -233,11 +239,9 @@ function sourceEdges(history: Set<string>, proven: { id: string; gone: boolean }
   const sha = (s: string) => createHash("sha1").update(s).digest("hex");
   const home = (db.raw.prepare("SELECT value FROM meta WHERE key = 'factory_home'").get() as any)?.value;
   const claims = new Map<string, string>();
-  for (const repo of config.factory_repos) {
-    const runsFile = join(repo, "factory", "runs.jsonl");
-    if (!inside(runsFile, repo)) continue;
-    const scope = sha(repo) === home ? "" : `${basename(realpathSync(repo))}-${sha(repo).slice(0, 8)}:`;
-    for (const r of lines(runsFile)) {
+  for (const { repo, arquivo } of fabricas) {
+    const scope = sha(repo) === home ? "" : `${nomeDoProjeto(repo)}-${sha(repo).slice(0, 8)}:`;
+    for (const r of lines(arquivo)) {
       if (typeof r?.task_id !== "string" || !r.task_id) continue;
       const attempt = sha(JSON.stringify([r.started_at, r.ts, r.agent_id, r.executor, r.judge, r.wo]));
       const claim = `factory_first:${sha(scope + r.task_id)}`;
@@ -260,7 +264,13 @@ const stored = db.raw
 // o que só o histórico prova não tem fonte para reler
 const history = stored.filter((e) => e.origin_removed);
 const spawns = (list: any[]) => list.filter((e) => e.kind === "spawn").map((e) => names.get(e.to_id)!);
-const { edges: wantEdges, orcaRead } = sourceEdges(new Set(spawns(history)), JSON.parse((db.raw.prepare("SELECT value FROM meta WHERE key = 'orca_proven'").get() as any)?.value ?? "[]"));
+// os mesmos registros que a ingestão lê: os configurados, os achados (Orca, sessões) e os dos worktrees
+const achados = await descobreRepos(db, config);
+const fabricas = [
+  ...[...config.factory_repos, ...achados.repos].map((repo) => ({ repo, arquivo: join(repo, "factory", "runs.jsonl") })).filter((f) => inside(f.arquivo, f.repo)),
+  ...achados.livros.map((l) => ({ repo: l.repo, arquivo: l.arquivo })),
+];
+const { edges: wantEdges, orcaRead } = sourceEdges(new Set(spawns(history)), JSON.parse((db.raw.prepare("SELECT value FROM meta WHERE key = 'orca_proven'").get() as any)?.value ?? "[]"), fabricas);
 const appEdges = new Map<string, Set<string>>();
 for (const e of stored) {
   if (e.origin_removed || (e.origin === "orca" && !orcaRead)) continue;

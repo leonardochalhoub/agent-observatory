@@ -1,13 +1,13 @@
 // Ingestão: cursor por arquivo, só linhas completas, idempotente por chave. As fontes só são abertas para leitura.
 import { execFile } from "node:child_process";
 import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { claudeCode } from "./adapters/claude-code";
 import { codex } from "./adapters/codex";
-import { fabrica } from "./adapters/fabrica";
+import { fabrica, nomeDoProjeto, registroDaPasta } from "./adapters/fabrica";
 import { mergeOrca, readOrca, type OrcaState } from "./adapters/orca";
-import { obj, sha, type Row, type SourceAdapter } from "./adapters/types";
-import type { Config } from "./config";
+import { dirs, obj, sha, type Row, type SourceAdapter } from "./adapters/types";
+import type { Config, Livro } from "./config";
 import type { Db } from "./db";
 import { derive, lerNascimentos } from "./derive";
 import { redact, redactJson, truncate } from "./redact";
@@ -99,10 +99,14 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
     setUsage: sql(`UPDATE usage SET src_path = ?, src_line = ?, read_at = ?, origins = ?, ${FIELDS.map((f) => `${f} = ?`).join(", ")} WHERE id = ?`),
     event: sql(`INSERT OR IGNORE INTO event (run_id, ts, type, name, body, truncated, ref, error, src_path, src_line, read_at, key, mark)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    // a hora que faltava (versão 6) entra na linha que já existe
+    fillEvent: sql("UPDATE event SET ts = ? WHERE key = ? AND ts IS NULL"),
     findEvent: sql("SELECT src_path, src_line FROM event WHERE key = ?"),
     moveEvent: sql("UPDATE event SET src_path = ?, src_line = ?, read_at = CASE WHEN body IS ? THEN read_at ELSE ? END WHERE key = ?"),
     decision: sql(`INSERT OR IGNORE INTO decision (run_id, task_id, who, what, why, evidence_ref, ts, src_path, src_line, read_at, key)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    // versão 6: o veredito sem hora tinha `null` na chave; a linha antiga ganha a chave nova e a hora, sem criar um segundo
+    renameDecision: sql("UPDATE decision SET key = ?1, ts = ?2 WHERE key = ?3 AND ts IS NULL AND NOT EXISTS (SELECT 1 FROM decision WHERE key = ?1)"),
     findDecision: sql("SELECT src_path, src_line FROM decision WHERE key = ?"),
     // reescrito ou movido: o que continua dizendo o mesmo mantém a hora da primeira leitura
     moveDecision: sql("UPDATE decision SET read_at = CASE WHEN who IS ? AND why IS ? THEN read_at ELSE ? END, who = ?, why = ?, src_path = ?, src_line = ? WHERE key = ?"),
@@ -190,6 +194,7 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
         const r = st.event.run(id, row.at ?? null, row.type, opt(row.name), body, Number(truncated), opt(row.ref), Number(row.error ?? false), path, line, readAt, row.key, markOf(row.type, row.name, row.body));
         if (r.changes) changed.add(id);
         else {
+          if (row.at && Number(st.fillEvent.run(row.at, row.key).changes)) changed.add(id);
           const old = st.findEvent.get(row.key);
           if (old && relocate(old.src_path, old.src_line, path)) st.moveEvent.run(path, line, body, readAt, row.key);
         }
@@ -198,7 +203,9 @@ function writer(db: Db, config: Config, source: string, report: IngestReport, ch
       }
       case "decision": {
         const why = row.why?.trim() ? clean(row.why, config.max_body_bytes).body : null;
-        const key = `${path}|${row.what}|${row.at}|${row.taskId}|${row.runExternalId}`;
+        const origem = row.origem ?? path;
+        const key = `${origem}|${row.what}|${row.at}|${row.taskId}|${row.runExternalId}`;
+        if (row.at) st.renameDecision.run(key, row.at, `${origem}|${row.what}|null|${row.taskId}|${row.runExternalId}`);
         const at = row.line || line;
         const r = st.decision.run(run(row.runExternalId), row.taskId, row.who, row.what, why, row.evidenceRef, row.at, path, at, readAt, key);
         if (!r.changes) {
@@ -463,23 +470,71 @@ const pastasDeSessao = (db: Db): string[] =>
     .map((r) => r.cwd)
     .filter((cwd) => !/^cvg-(wt|judge)-/.test(basename(cwd)));
 
+/** Repositório principal de uma pasta, lido do disco (sem git): o clone principal é a própria pasta; um worktree leva ao `.git` comum. Sem isso, null. */
+function principalDe(pasta: string): string | null {
+  try {
+    if (statSync(join(pasta, ".git")).isDirectory()) return pasta;
+    // worktree: o `.git` dele é um arquivo com `gitdir: <principal>/.git/worktrees/<nome>`
+    const gitdir = readFileSync(join(pasta, ".git"), "utf8").match(/^gitdir:\s*(.+)$/m)?.[1]?.trim();
+    const admin = gitdir ? resolve(pasta, gitdir) : "";
+    return admin && basename(dirname(admin)) === "worktrees" && basename(dirname(dirname(admin))) === ".git" ? dirname(dirname(dirname(admin))) : null;
+  } catch {
+    return null; // sem `.git`: pasta comum, como a cópia da prévia
+  }
+}
+
+/** Pastas dos worktrees de um principal, lidas de `.git/worktrees/<nome>/gitdir` (sem git). `cvg-wt-*` e `cvg-judge-*` ficam de fora. */
+function worktreesDe(principal: string): string[] {
+  return dirs(join(principal, ".git", "worktrees")).flatMap((admin) => {
+    try {
+      const pasta = dirname(readFileSync(join(admin, "gitdir"), "utf8").trim());
+      return /^cvg-(wt|judge)-/.test(basename(pasta)) ? [] : [pasta];
+    } catch {
+      return []; // gitdir ilegível: o worktree não tem caminho para ler
+    }
+  });
+}
+
 /**
- * Repositórios com `factory/runs.jsonl` fora de `factory_repos`, comparados por caminho real: os do Orca e o principal
- * de cada pasta de sessão Claude. Ordenados e sem repetição; o que não tem Fábrica ou não existe fica de fora sem erro.
+ * Repositórios e registros a ler além de `factory_repos`. Conhecidos: os configurados, os do Orca e o principal de cada
+ * pasta de sessão Claude. Cada um leva o registro do clone principal e o dos worktrees dele.
+ * O principal que já tem representante em `factory_repos` (ele mesmo, um worktree dele, ou a pasta sem git com o mesmo
+ * nome de projeto) fica com ele: nenhuma folha aparece em dois projetos. Sem representante, o principal com registro
+ * entra como repositório, e os registros dos worktrees levam o principal. O que não existe ou não tem registro fica de fora sem erro.
  */
-export async function descobreRepos(db: Db, config: Config): Promise<string[]> {
+export async function descobreRepos(db: Db, config: Config): Promise<{ repos: string[]; livros: Livro[] }> {
   const configurados = new Set(config.factory_repos.map((p) => real(p) ?? p));
-  const candidatos: string[] = config.orca_bin ? await reposDoOrca(config.orca_bin) : [];
+  const conhecidos: string[] = [...config.factory_repos, ...(config.orca_bin ? await reposDoOrca(config.orca_bin) : [])];
   for (const cwd of pastasDeSessao(db)) {
     const repo = await repoPrincipal(cwd);
-    if (repo) candidatos.push(repo);
+    if (repo) conhecidos.push(repo);
   }
-  const achados = new Set<string>();
-  for (const candidato of candidatos) {
-    const path = real(candidato);
-    if (path && !configurados.has(path) && existsSync(join(path, "factory", "runs.jsonl"))) achados.add(path);
+  const principais = new Set<string>();
+  for (const c of conhecidos) {
+    const path = real(c);
+    if (path) principais.add(real(principalDe(path) ?? path) ?? path);
   }
-  return [...achados].sort();
+  // representante: o primeiro configurado do mesmo principal; a pasta sem git vale pelo nome de projeto
+  const representante = (principal: string): string | undefined =>
+    config.factory_repos.find((c) => {
+      const pasta = real(c);
+      if (!pasta) return false;
+      const dono = principalDe(pasta);
+      return dono ? dono === principal : pasta === principal || nomeDoProjeto(pasta) === nomeDoProjeto(principal);
+    });
+  const repos = new Set<string>();
+  const livros = new Map<string, Livro>();
+  for (const principal of principais) {
+    const rep = representante(principal);
+    for (const pasta of [principal, ...worktreesDe(principal)]) {
+      const arquivo = registroDaPasta(pasta);
+      // o configurado já é lido pelo próprio factory_repos
+      if (!arquivo || configurados.has(real(pasta) ?? pasta)) continue;
+      if (!rep && pasta === principal) repos.add(principal);
+      else livros.set(arquivo, { arquivo, repo: rep ?? principal });
+    }
+  }
+  return { repos: [...repos].sort(), livros: [...livros.values()].sort((a, b) => a.arquivo.localeCompare(b.arquivo)) };
 }
 
 /** `deriveEvery` (ms): linha nova numa sessão Claude Code que já existia espera o intervalo antes do derive. Ausente ou 0: deriva a cada mudança. */
@@ -509,7 +564,10 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   // com os adaptadores padrão, a Fábrica também lê os repositórios descobertos; a descoberta roda depois de as sessões Claude do ciclo entrarem no banco
   let cfg = config;
   for (const adapter of adapters ?? [claudeCode, codex, fabrica]) {
-    if (!adapters && adapter === fabrica) cfg = { ...config, factory_repos: [...config.factory_repos, ...(await descobreRepos(db, config))] };
+    if (!adapters && adapter === fabrica) {
+      const achados = await descobreRepos(db, config);
+      cfg = { ...config, factory_repos: [...config.factory_repos, ...achados.repos], livros: achados.livros };
+    }
     const write = writer(db, cfg, adapter.id, report, changed);
     for await (const path of adapter.files(cfg)) {
       report.files++;
