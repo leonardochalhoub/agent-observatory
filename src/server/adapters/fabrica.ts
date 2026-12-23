@@ -1,10 +1,17 @@
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import type { Config } from "../config";
+import { redact } from "../redact";
 import { count, dirs, filesIn, instant, obj, sha, taskIdIn, text, type ParseCtx, type Row, type SourceAdapter } from "./types";
 
+/** Nome do projeto de um repositório. O painel roda na própria raiz, às vezes numa cópia sem git (a prévia): o nome é o dele, não o da pasta. */
+export const nomeDoProjeto = (repo: string): string => (repo === process.cwd() ? "agent-observatory" : basename(realpathSync(repo)));
+
+/** `factory/runs.jsonl` de uma pasta, se existir e ficar dentro dela (a guarda é a de `filesIn`). */
+export const registroDaPasta = (pasta: string): string | null => filesIn(join(pasta, "factory"), pasta, /^runs\.jsonl$/)[0] ?? null;
+
 function files(config: Config): string[] {
-  return config.factory_repos.flatMap((repo) => {
+  const dosRepos = config.factory_repos.flatMap((repo) => {
     const list = (dir: string, name: RegExp) => filesIn(join(repo, dir), repo, name);
     return [
       ...list("factory", /^runs\.jsonl$/),
@@ -16,18 +23,21 @@ function files(config: Config): string[] {
       ...list("docs/adr", /\.md$/),
     ].sort();
   });
+  // só o registro dos worktrees (achados pela ingestão): o repositório dele é o `repo` do livro
+  return [...dosRepos, ...(config.livros ?? []).map((l) => l.arquivo)];
 }
 
 function parseLine(content: string, ctx: ParseCtx): Row[] {
+  // registro de um worktree: o repositório é o que ele representa, e o caminho do arquivo não diz nada sobre ele
+  const livro = ctx.config.livros?.find((l) => l.arquivo === ctx.path);
   // repositórios aninhados: o arquivo é do mais específico
-  const repo = ctx.config.factory_repos.filter((r) => ctx.path.startsWith(r + sep)).sort((a, b) => b.length - a.length)[0];
+  const repo = livro?.repo ?? ctx.config.factory_repos.filter((r) => ctx.path.startsWith(r + sep)).sort((a, b) => b.length - a.length)[0];
   if (!repo) return [];
-  const ref = relative(repo, ctx.path).split(sep).join("/");
-  // o painel roda na própria raiz, às vezes numa cópia sem git (a prévia): o nome é o dele, não o da pasta
-  const project = repo === process.cwd() ? "agent-observatory" : basename(realpathSync(repo));
+  const ref = livro ? "factory/runs.jsonl" : relative(repo, ctx.path).split(sep).join("/");
+  const project = nomeDoProjeto(repo);
   // um repositório (o primeiro configurado na primeira leitura) usa o id curto; os demais levam o repositório.
   // Gravado no banco: reordenar a configuração depois não funde nós de repositórios diferentes.
-  ctx.db.raw.prepare("INSERT OR IGNORE INTO meta VALUES ('factory_home', ?)").run(sha(ctx.config.factory_repos[0]!));
+  ctx.db.raw.prepare("INSERT OR IGNORE INTO meta VALUES ('factory_home', ?)").run(sha(ctx.config.factory_repos[0] ?? repo));
   const home = (ctx.db.raw.prepare("SELECT value FROM meta WHERE key = 'factory_home'").get() as any).value;
   const scope = sha(repo) === home ? "" : `${project}-${sha(repo).slice(0, 8)}:`;
   const id = (task: string, role: "supervisor" | "executor" | "judge", attempt = "") => `fabrica:${scope}${task}:${role}${attempt}`;
@@ -56,7 +66,14 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
     const r = obj(JSON.parse(content));
     const task = text(r.task_id) ?? text(r.task); // o medidor do folha.py grava `task`
     if (!task) return [{ kind: "ignored", reason: "execução sem task_id" }];
-    const at = instant(r.ts);
+    // a hora do fim: `ts`; sem ele, `ended_at` (o folha.py grava assim desde 15/12)
+    const at = instant(r.ts) ?? instant(r.ended_at);
+    // a linha que outro arquivo (um worktree) já trouxe não é novidade: sai sem tocar em execução nenhuma.
+    // Só fica se ainda falta a hora que esta linha traz (linha da versão 6), e aí é a ingestão do próprio arquivo que a completa.
+    const lida = ctx.db.raw
+      .prepare("SELECT src_path, ts FROM event WHERE key = ?")
+      .get(redact(`fabrica:${scope}${ref}:${sha(content)}:${task}`)) as { src_path: string; ts: string | null } | undefined;
+    if (lida && lida.src_path !== redact(ctx.path) && existsSync(lida.src_path) && (lida.ts !== null || at === null)) return [];
     // cada linha é uma tentativa, identificada pelo conteúdo e não pela posição (sobrevive à rotação do arquivo).
     // A primeira vista da tarefa fica com o id curto, gravado no banco; as outras levam o hash.
     const attempt = sha(JSON.stringify([r.started_at, r.ts, r.agent_id, r.executor, r.judge, r.wo]));
@@ -94,8 +111,10 @@ function parseLine(content: string, ctx: ParseCtx): Row[] {
       out.push({ kind: "edge", from: id(task, "executor", n), to: id(task, "judge", n), edge: "participated", evidence, inferred: false });
     }
     const verify = text(r.verify);
+    // o veredito é do repositório, não do worktree que o trouxe: a mesma linha em dois worktrees é um veredito só
+    const origem = join(repo, "factory", "runs.jsonl");
     if (verify)
-      out.push({ kind: "decision", runExternalId: id(task, judge ? "judge" : "executor", n), who: judge ?? "gate", what: verify, why: text(r.notes) ?? null, evidenceRef: ref, at, taskId: task });
+      out.push({ kind: "decision", runExternalId: id(task, judge ? "judge" : "executor", n), who: judge ?? "gate", what: verify, why: text(r.notes) ?? null, evidenceRef: ref, at, taskId: task, origem });
     const gate = Object.fromEntries(["state", "verify", "passes", "lane", "eval_score", "accepted", "notes"].map((k) => [k, r[k]]));
     out.push(note(task, "gate", "run", JSON.stringify(gate), at, sha(content)));
     // quem lançou os executores (folha registro-liga): sem supervisor ou sem executor, nada liga
