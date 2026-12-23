@@ -26,5 +26,5 @@ export function GET(request: Request) {
     if (more === "agent") return { rows: r.byAgent.slice(A_VISTA) };
     if (more === "costState") return { rows: r.quality.costState.rows.slice(A_VISTA) };
     return paginaFinops(r);
-  });
+  }, request);
 }

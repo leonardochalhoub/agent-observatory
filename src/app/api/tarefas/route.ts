@@ -9,5 +9,5 @@ export function GET(request: Request) {
   return reply((db) => {
     const tarefas = tarefasComTotais(db);
     return { tarefas: alvo?.tipo === "factory" ? tarefasDaFactory(db, tarefas, alvo.id) : tarefas };
-  });
+  }, request);
 }
