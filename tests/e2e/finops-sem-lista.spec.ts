@@ -29,7 +29,7 @@ test("FL-2: escolher um projeto pede só o /api/finops, nunca /api/runs", async 
   await openFinops(page, app);
   const { projects } = (await app.json("/api/finops?period=mes")) as { projects: string[] };
   expect(Array.isArray(projects), "projects em /api/finops").toBe(true);
-  const pedido = page.waitForRequest((r) => /\/api\/finops\?/.test(r.url()) && r.url().includes("project="));
+  const pedido = page.waitForRequest((r) => /\/api\/finops\?(?!.*more=operacoes)/.test(r.url()) && r.url().includes("project="));
   await page.getByTestId("finops-project").selectOption(projects[0]!);
   await pedido;
   // o filtro continua mostrando todos os projetos depois de filtrar

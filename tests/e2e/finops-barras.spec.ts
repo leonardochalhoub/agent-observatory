@@ -9,7 +9,7 @@ const LONGO = "um-repositorio-de-nome-comprido-que-nao-cabe-no-card-de-jeito-nen
 
 /** Troca as quebras por valores fixos que somam US$ 1.000,00; `muda` ajusta o corpo de cada caso. */
 async function com(page: Page, muda: (body: any) => void = () => {}) {
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     const m = (usd: number | null, missing = 0) => ({ ...body.total, calls: 10, agents: 2, missing, nanoUsd: usd === null ? null : usd * 1e9 });
     body.total = m(TOTAL);
@@ -91,17 +91,6 @@ test("BA-5: Ver todos abre a tabela inteira, do maior custo para o menor, e cada
   await expect(todos.locator("tbody td button[data-metric]")).toHaveCount(82);
   // aberta, a tabela rola dentro do card: a página não vira uma lista de 41 linhas
   expect((await todos.boundingBox())!.height, "altura do bloco aberto").toBeLessThanOrEqual(380);
-});
-
-test("BA-6: Por agente abre com 10 linhas, do mais caro ao mais barato, e o recolhido segue a mesma ordem", async ({ page, start }) => {
-  const app = await start();
-  await openFinops(page, app);
-  const { byAgent } = await app.json("/api/finops?period=mes");
-  const custo = byAgent.map((a: any) => a.metric.nanoUsd ?? -1);
-  expect(custo.length).toBeGreaterThan(10);
-  expect(custo).toEqual([...custo].sort((a: number, b: number) => b - a));
-  const card = page.getByTestId("finops-tabela-agent");
-  await expect(card.locator("table").first().locator("tbody th")).toHaveText(byAgent.slice(0, 10).map((a: any) => a.name));
 });
 
 test("BA-7: a 1248 e a 984 modelo e projeto ficam lado a lado, com a mesma altura; a 390, um embaixo do outro; nada sai do card nem rola na horizontal", async ({ browser, start }) => {

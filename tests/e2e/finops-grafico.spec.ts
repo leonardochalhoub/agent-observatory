@@ -44,7 +44,7 @@ test("G-4: a tabela dos dias mostra até 30 linhas e recolhe o resto em <details
   expect(soma).toBe(api.total.nanoUsd);
   // o recorte do fixture tem poucos baldes: repete o primeiro em 35 dias para exercitar o limite de 30 (só a forma, os números não são conferidos aqui)
   const n = 35;
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     const base = Date.UTC(2026, 9, 1);
     body.buckets = Array.from({ length: n }, (_, i) => ({ key: new Date(base + i * 86400000).toISOString().slice(0, 10), metric: body.buckets[0].metric }));

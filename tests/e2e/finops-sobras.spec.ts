@@ -6,7 +6,7 @@ test("FS-1: o filtro Projeto tem no máximo um item por projeto (cópias tempor�
   const app = await start();
   let projetos = 0;
   // F5e: os nomes do filtro vêm de `projects` em /api/finops; o servidor junta as cópias temporárias (FP-1, tests/unit/finops-projetos.spec.ts)
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     body.projects = [...new Set([...(body.projects ?? []), "cópia temporária"])].sort();
     projetos = body.projects.length;

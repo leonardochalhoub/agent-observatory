@@ -11,7 +11,7 @@ const SEM_AVISO = { undatedCalls: 0, unpricedCalls: 0, callsWithoutTokens: 0, ig
 type Formas = Record<string, [dolares: number, chamadas: number, semDado?: number]>;
 /** US$ 1.000,00 no período; `formas` diz quanto (US$), quantas chamadas e quantas delas sem preço vieram de cada cobrança. */
 async function cena(page: Page, formas: Formas, qualidade: object = {}) {
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     const com = (dolares: number, calls: number, missing = 0) => ({ ...body.total, nanoUsd: dolares * 1e9, missing, calls });
     body.total = com(1000, 100);
@@ -123,7 +123,7 @@ test("TO-6: nos três gráficos o 0 do eixo aparece inteiro, as letras têm 12 p
   await abrir(page, app);
   for (const [id, zero] of [["usd", "US$ 0"], ["chamadas", "0"], ["tokens", "0"]] as const) expect((await eixo(id))[0], `${id}: o eixo começa em 0`).toBe(zero);
   // com espaço comum, o gráfico parte o rótulo largo em duas linhas: "US$ 400" em cima de "mi"
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     for (const b of body.buckets) b.metric.nanoUsd = 345_678_901e9;
     await route.fulfill({ json: body }).catch(() => {});
@@ -143,7 +143,7 @@ test("TO-7: na janela do dono, na menor e no celular: uma fileira no topo, bloco
     const tops = await topo(page).evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(tops).size, `${w}: fileiras no topo`).toBe(w === 390 ? 3 : 1);
     // o título começa na borda de dentro do card (16 px e a linha), sem margem própria por cima
-    for (const id of ["finops-tabela-model", "finops-tabela-project", "finops-tabela-agent"])
+    for (const id of ["finops-tabela-model", "finops-tabela-project", "finops-operacoes"])
       expect(await page.getByTestId(id).evaluate((s) => s.querySelector("h2")!.getBoundingClientRect().top - s.getBoundingClientRect().top), `${w}: respiro acima do título de ${id}`).toBeLessThanOrEqual(18);
     for (const bloco of [mais(page), avisos(page)]) {
       expect((await bloco.locator("> summary").boundingBox())!.height, `${w}: alvo`).toBeGreaterThanOrEqual(44);

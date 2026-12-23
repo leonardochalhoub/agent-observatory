@@ -33,7 +33,7 @@ function degraus(v: number[], id: string) {
 
 /** Um balde com o maior valor; os outros ficam como a fixture. */
 async function comMaiores(page: Page, app: App) {
-  await page.route(/\/api\/finops\?/, async (route) => {
+  await page.route(/\/api\/finops\?(?!.*more=operacoes)/, async (route) => {
     const body = await (await route.fetch()).json();
     const b = body.buckets.find((x: any) => x.metric.calls > 0);
     b.metric.nanoUsd = MAIOR_USD * 1e9;
