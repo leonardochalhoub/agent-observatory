@@ -1,7 +1,7 @@
 // Um banco e um vigia por processo. No globalThis porque instrumentation e cada rota são empacotados à parte.
 import { loadConfig } from "./config";
 import { openDb, type Db } from "./db";
-import { criaProntas, type Corpo, type Prontas, type Pronta } from "./prontas";
+import { aquece, BASE, criaProntas, type Corpo, type Prontas, type Pronta } from "./prontas";
 import { Worker } from "node:worker_threads";
 
 type Listener = (runIds: number[]) => void;
@@ -10,6 +10,8 @@ interface Runtime {
   listeners: Set<Listener>;
   /** só no processo do servidor: dentro da linha à parte não há (ver `aquiMesmo`) */
   prontas?: Prontas;
+  /** as da aba Desempenho, com fila e linha próprias */
+  naHora?: Prontas;
 }
 
 const store = globalThis as typeof globalThis & { observatory?: Runtime };
@@ -20,8 +22,10 @@ export function runtime(): Runtime {
     const dbPath = process.env.OBS_DB || "data/obs.db";
     const db = openDb(dbPath);
     const listeners = new Set<Listener>();
-    const prontas = criaProntas(linhaPesada(dbPath), () => listeners.forEach((l) => l([])));
-    store.observatory = { db, listeners, prontas };
+    const avisa = () => listeners.forEach((l) => l([]));
+    const prontas = criaProntas(linhaPesada(dbPath), avisa);
+    const naHora = criaProntas(linhaPesada(dbPath), avisa, Date.now, true);
+    store.observatory = { db, listeners, prontas, naHora };
     let ending = false;
     process.once("exit", () => (ending = true));
     const start = () => {
@@ -29,6 +33,7 @@ export function runtime(): Runtime {
       worker.on("message", (ids: number[]) => {
         // a mudança entra antes do aviso: quem pedir por causa dele já não recebe a resposta velha
         prontas.mudou();
+        naHora.mudou();
         listeners.forEach((l) => l(ids));
       });
       worker.unref();
@@ -44,6 +49,7 @@ export function runtime(): Runtime {
       worker.on("exit", again);
     };
     start();
+    aquece(naHora);
   }
   return store.observatory;
 }
@@ -59,44 +65,45 @@ interface Feita {
   status: number;
   corpo: string;
 }
-const aguardam = new Map<number, { ok: (c: Corpo) => void; falha: (e: unknown) => void }>();
-let linha: Worker | undefined;
-let seq = 0;
-
+/** Cada chamada é uma linha independente: a queda ou a demora de uma não chega à outra. */
 function linhaPesada(dbPath: string): (url: string) => Promise<Corpo> {
+  const aguardam = new Map<number, { ok: (c: Corpo) => void; falha: (e: unknown) => void }>();
+  let linha: Worker | undefined;
+  let seq = 0;
+
+  const criaLinha = (): Worker => {
+    const worker = new Worker(new URL("./respostas-worker.ts", import.meta.url), { workerData: { dbPath } });
+    worker.unref();
+    worker.on("message", ({ id, status, corpo }: Feita) => {
+      const quem = aguardam.get(id);
+      aguardam.delete(id);
+      quem?.ok({ status, corpo });
+    });
+    let caiu = false;
+    // se a linha sai no meio, as contas em curso falham (quem pediu faz a sua ali) e a próxima abre outra linha
+    const cai = () => {
+      if (caiu) return;
+      caiu = true;
+      if (linha === worker) linha = undefined;
+      for (const quem of aguardam.values()) quem.falha(new Error("linha das contas pesadas saiu"));
+      aguardam.clear();
+    };
+    worker.on("error", () => {
+      // sem a mensagem do erro: pode citar caminho ou conteúdo
+      console.error("linha das contas pesadas falhou; a conta segue na linha de sempre");
+      cai();
+    });
+    worker.on("exit", cai);
+    return worker;
+  };
+
   return (url) =>
     new Promise<Corpo>((ok, falha) => {
-      const worker = (linha ??= criaLinha(dbPath));
+      const worker = (linha ??= criaLinha());
       const id = ++seq;
       aguardam.set(id, { ok, falha });
       worker.postMessage({ id, url });
     });
-}
-
-function criaLinha(dbPath: string): Worker {
-  const worker = new Worker(new URL("./respostas-worker.ts", import.meta.url), { workerData: { dbPath } });
-  worker.unref();
-  worker.on("message", ({ id, status, corpo }: Feita) => {
-    const quem = aguardam.get(id);
-    aguardam.delete(id);
-    quem?.ok({ status, corpo });
-  });
-  let caiu = false;
-  // se a linha sai no meio, as contas em curso falham (quem pediu faz a sua ali) e a próxima abre outra linha
-  const cai = () => {
-    if (caiu) return;
-    caiu = true;
-    if (linha === worker) linha = undefined;
-    for (const quem of aguardam.values()) quem.falha(new Error("linha das contas pesadas saiu"));
-    aguardam.clear();
-  };
-  worker.on("error", () => {
-    // sem a mensagem do erro: pode citar caminho ou conteúdo
-    console.error("linha das contas pesadas falhou; a conta segue na linha de sempre");
-    cai();
-  });
-  worker.on("exit", cai);
-  return worker;
 }
 
 export const now = () => new Date(process.env.OBS_NOW || Date.now());
@@ -119,10 +126,13 @@ const pronta = (p: Pronta): Response =>
  * se essa via falhar, a conta é feita aqui mesmo. Sem `pesada`, a conta é feita aqui, como antes.
  */
 export function reply(make: (db: Db) => unknown, pesada?: Request): Response | Promise<Response> {
-  const prontas = pesada ? runtime().prontas : undefined;
-  if (!pesada || !prontas) return responde(make);
+  if (!pesada) return responde(make);
+  const { pathname, search } = new URL(pesada.url);
+  const aba = pathname === "/api/desempenho";
+  const prontas = aba ? runtime().naHora : runtime().prontas;
+  if (!prontas) return responde(make);
   const em = Date.now();
-  return prontas.pede(pesada.url).then(pronta, () => {
+  return prontas.pede(aba ? BASE + pathname + search : pesada.url).then(pronta, () => {
     const r = responde(make);
     r.headers.set("x-dados-de", new Date(em).toISOString());
     return r;
