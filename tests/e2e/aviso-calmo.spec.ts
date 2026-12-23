@@ -1,0 +1,83 @@
+// F34 aviso-calmo: o painel que fica fora do ar por uns segundos não assusta ninguém; passados 20 s, a tela diz de que horário são os números. Relógio da página na mão do teste; dados fictícios.
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { type App, asstRow, expect, test, writeRows } from "./app";
+
+const LISTA = "**/api/runs?*";
+const aviso = (page: Page) => page.locator(".stale");
+const linhas = (page: Page) => page.getByTestId("run-nome");
+/** Uma linha nova na conversa: o servidor avisa, e a tela pede a lista de novo. */
+const dadoNovo = (app: App, id: string) => writeRows(join(app.dir, "claude", "f-sup", "sup-main.jsonl"), [asstRow("sup-main", "2026-12-12T13:21:00.000Z", id, 100_000, "claude-opus-5-5")]);
+
+/** A tela de execuções carregada às 12:15 de Brasília; `fora(true)` derruba a lista. */
+async function abrir(page: Page, app: App) {
+  await page.clock.install({ time: new Date("2026-12-23T15:15:00.000Z") });
+  let caida = false;
+  let pedidos = 0;
+  await page.route(LISTA, (r) => {
+    pedidos++;
+    return caida ? r.abort() : r.continue();
+  });
+  await page.goto(app.url("/execucoes"));
+  await expect(linhas(page).first()).toBeVisible();
+  return { fora: (v: boolean) => void (caida = v), pedidos: () => pedidos };
+}
+
+test("AV-1: o painel fora do ar por 11 s, como ao se atualizar, não mostra aviso, e a tela volta a se atualizar sozinha", async ({ page, start }) => {
+  const app = await start();
+  const lista = await abrir(page, app);
+  lista.fora(true);
+  const antes = lista.pedidos();
+  dadoNovo(app, "msg-calma");
+  await expect.poll(lista.pedidos).toBeGreaterThan(antes);
+  for (let s = 0; s < 11; s += 2) {
+    const n = lista.pedidos();
+    await page.clock.runFor(2_100);
+    await expect.poll(lista.pedidos, "segue pedindo a cada 2 s").toBeGreaterThan(n);
+    await expect(aviso(page), `${s + 2} s fora do ar`).toHaveCount(0);
+  }
+  await expect(linhas(page).first(), "a lista continua à vista").toBeVisible();
+  lista.fora(false);
+  const volta = page.waitForResponse((r) => r.url().includes("/api/runs?") && r.ok());
+  await page.clock.runFor(2_100);
+  await volta;
+  await expect(aviso(page)).toHaveCount(0);
+});
+
+test("AV-2: com 20 s sem resposta, o aviso diz de que horário são os números, e some quando a resposta volta", async ({ page, start }) => {
+  const app = await start();
+  const lista = await abrir(page, app);
+  lista.fora(true);
+  const antes = lista.pedidos();
+  dadoNovo(app, "msg-velha");
+  await expect.poll(lista.pedidos).toBeGreaterThan(antes);
+  await page.clock.fastForward(21_000);
+  await expect(aviso(page)).toHaveText("Sem resposta do painel desde as 12:15. Os números desta tela são desse horário. Tentando de novo…");
+  await expect(linhas(page).first(), "os números de antes continuam à vista").toBeVisible();
+  lista.fora(false);
+  await page.clock.runFor(2_100);
+  await expect(aviso(page)).toHaveCount(0);
+});
+
+test("AV-3: uma resposta que leva 12 s chega à tela, sem ser jogada fora nem pedida de novo", async ({ page, start }) => {
+  const app = await start();
+  await page.clock.install({ time: new Date("2026-12-23T15:15:00.000Z") });
+  await page.route("**/api/stream", () => {}); // sem aviso ao vivo: notícia nova pediria a lista outra vez, com razão
+  let solta = () => {};
+  const presa = new Promise<void>((ok) => (solta = ok));
+  let pedidos = 0;
+  await page.route(LISTA, async (r) => {
+    pedidos++;
+    await presa;
+    await r.continue().catch(() => {});
+  });
+  await page.goto(app.url("/execucoes"));
+  await expect.poll(() => pedidos).toBeGreaterThan(0);
+  const primeira = pedidos;
+  await page.clock.fastForward(12_000);
+  await page.clock.runFor(3_000);
+  solta();
+  await expect(linhas(page).first()).toBeVisible();
+  expect(pedidos, "nenhum pedido repetido").toBe(primeira);
+  await expect(aviso(page)).toHaveCount(0);
+});

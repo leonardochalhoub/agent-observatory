@@ -217,11 +217,16 @@ test("IS-7: os nomes das execuções são os mesmos nos três idiomas, e o aviso
   const contexto = await browser.newContext({ viewport: { width: 1248, height: 790 } });
   await contexto.addCookies([{ name: "obs-idioma", value: "en", url: app.url("/") }]);
   const page = await contexto.newPage();
-  await page.route("**/api/runs?*", (r) => r.abort());
+  await page.clock.install();
+  let pedidos = 0;
+  await page.route("**/api/runs?*", (r) => { pedidos++; return r.abort(); });
   await page.goto(app.url("/execucoes"));
-  await expect(page.getByRole("alert").filter({ hasText: "out of date" })).toHaveText("Data is out of date: the request failed. Trying again…");
+  await expect.poll(() => pedidos).toBeGreaterThan(0);
+  // o aviso só vem depois de 20 s sem resposta (F34, AV-2)
+  await page.clock.fastForward(21_000);
+  await expect(page.locator(".stale")).toHaveText("The panel is not responding. Trying again…");
   await radio(page, "es").click();
-  await expect(page.getByRole("alert").filter({ hasText: "desactualizados" }), "o aviso à vista troca na hora").toHaveText("Datos desactualizados: la consulta ha fallado. Reintentando…");
+  await expect(page.locator(".stale"), "o aviso à vista troca na hora").toHaveText("El panel no responde. Reintentando…");
 });
 
 test("IS-8: valor desconhecido no cookie conta como português", async ({ browser, start }) => {
