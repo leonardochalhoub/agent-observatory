@@ -1,7 +1,7 @@
 import { expect, node, test } from "./app";
 
-const ICON = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" } as Record<string, string>;
-const WORD = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" } as Record<string, string>;
+// o estado de hoje sem o servidor: terminar sem prova nunca é concluído (F18a)
+const LINHA = (n: any) => (n.status === "done" && !n.statusInferred ? "✓ Concluído" : n.status === "running" ? "● Em andamento" : n.status === "idle" ? "○ Ocioso" : n.status === "failed" ? "✕ Com erro" : "– Sem resultado");
 
 test("cada nó tem o status da execução, em atributo e em texto; cada ligação diz de quem, para quem e o tipo", async ({ page, start }) => {
   const app = await start();
@@ -17,11 +17,10 @@ test("cada nó tem o status da execução, em atributo e em texto; cada ligaçã
     await expect(page.getByTestId("node")).toHaveCount(tree.nodes.length);
     for (const n of tree.nodes) {
       await expect(node(page, n.externalId)).toHaveAttribute("data-status", n.status);
-      // F6c: o estado é uma linha só, "✓ concluído*"; "inferido" fica no title (e na legenda)
+      // F18a: o estado é uma linha só, ícone e texto, sem asterisco; o title traz o motivo ou a prova
       const estado = node(page, n.externalId).getByTestId("node-estado");
-      await expect(estado).toHaveText(new RegExp(`^${ICON[n.status]} ${WORD[n.status]}\\*?( \\(inferido\\))?$`));
-      if (n.statusInferred) await expect(estado).toHaveAttribute("title", "inferido");
-      else await expect(estado).not.toHaveAttribute("title", /./);
+      await expect(estado).toHaveText(LINHA(n));
+      await expect(estado).toHaveAttribute("title", /./);
     }
     const ext = (i: number) => tree.nodes.find((n: any) => n.id === i).externalId;
     const judges = new Set(tree.nodes.filter((n: any) => n.role === "judge").map((n: any) => n.id));

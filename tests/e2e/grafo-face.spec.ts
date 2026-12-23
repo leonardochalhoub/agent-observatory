@@ -40,7 +40,7 @@ test("F-1: a face mostra título, papel, modelo · esforço, estado e custo, e m
     await expect(no.getByTestId("node-own-usd")).toContainText("US$");
   }
   await expect(node(page, "w0")).toContainText(/claude-teste · \S/);
-  await expect(node(page, "w0")).toContainText(/conclu|andamento|ocioso|falhou|desconhecido/);
+  await expect(node(page, "w0")).toContainText(/Concluído|Em andamento|Ocioso|Com erro|Sem resultado|Criado|Esperando worker|Sem sinal/);
 });
 
 test("F-2: o que saiu da face do juiz continua no cartão do agente", async ({ page, start }) => {
@@ -56,7 +56,7 @@ test("F-3: 8 juízes viram um grupo acima do supervisor, com contagem, vereditos
   await abrir(page, app, 8, 2);
   const g = grupo(page, /juízes/);
   await expect(g).toHaveCount(1);
-  await expect(g).toContainText("8 juízes · 6 UPHELD · 2 REFUTED");
+  await expect(g).toContainText("8 juízes · 6 aceitos · 2 refutados");
   await expect(g).toContainText("8,00");
   await expect(page.locator('[data-testid="node"][data-external-id^="j"]')).toHaveCount(0);
   const [gb, sb] = [await caixa(g), await caixa(node(page, "tree-main"))];

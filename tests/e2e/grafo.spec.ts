@@ -87,7 +87,8 @@ async function directed(page: Page, list: { from: string; to: string; kind: stri
 const goldEdges = (...froms: string[]) => expected.edges.filter((e: any) => froms.includes(e.from));
 
 const STATUS: Record<string, RegExp> = {
-  done: /conclu[ií]d/i, failed: /falh|erro/i, running: /rodando|em andamento|executando/i, idle: /ocios|inativ|parad/i, unknown: /desconhecid/i,
+  // textos de TEXTO_ESTADO (src/lib/estado.ts); done deduzido (sem registro de fim) aparece como "Sem resultado"
+  done: /Conclu[ií]do|Sem resultado/, failed: /Com erro/, running: /Em andamento/, idle: /Ocioso/, unknown: /Sem sinal|Sem resultado/,
 };
 
 test("E-ARCH F-SOLO 1 nó; F-SUP 3 nós, 2 arestas cheias e 2 tracejadas; 6 iguais viram grupo que abre a lista; status em texto", async ({ page, start }) => {
