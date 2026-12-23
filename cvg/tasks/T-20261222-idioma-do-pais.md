@@ -40,9 +40,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T21:58:08Z
 evidence_refs: []
 
 tests:
@@ -54,6 +54,10 @@ signed_off: true
 signed_off_by: supervisor:Lorena
 signed_off_at: 2026-12-23T21:36:33Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:ed0231f855bced34fa192940f055240a201f13170fbe36fa05e3667d64ebee3a
+accepted_tier: 1
+accepted_attempt_id: 2995f633-a49e-44bc-8210-f660c5c666b8
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:ed0231f855bced34fa192940f055240a201f13170fbe36fa05e3667d64ebee3a
+acceptance_record_digest: sha256:6b215b8c817197980c3df16b06ef923d7f93a0ed5519d851b8590f810c7633bb
 ---
 Papel: worker Ivo | especialista-telas; leia a definição dela e atue como tal.
 
