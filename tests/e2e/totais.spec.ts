@@ -76,5 +76,7 @@ test("E-LABEL todas as telas, cartão e FinOps usam os rótulos de estimativa e 
   await expect(page.locator("main")).toBeVisible();
   await scan("ingestao");
 
-  for (const [where, text] of seen) expect(text, where).not.toMatch(/(?<!\p{L})(custos?|gastos?|mensalidades?)(?!\p{L})/iu);
+  // dizer que falta o custo não é mostrar gasto: só nestas frases a palavra entra (dono, 22/12)
+  const FALTA_O_CUSTO = /custo não calculado|falta o custo de [\d.]+ chamadas?|(com|sem) custo calculado/gi;
+  for (const [where, text] of seen) expect(text.replace(FALTA_O_CUSTO, ""), where).not.toMatch(/(?<!\p{L})(custos?|gastos?|mensalidades?)(?!\p{L})/iu);
 });
