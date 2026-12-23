@@ -184,6 +184,34 @@ export function useLive(run?: string): number {
   return contador;
 }
 
+/** Como `useLive()`, mas no máximo um aviso a cada `ms`: o primeiro sobe na hora; os que chegam antes do fim da janela viram um só, no fim dela (o último nunca se perde). */
+export function useLiveCalmo(ms: number): number {
+  const [contador, setContador] = useState(0);
+  useEffect(() => {
+    let ultimo = -Infinity;
+    let pendente: ReturnType<typeof setTimeout> | undefined;
+    const sobe = () => {
+      pendente = undefined;
+      ultimo = Date.now();
+      setContador((c) => c + 1);
+    };
+    const fim = assina({
+      run: null,
+      sobe: () => {
+        if (pendente !== undefined) return;
+        const espera = ultimo + ms - Date.now();
+        if (espera <= 0) sobe();
+        else pendente = setTimeout(sobe, espera);
+      },
+    });
+    return () => {
+      clearTimeout(pendente);
+      fim();
+    };
+  }, [ms]);
+  return contador;
+}
+
 const ouvePublica = (l: () => void) => {
   ouvintesVivo.add(l);
   return () => void ouvintesVivo.delete(l);
