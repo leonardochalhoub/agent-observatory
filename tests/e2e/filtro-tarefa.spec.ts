@@ -31,7 +31,7 @@ async function cena(page: Page, pedidos: string[] = []) {
 test("FT-1: a lista de Execuções tem o filtro `Tarefa` com `Todas as tarefas` e uma opção por tarefa", async ({ page, start }) => {
   const app = await start();
   await cena(page);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   const sel = page.getByLabel("Tarefa", { exact: true });
   await expect(sel).toBeVisible();
   await expect(sel.locator("option")).toHaveText(["Todas as tarefas", "Tarefa sintética 101", "Tarefa sintética 102", "Tarefa sintética 103"]);
@@ -43,10 +43,10 @@ test("FT-2: escolher uma tarefa pede `tarefa=<n>`, põe `?tarefa=<n>` na URL, mo
   const app = await start();
   const pedidos: string[] = [];
   await cena(page, pedidos);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await page.getByLabel("Tarefa", { exact: true }).selectOption("101");
   await expect(itens(page)).toHaveCount(3);
-  await expect(page).toHaveURL(/\/\?tarefa=101$/);
+  await expect(page).toHaveURL(/\/execucoes\?tarefa=101$/);
   expect(pedidos.some((p) => p.includes("tarefa=101"))).toBe(true);
   await expect(page.getByTestId("filtro-tarefa-pilula")).toContainText("Tarefa sintética 101");
   await expect(page.getByRole("button", { name: "Limpar filtro de tarefa" })).toBeVisible();
@@ -56,7 +56,7 @@ test("FT-2: escolher uma tarefa pede `tarefa=<n>`, põe `?tarefa=<n>` na URL, mo
 test("FT-3: abrir `/?tarefa=102` direto já vem filtrado, com a opção marcada", async ({ page, start }) => {
   const app = await start();
   await cena(page);
-  await page.goto(app.url("/?tarefa=102"));
+  await page.goto(app.url("/execucoes?tarefa=102"));
   await expect(itens(page)).toHaveCount(1);
   await expect(page.getByLabel("Tarefa", { exact: true })).toHaveValue("102");
   await expect(page.getByTestId("filtro-tarefa-pilula")).toContainText("Tarefa sintética 102");
@@ -65,18 +65,18 @@ test("FT-3: abrir `/?tarefa=102` direto já vem filtrado, com a opção marcada"
 test("FT-4: `Limpar filtro de tarefa` tira o `?tarefa=` e volta todas as execuções", async ({ page, start }) => {
   const app = await start();
   await cena(page);
-  await page.goto(app.url("/?tarefa=101"));
+  await page.goto(app.url("/execucoes?tarefa=101"));
   await expect(itens(page)).toHaveCount(3);
   await page.getByRole("button", { name: "Limpar filtro de tarefa" }).click();
   await expect(itens(page)).toHaveCount(8);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/execucoes$/);
   await expect(page.getByTestId("filtro-tarefa-pilula")).toHaveCount(0);
 });
 
 test("FT-5: tarefa sem execução diz `Nenhuma execução para esta tarefa.` e oferece limpar", async ({ page, start }) => {
   const app = await start();
   await cena(page);
-  await page.goto(app.url("/?tarefa=103"));
+  await page.goto(app.url("/execucoes?tarefa=103"));
   await expect(page.getByText("Nenhuma execução para esta tarefa.")).toBeVisible();
   await expect(itens(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Limpar filtro de tarefa" })).toBeVisible();

@@ -25,13 +25,13 @@ async function abrir(page: Page, start: any, tarefas: unknown[], caminho = "/tar
 const cartoes = (page: Page) => page.getByTestId("tarefa-cartao");
 const agora = Date.now();
 
-test("LT-1: a aba Tarefas vem antes de Execuções, tem rota própria e `/` segue abrindo Execuções", async ({ page, start }) => {
+test("LT-1: a aba Tarefas vem antes de Execuções, tem rota própria, e Execuções abre em /execucoes", async ({ page, start }) => {
   await abrir(page, start, [tarefa(101, agora - HORA)]);
   await expect(page.locator("header.top nav a")).toHaveText(["Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Tarefas");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tarefas");
   await page.locator("header.top nav a", { hasText: "Execuções" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/execucoes$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Execuções");
 });
 

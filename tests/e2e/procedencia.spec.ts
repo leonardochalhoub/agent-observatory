@@ -523,7 +523,7 @@ for (const run of ["solo-main", "codex-main"] as const) {
     const all = () => page.locator("[data-metric]");
 
     const list = async () => {
-      await page.goto(app.url("/"));
+      await page.goto(app.url("/execucoes"));
       await expect(page.getByTestId("run-item").first()).toBeVisible();
     };
     await walk(page, gold, "lista", list, all, 0, solo(true));

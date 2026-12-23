@@ -50,6 +50,6 @@ test("a lista diz 1 execução no singular", async ({ page, start }) => {
     const one = data.runs.find((r: any) => r.kind === "main" && !r.child);
     await route.fulfill({ json: respostaDeLista(route.request().url(), data, [one]) });
   });
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-count")).toHaveText("1 execução");
 });

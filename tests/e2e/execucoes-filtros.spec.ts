@@ -5,7 +5,7 @@ for (const largura of [390, 1440]) {
   test(`R-1: rótulo "Buscar" numa linha só a ${largura} px, sem rolagem horizontal`, async ({ page, start }) => {
     await page.setViewportSize({ width: largura, height: 900 });
     const app = await start();
-    await page.goto(app.url("/"));
+    await page.goto(app.url("/execucoes"));
     const label = page.getByTestId("run-filtros").locator("label").first();
     await expect(label.locator('input[type="search"]')).toBeVisible();
     const linhas = await label.evaluate((el) => {

@@ -45,9 +45,9 @@ test("E-LABEL todas as telas, cartão e FinOps usam os rótulos de estimativa e 
     expect(text, where).toContain("não é cobrança");
   };
 
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-item").first()).toBeVisible();
-  await scan("/");
+  await scan("/execucoes");
   await openRun(page, app, "sup-main");
   estimate(await scan("arquitetura"), "arquitetura");
   const card = await openCard(page, node(page, "sup-main"));

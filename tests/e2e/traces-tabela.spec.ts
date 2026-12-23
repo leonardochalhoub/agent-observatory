@@ -40,7 +40,7 @@ test("TT-1: a aba Traces vem depois de Execuções, tem rota própria e `/` segu
   await expect(page.locator("header.top nav a")).toHaveText(["Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Traces");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Traces");
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Execuções");
 });
 
@@ -146,6 +146,6 @@ test("TT-9: /?run=<id> e /tarefas continuam abrindo o que abriam", async ({ page
   const app = await start();
   await page.goto(app.url("/tarefas"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tarefas");
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Execuções");
 });

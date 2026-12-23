@@ -62,7 +62,7 @@ beforeAll(async () => {
   await server.ready(expected.totals.calls + 1);
   served = await server.everything();
   const codexRuns = [...(await server.runs()).values()].filter((r) => r.project === "f-codex");
-  for (const path of ["/", "/finops", "/ingestao", ...codexRuns.map((r) => `/?run=${r.id}`)]) {
+  for (const path of ["/", "/execucoes", "/finops", "/ingestao", ...codexRuns.map((r) => `/?run=${r.id}`)]) {
     const r = await server.get(path);
     if (r.status !== 200 || !String(r.headers["content-type"]).includes("text/html")) throw new Error(`${path}: ${r.status}`);
     html += r.body;

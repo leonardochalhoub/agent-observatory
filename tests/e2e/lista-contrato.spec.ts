@@ -4,7 +4,7 @@ import { expect, REPO, test } from "./app";
 
 test("a lista segue o contrato: run-list envolve os run-item e cada um leva o data-run-id do que abre", async ({ page, start }) => {
   const app = await start();
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   const items = page.getByTestId("run-list").getByTestId("run-item");
   await expect(items.first()).toBeAttached();
   await expect(page.getByTestId("run-list")).toHaveCount(1);

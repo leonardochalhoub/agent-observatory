@@ -27,7 +27,7 @@ test("T1 e T2: tokens do Caixa Forte no tema claro e no escuro (sistema)", async
   const app = await start();
   for (const [scheme, want] of [["light", LIGHT], ["dark", DARK]] as const) {
     const page = await (await browser.newContext({ colorScheme: scheme })).newPage();
-    await page.goto(app.url("/"));
+    await page.goto(app.url("/execucoes"));
     expect(await tokens(page), scheme).toEqual(want);
   }
 });
@@ -36,7 +36,7 @@ test("T3: o atributo data-theme vence o tema do sistema nos dois sentidos", asyn
   const app = await start();
   for (const [scheme, theme, want] of [["light", "dark", DARK], ["dark", "light", LIGHT]] as const) {
     const page = await (await browser.newContext({ colorScheme: scheme })).newPage();
-    await page.goto(app.url("/"));
+    await page.goto(app.url("/execucoes"));
     await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
     expect(await tokens(page), `${scheme}+${theme}`).toEqual(want);
   }
@@ -46,7 +46,7 @@ test("T4: o fundo da página é o canvas e a fonte é Geist (sans e mono carrega
   const app = await start();
   for (const [scheme, bg] of [["light", "rgb(220, 220, 224)"], ["dark", "rgb(9, 9, 11)"]] as const) {
     const page = await (await browser.newContext({ colorScheme: scheme })).newPage();
-    await page.goto(app.url("/"));
+    await page.goto(app.url("/execucoes"));
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), scheme).toBe(bg);
     expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/geist/i);
     const mono = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-geist-mono").trim());
@@ -60,7 +60,7 @@ test("T4: o fundo da página é o canvas e a fonte é Geist (sans e mono carrega
 test("T5: números em tabular-nums e nenhuma animação nem transição", async ({ browser, start }) => {
   const app = await start();
   const page = await (await browser.newContext()).newPage();
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-item").first()).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.body).fontVariantNumeric)).toContain("tabular-nums");
   const moving = await page.evaluate(() =>
@@ -74,7 +74,7 @@ test("T5: números em tabular-nums e nenhuma animação nem transição", async 
 test("T6: os nomes antigos continuam valendo (alias dos tokens), sem quebrar o tema", async ({ browser, start }) => {
   const app = await start();
   const page = await (await browser.newContext({ colorScheme: "dark" })).newPage();
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   const old = await read(["--bg", "--panel", "--fg", "--muted", "--border", "--accent", "--bad", "--good"])(page);
   for (const [k, v] of Object.entries(old)) expect(v, k).not.toBe("");
   expect(old["--muted"]).toBe(DARK["--color-muted"]);

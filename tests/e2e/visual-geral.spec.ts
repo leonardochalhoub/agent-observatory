@@ -6,7 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Browser, Page } from "@playwright/test";
 import { expect, REPO, test } from "./app";
 
-const TELAS = (id: number) => [["Tarefas", "/tarefas"], ["Execuções", "/"], ["execução", `/?run=${id}`], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
+const TELAS = (id: number) => [["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["execução", `/?run=${id}`], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
 const COMBOS = [[1440, "light"], [1440, "dark"], [390, "light"], [390, "dark"]] as const;
 
 async function cada(browser: Browser, app: any, fn: (page: Page, rotulo: string, tela: string, w: number) => Promise<void>) {
