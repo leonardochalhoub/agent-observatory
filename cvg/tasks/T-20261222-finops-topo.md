@@ -45,9 +45,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T09:30:55Z
 evidence_refs: []
 
 tests:
@@ -58,6 +58,10 @@ signed_off: true
 signed_off_by: supervisor:Dora
 signed_off_at: 2026-12-23T09:08:20Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:22aacbdd4d6cd2bf15e5498d8e78513f1d4ed9a66e1f0d907f3e23d34af6cc23
+accepted_tier: 1
+accepted_attempt_id: 0cae92c5-50bd-4622-a598-9352a5682cea
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:22aacbdd4d6cd2bf15e5498d8e78513f1d4ed9a66e1f0d907f3e23d34af6cc23
+acceptance_record_digest: sha256:22250433c402100eedcf838806032c1e59bdeada888166b89ee25b4a5ef46cc4
 ---
 Papel: worker Bento | especialista-telas; leia a definição dela e atue como tal.
 
