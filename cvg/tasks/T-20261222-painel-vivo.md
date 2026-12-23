@@ -35,9 +35,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T18:39:20Z
 evidence_refs: []
 
 tests:
@@ -50,6 +50,10 @@ signed_off: true
 signed_off_by: supervisor:Sílvia
 signed_off_at: 2026-12-23T17:25:04Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:fe1a6d825ce5876f017569b40c5a4a22df4394607a1af1cc6fdce359dfe94962
+accepted_tier: 1
+accepted_attempt_id: 3c8526f0-a42c-40d9-9cda-28588a82ebf8
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:fe1a6d825ce5876f017569b40c5a4a22df4394607a1af1cc6fdce359dfe94962
+acceptance_record_digest: sha256:48cee96b1af444d8ac93b564d54f2d63aa6368f5ddc47010942967aa001622b6
 ---
 Papel: worker Nico | especialista-telas.
 
