@@ -99,7 +99,7 @@ test("C7: foco por teclado com anel de 2 px na cor strong e offset de 2 px, nas 
   const app = await start();
   for (const scheme of ["light", "dark"] as const) {
     const page = await abrir(browser, app, scheme, 1440);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Modo escuro"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
       expect(await page.evaluate(() => document.activeElement?.textContent || document.activeElement?.getAttribute("aria-label")), `${scheme} ${nome}`).toBe(nome);
       const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });

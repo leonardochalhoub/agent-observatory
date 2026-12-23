@@ -53,10 +53,10 @@ test("V2: axe color-contrast com 0 violações na casca, nas quatro telas, dois 
 
 test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 contra a barra", async ({ browser, start }) => {
   const app = await start();
-  await cada(browser, app, async (page, r) => {
+  await cada(browser, app, async (page, r, _tela, w) => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const barra = await page.evaluate(() => getComputedStyle(document.querySelector("header.top")!).backgroundColor);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Modo escuro"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", w < 1200 ? "PT" : "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
       const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return { nome: document.activeElement!.textContent || document.activeElement!.getAttribute("aria-label"), w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });
       // no recorte de uma factory, tarefa ou execução a aba leva junto quantos itens a lista tem ("Execuções 25")
