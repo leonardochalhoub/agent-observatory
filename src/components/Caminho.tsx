@@ -143,3 +143,37 @@ export function Caminho() {
     </nav>
   );
 }
+
+// ---------- o recorte da lista: a pílula e o × ----------
+
+/** Cada recorte: o nome do tipo (no × e no aviso), o texto antes da resposta do caminho (só o número) e depois (o nome dele). */
+const RECORTE: Record<string, { quem: string; antes: (valor: string) => string; depois: (nome: string) => string }> = {
+  tarefa: { quem: "tarefa", antes: (n) => `Tarefa ${n}`, depois: (nome) => `Tarefa «${nome}»` },
+  factory: { quem: "factory", antes: (id) => `Factory ${id}`, depois: (nome) => nome },
+  run: { quem: "execução", antes: (id) => `Execução ${id}`, depois: (nome) => `Execução ${nome}` },
+};
+
+/**
+ * A pílula do recorte, na barra de filtros de uma lista (Tarefas, Execuções, Traces). Antes da resposta do caminho diz o número; depois, o nome.
+ * O × volta um nível: o passo de cima que tem link. Sem ele (ou se o caminho falhou), leva à lista inteira.
+ * Enquanto o caminho não responde, o × é só texto: ainda não se sabe para onde voltar. Sem recorte, ou fora de uma lista, não aparece.
+ */
+export function RecorteDaLista() {
+  const { alvo, lista, caminho, falhou } = useCaminho();
+  const rota = usePathname();
+  const [tipo = "", valor = ""] = alvo?.split("=") ?? [];
+  const f = RECORTE[tipo];
+  if (alvo === null || lista === null || !f) return null;
+  const passos = caminho?.passos ?? [];
+  const texto = `Recorte: ${passos.length > 0 ? f.depois(passos.at(-1)!.nome) : f.antes(valor)}`;
+  const acima = passos.slice(0, -1).filter((p) => p.href !== null).at(-1);
+  const subiu = acima?.href ? alvoDoEndereco(acima.href, new URLSearchParams()).alvo : null;
+  const href = subiu ? `${rota}?${subiu}` : rota;
+  const pronto = caminho !== null || falhou;
+  return (
+    <span className="filtro-tarefa-pilula" data-testid="recorte">
+      <span className="recorte-nome" title={texto}>{texto}</span>
+      {pronto ? <a href={href} aria-label={`Tirar o recorte de ${f.quem}`}>×</a> : <span aria-hidden="true">×</span>}
+    </span>
+  );
+}
