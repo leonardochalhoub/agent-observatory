@@ -111,7 +111,7 @@ test("FT-5: o período começa no mês; trocar pede o novo, fica na URL e vai ju
   const app = await start();
   const { page, pedidos } = await abre(browser, app);
   await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
-  expect(pedidos).toEqual(["mes"]);
+  await expect.poll(() => pedidos).toEqual(["mes"]);
   await page.getByTestId("periodo-semana").click();
   await expect(page).toHaveURL(app.url("/factories?periodo=semana"));
   await expect.poll(() => pedidos).toEqual(["mes", "semana"]);
@@ -210,6 +210,7 @@ test("FT-9: na janela do dono e nas outras larguras, colunas certas, cartões da
   }
   // quem trabalha e quem espera têm a borda da cor do estado; as outras, não
   const { page } = await abre(browser, app);
+  await expect(cartoes(page)).toHaveCount(4);
   expect(await cartoes(page).evaluateAll((cs) => cs.map((c) => getComputedStyle(c).borderLeftWidth))).toEqual(["4px", "4px", "1px", "1px"]);
 });
 

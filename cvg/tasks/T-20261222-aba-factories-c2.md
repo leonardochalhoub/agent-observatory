@@ -1,12 +1,12 @@
 ---
-id: T-20261222-aba-factories
+id: T-20261222-aba-factories-c2
 title: "A aba Factories"
 titulo: "Aba Factories"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,16 +16,12 @@ touches_paths:
   - src/components/ThemeButton.tsx
   - src/components/data.ts
   - src/app/globals.css
-  - tests/e2e/casca.spec.ts
-  - tests/e2e/menu-390.spec.ts
 creates_paths:
   - src/lib/factories.ts
   - src/components/Factories.tsx
   - src/components/factories.css
   - src/app/factories/page.tsx
   - src/app/factories/[id]/page.tsx
-  - tests/unit/factories-tela.spec.ts
-  - tests/e2e/factories.spec.ts
 source_note: "F18a aba-factories"
 created: 2026-12-23T02:54:06Z
 tags: []
@@ -45,15 +41,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/factories-tela.spec.ts
-    - tests/e2e/factories.spec.ts
-    - tests/e2e/casca.spec.ts
-    - tests/e2e/menu-390.spec.ts
-signed_off: true
-signed_off_by: supervisor:Joana
-signed_off_at: 2026-12-23T02:55:03Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:a6f53fc4ba77da599881f1cd79122df6485a1a00198927df224c19bec7a9209a
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Elisa | especialista-telas; leia a definição dela e atue como tal.
 
@@ -120,6 +111,12 @@ Nenhuma letra menor que 12 px, nenhuma cor fixa em `.tsx` ou `.ts`, nenhuma anim
 ## Context
 Os testes já estão no repositório: `tests/unit/factories-tela.spec.ts` (FL-1 a FL-3), `tests/e2e/factories.spec.ts` (FT-1 a FT-10, com a resposta da API imitada) e, com a aba nova na lista, `casca`, `menu-390`, `traces-tabela`, `lista-de-tarefas` e `visual-geral`. Nesta base `/api/factories` ainda não existe: outra folha, ao mesmo tempo, cria `src/server/factories.ts` e a rota. Não crie nada em `src/server` nem em `src/app/api`.
 
+## Ciclo anterior
+
+- causa: dois testes liam a tela antes de a lista chegar (FT-5 e FT-9)
+- correcao: os dois esperam o pedido e os cartões
+- skill: factory-licoes: teste não lê na hora o que chega depois
+
 ## Goal
 Quem abre a aba vê, em um olhar, quais factories trabalham agora, quais esperam por ele e quanto cada uma custou, e chega à tarefa com um clique.
 
@@ -167,7 +164,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 140
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
