@@ -46,9 +46,10 @@ tests:
     - tests/unit/aviso-calmo.spec.ts
     - tests/e2e/aba-escondida.spec.ts
     - tests/e2e/aviso-calmo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Sílvia
+signed_off_at: 2026-12-23T17:25:04Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:fe1a6d825ce5876f017569b40c5a4a22df4394607a1af1cc6fdce359dfe94962
 ---
 Papel: worker Nico | especialista-telas.
 
