@@ -15,8 +15,10 @@ for (const [largura, piso] of [[390, 44], [1440, 24]] as const) {
     const app = await start();
     await page.goto(app.url("/tarefas"));
     await expect(page.getByTestId("tarefa-cartao").first()).toBeVisible();
+    // o link do título cobre o cartão inteiro (LT-2 clica no canto): o alvo dele é o cartão
     const pequenos = await page.evaluate((min) => [...document.querySelectorAll('[data-testid="tarefa-filtros"] :is(select, input, button, a[href]), [data-testid="tarefa-cartao"] a[href]')]
-      .filter((e) => (e as HTMLElement).checkVisibility()).map((e) => ({ id: e.outerHTML.slice(0, 50), h: Math.round(e.getBoundingClientRect().height), w: Math.round(e.getBoundingClientRect().width) })).filter((x) => x.h < min || x.w < min), piso);
+      .filter((e) => (e as HTMLElement).checkVisibility()).map((e) => ({ id: e.outerHTML.slice(0, 50), r: (e.matches('[data-testid="tarefa-link"]') ? e.closest('[data-testid="tarefa-cartao"]')! : e).getBoundingClientRect() }))
+      .map(({ id, r }) => ({ id, h: Math.round(r.height), w: Math.round(r.width) })).filter((x) => x.h < min || x.w < min), piso);
     expect(pequenos).toEqual([]);
     await context.close();
   });

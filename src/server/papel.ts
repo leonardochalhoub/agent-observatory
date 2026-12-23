@@ -1,6 +1,7 @@
 // Especialista de cada execução, gravado no banco a cada derivação (a tabela está em src/lib/papel.ts).
 // O papel não é gravado: runTree o calcula pela posição a cada leitura.
 import { candidatos, resolve, tipoDoPedido, type Declarado, type Entrada, type Fonte, type Tipo } from "../lib/papel";
+import type { PedidoDaOrca } from "./derive";
 import type { Db } from "./db";
 
 /** A chamada Agent/Task do pai que criou o subagente (casada pelo tool_use_id). */
@@ -48,8 +49,11 @@ interface Registro extends Folha {
   tipo?: Tipo;
 }
 
-/** Grava especialista,catálogo e a fonte de cada valor (fontes = NULL quando nenhum tem valor). `registrados`: fonte 5, por id da execução. */
-export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map(), supervisoresNascidos: Set<number> = new Set()): void {
+/**
+ * Grava especialista,catálogo e a fonte de cada valor (fontes = NULL quando nenhum tem valor) e o papel gravado: `supervisor`,
+ * `worker` (a Orca entregou o pedido) ou NULL. `registrados`: fonte 5, por id da execução. `pedidos`: fonte 6 e o papel entregue.
+ */
+export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map(), supervisoresNascidos: Set<number> = new Set(), pedidos: Map<number, PedidoDaOrca> = new Map()): void {
   const runs = db.raw.prepare("SELECT id, external_id, source, kind, role, name, task_id, tool_use_id, declarado, agente_aberto, src_path, src_line, read_at FROM run ORDER BY id").all() as any[];
   const porId = new Map<number, any>(runs.map((r) => [r.id, r]));
   // registro do medidor por folha: a última linha declarada de cada id (a ordem é a de ingestão)
@@ -135,6 +139,7 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
       registro: registro ? { papel: registro.papel, declarado: registro.declarado, tipo: registro.tipo } : null,
       registrado: registrados.get(r.id) ?? null,
       agentSetting: r.kind === "main" ? r.agente_aberto ?? null : null,
+      pedido: pedidos.get(r.id)?.especialista ?? null,
     };
     const c = resolve(candidatos(entrada));
     // a fonte (1) está na chamada do pai; a (3) de um registro ligado, na linha do registro; as demais, na própria execução
@@ -147,6 +152,7 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
     const item = (fonte: Fonte | null) => (fonte === null ? null : { fonte, ...local(fonte) });
     const fontes = c.especialistaFonte === null ? null : JSON.stringify({ especialista: item(c.especialistaFonte) });
     save.run(c.especialista, c.catalogo, fontes, r.id);
-    papelSave.run(ehSupervisor(r) ? "supervisor" : null, r.id);
+    const pedido = pedidos.get(r.id);
+    papelSave.run(ehSupervisor(r) || pedido?.papel === "supervisor" ? "supervisor" : pedido ? "worker" : null, r.id);
   }
 }

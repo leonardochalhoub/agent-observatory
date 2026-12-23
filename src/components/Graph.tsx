@@ -6,7 +6,7 @@ import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, reenqu
 import { esforcoTexto } from "@/lib/esforco";
 import { especialistaRotulo, rotuloPapel, tiposDoGrupo } from "@/lib/papel";
 import { comHora, tituloDoNo } from "@/lib/titulo";
-import { estadoDaCaixa, tentativas, vereditoTexto } from "@/lib/caixa";
+import { estadoDaCaixa, giram, tentativas, vereditoTexto } from "@/lib/caixa";
 import { ICONE_ESTADO } from "@/lib/estado";
 import type { ListedRun, runTree } from "@/server/metrics";
 import { withSubtree } from "./AgentCard";
@@ -18,6 +18,7 @@ import { firstLine, usd } from "./format";
 import { Num } from "./Provenance";
 import { abre } from "./openable";
 import { Spans } from "./Spans";
+import { usePausa } from "./giro";
 
 const NONE = "não registrado";
 // o nome de cada tipo é o aria-label da aresta e o texto da legenda; o traço é o mesmo na aresta e na legenda
@@ -129,6 +130,8 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const estados = new Map(nodes.map((n) => [n.id, estadoDaCaixa(n)] as const));
   const tentativa = tentativas(tree.nodes, tree.edges);
   const denso = nodes.filter((n) => !n.grupo && estados.get(n.id)!.codigo === "concluido").length >= 20;
+  // as caixas em andamento desenhadas (sem grupo): quem pode girar, e se o botão de pausa está ativo
+  const andando = nodes.filter((n) => !n.grupo && estados.get(n.id)!.codigo === "andamento");
   // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
   const titulos = comHora(tree.nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.role === "judge" }), inicio: n.own.startedAt })));
   const fullName = (n: No) => titulos.get(n.id)!;
@@ -178,9 +181,17 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const face = (n: (typeof nodes)[number]) => {
     if (!n.grupo)
       return (
-        <div data-testid="node" className="grafo-no" data-external-id={n.externalId} data-status={n.status} data-estado={estados.get(n.id)!.codigo} title={fullName(n)}>
-          {card(n)}
-        </div>
+        <>
+          {/* F18a: só a caixa em andamento tem anel; ele é do contorno, sem clique, e gira só se o JS marcar data-gira */}
+          {estados.get(n.id)!.codigo === "andamento" && (
+            <span className="anel" data-testid="anel" aria-hidden="true">
+              <span />
+            </span>
+          )}
+          <div data-testid="node" className="grafo-no" data-external-id={n.externalId} data-status={n.status} data-estado={estados.get(n.id)!.codigo} title={fullName(n)}>
+            {card(n)}
+          </div>
+        </>
       );
     const { titulo, custo } = resumo(n.grupo);
     // o custo é texto simples (sem Num): o clique no nó nunca cai num número
@@ -254,7 +265,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   };
   for (const e of todos.edges) if (e.kind === "spawn" && e.from === tree.root) visitar(e.to, 1);
   for (const n of todos.nodes) visitar(n.id, 1);
-  return { conteineres: visiveis.contêineres, nodes, flowNodes, flowEdges, legenda, denso, arvore: { supervisor, juizes, trabalhadores } };
+  return { conteineres: visiveis.contêineres, nodes, flowNodes, flowEdges, legenda, denso, andando, arvore: { supervisor, juizes, trabalhadores } };
 }
 
 const VISIVEIS = 30;
@@ -388,6 +399,42 @@ export function Graph({ run, abrir, agente = null, passos = true }: { run: strin
     const frame = requestAnimationFrame(medir);
     return () => cancelAnimationFrame(frame);
   }, [graph, aberto]);
+  // F18a giro: pausa escolhida no navegador, comum a todos os grafos da página
+  const [pausado, alternaPausa] = usePausa();
+  // marca data-gira nos anéis das caixas em andamento à vista (até MAX_GIRO). Só muda o atributo de quem mudou, e a limpeza não o tira:
+  // tirar recomeçaria a volta de quem continua na atualização ao vivo. Espera um quadro, porque o React Flow desenha a árvore nova depois do efeito
+  useEffect(() => {
+    if (!graph || !tree || !box.current) return;
+    const caixa = box.current;
+    let observa: IntersectionObserver | undefined;
+    const frame = requestAnimationFrame(() => {
+      const porId = new Map<number, HTMLElement>();
+      caixa.querySelectorAll<HTMLElement>(".anel").forEach((el) => porId.set(Number(el.closest<HTMLElement>(".react-flow__node")!.dataset.id), el));
+      const avista = new Set<number>();
+      const o = new IntersectionObserver(
+        (entradas) => {
+          for (const e of entradas) {
+            const id = Number((e.target as HTMLElement).closest<HTMLElement>(".react-flow__node")!.dataset.id);
+            if (e.isIntersecting) avista.add(id);
+            else avista.delete(id);
+          }
+          const gira = giram(graph.andando, tree.root, avista);
+          for (const [id, el] of porId) {
+            if (gira.has(id) === el.hasAttribute("data-gira")) continue;
+            if (gira.has(id)) el.setAttribute("data-gira", "");
+            else el.removeAttribute("data-gira");
+          }
+        },
+        { root: caixa.querySelector(".grafo-area") },
+      );
+      observa = o;
+      porId.forEach((el) => o.observe(el));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      observa?.disconnect();
+    };
+  }, [graph, tree]);
   // estreita: a caixa cresce até caber o grafo inteiro no zoom fixo, pela propriedade CSS --grafo-h (nunca style.height);
   // a moldura (barra e legenda) é o que a caixa tem além da área do grafo. Fechado, a barra some e a moldura muda: abrir remede
   useLayoutEffect(() => {
@@ -450,7 +497,7 @@ export function Graph({ run, abrir, agente = null, passos = true }: { run: strin
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
-  const { nodes, flowNodes, flowEdges, legenda, denso, arvore: grupos, conteineres } = graph;
+  const { nodes, flowNodes, flowEdges, legenda, denso, andando, arvore: grupos, conteineres } = graph;
   // balão só para agente (id positivo) que existe na árvore e está desenhado; o de grupo não tem
   const sobreNo = sobre && Number(sobre) > 0 ? tree.nodes.find((n) => String(n.id) === sobre) : undefined;
   const sobreDe = sobreNo ? box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${sobre}"]`) : null;
@@ -475,6 +522,7 @@ export function Graph({ run, abrir, agente = null, passos = true }: { run: strin
         className="graph"
         data-testid="graph"
         data-denso={denso ? "true" : undefined}
+        data-pausado={pausado ? "true" : undefined}
         style={height === null ? undefined : { height }}
         onFocus={(e) => setSobre((e.target as HTMLElement).closest<HTMLElement>(".react-flow__node")?.dataset.id ?? null)}
         onBlur={() => setSobre(null)}
@@ -491,6 +539,9 @@ export function Graph({ run, abrir, agente = null, passos = true }: { run: strin
           <div data-testid="graph-controls">
             <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
             <button type="button" aria-label="Afastar" onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
+            <button type="button" onClick={alternaPausa} disabled={andando.length === 0} title={andando.length === 0 ? "Nada em movimento" : undefined}>
+              {pausado ? "Retomar movimento" : "Pausar movimento"}
+            </button>{" "}
             <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
             <button type="button" onClick={open}>Ir ao supervisor</button>
           </div>

@@ -1,0 +1,52 @@
+/* aba Tarefas (F26 tarefas-lista): cartões de 64 px; o cartão inteiro abre a tarefa, e "N execuções" (por cima) abre as execuções dela */
+
+/* filtros: uma linha de 44 px, contador à direita; abaixo de 900 px os seletores têm 44 px */
+.card.tarefa-filtros { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; min-height: 44px; padding: 6px 16px; }
+.tarefa-campo { display: inline-flex; align-items: center; gap: 8px; }
+.tarefa-campo label { display: inline-flex; align-items: center; min-height: 24px; }
+.tarefa-campo select { min-height: 28px; }
+.tarefa-count { margin-left: auto; }
+@media (max-width: 899px) { .tarefa-campo select { min-height: 44px; } }
+/* abaixo de 600 px: duas colunas iguais; os rótulos ficam só para o leitor de tela e o contador ocupa as duas */
+@media (max-width: 599px) {
+  .card.tarefa-filtros { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; padding: 6px 12px; }
+  .tarefa-campo { display: block; min-width: 0; }
+  .tarefa-campo select { width: 100%; min-height: 44px; }
+  .tarefa-campo label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tarefa-count { grid-column: 1 / -1; }
+}
+
+.tarefa-cartoes { list-style: none; margin: 0; padding: 0; min-width: 0; }
+.tarefa-cartao { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-width: 0; min-height: 64px; margin-top: 8px; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.tarefa-cartao:hover { border-color: var(--color-muted); }
+/* o link do título cobre o cartão inteiro (o ::after); o foco aparece em volta do cartão */
+.tarefa-link { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--color-body); text-decoration: none; border-radius: var(--radius-md); }
+.tarefa-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-md); }
+.tarefa-link:focus-visible { outline: none; }
+.tarefa-link:focus-visible::after { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+.tarefa-link:hover .tarefa-titulo { text-decoration: underline; text-underline-offset: 3px; }
+.tarefa-titulo { font-size: 14px; line-height: 19px; font-weight: 600; overflow-wrap: anywhere; }
+.tarefa-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; line-height: 20px; }
+/* a pílula: a borda e o texto vêm do tom do estado (data-cor); o símbolo é decorativo */
+.tarefa-estado { display: inline-flex; align-items: center; min-height: 20px; padding: 0 8px; border: 1px solid; border-radius: 999px; white-space: nowrap; }
+.tarefa-estado[data-cor="criado"] { border-color: var(--criado); color: var(--criado-t); }
+.tarefa-estado[data-cor="andamento"] { border-color: var(--run-t); color: var(--run-t); }
+.tarefa-estado[data-cor="esperando"] { border-color: var(--espera); color: var(--espera-t); }
+.tarefa-estado[data-cor="concluido"] { border-color: var(--ok); color: var(--ok-t); }
+.tarefa-estado[data-cor="sem-resultado"] { border-color: var(--semres); color: var(--semres-t); }
+.tarefa-estado[data-cor="sem-sinal"] { border-color: var(--semsin); color: var(--semsin-t); }
+/* números à direita, por cima do link do cartão; só o link deles recebe clique */
+.tarefa-numeros { position: relative; z-index: 1; pointer-events: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tarefa-numeros > * { display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px; border-radius: 999px; background: var(--color-canvas); color: var(--color-body); }
+.tarefa-numeros a { pointer-events: auto; text-decoration: none; }
+.tarefa-numeros a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 599px) {
+  .tarefa-cartao { grid-template-columns: minmax(0, 1fr); }
+  .tarefa-numeros { justify-content: flex-start; }
+  .tarefa-numeros > * { min-height: 44px; }
+}
+
+/* quantas mostrar: centralizados, 12 px acima; 44 px de largura e 32 px de altura (44 px abaixo de 900 px) */
+.tarefa-quantas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.tarefa-quantas button { min-width: 44px; min-height: 32px; }
+@media (max-width: 899px) { .tarefa-quantas button { min-height: 44px; } }

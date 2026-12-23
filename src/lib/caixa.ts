@@ -85,3 +85,22 @@ export function tentativas(nodes: NoCaixa[], edges: { from: number; to: number; 
   }
   return out;
 }
+
+/** No máximo quantos anéis giram ao mesmo tempo (F18a). */
+export const MAX_GIRO = 6;
+
+/**
+ * Quem gira entre as caixas em andamento à vista: a raiz primeiro, depois as que começaram por último; sem início vai para o fim;
+ * empate, o maior id primeiro. Devolve os ids (no máximo MAX_GIRO).
+ */
+export function giram(nos: { id: number; own: { startedAt: string | null } }[], raiz: number, avista: ReadonlySet<number>): Set<number> {
+  const visiveis = nos.filter((n) => avista.has(n.id));
+  const comeco = (a: (typeof visiveis)[number], b: (typeof visiveis)[number]) => {
+    const [ia, ib] = [a.own.startedAt, b.own.startedAt];
+    if (ia === null || ib === null) return ia === null && ib === null ? b.id - a.id : ia === null ? 1 : -1;
+    return Date.parse(ib) - Date.parse(ia) || b.id - a.id;
+  };
+  const primeira = visiveis.find((n) => n.id === raiz);
+  const ordem = [...(primeira ? [primeira] : []), ...visiveis.filter((n) => n !== primeira).sort(comeco)];
+  return new Set(ordem.slice(0, MAX_GIRO).map((n) => n.id));
+}
