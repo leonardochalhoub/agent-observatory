@@ -15,7 +15,7 @@ const tabela = () => {
 
 export async function abrirEm(browser: Browser, url: string, idioma: Idioma, mais: BrowserContextOptions = {}): Promise<Page> {
   const contexto = await browser.newContext({ colorScheme: "dark", viewport: { width: 1248, height: 790 }, ...mais });
-  await contexto.addCookies([{ name: "obs-idioma", value: idioma, url: new URL("/", url).href }]);
+  await contexto.addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: new URL("/", url).href }]);
   const page = await contexto.newPage();
   await page.goto(url);
   await expect(page.locator("html")).toHaveAttribute("lang", LANG[idioma]);

@@ -15,7 +15,8 @@ export const IDIOMAS: Record<Idioma, { lang: string; sigla: string; nome: string
   es: { lang: "es-ES", sigla: "ES-ES", nome: "Español (España)" },
   en: { lang: "en-US", sigla: "EN-US", nome: "English (United States)" },
 };
-export const COOKIE_IDIOMA = "obs-idioma";
+// nome novo para esquecer, uma vez, o cookie antigo: ele podia guardar uma troca feita sem querer pelas setas do teclado
+export const COOKIE_IDIOMA = "obs-idioma-escolhido";
 
 // o idioma de agora fica aqui porque `t` também é chamado fora de componentes
 let atual: Idioma = "pt";
@@ -27,9 +28,9 @@ export function define(idioma: Idioma): void {
 export function localAtual(): string {
   return IDIOMAS[atual].lang;
 }
-/** Só espanhol e inglês valem; qualquer outro valor (ou nenhum) é português. */
-export function lerIdioma(valor: string | undefined): Idioma {
-  return valor === "es" || valor === "en" ? valor : "pt";
+/** A escolha guardada vence; qualquer outro valor (ou nenhum) fica no `padrao`. */
+export function lerIdioma(valor: string | undefined, padrao: Idioma = "pt"): Idioma {
+  return valor === "pt" || valor === "es" || valor === "en" ? valor : padrao;
 }
 
 const LUGAR = /\{(\w+)\}/g;

@@ -26,7 +26,7 @@ test("C1 e C9: barra de 48 px em subtle, com borda inferior, marca à esquerda, 
     const s = await css(page, "header.top", ["background-color", "border-bottom-width", "border-bottom-style"]);
     expect(s["background-color"]).toBe(TEMAS[scheme].subtle);
     expect(s["border-bottom-width"]).toBe("1px");
-    const marca = (await page.getByText("Agent Observatory", { exact: true }).first().boundingBox())!;
+    const marca = (await page.locator("header.top").getByRole("link", { name: "Agent Observatory", exact: true }).boundingBox())!;
     expect(marca.x).toBeLessThan(48);
     const abas = page.locator("header.top nav a");
     expect(await abas.allTextContents()).toEqual(ABAS.map(([n]) => n));

@@ -13,20 +13,26 @@ const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/fa
 /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
 const RECORTADAS: Record<string, "tarefas" | "execucoes" | "traces"> = { "/tarefas": "tarefas", "/execucoes": "execucoes", "/traces": "traces" };
 
-/** Abas da casca: cada uma cobre a própria rota e as filhas (`/traces/<id>`). Dashboard é só a raiz sem `?run=`; a raiz com `?run=…` é a execução, que marca Execuções. A da rota atual leva aria-current="page". Com caminho, as três recortadas mostram o número e levam ao recorte; a que não é a atual ganha um ponto. */
+/** A aba que cobre a página: cada uma cobre a própria rota e as filhas (`/traces/<id>`), menos Execuções, só a própria. Dashboard é só a raiz sem `?run=`; a raiz com `?run=…` é a execução, de Execuções. Fora das abas, `null`. */
+export function abaDe(rota: string, comRun: boolean): Chave | null {
+  if (rota === "/") return comRun ? "Execuções" : "Dashboard";
+  const aba = ABAS.find(([, href]) => href !== "/" && (rota === href || (href !== "/execucoes" && rota.startsWith(`${href}/`))));
+  return aba ? aba[0] : null;
+}
+
+/** Abas da casca. A da rota atual (`abaDe`) leva aria-current="page". Com caminho, as três recortadas mostram o número e levam ao recorte; a que não é a atual ganha um ponto. */
 export function Abas() {
   useIdioma();
   const atual = usePathname();
   const comRun = useSearchParams().has("run");
   const { caminho } = useCaminho();
-  const ativa = (href: string) =>
-    href === "/" ? atual === "/" && !comRun : href === "/execucoes" ? atual === "/execucoes" || (atual === "/" && comRun) : atual === href || atual.startsWith(`${href}/`);
+  const daPagina = abaDe(atual, comRun);
   return (
     <nav aria-label={t("Principal")}>
       {ABAS.map(([nome, href]) => {
         const chave = RECORTADAS[href];
         const aba = chave !== undefined && caminho?.abas ? caminho.abas[chave] : undefined;
-        const agora = ativa(href);
+        const agora = nome === daPagina;
         if (aba === undefined)
           return (
             <a key={href} href={href} aria-current={agora ? "page" : undefined}>
