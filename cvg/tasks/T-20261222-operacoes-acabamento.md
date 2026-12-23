@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T14:18:41Z
 evidence_refs: []
 
 tests:
@@ -42,6 +42,10 @@ signed_off: true
 signed_off_by: supervisor:Dora
 signed_off_at: 2026-12-23T13:57:50Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:27a473a8a6f367939b57a2ba3514f150281d679639715706aa094f11185093f6
+accepted_tier: 1
+accepted_attempt_id: db8804b8-6e10-4d70-b27c-1d8d51268ada
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:27a473a8a6f367939b57a2ba3514f150281d679639715706aa094f11185093f6
+acceptance_record_digest: sha256:6a48c671387310ca7486d808bc8c00ef8215d614e0cacbb59f64ffb24cb64472
 ---
 Papel: worker Zeca | especialista-telas; leia a definição dela e atue como tal.
 
