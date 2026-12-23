@@ -1,9 +1,10 @@
 "use client";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { IoMessage, Span, SpanIo } from "@/server/spans";
 import type { TraceDetalhe as Dados, Vinculo } from "@/server/traces";
 import { dateTime, duration, int, usd } from "./format";
+import { useCaminho } from "./Caminho";
 import { especialista, PapelSelo, projeto, tarefa } from "./Traces";
 
 // valor sem dado diz "não registrado" (nunca vazio); os formatadores de format.ts dizem "sem dado"
@@ -614,6 +615,14 @@ function Cascata({ id, topo }: { id: string; topo: ReactNode }) {
   };
   const atual = res?.chave === chave ? res : null;
   const spans = atual?.spans ?? null;
+  // o span de `?span=` vai ao caminho, com o nome dele; sem ele, ou sem os spans carregados, o caminho termina no trace
+  const spanNaUrl = useSearchParams().get("span");
+  const { mostraSpan } = useCaminho();
+  useEffect(() => {
+    const s = spanNaUrl === null ? undefined : spans?.find((x) => x.id === spanNaUrl);
+    mostraSpan(s ? { trace: id, nome: s.name } : null);
+    return () => mostraSpan(null);
+  }, [id, spanNaUrl, spans, mostraSpan]);
   // a ordem em que Anterior/Próximo andam: só as linhas que estão na tela
   let navegaveis: Span[] = [];
   let corpo: ReactNode;
