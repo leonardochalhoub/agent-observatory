@@ -74,14 +74,16 @@ test("SD-4: o aviso do cost-state não tem ponto colado à palavra seguinte", as
   expect(texto.match(/\.\p{L}/gu) ?? []).toEqual([]);
 });
 
-test("SD-5: a 1440 os cinco cartões de KPI do FinOps ficam na mesma fileira", async ({ browser, start }) => {
+test("SD-5: a 1440 os cartões do topo do FinOps ficam numa fileira só, e os quatro de Mais números noutra", async ({ browser, start }) => {
   const app = await start();
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await openFinops(page, app);
   await expect(page.getByTestId("finops-kpis")).toBeVisible();
-  const tops = await page.evaluate(() => [...document.querySelectorAll('[data-testid="finops-kpis"] > [data-testid^="kpi-"]')].map((e) => (e as HTMLElement).offsetTop));
-  expect(tops.length).toBe(5);
-  expect(new Set(tops).size, `offsetTop: ${tops}`).toBe(1);
+  for (const [fileira, minimo] of [["finops-kpis", 2], ["finops-mais-numeros", 4]] as const) {
+    const tops = await page.getByTestId(fileira).locator(".kpi").evaluateAll((l) => l.map((e) => (e as HTMLElement).offsetTop));
+    expect(tops.length, fileira).toBeGreaterThanOrEqual(minimo);
+    expect(new Set(tops).size, `${fileira} offsetTop: ${tops}`).toBe(1);
+  }
   await context.close();
 });

@@ -26,7 +26,7 @@ for (const largura of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width: largura, height: 900 } });
     const page = await context.newPage();
     await openFinops(page, app);
-    const ids = ["kpi-custo", "kpi-tokens", "kpi-chamadas", "kpi-agentes"];
+    const ids = ["kpi-tokens", "kpi-chamadas", "kpi-agentes", "kpi-parede"];
     const m = await page.evaluate((ids) => ids.map((id) => {
       const card = document.querySelector(`[data-testid="${id}"]`)!;
       const c = card.getBoundingClientRect();
