@@ -83,11 +83,11 @@ test("AT-3: cada grupo mostra o grafo da execução do supervisor, sem a tabela 
   await expect(page.getByTestId("cab-titulo")).toBeVisible();
 });
 
-test("AT-4: a faixa leva às execuções da tarefa, e cada grupo leva à execução do seu supervisor", async ({ page, start }) => {
+test("AT-4: cada grupo leva à execução do seu supervisor; a faixa de números não repete a aba Execuções nem a volta", async ({ page, start }) => {
   const { app } = await abrir(page, start);
-  const lista = page.getByTestId("tarefa-execucoes");
-  await expect(lista).toHaveText("2 execuções");
-  expect(await lista.getAttribute("href")).toBe("/?tarefa=101");
+  await expect(page.getByTestId("tarefa-faixa")).toBeVisible();
+  await expect(page.getByTestId("tarefa-faixa").getByRole("link")).toHaveCount(0);
+  await expect(page.locator("main").getByRole("link", { name: /^← / })).toHaveCount(0);
   const links = page.getByTestId("despacho-execucao");
   await expect(links).toHaveCount(2);
   expect(await links.nth(0).getAttribute("href")).toBe(`/?run=${app.runId("tree-main")}`);

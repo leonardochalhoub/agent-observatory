@@ -101,7 +101,7 @@ test("TT-5: 'Mostrar mais 5' pede o próximo bloco, soma as linhas e o contador 
   await expect(page.getByRole("button", { name: /Mostrar mais/ })).toHaveCount(0);
 });
 
-test("TT-6: a linha toda leva a /traces/<id> (clique e Enter) e a página simples mostra o nome, o papel e os links", async ({ page, start }) => {
+test("TT-6: a linha toda leva a /traces/<id> (clique e Enter) e a página do trace mostra o nome", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces"));
@@ -109,8 +109,6 @@ test("TT-6: a linha toda leva a /traces/<id> (clique e Enter) e a página simple
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/traces\/9001$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Agente sintético 1");
-  await expect(page.getByRole("link", { name: "← Traces" })).toHaveAttribute("href", "/traces");
-  await expect(page.getByRole("link", { name: "Voltar à arquitetura" })).toHaveAttribute("href", "/?run=9001");
   await page.goto(app.url("/traces"));
   await linhas(page).nth(2).click();
   await expect(page).toHaveURL(/\/traces\/9002$/);

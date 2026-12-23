@@ -119,7 +119,6 @@ export function RunTabs({ run }: { run: string }) {
       </aside>
       <div className="zona-centro">
         <div className="card run-cabecalho" data-testid="run-cabecalho">
-          <a className="ghost" href="/execucoes">← Execuções</a>
           <Cabecalho run={run} />
           <div role="tablist" aria-label="Detalhe da execução" className="tabs" onKeyDown={key}>
             {TABS.map((t, i) => (
