@@ -8,7 +8,7 @@ export const COMBOS = [[1440, "light"], [1440, "dark"], [390, "light"], [390, "d
 export async function abreTela(page: Page, app: App, tela: (typeof TELAS)[number]) {
   const id = app.runId("sup-main");
   if (tela === "Execuções") {
-    await page.goto(app.url("/"));
+    await page.goto(app.url("/execucoes"));
     await expect(page.getByTestId("run-list")).toBeVisible();
   } else if (tela === "Execução") await openRun(page, app, "sup-main");
   else if (tela === "Tabela") {

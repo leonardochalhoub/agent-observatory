@@ -39,7 +39,7 @@ test("H-2: '← Execuções' é um botão ghost dentro do cartão e volta para a
   expect(s.sub).toBe("none");
   expect(s.h).toBeGreaterThanOrEqual(24);
   await voltar.click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/execucoes$/);
 });
 
 test("H-3: as abas ficam no cartão como um grupo de botões com a atual marcada, e as setas continuam trocando", async ({ page, start }) => {

@@ -6,7 +6,7 @@ test("lista leva à execução e desenha um nó por agente, em camadas", async (
   const app = await start();
   const id = app.runId("tree-main");
   const tree = await app.json(`/api/runs/${id}/tree`);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await page.locator(`a[href="/?run=${id}"]`).click();
   await expect(page.getByTestId("graph")).toBeVisible();
   await expect(page.getByTestId("node")).toHaveCount(tree.nodes.length);
@@ -51,7 +51,7 @@ test("execução inexistente avisa em vez de desenhar", async ({ page, start }) 
 test("id que a lista não mostra (juiz, executor, filho) não abre grafo", async ({ page, start }) => {
   const app = await start();
   const { runs } = await app.json("/api/runs");
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.locator('a[href^="/?run="]').first()).toBeVisible();
   const listed = await page.locator('a[href^="/?run="]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!.slice("/?run=".length)));
   // F12b: o registro da Fábrica (supervisor) sai da lista, mas abre por id (detalhe "registro da fábrica sem sessão"); os demais seguem sem grafo

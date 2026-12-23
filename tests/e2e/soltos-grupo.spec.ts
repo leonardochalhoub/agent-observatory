@@ -29,7 +29,7 @@ async function comGrupo(page: Page) {
 test("SG-1: os soltos são uma linha recolhida com o total, o projeto e o dia; a lista só mostra as linhas com pai", async ({ page, start }) => {
   const app = await start();
   await comGrupo(page);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-grupo")).toHaveCount(1);
   await expect(page.getByTestId("run-grupo-titulo")).toHaveText("3 workers soltos · painel · 20/12");
   await expect(page.getByTestId("run-item").filter({ visible: true })).toHaveCount(1);
@@ -39,7 +39,7 @@ test("SG-1: os soltos são uma linha recolhida com o total, o projeto e o dia; a
 test("SG-2: abrir o grupo mostra o motivo e as linhas, cada uma com o motivo dela", async ({ page, start }) => {
   const app = await start();
   await comGrupo(page);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-grupo")).toHaveCount(1);
   await page.getByTestId("run-grupo-titulo").click();
   await expect(page.getByTestId("run-grupo-motivo")).toContainText(`2: ${MOTIVO_A}`);
@@ -52,7 +52,7 @@ test("SG-3: a 390 o grupo aberto cabe sem rolagem horizontal", async ({ page, st
   await page.setViewportSize({ width: 390, height: 800 });
   const app = await start();
   await comGrupo(page);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-grupo")).toHaveCount(1);
   await page.getByTestId("run-grupo-titulo").click();
   await expect(page.getByTestId("run-grupo-motivo")).toBeVisible();

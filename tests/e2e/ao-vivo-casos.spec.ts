@@ -191,7 +191,7 @@ test.describe("ao vivo: lista", () => {
     const st: Estado = {};
     const pedidos = { tree: 0, runs: 0 };
     await prepara(page, app, st, pedidos);
-    await page.goto(app.url("/"));
+    await page.goto(app.url("/execucoes"));
     const itens = page.getByTestId("run-item");
     await expect(itens.first()).toBeVisible();
     await manda(page, "open");

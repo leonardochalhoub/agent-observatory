@@ -488,7 +488,7 @@ export function Graph({ run, abrir, agente = null, passos = true }: { run: strin
       observa.disconnect();
     };
   }, [instancia, escolhido]);
-  if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
+  if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/execucoes" }} />;
   if (!tree || !graph) {
     const tentar = () => {
       lista.tentar();

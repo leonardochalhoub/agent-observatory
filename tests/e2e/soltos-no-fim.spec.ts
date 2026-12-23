@@ -24,7 +24,7 @@ async function comAntigos(page: Page) {
 test("SF-3: o solto de depois do registro fica no topo e os antigos vão para o fim, num grupo recolhido com a contagem", async ({ page, start }) => {
   const app = await start();
   await comAntigos(page);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   const antigos = page.getByTestId("run-grupo-antigos");
   await expect(antigos).toHaveCount(1);
   await expect(antigos.getByTestId("run-grupo-antigos-titulo")).toHaveText("Antes do registro de nascimento (21/12): 3 workers sem supervisor conhecido");
@@ -42,7 +42,7 @@ test("SF-3: o solto de depois do registro fica no topo e os antigos vão para o 
 test("SF-4: abrir o grupo dos antigos mostra os grupos por dia como antes e nenhum worker some", async ({ page, start }) => {
   const app = await start();
   await comAntigos(page);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await page.getByTestId("run-grupo-antigos-titulo").click();
   const dentro = page.getByTestId("run-grupo-antigos").getByTestId("run-grupo");
   await expect(dentro).toHaveCount(2);

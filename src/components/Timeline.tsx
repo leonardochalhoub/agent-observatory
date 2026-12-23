@@ -50,7 +50,7 @@ export function Timeline({ run }: { run: string }) {
     return () => clearInterval(tique);
   }, [rodando]);
   const line = useMemo(() => (tree ? { now, ...lanesOf(tree.nodes, now) } : null), [tree, now]);
-  if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
+  if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/execucoes" }} />;
   if (!tree || !line) {
     const tentar = () => {
       lista.tentar();
