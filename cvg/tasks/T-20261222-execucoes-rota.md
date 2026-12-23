@@ -35,9 +35,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T04:53:09Z
 evidence_refs: []
 
 tests:
@@ -49,6 +49,10 @@ signed_off: true
 signed_off_by: supervisor:Cecília
 signed_off_at: 2026-12-23T04:17:46Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:de366e4addbb23062f1ce3711003e2778eafc46569a533341c3b0a81e0d4abcb
+accepted_tier: 1
+accepted_attempt_id: fe97bb90-4f1b-42f4-9fec-4e192845a87f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:de366e4addbb23062f1ce3711003e2778eafc46569a533341c3b0a81e0d4abcb
+acceptance_record_digest: sha256:254f2ef7626b3adcc87b0fbd44cd7e832e3135c582bb7caa1fd23c917b2e69c8
 ---
 Papel: worker Ugo | especialista-telas; leia a definição dela e atue como tal.
 
