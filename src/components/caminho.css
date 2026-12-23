@@ -1,0 +1,64 @@
+/* Caminho (F26): a faixa abaixo da barra do topo, e as abas que levam o recorte junto */
+
+/* a faixa tem a largura do conteúdo; 36 px com a borda de baixo (no celular, uma linha de 44 px) */
+.caminho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  box-sizing: border-box;
+  height: 36px;
+  width: calc(100% - 32px);
+  max-width: 1280px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13px;
+}
+@media (min-width: 900px) {
+  .caminho { width: calc(100% - 48px); }
+}
+/* com a faixa, o conteúdo começa 8 px abaixo dela; a coluna da execução aberta ganha altura */
+.caminho ~ .shell { margin-top: 8px; }
+.caminho ~ .shell .zona-lista .run-filtros { padding-block: 12px; }
+
+.caminho-passos { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.caminho-passos li { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+/* o "›" entre dois passos é do CSS, fora do texto */
+.caminho-passos li + li::before { content: "›"; flex: none; padding: 0 6px; color: var(--color-muted); }
+.caminho-tipo { flex: none; color: var(--color-muted); }
+/* o nome inteiro vai no title; o passo que cede espaço mostra reticências */
+.caminho a,
+.caminho [aria-current="page"],
+.caminho-sem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caminho a { max-width: 22ch; color: var(--color-body); text-decoration: none; }
+.caminho a:hover { text-decoration: underline; }
+.caminho [aria-current="page"] { color: var(--color-ink); font-weight: 600; }
+.caminho-sem { color: var(--color-muted); }
+.caminho a:focus-visible,
+.caminho button:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+
+/* a linha do celular só aparece até 600 px */
+.caminho-celular { display: none; }
+
+@media (max-width: 600px) {
+  .caminho { height: auto; min-height: 44px; }
+  .caminho-celular { display: flex; flex: 1 0 100%; align-items: center; gap: 8px; min-width: 0; min-height: 44px; }
+  .caminho-celular a,
+  .caminho-celular .caminho-sem { display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; min-height: 44px; max-width: none; }
+  .caminho-celular button { flex: none; min-width: 44px; min-height: 44px; margin-left: auto; }
+  /* a lista só aparece aberta pelo botão; um passo por linha, de 44 px */
+  .caminho-passos { display: none; flex: 1 0 100%; flex-direction: column; align-items: stretch; }
+  .caminho[data-aberto="true"] .caminho-passos { display: flex; }
+  .caminho-passos li { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+  .caminho-passos li + li::before { content: none; }
+  .caminho-passos a,
+  .caminho-passos [aria-current="page"],
+  .caminho-passos .caminho-sem { display: inline-flex; align-items: center; min-height: 44px; max-width: none; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* as abas recortadas: número depois do nome (12 px, cor fraca); a que não é a atual ganha um ponto */
+.aba-n { margin-left: 4px; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+header.top nav a.aba-recortada::before { content: ""; flex: none; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--ocioso); }
+/* até 600 px as abas seguem o conteúdo, e "Traces 1.199" cabe a 360 px */
+@media (max-width: 600px) {
+  header.top nav:has(.aba-n) { grid-template-columns: repeat(4, auto); }
+}
