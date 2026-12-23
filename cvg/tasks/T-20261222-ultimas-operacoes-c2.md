@@ -12,9 +12,9 @@ parent: (none)
 depends_on: []
 supersedes: (none)
 
-touches_paths:
+touches_paths: []
+creates_paths:
   - src/components/UltimasOperacoes.tsx
-creates_paths: []
 source_note: "F18a ultimas-operacoes"
 created: 2026-12-23T10:19:44Z
 tags: []
