@@ -10,6 +10,7 @@ import { Estado } from "./Estado";
 import { Num, type Source } from "./Provenance";
 import { Barras } from "./Barras";
 import { porCusto } from "@/lib/barras";
+import { fatia } from "@/lib/dias";
 
 type Result = FinopsPagina;
 /** `name` é o texto da linha quando a API o traz (agente); sem ele, o rótulo sai da chave. */
@@ -21,7 +22,12 @@ const TIMEOUT_MS = 10_000;
 // espera depois da última mudança de filtro, antes de pedir a busca de novo
 const DEBOUNCE_MS = 300;
 const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
-const BILLING: Record<string, string> = { subscription: "Assinatura", api: "API", unknown: "Desconhecido" };
+/** As formas de cobrança do topo, nesta ordem. `segue` vem depois da fatia; `unica` é a nota do primeiro cartão quando só esta forma teve chamada. */
+const FORMAS = [
+  { key: "subscription", id: "kpi-assinatura", titulo: "Pela assinatura", segue: " do equivalente", unica: "tudo pela assinatura" },
+  { key: "api", id: "kpi-api", titulo: "Pago por uso", segue: " do equivalente", unica: "tudo pago por uso" },
+  { key: "unknown", id: "kpi-sem-cobranca", titulo: "Cobrança não identificada", segue: " · o painel não sabe como foi cobrado", unica: "o painel não sabe como foi cobrado" },
+] as const;
 const modeloDe = (k: string) => modeloCurto(k) ?? k;
 
 const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : `${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`);
@@ -156,6 +162,9 @@ export function Finops() {
   const [query, setQuery] = useState<Query>({ period: "mes" });
   const [range, setRange] = useState({ from: "", to: "" });
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  // os blocos recolhidos guardam o que a pessoa abriu: a carga desmonta a página, o estado fica aqui
+  const [maisAberto, setMaisAberto] = useState(false);
+  const [avisosAbertos, setAvisosAbertos] = useState(false);
   // a 1ª carga e o "Tentar de novo" saem na hora; mudança de filtro espera DEBOUNCE_MS
   const primeira = useRef(true);
   const agora = useRef(false);
@@ -234,14 +243,38 @@ export function Finops() {
   const when = (k: string) => bucketLabel(k, years);
   const tables: [string, string, Row[], string, (k: string) => string][] = data
     ? [
-        ["Por forma de cobrança", "Cobrança", data.byBilling, "billing", (k) => BILLING[k] ?? k],
         ["Por agente", "Agente", data.byAgent, "agent", (k) => k],
       ]
     : [];
   const q = data?.quality;
   // a carga traz 30 linhas do cost-state e o total; resposta antiga sem o total conta as linhas que vieram
   const costTotal = q ? (q.costState.rowsTotal ?? q.costState.rows.length) : 0;
-  const aviso = !!q && (q.undatedCalls > 0 || q.unpricedCalls > 0 || q.callsWithoutTokens > 0 || q.ignoredLines > 0 || costTotal > 0);
+  // um item por aviso: a contagem do título é o tamanho desta lista
+  const avisos: ReactNode[] = [];
+  if (q && q.undatedCalls > 0) avisos.push(<Aviso key="sem-instante">Há chamadas sem instante registrado: ficam fora de qualquer período.</Aviso>);
+  if (q && q.unpricedCalls > 0) avisos.push(<Aviso key="sem-preco">Há chamadas sem preço neste período: o equivalente é parcial.</Aviso>);
+  if (q && q.callsWithoutTokens > 0)
+    avisos.push(
+      <Aviso key="sem-tokens">
+        {int(q.callsWithoutTokens)} {q.callsWithoutTokens === 1 ? "chamada sem registro de tokens nos arquivos locais: não entra" : "chamadas sem registro de tokens nos arquivos locais: não entram"} no equivalente.
+      </Aviso>,
+    );
+  if (q && q.ignoredLines > 0)
+    avisos.push(
+      <Aviso key="linhas">
+        Há linhas ignoradas na leitura: ver <a href="/ingestao">Ingestão</a>.
+      </Aviso>,
+    );
+  if (q && costTotal > 0) avisos.push(<CostState key="custo" diff={q.costState} more={() => resto<CostStateDiff>("costState")} />);
+  // uma forma só repetiria o número do custo: o cartão só existe quando há mais de uma com chamada
+  const formas = data
+    ? FORMAS.flatMap((f) => {
+        const metric = data.byBilling.find((r) => r.key === f.key)?.metric;
+        return metric && metric.calls > 0 ? [{ ...f, metric }] : [];
+      })
+    : [];
+  const unica = formas.length === 1 ? formas[0] : undefined;
+  const cartoes = formas.length > 1 ? formas : [];
   return (
     <main className="page finops">
       <h1>FinOps</h1>
@@ -288,57 +321,40 @@ export function Finops() {
             <p className="muted" data-testid="loaded-at">dados de {dateTime(current?.at ?? null)}</p>
             {since && <p className="muted" data-testid="data-since">dados desde {since}</p>}
           </div>
-          {/* os cinco indicadores em cartões: o título é o único rótulo; cada cartão tem a própria altura */}
+          {/* o topo: o custo e como ele foi pago; cada forma com chamada tem o seu cartão, e a fatia dela no equivalente */}
           <section className="kpis" data-testid="finops-kpis" aria-label="Indicadores">
+            <h2 className="sr-only">Indicadores</h2>
             <article className="card kpi" data-testid="kpi-custo">
               <h3>Equivalente em API</h3>
               <p className="big" data-testid="finops-total">
                 <Num text={custoDoCartao(idleText(data.total) ?? value(data.total, "usd"))} src={src({ field: "usd" })} />
               </p>
-              <p className="muted">(estimativa)</p>
-            </article>
-            {/* sem execução, o custo já diz tudo: o cartão de tokens não aparece */}
-            {!idleText(data.total) && (
-              <article className="card kpi" data-testid="kpi-tokens">
-                <h3>Tokens</h3>
-                <p className="big" data-field="total">
-                  <Num text={value(data.total, "total")} src={src({ field: "total" })} />
-                </p>
-              </article>
-            )}
-            <article className="card kpi" data-testid="kpi-chamadas">
-              <h3>Chamadas</h3>
-              <p className="big" data-field="calls">
-                <Num text={value(data.total, "calls")} src={src({ field: "calls" })} />
+              <p className="muted">
+                (estimativa){unica && ` · ${unica.unica}`}
               </p>
             </article>
-            <article className="card kpi" data-testid="kpi-agentes">
-              <h3>Agentes</h3>
-              <p className="big" data-field="agents">
-                <Num text={value(data.total, "agents")} src={src({ field: "agents" })} />
-              </p>
-            </article>
-            <article className="card kpi" data-testid="kpi-parede">
-              <h3>Tempo de parede</h3>
-              <p className="big" data-field="duracao">
-                <Num text={value(data.total, "duracao")} src={src({ field: "duracao" })} />
-              </p>
-              <p className="muted">Soma das execuções; as em paralelo contam cada uma.</p>
-            </article>
+            {cartoes.map((f) => {
+              const parte = fatia(f.metric.nanoUsd, data.total.nanoUsd);
+              return (
+                <article className="card kpi" data-testid={f.id} key={f.key}>
+                  <h3>{f.titulo}</h3>
+                  <p className="big">
+                    <Num text={custoDoCartao(value(f.metric, "usd"))} src={src({ field: "usd", billing: f.key })} />
+                  </p>
+                  <p className="muted">
+                    {parte ? (
+                      <>
+                        <span data-testid="finops-fatia">{parte}</span>
+                        {f.segue}
+                      </>
+                    ) : (
+                      "custo não calculado"
+                    )}
+                  </p>
+                </article>
+              );
+            })}
           </section>
-          {/* detalhe de tokens: uma linha de pares abaixo da grade, com os mesmos números do cartão de Tokens */}
-          {!idleText(data.total) && (
-            <dl className="tokens-detalhe" data-testid="finops-tokens-detalhe" aria-label="Tokens por tipo">
-              {["input", "output", "cache_write", "cache_read"].map((f) => (
-                <div key={f} data-field={f}>
-                  <dt>{LABELS[f]}</dt>
-                  <dd>
-                    <Num text={value(data.total, f)} src={src({ field: f })} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
           <DiaADia buckets={data.buckets} bucket={data.range.bucket} total={data.total} label={when} source={(k) => src({ bucket: k })} onDay={(d) => custom({ from: d, to: d })} />
           {/* modelo e projeto em barras, lado a lado a partir de 900 px; a tabela inteira, do maior custo para o menor, fica recolhida em cada card */}
           <div className="barras-par">
@@ -363,26 +379,65 @@ export function Finops() {
               />
             </section>
           ))}
-          {/* qualidade do dado: avisos sem número solto; as linhas ignoradas estão em /ingestao. Sem aviso, o cartão não existe */}
-          {aviso && (
-            <section className="card avisos" data-testid="finops-avisos">
-              <h2>Qualidade do dado</h2>
+          {/* o resto do topo, recolhido: tokens, chamadas, agentes e tempo; os números mudam de lugar, a fonte é a mesma */}
+          <details className="card recolhido" data-testid="finops-mais-numeros" open={maisAberto} onToggle={(e) => setMaisAberto(e.currentTarget.open)}>
+            <summary>
+              <h2>Mais números</h2>
+            </summary>
+            <div className="kpis">
+              {/* sem execução, o custo já diz tudo: o cartão de tokens não aparece */}
+              {!idleText(data.total) && (
+                <article className="kpi" data-testid="kpi-tokens">
+                  <h3>Tokens</h3>
+                  <p className="big" data-field="total">
+                    <Num text={value(data.total, "total")} src={src({ field: "total" })} />
+                  </p>
+                </article>
+              )}
+              <article className="kpi" data-testid="kpi-chamadas">
+                <h3>Chamadas</h3>
+                <p className="big" data-field="calls">
+                  <Num text={value(data.total, "calls")} src={src({ field: "calls" })} />
+                </p>
+              </article>
+              <article className="kpi" data-testid="kpi-agentes">
+                <h3>Agentes</h3>
+                <p className="big" data-field="agents">
+                  <Num text={value(data.total, "agents")} src={src({ field: "agents" })} />
+                </p>
+              </article>
+              <article className="kpi" data-testid="kpi-parede">
+                <h3>Tempo somado</h3>
+                <p className="big" data-field="duracao">
+                  <Num text={value(data.total, "duracao")} src={src({ field: "duracao" })} />
+                </p>
+                <p className="muted">Soma das execuções; as em paralelo contam cada uma.</p>
+              </article>
+            </div>
+            {/* detalhe de tokens: uma linha de pares abaixo da grade, com os mesmos números do cartão de Tokens */}
+            {!idleText(data.total) && (
+              <dl className="tokens-detalhe" data-testid="finops-tokens-detalhe" aria-label="Tokens por tipo">
+                {["input", "output", "cache_write", "cache_read"].map((f) => (
+                  <div key={f} data-field={f}>
+                    <dt>{LABELS[f]}</dt>
+                    <dd>
+                      <Num text={value(data.total, f)} src={src({ field: f })} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </details>
+          {/* qualidade do dado: avisos sem número solto; as linhas ignoradas estão em /ingestao. Sem aviso, o bloco não existe; é o último da página */}
+          {avisos.length > 0 && (
+            <details className="card recolhido avisos" data-testid="finops-avisos" open={avisosAbertos} onToggle={(e) => setAvisosAbertos(e.currentTarget.open)}>
+              <summary>
+                <h2>{`Qualidade do dado: ${avisos.length} ${avisos.length === 1 ? "aviso" : "avisos"}`}</h2>
+              </summary>
               <ul className="quality" aria-label="Qualidade do dado">
-                {data.quality.undatedCalls > 0 && <Aviso>Há chamadas sem instante registrado: ficam fora de qualquer período.</Aviso>}
-                {data.quality.unpricedCalls > 0 && <Aviso>Há chamadas sem preço neste período: o equivalente é parcial.</Aviso>}
-                {data.quality.callsWithoutTokens > 0 && (
-                  <Aviso>
-                    {int(data.quality.callsWithoutTokens)} {data.quality.callsWithoutTokens === 1 ? "chamada sem registro de tokens nos arquivos locais: não entra" : "chamadas sem registro de tokens nos arquivos locais: não entram"} no equivalente.
-                  </Aviso>
-                )}
-                {data.quality.ignoredLines > 0 && (
-                  <Aviso>
-                    Há linhas ignoradas na leitura: ver <a href="/ingestao">Ingestão</a>.
-                  </Aviso>
-                )}
-                {costTotal > 0 && <CostState diff={data.quality.costState} more={() => resto<CostStateDiff>("costState")} />}
+                {avisos}
               </ul>
-            </section>
+            </details>
           )}
         </>
       )}

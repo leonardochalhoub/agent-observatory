@@ -15,6 +15,8 @@ type Balao = (p: { active?: boolean; payload?: readonly { payload?: Linha }[] })
 
 const NO_THROTTLE: [] = [];
 const MARGEM = { top: 8, right: 8, bottom: 0, left: 0 };
+// sem eixo de datas, o "0" do eixo de valor desce meio rótulo para fora do desenho: a margem o guarda
+const MARGEM_SEM_EIXO = { ...MARGEM, bottom: 8 };
 const TOKENS = ["input", "output", "cache_write", "cache_read"] as const;
 const COR: Record<string, string> = {
   usd: "var(--serie-custo)",
@@ -214,7 +216,7 @@ function Grafico({ p, uid, estreito, onDay, balao, onFoco }: { p: Painel; uid: s
       ) : (
         <div className="grafico" style={{ cursor: "pointer" }}>
           <ResponsiveContainer width="100%" height={altura}>
-            <BarChart data={p.linhas} margin={MARGEM} barCategoryGap="18%" accessibilityLayer={false} throttledEvents={NO_THROTTLE} syncId="finops-dias" onClick={pick}>
+            <BarChart data={p.linhas} margin={p.x ? MARGEM : MARGEM_SEM_EIXO} barCategoryGap="18%" accessibilityLayer={false} throttledEvents={NO_THROTTLE} syncId="finops-dias" onClick={pick}>
               <defs>
                 {p.series.map(({ f, cor }) => (
                   <pattern key={f} id={padrao(f)} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -223,8 +225,9 @@ function Grafico({ p, uid, estreito, onDay, balao, onFoco }: { p: Painel; uid: s
                 ))}
               </defs>
               <CartesianGrid stroke="var(--color-border)" strokeWidth={1} vertical={false} />
-              <XAxis dataKey="label" hide={!p.x} tick={{ fill: "var(--color-muted)", fontSize: 11 }} tickLine={false} axisLine={{ stroke: "var(--color-border)" }} interval="preserveStartEnd" minTickGap={8} height={22} />
-              <YAxis width={64} domain={[0, topo]} ticks={ticks} interval={0} tickLine={false} axisLine={false} tickFormatter={(v: number) => (p.tipo === "usd" ? rotuloUsd(v, topo) : rotuloContagem(v))} tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
+              <XAxis dataKey="label" hide={!p.x} tick={{ fill: "var(--color-muted)", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "var(--color-border)" }} interval="preserveStartEnd" minTickGap={8} height={22} />
+              {/* o espaço do rótulo não quebra: "US$ 400 mi" fica numa linha só */}
+              <YAxis width={76} domain={[0, topo]} ticks={ticks} interval={0} tickLine={false} axisLine={false} tickFormatter={(v: number) => (p.tipo === "usd" ? rotuloUsd(v, topo) : rotuloContagem(v)).replace(/ /g, "\u00a0")} tick={{ fill: "var(--color-muted)", fontSize: 12 }} />
               {/* sem filterNull={false} o dia sem dado perde o payload e o balão some */}
               <Tooltip content={balao} cursor={{ fill: "var(--color-muted)", fillOpacity: 0.18 }} filterNull={false} isAnimationActive={false} />
               {p.series.map(({ f, cor }) => (
