@@ -37,7 +37,7 @@ const caminho = (n: [number, number, number]) => ({
 });
 const comCaminho = async (browser: Browser, app: any, rota: string, i: Idioma, [width, height]: readonly [number, number], n: [number, number, number] = [13, 2, 1199]) => {
   const contexto = await browser.newContext({ colorScheme: "light", viewport: { width, height } });
-  await contexto.addCookies([{ name: "obs-idioma", value: i, url: app.url("/") }]);
+  await contexto.addCookies([{ name: "obs-idioma-escolhido", value: i, url: app.url("/") }]);
   const page = await contexto.newPage();
   await page.route("**/api/caminho?*", (r) => r.fulfill({ json: caminho(n) }));
   await page.goto(app.url(rota));
@@ -215,7 +215,7 @@ test("IS-7: os nomes das execuções são os mesmos nos três idiomas, e o aviso
   expect(nomes.en).toEqual(nomes.pt);
 
   const contexto = await browser.newContext({ viewport: { width: 1248, height: 790 } });
-  await contexto.addCookies([{ name: "obs-idioma", value: "en", url: app.url("/") }]);
+  await contexto.addCookies([{ name: "obs-idioma-escolhido", value: "en", url: app.url("/") }]);
   const page = await contexto.newPage();
   await page.clock.install();
   let pedidos = 0;
@@ -233,7 +233,7 @@ test("IS-8: valor desconhecido no cookie conta como português", async ({ browse
   const app = await start();
   for (const valor of ["fr", "EN", "constructor", ""]) {
     const contexto = await browser.newContext({ viewport: { width: 1248, height: 790 } });
-    await contexto.addCookies([{ name: "obs-idioma", value: valor, url: app.url("/") }]);
+    await contexto.addCookies([{ name: "obs-idioma-escolhido", value: valor, url: app.url("/") }]);
     const page = await contexto.newPage();
     await page.goto(app.url("/ingestao"));
     await barraEm(page, "pt", `"${valor}"`);

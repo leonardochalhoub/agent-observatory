@@ -48,7 +48,7 @@ const TEMPO = /^(\d+ (h|min|s) ?)+$/;
 /** Abre a tela num idioma, numa janela só; quem chama fecha o contexto. */
 export async function abreTelaEm(browser: Browser, url: string, i: Idioma, { prepara, pronta }: Pick<Tela, "prepara" | "pronta">, [width, height]: readonly [number, number] = JANELAS[0], colorScheme: "dark" | "light" = "dark") {
   const contexto = await browser.newContext({ colorScheme, viewport: { width, height } });
-  await contexto.addCookies([{ name: "obs-idioma", value: i, url: new URL("/", url).href }]);
+  await contexto.addCookies([{ name: "obs-idioma-escolhido", value: i, url: new URL("/", url).href }]);
   const page = await contexto.newPage();
   await prepara?.(page);
   await page.goto(url);

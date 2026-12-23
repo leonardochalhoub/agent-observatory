@@ -27,6 +27,8 @@ for (const tz of ["UTC", "Asia/Tokyo"]) {
       },
     });
     const context = await browser.newContext({ timezoneId: tz });
+    // o gabarito é em português; sem a escolha, o fuso de Tóquio abriria em inglês (F55)
+    await context.addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.url("/") }]);
     const page = await context.newPage();
 
     const times = async (root: string, id: string, column: string, m: any) => {
