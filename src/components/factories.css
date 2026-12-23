@@ -47,11 +47,20 @@
 /* o link da tarefa fica por cima do ::after: clicar nele abre a tarefa, não a factory */
 .factory-tarefa-link { position: relative; z-index: 1; color: var(--color-strong); text-decoration: underline; text-underline-offset: 3px; }
 
-.factory-numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 0; }
+.factory-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 0; }
 .factory-numeros > div { min-width: 0; }
 .factory-numeros dt { font-size: 12px; line-height: 16px; color: var(--color-muted); overflow-wrap: anywhere; }
-.factory-numeros dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.factory-numeros dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; text-align: left; font-variant-numeric: tabular-nums; }
 .factory-custo { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* atalhos do cartão: pílulas no pé, por cima do ::after do nome (o cartão inteiro abre a factory); 32 px, 44 abaixo de 900 px */
+.factory-atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding: 6px 0 0; list-style: none; }
+.factory-atalhos a {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px;
+  background: var(--color-canvas); border: 1px solid var(--color-border); border-radius: 999px;
+  color: var(--color-body); font-size: 13px; line-height: 18px; text-decoration: none; font-variant-numeric: tabular-nums;
+}
+.factory-atalhos a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* o que não é de nenhuma factory: uma linha tracejada de 56 px, no fim */
 .factory-sem {
@@ -74,13 +83,13 @@
 
 /* linha de tarefa: 40 px com título, selo e número à direita; abaixo de 600 px o título ocupa a linha toda, com 44 px */
 .factory-tarefas { list-style: none; margin: 0; padding: 0; }
-.factory-tarefa { display: grid; grid-template-columns: minmax(0, 1fr) auto 190px; align-items: center; gap: 4px 12px; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--color-border); }
+.factory-tarefa { display: grid; grid-template-columns: minmax(0, 1fr) auto 232px; align-items: center; gap: 4px 12px; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--color-border); }
 .factory-tarefa-titulo { min-width: 0; overflow-wrap: anywhere; }
 .factory-tarefa-meta { font-size: 12px; line-height: 16px; text-align: right; font-variant-numeric: tabular-nums; }
 .factory-todas { margin-top: 8px; }
 
 @media (max-width: 899px) {
-  .factory-periodos button, .factory-todas, .factories > .ghost { min-height: 44px; }
+  .factory-periodos button, .factory-todas, .factories > .ghost, .factory-atalhos a { min-height: 44px; }
   .factory-tarefa-titulo { min-height: 44px; display: flex; align-items: center; }
 }
 @media (max-width: 599px) {

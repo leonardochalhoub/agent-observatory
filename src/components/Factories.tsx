@@ -27,14 +27,36 @@ const TAMANHO_DA_LISTA = 10;
 /** Só dinheiro, sem o que falta: "custo não calculado" quando há execução sem preço, "nenhum gasto" quando não há execução. */
 const dinheiro = (nano: number | null, execucoes: number) => (nano !== null ? usd(nano) : execucoes === 0 ? "nenhum gasto" : "custo não calculado");
 
-/** Custo do cartão e da linha "Sem factory": o dinheiro, a parte sem preço (se houver preço) e os tokens. */
+/** Tokens abreviados ("3,54 bi"); o número inteiro fica no title da linha. */
+const tokensCurtos = (n: number) => n.toLocaleString("pt-BR", { notation: "compact", maximumSignificantDigits: 3 });
+
+/** Custo do cartão e da linha "Sem factory": agentes (se houve), o dinheiro, a parte sem preço (se houver preço) e os tokens. */
 function custoDe(f: { execucoes: number; nanoUsd: number | null; semPreco: number; tokens: number | null }): string {
   const partes = [
+    f.execucoes > 0 ? plural(f.execucoes, "agente", "agentes") : null,
     dinheiro(f.nanoUsd, f.execucoes),
     f.nanoUsd !== null && f.semPreco > 0 ? `${plural(f.semPreco, "chamada", "chamadas")} sem custo calculado` : null,
-    f.tokens !== null ? `${int(f.tokens)} tokens` : null,
+    f.tokens !== null ? `${tokensCurtos(f.tokens)} tokens` : null,
   ];
   return partes.filter(Boolean).join(" · ");
+}
+
+/** Os atalhos do cartão: a lista de tarefas, de execuções e de traces dela. Zero não vira link; sem nenhum, não há lista. */
+function AtalhosDaFactory({ f }: { f: Factory }) {
+  const itens: [string, string][] = [];
+  if (f.tarefas.length > 0) itens.push([`/tarefas?factory=${f.id}`, plural(f.tarefas.length, "tarefa", "tarefas")]);
+  if (f.listas.execucoes > 0) itens.push([`/execucoes?factory=${f.id}`, plural(f.listas.execucoes, "execução", "execuções")]);
+  if (f.listas.traces > 0) itens.push([`/traces?factory=${f.id}`, plural(f.listas.traces, "trace", "traces")]);
+  if (itens.length === 0) return null;
+  return (
+    <ul data-testid="factory-atalhos" className="factory-atalhos">
+      {itens.map(([href, texto]) => (
+        <li key={href}>
+          <a href={href}>{texto}</a>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function SeloDe({ selo, testid }: { selo: Selo; testid: string }) {
@@ -130,14 +152,11 @@ function Cartao({ f, periodo, instante }: { f: Factory; periodo: Periodo; instan
           <dt>concluídas</dt>
           <dd>{int(c.concluidas)}</dd>
         </div>
-        <div>
-          <dt>{f.execucoes === 1 ? "execução" : "execuções"}</dt>
-          <dd>{int(f.execucoes)}</dd>
-        </div>
       </dl>
-      <p data-testid="factory-custo" className="factory-custo">
+      <p data-testid="factory-custo" className="factory-custo" title={f.tokens !== null ? `${int(f.tokens)} tokens` : undefined}>
         {custoDe(f)}
       </p>
+      <AtalhosDaFactory f={f} />
     </li>
   );
 }
@@ -147,7 +166,7 @@ function LinhaSem({ sem, periodo }: { sem: Factory; periodo: Periodo }) {
   return (
     <a data-testid="factory-sem" className="factory-sem" href={`/factories/${sem.id}${qs(periodo)}`}>
       <span className="factory-sem-nome">Sem factory</span>
-      <span className="muted">{[plural(sem.execucoes, "execução", "execuções"), custoDe(sem)].join(" · ")}</span>
+      <span className="muted">{custoDe(sem)}</span>
     </a>
   );
 }
@@ -292,7 +311,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
           <dd>{int(c.concluidas)}</dd>
         </div>
         <div>
-          <dt>{f.execucoes === 1 ? "execução" : "execuções"}</dt>
+          <dt>{f.execucoes === 1 ? "agente" : "agentes"}</dt>
           <dd>{int(f.execucoes)}</dd>
         </div>
         <div>
@@ -309,7 +328,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
             {f.partes.map((p) => (
               <li key={p.nome}>
                 <span className="factory-parte-nome">{p.nome}</span>
-                <span>{plural(p.execucoes, "execução", "execuções")}</span>
+                <span>{plural(p.execucoes, "agente", "agentes")}</span>
                 <span>{dinheiro(p.nanoUsd, p.execucoes)}</span>
                 {p.nanoUsd !== null && p.semPreco > 0 && <span className="muted">{`${plural(p.semPreco, "chamada", "chamadas")} sem custo calculado`}</span>}
               </li>
@@ -331,7 +350,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
                   </a>
                   <SeloDe selo={seloDaTarefa(t.estado, t.agora)} testid="factory-tarefa-estado" />
                   <span className="muted factory-tarefa-meta">
-                    {[t.atualizadaEm ? `atualizada ${dataCurta(t.atualizadaEm)}` : "sem data registrada", t.execucoes > 0 ? plural(t.execucoes, "execução", "execuções") : "ainda sem execução"].join(" · ")}
+                    {[t.atualizadaEm ? `atualizada ${dataCurta(t.atualizadaEm)}` : "sem data registrada", t.execucoes > 0 ? plural(t.execucoes, "agente", "agentes") : "ainda sem execução"].join(" · ")}
                   </span>
                 </li>
               ))}

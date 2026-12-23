@@ -37,7 +37,7 @@ test("LT-1: a aba Tarefas vem depois de Factories e antes de Execuções, tem ro
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Execuções");
 });
 
-test("LT-2: o cartão traz título, estado em texto, bot, período, tempo, execuções e custo; o cartão inteiro abre a tarefa e `3 execuções` abre as execuções dela", async ({ page, start }) => {
+test("LT-2: o cartão traz título, estado em texto, bot, período, tempo, execuções, traces e custo; o cartão inteiro abre a tarefa, e `1 execução` e `3 traces` abrem as listas dela", async ({ page, start }) => {
   const app = await abrir(page, start, [tarefa(101, agora - HORA), tarefa(102, agora - 2 * HORA, { estado: "in_progress", resumo: null })]);
   const c = cartoes(page).filter({ hasText: "Tarefa sintética 101" });
   await expect(c.getByTestId("tarefa-titulo")).toHaveText("Tarefa sintética 101");
@@ -47,8 +47,9 @@ test("LT-2: o cartão traz título, estado em texto, bot, período, tempo, execu
   await expect(cartoes(page).filter({ hasText: "Tarefa sintética 102" }).getByTestId("tarefa-estado")).toHaveText(/●\s*Em andamento/);
   await expect(page.locator("main")).not.toContainText("Sem resumo");
   await expect(page.locator("main")).not.toContainText("Resumo sintético");
-  const execucoes = c.getByRole("link", { name: "3 execuções" });
-  expect(await execucoes.getAttribute("href")).toBe("/?tarefa=101");
+  const execucoes = c.getByRole("link", { name: "1 execução" });
+  expect(await execucoes.getAttribute("href")).toBe("/execucoes?tarefa=101");
+  expect(await c.getByRole("link", { name: "3 traces" }).getAttribute("href")).toBe("/traces?tarefa=101");
   // clicar no canto vazio do cartão é clicar no título
   const caixa = (await c.boundingBox())!;
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height - 4);
