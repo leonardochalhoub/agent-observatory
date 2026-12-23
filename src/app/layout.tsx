@@ -9,9 +9,11 @@ import { Caminho, CaminhoProvider } from "@/components/Caminho"
 import { COOKIE_TEMA, lerTema } from "@/lib/tema"
 import { COOKIE_IDIOMA, IDIOMAS, lerIdioma } from "@/lib/idioma"
 import { IdiomaProvider, SeletorDeIdioma } from "@/components/Idioma"
+import { Marca } from "@/components/Marca"
+import { Titulo } from "@/components/Titulo"
+import { idiomaDoFuso } from "@/server/pais"
 import "./globals.css"
 
-export const metadata = { title: "Agent Observatory" }
 // o nonce da CSP muda a cada requisição: nada de HTML pré-gerado
 export const dynamic = "force-dynamic"
 
@@ -22,15 +24,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // a escolha vem no cookie: o servidor já entrega a página no tema escolhido (sem piscar)
   const jar = await cookies()
   const escolha = lerTema(jar.get(COOKIE_TEMA)?.value)
-  // o idioma também vem no cookie: o servidor já entrega a página no idioma escolhido (sem JavaScript, também)
-  const idioma = lerIdioma(jar.get(COOKIE_IDIOMA)?.value)
+  // o idioma escolhido vem no cookie; sem ele, vale o do país do fuso do computador (o servidor já entrega a página nele, sem JavaScript também)
+  const idioma = lerIdioma(jar.get(COOKIE_IDIOMA)?.value, idiomaDoFuso(Intl.DateTimeFormat().resolvedOptions().timeZone))
   return (
     <html lang={IDIOMAS[idioma].lang} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`} data-theme={escolha}>
       <body>
         <IdiomaProvider inicial={idioma}>
           <CaminhoProvider>
+            <Titulo />
             <header className="top">
-              <strong><a className="marca" href="/">Agent Observatory</a></strong>
+              <Marca />
               <Abas />
               <SeletorDeIdioma />
               <ThemeButton escolha={escolha} />

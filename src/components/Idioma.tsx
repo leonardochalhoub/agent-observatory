@@ -106,7 +106,7 @@ export function SeletorDeIdioma() {
           <span className="idioma-pino" aria-hidden="true" />
           {ORDEM.map((i) => (
             <label key={i} className="idioma-opcao" lang={IDIOMAS[i].lang}>
-              {/* o clique do mouse fecha a lista; as setas do teclado não */}
+              {/* o clique do mouse tira o foco do rádio (as setas voltam a rolar a página) e fecha a lista; as setas do teclado não */}
               <input
                 type="radio"
                 name="idioma"
@@ -114,7 +114,10 @@ export function SeletorDeIdioma() {
                 checked={i === idioma}
                 aria-label={IDIOMAS[i].nome}
                 onClick={(e) => {
-                  if (e.detail > 0) lista.current?.hidePopover();
+                  if (e.detail > 0) {
+                    e.currentTarget.blur();
+                    lista.current?.hidePopover();
+                  }
                 }}
                 onChange={() => escolhe(i)}
               />

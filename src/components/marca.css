@@ -1,0 +1,16 @@
+/* o ícone e o nome no alto (F50): ícone de 20 px na cor do texto, com a estrela dourada, a 8 px do nome */
+header.top .marca { gap: 8px; }
+.marca-icone { display: block; flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; }
+.marca-icone .estrela { fill: light-dark(#b7791f, #ffd166); stroke: none; }
+/* onde não há lugar para o nome fica só o ícone, e o nome continua para quem ouve a tela: de 601 a 983 px, e até 379 px */
+@media (max-width: 379px), (min-width: 601px) and (max-width: 983px) {
+  header.top .marca { justify-content: center; width: 32px; }
+  .marca-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 379px) { header.top .marca { width: 44px; } }
+
+/* o ícone tomou 28 px da barra: de 601 a 1240 px as abas ficam mais juntas, e onde ainda faltar lugar só elas rolam; o idioma e o tema nunca ficam cortados */
+@media (min-width: 601px) and (max-width: 1240px) {
+  header.top:has(.marca) { gap: 12px; }
+  header.top:has(.marca) nav { gap: 1px; min-width: 0; margin: 0 -4px; padding: 6px 4px; overflow-x: auto; scrollbar-width: none; }
+}

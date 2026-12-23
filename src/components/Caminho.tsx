@@ -98,7 +98,7 @@ export function CaminhoProvider({ children }: { children: ReactNode }) {
 // ---------- a faixa ----------
 
 /** A palavra de cada tipo de passo: a chave da tabela; `t` a escreve no idioma de agora. */
-const PALAVRA: Record<PassoDoServidor["tipo"], Chave | null> = { factory: null, tarefa: "Tarefa", execucao: "Execução", trace: "Trace" };
+export const PALAVRA: Record<PassoDoServidor["tipo"], Chave | null> = { factory: null, tarefa: "Tarefa", execucao: "Execução", trace: "Trace" };
 
 /** Um passo na faixa: a palavra do tipo (se houver), o nome, o link (ou nenhum) e se é onde a pessoa está. */
 type Item = { palavra: Chave | null; nome: string; href: string | null; atual: boolean };
