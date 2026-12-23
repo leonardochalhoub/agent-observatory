@@ -12,7 +12,6 @@ import { ICONE_ESTADO } from "@/lib/estado";
 import { dia, estadoDaTarefa, nomeDoDespacho, ordemDosDespachos, semSupervisor, vivo } from "@/lib/tarefa";
 import type { Arquitetura, DespachoArquitetura } from "@/server/tarefas";
 
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 /** Tokens abreviados pt-BR com 3 algarismos ("1,5 mi"): a mesma conta de `Tarefas.tsx`, que não exporta a função. */
 const compacto = (n: number) => n.toLocaleString("pt-BR", { notation: "compact", maximumSignificantDigits: 3 });
 
@@ -217,7 +216,6 @@ export default function Page() {
   return (
     <main>
       <div className="tarefa-topo">
-        <a className="ghost" href="/tarefas">← Tarefas</a>
         <h1>{t.titulo}</h1>
         <span data-testid="tarefa-estado" data-cor={estado.cor} className="pilula">
           <span aria-hidden="true">{estado.icone} </span>
@@ -239,13 +237,6 @@ export default function Page() {
                 </li>
               )}
               {calls > 0 && tokens !== null && <li className="tarefa-tokens" title={int(tokens)}>{`${compacto(tokens)} tokens`}</li>}
-              {t.execucoes.length > 0 && (
-                <li>
-                  <a data-testid="tarefa-execucoes" href={`/?tarefa=${t.numero}`}>
-                    {plural(t.execucoes.length, "execução", "execuções")}
-                  </a>
-                </li>
-              )}
             </ul>
             {despachos.length > 1 && (
               <div className="tarefa-grupos">
