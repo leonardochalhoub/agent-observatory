@@ -3,6 +3,10 @@ export const VALE_MS = 10_000;
 export const ESPERA_MS = 1_000;
 export const VELHA_MS = 10 * 60_000;
 export const GUARDA = 60;
+export const AQUECE_MS = 5_000;
+/** O endereço guardado da aba não leva o host de quem pediu: o navegador acha a conta feita ao ligar. */
+export const BASE = "http://painel";
+export const PADRAO = `${BASE}/api/desempenho?periodo=mes`;
 
 /** O que a rota responde: status e corpo, já em texto. */
 export interface Corpo {
@@ -26,7 +30,8 @@ interface Conta {
   reject: (e: unknown) => void;
 }
 
-export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () => void, relogio: () => number = Date.now) {
+/** `naHora`: havendo resposta guardada, ela sai sem esperar a conta nova. */
+export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () => void, relogio: () => number = Date.now, naHora = false) {
   let versao = 0;
   // a ordem do mapa é a de uso: o primeiro é o mais antigo e sai primeiro
   const guardadas = new Map<string, Pronta>();
@@ -67,8 +72,9 @@ export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () 
     const anterior = guardadas.get(conta.url);
     if (c.status === 200) guarda(conta.url, p);
     conta.resolve(p);
-    // as telas só são avisadas se a resposta mudou e o banco não mudou de novo durante a conta (esse aviso já sai na mudança)
-    const trocou = c.status === 200 && anterior !== undefined && anterior.corpo !== c.corpo && conta.versao === versao;
+    // as telas só são avisadas se a resposta mudou e o banco não mudou de novo durante a conta (esse aviso já sai na mudança);
+    // com `naHora`, quem pediu naquele aviso levou a anterior, então este sai assim mesmo
+    const trocou = c.status === 200 && anterior !== undefined && anterior.corpo !== c.corpo && (naHora || conta.versao === versao);
     proxima();
     if (trocou) avisa();
   };
@@ -86,8 +92,8 @@ export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () 
   };
 
   const junta = (url: string, tem: boolean): Conta => {
-    // a conta em curso serve se começou com o banco como está agora
-    if (emCurso !== null && emCurso.url === url && emCurso.versao === versao) return emCurso;
+    // a conta em curso serve se começou com o banco como está agora; com `naHora` e nada guardado, serve a de qualquer versão
+    if (emCurso !== null && emCurso.url === url && (emCurso.versao === versao || (naHora && !tem))) return emCurso;
     const na = fila.find((c) => c.url === url);
     if (na !== undefined) return na;
     const conta = nova(url);
@@ -123,6 +129,7 @@ export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () 
     const agora = relogio();
     if (g !== undefined && g.versao === versao && agora - g.em < VALE_MS) return Promise.resolve(g);
     const conta = junta(url, g !== undefined);
+    if (naHora && g !== undefined) return Promise.resolve(g);
     if (g === undefined || agora - g.em > VELHA_MS) return conta.pronta;
     return espera(conta.pronta, g);
   };
@@ -136,3 +143,10 @@ export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () 
 }
 
 export type Prontas = ReturnType<typeof criaProntas>;
+
+/** Pouco depois de ligar, calcula a resposta padrão da aba uma vez. Se falhar, o próximo pedido calcula de novo. */
+export function aquece(prontas: Prontas): void {
+  setTimeout(() => {
+    prontas.pede(PADRAO).catch(() => {});
+  }, AQUECE_MS).unref();
+}
