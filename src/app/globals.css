@@ -465,20 +465,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .tarefa-estado, .tarefa-meta { font-size: 12px; }
 .tarefa-resumo { max-height: 2.8em; overflow: hidden; }
 .tarefa-numeros { display: flex; flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; }
-/* página da tarefa (/tarefas/<n>): um contêiner por despacho, empilhado; o detalhe abre ao lado a partir de 900 px, como em `.zonas.com-detalhe` */
-.tarefa-centro { min-width: 0; }
-@media (min-width: 900px) {
-  .tarefa-corpo.com-detalhe { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
-}
-.despacho { min-width: 0; margin-top: 16px; padding: 8px 12px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
-/* parado: borda tracejada; o estado também vai em texto, não só na borda */
-.despacho.despacho-parado { border-style: dashed; }
-.despacho h2 { margin: 4px 0; font-size: 16px; overflow-wrap: anywhere; }
-.despacho p { margin: 4px 0; overflow-wrap: anywhere; }
-.despacho-total { font-variant-numeric: tabular-nums; }
-[data-testid="tarefa-execucoes"] ul { list-style: none; margin: 0; padding: 0; }
-[data-testid="tarefa-execucoes"] li + li { margin-top: 4px; }
-[data-testid="tarefa-execucoes"] a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
 /* aba Traces: tabela com números à direita e cabeçalho ordenável; abaixo de 600 px a tabela some e cada trace vira cartão de 44 px */
 .traces-tabela { min-width: 0; overflow-x: auto; }
 .traces-tabela table { width: 100%; border-collapse: collapse; }

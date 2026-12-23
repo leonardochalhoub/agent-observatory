@@ -1,11 +1,15 @@
 "use client";
+import "./tarefa.css";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useLive } from "@/components/data";
 import { Detail, type Abrir } from "@/components/Detail";
-import { dateTime, duration, NO_DATA, usd } from "@/components/format";
+import { dateTime, duration, int, usd } from "@/components/format";
 import { Estado } from "@/components/Estado";
 import { Graph } from "@/components/Graph";
+import { TextoDoItem } from "@/components/TextoDoItem";
 import { ICONE_ESTADO } from "@/lib/estado";
+import { dia, estadoDaTarefa, nomeDoDespacho, ordemDosDespachos, semSupervisor, vivo } from "@/lib/tarefa";
 import type { Arquitetura, DespachoArquitetura } from "@/server/tarefas";
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -14,41 +18,70 @@ const compacto = (n: number) => n.toLocaleString("pt-BR", { notation: "compact",
 
 type Carga = { estado: "carregando" } | { estado: "falhou" } | { estado: "nao-achada" } | { estado: "ok"; dados: Arquitetura };
 
+// ao vivo: no máximo uma busca a cada 10 s, contada desde a última
+const AO_VIVO_MS = 10_000;
+
+async function buscaTarefa(numero: string, sinal: AbortSignal): Promise<Carga> {
+  const r = await fetch(`/api/tarefas/${encodeURIComponent(numero)}`, { signal: sinal });
+  if (r.status === 404) return { estado: "nao-achada" };
+  if (!r.ok) throw new Error(String(r.status));
+  return { estado: "ok", dados: (await r.json()) as Arquitetura };
+}
+
 /**
- * Arquitetura da tarefa. Não usa `useBusca`: ele trata 404 como falha e pede de novo a cada 2 s,
- * e aqui 404 é "Tarefa não encontrada", sem nova tentativa.
+ * Arquitetura da tarefa. Não usa `useBusca`: ele trata 404 como falha e pede de novo a cada 2 s, e aqui 404 é "Tarefa não encontrada".
+ * Dois efeitos separados: a carga inicial (por `numero` e por "Tentar de novo") e o ao vivo, que espera o fim dos 10 s, troca os dados
+ * sem "carregando" e, numa falha, deixa o que já se vê.
  */
 function useArquitetura(numero: string): { carga: Carga; tentar: () => void } {
   const [carga, setCarga] = useState<Carga>({ estado: "carregando" });
   const [tentativa, setTentativa] = useState(0);
+  const aoVivo = useLive();
+  const ultima = useRef(0);
+  const pedidoAoVivo = useRef<AbortController | null>(null);
   useEffect(() => {
     const pedido = new AbortController();
     setCarga({ estado: "carregando" });
-    fetch(`/api/tarefas/${encodeURIComponent(numero)}`, { signal: pedido.signal })
-      .then(async (r) => {
-        if (r.status === 404) setCarga({ estado: "nao-achada" });
-        else if (!r.ok) throw new Error(String(r.status));
-        else setCarga({ estado: "ok", dados: (await r.json()) as Arquitetura });
-      })
-      .catch(() => {
-        if (!pedido.signal.aborted) setCarga({ estado: "falhou" });
-      });
-    return () => pedido.abort();
+    ultima.current = Date.now();
+    buscaTarefa(numero, pedido.signal).then(setCarga, () => {
+      if (!pedido.signal.aborted) setCarga({ estado: "falhou" });
+    });
+    return () => {
+      pedido.abort();
+      pedidoAoVivo.current?.abort();
+    };
   }, [numero, tentativa]);
+  useEffect(() => {
+    if (carga.estado !== "ok") return;
+    const t = setTimeout(
+      () => {
+        const pedido = new AbortController();
+        pedidoAoVivo.current = pedido;
+        ultima.current = Date.now();
+        buscaTarefa(numero, pedido.signal).then(
+          (c) => {
+            if (c.estado === "ok") setCarga(c);
+          },
+          () => {},
+        );
+      },
+      Math.max(0, ultima.current + AO_VIVO_MS - Date.now()),
+    );
+    return () => clearTimeout(t);
+  }, [aoVivo, carga.estado, numero]);
   return { carga, tentar: () => setTentativa((n) => n + 1) };
 }
 
-/**
- * Estado do despacho em texto (nunca só cor); o símbolo é decorativo. Com sessão, é o estado da caixa do supervisor,
- * com o motivo embaixo. Sem sessão, a regra do Orca; estado fora da lista vai como veio.
- */
-function estadoDo(d: DespachoArquitetura): { simbolo: string; rotulo: string; motivo: string | null } {
-  if (d.estadoAgente) return { simbolo: ICONE_ESTADO[d.estadoAgente.codigo], rotulo: d.estadoAgente.texto, motivo: d.estadoAgente.motivo };
-  if (d.parado) return { simbolo: "⏸", rotulo: "Parado", motivo: null };
-  if (d.estado === "failed") return { simbolo: "✕", rotulo: "Falhou", motivo: null };
-  if (d.estado === "completed" || d.estado === "done") return { simbolo: "✓", rotulo: "Concluído", motivo: null };
-  if (d.estado === "running" || d.estado === "in_progress" || d.estado === "working") return { simbolo: "▶", rotulo: "Em andamento", motivo: null };
-  return { simbolo: "", rotulo: d.estado ?? NO_DATA, motivo: null };
+type EstadoDoDespacho = { simbolo: string; rotulo: string; motivo: string | null; cor: string };
+
+/** Estado do despacho em texto (nunca só cor); o símbolo é decorativo. Com sessão, é o estado da caixa do supervisor, com o motivo embaixo. Sem sessão, a regra do Orca. */
+function estadoDo(d: DespachoArquitetura): EstadoDoDespacho {
+  if (d.estadoAgente) return { simbolo: ICONE_ESTADO[d.estadoAgente.codigo], rotulo: d.estadoAgente.texto, motivo: d.estadoAgente.motivo, cor: d.estadoAgente.codigo };
+  if (d.parado) return { simbolo: "⏸", rotulo: "Parado", motivo: null, cor: "ocioso" };
+  if (d.estado === "failed") return { simbolo: "✕", rotulo: "Falhou", motivo: null, cor: "falhou" };
+  if (d.estado === "completed" || d.estado === "done") return { simbolo: "✓", rotulo: "Concluído", motivo: null, cor: "concluido" };
+  if (d.estado === "running" || d.estado === "in_progress" || d.estado === "working") return { simbolo: "▶", rotulo: "Em andamento", motivo: null, cor: "andamento" };
+  return { simbolo: "", rotulo: "Estado desconhecido", motivo: null, cor: "sem-sinal" };
 }
 
 /** Quanto tempo o despacho parado está assim, a partir do último evento; sem evento, diz só que está parado. */
@@ -59,8 +92,23 @@ function paradoHa(ultimoEvento: string | null): string {
 
 type Detalhe = { run: string; agente: string; voltar: HTMLElement; vez: number };
 
-/** Um contêiner por despacho: o grafo da execução do supervisor (o mesmo da aba Arquitetura), com o total e o que o despacho fez. */
-function Despacho({ d, n, abrir, detalhe }: { d: DespachoArquitetura; n: number; abrir: (run: string) => Abrir; detalhe: Detalhe | null }) {
+type DespachoProps = {
+  d: DespachoArquitetura;
+  /** número pela ordem de início */
+  n: number;
+  total: number;
+  agora: number;
+  tarefa: string;
+  aberto: boolean;
+  alterna: (aberto: boolean) => void;
+  abrir: (run: string) => Abrir;
+  detalhe: Detalhe | null;
+};
+
+/**
+ * Um despacho: sozinho (sem cabeçalho) ou dentro de um grupo `details` com cabeçalho. O grafo é o da execução do supervisor, sem a tabela de passos.
+ */
+function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe }: DespachoProps) {
   const secao = useRef<HTMLElement>(null);
   const run = d.supervisor === null ? null : String(d.supervisor);
   const estado = estadoDo(d);
@@ -84,15 +132,10 @@ function Despacho({ d, n, abrir, detalhe }: { d: DespachoArquitetura; n: number;
     observador.observe(el, { childList: true, subtree: true });
     return () => observador.disconnect();
   }, []);
-  return (
-    <section ref={secao} data-testid="despacho" className={d.parado ? "despacho despacho-parado" : "despacho"}>
-      <h2>{`Despacho ${n} · ${d.titulo}`}</h2>
-      <p data-testid="despacho-estado">
-        {estado.simbolo && <span aria-hidden="true">{estado.simbolo} </span>}
-        {estado.rotulo}
-      </p>
+  const classe = d.parado ? "despacho despacho-parado" : "despacho";
+  const corpo = (
+    <>
       {estado.motivo && <p data-testid="despacho-motivo">{estado.motivo}</p>}
-      {run !== null && <p data-testid="despacho-total">{usd(d.total.nanoUsd, d.total.missing)}</p>}
       {d.parado && <p data-testid="despacho-parado-ha">{paradoHa(d.ultimoEvento)}</p>}
       {traceDaRaiz && (
         <p>
@@ -102,10 +145,41 @@ function Despacho({ d, n, abrir, detalhe }: { d: DespachoArquitetura; n: number;
         </p>
       )}
       {run === null ? (
-        <p className="muted">sem sessão registrada</p>
+        <p className="muted">Sem registro da conversa deste supervisor</p>
       ) : (
-        <Graph run={run} abrir={abrir(run)} agente={detalhe?.run === run ? detalhe.agente : null} />
+        <Graph run={run} abrir={abrir(run)} agente={detalhe?.run === run ? detalhe.agente : null} passos={false} />
       )}
+    </>
+  );
+  if (total === 1)
+    return (
+      <section ref={secao} data-testid="despacho" className={`${classe} sozinho`}>
+        <div className="despacho-corpo">{corpo}</div>
+      </section>
+    );
+  return (
+    <section ref={secao} data-testid="despacho" className={classe}>
+      {run !== null && (
+        <a data-testid="despacho-execucao" className="despacho-execucao" href={`/?run=${run}`}>
+          Execução →
+        </a>
+      )}
+      <details open={aberto} onToggle={(e) => alterna(e.currentTarget.open)}>
+        <summary data-testid="despacho-cabecalho" className="despacho-cabecalho">
+          <span className="seta-grupo" aria-hidden="true">
+            {aberto ? "▾" : "▸"}
+          </span>
+          <span className="ordem">{`${n} de ${total}`}</span>
+          {vivo(d.estadoAgente?.codigo) && <span className="agora">agora</span>}
+          <h2>{nomeDoDespacho(d.titulo, tarefa, d.inicio, agora)}</h2>
+          <span data-testid="despacho-estado" data-cor={estado.cor} className="estado-despacho">
+            {estado.simbolo && <span aria-hidden="true">{estado.simbolo} </span>}
+            {estado.rotulo}
+          </span>
+          {d.total.nanoUsd !== null && <span data-testid="despacho-total">{usd(d.total.nanoUsd, d.total.missing)}</span>}
+        </summary>
+        <div className="despacho-corpo">{corpo}</div>
+      </details>
     </section>
   );
 }
@@ -116,6 +190,8 @@ export default function Page() {
   // um só detalhe aberto na página: o contêiner do grafo grava a execução dele (`run`) e a vez soma a cada abertura
   const [detalhe, setDetalhe] = useState<Detalhe | null>(null);
   const abrirDe = (run: string): Abrir => (agente, voltar) => setDetalhe((prev) => ({ run, agente, voltar, vez: (prev?.vez ?? 0) + 1 }));
+  // os despachos que a pessoa recolheu, pelo `ref`: todos começam abertos e o ao vivo não reabre o que foi recolhido
+  const [fechados, setFechados] = useState<ReadonlySet<string>>(() => new Set());
 
   if (carga.estado === "carregando") return <main><Estado tipo="carregando" /></main>;
   if (carga.estado === "nao-achada")
@@ -129,38 +205,97 @@ export default function Page() {
   if (carga.estado === "falhou") return <main><Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /></main>;
 
   const { tarefa: t, despachos } = carga.dados;
-  const execucoes = despachos.flatMap((d) => (d.supervisor === null ? [] : [{ run: d.supervisor, titulo: d.titulo }]));
+  const agora = Date.now();
+  const ordem = ordemDosDespachos(despachos);
+  const estado = estadoDaTarefa(t.estado);
+  const { calls } = t.total;
   const tokens = t.total.tokens.total;
+  const resumo = t.resumo?.trim() ?? "";
+  // o resumo que repete o título não aparece
+  const comResumo = resumo !== "" && resumo !== t.titulo.trim();
+  const alternaDe = (ref: string) => (aberto: boolean) =>
+    setFechados((prev) => {
+      if (prev.has(ref) === !aberto) return prev;
+      const next = new Set(prev);
+      if (aberto) next.delete(ref);
+      else next.add(ref);
+      return next;
+    });
+  // sem nenhum supervisor: a situação e, quando ainda pode mudar, o que vai aparecer
+  const sem = despachos.length === 0 ? semSupervisor(t.estado, t.criadaEm, t.bot, agora) : null;
   return (
     <main>
-      <a className="ghost" href="/tarefas">← Tarefas</a>
+      <div className="tarefa-topo">
+        <a className="ghost" href="/tarefas">← Tarefas</a>
+        <h1>{t.titulo}</h1>
+        <span data-testid="tarefa-estado" data-cor={estado.cor} className="pilula">
+          <span aria-hidden="true">{estado.icone} </span>
+          {estado.texto}
+        </span>
+      </div>
       <div className={detalhe ? "tarefa-corpo com-detalhe" : "tarefa-corpo"}>
         <div className="tarefa-centro">
-          <h1>{t.titulo}</h1>
-          <p data-testid="tarefa-resumo" className={t.resumo?.trim() ? undefined : "muted"}>
-            {t.resumo?.trim() ? t.resumo : "Sem resumo"}
-          </p>
-          <section data-testid="tarefa-pedido">
-            <h2>Pedido do dono</h2>
-            <p>{t.titulo}</p>
-          </section>
-          <p data-testid="tarefa-bot">{`${t.bot} · ${plural(despachos.length, "despacho", "despachos")} · sessão compartilhada entre tarefas`}</p>
-          <p data-testid="tarefa-total">
-            {`Total da tarefa: ${usd(t.total.nanoUsd, t.total.missing)} · ${tokens === null ? NO_DATA : `${compacto(tokens)} tokens`} · ${duration(t.total.durationMs)} (inclui despachos parados)`}
-          </p>
-          {despachos.map((d, i) => (
-            <Despacho key={d.ref} d={d} n={i + 1} abrir={abrirDe} detalhe={detalhe} />
-          ))}
-          <section data-testid="tarefa-execucoes">
-            <h2>Execuções desta tarefa</h2>
-            <ul>
-              {execucoes.map((e) => (
-                <li key={e.run}>
-                  <a href={`/?run=${e.run}`}>{e.titulo}</a>
+          <div className="tarefa-faixa-linha">
+            <ul data-testid="tarefa-faixa" className="tarefa-faixa">
+              <li>{t.bot}</li>
+              {t.criadaEm !== null && <li>{dia(t.criadaEm)}</li>}
+              {calls > 0 && t.total.durationMs !== null && (
+                <li title="Do primeiro início ao último fim dos agentes desta tarefa">{duration(t.total.durationMs)}</li>
+              )}
+              {calls > 0 && (
+                <li title="Equivalente em API, inclusive os despachos parados">
+                  {t.total.nanoUsd === null ? "custo não calculado: falta o preço deste modelo" : usd(t.total.nanoUsd, t.total.missing)}
                 </li>
-              ))}
+              )}
+              {calls > 0 && tokens !== null && <li className="tarefa-tokens" title={int(tokens)}>{`${compacto(tokens)} tokens`}</li>}
+              {t.execucoes.length > 0 && (
+                <li>
+                  <a data-testid="tarefa-execucoes" href={`/?tarefa=${t.numero}`}>
+                    {plural(t.execucoes.length, "execução", "execuções")}
+                  </a>
+                </li>
+              )}
             </ul>
-          </section>
+            {despachos.length > 1 && (
+              <div className="tarefa-grupos">
+                <button type="button" onClick={() => setFechados(new Set())}>Expandir tudo</button>
+                <button type="button" onClick={() => setFechados(new Set(despachos.map((d) => d.ref)))}>Recolher tudo</button>
+              </div>
+            )}
+          </div>
+          {sem ? (
+            <section data-testid="tarefa-espera" data-cor={estado.cor} className="tarefa-espera">
+              <p>{sem[0]}</p>
+              {sem[1] && <p>{sem[1]}</p>}
+              {comResumo && (
+                <div className="tarefa-resumo-bloco">
+                  <h2>Resumo</h2>
+                  <TextoDoItem texto={resumo} aberto />
+                </div>
+              )}
+            </section>
+          ) : (
+            ordem.map(({ n, d }) => (
+              <Despacho
+                key={d.ref}
+                d={d}
+                n={n}
+                total={despachos.length}
+                agora={agora}
+                tarefa={t.titulo}
+                aberto={!fechados.has(d.ref)}
+                alterna={alternaDe(d.ref)}
+                abrir={abrirDe}
+                detalhe={detalhe}
+              />
+            ))
+          )}
+          {comResumo && !sem && (
+            <section data-testid="tarefa-resumo">
+              <h2>Resumo</h2>
+              <TextoDoItem texto={resumo} />
+            </section>
+          )}
         </div>
         {detalhe && (
           <Detail

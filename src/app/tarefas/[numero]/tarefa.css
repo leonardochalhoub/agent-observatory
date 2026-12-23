@@ -1,0 +1,82 @@
+/* Página da tarefa (/tarefas/<n>): topo, faixa de números, um grupo por despacho e o resumo. Só tokens do tema; sem transição nem animação. */
+
+.tarefa-corpo { min-width: 0; }
+.tarefa-centro { min-width: 0; }
+@media (min-width: 900px) {
+  .tarefa-corpo.com-detalhe { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+}
+
+/* topo: link, título e pílula do estado numa linha */
+.tarefa-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+/* basis 0: a pílula não quebra para uma linha própria abaixo do título (a 984 px isso empurrava a faixa 32 px para baixo) */
+.tarefa-topo h1 { flex: 1 1 0; min-width: 0; margin: 0; font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
+.tarefa-topo .ghost { flex: none; }
+
+/* cor do estado (`data-cor`): a borda no tom do estado e o texto no tom `-t` */
+[data-cor="criado"] { --cor-borda: var(--criado); --cor-texto: var(--criado-t); }
+[data-cor="andamento"] { --cor-borda: var(--run-a); --cor-texto: var(--run-t); }
+[data-cor="esperando"] { --cor-borda: var(--espera); --cor-texto: var(--espera-t); }
+[data-cor="ocioso"] { --cor-borda: var(--ocioso); --cor-texto: var(--ocioso-t); }
+[data-cor="concluido"] { --cor-borda: var(--ok); --cor-texto: var(--ok-t); }
+[data-cor="falhou"] { --cor-borda: var(--erro); --cor-texto: var(--erro-t); }
+[data-cor="sem-resultado"] { --cor-borda: var(--semres); --cor-texto: var(--semres-t); }
+[data-cor="sem-sinal"] { --cor-borda: var(--semsin); --cor-texto: var(--semsin-t); }
+
+/* pílulas: a pílula do estado, o estado do despacho e os itens da faixa. O fundo é a superfície do cartão (`--color-subtle`), não `--panel`: os tons `-t` passam 4,5:1 sobre ela nos dois temas, e o cinza do `--panel` no claro não passa */
+.pilula, .estado-despacho, .tarefa-faixa li {
+  display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-height: 28px; padding: 0 10px;
+  border: 1px solid var(--cor-borda, var(--color-border)); border-radius: 999px; color: var(--cor-texto, var(--color-body));
+  background: var(--color-subtle); font-size: 13px; line-height: 18px; overflow-wrap: anywhere;
+}
+.pilula { flex: none; height: 28px; }
+
+/* faixa de números: uma lista, com 40 px de altura mínima; "Expandir tudo" e "Recolher tudo" encostados à direita */
+.tarefa-faixa-linha { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; }
+.tarefa-faixa { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; min-height: 40px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.tarefa-faixa a { display: inline-flex; align-items: center; min-height: 28px; }
+.tarefa-grupos { display: flex; flex: none; gap: 4px; margin-left: auto; }
+.tarefa-grupos button { min-height: 32px; padding: 0 10px; font-size: 13px; }
+
+/* um grupo por despacho: borda de 1 px, o grafo de borda a borda */
+.despacho { position: relative; min-width: 0; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.despacho + .despacho { margin-top: 12px; }
+.despacho.despacho-parado { border-style: dashed; }
+.despacho-execucao { position: absolute; z-index: 1; top: 6px; right: 8px; display: inline-flex; align-items: center; height: 32px; padding: 0 8px; font-size: 13px; }
+.despacho-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; box-sizing: border-box; min-height: 44px; padding: 2px 112px 2px 12px; cursor: pointer; list-style: none; }
+.despacho-cabecalho::-webkit-details-marker { display: none; }
+.despacho-cabecalho h2 { min-width: 0; margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; overflow-wrap: anywhere; }
+.seta-grupo { width: 1em; color: var(--muted); }
+.ordem { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.agora { font-size: 12px; font-weight: 600; color: var(--run-t); }
+[data-testid="despacho-total"] { font-size: 13px; font-variant-numeric: tabular-nums; }
+.despacho-corpo > p { margin: 4px 12px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+
+/* sem despacho: a situação e, quando ainda pode mudar, o que vai aparecer; borda tracejada na cor do estado */
+.tarefa-espera { box-sizing: border-box; min-height: 96px; padding: 12px 16px; border: 1px dashed var(--cor-borda, var(--color-border)); border-radius: 12px; background: var(--color-subtle); }
+.tarefa-espera > p { margin: 0 0 4px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+
+/* resumo: até 80 letras por linha; fechado, 2 linhas e o botão "Ler tudo" quando passa */
+[data-testid="tarefa-resumo"], .tarefa-resumo-bloco { margin-top: 16px; }
+[data-testid="tarefa-resumo"] h2, .tarefa-resumo-bloco h2 { margin: 0 0 4px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.texto-item { max-width: 80ch; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.texto-item:not(.aberto) { max-height: 40px; overflow: hidden; }
+.texto-item p, .texto-item ul, .texto-item ol, .texto-titulo { margin: 0 0 4px; }
+.texto-item > :last-child { margin-bottom: 0; }
+.texto-item ul, .texto-item ol { padding-left: 20px; }
+.texto-titulo { font-weight: 600; }
+.texto-botao { min-height: 32px; margin-top: 4px; padding: 0 10px; font-size: 13px; }
+
+:is(.despacho-cabecalho, .despacho-execucao, .tarefa-grupos button, .texto-botao, .tarefa-topo .ghost, .tarefa-faixa a):focus-visible {
+  outline: 2px solid var(--color-strong);
+  outline-offset: 2px;
+}
+
+/* abaixo de 900 px: alvos de 44 px; o título desce para a linha dele; somem os botões de expandir e os tokens; o nome do grupo desce */
+@media (max-width: 899px) {
+  .tarefa-topo h1 { order: 3; flex-basis: 100%; }
+  .tarefa-topo .ghost, .tarefa-faixa a, .despacho-execucao, .texto-botao { min-height: 44px; }
+  .tarefa-tokens, .tarefa-grupos { display: none; }
+  .despacho-execucao { position: static; height: auto; margin: 4px 12px 0; }
+  .despacho-cabecalho { padding-right: 12px; }
+  .despacho-cabecalho h2 { order: 9; flex: 1 0 100%; }
+}
