@@ -44,24 +44,32 @@ test("AB-1: com oito abas do painel abertas, a que está à vista recebe os dado
   await contexto.close();
 });
 
-/** A hora do sinal, em segundos do dia. */
-const horaDoSinal = async (page: Page) => {
-  const [, h, m, s] = /dados de (\d\d):(\d\d):(\d\d)$/.exec((await sinal(page).textContent()) ?? "") ?? [];
+const segundosDoDia = (hora: string) => {
+  const [, h, m, s] = /(\d\d):(\d\d):(\d\d)$/.exec(hora) ?? [];
   return Number(h) * 3600 + Number(m) * 60 + Number(s);
 };
+/** A hora do sinal e a de agora em Brasília, em segundos do dia. */
+const horaDoSinal = async (page: Page) => segundosDoDia((await sinal(page).textContent()) ?? "");
+const BRASILIA = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+const agora = () => segundosDoDia(BRASILIA.format(new Date()));
+/** Segundos de `a` até `b`, também na virada do dia. */
+const passou = (a: number, b: number) => ((b - a + 129_600) % 86_400) - 43_200;
 for (const caminho of ["/factories", "/factories/sem-factory"]) {
   test(`AB-2: ${caminho} diz de que hora são os números, e a hora anda sozinha quando chega dado novo`, async ({ page, start }) => {
     const app = await start();
-    await page.clock.install({ time: new Date("2026-12-23T15:15:00.000Z") });
+    // a hora é a que o servidor diz, ou a da chegada: as duas são a de verdade, então o relógio da página parte dela
+    await page.clock.install({ time: new Date() });
     await page.goto(app.url(caminho));
     await expect(page.getByTestId("factory-faixa")).toBeVisible();
-    await expect(sinal(page), "a hora de Brasília em que a resposta chegou").toHaveText(/^ao vivo · dados de 12:15:\d\d$/);
+    await expect(sinal(page)).toHaveText(/^ao vivo · dados de \d\d:\d\d:\d\d$/);
     const antes = await horaDoSinal(page);
+    expect(Math.abs(passou(antes, agora())), "a hora de Brasília dos números, que acabaram de chegar").toBeLessThan(30);
+    await page.waitForTimeout(1_100); // a conta nova começa em outro segundo
     // menos que os 35 s em que a conexão calada conta como morta
     await page.clock.fastForward(20_000);
     dadoNovo(app, "msg-hora");
-    await expect.poll(() => horaDoSinal(page)).toBeGreaterThanOrEqual(antes + 20);
-    await expect(sinal(page)).toHaveText(/^ao vivo · dados de 12:1[56]:\d\d$/);
+    await expect.poll(async () => passou(antes, await horaDoSinal(page)), { timeout: 15_000 }).toBeGreaterThan(0);
+    await expect(sinal(page)).toHaveText(/^ao vivo · dados de/);
   });
 }
 

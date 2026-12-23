@@ -4,19 +4,22 @@ import type { Page } from "@playwright/test";
 import { type App, asstRow, expect, test, writeRows } from "./app";
 
 const LISTA = "**/api/runs?*";
+const ABRIU = "2026-12-23T15:15:00.000Z";
 const aviso = (page: Page) => page.locator(".stale");
 const linhas = (page: Page) => page.getByTestId("run-nome");
 /** Uma linha nova na conversa: o servidor avisa, e a tela pede a lista de novo. */
 const dadoNovo = (app: App, id: string) => writeRows(join(app.dir, "claude", "f-sup", "sup-main.jsonl"), [asstRow("sup-main", "2026-12-12T13:21:00.000Z", id, 100_000, "claude-opus-5-5")]);
 
-/** A tela de execuções carregada às 12:15 de Brasília; `fora(true)` derruba a lista. */
+/** A tela de execuções carregada às 12:15 de Brasília, no relógio da página e no do servidor, que é quem diz de que hora são os números; `fora(true)` derruba a lista. */
 async function abrir(page: Page, app: App) {
-  await page.clock.install({ time: new Date("2026-12-23T15:15:00.000Z") });
+  await page.clock.install({ time: new Date(ABRIU) });
   let caida = false;
   let pedidos = 0;
-  await page.route(LISTA, (r) => {
+  await page.route(LISTA, async (r) => {
     pedidos++;
-    return caida ? r.abort() : r.continue();
+    if (caida) return r.abort();
+    const resposta = await r.fetch().catch(() => null); // null: a página fechou no meio
+    if (resposta) await r.fulfill({ response: resposta, headers: { ...resposta.headers(), "x-dados-de": ABRIU } });
   });
   await page.goto(app.url("/execucoes"));
   await expect(linhas(page).first()).toBeVisible();
