@@ -119,7 +119,7 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
       tipo: "contagem",
       altura: [140, 130],
       x: true,
-      nota: leitura && <span className="nota">a leitura de cache, {leitura} dos tokens, começa desligada</span>,
+      nota: leitura && <span className="nota" data-testid="finops-nota-leitura">a leitura de cache, {leitura} dos tokens, começa desligada</span>,
       extra: (
         <div role="group" aria-label="Séries" className="serie-legenda">
           {TOKENS.map((f) => (
