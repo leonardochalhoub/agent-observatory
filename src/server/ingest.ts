@@ -394,8 +394,8 @@ const setMeta = (db: Db, key: string, value: string) => db.raw.prepare("INSERT O
 
 const seenFiles = new WeakMap<Db, { sig: string; files: Map<string, { stamp: string; shown: string }> }>();
 
-// o último derive deste processo: `maxId` é o maior run.id na hora; `pendente`, uma linha nova que esperou o intervalo
-const derivados = new WeakMap<Db, { at: number; maxId: number; pendente: boolean }>();
+// o último derive deste processo: `maxId` é o maior run.id na hora; `pendente`, uma linha nova que esperou o intervalo; `ms`, quanto durou
+const derivados = new WeakMap<Db, { at: number; maxId: number; pendente: boolean; ms: number }>();
 const maxRunId = (db: Db) => Number((db.raw.prepare("SELECT coalesce(max(id), 0) AS m FROM run").get() as any).m);
 const fonteDe = (db: Db, id: number) => (db.raw.prepare("SELECT source FROM run WHERE id = ?").get(id) as any)?.source as string | undefined;
 
@@ -482,6 +482,14 @@ export async function descobreRepos(db: Db, config: Config): Promise<string[]> {
   return [...achados].sort();
 }
 
+/**
+ * Quanto esperar antes da próxima volta de `derive`: `pedida`, ou, se a última durou 250 ms ou mais, quatro vezes a duração
+ * dela. Assim a thread fica com no máximo um quinto do tempo em `derive`, e o servidor segue respondendo.
+ */
+export function esperaDoDerive(duracaoMs: number, pedida: number): number {
+  return Math.max(pedida, duracaoMs >= 250 ? 4 * duracaoMs : 0);
+}
+
 /** `deriveEvery` (ms): linha nova numa sessão Claude Code que já existia espera o intervalo antes do derive. Ausente ou 0: deriva a cada mudança. */
 export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter[], opts: { deriveEvery?: number } = {}): Promise<IngestReport> {
   const report: IngestReport = { files: 0, linesRead: 0, inserted: 0, ignored: 0, runIds: [] };
@@ -559,27 +567,33 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   const nascimentosMudou = nascimentosFrom !== getMeta(db, "nascimentos_sha");
   const ultimo = derivados.get(db);
   const every = opts.deriveEvery ?? 0;
-  // espera só quando nada novo além de linhas em sessões Claude Code que já existiam: execução nova, Codex, Fábrica ou Orca deriva já
-  const soSessoesAntigas = () => maxRunId(db) === ultimo?.maxId && [...changed].every((id) => fonteDe(db, id) === "claude-code");
-  if (ultimo && every > 0 && Date.now() - ultimo.at < every && !orcaChanged && !configMudou && !nascimentosMudou && soSessoesAntigas()) {
-    if (changed.size) ultimo.pendente = true;
-  } else if (changed.size || orcaChanged || configMudou || nascimentosMudou || ultimo?.pendente) {
-    const orca = getMeta(db, "orca");
-    const snapshot = () => db.raw.prepare("SELECT id, billing, kind FROM run").all() as any[];
-    const before = new Map(snapshot().map((r) => [r.id, `${r.billing} ${r.kind}`]));
-    db.raw.exec("BEGIN IMMEDIATE");
-    try {
-      // o que o Orca já mostrou é histórico, mesmo com o Orca desligado depois
-      derive(db, config, orca ? (JSON.parse(orca) as OrcaState) : null);
-      setMeta(db, "derived_config", derivedFrom);
-      setMeta(db, "nascimentos_sha", nascimentosFrom);
-      db.raw.exec("COMMIT");
-    } catch (e) {
-      db.raw.exec("ROLLBACK");
-      throw e;
+  // só linhas novas em sessões Claude Code que já existiam esperam o intervalo; execução nova, Codex, Fábrica, Orca, configuração ou nascimento não
+  const soSessoesAntigas = () => !orcaChanged && !configMudou && !nascimentosMudou && maxRunId(db) === ultimo?.maxId && [...changed].every((id) => fonteDe(db, id) === "claude-code");
+  if (changed.size || orcaChanged || configMudou || nascimentosMudou || ultimo?.pendente) {
+    // sem `deriveEvery` nada espera; com ele, espera o intervalo se só há sessões antigas, senão só o que a volta cara pede
+    const espera = every > 0 && ultimo ? esperaDoDerive(ultimo.ms, soSessoesAntigas() ? every : 0) : 0;
+    if (ultimo && Date.now() - ultimo.at < espera) {
+      // a novidade fica pendente e deriva sozinha quando a espera passa; as linhas já estão no banco
+      if (changed.size) ultimo.pendente = true;
+    } else {
+      const orca = getMeta(db, "orca");
+      const snapshot = () => db.raw.prepare("SELECT id, billing, kind FROM run").all() as any[];
+      const before = new Map(snapshot().map((r) => [r.id, `${r.billing} ${r.kind}`]));
+      const inicio = Date.now();
+      db.raw.exec("BEGIN IMMEDIATE");
+      try {
+        // o que o Orca já mostrou é histórico, mesmo com o Orca desligado depois
+        derive(db, config, orca ? (JSON.parse(orca) as OrcaState) : null);
+        setMeta(db, "derived_config", derivedFrom);
+        setMeta(db, "nascimentos_sha", nascimentosFrom);
+        db.raw.exec("COMMIT");
+      } catch (e) {
+        db.raw.exec("ROLLBACK");
+        throw e;
+      }
+      derivados.set(db, { at: Date.now(), maxId: maxRunId(db), pendente: false, ms: Date.now() - inicio });
+      for (const r of snapshot()) if (before.get(r.id) !== `${r.billing} ${r.kind}`) changed.add(Number(r.id));
     }
-    derivados.set(db, { at: Date.now(), maxId: maxRunId(db), pendente: false });
-    for (const r of snapshot()) if (before.get(r.id) !== `${r.billing} ${r.kind}`) changed.add(Number(r.id));
   }
   memo.sig = cursorSig(db);
   setMeta(db, "last_ingest", JSON.stringify({ at: new Date().toISOString(), files: report.files, linesRead: report.linesRead }));
