@@ -473,7 +473,7 @@ const pastasDeSessao = (db: Db): string[] =>
     .filter((cwd) => !/^cvg-(wt|judge)-/.test(basename(cwd)));
 
 /** Repositório principal de uma pasta, lido do disco (sem git): o clone principal é a própria pasta; um worktree leva ao `.git` comum. Sem isso, null. */
-function principalDe(pasta: string): string | null {
+export function principalDe(pasta: string): string | null {
   try {
     if (statSync(join(pasta, ".git")).isDirectory()) return pasta;
     // worktree: o `.git` dele é um arquivo com `gitdir: <principal>/.git/worktrees/<nome>`
