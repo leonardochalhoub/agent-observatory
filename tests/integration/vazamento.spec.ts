@@ -90,9 +90,11 @@ describe("vazamento", () => {
     expect(idle, "12 s ociosos antes do append").toEqual([]);
     for (const e of changes(sse)) {
       expect(e.ts, JSON.stringify(e)).toMatch(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?Z$/);
-      expect(Array.isArray(e.runIds) && e.runIds.every((id: unknown) => typeof id === "number"), JSON.stringify(e)).toBe(true);
+      // sem `runIds` o aviso é para todas as telas: mudança só do Orca, ou resposta pesada que ficou pronta. Com `runIds`, a lista nunca vem vazia
+      expect(Object.keys(e).sort(), JSON.stringify(e)).toEqual("runIds" in e ? ["runIds", "ts"] : ["ts"]);
+      if ("runIds" in e) expect(Array.isArray(e.runIds) && e.runIds.length > 0 && e.runIds.every((id: unknown) => typeof id === "number"), JSON.stringify(e)).toBe(true);
     }
-    const ids = afterAppend.flatMap((e) => e.runIds);
+    const ids = afterAppend.flatMap((e) => e.runIds ?? []);
     expect(ids).toContain(secId);
     expect(ids, "execução que não mudou").not.toContain(otherId);
   });

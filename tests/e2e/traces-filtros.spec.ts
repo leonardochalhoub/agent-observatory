@@ -24,6 +24,8 @@ async function cena(page: Page, pedidos: string[] = []) {
 }
 const linhas = (page: Page) => page.getByTestId("trace-linha");
 const contador = (page: Page) => page.getByTestId("traces-contador");
+/** A página já responde ao teclado e ao mouse: antes da primeira lista, o que se marca se perde. */
+const pronta = (page: Page) => expect(contador(page)).toHaveText("30 de 40 traces", { timeout: 15_000 });
 
 test("TF-1: a barra de filtros tem Papel, Só com erro e Buscar, cada um com rótulo visível", async ({ page, start }) => {
   const app = await start();
@@ -41,6 +43,7 @@ test("TF-2: escolher um papel pede `papel=`, põe `?papel=` na URL, mostra a pí
   const pedidos: string[] = [];
   await cena(page, pedidos);
   await page.goto(app.url("/traces"));
+  await pronta(page);
   await page.getByLabel("Papel", { exact: true }).selectOption("juiz");
   await expect(linhas(page)).toHaveCount(8);
   await expect(page).toHaveURL(/\/traces\?papel=juiz$/);
@@ -70,6 +73,7 @@ test("TF-4: Só com erro funciona pelo teclado (Espaço) e põe `erro=1` na URL"
   const pedidos: string[] = [];
   await cena(page, pedidos);
   await page.goto(app.url("/traces"));
+  await pronta(page);
   await page.getByLabel("Só com erro", { exact: true }).focus();
   await page.keyboard.press("Space");
   await expect(page).toHaveURL(/\/traces\?erro=1$/);
@@ -85,6 +89,7 @@ test("TF-5: a busca pede `q=`, põe `q` na URL e filtra pelo nome", async ({ pag
   const pedidos: string[] = [];
   await cena(page, pedidos);
   await page.goto(app.url("/traces"));
+  await pronta(page);
   await page.getByLabel("Buscar").fill("alfa");
   await expect(page).toHaveURL(/\/traces\?q=alfa$/);
   await expect.poll(() => pedidos.some((p) => p.includes("q=alfa"))).toBe(true);

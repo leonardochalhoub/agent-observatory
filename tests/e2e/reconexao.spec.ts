@@ -8,7 +8,7 @@ import { abrirTabelaDeDias, type App, asstRow, expect, expected, openFinops, set
 const FINOPS = /\/api\/finops\?(?!.*more=operacoes)/;
 const api = async (app: App, period: string) => ((await app.json(`/api/finops?period=${period}`)) as any).total.calls as number;
 const callsOf = (page: Page) => page.locator('[data-field="calls"] [data-metric]');
-const staleOf = (page: Page) => page.getByText(/desatualizad/i);
+const staleOf = (page: Page) => page.locator(".stale");
 const newCall = (app: App) =>
   writeRows(join(app.dir, "claude", "f-sup", "sup-main.jsonl"), [asstRow("sup-main", "2026-12-12T13:21:00.000Z", "msg-nova", 100_000, "claude-opus-5-5")]);
 const periodOf = (route: Route) => new URL(route.request().url()).searchParams.get("period")!;
@@ -397,7 +397,8 @@ test("P8 ao reconectar o aviso ao vivo, a Ingestão busca o que perdeu", async (
   await expect(shown(page)).toHaveText(String(before + 1));
 });
 
-test("D2 D3 falha na Ingestão: avisa, insiste sozinha e o aviso fica até funcionar", async ({ page, start }) => {
+test("D2 D3 falha na Ingestão: insiste sozinha, avisa depois de 20 s e o aviso fica até funcionar", async ({ page, start }) => {
+  await page.clock.install();
   const live = await fakeLive(page);
   const app = await start();
   const before = await openIngest(page, app);
@@ -409,27 +410,44 @@ test("D2 D3 falha na Ingestão: avisa, insiste sozinha e o aviso fica até funci
     return down ? route.fulfill({ status: 503, body: "" }) : route.continue();
   });
   await live();
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  for (const pedidos of [2, 3]) {
+    await page.clock.runFor(2_100);
+    await expect.poll(() => asked, "insiste a cada 2 s").toBeGreaterThanOrEqual(pedidos);
+  }
+  await expect(staleOf(page), "falha de poucos segundos não vira aviso").toHaveCount(0);
+  await page.clock.fastForward(20_000);
   await expect(staleOf(page)).toBeVisible();
   await live();
-  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
   await expect(staleOf(page)).toBeVisible();
   await expect(shown(page)).toHaveText(String(before));
   down = false;
-  await expect(shown(page)).toHaveText(String(before + 1), { timeout: 15_000 });
+  await page.clock.runFor(2_100);
+  await expect(shown(page)).toHaveText(String(before + 1));
   await expect(staleOf(page)).toHaveCount(0);
 });
 
-test("D6 pedido da Ingestão sem resposta conta como falha e é repetido", async ({ page, start }) => {
+test("D6 pedido da Ingestão sem resposta em 30 s conta como falha e é repetido", async ({ page, start }) => {
+  await page.clock.install();
   const live = await fakeLive(page);
   const app = await start();
   const before = await openIngest(page, app);
   await badLine(app, before);
   let hang = true;
-  await page.route(INGEST, (route) => (hang ? undefined : route.continue()));
+  let asked = 0;
+  await page.route(INGEST, (route) => {
+    asked++;
+    return hang ? undefined : route.continue();
+  });
   await live();
-  await expect(staleOf(page)).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => asked).toBe(1);
+  await page.clock.fastForward(29_000);
+  await expect(staleOf(page), "ainda dentro dos 30 s").toHaveCount(0);
+  await page.clock.fastForward(1_500);
+  await expect(staleOf(page)).toBeVisible();
   hang = false;
-  await expect(shown(page)).toHaveText(String(before + 1), { timeout: 30_000 });
+  await page.clock.runFor(2_100);
+  await expect(shown(page)).toHaveText(String(before + 1));
   await expect(staleOf(page)).toHaveCount(0);
 });
 
@@ -492,7 +510,8 @@ for (const [name, period, later] of [
     const before = await sources();
     const range = await rangeNow();
     writeFileSync(clock, later);
-    await expect.poll(rangeNow).not.toBe(range);
+    // a resposta de uma conta pesada vale 10 s (F38): o dia novo aparece quando ela vence
+    await expect.poll(rangeNow, { timeout: 20_000 }).not.toBe(range);
     expect(await sources()).toEqual(before);
   });
 

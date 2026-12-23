@@ -2,7 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { contagem, emOrdem, plural, seloDaFactory, seloDaTarefa, type Factory, type RespostaFactories, type Selo, type TarefaDaFactory } from "@/lib/factories";
-import { useBusca, useLiveCalmo } from "./data";
+import { LiveStatus, useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, usd } from "./format";
 import "./factories.css";
@@ -68,20 +68,24 @@ function SeloDe({ selo, testid }: { selo: Selo; testid: string }) {
   );
 }
 
-function Periodos({ atual }: { atual: Periodo }) {
+/** Os botões de período e, à direita, de que hora são os números da tela (`certo`; null até a primeira resposta). */
+function Periodos({ atual, certo }: { atual: Periodo; certo: number | null }) {
   return (
-    <div role="group" aria-label="Período" className="factory-periodos">
-      {PERIODOS.map(([chave, rotulo]) => (
-        <button
-          key={chave}
-          type="button"
-          data-testid={`periodo-${chave}`}
-          aria-pressed={atual === chave}
-          onClick={() => window.history.replaceState(null, "", `${window.location.pathname}${qs(chave)}`)}
-        >
-          {rotulo}
-        </button>
-      ))}
+    <div className="factory-linha">
+      <div role="group" aria-label="Período" className="factory-periodos">
+        {PERIODOS.map(([chave, rotulo]) => (
+          <button
+            key={chave}
+            type="button"
+            data-testid={`periodo-${chave}`}
+            aria-pressed={atual === chave}
+            onClick={() => window.history.replaceState(null, "", `${window.location.pathname}${qs(chave)}`)}
+          >
+            {rotulo}
+          </button>
+        ))}
+      </div>
+      <LiveStatus dados={certo} />
     </div>
   );
 }
@@ -175,7 +179,7 @@ function LinhaSem({ sem, periodo }: { sem: Factory; periodo: Periodo }) {
 export function ListaDeFactories() {
   const periodo = lePeriodo(useSearchParams().get("periodo"));
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
-  const { data, falhou, tentar } = useBusca<RespostaFactories>(`/api/factories?periodo=${periodo}`, aoVivo);
+  const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?periodo=${periodo}`, aoVivo);
   const instante = Date.now();
 
   let corpo: ReactNode;
@@ -237,7 +241,7 @@ export function ListaDeFactories() {
 
   return (
     <div className="factories">
-      <Periodos atual={periodo} />
+      <Periodos atual={periodo} certo={certo} />
       {corpo}
     </div>
   );
@@ -247,7 +251,7 @@ export function ListaDeFactories() {
 export function PaginaDaFactory({ id }: { id: string }) {
   const periodo = lePeriodo(useSearchParams().get("periodo"));
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
-  const { data, falhou, tentar } = useBusca<RespostaFactories>(`/api/factories?periodo=${periodo}`, aoVivo);
+  const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?periodo=${periodo}`, aoVivo);
   const [todas, setTodas] = useState(false);
   const instante = Date.now();
   const voltar = (
@@ -261,7 +265,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
       <div className="factories">
         {voltar}
         <h1>Factory</h1>
-        <Periodos atual={periodo} />
+        <Periodos atual={periodo} certo={certo} />
         {falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={4} />}
       </div>
     );
@@ -273,7 +277,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
       <div className="factories">
         {voltar}
         <h1>Factory</h1>
-        <Periodos atual={periodo} />
+        <Periodos atual={periodo} certo={certo} />
         <Estado tipo="vazio" texto="Esta factory não está no arquivo factories.yaml." acao={{ rotulo: "Ver todas as factories", href: `/factories${qs(periodo)}` }} />
       </div>
     );
@@ -291,7 +295,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
         {!ehSem && <SeloDe selo={seloDaFactory(f, instante)} testid="factory-estado" />}
       </div>
       <p className="factory-resumo-pagina">{f.resumo}</p>
-      <Periodos atual={periodo} />
+      <Periodos atual={periodo} certo={certo} />
       {!ehSem && (
         <section aria-label="Agora" className="factory-agora-bloco">
           <p>{fraseAgora(f)}</p>
