@@ -11,9 +11,9 @@ export const TEXTOS = { ...casca, ...principal, ...fonte };
 export type Chave = keyof typeof TEXTOS;
 
 export const IDIOMAS: Record<Idioma, { lang: string; sigla: string; nome: string }> = {
-  pt: { lang: "pt-BR", sigla: "PT", nome: "Português (Brasil)" },
-  es: { lang: "es-ES", sigla: "ES", nome: "Español (España)" },
-  en: { lang: "en-US", sigla: "EN", nome: "English (United States)" },
+  pt: { lang: "pt-BR", sigla: "PT-BR", nome: "Português (Brasil)" },
+  es: { lang: "es-ES", sigla: "ES-ES", nome: "Español (España)" },
+  en: { lang: "en-US", sigla: "EN-US", nome: "English (United States)" },
 };
 export const COOKIE_IDIOMA = "obs-idioma";
 

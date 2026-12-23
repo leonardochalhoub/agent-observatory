@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { COOKIE_IDIOMA, define, IDIOMAS, t, type Idioma } from "@/lib/idioma";
 import "./idioma.css";
 
@@ -28,49 +28,67 @@ export function IdiomaProvider({ inicial, children }: { inicial: Idioma; childre
 
 const ORDEM: Idioma[] = ["pt", "es", "en"];
 
-/** A bandeira desenhada, sem emoji. As cores ficam no idioma.css, por classe. Enfeite: o nome e a sigla já dizem o idioma. */
+/** A bandeira desenhada, sem emoji, redonda pelo CSS (18 × 18). As cores ficam no idioma.css, por classe. Enfeite: o nome e a sigla já dizem o idioma. */
 function Bandeira({ idioma }: { idioma: Idioma }) {
   return (
-    <svg className={`bandeira bandeira-${idioma}`} width="20" height="14" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+    <svg className={`bandeira bandeira-${idioma}`} viewBox="0 0 18 18" aria-hidden="true" focusable="false">
       {idioma === "pt" && (
         <>
-          <rect className="campo" width="20" height="14" rx="2" />
-          <path className="losango" d="M10 1.6 18.4 7 10 12.4 1.6 7Z" />
-          <circle className="circulo" cx="10" cy="7" r="3.2" />
+          <path className="campo" d="M0 0H18V18H0Z" />
+          <path className="losango" d="M9 3 16 9 9 15 2 9Z" />
+          <circle className="circulo" cx="9" cy="9" r="2.9" />
         </>
       )}
       {idioma === "es" && (
         <>
-          <path className="faixa-a" d="M0 0H20V3.5H0Z" />
-          <path className="faixa-b" d="M0 3.5H20V10.5H0Z" />
-          <path className="faixa-a" d="M0 10.5H20V14H0Z" />
+          <path className="faixa-a" d="M0 0H18V18H0Z" />
+          <path className="faixa-b" d="M0 4.5H18V13.5H0Z" />
         </>
       )}
       {idioma === "en" && (
         <>
-          {[0, 1, 2, 3, 4, 5, 6].map((k) => (
-            <path key={k} className={k % 2 === 0 ? "faixa-a" : "faixa-b"} d={`M0 ${2 * k}H20V${2 * k + 2}H0Z`} />
-          ))}
-          <path className="canto" d="M0 0H8.5V7H0Z" />
+          <path className="faixa-a" d="M0 0H18V18H0Z" />
+          <path className="faixa-b" d="M0 2.57H18V5.14H0ZM0 7.71H18V10.29H0ZM0 12.86H18V15.43H0Z" />
+          <path className="canto" d="M0 0H9.5V10.29H0Z" />
+          <path className="estrelas" d="M3 3.2H4.4V4.6H3ZM5.2 3.2H6.6V4.6H5.2ZM7.4 3.2H8.8V4.6H7.4ZM3 6.4H4.4V7.8H3ZM5.2 6.4H6.6V7.8H5.2ZM7.4 6.4H8.8V7.8H7.4Z" />
         </>
       )}
-      <rect className="contorno" x="0.5" y="0.5" width="19" height="13" rx="1.5" />
+      <circle className="anel" cx="9" cy="9" r="8.5" />
     </svg>
   );
 }
 
-/** Abaixo de 1200 px: um botão com a bandeira e a sigla de agora, que abre a lista. A partir de 1200 px: os três segmentos à vista na barra (a mesma lista, sem o popover). */
+/** Abaixo de 1200 px: um botão com a bandeira e a sigla de agora, que abre a lista. A partir de 1200 px: o trilho com os três idiomas à vista (a mesma lista, sem o popover). */
 export function SeletorDeIdioma() {
   const { idioma, muda } = useIdioma();
   const [trocado, setTrocado] = useState<Idioma | null>(null);
   const lista = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const agora = IDIOMAS[idioma];
+  const escolhe = (i: Idioma) => {
+    muda(i);
+    setTrocado(i);
+  };
+  /** Home e End vão às pontas e escolhem. Enter com a lista aberta fecha antes de o foco voltar ao botão: sem o preventDefault, o mesmo Enter abriria a lista de novo. */
+  const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Enter" && lista.current?.matches(":popover-open")) {
+      e.preventDefault();
+      lista.current.hidePopover();
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      const i = e.key === "Home" ? ORDEM[0] : ORDEM[ORDEM.length - 1];
+      e.currentTarget.querySelector<HTMLInputElement>(`input[value="${i}"]`)?.focus();
+      escolhe(i);
+    }
+  };
   return (
     <div className="idioma">
       <button ref={botao} type="button" className="idioma-botao" popoverTarget="idioma-lista" aria-label={t("{sigla}, idioma: {nome}", { sigla: agora.sigla, nome: agora.nome })}>
         <Bandeira idioma={idioma} />
         <span className="idioma-sigla">{agora.sigla}</span>
+        <svg className="idioma-seta" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+          <path d="M3 4.5 6 7.5 9 4.5" />
+        </svg>
       </button>
       <div
         id="idioma-lista"
@@ -84,9 +102,10 @@ export function SeletorDeIdioma() {
           if (!e.currentTarget.matches(":popover-open") && (foco === null || foco === document.body || e.currentTarget.contains(foco))) botao.current?.focus();
         }}
       >
-        <div role="radiogroup" aria-label={t("Idioma")} title={t("Seus pedidos, nomes de agentes, ferramentas e traces ficam no idioma original.")}>
+        <div role="radiogroup" className="idioma-trilho" style={{ "--escolhido": ORDEM.indexOf(idioma) } as CSSProperties} aria-label={t("Idioma")} title={t("Seus pedidos, nomes de agentes, ferramentas e traces ficam no idioma original.")} onKeyDown={teclado}>
+          <span className="idioma-pino" aria-hidden="true" />
           {ORDEM.map((i) => (
-            <label key={i} className="idioma-opcao">
+            <label key={i} className="idioma-opcao" lang={IDIOMAS[i].lang}>
               {/* o clique do mouse fecha a lista; as setas do teclado não */}
               <input
                 type="radio"
@@ -97,14 +116,14 @@ export function SeletorDeIdioma() {
                 onClick={(e) => {
                   if (e.detail > 0) lista.current?.hidePopover();
                 }}
-                onChange={() => {
-                  muda(i);
-                  setTrocado(i);
-                }}
+                onChange={() => escolhe(i)}
               />
               <Bandeira idioma={i} />
               <span className="idioma-sigla">{IDIOMAS[i].sigla}</span>
               <span className="idioma-nome">{IDIOMAS[i].nome}</span>
+              <svg className="idioma-certo" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M3.5 8.5 6.5 11.5 12.5 5" />
+              </svg>
             </label>
           ))}
         </div>

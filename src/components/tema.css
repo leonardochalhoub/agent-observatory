@@ -1,28 +1,28 @@
-/* interruptor de tema (F28): botão de 52 × 44 sem borda nem fundo; trilho de 52 × 28, raio 14, borda de 1 px; pino de 22 px com 2 px dentro da borda (3 px de folga) */
+/* interruptor de tema (F28): da mesma família do seletor de idioma (idioma.css), com o mesmo trilho liso e o mesmo pino. Botão de 56 × 44, sem borda nem fundo; trilho de 56 × 32; pino de 26 com 3 px de folga. As cores vêm de idioma.css (--trilho, --pino, --no-pino). */
 header.top button.tema {
   display: flex; align-items: center; justify-content: center;
-  width: 52px; height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent;
+  width: 56px; height: 44px; margin: 1px 0 0; padding: 0; border: 0; border-radius: 0; background: transparent; outline: none;
 }
-/* cores do interruptor: claro por padrão; escuro pelo sistema ou por data-theme, pelos mesmos seletores do globals.css */
-.tema { --tema-trilho: #D5DCE3; --tema-pino: #FFFFFF; --tema-icone-pino: #C25E00; }
+/* o anel de foco vai no trilho, com o mesmo traço de 2 px das abas */
+header.top button.tema:focus-visible .tema-trilho { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tema-trilho { position: relative; display: block; box-sizing: border-box; width: 56px; height: 32px; border-radius: 16px; background: var(--trilho); }
+/* o pino desliza em 180 ms; o globals.css zera a transição de tudo, então a regra do pino tem a própria classe */
+.tema-pino { position: absolute; top: 3px; left: 3px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 26px; height: 26px; border-radius: 50%; background: var(--pino); color: var(--no-pino); transform: translateX(0); transition: transform var(--desliza); }
+.tema-pino .tema-lua { display: none; }
+/* escuro: o pino vai à direita e mostra a lua; vale pelo sistema ou pelo data-theme, como no globals.css */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tema { --tema-trilho: #2A3541; --tema-pino: #E8EEF2; --tema-icone-pino: #151C23; }
   :root:not([data-theme="light"]) .tema-pino { transform: translateX(24px); }
   :root:not([data-theme="light"]) .tema-pino .tema-sol { display: none; }
   :root:not([data-theme="light"]) .tema-pino .tema-lua { display: block; }
 }
-:root[data-theme="dark"] .tema { --tema-trilho: #2A3541; --tema-pino: #E8EEF2; --tema-icone-pino: #151C23; }
 :root[data-theme="dark"] .tema-pino { transform: translateX(24px); }
 :root[data-theme="dark"] .tema-pino .tema-sol { display: none; }
 :root[data-theme="dark"] .tema-pino .tema-lua { display: block; }
-
-.tema-trilho { position: relative; display: block; box-sizing: border-box; width: 52px; height: 28px; border: 1px solid var(--color-control-border); border-radius: 14px; background: var(--tema-trilho); }
-/* o pino desliza em 150 ms; o globals.css zera a transição de tudo, então a regra do pino tem a própria classe */
-.tema-pino { position: absolute; top: 2px; left: 2px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; background: var(--tema-pino); color: var(--tema-icone-pino); transform: translateX(0); transition: transform 150ms; }
-.tema-pino .tema-lua { display: none; }
 @media (prefers-reduced-motion: reduce) { .tema-pino { transition-duration: 0s; } }
-/* ícones: 14 px, traço 1.75 no viewBox de 24, pontas redondas; os gravados ficam a 6 px das pontas, na cor muted */
-.tema svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.tema-trilho > svg { position: absolute; top: 6px; color: var(--color-muted); }
-.tema-trilho > .tema-sol { left: 6px; }
-.tema-trilho > .tema-lua { right: 6px; }
+
+/* ícones: 14 px, traço 2.57 no viewBox de 24, pontas redondas; os gravados ficam a 9 px das pontas, na cor muted */
+.tema svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.57; stroke-linecap: round; stroke-linejoin: round; }
+.tema-trilho > svg { position: absolute; top: 9px; color: var(--color-muted); }
+.tema-trilho > .tema-sol { left: 9px; }
+.tema-trilho > .tema-lua { right: 9px; }
