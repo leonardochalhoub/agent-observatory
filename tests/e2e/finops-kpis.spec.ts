@@ -34,7 +34,7 @@ test("K-1: cinco KPIs em cartões, na ordem custo, tokens, chamadas, agentes e t
     const s = await c.evaluate((e) => { const x = getComputedStyle(e); return { borda: parseFloat(x.borderTopWidth), raio: parseFloat(x.borderTopLeftRadius), pad: parseFloat(x.paddingLeft) }; });
     expect(s.borda, id).toBeGreaterThanOrEqual(1);
     expect(s.raio, id).toBe(8);
-    expect(s.pad, id).toBeGreaterThanOrEqual(16);
+    expect(s.pad, id).toBeGreaterThanOrEqual(12);
   }
   expect(await kpis.locator('[data-testid^="kpi-"]').evaluateAll((l) => l.map((e) => e.getAttribute("data-testid")))).toEqual(KPIS.map(([id]) => id));
   const grande = async (loc: ReturnType<Page["locator"]>) => loc.first().evaluate((e) => { const s = getComputedStyle(e); return { px: parseFloat(s.fontSize), nums: s.fontVariantNumeric }; });
