@@ -80,9 +80,9 @@ describe("ID-3: o idioma escolhido", () => {
   });
   test("cada idioma tem a marca do html, a sigla e o nome no próprio idioma", () => {
     expect(IDIOMAS).toEqual({
-      pt: { lang: "pt-BR", sigla: "PT", nome: "Português (Brasil)" },
-      es: { lang: "es-ES", sigla: "ES", nome: "Español (España)" },
-      en: { lang: "en-US", sigla: "EN", nome: "English (United States)" },
+      pt: { lang: "pt-BR", sigla: "PT-BR", nome: "Português (Brasil)" },
+      es: { lang: "es-ES", sigla: "ES-ES", nome: "Español (España)" },
+      en: { lang: "en-US", sigla: "EN-US", nome: "English (United States)" },
     });
     define("es");
     expect(localAtual()).toBe("es-ES");

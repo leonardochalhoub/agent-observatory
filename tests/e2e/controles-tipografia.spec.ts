@@ -4,8 +4,8 @@ import { expect, test } from "./app";
 import { cada, razao, token } from "./telas";
 
 // controle "em repouso": input, select e botão secundário (fora o número de proveniência, o ghost "Voltar", o rótulo do cabeçalho da Tabela, checkbox e o item selecionado)
-// (o interruptor de tema tem o contraste da borda medido em tema-novo TN-2)
-const REPOUSO = 'button:not(.num):not(.ghost):not([role="switch"]):not(thead th button):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-testid^="detail-tab-"]):not(.serie-legenda button), select, input:not([type="checkbox"]):not([type="radio"])';
+// (os dois controles da barra são trilhos lisos, sem borda: o de tema é medido em tema-novo TN-2, e o botão de idioma em seletor-bonito SB-4 e idioma-seletor IS-9)
+const REPOUSO = 'button:not(.num):not(.ghost):not([role="switch"]):not(.idioma-botao):not(thead th button):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-testid^="detail-tab-"]):not(.serie-legenda button), select, input:not([type="checkbox"]):not([type="radio"])';
 // F6g: as abas do detalhe (detail-tab-*) deixam o fundo ink e usam o sublinhado
 const SELECIONADO = 'button[aria-pressed="true"]:not(.serie-legenda button), button[aria-selected="true"]:not([data-testid^="detail-tab-"])';
 const visivel = `(e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }`;

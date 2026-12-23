@@ -25,7 +25,7 @@ const medidas = (page: Page) => page.getByTestId("tema").evaluate((b) => {
   const nome = (e: Element) => (e.classList.contains("tema-sol") ? "sol" : e.classList.contains("tema-lua") ? "lua" : "?");
   const gravados = [...trilho.children].filter((e) => e.tagName === "svg" && visivel(e)).sort((x, y) => caixa(x).left - caixa(y).left);
   const noPino = [...pino.querySelectorAll("svg")].filter(visivel);
-  const cor = (e: Element, k: "color" | "backgroundColor" | "borderTopColor") => getComputedStyle(e)[k];
+  const cor = (e: Element, k: "color" | "backgroundColor") => getComputedStyle(e)[k];
   return {
     area: [caixa(b).width, caixa(b).height],
     trilho: [t.width, t.height],
@@ -40,7 +40,6 @@ const medidas = (page: Page) => page.getByTestId("tema").evaluate((b) => {
     cores: {
       barra: cor(document.querySelector("header.top")!, "backgroundColor"),
       trilho: cor(trilho, "backgroundColor"),
-      borda: cor(trilho, "borderTopColor"),
       pino: cor(pino, "backgroundColor"),
       icone: cor(noPino[0]!, "color"),
       gravado: cor(gravados[0]!, "color"),
@@ -58,18 +57,18 @@ const mostra = async (page: Page, tema: (typeof TEMAS)[number], r: string) => {
   expect(await page.evaluate(() => getComputedStyle(document.body).colorScheme || getComputedStyle(document.documentElement).colorScheme), r).toBe(tema);
 };
 
-test("TN-1: interruptor de 52 x 28 com pino de 22 px: claro à esquerda com sol, escuro à direita com lua, nas três janelas", async ({ browser, start }) => {
+test("TN-1: interruptor de 56 x 32 com pino de 26 px: claro à esquerda com sol, escuro à direita com lua, nas três janelas", async ({ browser, start }) => {
   const app = await start();
   for (const janela of JANELAS) for (const tema of TEMAS) {
     const r = `${janela[0]} ${tema}`;
     const { contexto, page } = await abrir(browser, app.url("/ingestao"), tema, janela);
     await mostra(page, tema, r);
     const m = await medidas(page);
-    expect(m.area[0], `${r}: largura do alvo`).toBeGreaterThanOrEqual(52);
+    expect(m.area[0], `${r}: largura do alvo`).toBeGreaterThanOrEqual(56);
     expect(m.area[1], `${r}: altura do alvo`).toBeGreaterThanOrEqual(44);
-    expect(m.trilho, r).toEqual([52, 28]);
-    expect(m.pino, r).toEqual([22, 22]);
-    expect(m.raio, r).toEqual([14, "50%"]);
+    expect(m.trilho, r).toEqual([56, 32]);
+    expect(m.pino, r).toEqual([26, 26]);
+    expect(m.raio, r).toEqual([16, "50%"]);
     expect(m.gravados, `${r}: os dois ícones ficam gravados nas pontas do trilho`).toEqual(["sol", "lua"]);
     expect(m.icones, `${r}: ícones de 14 px`).toEqual([14, 14, 14]);
     expect(m.escondidos, `${r}: o leitor de tela ouve só o nome do interruptor`).toBe(true);
@@ -82,12 +81,12 @@ test("TN-1: interruptor de 52 x 28 com pino de 22 px: claro à esquerda com sol,
   }
 });
 
-test("TN-2: borda do trilho, ícone do pino e ícones gravados com contraste de 3:1 ou mais, nos dois temas", async ({ browser, start }) => {
+test("TN-2: pino sobre o trilho, ícone do pino e ícones gravados com contraste de 3:1 ou mais, nos dois temas", async ({ browser, start }) => {
   const app = await start();
   for (const tema of TEMAS) {
     const { contexto, page } = await abrir(browser, app.url("/ingestao"), tema);
     const { cores: c } = await medidas(page);
-    expect(razao(c.borda, c.barra), `${tema}: borda e barra`).toBeGreaterThanOrEqual(3);
+    expect(razao(c.pino, c.trilho), `${tema}: pino e trilho`).toBeGreaterThanOrEqual(3);
     expect(razao(c.icone, c.pino), `${tema}: ícone e pino`).toBeGreaterThanOrEqual(3);
     expect(razao(c.gravado, c.trilho), `${tema}: ícone gravado e trilho`).toBeGreaterThanOrEqual(3);
     await contexto.close();
@@ -147,11 +146,11 @@ test("TN-5: valor desconhecido no cookie não entra na página: vale o tema do s
   }
 });
 
-test("TN-6: o pino desliza em 150 ms, e fica parado para quem pede menos movimento", async ({ browser, start }) => {
+test("TN-6: o pino desliza em 180 ms, e fica parado para quem pede menos movimento", async ({ browser, start }) => {
   const app = await start();
   const movimento = (page: Page) => page.locator(".tema-pino").evaluate((e) => { const s = getComputedStyle(e); return [s.transitionProperty, s.transitionDuration]; });
   const solto = await abrir(browser, app.url("/ingestao"), "light", JANELAS[0], { reducedMotion: "no-preference" });
-  expect(await movimento(solto.page)).toEqual(["transform", "0.15s"]);
+  expect(await movimento(solto.page)).toEqual(["transform", "0.18s"]);
   const calmo = await abrir(browser, app.url("/ingestao"), "light", JANELAS[0], { reducedMotion: "reduce" });
   expect((await movimento(calmo.page))[1]).toBe("0s");
   await solto.contexto.close();
