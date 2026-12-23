@@ -73,7 +73,19 @@ function Linha({ o, modelo, projeto, source }: { o: Operacao; modelo: string; pr
           {o.titulo}
         </a>
         <span className="detalhe" title={o.tokens === null ? undefined : `${int(o.tokens)} tokens`}>
-          <time dateTime={o.quando}>{dataCurta(o.quando)}</time> · {nome} · {modeloTexto} · {tokensCurtos ? <>{tokensCurtos} tokens</> : NO_DATA}
+          <time dateTime={o.quando}>{dataCurta(o.quando)}</time>
+          <span className="encolhe">
+            {" · "}
+            {nome}
+          </span>
+          <span>
+            {" · "}
+            {modeloTexto}
+          </span>
+          <span>
+            {" · "}
+            {tokensCurtos ? <>{tokensCurtos} tokens</> : NO_DATA}
+          </span>
         </span>
       </th>
       <td className="projeto">
@@ -112,8 +124,11 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
   const [pag, setPag] = useState(0);
   const buscaId = useId();
   const busca = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const verTudo = useRef<HTMLButtonElement>(null);
   const voltar = useRef<HTMLButtonElement>(null);
+  const anterior = useRef<HTMLButtonElement>(null);
+  const proxima = useRef<HTMLButtonElement>(null);
   // o botão que recebe o foco quando o modo muda: o que ficou no lugar do que foi usado
   const foco = useRef<"verTudo" | "voltar" | null>(null);
 
@@ -135,9 +150,17 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
 
   useEffect(() => {
     if (!foco.current) return;
-    (foco.current === "voltar" ? voltar : verTudo).current?.focus();
+    // se o botão que receberia o foco não existe (o filtro já cabe em 25), o foco vai para a busca
+    ((foco.current === "voltar" ? voltar : verTudo).current ?? busca.current)?.focus();
     foco.current = null;
   }, [tudo]);
+
+  // em "Ver tudo", ao trocar de página: se o foco caiu num botão desligado (fim ou começo) ou no body, vai para o outro
+  useEffect(() => {
+    const ativo = document.activeElement;
+    if (!tudo || (ativo !== document.body && !(ativo instanceof HTMLButtonElement && ativo.disabled))) return;
+    (proxima.current?.disabled ? anterior : proxima).current?.focus({ preventScroll: true });
+  }, [pag]);
 
   const f = escolhas.filtro;
   const mudaFiltro = (filtro: Filtro) => {
@@ -157,6 +180,11 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
     foco.current = "voltar";
     setPag(0);
     setTudo(true);
+  };
+  // a página muda e o card volta à vista: a lista fica lá em cima, e a conta e os botões sempre no fim do card
+  const irPara = (p: number) => {
+    setPag(p);
+    cardRef.current?.scrollIntoView({ block: "start" });
   };
   const voltarPrimeiras = () => {
     foco.current = "verTudo";
@@ -237,7 +265,7 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
     : `${de} de ${int(filtrada.length)} · ${noPeriodo}${semCusto}`;
 
   return (
-    <section className="card operacoes" data-testid="finops-operacoes" onKeyDown={onKey}>
+    <section ref={cardRef} className="card operacoes" data-testid="finops-operacoes" onKeyDown={onKey}>
       {cab}
       <div className="operacoes-filtros">
         <div className="operacoes-campo">
@@ -336,38 +364,38 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
               ))}
             </tbody>
           </table>
-          {tudo ? (
-            pg.paginas > 1 && (
+        </>
+      )}
+      <div className="operacoes-pe">
+        <p className="operacoes-soma" data-testid="operacoes-soma" aria-live="polite">
+          {conta}
+        </p>
+        {tudo
+          ? pg.paginas > 1 && (
               <nav className="operacoes-paginas" aria-label="Páginas das operações">
-                <button type="button" disabled={pg.p === 0} onClick={() => setPag(pg.p - 1)}>
+                <button ref={anterior} type="button" disabled={pg.p === 0} onClick={() => irPara(pg.p - 1)}>
                   Anterior
                 </button>
-                <button type="button" disabled={pg.p >= pg.paginas - 1} onClick={() => setPag(pg.p + 1)}>
+                <button ref={proxima} type="button" disabled={pg.p >= pg.paginas - 1} onClick={() => irPara(pg.p + 1)}>
                   Próxima
                 </button>
               </nav>
             )
-          ) : (
-            <div className="operacoes-quantas" data-testid="operacoes-quantas" role="group" aria-label="Quantas operações mostrar">
-              {QUANTAS.map((q) => (
-                <button key={q} type="button" aria-pressed={escolhas.quantas === q} onClick={() => muda({ ...escolhas, quantas: q })}>
-                  {q}
-                </button>
-              ))}
-              <button
-                ref={verTudo}
-                type="button"
-                onClick={abrirTudo}
-              >
-                Ver tudo ({int(filtrada.length)})
-              </button>
-            </div>
-          )}
-        </>
-      )}
-      <p className="operacoes-soma" data-testid="operacoes-soma" aria-live="polite">
-        {conta}
-      </p>
+          : filtrada.length > 10 && (
+              <div className="operacoes-quantas" data-testid="operacoes-quantas" role="group" aria-label="Quantas operações mostrar">
+                {QUANTAS.filter((q) => filtrada.length > (q === 50 ? 25 : 10)).map((q) => (
+                  <button key={q} type="button" aria-pressed={escolhas.quantas === q} onClick={() => muda({ ...escolhas, quantas: q })}>
+                    {q}
+                  </button>
+                ))}
+                {filtrada.length > escolhas.quantas && (
+                  <button ref={verTudo} type="button" onClick={abrirTudo}>
+                    Ver tudo ({int(filtrada.length)})
+                  </button>
+                )}
+              </div>
+            )}
+      </div>
     </section>
   );
 }
