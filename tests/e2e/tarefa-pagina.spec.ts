@@ -1,0 +1,205 @@
+// F26 folha tarefa-pagina: a arquitetura logo abaixo do título, grupos abertos, a tarefa que ainda não começou, o resumo e o ao vivo.
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+
+const HORA = 3_600_000;
+const iso = (ms: number) => new Date(ms).toISOString();
+const agora = Date.now();
+const metrica = (nanoUsd: number | null, calls: number, tokens: number, durationMs: number | null) => ({
+  tokens: { input: tokens, output: 0, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, total: tokens }, nanoUsd, missing: 0, calls, startedAt: null, endedAt: null, durationMs, agents: calls,
+});
+const TITULO = "Tarefa sintética com um título comprido o bastante para a Orca cortar no despacho dela";
+const RESUMO = `Pedido do dono: **arrume a página** e mostre \`tudo\`.\n\n- primeiro item\n- segundo item\n\n${"Frase comum de resumo, sem nada de especial. ".repeat(12)}`;
+const estado = (codigo: string, texto: string, motivo: string | null = null) => ({ codigo, texto, motivo, prova: "registro da Orca" });
+const despacho = (n: number, over: Record<string, unknown> = {}) => ({
+  ref: `ctx_${n}b`, latest: null, titulo: `Etapa sintética ${n}`, estado: "completed", inicio: iso(agora - (9 - n) * HORA), fim: null, execucoes: [], semSessao: false,
+  supervisor: null, parado: false, total: metrica(1_250_000_000 * n, 3, 500_000, 300_000), ultimoEvento: null, estadoAgente: estado("concluido", "Concluído"), ...over,
+});
+type Despacho = ReturnType<typeof despacho>;
+const corpo = (despachos: Despacho[], over: Record<string, unknown> = {}) => ({
+  tarefa: {
+    numero: 77, titulo: TITULO, resumo: RESUMO, estado: "in_progress", bot: "bot-a", criadaEm: iso(agora - 9 * HORA), atualizadaEm: iso(agora), despachos,
+    execucoes: despachos.flatMap((d) => d.execucoes as number[]), total: despachos.length ? metrica(6_250_000_000, 9, 1_500_000, 900_000) : metrica(null, 0, 0, null), ...over,
+  },
+  despachos,
+});
+const abre = async (page: Page, start: any, monta: (run: (id: string) => number) => ReturnType<typeof corpo>) => {
+  const app = await start();
+  const dados = monta(app.runId);
+  await page.route("**/api/tarefas/77", (r) => r.fulfill({ json: dados }));
+  await page.goto(app.url("/tarefas/77"));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITULO);
+  return { app, dados };
+};
+const comSessao = (run: (id: string) => number, sessao: string, over: Record<string, unknown> = {}) => ({ supervisor: run(sessao), execucoes: [run(sessao)], ...over });
+const PROIBIDOS = ["sem dado", "working", "completed", "**", "0 execuções", "Sem resumo"];
+// o texto da página sem o que está dentro da arquitetura: as caixas têm os testes delas
+const textoFora = (page: Page) => page.evaluate(() => { const c = document.querySelector("main")!.cloneNode(true) as HTMLElement; c.querySelectorAll(".grafo-caixa, .graph-tree").forEach((e) => e.remove()); return c.textContent!; });
+const semProibidos = async (page: Page, onde: string) => {
+  const texto = await textoFora(page);
+  expect(PROIBIDOS.filter((p) => texto.toLowerCase().includes(p.toLowerCase())), onde).toEqual([]);
+};
+const grupos = (page: Page) => page.getByTestId("despacho");
+
+test.use({ viewport: { width: 1248, height: 790 } });
+
+test("TP-1: com um despacho a arquitetura começa em y ≤ 190, o supervisor aparece inteiro, e nem o nome da tarefa nem o custo se repetem", async ({ page, start }) => {
+  await abre(page, start, (run) => corpo([despacho(1, { ...comSessao(run, "tree-main"), titulo: TITULO })]));
+  await expect(page.getByTestId("node").first()).toBeVisible();
+  const barra = (await page.locator(".graph-bar").boundingBox())!;
+  expect(barra.y, "topo da arquitetura").toBeLessThanOrEqual(190);
+  expect((await page.locator(".graph").boundingBox())!.height, "altura da arquitetura").toBeGreaterThanOrEqual(560);
+  const caixa = page.locator('[data-testid="node"]', { hasText: /supervisor/i }).first();
+  await expect(caixa).toBeInViewport({ ratio: 0.99 });
+  await expect(page.getByTestId("despacho-cabecalho")).toHaveCount(0);
+  const fora = await textoFora(page);
+  expect(fora.split("≈ US$").length - 1, "custo uma vez fora do grafo").toBe(1);
+  expect(fora.split(TITULO).length - 1, "título uma vez").toBe(1);
+  await expect(page.getByTestId("tarefa-faixa")).toHaveCSS("min-height", "40px");
+  await semProibidos(page, "um despacho");
+});
+
+test("TP-2: com vários despachos, todos os grupos começam abertos, o que está rodando vem primeiro, e recolher é pelo cabeçalho ou para todos", async ({ page, start }) => {
+  await abre(page, start, (run) => corpo([
+    despacho(1, { ...comSessao(run, "tree-main"), estado: "working", estadoAgente: estado("andamento", "Em andamento") }),
+    despacho(2, { titulo: `${TITULO.slice(0, 77)}...` }),
+    despacho(3, { ...comSessao(run, "sup-main"), titulo: `${TITULO} · a última parte` }),
+  ]));
+  const cabecalhos = page.getByTestId("despacho-cabecalho");
+  await expect(cabecalhos).toHaveCount(3);
+  await expect(grupos(page).locator(".ordem")).toHaveText(["1 de 3", "3 de 3", "2 de 3"]);
+  await expect(grupos(page).nth(0).locator(".agora")).toHaveText("agora");
+  await expect(page.locator(".agora")).toHaveCount(1);
+  await expect(grupos(page).locator("h2")).toHaveText(["Etapa sintética 1", "A última parte", /^Supervisor chamado (em \d\d\/\d\d )?às \d\d:\d\d$/]);
+  const abertos = () => page.locator('[data-testid="despacho"] > details').evaluateAll((d) => d.map((x) => (x as HTMLDetailsElement).open));
+  expect(await abertos()).toEqual([true, true, true]);
+  for (const c of await cabecalhos.all()) expect(Math.abs((await c.boundingBox())!.height - 44), "cabeçalho de 44 px").toBeLessThanOrEqual(2);
+  expect((await grupos(page).nth(0).boundingBox())!.y, "topo do primeiro grupo").toBeLessThanOrEqual(190);
+  await expect(grupos(page).nth(0).getByTestId("node").first()).toBeVisible();
+  // recolher um não mexe nos outros; o link da execução fica fora do alvo de recolher
+  await cabecalhos.nth(1).click();
+  expect(await abertos()).toEqual([true, false, true]);
+  await expect(grupos(page).nth(1).getByTestId("node").first()).toBeHidden();
+  expect(await page.locator("summary a").count(), "nenhum link dentro do cabeçalho que recolhe").toBe(0);
+  await grupos(page).nth(0).getByTestId("despacho-execucao").focus();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement!.tagName)).toBe("SUMMARY");
+  await page.getByRole("button", { name: "Recolher tudo" }).click();
+  expect(await abertos()).toEqual([false, false, false]);
+  await page.getByRole("button", { name: "Expandir tudo" }).click();
+  expect(await abertos()).toEqual([true, true, true]);
+  await semProibidos(page, "três despachos");
+});
+
+test("TP-3: a tarefa que ainda não chamou supervisor diz desde quando está na fila e já mostra o resumo, sem barra de arquitetura vazia", async ({ page, start }) => {
+  await abre(page, start, () => corpo([], { estado: "planned", criadaEm: iso(agora) }));
+  const espera = page.getByTestId("tarefa-espera");
+  await expect(espera).toContainText(/Na fila desde \d\d:\d\d/);
+  await expect(espera).toContainText("A arquitetura aparece aqui quando o supervisor for chamado.");
+  await expect(page.getByTestId("tarefa-estado")).toHaveText(/◌\s*Planejada/);
+  expect(await espera.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("dashed");
+  expect((await espera.boundingBox())!.height).toBeGreaterThanOrEqual(96);
+  await expect(espera.locator("strong")).toHaveText("arrume a página");
+  await expect(espera.locator("code")).toHaveText("tudo");
+  await expect(espera.locator("ul > li")).toHaveText(["primeiro item", "segundo item"]);
+  await expect(page.getByRole("button", { name: "Ler tudo" })).toHaveCount(0);
+  await expect(page.locator(".graph-bar")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Recolher tudo" })).toHaveCount(0);
+  await expect(page.getByTestId("tarefa-faixa").locator("li")).toHaveText(["bot-a", /^\d\d\/\d\d\/\d{4}$/]);
+  await semProibidos(page, "na fila");
+});
+
+test("TP-4: o resumo fica embaixo, em 2 linhas, e `Ler tudo` abre no lugar com o foco no botão; resumo curto não tem botão, e resumo igual ao título não aparece", async ({ page, start }) => {
+  const { app, dados } = await abre(page, start, () => corpo([despacho(1)]));
+  const bloco = page.getByTestId("tarefa-resumo");
+  const texto = bloco.getByTestId("texto-item");
+  expect((await texto.boundingBox())!.height, "2 linhas").toBeLessThanOrEqual(41);
+  const botao = bloco.getByRole("button");
+  await expect(botao).toHaveText("Ler tudo");
+  await expect(botao).toHaveAttribute("aria-expanded", "false");
+  await botao.focus();
+  await page.keyboard.press("Enter");
+  await expect(botao).toHaveText("Ler menos");
+  await expect(botao).toHaveAttribute("aria-expanded", "true");
+  await expect(botao).toBeFocused();
+  expect(await texto.evaluate((e) => e.scrollHeight <= e.clientHeight + 1), "nada cortado").toBe(true);
+  dados.tarefa.resumo = "Resumo curto.";
+  await page.goto(app.url("/tarefas/77"));
+  await expect(bloco).toContainText("Resumo curto.");
+  await expect(bloco.getByRole("button")).toHaveCount(0);
+  dados.tarefa.resumo = TITULO;
+  await page.goto(app.url("/tarefas/77"));
+  await expect(grupos(page)).toHaveCount(1);
+  await expect(bloco).toHaveCount(0);
+});
+
+test("TP-5: ao vivo, um aviso antes da primeira resposta não atrasa a página; depois, o supervisor novo aparece sozinho e o que foi recolhido continua recolhido", async ({ page, start }) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__fontes = [];
+    w.EventSource = class extends EventTarget { constructor() { super(); w.__fontes.push(this); } close() {} };
+  });
+  let n = 0;
+  const aviso = () => page.evaluate((k) => (window as any).__fontes.at(-1).dispatchEvent(Object.assign(new Event("change"), { data: JSON.stringify({ ts: `t${k}`, runIds: [1] }) })), ++n);
+  const app = await start();
+  const dados = corpo([], { estado: "planned" });
+  let pedidos = 0;
+  let solta = () => {};
+  const presa = new Promise<void>((ok) => (solta = ok));
+  await page.route("**/api/tarefas/77", async (r) => { if (++pedidos === 1) await presa; await r.fulfill({ json: dados }); });
+  await page.clock.install();
+  await page.goto(app.url("/tarefas/77"));
+  await expect.poll(() => page.evaluate(() => (window as any).__fontes.length)).toBeGreaterThan(0);
+  await aviso();
+  solta();
+  await expect(page.getByTestId("tarefa-espera"), "a primeira resposta vale mesmo com aviso no meio").toBeVisible();
+  const nova = corpo([despacho(1, { titulo: "Primeiro supervisor" }), despacho(2, { titulo: "Segundo supervisor" })]);
+  Object.assign(dados, nova);
+  for (let i = 0; i < 5; i++) await aviso();
+  const antes = pedidos;
+  await page.clock.runFor(11_000);
+  await expect(grupos(page)).toHaveCount(2);
+  expect(pedidos - antes, "vários avisos, uma busca só em 10 s").toBe(1);
+  await page.getByTestId("despacho-cabecalho").nth(1).click();
+  dados.despachos = [...nova.despachos, despacho(3, { titulo: "Terceiro supervisor" })];
+  dados.tarefa.despachos = dados.despachos;
+  await aviso();
+  await page.clock.runFor(11_000);
+  await expect(grupos(page)).toHaveCount(3);
+  expect(await page.locator('[data-testid="despacho"] > details').evaluateAll((d) => d.map((x) => (x as HTMLDetailsElement).open))).toEqual([true, true, false]);
+});
+
+for (const [w, h] of [[984, 662], [390, 844]] as const)
+  test(`TP-6: a ${w} px nada rola de lado, o título aparece inteiro e a arquitetura não vai para longe`, async ({ browser, start }) => {
+    const context = await browser.newContext({ viewport: { width: w, height: h } });
+    const page = await context.newPage();
+    await abre(page, start, (run) => corpo([despacho(1, comSessao(run, "tree-main")), despacho(2, comSessao(run, "sup-main"))]));
+    await expect(grupos(page).nth(0).getByTestId("node").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sem rolagem lateral").toBe(true);
+    expect(await page.locator("h1").evaluate((e) => e.scrollHeight <= e.clientHeight), "título inteiro").toBe(true);
+    const faixa = page.getByTestId("tarefa-faixa");
+    const linhas = await faixa.evaluate((e) => new Set([...e.children].filter((c) => (c as HTMLElement).offsetHeight).map((c) => { const r = c.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12); })).size);
+    expect(linhas, "faixa em até 2 linhas").toBeLessThanOrEqual(2);
+    const h1 = (await page.locator("h1").boundingBox())!;
+    expect((await grupos(page).nth(0).boundingBox())!.y - (h1.y + h1.height), "da base do título ao primeiro grupo").toBeLessThanOrEqual(w === 390 ? 100 : 60);
+    await context.close();
+  });
+
+for (const tema of ["dark", "light"] as const)
+  test(`TP-7: contraste do texto da página no tema ${tema}`, async ({ browser, start }) => {
+    const context = await browser.newContext({ viewport: { width: 1248, height: 790 }, colorScheme: tema });
+    const page = await context.newPage();
+    await abre(page, start, () => corpo([
+      despacho(1, { estadoAgente: estado("falhou", "Com erro", "a tentativa não foi aceita") }),
+      despacho(2, { estadoAgente: estado("sem-resultado", "Sem resultado", "terminou, resultado não registrado") }),
+      despacho(3, { estadoAgente: estado("ocioso", "Ocioso") }),
+      despacho(4, { estadoAgente: estado("esperando", "Esperando worker") }),
+      despacho(5, { estadoAgente: estado("andamento", "Em andamento") }),
+    ]));
+    await expect(grupos(page)).toHaveCount(5);
+    const { violations, passes } = await new AxeBuilder({ page }).include("main").withRules(["color-contrast"]).analyze();
+    expect(passes.length, "axe avaliou texto").toBeGreaterThan(0);
+    expect(violations.flatMap((v) => v.nodes.map((x) => x.html.slice(0, 120)))).toEqual([]);
+    await context.close();
+  });
