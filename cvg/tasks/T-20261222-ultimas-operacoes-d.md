@@ -1,5 +1,5 @@
 ---
-id: T-20261222-ultimas-operacoes-c2
+id: T-20261222-ultimas-operacoes-d
 title: "FinOps: as últimas operações, com filtros e Ver tudo"
 titulo: "Últimas operações no FinOps"
 status: ready
@@ -38,10 +38,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Dora
-signed_off_at: 2026-12-23T12:13:28Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:2b3ea1dcf453eb2a3305b916e7042175daa9889e7b06f4ac3cc7d7bdbd7ddf5d
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 Papel: worker Zeca | especialista-telas; leia a definição dela e atue como tal.
@@ -81,9 +80,9 @@ Os testes já estão no repositório: `tests/e2e/ultimas-operacoes.spec.ts` (nov
 
 ## Ciclo anterior
 
-- causa: E-PROV: tokens da tabela fora de data-metric (procedencia solo-main e codex-main)
-- correcao: tokens da coluna Tokens e do detalhe viram Num com data-metric, como o valor em dólar
-- skill: factory-licoes
+- causa: o laço ficou verde e o aceite parou no limite de 90 min, que contou a queda da máquina das 9h04 e a segunda assinatura
+- correcao: o mesmo código volta numa folha nova, com relógio novo
+- skill: factory-licoes: folha verde que perde o relógio vira folha -d com o código do commit verde
 
 ## Goal
 Quem abre o FinOps vê as últimas operações com data, modelo e custo, acha qualquer uma por busca ou filtro com a soma do que filtrou, e chega à execução com um clique.
