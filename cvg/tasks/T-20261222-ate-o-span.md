@@ -44,9 +44,10 @@ tests:
     - tests/e2e/ate-o-span.spec.ts
     - tests/e2e/abrir-trace.spec.ts
     - tests/e2e/arquitetura-da-tarefa.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Rosa
+signed_off_at: 2026-12-23T07:47:00Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:fbc9005ff6e8524799db99f0f0cafee24e74eaac6d3fd3b6a0fe1f09b0260909
 ---
 Papel: worker Noa | especialista-telas; leia a definição dela e atue como tal.
 
