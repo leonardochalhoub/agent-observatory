@@ -2,23 +2,27 @@
 import { useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCaminho } from "./Caminho";
+import { useIdioma } from "./Idioma";
 import { int } from "./format";
 import { COOKIE_TEMA, type Tema } from "@/lib/tema";
+import { t, type Chave } from "@/lib/idioma";
 import "./tema.css";
 
-const ABAS = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
+/** O nome de cada aba é a chave da tabela; `t` o escreve no idioma de agora, ao desenhar. */
+const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]];
 /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
 const RECORTADAS: Record<string, "tarefas" | "execucoes" | "traces"> = { "/tarefas": "tarefas", "/execucoes": "execucoes", "/traces": "traces" };
 
 /** Abas da casca: cada uma cobre a própria rota e as filhas (`/traces/<id>`). Dashboard é só a raiz sem `?run=`; a raiz com `?run=…` é a execução, que marca Execuções. A da rota atual leva aria-current="page". Com caminho, as três recortadas mostram o número e levam ao recorte; a que não é a atual ganha um ponto. */
 export function Abas() {
+  useIdioma();
   const atual = usePathname();
   const comRun = useSearchParams().has("run");
   const { caminho } = useCaminho();
   const ativa = (href: string) =>
     href === "/" ? atual === "/" && !comRun : href === "/execucoes" ? atual === "/execucoes" || (atual === "/" && comRun) : atual === href || atual.startsWith(`${href}/`);
   return (
-    <nav aria-label="Principal">
+    <nav aria-label={t("Principal")}>
       {ABAS.map(([nome, href]) => {
         const chave = RECORTADAS[href];
         const aba = chave !== undefined && caminho?.abas ? caminho.abas[chave] : undefined;
@@ -26,12 +30,12 @@ export function Abas() {
         if (aba === undefined)
           return (
             <a key={href} href={href} aria-current={agora ? "page" : undefined}>
-              {nome}
+              {t(nome)}
             </a>
           );
         return (
-          <a key={href} href={aba.href} aria-current={agora ? "page" : undefined} aria-label={`${nome} ${int(aba.n)}, só de ${aba.por}`} className={agora ? undefined : "aba-recortada"}>
-            {nome} <span className="aba-n">{int(aba.n)}</span>
+          <a key={href} href={aba.href} aria-current={agora ? "page" : undefined} aria-label={t("{aba} {n}, só de {por}", { aba: t(nome), n: int(aba.n), por: aba.por })} className={agora ? undefined : "aba-recortada"}>
+            {t(nome)} <span className="aba-n">{int(aba.n)}</span>
           </a>
         );
       })}
@@ -72,13 +76,14 @@ const LUA = (
 
 /** Interruptor claro/escuro: sem texto; o nome "Modo escuro" é o que o leitor de tela ouve. A escolha vai para o cookie e o atributo data-theme. */
 export function ThemeButton({ escolha }: { escolha: Tema | undefined }) {
+  useIdioma();
   const dark = useSyncExternalStore(avisa, escuro, () => escolha === "dark");
   return (
     <button
       type="button"
       role="switch"
       aria-checked={dark}
-      aria-label="Modo escuro"
+      aria-label={t("Modo escuro")}
       data-testid="tema"
       className="tema"
       onClick={() => {

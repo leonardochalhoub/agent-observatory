@@ -1,5 +1,7 @@
 "use client";
 import { createElement, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { t } from "@/lib/idioma";
+import { useIdioma } from "./Idioma";
 
 const RETRY_MS = 2000;
 const TIMEOUT_MS = 10_000;
@@ -24,8 +26,9 @@ const patch = (key: string, next: Partial<Search>) => {
 
 /** Aviso único no layout: algum número na tela pode estar velho. */
 export function Stale() {
+  useIdioma();
   const stale = useSyncExternalStore(subscribe, () => [...records.values()].some((r) => r.failed), () => false);
-  return stale ? createElement("p", { role: "alert", className: "stale" }, "Dados desatualizados: a busca falhou. Tentando de novo…") : null;
+  return stale ? createElement("p", { role: "alert", className: "stale" }, t("Dados desatualizados: a busca falhou. Tentando de novo…")) : null;
 }
 
 /** Muda quando alguma busca montada recebe dado diferente do anterior (dado bruto, não o texto exibido). */
@@ -65,10 +68,10 @@ export function atinge(runIds: unknown, run: number | null): boolean {
 
 const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
-/** Estado da conexão; com hora, mostra quando chegou o último dado. */
+/** Estado da conexão; com hora, mostra quando chegou o último dado. No idioma de agora (a hora já vem formatada). */
 export function rotuloAoVivo(conectado: boolean, ultimoMs: number | null): string {
-  if (!conectado) return "reconectando…";
-  return ultimoMs === null ? "ao vivo" : `ao vivo · dados de ${hora.format(ultimoMs)}`;
+  if (!conectado) return t("reconectando…");
+  return ultimoMs === null ? t("ao vivo") : t("ao vivo · dados de {hora}", { hora: hora.format(ultimoMs) });
 }
 
 /** `runIds` do aviso; aviso ilegível vira undefined, que avisa todos. */
@@ -227,13 +230,14 @@ export function reconecta() {
 
 /** Rótulo "ao vivo · dados de HH:MM:SS" ou "reconectando…", com "Reconectar agora" só quando caiu. Mantém a conexão aberta sozinho. */
 export function LiveStatus() {
+  useIdioma();
   useEffect(() => assina({ run: null, sobe: () => {} }), []);
   const { conectado, ultimoMs } = useSyncExternalStore(ouvePublica, lePublica, lePublica);
   return createElement(
     "div",
     { "data-testid": "aviso-conexao", className: conectado ? "aviso-conexao" : "aviso-conexao desconectado" },
     createElement("p", { role: "status" }, rotuloAoVivo(conectado, ultimoMs)),
-    conectado ? null : createElement("button", { type: "button", onClick: reconecta }, "Reconectar agora"),
+    conectado ? null : createElement("button", { type: "button", onClick: reconecta }, t("Reconectar agora")),
   );
 }
 
