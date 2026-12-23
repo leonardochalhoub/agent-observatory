@@ -21,12 +21,21 @@ export interface EntradaEstado {
 }
 
 const MIN_MS = 60_000;
+const HORA_MS = 60 * MIN_MS;
+const DIA_MS = 24 * HORA_MS;
 const LIMITE_ESPERA_MS = MIN_MS;
 const LIMITE_SEM_SINAL_MS = 30 * MIN_MS;
 
 /** Tempo calado. Sem nenhuma escrita registrada conta como calado para sempre. */
 function caladoHaMs(e: EntradaEstado): number {
   return e.ultimaEscrita === null ? Infinity : e.agora - e.ultimaEscrita;
+}
+
+/** Texto de quem está calado: minutos até 90 min, horas até 48 h, depois dias. Sempre para baixo. */
+export function textoSemSinal(calado: number): string {
+  if (calado <= 90 * MIN_MS) return `Sem sinal há ${Math.floor(calado / MIN_MS)} min`;
+  if (calado < 48 * HORA_MS) return `Sem sinal há ${Math.floor(calado / HORA_MS)} h`;
+  return `Sem sinal há ${Math.floor(calado / DIA_MS)} dias`;
 }
 
 function monta(codigo: CodigoEstado, prova: string, motivo: string | null = null, texto: string = TEXTO_ESTADO[codigo]): EstadoAgente {
@@ -62,7 +71,7 @@ export function calcularEstado(e: EntradaEstado): EstadoAgente {
   // 6. Turno aberto: calado há mais de 30 min é sem sinal; senão está em andamento.
   if (e.turnoAberto) {
     if (caladoHaMs(e) > LIMITE_SEM_SINAL_MS) {
-      const texto = e.ultimaEscrita === null ? "Sem sinal" : `Sem sinal há ${Math.floor(caladoHaMs(e) / MIN_MS)} min`;
+      const texto = e.ultimaEscrita === null ? "Sem sinal" : textoSemSinal(caladoHaMs(e));
       return monta("sem-sinal", e.origem, "sem escrita há mais de 30 min", texto);
     }
     return monta("andamento", e.origem);

@@ -12,11 +12,11 @@ const metrica = (nanoUsd: number | null, calls: number, tokens: number, duration
 function arquitetura(parado: number, ok: number) {
   const d = (n: number, over: Record<string, unknown>) => ({
     ref: `ctx_${n}a`, latest: null, titulo: `Despacho sintético ${n}`, estado: "completed", inicio: iso(agora - (4 - n) * HORA), fim: iso(agora - (4 - n) * HORA + HORA / 2), execucoes: [], semSessao: false,
-    supervisor: null, parado: false, total: metrica(null, 0, 0, 0), ultimoEvento: null, ...over,
+    supervisor: null, parado: false, total: metrica(null, 0, 0, 0), ultimoEvento: null, estadoAgente: null, ...over,
   });
   const despachos = [
-    d(1, { estado: "stopped", parado: true, supervisor: parado, execucoes: [parado], total: metrica(3_000_000_000, 4, 1_000_000, 600_000), ultimoEvento: iso(agora - 3 * HORA) }),
-    d(2, { supervisor: ok, execucoes: [ok], total: metrica(2_000_000_000, 3, 500_000, 300_000) }),
+    d(1, { estado: "stopped", parado: true, supervisor: parado, execucoes: [parado], total: metrica(3_000_000_000, 4, 1_000_000, 600_000), ultimoEvento: iso(agora - 3 * HORA), estadoAgente: { codigo: "falhou", texto: "Com erro", motivo: "o despacho foi interrompido", prova: "registro da Orca" } }),
+    d(2, { supervisor: ok, execucoes: [ok], total: metrica(2_000_000_000, 3, 500_000, 300_000), estadoAgente: { codigo: "concluido", texto: "Concluído", motivo: null, prova: "registro da Orca" } }),
     d(3, { semSessao: true }),
   ];
   return {
@@ -46,10 +46,14 @@ test("AT-1: título e resumo no topo, o pedido, o bot e um contêiner por despac
   await expect(blocos(page).nth(1)).toContainText("Despacho 2");
   await expect(blocos(page).nth(2)).toContainText("Despacho 3");
   const parado = blocos(page).nth(0);
-  await expect(parado.getByTestId("despacho-estado")).toContainText("Parado");
+  // o topo diz o mesmo que a caixa do supervisor: ícone e texto do estado verdadeiro, com o motivo embaixo
+  await expect(parado.getByTestId("despacho-estado")).toContainText("✕ Com erro");
+  await expect(parado.getByTestId("despacho-estado")).not.toContainText("Parado");
+  await expect(parado.getByTestId("despacho-motivo")).toHaveText("o despacho foi interrompido");
   await expect(parado.getByTestId("despacho-parado-ha")).toContainText("parado há");
   expect(await parado.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("dashed");
-  await expect(blocos(page).nth(1).getByTestId("despacho-estado")).toContainText("Concluído");
+  await expect(blocos(page).nth(1).getByTestId("despacho-estado")).toContainText("✓ Concluído");
+  await expect(blocos(page).nth(2).getByTestId("despacho-estado")).toContainText("Concluído");
   expect(await blocos(page).nth(1).evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("solid");
   await expect(blocos(page).nth(2)).toContainText("sem sessão registrada");
   await expect(blocos(page).nth(2).getByTestId("node")).toHaveCount(0);

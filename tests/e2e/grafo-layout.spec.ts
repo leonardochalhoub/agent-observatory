@@ -80,16 +80,11 @@ test("L-3: juiz acima do supervisor, workers abaixo dele, sub-workers abaixo dos
   }).toEqual([true, true, true]);
 });
 
-test("L-4: o supervisor tem o rótulo SUPERVISOR e borda mais forte que a de um worker", async ({ page, start }) => {
+test("L-4: o supervisor tem o rótulo SUPERVISOR; a borda é a do estado, não mais a do papel", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app);
   expect(await node(page, "tree-main").innerText()).toContain("SUPERVISOR");
-  const borda = (id: string) => node(page, id).evaluate((e) => {
-    const s = getComputedStyle(e.closest(".react-flow__node")!);
-    return `${s.borderTopWidth} ${s.borderTopColor}`;
-  });
-  expect(await borda("tree-main")).not.toBe(await borda("w0"));
-  expect((await borda("tree-main")).startsWith("2px")).toBe(true);
+  expect(await node(page, "w0").innerText()).not.toContain("SUPERVISOR");
 });
 
 test("L-5: cada juiz tem o selo 'Juiz · tipo'", async ({ page, start }) => {

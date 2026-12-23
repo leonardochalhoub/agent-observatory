@@ -39,7 +39,7 @@ export function Balao({ node, de }: { node: No; de: HTMLElement }) {
       <div data-testid="balloon-tempo">{LABELS.duracao}: {value(node.own, "duracao", running, naoRodou)}</div>
       <div>contexto máximo: {node.maxContext !== null ? node.maxContext.toLocaleString("pt-BR") : NONE}</div>
       <div>temperatura: {temperature(node.model, node.source).text}</div>
-      <div>especialista: {node.especialista ? especialistaRotulo(node) : "não declarado"}</div>
+      <div>especialista: {especialistaRotulo(node)}</div>
       {node.role === "judge" && (
         <>
           <div>veredito: {node.judgment?.verdict ?? NONE}</div>
