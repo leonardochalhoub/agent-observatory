@@ -256,6 +256,7 @@ test("IS-10: trocar o idioma não recomeça a página: o que está nela continua
   for (const [rota, pronto] of [["/", "indicador-execucoes"], ["/execucoes", "run-nome"]] as const) {
     const page = await abrirEm(browser, app.url(rota), "pt");
     await expect(page.getByTestId(pronto).first(), `${rota}: os dados chegaram`).toHaveText(/[\d\p{L}]{2}/u);
+    await expect(page.locator(".esqueleto"), `${rota}: nenhuma parte ainda carregando`).toHaveCount(0);
     const marca = () => page.evaluate(() => { const es = [...document.querySelectorAll(".shell *")] as (Element & { visto?: true })[]; const novos = es.filter((e) => !e.visto).length; es.forEach((e) => (e.visto = true)); return novos; });
     expect(await marca(), `${rota}: a página tem conteúdo`).toBeGreaterThan(5);
     await expect.poll(marca, { message: `${rota}: parou de mudar`, intervals: [700] }).toBe(0);

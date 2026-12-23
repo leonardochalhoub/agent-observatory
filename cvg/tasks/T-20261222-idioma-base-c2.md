@@ -1,12 +1,12 @@
 ---
-id: T-20261222-idioma-base
+id: T-20261222-idioma-base-c2
 title: "Português, espanhol e inglês com bandeira ao lado do tema, e a barra do topo já traduzida"
 titulo: "Seletor de idioma e barra traduzida"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -19,20 +19,11 @@ touches_paths:
   - src/components/Caminho.tsx
   - src/components/caminho.css
   - src/components/data.ts
-  - tests/e2e/casca.spec.ts
-  - tests/e2e/listas-no-recorte.spec.ts
-  - tests/e2e/menu-390.spec.ts
-  - tests/e2e/visual-geral.spec.ts
 creates_paths:
   - src/i18n/casca.json
   - src/lib/idioma.ts
   - src/components/Idioma.tsx
   - src/components/idioma.css
-  - tests/unit/idioma.spec.ts
-  - tests/e2e/idioma-seletor.spec.ts
-  - tests/e2e/idiomas.ts
-  - tests/fixtures/idioma/casca.json
-  - tests/fixtures/idioma/casca.arquivos
 source_note: "F18a idioma-base"
 created: 2026-12-23T11:53:22Z
 tags: []
@@ -52,15 +43,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/idioma.spec.ts
-    - tests/e2e/idioma-seletor.spec.ts
-    - tests/e2e/casca.spec.ts
-    - tests/e2e/menu-390.spec.ts
-signed_off: true
-signed_off_by: supervisor:Paula
-signed_off_at: 2026-12-23T11:54:11Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:4cbb78db3014e26695974b4b1ee495fb35da1839e65d1e2a0bab37d6af7b167d
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
@@ -99,6 +85,12 @@ Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal
 
 ## Context
 Os testes já estão no repositório: `idioma.spec.ts` (unidade), `idioma-seletor.spec.ts` e o apoio `idiomas.ts` são novos; `casca`, `visual-geral` e `menu-390` contam o idioma na ordem do Tab. `listas-no-recorte` (LR-6) espera o caminho chegar antes de clicar na aba. `t`, `define` e as tabelas são a base das próximas folhas.
+
+## Ciclo anterior
+
+- causa: o teste IS-10 marcava a página principal antes de o quadro chegar, que é outra busca; com a máquina cheia, os 17 elementos do quadro contavam como recriados pela troca
+- correcao: o teste espera o quadro antes de marcar; o código do primeiro ciclo volta inteiro, sem mudança
+- skill: factory-licoes: teste que compara antes e depois espera cada busca da página, não só a primeira
 
 ## Goal
 O dono troca o idioma num clique, em qualquer página, e a barra, o caminho e os avisos obedecem, sem tocar no conteúdo do trabalho.
@@ -154,7 +146,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 170
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
