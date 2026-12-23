@@ -1,0 +1,50 @@
+/* página principal (F13a pagina-inicial): só tokens do tema; sem animação e sem cor fixa. */
+
+.dashboard { display: block; }
+
+/* linha do título: 36 px; o texto do período ocupa o que sobra, o grupo de período fica à direita */
+.dashboard-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 36px; }
+.dashboard-cab h1 { margin: 0; }
+.dashboard-periodo-texto { margin: 0; flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+
+/* seletor de período: 36 px; 44 px até 900 px */
+.dashboard-periodos { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.dashboard-periodos button { min-height: 36px; }
+
+/* linha de atenção: só existe quando há o que dizer; cada aviso é um link */
+.dashboard-atencao { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.dashboard-atencao a { color: var(--color-body); }
+.dashboard-atencao span[aria-hidden="true"] { color: var(--color-warn); }
+
+/* cinco na linha acima de 900 px, com o custo 1,25 vez a largura de cada um dos outros; 10 px entre as partes */
+.indicadores { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+
+/* cartão: 84 px com o conteúdo de uma linha de cada parte; cresce só se um texto quebrar (nada é cortado) */
+.indicador {
+  display: flex; flex-direction: column; min-width: 0; min-height: 84px; box-sizing: border-box;
+  padding: 11px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+}
+.indicador h2 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-muted); }
+.indicador-numero { margin: 0; min-height: 28px; font-size: 24px; line-height: 28px; font-weight: 600; color: var(--color-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.indicador-linha { margin: 0; min-height: 16px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.indicador-numero .esqueleto { display: block; width: 60%; height: 20px; margin: 4px 0; }
+.indicador-numero button.num { font: inherit; color: inherit; white-space: nowrap; }
+
+/* de 1200 px para cima o título fica numa linha; se "· período" não cabe nela, o período some (o JS marca data-sem-periodo) */
+@media (min-width: 1200px) {
+  .indicador h2 { white-space: nowrap; }
+}
+.indicador h2[data-sem-periodo] span { display: none; }
+
+/* abaixo de 1200 px o período some do título do cartão e o número cai para 20 px */
+@media (max-width: 1199px) {
+  .indicador h2 span { display: none; }
+  .indicador-numero { font-size: 20px; }
+}
+
+/* até 900 px: duas colunas, com o custo na linha inteira; os botões de período viram alvos de 44 px */
+@media (max-width: 900px) {
+  .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .indicador[data-testid="indicador-custo"] { grid-column: 1 / -1; }
+  .dashboard-periodos button { min-height: 44px; }
+}
