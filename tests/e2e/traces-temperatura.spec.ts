@@ -13,13 +13,17 @@ async function cena(page: Page) {
   );
 }
 
-test("TTP-1: cada linha da tabela mostra `temperatura: <texto>` na célula de modelo, inclusive `não registrado`", async ({ page, start }) => {
+test("TTP-1: cada linha da tabela mostra a temperatura na célula de modelo, com o texto inteiro no title, inclusive `não registrado`", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces"));
   const linhas = page.getByTestId("trace-linha");
-  for (const [i, t] of TEMPS.entries()) await expect(linhas.nth(i).getByTestId("trace-temperatura")).toHaveText(`temperatura: ${t}`);
-  await expect(linhas.nth(0)).toContainText("claude-sonnet-5-5 · low");
+  for (const [i, t] of TEMPS.entries()) {
+    const celula = linhas.nth(i).getByTestId("trace-temperatura");
+    await expect(celula).toHaveText(`temperatura: ${t.split(" · ")[0]}`);
+    await expect(celula).toHaveAttribute("title", `temperatura: ${t}`);
+  }
+  await expect(linhas.nth(0)).toContainText("Sonnet 5.5 · low");
 });
 
 test("TTP-2: a 390 cada cartão mostra a temperatura", async ({ browser, start }) => {

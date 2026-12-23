@@ -23,7 +23,7 @@ test("TFM-1: quatro filtros com rótulo visível e opções vindas da API", asyn
   await page.goto(app.url("/traces"));
   await expect(page.getByLabel("Tarefa", { exact: true }).locator("option")).toHaveText(["Todas as tarefas", "Folha A", "Folha B"]);
   await expect(page.getByLabel("Projeto", { exact: true }).locator("option")).toHaveText(["Todos os projetos", "repo-a", "repo-b"]);
-  await expect(page.getByLabel("Modelo", { exact: true }).locator("option")).toHaveText(["Todos os modelos", "claude-haiku-5-5", "claude-sonnet-5-5"]);
+  await expect(page.getByLabel("Modelo", { exact: true }).locator("option")).toHaveText(["Todos os modelos", "Haiku 5.5", "Sonnet 5.5"]);
   await expect(page.getByLabel("Período", { exact: true }).locator("option")).toHaveText(["Todo o período", "Dia", "Semana", "Mês", "6 meses"]);
 });
 
@@ -51,7 +51,7 @@ test("TFM-3: a URL vale ao abrir direto; pílulas na ordem; remover uma tira só
   await page.goto(app.url("/traces?papel=worker&tarefa=Folha+A&projeto=repo-a&modelo=claude-sonnet-5-5&periodo=mes"));
   await expect(page.getByLabel("Tarefa", { exact: true })).toHaveValue("Folha A");
   await expect(page.getByLabel("Período", { exact: true })).toHaveValue("mes");
-  await expect(page.getByTestId("trace-pilula")).toHaveText(["Papel: worker", "Tarefa: Folha A", "Projeto: repo-a", "Modelo: claude-sonnet-5-5", "Período: Mês"]);
+  await expect(page.getByTestId("trace-pilula")).toHaveText(["Papel: worker", "Tarefa: Folha A", "Projeto: repo-a", "Modelo: Sonnet 5.5", "Período: Mês"]);
   await page.getByRole("button", { name: "Remover filtro Projeto" }).click();
   await expect(page).toHaveURL(/\/traces\?papel=worker&tarefa=Folha\+A&modelo=claude-sonnet-5-5&periodo=mes$/);
   await page.getByRole("button", { name: "Limpar filtros" }).click();

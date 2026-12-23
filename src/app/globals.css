@@ -462,31 +462,53 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .passos .passos-detalhe { display: block; }
   .passos .passos-detalhe td { grid-column: 1 / -1; padding: 8px; }
 }
-/* aba Traces: tabela com números à direita e cabeçalho ordenável; abaixo de 600 px a tabela some e cada trace vira cartão de 44 px */
+/* aba Traces: a tabela cabe na janela a partir de 900 px (nada cortado; nome e tarefa em até 2 linhas, o texto inteiro no title); abaixo de 600 px ela some e cada trace vira cartão de 44 px */
 .traces-tabela { min-width: 0; overflow-x: auto; }
-.traces-tabela table { width: 100%; border-collapse: collapse; }
-.traces-tabela th, .traces-tabela td { padding: 6px 8px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.traces-tabela table { width: 100%; min-width: 852px; table-layout: fixed; border-collapse: collapse; }
+/* a grade é só de linhas horizontais fracas: nenhuma borda lateral */
+.traces-tabela th, .traces-tabela td { border: 0; border-bottom: 1px solid color-mix(in srgb, var(--color-muted) 20%, transparent); padding: 4px 8px; line-height: 18px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+/* só as células de número e de hora ficam numa linha; o cabeçalho quebra ("Custo · tokens" em 2 linhas até 1100 px) */
+.traces-tabela td.num, .traces-tabela td.trace-hora { white-space: nowrap; }
 .traces-tabela th.num, .traces-tabela td.num { text-align: right; }
 .traces-tabela th .ghost { padding: 0 4px; font-weight: 500; color: var(--color-muted); }
 .traces-tabela th[aria-sort] .ghost { color: var(--color-body); font-weight: 600; }
-.traces-tabela th[aria-sort="descending"] .ghost::after { content: " ↓"; }
-.traces-tabela th[aria-sort="ascending"] .ghost::after { content: " ↑"; }
+/* a seta vem depois de um espaço sem quebra, para não cair sozinha na linha de baixo */
+.traces-tabela th[aria-sort="descending"] .ghost::after { content: "\00a0↓"; }
+.traces-tabela th[aria-sort="ascending"] .ghost::after { content: "\00a0↑"; }
 .traces-tabela tbody tr { cursor: pointer; }
-.traces-tabela tbody tr:hover { background: var(--color-subtle); }
-.traces-tabela .trace-nome { font-weight: 600; color: var(--color-body); }
-.traces-tabela td { line-height: 18px; }
 .traces-tabela td .muted { font-size: 12px; line-height: 16px; }
 .traces-tabela td, .traces-tabela th { padding-top: 4px; padding-bottom: 4px; }
-/* a tabela cabe nos 1280 px do shell: textos longos cortam com reticências (o texto inteiro vai no title) e cada linha segue em até 2 linhas (TFM-5: 36 a 48 px) */
-.trace-nome-linha { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.trace-nome-linha .trace-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+.traces-tabela .trace-nome, .traces-tabela .trace-duas-linhas { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.traces-tabela .trace-nome { font-weight: 600; color: var(--color-body); text-decoration: none; }
+/* o nome tem sublinhado no mouse e, no foco do teclado, sublinhado e contorno de 2 px */
+.traces-tabela tbody tr:hover .trace-nome { text-decoration: underline; }
+.traces-tabela .trace-nome:focus-visible { text-decoration: underline; text-decoration-thickness: 2px; outline: 2px solid var(--accent); outline-offset: 2px; }
+/* larguras do Designer: Agente fica com o que sobra; a Tarefa tem 200 px a partir de 1300 px */
+.traces-tabela thead th:nth-child(2), .traces-tabela thead th:nth-child(3) { width: 160px; }
+.traces-tabela thead th:nth-child(4) { width: 100px; }
+.traces-tabela thead th:nth-child(5) { width: 96px; }
+.traces-tabela thead th:nth-child(6) { width: 112px; }
+.traces-tabela thead th:nth-child(7) { width: 120px; }
+.traces-tabela thead th:nth-child(8), .traces-tabela thead th:nth-child(9) { width: 112px; }
+@media (min-width: 1300px) { .traces-tabela thead th:nth-child(2) { width: 200px; } }
+/* o que desce para a linha de baixo (duração e tokens) só aparece até 1100 px; antes da media, que vence por vir depois */
+.trace-embaixo, .trace-embaixo-titulo { display: none; }
+/* até 1100 px somem Duração e Tokens (vão para baixo do início e do custo); a Tarefa e o Modelo ficam com 136 px e Estado e Atividade com 108 */
+@media (max-width: 1100px) {
+  .traces-tabela :is(th, td):nth-child(5), .traces-tabela :is(th, td):nth-child(6) { display: none; }
+  .traces-tabela thead th:nth-child(2), .traces-tabela thead th:nth-child(3) { width: 136px; }
+  .traces-tabela thead th:nth-child(8), .traces-tabela thead th:nth-child(9) { width: 108px; }
+  .trace-embaixo { display: block; }
+  .trace-embaixo-titulo { display: inline; }
+}
+.trace-erro-sim { color: color-mix(in srgb, var(--erro-t) 80%, var(--color-ink)); }
 .trace-papel { font-size: 12px; white-space: nowrap; }
-.trace-corta { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* abaixo da largura da tabela ela rola dentro do próprio contêiner (traces-rolagem); cabeçalho e coluna Agente ficam fixos, com o fundo da página para o texto rolado não aparecer por baixo */
 .traces-tabela th { position: sticky; top: 0; z-index: 2; background: var(--color-canvas); }
 .traces-tabela :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--color-canvas); }
 .traces-tabela th:first-child { z-index: 3; }
-.traces-tabela tbody tr:hover > td { background: var(--color-subtle); }
+/* a linha sob o mouse, ou com o foco do teclado dentro, muda de fundo inteira */
+.traces-tabela tbody tr:hover > td, .traces-tabela tbody tr:focus-within > td { background: var(--color-subtle); }
 .traces-cartoes { display: none; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .trace-cartao { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; margin-top: 8px; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-body); text-decoration: none; overflow-wrap: anywhere; }
 .trace-cartao-numeros { display: flex; flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }
@@ -494,31 +516,52 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
   .traces-tabela { display: none; }
   .traces-cartoes { display: block; }
 }
-/* aba Traces: barra de filtros (papel, só com erro, busca) com pílulas; a 390 os controles e as pílulas têm 44 px de toque; o × é do ::after, não do texto */
-.traces-filtros { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin: 4px 0; }
+/* aba Traces: barra de filtros (papel, modelo, ordem, só com erro, busca, contador) com pílulas; a 390 os controles e as pílulas têm 44 px de toque; o × é do ::after, não do texto */
+.traces-filtros { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 4px 0; }
 .traces-filtros label { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; }
-.traces-filtros select { min-height: 24px; }
+.traces-filtros select { min-height: 24px; max-width: 168px; text-overflow: ellipsis; }
 .traces-filtros input[type="search"] { width: 240px; min-height: 24px; }
-.traces-filtros input[type="checkbox"] { width: 24px; height: 24px; margin: 0; }
+@media (max-width: 1100px) { .traces-filtros input[type="search"] { width: 152px; } }
+.traces-filtros .contador { margin: 0 0 0 auto; white-space: nowrap; }
+/* busca e contador num grupo só, à direita: a barra quebra antes ou depois do grupo, nunca entre os dois */
+.traces-busca-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-left: auto; min-width: 0; }
+/* o campo é o rótulo e a lista juntos; o botão de sentido fica ao lado e é 44 px, com margem negativa para a fileira não crescer */
+.traces-campo { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.traces-sentido { flex: none; width: 44px; height: 44px; padding: 0; font-size: 16px; }
+@media (min-width: 601px) { .traces-sentido { margin-block: -10px; } }
+/* o rótulo de uma caixa de marcar tem 44 px de altura; acima de 600 px a margem negativa não deixa a fileira crescer */
+label:has(> input[type="checkbox"]) { min-height: 44px; }
+@media (min-width: 601px) { label:has(> input[type="checkbox"]) { margin-block: -10px; } }
+/* na barra de filtros o rótulo passa uns px sobre a primeira linha da tabela: fica por cima do cabeçalho sticky (z 2) e da coluna Agente (z 3), para a borda de baixo marcar */
+.traces-filtros label:has(> input[type="checkbox"]) { position: relative; z-index: 4; }
+/* caixa de marcar do painel: o quadrado de 20 px é o ::before (com ✓ quando marcada); o input segue com 24 px, e 44 px no celular */
+input[type="checkbox"] { appearance: none; position: relative; display: inline-grid; place-content: center; flex: none; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+input[type="checkbox"]::before { content: ""; display: grid; place-items: center; box-sizing: border-box; width: 20px; height: 20px; border: 1.5px solid var(--color-muted); border-radius: 4px; background: var(--color-subtle); color: var(--color-canvas); font-size: 14px; line-height: 1; }
+input[type="checkbox"]:checked::before { content: "✓"; background: var(--accent); border-color: var(--accent); }
+@media (forced-colors: active) { input[type="checkbox"] { appearance: auto; } input[type="checkbox"]::before { content: none; } }
 .traces-pilula { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; max-width: 100%; padding: 0 4px 0 8px; white-space: nowrap; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-subtle); }
 .traces-pilula-x { min-width: 24px; min-height: 24px; padding: 0 4px; border: 0; background: transparent; line-height: 1; cursor: pointer; }
 .traces-pilula-x::after { content: "×"; }
 .traces-vazio { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; }
-/* Recorte atual: 6 cartões numa linha; 3 colunas até 984 px e 2 até 600 px. Cartões da grade têm a mesma altura (stretch). */
+/* Recorte atual: 6 números numa linha, cada um com o rótulo à esquerda e o valor à direita; 3 colunas até 984 px e 2 até 600 px. Cartões da grade têm a mesma altura (stretch). */
 .trace-recorte { min-width: 0; margin: 8px 0; }
-.trace-recorte h2 { margin: 0 0 8px; font-size: 16px; }
-.trace-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.trace-stats { display: grid; grid-template-columns: repeat(6, auto); gap: 8px; }
 @media (max-width: 984px) { .trace-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .trace-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.trace-stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.trace-stat { display: flex; flex-direction: row; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; padding: 6px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow-wrap: anywhere; }
 .trace-stat-rotulo { font-size: 12px; color: var(--color-muted); }
-.trace-stat-valor { font-size: 18px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.trace-stat-valor { font-size: 16px; line-height: 18px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
   .traces-filtros label { min-height: 44px; }
   .traces-filtros label.busca { flex: 1 1 100%; }
+  .traces-busca-linha { flex: 1 1 100%; margin-left: 0; }
   .traces-filtros select, .traces-filtros input[type="search"], .traces-pilula { min-height: 44px; }
   .traces-filtros input[type="search"] { width: 100%; min-width: 0; }
-  .traces-filtros input[type="checkbox"] { width: 44px; height: 44px; }
+  .traces-filtros select { max-width: 100%; }
+  .traces-campo { display: grid; gap: 4px; }
+  .traces-campo > label { grid-column: 1 / -1; }
+  .traces-campo:has(> .traces-sentido) { grid-template-columns: minmax(0, 1fr) 44px; }
+  input[type="checkbox"] { width: 44px; height: 44px; }
   .traces-pilula-x { min-width: 44px; min-height: 44px; }
 }
 /* página do trace: cabeçalho (identidade, pai, filhos) e estatísticas em grupos; 1 coluna no celular, 2 a partir de 601 px; alvos de 44 px abaixo de 600 px */
@@ -589,13 +632,15 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .trace-corpo { display: block; }
 .trace-esquerda { min-width: 0; }
 @media (min-width: 900px) {
-  .trace-pagina { margin-top: -12px; display: flex; flex-direction: column; height: calc(100svh - 80px); }
+  /* 108 px = topo (48), linha do caminho (36) e respiros (8 e 16): o título fica 8 px abaixo da linha do caminho e a página não rola */
+  .trace-pagina { display: flex; flex-direction: column; height: calc(100svh - 108px); }
   .trace-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1 1 0; min-height: 0; }
   .trace-esquerda { min-height: 0; overflow-y: auto; }
 }
 /* a barra de filtros do trace fica no fluxo, abaixo do menu, sem fundo; a régua de tempo só fica para o leitor de tela a partir de 600 px, para os filtros ocuparem a linha toda (a 1248 px a régua espremia os filtros em duas linhas) */
 .trace-filtros-barra { display: block; }
 .trace-pagina .traces-filtros { margin: 0; }
+.trace-filtros-barra .traces-filtros { gap: 4px 16px; }
 @media (min-width: 600px) { .trace-filtros-barra .span-regua { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* a caixa some no desktop (display: contents) e o aside vira a célula da grade */
 .io-caixa { display: contents; }
