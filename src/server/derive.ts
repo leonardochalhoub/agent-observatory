@@ -16,13 +16,18 @@ const FIRST_USER = `SELECT e.run_id, e.body, min(coalesce(e.ts, '')) FROM event 
     OR e.body LIKE '<user_instructions>%' OR e.body LIKE '# AGENTS.md instructions%'))
   GROUP BY e.run_id`;
 /** Resultados de ferramenta que podem anunciar um worker pronto, com o instante da chamada que os produziu. */
+// CROSS JOIN fixa a ordem (resultado, depois chamada) e o `+` tira o índice da sessão da chamada, para o `ref` ligar o par.
+// Sem isso o SQLite lê todas as chamadas e, para cada uma, a sessão inteira: quem tirar um dos dois volta à leitura lenta.
 const READY_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.body FROM event tr
-  JOIN event tc ON tc.ref = tr.ref AND tc.run_id = tr.run_id AND tc.type = 'tool_call'
+  CROSS JOIN event tc ON tc.ref = tr.ref AND +tc.run_id = tr.run_id AND tc.type = 'tool_call'
   WHERE tr.type = 'tool_result' AND (tr.body LIKE '%state=ready%' OR (tr.body LIKE '%"dispatchId"%' AND tr.body LIKE '%"ready"%'))`;
 /** Comandos Bash de uma sessão, com o instante da chamada e o do resultado (nulo enquanto ela segue em curso). */
+// O `+` no `run_id` do resultado tira o índice da sessão dele, para o `ref` ligar o par: sem ele a sessão inteira é varrida por comando.
 const BASH_CALLS = `SELECT tc.ts AS called, tr.ts AS returned FROM event tc
-  LEFT JOIN event tr ON tr.ref = tc.ref AND tr.run_id = tc.run_id AND tr.type = 'tool_result'
+  LEFT JOIN event tr ON tr.ref = tc.ref AND +tr.run_id = tc.run_id AND tr.type = 'tool_result'
   WHERE tc.run_id = ? AND tc.type = 'tool_call' AND tc.name = 'Bash'`;
+/** Um comando Bash lido: só os instantes da chamada e do resultado. Alias, não interface: o `all()` do SQLite exige a assinatura implícita. */
+type Comando = { called: string | null; returned: string | null };
 /** Quanto a chamada pode começar antes de o worker nascer. */
 const WINDOW_MS = 60_000;
 /** Comando que voltou até isto antes do nascimento ainda conta como em curso. */
@@ -64,12 +69,12 @@ function anuncia(body: string, id: string, linha: RegExp): boolean {
  * bot com comando Bash em curso quando o worker nasceu. Em curso: começou até 60 s antes e ainda não voltou, ou voltou no
  * máximo 2 s antes do nascimento. Zero ou mais de uma sessão não liga. Só ids e horas são lidos.
  */
-function sessaoDoBot(db: Db, sessoesDe: Map<string, Run[]>, orca: OrcaState, preamble: string, born: number): Run | undefined {
+function sessaoDoBot(comandosDe: (id: number) => Comando[], sessoesDe: Map<string, Run[]>, orca: OrcaState, preamble: string, born: number): Run | undefined {
   const session = preamble.match(/orca_session_id:\s*([0-9A-Za-z-]+)/)?.[1];
   const bot = session ? orca.chats[session] : undefined;
   const pastas = new Set(orca.worktrees.filter((w) => w.bot === bot).map((w) => w.path));
   const emCurso = [...new Set([...pastas].flatMap((p) => sessoesDe.get(p) ?? []))].filter((s) =>
-    (db.raw.prepare(BASH_CALLS).all(s.id) as { called: string | null; returned: string | null }[]).some((c) => {
+    comandosDe(s.id).some((c) => {
       const called = Date.parse(c.called ?? "");
       const returned = Date.parse(c.returned ?? "");
       return called <= born && called >= born - WINDOW_MS && (Number.isNaN(returned) || returned >= born - SLACK_MS);
@@ -87,6 +92,14 @@ function sessaoDoBot(db: Db, sessoesDe: Map<string, Run[]>, orca: OrcaState, pre
 function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaState | null): Map<number, PedidoDaOrca> {
   const pedidos = new Map<number, PedidoDaOrca>();
   const results = (db.raw.prepare(READY_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
+  // comandos de cada sessão, lidos uma vez por leitura: vários workers do mesmo bot não repetem a consulta
+  const bash = db.raw.prepare(BASH_CALLS);
+  const lidos = new Map<number, Comando[]>();
+  const comandosDe = (id: number): Comando[] => {
+    const cache = lidos.get(id) ?? (bash.all(id) as Comando[]);
+    lidos.set(id, cache);
+    return cache;
+  };
   // sessões por pasta, sem subagente nem juiz: a pasta do bot diz quais são as dele
   const sessoesDe = new Map<string, Run[]>();
   for (const r of byId.values()) if (r.cwd && r.kind !== "subagent" && !isJudge(r)) sessoesDe.set(r.cwd, [...(sessoesDe.get(r.cwd) ?? []), r]);
@@ -109,7 +122,7 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaSt
     if (parents.size === 1) {
       edge(byId.get([...parents][0]!)!, child, "spawn", "dispatch", `${id}: \`state=ready\` no resultado de uma ferramenta e preâmbulo do worker`);
     } else if (parents.size === 0 && orca) {
-      const sessao = sessaoDoBot(db, sessoesDe, orca, preamble, born);
+      const sessao = sessaoDoBot(comandosDe, sessoesDe, orca, preamble, born);
       if (sessao) edge(sessao, child, "spawn", "conversa", "conversa do bot citada no pedido: a única sessão da pasta dele com comando em curso quando o worker nasceu; chamada não provada", true);
     }
   }
