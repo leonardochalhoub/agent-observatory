@@ -77,6 +77,9 @@ function Cartao({ tarefa: t, agora }: { tarefa: TarefaComTotais; agora: number }
   const tempo = n === 0 ? semExecucao(t.estado) : t.total.durationMs === null ? "tempo não medido" : t.total.durationMs > 0 ? duration(t.total.durationMs) : null;
   const meta = [t.bot, periodoDe(intervalos(t, agora)), tempo].filter(Boolean).join(" · ");
   const custo = custoDe(t.total);
+  // execuções são os supervisores (o primeiro de cada despacho), sem repetir; traces são todos
+  const execucoes = new Set(t.despachos.flatMap((d) => d.execucoes.slice(0, 1))).size;
+  const traces = t.execucoes.length;
   return (
     <li data-testid="tarefa-cartao" className="tarefa-cartao">
       <a data-testid="tarefa-link" className="tarefa-link" href={`/tarefas/${t.numero}`}>
@@ -89,9 +92,10 @@ function Cartao({ tarefa: t, agora }: { tarefa: TarefaComTotais; agora: number }
           <span data-testid="tarefa-meta" className="muted">{meta}</span>
         </span>
       </a>
-      {(n > 0 || custo) && (
+      {(traces > 0 || custo) && (
         <div data-testid="tarefa-numeros" className="tarefa-numeros">
-          {n > 0 && <a href={`/?tarefa=${t.numero}`}>{plural(n, "execução", "execuções")}</a>}
+          {execucoes > 0 && <a href={`/execucoes?tarefa=${t.numero}`}>{plural(execucoes, "execução", "execuções")}</a>}
+          {traces > 0 && <a href={`/traces?tarefa=${t.numero}`}>{plural(traces, "trace", "traces")}</a>}
           {custo && <span>{custo}</span>}
         </div>
       )}

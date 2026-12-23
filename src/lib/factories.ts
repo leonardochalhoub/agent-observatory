@@ -16,6 +16,8 @@ export type Factory = {
   tokens: number | null;
   tarefas: TarefaDaFactory[];
   partes: ParteDaFactory[];
+  /** quantas linhas as listas da factory mostram (de sempre, não do período): as mesmas contagens que `contaListas` dá */
+  listas: { execucoes: number; traces: number };
 };
 export type RespostaFactories = { periodo: { chave: string; rotulo: string }; avisos: string[]; factories: Factory[]; sem: Factory };
 /** Selo: `simbolo` é decorativo; `texto` e `cor` dizem o estado sem depender só da cor. */
