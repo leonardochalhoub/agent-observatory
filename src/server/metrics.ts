@@ -208,7 +208,7 @@ function metric(list: Call[], spans?: Map<number, Span>): Metric {
   return { tokens: sum as unknown as Metric["tokens"], nanoUsd, missing, calls: list.length, startedAt, endedAt, durationMs, agents: agents.size };
 }
 
-function group<K, T = Call>(list: T[], key: (c: T) => K): Map<K, T[]> {
+export function group<K, T = Call>(list: T[], key: (c: T) => K): Map<K, T[]> {
   const map = new Map<K, T[]>();
   for (const c of list) {
     const k = key(c);
@@ -769,6 +769,12 @@ export function runDetail(db: Db, runId: number): { run: RunSummary; events: Eve
   }));
   const byModel = [...models].map(([model, list]) => ({ model: model ?? "sem modelo", metric: metric(list) }));
   return { run: summary(r, models, judgments(db), spawnedIds(db)), events, decisions, byModel };
+}
+
+/** Chamadas de cada execução de `ids`, numa consulta só: os ids vão num parâmetro só (`json_each`). Sem id, vazio. */
+export function callsByRun(db: Db, ids: number[]): Map<number, Call[]> {
+  if (!ids.length) return new Map<number, Call[]>();
+  return group(calls(db, "run_id IN (SELECT value FROM json_each(?))", JSON.stringify(ids)), (c) => c.runId);
 }
 
 /** Chamadas por execução com cost-state (dona): as dela e as dos filhos (`claude-code`, `parent_ext` = o external_id dela), por id. Uma consulta de `usage`. */
