@@ -31,4 +31,5 @@ Só deste projeto:
 - MUST mostrar só o que a origem prova; quando faltar dado, dizer o que falta e por quê.
 - MUST NOT pôr conversa, dado real, segredo ou caminho pessoal em commit, teste, pull request ou log: o repositório é público.
 - MUST NOT levar mudança para a `main` antes do julgamento final do painel.
-- Já tem o ok do dono: merge em `painel-v1` depois da conferência limpa.
+- MUST esperar o ok do dono, na spec e no pull request, quando há risco: banco, login, dinheiro, credencial ou apagar dado.
+- Já tem o ok do dono, sem risco: merge em `painel-v1` depois da conferência limpa.

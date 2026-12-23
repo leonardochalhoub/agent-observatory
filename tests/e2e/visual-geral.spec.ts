@@ -53,12 +53,12 @@ test("V2: axe color-contrast com 0 violações na casca, nas quatro telas, dois 
 
 test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 contra a barra", async ({ browser, start }) => {
   const app = await start();
-  await cada(browser, app, async (page, r) => {
+  await cada(browser, app, async (page, r, _tela, w) => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const barra = await page.evaluate(() => getComputedStyle(document.querySelector("header.top")!).backgroundColor);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Tema"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", w < 1200 ? "PT" : "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
-      const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return { nome: document.activeElement!.textContent, w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });
+      const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return { nome: document.activeElement!.textContent || document.activeElement!.getAttribute("aria-label"), w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });
       // no recorte de uma factory, tarefa ou execução a aba leva junto quantos itens a lista tem ("Execuções 25")
       expect(o.nome!.replace(/\s?\d[\d.]*$/, ""), `${r} ${nome}`).toBe(nome);
       expect(o.st, `${r} ${nome}`).toBe("solid");
@@ -68,10 +68,10 @@ test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 
   });
 });
 
-test("V4: movimento none na casca (nenhum animation-name nem transition-duration diferente de none e 0)", async ({ browser, start }) => {
+test("V4: movimento none na casca (nenhum animation-name nem transition-duration diferente de none e 0), menos o pino do interruptor de tema (F28, TN-6)", async ({ browser, start }) => {
   const app = await start();
   await cada(browser, app, async (page, r) => {
-    const mexe = await page.evaluate(() => [...document.querySelectorAll("header.top, header.top *, [data-testid=shell] > main")].filter((e) => {
+    const mexe = await page.evaluate(() => [...document.querySelectorAll("header.top, header.top *:not(.tema-pino), [data-testid=shell] > main")].filter((e) => {
       const s = getComputedStyle(e);
       return s.animationName !== "none" || s.transitionDuration.split(",").some((d) => parseFloat(d) > 0);
     }).map((e) => e.tagName));

@@ -176,6 +176,7 @@ test("LR-6: com o servidor de verdade, a lista aberta pela aba tem o número que
   await expect(page.getByTestId("traces-contador")).toHaveText(`${Math.min(30, n.Traces)} de ${n.Traces} traces`);
   await expect(pilula(page)).toHaveText(/^Recorte: Execução (das|de) .+×$/);
   await page.goto(app.url(`/?run=${app.runId("sup-main")}`));
+  await expect(aba("Execuções").locator(".aba-n")).toHaveCount(1); // a aba só leva o recorte depois que o caminho chega
   await aba("Execuções").click();
   await expect(page.getByTestId("run-count")).toHaveText(new RegExp(`^${n.Execuções} execuç(ão|ões) desta factory$`));
   await expect(pilula(page)).toHaveText("Recorte: Sem factory×");

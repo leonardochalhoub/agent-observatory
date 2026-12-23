@@ -65,10 +65,10 @@ for (const largura of [1440, 1867, 390]) {
   }
 }
 
-test("TL-2: a 984 px a tabela rola no próprio contêiner, com o cabeçalho e a coluna Agente fixos, e a página não rola", async ({ page, start }) => {
+test("TL-2: a 860 px a tabela rola no próprio contêiner, com o cabeçalho e a coluna Agente fixos, e a página não rola", async ({ page, start }) => {
   const app = await start();
   await cena(page);
-  await page.setViewportSize({ width: 984, height: 900 });
+  await page.setViewportSize({ width: 860, height: 900 });
   await page.goto(app.url("/traces"));
   const rolagem = page.getByTestId("traces-rolagem");
   await expect(rolagem).toBeVisible();

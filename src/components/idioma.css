@@ -1,0 +1,60 @@
+/* seletor de idioma (F28): a partir de 1200 px são três segmentos à vista na barra; abaixo, um botão que abre a lista (popover). Cores: tokens do tema; só as bandeiras têm as cores do país, por classe. */
+
+/* quem vai para a direita é o seletor; o filete de 1 px separa do tema, com 12 px de cada lado */
+header.top .idioma { display: flex; align-items: center; flex: none; margin-left: auto; }
+.idioma::after { content: ""; flex: none; width: 1px; height: 20px; margin: 0 12px; background: var(--color-border); }
+
+/* bandeira: 20 × 14, raio 2 e contorno de 1 px; aria-hidden no svg */
+.bandeira { display: block; flex: none; width: 20px; height: 14px; overflow: visible; }
+.bandeira .contorno { fill: none; stroke: var(--color-control-border); stroke-width: 1; }
+.bandeira-pt .campo { fill: #009c3b; }
+.bandeira-pt .losango { fill: #ffdf00; }
+.bandeira-pt .circulo { fill: #002776; }
+.bandeira-es .faixa-a { fill: #aa151b; }
+.bandeira-es .faixa-b { fill: #f1bf00; }
+.bandeira-en .faixa-a { fill: #b22234; }
+.bandeira-en .faixa-b { fill: #ffffff; }
+.bandeira-en .canto { fill: #3c3b6e; }
+
+.idioma-sigla { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; line-height: 1; }
+
+/* abaixo de 1200 px: o botão de 64 × 36; o alvo tem 44 px (o pseudo-elemento estica a área de toque) */
+header.top .idioma-botao {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  /* a barra tem 47 px por dentro da borda: 36 centrados cairiam em meio pixel e a borda do alvo de 44 px ficaria fora do clique; 1 px embaixo põe o botão em pixel inteiro */
+  width: 64px; height: 36px; margin: 0 0 1px; padding: 0 8px;
+  background: var(--color-subtle); color: var(--color-body);
+  border: 1px solid var(--color-control-border); border-radius: 6px;
+}
+/* o inset é medido a partir da caixa interna, sem a borda de 1 px de cada lado: -5 px dá 44 px no total (36 + 4 de cada lado) */
+header.top .idioma-botao::before { content: ""; position: absolute; inset: -5px 0; }
+/* até 600 px o botão já tem 44 px de altura (regra da barra); o pseudo sairia 5 px da linha e roubaria toques das abas */
+@media (max-width: 600px) { header.top .idioma-botao { height: 44px; } header.top .idioma-botao::before { content: none; } }
+
+/* a lista abaixo de 1200 px: um painel fixo à direita, 264 px, linhas de 44 px e raio 8; o UA do popover (posição, margem, borda, fundo) é desfeito a partir de 1200 */
+.idioma-lista {
+  position: fixed; inset: 48px 16px auto auto; width: 264px; height: auto; margin: 0; padding: 8px; overflow: visible;
+  border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-body);
+}
+.idioma-lista [role="radiogroup"] { display: flex; flex-direction: column; gap: 4px; }
+.idioma-lista label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: 8px; cursor: pointer; }
+.idioma-lista label:has(input:checked) { background: color-mix(in srgb, var(--color-muted) 14%, var(--color-subtle)); }
+.idioma-lista label:has(input:checked) .idioma-sigla { font-weight: 600; }
+.idioma-lista .idioma-nome { flex: 1 1 auto; min-width: 0; }
+.idioma-aviso { margin: 8px 0 0; font-size: 12px; color: var(--color-muted); }
+/* o rádio da lista é um ponto de 16 px; o rótulo inteiro é o alvo */
+.idioma-lista input[type="radio"] { appearance: none; flex: none; width: 16px; height: 16px; margin: 0; padding: 0; border: 1px solid var(--color-control-border); border-radius: 50%; background: var(--color-subtle); }
+.idioma-lista input[type="radio"]:checked { background: var(--color-ink); box-shadow: inset 0 0 0 3px var(--color-subtle); }
+
+/* a partir de 1200 px: o botão some, e a lista fica na barra como três segmentos de 56 × 44; o desenho do rádio é de 56 × 32 e a linha de baixo marca o escolhido */
+@media (min-width: 1200px) {
+  header.top .idioma-botao { display: none; }
+  .idioma-lista { display: flex; align-items: center; position: static; inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; overflow: visible; }
+  .idioma-lista [role="radiogroup"] { flex-direction: row; gap: 0; }
+  .idioma-lista label { position: relative; justify-content: center; gap: 4px; width: 56px; height: 44px; min-height: 0; padding: 0; border-radius: 0; }
+  .idioma-lista label:has(input:checked) { background: none; }
+  .idioma-lista input[type="radio"] { position: absolute; left: 0; top: 6px; width: 56px; height: 32px; border: 1px solid var(--color-control-border); border-radius: 6px; background: var(--color-subtle); }
+  .idioma-lista input[type="radio"]:checked { background: color-mix(in srgb, var(--color-muted) 14%, var(--color-subtle)); box-shadow: inset 0 -2px 0 var(--color-ink); }
+  .idioma-lista .bandeira, .idioma-lista .idioma-sigla { position: relative; z-index: 1; pointer-events: none; }
+  .idioma-lista .idioma-nome, .idioma-aviso { display: none; }
+}

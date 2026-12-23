@@ -30,11 +30,11 @@ test("TNM-2: sem prova da folha a linha diz 'tarefa não identificada' e o motiv
   await expect(linha(page, 1).getByTestId("trace-projeto")).toHaveText("pasta temporária sem folha registrada");
 });
 
-test("TNM-3: fora da fábrica não há tarefa: 'sem tarefa da fábrica' e o projeto", async ({ page, start }) => {
+test("TNM-3: sem tarefa registrada: 'sem tarefa' e o projeto", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces"));
-  await expect(linha(page, 2).getByTestId("trace-tarefa")).toHaveText("sem tarefa da fábrica");
+  await expect(linha(page, 2).getByTestId("trace-tarefa")).toHaveText("sem tarefa");
   await expect(linha(page, 2).getByTestId("trace-projeto")).toHaveText("proj-b");
 });
 

@@ -104,6 +104,23 @@ test("TPT-3: ao abrir fica selecionado o primeiro span com Entrada ou Saída; o 
   await expect(outro.getByRole("region", { name: "Entrada e saída" })).toBeVisible();
 });
 
+test("TPT-5: com o caminho no topo, o título fica abaixo da linha dele, e quem rola é só a lista de spans", async ({ page, start }) => {
+  const app = await start();
+  const passos = [{ tipo: "factory", nome: "Factory de teste", href: "/factories/teste" }, { tipo: "trace", nome: LONGO, href: null }];
+  await page.route("**/api/caminho?*", (route) => route.fulfill({ json: { passos, abas: null } }));
+  await cena(page);
+  for (const j of JANELAS) {
+    await page.setViewportSize({ width: j.w, height: j.h });
+    await page.goto(app.url("/traces/9700"));
+    await expect(page.getByTestId("span-linha").first()).toBeVisible();
+    await expect(page.getByRole("region", { name: "Entrada e saída" })).toBeVisible();
+    const linha = (await page.locator(".caminho").boundingBox())!, titulo = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(titulo.y - linha.y - linha.height, `${j.w}: espaço entre a linha do caminho e o título`).toBeGreaterThanOrEqual(7.5);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${j.w}: quanto a página rola`).toBeLessThanOrEqual(0);
+    expect(await linhasInteiras(page), `${j.w}: spans inteiros à vista`).toBeGreaterThanOrEqual(j.linhas);
+  }
+});
+
 test("TPT-4: a 390 nada piora: sem rolar na horizontal, a faixa e Mais detalhes existem e o axe passa nos 2 temas", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 390, height: 844 });

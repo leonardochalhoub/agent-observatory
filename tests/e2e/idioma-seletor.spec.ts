@@ -1,0 +1,270 @@
+// F28 idioma-base: três idiomas com bandeira, à esquerda do tema. Traduz a interface e nunca o conteúdo da operação.
+// Direção do Designer em 22/12/2026 (REVISAO_DESIGNER_F28). Dados fictícios.
+import AxeBuilder from "@axe-core/playwright";
+import type { Browser, Page } from "@playwright/test";
+import { expect, test } from "./app";
+import { abrirEm, emPortugues, LANG, type Idioma } from "./idiomas";
+import { razao } from "./telas";
+
+const NOMES = { pt: "Português (Brasil)", es: "Español (España)", en: "English (United States)" } as const;
+const ABAS = {
+  pt: ["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"],
+  es: ["Panel", "Factories", "Tareas", "Ejecuciones", "Traces", "FinOps", "Ingesta"],
+  en: ["Dashboard", "Factories", "Tasks", "Runs", "Traces", "FinOps", "Ingestion"],
+} as const;
+const TEMA = { pt: "Modo escuro", es: "Modo oscuro", en: "Dark mode" } as const;
+const IDIOMAS = ["pt", "es", "en"] as const;
+const abas = (page: Page) => page.locator("header.top nav a");
+const radio = (page: Page, i: Idioma) => page.getByRole("radio", { name: NOMES[i], exact: true });
+const botao = (page: Page) => page.locator("header.top .idioma-botao");
+
+/** A barra inteira no idioma: marca do html, abas, nome do tema, e nada em português sobrando. */
+const barraEm = async (page: Page, i: Idioma, r: string) => {
+  await expect(page.locator("html"), r).toHaveAttribute("lang", LANG[i]);
+  await expect(abas(page), r).toHaveText([...ABAS[i]]);
+  await expect(page.getByRole("switch", { name: TEMA[i], exact: true }), r).toBeVisible();
+  if (i !== "pt") expect(await emPortugues(page, i, "header.top"), r).toEqual([]);
+};
+
+// um caminho com nomes iguais a textos da tabela: conteúdo de operação não se traduz nem assim
+const TITULO = "Tarefas";
+const caminho = (n: [number, number, number]) => ({
+  passos: [{ tipo: "factory", nome: "Factory Horta do Bairro", href: "/factories/horta" }, { tipo: "tarefa", nome: TITULO, href: "/tarefas/10" }],
+  abas: {
+    tarefas: { href: "/tarefas?factory=horta", n: n[0], por: "Factory Horta do Bairro" },
+    execucoes: { href: "/execucoes?tarefa=10", n: n[1], por: "Execuções" },
+    traces: { href: "/traces?tarefa=10", n: n[2], por: "Execuções" },
+  },
+});
+const comCaminho = async (browser: Browser, app: any, rota: string, i: Idioma, [width, height]: readonly [number, number], n: [number, number, number] = [13, 2, 1199]) => {
+  const contexto = await browser.newContext({ colorScheme: "light", viewport: { width, height } });
+  await contexto.addCookies([{ name: "obs-idioma", value: i, url: app.url("/") }]);
+  const page = await contexto.newPage();
+  await page.route("**/api/caminho?*", (r) => r.fulfill({ json: caminho(n) }));
+  await page.goto(app.url(rota));
+  await expect(page.locator("header.top .aba-n")).toHaveCount(3);
+  return page;
+};
+
+test("IS-1: a 1248 os três idiomas estão à vista, com bandeira desenhada e sigla, entre as abas e o tema", async ({ browser, start }) => {
+  const app = await start();
+  for (const colorScheme of ["light", "dark"] as const) {
+    const page = await (await browser.newContext({ colorScheme, viewport: { width: 1248, height: 790 } })).newPage();
+    await page.goto(app.url("/ingestao"));
+    const grupo = page.getByRole("radiogroup", { name: "Idioma", exact: true });
+    await expect(grupo.getByRole("radio")).toHaveCount(3);
+    await expect(radio(page, "pt")).toBeChecked();
+    await expect(botao(page)).toBeHidden();
+    const m = await grupo.evaluate((g) => {
+      const caixa = (e: Element) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+      const [nav, tema] = [document.querySelector("header.top nav")!.getBoundingClientRect(), document.querySelector('[data-testid="tema"]')!.getBoundingClientRect()];
+      const r = g.getBoundingClientRect();
+      return {
+        siglas: [...g.querySelectorAll("label")].map((l) => (l as HTMLElement).innerText.trim()),
+        alvos: [...g.querySelectorAll("label")].map(caixa),
+        segmentos: [...g.querySelectorAll("input")].map((e) => e.getBoundingClientRect().height),
+        bandeiras: [...g.querySelectorAll("svg")].map((e) => [...caixa(e), e.getAttribute("aria-hidden"), e.querySelectorAll("path, circle").length > 1]),
+        lugar: [r.left > nav.right, r.right < tema.left],
+        barra: getComputedStyle(document.querySelector("header.top")!).backgroundColor,
+        bordas: [...g.querySelectorAll("input")].map((e) => getComputedStyle(e).borderTopColor),
+        emoji: /[\u{1F1E6}-\u{1F1FF}]/u.test(document.body.innerHTML),
+      };
+    });
+    expect(m.siglas, colorScheme).toEqual(["PT", "ES", "EN"]);
+    expect(m.alvos, `${colorScheme}: alvo de 56 x 44`).toEqual([[56, 44], [56, 44], [56, 44]]);
+    expect(m.segmentos, `${colorScheme}: desenho de 32 px`).toEqual([32, 32, 32]);
+    expect(m.bandeiras, `${colorScheme}: bandeiras de 20 x 14, fora do leitor de tela`).toEqual([[20, 14, "true", true], [20, 14, "true", true], [20, 14, "true", true]]);
+    expect(m.lugar, `${colorScheme}: depois das abas e antes do tema`).toEqual([true, true]);
+    for (const b of m.bordas) expect(razao(b, m.barra), `${colorScheme}: contorno`).toBeGreaterThanOrEqual(3);
+    expect(m.emoji, "emoji de bandeira não aparece no Windows").toBe(false);
+    await page.context().close();
+  }
+});
+
+test("IS-2: escolher muda a barra na hora, anuncia, e vale ao recarregar, na página seguinte e no que o servidor entrega", async ({ browser, start }) => {
+  const app = await start();
+  const contexto = await browser.newContext({ viewport: { width: 1248, height: 790 } });
+  const page = await contexto.newPage();
+  await page.goto(app.url("/ingestao"));
+  await barraEm(page, "pt", "de início");
+  for (const [i, aviso] of [["en", "Language: English (United States)"], ["es", "Idioma: Español (España)"]] as const) {
+    await radio(page, i).click();
+    await barraEm(page, i, `${i}: depois do clique`);
+    await expect(page.locator("header.top").getByRole("status"), `${i}: aviso ao leitor de tela`).toHaveText(aviso);
+    await page.reload();
+    await barraEm(page, i, `${i}: depois de recarregar`);
+    await expect(radio(page, i)).toBeChecked();
+    await page.getByRole("link", { name: "FinOps", exact: true }).click();
+    await expect(page).toHaveURL(app.url("/finops"));
+    await barraEm(page, i, `${i}: na página seguinte`);
+    // sem JavaScript só existe o que o servidor desenhou
+    const parado = await browser.newContext({ viewport: { width: 1248, height: 790 }, javaScriptEnabled: false });
+    await parado.addCookies(await contexto.cookies());
+    const semJs = await parado.newPage();
+    await semJs.goto(app.url("/ingestao"));
+    await barraEm(semJs, i, `${i}: sem JavaScript`);
+    await parado.close();
+  }
+  await radio(page, "pt").click();
+  await barraEm(page, "pt", "de volta ao português");
+  await contexto.close();
+});
+
+test("IS-3: pelo teclado, um Tab entra no grupo, as setas trocam o idioma e o foco não se perde", async ({ browser, start }) => {
+  const app = await start();
+  const page = await (await browser.newContext({ viewport: { width: 1248, height: 790 } })).newPage();
+  await page.goto(app.url("/ingestao"));
+  await page.locator("header.top nav a").last().focus();
+  await page.keyboard.press("Tab");
+  await expect(radio(page, "pt")).toBeFocused();
+  const anel = await radio(page, "pt").evaluate((e) => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth]; });
+  expect(anel).toEqual(["solid", "2px"]);
+  await page.keyboard.press("ArrowRight");
+  await expect(radio(page, "es")).toBeFocused();
+  await barraEm(page, "es", "seta para a direita");
+  await page.keyboard.press("ArrowRight");
+  await expect(radio(page, "en")).toBeFocused();
+  await barraEm(page, "en", "outra seta");
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("tema"), "o Tab seguinte sai do grupo").toBeFocused();
+});
+
+test("IS-4: abaixo de 1200 px um botão com a bandeira de agora abre a lista com os três nomes e o aviso do que não se traduz", async ({ browser, start }) => {
+  const app = await start();
+  for (const [width, height] of [[984, 662], [390, 780]] as const) {
+    const r = `${width}`;
+    const page = await (await browser.newContext({ colorScheme: "light", viewport: { width, height } })).newPage();
+    await page.goto(app.url("/ingestao"));
+    await expect(botao(page), r).toBeVisible();
+    await expect(botao(page), r).toHaveText("PT");
+    await expect(botao(page), r).toHaveAccessibleName(`PT, idioma: ${NOMES.pt}`); // a sigla à vista faz parte do nome falado
+    await expect(radio(page, "en"), `${r}: a lista começa fechada`).toBeHidden();
+    // o alvo tem 44 px de altura, mesmo quando o desenho é menor
+    const b = (await botao(page).boundingBox())!;
+    expect(await page.evaluate(([x, y]) => [-22, 21].every((d) => !!document.elementFromPoint(x!, y! + d)?.closest(".idioma-botao")), [b.x + b.width / 2, b.y + b.height / 2]), `${r}: alvo de 44 px`).toBe(true);
+
+    await botao(page).click();
+    const lista = page.getByTestId("idioma-lista");
+    await expect(lista, r).toBeVisible();
+    await expect(lista, r).toContainText("Seus pedidos, nomes de agentes, ferramentas e traces ficam no idioma original.");
+    for (const i of IDIOMAS) await expect(lista.getByText(NOMES[i], { exact: true }), `${r}: ${i}`).toBeVisible();
+    expect(await lista.locator("label").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().height)), `${r}: linhas de 44`).toEqual([44, 44, 44]);
+    const c = (await lista.boundingBox())!;
+    expect(c.x, `${r}: a lista cabe na janela`).toBeGreaterThanOrEqual(0);
+    expect(c.x + c.width, r).toBeLessThanOrEqual(width);
+    const { violations } = await new AxeBuilder({ page }).include("header.top").analyze();
+    expect(violations.map((v) => v.id), `${r}: axe com a lista aberta`).toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await expect(lista, `${r}: Esc fecha`).toBeHidden();
+    await expect(botao(page), `${r}: e devolve o foco`).toBeFocused();
+    await botao(page).click();
+    await radio(page, "en").click();
+    await expect(lista, `${r}: escolher com o mouse fecha`).toBeHidden();
+    await expect(botao(page), r).toHaveText("EN");
+    await barraEm(page, "en", r);
+    // pelo teclado a lista fica aberta enquanto as setas trocam
+    await botao(page).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(radio(page, "en"), r).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(radio(page, "es"), r).toBeFocused();
+    await expect(lista, `${r}: as setas não fecham`).toBeVisible();
+    await barraEm(page, "es", r);
+    await page.context().close();
+  }
+});
+
+test("IS-5: a barra cabe sem rolar, com números grandes nas abas, nos três idiomas e em cada janela", async ({ browser, start }) => {
+  const app = await start();
+  for (const janela of [[1248, 790], [1200, 790], [1199, 790], [984, 662], [390, 780], [360, 780]] as const) for (const i of IDIOMAS) {
+    const page = await comCaminho(browser, app, "/tarefas/10", i, janela, [113, 2251, 11199]);
+    const m = await page.evaluate(() => {
+      const h = document.querySelector("header.top")!;
+      return { rola: h.scrollWidth - h.clientWidth, pagina: document.documentElement.scrollWidth - innerWidth, alto: h.getBoundingClientRect().height, linhas: Math.max(...[...h.querySelectorAll("nav a")].map((a) => a.getClientRects().length)) };
+    });
+    expect({ rola: m.rola, pagina: m.pagina, linhas: m.linhas }, `${janela[0]} ${i}`).toEqual({ rola: 0, pagina: 0, linhas: 1 });
+    if (janela[0] > 600) expect(m.alto, `${janela[0]} ${i}`).toBe(48);
+    else expect(m.alto, `${janela[0]} ${i}`).toBeLessThanOrEqual(144);
+    await page.context().close();
+  }
+});
+
+test("IS-6: o caminho e o recorte mudam de idioma; o nome da tarefa e o da factory, nunca", async ({ browser, start }) => {
+  const app = await start();
+  const page = await comCaminho(browser, app, "/tarefas/10", "en", [1248, 790]);
+  const faixa = page.getByRole("navigation", { name: "Path", exact: true });
+  await expect(faixa.getByRole("listitem")).toHaveText(["Factory Horta do Bairro", `Task ${TITULO}`]);
+  await expect(abas(page).filter({ hasText: "Runs" })).toHaveAttribute("aria-label", "Runs 2, only from Execuções");
+  await page.goto(app.url("/execucoes?tarefa=10"));
+  await expect(page.getByTestId("recorte")).toContainText(`Filter: Task “${TITULO}”`);
+  await expect(page.getByRole("link", { name: "Remove the task filter" })).toBeVisible();
+  await expect(faixa.locator('[aria-current="page"]')).toHaveText("Runs");
+  await radio(page, "es").click();
+  await expect(page.getByTestId("recorte")).toContainText(`Filtro: Tarea «${TITULO}»`);
+  await expect(page.getByRole("navigation", { name: "Ruta", exact: true }).locator('[aria-current="page"]')).toHaveText("Ejecuciones");
+});
+
+test("IS-7: os nomes das execuções são os mesmos nos três idiomas, e o aviso de busca com falha é traduzido", async ({ browser, start }) => {
+  const app = await start();
+  const nomes: Record<string, string[]> = {};
+  for (const i of IDIOMAS) {
+    const page = await abrirEm(browser, app.url("/execucoes"), i);
+    await expect(page.getByTestId("run-nome").first()).toBeVisible();
+    nomes[i] = await page.getByTestId("run-nome").allTextContents();
+    await page.context().close();
+  }
+  expect(nomes.pt!.length).toBeGreaterThan(1);
+  expect(nomes.es).toEqual(nomes.pt);
+  expect(nomes.en).toEqual(nomes.pt);
+
+  const contexto = await browser.newContext({ viewport: { width: 1248, height: 790 } });
+  await contexto.addCookies([{ name: "obs-idioma", value: "en", url: app.url("/") }]);
+  const page = await contexto.newPage();
+  await page.route("**/api/runs?*", (r) => r.abort());
+  await page.goto(app.url("/execucoes"));
+  await expect(page.getByRole("alert").filter({ hasText: "out of date" })).toHaveText("Data is out of date: the request failed. Trying again…");
+  await radio(page, "es").click();
+  await expect(page.getByRole("alert").filter({ hasText: "desactualizados" }), "o aviso à vista troca na hora").toHaveText("Datos desactualizados: la consulta ha fallado. Reintentando…");
+});
+
+test("IS-8: valor desconhecido no cookie conta como português", async ({ browser, start }) => {
+  const app = await start();
+  for (const valor of ["fr", "EN", "constructor", ""]) {
+    const contexto = await browser.newContext({ viewport: { width: 1248, height: 790 } });
+    await contexto.addCookies([{ name: "obs-idioma", value: valor, url: app.url("/") }]);
+    const page = await contexto.newPage();
+    await page.goto(app.url("/ingestao"));
+    await barraEm(page, "pt", `"${valor}"`);
+    await contexto.close();
+  }
+});
+
+test("IS-9: contraste e foco da barra nos três idiomas e nos dois temas", async ({ browser, start }) => {
+  const app = await start();
+  for (const colorScheme of ["light", "dark"] as const) for (const i of IDIOMAS) {
+    const page = await abrirEm(browser, app.url("/ingestao"), i, { colorScheme });
+    const { violations } = await new AxeBuilder({ page }).include("header.top").analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]!.html.slice(0, 80)}`), `${colorScheme} ${i}`).toEqual([]);
+    await page.context().close();
+  }
+});
+
+test("IS-10: trocar o idioma não recomeça a página: o que está nela continua, com o que a pessoa escolheu", async ({ browser, start }) => {
+  const app = await start();
+  for (const [rota, pronto] of [["/", "indicador-execucoes"], ["/execucoes", "run-nome"]] as const) {
+    const page = await abrirEm(browser, app.url(rota), "pt");
+    await expect(page.getByTestId(pronto).first(), `${rota}: os dados chegaram`).toHaveText(/[\d\p{L}]{2}/u);
+    await expect(page.locator(".esqueleto"), `${rota}: nenhuma parte ainda carregando`).toHaveCount(0);
+    const marca = () => page.evaluate(() => { const es = [...document.querySelectorAll(".shell *")] as (Element & { visto?: true })[]; const novos = es.filter((e) => !e.visto).length; es.forEach((e) => (e.visto = true)); return novos; });
+    expect(await marca(), `${rota}: a página tem conteúdo`).toBeGreaterThan(5);
+    await expect.poll(marca, { message: `${rota}: parou de mudar`, intervals: [700] }).toBe(0);
+    if (rota === "/") await expect(page.getByTestId("aviso-conexao").getByRole("status")).toHaveText(/^ao vivo/);
+    await radio(page, "en").click();
+    await barraEm(page, "en", rota);
+    if (rota === "/") await expect(page.getByTestId("aviso-conexao").getByRole("status")).toHaveText(/^live/);
+    expect(await marca(), `${rota}: elementos criados de novo pela troca`).toBe(0);
+    await page.context().close();
+  }
+});
