@@ -50,9 +50,10 @@ tests:
     - tests/e2e/abrir-filho.spec.ts
     - tests/e2e/abrir-trace.spec.ts
     - tests/e2e/grafo-tela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-23T01:31:42Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8ea707ef8fcfe6e9e5ec2b7cfda36ba45c09e6f415f9631a882146aa071aee47
 ---
 Papel: worker Rosa | especialista-dados-ts; leia a definição dele e atue como tal.
 
