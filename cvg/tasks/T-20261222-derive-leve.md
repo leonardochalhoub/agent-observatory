@@ -40,9 +40,10 @@ tests:
   paths:
     - tests/unit/derive-leve.spec.ts
     - tests/unit/derive-folga.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-23T03:37:41Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0cc19779ea1b7cd385f0cb90a872dcf10d150411d9b1607c29afdd427fd41c3e
 ---
 Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como tal.
 
