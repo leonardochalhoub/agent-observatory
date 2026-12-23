@@ -311,7 +311,7 @@ function Arvore({ arvore, abrir }: { arvore: ReturnType<typeof build>["arvore"];
   );
 }
 
-export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir; agente?: string | null }) {
+export function Graph({ run, abrir, agente = null, passos = true }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean }) {
   // lista de grupo (grupo:...) e nada aberto: sem agente escolhido
   const escolhido = agente !== null && /^\d+$/.test(agente) ? Number(agente) : null;
   const box = useRef<HTMLDivElement>(null);
@@ -606,7 +606,7 @@ export function Graph({ run, abrir, agente = null }: { run: string; abrir: Abrir
       </div>
       {!aberto && <Arvore arvore={grupos} abrir={abrir} />}
       {sobreNo && sobreDe && <Balao node={sobreNo} de={sobreDe} />}
-      <Spans run={run} />
+      {passos && <Spans run={run} />}
     </>
   );
 }

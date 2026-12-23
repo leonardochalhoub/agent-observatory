@@ -1,4 +1,4 @@
-// F11 folha 3b: /tarefas/<n>: título e resumo, o pedido, o bot, um contêiner por despacho com o grafo da execução, total e lista.
+// F11 folha 3b, desenho da F26: /tarefas/<n>: título com o estado, a faixa de números e um grupo aberto por despacho com o grafo da execução.
 // A API da tarefa é mockada (a fixture não tem itens do Orca); os supervisores são execuções reais da fixture.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
@@ -33,79 +33,80 @@ async function abrir(page: Page, start: any, status = 200) {
 }
 const blocos = (page: Page) => page.getByTestId("despacho");
 
-test("AT-1: título e resumo no topo, o pedido, o bot e um contêiner por despacho em ordem de início, o parado e o sem sessão ditos em texto", async ({ page, start }) => {
+test("AT-1: título e estado no topo; um grupo por despacho, do mais recente para o mais antigo, com número, nome e estado; o parado e o sem conversa ditos em texto", async ({ page, start }) => {
   await abrir(page, start);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tarefa sintética cento e um");
-  await expect(page.getByTestId("tarefa-resumo")).toHaveText("Resumo sintético da tarefa cento e um");
-  await expect(page.getByTestId("tarefa-pedido")).toContainText("Pedido do dono");
-  await expect(page.getByTestId("tarefa-bot")).toContainText("bot-a");
-  await expect(page.getByTestId("tarefa-bot")).toContainText("3 despachos");
-  await expect(page.getByTestId("tarefa-bot")).toContainText("sessão compartilhada entre tarefas");
+  await expect(page.getByTestId("tarefa-estado")).toHaveText(/Em andamento/);
+  await expect(page.getByTestId("tarefa-faixa")).toContainText("bot-a");
   await expect(blocos(page)).toHaveCount(3);
-  await expect(blocos(page).nth(0)).toContainText("Despacho 1");
-  await expect(blocos(page).nth(1)).toContainText("Despacho 2");
-  await expect(blocos(page).nth(2)).toContainText("Despacho 3");
-  const parado = blocos(page).nth(0);
-  // o topo diz o mesmo que a caixa do supervisor: ícone e texto do estado verdadeiro, com o motivo embaixo
-  await expect(parado.getByTestId("despacho-estado")).toContainText("✕ Com erro");
+  const [sem, ok, parado] = [blocos(page).nth(0), blocos(page).nth(1), blocos(page).nth(2)];
+  await expect(sem).toContainText("3 de 3");
+  await expect(sem).toContainText("Despacho sintético 3");
+  await expect(ok).toContainText("2 de 3");
+  await expect(parado).toContainText("1 de 3");
+  // o cabeçalho diz o mesmo que a caixa do supervisor: ícone e texto do estado verdadeiro, com o motivo embaixo
+  await expect(parado.getByTestId("despacho-estado")).toHaveText(/✕\s*Com erro/);
   await expect(parado.getByTestId("despacho-estado")).not.toContainText("Parado");
   await expect(parado.getByTestId("despacho-motivo")).toHaveText("o despacho foi interrompido");
   await expect(parado.getByTestId("despacho-parado-ha")).toContainText("parado há");
   expect(await parado.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("dashed");
-  await expect(blocos(page).nth(1).getByTestId("despacho-estado")).toContainText("✓ Concluído");
-  await expect(blocos(page).nth(2).getByTestId("despacho-estado")).toContainText("Concluído");
-  expect(await blocos(page).nth(1).evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("solid");
-  await expect(blocos(page).nth(2)).toContainText("sem sessão registrada");
-  await expect(blocos(page).nth(2).getByTestId("node")).toHaveCount(0);
+  await expect(ok.getByTestId("despacho-estado")).toHaveText(/✓\s*Concluído/);
+  await expect(sem.getByTestId("despacho-estado")).toHaveText(/Concluído/);
+  expect(await ok.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("solid");
+  await expect(sem).toContainText("Sem registro da conversa deste supervisor");
+  await expect(sem.getByTestId("node")).toHaveCount(0);
 });
 
-test("AT-2: o total da tarefa soma os despachos, parados inclusive", async ({ page, start }) => {
+test("AT-2: a faixa soma os despachos, parados inclusive; cada grupo tem o seu custo, e o que não tem valor não aparece", async ({ page, start }) => {
   await abrir(page, start);
-  const t = page.getByTestId("tarefa-total");
-  await expect(t).toContainText("≈ US$ 5,00");
-  await expect(t).toContainText("1,5 mi");
-  await expect(t).toContainText("inclui despachos parados");
-  await expect(blocos(page).nth(0).getByTestId("despacho-total")).toContainText("≈ US$ 3,00");
-  await expect(blocos(page).nth(1).getByTestId("despacho-total")).toContainText("≈ US$ 2,00");
+  const faixa = page.getByTestId("tarefa-faixa");
+  await expect(faixa).toContainText("≈ US$ 5,00");
+  await expect(faixa).toContainText("1,5 mi tokens");
+  await expect(faixa).toContainText("15 min");
+  await expect(faixa.getByTitle(/inclusive os despachos parados/).first()).toBeVisible();
+  await expect(blocos(page).nth(2).getByTestId("despacho-total")).toHaveText("≈ US$ 3,00");
+  await expect(blocos(page).nth(1).getByTestId("despacho-total")).toHaveText("≈ US$ 2,00");
+  await expect(blocos(page).nth(0).getByTestId("despacho-total")).toHaveCount(0);
 });
 
-test("AT-3: cada contêiner mostra o grafo da execução do supervisor; o nó abre o detalhe com `Abrir o trace`", async ({ page, start }) => {
+test("AT-3: cada grupo mostra o grafo da execução do supervisor, sem a tabela de passos; o nó abre o detalhe com `Abrir o trace`", async ({ page, start }) => {
   const { app } = await abrir(page, start);
-  await expect(blocos(page).nth(0).getByTestId("node").first()).toBeVisible();
+  await expect(blocos(page).nth(2).getByTestId("node").first()).toBeVisible();
   await expect(blocos(page).nth(1).getByTestId("node").first()).toBeVisible();
-  await blocos(page).nth(0).getByTestId("node").first().click();
+  await expect(page.getByRole("heading", { name: "Passos" })).toHaveCount(0);
+  await blocos(page).nth(2).getByTestId("node").first().click();
   const trace = page.getByTestId("abrir-trace");
   await expect(trace).toBeVisible();
   expect(await trace.getAttribute("href")).toMatch(/^\/\?run=\d+$/);
-  // o supervisor do contêiner 1 continua abrindo pelo link da execução
+  // o supervisor do despacho 1 continua abrindo pelo link da execução
   await page.goto(app.url(`/?run=${app.runId("sup-main")}`));
   await expect(page.getByTestId("cab-titulo")).toBeVisible();
 });
 
-test("AT-4: `Execuções desta tarefa` leva a cada execução separada", async ({ page, start }) => {
+test("AT-4: a faixa leva às execuções da tarefa, e cada grupo leva à execução do seu supervisor", async ({ page, start }) => {
   const { app } = await abrir(page, start);
   const lista = page.getByTestId("tarefa-execucoes");
-  await expect(lista).toContainText("Execuções desta tarefa");
-  const links = lista.getByRole("link");
+  await expect(lista).toHaveText("2 execuções");
+  expect(await lista.getAttribute("href")).toBe("/?tarefa=101");
+  const links = page.getByTestId("despacho-execucao");
   await expect(links).toHaveCount(2);
-  expect(await links.nth(0).getAttribute("href")).toBe(`/?run=${app.runId("sup-main")}`);
-  expect(await links.nth(1).getAttribute("href")).toBe(`/?run=${app.runId("tree-main")}`);
-  await expect(links.nth(0)).toContainText("Despacho sintético 1");
+  expect(await links.nth(0).getAttribute("href")).toBe(`/?run=${app.runId("tree-main")}`);
+  expect(await links.nth(1).getAttribute("href")).toBe(`/?run=${app.runId("sup-main")}`);
 });
 
-test("AT-5: a 390 os contêineres empilham sem se sobrepor, sem rolagem lateral e com texto de 12 px ou mais", async ({ browser, start }) => {
+test("AT-5: a 390 os grupos empilham sem se sobrepor, sem rolagem lateral e com texto de 12 px ou mais", async ({ browser, start }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
   const page = await context.newPage();
   await abrir(page, start);
   await expect(blocos(page).nth(1).getByTestId("node").first()).toBeVisible();
   const m = await page.evaluate(() => {
     const caixas = [...document.querySelectorAll('[data-testid="despacho"]')].map((e) => e.getBoundingClientRect());
-    const pequenos = [...document.querySelectorAll('[data-testid="despacho"] h2, [data-testid="despacho-estado"], [data-testid="despacho-total"]')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).length;
+    const pequenos = [...document.querySelectorAll('[data-testid="despacho"] h2, [data-testid="despacho-estado"], [data-testid="despacho-total"], [data-testid="despacho"] .ordem')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).length;
     return { caixas: caixas.map((r) => [r.top, r.bottom]), rolagem: document.documentElement.scrollWidth <= window.innerWidth, pequenos };
   });
   expect(m.rolagem).toBe(true);
   expect(m.pequenos).toBe(0);
-  for (let i = 1; i < m.caixas.length; i++) expect(m.caixas[i]![0], `contêiner ${i + 1} abaixo do anterior`).toBeGreaterThanOrEqual(m.caixas[i - 1]![1]);
+  for (let i = 1; i < m.caixas.length; i++) expect(m.caixas[i]![0], `grupo ${i + 1} abaixo do anterior`).toBeGreaterThanOrEqual(m.caixas[i - 1]![1]);
   await context.close();
 });
 
