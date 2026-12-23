@@ -72,6 +72,8 @@ function truth(dir: string) {
   const add = (s: string) => {
     for (const [w] of s.matchAll(WORD)) for (const part of [w, ...w.split(/[\/:]/)]) if (/^\p{L}/u.test(part) && /\d/.test(part)) words.add(part.replace(/[.\-:/]+$/, ""));
     if (/\d/.test(s) && /\p{L}/u.test(s) && /\s/.test(s) && !/^\d{4}-\d\d-/.test(s)) texts.add(s.trim());
+    // o nome curto do modelo, como a tela o escreve ("Sonnet 5.5"), é nome, não número
+    for (const [, familia, maior, menor] of s.matchAll(/\bclaude-([a-z]+)-(\d+)-(\d+)/g)) texts.add(`${familia![0]!.toUpperCase()}${familia!.slice(1)} ${maior}.${menor}`);
   };
   const visit = (v: unknown): void => {
     if (typeof v === "string") add(v);
@@ -437,7 +439,7 @@ async function nothingOutside(page: Page, name: string, gold: Truth, { pureNumbe
     const loaded = location.pathname !== "/finops" ? [] : [...document.querySelectorAll<HTMLElement>('[data-testid="loaded-at"]')].filter((e) => /^dados de \d\d\/\d\d\/\d{4},? \d\d:\d\d:\d\d$/.test(e.innerText.trim()));
     // o rótulo fixo do filtro de período; "6 meses" em qualquer outro lugar continua sendo número solto
     const pill = location.pathname === "/finops" ? [...document.querySelectorAll<HTMLElement>('[data-testid="period-6meses"]')].filter((b) => b.innerText.trim() === "6 meses") : [];
-    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="provenance"], #recharts_measurement_span, [data-testid="finops-nota-leitura"], [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="workers-toggle"], [data-testid="detail-chamada"], .passos .grupo-btn, [data-testid="passos-contador"], .passos-mais'), ...dated, ...loaded, ...heads]
+    const hidden = [...document.querySelectorAll<HTMLElement>('[data-metric], [data-testid="finops-avisos"] > summary, [data-testid="finops-fatia"], .aba-n, [aria-label="Caminho"], [data-testid="provenance"], #recharts_measurement_span, [data-testid="finops-nota-leitura"], [data-testid="graph-header"], [data-testid="cab-contagem"], [data-testid="grupo-resumo"], [data-testid="workers-toggle"], [data-testid="detail-chamada"], .passos .grupo-btn, [data-testid="passos-contador"], .passos-mais'), ...dated, ...loaded, ...heads]
       .map((e) => [e, e.style.display] as const);
     for (const [e] of hidden) e.style.display = "none";
     for (const b of pill) b.style.visibility = "hidden"; // só o rótulo: o title continua varrido
@@ -523,7 +525,7 @@ for (const run of ["solo-main", "codex-main"] as const) {
     const all = () => page.locator("[data-metric]");
 
     const list = async () => {
-      await page.goto(app.url("/"));
+      await page.goto(app.url("/execucoes"));
       await expect(page.getByTestId("run-item").first()).toBeVisible();
     };
     await walk(page, gold, "lista", list, all, 0, solo(true));

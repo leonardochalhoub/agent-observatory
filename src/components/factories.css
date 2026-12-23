@@ -1,0 +1,99 @@
+/* aba Factories (F17 aba-factories): só tokens do tema; sem animação. Desenho da direção do Designer (22/12). */
+
+.factories { display: block; }
+.factories h1 { margin: 8px 0 0; }
+
+/* seletor de período: botões de 32 px; 44 px abaixo de 900 px */
+.factory-periodos { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 12px; }
+.factory-periodos button, .factory-todas { min-height: 32px; }
+.factories > .ghost { min-height: 32px; }
+
+/* faixa do alto e a faixa da factory: rótulo de 12 px, número de 20/26 px */
+.factory-faixa { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0; }
+.factory-faixa > div { display: flex; flex-direction: column; min-width: 0; }
+.factory-faixa dt { font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.factory-faixa dd { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* selo: uma linha só, 12/20 px; o fundo é o do cabeçalho, para o texto da cor do estado ter 4,5:1 nos dois temas */
+.factory-selo {
+  display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; height: 20px; padding: 0 7px;
+  border-radius: 999px; background: var(--color-subtle); color: var(--color-muted);
+  font-size: 12px; line-height: 20px; font-weight: 500; white-space: nowrap;
+}
+.factory-selo[data-cor="andamento"] { color: var(--run-t); }
+.factory-selo[data-cor="esperando"] { color: var(--espera-t); }
+.factory-selo[data-cor="criado"] { color: var(--criado-t); }
+.factory-selo[data-cor="concluido"] { color: var(--ok-t); }
+.factory-selo[data-cor="sem-resultado"] { color: var(--semres-t); }
+
+/* cartões: a grade põe quantas colunas couberem (3 a 1248 px, 2 a 984 px, 1 a 390 px); cada linha tem a mesma altura */
+.factory-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.factory-cartao {
+  position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px;
+  background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+}
+.factory-cartao[data-estado="trabalhando"] { border-left: 4px solid var(--run-t); }
+.factory-cartao[data-estado="esperando-voce"] { border-left: 4px solid var(--espera); }
+
+/* o nome é o link; o ::after dele cobre o cartão inteiro, e o foco aparece nele */
+.factory-nome { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--color-strong); overflow-wrap: anywhere; }
+.factory-nome a { color: var(--color-strong); text-decoration: none; outline: none; }
+.factory-nome a::after { content: ""; position: absolute; inset: 0; }
+.factory-nome a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.factory-resumo { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.factory-agora { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-body); overflow-wrap: anywhere; }
+.factory-cartao .factory-agora { min-height: 36px; }
+/* o link da tarefa fica por cima do ::after: clicar nele abre a tarefa, não a factory */
+.factory-tarefa-link { position: relative; z-index: 1; color: var(--color-strong); text-decoration: underline; text-underline-offset: 3px; }
+
+.factory-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 0; }
+.factory-numeros > div { min-width: 0; }
+.factory-numeros dt { font-size: 12px; line-height: 16px; color: var(--color-muted); overflow-wrap: anywhere; }
+.factory-numeros dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; text-align: left; font-variant-numeric: tabular-nums; }
+.factory-custo { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* atalhos do cartão: pílulas no pé, por cima do ::after do nome (o cartão inteiro abre a factory); 32 px, 44 abaixo de 900 px */
+.factory-atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding: 6px 0 0; list-style: none; }
+.factory-atalhos a {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px;
+  background: var(--color-canvas); border: 1px solid var(--color-border); border-radius: 999px;
+  color: var(--color-body); font-size: 13px; line-height: 18px; text-decoration: none; font-variant-numeric: tabular-nums;
+}
+.factory-atalhos a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* o que não é de nenhuma factory: uma linha tracejada de 56 px, no fim */
+.factory-sem {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px;
+  height: 56px; margin-top: 12px; padding: 0 16px; overflow-wrap: anywhere;
+  border: 1px dashed var(--color-border); border-radius: var(--radius-lg); color: var(--color-body); text-decoration: none; font-size: 14px;
+}
+.factory-sem-nome { font-weight: 600; }
+
+/* página da factory */
+.factory-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.factory-topo h1 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.factory-resumo-pagina { margin: 4px 0 0; color: var(--color-muted); overflow-wrap: anywhere; }
+.factory-agora-bloco { margin: 12px 0 0; padding: 12px 16px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.factory-agora-bloco p { margin: 0; overflow-wrap: anywhere; }
+.factory-de-onde h2, .factory-tarefas-bloco h2 { margin: 16px 0 4px; }
+.factory-partes { list-style: none; margin: 0; padding: 0; }
+.factory-partes li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 6px 0; border-bottom: 1px solid var(--color-border); font-variant-numeric: tabular-nums; }
+.factory-parte-nome { min-width: 0; overflow-wrap: anywhere; }
+
+/* linha de tarefa: 40 px com título, selo e número à direita; abaixo de 600 px o título ocupa a linha toda, com 44 px */
+.factory-tarefas { list-style: none; margin: 0; padding: 0; }
+.factory-tarefa { display: grid; grid-template-columns: minmax(0, 1fr) auto 232px; align-items: center; gap: 4px 12px; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--color-border); }
+.factory-tarefa-titulo { min-width: 0; overflow-wrap: anywhere; }
+.factory-tarefa-meta { font-size: 12px; line-height: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+.factory-todas { margin-top: 8px; }
+
+@media (max-width: 899px) {
+  .factory-periodos button, .factory-todas, .factories > .ghost, .factory-atalhos a { min-height: 44px; }
+  .factory-tarefa-titulo { min-height: 44px; display: flex; align-items: center; }
+}
+@media (max-width: 599px) {
+  .factory-tarefa { grid-template-columns: minmax(0, 1fr) auto; }
+  .factory-tarefa-titulo { grid-column: 1 / -1; }
+  .factory-tarefa-meta { grid-column: 1 / -1; text-align: left; }
+}

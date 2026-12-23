@@ -37,7 +37,7 @@ type Onde = "lista" | "zona";
 const abrir = async (browser: any, app: App, w: number, h = 900, mock = true, onde: Onde = "lista") => {
   const page: Page = await (await browser.newContext({ colorScheme: "light", viewport: { width: w, height: h } })).newPage();
   if (mock) await longas(page);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(itens(page).first()).toBeVisible();
   if (onde === "zona") {
     const id = await itens(page).first().getAttribute("data-run-id");

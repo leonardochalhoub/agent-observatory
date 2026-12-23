@@ -471,10 +471,10 @@ for (const [name, period, later] of [
       chamadas: callsOf(page).first(),
       "tempo de parede": page.locator('[data-field="duracao"] [data-metric]'),
       faixa: page.getByTestId("finops-dias-tabela").locator("tbody [data-metric]").first(),
-      cobrança: section("Por forma de cobrança").locator("tbody [data-metric]").first(),
-      modelo: section("Por modelo").locator("tbody [data-metric]").first(),
+      cobrança: page.getByTestId("finops-kpis").locator('.kpi:not([data-testid="kpi-custo"]) [data-metric]').first(),
+      modelo: section("Por modelo").locator("[data-barra] [data-metric]").first(),
       agente: section("Por agente").locator("tbody [data-metric]").first(),
-      projeto: section("Por projeto").locator("tbody [data-metric]").first(),
+      projeto: section("Por projeto").locator("[data-barra] [data-metric]").first(),
     };
     const sources = async () => {
       const seen: Record<string, string> = {};

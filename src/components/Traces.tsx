@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Papel, SortKey, TracePage, TraceRow, TraceStats } from "@/server/traces";
+import { RecorteDaLista, useCaminho } from "./Caminho";
 import { dataCurta, duration, int, NO_DATA, STATUS, usd } from "./format";
 
 const PAGINA = 30;
@@ -43,19 +44,24 @@ const papelDe = (valor: string | null): Papel | "" => PAPEIS.find((p) => p === v
 const limpaQ = (texto: string) => texto.slice(0, TAMANHO_BUSCA).trim();
 const periodoDe = (valor: string | null): Periodo | "" => PERIODOS.find((p) => p.valor === valor)?.valor ?? "";
 const corta = (valor: string | null) => (valor ?? "").slice(0, TAMANHO_BUSCA);
-/** Filtros e ordem da URL; valor fora da lista vira o padrão, sem erro. */
+/** Filtros e ordem da URL; valor fora da lista vira o padrão, sem erro. `tarefa` só com dígitos é o recorte (vem do caminho), não filtro de texto. */
 function daUrl(search: string): { filtros: Filtros; ordem: Ordem } {
   const p = new URLSearchParams(search);
   const sort = COLUNAS.find((c) => c.chave === p.get("sort"))?.chave;
   const dir = p.get("dir");
+  const tarefaDaUrl = p.get("tarefa") ?? "";
   return {
-    filtros: { papel: papelDe(p.get("papel")), tarefa: corta(p.get("tarefa")), projeto: corta(p.get("projeto")), modelo: corta(p.get("modelo")), periodo: periodoDe(p.get("periodo")), erro: p.get("erro") === "1", q: limpaQ(p.get("q") ?? "") },
+    filtros: { papel: papelDe(p.get("papel")), tarefa: /^\d+$/.test(tarefaDaUrl) ? "" : corta(tarefaDaUrl), projeto: corta(p.get("projeto")), modelo: corta(p.get("modelo")), periodo: periodoDe(p.get("periodo")), erro: p.get("erro") === "1", q: limpaQ(p.get("q") ?? "") },
     ordem: { sort: sort ?? PADRAO.sort, dir: dir === "asc" || dir === "desc" ? dir : PADRAO.dir },
   };
 }
-/** Só o que sai do padrão, na ordem papel, tarefa, projeto, modelo, periodo, erro, q, sort, dir. A ordem vai inteira (sort e dir) quando não é a padrão. */
-function paraUrl(f: Filtros, o: Ordem): string {
+/** Só o que sai do padrão, na ordem recorte (run, tarefa ou factory), papel, tarefa, projeto, modelo, periodo, erro, q, sort, dir. A ordem vai inteira (sort e dir) quando não é a padrão. */
+function paraUrl(f: Filtros, o: Ordem, recorte: string | null): string {
   const p = new URLSearchParams();
+  if (recorte) {
+    const [nome, valor] = recorte.split("=") as [string, string];
+    p.set(nome, valor);
+  }
   if (f.papel) p.set("papel", f.papel);
   if (f.tarefa) p.set("tarefa", f.tarefa);
   if (f.projeto) p.set("projeto", f.projeto);
@@ -70,7 +76,7 @@ function paraUrl(f: Filtros, o: Ordem): string {
   const qs = p.toString();
   return qs ? `?${qs}` : "";
 }
-const chaveDe = (o: Ordem, f: Filtros) => `${o.sort}:${o.dir}|${f.papel}|${f.tarefa}|${f.projeto}|${f.modelo}|${f.periodo}|${f.erro}|${f.q}`;
+const chaveDe = (o: Ordem, f: Filtros, recorte: string | null) => `${recorte ?? ""}|${o.sort}:${o.dir}|${f.papel}|${f.tarefa}|${f.projeto}|${f.modelo}|${f.periodo}|${f.erro}|${f.q}`;
 
 // o símbolo é decorativo: o papel sai sempre em texto (nunca só o ícone)
 const SIMBOLO: Partial<Record<Papel, string>> = { supervisor: "✦", worker: "⚙", "sub-worker": "⚙", juiz: "⚖" };
@@ -235,18 +241,24 @@ export function Traces() {
   const [texto, setTexto] = useState("");
   // a URL só é lida no cliente, depois da montagem: o HTML do servidor segue sem filtro
   const [lido, setLido] = useState(false);
-  const chave = chaveDe(ordem, filtros);
+  // o recorte do endereço (run, tarefa ou factory) vale para a lista inteira; os filtros se somam a ele
+  const { alvo } = useCaminho();
+  const chave = chaveDe(ordem, filtros, alvo);
   // as linhas da lista são de um recorte só; `chave` diz de qual. Enquanto o recorte novo não chega, a tela fica vazia.
   const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[]; stats: TraceStats | null; opcoes: Opcoes }>({ chave: "", count: 0, rows: [], stats: null, opcoes: SEM_OPCOES });
   const pendente = useRef<AbortController | null>(null);
 
   // offset 0 troca a lista; offset > 0 soma. Um pedido novo cancela o anterior, então resposta atrasada não entra no recorte errado.
-  const buscar = (o: Ordem, f: Filtros, offset: number) => {
+  const buscar = (o: Ordem, f: Filtros, offset: number, recorte: string | null) => {
     pendente.current?.abort();
     const pedido = new AbortController();
     pendente.current = pedido;
-    const k = chaveDe(o, f);
+    const k = chaveDe(o, f, recorte);
     const query = new URLSearchParams({ sort: o.sort, dir: o.dir, limit: String(PAGINA), offset: String(offset) });
+    if (recorte) {
+      const [nome, valor] = recorte.split("=") as [string, string];
+      query.set(nome, valor);
+    }
     if (f.papel) query.set("papel", f.papel);
     if (f.tarefa) query.set("tarefa", f.tarefa);
     if (f.projeto) query.set("projeto", f.projeto);
@@ -280,15 +292,15 @@ export function Traces() {
   // a busca depende só do recorte e da ordem (`buscar` é recriada a cada render, mas o resultado é o mesmo); antes de ler a URL não pede nada
   useEffect(() => {
     if (!lido) return;
-    buscar(ordem, filtros, 0);
+    buscar(ordem, filtros, 0, alvo);
     return () => pendente.current?.abort();
-  }, [lido, ordem, filtros]);
+  }, [lido, ordem, filtros, alvo]);
 
   // a URL acompanha o recorte e a ordem, sem recarregar a página; o `state` do histórico (do Next) fica como está
   useEffect(() => {
     if (!lido) return;
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${paraUrl(filtros, ordem)}`);
-  }, [lido, ordem, filtros]);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${paraUrl(filtros, ordem, alvo)}`);
+  }, [lido, ordem, filtros, alvo]);
 
   // a busca espera 250 ms depois da última tecla
   useEffect(() => {
@@ -316,6 +328,7 @@ export function Traces() {
     <>
       {stats && <Recorte s={stats} />}
       <div className="traces-filtros" role="group" aria-label="Filtros de traces">
+        <RecorteDaLista />
         <label htmlFor="filtro-papel">Papel</label>
         <select id="filtro-papel" value={filtros.papel} onChange={(e) => setFiltros((f) => ({ ...f, papel: papelDe(e.target.value) }))}>
           <option value="">Todos os papéis</option>
@@ -325,7 +338,8 @@ export function Traces() {
             </option>
           ))}
         </select>
-        <Seletor id="filtro-tarefa" rotulo="Tarefa" todos="Todas as tarefas" valor={filtros.tarefa} opcoes={lista.opcoes.tarefas} onEscolher={(v) => setFiltros((f) => ({ ...f, tarefa: corta(v) }))} />
+        {/* dentro de uma tarefa, o seletor some: a tarefa do endereço é o recorte, e o parâmetro é o mesmo */}
+        {!alvo?.startsWith("tarefa=") && <Seletor id="filtro-tarefa" rotulo="Tarefa" todos="Todas as tarefas" valor={filtros.tarefa} opcoes={lista.opcoes.tarefas} onEscolher={(v) => setFiltros((f) => ({ ...f, tarefa: corta(v) }))} />}
         <Seletor id="filtro-projeto" rotulo="Projeto" todos="Todos os projetos" valor={filtros.projeto} opcoes={lista.opcoes.projetos} onEscolher={(v) => setFiltros((f) => ({ ...f, projeto: corta(v) }))} />
         <Seletor id="filtro-modelo" rotulo="Modelo" todos="Todos os modelos" valor={filtros.modelo} opcoes={lista.opcoes.modelos} onEscolher={(v) => setFiltros((f) => ({ ...f, modelo: corta(v) }))} />
         <label htmlFor="filtro-periodo">Período</label>
@@ -415,8 +429,14 @@ export function Traces() {
           </button>
         </div>
       )}
+      {/* com recorte e sem filtro, a culpa não é de nenhum filtro: o recorte ainda não tem trace (sem botão de limpar) */}
+      {pronto && linhas.length === 0 && ativos === 0 && alvo !== null && (
+        <div className="traces-vazio" data-testid="traces-vazio">
+          <p className="muted">Nenhum trace neste recorte ainda.</p>
+        </div>
+      )}
       {restam > 0 && (
-        <button type="button" onClick={() => buscar(ordem, filtros, linhas.length)}>
+        <button type="button" onClick={() => buscar(ordem, filtros, linhas.length, alvo)}>
           {`Mostrar mais ${Math.min(PAGINA, restam)}`}
         </button>
       )}

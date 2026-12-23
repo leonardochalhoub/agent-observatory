@@ -39,7 +39,7 @@ const dentro = (g: { x: number; y: number; width: number; height: number }, b: {
   b.x >= g.x - 0.5 && b.y >= g.y - 0.5 && b.x + b.width <= g.x + g.width + 0.5 && b.y + b.height <= g.y + g.height + 0.5;
 const cruza = (a: any, b: any) => !(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y);
 
-test("K-1: o cabeçalho tem até 120 px; linha 1 com voltar, título e abas; linha 2 com projeto, data, duração, contagens, total e ao vivo; sem o título da seção", async ({ page, start }) => {
+test("K-1: o cabeçalho tem até 120 px; linha 1 com título e abas; linha 2 com projeto, data, duração, contagens, total e ao vivo; sem o título da seção", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app);
   await expect(page.getByText("Arquitetura da execução")).toHaveCount(0);
@@ -50,7 +50,7 @@ test("K-1: o cabeçalho tem até 120 px; linha 1 com voltar, título e abas; lin
     const b = await box(l);
     return b.y + b.height / 2;
   };
-  const linha1 = [await centro(c.getByRole("link", { name: "← Execuções" })), await centro(c.getByTestId("cab-titulo")), await centro(c.getByRole("tablist"))];
+  const linha1 = [await centro(c.getByTestId("cab-titulo")), await centro(c.getByRole("tablist"))];
   expect(Math.max(...linha1) - Math.min(...linha1)).toBeLessThanOrEqual(12);
   for (const t of ["cab-projeto", "cab-tempo", "cab-contagem", "cab-total"]) {
     const l = c.getByTestId(t);

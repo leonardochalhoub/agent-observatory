@@ -8,7 +8,7 @@ describe("guarda de Host e Origin", () => {
     try {
       await server.ready();
       const id = (await server.json("/api/runs")).runs[0].id;
-      const paths = ["/", "/finops", "/ingestao", "/api/runs", `/api/runs/${id}`, `/api/runs/${id}/tree`,
+      const paths = ["/", "/execucoes", "/finops", "/ingestao", "/api/runs", `/api/runs/${id}`, `/api/runs/${id}/tree`,
         "/api/finops?period=mes", `/api/provenance?runId=${id}`, "/api/ingest", "/api/stream"];
       const p = server.port;
       const local = `127.0.0.1:${p}`;

@@ -96,6 +96,6 @@ export function formatDuration(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   const h = Math.floor(total / 3600);
   const min = Math.floor(total / 60) % 60;
-  if (h) return `${h} h ${pad(min)} min`;
+  if (h) return `${h.toLocaleString("pt-BR")} h ${pad(min)} min`;
   return min ? `${min} min ${pad(total % 60)} s` : `${total} s`;
 }

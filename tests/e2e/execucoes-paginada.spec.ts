@@ -26,7 +26,7 @@ test("PG-1: pede só a primeira página, mostra o total e carrega mais sob deman
   const app = await start();
   const pedidos: string[] = [];
   await cento(page, pedidos);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-count")).toHaveText("120 execuções");
   // 50 na página: 30 à vista e 20 em "Mais 20 itens"
   await expect(itens(page)).toHaveCount(30);
@@ -44,7 +44,7 @@ test("PG-2: 'Só com workers' e a busca valem para todas as execuções, não s�
   const app = await start();
   const pedidos: string[] = [];
   await cento(page, pedidos);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-count")).toHaveText("120 execuções");
   await page.getByLabel("Só com workers").check();
   await expect(page.getByTestId("run-count")).toHaveText("3 de 120 execuções");
@@ -66,7 +66,7 @@ test("PG-3: a lista nunca pede a lista inteira: todo pedido de /api/runs na tela
     const u = new URL(r.url());
     if (u.pathname === "/api/runs") pedidos.push(u.search);
   });
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(itens(page).first()).toBeVisible();
   expect(pedidos.length).toBeGreaterThan(0);
   for (const p of pedidos) expect(p).toMatch(/limit=\d+/);

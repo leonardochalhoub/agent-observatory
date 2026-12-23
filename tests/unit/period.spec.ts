@@ -37,6 +37,7 @@ for (const tz of ["UTC", "Asia/Tokyo"]) {
       expect(formatDateTime(at("2026-01-01T01:30:00Z"))).toBe("31/12/2025 22:30:00");
       expect(formatDuration(115_000)).toBe("1 min 55 s");
       expect(formatDuration(7_380_000)).toBe("2 h 03 min");
+      expect(formatDuration(11_824_260_000)).toBe("3.284 h 31 min");
       expect(formatDuration(9_000)).toBe("9 s");
 
       const { db } = await ingest(fixtures().configPath);

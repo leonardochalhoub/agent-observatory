@@ -22,7 +22,7 @@ test("E-TEMA claro e escuro sem violação de contraste, com screenshots fora do
       expect(statSync(path).mtimeMs).toBeGreaterThan(since);
     };
 
-    await page.goto(app.url("/"));
+    await page.goto(app.url("/execucoes"));
     await expect(page.getByTestId("run-item").first()).toBeVisible();
     backgrounds[scheme] = await page.evaluate(() => {
       const solid = [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor).find((c) => c !== "rgba(0, 0, 0, 0)");

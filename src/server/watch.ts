@@ -1,14 +1,21 @@
 // Varredura periódica das fontes. Simplificação deliberada: só polling (sem fs.watch, que no Linux segue symlinks
 // ao observar recursivamente). Se a varredura pesar com muitos arquivos, somar fs.watch para acordar o ciclo.
+import { avisoDoOrca } from "./adapters/orca";
 import type { Config } from "./config";
 import type { Db } from "./db";
-import { ingestAll } from "./ingest";
+import { ingestAll, leituraLeveDoOrca } from "./ingest";
+
+/** Espera até a próxima leitura completa do Orca: 60 s quando os arquivos dele avisam; 10 s sem aviso ou com o Orca fora do ar. */
+export function esperaDoOrca(aviso: string, foraDoAr: boolean): number {
+  return aviso && !foraDoAr ? 60_000 : 10_000;
+}
 
 /**
- * Dois laços independentes: o dos arquivos (~1 s) nunca espera o do Orca, que é uma CLI e pode demorar ou travar.
- * Rodam juntos sem conflito porque toda escrita no banco é síncrona. Devolve quem para os laços.
+ * Três laços independentes: o dos arquivos (~1 s), o do Orca (leitura completa, pelo aviso) e o do aviso (leitura leve das tarefas).
+ * Nenhum espera o outro: o Orca é uma CLI e pode demorar ou travar. Rodam juntos sem conflito porque toda escrita no banco é síncrona.
+ * Devolve quem para os laços.
  */
-export function watch(db: Db, config: Config, changed: (runIds: number[]) => void, every = { scan: 1_000, orca: 10_000 }, deriveEvery = 20_000) {
+export function watch(db: Db, config: Config, changed: (runIds: number[]) => void, every: { scan: number; orca?: number; aviso?: number } = { scan: 1_000 }, deriveEvery = 20_000) {
   let stopped = false;
   // uma aresta nova não muda a execução: comparar o grafo avisa as duas pontas
   const edges = () =>
@@ -19,7 +26,17 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
     );
   // quem está acima de uma execução: a página dela mostra a árvore da raiz, que sobe pelas mesmas arestas
   const above = db.raw.prepare("SELECT from_id FROM edge WHERE to_id = ?");
-  const loop = (cfg: Config, ms: number) => {
+  const foraDoAr = () => db.raw.prepare("SELECT 1 FROM meta WHERE key = 'orca_error_since'").get() !== undefined;
+  const avisoAgora = (): string => {
+    try {
+      return avisoDoOrca(config.orca_dados);
+    } catch (e) {
+      // só o código: o caminho da pasta de dados não vai para o log
+      console.error(`aviso do Orca falhou (${(e as NodeJS.ErrnoException).code ?? "erro"}); a leitura completa segue no ritmo sem aviso`);
+      return "";
+    }
+  };
+  const loop = (cfg: Config, ms: () => number) => {
     const run = async () => {
       if (stopped) return;
       try {
@@ -31,17 +48,40 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
           if (!before.has(edge) || !after.has(edge)) for (const id of (JSON.parse(edge) as number[]).slice(0, 2)) ids.add(id);
         // um Set percorrido enquanto cresce não repete: ciclo de arestas não trava
         for (const id of ids) for (const e of above.all(id) as { from_id: number }[]) ids.add(e.from_id);
-        if (ids.size) changed([...ids]);
+        // mudança só do Orca (tarefa, conversa ou pasta) também avisa a tela, mesmo sem execução
+        if (ids.size || report.orca) changed([...ids]);
       } catch (e) {
         // só o código: a mensagem pode carregar conteúdo ou caminho
         if (!stopped) console.error(`ingestão falhou (${(e as NodeJS.ErrnoException).code ?? "erro"}); nova tentativa no próximo ciclo`);
       }
-      setTimeout(run, ms).unref();
+      setTimeout(run, ms()).unref();
     };
     void run();
   };
-  loop({ ...config, orca_bin: null }, every.scan);
-  if (config.orca_bin) loop(config, every.orca);
+  loop({ ...config, orca_bin: null }, () => every.scan);
+  const bin = config.orca_bin;
+  if (bin) {
+    loop(config, () => every.orca ?? esperaDoOrca(avisoAgora(), foraDoAr()));
+    // o aviso do Orca: quando muda, relê só as tarefas dos bots que importam; depois de uma leitura, espera quatro intervalos
+    const avisoMs = every.aviso ?? 1_000;
+    let visto = "";
+    const olhaAviso = async () => {
+      if (stopped) return;
+      let espera = avisoMs;
+      try {
+        const aviso = avisoAgora();
+        if (aviso !== visto) {
+          visto = aviso; // falhou a leitura: a próxima mudança tenta de novo
+          if (await leituraLeveDoOrca(db, bin)) changed([]);
+          espera = 4 * avisoMs;
+        }
+      } catch (e) {
+        if (!stopped) console.error(`leitura leve do Orca falhou (${(e as NodeJS.ErrnoException).code ?? "erro"})`);
+      }
+      setTimeout(olhaAviso, espera).unref();
+    };
+    void olhaAviso();
+  }
   return () => {
     stopped = true;
   };

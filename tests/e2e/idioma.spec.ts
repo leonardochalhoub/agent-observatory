@@ -2,7 +2,7 @@ import { expect, node, openFinops, openRun, test } from "./app";
 
 test("E-PT lang pt-BR e rótulos principais em português", async ({ page, start }) => {
   const app = await start();
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
   await expect(page.getByTestId("run-item").first()).toBeVisible();
   for (const label of ["Execuções", "FinOps", "Ingestão"]) await expect(page.locator("body")).toContainText(label);

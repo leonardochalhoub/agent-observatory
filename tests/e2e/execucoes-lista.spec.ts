@@ -29,7 +29,7 @@ async function muitas(page: Page, mudar: (runs: any[], seed: any) => any[] = (r)
   });
 }
 const itens = (page: Page) => page.getByTestId("run-item").filter({ visible: true });
-const ir = async (page: Page, app: App, caminho = "/") => {
+const ir = async (page: Page, app: App, caminho = "/execucoes") => {
   await page.goto(app.url(caminho));
   await expect(itens(page).first()).toBeVisible();
 };
@@ -129,7 +129,7 @@ test("L-5: filtro sem resultado diz 'Nenhuma execução neste filtro' e 'Limpar 
 test("L-6: carregando mostra 6 linhas de esqueleto", async ({ page, start }) => {
   const app = await start();
   await page.route("**/api/runs*", () => {});
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("esqueleto")).toHaveCount(6);
 });
 

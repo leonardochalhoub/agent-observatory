@@ -37,10 +37,10 @@ test("TT-1: a aba Traces vem depois de Execuções, tem rota própria e `/` segu
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces"));
-  await expect(page.locator("header.top nav a")).toHaveText(["Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
+  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Traces");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Traces");
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Execuções");
 });
 
@@ -101,7 +101,7 @@ test("TT-5: 'Mostrar mais 5' pede o próximo bloco, soma as linhas e o contador 
   await expect(page.getByRole("button", { name: /Mostrar mais/ })).toHaveCount(0);
 });
 
-test("TT-6: a linha toda leva a /traces/<id> (clique e Enter) e a página simples mostra o nome, o papel e os links", async ({ page, start }) => {
+test("TT-6: a linha toda leva a /traces/<id> (clique e Enter) e a página do trace mostra o nome", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces"));
@@ -109,14 +109,12 @@ test("TT-6: a linha toda leva a /traces/<id> (clique e Enter) e a página simple
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/traces\/9001$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Agente sintético 1");
-  await expect(page.getByRole("link", { name: "← Traces" })).toHaveAttribute("href", "/traces");
-  await expect(page.getByRole("link", { name: "Voltar à arquitetura" })).toHaveAttribute("href", "/?run=9001");
   await page.goto(app.url("/traces"));
   await linhas(page).nth(2).click();
   await expect(page).toHaveURL(/\/traces\/9002$/);
 });
 
-test("TT-7: a 390 a lista vira cartões, sem rolagem lateral, e a barra de 5 abas cabe", async ({ browser, start }) => {
+test("TT-7: a 390 a lista vira cartões, sem rolagem lateral, e a barra de 6 abas cabe", async ({ browser, start }) => {
   const app = await start();
   const page = await (await browser.newContext({ colorScheme: "light", viewport: { width: 390, height: 800 } })).newPage();
   await cena(page);
@@ -146,6 +144,6 @@ test("TT-9: /?run=<id> e /tarefas continuam abrindo o que abriam", async ({ page
   const app = await start();
   await page.goto(app.url("/tarefas"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tarefas");
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Execuções");
 });

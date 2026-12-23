@@ -12,7 +12,6 @@ import { ICONE_ESTADO } from "@/lib/estado";
 import { dia, estadoDaTarefa, nomeDoDespacho, ordemDosDespachos, semSupervisor, vivo } from "@/lib/tarefa";
 import type { Arquitetura, DespachoArquitetura } from "@/server/tarefas";
 
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 /** Tokens abreviados pt-BR com 3 algarismos ("1,5 mi"): a mesma conta de `Tarefas.tsx`, que não exporta a função. */
 const compacto = (n: number) => n.toLocaleString("pt-BR", { notation: "compact", maximumSignificantDigits: 3 });
 
@@ -112,8 +111,6 @@ function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe 
   const secao = useRef<HTMLElement>(null);
   const run = d.supervisor === null ? null : String(d.supervisor);
   const estado = estadoDo(d);
-  // a raiz da execução não mostra "Abrir o trace" no Detail (ela já é a execução); aqui a página da tarefa põe o link, uma vez
-  const traceDaRaiz = run !== null && detalhe !== null && detalhe.run === run && detalhe.agente === run;
   // no celular o grafo nasce fechado, e o botão "Abrir o grafo" só existe depois que a lista da execução chega: o observador
   // abre o grafo assim que o botão aparece (uma vez, depois desconecta); na página da tarefa o grafo é o conteúdo
   useEffect(() => {
@@ -137,13 +134,6 @@ function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe 
     <>
       {estado.motivo && <p data-testid="despacho-motivo">{estado.motivo}</p>}
       {d.parado && <p data-testid="despacho-parado-ha">{paradoHa(d.ultimoEvento)}</p>}
-      {traceDaRaiz && (
-        <p>
-          <a data-testid="abrir-trace" href={`/?run=${run}`}>
-            Abrir o trace
-          </a>
-        </p>
-      )}
       {run === null ? (
         <p className="muted">Sem registro da conversa deste supervisor</p>
       ) : (
@@ -226,7 +216,6 @@ export default function Page() {
   return (
     <main>
       <div className="tarefa-topo">
-        <a className="ghost" href="/tarefas">← Tarefas</a>
         <h1>{t.titulo}</h1>
         <span data-testid="tarefa-estado" data-cor={estado.cor} className="pilula">
           <span aria-hidden="true">{estado.icone} </span>
@@ -248,13 +237,6 @@ export default function Page() {
                 </li>
               )}
               {calls > 0 && tokens !== null && <li className="tarefa-tokens" title={int(tokens)}>{`${compacto(tokens)} tokens`}</li>}
-              {t.execucoes.length > 0 && (
-                <li>
-                  <a data-testid="tarefa-execucoes" href={`/?tarefa=${t.numero}`}>
-                    {plural(t.execucoes.length, "execução", "execuções")}
-                  </a>
-                </li>
-              )}
             </ul>
             {despachos.length > 1 && (
               <div className="tarefa-grupos">

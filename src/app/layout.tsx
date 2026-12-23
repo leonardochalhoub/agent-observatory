@@ -4,6 +4,7 @@ import { Announcer } from "@/components/Announcer"
 import { ProvenanceProvider }from "@/components/Provenance"
 import { Stale } from "@/components/data"
 import { Abas, ThemeButton } from "@/components/ThemeButton"
+import { Caminho, CaminhoProvider } from "@/components/Caminho"
 import "./globals.css"
 
 export const metadata = { title: "Agent Observatory" }
@@ -17,16 +18,19 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
-        <header className="top">
-          <strong>Agent Observatory</strong>
-          <Abas />
-          <ThemeButton />
-        </header>
-        <Announcer />
-        <div className="shell" data-testid="shell">
-          <Stale />
-          <ProvenanceProvider>{children}</ProvenanceProvider>
-        </div>
+        <CaminhoProvider>
+          <header className="top">
+            <strong><a className="marca" href="/">Agent Observatory</a></strong>
+            <Abas />
+            <ThemeButton />
+          </header>
+          <Caminho />
+          <Announcer />
+          <div className="shell" data-testid="shell">
+            <Stale />
+            <ProvenanceProvider>{children}</ProvenanceProvider>
+          </div>
+        </CaminhoProvider>
       </body>
     </html>
   )

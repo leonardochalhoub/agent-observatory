@@ -31,7 +31,7 @@ test("E-XSS conteúdo hostil aparece como texto; nada executa, nada carrega, nad
     expect(bad, where).toEqual({ script: 0, img: 0, link: 0, handler: 0 });
   };
 
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   const item = page.locator(`[data-testid="run-item"][data-run-id="${app.runId("xss-main")}"]`);
   await expect(item).toBeVisible();
   await expect(item).toContainText(HOSTILE[0]!); // o título hostil aparece como texto

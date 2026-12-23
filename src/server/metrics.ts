@@ -1,14 +1,18 @@
 // Única fonte de números: cartão, painel, topo, FinOps e reconciliação somam aqui.
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { despachada, openable } from "../components/openable";
 import type { EstadoAgente } from "../lib/estado";
 import { papelDaPosicao, semEspecialistaTexto, TEXTO_FONTE, type Catalogo, type Fonte, type Papel } from "../lib/papel";
+import { porCusto } from "../lib/barras";
+import { ordena, type Gasto, type Operacao } from "../lib/operacoes";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import { comHora } from "../lib/titulo";
 import type { Db } from "./db";
 import { estadosDe } from "./estados";
 import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
+import { papeisDoGrafo } from "./papeis";
 import { redact } from "./redact";
 import { execucoesDaTarefa } from "./tarefas";
 import type { Billing, Provider, Source, Tokens } from "./types";
@@ -280,13 +284,13 @@ export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: numb
 // mesmo texto do motivo padrão de `soltosDe` (derive.ts): o que não tem motivo do registro e nasceu antes dele
 const ANTES_DO_REGISTRO = "lançado por script, antes do registro de nascimento";
 
-export function listRuns(db: Db, f: { project?: string; tarefa?: number; page: Pagina }): PaginaDeExecucoes;
-export function listRuns(db: Db, f?: { project?: string; tarefa?: number }): ListedRun[];
-export function listRuns(db: Db, f: { project?: string; tarefa?: number; page?: Pagina } = {}): ListedRun[] | PaginaDeExecucoes {
-  // filtro Tarefa: só as execuções dela; tarefa desconhecida ou sem execução não passa nenhuma
-  const daTarefa = f.tarefa === undefined ? undefined : new Set(execucoesDaTarefa(db, f.tarefa));
-  const passaTarefa = (id: number) => daTarefa === undefined || daTarefa.has(id);
-  if (f.page?.id !== undefined) return runPorId(db, f.project, f.page.id, f.page, passaTarefa);
+export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?: Set<number>; page: Pagina }): PaginaDeExecucoes;
+export function listRuns(db: Db, f?: { project?: string; tarefa?: number; dentro?: Set<number> }): ListedRun[];
+export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?: Set<number>; page?: Pagina } = {}): ListedRun[] | PaginaDeExecucoes {
+  // recorte: `dentro` são as sessões dele (o filtro Tarefa põe as da tarefa); sessão fora do recorte não passa
+  const dentro = f.dentro ?? (f.tarefa === undefined ? undefined : new Set(execucoesDaTarefa(db, f.tarefa)));
+  const passa = (id: number) => dentro === undefined || dentro.has(id);
+  if (f.page?.id !== undefined) return runPorId(db, f.project, f.page.id, f.page, passa);
   const nome = f.project ? redact(f.project) : undefined;
   const runs = rows(db, "SELECT * FROM run ORDER BY started_at DESC, id");
   const models = new Map<number, Map<string | null, { length: number }>>();
@@ -321,16 +325,18 @@ export function listRuns(db: Db, f: { project?: string; tarefa?: number; page?: 
     // uma leitura da tabela de preços e das chamadas para a lista toda; cada custo soma as chamadas do próprio alcance
     // com filtro, a linha sintética da Fábrica fica de fora (a lista não a mostra)
     const porRun = group(calls(db), (c) => c.runId);
-    return base.filter((b) => passaTarefa(b.row.id) && (nome === undefined || (b.row.kind !== "fabrica_role" && doProjeto(nome, b.row)))).map((b) => completa(b, porRun, big));
+    return base.filter((b) => passa(b.row.id) && (nome === undefined || (b.row.kind !== "fabrica_role" && doProjeto(nome, b.row)))).map((b) => completa(b, porRun, big));
   }
   const { limit, q = "", workers } = f.page;
   const busca = fold(q.trim());
   // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
   const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
+  // com recorte, as execuções dele (B-2); sem, as que a lista abre
+  const execucoes = dentro === undefined ? undefined : execucoesDe(db, dentro);
   // a linha sintética da Fábrica (fabrica_role) não é raiz da lista: o supervisor real é que aparece; por id ela segue abrindo
-  const todas = base.filter((b) => openable(b.row) && b.row.kind !== "fabrica_role" && doProjeto(nome, b.row) && passaTarefa(b.row.id)).sort((a, b) => at(b) - at(a));
+  const todas = base.filter((b) => (execucoes ? execucoes.has(b.row.id) : openable(b.row)) && b.row.kind !== "fabrica_role" && doProjeto(nome, b.row)).sort((a, b) => at(b) - at(a));
   // executores soltos (meta `soltos`: {id da execução: motivo}) saem das linhas e vão para grupos por projeto e dia
-  const soltos: Record<string, string> = JSON.parse((rows(db, "SELECT value FROM meta WHERE key = 'soltos'")[0]?.value as string | undefined) ?? "{}");
+  const soltos = soltosDoBanco(db);
   const abriveis = todas.filter((b) => !(b.row.id in soltos));
   const passam = abriveis.filter(({ row }) => casa(row, workers, busca));
   const escolhidas = passam.slice(0, limit);
@@ -383,8 +389,41 @@ export function alcance(db: Db, id: number): number[] {
   return nodes;
 }
 
+/** Sessões do banco com o que a regra de abrir precisa; uma leitura da tabela `run`. */
+interface SessaoDoBanco { id: number; kind: RunSummary["kind"]; role: string | null; source: Source }
+const sessoesDoBanco = (db: Db): SessaoDoBanco[] => db.raw.prepare("SELECT id, kind, role, source FROM run").all() as unknown as SessaoDoBanco[];
+
+/** Execuções que o registro diz soltas (meta `soltos`: id → motivo). */
+const soltosDoBanco = (db: Db): Record<string, string> => JSON.parse((rows(db, "SELECT value FROM meta WHERE key = 'soltos'")[0]?.value as string | undefined) ?? "{}");
+
+/**
+ * Execuções de um recorte (B-2): as sessões dele que a lista abre e que ninguém do mesmo recorte chamou (spawn). Quem chamou
+ * de fora não conta: o supervisor chamado pela conversa de um bot aparece na tarefa, com os workers e juízes dele.
+ */
+export function execucoesDe(db: Db, sessoes: Set<number>): Set<number> {
+  const chamadas = new Set(
+    (db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind = 'spawn'").all() as { from_id: number; to_id: number }[])
+      .filter((e) => sessoes.has(e.from_id))
+      .map((e) => e.to_id),
+  );
+  return new Set(
+    sessoesDoBanco(db)
+      .filter((r) => sessoes.has(r.id) && r.kind !== "fabrica_role" && openable({ child: chamadas.has(r.id) || r.role === "judge", kind: r.kind, source: r.source, role: r.role }))
+      .map((r) => r.id),
+  );
+}
+
+/** Os números das duas listas de um recorte, pelas mesmas regras delas: execuções sem os soltos; traces sem a linha sintética da Fábrica. */
+export function contaListas(db: Db, sessoes: Set<number>): { execucoes: number; traces: number } {
+  const soltos = soltosDoBanco(db);
+  return {
+    execucoes: [...execucoesDe(db, sessoes)].filter((id) => !(id in soltos)).length,
+    traces: sessoesDoBanco(db).filter((r) => sessoes.has(r.id) && r.kind !== "fabrica_role").length,
+  };
+}
+
 /** `?id=N`: só a execução N, o alcance dela e o que a linha usa; a mesma saída de `listRuns` com página, sem ler a base inteira. */
-function runPorId(db: Db, project: string | undefined, id: number, { q = "", workers }: Pagina, passaTarefa: (id: number) => boolean): PaginaDeExecucoes {
+function runPorId(db: Db, project: string | undefined, id: number, { q = "", workers }: Pagina, passa: (id: number) => boolean): PaginaDeExecucoes {
   const nome = project ? redact(project) : undefined;
   // `all`: as listáveis do filtro, pela mesma regra da lista (`openable` sem fabrica_role; filho = alvo de spawn ou juiz)
   const all = nome === undefined ? (rows(db, `SELECT count(*) AS n FROM run WHERE ${LISTAVEIS}`)[0].n as number) : contaDoProjeto(db, nome);
@@ -407,7 +446,7 @@ function runPorId(db: Db, project: string | undefined, id: number, { q = "", wor
     judges: nodes.filter((n) => juizes.has(n)).length,
   };
   const parte = despachada(row) ? coordenadora(db, id, fabrica) : undefined;
-  if (!(openable(row) || parte) || !doProjeto(nome, row) || !casa(row, workers, fold(q.trim())) || !passaTarefa(id)) return { runs: [], count: 0, all };
+  if (!(openable(row) || parte) || !doProjeto(nome, row) || !casa(row, workers, fold(q.trim())) || !passa(id)) return { runs: [], count: 0, all };
   const [where, args] = inRuns(nodes);
   const porRun = group(calls(db, where, ...args), (c) => c.runId);
   const grandes = new Set<number>(rows(db, BIG_CONTEXT(where), ...args).map((g) => g.run_id));
@@ -512,8 +551,12 @@ export function dadosDaFabrica(db: Db): Fabrica {
   };
 }
 
-/** Itens do Orca (`meta.orca`, só o formato que o adapter grava): o título do despacho é o do link ou, vazio, o do item. */
-export const tituloDoDespacho = (item: { title: string }, despacho: { title: string }): string => despacho.title || item.title;
+/**
+ * Itens do Orca (`meta.orca`, só o formato que o adapter grava): o título do despacho é o do link ou, vazio, o do item.
+ * A linha "Papel: …" do pedido é instrução, não nome: não vale, e o título do item é o que fica.
+ */
+export const tituloDoDespacho = (item: { title: string }, despacho: { title: string }): string =>
+  despacho.title && !/^Papel\b/.test(despacho.title) ? despacho.title : item.title;
 
 function titulosDosDespachos(db: Db): Map<string, string> {
   const titulos = new Map<string, string>();
@@ -856,6 +899,41 @@ export function resumoDoPeriodo(db: Db, range: { from: Date; to: Date }): { metr
   return { metric: { ...metric(list), durationMs }, modelosSemPreco: [...semPreco].sort() };
 }
 
+/**
+ * Uma linha por execução com chamada no período (`list` já é só o período e o projeto): o gasto dela dentro dele, da mais
+ * recente para a mais antiga. A soma das linhas é o total, porque cada chamada entra numa só. Por modelo só com dois ou mais.
+ */
+function operacoesDoPeriodo(
+  list: Call[],
+  runs: Map<number, any>,
+  repos: Map<number, string>,
+  pedidos: Map<number, string>,
+  fabrica: Fabrica,
+  papeis: Map<number, Papel>,
+): Operacao[] {
+  const gasto = (chamadas: Call[]): Gasto => {
+    const m = metric(chamadas);
+    return { tokens: m.tokens.total, nanoUsd: m.nanoUsd, missing: m.missing, calls: m.calls };
+  };
+  const lista = [...group(list, (c) => c.runId)].map(([id, chamadas]): Operacao => {
+    const r = runs.get(id)!;
+    const modelos = group(chamadas, (c) => c.model ?? "sem modelo");
+    return {
+      ...gasto(chamadas),
+      id,
+      agente: r.external_id,
+      titulo: nomeDaExecucao(r, pedidos.get(id) ?? null, fabrica).label,
+      quando: chamadas.reduce((a, c) => (c.ts! < a ? c.ts! : a), chamadas[0]!.ts!),
+      projeto: repos.get(id)!,
+      papel: papeis.get(id)!,
+      modelos: [...modelos.keys()].sort(),
+      cobranca: r.billing,
+      ...(modelos.size > 1 && { porModelo: Object.fromEntries([...modelos].map(([m, g]) => [m, gasto(g)])) }),
+    };
+  });
+  return ordena(lista, "recentes");
+}
+
 export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date }) {
   const custom = q.from && q.to ? { from: q.from, to: q.to } : undefined;
   const range = periodRange(q.period, q.now, custom);
@@ -899,15 +977,18 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
   const costState = costStateDiff(db, inRange, range, chamadasPorDono(db), q.project);
+  const papeis = papeisDoGrafo(db, [...runs.values()].map((r) => ({ id: r.id, role: r.role, papel: r.papel })));
   return {
     range,
+    operacoes: operacoesDoPeriodo(list, runs, repos, pedidos, fabrica, papeis),
     // o filtro Projeto não encolhe a si mesmo: a lista vem de todas as execuções
     projects: [...new Set(repos.values())].filter(Boolean).sort(),
     total: { ...metric(list), durationMs: wall(clipped.keys()) },
     buckets: breakdown((c) => bucketKey(new Date(c.ts!), bucket), perBucket),
     // o tempo de uma execução não se divide entre os modelos que ela usou
     byModel: breakdown((c) => c.model ?? "sem modelo", new Map()),
-    byAgent: breakdown((c) => runs.get(c.runId)!.external_id, byRun((r) => r.external_id, inRange)).map((x) => ({ ...x, name: nomes.get(x.key)! })),
+    // do mais caro ao mais barato: a 1ª carga corta as 30 primeiras, e são as mais caras
+    byAgent: porCusto(breakdown((c) => runs.get(c.runId)!.external_id, byRun((r) => r.external_id, inRange)).map((x) => ({ ...x, name: nomes.get(x.key)! }))),
     byProject: breakdown((c) => repos.get(c.runId)!, byRun((r) => repos.get(r.id)!, clipped.keys())),
     byBilling: breakdown((c) => runs.get(c.runId)!.billing, byRun((r) => r.billing, clipped.keys())),
     quality: {
@@ -938,11 +1019,34 @@ export function metricasPorGrupo(db: Db, { from, to }: { from: Date; to: Date },
 /** Linhas à vista na primeira carga do FinOps; o resto vem sob demanda (`more`). */
 export const A_VISTA = 30;
 
-/** A primeira carga do FinOps: o cálculo inteiro, com só as 30 primeiras das duas tabelas longas e os totais de cada uma. */
+/** Fotos da lista de operações: as últimas cargas, no globalThis (cada rota é empacotada à parte). */
+const FOTOS_GUARDADAS = 8;
+type Fotos = Map<string, Operacao[]>;
+const fotos = (): Fotos => {
+  const store = globalThis as typeof globalThis & { fotosDoFinops?: Fotos };
+  return (store.fotosDoFinops ??= new Map());
+};
+
+/** A lista de operações de uma carga da primeira página, pelo identificador da foto; `undefined` se ela já saiu da memória. */
+export function daFoto(id: string): Operacao[] | undefined {
+  return fotos().get(id);
+}
+
+/** A primeira carga do FinOps: o cálculo inteiro, com só as 30 primeiras das duas tabelas longas e os totais de cada uma. A lista de operações sai dela e vira uma foto. */
 export function paginaFinops(r: ReturnType<typeof finops>) {
+  const { operacoes, ...resto } = r;
   const cs = r.quality.costState;
+  const m = fotos();
+  const foto = randomUUID();
+  m.set(foto, operacoes);
+  // Map guarda a ordem de inserção: sai a mais antiga
+  for (const velha of m.keys()) {
+    if (m.size <= FOTOS_GUARDADAS) break;
+    m.delete(velha);
+  }
   return {
-    ...r,
+    ...resto,
+    foto,
     byAgent: r.byAgent.slice(0, A_VISTA),
     byAgentTotal: r.byAgent.length,
     quality: { ...r.quality, costState: { ...cs, rows: cs.rows.slice(0, A_VISTA), rowsTotal: cs.rows.length } },

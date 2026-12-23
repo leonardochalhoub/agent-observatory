@@ -1,0 +1,192 @@
+"use client";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { dashboard, Periodo } from "@/server/dashboard";
+import type { quadro } from "@/server/quadro";
+import { curto, linhaDoAceite, PERIODOS, porcento, variacao } from "@/lib/indicadores";
+import { useBusca, useLiveCalmo } from "./data";
+import { Estado } from "./Estado";
+import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
+import { Quadro as QuadroVivo } from "./Quadro";
+import { Num } from "./Provenance";
+import "./dashboard.css";
+
+type Painel = ReturnType<typeof dashboard>;
+type Quadro = ReturnType<typeof quadro>;
+
+/** Dia civil de São Paulo ("aaaa-mm-dd") de um instante: a conta do FinOps usa o mesmo calendário. */
+const diaSP = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
+
+/** Fonte de um número: o mesmo recorte do período da página, para a janela "Ver a fonte". `ate` é exclusivo. */
+const fonteDe = (p: Painel, field: string) => ({
+  field,
+  period: "intervalo",
+  from: diaSP(new Date(p.periodo.de)),
+  to: diaSP(new Date(Date.parse(p.periodo.ate) - 1)),
+});
+
+/** "falta o preço" com o modelo, quando o servidor sabe qual é. */
+function faltaPreco(modelos: string[]): string {
+  if (modelos.length === 0) return "falta o preço";
+  const nomes = modelos.map((m) => modeloCurto(m) ?? m).join(", ");
+  return `falta o preço ${modelos.length > 1 ? "dos modelos" : "do"} ${nomes}`;
+}
+
+type Aviso = { id: string; texto: string; href: string };
+
+/** Só o que há para dizer: Orca fora, arquivos que não leram, chamadas sem preço. */
+function atencaoDe(p: Painel): Aviso[] {
+  const avisos: Aviso[] = [];
+  const { orcaForaDesde, arquivosComErro } = p.leitura;
+  if (orcaForaDesde) avisos.push({ id: "orca", texto: `O painel não consegue ler o Orca desde ${dataCurta(orcaForaDesde)}`, href: "/ingestao" });
+  if (arquivosComErro > 0) avisos.push({ id: "arquivos", texto: arquivosComErro === 1 ? "1 arquivo não foi lido" : `${int(arquivosComErro)} arquivos não foram lidos`, href: "/ingestao" });
+  const sem = p.custo.semPreco;
+  if (sem > 0) avisos.push({ id: "preco", texto: `${int(sem)} ${sem === 1 ? "chamada" : "chamadas"} com custo não calculado: ${faltaPreco(p.custo.modelosSemPreco)}`, href: "/finops" });
+  return avisos;
+}
+
+function Cartao({ id, nome, periodo, numero, linha, title }: { id: string; nome: string; periodo: string; numero: ReactNode; linha: string; title?: string }) {
+  const tituloRef = useRef<HTMLHeadingElement>(null);
+  // a partir de 1200 px o título não quebra; se "· período" não cabe nele, o período some (como abaixo de 1200 px) e o cartão não muda de altura
+  useLayoutEffect(() => {
+    const h = tituloRef.current;
+    if (!h) return;
+    const mede = () => {
+      delete h.dataset.semPeriodo;
+      if (h.scrollWidth > h.clientWidth) h.dataset.semPeriodo = "";
+    };
+    mede();
+    const observador = new ResizeObserver(mede);
+    observador.observe(h);
+    return () => observador.disconnect();
+  }, [nome, periodo]);
+  return (
+    <div className="indicador" data-testid={`indicador-${id}`} title={title}>
+      <h2 ref={tituloRef}>
+        {nome}
+        <span> · {periodo}</span>
+      </h2>
+      {/* número ainda não chegou: a mesma altura, com uma barra no lugar */}
+      <p className="indicador-numero">{numero ?? <span className="esqueleto" aria-hidden="true" />}</p>
+      <p className="indicador-linha">{linha}</p>
+    </div>
+  );
+}
+
+/** Os cinco números do período. Sem `p` (ainda carregando), a mesma grade com a barra no lugar de cada número. */
+function Indicadores({ p, periodo, q, quadroFalhou }: { p: Painel | null; periodo: Periodo; q: Quadro | null; quadroFalhou: boolean }) {
+  const nomePeriodo = PERIODOS.find(([chave]) => chave === periodo)?.[2] ?? "";
+  // a variação só sai com o período anterior: sem ele, a linha fica vazia e o cartão não muda de altura
+  const comparar = (agora: number | null, antes: number | null) => (p?.anterior && agora !== null ? (variacao(agora, antes, p.anterior.rotulo) ?? "") : "");
+
+  const nano = p ? (p.custo.nanoUsd ?? (p.execucoes.total === 0 ? 0 : null)) : null;
+  const ms = p ? (p.tempo.ms ?? (p.execucoes.total === 0 ? 0 : null)) : null;
+  const concluidas = q?.colunas.find((c) => c.id === "concluida")?.total ?? null;
+  const pct = p ? porcento(p.aceite) : null;
+
+  return (
+    <section data-testid="indicadores" className="indicadores" aria-busy={p === null}>
+      <Cartao
+        id="custo"
+        nome="Equivalente em API"
+        periodo={nomePeriodo}
+        numero={p === null ? null : nano === null ? "não calculado" : <Num text={usd(nano)} src={fonteDe(p, "usd")} />}
+        linha={p === null ? "" : nano === null ? (p.execucoes.total > 0 ? faltaPreco(p.custo.modelosSemPreco) : "") : comparar(nano, p.custo.antes ?? 0)}
+      />
+      <Cartao
+        id="tarefas"
+        nome="Tarefas concluídas"
+        periodo={nomePeriodo}
+        numero={concluidas !== null ? int(concluidas) : quadroFalhou ? NO_DATA : null}
+        linha={concluidas === null ? "" : comparar(concluidas, q?.concluidasAntes ?? null)}
+      />
+      <Cartao
+        id="execucoes"
+        nome="Agentes"
+        periodo={nomePeriodo}
+        title="Quantos agentes trabalharam: cada sessão conta uma vez"
+        numero={p === null ? null : <Num text={int(p.execucoes.total)} src={fonteDe(p, "agents")} />}
+        linha={p === null ? "" : comparar(p.execucoes.total, p.execucoes.antes)}
+      />
+      <Cartao
+        id="tempo"
+        nome="Tempo dos agentes"
+        periodo={nomePeriodo}
+        title="Soma do tempo de cada agente; os que rodaram juntos contam cada um"
+        numero={p === null ? null : ms === null ? NO_DATA : <Num text={curto(ms)} src={fonteDe(p, "duracao")} />}
+        linha={p === null || ms === null ? "" : comparar(ms, p.tempo.antes ?? 0)}
+      />
+      <Cartao
+        id="aceite"
+        nome="Aceitas na 1ª tentativa"
+        periodo={nomePeriodo}
+        numero={p === null ? null : pct === null ? "–" : `${pct}%`}
+        linha={p === null ? "" : linhaDoAceite(p.aceite, p.aceite.antes)}
+      />
+    </section>
+  );
+}
+
+/** A página que abre: período, linha de atenção e os cinco indicadores. Cada pedido tem o seu aviso ao vivo e a sua falha. */
+export function Dashboard({ inicial }: { inicial: Periodo }) {
+  const [periodo, setPeriodo] = useState<Periodo>(inicial);
+  // ao vivo: o painel no máximo a cada 15 s e o quadro a cada 2 s; o último aviso nunca se perde
+  const avisoPainel = useLiveCalmo(15_000);
+  const avisoQuadro = useLiveCalmo(2_000);
+  const painel = useBusca<Painel>(`/api/dashboard?periodo=${periodo}`, avisoPainel);
+  const quadroBusca = useBusca<Quadro>(`/api/quadro?periodo=${periodo}`, avisoQuadro);
+  const p = painel.data;
+  // a última resposta do quadro fica na tela enquanto o período novo chega (B-9)
+  const [quadroVisto, setQuadroVisto] = useState<Quadro | null>(null);
+  useEffect(() => {
+    if (quadroBusca.data) setQuadroVisto(quadroBusca.data);
+  }, [quadroBusca.data]);
+
+  // o endereço leva o período (Semana fica de fora) e a tela troca sem recarregar
+  const escolhe = (chave: Periodo) => {
+    setPeriodo(chave);
+    window.history.replaceState(null, "", `${window.location.pathname}${chave === "semana" ? "" : `?periodo=${chave}`}`);
+  };
+
+  const texto = p
+    ? [p.periodo.rotulo, p.leitura.em ? `dados de ${dataCurta(p.leitura.em)}` : null, p.semComparacao ? `sem comparação: ${p.semComparacao}` : null]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  const avisos = p ? atencaoDe(p) : [];
+
+  return (
+    <div className="dashboard">
+      <div className="dashboard-cab">
+        <h1>Dashboard</h1>
+        <p className="dashboard-periodo-texto" data-testid="dashboard-periodo">
+          {texto}
+        </p>
+        <div role="group" aria-label="Período" className="dashboard-periodos">
+          {PERIODOS.map(([chave, rotulo]) => (
+            <button key={chave} type="button" data-testid={`periodo-${chave}`} aria-pressed={periodo === chave} onClick={() => escolhe(chave)}>
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      </div>
+      {avisos.length > 0 && (
+        <ul data-testid="atencao" className="dashboard-atencao">
+          {avisos.map((a) => (
+            <li key={a.id}>
+              <a data-testid={`atencao-${a.id}`} href={a.href}>
+                <span aria-hidden="true">⚠ </span>
+                {a.texto}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {p === null && painel.falhou ? (
+        <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: painel.tentar }} />
+      ) : (
+        <Indicadores p={p} periodo={periodo} q={quadroBusca.data} quadroFalhou={quadroBusca.falhou} />
+      )}
+      <QuadroVivo dados={quadroVisto} pendente={quadroBusca.data === null && !quadroBusca.falhou} falhou={quadroBusca.falhou} tentar={quadroBusca.tentar} />
+    </div>
+  );
+}

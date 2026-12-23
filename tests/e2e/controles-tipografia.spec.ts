@@ -4,9 +4,9 @@ import { expect, test } from "./app";
 import { cada, razao, token } from "./telas";
 
 // controle "em repouso": input, select e botão secundário (fora o número de proveniência, o ghost "Voltar", o rótulo do cabeçalho da Tabela, checkbox e o item selecionado)
-const REPOUSO = 'button:not(.num):not(.ghost):not(thead th button):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-testid^="detail-tab-"]), select, input:not([type="checkbox"]):not([type="radio"])';
+const REPOUSO = 'button:not(.num):not(.ghost):not(thead th button):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-testid^="detail-tab-"]):not(.serie-legenda button), select, input:not([type="checkbox"]):not([type="radio"])';
 // F6g: as abas do detalhe (detail-tab-*) deixam o fundo ink e usam o sublinhado
-const SELECIONADO = 'button[aria-pressed="true"], button[aria-selected="true"]:not([data-testid^="detail-tab-"])';
+const SELECIONADO = 'button[aria-pressed="true"]:not(.serie-legenda button), button[aria-selected="true"]:not([data-testid^="detail-tab-"])';
 const visivel = `(e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }`;
 
 test("CT-1: input, select e botão secundário têm fundo --color-subtle e borda de contraste ≥ 3:1, nas 7 telas, dois tamanhos e dois temas", async ({ browser, start }) => {
@@ -75,7 +75,7 @@ test("CT-4: escala de 3 níveis: título da tela 20/600, título de cartão 14/5
       const dados = (sel: string) => [...document.querySelectorAll(sel)].filter(vis).map((e) => { const s = getComputedStyle(e); return { quem: `${e.tagName.toLowerCase()}[${e.getAttribute("data-testid") ?? e.className}]`, px: parseFloat(s.fontSize), peso: Number(s.fontWeight), cor: s.color, tab: s.fontVariantNumeric, fam: s.fontFamily }; });
       return {
         h1: dados("main h1"),
-        titulo: dados(".card :is(h2, h3), .zona-detalhe :is(h2, h3):not(.detalhe-cab h2)"),
+        titulo: dados(".card :is(h2, h3):not(.finops .kpi h3, .dias .painel h3), .zona-detalhe :is(h2, h3):not(.detalhe-cab h2)"),
         numero: dados('.big, .kpi [data-field="total"] dd, .kpi [data-field="calls"] dd, .kpi [data-field="agents"] dd, [data-testid="ingest-kpis"] dd:not([data-testid="kpi-ultima"] dd)'),
         mono: dados('code, pre, [data-testid="cab-projeto"]'),
       };

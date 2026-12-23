@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { statSync } from "node:fs";
+import { join } from "node:path";
 import { instant, obj, text } from "./types";
 
 export interface OrcaDispatch {
@@ -10,6 +12,8 @@ export interface OrcaDispatch {
   state: string | null;
   startedAt: string | null;
   settledAt: string | null;
+  /** o `reason` do despacho (por que falhou ou parou); ausente = estado gravado antes */
+  motivo?: string | null;
   pr: unknown;
 }
 export interface OrcaItem {
@@ -21,6 +25,12 @@ export interface OrcaItem {
   bot: string;
   createdAt: string | null;
   updatedAt: string | null;
+  /** instante em que o Orca fechou o item; ausente = estado gravado antes */
+  closedAt?: string | null;
+  /** a pergunta ao dono, com a versão curta (`gist`) quando o Orca traz */
+  pergunta?: { text: string | null; gist: string | null } | null;
+  /** o que o item espera (`wait`): o texto e a hora em que começou a esperar */
+  espera?: { text: string | null; instante: string | null } | null;
   dispatches: OrcaDispatch[];
   /** o Orca deixou de mostrar o item; o último estado visto fica */
   gone?: boolean;
@@ -81,6 +91,20 @@ function run(bin: string, args: string[]): Promise<Record<string, any>> {
   });
 }
 
+/** Pergunta ao dono: o texto e a versão curta; sem nenhum dos dois, não há pergunta. */
+function perguntaDoOrca(v: unknown): OrcaItem["pergunta"] {
+  const q = obj(v);
+  const pergunta = { text: text(q.text) ?? null, gist: text(q.gist) ?? null };
+  return pergunta.text || pergunta.gist ? pergunta : null;
+}
+
+/** O que o item espera: o texto e a hora; sem nenhum dos dois, não há espera. */
+function esperaDoOrca(v: unknown): OrcaItem["espera"] {
+  const w = obj(v);
+  const espera = { text: text(w.text) ?? null, instante: instante(w.at) };
+  return espera.text || espera.instante ? espera : null;
+}
+
 /** Item do Orca; sem uid ou número inteiro não é item. Só os links `kind: "dispatch"` viram despacho. */
 function itemDoOrca(i: Record<string, any>, bot: string): OrcaItem | undefined {
   const uid = text(i.uid);
@@ -95,13 +119,26 @@ function itemDoOrca(i: Record<string, any>, bot: string): OrcaItem | undefined {
     bot,
     createdAt: instante(i.createdAt),
     updatedAt: instante(i.updatedAt),
+    closedAt: instante(i.closedAt),
+    pergunta: perguntaDoOrca(i.question),
+    espera: esperaDoOrca(i.wait),
     dispatches: list(i.links).flatMap((l) => {
       const ref = text(l.ref);
       return l.kind === "dispatch" && ref
-        ? [{ ref, latest: text(l.latest) ?? null, title: text(l.title) ?? "", state: text(l.state) ?? null, startedAt: instante(l.startedAt), settledAt: instante(l.settledAt), pr: l.pr ?? null }]
+        ? [{ ref, latest: text(l.latest) ?? null, title: text(l.title) ?? "", state: text(l.state) ?? null, startedAt: instante(l.startedAt), settledAt: instante(l.settledAt), motivo: text(l.reason) ?? null, pr: l.pr ?? null }]
         : [];
     }),
   };
+}
+
+/** Uma página das tarefas de um bot, e o cursor da próxima (ausente na última). */
+async function paginaDoBot(bin: string, bot: string, cursor?: string): Promise<{ itens: OrcaItem[]; proximo: string | undefined }> {
+  const reply = await run(bin, ["bot", "item", "list", "--bot", bot, "--all", "--json", "--limit", "100", ...(cursor ? ["--cursor", cursor] : [])]);
+  const itens = list(reply.items).flatMap((i) => {
+    const item = itemDoOrca(i, bot);
+    return item ? [item] : [];
+  });
+  return { itens, proximo: text(reply.nextCursor) };
 }
 
 /** Todos os itens de um bot, página a página (`nextCursor`); um cursor repetido encerra em vez de girar. */
@@ -110,16 +147,56 @@ async function itensDoBot(bin: string, bot: string): Promise<OrcaItem[]> {
   const lidos = new Set<string>();
   let cursor: string | undefined;
   for (;;) {
-    const reply = await run(bin, ["bot", "item", "list", "--bot", bot, "--all", "--json", "--limit", "100", ...(cursor ? ["--cursor", cursor] : [])]);
-    for (const i of list(reply.items)) {
-      const item = itemDoOrca(i, bot);
-      if (item) itens.push(item);
-    }
-    const proximo = text(reply.nextCursor);
+    const pagina = await paginaDoBot(bin, bot, cursor);
+    itens.push(...pagina.itens);
+    const proximo = pagina.proximo;
     if (!proximo || lidos.has(proximo)) return itens;
     lidos.add(proximo);
     cursor = proximo;
   }
+}
+
+/** Só a primeira página das tarefas de um bot: a leitura leve não pagina. */
+export async function itensDaPagina(bin: string, bot: string): Promise<OrcaItem[]> {
+  return (await paginaDoBot(bin, bot)).itens;
+}
+
+const DIA = 24 * 3_600_000;
+
+/**
+ * Bots que a leitura leve relê: os com tarefa aberta que o Orca ainda mostra, e os de tarefa mudada nas últimas 24 horas.
+ * Os outros ficam como estão até a leitura completa.
+ */
+export function botsDaLeve(itens: OrcaItem[], agora: number): string[] {
+  const bots = new Set<string>();
+  for (const i of itens) {
+    const aberta = !i.gone && i.status !== "done" && i.status !== "canceled";
+    const recente = i.updatedAt !== null && Date.parse(i.updatedAt) >= agora - DIA;
+    if (aberta || recente) bots.add(i.bot);
+  }
+  return [...bots].sort();
+}
+
+const ARQUIVOS_DO_ORCA = ["bot-items.sqlite", "bot-items.sqlite-wal", "bot-work.sqlite", "bot-work.sqlite-wal"];
+
+/**
+ * Aviso barato de que o Orca gravou: tamanho e horário dos arquivos de tarefas e de trabalho. Só `stat`: nenhum arquivo é aberto.
+ * Pasta ausente, `null` ou sem nenhum desses arquivos devolve vazio.
+ */
+export function avisoDoOrca(pasta: string | null): string {
+  if (!pasta) return "";
+  const partes: string[] = [];
+  for (const nome of ARQUIVOS_DO_ORCA) {
+    try {
+      const s = statSync(join(pasta, nome));
+      partes.push(`${nome}:${s.size}:${s.mtimeMs}`);
+    } catch (e) {
+      // arquivo ou pasta que não existe é só a ausência do aviso; outro erro de leitura sobe
+      const code = (e as NodeJS.ErrnoException).code;
+      if (code !== "ENOENT" && code !== "ENOTDIR") throw e;
+    }
+  }
+  return partes.join("|");
 }
 
 /** Itens de todos os bots; se a leitura de um falha, o estado não traz itens (vale o anterior, nada some). */

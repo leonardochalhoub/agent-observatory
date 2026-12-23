@@ -25,7 +25,7 @@ const rows = (page: Page) => page.getByTestId("run-item").filter({ visible: true
 test("lista: nome, projeto, selos, data, busca, só com workers e 30 + resto", async ({ page, start }) => {
   const app = await start();
   await many(page);
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(rows(page)).toHaveCount(30);
   // mais recente primeiro: hora 33 é o i com (i*7)%34 = 33
   await expect(rows(page).first()).toContainText("Fuso -03");
@@ -64,7 +64,7 @@ test("lista: nome, projeto, selos, data, busca, só com workers e 30 + resto", a
 
 test("dado real das fixtures: sem UUID na lista e o link abre o grafo", async ({ page, start }) => {
   const app = await start();
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(rows(page).first()).toBeVisible();
   expect(await page.locator("main").innerText()).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
   await page.getByLabel("Só com workers").check();
@@ -75,7 +75,7 @@ test("dado real das fixtures: sem UUID na lista e o link abre o grafo", async ({
 test("sem execução: campos e contagem continuam", async ({ page, start }) => {
   const app = await start();
   await page.route("**/api/runs*", async (route) => route.fulfill({ json: respostaDeLista(route.request().url(), await (await route.fetch()).json(), []) }));
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-count")).toHaveText("0 execuções");
   await expect(page.getByLabel("Só com workers")).toBeVisible();
   await expect(page.getByText("Nenhuma execução registrada.")).toBeVisible();

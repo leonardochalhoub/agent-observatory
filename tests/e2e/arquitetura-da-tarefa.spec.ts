@@ -77,17 +77,17 @@ test("AT-3: cada grupo mostra o grafo da execução do supervisor, sem a tabela 
   await blocos(page).nth(2).getByTestId("node").first().click();
   const trace = page.getByTestId("abrir-trace");
   await expect(trace).toBeVisible();
-  expect(await trace.getAttribute("href")).toMatch(/^\/\?run=\d+$/);
+  expect(await trace.getAttribute("href")).toMatch(/^\/traces\/\d+$/);
   // o supervisor do despacho 1 continua abrindo pelo link da execução
   await page.goto(app.url(`/?run=${app.runId("sup-main")}`));
   await expect(page.getByTestId("cab-titulo")).toBeVisible();
 });
 
-test("AT-4: a faixa leva às execuções da tarefa, e cada grupo leva à execução do seu supervisor", async ({ page, start }) => {
+test("AT-4: cada grupo leva à execução do seu supervisor; a faixa de números não repete a aba Execuções nem a volta", async ({ page, start }) => {
   const { app } = await abrir(page, start);
-  const lista = page.getByTestId("tarefa-execucoes");
-  await expect(lista).toHaveText("2 execuções");
-  expect(await lista.getAttribute("href")).toBe("/?tarefa=101");
+  await expect(page.getByTestId("tarefa-faixa")).toBeVisible();
+  await expect(page.getByTestId("tarefa-faixa").getByRole("link")).toHaveCount(0);
+  await expect(page.locator("main").getByRole("link", { name: /^← / })).toHaveCount(0);
   const links = page.getByTestId("despacho-execucao");
   await expect(links).toHaveCount(2);
   expect(await links.nth(0).getAttribute("href")).toBe(`/?run=${app.runId("tree-main")}`);

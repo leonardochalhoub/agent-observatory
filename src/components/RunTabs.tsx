@@ -85,7 +85,7 @@ function TabelaDaExecucao({ run, abrir }: { run: string; abrir: Abrir }) {
     lista.tentar();
     arvore.tentar();
   };
-  if (lista.data && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/" }} />;
+  if (lista.data && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/execucoes" }} />;
   if (!arvore.data) return arvore.falhou || lista.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
   const tree = arvore.data;
   return <Tabela nodes={tree.nodes} abrir={abrir} />;
@@ -119,7 +119,6 @@ export function RunTabs({ run }: { run: string }) {
       </aside>
       <div className="zona-centro">
         <div className="card run-cabecalho" data-testid="run-cabecalho">
-          <a className="ghost" href="/">← Execuções</a>
           <Cabecalho run={run} />
           <div role="tablist" aria-label="Detalhe da execução" className="tabs" onKeyDown={key}>
             {TABS.map((t, i) => (

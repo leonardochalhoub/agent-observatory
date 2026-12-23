@@ -145,17 +145,18 @@ test("D-8: a 1248×790 o painel de custo aparece inteiro sem rolar; os números 
     // a mesma quantidade de algarismos do dado real de dezembro
     Object.assign(body.total, { nanoUsd: 2_852_210_000_000, missing: 0, calls: 66_690, agents: 3_217, durationMs: (3158 * 60 + 54) * 60_000 });
     Object.assign(body.total.tokens, { total: 10_415_913_849 });
+    body.byBilling = ([["subscription", 2_783_750_000_000], ["unknown", 68_460_000_000]] as const).map(([key, nanoUsd]) => ({ key, metric: { ...body.total, nanoUsd } }));
     await route.fulfill({ json: body }).catch(() => {});
   });
   await openFinops(page, app);
   const custo = (await page.getByTestId("finops-grafico-usd").boundingBox())!;
   expect(custo.y + custo.height, "fim do painel de custo").toBeLessThanOrEqual(790);
-  const cartoes = await page.evaluate(() => [...document.querySelectorAll('[data-testid="finops-kpis"] > .kpi')].map((c) => {
+  const cartoes = await page.evaluate(() => [...document.querySelectorAll('[data-testid="finops-kpis"] > .kpi, [data-testid="finops-mais-numeros"] .kpi')].map((c) => {
     const n = c.querySelector(".big")!, r = document.createRange();
     r.selectNodeContents(n);
     return { id: c.getAttribute("data-testid"), altura: Math.round(c.getBoundingClientRect().height), linhas: new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top / 6))).size, sobra: c.scrollWidth - c.clientWidth };
   }));
-  expect(cartoes).toHaveLength(5);
+  expect(cartoes.length).toBeGreaterThanOrEqual(6);
   for (const c of cartoes) {
     expect(c.altura, `${c.id} altura`).toBeLessThanOrEqual(120);
     expect(c.linhas, `${c.id} número numa linha`).toBe(1);
@@ -164,7 +165,7 @@ test("D-8: a 1248×790 o painel de custo aparece inteiro sem rolar; os números 
   await context.close();
 });
 
-test("D-9: Por agente e Por projeto abrem com 10 linhas, e o recolhido traz todo o resto", async ({ page, start }) => {
+test("D-9: Por agente abre com 10 linhas, e o recolhido traz todo o resto", async ({ page, start }) => {
   const app = await start();
   await page.route(/\/api\/finops\?/, async (route) => {
     const u = new URL(route.request().url());
@@ -173,22 +174,19 @@ test("D-9: Por agente e Por projeto abrem com 10 linhas, e o recolhido traz todo
     const body = await (await route.fetch()).json();
     body.byAgent = Array.from({ length: 30 }, (_, i) => linha(i, DIAS[0]!.metric));
     body.byAgentTotal = 45;
-    body.byProject = Array.from({ length: 24 }, (_, i) => linha(i, DIAS[0]!.metric));
     await route.fulfill({ json: body }).catch(() => {});
   });
   await openFinops(page, app);
-  for (const [id, total] of [["agent", 45], ["project", 24]] as const) {
-    const sec = page.getByTestId(`finops-tabela-${id}`);
-    await expect(sec.locator("table").first().locator("tbody tr"), id).toHaveCount(10);
-    await expect(sec.locator("details summary"), id).toHaveText(`Mais ${total - 10} itens`);
-    await sec.locator("details summary").click();
-    await expect(sec.locator("tbody tr"), id).toHaveCount(total);
-    const nomes = (await sec.locator("tbody th").allInnerTexts()).map((t) => t.trim());
-    expect(new Set(nomes).size, `${id}: nenhuma linha repetida ou perdida`).toBe(total);
-  }
+  const sec = page.getByTestId("finops-tabela-agent");
+  await expect(sec.locator("table").first().locator("tbody tr")).toHaveCount(10);
+  await expect(sec.locator("details summary")).toHaveText("Mais 35 itens");
+  await sec.locator("details summary").click();
+  await expect(sec.locator("tbody tr")).toHaveCount(45);
+  const nomes = (await sec.locator("tbody th").allInnerTexts()).map((t) => t.trim());
+  expect(new Set(nomes).size, "nenhuma linha repetida ou perdida").toBe(45);
 });
 
-test("D-10: a ordem da página: filtros, período, cartões, dia a dia, tabelas e, por último, a qualidade do dado", async ({ page, start }) => {
+test("D-10: a ordem da página: filtros, período, cartões, dia a dia, tabelas, mais números e, por último, a qualidade do dado", async ({ page, start }) => {
   const app = await start();
   await page.route(/\/api\/finops\?/, async (route) => {
     const body = await (await route.fetch()).json();
@@ -196,7 +194,7 @@ test("D-10: a ordem da página: filtros, período, cartões, dia a dia, tabelas 
     await route.fulfill({ json: body }).catch(() => {});
   });
   await openFinops(page, app);
-  const ids = ["finops-filtros", "period-label", "finops-kpis", "finops-dias", "finops-tabela-billing", "finops-tabela-model", "finops-tabela-agent", "finops-tabela-project", "finops-avisos"];
+  const ids = ["finops-filtros", "period-label", "finops-kpis", "finops-dias", "finops-tabela-model", "finops-tabela-project", "finops-tabela-agent", "finops-mais-numeros", "finops-avisos"];
   const y = await Promise.all(ids.map(async (id) => (await page.getByTestId(id).boundingBox())!.y));
   expect(y).toEqual([...y].sort((a, b) => a - b));
   const [a, b] = [(await page.getByTestId("period-label").boundingBox())!, (await page.getByTestId("loaded-at").boundingBox())!];

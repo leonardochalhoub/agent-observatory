@@ -1,0 +1,199 @@
+"use client";
+import "./caminho.css";
+import { createContext, useContext, useEffect, useId, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useBusca, useLiveCalmo } from "./data";
+import type { Caminho as CaminhoDoServidor, Passo as PassoDoServidor } from "@/server/recorte";
+
+/** A resposta de `/api/caminho`. Alvo que o banco não conhece vem com `passos` vazio e `abas` nulo. */
+type Resposta = { passos: PassoDoServidor[]; abas: CaminhoDoServidor["abas"] | null };
+/** O span aberto num trace; só vale quando o alvo é o trace dele. */
+type SpanDoTrace = { trace: string; nome: string };
+type Valor = {
+  alvo: string | null;
+  lista: string | null;
+  caminho: Resposta | null;
+  falhou: boolean;
+  span: SpanDoTrace | null;
+  /** O `set` do estado do span: identidade estável, para o efeito de quem chama não entrar em laço. */
+  mostraSpan: Dispatch<SetStateAction<SpanDoTrace | null>>;
+};
+
+const Contexto = createContext<Valor>({ alvo: null, lista: null, caminho: null, falhou: false, span: null, mostraSpan: () => {} });
+/** O alvo, o nome da lista (se a página é uma), a resposta de `/api/caminho` (buscada uma vez para a faixa e as abas) e o span aberto. */
+export const useCaminho = (): Valor => useContext(Contexto);
+
+// ---------- o alvo a partir do endereço ----------
+
+/** Parâmetros da URL: `URLSearchParams` e `useSearchParams()` servem. */
+type Parametros = { get(nome: string): string | null };
+
+const NUMERO = /^\d{1,15}$/;
+const FABRICA = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** `nome=valor` quando o valor está no formato; fora dele conta como ausente. */
+const pelo = (formato: RegExp, nome: string, valor: string | null): string | null => (valor !== null && valor.length <= 64 && formato.test(valor) ? `${nome}=${valor}` : null);
+const fabricaDe = (params: Parametros) => pelo(FABRICA, "factory", params.get("factory"));
+
+/**
+ * O alvo que `/api/caminho` recebe (`"tarefa=10"`, ou null) e o nome da aba quando a página é uma lista.
+ * Com mais de um parâmetro, vale o mais específico que a lista aceita: run > tarefa > factory.
+ */
+export function alvoDoEndereco(rota: string, params: Parametros): { alvo: string | null; lista: string | null } {
+  const [, secao = "", id, resto] = rota.split("/");
+  if (resto !== undefined) return { alvo: null, lista: null };
+  if (id !== undefined) {
+    const alvo = secao === "factories" ? pelo(FABRICA, "factory", id) : secao === "tarefas" ? pelo(NUMERO, "tarefa", id) : secao === "traces" ? pelo(NUMERO, "trace", id) : null;
+    return { alvo, lista: null };
+  }
+  switch (secao) {
+    case "":
+      return { alvo: pelo(NUMERO, "run", params.get("run")), lista: null };
+    case "tarefas":
+      return { alvo: fabricaDe(params), lista: "Tarefas" };
+    case "execucoes":
+      return { alvo: pelo(NUMERO, "tarefa", params.get("tarefa")) ?? fabricaDe(params), lista: "Execuções" };
+    case "traces":
+      return { alvo: pelo(NUMERO, "run", params.get("run")) ?? pelo(NUMERO, "tarefa", params.get("tarefa")) ?? fabricaDe(params), lista: "Traces" };
+    default:
+      return { alvo: null, lista: null };
+  }
+}
+
+// ---------- ao vivo: só quando há caminho ----------
+
+/** Existe só com alvo: o ritmo ao vivo (no máximo um aviso a cada 30 s) pede a resposta de novo. */
+function Ritmo({ aoMudar }: { aoMudar: (n: number) => void }) {
+  const n = useLiveCalmo(30_000);
+  useEffect(() => {
+    aoMudar(n);
+  }, [n, aoMudar]);
+  return null;
+}
+
+export function CaminhoProvider({ children }: { children: ReactNode }) {
+  const rota = usePathname();
+  const params = useSearchParams();
+  const { alvo, lista } = alvoDoEndereco(rota, params);
+  const [versao, setVersao] = useState(0);
+  const [span, setSpan] = useState<SpanDoTrace | null>(null);
+  const { data, falhou } = useBusca<Resposta>(alvo === null ? null : `/api/caminho?${alvo}`, versao);
+  // o span só vale no trace dele: em outra página, ele não entra no caminho
+  const spanDeAgora = span !== null && alvo === `trace=${span.trace}` ? span : null;
+  const valor = useMemo<Valor>(
+    () => ({ alvo, lista, caminho: data, falhou, span: spanDeAgora, mostraSpan: setSpan }),
+    [alvo, lista, data, falhou, spanDeAgora],
+  );
+  return (
+    <Contexto.Provider value={valor}>
+      {alvo !== null && <Ritmo aoMudar={setVersao} />}
+      {children}
+    </Contexto.Provider>
+  );
+}
+
+// ---------- a faixa ----------
+
+const PALAVRA: Record<PassoDoServidor["tipo"], string | null> = { factory: null, tarefa: "Tarefa", execucao: "Execução", trace: "Trace" };
+
+/** Um passo na faixa: a palavra do tipo (se houver), o nome, o link (ou nenhum) e se é onde a pessoa está. */
+type Item = { palavra: string | null; nome: string; href: string | null; atual: boolean };
+
+/**
+ * Os passos do servidor, e na lista o próprio nome da aba como o último (o atual). No trace com span, o último é o span (o atual)
+ * e o passo do trace vira link. Sem link, sem palavra.
+ */
+function itensDe(passos: PassoDoServidor[], lista: string | null, span: SpanDoTrace | null): Item[] {
+  const itens: Item[] = passos.map((p, i) => ({
+    palavra: p.href === null ? null : PALAVRA[p.tipo],
+    nome: p.nome,
+    href: p.href,
+    atual: lista === null && span === null && i === passos.length - 1,
+  }));
+  if (lista !== null) itens.push({ palavra: null, nome: lista, href: null, atual: true });
+  if (span !== null) itens.push({ palavra: "Span", nome: span.nome, href: null, atual: true });
+  return itens;
+}
+
+function Nome({ item }: { item: Item }) {
+  if (item.atual) return <span aria-current="page" title={item.nome}>{item.nome}</span>;
+  if (item.href === null) return <span className="caminho-sem">{item.nome}</span>;
+  return <a href={item.href} title={item.nome}>{item.nome}</a>;
+}
+
+/** O passo de cima, na linha do celular: a palavra vai junto no link. */
+function PassoDeCima({ item }: { item: Item }) {
+  if (item.href === null) return <span className="caminho-sem">{item.nome}</span>;
+  return <a href={item.href} title={item.nome}>{item.palavra !== null ? `${item.palavra} ${item.nome}` : item.nome}</a>;
+}
+
+/** A faixa: cada passo, e o último é onde a pessoa está. Até 600 px é uma linha com o passo de cima e o botão "Caminho", que abre a lista. */
+export function Caminho() {
+  const { alvo, lista, caminho, falhou, span } = useCaminho();
+  const id = useId();
+  const [aberto, setAberto] = useState(false);
+  if (alvo === null || falhou) return null;
+  // enquanto a resposta chega, a faixa ocupa o mesmo espaço (sem salto)
+  if (caminho === null) return <div className="caminho" aria-hidden="true" />;
+  // alvo que o banco não conhece: sem faixa
+  if (caminho.passos.length === 0) return null;
+  const itens = itensDe(caminho.passos, lista, span);
+  const acima = itens.length > 1 ? itens[itens.length - 2] : undefined;
+  return (
+    <nav aria-label="Caminho" className="caminho" data-testid="caminho" data-aberto={aberto ? "true" : undefined}>
+      <div className="caminho-celular">
+        {acima && <span className="caminho-seta" aria-hidden="true">{"‹ "}</span>}
+        {acima && <PassoDeCima item={acima} />}
+        <button type="button" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto((a) => !a)}>
+          Caminho
+        </button>
+      </div>
+      <ol id={id} className="caminho-passos">
+        {itens.map((item, i) => (
+          <li key={i}>
+            {item.palavra !== null && (
+              <>
+                <span className="caminho-tipo">{item.palavra}</span>{" "}
+              </>
+            )}
+            <Nome item={item} />
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+// ---------- o recorte da lista: a pílula e o × ----------
+
+/** Cada recorte: o nome do tipo (no × e no aviso), o texto antes da resposta do caminho (só o número) e depois (o nome dele). */
+const RECORTE: Record<string, { quem: string; antes: (valor: string) => string; depois: (nome: string) => string }> = {
+  tarefa: { quem: "tarefa", antes: (n) => `Tarefa ${n}`, depois: (nome) => `Tarefa «${nome}»` },
+  factory: { quem: "factory", antes: (id) => `Factory ${id}`, depois: (nome) => nome },
+  run: { quem: "execução", antes: (id) => `Execução ${id}`, depois: (nome) => `Execução ${nome}` },
+};
+
+/**
+ * A pílula do recorte, na barra de filtros de uma lista (Tarefas, Execuções, Traces). Antes da resposta do caminho diz o número; depois, o nome.
+ * O × volta um nível: o passo de cima que tem link. Sem ele (ou se o caminho falhou), leva à lista inteira.
+ * Enquanto o caminho não responde, o × é só texto: ainda não se sabe para onde voltar. Sem recorte, ou fora de uma lista, não aparece.
+ */
+export function RecorteDaLista() {
+  const { alvo, lista, caminho, falhou } = useCaminho();
+  const rota = usePathname();
+  const [tipo = "", valor = ""] = alvo?.split("=") ?? [];
+  const f = RECORTE[tipo];
+  if (alvo === null || lista === null || !f) return null;
+  const passos = caminho?.passos ?? [];
+  const texto = `Recorte: ${passos.length > 0 ? f.depois(passos.at(-1)!.nome) : f.antes(valor)}`;
+  const acima = passos.slice(0, -1).filter((p) => p.href !== null).at(-1);
+  const subiu = acima?.href ? alvoDoEndereco(acima.href, new URLSearchParams()).alvo : null;
+  const href = subiu ? `${rota}?${subiu}` : rota;
+  const pronto = caminho !== null || falhou;
+  return (
+    <span className="filtro-tarefa-pilula" data-testid="recorte">
+      <span className="recorte-nome" title={texto}>{texto}</span>
+      {pronto ? <a href={href} aria-label={`Tirar o recorte de ${f.quem}`}>×</a> : <span aria-hidden="true">×</span>}
+    </span>
+  );
+}

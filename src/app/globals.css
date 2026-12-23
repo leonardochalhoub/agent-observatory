@@ -43,11 +43,14 @@ header.top nav { display: flex; gap: 4px; }
 header.top nav a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; color: var(--color-body); text-decoration: none; border-bottom: 2px solid transparent; border-radius: var(--radius-sm); }
 header.top nav a[aria-current="page"] { border-bottom-color: var(--color-strong); }
 header.top button { margin-left: auto; height: 32px; }
+/* o nome do site leva ao Dashboard: mesma letra e cor do texto, 32 px de altura */
+header.top .marca { display: inline-flex; align-items: center; height: 32px; color: inherit; text-decoration: none; }
 @media (max-width: 600px) {
   header.top { flex-wrap: wrap; height: auto; padding: 4px 16px; gap: 0 16px; overflow-x: visible; }
-  /* cinco abas numa linha a 360 px: sem vão entre elas e padding menor (Traces entrou) */
-  header.top nav { order: 3; flex: 1 0 100%; gap: 0; }
-  header.top nav a { height: 44px; padding: 0 4px; }
+  /* as sete abas em grade de quatro colunas: quatro numa linha e três na outra; alvos de 44 px */
+  header.top nav { order: 3; flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  header.top nav a { height: 44px; padding: 0 4px; justify-content: center; font-size: 13px; }
+  header.top .marca { height: 44px; font-size: 13px; }
   header.top button { height: 44px; min-width: 44px; }
 }
 button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: none; text-underline-offset: 3px; overflow-wrap: normal; }
@@ -63,7 +66,7 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 .view { min-width: 0; }
 .totals { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; min-height: 40px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
-/* Execução: cartão do cabeçalho (título, projeto, tempo, contagem, total), voltar ghost e abas em grupo de botões com a atual marcada; texto longo quebra e nada passa da borda */
+/* Execução: cartão do cabeçalho (título, projeto, tempo, contagem, total) e abas em grupo de botões com a atual marcada; texto longo quebra e nada passa da borda */
 .run-cabecalho { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .run-cabecalho > * { min-width: 0; }
 .cab-titulo { margin: 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
@@ -75,10 +78,9 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 .run-cabecalho .tabs { margin: 0; }
 .run-cabecalho .tabs [role="tab"] { min-height: 24px; }
 .run-cabecalho .tabs [role="tab"][aria-selected="true"] { font-weight: 600; }
-/* a partir de 900 px o cabeçalho tem duas linhas: voltar, título, estado "ao vivo" e abas; depois a linha de dados */
+/* a partir de 900 px o cabeçalho tem duas linhas: título, estado "ao vivo" e abas; depois a linha de dados. A volta é o caminho no topo */
 @media (min-width: 900px) {
-  .run-cabecalho.card { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "voltar titulo aviso abas" "linha linha linha linha"; align-items: center; gap: 4px 12px; padding: 8px 16px; }
-  .run-cabecalho > .ghost { grid-area: voltar; }
+  .run-cabecalho.card { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "titulo aviso abas" "linha linha linha"; align-items: center; gap: 4px 12px; padding: 8px 16px; }
   .run-cabecalho > .cab-titulo { grid-area: titulo; }
   .run-cabecalho > .tabs { grid-area: abas; }
   .run-cabecalho > .cab-linha { grid-area: linha; }
@@ -203,7 +205,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 /* FinOps: filtros num cartão; períodos em grupo; De, Até e Projeto numa linha (1440) ou De e Até acima e Projeto embaixo (390) */
 .card { background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
 .card + .card { margin-top: 16px; }
-section[data-testid^="finops-"] h2 { font-size: 14px; font-weight: 500; color: var(--color-muted); }
+section[data-testid^="finops-"] h2 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--color-muted); }
 section[data-testid^="finops-"] table { color: var(--color-body); }
 /* FinOps tabelas: números e o cabeçalho das colunas numéricas à direita, em tabular-nums; a primeira coluna e a linha sem execução (colspan > 1) seguem à esquerda; o botão do número encosta na borda direita */
 section[data-testid^="finops-"] table :is(th, td):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
@@ -249,7 +251,11 @@ section[data-testid^="finops-"] table button.num { text-align: right; }
 .run-nome:focus-visible { outline: none; }
 .run-item:has(.run-nome:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .run-data { grid-column: 2; grid-row: 1; text-align: right; white-space: nowrap; }
-.run-projeto { grid-column: 1; grid-row: 2; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* projeto e atalhos na linha 2, numa faixa só: o projeto encolhe com reticências; o atalho fica por cima do ::after do nome */
+.run-de { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 0 12px; min-width: 0; line-height: 18px; }
+.run-projeto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-atalho { display: none; position: relative; z-index: 1; flex: 0 0 auto; margin: -3px 0; padding: 3px 0; line-height: 18px; white-space: nowrap; color: var(--color-body); text-decoration: underline; text-decoration-color: var(--color-border); text-underline-offset: 3px; }
+.run-tarefa { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .run-custo { grid-column: 2; grid-row: 2; position: relative; z-index: 1; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .run-selos { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: nowrap; gap: 4px; overflow: hidden; }
 .run-selos .badge { margin-left: 0; min-width: 48px; text-align: center; white-space: nowrap; line-height: 18px; }
@@ -259,7 +265,7 @@ section[data-testid^="finops-"] table button.num { text-align: right; }
   .run-item { grid-template-columns: minmax(0, 1fr) auto auto; padding: 6px 12px; }
   .run-nome { grid-column: 1 / 3; }
   .run-data { grid-column: 3; grid-row: 1; }
-  .run-projeto { grid-column: 1; grid-row: 2; }
+  .run-atalho { display: block; }
   .run-selos { grid-column: 2; grid-row: 2; }
   .run-custo { grid-column: 3; grid-row: 2; }
   .selo-palavra { font-size: inherit; }
@@ -372,8 +378,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .tabela-rolagem :is(th, td):is([data-coluna="duracao"], [data-coluna="entrada"], [data-coluna="saida"], [data-coluna="total"], [data-coluna="cacheEscrita"], [data-coluna="cacheLeitura"], [data-coluna="custo"], [data-coluna="contexto"]) { text-align: right; font-variant-numeric: tabular-nums; }
 .tabela-rolagem tbody tr:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
 .selo-warn { color: var(--color-warn); }
-/* a 1440 (área útil de ~1232 px) cabem os cinco cartões do FinOps numa fileira só */
-@media (min-width: 1200px) { [data-testid="finops-kpis"] { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .kpis > .card { margin-top: 0; }
 .kpi p.big { margin: 20px 0 0; }
 .kpi p.muted { margin: 8px 0 0; }
@@ -486,7 +490,6 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .traces-cartoes { display: none; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .trace-cartao { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; margin-top: 8px; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-body); text-decoration: none; overflow-wrap: anywhere; }
 .trace-cartao-numeros { display: flex; flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }
-.trace-voltar { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 600px) {
   .traces-tabela { display: none; }
   .traces-cartoes { display: block; }
@@ -523,7 +526,10 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .trace-estatisticas { min-width: 0; margin: 0 0 4px; }
 /* título em 22 px de linha (era 28): cada linha a menos vale 2 px na primeira tela do trace (TPT-1); com 2 linhas, 4 px */
 .trace-cab h1 { margin: 0; font-size: 22px; line-height: 22px; overflow-wrap: anywhere; }
-.trace-voltar { position: relative; align-items: center; min-height: 24px; }
+/* topo do trace: o título e os botões "Filhos (N)" e "Mais detalhes" na mesma linha, itens no topo; até 600 px o título ocupa a linha e os botões descem. O painel dos filhos se posiciona por este bloco */
+.trace-topo { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; min-height: 24px; }
+.trace-topo h1 { flex: 1 1 0; min-width: 0; }
+@media (max-width: 600px) { .trace-topo h1 { flex-basis: 100%; } }
 .trace-botoes { display: flex; gap: 8px; margin-left: auto; }
 .trace-botoes .ghost { border-color: var(--color-border); }
 .trace-filhos { position: absolute; top: 100%; right: 0; z-index: 10; min-width: 240px; max-width: 100%; padding: 8px 12px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow-wrap: anywhere; }
@@ -631,12 +637,12 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .finops .filtros { margin: 8px 0; padding: 12px; }
 .periodo-linha { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 0 0 8px; }
 .periodo-linha p { margin: 0; }
-.finops .kpis { gap: 8px; margin: 8px 0; }
+.finops .kpis { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px; margin: 8px 0; }
 .finops .kpi { padding: 12px; }
 .finops .kpi h3 { margin: 0 0 4px; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--color-muted); }
 .finops .kpi p.big { margin: 0; font-size: 24px; line-height: 32px; white-space: nowrap; overflow-wrap: normal; }
 .finops .kpi p.big button.num { white-space: inherit; overflow-wrap: normal; max-width: none; }
-.finops .kpi p.big[data-testid="finops-total"] { white-space: normal; }
+.finops [data-testid="finops-kpis"] .kpi p.big { white-space: normal; }
 .finops .kpi p.muted { margin: 4px 0 0; font-size: 12px; line-height: 16px; }
 .finops .tokens-detalhe { margin: 4px 0 8px; }
 .finops .dias { margin-top: 8px; padding: 12px; }
@@ -661,6 +667,16 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .dias .nota-curso { margin: 8px 0 0; font-size: 12px; }
 .dias-tabela { margin-top: 8px; }
 .dias-tabela > summary { cursor: pointer; }
+.dias .recharts-cartesian-grid line { stroke: color-mix(in srgb, var(--color-muted) 20%, transparent); }
+/* blocos recolhidos do topo: o título é o alvo de 44 px, com seta (▸ fechado, ▾ aberto); o número dentro segue o cartão do topo sem caixa própria */
+.finops details.recolhido { margin: 4px 0; }
+.finops .recolhido > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.finops .recolhido > summary::-webkit-details-marker { display: none; }
+.finops .recolhido > summary::before { content: "▸"; color: var(--color-muted); }
+.finops .recolhido[open] > summary::before { content: "▾"; }
+.finops .recolhido > summary h2 { margin: 0; font-size: 14px; font-weight: 500; color: var(--color-muted); }
+.finops .recolhido .kpis { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
+.finops .recolhido .kpi { padding: 0; }
 .rola-dias { max-height: 320px; overflow: auto; }
 .rola-dias thead th { position: sticky; top: 0; z-index: 1; background: var(--color-subtle); box-shadow: inset 0 -1px 0 var(--color-border); font-size: 12px; font-weight: 500; color: var(--color-muted); white-space: nowrap; }
 @media (max-width: 900px) {

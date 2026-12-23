@@ -218,10 +218,15 @@ export async function openCard(page: Page, target: Locator) {
   return card;
 }
 
+/** Abre /finops e os dois blocos que nascem recolhidos ("Mais números" e "Qualidade do dado"): quase todo teste lê o que há neles. */
 export async function openFinops(page: Page, app: App) {
   await page.goto(app.url("/finops"));
   await expect(page.getByTestId("finops-total")).toBeVisible();
   await expect(page.getByTestId("period-label")).toBeVisible();
+  for (const id of ["finops-mais-numeros", "finops-avisos"]) {
+    const fechado = page.locator(`details[data-testid="${id}"]:not([open])`);
+    if (await fechado.count()) await fechado.locator("> summary").click();
+  }
 }
 
 export async function setProject(page: Page, project: string) {

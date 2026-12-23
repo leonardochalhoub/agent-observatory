@@ -1,9 +1,9 @@
 import { detailTexts, expect, expectUsd, node, noDigitFields, openCard, openFinops, openRun, panelOf, S, setProject, setRange, test, screenText } from "./app";
 
 const MODES: [RegExp, string, string][] = [
-  [/assinatura/i, "subscription", "bill-login"],
-  [/desconhecid/i, "unknown", "bill-unrecorded"],
-  [/^\s*API\b/i, "api", "bill-api"],
+  [/^Pela assinatura$/, "subscription", "bill-login"],
+  [/^Cobrança não identificada$/, "unknown", "bill-unrecorded"],
+  [/^Pago por uso$/, "api", "bill-api"],
 ];
 
 test("E-BILL equivalente total é a soma dos três modos, com quebra por modo e nada de total em dinheiro", async ({ page, start }) => {
@@ -13,9 +13,9 @@ test("E-BILL equivalente total é a soma dos três modos, com quebra por modo e 
   const total = MODES.reduce((a, [, , id]) => a + S[id].nanoUsd, 0);
   await expectUsd(page.getByTestId("finops-total"), total);
   for (const [label, , id] of MODES) {
-    const row = page.locator("tr").filter({ has: page.locator("th, td").first().filter({ hasText: label }) });
-    await expect(row, String(label)).toHaveCount(1);
-    await expectUsd(row, S[id].nanoUsd);
+    const cartao = page.getByTestId("finops-kpis").locator(".kpi").filter({ has: page.getByRole("heading", { name: label }) });
+    await expect(cartao, String(label)).toHaveCount(1);
+    await expectUsd(cartao, S[id].nanoUsd);
   }
   // valores exatos por trás da tela (a tela arredonda)
   const api = await app.json("/api/finops?period=intervalo&from=2026-12-09&to=2026-12-09");
@@ -45,9 +45,9 @@ test("E-LABEL todas as telas, cartão e FinOps usam os rótulos de estimativa e 
     expect(text, where).toContain("não é cobrança");
   };
 
-  await page.goto(app.url("/"));
+  await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-item").first()).toBeVisible();
-  await scan("/");
+  await scan("/execucoes");
   await openRun(page, app, "sup-main");
   estimate(await scan("arquitetura"), "arquitetura");
   const card = await openCard(page, node(page, "sup-main"));
@@ -76,5 +76,7 @@ test("E-LABEL todas as telas, cartão e FinOps usam os rótulos de estimativa e 
   await expect(page.locator("main")).toBeVisible();
   await scan("ingestao");
 
-  for (const [where, text] of seen) expect(text, where).not.toMatch(/(?<!\p{L})(custos?|gastos?|mensalidades?)(?!\p{L})/iu);
+  // dizer que falta o custo não é mostrar gasto: só nestas frases a palavra entra (dono, 22/12)
+  const FALTA_O_CUSTO = /custo não calculado|falta o custo de [\d.]+ chamadas?|(com|sem) custo calculado/gi;
+  for (const [where, text] of seen) expect(text.replace(FALTA_O_CUSTO, ""), where).not.toMatch(/(?<!\p{L})(custos?|gastos?|mensalidades?)(?!\p{L})/iu);
 });
