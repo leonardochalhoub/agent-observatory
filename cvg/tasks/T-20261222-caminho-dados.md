@@ -44,9 +44,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/caminho-dados.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Rosa
+signed_off_at: 2026-12-23T05:00:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:66539e769f6a560236129a7b7ed7e2b2afc881f73eee4e62dcc4fd791cff935d
 ---
 Papel: worker Caio | especialista-dados-ts; leia a definição dela e atue como tal.
 
