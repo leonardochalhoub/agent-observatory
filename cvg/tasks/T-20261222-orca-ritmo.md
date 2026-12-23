@@ -41,9 +41,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/orca-ritmo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olga
+signed_off_at: 2026-12-23T05:18:00Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:202fc4f88ae84af3186cff88a9a8219c51005a792be465b8f80fda5442189985
 ---
 Papel: worker Tito | especialista-dados-ts; leia a definição dela e atue como tal.
 
