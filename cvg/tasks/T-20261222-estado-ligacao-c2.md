@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-23T01:16:54Z
 evidence_refs: []
 
 tests:
@@ -43,6 +43,10 @@ signed_off: true
 signed_off_by: leochalhoub
 signed_off_at: 2026-12-23T00:23:26Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:d5afe838cb04f634eb2ff7429d8f7f473a9bee7d462e36fb037fa5ae355b961e
+accepted_tier: 1
+accepted_attempt_id: 852cd89d-7c43-44c2-99d7-9f6c9b064254
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d5afe838cb04f634eb2ff7429d8f7f473a9bee7d462e36fb037fa5ae355b961e
+acceptance_record_digest: sha256:63456224ee006efcc4b4f701051bfd05bda388cc8fdf4b2beae1c166ca9ec96e
 ---
 Papel: worker Fio | especialista-dados-ts; leia a definição dela e atue como tal.
 
