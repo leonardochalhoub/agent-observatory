@@ -846,6 +846,16 @@ function clippedRuns(db: Db, runs: Map<number, any>, range: { from: Date; to: Da
   return clipped;
 }
 
+/** As somas de um trecho com as contas do FinOps (calls, metric e clippedRuns), sem as quebras. `to` é exclusivo. */
+export function resumoDoPeriodo(db: Db, range: { from: Date; to: Date }): { metric: Metric; modelosSemPreco: string[] } {
+  const list = calls(db, "ts >= ? AND ts < ?", range.from.toISOString(), range.to.toISOString());
+  const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
+  let durationMs: number | null = null;
+  for (const [a, b] of clippedRuns(db, runs, range, "1", []).values()) durationMs = (durationMs ?? 0) + b - a;
+  const semPreco = new Set(list.filter((c) => c.nanoUsd === null && !c.noTokens).map((c) => c.model ?? "sem modelo"));
+  return { metric: { ...metric(list), durationMs }, modelosSemPreco: [...semPreco].sort() };
+}
+
 export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date }) {
   const custom = q.from && q.to ? { from: q.from, to: q.to } : undefined;
   const range = periodRange(q.period, q.now, custom);
@@ -910,6 +920,19 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
     },
     dataSince: (first.since as string | null) ?? null,
   };
+}
+
+/** Repositório de cada execução (id → nome): o mesmo `repoDaExecucao` da lista de Execuções e do FinOps. */
+export function repositorios(db: Db): Map<number, string> {
+  const pedidos = primeiroPedido(db);
+  const fabrica = dadosDaFabrica(db);
+  return new Map(rows(db, "SELECT id, project, cwd, name, title FROM run").map((r): [number, string] => [r.id as number, repoDaExecucao(r, pedidos.get(r.id) ?? null, fabrica)]));
+}
+
+/** Métricas das chamadas de [from, to) por grupo; `grupoDe` diz o grupo de cada execução. As mesmas `calls` e `metric` do FinOps, lidas uma vez. */
+export function metricasPorGrupo(db: Db, { from, to }: { from: Date; to: Date }, grupoDe: (runId: number) => string): Map<string, Metric> {
+  const list = calls(db, "ts >= ? AND ts < ?", from.toISOString(), to.toISOString());
+  return new Map([...group(list, (c) => grupoDe(c.runId))].map(([k, g]): [string, Metric] => [k, metric(g)]));
 }
 
 /** Linhas à vista na primeira carga do FinOps; o resto vem sob demanda (`more`). */

@@ -59,7 +59,7 @@ export function env(configPath: string, port: number, dbPath: string, extra: Rec
   writeFileSync(path, JSON.stringify(cfg));
   return {
     ...process.env, NODE_ENV: "production", TZ: "UTC", NEXT_TELEMETRY_DISABLED: "1", PORT: String(port),
-    OBS_CONFIG: path, OBS_DB: dbPath, OBS_NOW: expected.periods.now, ...extra,
+    OBS_CONFIG: path, OBS_DB: dbPath, OBS_FACTORIES: join(tmp(), "factories.yaml"), OBS_NOW: expected.periods.now, ...extra,
   };
 }
 
