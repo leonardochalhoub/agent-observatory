@@ -476,7 +476,9 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 /* só as células de número e de hora ficam numa linha; o cabeçalho quebra ("Custo · tokens" em 2 linhas até 1100 px) */
 .traces-tabela td.num, .traces-tabela td.trace-hora { white-space: nowrap; }
 .traces-tabela th.num, .traces-tabela td.num { text-align: right; }
-.traces-tabela th .ghost { padding: 0 4px; font-weight: 500; color: var(--color-muted); }
+/* todo título tem o mesmo corpo (12 px, peso 500, cor apagada, centro na mesma altura); o botão herda isso, e só a ordem atual passa para o forte abaixo */
+.traces-tabela th { font-size: 12px; font-weight: 500; line-height: 16px; color: var(--color-muted); vertical-align: middle; }
+.traces-tabela th .ghost { padding: 0; font: inherit; color: inherit; }
 .traces-tabela th[aria-sort] .ghost { color: var(--color-body); font-weight: 600; }
 /* a seta vem depois de um espaço sem quebra, para não cair sozinha na linha de baixo */
 .traces-tabela th[aria-sort="descending"] .ghost::after { content: "\00a0↓"; }
@@ -495,15 +497,18 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .traces-tabela thead th:nth-child(5) { width: 96px; }
 .traces-tabela thead th:nth-child(6) { width: 112px; }
 .traces-tabela thead th:nth-child(7) { width: 120px; }
-.traces-tabela thead th:nth-child(8), .traces-tabela thead th:nth-child(9) { width: 112px; }
+.traces-tabela thead th:nth-child(8) { width: 112px; }
+.traces-tabela thead th:nth-child(9) { width: 116px; }
+/* Atividade: "4.459 ferramentas" cabe numa linha com 8 px só à esquerda */
+.traces-tabela :is(th, td):nth-child(9) { padding-right: 0; }
 @media (min-width: 1300px) { .traces-tabela thead th:nth-child(2) { width: 200px; } }
 /* o que desce para a linha de baixo (duração e tokens) só aparece até 1100 px; antes da media, que vence por vir depois */
 .trace-embaixo, .trace-embaixo-titulo { display: none; }
-/* até 1100 px somem Duração e Tokens (vão para baixo do início e do custo); a Tarefa e o Modelo ficam com 136 px e Estado e Atividade com 108 */
+/* até 1100 px somem Duração e Tokens (vão para baixo do início e do custo); a Tarefa e o Modelo ficam com 136 px, Estado com 108 e Atividade segue com 116 */
 @media (max-width: 1100px) {
   .traces-tabela :is(th, td):nth-child(5), .traces-tabela :is(th, td):nth-child(6) { display: none; }
   .traces-tabela thead th:nth-child(2), .traces-tabela thead th:nth-child(3) { width: 136px; }
-  .traces-tabela thead th:nth-child(8), .traces-tabela thead th:nth-child(9) { width: 108px; }
+  .traces-tabela thead th:nth-child(8) { width: 108px; }
   .trace-embaixo { display: block; }
   .trace-embaixo-titulo { display: inline; }
 }
@@ -533,7 +538,9 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .traces-busca-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-left: auto; min-width: 0; }
 /* o campo é o rótulo e a lista juntos; o botão de sentido fica ao lado e é 44 px, com margem negativa para a fileira não crescer */
 .traces-campo { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.traces-sentido { flex: none; width: 44px; height: 44px; padding: 0; font-size: 16px; }
+/* só a seta: sem borda nem fundo; a caixa aparece ao passar o mouse, e o foco do teclado segue com o contorno global */
+.traces-sentido { flex: none; width: 44px; height: 44px; padding: 0; font-size: 16px; border-color: transparent; background: none; }
+.traces-sentido:hover { background: var(--color-subtle); }
 @media (min-width: 601px) { .traces-sentido { margin-block: -10px; } }
 /* o rótulo de uma caixa de marcar tem 44 px de altura; acima de 600 px a margem negativa não deixa a fileira crescer */
 label:has(> input[type="checkbox"]) { min-height: 44px; }
