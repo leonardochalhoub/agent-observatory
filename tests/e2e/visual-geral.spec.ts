@@ -6,7 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Browser, Page } from "@playwright/test";
 import { expect, REPO, test } from "./app";
 
-const TELAS = (id: number) => [["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["execução", `/?run=${id}`], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
+const TELAS = (id: number) => [["Dashboard", "/"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["execução", `/?run=${id}`], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
 const COMBOS = [[1440, "light"], [1440, "dark"], [390, "light"], [390, "dark"]] as const;
 
 async function cada(browser: Browser, app: any, fn: (page: Page, rotulo: string, tela: string, w: number) => Promise<void>) {
@@ -23,7 +23,7 @@ async function cada(browser: Browser, app: any, fn: (page: Page, rotulo: string,
 }
 
 // blocos de cada tela cobertos por contraste (V7), foco (V8) e toque (V9); cada folha da F2 soma os seus
-const COBERTURA: Record<string, string[]> = { Tarefas: ['[data-testid="tarefa-filtros"]', '[data-testid="tarefa-lista"]'], "execução": ['[data-testid="run-cabecalho"]'], "Execuções": ['[data-testid="run-filtros"]', '[data-testid="run-list"]'], FinOps: ['[data-testid="finops-filtros"]', '[data-testid="finops-kpis"]', '[data-testid^="finops-grafico-"]', '[data-testid^="finops-tabela-"]'], "Ingestão": ['[data-testid="ingest-kpis"]', '[data-testid="ingest-problemas"]'] };
+const COBERTURA: Record<string, string[]> = { Dashboard: ['[data-testid="indicadores"]'], Tarefas: ['[data-testid="tarefa-filtros"]', '[data-testid="tarefa-lista"]'], "execução": ['[data-testid="run-cabecalho"]'], "Execuções": ['[data-testid="run-filtros"]', '[data-testid="run-list"]'], FinOps: ['[data-testid="finops-filtros"]', '[data-testid="finops-kpis"]', '[data-testid^="finops-grafico-"]', '[data-testid^="finops-tabela-"]'], "Ingestão": ['[data-testid="ingest-kpis"]', '[data-testid="ingest-problemas"]'] };
 const CONTROLES = "button:not(.num), input, select, summary, a[href]";
 
 const luz = (c: string) => {
@@ -56,7 +56,7 @@ test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 
   await cada(browser, app, async (page, r) => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const barra = await page.evaluate(() => getComputedStyle(document.querySelector("header.top")!).backgroundColor);
-    for (const nome of ["Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Tema"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Tema"]) {
       await page.keyboard.press("Tab");
       const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!); return { nome: document.activeElement!.textContent, w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });
       expect(o.nome, `${r} ${nome}`).toBe(nome);

@@ -1,12 +1,14 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
-const ABAS = [["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
+const ABAS = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
 
-/** Abas da casca: cada uma cobre a própria rota e as filhas (`/traces/<id>`); Execuções cobre também a raiz `/` (com ou sem `?run=…`), que ainda mostra a lista; a da rota atual leva aria-current="page". */
+/** Abas da casca: cada uma cobre a própria rota e as filhas (`/traces/<id>`). Dashboard é só a raiz sem `?run=`; a raiz com `?run=…` é a execução, que marca Execuções. A da rota atual leva aria-current="page". */
 export function Abas() {
   const atual = usePathname();
-  const ativa = (href: string) => atual === href || (href === "/execucoes" && atual === "/") || atual.startsWith(`${href}/`);
+  const comRun = useSearchParams().has("run");
+  const ativa = (href: string) =>
+    href === "/" ? atual === "/" && !comRun : href === "/execucoes" ? atual === "/execucoes" || (atual === "/" && comRun) : atual === href || atual.startsWith(`${href}/`);
   return (
     <nav aria-label="Principal">
       {ABAS.map(([nome, href]) => (

@@ -17,17 +17,19 @@ function tarefa(numero: number, inicio: number, over: Record<string, unknown> = 
   };
 }
 async function abrir(page: Page, start: any, tarefas: unknown[], caminho = "/tarefas") {
+  await page.clock.setFixedTime(new Date(agora));
   await page.route("**/api/tarefas", (route) => route.fulfill({ json: { tarefas } }));
   const app = await start();
   await page.goto(app.url(caminho));
   return app;
 }
 const cartoes = (page: Page) => page.getByTestId("tarefa-cartao");
-const agora = Date.now();
+// 15h de terça-feira em São Paulo, no teste e na página: a hora de quem roda não muda o cartão
+const agora = Date.parse("2026-12-22T18:00:00.000Z");
 
-test("LT-1: a aba Tarefas vem antes de Execuções, tem rota própria, e Execuções abre em /execucoes", async ({ page, start }) => {
+test("LT-1: a aba Tarefas vem depois de Factories e antes de Execuções, tem rota própria, e Execuções abre em /execucoes", async ({ page, start }) => {
   await abrir(page, start, [tarefa(101, agora - HORA)]);
-  await expect(page.locator("header.top nav a")).toHaveText(["Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
+  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Tarefas");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tarefas");
   await page.locator("header.top nav a", { hasText: "Execuções" }).click();
@@ -57,7 +59,7 @@ test("LT-2: o cartão traz título, estado em texto, bot, período, tempo, execu
   await expect(page).toHaveURL(/\/tarefas\/101$/);
   await page.goto(app.url("/tarefas"));
   await execucoes.click();
-  await expect(page).toHaveURL(/\/\?tarefa=101$/);
+  await expect(page).toHaveURL(/\/execucoes\?tarefa=101$/);
 });
 
 test("LT-3: 10 cartões à vista, e `10 · 25 · 50 · Tudo (N)` mostra quantos eu quiser; lista curta não tem os botões", async ({ page, start }) => {
@@ -113,7 +115,7 @@ test("LT-5: estados vazios têm texto e saída", async ({ page, start }) => {
   await expect(page.getByTestId("tarefa-filtros")).toBeVisible();
 });
 
-test("LT-6: a 1248 e a 390 o título longo aparece inteiro, o cartão comum fica entre 64 e 104 px, a página não rola de lado e as abas ficam numa linha", async ({ browser, start }) => {
+test("LT-6: a 1248 e a 390 o título longo aparece inteiro, o cartão comum fica entre 64 e 104 px, a página não rola de lado e as abas ficam numa linha a 1248 e em duas a 390", async ({ browser, start }) => {
   const longo = "palavra ".repeat(30).trim();
   for (const w of [1248, 390]) {
     const context = await browser.newContext({ viewport: { width: w, height: 790 } });
@@ -133,7 +135,7 @@ test("LT-6: a 1248 e a 390 o título longo aparece inteiro, o cartão comum fica
     expect(Math.max(...m.alturas), `${w}: maior cartão`).toBeLessThanOrEqual(w === 390 ? 128 : 104);
     expect(m.filtros, `${w}: altura dos filtros`).toBeLessThanOrEqual(w === 390 ? 140 : 56);
     expect(m.rolagem, `${w}: sem rolagem lateral`).toBe(true);
-    expect(m.abas, `${w}: abas numa linha`).toBe(1);
+    expect(m.abas, `${w}: linhas das abas`).toBe(w === 390 ? 2 : 1);
     await context.close();
   }
 });

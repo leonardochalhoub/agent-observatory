@@ -45,18 +45,18 @@ async function abre(browser: any, app: any, { caminho = "/factories", corpo = CO
 const cartoes = (page: Page) => page.getByTestId("factory-cartao");
 const numeros = (alvo: any): Promise<Record<string, string>> => alvo.evaluate((e: Element) => Object.fromEntries([...e.querySelectorAll("dl > div")].map((d) => [d.querySelector("dt")!.textContent, d.querySelector("dd")!.textContent])));
 
-test("FT-1: Factories é a primeira aba, fica marcada na lista e dentro de uma factory, e as seis cabem numa linha a 390 e a 360", async ({ browser, start }) => {
+test("FT-1: a aba Factories vem depois do Dashboard, fica marcada na lista e dentro de uma factory, e as sete cabem em duas linhas a 390 e a 360", async ({ browser, start }) => {
   const app = await start();
   for (const caminho of ["/factories", "/factories/horta"]) {
     const { page } = await abre(browser, app, { caminho });
-    await expect(page.locator("header.top nav a")).toHaveText(["Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
+    await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
     expect(await page.locator("header.top nav a[aria-current=page]").allTextContents(), caminho).toEqual(["Factories"]);
   }
   for (const largura of [390, 360]) {
     const { page } = await abre(browser, app, { largura, altura: 800 });
     await expect(cartoes(page).first()).toBeVisible();
     const m = await page.evaluate(() => ({ linhas: new Set([...document.querySelectorAll<HTMLElement>("header.top nav a")].map((a) => a.offsetTop)).size, letra: Math.min(...[...document.querySelectorAll("header.top nav a")].map((a) => parseFloat(getComputedStyle(a).fontSize))), pagina: document.documentElement.scrollWidth <= innerWidth }));
-    expect(m, `${largura}`).toEqual({ linhas: 1, letra: largura === 390 ? 13 : 12, pagina: true });
+    expect(m, `${largura}`).toEqual({ linhas: 2, letra: 13, pagina: true });
   }
 });
 

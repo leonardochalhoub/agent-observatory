@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="pt-BR" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
         <header className="top">
-          <strong>Agent Observatory</strong>
+          <strong><a className="marca" href="/">Agent Observatory</a></strong>
           <Abas />
           <ThemeButton />
         </header>
