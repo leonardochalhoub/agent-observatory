@@ -109,7 +109,7 @@ eval_1() {
   cd "$(git rev-parse --show-toplevel)" && test -f src/components/UltimasOperacoes.tsx && npm run typecheck && npx vitest run tests/unit/operacoes.spec.ts tests/unit/finops-leve.spec.ts
 }
 # eval_2: o card e os testes que liam a tabela que saiu
-eval_2() { cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run build >/dev/null 2>&1; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; if [ "$rc" -ne 0 ]; then return "$rc"; fi; flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/ultimas-operacoes.spec.ts tests/e2e/finops-nomes.spec.ts tests/e2e/finops-leve.spec.ts tests/e2e/finops-tabelas.spec.ts tests/e2e/finops-dias.spec.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/procedencia.spec.ts -g "E-PROV.*(solo-main|codex-main)"; }
+eval_2() { cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run build >/dev/null 2>&1; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; if [ "$rc" -ne 0 ]; then return "$rc"; fi; flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/ultimas-operacoes.spec.ts tests/e2e/finops-nomes.spec.ts tests/e2e/finops-leve.spec.ts tests/e2e/finops-tabelas.spec.ts tests/e2e/finops-dias.spec.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/procedencia.spec.ts -g "E-PROV.*-main"; }
 ```
 
 ## Validation Card
