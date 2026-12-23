@@ -10,6 +10,8 @@ export interface OrcaDispatch {
   state: string | null;
   startedAt: string | null;
   settledAt: string | null;
+  /** o `reason` do despacho (por que falhou ou parou); ausente = estado gravado antes */
+  motivo?: string | null;
   pr: unknown;
 }
 export interface OrcaItem {
@@ -21,6 +23,12 @@ export interface OrcaItem {
   bot: string;
   createdAt: string | null;
   updatedAt: string | null;
+  /** instante em que o Orca fechou o item; ausente = estado gravado antes */
+  closedAt?: string | null;
+  /** a pergunta ao dono, com a versão curta (`gist`) quando o Orca traz */
+  pergunta?: { text: string | null; gist: string | null } | null;
+  /** o que o item espera (`wait`): o texto e a hora em que começou a esperar */
+  espera?: { text: string | null; instante: string | null } | null;
   dispatches: OrcaDispatch[];
   /** o Orca deixou de mostrar o item; o último estado visto fica */
   gone?: boolean;
@@ -81,6 +89,20 @@ function run(bin: string, args: string[]): Promise<Record<string, any>> {
   });
 }
 
+/** Pergunta ao dono: o texto e a versão curta; sem nenhum dos dois, não há pergunta. */
+function perguntaDoOrca(v: unknown): OrcaItem["pergunta"] {
+  const q = obj(v);
+  const pergunta = { text: text(q.text) ?? null, gist: text(q.gist) ?? null };
+  return pergunta.text || pergunta.gist ? pergunta : null;
+}
+
+/** O que o item espera: o texto e a hora; sem nenhum dos dois, não há espera. */
+function esperaDoOrca(v: unknown): OrcaItem["espera"] {
+  const w = obj(v);
+  const espera = { text: text(w.text) ?? null, instante: instante(w.at) };
+  return espera.text || espera.instante ? espera : null;
+}
+
 /** Item do Orca; sem uid ou número inteiro não é item. Só os links `kind: "dispatch"` viram despacho. */
 function itemDoOrca(i: Record<string, any>, bot: string): OrcaItem | undefined {
   const uid = text(i.uid);
@@ -95,10 +117,13 @@ function itemDoOrca(i: Record<string, any>, bot: string): OrcaItem | undefined {
     bot,
     createdAt: instante(i.createdAt),
     updatedAt: instante(i.updatedAt),
+    closedAt: instante(i.closedAt),
+    pergunta: perguntaDoOrca(i.question),
+    espera: esperaDoOrca(i.wait),
     dispatches: list(i.links).flatMap((l) => {
       const ref = text(l.ref);
       return l.kind === "dispatch" && ref
-        ? [{ ref, latest: text(l.latest) ?? null, title: text(l.title) ?? "", state: text(l.state) ?? null, startedAt: instante(l.startedAt), settledAt: instante(l.settledAt), pr: l.pr ?? null }]
+        ? [{ ref, latest: text(l.latest) ?? null, title: text(l.title) ?? "", state: text(l.state) ?? null, startedAt: instante(l.startedAt), settledAt: instante(l.settledAt), motivo: text(l.reason) ?? null, pr: l.pr ?? null }]
         : [];
     }),
   };
