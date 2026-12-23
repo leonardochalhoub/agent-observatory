@@ -1,12 +1,12 @@
 ---
-id: T-20261222-quem-chamou
+id: T-20261222-quem-chamou-c2
 title: "Todo agente diz quem o chamou e com que especialista"
 titulo: "Quem chamou cada agente"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -19,12 +19,7 @@ touches_paths:
   - src/server/metrics.ts
   - src/components/RunTabs.tsx
   - src/components/openable.ts
-  - tests/e2e/abrir-filho.spec.ts
-  - tests/e2e/abrir-trace.spec.ts
-  - tests/e2e/grafo-tela.spec.ts
-creates_paths:
-  - tests/unit/quem-chamou.spec.ts
-  - tests/e2e/quem-chamou.spec.ts
+creates_paths: []
 source_note: "F18a quem-chamou"
 created: 2026-12-23T01:30:01Z
 tags: []
@@ -44,16 +39,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/quem-chamou.spec.ts
-    - tests/e2e/quem-chamou.spec.ts
-    - tests/e2e/abrir-filho.spec.ts
-    - tests/e2e/abrir-trace.spec.ts
-    - tests/e2e/grafo-tela.spec.ts
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-23T01:31:42Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8ea707ef8fcfe6e9e5ec2b7cfda36ba45c09e6f415f9631a882146aa071aee47
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Rosa | especialista-dados-ts; leia a definição dele e atue como tal.
 
@@ -91,6 +80,12 @@ Não mude o esquema do banco: as colunas `papel` e `aberto_por` já existem.
 
 ## Context
 Os testes já estão no repositório: `tests/unit/quem-chamou.spec.ts` (QC-1 a QC-14), `tests/e2e/quem-chamou.spec.ts` (QT-1 a QT-3) e os migrados `abrir-filho`, `abrir-trace` e `grafo-tela` (só a palavra "Parte de" virou "Chamado por"). Rode o unitário primeiro. O painel lê só ids e horas dos comandos, nunca o texto deles: mantenha assim.
+
+## Ciclo anterior
+
+- causa: o H-7 (teste antigo do cabeçalho) exigia a palavra supervisor numa conversa sem delegação, contra o B-7; o código do worker estava certo
+- correcao: o H-7 agora espera 1 agente. O código do ciclo anterior já está na pasta: confira contra o contrato e termine, sem reescrever
+- skill: provar os testes na base exata em que a folha vai rodar, inclusive os antigos do eval
 
 ## Goal
 Quem abre a execução de um worker vê quem o chamou, se foi sem supervisor, e qual especialista ele é. Nenhum worker da Orca aparece como "conversa direta".
@@ -143,7 +138,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
