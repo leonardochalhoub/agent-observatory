@@ -38,9 +38,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Dora
+signed_off_at: 2026-12-23T12:39:11Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b69a633e04e3ee47d9967c130344f21b511193d32855198e4327301366e7b2b5
 ---
 
 Papel: worker Zeca | especialista-telas; leia a definição dela e atue como tal.
