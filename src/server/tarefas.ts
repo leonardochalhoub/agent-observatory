@@ -1,7 +1,10 @@
 // F11: tarefas = itens do Orca. Cada despacho liga às execuções pelo `--dispatch-id` do preâmbulo do supervisor.
+import type { EstadoAgente } from "../lib/estado";
+import { papelDaPosicao, type Papel } from "../lib/papel";
 import type { OrcaItem, OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
-import { alcance, idDoDespacho, metricOfRuns, primeiroPedido, tituloDoDespacho, type Metric } from "./metrics";
+import { descendentesPorSpawn, estadosDe } from "./estados";
+import { alcance, clock, idDoDespacho, metricOfRuns, primeiroPedido, tituloDoDespacho, type Metric } from "./metrics";
 
 export interface Despacho {
   ref: string;
@@ -87,7 +90,14 @@ export function execucoesDaTarefa(db: Db, numero: number): number[] {
   return tarefasDoOrca(db).find((t) => t.numero === numero)?.execucoes ?? [];
 }
 
-export type DespachoArquitetura = Despacho & { supervisor: number | null; parado: boolean; total: Metric; ultimoEvento: string | null };
+export type DespachoArquitetura = Despacho & {
+  supervisor: number | null;
+  parado: boolean;
+  total: Metric;
+  ultimoEvento: string | null;
+  /** o mesmo estado da caixa do supervisor (`runTree`); sem sessão, `null` */
+  estadoAgente: EstadoAgente | null;
+};
 export interface Arquitetura {
   tarefa: TarefaComTotais;
   despachos: DespachoArquitetura[];
@@ -97,10 +107,23 @@ export interface Arquitetura {
 export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
   const base = tarefasDoOrca(db).find((t) => t.numero === numero);
   if (!base) return null;
+  // a 1ª execução do alcance é o próprio supervisor; sem sessão o alcance é vazio e não há supervisor
+  const supervisores = [...new Set(base.despachos.flatMap((d) => d.execucoes.slice(0, 1)))];
+  // o contexto que `runTree` daria a cada supervisor como raiz: papel pela posição e descendentes por spawn
+  const descendentes = descendentesPorSpawn(db, supervisores);
+  const papel = new Map(supervisores.map((s): [number, Papel] => [s, papelDaPosicao({ juiz: false, executor: false, raiz: true, comFilhos: (descendentes.get(s) ?? []).length > 1, pai: null })]));
+  const estados = estadosDe(db, supervisores, { agora: clock(), papel, descendentes });
   const despachos = base.despachos.map((d): DespachoArquitetura => {
     const total = metricOfRuns(db, d.execucoes);
-    // a 1ª execução do alcance é o próprio supervisor; sem sessão o alcance é vazio e não há supervisor
-    return { ...d, supervisor: d.execucoes[0] ?? null, parado: d.estado === "stopped", total, ultimoEvento: total.endedAt };
+    const supervisor = d.execucoes[0] ?? null;
+    return {
+      ...d,
+      supervisor,
+      parado: d.estado === "stopped",
+      total,
+      ultimoEvento: total.endedAt,
+      estadoAgente: supervisor === null ? null : (estados.get(supervisor) ?? null),
+    };
   });
   // a mesma soma de `tarefasComTotais`: cada sessão uma vez, mesmo que dois despachos a alcancem
   return { tarefa: { ...base, total: metricOfRuns(db, base.execucoes) }, despachos };

@@ -5,6 +5,7 @@ import { Detail, type Abrir } from "@/components/Detail";
 import { dateTime, duration, NO_DATA, usd } from "@/components/format";
 import { Estado } from "@/components/Estado";
 import { Graph } from "@/components/Graph";
+import { ICONE_ESTADO } from "@/lib/estado";
 import type { Arquitetura, DespachoArquitetura } from "@/server/tarefas";
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -37,13 +38,17 @@ function useArquitetura(numero: string): { carga: Carga; tentar: () => void } {
   return { carga, tentar: () => setTentativa((n) => n + 1) };
 }
 
-/** Estado do despacho em texto (nunca só cor); o símbolo é decorativo. Estado do Orca fora da lista vai como veio. */
-function estadoDo(d: DespachoArquitetura): { simbolo: string; rotulo: string } {
-  if (d.parado) return { simbolo: "⏸", rotulo: "Parado" };
-  if (d.estado === "failed") return { simbolo: "✕", rotulo: "Falhou" };
-  if (d.estado === "completed" || d.estado === "done") return { simbolo: "✓", rotulo: "Concluído" };
-  if (d.estado === "running" || d.estado === "in_progress") return { simbolo: "▶", rotulo: "Em andamento" };
-  return { simbolo: "", rotulo: d.estado ?? NO_DATA };
+/**
+ * Estado do despacho em texto (nunca só cor); o símbolo é decorativo. Com sessão, é o estado da caixa do supervisor,
+ * com o motivo embaixo. Sem sessão, a regra do Orca; estado fora da lista vai como veio.
+ */
+function estadoDo(d: DespachoArquitetura): { simbolo: string; rotulo: string; motivo: string | null } {
+  if (d.estadoAgente) return { simbolo: ICONE_ESTADO[d.estadoAgente.codigo], rotulo: d.estadoAgente.texto, motivo: d.estadoAgente.motivo };
+  if (d.parado) return { simbolo: "⏸", rotulo: "Parado", motivo: null };
+  if (d.estado === "failed") return { simbolo: "✕", rotulo: "Falhou", motivo: null };
+  if (d.estado === "completed" || d.estado === "done") return { simbolo: "✓", rotulo: "Concluído", motivo: null };
+  if (d.estado === "running" || d.estado === "in_progress" || d.estado === "working") return { simbolo: "▶", rotulo: "Em andamento", motivo: null };
+  return { simbolo: "", rotulo: d.estado ?? NO_DATA, motivo: null };
 }
 
 /** Quanto tempo o despacho parado está assim, a partir do último evento; sem evento, diz só que está parado. */
@@ -86,6 +91,7 @@ function Despacho({ d, n, abrir, detalhe }: { d: DespachoArquitetura; n: number;
         {estado.simbolo && <span aria-hidden="true">{estado.simbolo} </span>}
         {estado.rotulo}
       </p>
+      {estado.motivo && <p data-testid="despacho-motivo">{estado.motivo}</p>}
       {run !== null && <p data-testid="despacho-total">{usd(d.total.nanoUsd, d.total.missing)}</p>}
       {d.parado && <p data-testid="despacho-parado-ha">{paradoHa(d.ultimoEvento)}</p>}
       {traceDaRaiz && (

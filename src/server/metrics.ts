@@ -1,10 +1,12 @@
 // Única fonte de números: cartão, painel, topo, FinOps e reconciliação somam aqui.
 import { existsSync } from "node:fs";
 import { despachada, openable } from "../components/openable";
+import type { EstadoAgente } from "../lib/estado";
 import { papelDaPosicao, semEspecialistaTexto, TEXTO_FONTE, type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import { comHora } from "../lib/titulo";
 import type { Db } from "./db";
+import { estadosDe } from "./estados";
 import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
 import { redact } from "./redact";
@@ -56,7 +58,7 @@ export interface Judgment {
 }
 /** O que só a lista mostra; os selos contam os mesmos nós de `runTree`. */
 export type ListedRun = RunSummary & { label: string; repo: string; workers: number; judges: number; over200k: number; nanoUsd: number | null; missing: number; runIds: number[]; solto?: string; parte?: { id: number; root: number; label: string } };
-export type Node = RunSummary & { papel: Papel; /** o que a sessão é quando não há especialista (nunca "não declarado") */ semEspecialista: string; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null };
+export type Node = RunSummary & { papel: Papel; /** o que a sessão é quando não há especialista (nunca "não declarado") */ semEspecialista: string; own: Metric; subtree: Metric; subtreeRuns: number[]; hasChildren: boolean; maxContext: number | null; effort: string | null; /** estado verdadeiro (F18a): o mesmo que a arquitetura da tarefa mostra para o supervisor */ estado: EstadoAgente };
 export interface Edge {
   from: number;
   to: number;
@@ -104,7 +106,7 @@ export interface Call {
 const CATEGORIES = ["input", "output", "cacheWriteShort", "cacheWriteLong", "cacheRead"] as const;
 
 const prices = (): PriceTable => loadPrices(process.env.OBS_PRICES || "config/prices.json");
-const clock = () => (process.env.OBS_NOW ? Date.parse(process.env.OBS_NOW) : Date.now());
+export const clock = () => (process.env.OBS_NOW ? Date.parse(process.env.OBS_NOW) : Date.now());
 
 function rows(db: Db, sql: string, ...args: (string | number)[]): any[] {
   return db.raw.prepare(sql).all(...args) as any[];
@@ -213,7 +215,7 @@ function group<K, T = Call>(list: T[], key: (c: T) => K): Map<K, T[]> {
   return map;
 }
 
-function judgments(db: Db, runId?: number): Map<number, Judgment> {
+export function judgments(db: Db, runId?: number): Map<number, Judgment> {
   // somente leitura num banco ainda não migrado: sem a tabela, o julgamento é "não registrado"
   if (!rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'judgment'").length) return new Map();
   const [onde, args]: [string, number[]] = runId === undefined ? ["1", []] : ["run_id = ?", [runId]];
@@ -474,8 +476,16 @@ function runsOfProject(db: Db, project: string): number[] {
 
 /** 1º pedido do usuário de cada execução (no Codex, a 1ª que não é só contexto injetado); com `runId`, só o da execução. */
 export function primeiroPedido(db: Db, runId?: number): Map<number, string> {
+  return runId === undefined ? primeirosEm(db, "", []) : primeirosEm(db, " AND e.run_id = ?", [runId]);
+}
+
+/** O mesmo 1º pedido de `primeiroPedido`, para um conjunto de execuções, numa consulta só. */
+export function primeirosPedidos(db: Db, ids: number[]): Map<number, string> {
+  return ids.length ? primeirosEm(db, ` AND e.run_id IN (${marks(ids)})`, ids) : new Map<number, string>();
+}
+
+function primeirosEm(db: Db, onde: string, args: (string | number)[]): Map<number, string> {
   const first = new Map<number, string>();
-  const [onde, args]: [string, number[]] = runId === undefined ? ["", []] : [" AND e.run_id = ?", [runId]];
   for (const m of db.raw.prepare(USER_MESSAGES(onde)).iterate(...args) as Iterable<any>)
     if (!first.has(m.run_id) && !(m.source === "codex" && injected(m.body))) first.set(m.run_id, m.body);
   return first;
@@ -625,7 +635,7 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
       pai: from ? (from.some((e) => e.from === rootRunId) ? "raiz" : "outro") : null,
     });
   };
-  const nodes = runs.map((r) => {
+  const base = runs.map((r) => {
     const own = byRun.get(r.id) ?? [];
     const subtreeRuns = reach(r.id);
     const papel = papelOf(r);
@@ -636,6 +646,13 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
     });
     return { ...summary(r, group(own, (c) => c.model), judged, spawned), papel, semEspecialista, own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
   });
+  // estado verdadeiro de cada execução numa passada: o papel e os descendentes já estão calculados acima
+  const estados = estadosDe(db, base.map((n) => n.id), {
+    agora: clock(),
+    papel: new Map(base.map((n): [number, Papel] => [n.id, n.papel])),
+    descendentes: new Map(base.map((n): [number, number[]] => [n.id, n.subtreeRuns])),
+  });
+  const nodes: Node[] = base.map((n) => ({ ...n, estado: estados.get(n.id)! }));
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
   const provable = (id: number) => byRun.has(id) || runs.some((r) => r.id === id && (r.start_path ?? r.src_path) != null);
   const groups: Group[] = [...children].flatMap(([parent, list]) => {
