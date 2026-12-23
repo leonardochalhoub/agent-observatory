@@ -40,9 +40,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-23T01:55:50Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:98982f930473af4a77774097cd6e64acecfc50dad8f9fe7e996ccf7dc928b2a3
 ---
 Papel: worker Rosa | especialista-dados-ts; leia a definição dele e atue como tal.
 
