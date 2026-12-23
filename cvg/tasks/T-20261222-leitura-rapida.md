@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/quem-chamou-rapido.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-23T02:42:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:bcbde5c0b53b0f4713b68ee345485c34f9902b5ca8d6bf1b3963603334ea02e4
 ---
 Papel: worker Rosa | especialista-dados-ts; leia a definição dele e atue como tal.
 
