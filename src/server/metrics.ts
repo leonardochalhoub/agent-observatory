@@ -1,15 +1,18 @@
 // Única fonte de números: cartão, painel, topo, FinOps e reconciliação somam aqui.
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { despachada, openable } from "../components/openable";
 import type { EstadoAgente } from "../lib/estado";
 import { papelDaPosicao, semEspecialistaTexto, TEXTO_FONTE, type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { porCusto } from "../lib/barras";
+import { ordena, type Gasto, type Operacao } from "../lib/operacoes";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import { comHora } from "../lib/titulo";
 import type { Db } from "./db";
 import { estadosDe } from "./estados";
 import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
+import { papeisDoGrafo } from "./papeis";
 import { redact } from "./redact";
 import { execucoesDaTarefa } from "./tarefas";
 import type { Billing, Provider, Source, Tokens } from "./types";
@@ -896,6 +899,41 @@ export function resumoDoPeriodo(db: Db, range: { from: Date; to: Date }): { metr
   return { metric: { ...metric(list), durationMs }, modelosSemPreco: [...semPreco].sort() };
 }
 
+/**
+ * Uma linha por execução com chamada no período (`list` já é só o período e o projeto): o gasto dela dentro dele, da mais
+ * recente para a mais antiga. A soma das linhas é o total, porque cada chamada entra numa só. Por modelo só com dois ou mais.
+ */
+function operacoesDoPeriodo(
+  list: Call[],
+  runs: Map<number, any>,
+  repos: Map<number, string>,
+  pedidos: Map<number, string>,
+  fabrica: Fabrica,
+  papeis: Map<number, Papel>,
+): Operacao[] {
+  const gasto = (chamadas: Call[]): Gasto => {
+    const m = metric(chamadas);
+    return { tokens: m.tokens.total, nanoUsd: m.nanoUsd, missing: m.missing, calls: m.calls };
+  };
+  const lista = [...group(list, (c) => c.runId)].map(([id, chamadas]): Operacao => {
+    const r = runs.get(id)!;
+    const modelos = group(chamadas, (c) => c.model ?? "sem modelo");
+    return {
+      ...gasto(chamadas),
+      id,
+      agente: r.external_id,
+      titulo: nomeDaExecucao(r, pedidos.get(id) ?? null, fabrica).label,
+      quando: chamadas.reduce((a, c) => (c.ts! < a ? c.ts! : a), chamadas[0]!.ts!),
+      projeto: repos.get(id)!,
+      papel: papeis.get(id)!,
+      modelos: [...modelos.keys()].sort(),
+      cobranca: r.billing,
+      ...(modelos.size > 1 && { porModelo: Object.fromEntries([...modelos].map(([m, g]) => [m, gasto(g)])) }),
+    };
+  });
+  return ordena(lista, "recentes");
+}
+
 export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date }) {
   const custom = q.from && q.to ? { from: q.from, to: q.to } : undefined;
   const range = periodRange(q.period, q.now, custom);
@@ -939,8 +977,10 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
   const costState = costStateDiff(db, inRange, range, chamadasPorDono(db), q.project);
+  const papeis = papeisDoGrafo(db, [...runs.values()].map((r) => ({ id: r.id, role: r.role, papel: r.papel })));
   return {
     range,
+    operacoes: operacoesDoPeriodo(list, runs, repos, pedidos, fabrica, papeis),
     // o filtro Projeto não encolhe a si mesmo: a lista vem de todas as execuções
     projects: [...new Set(repos.values())].filter(Boolean).sort(),
     total: { ...metric(list), durationMs: wall(clipped.keys()) },
@@ -979,11 +1019,34 @@ export function metricasPorGrupo(db: Db, { from, to }: { from: Date; to: Date },
 /** Linhas à vista na primeira carga do FinOps; o resto vem sob demanda (`more`). */
 export const A_VISTA = 30;
 
-/** A primeira carga do FinOps: o cálculo inteiro, com só as 30 primeiras das duas tabelas longas e os totais de cada uma. */
+/** Fotos da lista de operações: as últimas cargas, no globalThis (cada rota é empacotada à parte). */
+const FOTOS_GUARDADAS = 8;
+type Fotos = Map<string, Operacao[]>;
+const fotos = (): Fotos => {
+  const store = globalThis as typeof globalThis & { fotosDoFinops?: Fotos };
+  return (store.fotosDoFinops ??= new Map());
+};
+
+/** A lista de operações de uma carga da primeira página, pelo identificador da foto; `undefined` se ela já saiu da memória. */
+export function daFoto(id: string): Operacao[] | undefined {
+  return fotos().get(id);
+}
+
+/** A primeira carga do FinOps: o cálculo inteiro, com só as 30 primeiras das duas tabelas longas e os totais de cada uma. A lista de operações sai dela e vira uma foto. */
 export function paginaFinops(r: ReturnType<typeof finops>) {
+  const { operacoes, ...resto } = r;
   const cs = r.quality.costState;
+  const m = fotos();
+  const foto = randomUUID();
+  m.set(foto, operacoes);
+  // Map guarda a ordem de inserção: sai a mais antiga
+  for (const velha of m.keys()) {
+    if (m.size <= FOTOS_GUARDADAS) break;
+    m.delete(velha);
+  }
   return {
-    ...r,
+    ...resto,
+    foto,
     byAgent: r.byAgent.slice(0, A_VISTA),
     byAgentTotal: r.byAgent.length,
     quality: { ...r.quality, costState: { ...cs, rows: cs.rows.slice(0, A_VISTA), rowsTotal: cs.rows.length } },

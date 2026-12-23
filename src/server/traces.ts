@@ -6,14 +6,16 @@ import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
 import { repoOf } from "./label";
 import { callDetails, dadosDaFabrica, lastEffort, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
+import { papeisDoGrafo, type Papel } from "./papeis";
 import { redact } from "./redact";
 import type { Tokens } from "./types";
+
+export type { Papel };
 
 type Fabrica = ReturnType<typeof dadosDaFabrica>;
 
 export const SORT_KEYS = ["inicio", "duracao", "tokens", "custo", "spans", "ferramentas", "erros", "nome"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
-export type Papel = "supervisor" | "worker" | "sub-worker" | "agente" | "juiz";
 
 export interface TraceRow {
   id: number;
@@ -125,34 +127,6 @@ const duracaoDe = (inicio: string | null, fim: string | null): number | null => 
 /** Contagem por run_id. `sql` devolve `run_id` e `n`; uma consulta, nunca uma por sessão. */
 function contagem(db: Db, sql: string): Map<number, number> {
   return new Map((db.raw.prepare(sql).all() as { run_id: number; n: number }[]).map((r): [number, number] => [r.run_id, r.n]));
-}
-
-/**
- * Papel pela posição no grafo inteiro, não na raiz: juiz é quem avalia (role judge ou alvo de evaluation/participated);
- * supervisor é o que a ingestão gravou (`run.papel`) ou o que delega sem ser delegado; worker é delegado de um supervisor;
- * sub-worker é delegado de quem também foi delegado (e não é supervisor).
- */
-function papeisDoGrafo(db: Db, runs: { id: number; role: string | null; papel: string | null }[]): Map<number, Papel> {
-  const arestas = db.raw.prepare("SELECT from_id, to_id, kind FROM edge").all() as { from_id: number; to_id: number; kind: string }[];
-  const juizes = new Set(runs.filter((r) => r.role === "judge").map((r) => r.id));
-  for (const e of arestas) if (e.kind === "evaluation" || e.kind === "participated") juizes.add(e.to_id);
-  const delegantes = new Map<number, number[]>();
-  const comFilhos = new Set<number>(); // delegou a alguém que não é juiz
-  for (const e of arestas) {
-    if (e.kind !== "spawn") continue;
-    delegantes.set(e.to_id, [...(delegantes.get(e.to_id) ?? []), e.from_id]);
-    if (!juizes.has(e.to_id)) comFilhos.add(e.from_id);
-  }
-  const supervisores = new Set(runs.filter((r) => r.papel === "supervisor").map((r) => r.id));
-  for (const id of comFilhos) if (!delegantes.has(id)) supervisores.add(id);
-  const papel = (id: number): Papel => {
-    if (juizes.has(id)) return "juiz";
-    if (supervisores.has(id)) return "supervisor";
-    const pais = delegantes.get(id);
-    if (!pais) return "agente";
-    return pais.some((p) => delegantes.has(p) && !supervisores.has(p)) ? "sub-worker" : "worker";
-  };
-  return new Map(runs.map((r): [number, Papel] => [r.id, papel(r.id)]));
 }
 
 // chave de ordem por coluna; null vai ao fim
