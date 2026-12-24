@@ -345,7 +345,7 @@ flowchart TB
 | Carpeta | Qué contiene |
 |---|---|
 | `config/` | Tu configuración y la tabla de precios |
-| `scripts/` | Los comandos `ingest` y `reconcile` |
+| `scripts/` | Los comandos `ingest`, `reconcile` y `horas` |
 | `src/server/` | Lectura de las fuentes, base de datos y cálculos |
 | `src/app/` | Páginas y direcciones de la API |
 | `src/components/` | Las pantallas |
