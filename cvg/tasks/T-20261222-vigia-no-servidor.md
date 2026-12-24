@@ -2,10 +2,10 @@
 id: T-20261222-vigia-no-servidor
 title: "Estado e clique do Vigia no servidor"
 titulo: "Servidor lê o estado do Vigia e grava o clique"
-status: draft
+status: ready
 format_version: 3
 profile: standard
-effort: S
+effort: M
 budget_iterations: 3
 agent: any
 parent: (none)
