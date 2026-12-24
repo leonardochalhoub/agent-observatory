@@ -12,7 +12,7 @@ header.top .idioma { display: flex; align-items: center; flex: none; margin-left
 
 /* bandeira: 18 × 18, redonda pelo clip; o anel é o traço fino por cima. Cores dos países por classe. */
 .bandeira { display: block; flex: none; width: 18px; height: 18px; clip-path: circle(50%); opacity: 1; }
-.bandeira .anel { fill: none; stroke: rgb(0 0 0 / .18); stroke-width: 1; }
+.bandeira .anel { fill: none; stroke: rgb(0 0 0 / .35); stroke-width: 1; }
 .bandeira-pt .campo { fill: #009c3b; }
 .bandeira-pt .losango { fill: #ffdf00; }
 .bandeira-pt .circulo { fill: #002776; }
@@ -37,14 +37,21 @@ header.top .idioma { display: flex; align-items: center; flex: none; margin-left
 .idioma-certo { visibility: hidden; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .idioma-opcao:has(input:checked) .idioma-certo { visibility: visible; }
 
-/* abaixo de 1200 px: o botão de 94 × 32; o alvo tem 44 px de altura (o pseudo-elemento estica a área de toque) */
+/* abaixo de 1200 px: o botão de 56 × 32; o alvo tem 44 px de altura (o pseudo-elemento estica a área de toque) */
 @media (max-width: 1199px) {
   header.top .idioma-botao {
     position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    width: 94px; height: 32px; margin: 1px 0 0; padding: 0 6px 0 7px;
+    width: 56px; height: 32px; margin: 1px 0 0; padding: 0;
     border: 0; border-radius: 16px; background: var(--trilho); color: var(--color-ink);
   }
   header.top .idioma-botao::before { content: ""; position: absolute; inset: -6px 0; }
+
+  /* a sigla sai num balão embaixo do botão, alinhado à direita dele, sem empurrar a barra */
+  header.top .idioma { position: relative; }
+  .idioma-trilho .idioma-sigla { display: none; }
+  .idioma-balao { position: absolute; top: calc(100% + 4px); right: 0; z-index: 10; height: 28px; padding: 6px 10px; border-radius: 14px; background: var(--pino); color: var(--no-pino); white-space: nowrap; visibility: hidden; opacity: 0; pointer-events: none; }
+  .idioma-balao.aberta { visibility: visible; opacity: 1; transition: opacity 180ms 60ms, visibility 0s 60ms; }
+  .idioma-balao.fechada { transition: opacity 180ms, visibility 0s 180ms; }
 
   /* a lista é um painel à direita do botão; o UA do popover (posição, margem, borda, fundo, sombra) é desfeito aqui */
   .idioma-lista {
@@ -66,17 +73,25 @@ header.top .idioma { display: flex; align-items: center; flex: none; margin-left
 }
 @media (max-width: 720px) { .idioma-lista { inset: 48px 8px auto auto; } }
 
-/* a partir de 1200 px: o botão, os nomes, o aviso e os certos somem; a lista vira só o trilho de 108 × 32, três bandeiras com o pino (34 × 26) atrás da escolhida */
+/* a partir de 1200 px: o botão, o aviso e os certos somem; a lista vira só o trilho de 154 × 32, três bandeiras com o pino (80 × 26) atrás da escolhida, que ganha a sigla por 3 s; o nome vira balão */
 @media (min-width: 1200px) {
-  header.top .idioma-botao, .idioma-nome, .idioma-certo, .idioma-aviso { display: none; }
+  header.top .idioma-botao, header.top .idioma-balao, .idioma-certo, .idioma-aviso { display: none; }
   .idioma-lista { display: block; position: static; inset: auto; width: auto; max-height: none; margin: 1px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; color: inherit; }
-  .idioma-trilho { position: relative; display: flex; align-items: center; box-sizing: border-box; width: 108px; height: 32px; padding: 3px; border-radius: 16px; background: var(--trilho); }
-  .idioma-pino { display: block; position: absolute; top: 3px; left: 3px; width: 34px; height: 26px; border-radius: 13px; background: var(--pino); transform: translateX(calc(var(--escolhido) * 34px)); transition: transform var(--desliza); }
+  .idioma-trilho { position: relative; display: flex; align-items: center; box-sizing: border-box; width: 154px; height: 32px; padding: 3px; border-radius: 16px; background: var(--trilho); }
+  .idioma-pino { display: block; position: absolute; top: 3px; left: 3px; width: 80px; height: 26px; border-radius: 13px; background: var(--pino); transform: translateX(calc(var(--escolhido) * 34px)); transition: transform var(--desliza); }
   .idioma-trilho:active .idioma-pino { transform: translateX(calc(var(--escolhido) * 34px)) scale(.97); transition-duration: 80ms; }
   .idioma-opcao { justify-content: center; width: 34px; height: 26px; padding: 0; border-radius: 13px; }
   .idioma-opcao::before { content: ""; position: absolute; inset: -9px 0; }
   .idioma-opcao:hover { background: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .1)); }
-  .idioma-opcao:has(input:checked) { background: none; }
+  .idioma-opcao:has(input:checked) { width: 80px; background: none; color: var(--no-pino); }
+  /* a sigla: fechada não ocupa lugar; abre ao lado da bandeira */
+  .idioma-trilho .idioma-sigla { max-width: 0; overflow: hidden; white-space: nowrap; visibility: hidden; opacity: 0; }
+  .idioma-trilho .idioma-sigla.aberta { max-width: 48px; margin-left: 4px; visibility: visible; opacity: 1; transition: max-width 180ms 60ms, margin 180ms 60ms, opacity 180ms 60ms, visibility 0s 60ms; }
+  .idioma-trilho .idioma-sigla.fechada { transition: max-width 180ms, margin 180ms, opacity 180ms, visibility 0s 180ms; }
+  /* o nome do idioma num balão: com o mouse, depois de 400 ms; com o teclado, na hora. Alinhado à direita da opção, para não sair da janela */
+  .idioma-opcao .idioma-nome { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; padding: 4px 8px; border-radius: 6px; background: var(--pino); color: var(--no-pino); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; visibility: hidden; transition: visibility 0s .4s; }
+  .idioma-opcao:hover .idioma-nome { visibility: visible; }
+  .idioma-opcao input:focus-visible ~ .idioma-nome { visibility: visible; transition-delay: 0s; }
   .idioma-opcao .bandeira { width: 18px; height: 18px; }
 }
 
@@ -84,4 +99,5 @@ header.top .idioma { display: flex; align-items: center; flex: none; margin-left
 @media (prefers-reduced-motion: reduce) {
   .idioma-seta, .idioma-pino, .idioma-trilho:active .idioma-pino { transition-duration: 0s; }
   .idioma-trilho:active .idioma-pino { transform: translateX(calc(var(--escolhido) * 34px)); }
+  .idioma .idioma-sigla.aberta, .idioma .idioma-sigla.fechada { transition: none; }
 }
