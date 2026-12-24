@@ -121,8 +121,31 @@ test("BS-8: com o mouse, o nome do idioma aparece na bandeira (balão); com o te
   // o atraso de 400 ms do mouse é transition-delay do CSS: conferido aqui, sem esperar o relógio
   const atraso = await page.locator(".idioma-trilho .idioma-opcao:has(input[value=\"es\"]) .idioma-nome").evaluate((e) => getComputedStyle(e).transitionDelay);
   expect(atraso, "atraso do balão com mouse").toBe("0.4s");
+  const nome = page.locator(".idioma-trilho .idioma-opcao:has(input[value=\"es\"]) .idioma-nome");
+  await page.getByRole("radio", { name: NOME.es, exact: true }).hover();
+  await expect(nome).toBeVisible();
+  // toBeVisible não vê corte: o ponto 4 px acima da base do balão tem de ser o próprio balão (medido com o ponteiro liberado só aqui)
+  const inteiro = await nome.evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    e.style.pointerEvents = "auto";
+    const ok = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4) === e;
+    e.style.pointerEvents = "";
+    return ok;
+  });
+  expect(inteiro, "balão inteiro à vista com o mouse").toBe(true);
   await page.getByRole("radio", { name: NOME.es, exact: true }).focus();
-  await expect(page.locator(".idioma-trilho .idioma-opcao:has(input[value=\"es\"]) .idioma-nome")).toBeVisible();
+  await expect(nome).toBeVisible();
+});
+
+test("BS-14: com a sigla aberta e o mouse em outra bandeira, nenhum balão de nome à vista", async ({ page, start }) => {
+  const app = await start();
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/finops"));
+  await escolhe(page, "es");
+  await expect(siglaDe(page, "es")).toHaveClass(/aberta/);
+  await page.getByRole("radio", { name: NOME.pt, exact: true }).hover();
+  const visiveis = await page.locator(".idioma-trilho .idioma-nome").evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility === "visible").length);
+  expect(visiveis, "balões de nome à vista com a sigla aberta").toBe(0);
 });
 
 test("BS-9: movimento reduzido: a sigla não desliza (duração 0 s)", async ({ browser, start }) => {

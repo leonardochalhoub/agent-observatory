@@ -48,7 +48,7 @@ a { color: var(--accent); }
 h1 { font-size: 20px; font-weight: 600; } h2, h3 { font-size: 14px; font-weight: 500; color: var(--color-muted); } h3 { margin: 4px 0; }
 .muted { color: var(--muted); }
 /* barra de 48 px numa linha: só ela rola na horizontal (abaixo de 900 px), o documento nunca; abaixo de 600 px ela quebra em duas linhas (marca e Tema, depois as abas) */
-header.top { display: flex; flex-wrap: nowrap; gap: 16px; align-items: center; height: 48px; padding: 0 16px; background: var(--color-subtle); border-bottom: 1px solid var(--color-border); overflow-x: auto; white-space: nowrap; }
+header.top { display: flex; flex-wrap: nowrap; gap: 16px; align-items: center; height: 48px; padding: 0 16px; background: var(--color-subtle); border-bottom: 1px solid var(--color-border); white-space: nowrap; }
 header.top nav { display: flex; gap: 4px; }
 header.top nav a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; color: var(--color-body); text-decoration: none; border-bottom: 2px solid transparent; border-radius: var(--radius-sm); }
 header.top nav a[aria-current="page"] { border-bottom-color: var(--color-strong); }

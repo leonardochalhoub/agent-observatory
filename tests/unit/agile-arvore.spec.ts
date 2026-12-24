@@ -24,7 +24,7 @@ const medido = (valor: number, porque: string | null = null): PontosEscritos => 
 const estimado = (valor: number, porque: string | null = null): PontosEscritos => ({ valor, origem: "estimado", porque });
 
 function entrada(over: Partial<EntradaAgile> = {}): EntradaAgile {
-  return { tarefas: [], etapas: new Map(), fatos: [], eventos: [], registro: reg(), declaradas: DECL, factoryDe: () => "loja-aurora", agora: AGORA, ...over };
+  return { tarefas: [], etapas: new Map(), fatos: [], eventos: [], registro: reg(), declaradas: DECL, factoryDe: () => "loja-aurora", agora: AGORA, painel: { versao: 0, lista: [] }, emAndamento: new Map(), ...over };
 }
 const achada = (r: Agile, numero: number) => r.historias.find((h) => h.numero === numero)!;
 
