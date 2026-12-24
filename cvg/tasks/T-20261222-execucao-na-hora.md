@@ -41,9 +41,10 @@ tests:
   paths:
     - tests/integration/execucao-na-hora.spec.ts
     - tests/e2e/ao-vivo-pilula.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Renata
+signed_off_at: 2026-12-24T15:19:18Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a14aea311938cc628bb029df6854cf2b85fb3e913143102bfd7b704695d775bf
 ---
 Papel: worker Davi | especialista-telas.
 
