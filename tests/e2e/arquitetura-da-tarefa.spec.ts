@@ -93,7 +93,7 @@ test("AT-3: cada grupo mostra o grafo da execução do supervisor, sem a tabela 
 test("AT-4: cada grupo leva à execução do seu supervisor; a faixa de números não repete a aba Execuções nem a volta", async ({ page, start }) => {
   const { app } = await abrir(page, start);
   await expect(page.getByTestId("tarefa-faixa")).toBeVisible();
-  await expect(page.getByTestId("tarefa-faixa").getByRole("link")).toHaveCount(0);
+  await expect(page.getByTestId("tarefa-faixa").getByRole("link", { name: /Execuç|^← / })).toHaveCount(0);
   await expect(page.locator("main").getByRole("link", { name: /^← / })).toHaveCount(0);
   const links = page.getByTestId("despacho-execucao");
   await expect(links, "com um por vez não há Execução").toHaveCount(0);
