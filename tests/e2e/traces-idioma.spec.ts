@@ -87,10 +87,11 @@ test("TI-2: a página de um trace sai inteira em espanhol e em inglês; o nome, 
     prepara: cenaDetalhe,
     pronta: (p) => expect(p.getByRole("heading", { level: 1 })).toContainText("Worker Aurora"),
     escopo: "main",
-    operacao: 'h1, [data-testid="cabecalho"] a',
+    operacao: 'h1, [data-testid="cabecalho"] a, h2 + ul a',
     // os botões de ação não cortam nem quebram em mais linhas
     inteiros: ".tno-btn",
-    iguais: /^(Sonnet 5\.5( · low)?|python-developer|claude-sonnet-5-5 · low)$/,
+    // "tokens" é igual nos três; "Supervisor Aurora" e "Sub Aurora" são nomes de agente (dado), que aparecem também no title
+    iguais: /^(Sonnet 5\.5( · low)?|python-developer|claude-sonnet-5-5 · low|tokens|Supervisor Aurora|Sub Aurora)$/,
   });
 });
 
