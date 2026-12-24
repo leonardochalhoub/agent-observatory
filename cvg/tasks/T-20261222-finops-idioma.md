@@ -56,9 +56,10 @@ tests:
     - tests/fixtures/idioma/finops.json
     - tests/fixtures/idioma/finops.arquivos
     - tests/e2e/finops-idioma.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Antônia
+signed_off_at: 2026-12-24T13:23:28Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:faccf1ad0aed208310300d8ec961142dddb4ffae94c0015f5e1b6e820c7da776
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
