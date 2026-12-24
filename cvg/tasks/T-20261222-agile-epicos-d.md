@@ -59,9 +59,10 @@ tests:
   paths:
     - tests/e2e/agile-epicos.spec.ts
     - tests/e2e/agile-epicos-cena.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Júlia
+signed_off_at: 2026-12-24T11:47:27Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a9e8235da03f9b1613f66ebf84383e36e6c1e7757078c6f990967e6ff5959639
 ---
 
 Papel: worker Lia | especialista-jira.
