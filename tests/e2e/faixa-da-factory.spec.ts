@@ -1,5 +1,7 @@
 // Tarefa 243, parte 3 (faixa-da-factory): a faixa com a factory em todas as páginas, a setinha, a lista, a escolha no endereço.
 // Os nomes de factory vêm do próprio servidor (/api/factories); a resposta de /api/caminho é sintética, com a forma do contrato.
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 
@@ -17,6 +19,20 @@ const ABAS = {
 };
 
 type Fabrica = { id: string; nome: string };
+
+/** O servidor da prova não declara factory nenhuma: cada caso sobe com duas inventadas ("f-tree" é um repositório das fixtures). */
+function comFactories(start: any) {
+  let arquivo = "";
+  const env: Record<string, string> = {};
+  return start({
+    env,
+    prepare: (dir: string) => {
+      arquivo = join(dir, "factories.yaml");
+      writeFileSync(arquivo, "- id: aurora\n  nome: Factory Aurora\n  resumo: Inventada.\n  repos: [f-tree]\n- id: brisa\n  nome: Factory Brisa\n  resumo: Inventada.\n  repos: [f-brisa]\n");
+      env.OBS_FACTORIES = arquivo;
+    },
+  });
+}
 
 /** As factories declaradas no servidor da prova, na ordem da aba Factories. */
 async function fabricas(app: any): Promise<Fabrica[]> {
@@ -49,7 +65,7 @@ async function clicaNoPonto(page: Page, alvo: ReturnType<Page["locator"]>) {
 const semRolagemLateral = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 test("FD-1 (B-1, R-1, A-1): a faixa tem 40 px, encostada na barra do topo, e a factory é o primeiro item, em todas as páginas", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   for (const rota of [...MENU, "/tarefas/10", "/traces/3"]) {
     await page.route("**/api/caminho?*", (r) => r.fulfill({ json: { passos: [FACTORY, TAREFA], abas: ABAS } }));
     await page.goto(app.url(rota));
@@ -70,7 +86,7 @@ test("FD-1 (B-1, R-1, A-1): a faixa tem 40 px, encostada na barra do topo, e a f
 });
 
 test("FD-2 (B-2, R-2): o nome e a setinha são dois botões; o Tab passa pelo nome e depois pela setinha", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   await page.goto(app.url("/tarefas"));
   // o nome abre a página da factory (Todas, sem factory escolhida, aponta para a aba Factories)
   await expect(nome(page)).toHaveAttribute("href", /\/factories/);
@@ -84,7 +100,7 @@ test("FD-2 (B-2, R-2): o nome e a setinha são dois botões; o Tab passa pelo no
 });
 
 test("FD-3 (B-3, R-5): em Ingestão a faixa diz que a leitura vale para todas as factories, sem setinha e sem foco", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   await page.goto(app.url("/ingestao"));
   await expect(faixa(page)).toContainText("Todas as factories");
   await expect(faixa(page)).toContainText("A leitura vale para todas as factories.");
@@ -94,7 +110,7 @@ test("FD-3 (B-3, R-5): em Ingestão a faixa diz que a leitura vale para todas as
 });
 
 test("FD-4 (B-4, R-6): a lista tem Todas no alto, as factories da aba Factories, Sem factory no fim; a escolhida está marcada e quem trabalha tem o anel", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const ids = (await fabricas(app)).map((f) => f.id);
   const trabalhando: string[] = (await app.json("/api/faixa")).trabalhando;
   await page.goto(app.url("/tarefas"));
@@ -114,7 +130,7 @@ test("FD-4 (B-4, R-6): a lista tem Todas no alto, as factories da aba Factories,
 });
 
 test("FD-5 (B-5, R-8, A-2): só com o teclado a lista anda, escolhe e fecha; o mouse em cima não abre; ela tem 368 px e cabe na tela", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const [primeira, ...resto] = await fabricas(app);
   const ids = [primeira, ...resto].map((f) => f.id);
   await page.goto(app.url("/tarefas"));
@@ -158,7 +174,7 @@ test("FD-5 (B-5, R-8, A-2): só com o teclado a lista anda, escolhe e fecha; o m
 });
 
 test("FD-6 (B-6, R-11, D3): a escolha fica no endereço, passa pelas abas, sobrevive a recarregar e volta com o Voltar do navegador", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const [primeira] = await fabricas(app);
   await page.goto(app.url("/tarefas"));
   const antes = page.url();
@@ -187,7 +203,7 @@ test("FD-6 (B-6, R-11, D3): a escolha fica no endereço, passa pelas abas, sobre
 });
 
 test("FD-7 (B-7, R-12): dentro de uma tarefa, de um trace ou de uma execução, escolher abre a lista da outra factory na mesma aba; em Factories, abre a página dela", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const [primeira] = await fabricas(app);
   // tarefa: vai para Tarefas da factory escolhida
   await page.route("**/api/caminho?*", (r) => r.fulfill({ json: { passos: [FACTORY, TAREFA], abas: ABAS } }));
@@ -213,7 +229,7 @@ test("FD-7 (B-7, R-12): dentro de uma tarefa, de um trace ou de uma execução, 
 });
 
 test("FD-8 (B-8, R-4, A-3): em 1272 × 649, o Dashboard e a página da tarefa cabem na janela, com todas e com uma factory", async ({ browser, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const [primeira] = await fabricas(app);
   // 649: a altura da janela do dono (F2). scrollHeight nunca é menor que a janela: igual quer dizer sem rolagem vertical.
   for (const rota of ["/", "/tarefas/10"]) {
@@ -226,7 +242,7 @@ test("FD-8 (B-8, R-4, A-3): em 1272 × 649, o Dashboard e a página da tarefa ca
 });
 
 test("FD-9 (B-9, R-18, A-10): nenhuma página do menu rola para o lado de 360 a 1920 px, com todas as factories", async ({ browser, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   // 9 cargas; a largura muda na mesma página
   const page = await abre(browser, app, "/", { altura: 800 });
   for (const rota of MENU) {
@@ -241,7 +257,7 @@ test("FD-9 (B-9, R-18, A-10): nenhuma página do menu rola para o lado de 360 a 
 });
 
 test("FD-10 (B-9, R-18, A-10): de 768 a 784 px, nenhuma página rola para o lado, com todas e com uma factory (o rodapé: F10, rodape.css)", async ({ browser, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const [primeira] = await fabricas(app);
   // 18 cargas (9 páginas x 2 estados); de 768 a 784 px hoje passam de 4 a 16 px (F10)
   const page = await abre(browser, app, "/", { largura: 768, altura: 800 });
@@ -259,7 +275,7 @@ test("FD-10 (B-9, R-18, A-10): de 768 a 784 px, nenhuma página rola para o lado
 });
 
 test("FD-11 (B-10, A-1): cada página do menu tem exatamente um h1, nem nenhuma nem duas", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   for (const rota of MENU) {
     await page.goto(app.url(rota));
     await expect(page.locator("h1"), rota).toHaveCount(1);
@@ -268,7 +284,7 @@ test("FD-11 (B-10, A-1): cada página do menu tem exatamente um h1, nem nenhuma 
 });
 
 test("FD-12 (B-11, Caminho.tsx): em inglês, o passo de execução sai traduzido e a aba diz 'only from Task', sem o texto em português", async ({ browser, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const ctx = await browser.newContext({ viewport: { width: 1248, height: 790 } });
   await ctx.addCookies([{ name: "obs-idioma-escolhido", value: "en", url: app.origin }]);
   const page: Page = await ctx.newPage();
@@ -283,7 +299,7 @@ test("FD-12 (B-11, Caminho.tsx): em inglês, o passo de execução sai traduzido
 });
 
 test("FD-13 (B-12, bordas entrada e legado): factory malformada, desconhecida ou comprida não quebra a faixa; os endereços antigos abrem", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   // 64 letras é o limite do endereço: mais que isso é ignorado; "<b>" não vira tag
   await page.goto(app.url("/tarefas?factory=%3Cb%3E"));
   await expect(nome(page)).toHaveText("Todas as factories");
@@ -303,7 +319,7 @@ test("FD-13 (B-12, bordas entrada e legado): factory malformada, desconhecida ou
 });
 
 test("FD-14 (B-13, bordas falha e colisão): sem /api/faixa a lista abre e escolhe do mesmo jeito; três trocas seguidas valem a última", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   await page.route("**/api/faixa*", (r) => r.abort());
   await page.goto(app.url("/tarefas"));
   await seta(page).click();
@@ -323,7 +339,9 @@ test("FD-14 (B-13, bordas falha e colisão): sem /api/faixa a lista abre e escol
 });
 
 test("FD-15 (B-14): uma lista por vez, e o clique fora só fecha a lista, sem acionar o que está embaixo", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
+  // 1000 px: o botão de idioma existe (nas telas largas ele vira o controle aberto na barra)
+  await page.setViewportSize({ width: 1000, height: 720 });
   await page.goto(app.url("/tarefas"));
   await seta(page).click();
   await expect(lista(page)).toBeVisible();
@@ -341,7 +359,7 @@ test("FD-15 (B-14): uma lista por vez, e o clique fora só fecha a lista, sem ac
 });
 
 test("FD-16 (B-15, celular 390 px): ‹ só com passo de cima; alvos de 44 px; a lista cabe na tela com 8 px de folga e as linhas de 48 px", async ({ browser, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   // a raiz (Dashboard) sem passo de cima: não há ‹
   const raiz = await abre(browser, app, "/", { largura: 390, altura: 800 });
   await raiz.route("**/api/caminho?*", (r) => r.fulfill({ json: { passos: [], abas: null } }));
