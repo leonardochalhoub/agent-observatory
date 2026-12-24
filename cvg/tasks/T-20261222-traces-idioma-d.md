@@ -1,5 +1,5 @@
 ---
-id: T-20261222-traces-idioma-c2
+id: T-20261222-traces-idioma-d
 title: "A lista de Traces e a página de um trace em três idiomas, com papéis, modelo e números no padrão"
 titulo: "Traces em três idiomas"
 status: ready
@@ -43,10 +43,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Antônia
-signed_off_at: 2026-12-24T15:19:35Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:5b419764c12d77a8cf760e6cf85b3cc019f6adb66d1af72921819e8d0f216f57
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
@@ -99,8 +98,8 @@ Total fora de `tests/`: 9 arquivos (Traces.tsx, TraceNaOrdem.tsx, page.tsx, trac
 
 ## Ciclo anterior
 
-- causa: teste errado: o TI-1 tratava a reserva 'sem tarefa' como dado
-- correcao: rodar o teste novo contra um código antes de assinar
+- causa: teste errado: o gravado de outra tarefa tinha os papéis em minúsculas
+- correcao: rodar a unidade que grava saída das rotas antes de assinar
 - skill: factory-licoes
 
 ## Goal
