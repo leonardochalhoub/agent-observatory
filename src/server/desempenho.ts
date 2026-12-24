@@ -10,7 +10,7 @@ import type { Periodo } from "./dashboard";
 import type { Db } from "./db";
 import type { OrcaState } from "./adapters/orca";
 import { etapasPorTarefa, type Etapa } from "./etapas";
-import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, SEM_FACTORY } from "./factories";
+import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
 import { tarefasDaFactory } from "./recorte";
 import { relogioPorTarefa, type Parte, type Relogio } from "./relogio";
 import { tarefasDoOrca } from "./tarefas";
@@ -473,8 +473,7 @@ export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string |
   const { from, to } = periodRange(filtro.periodo, agora);
   const vivas = tarefasDoOrca(db).filter((t) => t.estado !== "canceled");
   const doRecorte = filtro.factory === null ? vivas : tarefasDaFactory(db, vivas, filtro.factory);
-  const { declaradas } = lerDeclaracao();
-  const dona = donasPeloProjeto(db, declaradas);
+  const { peloProjeto: dona, declaradas } = donasDe(db);
   const fatos = lerFatos();
   const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(fatos.fatos));
   const tarefasDe = ({ from, to }: { from: Date; to: Date }) =>

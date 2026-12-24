@@ -9,7 +9,7 @@ import { lerFatos, pontosPorTarefa } from "./desempenho";
 import { esperasDoGithub } from "./espera-github";
 import { fichaDaSpec } from "./spec";
 import { descendentesPorSpawn, estadosDe } from "./estados";
-import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, type DeclaradaFactory } from "./factories";
+import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
 import { metricOfRuns, type Metric } from "./metrics";
 import { tarefasDoOrca, type Despacho, type Tarefa } from "./tarefas";
 
@@ -54,7 +54,16 @@ export interface Quadro {
   concluidasFora: number;
   /** concluídas no trecho comparável do período anterior; `null` quando a primeira tarefa é mais nova que o trecho */
   concluidasAntes: number | null;
+  /** as contas de cada factory declarada e de `sem-factory` (a factory de cada tarefa é `factoryDaTarefa`); somam o quadro */
+  porFactory: Record<string, ContasDaFactory>;
   colunas: Coluna[];
+}
+export interface ContasDaFactory {
+  total: number;
+  canceladas: number;
+  concluidasFora: number;
+  /** `null` quando o quadro também não tem o trecho anterior */
+  concluidasAntes: number | null;
 }
 
 const COLUNAS: { id: IdColuna; nome: string }[] = [
@@ -250,42 +259,37 @@ function totalDe(db: Db, t: Tarefa): Metric {
   return total;
 }
 
-/** A factory de cada execução, guardada por banco: refeita só quando a chave (contagens baratas e as declaradas) muda. */
-const DONAS = new WeakMap<Db, { chave: string; dona: Map<number, string> }>();
-
-function donaDe(db: Db, declaradas: DeclaradaFactory[]): Map<number, string> {
-  const contagens = db.raw
-    .prepare("SELECT (SELECT count(*) FROM run) AS runs, (SELECT max(id) FROM run) AS ultima, (SELECT count(*) FROM edge) AS arestas, (SELECT count(*) FROM event WHERE type = 'registro') AS registros")
-    .get();
-  const chave = JSON.stringify([contagens, declaradas]);
-  const guardado = DONAS.get(db);
-  if (guardado?.chave === chave) return guardado.dona;
-  const dona = donasPeloProjeto(db, declaradas);
-  DONAS.set(db, { chave, dona });
-  return dona;
-}
-
 /** O quadro do período: cada tarefa uma vez, na coluna certa; relógio por `agora` (horário de São Paulo). */
 export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
   const atual = periodRange(periodo, agora);
   const trecho = trechoAnterior(periodo, agora);
   const tarefas = tarefasDoOrca(db, agora.getTime());
+  const { peloProjeto: dona, declaradas } = donasDe(db);
 
   const porColuna = new Map<IdColuna, Entrada[]>(COLUNAS.map((c) => [c.id, []]));
   let canceladas = 0;
   let concluidasFora = 0;
   let noTrechoAnterior = 0;
+  const porFactory = new Map<string, { total: number; canceladas: number; concluidasFora: number; noTrechoAnterior: number }>();
+  for (const id of [...declaradas.map((d) => d.id), SEM_FACTORY]) porFactory.set(id, { total: 0, canceladas: 0, concluidasFora: 0, noTrechoAnterior: 0 });
   for (const t of tarefas) {
+    const conta = porFactory.get(factoryDaTarefa(t, dona));
     const pos = colunaDe(t);
+    if (conta) conta.total++;
     if (pos === null) {
       canceladas++;
+      if (conta) conta.canceladas++;
       continue;
     }
     const fim = fimDe(t);
     if (pos.coluna === "concluida") {
-      if (fim !== null && fim >= trecho.from.getTime() && fim < trecho.to.getTime()) noTrechoAnterior++;
+      if (fim !== null && fim >= trecho.from.getTime() && fim < trecho.to.getTime()) {
+        noTrechoAnterior++;
+        if (conta) conta.noTrechoAnterior++;
+      }
       if (fim === null || fim < atual.from.getTime() || fim >= atual.to.getTime()) {
         concluidasFora++;
+        if (conta) conta.concluidasFora++;
         continue;
       }
     }
@@ -308,8 +312,6 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
     agora.getTime(),
   );
 
-  const { declaradas } = lerDeclaracao();
-  const dona = donaDe(db, declaradas);
   // `sem-factory` não está entre as declaradas: vira `null`
   const nomes = new Map(declaradas.map((f) => [f.id, f.nome]));
   const pontos = pontosPorTarefa();
@@ -322,6 +324,7 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
     canceladas,
     concluidasFora,
     concluidasAntes,
+    porFactory: Object.fromEntries([...porFactory].map(([id, c]): [string, ContasDaFactory] => [id, { total: c.total, canceladas: c.canceladas, concluidasFora: c.concluidasFora, concluidasAntes: concluidasAntes === null ? null : c.noTrechoAnterior }])),
     colunas: ordenadas.map(({ id, nome, entradas }) => ({
       id,
       nome,
