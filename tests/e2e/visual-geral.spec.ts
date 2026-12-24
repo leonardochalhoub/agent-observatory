@@ -92,7 +92,9 @@ test("V5: nenhuma cor fixa fora de globals.css em src/components e src/app", asy
   anda(join(REPO, "src/components"));
   anda(join(REPO, "src/app"));
   const fixa = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
-  const achados = arquivos.flatMap((f) => readFileSync(f, "utf8").split("\n").map((l, i) => [f.slice(REPO.length), i + 1, l] as const).filter(([, , l]) => fixa.test(l)).map(([a, i]) => `${a}:${i}`));
+  // "rgba(0, 0, 0, 0)" entre aspas é o que o navegador responde quando não há fundo: compara, não pinta
+  const semFundo = /"rgba\(0, 0, 0, 0\)"/g;
+  const achados = arquivos.flatMap((f) => readFileSync(f, "utf8").split("\n").map((l, i) => [f.slice(REPO.length), i + 1, l] as const).filter(([, , l]) => fixa.test(l.replace(semFundo, ""))).map(([a, i]) => `${a}:${i}`));
   expect(achados).toEqual([]);
 });
 
