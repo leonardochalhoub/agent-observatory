@@ -41,6 +41,10 @@ tests:
   paths:
     - tests/unit/spec-lida.spec.ts
     - tests/e2e/spec-na-tela.spec.ts
+signed_off: true
+signed_off_by: supervisor:Teresa
+signed_off_at: 2026-12-24T09:36:16Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:95c960b5df57243c8c65b9426daa7f29e1ae7d048a2d2d9b1e1d39a8e8388e5d
 ---
 Papel: worker Gil | especialista-telas; leia a definição dela e atue como tal.
 
