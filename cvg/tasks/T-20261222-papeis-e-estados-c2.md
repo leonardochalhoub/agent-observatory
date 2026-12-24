@@ -1,12 +1,12 @@
 ---
-id: T-20261222-papeis-e-estados
+id: T-20261222-papeis-e-estados-c2
 title: "Papéis, estados e frases da tarefa em três idiomas"
 titulo: "Papéis e estados em três idiomas"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -23,24 +23,9 @@ touches_paths:
   - src/server/estado.ts
   - src/server/estados.ts
   - src/components/Quadro.tsx
-  - tests/unit/tarefa-texto.spec.ts
-  - tests/unit/todos-com-especialista.spec.ts
-  - tests/unit/estados-ligacao.spec.ts
-  - tests/unit/estado-verdadeiro.spec.ts
-  - tests/unit/espera-do-github.spec.ts
-  - tests/unit/idioma.spec.ts
-  - tests/e2e/quadro-tela.spec.ts
-  - tests/e2e/caixa-brilho.spec.ts
-  - tests/e2e/cartao-papel.spec.ts
-  - tests/e2e/grafo-face.spec.ts
-  - tests/e2e/tarefa-pagina.spec.ts
-  - tests/fixtures/idioma/principal.json
 creates_paths:
   - src/i18n/arquitetura.json
   - src/i18n/detalhe.json
-  - tests/unit/papeis-e-estados.spec.ts
-  - tests/fixtures/idioma/197-arquitetura.json
-  - tests/fixtures/idioma/197-detalhe.json
 source_note: "F18a papeis-e-estados"
 created: 2026-12-24T18:08:33Z
 tags: []
@@ -60,22 +45,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/papeis-e-estados.spec.ts
-    - tests/unit/tarefa-texto.spec.ts
-    - tests/unit/todos-com-especialista.spec.ts
-    - tests/unit/estados-ligacao.spec.ts
-    - tests/unit/estado-verdadeiro.spec.ts
-    - tests/unit/espera-do-github.spec.ts
-    - tests/unit/idioma.spec.ts
-    - tests/e2e/quadro-tela.spec.ts
-    - tests/e2e/caixa-brilho.spec.ts
-    - tests/e2e/cartao-papel.spec.ts
-    - tests/e2e/grafo-face.spec.ts
-signed_off: true
-signed_off_by: supervisor:Simone
-signed_off_at: 2026-12-24T18:15:29Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:de1fa7a7abd0ac13da448105a557930899cca9cfaee8a7ec942a1043858164b0
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Raul | especialista-telas; leia a definição dela e atue como tal.
 
@@ -125,6 +98,12 @@ Não entram: `src/components/Caminho.tsx` e `src/components/ThemeButton.tsx` (s�
 Testes já commitados nesta branch (`testes e frases da folha papeis-e-estados`): `tests/unit/papeis-e-estados.spec.ts` (PE-1 a PE-7, e PE-4b), mais os testes antigos que citam o texto que muda, ajustados na mesma linha: `tests/unit/tarefa-texto.spec.ts` (linhas 30 a 36), `tests/unit/todos-com-especialista.spec.ts` (109, 117, 139), `tests/unit/estados-ligacao.spec.ts` (260, 261), `tests/unit/estado-verdadeiro.spec.ts` (25), `tests/unit/espera-do-github.spec.ts` (23), `tests/e2e/cartao-papel.spec.ts` (39), `tests/e2e/quadro-tela.spec.ts` (79), `tests/e2e/caixa-brilho.spec.ts` (7), `tests/e2e/grafo-face.spec.ts` (43). Fixtures: `tests/fixtures/idioma/197-arquitetura.json`, `tests/fixtures/idioma/197-detalhe.json` e `tests/fixtures/idioma/principal.json` (sem "1 worker" e "{n} workers").
 
 Frases: as duas tabelas vêm de `~/.local/share/agent-observatory-specs/frases/197-arquitetura.json` (119) e `197-detalhe.json` (90). O detalhe é da parte 6 e entra aqui só pelo acordo de não mexer em `idioma.ts` duas vezes.
+
+## Ciclo anterior
+
+- causa: testes com contas erradas e casos vermelhos ou instáveis na base
+- correcao: contas refeitas e QT-2, QT-3 e QT-8 fora do eval
+- skill: factory-licoes
 
 ## Goal
 Quem olha a arquitetura, a tarefa e o quadro vê papel, estado, motivo e frase da tarefa no idioma da bandeira; o valor que está no banco continua igual; e nada de português aparece em espanhol e em inglês nessas frases.
@@ -198,7 +177,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 420
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
