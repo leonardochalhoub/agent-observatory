@@ -105,7 +105,7 @@ export function SeletorDeIdioma() {
         <div role="radiogroup" className="idioma-trilho" style={{ "--escolhido": ORDEM.indexOf(idioma) } as CSSProperties} aria-label={t("Idioma")} title={t("Seus pedidos, nomes de agentes, ferramentas e traces ficam no idioma original.")} onKeyDown={teclado}>
           <span className="idioma-pino" aria-hidden="true" />
           {ORDEM.map((i) => (
-            <label key={i} className="idioma-opcao" lang={IDIOMAS[i].lang}>
+            <label key={i} className="idioma-opcao" lang={IDIOMAS[i].lang} title={IDIOMAS[i].nome}>
               {/* o clique do mouse tira o foco do rádio (as setas voltam a rolar a página) e fecha a lista; as setas do teclado não */}
               <input
                 type="radio"
@@ -122,7 +122,6 @@ export function SeletorDeIdioma() {
                 onChange={() => escolhe(i)}
               />
               <Bandeira idioma={i} />
-              <span className="idioma-sigla">{IDIOMAS[i].sigla}</span>
               <span className="idioma-nome">{IDIOMAS[i].nome}</span>
               <svg className="idioma-certo" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
                 <path d="M3.5 8.5 6.5 11.5 12.5 5" />

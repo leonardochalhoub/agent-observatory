@@ -5,7 +5,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { claudeCode } from "./adapters/claude-code";
 import { codex } from "./adapters/codex";
 import { fabrica, nomeDoProjeto, registroDaPasta } from "./adapters/fabrica";
-import { botsDaLeve, itensDaPagina, mergeOrca, readOrca, type OrcaItem, type OrcaState } from "./adapters/orca";
+import { botsDaLeve, comHistorico, conservaHistorico, itensDaPagina, mergeOrca, readOrca, type OrcaItem, type OrcaState } from "./adapters/orca";
 import { dirs, obj, sha, type Row, type SourceAdapter } from "./adapters/types";
 import type { Config, Livro } from "./config";
 import type { Db } from "./db";
@@ -576,7 +576,9 @@ function tarefasDaCompleta(db: Db, prev: OrcaState | null, seen: OrcaState, inic
   const bots = new Set([...seen.items, ...(prev?.items ?? [])].map((i) => i.bot));
   const guardado = new Set([...bots].filter((bot) => (desde.get(bot) ?? -Infinity) >= inicio));
   for (const i of seen.items) if (!guardado.has(i.bot)) desde.set(i.bot, inicio);
-  return { ...seen, items: [...seen.items.filter((i) => !guardado.has(i.bot)), ...(prev?.items ?? []).filter((i) => guardado.has(i.bot))] };
+  // o histórico só a completa lê: passa também para o que fica do guardado
+  const daLeve = conservaHistorico(seen.items, (prev?.items ?? []).filter((i) => guardado.has(i.bot)));
+  return { ...seen, items: [...seen.items.filter((i) => !guardado.has(i.bot)), ...daLeve] };
 }
 
 /**
@@ -603,7 +605,7 @@ export async function leituraLeveDoOrca(db: Db, bin: string, agora = Date.now())
       continue;
     }
     if ((desde.get(bot) ?? -Infinity) >= inicio) continue; // a guardada veio de uma leitura mais nova
-    const lidos = JSON.parse(redactJson(r.value)) as OrcaItem[];
+    const lidos = conservaHistorico(state.items, JSON.parse(redactJson(r.value)) as OrcaItem[]);
     const uids = new Set(lidos.map((i) => i.uid));
     itens = [...itens.filter((i) => i.bot !== bot || !uids.has(i.uid)), ...lidos];
     desde.set(bot, inicio);
@@ -627,6 +629,11 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
     const inicio = performance.now();
     try {
       const seen = JSON.parse(redactJson(await readOrca(config.orca_bin))) as OrcaState;
+      if (seen.items) {
+        const guardado = getMeta(db, "orca");
+        seen.items = await comHistorico(config.orca_bin, seen.items, guardado ? (JSON.parse(guardado) as OrcaState).items : undefined);
+      }
+      // lido depois do último await: a leve pode ter escrito no meio
       const antes = getMeta(db, "orca");
       const prev = antes ? (JSON.parse(antes) as OrcaState) : null;
       const state = JSON.stringify(mergeOrca(prev, tarefasDaCompleta(db, prev, seen, inicio)));
