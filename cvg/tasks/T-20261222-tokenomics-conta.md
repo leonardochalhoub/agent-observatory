@@ -50,9 +50,10 @@ tests:
     - tests/unit/tokenomics-queued.spec.ts
     - tests/unit/tokenomics-aquecimento.spec.ts
     - tests/integration/tokenomics-rota.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Valentina
+signed_off_at: 2026-12-24T16:40:04Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:be341898657acc7fe787a7cd7a23ede07a27e37964c35002cbd29b5534df4101
 ---
 Papel: worker Nina | especialista-dados-ts; leia a definição dela e atue como tal.
 Esforço: L. Modelo de partida: Sonnet 5.6 `low`. A folha tem rota, adaptador, releitura e contas de horas com mais de 15 casos; a lição 071 manda não começar em Haiku. Subir de degrau só com motivo escrito.
