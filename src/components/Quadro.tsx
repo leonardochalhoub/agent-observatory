@@ -24,12 +24,18 @@ const VAZIA: Record<IdColuna, Chave> = {
   planejada: "Nada na fila.",
   andamento: "Ninguém trabalhando agora.",
   esperando: "Nada esperando.",
-  erro: "Nenhuma tarefa com erro.",
+  erro: "Nenhum erro agora.",
   concluida: "Nenhuma tarefa concluída no período.",
 };
 const CONCLUIDAS_NO_PERIODO: Record<Periodo, Chave> = { dia: "hoje", semana: "nesta semana", mes: "neste mês", "6meses": "em 6 meses" };
-/** Os motivos que escreve o próprio painel: só estes três são traduzidos. Qualquer outro foi escrito por alguém e segue como veio. */
-const MOTIVOS_DO_PAINEL = ["O Orca não informou a situação", "A última tentativa falhou", "A última tentativa foi parada antes de terminar"] satisfies Chave[];
+/** Os motivos que escreve o próprio painel: só estes são traduzidos. Qualquer outro foi escrito por alguém e segue como veio. */
+const MOTIVOS_DO_PAINEL = [
+  "O Orca não informou a situação",
+  "A última tentativa falhou",
+  "A última tentativa foi parada antes de terminar",
+  "Uma etapa terminou. A próxima está na fila.",
+  "O agente parou sem avisar.",
+] satisfies Chave[];
 const motivoDoPainel = (motivo: string): string => {
   const achado = MOTIVOS_DO_PAINEL.find((k) => k === motivo);
   return achado === undefined ? motivo : t(achado);
@@ -45,14 +51,28 @@ interface Lugar {
   largura: number;
 }
 
+/** Em andamento e Com erro têm o anel que gira (ou fica parado, sem nada dentro). As outras colunas não têm anel. */
+const temAnel = (c: Coluna): boolean => c.id === "andamento" || c.id === "erro";
+/** O anel gira só com algo dentro: alguém trabalhando (em andamento) ou algum erro (com erro). */
+const gira = (c: Coluna): boolean => (c.id === "andamento" ? c.cartoes.some((i) => i.estado.codigo === "andamento") : c.id === "erro" && c.cartoes.length > 0);
+
 function resumo(c: Coluna, periodo: Periodo): string {
   const cs = c.cartoes;
   switch (c.id) {
     case "planejada":
       return t("na fila");
     case "andamento": {
+      // só as partes que existem: zero não se escreve
       const comAlguem = cs.filter((i) => i.estado.codigo === "andamento").length;
-      return `${t("{n} com alguém", { n: int(comAlguem) })} · ${t("{n} sem ninguém", { n: int(cs.length - comAlguem) })}`;
+      const entre = cs.filter((i) => i.estado.codigo === "ocioso").length;
+      const semNinguem = cs.filter((i) => i.estado.codigo === "sem-sinal").length;
+      return [
+        comAlguem > 0 && t("{n} com alguém", { n: int(comAlguem) }),
+        entre > 0 && t("{n} entre etapas", { n: int(entre) }),
+        semNinguem > 0 && t("{n} sem ninguém", { n: int(semNinguem) }),
+      ]
+        .filter(Boolean)
+        .join(" · ");
     }
     case "esperando": {
       const voce = cs.filter((i) => i.esperaVoce).length;
@@ -107,9 +127,9 @@ function CartaoQuadro({ c, agora }: { c: Item; agora: number }) {
         </span>
       </span>
       <span className="sr-only">. {traduz(c.estado.texto)}. </span>
-      {c.estado.codigo === "ocioso" && (
+      {(c.estado.codigo === "ocioso" || c.estado.codigo === "sem-sinal") && (
         <span className="quadro-agora" aria-hidden="true">
-          {t("Sem ninguém agora")}
+          {traduz(c.estado.texto)}
         </span>
       )}
       {motivo && (
@@ -134,6 +154,45 @@ function Lista({ itens, agora }: { itens: Item[]; agora: number }) {
   );
 }
 
+/**
+ * A lista que rola quando a coluna está aberta (acima de 900 px). Diz para que lado há cartão escondido: a moldura leva
+ * `data-acima` e `data-abaixo`, que pintam o degradê; a caixa só é focável quando há algo escondido.
+ */
+function Rola({ nome, children }: { nome: string; children: ReactNode }) {
+  const caixa = useRef<HTMLDivElement>(null);
+  const [lados, setLados] = useState({ acima: false, abaixo: false });
+
+  // sem lista de dependências: mede a cada desenho; o estado só é trocado quando a medida muda, então não entra em laço
+  useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!el) return;
+    const mede = () => {
+      const acima = el.scrollTop > 1;
+      const abaixo = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+      setLados((antes) => (antes.acima === acima && antes.abaixo === abaixo ? antes : { acima, abaixo }));
+    };
+    mede();
+    // a altura verdadeira de um cartão só vem quando ele aparece: a caixa e as listas dentro dela avisam quando mudam
+    const observa = new ResizeObserver(mede);
+    observa.observe(el);
+    el.querySelectorAll(".quadro-lista").forEach((l) => observa.observe(l));
+    el.addEventListener("scroll", mede, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", mede);
+      observa.disconnect();
+    };
+  });
+
+  const escondido = lados.acima || lados.abaixo;
+  return (
+    <div className="quadro-moldura" data-acima={lados.acima ? "" : undefined} data-abaixo={lados.abaixo ? "" : undefined}>
+      <div ref={caixa} className="quadro-rola" data-testid="coluna-rola" role="region" aria-label={nome} tabIndex={escondido ? 0 : undefined}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function ColunaQuadro({ c, periodo, agora, escolhida }: { c: Coluna; periodo: Periodo; agora: number; escolhida: boolean }) {
   const id = useId();
   const [aberta, setAberta] = useState(false);
@@ -149,11 +208,24 @@ function ColunaQuadro({ c, periodo, agora, escolhida }: { c: Coluna; periodo: Pe
 
   const cs = c.cartoes;
   const limite = LIMITE[c.id];
-  const cabe = Math.max(c.total, cs.length) > limite;
+  const cabe = cs.length > limite;
   const voce = cs.filter((i) => i.esperaVoce);
   const outra = cs.filter((i) => !i.esperaVoce);
   // esperando aberta separa "Esperam você" de "Esperam outra coisa", quando há dos dois
   const separa = c.id === "esperando" && aberta && voce.length > 0 && outra.length > 0;
+  const anel = temAnel(c) ? (gira(c) ? "gira" : "parado") : undefined;
+
+  const itens = aberta ? cs : cs.slice(0, limite);
+  const conteudo = separa ? (
+    <>
+      <p className="quadro-grupo">{t("Esperam você")}</p>
+      <Lista itens={voce} agora={agora} />
+      <p className="quadro-grupo">{t("Esperam outra coisa")}</p>
+      <Lista itens={outra} agora={agora} />
+    </>
+  ) : (
+    <Lista itens={itens} agora={agora} />
+  );
 
   return (
     <section
@@ -162,6 +234,7 @@ function ColunaQuadro({ c, periodo, agora, escolhida }: { c: Coluna; periodo: Pe
       data-coluna={c.id}
       data-vazia={cs.length === 0 ? "" : undefined}
       data-escolhida={escolhida ? "true" : "false"}
+      data-anel={anel}
       aria-labelledby={`${id}-nome`}
       onKeyDown={(e) => {
         if (e.key === "Escape" && aberta) {
@@ -170,6 +243,7 @@ function ColunaQuadro({ c, periodo, agora, escolhida }: { c: Coluna; periodo: Pe
         }
       }}
     >
+      {anel && <span className="quadro-anel" aria-hidden="true" />}
       <div className="quadro-coluna-cab">
         <h3 id={`${id}-nome`}>{traduz(c.nome)}</h3>
         <p className="quadro-total" data-testid="coluna-total">
@@ -181,25 +255,11 @@ function ColunaQuadro({ c, periodo, agora, escolhida }: { c: Coluna; periodo: Pe
         </p>
       </div>
       {cs.length === 0 && <p className="quadro-vazia">{t(VAZIA[c.id])}</p>}
-      {separa ? (
-        <>
-          <p className="quadro-grupo">{t("Esperam você")}</p>
-          <Lista itens={voce} agora={agora} />
-          <p className="quadro-grupo">{t("Esperam outra coisa")}</p>
-          <Lista itens={outra} agora={agora} />
-        </>
-      ) : (
-        <Lista itens={aberta ? cs : cs.slice(0, limite)} agora={agora} />
-      )}
+      {aberta ? <Rola nome={`${traduz(c.nome)}, ${int(c.total)} ${t("tarefas")}`}>{conteudo}</Rola> : conteudo}
       {cabe && (
         <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} ref={botao} onClick={() => setAberta(!aberta)}>
           {aberta ? t("Mostrar menos") : t("Ver todas ({n})", { n: c.total })}
         </button>
-      )}
-      {aberta && c.total > cs.length && (
-        <p className="quadro-resto">
-          <a href="/tarefas">{t("As outras {n} estão na aba Tarefas", { n: c.total - cs.length })}</a>
-        </p>
       )}
     </section>
   );
@@ -334,7 +394,7 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
     else anuncia(t("{n} tarefas mudaram de coluna.", { n: int(movidos.length) }), false);
   }, [dados, pausa]);
 
-  const temAndamento = dados?.colunas.some((c) => c.cartoes.some((i) => i.estado.codigo === "andamento")) ?? false;
+  const temMovimento = dados?.colunas.some(gira) ?? false;
   const erroVazia = (dados?.colunas.find((c) => c.id === "erro")?.cartoes.length ?? 0) === 0;
   // a aba inicial sai já na primeira resposta (sem piscar em outra coluna); o efeito acima a fixa para depois
   const aba = escolhida ?? (dados ? padrao(dados) : "andamento");
@@ -342,10 +402,10 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
   return (
     <section data-testid="quadro" className="quadro" aria-busy={pendente} aria-labelledby={`${id}-titulo`} data-pausado={pausa ? "" : undefined}>
       <div className="quadro-cab">
-        <h2 id={`${id}-titulo`}>{t("Quadro de tarefas")}</h2>
+        <h2 id={`${id}-titulo`}>{t("Quadro Kanban")}</h2>
         <div className="quadro-cab-direita">
           <LiveStatus />
-          {temAndamento && (
+          {temMovimento && (
             <button type="button" className="quadro-pausa" data-testid="quadro-pausa" onClick={alterna}>
               {t(pausa ? "Retomar movimento" : "Pausar movimento")}
             </button>
