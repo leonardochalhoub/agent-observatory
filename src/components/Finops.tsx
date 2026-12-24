@@ -11,7 +11,7 @@ import { Num, type Source } from "./Provenance";
 import { Barras } from "./Barras";
 import { porCusto } from "@/lib/barras";
 import { fatia } from "@/lib/dias";
-import type { Operacao } from "@/lib/operacoes";
+import { type Operacao, SEM_FABRICA } from "@/lib/operacoes";
 import { ESCOLHAS, type Escolhas, UltimasOperacoes } from "./UltimasOperacoes";
 
 type Result = FinopsPagina;
@@ -32,6 +32,14 @@ const FORMAS = [
   { key: "unknown", id: "kpi-sem-cobranca", titulo: "Cobrança não identificada", segue: " · o painel não sabe como foi cobrado", unica: "o painel não sabe como foi cobrado" },
 ] as const;
 const modeloDe = (k: string) => modeloCurto(k) ?? k;
+const EMPRESAS: Record<string, string> = { anthropic: "Anthropic", openai: "OpenAI" };
+/** Quando a tabela foi conferida (datas AAAA-MM-DD): um dia só, ou o intervalo sem repetir o mês e o ano iguais. */
+function conferida(de: string, ate: string) {
+  const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  if (de === ate) return `conferida em ${br(de)}`;
+  const inicio = de.slice(0, 7) === ate.slice(0, 7) ? de.slice(8, 10) : de.slice(0, 4) === ate.slice(0, 4) ? br(de).slice(0, 5) : br(de);
+  return `conferida de ${inicio} a ${br(ate)}`;
+}
 
 const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : `${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`);
 /** Rótulo de cada projeto como o HTML o mostra: nunca "Todos" (a opção sem filtro) nem igual ao de outro. */
@@ -122,9 +130,10 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
 }
 
 /** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. `rola`: a tabela rola dentro do card, como a do dia a dia. */
-function Rows({ head, rows, fields, label, source, shown, rola }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source: (k: string) => Source; shown?: number; rola?: boolean }) {
+function Rows({ head, rows, fields, label, source, shown, rola }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source?: (k: string) => Source; shown?: number; rola?: boolean }) {
   // a tabela de tokens (sem coluna de US$) conta o vazio em tokens
   const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? "nenhuma execução · 0 tokens" : idleText(m));
+  const numero = (text: string, k: string, f: string) => (source ? <Num text={text} src={{ ...source(k), field: f }} field={f} /> : text);
   const table = (list: Row[]) => (
     <div className={rola ? "scroll rola-dias" : "scroll"}>
       <table>
@@ -142,12 +151,12 @@ function Rows({ head, rows, fields, label, source, shown, rola }: { head: string
               <th scope="row">{label(r.key)}</th>
               {idle(r.metric) ? (
                 <td colSpan={fields.length}>
-                  <Num text={idle(r.metric)!} src={{ ...source(r.key), field: fields[0] }} field={fields[0]} />
+                  {numero(idle(r.metric)!, r.key, fields[0]!)}
                 </td>
               ) : (
                 fields.map((f) => (
                   <td key={f}>
-                    <Num text={value(r.metric, f)} src={{ ...source(r.key), field: f }} field={f} />
+                    {numero(value(r.metric, f), r.key, f)}
                   </td>
                 ))
               )}
@@ -226,6 +235,12 @@ export function Finops() {
   // o rótulo de cada projeto, como o filtro o mostra; a chave vazia também precisa de um (a lista do filtro não a traz)
   const rotuloDoProjeto = new Map(projectLabels([...new Set([...projects, ...(data?.byProject ?? []).map((r) => r.key)])]));
   const projetoDe = (k: string) => rotuloDoProjeto.get(k) ?? k;
+  // da mais cara para a mais barata, e o que não é de nenhuma factory por último
+  const porFabrica = porCusto(snapshot?.data?.byFactory ?? []).sort((a, b) => Number(a.key === SEM_FABRICA) - Number(b.key === SEM_FABRICA));
+  const nomesDasFabricas = new Map(porFabrica.flatMap((r) => (r.nome ? [[r.key, r.nome] as const] : [])));
+  const fabricaDe = (k: string) => nomesDasFabricas.get(k) ?? "(sem nome)";
+  // a tabela de preços não muda com o período: a linha fica enquanto a próxima carga não chega
+  const fontes = snapshot?.data?.fontes ?? [];
   const apply = (next: PeriodKey, interval?: { from: string; to: string }) => setQuery({ period: next, ...interval, ...(project ? { project } : {}) });
   const custom = (next: { from: string; to: string }) => {
     setRange(next);
@@ -288,6 +303,21 @@ export function Finops() {
     <main className="page finops">
       <h1>FinOps</h1>
       <p className="muted">Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.</p>
+      {fontes.length > 0 && (
+        <p className="muted" data-testid="finops-fontes">
+          Cada modelo usa a tabela da sua empresa:{" "}
+          {fontes.map((f, i) => (
+            <span key={f.empresa}>
+              {i > 0 && " · "}
+              <a href={f.url} target="_blank" rel="noopener noreferrer">
+                {EMPRESAS[f.empresa] ?? f.empresa}
+              </a>{" "}
+              ({conferida(f.de, f.ate)})
+            </span>
+          ))}
+          . Antigravity e Grok ainda não entram na conta.
+        </p>
+      )}
       <section className="card filtros" data-testid="finops-filtros" aria-label="Filtros">
         <div role="group" aria-label="Período" className="periodos">
           {PERIODS.map(([key, label]) => (
@@ -365,13 +395,17 @@ export function Finops() {
             })}
           </section>
           <DiaADia buckets={data.buckets} bucket={data.range.bucket} total={data.total} label={when} source={(k) => src({ bucket: k })} onDay={(d) => custom({ from: d, to: d })} />
-          {/* modelo e projeto em barras, lado a lado a partir de 900 px; a tabela inteira, do maior custo para o menor, fica recolhida em cada card */}
+          {/* modelo, projeto e factory em barras, lado a lado (barras.css); a tabela inteira, do maior custo para o menor, fica recolhida em cada card */}
           <div className="barras-par">
             <Barras id="finops-tabela-model" titulo="Por modelo" plural="modelos" linhas={data.byModel} total={data.total.nanoUsd} nome={modeloDe} source={(k) => src({ model: k })}>
               <Rows head="Modelo" rows={porCusto(data.byModel)} fields={["usd", "total"]} label={modeloDe} source={(k) => src({ model: k })} shown={data.byModel.length} rola />
             </Barras>
             <Barras id="finops-tabela-project" titulo="Por projeto" plural="projetos" linhas={data.byProject} total={data.total.nanoUsd} nome={projetoDe} source={(k) => src({ project: k })}>
               <Rows head="Projeto" rows={porCusto(data.byProject)} fields={["usd", "total"]} label={projetoDe} source={(k) => src({ project: k })} shown={data.byProject.length} rola />
+            </Barras>
+            {/* sem `source`: /api/provenance não recorta por factory, e abrir a fonte do total enganaria */}
+            <Barras id="finops-tabela-factory" titulo="Por factory" plural="factories" linhas={porFabrica} total={data.total.nanoUsd} nome={fabricaDe} fixa={SEM_FABRICA}>
+              <Rows head="Factory" rows={porFabrica} fields={["usd", "total"]} label={fabricaDe} shown={porFabrica.length} rola />
             </Barras>
           </div>
           {/* as últimas operações: a lista vem uma vez por carga (a foto dela); trocar o período desmonta o card e a escolha segue aqui */}
@@ -382,6 +416,7 @@ export function Finops() {
             escolhas={escolhas}
             muda={setEscolhas}
             projeto={projetoDe}
+            fabricas={nomesDasFabricas}
             source={(r) => src({ agent: r.agent, ...(r.model ? { model: r.model } : {}) })}
           />
           {/* o resto do topo, recolhido: tokens, chamadas, agentes e tempo; os números mudam de lugar, a fonte é a mesma */}

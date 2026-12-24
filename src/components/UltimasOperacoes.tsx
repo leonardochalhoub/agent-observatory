@@ -23,6 +23,8 @@ type Props = {
   /** o rótulo do projeto, como o filtro da página o mostra */
   projeto: (k: string) => string;
   source: (recorte: Recorte) => Source;
+  /** nome de cada factory (key → nome), como o cartão "Por factory" o mostra */
+  fabricas: Map<string, string>;
 };
 
 const ORDENS: [Ordem, string][] = [
@@ -117,7 +119,7 @@ function Linha({ o, modelo, projeto, source }: { o: Operacao; modelo: string; pr
  * Últimas operações do FinOps: as 10 mais recentes (ou 25, 50), filtros que valem juntos, a conta do que foi filtrado e
  * "Ver tudo" em páginas. A lista vem uma vez por carga da página (o pai troca a `key` a cada foto).
  */
-export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, source }: Props) {
+export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, source, fabricas }: Props) {
   const [carga, setCarga] = useState<Carga>({ tipo: "carregando" });
   const [tentativa, setTentativa] = useState(0);
   const [tudo, setTudo] = useState(false);
@@ -242,17 +244,19 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
     );
 
   // o que foi escolhido e não existe neste período não filtra nada; a escolha fica guardada para o período que a tiver
-  const opts = opcoes(lista);
+  const opts = opcoes(lista, fabricas);
+  const factories = opts.factories ?? [];
   const temSemCusto = lista.some((o) => o.nanoUsd === null);
   const efetivo: Filtro = {
     busca: f.busca,
+    factory: factories.length > 1 && factories.some((x) => x.key === f.factory) ? f.factory : "",
     projeto: opts.projetos.length > 1 && opts.projetos.includes(f.projeto) ? f.projeto : "",
     papel: opts.papeis.length > 1 && opts.papeis.includes(f.papel as Papel) ? f.papel : "",
     modelo: opts.modelos.length > 1 && opts.modelos.includes(f.modelo) ? f.modelo : "",
     cobranca: opts.cobrancas.length > 1 && opts.cobrancas.includes(f.cobranca) ? f.cobranca : "",
     calculado: temSemCusto && f.calculado,
   };
-  const ativo = efetivo.busca.trim() !== "" || efetivo.projeto !== "" || efetivo.papel !== "" || efetivo.modelo !== "" || efetivo.cobranca !== "" || efetivo.calculado;
+  const ativo = efetivo.busca.trim() !== "" || efetivo.projeto !== "" || !!efetivo.factory || efetivo.papel !== "" || efetivo.modelo !== "" || efetivo.cobranca !== "" || efetivo.calculado;
   const filtrada = ordena(filtra(lista, efetivo), escolhas.ordem);
   const pg = pagina(filtrada, tudo ? pag : 0);
   const linhas = tudo ? pg.linhas : filtrada.slice(0, escolhas.quantas);
@@ -279,6 +283,16 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
             </option>
           ))}
         </Campo>
+        {factories.length > 1 && (
+          <Campo rotulo="Factory" valor={efetivo.factory ?? ""} onChange={(v) => mudaFiltro({ ...f, factory: v })}>
+            <option value="">Todos</option>
+            {factories.map((x) => (
+              <option key={x.key} value={x.key}>
+                {x.nome ?? "(sem nome)"}
+              </option>
+            ))}
+          </Campo>
+        )}
         {opts.projetos.length > 1 && (
           <Campo rotulo="Projeto" valor={efetivo.projeto} onChange={(v) => mudaFiltro({ ...f, projeto: v })}>
             <option value="">Todos</option>
