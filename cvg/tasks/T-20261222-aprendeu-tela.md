@@ -52,9 +52,10 @@ tests:
     - tests/e2e/desempenho-tela-cena.ts
     - tests/e2e/desempenho-acabamento.spec.ts
     - tests/e2e/desempenho-acertos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Isabel
+signed_off_at: 2026-12-24T07:21:33Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4dc8f05a35504906f254ab70e0532c86b1ad734ffc670087c7cfb2af49d3bc18
 ---
 Papel: worker Bento | especialista-telas.
 
