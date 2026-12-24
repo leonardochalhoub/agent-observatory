@@ -218,7 +218,7 @@ const ANEXO_A: Record<string, [string, string]> = {
     ],
     "começou antes de o painel registrar quem chama quem": [
       "empezó antes de que el panel registrara quién llama a quién",
-      "it started before the dashboard recorded who calls whom"
+      "it started before the panel recorded who calls whom"
     ],
     "Nenhuma execução para esta tarefa.": [
       "Esta tarea no tiene ejecuciones.",

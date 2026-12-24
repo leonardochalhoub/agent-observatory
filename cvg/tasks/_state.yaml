@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T16:10:39Z
-graph_revision_digest: sha256:cbdb2e5a62342cb1b58220cfa6b42ae0203da10e6fe76b8a7de2a705ac01248c
+graph_revision_digest: sha256:482b480b58c2029b1f229f990c80a4a71a11a3e164c93f780b07afa0088af9d7
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2057,6 +2057,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T16:10:39Z
   validator_version: 2
+- id: T-20261222-traces-idioma-d
+  path: cvg/tasks/T-20261222-traces-idioma-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T16:10:39Z
+  validator_version: 2
 - id: T-20261222-traces-layout
   path: cvg/tasks/T-20261222-traces-layout.md
   status: ready
@@ -2610,6 +2616,7 @@ ready_queue:
   - T-20261222-traces-barra-filtros
   - T-20261222-traces-cabe-c2
   - T-20261222-traces-filtros-mais-c2
+  - T-20261222-traces-idioma-d
   - T-20261222-traces-layout
   - T-20261222-traces-na-hora-c2
   - T-20261222-traces-nomes
@@ -2623,8 +2630,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 377
-  ready: 348
+  total: 378
+  ready: 349
   in_progress: 0
   blocked: 0
   done: 0
