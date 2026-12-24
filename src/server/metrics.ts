@@ -9,8 +9,9 @@ import { nomeDaFabrica, ordena, SEM_FABRICA, type Gasto, type Operacao } from ".
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import { orcaParadoDesde } from "../lib/fontes";
 import { comHora } from "../lib/titulo";
+import { agoraDaSessao, lerPassos, type Agora } from "./agora";
 import type { Db } from "./db";
-import { estadosDe } from "./estados";
+import { estadosDe, folhasEmTeste } from "./estados";
 import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
 import { papeisDoGrafo } from "./papeis";
@@ -669,7 +670,7 @@ export function lastEffort(list: Call[]): string | null {
   return com.length ? com[com.length - 1]!.effort : null;
 }
 
-export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric } {
+export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
   const ids = new Set([rootRunId]);
@@ -724,11 +725,16 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
     });
     return { ...resumo, papel, semEspecialista, own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
   });
+  // a pasta do registro é lida uma vez: os passos vivos dão o "Em teste" do executor e o passo da raiz (F62 B-10 e B-11)
+  const { passos } = lerPassos();
+  const raiz = runs.find((r) => r.id === rootRunId);
+  const agora = raiz && passos.length > 0 ? agoraDaSessao(db, passos, raiz.external_id) : null;
   // estado verdadeiro de cada execução numa passada: o papel e os descendentes já estão calculados acima
   const estados = estadosDe(db, base.map((n) => n.id), {
     agora: clock(),
     papel: new Map(base.map((n): [number, Papel] => [n.id, n.papel])),
     descendentes: new Map(base.map((n): [number, number[]] => [n.id, n.subtreeRuns])),
+    folhasEmTeste: folhasEmTeste(passos),
   });
   const nodes: Node[] = base.map((n) => ({ ...n, estado: estados.get(n.id)! }));
   // membro sem chamada e sem linha nenhuma não teria fonte: fica fora do grupo, como nó próprio
@@ -744,7 +750,7 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   });
   // o total e a fonte dele usam as mesmas execuções: handoff fica de fora dos dois
   const totalRuns = reach(rootRunId, judges);
-  return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans) };
+  return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans), agora };
 }
 
 /**
