@@ -2,7 +2,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { lerFatos, montaDesempenho } from "../../src/server/desempenho";
+import { desempenho, lerFatos, montaDesempenho } from "../../src/server/desempenho";
+import { openDb } from "../../src/server/db";
 import type { Etapa } from "../../src/server/etapas";
 import type { Parte, Relogio } from "../../src/server/relogio";
 import { tmp } from "./helpers";
@@ -161,6 +162,56 @@ describe("montaDesempenho", () => {
     expect(linha(r, 4).licao.estado).toBe("nao-precisa");
     expect(linha(monta({ 1: parada(0) }, [estimativa(1, 30)]), 1).licao).toEqual({ estado: "falta", frase: null, onde: null, motivo: null });
     expect(r.licoes).toEqual([{ causa: "parada", licao: "Chame o próximo na hora", onde: "skills/factory", desde: iso(500), tarefa: 1, antesMin: 40, depoisMin: 0 }]);
+  });
+
+  test("D-20 a lição é da Factory: aparece sem tarefa e com a tarefa fora do recorte; antes e depois são do recorte", () => {
+    const parada = relogio([["escrevendo", 30], ["parada", 60]]);
+    const licao = (tarefa: number, min: number, mais: Record<string, unknown> = {}) =>
+      fato("licao", tarefa, { causa: "parada", licao: `Regue ${tarefa}`, onde: "skills/horta", ...mais }, min);
+    // a 2 está no recorte mas não é comparada (sem estimativa); a 246 e a 0 não estão nele
+    const r = monta({ 1: parada, 2: trabalho(30) }, [
+      estimativa(1, 30), estimativa(246, 30),
+      licao(1, 500), licao(246, 600), licao(0, 700),
+      licao(3, 800, { causa: "granizo" }), licao(4, 800, { licao: undefined }), licao(5, 800, { onde: undefined }),
+    ]);
+    expect(r.licoes.map((l) => [l.tarefa, l.desde, l.antesMin, l.depoisMin])).toEqual([[0, iso(700), 60, null], [246, iso(600), 60, null], [1, iso(500), 60, null]]);
+    expect(monta({}, [licao(0, 700)]).licoes).toEqual([{ causa: "parada", licao: "Regue 0", onde: "skills/horta", desde: iso(700), tarefa: 0, antesMin: null, depoisMin: null }]);
+  });
+
+  test("D-21 com base 'antes', a tabela de causas e os números saem do mesmo conjunto", () => {
+    const rel = () => relogio([["escrevendo", 50], ["parada", 20]]);
+    const n = Array.from({ length: 10 }, (_, i) => i + 1);
+    const r = monta(
+      { ...Object.fromEntries(n.map((i) => [i, rel()])), 50: relogio([["escrevendo", 30], ["parada", 100]]) },
+      [...n.map((i) => estimativa(i, 30)), estimativa(50, 30, { quando: "depois" })],
+    );
+    expect(r.numeros).toMatchObject({ base: "antes", minutosAcima: 400 });
+    expect(r.causas).toEqual([{ causa: "parada", tarefas: [...n].reverse(), minutos: 200, parte: 0.5 }]);
+    const sem = n.reduce((s, i) => s + linha(r, i).semExplicacaoMin!, 0);
+    expect(r.causas.reduce((s, c) => s + c.minutos, 0) + sem).toBe(r.numeros.minutosAcima);
+  });
+
+  test("D-22 só a estimativa 'antes' muda o começo do relógio", () => {
+    const dir = tmp();
+    const db = openDb(join(dir, "obs.db"));
+    // despachos em 0→2 e 100→102, iguais nas três tarefas
+    const despachos = (n: number) => [0, 100].map((de) => ({ ref: `ctx_${n}a${de}`, latest: null, title: "", state: "completed", startedAt: iso(de), settledAt: iso(de + 2), pr: null }));
+    const items = [1, 2, 3].map((n) => ({ uid: `u${n}`, number: n, title: `Horta ${n}`, description: null, status: "done", bot: "bot-a", createdAt: iso(0), updatedAt: iso(102), dispatches: despachos(n) }));
+    db.raw.prepare("INSERT INTO meta VALUES ('orca', ?)").run(JSON.stringify({ chats: {}, worktrees: [], items }));
+    const grava = db.raw.prepare("INSERT INTO event (run_id, ts, type, name, body, src_path, src_line, read_at, key) VALUES (?, ?, 'message', ?, ?, 'x', 1, ?, ?)");
+    for (const { ref, startedAt } of items.flatMap((i) => i.dispatches)) {
+      const run = Number(db.raw.prepare("INSERT INTO run (external_id, source) VALUES (?, 'claude-code')").run(ref).lastInsertRowid);
+      const pedido = `You are working inside Orca. You are a dispatched worker.\n--task-id task_1 --dispatch-id ${ref}`;
+      [["user", pedido], ["assistant", "ok"]].forEach(([nome, corpo], i) => grava.run(run, new Date(Date.parse(startedAt) + i * 60_000).toISOString(), nome, corpo, startedAt, `${ref}-${i}`));
+    }
+    // a 1 estimada antes, a 2 depois; a 3 estimada depois e revista "antes": vale a primeira
+    const fatos = [estimativa(1, 30, {}, 90), estimativa(2, 30, { quando: "depois" }, 90), estimativa(3, 30, { quando: "depois" }, 80), estimativa(3, 30, {}, 90)];
+    writeFileSync(join(dir, "desempenho.jsonl"), fatos.map((f) => JSON.stringify(f)).join("\n"));
+    writeFileSync(join(dir, "factories.yaml"), "[]\n");
+    vi.stubEnv("OBS_FACTORIES", join(dir, "factories.yaml"));
+    vi.stubEnv("FABRICA_DESEMPENHO_DIR", dir);
+    const r = desempenho(db, { periodo: "mes", factory: null }, new Date(em(500)));
+    expect([1, 2, 3].map((n) => [linha(r, n).inicio, linha(r, n).relogioMin])).toEqual([[iso(90), 11], [iso(0), 101], [iso(0), 101]]);
   });
 
   test("D-12 da mais fora do previsto para a mais dentro", () => {

@@ -171,3 +171,74 @@ describe("relogioPorTarefa", () => {
     expect(relogioPorTarefa(cena({}), ms(500)).size).toBe(0);
   });
 });
+
+// relogio-ate-concluir: a estimativa feita antes diz de onde o relógio conta
+describe("relogioPorTarefa: desde a estimativa", () => {
+  const roda = (despachos: ReturnType<typeof despacho>[], sessoes: Record<string, Sessao>, comeco?: number) =>
+    um(relogioPorTarefa(cena(sessoes, [item(7, despachos)]), ms(5000), comeco === undefined ? undefined : new Map([[7, ms(comeco)]])));
+
+  test("F-5 o despacho encerrado antes dela fica de fora e o relógio começa nela", () => {
+    const despachos = [despacho("ctx_a1", 0, 1), despacho("ctx_b2", 3012, 3013)];
+    const sessoes = { velha: { ctx: "ctx_a1", passos: r(0, 1) }, nova: { ctx: "ctx_b2", passos: r(3012, 3013) } };
+    expect(pontas(roda(despachos, sessoes))).toEqual([0, 3013]);
+    const x = roda(despachos, sessoes, 3000);
+    expect(pontas(x)).toEqual([3000, 3013]);
+    expect(faixas(x)).toEqual([["parada", 3000, 3012], ["preparando", 3012, 3013]]);
+  });
+
+  test("F-6 despacho já aberto conta do começo dele; se nenhum chega até ela, como hoje", () => {
+    const despachos = [despacho("ctx_a1", 0, 10), despacho("ctx_b2", 100, 140)];
+    const sessoes = { velha: { ctx: "ctx_a1", passos: r(0, 8) }, nova: { ctx: "ctx_b2", passos: r(100, 108, 116, 124, 132, 140) } };
+    expect(pontas(roda(despachos, sessoes, 120))).toEqual([100, 140]);
+    expect(pontas(roda(despachos, sessoes, 10))).toEqual([0, 140]);
+    expect(pontas(roda(despachos, sessoes, 300))).toEqual([0, 140]);
+    // o despacho que chega até ela ainda não tem sessão: a tarefa não some
+    expect(pontas(roda([...despachos, despacho("ctx_c3", 310, null)], sessoes, 300))).toEqual([0, 140]);
+  });
+});
+
+// relogio-ate-concluir: o relógio de uma tarefa terminada vai até a conclusão
+describe("relogioPorTarefa: até a conclusão", () => {
+  type Mudou = [min: number, para: string];
+  const historico = (...m: Mudou[]) => m.map(([min, para]) => ({ em: iso(min), para }));
+  const sup = { sup: { ctx: "ctx_a1", passos: r(0, 8, 16, 24, 30) } };
+  const roda = (status: string, hist?: { em: string; para: string }[], sessoes: Record<string, Sessao> = sup, arestas: [string, string][] = []) =>
+    um(relogioPorTarefa(cena(sessoes, [item(7, [despacho("ctx_a1", 0, 30)], { status, ...(hist ? { historico: hist } : {}) })], arestas), ms(500)));
+
+  test("F-1 terminada (done ou canceled) vai até a última mudança para esse estado", () => {
+    for (const fim of ["done", "canceled"]) {
+      const x = roda(fim, historico([0, "in_progress"], [200, fim]));
+      expect(pontas(x), fim).toEqual([0, 200]);
+      expect(faixas(x), fim).toEqual([["preparando", 0, 30], ["parada", 30, 200]]);
+    }
+  });
+
+  test("F-2 no trecho acrescentado, a espera pelo dono é esperando e a pausa é parada", () => {
+    const x = roda("done", historico([0, "in_progress"], [50, "needs_you"], [80, "in_progress"], [90, "waiting"], [200, "done"]));
+    expect(faixas(x)).toEqual([["preparando", 0, 30], ["parada", 30, 50], ["esperando", 50, 80], ["parada", 80, 200]]);
+    expect(faixas(roda("done", historico([0, "in_progress"], [38, "done"])))).toEqual([["preparando", 0, 38]]);
+  });
+
+  test("F-3 reaberta usa a última conclusão; sem prova de conclusão depois, fica como era", () => {
+    expect(pontas(roda("done", historico([40, "done"], [120, "in_progress"], [300, "done"])))).toEqual([0, 300]);
+    expect(pontas(roda("done"))).toEqual([0, 30]);
+    expect(pontas(roda("done", historico([0, "in_progress"], [20, "done"])))).toEqual([0, 30]);
+    expect(pontas(roda("done", [{ em: "ontem", para: "done" }]))).toEqual([0, 30]);
+    expect(pontas(roda("in_progress", historico([100, "done"], [120, "in_progress"])))).toEqual([0, 30]);
+    // histórico lido antes de concluir: a conclusão ainda não está lá
+    expect(pontas(roda("done", historico([0, "in_progress"], [100, "canceled"])))).toEqual([0, 30]);
+  });
+
+  test("F-4 vaga, juízes e repetidas não mudam, e as faixas somam o relógio", () => {
+    const sessoes = {
+      sup: { ctx: "ctx_a1", passos: [...r(0), ...cmd(2, 5, "npm test"), ...cmd(8, 9, "npm test", "ESPERANDO VAGA"), ...cmd(25, 45, "npm test")] },
+      juiz: { role: "judge", passos: r(10, 15) },
+    };
+    const arestas: [string, string][] = [["sup", "juiz"]];
+    const antes = roda("done", undefined, sessoes, arestas);
+    const x = roda("done", historico([0, "in_progress"], [200, "done"]), sessoes, arestas);
+    expect(pontas(x)).toEqual([0, 200]);
+    expect([x.vaga, x.juizes, x.repetidas]).toEqual([antes.vaga, antes.juizes, antes.repetidas]);
+    expect(x.faixas.reduce((s, f) => s + f.ate - f.de, 0)).toBe(x.fim - x.inicio);
+  });
+});
