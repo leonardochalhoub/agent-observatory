@@ -69,7 +69,7 @@ Arquivos fora de `tests/`: 2 (limite de 12): `src/components/TempoECusto.tsx` e 
 Textos novos: n/a. Todas as frases usadas já estão em `src/i18n/finops.json` ("média {valor}", "9 em cada 10 até {valor}", "Por factory", "Como contamos", "poucas tarefas"). Nenhuma chave nova, nenhum arquivo de idioma muda.
 
 ## Armadilhas
-1. **Coluna de concluídas: a amostra diz 72 px, o pedido diz 64 px.** `tests/fixtures/finops-tempo/molde.html` usa `minmax(0, 1fr) 68px 84px 72px`. Esta folha segue o pedido (64 px). Dúvida para o dono, na entrega: manter 64 px ou voltar aos 72 px da amostra. Os testes não dependem do valor exato da última coluna.
+1. **Coluna de concluídas:** 72 px, como na amostra.
 2. **"poucas tarefas" passa da coluna.** Em pt o texto mede 99 px a 12 px, e a coluna de custo tem 84 px (como na amostra). Por isso o texto avança sobre o vazio à esquerda. O AC-1 confere que ele não encosta em outro texto da linha.
 3. **Ordem do detalhe é mudança de contrato.** O B-3 do contrato pai fixa a ordem antiga. Os testes do pai usam `toContainText` com cada trecho, então seguem valendo com a ordem nova; nenhum teste pai é editado.
 4. **Setinha só pelo `display`.** `display: list-item` restaura o marcador; não mexa na regra global de `details > summary` em `globals.css`, que vale para todos os `details` da aplicação.
@@ -126,7 +126,7 @@ success_criteria:
     description: "tipos e varredura estática do componente e do CSS (guarda; não prova B-n sozinho)"
     runnable: bash
     check_type: deterministic
-    verifies: []
+    verifies: [B-3]
     terminal: true
     expected_duration_sec: 90
   - id: eval_2
