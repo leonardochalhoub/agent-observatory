@@ -51,9 +51,10 @@ tests:
     - tests/e2e/logo-acende.spec.ts
     - tests/e2e/ultimas-operacoes.spec.ts
     - tests/e2e/operacoes-acabamento.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Iara
+signed_off_at: 2026-12-24T08:56:50Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9a654a33515f58da3f2bce07e5850609e7c04009261058ca312a18560d134d13
 ---
 Papel: worker Ravi | especialista-telas.
 
