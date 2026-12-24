@@ -179,10 +179,12 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 .react-flow__node.caixa-sem-sinal { background: var(--color-subtle); border: 1px dotted var(--semsin); border-radius: 12px; box-shadow: none; --estado-t: var(--semsin-t); }
 /* modo denso: com 20 ou mais concluídas, o brilho delas cai (4 px, 12% da cor do estado) */
 .graph[data-denso="true"] .react-flow__node.caixa-concluido { box-shadow: 0 0 4px color-mix(in srgb, var(--ok) 12%, transparent); }
-/* a linha do estado tem a cor do estado; motivo e tentativa são 12 px, e o motivo cabe em até 2 linhas */
+/* a linha do estado tem a cor do estado; o motivo sai na letra do cartão, sem corte */
 .react-flow__node [data-testid="node-estado"] { color: var(--estado-t, var(--color-body)); }
-.react-flow__node [data-testid="node-motivo"], .react-flow__node [data-testid="node-tentativa"] { font-size: 12px; }
-.react-flow__node [data-testid="node-motivo"] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.react-flow__node [data-testid="node-motivo"] { font-size: inherit; }
+/* com uma lista aberta, o clique fora só a fecha */
+body:has(main [popover]:popover-open) * { pointer-events: none !important; }
+body:has(main [popover]:popover-open) [popover]:popover-open, body:has(main [popover]:popover-open) [popover]:popover-open * { pointer-events: auto !important; }
 .link > path { fill: none; stroke: var(--muted); stroke-width: 2px; }
 .link marker path { fill: var(--muted); }
 .node { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; min-height: 200px; font-size: 13px; text-align: left; cursor: pointer; }
