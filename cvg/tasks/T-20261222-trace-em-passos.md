@@ -46,9 +46,10 @@ tests:
     - tests/unit/trace-passos-frases.spec.ts
     - tests/unit/trace-json.spec.ts
     - tests/unit/trace-passos-banco.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lina
+signed_off_at: 2026-12-24T05:36:06Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8dfe333a3e17289cb6a1756c92ac483f971a40ef1c1636e4afb898bb7145012d
 ---
 Papel: worker Nilo | especialista-dados-ts; leia a definição dela e atue como tal.
 
