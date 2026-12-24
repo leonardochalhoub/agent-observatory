@@ -18,11 +18,11 @@ touches_paths:
   - src/components/Traces.tsx
   - src/app/execucoes/page.tsx
   - src/app/traces/page.tsx
-  - src/i18n/listas.json
+  - src/i18n/factory-na-aba.json
 creates_paths:
   - tests/e2e/execucoes-e-traces.spec.ts
 source_note: "F18a execucoes-e-traces"
-created: 2026-12-24T21:00:59Z
+created: 2026-12-24T21:11:58Z
 tags: []
 owner: (none)
 priority: P1
@@ -90,7 +90,7 @@ Com a factory escolhida na faixa, Execuções e Traces mostram só ela; as duas 
 - `Traces.tsx` tem busca própria (`fetch` perto da linha 325), não passa por `useBusca`. Hoje a lista fica vazia enquanto o recorte novo chega (`lista.chave`). Esta folha muda para manter as linhas antigas com `aria-busy` (a tabela já tem `aria-busy={!pronto}`), e para mostrar o erro com "Tentar de novo" quando o pedido com factory falha.
 - Servidor: `/api/runs` (com `limit`) e `/api/traces` devolvem `porFactory` quando não há `factory=`. `count` é o total sem o recorte da factory. Esta folha não muda `src/server`.
 - Quando a página abriu com `factory=`, a lista faz, ao abrir, um pedido sem `factory` (com `limit=1` em Execuções) e lê o `porFactory`. Esse pedido é só para o número da lista.
-- Textos novos vão em `src/i18n/listas.json`, como `"Português": ["Espanhol", "Inglês"]`, com os mesmos `{nome}`. Chave que já existe em outro JSON (por exemplo "Tentar de novo" em `principal.json`) não se repete: é reusada. A tabela `src/i18n/factory-na-aba.json` não existe nesta base, e não é criada aqui.
+- Textos novos vão em `src/i18n/factory-na-aba.json` (a tabela da folha 1, já na base depois do merge de `task/numero-na-lista`), como `"Português": ["Espanhol", "Inglês"]`, com os mesmos `{nome}`. Frase que já está em outra tabela não se repete: "Tentar de novo" (`principal.json`), "Todas as factories" (`casca.json`) e "Nenhuma execução desta factory ainda." (`listas.json`) são reusadas.
 - Testes desta folha: `tests/e2e/execucoes-e-traces.spec.ts`, com os casos AS-1 a AS-8, AS-10 e AS-13 (os de Execuções e Traces). Ficam fora: AS-9 (Factories), AS-11 (FinOps), AS-12 (Ingestão), e B-5, B-6, B-9, B-10. Desempenho também fica fora desta folha.
 - Regressões de h1 e de `main h1` que mexem nessas abas: `tests/e2e/aba-escondida.spec.ts`, `tests/e2e/execucoes-rota.spec.ts`, `tests/e2e/traces-layout.spec.ts`, `tests/e2e/traces-idioma.spec.ts`, `tests/e2e/traces-tabela.spec.ts`. Se quebrarem pelo `h1` novo, o caso é desta folha e o arquivo entra em touches antes do laço.
 - Servidor de prova: as seis factories inventadas de `tests/e2e/agile-epicos-cena.ts` (Padaria com o repositório `f-tree`, as outras com repositórios que não existem nas fixtures), gerado em `OBS_FACTORIES` pelo próprio teste. Janela 1440 × 900.
