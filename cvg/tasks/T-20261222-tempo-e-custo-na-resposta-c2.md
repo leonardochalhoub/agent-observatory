@@ -35,9 +35,10 @@ execution_backend: any
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Celina
+signed_off_at: 2026-12-24T15:50:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:aaa03f4b6413c0fada4caf2acba9e09698ed08a217fcdde4940d6e5f79843125
 ---
 Papel: worker Olga | especialista-dados-ts.
 
