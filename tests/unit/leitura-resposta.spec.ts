@@ -63,6 +63,8 @@ test("R-21 / A-9: o Orca só aparece na resposta depois de 120 s; o aviso leva a
   expect(aos119.issues.some((i: any) => String(i.reason).includes("Orca"))).toBe(false);
   expect(aos119.leitura.situacao.tipo).not.toBe("orca");
 
+  // a última volta foi há 21 s (121 - 100): sem isso, aos 121 s a situação seria `parada`, que é mais grave que `orca`
+  db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('last_ingest', ?)").run(JSON.stringify({ at: depois(100), linesRead: 0 }));
   const aos121 = await (await resposta(depois(121))).json();
   expect(aos121.issues.find((i: any) => i.path === "orca")?.reason).toContain("Orca indisponível");
   expect(aos121.leitura.situacao).toEqual({ tipo: "orca", desde: T0 });
