@@ -41,7 +41,8 @@ export function openView(
   const largura = 2 * Math.max(...positions.map((p) => Math.max(-p.x, p.x + CARD_W))) - CARD_W;
   const tudo = Math.min((height - 2 * PAD) / (fundo - top), width / (largura + 2 * PAD));
   const fit = tudo >= MIN_ZOOM ? tudo : Math.min((height - 2 * PAD) / (bottom - top), width / (rowWidth + 2 * PAD));
-  const zoom = Math.min(1, Math.max(judges.length > PER_ROW ? MIN_ZOOM_JUDGES : MIN_ZOOM, fit));
+  // um cartão só não precisa de letra ampliada: até 0,8
+  const zoom = Math.min(positions.length === 1 ? 0.8 : 1, Math.max(judges.length > PER_ROW ? MIN_ZOOM_JUDGES : MIN_ZOOM, fit));
   return { x: width / 2 - (CARD_W / 2) * zoom, y: PAD - top * zoom, zoom };
 }
 
@@ -65,17 +66,47 @@ export function reenquadra(
   const { x, y, zoom } = abertura;
   const cabem = positions.every((p) => p.x * zoom + x >= 0 && p.x * zoom + x + CARD_W * zoom <= width && p.y * zoom + y >= 0 && p.y * zoom + y + h(p) * zoom <= height);
   if (zoom >= MIN_ZOOM && cabem) return abertura;
-  const enquadra = (nos: Pos[]) => {
+  const enquadra = (nos: Pos[], teto = 1) => {
     const x0 = Math.min(...nos.map((p) => p.x));
     const x1 = Math.max(...nos.map((p) => p.x + CARD_W));
     const y0 = Math.min(...nos.map((p) => p.y));
     const y1 = Math.max(...nos.map((p) => p.y + h(p)));
-    const z = Math.min(1, (width - 2 * PAD) / (x1 - x0), (height - 2 * PAD) / (y1 - y0));
+    const z = Math.min(teto, (width - 2 * PAD) / (x1 - x0), (height - 2 * PAD) / (y1 - y0));
     return { x: (width - (x1 - x0) * z) / 2 - x0 * z, y: (height - (y1 - y0) * z) / 2 - y0 * z, zoom: z };
   };
   const boss = positions.find((p) => p.layer === 1);
   const dois = boss ? enquadra([boss, alvo]) : null;
-  return dois && dois.zoom >= MIN_ZOOM ? dois : enquadra([alvo]);
+  // só o escolhido: a letra não passa da abertura
+  return dois && dois.zoom >= MIN_ZOOM ? dois : enquadra([alvo], abertura.zoom);
+}
+
+type Cartao = { x: number; y: number; w: number; h: number }; // coordenadas do desenho
+type Vista = { x: number; y: number; zoom: number; width: number; height: number }; // tela = desenho × zoom + x
+export type Canto = "alto-dir" | "alto-esq" | "base-dir" | "base-esq";
+
+/** Cartões com o centro fora da caixa visível. */
+export function foraDaVista(cartoes: Cartao[], vista: Vista): number {
+  return cartoes.filter((c) => {
+    const x = (c.x + c.w / 2) * vista.zoom + vista.x;
+    const y = (c.y + c.h / 2) * vista.zoom + vista.y;
+    return x < 0 || x > vista.width || y < 0 || y > vista.height;
+  }).length;
+}
+
+/** O primeiro canto em que o aviso (a 8 px da borda) não encosta em cartão; sem nenhum livre, o alto à direita. */
+export function cantoLivre(cartoes: Cartao[], vista: Vista, aviso: { w: number; h: number }): Canto {
+  const direita = vista.width - 8 - aviso.w;
+  const base = vista.height - 8 - aviso.h;
+  // alto-esq fica a 28 px: embaixo do selo do React Flow
+  const cantos: [Canto, number, number][] = [["alto-dir", direita, 8], ["alto-esq", 8, 28], ["base-dir", direita, base], ["base-esq", 8, base]];
+  const livre = cantos.find(([, x, y]) =>
+    cartoes.every((c) => {
+      const cx = c.x * vista.zoom + vista.x;
+      const cy = c.y * vista.zoom + vista.y;
+      return cx >= x + aviso.w || cx + c.w * vista.zoom <= x || cy >= y + aviso.h || cy + c.h * vista.zoom <= y;
+    }),
+  );
+  return livre?.[0] ?? "alto-dir";
 }
 
 export function sobrepoe(nodes: { id: number; x: number; y: number }[], heights: Map<number, number>): boolean {

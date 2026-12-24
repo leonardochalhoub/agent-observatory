@@ -4,6 +4,7 @@ import "./agile.css";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { AoVivo } from "./AoVivo";
+import { ComoTrabalhamos, VisoesDaAgile } from "./ComoTrabalhamos";
 import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, int } from "./format";
 import { useIdioma } from "./Idioma";
@@ -447,11 +448,13 @@ export function Agile() {
   };
 
   const historias = mostradas.flatMap((f) => f.historias);
+  if (params.get("visao") === "como") return <ComoTrabalhamos />;
   return (
     <div className="agile" onKeyDown={teclas}>
       <div className="agile-cab">
         <h1>{t("Agile")}</h1>
         <AoVivo dados={certo} />
+        <VisoesDaAgile />
         <span className="agile-busca">
           <Icone d={ICONES.busca} />
           <input

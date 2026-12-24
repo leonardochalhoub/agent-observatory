@@ -11,11 +11,12 @@ import conversa from "../i18n/conversa.json";
 import traces from "../i18n/traces.json";
 import listas from "../i18n/listas.json";
 import finops from "../i18n/finops.json";
+import como from "../i18n/como.json";
 
 export type Idioma = "pt" | "es" | "en";
 
 /** Todas as tabelas de `src/i18n` somadas: texto em português → [espanhol, inglês]. */
-export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops, ...conversa };
+export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops, ...conversa, ...como };
 /** Chave de tela: só texto que está na tabela compila. */
 export type Chave = keyof typeof TEXTOS;
 

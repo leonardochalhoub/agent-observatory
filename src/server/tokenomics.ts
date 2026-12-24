@@ -1,0 +1,394 @@
+// Aba Tokenomics: os números medidos (horas de agente, horas do dono, tarefas, custo) e as estimativas do registro privado.
+// Só lê o banco e os arquivos. Falta de dado é `null`, nunca zero.
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { pastaDeTeste } from "./adapters/claude-code";
+import type { OrcaItem, OrcaState } from "./adapters/orca";
+import type { Db } from "./db";
+import { pontosPorTarefa } from "./desempenho";
+import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, seguemATarefa, SEM_FACTORY, SEM_NOME } from "./factories";
+import { callsByRun, repositorios } from "./metrics";
+import { tarefasDoOrca, type Tarefa } from "./tarefas";
+
+const DE = "2026-12-12";
+const MINUTO = 60_000;
+const HORA = 3_600_000;
+const DIA = 24 * HORA;
+/** São Paulo: UTC-3 fixo (sem horário de verão desde 2019). */
+const FUSO = 3 * HORA;
+
+export type Intervalo = [number, number];
+type Tripla = [number, number, number];
+interface Cenarios {
+  baixo: number;
+  provavel: number;
+  alto: number;
+}
+export interface Pessoa extends Cenarios {
+  a: Tripla;
+  b: Tripla;
+  porque: string | null;
+}
+
+export const diaBR = (ms: number): string => new Date(ms - FUSO).toISOString().slice(0, 10);
+const inicioDoDia = (dia: string): number => Date.parse(`${dia}T00:00:00Z`) + FUSO;
+
+const casas = (v: number, n = 1): number => Math.round(v * 10 ** n) / 10 ** n;
+
+/** Os instantes de uma execução viram intervalos: dois a até `pausaMs` um do outro se unem. */
+export function intervalosDeAgente(instantesMs: number[], pausaMs = 600_000): Intervalo[] {
+  const saida: Intervalo[] = [];
+  for (const t of [...instantesMs].sort((a, b) => a - b)) {
+    const ultimo = saida.at(-1);
+    if (ultimo && t - ultimo[1] <= pausaMs) ultimo[1] = t;
+    else saida.push([t, t]);
+  }
+  return saida;
+}
+
+export function uniao(l: Intervalo[]): Intervalo[] {
+  const saida: Intervalo[] = [];
+  for (const [a, b] of [...l].sort((x, y) => x[0] - y[0])) {
+    const ultimo = saida.at(-1);
+    if (ultimo && a <= ultimo[1]) ultimo[1] = Math.max(ultimo[1], b);
+    else saida.push([a, b]);
+  }
+  return saida;
+}
+
+export const somaMs = (l: Intervalo[]): number => l.reduce((s, [a, b]) => s + b - a, 0);
+
+/** O máximo de intervalos de tamanho positivo ao mesmo tempo; os que só se tocam não são paralelos. */
+export function pico(l: Intervalo[]): number {
+  const bordas = l.flatMap(([a, b]): [number, number][] => (b > a ? [[a, 1], [b, -1]] : [])).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  let abertos = 0;
+  let maximo = 0;
+  for (const [, d] of bordas) maximo = Math.max(maximo, (abertos += d));
+  return maximo;
+}
+
+/** Blocos de mensagens a até `gapMin` uma da outra, com folga antes e depois; o bloco conta no dia em que começou. */
+export function horasDoDono(instantesMs: number[], gapMin: number, antesMin = 2, depoisMin = 3): { horas: number | null; porDia: Record<string, number> } {
+  const msPorDia = new Map<string, number>();
+  let total = 0;
+  for (const [a, b] of intervalosDeAgente(instantesMs, gapMin * MINUTO)) {
+    const ms = b - a + (antesMin + depoisMin) * MINUTO;
+    const dia = diaBR(a);
+    msPorDia.set(dia, (msPorDia.get(dia) ?? 0) + ms);
+    total += ms;
+  }
+  return { horas: instantesMs.length ? total / HORA : null, porDia: Object.fromEntries([...msPorDia].map(([d, ms]) => [d, ms / HORA])) };
+}
+
+// Começos de texto que não são fala do dono (listas A a D do contrato). Nenhum nome de projeto, serviço ou pessoa.
+const NAO_E_FALA = [
+  // A: avisos de sistema e de ferramenta
+  "Look around:", "Orca restarted", "Teto da folha", "You have ", "[Your ", "<orca_context>", "Name this chat", "Generate a short",
+  "You are executing", "You are working", "Tarefa:", "<task-notification", "<system-reminder", "[SYSTEM", "[Orca",
+  "This session is being continued", "Caveat:", "<command-", "<local-command", "[Request interrupted", "<bash-", "Papel:", "Automation", "[Artifact",
+  // B: pedidos automáticos ou de agente
+  "Alarme ", "Siga skills/", "Please carry out", "<cross-session", "Card de configuração de serviço externo", "Owner's rules",
+  // C: prompts de coordenador a trabalhador
+  "Os comandos `npx", "Um ajuste só", "# Dossiê", "Revise (somente", "Revise os testes", "Spec: cvg", "Continue a tarefa", "Continue a task_",
+  "Use a ferramenta", "Sem usar ferramentas", "Falta achar a saída", "Situação: os gates", "Ela não está editando",
+  // D: alarmes e automações
+  "[The skills from your", "Alerta ", "Fila de ", "Your name is ", "Relatório semanal em português, para o dono", "Avaliação semanal do plano",
+  "[Agent mail", "## First run", "## Skills", "- item ", "Siga a skill", "Alerta diário", "Daily Factory loop", "Resumo semanal de projeto.",
+  "Fila do dia", "Confira o worker", "Teto do ", "Configuração de serviço externo iniciada",
+];
+/** Em qualquer posição: avisos do Orca e carta de outro agente no meio do texto. */
+const EXCLUI_NO_MEIO = ["[Orca: it is ", "[Orca: if this needs", "<cross-session", "[Agent mail"];
+/** Avisos colados à fala: saem antes do julgamento (o parágrafo ou o colchete deles). */
+const AVISO_COLADO = /^(?:\[(?:Since your last|Orca: if)[^\]]*\]|If your owner's message[^\n]*)\s*/;
+
+const comecaComoAviso = (t: string): boolean => NAO_E_FALA.some((p) => t.startsWith(p));
+
+/** O texto da fala do dono, sem o aviso do começo; `null` quando não é fala. */
+export function falaDoDono(texto: string): string | null {
+  if (EXCLUI_NO_MEIO.some((p) => texto.includes(p))) return null;
+  let t = texto.trim();
+  while (AVISO_COLADO.test(t)) t = t.replace(AVISO_COLADO, "");
+  // os prefixos que começam com colchete valem antes de o colchete sair
+  if (comecaComoAviso(t)) return null;
+  t = t.replace(/^\[[^\]]*\]\s*/, "");
+  return t === "" || comecaComoAviso(t) ? null : t;
+}
+
+/** Os instantes (ms) das falas do dono no banco. Subagente recebe o pedido de outro agente, não do dono. */
+export function mensagensDoDono(db: Db): number[] {
+  const linhas = db.raw
+    .prepare(
+      `SELECT e.ts, e.body, r.source, r.project FROM event e JOIN run r ON r.id = e.run_id
+       WHERE e.type = 'message' AND e.name = 'user' AND e.ts IS NOT NULL AND e.ref IS NOT 'automatico' AND r.kind NOT IN ('subagent', 'fabrica_role')
+       ORDER BY e.ts, e.id`,
+    )
+    .all() as unknown as { ts: string; body: string | null; source: string; project: string }[];
+  const contada = new Map<string, number>(); // texto → hora da cópia que contou
+  const saida: number[] = [];
+  for (const l of linhas) {
+    // a pasta também é conferida aqui: a linha gravada antes da marca `automatico` não a tem
+    if (l.source === "claude-code" && pastaDeTeste(l.project)) continue;
+    const fala = falaDoDono(l.body ?? "");
+    const ms = Date.parse(l.ts);
+    if (fala === null || Number.isNaN(ms)) continue;
+    const antes = contada.get(fala);
+    if (antes !== undefined && ms - antes <= HORA) continue;
+    contada.set(fala, ms);
+    saida.push(ms);
+  }
+  return saida;
+}
+
+export const caminhoDasEstimativas = (): string => join(process.env.FABRICA_DESEMPENHO_DIR ?? join(homedir(), ".local/share/factory"), "tokenomics", "estimativas.jsonl");
+
+export interface Estimativa {
+  a?: Tripla;
+  b?: Tripla;
+  porque?: string;
+  classe?: string;
+}
+export interface Estimativas {
+  ausente: boolean;
+  quebradas: number;
+  porNumero: Map<number, Estimativa>;
+  terceira: Record<string, unknown> | null;
+}
+
+const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const tripla = (v: unknown): v is Tripla => Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === "number" && Number.isFinite(x));
+
+/** Leitura tolerante do registro: linha que não lê é contada; arquivo ausente não é erro (outra falha é). */
+export function lerEstimativas(caminho: string): Estimativas {
+  const saida: Estimativas = { ausente: false, quebradas: 0, porNumero: new Map(), terceira: null };
+  let texto: string;
+  try {
+    texto = readFileSync(caminho, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    return { ...saida, ausente: true };
+  }
+  for (const bruta of texto.split("\n")) {
+    if (!bruta.trim()) continue;
+    let linha: unknown;
+    try {
+      linha = JSON.parse(bruta);
+    } catch {
+      linha = null;
+    }
+    if (objeto(linha) && objeto(linha.terceira)) saida.terceira = linha.terceira;
+    else if (objeto(linha) && typeof linha.n === "number") {
+      const atual = saida.porNumero.get(linha.n) ?? {};
+      if (tripla(linha.a)) atual.a = linha.a;
+      if (tripla(linha.b)) atual.b = linha.b;
+      if (typeof linha.porque === "string") atual.porque = linha.porque;
+      if (typeof linha.classe === "string") atual.classe = linha.classe;
+      saida.porNumero.set(linha.n, atual);
+    } else saida.quebradas++;
+  }
+  return saida;
+}
+
+export function pessoaDe(a: Tripla, b: Tripla, porque: string | null): Pessoa {
+  return { baixo: Math.min(a[0], b[0]), provavel: casas((a[1] + b[1]) / 2), alto: Math.max(a[2], b[2]), a, b, porque };
+}
+
+/** A média, por cenário, das pessoas já estimadas com os mesmos pontos; sem par, `null`. */
+export function pelosPontos(pontos: number | null, tarefas: { pontos: number | null; pessoa: Cenarios | null }[]): (Cenarios & { n: number }) | null {
+  if (pontos === null) return null;
+  const pares = tarefas.flatMap((t) => (t.pontos === pontos && t.pessoa ? [t.pessoa] : []));
+  if (!pares.length) return null;
+  const media = (k: keyof Cenarios) => casas(pares.reduce((s, p) => s + p[k], 0) / pares.length);
+  return { baixo: media("baixo"), provavel: media("provavel"), alto: media("alto"), n: pares.length };
+}
+
+const SITUACAO: Record<string, "concluida" | "andamento" | "espera" | "planejada"> = {
+  done: "concluida",
+  in_progress: "andamento",
+  needs_you: "espera",
+  waiting: "espera",
+  planned: "planejada",
+};
+
+/** As paradas e a reabertura saem do histórico do Orca; sem histórico, não há o que afirmar (`null`). */
+function doHistorico(item: OrcaItem | undefined, agora: number) {
+  if (!item?.historico) return { paradas: null, esperaMin: null, nivel: null, refaz: null };
+  let anterior: string | null = null;
+  let desde: number | null = null;
+  let esperaMs = 0;
+  let paradas = 0;
+  let reaberturas = 0;
+  for (const m of [...item.historico].sort((a, b) => Date.parse(a.em) - Date.parse(b.em))) {
+    if (m.para === "needs_you" && anterior !== null && anterior !== "needs_you") paradas++;
+    if (anterior === "done" && m.para !== "done") reaberturas++;
+    if (m.para === "needs_you") desde ??= Date.parse(m.em);
+    else if (desde !== null) {
+      esperaMs += Date.parse(m.em) - desde;
+      desde = null;
+    }
+    anterior = m.para;
+  }
+  if (desde !== null) esperaMs += agora - desde;
+  return {
+    paradas,
+    esperaMin: Math.round(esperaMs / MINUTO),
+    nivel: paradas === 0 ? 5 : paradas <= 2 ? 4 : 3,
+    // o histórico do Orca não traz o motivo da reabertura
+    refaz: reaberturas ? { motivo: null, n: reaberturas } : null,
+  };
+}
+
+/** `times`, `cambio` e `fontes` vêm da configuração da folha base; ausente ou ilegível, `null`. */
+function lerConfiguracao() {
+  try {
+    const lida: unknown = JSON.parse(readFileSync("config/tokenomics.json", "utf8"));
+    if (objeto(lida)) return { config: "ok" as const, times: lida.times ?? null, cambio: lida.cambio ?? null, fontes: lida.fontes ?? null };
+  } catch {
+    // dito em `janela.config`; a resposta segue
+  }
+  return { config: "ausente" as const, times: null, cambio: null, fontes: null };
+}
+
+/** Os instantes (eventos e usos com hora) de cada execução que conta, numa consulta só. */
+function intervalosDasExecucoes(db: Db): Map<number, Intervalo[]> {
+  const ids = (db.raw.prepare("SELECT DISTINCT u.run_id AS id FROM usage u JOIN run r ON r.id = u.run_id WHERE r.kind <> 'fabrica_role'").all() as { id: number }[]).map((r) => r.id);
+  const json = JSON.stringify(ids);
+  const instantes = new Map<number, number[]>(ids.map((id) => [id, []]));
+  const consulta = db.raw.prepare(
+    `SELECT run_id, ts FROM event WHERE run_id IN (SELECT value FROM json_each(?1)) AND ts IS NOT NULL
+     UNION ALL SELECT run_id, ts FROM usage WHERE run_id IN (SELECT value FROM json_each(?1)) AND ts IS NOT NULL`,
+  );
+  for (const l of consulta.iterate(json) as Iterable<{ run_id: number; ts: string }>) {
+    const ms = Date.parse(l.ts);
+    if (!Number.isNaN(ms)) instantes.get(l.run_id)!.push(ms);
+  }
+  return new Map([...instantes].map(([id, l]) => [id, intervalosDeAgente(l)]));
+}
+
+/** Soma em nano-dólar; `null` quando nenhuma chamada tem preço. */
+const somaNula = (xs: (number | null)[]): number | null => xs.reduce<number | null>((s, x) => (x === null ? s : (s ?? 0) + x), null);
+const dolar = (nano: number | null): number | null => (nano === null ? null : nano / 1e9);
+
+export function montaContas(db: Db, agora: Date) {
+  const ate = diaBR(agora.getTime());
+  const dias: string[] = [];
+  for (let t = inicioDoDia(DE); diaBR(t) <= ate; t += DIA) dias.push(diaBR(t));
+  const naJanela = (dia: string) => dia >= DE && dia <= ate;
+
+  const declaradas = lerDeclaracao().declaradas;
+  const factories = [...declaradas.map((d) => ({ id: d.id, nome: d.nome, produto: d.id !== "principal" })), { id: SEM_FACTORY, nome: SEM_NOME, produto: false }];
+  const tarefas = tarefasDoOrca(db, agora.getTime());
+  const base = donasPeloProjeto(db, declaradas, repositorios(db));
+  const dona = seguemATarefa(base, tarefas);
+
+  const intervalos = intervalosDasExecucoes(db);
+  const chamadas = callsByRun(db, [...intervalos.keys()]);
+
+  // por dia e factory (e a linha `todas`): os intervalos cortados na meia-noite e o custo das chamadas do dia
+  const celulas = new Map<string, { pedacos: Intervalo[]; nano: number | null }>();
+  const celulasDe = (dia: string, factory: string) =>
+    ["todas", factory].map((f) => {
+      const chave = `${dia}|${f}`;
+      let c = celulas.get(chave);
+      if (!c) celulas.set(chave, (c = { pedacos: [], nano: null }));
+      return c;
+    });
+  for (const [id, lista] of intervalos) {
+    const factory = dona.get(id) ?? SEM_FACTORY;
+    for (const [a, b] of lista) {
+      let de = a;
+      do {
+        const dia = diaBR(de);
+        const fim = Math.min(b, inicioDoDia(dia) + DIA);
+        if (naJanela(dia)) for (const c of celulasDe(dia, factory)) c.pedacos.push([de, fim]);
+        de = fim;
+      } while (de < b);
+    }
+    for (const chamada of chamadas.get(id) ?? []) {
+      const ms = chamada.ts === null ? NaN : Date.parse(chamada.ts);
+      if (Number.isNaN(ms) || !naJanela(diaBR(ms))) continue;
+      for (const c of celulasDe(diaBR(ms), factory)) c.nano = somaNula([c.nano, chamada.nanoUsd]);
+    }
+  }
+  const linhaDoDia = (dia: string, factory: string) => {
+    const c = celulas.get(`${dia}|${factory}`);
+    if (!c?.pedacos.length) return { dia, factory, horasAgente: null, horasRelogio: null, media: null, pico: null, usd: dolar(c?.nano ?? null) };
+    const agente = somaMs(c.pedacos);
+    const relogio = somaMs(uniao(c.pedacos));
+    return { dia, factory, horasAgente: casas(agente / HORA), horasRelogio: casas(relogio / HORA), media: relogio ? casas(agente / relogio, 2) : null, pico: pico(c.pedacos), usd: dolar(c.nano) };
+  };
+  const porDia = dias.flatMap((dia) => ["todas", ...factories.map((f) => f.id).filter((id) => celulas.has(`${dia}|${id}`))].map((f) => linhaDoDia(dia, f)));
+
+  const estimativas = lerEstimativas(caminhoDasEstimativas());
+  const pontos = pontosPorTarefa();
+  const meta = db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value: string } | undefined;
+  const itens = new Map((meta ? ((JSON.parse(meta.value) as OrcaState).items ?? []) : []).map((i) => [i.number, i]));
+  const produtos = new Set(factories.filter((f) => f.produto).map((f) => f.id));
+
+  const daTarefa = (t: Tarefa) => {
+    const situacao = SITUACAO[t.estado ?? ""];
+    const fim = situacao === "concluida" ? (t.terminadaEm ?? t.atualizadaEm) : null;
+    // canceladas e de situação desconhecida ficam de fora; concluída, só a que terminou na janela
+    if (!situacao || (situacao === "concluida" && !(fim && naJanela(diaBR(Date.parse(fim)))))) return [];
+    const factory = factoryDaTarefa(t, base);
+    const estimativa = estimativas.porNumero.get(t.numero);
+    const produto = produtos.has(factory) && estimativa?.classe !== "manutencao";
+    const concluida = situacao === "concluida";
+    const lista = t.execucoes.flatMap((id) => intervalos.get(id) ?? []);
+    const comecos = [...t.despachos.map((d) => (d.inicio === null ? NaN : Date.parse(d.inicio))), ...lista.map((i) => i[0])].filter(Number.isFinite);
+    const item = itens.get(t.numero);
+    return [
+      {
+        n: t.numero,
+        titulo: t.titulo,
+        factory,
+        situacao,
+        pontos: pontos.get(t.numero) ?? null,
+        inicio: comecos.length ? new Date(comecos.reduce((a, b) => Math.min(a, b))).toISOString() : null,
+        fim,
+        relogioMin: lista.length ? Math.round(somaMs(uniao(lista)) / MINUTO) : null,
+        horasAgente: lista.length ? casas(somaMs(lista) / HORA) : null,
+        usd: dolar(somaNula(t.execucoes.flatMap((id) => chamadas.get(id) ?? []).map((c) => c.nanoUsd))),
+        ...doHistorico(item, agora.getTime()),
+        produto,
+        pessoa: concluida && produto && estimativa?.a && estimativa.b ? pessoaDe(estimativa.a, estimativa.b, estimativa.porque ?? null) : null,
+        esperaDono: item?.status === "needs_you",
+        fora: !concluida || produto ? null : factory === SEM_FACTORY ? "sem-factory" : "manutencao",
+        agentes: t.execucoes.length || null,
+      },
+    ];
+  };
+  const lidas = tarefas.flatMap(daTarefa);
+  const comPessoa = lidas.map((t) => ({ ...t, pessoaPelosPontos: t.pessoa ? null : pelosPontos(t.pontos, lidas) }));
+
+  const falas = mensagensDoDono(db);
+  const respostas = (db.raw.prepare("SELECT em FROM item_evento WHERE quem = 'owner'").all() as { em: string }[]).map((r) => Date.parse(r.em)).filter(Number.isFinite);
+  const contados = (l: number[]) => l.filter((ms) => naJanela(diaBR(ms))).length;
+  const [baixo, provavel, alto] = [10, 20, 30].map((gap) => horasDoDono([...falas, ...respostas], gap).porDia);
+  const horas = (v: number | undefined) => (v === undefined ? null : casas(v));
+
+  const { config, times, cambio, fontes } = lerConfiguracao();
+  const faltaEstimativa = comPessoa.some((t) => t.situacao === "concluida" && t.produto && !t.pessoa);
+  return {
+    janela: {
+      de: DE,
+      ate,
+      geradoEm: agora.toISOString(),
+      estimativas: estimativas.ausente ? "ausente" : faltaEstimativa ? "parcial" : "ok",
+      config,
+    },
+    factories,
+    dias: porDia,
+    tarefas: comPessoa,
+    dono: {
+      porDia: dias.map((dia) => ({ dia, baixo: horas(baixo![dia]), provavel: horas(provavel![dia]), alto: horas(alto![dia]) })),
+      mensagens: contados(falas),
+      respostas: contados(respostas),
+    },
+    times,
+    cambio,
+    fontes,
+    // sem a linha no registro o campo não sai (TK-R1)
+    ...(estimativas.terceira ? { terceira: estimativas.terceira } : {}),
+  };
+}

@@ -5,6 +5,14 @@
 @media (min-width: 900px) {
   .tarefa-corpo.com-detalhe { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
 }
+/* Entre 900 e 1271 px, com o painel aberto, a linha de fichas ocupa a largura toda e o painel começa embaixo dela */
+@media (min-width: 900px) and (max-width: 1271px) {
+  .tarefa-cabe .tarefa-corpo.com-detalhe { row-gap: 0; }
+  .tarefa-corpo.com-detalhe .tarefa-centro { display: contents; }
+  .tarefa-corpo.com-detalhe .tarefa-faixa-linha { grid-column: 1 / -1; }
+  .tarefa-corpo.com-detalhe .tarefa-aba { grid-column: 1; grid-row: 2; min-width: 0; }
+  .tarefa-cabe .tarefa-corpo.com-detalhe .tarefa-painel { grid-column: 2; grid-row: 2; margin-top: 0; }
+}
 
 /* topo: título e pílula do estado numa linha */
 .tarefa-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }

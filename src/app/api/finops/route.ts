@@ -1,6 +1,6 @@
 import type { PeriodKey } from "@/lib/period";
 import { donasDe, lerDeclaracao } from "@/server/factories";
-import { A_VISTA, daFoto, finops, paginaFinops } from "@/server/metrics";
+import { A_VISTA, blocoDasTarefas, daFoto, finops, paginaFinops } from "@/server/metrics";
 import { lerRecorte } from "@/server/recorte";
 import { badRequest, now, reply } from "@/server/runtime";
 
@@ -34,6 +34,6 @@ export function GET(request: Request) {
     const r = finops(db, params, porFactory, nomes);
     if (more === "agent") return { rows: r.byAgent.slice(A_VISTA) };
     if (more === "costState") return { rows: r.quality.costState.rows.slice(A_VISTA) };
-    return paginaFinops(r);
+    return { ...paginaFinops(r), tarefas: blocoDasTarefas(db, params) };
   }, request);
 }

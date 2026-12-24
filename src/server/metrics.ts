@@ -10,13 +10,15 @@ import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } f
 import { orcaParadoDesde } from "../lib/fontes";
 import { comHora } from "../lib/titulo";
 import { agoraDaSessao, lerPassos, type Agora } from "./agora";
+import { duracaoUnida, papeisDasArvores, resumoDaMedida, trechosDe, type Medida, type SessaoDoPapel, type Trecho } from "./contas-tarefas";
 import type { Db } from "./db";
 import { estadosDe, folhasEmTeste } from "./estados";
+import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "./factories";
 import { injected, labelOf, repoOf } from "./label";
 import { loadPrices, priceCall, type PriceTable } from "./pricing";
 import { papeisDoGrafo } from "./papeis";
 import { redact } from "./redact";
-import { execucoesDaTarefa } from "./tarefas";
+import { execucoesDaTarefa, type Tarefa } from "./tarefas";
 import type { Billing, Provider, Source, Tokens } from "./types";
 
 export interface Metric {
@@ -1208,6 +1210,219 @@ export function paginaFinops(r: ReturnType<typeof finops>) {
   };
 }
 export type FinopsPagina = ReturnType<typeof paginaFinops>;
+
+export const MEDIDAS = ["tempo", "custo", "top10", "sem-registro", "abertas", "supervisor", "worker", "sub-worker"] as const;
+export type MedidaDoBloco = (typeof MEDIDAS)[number];
+export interface LinhaDoBloco {
+  tarefa: number | null;
+  titulo: string;
+  factory: string;
+  minutos: number | null;
+  nanoUsd: number | null;
+  estado: string | null;
+  idadeDias: number | null;
+  execucao: number | null;
+  /** alguma chamada sem preço: o custo soma só o que tem preço */
+  parcial: boolean;
+}
+/** `project` não entra: o bloco só recorta por período e factory. */
+export interface ConsultaDoBloco {
+  period: PeriodKey;
+  from?: string;
+  to?: string;
+  factory?: string;
+  now: Date;
+}
+
+const ABERTAS_DO_BLOCO = new Set<string | null>(["planned", "waiting", "in_progress", "needs_you"]);
+const somaOuNull = (xs: number[]): number | null => (xs.length ? xs.reduce((s, x) => s + x, 0) : null);
+const semPrecoEm = (list: Call[]) => list.some((c) => c.nanoUsd === null && !c.noTokens);
+const precos = (list: Call[]) => list.flatMap((c) => (c.nanoUsd === null ? [] : [c.nanoUsd]));
+/** Maior primeiro; no empate, o número de tarefa (ou a execução) menor. */
+const doMaior = (valor: (l: LinhaDoBloco) => number) => (a: LinhaDoBloco, b: LinhaDoBloco) =>
+  valor(b) - valor(a) || (a.tarefa ?? Infinity) - (b.tarefa ?? Infinity) || (a.execucao ?? 0) - (b.execucao ?? 0);
+
+/** Leituras comuns ao bloco e às listas dele: cada número é contado sobre as mesmas linhas que a lista abre. */
+function dadosDoBloco(db: Db, q: ConsultaDoBloco) {
+  const range = periodRange(q.period, q.now, q.from && q.to ? { from: q.from, to: q.to } : undefined);
+  const { peloProjeto, dona, declaradas, tarefas } = donasDe(db);
+  const factoriaDaExecucao = (id: number) => dona.get(id) ?? SEM_FACTORY;
+  const concluida = (t: Tarefa) => {
+    const fim = Date.parse(t.terminadaEm ?? t.atualizadaEm ?? "");
+    return t.estado === "done" && fim >= range.from.getTime() && fim < range.to.getTime();
+  };
+
+  // cada execução de tarefa entra na soma uma vez: a do despacho mais novo (sem hora perde; empate, número maior)
+  const vencedora = new Map<number, { ms: number; tarefa: Tarefa }>();
+  for (const t of tarefas)
+    for (const d of t.despachos) {
+      const ms = Date.parse(d.inicio ?? "") || -Infinity;
+      for (const id of d.execucoes) {
+        const atual = vencedora.get(id);
+        if (!atual || ms > atual.ms || (ms === atual.ms && t.numero > atual.tarefa.numero)) vencedora.set(id, { ms, tarefa: t });
+      }
+    }
+
+  const sessoes = new Map(rows(db, "SELECT id, kind, role, papel, name, title, ended_at FROM run").map((r) => [r.id as number, r as SessaoDoPapel & { name: string | null; title: string | null }]));
+  const deTarefa = JSON.stringify([...vencedora.keys()]);
+  const chamadas = callsByRun(db, [...vencedora.keys()]);
+  // as de tarefa (qualquer data) e as que podem terminar no período: `ended_at` é o maior instante da execução
+  const comUso = rows(
+    db,
+    `SELECT id FROM run WHERE kind != 'fabrica_role' AND (id IN (SELECT value FROM json_each(?)) OR ended_at IS NULL OR ended_at >= ?)
+       AND EXISTS (SELECT 1 FROM usage WHERE run_id = run.id)`,
+    deTarefa,
+    range.from.toISOString(),
+  ).map((r) => r.id as number);
+  const lidos = JSON.stringify(comUso);
+  const instantes = new Map<number, number[]>();
+  for (const r of rows(
+    db,
+    `SELECT run_id, ts FROM usage WHERE run_id IN (SELECT value FROM json_each(?)) AND ts IS NOT NULL
+     UNION ALL SELECT run_id, ts FROM event WHERE run_id IN (SELECT value FROM json_each(?)) AND ts IS NOT NULL`,
+    lidos,
+    lidos,
+  )) {
+    const ms = Date.parse(r.ts);
+    if (Number.isNaN(ms)) continue;
+    const lista = instantes.get(r.run_id);
+    if (lista) lista.push(ms);
+    else instantes.set(r.run_id, [ms]);
+  }
+  const trechos = new Map<number, Trecho[]>([...instantes].map(([id, list]) => [id, trechosDe(list)]));
+  const minutosDe = (ids: number[]): number | null => {
+    const ms = duracaoUnida(ids.flatMap((id) => trechos.get(id) ?? []));
+    return ms > 0 ? ms / 60_000 : null;
+  };
+
+  const porTarefa = tarefas.map((t) => {
+    const dela = t.execucoes.flatMap((id) => chamadas.get(id) ?? []);
+    const criada = Date.parse(t.criadaEm ?? "");
+    const linha: LinhaDoBloco = {
+      tarefa: t.numero,
+      titulo: redact(t.titulo),
+      factory: factoryDaTarefa(t, peloProjeto),
+      minutos: minutosDe(t.execucoes),
+      nanoUsd: somaOuNull(precos(dela)),
+      estado: t.estado,
+      idadeDias: Number.isNaN(criada) ? null : Math.floor((q.now.getTime() - criada) / 86_400_000),
+      execucao: null,
+      parcial: semPrecoEm(dela),
+    };
+    return { linha, concluida: concluida(t), aberta: ABERTAS_DO_BLOCO.has(t.estado) };
+  });
+
+  // papéis: só execuções que terminam (último registro) no período e têm algum trabalho medido
+  const terminam = new Set(
+    [...trechos].filter(([, lista]) => lista.at(-1)![1] >= range.from.getTime() && lista.at(-1)![1] < range.to.getTime()).map(([id]) => id),
+  );
+  const arestas = rows(db, "SELECT from_id AS de, to_id AS para, kind FROM edge ORDER BY to_id, kind") as { de: number; para: number; kind: string }[];
+  const supervisores = tarefas.flatMap((t) => t.despachos.flatMap((d) => d.execucoes.slice(0, 1)));
+  const papeis = papeisDasArvores(supervisores, sessoes, arestas, terminam);
+  const porExecucao = [...terminam].flatMap((id) => {
+    const minutos = minutosDe([id]);
+    if (minutos === null) return [];
+    const t = vencedora.get(id)?.tarefa;
+    const s = sessoes.get(id)!;
+    const linha: LinhaDoBloco = {
+      tarefa: t?.numero ?? null,
+      titulo: redact((t ? t.titulo : (s.title ?? s.name)) || "sem título"),
+      factory: factoriaDaExecucao(id),
+      minutos,
+      nanoUsd: null,
+      estado: t?.estado ?? null,
+      idadeDias: null,
+      execucao: id,
+      parcial: semPrecoEm(chamadas.get(id) ?? []),
+    };
+    return [{ linha, papel: papeis.get(id) }];
+  });
+
+  // as chamadas com preço do período, cada uma numa parcela só: de tarefa (concluída ou não) ou fora de tarefa
+  const factoriaDaTarefaDe = new Map(porTarefa.map((t) => [t.linha.tarefa!, t.linha.factory]));
+  const doPeriodo = calls(db, "ts >= ? AND ts < ?", range.from.toISOString(), range.to.toISOString()).flatMap((c) => {
+    if (c.nanoUsd === null) return [];
+    const t = vencedora.get(c.runId)?.tarefa;
+    const total = factoriaDaExecucao(c.runId);
+    return [{ nano: c.nanoUsd, total, factory: t ? factoriaDaTarefaDe.get(t.numero)! : total, parte: !t ? "fora" : concluida(t) ? "concluidas" : "outras" }];
+  });
+
+  return { range, declaradas, porTarefa, porExecucao, doPeriodo };
+}
+type DadosDoBloco = ReturnType<typeof dadosDoBloco>;
+
+/** As linhas de um número, já na ordem da tela; `factory` undefined é Todas. */
+function linhasDoBloco(d: DadosDoBloco, medida: MedidaDoBloco, factory: string | undefined): LinhaDoBloco[] {
+  const daqui = (l: LinhaDoBloco) => factory === undefined || l.factory === factory;
+  if (medida === "supervisor" || medida === "worker" || medida === "sub-worker")
+    return d.porExecucao.filter((e) => e.papel === medida && daqui(e.linha)).map((e) => e.linha).sort(doMaior((l) => l.minutos!));
+  const tarefas = d.porTarefa.filter((t) => daqui(t.linha));
+  if (medida === "abertas")
+    return tarefas.filter((t) => t.aberta).map((t) => t.linha).sort((a, b) => (b.idadeDias ?? -1) - (a.idadeDias ?? -1) || a.tarefa! - b.tarefa!);
+  const concluidas = tarefas.filter((t) => t.concluida).map((t) => t.linha);
+  // cada lista traz só o número dela
+  const soTempo = (l: LinhaDoBloco): LinhaDoBloco => ({ ...l, nanoUsd: null, idadeDias: null });
+  const soCusto = (l: LinhaDoBloco): LinhaDoBloco => ({ ...l, minutos: null, idadeDias: null });
+  if (medida === "tempo") return concluidas.filter((l) => l.minutos !== null).map(soTempo).sort(doMaior((l) => l.minutos!));
+  if (medida === "sem-registro") return concluidas.filter((l) => l.minutos === null).map(soTempo).sort((a, b) => b.tarefa! - a.tarefa!);
+  const custo = concluidas.filter((l) => l.nanoUsd !== null).map(soCusto).sort(doMaior((l) => l.nanoUsd!));
+  return medida === "top10" ? custo.slice(0, 10) : custo;
+}
+
+function recorteDoBloco(d: DadosDoBloco, factory: string | undefined, nomes: Map<string, string>) {
+  const linhas = (m: MedidaDoBloco) => linhasDoBloco(d, m, factory);
+  const minutos = (m: MedidaDoBloco): Medida => resumoDaMedida(linhas(m).map((l) => l.minutos!));
+  const custos = linhas("custo").map((l) => l.nanoUsd!);
+  const custo = resumoDaMedida(custos);
+  // dinheiro em inteiro: a interpolação e a média podem cair entre dois nanodólares
+  const inteiro = (v: number | null) => (v === null ? null : Math.round(v));
+  const nano = somaOuNull(linhas("top10").map((l) => l.nanoUsd!));
+  const totalDosCustos = somaOuNull(custos);
+  const abertas = linhas("abertas");
+
+  const nesta = d.doPeriodo.filter((c) => factory === undefined || c.factory === factory);
+  const parcela = (...partes: string[]) => somaOuNull(nesta.filter((c) => partes.includes(c.parte)).map((c) => c.nano));
+  const tarefasNano = parcela("concluidas", "outras");
+  const foraNano = parcela("fora");
+  const totalNano = somaOuNull(d.doPeriodo.filter((c) => factory === undefined || c.total === factory).map((c) => c.nano));
+
+  return {
+    factory: factory ?? null,
+    nome: factory === undefined ? null : (nomes.get(factory) ?? factory),
+    tempo: minutos("tempo"),
+    custo: { ...custo, tipico: inteiro(custo.tipico), p90: inteiro(custo.p90), media: inteiro(custo.media) },
+    top10: { fracao: nano === null || !totalDosCustos ? null : nano / totalDosCustos, nano, totalNano: totalDosCustos },
+    papeis: { supervisor: minutos("supervisor"), worker: minutos("worker"), "sub-worker": minutos("sub-worker") },
+    semRegistro: linhas("sem-registro").length,
+    abertas: { n: abertas.length, maisAntigaDias: abertas[0]?.idadeDias ?? null },
+    soma: {
+      tarefasNano,
+      concluidasNano: parcela("concluidas"),
+      outrasNano: parcela("outras"),
+      foraNano,
+      totalNano,
+      diferencaNano: tarefasNano === null && foraNano === null && totalNano === null ? null : (tarefasNano ?? 0) + (foraNano ?? 0) - (totalNano ?? 0),
+    },
+  };
+}
+
+/** O bloco `tarefas` de /api/finops: quanto leva e quanto custa cada tarefa, por factory e por período. */
+export function blocoDasTarefas(db: Db, q: ConsultaDoBloco) {
+  const d = dadosDoBloco(db, q);
+  const nomes = new Map<string, string>([...d.declaradas.map((f): [string, string] => [f.id, f.nome.replace(/^Factory /, "")]), [SEM_FACTORY, SEM_NOME]]);
+  return {
+    periodo: { de: bucketKey(d.range.from, "day"), ate: bucketKey(new Date(d.range.to.getTime() - 1), "day") },
+    atual: recorteDoBloco(d, q.factory, nomes),
+    porFactory: [...nomes.keys()].map((id) => recorteDoBloco(d, id, nomes)),
+  };
+}
+export type BlocoTarefas = ReturnType<typeof blocoDasTarefas>;
+
+/** A lista que um número do bloco abre; medida que não existe, `null`. */
+export function listaDoBloco(db: Db, q: ConsultaDoBloco, medida: string): { medida: MedidaDoBloco; linhas: LinhaDoBloco[] } | null {
+  const conhecida = MEDIDAS.find((m) => m === medida);
+  return conhecida ? { medida: conhecida, linhas: linhasDoBloco(dadosDoBloco(db, q), conhecida, q.factory) } : null;
+}
 
 export interface Provenance {
   sourcePath: string;
