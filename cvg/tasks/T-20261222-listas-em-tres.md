@@ -71,9 +71,10 @@ tests:
     - tests/e2e/soltos-no-fim.spec.ts
     - tests/unit/idioma-principal.spec.ts
     - tests/unit/projeto-e-papel.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Nara
+signed_off_at: 2026-12-24T09:49:21Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4c5feebc169ec4660d89295e7092268c76a5aa593645413402943a9504e412a6
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
