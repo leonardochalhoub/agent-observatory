@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agile-muda-campos
+id: T-20261222-agile-muda-campos-c2
 title: "Pontos e épico na própria tarefa, e o histórico"
 titulo: "Pontos e épico na tarefa (folha 3)"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,11 +16,8 @@ touches_paths:
   - src/server/agile/conversas.ts
   - src/lib/conversa.ts
   - src/components/Conversa.tsx
-  - tests/unit/conversas.spec.ts
-  - tests/fixtures/idioma/agile-muda.arquivos
 creates_paths:
   - src/components/MudaHistoria.tsx
-  - tests/e2e/agile-muda.spec.ts
 source_note: "F18a agile-muda-campos"
 created: 2026-12-24T22:14:14Z
 tags: []
@@ -40,14 +37,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/agile-muda.spec.ts
-    - tests/unit/conversas.spec.ts
-    - tests/fixtures/idioma/agile-muda.arquivos
-signed_off: true
-signed_off_by: supervisor:Glória
-signed_off_at: 2026-12-24T22:19:41Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:9eb9f3e7d058949bbf9169b1a9af927b0de72ae0458112e6fb9a172aa59195b7
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Breno | especialista-telas.
 
@@ -107,6 +100,12 @@ Decisões que valem aqui (da spec, não reabrir):
 - Gravação com falha real e teclado em todos os cantos: AM-6 e AM-7 cobrem o caminho feliz e a falha simulada; o teclado completo em leitor de tela não tem prova automática.
 - Tarefa concluída ou cancelada (B-12): sem AM próprio.
 - Contraste (5,05:1 no texto mais fraco) e fotos do ensaio (A-14): conferidas à mão na prévia pela supervisora, não por teste.
+
+## Ciclo anterior
+
+- causa: testes CV-M e AM-9 meus não batiam com a cena e a tela
+- correcao: cena lê a conversa antes de conferir ordem; número comparado por padrão
+- skill: factory-licoes
 
 ## Goal
 Na página da tarefa, pontos e épico se mudam com um clique, valem em toda a aba Agile na hora, a criação de épico passa pelo mesmo diálogo, e cada mudança aparece no histórico com o valor de antes.
