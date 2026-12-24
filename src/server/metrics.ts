@@ -1242,6 +1242,11 @@ const precos = (list: Call[]) => list.flatMap((c) => (c.nanoUsd === null ? [] : 
 const doMaior = (valor: (l: LinhaDoBloco) => number) => (a: LinhaDoBloco, b: LinhaDoBloco) =>
   valor(b) - valor(a) || (a.tarefa ?? Infinity) - (b.tarefa ?? Infinity) || (a.execucao ?? 0) - (b.execucao ?? 0);
 
+/** Dias desde `criada` (ms) até `agora`; sem data, `null`. */
+function idadeEm(criada: number, agora: Date): number | null {
+  return Number.isNaN(criada) ? null : Math.floor((agora.getTime() - criada) / 86_400_000);
+}
+
 /** Leituras comuns ao bloco e às listas dele: cada número é contado sobre as mesmas linhas que a lista abre. */
 function dadosDoBloco(db: Db, q: ConsultaDoBloco) {
   const range = periodRange(q.period, q.now, q.from && q.to ? { from: q.from, to: q.to } : undefined);
@@ -1305,11 +1310,11 @@ function dadosDoBloco(db: Db, q: ConsultaDoBloco) {
       minutos: minutosDe(t.execucoes),
       nanoUsd: somaOuNull(precos(dela)),
       estado: t.estado,
-      idadeDias: Number.isNaN(criada) ? null : Math.floor((q.now.getTime() - criada) / 86_400_000),
+      idadeDias: idadeEm(criada, q.now),
       execucao: null,
       parcial: semPrecoEm(dela),
     };
-    return { linha, concluida: concluida(t), aberta: ABERTAS_DO_BLOCO.has(t.estado) };
+    return { linha, concluida: concluida(t), aberta: ABERTAS_DO_BLOCO.has(t.estado), criada };
   });
 
   // papéis: só execuções que terminam (último registro) no período e têm algum trabalho medido
@@ -1406,9 +1411,27 @@ function recorteDoBloco(d: DadosDoBloco, factory: string | undefined, nomes: Map
   };
 }
 
+/**
+ * Cartões guardados por banco: o último cartão de cada período (até 4, o mais antigo sai). A chave é o `range` do período;
+ * a factory não entra, porque o cartão já traz todas. Por banco, para o teste (um banco por objeto) não ver o guardado de outro.
+ */
+const PERIODOS_GUARDADOS = 4;
+const CARTOES = new WeakMap<Db, Map<string, DadosDoBloco>>();
+const chaveDoPeriodo = (range: { from: Date; to: Date }) => `${range.from.getTime()}-${range.to.getTime()}`;
+
+function guardaCartao(db: Db, d: DadosDoBloco): void {
+  let cartoes = CARTOES.get(db);
+  if (!cartoes) CARTOES.set(db, (cartoes = new Map()));
+  const chave = chaveDoPeriodo(d.range);
+  cartoes.delete(chave);
+  cartoes.set(chave, d);
+  if (cartoes.size > PERIODOS_GUARDADOS) cartoes.delete(cartoes.keys().next().value!);
+}
+
 /** O bloco `tarefas` de /api/finops: quanto leva e quanto custa cada tarefa, por factory e por período. */
 export function blocoDasTarefas(db: Db, q: ConsultaDoBloco) {
   const d = dadosDoBloco(db, q);
+  guardaCartao(db, d);
   const nomes = new Map<string, string>([...d.declaradas.map((f): [string, string] => [f.id, f.nome.replace(/^Factory /, "")]), [SEM_FACTORY, SEM_NOME]]);
   return {
     periodo: { de: bucketKey(d.range.from, "day"), ate: bucketKey(new Date(d.range.to.getTime() - 1), "day") },
@@ -1422,6 +1445,20 @@ export type BlocoTarefas = ReturnType<typeof blocoDasTarefas>;
 export function listaDoBloco(db: Db, q: ConsultaDoBloco, medida: string): { medida: MedidaDoBloco; linhas: LinhaDoBloco[] } | null {
   const conhecida = MEDIDAS.find((m) => m === medida);
   return conhecida ? { medida: conhecida, linhas: linhasDoBloco(dadosDoBloco(db, q), conhecida, q.factory) } : null;
+}
+
+/**
+ * A lista que um número do bloco abre, pelo cartão guardado do mesmo período (sem ler o banco). Sem cartão, é a conta de sempre
+ * e não guarda. A idade das abertas sai da hora do pedido (`q.now`), não da do cartão.
+ */
+export function listaGuardada(db: Db, q: ConsultaDoBloco, medida: string): { medida: MedidaDoBloco; linhas: LinhaDoBloco[] } | null {
+  const conhecida = MEDIDAS.find((m) => m === medida);
+  if (!conhecida) return null;
+  const range = periodRange(q.period, q.now, q.from && q.to ? { from: q.from, to: q.to } : undefined);
+  const guardado = CARTOES.get(db)?.get(chaveDoPeriodo(range));
+  if (!guardado) return listaDoBloco(db, q, medida);
+  const d = { ...guardado, porTarefa: guardado.porTarefa.map((t) => ({ ...t, linha: { ...t.linha, idadeDias: idadeEm(t.criada, q.now) } })) };
+  return { medida: conhecida, linhas: linhasDoBloco(d, conhecida, q.factory) };
 }
 
 export interface Provenance {
