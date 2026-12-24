@@ -132,7 +132,7 @@ success_criteria:
     description: "a tela do dono 1272 × 649 com zoom 150%: sem rolagem, rodapé no fim, legenda, painel, trilho, Spec, 390 e 984; e as guardas da execução"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-3, B-4, B-5, B-6, B-7]
+    verifies: [B-1, B-3, B-4, B-5, B-6, B-7, B-8]
     terminal: true
     expected_duration_sec: 420
 retry_policy:
