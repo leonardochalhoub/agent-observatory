@@ -38,9 +38,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T17:07:28Z
 evidence_refs: []
 
 tests:
@@ -54,6 +54,10 @@ signed_off: true
 signed_off_by: supervisor:Valentina
 signed_off_at: 2026-12-24T16:40:04Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:be341898657acc7fe787a7cd7a23ede07a27e37964c35002cbd29b5534df4101
+accepted_tier: 1
+accepted_attempt_id: 6b7c85a2-2ada-4a97-a6cd-71488b0d5905
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:be341898657acc7fe787a7cd7a23ede07a27e37964c35002cbd29b5534df4101
+acceptance_record_digest: sha256:e79d3c741d20d605b0c44b54a7bbc97a16d17a184c06c4b0398b7ec55a582c07
 ---
 Papel: worker Nina | especialista-dados-ts; leia a definição dela e atue como tal.
 Esforço: L. Modelo de partida: Sonnet 5.6 `low`. A folha tem rota, adaptador, releitura e contas de horas com mais de 15 casos; a lição 071 manda não começar em Haiku. Subir de degrau só com motivo escrito.
