@@ -16,6 +16,12 @@ export interface OrcaDispatch {
   motivo?: string | null;
   pr: unknown;
 }
+/** Uma mudança de estado do item: só tipo, hora e estado, nunca o texto do evento. */
+export interface Mudanca {
+  tipo: "made" | "status";
+  em: string;
+  para: string;
+}
 export interface OrcaItem {
   uid: string;
   number: number;
@@ -34,6 +40,10 @@ export interface OrcaItem {
   dispatches: OrcaDispatch[];
   /** o Orca deixou de mostrar o item; o último estado visto fica */
   gone?: boolean;
+  /** os estados por onde passou, em ordem; ausente = ainda não lido (nunca lista vazia) */
+  historico?: Mudanca[];
+  /** o `updatedAt` do item quando o histórico foi lido */
+  historicoDe?: string | null;
 }
 export interface OrcaState {
   chats: Record<string, string>; // id de sessão do Orca → nome do bot
@@ -70,12 +80,22 @@ export function mergeOrca(prev: OrcaState | null, now: OrcaState): OrcaState {
 /** Itens pelo uid: o que o Orca mostra agora vale; o que sumiu fica com `gone`. Sem leitura nova, vale o anterior. */
 function mergeItems(prev: OrcaItem[] | undefined, now: OrcaItem[] | undefined): OrcaItem[] | undefined {
   if (!now) return prev;
-  const current = new Map(now.map((i) => [i.uid, i]));
+  const current = new Map(conservaHistorico(prev, now).map((i) => [i.uid, i]));
   for (const i of prev ?? []) if (!current.has(i.uid)) current.set(i.uid, { ...i, gone: true });
   return [...current.values()].sort((a, b) => a.number - b.number);
 }
 
-// os três únicos subcomandos; sem shell, e o nome do bot vai como argumento separado
+/** Cada item de `para` leva o histórico do mesmo uid em `de`, salvo se já tem um lido no mesmo ponto ou depois. */
+export function conservaHistorico(de: OrcaItem[] | undefined, para: OrcaItem[]): OrcaItem[] {
+  const antes = new Map((de ?? []).map((i) => [i.uid, i]));
+  return para.map((i) => {
+    const velho = antes.get(i.uid);
+    if (!velho?.historico || (i.historico && (i.historicoDe ?? "") >= (velho.historicoDe ?? ""))) return i;
+    return { ...i, historico: velho.historico, historicoDe: velho.historicoDe };
+  });
+}
+
+// só subcomandos de leitura; sem shell, e o que vem de fora (nome do bot, cursor) vai como argumento separado
 function run(bin: string, args: string[]): Promise<Record<string, any>> {
   return new Promise((resolve, reject) => {
     execFile(bin, args, { timeout: 10_000, maxBuffer: 16 * 1024 * 1024 }, (error, stdout) => {
@@ -159,6 +179,59 @@ async function itensDoBot(bin: string, bot: string): Promise<OrcaItem[]> {
 /** Só a primeira página das tarefas de um bot: a leitura leve não pagina. */
 export async function itensDaPagina(bin: string, bot: string): Promise<OrcaItem[]> {
   return (await paginaDoBot(bin, bot)).itens;
+}
+
+/**
+ * Mudanças de estado de um item, de todas as páginas. Lança se a resposta não traz eventos, se o cursor se repete ou se
+ * não sobra mudança nenhuma (todo item tem a criação): uma leitura assim não pode virar histórico.
+ */
+async function historicoDoItem(bin: string, numero: number): Promise<Mudanca[]> {
+  const mudancas: Mudanca[] = [];
+  const lidos = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const reply = await run(bin, ["bot", "item", "show", String(numero), ...(cursor ? ["--after", cursor] : []), "--json"]);
+    if (!Array.isArray(reply.events)) throw new Error("histórico sem eventos");
+    for (const e of list(reply.events)) {
+      const tipo = e.kind;
+      if (tipo !== "made" && tipo !== "status") continue;
+      // campo a campo: `data` também traz texto, que não sai daqui
+      const para = text(tipo === "made" ? obj(e.data).status : obj(e.data).to);
+      const em = instante(e.at);
+      if (para && em) mudancas.push({ tipo, em, para });
+    }
+    cursor = text(reply.nextCursor);
+    if (cursor) {
+      if (lidos.has(cursor)) throw new Error("cursor repetido no histórico");
+      lidos.add(cursor);
+    }
+  } while (cursor);
+  if (!mudancas.length) throw new Error("histórico sem mudança de estado");
+  return mudancas.sort((a, b) => a.em.localeCompare(b.em));
+}
+
+/** Teto por leitura completa: a primeira carga se espalha pelas leituras seguintes. */
+const HISTORICOS_POR_LEITURA = 20;
+
+/**
+ * Completa o histórico dos itens com despacho que não o têm ou mudaram desde a última leitura dele, os de mudança mais
+ * nova primeiro, um de cada vez. O que falha fica como estava e é tentado na próxima.
+ */
+export async function comHistorico(bin: string, itens: OrcaItem[], guardados: OrcaItem[] | undefined): Promise<OrcaItem[]> {
+  const todos = conservaHistorico(guardados, itens);
+  const faltam = todos
+    .filter((i) => i.dispatches.length > 0 && (!i.historico || i.historicoDe !== i.updatedAt))
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "") || b.number - a.number)
+    .slice(0, HISTORICOS_POR_LEITURA);
+  const lidos = new Map<string, OrcaItem>();
+  for (const i of faltam) {
+    try {
+      lidos.set(i.uid, { ...i, historico: await historicoDoItem(bin, i.number), historicoDe: i.updatedAt });
+    } catch {
+      // sem log: a mensagem pode carregar conteúdo ou caminho
+    }
+  }
+  return todos.map((i) => lidos.get(i.uid) ?? i);
 }
 
 const DIA = 24 * 3_600_000;
