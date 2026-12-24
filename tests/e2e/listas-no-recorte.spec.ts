@@ -11,8 +11,10 @@ const EXECUCAO = { tipo: "execucao", nome: "de 21/12 às 21:10", href: "/?run=2"
 const PASSOS: Record<string, unknown[]> = { "factory=horta": [FACTORY], "tarefa=10": [FACTORY, TAREFA], "run=2": [FACTORY, TAREFA, EXECUCAO] };
 const QUANTAS: Record<string, { execucoes: number; traces: number }> = { "factory=horta": { execucoes: 5, traces: 33 }, "tarefa=10": { execucoes: 2, traces: 12 }, "run=2": { execucoes: 1, traces: 4 } };
 const TOTAL = { tokens: { input: 1, output: 0, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, total: 1 }, nanoUsd: 1, missing: 0, calls: 1, startedAt: null, endedAt: null, durationMs: 1, agents: 1 };
+// o filtro de factory é no navegador (Tarefas): cada linha leva o campo `factory`; 10 e 11 são da Horta, 12 é da Padaria
 const tarefas = [10, 11, 12].map((numero) => ({
-  numero, titulo: numero === 10 ? TITULO : `Horta ${numero}`, resumo: null, estado: "done", bot: "bot-a", criadaEm: "2026-12-01T10:00:00Z", atualizadaEm: "2026-12-01T10:00:00Z", despachos: [], execucoes: [], total: TOTAL,
+  numero, titulo: numero === 10 ? TITULO : `Tarefa ${numero}`, resumo: null, estado: "done", bot: "bot-a", criadaEm: "2026-12-01T10:00:00Z", atualizadaEm: "2026-12-01T10:00:00Z", despachos: [], execucoes: [], total: TOTAL,
+  factory: numero === 12 ? "padaria" : "horta",
 }));
 const traces = Array.from({ length: 40 }, (_, i) => ({
   id: 9100 + i, name: `Regador ${i}`, papel: "worker", especialista: null, project: "horta", model: "claude-haiku-5-5", effort: "high", temperature: "1,0 · padrão fixo da API",
@@ -32,7 +34,7 @@ async function cena(page: Page, muda: Partial<Cena> = {}): Promise<Cena> {
   await page.route("**/api/tarefas*", (r) => {
     const p = new URL(r.request().url());
     c.pedidos.tarefas.push(p.search);
-    return r.fulfill({ json: { tarefas: c.vazio ? [] : p.searchParams.has("factory") ? tarefas.slice(0, 2) : tarefas } });
+    return r.fulfill({ json: { tarefas: c.vazio ? [] : tarefas } });
   });
   await page.route("**/api/runs*", async (r) => {
     const url = r.request().url();
