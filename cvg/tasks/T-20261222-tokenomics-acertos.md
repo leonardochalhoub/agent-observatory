@@ -38,9 +38,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T19:32:04Z
 evidence_refs: []
 
 tests:
@@ -51,6 +51,10 @@ signed_off: true
 signed_off_by: supervisor:Valentina
 signed_off_at: 2026-12-24T19:15:14Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:c265a5beb51c11b4cd3df739c0642ec02c9d15dc6e9a5589719a4cb87352a763
+accepted_tier: 1
+accepted_attempt_id: 9552168d-7502-4583-a4fb-eaf1edbc8759
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c265a5beb51c11b4cd3df739c0642ec02c9d15dc6e9a5589719a4cb87352a763
+acceptance_record_digest: sha256:bde8b44990a805828ca5f39a008cd6b0a92476e098c750d425c89a562d93e85b
 ---
 Papel: worker Luna | especialista-telas; leia a definição dela e atue como tal.
 Modelo de partida: Sonnet 5.6 `medium` (número que muda em quatro lugares e medida de tela).
