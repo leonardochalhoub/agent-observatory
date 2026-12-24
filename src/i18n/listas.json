@@ -50,7 +50,7 @@
   "De antes de 21/12/2026: {n} WORKERS sem SUPERVISOR conhecido": ["De antes del 21/12/2026: {n} WORKERS sin SUPERVISOR conocido", "From before 12/21/2026: {n} WORKERS with no known SUPERVISOR"],
   "não ficou registrado quem chamou": ["no quedó registrado quién lo llamó", "no record of who called it"],
   "duas conversas podem ter chamado": ["dos conversaciones pueden haberlo llamado", "two conversations could have called it"],
-  "começou antes de o painel registrar quem chama quem": ["empezó antes de que el panel registrara quién llama a quién", "it started before the dashboard recorded who calls whom"],
+  "começou antes de o painel registrar quem chama quem": ["empezó antes de que el panel registrara quién llama a quién", "it started before the panel recorded who calls whom"],
   "Nenhuma execução para esta tarefa.": ["Esta tarea no tiene ejecuciones.", "This task has no runs."],
   "Nenhuma execução neste filtro": ["Ninguna ejecución con este filtro", "No runs match this filter"],
   "Nenhuma execução desta factory ainda.": ["Esta factory aún no tiene ejecuciones.", "This factory has no runs yet."],

@@ -27,7 +27,7 @@ const RESPOSTA = {
   factories: [factory("horta", "Horta", { estado: "trabalhando", tarefas }), factory("padaria", "Padaria de Bairro")],
   sem: factory("sem-factory", "Sem factory", {
     resumo: "O que não é de nenhuma factory declarada.",
-    partes: ["Conversas com os bots", "Agentes sem supervisor conhecido", "Outras pastas"].map(parte),
+    partes: ["Conversas com os bots", "Agentes sem SUPERVISOR conhecido", "Outras pastas"].map(parte),
   }),
 };
 
@@ -38,7 +38,7 @@ const ESPERADO = {
     periodo: "Period",
     denovo: "Try again",
     resumo: "Not part of any declared factory.",
-    partes: ["Conversations with the bots", "Agents with no known supervisor", "Other folders"],
+    partes: ["Conversations with the bots", "Agents with no known SUPERVISOR", "Other folders"],
   },
   es: {
     topo: "1 de 3",
@@ -46,7 +46,7 @@ const ESPERADO = {
     periodo: "Período",
     denovo: "Reintentar",
     resumo: "Lo que no es de ninguna factory declarada.",
-    partes: ["Conversaciones con los bots", "Agentes sin supervisor conocido", "Otras carpetas"],
+    partes: ["Conversaciones con los bots", "Agentes sin SUPERVISOR conocido", "Otras carpetas"],
   },
 } as const;
 
@@ -99,5 +99,5 @@ for (const idioma of ["en", "es"] as const) {
 test("FS-5 em português a tela mostra o que mostra hoje", () => {
   expect(tela(lista())).toContain("<dd>1 de 3</dd>");
   expect(selos(tela(pagina("horta"))).sort()).toEqual(["Cancelada", "Concluída", "Em andamento", "Esperando", "Esperando você", "Planejada"]);
-  expect(nomes(tela(pagina("sem-factory")))).toEqual(["Conversas com os bots", "Agentes sem supervisor conhecido", "Outras pastas"]);
+  expect(nomes(tela(pagina("sem-factory")))).toEqual(["Conversas com os bots", "Agentes sem SUPERVISOR conhecido", "Outras pastas"]);
 });

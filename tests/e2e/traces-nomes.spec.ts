@@ -5,8 +5,8 @@ import { expect, test } from "./app";
 
 const base = { especialista: null, model: "claude-sonnet-5-5", effort: "low", temperature: "1,0 · padrão fixo da API", startedAt: "2026-12-13T12:00:00.000Z", endedAt: null, durationMs: 90_000, tokens: 1000, nanoUsd: 1_000_000_000, spans: 5, tools: 2, errors: 0, status: "done" };
 const LINHAS = [
-  { ...base, id: 9101, name: "Juiz de código e SQL · Mostrar o custo de cada agente", papel: "juiz", project: "repo-real", tarefa: "Mostrar o custo de cada agente", semProva: null },
-  { ...base, id: 9102, name: "Juiz de código e SQL · tarefa não identificada", papel: "juiz", project: "tarefa não identificada", tarefa: null, semProva: "pasta temporária sem folha registrada" },
+  { ...base, id: 9101, name: "JUIZ de código e SQL · Mostrar o custo de cada agente", papel: "juiz", project: "repo-real", tarefa: "Mostrar o custo de cada agente", semProva: null },
+  { ...base, id: 9102, name: "JUIZ de código e SQL · tarefa não identificada", papel: "juiz", project: "tarefa não identificada", tarefa: null, semProva: "pasta temporária sem folha registrada" },
   { ...base, id: 9103, name: "Sessão avulsa", papel: "agente", project: "proj-b", tarefa: null, semProva: null },
 ];
 async function cena(page: Page) {
