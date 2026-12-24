@@ -12,9 +12,9 @@ const IDIOMAS: Idioma[] = ["pt", "es", "en"];
 
 // A-1: as seis abas de todo dia, na ordem do pedido
 const ABAS: Record<Idioma, string[]> = {
-  pt: ["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps"],
-  es: ["Panel", "Factories", "Agile", "Tareas", "Ejecuciones", "Traces", "FinOps"],
-  en: ["Dashboard", "Factories", "Agile", "Tasks", "Runs", "Traces", "FinOps"],
+  pt: ["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"],
+  es: ["Panel", "Factories", "Agile", "Tareas", "Ejecuciones", "Traces", "FinOps", "Tokenomics"],
+  en: ["Dashboard", "Factories", "Agile", "Tasks", "Runs", "Traces", "FinOps", "Tokenomics"],
 };
 
 // A-2, A-4 e A-6: textos do anexo B, nos três idiomas
@@ -67,7 +67,7 @@ const razao = (a: string, b: string) => {
   return (x! + 0.05) / (y! + 0.05);
 };
 
-test("A-1: nos três idiomas a barra tem sete abas na ordem do pedido, e o botão começa até 6 px depois de FinOps, com três pontos de 4 px a 7 px de centro a centro", async ({ browser, start }) => {
+test("A-1: nos três idiomas a barra tem oito abas na ordem do pedido, e o botão começa até 6 px depois da última aba, com três pontos de 4 px a 7 px de centro a centro", async ({ browser, start }) => {
   const app = await start();
   for (const i of IDIOMAS) {
     const page = await abre(browser, app, i);
@@ -85,8 +85,8 @@ test("A-1: nos três idiomas a barra tem sete abas na ordem do pedido, e o botã
       };
     });
     expect(m.ultimo, `${i}: o botão é o último filho da barra`).toBe(true);
-    expect(m.folga, `${i}: distância de FinOps ao botão`).toBeGreaterThanOrEqual(0);
-    expect(m.folga, `${i}: distância de FinOps ao botão`).toBeLessThanOrEqual(6);
+    expect(m.folga, `${i}: distância da última aba ao botão`).toBeGreaterThanOrEqual(0);
+    expect(m.folga, `${i}: distância da última aba ao botão`).toBeLessThanOrEqual(6);
     expect(m.pontos.length, `${i}: pontos`).toBe(3);
     for (const p of m.pontos) expect([p.w, p.h], `${i}: tamanho de cada ponto`).toEqual([4, 4]);
     expect(m.pontos[1]!.x - m.pontos[0]!.x, `${i}: centro a centro`).toBeCloseTo(7, 0);

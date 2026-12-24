@@ -7,9 +7,9 @@ import { abrirEm, emPortugues, LANG, type Idioma } from "./idiomas";
 
 const NOMES = { pt: "Português (Brasil)", es: "Español (España)", en: "English (United States)" } as const;
 const ABAS = {
-  pt: ["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps"],
-  es: ["Panel", "Factories", "Agile", "Tareas", "Ejecuciones", "Traces", "FinOps"],
-  en: ["Dashboard", "Factories", "Agile", "Tasks", "Runs", "Traces", "FinOps"],
+  pt: ["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"],
+  es: ["Panel", "Factories", "Agile", "Tareas", "Ejecuciones", "Traces", "FinOps", "Tokenomics"],
+  en: ["Dashboard", "Factories", "Agile", "Tasks", "Runs", "Traces", "FinOps", "Tokenomics"],
 } as const;
 const TEMA = { pt: "Modo escuro", es: "Modo oscuro", en: "Dark mode" } as const;
 const IDIOMAS = ["pt", "es", "en"] as const;
