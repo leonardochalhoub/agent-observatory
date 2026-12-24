@@ -59,22 +59,22 @@ Papel: worker Lia | especialista-telas; leia a definição dela e atue como tal.
 Contrato privado completo (não vai para o repositório): `~/.local/share/agent-observatory-specs/TASK_F61_C_tira-do-quadro.md`. Spec: `SPEC_F61_ORDEM_DO_QUADRO.md`, com a direção do Designer em `REVISAO_DESIGNER_F61.md` (resposta 3, parte F, resposta 4 e "Decisões do coordenador", itens 20 a 22).
 
 ## Behavior
-- **C-1** (R-13): todo cartão tem um botão transparente de tirar, sempre à vista, no canto superior direito, 28 × 28, com 8 px de folga da borda; o nome é "Tirar “{titulo}” do quadro" [pedido: "com um botãozinho transparente no card da tarefa"]. Prova: TQ-1.
-- **C-2** (R-14): o clique pede confirmação no próprio cartão, com "Tirar do quadro?" e "Ganha a tag Revisão e continua em Tarefas."; nada muda antes de "Tirar"; "Cancelar" e Esc fecham sem gravar; enquanto confirma, o cartão não é link [pedido: "se clicar, pede confirmação"]. Prova: TQ-2.
-- **C-3** (R-15, R-17): "Tirar" grava uma vez, mesmo com clique duplo; o cartão some do quadro; a coluna mostra o pé "Revisão · {n} em Revisão"; o foco vai para o cartão de baixo [pedido: "coloca uma tag de Revisão na tarefa, retirando a tarefa do quadro"]. Prova: TQ-3.
-- **C-4** (R-17): coluna sem nenhum cartão à vista não diz "Nenhum erro agora." quando há uma tarefa em Revisão; o pé aparece no lugar [pedido: "retirando a tarefa do quadro"]. Prova: TQ-4.
-- **C-5** (R-16, R-18): a tarefa continua em Tarefas, com a tag "Revisão" na lista (`/tarefas?tag=revisao`) e na página, com "Fora do quadro desde {quando}." e "Voltar para o quadro"; voltar devolve a tarefa ao quadro [pedido: "coloca uma tag de Revisão na tarefa"; a volta é decisão D7 da spec: "continua guardado, para voltar quando você quiser"]. Prova: TQ-7 (servidor de verdade).
-- **C-6** (R-20, P3): com os controles novos, a 1272 × 649 e a 984 × 662 a página não rola, cada coluna fechada mostra os mesmos cartões com e sem o botão, e nenhum cartão cresce mais de 19 px [pedido: "o dashboard main page deve caber na minha tela, sem barra de rolagem"]. Prova: TQ-6.
-- **C-7** (idioma, A-6): os textos novos saem em espanhol e em inglês, e a confirmação também [pedido: "remover uma tarefa do quadro kanban"]. Prova: TQ-8.
-- **C-8** (toque, A-4): a 390 px, pelo toque, o botão tem alvo de 44 px e a confirmação grava com um toque [pedido: "com um botãozinho transparente"]. Prova: TQ-9.
+- **B-1** (R-13): todo cartão tem um botão transparente de tirar, sempre à vista, no canto superior direito, 28 × 28, com 8 px de folga da borda; o nome é "Tirar “{titulo}” do quadro" [pedido: "com um botãozinho transparente no card da tarefa"]. Prova: TQ-1.
+- **B-2** (R-14): o clique pede confirmação no próprio cartão, com "Tirar do quadro?" e "Ganha a tag Revisão e continua em Tarefas."; nada muda antes de "Tirar"; "Cancelar" e Esc fecham sem gravar; enquanto confirma, o cartão não é link [pedido: "se clicar, pede confirmação"]. Prova: TQ-2.
+- **B-3** (R-15, R-17): "Tirar" grava uma vez, mesmo com clique duplo; o cartão some do quadro; a coluna mostra o pé "Revisão · {n} em Revisão"; o foco vai para o cartão de baixo [pedido: "coloca uma tag de Revisão na tarefa, retirando a tarefa do quadro"]. Prova: TQ-3.
+- **B-4** (R-17): coluna sem nenhum cartão à vista não diz "Nenhum erro agora." quando há uma tarefa em Revisão; o pé aparece no lugar [pedido: "retirando a tarefa do quadro"]. Prova: TQ-4.
+- **B-5** (R-16, R-18): a tarefa continua em Tarefas, com a tag "Revisão" na lista (`/tarefas?tag=revisao`) e na página, com "Fora do quadro desde {quando}." e "Voltar para o quadro"; voltar devolve a tarefa ao quadro [pedido: "coloca uma tag de Revisão na tarefa"; a volta é decisão D7 da spec: "continua guardado, para voltar quando você quiser"]. Prova: TQ-7 (servidor de verdade).
+- **B-6** (R-20, P3): com os controles novos, a 1272 × 649 e a 984 × 662 a página não rola, cada coluna fechada mostra os mesmos cartões com e sem o botão, e nenhum cartão cresce mais de 19 px [pedido: "o dashboard main page deve caber na minha tela, sem barra de rolagem"]. Prova: TQ-6.
+- **B-7** (idioma, A-6): os textos novos saem em espanhol e em inglês, e a confirmação também [pedido: "remover uma tarefa do quadro kanban"]. Prova: TQ-8.
+- **B-8** (toque, A-4): a 390 px, pelo toque, o botão tem alvo de 44 px e a confirmação grava com um toque [pedido: "com um botãozinho transparente"]. Prova: TQ-9.
 
 ## Bordas
-- entrada: clique duplo em "Tirar" grava uma vez (TQ-3). Título de 130 letras continua inteiro no cartão que pede confirmação (TQ-10). Coluna com um ou dois cartões: não coberto nesta rodada. Caneta: não coberto.
-- legado: resposta sem o campo `revisao` abre a lista e a página como hoje, sem tag: não coberto nesta rodada (o campo é opcional no cliente e a rota da folha 1 o manda sempre).
-- colisao: a tarefa muda de coluna com a confirmação aberta: a confirmação fecha sem gravar, e a tarefa aparece na coluna nova. Não coberto nesta rodada.
-- tempo: duas abas, e a volta de uma tarefa enquanto a outra ainda a mostra como fora: não coberto nesta rodada (a folha 1 é que guarda a última versão).
-- falha: o servidor responde 500 no "Tirar": o cartão continua no quadro e aparece "Não consegui tirar “{titulo}” do quadro." (TQ-5). Disco cheio e pasta sem permissão são da folha 1.
-- real: cópia do painel com os cartões de hoje, medindo o tempo entre "Tirar" e a gravação: não automatizado (o dono, no Chrome dele). Nenhum agente tira cartão na prévia (4400).
+- entrada: clique duplo em "Tirar" grava uma vez; título de 130 letras continua inteiro (tests/e2e/tira-do-quadro.spec.ts, eval_2)
+- legado: n/a — o campo `revisao` é sempre mandado pelo servidor desde a folha 1
+- colisao: número de tarefa que não é inteiro positivo não vira pedido (tests/unit/tira-do-quadro.spec.ts, eval_1)
+- tempo: tirar, recarregar e voltar, nessa ordem, mantém a tarefa certa (tests/e2e/tira-do-quadro.spec.ts, eval_2)
+- falha: o servidor responde 500, o cartão fica e a tela avisa (tests/e2e/tira-do-quadro.spec.ts, eval_2)
+- real: n/a — nenhum agente tira cartão na prévia; a tela é usada numa cópia antes de entregar
 
 ## Onde mexer (arquivo e função)
 1. `src/components/revisao.ts` (novo, puro): `TAG = "revisao"`; `textoDoPe(emRevisao)`, que devolve `{ chave: "Revisão · {n} em Revisão", n }` ou `null` quando é zero; `mostraVazia(avista, emRevisao)`, verdadeiro só quando as duas são zero; `corpoDoTirar(tarefa, posta)`, que devolve `{ tarefa, posta }` ou `null` para o que não é inteiro positivo; `estaNoQuadro(revisao)`, que é `revisao === null`.
@@ -144,14 +144,14 @@ success_criteria:
     description: "tipos sem erro, a regra da Revisão (pé, corpo do pedido e estar no quadro) e os textos nos três idiomas (unidade)"
     runnable: bash
     check_type: deterministic
-    verifies: [C-3, C-4, C-5, C-7]
+    verifies: [B-3, B-4, B-5, B-7]
     terminal: true
     expected_duration_sec: 90
   - id: eval_2
     description: "botão, confirmação, tag na lista e na página, volta, falha, R-20 nas duas janelas, toque e idioma, mais os antigos de quadro, lista e página"
     runnable: bash
     check_type: deterministic
-    verifies: [C-1, C-2, C-3, C-4, C-5, C-6, C-7, C-8]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8]
     terminal: true
     expected_duration_sec: 240
 retry_policy:
