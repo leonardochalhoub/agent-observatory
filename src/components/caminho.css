@@ -71,12 +71,3 @@ header.top nav a.aba-recortada::before { content: ""; flex: none; width: 6px; he
 @media (max-width: 1199px) {
   header.top nav a.aba-recortada::before { content: none; }
 }
-/* até 720 px as abas seguem o conteúdo, com 2 px de cada lado, e "Execuções 2.251" e "Traces 11.199" cabem a 360 px */
-@media (max-width: 720px) {
-  header.top nav:has(.aba-n) { grid-template-columns: repeat(4, auto); }
-  header.top nav:has(.aba-n) a { padding: 0 2px; }
-}
-/* a 379 px ou menos a letra das abas com número vai a 12 px: com 13, oito abas passam 7 px da janela a 360 */
-@media (max-width: 379px) {
-  header.top nav:has(.aba-n) a { font-size: 12px; }
-}

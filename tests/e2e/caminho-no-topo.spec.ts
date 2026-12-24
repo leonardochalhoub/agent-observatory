@@ -60,7 +60,7 @@ test("CM-2: na raiz de cada aba não há caminho nem número, e a tela não pede
     await expect(page.locator("main")).toBeVisible();
     await page.waitForTimeout(300);
     await expect(faixa(page), rota).toHaveCount(0);
-    await expect(abas(page), rota).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps"]);
+    await expect(abas(page), rota).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
     expect(pedidos, rota).toEqual([]);
     await page.context().close();
   }
@@ -69,7 +69,7 @@ test("CM-2: na raiz de cada aba não há caminho nem número, e a tela não pede
 test("CM-3: dentro do caminho, Tarefas, Execuções e Traces levam à lista só do que é dele, com o número de linhas", async ({ browser, start }) => {
   const app = await start();
   const { page } = await abre(browser, app, "/tarefas/10");
-  await expect(abas(page)).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas 13", "Execuções 2", "Traces 1.199", "FinOps"]);
+  await expect(abas(page)).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas 13", "Execuções 2", "Traces 1.199", "FinOps", "Tokenomics"]);
   expect(await abas(page).evaluateAll((l: Element[]) => l.map((a) => a.getAttribute("href")))).toEqual(["/", "/factories", "/agile", "/tarefas?factory=horta", "/execucoes?tarefa=10", "/traces?tarefa=10", "/finops"]);
   await expect(abas(page).nth(4)).toHaveAttribute("aria-label", `Execuções 2, só de Tarefa ${TITULO}`);
   await expect(abas(page).nth(3)).toHaveAttribute("aria-current", "page");
@@ -146,5 +146,5 @@ test("CM-7: alvo que o banco não conhece não mostra caminho nem aviso de dado 
   await expect(page.getByText("Tarefa não encontrada")).toBeVisible();
   await expect(faixa(page)).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(abas(page)).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps"]);
+  await expect(abas(page)).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
 });
