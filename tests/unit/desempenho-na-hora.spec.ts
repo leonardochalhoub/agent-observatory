@@ -101,12 +101,12 @@ async function liga() {
 const urls = (l: any) => l.pedidas.map((p: any) => new URL(p.url).pathname + new URL(p.url).search);
 const ABA = "/api/desempenho?periodo=mes";
 
-/** as seis que o servidor calcula ao ligar, na ordem de runtime.ts */
-const SEIS = ["/api/dashboard?periodo=semana", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", ABA];
+/** as sete que o servidor calcula ao ligar, na ordem de runtime.ts */
+const SEIS = ["/api/dashboard?periodo=semana", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", ABA, "/api/agile"];
 const DASH = SEIS[0];
 
 describe("ao ligar", () => {
-  it("NH-3: calcula as seis, uma por vez e na ordem, e quem abre a aba já a encontra", async () => {
+  it("NH-3: calcula as sete, uma por vez e na ordem, e quem abre a aba já a encontra", async () => {
     const { contas, responde, pede } = await liga();
     await passa(4_000);
     expect(contas()).toHaveLength(0);

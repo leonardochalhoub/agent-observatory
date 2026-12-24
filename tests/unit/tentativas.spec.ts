@@ -230,3 +230,137 @@ describe("juntaTentativas: a regra das tentativas", () => {
     expect(r.nodes.reduce((s: number, n: any) => s + n.own.missing, 0)).toBe(tree.total.missing);
   });
 });
+
+// a folha do laço: o taskId sem o número do processo e sem o ciclo (-c2, -d); fora do laço a chave é o nome (TJ-17 em diante)
+const CWD_LACO = "/tmp/cvg-wt-aurora";
+const laco = (id: number, de: string, ate: string | null, codigo: string, taskId: string, name: string, own: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) =>
+  tent(id, de, ate, codigo, own, { kind: "main", cwd: CWD_LACO, taskId, name, ...extra });
+const substituida = (codigo: string, prova: string) => ({ codigo, texto: codigo, motivo: "a tentativa foi substituída por outra", prova });
+
+describe("juntaTentativas: a folha do laço", () => {
+  it("TJ-17 (B-9): ciclo com outro nome na mesma folha vira um cartão com o nome da última", () => {
+    // folha T-x: taskIds T-x-111, T-x-c2-222 e T-x-d-333; nomes Etapa Um, Etapa Dois e Etapa Tres; 17:55, 17:57 e 18:00 UTC
+    // nanoUsd 100 + 200 + 300 = 600
+    const r = junta(
+      arvore(
+        [
+          laco(2, "17:55:00", "17:56:00", "falhou", "T-x-111", "Etapa Um", { nanoUsd: 100 }),
+          laco(3, "17:57:00", "17:58:00", "falhou", "T-x-c2-222", "Etapa Dois", { nanoUsd: 200 }),
+          laco(4, "18:00:00", "18:01:00", "concluido", "T-x-d-333", "Etapa Tres", { nanoUsd: 300 }),
+        ],
+        spawn(1, 2, 3, 4),
+      ),
+    );
+    expect(r.nodes).toHaveLength(2); // o supervisor e um cartão só
+    const cartao = r.nodes.find((n: any) => n.id === 2);
+    expect(cartao).toMatchObject({ externalId: "e2", name: "Etapa Tres", abre: 4, tentativa: 3, own: { nanoUsd: 600 } });
+    // da mais nova para a mais antiga: as anteriores são as ids 3 (n 2) e 2 (n 1)
+    expect(cartao.antes.map((x: any) => x.no.id)).toEqual([3, 2]);
+    expect(cartao.antes.map((x: any) => x.n)).toEqual([2, 1]);
+  });
+
+  it("TJ-18 (B-10): mesma folha com a do meio concluída vira dois cartões; o primeiro fecha na concluída", () => {
+    // 17:55 a 17:56 falhou; 17:57 a 17:58 concluido; 18:00 a 18:01 falhou; mesmo nome e folha T-x
+    // o primeiro cartão são as ids 2 e 3 (a 3 é a concluída, e o corte vem depois dela); a 4 fica sozinha
+    const r = junta(
+      arvore(
+        [
+          laco(2, "17:55:00", "17:56:00", "falhou", "T-x-111", "Pedido Aurora"),
+          laco(3, "17:57:00", "17:58:00", "concluido", "T-x-c2-222", "Pedido Aurora"),
+          laco(4, "18:00:00", "18:01:00", "falhou", "T-x-d-333", "Pedido Aurora"),
+        ],
+        spawn(1, 2, 3, 4),
+      ),
+    );
+    expect(r.nodes).toHaveLength(3); // o supervisor e dois cartões
+    expect(r.nodes.find((n: any) => n.id === 2)).toMatchObject({ abre: 3, tentativa: 2, estado: { codigo: "concluido" } });
+    expect(r.nodes.find((n: any) => n.id === 4)).toMatchObject({ abre: 4, tentativa: null, antes: [] });
+    expect([2, 3, 4].map((id) => r.dono.get(id))).toEqual([2, 2, 4]);
+  });
+
+  it.each([
+    [1, "17:55:59"],
+    [20, "17:55:40"],
+    [42, "17:55:18"],
+  ])("TJ-19 (B-11): a seguinte começa %i s antes de a anterior acabar e fica no mesmo cartão", (_, inicio) => {
+    // a anterior acaba às 17:56:00 (falhou); a seguinte começa antes disso e acaba às 17:56:30 (concluido)
+    const r = junta(
+      arvore(
+        [
+          laco(2, "17:55:00", "17:56:00", "falhou", "T-x-111", "Pedido Aurora"),
+          laco(3, inicio, "17:56:30", "concluido", "T-x-c2-222", "Pedido Aurora"),
+        ],
+        spawn(1, 2, 3),
+      ),
+    );
+    expect(r.nodes).toHaveLength(2);
+    expect(r.nodes.find((n: any) => n.id === 2)).toMatchObject({ abre: 3, tentativa: 2, own: { startedAt: UTC("17:55:00"), endedAt: UTC("17:56:30") } });
+  });
+
+  it("TJ-20 (B-11): a anterior sem fim gravado e a seguinte concluída ficam no mesmo cartão", () => {
+    // a anterior começou 17:55 e ainda não tem fim (andamento); a seguinte começa 17:55:18 e acaba 17:56:30
+    const r = junta(
+      arvore(
+        [laco(2, "17:55:00", null, "andamento", "T-x-111", "Pedido Aurora"), laco(3, "17:55:18", "17:56:30", "concluido", "T-x-c2-222", "Pedido Aurora")],
+        spawn(1, 2, 3),
+      ),
+    );
+    expect(r.nodes).toHaveLength(2);
+    expect(r.nodes.find((n: any) => n.id === 2)).toMatchObject({ abre: 3, tentativa: 2, own: { startedAt: UTC("17:55:00"), endedAt: UTC("17:56:30") } });
+  });
+
+  it("TJ-21 (B-12): duas folhas diferentes com o mesmo nome ficam em dois cartões", () => {
+    // T-x-111 (17:55 a 17:56, falhou) e T-y-222 (17:58 a 17:59, concluido): mesmo nome e mesmo criador, folhas diferentes
+    const r = junta(
+      arvore(
+        [laco(2, "17:55:00", "17:56:00", "falhou", "T-x-111", "Pedido Aurora"), laco(3, "17:58:00", "17:59:00", "concluido", "T-y-222", "Pedido Aurora")],
+        spawn(1, 2, 3),
+      ),
+    );
+    expect(r.nodes).toHaveLength(3);
+    expect(r.nodes.every((n: any) => n.tentativa === null)).toBe(true);
+  });
+
+  it("TJ-22 (B-12): um do laço e um de fora com o mesmo nome ficam em dois cartões", () => {
+    // o de fora não tem folha (kind subagent, taskId null): a chave dele é o nome; a do laço é a folha
+    const r = junta(
+      arvore([laco(2, "17:55:00", "17:56:00", "falhou", "T-x-111", "Pedido Aurora"), tent(3, "17:58:00", "17:59:00", "concluido")], spawn(1, 2, 3)),
+    );
+    expect(r.nodes).toHaveLength(3);
+    expect(r.nodes.every((n: any) => n.tentativa === null)).toBe(true);
+  });
+
+  it("TJ-23 (B-13): uma tentativa só, substituída por outra, não é erro: o cartão diz que continuou", () => {
+    // fora do laço, uma só; a última tem o motivo "a tentativa foi substituída por outra"; a prova é a de antes (registro da execução)
+    const r = junta(
+      arvore([tent(2, "17:55:41", "17:56:32", "falhou", {}, { estado: substituida("falhou", "registro da execução") })], spawn(1, 2)),
+    );
+    expect(r.nodes.find((n: any) => n.id === 2)).toMatchObject({
+      abre: 2,
+      tentativa: null,
+      continuou: true,
+      estado: { codigo: "sem-resultado", texto: "Continuou em outro SUPERVISOR", motivo: null, prova: "registro da execução" },
+    });
+  });
+
+  it("TJ-24 (B-13): três na mesma folha e a última substituída: o cartão continua, com a prova da última", () => {
+    // tentativas 2, 3 e 4 (T-x-111, T-x-c2-222, T-x-d-333); só a última tem o motivo; a prova é a dela (P3)
+    const r = junta(
+      arvore(
+        [
+          laco(2, "17:55:00", "17:56:00", "falhou", "T-x-111", "Pedido Aurora"),
+          laco(3, "17:57:00", "17:58:00", "falhou", "T-x-c2-222", "Pedido Aurora"),
+          laco(4, "18:00:00", "18:01:00", "falhou", "T-x-d-333", "Pedido Aurora", {}, { estado: substituida("falhou", "P3") }),
+        ],
+        spawn(1, 2, 3, 4),
+      ),
+    );
+    expect(r.nodes).toHaveLength(2);
+    expect(r.nodes.find((n: any) => n.id === 2)).toMatchObject({
+      abre: 4,
+      tentativa: 3,
+      continuou: true,
+      estado: { codigo: "sem-resultado", texto: "Continuou em outro SUPERVISOR", motivo: null, prova: "P3" },
+    });
+  });
+});

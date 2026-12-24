@@ -98,8 +98,10 @@ test("R-8 sigla: a do registro; sem ela, as três primeiras letras do id em mai�
   expect(r.factories.get("padaria-azul")?.sigla).toBe("PAD");
 });
 
-test("R-9 os testes leem uma pasta inventada: OBS_AGILE vem do vitest e não aponta para a pasta pessoal", () => {
+test("R-9 os testes leem uma pasta inventada: OBS_AGILE vem do vitest e não é a pasta do registro real", () => {
   const dir = process.env.OBS_AGILE;
   expect(dir, "vitest.config.ts define OBS_AGILE para todo teste").toBeTruthy();
-  expect(dir!.startsWith(`${homedir()}/.local/share/factory`), "a pasta do teste não é a do registro de verdade").toBe(false);
+  // o checkout fica dentro da pasta pessoal, então a proibida é só a do registro real (e o que estiver dentro dela)
+  const real = join(homedir(), ".local", "share", "factory");
+  expect(dir!.startsWith(real), "a pasta do teste não é a do registro real").toBe(false);
 });
