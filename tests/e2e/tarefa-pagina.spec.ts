@@ -58,7 +58,8 @@ test("TP-1: com um despacho a arquitetura começa em y ≤ 190, o supervisor apa
   await expect(page.getByTestId("node").first()).toBeVisible();
   const barra = (await page.locator(".graph-bar").boundingBox())!;
   expect(barra.y, "topo da arquitetura, a partir do título").toBeLessThanOrEqual(await limiteDeTopo(page));
-  expect((await page.locator(".graph").boundingBox())!.height, "altura da arquitetura").toBeGreaterThanOrEqual(540);
+  // 540 com título de uma linha; cada linha a mais tira 28 (86 letras: 540 - 28 = 512)
+  expect((await page.locator(".graph").boundingBox())!.height, "altura da arquitetura").toBeGreaterThanOrEqual(540 - ((await limiteDeTopo(page)) - 190));
   const caixa = page.locator('[data-testid="node"]', { hasText: /supervisor/i }).first();
   await expect(caixa).toBeInViewport({ ratio: 0.99 });
   await expect(page.getByTestId("despacho-cabecalho")).toHaveCount(0);
