@@ -1,6 +1,6 @@
-// Bloco 4: o que saiu, o quadro por situação e o conteúdo da janela.
+// Bloco 3: o que saiu, o quadro por situação, a janela e as peças que os blocos seguintes repetem (citação, fonte, medido).
 import { useState } from "react";
-import { dia, foraDe, mediana, type Conta, type ContasJson, type Factory, type Situacao, type Tarefa, type TokenomicsConfig } from "@/lib/tokenomics";
+import { dia, foraDe, mediana, type Conta, type ContasJson, type Factory, type Fonte, type Situacao,type Tarefa, type TokenomicsConfig } from "@/lib/tokenomics";
 import { useIdioma } from "../Idioma";
 import { diaCurto, dolar, horasDePessoa, minutos, minutosDeHoras, numero, tk, type ChaveTk } from "../format";
 import { Foto } from "./dia";
@@ -15,9 +15,47 @@ const nomeDa = (factories: readonly Factory[], id: string) => factories.find((f)
 const paraVoce = (s: string) => s.replace(/\bdo dono\b/gi, "de você").replace(/\bao dono\b/gi, "a você").replace(/\b(o )?dono\b/gi, "você");
 const comProvavel = (x: Tarefa) => finito(x.pessoa?.provavel);
 
-export type Janela = { tipo: "tarefa"; k: string } | { tipo: "feitas" | "tempo" | "horas" };
+export type Janela = { tipo: "tarefa"; k: string } | { tipo: "feitas" | "tempo" | "horas" } | { tipo: "fonte"; n: number | string };
 
-function Medido({ x }: { x: Tarefa }) {
+const FIXAS: readonly Fonte[] = [{ n: "A", titulo: "Levels of Autonomy for AI Agents", quem: "Feng, McDonald, Zhang, 2025", url: "https://arxiv.org/abs/2506.12469" }];
+/** As fontes da resposta (ou do config) e as fixas da página. */
+export const fontesDaPagina = (fontes: readonly Fonte[] | undefined): readonly Fonte[] => [...(fontes ?? []), ...FIXAS];
+
+export function Ref({ n, abre }: { n: number | string | null | undefined; abre: (j: Janela) => void }) {
+  if (n === null || n === undefined) return <small>{tk("(sem fonte)")}</small>;
+  return (
+    <sup>
+      <button type="button" className="ref" data-fonte={n} aria-label={tk("Fonte {n}", { n })} onClick={() => abre({ tipo: "fonte", n })}>[{n}]</button>
+    </sup>
+  );
+}
+
+/** Os números de fonte de uma premissa; sem nenhum, a frase `se`. */
+export function fontesDe(f: number[] | null | undefined, se: ChaveTk, abre: (j: Janela) => void) {
+  if (!f?.length) return tk(se);
+  return (
+    <>
+      {tk("fonte")} {f.map((n) => <Ref key={n} n={n} abre={abre} />)}
+    </>
+  );
+}
+
+export function TextoDaFonte({ f }: { f: Fonte }) {
+  return (
+    <>
+      {f.titulo}. {f.quem}. {/^https?:\/\//i.test(f.url || "") ? <a href={f.url} rel="noreferrer noopener" target="_blank">{f.url}</a> : f.url}
+      {f.consulta && ` ${tk("Consulta: {data}.", { data: f.consulta })}`}
+      {f.trecho && (
+        <>
+          <br />
+          <small>“{String(f.trecho).replace(/\s*Proxy de [^.]*\./g, "")}”</small>
+        </>
+      )}
+    </>
+  );
+}
+
+export function Medido({ x }: { x: Tarefa }) {
   const custo = finito(x.usd) && (
     <p>{tk("Custo em preço de tabela")} {tk("(medido)")}: <b>{usd(x.usd)}</b></p>
   );
@@ -129,15 +167,16 @@ function ForaDaConta({ c, factories }: { c: Conta; factories: readonly Factory[]
   );
 }
 
-function Citacao() {
+/** A citação do livro: a inglesa é literal; a tradução só existe em português. */
+export function Citacao({ traducao, original, p }: { traducao: ChaveTk; original: ChaveTk; p: number }) {
   const { idioma } = useIdioma();
   return (
     <blockquote>
       {idioma === "pt" && (
-        <p className="o">“{tk("Para o token fazer sentido, precisa haver utilidade real para uma empresa ou para pessoas.")}” <small>{tk("(tradução nossa)")}</small></p>
+        <p className="o">“{tk(traducao)}” <small>{tk("(tradução nossa)")}</small></p>
       )}
-      <p className="en" lang="en">“{tk("For the token to make sense, there must be genuine usefulness for a corporation or people.")}”</p>
-      <footer>{tk("EJEKE, Patrick. Tokenomics. 2022, p. {p}", { p: 77 })}</footer>
+      <p className="en" lang="en">“{tk(original)}”</p>
+      <footer>{tk("EJEKE, Patrick. Tokenomics. 2022, p. {p}", { p })}</footer>
     </blockquote>
   );
 }
@@ -168,7 +207,7 @@ export function Saiu({ c, factories, fotos, abre }: { c: Conta; factories: reado
           <h2>{tk("O que saiu disso")}</h2>
           <p className="abre">{c.soManut ? tk("Este recorte está fora da conta.") : tk("Só contam como ganho as tarefas pedidas e concluídas em factories que fazem produto.")}</p>
         </div>
-        <Citacao />
+        <Citacao traducao="Para o token fazer sentido, precisa haver utilidade real para uma empresa ou para pessoas." original="For the token to make sense, there must be genuine usefulness for a corporation or people." p={77} />
       </div>
       <div className="fig tres">
         <button type="button" className="num med" data-num="feitas" onClick={() => abre({ tipo: "feitas" })}>
@@ -203,9 +242,13 @@ const COMO = {
 } as const;
 
 export const tituloDaJanela = (j: Janela, dados: ContasJson) =>
-  j.tipo === "tarefa" ? (dados.tarefas.find((x) => chaveDaTarefa(x) === j.k)?.titulo ?? "") : tk("De onde vem o número");
+  j.tipo === "tarefa" ? (dados.tarefas.find((x) => chaveDaTarefa(x) === j.k)?.titulo ?? "") : j.tipo === "fonte" ? tk("Fonte {n}", { n: j.n }) : tk("De onde vem o número");
 
-export function ConteudoDaJanela({ j, c, dados, escolhida, abre, escolhe }: { j: Janela; c: Conta; dados: ContasJson; escolhida: string | null; abre: (j: Janela) => void; escolhe: (k: string) => void }) {
+export function ConteudoDaJanela({ j, c, dados, fontes, escolhida, abre, escolhe }: { j: Janela; c: Conta; dados: ContasJson; fontes: readonly Fonte[]; escolhida: string | null; abre: (j: Janela) => void; escolhe: (k: string) => void }) {
+  if (j.tipo === "fonte") {
+    const f = fontes.find((i) => String(i.n) === String(j.n));
+    return <p>{f ? <TextoDaFonte f={f} /> : tk("Fonte não encontrada no arquivo de dados.")}</p>;
+  }
   if (j.tipo !== "tarefa")
     return (
       <>

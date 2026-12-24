@@ -211,6 +211,21 @@ test("CT-3 (A-3, R-3): as 16 ideias com número, selo e 'medido'; o alto soma 12
   expect(new Set(tops).size).toBe(1);
   await expect(page.getByRole("group", { name: tx("pt", "Os 4 valores") }).getByRole("button")).toHaveCount(4);
   await expect(page.getByRole("group", { name: tx("pt", "Os 12 princípios") }).getByRole("button")).toHaveCount(12);
+
+  // as perguntas foram feitas nas histórias que pararam (6), não no total (20); respostas 25, mediana 2,7 min
+  await expect(page.locator("#valor-1 .ct-prova")).toContainText(tx("pt", "perguntas ao dono, em {n} histórias. As {m} respostas medidas levaram {t} min, na mediana.", { n: "6", m: "25", t: "2,7" }));
+  // os dois links sem negrito (medido no filho, se houver)
+  for (const nome of ["CALMS", tx("pt", "costuma custar estabilidade")]) {
+    expect(await page.getByRole("link", { name: nome, exact: true }).evaluate((a) => getComputedStyle(a.firstElementChild ?? a).fontWeight), nome).toBe("400");
+  }
+  // o parágrafo da conversa termina em ponto, e o pé segue na mesma frase
+  await expect(page.locator("section#historia p.ct-corpo").last()).toHaveText(/conversa inteira\.$/);
+  await expect(page.locator("p.ct-fontes")).toContainText(`DevOps. ${tx("pt", "Números medidos em {a}; os do GitHub, em {b}.", { a: "24/12 11:35", b: "24/12 11:20" })}`);
+  // "Compartilhamento" numa linha também nas larguras do meio
+  for (const largura of [701, 800, 950, 961, 968, 975, 976]) {
+    await page.setViewportSize({ width: largura, height: 649 });
+    expect((await page.locator(".ct-calms h3").nth(4).boundingBox())!.height, `${largura} px`).toBeLessThanOrEqual(26);
+  }
 });
 
 test("CT-4 (A-8, R-8): a medida muda e o selo muda sem recarregar, com o 'medido' aberto continuando aberto", async ({ page, start }) => {

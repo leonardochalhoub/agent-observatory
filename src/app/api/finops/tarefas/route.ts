@@ -1,5 +1,5 @@
 import { periodRange, type PeriodKey } from "@/lib/period";
-import { listaDoBloco, MEDIDAS } from "@/server/metrics";
+import { listaGuardada, MEDIDAS } from "@/server/metrics";
 import { lerRecorte } from "@/server/recorte";
 import { badRequest, now, reply } from "@/server/runtime";
 
@@ -22,5 +22,5 @@ export function GET(request: Request) {
     if (e instanceof RangeError) return badRequest();
     throw e;
   }
-  return reply((db) => listaDoBloco(db, params, medida));
+  return reply((db) => listaGuardada(db, params, medida), request);
 }
