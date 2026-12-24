@@ -51,7 +51,7 @@ test("TFM-3: a URL vale ao abrir direto; pílulas na ordem; remover uma tira só
   await page.goto(app.url("/traces?papel=worker&tarefa=Folha+A&projeto=repo-a&modelo=claude-sonnet-5-5&periodo=mes"));
   await expect(page.getByLabel("Tarefa", { exact: true })).toHaveValue("Folha A");
   await expect(page.getByLabel("Período", { exact: true })).toHaveValue("mes");
-  await expect(page.getByTestId("trace-pilula")).toHaveText(["Papel: worker", "Tarefa: Folha A", "Projeto: repo-a", "Modelo: Sonnet 5.5", "Período: Mês"]);
+  await expect(page.getByTestId("trace-pilula")).toHaveText(["Papel: WORKER", "Tarefa: Folha A", "Projeto: repo-a", "Modelo: Sonnet 5.5", "Período: Mês"]);
   await page.getByRole("button", { name: "Remover filtro Projeto" }).click();
   await expect(page).toHaveURL(/\/traces\?papel=worker&tarefa=Folha\+A&modelo=claude-sonnet-5-5&periodo=mes$/);
   await page.getByRole("button", { name: "Limpar filtros" }).click();

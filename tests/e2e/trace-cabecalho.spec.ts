@@ -21,7 +21,7 @@ test("TC-1: o cabeçalho tem o nome, o papel e o especialista; a tarefa e o proj
   await cena(page);
   await page.goto(app.url("/traces/9400"));
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Worker sintético");
-  await expect(page.getByTestId("cabecalho")).toContainText("worker");
+  await expect(page.getByTestId("cabecalho")).toContainText("WORKER");
   await expect(page.getByTestId("cabecalho")).toContainText("python-developer");
   await expect(page.getByTestId("cabecalho")).not.toContainText("repo-a");
   await page.getByRole("button", { name: "Mais detalhes" }).click();

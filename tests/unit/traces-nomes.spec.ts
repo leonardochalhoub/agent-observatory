@@ -41,17 +41,17 @@ function scene() {
 describe("traces-nomes", () => {
   test("TN-1 o juiz se chama pelo tipo e pela folha; a pasta temporária vira o repositório e o título da folha", () => {
     const by = new Map(lista(scene()).map((r) => [r.id, r]));
-    expect([by.get(21)!.name, by.get(21)!.project, by.get(21)!.tarefa, by.get(21)!.semProva]).toEqual([`Juiz de código e SQL · ${TITULO}`, "repo-real", TITULO, null]);
+    expect([by.get(21)!.name, by.get(21)!.project, by.get(21)!.tarefa, by.get(21)!.semProva]).toEqual([`JUIZ de código e SQL · ${TITULO}`, "repo-real", TITULO, null]);
   });
 
   test("TN-2 o juiz sem folha própria usa a do pai que o chamou (aresta participated)", () => {
     const r = new Map(lista(scene()).map((x) => [x.id, x])).get(22)!;
-    expect([r.name, r.project, r.tarefa]).toEqual([`Juiz de código e SQL · ${TITULO}`, "repo-real", TITULO]);
+    expect([r.name, r.project, r.tarefa]).toEqual([`JUIZ de código e SQL · ${TITULO}`, "repo-real", TITULO]);
   });
 
   test("TN-3 sem prova da folha: 'tarefa não identificada' e o motivo, nunca a pasta temporária", () => {
     const r = new Map(lista(scene()).map((x) => [x.id, x])).get(23)!;
-    expect([r.name, r.project, r.tarefa]).toEqual([`Juiz de código e SQL · ${SEM_PROVA}`, SEM_PROVA, null]);
+    expect([r.name, r.project, r.tarefa]).toEqual([`JUIZ de código e SQL · ${SEM_PROVA}`, SEM_PROVA, null]);
     expect(r.semProva).toBe("pasta temporária sem folha registrada");
   });
 

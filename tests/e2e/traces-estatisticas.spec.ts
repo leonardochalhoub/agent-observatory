@@ -27,7 +27,7 @@ test("TE-1: a região Estatísticas tem o título `Recorte atual` e 6 cartões c
   await page.goto(app.url("/traces"));
   const regiao = page.getByRole("region", { name: "Estatísticas" });
   await expect(regiao.getByRole("heading", { name: "Recorte atual" })).toBeVisible();
-  await expect(regiao.getByTestId("trace-stat")).toHaveText([/^Traces\s*40$/, /^Spans\s*1\.234$/, /^Tokens\s*9,7\sbi$/, /^Custo\s*≈ US\$ 2\.610,41$/, /^Tempo total\s*/, /^Taxa de erro\s*5,0 ?%$/]);
+  await expect(regiao.getByTestId("trace-stat")).toHaveText([/^Traces\s*40$/, /^Spans\s*1\.234$/, /^Tokens\s*9,7\sbi$/, /^Custo\s*≈ US\$ 2\.610,41$/, /^Tempo total\s*/, /^Taxa de erro\s*5%$/]);
 });
 
 test("TE-2: cada cartão traz o valor certo: tokens com o número completo no title, tempo e taxa de erro calculados dos totais", async ({ page, start }) => {
@@ -37,7 +37,7 @@ test("TE-2: cada cartão traz o valor certo: tokens com o número completo no ti
   await expect(stat(page, "traces")).toHaveText("40");
   await expect(stat(page, "tokens")).toHaveAttribute("title", "9.703.441.675");
   await expect(stat(page, "tempo")).toHaveText(formatDuration(GERAL.durationMs));
-  await expect(stat(page, "erro")).toHaveText(/^5,0 ?%$/);
+  await expect(stat(page, "erro")).toHaveText(/^5%$/);
   // o cartão Traces é o mesmo número que o contador da lista
   await expect(page.getByTestId("traces-contador")).toHaveText("30 de 40 traces");
 });
