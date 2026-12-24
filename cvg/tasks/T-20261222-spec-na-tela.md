@@ -47,6 +47,10 @@ tests:
     - tests/e2e/tarefa-cabe.spec.ts
     - tests/fixtures/idioma/spec.json
     - tests/fixtures/idioma/spec.arquivos
+signed_off: true
+signed_off_by: supervisor:Teresa
+signed_off_at: 2026-12-24T07:46:26Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6754c8f3c30320d6875e188e733076697eaf520ed4262e7f1cb34c70b2b372aa
 ---
 Papel: worker Rui | especialista-telas; leia a definição dela e atue como tal.
 
