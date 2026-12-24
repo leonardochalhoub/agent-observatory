@@ -17,10 +17,10 @@ touches_paths:
   - src/i18n/desempenho.json
   - tests/unit/desempenho-rota.spec.ts
   - tests/e2e/desempenho-tela-cena.ts
-creates_paths:
-  - src/server/aprendeu.ts
   - tests/unit/desempenho-aprendeu.spec.ts
   - tests/fixtures/aprendeu-textos.json
+creates_paths:
+  - src/server/aprendeu.ts
 source_note: "F18a aprendeu-dados"
 created: 2026-12-24T06:29:29Z
 tags: []
