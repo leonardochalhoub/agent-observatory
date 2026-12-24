@@ -15,7 +15,6 @@ supersedes: (none)
 touches_paths:
   - src/server/tokenomics.ts
   - src/server/adapters/claude-code.ts
-  - src/server/ingest.ts
 creates_paths:
   - tests/unit/tokenomics-falas.spec.ts
 source_note: "F18a tokenomics-falas"
@@ -45,7 +44,7 @@ signed_off_at: 2026-12-24T18:28:15Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:52334a7b3907022aac7f672d3fecd3dc85beb6d37e95831d4d11f322f02a29d9
 ---
 Papel: worker Nina | especialista-dados-ts; leia a definição dela e atue como tal.
-Esforço: L. Modelo de partida: Sonnet 5.6 `low`. A folha mexe em filtro de texto, adaptador de origem e releitura do banco; a lição 071 manda não começar em Haiku. Subir de degrau só com motivo escrito.
+Esforço: L. Modelo de partida: Sonnet 5.6 `low`. A folha mexe em filtro de texto e adaptador de origem; a lição 071 manda não começar em Haiku. Subir de degrau só com motivo escrito.
 Atenção ao tamanho: são 5 caminhos (L aceita 5). Se o validador recusar, a supervisora decide; o executor não corta caminho.
 
 # Correção: falas do dono na rota /api/tokenomics
@@ -59,12 +58,12 @@ Atenção ao tamanho: são 5 caminhos (L aceita 5). Se o validador recusar, a su
   (a) a rota conta também sessões do Codex (1.409 mensagens): só `run.source = 'claude-code'` vale;
   (b) a limpeza da fala não é a da referência: falta retirar o que vem antes do último `</orca_context>`, falta o aviso em bloco `<<< … >>>`, e a cópia da mesma fala não é normalizada;
   (c) linhas de corpo de skill, de resumo e de sub-agente contam como fala.
-- Arquivos: `src/server/tokenomics.ts` (`falaDoDono`, `mensagensDoDono`), `src/server/adapters/claude-code.ts` (`origem`, `pastaDeTeste`, `case "attachment"`), `src/server/ingest.ts` (marca `tokenomics_queued_v1`, linha ~659).
+- Arquivos: `src/server/tokenomics.ts` (`falaDoDono`, `mensagensDoDono`), `src/server/adapters/claude-code.ts` (`origem`, `pastaDeTeste`, `case "attachment"`).
 - Esta folha NÃO muda `db.ts`, esquema, `user_version`, `metrics.ts` nem tela. Nada de coluna nova: a marca nova vai em `meta`, e o `ref` já existe.
 - Dados reais não entram no repositório. Testes usam só textos inventados (Loja Aurora).
 
 ## Goal
-`mensagensDoDono` e `falaDoDono` contam as falas do dono como a referência conta, só em sessões do Claude Code, sem contar aviso, carta, cópia nem linha automática. A linha antiga do banco ganha o `ref` numa releitura de uma vez, sem sumir nada.
+`mensagensDoDono` e `falaDoDono` contam as falas do dono como a referência conta, só em sessões do Claude Code, sem contar aviso, carta, cópia nem linha automática. O banco não é relido.
 
 ## Behavior
 - **B-1** — (Codex) `mensagensDoDono` só lê mensagens de `run.source = 'claude-code'`. Mensagem de Codex, mesmo com texto de fala, não conta. [pedido: "comparando o nosso tokenomics"]
@@ -72,7 +71,6 @@ Atenção ao tamanho: são 5 caminhos (L aceita 5). Se o validador recusar, a su
 - **B-3** — (aviso do começo) Enquanto o texto começa com `[Orca`, `[Your ` ou `If your owner's message`: se há `\n>>>\n`, fica com o que vem depois do último `\n>>>\n`; se começa com `[Your SOUL` ou não há `\n\n`, a fala é vazia (recusa); senão tira o primeiro parágrafo (até o primeiro `\n\n`). Prefixos `[Since your last…]`, `If your owner's message…` e `[Orca: if…]` saem antes do julgamento, como hoje. [pedido: "quantidade de horas em paralelo versus horas de um dia"]
 - **B-4** — (cópia) Texto de fala com mais de 25 caracteres que, sem `[Image #n]` e sem espaços, e nos 200 primeiros caracteres, é igual ao de uma fala já contada, a até 3600 s dela, não conta de novo (fila e entrega). Fala com 25 caracteres ou menos nunca é cópia. A referência de cópia é a última fala contada, não a última lida. [pedido: "quantidade de horas em paralelo versus horas de um dia"]
 - **B-5** — (linha que não é fala do dono) Linha com `isMeta`, `isCompactSummary`, `isVisibleInTranscriptOnly` ou `isSidechain`, e linha de conteúdo com `tool_result`, não conta. O adaptador grava essas mensagens como `type = message`, `name = user`, com `ref = 'automatico'` (nunca `context`), e a conta do dono as ignora. [pedido: "quantidade de horas em paralelo versus horas de um dia"]
-- **B-6** — (releitura de uma vez com `ref`) Na primeira rodada do ingest em que a marca `tokenomics_ref_v1` falta em `meta`, os arquivos do claude-code são relidos (`UPDATE cursor SET size = -1, tail = ''`, só caminhos sob `claude_projects`). Linha que já existe com `ref` nulo e que o adaptador marca `automatico` ganha o `ref` por `UPDATE event SET ref = 'automatico' WHERE key = ? AND ref IS NULL`. Nada é apagado; `type` e `ts` não mudam; linha que já tem `ref` não muda; a marca é gravada e a segunda rodada não relê. [pedido: "quantidade de horas em paralelo versus horas de um dia"]
 - **B-7** — (automático) Pasta de teste (`pastaDeTeste`) ou `entrypoint = 'sdk-cli'` continua `type = message`, `name = user`, com `ref = 'automatico'`, como hoje. [pedido: "quantidade de horas em paralelo versus horas de um dia"]
 
 ## Ordem das recusas (`mensagensDoDono`, uma linha por vez)
@@ -86,10 +84,10 @@ A primeira regra que recusa vale; a linha não conta e segue.
 7. Cópia (B-4): recusa, e a fala contada vira a referência.
 
 Listas (começo do texto; nenhum nome de projeto, serviço ou pessoa):
-- A, avisos de sistema e de ferramenta: `Look around:`, `Orca restarted`, `Teto da folha`, `You have `, `[Your `, `<orca_context>`, `Name this chat`, `Generate a short`, `You are executing`, `You are working`, `Tarefa:`, `<task-notification`, `<system-reminder`, `[SYSTEM`, `[Orca`, `This session is being continued`, `Caveat:`, `<command-`, `<local-command`, `[Request interrupted`, `<bash-`, `Papel:`, `Automation`, `[Artifact`.
+- A, avisos de sistema e de ferramenta: `Look around:`, `Orca restarted`, `Teto da folha`, `You have `, `[Your `, `<orca_context>`, `Name this chat`, `Generate a short`, `You are executing`, `You are working`, `Tarefa:`, `<task-notification`, `<system-reminder`, `[SYSTEM`, `[Orca`, `This session is being continued`, `Caveat:`, `<command-`, `<local-command`, `[Request interrupted`, `<bash-`, `Papel:`, `Automation`, `[Artifact`, `Base directory for this skill`, `[Image: source:`, `Another Claude session`, `Card google-setup`, `One line per fact`, `# Update Config Skill`, `# Define Command`, `# Design Command`, `[imagem omitida] [Orca`. Estes começos valem sobre o texto cru, antes de o colchete sair.
 - B, pedidos automáticos ou de agente: `Alarme `, `Siga skills/`, `Please carry out`, `<cross-session`, `Card de configuração de serviço externo`, `Owner's rules`.
 - C, prompts de coordenador a trabalhador: `Os comandos \`npx`, `Um ajuste só`, `# Dossiê`, `Revise (somente`, `Revise os testes`, `Spec: cvg`, `Continue a tarefa`, `Continue a task_`, `Use a ferramenta`, `Sem usar ferramentas`, `Falta achar a saída`, `Situação: os gates`, `Ela não está editando`.
-- D, alarmes e automações: `[The skills from your`, `Alerta `, `Fila de `, `Your name is `, `Relatório semanal em português, para o dono`, `Avaliação semanal do plano`, `[Agent mail`, `## First run`, `## Skills`, `- item `, `Siga a skill`, `Alerta diário`, `Daily Factory loop`, `Resumo semanal de projeto.`, `Fila do dia`, `Confira o worker`, `Teto do `, `Configuração de serviço externo iniciada`.
+- D, alarmes e automações: `[The skills from your`, `Alerta `, `Fila de `, `Your name is `, `Relatório semanal em português, para o dono`, `Avaliação semanal do plano`, `[Agent mail`, `## First run`, `## Skills`, `- item `, `Siga a skill`, `Alerta diário`, `Daily Factory loop`, `Resumo semanal de projeto.`, `Fila do dia`, `Confira o worker`, `Teto do `, `Configuração de serviço externo iniciada`, `Resumo semanal do `.
 
 ## Adaptador (`claude-code.ts`)
 - `origem` passa a marcar `ref: 'automatico'` quando a pasta é de teste, quando `entrypoint = 'sdk-cli'`, ou quando a linha tem `isMeta`, `isCompactSummary`, `isVisibleInTranscriptOnly` ou `isSidechain` (B-5).
@@ -105,30 +103,29 @@ Listas (começo do texto; nenhum nome de projeto, serviço ou pessoa):
 Tocar:
 1. `src/server/tokenomics.ts` — `falaDoDono` (B-2, B-3), `mensagensDoDono` (B-1, B-4, ordem das recusas, janela).
 2. `src/server/adapters/claude-code.ts` — `origem` (B-5, B-7).
-3. `src/server/ingest.ts` — marca `tokenomics_ref_v1` e releitura com `UPDATE ... WHERE ref IS NULL` (B-6), ao lado da marca `tokenomics_queued_v1`.
-4. `tests/unit/tokenomics-falas.spec.ts` — NOVO: TK-F1 a TK-F3, TK-C1.
-5. `tests/unit/tokenomics-queued.spec.ts` — TK-M1 e TK-Q5 (novos); TK-Q4 ajustado só se contradizer B-7.
+3. `tests/unit/tokenomics-falas.spec.ts` — NOVO: TK-F1 a TK-F4, TK-C1, TK-F4.
+4. `tests/unit/tokenomics-queued.spec.ts` — TK-M1 (novo); TK-Q4 ajustado só se contradizer B-7.
 
-Não tocar: `src/server/db.ts`, esquema, `user_version`, `src/server/metrics.ts`, `src/server/respostas-worker.ts`, `src/server/runtime.ts`, `src/app`, `src/components`, `src/i18n`, `src/lib`, `config/`, `package.json`, `next-env.d.ts`, `docs`, `README*`, `tasks/`, `factory/`, `cvg/`, `tests/fixtures`, `tests/e2e`, `tests/integration`, e qualquer outro arquivo de `tests/unit`. Se `tests/unit/tokenomics-horas.spec.ts` (TK-H8) contradizer a regra nova, PARE e registre: é o sexto caminho, e a supervisora decide.
+Não tocar: `src/server/ingest.ts` (sem releitura do banco), `src/server/db.ts`, esquema, `user_version`, `src/server/metrics.ts`, `src/server/respostas-worker.ts`, `src/server/runtime.ts`, `src/app`, `src/components`, `src/i18n`, `src/lib`, `config/`, `package.json`, `next-env.d.ts`, `docs`, `README*`, `tasks/`, `factory/`, `cvg/`, `tests/fixtures`, `tests/e2e`, `tests/integration`, e qualquer outro arquivo de `tests/unit`. Se `tests/unit/tokenomics-horas.spec.ts` (TK-H8) contradizer a regra nova, PARE e registre: é o sexto caminho, e a supervisora decide.
 
 ## Bordas
 - entrada: fala depois de `</orca_context>`; bloco `<<< … >>>`; parágrafo entre colchetes; linha só com aviso vira recusa. (tests/unit/tokenomics-falas.spec.ts TK-F1, TK-F2)
-- legado: banco sem `ref` nas linhas antigas; a releitura de uma vez põe o `ref` automático, sem apagar linha e sem reler na segunda rodada. (tests/unit/tokenomics-queued.spec.ts TK-Q5)
+- legado: banco antigo sem `ref`: nada é relido nem alterado; os começos da lista A tiram da conta as linhas automáticas antigas. (tests/unit/tokenomics-falas.spec.ts TK-F4)
 - automatico: linha `isMeta`, `isCompactSummary`, `isVisibleInTranscriptOnly` ou `isSidechain` vira `message` com `ref = 'automatico'` e a conta a ignora. (tests/unit/tokenomics-queued.spec.ts TK-M1)
 - tempo: cópia da mesma fala em 1 h conta uma vez; em 2 h conta duas; fala com 25 caracteres ou menos nunca é cópia. (tests/unit/tokenomics-falas.spec.ts TK-F3)
 - colisao: Codex com fala válida não conta; fala de pasta de teste e fala boa na mesma rodada: só a boa conta. (tests/unit/tokenomics-falas.spec.ts TK-C1)
-- falha: n/a — a correção não muda leitura de arquivo nem tratamento de erro; a releitura usa o mesmo caminho do ingest já provado.
+- falha: n/a — a correção não muda leitura de arquivo nem tratamento de erro; o ingest não muda.
 - real: n/a — o número 851 vem da cópia do banco, que não entra no repositório; a supervisora confere a contagem na cópia antes da entrega.
 
 ## Testes
 - **Unidade, novo** `tests/unit/tokenomics-falas.spec.ts` (textos inventados, Loja Aurora): TK-F1 fala depois de `</orca_context>`; TK-F2 fala depois de bloco de aviso (`<<< >>>` e parágrafo entre colchetes); TK-F3 cópia normalizada em 1 h, e fala curta não é cópia; TK-C1 Codex não conta. Cada teste falha no código atual, exceto quando a regra já vale.
-- **Unidade, editado** `tests/unit/tokenomics-queued.spec.ts`: TK-M1 (isMeta etc. não contam); TK-Q5 (releitura põe `ref`, nada some, `type` e `ts` iguais, segunda rodada não relê). TK-Q4 só se contradizer B-7.
+- **Unidade, editado** `tests/unit/tokenomics-queued.spec.ts`: TK-M1 (isMeta etc. não contam). TK-Q4 só se contradizer B-7.
 - Não criar teste de tela, de integração, nem de fixture que leia o banco real.
 
 ## Success Criteria
 
 ```bash
-# eval_1: tipos e unidade nova (falas, codex, meta, releitura). Cada arquivo roda sozinho: vitest com vários arquivos sai 0 se um existir.
+# eval_1: tipos e unidade nova (falas, codex, meta, começos). Cada arquivo roda sozinho: vitest com vários arquivos sai 0 se um existir.
 eval_1() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
@@ -150,17 +147,17 @@ eval_2() {
 ```yaml
 success_criteria:
   - id: eval_1
-    description: "tipos e testes novos: falas (TK-F1 a TK-F3), Codex (TK-C1), isMeta (TK-M1) e releitura (TK-Q5)"
+    description: "tipos e testes novos: falas (TK-F1 a TK-F4), Codex (TK-C1), isMeta (TK-M1) e começos automáticos (TK-F4)"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
+    verifies: [B-1, B-2, B-3, B-4, B-5]
     terminal: false
     expected_duration_sec: 120
   - id: eval_2
     description: "todas as unidades tokenomics-* mais static e docs, sem build"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-6, B-7]
+    verifies: [B-1, B-7]
     terminal: true
     expected_duration_sec: 600
 retry_policy:

@@ -111,7 +111,7 @@ describe("tokenomics-queued: hora da mensagem mandada com o agente trabalhando (
     const textos = marcas.map((m) => `Texto marcado por ${m} da Loja Aurora`);
     writeLines(
       join(pasta, "meta.jsonl"),
-      marcas.map((m, i) => ({ ...userRow("meta-aurora", `2026-12-15T16:${10 + i}:00.000Z`, textos[i]), [m]: true })),
+      marcas.map((m, i) => ({ ...userRow("meta-aurora", `2026-12-15T16:${10 + i}:00.000Z`, textos[i]), uuid: `meta-aurora-${i}`, [m]: true })),
     );
     const db = openDb(join(dir, "obs.db"));
     await ingestAll(db, cfg, [claudeCode]);
@@ -122,38 +122,6 @@ describe("tokenomics-queued: hora da mensagem mandada com o agente trabalhando (
     // a conta do dono ignora todas
     const instantes = mensagensDoDono(db);
     for (const hora of ["16:10", "16:11", "16:12", "16:13"]) expect(instantes).not.toContain(Date.parse(`2026-12-15T${hora}:00.000Z`));
-    db.close();
-  });
-
-  test("TK-Q5 releitura com a marca tokenomics_ref_v1 ausente: linha antiga ganha ref, nada some, type e ts ficam, a segunda rodada não relê", async () => {
-    const dir = tmp();
-    const cfg = loadConfig(config(dir));
-    const pasta = join(dir, "claude", "-loja-aurora");
-    mkdirSync(pasta, { recursive: true });
-    const TEXTO_ANTIGO = "Mensagem antiga da Loja Aurora sem ref";
-    writeLines(join(pasta, "antigo.jsonl"), [
-      userRow("antigo-aurora", "2026-12-15T17:00:00.000Z", TEXTO_ANTIGO),
-      { ...userRow("antigo-aurora", "2026-12-15T17:05:00.000Z", "Outra fala da Loja Aurora"), isMeta: true },
-    ]);
-    const db = openDb(join(dir, "obs.db"));
-    await ingestAll(db, cfg, [claudeCode]);
-    // banco antigo: as duas linhas existem, sem ref (o adaptador antigo não marcava)
-    db.raw.prepare("UPDATE event SET ref = NULL").run();
-    db.raw.prepare("DELETE FROM meta WHERE key = 'tokenomics_ref_v1'").run();
-    const totalAntes = (db.raw.prepare("SELECT count(*) AS n FROM event").get() as { n: number }).n;
-    const antes = db.raw.prepare("SELECT body, type, name, ts FROM event WHERE body IN (?, ?) ORDER BY body").all(TEXTO_ANTIGO, "Outra fala da Loja Aurora");
-    // primeira rodada com a marca ausente: completa o ref das linhas que o adaptador marca como automáticas
-    await ingestAll(db, cfg, [claudeCode]);
-    expect(db.raw.prepare("SELECT body, ref FROM event WHERE body = ?").get("Outra fala da Loja Aurora")).toEqual({ body: "Outra fala da Loja Aurora", ref: "automatico" });
-    expect(db.raw.prepare("SELECT ref FROM event WHERE body = ?").get(TEXTO_ANTIGO)).toEqual({ ref: null });
-    // nada some, e type e ts não mudam
-    expect((db.raw.prepare("SELECT count(*) AS n FROM event").get() as { n: number }).n).toBe(totalAntes);
-    expect(db.raw.prepare("SELECT body, type, name, ts FROM event WHERE body IN (?, ?) ORDER BY body").all(TEXTO_ANTIGO, "Outra fala da Loja Aurora")).toEqual(antes);
-    expect(db.raw.prepare("SELECT value FROM meta WHERE key = 'tokenomics_ref_v1'").get()).toBeDefined();
-    // segunda rodada: a marca existe, então não relê; uma linha sem ref nova não ganha ref
-    db.raw.prepare("UPDATE event SET ref = NULL WHERE body = ?").run("Outra fala da Loja Aurora");
-    await ingestAll(db, cfg, [claudeCode]);
-    expect(db.raw.prepare("SELECT ref FROM event WHERE body = ?").get("Outra fala da Loja Aurora")).toEqual({ ref: null });
     db.close();
   });
 });

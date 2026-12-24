@@ -78,3 +78,22 @@ describe("tokenomics-falas: cópia e origem (B-1, B-4)", () => {
     db.close();
   });
 });
+
+describe("tokenomics-falas: começos automáticos", () => {
+  test("TK-F4 linha de cada começo da lista não conta; a mesma palavra no meio de uma fala conta", async () => {
+    const dir = tmp();
+    const cfg = loadConfig(config(dir));
+    const pasta = join(dir, "claude", "-loja-aurora");
+    mkdirSync(pasta, { recursive: true });
+    const comecos = ["Base directory for this skill", "[Image: source:", "Another Claude session", "Card google-setup", "One line per fact", "# Update Config Skill", "# Define Command", "# Design Command", "[imagem omitida] [Orca", "Resumo semanal do "];
+    const hora = (i: number) => `2026-12-15T${String(8 + i).padStart(2, "0")}:00:00.000Z`;
+    writeLines(join(pasta, "comecos.jsonl"), [
+      ...comecos.map((c, i) => ({ ...userRow("comeco", hora(i), `${c} da Loja Aurora, linha automática`), uuid: `comeco-${i}` })),
+      { ...userRow("comeco", hora(comecos.length), "leia o Base directory for this skill da Loja Aurora"), uuid: "comeco-fala" },
+    ]);
+    const db = openDb(join(dir, "obs.db"));
+    await ingestAll(db, cfg, [claudeCode]);
+    expect(mensagensDoDono(db)).toEqual([Date.parse(hora(comecos.length))]);
+    db.close();
+  });
+});
