@@ -135,7 +135,7 @@ success_criteria:
     description: "AS-1 a AS-8, AS-10 e AS-13 na tela com o servidor de produção, e as cinco regressões de h1 e de traces"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-7, B-8]
+    verifies: [B-1, B-2, B-3, B-4, B-7, B-8, B-11]
     terminal: true
     expected_duration_sec: 900
 
