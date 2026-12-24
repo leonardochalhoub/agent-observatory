@@ -46,9 +46,10 @@ tests:
     - tests/fixtures/idioma/factories.arquivos
     - tests/unit/factories-idioma.spec.ts
     - tests/e2e/factories-idioma.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Manuela
+signed_off_at: 2026-12-24T04:49:10Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ad043007d26002bba1604c51ca4d975e0b2a0ae3aea2df07a9311d6477646b92
 ---
 Papel: worker Nina | especialista-telas.
 
