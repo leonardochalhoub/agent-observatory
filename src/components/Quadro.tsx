@@ -56,7 +56,8 @@ const temAnel = (c: Coluna): boolean => c.id === "andamento" || c.id === "erro";
 /** O anel gira só com algo dentro: alguém trabalhando (em andamento) ou algum erro (com erro). */
 const gira = (c: Coluna): boolean => (c.id === "andamento" ? c.cartoes.some((i) => i.estado.codigo === "andamento") : c.id === "erro" && c.cartoes.length > 0);
 
-function resumo(c: Coluna, periodo: Periodo): string {
+/** Texto do resumo: só as partes que existem; zero não se escreve. */
+export function resumo(c: Coluna, periodo: Periodo): string {
   const cs = c.cartoes;
   switch (c.id) {
     case "planejada":
@@ -75,8 +76,12 @@ function resumo(c: Coluna, periodo: Periodo): string {
         .join(" · ");
     }
     case "esperando": {
+      // só as partes que existem: zero não se escreve
       const voce = cs.filter((i) => i.esperaVoce).length;
-      return `${voce === 1 ? t("1 espera você") : t("{n} esperam você", { n: int(voce) })} · ${t("{n} outra coisa", { n: int(cs.length - voce) })}`;
+      const outra = cs.length - voce;
+      return [voce === 1 && t("1 espera você"), voce > 1 && t("{n} esperam você", { n: int(voce) }), outra > 0 && t("{n} outra coisa", { n: int(outra) })]
+        .filter(Boolean)
+        .join(" · ");
     }
     case "erro":
       return t("parou com falha, ninguém refaz");
@@ -127,7 +132,7 @@ function CartaoQuadro({ c, agora }: { c: Item; agora: number }) {
         </span>
       </span>
       <span className="sr-only">. {traduz(c.estado.texto)}. </span>
-      {(c.estado.codigo === "ocioso" || c.estado.codigo === "sem-sinal") && (
+      {(c.estado.codigo === "ocioso" || c.estado.codigo === "sem-sinal" || c.estado.texto === "Esperando o teste do GitHub") && (
         <span className="quadro-agora" aria-hidden="true">
           {traduz(c.estado.texto)}
         </span>
