@@ -377,7 +377,6 @@ function tabelaDeLicoes(fatos: Fato[], doRecorte: Linha[], todas: Linha[], agora
     const chave = JSON.stringify([causa, f.licao]);
     if (!primeiras.has(chave)) primeiras.set(chave, { fato: f, causa, licao: f.licao, onde: f.onde });
   }
-  const custo = (l: LinhaLicao) => soma(l.voltouEm.map((v) => v.minutos));
   return [...primeiras.values()]
     .filter(({ fato }) => Date.parse(fato.hora) >= desdeQuando)
     .map(({ fato, causa, licao, onde }): LinhaLicao => {
@@ -398,8 +397,8 @@ function tabelaDeLicoes(fatos: Fato[], doRecorte: Linha[], todas: Linha[], agora
         voltouEm: depois.comErro.map((l) => ({ tarefa: l.tarefa, titulo: l.titulo, minutos: minutosDe(l, causa), fim: l.fim! })),
       };
     })
-    // pior leitura primeiro, depois a que mais custou desde então; empate, a mais antiga
-    .sort((a, b) => ordemDaLeitura(a.leitura) - ordemDaLeitura(b.leitura) || custo(b) - custo(a) || Date.parse(a.desde) - Date.parse(b.desde));
+    // pior leitura primeiro, depois mais tarefas com o erro e mais tarefas depois; empate, a mais antiga
+    .sort((a, b) => ordemDaLeitura(a.leitura) - ordemDaLeitura(b.leitura) || b.depois.com - a.depois.com || b.depois.de - a.depois.de || Date.parse(a.desde) - Date.parse(b.desde));
 }
 
 /** A lição de pior leitura da causa; `licoes` já vem da pior para a melhor. */
