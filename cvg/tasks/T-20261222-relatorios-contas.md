@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T21:05:20Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Yara
 signed_off_at: 2026-12-24T20:56:03Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:638fcf8f439bc43d78bd8c55749b2d55985446e0a27e03ca5a76dff95050c425
+accepted_tier: 1
+accepted_attempt_id: 424f6e83-c1ec-4cf8-9c41-bea5bfba93af
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:638fcf8f439bc43d78bd8c55749b2d55985446e0a27e03ca5a76dff95050c425
+acceptance_record_digest: sha256:123905cd541d8c48fecdec6404f25178da41a3a0a2c0320ce78cd6ad35ac261f
 ---
 Papel: worker Breno | especialista-dados-ts.
 
