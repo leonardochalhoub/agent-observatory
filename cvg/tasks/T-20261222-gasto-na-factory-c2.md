@@ -1,12 +1,12 @@
 ---
-id: T-20261222-gasto-na-factory
+id: T-20261222-gasto-na-factory-c2
 title: "O gasto de uma tarefa aparece na factory dela"
 titulo: "Gasto da tarefa na factory dela"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -18,9 +18,7 @@ touches_paths:
   - src/server/quadro.ts
   - src/server/desempenho.ts
   - src/server/agile/arvore.ts
-  - tests/unit/gasto-na-factory.spec.ts
-creates_paths:
-  - tests/unit/gasto-na-factory.spec.ts
+creates_paths: []
 source_note: "F18a gasto-na-factory"
 created: 2026-12-24T12:20:29Z
 tags: []
@@ -40,12 +38,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/gasto-na-factory.spec.ts
-signed_off: true
-signed_off_by: supervisor:Marta
-signed_off_at: 2026-12-24T12:28:08Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3ce75034cd787b03d9c63e4f5ae96b01b45f7642dc9797e48f7e81418237cad3
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Caio | especialista-dados-ts.
 
@@ -53,6 +49,12 @@ Papel: worker Caio | especialista-dados-ts.
 
 ## Pedido do dono
 "O gasto de uma tarefa aparece na factory dela, em todas as abas, e o total não muda." (pedido literal do dono, pelo coordenador). Hoje a factory de uma execução é a de quem a chamou ou a do próprio repositório, e a factory de uma tarefa é a do último supervisor. Assim, o gasto de uma tarefa pode aparecer numa factory e a tarefa em outra.
+
+## Ciclo anterior
+
+- causa: GF-4 lia x.agents; o byFactory do FinOps guarda em x.metric.agents
+- correcao: teste corrigido e rodado verde contra o código do WORKER antes de assinar
+- skill: rodar o teste novo contra um protótipo quando ele lê forma de resposta já existente
 
 ## Goal
 Cada execução ligada a uma tarefa do Orca conta na factory dessa tarefa, e a mesma regra vale em todas as abas (factories, FinOps, sessões, horas, quadro, desempenho e árvore da Agile). A soma das factories continua igual ao total do FinOps.
@@ -167,7 +169,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 600
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
