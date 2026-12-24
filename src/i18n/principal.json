@@ -106,8 +106,6 @@
   "Parou em {quando}": ["Paró el {quando}", "Stopped on {quando}"],
   "Última mudança em {quando}": ["Último cambio el {quando}", "Last change on {quando}"],
   "parcial": ["parcial", "partial"],
-  "1 worker": ["1 worker", "1 worker"],
-  "{n} workers": ["{n} workers", "{n} workers"],
   "tarefa": ["tarea", "task"],
   "tarefas": ["tareas", "tasks"],
   "Esperam você": ["Te esperan a ti", "Waiting for you"],
