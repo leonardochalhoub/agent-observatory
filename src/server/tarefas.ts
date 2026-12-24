@@ -44,8 +44,36 @@ function itensDoOrca(db: Db): OrcaItem[] {
   return estado ? ((JSON.parse(estado) as OrcaState).items ?? []) : [];
 }
 
+/** Entre uma etapa e outra: a tarefa segue em andamento até 10 minutos depois do último sinal dela (F48). */
+const FOLGA_MS = 10 * 60_000;
+const ms = (iso: string | null | undefined): number => (iso ? Date.parse(iso) : NaN);
+
+/**
+ * A situação que o painel mostra, em todas as telas (F48). Em andamento quer dizer que alguém trabalha na tarefa, ou que o
+ * último sinal dela tem no máximo `FOLGA_MS`. Com `agora` de fora: quem chama decide a hora.
+ */
+function situacao(item: OrcaItem, agora: number): string | null {
+  const estado = item.status;
+  if (estado !== "planned" && estado !== "waiting" && estado !== "in_progress") return estado;
+  if (item.dispatches.some((d) => d.state === "working")) {
+    if (estado !== "waiting") return "in_progress";
+    // posta em espera depois que o agente começou: só volta quando algum despacho aberto começou depois da espera
+    const espera = ms(item.espera?.instante);
+    const marca = Number.isFinite(espera) ? espera : ms(item.updatedAt);
+    const alguemDepois = item.dispatches.some((d) => d.state === "working" && ms(d.startedAt) > marca);
+    return alguemDepois ? "in_progress" : "waiting";
+  }
+  if (estado !== "in_progress") return estado;
+  // a última tentativa, pela ordem de início, falhou ou parou: a tarefa segue em Com erro
+  const ultimo = [...item.dispatches].sort((a, b) => ordem(a.startedAt, b.startedAt)).at(-1);
+  if (ultimo?.state === "failed" || ultimo?.state === "stopped") return "in_progress";
+  const sinais = [ms(item.updatedAt), ...item.dispatches.map((d) => ms(d.settledAt))].filter(Number.isFinite);
+  const ultimoSinal = sinais.length ? Math.max(...sinais) : -Infinity;
+  return agora - ultimoSinal > FOLGA_MS ? "planned" : "in_progress";
+}
+
 /** Tarefas do Orca, da mais nova para a mais antiga; despachos em ordem de início. Sem Orca ou sem itens, `[]`. */
-export function tarefasDoOrca(db: Db): Tarefa[] {
+export function tarefasDoOrca(db: Db, agora = clock()): Tarefa[] {
   const itens = itensDoOrca(db);
   if (!itens.length) return [];
   // supervisor de cada `--dispatch-id`: a primeira execução (menor id) que o traz no preâmbulo
@@ -75,7 +103,7 @@ export function tarefasDoOrca(db: Db): Tarefa[] {
         numero: item.number,
         titulo: item.title,
         resumo: item.description,
-        estado: item.status,
+        estado: situacao(item, agora),
         bot: item.bot,
         criadaEm: item.createdAt,
         atualizadaEm: item.updatedAt,
