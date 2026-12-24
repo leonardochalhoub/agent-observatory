@@ -52,6 +52,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, classe?: string, text
 /** Quando o grafo está inteiro: todas as caixas medidas e visíveis, e todas as ligações desenhadas. */
 function inteiro(run: string): boolean {
   const g = grafoDe(run);
+  // `?.`: grafoDe pode devolver null; a conferência abaixo trata a falta.
+  if (g?.querySelector('.workers-toggle[aria-expanded="false"]')) return false;
   if (!g || g.dataset.caixas === undefined) return false;
   const nos = g.querySelectorAll<HTMLElement>(".react-flow__node");
   if (nos.length !== Number(g.dataset.caixas)) return false;
