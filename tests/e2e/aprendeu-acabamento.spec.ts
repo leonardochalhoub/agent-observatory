@@ -82,7 +82,8 @@ const perto = (a: number, b: number, nome: string, tol = 2) => expect(Math.abs(a
 /** Traço declarado em `n` px: a 1,5 de escala o navegador arredonda para baixo, em pixels do aparelho. */
 const traco = async (loc: Locator, n: number, prop = "border-top-width", pseudo?: "::before") => {
   const w = await px(loc, prop, pseudo);
-  expect(w, prop).toBeGreaterThan(n - 0.45);
+  // o Chromium arredonda a borda para baixo, em px inteiro: 1,5 vira 1
+  expect(w, prop).toBeGreaterThanOrEqual(Math.floor(n));
   expect(w, prop).toBeLessThanOrEqual(n + 0.01);
 };
 const DESENHO = {
@@ -137,8 +138,10 @@ test.describe("1272 × 649, com deviceScaleFactor 1.5", () => {
       }
     }
     const prazo = faixa.locator(".al-prazo");
-    for (const [p, v] of [["display", "flex"], ["flex-wrap", "wrap"], ["justify-content", "flex-end"], ["height", "20px"], ["overflow", "hidden"], ["min-width", "0px"]] as const)
+    for (const [p, v] of [["display", "flex"], ["flex-wrap", "wrap"], ["height", "20px"], ["overflow", "hidden"], ["min-width", "0px"]] as const)
       await expect(prazo).toHaveCSS(p, v);
+    // o Chromium devolve `flex-end` como `flow-end`
+    await expect(prazo).toHaveCSS("justify-content", /^(flex|flow)-end$/);
     await expect(faixa.locator(".al-falta")).toHaveCSS("flex-shrink", "0");
 
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "es", url: app.origin }]);
@@ -358,7 +361,7 @@ test.describe("1272 × 649, com deviceScaleFactor 1.5", () => {
 
   test("AA-9: a linha aberta em duas colunas, com todas as tarefas e o que se sabe da lição (linha 13)", async ({ page, start }) => {
     const app = await start();
-    await abre(page, app.url("/desempenho"));
+    const c = await abre(page, app.url("/desempenho"));
     const [aberta, muted] = [await token(page, "--aberta"), await token(page, "--color-muted")];
     await licao(page, 1).locator("button[aria-expanded]").click();
     const det = licao(page, 1).locator(".al-det");
@@ -401,6 +404,12 @@ test.describe("1272 × 649, com deviceScaleFactor 1.5", () => {
     const uma = licao(page, 4).locator(".al-det > section").nth(1);
     await expect(uma).toContainText("46 min, somando a tarefa");
     await expect(uma).not.toContainText("O que falta");
+
+    // trava já barra o erro: mesmo com 2 voltas, não há o que falte
+    c.corpo = { ...resposta(), licoes: [{ ...L[0]!, forma: "trava" }, ...L.slice(1)] };
+    await page.goto(app.url("/desempenho"));
+    await licao(page, 0).locator("button[aria-expanded]").click();
+    await expect(dl.locator("dt")).toHaveText(["Guardada em", "Escrita em", "Custou desde então", "Minutos por tarefa"]);
   });
 
   test("AA-10: Ver todas sem caixa e seta de traço fino, em Lições e em Causas; o selo de Causas (linhas 14, 15 e 16)", async ({ page, start }) => {
@@ -470,6 +479,10 @@ test.describe("1272 × 649, com deviceScaleFactor 1.5", () => {
         perto(await px(segundo, "top", "::before"), -5, "seta para baixo");
       }
       await expect(segundo).toHaveCSS("border-left-width", "0px");
+      // faixa empilhada: nenhuma frase começa a linha com o ponto
+      const frases = page.getByTestId("desempenho-pesa").locator(".al-falta > span");
+      await expect(frases).toHaveCount(3);
+      for (const i of [1, 2]) expect(await css(frases.nth(i), "content", "::before"), `${largura} sem ponto`).toBe("none");
       const p = licao(page, 0).locator(".al-txt p");
       await expect(p).toHaveCSS("-webkit-line-clamp", largura === 984 ? "2" : "none");
       if (largura === 984) {
