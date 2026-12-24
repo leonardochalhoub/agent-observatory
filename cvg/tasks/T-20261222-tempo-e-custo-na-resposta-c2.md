@@ -1,12 +1,12 @@
 ---
-id: T-20261222-tempo-e-custo-na-resposta
+id: T-20261222-tempo-e-custo-na-resposta-c2
 title: "O FinOps diz quanto tempo leva e quanto custa cada tarefa, na resposta do servidor"
 titulo: "Tempo e custo na resposta"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,9 +16,6 @@ touches_paths:
   - src/server/metrics.ts
   - src/app/api/finops/route.ts
 creates_paths:
-  - tests/unit/contas-tarefas.spec.ts
-  - tests/unit/finops-tarefas.spec.ts
-  - tests/integration/finops-tarefas.spec.ts
   - src/server/contas-tarefas.ts
   - src/app/api/finops/tarefas/route.ts
 
@@ -37,14 +34,10 @@ tracker_ref: (none)
 execution_backend: any
 
 tests:
-  paths:
-    - tests/unit/contas-tarefas.spec.ts
-    - tests/unit/finops-tarefas.spec.ts
-    - tests/integration/finops-tarefas.spec.ts
-signed_off: true
-signed_off_by: supervisor:Celina
-signed_off_at: 2026-12-24T15:35:49Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:aed4a0430f25d9dee8d4de93dd19de80c0d43105eb9b811b85d8c9bbea060a6f
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Olga | especialista-dados-ts.
 
@@ -153,6 +146,12 @@ Ordem: tempo, custo, top10, papeis, do maior para o menor (empate: número menor
 - **Período:** o do `periodRange` de `src/lib/period.ts` (semana começa na segunda; "intervalo" inclui `to`). Agora é o `now` da rota (`clock()` / `OBS_NOW`), nunca a data real.
 - **Factories:** todas as declaradas, na ordem do `factories.yaml`, e `sem-factory` por último, mesmo sem dado.
 
+## Ciclo anterior
+
+- causa: a cena do teste gravava o épico com chave que o registro recusa, e um teste antigo não previa o campo novo da rota
+- correcao: testes corrigidos pela supervisora; o código do primeiro ciclo é reaproveitado
+- skill: dado inventado de teste segue o formato que o leitor do produto aceita
+
 ## Goal
 
 Um bloco `tarefas` na resposta de `/api/finops` e uma rota de lista, com as contas acima. Só servidor: a tela e a amostra são outras folhas. Números em nanodólares e minutos, como acima.
@@ -239,7 +238,7 @@ success_criteria:
     expected_duration_sec: 300
 
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 
