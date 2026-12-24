@@ -195,8 +195,12 @@ async function fonte(r: CSSFontFaceRule): Promise<string | null> {
   const url = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(r.cssText);
   if (!carregada || !url) return null;
   // sem cache: a fonte é buscada de novo, e a imagem espera por ela
-  const resposta = await fetch(url[1]!, { cache: "no-store" });
-  if (!resposta.ok) return null;
+  // o endereço da regra é relativo à folha de estilo, não à página
+  const resposta = await fetch(new URL(url[1]!, r.parentStyleSheet?.href ?? location.href), { cache: "no-store" });
+  if (!resposta.ok) {
+    console.error("a letra da página não entrou na imagem", resposta.status, resposta.url);
+    return null;
+  }
   const bytes = new Uint8Array(await resposta.arrayBuffer());
   let texto = "";
   for (let i = 0; i < bytes.length; i += 0x8000) texto += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
