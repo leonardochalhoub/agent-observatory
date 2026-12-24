@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T06:25:43Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Lívia
 signed_off_at: 2026-12-24T06:21:11Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:da1db96a41b7a02641b41a9f4cd924e4f91160ca11cf134c347de41244a20438
+accepted_tier: 1
+accepted_attempt_id: d36ebe98-2a22-4e14-8aae-5e75d1034712
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:da1db96a41b7a02641b41a9f4cd924e4f91160ca11cf134c347de41244a20438
+acceptance_record_digest: sha256:50e4a2ce645dfb5a8874e19f2084d22b4a0e08997e27b7ee91325276506bd8c4
 ---
 Papel: worker Bento | especialista-dados-ts.
 
