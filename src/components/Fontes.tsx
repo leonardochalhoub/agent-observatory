@@ -38,7 +38,7 @@ const PASSOS: Chave[] = [
   "Confere a cada segundo o que mudou",
   "Lê só as linhas novas",
   "Só abre para ler: nada é alterado nem apagado",
-  "Troca senhas e chaves conhecidas por um aviso",
+  "Substitui senhas e chaves conhecidas por um aviso",
   "Guarda tudo só neste computador",
 ];
 
@@ -144,12 +144,10 @@ const EFEITO: Record<Efeito, Chave> = {
   "sem-dado": "Pode ter tokens que o painel não consegue ler: o efeito não se sabe.",
 };
 
-/** Nome curto para caber: o meio do caminho sai, nunca o fim. O completo fica no `title`. */
-const curto = (caminho: string) => {
-  const [dir = "", arquivo = ""] = caminho.split("/").slice(-2);
-  const corta = (s: string, a: number, b: number) => (s.length > a + b + 1 ? `${s.slice(0, a)}…${s.slice(-b)}` : s);
-  return `${corta(dir.replace(/^-home-[^-]+-/, ""), 10, 14)}/${corta(arquivo, 6, 12)}`;
-};
+/** Área de transferência negada ou ausente: só deixa de copiar. */
+const Copiar = ({ texto }: { texto: string }) => (
+  <button type="button" className="fontes-copiar" onClick={() => void navigator.clipboard?.writeText(texto).catch(() => {})}>{t("Copiar")}</button>
+);
 
 function LinhaDoAviso({ a }: { a: Aviso }) {
   const [aberto, setAberto] = useState(false);
@@ -158,14 +156,14 @@ function LinhaDoAviso({ a }: { a: Aviso }) {
     <li data-testid="fontes-aviso" data-tipo={a.tipo} data-linhas={a.linhas}>
       <Icone marca={marca} />
       <div>
-        <p><strong>{t(titulo)}</strong>{a.nome !== null && <> <code>{a.nome}</code></>}</p>
+        <p><strong>{t(titulo)}</strong>{(a.tipo === "novo" || a.tipo === "consumo") && <> {a.nome !== null ? <code>{a.nome}</code> : t("sem tipo")}</>}</p>
         <p className="muted">{t(EFEITO[a.efeito])}</p>
         {a.exemplos.length > 0 && (
           <button type="button" className="fontes-ver" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{t("Ver arquivo e linha")}</button>
         )}
         {aberto && (
           <ul className="fontes-exemplos">
-            {a.exemplos.map((e) => <li key={`${e.arquivo}:${e.linha}`} data-testid="fontes-exemplo"><code title={e.arquivo}>{curto(e.arquivo)}:{e.linha}</code></li>)}
+            {a.exemplos.map((e) => <li key={`${e.arquivo}:${e.linha}`} data-testid="fontes-exemplo"><code>{e.arquivo}:{e.linha}</code><Copiar texto={`${e.arquivo}:${e.linha}`} /></li>)}
           </ul>
         )}
       </div>
@@ -202,13 +200,16 @@ function Corpo({ l, falhou }: { l: Leitura; falhou: boolean }) {
   const agora = Date.parse(l.agora);
   const { marca, texto } = fala(l.situacao, agora);
   const { total, confianca } = l;
+  const [antes, depois] = t("Para voltar a ler, feche o painel e abra de novo com {comando}.").split("{comando}");
   const semPreco = confianca.semPreco.reduce((n, m) => n + m.chamadas, 0);
   return (
     <>
       {!falhou && (
         <section className="fontes-situacao" data-marca={marca} data-testid="fontes-situacao" aria-label={t("Situação da leitura")}>
-          <p className="fontes-frase" role="status"><Icone marca={marca} /><span>{texto}</span></p>
-          {l.situacao.tipo === "parada" && <p>{t("Para voltar a ler, feche o painel e abra de novo com npm run start.")}</p>}
+          <p className="fontes-frase"><Icone marca={marca} /><span>{texto}</span></p>
+          {/* só a troca de situação é anunciada: em dia, a frase sai sem o "há N segundos" */}
+          <p className="sr-only" role="status">{l.situacao.tipo === "em-dia" ? t("Tudo em dia.") : texto}</p>
+          {l.situacao.tipo === "parada" && <p>{antes}<code>{t("npm run start")}</code>{depois} <Copiar texto={t("npm run start")} /></p>}
           <p>{t("O painel não recebe dados de ninguém: ele lê os registros que os agentes deixam neste computador.")}</p>
         </section>
       )}
