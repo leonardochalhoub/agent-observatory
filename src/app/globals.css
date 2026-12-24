@@ -671,7 +671,7 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
 }
 /* de 900 a 1099 px a barra tem 92 px (era 48): a página fica 44 px mais baixa, e o trace não rola */
 @media (min-width: 900px) and (max-width: 1099px) {
-  .trace-pagina { height: calc(100svh - 152px); }
+  .trace-pagina { height: calc(100svh - 152px - var(--rodape-alto)); }
 }
 /* a barra de filtros do trace fica no fluxo, abaixo do menu, sem fundo; a régua de tempo só fica para o leitor de tela a partir de 600 px, para os filtros ocuparem a linha toda (a 1248 px a régua espremia os filtros em duas linhas) */
 .trace-filtros-barra { display: block; }
