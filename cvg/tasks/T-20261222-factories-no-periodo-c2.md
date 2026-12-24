@@ -1,12 +1,12 @@
 ---
-id: T-20261222-factories-no-periodo
+id: T-20261222-factories-no-periodo-c2
 title: "Aba Factories: tudo segue o período, Sem factory vira cartão e a principal mostra o registro dela"
 titulo: "Factories no período"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -24,13 +24,7 @@ touches_paths:
   - src/server/factories.ts
   - src/server/metrics.ts
   - src/i18n/principal.json
-  - tests/unit/factories-tela.spec.ts
-  - tests/e2e/factories.spec.ts
-  - tests/e2e/atalhos.spec.ts
-creates_paths:
-  - tests/unit/factories-periodo.spec.ts
-  - tests/unit/factories-principal.spec.ts
-  - tests/e2e/factories-periodo.spec.ts
+creates_paths: []
 source_note: "F18a factories-no-periodo"
 created: 2026-12-24T03:29:54Z
 tags: []
@@ -50,17 +44,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/factories-periodo.spec.ts
-    - tests/unit/factories-principal.spec.ts
-    - tests/e2e/factories-periodo.spec.ts
-    - tests/unit/factories-tela.spec.ts
-    - tests/e2e/factories.spec.ts
-    - tests/e2e/atalhos.spec.ts
-signed_off: true
-signed_off_by: supervisor:Manuela
-signed_off_at: 2026-12-24T03:31:04Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:aad4e35e2b95309e1514d5c88c731437b1435f03ce4ef709045c781c796aadd2
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Nina | especialista-telas.
 
@@ -118,6 +105,12 @@ Testes: `tests/unit/factories-periodo.spec.ts` (FP-1 a FP-3, novo), `tests/e2e/f
 - trabalhando agora
 - Nenhuma tarefa ligada a ela ainda.
 
+## Ciclo anterior
+
+- causa: eval_2 sem as bibliotecas do navegador
+- correcao: eval_2 exporta LD_LIBRARY_PATH do dev-env
+- skill: factory-licoes
+
 ## Goal
 Trocar o período da aba Factories muda todo número e toda lista juntos, e o que não é de nenhuma factory vira um cartão igual aos outros.
 
@@ -174,7 +167,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
