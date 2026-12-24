@@ -36,9 +36,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Valentina
+signed_off_at: 2026-12-24T18:44:44Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:df9d1a490820cf4e2a81d430a62908ba84dfb9405f46588acd3e69a4055ed347
 ---
 Papel: worker Nina | especialista-dados-ts; leia a definição dela e atue como tal.
 Esforço: L. Modelo de partida: Sonnet 5.6 `low`. A folha mexe em filtro de texto e adaptador de origem; a lição 071 manda não começar em Haiku. Subir de degrau só com motivo escrito.
