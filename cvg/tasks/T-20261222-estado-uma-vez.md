@@ -36,9 +36,10 @@ evidence_refs: []
 
 tests:
   na: "tests/unit/idioma.spec.ts já existe e está vermelho na base"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-24T11:35:31Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:25b586ecebb67664e0bd56f827191e5dbede490a47bc588cc18b827905ffdec0
 ---
 Papel: worker Lia | especialista-telas.
 
