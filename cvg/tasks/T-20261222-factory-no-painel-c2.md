@@ -37,9 +37,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T20:20:33Z
 evidence_refs: []
 
 tests:
@@ -48,6 +48,10 @@ signed_off: true
 signed_off_by: supervisor:Lídia
 signed_off_at: 2026-12-24T19:48:37Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:3120815715ff41b6ed2561f9f029f42ed65eede269959f8d80541eeb321f8edb
+accepted_tier: 1
+accepted_attempt_id: 96b4b7ce-86df-4151-98cb-370e127cf50e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3120815715ff41b6ed2561f9f029f42ed65eede269959f8d80541eeb321f8edb
+acceptance_record_digest: sha256:5f261a24b513d9c75feef1f760967213d792256966b6fb0211fd894c4d2e773a
 ---
 Papel: worker Malu | especialista-telas.
 
