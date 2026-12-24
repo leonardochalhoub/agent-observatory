@@ -332,6 +332,8 @@ test("AM-9 (A-11, R-11): mudar numa aba atualiza a outra em até 5 s; a gravaç�
   await outra.setViewportSize({ width: 1272, height: 800 });
   await outra.goto(app.url("/agile"));
   await outra.locator(".agile-factory-cab").filter({ has: outra.locator('b:text-is("Padaria")') }).click();
+  // a história mora dentro do épico, que abre fechado
+  await outra.locator(".agile-epico-linha").filter({ hasText: "Pão quente na hora certa" }).click();
   const chave = outra.locator(".agile-historia").filter({ has: outra.locator('.agile-chave:text-is("PAD-77")') });
   await expect(chave.locator(".agile-pontos")).toHaveText("3");
   // a tarefa, nesta aba: o mock só troca a leitura; a gravação é a de verdade (sem route no POST)
