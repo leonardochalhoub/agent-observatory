@@ -40,6 +40,14 @@ const menorTexto = (page: Page) =>
   page.getByTestId("graph").evaluate((el) => Math.min(...[...el.querySelectorAll<HTMLElement>(".react-flow__viewport *")].filter((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent!.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize))) * new DOMMatrix(getComputedStyle(el.querySelector<HTMLElement>(".react-flow__viewport")!).transform).a);
 const abrirNo = (page: Page, ext: string) => node(page, ext).click();
 
+// F71 sobras-do-desenho (folha 5): um cartão só não passa de 0,8 (anexo M, item 4)
+test("R-3: um cartão só, 1440 × 900: o zoom não passa de 0,8", async ({ page, start }) => {
+  const app = await start();
+  await abrir(page, app, 0, 0, 0);
+  // 0,8 é o teto de um cartão só; 1e-6 é a folga de ponto flutuante da matriz
+  expect((await matriz(page))[0]).toBeLessThanOrEqual(0.8 + 1e-6);
+});
+
 test("R-1: a 1440x900 com o detalhe aberto num worker, o nó escolhido e o supervisor ficam inteiros na caixa, com texto de 12 px ou mais", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 3, 4, 4);
