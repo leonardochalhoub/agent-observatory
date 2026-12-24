@@ -1,12 +1,13 @@
 // F28 idioma-base: a tabela de textos, o idioma escolhido, `t` (texto de tela) e `traduz` (texto de interface que já vem pronto do servidor).
 import casca from "../i18n/casca.json";
+import desempenho from "../i18n/desempenho.json";
 import fonte from "../i18n/fonte.json";
 import principal from "../i18n/principal.json";
 
 export type Idioma = "pt" | "es" | "en";
 
 /** Todas as tabelas de `src/i18n` somadas: texto em português → [espanhol, inglês]. */
-export const TEXTOS = { ...casca, ...principal, ...fonte };
+export const TEXTOS = { ...casca, ...principal, ...fonte, ...desempenho };
 /** Chave de tela: só texto que está na tabela compila. */
 export type Chave = keyof typeof TEXTOS;
 
