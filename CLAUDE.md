@@ -40,6 +40,7 @@ Conferência completa: `npm run typecheck && npm run build && npm test && npm ru
 | `OBS_FACTORIES` | declaração das factories | `factories.yaml` em `~/fabrica` |
 | `OBS_NOW` | relógio fixo (data ISO), para teste | agora |
 | `OBS_REPORT` | relatório do `reconcile` | `data/reconcile.json` |
+| `FABRICA_DESEMPENHO_DIR` | pasta do registro de estimativas da Factory | `~/.local/share/factory` |
 | `PORT` | porta de `start` e `dev` | 4317 |
 
 Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH` para a pasta `lib` do ambiente conda `dev-env`.
@@ -49,8 +50,8 @@ Falta o Chromium: `npx playwright install chromium`.
 
 | Pasta | O que tem | Comece por |
 |---|---|---|
-| `src/app` | páginas: início, `tarefas`, `execucoes`, `traces`, `factories`, `finops`, `ingestao` | `layout.tsx`, `globals.css` (tokens de cor) |
-| `src/app/api` | rotas JSON e o aviso ao vivo (`stream`) | `runs`, `tarefas`, `finops`, `provenance` |
+| `src/app` | páginas: início, `tarefas`, `execucoes`, `traces`, `factories`, `desempenho`, `finops`, `ingestao` | `layout.tsx`, `globals.css` (tokens de cor) |
+| `src/app/api` | rotas JSON e o aviso ao vivo (`stream`) | `runs`, `tarefas`, `desempenho`, `finops`, `provenance` |
 | `src/components` | telas em React e seus CSS | `data.ts` (busca e ao vivo), `format.ts` (números) |
 | `src/lib` | funções puras, servem na tela e no servidor | `idioma.ts`, `period.ts` (calendário de São Paulo) |
 | `src/server` | leitura, banco, contas e redação | `ingest.ts`, `db.ts`, `metrics.ts`, `runtime.ts` |

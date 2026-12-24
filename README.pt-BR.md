@@ -28,14 +28,12 @@ Um painel que roda no seu computador e mostra o que os seus agentes de código f
 |---|---|---|
 | 📊 | **Dashboard** (com o Quadro Kanban, chamado na tela de "Quadro de tarefas") | O que está acontecendo agora e como foi o período? |
 | 🏭 | **Factories** | Quanto cada equipe de agentes trabalhou e gastou? |
+| ⏰ | **Desempenho** | Cada tarefa levou o tempo previsto? Se passou, onde e por quê? |
 | 📋 | **Tarefas** | O que foi pedido, em que estado está e o que espera por mim? |
 | 🚀 | **Execuções** | Quais agentes rodaram e quem chamou quem? |
 | 🔍 | **Traces** | O que o agente fez, passo a passo? |
 | 💰 | **FinOps** | Quanto valeria esse uso, por modelo e por projeto? |
-| ⏰ | **Desempenho** (veja a nota) | Cada tarefa levou o tempo previsto? Se passou, onde e por quê? |
 | 📥 | **Ingestão** | Os arquivos foram lidos? O que ficou de fora? |
-
-> **Nota sobre Desempenho:** em 23/12/2026 os dados dessa aba já têm endereço no servidor (`/api/desempenho`), mas a tela ainda não está na barra.
 
 ### Palavras que aparecem aqui
 
@@ -317,8 +315,11 @@ A limpeza segue padrões e **não é garantia**. Um segredo em outro formato, um
 | **Tempo dos agentes** | Hora de começo e de fim das sessões | Soma do tempo de cada um. Quem rodou junto conta separado |
 | **Aceitas na 1ª tentativa** | `factory/runs.jsonl` | Etapas aceitas de primeira sobre o total de etapas do período |
 | **Pela assinatura / Pago por uso** | O que a sessão registra, ou `billing_override` | Divide o equivalente pela forma de pagamento |
-| **Desempenho** | Registros das tarefas e `~/.local/share/factory/desempenho.jsonl` | Tempo previsto contra tempo real |
+| **Tempo real** | Sessões dos agentes e histórico do item no Orca | Do começo até a conclusão, sem contar a espera pelo dono do projeto |
+| **Previsto, causas e lições** | `~/.local/share/factory/desempenho.jsonl` (a variável `FABRICA_DESEMPENHO_DIR` aponta para outra pasta) | Tempo previsto, causas anotadas e lições do registro local da Factory |
 | **Ingestão** | O próprio leitor | Arquivos, linhas lidas e linhas ignoradas |
+
+**Sem esse registro, a aba Desempenho avisa que não há estimativas.** O que não foi registrado aparece como "não registrado", nunca como zero.
 
 **O dólar é uma estimativa.** Ele responde "quanto custaria se fosse pago pela API, pelos preços da tabela". Não é cobrança nem fatura, e pode ser bem diferente do que você paga numa assinatura.
 
