@@ -5,43 +5,33 @@ import { livreDaColuna, quantosCabem } from "../../src/lib/quadro-cabe";
 const RODAPE = 49;
 const TOPO = 310;
 
-test("QC-1: a tabela do anexo A dá a mesma quantidade em cada janela", () => {
-  const casos: [string, number, number, number[], number][] = [
-    ["1272 × 649, três de 115", 649, TOPO, [115, 115, 115], 2],
-    ["1272 × 649, 167 e 148 (o segundo daria 323)", 649, TOPO, [167, 148], 1],
-    ["1248 × 790, quatro de 115", 790, TOPO, [115, 115, 115, 115], 3],
-    ["1920 × 1080, nove de 96 (sete dariam 720)", 1080, TOPO, Array(9).fill(96), 6],
-    ["1272 × 480, um de 115 e a página rola", 480, TOPO, [115], 1],
+test("QC-1: a tabela da folha 4 dá a mesma quantidade em cada janela (vão de 6, folga de 8 até o rodapé)", () => {
+  const casos: [string, number, number[], number][] = [
+    ["1272 × 649, 115 e 151", 649, [115, 151], 2],
+    ["1272 × 649, três de 115", 649, [115, 115, 115], 2],
+    ["1272 × 649, 167 e 148", 649, [167, 148], 1],
+    ["1248 × 790, quatro de 115", 790, [115, 115, 115, 115], 3],
+    ["1920 × 1080, nove de 96", 1080, Array(9).fill(96), 6],
+    ["1272 × 480, um de 115", 480, [115], 1],
   ];
-  for (const [nome, janela, topo, alturas, quantos] of casos) {
-    const livre = livreDaColuna({ janela, rodape: RODAPE, topo, pe: false });
-    expect(quantosCabem(livre, alturas), nome).toBe(quantos);
+  for (const [nome, janela, alturas, quantos] of casos) {
+    expect(quantosCabem(livreDaColuna({ janela, rodape: RODAPE, topo: TOPO, pe: false }), alturas), nome).toBe(quantos);
   }
 });
 
-test("QC-2: a livre do anexo A (271, 412, 702, 102) sai da conta de janela, rodapé, topo e 11 px de borda", () => {
-  expect(livreDaColuna({ janela: 649, rodape: RODAPE, topo: TOPO, pe: false })).toBe(271);
-  expect(livreDaColuna({ janela: 790, rodape: RODAPE, topo: TOPO, pe: false })).toBe(412);
-  expect(livreDaColuna({ janela: 1080, rodape: RODAPE, topo: TOPO, pe: false })).toBe(702);
-  expect(livreDaColuna({ janela: 480, rodape: RODAPE, topo: TOPO, pe: false })).toBe(102);
+test("QC-2: a livre (273, 414, 704, 104) sai de janela, rodapé, 8 de folga, topo e 9 px de borda", () => {
+  for (const [janela, livre] of [[649, 273], [790, 414], [1080, 704], [480, 104]] as const) expect(livreDaColuna({ janela, rodape: RODAPE, topo: TOPO, pe: false })).toBe(livre);
 });
 
-test("QC-3: o limite é exato: 238 px cabem dois de 115 com o vão de 8, 237 não", () => {
-  expect(quantosCabem(238, [115, 115])).toBe(2);
-  expect(quantosCabem(237, [115, 115])).toBe(1);
+test("QC-3: o limite é exato: 236 px cabem dois de 115 com o vão de 6, 235 não", () => {
+  expect(quantosCabem(236, [115, 115])).toBe(2);
+  expect(quantosCabem(235, [115, 115])).toBe(1);
 });
 
-test("QC-4: a linha do pé, quando há, tira 32 px (24 de linha e 8 de vão)", () => {
+test("QC-4: a linha do pé, quando há, tira 32 px; o rodapé entra medido", () => {
   const sem = livreDaColuna({ janela: 649, rodape: RODAPE, topo: TOPO, pe: false });
-  const com = livreDaColuna({ janela: 649, rodape: RODAPE, topo: TOPO, pe: true });
-  expect(sem - com).toBe(32);
-  expect(com).toBe(239);
-  expect(quantosCabem(com, [115, 115])).toBe(2);
-});
-
-test("QC-5: o rodapé entra como parâmetro medido, não como número fixo", () => {
-  expect(livreDaColuna({ janela: 649, rodape: 60, topo: TOPO, pe: false })).toBe(260);
-  expect(quantosCabem(livreDaColuna({ janela: 649, rodape: 60, topo: TOPO, pe: false }), [115, 115])).toBe(2);
+  expect(sem - livreDaColuna({ janela: 649, rodape: RODAPE, topo: TOPO, pe: true })).toBe(32);
+  expect(livreDaColuna({ janela: 649, rodape: 60, topo: TOPO, pe: false })).toBe(262);
 });
 
 test("QC-6: entrada: um cartão mais alto do que a janela mostra um, e a conta não devolve zero", () => {
@@ -81,6 +71,6 @@ test("QC-11: nunca devolve meio cartão nem um número maior que a soma permite"
     const k = quantosCabem(livre, [96, 115, 140]);
     expect(Number.isInteger(k)).toBe(true);
     expect(k).toBeGreaterThanOrEqual(1);
-    if (k >= 2) expect([96, 115, 140].slice(0, k).reduce((a, b) => a + b, 0) + 8 * (k - 1)).toBeLessThanOrEqual(livre);
+    if (k >= 2) expect([96, 115, 140].slice(0, k).reduce((a, b) => a + b, 0) + 6 * (k - 1)).toBeLessThanOrEqual(livre);
   }
 });

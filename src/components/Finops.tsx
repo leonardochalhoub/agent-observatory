@@ -403,7 +403,7 @@ export function Finops() {
             <Barras id="finops-tabela-project" titulo="Por projeto" plural="projetos" linhas={data.byProject} total={data.total.nanoUsd} nome={projetoDe} source={(k) => src({ project: k })}>
               <Rows head="Projeto" rows={porCusto(data.byProject)} fields={["usd", "total"]} label={projetoDe} source={(k) => src({ project: k })} shown={data.byProject.length} rola />
             </Barras>
-            <Barras id="finops-tabela-factory" titulo="Por factory" plural="factories" linhas={porFabrica} total={data.total.nanoUsd} nome={fabricaDe} fixa={SEM_FABRICA} source={(k) => src({ factory: k })}>
+            <Barras id="finops-tabela-factory" titulo="Por factory" plural="factories" linhas={porFabrica} total={data.total.nanoUsd} nome={fabricaDe} fixa={SEM_FABRICA} notaFixa={{ href: "/factories/sem-factory", texto: "Conversas com os bots, agentes sem SUPERVISOR conhecido e outras pastas" }} source={(k) => src({ factory: k })}>
               <Rows head="Factory" rows={porFabrica} fields={["usd", "total"]} label={fabricaDe} source={(k) => src({ factory: k })} shown={porFabrica.length} rola />
             </Barras>
           </div>

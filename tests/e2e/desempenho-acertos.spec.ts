@@ -22,7 +22,7 @@ const TAREFA_330 = {
   inicio: "2026-12-22T12:00:00.000Z",
   retomada: { desde: "2026-12-22T07:23:00.000Z", minutos: 277 },
 };
-const LICAO_LONGA = { ...LICOES[0]!, onde: "skills/horta/licoes/canteiroComRegaPropriaParaCadaLoteDaSemana.md" };
+const LICAO_LONGA = { ...LICOES[0]!, licao: "Seguir skills/horta/licoes/canteiroComRegaPropriaParaCadaLoteDaSemana.md antes de começar." };
 
 const TEXTOS = {
   pt: { antes: "+ 4 h 37 antes da estimativa", retomada: "estimada na retomada", sem: "Sem explicação", registro: "Minutos sem registro." },
@@ -78,10 +78,11 @@ test("DA-T1: a linha mostra as horas de antes, a causa principal e os acabamento
 
   // Lições: o texto comprido da lição, aberto, não sai da linha
   await page.goto(app.url("/desempenho?visao=licoes"));
-  const longa = page.locator('[data-licao-i="2"]');
+  const longa = page.locator('[data-licao-i="0"]');
   await longa.locator("button[aria-expanded]").click();
   await expect(longa.locator("dd").first()).toBeVisible();
-  expect(await cabe(page, '[data-licao-i="2"] dd')).toBe(true);
+  expect(await cabe(page, '[data-licao-i="0"] .al-txt p')).toBe(true);
+  expect(await cabe(page, '[data-licao-i="0"] dd')).toBe(true);
 
   // 390: a frase aparece embaixo da barra, e nada rola para o lado
   await page.setViewportSize({ width: 390, height: 844 });

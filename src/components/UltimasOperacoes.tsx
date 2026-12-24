@@ -41,10 +41,10 @@ const chamadas = (n: number) => `${n} ${n === 1 ? "chamada" : "chamadas"}`;
 const montante = (s: { n: number; nanoUsd: number | null }) => (s.n === 0 ? usd(0) : s.nanoUsd === null ? "custo não calculado" : usd(s.nanoUsd));
 
 /** Um seletor com o rótulo ao lado. */
-function Campo({ rotulo, valor, onChange, children }: { rotulo: string; valor: string; onChange: (v: string) => void; children: ReactNode }) {
+function Campo({ rotulo, valor, onChange, classe = "", children }: { rotulo: string; valor: string; onChange: (v: string) => void; classe?: string; children: ReactNode }) {
   const id = useId();
   return (
-    <div className="operacoes-campo">
+    <div className={`operacoes-campo ${classe}`}>
       <label htmlFor={id}>{rotulo}</label>
       <select id={id} value={valor} onChange={(e) => onChange(e.target.value)}>
         {children}
@@ -276,7 +276,7 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
           <label htmlFor={buscaId}>Buscar</label>
           <input id={buscaId} ref={busca} type="search" placeholder="título ou projeto" value={f.busca} onChange={(e) => mudaFiltro({ ...f, busca: e.target.value })} />
         </div>
-        <Campo rotulo="Ordem" valor={escolhas.ordem} onChange={(v) => mudaOrdem(v as Ordem)}>
+        <Campo classe="operacoes-ordem" rotulo="Ordem" valor={escolhas.ordem} onChange={(v) => mudaOrdem(v as Ordem)}>
           {ORDENS.map(([v, rotulo]) => (
             <option key={v} value={v}>
               {rotulo}
@@ -284,7 +284,7 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
           ))}
         </Campo>
         {factories.length > 1 && (
-          <Campo rotulo="Factory" valor={efetivo.factory ?? ""} onChange={(v) => mudaFiltro({ ...f, factory: v })}>
+          <Campo classe="operacoes-factory" rotulo="Factory" valor={efetivo.factory ?? ""} onChange={(v) => mudaFiltro({ ...f, factory: v })}>
             <option value="">Todos</option>
             {factories.map((x) => (
               <option key={x.key} value={x.key}>

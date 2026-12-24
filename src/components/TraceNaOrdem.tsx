@@ -2,18 +2,32 @@
 import "./trace-na-ordem.css";
 import { useParams } from "next/navigation";
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { t, traduz } from "@/lib/idioma";
+import { t, traduz, type Chave } from "@/lib/idioma";
+import { janelaDaLista } from "@/lib/janela-da-lista";
 import type { PassoDoTrace, PassosDoTrace } from "@/server/trace-passos";
 import type { TraceDetalhe as Dados, Vinculo } from "@/server/traces";
 import { useCaminho } from "./Caminho";
-import { dateTime, duration, int, STATUS, usd } from "./format";
+import { dateTime, duration, int, modeloCurto, STATUS, usd } from "./format";
 import { useIdioma } from "./Idioma";
-import { fraseDoPasso, pastaDoPasso, PassoLinha } from "./PassoLinha";
+import { fraseDoPasso, Icone, pastaDoPasso, PassoLinha } from "./PassoLinha";
 import { PassoPainel } from "./PassoPainel";
-import { especialista, PapelSelo, tarefa } from "./Traces";
+import { especialista, tarefa } from "./Traces";
 
 const PAGINA = 300;
 const SIMBOLO_ESTADO: Record<string, string> = { done: "✓", failed: "✕", running: "▶" };
+const ESFORCO: Record<string, Chave> = { low: "baixo", medium: "médio", high: "alto", xhigh: "muito alto", max: "máximo" };
+
+/** O texto da chave com o número em negrito no lugar de `{n}`. */
+function ComNumero({ chave, n }: { chave: Chave; n: number | null }) {
+  const [antes, depois = ""] = t(chave).split("{n}");
+  return (
+    <>
+      {antes}
+      {n === null ? int(n) : <b>{int(n)}</b>}
+      {depois}
+    </>
+  );
+}
 
 function useMedia(consulta: string): boolean {
   const [vale, setVale] = useState(false);
@@ -61,12 +75,18 @@ function Cabecalho({ d, passos, mais, alternarMais, botaoMais }: { d: Dados; pas
   const { trace: x, pai } = d;
   const erros = passos?.erros ?? x.errors;
   const total = passos?.total ?? x.spans;
+  const ferramentas = passos?.ferramentas ?? x.tools;
+  const estado = t(STATUS[x.status] ?? "desconhecido");
+  const nomeInteiro = traduz(especialista(x));
+  const nomeCurto = x.especialista ? x.especialista.split(":").pop()! : nomeInteiro;
+  const esforco = !x.effort ? t("não registrado") : Object.hasOwn(ESFORCO, x.effort) ? t(ESFORCO[x.effort]!) : x.effort;
+  const temperatura = traduz(x.temperature);
   return (
     <header data-testid="cabecalho" className="tno-cab">
       <div className="tno-topo">
         <h1 title={x.name}>{x.name}</h1>
-        <span data-testid="pilula-estado" className="tno-pilula">
-          <span aria-hidden="true">{SIMBOLO_ESTADO[x.status] ?? "●"}</span> {t(STATUS[x.status] ?? "desconhecido")}
+        <span data-testid="pilula-estado" data-estado={x.status} className="tno-pilula">
+          <span aria-hidden="true">{SIMBOLO_ESTADO[x.status] ?? "●"}</span> {estado.charAt(0).toUpperCase() + estado.slice(1)}
         </span>
         {erros > 0 && (
           <span data-testid="pilula-erros" className="tno-pilula tno-pilula-erro">
@@ -74,30 +94,40 @@ function Cabecalho({ d, passos, mais, alternarMais, botaoMais }: { d: Dados; pas
           </span>
         )}
         <span className="tno-acoes">
-          <a className="tno-btn" href={`/api/traces/${x.id}/json`}>
-            {t("Baixar JSON")}
-          </a>
           <button ref={botaoMais} type="button" className="tno-btn" aria-expanded={mais} onClick={alternarMais}>
             {t("Mais detalhes")}
           </button>
+          <a className="tno-btn" href={`/api/traces/${x.id}/json`}>
+            {t("Baixar JSON")}
+          </a>
         </span>
       </div>
-      <p className="tno-meta">
-        <PapelSelo papel={x.papel} />
-        <span>{traduz(especialista(x))}</span>
-        <span>{x.model ?? t("não registrado")}</span>
-        <span>{t("esforço {esforco}", { esforco: x.effort || t("não registrado") })}</span>
-        <span>{t("temperatura {t}", { t: traduz(x.temperature) })}</span>
-        <span>
+      <p data-testid="cab-l2" className="tno-meta">
+        <span data-dado="papel" className="tno-maiuscula">{x.papel}</span>
+        <span data-dado="especialista" title={nomeInteiro}>{nomeCurto}</span>
+        <span data-dado="modelo" title={`${x.model ?? t("não registrado")} · ${x.effort || t("não registrado")}`}>
+          <b>{modeloCurto(x.model) ?? t("não registrado")}</b>
+          {" · "}
+          {t("esforço {esforco}", { esforco })}
+        </span>
+        <span data-dado="temperatura" title={temperatura}>{t("temperatura {t}", { t: temperatura.split(" · ")[0]! })}</span>
+        <span data-dado="quem" title={pai?.name}>
           {t("Quem pediu")}: {pai ? <a href={`/traces/${pai.id}`}>{pai.name}</a> : t("não registrado")}
         </span>
       </p>
-      <p className="tno-meta">
-        <span>{x.durationMs === null ? t("não registrado") : duration(x.durationMs)}</span>
-        <span>{x.nanoUsd === null ? t("custo não calculado") : usd(x.nanoUsd)}</span>
-        <span>{t("{n} tokens", { n: int(x.tokens) })}</span>
-        <span>{t(total === 1 ? "{n} passo" : "{n} passos", { n: int(total) })}</span>
-        {erros === 0 && <span>{t("nenhum erro")}</span>}
+      <p data-testid="cab-l3" className="tno-meta">
+        <span data-dado="tempo">{x.durationMs === null ? t("não registrado") : <b>{duration(x.durationMs)}</b>}</span>
+        <span data-dado="custo">{x.nanoUsd === null ? t("custo não calculado") : <b>{usd(x.nanoUsd)}</b>}</span>
+        <span data-dado="tokens">
+          <ComNumero chave="{n} tokens" n={x.tokens} />
+        </span>
+        <span data-dado="passos">
+          <ComNumero chave={total === 1 ? "{n} passo" : "{n} passos"} n={total} />
+          {" ("}
+          {t(ferramentas === 1 ? "{n} ferramenta" : "{n} ferramentas", { n: int(ferramentas) })}
+          {")"}
+        </span>
+        {erros === 0 && <span data-dado="erros">{t("nenhum erro")}</span>}
       </p>
     </header>
   );
@@ -121,6 +151,8 @@ function Detalhes({ d }: { d: Dados }) {
   return (
     <section aria-label={t("Mais detalhes")} className="tno-detalhes" tabIndex={0}>
       <dl>
+        <Par rotulo={t("Especialista")} valor={x.especialista ?? traduz(especialista(x))} />
+        <Par rotulo={t("Temperatura")} valor={traduz(x.temperature)} />
         <Par rotulo={t("Projeto")} valor={x.project} />
         <Par rotulo={t("Tarefa")} valor={traduz(tarefa(x))} />
         <Par rotulo={t("Início")} valor={quando(x.startedAt)} />
@@ -184,8 +216,13 @@ function Trace({ id }: { id: string }) {
   const [tela, setTela] = useState<"lista" | "passo">("lista");
   const [busca, setBusca] = useState("");
   const [soErro, setSoErro] = useState(false);
+  const [buscando, setBuscando] = useState(false);
+  const lupa = useRef<HTMLButtonElement>(null);
   const [abertas, setAbertas] = useState<Record<string, boolean>>({});
-  const [limite, setLimite] = useState(PAGINA);
+  // o trecho desenhado da lista; `chave` diz para qual escolha e filtro ele foi calculado
+  const [janela, setJanela] = useState({ chave: "", inicio: 0 });
+  const focar = useRef<string | null>(null);
+  const virar = useRef<"começo" | "fim" | null>(null);
   const [mais, setMais] = useState(false);
   const botaoMais = useRef<HTMLButtonElement>(null);
   const listbox = useRef<HTMLDivElement>(null);
@@ -238,7 +275,18 @@ function Trace({ id }: { id: string }) {
 
   useLayoutEffect(() => {
     listbox.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
-  }, [sel]);
+  }, [sel, janela.chave]);
+
+  // depois de desenhada a janela nova: o começo ou o fim do trecho virado, ou a opção que o teclado pediu
+  useLayoutEffect(() => {
+    const lista = listbox.current;
+    if (!lista) return;
+    if (virar.current) lista.scrollTop = virar.current === "começo" ? 0 : lista.scrollHeight;
+    virar.current = null;
+    if (focar.current === null) return;
+    lista.querySelector<HTMLElement>(`[role="option"][data-id="${focar.current}"]`)?.focus();
+    focar.current = null;
+  });
 
   const escolher = (novo: string | null) => {
     setSel(novo);
@@ -259,15 +307,31 @@ function Trace({ id }: { id: string }) {
   const q = busca.trim().toLowerCase();
   const passa = q || soErro ? (p: PassoDoTrace) => (!soErro || p.erro) && (!q || `${fraseDoPasso(p)} ${pastaDoPasso(p)}`.toLowerCase().includes(q)) : null;
   const itens = passos ? itensDe(passos.passos, passa, abertas, sel) : [];
+  const posicao = sel === null ? -1 : itens.findIndex((x) => "p" in x && x.p.id === sel);
+  const janelaEm = (alvo: number | null, de: number) => janelaDaLista({ total: itens.length, inicio: de, alvo, tamanho: PAGINA });
+  // a janela só procura o escolhido quando a escolha ou o filtro mudam: virar o trecho não volta para ele
+  const chave = JSON.stringify([sel, q, soErro]);
+  if (passos && janela.chave !== chave) setJanela({ chave, inicio: janelaEm(Math.max(posicao, 0), janela.inicio) });
+  const inicio = janelaEm(null, janela.inicio);
+  const escolhidoDesenhado = posicao >= inicio && posicao < inicio + PAGINA;
+  const virarPara = (novo: number, lado: "começo" | "fim") => {
+    virar.current = lado;
+    setJanela({ chave, inicio: janelaEm(null, novo) });
+  };
   const total = d.trace.durationMs;
   const temErro = todos.some((p) => p.erro);
   const proximoErro = () => {
     const depois = todos.slice(todos.findIndex((p) => p.id === sel) + 1).find((p) => p.erro) ?? todos.find((p) => p.erro);
     if (!depois) return;
     setBusca("");
-    const i = passos ? itensDe(passos.passos, null, abertas, depois.id).findIndex((x) => "p" in x && x.p.id === depois.id) : 0;
-    setLimite((n) => Math.max(n, i + 1));
+    // o único erro já escolhido, fora do trecho desenhado, também volta à vista
+    setJanela((j) => ({ ...j, chave: "" }));
     abrir(depois.id);
+  };
+
+  const fecharBusca = () => {
+    setBusca("");
+    setBuscando(false);
   };
 
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -278,16 +342,20 @@ function Trace({ id }: { id: string }) {
       alvo.click();
       return;
     }
-    const opcoes = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="option"]')];
-    const i = opcoes.indexOf(alvo);
-    const j = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? opcoes.length - 1 : null;
+    // anda pela lista inteira, não só pelo trecho desenhado
+    // "O trabalho inteiro" não está em `itens`: fica na posição -1
+    const idDe = (x: Item | undefined) => (!x ? "" : "p" in x ? x.p.id : `mais-${x.mais}`);
+    const i = itens.findIndex((x) => idDe(x) === alvo.dataset.id);
+    const j = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? -1 : e.key === "End" ? itens.length - 1 : null;
     if (j === null) return;
     e.preventDefault();
-    const novo = opcoes[j];
-    if (!novo) return;
-    novo.focus();
+    if (j < -1 || j >= itens.length) return;
+    const x = itens[j];
+    focar.current = idDe(x);
+    setJanela((atual) => ({ ...atual, inicio: janelaEm(Math.max(j, 0), atual.inicio) }));
     // a linha "+ N" recebe o foco, mas não é um passo
-    if (!novo.classList.contains("tno-mais")) escolher(novo.dataset.id || null);
+    if (!x) escolher(null);
+    else if ("p" in x) escolher(x.p.id);
   };
 
   return (
@@ -305,52 +373,90 @@ function Trace({ id }: { id: string }) {
         <div data-testid="colunas" className="tno-colunas">
           <div className="tno-esquerda">
             <div data-testid="barra-passos" className="tno-barra-passos">
+              {buscando ? (
+                <input
+                  type="search"
+                  autoFocus
+                  className="tno-busca"
+                  aria-label={t("Buscar nos passos")}
+                  placeholder={t("Buscar nos passos")}
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Escape") return;
+                    // o Esc da busca não fecha também o "Mais detalhes"
+                    e.preventDefault();
+                    e.stopPropagation();
+                    fecharBusca();
+                    lupa.current?.focus();
+                  }}
+                />
+              ) : (
+                <span className="tno-nome">
+                  {t("Passos")} ({int(passos.total)})
+                </span>
+              )}
               {temErro && (
                 <>
-                  <button type="button" className="tno-btn" aria-pressed={!soErro} onClick={() => setSoErro(false)}>
-                    {t("Todos")}
-                  </button>
-                  <button type="button" className="tno-btn" aria-pressed={soErro} onClick={() => setSoErro(true)}>
-                    {t("Com erro")}
+                  <div data-testid="trilho-erro" className="tno-trilho">
+                    <button type="button" aria-pressed={!soErro} onClick={() => setSoErro(false)}>
+                      {t("Todos")}
+                    </button>
+                    <button type="button" aria-pressed={soErro} onClick={() => setSoErro(true)}>
+                      {t("Com erro")} {int(passos.erros)}
+                    </button>
+                  </div>
+                  <button type="button" className="tno-mini" aria-label={t("Ir ao próximo erro")} title={t("Ir ao próximo erro")} onClick={proximoErro}>
+                    <Icone nome="proximo" />
                   </button>
                 </>
               )}
-              <input type="search" className="tno-busca" aria-label={t("Buscar nos passos")} placeholder={t("Buscar nos passos")} value={busca} onChange={(e) => setBusca(e.target.value)} />
-              {temErro && (
-                <button type="button" className="tno-btn" onClick={proximoErro}>
-                  {t("Ir ao próximo erro")}
-                </button>
-              )}
+              <button ref={lupa} type="button" className="tno-mini" aria-label={t("Buscar nos passos")} title={t("Buscar nos passos")} aria-expanded={buscando} onClick={() => (buscando ? fecharBusca() : setBuscando(true))}>
+                <Icone nome="buscou" />
+              </button>
             </div>
+            {inicio > 0 && (
+              <button type="button" className="tno-btn" onClick={() => virarPara(inicio - PAGINA, "fim")}>
+                {t("Mostrar passos anteriores")}
+              </button>
+            )}
             <div ref={listbox} role="listbox" aria-label={t("Passos")} data-testid="lista-passos" className="tno-lista" onKeyDown={teclado}>
-              <div role="option" aria-selected={escolhido === null} tabIndex={escolhido === null ? 0 : -1} data-testid="passo-todo" data-id="" className="tno-passo tno-todo" onClick={() => abrir(null)}>
-                <span className="tno-icone" aria-hidden="true">▤</span>
+              {/* com o escolhido fora do trecho, o Tab entra na lista por aqui */}
+              <div role="option" aria-selected={escolhido === null} tabIndex={escolhido === null || !escolhidoDesenhado ? 0 : -1} data-testid="passo-todo" data-id="" className="tno-passo tno-todo" onClick={() => abrir(null)}>
+                <span className="tno-hora">00:00</span>
+                <span data-icone="tudo" className="tno-icone" aria-hidden="true">
+                  <Icone nome="tudo" />
+                </span>
                 <span className="tno-frase">{t("O trabalho inteiro")}</span>
+                <span className="tno-fim" />
+                <span className="tno-duracao">{total === null ? "–" : traduz(duration(total))}</span>
               </div>
-              {itens.slice(0, limite).map((x) =>
+              {itens.slice(inicio, inicio + PAGINA).map((x) =>
                 "p" in x ? (
                   <PassoLinha key={x.p.id} p={x.p} nivel={x.nivel} selecionado={x.p.id === sel} barra={!semBarra && !!total && (x.p.duracaoMs ?? 0) >= total * 0.05} onEscolher={() => abrir(x.p.id)} />
                 ) : (
-                  <div key={`mais-${x.mais}`} role="option" aria-selected={false} tabIndex={-1} className="tno-mais" onClick={() => setAbertas((a) => ({ ...a, [x.mais]: true }))}>
+                  <div key={`mais-${x.mais}`} role="option" aria-selected={false} tabIndex={-1} data-id={`mais-${x.mais}`} className="tno-mais" onClick={() => setAbertas((a) => ({ ...a, [x.mais]: true }))}>
                     {t("+ {n} ferramentas", { n: x.n })}
                   </div>
                 ),
               )}
+              {/* sem papel: dentro da lista, só as opções têm um */}
+              {todos.length === 0 && <div className="tno-vazia muted">{t("Este agente ainda não fez nenhum passo.")}</div>}
+              {todos.length > 0 && itens.length === 0 && <div className="tno-vazia muted">{t("Nenhum passo com esse filtro.")}</div>}
             </div>
-            {itens.length > limite && (
-              <button type="button" className="tno-btn" onClick={() => setLimite((n) => n + PAGINA)}>
+            {inicio + PAGINA < itens.length && (
+              <button type="button" className="tno-btn" onClick={() => virarPara(inicio + PAGINA, "começo")}>
                 {t("Mostrar mais passos")}
               </button>
             )}
-            {todos.length === 0 && <p className="muted">{t("Este agente ainda não fez nenhum passo.")}</p>}
-            {todos.length > 0 && itens.length === 0 && <p className="muted">{t("Nenhum passo com esse filtro.")}</p>}
           </div>
           <PassoPainel
             key={escolhido?.id ?? "todo"}
             run={id}
             passo={escolhido}
             dados={passos}
-            modelo={d.trace.model}
+            duracaoMs={d.trace.durationMs}
+            posicao={todos.findIndex((p) => p.id === sel) + 1}
             emAndamento={d.trace.status === "running"}
             voltar={() => setTela("lista")}
           />

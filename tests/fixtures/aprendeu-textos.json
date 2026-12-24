@@ -112,19 +112,19 @@
     "{tempo}, {pct}% of the extra time"
   ],
   "tem lição, e o erro voltou em {n} de {m} tarefas": [
-    "tiene lección, y el error volvió en {n} de {m} tareas",
+    "con lección, y volvió en {n} de {m} tareas",
     "has a lesson, and it came back in {n} of {m} tasks"
   ],
   "tem lição, e o erro não voltou em {m} tarefas": [
-    "tiene lección, y el error no volvió en {m} tareas",
+    "con lección, y no volvió en {m} tareas",
     "has a lesson, and it did not come back in {m} tasks"
   ],
   "tem lição, e ela ajudou: {n}% antes, {m}% depois": [
-    "tiene lección, y ayudó: {n}% antes, {m}% después",
+    "con lección, y ayudó: {n}% antes, {m}% después",
     "has a lesson, and it helped: {n}% before, {m}% after"
   ],
   "tem lição desde {data}, cedo para dizer": [
-    "tiene lección desde el {data}, pronto para decirlo",
+    "con lección desde el {data}, pronto para decirlo",
     "has a lesson since {data}, too early to tell"
   ],
   "ainda sem lição": [

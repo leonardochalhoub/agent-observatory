@@ -427,6 +427,7 @@ export default function Page() {
                 <Spec
                   busca={spec}
                   alvo={alvo}
+                  tarefa={t.titulo}
                   resumo={
                     comResumo && (
                       <section data-testid="tarefa-resumo">

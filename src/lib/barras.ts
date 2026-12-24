@@ -27,8 +27,8 @@ export function maiores<T extends Linha>(linhas: T[], n = 5): { itens: T[]; outr
   };
 }
 
-/** Largura da barra, de 0 a 100, proporcional a `maior` e a partir de 0. Nulo, zero ou `maior` 0 dá 0; quem tem custo tem pelo menos 0,5, para não sumir. */
+/** Largura da barra, de 0 a 100, proporcional a `maior` e a partir de 0. Nulo, zero ou `maior` 0 dá 0; quem tem custo tem pelo menos 1 (3 px ou mais na trilha), para não sumir. */
 export function largura(valor: number | null, maior: number): number {
   if (valor === null || valor <= 0 || maior <= 0) return 0;
-  return Math.min(100, Math.max(0.5, (valor / maior) * 100));
+  return Math.min(100, Math.max(1, (valor / maior) * 100));
 }

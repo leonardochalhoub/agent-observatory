@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { t, traduz } from "@/lib/idioma";
+import { duracaoDoPasso } from "@/lib/duracao-do-passo";
+import { localAtual, t, traduz } from "@/lib/idioma";
 import { linhasDoBloco } from "@/lib/linhas-do-bloco";
 import type { PassoDoTrace, PassosDoTrace } from "@/server/trace-passos";
 import type { IoMessage, SpanIo } from "@/server/spans";
@@ -153,21 +154,34 @@ type Gaveta = { chave: string; rotulo: string; caracteres: number; conteudo: () 
 
 /** O contexto do trabalho inteiro só é pedido quando a pessoa abre. */
 function ContextoRemoto({ run, ids }: { run: string; ids: string[] }) {
-  const [msgs, setMsgs] = useState<IoMessage[] | null>(null);
+  const [tentativa, setTentativa] = useState(0);
+  const [res, setRes] = useState<{ chave: string; msgs: IoMessage[] | null } | null>(null);
   const lista = ids.join(",");
+  const chave = `${lista}#${tentativa}`;
   useEffect(() => {
     const pedido = new AbortController();
     void Promise.all(lista.split(",").map((id) => pedeIo(run, id, pedido.signal))).then((ios) => {
-      if (!pedido.signal.aborted) setMsgs(ios.flatMap((io) => (io ? [...io.input, ...io.output] : [])));
+      // um item que falhe derruba o todo: contexto pela metade pareceria inteiro
+      const msgs = ios.every((io) => io !== null) ? ios.flatMap((io) => [...io!.input, ...io!.output]) : null;
+      if (!pedido.signal.aborted) setRes({ chave: `${lista}#${tentativa}`, msgs });
     });
     return () => pedido.abort();
-  }, [run, lista]);
-  if (msgs === null) return <p className="muted">{t("Carregando…")}</p>;
-  if (msgs.length === 0) return <p className="muted">{t("não registrado")}</p>;
-  return <>{msgs.map((m, i) => <div key={i} className="tno-gaveta-texto">{limpa(m.text)}</div>)}</>;
+  }, [run, lista, tentativa]);
+  if (res?.chave !== chave) return <p className="muted">{t("Carregando…")}</p>;
+  if (res.msgs === null)
+    return (
+      <div className="trace-erro">
+        <div role="alert">{t("Não foi possível ler o contexto.")}</div>
+        <button type="button" className="tno-btn" onClick={() => setTentativa((n) => n + 1)}>
+          {t("Tentar de novo")}
+        </button>
+      </div>
+    );
+  if (res.msgs.length === 0) return <p className="muted">{t("não registrado")}</p>;
+  return <>{res.msgs.map((m, i) => <div key={i} className="tno-gaveta-texto">{limpa(m.text)}</div>)}</>;
 }
 
-export function PassoPainel({ run, passo, dados, modelo, emAndamento, voltar }: { run: string; passo: PassoDoTrace | null; dados: PassosDoTrace; modelo: string | null; emAndamento: boolean; voltar: () => void }) {
+export function PassoPainel({ run, passo, dados, duracaoMs, posicao, emAndamento, voltar }: { run: string; passo: PassoDoTrace | null; dados: PassosDoTrace; duracaoMs: number | null; posicao: number; emAndamento: boolean; voltar: () => void }) {
   const [tentativa, setTentativa] = useState(0);
   const [res, setRes] = useState<{ chave: string; io: SpanIo | null } | null>(null);
   const [abertos, setAbertos] = useState<Record<string, boolean>>({});
@@ -275,15 +289,19 @@ export function PassoPainel({ run, passo, dados, modelo, emAndamento, voltar }: 
   }
   const nome = passo ? fraseDoPasso(passo) : t("O trabalho inteiro");
   const aberta = gavetas.find((g) => g.chave === gaveta);
+  const onde = passo ? t("passo {n} de {total}", { n: int(posicao), total: int(dados.total) }) : t(dados.total === 1 ? "{n} passo" : "{n} passos", { n: int(dados.total) });
+  const ms = passo ? (passo.inicioMs === null ? null : passo.duracaoMs) : duracaoMs;
+  const durou = ms === null ? t("não registrado") : traduz(duracaoDoPasso(ms, localAtual()));
+  const resumo = `${onde} · ${durou}`;
   return (
     <section ref={painel} role="region" aria-labelledby={titulo} tabIndex={0} data-testid="painel" className="tno-painel">
       <div ref={dentro} className="tno-painel-in">
-        <button type="button" className="tno-btn tno-voltar" onClick={voltar}>
-          {t("← Passos")}
-        </button>
-        <div className="tno-painel-cab">
-          <h2 id={titulo} data-testid="painel-titulo" title={nome}>{nome}</h2>
-          {passo?.kind === "modelo" && <span className="muted">{modelo ?? t("não registrado")}</span>}
+        <div data-testid="painel-cab" className="tno-painel-cab">
+          <button type="button" className="tno-btn tno-voltar" onClick={voltar}>
+            {t("← Passos")}
+          </button>
+          <h2 id={titulo} data-testid="painel-titulo" className="tno-nome" title={nome}>{nome}</h2>
+          <span data-testid="painel-meta" className="tno-painel-meta" title={resumo}>{resumo}</span>
           {/* na linha do título, para o aviso não tirar altura do texto */}
           <div aria-live="polite" className="tno-aviso">
             {aviso}
