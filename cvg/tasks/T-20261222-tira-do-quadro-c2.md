@@ -123,9 +123,7 @@ eval_1() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   cd "$(git rev-parse --show-toplevel)" && npm run typecheck 2>&1 | tail -40 && npx vitest run tests/unit/tira-do-quadro.spec.ts 2>&1 | tail -40 && npx vitest run tests/unit/idioma-principal.spec.ts 2>&1 | tail -40
 }
-```
 
-```bash
 # eval_2 (até 3 min de navegador): build fora da trava, depois um arquivo por comando, cada um com a sua trava
 eval_2() {
   set -o pipefail
