@@ -66,9 +66,10 @@ tests:
     - tests/e2e/caminho-no-topo.spec.ts
     - tests/e2e/lista-de-tarefas.spec.ts
     - tests/e2e/idioma-do-pais.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olívia
+signed_off_at: 2026-12-24T01:33:25Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1b75861f8efce68292d9f10946e52d0c82d0e51fec8d4b55d67182a6ebd19aca
 ---
 Papel: worker Lia | especialista-telas.
 
