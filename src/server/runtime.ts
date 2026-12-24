@@ -123,6 +123,14 @@ function linhaPesada(dbPath: string): (url: string) => Promise<Corpo> {
     });
 }
 
+/** A ordem ou a Revisão foi gravada: as respostas prontas ficam velhas e cada tela aberta é avisada. */
+export function avisaGravacao(): void {
+  const { prontas, naHora, listeners } = runtime();
+  prontas?.mudou();
+  naHora?.mudou();
+  listeners.forEach((l) => l([]));
+}
+
 export const now = () => new Date(process.env.OBS_NOW || Date.now());
 
 /** A resposta de hoje da rota. Erro inesperado nunca leva mensagem, que pode citar caminho ou conteúdo. */

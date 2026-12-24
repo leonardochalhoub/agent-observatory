@@ -5,6 +5,7 @@ import type { OrcaItem, OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { alcance, clock, idDoDespacho, metricOfRuns, primeiroPedido, tituloDoDespacho, type Metric } from "./metrics";
+import { lePainel } from "./painel-arquivo";
 import { FECHADOS, voltas } from "./volta";
 
 export interface Despacho {
@@ -39,6 +40,8 @@ export interface Tarefa {
   despachos: Despacho[];
   /** união das execuções dos despachos, cada uma uma vez */
   execucoes: number[];
+  /** a hora (ISO) em que o dono a tirou do quadro para a Revisão; `null` se está no quadro */
+  revisao: string | null;
 }
 
 /** Itens do Orca lidos de `meta.orca`; sem Orca, sem estado ou sem itens, nada. */
@@ -118,6 +121,7 @@ export function tarefasDoOrca(db: Db, agora = clock()): Tarefa[] {
       }),
     );
   const voltaram = voltas(db, fechados, agora);
+  const { revisao } = lePainel();
 
   return lidos
     .map(({ item, base }) => {
@@ -143,6 +147,7 @@ export function tarefasDoOrca(db: Db, agora = clock()): Tarefa[] {
         espera: item.espera ?? null,
         despachos,
         execucoes: [...new Set(despachos.flatMap((d) => d.execucoes))],
+        revisao: revisao.get(item.number) ?? null,
       };
     })
     .sort((a, b) => b.numero - a.numero);
