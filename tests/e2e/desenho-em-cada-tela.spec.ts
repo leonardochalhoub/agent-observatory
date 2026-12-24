@@ -38,13 +38,22 @@ function cena(page: Page, runId: number) {
   });
 }
 
+/** O desenho pode já vir aberto: só clica se o botão disser que está fechado. */
+async function abreDesenho(page: Page) {
+  const botao = page.locator(".abrir-grafo");
+  await expect(async () => {
+    if ((await botao.getAttribute("aria-expanded")) === "false") await botao.click();
+    await expect(page.locator(".graph")).toBeVisible({ timeout: 2000 });
+  }).toPass();
+}
+
 /** A página da tarefa com os 16 WORKERS. Abaixo de 900 px o desenho abre pelo botão. */
 async function abre(page: Page, app: App, w: number, h: number, idioma?: string) {
   await page.setViewportSize({ width: w, height: h });
   if (idioma) await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: new URL("/", app.url("/")).href }]);
   await cena(page, app.runId("tree-main"));
   await abreTarefa(page, app, [grupo(1, app.runId("tree-main"))]);
-  if (w < 900) await page.locator(".abrir-grafo").click();
+  if (w < 900) await abreDesenho(page);
   await expect(node(page, "tree-main")).toBeVisible();
   // 1 supervisor + 16 trabalhos
   await expect(page.locator(".react-flow__node")).toHaveCount(17);
@@ -188,7 +197,7 @@ for (const w of [360, 390])
     const app = await start();
     await abre(page, app, w, 844);
     const barra = page.locator(".graph-bar");
-    const botao = (nome: string) => barra.getByRole("button", { name: nome, exact: true });
+    const botao = (nome: string) => (nome === "Mais" ? barra.locator(".barra-mais") : barra.getByRole("button", { name: nome, exact: true }));
     const primeiros = ["Aproximar", "Afastar", "Pausar movimento", "Mais"];
     const resto = [botao(OUTROS[0]!), botao(OUTROS[1]!), page.getByTestId("workers-toggle"), page.getByTestId("baixar-imagem")];
     const linha = await Promise.all(primeiros.map((n) => caixa(botao(n))));
@@ -219,7 +228,7 @@ for (const [idioma, mais, dica] of [["es", "Más", "Arrastra el dibujo para ver 
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: new URL("/", app.url("/")).href }]);
     await cena(page, app.runId("tree-main"));
     await abreTarefa(page, app, [grupo(1, app.runId("tree-main"))]);
-    await page.locator(".abrir-grafo").click();
+    await abreDesenho(page);
     await expect(page.locator(".graph-dica")).toHaveText(dica);
     await expect(page.locator(".barra-mais")).toHaveText(mais);
   });

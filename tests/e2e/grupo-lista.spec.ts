@@ -119,7 +119,7 @@ test.describe("toque a 390 px", () => {
   test("G-6: um toque no grupo abre a lista na folha inferior", async ({ page, start }) => {
     const app = await start();
     await abrir(page, app, 8, 2, 390);
-    await page.getByRole("button", { name: "Mais", exact: true }).click();
+    await page.locator(".barra-mais").click();
     await page.getByRole("button", { name: "Centralizar tudo", exact: true }).click();
     await grupo(page, /juízes/).tap();
     const folha = page.getByRole("dialog");

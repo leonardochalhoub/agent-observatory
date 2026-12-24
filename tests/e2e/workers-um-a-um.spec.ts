@@ -69,7 +69,7 @@ test("WU-5 a 390 px não há rolagem horizontal fora do grafo, com o contêiner 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(app.url(`/?run=${app.runId("six-main")}`));
   await page.getByRole("button", { name: "Abrir o grafo", exact: true }).click();
-  await page.getByRole("button", { name: "Mais", exact: true }).click();
+  await page.locator(".barra-mais").click();
   await expect(page.getByTestId("workers-toggle")).toBeVisible();
   const { rolagem, largura } = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, largura: window.innerWidth }));
   expect(rolagem).toBeLessThanOrEqual(largura);
