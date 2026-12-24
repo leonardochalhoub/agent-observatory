@@ -33,7 +33,8 @@ async function arrasta(page: Page, de: Locator, para: { dx?: number; dy?: number
   await page.mouse.move(alvo.x, alvo.y, { steps: 10 });
 }
 
-async function abre(page: Page, url: string, largura = 1272, altura = 649) {
+// 1600 de altura: a coluna fechada mostra todos os cartões da cena; o layout nas janelas do dono é medido só no CA-8
+async function abre(page: Page, url: string, largura = 1272, altura = 1600) {
   await page.setViewportSize({ width: largura, height: altura });
   await page.clock.setFixedTime(new Date(AGORA));
   await page.goto(url);
