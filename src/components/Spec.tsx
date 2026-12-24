@@ -6,7 +6,7 @@ import { dateTime } from "@/components/format";
 import { Estado } from "@/components/Estado";
 import { datas, t, traduz } from "@/lib/idioma";
 import type { Citacao, Item, Secao } from "@/lib/spec";
-import { dia, type Bloco, type Pedaco } from "@/lib/tarefa";
+import { dia, pedacos, type Bloco, type Pedaco } from "@/lib/tarefa";
 import type { Resposta } from "@/server/spec";
 
 export type CargaSpec = { estado: "carregando" } | { estado: "falhou" } | { estado: "ok"; dados: Resposta };
@@ -232,7 +232,7 @@ function Requisito({ r, fontes, alvo }: { r: Extract<Item, { tipo: "requisito" }
         if (!fonte || !abertas.has(chave)) return null;
         return (
           <div key={i} data-testid="spec-citacao" id={`${r.id}-${chave}`} data-citacao={chave} className="spec-citacao">
-            <p className="spec-cabeca">{`${chave} · ${fonte.cabeca}`}</p>
+            <p className="spec-cabeca"><Trechos l={pedacos(`${chave} · ${fonte.cabeca}`)} /></p>
             <p><Trechos l={fonte.texto} /></p>
             {c.tipo === "D" && <p className="spec-cabeca">{t("Pode mudar quando você quiser.")}</p>}
           </div>
@@ -274,7 +274,7 @@ function Versoes({ dados, busca }: { dados: ComVersoes; busca: BuscaSpec }) {
 }
 
 function Documento({ dados, busca, alvo }: { dados: Extract<ComVersoes, { tipo: "spec" }>; busca: BuscaSpec; alvo: string | null }) {
-  const { ficha, secoes, anexo } = dados;
+  const { ficha, abertura, secoes, anexo } = dados;
   const recolhido = useRef<HTMLDetailsElement>(null);
   const { fontes, citadas } = useMemo(() => {
     const fontes = new Map<string, Fonte>();
@@ -333,6 +333,11 @@ function Documento({ dados, busca, alvo }: { dados: Extract<ComVersoes, { tipo: 
             </div>
           ))}
         </dl>
+        {abertura.length > 0 && (
+          <div data-testid="spec-abertura" className="spec-cabeca">
+            <Blocos blocos={abertura} />
+          </div>
+        )}
         {secoes.map((s) => (
           <section key={s.numero} data-testid="spec-secao" id={`spec-s${s.numero}`} className="spec-secao">
             <h2>{nome(s)}</h2>
@@ -343,7 +348,7 @@ function Documento({ dados, busca, alvo }: { dados: Extract<ComVersoes, { tipo: 
               const ids = citadas.get(item.id);
               return (
                 <div key={i} className="spec-fonte">
-                  <p className="spec-cabeca">{`${item.id} · ${item.cabeca}`}</p>
+                  <p className="spec-cabeca"><Trechos l={pedacos(`${item.id} · ${item.cabeca}`)} /></p>
                   <p><Trechos l={item.texto} /></p>
                   {ids && <CitadaPor ids={ids} />}
                 </div>

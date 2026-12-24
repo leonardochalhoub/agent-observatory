@@ -113,7 +113,7 @@ test("AC-6: com três avisos o cartão diz quantos são, e Ver detalhes abre a l
   await cartao(page).getByRole("button", { name: "Ver detalhes" }).click();
   const lista = page.getByTestId("aviso-canto-lista");
   await expect(lista.getByTestId("aviso-frase")).toHaveText([
-    "⚠ O painel não consegue ler o Orca desde 22/12 18:35", "⚠ 2 arquivos não foram lidos", "⚠ 640 chamadas com custo não calculado: falta o preço do Sonnet 5.6",
+    "⚠ O painel não lê o Orca desde 22/12 18:35", "⚠ 2 arquivos não foram lidos", "⚠ 640 chamadas com custo não calculado",
   ]);
   await expect(lista.getByRole("link", { name: "Ver detalhes" })).toHaveCount(3);
   await ctx.close();

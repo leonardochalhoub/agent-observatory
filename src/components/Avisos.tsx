@@ -100,14 +100,13 @@ export function Avisos({ avisos, cabRef }: { avisos: AvisoCanto[] | null; cabRef
       <div className="aviso-canto-corpo">
         {mostra.length === 1 ? (
           <>
-            <div className="aviso-canto-linha">
-              <p className="aviso-canto-frase" data-testid="aviso-frase">
-                <span aria-hidden="true">⚠ </span>
-                {mostra[0].texto}
-              </p>
-              <a href={mostra[0].href}>{t("Ver detalhes")}</a>
-            </div>
-            <p className="aviso-canto-segunda">{mostra[0].segunda}</p>
+            <p className="aviso-canto-frase" data-testid="aviso-frase">
+              <span aria-hidden="true">⚠ </span>
+              {mostra[0].texto}
+            </p>
+            <p className="aviso-canto-segunda">
+              {mostra[0].segunda} <a href={mostra[0].href}>{t("Ver detalhes")}</a>
+            </p>
           </>
         ) : (
           <>
