@@ -83,7 +83,7 @@ const COLUNAS: { id: IdColuna; nome: string }[] = [
   { id: "concluida", nome: "Concluída" },
 ];
 
-const ESTADO = {
+export const ESTADO = {
   planejada: { codigo: "criado", texto: "Planejada" },
   andamento: { codigo: "andamento", texto: "Em andamento" },
   ocioso: { codigo: "ocioso", texto: "Entre uma etapa e outra" },
@@ -179,7 +179,7 @@ function maisRecente(a: string | null, b: string | null): number {
   return a < b ? 1 : -1;
 }
 
-interface Entrada {
+export interface Entrada {
   tarefa: Tarefa;
   pos: Posicao;
   desde: string | null;
@@ -190,6 +190,19 @@ interface Entrada {
 /** B-6: quem espera o dono ou tem alguém trabalhando vem antes; dentro do grupo, o mais recente; no empate, o número maior. */
 function ordem(a: Entrada, b: Entrada): number {
   return Number(b.primeiro) - Number(a.primeiro) || maisRecente(a.desde, b.desde) || b.tarefa.numero - a.tarefa.numero;
+}
+
+/** A entrada da tarefa na coluna dela: a hora do cartão (`desde`) e se vem antes (`primeiro`). Quadro e árvore usam esta. */
+export function entradaDe(t: Tarefa, pos: Posicao): Entrada {
+  // concluída não está "trabalhando" no sentido da ordem: a tarefa já foi fechada
+  const primeiro = pos.coluna !== "concluida" && (pos.esperaVoce || pos.trabalhando);
+  return { tarefa: t, pos, desde: desdeDe(t, pos), primeiro };
+}
+
+/** A ordem de uma coluna: o `sort` de hoje, quem está em Revisão sai, e a lista guardada pelo dono vale por cima. */
+export function ordenaColunas(entradas: Entrada[], lista: readonly number[]): Entrada[] {
+  const noQuadro = new Map([...entradas].sort(ordem).filter((e) => e.tarefa.revisao === null).map((e) => [e.tarefa.numero, e]));
+  return aplicaOrdem([...noQuadro.keys()], lista).map((n) => noQuadro.get(n)!);
 }
 
 const fimDe = (t: Tarefa): number | null => {
@@ -245,6 +258,19 @@ export function quemTrabalha(db: Db, tarefas: Tarefa[], agora: number, vivos: { 
   return contas;
 }
 
+export type Contas = ReturnType<typeof quemTrabalha>;
+
+/** Quem trabalha nestas tarefas, com os passos vivos: lê a pasta do registro de passos e as folhas em teste (F62). */
+export function emAndamentoDe(db: Db, tarefas: Tarefa[], agora: Date): Contas {
+  const { passos } = lerPassos();
+  const agoraDaTarefa = agoraDasTarefas(db, passos);
+  const vivos = {
+    folhas: folhasEmTeste(passos),
+    tarefas: new Set([...agoraDaTarefa].filter(([, lista]) => lista.some((p) => ehEmTeste(p.etapa))).map(([numero]) => numero)),
+  };
+  return quemTrabalha(db, tarefas, agora.getTime(), vivos);
+}
+
 /** Quais destas execuções têm o turno encerrado (mesmo critério de `turnoAberto` em `estados.ts`); uma consulta. */
 function turnosEncerrados(db: Db, ids: number[]): number[] {
   const marcas = ids.map(() => "?").join(",");
@@ -276,13 +302,9 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
   const tarefas = tarefasDoOrca(db, agora.getTime());
   const { peloProjeto: dona, declaradas } = donasDe(db);
 
-  // a pasta do registro é lida uma vez; cada tarefa leva os seus passos e as folhas em teste vão para `quemTrabalha`
+  // cada tarefa leva os seus passos (o cartão mostra o `agora`); quem trabalha sai de `emAndamentoDe`
   const { passos } = lerPassos();
   const agoraDaTarefa = agoraDasTarefas(db, passos);
-  const vivos = {
-    folhas: folhasEmTeste(passos),
-    tarefas: new Set([...agoraDaTarefa].filter(([, lista]) => lista.some((p) => ehEmTeste(p.etapa))).map(([numero]) => numero)),
-  };
 
   const porColuna = new Map<IdColuna, Entrada[]>(COLUNAS.map((c) => [c.id, []]));
   let canceladas = 0;
@@ -311,10 +333,7 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
         continue;
       }
     }
-    const desde = desdeDe(t, pos);
-    // concluída não está "trabalhando" no sentido da ordem: a tarefa já foi fechada
-    const primeiro = pos.coluna !== "concluida" && (pos.esperaVoce || pos.trabalhando);
-    porColuna.get(pos.coluna)?.push({ tarefa: t, pos, desde, primeiro });
+    porColuna.get(pos.coluna)?.push(entradaDe(t, pos));
   }
 
   // o trecho anterior só vale se alguma tarefa foi criada antes do início dele; sem essa prova, `null`
@@ -326,16 +345,13 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
   // a ordem guardada entra depois da regra de hoje; quem está em Revisão só é contado
   const { versao, lista } = lePainel();
   const ordenadas = COLUNAS.map(({ id, nome }) => {
-    const todas = (porColuna.get(id) ?? []).sort(ordem);
-    const noQuadro = new Map(todas.filter((e) => e.tarefa.revisao === null).map((e) => [e.tarefa.numero, e]));
-    const entradas = aplicaOrdem([...noQuadro.keys()], lista).map((n) => noQuadro.get(n)!);
-    return { id, nome, entradas, revisao: todas.length - noQuadro.size };
+    const todas = porColuna.get(id) ?? [];
+    return { id, nome, entradas: ordenaColunas(todas, lista), revisao: todas.filter((e) => e.tarefa.revisao !== null).length };
   });
-  const contas = quemTrabalha(
+  const contas = emAndamentoDe(
     db,
     ordenadas.flatMap((c) => c.entradas.map((e) => e.tarefa)),
-    agora.getTime(),
-    vivos,
+    agora,
   );
 
   // `sem-factory` não está entre as declaradas: vira `null`

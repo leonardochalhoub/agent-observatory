@@ -4,7 +4,8 @@ import type { Db } from "../db";
 import { lerFatos, type Fato } from "../desempenho";
 import { etapasPorTarefa, type Etapa } from "../etapas";
 import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "../factories";
-import { colunaDe, type IdColuna } from "../quadro";
+import { colunaDe, emAndamentoDe, entradaDe, ESTADO, ordenaColunas, type Contas, type Entrada, type Estado, type IdColuna } from "../quadro";
+import { lePainel } from "../painel-arquivo";
 import { now } from "../runtime";
 import { tarefasDoOrca, type Tarefa } from "../tarefas";
 import { medida } from "./pontos";
@@ -31,12 +32,24 @@ export interface Historia {
   comecouEm: string | null;
   mexidaEm: string | null;
   terminadaEm: string | null;
+  /** 1 = a primeira da coluna na ordem do Dashboard (a coluna inteira); `null` se cancelada ou em Revisão (B-2) */
+  lugar: number | null;
+  /** tem a tag Revisão: conta na árvore, fora do quadro e do backlog (B-3) */
+  revisao: boolean;
+  /** o mesmo estado do cartão do Dashboard; `null` se cancelada, que não tem cartão (B-4) */
+  estado: Estado | null;
+  /** a mesma hora que o cartão do Dashboard mostra; `null` sem cartão (B-5) */
+  desde: string | null;
+  /** a hora do pedido: a criação da tarefa, `null` sem ela (B-6) */
+  pedidaEm: string | null;
 }
 export interface Agile {
   factories: { id: string; nome: string; sigla: string }[];
   epicos: { chave: string; factory: string; nome: string; objetivo: string; cor: (typeof CORES)[number] }[];
   historias: Historia[];
   avisos: { tipo: "sem-registro" | "linha-ilegivel"; n?: number }[];
+  /** a ordem guardada pelo dono, igual à de `/api/quadro`; sem arquivo, versão 0 e lista vazia (B-7) */
+  ordem: { versao: number; lista: number[] };
 }
 export interface EventoDaTarefa {
   numero: number;
@@ -53,6 +66,9 @@ export interface EntradaAgile {
   declaradas: { id: string; nome: string }[];
   factoryDe: (t: Tarefa) => string;
   agora: Date;
+  painel: Agile["ordem"];
+  /** quem trabalha em cada tarefa da coluna Em andamento (`emAndamentoDe`) */
+  emAndamento: Contas;
 }
 
 /** O que a conta de pontos sabe de um valor: quanto e de onde vem (o porquê). */
@@ -103,8 +119,33 @@ function siglaDe(id: string, e: EntradaAgile): string {
   return e.registro.factories.get(id)?.sigla ?? (id === SEM_FACTORY ? "AVU" : siglaPadrao(id));
 }
 
-function historiaDe(t: Tarefa, e: EntradaAgile, comentarios: Map<number, number>, comecos: Map<number, string>): Historia {
-  const pos = colunaDe(t);
+/** Estado e hora do cartão do Dashboard (B-4, B-5), com a mesma regra de `quadro()`: sem-sinal vence a espera do GitHub, e a espera manda a hora. */
+function cartaoDe(en: Entrada, conta: { semNinguem: boolean; github: number | null } | undefined): { estado: Estado; desde: string | null } {
+  const andamento = en.pos.coluna === "andamento";
+  const github = andamento ? (conta?.github ?? null) : null;
+  const sozinha = andamento && conta?.semNinguem === true;
+  return {
+    estado: sozinha ? { ...ESTADO.semNinguem } : github !== null ? { ...ESTADO.github } : { ...en.pos.estado },
+    desde: github !== null ? new Date(github).toISOString() : en.desde,
+  };
+}
+
+/** O lugar de cada tarefa na ordem do Dashboard (B-2): por coluna, com a coluna inteira; sem período nem filtro. Cancelada e Revisão ficam fora. */
+function lugaresDe(entradas: Entrada[], painel: Agile["ordem"]): Map<number, number> {
+  const porColuna = new Map<IdColuna, Entrada[]>();
+  for (const en of entradas) {
+    const grupo = porColuna.get(en.pos.coluna) ?? [];
+    grupo.push(en);
+    porColuna.set(en.pos.coluna, grupo);
+  }
+  const lugares = new Map<number, number>();
+  for (const grupo of porColuna.values()) ordenaColunas(grupo, painel.lista).forEach((en, i) => lugares.set(en.tarefa.numero, i + 1));
+  return lugares;
+}
+
+function historiaDe(t: Tarefa, e: EntradaAgile, comentarios: Map<number, number>, comecos: Map<number, string>, en: Entrada | null, lugar: number | null): Historia {
+  const pos = en?.pos ?? null;
+  const cartao = en === null ? null : cartaoDe(en, e.emAndamento.get(t.numero));
   const escrita = e.registro.historias.get(t.numero);
   const chave = escrita?.epico ?? null;
   // épico que não existe no registro não conta (a história pode ter sido lida de um registro que mudou)
@@ -125,6 +166,11 @@ function historiaDe(t: Tarefa, e: EntradaAgile, comentarios: Map<number, number>
     comecouEm: comecos.get(t.numero) ?? null,
     mexidaEm: t.atualizadaEm,
     terminadaEm: t.terminadaEm,
+    lugar,
+    revisao: t.revisao !== null,
+    estado: cartao?.estado ?? null,
+    desde: cartao?.desde ?? null,
+    pedidaEm: t.criadaEm,
   };
 }
 
@@ -201,8 +247,14 @@ export function montaArvore(e: EntradaAgile): Agile {
     const antes = comecos.get(ev.numero);
     if (antes === undefined || Date.parse(ev.em) < Date.parse(antes)) comecos.set(ev.numero, ev.em);
   }
-  const historias = e.tarefas.map((t) => historiaDe(t, e, comentarios, comecos)).sort(ordemHistorias);
-  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, e.registro), historias, avisos: e.registro.avisos };
+  const entradas = e.tarefas.flatMap((t) => {
+    const pos = colunaDe(t);
+    return pos === null ? [] : [entradaDe(t, pos)];
+  });
+  const lugares = lugaresDe(entradas, e.painel);
+  const porNumero = new Map(entradas.map((en) => [en.tarefa.numero, en]));
+  const historias = e.tarefas.map((t) => historiaDe(t, e, comentarios, comecos, porNumero.get(t.numero) ?? null, lugares.get(t.numero) ?? null)).sort(ordemHistorias);
+  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, e.registro), historias, avisos: e.registro.avisos, ordem: e.painel };
 }
 
 /** Os eventos que a aba usa, numa leitura só. Texto de comentário não entra: só o tipo, o número, o instante e os dados de situação. */
@@ -230,8 +282,12 @@ function dadosDe(texto: string): Record<string, unknown> {
 export function arvore(db: Db): Agile {
   const agora = now();
   const { peloProjeto: dona, declaradas } = donasDe(db);
+  const tarefas = tarefasDoOrca(db, agora.getTime());
+  const { versao, lista } = lePainel();
+  // só as da coluna Em andamento pagam a leitura de quem trabalha (B-8)
+  const andamento = tarefas.filter((t) => colunaDe(t)?.coluna === "andamento");
   return montaArvore({
-    tarefas: tarefasDoOrca(db, agora.getTime()),
+    tarefas,
     etapas: etapasPorTarefa(db),
     fatos: lerFatos().fatos,
     eventos: eventosDo(db),
@@ -239,5 +295,7 @@ export function arvore(db: Db): Agile {
     declaradas: declaradas.map((d) => ({ id: d.id, nome: d.nome })),
     factoryDe: (t) => factoryDaTarefa(t, dona),
     agora,
+    painel: { versao, lista },
+    emAndamento: emAndamentoDe(db, andamento, agora),
   });
 }
