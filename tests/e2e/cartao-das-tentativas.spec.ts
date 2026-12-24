@@ -73,6 +73,7 @@ function arvoreAurora(page: Page, runId: number, atual: () => Trab[]) {
         semPreco += t.nano === null ? 1 : 0;
         id++;
       }
+    nodes[0] = { ...nodes[0], model: "claude-sonnet-5-6", effort: "low", subtree: { ...boss.subtree, nanoUsd: soma, missing: semPreco } };
     await route.fulfill({ json: { ...tree, nodes, edges, total: { ...tree.total, nanoUsd: soma, missing: semPreco } } });
   });
 }
@@ -413,9 +414,9 @@ test("A-9: a lista abre ao lado do cartão (à direita; à esquerda se não coub
   const ultimo = ids[xs.indexOf(Math.max(...xs))]!;
   const antes = await retangulo(noInteiro(page, ultimo));
   const anda = area.x + area.width - 100 - (antes.x + antes.width);
-  await page.mouse.move(area.x + 20, area.y + 20);
+  await page.mouse.move(area.x + 20, area.y + 120);
   await page.mouse.down();
-  await page.mouse.move(area.x + 20 + anda, area.y + 20, { steps: 8 });
+  await page.mouse.move(area.x + 20 + anda, area.y + 120, { steps: 8 });
   await page.mouse.up();
   await aoLado(page, ultimo, "esquerda");
   await page.keyboard.press("Escape");
