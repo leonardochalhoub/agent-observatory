@@ -14,7 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="#how-to-run">🚀 Run it on your computer</a> · <a href="#get-to-know-the-screens">🔍 Get to know the screens</a> · <a href="#questions">❓ Questions</a>
+  <a href="#how-to-run">🚀 Run it on your computer</a><br>
+  <a href="#get-to-know-the-screens">🔍 Get to know the screens</a><br>
+  <a href="#questions">❓ Questions</a>
 </p>
 
 ## What it is
@@ -80,14 +82,18 @@ A line that starts with `added` and says how many packages went in. The number c
 
 ### 3. Point to your folders 📁
 
-The configuration file comes with folders from the computer of the project's author, and this command replaces all of it with yours. Copy the whole block, down to the final `EOF`:
+The folders in the file that ships with the project are already the Claude Code and Codex defaults. **Usually you do not need to change anything: you can skip this step.** If you skip it, the dashboard also shows the records of its own construction (`factory/`) and, without Orca, warns that it cannot read it. To avoid both, copy the whole block, down to the final `EOF`:
 
 ```bash
-cat > config/observatory.json <<'EOF'
+cat >config/observatory.json <<'EOF'
 {
   "port": 4317,
-  "claude_projects": "~/.claude/projects",
-  "codex_roots": ["~/.codex/sessions", "~/.codex/archived_sessions"],
+  "claude_projects":
+    "~/.claude/projects",
+  "codex_roots": [
+    "~/.codex/sessions",
+    "~/.codex/archived_sessions"
+  ],
   "factory_repos": [],
   "orca_bin": null,
   "orca_dados": null,
@@ -100,7 +106,7 @@ cat > config/observatory.json <<'EOF'
 EOF
 ```
 
-If you prefer, open the file in your editor. The folders in the example are the defaults of Claude Code and Codex, so you usually do not need to change anything. To turn on Orca, replace `"orca_bin": null` with `"orca_bin": "orca"` and `"orca_dados": null` with `"orca_dados": "~/.orca"`.
+If you prefer, open the file in your editor. To turn on Orca, replace `"orca_bin": null` with `"orca_bin": "orca"` and `"orca_dados": null` with `"orca_dados": "~/.orca"`.
 
 **✅ What you should see**
 
@@ -112,20 +118,18 @@ Nothing. The terminal goes back to normal, and no message means the file was sav
 
 All accepted fields (`~` means your home folder):
 
-| Field | What it is | Default if you delete the line | If it does not exist |
-|---|---|---|---|
-| `claude_projects` | Claude Code sessions | `~/.claude/projects` | Nothing is read, no error |
-| `codex_roots` | List of Codex session folders | `~/.codex/sessions` and `~/.codex/archived_sessions` | Nothing is read, no error |
-| `factory_repos` | List of repositories with records from a factory (`factory/`, `cvg/`, `docs/adr/`). Accepts `[]` | A folder of the author. Always write this field | The folder is skipped, no error |
-| `orca_bin` | Orca command. `null` turns it off | `orca` | Reading goes on. The dashboard warns that it cannot read Orca |
-| `orca_dados` | Orca data folder, used only to notice changes. `null` turns it off | `~/.orca` | No change notice. Orca is read again every 10 seconds |
-| `nascimentos` | File that says which agent created which. `null` turns it off | `~/.local/state/fabrica/nascimentos.jsonl` | Goes on without it |
-| `codex_state` | Codex state file, used only by `npm run reconcile` | Off | That comparison is not made |
-| `default_project_filter` | It is read and validated, but **nothing in the dashboard uses it today**. Accepts `[]` | A filter of the author | Does not apply |
-| `port` | It is validated, but **does not change the port**. Use `PORT` for that | `4317` | Does not apply |
-| `timezone` | Time zone for dates. Only accepts `America/Sao_Paulo` | `America/Sao_Paulo` | Any other value is an error |
-| `max_body_bytes` | Maximum size of the text stored in each record | `32768` | Does not apply |
-| `billing_override` | Says whether a project is paid per use (`"api"`) or by subscription (`"subscription"`). E.g. `{ "loja-aurora": "api" }` | `{}` | An unknown project changes nothing |
+- `claude_projects`: Claude Code sessions. Default: `~/.claude/projects`. If it does not exist: nothing is read, no error.
+- `codex_roots`: list of Codex session folders. Default: `~/.codex/sessions` and `~/.codex/archived_sessions`. If it does not exist: nothing is read, no error.
+- `factory_repos`: list of repositories with records from a factory (`factory/`, `cvg/`, `docs/adr/`). Accepts `[]`. Default: a folder of the author. Always write this field. If it does not exist: the folder is skipped, no error.
+- `orca_bin`: Orca command. `null` turns it off. Default: `orca`. If it does not exist: reading goes on. The dashboard warns that it cannot read Orca.
+- `orca_dados`: Orca data folder, used only to notice changes. `null` turns it off. Default: `~/.orca`. If it does not exist: no change notice. Orca is read again every 10 seconds.
+- `nascimentos`: file that says which agent created which. `null` turns it off. Default: `~/.local/state/fabrica/nascimentos.jsonl`. If it does not exist: goes on without it.
+- `codex_state`: Codex state file, used only by `npm run reconcile`. Default: off. If it does not exist: that comparison is not made.
+- `default_project_filter`: it is read and validated, but **nothing in the dashboard uses it today**. Accepts `[]`. Default: a filter of the author.
+- `port`: it is validated, but **does not change the port**. Use `PORT` for that. Default: `4317`.
+- `timezone`: time zone for dates. Only accepts `America/Sao_Paulo`. Default: `America/Sao_Paulo`. If it does not exist: any other value is an error.
+- `max_body_bytes`: maximum size of the text stored in each record. Default: `32768`.
+- `billing_override`: says whether a project is paid per use (`"api"`) or by subscription (`"subscription"`). E.g. `{ "loja-aurora": "api" }`. Default: `{}`. If it does not exist: an unknown project changes nothing.
 
 Even with an empty `factory_repos`, the dashboard looks for `factory/runs.jsonl` in the repositories where you used Claude Code and, with Orca on, in Orca's repositories.
 
