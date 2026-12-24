@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agora-na-resposta
+id: T-20261222-agora-na-resposta-c2
 title: "A tarefa, o quadro e a árvore trazem o passo de agora"
 titulo: "Passo de agora na resposta"
 status: ready
@@ -20,7 +20,6 @@ touches_paths:
   - src/server/metrics.ts
 creates_paths:
   - src/server/agora.ts
-  - tests/unit/agora-na-resposta.spec.ts
 source_note: "SPEC_F62_AGORA.md (fora do repositório), parte 2 (agora-na-resposta): R-3, R-4 e R-7"
 created: 2026-12-24T15:30:00Z
 tags: []
@@ -36,12 +35,10 @@ tracker_ref: (none)
 execution_backend: claude
 
 tests:
-  paths:
-    - tests/unit/agora-na-resposta.spec.ts
-signed_off: true
-signed_off_by: supervisor:Alice
-signed_off_at: 2026-12-24T12:51:12Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:e79ef4a2b67d0592ee4feb736774b2d17203b690d44464d89e47856ed1007f54
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 Papel: worker Dado | especialista-dados-ts.
@@ -54,6 +51,12 @@ Papel: worker Dado | especialista-dados-ts.
 - supervisor: Alice | agentspec:architect:genai-architect
 - worker: Dado | especialista-dados-ts
 - juiz: Bruno | agentspec:python:code-reviewer
+
+## Ciclo anterior
+
+- causa: o teste B-7 usava uma folha fora do formato que o proprio contrato manda ignorar
+- correcao: folha longa valida no teste, com a conta ao lado
+- skill: task-spec
 
 ## Goal
 
