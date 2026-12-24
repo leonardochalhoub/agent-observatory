@@ -1,17 +1,20 @@
-// Os números do alto da página principal. Custo, execuções e tempo saem de resumoDoPeriodo (as contas do FinOps);
+// Os números do alto da página principal. Custo, execuções e tempo saem de resumoPorFactory (as contas do FinOps);
 // o aceite sai do registro da Fábrica; a comparação usa o trecho do período anterior, e o que não dá para comparar diz por quê.
 import { createHash } from "node:crypto";
 import { trechoAnterior, type PeriodoDeCalendario } from "../lib/anterior";
 import { orcaParadoDesde } from "../lib/fontes";
 import { formatDateTime, periodRange } from "../lib/period";
 import type { Db } from "./db";
-import { ingestStatus, resumoDoPeriodo } from "./metrics";
+import { donasDe, lerDeclaracao, SEM_FACTORY, type Declaracao } from "./factories";
+import { entradasDasFactories, ingestStatus, resumoPorFactory, type ResumoDoPeriodo } from "./metrics";
 
 export const PERIODOS = ["dia", "semana", "mes", "6meses"] as const satisfies readonly PeriodoDeCalendario[];
 export type Periodo = (typeof PERIODOS)[number];
 
 /** Uma folha (com as repetições reunidas), na hora da primeira linha dela no registro. */
 interface Folha {
+  /** execução da primeira linha de gate: a factory dela é a da folha */
+  runId: number;
   at: number;
   aceita: boolean;
 }
@@ -24,18 +27,18 @@ function primeiraTentativa(db: Db): Folha[] {
   // começa pelo run (filtro pequeno) e entra em event pelo índice de run_id; `event` é grande e não tem índice por tipo
   const linhas = db.raw
     .prepare(
-      `SELECT r.task_id AS tarefa, r.cwd AS pasta, e.ts AS ts, json_extract(e.body, '$.accepted') AS aceita
+      `SELECT r.id AS runId, r.task_id AS tarefa, r.cwd AS pasta, e.ts AS ts, json_extract(e.body, '$.accepted') AS aceita
        FROM run r CROSS JOIN event e ON e.run_id = r.id
        WHERE r.source = 'fabrica' AND r.role = 'supervisor' AND e.type = 'gate' AND e.name = 'run' AND e.ts IS NOT NULL`,
     )
-    .all() as { tarefa: string | null; pasta: string | null; ts: string; aceita: number | null }[];
+    .all() as { runId: number; tarefa: string | null; pasta: string | null; ts: string; aceita: number | null }[];
   const primeira = new Map<string, Folha>();
   for (const l of linhas) {
     const at = Date.parse(l.ts);
     if (!l.tarefa || Number.isNaN(at)) continue;
     const chave = `${l.pasta ?? ""}\n${l.tarefa.replace(REPETICOES, "")}`;
     const visto = primeira.get(chave);
-    if (!visto || at < visto.at) primeira.set(chave, { at, aceita: l.aceita === 1 });
+    if (!visto || at < visto.at) primeira.set(chave, { runId: l.runId, at, aceita: l.aceita === 1 });
   }
   return [...primeira.values()];
 }
@@ -69,7 +72,7 @@ function leitura(db: Db, agora: Date) {
 }
 
 // `agora` aceita o texto da data (o teste de aviso passa assim); a conta usa sempre o instante
-export function dashboard(db: Db, periodo: Periodo, agoraEntrada: Date | string) {
+export function dashboard(db: Db, periodo: Periodo, agoraEntrada: Date | string, declaracao: Declaracao = lerDeclaracao(), dona: Map<number, string> = donasDe(db).dona) {
   const agora = new Date(agoraEntrada);
   const atual = periodRange(periodo, agora);
   const trecho = trechoAnterior(periodo, agora);
@@ -82,22 +85,35 @@ export function dashboard(db: Db, periodo: Periodo, agoraEntrada: Date | string)
         ? `os dados começam em ${formatDateTime(primeiro).slice(0, 10)}`
         : null;
   const comparar = semComparacao === null;
-  const resumo = resumoDoPeriodo(db, atual);
-  const antes = comparar ? resumoDoPeriodo(db, trecho) : null;
+  const agoraSoma = resumoPorFactory(db, atual, dona, declaracao.declaradas);
+  const antes = comparar ? resumoPorFactory(db, trecho, dona, declaracao.declaradas) : null;
   const folhas = primeiraTentativa(db);
+  // os quatro números do alto, no mesmo formato para o total e para cada factory
+  const numeros = (resumo: ResumoDoPeriodo, anterior: ResumoDoPeriodo | null, dasFolhas: Folha[]) => ({
+    custo: {
+      nanoUsd: resumo.metric.nanoUsd,
+      antes: anterior?.metric.nanoUsd ?? null,
+      semPreco: resumo.metric.missing,
+      modelosSemPreco: resumo.modelosSemPreco,
+    },
+    execucoes: { total: resumo.metric.agents, antes: anterior?.metric.agents ?? null },
+    tempo: { ms: resumo.metric.durationMs, antes: anterior?.metric.durationMs ?? null },
+    aceite: { ...contaDe(dasFolhas, atual), antes: anterior ? contaDe(dasFolhas, trecho) : null },
+  });
+  // factory sem chamada no trecho anterior (mas com ele comparável): zero execuções, custo e tempo null
+  const vazio: ResumoDoPeriodo = entradasDasFactories([])[SEM_FACTORY]!;
+  const porFactory = Object.fromEntries(
+    Object.entries(agoraSoma.porFactory).map(([id, resumo]) => [
+      id,
+      numeros(resumo, antes ? (antes.porFactory[id] ?? vazio) : null, folhas.filter((f) => (dona.get(f.runId) ?? SEM_FACTORY) === id)),
+    ]),
+  );
   return {
     periodo: { chave: periodo, de: atual.from.toISOString(), ate: atual.to.toISOString(), rotulo: atual.label },
     anterior: comparar ? { de: trecho.from.toISOString(), ate: trecho.to.toISOString(), rotulo: trecho.rotulo } : null,
     semComparacao,
-    custo: {
-      nanoUsd: resumo.metric.nanoUsd,
-      antes: antes?.metric.nanoUsd ?? null,
-      semPreco: resumo.metric.missing,
-      modelosSemPreco: resumo.modelosSemPreco,
-    },
-    execucoes: { total: resumo.metric.agents, antes: antes?.metric.agents ?? null },
-    tempo: { ms: resumo.metric.durationMs, antes: antes?.metric.durationMs ?? null },
-    aceite: { ...contaDe(folhas, atual), antes: antes ? contaDe(folhas, trecho) : null },
+    ...numeros(agoraSoma.total, antes?.total ?? null, folhas),
+    porFactory,
     leitura: leitura(db, agora),
   };
 }
