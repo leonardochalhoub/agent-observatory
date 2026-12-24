@@ -1,12 +1,12 @@
 ---
-id: T-20261222-quadro-cabe
+id: T-20261222-quadro-cabe-c2
 title: "O Dashboard cabe na tela, e a coluna abre inteira com setinha para recolher"
 titulo: "Quadro que cabe na tela"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -17,15 +17,8 @@ touches_paths:
   - src/components/quadro.css
   - src/components/dashboard.css
   - src/i18n/principal.json
-  - tests/e2e/quadro-aberto.spec.ts
-  - tests/e2e/quadro-tela.spec.ts
-  - tests/e2e/idioma-principal.spec.ts
-  - tests/unit/worker-que-entregou.spec.ts
-  - tests/fixtures/idioma/principal.json
-creates_paths:
   - src/lib/quadro-cabe.ts
-  - tests/unit/quadro-cabe.spec.ts
-  - tests/e2e/quadro-cabe.spec.ts
+creates_paths: []
 source_note: "F18a quadro-cabe"
 created: 2026-12-24T04:53:56Z
 tags: []
@@ -45,14 +38,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/quadro-cabe.spec.ts
-    - tests/unit/worker-que-entregou.spec.ts
-    - tests/e2e/quadro-cabe.spec.ts
-signed_off: true
-signed_off_by: supervisor:Sofia
-signed_off_at: 2026-12-24T05:01:17Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:2462ae138fc366e2812b7bd09d899de8d0fedb8b0018e9f790c9845e2a0d86f3
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Nara | especialista-telas; leia a definição dela e atue como tal.
 
@@ -65,6 +54,12 @@ Papel: worker Nara | especialista-telas; leia a definição dela e atue como tal
 - O rodapé (49 px) está no ar e entra na conta. Hoje o Dashboard tem 772 px na tela de 1272 × 649. A coluna aberta rola por dentro (`Rola`, `.quadro-rola`); isso sai.
 - A barra do topo não gruda: o cabeçalho da coluna usa `top: 0`.
 - `globals.css` desliga `transition` e `animation`: o giro da setinha sai por `Element.animate` e respeita movimento reduzido e "Pausar movimento".
+
+## Ciclo anterior
+
+- causa: testes contavam 3 cartoes fixos, e o quadro agora mostra quantos cabem; reinicio do Orca cortou o laco
+- correcao: testes medem antes e comparam. Falta so no codigo: (IP-1) a 390 px em espanhol o texto Ver todas quebra em 3 linhas, nao pode quebrar (white-space nowrap ou esconder a palavra quando nao couber); (QT-3) na coluna Com erro vazia o total saiu da linha do nome: volte-o para a mesma linha
+- skill: factory-licoes
 
 ## Goal
 Você abre o Dashboard e vê tudo de uma vez, dos números ao rodapé, sem rolar, de 901 px de largura em diante. Para ver mais cartões de uma coluna, um clique abre a coluna inteira, e a setinha do canto recolhe. Esta folha não mexe no filtro (folha `filtro-na-coluna`) nem nos avisos (folha `aviso-no-canto`).
@@ -146,7 +141,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
