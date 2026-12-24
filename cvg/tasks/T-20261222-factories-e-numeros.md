@@ -43,9 +43,10 @@ tests:
   paths:
     - tests/e2e/factories-e-numeros.spec.ts
     - tests/e2e/factories-numeros-dashboard-finops.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lídia
+signed_off_at: 2026-12-24T22:38:34Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:02fe37dee7e6a16453c27ea20ad48efad16f185f5aa6207cd1f8133a613a8463
 ---
 Papel: worker Nina | especialista-telas.
 
