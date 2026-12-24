@@ -44,6 +44,23 @@ export interface OrcaItem {
   historico?: Mudanca[];
   /** o `updatedAt` do item quando o histórico foi lido */
   historicoDe?: string | null;
+  /** o que o dono pôs como pronto (`doneMeans`); ausente = estado gravado antes */
+  prontoQuando?: string | null;
+  /** a nota de fechamento (`closeNote`) */
+  notaFinal?: string | null;
+  /** o id do último acontecimento que o Orca anuncia (`lastEventId`) */
+  ultimoEvento?: string | null;
+  /** os pull requests dos links `kind: "pr"` da tarefa */
+  prs?: PrDoOrca[];
+}
+/** Um pull request ligado a uma tarefa: só o que o Orca traz do link. */
+export interface PrDoOrca {
+  ref: string;
+  numero: number;
+  titulo: string | null;
+  estado: string | null;
+  /** só endereço http ou https; outro vira null */
+  url: string | null;
 }
 export interface OrcaState {
   chats: Record<string, string>; // id de sessão do Orca → nome do bot
@@ -51,6 +68,17 @@ export interface OrcaState {
   goneChats?: string[];
   /** tarefas de todos os bots; ausente = estado antigo ou leitura dos itens que falhou (vale o anterior) */
   items?: OrcaItem[];
+  /** id do bot → nome; quem o Orca deixou de mostrar continua com o nome antigo */
+  bots?: Record<string, string>;
+}
+/** Um acontecimento de uma tarefa, como o Orca o entrega: `quem` é o id do bot, ou o tipo do ator (owner, orca). */
+export interface EventoDoOrca {
+  id: string;
+  ordem: number;
+  em: string;
+  tipo: string;
+  quem: string;
+  dados: Record<string, unknown>;
 }
 
 const list = (v: unknown) => (Array.isArray(v) ? v.map(obj) : []);
@@ -69,11 +97,13 @@ export function mergeOrca(prev: OrcaState | null, now: OrcaState): OrcaState {
   const chats = { ...prev?.chats, ...now.chats };
   const sorted = <T>(entries: [string, T][]) => entries.sort(([a], [b]) => a.localeCompare(b));
   const items = mergeItems(prev?.items, now.items);
+  const bots = { ...prev?.bots, ...now.bots };
   return {
     chats: Object.fromEntries(sorted(Object.entries(chats))),
     worktrees: sorted([...current]).map(([, w]) => w),
     goneChats: Object.keys(chats).filter((id) => !(id in now.chats)).sort(),
     ...(items ? { items } : {}),
+    ...(Object.keys(bots).length ? { bots: Object.fromEntries(sorted(Object.entries(bots))) } : {}),
   };
 }
 
@@ -125,11 +155,27 @@ function esperaDoOrca(v: unknown): OrcaItem["espera"] {
   return espera.text || espera.instante ? espera : null;
 }
 
-/** Item do Orca; sem uid ou número inteiro não é item. Só os links `kind: "dispatch"` viram despacho. */
+/** Pull request do link (`pr`); sem `ref` ou sem número inteiro não é pull request. `url` só vale com http ou https. */
+export function prDoOrca(v: unknown): PrDoOrca | undefined {
+  const p = obj(v);
+  const ref = text(p.ref);
+  if (!ref || typeof p.number !== "number" || !Number.isInteger(p.number)) return undefined;
+  const url = text(p.url);
+  return { ref, numero: p.number, titulo: text(p.title) ?? null, estado: text(p.state) ?? null, url: url && /^https?:\/\//.test(url) ? url : null };
+}
+
+/** A parte numérica do id do acontecimento (`e3263` dá 3263); outro formato, ou mais de 15 dígitos, não tem ordem. */
+export function ordemDoEvento(id: unknown): number | undefined {
+  const m = typeof id === "string" ? /^e(\d{1,15})$/.exec(id) : null;
+  return m ? Number(m[1]) : undefined;
+}
+
+/** Item do Orca; sem uid ou número inteiro não é item. Só os links `kind: "dispatch"` viram despacho; os `kind: "pr"`, pull request. */
 function itemDoOrca(i: Record<string, any>, bot: string): OrcaItem | undefined {
   const uid = text(i.uid);
   const numero = i.number;
   if (!uid || typeof numero !== "number" || !Number.isInteger(numero)) return undefined;
+  const links = list(i.links);
   return {
     uid,
     number: numero,
@@ -142,7 +188,14 @@ function itemDoOrca(i: Record<string, any>, bot: string): OrcaItem | undefined {
     closedAt: instante(i.closedAt),
     pergunta: perguntaDoOrca(i.question),
     espera: esperaDoOrca(i.wait),
-    dispatches: list(i.links).flatMap((l) => {
+    prontoQuando: text(i.doneMeans) ?? null,
+    notaFinal: text(i.closeNote) ?? null,
+    ultimoEvento: text(i.lastEventId) ?? null,
+    prs: links.flatMap((l) => {
+      const pr = l.kind === "pr" ? prDoOrca(l.pr) : undefined;
+      return pr ? [pr] : [];
+    }),
+    dispatches: links.flatMap((l) => {
       const ref = text(l.ref);
       return l.kind === "dispatch" && ref
         ? [{ ref, latest: text(l.latest) ?? null, title: text(l.title) ?? "", state: text(l.state) ?? null, startedAt: instante(l.startedAt), settledAt: instante(l.settledAt), motivo: text(l.reason) ?? null, pr: l.pr ?? null }]
@@ -179,6 +232,25 @@ async function itensDoBot(bin: string, bot: string): Promise<OrcaItem[]> {
 /** Só a primeira página das tarefas de um bot: a leitura leve não pagina. */
 export async function itensDaPagina(bin: string, bot: string): Promise<OrcaItem[]> {
   return (await paginaDoBot(bin, bot)).itens;
+}
+
+/**
+ * Uma página dos acontecimentos de uma tarefa, a partir de `depois` (o id do último que o painel já tem). `uid` é o da tarefa que o Orca
+ * devolveu: quem chama confere com o que pediu. Acontecimento sem id, hora ou tipo é pulado.
+ */
+export async function acontecimentosDoItem(bin: string, numero: number, depois?: string): Promise<{ uid: string | undefined; eventos: EventoDoOrca[]; proximo: string | undefined }> {
+  const reply = await run(bin, ["bot", "item", "show", String(numero), "--json", ...(depois ? ["--after", depois] : [])]);
+  const eventos = list(reply.events).flatMap((e): EventoDoOrca[] => {
+    const id = text(e.id);
+    const ordem = ordemDoEvento(e.id);
+    const em = instante(e.at);
+    const tipo = text(e.kind);
+    if (!id || ordem === undefined || !em || !tipo) return [];
+    const ator = obj(e.actor);
+    const quem = ator.kind === "bot" ? (text(ator.botId) ?? "") : (text(ator.kind) ?? "");
+    return [{ id, ordem, em, tipo, quem, dados: obj(e.data) }];
+  });
+  return { uid: text(obj(reply.item).uid), eventos, proximo: text(reply.nextCursor) };
 }
 
 /**
@@ -288,10 +360,13 @@ async function itensDosBots(bin: string, bots: string[]): Promise<OrcaItem[] | u
 export async function readOrca(bin: string): Promise<OrcaState> {
   const chats: OrcaState["chats"] = {};
   const bots: string[] = [];
+  const nomes: Record<string, string> = {};
   for (const bot of list((await run(bin, ["bot", "list", "--json"])).bots)) {
     const name = text(bot.name);
     if (!name) continue;
     bots.push(name);
+    const id = text(bot.id);
+    if (id) nomes[id] = name;
     for (const chat of list((await run(bin, ["bot", "chats", "--bot", name, "--json"])).chats)) if (text(chat.id)) chats[chat.id] = name;
   }
   const worktrees: OrcaState["worktrees"] = [];
@@ -304,5 +379,5 @@ export async function readOrca(bin: string): Promise<OrcaState> {
     if (bot) for (const a of list(w.agents)) if (text(a.orcaSessionId)) chats[a.orcaSessionId] ??= bot;
   }
   const items = await itensDosBots(bin, bots);
-  return { chats, worktrees, ...(items ? { items } : {}) };
+  return { chats, worktrees, ...(items ? { items } : {}), ...(Object.keys(nomes).length ? { bots: nomes } : {}) };
 }

@@ -1,0 +1,26 @@
+/* F63 aviso-no-canto: cartão fixo no canto, sem lugar na página. Só tokens do tema. */
+
+.aviso-canto {
+  position: fixed; z-index: 20; box-sizing: border-box; min-height: 52px;
+  display: flex; align-items: flex-start; gap: 8px; padding: 8px 8px 8px 12px;
+  background: var(--color-canvas); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  color: var(--color-body); font-size: 12px; line-height: 16px;
+}
+/* duas linhas: a frase com o link na mesma linha, e o que muda embaixo; 18 + 16 px, para o cartão ficar em 52 px */
+.aviso-canto-corpo { display: grid; gap: 0; min-width: 0; flex: 1 1 auto; }
+.aviso-canto-linha { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 0; }
+.aviso-canto-frase { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-ink); }
+.aviso-canto-segunda { margin: 0; color: var(--color-muted); }
+.aviso-canto a { color: var(--color-body); }
+.aviso-canto button:not(.aviso-canto-x) { justify-self: start; min-height: 28px; padding: 0; font: inherit; color: var(--color-body); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.aviso-canto-lista { display: grid; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+.aviso-canto-lista span[aria-hidden="true"] { color: var(--color-warn); }
+
+/* o x: 32 px no computador, 44 px no celular */
+.aviso-canto-x {
+  flex: 0 0 auto; min-width: 32px; min-height: 32px; padding: 0; font: inherit; font-size: 18px; line-height: 1;
+  color: var(--color-muted); background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer;
+}
+.aviso-canto-x:focus-visible, .aviso-canto a:focus-visible, .aviso-canto button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.aviso-canto[data-compacto] .aviso-canto-x { min-width: 44px; min-height: 44px; }
+.aviso-canto[data-compacto] a, .aviso-canto[data-compacto] button:not(.aviso-canto-x) { min-height: 44px; display: inline-flex; align-items: center; }

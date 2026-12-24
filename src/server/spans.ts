@@ -58,18 +58,18 @@ function modelName(c: { model: string | null; purpose: string | null }): string 
 const tempText = (model: string | null, source: string) => temperature(model, source === "codex" ? "codex" : undefined).text;
 
 /** Só com os dois instantes e fim não antes do início. */
-function between(a: string | null, b: string | null | undefined): number | null {
+export function between(a: string | null, b: string | null | undefined): number | null {
   const ms = a && b ? Date.parse(b) - Date.parse(a) : NaN;
   return ms >= 0 ? ms : null;
 }
 
-function epoch(ts: string | null): number | null {
+export function epoch(ts: string | null): number | null {
   const ms = ts ? Date.parse(ts) : NaN;
   return Number.isNaN(ms) ? null : ms;
 }
 
 /** Maior instante estritamente anterior a `at`, em lista crescente; `at` NaN não tem. */
-function lastBefore(sorted: number[], at: number): number | undefined {
+export function lastBefore(sorted: number[], at: number): number | undefined {
   let lo = 0;
   let hi = sorted.length;
   while (lo < hi) {
@@ -251,7 +251,7 @@ export interface SpanIo {
 
 const IO_MAX_BYTES = 32_768;
 
-interface IoEvent {
+export interface IoEvent {
   ts?: string | null;
   type: string;
   name: string | null;
@@ -286,7 +286,7 @@ function ioOf(e: IoEvent): IoMessage {
 }
 
 /** Eventos com corpo; a chamada entra mesmo sem corpo, pelo nome da ferramenta. */
-const ioParts = (events: IoEvent[]): IoMessage[] => events.filter((e) => e.body !== null || e.type === "tool_call").map(ioOf);
+export const ioParts = (events: IoEvent[]): IoMessage[] => events.filter((e) => e.body !== null || e.type === "tool_call").map(ioOf);
 
 const veredito = (j: Judgment): SpanIo["veredito"] => ({ verdict: j.verdict, passes: j.passes, judgeType: j.judgeType });
 
