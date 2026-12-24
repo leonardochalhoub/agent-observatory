@@ -17,6 +17,7 @@ for (const i of ["es", "en"] as const)
   test(`AI-1 (${i}): + e − são barra-zoom e têm 44 px a 390 px`, async ({ browser, start }) => {
     const app = await start();
     const page = await abreTelaEm(browser, execucao(app), i, { prepara: (p) => arvore(p, 8), pronta: abreArquitetura }, [390, 780]);
+    await page.getByRole("button", { name: /abrir o grafo|abrir el grafo|open the graph/i }).click(); // abaixo de 900 px o grafo nasce fechado
     const zoom = page.locator(".graph-bar .barra-zoom");
     await expect(zoom).toHaveCount(2);
     for (const b of await zoom.all()) {
@@ -58,6 +59,8 @@ test("AI-3: a página da tarefa muda em espanhol e inglês e o título da tarefa
     // o título da tarefa é dado: sai igual nos três
     operacao: "h1",
     inteiros: '[role="tab"]',
+    // nomes, modelos e a biblioteca do desenho: dado ou nome próprio, iguais nos três
+    iguais: /^(bot-a|tree-main|worker tree-\w+|claude-[a-z]+-[\d-]+|(Opus|Sonnet|Haiku) [\d.]+|React Flow( attribution)?)$/,
   });
 });
 
