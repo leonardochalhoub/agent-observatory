@@ -37,7 +37,7 @@ test("TT-1: a aba Traces vem depois de Execuções, tem rota própria e `/` segu
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces"));
-  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps"]);
+  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps"]);
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Traces");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Traces");
   await page.goto(app.url("/execucoes"));

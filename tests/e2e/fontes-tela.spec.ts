@@ -2,7 +2,7 @@
 import { expect, test } from "./app";
 import { abreEm } from "./fontes-leitura";
 
-const PASSOS = ["Confere a cada segundo o que mudou", "Lê só as linhas novas", "Só abre para ler: nada é alterado nem apagado", "Troca senhas e chaves conhecidas por um aviso", "Guarda tudo só neste computador"];
+const PASSOS = ["Confere a cada segundo o que mudou", "Lê só as linhas novas", "Só abre para ler: nada é alterado nem apagado", "Substitui senhas e chaves conhecidas por um aviso", "Guarda tudo só neste computador"];
 const PALAVRAS_TECNICAS = ["jsonl", "tipo desconhecido", "cursor", "parser"];
 
 test("A-1: em dia, a página tem ✓, a frase, o parágrafo, 4 fontes, 5 passos, 6 abas e o Por que importa", async ({ browser, start }) => {

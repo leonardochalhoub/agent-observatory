@@ -5,7 +5,7 @@ import { comLeitura } from "./fontes-leitura";
 const COMPLETO = "~/.claude/projects/projetos-loja-aurora-vitrine/a1b2c3d4-0000-4000-8000-0000000610e8.jsonl";
 const aviso = (exemplos: { arquivo: string; linha: number }[]) => ({ id: "quebrada", tipo: "quebrada" as const, nome: null, linhas: exemplos.length, desde: null, efeito: "sem-dado" as const, exemplos });
 
-test("SD-1: o caminho sai cortado no meio, o completo fica no title e nenhum texto visível tem /home/", async ({ page, start }) => {
+test("SD-1: o caminho sai inteiro, em letra de código, e nenhum texto visível tem /home/ (AC-1)", async ({ page, start }) => {
   const app = await start();
   await comLeitura(page, { avisos: [aviso([{ arquivo: COMPLETO, linha: 3 }, { arquivo: "fx/arquivo-1.jsonl", linha: 9 }])] });
   await page.goto(app.url("/ingestao"));
@@ -13,10 +13,8 @@ test("SD-1: o caminho sai cortado no meio, o completo fica no title e nenhum tex
   await page.getByRole("button", { name: "Ver arquivo e linha" }).click();
   const codes = page.getByTestId("fontes-exemplo").locator("code");
   await expect(codes).toHaveCount(2);
-  await expect(codes.nth(0)).toHaveText("projetos-l…aurora-vitrine/a1b2c3…0610e8.jsonl:3");
-  await expect(codes.nth(0)).toHaveAttribute("title", COMPLETO);
+  await expect(codes.nth(0)).toHaveText(`${COMPLETO}:3`);
   await expect(codes.nth(1)).toHaveText("fx/arquivo-1.jsonl:9");
-  await expect(codes.nth(1)).toHaveAttribute("title", "fx/arquivo-1.jsonl");
   expect(await page.evaluate(() => document.body.innerText)).not.toContain("/home/");
 });
 

@@ -75,13 +75,13 @@
     "Contexto de Orca",
     "Orca context"
   ],
-  "Argumentos (JSON)": [
-    "Argumentos (JSON)",
-    "Arguments (JSON)"
+  "Argumentos · JSON": [
+    "Argumentos · JSON",
+    "Arguments · JSON"
   ],
-  "Dados brutos (JSON)": [
-    "Datos en bruto (JSON)",
-    "Raw data (JSON)"
+  "Dados brutos · JSON": [
+    "Datos en bruto · JSON",
+    "Raw data · JSON"
   ],
   "O que escreveu": [
     "Lo que escribió",
@@ -334,5 +334,13 @@
   "Não foi possível ler o contexto.": [
     "No se pudo leer el contexto.",
     "Couldn't read the context."
+  ],
+  "Mensagem": [
+    "Mensaje",
+    "Message"
+  ],
+  "Instruções": [
+    "Instrucciones",
+    "Instructions"
   ]
 }

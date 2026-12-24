@@ -20,8 +20,8 @@ const PESADAS = [
 const SESSOES = 300;
 const dia = (n: number) => String(n).padStart(2, "0");
 
-/** As seis abas que o servidor aquece ao ligar (a ordem é a de runtime.ts). */
-const SEIS = ["/api/dashboard?periodo=semana", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", "/api/desempenho?periodo=mes"];
+/** As oito contas que o servidor aquece ao ligar (a ordem é a de runtime.ts): a de Traces é a tabela da lista, e a Agile entra com /api/agile. */
+const OITO = ["/api/dashboard?periodo=semana", "/api/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", "/api/desempenho?periodo=mes", "/api/agile"];
 
 let server: Awaited<ReturnType<typeof startServer>>;
 let claude: string;
@@ -54,12 +54,12 @@ beforeAll(async () => {
 afterAll(() => server?.stop());
 
 describe("respostas prontas", () => {
-  // tem de ser o primeiro: as seis abas ainda não podem ter sido pedidas
-  // as seis abas abertas juntas, como o dono abre o site: cada uma tem de sair em até 2 s
-  test("RI-6 sessenta segundos depois de ligar, as seis abas pedidas juntas respondem cada uma em até 2 s, sem pedido anterior", async () => {
+  // tem de ser o primeiro: as oito abas ainda não podem ter sido pedidas
+  // as oito abas abertas juntas, como o dono abre o site: cada uma tem de sair em até 2 s
+  test("RI-6 sessenta segundos depois de ligar, as oito abas pedidas juntas respondem cada uma em até 2 s, sem pedido anterior", async () => {
     await sleep(Math.max(0, ligadoEm + 60_000 - Date.now()));
     const feitas = await Promise.all(
-      SEIS.map(async (url) => {
+      OITO.map(async (url) => {
         const t0 = Date.now();
         const r = await get(server.port, url);
         return { url, status: r.status, demorou: Date.now() - t0 };
@@ -89,6 +89,16 @@ describe("respostas prontas", () => {
       expect(hora, url).toBeLessThanOrEqual(Date.now());
       expect(JSON.parse(r.body), url).toBeTypeOf("object");
     }
+  }, 60_000);
+
+  // a aba Agile sai da fila da hora, como Desempenho: a resposta é a dos números prontos, em até 1 s, mesmo com o banco mudando
+  test("RI-8 /api/agile responde na hora: 200, com x-dados-de, em até 1 s", async () => {
+    const t0 = Date.now();
+    const r = await get(server.port, "/api/agile");
+    const demorou = Date.now() - t0;
+    expect(r.status).toBe(200);
+    expect(demorou, `${demorou} ms`).toBeLessThanOrEqual(1_000);
+    expect(Date.parse(r.headers["x-dados-de"] ?? ""), "x-dados-de").toBeGreaterThan(0);
   }, 60_000);
 
   test("RI-2 sem mudança no banco, o mesmo pedido não refaz a conta", async () => {

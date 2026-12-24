@@ -101,12 +101,12 @@ async function liga() {
 const urls = (l: any) => l.pedidas.map((p: any) => new URL(p.url).pathname + new URL(p.url).search);
 const ABA = "/api/desempenho?periodo=mes";
 
-/** as seis que o servidor calcula ao ligar, na ordem de runtime.ts */
-const SEIS = ["/api/dashboard?periodo=semana", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", ABA];
+/** as oito contas que o servidor calcula ao ligar, na ordem de runtime.ts */
+const SEIS = ["/api/dashboard?periodo=semana", "/interno/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", ABA, "/api/agile"];
 const DASH = SEIS[0];
 
 describe("ao ligar", () => {
-  it("NH-3: calcula as seis, uma por vez e na ordem, e quem abre a aba já a encontra", async () => {
+  it("NH-3: calcula as oito, uma por vez e na ordem, e quem abre a aba já a encontra", async () => {
     const { contas, responde, pede } = await liga();
     await passa(4_000);
     expect(contas()).toHaveLength(0);
@@ -119,7 +119,7 @@ describe("ao ligar", () => {
     await passa(3 * 60_000);
     expect(contas().flatMap(urls)).toHaveLength(SEIS.length);
     const aba = pede(ABA);
-    await vi.waitFor(() => expect(aba.corpo).toBe("pronta 5"));
+    await vi.waitFor(() => expect(aba.corpo).toBe("pronta 6"));
   });
 
   it("NH-4: a conta longa de ligar não segura o Desempenho, e quem abre a aba no meio leva a mesma conta", async () => {
@@ -145,12 +145,13 @@ describe("ao ligar", () => {
     const inicio = pede(DASH);
     await passa();
     const linha = contas().at(-1);
-    // a volta já está no Quadro; o pedido passa na frente das que faltam
-    expect(urls(linha)).toEqual([SEIS[1]]);
-    responde(linha, "quadro");
-    await passa();
-    expect(urls(linha)).toEqual([SEIS[1], DASH]);
+    // a volta está nos Traces, que é outra linha: o pedido do Dashboard começa na hora
+    expect(urls(linha)).toEqual([DASH]);
     responde(linha, "segunda");
     await vi.waitFor(() => expect(inicio.corpo).toBe("segunda"));
+    // respondida a linha dos Traces, a volta continua nas prontas
+    responde(contas().find((l) => urls(l).at(-1) === SEIS[1]), "traces");
+    await passa();
+    expect(urls(contas().at(-1))).toEqual([DASH, "/api/quadro?periodo=semana"]);
   });
 });

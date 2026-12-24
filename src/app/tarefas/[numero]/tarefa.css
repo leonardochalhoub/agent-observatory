@@ -10,6 +10,9 @@
 .tarefa-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
 /* basis 0: a pílula não quebra para uma linha própria abaixo do título (a 984 px isso empurrava a faixa 32 px para baixo) */
 .tarefa-topo h1 { flex: 1 1 0; min-width: 0; margin: 0; font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
+@media (max-width: 1199px) {
+  .tarefa-topo h1 { font-size: 18px; }
+}
 
 /* pílulas: a pílula do estado, o estado do despacho e os itens da faixa. O fundo é a superfície do cartão (`--color-subtle`), não `--panel`: os tons `-t` passam 4,5:1 sobre ela nos dois temas, e o cinza do `--panel` no claro não passa */
 .pilula, .estado-despacho, .tarefa-faixa li {
@@ -27,22 +30,19 @@
 .tarefa-faixa-linha { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 4px 0; }
 .tarefa-faixa { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; min-height: 40px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 
-/* seletor de supervisor: o lugar dele fica com a sobra da linha (base 0), então um nome longo não empurra a faixa; a altura é a da linha dos números */
+/* seletor de supervisor: o lugar dele fica com a sobra da linha (base 0) e não empurra a faixa; o botão diz só a contagem, e o nome fica na lista e no nome falado */
 .tarefa-faixa-linha:has(.supervisor-lugar) .tarefa-faixa { flex-grow: 0; }
 .supervisor-lugar { display: flex; flex: 1 1 0; align-items: center; min-width: 96px; min-height: 40px; }
 .supervisor-botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-width: 96px; max-width: min(447px, 100%); height: 40px; padding: 0 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .supervisor-contagem { flex: none; }
-.supervisor-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-/* janela menor: só a contagem; o nome fica na lista e no nome falado */
 @media (max-width: 1199px) {
   .supervisor-botao { height: 28px; min-height: 28px; }
-  .supervisor-nome { display: none; }
 }
-/* a lista: posição e altura máxima vêm do botão (SeletorSupervisor); sem `display` aqui, senão venceria o do `popover` */
-.supervisor-lista { position: fixed; inset: auto; box-sizing: border-box; width: min(440px, calc(100vw - 16px)); max-height: 360px; margin: 0; padding: 6px 6px 0; overflow-y: auto; scroll-padding-bottom: 48px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); color: var(--color-body); }
+/* a lista: alto, borda direita e altura máxima vêm do SeletorSupervisor; sem `display` aqui, senão venceria o do `popover` */
+.supervisor-lista { position: fixed; inset: auto; box-sizing: border-box; width: min(440px, calc(100vw - 48px)); max-height: 360px; margin: 0; padding: 6px 6px 0; overflow-y: auto; scroll-padding-bottom: 48px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); color: var(--color-body); }
 .supervisor-item { display: block; width: 100%; margin-bottom: 4px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--color-body); font-size: 13px; line-height: 18px; text-align: left; }
-/* o que está à vista: contorno de 2 px (forma, não só cor) e `aria-current` */
-.supervisor-item[aria-current="true"] { border: 2px solid var(--color-strong); padding: 5px 7px; }
+/* o que está à vista: barra de 3 px à esquerda (forma, não só cor) e `aria-current` */
+.supervisor-item[aria-current="true"] { border-left: 3px solid var(--color-strong); padding-left: 6px; }
 .supervisor-item-nome { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .supervisor-item-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .supervisor-todos { position: sticky; bottom: 0; display: block; width: 100%; min-height: 40px; border-width: 1px 0 0; border-style: solid; border-color: var(--color-border); border-radius: 0; background: var(--color-subtle); color: var(--color-body); font-size: 13px; }

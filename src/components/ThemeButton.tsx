@@ -10,7 +10,7 @@ import { t, type Chave } from "@/lib/idioma";
 import "./tema.css";
 
 /** O nome de cada aba é a chave da tabela; `t` o escreve no idioma de agora, ao desenhar. */
-const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"]];
+const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Agile", "/agile"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"]];
 /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
 const RECORTADAS: Record<string, "tarefas" | "execucoes" | "traces"> = { "/tarefas": "tarefas", "/execucoes": "execucoes", "/traces": "traces" };
 
@@ -28,7 +28,9 @@ export function Abas() {
   useIdioma();
   const atual = usePathname();
   const comRun = useSearchParams().has("run");
-  const { caminho } = useCaminho();
+  const { caminho, alvo } = useCaminho();
+  // a factory escolhida em outra aba vale no Agile
+  const agile = alvo?.startsWith("factory=") ? `/agile?${alvo}` : "/agile";
   const daPagina = abaDe(atual, comRun);
   return (
     <>
@@ -39,7 +41,7 @@ export function Abas() {
         const agora = nome === daPagina;
         if (aba === undefined)
           return (
-            <a key={href} href={href} aria-current={agora ? "page" : undefined}>
+            <a key={href} href={href === "/agile" ? agile : href} aria-current={agora ? "page" : undefined}>
               {t(nome)}
             </a>
           );
