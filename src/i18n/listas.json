@@ -17,7 +17,6 @@
   "{n} tarefas desta factory": ["{n} tareas de esta factory", "{n} tasks in this factory"],
   "{x} de {n} tarefa desta factory": ["{x} de {n} tarea de esta factory", "{x} of {n} task in this factory"],
   "{x} de {n} tarefas desta factory": ["{x} de {n} tareas de esta factory", "{x} of {n} tasks in this factory"],
-  "A factory «{nome}» ainda não tem tarefas.": ["La factory «{nome}» todavía no tiene tareas.", "The “{nome}” factory has no tasks yet."],
   "Nenhuma tarefa neste filtro": ["Ninguna tarea con este filtro", "No tasks match this filter"],
   "Quantas tarefas mostrar": ["Cuántas tareas mostrar", "How many tasks to show"],
   "Tudo ({n})": ["Todo ({n})", "All ({n})"],

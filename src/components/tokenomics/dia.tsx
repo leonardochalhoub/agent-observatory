@@ -1,7 +1,7 @@
 // Bloco 3: o dia de 24 horas, relógio e agente, e as fotos com crédito.
 import { useEffect, useRef, useState } from "react";
 import { dia, mediana, type Conta, type TokenomicsConfig } from "@/lib/tokenomics";
-import { diaCurto, horas, minutosDeHoras, numero, tk, type ChaveTk } from "../format";
+import { diaCurto, horaDeSP, horas,minutosDeHoras, numero, tk, type ChaveTk } from "../format";
 
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 const horasCurtas = (h: number) => (h < 1 ? minutosDeHoras(h) : horas(h));
@@ -48,7 +48,7 @@ function Grafico({ c }: { c: Conta }) {
   const bw = Math.max(2, g * 0.36);
   const passo = max > 120 ? 48 : max > 60 ? 24 : 12;
   const cada = Math.ceil(42 / g);
-  const marcas = Array.from({ length: Math.floor(max / passo) + 1 }, (_, i) => i * passo);
+  const marcas = Array.from({ length: Math.floor(max / passo) + 1 }, (_, i) => i * passo).filter((v) => v !== 24); // o 24 é da linha própria, "24 h"
   return (
     <div ref={caixa}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tk("Horas por dia: relógio (barra vazada) e agente (barra cheia). Os valores estão na tabela abaixo.")}>
@@ -69,7 +69,7 @@ function Grafico({ c }: { c: Conta }) {
           );
         })}
         <path d={`M${m} ${y(24)}H${W}`} className="linha-24" />
-        <text x={m + 3} y={y(24) - 5} fontSize="12" fontWeight="600">24 h</text>
+        <text x={m - 5} y={y(24) + 4} fontSize="12" fontWeight="600" textAnchor="end">24 h</text>
       </svg>
     </div>
   );
@@ -79,7 +79,7 @@ function Grafico({ c }: { c: Conta }) {
 function emCurso(c: Conta, geradoEm: string | undefined): string {
   const ultimo = c.dias[c.dias.length - 1];
   if (!geradoEm || !ultimo || ultimo.dia !== dia(geradoEm)) return "";
-  const hora = Number(new Date(geradoEm).toLocaleString("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }));
+  const hora = horaDeSP(geradoEm);
   return ` ${tk("{dia} ainda está em andamento", { dia: diaCurto(ultimo.dia) })}${hora < 6 ? ` ${tk("(só madrugada)")}` : ""}.`;
 }
 

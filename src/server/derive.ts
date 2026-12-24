@@ -15,6 +15,10 @@ const FIRST_USER = (onde = "") => `SELECT e.run_id, e.body, min(coalesce(e.ts, '
   WHERE e.type = 'message' AND e.name = 'user' AND NOT (r.source = 'codex' AND (e.body LIKE '<environment_context>%'
     OR e.body LIKE '<user_instructions>%' OR e.body LIKE '# AGENTS.md instructions%'))${onde}
   GROUP BY e.run_id`;
+interface Primeira {
+  run_id: number;
+  body: string;
+}
 /** Resultados de ferramenta que podem anunciar um worker pronto, com o instante da chamada que os produziu. */
 // CROSS JOIN fixa a ordem (resultado, depois chamada) e o `+` tira o índice da sessão da chamada, para o `ref` ligar o par.
 // Sem isso o SQLite lê todas as chamadas e, para cada uma, a sessão inteira: quem tirar um dos dois volta à leitura lenta.
@@ -26,8 +30,11 @@ const READY_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.body FROM event tr
 const BASH_CALLS = `SELECT tc.ts AS called, tr.ts AS returned FROM event tc
   LEFT JOIN event tr ON tr.ref = tc.ref AND +tr.run_id = tc.run_id AND tr.type = 'tool_result'
   WHERE tc.run_id = ? AND tc.type = 'tool_call' AND tc.name = 'Bash'`;
-/** Um comando Bash lido: só os instantes da chamada e do resultado. Alias, não interface: o `all()` do SQLite exige a assinatura implícita. */
-type Comando = { called: string | null; returned: string | null };
+/** Um comando Bash lido: só os instantes da chamada e do resultado, em ms (NaN sem instante). */
+interface Comando {
+  called: number;
+  returned: number;
+}
 /** Um worker da Orca lido do preâmbulo: a execução, o id do despacho, o preâmbulo, o instante em que nasceu e o que o pedido declara. */
 interface Despacho {
   child: Run;
@@ -82,22 +89,17 @@ function sessaoDoBot(comandosDe: (id: number) => Comando[], sessoesDe: Map<strin
   const bot = session ? orca.chats[session] : undefined;
   const pastas = new Set(orca.worktrees.filter((w) => w.bot === bot).map((w) => w.path));
   const emCurso = [...new Set([...pastas].flatMap((p) => sessoesDe.get(p) ?? []))].filter((s) =>
-    comandosDe(s.id).some((c) => {
-      const called = Date.parse(c.called ?? "");
-      const returned = Date.parse(c.returned ?? "");
-      return called <= born && called >= born - WINDOW_MS && (Number.isNaN(returned) || returned >= born - SLACK_MS);
-    }),
+    comandosDe(s.id).some((c) => c.called <= born && c.called >= born - WINDOW_MS && (Number.isNaN(c.returned) || c.returned >= born - SLACK_MS)),
   );
   return emCurso.length === 1 ? emCurso[0] : undefined;
 }
 
 /**
  * Workers da Orca: a primeira mensagem que traz o preâmbulo com `--dispatch-id`, com a execução que nasceu (com hora) e o que o
- * pedido declara. Subagente e juiz ficam de fora. Com `so`, lê só as mensagens dessas execuções.
+ * pedido declara. Subagente e juiz ficam de fora. Olha só as execuções das mensagens que recebe.
  */
-function despachados(db: Db, byId: Map<number, Run>, so?: Set<number>): Despacho[] {
-  const onde = so ? " AND e.run_id IN (SELECT value FROM json_each(?))" : "";
-  return (db.raw.prepare(FIRST_USER(onde)).all(...(so ? [JSON.stringify([...so])] : [])) as any[]).flatMap((m): Despacho[] => {
+function despachados(primeiras: Primeira[], byId: Map<number, Run>): Despacho[] {
+  return primeiras.flatMap((m): Despacho[] => {
     const body = String(m.body);
     // só o preâmbulo, no começo da mensagem: transcript colado num pedido ou id citado na tarefa não contam
     const preamble = body.split("=== TASK ===")[0]!.trimStart();
@@ -114,21 +116,22 @@ function despachados(db: Db, byId: Map<number, Run>, so?: Set<number>): Despacho
  * antes de ele nascer. Zero ou mais de uma sessão candidata: sem ligação, por nenhuma outra via de pasta. Sem anúncio
  * nenhum, vale a conversa citada no pedido (`sessaoDoBot`). Devolve cada worker da Orca com o que o pedido declara.
  */
-function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaState | null): Map<number, PedidoDaOrca> {
+function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaState | null, primeiras: Primeira[]): Map<number, PedidoDaOrca> {
   const pedidos = new Map<number, PedidoDaOrca>();
   const results = (db.raw.prepare(READY_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
   // comandos de cada sessão, lidos uma vez por leitura: vários workers do mesmo bot não repetem a consulta
   const bash = db.raw.prepare(BASH_CALLS);
   const lidos = new Map<number, Comando[]>();
   const comandosDe = (id: number): Comando[] => {
-    const cache = lidos.get(id) ?? (bash.all(id) as Comando[]);
+    const cache = lidos.get(id) ?? (bash.all(id) as { called: string | null; returned: string | null }[])
+      .map((c): Comando => ({ called: Date.parse(c.called ?? ""), returned: Date.parse(c.returned ?? "") }));
     lidos.set(id, cache);
     return cache;
   };
   // sessões por pasta, sem subagente nem juiz: a pasta do bot diz quais são as dele
   const sessoesDe = new Map<string, Run[]>();
   for (const r of byId.values()) if (r.cwd && r.kind !== "subagent" && !isJudge(r)) sessoesDe.set(r.cwd, [...(sessoesDe.get(r.cwd) ?? []), r]);
-  for (const { child, id, preamble, nasceu: born, pedido } of despachados(db, byId)) {
+  for (const { child, id, preamble, nasceu: born, pedido } of despachados(primeiras, byId)) {
     // worker da Orca só liga pelo despacho: sem candidato único, nem a pasta-mãe adivinha um criador
     pedidos.set(child.id, pedido);
     const own = new RegExp(`(?<![\\w])dispatchId=${id}(?![0-9a-f])`);
@@ -199,19 +202,24 @@ const isJudge = (r: Run) => r.source === "codex" && (!!r.verifier || /\/cvg-judg
 const isVerifierPrompt = (body: string) => body.startsWith("You are an adversarial verifier.") && body.includes("You are reviewing a change for task ");
 
 // O `+` tira o índice da sessão da chamada, para o `ref` ligar o par (`event_ref`), como em BASH_CALLS.
-/** Resultados de ferramenta que podem provar quem chamou um juiz, com o instante da chamada; juiz não chama juiz. */
-const CALLER_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body FROM event tr
-  LEFT JOIN event tc ON tc.ref = tr.ref AND +tc.run_id = tr.run_id AND tc.type = 'tool_call'
-  WHERE tr.type = 'tool_result' AND (tr.body LIKE '%CHECK_VERIFY=%' OR tr.body LIKE '%TASK_LOOP=%' OR tr.body LIKE '%cvg-wt-%')`;
-/** Resultados de ferramenta que podem provar quem rodou um executor do `cvg loop`, com o instante da chamada. */
-const EXECUTOR_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body FROM event tr
-  LEFT JOIN event tc ON tc.ref = tr.ref AND +tc.run_id = tr.run_id AND tc.type = 'tool_call'
-  WHERE tr.type = 'tool_result' AND (tr.body LIKE '%cvg-wt-%' OR tr.body LIKE '%cvg/execution/T-%' OR tr.body LIKE '%TASK_LOOP=%'
-    OR tr.body LIKE '%FUNDO=%' OR tr.body LIKE '%worktree removed%')`;
+/**
+ * Resultados de ferramenta que podem provar quem chamou um juiz (marca `juiz`) ou quem rodou um executor do `cvg loop`
+ * (marca `executor`), com o instante da chamada. Uma leitura só para os dois: a tabela de eventos é grande.
+ */
+const PROVAS = `SELECT tr.run_id, tc.ts AS called, tr.ts AS returned, tr.body,
+    tr.body LIKE '%CHECK_VERIFY=%' OR tr.body LIKE '%TASK_LOOP=%' OR tr.body LIKE '%cvg-wt-%' AS juiz,
+    tr.body LIKE '%cvg-wt-%' OR tr.body LIKE '%cvg/execution/T-%' OR tr.body LIKE '%TASK_LOOP=%' OR tr.body LIKE '%FUNDO=%' OR tr.body LIKE '%worktree removed%' AS executor
+  FROM event tr LEFT JOIN event tc ON tc.ref = tr.ref AND +tc.run_id = tr.run_id AND tc.type = 'tool_call'
+  WHERE tr.type = 'tool_result' AND (tr.body LIKE '%cvg-wt-%' OR tr.body LIKE '%TASK_LOOP=%' OR tr.body LIKE '%CHECK_VERIFY=%'
+    OR tr.body LIKE '%cvg/execution/T-%' OR tr.body LIKE '%FUNDO=%' OR tr.body LIKE '%worktree removed%')`;
 /** Chamadas Bash que citam `cvg loop`, com o instante da chamada e o do resultado (nulo enquanto ela segue em curso). */
 const LOOP_CALLS = `SELECT tc.run_id, tc.ts AS called, tr.ts AS returned, tc.body FROM event tc
   LEFT JOIN event tr ON tr.ref = tc.ref AND +tr.run_id = tc.run_id AND tr.type = 'tool_result'
   WHERE tc.type = 'tool_call' AND tc.name = 'Bash' AND tc.body LIKE '%cvg loop%'`;
+
+const PARECER = "reasoning    ";
+/** Começo de um bloco de parecer que serve de chave; o menor bloco possível tem 34 letras. */
+const COMECO = 30;
 
 /**
  * Juiz (`isJudge`) sai da lista. Quem o chamou é quem tem, num resultado de
@@ -219,13 +227,13 @@ const LOOP_CALLS = `SELECT tc.run_id, tc.ts AS called, tr.ts AS returned, tc.bod
  * Provada: uma só sessão cuja chamada cobre o juiz inteiro. Inferida: ninguém cobre e uma só sessão o mostra depois
  * (execução em segundo plano). Sem chamador único por aí, juiz do `cvg loop` tenta `proveByLoop`.
  */
-function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
+function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link, results: Result[], primeiras: Primeira[]) {
   const mark = db.raw.prepare("UPDATE run SET role = 'judge' WHERE id = ?");
   const answer = db.raw.prepare("SELECT body FROM event WHERE run_id = ? AND type = 'message' AND name = 'assistant' ORDER BY ts DESC, id DESC LIMIT 1");
   const forget = db.raw.prepare("DELETE FROM judgment WHERE run_id = ?");
   const judgment = db.raw.prepare("INSERT OR REPLACE INTO judgment (run_id, verdict, judge_type) VALUES (?, ?, ?)");
   // primeira mensagem de cada execução: o pedido que diz o tipo do juiz
-  const pedidos = new Map((db.raw.prepare(FIRST_USER()).all() as any[]).map((m) => [Number(m.run_id), String(m.body)]));
+  const pedidos = new Map(primeiras.map((m) => [Number(m.run_id), String(m.body)]));
   const judges: { run: Run; why: string | null; block: string; verdict: string }[] = [];
   const said = new Map<string, number>();
   for (const run of byId.values()) {
@@ -242,18 +250,28 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
     // sem motivo o parecer está fora do formato (não vira julgamento), mas as provas do loop seguem valendo
     const why = typeof v.reasoning === "string" && v.reasoning.trim() ? v.reasoning : null;
     if (why) judgment.run(run.id, v.verdict, TIPO_JUIZ[tipoDoPedido(pedidos.get(run.id) ?? "")]);
-    judges.push({ run, why, block: `reasoning    ${why}\nCHECK_VERIFY=${v.verdict}`, verdict: v.verdict });
+    judges.push({ run, why, block: `${PARECER}${why}\nCHECK_VERIFY=${v.verdict}`, verdict: v.verdict });
     if (why) said.set(why, (said.get(why) ?? 0) + 1); // parecer repetido vale mesmo com veredito oposto
   }
-  const results: Result[] = (db.raw.prepare(CALLER_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
   // o parecer só está em resultado com `CHECK_VERIFY=`: a busca dele olha só esses
   const pareceres = results.filter((r) => String(r.body).includes("CHECK_VERIFY="));
+  // o bloco de um parecer só pode estar onde algum `PARECER` começa igual a ele: cada juiz olha só esses resultados
+  const porComeco = new Map<string, Result[]>();
+  for (const r of pareceres) {
+    const body = String(r.body);
+    for (let i = body.indexOf(PARECER); i >= 0; i = body.indexOf(PARECER, i + 1)) {
+      const comeco = body.slice(i, i + COMECO);
+      const lista = porComeco.get(comeco);
+      if (!lista) porComeco.set(comeco, [r]);
+      else if (lista.at(-1) !== r) lista.push(r);
+    }
+  }
   const indice = indiceDe(results);
   for (const { run, why, block, verdict } of judges) {
     const { started_at: from, ended_at: to } = run;
     if (!from || !to) continue;
     // quem mostra o parecer antes de o juiz terminar não o chamou
-    const seen = why && said.get(why) === 1 ? pareceres.filter((r) => r.returned >= to && String(r.body).includes(block)) : [];
+    const seen = why && said.get(why) === 1 ? (porComeco.get(block.slice(0, COMECO)) ?? []).filter((r) => r.returned >= to && String(r.body).includes(block)) : [];
     const covering = new Set(seen.filter((r) => r.called && r.called <= from).map((r) => Number(r.run_id)));
     const callers = covering.size ? covering : new Set(seen.map((r) => Number(r.run_id)));
     if (callers.size === 1) {
@@ -382,6 +400,13 @@ function deriveRegistro(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>,
     return r && r.source === "claude-code" && r.kind !== "subagent" ? r : undefined;
   };
   const supervisors = new Map<number, Set<number>>();
+  const porPasta = new Map<string, Run[]>();
+  for (const r of byId.values()) {
+    if (!r.cwd || !isLoopExecutor(r)) continue;
+    const lista = porPasta.get(r.cwd);
+    if (lista) lista.push(r);
+    else porPasta.set(r.cwd, [r]);
+  }
   for (const e of db.raw.prepare("SELECT body FROM event WHERE type = 'registro'").all() as any[]) {
     let registro: any;
     try {
@@ -392,7 +417,7 @@ function deriveRegistro(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>,
     const sup = claude(registro?.supervisor_sessao?.claude);
     if (!sup || !Array.isArray(registro.executores)) continue;
     for (const ex of registro.executores) {
-      const pasta = typeof ex?.pasta === "string" ? [...byId.values()].filter((r) => isLoopExecutor(r) && r.cwd === ex.pasta) : [];
+      const pasta = typeof ex?.pasta === "string" ? (porPasta.get(ex.pasta) ?? []) : [];
       const exec = claude(ex?.sessao) ?? (pasta.length === 1 ? pasta[0] : undefined);
       if (!exec || !isLoopExecutor(exec) || nascidos.has(exec.id)) continue;
       const set = supervisors.get(exec.id) ?? new Set<number>();
@@ -581,23 +606,36 @@ function folhasDaFabrica(byId: Map<number, Run>): Map<string, Run> {
 }
 
 /**
+ * Sessões Claude que podem supervisionar a folha de uma linha da Fábrica: no repositório dela ou no workspace do Orca com
+ * o nome do projeto. Filtradas uma vez por repositório e projeto, não uma vez por executor.
+ */
+function supervisoresPorRepositorio(byId: Map<number, Run>): (linha: Run) => Run[] {
+  const sessoes = [...byId.values()].filter((s) => s.source === "claude-code" && s.kind !== "subagent" && !!s.cwd && !/\/cvg-(wt|judge)-/.test(s.cwd));
+  const lidos = new Map<string, Run[]>();
+  return (linha) => {
+    const chave = `${linha.cwd}\n${linha.project}`;
+    let achadas = lidos.get(chave);
+    if (!achadas) {
+      const repo = linha.cwd!;
+      const workspace = new RegExp(`/orca/workspaces/${literal(linha.project)}/`);
+      achadas = sessoes.filter((s) => s.cwd === repo || s.cwd!.startsWith(repo + "/") || workspace.test(s.cwd!));
+      lidos.set(chave, achadas);
+    }
+    return achadas;
+  };
+}
+
+/**
  * Prova da folha: o task_id do executor, sem o número e sem `-cN`/`-d`, é de uma linha da Fábrica. Liga ao único
  * supervisor Claude, fora de `cvg-wt-*`, na pasta desse repositório (ou no workspace do Orca com o nome dele) cuja
  * janela cobre a do executor. Dois candidatos ou nenhum não ligam. Inferida: nenhuma chamada é provada.
  */
-function proveByFolha(run: Run, folhas: Map<string, Run>, byId: Map<number, Run>): { from: number; evidence: string; inferred: boolean } | undefined {
+function proveByFolha(run: Run, folhas: Map<string, Run>, supervisoresDe: (linha: Run) => Run[]): { from: number; evidence: string; inferred: boolean } | undefined {
   const { started_at: from, ended_at: to } = run;
   const folha = run.task_id?.replace(/-\d+$/, "").replace(/-(c\d+|d)$/, "");
   const linha = folha ? folhas.get(folha) : undefined;
   if (!folha || !linha?.cwd || !from || !to) return;
-  const repo = linha.cwd;
-  const workspace = new RegExp(`/orca/workspaces/${literal(linha.project)}/`);
-  const found = [...byId.values()].filter(
-    (s) =>
-      s.id !== run.id && s.source === "claude-code" && s.kind !== "subagent" && !!s.cwd && !/\/cvg-(wt|judge)-/.test(s.cwd)
-      && (s.cwd === repo || s.cwd.startsWith(repo + "/") || workspace.test(s.cwd))
-      && !!s.started_at && !!s.ended_at && s.started_at <= from && to <= s.ended_at,
-  );
+  const found = supervisoresDe(linha).filter((s) => s.id !== run.id && !!s.started_at && !!s.ended_at && s.started_at <= from && to <= s.ended_at);
   if (found.length !== 1) return;
   return { from: found[0]!.id, evidence: `folha ${folha} do runs.jsonl: único supervisor Claude no repositório cuja janela cobre o executor; criação não provada`, inferred: true };
 }
@@ -673,15 +711,15 @@ function commandOf(body: unknown): string | undefined {
  * supervisores diferentes não ligam. Dois supervisores que cobrem o comando não ligam, e nenhuma outra prova desempata.
  * Os executores que o registro já decidiu (`claimed`) não passam aqui. Sem prova, segue solto.
  */
-function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Set<number>) {
+function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Set<number>, results: Result[]) {
   const rename = db.raw.prepare("UPDATE run SET name = ? WHERE id = ?");
-  const results: Result[] = (db.raw.prepare(EXECUTOR_RESULTS).all() as any[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
   const indice = indiceDe(results);
   // o fim do loop não cita a pasta: a lista de quem o mostra é montada uma vez, e cada executor só a percorre
   const fim = results.filter((r) => /FUNDO=|worktree removed/.test(String(r.body)));
   const chamadas = chamadasDe((db.raw.prepare(LOOP_CALLS).all() as any[]).filter((c) => !isJudge(byId.get(Number(c.run_id))!)));
   const porFolha = porFolhaDe(chamadas);
   const folhas = folhasDaFabrica(byId);
+  const supervisoresDe = supervisoresPorRepositorio(byId);
   for (const run of byId.values()) {
     if (isJudge(run) || run.kind === "subagent" || claimed.has(run.id)) continue;
     // a última `cvg-wt-*` do caminho: worktree aninhada é a do executor
@@ -690,7 +728,7 @@ function deriveExecutors(db: Db, byId: Map<number, Run>, edge: Link, claimed: Se
     const pelo = proveByComando(run, path, chamadas, porFolha, byId);
     if (pelo && pelo.from.length > 1) continue; // dois supervisores cobrem o início do executor: nenhuma outra prova desempata
     const pela = pelo ? undefined : proveExecutor(run, path, dir, indice, fim, byId);
-    const pelaFolha = pelo ? undefined : proveByFolha(run, folhas, byId);
+    const pelaFolha = pelo ? undefined : proveByFolha(run, folhas, supervisoresDe);
     // as duas provas valem juntas: supervisores diferentes não ligam; se coincidem (ou uma só existe), liga com a da F8a
     const proof = pelo
       ? { from: pelo.from[0]!, evidence: pelo.evidence, inferred: false }
@@ -736,6 +774,12 @@ interface Result {
   body: string;
 }
 
+/** Linha de `PROVAS`; as marcas vêm 0, 1 ou nulo. */
+interface Prova extends Result {
+  juiz: number;
+  executor: number;
+}
+
 interface LoopCall {
   run_id: number;
   called: string | null;
@@ -769,7 +813,8 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   const byExt = new Map(runs.map((r) => [r.external_id, r]));
 
   // antes de qualquer ligação: `isJudge` depende disto
-  for (const m of q(FIRST_USER())) {
+  const primeiras = q(FIRST_USER()) as Primeira[];
+  for (const m of primeiras) {
     const run = byId.get(Number(m.run_id));
     if (run) run.verifier = isVerifierPrompt(String(m.body));
   }
@@ -821,13 +866,14 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   const linhasNascimento = lerNascimentos(config.nascimentos);
   const nascimento = deriveNascimentos(db, byId, byExt, edge, linhasNascimento);
   // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
-  const pedidos = deriveDispatch(db, byId, edge, orca);
+  const pedidos = deriveDispatch(db, byId, edge, orca, primeiras);
   const dispatched = new Set(pedidos.keys());
-  deriveJudges(db, byId, edge);
+  const provas = (q(PROVAS) as Prova[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
+  deriveJudges(db, byId, edge, provas.filter((r) => r.juiz), primeiras);
   // o registro da folha antes das provas: o executor que ele decidiu não passa por elas
   const claimed = deriveRegistro(db, byId, byExt, edge, nascimento.claimed);
   for (const id of nascimento.claimed) claimed.add(id);
-  deriveExecutors(db, byId, edge, claimed);
+  deriveExecutors(db, byId, edge, claimed, provas.filter((r) => r.executor));
   // o que o Orca prova como criado, com ou sem aresta: a reconciliação lê daqui quando não o alcança
   const proven = orca ? deriveOrca(db, runs, orca, edge, spawned, dispatched) : [];
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_proven', ?)").run(JSON.stringify(proven));
@@ -874,7 +920,8 @@ export function declaraNaHora(db: Db, config: Config, depois: number): Set<numbe
   const registrados = especialistasRegistrados(byId, linhas, lerExecutores(config.factory_repos));
   for (const [id, especialista] of especialistas) registrados.set(id, especialista);
   const so = new Set([...supervisores, ...[...byId.keys()].filter((id) => id > depois)]);
-  const pedidos = new Map(despachados(db, byId, so).map((d): [number, PedidoDaOrca] => [d.child.id, d.pedido]));
+  const primeiras = db.raw.prepare(FIRST_USER(" AND e.run_id IN (SELECT value FROM json_each(?))")).all(JSON.stringify([...so])) as unknown as Primeira[];
+  const pedidos = new Map(despachados(primeiras, byId).map((d): [number, PedidoDaOrca] => [d.child.id, d.pedido]));
   return deriveAgentes(db, registrados, supervisores, pedidos, so);
 }
 

@@ -84,7 +84,7 @@ test("TP-2: em Ver todos os grupos começam abertos, o que está rodando vem pri
   await expect(grupos(page).locator(".ordem")).toHaveText(["1 de 3", "3 de 3", "2 de 3"]);
   await expect(grupos(page).nth(0).locator(".agora")).toHaveText("agora");
   await expect(page.locator(".agora")).toHaveCount(1);
-  await expect(grupos(page).locator("h2")).toHaveText(["Etapa sintética 1", "A última parte", /^Supervisor chamado (em \d\d\/\d\d )?às \d\d:\d\d$/]);
+  await expect(grupos(page).locator("h2")).toHaveText(["Etapa sintética 1", "A última parte", /^SUPERVISOR chamado (em \d\d\/\d\d )?às \d\d:\d\d$/]);
   const abertos = () => page.locator('[data-testid="despacho"] > details').evaluateAll((d) => d.map((x) => (x as HTMLDetailsElement).open));
   expect(await abertos()).toEqual([true, true, true]);
   for (const c of await cabecalhos.all()) expect(Math.abs((await c.boundingBox())!.height - 44), "cabeçalho de 44 px").toBeLessThanOrEqual(2);
