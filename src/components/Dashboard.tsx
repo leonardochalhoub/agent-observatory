@@ -35,21 +35,28 @@ function faltaPreco(modelos: string[]): string {
   return modelos.length > 1 ? t("falta o preço dos modelos {nomes}", { nomes }) : t("falta o preço do {nomes}", { nomes });
 }
 
+/** Segunda linha do aviso de preço: o nome quando é um modelo só, a quantidade quando são vários. */
+function precoQueFalta(modelos: string[]): string {
+  if (modelos.length === 0) return t("Falta o preço.");
+  if (modelos.length > 1) return t("Falta o preço de {n} modelos.", { n: int(modelos.length) });
+  return t("Falta o preço do {nome}.", { nome: modeloCurto(modelos[0]!) ?? modelos[0]! });
+}
+
 /** Só o que há para dizer: Orca fora, arquivos que não leram, chamadas sem preço. Cada um tem a sua chave (B-4) e as duas linhas (B-5). */
 function atencaoDe(p: Painel): AvisoCanto[] {
   const avisos: AvisoCanto[] = [];
   const { orcaForaDesde, arquivosComErro } = p.leitura;
   if (orcaForaDesde)
-    avisos.push({ chave: chaveOrca(orcaForaDesde), texto: t("O painel não consegue ler o Orca desde {quando}", { quando: dataCurta(orcaForaDesde) }), segunda: t("As tarefas podem estar atrasadas."), href: "/ingestao" });
+    avisos.push({ chave: chaveOrca(orcaForaDesde), texto: t("O painel não lê o Orca desde {quando}", { quando: dataCurta(orcaForaDesde) }), segunda: t("As tarefas podem estar atrasadas."), href: "/ingestao" });
   const arquivos = chaveArquivos(p.leitura);
   if (arquivos && arquivosComErro > 0)
-    avisos.push({ chave: arquivos, texto: arquivosComErro === 1 ? t("1 arquivo não foi lido") : t("{n} arquivos não foram lidos", { n: int(arquivosComErro) }), segunda: t("O que eles registram ficou fora dos números."), href: "/ingestao" });
+    avisos.push({ chave: arquivos, texto: arquivosComErro === 1 ? t("1 arquivo não foi lido") : t("{n} arquivos não foram lidos", { n: int(arquivosComErro) }), segunda: arquivosComErro === 1 ? t("Ficou fora dos números.") : t("Ficaram fora dos números."), href: "/ingestao" });
   const preco = chavePreco(p.custo.modelosSemPreco, p.custo.semPreco);
   if (preco)
     avisos.push({
       chave: preco,
-      texto: t(p.custo.semPreco === 1 ? "{n} chamada com custo não calculado: {falta}" : "{n} chamadas com custo não calculado: {falta}", { n: int(p.custo.semPreco), falta: faltaPreco(p.custo.modelosSemPreco) }),
-      segunda: t("O custo dessas chamadas ficou fora do total."),
+      texto: t(p.custo.semPreco === 1 ? "{n} chamada com custo não calculado" : "{n} chamadas com custo não calculado", { n: int(p.custo.semPreco) }),
+      segunda: precoQueFalta(p.custo.modelosSemPreco),
       href: "/finops",
     });
   return avisos;
