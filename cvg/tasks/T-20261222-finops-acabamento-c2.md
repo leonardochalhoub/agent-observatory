@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T09:22:26Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Iara
 signed_off_at: 2026-12-24T09:12:43Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:a7dd210acbdad0168b96653bd614f0de0cb2e7867d9f9c1db0856966c143009b
+accepted_tier: 1
+accepted_attempt_id: 6b3ec47a-6f06-4ce9-af02-2800613b9692
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a7dd210acbdad0168b96653bd614f0de0cb2e7867d9f9c1db0856966c143009b
+acceptance_record_digest: sha256:af129707db70c7767b33d56cc348c844e4baf30a14b7e080c489c9e8b288a0e5
 ---
 Papel: worker Ravi | especialista-telas.
 
