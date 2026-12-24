@@ -9,7 +9,7 @@ vi.mock("../../src/server/runtime", async (importOriginal) => {
   const { openDb: abre } = await import("../../src/server/db");
   return { ...real, now: () => new Date("2026-12-22T22:00:00.000Z"), reply: (make: any) => Response.json(make(abre(process.env.OBS_DB!))) };
 });
-vi.mock("../../src/server/etapas", () => ({ etapasPorTarefa: () => new Map() }));
+vi.mock("../../src/server/etapas", async (importOriginal) => ({ ...(await importOriginal<object>()), etapasPorTarefa: () => new Map() }));
 // tarefa 1 é de aurora, 2 de horta, 3 sem factory (a factory da tarefa é a da regra de cada tarefa, aqui fixa)
 vi.mock("../../src/server/factories", async (importOriginal) => {
   const real: any = await importOriginal();

@@ -63,6 +63,9 @@ function site(conta?: () => Promise<Corpo>) {
   return { chamadas, corpos, porta, naHora, pede };
 }
 
+// `porFactory` é o número por factory (factory-nas-contas), que o gabarito gravado não tem: o resto do corpo não muda
+const semPorFactory = ({ porFactory: _, ...resto }: Record<string, unknown>) => resto;
+
 describe("TNH-1 as mesmas linhas, somas e opções de antes", () => {
   test("TNH-1a `listTraces` continua respondendo o gravado, nas doze combinações e nos três recortes", () => {
     for (const c of COMBINACOES) expect(json(modulo.listTraces(db, c.filtro as any, AGORA)), c.nome).toEqual(gravado[c.nome]);
@@ -93,7 +96,7 @@ describe("TNH-1 as mesmas linhas, somas e opções de antes", () => {
 
   test("TNH-1d a rota responde o gravado nos quinze pedidos, com uma conta só", async () => {
     const s = site();
-    for (const c of [...COMBINACOES, ...RECORTES]) expect((await s.pede(c.url)).corpo, c.nome).toEqual(gravado[c.nome]);
+    for (const c of [...COMBINACOES, ...RECORTES]) expect(semPorFactory((await s.pede(c.url)).corpo), c.nome).toEqual(gravado[c.nome]);
     expect(s.chamadas).toEqual([INTERNO]);
   });
 });
@@ -191,7 +194,7 @@ describe("TNH-4 a conta da tabela falha", () => {
     for (const nome of ["03 página seguinte", "14 recorte por tarefa"]) {
       const { url } = [...COMBINACOES, ...RECORTES].find((c) => c.nome === nome)!;
       const r = await s.pede(url);
-      expect([r.status, r.corpo], nome).toEqual([200, gravado[nome]]);
+      expect([r.status, semPorFactory(r.corpo)], nome).toEqual([200, gravado[nome]]);
     }
     expect(s.chamadas[0]).toBe(INTERNO);
   });
