@@ -102,7 +102,7 @@ test("TN-3: a escolha vale ao recarregar e na página seguinte, e o servidor já
     await mostra(page, outro, `${sistema}: depois do clique`);
     await page.reload();
     await mostra(page, outro, `${sistema}: depois de recarregar`);
-    await page.getByRole("link", { name: "Factories", exact: true }).click();
+    await page.locator("header.top").getByRole("link", { name: "Factories", exact: true }).click();
     await expect(page).toHaveURL(app.url("/factories"));
     await mostra(page, outro, `${sistema}: na página seguinte`);
     // sem JavaScript só existe o que o servidor desenhou: se o tema está certo aqui, a página não pisca ao abrir
