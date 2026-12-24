@@ -11,8 +11,10 @@ const EXECUCAO = { tipo: "execucao", nome: "de 21/12 às 21:10", href: "/?run=2"
 const PASSOS: Record<string, unknown[]> = { "factory=horta": [FACTORY], "tarefa=10": [FACTORY, TAREFA], "run=2": [FACTORY, TAREFA, EXECUCAO] };
 const QUANTAS: Record<string, { execucoes: number; traces: number }> = { "factory=horta": { execucoes: 5, traces: 33 }, "tarefa=10": { execucoes: 2, traces: 12 }, "run=2": { execucoes: 1, traces: 4 } };
 const TOTAL = { tokens: { input: 1, output: 0, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, total: 1 }, nanoUsd: 1, missing: 0, calls: 1, startedAt: null, endedAt: null, durationMs: 1, agents: 1 };
+// o filtro de factory é no navegador (Tarefas): cada linha leva o campo `factory`; 10 e 11 são da Horta, 12 é da Padaria
 const tarefas = [10, 11, 12].map((numero) => ({
-  numero, titulo: numero === 10 ? TITULO : `Horta ${numero}`, resumo: null, estado: "done", bot: "bot-a", criadaEm: "2026-12-01T10:00:00Z", atualizadaEm: "2026-12-01T10:00:00Z", despachos: [], execucoes: [], total: TOTAL,
+  numero, titulo: numero === 10 ? TITULO : `Tarefa ${numero}`, resumo: null, estado: "done", bot: "bot-a", criadaEm: "2026-12-01T10:00:00Z", atualizadaEm: "2026-12-01T10:00:00Z", despachos: [], execucoes: [], total: TOTAL,
+  factory: numero === 12 ? "padaria" : "horta",
 }));
 const traces = Array.from({ length: 40 }, (_, i) => ({
   id: 9100 + i, name: `Regador ${i}`, papel: "worker", especialista: null, project: "horta", model: "claude-haiku-5-5", effort: "high", temperature: "1,0 · padrão fixo da API",
@@ -32,7 +34,7 @@ async function cena(page: Page, muda: Partial<Cena> = {}): Promise<Cena> {
   await page.route("**/api/tarefas*", (r) => {
     const p = new URL(r.request().url());
     c.pedidos.tarefas.push(p.search);
-    return r.fulfill({ json: { tarefas: c.vazio ? [] : p.searchParams.has("factory") ? tarefas.slice(0, 2) : tarefas } });
+    return r.fulfill({ json: { tarefas: c.vazio ? [] : tarefas } });
   });
   await page.route("**/api/runs*", async (r) => {
     const url = r.request().url();
@@ -62,7 +64,8 @@ test("LR-1: cada lista pede só o que é do endereço, e o contador diz de quê"
   const app = await start();
   const c = await cena(page);
   for (const [rota, lista, contador, texto] of [
-    ["/tarefas?factory=horta", "tarefas", "tarefa-count", "2 tarefas desta factory"],
+    // NL: a aba Tarefas filtra no navegador; o pedido sai sem factory= e o contador perde "desta factory"
+    ["/tarefas?factory=horta", "tarefas", "tarefa-count", "2 tarefas"],
     ["/execucoes?factory=horta", "runs", "run-count", "5 execuções desta factory"],
     ["/execucoes?tarefa=10", "runs", "run-count", "2 execuções desta tarefa"],
     ["/traces?factory=horta", "traces", "traces-contador", "30 de 33 traces"],
@@ -75,7 +78,8 @@ test("LR-1: cada lista pede só o que é do endereço, e o contador diz de quê"
     const pedidos = c.pedidos[lista].map((s) => new URLSearchParams(s));
     const [chave, valor] = rota.split("?")[1]!.split("=") as [string, string];
     expect(pedidos.length, rota).toBeGreaterThan(0);
-    for (const p of pedidos) expect(p.get(chave), rota).toBe(valor);
+    // Tarefas não pede factory= (filtra no navegador): o pedido vem sem ela
+    for (const p of pedidos) expect(p.get(chave), rota).toBe(lista === "tarefas" ? null : valor);
   }
   // sem recorte, tudo como antes: nem pílula nem parâmetro
   for (const [rota, texto] of [["/tarefas", "3 tarefas"], ["/execucoes", "8 execuções"], ["/traces", "30 de 40 traces"]] as const) {
@@ -190,7 +194,8 @@ test("LR-6: com o servidor de verdade, a lista aberta pela aba tem o número que
 test("LR-7: recorte sem nada diz isso, e busca sem resultado culpa o filtro", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page, { vazio: true });
-  for (const [rota, texto] of [["/tarefas?factory=horta", "Nenhuma tarefa desta factory ainda."], ["/execucoes?factory=horta", "Nenhuma execução desta factory ainda."], ["/execucoes?tarefa=10", "Nenhuma execução para esta tarefa."], ["/traces?run=2", "Nenhum trace neste recorte ainda."]] as const) {
+  // a rota /tarefas?factory=horta volta na execucoes-e-traces (painel sem tarefa nenhuma)
+  for (const [rota, texto] of [["/execucoes?factory=horta", "Nenhuma execução desta factory ainda."], ["/execucoes?tarefa=10", "Nenhuma execução para esta tarefa."], ["/traces?run=2", "Nenhum trace neste recorte ainda."]] as const) {
     await page.goto(app.url(rota));
     await expect(page.getByText(texto), rota).toBeVisible();
     await expect(page.getByRole("button", { name: "Limpar filtros" }), rota).toHaveCount(0);
@@ -208,7 +213,8 @@ test("LR-8: na janela do dono, na menor e no celular a pílula cabe, o × tem al
   for (const [largura, altura, tema, alvo] of [[1248, 790, "dark", 32], [984, 662, "light", 32], [390, 800, "dark", 44]] as const) {
     const page = await (await browser.newContext({ colorScheme: tema, viewport: { width: largura, height: altura } })).newPage();
     await cena(page);
-    for (const rota of ["/tarefas?factory=horta", "/execucoes?tarefa=10", "/traces?tarefa=10"]) {
+    // Tarefas não tem pílula (a factory é da faixa, NL-10 do numero-na-lista): a lista de pílulas é execução e traces
+    for (const rota of ["/execucoes?tarefa=10", "/traces?tarefa=10"]) {
       const onde = `${rota} ${largura}`;
       await page.goto(app.url(rota));
       await expect(pilula(page), onde).toHaveText(/^Recorte: (Factory Horta|Tarefa «Canteiro)/);
