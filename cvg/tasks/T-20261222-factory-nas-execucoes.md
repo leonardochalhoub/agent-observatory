@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/factory-nas-execucoes.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Renata
+signed_off_at: 2026-12-24T14:44:55Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:862825c6a32e8db6fd2ed16741f88979769ad80a755e571c0f39db66e53448dd
 ---
 Papel: worker Davi | especialista-dados-ts.
 
