@@ -335,7 +335,7 @@ Cuando falta algo, el panel lo dice en vez de mostrar cero. El Panel muestra est
 ## Cómo funciona por dentro
 
 ```mermaid
-flowchart LR
+flowchart TB
   F["Fuentes<br>Claude Code, Codex,<br>factory, Orca"] --> L["Lectura<br>y limpieza"]
   L --> B[("Base local<br>data/obs.db")]
   B --> S["Servidor<br>127.0.0.1"]

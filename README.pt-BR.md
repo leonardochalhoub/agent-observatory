@@ -331,7 +331,7 @@ Quando falta algo, o painel diz, em vez de mostrar zero. O Dashboard mostra esse
 ## Como funciona por dentro
 
 ```mermaid
-flowchart LR
+flowchart TB
   F["Fontes<br>Claude Code, Codex,<br>factory, Orca"] --> L["Leitura<br>e limpeza"]
   L --> B[("Banco local<br>data/obs.db")]
   B --> S["Servidor<br>127.0.0.1"]

@@ -333,7 +333,7 @@ When something is missing, the dashboard says so instead of showing zero. The Da
 ## How it works inside
 
 ```mermaid
-flowchart LR
+flowchart TB
   F["Sources<br>Claude Code, Codex,<br>factory, Orca"] --> L["Reading<br>and cleanup"]
   L --> B[("Local database<br>data/obs.db")]
   B --> S["Server<br>127.0.0.1"]
