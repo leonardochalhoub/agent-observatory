@@ -205,18 +205,21 @@ test("A-4: a faixa abre a lista (4ª a 1ª, cinza, Substituída por outra); a li
   await page.keyboard.press("Escape");
   await expect(lista).toBeHidden();
   await expect(faixa).toBeFocused();
+  await expect(faixa).toHaveAttribute("aria-expanded", "false");
   await page.keyboard.press("Enter");
   await expect(linhas.first()).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(linhas.nth(1)).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(faixa).toBeFocused();
+  await expect(faixa).toHaveAttribute("aria-expanded", "false");
   // clique numa linha: fecha a lista e abre o painel da 4ª, que diz qual é ela
   await faixa.click();
   await linhas.first().click();
   await expect(lista).toBeHidden();
   await expect(page.getByTestId("agent-card")).toContainText("4ª tentativa · os números são só dela");
   // o link "Abrir o trace" aparece na linha; a 4ª é a tentativa de id 6003
+  await expect(faixa).toHaveAttribute("aria-expanded", "false");
   await faixa.click();
   await expect(lista.getByRole("link", { name: "Abrir o trace" }).first()).toHaveAttribute("href", "/traces/6003");
 });
