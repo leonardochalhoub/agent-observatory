@@ -47,9 +47,10 @@ tests:
   paths:
     - tests/e2e/tokenomics-acertos.spec.ts
     - tests/unit/tokenomics-acertos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Valentina
+signed_off_at: 2026-12-24T19:15:14Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c265a5beb51c11b4cd3df739c0642ec02c9d15dc6e9a5589719a4cb87352a763
 ---
 Papel: worker Luna | especialista-telas; leia a definição dela e atue como tal.
 Modelo de partida: Sonnet 5.6 `medium` (número que muda em quatro lugares e medida de tela).
