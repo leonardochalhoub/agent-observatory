@@ -1,3 +1,6 @@
 /* F62: o nó "Na fila" do grafo: texto apagado e o estado em destaque. */
 .agora-fila { color: var(--color-muted); }
 .agora-fila-estado { color: var(--color-ink); }
+/* o ícone do passo, na frase e no cartão: cor de trabalho; a fila, apagada */
+.passo-icone { flex: none; color: var(--run-t); }
+.passo-icone[data-passo="fila"] { color: var(--color-muted); }
