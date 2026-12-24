@@ -1,0 +1,71 @@
+/* aba Agile, visão Linha do tempo: o que aconteceu com cada épico, dia a dia. Não há prazo aqui */
+.lt-barra { order: 2; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.agile .lt-legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.lt-legenda li { display: inline-flex; align-items: center; gap: 8px; }
+.lt-barra > p { margin-left: auto; color: var(--fraco); }
+.lt { --nome: 372px; position: relative; overflow: clip; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: light-dark(0 1px 2px rgb(0 0 0 / .06), 0 0 transparent); }
+.lt-cab, .lt-linha { display: grid; grid-template-columns: var(--nome) minmax(0, 1fr); }
+.lt-cab { position: sticky; top: 0; z-index: 3; border-bottom: 1px solid var(--contorno); background: var(--color-subtle); font-size: 12px; line-height: 16px; color: var(--fraco); }
+.lt-cab > span { align-self: center; padding-left: 12px; }
+.lt-dias { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 40px; }
+.lt-dias > span { display: grid; align-content: center; min-width: 0; padding-left: 7px; border-left: 1px solid var(--linha); white-space: nowrap; }
+.lt-dias b { font-weight: 600; color: var(--color-ink); }
+.lt-dias [data-folga] { background: var(--passa); }
+.lt-dias [data-quieto] > * { visibility: hidden; }
+.lt-factory { padding: 8px 12px; border-bottom: 1px solid var(--linha); background: var(--realce); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+.agile h2.lt-factory { margin: 0; }
+.lt-linha { min-height: 36px; border-bottom: 1px solid var(--linha); }
+.lt-linha:last-child { border-bottom: 0; }
+.lt-linha:hover { background: var(--realce); }
+.lt-nome { display: grid; grid-template-columns: 24px 12px minmax(0, 1fr); gap: 8px; align-items: center; min-width: 0; padding: 6px 12px 6px 6px; font-size: 13px; line-height: 18px; }
+.lt-nome .agile-marca { width: 12px; height: 12px; }
+.lt-nome > :is(a, span:last-child) { font-weight: 500; text-decoration: none; color: var(--color-ink); }
+.lt-nome a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lt-linha[data-historia] .lt-nome { grid-template-columns: minmax(0, 1fr); padding-left: 38px; font-size: 12px; line-height: 16px; }
+.lt-linha[data-historia] .lt-nome a { font-weight: 400; color: var(--color-body); }
+.agile .lt-pista { position: relative; width: 100%; background-image: linear-gradient(90deg, var(--linha) 1px, transparent 1px); background-size: var(--dia) 100%; cursor: pointer; }
+.lt-pista:focus-visible { outline-offset: -2px; }
+
+/* os trechos: em andamento é cheio e alto; esperando é cheio e baixo; planejada é listrado; sem trabalho aberto é só um fio */
+.lt-b { position: absolute; top: 50%; height: 14px; min-width: 3px; margin-top: -7px; border-radius: 3px; background: var(--cor); }
+.lt-b[data-situacao="esperando"] { height: 6px; margin-top: -3px; }
+.lt-b[data-situacao="planejada"] { box-shadow: inset 0 0 0 1px var(--cor); background: repeating-linear-gradient(135deg, var(--cor) 0 2px, transparent 2px 6px); }
+.lt-b[data-situacao="nada"] { height: 2px; margin-top: -1px; border-radius: 1px; background: var(--semsin); opacity: .6; }
+.lt-linha[data-historia] .lt-b { height: 8px; margin-top: -4px; }
+.lt-linha[data-historia] .lt-b[data-situacao="esperando"] { height: 4px; margin-top: -2px; }
+.lt-amostra { position: static; flex: none; display: inline-block; width: 22px; margin: 0; }
+.lt-b.lt-amostra { height: 10px; margin: 0; }
+.lt-b.lt-amostra[data-situacao="esperando"] { height: 6px; }
+.lt-b.lt-amostra[data-situacao="nada"] { height: 2px; }
+.lt-fim { position: absolute; top: 50%; margin: -6px 0 0 4px; color: var(--ok-t); }
+.lt-hoje { position: absolute; top: 40px; bottom: 0; z-index: 1; width: 0; border-left: 1.5px dashed var(--color-ink); pointer-events: none; }
+
+/* as passagens de uma linha, por cima da página */
+.lt-passagens { position: fixed; inset: auto; width: min(340px, calc(100vw - 32px)); max-height: min(440px, calc(100dvh - 32px)); margin: 0; padding: 4px 0 8px; overflow-y: auto; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: light-dark(0 12px 32px rgb(0 0 0 / .16), 0 16px 40px rgb(0 0 0 / .55)); color: var(--color-body); }
+.lt-passagens > h3 { position: sticky; top: -4px; margin: 0; padding: 10px 14px; background: var(--color-subtle); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+.lt-passagens li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 44px; padding: 0 14px; }
+.lt-passagens b { display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+.lt-passagens small { font-size: 12px; line-height: 16px; color: var(--fraco); }
+
+/* no celular, uma lista: marca, nome, datas e a barra do andamento */
+.lt-lista { display: none; }
+
+@media (max-width: 1200px) {
+  .lt { --nome: 260px; }
+  .lt-linha, .lt-linha[data-historia] { min-height: 44px; }
+  .lt-nome { padding-block: 0; }
+  .lt-nome a { display: flex; align-items: center; min-height: 44px; }
+  .lt-nome .agile-abre { margin-left: 0; }
+}
+@media (max-width: 700px) {
+  .lt, .lt-barra { display: none; }
+  .lt-lista { display: grid; gap: 8px; }
+  .agile .lt-lista .agile-legenda { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
+  .agile .lt-lista h2:not(:first-of-type) { margin-top: 8px; }
+  .agile .lt-lista h2 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+  .lt-lista > :is(a, div) { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); text-decoration: none; color: var(--fraco); font-size: 13px; line-height: 18px; }
+  .lt-lista > :is(a, div) > * { grid-column: 2; }
+  .lt-lista > :is(a, div) > .agile-marca { grid-column: 1; width: 12px; height: 12px; }
+  .lt-lista b { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+}
+@media (forced-colors: active) { .lt-b { forced-color-adjust: none; } }
