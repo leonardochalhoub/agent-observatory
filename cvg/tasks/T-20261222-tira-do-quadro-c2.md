@@ -1,12 +1,12 @@
 ---
-id: T-20261222-tira-do-quadro
+id: T-20261222-tira-do-quadro-c2
 title: "Tirar o cartão do quadro com confirmação, tag Revisão e voltar"
 titulo: "Tirar do quadro"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -21,8 +21,6 @@ touches_paths:
 creates_paths:
   - src/components/revisao.ts
   - src/components/TirarCartao.tsx
-  - tests/unit/tira-do-quadro.spec.ts
-  - tests/e2e/tira-do-quadro.spec.ts
 source_note: "F18a tira-do-quadro"
 created: 2026-12-24T13:50:54Z
 tags: []
@@ -42,13 +40,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/tira-do-quadro.spec.ts
-    - tests/e2e/tira-do-quadro.spec.ts
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-24T13:52:46Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:26eaf41b4b4ff1e8d51f012fc7a0070538fdc1024aec3610afe8bb6ea43e6d3d
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -101,6 +96,12 @@ Testes já no repositório (commit 6a55bb6b, branch `spec/tira-do-quadro`, pasta
 - Base de código: `task/cartao-arrasta-c2` (B verde). As rotas da A ficaram no branch `task/ordem-e-revisao-c2` e não foram copiadas para esta pasta: a folha 1 entra antes do eval de TQ-7.
 - Antigos que mudam (o eval roda todos): `tests/e2e/quadro-tela.spec.ts -g "QT-1|QT-4"` (link e pé da coluna), `tests/e2e/quadro-cabe.spec.ts -g "CB-1"` (cartões à vista com o botão novo), `tests/e2e/lista-de-tarefas.spec.ts` (o cartão da lista ganha a pílula), `tests/e2e/tarefa-pagina.spec.ts` (a linha da tag no topo da página). Não editados nesta folha: a asserção nova da tag está em TQ-7.
 - Conferência (`python ~/fabrica/bin/conferencia.py`, com os rótulos "Tirar do quadro", "Voltar para o quadro", "Revisão" e "Nenhum erro agora."): `tests/e2e/grafo-face.spec.ts`, `quadro-tela.spec.ts`, `tira-do-quadro.spec.ts` e `ultimas-operacoes.spec.ts`. Os dois primeiros casam pelo rótulo "Revisão" e não pelo texto da tarefa; o eval deve confirmar que eles seguem verdes.
+
+## Ciclo anterior
+
+- causa: TQ-6: a 984 x 662 a coluna Concluída mostra 1 cartão com o botão e 2 sem ele, porque o float do lugar do botão dá mais uma linha ao título
+- correcao: o código do ciclo 1 já passa em tudo menos TQ-6; só o lugar do botão muda: ele segue no canto de cima, mas não pode aumentar a altura de nenhum cartão que hoje cabe (por exemplo, tirar o float e dar o espaço pela linha do ícone, ou devolver os 19 px no padding do cartão); meça a altura dos cartões com e sem o botão antes de concluir
+- skill: factory-licoes
 
 ## Goal
 O dono tira um cartão do quadro com um clique e uma confirmação; a tarefa continua em Tarefas com a tag Revisão e pode voltar ao mesmo lugar; o Dashboard continua inteiro a 1272 × 649 e a 984 × 662, sem cartão crescendo mais de uma linha por causa do botão.
