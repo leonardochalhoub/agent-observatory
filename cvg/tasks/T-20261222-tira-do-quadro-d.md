@@ -1,5 +1,5 @@
 ---
-id: T-20261222-tira-do-quadro-c2
+id: T-20261222-tira-do-quadro-d
 title: "Tirar o cartão do quadro com confirmação, tag Revisão e voltar"
 titulo: "Tirar do quadro"
 status: ready
@@ -41,10 +41,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-24T14:18:00Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:6f0ce90d2341d1f22e3634625d138481944892e0be304274745ec03359a650c2
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -100,8 +99,8 @@ Testes já no repositório (commit 6a55bb6b, branch `spec/tira-do-quadro`, pasta
 
 ## Ciclo anterior
 
-- causa: TQ-6: a 984 x 662 a coluna Concluída mostra 1 cartão com o botão e 2 sem ele, porque o float do lugar do botão dá mais uma linha ao título
-- correcao: o código do ciclo 1 já passa em tudo menos TQ-6; só o lugar do botão muda: ele segue no canto de cima, mas não pode aumentar a altura de nenhum cartão que hoje cabe (por exemplo, tirar o float e dar o espaço pela linha do ícone, ou devolver os 19 px no padding do cartão); meça a altura dos cartões com e sem o botão antes de concluir
+- causa: eval_2 num segundo bloco de código, que o laço não lê
+- correcao: os dois evals no mesmo bloco; o código do ciclo 2 volta, já verde nos testes
 - skill: factory-licoes
 
 ## Goal
