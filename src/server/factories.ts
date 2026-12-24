@@ -1,12 +1,13 @@
 // Factories: cada uma se declara no factories.yaml, e as execuções e tarefas se juntam a ela por prova do banco.
 // Só lê o arquivo e o banco. Os números são os do FinOps: mesmas chamadas, mesmo período.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { papelDaPosicao, type Papel } from "../lib/papel";
 import { PERIODOS, periodRange, type Periodo } from "../lib/period";
 import { cruza, intervalos } from "../lib/tarefas-lista";
+import { lerRegistro } from "./agile/registro";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { contaListas, metricasPorGrupo, repositorios } from "./metrics";
@@ -307,8 +308,30 @@ const daTarefa = (t: Tarefa, ativos: Set<number>): TarefaDaFactory => ({
   agora: t.execucoes.some((id) => ativos.has(id)),
 });
 
-/** A factory de uma tarefa: a do último supervisor que trabalhou nela (o primeiro de cada despacho com sessão); sem nenhum, "sem factory". */
+/** Declaração lida por último, com a versão (tamanho e hora) do arquivo que foi lido: relê só quando ela muda. */
+let declaracaoLida: { caminho: string; versao: string; ids: Set<string> } | null = null;
+
+/** Os ids das factories declaradas no `factories.yaml`, lidos uma vez por mudança de arquivo (a função é chamada uma vez por tarefa). */
+function idsDeclarados(): Set<string> {
+  const caminho = caminhoDaDeclaracao();
+  // a versão vem antes da leitura, para que uma escrita no meio force a próxima chamada a reler
+  const s = statSync(caminho, { throwIfNoEntry: false });
+  const versao = s ? `${s.size}:${s.mtimeMs}` : "ausente";
+  if (declaracaoLida?.caminho === caminho && declaracaoLida.versao === versao) return declaracaoLida.ids;
+  const ids = new Set(lerDeclaracao(caminho).declaradas.map((d) => d.id));
+  declaracaoLida = { caminho, versao, ids };
+  return ids;
+}
+
+/**
+ * A factory de uma tarefa. Primeiro, a do épico dela (a história do registro aponta para um épico que existe, e a factory dele é
+ * declarada ou `sem-factory`). Senão, a do último supervisor que trabalhou nela (o primeiro de cada despacho com sessão); sem nenhum, "sem factory".
+ */
 export function factoryDaTarefa(t: Tarefa, dona: Map<number, string>): string {
+  const registro = lerRegistro();
+  const chave = registro.historias.get(t.numero)?.epico;
+  const doEpico = chave ? registro.epicos.get(chave)?.factory : undefined;
+  if (doEpico !== undefined && (doEpico === SEM_FACTORY || idsDeclarados().has(doEpico))) return doEpico;
   const supervisor = t.despachos.flatMap((d) => d.execucoes.slice(0, 1)).at(-1);
   return supervisor === undefined ? SEM_FACTORY : (dona.get(supervisor) ?? SEM_FACTORY);
 }

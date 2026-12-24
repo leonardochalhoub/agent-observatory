@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:00:00Z
-graph_revision_digest: sha256:01580cee709a3ac8dd298e67ce4dcd83e28b667cd996ccf6ed3a0f438e29b4fd
+graph_revision_digest: sha256:fa6c8394d672cc0c4a10571a474b817375f673e188ad761edef35ceba24413ea
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1217,6 +1217,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-agile-registro-d
+  path: cvg/tasks/T-20261222-agile-registro-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-aprendeu-acabamento-c2
   path: cvg/tasks/T-20261222-aprendeu-acabamento-c2.md
   status: ready
@@ -2236,6 +2242,7 @@ ready_queue:
   - T-20261221-traces-temperatura
   - T-20261222-aba-factories-c2
   - T-20261222-agile-conversa
+  - T-20261222-agile-registro-d
   - T-20261222-aprendeu-acabamento-c2
   - T-20261222-aprendeu-causas
   - T-20261222-aprendeu-dados
@@ -2350,8 +2357,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 338
-  ready: 309
+  total: 339
+  ready: 310
   in_progress: 0
   blocked: 0
   done: 0
