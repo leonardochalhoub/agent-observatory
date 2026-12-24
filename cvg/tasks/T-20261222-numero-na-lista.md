@@ -22,8 +22,6 @@ touches_paths:
   - src/app/factories/page.tsx
   - src/i18n/listas.json
   - src/i18n/casca.json
-  - tests/e2e/listas-no-recorte.spec.ts
-  - tests/e2e/caminho-no-topo.spec.ts
 creates_paths:
   - tests/e2e/numero-na-lista.spec.ts
   - tests/unit/numero-na-lista.spec.ts
@@ -227,7 +225,7 @@ eval_2() {
   cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
     npm run build 2>&1 | tail -40 && \
     git checkout -q -- next-env.d.ts && \
-    flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/numero-na-lista.spec.ts tests/e2e/listas-no-recorte.spec.ts tests/e2e/caminho-no-topo.spec.ts -g 'NL-|LR-1:|LR-8:|CM-5:' 2>&1 | tail -40
+    flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/numero-na-lista.spec.ts tests/e2e/listas-no-recorte.spec.ts tests/e2e/caminho-no-topo.spec.ts -g "NL-|LR-1:|LR-8:|CM-5:" 2>&1 | tail -40
 }
 ```
 
