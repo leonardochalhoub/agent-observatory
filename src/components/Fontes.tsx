@@ -6,9 +6,10 @@ import { localAtual, t as geral, type Chave as ChaveGeral } from "@/lib/idioma";
 import TEXTOS_DAQUI from "@/i18n/fontes.json";
 import { Estado } from "./Estado";
 import { useIdioma } from "./Idioma";
-import { useBusca, useLiveCalmo } from "./data";
+import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { dataCurta, dateTime, int } from "./format";
 import "./fontes.css";
+import { AoVivo } from "./AoVivo";
 
 // A tabela desta aba é lida aqui porque `src/lib/idioma.ts` ficou fora do contrato; somá-la lá tira este `t` local.
 type Chave = ChaveGeral | keyof typeof TEXTOS_DAQUI;
@@ -183,31 +184,25 @@ function LinhaDoAviso({ a }: { a: Aviso }) {
   );
 }
 
-/** Bate a cada `ms`: a leitura parada não manda aviso, então a página pergunta sozinha. */
-function useBatida(ms: number): number {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setN((x) => x + 1), ms);
-    return () => clearInterval(id);
-  }, [ms]);
-  return n;
-}
-
 export function Fontes() {
   useIdioma();
-  const { data, falhou, tentar } = useBusca<{ leitura: Leitura }>("/api/ingest", useLiveCalmo(5_000) + useBatida(15_000));
+  // a batida: a leitura parada não manda aviso, então a página pergunta sozinha
+  const { data, falhou, tentar, certo } = useBusca<{ leitura: Leitura }>("/api/ingest", useLiveCalmo(5_000) + useBatida(15_000));
   const l = data?.leitura;
   return (
     <main className="page fontes">
-      <h1>{t("Ingestão")}</h1>
-      {/* com a busca falhando, a situação antiga sai: nunca "Tudo em dia" sem resposta */}
-      {falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : !l && <Estado tipo="carregando" />}
-      {l && <Corpo l={l} falhou={falhou} />}
+      <div className="ao-cab">
+        <h1>{t("Ingestão")}</h1>
+        <AoVivo dados={certo} />
+      </div>
+      {/* com dado na tela, a falha não mexe em nada: a pílula diz desde quando ele é */}
+      {!l && (falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : <Estado tipo="carregando" />)}
+      {l && <Corpo l={l} />}
     </main>
   );
 }
 
-function Corpo({ l, falhou }: { l: Leitura; falhou: boolean }) {
+function Corpo({ l }: { l: Leitura }) {
   const agora = Date.parse(l.agora);
   const { marca, texto } = fala(l.situacao, agora);
   const { total, confianca } = l;
@@ -215,15 +210,13 @@ function Corpo({ l, falhou }: { l: Leitura; falhou: boolean }) {
   const semPreco = confianca.semPreco.reduce((n, m) => n + m.chamadas, 0);
   return (
     <>
-      {!falhou && (
-        <section className="fontes-situacao" data-marca={marca} data-testid="fontes-situacao" aria-label={t("Situação da leitura")}>
-          <p className="fontes-frase"><Icone marca={marca} /><span>{texto}</span></p>
-          {/* só a troca de situação é anunciada: em dia, a frase sai sem o "há N segundos" */}
-          <p className="sr-only" role="status">{l.situacao.tipo === "em-dia" ? t("Tudo em dia.") : texto}</p>
-          {l.situacao.tipo === "parada" && <p>{antes}<code>{t("npm run start")}</code>{depois} <Copiar texto={t("npm run start")} /></p>}
-          <p>{t("O painel não recebe dados de ninguém: ele lê os registros que os agentes deixam neste computador.")}</p>
-        </section>
-      )}
+      <section className="fontes-situacao" data-marca={marca} data-testid="fontes-situacao" aria-label={t("Situação da leitura")}>
+        <p className="fontes-frase"><Icone marca={marca} /><span>{texto}</span></p>
+        {/* só a troca de situação é anunciada: em dia, a frase sai sem o "há N segundos" */}
+        <p className="sr-only" role="status">{l.situacao.tipo === "em-dia" ? t("Tudo em dia.") : texto}</p>
+        {l.situacao.tipo === "parada" && <p>{antes}<code>{t("npm run start")}</code>{depois} <Copiar texto={t("npm run start")} /></p>}
+        <p>{t("O painel não recebe dados de ninguém: ele lê os registros que os agentes deixam neste computador.")}</p>
+      </section>
 
       <section className="card fontes-caminho" data-testid="fontes-caminho" aria-label={t("O caminho dos dados")}>
         <div className="fontes-colunas">

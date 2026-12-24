@@ -3,7 +3,8 @@
 import "./agile.css";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { useBusca, useLiveCalmo } from "./data";
+import { AoVivo } from "./AoVivo";
+import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, int } from "./format";
 import { useIdioma } from "./Idioma";
 import { haQuanto } from "@/lib/factories";
@@ -368,16 +369,6 @@ function Resumo({ historias, medida }: { historias: Historia[]; medida: Medida }
 
 // ---------- a tela ----------
 
-/** Sobe a cada `ms`: o registro dos épicos muda sem aviso do servidor, e o "há N min" anda. */
-function useBatida(ms: number): number {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setN((v) => v + 1), ms);
-    return () => clearInterval(id);
-  }, [ms]);
-  return n;
-}
-
 /** Setas: cima e baixo andam, a direita abre, a esquerda fecha ou volta ao pai. */
 function teclas(ev: KeyboardEvent<HTMLDivElement>) {
   const el = ev.target as HTMLElement;
@@ -402,7 +393,8 @@ export function Agile() {
   useIdioma();
   const params = useSearchParams();
   const aoVivo = useLiveCalmo(30_000);
-  const { data, falhou, tentar } = useBusca<Resposta>("/api/agile", aoVivo + useBatida(30_000));
+  // a batida: o registro dos épicos muda sem aviso do servidor, e o "há N min" anda
+  const { data, falhou, tentar, certo } = useBusca<Resposta>("/api/agile", aoVivo + useBatida(30_000));
   const escolhida = params.get("factory");
   const [aberto, setAberto] = useState<Aberto>(() => {
     const lido = params.get("aberto");
@@ -459,6 +451,7 @@ export function Agile() {
     <div className="agile" onKeyDown={teclas}>
       <div className="agile-cab">
         <h1>{t("Agile")}</h1>
+        <AoVivo dados={certo} />
         <span className="agile-busca">
           <Icone d={ICONES.busca} />
           <input
