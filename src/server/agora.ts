@@ -48,6 +48,9 @@ const ausente = (v: unknown): boolean => v === undefined || v === null;
 const cortado = (s: string): string => Array.from(s).slice(0, LIMITE).join("");
 const codigo = (erro: unknown): string | undefined => (erro instanceof Error && "code" in erro && typeof erro.code === "string" ? erro.code : undefined);
 
+/** Só o nome: o registro pode trazer a instrução junto ("especialista-telas; leia…"). */
+const cortaEspecialista = (s: string): string | null => s.trim().split(/[;,\s]/)[0] || null;
+
 /** O passo do arquivo com os campos do anexo B validados (anexo E); `null` quando um falta, tem outro tipo ou tem folha sem `T-AAAAMMDD-`. */
 function passoDe(bruto: unknown): PassoLido | null {
   if (typeof bruto !== "object" || bruto === null || Array.isArray(bruto)) return null;
@@ -68,7 +71,7 @@ function passoDe(bruto: unknown): PassoLido | null {
     pasta,
     supervisor,
     worker: ehTexto(worker) ? worker : null,
-    especialista: ehTexto(especialista) ? especialista : null,
+    especialista: ehTexto(especialista) ? cortaEspecialista(especialista) : null,
     naFrente: ehInteiro(na_frente) ? na_frente : null,
   };
 }
