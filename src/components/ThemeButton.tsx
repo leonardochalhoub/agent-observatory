@@ -1,13 +1,14 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCaminho } from "./Caminho";
+import { PALAVRA, useCaminho } from "./Caminho";
+import { comFactory, useFactory } from "./FactoryNoTopo";
 import { useIdioma } from "./Idioma";
 import { BotaoMais, CartaoMais, PAGINAS } from "./MaisPaginas";
 // importar format também soma os textos de tokenomics.json a `t` (o nome da oitava aba está lá)
 import { int } from "./format";
 import { COOKIE_TEMA, type Tema } from "@/lib/tema";
-import { t, type Chave } from "@/lib/idioma";
+import { datas, t, traduz, type Chave } from "@/lib/idioma";
 import "./tema.css";
 
 /** O nome de cada aba é a chave da tabela; `t` o escreve no idioma de agora, ao desenhar. */
@@ -29,9 +30,21 @@ export function Abas() {
   useIdioma();
   const atual = usePathname();
   const comRun = useSearchParams().has("run");
-  const { caminho, alvo } = useCaminho();
-  // a factory escolhida em outra aba vale no Agile
-  const agile = alvo?.startsWith("factory=") ? `/agile?${alvo}` : "/agile";
+  const { caminho } = useCaminho();
+  // a factory escolhida vai junto em todas as abas
+  const factory = useFactory();
+  // o cartão dos três pontos (Desempenho e Ingestão) é desenhado em MaisPaginas.tsx: a factory entra no link dele aqui
+  useEffect(() => {
+    document.querySelectorAll<HTMLAnchorElement>("#mais-paginas a").forEach((a) => a.setAttribute("href", comFactory(a.pathname, factory)));
+  }, [factory]);
+  /** "Tarefa X" e "Execução de …" vêm do servidor em português: o tipo e a data vão para o idioma de agora. */
+  const porNaTela = (por: string) => {
+    for (const p of caminho?.passos ?? []) {
+      const palavra = PALAVRA[p.tipo];
+      if (palavra !== null && por === `${palavra} ${p.nome}`) return `${t(palavra)} ${p.tipo === "execucao" ? traduz(datas(p.nome)) : p.nome}`;
+    }
+    return por;
+  };
   const daPagina = abaDe(atual, comRun);
   return (
     <>
@@ -42,12 +55,12 @@ export function Abas() {
         const agora = nome === daPagina;
         if (aba === undefined)
           return (
-            <a key={href} href={href === "/agile" ? agile : href} aria-current={agora ? "page" : undefined}>
+            <a key={href} href={comFactory(href, factory)} aria-current={agora ? "page" : undefined}>
               {t(nome)}
             </a>
           );
         return (
-          <a key={href} href={aba.href} aria-current={agora ? "page" : undefined} aria-label={t("{aba} {n}, só de {por}", { aba: t(nome), n: int(aba.n), por: aba.por })} className={agora ? undefined : "aba-recortada"}>
+          <a key={href} href={comFactory(aba.href, factory)} aria-current={agora ? "page" : undefined} aria-label={t("{aba} {n}, só de {por}", { aba: t(nome), n: int(aba.n), por: porNaTela(aba.por) })} className={agora ? undefined : "aba-recortada"}>
             {t(nome)} <span className="aba-n">{int(aba.n)}</span>
           </a>
         );
