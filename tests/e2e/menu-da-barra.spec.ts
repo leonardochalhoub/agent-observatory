@@ -254,7 +254,7 @@ test("BORDA tempo: trocar o idioma com o cartão aberto troca os textos na hora"
   const page = await abre(browser, app, "pt");
   await botao(page).click();
   await calma(cartao(page)).toBeVisible();
-  await page.getByRole("radio", { name: "Español (España)", exact: true }).focus();
+  await page.getByRole("radio", { name: "Português (Brasil)", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
   await calma(linhas(page).nth(0)).toContainText(TEXTOS.es.desempenho);
   await calma(linhas(page).nth(1)).toContainText(TEXTOS.es.frases[1]);

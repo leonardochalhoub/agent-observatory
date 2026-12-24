@@ -73,6 +73,7 @@ const mede = (page: Page) => page.evaluate(() => {
     alvos: Math.min(...[...linguas, tema].map(alvo)),
     alvosDoCelular: innerWidth <= 720 ? Math.min(...[marca, ...abas, mais].map(alvo)) : null,
     barra: caixa(h).bottom,
+    alturaJanela: innerHeight,
     cartao: card.matches(":popover-open") ? {
       esq: c.left, dir: c.right, topo: c.top, base: c.bottom, larg: c.width,
       fundo: getComputedStyle(card, "::backdrop").backgroundColor,
@@ -105,7 +106,7 @@ async function confere(page: Page, w: number, i: Idioma, erros: string[]) {
   aviso("cartão aberto", c !== null, aberto);
   if (c) {
     aviso("cartão 4 px abaixo da barra", Math.abs(c.topo - (aberto.barra + 4)) <= 0.5, aberto);
-    aviso("cartão dentro da janela na vertical", c.base <= innerHeight, aberto);
+    aviso("cartão dentro da janela na vertical", c.base <= aberto.alturaJanela, aberto);
     if (celular) aviso("cartão de 8 a w-8 px (o celular ocupa a largura)", Math.abs(c.esq - 8) <= 0.5 && Math.abs(c.dir - (w - 8)) <= 0.5, aberto);
     else aviso("cartão de 320 px, dentro da janela com 8 px de folga", Math.abs(c.larg - 320) <= 0.5 && c.esq >= 7.5 && c.dir <= w - 7.5, aberto);
     aviso("fundo escurecido só até 720 px", c.fundo === (celular ? "rgba(0, 0, 0, 0.4)" : "rgba(0, 0, 0, 0)"), aberto);

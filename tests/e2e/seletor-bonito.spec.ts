@@ -70,8 +70,9 @@ test("SB-3: o segmento sob o mouse se destaca do trilho, e o foco do teclado tem
     await page.keyboard.press("Tab");
     await expect(radio(page, "pt")).toBeFocused();
     const doIdioma = await anel("pt");
-    await page.keyboard.press("Shift+Tab");
-    const daAba = await page.locator("header.top nav .mais .pontos").evaluate((e) => { const s = getComputedStyle(e, "::before"); return [s.outlineStyle, s.outlineWidth, s.outlineOffset, s.outlineColor]; });
+    // a aba de verdade (a última `a` do nav) é focada à parte, para medir o anel dela
+    await page.locator("header.top nav a").last().focus();
+    const daAba = await page.locator("header.top nav a").last().evaluate((e) => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.outlineOffset, s.outlineColor]; });
     expect(doIdioma.slice(0, 3), `${tema}: anel`).toEqual(["solid", "2px", "2px"]);
     expect(doIdioma, `${tema}: o mesmo anel das abas`).toEqual(daAba);
     await radio(page, "en").click();

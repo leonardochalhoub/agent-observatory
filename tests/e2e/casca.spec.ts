@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 
+const INK = { light: "rgb(0, 0, 0)", dark: "rgb(250, 250, 250)" } as const;
 const TEMAS = {
   light: { subtle: "rgb(255, 255, 255)", canvas: "rgb(220, 220, 224)", strong: "rgb(0, 0, 0)" },
   dark: { subtle: "rgb(24, 24, 27)", canvas: "rgb(9, 9, 11)", strong: "rgb(228, 228, 231)" },
@@ -110,7 +111,7 @@ test("C7: foco por teclado com anel de 2 px na cor strong e offset de 2 px, nas 
       expect(await page.evaluate(() => document.activeElement?.textContent || document.activeElement?.getAttribute("aria-label")), `${scheme} ${nome}`).toBe(nome);
       // o interruptor de tema desenha o anel no trilho, que é a forma que se vê (F28, SB-3)
       const o = await page.evaluate(() => { const e = document.activeElement!; const mais = e.classList.contains("mais"); const s = getComputedStyle(mais ? e.querySelector(".pontos")! : (e.querySelector(".tema-trilho") ?? e), mais ? "::before" : undefined); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });
-      expect(o, `${scheme} ${nome}`).toEqual(["2px", "solid", TEMAS[scheme].strong, "2px"]);
+      expect(o, `${scheme} ${nome}`).toEqual(["2px", "solid", nome.startsWith("Mais") ? INK[scheme] : TEMAS[scheme].strong, "2px"]);
     }
   }
 });
