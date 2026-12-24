@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/relatorios.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Yara
+signed_off_at: 2026-12-24T20:56:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:638fcf8f439bc43d78bd8c55749b2d55985446e0a27e03ca5a76dff95050c425
 ---
 Papel: worker Breno | especialista-dados-ts.
 
