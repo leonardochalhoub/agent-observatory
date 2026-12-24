@@ -1,11 +1,11 @@
 // As peças da aba Agile que a árvore, a Conversa e o quadro usam.
-import { contagem, int } from "./format";
+import { contagem, dataCurta, int } from "./format";
 import { t, type Chave } from "@/lib/idioma";
 import type { IdColuna } from "@/server/quadro";
 
 export { contagem } from "./format";
 
-export interface Pontos { valor: number; origem: "medido" | "estimado"; porque: string | null; etapas: { xs: number; s: number; minutos: number } | null }
+export interface Pontos { valor: number; origem: "medido" | "estimado"; porque: string | null; etapas: { xs: number; s: number; minutos: number } | null; mudado?: { em: string } }
 export interface Historia {
   numero: number; chave: string; titulo: string; epico: string | null; factory: string;
   coluna: IdColuna | null; esperaVoce: boolean; bot: string; pontos: Pontos | null; comentarios: number;
@@ -100,8 +100,9 @@ export function PontosDaHistoria({ h }: { h: Historia }) {
         : ["1 ponto, medido até agora", "{n} pontos, medido até agora"];
   const frase = contagem(p.valor, um, varios);
   const etapas = p.etapas && t("{s} etapas S e {xs} XS, {m} min em média", { s: int(p.etapas.s), xs: int(p.etapas.xs), m: int(p.etapas.minutos) });
+  const mudado = p.mudado && t("mudado por você, {quando}", { quando: dataCurta(p.mudado.em) });
   return (
-    <span className="agile-pontos" data-origem={p.origem} title={[frase, p.porque, etapas].filter(Boolean).join("\n")}>
+    <span className="agile-pontos" data-origem={p.origem} title={[frase, mudado, p.porque, etapas].filter(Boolean).join("\n")}>
       {int(p.valor)}
       <span className="sr-only">{frase.slice(int(p.valor).length)}</span>
     </span>

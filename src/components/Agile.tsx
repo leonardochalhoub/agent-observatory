@@ -1,6 +1,7 @@
 "use client";
 // A aba Agile: Factory > Épico > História. Só lê `/api/agile`; as contas de factory, de épico, do resumo, da busca e de Pontos são feitas aqui, a partir de `historias`.
 import "./agile.css";
+import "./muda.css";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { AoVivo } from "./AoVivo";
@@ -8,6 +9,7 @@ import { ComoTrabalhamos, VisoesDaAgile } from "./ComoTrabalhamos";
 import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, int } from "./format";
 import { useIdioma } from "./Idioma";
+import { NovoEpico } from "./NovoEpico";
 import { haQuanto } from "@/lib/factories";
 import { datas, t, type Chave } from "@/lib/idioma";
 import { formatDateTime } from "@/lib/period";
@@ -312,6 +314,22 @@ export function Agile() {
   const [fechados, setFechados] = useState<Set<string>>(new Set());
   const campo = useRef<HTMLInputElement>(null);
   const q = semAcento(busca.trim());
+  // a factory do diálogo "Novo épico", e o épico recém-criado que ainda espera o foco
+  const [criandoEm, setCriandoEm] = useState<{ id: string; nome: string } | null>(null);
+  const [criado, setCriado] = useState<{ factory: string; chave: string; nome: string } | null>(null);
+
+  useEffect(() => {
+    if (!criado) return;
+    const chave = criado.chave || data?.epicos.find((e) => e.factory === criado.factory && e.nome === criado.nome)?.chave;
+    // sem a chave, a linha "Ainda sem épico" (que não tem chave) casaria
+    if (!chave) return;
+    const linha = [...document.querySelectorAll(".agile-epico-linha")].find((el) => el.querySelector("p .agile-chave")?.textContent === chave);
+    if (!(linha instanceof HTMLElement)) return;
+    linha.tabIndex = -1;
+    linha.style.outlineOffset = "-2px";
+    linha.focus();
+    setCriado(null);
+  }, [criado, data]);
 
   useEffect(() => {
     const novo = new URLSearchParams(window.location.search);
@@ -454,6 +472,14 @@ export function Agile() {
                     f.grupos.map((g) => (
                       <BlocoDoEpico key={g.id} grupo={g} inteiro={inteira.grupos.find((x) => x.id === g.id)!.historias} aberto={estaAberto(g.id)} alterna={() => alterna(g.id)} medida={medida} q={q} />
                     ))}
+                  {abertaAgora && !q && (
+                    <button type="button" className="agile-novo" onClick={() => setCriandoEm({ id: f.id, nome: f.nome })}>
+                      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M8 3.5v9M3.5 8h9" />
+                      </svg>
+                      <span>{t("Novo épico")}</span>
+                    </button>
+                  )}
                 </section>
               );
             })}
@@ -470,6 +496,18 @@ export function Agile() {
             </ul>
           )}
         </>
+      )}
+      {criandoEm && (
+        <NovoEpico
+          aberto
+          factory={criandoEm}
+          aoFechar={(novo) => {
+            setCriandoEm(null);
+            if (!novo) return;
+            setCriado({ factory: criandoEm.id, ...novo });
+            tentar();
+          }}
+        />
       )}
     </div>
   );
