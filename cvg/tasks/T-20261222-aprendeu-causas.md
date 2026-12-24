@@ -20,6 +20,8 @@ touches_paths:
   - tests/e2e/desempenho-causas-cena.ts
   - tests/e2e/aprendeu-causas.spec.ts
   - tests/e2e/aprendeu-cena.ts
+  - src/server/desempenho.ts
+  - tests/unit/desempenho-aprendeu.spec.ts
 creates_paths: []
 source_note: "F18a aprendeu-causas"
 created: 2026-12-24T07:07:07Z
@@ -46,6 +48,7 @@ tests:
     - tests/e2e/desempenho-causas.spec.ts
     - tests/e2e/desempenho-causas-acabamento.spec.ts
     - tests/e2e/desempenho-causas-cena.ts
+    - tests/unit/desempenho-aprendeu.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -82,6 +85,7 @@ Esta folha não toca `Desempenho.tsx`, o trilho, a faixa nem as Lições. Ela pr
 - **B-7** — O texto tem contraste de 4,5:1 ou mais sobre o fundo da caixa, no tema claro (medido). Os textos têm a mesma altura nos três idiomas (pt, es, en) a 1272. [pedido: "o dashboard main page deve caber na minha tela, sem barra de rolagem"]
 - **B-8** — Com a faixa aberta, Causas abre com a primeira causa aberta e o foco na seta dela (o foco é posto ao montar a visão). [pedido: "vamos analisar todas as tarefas e as causas das demoras"]
 - **B-9** — Sem nenhuma causa e sem "Sem explicação", a visão mostra o bloco de vazio de hoje ("Nada passou do previsto." e "Quando passar, a causa aparece aqui com os minutos."). Com só "Sem explicação", a visão mostra uma linha, sem vazio. [pedido: "vamos analisar todas as tarefas e as causas das demoras"]
+- **B-10** — Na lista de lições da rota (fora desta visão, mas que a Causas mostra pela lição de pior leitura), a ordem é: pior leitura (voltou, cedo, nao-voltou, ajudou); depois mais `depois.com`; depois mais `depois.de`; por fim a data mais antiga. Os minutos somados não entram na ordem. [pedido: "vamos analisar todas as tarefas e as causas das demoras"]
 
 ## Medidas (anexo D, Causas; x, y, largura × altura, em px; tolerância de 2 px por peça)
 Derivação: o anexo não dá o `y` da caixa de Causas em 1272; ela usa o da caixa de Lições (314), porque o trilho é o mesmo. Os `x` das colunas saem do recuo de 18 px de cada lado da amostra (`.ap-rec`) e do vão do anexo; a conta está em "Contas".
@@ -201,6 +205,10 @@ Uma linha por rótulo que sai desta folha (o `conferencia.py` procura cada um no
 ## Goal
 Quem abre Causas vê, em uma tela de 1272 × 649 sem rolagem, cada causa com o que custou, se já tem lição, se o erro voltou e as tarefas que a formam, nos três idiomas e nos dois temas.
 
+## Onde mexer (arquivo e função)
+1. `src/server/desempenho.ts`, função `tabelaDeLicoes`: o `.sort` das lições (hoje perto da linha 402) ordena por pior leitura, depois `b.depois.com - a.depois.com`, depois `b.depois.de - a.depois.de`, depois `desde` mais antigo (B-10). Sai o `custo` que só servia a esse sort (perto da linha 380).
+2. `tests/unit/desempenho-aprendeu.spec.ts`: um caso novo no fim do arquivo, "ordem das lições: pior leitura, depois mais com, depois mais de, desde mais antigo (B-10, anexo B)". É um caso novo; nenhum teste existente muda.
+
 ## Bordas
 - entrada: visão Causas sem nenhuma causa mostra o vazio de hoje; `?visao=causas` abre Causas (AC-9, eval_2).
 - legado: causa com duas lições mostra a de pior leitura ("voltou em 2 de 14" em preparo, não a de 1 de 9); causa sem lição diz "sem lição" (AC-2, eval_2).
@@ -212,12 +220,13 @@ Quem abre Causas vê, em uma tela de 1272 × 649 sem rolagem, cada causa com o q
 ## Success Criteria
 
 ```bash
-# eval_1: typecheck, a regra de cor e de número (static) e a tabela de textos (idioma); até 2 min
+# eval_1: typecheck, a regra de cor e de número (static), a tabela de textos (idioma) e a ordem das lições (B-10, arquivo sozinho); até 2 min
 eval_1() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
   npm run typecheck 2>&1 | tail -40 || return 1
-  npx vitest run tests/unit/static.spec.ts tests/unit/idioma.spec.ts 2>&1 | tail -40
+  npx vitest run tests/unit/static.spec.ts tests/unit/idioma.spec.ts 2>&1 | tail -40 || return 1
+  timeout 120 nice -n 10 npx vitest run tests/unit/desempenho-aprendeu.spec.ts --maxWorkers=2 2>&1 | tail -40
 }
 # eval_2: a visão Causas no navegador (1272 com escala de 1,5, 984, 390, idiomas e os antigos que mudam); até 3 min de navegador
 eval_2() {
@@ -235,10 +244,10 @@ eval_2() {
 ```yaml
 success_criteria:
   - id: eval_1
-    description: "typecheck, a regra de cor e de número (static) e a tabela de textos (idioma)"
+    description: "typecheck, a regra de cor e de número (static), a tabela de textos (idioma) e a ordem das lições da rota (unidade, arquivo sozinho)"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-4, B-7]
+    verifies: [B-1, B-2, B-4, B-7, B-10]
     terminal: false
     expected_duration_sec: 120
   - id: eval_2
@@ -285,11 +294,11 @@ Reverter os arquivos da folha; estacionar com contexto.
 (none)
 
 ## Anti-Patterns
-- editar qualquer teste existente ou os dois testes da folha
+- editar qualquer teste existente ou os dois testes da folha (o caso novo de B-10 é acrescentado, não editado)
 - mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
 
 ## Do-Not-Touch
-- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes existentes (o caso novo de B-10 em `tests/unit/desempenho-aprendeu.spec.ts` é a exceção)
 
 ## Open Questions
 (none)
