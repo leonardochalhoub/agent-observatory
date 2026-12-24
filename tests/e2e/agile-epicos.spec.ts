@@ -48,10 +48,10 @@ const abrirTudo = (page: Page) => page.locator(".agile-todos").click();
 /** Altura da página: `scrollHeight` do documento, que é a altura do conteúdo quando nada rola. */
 const alturaPagina = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
 
-test("AG-1 (A-1, R-1): a barra tem sete abas, Agile depois de Factories, sem rolar para o lado em 27 larguras", async ({ page, start }) => {
+test("AG-1 (A-1, R-1): a barra tem as abas na ordem, Agile depois de Factories, sem rolar para o lado em 27 larguras", async ({ page, start }) => {
   const app = await start();
   await abre(page, app, "/agile");
-  // as sete abas, com Agile depois de Factories
+  // as abas na ordem, com Agile depois de Factories
   await expect(page.locator("header.top nav a")).toHaveText(ABAS.pt);
   await expect(page.locator("header.top nav a[aria-current='page']")).toHaveText("Agile");
   for (const largura of LARGURAS) {
@@ -68,7 +68,7 @@ test("AG-1 (A-1, R-1): a barra tem sete abas, Agile depois de Factories, sem rol
       }));
       return { n: itens.length, sobra, separados, linhas: new Set(r.map((b) => Math.round(b.top))).size, rola: document.documentElement.scrollWidth - innerWidth, alvo: Math.min(...r.map((b) => Math.min(b.width, b.height))) };
     }, vao);
-    expect(m.n, `${largura}`).toBe(8); // 7 abas e o botão de três pontos
+    expect(m.n, `${largura}`).toBe(ABAS.pt.length + 1); // as abas e o botão de três pontos
     expect(m.sobra, `${largura}: a barra sai da tela`).toBe(false);
     expect(m.separados, `${largura}: dois itens se tocam`).toBe(true);
     expect(m.rola, `${largura}: rola para o lado`).toBeLessThanOrEqual(0);
@@ -124,8 +124,8 @@ test("AG-3 (A-3, R-3): com tudo aberto só a página rola, o cabeçalho da facto
   await abrirTudo(page);
   await expect(page.locator(".agile-factory[data-aberta]")).toHaveCount(7);
   expect(await alturaPagina(page)).toBeGreaterThan(ALTURA);
-  // nenhuma parte da lista tem rolagem própria (R-3)
-  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".agile *")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).length)).toBe(0);
+  // nenhuma parte da lista tem rolagem própria (R-3); o menu do ao vivo é um popover, que o navegador já cria com rolagem
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".agile *:not([popover])")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).length)).toBe(0);
   // rola 300 px: o cabeçalho da Padaria fica colado no alto (top 0) e a seção sai por cima
   await page.evaluate(() => window.scrollTo(0, 300));
   const preso = await cabFactory(page, "Padaria").evaluate((e) => ({ topo: e.getBoundingClientRect().top, secao: e.parentElement!.getBoundingClientRect().top }));
@@ -320,6 +320,8 @@ test("AG-10 (A-11, R-20): uma tarefa que muda de situação aparece em até 60 s
   await abre(page, app, "/agile", (n) => (n === 1 ? antes : depois));
   await abrirTudo(page);
   await page.evaluate(() => window.scrollTo(0, 300));
+  // o relógio da página está parado em AGORA, e a batida confere a hora antes de pedir de novo: 31 s depois
+  await page.clock.setFixedTime(new Date(AGORA.getTime() + 31_000));
   await expect(historia(page, "PAD-14").locator(".agile-situacao")).toHaveText("Em andamento", { timeout: 60_000 });
   expect(await page.evaluate(() => window.scrollY)).toBe(300);
   await expect(page.locator(".agile-factory[data-aberta]")).toHaveCount(7);
