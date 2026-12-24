@@ -43,10 +43,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Renata
-signed_off_at: 2026-12-24T14:00:57Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:f43bc874ab76ced6f8a978292abaa93eec6766dcfedcad0cb06fb14822509663
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Iara | especialista-dados-ts.
 
@@ -59,9 +58,6 @@ Papel: worker Iara | especialista-dados-ts.
 - R-14: "Aba sem nada daquela factory".
 - R-16: "o servidor NÃO DEVE ficar mais lento do que hoje".
 - R-20: "DEVE contar só tarefa que teve trabalho".
-
-## Ciclo anterior
-- Sem ciclo anterior.
 
 ## Ciclo anterior
 
