@@ -54,6 +54,14 @@ export function dataCurta(iso: string | null): string {
   return datas(`${completa.slice(0, 5)} ${completa.slice(11, 16)}`);
 }
 export const duration = (ms: number | null) => (ms === null ? t(NO_DATA) : formatDuration(ms, localAtual()));
+/** Tempo de trabalho em minutos: "38 min"; a partir de 60, horas com uma casa ("1,0 h"). */
+export function duracaoTarefa(min: number | null): string {
+  if (min === null) return t(NO_DATA);
+  if (min > 0 && min < 1) return t("menos de 1 min");
+  if (Math.round(min) < 60) return `${int(Math.round(min))}\u00a0min`;
+  return `${(min / 60).toLocaleString(localAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" })}\u00a0h`;
+}
+export { porcento } from "@/lib/numero";
 /** "2026-12-20" vira "20/12": o dia do grupo, sem mudar o fuso (ele já vem calculado). */
 export const diaCurto = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? datas(`${iso.slice(8)}/${iso.slice(5, 7)}`) : t(NO_DATA));
 

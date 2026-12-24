@@ -4,3 +4,4 @@ src/components/DiaADia.tsx
 src/components/UltimasOperacoes.tsx
 src/components/CappedRemoto.tsx
 src/lib/dias.ts
+src/components/TempoECusto.tsx

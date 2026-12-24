@@ -159,7 +159,6 @@
   "Estas tarefas ficam fora da conta: não há estimativa de pessoa.": ["Estas tareas quedan fuera de la cuenta: no hay estimación de persona.", "These tasks are outside the count: there is no person-hour estimate."],
 
   "menos de 1 h": ["menos de 1 h", "less than 1 h"],
-  "menos de 1 min": ["menos de 1 min", "less than 1 min"],
   "{n} min": ["{n} min", "{n} min"],
   "{n} dias": ["{n} días", "{n} days"]
 }

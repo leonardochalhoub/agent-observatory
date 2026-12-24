@@ -6,7 +6,7 @@ import { Fragment } from "react";
 import { useSearchParams } from "next/navigation";
 import { AoVivo } from "./AoVivo";
 import { useBatida, useBusca } from "./data";
-import { dataCurta, diaCurto, duration, int, usd } from "./format";
+import { dataCurta, diaCurto, int, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { selos, type Medida, type Numero, type RespostaComo, type Selo } from "@/lib/como";
 import { datas, localAtual, t, type Chave } from "@/lib/idioma";
@@ -17,7 +17,9 @@ const DORA = String("DORA");
 const CALMS = String("CALMS");
 const FOWLER = manifesto.autores[5]!;
 const URL_FOWLER = "https://martinfowler.com/bliki/DevOpsCulture.html";
-const URL_DORA = "https://dora.dev/guides/dora-metrics-four-keys/";
+const URL_DORA = "https://dora.dev/guides/dora-metrics/";
+const URL_DORA_2025 = "https://dora.dev/insights/dora-2025-year-in-review/";
+const URL_CALMS = "https://www.atlassian.com/devops/frameworks/calms-framework";
 const FONTES: [string, Chave | null][] = [
   ["https://agilemanifesto.org/", null],
   [URL_DORA, "DORA, as cinco medidas"],
@@ -118,7 +120,7 @@ const VALORES: Base[] = [
 const PRINCIPIOS: Base[] = [
   {
     titulo: "Entregar valor cedo, e sempre", usa: ["medianaMin", "prontas"], fonte: ORCA, regra: "mediana de até 24 horas",
-    prova: (n) => [duration(n.medianaMin * 60_000), t("do pedido ao fim, na mediana de {n} histórias prontas.", { n: int(n.prontas) })],
+    prova: (n) => [`${int(n.medianaMin)} min`,t("do pedido ao fim, na mediana de {n} histórias prontas.", { n: int(n.prontas) })],
   },
   {
     titulo: "Aceitar mudança, mesmo tarde", usa: ["mudouNoMeio", "reabertas"], fonte: ORCA, regra: "ao menos uma mudança aceita",
@@ -126,7 +128,7 @@ const PRINCIPIOS: Base[] = [
   },
   {
     titulo: "Entregar a toda hora", usa: ["entregas"], fonte: GITHUB, regra: "ao menos uma entrega por dia",
-    prova: (n, dias) => [num(n.entregas / dias), t("entregas por dia, em média.")],
+    prova: (n, dias) => [int(Math.round(n.entregas / dias)),t("entregas por dia, em média.")],
   },
   {
     titulo: "Quem pede e quem faz, juntos todo dia", usa: ["diasComODono"], fonte: "Mensagens digitadas nos chats e respostas no quadro, só a contagem.", regra: "o dono presente em 8 de cada 10 dias",
@@ -204,14 +206,14 @@ function Placar({ valores, principios }: { valores: Ideia[]; principios: Ideia[]
   const todas = [...valores, ...principios];
   const com = (s: Selo) => todas.filter((i) => i.selo === s);
   const vai = (id: string) => document.getElementById(id)?.focus();
-  const grupos: [Chave, Ideia[]][] = [["Valores", valores], ["Princípios", principios]];
+  const grupos: [Chave, Chave, Ideia[]][] = [["Valores", "Os 4 valores", valores], ["Princípios", "Os 12 princípios", principios]];
   const quais: [Chave, Selo][] = [["Em parte:", "parte"], ["Ainda não:", "nao"]];
   return (
     <div className="ct-placar">
       <div className="ct-pontos">
-        {grupos.map(([nome, lista]) => (
-          <div key={nome}>
-            <small>{t(nome)}</small>
+        {grupos.map(([nome, rotuloDoGrupo, lista]) => (
+          <div key={nome} role="group" aria-label={t(rotuloDoGrupo)}>
+            <small aria-hidden="true">{t(nome)}</small>
             <div>
               {lista.map((i) => {
                 const rotulo = `${t(i.titulo)}: ${t(NOME_DO_SELO[i.selo])}`;
@@ -228,16 +230,19 @@ function Placar({ valores, principios }: { valores: Ideia[]; principios: Ideia[]
       <p>
         <b>{int(com("sim").length)}</b> {t("cumpridos")}, <b>{int(com("parte").length)}</b> {t("em parte")}, <b>{int(com("nao").length)}</b> {t("ainda não")}, {t("de {n} ideias: 4 valores e 12 princípios.", { n: int(todas.length) })}
       </p>
-      {quais.map(([nome, selo]) =>
-        com(selo).length === 0 ? null : (
-          <div key={selo} className="ct-quais">
-            <span>{t(nome)}</span>
-            {com(selo).map((i) => (
-              <button key={i.id} type="button" onClick={() => vai(i.id)}>{t(i.titulo)}</button>
-            ))}
-          </div>
-        ),
-      )}
+      {/* o div separa estas linhas da contagem, que é o único <p> direto do placar */}
+      <div>
+        {quais.map(([nome, selo]) =>
+          com(selo).length === 0 ? null : (
+            <p key={selo} className="ct-quais">
+              <span>{t(nome)}</span>
+              {com(selo).map((i) => (
+                <button key={i.id} type="button" onClick={() => vai(i.id)}>{t(i.titulo)}</button>
+              ))}
+            </p>
+          ),
+        )}
+      </div>
     </div>
   );
 }
@@ -291,17 +296,17 @@ function DevOps({ m }: { m: Medida }) {
     lista.length
       ? lista.map((x, i) => (
           <Fragment key={i}>
-            {i > 0 && " · "}
-            <span>{x}</span>
+            {i > 0 && " "}
+            <span>{i < lista.length - 1 ? `${x},` : x}</span>
           </Fragment>
         ))
       : semMedida;
   const medidas = [
-    { nome: t("Tempo da mudança"), valor: projetos(mudanca.map((p) => `${p.projeto} ${duration(p.min * 60_000)}`)), nota: t("do primeiro registro no código até entrar na versão principal, na mediana") },
-    { nome: t("Frequência de entrega"), valor: projetos(frequencia.map((p) => t("{projeto} {n} por dia", { projeto: p.projeto, n: num(p.porDia) }))), nota: t("média de {n} dias", { n: int(m.periodo.dias) }) },
+    { nome: t("Tempo da mudança"), valor: projetos(mudanca.map((p) => `${p.projeto} ${int(p.min)} min`)), nota: t("do primeiro registro no código até entrar na versão principal, na mediana") },
+    { nome: t("Frequência de entrega"), valor: projetos(frequencia.map((p) => t("{projeto} {n} por dia", { projeto: p.projeto, n: int(Math.round(p.porDia)) }))), nota: t("média de {n} dias", { n: int(m.periodo.dias) }) },
     {
       nome: t("Tempo para se recuperar"),
-      valor: semCasos || r.horas === null ? semMedida : duration(r.horas * 3_600_000),
+      valor: semCasos || r.horas === null ? semMedida : `${num(r.horas)} h`,
       nota: semCasos ? t("nenhum caso no período") : r.casos === 1 ? t("só um caso no período: pouco para tirar média") : t("mediana de {n} casos no período", { n: int(r.casos) }),
     },
     { nome: t("Entregas que falham"), valor: semMedida, nota: t("falta ligar cada falha no ar à entrega que a causou") },
@@ -312,7 +317,7 @@ function DevOps({ m }: { m: Medida }) {
       <h2>{t("E a cultura DevOps")}</h2>
       <p className="ct-corpo">
         {t("DevOps é, antes de ferramenta, um jeito de trabalhar: quem constrói também cuida do que está no ar.")} <a href={URL_FOWLER}>{FOWLER}</a>{" "}
-        {t("chama isso de responsabilidade compartilhada. Para olhar um time inteiro, usamos cinco lentes, conhecidas em inglês pela sigla")} <b>{CALMS}</b>.
+        {t("chama isso de responsabilidade compartilhada. Para olhar um time inteiro, usamos cinco lentes, conhecidas em inglês pela sigla")} <a href={URL_CALMS}><b>{CALMS}</b></a>.
       </p>
       <div className="ct-calms">
         {lentes.map((l) => (
@@ -331,7 +336,7 @@ function DevOps({ m }: { m: Medida }) {
       <h3 className="ct-sub">{t("As cinco medidas de entrega")}</h3>
       <p className="ct-corpo">
         {t("São as do")} <a href={URL_DORA}>{DORA}</a>
-        {t(", pesquisa anual sobre entrega de software. A de 2025 traz um aviso que vale para nós: a IA faz entregar mais, mas")} <b>{t("costuma custar estabilidade")}</b> {t("quando a base não é firme.")}
+        {t(", pesquisa anual sobre entrega de software. A de 2025 traz um aviso que vale para nós: a IA faz entregar mais, mas")} <a href={URL_DORA_2025}><b>{t("costuma custar estabilidade")}</b></a> {t("quando a base não é firme.")}
       </p>
       <dl className="ct-dora">
         {medidas.map((d, i) => (
