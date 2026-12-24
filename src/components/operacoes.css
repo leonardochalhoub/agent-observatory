@@ -1,7 +1,7 @@
 /* FinOps, últimas operações: um card com filtros, a lista em tabela e, abaixo de 900 px, cada operação em duas linhas. Regras começam por .finops .card.operacoes, que vence o alinhamento à direita das tabelas do FinOps (globals.css). Sem cor nova, sem transição. */
 .finops .card.operacoes .operacoes-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 /* filtros: cada rótulo em cima do seu campo, numa linha só; os campos dividem a largura do card (ver as faixas de tamanho abaixo) */
-.finops .card.operacoes .operacoes-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 8px 0 12px; }
+.finops .card.operacoes .operacoes-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; margin: 8px 0 12px; }
 .finops .card.operacoes .operacoes-campo { display: flex; flex: 1 1 116px; flex-direction: column; gap: 4px; min-width: 0; }
 .finops .card.operacoes .operacoes-campo label { font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--color-muted); }
 .finops .card.operacoes .operacoes-campo :is(input, select) { width: 100%; min-width: 0; }
@@ -36,8 +36,14 @@
   .finops .card.operacoes .operacoes-voltar { margin-block: -8px; }
   .finops .card.operacoes .operacoes-filtros > .operacoes-campo:first-child { flex: 2 1 176px; }
 }
+/* quatro por linha, em colunas iguais: a segunda fileira não estica */
+@media (min-width: 900px) and (max-width: 1099.98px) {
+  .finops .card.operacoes .operacoes-filtros > .operacoes-campo.operacoes-campo { flex: 0 0 calc(25% - 12px); }
+}
 @media (max-width: 899.98px) {
-  .finops .card.operacoes .operacoes-campo { flex: 1 1 calc(50% - 4px); }
+  /* a busca na linha inteira; os outros em pares, sem esticar o que sobra */
+  .finops .card.operacoes .operacoes-campo { flex: 0 0 calc(50% - 8px); }
+  .finops .card.operacoes .operacoes-filtros > .operacoes-campo:first-child { flex-basis: 100%; }
   .finops .card.operacoes button:not(.num), .finops .card.operacoes select, .finops .card.operacoes input[type="search"], .finops .card.operacoes .operacoes-check { min-height: 44px; }
   .finops .card.operacoes thead { display: none; }
   .finops .card.operacoes table, .finops .card.operacoes tbody { display: block; }

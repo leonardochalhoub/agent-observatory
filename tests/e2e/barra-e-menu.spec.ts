@@ -184,7 +184,8 @@ test("BO-3: com a barra de duas linhas, a página do trace continua sem rolar o 
   const app = await start();
   const page = await abre(browser, app, "pt", 984);
   await page.goto(app.url(`/traces/${app.runId("sup-main")}`));
-  await calma(page.getByTestId("span-linha").first()).toBeVisible();
+  // F65 trace-na-ordem: a lista do trace é `passo` (a barra de duas linhas e a página sem rolagem continuam valendo)
+  await calma(page.getByTestId("passo").first()).toBeVisible();
   for (const [width, height] of [[900, 662], [984, 662], [1099, 790], [1100, 790]] as const) {
     await page.setViewportSize({ width, height });
     await calma.poll(() => page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight), { message: `${width}x${height}` }).toBeLessThanOrEqual(0);

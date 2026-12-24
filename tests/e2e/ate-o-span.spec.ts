@@ -23,11 +23,16 @@ const PASSOS = [
 async function cena(page: Page) {
   await page.route("**/api/caminho?*", (r) => r.fulfill({ json: { passos: PASSOS, abas: { tarefas: aba, execucoes: aba, traces: aba } } }));
   await page.route("**/api/traces/9700", (r) => r.fulfill({ json: { trace, pai: null, filhos: [] } }));
+  // os passos com a frase de cada um (a folha trace-em-passos é quem a calcula; aqui a forma é a do contrato)
+  const fr = (id: string, texto: string) => ({ id, kind: "ferramenta", ferramenta: "Bash", inicioMs: 1_000, duracaoMs: 80, erro: false, frase: { tipo: "rodou", texto } });
+  await page.route("**/api/traces/9700/passos", (r) => r.fulfill({ json: { recebeu: null, entregou: null, contexto: [], total: 3, ferramentas: 3, erros: 0, passos: [fr("f1", "regar a horta"), fr("f2", "podar a horta"), fr("f3", COMPRIDO)] } }));
   await page.route("**/api/runs/9700/spans", (r) => r.fulfill({ json: { spans: SPANS, total: null, runs: [9700], handoff: null } }));
 }
 const faixa = (page: Page) => page.getByRole("navigation", { name: "Caminho" });
 const atual = (page: Page) => faixa(page).locator('[aria-current="page"]');
-const linha = (page: Page, nome: string) => page.getByTestId("span-linha").filter({ hasText: nome });
+// F65 trace-na-ordem: a linha de cada passo é `passo`, e o nome dele no caminho é a frase (o texto que a página mostra)
+const FRASES: Record<string, string> = { Regar: "Rodou: regar a horta", Podar: "Rodou: podar a horta", [COMPRIDO]: `Rodou: ${COMPRIDO}` };
+const linha = (page: Page, nome: string) => page.getByTestId("passo").filter({ hasText: FRASES[nome] ?? nome });
 
 test("AS-1: no desenho da execução, o painel de todo agente leva à página do trace dele, e o caminho traz de volta à execução inteira", async ({ page, start }) => {
   const app = await start();
@@ -61,21 +66,22 @@ test("AS-2: escolher um span fecha o caminho com o nome dele, e o passo do trace
   await cena(page);
   await page.goto(app.url("/traces/9700"));
   // o painel abre num span sozinho; o caminho só muda quando a pessoa escolhe
-  await expect(linha(page, "Regar")).toHaveAttribute("aria-selected", "true");
+  // F65: a página abre em 'O trabalho inteiro'; o passo só entra no caminho quando a pessoa escolhe
+  await expect(page.getByTestId("passo-todo")).toHaveAttribute("aria-selected", "true");
   await expect(faixa(page).getByRole("listitem")).toHaveCount(4);
   await expect(atual(page)).toHaveText(trace.name);
   await linha(page, "Podar").click();
   await expect(page).toHaveURL(/\/traces\/9700\?span=f2$/);
   await expect(faixa(page).getByRole("listitem")).toHaveCount(5);
-  await expect(faixa(page).getByRole("listitem").last()).toHaveText("Span Podar");
+  await expect(faixa(page).getByRole("listitem").last()).toHaveText("Rodou: podar a horta");
   await expect(atual(page)).toHaveCount(1);
-  await expect(atual(page)).toHaveText("Podar");
+  await expect(atual(page)).toHaveText("Rodou: podar a horta");
   await expect(faixa(page).getByRole("link", { name: trace.name })).toHaveAttribute("href", "/traces/9700");
   // as setas mudam de span, e o caminho acompanha
   await linha(page, "Podar").press("ArrowUp");
-  await expect(atual(page)).toHaveText("Regar");
+  await expect(atual(page)).toHaveText("Rodou: regar a horta");
   await page.reload();
-  await expect(atual(page)).toHaveText("Regar");
+  await expect(atual(page)).toHaveText("Rodou: regar a horta");
   await faixa(page).getByRole("link", { name: trace.name }).click();
   await expect(page).toHaveURL(/\/traces\/9700$/);
   await expect(atual(page)).toHaveText(trace.name);
@@ -87,8 +93,8 @@ test("AS-3: com os cinco passos a página não rola para o lado e o nome comprid
     const page = await (await browser.newContext({ colorScheme: tema, viewport: { width: largura, height: altura } })).newPage();
     await cena(page);
     await page.goto(app.url("/traces/9700?span=f3"));
-    await expect(faixa(page).getByRole("listitem").last(), `${largura}`).toHaveText(`Span ${COMPRIDO}`);
-    await expect(atual(page)).toHaveAttribute("title", COMPRIDO);
+    await expect(faixa(page).getByRole("listitem").last(), `${largura}`).toHaveText(`Rodou: ${COMPRIDO}`);
+    await expect(atual(page)).toHaveAttribute("title", `Rodou: ${COMPRIDO}`);
     const m = await page.evaluate(() => { const n = document.querySelector('nav[aria-label="Caminho"]')!; return { alto: n.getBoundingClientRect().height, cabe: n.querySelector("ol")!.getBoundingClientRect().right <= innerWidth, rola: document.documentElement.scrollWidth > innerWidth, visiveis: [...n.querySelectorAll("li")].every((l) => l.getBoundingClientRect().width >= 40) }; });
     expect(m, `${largura}`).toEqual({ alto: 36, cabe: true, rola: false, visiveis: true });
     const { violations } = await new AxeBuilder({ page }).include('nav[aria-label="Caminho"]').analyze();
@@ -104,7 +110,7 @@ test("AS-4: um span que o trace não tem, ou spans que não carregaram, não cri
   await expect(linha(page, "Regar")).toBeVisible();
   await expect(faixa(page).getByRole("listitem")).toHaveCount(4);
   await expect(atual(page)).toHaveText(trace.name);
-  await page.route("**/api/runs/9700/spans", (r) => r.fulfill({ status: 500, json: {} }));
+  await page.route("**/api/traces/9700/passos", (r) => r.fulfill({ status: 500, json: {} }));
   await page.goto(app.url("/traces/9700?span=f2"));
   await expect(page.getByRole("button", { name: "Tentar de novo" }).first()).toBeVisible();
   await expect(faixa(page).getByRole("listitem")).toHaveCount(4);
