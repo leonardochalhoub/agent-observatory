@@ -1,5 +1,5 @@
 ---
-id: T-20261222-um-supervisor-por-vez
+id: T-20261222-um-supervisor-por-vez-c2
 title: "A página da tarefa mostra um SUPERVISOR por vez"
 titulo: "Um supervisor por vez"
 status: ready
@@ -17,13 +17,11 @@ touches_paths:
   - src/app/tarefas/[numero]/tarefa.css
   - src/components/SeletorSupervisor.tsx
   - src/i18n/spec.json
-  - tests/fixtures/idioma/spec.arquivos
   - src/lib/graph-layout.ts
   - src/components/Graph.tsx
   - src/app/globals.css
 creates_paths:
   - src/components/SeletorSupervisor.tsx
-  - tests/fixtures/idioma/spec.arquivos
 source_note: "SPEC_F64 folha um-supervisor-por-vez (tarefa 264)"
 created: 2026-12-24T12:00:00Z
 tags: []
@@ -42,10 +40,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Teresa
-signed_off_at: 2026-12-24T07:34:28Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:4b73fde144feddb34681bb65923b2a112e7696285e2e21b505e99019908ba6d4
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -92,6 +89,12 @@ Contexto: Com vários SUPERVISORES a página vira uma pilha e não cabe na tela.
 - Testes antigos ajustados nesta folha: TP-2, TP-5, TP-6 (só a contagem de grupos), TP-7, AT-1 a AT-4, IA-6; `tests/e2e/imagem.ts` ganha `verTodos`. AT-5 não muda (390 px).
 - Vermelho confirmado em 24/12 na base: US-1 a US-11 e os ajustados falham por falta do seletor (US-12: SUPERVISOR 67,5 px fora dos 16 esperados; US-13: legenda 3 px fora do meio); guardas TP-1, TP-3, TP-4, TP-8, AT-5, AT-6 passam.
 - Repositório público: só dados inventados.
+
+## Ciclo anterior
+
+- causa: consertos de teste entraram depois do contrato e o aceite os contou fora do escopo
+- correcao: base nova com os testes corrigidos antes do contrato
+- skill: Conserto de teste se comita antes do bind, com contrato novo
 
 ## Goal
 Uma tarefa com vários SUPERVISORES cabe na tela como a de um só, e a pessoa escolhe qual ver.
