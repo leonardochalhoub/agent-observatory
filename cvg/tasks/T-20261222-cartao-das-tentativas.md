@@ -51,9 +51,10 @@ tests:
   paths:
     - tests/unit/cartao-das-tentativas.spec.ts
     - tests/e2e/cartao-das-tentativas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-24T12:06:27Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6bec6b851c637e5957567df17769faf269e0f8e75136f3bb4bbb8f241ccf2662
 ---
 Papel: worker Duda | especialista-telas.
 
