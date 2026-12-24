@@ -60,3 +60,16 @@ test("AI-3: a página da tarefa muda em espanhol e inglês e o título da tarefa
     inteiros: '[role="tab"]',
   });
 });
+
+// AI-4: a dica da aba Arquitetura, numa tarefa sem SUPERVISOR chamado, diz SUPERVISOR em maiúsculas nos três idiomas (B-8).
+for (const i of ["pt", "es", "en"] as const)
+  test(`AI-4 (${i}): a dica da aba Arquitetura diz SUPERVISOR em maiúsculas`, async ({ browser, start }) => {
+    const app = await start();
+    const page = await abreTelaEm(browser, app.url("/tarefas/77"), i, {
+      prepara: (p) => abreTarefa(p, app, [], { estado: "planned" }),
+      pronta: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible(),
+    }, [1248, 790]);
+    const dica = await page.getByTestId("tarefa-trilho").getByRole("tab", { name: /arquitetura|arquitectura|architecture/i }).getAttribute("title");
+    expect(dica, "a dica da aba").toMatch(/SUPERVISOR/);
+    expect(dica, "sem supervisor em minúsculas").not.toMatch(/supervisor/);
+  });
