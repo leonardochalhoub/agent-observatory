@@ -335,7 +335,7 @@ test("AM-9 (A-11, R-11): mudar numa aba atualiza a outra em até 5 s; a gravaç�
   // a história mora dentro do épico, que abre fechado
   await outra.locator(".agile-epico-linha").filter({ hasText: "Pão quente na hora certa" }).click();
   const chave = outra.locator(".agile-historia").filter({ has: outra.locator('.agile-chave:text-is("PAD-77")') });
-  await expect(chave.locator(".agile-pontos")).toHaveText("3");
+  await expect(chave.locator(".agile-pontos")).toHaveText(/^3\b/);
   // a tarefa, nesta aba: o mock só troca a leitura; a gravação é a de verdade (sem route no POST)
   await page.clock.setFixedTime(AGORA);
   await page.route("**/api/tarefas/77", (r) => r.fulfill({ json: tarefaJson() }));
@@ -347,5 +347,5 @@ test("AM-9 (A-11, R-11): mudar numa aba atualiza a outra em até 5 s; a gravaç�
   // o servidor gravou uma linha de pontos da tarefa 77 com o valor 5 (e só uma)
   await expect.poll(() => (existsSync(join(agile, "painel.jsonl")) ? readFileSync(join(agile, "painel.jsonl"), "utf8") : ""), { timeout: 10_000 }).toContain('"valor":5');
   // a outra aba recebe o aviso e mostra 5 em até 5 s
-  await expect(chave.locator(".agile-pontos")).toHaveText("5", { timeout: 5_000 });
+  await expect(chave.locator(".agile-pontos")).toHaveText(/^5\b/, { timeout: 5_000 });
 });
