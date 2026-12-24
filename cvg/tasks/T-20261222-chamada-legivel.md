@@ -40,9 +40,10 @@ tests:
   paths:
     - tests/unit/chamada-legivel.spec.ts
     - tests/e2e/trace-painel-io.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lina
+signed_off_at: 2026-12-24T10:34:42Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ffb9519fb14091f321c0074bf6fae9fcedb0e01556ab39a32bd8cb45dddf148c
 ---
 Papel: worker Davi | especialista-telas; leia a definição dela e atue como tal.
 
