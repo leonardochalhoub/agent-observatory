@@ -52,9 +52,10 @@ tests:
     - tests/unit/factory-nas-contas-rotas.spec.ts
     - tests/unit/factory-nas-contas-finops.spec.ts
     - tests/unit/factory-nas-contas-entrega.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Renata
+signed_off_at: 2026-12-24T13:51:58Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5336c2fdb1f3c1b9adc9916d3dad27193e2f1e2efa2b76b93ba9ce784e5db7c9
 ---
 Papel: worker Iara | especialista-dados-ts.
 
