@@ -40,6 +40,13 @@ signed_off: true
 signed_off_by: supervisor:Alice
 signed_off_at: 2026-12-24T13:04:31Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:caa18b976328cf57abd32537303c9d70873bbd9595ee92f746b51b5bc635bf0f
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T13:07:36Z
+accepted_tier: 1
+accepted_attempt_id: 9e0cb190-952f-446c-bae1-8f5eef4b112e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:caa18b976328cf57abd32537303c9d70873bbd9595ee92f746b51b5bc635bf0f
+acceptance_record_digest: sha256:7bc99f6a1ada28ec8a94efe3001762dc52e25066f816f31c19eaf49914c19d8c
 ---
 
 Papel: worker Dado | especialista-dados-ts.
