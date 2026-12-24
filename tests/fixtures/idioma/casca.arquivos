@@ -3,3 +3,4 @@ src/components/Idioma.tsx
 src/components/Caminho.tsx
 src/components/data.ts
 src/components/Rodape.tsx
+src/components/MaisPaginas.tsx

@@ -5,8 +5,9 @@ import { trechoAnterior } from "../lib/anterior";
 import { periodRange } from "../lib/period";
 import type { Periodo } from "./dashboard";
 import type { Db } from "./db";
-import { pontosPorTarefa } from "./desempenho";
+import { lerFatos, pontosPorTarefa } from "./desempenho";
 import { esperasDoGithub } from "./espera-github";
+import { fichaDaSpec } from "./spec";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { factoryDasExecucoes, factoryDaTarefa, lerDeclaracao, type DeclaradaFactory } from "./factories";
 import { metricOfRuns, type Metric } from "./metrics";
@@ -33,9 +34,9 @@ export interface Cartao {
   desde: string | null;
   /** o mesmo total da aba Tarefas (`metricOfRuns` das execuções dela) */
   total: Metric;
-  /** nome declarado da factory da tarefa; `null` sem factory */
+  /** nome declarado da factory da tarefa; em Planejada sem estimativa nem execução, o da ficha da spec; senão `null` */
   factory: string | null;
-  /** pontos da estimativa que vale; `null` sem estimativa */
+  /** pontos da estimativa que vale, ou os da ficha da spec na mesma condição; senão `null` */
   pontos: number | null;
 }
 export interface Coluna {
@@ -312,6 +313,8 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
   // `sem-factory` não está entre as declaradas: vira `null`
   const nomes = new Map(declaradas.map((f) => [f.id, f.nome]));
   const pontos = pontosPorTarefa();
+  // tarefas com estimativa que vale (previsto maior que 0): a ficha não aparece nelas
+  const estimadas = new Set(lerFatos().fatos.flatMap((f) => (f.fato === "estimativa" && typeof f.previsto_min === "number" && f.previsto_min > 0 ? [f.tarefa] : [])));
 
   return {
     periodo: { chave: periodo, rotulo: atual.label },
@@ -328,6 +331,7 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
         const sozinha = id === "andamento" && contas.get(t.numero)?.semNinguem === true;
         // SUPERVISOR parado no teste do GitHub, sem WORKER: segue em andamento, com a hora em que a espera começou
         const github = id === "andamento" ? (contas.get(t.numero)?.github ?? null) : null;
+        const ficha = id === "planejada" && t.execucoes.length === 0 && !estimadas.has(t.numero) ? fichaDaSpec(t.numero) : null;
         return {
           numero: t.numero,
           titulo: t.titulo,
@@ -339,8 +343,8 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
           relato: pos.relato,
           desde: github !== null ? new Date(github).toISOString() : desde,
           total: totalDe(db, t),
-          factory: nomes.get(factoryDaTarefa(t, dona)) ?? null,
-          pontos: pontos.get(t.numero) ?? null,
+          factory: ficha?.factory ?? nomes.get(factoryDaTarefa(t, dona)) ?? null,
+          pontos: ficha?.pontos ?? pontos.get(t.numero) ?? null,
         };
       }),
     })),

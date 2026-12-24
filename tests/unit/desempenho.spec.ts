@@ -161,7 +161,11 @@ describe("montaDesempenho", () => {
     expect(linha(r, 3).licao.estado).toBe("nao-precisa");
     expect(linha(r, 4).licao.estado).toBe("nao-precisa");
     expect(linha(monta({ 1: parada(0) }, [estimativa(1, 30)]), 1).licao).toEqual({ estado: "falta", frase: null, onde: null, motivo: null });
-    expect(r.licoes).toEqual([{ causa: "parada", licao: "Chame o próximo na hora", onde: "skills/factory", desde: iso(500), tarefa: 1, antesMin: 40, depoisMin: 0 }]);
+    // antes: 2 (60 min) e 4 (0), sem a origem 1 → 1 de 2, 30 min; depois: só a 3 (0 min) → 0 de 1; sem erro depois e menos de 15 → cedo
+    expect(r.licoes).toEqual([{
+      causa: "parada", licao: "Chame o próximo na hora", onde: "skills/factory", desde: iso(500), tarefa: 1, antesMin: 40, depoisMin: 0,
+      forma: "texto", leitura: "cedo", antes: { com: 1, de: 2, minutos: 30 }, depois: { com: 0, de: 1, minutos: 0 }, voltouEm: [],
+    }]);
   });
 
   test("D-20 a lição é da Factory: aparece sem tarefa e com a tarefa fora do recorte; antes e depois são do recorte", () => {
@@ -174,8 +178,13 @@ describe("montaDesempenho", () => {
       licao(1, 500), licao(246, 600), licao(0, 700),
       licao(3, 800, { causa: "granizo" }), licao(4, 800, { licao: undefined }), licao(5, 800, { onde: undefined }),
     ]);
-    expect(r.licoes.map((l) => [l.tarefa, l.desde, l.antesMin, l.depoisMin])).toEqual([[0, iso(700), 60, null], [246, iso(600), 60, null], [1, iso(500), 60, null]]);
-    expect(monta({}, [licao(0, 700)]).licoes).toEqual([{ causa: "parada", licao: "Regue 0", onde: "skills/horta", desde: iso(700), tarefa: 0, antesMin: null, depoisMin: null }]);
+    // empatadas em tudo (todas "cedo", sem depois): a de data mais antiga vem primeiro
+    expect(r.licoes.map((l) => [l.tarefa, l.desde, l.antesMin, l.depoisMin])).toEqual([[1, iso(500), 60, null], [246, iso(600), 60, null], [0, iso(700), 60, null]]);
+    // sem tarefa comparada: de 0 e minutos null (falta, não zero); sem erro depois e menos de 15 → cedo
+    expect(monta({}, [licao(0, 700)]).licoes).toEqual([{
+      causa: "parada", licao: "Regue 0", onde: "skills/horta", desde: iso(700), tarefa: 0, antesMin: null, depoisMin: null,
+      forma: "texto", leitura: "cedo", antes: { com: 0, de: 0, minutos: null }, depois: { com: 0, de: 0, minutos: null }, voltouEm: [],
+    }]);
   });
 
   test("D-21 com base 'antes', a tabela de causas e os números saem do mesmo conjunto", () => {
@@ -186,7 +195,8 @@ describe("montaDesempenho", () => {
       [...n.map((i) => estimativa(i, 30)), estimativa(50, 30, { quando: "depois" })],
     );
     expect(r.numeros).toMatchObject({ base: "antes", minutosAcima: 400 });
-    expect(r.causas).toEqual([{ causa: "parada", tarefas: [...n].reverse(), minutos: 200, parte: 0.5 }]);
+    // sem lição nesta cena: a causa diz licao: null (F73 B-5)
+    expect(r.causas).toEqual([{ causa: "parada", licao: null, tarefas: [...n].reverse(), minutos: 200, parte: 0.5 }]);
     const sem = n.reduce((s, i) => s + linha(r, i).semExplicacaoMin!, 0);
     expect(r.causas.reduce((s, c) => s + c.minutos, 0) + sem).toBe(r.numeros.minutosAcima);
   });

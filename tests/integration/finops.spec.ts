@@ -14,7 +14,7 @@ afterAll(() => db?.close());
 /** finops com toda linha de balde e quebra conferida antes de qualquer filtro: sem chamada não há tokens nem valor (null, nunca 0). */
 function finops(database: any, q: any): any {
   const r: any = rawFinops(database, q);
-  for (const group of ["buckets", "byModel", "byAgent", "byProject", "byBilling"])
+  for (const group of ["buckets", "byModel", "byAgent", "byProject", "byBilling", "byFactory"])
     for (const { key, metric: m } of r[group]) {
       const label = `${q.period} ${q.project ?? "sem filtro"} ${group} ${key}`;
       expect(Number.isInteger(m.calls) && m.calls >= 0, `${label}.calls = ${m.calls}`).toBe(true);
@@ -35,7 +35,7 @@ const UNFILTERED: Record<string, number[]> = {
 
 function consistent(r: any, label: string) {
   const total = { calls: r.total.calls, missing: r.total.missing, nanoUsd: r.total.nanoUsd, tokens: Object.fromEntries(TOKEN_KEYS.map((k) => [k, r.total.tokens[k]])) };
-  for (const group of ["buckets", "byModel", "byAgent", "byProject", "byBilling"]) {
+  for (const group of ["buckets", "byModel", "byAgent", "byProject", "byBilling", "byFactory"]) {
     const rows = r[group].map((x: any) => x.metric).filter((m: any) => m.calls > 0);
     if (total.calls === 0) expect(rows, `${label}.${group}`).toHaveLength(0);
     else expect(sumMetrics(rows), `${label}.${group}`).toEqual(total);

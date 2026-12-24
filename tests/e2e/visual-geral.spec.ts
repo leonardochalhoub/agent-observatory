@@ -55,15 +55,17 @@ test("V2: axe color-contrast com 0 violações na casca, nas quatro telas, dois 
 
 test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 contra a barra", async ({ browser, start }) => {
   const app = await start();
-  await cada(browser, app, async (page, r, _tela, w) => {
+  await cada(browser, app, async (page, r, tela, w) => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const barra = await page.evaluate(() => getComputedStyle(document.querySelector("header.top")!).backgroundColor);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Desempenho", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", w < 1200 ? "PT-BR" : "Português (Brasil)", "Modo escuro"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Mais páginas: Desempenho e Ingestão", w < 1200 ? "PT-BR" : "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
       // o interruptor de tema desenha o anel no trilho, que é a forma que se vê (F28, SB-3)
-      const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!.querySelector(".tema-trilho") ?? document.activeElement!); return { nome: document.activeElement!.textContent || document.activeElement!.getAttribute("aria-label"), w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });
+      const o = await page.evaluate(() => { const e = document.activeElement!; const mais = e.classList.contains("mais"); const s = getComputedStyle(mais ? e.querySelector(".pontos")! : (e.querySelector(".tema-trilho") ?? e), mais ? "::before" : undefined); return { nome: mais ? e.getAttribute("aria-label") : e.textContent || e.getAttribute("aria-label"), w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });
       // no recorte de uma factory, tarefa ou execução a aba leva junto quantos itens a lista tem ("Execuções 25")
-      expect(o.nome!.replace(/\s?\d[\d.]*$/, ""), `${r} ${nome}`).toBe(nome);
+      // em Desempenho e Ingestão o botão já diz a página antes do nome (aria-label "<Página>. Mais páginas: …")
+      const esperado = nome.startsWith("Mais") && (tela === "Desempenho" || tela === "Ingestão") ? `${tela}. ${nome}` : nome;
+      expect(o.nome!.replace(/\s?\d[\d.]*$/, ""), `${r} ${nome}`).toBe(esperado);
       expect(o.st, `${r} ${nome}`).toBe("solid");
       expect(o.w, `${r} ${nome}`).toBeGreaterThanOrEqual(2);
       expect(razao(o.c, barra), `${r} ${nome}`).toBeGreaterThanOrEqual(3);
