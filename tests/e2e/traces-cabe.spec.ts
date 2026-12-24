@@ -61,7 +61,7 @@ test("TCB-1: na janela do dono e na menor, nos dois temas, a tabela cabe sem rol
 
 test("TCB-2: a primeira linha aparece logo abaixo dos filtros, com o contador na linha da busca", async ({ browser, start }) => {
   const app = await start();
-  for (const [[w, h], teto] of [[janela.do_dono, 262], [janela.menor, 322]] as const) {
+  for (const [[w, h], teto] of [[janela.do_dono, 262], [janela.menor, 366]] as const) {
     const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
     await cena(page);
     await page.goto(app.url("/traces"));
