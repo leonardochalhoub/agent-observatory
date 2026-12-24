@@ -109,11 +109,18 @@ export function ListaTentativas({ lista, trabalho, comFilhos, desenho, abrir }: 
   const faixa = useRef<HTMLElement | null>(null);
   const anteriores = trabalho?.antes.length ?? 0;
 
-  /** À direita do cartão, ou à esquerda se não couber; pé com pé; dentro da área do desenho. */
+  /** data-resta: há linha escondida embaixo (o CSS apaga o fim do texto). */
+  const marcaResto = () => {
+    const itens = ref.current!.querySelector(".tent-itens");
+    ref.current!.toggleAttribute("data-resta", !!itens && itens.scrollHeight - itens.clientHeight - itens.scrollTop > 1);
+  };
+
+  /** À direita do cartão; à esquerda se não couber ou se só assim o SUPERVISOR fica à vista; pé com pé; dentro da área. */
   const posiciona = () => {
     const el = ref.current!;
     el.style.top = el.style.left = el.style.maxHeight = "";
     el.querySelector(".tent-itens")?.scrollTo(0, 0);
+    marcaResto();
     if (!faixa.current?.isConnected || window.innerWidth < 900) return;
     const f = faixa.current.getBoundingClientRect();
     const c = faixa.current.closest(".react-flow__node")!.getBoundingClientRect();
@@ -121,12 +128,18 @@ export function ListaTentativas({ lista, trabalho, comFilhos, desenho, abrir }: 
     const pe = Math.min(c.bottom, a.bottom - 8);
     el.style.maxHeight = `${Math.min(a.height - 16, pe - a.top - 8)}px`;
     const [w, h] = [el.offsetWidth, el.offsetHeight];
-    const direita = c.right + 8 + w <= a.right - 8;
     const topo = pe - h;
+    const [dir, esq] = [c.right + 8, c.left - 8 - w];
+    const chefe = faixa.current.closest(".grafo-area")!.querySelector(".rotulo-supervisor")?.closest(".react-flow__node")?.getBoundingClientRect();
+    const cobre = (x: number) => !!chefe && x < chefe.right && x + w > chefe.left && topo < chefe.bottom && topo + h > chefe.top;
+    const cabeD = dir + w <= a.right - 8;
+    const cabeE = esq >= a.left + 8;
+    const direita = (cabeD && !(cobre(dir) && cabeE && !cobre(esq))) || !cabeE;
     el.dataset.lado = direita ? "direita" : "esquerda";
-    el.style.left = `${direita ? c.right + 8 : c.left - 8 - w}px`;
+    el.style.left = `${direita ? dir : esq}px`;
     el.style.top = `${topo}px`;
     el.style.setProperty("--seta-y", `${Math.max(12, Math.min(f.top + f.height / 2 - topo - 1, h - 14))}px`);
+    marcaResto();
   };
 
   useLayoutEffect(() => {
@@ -183,6 +196,8 @@ export function ListaTentativas({ lista, trabalho, comFilhos, desenho, abrir }: 
       className="tent-lista"
       data-testid="tentativas-lista"
       onKeyDown={teclas}
+      // a rolagem da .tent-itens não sobe: só na captura
+      onScrollCapture={marcaResto}
       onToggle={(e) => {
         if (e.newState === "open") {
           e.currentTarget.querySelector<HTMLButtonElement>(".tent-linha")?.focus({ preventScroll: true });
@@ -196,6 +211,12 @@ export function ListaTentativas({ lista, trabalho, comFilhos, desenho, abrir }: 
       <span className="tent-ponta" data-testid="tentativas-ponta" aria-hidden="true" />
       {aberta !== null && trabalho && (
         <>
+          <div className="tent-topo">
+            <span>{t("Tentativas anteriores")}</span>
+            <button type="button" className="tent-fechar" onClick={() => ref.current!.hidePopover()}>
+              {t("Fechar")}
+            </button>
+          </div>
           <Linhas
             trabalho={trabalho}
             comFilhos={comFilhos}

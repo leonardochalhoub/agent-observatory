@@ -106,7 +106,8 @@
   .quadro-filtro:is(:focus-within, [data-texto]) { top: 2px; }
   .quadro-filtro input:focus-visible { outline-offset: -2px; }
 }
-.quadro-coluna-cab > .quadro-resumo { grid-column: 1 / -1; }
+/* o selo da ordem divide a linha do resumo: com espaço, a coluna não cresce */
+.quadro-linha { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 8px; min-width: 0; }
 .quadro-coluna h3 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); }
 .quadro-total { margin: 0; font-size: 20px; line-height: 24px; font-weight: 600; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .quadro-resumo { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
@@ -130,6 +131,8 @@
   .quadro-coluna[data-coluna="erro"][data-vazia] h3,
   .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-total { font-size: 15px; line-height: 20px; }
   .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-total { grid-column: 2; grid-row: 1; color: var(--color-muted); }
+  /* sem caixa: o resumo escondido não abre uma linha na grade */
+  .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-linha { display: contents; }
   .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-resumo {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
@@ -175,3 +178,41 @@
 .quadro-cartao[data-estado="andamento"]::after { content: ""; position: absolute; z-index: -1; inset: 2px; border-radius: 10px; background: var(--fundo); }
 .quadro[data-pausado] .quadro-cartao[data-estado="andamento"]::before { animation-play-state: paused; }
 @keyframes quadro-gira { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* F61: o item é o cartão (link) e o botão de posição, lado a lado no DOM; o botão fica sobre o canto, sem mudar a altura */
+.quadro-item { position: relative; min-width: 0; user-select: none; }
+.quadro-item[data-arrastando] { z-index: 6; cursor: grabbing; }
+.quadro-item[data-arrastando] .quadro-cartao { cursor: grabbing; }
+.quadro-posicao { position: absolute; right: 6px; bottom: 5px; }
+.quadro-posicao > button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; }
+.quadro-desde { margin-left: auto; }
+.quadro-menu { position: absolute; right: 0; top: calc(100% + 2px); z-index: 5; display: grid; width: max-content; padding: 4px; background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: var(--radius-md); }
+.quadro-menu[data-lado="acima"] { top: auto; bottom: calc(100% + 2px); }
+.quadro-menu button { display: grid; justify-items: start; min-height: 28px; font-size: 12px; text-align: left; border-color: transparent; }
+.quadro-menu button[aria-disabled="true"] { color: var(--color-muted); cursor: default; }
+.quadro-menu small { font-size: 12px; }
+.quadro-vao { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px dashed var(--color-control-border); border-radius: 12px; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.quadro-selo { position: relative; margin-left: auto; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+/* alvo de 24 px sem engordar a linha de 16 px */
+.quadro-selo button { min-height: 24px; margin: -4px 0; padding: 0 6px; font-size: 12px; }
+.quadro-selo .quadro-selo-volta { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; margin: 0; width: max-content; min-height: 28px; color: var(--color-ink); }
+.quadro-falha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; padding: 6px 10px; border: 1px solid var(--erro); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink); font-size: 12px; overflow-wrap: anywhere; }
+.quadro-falha button { min-height: 28px; }
+/* com mouse, o botão só aparece no cartão apontado ou com o foco nele, no lugar de "há X min" */
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  .quadro-posicao { opacity: 0; }
+  .quadro-item:hover .quadro-posicao, .quadro-posicao:focus-within { opacity: 1; }
+  .quadro-item:hover .quadro-desde, .quadro-item:has(.quadro-posicao:focus-within) .quadro-desde { visibility: hidden; }
+}
+/* sem mouse o botão fica sempre à vista: a linha do rodapé guarda o lugar dele */
+@media (min-width: 901px) and (hover: none) {
+  .quadro-meta { padding-right: 28px; }
+}
+/* até 900 px: o botão tem 44 px e fica ao lado do cartão */
+@media (max-width: 900px) {
+  .quadro-item:not([data-arrastando]) { display: flex; gap: 4px; }
+  .quadro-item > .quadro-cartao { flex: 1; }
+  .quadro-posicao { position: relative; right: auto; bottom: auto; align-self: flex-start; }
+  .quadro-posicao > button, .quadro-selo button, .quadro-menu button, .quadro-falha button { min-width: 44px; min-height: 44px; }
+  .quadro-selo button { margin: 0; }
+}

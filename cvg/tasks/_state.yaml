@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T15:30:00Z
-graph_revision_digest: sha256:e6e968426d5f08b380f11bb5f56b8e5f4996b4599a745ae4326222879cf2e6f9
+graph_revision_digest: sha256:e5e9f8092b8b5f032ad71dbc6bd10e585a8394985e3a8181053096484e94b2c9
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1319,6 +1319,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
+- id: T-20261222-cartao-arrasta-c2
+  path: cvg/tasks/T-20261222-cartao-arrasta-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
 - id: T-20261222-cartao-das-tentativas-c2
   path: cvg/tasks/T-20261222-cartao-das-tentativas-c2.md
   status: ready
@@ -1421,6 +1427,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
+- id: T-20261222-desenho-em-cada-tela
+  path: cvg/tasks/T-20261222-desenho-em-cada-tela.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
 - id: T-20261222-espera-do-github
   path: cvg/tasks/T-20261222-espera-do-github.md
   status: ready
@@ -1475,8 +1487,8 @@ tasks:
   effort: XS
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
-- id: T-20261222-factory-nas-contas
-  path: cvg/tasks/T-20261222-factory-nas-contas.md
+- id: T-20261222-factory-nas-contas-d
+  path: cvg/tasks/T-20261222-factory-nas-contas-d.md
   status: ready
   effort: S
   last_validated: 2026-12-24T15:30:00Z
@@ -2409,6 +2421,7 @@ ready_queue:
   - T-20261222-caixa-brilho
   - T-20261222-caminho-dados
   - T-20261222-caminho-no-topo
+  - T-20261222-cartao-arrasta-c2
   - T-20261222-cartao-das-tentativas-c2
   - T-20261222-chamada-legivel
   - T-20261222-coluna-esperando-texto
@@ -2426,6 +2439,7 @@ ready_queue:
   - T-20261222-desempenho-rota
   - T-20261222-desempenho-tela-c2
   - T-20261222-desempenho-tela
+  - T-20261222-desenho-em-cada-tela
   - T-20261222-espera-do-github
   - T-20261222-estado-funcao
   - T-20261222-estado-ligacao-c2
@@ -2435,7 +2449,7 @@ ready_queue:
   - T-20261222-factories-idioma
   - T-20261222-factories-no-periodo-c2
   - T-20261222-factories-selos
-  - T-20261222-factory-nas-contas
+  - T-20261222-factory-nas-contas-d
   - T-20261222-factory-nas-listas
   - T-20261222-filtro-na-coluna-c2
   - T-20261222-finops-acabamento-c2
@@ -2532,8 +2546,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 364
-  ready: 335
+  total: 366
+  ready: 337
   in_progress: 0
   blocked: 0
   done: 0

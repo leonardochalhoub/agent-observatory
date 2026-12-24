@@ -46,7 +46,8 @@ test("T-2: a 390 o botão abre o grafo e os controles não cobrem nó", async ({
   await page.getByRole("button", { name: "Abrir o grafo", exact: true }).click();
   await expect(page.getByTestId("graph")).toBeVisible();
   await expect(page.getByTestId("node").first()).toBeVisible();
-  const b = (await page.getByTestId("graph-controls").boundingBox())!;
+  // a 390 o grupo dos controles não tem caixa própria (display: contents): mede a barra inteira
+  const b = (await page.locator(".graph-bar").boundingBox())!;
   const g = (await page.getByTestId("graph").boundingBox())!;
   // F5d: os controles ficam dentro da caixa, na tira do topo, e nunca sobre um nó
   expect(b.x >= g.x && b.y >= g.y && b.x + b.width <= g.x + g.width && b.y + b.height <= g.y + g.height).toBe(true);
