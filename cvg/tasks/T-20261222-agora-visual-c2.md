@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agora-visual
+id: T-20261222-agora-visual-c2
 title: "O passo na tela: ícone, cartão sem crescer e página que cabe"
 titulo: "O passo na tela: ícone e medidas"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -21,8 +21,7 @@ touches_paths:
   - src/components/Graph.tsx
   - src/lib/tarefa-cabe.ts
   - src/lib/agora-texto.ts
-creates_paths:
-  - tests/e2e/agora-visual.spec.ts
+creates_paths: []
 source_note: "F18a agora-visual"
 created: 2026-12-24T20:15:13Z
 tags: []
@@ -42,12 +41,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/agora-visual.spec.ts
-signed_off: true
-signed_off_by: supervisor:Rita
-signed_off_at: 2026-12-24T20:20:22Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:2a8fb32919df7ab584f7b31b106b76e853018a8f7e496365561f1c54baf40ae2
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas.
 
@@ -85,6 +82,12 @@ Regra da spec (R-6): "o papel em maiúsculas e no gênero do nome".
 
 ## Context
 Testes novos: `tests/e2e/agora-visual.spec.ts` (AV-1 a AV-3). Ajuste: `tests/e2e/agora-tela.spec.ts` (AG-4), em `draft2/testes.patch`. Os AG-1 e AG-2 não mudam; a frase continua com o mesmo texto. O TP-1 de `tarefa-pagina` está vermelho na base e não entra na conta.
+
+## Ciclo anterior
+
+- causa: AV-1 não repunha o quadro em cada largura, e a assinatura saiu sem rodar o teste corrigido até o fim
+- correcao: o caso repõe o quadro no começo de cada volta
+- skill: task-spec
 
 ## Goal
 Quem olha o quadro e a página vê o passo sem que a tela cresça, e vê o passo pela forma do ícone, não só pelo texto.
@@ -142,7 +145,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
