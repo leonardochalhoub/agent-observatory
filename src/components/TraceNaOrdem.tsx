@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { janelaDaLista } from "@/lib/janela-da-lista";
+import { NOME_DO_PAPEL } from "@/lib/papel";
 import type { PassoDoTrace, PassosDoTrace } from "@/server/trace-passos";
 import type { TraceDetalhe as Dados, Vinculo } from "@/server/traces";
 import { useCaminho } from "./Caminho";
@@ -11,9 +12,26 @@ import { dateTime, duration, int, modeloCurto, STATUS, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { fraseDoPasso, Icone, pastaDoPasso, PassoLinha } from "./PassoLinha";
 import { PassoPainel } from "./PassoPainel";
-import { especialista, tarefa } from "./Traces";
+import { especialista, nomeNaTela, projeto, tarefa } from "./Traces";
 
 const PAGINA = 300;
+// os botões do alto ficam fora do "cabecalho" (lá os links são só nomes de agente, que é dado) e a grade os põe na linha do título;
+// no celular, numa linha própria entre o título e os dados. O `header.` vence a regra `.tno-cab` do CSS da página.
+const CSS_CABECALHO = `
+header.tno-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: repeat(3, auto); align-content: start; gap: 2px 8px; }
+.tno-cab-dados { display: grid; grid-area: 1 / 1 / 4 / -1; grid-template-columns: subgrid; grid-template-rows: subgrid; min-width: 0; }
+.tno-cab-dados > .tno-topo { grid-column: 1; }
+.tno-cab-dados > .tno-meta { grid-column: 1 / -1; }
+header.tno-cab > .tno-acoes { grid-area: 1 / 2; align-self: end; }
+@media (max-width: 599px) {
+  header.tno-cab { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, auto); }
+  .tno-cab-dados { grid-row: 1 / 5; }
+  .tno-cab-dados > [data-testid="cab-l2"] { grid-row: 3; }
+  .tno-cab-dados > [data-testid="cab-l3"] { grid-row: 4; }
+  header.tno-cab > .tno-acoes { grid-area: 2 / 1; margin: 6px 0 0; }
+  header.tno-cab > .tno-acoes > * { flex: 1 1 0; }
+}
+`;
 const SIMBOLO_ESTADO: Record<string, string> = { done: "✓", failed: "✕", running: "▶" };
 const ESFORCO: Record<string, Chave> = { low: "baixo", medium: "médio", high: "alto", xhigh: "muito alto", max: "máximo" };
 
@@ -77,14 +95,15 @@ function Cabecalho({ d, passos, mais, alternarMais, botaoMais }: { d: Dados; pas
   const total = passos?.total ?? x.spans;
   const ferramentas = passos?.ferramentas ?? x.tools;
   const estado = t(STATUS[x.status] ?? "desconhecido");
-  const nomeInteiro = traduz(especialista(x));
+  const nomeInteiro = especialista(x);
   const nomeCurto = x.especialista ? x.especialista.split(":").pop()! : nomeInteiro;
   const esforco = !x.effort ? t("não registrado") : Object.hasOwn(ESFORCO, x.effort) ? t(ESFORCO[x.effort]!) : x.effort;
   const temperatura = traduz(x.temperature);
   return (
-    <header data-testid="cabecalho" className="tno-cab">
+    <header className="tno-cab">
+      <div data-testid="cabecalho" className="tno-cab-dados">
       <div className="tno-topo">
-        <h1 title={x.name}>{x.name}</h1>
+        <h1 title={nomeNaTela(x)}>{nomeNaTela(x)}</h1>
         <span data-testid="pilula-estado" data-estado={x.status} className="tno-pilula">
           <span aria-hidden="true">{SIMBOLO_ESTADO[x.status] ?? "●"}</span> {estado.charAt(0).toUpperCase() + estado.slice(1)}
         </span>
@@ -93,17 +112,9 @@ function Cabecalho({ d, passos, mais, alternarMais, botaoMais }: { d: Dados; pas
             <span aria-hidden="true">✕</span> {t(erros === 1 ? "{n} erro" : "{n} erros", { n: int(erros) })}
           </span>
         )}
-        <span className="tno-acoes">
-          <button ref={botaoMais} type="button" className="tno-btn" aria-expanded={mais} onClick={alternarMais}>
-            {t("Mais detalhes")}
-          </button>
-          <a className="tno-btn" href={`/api/traces/${x.id}/json`}>
-            {t("Baixar JSON")}
-          </a>
-        </span>
       </div>
       <p data-testid="cab-l2" className="tno-meta">
-        <span data-dado="papel" className="tno-maiuscula">{x.papel}</span>
+        <span data-dado="papel" className="tno-maiuscula">{t(NOME_DO_PAPEL[x.papel])}</span>
         <span data-dado="especialista" title={nomeInteiro}>{nomeCurto}</span>
         <span data-dado="modelo" title={`${x.model ?? t("não registrado")} · ${x.effort || t("não registrado")}`}>
           <b>{modeloCurto(x.model) ?? t("não registrado")}</b>
@@ -111,8 +122,8 @@ function Cabecalho({ d, passos, mais, alternarMais, botaoMais }: { d: Dados; pas
           {t("esforço {esforco}", { esforco })}
         </span>
         <span data-dado="temperatura" title={temperatura}>{t("temperatura {t}", { t: temperatura.split(" · ")[0]! })}</span>
-        <span data-dado="quem" title={pai?.name}>
-          {t("Quem pediu")}: {pai ? <a href={`/traces/${pai.id}`}>{pai.name}</a> : t("não registrado")}
+        <span data-dado="quem" title={pai ? nomeNaTela(pai) : undefined}>
+          {t("Quem pediu")}: {pai ? <a href={`/traces/${pai.id}`}>{nomeNaTela(pai)}</a> : t("não registrado")}
         </span>
       </p>
       <p data-testid="cab-l3" className="tno-meta">
@@ -129,6 +140,16 @@ function Cabecalho({ d, passos, mais, alternarMais, botaoMais }: { d: Dados; pas
         </span>
         {erros === 0 && <span data-dado="erros">{t("nenhum erro")}</span>}
       </p>
+      </div>
+      <style href="tno-cabecalho" precedence="default">{CSS_CABECALHO}</style>
+      <span className="tno-acoes">
+        <button ref={botaoMais} type="button" className="tno-btn" aria-expanded={mais} onClick={alternarMais}>
+          {t("Mais detalhes")}
+        </button>
+        <a className="tno-btn" href={`/api/traces/${x.id}/json`}>
+          {t("Baixar JSON")}
+        </a>
+      </span>
     </header>
   );
 }
@@ -151,10 +172,11 @@ function Detalhes({ d }: { d: Dados }) {
   return (
     <section aria-label={t("Mais detalhes")} className="tno-detalhes" tabIndex={0}>
       <dl>
-        <Par rotulo={t("Especialista")} valor={x.especialista ?? traduz(especialista(x))} />
+        <Par rotulo={t("Especialista")} valor={x.especialista ?? especialista(x)} />
         <Par rotulo={t("Temperatura")} valor={traduz(x.temperature)} />
-        <Par rotulo={t("Projeto")} valor={x.project} />
-        <Par rotulo={t("Tarefa")} valor={traduz(tarefa(x))} />
+        {/* aqui é o projeto, nunca o motivo da falta de prova */}
+        <Par rotulo={t("Projeto")} valor={projeto({ ...x, semProva: null })} />
+        <Par rotulo={t("Tarefa")} valor={tarefa(x)} />
         <Par rotulo={t("Início")} valor={quando(x.startedAt)} />
         <Par rotulo={t("Fim")} valor={quando(x.endedAt)} />
         <Par rotulo={t("Duração")} valor={x.durationMs === null ? t("não registrado") : duration(x.durationMs)} />
@@ -172,7 +194,7 @@ function Detalhes({ d }: { d: Dados }) {
           <ul>
             {filhos.map((f: Vinculo) => (
               <li key={f.id}>
-                <a href={`/traces/${f.id}`}>{f.name}</a> <span className="muted">{f.papel}</span>
+                <a href={`/traces/${f.id}`}>{nomeNaTela(f)}</a> <span className="muted">{t(NOME_DO_PAPEL[f.papel])}</span>
               </li>
             ))}
           </ul>

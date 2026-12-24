@@ -32,7 +32,7 @@ test("TF-1: a barra de filtros tem Papel, Só com erro e Buscar, cada um com ró
   await cena(page);
   await page.goto(app.url("/traces"));
   const sel = page.getByLabel("Papel", { exact: true });
-  await expect(sel.locator("option")).toHaveText(["Todos os papéis", "supervisor", "worker", "sub-worker", "juiz", "agente"]);
+  await expect(sel.locator("option")).toHaveText(["Todos os papéis", "SUPERVISOR", "WORKER", "SUB-WORKER", "JUIZ", "Agente"]);
   await expect(page.getByLabel("Só com erro", { exact: true })).not.toBeChecked();
   await expect(page.getByLabel("Buscar")).toHaveValue("");
   await expect(contador(page)).toHaveText("30 de 40 traces");
@@ -48,9 +48,9 @@ test("TF-2: escolher um papel pede `papel=`, põe `?papel=` na URL, mostra a pí
   await expect(linhas(page)).toHaveCount(8);
   await expect(page).toHaveURL(/\/traces\?papel=juiz$/);
   expect(pedidos.some((p) => p.includes("papel=juiz"))).toBe(true);
-  await expect(page.getByTestId("trace-pilula")).toHaveText(["Papel: juiz"]);
+  await expect(page.getByTestId("trace-pilula")).toHaveText(["Papel: JUIZ"]);
   await expect(contador(page)).toHaveText("8 de 8 traces");
-  for (const papel of await page.getByTestId("trace-papel").allTextContents()) expect(papel).toBe("juiz");
+  for (const papel of await page.getByTestId("trace-papel").allTextContents()) expect(papel).toBe("JUIZ");
 });
 
 test("TF-3: abrir `/traces?papel=juiz&erro=1&q=beta` direto já vem filtrado, com os controles e as pílulas, e sobrevive a recarregar", async ({ page, start }) => {
@@ -60,7 +60,7 @@ test("TF-3: abrir `/traces?papel=juiz&erro=1&q=beta` direto já vem filtrado, co
   await expect(page.getByLabel("Papel", { exact: true })).toHaveValue("juiz");
   await expect(page.getByLabel("Só com erro", { exact: true })).toBeChecked();
   await expect(page.getByLabel("Buscar")).toHaveValue("beta");
-  await expect(page.getByTestId("trace-pilula")).toHaveText(["Papel: juiz", "Só com erro", "Busca: beta"]);
+  await expect(page.getByTestId("trace-pilula")).toHaveText(["Papel: JUIZ", "Só com erro", "Busca: beta"]);
   const n = await linhas(page).count();
   expect(n).toBeGreaterThan(0);
   await page.reload();

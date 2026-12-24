@@ -281,7 +281,7 @@ type Categoria = "bots" | "temporaria" | "outras";
 /** As partes de "sem factory", nesta ordem; a categoria sai do repositório da execução. */
 const PARTES: { categoria: Categoria; nome: string }[] = [
   { categoria: "bots", nome: "Conversas com os bots" },
-  { categoria: "temporaria", nome: "Agentes sem supervisor conhecido" },
+  { categoria: "temporaria", nome: "Agentes sem SUPERVISOR conhecido" },
   { categoria: "outras", nome: "Outras pastas" },
 ];
 const categoriaDoSem = (repo: string | undefined): Categoria => (repo?.startsWith("bot ") ? "bots" : repo === "cópia temporária" ? "temporaria" : "outras");

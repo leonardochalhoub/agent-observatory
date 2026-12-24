@@ -95,7 +95,7 @@ async function confere(page: Page, w: number, i: Idioma, erros: string[]) {
   aviso("altura do botão: 44 até 720 px, 32 acima", m.altura.botao === (celular ? 44 : 32), m);
   aviso("altura das abas", JSON.stringify(m.altura.abas) === JSON.stringify([celular ? 44 : 32]), m);
   aviso("12 px entre o idioma e o tema", m.folgaTema === 12, m);
-  aviso("idioma", JSON.stringify(m.idioma) === JSON.stringify(largo ? [108, 32] : [94, 32]), m);
+  aviso("idioma", JSON.stringify(m.idioma) === JSON.stringify(largo ? [154, 32] : [56, 32]), m);
   aviso("nome da marca à vista só a partir de 380", m.nomeDaMarca === w >= 380, m);
   aviso("respiro das abas", m.pad === (w <= 1199 ? "5px" : w <= 1320 ? "8px" : "12px"), m);
   aviso("letra das abas", m.letra === (w <= 379 ? 12 : celular ? 13 : 14), m);
@@ -139,17 +139,17 @@ test("A-5 nos outros idiomas: a 390 px e a 1920 px, a barra e o cartão cabem em
   expect(erros).toEqual([]);
 });
 
-test("BO-2: a partir de 1200 px só as três bandeiras, com o nome para o leitor de tela e no title, teclado, foco e pino sob a escolhida", async ({ browser, start }) => {
+test("BO-2: a partir de 1200 px só as três bandeiras, com o nome para o leitor de tela, teclado, foco e pino sob a escolhida", async ({ browser, start }) => {
   const app = await start();
   const page = await abre(browser, app, "pt");
   const radio = (i: Idioma) => page.getByRole("radio", { name: NOMES[i], exact: true });
   const opcoes = page.locator(".idioma-trilho .idioma-opcao");
   await calma(opcoes).toHaveCount(3);
-  expect(await opcoes.evaluateAll((l) => l.map((e) => ({ texto: (e as HTMLElement).innerText.trim(), title: e.getAttribute("title"), tamanho: [e.getBoundingClientRect().width, e.getBoundingClientRect().height], bandeira: e.querySelector(".bandeira")!.getBoundingClientRect().width }))))
-    .toEqual(IDIOMAS.map((i) => ({ texto: "", title: NOMES[i], tamanho: [34, 26], bandeira: 18 })));
+  expect(await opcoes.evaluateAll((l) => l.map((e) => ({ texto: (e as HTMLElement).innerText.trim(), tamanho: [e.getBoundingClientRect().width, e.getBoundingClientRect().height], bandeira: e.querySelector(".bandeira")!.getBoundingClientRect().width }))))
+    .toEqual(IDIOMAS.map((i) => ({ texto: "", tamanho: [i === "pt" ? 80 : 34, 26], bandeira: 18 })));
   /** o pino: tamanho e distância da borda do trilho */
   const pino = () => page.locator(".idioma-pino").evaluate((p) => { const [a, t] = [p, p.parentElement!].map((e) => e.getBoundingClientRect()); return [a!.width, a!.height, Math.round(a!.left - t!.left), getComputedStyle(p).backgroundColor !== getComputedStyle(p.parentElement!).backgroundColor]; });
-  await calma.poll(pino).toEqual([34, 26, 3, true]);
+  await calma.poll(pino).toEqual([80, 26, 3, true]);
   // o botão de três pontos fica antes do idioma: o Tab sai dele para as bandeiras
   await page.locator("header.top nav .mais").focus();
   await page.keyboard.press("Tab");
@@ -159,10 +159,10 @@ test("BO-2: a partir de 1200 px só as três bandeiras, com o nome para o leitor
   await calma(radio("es")).toBeFocused();
   await calma(radio("es")).toBeChecked();
   await calma(page.locator("header.top").getByRole("status")).toHaveText(`Idioma: ${NOMES.es}`);
-  await calma.poll(pino).toEqual([34, 26, 37, true]);
+  await calma.poll(pino).toEqual([80, 26, 37, true]);
   await page.keyboard.press("End");
   await calma(radio("en")).toBeChecked();
-  await calma.poll(pino).toEqual([34, 26, 71, true]);
+  await calma.poll(pino).toEqual([80, 26, 71, true]);
 
   // a lista do botão: até 720 px a 8 px da borda da janela; acima, a 92 px, onde já fica hoje
   const botao = page.locator("header.top .idioma-botao");

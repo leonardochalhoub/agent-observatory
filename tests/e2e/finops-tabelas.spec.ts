@@ -28,10 +28,13 @@ test("N-3: em todas as tabelas do FinOps os números ficam à direita e em tabul
     if (mock) await mockar(page);
     await openFinops(page, app);
     await abrirTabelaDeDias(page);
-    // modelo e projeto têm a tabela recolhida embaixo das barras (F19)
-    for (const id of ["finops-tabela-model", "finops-tabela-project"]) await page.getByTestId(id).locator("details > summary").first().click();
+    // modelo e projeto abrem a tabela pelo botão do cartão: ela vai para a faixa embaixo dos três cartões (anexo G), uma por vez
+    const abre = async (id: string) => {
+      await page.getByTestId(id).locator("button[aria-expanded]").click();
+      return page.getByTestId("finops-faixa");
+    };
     for (const id of TABELAS) {
-      const sec = page.getByTestId(id);
+      const sec = id === "finops-dias-tabela" ? page.getByTestId(id) : await abre(id);
       await expect(sec, id).toBeVisible();
       const r = await sec.locator("table").first().evaluate((t) => {
         const celulas = [...t.querySelectorAll("tbody td")].filter((c) => (c as HTMLTableCellElement).colSpan === 1);
