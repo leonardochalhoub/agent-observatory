@@ -17,7 +17,6 @@ touches_paths:
   - src/app/layout.tsx
   - tests/e2e/como-trabalhamos.spec.ts
 creates_paths: (none)
-creates_paths: []
 source_note: "Conserto pequeno sobre a folha T-20261222-como-trabalhamos (já na base, PR 406)"
 created: 2026-12-24T17:00:00Z
 tags: []
@@ -50,6 +49,7 @@ Papel: worker Hugo | task-architect; a folha é lida pelo executor de tela (`esp
 - **B-1** — A sigla CALMS é link para `https://www.atlassian.com/devops/frameworks/calms-framework`, e "costuma custar estabilidade" é link para `https://dora.dev/insights/dora-2025-year-in-review/`. Os dois links do DORA, no texto e nas fontes, apontam para `https://dora.dev/guides/dora-metrics/` [pedido: "ser muito bonito é fundamental"]
 - **B-2** — Os números saem como no `monta` do ensaio: princípio 1 mostra `${int(medianaMin)} min` (ex.: "1.200 min"); princípio 3 mostra `int(Math.round(entregas/dias))`; DORA mudança mostra "Aurora 900 min, Boreal 1.300 min" (vírgula no span, como a função `junta` do `monta`, sem "·"); frequência usa `Math.round`; recuperação mostra `${um(horas)} h` com uma casa (ex.: "6 h"). Não usar `duration()` [pedido: "ser muito bonito é fundamental"]
 - **B-3** — A letra Fraunces é carregada variável com o eixo óptico: `Fraunces({ subsets: ["latin"], axes: ["opsz"], variable: "--font-fraunces" })`, sem `weight`. A 1272 px o h3 "Compartilhamento" cabe em uma linha (altura 24 px) [pedido: "ser muito bonito é fundamental"]
+- **B-4** — A linha "Em parte:" (e "Ainda não:") é um `<p class="ct-quais">`, como no `monta`, com letra de 16 px; a 1272 px os quatro botões ficam na mesma linha (mesmo `top`). Cada grupo de sinais do placar tem `role="group"` com `aria-label` `t("Os 4 valores")` e `t("Os 12 princípios")`, e o `small` leva `aria-hidden` [pedido: "ser muito bonito é fundamental"]
 
 ## Onde mexer (arquivo e função)
 - `src/components/ComoTrabalhamos.tsx`: os links de B-1 (CALMS, "costuma custar estabilidade", as duas fontes do DORA) e a formatação de B-2, como no `monta` do ensaio.
@@ -70,7 +70,7 @@ A página `/agile?visao=como` leva os links certos, mostra os números no format
 - B-1, B-2 e B-3: `tests/e2e/como-trabalhamos.spec.ts`, CT-3 (asserções acrescentadas).
 
 Cobertura por eval (cada B-n tem pelo menos um `verifies`):
-- B-1 → eval_2. B-2 → eval_2. B-3 → eval_2 e eval_1 (tipos de `layout.tsx`).
+- B-4 → eval_2. B-1 → eval_2. B-2 → eval_2. B-3 → eval_2 e eval_1 (tipos de `layout.tsx`).
 
 ## Bordas
 - entrada: medida com `medianaMin` e `entregas/dias` que arredondam para cima e para baixo; `horas` com uma casa decimal. (eval_2)
@@ -110,7 +110,7 @@ success_criteria:
     description: "CT-3 no servidor compilado: hrefs de CALMS, 'costuma custar estabilidade' e DORA; textos dos números; h3 Compartilhamento com altura <= 26 a 1272 px"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3]
+    verifies: [B-1, B-2, B-3, B-4]
     terminal: true
     expected_duration_sec: 180
 retry_policy:

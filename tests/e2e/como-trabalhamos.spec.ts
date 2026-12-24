@@ -201,6 +201,16 @@ test("CT-3 (A-3, R-3): as 16 ideias com número, selo e 'medido'; o alto soma 12
   // a letra com o eixo óptico: "Compartilhamento" numa linha só (24 px) a 1272
   await page.evaluate(() => document.fonts.ready);
   expect((await page.locator(".ct-calms h3").nth(4).boundingBox())!.height).toBeLessThanOrEqual(26);
+  // "Compartilhamento" também numa linha a 984
+  await page.setViewportSize({ width: 984, height: 662 });
+  expect((await page.locator(".ct-calms h3").nth(4).boundingBox())!.height).toBeLessThanOrEqual(26);
+  // a 1272 os quatro "Em parte" ficam na mesma linha, e os grupos de sinais têm nome
+  await page.setViewportSize({ width: 1272, height: 649 });
+  const tops = await page.locator(".ct-quais").first().locator("button").evaluateAll((l) => l.map((b) => Math.round(b.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(4);
+  expect(new Set(tops).size).toBe(1);
+  await expect(page.getByRole("group", { name: tx("pt", "Os 4 valores") }).getByRole("button")).toHaveCount(4);
+  await expect(page.getByRole("group", { name: tx("pt", "Os 12 princípios") }).getByRole("button")).toHaveCount(12);
 });
 
 test("CT-4 (A-8, R-8): a medida muda e o selo muda sem recarregar, com o 'medido' aberto continuando aberto", async ({ page, start }) => {
