@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T19:32:04Z
-graph_revision_digest: sha256:211779dd35d150a4be55ca7410a9826e8cf05fcfba9e98c7b3ae882808025341
+graph_revision_digest: sha256:b7cced1af01b9d0e1c1a12803d91601010678635dcfca8dbea72b21be937e619
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1249,6 +1249,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-agora-na-resposta-d
   path: cvg/tasks/T-20261222-agora-na-resposta-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T19:32:04Z
+  validator_version: 2
+- id: T-20261222-agora-na-tela-d
+  path: cvg/tasks/T-20261222-agora-na-tela-d.md
   status: ready
   effort: S
   last_validated: 2026-12-24T19:32:04Z
@@ -2590,6 +2596,7 @@ ready_queue:
   - T-20261222-agile-lugar
   - T-20261222-agile-registro-d
   - T-20261222-agora-na-resposta-d
+  - T-20261222-agora-na-tela-d
   - T-20261222-ao-vivo-base
   - T-20261222-aprendeu-acabamento-c2
   - T-20261222-aprendeu-causas
@@ -2756,8 +2763,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 396
-  ready: 367
+  total: 397
+  ready: 368
   in_progress: 0
   blocked: 0
   done: 0

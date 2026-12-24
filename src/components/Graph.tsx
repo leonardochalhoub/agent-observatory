@@ -10,7 +10,9 @@ import { comHora, tituloDoNo } from "@/lib/titulo";
 import { estadoDaCaixa, giram, vereditoTexto } from "@/lib/caixa";
 import { ICONE_ESTADO } from "@/lib/estado";
 import { t, traduz } from "@/lib/idioma";
-import { juntaTentativas, type Trabalho } from "@/lib/tentativas";
+import { juntaTentativas, type Juntada, type Trabalho } from "@/lib/tentativas";
+import type { PassoDaTela } from "@/lib/agora-texto";
+import { ConteudoFila, LinhaDaFila } from "./Agora";
 import { useIdioma } from "./Idioma";
 import { Anteriores, Faixa, ListaContexto, ListaTentativas, motivoCurto, useLista } from "./Tentativas";
 import type { ListedRun, runTree } from "@/server/metrics";
@@ -90,7 +92,7 @@ const mesmasAlturas = (a: Map<number, number>, b: Map<number, number>) => a.size
 
 export type Arv = ReturnType<typeof runTree>;
 export type No = Arv["nodes"][number];
-type Item<N extends No> = N & { grupo: N[] | null; chave: string };
+type Item<N extends No> = N & { grupo: N[] | null; chave: string; fila?: PassoDaTela };
 
 // mais de 4 irmãos do mesmo papel (workers: mesmo criador; juízes: a fileira deles) viram um nó só, que nunca expande no grafo:
 // o clique abre a lista dele no painel de detalhe. O id do grupo é negativo, para não colidir com o de um agente.
@@ -147,19 +149,45 @@ function resumo(membros: No[]) {
   return { titulo: [`${membros.length} juízes`, ...tiposDoGrupo(membros), ...contagem].join(" · "), custo };
 }
 
+// F62: um nó sintético por passo na fila, só com a raiz rodando. Id negativo e fora de `trabalhos`: não entra em conta nenhuma.
+// O id de grupo é o negativo de um agente; FILA_BASE fica bem abaixo deles
+const FILA_BASE = -1_000_000_000;
+function noDaFila(tree: Juntada) {
+  const raiz = tree.nodes.find((n) => n.id === tree.root);
+  const passos = raiz?.status === "running" ? (tree.agora ?? []).filter((p) => p.etapa === "fila") : [];
+  const nos = passos.map((passo, i): Item<Trabalho> => ({
+    ...raiz!,
+    id: FILA_BASE - i,
+    externalId: `agora-fila-${i}`,
+    status: "idle",
+    role: null,
+    papel: "worker",
+    abre: raiz!.id,
+    tentativa: null,
+    antes: [],
+    grupo: null,
+    chave: "",
+    fila: passo,
+  }));
+  const arestas: Arv["edges"] = nos.map((n) => ({ from: tree.root, to: n.id, kind: "spawn", evidence: "passo registrado pela Factory", inferred: false }));
+  return { nos, arestas };
+}
+
 // fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
 function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, estreito: boolean, recolhidos: ReadonlySet<string>, vao: number, porFileira: number) {
   // um cartão por trabalho: tudo o que se desenha e se lista parte daqui
   const juntada = juntaTentativas(tree);
   const visiveis = agrupar(juntada, recolhidos);
-  const layout = layoutGraph(tree.root, visiveis.items, visiveis.edges, heights, estreito ? 2 : porFileira, vao);
+  const fila = noDaFila(juntada);
+  const agoraMs = Date.now();
+  const layout = layoutGraph(tree.root, [...visiveis.items, ...fila.nos], [...visiveis.edges, ...fila.arestas], heights, estreito ? 2 : porFileira, vao);
   const { edges } = layout;
   const nodes = manter(layout.nodes, fixas, heights);
   // estado de cada caixa; modo denso com 20 ou mais concluídas na tela
   const estados = new Map(nodes.map((n) => [n.id, estadoDaCaixa(n)] as const));
-  const denso = nodes.filter((n) => !n.grupo && estados.get(n.id)!.codigo === "concluido").length >= 20;
+  const denso = nodes.filter((n) => !n.grupo && !n.fila && estados.get(n.id)!.codigo === "concluido").length >= 20;
   // as caixas em andamento desenhadas (sem grupo): quem pode girar, e se o botão de pausa está ativo
-  const andando = nodes.filter((n) => !n.grupo && estados.get(n.id)!.codigo === "andamento");
+  const andando = nodes.filter((n) => !n.grupo && !n.fila && estados.get(n.id)!.codigo === "andamento");
   // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
   const titulos = comHora(juntada.nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.role === "judge" }), inicio: n.own.startedAt })));
   // trabalho com várias tentativas sai sem a hora: ela está na lista
@@ -225,6 +253,12 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   );
   // grupo recolhido: contagem, vereditos e custo somado; clique, Enter ou toque abrem a lista dele no painel de detalhe
   const face = (n: (typeof nodes)[number]) => {
+    if (n.fila)
+      return (
+        <div data-testid="agora-fila" className="grafo-no agora-fila" data-external-id={n.externalId}>
+          <ConteudoFila passo={n.fila} agoraMs={agoraMs} />
+        </div>
+      );
     if (!n.grupo)
       return (
         <>
@@ -266,7 +300,8 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
     id: String(n.id),
     position: { x: n.x, y: n.y },
     data: { label: face(n) },
-    ...(!n.grupo && { className: `caixa-${estados.get(n.id)!.codigo}` }),
+    ...(!n.grupo && !n.fila && { className: `caixa-${estados.get(n.id)!.codigo}` }),
+    ...(n.fila && { focusable: false }),
     style: { width: CARD_W, minHeight: fileira.get(n.y), padding: 4, lineHeight: 1.2 },
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
@@ -319,12 +354,12 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   };
   for (const e of todos.edges) if (e.kind === "spawn" && e.from === tree.root) visitar(e.to, 1);
   for (const n of todos.nodes) visitar(n.id, 1);
-  return { trabalhos: juntada.nodes, dono: juntada.dono, comFilhos, conteineres: visiveis.contêineres, nodes, flowNodes, flowEdges, legenda, denso, andando, arvore: { supervisor, juizes, trabalhadores } };
+  return { trabalhos: juntada.nodes, dono: juntada.dono, comFilhos, conteineres: visiveis.contêineres, nodes, flowNodes, flowEdges, legenda, denso, andando, arvore: { supervisor, juizes, trabalhadores, fila: fila.nos.map((n) => ({ id: n.externalId, passo: n.fila! })), agoraMs } };
 }
 
 const VISIVEIS = 30;
 function Arvore({ arvore, abrir, comFilhos, estreito }: { arvore: ReturnType<typeof build>["arvore"]; abrir: Abrir; comFilhos: (n: Trabalho) => boolean; estreito: boolean }) {
-  const { supervisor, juizes, trabalhadores } = arvore;
+  const { supervisor, juizes, trabalhadores, fila, agoraMs } = arvore;
   const todas = [...supervisor, ...juizes, ...trabalhadores];
   // os 30 primeiros da ordem da lista (supervisor incluído) ficam visíveis; o resto vai para "Mais N itens"
   const visiveis = new Set(todas.slice(0, VISIVEIS).map((l) => l.id));
@@ -353,10 +388,22 @@ function Arvore({ arvore, abrir, comFilhos, estreito }: { arvore: ReturnType<typ
   const ocultas = todas.slice(VISIVEIS);
   return (
     <div className="graph-tree" data-testid="graph-tree">
-      {todas.length === 1 && <p>Esta execução não delegou a ninguém</p>}
+      {todas.length === 1 && fila.length === 0 && <p>Esta execução não delegou a ninguém</p>}
       {lista(supervisor)}
       {grupo("Juízes", juizes)}
       {grupo("Workers", trabalhadores)}
+      {/* F62: fora dos grupos, para não entrar nas contagens; sem botão, porque não há o que abrir */}
+      {fila.length > 0 && (
+        <ul>
+          {fila.map((f) => (
+            <li key={f.id} data-testid="tree-item" data-tree-id={f.id}>
+              <div data-testid="tree-nome" style={{ marginLeft: 16 }}>
+                <LinhaDaFila passo={f.passo} agoraMs={agoraMs} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       {ocultas.length > 0 && (
         <details>
           <summary>Mais {ocultas.length} itens</summary>
@@ -664,6 +711,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   // agente abre o painel dele; grupo abre a lista do grupo (chave), sem mexer no grafo
   const abrirNo = (id: string, voltar: HTMLElement) => {
     const no = nodes.find((n) => String(n.id) === id);
+    if (no?.fila) return;
     abrir(no?.chave ? `grupo:${no.chave}` : String(no?.abre ?? id), voltar);
   };
   return (
