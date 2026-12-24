@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Papel, SortKey, TracePage, TraceRow, TraceStats } from "@/server/traces";
+import { traduz } from "@/lib/idioma";
+import { classeDaAbertura, TEXTO_ABERTURA } from "@/lib/papel";
 import { RecorteDaLista, useCaminho } from "./Caminho";
 import { dataCurta, duration, int, modeloCurto, NO_DATA, STATUS, usd } from "./format";
 
@@ -104,9 +106,11 @@ const modeloNome = (t: TraceRow) => `${modeloCurto(t.model) ?? "modelo não regi
 const temperatura = (t: TraceRow) => `temperatura: ${t.temperature}`;
 // na tabela, só a primeira parte ("temperatura: 1,0"); o texto inteiro vai no title
 const temperaturaCurta = (t: TraceRow) => temperatura(t).split(" · ")[0]!;
-export const especialista = (t: TraceRow) => (t.especialista ? `especialista: ${t.especialista}` : "sem especialista");
+// sem especialidade: o que a sessão diz no lugar dela (`abrindo`, ou o aviso depois de 2 min); sem isso, "sem especialista"
+const semEspecialidade = (t: TraceRow) => (t.abertura ? traduz(TEXTO_ABERTURA[t.abertura]) : "sem especialista");
+export const especialista = (t: TraceRow) => (t.especialista ? `especialista: ${t.especialista}` : semEspecialidade(t));
 // na tabela, só a última parte do nome ("agentspec:dev:x" vira "x"); o nome inteiro vai no title
-const especialistaCurto = (t: TraceRow) => (t.especialista ? t.especialista.split(":").pop()! : "sem especialista");
+const especialistaCurto = (t: TraceRow) => (t.especialista ? t.especialista.split(":").pop()! : semEspecialidade(t));
 // sem tarefa: o motivo (sem prova) ou "sem tarefa"; linha da API antiga (sem os campos) conta como sem tarefa
 export const tarefa = (t: TraceRow) => t.tarefa ?? (t.semProva ? "tarefa não identificada" : "sem tarefa");
 // o projeto não se repete: quando não há tarefa com prova, o motivo é que vai na linha de baixo
@@ -138,7 +142,7 @@ function Linha({ t }: { t: TraceRow }) {
           {t.name}
         </a>
         <div className="muted" title={especialista(t)}>
-          <PapelSelo papel={t.papel} /> · {especialistaCurto(t)}
+          <PapelSelo papel={t.papel} /> · <span className={classeDaAbertura(t.abertura)}>{especialistaCurto(t)}</span>
         </div>
       </td>
       <td>
@@ -193,7 +197,7 @@ function Cartao({ t }: { t: TraceRow }) {
         <strong>{t.name}</strong>
         <PapelSelo papel={t.papel} />
         <span className="muted" data-testid="trace-tarefa">{tarefa(t)}</span>
-        <span className="muted">{especialista(t)}</span>
+        <span className={`muted ${classeDaAbertura(t.abertura) ?? ""}`}>{especialista(t)}</span>
         <span className="muted">{modelo(t)}</span>
         <span className="muted" data-testid="trace-temperatura">{temperatura(t)}</span>
         <span className="trace-cartao-numeros">

@@ -6,6 +6,8 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Browser, Page } from "@playwright/test";
 import { expect, REPO, test } from "./app";
 
+test.describe.configure({ mode: "parallel" });
+
 const TELAS = (id: number) => [["Dashboard", "/"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["execução", `/?run=${id}`], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
 const COMBOS = [[1440, "light"], [1440, "dark"], [390, "light"], [390, "dark"]] as const;
 
@@ -56,7 +58,7 @@ test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 
   await cada(browser, app, async (page, r, _tela, w) => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const barra = await page.evaluate(() => getComputedStyle(document.querySelector("header.top")!).backgroundColor);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", w < 1200 ? "PT-BR" : "Português (Brasil)", "Modo escuro"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Desempenho", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", w < 1200 ? "PT-BR" : "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
       // o interruptor de tema desenha o anel no trilho, que é a forma que se vê (F28, SB-3)
       const o = await page.evaluate(() => { const s = getComputedStyle(document.activeElement!.querySelector(".tema-trilho") ?? document.activeElement!); return { nome: document.activeElement!.textContent || document.activeElement!.getAttribute("aria-label"), w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });
@@ -90,7 +92,9 @@ test("V5: nenhuma cor fixa fora de globals.css em src/components e src/app", asy
   anda(join(REPO, "src/components"));
   anda(join(REPO, "src/app"));
   const fixa = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
-  const achados = arquivos.flatMap((f) => readFileSync(f, "utf8").split("\n").map((l, i) => [f.slice(REPO.length), i + 1, l] as const).filter(([, , l]) => fixa.test(l)).map(([a, i]) => `${a}:${i}`));
+  // "rgba(0, 0, 0, 0)" entre aspas é o que o navegador responde quando não há fundo: compara, não pinta
+  const semFundo = /"rgba\(0, 0, 0, 0\)"/g;
+  const achados = arquivos.flatMap((f) => readFileSync(f, "utf8").split("\n").map((l, i) => [f.slice(REPO.length), i + 1, l] as const).filter(([, , l]) => fixa.test(l.replace(semFundo, ""))).map(([a, i]) => `${a}:${i}`));
   expect(achados).toEqual([]);
 });
 
