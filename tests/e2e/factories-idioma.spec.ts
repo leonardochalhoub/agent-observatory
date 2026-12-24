@@ -26,7 +26,8 @@ async function abreEmIngles(browser: any, app: any, caminho: string): Promise<Pa
   const page: Page = await contexto.newPage();
   await page.route("**/api/factories*", (r) => r.fulfill({ json: CORPO }));
   await page.goto(app.url(caminho));
-  await expect(page.getByTestId("factory-cartao").first().or(page.getByRole("heading", { level: 1 }))).toBeVisible();
+  // espera o dado, não só o título: a tarefa (inventada) só aparece depois da resposta (o título vem antes, e o teste lia a tela vazia)
+  await expect(page.locator("main").getByText("Canteiro novo").first()).toBeVisible();
   return page;
 }
 
