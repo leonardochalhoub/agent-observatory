@@ -5,6 +5,7 @@ import { trechoAnterior } from "../lib/anterior";
 import { periodRange } from "../lib/period";
 import type { Periodo } from "./dashboard";
 import type { Db } from "./db";
+import { esperasDoGithub } from "./espera-github";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { metricOfRuns, type Metric } from "./metrics";
 import { tarefasDoOrca, type Despacho, type Tarefa } from "./tarefas";
@@ -64,6 +65,7 @@ const ESTADO = {
   semNinguem: { codigo: "sem-sinal", texto: "Sem ninguém agora" },
   esperaVoce: { codigo: "esperando", texto: "Esperando você" },
   esperando: { codigo: "esperando", texto: "Esperando" },
+  github: { codigo: "andamento", texto: "Esperando o teste do GitHub" },
   erro: { codigo: "falhou", texto: "Com erro" },
   concluida: { codigo: "concluido", texto: "Concluída" },
 } satisfies Record<string, Estado>;
@@ -186,13 +188,14 @@ const VIVAS = ["criado", "andamento", "esperando", "ocioso"];
  * `workers` = execuções que trabalham agora, sem supervisor e sem juiz; `semNinguem` = a falha deixou a tarefa sozinha:
  * há despacho `working`, todos têm execução conhecida e nenhuma delas está viva. Sem execução conhecida, não conta como sozinho.
  */
-export function quemTrabalha(db: Db, tarefas: Tarefa[], agora: number): Map<number, { workers: number; semNinguem: boolean }> {
+export function quemTrabalha(db: Db, tarefas: Tarefa[], agora: number): Map<number, { workers: number; semNinguem: boolean; github: number | null }> {
   const porTarefa = tarefas.map((t) => {
     const working = t.despachos.filter(vivo);
     const supervisores = new Set(working.flatMap((d) => d.execucoes.slice(0, 1)));
     return {
       numero: t.numero,
       working,
+      supervisores: [...supervisores],
       trabalho: [...new Set(working.flatMap((d) => d.execucoes.filter((id) => !supervisores.has(id))))],
       todas: [...new Set(working.flatMap((d) => d.execucoes))],
     };
@@ -200,14 +203,27 @@ export function quemTrabalha(db: Db, tarefas: Tarefa[], agora: number): Map<numb
   const todas = [...new Set(porTarefa.flatMap((p) => p.todas))];
   const juizes = juizesEntre(db, todas);
   const estados = estadosDe(db, todas, { agora, papel: new Map(), descendentes: descendentesPorSpawn(db, todas) });
+  // a espera do GitHub só vale com o turno do SUPERVISOR encerrado (o mesmo critério de `estadosDe`)
+  const supervisoresTodos = [...new Set(porTarefa.flatMap((p) => p.supervisores))];
+  const fechados = supervisoresTodos.length === 0 ? [] : turnosEncerrados(db, supervisoresTodos);
+  const esperas = esperasDoGithub(db, fechados, agora);
   const viva = (id: number) => VIVAS.includes(estados.get(id)?.codigo ?? "");
-  const contas = new Map<number, { workers: number; semNinguem: boolean }>();
+  const contas = new Map<number, { workers: number; semNinguem: boolean; github: number | null }>();
   for (const p of porTarefa) {
     const workers = p.trabalho.filter((id) => !juizes.has(id) && ["andamento", "esperando"].includes(estados.get(id)?.codigo ?? "")).length;
     const semNinguem = p.working.length > 0 && p.working.every((d) => d.execucoes.length > 0) && !p.todas.some(viva);
-    contas.set(p.numero, { workers, semNinguem });
+    const inicios = p.supervisores.flatMap((id) => (esperas.has(id) ? [esperas.get(id)!] : []));
+    const github = workers === 0 && inicios.length > 0 ? Math.min(...inicios) : null;
+    contas.set(p.numero, { workers, semNinguem, github });
   }
   return contas;
+}
+
+/** Quais destas execuções têm o turno encerrado (mesmo critério de `turnoAberto` em `estados.ts`); uma consulta. */
+function turnosEncerrados(db: Db, ids: number[]): number[] {
+  const marcas = ids.map(() => "?").join(",");
+  const linhas = db.raw.prepare(`SELECT id FROM run WHERE id IN (${marcas}) AND NOT (outcome IS NULL AND source <> 'fabrica')`).all(...ids) as unknown as { id: number }[];
+  return linhas.map((l) => l.id);
 }
 
 /** Guardado por tarefa: o total e a chave (as execuções e o último fim delas). Mudou a chave, soma de novo. */
@@ -283,16 +299,18 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
       cartoes: entradas.map(({ tarefa: t, pos, desde }): Cartao => {
         // em andamento e sem ninguém: a falha deixou a tarefa sozinha, e o cartão diz isso
         const sozinha = id === "andamento" && contas.get(t.numero)?.semNinguem === true;
+        // SUPERVISOR parado no teste do GitHub, sem WORKER: segue em andamento, com a hora em que a espera começou
+        const github = id === "andamento" ? (contas.get(t.numero)?.github ?? null) : null;
         return {
           numero: t.numero,
           titulo: t.titulo,
           bot: t.bot,
-          estado: sozinha ? { ...ESTADO.semNinguem } : { ...pos.estado },
+          estado: sozinha ? { ...ESTADO.semNinguem } : github !== null ? { ...ESTADO.github } : { ...pos.estado },
           esperaVoce: pos.esperaVoce,
           workers: contas.get(t.numero)?.workers ?? 0,
           motivo: sozinha ? SEM_AVISO : pos.motivo,
           relato: pos.relato,
-          desde,
+          desde: github !== null ? new Date(github).toISOString() : desde,
           total: totalDe(db, t),
         };
       }),

@@ -1,6 +1,7 @@
 // Estado verdadeiro de um agente (F18a): função pura, sem I/O e sem relógio próprio (o tempo vem em `agora`).
 // As regras correm em ordem; a primeira que servir define o estado. Tipos e textos estão em ../lib/estado.
 import { TEXTO_ESTADO, type CodigoEstado, type EstadoAgente } from "../lib/estado";
+import { horaSP } from "./espera-github";
 
 export interface EntradaEstado {
   agora: number;
@@ -19,6 +20,8 @@ export interface EntradaEstado {
   veredito: "aceito" | "refutado" | null;
   /** executor do laço sem a linha do aceite, com o supervisor ainda trabalhando */
   emTeste?: boolean;
+  /** início (ms) do comando em segundo plano que espera o GitHub, sem aviso de fim e com até 60 min; `null` sem espera */
+  githubDesde?: number | null;
   origem: string;
 }
 
@@ -78,6 +81,9 @@ export function calcularEstado(e: EntradaEstado): EstadoAgente {
     }
     return monta("andamento", e.origem);
   }
+
+  // 6b. Turno encerrado com comando de espera do GitHub em segundo plano: a hora em que começou a espera.
+  if (e.githubDesde != null) return monta("esperando", e.origem, null, `Esperando o teste do GitHub desde ${horaSP(e.githubDesde)}`);
 
   // 7. Turno encerrado numa conversa que pode continuar.
   if (e.podeContinuar) return monta("ocioso", deducao(e));

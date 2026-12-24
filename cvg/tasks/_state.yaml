@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T03:13:01Z
-graph_revision_digest: sha256:3f48e4634b4fb342a2dc5061b7974b05256b61afdc2724f8ccfecb9238466cbb
+graph_revision_digest: sha256:918f6106db280192fab84ddc4c6d70c7664ff5adf64290db0c76df2af6fb8f9b
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1313,6 +1313,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T03:13:01Z
   validator_version: 2
+- id: T-20261222-espera-do-github
+  path: cvg/tasks/T-20261222-espera-do-github.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T03:13:01Z
+  validator_version: 2
 - id: T-20261222-estado-funcao
   path: cvg/tasks/T-20261222-estado-funcao.md
   status: ready
@@ -2048,6 +2054,7 @@ ready_queue:
   - T-20261222-desempenho-rota
   - T-20261222-desempenho-tela-c2
   - T-20261222-desempenho-tela
+  - T-20261222-espera-do-github
   - T-20261222-estado-funcao
   - T-20261222-estado-ligacao-c2
   - T-20261222-execucoes-rota
@@ -2112,8 +2119,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 304
-  ready: 275
+  total: 305
+  ready: 276
   in_progress: 0
   blocked: 0
   done: 0
