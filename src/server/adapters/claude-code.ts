@@ -153,8 +153,10 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     if (body || vazio) out.push({ kind: "event", runExternalId: externalId, type, name, body, at, key: `claude-code:${uid}:${i}`, ...rest });
   };
   const message = obj(r.message);
-  // pasta de ferramenta de teste ou laço automático: a mensagem segue `message`, marcada para a conta do dono ignorar
-  const origem = pastaDeTeste(project) || r.entrypoint === "sdk-cli" ? { ref: "automatico" } : {};
+  // pasta de teste, laço automático ou linha que o próprio Claude Code escreveu: segue `message`, marcada para a conta do dono ignorar
+  const automatica =
+    pastaDeTeste(project) || r.entrypoint === "sdk-cli" || [r.isMeta, r.isCompactSummary, r.isVisibleInTranscriptOnly, r.isSidechain].includes(true);
+  const origem = automatica ? { ref: "automatico" } : {};
 
   switch (r.type) {
     // mensagem mandada com o agente trabalhando: a hora é a do anexo
@@ -218,7 +220,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
       run.outcome = null;
       const blocks = typeof message.content === "string" ? [{ type: "text", text: message.content }] : Array.isArray(message.content) ? message.content : [];
       const rest = blocks.filter((b: any) => obj(b).type !== "tool_result");
-      event("m", "message", "user", textOf(rest), origem);
+      event("m", "message", "user", textOf(rest), rest.length < blocks.length ? { ref: "automatico" } : origem);
       blocks.forEach((raw: unknown, i: number) => {
         const b = obj(raw);
         if (b.type === "tool_result")

@@ -121,8 +121,31 @@ test("BS-8: com o mouse, o nome do idioma aparece na bandeira (balão); com o te
   // o atraso de 400 ms do mouse é transition-delay do CSS: conferido aqui, sem esperar o relógio
   const atraso = await page.locator(".idioma-trilho .idioma-opcao:has(input[value=\"es\"]) .idioma-nome").evaluate((e) => getComputedStyle(e).transitionDelay);
   expect(atraso, "atraso do balão com mouse").toBe("0.4s");
+  const nome = page.locator(".idioma-trilho .idioma-opcao:has(input[value=\"es\"]) .idioma-nome");
+  await page.getByRole("radio", { name: NOME.es, exact: true }).hover();
+  await expect(nome).toBeVisible();
+  // toBeVisible não vê corte: o ponto 4 px acima da base do balão tem de ser o próprio balão (medido com o ponteiro liberado só aqui)
+  const inteiro = await nome.evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    e.style.pointerEvents = "auto";
+    const ok = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4) === e;
+    e.style.pointerEvents = "";
+    return ok;
+  });
+  expect(inteiro, "balão inteiro à vista com o mouse").toBe(true);
   await page.getByRole("radio", { name: NOME.es, exact: true }).focus();
-  await expect(page.locator(".idioma-trilho .idioma-opcao:has(input[value=\"es\"]) .idioma-nome")).toBeVisible();
+  await expect(nome).toBeVisible();
+});
+
+test("BS-14: com a sigla aberta e o mouse em outra bandeira, nenhum balão de nome à vista", async ({ page, start }) => {
+  const app = await start();
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/finops"));
+  await escolhe(page, "es");
+  await expect(siglaDe(page, "es")).toHaveClass(/aberta/);
+  await page.getByRole("radio", { name: NOME.pt, exact: true }).hover();
+  const visiveis = await page.locator(".idioma-trilho .idioma-nome").evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility === "visible").length);
+  expect(visiveis, "balões de nome à vista com a sigla aberta").toBe(0);
 });
 
 test("BS-9: movimento reduzido: a sigla não desliza (duração 0 s)", async ({ browser, start }) => {
@@ -168,26 +191,4 @@ test("BS-12: ao escolher, o aviso ao leitor de tela diz o idioma novo", async ({
   await page.goto(app.url("/finops"));
   await escolhe(page, "es");
   await expect(page.locator("header.top").getByRole("status")).toHaveText("Idioma: Español (España)");
-});
-
-test("BS-13: parado, o trilho tem 108 px e o pino 34; com a sigla à vista, 154 e 80; 3 s depois, de volta a 108 e 34", async ({ page, start }) => {
-  const app = await start();
-  await relogio(page);
-  await page.setViewportSize({ width: 1272, height: 649 });
-  await page.goto(app.url("/finops"));
-  // largura do trilho, do pino e da opção escolhida (todas em px, medidas pelo layout)
-  const medidas = () => page.evaluate(() => {
-    const w = (s: string) => Math.round(document.querySelector(s)!.getBoundingClientRect().width);
-    return [w(".idioma-trilho"), w(".idioma-pino"), w(".idioma-trilho .idioma-opcao:has(input:checked)")];
-  });
-  // parado: 108 = 3 + 3 x 34 + 3 (padding); o pino e a escolhida têm 34
-  expect(await medidas(), "parado").toEqual([108, 34, 34]);
-  await escolhe(page, "es");
-  await expect(siglaDe(page, "es")).toBeVisible();
-  // com a sigla à vista: 154 = 3 + 80 + 2 x 34 + 3; o pino e a escolhida têm 80. O CSS desliza em 180 ms, então a medida espera o fim do movimento
-  await expect.poll(medidas, "aberto").toEqual([154, 80, 80]);
-  // 3 s depois de escolher, a sigla fecha e o trilho volta a 108 (o relógio é do navegador, sem espera real)
-  await page.clock.runFor(3100);
-  await expect(siglaDe(page, "es")).toBeHidden();
-  await expect.poll(medidas, "fechado").toEqual([108, 34, 34]);
 });

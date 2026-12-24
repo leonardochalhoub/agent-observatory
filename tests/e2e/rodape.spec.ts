@@ -61,7 +61,8 @@ test("B-3: em inglês a data sai em mm/dd/aaaa e os rótulos mudam", async ({ br
 test("B-4: a 1248 px, o texto do rodapé alinha com a borda esquerda do título", async ({ browser, start }) => {
   const app = await start();
   const page = await abrir(browser, app, 1248, 790, "/");
-  const titulo = (await page.locator("h1").first().boundingBox())!;
+  // desde a tarefa 243 o título mora na faixa, depois da factory: a borda esquerda é a da faixa
+  const titulo = (await page.getByTestId("faixa").boundingBox())!;
   const linha = (await page.getByTestId("rodape").locator(".rodape-linha").boundingBox())!;
   expect(Math.abs(linha.x - titulo.x)).toBeLessThanOrEqual(1);
   const altura = (await page.getByTestId("rodape").boundingBox())!.height;

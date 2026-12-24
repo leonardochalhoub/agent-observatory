@@ -1,6 +1,54 @@
 import type { ListedRun, Metric } from "@/server/metrics";
-import { datas, localAtual, t, traduz, type Chave } from "@/lib/idioma";
+import { datas, localAtual, t, TEXTOS, traduz, type Chave } from "@/lib/idioma";
 import { formatDateTime, formatDuration } from "@/lib/period";
+import tokenomics from "../i18n/tokenomics.json";
+
+// src/lib/idioma.ts não soma tokenomics.json (fora do contrato desta folha): soma aqui, que a barra já importa, para `t` achar.
+Object.assign(TEXTOS, tokenomics);
+export type ChaveTk = Chave | keyof typeof tokenomics;
+/** `t` com as chaves da aba Tokenomics. */
+export const tk = (chave: ChaveTk, valores?: Record<string, string | number>) => t(chave as Chave, valores);
+
+// `traduz` monta as formas quando idioma.ts carrega, antes da soma acima: as frases prontas da aba precisam das delas.
+const FORMAS_TK = (Object.keys(tokenomics) as ChaveTk[])
+  .filter((chave) => chave.includes("{"))
+  .map((chave) => {
+    const partes = chave.split(/\{\w+\}/);
+    const re = new RegExp(`^${partes.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)")}$`);
+    return { chave, re, fixo: partes.join("").length };
+  })
+  .sort((a, b) => b.fixo - a.fixo);
+/** `traduz` para o texto pronto da aba: casa a forma de mais texto fixo e traduz também o que está em cada lugar. */
+export function traduzTk(texto: string): string {
+  for (const { chave, re } of FORMAS_TK) {
+    const m = re.exec(texto);
+    if (!m) continue;
+    const nomes = [...chave.matchAll(/\{(\w+)\}/g)].map((x) => x[1]!);
+    return tk(chave, Object.fromEntries(nomes.map((n, i) => [n, traduzTk(m[i + 1]!)])));
+  }
+  // número solto vem em português ("3,0"): sai no formato do idioma
+  return /^\d+,\d$/.test(texto) ? numero(Number(texto.replace(",", ".")), 1) : traduz(texto);
+}
+
+const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+export const numero = (v: number | null | undefined, casas = 0) =>
+  finito(v) ? v.toLocaleString(localAtual(), { useGrouping: "always", minimumFractionDigits: casas, maximumFractionDigits: casas }) : t(NO_DATA);
+export const horas = (h: number | null | undefined) => (finito(h) ? `${numero(h, 1)} h` : t(NO_DATA));
+/** Horas de pessoa: sem casa decimal. */
+export const horasDePessoa = (h: number | null | undefined) => (!finito(h) ? t(NO_DATA) : h > 0 && h < 1 ? tk("menos de 1 h") : `${numero(h)} h`);
+export const vezes = (v: number | null | undefined) => (finito(v) ? `${numero(v, v < 10 ? 1 : 0)}×` : t(NO_DATA));
+export function minutos(m: number | null | undefined): string {
+  if (!finito(m)) return t(NO_DATA);
+  if (m === 0) return tk("nenhum");
+  if (m < 1) return tk("menos de 1 min");
+  if (m <= 90) return tk("{n} min", { n: numero(m) });
+  if (m > 2880) return tk("{n} dias", { n: numero(m / 1440, 1) });
+  const r = Math.round(m);
+  return `${numero(Math.floor(r / 60))} h${r % 60 ? ` ${String(r % 60).padStart(2, "0")}` : ""}`;
+}
+export const minutosDeHoras = (h: number | null | undefined) => minutos(finito(h) ? h * 60 : null);
+/** A hora (0 a 23) de um instante no fuso de São Paulo: é conta, não texto de tela. */
+export const horaDeSP = (instante: string) => Number(new Date(instante).toLocaleString("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }));
 
 // NO_DATA e as tabelas abaixo guardam o texto em português, que é a chave da tabela de idiomas; quem mostra chama `t`.
 export const NO_DATA: Chave = "sem dado";

@@ -254,7 +254,6 @@
   "A folha está entregando o código há **{tempo}**.": ["La hoja está entregando el código desde hace **{tempo}**.", "The leaf has been delivering the code for **{tempo}**."],
   "{n} na frente": ["{n} delante", "{n} ahead"],
   "é a próxima": ["es la próxima", "is next"],
-  "{n} min": ["{n} min", "{n} min"],
   "{h} h {m} min": ["{h} h {m} min", "{h} h {m} min"],
   "há {tempo}": ["desde hace {tempo}", "for {tempo}"],
   "na fila · {tempo}": ["en cola · {tempo}", "in queue · {tempo}"],

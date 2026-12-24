@@ -19,7 +19,8 @@ export function generoDoNome(nome: string): "f" | "m" {
 export function tempoDoPasso(desde: string, agoraMs: number, t: Tradutor): string {
   const min = Math.floor((agoraMs - Date.parse(desde)) / 60_000);
   if (min < 1) return t("menos de 1 min");
-  if (min < 60) return t("{n} min", { n: int(min) });
+  // "{n} min" é da tokenomics.json, que format soma em TEXTOS só em execução: daí a conversão, como no tk
+  if (min < 60) return t("{n} min" as Chave, { n: int(min) });
   return t("{h} h {m} min", { h: int(Math.floor(min / 60)), m: String(min % 60).padStart(2, "0") });
 }
 
