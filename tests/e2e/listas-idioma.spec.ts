@@ -68,7 +68,10 @@ test("LI-1: a lista de Tarefas, com 1.234 tarefas, sai inteira em espanhol e em 
     escopo: "main",
     // título e bot são o que a pessoa escreveu ou o que o painel lê do Orca; a opção de bot é o nome do bot
     operacao: '[data-testid="tarefa-titulo"], #filtro-bot option:not([value=""])',
-    inteiros: '[data-testid="tarefa-estado"], [data-testid="tarefa-count"], [data-testid="tarefa-numeros"] a, .tarefa-campo label',
+    // os rótulos dos filtros não entram: abaixo de 600 px ficam só para o leitor de tela (1 px, sr-only, de propósito)
+    inteiros: '[data-testid="tarefa-estado"], [data-testid="tarefa-count"], [data-testid="tarefa-numeros"] a',
+    // o bot, a data e o tempo da meta são iguais em espanhol (a data é dd/mm/aaaa nos dois idiomas; em inglês ela muda)
+    iguais: /^bot-[ab] · \d\d\/\d\d\/\d{4}( a \d\d\/\d\d\/\d{4})? · \d+ min \d\d s$/,
   });
 });
 
@@ -81,6 +84,8 @@ test("LI-2: a lista de Execuções sai inteira em espanhol e em inglês, sem cor
     // nome da execução, projeto e papel (sem juiz nem execução solta na cena: esses textos mudam com o idioma) e a tarefa escolhida
     operacao: '[data-testid="run-nome"], [data-testid="run-projeto"], #filtro-tarefa option:not([value=""])',
     inteiros: '[data-testid="run-count"], [data-testid="run-selos"] > *, [data-testid="run-data"]',
+    // a palavra WORKERS, com ou sem o número, é igual em espanhol (o selo e o título dele)
+    iguais: /^(\d+ )?WORKERS$/,
   });
 });
 
@@ -97,8 +102,9 @@ test("LI-3: trocar o idioma troca os textos e mais nada: filtro, ordem, quantida
   const rolagem = await page.evaluate(() => window.scrollY);
   expect(rolagem).toBeGreaterThan(0);
 
-  await page.locator("header.top .idioma-botao").click();
-  await page.getByRole("radio", { name: "Español (España)", exact: true }).click();
+  // a 1280 (largura padrão) o botão de idioma some e os radios ficam à vista no trilho
+  // clique sem rolar: o clique do Playwright levaria a página ao topo, onde fica o trilho, e a rolagem não seria da troca
+  await page.getByRole("radio", { name: "Español (España)", exact: true }).dispatchEvent("click");
   await expect(page.locator("html")).toHaveAttribute("lang", "es-ES");
   await expect(page.getByTestId("tarefa-count")).toContainText("tareas");
   await expect(page.getByLabel("Estado")).toHaveValue("in_progress");
@@ -162,6 +168,9 @@ test("LI-5: a lista de Tarefas se atualiza sozinha, no máximo uma vez a cada 30
   let pedidos = 0;
   await mockTarefas(page, () => (pedidos++, Array.from({ length: versao }, (_, i) => tarefa(i + 1, AGORA - i * HORA, { estado: "in_progress" }))));
   await page.goto(app.url("/tarefas"));
+  // a conexão falsa abre (sem isso o aviso diz "reconectando…")
+  await expect.poll(() => page.evaluate(() => (window as any).__fontes.length)).toBeGreaterThan(0);
+  await page.evaluate(() => { for (const f of (window as any).__fontes) f.dispatchEvent(new Event("open")); });
   await expect(cartoes(page)).toHaveCount(10);
   await page.getByLabel("Estado").selectOption({ label: "Em andamento" });
   await page.getByLabel("Ordem").selectOption({ label: "Mais recentes" });
@@ -171,20 +180,27 @@ test("LI-5: a lista de Tarefas se atualiza sozinha, no máximo uma vez a cada 30
 
   // dois avisos na mesma janela: o primeiro sobe na hora; o segundo vira um só pedido, no fim dos 30 s
   versao = 61;
-  const aviso = () => page.evaluate(() => { for (const f of (window as any).__fontes) f.dispatchEvent(new MessageEvent("change", { data: JSON.stringify({ ts: "a", runIds: [1] }) })); });
+  // o aviso repetido (mesmo texto do último) é descartado pela lista: cada aviso leva um ts diferente
+  let avisos = 0;
+  const aviso = () => page.evaluate((ts) => { for (const f of (window as any).__fontes) f.dispatchEvent(new MessageEvent("change", { data: JSON.stringify({ ts, runIds: [1] }) })); }, `aviso-${++avisos}`);
   await aviso();
   await aviso();
   await page.clock.runFor(100);
-  expect(pedidos - base, "o primeiro aviso sobe na hora").toBe(1);
+  await expect.poll(() => pedidos - base, "o primeiro aviso sobe na hora").toBe(1);
   await expect(page.getByTestId("tarefa-count")).toContainText("61 de 61 tarefas");
   // 30 s de janela: o aviso que esperou vira um pedido só
   await page.clock.runFor(30_000);
-  expect(pedidos - base, "dois avisos na janela viram um pedido só").toBe(2);
-  // o aviso ao vivo diz de que horário são os números (hh:mm:ss, pelo servidor)
-  await expect(page.getByRole("status")).toContainText(/ao vivo · dados de \d{2}:\d{2}:\d{2}/);
+  await expect.poll(async () => { await page.clock.runFor(100); return pedidos - base; }, { message: "dois avisos na janela viram um pedido só", timeout: 10_000 }).toBe(2);
+  // o aviso ao vivo diz de que horário são os números: conferido logo depois do segundo pedido (o relógio andando sem sinal vira "reconectando…")
+  await expect(page.getByTestId("aviso-conexao")).toContainText(/ao vivo · dados de \d{2}:\d{2}:\d{2}/);
+  // depois de mais 60 s não sai pedido novo: continua um pedido só (o waitForTimeout deixa a rota responder; o relógio está parado)
+  await page.clock.runFor(60_000);
+  await page.waitForTimeout(300);
+  expect(pedidos - base, "nenhum pedido a mais depois da janela").toBe(2);
   // filtro, ordem e rolagem continuam como estavam
   await expect(page.getByLabel("Estado")).toHaveValue("in_progress");
   await expect(page.getByLabel("Ordem")).toHaveValue("recentes");
-  expect(await page.evaluate(() => window.scrollY), "a rolagem não muda com a atualização").toBeCloseTo(rolagem, 0);
+  // a rolagem fica a mesma; até 2 px de folga, porque o contador e a lista mudam de tamanho (medido: 202 → 203 px)
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - rolagem), "a rolagem não muda com a atualização").toBeLessThanOrEqual(2);
   await context.close();
 });

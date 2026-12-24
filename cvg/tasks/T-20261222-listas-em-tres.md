@@ -23,7 +23,6 @@ touches_paths:
   - src/app/execucoes/page.tsx
   - src/components/MaisPaginas.tsx
   - src/components/mais-paginas.css
-  - src/app/globals.css
   - tests/e2e/exec-lista.spec.ts
   - tests/e2e/execucoes-lista.spec.ts
   - tests/e2e/idioma-principal.spec.ts
@@ -108,7 +107,7 @@ As listas de Tarefas e de Execuções saem inteiras em português, espanhol e in
 - **B-9** — A lista de Tarefas se atualiza sozinha, no máximo uma vez a cada 30 segundos (`useLiveCalmo(30_000)` como em Factories): o primeiro aviso sobe na hora, e os que chegam na mesma janela viram um pedido só, no fim dela [pedido: "eu quero todas ao vivo"]
 - **B-10** — A atualização não mexe no que a pessoa faz: filtro, ordem, quantidade à vista, rolagem e cartão em foco continuam; o número novo aparece sem recarregar [pedido: "eu quero todas ao vivo"]
 - **B-11** — O aviso "ao vivo · dados de HH:MM:SS" (`LiveStatus dados={certo}`) fica na linha do título, à direita, nas duas listas, e diz de que horário são os números; a linha não desce por causa dele, e o título quebra para baixo só se não couber [pedido: "eu quero todas ao vivo"]
-- **B-12** — Com um cartão da barra aberto (o de três pontos ou o de idiomas), o clique na página só fecha o cartão: a regra `body:has(header.top [popover]:popover-open) > :not(header) { pointer-events: none; }` vale em `globals.css`, e até 720 px o escurecido começa abaixo da barra (`#mais-paginas::backdrop { top: var(--barra) }`, com `--barra` posto por `posiciona()` em `MaisPaginas.tsx`). Os três pontos e as abas ficam com a cor cheia e funcionam [pedido: "ali dentro, um card deve aparecer"]
+- **B-12** — Com um cartão da barra aberto (o de três pontos ou o de idiomas), o clique na página só fecha o cartão: a regra `body:has(header.top [popover]:popover-open) > :not(header), body:has(header.top [popover]:popover-open) > :not(header) * { pointer-events: none !important; }` vale em `src/components/mais-paginas.css` (o `*` e o `!important` porque cartões com `pointer-events: all` venciam a regra simples), e até 720 px o escurecido começa abaixo da barra (`#mais-paginas::backdrop { top: var(--barra) }`, com `--barra` posto por `posiciona()` em `MaisPaginas.tsx`). Os três pontos e as abas ficam com a cor cheia e funcionam [pedido: "ali dentro, um card deve aparecer"]
 - **B-13** — Esc fecha o cartão e devolve o foco ao botão de três pontos; clicar nos três pontos fecha; as abas da barra continuam abrindo as páginas com o cartão aberto [pedido: "ali dentro, um card deve aparecer"]
 
 ## Armadilhas
@@ -148,7 +147,7 @@ Medido nesta conferência (`~/.local/state/professor/bin/mede-texto.mjs`, prévi
 10. **`src/components/tarefas.css`**: a linha do título (`.cab-lista`): título à esquerda, aviso à direita, quebrando para baixo só se não couber. Altura de linha, cores e colunas não mudam.
 11. **`src/components/MaisPaginas.tsx`**: `posiciona()` põe `--barra` no cartão (`barra.getBoundingClientRect().bottom`). Não estava na tabela B; a regra do escurecido precisa dele (B-12).
 12. **`src/components/mais-paginas.css`**: `#mais-paginas::backdrop { top: var(--barra) }` até 720 px. Não estava na tabela B.
-13. **`src/app/globals.css`**: a regra `body:has(header.top [popover]:popover-open) > :not(header) { pointer-events: none; }` (B-12). Não estava na tabela B.
+13. **`src/components/mais-paginas.css`** também: a regra do clique fora (B-12), com o seletor acima. `src/app/globals.css` NÃO muda (o repositório recusa mais de 12 arquivos; se o código anterior a pôs lá, mova).
 14. **`tests/fixtures/idioma/listas.arquivos`** (novo): as cinco telas que ID-4 confere, uma por linha: `CabecaDaLista.tsx`, `Tarefas.tsx`, `Runs.tsx`, `format.ts`, `tarefas-lista.ts`.
 
 Fora deste contrato: `src/lib/factories.ts` (`plural`), `src/lib/indicadores.ts` (`num`), `src/lib/dias.ts`, `src/components/RunTabs.tsx` (aviso lateral).

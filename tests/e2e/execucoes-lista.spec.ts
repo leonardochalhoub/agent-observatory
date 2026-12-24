@@ -60,9 +60,12 @@ test("L-1: cada item é um cartão de 3 linhas (nome; projeto e papel; selos) co
     }
     const sobra = await page.evaluate(() => ({
       pagina: document.documentElement.scrollWidth - window.innerWidth,
-      fora: [...document.querySelectorAll('[data-testid="run-item"]')].filter((c) => c.getClientRects().length).map((c) => Math.max(...[...c.querySelectorAll("*")].map((x) => x.getBoundingClientRect().right)) - c.getBoundingClientRect().right).reduce((m, x) => Math.max(m, x), 0),
+      // o modelo em <strong> dentro de run-projeto passa do cartão quando o texto corta: é descendente de quem corta, então não conta; o run-projeto conta
+      fora: [...document.querySelectorAll('[data-testid="run-item"]')].filter((c) => c.getClientRects().length).map((c) => Math.max(...[...c.querySelectorAll("*")].filter((x) => !x.parentElement?.closest('[data-testid="run-projeto"]')).map((x) => x.getBoundingClientRect().right)) - c.getBoundingClientRect().right).reduce((m, x) => Math.max(m, x), 0),
     }));
     expect(sobra.pagina, `${w} página`).toBeLessThanOrEqual(0);
+    // o corte do projeto é o overflow dele: sem isso o modelo passaria do cartão de verdade
+    if (w === 390) expect(await primeiro.getByTestId("run-projeto").evaluate((e) => getComputedStyle(e).overflowX), `${w} run-projeto corta`).toBe("hidden");
     expect(sobra.fora, `${w} conteúdo fora do cartão`).toBeLessThanOrEqual(0.5);
     await context.close();
   }
