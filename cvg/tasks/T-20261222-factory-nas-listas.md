@@ -47,9 +47,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/factory-nas-listas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Renata
+signed_off_at: 2026-12-24T13:16:40Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b21d9833da8613ff46ffd12245a0170f3717d818aa38d301c19b585d6470fb62
 ---
 Papel: worker Nina | especialista-dados-ts.
 
