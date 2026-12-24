@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agora-na-tela
+id: T-20261222-agora-na-tela-c2
 title: "A página da tarefa diz o que acontece agora: frase, cartão do quadro e caixa Na fila"
 titulo: "O que acontece agora: fila, teste ou entrega"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -21,9 +21,6 @@ touches_paths:
   - src/components/quadro.css
   - src/i18n/principal.json
 creates_paths:
-  - tests/unit/agora-texto.spec.ts
-  - tests/unit/agora-especialista.spec.ts
-  - tests/e2e/agora-tela.spec.ts
   - src/lib/agora-texto.ts
   - src/components/Agora.tsx
   - src/components/agora.css
@@ -46,14 +43,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/agora-texto.spec.ts
-    - tests/unit/agora-especialista.spec.ts
-    - tests/e2e/agora-tela.spec.ts
-signed_off: true
-signed_off_by: supervisor:Rita
-signed_off_at: 2026-12-24T17:54:53Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ab1d6fc10c2e4c7309701eedaf8b4a65afa200e6a04b4f4037d53348c796b0f7
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas.
 
@@ -103,6 +96,12 @@ Regras suas para todas as telas (SPEC_F62_AGORA.md, D2): "três idiomas, papéis
 
 ## Context
 Testes novos: `tests/unit/agora-texto.spec.ts` (AT-1 a AT-6), `tests/unit/agora-especialista.spec.ts` (AE-1 e AE-2), `tests/e2e/agora-tela.spec.ts` (AG-1 a AG-8). Ajustes em testes antigos: `tests/fixtures/idioma/principal.arquivos` ganha `src/components/Agora.tsx` (ver `draft/testes.patch`). Os testes do grafo e do quadro sem o campo `agora` não mudam: caem no caminho de hoje.
+
+## Ciclo anterior
+
+- causa: AG-6 e AG-3 caíam no fim: a releitura interceptada ainda em voo quando o servidor do teste fechava (ECONNREFUSED)
+- correcao: os casos que interceptam a árvore terminam com unrouteAll ignoreErrors
+- skill: task-spec
 
 ## Goal
 Quem abre uma tarefa em andamento lê em uma frase quem faz o quê agora e desde quando; quem olha o grafo vê a WORKER na fila como um nó, sem mexer na conta; e o quadro diz o mesmo, sem ficar mais alto.
@@ -183,7 +182,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
