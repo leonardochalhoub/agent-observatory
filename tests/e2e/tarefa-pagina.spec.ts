@@ -187,7 +187,7 @@ for (const [w, h] of [[984, 662], [390, 844]] as const)
     const linhas = await faixa.evaluate((e) => new Set([...e.children].filter((c) => (c as HTMLElement).offsetHeight).map((c) => { const r = c.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12); })).size);
     expect(linhas, "faixa em até 2 linhas").toBeLessThanOrEqual(2);
     const h1 = (await page.locator("h1").boundingBox())!;
-    expect((await grupos(page).nth(0).boundingBox())!.y - (h1.y + h1.height), "da base do título ao primeiro grupo").toBeLessThanOrEqual(w === 390 ? 150 : 60);
+    expect((await grupos(page).nth(0).boundingBox())!.y - (h1.y + h1.height), "da base do título ao primeiro grupo").toBeLessThanOrEqual(w === 390 ? 150 : 100);
     await context.close();
   });
 

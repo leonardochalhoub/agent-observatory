@@ -87,7 +87,7 @@ Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 - A conta e a tabela de casos estão fechadas na folha F64 (anexo I). Não refazer; os testes de `tests/unit/tarefa-cabe.spec.ts` são as sete linhas dela, com as bordas.
 - Decisões do coordenador que valem para esta folha: 23 (trilho na linha dos números, à direita), 26 (três lugares da legenda), 27 (desenho mínimo de 340), 28 (só a página da tarefa muda), 31 (conteúdo com no máximo 1280 px).
 - Fora desta folha (é da `um-supervisor-por-vez`): o seletor de supervisor, "Ver todos", "Expandir tudo" e "Recolher tudo", a montagem só do que está à vista, e os testes TP-2, TP-5, TP-7, AT-1 a AT-4, IA-6 e IA-7. A frase da tarefa em andamento (decisão 30) também não entra aqui: a conta só recebe o topo.
-- Testes antigos ajustados nesta folha: TP-1 (altura mínima de 560 para 540), TP-4 (o resumo abre pela aba Spec) e TP-6 (a 390 px, o limite do primeiro grupo sobe de 100 para 150, porque o trilho de 44 px entra no celular).
+- Testes antigos ajustados nesta folha: TP-1 (altura mínima de 560 para 540), TP-4 (o resumo abre pela aba Spec) e TP-6 (a 390 px, o limite do primeiro grupo sobe de 100 para 150, porque o trilho de 44 px entra no celular; a 984 px, de 60 para 100, porque a linha das abas desce (tabela do anexo I: topo 213)).
 - Textos e cores: texto novo entra no JSON de `src/i18n`; cor só por token.
 - Repositório público: nenhum dado real, nome de projeto, caminho pessoal ou conversa nos arquivos deste contrato e dos testes.
 
