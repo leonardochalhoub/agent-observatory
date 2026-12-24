@@ -1,12 +1,12 @@
 ---
-id: T-20261222-leitura-em-resumo
+id: T-20261222-leitura-em-resumo-c2
 title: "Leitura em resumo no servidor: situação, fontes, avisos agrupados e tamanho da resposta"
 titulo: "Leitura em resumo: servidor"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -19,16 +19,10 @@ touches_paths:
   - src/app/api/ingest/route.ts
   - src/server/adapters/claude-code.ts
   - src/server/adapters/codex.ts
-  - tests/unit/dashboard.spec.ts
 creates_paths:
   - src/lib/fontes.ts
   - src/server/fontes.ts
   - src/server/adapters/tipo-novo.ts
-  - tests/unit/leitura-situacao.spec.ts
-  - tests/unit/leitura-avisos.spec.ts
-  - tests/unit/tipo-novo.spec.ts
-  - tests/unit/leitura-resposta.spec.ts
-  - tests/integration/leitura-servidor.spec.ts
 source_note: "F18a leitura-em-resumo"
 created: 2026-12-24T08:52:11Z
 tags: []
@@ -48,17 +42,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/leitura-situacao.spec.ts
-    - tests/unit/leitura-avisos.spec.ts
-    - tests/unit/tipo-novo.spec.ts
-    - tests/unit/leitura-resposta.spec.ts
-    - tests/unit/dashboard.spec.ts
-    - tests/integration/leitura-servidor.spec.ts
-signed_off: true
-signed_off_by: supervisor:Elisa
-signed_off_at: 2026-12-24T08:54:26Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:f34950cc4b9448f393f2b690725a0cfb271c86d0a6ff0dc14180ea22f65120e7
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Ravi | especialista-dados-ts.
 
@@ -102,6 +89,12 @@ Não mexer: `src/components/*`, `src/i18n/*`, `src/app/ingestao/*`, `ThemeButton
 
 ## Context
 Amostra com dados reais (~/.local/state/obs-f32/proto, base a670cf0e), copiada sem dado real em `cvg/referencia/213/` (ver README dentro da pasta). Os testes novos já estão no repositório: `tests/unit/leitura-situacao.spec.ts`, `tests/unit/leitura-avisos.spec.ts`, `tests/unit/tipo-novo.spec.ts`, `tests/unit/leitura-resposta.spec.ts` e `tests/integration/leitura-servidor.spec.ts`; e `tests/unit/dashboard.spec.ts` ganha DB-6.
+
+## Ciclo anterior
+
+- causa: teste de 121 s contradizia a ordem das situações e a cópia de referência em .ts quebrava o typecheck
+- correcao: volta recente no teste e referência com sufixo txt; o código do ciclo 1 volta
+- skill: eval com cópia de referência: nenhum .ts solto fora do src
 
 ## Goal
 `/api/ingest` traz a situação, as fontes, os avisos agrupados e o efeito deles, em até 50 KB, e o aviso do Orca só aparece depois de 120 s, no Dashboard e na resposta.
@@ -162,7 +155,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 240
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
