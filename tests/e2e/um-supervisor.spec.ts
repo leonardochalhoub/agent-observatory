@@ -204,7 +204,8 @@ for (const [w, h, topo, caixa] of [[1272, 649, 169, 414], [984, 662, 213, 383], 
     const trilho = (await page.getByTestId("tarefa-trilho").boundingBox())!;
     expect(s.x - (chips.x + chips.width), "depois dos números").toBeGreaterThanOrEqual(7.5);
     expect(trilho.x - (s.x + s.width), "antes do trilho").toBeGreaterThanOrEqual(7.5);
-    expect(Math.abs(s.y + s.height / 2 - (trilho.y + trilho.height / 2)), "mesma linha").toBeLessThanOrEqual(4);
+    // as abas subiram para a linha do título (spec-na-tela): a linha do seletor é a dos números
+    expect(Math.abs(s.y + s.height / 2 - (chips.y + chips.height / 2)), "mesma linha").toBeLessThanOrEqual(4);
     await expect(seletor(page)).toContainText("5 de 5");
     await expect(seletor(page)).toHaveAccessibleName(/Etapa sintética 5/);
     const nome = seletor(page).getByText("Etapa sintética 5");
