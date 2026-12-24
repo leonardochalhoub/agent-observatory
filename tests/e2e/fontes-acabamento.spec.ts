@@ -41,7 +41,7 @@ test("AC-2 (E-2): novo e consumo mostram o tipo em <code> depois do título, ou 
   await expect(page.locator('[data-testid="fontes-aviso"][data-tipo="novo"] p code')).toHaveCount(1);
   await expect(page.locator('[data-testid="fontes-aviso"][data-tipo="novo"] p code')).toHaveText("tipo-x");
   const semNome = page.locator('[data-testid="fontes-aviso"][data-tipo="novo"]').filter({ hasNotText: "tipo-x" });
-  await expect(semNome.locator("p")).toContainText("sem tipo");
+  await expect(semNome.locator("p").first()).toContainText("sem tipo"); // o 1.º p é o título
   await expect(semNome.locator("p code")).toHaveCount(0);
   await expect(page.locator('[data-testid="fontes-aviso"][data-tipo="consumo"] p code')).toHaveText("tipo-y");
   await expect(page.locator('[data-testid="fontes-aviso"][data-tipo="quebrada"] p code')).toHaveCount(0); // quebrada não leva tipo
@@ -62,7 +62,7 @@ test("AC-3 (E-3): só a troca de situação fica em aria-live; a frase com 'há 
     return route.fulfill({ json: { leitura: leitura({ agora, conferido: AGORA, situacao: parada ? { tipo: "parada", desde: AGORA } : { tipo: "em-dia", quando: ha(4) } }) } });
   });
   await page.goto(app.url("/ingestao"));
-  const viva = page.locator('[role="status"], [aria-live]');
+  const viva = page.locator("main").locator(`[role="status"], [aria-live]`); // a barra de cima tem o aviso dela (idioma)
   await expect(viva).toHaveCount(1); // o único aviso ao leitor de tela
   await expect(viva).toHaveText("Tudo em dia."); // sem o contador
   await expect(page.getByTestId("fontes-situacao")).toContainText("há 4 segundos"); // a frase visível segue com o contador
