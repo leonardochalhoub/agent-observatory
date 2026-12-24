@@ -43,9 +43,10 @@ tests:
   paths:
     - tests/unit/situacao.spec.ts
     - tests/e2e/quadro-aberto.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-24T00:41:15Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c18ea80ab326384e06d26c0a409e5f741895385a278ff59e0842b19cac47463c
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
