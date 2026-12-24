@@ -11,7 +11,9 @@
     "test": "NEXT_TELEMETRY_DISABLED=1 vitest run",
     "e2e": "NEXT_TELEMETRY_DISABLED=1 playwright test",
     "ingest": "tsx scripts/ingest.ts",
-    "reconcile": "tsx scripts/reconcile.ts"
+    "reconcile": "tsx scripts/reconcile.ts",
+    "horas": "tsx scripts/horas.ts",
+    "version": "npm run horas && git add docs/horas.json README.md README.pt-BR.md README.es.md"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.5",
