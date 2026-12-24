@@ -44,9 +44,10 @@ tests:
     - tests/unit/agile-registro.spec.ts
     - tests/integration/respostas-prontas.spec.ts
     - tests/unit/desempenho-na-hora.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Júlia
+signed_off_at: 2026-12-24T11:10:30Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9f5a109246b86cc11377d7c36ac7851480c503bf78370db7fc3bbfe5e0a6ee99
 ---
 Papel: worker Davi | especialista-dados-ts.
 
