@@ -1,12 +1,12 @@
 ---
-id: T-20261222-finops-idioma
+id: T-20261222-finops-idioma-c2
 title: "O FinOps em três idiomas, com números, papéis em maiúsculas e modelo em negrito"
 titulo: "FinOps em três idiomas"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -22,16 +22,9 @@ touches_paths:
   - src/components/UltimasOperacoes.tsx
   - src/components/CappedRemoto.tsx
   - src/components/Factories.tsx
-  - tests/unit/dias.spec.ts
-  - tests/e2e/finops-tres-cartoes.spec.ts
-  - tests/e2e/procedencia.spec.ts
-creates_paths:
   - src/i18n/finops.json
   - src/lib/numero.ts
-  - tests/unit/numero.spec.ts
-  - tests/fixtures/idioma/finops.json
-  - tests/fixtures/idioma/finops.arquivos
-  - tests/e2e/finops-idioma.spec.ts
+creates_paths: []
 source_note: "F18a finops-idioma"
 created: 2026-12-24T13:22:13Z
 tags: []
@@ -51,15 +44,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/numero.spec.ts
-    - tests/fixtures/idioma/finops.json
-    - tests/fixtures/idioma/finops.arquivos
-    - tests/e2e/finops-idioma.spec.ts
-signed_off: true
-signed_off_by: supervisor:Antônia
-signed_off_at: 2026-12-24T13:23:28Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:faccf1ad0aed208310300d8ec961142dddb4ffae94c0015f5e1b6e820c7da776
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
@@ -110,6 +98,12 @@ Medido em 24/12/2026 contra o `painel-v1` (base `a67bba5a` na conferência): ain
 ## Context
 - Testes antigos que mudam: `finops-tres-cartoes` (TC-3, "Todos" → "Todas" na opção Factory); `dias.spec.ts` (o português continua igual; ganha espanhol e inglês; `rotuloContagem` vira `curto`); `procedencia` (E-PROV, só o teste, causa em `~/.local/state/obs-f18a/fechar/VERMELHOS_CONHECIDOS.md`).
 - Rodar também, sem mudança esperada: `finops-acabamento`, `finops-barras`, `finops-tabelas`, `factories-*`. Se um deles quebrar por causa desta folha, avisar a SUPERVISORA antes de mexer no teste.
+
+## Ciclo anterior
+
+- causa: teste errado: o auxiliar de idioma e o FI-1 foram corrigidos depois da assinatura
+- correcao: rodar o teste novo contra um código antes de assinar; conserto de auxiliar entra no contrato
+- skill: factory-licoes
 
 ## Goal
 Trocar a bandeira no FinOps muda os textos, os números, os papéis e as datas, e mais nada. A varredura da parte 5 passa a achar zero coisa fora do padrão nesta tela.
@@ -171,7 +165,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 300
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
