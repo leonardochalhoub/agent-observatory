@@ -88,7 +88,9 @@ test("FLE-4: as 30 primeiras mais o `more` são iguais, campo a campo, ao cálcu
 
 test("FLE-5: os números do cálculo inteiro não mudam (hash de cada bloco, medido na base)", () => {
   // as operações têm teste próprio (finops-operacoes.spec.ts); aqui ficam os números que já existiam
-  const { operacoes: _o, ...r } = completo();
+  const { operacoes: _o, byFactory: _f, fontes: _s, ...r } = completo();
+  // campos novos entram na lista de chaves; os antigos seguem com o mesmo hash abaixo
+  expect(Object.keys(completo()).sort()).toEqual(["range", "projects", "total", "buckets", "byModel", "byAgent", "byProject", "byBilling", "byFactory", "fontes", "quality", "dataSince", "operacoes"].sort());
   // a ordem de byAgent é do FLE-7; aqui vale o conteúdo, na ordem em que o hash foi medido
   r.byAgent.sort((a: any, b: any) => a.key.localeCompare(b.key));
   const h = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, hash(v)]));
