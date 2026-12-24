@@ -103,6 +103,19 @@ const primeiraFileira = (page: Page) =>
     const topo = Math.min(...r.map((b) => b.top));
     return r.filter((b) => Math.abs(b.top - topo) < 2).map((b) => ({ top: b.top, bottom: b.bottom }));
   });
+/** A página da tarefa com o desenho de `tree-main`: é a que não rola (a da execução já rola, com os passos embaixo). */
+async function abreDesenho(page: Page, app: App) {
+  await abreTarefa(page, app, [grupo(1, app.runId("tree-main"))]);
+  await expect(node(page, "tree-main")).toBeVisible();
+}
+const dentroDaArea = async (page: Page, h: number) => {
+  const a = (await page.locator(".grafo-area").boundingBox())!;
+  for (const { top, bottom } of await primeiraFileira(page)) {
+    expect(top).toBeGreaterThanOrEqual(a.y);
+    // 1 px de arredondamento
+    expect(bottom).toBeLessThanOrEqual(Math.min(a.y + a.height, h) + 1);
+  }
+};
 /** Clique com o mouse no centro do alvo: é o que um cartão sob a lista aberta recebe (pointer-events) */
 async function clica(page: Page, alvo: Locator) {
   const b = (await alvo.boundingBox())!;
@@ -171,7 +184,7 @@ test("A-4: a faixa abre a lista (4ª a 1ª, cinza, Substituída por outra); a li
   const app = await start();
   await page.setViewportSize({ width: 1272, height: 649 });
   await arvoreAurora(page, app.runId("tree-main"), () => [CATALOGO, RELATORIO]);
-  await openRun(page, app, "tree-main");
+  await abreDesenho(page, app);
   const faixa = page.getByTestId("tentativas-faixa");
   const lista = page.getByTestId("tentativas-lista");
   const linhas = lista.getByTestId("tentativas-linha");
@@ -233,7 +246,7 @@ test("A-4c: com a lista aberta, um clique em outro cartão só fecha a lista: ne
   const app = await start();
   await page.setViewportSize({ width: 1272, height: 649 });
   await arvoreAurora(page, app.runId("tree-main"), () => [CATALOGO, RELATORIO]);
-  await openRun(page, app, "tree-main");
+  await abreDesenho(page, app);
   await page.getByTestId("tentativas-faixa").click();
   const lista = page.getByTestId("tentativas-lista");
   await expect(lista).toBeVisible();
@@ -245,16 +258,19 @@ test("A-4c: com a lista aberta, um clique em outro cartão só fecha a lista: ne
 });
 
 for (const [w, h] of [[1272, 649], [984, 662], [1440, 900]] as const)
-  test(`A-5: ${w} × ${h}, com a lista fechada e aberta: a página tem a altura da janela, a primeira fileira aparece inteira e a letra tem 12 px ou mais`, async ({ page, start }) => {
+  test(`A-5: ${w} × ${h}, com a lista fechada e aberta: a página da tarefa não rola, a primeira fileira aparece inteira na área e a letra tem 12 px ou mais`, async ({ page, start }) => {
     const app = await start();
     await page.setViewportSize({ width: w, height: h });
     await arvoreAurora(page, app.runId("tree-main"), () => [CATALOGO, RELATORIO]);
-    await openRun(page, app, "tree-main");
+    await abreDesenho(page, app);
+    await expect(node(page, "x6000")).toBeVisible();
     const confere = async () => {
       expect(await rolagem(page), "sem rolagem").toBeLessThanOrEqual(0);
-      for (const { top, bottom } of await primeiraFileira(page)) {
-        expect(top).toBeGreaterThanOrEqual(0);
-        expect(bottom).toBeLessThanOrEqual(h);
+      // a primeira fileira é a do alto (o supervisor) e a dos cartões: as duas inteiras na área do desenho
+      await dentroDaArea(page, h);
+      for (const id of ["x6000", "x6005"]) {
+        const [c, a] = [(await node(page, id).boundingBox())!, (await page.locator(".grafo-area").boundingBox())!];
+        expect(c.y + c.height, id).toBeLessThanOrEqual(a.y + a.height + 1);
       }
       // 12 px ou mais na tela: o tamanho do cartão vezes a escala do desenho
       expect(await letraNaTela(node(page, "x6000"))).toBeGreaterThanOrEqual(12);
@@ -309,7 +325,7 @@ test("A-7: com a lista e o painel da 4ª abertos, chega a 6ª tentativa: o cart�
   await expect(page.getByTestId("tentativas-lista")).toBeVisible();
   const antes = await cartao.boundingBox();
   cinco = false;
-  await aviso.envia!.fulfill({ status: 200, contentType: "text/event-stream", body: `event: change\ndata: ${JSON.stringify([app.runId("tree-main")])}\n\n` });
+  await aviso.envia!.fulfill({ status: 200, contentType: "text/event-stream", body: `event: change\ndata: ${JSON.stringify({ runIds: [app.runId("tree-main")] })}\n\n` });
   await expect(cartao.getByTestId("node-estado")).toHaveText("● Em andamento · 6ª tentativa", { timeout: 15_000 });
   await expect(page.getByTestId("tentativas-lista").getByTestId("tentativas-linha")).toHaveCount(5);
   await expect(page.getByTestId("tentativas-lista")).toBeVisible();
@@ -374,21 +390,28 @@ async function aoLado(page: Page, id: string, lado: "direita" | "esquerda") {
 test("A-9: a lista abre ao lado do cartão (à direita; à esquerda se não couber), sem cobri-lo, dentro da área; longa, rola por dentro; Esc devolve o foco", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 1272, height: 649 });
-  // seis trabalhos numa fileira, ao contrário: o Estoque (3 tentativas, ids 6008 a 6010) é o último, na ponta direita.
-  // fileira = 5*248 + 232 = 1472 px; a 0,71 são 1045 numa área de ~1220: sobram ~87 à direita dele, menos que 8 + 320 + 8
-  let trabalhos = [...SEIS].reverse();
+  let trabalhos = SEIS;
   await arvoreAurora(page, app.runId("tree-main"), () => trabalhos);
-  await openRun(page, app, "tree-main");
-  const [c, a] = [await retangulo(noInteiro(page, "x6008")), await retangulo(page.locator(".grafo-area"))];
-  expect(a.x + a.width - (c.x + c.width), "pré-condição: não cabe à direita").toBeLessThan(336);
-  await aoLado(page, "x6008", "esquerda");
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId("tentativas-lista")).toBeHidden();
-  await expect(node(page, "x6008").getByTestId("tentativas-faixa")).toBeFocused();
+  await abreDesenho(page, app);
+  await expect(page.locator(".react-flow__node")).toHaveCount(7);
+  // o lado sai da geometria real: dos cartões com faixa, o mais à direita (e o mais à esquerda); cabe à direita se sobrar 8 + 320 + 8
+  const ids = ["x6000", "x6003", "x6005", "x6007"];
+  const xs = await Promise.all(ids.map(async (id) => (await retangulo(noInteiro(page, id))).x));
+  const area = await retangulo(page.locator(".grafo-area"));
+  const lados = new Set<string>();
+  for (const id of [ids[xs.indexOf(Math.min(...xs))]!, ids[xs.indexOf(Math.max(...xs))]!]) {
+    const c = await retangulo(noInteiro(page, id));
+    const lado = area.x + area.width - (c.x + c.width) >= 336 ? "direita" : "esquerda";
+    lados.add(lado);
+    await aoLado(page, id, lado);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("tentativas-lista")).toBeHidden();
+    await expect(node(page, id).getByTestId("tentativas-faixa")).toBeFocused();
+  }
+  expect([...lados].sort(), "os dois lados foram exercitados").toEqual(["direita", "esquerda"]);
   // um trabalho só, com 12 tentativas, no meio: cabe à direita; 11 linhas de 44 px ou mais = 484, mais que a área: rola
   trabalhos = [trocadas("Inventário da Loja Aurora", 12)];
   await page.reload();
-  await page.getByTestId("tab-arquitetura").click();
   await expect(node(page, "x6000")).toBeVisible();
   const lista = await aoLado(page, "x6000", "direita");
   expect(await lista.locator(".tent-itens").evaluate((e) => e.scrollHeight > e.clientHeight), "rolagem própria").toBe(true);
@@ -449,7 +472,7 @@ for (const [w, h, minimo] of [[1272, 649, 24], [984, 662, 24], [390, 844, 44]] a
       await page.getByTestId("tab-arquitetura").click();
       await page.getByTestId("graph-tree").locator("summary", { hasText: "4 antes desta" }).click();
     } else {
-      await openRun(page, app, "tree-main");
+      await abreDesenho(page, app);
       // pelo teclado: o anel só aparece com :focus-visible
       await page.getByTestId("tentativas-faixa").focus();
       await page.keyboard.press("Enter");
