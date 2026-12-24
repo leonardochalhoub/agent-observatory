@@ -44,9 +44,10 @@ tests:
   paths:
     - tests/unit/sobras-do-desenho.spec.ts
     - tests/e2e/sobras-do-desenho.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Catarina
+signed_off_at: 2026-12-24T16:25:34Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:d619f76506fc4d881a09dd6d96599ff9c9b9375754199eddfba4ff1b7f2edd40
 ---
 Papel: worker Bento | especialista-telas.
 
