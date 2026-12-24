@@ -46,9 +46,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Simone
+signed_off_at: 2026-12-24T23:45:08Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b78f44a75abe6e6463b5f31024847a4f8c3ca716c9477c71b141a17c85de6ab2
 ---
 Papel: worker Cida | especialista-telas; leia a definição dela e atue como tal.
 
