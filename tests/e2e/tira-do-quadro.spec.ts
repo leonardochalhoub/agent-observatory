@@ -4,7 +4,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./app";
 import { abreTelaEm } from "./idioma-tela";
-import { AGORA, cena, colunas, quadroFalso, TITULO_LONGO } from "./dashboard-cena";
+import { AGORA, cena, colunas, COM_ERRO, quadroFalso, TITULO_LONGO } from "./dashboard-cena";
 
 const TITULO_503 = "Comparar dois períodos no mesmo gráfico"; // cena: cartão 503, terceiro de Planejada
 const ALTURA_DA_ACAO = 1600;
@@ -31,12 +31,12 @@ async function assenta(l: Locator) {
  * Quadro simulado: o que sai do quadro some das colunas e vira `revisao` da coluna dele, como a rota da A faz.
  * Cada POST de revisão fica anotado e muda o estado; `falha` responde 500 na tentativa que ela disser.
  */
-async function prepara(page: Page, opcoes: { falha?: (n: number) => boolean } = {}) {
+async function prepara(page: Page, opcoes: { falha?: (n: number) => boolean; erro?: boolean } = {}) {
   const tirados = new Set<number>();
   const pedidos: { tarefa: number; posta: boolean }[] = [];
   await cena(page, {
     quadro: (p) => {
-      const q = quadroFalso(p, colunas());
+      const q = quadroFalso(p, colunas(opcoes.erro ? { erro: COM_ERRO } : {}));
       const colunasDoQuadro = q.colunas.map((c) => {
         const fora = c.cartoes.filter((t) => tirados.has(t.numero));
         const dentro = c.cartoes.filter((t) => !tirados.has(t.numero));
@@ -60,6 +60,7 @@ async function abre(page: Page, url: string, largura = 1248, altura = ALTURA_DA_
   await page.setViewportSize({ width: largura, height: altura });
   await page.clock.setFixedTime(new Date(AGORA));
   await page.goto(url);
+  if (largura < 900) await page.getByTestId("aba-planejada").click();
   await expect(um(page, 501)).toBeVisible();
 }
 
@@ -129,7 +130,7 @@ test("TQ-3: Tirar grava uma vez (clique duplo), some do quadro, o pé da coluna 
 
 test("TQ-4: tirar o único cartão de Com erro deixa \"Revisão · 1 em Revisão\" à vista, sem o texto de coluna vazia (R-17, A-7)", async ({ page, start }) => {
   const app = await start();
-  await prepara(page);
+  await prepara(page, { erro: true });
   await abre(page, app.url("/"));
   // 551 é o único cartão de Com erro (cena)
   await tirar(page, 551).click();
@@ -163,6 +164,8 @@ test("TQ-6: a 1272 × 649 e a 984 × 662, com a mesma cena, a página não rola 
       await page.addInitScript(`new MutationObserver((_, o) => { if (!document.head) return; o.disconnect(); const s = document.createElement("style"); s.textContent = '[data-testid="cartao-controle"] { display: none !important; }'; document.head.append(s); }).observe(document, { childList: true, subtree: true });`);
     await page.goto(app.url("/"));
     await expect(um(page, 501)).toBeVisible();
+    // a coluna fechada mede a janela depois do primeiro desenho
+    await page.waitForTimeout(500);
     const r = await page.evaluate((ids) => ({
       passa: document.documentElement.scrollHeight - innerHeight,
       colunas: Object.fromEntries(ids.map((id) => {
@@ -186,14 +189,22 @@ test("TQ-6: a 1272 × 649 e a 984 × 662, com a mesma cena, a página não rola 
 });
 
 test("TQ-7: a tag Revisão aparece na lista de Tarefas (filtrada por ?tag=revisao) e na página da tarefa, com a hora em que saiu e Voltar para o quadro; Voltar devolve ao quadro (R-16, R-18, A-7)", async ({ page, start }) => {
-  // lista e página vêm do servidor de verdade: a tarefa é tirada pela rota de Revisão da folha A
+  // lista e página com as rotas simuladas (o app de teste não tem tarefas do Orca); o campo `revisao` do servidor é provado na unidade da folha A
   const app = await start();
-  const tarefas = (await app.json("/api/tarefas")).tarefas as { numero: number; titulo: string }[];
-  const n = tarefas[0]!.numero;
-  const titulo = tarefas[0]!.titulo;
-  const pede = (posta: boolean) =>
-    page.request.post(app.url("/api/quadro/revisao"), { headers: { Origin: app.origin, "Content-Type": "application/json" }, data: { tarefa: n, posta } });
-  expect((await pede(true)).ok(), "tira do quadro").toBe(true);
+  const titulo = "Tarefa inventada da Loja Aurora";
+  const metrica = { tokens: 1000, custo: 1, tempoMs: 60_000 };
+  let fora: string | null = new Date(AGORA).toISOString();
+  const tarefa = () => ({ numero: 77, titulo, resumo: "Resumo inventado", estado: "done", bot: "bot-a", criadaEm: new Date(AGORA).toISOString(), atualizadaEm: new Date(AGORA).toISOString(), despachos: [], execucoes: [], total: metrica, revisao: fora });
+  await page.route("**/api/tarefas", (r) => r.fulfill({ json: { tarefas: [tarefa()] } }));
+  await page.route("**/api/tarefas/77", (r) => r.fulfill({ json: { tarefa: tarefa(), despachos: [] } }));
+  const pedidos: unknown[] = [];
+  await page.route("**/api/quadro/revisao", (r) => {
+    const corpo = r.request().postDataJSON() as { tarefa: number; posta: boolean };
+    pedidos.push(corpo);
+    if (!corpo.posta) fora = null;
+    return r.fulfill({ json: { versao: 2 } });
+  });
+  const n = 77;
 
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/tarefas?tag=revisao"));
@@ -208,7 +219,7 @@ test("TQ-7: a tag Revisão aparece na lista de Tarefas (filtrada por ?tag=revisa
 
   await page.getByRole("button", { name: "Voltar para o quadro", exact: true }).click();
   await expect(page.getByTestId("tag-revisao")).toHaveCount(0);
-  expect((await pede(false)).ok(), "volta ao quadro").toBe(true);
+  expect(pedidos, "volta ao quadro").toEqual([{ tarefa: n, posta: false }]);
 });
 
 test("TQ-8: os textos novos saem em espanhol e em inglês, com a confirmação no próprio cartão (idioma)", async ({ browser, start }) => {
@@ -252,7 +263,6 @@ test.describe("toque", () => {
     const app = await start();
     const pedidos = await prepara(page);
     await abre(page, app.url("/"), 390, 844);
-    await page.getByTestId("aba-planejada").tap();
     const botao = tirar(page);
     const caixa = (await botao.boundingBox())!;
     // 44 px: alvo do toque (resposta 4, item 1: "Alvo 44 abaixo de 1200 e no toque")
