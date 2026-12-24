@@ -3,8 +3,7 @@
 import { readdirSync, readFileSync, realpathSync, statSync, type Stats } from "node:fs";
 import { homedir } from "node:os";
 import { join, sep } from "node:path";
-import { lerSpec, type Ficha, type LeituraSpec } from "../lib/spec";
-import { blocos, type Bloco } from "../lib/tarefa";
+import { blocosComCodigo, lerSpec, type BlocoSpec, type Ficha, type LeituraSpec } from "../lib/spec";
 import type { OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
 import { etapasPorTarefa, type Etapa } from "./etapas";
@@ -18,7 +17,7 @@ export interface Parte {
   titulo: string;
   assinadaEm: string | null;
   por: string | null;
-  blocos: Bloco[];
+  blocos: BlocoSpec[];
 }
 export type Resposta =
   | (LeituraSpec & { versao: number; versoes: Versao[] })
@@ -120,7 +119,7 @@ function parteDe(etapa: Etapa, repos: string[]): (Parte & { assinada: boolean })
       titulo: campo("titulo") ?? /^# (.+)$/m.exec(corpo)?.[1]?.trim() ?? etapa.titulo,
       assinadaEm: assinada ? campo("signed_off_at") : null,
       por: assinada ? campo("signed_off_by") : null,
-      blocos: blocos(corpo),
+      blocos: blocosComCodigo(corpo),
       assinada,
     };
   }

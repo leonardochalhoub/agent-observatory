@@ -82,5 +82,7 @@
   "Não foi possível ler este trace.": ["No se pudo leer este trace.", "Couldn't read this trace."],
   "Carregando…": ["Cargando…", "Loading…"],
   "Abrir o trace": ["Abrir el trace", "Open the trace"],
-  "Mostrar mais passos": ["Mostrar más pasos", "Show more steps"]
+  "Mostrar mais passos": ["Mostrar más pasos", "Show more steps"],
+  "Mostrar passos anteriores": ["Mostrar pasos anteriores", "Show earlier steps"],
+  "Não foi possível ler o contexto.": ["No se pudo leer el contexto.", "Couldn't read the context."]
 }

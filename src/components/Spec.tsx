@@ -5,8 +5,8 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Keybo
 import { dateTime } from "@/components/format";
 import { Estado } from "@/components/Estado";
 import { datas, t, traduz } from "@/lib/idioma";
-import type { Citacao, Item, Secao } from "@/lib/spec";
-import { dia, type Bloco, type Pedaco } from "@/lib/tarefa";
+import type { BlocoSpec, Citacao, Item, Secao } from "@/lib/spec";
+import { dia, pedacos, type Pedaco } from "@/lib/tarefa";
 import type { Resposta } from "@/server/spec";
 
 export type CargaSpec = { estado: "carregando" } | { estado: "falhou" } | { estado: "ok"; dados: Resposta };
@@ -85,9 +85,9 @@ export function useSpec(numero: string): BuscaSpec {
   };
 }
 
-function Trechos({ l }: { l: Pedaco[] }) {
+function Trechos({ l }: { l: Pedaco[] }): ReactNode {
   return l.map((p, i) =>
-    p.tipo === "forte" ? <strong key={i}>{p.texto}</strong> : p.tipo === "codigo" ? <code key={i}>{p.texto}</code> : <Fragment key={i}>{p.texto}</Fragment>,
+    p.tipo === "forte" ? <strong key={i}><Trechos l={pedacos(p.texto)} /></strong> :p.tipo === "codigo" ? <code key={i}>{p.texto}</code> : <Fragment key={i}>{p.texto}</Fragment>,
   );
 }
 
@@ -161,7 +161,8 @@ function Paragrafo({ linhas }: { linhas: Pedaco[][] }) {
 /** O critério de aceite (`**A-1.** ...`) é o destino da "prova A-1". */
 const idDoCriterio = (l: Pedaco[]) => (l[0]?.tipo === "forte" ? /^(A-\d+)\.$/.exec(l[0].texto)?.[1] : undefined);
 
-function BlocoDaSpec({ b }: { b: Bloco }) {
+function BlocoDaSpec({ b }: { b: BlocoSpec }) {
+  if (b.tipo === "codigo") return <pre className="spec-codigo" tabIndex={0}><code>{b.texto}</code></pre>;
   if ("itens" in b) {
     const itens = b.itens.map((it, i) => <li key={i} id={idDoCriterio(it)}><Trechos l={it} /></li>);
     return b.tipo === "lista" ? <ul>{itens}</ul> : <ol>{itens}</ol>;
@@ -170,7 +171,7 @@ function BlocoDaSpec({ b }: { b: Bloco }) {
   return <Paragrafo linhas={b.linhas} />;
 }
 
-const Blocos = ({ blocos }: { blocos: Bloco[] }) => blocos.map((b, i) => <BlocoDaSpec key={i} b={b} />);
+const Blocos = ({ blocos }: { blocos: BlocoSpec[] }) => blocos.map((b, i) => <BlocoDaSpec key={i} b={b} />);
 
 type Fonte = Extract<Item, { tipo: "fonte" }>;
 const TIPOS = { P: { palavra: "Dono", icone: "●" }, D: { palavra: "Nossa decisão", icone: "◇" }, F: { palavra: "Fonte", icone: "▪" } } as const;
@@ -232,7 +233,7 @@ function Requisito({ r, fontes, alvo }: { r: Extract<Item, { tipo: "requisito" }
         if (!fonte || !abertas.has(chave)) return null;
         return (
           <div key={i} data-testid="spec-citacao" id={`${r.id}-${chave}`} data-citacao={chave} className="spec-citacao">
-            <p className="spec-cabeca">{`${chave} · ${fonte.cabeca}`}</p>
+            <p className="spec-cabeca"><Trechos l={pedacos(`${chave} · ${fonte.cabeca}`)} /></p>
             <p><Trechos l={fonte.texto} /></p>
             {c.tipo === "D" && <p className="spec-cabeca">{t("Pode mudar quando você quiser.")}</p>}
           </div>
@@ -245,16 +246,91 @@ function Requisito({ r, fontes, alvo }: { r: Extract<Item, { tipo: "requisito" }
 function CitadaPor({ ids }: { ids: string[] }) {
   const [antes, depois] = t("Citada por {ids}").split("{ids}");
   return (
-    <p className="spec-cabeca">
+    <p className="spec-cabeca spec-citada">
       {antes}
-      {ids.map((id, i) => (
-        <Fragment key={id}>
-          {i > 0 && ", "}
-          <a className="spec-numero" href={`#${id}`}>{id}</a>
-        </Fragment>
+      {ids.map((id) => (
+        <a key={id} href={`#${id}`}>{id}</a>
       ))}
       {depois}
     </p>
+  );
+}
+
+const nomeDaSecao = (s: Secao) => `${s.numero}. ${traduz(s.nome)}`;
+
+/** O índice, com o próprio estado: rolar a página não redesenha o documento. */
+function Indice({ secoes }: { secoes: Secao[] }) {
+  const recolhido = useRef<HTMLDetailsElement>(null);
+  const escolhida = useRef<number | null>(null);
+  const [atual, setAtual] = useState<number | undefined>(secoes[0]?.numero);
+  useEffect(() => {
+    const caixa = (n: number) => document.getElementById(`spec-s${n}`)?.getBoundingClientRect();
+    const mede = () => {
+      let lida: number | undefined = secoes[0]?.numero;
+      for (const s of secoes) if ((caixa(s.numero)?.top ?? Infinity) <= 96) lida = s.numero;
+      // no fim da página as últimas seções não chegam ao alto
+      const noFim = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+      if (noFim && (window.scrollY > 0 || escolhida.current !== null)) {
+        const r = escolhida.current === null ? undefined : caixa(escolhida.current);
+        lida = r && r.top < window.innerHeight && r.bottom > 0 ? escolhida.current! : secoes.at(-1)?.numero;
+      }
+      setAtual(lida);
+    };
+    let quadro = 0;
+    const pede = () => {
+      quadro ||= requestAnimationFrame(() => {
+        quadro = 0;
+        mede();
+      });
+    };
+    window.addEventListener("scroll", pede, { passive: true });
+    window.addEventListener("resize", pede);
+    pede();
+    return () => {
+      window.removeEventListener("scroll", pede);
+      window.removeEventListener("resize", pede);
+      cancelAnimationFrame(quadro);
+    };
+  }, [secoes]);
+
+  const links = (fecha?: () => void) => (
+    <ul>
+      {secoes.map((s) => (
+        <li key={s.numero}>
+          <a
+            href={`#spec-s${s.numero}`}
+            aria-current={s.numero === atual ? "location" : undefined}
+            onClick={() => {
+              escolhida.current = s.numero;
+              setAtual(s.numero);
+              fecha?.();
+            }}
+          >
+            {nomeDaSecao(s)}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div data-testid="spec-indice" className="spec-indice">
+      <nav>{links()}</nav>
+      <details ref={recolhido}>
+        <summary>{t("Seções ({n})", { n: secoes.length })}</summary>
+        {links(() => recolhido.current?.removeAttribute("open"))}
+      </details>
+    </div>
+  );
+}
+
+function Pontos({ n }: { n: number }) {
+  const [antes, depois] = t(n === 1 ? "{n} ponto" : "{n} pontos").split("{n}");
+  return (
+    <span data-testid="spec-pontos">
+      {antes}
+      <span className="spec-circulo">{n}</span>
+      {depois}
+    </span>
   );
 }
 
@@ -273,9 +349,8 @@ function Versoes({ dados, busca }: { dados: ComVersoes; busca: BuscaSpec }) {
   );
 }
 
-function Documento({ dados, busca, alvo }: { dados: Extract<ComVersoes, { tipo: "spec" }>; busca: BuscaSpec; alvo: string | null }) {
-  const { ficha, secoes, anexo } = dados;
-  const recolhido = useRef<HTMLDetailsElement>(null);
+function Documento({ dados, busca, alvo, tarefa }: { dados: Extract<ComVersoes, { tipo: "spec" }>; busca: BuscaSpec; alvo: string | null; tarefa: string }) {
+  const { ficha, abertura, secoes, anexo } = dados;
   const { fontes, citadas } = useMemo(() => {
     const fontes = new Map<string, Fonte>();
     const citadas = new Map<string, string[]>();
@@ -294,37 +369,21 @@ function Documento({ dados, busca, alvo }: { dados: Extract<ComVersoes, { tipo: 
     if (alvo && /^R-\d+$/.test(alvo)) document.getElementById(alvo)?.scrollIntoView();
   }, [alvo]);
 
-  const nome = (s: Secao) => `${s.numero}. ${traduz(s.nome)}`;
-  const links = (fecha?: () => void) => (
-    <ul>
-      {secoes.map((s) => (
-        <li key={s.numero}>
-          <a href={`#spec-s${s.numero}`} onClick={fecha}>{nome(s)}</a>
-        </li>
-      ))}
-    </ul>
-  );
   const campos = [
     [t("Versão"), ficha.versao],
     [t("Data"), ficha.data],
     [t("Autor"), ficha.autor],
     [t("Factory"), ficha.factory],
-    [t("Pontos"), ficha.pontos],
+    [t("Pontos"), <Pontos key="pontos" n={ficha.pontos} />],
     [t("Prazo"), ficha.prazo],
     [t("Risco"), ficha.risco],
   ] as const;
   return (
     <div className="spec-grade">
-      <div data-testid="spec-indice" className="spec-indice">
-        <nav>{links()}</nav>
-        <details ref={recolhido}>
-          <summary>{t("Seções ({n})", { n: secoes.length })}</summary>
-          {links(() => recolhido.current?.removeAttribute("open"))}
-        </details>
-      </div>
+      <Indice secoes={secoes} />
       <div data-testid="spec-doc" className="spec-doc">
         {busca.falhouVersao && <p role="alert">{t("Não consegui ler a spec.")}</p>}
-        <h2 className="spec-titulo">{ficha.titulo}</h2>
+        {ficha.titulo.trim() !== tarefa.trim() && <h2 className="spec-titulo">{ficha.titulo}</h2>}
         <dl data-testid="spec-ficha" className="spec-ficha">
           {campos.map(([rotulo, valor]) => (
             <div key={rotulo}>
@@ -333,17 +392,22 @@ function Documento({ dados, busca, alvo }: { dados: Extract<ComVersoes, { tipo: 
             </div>
           ))}
         </dl>
+        {abertura.length > 0 && (
+          <div data-testid="spec-abertura" className="spec-cabeca">
+            <Blocos blocos={abertura} />
+          </div>
+        )}
         {secoes.map((s) => (
           <section key={s.numero} data-testid="spec-secao" id={`spec-s${s.numero}`} className="spec-secao">
-            <h2>{nome(s)}</h2>
+            <h2>{nomeDaSecao(s)}</h2>
             {s.itens.map((item, i) => {
-              if (item.tipo === "grupo") return <h3 key={i}>{item.nome}</h3>;
+              if (item.tipo === "grupo") return <h3 key={i}><Trechos l={pedacos(item.nome)} /></h3>;
               if (item.tipo === "requisito") return <Requisito key={item.id} r={item} fontes={fontes} alvo={item.id === alvo} />;
               if (item.tipo === "bloco") return <BlocoDaSpec key={i} b={item.bloco} />;
               const ids = citadas.get(item.id);
               return (
                 <div key={i} className="spec-fonte">
-                  <p className="spec-cabeca">{`${item.id} · ${item.cabeca}`}</p>
+                  <p className="spec-cabeca"><Trechos l={pedacos(`${item.id} · ${item.cabeca}`)} /></p>
                   <p><Trechos l={item.texto} /></p>
                   {ids && <CitadaPor ids={ids} />}
                 </div>
@@ -409,9 +473,9 @@ function ListaDePartes({ partes }: { partes: Partes }) {
 }
 
 /** O conteúdo da aba Spec. `resumo` é o que aparece quando não há spec para ler. */
-export function Spec({ busca, alvo, resumo }: { busca: BuscaSpec; alvo: string | null; resumo: ReactNode }) {
+export function Spec({ busca, alvo, tarefa, resumo }: { busca: BuscaSpec; alvo: string | null; tarefa: string; resumo: ReactNode }) {
   const { carga } = busca;
-  if (carga.estado === "ok" && carga.dados.tipo === "spec") return <Documento dados={carga.dados} busca={busca} alvo={alvo} />;
+  if (carga.estado === "ok" && carga.dados.tipo === "spec") return <Documento dados={carga.dados} busca={busca} alvo={alvo} tarefa={tarefa} />;
   let corpo: ReactNode;
   if (carga.estado === "carregando") corpo = <Estado tipo="carregando" />;
   else if (carga.estado === "falhou")

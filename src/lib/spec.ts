@@ -13,7 +13,8 @@ export interface Ficha {
   prazo: string;
   risco: string;
 }
-export type Citacao = { tipo: "P" | "D" | "F"; numero: number };
+export type BlocoSpec = Bloco | { tipo: "codigo"; texto: string };
+export type Citacao ={ tipo: "P" | "D" | "F"; numero: number };
 export type Item =
   | { tipo: "grupo"; nome: string }
   | { tipo: "requisito"; id: string; texto: Pedaco[]; citacoes: Citacao[]; provas: string[] }
@@ -24,7 +25,7 @@ export interface Secao {
   nome: string;
   itens: Item[];
 }
-export type LeituraSpec = { tipo: "spec"; ficha: Ficha; secoes: Secao[]; anexo: Bloco[] } | { tipo: "livre"; blocos: Bloco[] };
+export type LeituraSpec = { tipo: "spec"; ficha: Ficha; abertura: Bloco[]; secoes: Secao[]; anexo: BlocoSpec[] } | { tipo: "livre"; blocos: BlocoSpec[] };
 
 const NOMES = ["Pedido", "Objetivo", "Escopo", "Requisitos", "Critérios de aceite", "Partes e prazo", "Decisões", "Referências", "Versões"];
 /** D2: as seções que a tarefa de 1 ou 2 pontos precisa ter. */
@@ -42,15 +43,21 @@ const CAMPOS = [
   ["Risco", "risco"],
 ] as const;
 
-function lerFicha(linhas: string[]): Ficha | null {
+/** O título e os oito campos; o texto que vem depois da ficha completa é a abertura. */
+function lerFicha(linhas: string[]): { ficha: Ficha; abertura: string[] } | null {
   let titulo: string | undefined;
   const valores = new Map<string, string>();
+  const abertura: string[] = [];
   for (const linha of linhas) {
     const t = linha.trim();
-    if (t === "") continue;
+    if (t === "") {
+      if (abertura.length > 0) abertura.push(linha);
+      continue;
+    }
     const campo = /^- \*\*([^*:]+):\*\*(.*)$/.exec(t);
     if (titulo === undefined && t.startsWith("# ")) titulo = t.slice(2).trim();
     else if (campo && !valores.has(campo[1]!)) valores.set(campo[1]!, campo[2]!.trim());
+    else if (titulo !== undefined && valores.size === CAMPOS.length && !t.startsWith("- **")) abertura.push(linha);
     else return null; // linha que a ficha não prevê não some em silêncio
   }
   if (!titulo || valores.size !== CAMPOS.length) return null;
@@ -63,7 +70,7 @@ function lerFicha(linhas: string[]): Ficha | null {
       ficha[chave] = Number(valor);
     } else ficha[chave] = valor;
   }
-  return ficha as unknown as Ficha;
+  return { ficha: ficha as unknown as Ficha, abertura };
 }
 
 /** `- **R-1.** texto [P1, D1] Prova: A-1.` */
@@ -83,7 +90,7 @@ function requisito(linha: string): Extract<Item, { tipo: "requisito" }> | null {
   if (!/^[PDF]\d+(\s*,\s*[PDF]\d+)*$/.test(dentro)) return null;
   const citacoes = dentro.split(",").map((c): Citacao => ({ tipo: c.trim()[0] as Citacao["tipo"], numero: Number(c.trim().slice(1)) }));
   const texto = resto.slice(0, abre).trimEnd();
-  if (!/\*\*(NÃO )?DEVE\*\*/.test(texto) || provas.length === 0) return null;
+  if (!/\*\*(NÃO )?DEVEM?\*\*/.test(texto) || provas.length === 0) return null;
   return { tipo: "requisito", id: m[1]!, texto: pedacos(texto), citacoes, provas };
 }
 
@@ -127,17 +134,42 @@ function itensDe(numero: number, linhas: string[]): Item[] | null {
   return itens;
 }
 
+/** `blocos`, com o que está entre cercas de três crases como foi escrito. Sem a cerca do fim, o resto é código. */
+export function blocosComCodigo(texto: string): BlocoSpec[] {
+  const out: BlocoSpec[] = [];
+  let linhas: string[] = [];
+  let cerca = false;
+  const fecha = () => {
+    if (!cerca) out.push(...blocos(linhas.join("\n")));
+    else if (linhas.length > 0) out.push({ tipo: "codigo", texto: linhas.join("\n") });
+    linhas = [];
+  };
+  // a quebra que encerra o texto não é uma linha do código
+  for (const linha of texto.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n")) {
+    if (!linha.startsWith("```")) linhas.push(linha);
+    else {
+      fecha();
+      cerca = !cerca;
+    }
+  }
+  fecha();
+  return out;
+}
+
 /** O texto no formato, ou `null`. */
 function noFormato(texto: string): Extract<LeituraSpec, { tipo: "spec" }> | null {
   const cabeca: string[] = [];
   const partes: { titulo: string; linhas: string[] }[] = [];
+  let cerca = false; // dentro de bloco de código, `## ` é texto
   for (const linha of texto.replace(/\r\n?/g, "\n").split("\n")) {
-    if (linha.startsWith("## ")) partes.push({ titulo: linha.slice(3).trim(), linhas: [] });
+    if (linha.startsWith("```")) cerca = !cerca;
+    if (!cerca && linha.startsWith("## "))partes.push({ titulo: linha.slice(3).trim(), linhas: [] });
     else (partes.at(-1)?.linhas ?? cabeca).push(linha);
   }
-  const ficha = lerFicha(cabeca);
-  if (!ficha) return null;
-  const anexo = partes.at(-1)?.titulo === "Anexo" ? partes.pop()!.linhas : [];
+  const lida = lerFicha(cabeca);
+  if (!lida) return null;
+  const { ficha, abertura } = lida;
+  const anexo = /^Anexo\b/.test(partes.at(-1)?.titulo ?? "") ? partes.pop()!.linhas : [];
 
   const secoes: Secao[] = [];
   for (const { titulo, linhas } of partes) {
@@ -160,11 +192,11 @@ function noFormato(texto: string): Extract<LeituraSpec, { tipo: "spec" }> | null
   if (requisitos.length === 0) return null;
   if (!requisitos.every((r) => r.citacoes.every((c) => fontes.has(`${c.tipo}${c.numero}`)) && r.provas.every((p) => aceites.has(p)))) return null;
 
-  return { tipo: "spec", ficha, secoes, anexo: blocos(anexo.join("\n")) };
+  return { tipo: "spec", ficha, abertura: blocos(abertura.join("\n")), secoes, anexo: blocosComCodigo(anexo.join("\n")) };
 }
 
 export function lerSpec(texto: string): LeituraSpec {
   const marcado = LIVRE.exec(texto);
-  if (marcado) return { tipo: "livre", blocos: blocos(texto.slice(marcado[0].length)) };
-  return noFormato(texto) ?? { tipo: "livre", blocos: blocos(texto) };
+  if (marcado) return { tipo: "livre", blocos: blocosComCodigo(texto.slice(marcado[0].length)) };
+  return noFormato(texto) ?? { tipo: "livre", blocos: blocosComCodigo(texto) };
 }
