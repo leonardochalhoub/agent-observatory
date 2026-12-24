@@ -42,9 +42,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/espera-do-github.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-24T02:58:14Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:87189ac27eed782a17434a2ae13e6aac55ca65b8abbee94ba3c44530c1088a04
 ---
 Papel: worker Davi | especialista-dados-ts; leia a definição dela e atue como tal.
 
