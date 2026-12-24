@@ -51,6 +51,10 @@ tests:
     - tests/fixtures/como/como.json
     - tests/fixtures/como/manifesto.json
     - tests/fixtures/idioma/como-trabalhamos.arquivos
+signed_off: true
+signed_off_by: supervisor:Rosa
+signed_off_at: 2026-12-24T16:02:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9057c4da2394769b16efdee1fad702a81df45c25c90b7d4bae4cc564628f93a8
 ---
 Papel: worker Hugo | task-architect; a folha é lida pelo executor de tela (`especialista-telas`).
 
