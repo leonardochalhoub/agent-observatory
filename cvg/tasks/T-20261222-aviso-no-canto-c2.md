@@ -1,12 +1,12 @@
 ---
-id: T-20261222-aviso-no-canto
+id: T-20261222-aviso-no-canto-c2
 title: "O aviso dos arquivos vira um cartão no canto, com x, e o alarme falso acaba"
 titulo: "Aviso no canto, com x"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -18,18 +18,10 @@ touches_paths:
   - src/components/Dashboard.tsx
   - src/components/dashboard.css
   - src/i18n/principal.json
-  - tests/unit/dashboard.spec.ts
-  - tests/e2e/pagina-inicial.spec.ts
-  - tests/e2e/idioma-principal.spec.ts
-  - tests/e2e/dashboard-cena.ts
-  - tests/fixtures/idioma/principal.json
-  - tests/fixtures/idioma/principal.arquivos
-creates_paths:
   - src/components/Avisos.tsx
   - src/components/avisos.css
   - src/components/avisos.ts
-  - tests/unit/aviso-no-canto.spec.ts
-  - tests/e2e/aviso-no-canto.spec.ts
+creates_paths: []
 source_note: "F18a aviso-no-canto"
 created: 2026-12-24T03:57:18Z
 tags: []
@@ -49,14 +41,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/aviso-no-canto.spec.ts
-    - tests/unit/dashboard.spec.ts
-    - tests/e2e/aviso-no-canto.spec.ts
-signed_off: true
-signed_off_by: supervisor:Sofia
-signed_off_at: 2026-12-24T03:59:57Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:fcad1ca53b86852cceffc2b77cc539290ceb4a4dea8975e54c9381400f5c4ec0
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Caio | especialista-telas.
 
@@ -101,6 +89,12 @@ Papel: worker Caio | especialista-telas.
 - O aviso de Orca e o de preço já existem em `Dashboard.tsx` (linhas 42 a 45) com a primeira linha de texto pronta.
 - A âncora de lugar vem da resposta 5 do Designer (REVISAO_DESIGNER_F61.md): 1272 × 649 dá x 618 a 978 e y 56 a 108, sem tocar os botões (x 990 a 1234, y 64 a 100) nem os indicadores (y ≥ 110).
 - Testes antigos que abrem a mesma tela ou citam o texto que muda (já ajustados no patch desta folha): `tests/unit/dashboard.spec.ts` (DB-5, `arquivos`), `tests/e2e/pagina-inicial.spec.ts` (PI-5, de `atencao` para o cartão), `tests/e2e/idioma-principal.spec.ts` (IP-2, abre o cartão e lê as frases), `tests/e2e/dashboard-cena.ts` (padrão de `leitura` com `arquivos`), `tests/fixtures/idioma/principal.json` (gabarito: as seis chaves novas). A PI-6 e o `header` de navegação (com "Desempenho") ficam como estão.
+
+## Ciclo anterior
+
+- causa: AN-5 e AN-7 pediam pasta com nome .jsonl, que a listagem ignora; AC-1 e AC-2 ainda vermelhos no codigo
+- correcao: teste corrigido (arquivo sem permissão). Falta: o cartão a 1272 mede 61 px e deve medir 52 (nada pode quebrar linha); a 984 cobre um botão: reveja lugarDoAviso
+- skill: factory-licoes
 
 ## Goal
 Arquivo que sumiu não aparece como problema; problema de verdade aparece uma vez, no canto, com x, e o x vale até o problema mudar.
@@ -161,7 +155,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 240
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
