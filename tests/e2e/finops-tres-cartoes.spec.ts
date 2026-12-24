@@ -106,8 +106,8 @@ test("TC-3: o filtro Factory fica entre Ordem e Projeto e deixa só as operaçõ
   const xs = await Promise.all(["Ordem", "Factory", "Projeto"].map((n) => card.getByRole("combobox", { name: n }).boundingBox()));
   expect(xs[0]!.x).toBeLessThan(xs[1]!.x);
   expect(xs[1]!.x).toBeLessThan(xs[2]!.x);
-  // opções: Todos, as factories por nome e Sem factory no fim (pela ordem do nome em byFactory)
-  expect(await filtro.locator("option").allTextContents()).toEqual(["Todos", "Aurora", "Basalto", "Sem factory"]);
+  // opções: Todas, as factories por nome e Sem factory no fim (pela ordem do nome em byFactory)
+  expect(await filtro.locator("option").allTextContents()).toEqual(["Todas", "Aurora", "Basalto", "Sem factory"]);
   await filtro.selectOption({ label: "Aurora" });
   await expect(card.locator("tbody tr")).toHaveCount(2);
   // conta: 600 + 600 = US$ 1.200,00, a mesma linha Aurora do cartão (1.200,00)
