@@ -83,7 +83,7 @@ async function abre(
   await page.setViewportSize({ width: opcoes.largura ?? 1272, height: opcoes.altura ?? ALTURA });
   await page.goto(app.url(caminho));
   await expect(page.locator(".agile-cab h1")).toHaveText("Agile");
-  await expect(page.locator(".lt-factory, .lt-lista h2").first()).toBeAttached();
+  await expect(page.locator(".lt-dias, .agile-vazio").first()).toBeAttached(); // factory sem história não tem dias
   return pedidos;
 }
 
@@ -184,6 +184,8 @@ test("LT-3 (A-9, R-9, D5): Tudo tem 24 dias e 7 dias tem 7, sem EP-8; em 1272, 9
     expect(await semRolagem(page), `Tudo ${largura} px`).toBeLessThanOrEqual(0);
   }
   // 7 dias: 18/12 a 24/12 = 7 colunas; EP-8 termina em 17/12 11:00, antes da janela, e sai
+  // (o laço acima deixou a tela em 360 px, onde os botões de período não ficam à vista: volta a 1272)
+  await page.setViewportSize({ width: 1272, height: ALTURA });
   await page.getByRole("button", { name: "7 dias", exact: true }).click();
   await expect(page).toHaveURL(/visao=tempo/);
   await expect(page).toHaveURL(/dias=7/);
@@ -282,14 +284,14 @@ test("LT-7 (A-12, R-12): a linha se atualiza sozinha em até 30 s, a pausa segur
   const app = await start();
   // o relógio anda com runFor: o pedido seguinte sai no tempo do relógio, sem esperar de verdade
   await page.clock.install({ time: AGORA });
-  // antes: EP-3 com a tarefa 22 em andamento até agora (5 faixas). depois: 22 concluída em 24/12 08:00 (1798110000000), e a faixa de "Sem trabalho aberto" aparece no fim (6 faixas)
+  // antes: EP-3 com a tarefa 22 em andamento até agora (5 faixas). depois: 22 passa a esperar em 24/12 08:00 (1798110000000), e a espera é uma faixa a mais no fim (6 faixas)
   const antes = trabalhoDaCena;
   const depois = (): Trabalho => {
     const t = trabalhoDaCena();
     t.passagens["22"] = [
       [1797109200000, 1798041600000, "planejada"],
       [1798041600000, 1798110000000, "andamento"],
-      [1798110000000, null, "concluida"],
+      [1798110000000, null, "esperando"],
     ];
     return t;
   };
@@ -303,14 +305,17 @@ test("LT-7 (A-12, R-12): a linha se atualiza sozinha em até 30 s, a pausa segur
   await linha(page, "Pão quente na hora certa").locator("button.agile-abre").click();
   await expect(page.locator(".lt-linha[data-historia]")).toHaveCount(9);
   // pausa: nenhum pedido em 61 s do relógio, e a faixa não muda
-  await page.locator(".ao-pausa").click();
-  await expect(page.locator('[data-estado="pausado"]')).toBeVisible();
+  await page.locator(".ao-vivo button").first().click();
+  await page.getByRole("button", { name: "Pausar atualização" }).click();
+  await expect(page.locator(".ao-pilula")).toHaveAttribute("data-estado", "pausado");
   const antesDaPausa = pedidos.trabalho;
   await page.clock.runFor(61_000);
   expect(pedidos.trabalho).toBe(antesDaPausa);
   await expect(barras(rega)).toHaveCount(5);
   // retomar: em até 30 s do relógio, a faixa nova aparece; o épico aberto continua com as 9 histórias
-  await page.locator(".ao-pausa").click();
+  const retomar = page.getByRole("button", { name: "Retomar atualização" });
+  if (!(await retomar.isVisible())) await page.locator(".ao-vivo button").first().click();
+  await retomar.click();
   await page.clock.runFor(31_000);
   await expect(barras(rega)).toHaveCount(6);
   await expect(page.locator(".lt-linha[data-historia]")).toHaveCount(9);

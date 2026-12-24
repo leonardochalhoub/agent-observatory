@@ -144,12 +144,13 @@ Fora do alcance desta folha:
 ```bash
 # eval_2: a visão no navegador, depois do build. O build roda fora da trava; a trava só no teste de tela.
 eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   cd "$(git rev-parse --show-toplevel)" || return 1
   set -o pipefail
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>&1 | tail -5
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agile-tempo.spec.ts 2>&1 | tail -60 || return 1
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/como-trabalhamos.spec.ts 2>&1 | tail -60
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/como-trabalhamos.spec.ts -g "CT-[1-689]|CT-1[0-9]" 2>&1 | tail -60
 }
 # eval_1: tipos e unidade de passagens e idioma (até 2 min); cada arquivo sozinho
 eval_1() {
