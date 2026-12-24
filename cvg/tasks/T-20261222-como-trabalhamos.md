@@ -105,12 +105,12 @@ Cobertura por eval (cada B-n tem pelo menos um `verifies`):
 - B-1 → CT-1. B-2 → CT-7. B-3 → CT-2. B-4 → CT-3. B-5 → CT-3. B-6 → CT-3 e CT-4. B-7 → CT-6 e `como-manifesto.spec.ts`. B-8 → CT-4 e CT-8. B-9 → CT-5. B-10 → CT-7. B-11 → CT-7, CT-3 e os `idioma*.spec.ts`.
 
 ## Bordas
-- entrada: arquivo ausente, vazio, pela metade, de 2 MB, com `versao: 2`, com número em texto, com `<b>` e aspas no texto da história (aparece como letra). Vem de CT-5 e da unidade de `como-leitura`.
-- legado: `/agile?aberto=…&medida=…&q=…` abre como hoje; `visao=qualquer` abre a árvore (CT-1 e AG-6).
-- colisao: o arquivo é trocado durante a leitura; trocar de visão três vezes em 1 s; a medida nova chega com "medido" e o Manifesto abertos (CT-4).
-- tempo: `medidoEm` de ontem aparece com a data de ontem; o período vira o ano (`de` em 2026, `ate` em 2027) (CT-2 e CT-4).
-- falha: a rota fora do ar mostra o aviso de sempre do painel, e o Manifesto continua (CT-5, com a rota interrompida).
-- real: a prévia com a medida de verdade, a 1272 × 649 e a 390 × 844, nos dois temas. Fora da suíte; as fotos vão a `~/.local/share/obs-shots/277/`, nunca ao repo.
+- entrada: arquivo ausente, vazio, pela metade, de 2 MB, com `versao: 2`, com número em texto, com `<b>` e aspas no texto da história (aparece como letra). Vem de CT-5 e da unidade de `como-leitura`. (eval_2)
+- legado: `/agile?aberto=…&medida=…&q=…` abre como hoje; `visao=qualquer` abre a árvore (CT-1 e AG-6). (eval_2)
+- colisao: o arquivo é trocado durante a leitura; trocar de visão três vezes em 1 s; a medida nova chega com "medido" e o Manifesto abertos (CT-4). (eval_2)
+- tempo: `medidoEm` de ontem aparece com a data de ontem; o período vira o ano (`de` em 2026, `ate` em 2027) (CT-2 e CT-4). (eval_2)
+- falha: a rota fora do ar mostra o aviso de sempre do painel, e o Manifesto continua (CT-5, com a rota interrompida). (eval_2)
+- real: a prévia com a medida de verdade, a 1272 × 649 e a 390 × 844, nos dois temas. Fora da suíte; as fotos vão a `~/.local/share/obs-shots/277/`, nunca ao repo. (eval_2)
 
 ## Success Criteria
 
