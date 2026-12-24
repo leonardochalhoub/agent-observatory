@@ -1,0 +1,78 @@
+"use client";
+import { useRef } from "react";
+import { useIdioma } from "./Idioma";
+import { t, type Chave } from "@/lib/idioma";
+import "./mais-paginas.css";
+
+/** As duas páginas que ficam fora das abas: nome, endereço, frase e o desenho do ícone (só traço). */
+export const PAGINAS: readonly { nome: Chave; href: string; frase: Chave; tracos: readonly string[] }[] = [
+  { nome: "Desempenho", href: "/desempenho", frase: "Quanto cada tarefa passou do previsto, e por quê.", tracos: ["M12 14l4-4", "M3.34 19a10 10 0 1 1 17.32 0"] },
+  { nome: "Ingestão", href: "/ingestao", frase: "Os arquivos foram lidos? O que ficou de fora?", tracos: ["M12 2.5V10m-3-3 3 3 3-3", "M7 5H6.2a2 2 0 0 0-1.8 1.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-2.4-5.9A2 2 0 0 0 17.8 5H17", "M2 12.5h5.5l2 3h5l2-3H22"] },
+];
+
+/** O botão de três pontos, último filho da barra. Na página de dentro (`atual`), leva o nome dela. */
+export function BotaoMais({ atual }: { atual: Chave | null }) {
+  useIdioma();
+  const pagina = PAGINAS.find((p) => p.nome === atual);
+  return (
+    <button type="button" className="mais" popoverTarget="mais-paginas" data-pagina={pagina ? "" : undefined} aria-label={pagina ? t("{pagina}. Mais páginas: Desempenho e Ingestão", { pagina: t(pagina.nome) }) : t("Mais páginas: Desempenho e Ingestão")}>
+      {pagina && <span>{t(pagina.nome)}</span>}
+      <span className="pontos" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+    </button>
+  );
+}
+
+/** Põe o cartão 4 px abaixo da barra, alinhado ao botão; até 720 px ocupa a largura da janela. */
+function posiciona(cartao: HTMLElement) {
+  const barra = cartao.closest("header");
+  const botao = barra?.querySelector(".mais");
+  if (!barra || !botao) return;
+  const celular = window.matchMedia("(max-width: 720px)").matches;
+  const esquerda = celular ? 8 : Math.max(8, Math.min(botao.getBoundingClientRect().left - 8, window.innerWidth - 16 - 320));
+  Object.assign(cartao.style, {
+    position: "absolute",
+    inset: "auto",
+    margin: "0",
+    top: `${barra.getBoundingClientRect().bottom + window.scrollY + 4}px`,
+    left: `${esquerda + window.scrollX}px`,
+    width: celular ? "calc(100vw - 16px)" : "",
+  });
+}
+
+/** O cartão com as duas páginas. Abrir, fechar (Esc e clique fora) e a ordem do Tab são do `popover` nativo. */
+export function CartaoMais({ atual }: { atual: Chave | null }) {
+  useIdioma();
+  const cartao = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      id="mais-paginas"
+      ref={cartao}
+      popover="auto"
+      role="group"
+      aria-label={t("Mais páginas: Desempenho e Ingestão")}
+      onBeforeToggle={(e) => {
+        if (e.newState === "open") posiciona(e.currentTarget);
+      }}
+    >
+      {PAGINAS.map((p) => (
+        <a key={p.href} href={p.href} aria-current={p.nome === atual ? "page" : undefined} onClick={() => cartao.current?.hidePopover()}>
+          <span className="mais-icone">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              {p.tracos.map((d) => (
+                <path key={d} d={d} />
+              ))}
+            </svg>
+          </span>
+          <span className="mais-texto">
+            <span className="mais-nome">{t(p.nome)}</span>
+            <span className="mais-frase">{t(p.frase)}</span>
+          </span>
+        </a>
+      ))}
+    </div>
+  );
+}

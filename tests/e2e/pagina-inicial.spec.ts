@@ -17,7 +17,7 @@ test("PI-1: a raiz abre o Dashboard, o nome do site leva a ele, e os endereços 
   await page.locator("header.top").getByRole("link", { name: "Agent Observatory" }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
   await expect(titulo(page)).toHaveText("Dashboard");
-  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Desempenho", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
+  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps"]);
   await expect(ativa(page)).toHaveText(["Dashboard"]);
   // a execução aberta mora na raiz com ?run= e marca Execuções; a aba Dashboard sai dela
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
@@ -113,25 +113,29 @@ test("PI-4: cada indicador diz o nome, o número e a variação; sem comparaçã
   await expect(numero(page, "custo")).toHaveText("não calculado");
 });
 
-test("PI-5: a linha de atenção só existe quando há o que dizer, e cada aviso leva ao lugar certo", async ({ page, start }) => {
+test("PI-5: sem aviso não há cartão; com avisos, um cartão no canto; cada aviso leva ao lugar certo", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page);
   await page.goto(app.url("/"));
   await expect(numero(page, "execucoes")).toHaveText("1.491");
-  await expect(page.getByTestId("atencao")).toHaveCount(0);
+  await expect(page.getByTestId("aviso-canto")).toHaveCount(0);
   c.dashboard = (p) => dashboardFalso(p, {
     custo: { nanoUsd: 5_000_000_000, antes: 0, semPreco: 640, modelosSemPreco: ["claude-sonnet-5-6"] },
-    leitura: { em: AGORA, orcaForaDesde: "2026-12-22T21:35:00.000Z", arquivosComErro: 2 },
+    leitura: { em: AGORA, orcaForaDesde: "2026-12-22T21:35:00.000Z", arquivosComErro: 2, arquivos: ["aa11bb22cc33", "dd44ee55ff66"] },
   });
   await page.reload();
-  const avisos = page.getByTestId("atencao").getByRole("link");
-  await expect(avisos).toHaveText([
+  const cartao = page.getByTestId("aviso-canto");
+  await expect(cartao).toContainText("3 avisos do painel");
+  await cartao.getByRole("button", { name: "Ver detalhes" }).click();
+  const lista = page.getByTestId("aviso-canto-lista");
+  await expect(lista.getByTestId("aviso-frase")).toHaveText([
     "⚠ O painel não consegue ler o Orca desde 22/12 18:35", "⚠ 2 arquivos não foram lidos", "⚠ 640 chamadas com custo não calculado: falta o preço do Sonnet 5.6",
   ]);
-  expect(await avisos.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["/ingestao", "/ingestao", "/finops"]);
-  c.dashboard = (p) => dashboardFalso(p, { leitura: { em: null, orcaForaDesde: null, arquivosComErro: 1 }, custo: { nanoUsd: 1, antes: 1, semPreco: 1, modelosSemPreco: [] } });
+  expect(await lista.getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["/ingestao", "/ingestao", "/finops"]);
+  c.dashboard = (p) => dashboardFalso(p, { leitura: { em: null, orcaForaDesde: null, arquivosComErro: 1, arquivos: ["aa11bb22cc33"] } });
   await page.reload();
-  await expect(avisos).toHaveText(["⚠ 1 arquivo não foi lido", "⚠ 1 chamada com custo não calculado: falta o preço"]);
+  await expect(cartao.getByTestId("aviso-frase")).toHaveText(["⚠ 1 arquivo não foi lido"]);
+  await expect(cartao.getByRole("link", { name: "Ver detalhes" })).toHaveAttribute("href", "/ingestao");
 });
 
 test("PI-6: cabe na janela do dono e na menor, nos dois temas: nada corta, nada rola de lado", async ({ browser, start }) => {

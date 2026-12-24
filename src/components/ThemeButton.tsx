@@ -3,20 +3,23 @@ import { useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCaminho } from "./Caminho";
 import { useIdioma } from "./Idioma";
+import { BotaoMais, CartaoMais, PAGINAS } from "./MaisPaginas";
 import { int } from "./format";
 import { COOKIE_TEMA, type Tema } from "@/lib/tema";
 import { t, type Chave } from "@/lib/idioma";
 import "./tema.css";
 
 /** O nome de cada aba é a chave da tabela; `t` o escreve no idioma de agora, ao desenhar. */
-const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Desempenho", "/desempenho"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]];
+const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"]];
 /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
 const RECORTADAS: Record<string, "tarefas" | "execucoes" | "traces"> = { "/tarefas": "tarefas", "/execucoes": "execucoes", "/traces": "traces" };
 
 /** A aba que cobre a página: cada uma cobre a própria rota e as filhas (`/traces/<id>`), menos Execuções, só a própria. Dashboard é só a raiz sem `?run=`; a raiz com `?run=…` é a execução, de Execuções. Fora das abas, `null`. */
 export function abaDe(rota: string, comRun: boolean): Chave | null {
   if (rota === "/") return comRun ? "Execuções" : "Dashboard";
-  const aba = ABAS.find(([, href]) => href !== "/" && (rota === href || (href !== "/execucoes" && rota.startsWith(`${href}/`))));
+  // Desempenho e Ingestão não são desenhadas na barra, mas seguem com nome (marca, título e botão de três pontos)
+  const paginas: [Chave, string][] = [...ABAS, ...PAGINAS.map((p): [Chave, string] => [p.nome, p.href])];
+  const aba = paginas.find(([, href]) => href !== "/" && (rota === href || (href !== "/execucoes" && rota.startsWith(`${href}/`))));
   return aba ? aba[0] : null;
 }
 
@@ -28,6 +31,7 @@ export function Abas() {
   const { caminho } = useCaminho();
   const daPagina = abaDe(atual, comRun);
   return (
+    <>
     <nav aria-label={t("Principal")}>
       {ABAS.map(([nome, href]) => {
         const chave = RECORTADAS[href];
@@ -45,7 +49,10 @@ export function Abas() {
           </a>
         );
       })}
+      <BotaoMais atual={daPagina} />
     </nav>
+    <CartaoMais atual={daPagina} />
+    </>
   );
 }
 

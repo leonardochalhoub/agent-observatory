@@ -1,0 +1,4 @@
+src/components/Factories.tsx
+src/lib/factories.ts
+src/app/factories/[id]/page.tsx
+src/app/factories/page.tsx

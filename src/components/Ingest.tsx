@@ -1,11 +1,19 @@
 "use client";
 import type { ReactNode } from "react";
+import { t } from "@/lib/idioma";
 import { Estado } from "./Estado";
 import { useBusca, useLive } from "./data";
-import { dateTime } from "./format";
+import { dateTime, int } from "./format";
+import { useIdioma } from "./Idioma";
 
 type Issue = { path: string; line: number; reason: string };
-type Report = { files: number; linesRead: number; ignored: number; lastAt: string | null; issues: Issue[] };
+type Conversas = { tarefas: number; comentarios: number; faltam: number };
+type Report = { files: number; linesRead: number; ignored: number; lastAt: string | null; issues: Issue[]; conversas: Conversas };
+
+/** "1 comentário" ou "1.102 comentários", com o número no padrão do idioma de agora. */
+const comentarios = (n: number) => (n === 1 ? t("1 comentário") : t("{n} comentários", { n: int(n) }));
+/** "1 tarefa" ou "251 tarefas", com o número no padrão do idioma de agora. */
+const tarefas = (n: number) => (n === 1 ? t("1 tarefa") : t("{n} tarefas", { n: int(n) }));
 
 // a mesma regra do Capped (30 linhas à vista, o resto recolhido); aqui a tabela não cabe dentro do Capped, que repete o render
 const VISIVEIS = 30;
@@ -56,6 +64,8 @@ const linha = (i: Issue) => (
 
 export function Ingest() {
   const { data, falhou, tentar } = useBusca<Report>("/api/ingest", useLive());
+  // a língua vem do cookie: a página precisa ser lida de novo quando ela troca
+  useIdioma();
   return (
     <main className="page">
       <h1>Ingestão</h1>
@@ -68,6 +78,15 @@ export function Ingest() {
             <Kpi id="kpi-ignoradas" titulo="Linhas ignoradas (no total)" valor={data.ignored} zero="Nenhuma com problema" />
             <Kpi id="kpi-ultima" titulo="Última leitura (nesta leitura)" valor={dateTime(data.lastAt)} />
           </section>
+          {data.conversas.tarefas > 0 && (
+            <section className="card" data-testid="ingest-conversas">
+              <h2>{t("Conversas das tarefas")}</h2>
+              <p>{t("{comentarios} em {tarefas} do Orca.", { comentarios: comentarios(data.conversas.comentarios), tarefas: tarefas(data.conversas.tarefas) })}</p>
+              {data.conversas.faltam > 0 && (
+                <p className="muted">{t("Lendo agora: {n} de {total}.", { n: int(data.conversas.tarefas - data.conversas.faltam), total: tarefas(data.conversas.tarefas) })}</p>
+              )}
+            </section>
+          )}
           <section className="card" data-testid="ingest-problemas">
             <h2>Problemas</h2>
             {data.issues.length ? (

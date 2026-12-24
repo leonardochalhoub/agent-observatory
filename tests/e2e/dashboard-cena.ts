@@ -65,7 +65,7 @@ export function dashboardFalso(periodo = "semana", muda: Record<string, unknown>
     execucoes: { total: 1491, antes: 896 as number | null },
     tempo: { ms: 1_443_600_000 as number | null, antes: 1_443_600_000 as number | null },
     aceite: { aceitas: 151, total: 187, antes: { aceitas: 70, total: 142 } as { aceitas: number; total: number } | null },
-    leitura: { em: AGORA as string | null, orcaForaDesde: null as string | null, arquivosComErro: 0 },
+    leitura: { em: AGORA as string | null, orcaForaDesde: null as string | null, arquivosComErro: 0, arquivos: [] as string[] },
     ...muda,
   };
 }

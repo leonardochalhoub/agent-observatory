@@ -101,34 +101,40 @@ async function liga() {
 const urls = (l: any) => l.pedidas.map((p: any) => new URL(p.url).pathname + new URL(p.url).search);
 const ABA = "/api/desempenho?periodo=mes";
 
+/** as seis que o servidor calcula ao ligar, na ordem de runtime.ts */
+const SEIS = ["/api/dashboard?periodo=semana", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", ABA];
+const DASH = SEIS[0];
+
 describe("ao ligar", () => {
-  it("NH-3: pede a resposta da aba uma vez só, depois de um tempo, e quem abre a aba já a encontra", async () => {
+  it("NH-3: calcula as seis, uma por vez e na ordem, e quem abre a aba já a encontra", async () => {
     const { contas, responde, pede } = await liga();
     await passa(4_000);
     expect(contas()).toHaveLength(0);
     await passa(1_000);
-    expect(contas().flatMap(urls)).toEqual([ABA]);
-    responde(contas()[0], "pronta");
+    for (let i = 0; i < SEIS.length; i++) {
+      expect(contas().flatMap(urls).sort()).toEqual(SEIS.slice(0, i + 1).sort());
+      responde(contas().find((l) => urls(l).at(-1) === SEIS[i]), `pronta ${i}`);
+      await passa();
+    }
     await passa(3 * 60_000);
-    expect(contas().flatMap(urls)).toEqual([ABA]);
+    expect(contas().flatMap(urls)).toHaveLength(SEIS.length);
     const aba = pede(ABA);
-    await vi.waitFor(() => expect(aba.corpo).toBe("pronta"));
+    await vi.waitFor(() => expect(aba.corpo).toBe("pronta 5"));
   });
 
-  it("NH-4: a conta longa de ligar não segura outra tela, e quem abre a aba no meio leva a mesma conta", async () => {
-    const { contas, ingestao, responde, pede } = await liga();
+  it("NH-4: a conta longa de ligar não segura o Desempenho, e quem abre a aba no meio leva a mesma conta", async () => {
+    const { contas, responde, pede } = await liga();
     await passa(5_000);
-    const quadro = pede("/api/quadro");
-    await passa();
-    expect(contas().map(urls)).toEqual([[ABA], ["/api/quadro"]]);
-    responde(contas()[1], "quadro");
-    await vi.waitFor(() => expect(quadro.corpo).toBe("quadro"));
-    ingestao().emit("message", []);
     const aba = pede(ABA);
     await passa();
+    expect(contas().map(urls)).toEqual([[DASH], [ABA]]);
+    responde(contas()[1], "desempenho");
+    await vi.waitFor(() => expect(aba.corpo).toBe("desempenho"));
+    const inicio = pede(DASH);
+    await passa();
     responde(contas()[0], "primeira");
-    await vi.waitFor(() => expect(aba.corpo).toBe("primeira"));
-    expect(urls(contas()[0])).toEqual([ABA]);
+    await vi.waitFor(() => expect(inicio.corpo).toBe("primeira"));
+    expect(urls(contas()[0]).filter((u: string) => u === DASH)).toHaveLength(1);
   });
 
   it("NH-5: a conta de ligar falhou: nada cai, e o próximo pedido calcula de novo", async () => {
@@ -136,10 +142,15 @@ describe("ao ligar", () => {
     await passa(5_000);
     contas()[0].emit("error", new Error("caiu"));
     await passa();
-    const aba = pede(ABA);
+    const inicio = pede(DASH);
     await passa();
-    expect(contas().map(urls)).toEqual([[ABA], [ABA]]);
-    responde(contas()[1], "segunda");
-    await vi.waitFor(() => expect(aba.corpo).toBe("segunda"));
+    const linha = contas().at(-1);
+    // a volta já está no Quadro; o pedido passa na frente das que faltam
+    expect(urls(linha)).toEqual([SEIS[1]]);
+    responde(linha, "quadro");
+    await passa();
+    expect(urls(linha)).toEqual([SEIS[1], DASH]);
+    responde(linha, "segunda");
+    await vi.waitFor(() => expect(inicio.corpo).toBe("segunda"));
   });
 });

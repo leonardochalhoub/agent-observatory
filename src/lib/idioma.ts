@@ -5,11 +5,12 @@ import foto from "../i18n/foto.json";
 import principal from "../i18n/principal.json";
 import desempenho from "../i18n/desempenho.json";
 import spec from "../i18n/spec.json";
+import agile from "../i18n/agile.json";
 
 export type Idioma = "pt" | "es" | "en";
 
 /** Todas as tabelas de `src/i18n` somadas: texto em português → [espanhol, inglês]. */
-export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...spec };
+export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...agile, ...spec };
 /** Chave de tela: só texto que está na tabela compila. */
 export type Chave = keyof typeof TEXTOS;
 
