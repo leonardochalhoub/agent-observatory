@@ -1,0 +1,166 @@
+// F297 vigia-olho (folha 2): o olho do Vigia em cima do quadro, o custo ao lado e a dica. Dados inventados ("Loja Aurora").
+// A pasta do Vigia é sempre uma temporária por teste (`FABRICA_VIGIA_DIR`), nunca a do dono. O Vigia usa o relógio real
+// (OBS_NOW não vale para ele), então a batida dos arquivos é escrita a partir de agora.
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./app";
+
+/** `estado.json` como o agente escreve; `atras` é quantos ms antes de agora a batida foi escrita. */
+const estado = (valor: string, atras = 0) => ({
+  estado: valor,
+  desde: "2026-12-24T19:00:00.000Z",
+  batida: new Date(Date.now() - atras).toISOString(),
+  ultima_acao: "Loja Aurora: tarefa 12 lida",
+  custo_hoje: 0.031,
+  custo_hora: 0.047,
+});
+const pasta = () => mkdtempSync(join(tmpdir(), "vigia-tela-"));
+const escreve = (dir: string, nome: string, corpo: unknown) => writeFileSync(join(dir, nome), JSON.stringify(corpo));
+const lido = (dir: string) => JSON.parse(readFileSync(join(dir, "ligado.json"), "utf8"));
+const olho = (page: Page) => page.getByRole("switch", { name: "Vigia" });
+const vigia = (page: Page) => page.getByTestId("vigia");
+const titulo = (page: Page) => page.locator(".quadro-cab h2");
+
+test("VE-1 (B-1, B-2, B-3, B-7, B-8, B-11): sem arquivo é desligado e nada é criado; os quatro estados; lugar do olho; custo; atualiza sozinho", async ({ page, start }) => {
+  await page.setViewportSize({ width: 1272, height: 649 });
+  const dir = pasta();
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
+
+  // B-1: pasta vazia é desligado e a leitura não cria nada (0 arquivos antes e depois)
+  await page.goto(app.url("/"));
+  await expect(vigia(page)).toHaveAttribute("data-estado", "desligado");
+  expect(readdirSync(dir), "nada criado").toEqual([]);
+
+  // B-1, B-2: olhando e agindo com batida de agora (0 ms: dentro dos 60 000 ms)
+  escreve(dir, "ligado.json", { ligado: true, desde: new Date().toISOString() });
+  escreve(dir, "estado.json", estado("olhando"));
+  await page.reload();
+  await expect(vigia(page)).toHaveAttribute("data-estado", "olhando");
+  await expect(olho(page)).toHaveAttribute("aria-checked", "true");
+  escreve(dir, "estado.json", estado("agindo"));
+  await page.reload();
+  await expect(vigia(page)).toHaveAttribute("data-estado", "agindo");
+
+  // B-2: o olho fica logo depois do título, na mesma faixa vertical (centros a até 8 px um do outro)
+  const h2 = (await titulo(page).boundingBox())!;
+  const o = (await olho(page).boundingBox())!;
+  expect(Math.abs(o.y + o.height / 2 - (h2.y + h2.height / 2)), "mesma faixa").toBeLessThanOrEqual(8);
+  expect(o.x, "depois do título").toBeGreaterThanOrEqual(h2.x + h2.width);
+
+  // B-11: a linha do título segue com 28 px; 48 × 28 no computador
+  const linha = (await page.locator(".quadro-cab").boundingBox())!;
+  expect(linha.height, "linha do título 28 px").toBeCloseTo(28, 0);
+  expect(o.width, "botão 48 px").toBeCloseTo(48, 0);
+  expect(o.height, "botão 28 px").toBeCloseTo(28, 0);
+
+  // B-7: custo com sinal, em pt. 0,031 → "0,03"; 0,047 → "0,05"
+  await expect(page.getByTestId("vigia-custo")).toHaveText("Vigia olhando · ≈ US$ 0,03 hoje · ≈ US$ 0,05 por hora");
+
+  // B-8 e B-1: batida de 61 000 ms atrás passa dos 60 000 ms: sem sinal, e sem "por hora"
+  escreve(dir, "estado.json", estado("agindo", 61_000));
+  await page.reload();
+  await expect(vigia(page)).toHaveAttribute("data-estado", "sem-sinal");
+  await expect(page.getByTestId("vigia-custo")).not.toContainText("por hora");
+
+  // B-3: com a tela aberta, a troca de estado aparece sozinha em até 60 s (a consulta é a cada 15 s)
+  escreve(dir, "estado.json", estado("agindo"));
+  await expect(vigia(page)).toHaveAttribute("data-estado", "agindo", { timeout: 60_000 });
+});
+
+test("VE-2 (B-4, B-5, B-6): clique desliga na hora e grava; clique religa; dois cliques seguidos deixam o último", async ({ page, start }) => {
+  const dir = pasta();
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
+  await page.goto(app.url("/"));
+  await expect(vigia(page)).toHaveAttribute("data-estado", "desligado");
+
+  // B-5: religa; sem estado.json o Vigia está ligado mas sem sinal, não desligado
+  await olho(page).click();
+  await expect(vigia(page)).toHaveAttribute("data-estado", "sem-sinal");
+  await expect.poll(() => lido(dir).ligado).toBe(true);
+
+  // B-4: desliga; a barra aparece em até 1 000 ms do clique (limite de A-2), e o arquivo grava ligado false
+  escreve(dir, "estado.json", estado("olhando"));
+  await olho(page).click();
+  await expect(vigia(page), "barra em até 1 s").toHaveAttribute("data-estado", "desligado", { timeout: 1_000 });
+  await expect.poll(() => lido(dir).ligado).toBe(false);
+
+  // B-6: dois cliques seguidos, sem esperar: liga (1) e desliga (2); o último vale e o arquivo é JSON inteiro
+  await olho(page).click();
+  await olho(page).click();
+  await expect(vigia(page)).toHaveAttribute("data-estado", "desligado", { timeout: 1_000 });
+  await expect.poll(() => lido(dir).ligado).toBe(false);
+});
+
+test("VE-3 (B-9): se o clique não grava, o olho volta ao que era e diz o erro, sem caminho da pasta", async ({ page, start }) => {
+  // a "pasta" é um arquivo comum: criar a pasta do Vigia dentro dele falha de propósito
+  const arquivo = join(pasta(), "nao-e-pasta");
+  writeFileSync(arquivo, "x");
+  const app = await start({ env: { FABRICA_VIGIA_DIR: arquivo } });
+  await page.goto(app.url("/"));
+  await expect(olho(page)).toHaveAttribute("aria-checked", "false");
+
+  const resposta = page.waitForResponse((r) => r.url().endsWith("/api/vigia") && r.request().method() === "POST");
+  await olho(page).click();
+  expect((await resposta).status()).toBe(500);
+
+  await expect(olho(page), "voltou ao que era").toHaveAttribute("aria-checked", "false");
+  await expect(vigia(page)).toHaveAttribute("data-estado", "desligado");
+  await expect(page.getByText("Não foi possível ligar ou desligar o Vigia. Tente de novo.")).toBeVisible();
+  const texto = await page.locator("body").innerText();
+  expect(texto, "sem caminho da pasta").not.toContain(arquivo);
+});
+
+test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; teclado liga; custo nos três idiomas; 984 e 390 sem mudar a linha", async ({ page, start }) => {
+  const dir = pasta();
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
+  escreve(dir, "ligado.json", { ligado: true, desde: new Date().toISOString() });
+  escreve(dir, "estado.json", estado("olhando"));
+
+  // B-10: botão switch com nome fixo "Vigia", aria-checked, e o custo como descrição
+  await page.goto(app.url("/"));
+  await expect(olho(page)).toHaveAttribute("aria-checked", "true");
+  await expect(olho(page)).toHaveAccessibleDescription(/≈ US\$ 0,03 hoje/);
+
+  // B-9: o mouse abre a dica; a dica continua aberta com o mouse sobre ela; Esc fecha
+  await olho(page).hover();
+  await expect(page.getByTestId("vigia-dica")).toBeVisible();
+  await expect(page.getByTestId("vigia-dica")).toContainText("Clique para desligar: o agente e a cobrança param na hora.");
+  await page.getByTestId("vigia-dica").hover();
+  await expect(page.getByTestId("vigia-dica")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("vigia-dica")).toBeHidden();
+
+  // B-10: pelo teclado, o foco abre a dica; Enter desliga
+  await olho(page).focus();
+  await expect(page.getByTestId("vigia-dica")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(vigia(page)).toHaveAttribute("data-estado", "desligado", { timeout: 1_000 });
+
+  // B-7: o custo nos três idiomas, com o formato de cada um (0,031 → 0,03; 0,047 → 0,05)
+  for (const [idioma, texto] of [
+    ["es", "≈ US$ 0,03 hoy · ≈ US$ 0,05 por hora"],
+    ["en", "≈ US$ 0.03 today · ≈ US$ 0.05 per hour"],
+  ] as const) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
+    await page.goto(app.url("/"));
+    escreve(dir, "estado.json", estado("olhando"));
+    await page.reload();
+    await expect(page.getByTestId("vigia-custo"), idioma).toContainText(texto);
+  }
+
+  // B-12: com movimento reduzido, agindo fica parado (a íris não tem animação)
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  escreve(dir, "estado.json", estado("agindo"));
+  await page.reload();
+  await expect(vigia(page)).toHaveAttribute("data-estado", "agindo");
+  expect(await vigia(page).locator(".iris").evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
+
+  // B-11: 984 px e 390 px: a linha do título continua com 28 px (o botão de 390 px tem 44 px de altura)
+  for (const [w, h, altura] of [[984, 662, 28], [390, 844, 28]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    const linha = (await page.locator(".quadro-cab").boundingBox())!;
+    expect(linha.height, `${w} px: linha do título`).toBeCloseTo(altura, 0);
+  }
+});
