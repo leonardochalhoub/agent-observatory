@@ -1,21 +1,24 @@
 "use client";
+import type { ReactNode } from "react";
+import { type Chave, t, traduz } from "@/lib/idioma";
 import type { Metric, Node, runTree } from "@/server/metrics";
 import { CARD_FIELDS, CODEX_ASSUMPTION, Fields } from "./Fields";
-import { classeDaAbertura, especialistaRotulo } from "@/lib/papel";
+import { classeDaAbertura, especialistaRotulo, papelNaTela, TIPO_JUIZ, tipoDoJuiz } from "@/lib/papel";
 import { esforcoTexto } from "@/lib/esforco";
 import { temperature } from "@/lib/temperature";
-import { dateTime, duration, firstLine } from "./format";
+import { dateTime, duration, firstLine, int } from "./format";
+import { useIdioma } from "./Idioma";
 import { Num } from "./Provenance";
 
-const NONE = "não registrado";
+const NONE: Chave = "não registrado";
 
-type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; inferida: boolean };
+type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; inferida: boolean; antes?: ReactNode };
 
 /** Especialista: com valor, o número abre a fonte; sem valor, o que a sessão é (`semEspecialista`) e nenhum botão. Usado no nó e no cartão. */
 export function EspecialistaLinha({ node }: { node: Pick<Node, "id" | "especialista" | "catalogo" | "semEspecialista" | "abertura"> }) {
   return (
     <div>
-      especialista:{" "}
+      {t("especialista:")}{" "}
       {node.especialista ? (
         <Num text={especialistaRotulo(node)} src={{ field: "especialista", runs: String(node.id) }} field="especialista" />
       ) : (
@@ -25,60 +28,67 @@ export function EspecialistaLinha({ node }: { node: Pick<Node, "id" | "especiali
   );
 }
 
+/** Tipo de juiz conhecido sai no idioma; o que o painel não conhece sai como veio. */
+export const tipoNaTela = (tipo: string | null | undefined): string =>
+  !tipo ? t(NONE) : Object.values(TIPO_JUIZ).includes(tipo) ? tipoDoJuiz(tipo) : tipo;
+
 /** Juiz avalia, não tem filhos: a mesma regra vale para o nó e para o cartão. */
 export const withSubtree = (n: { hasChildren: boolean; role: string | null }) => n.hasChildren && n.role !== "judge";
 
 /** Aviso do equivalente em API: a mesma frase do FinOps, usada na Arquitetura e no cartão. */
-export const ESTIMATIVA = "Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.";
+export const ESTIMATIVA: Chave = "Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.";
 
-export function AgentCard({ node, subtreeRunning, inferida }: Props) {
+export function AgentCard({ node, subtreeRunning, inferida, antes }: Props) {
+  useIdioma();
   const withChildren = withSubtree(node);
   const temp = temperature(node.model, node.source);
   // nó do ledger da fábrica sem chamada nem início: a sessão ainda não rodou (não é zero, nem falta de dado)
   const naoRodou = (m: Metric) => node.source === "fabrica" && m.calls === 0 && m.startedAt === null;
   return (
-    <div data-testid="agent-card" className="agent-card" role="group" aria-label={`Cartão do agente ${firstLine(node.name)}`}>
-      <p><strong>{node.papel}</strong></p>
-      <p className="one-line">{firstLine(node.name)}</p>
+    <div data-testid="agent-card" className="agent-card" role="group" aria-label={t("Cartão do agente {nome}", { nome: firstLine(node.name) })}>
+      {antes}
+      <p><strong>{papelNaTela(node.papel)}</strong></p>
+      {/* dado: igual nos três idiomas */}
+      <p className="one-line" data-operacao>{firstLine(node.name)}</p>
       <EspecialistaLinha node={node} />
-      <p>temperatura: {temp.text}</p>
-      {temp.source && <p className="muted">fonte da temperatura: {temp.source}</p>}
-      <p>esforço: {esforcoTexto(node.effort)}</p>
+      <p>{t("temperatura: {t}", { t: traduz(temp.text) })}</p>
+      {temp.source && <p className="muted">{t("fonte da temperatura: {fonte}", { fonte: traduz(temp.source) })}</p>}
+      <p>{t("esforço: {esforco}", { esforco: esforcoTexto(node.effort) })}</p>
       {/* lado a lado: empilhadas, o cartão dobra de altura e cobre os nós vizinhos */}
       <div className="columns">
         <section data-testid="card-own" aria-labelledby="card-own-title">
-          <h3 id="card-own-title">Só este agente</h3>
+          <h3 id="card-own-title">{t("Só este agente")}</h3>
           <Fields metric={node.own} runs={[node.id]} fields={CARD_FIELDS} running={node.status === "running"} naoRodou={naoRodou(node.own)} />
           <p>
-            contexto máximo:{" "}
+            {t("contexto máximo:")}{" "}
             {/* sem contexto não há chamada a apontar: texto puro, sem botão */}
             {node.maxContext !== null ? (
-              <Num text={node.maxContext.toLocaleString("pt-BR")} src={{ field: "contexto", runs: String(node.id) }} field="contexto" />
+              <Num text={int(node.maxContext)} src={{ field: "contexto", runs: String(node.id) }} field="contexto" />
             ) : (
-              NONE
+              t(NONE)
             )}
             {(node.maxContext ?? 0) > 200_000 && <strong className="selo-warn"> &gt;200k</strong>}
           </p>
         </section>
         {withChildren && (
           <section data-testid="card-subtree" aria-labelledby="card-subtree-title">
-            <h3 id="card-subtree-title">Com os filhos</h3>
+            <h3 id="card-subtree-title">{t("Com os filhos")}</h3>
             <Fields metric={node.subtree} runs={node.subtreeRuns} fields={CARD_FIELDS} running={subtreeRunning} naoRodou={naoRodou(node.subtree)} />
           </section>
         )}
       </div>
       {node.role === "judge" && (
         <>
-          <p>veredito: {node.judgment?.verdict ?? NONE}</p>
-          <p>passes: {node.judgment?.passes ?? NONE}</p>
-          <p>tipo: {node.judgment?.judgeType ?? NONE}</p>
-          <p>início: {node.startedAt ? dateTime(node.startedAt) : NONE}</p>
-          <p>duração: {node.startedAt && node.endedAt ? duration(Date.parse(node.endedAt) - Date.parse(node.startedAt)) : NONE}</p>
-          {inferida && <p>ligação: inferida</p>}
+          <p>{t("veredito: {v}", { v: node.judgment?.verdict ?? t(NONE) })}</p>
+          <p>{t("passes: {n}", { n: node.judgment?.passes ?? t(NONE) })}</p>
+          <p>{t("tipo: {tipo}", { tipo: tipoNaTela(node.judgment?.judgeType) })}</p>
+          <p>{t("início: {quando}", { quando: node.startedAt ? dateTime(node.startedAt) : t(NONE) })}</p>
+          <p>{t("duração: {tempo}", { tempo: node.startedAt && node.endedAt ? duration(Date.parse(node.endedAt) - Date.parse(node.startedAt)) : t(NONE) })}</p>
+          {inferida && <p>{t("ligação: inferida")}</p>}
         </>
       )}
-      <p className="muted">{ESTIMATIVA}</p>
-      {node.source === "codex" && <p className="muted">{CODEX_ASSUMPTION}</p>}
+      <p className="muted">{t(ESTIMATIVA)}</p>
+      {node.source === "codex" && <p className="muted">{t(CODEX_ASSUMPTION)}</p>}
     </div>
   );
 }

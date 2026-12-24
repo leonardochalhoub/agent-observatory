@@ -1,13 +1,17 @@
 "use client";
+import { type Chave, t, traduz } from "@/lib/idioma";
 import type { Metric } from "@/server/metrics";
 import type { Span, SpanDetail } from "@/server/spans";
 import { type KeyboardEvent, type MouseEvent, useState } from "react";
 import { temperature } from "@/lib/temperature";
 import { useJson } from "./data";
-import { duration, usd } from "./format";
+import { contagem, duration, int, modeloCurto, usd } from "./format";
+import { useIdioma } from "./Idioma";
 import { Num, type Source } from "./Provenance";
 
-const COLUNAS = ["Tipo", "Nome ou modelo", "Duração", "Tokens", "Equivalente"];
+const COLUNAS: Chave[] = ["Tipo", "Nome ou modelo", "Duração", "Tokens", "Equivalente"];
+// o valor é o do dado e do filtro; na tela ele passa por `t`
+const TIPOS = ["agente", "ferramenta", "modelo", "julgamento", "gate", "contexto", "decisão"] as const;
 // julgamento, gate, contexto e decisão: só nome, sem duração, tokens nem equivalente
 const SEM_METRICA = new Set<Span["kind"]>(["julgamento", "gate", "contexto", "decisão"]);
 // linhas à vista; "Mostrar mais" soma o mesmo lote
@@ -17,10 +21,10 @@ const RAIZ_MAX = 10;
 // sem valor, texto simples: não há fonte a abrir
 const tokens = (n: number | null, src: Source) =>
   n === null ? (
-    "tokens não registrados"
+    t("tokens não registrados")
   ) : (
     <>
-      <Num text={n.toLocaleString("pt-BR")} src={src} field="total" /> tokens
+      <Num text={int(n)} src={src} field="total" /> tokens
     </>
   );
 
@@ -65,14 +69,15 @@ export function maiorPorNivel(spans: Span[]): Map<number, number> {
 }
 
 function Detail({ run, passo }: { run: string; passo: string }) {
+  useIdioma();
   const data = useJson<SpanDetail>(`/api/runs/${run}/spans/${passo}`);
   if (!data) return null;
-  const parts = [["Entrada", "span-input", data.input], ["Saída", "span-output", data.output]] as const;
+  const parts = [[t("Entrada"), "span-input", data.input], [t("Saída"), "span-output", data.output]] as const;
   return parts.map(([title, testId, part]) => (
     <div key={testId}>
       <h3>
         {title}
-        {part?.truncated && " (cortada)"}
+        {part?.truncated && ` ${t("(cortada)")}`}
       </h3>
       {part ? (
         // tabIndex: a rolagem também pelo teclado
@@ -80,7 +85,7 @@ function Detail({ run, passo }: { run: string; passo: string }) {
           {part.text}
         </pre>
       ) : (
-        <p data-testid={testId}>não registrada</p>
+        <p data-testid={testId}>{t("não registrada")}</p>
       )}
     </div>
   ));
@@ -152,6 +157,7 @@ function Linha({
   alternaGrupo: (id: string) => void;
   maior: number; // maior duração do mesmo nível (`maiorPorNivel`)
 }) {
+  useIdioma();
   const interativa = abre(s);
   const n = s.tokens ?? null;
   const erro = s.status === "erro";
@@ -173,9 +179,9 @@ function Linha({
   // F7a: "status não registrado" não fica na linha (vai para o detalhe); status null não mostra nada aqui
   const nome = (
     <>
-      {s.name}
-      {(s.kind === "agente" || s.kind === "ferramenta") && s.status !== null && <span className="muted"> · {s.status}</span>}
-      {s.inferred && s.durationMs !== null && <span className="muted"> · (inferida)</span>}
+      {s.kind === "modelo" ? <strong title={s.name}>{modeloCurto(s.name)}</strong> : <span data-operacao>{s.name}</span>}
+      {(s.kind === "agente" || s.kind === "ferramenta") && s.status !== null && <span className="muted"> · {traduz(s.status)}</span>}
+      {s.inferred && s.durationMs !== null && <span className="muted"> · {t("(inferida)")}</span>}
       {s.handoff && <span className="muted"> · handoff</span>}
     </>
   );
@@ -193,7 +199,7 @@ function Linha({
         onKeyDown={interativa ? onKeyDown : undefined}
       >
         <td data-coluna="tipo">
-          <span className="badge">{s.kind}</span>
+          <span className="badge">{t(s.kind)}</span>
         </td>
         <td data-coluna="nome" title={s.name} style={{ paddingLeft: 8 + Math.min(s.depth, 2) * 16 }}>
           {grupo ? (
@@ -201,21 +207,21 @@ function Linha({
               <span className="nome-txt" title={s.name}>
                 {nome}
               </span>
-              <button type="button" className="grupo-btn" aria-expanded={grupoAberto} disabled={fixo} title={fixo ? "Filtro ativo: grupos abertos" : undefined} onClick={() => alternaGrupo(s.id)}>
-                <span aria-hidden="true">{grupoAberto ? "▾" : "▸"}</span> {grupo.count} {grupo.count === 1 ? "passo" : "passos"}
+              <button type="button" className="grupo-btn" aria-expanded={grupoAberto} disabled={fixo} title={fixo ? t("Filtro ativo: grupos abertos") : undefined} onClick={() => alternaGrupo(s.id)}>
+                <span aria-hidden="true">{grupoAberto ? "▾" : "▸"}</span> {contagem(grupo.count, "{n} passo", "{n} passos")}
               </button>
             </div>
           ) : (
             nome
           )}
         </td>
-        <td data-coluna="duracao" aria-label={SEM_METRICA.has(s.kind) ? undefined : "Duração"}>
+        <td data-coluna="duracao" aria-label={SEM_METRICA.has(s.kind) ? undefined : t("Duração")}>
           {SEM_METRICA.has(s.kind) ? null : s.durationMs === null ? (
-            "não registrada"
+            t("não registrada")
           ) : (
             <>
               <Num text={duration(s.durationMs)} src={s.kind === "agente" ? { field: "duracao", runs: s.run } : { field: "duracao", step: s.id }} field="duracao" />
-              {erro && <span className="muted"> erro</span>}
+              {erro && <span className="muted"> {t("erro")}</span>}
               {/* F7c: o trilho segue o texto mostrado (formatDuration arredonda para segundos); "0 s" não tem trilho, inclusive 1–499 ms */}
               {Math.round(s.durationMs / 1000) > 0 && (
                 <span className="trilho" aria-hidden="true" data-testid="trilho" data-erro={erro ? "true" : undefined}>
@@ -225,15 +231,15 @@ function Linha({
             </>
           )}
         </td>
-        <td data-coluna="tokens" aria-label={s.kind === "modelo" ? "Tokens" : undefined}>
-          {s.kind === "modelo" && (n === null ? "não registrados" : <Num text={n.toLocaleString("pt-BR")} src={{ field: "total", call: s.call }} field="total" />)}
+        <td data-coluna="tokens" aria-label={s.kind === "modelo" ? t("Tokens") : undefined}>
+          {s.kind === "modelo" && (n === null ? t("não registrados") : <Num text={int(n)} src={{ field: "total", call: s.call }} field="total" />)}
         </td>
-        <td data-coluna="equivalente" aria-label={equivValor ? "Equivalente" : undefined}>
+        <td data-coluna="equivalente" aria-label={equivValor ? t("Equivalente") : undefined}>
           {s.kind === "modelo" &&
-            (nano === null ? "equivalente não registrado" : onCard ? null : <Num text={usd(nano, 0)} src={{ field: "usd", call: s.call }} field="usd" />)}
+            (nano === null ? t("equivalente não registrado") : onCard ? null : <Num text={usd(nano, 0)} src={{ field: "usd", call: s.call }} field="usd" />)}
           {grupo &&
             grupo.modelos > 0 &&
-            (grupo.nano === null ? "equivalente não registrado" : <Num text={usd(grupo.nano, grupo.missing)} src={{ field: "usd", runs: grupo.runs }} field="usd" />)}
+            (grupo.nano === null ? t("equivalente não registrado") : <Num text={usd(grupo.nano, grupo.missing)} src={{ field: "usd", runs: grupo.runs }} field="usd" />)}
         </td>
       </tr>
       {aberta && (
@@ -241,11 +247,11 @@ function Linha({
           <td colSpan={5}>
             {temp && (
               <>
-                <p>temperatura: {temp.text}</p>
-                {temp.source && <p className="muted">fonte da temperatura: {temp.source}</p>}
+                <p>{t("temperatura: {t}", { t: traduz(temp.text) })}</p>
+                {temp.source && <p className="muted">{t("fonte da temperatura: {fonte}", { fonte: traduz(temp.source) })}</p>}
               </>
             )}
-            {(s.kind === "agente" || s.kind === "ferramenta") && s.status === null && <p>status não registrado</p>}
+            {(s.kind === "agente" || s.kind === "ferramenta") && s.status === null && <p>{t("status não registrado")}</p>}
             <Detail run={run} passo={s.id} />
           </td>
         </tr>
@@ -280,12 +286,12 @@ function Tabela({
   return (
     <div className="passos-rolagem">
       <table className="passos">
-        <caption className="sr-only">Passos da execução</caption>
+        <caption className="sr-only">{t("Passos da execução")}</caption>
         <thead>
           <tr>
             {COLUNAS.map((c) => (
               <th key={c} scope="col">
-                {c}
+                {t(c)}
               </th>
             ))}
           </tr>
@@ -325,6 +331,7 @@ export function filterSpans(spans: Span[], kind: Span["kind"] | "", errorsOnly: 
 }
 
 export function Spans({ run }: { run: string }) {
+  useIdioma();
   const data = useJson<{ spans: Span[]; total: Metric; runs: number[]; handoff: { runs: number[]; total: Metric } | null }>(`/api/runs/${run}/spans`);
   const [kind, setKind] = useState<Span["kind"] | "">("");
   const [errorsOnly, setErrorsOnly] = useState(false);
@@ -338,7 +345,7 @@ export function Spans({ run }: { run: string }) {
   const rows = visiveis(shown, grupo, abertos, fixo);
   const vistas = rows.slice(0, limite);
   const sobra = rows.length - vistas.length;
-  const contador = `mostrando ${Math.min(limite, rows.length).toLocaleString("pt-BR")} de ${rows.length.toLocaleString("pt-BR")}`;
+  const contador = t("mostrando {n} de {total}", { n: int(Math.min(limite, rows.length)), total: int(rows.length) });
   const maior = maiorPorNivel(data.spans);
   const alterna = (id: string) => setAberto((atual) => (atual === id ? null : id));
   const alternaGrupo = (id: string) =>
@@ -351,13 +358,13 @@ export function Spans({ run }: { run: string }) {
   const onCard = onlyCalls(data.spans);
   return (
     <section>
-      <h2>Passos</h2>
+      <h2>{t("Passos")}</h2>
       {/* sem custo (o grafo já mostra); com uma chamada, repetiria o passo dela */}
-      {data.spans.filter((s) => s.kind === "modelo").length > 1 && <p data-testid="spans-total">Total das chamadas: {tokens(data.total.tokens.total, { field: "total", runs: data.runs.join(",") })}</p>}
-      {data.handoff && <p data-testid="spans-handoff">Subtotal das chamadas recebidas por handoff: {tokens(data.handoff.total.tokens.total, { field: "total", runs: data.handoff.runs.join(",") })}</p>}
+      {data.spans.filter((s) => s.kind === "modelo").length > 1 && <p data-testid="spans-total">{t("Total das chamadas:")} {tokens(data.total.tokens.total, { field: "total", runs: data.runs.join(",") })}</p>}
+      {data.handoff && <p data-testid="spans-handoff">{t("Subtotal das chamadas recebidas por handoff:")} {tokens(data.handoff.total.tokens.total, { field: "total", runs: data.handoff.runs.join(",") })}</p>}
       <div className="controles-passos">
         <label>
-          Tipo de passo{" "}
+          {t("Tipo de passo")}{" "}
           <select
             value={kind}
             onChange={(e) => {
@@ -365,14 +372,12 @@ export function Spans({ run }: { run: string }) {
               setLimite(LOTE);
             }}
           >
-            <option value="">todos</option>
-            <option value="agente">agente</option>
-            <option value="ferramenta">ferramenta</option>
-            <option value="modelo">modelo</option>
-            <option value="julgamento">julgamento</option>
-            <option value="gate">gate</option>
-            <option value="contexto">contexto</option>
-            <option value="decisão">decisão</option>
+            <option value="">{t("todos")}</option>
+            {TIPOS.map((k) => (
+              <option key={k} value={k}>
+                {t(k)}
+              </option>
+            ))}
           </select>
         </label>
         <label>
@@ -384,7 +389,7 @@ export function Spans({ run }: { run: string }) {
               setLimite(LOTE);
             }}
           />{" "}
-          Só erros
+          {t("Só erros")}
         </label>
         <span className="muted" data-testid="passos-contador">
           {contador}
@@ -395,12 +400,12 @@ export function Spans({ run }: { run: string }) {
           <Tabela run={run} spans={vistas} onCard={onCard} aberto={aberto} alterna={alterna} grupo={grupo} abertos={abertos} fixo={fixo} alternaGrupo={alternaGrupo} maior={maior} />
           {sobra > 0 && (
             <button type="button" className="passos-mais" onClick={() => setLimite(limite + LOTE)}>
-              Mostrar mais {Math.min(LOTE, sobra)}
+              {t("Mostrar mais {n}", { n: int(Math.min(LOTE, sobra)) })}
             </button>
           )}
         </>
       ) : (
-        <p>{kind === "" && errorsOnly ? "Nenhum passo com erro" : "Nenhum passo com este filtro."}</p>
+        <p>{t(kind === "" && errorsOnly ? "Nenhum passo com erro" : "Nenhum passo com este filtro.")}</p>
       )}
     </section>
   );
