@@ -21,7 +21,7 @@ touches_paths:
   - tests/e2e/traces-modelo.spec.ts
 creates_paths: []
 source_note: "F18a traces-modelo-negrito"
-created: 2026-12-24T16:28:38Z
+created: 2026-12-24T16:31:54Z
 tags: []
 owner: (none)
 priority: P1
@@ -139,7 +139,7 @@ success_criteria:
     description: "a lista de Traces a 1248 e a 390: nome do modelo com peso 600 ou mais, esforço abaixo de 600, texto e title iguais"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7]
     terminal: true
     expected_duration_sec: 300
 retry_policy:
