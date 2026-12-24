@@ -48,9 +48,10 @@ tests:
     - tests/unit/partida.spec.ts
     - tests/unit/partida-rota.spec.ts
     - tests/e2e/partida-tela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Flora
+signed_off_at: 2026-12-24T12:51:00Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b031d28a082ab6a13962bc46a4ebc18f63c8fb39999a43b0b979ba5de6c4cee7
 ---
 Papel: worker Lina | especialista-telas; leia a definição dela e atue como tal.
 
