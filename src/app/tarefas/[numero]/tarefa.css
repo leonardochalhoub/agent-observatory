@@ -23,11 +23,29 @@
 .tarefa-tempo a { position: relative; display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; color: inherit; text-decoration: none; }
 .tarefa-tempo a:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
 
-/* faixa de números: uma lista, com 40 px de altura mínima; "Expandir tudo" e "Recolher tudo" encostados à direita */
+/* faixa de números: uma lista, com 40 px de altura mínima; com vários supervisores, o seletor vem depois dela */
 .tarefa-faixa-linha { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 4px 0; }
 .tarefa-faixa { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; min-height: 40px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
-.tarefa-grupos { display: flex; flex: none; gap: 4px; margin-left: auto; }
-.tarefa-grupos button { min-height: 32px; padding: 0 10px; font-size: 13px; }
+
+/* seletor de supervisor: o lugar dele fica com a sobra da linha (base 0), então um nome longo não empurra a faixa; a altura é a da linha dos números */
+.tarefa-faixa-linha:has(.supervisor-lugar) .tarefa-faixa { flex-grow: 0; }
+.supervisor-lugar { display: flex; flex: 1 1 0; align-items: center; min-width: 96px; min-height: 40px; }
+.supervisor-botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-width: 96px; max-width: min(447px, 100%); height: 40px; padding: 0 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.supervisor-contagem { flex: none; }
+.supervisor-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+/* janela menor: só a contagem; o nome fica na lista e no nome falado */
+@media (max-width: 1199px) {
+  .supervisor-botao { height: 28px; min-height: 28px; }
+  .supervisor-nome { display: none; }
+}
+/* a lista: posição e altura máxima vêm do botão (SeletorSupervisor); sem `display` aqui, senão venceria o do `popover` */
+.supervisor-lista { position: fixed; inset: auto; box-sizing: border-box; width: min(440px, calc(100vw - 16px)); max-height: 360px; margin: 0; padding: 6px 6px 0; overflow-y: auto; scroll-padding-bottom: 48px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); color: var(--color-body); }
+.supervisor-item { display: block; width: 100%; margin-bottom: 4px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--color-body); font-size: 13px; line-height: 18px; text-align: left; }
+/* o que está à vista: contorno de 2 px (forma, não só cor) e `aria-current` */
+.supervisor-item[aria-current="true"] { border: 2px solid var(--color-strong); padding: 5px 7px; }
+.supervisor-item-nome { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.supervisor-item-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.supervisor-todos { position: sticky; bottom: 0; display: block; width: 100%; min-height: 40px; border-width: 1px 0 0; border-style: solid; border-color: var(--color-border); border-radius: 0; background: var(--color-subtle); color: var(--color-body); font-size: 13px; }
 
 /* um grupo por despacho: borda de 1 px, o grafo de borda a borda */
 .despacho { position: relative; min-width: 0; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
@@ -60,16 +78,16 @@
 .texto-titulo { font-weight: 600; }
 .texto-botao { min-height: 32px; margin-top: 4px; padding: 0 10px; font-size: 13px; }
 
-:is(.despacho-cabecalho, .despacho-execucao, .tarefa-grupos button, .texto-botao):focus-visible {
+:is(.despacho-cabecalho, .despacho-execucao, .supervisor-botao, .supervisor-item, .supervisor-todos, .texto-botao):focus-visible {
   outline: 2px solid var(--color-strong);
   outline-offset: 2px;
 }
 
-/* abaixo de 900 px: alvos de 44 px; o título desce para a linha dele; somem os botões de expandir e os tokens; o nome do grupo desce */
+/* abaixo de 900 px: alvos de 44 px; o título desce para a linha dele; somem os tokens; o nome do grupo desce */
 @media (max-width: 899px) {
   .tarefa-topo h1 { order: 3; flex-basis: 100%; }
   .despacho-execucao, .texto-botao { min-height: 44px; }
-  .tarefa-faixa .tarefa-tokens, .tarefa-grupos { display: none; }
+  .tarefa-faixa .tarefa-tokens { display: none; }
   .tarefa-tempo a::after { content: ""; position: absolute; inset: -9px 0; }
   .despacho-execucao { position: static; height: auto; margin: 4px 12px 0; }
   .despacho-cabecalho { padding-right: 12px; }

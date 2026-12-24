@@ -32,5 +32,10 @@
   "sem assinatura": ["sin firma", "not signed"],
   "assinada por {quem} em {quando}": ["firmada por {quem} el {quando}", "signed by {quem} on {quando}"],
   "Voltar às partes": ["Volver a las partes", "Back to the parts"],
-  "Parte {n} de {total}": ["Parte {n} de {total}", "Part {n} of {total}"]
+  "Parte {n} de {total}": ["Parte {n} de {total}", "Part {n} of {total}"],
+  "Todos · {n}": ["Todos · {n}", "All · {n}"],
+  "Trocar de SUPERVISOR": ["Cambiar de SUPERVISOR", "Switch SUPERVISOR"],
+  "Ver todos ({n})": ["Ver todos ({n})", "See all ({n})"],
+  "Mostrar um por vez": ["Mostrar uno a la vez", "Show one at a time"],
+  "início {quando}": ["inicio {quando}", "started {quando}"]
 }

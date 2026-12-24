@@ -469,7 +469,7 @@ test.describe("1272 × 649, com deviceScaleFactor 1.5", () => {
       expect(de.x).toBeGreaterThanOrEqual(n.x + n.width);
       expect(de.y).toBeLessThan(n.y + n.height);
       expect((await caixa(numero)).height).toBeLessThanOrEqual(35);
-      expect(parseFloat(await css(page.getByTestId("ciclo-erro"), "grid-template-columns"))).toBeGreaterThanOrEqual(coluna);
+      expect((await caixa(page.getByTestId("ciclo-erro").locator(".al-frase"))).x - n.x, `${largura} coluna do número`).toBeGreaterThanOrEqual(coluna);
       expect(await sobra(page), `${largura}`).toBe(0);
       const segundo = page.getByTestId("ciclo-licao");
       if (largura === 984) expect(await css(segundo, "content", "::before")).toBe("none");
@@ -502,5 +502,57 @@ test.describe("1272 × 649, com deviceScaleFactor 1.5", () => {
     await page.getByTestId("visao-causas").click();
     perto((await caixa(page.getByTestId("causas-todas"))).height, 44, "390 ver todas de Causas", 0.5);
     expect(await sobra(page)).toBe(0);
+  });
+
+  test("AA-12: abaixo de 1200, as frases da coluna começam juntas, 12 px depois do maior número; a semana passada fica inteira; alvo de 44; a seta do Ganho desce", async ({ page, start }) => {
+    const app = await start();
+    const c = await abre(page, app.url("/desempenho"), 984, 662);
+    const bloco = (k: string) => page.getByTestId(`ciclo-${k}`);
+    const prazo = page.getByTestId("desempenho-prazo").locator(":scope > span");
+    const EMPILHADOS = [
+      { largura: 984, altura: 662, curta: 84, colunas: [["erro", "trava"], ["licao", "ganho"]] },
+      { largura: 390, altura: 844, curta: 78, colunas: [["erro", "licao", "trava", "ganho"]] },
+    ];
+    for (const [passaram, de] of [[112, 199], [11, 22], [3, 9]] as const) {
+      const base = resposta();
+      c.corpo = { ...base, ciclo: { ...base.ciclo, erro: { passaram, de, minutos: 1237, passada: null } }, pedidoEntrega: { atual: 128, passada: 32 } };
+      for (const { largura, altura, curta, colunas } of EMPILHADOS) {
+        const onde = `${largura}, ${passaram} de ${de}`;
+        await page.setViewportSize({ width: largura, height: altura });
+        await page.goto(app.url("/desempenho"));
+        await expect(bloco("erro").locator(".al-numero")).toHaveText(`${passaram} de ${de}`);
+        for (const coluna of colunas) {
+          let numero = Infinity;
+          let fim = 0;
+          const frases: number[] = [];
+          for (const k of coluna) {
+            const n = await caixa(bloco(k).locator(".al-numero"));
+            numero = Math.min(numero, n.x);
+            fim = Math.max(fim, n.x + n.width);
+            for (const peca of [".al-rotulo", ".al-frase", ".al-apoio"]) frases.push((await caixa(bloco(k).locator(peca))).x);
+            const [todo, apoio] = [await caixa(bloco(k)), await caixa(bloco(k).locator(".al-apoio"))];
+            expect(todo.y + todo.height - apoio.y - apoio.height, `${onde}: ${k} não transborda`).toBeGreaterThanOrEqual(4);
+          }
+          const x = Math.min(...frases);
+          expect(Math.max(...frases) - x, `${onde}: frases no mesmo x`).toBeLessThanOrEqual(0.5);
+          expect(x - fim, `${onde}: folga depois do número`).toBeGreaterThanOrEqual(11.5);
+          // número curto: a frase fica onde a amostra põe
+          if (passaram === 3) perto(x - numero, curta, `${onde}: coluna do número`, 1);
+        }
+        expect(await sobra(page), onde).toBe(0);
+        await expect(prazo).toHaveText(["Do pedido à entrega: 2 h 8 min", "semana passada, 32 min"]);
+        const [pedido, semana] = [await caixa(prazo.nth(0)), await caixa(prazo.nth(1))];
+        perto(semana.height, 20, `${onde}: semana passada em uma linha`, 3);
+        if (largura === 390) {
+          expect(semana.y, "embaixo do pedido").toBeGreaterThanOrEqual(pedido.y + pedido.height - 0.5);
+          expect(await css(prazo.nth(1), "content", "::before")).toBe("none");
+        } else {
+          perto(semana.y, pedido.y, "na mesma linha");
+          expect(await css(prazo.nth(1), "content", "::before")).toBe('"· "');
+        }
+        perto((await caixa(page.getByTestId("pesa-causa"))).height, 44, `${onde}: alvo da causa`, 0.5);
+      }
+    }
+    await expect(bloco("ganho").locator("svg path")).toHaveAttribute("d", "M2 4l4 4 3-3 5 6M10 11h4V7");
   });
 });

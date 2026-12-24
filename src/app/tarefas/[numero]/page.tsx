@@ -9,6 +9,7 @@ import { Estado } from "@/components/Estado";
 import { Graph } from "@/components/Graph";
 import { Spec, useSpec } from "@/components/Spec";
 import { useCaminho } from "@/components/Caminho";
+import { SeletorSupervisor, type ItemSupervisor } from "@/components/SeletorSupervisor";
 import { useIdioma } from "@/components/Idioma";
 import { linhaAcima, type Dado, type Foto } from "@/components/foto";
 import { TextoDoItem } from "@/components/TextoDoItem";
@@ -149,10 +150,28 @@ type Contexto = { passos: Passo[] | undefined; run: string | null; pronta: boole
 /** As duas abas do trilho: a arquitetura (despachos) e a spec. */
 type Aba = "arquitetura" | "spec";
 
-type Detalhe = { run: string; agente: string; voltar: HTMLElement; vez: number };
+type Detalhe = { ref: string; run: string; agente: string; voltar: HTMLElement; vez: number };
+
+/** De 900 px de largura em diante (o mesmo corte do CSS); acompanha a janela. */
+function useLargo(): boolean {
+  const [largo, setLargo] = useState(() => typeof window !== "undefined" && matchMedia("(min-width: 900px)").matches);
+  useEffect(() => {
+    const consulta = matchMedia("(min-width: 900px)");
+    const muda = () => setLargo(consulta.matches);
+    muda();
+    consulta.addEventListener("change", muda);
+    return () => consulta.removeEventListener("change", muda);
+  }, []);
+  return largo;
+}
+
+/** Em "Ver todos", quantos começam abertos. */
+const ABERTOS = 12;
 
 type DespachoProps = {
   d: DespachoArquitetura;
+  /** sem cabeçalho: o único, ou o que está à vista */
+  sozinho: boolean;
   /** número pela ordem de início */
   n: number;
   total: number;
@@ -168,7 +187,7 @@ type DespachoProps = {
 /**
  * Um despacho: sozinho (sem cabeçalho) ou dentro de um grupo `details` com cabeçalho. O grafo é o da execução do supervisor, sem a tabela de passos.
  */
-function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe, foto }: DespachoProps) {
+function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir, detalhe, foto }: DespachoProps) {
   const secao = useRef<HTMLElement>(null);
   const run = d.supervisor === null ? null : String(d.supervisor);
   const estado = estadoDo(d);
@@ -189,7 +208,8 @@ function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe,
     });
     observador.observe(el, { childList: true, subtree: true });
     return () => observador.disconnect();
-  }, []);
+    // o grupo recolhido desmonta o grafo: ao abrir de novo, o celular abre o grafo outra vez
+  }, [aberto, sozinho]);
   const classe = d.parado ? "despacho despacho-parado" : "despacho";
   const corpo = (
     <>
@@ -202,7 +222,7 @@ function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe,
       )}
     </>
   );
-  if (total === 1)
+  if (sozinho)
     return (
       <section ref={secao} data-testid="despacho" className={`${classe} sozinho`}>
         <div className="despacho-corpo">{corpo}</div>
@@ -229,7 +249,7 @@ function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe,
           </span>
           {d.total.nanoUsd !== null && <span data-testid="despacho-total">{usd(d.total.nanoUsd, d.total.missing)}</span>}
         </summary>
-        <div className="despacho-corpo">{corpo}</div>
+        {aberto && <div className="despacho-corpo">{corpo}</div>}
       </details>
     </section>
   );
@@ -243,9 +263,13 @@ export default function Page() {
   const { caminho, falhou } = useCaminho();
   // um só detalhe aberto na página: o contêiner do grafo grava a execução dele (`run`) e a vez soma a cada abertura
   const [detalhe, setDetalhe] = useState<Detalhe | null>(null);
-  const abrirDe = (run: string): Abrir => (agente, voltar) => setDetalhe((prev) => ({ run, agente, voltar, vez: (prev?.vez ?? 0) + 1 }));
-  // os despachos que a pessoa recolheu, pelo `ref`: todos começam abertos e o ao vivo não reabre o que foi recolhido
+  const abrirDe = (ref: string) => (run: string): Abrir => (agente, voltar) => setDetalhe((prev) => ({ ref, run, agente, voltar, vez: (prev?.vez ?? 0) + 1 }));
+  // os despachos recolhidos, pelo `ref`: o ao vivo não reabre o que foi recolhido
   const [fechados, setFechados] = useState<ReadonlySet<string>>(() => new Set());
+  // um por vez: o supervisor que a pessoa escolheu (o `ref`, nunca a posição) e "Ver todos"
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const [todos, setTodos] = useState(false);
+  const largo = useLargo();
   // o endereço vence a aba padrão: `?spec=` (mesmo inválido) e `?aba=spec` abrem a Spec
   const consulta = useSearchParams();
   const [escolha, setEscolha] = useState<Aba | null>(() => {
@@ -305,6 +329,19 @@ export default function Page() {
     window.history.replaceState(null, "", `${window.location.pathname}?aba=${proxima}`);
     return true;
   };
+  // à vista: o escolhido; sem escolha, o do painel aberto; sem painel, o primeiro da ordem (quem trabalha, ou o mais novo)
+  const doPainel = detalhe ? ordem.find(({ d }) => d.ref === detalhe.ref) : undefined;
+  const atual = ordem.find(({ d }) => d.ref === escolhido) ?? doPainel ?? ordem[0];
+  const varios = largo && despachos.length > 1;
+  const visiveis = varios && !todos && atual ? [atual] : ordem;
+  const item = ({ n, d }: (typeof ordem)[number]): ItemSupervisor => ({
+    ref: d.ref,
+    n,
+    nome: nomeDoDespacho(d.titulo, t.titulo, d.inicio, agora),
+    estado: estadoDo(d),
+    inicio: d.inicio,
+    custo: d.total.nanoUsd === null ? null : usd(d.total.nanoUsd, d.total.missing),
+  });
   // as setas trocam de aba e levam o foco junto (padrão de abas)
   const irPara = (proxima: Aba) => {
     if (!trocaAba(proxima)) return;
@@ -380,11 +417,26 @@ export default function Page() {
               )}
               {calls > 0 && tokens !== null && <li className="tarefa-tokens" title={int(tokens)}>{`${compacto(tokens)} tokens`}</li>}
             </ul>
-            {despachos.length > 1 && (
-              <div className="tarefa-grupos">
-                <button type="button" onClick={() => setFechados(new Set())}>Expandir tudo</button>
-                <button type="button" onClick={() => setFechados(new Set(despachos.map((d) => d.ref)))}>Recolher tudo</button>
-              </div>
+            {varios && atual && aba === "arquitetura" && (
+              <SeletorSupervisor
+                itens={ordem.map(item)}
+                atual={item(atual)}
+                todos={todos}
+                escolhe={(ref) => {
+                  setEscolhido(ref);
+                  if (ref !== atual.d.ref) setDetalhe(null);
+                }}
+                verTodos={() => {
+                  // o que estava à vista é para onde o seletor volta
+                  setEscolhido(atual.d.ref);
+                  setFechados(new Set(ordem.slice(ABERTOS).map(({ d }) => d.ref)));
+                  setTodos(true);
+                }}
+                umPorVez={() => {
+                  setTodos(false);
+                  if (detalhe && detalhe.ref !== atual.d.ref) setDetalhe(null);
+                }}
+              />
             )}
           </div>
           <div role="tabpanel" id="painel-tarefa" aria-labelledby={aba === "spec" ? "aba-spec" : "aba-arquitetura"} className="tarefa-aba">
@@ -401,17 +453,18 @@ export default function Page() {
                   )}
                 </section>
               ) : (
-                ordem.map(({ n, d }) => (
+                visiveis.map(({ n, d }) => (
                   <Despacho
                     key={d.ref}
                     d={d}
+                    sozinho={despachos.length === 1 || (varios && !todos)}
                     n={n}
                     total={despachos.length}
                     agora={agora}
                     tarefa={t.titulo}
                     aberto={!fechados.has(d.ref)}
                     alterna={alternaDe(d.ref)}
-                    abrir={abrirDe}
+                    abrir={abrirDe(d.ref)}
                     detalhe={detalhe}
                     foto={fotoDoDespacho(t, d, n, despachos.length, agora, { passos: caminho?.passos, pronta: caminho !== null || falhou })}
                   />

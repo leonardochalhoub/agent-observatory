@@ -30,6 +30,7 @@
 .al-m { color: var(--color-muted); }
 .al-prazo { margin-left: auto; }
 .desempenho-pesa b { font-weight: 600; color: var(--color-ink); }
+.al-prazo > span + span::before { content: "· "; color: var(--color-muted); }
 .al-esqueleto { width: 100%; }
 
 /* trilho: visões e filtros */
@@ -93,8 +94,8 @@
   .al-prazo > span { white-space: nowrap; }
 }
 @media (max-width: 1199.9px) {
-  .desempenho-ciclo { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 72px; height: 146px; }
-  .desempenho .desempenho-ciclo .al-bloco { grid-template-columns: minmax(84px, max-content) minmax(0, 1fr); grid-template-areas: "num rot" "num fra" "num apo"; padding: 9px 18px; }
+  .desempenho-ciclo { grid-template-columns: repeat(2, minmax(96px, max-content) minmax(0, 1fr)); grid-auto-rows: 72px; height: 146px; }
+  .desempenho .desempenho-ciclo .al-bloco { grid-column: span 2; grid-template-columns: subgrid; column-gap: 12px; grid-template-areas: "num rot" "num fra" "num apo"; padding: 9px 18px; }
   .desempenho .desempenho-ciclo .al-bloco:nth-child(n + 3) { border-top: 1px solid var(--fio); }
   .desempenho .desempenho-ciclo .al-bloco:first-child { border-radius: 11px 0 0; }
   .al-bloco .esqueleto { grid-column: 1 / -1; }
@@ -106,6 +107,7 @@
   .al-ordem { display: inline; }
   .desempenho-ciclo button + button::before { content: none; }
   .desempenho-pesa { min-height: 52px; margin-top: 8px; }
+  .desempenho .desempenho-pesa button { min-height: 44px; margin: -6px 0; }
   /* sem o ponto: a frase que quebra não começa a linha com ele */
   .al-falta { column-gap: 14px; }
   .al-falta > span + span::before { content: none; }
@@ -121,8 +123,8 @@
   .al-det a { min-height: 44px; }
 }
 @media (max-width: 699.9px) {
-  .desempenho-ciclo { grid-template-columns: minmax(0, 1fr); height: 290px; }
-  .desempenho .desempenho-ciclo .al-bloco { grid-template-columns: minmax(78px, max-content) minmax(0, 1fr); padding: 10px 14px; }
+  .desempenho-ciclo { grid-template-columns: minmax(86px, max-content) minmax(0, 1fr); grid-auto-rows: minmax(72px, auto); height: auto; }
+  .desempenho .desempenho-ciclo .al-bloco { padding: 10px 14px; }
   .desempenho .desempenho-ciclo .al-bloco:nth-child(n + 2) { border-top: 1px solid var(--fio); }
   .desempenho .desempenho-ciclo .al-bloco:first-child { border-radius: 11px 11px 0 0; }
   .desempenho-ciclo button + button::before { content: ""; top: -5px; left: 48px; transform: rotate(135deg); }
@@ -130,6 +132,9 @@
   .al-falta { flex-direction: column; align-items: flex-start; }
   .desempenho .desempenho-pesa button { min-height: 44px; margin: -10px 0; }
   .al-prazo { margin-left: 0; }
+  /* cada pedaço em sua linha, sem o ponto */
+  .al-prazo > span { display: block; white-space: nowrap; }
+  .al-prazo > span + span::before { content: none; }
   .desempenho-trilho { margin: 12px 0 10px; }
   .desempenho-filtros { row-gap: 8px; }
   .al-cab { display: none; }

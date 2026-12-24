@@ -127,7 +127,7 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 /* página da tarefa (cabe): a legenda fica na barra, no pé ou escondida, conforme a conta (data-lugar). "Fora" sai do desenho, mas continua no DOM */
 .tarefa-cabe .graph { position: relative; }
 /* right = 8 da barra + 152 do botão "Baixar imagem" + 12 de folga; em espanhol o botão é 16 px mais largo */
-.tarefa-cabe .legenda[data-lugar="barra"] { position: absolute; top: 4px; right: 172px; z-index: 1; flex-wrap: nowrap; padding: 0; border: 0; background: none; }
+.tarefa-cabe .legenda[data-lugar="barra"] { position: absolute; top: 7px; right: 172px; z-index: 1; flex-wrap: nowrap; padding: 0; border: 0; background: none; }
 .tarefa-cabe .legenda[data-lugar="barra"]:lang(es) { right: 188px; }
 .tarefa-cabe .legenda[data-lugar="fora"] { display: none; }
 /* tira no topo da caixa: os botões ficam dentro dela, sem cobrir nó (a legenda é a tira de baixo) */
