@@ -17,6 +17,8 @@ export interface EntradaEstado {
   resultadoPai: "ok" | "erro" | null;
   filhosAtivos: boolean;
   veredito: "aceito" | "refutado" | null;
+  /** executor do laço sem a linha do aceite, com o supervisor ainda trabalhando */
+  emTeste?: boolean;
   origem: string;
 }
 
@@ -79,6 +81,9 @@ export function calcularEstado(e: EntradaEstado): EstadoAgente {
 
   // 7. Turno encerrado numa conversa que pode continuar.
   if (e.podeContinuar) return monta("ocioso", deducao(e));
+
+  // 7b. Executor do laço que acabou, sem a linha do aceite, enquanto o supervisor trabalha: em teste.
+  if (e.emTeste) return monta("esperando", e.origem, null, "Em teste");
 
   // 8. Terminou sem resultado registrado: não se afirma sucesso.
   return monta("sem-resultado", deducao(e), "terminou, resultado não registrado: sucesso não confirmado");

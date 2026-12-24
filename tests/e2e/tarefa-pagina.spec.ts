@@ -2,6 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
+import { soDaTarefa, VAZIA } from "./desempenho-causas-cena";
 
 const HORA = 3_600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -203,3 +204,24 @@ for (const tema of ["dark", "light"] as const)
     expect(violations.flatMap((v) => v.nodes.map((x) => x.html.slice(0, 120)))).toEqual([]);
     await context.close();
   });
+
+test("TP-8: a pílula leva ao Desempenho com a linha da tarefa aberta, num período que a contém, e a faixa não rola de lado", async ({ page, start }) => {
+  await abre(page, start, (run) => corpo([despacho(1, comSessao(run, "tree-main"))]));
+  // a tarefa terminou antes do mês: só o período de 6 meses a traz
+  await page.route("**/api/desempenho?*", (r) => r.fulfill({ json: new URL(r.request().url()).searchParams.get("periodo") === "6meses" ? soDaTarefa(77) : VAZIA }));
+  const link = page.getByTestId("tarefa-faixa").getByRole("link", { name: "Para onde foi o tempo ›" });
+  for (const [width, height] of [[390, 844], [984, 662], [1248, 790]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(link).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `sem rolagem a ${width}`).toBe(true);
+  }
+  await link.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  await expect(link).toHaveCSS("outline-style", "solid");
+  await link.click();
+  await expect(page).toHaveURL(/\/desempenho\?tarefa=77&periodo=6meses$/);
+  await expect(page.locator('tr[data-tarefa="77"] button[aria-expanded="true"]')).toHaveCount(1);
+  await expect(page.getByTestId("periodo-6meses")).toHaveAttribute("aria-pressed", "true");
+});

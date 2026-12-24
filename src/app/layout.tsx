@@ -12,6 +12,8 @@ import { IdiomaProvider, SeletorDeIdioma } from "@/components/Idioma"
 import { Marca } from "@/components/Marca"
 import { Titulo } from "@/components/Titulo"
 import { idiomaDoFuso } from "@/server/pais"
+import { Rodape } from "@/components/Rodape"
+import pkg from "../../package.json"
 import "./globals.css"
 
 // o nonce da CSP muda a cada requisição: nada de HTML pré-gerado
@@ -44,6 +46,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <Stale />
               <ProvenanceProvider>{children}</ProvenanceProvider>
             </div>
+            <Rodape versao={pkg.version} atualizadoEm={process.env.OBS_ATUALIZADO_EM!} />
           </CaminhoProvider>
         </IdiomaProvider>
       </body>

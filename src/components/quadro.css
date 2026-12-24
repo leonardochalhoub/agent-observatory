@@ -83,7 +83,7 @@
 /* moldura da lista que rola: o degradê diz para que lado há mais cartões (acima de 900 px) */
 .quadro-moldura { position: relative; min-width: 0; }
 .quadro-rola { display: grid; gap: 8px; min-width: 0; }
-.quadro-rola .quadro-cartao { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+.quadro-rola .quadro-cartao { content-visibility: auto; contain-intrinsic-height: auto 150px; }
 
 /* Com erro vazia, acima de 900 px: uma faixa estreita e baixa. O nome e o total ficam à vista; o resumo vai para o leitor de tela */
 @media (min-width: 901px) {

@@ -14,7 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="#cómo-ejecutarlo">🚀 Ejecutar en tu ordenador</a> · <a href="#conocer-las-pantallas">🔍 Conocer las pantallas</a> · <a href="#preguntas">❓ Preguntas</a>
+  <a href="#cómo-ejecutarlo">🚀 Ejecutar en tu ordenador</a><br>
+  <a href="#conocer-las-pantallas">🔍 Conocer las pantallas</a><br>
+  <a href="#preguntas">❓ Preguntas</a>
 </p>
 
 ## Qué es
@@ -80,27 +82,33 @@ Una línea que empieza por `added` y dice cuántos paquetes se instalaron. El n�
 
 ### 3. Indicar tus carpetas 📁
 
-El archivo de configuración viene con las carpetas de quien hizo el proyecto, y este comando lo cambia todo por las tuyas. Copia el bloque entero, hasta el `EOF` final:
+Las carpetas del archivo que viene con el proyecto ya son las predeterminadas de Claude Code y Codex. **En general no hace falta cambiar nada: puedes saltar este paso.** Si lo saltas, el panel también muestra los registros de su propia construcción (`factory/`) y, sin Orca, avisa de que no puede leerlo. Para evitar ambas cosas, copia el bloque entero, hasta el `EOF` del final:
 
 ```bash
-cat > config/observatory.json <<'EOF'
+cat >config/observatory.json \
+  <<'EOF'
 {
   "port": 4317,
-  "claude_projects": "~/.claude/projects",
-  "codex_roots": ["~/.codex/sessions", "~/.codex/archived_sessions"],
+  "claude_projects":
+    "~/.claude/projects",
+  "codex_roots": [
+    "~/.codex/sessions",
+    "~/.codex/archived_sessions"
+  ],
   "factory_repos": [],
   "orca_bin": null,
   "orca_dados": null,
   "nascimentos": null,
   "default_project_filter": [],
-  "timezone": "America/Sao_Paulo",
+  "timezone":
+    "America/Sao_Paulo",
   "max_body_bytes": 32768,
   "billing_override": {}
 }
 EOF
 ```
 
-Si prefieres, abre el archivo en tu editor. Las carpetas del ejemplo son las que Claude Code y Codex usan por defecto, así que en general no tienes que cambiar nada. Si usas Orca, cambia `"orca_bin": null` por `"orca_bin": "orca"` y `"orca_dados": null` por `"orca_dados": "~/.orca"`.
+Si prefieres, abre el archivo en tu editor. Si usas Orca, cambia `"orca_bin": null` por `"orca_bin": "orca"` y `"orca_dados": null` por `"orca_dados": "~/.orca"`.
 
 **✅ Qué debe aparecer**
 
@@ -112,20 +120,18 @@ Nada: la terminal vuelve a la normalidad. Que no salga ningún mensaje es señal
 
 Todos los campos admitidos (`~` quiere decir tu carpeta personal):
 
-| Campo | Qué es | Valor por defecto si borras la línea | Si no existe |
-|---|---|---|---|
-| `claude_projects` | Sesiones de Claude Code | `~/.claude/projects` | No se lee nada, sin error |
-| `codex_roots` | Lista de carpetas de sesiones de Codex | `~/.codex/sessions` y `~/.codex/archived_sessions` | No se lee nada, sin error |
-| `factory_repos` | Lista de repositorios con registros de una factory (`factory/`, `cvg/`, `docs/adr/`). Admite `[]` | Una carpeta del autor. Escribe siempre el campo | La carpeta se ignora, sin error |
-| `orca_bin` | Comando de Orca. `null` lo desactiva | `orca` | La lectura sigue. El panel avisa de que no puede leer Orca |
-| `orca_dados` | Carpeta de datos de Orca, usada solo para detectar cambios. `null` lo desactiva | `~/.orca` | No hay aviso de cambios; Orca se vuelve a leer cada 10 segundos |
-| `nascimentos` | Archivo que dice qué agente creó a cuál. `null` lo desactiva | `~/.local/state/fabrica/nascimentos.jsonl` | Sigue sin él |
-| `codex_state` | Archivo de estado de Codex, usado solo por `npm run reconcile` | Desactivado | Esa comparación no se hace |
-| `default_project_filter` | Se lee y se valida, pero **hoy nada en el panel lo usa**. Admite `[]` | Un filtro del autor | No se aplica |
-| `port` | Se valida, pero **no cambia el puerto**. Para eso usa `PORT` | `4317` | No se aplica |
-| `timezone` | Zona horaria de las fechas. Solo admite `America/Sao_Paulo` | `America/Sao_Paulo` | Otro valor da error |
-| `max_body_bytes` | Tamaño máximo del texto guardado en cada registro | `32768` | No se aplica |
-| `billing_override` | Dice si un proyecto se paga por uso (`"api"`) o por suscripción (`"subscription"`). Ej.: `{ "loja-aurora": "api" }` | `{}` | Un proyecto desconocido no cambia nada |
+- `claude_projects`: sesiones de Claude Code. Predeterminado: `~/.claude/projects`. Si no existe: no se lee nada, sin error.
+- `codex_roots`: lista de carpetas de sesiones de Codex. Predeterminado: `~/.codex/sessions` y `~/.codex/archived_sessions`. Si no existe: no se lee nada, sin error.
+- `factory_repos`: lista de repositorios con registros de una factory (`factory/`, `cvg/`, `docs/adr/`). Admite `[]`. Predeterminado: una carpeta del autor. Escribe siempre el campo. Si no existe: la carpeta se ignora, sin error.
+- `orca_bin`: comando de Orca. `null` lo desactiva. Predeterminado: `orca`. Si no existe: la lectura sigue. El panel avisa de que no puede leer Orca.
+- `orca_dados`: carpeta de datos de Orca, usada solo para detectar cambios. `null` lo desactiva. Predeterminado: `~/.orca`. Si no existe: no hay aviso de cambios; Orca se vuelve a leer cada 10 segundos.
+- `nascimentos`: archivo que dice qué agente creó a cuál. `null` lo desactiva. Predeterminado: `~/.local/state/fabrica/nascimentos.jsonl`. Si no existe: sigue sin él.
+- `codex_state`: archivo de estado de Codex, usado solo por `npm run reconcile`. Predeterminado: desactivado. Si no existe: esa comparación no se hace.
+- `default_project_filter`: se lee y se valida, pero **hoy nada en el panel lo usa**. Admite `[]`. Predeterminado: un filtro del autor.
+- `port`: se valida, pero **no cambia el puerto**. Para eso usa `PORT`. Predeterminado: `4317`.
+- `timezone`: zona horaria de las fechas. Solo admite `America/Sao_Paulo`. Predeterminado: `America/Sao_Paulo`. Si no existe: otro valor da error.
+- `max_body_bytes`: tamaño máximo del texto guardado en cada registro. Predeterminado: `32768`.
+- `billing_override`: dice si un proyecto se paga por uso (`"api"`) o por suscripción (`"subscription"`). Ej.: `{ "loja-aurora": "api" }`. Predeterminado: `{}`. Si no existe: un proyecto desconocido no cambia nada.
 
 Aunque `factory_repos` esté vacío, el panel busca `factory/runs.jsonl` en los repositorios donde usaste Claude Code y, con Orca activado, en sus repositorios.
 
@@ -163,7 +169,7 @@ Tus números serán otros. `ignoradas` son líneas que el panel no entendió; la
 |---|---|
 | `ENOENT: no such file or directory, open '...'` | No se encontró el archivo de configuración. Ejecuta dentro de la carpeta del proyecto o revisa `OBS_CONFIG` |
 | `Expected double-quoted property name in JSON at position ...` | El JSON tiene un error, casi siempre una coma de más. Corrígelo |
-| `configuração inválida em ...: factory_repos` (configuración no válida) | El campo citado al final tiene un tipo incorrecto. Mira la tabla de arriba |
+| `configuração inválida em ...: factory_repos` (configuración no válida) | El campo citado al final tiene un tipo incorrecto. Mira la lista de arriba |
 | `No such built-in module: node:sqlite` | Tu Node es antiguo. Actualízalo |
 | Todo a cero | Las carpetas no tienen sesiones o la ruta está mal. Revisa `claude_projects` y `codex_roots` |
 

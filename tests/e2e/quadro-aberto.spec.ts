@@ -93,3 +93,21 @@ test("QA-3: no celular a página rola inteira, e \"Mostrar menos\" fica preso em
   await expect(cartoes(page, "concluida")).toHaveCount(3);
   await expect(mais).toBeInViewport();
 });
+
+for (const [width, height] of [[1248, 790], [984, 662]] as const)
+  test(`QA-4: a ${width} × ${height}, nenhum cartão da coluna aberta passa da borda direita da lista`, async ({ page, start }) => {
+    const app = await start();
+    await page.setViewportSize({ width, height });
+    await page.clock.setFixedTime(new Date(AGORA));
+    await cena(page, { quadro: (p) => quadroFalso(p, colunas({ planejada: prontas(24), concluida: prontas(77) })) });
+    await page.goto(app.url("/"));
+    for (const [id, quantas] of [["concluida", 77], ["planejada", 24]] as const) {
+      await coluna(page, id).getByTestId("coluna-mais").click();
+      await expect(cartoes(page, id)).toHaveCount(quantas);
+      const passam = await coluna(page, id).getByTestId("coluna-rola").evaluate((lista) => {
+        const fim = lista.getBoundingClientRect().left + lista.clientLeft + lista.clientWidth;
+        return [...lista.querySelectorAll('[data-testid="quadro-cartao"]')].map((c) => Math.round(c.getBoundingClientRect().right - fim)).filter((px) => px > 0);
+      });
+      expect(passam, `${id}: quantos px cada cartão passa da borda`).toEqual([]);
+    }
+  });

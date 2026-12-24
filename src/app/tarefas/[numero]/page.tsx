@@ -8,10 +8,11 @@ import { dateTime, duration, int, usd } from "@/components/format";
 import { Estado } from "@/components/Estado";
 import { Graph } from "@/components/Graph";
 import { useCaminho } from "@/components/Caminho";
+import { useIdioma } from "@/components/Idioma";
 import { linhaAcima, type Dado, type Foto } from "@/components/foto";
 import { TextoDoItem } from "@/components/TextoDoItem";
 import { ICONE_ESTADO } from "@/lib/estado";
-import { datas, localAtual } from "@/lib/idioma";
+import { datas, localAtual, t as traducao } from "@/lib/idioma";
 import { dia, estadoDaTarefa, nomeDoDespacho, ordemDosDespachos, semSupervisor, vivo } from "@/lib/tarefa";
 import type { Passo } from "@/server/recorte";
 import type { Arquitetura, DespachoArquitetura } from "@/server/tarefas";
@@ -233,6 +234,7 @@ function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe,
 export default function Page() {
   const { numero } = useParams<{ numero: string }>();
   const { carga, tentar } = useArquitetura(numero);
+  useIdioma();
   // o caminho (Factory e tarefa) de quem a imagem leva junto: a foto só sai com ele pronto
   const { caminho, falhou } = useCaminho();
   // um só detalhe aberto na página: o contêiner do grafo grava a execução dele (`run`) e a vez soma a cada abertura
@@ -288,6 +290,12 @@ export default function Page() {
               {t.criadaEm !== null && <li>{dia(t.criadaEm)}</li>}
               {calls > 0 && t.total.durationMs !== null && (
                 <li title="Do primeiro início ao último fim dos agentes desta tarefa">{duration(t.total.durationMs)}</li>
+              )}
+              {calls > 0 && t.total.durationMs !== null && (
+                <li className="tarefa-tempo">
+                  {/* 6 meses: a tarefa de antes do mês também tem linha no Desempenho */}
+                  <a href={`/desempenho?tarefa=${encodeURIComponent(numero)}&periodo=6meses`}>{traducao("Para onde foi o tempo ›")}</a>
+                </li>
               )}
               {calls > 0 && (
                 <li title="Equivalente em API, inclusive os despachos parados">
