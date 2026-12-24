@@ -1,5 +1,5 @@
 ---
-id: T-20261224-vigia-no-servidor
+id: T-20261222-vigia-no-servidor
 title: "Estado e clique do Vigia no servidor"
 titulo: "Servidor lê o estado do Vigia e grava o clique"
 status: draft
@@ -40,7 +40,7 @@ tests:
     - tests/unit/vigia-rota.spec.ts
 signed_off: false
 ---
-Papel: a definir no bind (worker de servidor, dados em TypeScript). Esforço S, perfil standard. Modelo de partida: o do bind; não começar acima do necessário.
+Papel: worker Nico | especialista-dados-ts. Esforço S, perfil standard. Modelo de partida: o do bind; não começar acima do necessário.
 
 ## Success Criteria
 
@@ -184,9 +184,9 @@ eval_2 && eval_1
 
 ## Papéis
 
-- supervisor: a definir no bind
-- worker: a definir no bind
-- juiz: a definir no bind
+- supervisor: Lara | agentspec:architect:genai-architect
+- worker: Nico | especialista-dados-ts
+- juiz: desligado
 
 ## Rollback Plan
 
