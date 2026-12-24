@@ -21,6 +21,8 @@ test("R-18 / A-7: /api/ingest do servidor compilado traz `leitura` e fica em at�
     const r = await server.get("/api/ingest");
     expect(r.status).toBe(200);
     expect(Buffer.byteLength(r.body, "utf8")).toBeLessThanOrEqual(50 * 1024);
+    // saída enxuta (corpo B, B-12): sem issues, linesRead, ignored, files, lastAt; `conversas` segue até decisão
+    expect(Object.keys(JSON.parse(r.body)).sort()).toEqual(["conversas", "leitura"]);
     expect(JSON.parse(r.body).leitura.avisos).toEqual([expect.objectContaining({ tipo: "novo", nome: "tipo_x", linhas: 10_000 })]);
   } finally {
     await server.stop();

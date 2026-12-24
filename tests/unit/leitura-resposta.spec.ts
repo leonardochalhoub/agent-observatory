@@ -1,4 +1,4 @@
-// F69 leitura-em-resumo (folha A): a resposta de /api/ingest traz `leitura` e continua trazendo os campos antigos; até 50 KB com 10 mil avisos;
+// F69 leitura-em-resumo (folha A) e ingestao-clara (folha B): a resposta de /api/ingest traz `leitura` e `conversas`, sem os campos antigos (B-12); até 50 KB com 10 mil avisos;
 // o aviso do Orca só entra depois de 120 s (R-18, R-21, A-7, A-9). Sem build: a rota roda direto, com o banco e o relógio fixos. Dados inventados.
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
@@ -40,10 +40,11 @@ const resposta = async (agora: string) => {
   return GET();
 };
 
-test("R-18 / A-7: a resposta tem `leitura` e os campos antigos, que ficam nesta folha", async () => {
+test("R-18 / B-12: a resposta tem `leitura` e `conversas`, e não tem mais os campos antigos", async () => {
   const corpo = await (await resposta(depois(10))).json();
   expect(corpo.leitura).toEqual(expect.objectContaining({ situacao: expect.any(Object), fontes: expect.any(Array), total: expect.any(Object), avisos: expect.any(Array), confianca: expect.any(Object) }));
-  expect(corpo).toEqual(expect.objectContaining({ files: expect.any(Number), linesRead: expect.any(Number), ignored: expect.any(Number), lastAt: expect.anything(), issues: expect.any(Array), conversas: expect.any(Object) }));
+  expect(corpo.conversas).toEqual(expect.any(Object));
+  expect(Object.keys(corpo).sort()).toEqual(["conversas", "leitura"]); // files, linesRead, ignored, lastAt e issues saem (B-12)
 });
 
 test("R-18 / A-7: com 10 mil avisos (e 3 pela metade), a resposta inteira tem até 50 KB", async () => {
@@ -60,14 +61,12 @@ test("R-21 / A-9: o Orca só aparece na resposta depois de 120 s; o aviso leva a
   db.raw.exec(`INSERT OR REPLACE INTO meta VALUES ('orca_error_since', '${T0}')`);
 
   const aos119 = await (await resposta(depois(119))).json();
-  expect(aos119.issues.some((i: any) => String(i.reason).includes("Orca"))).toBe(false);
-  expect(aos119.leitura.situacao.tipo).not.toBe("orca");
+  expect(aos119.leitura.situacao.tipo).not.toBe("orca"); // 119 s: ainda não passou de 120 s
 
   // a última volta foi há 21 s (121 - 100): sem isso, aos 121 s a situação seria `parada`, que é mais grave que `orca`
   db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('last_ingest', ?)").run(JSON.stringify({ at: depois(100), linesRead: 0 }));
   const aos121 = await (await resposta(depois(121))).json();
-  expect(aos121.issues.find((i: any) => i.path === "orca")?.reason).toContain("Orca indisponível");
-  expect(aos121.leitura.situacao).toEqual({ tipo: "orca", desde: T0 });
+  expect(aos121.leitura.situacao).toEqual({ tipo: "orca", desde: T0 }); // 121 s: a hora é a da 1ª falha, T0
 
   db.raw.exec("DELETE FROM meta WHERE key = 'orca_error_since'"); // a primeira leitura que dá certo
   const depoisDeCerto = await (await resposta(depois(121))).json();
