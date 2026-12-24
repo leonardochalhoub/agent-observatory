@@ -131,7 +131,7 @@ test("GF-4 factories(), o byFactory do FinOps, sessoesDe e horasDaFactory põem 
   const soma = f.factories.reduce((s: number, x: any) => s + x.execucoes, 0) + f.sem.execucoes;
 
   const fin = finops(db, { period: "mes", now: AGORA }, (repos) => mod.factoryDasExecucoes(db, decl, repos), new Map(decl.map((d: any) => [d.id, d.nome])));
-  const porFactory = Object.fromEntries(fin.byFactory.map((x: any) => [x.key, x.agents]));
+  const porFactory = Object.fromEntries(fin.byFactory.map((x: any) => [x.key, x.metric.agents]));
   expect(porFactory).toEqual({ horta: 1, "loja-aurora": 2, padaria: 1 });
   expect(sessoesDe(db, { tipo: "factory", id: "loja-aurora" })).toEqual(new Set([20, 21]));
   expect(horasDaFactory(db, "loja-aurora", decl)).toBe(2);
