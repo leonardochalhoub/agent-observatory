@@ -1,12 +1,12 @@
 ---
-id: T-20261222-listas-em-tres
+id: T-20261222-listas-em-tres-c2
 title: "Tarefas e Execuções em três idiomas, e a lista de Tarefas ao vivo"
 titulo: "Tarefas e Execuções em três idiomas, Tarefas ao vivo"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -23,21 +23,9 @@ touches_paths:
   - src/app/execucoes/page.tsx
   - src/components/MaisPaginas.tsx
   - src/components/mais-paginas.css
-  - tests/e2e/exec-lista.spec.ts
-  - tests/e2e/execucoes-lista.spec.ts
-  - tests/e2e/idioma-principal.spec.ts
-  - tests/e2e/lista-cartao.spec.ts
-  - tests/e2e/menu-da-barra.spec.ts
-  - tests/e2e/soltos-grupo.spec.ts
-  - tests/e2e/soltos-no-fim.spec.ts
-  - tests/unit/idioma-principal.spec.ts
-  - tests/unit/projeto-e-papel.spec.ts
 creates_paths:
   - src/i18n/listas.json
   - src/components/CabecaDaLista.tsx
-  - tests/unit/listas-numeros.spec.ts
-  - tests/e2e/listas-idioma.spec.ts
-  - tests/fixtures/idioma/listas.arquivos
 source_note: "F18a listas-em-tres"
 created: 2026-12-24T09:43:11Z
 tags: []
@@ -57,23 +45,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/listas-numeros.spec.ts
-    - tests/e2e/listas-idioma.spec.ts
-    - tests/fixtures/idioma/listas.arquivos
-    - tests/e2e/exec-lista.spec.ts
-    - tests/e2e/execucoes-lista.spec.ts
-    - tests/e2e/idioma-principal.spec.ts
-    - tests/e2e/lista-cartao.spec.ts
-    - tests/e2e/menu-da-barra.spec.ts
-    - tests/e2e/soltos-grupo.spec.ts
-    - tests/e2e/soltos-no-fim.spec.ts
-    - tests/unit/idioma-principal.spec.ts
-    - tests/unit/projeto-e-papel.spec.ts
-signed_off: true
-signed_off_by: supervisor:Nara
-signed_off_at: 2026-12-24T09:49:21Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:4c5feebc169ec4660d89295e7092268c76a5aa593645413402943a9504e412a6
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
@@ -91,6 +66,12 @@ Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal
 "ali dentro, um card deve aparecer contando Performance e Ingestão" (24/12, 01:26, sobre o menu de três pontos; o clique que fecha o cartão é o acerto do mesmo pedido).
 
 Decisões que valem aqui (anexo da folha, D1 a D4): "pai desconhecido" vira "não ficou registrado quem chamou"; uma situação tem um nome só no painel, e quem manda é o quadro da página principal; 30 segundos de atualização; o aviso "ao vivo" divide a linha do título.
+
+## Ciclo anterior
+
+- causa: 11 casos caíram por erro dos testes (viewport sem o botão de idioma, textos iguais em es, corrida no ao vivo, quadro vazio, strong cortado, cartão sobre o alvo)
+- correcao: testes corrigidos e regra do clique fora com * e !important em mais-paginas.css
+- skill: especialista-telas
 
 ## Goal
 As listas de Tarefas e de Execuções saem inteiras em português, espanhol e inglês, com os números e as datas do idioma, e a lista de Tarefas se atualiza sozinha; o menu de três pontos só fecha quando se clica fora dele.
