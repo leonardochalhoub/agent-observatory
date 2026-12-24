@@ -169,3 +169,25 @@ test("BS-12: ao escolher, o aviso ao leitor de tela diz o idioma novo", async ({
   await escolhe(page, "es");
   await expect(page.locator("header.top").getByRole("status")).toHaveText("Idioma: Español (España)");
 });
+
+test("BS-13: parado, o trilho tem 108 px e o pino 34; com a sigla à vista, 154 e 80; 3 s depois, de volta a 108 e 34", async ({ page, start }) => {
+  const app = await start();
+  await relogio(page);
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/finops"));
+  // largura do trilho, do pino e da opção escolhida (todas em px, medidas pelo layout)
+  const medidas = () => page.evaluate(() => {
+    const w = (s: string) => Math.round(document.querySelector(s)!.getBoundingClientRect().width);
+    return [w(".idioma-trilho"), w(".idioma-pino"), w(".idioma-trilho .idioma-opcao:has(input:checked)")];
+  });
+  // parado: 108 = 3 + 3 x 34 + 3 (padding); o pino e a escolhida têm 34
+  expect(await medidas(), "parado").toEqual([108, 34, 34]);
+  await escolhe(page, "es");
+  await expect(siglaDe(page, "es")).toBeVisible();
+  // com a sigla à vista: 154 = 3 + 80 + 2 x 34 + 3; o pino e a escolhida têm 80. O CSS desliza em 180 ms, então a medida espera o fim do movimento
+  await expect.poll(medidas, "aberto").toEqual([154, 80, 80]);
+  // 3 s depois de escolher, a sigla fecha e o trilho volta a 108 (o relógio é do navegador, sem espera real)
+  await page.clock.runFor(3100);
+  await expect(siglaDe(page, "es")).toBeHidden();
+  await expect.poll(medidas, "fechado").toEqual([108, 34, 34]);
+});
