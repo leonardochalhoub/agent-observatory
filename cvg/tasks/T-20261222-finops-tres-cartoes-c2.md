@@ -1,12 +1,12 @@
 ---
-id: T-20261222-finops-tres-cartoes
+id: T-20261222-finops-tres-cartoes-c2
 title: "O FinOps mostra o cartão Por factory, o filtro Factory e a fonte dos preços"
 titulo: "Três cartões, filtro Factory e fonte dos preços"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -20,12 +20,7 @@ touches_paths:
   - src/app/globals.css
   - src/components/operacoes.css
   - src/i18n/principal.json
-  - tests/e2e/finops-barras.spec.ts
-  - tests/e2e/finops-dias.spec.ts
-  - tests/e2e/operacoes-acabamento.spec.ts
-creates_paths:
-  - tests/e2e/finops-tres-cartoes.spec.ts
-  - tests/unit/finops-fonte.spec.ts
+creates_paths: []
 source_note: "F18a finops-tres-cartoes"
 created: 2026-12-24T06:26:10Z
 tags: []
@@ -45,16 +40,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/finops-tres-cartoes.spec.ts
-    - tests/unit/finops-fonte.spec.ts
-    - tests/e2e/finops-barras.spec.ts
-    - tests/e2e/finops-dias.spec.ts
-    - tests/e2e/operacoes-acabamento.spec.ts
-signed_off: true
-signed_off_by: supervisor:Lívia
-signed_off_at: 2026-12-24T06:29:58Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:80f8cbf925b0577e97ef8f79519f7dbd79aa1acc5261c2907d17dc3a02d78bad
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Alma | especialista-telas.
 
@@ -107,6 +96,12 @@ Papel: worker Alma | especialista-telas.
 ## Context
 Testes antigos ajustados (em `draft-b/testes.patch`): OA-1 (sete campos, 1272 numa fileira, 984 quatro por linha), OA-6 (busca na linha inteira e três pares), BA-7 (três cartões, nome quebra em duas linhas sem reticências), D-10 (ordem com "finops-tabela-factory"). A tarefa 265 já está no `painel-v1`.
 
+## Ciclo anterior
+
+- causa: TC-3 sem segundo projeto e BA-7 pedia duas linhas para 92 letras
+- correcao: dois testes corrigidos e o valor na primeira linha cobrado
+- skill: conferir na conta que o caso inventado cabe no que o teste pede
+
 ## Goal
 O dono vê, lado a lado, quanto custou cada modelo, cada projeto e cada factory, com o mesmo total, e vê de onde vem o preço de cada empresa.
 
@@ -156,7 +151,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
