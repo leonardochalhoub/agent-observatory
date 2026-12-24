@@ -61,7 +61,12 @@ Papel: worker Iara | especialista-dados-ts.
 # Factory nas contas: cada número por factory bate com a aba, no servidor
 
 ## Pedido do dono
-Resumo dos R-7, R-10, R-16 e R-20 da SPEC_F70 (o texto literal de cada um está em [pedido] abaixo). Escolher uma factory muda os números da aba na hora; a soma das factories com "Sem factory" é o total; "Do pedido à entrega" conta só tarefa que teve trabalho. Nenhuma tela muda nesta folha.
+- P1, 23/12/2026 15:54: "Em todas as visões eu quero poder filtrar pela factory como padrão esse botão".
+- R-7: "o mesmo que a aba aberta mostra depois da escolha".
+- R-10: "A soma das factories com \"Sem factory\"" é o total; na spec: "ser igual ao total de".
+- R-14: "Aba sem nada daquela factory".
+- R-16: "o servidor NÃO DEVE ficar mais lento do que hoje".
+- R-20: "DEVE contar só tarefa que teve trabalho".
 
 ## Ciclo anterior
 - Sem ciclo anterior.
@@ -85,19 +90,19 @@ Desenho (não redesenhe):
 - `pedidoAEntrega` conta só o item com pelo menos um despacho começado (`dispatches.some((d) => d.startedAt)`): é o trabalho que houve. Item criado já pronto não tem despacho e não entra. NÃO use o relógio para isso: despacho sem sessão legível continua contando (tests/unit/desempenho-aprendeu.spec.ts).
 
 ## Behavior
-- **B-1** — O Dashboard tem `porFactory` com uma entrada por factory declarada e por `sem-factory`: `custo`, `execucoes`, `tempo` e `aceite`, cada um com o mesmo formato dos campos de cima. As execuções somam o total [pedido: "A soma das factories com "Sem factory" DEVE ser igual ao total de "Todas as factories"." (R-10)] (NC-1)
-- **B-2** — O custo de cada factory é o `byFactory` do FinOps com a mesma conta; sem preço, o custo é `null` e conta a chamada sem preço; aurora + horta = total [pedido: "A soma das factories com "Sem factory" DEVE ser igual ao total de "Todas as factories." (R-10)] (NC-2)
-- **B-3** — O tempo de parede por factory soma o total; factory sem uso no período tem `null`, não zero [pedido: "Cada linha DEVE mostrar um número, e ele DEVE ser o mesmo que a aba aberta mostra depois da escolha" (R-7)] (NC-3)
-- **B-4** — Cada folha do aceite vai para a factory da execução da sua primeira linha de gate; a soma do aceite é o total [pedido: "Cada linha DEVE mostrar um número, e ele DEVE ser o mesmo que a aba aberta mostra depois da escolha" (R-7)] (NC-4)
-- **B-5** — Sem comparação possível, o `antes` de cada factory é `null`, como no total [pedido: "Cada linha DEVE mostrar um número, e ele DEVE ser o mesmo que a aba aberta mostra depois da escolha" (R-7)] (NC-5)
-- **B-6** — Sem `factories.yaml`, só `sem-factory` aparece, com as quatro execuções [pedido: "A soma das factories com "Sem factory" DEVE ser igual ao total de "Todas as factories"." (R-10)] (NC-6)
-- **B-7** — O segundo pedido seguido ao Dashboard não lê os repositórios de novo; a conta das donas fica guardada por conexão [pedido: "o servidor NÃO DEVE ficar mais lento do que hoje" (R-16)] (NC-7)
-- **B-8** — `/api/runs` com `limit` tem `porFactory` que conta a lista filtrada inteira, não a página; sem `limit`, e com `factory=`, não tem [pedido: "Cada linha DEVE mostrar um número, e ele DEVE ser o mesmo que a aba aberta mostra depois da escolha" (R-7)] (NC-8, NC-9)
-- **B-9** — `/api/traces` tem `porFactory` das sessões filtradas, `sem-factory` para quem não tem factory; com `factory=`, não tem [pedido: "Cada linha DEVE mostrar um número, e ele DEVE ser o mesmo que a aba aberta mostra depois da escolha" (R-7)] (NC-10)
-- **B-10** — `/api/desempenho` sem `factory` tem `porFactory` com as tarefas da resposta; com `factory`, não tem [pedido: "A soma das factories com "Sem factory" DEVE ser igual ao total de "Todas as factories"." (R-10)] (NC-15)
-- **B-11** — `/api/finops?factory=` corta o total, os agentes, os projetos e a lista de operações (também pela foto); `byFactory` segue com todas as factories [pedido: "Cada linha DEVE mostrar um número, e ele DEVE ser o mesmo que a aba aberta mostra depois da escolha" (R-7: "custo no FinOps")] (NC-12, NC-13)
-- **B-12** — Factory desconhecida dá 200 com zeros; id malformado dá 400 em /api/runs, /api/traces e /api/finops [pedido: "Aba sem nada daquela factory DEVE dizer isso ... NÃO DEVE ficar em branco." (R-14)] (NC-11, NC-14)
-- **B-13** — "Do pedido à entrega" conta só tarefa que teve trabalho, com e sem factory escolhida: 90 min com as tarefas 1 e 2 (60 e 120), não 60; com a factory horta, 120 [pedido: 'Do pedido à entrega' DEVE contar só tarefa que teve trabalho, com ou sem factory escolhida. (R-20)] (NC-16, NC-17)
+- **B-1** — O Dashboard tem `porFactory` com uma entrada por factory declarada e por `sem-factory`: `custo`, `execucoes`, `tempo` e `aceite`, cada um com o mesmo formato dos campos de cima. As execuções somam o total [pedido: "ser igual ao total de"] (NC-1)
+- **B-2** — O custo de cada factory é o `byFactory` do FinOps com a mesma conta; sem preço, o custo é `null` e conta a chamada sem preço; aurora + horta = total [pedido: "ser igual ao total de"] (NC-2)
+- **B-3** — O tempo de parede por factory soma o total; factory sem uso no período tem `null`, não zero [pedido: "o mesmo que a aba aberta mostra depois da escolha"] (NC-3)
+- **B-4** — Cada folha do aceite vai para a factory da execução da sua primeira linha de gate; a soma do aceite é o total [pedido: "o mesmo que a aba aberta mostra depois da escolha"] (NC-4)
+- **B-5** — Sem comparação possível, o `antes` de cada factory é `null`, como no total [pedido: "o mesmo que a aba aberta mostra depois da escolha"] (NC-5)
+- **B-6** — Sem `factories.yaml`, só `sem-factory` aparece, com as quatro execuções [pedido: "ser igual ao total de"] (NC-6)
+- **B-7** — O segundo pedido seguido ao Dashboard não lê os repositórios de novo; a conta das donas fica guardada por conexão [pedido: "o servidor NÃO DEVE ficar mais lento do que hoje"] (NC-7)
+- **B-8** — `/api/runs` com `limit` tem `porFactory` que conta a lista filtrada inteira, não a página; sem `limit`, e com `factory=`, não tem [pedido: "o mesmo que a aba aberta mostra depois da escolha"] (NC-8, NC-9)
+- **B-9** — `/api/traces` tem `porFactory` das sessões filtradas, `sem-factory` para quem não tem factory; com `factory=`, não tem [pedido: "o mesmo que a aba aberta mostra depois da escolha"] (NC-10)
+- **B-10** — `/api/desempenho` sem `factory` tem `porFactory` com as tarefas da resposta; com `factory`, não tem [pedido: "ser igual ao total de"] (NC-15)
+- **B-11** — `/api/finops?factory=` corta o total, os agentes, os projetos e a lista de operações (também pela foto); `byFactory` segue com todas as factories [pedido: "o mesmo que a aba aberta mostra depois da escolha"] (NC-12, NC-13)
+- **B-12** — Factory desconhecida dá 200 com zeros; id malformado dá 400 em /api/runs, /api/traces e /api/finops [pedido: "Aba sem nada daquela factory"] (NC-11, NC-14)
+- **B-13** — "Do pedido à entrega" conta só tarefa que teve trabalho, com e sem factory escolhida: 90 min com as tarefas 1 e 2 (60 e 120), não 60; com a factory horta, 120 [pedido: "DEVE contar só tarefa que teve trabalho"] (NC-16, NC-17)
 
 ## Onde mexer (arquivo e função)
 Nove arquivos, todos fora de `tests/`:
@@ -204,7 +209,7 @@ agent_contract:
 - entrada: factory malformada dá 400 em runs, traces e finops (tests/unit/factory-nas-contas-rotas.spec.ts NC-11, tests/unit/factory-nas-contas-finops.spec.ts NC-14, eval_1); factory fantasma dá 200 com zero (NC-11 e NC-14)
 - legado: sem `factories.yaml`, só `sem-factory` (tests/unit/factory-nas-contas-dashboard.spec.ts NC-6, eval_1); `/api/runs` sem `limit` e `/api/desempenho` com `factory=` não têm `porFactory` (NC-9, NC-15)
 - colisao: dois pedidos seguidos ao Dashboard leem os repositórios uma vez (NC-7, eval_1); o `factory=` e a foto do FinOps saem do mesmo corte (NC-13, eval_1)
-- tempo: a execução que chega entra na factory dela no pedido seguinte, pela conta guardada que muda com o `total_changes` (`donasDe` de A); coberto pela prévia com o banco real, não aqui
+- tempo: o período vale pelo relógio de teste; "semana" no Desempenho e o período anterior no Dashboard (tests/unit/factory-nas-contas-entrega.spec.ts, NC-16, e tests/unit/factory-nas-contas-dashboard.spec.ts, NC-5, eval_1)
 - falha: nenhuma entrega com trabalho dá `null`, e nunca um zero inventado (NC-17, eval_1)
 - real: n/a — dado real não entra no repositório público; a conta por factory e a velocidade (A-8) se conferem na prévia, só leitura
 
