@@ -1,5 +1,6 @@
 // Varredura periódica das fontes. Simplificação deliberada: só polling (sem fs.watch, que no Linux segue symlinks
 // ao observar recursivamente). Se a varredura pesar com muitos arquivos, somar fs.watch para acordar o ciclo.
+import { lerConversas } from "./agile/conversas";
 import { avisoDoOrca } from "./adapters/orca";
 import type { Config } from "./config";
 import type { Db } from "./db";
@@ -13,6 +14,8 @@ export function esperaDoOrca(aviso: string, foraDoAr: boolean): number {
 /**
  * Três laços independentes: o dos arquivos (~1 s), o do Orca (leitura completa, pelo aviso) e o do aviso (leitura leve das tarefas).
  * Nenhum espera o outro: o Orca é uma CLI e pode demorar ou travar. Rodam juntos sem conflito porque toda escrita no banco é síncrona.
+ * A leitura das conversas é uma tarefa à parte: a leitura completa e a leve a chamam, sem esperar por ela. Só uma volta por vez; uma chamada
+ * durante a volta faz mais uma no fim. Quando entra algo, avisa a tela.
  * Devolve quem para os laços.
  */
 export function watch(db: Db, config: Config, changed: (runIds: number[]) => void, every: { scan: number; orca?: number; aviso?: number } = { scan: 1_000 }, deriveEvery = 20_000) {
@@ -36,12 +39,38 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
       return "";
     }
   };
+  // as conversas do Orca: uma volta por vez; uma chamada durante a volta faz mais uma no fim. Quem chama não espera.
+  const bin = config.orca_bin;
+  let lendo = false;
+  let outra = false;
+  const conversas = () => {
+    if (!bin || stopped) return;
+    if (lendo) {
+      outra = true;
+      return;
+    }
+    lendo = true;
+    void (async () => {
+      try {
+        do {
+          outra = false;
+          if (await lerConversas(db, bin, () => stopped)) changed([]);
+        } while (outra && !stopped);
+      } catch (e) {
+        // só o código: a mensagem pode carregar conteúdo ou caminho
+        if (!stopped) console.error(`leitura das conversas falhou (${(e as NodeJS.ErrnoException).code ?? "erro"})`);
+      } finally {
+        lendo = false;
+      }
+    })();
+  };
   const loop = (cfg: Config, ms: () => number) => {
     const run = async () => {
       if (stopped) return;
       try {
         const before = edges();
         const report = await ingestAll(db, cfg, undefined, { deriveEvery });
+        if (cfg.orca_bin) conversas();
         const after = edges();
         const ids = new Set(report.runIds);
         for (const edge of [...before, ...after])
@@ -59,7 +88,6 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
     void run();
   };
   loop({ ...config, orca_bin: null }, () => every.scan);
-  const bin = config.orca_bin;
   if (bin) {
     loop(config, () => every.orca ?? esperaDoOrca(avisoAgora(), foraDoAr()));
     // o aviso do Orca: quando muda, relê só as tarefas dos bots que importam; depois de uma leitura, espera quatro intervalos
@@ -73,6 +101,7 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
         if (aviso !== visto) {
           visto = aviso; // falhou a leitura: a próxima mudança tenta de novo
           if (await leituraLeveDoOrca(db, bin)) changed([]);
+          conversas();
           espera = 4 * avisoMs;
         }
       } catch (e) {

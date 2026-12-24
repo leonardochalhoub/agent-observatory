@@ -1,0 +1,54 @@
+/* o botão de três pontos no fim da barra e o cartão com Desempenho e Ingestão (F67). Cores: tokens do tema; os véus e a sombra são os do anexo */
+
+/* botão de 44 × 32; a área de clique tem 48 de altura (10 embaixo: o ::after conta de dentro da borda de 2 px) */
+header.top button.mais { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 13px; min-width: 44px; height: 32px; margin: 0; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--color-ink); font-size: 14px; font-weight: 500; }
+header.top button.mais::after { content: ""; position: absolute; inset: -8px 0 -10px; }
+header.top button.mais[data-pagina] { padding: 0 7px; border-bottom-color: var(--color-strong); }
+
+/* três pontos de 4 px com 3 de vão; a pílula de 32 × 28 fica atrás deles e leva o anel do foco */
+.mais .pontos { position: relative; isolation: isolate; display: flex; gap: 3px; }
+.mais .pontos i { width: 4px; height: 4px; border-radius: 50%; background: var(--color-muted); }
+.mais .pontos::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 32px; height: 28px; translate: -50% -50%; border-radius: 14px; }
+header.top button.mais:is(:hover, [data-pagina]) .pontos i,
+header.top:has(#mais-paginas:popover-open) button.mais .pontos i { background: var(--color-ink); }
+header.top:has(#mais-paginas:popover-open) button.mais .pontos::before { background: light-dark(rgb(0 0 0 / .06), rgb(255 255 255 / .1)); }
+header.top button.mais:focus-visible { outline: none; }
+header.top button.mais:focus-visible .pontos::before { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+/* de 721 a 1240 px as abas são uma faixa que rola (marca.css): o respiro cresce para a área de 48 px caber, sem mudar a altura da barra */
+@media (min-width: 721px) and (max-width: 1240px) {
+  header.top:has(.marca) nav:has(.mais) { padding-block: 8px; margin-block: -2px; }
+}
+/* com a barra em duas linhas, o respiro acima sobe 2 px sobre o idioma e o tema: eles ficam por cima, com os 44 px de alvo */
+@media (min-width: 721px) and (max-width: 1099px) {
+  header.top:has(.mais) :is(.idioma, button.tema) { position: relative; z-index: 1; }
+}
+@media (max-width: 720px) {
+  header.top button.mais { grid-column: span 2; justify-self: center; height: 44px; }
+  header.top button.mais::after { inset: 0 0 -2px; }
+  /* com seis abas sobra lugar: o respiro das abas com número volta a 5 px (os 2 px de caminho.css eram para oito) */
+  header.top:has(.mais) nav:has(.aba-n) a { padding: 0 5px; }
+}
+
+#mais-paginas { box-sizing: border-box; width: 320px; padding: 8px; overflow: auto; white-space: normal; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); color: var(--color-ink); box-shadow: 0 12px 32px light-dark(rgb(24 24 27 / .16), rgb(0 0 0 / .5)); }
+#mais-paginas:popover-open { display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 720px) { #mais-paginas::backdrop { background: rgb(0 0 0 / .4); } }
+
+#mais-paginas a { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 64px; padding: 8px 12px; border-radius: 8px; color: inherit; text-decoration: none; }
+#mais-paginas a:is(:hover, :focus-visible, [aria-current="page"]) { background: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .08)); }
+#mais-paginas a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; background: var(--color-ink); }
+.mais-icone { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .08)); }
+.mais-icone svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mais-texto { display: flex; flex-direction: column; min-width: 0; }
+.mais-nome { font-size: 14px; line-height: 20px; font-weight: 600; }
+.mais-frase { font-size: 13px; line-height: 18px; color: var(--color-muted); }
+
+/* só a abertura se move; fechar é na hora. O cartão aparece já no lugar (a posição não muda durante o movimento) e as linhas descem os 4 px */
+@media (prefers-reduced-motion: no-preference) {
+  #mais-paginas:popover-open { transition: opacity 140ms cubic-bezier(.3, .7, .2, 1); }
+  #mais-paginas:popover-open > a { transition: transform 140ms cubic-bezier(.3, .7, .2, 1); }
+  @starting-style {
+    #mais-paginas:popover-open { opacity: 0; }
+    #mais-paginas:popover-open > a { transform: translateY(-4px); }
+  }
+}

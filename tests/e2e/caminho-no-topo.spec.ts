@@ -60,7 +60,7 @@ test("CM-2: na raiz de cada aba não há caminho nem número, e a tela não pede
     await expect(page.locator("main")).toBeVisible();
     await page.waitForTimeout(300);
     await expect(faixa(page), rota).toHaveCount(0);
-    await expect(abas(page), rota).toHaveText(["Dashboard", "Factories", "Desempenho", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
+    await expect(abas(page), rota).toHaveText(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps"]);
     expect(pedidos, rota).toEqual([]);
     await page.context().close();
   }
@@ -69,14 +69,14 @@ test("CM-2: na raiz de cada aba não há caminho nem número, e a tela não pede
 test("CM-3: dentro do caminho, Tarefas, Execuções e Traces levam à lista só do que é dele, com o número de linhas", async ({ browser, start }) => {
   const app = await start();
   const { page } = await abre(browser, app, "/tarefas/10");
-  await expect(abas(page)).toHaveText(["Dashboard", "Factories", "Desempenho", "Tarefas 13", "Execuções 2", "Traces 1.199", "FinOps", "Ingestão"]);
-  expect(await abas(page).evaluateAll((l: Element[]) => l.map((a) => a.getAttribute("href")))).toEqual(["/", "/factories", "/desempenho", "/tarefas?factory=horta", "/execucoes?tarefa=10", "/traces?tarefa=10", "/finops", "/ingestao"]);
-  await expect(abas(page).nth(4)).toHaveAttribute("aria-label", `Execuções 2, só de Tarefa ${TITULO}`);
-  await expect(abas(page).nth(3)).toHaveAttribute("aria-current", "page");
+  await expect(abas(page)).toHaveText(["Dashboard", "Factories", "Tarefas 13", "Execuções 2", "Traces 1.199", "FinOps"]);
+  expect(await abas(page).evaluateAll((l: Element[]) => l.map((a) => a.getAttribute("href")))).toEqual(["/", "/factories", "/tarefas?factory=horta", "/execucoes?tarefa=10", "/traces?tarefa=10", "/finops"]);
+  await expect(abas(page).nth(3)).toHaveAttribute("aria-label", `Execuções 2, só de Tarefa ${TITULO}`);
+  await expect(abas(page).nth(2)).toHaveAttribute("aria-current", "page");
   // o ponto marca a aba recortada que não é a atual
   const pontos = await abas(page).evaluateAll((l: Element[]) => l.map((a) => { const e = getComputedStyle(a, "::before"); return e.content !== "none" && e.width === "6px"; }));
-  expect(pontos).toEqual([false, false, false, false, true, true, false, false]);
-  await abas(page).nth(5).click();
+  expect(pontos).toEqual([false, false, false, true, true, false]);
+  await abas(page).nth(4).click();
   await expect(page).toHaveURL(/\/traces\?tarefa=10$/);
   // na lista recortada, a tarefa continua com link e o passo atual é a lista
   await expect(faixa(page).getByRole("listitem")).toHaveText(["Factory Horta do Bairro", `Tarefa ${TITULO}`, "Traces"]);
@@ -90,7 +90,7 @@ test("CM-4: elo que o registro não tem vira texto, sem link", async ({ browser,
   const { page } = await abre(browser, app, "/?run=9", { passos: [FACTORY, sem, { ...EXECUCAO, href: "/?run=9" }], abas: { ...ABAS, execucoes: { href: "/execucoes?factory=horta", n: 0, por: FACTORY.nome } } });
   await expect(faixa(page).getByRole("listitem")).toHaveText(["Factory Horta do Bairro", "Sem tarefa registrada", "Execução de 21/12 às 21:10"]);
   expect(await faixa(page).getByRole("listitem").getByRole("link").evaluateAll((l: Element[]) => l.map((a) => a.getAttribute("href")))).toEqual(["/factories/horta"]);
-  await expect(abas(page).nth(4)).toHaveText("Execuções 0");
+  await expect(abas(page).nth(3)).toHaveText("Execuções 0");
 });
 
 test("CM-5: cabe na janela do dono e na menor, nos dois temas; no celular é uma linha com o passo de cima e o botão que abre o caminho todo", async ({ browser, start }) => {
@@ -146,5 +146,5 @@ test("CM-7: alvo que o banco não conhece não mostra caminho nem aviso de dado 
   await expect(page.getByText("Tarefa não encontrada")).toBeVisible();
   await expect(faixa(page)).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(abas(page)).toHaveText(["Dashboard", "Factories", "Desempenho", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
+  await expect(abas(page)).toHaveText(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps"]);
 });

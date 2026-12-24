@@ -47,13 +47,26 @@ CREATE TABLE IF NOT EXISTS cursor (
 CREATE TABLE IF NOT EXISTS ingest_issue (
   path TEXT NOT NULL, line INTEGER NOT NULL, reason TEXT NOT NULL, ignored INTEGER NOT NULL, UNIQUE (path, line));
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS item_evento (
+  -- Cada acontecimento de uma tarefa do Orca: criada, comentada, mudou de situação, editada, ligada. Cópia só para leitura; o original fica no Orca.
+  item TEXT NOT NULL, -- uid da tarefa no Orca; é o que a identifica, porque o número é só o que se vê
+  numero INTEGER NOT NULL, -- número da tarefa, o mesmo que o dono vê (249)
+  evento TEXT NOT NULL, -- identificador do acontecimento no Orca (e3263), único entre todas as tarefas
+  ordem INTEGER NOT NULL, -- a parte numérica do identificador, que cresce com o tempo: ordena sem comparar texto
+  em TEXT NOT NULL, -- quando aconteceu, em UTC, no formato ISO 8601
+  tipo TEXT NOT NULL, -- made, commented, status, edited, linked ou wait_ended, como o Orca escreve
+  quem TEXT NOT NULL, -- quem fez: owner (o dono), orca (o sistema) ou o id do bot
+  dados TEXT NOT NULL, -- o conteúdo em JSON, já sem segredos; pode ter dado pessoal, por isso nunca sai do computador
+  PRIMARY KEY (item, evento)
+);
 `;
 
 // banco anterior à versão 7 (v1: julgamento e início; v6: hora do fim que faltava, ended_at): o cursor da Fábrica deixa de valer e o registro é relido
 const FABRICA_RELIDA = "UPDATE cursor SET size = -1, tail = '' WHERE path LIKE '%factory%runs.jsonl'";
 // banco da versão 3: papel e especialista (src/server/papel.ts); só as colunas que faltam, sem tocar nas linhas
 const PAPEL_COLUMNS = ["papel TEXT", "especialista TEXT", "catalogo TEXT", "fontes TEXT", "declarado TEXT", "agente_aberto TEXT", "aberto_por TEXT"];
-const VERSION = 7;
+// a versão 8 é a tabela item_evento (conversa das tarefas do Orca); nada do que já existe muda
+const VERSION = 8;
 
 // banco da versão 2: só acrescenta as colunas que faltam em usage (o registro model-calls)
 const FROM_V2 = [

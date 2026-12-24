@@ -126,5 +126,10 @@
   "juiz": ["juez", "judge"],
   "executor da fábrica": ["ejecutor de la factory", "factory executor"],
   "supervisor": ["supervisor", "supervisor"],
-  "Esperando o teste do GitHub": ["Esperando la prueba de GitHub", "Waiting for the GitHub test"]
+  "Esperando o teste do GitHub": ["Esperando la prueba de GitHub", "Waiting for the GitHub test"],
+  "de": ["de", "of"],
+  "O que não é de nenhuma factory declarada.": ["Lo que no es de ninguna factory declarada.", "Not part of any declared factory."],
+  "Conversas com os bots": ["Conversaciones con los bots", "Conversations with the bots"],
+  "Agentes sem supervisor conhecido": ["Agentes sin supervisor conocido", "Agents with no known supervisor"],
+  "Outras pastas": ["Otras carpetas", "Other folders"]
 }
