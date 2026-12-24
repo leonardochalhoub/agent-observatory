@@ -22,7 +22,6 @@ touches_paths:
   - tests/fixtures/idioma/casca.arquivos
   - tests/e2e/menu-da-barra.spec.ts
   - tests/e2e/barra-e-menu.spec.ts
-  - tests/e2e/barra-oito-abas.spec.ts
   - tests/e2e/caminho-no-topo.spec.ts
   - tests/e2e/casca.spec.ts
   - tests/e2e/desempenho-tela.spec.ts
@@ -73,14 +72,17 @@ Papel: worker Bento | especialista-telas.
 
 Decisões do anexo que valem aqui: D1 (fundo escurecido até 720 px), D2 (o nome em português é Desempenho; em espanhol Desempeño; em inglês Performance), D3 (só muda o lugar na barra; as duas páginas e os endereços `/desempenho` e `/ingestao` continuam). Direção do Designer: `DIRECAO_DESIGNER_268_MENU.md` (F2). Amostra visual, só referência: `~/.local/state/professor/268/menu.css` e `menu.js`. Quando a amostra e o anexo discordarem, vale o anexo.
 
+## Goal
+A barra mostra as seis páginas de todo dia; Desempenho e Ingestão ficam num cartão aberto pelo botão de três pontos, sem mudar endereço nem página.
+
 ## Behavior
 - **B-1** — A barra mostra seis abas, nesta ordem: Dashboard, Factories, Tarefas, Execuções, Traces, FinOps. Logo depois, o último filho da barra é o botão de três pontos [pedido: "mude o local do desempenho para o final das opções"]
 - **B-2** — Clique, Enter ou Espaço no botão abrem o cartão com duas linhas, Desempenho e Ingestão. Cada linha tem ícone, nome e frase, e a linha inteira leva à página [pedido: "ali dentro, um card deve aparecer contando Performance e Ingestão"]
-- **B-3** — Passar o mouse não abre. Esc fecha e devolve o foco ao botão; clique fora fecha; escolher uma página fecha. Com o cartão aberto, Tab vai do botão à primeira linha e depois à segunda. Sem JavaScript, o botão e os dois links funcionam [pedido: "indicando que é um menu para outras coisas"; a direção de fechar é F2]
+- **B-3** — Passar o mouse não abre. Esc fecha e devolve o foco ao botão; clique fora fecha; escolher uma página fecha. Com o cartão aberto, Tab vai do botão à primeira linha e depois à segunda. Sem JavaScript, o botão e os dois links funcionam [pedido: "indicando que é um menu para outras coisas"]
 - **B-4** — Em `/desempenho` e em `/ingestao`, o botão mostra o nome da página antes dos pontos, com traço de 2 px embaixo; só a linha dela no cartão tem `aria-current="page"` [pedido: "mude o local do desempenho para o final das opções"]
 - **B-5** — De 360 a 1920 px, a barra não rola, não corta e não se sobrepõe, e o cartão cabe inteiro; a 390 px ele vai de 8 a 382 px, com o fundo escurecido atrás, e o botão tem 44 px de altura [pedido: "um ícone [Designer] bonito"]
 - **B-6** — Nomes, frases, o nome do botão para o leitor de tela e o do cartão seguem o idioma do site, nos três idiomas; contraste de 4,5:1 nos textos e 3:1 nos pontos, nos dois temas [pedido: "um card deve aparecer contando Performance e Ingestão"]
-- **B-7** — Os endereços `/desempenho` e `/ingestao` não mudam: abrem direto, com as páginas de hoje, e um link com consulta (`?tarefa=12&periodo=6meses`) marca Desempenho no botão [pedido: "mude o local do desempenho para o final das opções"; D3]
+- **B-7** — Os endereços `/desempenho` e `/ingestao` não mudam: abrem direto, com as páginas de hoje, e um link com consulta (`?tarefa=12&periodo=6meses`) marca Desempenho no botão [pedido: "mude o local do desempenho para o final das opções"]
 
 ## Context
 Anexo técnico, lido inteiro (A como é feito, B textos, C medidas, D testes que mudam, E bordas). Fonte da barra: `src/components/ThemeButton.tsx`, com a lista `ABAS` de oito páginas (F4 do anexo). O seletor de idioma já usa `popover` nativo (`src/components/Idioma.tsx`): o cartão usa o mesmo recurso, sem biblioteca nem `keydown`/`mousedown` próprios.
@@ -148,12 +150,12 @@ Nove arquivos de teste escrevem a lista das oito abas e mudam junto. Além deles
 - **M43** o botão fica como último filho do `<nav>` (a conferência conta só as `a` do nav; o `header.top nav a` tem seis).
 
 ## Bordas
-- **entrada**: `/desempenho?tarefa=12&periodo=6meses` marca Desempenho no botão, como a rota sem consulta (`tests/e2e/menu-da-barra.spec.ts`, A-4, eval_2).
-- **legado**: link antigo para as duas páginas abre igual (`tests/e2e/menu-da-barra.spec.ts`, A-7, eval_2).
-- **colisao**: abrir o cartão com a lista de idiomas aberta fecha a lista, e o contrário (`tests/e2e/menu-da-barra.spec.ts`, BORDA colisao, eval_2). As abas com número grande continuam cabendo (`tests/e2e/barra-e-menu.spec.ts`, A-5).
-- **tempo**: trocar de idioma com o cartão aberto troca os textos na hora (`tests/e2e/menu-da-barra.spec.ts`, BORDA tempo, eval_2).
-- **falha**: sem JavaScript, o botão abre e os dois links funcionam (`tests/e2e/menu-da-barra.spec.ts`, BORDA falha, eval_2).
-- **real**: lacuna declarada. Sem teste automático: a prévia a 1272 × 649, 984 × 662 e 390 × 844, nos dois temas, é conferida à mão pelo Designer.
+- entrada: `/desempenho?tarefa=12&periodo=6meses` marca Desempenho no botão, como a rota sem consulta (`tests/e2e/menu-da-barra.spec.ts`, A-4, eval_2).
+- legado: link antigo para as duas páginas abre igual (`tests/e2e/menu-da-barra.spec.ts`, A-7, eval_2).
+- colisao: abrir o cartão com a lista de idiomas aberta fecha a lista, e o contrário (`tests/e2e/menu-da-barra.spec.ts`, BORDA colisao, eval_2). As abas com número grande continuam cabendo (`tests/e2e/barra-e-menu.spec.ts`, A-5).
+- tempo: trocar de idioma com o cartão aberto troca os textos na hora (`tests/e2e/menu-da-barra.spec.ts`, BORDA tempo, eval_2).
+- falha: sem JavaScript, o botão abre e os dois links funcionam (`tests/e2e/menu-da-barra.spec.ts`, BORDA falha, eval_2).
+- real: n/a — lacuna declarada, sem teste automático: a prévia a 1272 × 649, 984 × 662 e 390 × 844, nos dois temas, é conferida à mão pelo Designer.
 
 ## Testes que mudam (anexo D, com as citações achadas no grep)
 - `barra-oito-abas.spec.ts` → **removido**. Vira `barra-e-menu.spec.ts`: A-5 (360 a 1920 px, pt; e es/en a 390 e 1920), BO-2 e BO-3. BO-2 agora pula do botão de três pontos para as bandeiras (`header.top nav .mais`).
@@ -233,7 +235,7 @@ eval_2
 ```
 
 ## Papéis
-- supervisor: Mila
+- supervisor: Mila | agentspec:architect:genai-architect
 - worker: Bento | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
