@@ -4,7 +4,7 @@ import { localAtual, t } from "@/lib/idioma";
 import { useIdioma } from "./Idioma";
 import "./rodape.css";
 
-const AUTOR = "Leonardo Chalhoub";
+export const AUTOR = "Leonardo Chalhoub";
 const LINKEDIN = "https://www.linkedin.com/in/leonardochalhoub";
 const CODIGO = "https://github.com/leonardochalhoub/agent-observatory";
 

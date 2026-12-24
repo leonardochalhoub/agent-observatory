@@ -1,10 +1,12 @@
 "use client";
 import "./tarefa.css";
 import { useParams, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { useLive } from "@/components/data";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Conversa } from "@/components/Conversa";
+import { useBusca, useLive, useLiveCalmo } from "@/components/data";
 import { Detail, type Abrir } from "@/components/Detail";
-import { dateTime, duration, int, usd } from "@/components/format";
+import { contagem, dataCurta, dateTime, duration, int, usd } from "@/components/format";
+import { gravaNoQuadro } from "@/components/revisao";
 import { Estado } from "@/components/Estado";
 import { Graph } from "@/components/Graph";
 import { Spec, useSpec } from "@/components/Spec";
@@ -16,6 +18,7 @@ import { TextoDoItem } from "@/components/TextoDoItem";
 import { ICONE_ESTADO } from "@/lib/estado";
 import { datas, localAtual, t as traducao } from "@/lib/idioma";
 import { dia, estadoDaTarefa, nomeDoDespacho, ordemDosDespachos, semSupervisor, vivo } from "@/lib/tarefa";
+import type { Historia as HistoriaDaConversa } from "@/server/agile/conversas";
 import type { Passo } from "@/server/recorte";
 import type { Arquitetura, DespachoArquitetura } from "@/server/tarefas";
 
@@ -147,8 +150,9 @@ function fotoDoDespacho(t: Arquitetura["tarefa"], d: DespachoArquitetura, n: num
 /** O que toda foto da página leva: a Factory e a tarefa do caminho, o grafo (se há) e se o caminho já chegou. */
 type Contexto = { passos: Passo[] | undefined; run: string | null; pronta: boolean };
 
-/** As duas abas do trilho: a arquitetura (despachos) e a spec. */
-type Aba = "arquitetura" | "spec";
+/** As três abas do trilho, na ordem das setas: a arquitetura (despachos), a spec e a conversa. */
+const ABAS = ["arquitetura", "spec", "conversa"] as const;
+type Aba = (typeof ABAS)[number];
 
 type Detalhe = { ref: string; run: string; agente: string; voltar: HTMLElement; vez: number };
 
@@ -183,6 +187,16 @@ type DespachoProps = {
   detalhe: Detalhe | null;
   foto: Foto;
 };
+
+/** Sobe a cada `ms`: comentário no Orca não manda aviso do servidor, então a página pergunta sozinha. */
+function useBatida(ms: number): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setN((x) => x + 1), ms);
+    return () => clearInterval(id);
+  }, [ms]);
+  return n;
+}
 
 /**
  * Um despacho: sozinho (sem cabeçalho) ou dentro de um grupo `details` com cabeçalho. O grafo é o da execução do supervisor, sem a tabela de passos.
@@ -275,20 +289,40 @@ export default function Page() {
   const [escolha, setEscolha] = useState<Aba | null>(() => {
     if (consulta.has("spec")) return "spec";
     const pedida = consulta.get("aba");
-    return pedida === "spec" || pedida === "arquitetura" ? pedida : null;
+    return pedida === "spec" || pedida === "arquitetura" || pedida === "conversa" ? pedida : null;
   });
   const [alvo, setAlvo] = useState(() => consulta.get("spec"));
   const spec = useSpec(numero);
   const tarefa = carga.estado === "ok" ? carga.dados.tarefa : null;
   // planejada sem SUPERVISOR: não há arquitetura para abrir
   const desligada = tarefa?.estado === "planned" && carga.estado === "ok" && carga.dados.despachos.length === 0;
-  const aba: Aba = desligada ? "spec" : (escolha ?? (tarefa?.estado === "planned" ? "spec" : "arquitetura"));
+  const aba: Aba = desligada ? (escolha === "conversa" ? "conversa" : "spec") : (escolha ?? (tarefa?.estado === "planned" ? "spec" : "arquitetura"));
+  // só pede depois de a tarefa carregar: antes disso um 404 pediria de novo sem fim
+  const conversa = useBusca<HistoriaDaConversa>(carga.estado === "ok" ? `/api/agile/historias/${encodeURIComponent(numero)}` : null, useLiveCalmo(10_000) + useBatida(10_000));
+  // aberta uma vez, a aba fica montada (escondida): o que se abriu continua aberto e nada é pedido de novo
+  const [abriuConversa, setAbriuConversa] = useState(false);
+  if (aba === "conversa" && carga.estado === "ok" && !abriuConversa) setAbriuConversa(true);
   const semSpec = spec.carga.estado === "ok" && spec.carga.dados.tipo === "nenhuma";
   // com spec à vista, a aba não troca sozinha
   const specAVista = tarefa !== null && aba === "spec" && spec.carga.estado === "ok" && !semSpec;
   useEffect(() => {
     if (specAVista) setEscolha((e) => e ?? "spec");
   }, [specAVista]);
+  // voltar ao quadro: a hora de saída já desfeita (esconde a tag até o dado novo chegar) e a tarefa em que a gravação falhou
+  const [voltou, setVoltou] = useState<string | null>(null);
+  const [naoVoltou, setNaoVoltou] = useState<string | null>(null);
+  const voltando = useRef(false);
+  const voltaAoQuadro = async (revisao: string) => {
+    if (voltando.current) return;
+    voltando.current = true;
+    setNaoVoltou(null);
+    const ok = await gravaNoQuadro(Number(numero), false);
+    voltando.current = false;
+    if (!ok) return setNaoVoltou(numero);
+    setVoltou(revisao);
+    // o botão sai da tela: o foco vai para a aba escolhida
+    document.querySelector<HTMLElement>('[data-testid="tarefa-trilho"] [aria-selected="true"]')?.focus({ preventScroll: true });
+  };
 
   if (carga.estado === "carregando") return <main><Estado tipo="carregando" /></main>;
   if (carga.estado === "nao-achada")
@@ -308,6 +342,7 @@ export default function Page() {
   const { calls } = t.total;
   const tokens = t.total.tokens.total;
   const resumo = t.resumo?.trim() ?? "";
+  const revisao = t.revisao && t.revisao !== voltou ? t.revisao : null;
   // o resumo que repete o título não aparece
   const comResumo = resumo !== "" && resumo !== t.titulo.trim();
   const alternaDe = (ref: string) => (aberto: boolean) =>
@@ -320,12 +355,12 @@ export default function Page() {
     });
   // sem nenhum supervisor: a situação e, quando ainda pode mudar, o que vai aparecer
   const sem = despachos.length === 0 ? semSupervisor(t.estado, t.criadaEm, t.bot, agora) : null;
-  // na aba Spec não há grafo: o painel do agente fecha, senão ficaria espremido na altura do resumo
+  // fora da Arquitetura não há grafo: o painel do agente fecha, senão ficaria espremido na altura do resumo
   const trocaAba = (proxima: Aba) => {
     if (proxima === "arquitetura" && desligada) return false;
     setEscolha(proxima);
     setAlvo(null);
-    if (proxima === "spec") setDetalhe(null);
+    if (proxima !== "arquitetura") setDetalhe(null);
     window.history.replaceState(null, "", `${window.location.pathname}?aba=${proxima}`);
     return true;
   };
@@ -342,11 +377,14 @@ export default function Page() {
     inicio: d.inicio,
     custo: d.total.nanoUsd === null ? null : usd(d.total.nanoUsd, d.total.missing),
   });
-  // as setas trocam de aba e levam o foco junto (padrão de abas)
-  const irPara = (proxima: Aba) => {
-    if (!trocaAba(proxima)) return;
-    document.getElementById(proxima === "spec" ? "aba-spec" : "aba-arquitetura")?.focus();
+  // as setas andam pelas abas, sem dar a volta, e levam o foco junto; a Arquitetura desligada não recebe
+  const setas = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const proxima = ABAS[ABAS.indexOf(aba) + (e.key === "ArrowLeft" ? -1 : 1)];
+    if (proxima && trocaAba(proxima)) document.getElementById(`aba-${proxima}`)?.focus();
   };
+  const comentarios = conversa.data?.conversa.comentarios;
   return (
     <main className="tarefa-cabe">
       <div className="tarefa-topo">
@@ -355,7 +393,12 @@ export default function Page() {
           <span aria-hidden="true">{estado.icone} </span>
           {estado.texto}
         </span>
-        {/* trilho na linha do título, à direita: a aba Arquitetura e a aba Spec */}
+        {revisao !== null && (
+          <span data-testid="tag-revisao" className="pilula">
+            {traducao("Revisão")}
+          </span>
+        )}
+        {/* trilho na linha do título, à direita: Arquitetura, Spec e Conversa */}
         <div data-testid="tarefa-trilho" role="tablist" className="tarefa-trilho">
           <button
             type="button"
@@ -367,11 +410,7 @@ export default function Page() {
             title={desligada ? traducao("A arquitetura aparece quando o supervisor for chamado.") : undefined}
             tabIndex={aba === "arquitetura" ? 0 : -1}
             onClick={() => trocaAba("arquitetura")}
-            onKeyDown={(e) => {
-              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-              e.preventDefault();
-              irPara("spec");
-            }}
+            onKeyDown={setas}
           >
             {traducao("Arquitetura")}
           </button>
@@ -385,16 +424,35 @@ export default function Page() {
             aria-selected={aba === "spec"}
             tabIndex={aba === "spec" ? 0 : -1}
             onClick={() => trocaAba("spec")}
-            onKeyDown={(e) => {
-              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-              e.preventDefault();
-              irPara("arquitetura");
-            }}
+            onKeyDown={setas}
           >
             {traducao("Spec")}
           </button>
+          <button
+            type="button"
+            role="tab"
+            id="aba-conversa"
+            aria-controls="painel-tarefa"
+            aria-selected={aba === "conversa"}
+            aria-label={comentarios === undefined ? undefined : traducao("Conversa, {comentarios}", { comentarios: contagem(comentarios, "1 comentário", "{n} comentários") })}
+            tabIndex={aba === "conversa" ? 0 : -1}
+            onClick={() => trocaAba("conversa")}
+            onKeyDown={setas}
+          >
+            {traducao("Conversa")}
+            {comentarios !== undefined && <span className="aba-numero">{int(comentarios)}</span>}
+          </button>
         </div>
       </div>
+      {revisao !== null && (
+        <div data-testid="pagina-revisao" className="tarefa-faixa-linha" style={{ alignItems: "center" }}>
+          <span>{traducao("Fora do quadro desde {quando}.", { quando: dataCurta(revisao) })}</span>
+          <button type="button" style={{ minHeight: largo ? 28 : 44 }} onClick={() => void voltaAoQuadro(revisao)}>
+            {traducao("Voltar para o quadro")}
+          </button>
+        </div>
+      )}
+      {naoVoltou === numero && revisao !== null && <Estado tipo="erro" acao={{ rotulo: traducao("Tentar de novo"), onClick: () => void voltaAoQuadro(revisao) }} />}
       <div className={detalhe ? "tarefa-corpo com-detalhe" : "tarefa-corpo"}>
         <div className="tarefa-centro">
           <div className="tarefa-faixa-linha">
@@ -439,7 +497,7 @@ export default function Page() {
               />
             )}
           </div>
-          <div role="tabpanel" id="painel-tarefa" aria-labelledby={aba === "spec" ? "aba-spec" : "aba-arquitetura"} className="tarefa-aba">
+          <div role="tabpanel" id="painel-tarefa" aria-labelledby={`aba-${aba}`} className="tarefa-aba">
             {aba === "arquitetura" ? (
               sem ? (
                 <section data-testid="tarefa-espera" data-cor={estado.cor} className="tarefa-espera">
@@ -470,7 +528,7 @@ export default function Page() {
                   />
                 ))
               )
-            ) : (
+            ) : aba === "spec" ? (
               <>
                 {desligada && sem && (
                   <section data-testid="tarefa-espera" data-cor={estado.cor} className="tarefa-espera na-spec">
@@ -492,6 +550,11 @@ export default function Page() {
                   }
                 />
               </>
+            ) : null}
+            {abriuConversa && (
+              <div hidden={aba !== "conversa"}>
+                <Conversa busca={conversa} />
+              </div>
             )}
           </div>
         </div>

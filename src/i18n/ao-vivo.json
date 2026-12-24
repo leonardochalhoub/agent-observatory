@@ -1,0 +1,19 @@
+{
+  "Ao vivo": ["En vivo", "Live"],
+  "Pausado": ["Pausado", "Paused"],
+  "Sem atualizar": ["Sin actualizar", "Not updating"],
+  "Sem conexão": ["Sin conexión", "Offline"],
+  "dados de {hora}": ["datos de {hora}", "data as of {hora}"],
+  "última foto {hora}": ["última captura {hora}", "last snapshot {hora}"],
+  "atualizando…": ["actualizando…", "updating…"],
+  "dados com {n} min": ["datos de hace {n} min", "data {n} min old"],
+  "tentando de novo em {n} s": ["reintentando en {n} s", "retrying in {n} s"],
+  "Tentar agora": ["Reintentar ahora", "Retry now"],
+  "Dados atualizados": ["Datos actualizados", "Data updated"],
+  "Atualização ao vivo": ["Actualización en vivo", "Live updates"],
+  "Pausar atualização": ["Pausar la actualización", "Pause updates"],
+  "Retomar atualização": ["Reanudar la actualización", "Resume updates"],
+  "Para os dados e o movimento da tela. Os agentes continuam trabalhando.": ["Detiene los datos y el movimiento de la pantalla. Los agentes siguen trabajando.", "Stops the data and the motion on this screen. The agents keep working."],
+  "Atualizar no máximo a cada": ["Actualizar como máximo cada", "Refresh at most every"],
+  "{sinal}, {texto}. Abrir a pausa e os tempos": ["{sinal}, {texto}. Abrir la pausa y los tiempos", "{sinal}, {texto}. Open pause and refresh options"]
+}

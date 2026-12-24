@@ -141,13 +141,13 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
   );
 }
 
-/** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. `rola`: a tabela rola dentro do card, como a do dia a dia. */
-function Rows({ head, rows, fields, label, source, shown, rola }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source?: (k: string) => Source; shown?: number; rola?: boolean }) {
+/** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. */
+function Rows({ head, rows, fields, label, source, shown }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source?: (k: string) => Source; shown?: number }) {
   // a tabela de tokens (sem coluna de US$) conta o vazio em tokens
   const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? t("nenhuma execução · 0 tokens") : idleText(m));
   const numero = (text: string, k: string, f: string) => (source ? <Num text={text} src={{ ...source(k), field: f }} field={f} /> : text);
   const table = (list: Row[]) => (
-    <div className={rola ? "scroll rola-dias" : "scroll"}>
+    <div className="scroll">
       <table>
         <thead>
           <tr>
@@ -190,6 +190,9 @@ export function Finops() {
   // os blocos recolhidos guardam o que a pessoa abriu: a carga desmonta a página, o estado fica aqui
   const [maisAberto, setMaisAberto] = useState(false);
   const [avisosAbertos, setAvisosAbertos] = useState(false);
+  // a faixa aberta embaixo dos cartões (uma por vez, pelo id do card): segue de um período para o outro
+  const [faixa, setFaixa] = useState<string | null>(null);
+  const daFaixa = (id: string) => ({ id, aberta: faixa === id, muda: (abre: boolean) => setFaixa(abre ? id : null) });
   // a ordem, a quantidade e os filtros da lista de operações seguem de um período para o outro (B-5)
   const [escolhas, setEscolhas] = useState<Escolhas>(ESCOLHAS);
   // a 1ª carga e o "Tentar de novo" saem na hora; mudança de filtro espera DEBOUNCE_MS
@@ -407,16 +410,16 @@ export function Finops() {
             })}
           </section>
           <DiaADia buckets={data.buckets} bucket={data.range.bucket} total={data.total} label={when} source={(k) => src({ bucket: k })} onDay={(d) => custom({ from: d, to: d })} />
-          {/* modelo, projeto e factory em barras, lado a lado (barras.css); a tabela inteira, do maior custo para o menor, fica recolhida em cada card */}
+          {/* modelo, projeto e factory em barras, lado a lado (barras.css); a tabela inteira, do maior custo para o menor, abre numa faixa embaixo deles */}
           <div className="barras-par">
-            <Barras id="finops-tabela-model" titulo={t("Por modelo")} plural="modelos" linhas={data.byModel} total={data.total.nanoUsd} nome={modeloDe} source={(k) => src({ model: k })}>
-              <Rows head={t("Modelo")} rows={porCusto(data.byModel)} fields={["usd", "total"]} label={modeloDe} source={(k) => src({ model: k })} shown={data.byModel.length} rola />
+            <Barras {...daFaixa("finops-tabela-model")} titulo={t("Por modelo")} plural="modelos" linhas={data.byModel} total={data.total.nanoUsd} nome={modeloDe} source={(k) => src({ model: k })}>
+              <Rows head={t("Modelo")} rows={porCusto(data.byModel)} fields={["usd", "total"]} label={modeloDe} source={(k) => src({ model: k })} shown={data.byModel.length} />
             </Barras>
-            <Barras id="finops-tabela-project" titulo={t("Por projeto")} plural="projetos" linhas={data.byProject} total={data.total.nanoUsd} nome={projetoDe} dica={doProjeto} source={(k) => src({ project: k })}>
-              <Rows head={t("Projeto")} rows={porCusto(data.byProject)} fields={["usd", "total"]} label={projetoDe} source={(k) => src({ project: k })} shown={data.byProject.length} rola />
+            <Barras {...daFaixa("finops-tabela-project")} titulo={t("Por projeto")} plural="projetos" linhas={data.byProject} total={data.total.nanoUsd} nome={projetoDe} dica={doProjeto} source={(k) => src({ project: k })}>
+              <Rows head={t("Projeto")} rows={porCusto(data.byProject)} fields={["usd", "total"]} label={projetoDe} source={(k) => src({ project: k })} shown={data.byProject.length} />
             </Barras>
-            <Barras id="finops-tabela-factory" titulo={t("Por factory")} plural="factories" linhas={porFabrica} total={data.total.nanoUsd} nome={fabricaDe} fixa={SEM_FABRICA} notaFixa={{ href: "/factories/sem-factory", texto: t("Conversas com os bots, agentes sem SUPERVISOR conhecido e outras pastas") }} source={(k) => src({ factory: k })}>
-              <Rows head={t("Factory")} rows={porFabrica} fields={["usd", "total"]} label={fabricaDe} source={(k) => src({ factory: k })} shown={porFabrica.length} rola />
+            <Barras {...daFaixa("finops-tabela-factory")} titulo={t("Por factory")} plural="factories" linhas={porFabrica} total={data.total.nanoUsd} nome={fabricaDe} fixa={SEM_FABRICA} notaFixa={{ href: "/factories/sem-factory", texto: t("Conversas com os bots, agentes sem SUPERVISOR conhecido e outras pastas") }} source={(k) => src({ factory: k })}>
+              <Rows head={t("Factory")} rows={porFabrica} fields={["usd", "total"]} label={fabricaDe} source={(k) => src({ factory: k })} shown={porFabrica.length} />
             </Barras>
           </div>
           {/* as últimas operações: a lista vem uma vez por carga (a foto dela); trocar o período desmonta o card e a escolha segue aqui */}

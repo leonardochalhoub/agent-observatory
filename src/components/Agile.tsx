@@ -3,7 +3,8 @@
 import "./agile.css";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { useBusca, useLiveCalmo } from "./data";
+import { AoVivo } from "./AoVivo";
+import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, int } from "./format";
 import { useIdioma } from "./Idioma";
 import { haQuanto } from "@/lib/factories";
@@ -98,7 +99,7 @@ function peso(historias: Historia[]): number {
 // ---------- pedaços ----------
 
 const ICONES = { abre: "M6 3.5 10.5 8 6 12.5", busca: "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10z M10.7 10.7 14 14", limpa: "M4 4l8 8M12 4l-8 8" };
-function Icone({ d }: { d: string }) {
+export function Icone({ d }: { d: string }) {
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
@@ -112,7 +113,7 @@ function Fala() {
     </svg>
   );
 }
-function Sinal({ s, lado }: { s: Situacao; lado: number }) {
+export function Sinal({ s, lado }: { s: Situacao; lado: number }) {
   const cheio = s === "concluida" || s === "erro";
   return (
     <svg viewBox="0 0 14 14" width={lado} height={lado} aria-hidden="true">
@@ -188,7 +189,7 @@ function Andamento({ historias, medida }: { historias: Historia[]; medida: Medid
   );
 }
 
-const iniciais = (nome: string) => {
+export const iniciais = (nome: string) => {
   const palavras = nome.trim().split(/\s+/);
   return (palavras.length > 1 ? palavras[0]!.charAt(0) + palavras[1]!.charAt(0) : nome.trim().slice(0, 2)).toUpperCase();
 };
@@ -368,16 +369,6 @@ function Resumo({ historias, medida }: { historias: Historia[]; medida: Medida }
 
 // ---------- a tela ----------
 
-/** Sobe a cada `ms`: o registro dos épicos muda sem aviso do servidor, e o "há N min" anda. */
-function useBatida(ms: number): number {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setN((v) => v + 1), ms);
-    return () => clearInterval(id);
-  }, [ms]);
-  return n;
-}
-
 /** Setas: cima e baixo andam, a direita abre, a esquerda fecha ou volta ao pai. */
 function teclas(ev: KeyboardEvent<HTMLDivElement>) {
   const el = ev.target as HTMLElement;
@@ -402,7 +393,8 @@ export function Agile() {
   useIdioma();
   const params = useSearchParams();
   const aoVivo = useLiveCalmo(30_000);
-  const { data, falhou, tentar } = useBusca<Resposta>("/api/agile", aoVivo + useBatida(30_000));
+  // a batida: o registro dos épicos muda sem aviso do servidor, e o "há N min" anda
+  const { data, falhou, tentar, certo } = useBusca<Resposta>("/api/agile", aoVivo + useBatida(30_000));
   const escolhida = params.get("factory");
   const [aberto, setAberto] = useState<Aberto>(() => {
     const lido = params.get("aberto");
@@ -459,6 +451,7 @@ export function Agile() {
     <div className="agile" onKeyDown={teclas}>
       <div className="agile-cab">
         <h1>{t("Agile")}</h1>
+        <AoVivo dados={certo} />
         <span className="agile-busca">
           <Icone d={ICONES.busca} />
           <input

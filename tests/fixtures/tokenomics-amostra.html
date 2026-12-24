@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:">
+<title>Tokenomics: uma pessoa, uma factory</title>
+<style>
+@font-face{font-family:G;src:url(/*GEIST*/) format("woff2");font-weight:100 900}
+@font-face{font-family:F;src:url(/*FRAUNCES*/) format("woff2");font-weight:600}
+:root{--tk-paper:#F7F2E8;--tk-card:#EFE7D8;--tk-ink:#1F1B16;--tk-muted:#514940;--tk-team:#A33B25;--tk-fact:#1F6F6A;--tk-me:#8A5F00;--tk-line:#CFC5B4;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){--tk-paper:#17130F;--tk-card:#211C16;--tk-ink:#F3ECE0;--tk-muted:#B9AE9F;--tk-team:#FF9477;--tk-fact:#5CC8BE;--tk-me:#F2C14E;--tk-line:#3A332A;color-scheme:dark}}
+:root[data-tema=escuro]{--tk-paper:#17130F;--tk-card:#211C16;--tk-ink:#F3ECE0;--tk-muted:#B9AE9F;--tk-team:#FF9477;--tk-fact:#5CC8BE;--tk-me:#F2C14E;--tk-line:#3A332A;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--tk-paper);color:var(--tk-ink);font:18px/30px G,system-ui,sans-serif;overflow-wrap:anywhere}
+h1,h2,.serif{font-family:F,Georgia,serif;font-weight:600;margin:0}
+h1{font-size:40px;line-height:46px}h2{font-size:28px;line-height:34px;margin-bottom:8px}h3{font-size:18px;line-height:24px;margin:0 0 8px}
+p,li,dd,figcaption,blockquote{max-width:42ch}
+p{margin:8px 0}
+a{color:inherit;text-underline-offset:3px}
+button,select,input{font:inherit;font-size:15px;line-height:20px;color:inherit;background:var(--tk-paper);border:1px solid var(--tk-muted);border-radius:8px;min-height:44px;padding:8px 12px;max-width:100%}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--tk-ink);color:var(--tk-paper)}
+:focus-visible{outline:3px solid var(--tk-fact);outline-offset:2px}
+.faixa{font-size:13px;line-height:20px;text-align:center;padding:4px 16px;border-bottom:1px dashed var(--tk-muted);color:var(--tk-muted)}
+.barra{position:sticky;top:0;z-index:5;background:var(--tk-paper);border-bottom:1px solid var(--tk-line)}
+.barra>div{max-width:960px;margin:auto;padding:4px 16px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.barra label{display:flex;gap:6px;align-items:center;font-size:13px}
+#campos{display:contents}#abre,#ir{display:none}
+#f-t{width:170px}.barra select{max-width:230px}
+main{max-width:992px;margin:auto;padding:0 16px}
+section{padding:14px 0}section+section{border-top:1px solid var(--tk-line);padding-top:20px}
+#b1{padding-top:12px}
+.col{max-width:560px;margin-inline:auto}p.col{max-width:min(560px,42ch)}p.col.leg{margin-inline:auto}
+.fig{margin:16px auto;max-width:900px}
+.abre{font-size:20px;line-height:30px}
+.leg,figcaption,small{font-size:13px;line-height:20px;color:var(--tk-muted)}
+figcaption{margin-top:4px}
+svg{display:block;width:100%;height:auto;font-family:G,system-ui,sans-serif}
+svg text{fill:var(--tk-ink)}svg .mu{fill:var(--tk-muted)}
+.cena{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px;margin:8px auto}
+.cena svg{background:var(--tk-card);border-radius:12px}
+img{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px}figure.faixaf img{height:160px}figure.grande img{max-height:260px;height:260px}figure.grande{margin:0;max-width:none}
+.card{background:var(--tk-card);border-radius:12px;padding:24px}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.num{display:block;width:100%;text-align:left;border:0;border-radius:12px;background:var(--tk-card);padding:16px}
+.num b{display:block;font:600 36px/42px F,Georgia,serif}.num span{font-size:14px;line-height:20px;display:block}
+.num u{font-size:13px;color:var(--tk-muted)}
+.est{border:1.5px dashed var(--tk-team)!important;background:repeating-linear-gradient(135deg,transparent 0 7px,color-mix(in srgb,var(--tk-team) 10%,transparent) 7px 9px)}
+.med{border:1.5px solid var(--tk-fact)!important}
+.quadro{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.colq{background:var(--tk-card);border-radius:12px;padding:8px}
+.colq ul{list-style:none;margin:0 0 8px;padding:2px;display:flex;flex-direction:column;gap:8px}.colq>button{width:100%;font-size:13px}.quadro{align-items:start}
+.colq li button{width:100%;text-align:left;font-size:13px;line-height:18px;border-color:var(--tk-line)}
+.colq .h{display:block;margin-top:6px;padding:2px 6px;border-radius:6px;color:var(--tk-ink)}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:22px;margin:12px 0;table-layout:fixed}
+th,td{text-align:left;padding:6px 6px 6px 0;border-bottom:1px solid var(--tk-line);vertical-align:top}
+caption{text-align:left;font-size:13px;color:var(--tk-muted)}
+.regua{list-style:none;padding:0;margin:16px 0}
+.regua li{display:grid;grid-template-columns:44px 1fr 92px;gap:12px;align-items:center;padding:4px 8px;border-radius:12px;font-size:15px;line-height:22px;max-width:none}
+.regua li.aqui{background:var(--tk-card);outline:2px solid var(--tk-fact)}
+.regua .n{font:600 28px/34px F,Georgia,serif;text-align:center}
+.trilho{display:block;height:8px;margin-top:4px}.trilho i{display:block;height:8px;background:var(--tk-fact);border-radius:4px}
+.barras{display:grid;gap:8px;margin:12px 0}
+.linha>span{font-size:14px;line-height:20px;display:block}
+.tr{position:relative;height:24px}.tr i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;min-width:4px}
+.tr i.med{background:var(--tk-fact)}.tr i.faixaA{background:none;border-style:dotted!important}
+.gigante{font:600 72px/76px F,Georgia,serif;vertical-align:baseline}
+.faixaN{font-size:24px;line-height:30px;margin:4px 0}.apoio{font-size:18px;line-height:28px}
+.etq{display:inline-block;font:600 13px/20px G,system-ui,sans-serif;color:var(--tk-team);border:1.5px dashed var(--tk-team);border-radius:6px;padding:1px 8px;vertical-align:middle;margin-left:8px}
+.indice{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;font-size:13px;line-height:24px;padding:0 16px;background:var(--tk-paper)}
+.situ{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.situ div{background:var(--tk-card);border-radius:12px;padding:8px 12px;font-size:14px;line-height:20px}.situ b{display:block;font:600 28px/34px F,Georgia,serif}
+.sugs{display:grid;grid-template-columns:repeat(3,1fr);column-gap:12px;max-width:900px;margin:0 auto}.sugs .sug{display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:0;align-content:start}.sugs .sug{margin:0;padding:16px;font-size:15px;line-height:22px}
+.sal{font-size:13px;table-layout:auto}.sal td+td,.sal th+th{text-align:right;padding-left:6px}.sal td+td{white-space:nowrap}
+.custo{font:600 36px/42px F,Georgia,serif;margin:4px 0}.chave{display:flex;gap:16px;margin:0 0 4px;padding-left:34px;font-size:12px;line-height:16px}.chave span{display:flex;align-items:center;gap:6px}.chave i{width:12px;height:12px;border:1.3px solid var(--tk-ink);background:var(--tk-card)}.chave i.cheia{border:0;background:var(--tk-fact)}.custoL{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.custoL .leg{flex:1 1 130px;margin:0}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:8px 32px;max-width:900px;margin:0 auto;align-items:start}.dois>*{width:100%;margin:0}.dois h2,.dois h3{margin-top:0}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.sug{margin:12px 0}
+blockquote{margin:8px auto;padding:0 0 0 16px;border-left:3px solid var(--tk-me);max-width:560px}
+blockquote .o{font:600 20px/28px F,Georgia,serif;margin:0}blockquote .en{font-size:15px;line-height:22px;color:var(--tk-muted);margin:4px 0}blockquote footer{font-size:13px;color:var(--tk-muted)}
+.lista small{display:block;max-width:42ch}
+summary{cursor:pointer;min-height:44px;padding:8px 0}
+dialog{background:var(--tk-paper);color:var(--tk-ink);border:1px solid var(--tk-muted);border-radius:12px;width:min(640px,calc(100vw - 32px));max-height:85vh;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.lista li{max-width:41ch}.lista{padding-left:20px;font-size:15px;line-height:22px}
+.lista button,.ref{border:0;background:none;padding:2px 0;min-height:28px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+sup{margin:0 2px;line-height:0}sup .ref{min-height:24px;min-width:24px;padding:0;text-align:center;font-size:12px;line-height:24px}
+footer.fim{padding:8px 16px 16px;max-width:calc(42ch + 32px);margin:auto}
+@media (min-width:761px){
+ .indice{position:sticky;top:39px;z-index:4;border-bottom:1px solid var(--tk-line)}
+ .barra>div{flex-wrap:nowrap;gap:8px;padding:3px 12px}
+ .barra label{flex:0 1 auto;white-space:nowrap}
+ .barra button,.barra select,.barra input{min-height:32px;padding:3px 8px;font-size:13px;line-height:18px}
+ .barra select,.barra input{min-width:0;width:100%}.barra button{flex:none;white-space:nowrap}
+ .barra input[type=date]{width:118px}
+}
+@media (max-width:760px){
+ body{font-size:16px;line-height:26px}h1{font-size:30px;line-height:36px}h2{font-size:24px;line-height:30px}.abre{font-size:18px;line-height:28px}
+ .cena,.tres,.quadro,.sugs,.dois{grid-template-columns:1fr}.sugs .sug{display:block;margin-bottom:12px}.situ{grid-template-columns:1fr 1fr}.sal{font-size:12px}sup .ref{min-width:44px;min-height:44px;line-height:44px;margin:-10px 0}.cena{max-width:420px}
+ #abre,#ir{display:inline-block}
+ .indice{display:none}.indice.on{display:block;position:fixed;left:0;right:0;z-index:6;overflow-y:auto;background:var(--tk-paper);border-bottom:1px solid var(--tk-muted);font-size:15px}.indice.on a{display:block;line-height:44px}#campos{display:none;width:100%}#campos.on{display:grid;gap:8px}
+ #campos label{justify-content:space-between}#campos select,#campos input{width:240px}
+ .card{padding:16px}.gigante{font-size:60px;line-height:66px}
+ .barra>div{justify-content:space-between}
+}
+</style>
+</head>
+<body>
+<div class="faixa" id="faixa">Amostra: ainda não está no painel</div>
+<div class="barra"><div>
+ <button id="abre" aria-expanded="false" aria-controls="campos">Filtros</button>
+ <button id="ir" aria-expanded="false" aria-controls="indice">Ir para</button>
+ <div id="campos">
+  <label>Período <select id="f-p"></select></label>
+  <label id="l-de" hidden>De <input type="date" id="f-de"></label><label id="l-ate" hidden>Até <input type="date" id="f-ate"></label>
+  <label>Factory <select id="f-f"></select></label>
+  <label>Tarefa <input id="f-t" list="lt" placeholder="Buscar tarefa"><datalist id="lt"></datalist></label>
+  <button id="limpa">Limpar</button>
+ </div>
+ <button id="tema">Tema</button>
+</div></div>
+<nav class="indice" id="indice" aria-label="Blocos da página"><a href="#b6">N vezes</a><a href="#b2">O dia</a><a href="#b3">O que saiu</a><a href="#b4">Autonomia</a><a href="#b5">Equipe</a><a href="#b7">Onde você entra</a><a href="#b8">Como contamos</a></nav>
+<main>
+<p class="leg" id="recorte" role="status" style="text-align:center;max-width:none;margin:4px 0 0"></p>
+<section id="b1" aria-labelledby="h1"></section>
+<section id="b6"></section><section id="b2"></section><section id="b3"></section><section id="b4"></section><section id="b5"></section><section id="b7"></section><section id="b8"></section>
+</main>
+<footer class="fim leg" id="rodape"></footer>
+<dialog id="dlg" aria-labelledby="dlg-h"><h3 id="dlg-h"></h3><div id="dlg-c"></div><form method="dialog"><button>Fechar</button></form></dialog>
+<script type="application/json" id="dados">/*DADOS*/</script>
+<script type="application/json" id="fotos">/*FOTOS*/</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("dados").textContent), FT=JSON.parse(document.getElementById("fotos").textContent);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SEM="sem dado";
+const ok=v=>typeof v==="number"&&isFinite(v);
+const nf=(v,d=0)=>ok(v)?v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d}):SEM;
+const h1=v=>ok(v)?nf(v,1)+" h":SEM;
+const hp=v=>!ok(v)?SEM:v>0&&v<1?"menos de 1 h":nf(v)+" h"; /* horas de pessoa: sem casa decimal */
+const voce=s=>String(s??"").replace(/\bdo dono\b/gi,"de você").replace(/\bao dono\b/gi,"a você").replace(/\b(o )?dono\b/gi,"você");
+const usd=v=>ok(v)?"US$ "+nf(v,2):SEM;
+const brl=v=>ok(v)?"R$ "+nf(v,0):SEM;
+const nx=v=>ok(v)?nf(v,v<10?1:0)+"×":SEM;
+const tempo=m=>{if(!ok(m))return SEM;if(m===0)return "nenhum";if(m<1)return "menos de 1 min";if(m<=90)return nf(m)+" min";if(m>2880)return nf(m/1440,1)+" dias";const t=Math.round(m);return nf(Math.floor(t/60))+" h"+(t%60?" "+String(t%60).padStart(2,"0"):"")};
+const th=h=>tempo(ok(h)?h*60:null);
+const hm=h=>ok(h)&&h<1?th(h):h1(h);
+const qt=n=>n===0?"nenhuma":nf(n);
+const uteis=(a,b)=>{let n=0;for(let d=new Date(a+"T12:00:00Z"),f=new Date(b+"T12:00:00Z");d<=f;d.setUTCDate(d.getUTCDate()+1))if(d.getUTCDay()%6)n++;return n};
+const pl=(n,um,varios)=>nf(n)+" "+(n===1?um:varios);
+const dia=s=>{if(!s)return null;if(s.length<=10)return s;const d=new Date(s);return isNaN(d)?null:d.toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"})};
+const br=s=>s?s.slice(8,10)+"/"+s.slice(5,7):SEM;
+const soma=(a,f)=>{let v=0,n=0;for(const x of a){const y=f(x);if(ok(y)){v+=y;n++}}return{v:n?v:null,n,de:a.length}};
+const parcial=s=>s.n&&s.n<s.de?` (parcial: ${nf(s.n)} de ${nf(s.de)})`:"";
+const mediana=a=>{const s=a.filter(ok).sort((x,y)=>x-y),m=s.length>>1;return s.length?(s.length%2?s[m]:(s[m-1]+s[m])/2):null};
+const faixa=(a,f)=>a&&a.every(ok)?`de ${f(Math.min(...a))} a ${f(Math.max(...a))}`:SEM;
+
+const FAC=new Map(D.factories.map(f=>[f.id,f]));
+const nomeF=id=>FAC.get(id)?.nome??id??SEM;
+/* motivo de ficar fora da conta: o campo "fora" manda; sem ele, pela factory */
+const foraDe=t=>t.fora??(t.produto===false||FAC.get(t.factory)?.produto===false?(t.factory==="sem-factory"?"sem-factory":"manutencao"):null);
+const produto=t=>!foraDe(t);
+const MOTIVO={manutencao:"manutenção da Factory","sem-factory":"sem factory registrada"};
+const nivel=t=>ok(t.nivel)?t.nivel:ok(t.paradas)?(t.paradas===0?5:t.paradas<=2?4:3):null;
+const SIT={planejada:"Planejada",andamento:"Em andamento",espera:"Em espera",concluida:"Concluída"};
+const NIV=[[1,"Você faz","O agente só obedece."],[2,"Vocês fazem juntos","Você e o agente dividem o trabalho."],[3,"Você é consultado","O agente faz e pergunta a você."],[4,"Você aprova","O agente só para no que é arriscado ou combinado."],[5,"Você observa","Vai do pedido à entrega sem parar."]];
+const FIXAS=[{n:"A",titulo:"Levels of Autonomy for AI Agents",quem:"Feng, McDonald, Zhang, 2025",url:"https://arxiv.org/abs/2506.12469"}];
+const FONTES=[...(D.fontes||[]),...FIXAS];
+const ref=n=>n==null?"<small>(sem fonte)</small>":`<sup><button class="ref" data-fonte="${esc(n)}" aria-label="Fonte ${esc(n)}">[${esc(n)}]</button></sup>`;
+const times=[...D.times].sort((a,b)=>a.pessoas-b.pessoas);
+const S={quadro:false,abertas:new Set(),p:"tudo",de:D.janela.de,ate:D.janela.ate,f:"",t:null,time:Math.max(0,times.findIndex(x=>x.pessoas===8))};
+
+function calc(){
+ const{de,ate,f,t}=S;
+ const no=d=>d&&d>=de&&d<=ate;
+ const passa=x=>{const d=dia(x.situacao==="concluida"?x.fim||x.inicio:x.inicio);return !d||no(d)};
+ const lista=t!=null?D.tarefas.filter(x=>x.n+"|"+x.factory===t):D.tarefas.filter(x=>(!f||x.factory===f)&&passa(x));
+ const feitas=lista.filter(x=>x.situacao==="concluida");
+ const unid=feitas.filter(produto), manut=feitas.filter(x=>!produto(x));
+ /* factory de manutenção escolhida: mostra o que há, mas não é ganho */
+ const soManut=(f&&FAC.get(f)?.produto===false)||(t!=null&&lista.length&&!produto(lista[0]));
+ const base=soManut?manut:unid;
+ const dias=D.dias.filter(x=>x.factory===(f||"todas")&&no(x.dia)).sort((a,b)=>a.dia<b.dia?-1:1);
+ const dd=(D.dono.porDia||[]).filter(x=>no(x.dia));
+ const dono=["baixo","provavel","alto"].map(k=>soma(dd,x=>x[k]).v);
+ const est=base.filter(x=>x.pessoa&&ok(x.pessoa.provavel));
+ const H=["baixo","provavel","alto"].map(k=>soma(est,x=>x.pessoa[k]).v);
+ const ini=base.map(x=>dia(x.inicio)).filter(Boolean).sort()[0], fim=base.map(x=>dia(x.fim)).filter(Boolean).sort().pop();
+ const corridos=ini&&fim?Math.round((new Date(fim)-new Date(ini))/864e5)+1:null;
+ const nvs=(t!=null?lista:base).map(nivel).filter(ok);
+ let nivelF=null;for(let l=5;l>=1;l--)if(nvs.length&&nvs.filter(v=>v>=l).length/nvs.length>=.8){nivelF=l;break}
+ const vale=!f&&t==null;
+ const N=vale&&H.every(ok)&&dono.every(v=>ok(v)&&v>0)?[H[0]/dono[2],H[1]/dono[1],H[2]/dono[0]]:null;
+ const tm=times[S.time];
+ /* ponta baixa: menos trabalho e mais horas úteis por dia; a alta, o contrário */
+ const prazo=tm?[2,1,0].map((u,i)=>ok(H[i])?H[i]/(tm.constroem*tm.horasUteisDia[u]):null):[null,null,null];
+ const folha=tm?[0,1,2].map(i=>tm.papeis.every(p=>ok(p.salario?.[i]))?tm.papeis.reduce((s,p)=>s+p.quantos*p.salario[i],0):null):[null,null,null];
+ const custo=[0,1,2].map(i=>ok(prazo[i])&&ok(folha[i])?folha[i]*tm.encargos[i]/21*prazo[i]:null);
+ const um=t!=null?lista[0]:null;
+ const sem=um&&um.situacao!=="concluida"?"Esta tarefa ainda não terminou, por isso não há estimativa de pessoa."
+  :soManut&&um?"Esta tarefa fica fora da conta: não há estimativa de pessoa."
+  :soManut?"Estas tarefas ficam fora da conta: não há estimativa de pessoa.":null;
+ return{um,sem,lista,feitas,unid,manut,base,soManut,dias,dono,est,H,corridos,ini,fim,nvs,nivelF,vale,N,tm,prazo,custo,
+  alav:vale&&ok(dono[1])&&dono[1]>0&&soma(dias,x=>x.horasAgente).v!=null?soma(dias,x=>x.horasAgente).v/dono[1]:null};
+}
+
+const cit=(o,t,p)=>`<blockquote><p class="o">“${t}” <small>(tradução nossa)</small></p><p class="en" lang="en">“${o}”</p><footer>EJEKE, Patrick. <i>Tokenomics</i>. 2022, p. ${p}</footer></blockquote>`;
+const foto=(k,alt,leg,cls="faixaf")=>`<figure class="fig col ${cls}"><img src="${FT[k].src}" alt="${alt}"><figcaption>${leg} Foto: ${esc(FT[k].autor)}, ${esc(FT[k].licenca)}, <a href="${esc(FT[k].pagina)}" rel="noreferrer">Wikimedia Commons</a>.</figcaption></figure>`;
+const hach=id=>`<defs><pattern id="${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" style="stroke:var(--tk-team)" stroke-width="3"/></pattern></defs>`;
+const boneco=(x,y,s,estilo)=>`<g transform="translate(${x} ${y}) scale(${s})" style="${estilo}"><circle cx="0" cy="-19" r="8"/><path d="M-13 9Q-13-8 0-8T13 9Z"/></g>`;
+
+function cena(c){
+ const tm=c.tm, um=S.t!=null?c.lista[0]:null;
+ const u=tm?.horasUteisDia?.[1], rel=mediana(c.dias.map(x=>x.horasRelogio)), ag=mediana(c.dias.map(x=>x.horasAgente));
+ const pico=c.dias.length?Math.max(...c.dias.map(x=>x.pico).filter(ok)):null;
+ let gente="";
+ if(tm){const col=Math.min(tm.pessoas,tm.pessoas>10?10:4),esc_=tm.pessoas>10?.8:1.1,passo=320/col;
+  for(let i=0;i<tm.pessoas;i++){const x=20+passo*(i%col)+passo/2,y=104+Math.floor(i/col)*(tm.pessoas>10?40:52);
+   gente+=boneco(x,y,esc_,i<tm.constroem?"fill:var(--tk-team);fill-opacity:.4;stroke:var(--tk-team);stroke-width:1.6;stroke-dasharray:4 2":"fill:none;stroke:var(--tk-team);stroke-width:1.6;stroke-dasharray:4 2")}}
+ const qa=um?um.agentes:pico, n=ok(qa)&&isFinite(qa)?Math.min(qa,20):0;
+ let ags="";for(let i=0;i<n;i++){const x=136+(i%5)*42,y=76+Math.floor(i/5)*30;ags+=`<path d="M68 120L${x} ${y+10}" style="stroke:var(--tk-fact);fill:none;opacity:.35"/><rect x="${x}" y="${y}" width="26" height="20" rx="5" style="fill:var(--tk-fact)"/><circle cx="${x+9}" cy="${y+9}" r="2.4" style="fill:var(--tk-card)"/><circle cx="${x+18}" cy="${y+9}" r="2.4" style="fill:var(--tk-card)"/>`}
+ const larg=v=>ok(v)?Math.max(3,320*Math.min(v,24)/24):0;
+ const barra=(v,est)=>`<rect x="20" y="204" width="320" height="16" rx="8" style="fill:none;stroke:var(--tk-line)"/>${ok(v)?`<rect x="20" y="204" width="${larg(v)}" height="16" rx="8" style="${est?"fill:url(#h1p);stroke:var(--tk-team);stroke-dasharray:4 3":"fill:var(--tk-fact)"}"/>`:""}`;
+ return `<div class="cena">
+<svg viewBox="0 0 360 270" role="img" aria-label="Estimativa: uma equipe de ${nf(tm?.pessoas)} pessoas, ${nf(tm?.constroem)} delas construindo, cerca de ${nf(u)} horas úteis por dia.">${hach("h1p")}
+<text x="20" y="28" font-size="18" font-weight="600">Uma equipe de ${nf(tm?.pessoas)} pessoas</text><text class="mu" x="20" y="48" font-size="13">${nf(tm?.constroem)} constroem (preenchidas)</text>${gente}${barra(u,true)}
+<text x="20" y="240" font-size="13">${ok(u)?nf(u,u%1?1:0)+" horas úteis em um dia de 24":SEM}</text><text x="20" y="260" font-size="13" font-weight="600" style="fill:var(--tk-team)">Estimativa (tracejado)</text></svg>
+<svg viewBox="0 0 360 270" role="img" aria-label="Medido: uma pessoa e a factory. ${um?(ok(um.horasAgente)?"Nesta tarefa, "+th(um.horasAgente)+" de agente.":SEMREG):"Num dia típico, "+hm(rel)+" de relógio e "+hm(ag)+" de agente."}">
+<text x="20" y="28" font-size="18" font-weight="600">1 pessoa e a factory</text><text class="mu" x="20" y="48" font-size="13">${um?(ok(qa)?pl(qa,"agente trabalhou","agentes trabalharam")+" nesta tarefa":ok(um.relogioMin)||ok(um.horasAgente)?"quantos agentes: sem registro":"o trabalho desta tarefa"):n?"até "+pl(pico,"agente","agentes")+" ao mesmo tempo":"agentes ao mesmo tempo: sem dado"}</text>
+${ags}${boneco(46,126,1.5,"fill:var(--tk-me)")}<text x="46" y="158" font-size="13" text-anchor="middle">você</text>${barra(um?(ok(um.relogioMin)?um.relogioMin/60:null):rel,false)}
+<text x="20" y="240" font-size="13">${um?(ok(um.relogioMin)||ok(um.horasAgente)?`${tempo(um.relogioMin)} de relógio, ${th(um.horasAgente)} de agente`:SEMREG):`Dia típico: ${hm(rel)} de relógio, ${hm(ag)} de agente`}</text><text x="20" y="260" font-size="13" font-weight="600" style="fill:var(--tk-fact)">${um&&!ok(um.relogioMin)&&!ok(um.horasAgente)?"":"Medido nos registros (cheio)"}</text></svg></div>`;
+}
+
+const SEMREG="Não há registro de tempo desta tarefa.";
+function medido(x){
+ if(!ok(x.relogioMin)&&!ok(x.horasAgente))return `<p>${SEMREG}</p>${ok(x.usd)?`<p>Custo (medido): <b>${usd(x.usd)}</b></p>`:""}`;
+ return `<ul>${[["Relógio",ok(x.relogioMin)?tempo(x.relogioMin):null],["Tempo de agente",ok(x.horasAgente)?th(x.horasAgente):null],["Custo em preço de tabela",ok(x.usd)?usd(x.usd):null]].filter(a=>a[1]).map(([n,v])=>`<li>${n} (medido): <b>${v}</b></li>`).join("")}</ul>`;
+}
+function b1(c){return `<div style="text-align:center"><h1 id="h1">Uma pessoa. Uma factory.</h1><p style="margin:4px auto">Você pede. Vários agentes fazem ao mesmo tempo. Você decide o que é arriscado.</p></div>${cena(c)}`}
+const intro=()=>`<div class="dois" style="align-items:center"><div><p>Um agente é um programa de inteligência artificial que lê, escreve e testa sozinho. Nesta factory, o SUPERVISOR divide o pedido, cada WORKER faz uma parte e os testes conferem o resultado. Cada projeto tem a sua factory. “Token” é o pedaço de texto que o modelo lê ou escreve; é por ele que se calcula o preço.</p></div>${foto("ceu","Cúpulas de um observatório numa colina, com lago e montanhas ao fundo.","Um observatório: este painel observa o trabalho dos agentes.","grande")}</div>`;
+function grafico(c){
+ const L=$("b2").clientWidth||680,W=L>760?Math.min(434,(L-32)/2):L,H=220,m=34,d=c.dias;
+ const max=Math.max(24,...d.flatMap(x=>[x.horasAgente,x.horasRelogio]).filter(ok))*1.08;
+ const y=v=>H-28-(H-48)*v/max, g=(W-m)/d.length, bw=Math.max(2,g*.36);
+ let s="",passo=max>120?48:max>60?24:12;
+ for(let v=0;v<=max;v+=passo)s+=`<path d="M${m} ${y(v)}H${W}" style="stroke:var(--tk-line)"/><text class="mu" x="${m-5}" y="${y(v)+4}" font-size="12" text-anchor="end">${v}</text>`;
+ const cada=Math.ceil(42/g);
+ d.forEach((x,i)=>{const X=m+i*g+g*.12;
+  if(ok(x.horasRelogio))s+=`<rect x="${X}" y="${y(x.horasRelogio)}" width="${bw}" height="${y(0)-y(x.horasRelogio)}" style="fill:var(--tk-card);stroke:var(--tk-ink);stroke-width:1.3"><title>${br(x.dia)}: ${h1(x.horasRelogio)} de relógio</title></rect>`;
+  if(ok(x.horasAgente))s+=`<rect x="${X+bw+1}" y="${y(x.horasAgente)}" width="${bw}" height="${y(0)-y(x.horasAgente)}" style="fill:var(--tk-fact)"><title>${br(x.dia)}: ${h1(x.horasAgente)} de agente</title></rect>`;
+  if(i%cada===0)s+=`<text class="mu" x="${Math.min(X+bw,W-18)}" y="${H-8}" font-size="12" text-anchor="middle">${br(x.dia)}</text>`});
+ s+=`<path d="M${m} ${y(24)}H${W}" style="stroke:var(--tk-ink);stroke-width:2"/><text x="${m+3}" y="${y(24)-5}" font-size="12" font-weight="600">24 h</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Horas por dia: relógio (barra vazada) e agente (barra cheia). Os valores estão na tabela abaixo.">${s}</svg>`;
+}
+function barras(itens){const max=Math.max(...itens.flatMap(i=>i.v).filter(ok),0)||1;
+ return `<div class="barras">${itens.map(i=>{const p=v=>(100*v/max).toFixed(2)+"%";const v=i.v.filter(ok);
+  return `<div class="linha"><span>${i.r}: <b>${i.t}</b></span><div class="tr">${!v.length?"":i.est?`<i class="est faixaA" style="width:${p(Math.max(...v))}"></i><i class="est" style="width:${p(i.v[1])}"></i>`:`<i class="med" style="width:${p(v[0])}"></i>`}</div></div>`}).join("")}</div>`}
+
+function emCurso(c){
+ const g=D.janela.geradoEm, x=c.dias[c.dias.length-1];
+ if(!g||!x||x.dia!==dia(g))return "";
+ const hora=+new Date(g).toLocaleString("en-GB",{timeZone:"America/Sao_Paulo",hour:"2-digit",hourCycle:"h23"});
+ return ` <b>${br(x.dia)} ainda está em andamento${hora<6?" (só madrugada)":""}.</b>`;
+}
+function b2(c){
+ if(S.t!=null){const x=c.lista[0],r=ok(x.relogioMin)?x.relogioMin/60:null;
+  if(!ok(r)&&!ok(x.horasAgente))return `${intro()}<div class="col"><h2>Uma tarefa dentro do dia</h2><p class="abre">${SEMREG}</p></div>`;
+  return `${intro()}<div class="col"><h2>Uma tarefa dentro do dia</h2><p class="abre">“${esc(x.titulo)}” levou ${th(r)} no relógio e ${th(x.horasAgente)} de agente.</p><p>“Hora de relógio” é o tempo que passou. “Hora de agente” soma o tempo de cada agente trabalhando.</p>${barras([{r:"Relógio",t:th(r),v:[r]},{r:"Agentes somados",t:th(x.horasAgente),v:[x.horasAgente]}])}<p class="leg">Não há registro dia a dia de uma tarefa sozinha.</p></div>`}
+ const ag=mediana(c.dias.map(x=>x.horasAgente)),rel=mediana(c.dias.map(x=>x.horasRelogio));
+ const p=c.dias.filter(x=>ok(x.pico)).sort((a,b)=>b.pico-a.pico)[0];
+ const titulo=!ok(ag)?"O dia tem 24 horas; neste recorte falta o registro.":ag>24?`O dia tem 24 horas; a factory trabalhou ${nf(ag,1)} horas nele.`:`O dia tem 24 horas; a factory somou ${ag<1?th(ag):nf(ag,1)+" horas"} de trabalho.`;
+ return `${intro()}<div class="dois"><div><h2>${titulo}</h2><p class="abre">Num dia típico houve alguém trabalhando por ${hm(rel)} no relógio. Como vários agentes trabalham juntos, a soma deles é ${hm(ag)}.</p></div>
+<div>
+${c.dias.length?`<figure style="margin:0"><p class="chave" aria-hidden="true"><span><i></i>relógio</span><span><i class="cheia"></i>agente</span></p>${grafico(c)}<figcaption>Relógio e agente são medidos.${p?` No pico, ${pl(p.pico,"agente","agentes")} ao mesmo tempo (${br(p.dia)}).`:""} “Dia típico” é o do meio (mediana).${emCurso(c)}</figcaption></figure>
+<details data-d="dias"><summary>Ver os números dia a dia</summary><table><tr><th>Dia</th><th>Relógio</th><th>Agente</th><th>Em média juntos</th><th>Pico</th></tr>${c.dias.map(x=>`<tr><td>${br(x.dia)}</td><td>${h1(x.horasRelogio)}</td><td>${h1(x.horasAgente)}</td><td>${nf(x.media,1)}</td><td>${nf(x.pico)}</td></tr>`).join("")}</table></details>`:`<p>${SEM} para estes dias.</p>`}</div></div>
+${foto("via","Céu noturno estrelado com a faixa da Via Láctea.","A noite também conta: os agentes não param quando escurece.")}`}
+
+const cartao=x=>{const e=x.pessoa&&ok(x.pessoa.provavel)&&produto(x);
+ const txt=!produto(x)?"fora da conta: "+(MOTIVO[foraDe(x)]??esc(foraDe(x))):e?`cerca de ${hp(x.pessoa.provavel)} de pessoa (estimativa: ${hp(x.pessoa.baixo)} a ${hp(x.pessoa.alto)})`:x.situacao!=="concluida"?"sem estimativa: ainda não concluída":"sem estimativa";
+ return `<li><button data-tarefa="${esc(x.n+"|"+x.factory)}">${esc(x.titulo)}<br><small>${esc(nomeF(x.factory))}</small><span class="h ${e?"est":""}">${txt}</span></button></li>`};
+function quadro(c){
+ const de=k=>c.lista.filter(x=>x.situacao===k), cols=Object.entries(SIT).filter(([k])=>!c.um||de(k).length);
+ if(!S.quadro)return `<div class="fig"><h3>Quadro por situação</h3><div class="situ">${cols.map(([k,n])=>`<div><b>${qt(de(k).length)}</b>${n}</div>`).join("")}</div><button data-quadro aria-expanded="false">Abrir o quadro</button></div>`;
+ return `<div class="fig"><h3>Quadro por situação</h3><button data-quadro aria-expanded="true">Fechar o quadro</button><div class="quadro">${cols.map(([k,n])=>{const l=de(k),ab=S.abertas.has(k);return `<div class="colq"><h3>${n}${l.length?` (${nf(l.length)})`:""}</h3><ul aria-label="${n}">${(ab?l:l.slice(0,6)).map(cartao).join("")||"<li class='leg'>nenhuma neste recorte</li>"}</ul>${l.length>6?`<button data-col="${k}" aria-expanded="${ab}">${ab?"ver menos":`ver todas (${nf(l.length)})`}</button>`:""}</div>`}).join("")}</div>
+<p class="leg">Planejadas sem data aparecem em qualquer período. Toque num cartão para abrir.</p></div>`}
+function foraFrase(c){
+ const n=c.manut.filter(x=>foraDe(x)==="manutencao").length, m=c.manut.filter(x=>foraDe(x)==="sem-factory").length;
+ const partes=[n?`${nf(n)} de manutenção da Factory`:"",m?`${nf(m)} sem factory registrada`:""].filter(Boolean);
+ return partes.length?`<p class="col leg">Fora da conta: ${partes.join(" e ")}.${m?` Contar ${m===1?"essa":`as ${nf(m)}`} aumentaria o nosso número.`:""}</p>`:"";
+}
+function b3(c){
+ if(c.um&&c.sem)return `<div class="col"><h2>O que saiu disso</h2><p class="abre">${c.um.situacao!=="concluida"?"Esta tarefa ainda não terminou.":"Esta tarefa fica fora da conta."}</p>${medido(c.um)}</div>${quadro(c)}`;
+ const rel=mediana(c.base.map(x=>ok(x.relogioMin)?x.relogioMin:null));
+  return `<div class="dois"><div><h2>O que saiu disso</h2><p class="abre">${c.soManut?"Este recorte está fora da conta.":"Só contam como ganho as tarefas pedidas e concluídas em factories que fazem produto."}</p></div>
+${cit("For the token to make sense, there must be genuine usefulness for a corporation or people.","Para o token fazer sentido, precisa haver utilidade real para uma empresa ou para pessoas.",77)}</div>
+<div class="fig tres">
+<button class="num med" data-num="feitas"><b>${qt(c.base.length)}</b><span>${c.base.length===1?"tarefa concluída":"tarefas concluídas"} (medido)</span><u>ver quais</u></button>
+<button class="num med" data-num="tempo"><b>${tempo(rel)}</b><span>${c.base.length===1?"de relógio nesta tarefa":"de relógio na tarefa típica"} (medido)</span><u>ver a conta</u></button>
+${c.sem?"":`<button class="num est" data-num="horas"><b>${ok(c.H[1])?"cerca de "+hp(c.H[1]):SEM}</b><span>de uma pessoa, estimativa ${faixa(c.H,hp)}${parcial({n:c.est.length,de:c.base.length})}</span><u>ver a conta</u></button>`}</div>
+${foraFrase(c)}
+${quadro(c)}
+${foto("esteira","Esteiras de rolos em curva dentro de um galpão, sem pessoas.","Várias esteiras ao mesmo tempo, como as tarefas em paralelo.")}
+`}
+
+function b4(c){
+ const n=c.nvs.length, um=S.t!=null, l=um?c.nvs[0]:c.nivelF;
+ return `<div class="dois"><div><h2>Quanta autonomia</h2><p class="abre">${l==null?"Sem dado sobre paradas neste recorte.":um?`Esta tarefa ficou no nível ${l}: ${NIV[l-1][1]}.`:`${S.f&&FAC.get(S.f)?.produto===false?"Estas tarefas estão":"A factory está"} no nível ${l}: ${NIV[l-1][1]}.`}</p>
+<p><b>A regra.</b> Tarefa sem parada é nível 5. Com 1 ou 2 paradas, nível 4. Com 3 ou mais, nível 3. O nível da factory é o mais alto em que ficam 8 de cada 10 tarefas, contando as que estão acima.</p>
+<p class="leg">“Parada” é cada vez que o agente precisou esperar por você. Os 5 níveis vêm de Feng, McDonald e Zhang (2025)${ref("A")}. O corte por número de paradas é nosso.</p></div>
+<ol class="regua" reversed>${[...NIV].reverse().map(([i,nome,d])=>{const q=c.nvs.filter(v=>v===i).length;return `<li class="${i===l?"aqui":""}"${i===l?' aria-current="true"':""}><span class="n">${i}</span><span><b>${nome}</b>${i===l?" ← aqui":""}<br><small>${d}</small><span class="trilho"><i style="width:${n?100*q/n:0}%;${q?"":"display:none"}"></i></span></span><span>${um||!n?"":q?pl(q,"tarefa","tarefas"):"nenhuma"}</span></li>`}).join("")}</ol></div>`}
+
+const fontesDe=(f,se)=>f==null||!String(f).length?se:"fonte "+[f].flat().map(ref).join("");
+const botoes=()=>`<div class="seg" role="group" aria-label="Tamanho da equipe">${times.map((t,i)=>`<button data-time="${i}" aria-pressed="${i===S.time}">Equipe de ${nf(t.pessoas)}</button>`).join("")}</div>`;
+function fraco(c){
+ const h=c.est.map(x=>x.pessoa.provavel).sort((a,b)=>b-a), tot=h.reduce((s,v)=>s+v,0), tm=c.tm;
+ const pct=h.length>10&&tot>0?100*h.slice(0,10).reduce((s,v)=>s+v,0)/tot:null;
+ const T=D.terceira, tudo=!S.f&&S.t==null&&S.de===D.janela.de&&S.ate===D.janela.ate;
+ const n3=tudo&&T&&[T.prs,T.prsLidos,T.entregas,T.min,T.max].every(ok);
+ const confere=n3?`<p>Conferimos por outro caminho: outro agente leu o código de ${nf(T.prsLidos)} entregas e estimou cada uma. Usamos as ${nf(T.prs)} dos quatro projetos e levamos às ${nf(T.entregas)} do período: dá de ${nf(T.min)} a ${nf(T.max)} horas.</p>`:"";
+ const cegas=n3&&ok(T.porTamanho?.[0])?`<li>Quem conferiu já tinha visto os tempos da factory, então não é uma estimativa às cegas. Pela conta que ele recomenda (mediana por tamanho), são ${nf(T.porTamanho[0])} horas.</li>`:"";
+ return `<div class="col"><div class="card"><h3>Onde esta estimativa é fraca</h3><p>As estimativas são de dois agentes, sem calibração com pessoas reais.</p>${confere}
+<details data-d="fraco"><summary>Ver os outros pontos fracos</summary><ul>${cegas}
+${pct!=null?`<li>${pct>=45&&pct<=55?`As 10 maiores tarefas são cerca de metade das horas (${nf(pct)}%).`:`As 10 maiores tarefas são ${nf(pct)}% das horas.`}</li>`:""}
+<li>Cada tarefa é somada sozinha, sem descontar trabalho repetido entre elas.</li>
+<li>As horas úteis de ${tm?nf(tm.horasUteisDia[0])+" a "+nf(tm.horasUteisDia[2]):SEM} por dia são hipótese nossa.</li></ul></details></div></div>`}
+function gente(c){
+ if(S.t!=null||!ok(c.H[1])||!c.tm||!c.ini||!c.fim)return "";
+ const n=c.corridos, du=uteis(c.ini,c.fim), u=c.tm.horasUteisDia[1];
+ if(!du)return "";
+ const q=c.H[1]/(du*u);
+ return `<p><b>${pl(n,"dia corrido","dias corridos")}${n===1?` (${br(c.ini)})`:""} ${n===1?"tem":"têm"} ${pl(du,"dia útil","dias úteis")}; ${nf(c.H[1])} ÷ (${nf(du)} × ${nf(u)}) = cerca de ${pl(q>=20?Math.round(q/5)*5:Math.max(1,Math.round(q)),"pessoa construindo","pessoas construindo")}.</b></p>`;
+}
+function custo(c){
+ const um=S.t!=null?c.lista[0]:null, rate=D.cambio?.brlPorUsd;
+ const tot=um?{v:ok(um.usd)?um.usd:null,n:0,de:0}:soma(c.dias,x=>x.usd), lig=soma(c.base,x=>x.usd);
+ const conv=v=>ok(v)&&ok(rate)&&rate>0?v*rate:null;
+ if(!um&&ok(lig.v)&&(!ok(tot.v)||lig.v>tot.v))return {tot:lig,fb:conv(lig.v),nome:"Factory, tarefas deste recorte, medido",
+  html:`<p class="leg">Factory, tarefas deste recorte (medido)</p><p class="custo">${usd(lig.v)}</p>`,
+  lig:`<p class="leg">Cada tarefa conta inteira no dia em que termina, mesmo o que foi feito antes ou na pasta de outra factory.${parcial(lig)}</p>`};
+ return {tot,fb:conv(tot.v),nome:um?"Factory, medido":"Factory, total do recorte, medido",html:`<p class="leg">${um?"Factory, custo desta tarefa (medido)":"Factory, total do recorte (medido; inclui conversas com os bots)"}</p>${um?`<p class="custo">${usd(tot.v)}</p>`:`<div class="custoL"><p class="custo">${usd(tot.v)}</p><p class="leg">A barra usa o total, que inclui as conversas com os bots: é a conta mais cara para a factory.</p></div>`}`,
+  lig:um?"":`<p class="leg">Desse total, só o ligado ${c.base.length===1?"a esta tarefa":`a estas ${nf(c.base.length)} tarefas`}: ${usd(lig.v)}${conv(lig.v)!=null?` = ${brl(conv(lig.v))}`:""}${parcial(lig)}.</p>`};
+}
+const OUTROS=[[17,"Anthropic: os próprios engenheiros dizem render 50% mais. É relato, não medição."],[18,"METR: num ensaio controlado, programadores experientes ficaram 19% mais lentos."],[19,"Google: cerca de 21% mais rápidos, com margem de erro grande."],[20,"Microsoft: 26% mais tarefas, com um assistente que completa código, não com agentes."]];
+function outros(){const l=OUTROS.filter(([n])=>FONTES.some(f=>f.n===n));
+ return l.length?`<div class="col"><h3>O que os outros mediram</h3>${l.length===4?`<p>Quatro estudos: de 19% mais lentos a 50% a mais${l.map(([n])=>ref(n)).join("")}. Nenhum mede uma factory como esta.</p>`:""}<details data-d="outros"><summary>Ver os estudos</summary><ul>${l.map(([n,t])=>`<li>${t}${ref(n)}</li>`).join("")}</ul></details></div>`:""}
+function b5(c){
+ const tm=c.tm; if(!tm)return `<div class="col"><h2>E se fosse uma equipe?</h2><p>${SEM} sobre equipes.</p></div>`;
+ if(c.sem)return `<div class="col"><h2>E se fosse uma equipe?</h2><p class="abre">${c.sem}</p>${c.um?medido(c.um):""}</div>`;
+ const um=c.um, k=custo(c), dias=v=>v>0&&v<.1?"menos de 0,1 dia útil":nf(v,v<10?1:0)+" dias úteis";
+ const prazo=um?barras([{r:"Uma pessoa, estimativa",t:ok(c.H[1])?`cerca de ${hp(c.H[1])} de trabalho (${hp(c.H[0])} a ${hp(c.H[2])})`:SEM,v:c.H,est:true},{r:"Factory, medido",t:tempo(um.relogioMin)+" de relógio",v:[ok(um.relogioMin)?um.relogioMin/60:null]}])
+  :barras([{r:`Equipe de ${nf(tm.pessoas)}, estimativa`,t:`${faixa(c.prazo,dias)}; provável ${ok(c.prazo[1])?dias(c.prazo[1]):SEM}`,v:c.prazo,est:true},{r:"Factory, medido",t:ok(c.corridos)?`${pl(c.corridos,"dia corrido","dias corridos")} (${c.ini===c.fim?br(c.ini):`${br(c.ini)} a ${br(c.fim)}`})`:SEM,v:[c.corridos]}]);
+ return `<div class="col"><h2>E se fosse uma equipe?</h2><p class="abre">${c.base.length===1?"A mesma tarefa, feita":`As mesmas ${nf(c.base.length)} tarefas, feitas`} por pessoas. É uma estimativa, por isso vem em faixa e tracejada.</p>${gente(c)}${botoes()}</div>
+<div class="dois"><div><h3>Prazo</h3>${prazo}${um?"":'<p class="leg">O prazo da equipe é em dias úteis; o da factory, em dias corridos.</p>'}</div>
+<div><h3>Custo</h3>${k.html}${barras([{r:`Equipe de ${nf(tm.pessoas)}, estimativa`,t:`${faixa(c.custo,brl)}; provável ${brl(c.custo[1])}`,v:c.custo,est:true},{r:k.nome,t:k.fb!=null?brl(k.fb)+parcial(k.tot):SEM,v:[k.fb]}])}${k.lig}
+<p class="leg">Você paga assinatura: o valor da factory é o equivalente pela tabela de preços, não é a cobrança. Dólar a R$ ${nf(D.cambio?.brlPorUsd,2)} em ${br(dia(D.cambio?.data))}${ref(D.cambio?.fonte)}. Esta conta <b>ajuda o time</b>: não desconta férias, contratação nem tarefa esperando outra.</p></div></div>
+<div class="dois" style="margin-top:12px">${fraco(c)}
+${outros()}</div>
+<div class="col"><details data-d="conta"><summary>Ver a conta: quem está na equipe e os salários</summary><table class="sal"><caption>Salário por mês. Encargos sobre o salário: ${tm.encargos.map(v=>nf(v,2)).join(" · ")} (${fontesDe(tm.fonteEncargos,"hipótese nossa")}).</caption><tr><th>Papel</th><th>Quantos</th><th>Baixo</th><th>Provável</th><th>Alto</th></tr>${tm.papeis.map(p=>`<tr><td>${esc(p.papel).replace("proxy:","salário usado:")}${ref(p.fonte)}</td><td>${nf(p.quantos)}</td>${p.salario.map(v=>`<td>${brl(v)}</td>`).join("")}</tr>`).join("")}</table></details>
+${cit("Newbies often make the mistake of selecting tokens whose price does not match the price of the given capability.","Quem começa costuma errar ao escolher tokens cujo preço não corresponde ao da capacidade que entregam.",82)}</div>`}
+
+function escala(N){
+ const lo=Math.min(1,10**Math.floor(Math.log10(N[0]))),hi=Math.max(100,10**Math.ceil(Math.log10(N[2])));
+ const x=v=>24+312*(Math.log10(v/lo)/Math.log10(hi/lo));let s="";
+ const marcas=[25];for(let v=lo;v<=hi*1.01;v*=10)marcas.push(v);
+ for(const v of marcas)s+=`<path d="M${x(v)} 20v16" style="stroke:var(--tk-muted)"/><text class="mu" x="${x(v)}" y="54" font-size="14" text-anchor="middle">${nf(v,v<1?1:0)}×</text>`;
+ return `<svg viewBox="0 0 360 60" role="img" aria-label="Estimativa: provável ${nx(N[1])}, entre ${nx(N[0])} e ${nx(N[2])}">${s}<path d="M24 28H336" style="stroke:var(--tk-line)"/><path d="M${x(N[0])} 28H${x(N[2])}" style="stroke:var(--tk-team);stroke-width:5;stroke-dasharray:7 4"/>
+<circle cx="${x(N[0])}" cy="28" r="7" style="fill:var(--tk-card);stroke:var(--tk-team);stroke-width:2.5"/><circle cx="${x(N[2])}" cy="28" r="7" style="fill:var(--tk-card);stroke:var(--tk-team);stroke-width:2.5"/><circle cx="${x(N[1])}" cy="28" r="8" style="fill:var(--tk-team)"/></svg>`}
+function b6(c){
+ if(!c.vale)return `<div class="col"><h2>Engenheiro N vezes</h2><div class="card"><p class="abre">Este número só vale para tudo junto.</p><p>Suas mensagens não dizem de qual factory são. Sem isso, não dá para separar as suas horas por factory ou por tarefa.</p><button data-acao="tudo">Ver com tudo junto</button></div></div>`;
+ const N=c.N;
+ return `<div class="card est dois"><div><h2>Engenheiro ${N?`≈ <span class="gigante">${nf(N[1])}×</span>`:`N vezes: ${SEM}`}<span class="etq">estimativa</span></h2>
+${N?`<p class="faixaN">entre <b>${nf(N[0])}×</b> e <b>${nf(N[2])}×</b></p>${(new Date(S.ate)-new Date(S.de))/864e5+1<7?'<p class="leg">Em poucos dias este número oscila: cada tarefa conta inteira no dia em que termina.</p>':""}<p class="apoio">Cada hora sua vale cerca de ${nf(N[1])} horas de uma pessoa.</p>${escala(N)}<p class="leg" style="font-size:12px;margin:0">escala logarítmica</p>`:"<p>Faltam as horas de pessoa ou as suas horas neste período.</p>"}</div><div>
+<table><caption>A conta aberta: horas de pessoa ÷ suas horas</caption><tr><th>Cenário</th><th>Horas de pessoa</th><th>Suas horas</th><th>N vezes</th></tr>
+${[["Baixo",0,2],["Provável",1,1],["Alto",2,0]].map(([n,i,j],k)=>`<tr><th>${n}</th><td>${hp(c.H[i])}</td><td>${h1(c.dono[j])}</td><td><b>${nx(N?.[k])}</b></td></tr>`).join("")}</table>
+<p class="leg">O cenário baixo divide pouco trabalho por muito tempo seu. O alto, o contrário. Hora de agente não entra.${c.est.length<c.base.length?` Parcial: só ${nf(c.est.length)} de ${nf(c.base.length)} tarefas têm estimativa.`:""}</p>
+<p class="leg"><b>Outro número, menor: horas de agente por hora sua${c.alav!=null?", cerca de "+nf(c.alav):": "+SEM}.</b> São ${h1(soma(c.dias,x=>x.horasAgente).v)} de agente para ${h1(c.dono[1])} suas.</p></div></div>`}
+
+const UM={"Responda o que está esperando agora":"Esta tarefa está parada até você responder.","Deixe as decisões escritas no pedido":"Esta tarefa parou 3 vezes ou mais. Uma decisão escrita no começo pode evitar parte delas.","Diga no pedido como saber que está pronto":"Esta tarefa precisou ser refeita.","Combine antes o que precisa de aprovação":"Esta tarefa parou 1 ou 2 vezes. Uma regra pronta pode evitar parte dessas paradas."};
+function sugestoes(c){
+ const L=c.lista, por=k=>ok(D.dono.mensagens)&&D.dono.mensagens>0?(D.dono.porDia||[]).reduce((s,x)=>s+(x[k]||0),0)*60/D.dono.mensagens:null;
+ const msg=[por("baixo"),por("alto")];
+ const pede=n=>msg.every(v=>ok(v)&&v>0)?`cerca de ${tempo(msg[0]*n)} a ${tempo(msg[1]*n)} (estimativa)`:SEM;
+ const tipica=(l,f,fim)=>{const v=mediana(l.map(f));return ok(v)?`${l.length===1?"":"numa tarefa típica destas, "}${th(v)} ${fim}`:SEM};
+ const espera=l=>tipica(l,x=>ok(x.esperaMin)?x.esperaMin/60:null,l.length===1?"parada esperando você":"paradas esperando você");
+ const ord=l=>[...l].sort((a,b)=>(b.esperaMin||0)-(a.esperaMin||0));
+ const r=[];const add=(t,pq,l,jogo,q)=>{if(l.length)r.push({t,pq:l.length===1?UM[t]??pq:pq,l:ord(l),pede:pede(q??l.length),jogo:jogo??espera(l)})};
+ add("Responda o que está esperando agora","Estas tarefas estão paradas até você responder.",L.filter(x=>x.situacao==="espera"&&x.esperaDono===true));
+ add("Deixe as decisões escritas no pedido","Estas pararam 3 vezes ou mais. Uma decisão escrita no começo pode evitar parte delas.",L.filter(x=>x.paradas>=3));
+ const red=L.filter(x=>x.refaz);
+ add("Diga no pedido como saber que está pronto","Estas precisaram ser refeitas.",red,tipica(red,x=>x.horasAgente,"de agente"));
+ add("Combine antes o que precisa de aprovação","Estas pararam 1 ou 2 vezes. Uma regra pronta pode evitar parte dessas paradas.",L.filter(x=>x.paradas>0&&x.paradas<3));
+ const esperaram=L.filter(x=>x.esperaMin>0);
+ if(esperaram.length>5)add("Comece olhando as cinco esperas mais longas","São as paradas em que a resposta demorou mais.",ord(esperaram).slice(0,5));
+ return r.slice(0,5);
+}
+function b7(c){
+ const s=sugestoes(c);
+ const card=x=>`<div class="card sug"><h3>${x.t}</h3><p>${x.pq}</p><p>Pede de você: <b>${x.pede}</b><br>O que está em jogo: <b>${x.jogo}</b></p><details><summary>Ver ${pl(x.l.length,"tarefa de origem","tarefas de origem")}</summary><ul class="lista">${x.l.slice(0,10).map(t=>`<li><button data-tarefa="${esc(t.n+"|"+t.factory)}">${esc(t.titulo)}</button></li>`).join("")}${x.l.length>10?`<li>mais ${nf(x.l.length-10)}</li>`:""}</ul></details></div>`;
+ return `<div class="col"><h2>Onde você entra</h2><p class="abre">${s.length?`Sugestões tiradas ${c.um?"das paradas desta tarefa":"das paradas e das tarefas refeitas deste recorte"}.`:c.um?"Esta tarefa não tem parada nem refação registrada.":"Neste recorte não há parada nem tarefa refeita registrada."}</p></div>
+<div class="sugs">${s.slice(0,3).map(card).join("")}</div>
+<div class="col">${s.length>3?`<details data-d="mais"><summary>Ver mais ${nf(s.length-3)}</summary>${s.slice(3).map(x=>`<div style="margin:12px 0">${card(x)}</div>`).join("")}</details>`:""}
+${s.length?`<p class="leg">O tempo que pede usa a média de uma mensagem sua: suas horas ÷ número de mensagens suas. “Típica” é a do meio (mediana). As sugestões podem repetir tarefas. Aqui entram também as tarefas que ficam fora da conta.</p>`:""}</div>`}
+
+function divergencia(c){
+ const l=c.base.filter(x=>ok(x.pessoa?.a?.[1])&&ok(x.pessoa?.b?.[1])&&x.pessoa.a[1]+x.pessoa.b[1]>0);
+ if(!l.length)return "Sem dado sobre as duas estimativas neste recorte.";
+ const A=soma(l,x=>x.pessoa.a[1]).v,B=soma(l,x=>x.pessoa.b[1]).v,dif=mediana(l.map(x=>200*Math.abs(x.pessoa.a[1]-x.pessoa.b[1])/(x.pessoa.a[1]+x.pessoa.b[1])));
+ return `Duas estimativas foram feitas em separado. No total provável de ${pl(l.length,"tarefa","tarefas")}, a primeira deu ${hp(A)} e a segunda ${hp(B)}. Na tarefa típica, elas diferem em ${nf(dif)}%.`;
+}
+function b8(c){
+ const tm=c.tm;
+ return `<div class="col"><h2>Como contamos</h2><details id="como"><summary>Abrir a conta, as premissas e as fontes</summary>
+<h3>A conta</h3><ul><li>Unidade: tarefa pedida e concluída em factory de produto.</li><li>Horas de relógio de várias factories não se somam: vale o tempo em que ao menos uma trabalhava.</li><li>Prazo da equipe = horas de pessoa ÷ (quem constrói × horas úteis por dia).</li><li>Custo = soma dos salários × encargos ÷ 21 × dias úteis.</li><li>Na equipe, a ponta baixa junta o que encurta e barateia: menos trabalho, mais horas úteis por dia e salário menor. A alta junta o contrário.</li><li>N vezes: provável ÷ provável; ponta baixa = baixo ÷ alto; ponta alta = alto ÷ baixo.</li></ul>
+<h3>Premissas</h3><p>${tm?`Equipe de ${nf(tm.pessoas)}: ${nf(tm.constroem)} constroem; horas úteis por dia ${tm.horasUteisDia.map(v=>nf(v,v%1?1:0)).join(", ")}; encargos ${tm.encargos.map(v=>nf(v,2)).join(", ")} vezes o salário; 21 dias úteis por mês. Encargos: ${fontesDe(tm.fonteEncargos,"sem fonte numerada")}. Horas úteis: ${fontesDe(tm.fonteHoras,"hipótese nossa")}. Os 21 dias por mês são hipótese nossa.`:SEM}</p>
+<h3>O quanto as estimativas divergem</h3><p>${divergencia(c)}</p>
+<h3>Os limites</h3><ul><li><b>As suas horas são um piso.</b> Só aparece o que deixou registro; pensar, ler e testar fora da conversa não entra. Se você gastou mais, o N vezes é menor.</li><li>Elas saem de ${nf(D.dono.mensagens)} mensagens e ${nf(D.dono.respostas)} respostas no período inteiro.</li><li>Hora de agente conta todo tempo com registro, inclusive espera curta pelo serviço.</li><li>A conta ajuda o time: não desconta férias, contratação nem tarefa esperando outra.</li><li>Não foi medido: qualidade do que foi entregue, horas reais de uma equipe e cobrança real.</li></ul>
+<h3>Fontes</h3><ul class="lista">${FONTES.map(f=>`<li id="fonte-${esc(f.n)}">[${esc(f.n)}] ${fonteHtml(f)}</li>`).join("")}</ul>
+<p class="leg">EJEKE, Patrick. <i>Tokenomics: What Is A Token? Digital Assets, Tokenization, The Token Economy, Distributed Ledgers, Blockchains, Utility, Security, Crypto &amp; Asset Tokenization (Web3, NFTs, DeFi, Smart Contracts)</i>. 2022. 95 p. As páginas citadas são as do arquivo PDF. O livro trata de criptomoedas, não de agentes: entra só como vocabulário.</p></details></div>`}
+const fonteHtml=f=>`${esc(f.titulo)}. ${esc(f.quem)}. ${/^https?:\/\//i.test(f.url||"")?`<a href="${esc(f.url)}" rel="noreferrer noopener" target="_blank">${esc(f.url)}</a>`:esc(f.url)} ${f.consulta?"Consulta: "+esc(f.consulta)+".":""} ${f.trecho?`<br><small>“${esc(String(f.trecho).replace(/\s*Proxy de [^.]*\./g,""))}”</small>`:""}`;
+
+let C;
+function render(){
+ C=calc();
+ const aberto=$("como")?.open, ds=[...document.querySelectorAll("details[data-d][open]")].map(x=>x.dataset.d);
+ [b1,b2,b3,b4,b5,b6,b7,b8].forEach((f,i)=>{if(f!==b2)$("b"+(i+1)).innerHTML=f(C)});
+ $("b2").innerHTML=b2(C); if(aberto)$("como").open=true; ds.forEach(k=>{const x=document.querySelector(`details[data-d="${k}"]`);if(x)x.open=true});
+ const q=S.t!=null?`a tarefa “${C.lista[0]?.titulo}”`:`${S.f?nomeF(S.f):"todas as factories"}, de ${br(S.de)} a ${br(S.ate)}`;
+ $("recorte").textContent="Mostrando "+q+".";
+}
+function periodo(v){
+ S.p=v;const fim=D.janela.ate,menos=n=>{const d=new Date(fim+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-n+1);const s=d.toISOString().slice(0,10);return s<D.janela.de?D.janela.de:s};
+ $("l-de").hidden=$("l-ate").hidden=v!=="outro";
+ if(v==="tudo"){S.de=D.janela.de;S.ate=fim}else if(v!=="outro"){S.de=menos(+v);S.ate=fim}
+ $("f-de").value=S.de;$("f-ate").value=S.ate;
+}
+const rot=new Map(D.tarefas.map(t=>[`${t.titulo} · ${nomeF(t.factory)} #${t.n}`,t.n+"|"+t.factory]));
+$("f-p").innerHTML=`<option value="tudo">Tudo (${br(D.janela.de)} a ${br(D.janela.ate)})</option><option value="7">Últimos 7 dias</option><option value="3">Últimos 3 dias</option><option value="outro">Escolher datas</option>`;
+$("f-f").innerHTML=`<option value="">Todas as factories</option>`+D.factories.filter(f=>D.tarefas.some(t=>t.factory===f.id)||D.dias.some(x=>x.factory===f.id&&(x.horasAgente>0||x.horasRelogio>0))).map(f=>`<option value="${esc(f.id)}">${esc(f.nome)}</option>`).join("");
+$("lt").innerHTML=[...rot.keys()].map(k=>`<option value="${esc(k)}"></option>`).join("");
+$("f-p").onchange=e=>{periodo(e.target.value);render()};
+for(const k of ["de","ate"]){const el=$("f-"+k);el.min=D.janela.de;el.max=D.janela.ate;el.onchange=()=>{if(el.value)S[k]=el.value;if(S.de>S.ate)S[k==="de"?"ate":"de"]=S[k];$("f-de").value=S.de;$("f-ate").value=S.ate;render()}}
+$("f-f").onchange=e=>{S.f=e.target.value;S.t=null;$("f-t").value="";render()};
+$("f-t").onchange=e=>{const k=rot.get(e.target.value);if(k){S.t=k;S.f="";$("f-f").value=""}else{S.t=null;e.target.value=""}render();comeco()};
+const comeco=()=>{const e=$("f-t");e.setSelectionRange(0,0);e.scrollLeft=0};
+$("f-t").onblur=comeco;
+function limpa(){S.f="";S.t=null;$("f-f").value="";$("f-t").value="";$("f-p").value="tudo";periodo("tudo");render()}
+$("limpa").onclick=limpa;
+$("abre").onclick=e=>{const on=$("campos").classList.toggle("on");e.currentTarget.setAttribute("aria-expanded",on)};
+const indice=abrir=>{const n=$("indice");n.classList.toggle("on",abrir);$("ir").setAttribute("aria-expanded",abrir);
+ if(abrir){const t=Math.round(document.querySelector(".barra").getBoundingClientRect().bottom);n.style.top=t+"px";n.style.maxHeight=`calc(100vh - ${t}px)`}};
+$("ir").onclick=()=>indice(!$("indice").classList.contains("on"));
+$("indice").onclick=e=>{if(e.target.closest("a"))indice(false)};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("indice").classList.contains("on")){indice(false);$("ir").focus()}});
+$("abre").addEventListener("click",()=>indice(false));
+$("tema").onclick=()=>{const r=document.documentElement,escuro=r.dataset.tema?r.dataset.tema==="escuro":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.tema=escuro?"claro":"escuro";rotTema()};
+function rotTema(){const r=document.documentElement,e=r.dataset.tema?r.dataset.tema==="escuro":matchMedia("(prefers-color-scheme:dark)").matches;$("tema").textContent=e?"Tema claro":"Tema escuro"}
+function abreDlg(titulo,html){$("dlg-h").textContent=titulo;$("dlg-c").innerHTML=html;if(!$("dlg").open)$("dlg").showModal()}
+function tarefa(k){
+ const t=D.tarefas.find(x=>x.n+"|"+x.factory===k);if(!t)return;const p=t.pessoa;
+ abreDlg(t.titulo,`<table>${[["Factory",esc(nomeF(t.factory))+(produto(t)?"":": fora da conta, "+(MOTIVO[foraDe(t)]??esc(foraDe(t))))],["Situação",esc(SIT[t.situacao]??t.situacao)],["Início e fim",[t.inicio,t.fim].map(dia).filter(Boolean).map(br).join(" · ")||SEM],["Relógio (medido)",tempo(t.relogioMin)],["Tempo de agente (medido)",th(t.horasAgente)],["Custo em preço de tabela",usd(t.usd)],["Paradas",ok(t.paradas)?qt(t.paradas):SEM],["Espera por você",t.esperaMin===0?"nenhuma":tempo(t.esperaMin)],["Pontos",nf(t.pontos)],["Horas de pessoa (estimativa)",p&&ok(p.provavel)?`cerca de ${hp(p.provavel)}, de ${hp(p.baixo)} a ${hp(p.alto)}`:SEM],["Por quê",esc(voce(p?.porque)||SEM)],...(t.refaz?[["Refeita",esc(t.refaz.motivo||"sim")]]:[])].filter(a=>a[1]!==SEM).map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</table>${S.t===k?"":`<p><button data-escolhe="${esc(k)}">Ver a página só com esta tarefa</button></p>`}`);
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-tarefa],[data-time],[data-num],[data-fonte],[data-acao],[data-escolhe],[data-col],[data-quadro]");if(!b)return;const d=b.dataset;
+ if(d.quadro!==undefined){S.quadro=!S.quadro;render();document.querySelector("[data-quadro]")?.focus({preventScroll:true})}
+ else if(d.col){S.abertas.has(d.col)?S.abertas.delete(d.col):S.abertas.add(d.col);render();document.querySelector(`[data-col="${d.col}"]`)?.focus({preventScroll:true})}
+ else if(d.tarefa)tarefa(d.tarefa);
+ else if(d.time){const sec=b.closest("section").id;S.time=+d.time;render();$(sec).querySelector(`[data-time="${d.time}"]`)?.focus({preventScroll:true})}
+ else if(d.acao==="tudo"){limpa();$("b6").scrollIntoView()}
+ else if(d.escolhe){S.t=d.escolhe;S.f="";$("f-f").value="";$("f-t").value=[...rot].find(x=>x[1]===d.escolhe)?.[0]??"";$("dlg").close();render();comeco();scrollTo(0,0)}
+ else if(d.fonte){const f=FONTES.find(x=>String(x.n)===d.fonte);abreDlg("Fonte "+d.fonte,f?`<p>${fonteHtml(f)}</p>`:"<p>Fonte não encontrada no arquivo de dados.</p>")}
+ else if(d.num){
+  const lst=C.base.map(t=>`<li><button data-tarefa="${esc(t.n+"|"+t.factory)}">${esc(t.titulo)}</button> <small>${d.num==="tempo"?tempo(t.relogioMin):d.num==="horas"?hp(t.pessoa?.provavel):esc(nomeF(t.factory))}</small></li>`).join("");
+  const como={feitas:"Contagem das tarefas concluídas neste recorte, lidas dos registros.",tempo:"Mediana: metade das tarefas levou menos que isso, metade levou mais. Tempo de relógio do início ao fim.",horas:"Soma das estimativas de quanto uma pessoa levaria em cada tarefa. É estimativa, não medição."}[d.num];
+  abreDlg("De onde vem o número",`<p>${como}</p><ul class="lista">${lst||"<li>"+SEM+"</li>"}</ul>`)}
+});
+let tmr,larg=innerWidth;addEventListener("resize",()=>{if(innerWidth===larg)return;larg=innerWidth;clearTimeout(tmr);tmr=setTimeout(render,150)});
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",rotTema);
+if(D.falso)$("faixa").textContent+=" · todos os números aqui são inventados";
+$("rodape").innerHTML=`Dados gerados em ${br(dia(D.janela.geradoEm))}. Letras: Geist (© Vercel) e Fraunces (© The Fraunces Project Authors), licença SIL Open Font License 1.1. Desenhos próprios; fotos com crédito na legenda.`;
+periodo("tudo");rotTema();render();
+</script>
+</body>
+</html>
