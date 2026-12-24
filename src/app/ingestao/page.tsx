@@ -1,5 +1,5 @@
-import { Ingest } from "@/components/Ingest";
+import { Fontes } from "@/components/Fontes";
 
 export default function Page() {
-  return <Ingest />;
+  return <Fontes />;
 }

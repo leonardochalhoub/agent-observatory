@@ -1,5 +1,5 @@
 // Um banco e um vigia por processo. No globalThis porque instrumentation e cada rota são empacotados à parte.
-import { loadConfig } from "./config";
+import { loadConfig, type Config } from "./config";
 import { openDb, type Db } from "./db";
 import { aquece, BASE, criaProntas, type Corpo, type Prontas, type Pronta } from "./prontas";
 import { Worker } from "node:worker_threads";
@@ -7,6 +7,7 @@ import { Worker } from "node:worker_threads";
 type Listener = (runIds: number[]) => void;
 interface Runtime {
   db: Db;
+  config: Config;
   listeners: Set<Listener>;
   /** só no processo do servidor: dentro da linha à parte não há (ver `aquiMesmo`) */
   prontas?: Prontas;
@@ -36,7 +37,7 @@ export function runtime(): Runtime {
     const avisa = () => listeners.forEach((l) => l([]));
     const prontas = criaProntas(linhaPesada(dbPath), avisa);
     const naHora = criaProntas(linhaPesada(dbPath), avisa, Date.now, true);
-    store.observatory = { db, listeners, prontas, naHora };
+    store.observatory = { db, config, listeners, prontas, naHora };
     let ending = false;
     process.once("exit", () => (ending = true));
     const start = () => {
@@ -66,8 +67,8 @@ export function runtime(): Runtime {
 }
 
 /** Dentro da linha à parte: só o banco. Sem respostas prontas e sem vigia, senão a linha abriria outro vigia e se chamaria em círculo. */
-export function aquiMesmo(db: Db): void {
-  store.observatory = { db, listeners: new Set<Listener>() };
+export function aquiMesmo(db: Db, config: Config = loadConfig()): void {
+  store.observatory = { db, config, listeners: new Set<Listener>() };
 }
 
 // A linha à parte: um Worker que faz as contas pesadas, uma mensagem por vez, com a própria conexão do banco.

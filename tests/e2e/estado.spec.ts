@@ -43,7 +43,7 @@ test("E2 e E3: erro mostra a mensagem e Tentar de novo, que busca de novo e tira
   const app = await start();
   const id = app.runId("sup-main");
   const casos: [string, string, string][] = [
-    ["/execucoes", "**/api/runs*", "run-item"], ["/ingestao", "**/api/ingest*", "Arquivos lidos"], ["/finops", "**/api/finops*", "finops-total"],
+    ["/execucoes", "**/api/runs*", "run-item"], ["/ingestao", "**/api/ingest*", "fontes-situacao"], ["/finops", "**/api/finops*", "finops-total"],
     [`/?run=${id}`, `**/api/runs/${id}/tree`, "graph"],
   ];
   for (const [path, glob, pronto] of casos) {
@@ -61,7 +61,7 @@ test("E2 e E3: erro mostra a mensagem e Tentar de novo, que busca de novo e tira
     await e.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(estado(page, "erro"), path).toHaveCount(0);
     expect(pedidos).toBeGreaterThan(antes);
-    await expect((pronto === "Arquivos lidos" ? page.getByText(pronto) : page.getByTestId(pronto)).first(), path).toBeVisible();
+    await expect(page.getByTestId(pronto).first(), path).toBeVisible();
     await page.unroute(glob);
   }
 });
