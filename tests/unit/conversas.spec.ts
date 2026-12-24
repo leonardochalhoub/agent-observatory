@@ -370,6 +370,7 @@ describe("CV mudança do painel (item E)", () => {
 
   test("CV-M8 (E) a mudança não conta como comentário nem como fala do dono, a conversa segue completa, e a ordem dos do Orca não muda", async () => {
     const semPainel = await cena([tarefa(3, 3)]);
+    const { historia } = semPainel;
     const antes = historia(semPainel.db, 3)!;
     pasta([linha({ tipo: "pontos", tarefa: 3, valor: 5, antes: 3, depois: 5, em: quando(3001) }), linha({ tipo: "epico-da-tarefa", tarefa: 3, valor: "EP-40", antes: null, depois: "EP-40", em: quando(3002) })]);
     const com = historia(semPainel.db, 3)!;
