@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T01:13:42Z
-graph_revision_digest: sha256:ffa9ce37c3912e0a542c375beb364f0f5ea7b47f89c896deffa5c19a7cfc48f7
+graph_revision_digest: sha256:3c5e7d63c178e640d3b994df34495c267f7a15ce3c888bcbe20e9bf4eb329651
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1481,6 +1481,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T01:13:42Z
   validator_version: 2
+- id: T-20261222-supervisor-na-hora
+  path: cvg/tasks/T-20261222-supervisor-na-hora.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T01:13:42Z
+  validator_version: 2
 - id: T-20261222-tarefa-pagina
   path: cvg/tasks/T-20261222-tarefa-pagina.md
   status: ready
@@ -2004,6 +2010,7 @@ ready_queue:
   - T-20261222-saida-do-juiz
   - T-20261222-seletor-bonito
   - T-20261222-sem-voltar
+  - T-20261222-supervisor-na-hora
   - T-20261222-tarefa-pagina
   - T-20261222-tarefas-lista
   - T-20261222-tema-novo
@@ -2028,8 +2035,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 292
-  ready: 263
+  total: 293
+  ready: 264
   in_progress: 0
   blocked: 0
   done: 0

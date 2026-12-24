@@ -10,10 +10,10 @@ import { deriveAgentes } from "./papel";
 import { redact } from "./redact";
 import { startedDuring } from "./shell";
 
-/** A primeira mensagem do usuário de cada execução; o contexto que o Codex injeta antes dela não é mensagem. */
-const FIRST_USER = `SELECT e.run_id, e.body, min(coalesce(e.ts, '')) FROM event e JOIN run r ON r.id = e.run_id
+/** A primeira mensagem do usuário de cada execução; o contexto que o Codex injeta antes dela não é mensagem. `onde` filtra mais (AND …). */
+const FIRST_USER = (onde = "") => `SELECT e.run_id, e.body, min(coalesce(e.ts, '')) FROM event e JOIN run r ON r.id = e.run_id
   WHERE e.type = 'message' AND e.name = 'user' AND NOT (r.source = 'codex' AND (e.body LIKE '<environment_context>%'
-    OR e.body LIKE '<user_instructions>%' OR e.body LIKE '# AGENTS.md instructions%'))
+    OR e.body LIKE '<user_instructions>%' OR e.body LIKE '# AGENTS.md instructions%'))${onde}
   GROUP BY e.run_id`;
 /** Resultados de ferramenta que podem anunciar um worker pronto, com o instante da chamada que os produziu. */
 // CROSS JOIN fixa a ordem (resultado, depois chamada) e o `+` tira o índice da sessão da chamada, para o `ref` ligar o par.
@@ -28,6 +28,14 @@ const BASH_CALLS = `SELECT tc.ts AS called, tr.ts AS returned FROM event tc
   WHERE tc.run_id = ? AND tc.type = 'tool_call' AND tc.name = 'Bash'`;
 /** Um comando Bash lido: só os instantes da chamada e do resultado. Alias, não interface: o `all()` do SQLite exige a assinatura implícita. */
 type Comando = { called: string | null; returned: string | null };
+/** Um worker da Orca lido do preâmbulo: a execução, o id do despacho, o preâmbulo, o instante em que nasceu e o que o pedido declara. */
+interface Despacho {
+  child: Run;
+  id: string;
+  preamble: string;
+  nasceu: number;
+  pedido: PedidoDaOrca;
+}
 /** Quanto a chamada pode começar antes de o worker nascer. */
 const WINDOW_MS = 60_000;
 /** Comando que voltou até isto antes do nascimento ainda conta como em curso. */
@@ -84,6 +92,23 @@ function sessaoDoBot(comandosDe: (id: number) => Comando[], sessoesDe: Map<strin
 }
 
 /**
+ * Workers da Orca: a primeira mensagem que traz o preâmbulo com `--dispatch-id`, com a execução que nasceu (com hora) e o que o
+ * pedido declara. Subagente e juiz ficam de fora. Com `so`, lê só as mensagens dessas execuções.
+ */
+function despachados(db: Db, byId: Map<number, Run>, so?: Set<number>): Despacho[] {
+  const onde = so ? " AND e.run_id IN (SELECT value FROM json_each(?))" : "";
+  return (db.raw.prepare(FIRST_USER(onde)).all(...(so ? [JSON.stringify([...so])] : [])) as any[]).flatMap((m): Despacho[] => {
+    const body = String(m.body);
+    // só o preâmbulo, no começo da mensagem: transcript colado num pedido ou id citado na tarefa não contam
+    const preamble = body.split("=== TASK ===")[0]!.trimStart();
+    const id = PREAMBLE.test(preamble) && preamble.includes("You are a dispatched worker") ? preamble.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
+    const child = byId.get(Number(m.run_id));
+    if (!id || !child?.started_at || child.kind === "subagent" || isJudge(child)) return [];
+    return [{ child, id, preamble, nasceu: Date.parse(child.started_at), pedido: papelDoPedido(body) }];
+  });
+}
+
+/**
  * Worker da Orca → quem o abriu, pelo que ficou registrado (nenhum comando é lido): o `--dispatch-id` do preâmbulo
  * (primeira mensagem do worker) e um anúncio `state=ready` (linha ou JSON) no resultado de uma ferramenta chamada pouco
  * antes de ele nascer. Zero ou mais de uma sessão candidata: sem ligação, por nenhuma outra via de pasta. Sem anúncio
@@ -103,16 +128,9 @@ function deriveDispatch(db: Db, byId: Map<number, Run>, edge: Link, orca: OrcaSt
   // sessões por pasta, sem subagente nem juiz: a pasta do bot diz quais são as dele
   const sessoesDe = new Map<string, Run[]>();
   for (const r of byId.values()) if (r.cwd && r.kind !== "subagent" && !isJudge(r)) sessoesDe.set(r.cwd, [...(sessoesDe.get(r.cwd) ?? []), r]);
-  for (const m of db.raw.prepare(FIRST_USER).all() as any[]) {
-    const body = String(m.body);
-    // só o preâmbulo, no começo da mensagem: transcript colado num pedido ou id citado na tarefa não contam
-    const preamble = body.split("=== TASK ===")[0]!.trimStart();
-    const id = PREAMBLE.test(preamble) && preamble.includes("You are a dispatched worker") ? preamble.match(/--dispatch-id (ctx_[0-9a-f]+)/)?.[1] : undefined;
-    const child = byId.get(Number(m.run_id));
-    if (!id || !child?.started_at || child.kind === "subagent" || isJudge(child)) continue;
+  for (const { child, id, preamble, nasceu: born, pedido } of despachados(db, byId)) {
     // worker da Orca só liga pelo despacho: sem candidato único, nem a pasta-mãe adivinha um criador
-    pedidos.set(child.id, papelDoPedido(body));
-    const born = Date.parse(child.started_at);
+    pedidos.set(child.id, pedido);
     const own = new RegExp(`(?<![\\w])dispatchId=${id}(?![0-9a-f])`);
     const parents = new Set<number>();
     for (const r of results) {
@@ -207,7 +225,7 @@ function deriveJudges(db: Db, byId: Map<number, Run>, edge: Link) {
   const forget = db.raw.prepare("DELETE FROM judgment WHERE run_id = ?");
   const judgment = db.raw.prepare("INSERT OR REPLACE INTO judgment (run_id, verdict, judge_type) VALUES (?, ?, ?)");
   // primeira mensagem de cada execução: o pedido que diz o tipo do juiz
-  const pedidos = new Map((db.raw.prepare(FIRST_USER).all() as any[]).map((m) => [Number(m.run_id), String(m.body)]));
+  const pedidos = new Map((db.raw.prepare(FIRST_USER()).all() as any[]).map((m) => [Number(m.run_id), String(m.body)]));
   const judges: { run: Run; why: string | null; block: string; verdict: string }[] = [];
   const said = new Map<string, number>();
   for (const run of byId.values()) {
@@ -483,6 +501,23 @@ function especialistasRegistrados(byId: Map<number, Run>, nascimentos: Nasciment
   return new Map([...valores].filter(([, vs]) => vs.size === 1).map(([id, vs]): [number, string] => [id, [...vs][0]!]));
 }
 
+/**
+ * Supervisor que o registro de nascimento declara: a sessão Claude principal da linha (pasta em `/tmp/` é teste da Fábrica e não
+ * vale) e o especialista dela, quando não é vazio. Usado pelo `derive` e pela declaração na hora; a última linha vale.
+ */
+export function supervisoresDoRegistro(byExt: Map<string, { id: number; source: string; kind: string }>, linhas: Nascimento[]): { supervisores: Set<number>; especialistas: Map<number, string> } {
+  const supervisores = new Set<number>();
+  const especialistas = new Map<number, string>();
+  for (const l of linhas) {
+    if (l.papel !== "supervisor" || !l.sessao || l.pasta.startsWith("/tmp/")) continue;
+    const sup = byExt.get(l.sessao);
+    if (!sup || sup.source !== "claude-code" || sup.kind !== "main") continue;
+    supervisores.add(sup.id);
+    if (l.especialista?.trim()) especialistas.set(sup.id, l.especialista);
+  }
+  return { supervisores, especialistas };
+}
+
 /** Pai que o `cvg` grava quando não sabe quem lançou o executor. */
 const PAI_DESCONHECIDO = "pai desconhecido";
 
@@ -734,7 +769,7 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   const byExt = new Map(runs.map((r) => [r.external_id, r]));
 
   // antes de qualquer ligação: `isJudge` depende disto
-  for (const m of q(FIRST_USER)) {
+  for (const m of q(FIRST_USER())) {
     const run = byId.get(Number(m.run_id));
     if (run) run.verifier = isVerifierPrompt(String(m.body));
   }
@@ -820,16 +855,27 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   for (const [project, mode] of Object.entries(config.billing_override)) override.run(mode, redact(project)); // o projeto no banco é o redigido
   // depois de papel de Orca e de juiz: eles são fontes do papel; o especialista do registro entra como fonte 5
   const registrados = especialistasRegistrados(byId, linhasNascimento, lerExecutores(config.factory_repos));
-  // supervisor nascido: a sessão Claude `main` da linha (pasta em /tmp é teste da Fábrica e não vale)
-  const supervisoresNascidos = new Set<number>();
-  for (const l of linhasNascimento) {
-    if (l.papel !== "supervisor" || !l.sessao || l.pasta.startsWith("/tmp/")) continue;
-    const sup = byExt.get(l.sessao);
-    if (!sup || sup.source !== "claude-code" || sup.kind !== "main") continue;
-    supervisoresNascidos.add(sup.id);
-    if (l.especialista?.trim()) registrados.set(sup.id, l.especialista);
-  }
-  deriveAgentes(db, registrados, supervisoresNascidos, pedidos);
+  // supervisor nascido: a sessão Claude `main` da linha, com o especialista que a linha declara (fonte 5)
+  const { supervisores, especialistas } = supervisoresDoRegistro(byExt, linhasNascimento);
+  for (const [id, especialista] of especialistas) registrados.set(id, especialista);
+  deriveAgentes(db, registrados, supervisores, pedidos);
+}
+
+/**
+ * Declaração na hora: com o `derive` em espera, o supervisor que o registro de nascimento declara e as execuções com id maior
+ * que `depois` (o maior que o último `derive` viu) ganham papel e especialista já, pelas mesmas regras do `derive`. Só lê o que
+ * o registro e as mensagens de cada execução dizem; as arestas novas ficam para o `derive` completo. Devolve os ids que mudaram.
+ */
+export function declaraNaHora(db: Db, config: Config, depois: number): Set<number> {
+  const byId = new Map<number, Run>((db.raw.prepare("SELECT * FROM run").all() as any[]).map((r) => [r.id, r]));
+  const byExt = new Map([...byId.values()].map((r) => [r.external_id, r]));
+  const linhas = lerNascimentos(config.nascimentos);
+  const { supervisores, especialistas } = supervisoresDoRegistro(byExt, linhas);
+  const registrados = especialistasRegistrados(byId, linhas, lerExecutores(config.factory_repos));
+  for (const [id, especialista] of especialistas) registrados.set(id, especialista);
+  const so = new Set([...supervisores, ...[...byId.keys()].filter((id) => id > depois)]);
+  const pedidos = new Map(despachados(db, byId, so).map((d): [number, PedidoDaOrca] => [d.child.id, d.pedido]));
+  return deriveAgentes(db, registrados, supervisores, pedidos, so);
 }
 
 type Link = (from: Run, to: Run, kind: "spawn" | "handoff" | "participated", origin: string, evidence: string, inferred?: boolean, gone?: boolean) => void;

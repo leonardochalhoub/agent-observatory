@@ -1,7 +1,7 @@
 "use client";
 import type { Metric, Node, runTree } from "@/server/metrics";
 import { CARD_FIELDS, CODEX_ASSUMPTION, Fields } from "./Fields";
-import { especialistaRotulo } from "@/lib/papel";
+import { classeDaAbertura, especialistaRotulo } from "@/lib/papel";
 import { esforcoTexto } from "@/lib/esforco";
 import { temperature } from "@/lib/temperature";
 import { dateTime, duration, firstLine } from "./format";
@@ -12,14 +12,14 @@ const NONE = "não registrado";
 type Props = { node: ReturnType<typeof runTree>["nodes"][number]; subtreeRunning: boolean; inferida: boolean };
 
 /** Especialista: com valor, o número abre a fonte; sem valor, o que a sessão é (`semEspecialista`) e nenhum botão. Usado no nó e no cartão. */
-export function EspecialistaLinha({ node }: { node: Pick<Node, "id" | "especialista" | "catalogo" | "semEspecialista"> }) {
+export function EspecialistaLinha({ node }: { node: Pick<Node, "id" | "especialista" | "catalogo" | "semEspecialista" | "abertura"> }) {
   return (
     <div>
       especialista:{" "}
       {node.especialista ? (
         <Num text={especialistaRotulo(node)} src={{ field: "especialista", runs: String(node.id) }} field="especialista" />
       ) : (
-        especialistaRotulo(node)
+        <span className={classeDaAbertura(node.abertura)}>{especialistaRotulo(node)}</span>
       )}
     </div>
   );

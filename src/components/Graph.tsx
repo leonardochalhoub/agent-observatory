@@ -4,7 +4,7 @@ import { BaseEdge, getSmoothStepPath, MarkerType, Position, ReactFlow, type Edge
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, reenquadra, sobrepoe } from "@/lib/graph-layout";
 import { esforcoTexto } from "@/lib/esforco";
-import { especialistaRotulo, rotuloPapel, tiposDoGrupo } from "@/lib/papel";
+import { classeDaAbertura, especialistaRotulo, rotuloPapel, tiposDoGrupo } from "@/lib/papel";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import { estadoDaCaixa, giram, tentativas, vereditoTexto } from "@/lib/caixa";
 import { ICONE_ESTADO } from "@/lib/estado";
@@ -158,7 +158,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
       {/* tentativa: o título sai sem a hora, porque a linha da tentativa já diz quando começou */}
       <div>{firstLine(tent ? n.name : fullName(n))}</div>
       {n.layer !== 0 && (
-        <div data-testid="node-especialista">{n.especialista ? `${n.especialista.split(":").pop()!.trim()}${n.catalogo ? ` · ${n.catalogo}` : ""}` : especialistaRotulo(n)}</div>
+        <div data-testid="node-especialista">{n.especialista ? `${n.especialista.split(":").pop()!.trim()}${n.catalogo ? ` · ${n.catalogo}` : ""}` : <span className={classeDaAbertura(n.abertura)}>{especialistaRotulo(n)}</span>}</div>
       )}
       <div>{n.model ?? NONE} · {esforcoTexto(n.effort)}</div>
       {/* uma linha: ícone, espaço e texto, na cor do estado (CSS); o title traz o motivo ou, sem ele, de onde veio a leitura */}
