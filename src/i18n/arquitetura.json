@@ -434,21 +434,5 @@
   "terminou, resultado não registrado: sucesso não confirmado": [
     "terminó, resultado no registrado: éxito sin confirmar",
     "ended, result not recorded: success not confirmed"
-  ],
-  "das {hora}": [
-    "de las {hora}",
-    "at {hora}"
-  ],
-  "de {dia} às {hora}": [
-    "del {dia} a las {hora}",
-    "on {dia} at {hora}"
-  ],
-  "sem horário registrado": [
-    "sin hora registrada",
-    "with no time recorded"
-  ],
-  "Sem tarefa registrada": [
-    "Sin tarea registrada",
-    "No task recorded"
   ]
 }

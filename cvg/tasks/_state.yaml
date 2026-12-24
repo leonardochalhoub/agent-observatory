@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T19:19:00Z
-graph_revision_digest: sha256:9c5c171fab4ee94944909e4c3a5a47529de29ed18af7ccac588206cc0046714b
+graph_revision_digest: sha256:41497ad8f3573e420479d9c59da781d913b8e1ae7c65d9426cf21f27d38b4c0d
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1739,6 +1739,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-24T19:19:00Z
   validator_version: 2
+- id: T-20261222-listas-na-linha-c2
+  path: cvg/tasks/T-20261222-listas-na-linha-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T19:19:00Z
+  validator_version: 2
 - id: T-20261222-listas-no-recorte
   path: cvg/tasks/T-20261222-listas-no-recorte.md
   status: ready
@@ -1789,6 +1795,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-pagina-inicial
   path: cvg/tasks/T-20261222-pagina-inicial.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T19:19:00Z
+  validator_version: 2
+- id: T-20261222-painel-em-dia
+  path: cvg/tasks/T-20261222-painel-em-dia.md
   status: ready
   effort: S
   last_validated: 2026-12-24T19:19:00Z
@@ -2659,6 +2671,7 @@ ready_queue:
   - T-20261222-linha-so-le
   - T-20261222-listas-em-tres-c2
   - T-20261222-listas-frases-c2
+  - T-20261222-listas-na-linha-c2
   - T-20261222-listas-no-recorte
   - T-20261222-logo-acende
   - T-20261222-menu-da-barra-c2
@@ -2668,6 +2681,7 @@ ready_queue:
   - T-20261222-orca-ritmo
   - T-20261222-ordem-e-revisao-c2
   - T-20261222-pagina-inicial
+  - T-20261222-painel-em-dia
   - T-20261222-painel-vivo
   - T-20261222-papeis-e-estados-c2
   - T-20261222-ponto-de-partida-c2
@@ -2742,8 +2756,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 394
-  ready: 365
+  total: 396
+  ready: 367
   in_progress: 0
   blocked: 0
   done: 0

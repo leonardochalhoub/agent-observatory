@@ -31,10 +31,6 @@
     "(cortado en el límite de 32 KiB)",
     "(cut at the 32 KiB limit)"
   ],
-  "mais {n}": [
-    "{n} más",
-    "{n} more"
-  ],
   "sem modelo": [
     "sin modelo",
     "no model"
