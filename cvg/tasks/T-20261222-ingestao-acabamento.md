@@ -107,6 +107,7 @@ eval_1() {
 eval_2() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   flock /tmp/agent-observatory-e2e.lock npm run build 2>&1 | tail -40 || return 1
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/fontes-acabamento.spec.ts 2>&1 | tail -40 || return 1
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/fontes-acabamento.spec.ts tests/e2e/fontes-avisos.spec.ts tests/e2e/fontes-situacoes.spec.ts tests/e2e/fontes-tela.spec.ts tests/e2e/fontes-cabe.spec.ts tests/e2e/sobras-dados.spec.ts -g "AC-|A-6|R-12|A-1|A-3|A-5|SD-" 2>&1 | tail -40
