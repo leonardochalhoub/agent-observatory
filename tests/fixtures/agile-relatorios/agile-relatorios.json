@@ -1,6 +1,5 @@
 {
   "Relatórios": ["Informes", "Reports"],
-  "Tabela": ["Tabla", "Table"],
   "Histórias em cada situação": ["Historias en cada estado", "Stories in each status"],
   "Verde crescendo é entrega. Se o laranja ou o roxo engordam, o trabalho está parando antes do fim.": ["Si crece el verde, hay entrega. Si engordan el naranja o el morado, el trabajo se para antes del final.", "Growing green means delivery. If orange or purple swell, work is stopping before the end."],
   "Entregas por dia": ["Entregas por día", "Deliveries per day"],
