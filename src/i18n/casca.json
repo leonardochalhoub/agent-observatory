@@ -46,6 +46,7 @@
   "atualizado em {quando}": ["actualizado el {quando}", "updated {quando}"],
   "Quando esta versão entrou no ar, no horário de Brasília": ["Cuándo se publicó esta versión, en hora de Brasilia", "When this version went live, Brasília time"],
   "Todas as factories": ["Todas las factories", "All factories"],
+  "As provas valem para todas as factories.": ["Las pruebas valen para todas las factories.", "The evidence covers all factories."],
   "{factory}, trocar de factory": ["{factory}, cambiar de factory", "{factory}, switch factory"],
   "A leitura vale para todas as factories.": ["La lectura vale para todas las factories.", "Ingestion applies to all factories."],
   "Buscar factory": ["Buscar factory", "Search factories"],

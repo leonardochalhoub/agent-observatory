@@ -23,13 +23,16 @@
 
 /* a linha do celular só aparece até 600 px */
 .caminho-celular { display: none; }
+/* o nome da aba na lista, à esquerda da linha do Ao vivo: só até 600 px (é visual; o título de leitura é o da faixa) */
+.cab-lista-nome { display: none; }
 
 @media (max-width: 600px) {
-  .caminho { flex: 0 1 auto; max-width: 50%; height: 44px; margin-left: auto; padding-left: 0; }
+  .caminho { flex: none; max-width: none; height: 44px; margin-left: auto; padding-left: 0; }
   .caminho-celular { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; }
   .caminho-celular a,
   .caminho-celular .caminho-sem { display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; min-height: 44px; max-width: none; }
   .caminho-celular button { flex: none; min-width: 44px; min-height: 44px; }
+  .cab-lista-nome { display: inline; font-size: 20px; line-height: 28px; font-weight: 600; }
   /* a lista só aparece aberta pelo botão, por cima do conteúdo; um passo por linha, de 44 px */
   .caminho-passos { display: none; position: absolute; z-index: 20; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; max-height: calc(100dvh - 120px); overflow-y: auto; padding: 0 8px; background: var(--color-subtle); border: 1px solid var(--color-border); }
   .caminho[data-aberto="true"] .caminho-passos { display: flex; }
