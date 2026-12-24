@@ -74,7 +74,7 @@ const despacho = (inicio: string | null, execucoes: number[], fim: string | null
 /** Tarefa do Orca inventada, concluída no fim do primeiro despacho. */
 const tarefa = (numero: number, despachos: any[], over: Record<string, unknown> = {}): any => ({
   numero, titulo: `Cartão ${numero}`, estado: "done", bot: "bot-a", criadaEm: despachos[0]?.inicio ?? null, atualizadaEm: despachos.at(-1)?.fim ?? null, terminadaEm: despachos.at(-1)?.fim ?? null,
-  pergunta: null, espera: null, despachos, execucoes: [...new Set(despachos.flatMap((d) => d.execucoes))], ...over,
+  pergunta: null, espera: null, revisao: null, despachos, execucoes: [...new Set(despachos.flatMap((d) => d.execucoes))], ...over,
 });
 const porNumero = (m: Map<number, string>) => Object.fromEntries([...m].sort(([a], [b]) => a - b));
 
