@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/junta-mais-leve.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Talita
+signed_off_at: 2026-12-24T19:46:09Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:cb2ef06bf3eb62e467c7925241cfc30255d4c0166ce42c34517175be5cffe195
 ---
 Papel: worker Otto | especialista-dados-ts.
 
