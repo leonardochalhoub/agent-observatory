@@ -78,6 +78,29 @@ header.top button.tema { margin-left: 0; }
   header.top .marca { height: 44px; font-size: 13px; }
   header.top button { height: 44px; min-width: 44px; }
 }
+@media (max-width: 720px) {
+  header.top nav { grid-template-columns: repeat(4, auto); justify-content: space-between; column-gap: 4px }
+  header.top nav a, header.top nav .mais { min-width: 44px }
+  header.top nav .mais { padding: 0 4px }
+  header.top nav .mais.agora { grid-column: auto; gap: 6px; padding: 0 4px }
+}
+@media (max-width: 413px) { header.top nav:has(.aba-n) a, header.top nav:has(.aba-n) .mais.agora { font-size: 12px } }
+@media (max-width: 389px) { header.top nav:has(.aba-n) .mais.agora .nome-de-dentro { display: none } }
+@media (max-width: 374px) { header.top nav:has(.aba-n) a { padding: 0 } }
+@media (min-width: 721px) and (max-width: 760px) {
+  header.top nav { gap: 0 }
+  header.top nav a { padding: 0 4px }
+  header.top nav .mais.agora { gap: 6px; padding: 0 6px }
+}
+@media (min-width: 1100px) and (max-width: 1139px) {
+  header.top { flex-wrap: wrap; height: auto; row-gap: 0; overflow-x: visible }
+  header.top .marca { height: 47px }
+  header.top nav { order: 3; flex: 1 0 100% }
+}
+/* com sete abas o botão de três pontos (span 2 da 268) cairia numa linha própria */
+@media (max-width: 720px) { header.top button.mais { grid-column: auto } }
+/* A-1: 4 px também entre as linhas da grade da barra */
+@media (max-width: 720px) { header.top nav[aria-label] { row-gap: 4px } }
 button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: none; text-underline-offset: 3px; overflow-wrap: normal; }
 button.num:hover, button.num:focus-visible { text-decoration: underline; }
 
