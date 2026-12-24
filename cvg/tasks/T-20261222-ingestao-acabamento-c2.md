@@ -1,12 +1,12 @@
 ---
-id: T-20261222-ingestao-acabamento
+id: T-20261222-ingestao-acabamento-c2
 title: "Ingestão: caminho inteiro com Copiar, tipo nos avisos e leitor de tela só na troca"
 titulo: "Ingestão: acabamento"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,12 +16,7 @@ touches_paths:
   - src/components/Fontes.tsx
   - src/components/fontes.css
   - src/i18n/fontes.json
-  - tests/e2e/fontes-avisos.spec.ts
-  - tests/e2e/sobras-dados.spec.ts
-  - tests/e2e/fontes-situacoes.spec.ts
-  - tests/e2e/fontes-tela.spec.ts
-creates_paths:
-  - tests/e2e/fontes-acabamento.spec.ts
+creates_paths: []
 source_note: "F18a ingestao-acabamento"
 created: 2026-12-24T11:47:16Z
 tags: []
@@ -41,16 +36,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/fontes-acabamento.spec.ts
-    - tests/e2e/fontes-avisos.spec.ts
-    - tests/e2e/sobras-dados.spec.ts
-    - tests/e2e/fontes-situacoes.spec.ts
-    - tests/e2e/fontes-tela.spec.ts
-signed_off: true
-signed_off_by: supervisor:Elisa
-signed_off_at: 2026-12-24T11:53:08Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:56bb357b5a052f498704ddab50e0ab0a76ef072046d1014cbfd3f20e3962a6f2
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Dora | especialista-telas.
 
@@ -88,6 +77,12 @@ Sobre a tela entregue pela folha B (`ingestao-clara`, já no branch): esta folha
 - tempo: a troca para parada anuncia a nova frase (tests/e2e/fontes-acabamento.spec.ts, AC-3)
 - falha: n/a — a área de transferência negada só deixa de copiar
 - real: 1272 × 649 e 390 px (tests/e2e/fontes-acabamento.spec.ts, eval_2)
+
+## Ciclo anterior
+
+- causa: AC-3 contava o aviso de idioma da barra e AC-2 não dizia qual parágrafo
+- correcao: os dois testes corrigidos; o código do ciclo 1 volta
+- skill: teste de role=status se limita ao main
 
 ## Goal
 O Designer tira 9,1 da tela: o caminho inteiro se copia, o tipo aparece nos dois avisos que têm tipo, o leitor de tela só anuncia a troca de situação, e o comando da parada se copia.
