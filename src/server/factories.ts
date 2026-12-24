@@ -153,11 +153,11 @@ function citadasNoRegistro(db: Db, repos: Map<number, string>, dono: Map<string,
 }
 
 /**
- * Factory de cada execução (id → id da factory, ou `sem-factory`). A de quem chamou vale primeiro, de cima para baixo
- * (toda aresta de `edge`); sem ela, a do próprio repositório. Laço nos registros não prende a leitura: o menor id que
- * sobra fica com o próprio repositório e o resto segue dele.
+ * Factory de cada execução pelo projeto (id → id da factory, ou `sem-factory`), sem olhar as tarefas. A de quem chamou vale
+ * primeiro, de cima para baixo (toda aresta de `edge`); sem ela, a do próprio repositório. Laço nos registros não prende a
+ * leitura: o menor id que sobra fica com o próprio repositório e o resto segue dele.
  */
-export function factoryDasExecucoes(db: Db, declaradas: DeclaradaFactory[], repos: Map<number, string> = repositorios(db)): Map<number, string> {
+export function donasPeloProjeto(db: Db, declaradas: DeclaradaFactory[], repos: Map<number, string> = repositorios(db)): Map<number, string> {
   const dono = new Map<string, string>(); // repositório → id da factory (a primeira vale)
   for (const d of declaradas) for (const r of d.repos) if (!dono.has(r)) dono.set(r, d.id);
   const propria = (id: number): string | null => {
@@ -200,6 +200,38 @@ export function factoryDasExecucoes(db: Db, declaradas: DeclaradaFactory[], repo
     }
   }
   return new Map(ids.map((id): [number, string] => [id, factory.get(id) ?? SEM_FACTORY]));
+}
+
+/** Quem é o despacho mais forte para uma execução: hora mais nova; no empate, a tarefa de número maior; sem hora perde. */
+const ganha = (a: { ms: number | null; numero: number }, b: { ms: number | null; numero: number }): boolean => {
+  if (a.ms !== b.ms) return b.ms === null || (a.ms !== null && a.ms > b.ms);
+  return a.numero > b.numero;
+};
+
+/**
+ * A base (`donasPeloProjeto`) com a factory de cada tarefa por cima: cada execução de um despacho fica com a factory da
+ * tarefa. Execução em mais de uma tarefa vale o despacho mais novo (`ganha`). Pura: devolve uma cópia, não mexe em `base`.
+ */
+export function seguemATarefa(base: Map<number, string>, tarefas: Tarefa[]): Map<number, string> {
+  const vencedora = new Map<number, { ms: number | null; numero: number; factory: string }>();
+  for (const t of tarefas) {
+    const factory = factoryDaTarefa(t, base);
+    for (const d of t.despachos) {
+      const ms = d.inicio === null ? null : instante(d.inicio);
+      for (const id of d.execucoes) {
+        const atual = vencedora.get(id);
+        if (atual === undefined || ganha({ ms, numero: t.numero }, atual)) vencedora.set(id, { ms, numero: t.numero, factory });
+      }
+    }
+  }
+  const copia = new Map(base);
+  for (const [id, v] of vencedora) copia.set(id, v.factory);
+  return copia;
+}
+
+/** Factory de cada execução, com a regra das tarefas por cima do projeto (`seguemATarefa` sobre `donasPeloProjeto`). */
+export function factoryDasExecucoes(db: Db, declaradas: DeclaradaFactory[], repos: Map<number, string> = repositorios(db)): Map<number, string> {
+  return seguemATarefa(donasPeloProjeto(db, declaradas, repos), tarefasDoOrca(db));
 }
 
 /** Números de um grupo: o FinOps soma o mesmo por chamada. `null` quando não há chamada com o que se soma. */
@@ -348,7 +380,9 @@ export function factories(db: Db, periodo: Periodo, agora: Date, declaracao: Dec
     return ms >= de && ms < ate;
   };
   const repos = repositorios(db);
-  const dona = factoryDasExecucoes(db, declaracao.declaradas, repos);
+  const tarefas = tarefasDoOrca(db); // lidas uma vez: a factory de cada execução e a de cada tarefa saem delas
+  const base = donasPeloProjeto(db, declaracao.declaradas, repos);
+  const dona = seguemATarefa(base, tarefas);
   const grupoDe = (id: number): string => {
     const f = dona.get(id) ?? SEM_FACTORY;
     return f === SEM_FACTORY ? chaveDaParte(categoriaDoSem(repos.get(id))) : f;
@@ -390,12 +424,12 @@ export function factories(db: Db, periodo: Periodo, agora: Date, declaracao: Dec
     mexeu(f, r);
   }
 
-  // a tarefa é da factory do último supervisor que trabalhou nela; o estado olha todas, o período só as que cruzam
+  // a tarefa é da factory do último supervisor que trabalhou nela (a base); o estado olha todas, o período só as que cruzam
   const tarefasDaFactory = new Map<string, TarefaDaFactory[]>();
   const tarefasNoPeriodo = new Map<string, TarefaDaFactory[]>();
   const concluidasDaFactory = new Map<string, number>();
-  for (const t of tarefasDoOrca(db)) {
-    const f = factoryDaTarefa(t, dona);
+  for (const t of tarefas) {
+    const f = factoryDaTarefa(t, base);
     const linha = daTarefa(t, ativos);
     empilha(tarefasDaFactory, f, linha);
     if (cruza(intervalos(t, agora.getTime()), de, ate)) empilha(tarefasNoPeriodo, f, linha);

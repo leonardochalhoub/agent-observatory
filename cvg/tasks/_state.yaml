@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:51:42Z
-graph_revision_digest: sha256:d877fec26a9afd459e5b8f6e5e2735d2cf71a02f67b198ca30a1830e241030af
+graph_revision_digest: sha256:3736f9237d55206565ebce881697b88cef5741afeb87588790e21b0d56aed275
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1505,6 +1505,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:51:42Z
   validator_version: 2
+- id: T-20261222-gasto-na-factory-c2
+  path: cvg/tasks/T-20261222-gasto-na-factory-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:51:42Z
+  validator_version: 2
 - id: T-20261222-gasto-por-factory-c2
   path: cvg/tasks/T-20261222-gasto-por-factory-c2.md
   status: ready
@@ -1741,6 +1747,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-seletor-bonito
   path: cvg/tasks/T-20261222-seletor-bonito.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:51:42Z
+  validator_version: 2
+- id: T-20261222-seletor-cabe-no-botao
+  path: cvg/tasks/T-20261222-seletor-cabe-no-botao.md
   status: ready
   effort: S
   last_validated: 2026-12-24T12:51:42Z
@@ -2392,6 +2404,7 @@ ready_queue:
   - T-20261222-finops-topo
   - T-20261222-finops-tres-cartoes-c2
   - T-20261222-fonte-por-factory
+  - T-20261222-gasto-na-factory-c2
   - T-20261222-gasto-por-factory-c2
   - T-20261222-giro-c2
   - T-20261222-historico-do-item
@@ -2432,6 +2445,7 @@ ready_queue:
   - T-20261222-rodape-c2
   - T-20261222-saida-do-juiz
   - T-20261222-seletor-bonito
+  - T-20261222-seletor-cabe-no-botao
   - T-20261222-seletor-sem-corte
   - T-20261222-sem-voltar
   - T-20261222-spec-acabamento
@@ -2476,8 +2490,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 356
-  ready: 327
+  total: 358
+  ready: 329
   in_progress: 0
   blocked: 0
   done: 0
