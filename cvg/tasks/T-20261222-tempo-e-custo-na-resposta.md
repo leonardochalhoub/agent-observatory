@@ -5,7 +5,7 @@ titulo: "Tempo e custo na resposta"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -16,6 +16,9 @@ touches_paths:
   - src/server/metrics.ts
   - src/app/api/finops/route.ts
 creates_paths:
+  - tests/unit/contas-tarefas.spec.ts
+  - tests/unit/finops-tarefas.spec.ts
+  - tests/integration/finops-tarefas.spec.ts
   - src/server/contas-tarefas.ts
   - src/app/api/finops/tarefas/route.ts
 
@@ -156,7 +159,9 @@ Ver a seção 2. Os testes desta folha usam tarefas do Orca e chamadas **inventa
 
 ## Pedido do dono
 
-Medidas sobre factories, tarefas e execuções, com tempo médio de execução e outras que façam sentido (origem: pedido P1 da SPEC_F77, sem o texto da conversa).
+"na aba finops, eu quero métricas sobre Factories e Tarefas e Execuções, como tempo médio de execução e outras que [...] achem relevantes"
+
+"onde o dinheiro se concentra"
 
 ## Behavior
 
@@ -178,12 +183,12 @@ Cada B-n tem o teste que o prova entre parênteses. A conta de cada número est�
 
 ## Bordas
 
-- **entrada:** período, `from`/`to` ou `medida` inválidos dão 400; factory inexistente dá 200 com linhas vazias (IT-2, IT-3).
-- **legado:** sem Orca (nenhuma tarefa), o bloco sai com `n` 0 e nulls, e `foraNano` é o gasto do período; `finops()` tem as mesmas chaves (FT-11; `tests/unit/finops-leve.spec.ts` para as chaves de `finops()`).
-- **colisao:** execução compartilhada entre duas tarefas, com a soma contando uma vez (FT-5, FT-6). Empate de `inicio` e despacho sem `inicio` estão cobertos na regra de `seguemATarefa` (`tests/unit/gasto-na-factory.spec.ts`, GF-2), não no bloco.
-- **tempo:** pausa de exatos 10 min é trabalho (FT-3); registro isolado não é trabalho (FT-4); tarefa aberta fica de fora (FT-3); intervalo muda o recorte (FT-6).
-- **falha:** tarefa sem registro vira `semRegistro`, nunca zero (FT-4); factory sem dado vira null, nunca zero (FT-6, FT-11). **Não coberto nesta folha:** chamada sem preço (`parcial`); ver dúvida 7.
-- **real:** os números com os dados do dono não entram nos testes (repositório público). A conferência com a cópia do banco é fora do repositório, depois da entrega (ver Success Criteria, prova manual).
+- entrada: período, `from`/`to` ou `medida` inválidos dão 400; factory inexistente dá 200 com linhas vazias (IT-2, IT-3).
+- legado: sem Orca (nenhuma tarefa), o bloco sai com `n` 0 e nulls, e `foraNano` é o gasto do período; `finops()` tem as mesmas chaves (FT-11; `tests/unit/finops-leve.spec.ts` para as chaves de `finops()`).
+- colisao: execução compartilhada entre duas tarefas, com a soma contando uma vez (FT-5, FT-6). Empate de `inicio` e despacho sem `inicio` estão cobertos na regra de `seguemATarefa` (`tests/unit/gasto-na-factory.spec.ts`, GF-2), não no bloco.
+- tempo: pausa de exatos 10 min é trabalho (FT-3); registro isolado não é trabalho (FT-4); tarefa aberta fica de fora (FT-3); intervalo muda o recorte (FT-6).
+- falha: tarefa sem registro vira `semRegistro`, nunca zero (FT-4); factory sem dado vira null, nunca zero (FT-6, FT-11). **Não coberto nesta folha:** chamada sem preço (`parcial`); ver dúvida 7.
+- real: os números com os dados do dono não entram nos testes (repositório público). A conferência com a cópia do banco é fora do repositório, depois da entrega (ver Success Criteria, prova manual).
 
 ## Success Criteria
 
@@ -257,7 +262,7 @@ eval_2
 ## Papéis
 - supervisor: Celina | agentspec:architect:genai-architect
 - worker: Olga | especialista-dados-ts
-- juiz: a definir
+- juiz: desligado | agentspec:python:code-reviewer
 
 ## Rollback Plan
 
