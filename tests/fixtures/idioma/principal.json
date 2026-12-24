@@ -98,6 +98,7 @@
   "tarefas": ["tareas", "tasks"],
   "Esperam você": ["Te esperan a ti", "Waiting for you"],
   "Esperam outra coisa": ["Esperan otra cosa", "Waiting for something else"],
+  "Mostrar menos": ["Mostrar menos", "Show less"],
   "Recolher": ["Contraer", "Collapse"],
   "Ver todas": ["Ver todas", "See all"],
   "Ver todas ({n})": ["Ver todas ({n})", "See all ({n})"],
