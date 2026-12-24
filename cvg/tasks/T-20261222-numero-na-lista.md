@@ -57,9 +57,10 @@ tests:
     - tests/e2e/tarefa-pagina.spec.ts
     - tests/e2e/cabecalho-compacto.spec.ts
     - tests/e2e/aprendeu-tela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lídia
+signed_off_at: 2026-12-24T20:34:53Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c31990a376a69e96d7ef49f703150cb4249c03478b9ffaf809aa7195740d250d
 ---
 Papel: worker Guto | especialista-telas.
 
