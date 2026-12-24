@@ -1,7 +1,7 @@
 // Bloco 3: o dia de 24 horas, relógio e agente, e as fotos com crédito.
 import { useEffect, useRef, useState } from "react";
 import { dia, mediana, type Conta, type TokenomicsConfig } from "@/lib/tokenomics";
-import { diaCurto, horas, minutosDeHoras, numero, tk, type ChaveTk } from "../format";
+import { diaCurto, horaDeSP, horas,minutosDeHoras, numero, tk, type ChaveTk } from "../format";
 
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 const horasCurtas = (h: number) => (h < 1 ? minutosDeHoras(h) : horas(h));
@@ -79,7 +79,7 @@ function Grafico({ c }: { c: Conta }) {
 function emCurso(c: Conta, geradoEm: string | undefined): string {
   const ultimo = c.dias[c.dias.length - 1];
   if (!geradoEm || !ultimo || ultimo.dia !== dia(geradoEm)) return "";
-  const hora = Number(new Date(geradoEm).toLocaleString("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }));
+  const hora = horaDeSP(geradoEm);
   return ` ${tk("{dia} ainda está em andamento", { dia: diaCurto(ultimo.dia) })}${hora < 6 ? ` ${tk("(só madrugada)")}` : ""}.`;
 }
 
