@@ -1,5 +1,5 @@
 ---
-id: T-20261222-tarefa-cabe-c2
+id: T-20261222-tarefa-cabe-d
 title: "A página da tarefa cabe na tela, com o rodapé"
 titulo: "Tarefa cabe na tela"
 status: ready
@@ -42,10 +42,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Teresa
-signed_off_at: 2026-12-24T05:01:40Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:f42d51e9d5f373ec2b08a0a65cf68ad468184b91cfce3301668dd2d43d77d6a0
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -93,9 +92,9 @@ Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
 ## Ciclo anterior
 
-- causa: CB-8 pedia a base sem rodape com o rodape na tela
-- correcao: teste mede a base antes e depois
-- skill: Teste de caber mede a base antes e compara, nao um numero fixo
+- causa: o CB-8 empurrava 40 px e so cabem 37 ate o minimo
+- correcao: o CB-8 empurra 30 px
+- skill: Teste que empurra a caixa usa menos que a folga ate o minimo dela
 
 ## Goal
 A tela do dono (1272 × 649, zoom de 150%) mostra a tarefa com a arquitetura, a legenda, o trilho e o rodapé sem rolar a página. A página da execução e as telas de 390 e 984 px ficam como estão.
