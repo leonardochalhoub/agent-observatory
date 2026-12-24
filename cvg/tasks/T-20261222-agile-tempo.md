@@ -51,9 +51,10 @@ tests:
     - tests/unit/passagens.spec.ts
     - tests/fixtures/idioma/agile-tempo.arquivos
     - tests/fixtures/agile-epico/agile-tempo.json
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Paula
+signed_off_at: 2026-12-24T22:48:33Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1bd8d892964b2d2296a37a273dc896b33244019ae60261e5ffed8c32d9fb476f
 ---
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
 
