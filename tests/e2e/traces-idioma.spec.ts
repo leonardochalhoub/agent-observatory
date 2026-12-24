@@ -30,6 +30,8 @@ const LISTA = [
   linha(9502, "supervisor", "Supervisor Aurora"),
   linha(9503, "agente", "Agente Aurora", { project: "Loja Aurora", tarefa: null }),
 ];
+// na varredura toda linha tem tarefa: "sem tarefa" é reserva do site e muda de idioma, não é dado
+const COM_TAREFA = LISTA.map((r) => ({ ...r, tarefa: r.tarefa ?? TAREFA }));
 const JUIZES = [
   linha(9601, "juiz", "JUIZ de código e SQL · Arrumar A e B"),
   linha(9602, "juiz", "JUIZ de fidelidade dos números · Arrumar A e B"),
@@ -69,7 +71,7 @@ async function cenaDetalhe(page: Page) {
 test("TI-1: a lista de Traces sai inteira em espanhol e em inglês, sem cortar nada a 1248, 984 e 390 px", async ({ browser, start }) => {
   const app = await start();
   await confereTela(browser, app.url("/traces"), {
-    prepara: (p) => mockLista(p, LISTA),
+    prepara: (p) => mockLista(p, COM_TAREFA),
     pronta: (p) => expect(p.getByTestId("trace-linha").first()).toBeVisible(),
     escopo: "main",
     // agente, tarefa e projeto são conteúdo de operação: iguais nos três idiomas
