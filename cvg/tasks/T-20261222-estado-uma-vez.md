@@ -1,6 +1,6 @@
 ---
 id: T-20261222-estado-uma-vez
-title: ""Estado" em uma tabela só, com Status em inglês"
+title: "Estado em uma tabela só, com Status em inglês"
 titulo: "Estado uma vez"
 status: ready
 format_version: 3
