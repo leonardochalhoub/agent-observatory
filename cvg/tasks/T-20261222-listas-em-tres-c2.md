@@ -46,9 +46,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Nara
+signed_off_at: 2026-12-24T10:53:11Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e70fa387e23deb52067e0bee8d55bcb01bc2e18fb21e6ac60cd3d11c99abde09
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
