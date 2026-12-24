@@ -184,6 +184,8 @@ export async function recolher(page: Page) {
   if ((await abrir.isVisible()) && !(await page.getByTestId("graph").isVisible())) await abrir.click();
   const abertos = page.locator('[data-testid="workers-toggle"][aria-expanded="true"]');
   await page.getByTestId("graph").waitFor();
+  const mais = page.locator('.barra-mais[aria-expanded="false"]').first();
+  if ((await abertos.count()) > 0 && (await mais.isVisible())) await mais.click();
   for (let i = 0; i < 5 && (await abertos.count()) > 0; i++) await abertos.first().click();
 }
 
