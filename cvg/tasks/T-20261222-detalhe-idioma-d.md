@@ -1,5 +1,5 @@
 ---
-id: T-20261222-detalhe-idioma-c2
+id: T-20261222-detalhe-idioma-d
 title: "O painel do agente, a página da execução e os passos em espanhol e inglês, com papel e modelo certos"
 titulo: "Painel do agente, execução e passos em três idiomas"
 status: ready
@@ -39,21 +39,16 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: true
-accepted_by: leochalhoub
-accepted_at: 2026-12-24T23:15:10Z
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
 evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Simone
-signed_off_at: 2026-12-24T22:47:18Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:a06c8640174183a5dd7452ff1d1db65c33a35451d12c5d026e747d208640202e
-accepted_tier: 1
-accepted_attempt_id: da014b1b-9485-48e0-ba36-0e286b4d423e
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a06c8640174183a5dd7452ff1d1db65c33a35451d12c5d026e747d208640202e
-acceptance_record_digest: sha256:5ca1c12f1d607e427ec41f272db9f0940713c67e52497202929096c4e4b96684
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Cida | especialista-telas; leia a definição dela e atue como tal.
 
@@ -132,9 +127,9 @@ O resto da lista de baixo já está na sua pasta. Nestes sete arquivos falta tro
 
 ## Ciclo anterior
 
-- causa: o ciclo parou no teto de tempo por erro dos testes: a marca de dado cobria texto do site e a varredura lia a tela antes de carregar
-- correcao: testes provados com o código pronto antes de assinar; a marca de dado vai só no nome
-- skill: agent-observatory-specs
+- causa: um WORKER comitou CSS de produto antes do contrato assinado e a entrega recusou o ramo
+- correcao: ramo limpo so com testes e contrato; todo o codigo sai do laco
+- skill: factory-licoes
 
 ## Goal
 Com a bandeira em espanhol ou inglês, o painel do agente, a execução e os passos mudam por inteiro; o papel e o modelo saem certos em toda tela; e um teste novo reprova o próximo texto que escapar.
