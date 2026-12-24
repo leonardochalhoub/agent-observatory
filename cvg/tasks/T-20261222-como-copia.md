@@ -15,6 +15,7 @@ supersedes: (none)
 touches_paths:
   - src/components/ComoTrabalhamos.tsx
   - src/app/layout.tsx
+  - src/components/como-trabalhamos.css
   - tests/e2e/como-trabalhamos.spec.ts
 creates_paths: []
 source_note: "Conserto pequeno sobre a folha T-20261222-como-trabalhamos (já na base, PR 406)"
@@ -51,10 +52,11 @@ Papel: worker Hugo | task-architect; a folha é lida pelo executor de tela (`esp
 ## Behavior
 - **B-1** — A sigla CALMS é link para `https://www.atlassian.com/devops/frameworks/calms-framework`, e "costuma custar estabilidade" é link para `https://dora.dev/insights/dora-2025-year-in-review/`. Os dois links do DORA, no texto e nas fontes, apontam para `https://dora.dev/guides/dora-metrics/` [pedido: "ser muito bonito é fundamental"]
 - **B-2** — Os números saem como no `monta` do ensaio: princípio 1 mostra `${int(medianaMin)} min` (ex.: "1.200 min"); princípio 3 mostra `int(Math.round(entregas/dias))`; DORA mudança mostra "Aurora 900 min, Boreal 1.300 min" (vírgula no span, como a função `junta` do `monta`, sem "·"); frequência usa `Math.round`; recuperação mostra `${um(horas)} h` com uma casa (ex.: "6 h"). Não usar `duration()` [pedido: "ser muito bonito é fundamental"]
-- **B-3** — A letra Fraunces é carregada variável com o eixo óptico: `Fraunces({ subsets: ["latin"], axes: ["opsz"], variable: "--font-fraunces" })`, sem `weight`. A 1272 px o h3 "Compartilhamento" cabe em uma linha (altura 24 px) [pedido: "ser muito bonito é fundamental"]
+- **B-3** — A letra Fraunces é carregada variável com o eixo óptico: `Fraunces({ subsets: ["latin"], axes: ["opsz"], variable: "--font-fraunces" })`, sem `weight`. A 1272 px o h3 "Compartilhamento" cabe em uma linha (altura 24 px). Só a letra não basta: em `src/components/como-trabalhamos.css`, `.ct-calms h3` passa de `font-size: 18px` para `17px` (medido: a 18 px a palavra tem 171 px e a coluna, 170 a 1272 e 165 a 984) [pedido: "ser muito bonito é fundamental"]
 - **B-4** — A linha "Em parte:" (e "Ainda não:") é um `<p class="ct-quais">`, como no `monta`, com letra de 16 px; a 1272 px os quatro botões ficam na mesma linha (mesmo `top`). Cada grupo de sinais do placar tem `role="group"` com `aria-label` `t("Os 4 valores")` e `t("Os 12 princípios")`, e o `small` leva `aria-hidden` [pedido: "ser muito bonito é fundamental"]
 
 ## Onde mexer (arquivo e função)
+- `src/components/como-trabalhamos.css`: só o `font-size` de `.ct-calms h3` (B-3).
 - `src/components/ComoTrabalhamos.tsx`: os links de B-1 (CALMS, "costuma custar estabilidade", as duas fontes do DORA) e a formatação de B-2, como no `monta` do ensaio.
 - `src/app/layout.tsx`: a chamada `Fraunces(...)` de B-3, trocando `weight: ["600"]` por `axes: ["opsz"]`. Sem outra mudança.
 - `tests/e2e/como-trabalhamos.spec.ts`: no teste existente CT-3, acrescentar as asserções de B-1, B-2 e B-3. Não criar teste novo.
