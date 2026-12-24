@@ -201,6 +201,16 @@ function porTarefa(fatos: Fato[]): Map<number, Fato[]> {
   return saida;
 }
 
+/** Os pontos de cada tarefa, os da estimativa que vale (os mesmos da aba Desempenho); sem eles, a tarefa não entra. */
+export function pontosPorTarefa(): Map<number, number> {
+  const saida = new Map<number, number>();
+  for (const [tarefa, lista] of porTarefa(lerFatos().fatos)) {
+    const pontos = numero(estimativaQueVale(lista)?.pontos);
+    if (pontos !== null) saida.set(tarefa, pontos);
+  }
+  return saida;
+}
+
 /** B-7: tarefa → hora da estimativa que vale, só se ela for "antes". */
 function comecosDe(fatos: Fato[]): Map<number, number> {
   const saida = new Map<number, number>();

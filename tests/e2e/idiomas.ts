@@ -44,6 +44,7 @@ export async function emPortugues(page: Page, idioma: Exclude<Idioma, "pt">, esc
   const foge = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const formas = Object.entries(tabela())
     .filter(([chave, par]) => par[idioma === "es" ? 0 : 1] !== chave)
-    .map(([chave]) => new RegExp(`^${chave.split(/\{\w+\}/).map(foge).join(".+")}$`));
+    // chave sem palavra própria ("{n} de {total}") só casa com números: com ".+" ela acusava qualquer título com "de"
+    .map(([chave]) => new RegExp(`^${chave.split(/\{\w+\}/).map(foge).join(/\p{L}{3}/u.test(chave.replace(/\{\w+\}/g, "")) ? ".+" : "[\\d.,]+")}$`));
   return (await textos(page, escopo, fora)).filter((s) => formas.some((f) => f.test(s)));
 }

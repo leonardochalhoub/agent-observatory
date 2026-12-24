@@ -1,13 +1,15 @@
 "use client";
 // F13a quadro-tela: o quadro ao vivo das tarefas, na página principal. Cinco colunas; o que muda de coluna desliza e ganha contorno.
-import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import type { quadro } from "@/server/quadro";
 import { ICONE_ESTADO } from "@/lib/estado";
+import { chaveDoFiltro, guardaTexto, leTexto, procura, type Achado, type Campo, type CampoId, type Faixa } from "@/lib/filtro-quadro";
 import { curto, ha } from "@/lib/indicadores";
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { livreDaColuna, quantosCabem } from "@/lib/quadro-cabe";
 import { LiveStatus } from "./data";
 import { Estado } from "./Estado";
+import { FiltroColuna } from "./FiltroColuna";
 import { dataCurta, int, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { usePausa } from "./giro";
@@ -101,61 +103,119 @@ function padrao(d: Dados): IdColuna {
   return "andamento";
 }
 
-function Meta({ c, agora }: { c: Item; agora: number }) {
-  const tot = c.total;
+/** A situação só é escrita no cartão quando o desenho dele não a diz sozinho. */
+const escreveSituacao = (c: Item): boolean => c.estado.codigo === "ocioso" || c.estado.codigo === "sem-sinal" || c.estado.texto === "Esperando o teste do GitHub";
+// motivo e relato juntos, com o texto inteiro no title; o CSS corta em três linhas
+const textoDoMotivo = (c: Item): string | null => [c.motivo && motivoDoPainel(c.motivo), c.relato].filter(Boolean).join(": ") || null;
+// em pedaços: sem marca, "parcial" fica num texto só dele, que o teste de idioma reconhece na tabela
+const partesDoCusto = ({ total }: Item): string[] => (total.nanoUsd === null ? [] : [usd(total.nanoUsd), total.missing > 0 ? ` ${t("parcial")}` : ""]);
+const textoDoCusto = (c: Item): string | null => partesDoCusto(c).join("") || null;
+const textoDoTempo = ({ total }: Item): string | null => (total.durationMs === null ? null : curto(total.durationMs));
+const textoDosWorkers = (c: Item): string | null => (c.workers > 0 ? (c.workers === 1 ? t("1 worker") : t("{n} workers", { n: int(c.workers) })) : null);
+
+/** Os dados em que o filtro procura, escritos como o cartão os escreve; o que falta não entra. */
+function camposDe(c: Item): Campo[] {
+  const campo = (id: CampoId, texto: string | null, visivel: boolean): Campo[] => (texto ? [{ id, texto, visivel }] : []);
+  return [
+    ...campo("numero", t("tarefa {n}", { n: c.numero }), false),
+    ...campo("titulo", c.titulo, true),
+    ...campo("bot", c.bot, true),
+    ...campo("situacao", traduz(c.estado.texto), escreveSituacao(c)),
+    ...campo("motivo", textoDoMotivo(c), true),
+    ...campo("factory", c.factory ? t("factory {nome}", { nome: c.factory }) : null, false),
+    ...campo("pontos", typeof c.pontos === "number" ? t(c.pontos === 1 ? "{n} ponto" : "{n} pontos", { n: int(c.pontos) }) : null, false),
+    ...campo("custo", textoDoCusto(c), true),
+    ...campo("tempo", textoDoTempo(c), true),
+    ...campo("workers", textoDosWorkers(c), true),
+  ];
+}
+
+/** O texto com os trechos achados em <mark>. */
+function Marcado({ texto, faixas }: { texto: string; faixas?: Faixa[] }) {
+  if (!faixas) return texto;
+  return (
+    <>
+      {faixas.map(([ini, fim], i) => (
+        <span key={ini}>
+          {texto.slice(faixas[i - 1]?.[1] ?? 0, ini)}
+          <mark>{texto.slice(ini, fim)}</mark>
+        </span>
+      ))}
+      {texto.slice(faixas.at(-1)![1])}
+    </>
+  );
+}
+
+function Meta({ c, agora, marcas }: { c: Item; agora: number; marcas: Achado["marcas"] }) {
   // cada frase inteira na tabela: "Começou em {quando}" não é montada com pedaços
   const quando: Chave = c.estado.codigo === "andamento" ? "Começou em {quando}" : c.estado.codigo === "concluido" ? "Terminou em {quando}" : c.estado.codigo === "falhou" ? "Parou em {quando}" : "Última mudança em {quando}";
+  const partes = [
+    ["bot", c.bot],
+    ["custo", textoDoCusto(c)],
+    ["tempo", textoDoTempo(c)],
+    ["workers", textoDosWorkers(c)],
+  ] as const;
   return (
     <span className="quadro-meta" data-testid="quadro-meta">
-      <span>{c.bot}</span>
-      {tot.nanoUsd !== null && (
-        <span>
-          {usd(tot.nanoUsd)}
-          {tot.missing > 0 ? ` ${t("parcial")}` : ""}
-        </span>
+      {partes.map(
+        ([id, texto]) =>
+          texto !== null && (
+            <span key={id}>
+              {id === "custo" && !marcas.custo ? partesDoCusto(c) : <Marcado texto={texto} faixas={marcas[id]} />}
+            </span>
+          ),
       )}
-      {tot.durationMs !== null && <span>{curto(tot.durationMs)}</span>}
-      {c.workers > 0 && <span>{c.workers === 1 ? t("1 worker") : t("{n} workers", { n: int(c.workers) })}</span>}
       {c.desde !== null && <span title={t(quando, { quando: dataCurta(c.desde) })}>{ha(c.desde, agora)}</span>}
     </span>
   );
 }
 
-function CartaoQuadro({ c, agora }: { c: Item; agora: number }) {
-  // motivo e relato juntos, com o texto inteiro no title; o CSS corta em três linhas
-  const motivo = [c.motivo && motivoDoPainel(c.motivo), c.relato].filter(Boolean).join(": ") || null;
+function CartaoQuadro({ c, agora, achado }: { c: Item; agora: number; achado?: Achado }) {
+  const motivo = textoDoMotivo(c);
+  const marcas = achado?.marcas ?? {};
+  const porque = achado?.linha.length ? camposDe(c).filter((campo) => achado.linha.includes(campo.id)) : [];
   return (
     <a href={`/tarefas/${c.numero}`} className="quadro-cartao" data-testid="quadro-cartao" data-numero={c.numero} data-estado={c.estado.codigo} data-espera={c.esperaVoce ? "" : undefined}>
+      {porque.length > 0 && (
+        <span className="quadro-filtro-linha" data-testid="cartao-filtro-linha">
+          {porque.map((campo, i) => (
+            <span key={campo.id}>
+              {i > 0 && " · "}
+              <Marcado texto={campo.texto} faixas={marcas[campo.id]} />
+            </span>
+          ))}
+        </span>
+      )}
       <span className="quadro-cabeca">
         <span aria-hidden="true" className="quadro-icone">
           {ICONE_ESTADO[c.estado.codigo]}
         </span>
         <span className="quadro-titulo" data-testid="quadro-titulo">
-          {c.titulo}
+          <Marcado texto={c.titulo} faixas={marcas.titulo} />
         </span>
       </span>
       <span className="sr-only">. {traduz(c.estado.texto)}. </span>
-      {(c.estado.codigo === "ocioso" || c.estado.codigo === "sem-sinal" || c.estado.texto === "Esperando o teste do GitHub") && (
+      {escreveSituacao(c) && (
         <span className="quadro-agora" aria-hidden="true">
-          {traduz(c.estado.texto)}
+          <Marcado texto={traduz(c.estado.texto)} faixas={marcas.situacao} />
         </span>
       )}
       {motivo && (
         <span className="quadro-motivo" data-testid="quadro-motivo" title={motivo}>
-          {motivo}
+          <Marcado texto={motivo} faixas={marcas.motivo} />
         </span>
       )}
-      <Meta c={c} agora={agora} />
+      <Meta c={c} agora={agora} marcas={marcas} />
     </a>
   );
 }
 
-function Lista({ itens, agora }: { itens: Item[]; agora: number }) {
+function Lista({ itens, agora, achados }: { itens: Item[]; agora: number; achados: Map<number, Achado> }) {
   return (
     <ul className="quadro-lista">
       {itens.map((i) => (
         <li key={i.numero}>
-          <CartaoQuadro c={i} agora={agora} />
+          <CartaoQuadro c={i} agora={agora} achado={achados.get(i.numero)} />
         </li>
       ))}
     </ul>
@@ -166,11 +226,12 @@ function Lista({ itens, agora }: { itens: Item[]; agora: number }) {
  * Quantos cartões a coluna fechada mostra. Mede os que estão na tela e, se todos couberem, desenha mais um para medir;
  * tudo antes de pintar. A altura guardada vale para o mesmo dado e a mesma largura.
  */
-function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: number, aberta: boolean): number {
+function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: number, aberta: boolean, texto: string): number {
   const [quantos, setQuantos] = useState(limite);
   const [, refaz] = useReducer((n: number) => n + 1, 0);
-  // só o observador e a janela esvaziam: conferir a largura na conta entraria em laço quando o cartão a mais traz a barra de rolagem
+  // só o observador, a janela e o filtro esvaziam: conferir a largura na conta entraria em laço quando o cartão a mais traz a barra de rolagem
   const guardadas = useRef(new WeakMap<Item, number>());
+  const medido = useRef(texto);
 
   useEffect(() => {
     const denovo = () => {
@@ -189,6 +250,11 @@ function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: nu
 
   // sem lista de dependências: o que está acima (avisos, indicadores) também muda onde a lista começa
   useLayoutEffect(() => {
+    // o texto mudou: o cartão pode ter ganhado ou perdido a linha do porquê
+    if (medido.current !== texto) {
+      medido.current = texto;
+      guardadas.current = new WeakMap();
+    }
     if (aberta) return;
     if (window.matchMedia("(max-width: 900px)").matches) {
       setQuantos(limite);
@@ -217,7 +283,7 @@ function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: nu
   return quantos;
 }
 
-function ColunaQuadro({ c, periodo, agora, escolhida, pausa }: { c: Coluna; periodo: Periodo; agora: number; escolhida: boolean; pausa: boolean }) {
+function ColunaQuadro({ c, periodo, agora, escolhida, pausa, aoFiltrar }: { c: Coluna; periodo: Periodo; agora: number; escolhida: boolean; pausa: boolean; aoFiltrar: () => void }) {
   const id = useId();
   const [pedida, setAberta] = useState(false);
   const secao = useRef<HTMLElement>(null);
@@ -226,7 +292,26 @@ function ColunaQuadro({ c, periodo, agora, escolhida, pausa }: { c: Coluna; peri
   const aberta = pedida && cs.length > 0;
   // a coluna que esvazia aberta volta ao normal
   if (pedida && !aberta) setAberta(false);
-  const quantos = useCabem(secao, cs, LIMITE[c.id], aberta);
+  // o quadro só tem colunas no navegador (o dado chega por pedido): o texto guardado já vale no primeiro desenho
+  const chave = chaveDoFiltro("dashboard", c.id);
+  const [texto, setTexto] = useState(() => leTexto(chave));
+  const [emUso, setEmUso] = useState(false);
+  const muda = (novo: string) => {
+    setTexto(novo);
+    guardaTexto(chave, novo);
+  };
+  // ordem, filtro, grupos, cartões que cabem
+  const achados = new Map<number, Achado>();
+  const filtrados = texto
+    ? cs.filter((i) => {
+        const achado = procura(camposDe(i), texto);
+        if (achado) achados.set(i.numero, achado);
+        return achado !== null;
+      })
+    : cs;
+  const quantos = useCabem(secao, filtrados, LIMITE[c.id], aberta, texto);
+  // depois de a tela assentar: o próximo dado novo compara com os lugares filtrados, e nenhum cartão voa
+  useEffect(() => aoFiltrar(), [texto, aoFiltrar]);
 
   // recolher volta ao alto da página e devolve o foco à setinha; o efeito roda depois que a lista encolhe
   const devolve = useRef(false);
@@ -245,8 +330,8 @@ function ColunaQuadro({ c, periodo, agora, escolhida, pausa }: { c: Coluna; peri
     setAberta(!aberta);
   };
 
-  const voce = cs.filter((i) => i.esperaVoce);
-  const outra = cs.filter((i) => !i.esperaVoce);
+  const voce = filtrados.filter((i) => i.esperaVoce);
+  const outra = filtrados.filter((i) => !i.esperaVoce);
   // esperando aberta separa "Esperam você" de "Esperam outra coisa", quando há dos dois
   const separa = c.id === "esperando" && aberta && voce.length > 0 && outra.length > 0;
   const anel = temAnel(c) ? (gira(c) ? "gira" : "parado") : undefined;
@@ -273,11 +358,12 @@ function ColunaQuadro({ c, periodo, agora, escolhida, pausa }: { c: Coluna; peri
           {c.total}
           <span className="sr-only">{` ${c.total === 1 ? t("tarefa") : t("tarefas")}`}</span>
         </p>
+        {(cs.length > 0 || emUso) && <FiltroColuna coluna={traduz(c.nome)} texto={texto} ficam={filtrados.length} total={cs.length} muda={muda} emUso={setEmUso} />}
         <p className="quadro-resumo" data-testid="coluna-resumo">
           {resumo(c, periodo)}
         </p>
-        {(aberta || quantos < cs.length) && (
-          <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: c.total })} ref={botao} onClick={alterna}>
+        {(aberta || quantos < filtrados.length) && (
+          <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: texto ? filtrados.length : c.total })} ref={botao} onClick={alterna}>
             <span className="quadro-mais-texto">{aberta ? t("Recolher") : t("Ver todas")}</span>
             <span className="quadro-mais-seta">
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
@@ -288,18 +374,47 @@ function ColunaQuadro({ c, periodo, agora, escolhida, pausa }: { c: Coluna; peri
         )}
       </div>
       {cs.length === 0 && <p className="quadro-vazia">{t(VAZIA[c.id])}</p>}
+      {cs.length > 0 && filtrados.length === 0 && (
+        <div className="quadro-filtro-nada" data-testid="filtro-nada">
+          <p>{t("Nada em {coluna} com “{texto}”.", { coluna: traduz(c.nome), texto })}</p>
+          <button
+            type="button"
+            onClick={() => {
+              // o botão vai sair da tela: o foco passa para o campo
+              secao.current?.querySelector("input")?.focus();
+              muda("");
+            }}
+          >
+            {t("Limpar filtro")}
+          </button>
+        </div>
+      )}
       {separa ? (
         <>
           <p className="quadro-grupo">{t("Esperam você")}</p>
-          <Lista itens={voce} agora={agora} />
+          <Lista itens={voce} agora={agora} achados={achados} />
           <p className="quadro-grupo">{t("Esperam outra coisa")}</p>
-          <Lista itens={outra} agora={agora} />
+          <Lista itens={outra} agora={agora} achados={achados} />
         </>
       ) : (
-        <Lista itens={aberta ? cs : cs.slice(0, quantos)} agora={agora} />
+        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} agora={agora} achados={achados} />
       )}
     </section>
   );
+}
+
+/** Onde está cada cartão agora, em relação à grade. */
+function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; lugares: Map<number, Lugar> } {
+  const base = caixa?.getBoundingClientRect();
+  const lugares = new Map<number, Lugar>();
+  const els = new Map<number, HTMLElement>();
+  caixa?.querySelectorAll<HTMLElement>('[data-testid="quadro-cartao"]').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const n = Number(el.dataset.numero);
+    els.set(n, el);
+    lugares.set(n, { x: r.left - base!.left, y: r.top - base!.top, largura: r.width });
+  });
+  return { els, lugares };
 }
 
 /** Quadro ao vivo. `dados` é a última resposta boa (fica na tela durante a troca de período); `pendente` marca a troca. */
@@ -376,15 +491,7 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
         colunasAgora.set(i.numero, col.id);
         titulos.set(i.numero, i.titulo);
       }
-    const base = caixa?.getBoundingClientRect();
-    const lugaresAgora = new Map<number, Lugar>();
-    const els = new Map<number, HTMLElement>();
-    caixa?.querySelectorAll<HTMLElement>('[data-testid="quadro-cartao"]').forEach((el) => {
-      const r = el.getBoundingClientRect();
-      const n = Number(el.dataset.numero);
-      els.set(n, el);
-      lugaresAgora.set(n, { x: r.left - base!.left, y: r.top - base!.top, largura: r.width });
-    });
+    const { els, lugares: lugaresAgora } = lugaresDe(caixa);
 
     const colunasEra = colunasAntes.current;
     const mesmoPeriodo = periodoAntes.current === dados.periodo.chave;
@@ -430,6 +537,10 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
     else if (movidos.length === 1) anuncia(t("A tarefa “{titulo}” foi para {coluna}.", { titulo: movidos[0]!.titulo, coluna: nome(movidos[0]!.para) }), false);
     else anuncia(t("{n} tarefas mudaram de coluna.", { n: int(movidos.length) }), false);
   }, [dados, pausa]);
+
+  const medeDeNovo = useCallback(() => {
+    lugaresAntes.current = lugaresDe(grade.current).lugares;
+  }, []);
 
   const temMovimento = dados?.colunas.some(gira) ?? false;
   const erroVazia = (dados?.colunas.find((c) => c.id === "erro")?.cartoes.length ?? 0) === 0;
@@ -486,7 +597,7 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
           }}
         >
           {dados.colunas.map((c) => (
-            <ColunaQuadro key={c.id} c={c} periodo={dados.periodo.chave} agora={agora} escolhida={c.id === aba} pausa={pausa} />
+            <ColunaQuadro key={c.id} c={c} periodo={dados.periodo.chave} agora={agora} escolhida={c.id === aba} pausa={pausa} aoFiltrar={medeDeNovo} />
           ))}
         </div>
       )}
