@@ -42,7 +42,7 @@
 .agile .agile-medida button { height: 28px; padding: 0 12px; border-radius: 14px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-muted); }
 .agile .agile-medida button:hover { background: var(--passa); color: var(--color-ink); }
 .agile .agile-medida button[aria-pressed="true"] { background: light-dark(#18181b, #f4f4f5); color: light-dark(#fafafa, #18181b); }
-.agile .agile-todos { height: 32px; margin-left: auto; padding: 0 15px; border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+.agile .agile-todos { height: 32px; margin-left: auto; padding: 0 15px; border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink); border: 1px solid var(--color-control-border); }
 .agile .agile-todos:hover { background: var(--passa); }
 
 /* o resumo do alto */

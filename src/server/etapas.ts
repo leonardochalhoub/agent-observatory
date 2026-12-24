@@ -106,7 +106,7 @@ export function ciclosDoMedidor(db: Db): CicloDoMedidor[] {
 }
 
 /** Despachos de `meta.orca` por id (ref ou latest). */
-function despachosPorId(db: Db): Map<string, Despacho[]> {
+export function despachosPorId(db: Db): Map<string, Despacho[]> {
   const estado = (db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value?: string } | undefined)?.value;
   const porId = new Map<string, Despacho[]>();
   for (const item of (estado ? (JSON.parse(estado) as OrcaState).items : undefined) ?? [])
@@ -133,7 +133,7 @@ function unica(candidatas: Despacho[]): number | null {
 }
 
 /** Tarefa de uma sessão no início de uma folha; lê `run`, `edge` e os pedidos uma vez só. */
-function donoDasEtapas(db: Db, porId: Map<string, Despacho[]>, externas: string[]): (sessao: string, inicio: number) => number | null {
+export function donoDasEtapas(db: Db, porId: Map<string, Despacho[]>, externas: string[]): (sessao: string, inicio: number) => number | null {
   const ids = new Map((db.raw.prepare("SELECT id, external_id FROM run").all() as { id: number; external_id: string }[]).map((r) => [r.external_id, r.id]));
   const chamadores = new Map<number, number[]>();
   for (const e of db.raw.prepare("SELECT from_id, to_id FROM edge").all() as { from_id: number; to_id: number }[]) {

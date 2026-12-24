@@ -3,7 +3,7 @@
 import type { Db } from "../db";
 import { lerFatos, type Fato } from "../desempenho";
 import { etapasPorTarefa, type Etapa } from "../etapas";
-import { factoryDaTarefa, factoryDasExecucoes, lerDeclaracao, SEM_FACTORY, SEM_NOME } from "../factories";
+import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, SEM_FACTORY, SEM_NOME } from "../factories";
 import { colunaDe, type IdColuna } from "../quadro";
 import { now } from "../runtime";
 import { tarefasDoOrca, type Tarefa } from "../tarefas";
@@ -230,7 +230,7 @@ function dadosDe(texto: string): Record<string, unknown> {
 export function arvore(db: Db): Agile {
   const agora = now();
   const declaradas = lerDeclaracao().declaradas;
-  const dona = factoryDasExecucoes(db, declaradas);
+  const dona = donasPeloProjeto(db, declaradas);
   return montaArvore({
     tarefas: tarefasDoOrca(db, agora.getTime()),
     etapas: etapasPorTarefa(db),

@@ -16,6 +16,17 @@ export interface ContextoEstado {
   /** papel pela posição (`papelDaPosicao`), por id */
   papel: Map<number, Papel>;
   descendentes: Map<number, number[]>;
+  /** folhas com passo vivo em teste (`folhasEmTeste`): o executor delas é "Em teste" (F62 B-10); vazio por padrão */
+  folhasEmTeste?: ReadonlySet<string>;
+}
+
+/** Etapas do passo em que o código do WORKER está em prova (F62 B-3 e B-10). */
+const EM_TESTE = new Set<string>(["testando", "conferindo", "entregando"]);
+export const ehEmTeste = (etapa: string): boolean => EM_TESTE.has(etapa);
+
+/** As folhas com passo vivo em teste, sem o `-N` final (a mesma conta de `folhaDoExecutor`). */
+export function folhasEmTeste(passos: { etapa: string; folha: string }[]): Set<string> {
+  return new Set(passos.filter((p) => ehEmTeste(p.etapa)).map((p) => p.folha.replace(/-\d+$/, "")));
 }
 
 /** Colunas de `run` que as provas leem. */
@@ -405,7 +416,8 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
       return filho !== undefined && ativo(filho);
     });
     const temPai = comPai.has(r.id) || r.tool_use_id !== null;
-    const semFolha = folhaDoExecutor(r) === null;
+    const folha = folhaDoExecutor(r);
+    const semFolha = folha === null;
     const podeContinuar = despacho === "working" || r.kind === "bot" || (r.source === "claude-code" && r.kind === "main" && !temPai && despacho === null && semFolha && !juiz);
 
     // resultado entregue ao pai: a primeira resposta do `tool_use_id`; com erro, "erro". "Async agent launched" não é resultado: vale o aviso de fim (ou nada, se ainda ativo)
@@ -429,7 +441,8 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
       filhosAtivos,
       veredito,
       githubDesde: esperas.get(r.id) ?? null,
-      emTeste: folhaDoExecutor(r) !== null && supervisorTrabalha(paiDoRegistro === undefined ? undefined : porId.get(paiDoRegistro)),
+      // executor de folha: "Em teste" quando o SUPERVISOR trabalha ou quando a folha tem passo vivo em teste (F62 B-10)
+      emTeste: folha !== null && (supervisorTrabalha(paiDoRegistro === undefined ? undefined : porId.get(paiDoRegistro)) || (contexto.folhasEmTeste?.has(folha) ?? false)),
       origem: veredito !== null ? "veredito do juiz no registro da Fábrica" : origemDe(r, decide, despacho, resultadoPai),
     };
     saida.set(r.id, calcularEstado(entrada));
