@@ -1,12 +1,12 @@
 ---
-id: T-20261222-traces-modelo-negrito
+id: T-20261222-traces-modelo-negrito-c2
 title: "A bandeira parada fecha em 108 px, e o modelo fica em negrito na lista de Traces"
 titulo: "Bandeira fechada e modelo em negrito"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,10 +15,6 @@ supersedes: (none)
 touches_paths:
   - src/components/idioma.css
   - src/components/Traces.tsx
-  - tests/e2e/bandeira-sigla.spec.ts
-  - tests/e2e/barra-e-menu.spec.ts
-  - tests/e2e/seletor-bonito.spec.ts
-  - tests/e2e/traces-modelo.spec.ts
 creates_paths: []
 source_note: "F18a traces-modelo-negrito"
 created: 2026-12-24T16:31:54Z
@@ -39,12 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/traces-modelo.spec.ts
-signed_off: true
-signed_off_by: supervisor:Antônia
-signed_off_at: 2026-12-24T16:32:38Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:20c800c19bd26aea3ba2afae39ad315fb8e65b3aa22edc452209f968a2e553e7
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
@@ -85,6 +79,12 @@ Medido em 24/12/2026 na prévia do `painel-v1` (base `63a46c67`): a lista de Tra
 - Testes antigos que leem a célula do modelo, sem mudança esperada: `tests/e2e/traces-tabela.spec.ts` (TT-3, `toContainText("Sonnet 5.5 · sem esforço")` e o `title`); `tests/e2e/traces-temperatura.spec.ts` (TTP-1, `toContainText("Sonnet 5.5 · low")`). Ambos comparam o texto, que não muda.
 - Teste novo: `tests/e2e/traces-modelo.spec.ts` (TM-1 a 1248 e a 390; TM-2 sem modelo).
 - Fora desta folha: a página de um trace (negrito já existe) e o filtro de modelo (`<option>`).
+
+## Ciclo anterior
+
+- causa: teste errado: o SB-2 cobrava a lista de transições antiga do pino
+- correcao: comecar o laço e corrigir o teste contra o código que ele deixou
+- skill: factory-licoes
 
 ## Goal
 Na lista de Traces, o nome do modelo aparece em negrito, a 1248 e a 390 px, e o resto da célula e o `title` ficam como estão.
@@ -144,7 +144,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 300
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
