@@ -41,9 +41,10 @@ evidence_refs: []
 
 tests:
   na: "testes escritos antes do bind: tests/e2e/menu-da-barra.spec.ts e tests/e2e/barra-e-menu.spec.ts (vermelhos na base)"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Mila
+signed_off_at: 2026-12-24T05:42:40Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7117bc2ccff64bb2d5b8e21501e550ca3435ef650fb1da6a260aade84f5666f8
 ---
 Papel: worker Bento | especialista-telas.
 
