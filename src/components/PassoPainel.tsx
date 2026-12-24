@@ -153,18 +153,31 @@ type Gaveta = { chave: string; rotulo: string; caracteres: number; conteudo: () 
 
 /** O contexto do trabalho inteiro só é pedido quando a pessoa abre. */
 function ContextoRemoto({ run, ids }: { run: string; ids: string[] }) {
-  const [msgs, setMsgs] = useState<IoMessage[] | null>(null);
+  const [tentativa, setTentativa] = useState(0);
+  const [res, setRes] = useState<{ chave: string; msgs: IoMessage[] | null } | null>(null);
   const lista = ids.join(",");
+  const chave = `${lista}#${tentativa}`;
   useEffect(() => {
     const pedido = new AbortController();
     void Promise.all(lista.split(",").map((id) => pedeIo(run, id, pedido.signal))).then((ios) => {
-      if (!pedido.signal.aborted) setMsgs(ios.flatMap((io) => (io ? [...io.input, ...io.output] : [])));
+      // um item que falhe derruba o todo: contexto pela metade pareceria inteiro
+      const msgs = ios.every((io) => io !== null) ? ios.flatMap((io) => [...io!.input, ...io!.output]) : null;
+      if (!pedido.signal.aborted) setRes({ chave: `${lista}#${tentativa}`, msgs });
     });
     return () => pedido.abort();
-  }, [run, lista]);
-  if (msgs === null) return <p className="muted">{t("Carregando…")}</p>;
-  if (msgs.length === 0) return <p className="muted">{t("não registrado")}</p>;
-  return <>{msgs.map((m, i) => <div key={i} className="tno-gaveta-texto">{limpa(m.text)}</div>)}</>;
+  }, [run, lista, tentativa]);
+  if (res?.chave !== chave) return <p className="muted">{t("Carregando…")}</p>;
+  if (res.msgs === null)
+    return (
+      <div className="trace-erro">
+        <div role="alert">{t("Não foi possível ler o contexto.")}</div>
+        <button type="button" className="tno-btn" onClick={() => setTentativa((n) => n + 1)}>
+          {t("Tentar de novo")}
+        </button>
+      </div>
+    );
+  if (res.msgs.length === 0) return <p className="muted">{t("não registrado")}</p>;
+  return <>{res.msgs.map((m, i) => <div key={i} className="tno-gaveta-texto">{limpa(m.text)}</div>)}</>;
 }
 
 export function PassoPainel({ run, passo, dados, modelo, emAndamento, voltar }: { run: string; passo: PassoDoTrace | null; dados: PassosDoTrace; modelo: string | null; emAndamento: boolean; voltar: () => void }) {

@@ -26,6 +26,7 @@
 .tno-busca { flex: 1 1 140px; min-width: 0; height: 30px; border-radius: 6px; font-size: 13px; }
 .tno-lista { flex: 1 1 0; min-height: 0; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-subtle); }
 
+.tno-vazia { padding: 8px 12px; font-size: 13px; }
 .tno-passo { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px; cursor: pointer; }
 .tno-passo[data-nivel="1"] { padding-left: 24px; }
 .tno-todo { height: 42px; font-weight: 600; }
@@ -42,7 +43,7 @@
 .tno-duracao { flex: none; min-width: 44px; color: var(--color-muted); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
 .tno-mais { display: flex; align-items: center; height: 30px; padding-left: 72px; color: var(--color-muted); font-size: 12px; cursor: pointer; }
 
-/* as alturas daqui entram na conta das linhas de texto: título 30, cabeçalho do bloco 30, vãos de 8 e 4 */
+/* as alturas daqui entram na conta das linhas de texto: título 30, cabeçalho do bloco 18, respiro do bloco 8, vãos de 8 e 4 */
 .tno-painel { min-width: 0; min-height: 0; overflow-y: auto; padding: 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-subtle); }
 .tno-painel-in { display: flex; flex-direction: column; gap: 8px; }
 .tno-painel-in > p { margin: 0; }
@@ -50,8 +51,9 @@
 .tno-painel-cab { display: flex; align-items: center; gap: 12px; height: 30px; min-width: 0; }
 .tno-painel-cab h2 { min-width: 0; margin: 0; overflow: hidden; color: var(--color-ink); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .tno-painel-cab span { flex: none; font-size: 12px; }
-.tno-bloco { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 10px; }
-.tno-bloco-cab { display: flex; align-items: center; gap: 8px; height: 30px; min-width: 0; }
+.tno-bloco { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 10px; }
+.tno-bloco-cab { display: flex; align-items: center; gap: 8px; height: 18px; min-width: 0; }
+.tno-bloco-cab .tno-btn { height: 18px; border: 0; padding: 0; }
 .tno-rotulo { flex: none; color: var(--color-muted); font-size: 12px; font-weight: 600; }
 .tno-papel { min-width: 0; margin: 0; overflow: hidden; color: var(--color-muted); font-size: 12px; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
 /* a altura vem da conta das linhas: sempre um número inteiro delas */
@@ -88,6 +90,7 @@
   .tno-painel { overflow: visible; }
   .tno .tno-voltar { display: inline-flex; align-self: flex-start; }
   .tno .tno-btn, .tno .tno-busca { height: auto; min-height: 44px; }
+  .tno-bloco-cab .tno-btn { min-width: 44px; }
   .tno-topo, .tno-bloco-cab, .tno-painel-cab { flex-wrap: wrap; height: auto; }
   .tno-topo h1 { flex: 1 0 100%; white-space: normal; overflow-wrap: anywhere; }
   .tno-meta { flex-wrap: wrap; height: auto; white-space: normal; }
