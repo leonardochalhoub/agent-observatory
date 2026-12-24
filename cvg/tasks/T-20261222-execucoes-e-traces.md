@@ -22,7 +22,7 @@ touches_paths:
 creates_paths:
   - tests/e2e/execucoes-e-traces.spec.ts
 source_note: "F18a execucoes-e-traces"
-created: 2026-12-24T21:00:25Z
+created: 2026-12-24T21:00:59Z
 tags: []
 owner: (none)
 priority: P1
@@ -78,7 +78,7 @@ Com a factory escolhida na faixa, Execuções e Traces mostram só ela; as duas 
 - entrada: `factory=` com 65 letras é ignorada na página (tests/e2e/execucoes-e-traces.spec.ts, AS-1, eval_2), porque o id tem no máximo 64 caracteres; `factory=` desconhecida diz a frase com o id e oferece "Todas as factories" (AS-1, eval_2); id malformado continua 400 na API.
 - legado: `/execucoes?tarefa=10` abre como hoje e `/traces?factory=padaria` leva o `factory=` ao pedido (AS-2, eval_2).
 - colisao: três trocas em menos de 1 s mostram só a última (AS-4, eval_2).
-- tempo: n/a. O servidor já devolve `porFactory` na conta dele; a tela só mostra o que chega. Nada de conta de factory no navegador nesta folha.
+- tempo: n/a — o servidor já devolve `porFactory` na conta dele, e a tela só mostra o que chega; nada de conta de factory no navegador nesta folha.
 - falha: pedido novo com factory que falha: o antigo sai e entra o erro, nas duas abas (AS-5, eval_2).
 - real: factory declarada sem execução nem trace no período diz a frase com o nome (AS-6, eval_2).
 
