@@ -57,7 +57,7 @@ Falta o Chromium: `npx playwright install chromium`.
 | `src/server/adapters` | um leitor por fonte | `claude-code.ts`, `codex.ts`, `orca.ts`, `fabrica.ts` |
 | `src/i18n` | tabelas de tradução em JSON | `casca.json`, `principal.json`, `fonte.json` |
 | `config` | fontes a ler e tabela de preços | `observatory.json`, `prices.json` |
-| `scripts` | comandos fora do site | `ingest.ts`, `reconcile.ts` |
+| `scripts` | comandos fora do site | `ingest.ts`, `reconcile.ts`, `horas.ts` |
 | `tests/unit` | vitest sem servidor, com as varreduras do repositório | `helpers.ts` |
 | `tests/integration` | vitest contra o servidor compilado | `server.ts` |
 | `tests/e2e` | Playwright contra o servidor compilado | `app.ts` |
