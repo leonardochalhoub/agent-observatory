@@ -32,5 +32,13 @@
   "reconectando…": ["reconectando…", "reconnecting…"],
   "ao vivo": ["en vivo", "live"],
   "ao vivo · dados de {hora}": ["en vivo · datos de las {hora}", "live · data from {hora}"],
-  "Reconectar agora": ["Reconectar ahora", "Reconnect now"]
+  "Reconectar agora": ["Reconectar ahora", "Reconnect now"],
+  "Feito por": ["Hecho por", "Made by"],
+  "LinkedIn (abre em outra aba)": ["LinkedIn (se abre en otra pestaña)", "LinkedIn (opens in a new tab)"],
+  "Código": ["Código", "Code"],
+  "Código (abre em outra aba)": ["Código (se abre en otra pestaña)", "Code (opens in a new tab)"],
+  "De onde vêm os dados": ["De dónde vienen los datos", "Where the data comes from"],
+  "em construção": ["en construcción", "in progress"],
+  "atualizado em {quando}": ["actualizado el {quando}", "updated {quando}"],
+  "Quando esta versão entrou no ar, no horário de Brasília": ["Cuándo se publicó esta versión, en hora de Brasilia", "When this version went live, Brasília time"]
 }
