@@ -50,9 +50,10 @@ tests:
     - tests/e2e/tokenomics-equipe.spec.ts
     - tests/unit/tokenomics-equipe.spec.ts
     - tests/fixtures/idioma/tokenomics-equipe.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Valentina
+signed_off_at: 2026-12-24T18:41:01Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:badb2e5e47f3e4e73073b47eb42cae5d2e668f2fe64e33fbf86ffaebf8aa5c30
 ---
 Papel: worker Luna | especialista-telas; leia a definição dela e atue como tal.
 Modelo de partida: Haiku 5.5 `medium` (blocos e janelas); sobe para Sonnet 5.6 `low` se B-8 ou B-9 reprovarem duas vezes (foco da janela e atualização ao vivo).
