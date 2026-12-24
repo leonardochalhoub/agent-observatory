@@ -2,7 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { contagem, emOrdem, noPeriodo, plural, seloDaFactory, seloDaTarefa, type Factory, type RespostaFactories, type Selo, type TarefaDaFactory } from "@/lib/factories";
-import { t, type Chave } from "@/lib/idioma";
+import { datas, localAtual, t, traduz, type Chave } from "@/lib/idioma";
 import { lePeriodo, PERIODOS, type Periodo } from "@/lib/period";
 import { LiveStatus, useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
@@ -20,17 +20,20 @@ const SEM = "sem-factory";
 const TAMANHO_DA_LISTA = 10;
 
 /** Só dinheiro, sem o que falta: "custo não calculado" quando há execução sem preço, "nenhum gasto" quando não há execução. */
-const dinheiro = (nano: number | null, execucoes: number) => (nano !== null ? usd(nano) : execucoes === 0 ? "nenhum gasto" : "custo não calculado");
+const dinheiro = (nano: number | null, execucoes: number) => (nano !== null ? usd(nano) : execucoes === 0 ? t("nenhum gasto") : t("custo não calculado"));
 
 /** Tokens abreviados ("3,54 bi"); o número inteiro fica no title da linha. */
-const tokensCurtos = (n: number) => n.toLocaleString("pt-BR", { notation: "compact", maximumSignificantDigits: 3 });
+const tokensCurtos = (n: number) => n.toLocaleString(localAtual(), { notation: "compact", maximumSignificantDigits: 3 });
+
+/** "2 chamadas sem custo calculado": a parte sem preço, com a contagem no idioma escolhido. */
+const semCusto = (n: number) => t("{n} sem custo calculado", { n: plural(n, "chamada", "chamadas") });
 
 /** Custo do cartão e da linha "Sem factory": agentes (se houve), o dinheiro, a parte sem preço (se houver preço) e os tokens. */
 function custoDe(f: { execucoes: number; nanoUsd: number | null; semPreco: number; tokens: number | null }): string {
   const partes = [
     f.execucoes > 0 ? plural(f.execucoes, "agente", "agentes") : null,
     dinheiro(f.nanoUsd, f.execucoes),
-    f.nanoUsd !== null && f.semPreco > 0 ? `${plural(f.semPreco, "chamada", "chamadas")} sem custo calculado` : null,
+    f.nanoUsd !== null && f.semPreco > 0 ? semCusto(f.semPreco) : null,
     f.tokens !== null ? `${tokensCurtos(f.tokens)} tokens` : null,
   ];
   return partes.filter(Boolean).join(" · ");
@@ -106,12 +109,12 @@ function fraseAgora(f: Factory): ReactNode {
   if (f.estado === "trabalhando") {
     const ativas = ordem.filter((x) => x.agora);
     const agentes = plural(f.agentesAgora, "agente", "agentes");
-    if (ativas.length === 0) return `${agentes} em conversa, sem tarefa ligada`;
+    if (ativas.length === 0) return t("{agentes} em conversa, sem tarefa ligada", { agentes });
     const outras = ativas.length - 1;
     return (
       <>
-        {agentes} em <TarefaDoAgora t={ativas[0]!} />
-        {outras > 0 ? ` e mais ${plural(outras, "tarefa", "tarefas")}` : ""}
+        {t("{agentes} em", { agentes })} <TarefaDoAgora t={ativas[0]!} />
+        {outras > 0 ? ` ${t("e mais {n}", { n: plural(outras, "tarefa", "tarefas") })}` : ""}
       </>
     );
   }
@@ -119,14 +122,14 @@ function fraseAgora(f: Factory): ReactNode {
     const espera = ordem.find((x) => x.estado === "needs_you");
     return espera ? (
       <>
-        Espera a sua resposta em <TarefaDoAgora t={espera} />
+        {t("Espera a sua resposta em")} <TarefaDoAgora t={espera} />
       </>
     ) : (
-      "Espera a sua resposta"
+      t("Espera a sua resposta")
     );
   }
-  if (f.estado === "parada") return f.ultimaAtividade ? `Última atividade em ${dataCurta(f.ultimaAtividade)}` : "Sem atividade registrada";
-  return "Nenhum agente dela apareceu no painel ainda";
+  if (f.estado === "parada") return f.ultimaAtividade ? t("Última atividade em {data}", { data: dataCurta(f.ultimaAtividade) }) : t("Sem atividade registrada");
+  return t("Nenhum agente dela apareceu no painel ainda");
 }
 
 /** Um cartão. "Sem factory" é um cartão igual aos outros: mesmas partes, mesma ordem, mesmos atalhos. */
@@ -148,15 +151,15 @@ function Cartao({ f, periodo, instante }: { f: Factory; periodo: Periodo; instan
       </p>
       <dl className="factory-numeros">
         <div>
-          <dt>em andamento</dt>
+          <dt>{t("em andamento")}</dt>
           <dd>{quantas(c.andamento, t("agora"))}</dd>
         </div>
         <div>
-          <dt>esperando você</dt>
+          <dt>{t("esperando você")}</dt>
           <dd>{quantas(c.esperando, t("agora"))}</dd>
         </div>
         <div>
-          <dt>concluídas</dt>
+          <dt>{t("concluídas")}</dt>
           <dd>{quantas(f.concluidas, noPeriodo(periodo))}</dd>
         </div>
       </dl>
@@ -202,21 +205,21 @@ export function ListaDeFactories() {
       <>
         <dl data-testid="factory-faixa" className="factory-faixa">
           <div>
-            <dt>factories trabalhando agora</dt>
+            <dt>{t("factories trabalhando agora")}</dt>
             <dd>{`${trabalhando} de ${todas.length}`}</dd>
           </div>
           <div>
-            <dt>tarefas em andamento</dt>
+            <dt>{t("tarefas em andamento")}</dt>
             <dd>{quantas(soma("andamento"), t("agora"))}</dd>
           </div>
           <div>
-            <dt>esperando você</dt>
+            <dt>{t("esperando você")}</dt>
             <dd>{quantas(soma("esperando"), t("agora"))}</dd>
           </div>
           <div>
             <dt>
-              {`custo de ${data.periodo.rotulo}`}
-              {semPreco > 0 ? ` · ${plural(semPreco, "chamada", "chamadas")} sem custo calculado` : ""}
+              {t("custo de {periodo}", { periodo: datas(traduz(data.periodo.rotulo)) })}
+              {semPreco > 0 ? ` · ${semCusto(semPreco)}` : ""}
             </dt>
             <dd>{dinheiro(nanoTotal, execucoes)}</dd>
           </div>
@@ -224,11 +227,11 @@ export function ListaDeFactories() {
         {avisos.length > 0 && (
           <div data-testid="factory-avisos" role="alert" className="factory-avisos">
             {avisos.map((a) => (
-              <p key={a}>{a}</p>
+              <p key={a}>{traduz(a)}</p>
             ))}
           </div>
         )}
-        {factories.length === 0 && <Estado tipo="vazio" texto="Nenhuma factory declarada ainda. Uma factory se declara no arquivo factories.yaml, na ferramenta da Factory." />}
+        {factories.length === 0 && <Estado tipo="vazio" texto={t("Nenhuma factory declarada ainda. Uma factory se declara no arquivo factories.yaml, na ferramenta da Factory.")} />}
         <ul data-testid="factory-lista" className="factory-cartoes">
           {todas.map((f) => (
             <Cartao key={f.id} f={f} periodo={periodo} instante={instante} />
@@ -255,7 +258,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
   const instante = Date.now();
   const voltar = (
     <a className="ghost" href={`/factories${qs(periodo)}`}>
-      ← Factories
+      ← {t("Factories")}
     </a>
   );
 
@@ -277,7 +280,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
         {voltar}
         <h1>Factory</h1>
         <Periodos atual={periodo} certo={certo} />
-        <Estado tipo="vazio" texto="Esta factory não está no arquivo factories.yaml." acao={{ rotulo: "Ver todas as factories", href: `/factories${qs(periodo)}` }} />
+        <Estado tipo="vazio" texto={t("Esta factory não está no arquivo factories.yaml.")} acao={{ rotulo: t("Ver todas as factories"), href: `/factories${qs(periodo)}` }} />
       </div>
     );
   }
@@ -295,52 +298,53 @@ export function PaginaDaFactory({ id }: { id: string }) {
       </div>
       <p className="factory-resumo-pagina">{f.resumo}</p>
       <Periodos atual={periodo} certo={certo} />
-      <section aria-label="Agora" className="factory-agora-bloco">
+      <section aria-label={t("Agora")} className="factory-agora-bloco">
         <p>{fraseAgora(f)}</p>
       </section>
       <dl data-testid="factory-faixa" className="factory-faixa">
         <div>
-          <dt>em andamento</dt>
+          <dt>{t("em andamento")}</dt>
           <dd>{quantas(c.andamento, t("agora"))}</dd>
         </div>
         <div>
-          <dt>esperando você</dt>
+          <dt>{t("esperando você")}</dt>
           <dd>{quantas(c.esperando, t("agora"))}</dd>
         </div>
         <div>
-          <dt>concluídas</dt>
+          <dt>{t("concluídas")}</dt>
           <dd>{quantas(f.concluidas, noPeriodo(periodo))}</dd>
         </div>
         <div>
-          <dt>{f.execucoes === 1 ? "agente" : "agentes"}</dt>
+          <dt>{t(f.execucoes === 1 ? "agente" : "agentes")}</dt>
           <dd>{int(f.execucoes)}</dd>
         </div>
         <div>
           <dt>
-            {`custo${f.nanoUsd !== null && f.semPreco > 0 ? ` · ${plural(f.semPreco, "chamada", "chamadas")} sem custo calculado` : ""}`}
+            {t("custo")}
+            {f.nanoUsd !== null && f.semPreco > 0 ? ` · ${semCusto(f.semPreco)}` : ""}
           </dt>
           <dd>{dinheiro(f.nanoUsd, f.execucoes)}</dd>
         </div>
       </dl>
       {ehSem && f.partes.length > 0 && (
         <section className="factory-de-onde">
-          <h2>De onde vem</h2>
+          <h2>{t("De onde vem")}</h2>
           <ul data-testid="factory-partes" className="factory-partes">
             {f.partes.map((p) => (
               <li key={p.nome}>
                 <span className="factory-parte-nome">{p.nome}</span>
                 <span>{plural(p.execucoes, "agente", "agentes")}</span>
                 <span>{dinheiro(p.nanoUsd, p.execucoes)}</span>
-                {p.nanoUsd !== null && p.semPreco > 0 && <span className="muted">{`${plural(p.semPreco, "chamada", "chamadas")} sem custo calculado`}</span>}
+                {p.nanoUsd !== null && p.semPreco > 0 && <span className="muted">{semCusto(p.semPreco)}</span>}
               </li>
             ))}
           </ul>
         </section>
       )}
       <section className="factory-tarefas-bloco">
-        <h2>Tarefas</h2>
+        <h2>{t("Tarefas")}</h2>
         {tarefas.length === 0 ? (
-          <Estado tipo="vazio" texto="Nenhuma tarefa dela neste período." />
+          <Estado tipo="vazio" texto={t("Nenhuma tarefa dela neste período.")} />
         ) : (
           <>
             <ul data-testid="factory-tarefas" className="factory-tarefas">
@@ -351,14 +355,14 @@ export function PaginaDaFactory({ id }: { id: string }) {
                   </a>
                   <SeloDe selo={seloDaTarefa(x.estado, x.agora)} testid="factory-tarefa-estado" />
                   <span className="muted factory-tarefa-meta">
-                    {[x.atualizadaEm ? `atualizada ${dataCurta(x.atualizadaEm)}` : "sem data registrada", x.execucoes > 0 ? plural(x.execucoes, "agente", "agentes") : "ainda sem execução"].join(" · ")}
+                    {[x.atualizadaEm ? t("atualizada {data}", { data: dataCurta(x.atualizadaEm) }) : t("sem data registrada"), x.execucoes > 0 ? plural(x.execucoes, "agente", "agentes") : t("ainda sem execução")].join(" · ")}
                   </span>
                 </li>
               ))}
             </ul>
             {!todas && tarefas.length > TAMANHO_DA_LISTA && (
               <button type="button" data-testid="factory-todas" className="factory-todas" onClick={() => setTodas(true)}>
-                {`Ver as ${tarefas.length.toLocaleString("pt-BR")} tarefas`}
+                {t("Ver as {n} tarefas", { n: int(tarefas.length) })}
               </button>
             )}
           </>

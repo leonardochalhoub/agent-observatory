@@ -1,5 +1,5 @@
 // F17 aba-factories: o que a tela diz sobre a resposta de /api/factories. Funções puras; os textos saem da tabela de idioma.
-import { t } from "./idioma";
+import { localAtual, t, type Chave } from "./idioma";
 import type { Periodo } from "./period";
 
 export type TarefaDaFactory = { numero: number; titulo: string; estado: string | null; atualizadaEm: string | null; execucoes: number; agora: boolean };
@@ -32,31 +32,31 @@ const MINUTO_MS = 60_000;
 /** Quanto tempo faz, em palavras: minutos até 1 h, horas até 48 h, depois dias. */
 export function haQuanto(iso: string, agora: number): string {
   const min = (agora - Date.parse(iso)) / MINUTO_MS;
-  if (min < 1) return "há pouco";
-  if (min < 60) return `há ${Math.floor(min)} min`;
-  if (min < 48 * 60) return `há ${Math.floor(min / 60)} h`;
-  return `há ${Math.floor(min / (24 * 60))} dias`;
+  if (min < 1) return t("há pouco");
+  if (min < 60) return t("há {n} min", { n: Math.floor(min) });
+  if (min < 48 * 60) return t("há {n} h", { n: Math.floor(min / 60) });
+  return t("há {n} dias", { n: Math.floor(min / (24 * 60)) });
 }
 
 /** Selo da factory: o estado em palavras. Parada diz há quanto tempo a última atividade. */
 export function seloDaFactory(f: { estado: string; ultimaAtividade: string | null }, agora: number): Selo {
   switch (f.estado) {
     case "trabalhando":
-      return { simbolo: "●", texto: "Trabalhando agora", cor: "andamento" };
+      return { simbolo: "●", texto: t("Trabalhando agora"), cor: "andamento" };
     case "esperando-voce":
-      return { simbolo: "◐", texto: "Esperando você", cor: "esperando" };
+      return { simbolo: "◐", texto: t("Esperando você"), cor: "esperando" };
     case "parada":
-      return { simbolo: "○", texto: f.ultimaAtividade ? `Parada ${haQuanto(f.ultimaAtividade, agora)}` : "Parada", cor: "ocioso" };
+      return { simbolo: "○", texto: f.ultimaAtividade ? t("Parada {tempo}", { tempo: haQuanto(f.ultimaAtividade, agora) }) : t("Parada"), cor: "ocioso" };
     case "sem-registro":
-      return { simbolo: "–", texto: "Ainda sem registro", cor: "sem-resultado" };
+      return { simbolo: "–", texto: t("Ainda sem registro"), cor: "sem-resultado" };
     default:
-      return { simbolo: "–", texto: "Estado desconhecido", cor: "sem-resultado" };
+      return { simbolo: "–", texto: t("Estado desconhecido"), cor: "sem-resultado" };
   }
 }
 
 /** Selo da tarefa: os mesmos da aba Tarefas. Agora (agentes trabalhando nela) tem o selo próprio. */
 export function seloDaTarefa(estado: string | null, agora = false): Selo {
-  if (agora) return { simbolo: "●", texto: "Trabalhando agora", cor: "andamento" };
+  if (agora) return { simbolo: "●", texto: t("Trabalhando agora"), cor: "andamento" };
   switch (estado) {
     case "planned":
       return { simbolo: "◌", texto: "Planejada", cor: "criado" };
@@ -69,9 +69,9 @@ export function seloDaTarefa(estado: string | null, agora = false): Selo {
     case "done":
       return { simbolo: "✓", texto: "Concluída", cor: "concluido" };
     case "canceled":
-      return { simbolo: "–", texto: "Cancelada", cor: "sem-resultado" };
+      return { simbolo: "–", texto: t("Cancelada"), cor: "sem-resultado" };
     default:
-      return { simbolo: "–", texto: "Estado desconhecido", cor: "sem-resultado" };
+      return { simbolo: "–", texto: t("Estado desconhecido"), cor: "sem-resultado" };
   }
 }
 
@@ -106,7 +106,7 @@ export function emOrdem<T extends TarefaDaFactory>(tarefas: T[]): T[] {
   });
 }
 
-/** "1 tarefa", "2 tarefas", "1.188 execuções": o número em pt-BR e a palavra no singular só para 1. */
-export function plural(n: number, um: string, varios: string): string {
-  return `${n.toLocaleString("pt-BR")} ${n === 1 ? um : varios}`;
+/** "1 tarefa", "2 tarefas", "1.188 execuções": o número e a palavra no idioma escolhido, a palavra no singular só para 1. As palavras são chaves da tabela. */
+export function plural(n: number, um: Chave, varios: Chave): string {
+  return `${n.toLocaleString(localAtual())} ${t(n === 1 ? um : varios)}`;
 }
