@@ -28,7 +28,7 @@ export async function abreTela(page: Page, app: App, tela: (typeof TELAS)[number
     await expect(page.getByTestId("finops-filtros")).toBeVisible();
   } else {
     await page.goto(app.url("/ingestao"));
-    await expect(page.getByTestId("ingest-kpis")).toBeVisible();
+    await expect(page.getByTestId("fontes-situacao")).toBeVisible();
   }
   // o mouse fica parado onde o último clique caiu e o conteúdo novo pode parar embaixo dele (hover): tira-o da tela antes de medir
   await page.mouse.move(0, 0);

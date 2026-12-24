@@ -124,6 +124,20 @@ test("DB-5 a última leitura, o Orca fora do ar e os arquivos que não abriram",
   db.close();
 });
 
+// F69 leitura-em-resumo, R-21 / A-9: uma falha do Orca só vira aviso no Dashboard depois de 120 s; a hora é a da primeira falha
+test("DB-6 o Orca fora do ar aparece no Dashboard só depois de 120 s, com a hora da 1ª falha", async () => {
+  const dashboard = await modulo();
+  const { db } = await cena(SESSOES);
+  const primeira = new Date(AGORA.getTime() - 119_000).toISOString();
+  db.raw.exec(`INSERT INTO meta VALUES ('orca_error_since', '${primeira}')`);
+  expect(dashboard(db, "semana", AGORA).leitura.orcaForaDesde, "119 s: nada").toBeNull();
+  db.raw.exec("DELETE FROM meta WHERE key = 'orca_error_since'");
+  const de121 = new Date(AGORA.getTime() - 121_000).toISOString();
+  db.raw.exec(`INSERT INTO meta VALUES ('orca_error_since', '${de121}')`);
+  expect(dashboard(db, "semana", AGORA).leitura.orcaForaDesde, "121 s: aviso com a hora da 1ª falha").toBe(de121);
+  db.close();
+});
+
 test("DB-6 GET /api/dashboard: semana por padrão, os quatro períodos, e 400 no que não existe", async () => {
   const { db, dbPath } = await cena(SESSOES);
   db.close();
