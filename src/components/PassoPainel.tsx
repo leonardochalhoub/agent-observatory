@@ -14,7 +14,7 @@ const LINHA_CODIGO = 20;
 
 type Formato = { tipo: "texto"; corpo: string } | { tipo: "codigo"; lang: string; corpo: string } | { tipo: "json"; corpo: string };
 
-function formato(m: IoMessage): Formato {
+function formato(m: IoMessage, saidaEmCodigo?: boolean): Formato {
   // a chamada sai em letra de código, com o comando e as quebras como o agente escreveu
   if (m.role === "tool_call") return { tipo: "codigo", lang: "", corpo: chamadaLegivel(m.text) };
   const limpo = m.text.trim();
@@ -29,8 +29,13 @@ function formato(m: IoMessage): Formato {
     }
   }
   // sem nenhuma quebra de verdade, os escapes viram quebra e aspas
-  return { tipo: "texto", corpo: m.text.includes("\n") ? m.text : m.text.replace(/\\n/g, "\n").replace(/\\"/g, '"') };
+  const corpo = m.text.includes("\n") ? m.text : m.text.replace(/\\n/g, "\n").replace(/\\"/g, '"');
+  return saidaEmCodigo && m.role === "tool" ? { tipo: "codigo", lang: "", corpo } : { tipo: "texto", corpo };
 }
+
+/** O que estas ferramentas devolvem é saída de programa; o que alguém escreveu fica em letra comum. */
+const ESCRITAS = new Set(["chamou", "skill", "pesquisou", "pagina"]);
+const devolveCodigo = (ferramentas: PassoDoTrace[]) => ferramentas.length > 0 && !ferramentas.some((f) => ESCRITAS.has(f.frase.tipo));
 
 const TRECHO = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[REDIGIDO:[^\]]*\])/;
 function emLinha(texto: string): ReactNode[] {
@@ -62,8 +67,9 @@ function Marcado({ texto }: { texto: string }) {
   return <>{nos}</>;
 }
 
-function Corpo({ f }: { f: Formato }) {
-  if (f.tipo === "texto") return <Marcado texto={f.corpo} />;
+function Corpo({ f, fechado }: { f: Formato; fechado: boolean }) {
+  // fechado, linha em branco não gasta uma linha do bloco
+  if (f.tipo === "texto") return <Marcado texto={fechado ? f.corpo.trim().replace(/\n(?:[ \t\r]*\n)+/g, "\n") : f.corpo} />;
   return (
     <pre data-formato={f.tipo === "json" ? "json" : undefined}>
       <code>{limpa(f.corpo)}</code>
@@ -76,16 +82,21 @@ interface DadosDoBloco {
   rotulo: string;
   msgs: IoMessage[];
   vazio: string;
-  /** mostra quem mandou cada mensagem (nos blocos de um passo) */
-  papeis: boolean;
+  /** a saída de ferramenta sai em letra de código */
+  codigo?: boolean;
+  falhou?: boolean;
   extra?: ReactNode;
 }
+
+/** Quem mandou, em palavras. */
+const quem = (m: IoMessage) =>
+  m.role === "tool" ? t("Resultado") : m.role === "system" ? t("Instruções") : m.role === "tool_call" ? (m.name ?? t("não registrado")) : t("Mensagem");
 
 /** O texto como a pessoa lê: a chamada sai arrumada, o resto como veio. */
 const visto = (m: IoMessage) => (m.role === "tool_call" ? chamadaLegivel(m.text) : m.text);
 
 function Bloco({ b, aberto, cortado, alternar, avisar }: { b: DadosDoBloco; aberto: boolean; cortado: boolean; alternar: () => void; avisar: () => void }) {
-  const formatos = b.msgs.map(formato);
+  const formatos = b.msgs.map((m) => formato(m, b.codigo));
   const unico = b.msgs.length <= 1;
   const primeiro = formatos[0];
   const caracteres = b.msgs.reduce((n, m) => n + visto(m).length, 0);
@@ -94,10 +105,9 @@ function Bloco({ b, aberto, cortado, alternar, avisar }: { b: DadosDoBloco; aber
     void navigator.clipboard?.writeText(limpa(b.msgs.map(visto).join("\n\n"))).then(avisar, () => {});
   };
   return (
-    <div data-testid="bloco" data-bloco={b.nome} className="tno-bloco">
+    <div data-testid="bloco" data-bloco={b.nome} data-falhou={b.falhou ? "true" : undefined} className="tno-bloco">
       <div className="tno-bloco-cab">
         <span data-testid="bloco-rotulo" className="tno-rotulo">{b.rotulo}</span>
-        {b.papeis && unico && b.msgs[0] && <span data-testid="bloco-papel" className="tno-papel">{b.msgs[0].role}</span>}
         {unico && primeiro?.tipo === "codigo" && primeiro.lang && <span data-testid="bloco-linguagem" className="tno-papel">{primeiro.lang}</span>}
         <span className="tno-acoes">
           {(cortado || aberto) && (
@@ -118,18 +128,18 @@ function Bloco({ b, aberto, cortado, alternar, avisar }: { b: DadosDoBloco; aber
           {b.msgs.length === 0 ? (
             <span className="muted">{b.vazio}</span>
           ) : unico ? (
-            <Corpo f={primeiro!} />
+            <Corpo f={primeiro!} fechado={!aberto} />
           ) : (
             b.msgs.map((m, i) => {
               const f = formatos[i]!;
               return (
                 <div key={i}>
                   <p className="tno-papel">
-                    <span data-testid="bloco-papel">{m.role}</span>
+                    <span data-testid="bloco-papel">{quem(m)}</span>
                     {f.tipo === "codigo" && f.lang && <span data-testid="bloco-linguagem"> {f.lang}</span>}
                   </p>
                   <div data-testid="bloco-texto" className="tno-msg">
-                    <Corpo f={f} />
+                    <Corpo f={f} fechado={!aberto} />
                   </div>
                 </div>
               );
@@ -251,8 +261,8 @@ export function PassoPainel({ run, passo, dados, duracaoMs, posicao, emAndamento
   const literal = (msgs: IoMessage[]) => () => <div className="tno-gaveta-texto">{texto(msgs)}</div>;
   if (passo === null) {
     blocos.push(
-      { nome: "recebeu-tarefa", rotulo: t("Recebeu a tarefa"), msgs: dados.recebeu ? [dados.recebeu] : [], vazio: t("não registrado"), papeis: false },
-      { nome: "entregou", rotulo: emAndamento ? t("Última resposta") : t("Entregou"), msgs: dados.entregou ? [dados.entregou] : [], vazio: t("Sem resposta registrada."), papeis: false },
+      { nome: "recebeu-tarefa", rotulo: t("Recebeu a tarefa"), msgs: dados.recebeu ? [dados.recebeu] : [], vazio: t("não registrado") },
+      { nome: "entregou", rotulo: emAndamento ? t("Última resposta") : t("Entregou"), msgs: dados.entregou ? [dados.entregou] : [], vazio: t("Sem resposta registrada.") },
     );
     if (dados.contexto.length > 0)
       gavetas.push({ chave: "contexto", rotulo: t("Contexto do Orca"), caracteres: dados.contexto.reduce((n, c) => n + c.caracteres, 0), conteudo: () => <ContextoRemoto run={run} ids={dados.contexto.map((c) => c.id)} /> });
@@ -265,14 +275,18 @@ export function PassoPainel({ run, passo, dados, duracaoMs, posicao, emAndamento
     const julgou = passo.kind === "julgamento";
     const ferramenta = passo.kind === "ferramenta";
     const v = julgou ? io.veredito : undefined;
+    const falhou = ferramenta && passo.erro;
+    // o que o modelo recebe são as saídas das ferramentas do passo anterior
+    const anterior = passo.kind === "modelo" ? dados.passos[dados.passos.findIndex((p) => p.id === passo.id) - 1] : undefined;
     blocos.push(
-      { nome: "recebeu", rotulo: julgou ? t("Recebeu para avaliar") : t("Recebeu"), msgs: entrada, vazio: t("não registrado"), papeis: true },
+      { nome: "recebeu", rotulo: julgou ? t("Recebeu para avaliar") : t("Recebeu"), msgs: entrada, vazio: t("não registrado"), codigo: devolveCodigo(anterior?.filhos ?? []) },
       {
         nome: ferramenta ? "voltou" : "respondeu",
-        rotulo: julgou ? t("Veredito") : ferramenta ? t("Voltou") : t("Respondeu"),
+        rotulo: julgou ? t("Veredito") : falhou ? `✕ ${t("Falhou")}` : ferramenta ? t("Voltou") : t("Respondeu"),
         msgs: saida,
         vazio: t("Sem resposta registrada."),
-        papeis: true,
+        codigo: ferramenta && devolveCodigo([passo]),
+        falhou,
         extra: v && <p data-testid="bloco-veredito" className="tno-veredito">{`${v.verdict ? veredito(v.verdict) : t("não registrado")} · ${v.judgeType ? traduz(v.judgeType) : t("não registrado")}`}</p>,
       },
     );
@@ -286,10 +300,10 @@ export function PassoPainel({ run, passo, dados, duracaoMs, posicao, emAndamento
       } catch {
         /* chamada livre, sem JSON: fica como veio */
       }
-      gavetas.push({ chave: "args", rotulo: t("Argumentos (JSON)"), caracteres: chamada.text.length, conteudo: () => <pre data-formato="json">{limpa(args)}</pre> });
+      gavetas.push({ chave: "args", rotulo: t("Argumentos · JSON"), caracteres: chamada.text.length, conteudo: () => <pre data-formato="json">{limpa(args)}</pre> });
     }
     const bruto = JSON.stringify(io, null, 2);
-    gavetas.push({ chave: "bruto", rotulo: t("Dados brutos (JSON)"), caracteres: bruto.length, conteudo: () => <pre>{limpa(bruto)}</pre> });
+    gavetas.push({ chave: "bruto", rotulo: t("Dados brutos · JSON"), caracteres: bruto.length, conteudo: () => <pre>{limpa(bruto)}</pre> });
   }
   const nome = passo ? fraseDoPasso(passo) : t("O trabalho inteiro");
   const aberta = gavetas.find((g) => g.chave === gaveta);
@@ -327,7 +341,7 @@ export function PassoPainel({ run, passo, dados, duracaoMs, posicao, emAndamento
           <div data-testid="botoes-painel" className="tno-botoes">
             {gavetas.map((g) => (
               <button key={g.chave} type="button" className="tno-btn" aria-expanded={gaveta === g.chave} onClick={() => setGaveta((x) => (x === g.chave ? null : g.chave))}>
-                {`${g.rotulo} (${t("{n} caracteres", { n: int(g.caracteres) })})`}
+                {`${g.rotulo} · ${t("{n} caracteres", { n: int(g.caracteres) })}`}
               </button>
             ))}
             {passo !== null && (

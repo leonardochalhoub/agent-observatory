@@ -42,8 +42,9 @@ test("US-1: com vários, abre no que está trabalhando, só ele é montado, e Ex
   await aVista(page, 1);
   await expect(grupos(page)).toHaveCount(1);
   await expect(page.getByTestId("graph")).toHaveCount(1);
-  await expect(seletor(page)).toContainText("1 de 3");
-  await expect(seletor(page)).toContainText("Etapa sintética 1");
+  await expect(seletor(page)).toContainText("SUPERVISOR 1 de 3");
+  await expect(seletor(page), "o botão diz só a contagem").not.toContainText("Etapa sintética");
+  await expect(seletor(page)).toHaveAccessibleName(/Etapa sintética 1/);
   await expect(seletor(page)).toHaveAccessibleName(/Trocar de SUPERVISOR/);
   await expect(page.getByTestId("despacho-cabecalho")).toHaveCount(0);
   await expect(page.getByTestId("despacho-execucao")).toHaveCount(0);
@@ -201,23 +202,16 @@ for (const [w, h, topo, caixa] of [[1272, 649, 169, 414], [984, 662, 213, 383], 
     expect(rodape.y + rodape.height).toBeLessThanOrEqual(h + 0.5);
     const s = (await seletor(page).boundingBox())!;
     const chips = (await page.locator(".tarefa-faixa li").last().boundingBox())!;
-    const trilho = (await page.getByTestId("tarefa-trilho").boundingBox())!;
+    const shell = (await page.locator(".shell").boundingBox())!;
     expect(s.x - (chips.x + chips.width), "depois dos números").toBeGreaterThanOrEqual(7.5);
-    expect(trilho.x - (s.x + s.width), "antes do trilho").toBeGreaterThanOrEqual(7.5);
+    expect(s.x + s.width, "dentro do conteúdo").toBeLessThanOrEqual(shell.x + shell.width + 0.5);
     // as abas subiram para a linha do título (spec-na-tela): a linha do seletor é a dos números
     expect(Math.abs(s.y + s.height / 2 - (chips.y + chips.height / 2)), "mesma linha").toBeLessThanOrEqual(4);
-    await expect(seletor(page)).toContainText("5 de 5");
+    await expect(seletor(page)).toContainText("SUPERVISOR 5 de 5");
     await expect(seletor(page)).toHaveAccessibleName(/Etapa sintética 5/);
-    const nome = seletor(page).getByText("Etapa sintética 5");
-    if (w < 1000) {
-      await expect(nome).toBeHidden();
-      expect(Math.abs(s.height - 28), "só a contagem").toBeLessThanOrEqual(1);
-      expect(s.width).toBeGreaterThanOrEqual(95.5);
-    } else {
-      await expect(nome).toBeVisible();
-      expect(Math.abs(s.height - 40), "com o nome").toBeLessThanOrEqual(1);
-      expect(s.width).toBeLessThanOrEqual(447.5);
-    }
+    await expect(seletor(page), "o nome sai do botão em qualquer largura").not.toContainText("Etapa sintética");
+    expect(Math.abs(s.height - (w < 1200 ? 28 : 40))).toBeLessThanOrEqual(1);
+    expect(s.width).toBeGreaterThanOrEqual(95.5);
   });
 
 test("US-9: nome de 130 letras não empurra a linha; a 1272 × 560 a página rola e a caixa fica em 377", async ({ page, start }) => {
@@ -294,4 +288,49 @@ for (const idioma of ["pt", "es", "en"] as const)
     const meio = async (alvo: ReturnType<Page["locator"]>) => { const b = (await alvo.boundingBox())!; return b.y + b.height / 2; };
     const botao = await meio(page.getByTestId("workers-toggle"));
     for (const item of await page.getByTestId("legenda-item").all()) expect(Math.abs((await meio(item)) - botao), "mesmo meio").toBeLessThanOrEqual(1);
+  });
+
+// nome de 130 letras (inventado): a lista mostra inteiro
+const LONGO = "Regar os canteiros da horta do bairro e anotar o que nasceu na semana ".repeat(2).slice(0, 130).trim();
+for (const [w, h] of [[1272, 649], [984, 662]] as const)
+  test(`US-14: a ${w} × ${h}, a lista acaba onde o conteúdo acaba, o nome aparece inteiro e o escolhido tem barra à esquerda`, async ({ page, start }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await abre(page, start, 3, { 3: { titulo: LONGO } });
+    await seletor(page).click();
+    await expect(lista(page)).toBeVisible();
+    const caixa = (await lista(page).boundingBox())!;
+    const shell = (await page.locator(".shell").boundingBox())!;
+    expect(Math.abs(caixa.x + caixa.width - (shell.x + shell.width)), "borda direita do conteúdo").toBeLessThanOrEqual(0.5);
+    expect(Math.abs(caixa.width - 440)).toBeLessThanOrEqual(0.5);
+    const nomes = await page.locator(".supervisor-item-nome").evaluateAll((els) => els.map((e) => {
+      const s = getComputedStyle(e);
+      return { alto: e.getBoundingClientRect().height, cortado: e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight || s.textOverflow === "ellipsis" || s.webkitLineClamp !== "none" };
+    }));
+    for (const n of nomes) {
+      expect(n.cortado, "nome inteiro").toBe(false);
+      expect(n.alto, "até três linhas de 18 px").toBeLessThanOrEqual(54.5);
+    }
+    const bordas = await itens(page).evaluateAll((els) => els.map((e) => {
+      const s = getComputedStyle(e);
+      return { atual: e.getAttribute("aria-current") === "true", larguras: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].join(" ") };
+    }));
+    expect(bordas.filter((b) => b.atual).map((b) => b.larguras)).toEqual(["1px 1px 1px 3px"]);
+    expect(bordas.filter((b) => !b.atual).map((b) => b.larguras)).toEqual(["1px 1px 1px 1px", "1px 1px 1px 1px"]);
+  });
+
+// 65 letras (inventado), o tamanho do título que quebrava
+const TITULO_65 = "Canteiros: regas juntas, nenhum vaso solto e o adubo certo na vez";
+for (const [w, h, letra] of [[1272, 649, 22], [984, 662, 18]] as const)
+  test(`US-15: a ${w} × ${h}, o título de 65 letras tem ${letra} px, cabe numa linha e a página não rola`, async ({ page, start }) => {
+    await page.setViewportSize({ width: w, height: h });
+    const { app, despachos } = await abre(page, start, 5);
+    const tarefa = { numero: 77, titulo: TITULO_65, resumo: "", estado: "planned", bot: "bot-inventado-da-horta", criadaEm: hora(0), atualizadaEm: hora(15), despachos, execucoes: despachos.flatMap((d) => d.execucoes), total: despachos[0]!.total };
+    await page.route("**/api/tarefas/77", (r) => r.fulfill({ json: { tarefa, despachos } }));
+    await page.goto(app.url("/tarefas/77?aba=arquitetura"));
+    await expect(page.getByTestId("node").first()).toBeVisible();
+    const titulo = page.locator(".tarefa-topo h1");
+    await expect(titulo).toHaveText(TITULO_65);
+    expect(await titulo.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(letra);
+    expect(Math.abs((await titulo.boundingBox())!.height - 28), "uma linha").toBeLessThanOrEqual(0.5);
+    await expect.poll(() => rola(page)).toBeLessThanOrEqual(0);
   });

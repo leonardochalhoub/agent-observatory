@@ -17,10 +17,12 @@ interface Runtime {
 
 const store = globalThis as typeof globalThis & { observatory?: Runtime };
 
-/** As sete contas aquecidas ao ligar, nesta ordem (a tabela de Traces e a de Desempenho têm a fila da hora). */
+/** As oito contas aquecidas ao ligar, nesta ordem. A tabela de Traces e as de DA_HORA têm a fila da hora. */
 const DESEMPENHO = "/api/desempenho";
+const AGILE = "/api/agile";
+const DA_HORA = [DESEMPENHO, AGILE];
 const TRACES = "/interno/traces";
-const SETE = [
+const OITO = [
   "/api/dashboard?periodo=semana",
   TRACES,
   "/api/quadro?periodo=semana",
@@ -28,6 +30,7 @@ const SETE = [
   "/api/runs?limit=50",
   "/api/factories?periodo=mes",
   `${DESEMPENHO}?periodo=mes`,
+  AGILE,
 ];
 
 export function runtime(): Runtime {
@@ -63,7 +66,7 @@ export function runtime(): Runtime {
       worker.on("exit", again);
     };
     start();
-    aquece(SETE.map((alvo) => ({ fila: alvo === TRACES || alvo.startsWith(DESEMPENHO) ? naHora : prontas, url: BASE + alvo })));
+    aquece(OITO.map((alvo) => ({ fila: alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p)) ? naHora : prontas, url: BASE + alvo })));
   }
   return store.observatory;
 }
@@ -142,8 +145,8 @@ const pronta = (p: Pronta): Response =>
 export function reply(make: (db: Db) => unknown, pesada?: Request): Response | Promise<Response> {
   if (!pesada) return responde(make);
   const { pathname, search } = new URL(pesada.url);
-  const aba = pathname === "/api/desempenho";
-  const prontas = aba ? runtime().naHora : runtime().prontas;
+  const daHora = DA_HORA.includes(pathname);
+  const prontas = daHora ? runtime().naHora : runtime().prontas;
   if (!prontas) return responde(make);
   const em = Date.now();
   return prontas.pede(BASE + pathname + search).then(pronta, () => {

@@ -18,8 +18,8 @@
   "Copiar": ["Copiar", "Copy"],
   "Copiado": ["Copiado", "Copied"],
   "Contexto do Orca": ["Contexto de Orca", "Orca context"],
-  "Argumentos (JSON)": ["Argumentos (JSON)", "Arguments (JSON)"],
-  "Dados brutos (JSON)": ["Datos en bruto (JSON)", "Raw data (JSON)"],
+  "Argumentos · JSON": ["Argumentos · JSON", "Arguments · JSON"],
+  "Dados brutos · JSON": ["Datos en bruto · JSON", "Raw data · JSON"],
   "O que escreveu": ["Lo que escribió", "What it wrote"],
   "Ir ao próximo erro": ["Ir al siguiente error", "Next error"],
   "Buscar nos passos": ["Buscar en los pasos", "Search the steps"],
@@ -92,5 +92,7 @@
   "máximo": ["máximo", "max"],
   "passo {n} de {total}": ["paso {n} de {total}", "step {n} of {total}"],
   "Especialista": ["Especialista", "Specialist"],
-  "Temperatura": ["Temperatura", "Temperature"]
+  "Temperatura": ["Temperatura", "Temperature"],
+  "Mensagem": ["Mensaje", "Message"],
+  "Instruções": ["Instrucciones", "Instructions"]
 }
