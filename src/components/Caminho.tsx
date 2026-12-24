@@ -58,6 +58,8 @@ export function alvoDoEndereco(rota: string, params: Parametros): { alvo: string
       return { alvo: pelo(NUMERO, "tarefa", params.get("tarefa")) ?? fabricaDe(params), lista: "Execuções" };
     case "traces":
       return { alvo: pelo(NUMERO, "run", params.get("run")) ?? pelo(NUMERO, "tarefa", params.get("tarefa")) ?? fabricaDe(params), lista: "Traces" };
+    case "desempenho":
+      return { alvo: fabricaDe(params), lista: "Desempenho" };
     default:
       return { alvo: null, lista: null };
   }
