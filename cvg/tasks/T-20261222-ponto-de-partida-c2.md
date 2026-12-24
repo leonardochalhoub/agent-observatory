@@ -1,12 +1,12 @@
 ---
-id: T-20261222-ponto-de-partida
+id: T-20261222-ponto-de-partida-c2
 title: "Desempenho mostra o prazo e o modelo com que cada trabalho começa"
 titulo: "Desempenho: visão Ponto de partida"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -22,9 +22,6 @@ creates_paths:
   - src/components/DesempenhoPartida.tsx
   - src/components/desempenho-partida.css
   - src/i18n/partida.json
-  - tests/unit/partida.spec.ts
-  - tests/unit/partida-rota.spec.ts
-  - tests/e2e/partida-tela.spec.ts
 source_note: "F18a ponto-de-partida"
 created: 2026-12-24T12:50:15Z
 tags: []
@@ -44,18 +41,20 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/partida.spec.ts
-    - tests/unit/partida-rota.spec.ts
-    - tests/e2e/partida-tela.spec.ts
-signed_off: true
-signed_off_by: supervisor:Flora
-signed_off_at: 2026-12-24T12:51:00Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:b031d28a082ab6a13962bc46a4ebc18f63c8fb39999a43b0b979ba5de6c4cee7
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lina | especialista-telas; leia a definição dela e atue como tal.
 
 # Desempenho mostra com que modelo cada tipo de trabalho começa e em quanto tempo fica pronto
+
+## Ciclo anterior
+
+- causa: o contrato e tres testes estavam errados: a tela nao corta em 8, o teste media antes da pagina carregar e a 984 o trilho nao podia mudar; AT-7c ja media 4 px a mais na base
+- correcao: testes corrigidos e provados contra o codigo guardado; contrato libera o ajuste a 984 e os textos em desempenho.json
+- skill: task-spec
 
 ## Goal
 Em uma tabela, o dono vê com que modelo cada tipo de trabalho começa, em quanto tempo fica pronto e o que uma lição mudou nisso.
@@ -125,7 +124,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
