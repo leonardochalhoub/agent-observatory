@@ -236,6 +236,7 @@ test("A-4: 'Só os seus (3)' deixa três na tela, com o botão marcado", async (
 
 test("A-4: o comentário do dono tem fundo próprio, diferente do de bot (medido antes do filtro)", async ({ page, start }) => {
   await abre(page, start, { historia: () => historia([com(DONO, 0, "Minha primeira."), com(BOT, 10, "Do bot.")]) });
+  await expect(page.locator(".conversa-fala")).toHaveCount(2); // 2 falas na tela antes de medir as cores
   const [fundoDono, fundoBot] = await page.evaluate(() => [
     getComputedStyle(document.querySelector(".conversa-fala[data-dono] > div")!).backgroundColor,
     getComputedStyle(document.querySelector(".conversa-fala:not([data-dono]) > div")!).backgroundColor,
