@@ -61,8 +61,9 @@ test("FI-2: trocar a bandeira com filtro, período e lista rolada não desfaz na
   const pedidos: string[] = [];
   page.on("request", (r) => { if (/\/api\/finops\?/.test(r.url())) pedidos.push(r.url()); });
   const rolada = await page.evaluate(() => scrollY);
+  // o clique do Playwright rola a página até o botão: o evento direto no elemento não mexe na rolagem
 
-  await page.getByRole("radio", { name: NOME.es, exact: true }).click();
+  await page.getByRole("radio", { name: NOME.es, exact: true }).dispatchEvent("click");
   await expect(page.locator("html")).toHaveAttribute("lang", "es-ES");
 
   // A-2: o período e o filtro seguem; a rolagem da página fica onde estava (tolerância de 2 px)
