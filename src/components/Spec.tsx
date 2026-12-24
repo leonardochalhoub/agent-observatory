@@ -92,11 +92,11 @@ function Trechos({ l }: { l: Pedaco[] }): ReactNode {
 }
 
 const textoDe = (l: Pedaco[]) => l.map((p) => p.texto).join("");
-const ehTabela = (l: Pedaco[]) => textoDe(l).startsWith("|");
-const ehRegua = (l: Pedaco[]) => /^\|[\s|:-]*-[\s|:-]*$/.test(textoDe(l));
+export const ehTabela = (l: Pedaco[]) => textoDe(l).startsWith("|");
+export const ehRegua = (l: Pedaco[]) => /^\|[\s|:-]*-[\s|:-]*$/.test(textoDe(l));
 
 /** As células de uma linha `| a | b |`: o `|` só separa no texto solto, nunca dentro de negrito ou código. */
-function celulas(linha: Pedaco[]): Pedaco[][] {
+export function celulas(linha: Pedaco[]): Pedaco[][] {
   const out: Pedaco[][] = [[]];
   for (const p of linha) {
     if (p.tipo !== "texto") out.at(-1)!.push(p);

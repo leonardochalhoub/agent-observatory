@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T15:30:00Z
-graph_revision_digest: sha256:509d32ed572e23590ad586758517ea322b5b03c26ce987996feecc3acbc11de0
+graph_revision_digest: sha256:3d5173f9553c55aa6e7a791c97d6c90b5635cde2966d7e293585264d8f5470b5
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1349,6 +1349,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
+- id: T-20261222-conversa-na-tarefa-c2
+  path: cvg/tasks/T-20261222-conversa-na-tarefa-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
 - id: T-20261222-custo-pequeno-c2
   path: cvg/tasks/T-20261222-custo-pequeno-c2.md
   status: ready
@@ -2450,6 +2456,7 @@ ready_queue:
   - T-20261222-cartao-das-tentativas-c2
   - T-20261222-chamada-legivel
   - T-20261222-coluna-esperando-texto
+  - T-20261222-conversa-na-tarefa-c2
   - T-20261222-custo-pequeno-c2
   - T-20261222-custo-pequeno
   - T-20261222-dashboard-acabamento-c2
@@ -2574,8 +2581,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 370
-  ready: 341
+  total: 371
+  ready: 342
   in_progress: 0
   blocked: 0
   done: 0
