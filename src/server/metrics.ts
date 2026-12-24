@@ -5,7 +5,7 @@ import { despachada, openable } from "../components/openable";
 import type { EstadoAgente } from "../lib/estado";
 import { aberturaDe, papelDaPosicao, semEspecialistaTexto, TEXTO_ABERTURA, TEXTO_FONTE, type Abertura, type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { porCusto } from "../lib/barras";
-import { ordena, type Gasto, type Operacao } from "../lib/operacoes";
+import { nomeDaFabrica, ordena, SEM_FABRICA, type Gasto, type Operacao } from "../lib/operacoes";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
 import { comHora } from "../lib/titulo";
 import type { Db } from "./db";
@@ -932,6 +932,7 @@ function operacoesDoPeriodo(
   pedidos: Map<number, string>,
   fabrica: Fabrica,
   papeis: Map<number, Papel>,
+  fabricaDaExecucao: (id: number) => string,
 ): Operacao[] {
   const gasto = (chamadas: Call[]): Gasto => {
     const m = metric(chamadas);
@@ -948,6 +949,7 @@ function operacoesDoPeriodo(
       quando: chamadas.reduce((a, c) => (c.ts! < a ? c.ts! : a), chamadas[0]!.ts!),
       projeto: repos.get(id)!,
       papel: papeis.get(id)!,
+      factory: fabricaDaExecucao(id),
       modelos: [...modelos.keys()].sort(),
       cobranca: r.billing,
       ...(modelos.size > 1 && { porModelo: Object.fromEntries([...modelos].map(([m, g]) => [m, gasto(g)])) }),
@@ -956,7 +958,30 @@ function operacoesDoPeriodo(
   return ordena(lista, "recentes");
 }
 
-export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date }) {
+/**
+ * As fontes dos preços: uma por empresa da tabela, com o endereço da linha mais nova e a menor e a maior data conferida
+ * (AAAA-MM-DD). Tudo sai da tabela, nada fica no código; empresa sem linha não aparece.
+ */
+export function fontesDePreco(tabela: PriceTable): { empresa: string; url: string; de: string; ate: string }[] {
+  return [...group(tabela.rows, (r) => r.provider)]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([empresa, linhas]) => {
+      const datas = linhas.map((r) => r.checked_at).sort();
+      const maisNova = linhas.reduce((a, b) => (b.checked_at > a.checked_at ? b : a));
+      return { empresa, url: maisNova.source_url, de: datas[0]!, ate: datas.at(-1)! };
+    });
+}
+
+/**
+ * `factoriaDe` diz a factory de cada execução (o `factoryDasExecucoes` da rota, com os repositórios já lidos); sem ele, tudo
+ * é "sem factory". `nomesDasFactories` (id → nome do `factories.yaml`, sem "Factory ") é o que a tela mostra; sem ele, o nome é nulo.
+ */
+export function finops(
+  db: Db,
+  q: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date },
+  factoriaDe?: (repos: Map<number, string>) => Map<number, string>,
+  nomesDasFactories?: Map<string, string>,
+) {
   const custom = q.from && q.to ? { from: q.from, to: q.to } : undefined;
   const range = periodRange(q.period, q.now, custom);
   const [scope, args]: [string, number[]] = q.project ? inRuns(runsOfProject(db, q.project)) : ["1", []];
@@ -994,6 +1019,9 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   const fabrica = dadosDaFabrica(db);
   // o repositório resolvido de cada execução: o grupo "Por projeto" e o filtro dizem o mesmo que a lista
   const repos = new Map([...runs].map(([id, r]): [number, string] => [id, repoDaExecucao(r, pedidos.get(id) ?? null, fabrica)]));
+  // a factory de cada execução, lida uma vez com os repositórios acima: a soma de "Por factory" é o total
+  const fabricaDe = factoriaDe?.(repos) ?? new Map<number, string>();
+  const fabricaDaExecucao = (id: number): string => fabricaDe.get(id) ?? SEM_FABRICA;
   const nomes = nomesDeAgente(runs, inRange, pedidos, fabrica);
   const [first] = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args);
   const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
@@ -1002,7 +1030,7 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
   const papeis = papeisDoGrafo(db, [...runs.values()].map((r) => ({ id: r.id, role: r.role, papel: r.papel })));
   return {
     range,
-    operacoes: operacoesDoPeriodo(list, runs, repos, pedidos, fabrica, papeis),
+    operacoes: operacoesDoPeriodo(list, runs, repos, pedidos, fabrica, papeis, fabricaDaExecucao),
     // o filtro Projeto não encolhe a si mesmo: a lista vem de todas as execuções
     projects: [...new Set(repos.values())].filter(Boolean).sort(),
     total: { ...metric(list), durationMs: wall(clipped.keys()) },
@@ -1011,6 +1039,9 @@ export function finops(db: Db, q: { period: PeriodKey; from?: string; to?: strin
     byModel: breakdown((c) => c.model ?? "sem modelo", new Map()),
     // do mais caro ao mais barato: a 1ª carga corta as 30 primeiras, e são as mais caras
     byAgent: porCusto(breakdown((c) => runs.get(c.runId)!.external_id, byRun((r) => r.external_id, inRange)).map((x) => ({ ...x, name: nomes.get(x.key)! }))),
+    // uma linha por factory com gasto no período, do mais caro ao mais barato (as mesmas chamadas que o total soma)
+    byFactory: porCusto(breakdown((c) => fabricaDaExecucao(c.runId), new Map()).map((x) => ({ ...x, nome: nomeDaFabrica(x.key, nomesDasFactories) }))),
+    fontes: fontesDePreco(prices()),
     byProject: breakdown((c) => repos.get(c.runId)!, byRun((r) => repos.get(r.id)!, clipped.keys())),
     byBilling: breakdown((c) => runs.get(c.runId)!.billing, byRun((r) => r.billing, clipped.keys())),
     quality: {
@@ -1149,11 +1180,20 @@ export interface SourceQuery {
   /** um passo de modelo (`m<id>` de `usage`) ou de ferramenta (`f<id>` de `event`): os dois registros da duração */
   step?: string;
   /** recorte do FinOps */
-  finops?: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date; bucket?: string; model?: string; agent?: string; billing?: string };
+  finops?: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date; bucket?: string; model?: string; agent?: string; billing?: string; factory?: string };
 }
 
-/** As linhas que explicam UM número: só as do recorte dele. */
-export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
+/**
+ * A factory de cada execução, como a soma de "Por factory" (`factoriaDe` é o `factoryDasExecucoes` da rota); sem ele, tudo é
+ * "sem factory". Só é chamada quando o recorte pede uma factory, então os repositórios não são lidos à toa.
+ */
+function fabricaDasExecucoes(db: Db, factoriaDe?: (repos: Map<number, string>) => Map<number, string>): (id: number) => string {
+  const dona = factoriaDe?.(repositorios(db)) ?? new Map<number, string>();
+  return (id) => dona.get(id) ?? SEM_FABRICA;
+}
+
+/** As linhas que explicam UM número: só as do recorte dele. `factoriaDe` é a mesma função que soma "Por factory". */
+export function sources(db: Db, q: SourceQuery, factoriaDe?: (repos: Map<number, string>) => Map<number, string>): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
   if (q.field === "especialista" && q.runs?.length) return fieldSources(db, q.runs);
   const found = new Map<string, [string, number, string]>();
   const put = (path: string | null, line: number | null, readAt: string | null) => {
@@ -1198,9 +1238,11 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
     const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
     const [scope, scopeArgs]: [string, number[]] = f.project ? inRuns(runsOfProject(db, f.project)) : ["1", []];
     // os mesmos recortes das linhas do FinOps; modelo não tem tempo, faixa só as execuções que passam por ela
+    const fabricaDa = f.factory === undefined ? null : fabricaDasExecucoes(db, factoriaDe);
     const summed = [...clippedRuns(db, runs, range, scope, scopeArgs)].filter(([id, [a, b]]) => {
       const r = runs.get(id)!;
       if (f.model !== undefined) return false;
+      if (fabricaDa && fabricaDa(id) !== f.factory) return false;
       if (f.agent !== undefined && r.external_id !== redact(f.agent)) return false;
       if (f.billing !== undefined && r.billing !== redact(f.billing)) return false;
       if (f.bucket === undefined) return true;
@@ -1245,12 +1287,19 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
       add("run_id IN (SELECT id FROM run WHERE billing = ?)", f.billing);
       add("coalesce(model, 'sem modelo') = ?", f.model);
     }
-    let usage = rows(db, `SELECT run_id, ts, provider, origins FROM usage WHERE ${where} ORDER BY ts, id`, ...args);
+    // o recorte de uma factory lista as linhas na ordem de gravação (id); os outros seguem o horário (ts, id), como sempre
+    const ordem = q.finops?.factory !== undefined ? "id" : "ts, id";
+    let usage = rows(db, `SELECT run_id, ts, provider, origins FROM usage WHERE ${where} ORDER BY ${ordem}`, ...args);
     const bucket = q.finops?.bucket;
     if (bucket !== undefined) {
       const f = q.finops!;
       const unit = periodRange(f.period, f.now, f.from && f.to ? { from: f.from, to: f.to } : undefined).bucket;
       usage = usage.filter((u) => bucketKey(new Date(u.ts), unit) === bucket);
+    }
+    // a factory de cada chamada é a da sua execução: o mesmo filtro de "Por factory", sem `run_id IN`
+    if (q.finops?.factory !== undefined) {
+      const fabricaDa = fabricaDasExecucoes(db, factoriaDe);
+      usage = usage.filter((u) => fabricaDa(u.run_id as number) === q.finops!.factory);
     }
     if (["inicio", "fim", "duracao"].includes(q.field)) {
       // como na soma: os instantes são os das execuções do recorte que têm chamadas
