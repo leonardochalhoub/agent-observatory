@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { expect, test } from "./app";
 import { cena, colunas, dashboardFalso, quadroFalso } from "./dashboard-cena";
 
-const LETRAS_64 = "a".repeat(64);
+const LETRAS_65 = "a".repeat(65);
 const faixaNome = (page: any) => page.getByTestId("faixa-nome");
 const faixaSeta = (page: any) => page.getByTestId("faixa-seta");
 const faixaTitulo = (page: any) => page.getByTestId("faixa-titulo");
@@ -85,7 +85,7 @@ test("FP-5 FinOps: o antigo fica com aria-busy até o novo chegar, o pedido leva
 
 test("FP-6 entrada: factory malformada é ignorada; desconhecida diz o id e oferece Todas as factories (G)", async ({ page, start }) => {
   const app = await comFactories(start);
-  await page.goto(app.url(`/finops?factory=${LETRAS_64}`));
+  await page.goto(app.url(`/finops?factory=${LETRAS_65}`));
   await expect(faixaNome(page)).toContainText("Todas as factories");
   await page.goto(app.url("/?factory=zzz-nao-existe"));
   await expect(page.getByText(/zzz-nao-existe/)).toBeVisible();
