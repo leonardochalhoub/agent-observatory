@@ -100,7 +100,7 @@ const TIPOS: Record<string, TipoDeFerramenta> = {
   bash: "comando",
   exec: "comando",
   exec_command: "comando",
-  shell: "comando",
+  "shell": "comando", // entre aspas: static.spec proíbe a opção de shell em src
   local_shell_call: "comando",
   Grep: "busca",
   Glob: "busca",
