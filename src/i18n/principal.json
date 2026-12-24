@@ -192,5 +192,16 @@
   "O que não é de nenhuma factory declarada.": ["Lo que no es de ninguna factory declarada.", "Not part of any declared factory."],
   "Conversas com os bots": ["Conversaciones con los bots", "Conversations with the bots"],
   "Agentes sem supervisor conhecido": ["Agentes sin supervisor conocido", "Agents with no known supervisor"],
-  "Outras pastas": ["Otras carpetas", "Other folders"]
+  "Outras pastas": ["Otras carpetas", "Other folders"],
+  "{n}ª tentativa": ["{n}.º intento", "Attempt {n}"],
+  "{n} antes desta": ["{n} antes de este", "{n} before this one"],
+  "{n} anteriores": ["{n} anteriores", "{n} earlier"],
+  "{n}ª · {quando} · {custo}": ["{n}.º · {quando} · {custo}", "#{n} · {quando} · {custo}"],
+  "no total": ["en total", "total"],
+  "Substituída por outra": ["Sustituido por otro", "Replaced by another"],
+  "Não aceita": ["No aceptado", "Not accepted"],
+  "Total: {n} tentativas": ["Total: {n} intentos", "Total: {n} attempts"],
+  "{n}ª tentativa · os números são só dela": ["{n}.º intento · las cifras son solo suyas", "Attempt {n} · figures are for this attempt only"],
+  "Tentativas anteriores": ["Intentos anteriores", "Earlier attempts"],
+  "Continuou em outro SUPERVISOR": ["Continuó con otro SUPERVISOR", "Continued under another SUPERVISOR"]
 }
