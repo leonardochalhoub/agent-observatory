@@ -1,0 +1,383 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-escuro.svg">
+    <img src="docs/img/logo-claro.svg" alt="agent-observatory" width="360">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="README.md"><img src="docs/img/bandeira-en.svg" alt="Bandeira dos Estados Unidos" width="28" height="20"></a> <a href="README.md">English</a>
+  &nbsp;&nbsp;
+  <img src="docs/img/bandeira-pt.svg" alt="Bandeira do Brasil" width="28" height="20"> <strong>Português</strong>
+  &nbsp;&nbsp;
+  <a href="README.es.md"><img src="docs/img/bandeira-es.svg" alt="Bandeira da Espanha" width="28" height="20"></a> <a href="README.es.md">Español</a>
+</p>
+
+[O que é](#o-que-é) · [As abas](#o-que-cada-aba-responde) · [O que precisa ter](#o-que-precisa-ter) · [Como rodar](#como-rodar) · [Privacidade](#privacidade) · [Os números](#de-onde-vem-cada-número) · [Por dentro](#como-funciona-por-dentro) · [Testes](#testes) · [Como foi construído](#como-este-painel-foi-construído)
+
+## O que é
+
+Um painel que roda no seu computador e mostra o que os seus agentes de código fizeram, quanto tempo levaram e quanto isso valeria em dólar.
+É para quem usa **Claude Code** ou **Codex** e quer acompanhar o trabalho sem abrir arquivo por arquivo.
+
+![Quadro de tarefas do painel, com as tarefas separadas em colunas](docs/img/quadro-pt.png)
+
+## O que cada aba responde
+
+| | Aba | Pergunta |
+|---|---|---|
+| 📊 | **Dashboard** (com o Quadro Kanban, chamado na tela de "Quadro de tarefas") | O que está acontecendo agora e como foi o período? |
+| 🏭 | **Factories** | Quanto cada equipe de agentes trabalhou e gastou? |
+| 📋 | **Tarefas** | O que foi pedido, em que estado está e o que espera por mim? |
+| 🚀 | **Execuções** | Quais agentes rodaram e quem chamou quem? |
+| 🔍 | **Traces** | O que o agente fez, passo a passo? |
+| 💰 | **FinOps** | Quanto valeria esse uso, por modelo e por projeto? |
+| ⏰ | **Desempenho** (veja a nota) | Cada tarefa levou o tempo previsto? Se passou, onde e por quê? |
+| 📥 | **Ingestão** | Os arquivos foram lidos? O que ficou de fora? |
+
+> **Nota sobre Desempenho:** em 23/12/2026 os dados dessa aba já têm endereço no servidor (`/api/desempenho`), mas a tela ainda não está na barra.
+
+### Palavras que aparecem aqui
+
+| Palavra | O que quer dizer |
+|---|---|
+| **Agente** | Um programa com modelo de IA que faz um trabalho para você |
+| **Sessão** | Uma conversa de um agente, do começo ao fim |
+| **Factory** | Uma equipe de agentes que trabalha nos mesmos repositórios |
+| **Trace** | O registro, passo a passo, do que o agente fez |
+| **Token** | O pedaço de texto que o modelo lê ou escreve, e que serve de medida de uso |
+| **Ingestão** | A leitura dos arquivos das sessões para o banco do painel |
+| **Equivalente em API** | Quanto o uso custaria se fosse pago pela API. É estimativa |
+| **Orca** | Programa à parte que organiza tarefas e agentes. É opcional |
+| **SUPERVISOR, WORKER, JUIZ** | Quem decide, quem faz e quem avalia |
+
+A aba Ingestão mostra os arquivos lidos e as linhas que ficaram de fora. O aviso do Dashboard conta só arquivos que não puderam ser lidos ou com registro de uso inválido; linhas ignoradas não entram.
+
+Tarefas e Quadro dependem do Orca. Sem ele, essas áreas ficam sem tarefas.
+
+O painel troca de idioma no alto da tela (português, español, English) e, na primeira visita, escolhe pelo país do fuso do computador onde ele roda. Hoje só o topo e o Dashboard mudam de idioma; as outras telas continuam em português. As mensagens do terminal saem em português.
+
+![Arquitetura de uma tarefa: um SUPERVISOR, três WORKERS e um JUIZ ligados a quem os chamou, cada um com modelo, estado e valor](docs/img/arquitetura-pt.png)
+
+Um SUPERVISOR, três WORKERS e um JUIZ: o desenho mostra quem chamou quem, e cada cartão diz o modelo, o estado e o equivalente em dólar daquele agente.
+
+![Tela FinOps com o valor do período, o valor pela assinatura, o pago por uso e os gráficos dia a dia](docs/img/finops-pt.png)
+
+O FinOps mostra o valor estimado do período, quanto veio da assinatura e quanto foi pago por uso, e o dia a dia. Mais abaixo, na mesma tela, vem a divisão por modelo e por projeto.
+
+## O que precisa ter
+
+| Programa | Para quê | Como ver a versão |
+|---|---|---|
+| **Git** | Baixar o projeto | `git --version` |
+| **Node.js 22.13 ou mais novo** | Rodar o painel. O banco usa `node:sqlite`, que vem dentro do Node | `node --version` |
+| **npm** | Instalar as dependências (vem com o Node) | `npm --version` |
+| Claude Code ou Codex | São as fontes. Sem sessões deles, o painel abre vazio | `claude --version` ou `codex --version` |
+| Orca (opcional) | Tarefas, quadro e ligações entre agentes | `orca --help` |
+| python3 (opcional) | Só para a conferência dos números e seus testes | `python3 --version` |
+
+**Sistemas:** foi usado em Linux (WSL2). Os comandos do `package.json` usam a sintaxe de shell do Linux e do macOS. O macOS não foi testado. No Windows, use o WSL; o terminal comum do Windows não entende esses comandos.
+
+## Como rodar
+
+São seis passos. Rode um comando por vez.
+
+### 1. Baixar 📦
+
+```bash
+git clone https://github.com/leonardochalhoub/agent-observatory.git
+```
+
+**O que deve aparecer**
+
+```text
+Cloning into 'agent-observatory'...
+```
+
+No fim, o terminal volta ao normal e existe a pasta `agent-observatory`.
+
+**Se não aparecer**
+
+- `git: command not found`: instale o Git.
+- `already exists and is not an empty directory`: você já baixou. Entre na pasta ou escolha outro lugar.
+
+### 2. Instalar 🔧
+
+```bash
+cd agent-observatory
+npm ci
+```
+
+**O que deve aparecer**
+
+Uma linha que começa com `added` e diz quantos pacotes entraram. O número muda de uma versão para outra.
+
+**Se não aparecer**
+
+- `npm: command not found`: instale o Node.js.
+- Erro de rede: confira a internet e rode de novo.
+- Aviso `EBADENGINE` ou erro de versão: atualize o Node para 22.13 ou mais novo.
+
+### 3. Apontar as suas pastas 📁
+
+O arquivo `config/observatory.json` vem com pastas de quem fez o projeto, e este comando troca tudo pelas suas. Copie o bloco inteiro, até o `EOF` do fim:
+
+```bash
+cat > config/observatory.json <<'EOF'
+{
+  "port": 4317,
+  "claude_projects": "~/.claude/projects",
+  "codex_roots": ["~/.codex/sessions", "~/.codex/archived_sessions"],
+  "factory_repos": [],
+  "orca_bin": null,
+  "orca_dados": null,
+  "nascimentos": null,
+  "default_project_filter": [],
+  "timezone": "America/Sao_Paulo",
+  "max_body_bytes": 32768,
+  "billing_override": {}
+}
+EOF
+```
+
+Se preferir, abra o arquivo no seu editor. As pastas do exemplo são as padrão do Claude Code e do Codex, então em geral não precisa mudar nada. Se você usa o Orca, abra o arquivo e troque `"orca_bin": null` por `"orca_bin": "orca"` e `"orca_dados": null` por `"orca_dados": "~/.orca"`.
+
+**O que deve aparecer**
+
+Nada: o terminal volta ao normal. Sem mensagem é sinal de que gravou.
+
+**Se não aparecer**
+
+- `No such file or directory`: você está fora da pasta do projeto. Rode `cd agent-observatory` e repita.
+
+Todos os campos aceitos (o `~` quer dizer a sua pasta pessoal):
+
+| Campo | O que é | Padrão se você apagar a linha | Se não existir |
+|---|---|---|---|
+| `claude_projects` | Sessões do Claude Code | `~/.claude/projects` | Nada é lido, sem erro |
+| `codex_roots` | Lista de pastas de sessões do Codex | `~/.codex/sessions` e `~/.codex/archived_sessions` | Nada é lido, sem erro |
+| `factory_repos` | Lista de repositórios com registros de uma factory (`factory/`, `cvg/`, `docs/adr/`). Aceita `[]` | Uma pasta do autor. Escreva sempre o campo | A pasta é ignorada, sem erro |
+| `orca_bin` | Comando do Orca. `null` desliga | `orca` | A leitura segue. O painel avisa que não consegue ler o Orca |
+| `orca_dados` | Pasta de dados do Orca, usada só para perceber mudanças. `null` desliga | `~/.orca` | Sem aviso de mudança; o Orca é relido a cada 10 segundos |
+| `nascimentos` | Arquivo que diz qual agente criou qual. `null` desliga | `~/.local/state/fabrica/nascimentos.jsonl` | Segue sem ele |
+| `codex_state` | Arquivo de estado do Codex, usado só por `npm run reconcile` | Desligado | Essa comparação não é feita |
+| `default_project_filter` | É lido e validado, mas **hoje nada no painel usa**. Aceita `[]` | Um filtro do autor | Não se aplica |
+| `port` | É validado, mas **não muda a porta**. Para isso use `PORT` | `4317` | Não se aplica |
+| `timezone` | Fuso das datas. Só aceita `America/Sao_Paulo` | `America/Sao_Paulo` | Outro valor dá erro |
+| `max_body_bytes` | Tamanho máximo do texto guardado em cada registro | `32768` | Não se aplica |
+| `billing_override` | Diz se um projeto é pago por uso (`"api"`) ou por assinatura (`"subscription"`). Ex.: `{ "loja-aurora": "api" }` | `{}` | Projeto desconhecido não muda nada |
+
+Mesmo com `factory_repos` vazio, o painel procura `factory/runs.jsonl` nos repositórios onde você usou o Claude Code e, com o Orca ligado, nos repositórios dele.
+
+Para não mexer no arquivo do projeto, faça uma cópia e aponte para ela com `OBS_CONFIG=caminho/do/arquivo.json` na frente dos comandos.
+
+### 4. Ler as fontes 📥
+
+```bash
+npm run ingest
+```
+
+**O que deve aparecer**
+
+Antes da linha do resultado saem duas linhas que começam com `>`: é o npm repetindo o comando.
+
+Saída real com pastas que ainda não têm nada:
+
+```text
+arquivos: 0; linhas lidas: 0; registros novos: 0; ignoradas: 0
+```
+
+Saída real com as sessões inventadas que vêm com os testes:
+
+```text
+arquivos: 49; linhas lidas: 214; registros novos: 219; ignoradas: 2
+```
+
+Os seus números serão outros. `ignoradas` são linhas que o painel não entendeu; a aba Ingestão diz quais. Rodar de novo lê só o que é novo.
+
+**Se não aparecer**
+
+| Mensagem | Causa e conserto |
+|---|---|
+| `ENOENT: no such file or directory, open '...'` | O arquivo de configuração não foi achado. Rode dentro da pasta do projeto ou confira o `OBS_CONFIG` |
+| `Expected double-quoted property name in JSON at position ...` | O JSON está com erro, em geral uma vírgula sobrando. Corrija |
+| `configuração inválida em ...: factory_repos` | O campo citado no fim está com o tipo errado. Veja a tabela acima |
+| `No such built-in module: node:sqlite` | O Node é antigo. Atualize |
+| Tudo zero | As pastas não têm sessões ou o caminho está errado. Confira `claude_projects` e `codex_roots` |
+
+💡 **Quer ver o painel cheio sem usar os seus dados?** Gere as sessões inventadas numa pasta nova e leia só elas. No passo 6, repita `OBS_CONFIG` e `OBS_DB` na frente do comando.
+
+```bash
+npx tsx tests/fixtures/make.ts /tmp/loja-aurora
+OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db npm run ingest
+```
+
+### 5. Compilar 🧱
+
+```bash
+npm run build
+```
+
+**O que deve aparecer**
+
+Entre outras linhas:
+
+```text
+▲ Next.js 16.5.1 (Turbopack)
+  Creating an optimized production build ...
+✓ Compiled successfully in 10.4s
+```
+
+O tempo muda. Avisos no meio (`warnings`, `deprecated`, `agentUpgrade`) são esperados e podem ser muitos. O que vale é `Compiled successfully` e a lista de páginas no fim.
+
+**Se não aparecer**
+
+- `next: not found`: volte ao passo 2.
+- Erro de memória ou processo encerrado: feche outros programas pesados e rode de novo.
+
+### 6. Abrir 🚀
+
+```bash
+npm run start
+```
+
+**O que deve aparecer**
+
+```text
+▲ Next.js 16.5.1
+- Local:         http://127.0.0.1:4317
+- Network:       http://127.0.0.1:4317
+✓ Ready in 569ms
+```
+
+O tempo muda. Deixe o terminal aberto e abra `http://127.0.0.1:4317` no navegador. Enquanto o servidor está no ar, ele continua lendo as fontes sozinho.
+
+A linha `Network` é o mesmo endereço, só deste computador. O painel abre na semana atual. Se vier zerado, as suas sessões são de antes: clique em **Mês** ou **6 meses**.
+
+**Se não aparecer**
+
+| O que aconteceu | Causa e conserto |
+|---|---|
+| `Could not find a production build` | Falta o passo 5 |
+| `Error: listen EADDRINUSE: address already in use 127.0.0.1:4317` | A porta está ocupada. Use outra (abaixo) |
+| A página mostra `acesso recusado` | Use exatamente `127.0.0.1` ou `localhost`, com a porta certa |
+
+### Mudar de porta e parar
+
+```bash
+PORT=4318 npm run start
+```
+
+Depois abra `http://127.0.0.1:4318`. Para parar, volte ao terminal do servidor e aperte `Ctrl+C`.
+
+Para desenvolver sem compilar, existe `npm run dev`, no mesmo endereço.
+
+### Opcional: declarar as suas factories 🏭
+
+A aba Factories lê um arquivo `factories.yaml`. Por padrão ele fica em `~/fabrica/factories.yaml`; a variável `OBS_FACTORIES` aponta para outro lugar. Exemplo de uma loja inventada:
+
+```yaml
+- id: loja-aurora
+  nome: Loja Aurora
+  resumo: Site e estoque da loja.
+  repos:
+    - loja-aurora-site
+    - loja-aurora-estoque
+```
+
+```bash
+OBS_FACTORIES=~/factories.yaml npm run start
+```
+
+- `id`: letras minúsculas, números e hífen. `nome` e `repos` são obrigatórios. `resumo` é opcional.
+- `repos` leva o **nome** do repositório (o da pasta), não o caminho. Um repositório só pode ser de uma factory.
+- Sem o arquivo, a tela avisa `Não encontrei o arquivo factories.yaml.` e tudo fica em "Sem factory".
+
+## Privacidade
+
+- 👀 **Só leitura.** Os arquivos das fontes são abertos para ler, nunca para alterar.
+- 🏠 **Só no seu computador.** O servidor escuta em `127.0.0.1`.
+- 🙅 **Sem conta e sem telemetria.** Os comandos também desligam a telemetria do Next.js.
+- 💾 **O que fica gravado:** o banco `data/obs.db` (mude com `OBS_DB`), legível só pelo seu usuário. Ele guarda trechos das conversas e das ferramentas, além de caminhos de pastas. O `npm run reconcile` grava `data/reconcile.json`.
+- 🧽 **Limpeza antes de gravar:** chaves e tokens conhecidos, senhas em URL ou em campos `password`, chaves privadas, CPF e número de cartão são trocados por `[REDIGIDO:...]`.
+
+A limpeza segue padrões e **não é garantia**. Um segredo em outro formato, um nome ou um e-mail podem passar. Trate a pasta `data/` como sensível: não envie nem versione.
+
+### Antes de qualquer deploy
+
+⚠️ **Não publique como está.** Não há autenticação: quem alcançar a porta lê tudo o que o painel mostra. Escutar em `127.0.0.1` e conferir `Host` e `Origin` não identifica quem está do outro lado. Publicar exige, no mínimo, autenticação, conexão cifrada e uma revisão do que os dados expõem.
+
+## De onde vem cada número
+
+| Número | Fonte | Conta |
+|---|---|---|
+| **Equivalente em API** | Tokens das sessões e `config/prices.json` | Tokens de cada tipo vezes o preço do modelo na data da chamada, somado |
+| **Tarefas concluídas** | Orca | Tarefas na coluna "Concluída" no período |
+| **Agentes** | Sessões lidas | Quantos trabalharam no período; cada sessão conta uma vez |
+| **Tempo dos agentes** | Hora de começo e de fim das sessões | Soma do tempo de cada um. Quem rodou junto conta separado |
+| **Aceitas na 1ª tentativa** | `factory/runs.jsonl` | Etapas aceitas de primeira sobre o total de etapas do período |
+| **Pela assinatura / Pago por uso** | O que a sessão registra, ou `billing_override` | Divide o equivalente pela forma de pagamento |
+| **Desempenho** | Registros das tarefas e `~/.local/share/factory/desempenho.jsonl` | Tempo previsto contra tempo real |
+| **Ingestão** | O próprio leitor | Arquivos, linhas lidas e linhas ignoradas |
+
+**O dólar é uma estimativa.** Ele responde "quanto custaria se fosse pago pela API, pelos preços da tabela". Não é cobrança nem fatura, e pode ser bem diferente do que você paga numa assinatura.
+
+Quando falta algo, o painel diz, em vez de mostrar zero. O Dashboard mostra esses textos no seu idioma; as outras telas, em português:
+
+- `custo não calculado` ou `não calculado`: falta o preço do modelo ou a contagem de tokens. Para um modelo novo, acrescente a linha em `config/prices.json`.
+- `parcial (N sem dado)`: a soma deixou N chamadas de fora.
+- `sem dado`: a fonte não registrou.
+
+## Como funciona por dentro
+
+```mermaid
+flowchart TB
+  F["Fontes<br>Claude Code, Codex,<br>factory, Orca"] --> L["Leitura<br>e limpeza"]
+  L --> B[("Banco local<br>data/obs.db")]
+  B --> S["Servidor<br>127.0.0.1"]
+  S --> T["Telas<br>no navegador"]
+```
+
+| Pasta | O que tem |
+|---|---|
+| `config/` | Sua configuração e a tabela de preços |
+| `scripts/` | Os comandos `ingest` e `reconcile` |
+| `src/server/` | Leitura das fontes, banco e contas |
+| `src/app/` | Páginas e endereços da API |
+| `src/components/` | As telas |
+| `src/i18n/` | Os textos em outros idiomas |
+| `tests/` | Testes |
+| `factory/` | Registros da construção do próprio painel |
+
+## Testes
+
+| Comando | O que prova | O que precisa |
+|---|---|---|
+| `npm run typecheck` | Os tipos batem | `npm ci` |
+| `npm test` | Contas, leitura e servidor | `npm ci`; parte usa `python3` |
+| `npm run e2e` | As telas num navegador de verdade | `npm run build` e o navegador do Playwright |
+| `npm run reconcile` | Compara o banco com um segundo leitor independente | `npm run ingest` antes e `python3` |
+
+Para instalar o navegador, uma vez só:
+
+```bash
+npx playwright install chromium
+```
+
+Se ele não abrir por falta de biblioteca do sistema (como `libasound.so.2`), rode `npx playwright install-deps chromium`.
+
+Saída real do `npm run reconcile` com as sessões inventadas:
+
+```text
+sessões: 43; divergências: 0; externas: 1 de 2; parciais ou sem dado: 0; relatório: /tmp/.../rep.json
+```
+
+Sem divergência entre os dois leitores, o comando termina bem. Isso não confirma os valores em dólar. `externas` são comparações com outros registros, que só vão para o relatório.
+
+## Como este painel foi construído
+
+Ele foi construído por uma factory de agentes: o SUPERVISOR decide o que fazer. Os WORKERS escrevem o código. Uma conferência automática roda antes de cada mudança entrar.
+
+**<!-- horas -->357,84<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.1.0<!-- /versao --> (<!-- data -->23/12/2026<!-- /data -->).
+
+A conta: para cada agente desta factory que fez ao menos uma chamada de modelo, o fim menos o começo da sessão dele; soma tudo. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. A sessão conta inteira, com as esperas dentro dela. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
