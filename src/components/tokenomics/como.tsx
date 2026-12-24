@@ -1,7 +1,7 @@
 // Bloco 8: como contamos. A conta, as premissas, a divergência, os limites e as fontes.
 import { mediana, soma, type Conta, type ContasJson, type Fonte } from "@/lib/tokenomics";
 import { horasDePessoa, numero, tk } from "../format";
-import { fontesDe, TextoDaFonte, type Janela } from "./saiu";
+import { fontesDe, obra, TextoDaFonte, type Janela } from "./saiu";
 
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -67,7 +67,7 @@ export function Como({ c, dados, fontes, abre }: { c: Conta; dados: ContasJson; 
             <li key={f.n} id={`fonte-${f.n}`}>[{f.n}] <TextoDaFonte f={f} /></li>
           ))}
         </ul>
-        <p className="leg">{tk("EJEKE, Patrick. Tokenomics: What Is A Token? Digital Assets, Tokenization, The Token Economy, Distributed Ledgers, Blockchains, Utility, Security, Crypto & Asset Tokenization (Web3, NFTs, DeFi, Smart Contracts). 2022. 95 p. As páginas citadas são as do arquivo PDF. O livro trata de criptomoedas, não de agentes: entra só como vocabulário.")}</p>
+        <p className="leg">{obra(tk("EJEKE, Patrick. Tokenomics: What Is A Token? Digital Assets, Tokenization, The Token Economy, Distributed Ledgers, Blockchains, Utility, Security, Crypto & Asset Tokenization (Web3, NFTs, DeFi, Smart Contracts). 2022. 95 p. As páginas citadas são as do arquivo PDF. O livro trata de criptomoedas, não de agentes: entra só como vocabulário."))}</p>
       </details>
     </div>
   );

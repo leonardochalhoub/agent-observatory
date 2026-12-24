@@ -110,3 +110,12 @@ export const DADOS_DEPOIS_TRES = { ...DADOS_DEPOIS, times: TIMES_TRES };
 export const TAREFA_1 = "1|padaria";
 export const TAREFA_8 = "8|horta";
 export const TAREFA_9 = "9|padaria";
+
+/** F76 tokenomics-acertos: `DADOS` com a T9 estimada pelos pontos (média de 3) e a T11, concluída sem pontos nem estimativa. */
+export const DADOS_PONTOS = {
+  ...DADOS,
+  tarefas: [
+    ...DADOS.tarefas.map((t) => (t.n === 9 ? { ...t, pontos: 5, pessoa: { baixo: 7, provavel: 17, alto: 40, porque: null, pelosPontos: 3 } } : t)),
+    { n: 11, titulo: "Loja Aurora: estoque", factory: "padaria", situacao: "concluida", pontos: null, inicio: "2026-12-23", fim: "2026-12-23", relogioMin: null, horasAgente: null, usd: null, paradas: 0, esperaMin: 0, nivel: 5, produto: true, pessoa: null, refaz: null, esperaDono: false, fora: null, agentes: null },
+  ],
+};

@@ -87,7 +87,7 @@ function Cartao({ x, factories, abre }: { x: Tarefa; factories: readonly Factory
   const texto = fora
     ? tk("fora da conta: {motivo}", { motivo: tk(MOTIVO[fora]) })
     : estimada
-      ? tk("cerca de {h} de pessoa (estimativa: {a} a {b})", { h: horasDePessoa(p!.provavel), a: horasDePessoa(p!.baixo), b: horasDePessoa(p!.alto) })
+      ? tk(p!.pelosPontos ? "cerca de {h} de pessoa, pelos pontos (estimativa: {a} a {b})" : "cerca de {h} de pessoa (estimativa: {a} a {b})", { h: horasDePessoa(p!.provavel), a: horasDePessoa(p!.baixo), b: horasDePessoa(p!.alto) })
       : x.situacao !== "concluida"
         ? tk("sem estimativa: ainda não concluída")
         : tk("sem estimativa");
@@ -167,6 +167,9 @@ function ForaDaConta({ c, factories }: { c: Conta; factories: readonly Factory[]
   );
 }
 
+/** O título do livro, como obra, em itálico. */
+export const obra = (texto: string) => texto.split(/(Tokenomics)/).map((p, i) => (i % 2 ? <i key={i}>{p}</i> : p));
+
 /** A citação do livro: a inglesa é literal; a tradução só existe em português. */
 export function Citacao({ traducao, original, p }: { traducao: ChaveTk; original: ChaveTk; p: number }) {
   const { idioma } = useIdioma();
@@ -176,7 +179,7 @@ export function Citacao({ traducao, original, p }: { traducao: ChaveTk; original
         <p className="o">“{tk(traducao)}” <small>{tk("(tradução nossa)")}</small></p>
       )}
       <p className="en" lang="en">“{tk(original)}”</p>
-      <footer>{tk("EJEKE, Patrick. Tokenomics. 2022, p. {p}", { p })}</footer>
+      <footer>{obra(tk("EJEKE, Patrick. Tokenomics. 2022, p. {p}", { p }))}</footer>
     </blockquote>
   );
 }
@@ -281,7 +284,7 @@ export function ConteudoDaJanela({ j, c, dados, fontes, escolhida, abre, escolhe
     ["Espera por você", x.esperaMin === 0 ? tk("nenhuma") : finito(x.esperaMin) ? minutos(x.esperaMin) : null],
     ["Pontos", finito(x.pontos) ? numero(x.pontos) : null],
     ["Horas de pessoa (estimativa)", p && finito(p.provavel) ? tk("cerca de {h}, de {a} a {b}", { h: horasDePessoa(p.provavel), a: horasDePessoa(p.baixo), b: horasDePessoa(p.alto) }) : null],
-    ["Por quê", p?.porque ? paraVoce(p.porque) : null],
+    ["Por quê", p?.pelosPontos ? tk("Pelos pontos: a média das já estimadas com os mesmos pontos ({n}).", { n: numero(p.pelosPontos) }) : p?.porque ? paraVoce(p.porque) : null],
     ["Refeita", x.refaz ? (typeof x.refaz === "object" && x.refaz.motivo ? x.refaz.motivo : tk("sim")) : null],
   ];
   return (

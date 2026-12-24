@@ -45,6 +45,7 @@ export function Engenheiro({ c, verTudo }: { c: Conta; verTudo: () => void }) {
   const poucosDias = avisos(c).includes("Em poucos dias este número oscila: cada tarefa conta inteira no dia em que termina.");
   const agentes = soma(c.dias, (x) => x.horasAgente).v;
   const suas = c.dono[1];
+  const porPontos = c.est.filter((x) => x.pessoa?.pelosPontos).length;
   return (
     <div className="card est dois">
       <div>
@@ -54,7 +55,9 @@ export function Engenheiro({ c, verTudo }: { c: Conta; verTudo: () => void }) {
         </h2>
         {n ? (
           <>
-            <p className="faixaN">{tk("entre {a} e {b}", { a: `${numero(n[0])}×`, b: `${numero(n[2])}×` })}</p>
+            <p className="faixaN">
+              {tk("entre {a} e {b}", { a: `${numero(n[0])}×`, b: `${numero(n[2])}×` }).split(/(\S+×)/).map((p, i) => (i % 2 ? <b key={i}>{p}</b> : p))}
+            </p>
             {poucosDias && <p className="leg">{tk("Em poucos dias este número oscila: cada tarefa conta inteira no dia em que termina.")}</p>}
             <p className="apoio">{tk("Cada hora sua vale cerca de {n} horas de uma pessoa.", { n: numero(n[1]) })}</p>
             <Escala n={n} />
@@ -92,6 +95,7 @@ export function Engenheiro({ c, verTudo }: { c: Conta; verTudo: () => void }) {
         <p className="leg">
           {tk("O cenário baixo divide pouco trabalho por muito tempo seu. O alto, o contrário. Hora de agente não entra.")}
           {c.est.length < c.base.length && ` ${tk("Parcial: só {n} de {m} tarefas têm estimativa.", { n: numero(c.est.length), m: numero(c.base.length) })}`}
+          {porPontos > 0 && ` ${tk("Pelos pontos: {n}, com a média das já estimadas com os mesmos pontos.", { n: numero(porPontos) })}`}
         </p>
         {c.alav != null && agentes != null && suas != null ? (
           <p className="leg">
