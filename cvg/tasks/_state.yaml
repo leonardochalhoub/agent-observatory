@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:00:00Z
-graph_revision_digest: sha256:fa6c8394d672cc0c4a10571a474b817375f673e188ad761edef35ceba24413ea
+graph_revision_digest: sha256:486c22b467974e076c90c33177d2b2b35c8f81c2a7db564ec871e8b3af192c88
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1235,6 +1235,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-aprendeu-celular
+  path: cvg/tasks/T-20261222-aprendeu-celular.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-aprendeu-dados
   path: cvg/tasks/T-20261222-aprendeu-dados.md
   status: ready
@@ -2245,6 +2251,7 @@ ready_queue:
   - T-20261222-agile-registro-d
   - T-20261222-aprendeu-acabamento-c2
   - T-20261222-aprendeu-causas
+  - T-20261222-aprendeu-celular
   - T-20261222-aprendeu-dados
   - T-20261222-aprendeu-tela
   - T-20261222-atalhos
@@ -2357,8 +2364,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 339
-  ready: 310
+  total: 340
+  ready: 311
   in_progress: 0
   blocked: 0
   done: 0
