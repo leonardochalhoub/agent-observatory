@@ -97,7 +97,7 @@ A rota `GET /api/tarefas/<n>/spec` devolve a spec registrada (com versões), as 
 - colisao: duas versões no registro, a última escolhida pela data e pelo número (SL-10); a regravação de uma versão aparece na leitura seguinte (SL-10).
 - tempo: arquivo regravado com o mesmo tamanho e nova data (SL-10). O cache confere data e tamanho, não só o nome.
 - falha: arquivo sem permissão (SL-9d), fora de UTF-8 (SL-9), cortado (SL-9) e acima de 512 KB (SL-9); a rota responde 503 e segue viva (I-6).
-- real: no servidor compilado, as três formas da rota (versão, `?versao=`, tarefa desconhecida) e a validação de `n` (I-1 a I-4).
+- real: no servidor compilado, as três formas da rota (versão, `?versao=`, tarefa desconhecida) e a validação de `n` (tests/integration/spec-lida.spec.ts, I-1 a I-4).
 
 ## Success Criteria
 
