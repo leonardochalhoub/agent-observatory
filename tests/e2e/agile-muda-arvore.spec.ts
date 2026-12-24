@@ -50,10 +50,10 @@ async function abreArvore(page: Page, app: { url: (p: string) => string }, idiom
 /** A seção de uma factory, pelo nome dela no cabeçalho (`b`). */
 const factoria = (page: Page, nome: string) => page.locator("section.agile-factory").filter({ has: page.locator(`b:text-is("${nome}")`) });
 /** Abre a factory e devolve o botão "Novo épico" dela (o último filho, D4). */
-async function novoEpico(page: Page, nome: string) {
+async function novoEpico(page: Page, nome: string, idioma: Idioma = "pt") {
   await page.locator(".agile-factory-cab").filter({ has: page.locator(`b:text-is("${nome}")`) }).click();
   const botao = factoria(page, nome).locator("button.agile-novo");
-  await expect(botao).toHaveText("Novo épico");
+  await expect(botao).toHaveText(TEXTO[idioma].tit);
   await botao.click();
   return page.getByRole("dialog");
 }
@@ -135,7 +135,7 @@ for (const [largura, altura] of LARGURAS) {
     for (const idioma of IDIOMAS) {
       await abreArvore(page, app, idioma, largura, altura);
       const t = TEXTO[idioma];
-      const dialogo = await novoEpico(page, "Padaria");
+      const dialogo = await novoEpico(page, "Padaria", idioma);
       await expect(dialogo).toBeVisible();
       const m = await dialogo.boundingBox();
       // a caixa do diálogo inteira dentro da janela
