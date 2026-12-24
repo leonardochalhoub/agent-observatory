@@ -93,9 +93,11 @@ header.top .idioma { display: flex; align-items: center; flex: none; margin-left
   .idioma-trilho .idioma-sigla.aberta { max-width: 48px; margin-left: 4px; visibility: visible; opacity: 1; transition: max-width 180ms 60ms, margin 180ms 60ms, opacity 180ms 60ms, visibility 0s 60ms; }
   .idioma-trilho .idioma-sigla.fechada { transition: max-width 180ms, margin 180ms, opacity 180ms, visibility 0s 180ms; }
   /* o nome do idioma num balão: com o mouse, depois de 400 ms; com o teclado, na hora. Alinhado à direita da opção, para não sair da janela */
-  .idioma-opcao .idioma-nome { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; padding: 4px 8px; border-radius: 6px; background: var(--pino); color: var(--no-pino); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; visibility: hidden; transition: visibility 0s .4s; }
-  .idioma-opcao:hover .idioma-nome { visibility: visible; }
-  .idioma-opcao input:focus-visible ~ .idioma-nome { visibility: visible; transition-delay: 0s; }
+  .idioma-opcao .idioma-nome { position: absolute; top: 0; right: 0; z-index: 10; padding: 4px 8px; border-radius: 6px; background: var(--pino); color: var(--no-pino); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; visibility: hidden; transition: visibility 0s .4s; }
+  .idioma-opcao:hover .idioma-nome { top: calc(100% + 8px); visibility: visible; }
+  .idioma-opcao input:focus-visible ~ .idioma-nome { top: calc(100% + 8px); visibility: visible; transition-delay: 0s; }
+  /* com a sigla aberta, nenhum balão de nome fica à vista (nem o da bandeira sob o mouse) */
+  .idioma-trilho:has(.idioma-sigla.aberta) .idioma-opcao .idioma-nome { visibility: hidden; transition-delay: 0s; }
   .idioma-opcao .bandeira { width: 18px; height: 18px; }
 }
 
