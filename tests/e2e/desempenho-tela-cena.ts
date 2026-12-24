@@ -8,7 +8,7 @@ const causa = (c: Causa, minutos: number, origem: "medida" | "anotada" = "medida
 
 function linha(tarefa: number, titulo: string, previstoMin: number | null, realMin: number, resultado: Linha["resultado"], resto: Partial<Linha> = {}): Linha {
   return {
-    tarefa, titulo, factory: tarefa % 2 ? "padaria" : "horta", aberta: false,
+    tarefa, titulo, factory: tarefa % 2 ? "padaria" : "horta", factoryNome: null, aberta: false,
     pontos: previstoMin === null ? null : 3, razao: previstoMin === null ? null : "uma tela e uma consulta", parecidas: [],
     previstoMin, tetoMin: previstoMin === null ? null : previstoMin * 2, quando: previstoMin === null ? null : "antes", revisoes: [],
     inicio: "2026-12-22T17:02:00.000Z", fim: "2026-12-22T19:06:00.000Z", relogioMin: realMin, realMin,

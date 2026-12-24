@@ -1,0 +1,83 @@
+/* aba Desempenho: o grupo de visões, o botão do cartão, Causas, Lições e o link para a tarefa; o resto vem de desempenho.css */
+
+/* grupo de visões */
+.desempenho .dc-visoes { display: inline-flex; box-sizing: border-box; height: 36px; padding: 3px; border-radius: 18px; background: light-dark(#fff, #27272a); box-shadow: inset 0 0 0 1px light-dark(#d4d4d8, transparent); }
+.desempenho .dc-visoes button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 14px; border: 0; border-radius: 15px; background: none; box-shadow: none; color: var(--color-body); font-weight: 500; }
+.desempenho .dc-visoes small { font-size: 12px; font-weight: 500; color: var(--color-muted); }
+.desempenho .dc-visoes button[aria-pressed="true"] { background: light-dark(#18181b, #f4f4f5); color: light-dark(#fafafa, #18181b); }
+.desempenho .dc-visoes button[aria-pressed="true"] small { color: inherit; opacity: .75; }
+
+/* o botão do cartão cobre o cartão inteiro */
+.desempenho .desempenho-cartao { position: relative; }
+.desempenho .dc-cartao { padding: 0; border: 0; background: none; box-shadow: none; font: inherit; color: inherit; text-align: left; }
+.desempenho .dc-cartao::after { content: ""; position: absolute; inset: -1px; border-radius: 12px; }
+.desempenho .dc-cartao:focus-visible { outline: none; }
+.desempenho .dc-cartao:focus-visible::after { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.desempenho .desempenho-cartao:has(.dc-cartao:hover) { border-color: var(--color-muted); }
+
+/* Causas */
+.desempenho .desempenho-tabela.dc-causas { --cols: minmax(0, 1fr) 76px 300px 68px 280px 56px; }
+.desempenho .dc-causas td small { display: block; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.desempenho .dc-causas :is(.k-qtas, .k-parte) { text-align: right; }
+.desempenho .dc-causas .desempenho-n { margin-right: 6px; font-size: 12px; font-weight: 500; color: var(--color-muted); }
+.desempenho .dc-causas .k-abre { text-align: center; }
+.dc-barra { display: flex; align-items: center; gap: 12px; }
+.dc-barra .desempenho-proporcao { flex: 1; min-width: 0; }
+.dc-barra b { min-width: 64px; font-weight: 600; text-align: right; white-space: nowrap; color: var(--color-ink); }
+.desempenho .dc-causas .desempenho-proporcao > i { min-width: 2px; background: var(--grafite); }
+.desempenho .dc-causas .desempenho-proporcao > i.dc-maior { background: var(--passou); }
+.desempenho .dc-causas td .dc-junto { display: none; }
+
+/* lista aberta */
+.desempenho .desempenho-tabela.dc-causas .desempenho-det > td { display: block; padding: 4px 16px 20px; }
+.dc-lista { max-width: 640px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 18px; }
+.dc-lista li { display: grid; grid-template-columns: fit-content(100%) minmax(20px, 1fr) auto; align-items: end; gap: 8px; padding: 5px 0; }
+.dc-lista a { min-width: 0; font-weight: 500; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.dc-lista a:hover { text-decoration-color: currentColor; }
+.dc-lista i { border-bottom: 1px dotted var(--color-muted); }
+.dc-lista span { white-space: nowrap; }
+
+/* Lições: a linha não se clica */
+.desempenho .desempenho-tabela.dc-licoes { --cols: 210px minmax(0, 1fr) 140px 108px 300px; }
+.dc-licoes tbody tr { display: grid; grid-template-columns: var(--cols); align-items: center; min-height: 64px; border-bottom: 1px solid var(--fio); }
+.dc-licoes tbody tr:last-child { border-bottom: 0; }
+.desempenho .dc-licoes .forte { font-weight: 600; color: var(--color-ink); }
+.dc-ad { display: grid; grid-template-columns: 44px minmax(0, 1fr) 54px; align-items: center; gap: 1px 8px; font-size: 12px; line-height: 18px; color: var(--color-muted); }
+.desempenho .dc-ad .desempenho-proporcao { height: 6px; border-radius: 3px; background: none; }
+.desempenho .dc-ad .desempenho-proporcao > i { height: 6px; border-radius: 3px; background: light-dark(#a1a1aa, #71717a); }
+.desempenho .dc-ad .depois > i { background: var(--color-ink); }
+.desempenho .dc-ad .sem > i { width: 40px; background: none; outline: 1px dashed var(--color-muted); outline-offset: -1px; }
+.dc-valor { text-align: right; white-space: nowrap; }
+.dc-ad .dc-valor:last-child { font-weight: 600; color: var(--color-ink); }
+.dc-queda { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.dc-queda b { font-weight: 600; color: var(--color-ink); }
+
+/* da linha aberta das Tarefas para a página da tarefa */
+.desempenho .dc-abrir { display: inline-flex; align-items: center; min-height: 32px; font-size: 13px; font-weight: 500; text-decoration: underline; }
+
+@media (min-width: 700px) {
+  .desempenho .desempenho-tabela.dc-licoes tbody tr { padding: 0 10px 0 16px; }
+}
+@media (max-width: 1199.9px) {
+  .desempenho .dc-visoes { height: 44px; border-radius: 22px; }
+  .desempenho .dc-visoes button { height: 38px; border-radius: 19px; }
+  .desempenho .desempenho-tabela.dc-causas { --cols: minmax(0, 1fr) 72px 300px 56px; }
+  .desempenho .desempenho-tabela.dc-causas :is(.k-parte, .k-ex) { display: none; }
+  .desempenho .dc-causas td .dc-junto { display: block; }
+  .desempenho .desempenho-tabela.dc-licoes { --cols: 180px minmax(0, 1fr) 120px 280px; }
+  .desempenho .desempenho-tabela.dc-licoes .k-desde { display: none; }
+  .desempenho .dc-abrir { min-height: 44px; }
+}
+@media (max-width: 699.9px) {
+  .desempenho .dc-visoes { display: flex; width: 100%; }
+  .desempenho .dc-visoes button { flex: 1 1 0; padding: 0 6px; }
+  .desempenho .desempenho-tabela.dc-causas tbody .desempenho-lin { grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "n a" "t t"; gap: 8px 4px; padding: 12px 6px 12px 14px; }
+  .desempenho .desempenho-tabela.dc-causas tbody .desempenho-lin > td { padding: 0; }
+  .desempenho .desempenho-tabela.dc-causas .k-qtas { display: none; }
+  .dc-causas .desempenho-lin .k-nome { grid-area: n; }
+  .dc-causas .desempenho-lin .k-abre { grid-area: a; align-self: start; }
+  .dc-causas .desempenho-lin .k-tempo { grid-area: t; }
+  .desempenho .desempenho-tabela.dc-causas .desempenho-det > td { padding: 0 14px 16px; }
+  .desempenho .desempenho-tabela.dc-licoes tbody tr { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; }
+  .desempenho .desempenho-tabela.dc-licoes tbody td { padding: 0; }
+}

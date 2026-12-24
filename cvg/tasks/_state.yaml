@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T03:13:01Z
-graph_revision_digest: sha256:c5ceb32615a22b2fb531c407528f30bd409000e45c7f9de727557ff7e3d5d7e0
+graph_revision_digest: sha256:3f48e4634b4fb342a2dc5061b7974b05256b61afdc2724f8ccfecb9238466cbb
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1271,6 +1271,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T03:13:01Z
   validator_version: 2
+- id: T-20261222-desempenho-causas
+  path: cvg/tasks/T-20261222-desempenho-causas.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T03:13:01Z
+  validator_version: 2
 - id: T-20261222-desempenho-etapas
   path: cvg/tasks/T-20261222-desempenho-etapas.md
   status: ready
@@ -1489,6 +1495,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-relogio-ate-concluir-c2
   path: cvg/tasks/T-20261222-relogio-ate-concluir-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T03:13:01Z
+  validator_version: 2
+- id: T-20261222-relogio-ate-concluir
+  path: cvg/tasks/T-20261222-relogio-ate-concluir.md
   status: ready
   effort: S
   last_validated: 2026-12-24T03:13:01Z
@@ -2029,6 +2041,7 @@ ready_queue:
   - T-20261222-custo-pequeno
   - T-20261222-dashboard-numeros
   - T-20261222-derive-leve
+  - T-20261222-desempenho-causas
   - T-20261222-desempenho-etapas
   - T-20261222-desempenho-na-hora
   - T-20261222-desempenho-relogio
@@ -2066,6 +2079,7 @@ ready_queue:
   - T-20261222-quem-chamou-c2
   - T-20261222-registro-completo
   - T-20261222-relogio-ate-concluir-c2
+  - T-20261222-relogio-ate-concluir
   - T-20261222-respostas-prontas
   - T-20261222-rodape-c2
   - T-20261222-saida-do-juiz
@@ -2098,8 +2112,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 302
-  ready: 273
+  total: 304
+  ready: 275
   in_progress: 0
   blocked: 0
   done: 0
