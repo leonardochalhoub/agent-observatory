@@ -180,6 +180,8 @@ test("CA-5: se a ordem não foi guardada, o cartão volta, a faixa diz o que aco
   await expect(coluna(page, "planejada").getByTestId("coluna-ordem")).toHaveText("Ordem sua");
 });
 
+test.describe("toque", () => {
+test.use({ hasTouch: true });
 test("CA-6: a 390 px, pelo toque, o botão de posição tem alvo de 44 px e \"Para o topo\" leva o cartão ao topo (R-11, A-4)", async ({ page, start }) => {
   const app = await start();
   const pedidos = await prepara(page);
@@ -194,6 +196,8 @@ test("CA-6: a 390 px, pelo toque, o botão de posição tem alvo de 44 px e \"Pa
   await expect.poll(() => pedidos.length).toBe(1);
   expect(pedidos[0]).toEqual({ topo: [503] });
   await expect(page.getByTestId("quadro-fala")).toHaveText(`“${TITULO_503}”: posição 1 de 4 em Planejada.`);
+});
+
 });
 
 test("CA-7: pelo teclado, o botão de posição abre o menu, \"Subir uma posição\" aplica, o foco segue o cartão e a leitura diz a posição nova (R-11, A-4)", async ({ page, start }) => {
