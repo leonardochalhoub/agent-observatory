@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/listas-frases.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Nara
+signed_off_at: 2026-12-24T11:33:19Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:24fa20948851cf144d4c2207ea5a17b3411d95bdd76c491681c0ea0f940e62e0
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
