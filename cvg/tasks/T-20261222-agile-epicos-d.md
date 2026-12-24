@@ -50,9 +50,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T12:25:19Z
 evidence_refs: []
 
 tests:
@@ -63,6 +63,10 @@ signed_off: true
 signed_off_by: supervisor:Júlia
 signed_off_at: 2026-12-24T11:47:27Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:a9e8235da03f9b1613f66ebf84383e36e6c1e7757078c6f990967e6ff5959639
+accepted_tier: 1
+accepted_attempt_id: 64785034-3f17-4155-9b94-da83792a5d3e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a9e8235da03f9b1613f66ebf84383e36e6c1e7757078c6f990967e6ff5959639
+acceptance_record_digest: sha256:ba321b33a1f5fb6d71310cdb8f8213256a669d8999241588480b01fed830a026
 ---
 
 Papel: worker Lia | especialista-jira.
