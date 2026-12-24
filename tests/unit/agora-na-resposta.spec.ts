@@ -205,11 +205,13 @@ describe("F62 agora-na-resposta", () => {
   test("B-7 (R-3) título e folha chegam cortados em 120 letras", async () => {
     const { db, pasta } = await cena();
     const { tarefasComTotais } = await modulos();
-    grava(pasta, processoVivo(), { etapa: "escrevendo", titulo: "A".repeat(200), folha: "F".repeat(150) });
+    // folha válida (T-AAAAMMDD-) e longa: 11 + 139 = 150 letras; passam 120
+    const folhaLonga = "T-20261224-" + "f".repeat(139);
+    grava(pasta, processoVivo(), { etapa: "escrevendo", titulo: "A".repeat(200), folha: folhaLonga });
     const [passo] = daTarefa(tarefasComTotais(db)).agora;
-    // 200 letras de título e 150 de folha: 120 de cada uma passam
+    // 200 letras de título: passam 120
     expect(passo.titulo).toBe("A".repeat(120));
-    expect(passo.folha).toBe("F".repeat(120));
+    expect(passo.folha).toBe(folhaLonga.slice(0, 120));
   });
 
   test("B-8 (R-3) passo de sessão que não é de nenhuma tarefa fica de fora, sem aviso", async () => {
