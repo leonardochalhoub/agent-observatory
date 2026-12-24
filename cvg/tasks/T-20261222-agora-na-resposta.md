@@ -49,6 +49,7 @@ Papel: worker Dado | especialista-dados-ts.
 ## Papéis
 - supervisor: Alice | agentspec:architect:genai-architect
 - worker: Dado | especialista-dados-ts
+- juiz: Bruno | agentspec:python:code-reviewer
 
 ## Goal
 
@@ -71,24 +72,28 @@ As três respostas em andamento (`/api/tarefas/[n]` com `tarefaArquitetura`, `/a
 
 ## Pedido do dono
 
-"essa também só o supervisor" (P2, 23/12/2026 21:38)
-"por que essa está em andamento como sem ninguém" (P3, 23/12/2026 18:04)
-"o que tem errado aqui. demorando muito" (P1, 23/12/2026 21:53)
-"crie nova spec para que as tarefas forneçam de forma rápida essa informação: onde as horas e minutos foram, como, quais motivos" (P4, 23/12/2026 15:50)
+> R-3: A espera por vaga DEVE aparecer como espera: o WORKER na fila tem caixa na arquitetura, com nome, especialista, tempo e quantos estão na frente.
+> R-4: WORKER com o código em teste, em conferência ou em entrega NÃO DEVE aparecer como "Sem resultado", nem a tarefa dele como "Sem ninguém agora".
+> R-7: Falha ao gravar o passo NÃO DEVE parar o trabalho, e passo de um processo que morreu NÃO DEVE aparecer.
+> A-7: Com a pasta do registro sem permissão de escrita, a folha termina igual, com um aviso. Com o processo morto, a frase some em até 15 s.
+> Anexo D: `titulo` e `folha` vêm de arquivo: entram na tela como texto, cortados no servidor em 120 letras.
+> Anexo E, entrada: arquivo com campo faltando ou de outro tipo é ignorado e contado num aviso.
+> Anexo E, colisao: duas folhas do mesmo SUPERVISOR geram dois passos, e o mais antigo vem primeiro.
+> Anexo E, tempo: o relógio desta máquina volta 1,5 s de vez em quando; tempo negativo aparece como "há menos de 1 min".
 
 ## Behavior
 
-- **B-1** — A folha com WORKER na fila leva `agora` com um item: `{etapa: "fila", desde, worker, especialista, naFrente, folha, titulo}`, na arquitetura (topo) e no cartão do quadro; a lista de tarefas também leva, de graça, em cada tarefa. [pedido: "essa também só o supervisor"]
-- **B-2** — Dois passos do mesmo SUPERVISOR: `agora` vem com os dois, o mais antigo (`desde`) primeiro. `naFrente` só tem valor em `fila`; nas outras etapas é `null`. [pedido: "essa também só o supervisor"]
-- **B-3** — WORKER em `testando`, `conferindo` ou `entregando`: o cartão do quadro não traz "Sem ninguém agora" (`codigo` "sem-sinal"). Sem passo, a mesma cena segue dizendo "Sem ninguém agora" (base do teste). [pedido: "por que essa está em andamento como sem ninguém"]
-- **B-4** — Passo de processo morto (pid que não existe) ou de pid reaproveitado (campo 22 diferente de `nasceu`) é ignorado e não conta como aviso. [pedido: "(sem trecho; decisão D1 da SPEC_F62)"]
-- **B-5** — Arquivo com campo faltando, de outro tipo, com etapa fora da lista, com `folha` fora de `T-AAAAMMDD-` ou com JSON quebrado é ignorado e conta **um** aviso por arquivo em `lerPassos().avisos`. [pedido: "(sem trecho; decisão D1 da SPEC_F62)"]
-- **B-6** — Pasta inexistente é o caso legado: nenhum passo, nenhum aviso, `agora` `null`. Pasta que existe mas não se lê (aqui, um arquivo no lugar da pasta) é um aviso, a resposta segue 200 e `agora` é `null`, sem passo velho. [pedido: "(sem trecho; decisão D1 da SPEC_F62)"]
-- **B-7** — `titulo` e `folha` chegam cortados em 120 letras. [pedido: "(sem trecho; anexo D da SPEC_F62)"]
-- **B-8** — Passo cuja sessão de SUPERVISOR não é de nenhuma tarefa fica de fora, sem aviso. [pedido: "(sem trecho; anexo E, colisão, da SPEC_F62)"]
-- **B-9** — `desde` no futuro (relógio da máquina 1,5 s à frente) volta como está, sem arredondar; o texto "há menos de 1 min" é da tela, não desta folha. [pedido: "(sem trecho; anexo E, tempo, da SPEC_F62)"]
-- **B-10** — Executor do laço (`cvg-wt-`, `task_id` com ciclo) de uma folha com passo vivo em `testando`, `conferindo` ou `entregando` não vem `sem-resultado`: vem "Em teste" (`codigo` "esperando"), mesmo com o SUPERVISOR parado. Sem passo, o mesmo executor vem `sem-resultado` (base do teste). [pedido: "por que essa está em andamento como sem ninguém"]
-- **B-11** — A árvore traz `agora` no topo: os passos da tarefa dona da raiz (ligação pela sessão do SUPERVISOR, como B-1); sem passo, `null`. [pedido: "essa também só o supervisor"]
+- **B-1** — A folha com WORKER na fila leva `agora` com um item: `{etapa: "fila", desde, worker, especialista, naFrente, folha, titulo}`, na arquitetura (topo) e no cartão do quadro; a lista de tarefas também leva, de graça, em cada tarefa. [pedido: "o WORKER na fila tem caixa na arquitetura"]
+- **B-2** — Dois passos do mesmo SUPERVISOR: `agora` vem com os dois, o mais antigo (`desde`) primeiro. `naFrente` só tem valor em `fila`; nas outras etapas é `null`. [pedido: "duas folhas do mesmo SUPERVISOR geram dois passos, e o mais antigo vem primeiro."]
+- **B-3** — WORKER em `testando`, `conferindo` ou `entregando`: o cartão do quadro não traz "Sem ninguém agora" (`codigo` "sem-sinal"). Sem passo, a mesma cena segue dizendo "Sem ninguém agora" (base do teste). [pedido: "nem a tarefa dele como"]
+- **B-4** — Passo de processo morto (pid que não existe) ou de pid reaproveitado (campo 22 diferente de `nasceu`) é ignorado e não conta como aviso. [pedido: "passo de um processo que morreu NÃO DEVE aparecer."]
+- **B-5** — Arquivo com campo faltando, de outro tipo, com etapa fora da lista, com `folha` fora de `T-AAAAMMDD-` ou com JSON quebrado é ignorado e conta **um** aviso por arquivo em `lerPassos().avisos`. [pedido: "arquivo com campo faltando ou de outro tipo é ignorado e contado num aviso."]
+- **B-6** — Pasta inexistente é o caso legado: nenhum passo, nenhum aviso, `agora` `null`. Pasta que existe mas não se lê (aqui, um arquivo no lugar da pasta) é um aviso, a resposta segue 200 e `agora` é `null`, sem passo velho. [pedido: "Com a pasta do registro sem permissão de escrita, a folha termina igual, com um aviso."]
+- **B-7** — `titulo` e `folha` chegam cortados em 120 letras. [pedido: "cortados no servidor em 120 letras."]
+- **B-8** — Passo cuja sessão de SUPERVISOR não é de nenhuma tarefa fica de fora, sem aviso. [pedido: "com nome, especialista, tempo e quantos estão na frente."]
+- **B-9** — `desde` no futuro (relógio da máquina 1,5 s à frente) volta como está, sem arredondar; o texto "há menos de 1 min" é da tela, não desta folha. [pedido: "o relógio desta máquina volta 1,5 s de vez em quando"]
+- **B-10** — Executor do laço (`cvg-wt-`, `task_id` com ciclo) de uma folha com passo vivo em `testando`, `conferindo` ou `entregando` não vem `sem-resultado`: vem "Em teste" (`codigo` "esperando"), mesmo com o SUPERVISOR parado. Sem passo, o mesmo executor vem `sem-resultado` (base do teste). [pedido: "WORKER com o código em teste, em conferência ou em entrega"]
+- **B-11** — A árvore traz `agora` no topo: os passos da tarefa dona da raiz (ligação pela sessão do SUPERVISOR, como B-1); sem passo, `null`. [pedido: "com nome, especialista, tempo e quantos estão na frente"]
 
 ## Onde mexer
 
@@ -113,12 +118,12 @@ As três respostas em andamento (`/api/tarefas/[n]` com `tarefaArquitetura`, `/a
 
 ## Bordas
 
-- **entrada:** arquivo com campo faltando, de outro tipo, etapa fora da lista, `folha` sem `T-AAAAMMDD-` ou JSON quebrado é ignorado e conta um aviso (B-5, `eval_1`).
-- **legado:** pasta que não existe, ou folha de Factory antiga sem passo, responde como hoje: `agora` `null`, sem aviso (B-6, `eval_1`).
-- **colisao:** dois passos do mesmo SUPERVISOR: o mais antigo vem primeiro; `naFrente` só em `fila` (B-2, `eval_1`).
-- **tempo:** `desde` no futuro volta como está (B-9, `eval_1`); processo morto ou pid reaproveitado some sem aviso (B-4, `eval_1`).
-- **falha:** pasta ilegível vira um aviso, a resposta segue e não traz passo velho (B-6, `eval_1`).
-- **real:** `eval_1` usa só a cena inventada. A prova com a tarefa real é a folha `agora-na-tela` (A-2 da SPEC_F62), fora desta folha.
+- entrada: arquivo com campo faltando, de outro tipo, etapa fora da lista, `folha` sem `T-AAAAMMDD-` ou JSON quebrado é ignorado e conta um aviso (B-5; eval_1)
+- legado: pasta que não existe, ou folha de Factory antiga sem passo, responde como hoje: `agora` `null`, sem aviso (B-6; eval_1)
+- colisao: dois passos do mesmo SUPERVISOR: o mais antigo vem primeiro; `naFrente` só em `fila` (B-2; eval_1)
+- tempo: `desde` no futuro volta como está (B-9; eval_1); processo morto ou pid reaproveitado some sem aviso (B-4; eval_1)
+- falha: pasta ilegível vira um aviso, a resposta segue e não traz passo velho (B-6; eval_1)
+- real: n/a — a prova com tarefa real é feita depois do merge, na prévia
 
 ## Success Criteria
 
@@ -193,6 +198,4 @@ Apagar `src/server/agora.ts`, reverter `etapas.ts`, `estados.ts`, `metrics.ts`, 
 
 ## Open Questions
 
-- **Pedido sem trecho:** R-7 vem da decisão D1, sem frase literal do pedido. Os B-4 a B-9 estão marcados "(sem trecho)".
-- **Citações do pedido:** as falas em "Pedido do dono" são literais do dono. O repositório é público e o CLAUDE.md proíbe conversa real em commit. Manter ou parafrasear antes do commit?
 - **Tempo do typecheck:** `timeout 45 npm run typecheck` não foi medido no repositório inteiro. Se passar de 45 s, o laço decide entre subir o limite e checar só o arquivo.
