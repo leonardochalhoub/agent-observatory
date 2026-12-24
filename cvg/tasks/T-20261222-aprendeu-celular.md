@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/aprendeu-acabamento.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Isabel
+signed_off_at: 2026-12-24T10:46:44Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8b36b028f66bdb989c044c5839bc839e63ce214283ccb9c382db487f0d31036c
 ---
 Papel: worker Davi | especialista-telas; leia a definição dela e atue como tal.
 
