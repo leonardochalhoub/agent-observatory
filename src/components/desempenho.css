@@ -18,7 +18,7 @@
 .desempenho button { text-rendering: inherit; letter-spacing: inherit; }
 
 /* cartões */
-.desempenho-cartoes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.desempenho-cartoes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0 20px; }
 .desempenho-cartao { min-width: 0; padding: 12px 16px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); }
 .desempenho-cartao h2 { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; }
 .desempenho-cartao strong { display: block; margin: 4px 0; font-size: 32px; line-height: 40px; font-weight: 700; color: var(--color-ink); }
@@ -73,6 +73,7 @@
 .desempenho-legenda { display: block; font-size: 12px; line-height: 16px; font-weight: 400; }
 .desempenho-legenda i { display: inline-block; width: 2px; height: 12px; margin-right: 4px; vertical-align: -2px; background: var(--color-ink); }
 .desempenho-tabela :is(td.c-rr, td.c-o), .desempenho-tabela .c-p .valor { white-space: nowrap; }
+.desempenho-tabela td.c-rr .nota { white-space: normal; overflow-wrap: anywhere; }
 .desempenho-lin { min-height: 64px; cursor: pointer; }
 .desempenho-tabela .desempenho-lin:hover { background: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .08)); }
 .desempenho-tabela .desempenho-lin:is([data-aberta], .abriu), .desempenho-det { background: var(--aberta); }
@@ -80,6 +81,7 @@
 .desempenho-lin .numero { font-size: 12px; color: var(--color-muted); }
 .desempenho-lin .titulo { font-size: 14px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
 .desempenho-lin .sub, .desempenho-lin .nota { display: block; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-muted); }
+.desempenho-lin .desempenho-antes { display: none; }
 .desempenho .desempenho-tabela .desempenho-lin > :is(.c-l, .c-p) { font-size: 12px; line-height: 16px; }
 .desempenho-lin .depois { display: block; width: fit-content; padding: 0 6px; border: 1px dashed var(--grafite); border-radius: 5px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 .desempenho-lin .c-p .valor { font-size: 14px; line-height: 18px; }
@@ -173,6 +175,7 @@
   .desempenho-lin .pts { display: inline; }
   .desempenho-lin .pts .desempenho-chip { width: 22px; height: 22px; font-size: 12px; }
   .desempenho-lin .junto { display: block; font-size: 12px; white-space: nowrap; }
+  .desempenho-lin .desempenho-antes { display: block; }
   .desempenho .desempenho-abre { width: 44px; height: 44px; }
   .desempenho-causas { grid-template-columns: minmax(0, 1fr); }
   .desempenho .desempenho-so, .desempenho .desempenho-tabela th button { min-height: 44px; }
@@ -184,7 +187,7 @@
   .desempenho-tabela { --cols: minmax(0, 1fr) 140px 150px 62px 110px 56px; }
 }
 @media (max-width: 699.9px) {
-  .desempenho-cartoes { gap: 8px; }
+  .desempenho-cartoes { gap: 8px; margin-bottom: 16px; }
   .desempenho-cartao { padding: 10px 12px 12px; }
   .desempenho-cartao strong { font-size: 26px; line-height: 32px; }
   .desempenho-cartao.maior strong { font-size: 28px; line-height: 34px; }
