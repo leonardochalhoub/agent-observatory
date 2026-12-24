@@ -1,12 +1,12 @@
 ---
-id: T-20261222-cartao-arrasta
+id: T-20261222-cartao-arrasta-c2
 title: "Quadro do Dashboard: arrastar o cartão, botão de posição, Ordem sua e a tela que cabe"
 titulo: "Arrastar o cartão no quadro"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -19,8 +19,6 @@ touches_paths:
 creates_paths:
   - src/components/arrasto.ts
   - src/components/MoverCartao.tsx
-  - tests/unit/arrasto.spec.ts
-  - tests/e2e/cartao-arrasta.spec.ts
 source_note: "F18a cartao-arrasta"
 created: 2026-12-24T12:51:48Z
 tags: []
@@ -40,13 +38,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/arrasto.spec.ts
-    - tests/e2e/cartao-arrasta.spec.ts
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-24T12:54:35Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:bf9a15a3a48054bc387e6ba0fae6457c70584c003e6c761cd63023776aaa3f23
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -88,6 +83,12 @@ Testes já no repositório (commit ec2b6366, branch `leonardochalhoub/arrasta-ca
 - Ajustados: `tests/e2e/app.ts` (`OBS_AGILE` aponta para `join(tmp, "agile")`), `tests/e2e/quadro-tela.spec.ts` (o `anota` do QT-4 lê `data-item`).
 - Lista de textos de tela: `tests/fixtures/idioma/cartao-arrasta.arquivos`.
 - Antigos que seguem na conferência: `tests/e2e/quadro-cabe.spec.ts -g "CB-1"` e `tests/e2e/quadro-tela.spec.ts -g "QT-1|QT-4"`.
+
+## Ciclo anterior
+
+- causa: testes de tela: toque sem tela de toque, janela baixa escondia o cartão, leitura antes de assentar
+- correcao: testes corrigidos; o código do ciclo 1 volta
+- skill: factory-licoes
 
 ## Goal
 O dono arrasta um cartão de Planejada para o topo, ou usa o botão de posição, e a ordem é guardada; o Dashboard continua inteiro em 1272 × 649 e 984 × 662, sem barra de rolagem e sem cartão que cresça mais de uma linha por causa dos botões.
