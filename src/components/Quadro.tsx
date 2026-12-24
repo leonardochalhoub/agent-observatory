@@ -2,6 +2,8 @@
 // F13a quadro-tela: o quadro ao vivo das tarefas, na página principal. Cinco colunas; o que muda de coluna desliza e ganha contorno.
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { trechoDoArraste, trechoDoBotao, type Acao } from "./arrasto";
+import { PassoIcone } from "./Agora";
+import { comFactory } from "./FactoryNoTopo";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto, Vao, type NaMao } from "./MoverCartao";
 import type { quadro } from "@/server/quadro";
 import { cartaoDoPasso } from "@/lib/agora-texto";
@@ -161,36 +163,81 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
     ["tempo", textoDoTempo(c)],
     ["workers", textoDosWorkers(c)],
   ] as const;
+  const linha = useRef<HTMLSpanElement>(null);
+  const semPasso = c.desde === null ? null : ha(c.desde, agora);
+  // com o passo, a linha não passa da altura que teria sem ele: saem workers, duração e custo, nesta ordem, para a dica do cartão.
+  // Sem lista de dependências: o texto muda com o dado e com o minuto.
+  useLayoutEffect(() => {
+    const meta = linha.current;
+    const cartao = meta?.closest<HTMLElement>(".quadro-cartao");
+    if (!meta || !cartao) return;
+    const parte = (id: string) => meta.querySelector<HTMLElement>(`[data-parte="${id}"]`);
+    const ajusta = () => {
+      const todas = [...meta.querySelectorAll<HTMLElement>("[data-parte]")];
+      for (const el of todas) el.hidden = false;
+      const desde = meta.querySelector<HTMLElement>(".quadro-desde")!;
+      const icone = desde.querySelector<SVGElement>(".passo-icone")!;
+      // o molde: a própria linha escrita como sem o passo, medida e desfeita antes de pintar
+      const texto = desde.lastChild as Text;
+      const comPasso = texto.data;
+      texto.data = semPasso ?? "";
+      icone.style.display = "none";
+      desde.hidden = semPasso === null;
+      const teto = meta.offsetHeight;
+      texto.data = comPasso;
+      icone.style.display = "";
+      desde.hidden = false;
+      for (const id of ["workers", "tempo", "custo"]) {
+        if (meta.offsetHeight <= teto) break;
+        const el = parte(id);
+        if (el) el.hidden = true;
+      }
+      const fora = todas.filter((el) => el.hidden).map((el) => el.textContent);
+      if (fora.length > 0) cartao.title = fora.join(" · ");
+      else cartao.removeAttribute("title");
+    };
+    if (!passo) return;
+    ajusta();
+    // a largura do cartão muda com a janela, e a linha escondida (outra aba, até 900 px) só mede quando aparece
+    const observa = new ResizeObserver(ajusta);
+    observa.observe(meta);
+    return () => {
+      observa.disconnect();
+      for (const el of meta.querySelectorAll<HTMLElement>("[data-parte]")) el.hidden = false;
+      cartao.removeAttribute("title");
+    };
+  });
   return (
-    <span className="quadro-meta" data-testid="quadro-meta" data-passo={passo ? "" : undefined}>
+    <span ref={linha} className="quadro-meta" data-testid="quadro-meta" data-passo={passo ? "" : undefined}>
       {partes.map(
         ([id, texto]) =>
           texto !== null && (
-            <span key={id} className={passo && id === "workers" ? "quadro-meta-workers" : undefined}>
+            <span key={id} data-parte={passo ? id : undefined}>
               {id === "custo" && !marcas.custo ? partesDoCusto(c) : <Marcado texto={texto} faixas={marcas[id]} />}
             </span>
           ),
       )}
-      {(passo || c.desde !== null) && (
+      {(passo || semPasso !== null) && (
         <span className="quadro-desde" title={c.desde === null ? undefined : t(quando, { quando: dataCurta(c.desde) })}>
-          {passo ? cartaoDoPasso(passo, agora, t) : ha(c.desde!, agora)}
+          {passo && <PassoIcone etapa={passo.etapa} tamanho={12} />}
+          {passo ? cartaoDoPasso(passo, agora, t) : semPasso}
         </span>
       )}
     </span>
   );
 }
 
-function CartaoQuadro({ c, agora, achado, confirmando, emAndamento }: { c: Item; agora: number; achado?: Achado; confirmando: boolean; emAndamento: boolean }) {
-  // o passo vivo mais antigo, só em Em andamento; a dica leva os workers, que somem quando falta largura
+function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory }: { c: Item; agora: number; achado?: Achado; confirmando: boolean; emAndamento: boolean; factory: string | null }) {
+  // o passo vivo mais antigo, só em Em andamento; a dica do cartão é escrita pela Meta (sem `title` aqui)
   const passo = emAndamento ? c.agora?.[0] : undefined;
   const motivo = textoDoMotivo(c);
   const marcas = achado?.marcas ?? {};
   const porque = achado?.linha.length ? camposDe(c).filter((campo) => achado.linha.includes(campo.id)) : [];
   // enquanto confirma, o cartão não é link e a faixa ocupa o lugar da linha de baixo
   const Caixa = confirmando ? "div" : "a";
-  const link = confirmando ? {} : { href: `/tarefas/${c.numero}`, draggable: false, onDragStart: (e: React.DragEvent) => e.preventDefault() };
+  const link = confirmando ? {} : { href: comFactory(`/tarefas/${c.numero}`, factory), draggable: false, onDragStart: (e: React.DragEvent) => e.preventDefault() };
   return (
-    <Caixa {...link} className="quadro-cartao" data-testid="quadro-cartao" data-numero={c.numero} data-estado={c.estado.codigo} data-espera={c.esperaVoce ? "" : undefined} title={passo ? (textoDosWorkers(c) ?? undefined) : undefined}>
+    <Caixa {...link} className="quadro-cartao" data-testid="quadro-cartao" data-numero={c.numero} data-estado={c.estado.codigo} data-espera={c.esperaVoce ? "" : undefined}>
       {porque.length > 0 && (
         <span className="quadro-filtro-linha" data-testid="cartao-filtro-linha">
           {porque.map((campo, i) => (
@@ -251,7 +298,7 @@ interface Tirar {
   tira: (numero: number) => void;
 }
 
-function Lista({ itens, agora, achados, mover, tirar, emAndamento }: { itens: Item[]; agora: number; achados: Map<number, Achado>; mover: Mover; tirar: Tirar; emAndamento: boolean }) {
+function Lista({ itens, agora, achados, mover, tirar, emAndamento, factory }: { itens: Item[]; agora: number; achados: Map<number, Achado>; mover: Mover; tirar: Tirar; emAndamento: boolean; factory: string | null }) {
   const { mao } = mover;
   const vao = mao && <Vao key="vao" altura={mao.altura} n={mover.posicaoDoVao} total={mover.total} />;
   const pego = itens.find((i) => i.numero === mao?.numero);
@@ -289,7 +336,7 @@ function Lista({ itens, agora, achados, mover, tirar, emAndamento }: { itens: It
                 if (mover.arrastado.current && e.detail > 0) e.preventDefault();
               }}
             >
-              <CartaoQuadro c={i} agora={agora} achado={achados.get(i.numero)} confirmando={confirmando} emAndamento={emAndamento} />
+              <CartaoQuadro c={i} agora={agora} achado={achados.get(i.numero)} confirmando={confirmando} emAndamento={emAndamento} factory={factory} />
               {confirmando ? (
                 <ConfirmaTirar gravando={tirar.gravando} tira={() => tirar.tira(i.numero)} cancela={tirar.cancela} />
               ) : (
@@ -369,8 +416,20 @@ function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: nu
   return quantos;
 }
 
+/** Os cartões da factory escolhida; sem escolha, todos. */
+const daFactory = (cartoes: Item[], factory: string | null): Item[] => (factory === null ? cartoes : cartoes.filter((i) => i.factoryId === factory));
+/** A coluna como a tela a mostra e conta. A ordem e o movimento continuam sendo os da coluna inteira. */
+function vistaDe(c: Coluna, factory: string | null): Coluna {
+  if (factory === null) return c;
+  const cartoes = daFactory(c.cartoes, factory);
+  return { ...c, cartoes, total: cartoes.length, revisao: c.revisaoDe?.[factory] ?? 0 };
+}
+
 interface PropsColuna {
   c: Coluna;
+  factory: string | null;
+  /** a factory escolhida não tem tarefa nem execução */
+  semNada: boolean;
   periodo: Periodo;
   agora: number;
   escolhida: boolean;
@@ -401,7 +460,7 @@ interface Mudanca {
   ordem: number[];
 }
 
-function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar }: PropsColuna) {
+function ColunaQuadro({ c: viva, factory, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar }: PropsColuna) {
   const id = useId();
   const [pedida, setAberta] = useState(false);
   const secao = useRef<HTMLElement>(null);
@@ -409,8 +468,11 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
   // com o cartão na mão, a coluna fica com os dados de quando ele foi pego
   const [parada, setParada] = useState<Coluna | null>(null);
   const c = parada ?? viva;
+  // `cs` é a coluna inteira (ordem e movimento); `vista` é o que a factory escolhida deixa ver e contar
   const cs = c.cartoes;
-  const aberta = pedida && cs.length > 0;
+  const vista = vistaDe(c, factory);
+  const daqui = vista.cartoes;
+  const aberta = pedida && daqui.length > 0;
   // a coluna que esvazia aberta volta ao normal
   if (pedida && !aberta) setAberta(false);
   // o quadro só tem colunas no navegador (o dado chega por pedido): o texto guardado já vale no primeiro desenho
@@ -424,20 +486,20 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
   // ordem, filtro, grupos, cartões que cabem
   const achados = new Map<number, Achado>();
   const filtrados = texto
-    ? cs.filter((i) => {
+    ? daqui.filter((i) => {
         const achado = procura(camposDe(i), texto);
         if (achado) achados.set(i.numero, achado);
         return achado !== null;
       })
-    : cs;
-  const emRevisao = c.revisao ?? 0;
+    : daqui;
+  const emRevisao = vista.revisao ?? 0;
   const pe = textoDoPe(emRevisao);
   const [confirma, setConfirma] = useState<number | null>(null);
   const confirmando = cs.some((i) => i.numero === confirma);
   const quantos = useCabem(secao, filtrados, LIMITE[c.id], aberta || confirmando, texto, pe !== null);
   // depois de a tela assentar: o próximo dado novo compara com os lugares filtrados ou reordenados, e nenhum cartão voa
   const chaveDaOrdem = cs.map((i) => i.numero).join();
-  useEffect(() => aoFiltrar(), [texto, chaveDaOrdem, aoFiltrar]);
+  useEffect(() => aoFiltrar(), [texto, chaveDaOrdem, factory, aoFiltrar]);
 
   // em Esperando, "Esperam você" e o resto são grupos: o cartão não sai do seu
   const grupoDe = (i: Item) => (c.id === "esperando" ? (i.esperaVoce ? "voce" : "outra") : undefined);
@@ -578,7 +640,7 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
   const outra = filtrados.filter((i) => !i.esperaVoce);
   // esperando aberta separa "Esperam você" de "Esperam outra coisa", quando há dos dois
   const separa = c.id === "esperando" && aberta && voce.length > 0 && outra.length > 0;
-  const anel = temAnel(c) ? (gira(c) ? "gira" : "parado") : undefined;
+  const anel = temAnel(c) ? (gira(vista) ? "gira" : "parado") : undefined;
 
   return (
     <section
@@ -586,7 +648,7 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
       className="quadro-coluna"
       data-testid={`coluna-${c.id}`}
       data-coluna={c.id}
-      data-vazia={cs.length === 0 ? "" : undefined}
+      data-vazia={daqui.length === 0 ? "" : undefined}
       data-aberta={aberta ? "" : undefined}
       data-escolhida={escolhida ? "true" : "false"}
       data-anel={anel}
@@ -599,18 +661,18 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
       <div className="quadro-coluna-cab">
         <h3 id={`${id}-nome`}>{traduz(c.nome)}</h3>
         <p className="quadro-total" data-testid="coluna-total">
-          {c.total}
-          <span className="sr-only">{` ${c.total === 1 ? t("tarefa") : t("tarefas")}`}</span>
+          {vista.total}
+          <span className="sr-only">{` ${vista.total === 1 ? t("tarefa") : t("tarefas")}`}</span>
         </p>
-        {(cs.length > 0 || emUso) && <FiltroColuna coluna={traduz(c.nome)} texto={texto} ficam={filtrados.length} total={cs.length} muda={muda} emUso={setEmUso} />}
+        {(daqui.length > 0 || emUso) && <FiltroColuna coluna={traduz(c.nome)} texto={texto} ficam={filtrados.length} total={daqui.length} muda={muda} emUso={setEmUso} />}
         <div className="quadro-linha">
           <p className="quadro-resumo" data-testid="coluna-resumo">
-            {resumo(c, periodo)}
+            {resumo(vista, periodo)}
           </p>
           {selo !== null && <SeloOrdem automatica={selo} volta={volta} desfaz={desfaz} />}
         </div>
         {(aberta || quantos < filtrados.length) && (
-          <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: texto ? filtrados.length : c.total })} ref={botao} onClick={alterna}>
+          <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: texto ? filtrados.length : vista.total })} ref={botao} onClick={alterna}>
             <span className="quadro-mais-texto">{aberta ? t("Recolher") : t("Ver todas")}</span>
             <span className="quadro-mais-seta">
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
@@ -620,8 +682,8 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
           </button>
         )}
       </div>
-      {mostraVazia(cs.length, emRevisao) && <p className="quadro-vazia">{t(VAZIA[c.id])}</p>}
-      {cs.length > 0 && filtrados.length === 0 && (
+      {mostraVazia(daqui.length, emRevisao) && <p className="quadro-vazia">{t(semNada ? "Nada aqui por enquanto" : VAZIA[c.id])}</p>}
+      {daqui.length > 0 && filtrados.length === 0 && (
         <div className="quadro-filtro-nada" data-testid="filtro-nada">
           <p>{t("Nada em {coluna} com “{texto}”.", { coluna: traduz(c.nome), texto })}</p>
           <button
@@ -639,15 +701,15 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
       {separa ? (
         <>
           <p className="quadro-grupo">{t("Esperam você")}</p>
-          <Lista itens={voce} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={false} />
+          <Lista itens={voce} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={false} factory={factory} />
           <p className="quadro-grupo">{t("Esperam outra coisa")}</p>
-          <Lista itens={outra} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={false} />
+          <Lista itens={outra} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={false} factory={factory} />
         </>
       ) : (
-        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={c.id === "andamento"} />
+        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={c.id === "andamento"} factory={factory} />
       )}
       {pe && (
-        <a className="quadro-revisao" data-testid="coluna-revisao" href={`/tarefas?tag=${TAG}`}>
+        <a className="quadro-revisao" data-testid="coluna-revisao" href={comFactory(`/tarefas?tag=${TAG}`, factory)}>
           {t(pe.chave, { n: int(pe.n) })}
         </a>
       )}
@@ -670,13 +732,15 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
 }
 
 /** Quadro ao vivo. `dados` é a última resposta boa (fica na tela durante a troca de período); `pendente` marca a troca. */
-export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | null; pendente: boolean; falhou: boolean; tentar: () => void }) {
+export function Quadro({ dados, factory, semNada, pendente, falhou, tentar }: { dados: Dados | null; factory: string | null; semNada: boolean; pendente: boolean; falhou: boolean; tentar: () => void }) {
   useIdioma();
   const [pausa, alterna] = usePausa();
   const id = useId();
   const [escolhida, setEscolhida] = useState<IdColuna | null>(null);
   const [fala, setFala] = useState("");
   const agora = Date.now();
+  // o que a factory escolhida deixa ver: abas, aba inicial, anel e a coluna de erro vazia saem daqui
+  const vistos = dados && { ...dados, colunas: dados.colunas.map((c) => vistaDe(c, factory)) };
 
   const grade = useRef<HTMLDivElement>(null);
   // a última rodada: em qual coluna estava cada tarefa (todas) e onde estava cada cartão na tela
@@ -720,7 +784,7 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
 
   useEffect(() => () => clearTimeout(timerFala.current), []);
   useEffect(() => {
-    if (dados && escolhida === null) setEscolhida(padrao(dados));
+    if (vistos && escolhida === null) setEscolhida(padrao(vistos));
   }, [dados, escolhida]);
 
   useLayoutEffect(() => {
@@ -738,8 +802,9 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
 
     const colunasAgora = new Map<number, IdColuna>();
     const titulos = new Map<number, string>();
+    // o cartão que a factory esconde não é anunciado
     for (const col of dados.colunas)
-      for (const i of col.cartoes) {
+      for (const i of daFactory(col.cartoes, factory)) {
         colunasAgora.set(i.numero, col.id);
         titulos.set(i.numero, i.titulo);
       }
@@ -790,7 +855,7 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
     else if (erros.length > 1) anuncia(t("{n} tarefas foram para {coluna}.", { n: int(erros.length), coluna: nome("erro") }), true);
     else if (movidos.length === 1) anuncia(t("A tarefa “{titulo}” foi para {coluna}.", { titulo: movidos[0]!.titulo, coluna: nome(movidos[0]!.para) }), false);
     else anuncia(t("{n} tarefas mudaram de coluna.", { n: int(movidos.length) }), false);
-  }, [dados, pausa]);
+  }, [dados, pausa, factory]);
 
   const medeDeNovo = useCallback(() => {
     lugaresAntes.current = lugaresDe(grade.current).lugares;
@@ -864,10 +929,10 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
     return { ...c, cartoes: [...c.cartoes].sort((a, b) => lugar(a.numero) - lugar(b.numero)) };
   };
 
-  const temMovimento = dados?.colunas.some(gira) ?? false;
-  const erroVazia = (dados?.colunas.find((c) => c.id === "erro")?.cartoes.length ?? 0) === 0;
+  const temMovimento = vistos?.colunas.some(gira) ?? false;
+  const erroVazia = (vistos?.colunas.find((c) => c.id === "erro")?.cartoes.length ?? 0) === 0;
   // a aba inicial sai já na primeira resposta (sem piscar em outra coluna); o efeito acima a fixa para depois
-  const aba = escolhida ?? (dados ? padrao(dados) : "andamento");
+  const aba = escolhida ?? (vistos ? padrao(vistos) : "andamento");
 
   return (
     <section data-testid="quadro" className="quadro" aria-busy={pendente} aria-labelledby={`${id}-titulo`} data-pausado={pausa ? "" : undefined}>
@@ -882,9 +947,9 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
           )}
         </div>
       </div>
-      {dados && (
+      {vistos && (
         <div role="group" aria-label={t("Escolher coluna")} className="quadro-abas">
-          {dados.colunas.map((c) => (
+          {vistos.colunas.map((c) => (
             <button key={c.id} type="button" data-testid={`aba-${c.id}`} aria-pressed={aba === c.id} onClick={() => setEscolhida(c.id)}>
               {traduz(c.nome)} {c.total}
             </button>
@@ -923,6 +988,8 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
             <ColunaQuadro
               key={c.id}
               c={c}
+              factory={factory}
+              semNada={semNada}
               periodo={dados.periodo.chave}
               agora={agora}
               escolhida={c.id === aba}

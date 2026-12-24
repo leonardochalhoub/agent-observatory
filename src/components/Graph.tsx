@@ -523,7 +523,9 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       const livreNaBarra = barra.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight) - usado - gaps;
       larguraLegendaMedida.current = larguraDaLegenda(box.current!.querySelector<HTMLElement>('[data-testid="graph-legend"]')) || larguraLegendaMedida.current;
       const rodape = document.querySelector<HTMLElement>('[data-testid="rodape"]')?.offsetHeight ?? 0;
-      const conta = caixaDaTarefa({ janela: window.innerHeight, topo, rodape, livreNaBarra, larguraLegenda: larguraLegendaMedida.current });
+      const linha = document.querySelector<HTMLElement>(".agora-frase");
+      const frase = linha ? linha.offsetHeight + parseFloat(getComputedStyle(linha).marginTop) : 0;
+      const conta = caixaDaTarefa({ janela: window.innerHeight, topo, rodape, livreNaBarra, larguraLegenda: larguraLegendaMedida.current, frase });
       setHeight(conta.caixa);
       setLugar(conta.legenda);
     };
