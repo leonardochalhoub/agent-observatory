@@ -52,7 +52,10 @@ tests:
     - tests/unit/tarefa-cabe.spec.ts
     - tests/e2e/tarefa-cabe.spec.ts
     - tests/e2e/tarefa-pagina.spec.ts
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Teresa
+signed_off_at: 2026-12-24T04:36:16Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:236a4920ef6e7a86c8899744c6d8fd5f74cba30ecdd2ce75187033e14d930cac
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
