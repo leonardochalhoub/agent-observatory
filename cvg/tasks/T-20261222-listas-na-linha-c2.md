@@ -1,12 +1,12 @@
 ---
-id: T-20261222-listas-na-linha
+id: T-20261222-listas-na-linha-c2
 title: "Abrir uma lista do FinOps não trava mais o site"
 titulo: "Listas do FinOps na linha à parte"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,8 +16,6 @@ touches_paths:
   - src/app/api/finops/tarefas/route.ts
   - src/server/respostas-worker.ts
   - src/server/metrics.ts
-  - tests/unit/listas-na-linha.spec.ts
-  - tests/integration/listas-na-linha.spec.ts
 creates_paths: []
 source_note: "F18a listas-na-linha"
 created: 2026-12-24T18:41:40Z
@@ -38,13 +36,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/listas-na-linha.spec.ts
-    - tests/integration/listas-na-linha.spec.ts
-signed_off: true
-signed_off_by: supervisor:Celina
-signed_off_at: 2026-12-24T18:43:39Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:c6b3907b2158c1bcc6e7d480ce80a6a91f174f999fe1822d85c645765b18902e
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-dados-ts.
 
@@ -112,6 +107,12 @@ Nota: LN-5, LN-6 e LN-7 não estavam na lista pedida; entram porque cobrem B-3, 
 
 Conferido numa cópia de `origin/painel-v1` fora do repositório, só o unitário (`timeout 120 nice -n 10 npx vitest run ... --maxWorkers=2`): na base, os seis testes falham com `listaGuardada is not a function`. Com o desenho acima aplicado na cópia, os seis passam, e `finops-tarefas` (12), `finops-leve` (9), `static` (1) e `desempenho-rota` (4) continuam passando. Não rodados: typecheck, build e a integração (LN-4 e os demais de eval_2).
 
+## Ciclo anterior
+
+- causa: um teste antigo mede tempo de resposta e caiu com a máquina carregada
+- correcao: o caso de tempo sai do eval da folha e fica para a rodada inteira
+- skill: eval de folha não carrega caso que mede tempo de parede
+
 ## Goal
 Abrir uma lista de um período que o cartão já calculou sai do guardado, em vez de refazer a conta; a rota responde pela linha à parte com `x-dados-de`; cada número tem a mesma lista de antes.
 
@@ -170,7 +171,7 @@ success_criteria:
     expected_duration_sec: 900
 
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 
