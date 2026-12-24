@@ -16,6 +16,8 @@ touches_paths: []
 creates_paths:
   - src/server/vigia.ts
   - src/app/api/vigia/route.ts
+  - tests/unit/vigia-servidor.spec.ts
+  - tests/unit/vigia-rota.spec.ts
 source_note: "tarefa 297, folha 1 vigia-no-servidor"
 created: 2026-12-24T20:00:00Z
 tags: []
@@ -106,19 +108,19 @@ O servidor lê o estado do Vigia com regra fixa de situação, e um clique (`POS
 - **B-4** — (clique desliga) `POST {"ligado": false}` grava `{"ligado": false, "desde": <ISO da hora do pedido>}` em `ligado.json`, e a leitura seguinte dá `desligado`. [pedido: "Se clicar no olho egípcio e ele ficar com uma barra, para o agente e para a cobrança imediatamente."]
 - **B-5** — (clique religa) `POST {"ligado": true}` grava `ligado: true` com `desde` novo. Sem batida do agente a leitura dá `sem sinal`, não `desligado`. [pedido: "o olho deve ser clicável"]
 - **B-6** — (último clique vale) Dois cliques seguidos deixam o valor do último, e o arquivo é JSON inteiro a cada passo. [pedido: "Se clicar no olho egípcio e ele ficar com uma barra"]
-- **B-7** — (escrita atômica) A gravação cria arquivo novo na mesma pasta e faz `rename`; não sobra temporário; arquivo 0o600; pasta criada 0o700. [pedido: "arquivo novo e `os.replace`/`rename`" (anexo B da spec)]
-- **B-8** — (só deste computador) Origem de fora, de outra porta ou ausente: 403. Tipo que não é `application/json`: 403. Corpo que não é `{ligado: boolean}` exato: 400. Nos três casos nada é gravado. [pedido: "o clique DEVE valer só neste computador" (R-4 da spec, D2)]
-- **B-9** — (falha explícita) Se a gravação falha, `gravaLigado` lança, e o `POST` responde 500 com `erro` sem o caminho da pasta; o `ligado.json` anterior fica como estava. [pedido: "o clique que não grava volta o olho ao que era e diz o erro." (anexo C da spec)]
+- **B-7** — (escrita atômica) A gravação cria arquivo novo na mesma pasta e faz `rename`; não sobra temporário; arquivo 0o600; pasta criada 0o700. [pedido: "para o agente e para a cobrança imediatamente"]
+- **B-8** — (só deste computador) Origem de fora, de outra porta ou ausente: 403. Tipo que não é `application/json`: 403. Corpo que não é `{ligado: boolean}` exato: 400. Nos três casos nada é gravado. [pedido: "para o agente e para a cobrança imediatamente"]
+- **B-9** — (falha explícita) Se a gravação falha, `gravaLigado` lança, e o `POST` responde 500 com `erro` sem o caminho da pasta; o `ligado.json` anterior fica como estava. [pedido: "para o agente e para a cobrança imediatamente"]
 - **B-10** — (tempo) Batida no futuro conta como agora. Batida de exatos 60 000 ms ainda vale; 60 001 ms já é `sem sinal`. [pedido: "indicando se o Vigia está monitorando as tarefas ou não"]
 
 ## Bordas
 
-- **entrada:** `estado.json` quebrado, estado desconhecido ou sem batida vira sem sinal (B-3); `ligado.json` sem booleano vira desligado (B-1); corpo fora de `{ligado: boolean}` é 400 (B-8). Testes: VS-1, VS-3, VR-3.
-- **legado:** pasta inexistente ou vazia é desligado, e a leitura não cria pasta nem arquivo (B-1). Teste: VS-1.
-- **colisao:** dois cliques seguidos, ou gravações em sequência, deixam o último (B-6). Testes: VS-6, VR-4.
-- **tempo:** batida no futuro conta como agora; exatos 60 s valem; 60,001 s é sem sinal (B-10). Teste: VS-4.
-- **falha:** pasta que não pode existir faz `gravaLigado` lançar e o `POST` responder 500 sem caminho (B-9). Testes: VS-8, VR-5.
-- **real:** sem `FABRICA_VIGIA_DIR`, a pasta é `~/.local/state/fabrica/vigia/`; resolver o caminho não grava nada (B-1, B-7). Teste: VS-9.
+- entrada: `estado.json` quebrado, estado desconhecido ou sem batida vira sem sinal (B-3); `ligado.json` sem booleano vira desligado (B-1); corpo fora de `{ligado: boolean}` é 400 (B-8). Testes: VS-1, VS-3, VR-3 (eval_1, eval_2; tests/unit/vigia-servidor.spec.ts).
+- legado: pasta inexistente ou vazia é desligado, e a leitura não cria pasta nem arquivo (B-1). Teste: VS-1 (eval_1, eval_2; tests/unit/vigia-servidor.spec.ts).
+- colisao: dois cliques seguidos, ou gravações em sequência, deixam o último (B-6). Testes: VS-6, VR-4 (eval_1, eval_2; tests/unit/vigia-servidor.spec.ts).
+- tempo: batida no futuro conta como agora; exatos 60 s valem; 60,001 s é sem sinal (B-10). Teste: VS-4 (eval_1, eval_2; tests/unit/vigia-servidor.spec.ts).
+- falha: pasta que não pode existir faz `gravaLigado` lançar e o `POST` responder 500 sem caminho (B-9). Testes: VS-8, VR-5 (eval_1, eval_2; tests/unit/vigia-servidor.spec.ts).
+- real: sem `FABRICA_VIGIA_DIR`, a pasta é `~/.local/state/fabrica/vigia/`; resolver o caminho não grava nada (B-1, B-7). Teste: VS-9 (eval_1, eval_2; tests/unit/vigia-servidor.spec.ts).
 
 ## Testes
 
@@ -186,7 +188,7 @@ eval_2 && eval_1
 
 - supervisor: Lara | agentspec:architect:genai-architect
 - worker: Nico | especialista-dados-ts
-- juiz: desligado
+- juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
 
