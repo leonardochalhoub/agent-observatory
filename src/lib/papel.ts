@@ -1,5 +1,6 @@
 // Papel (posição na árvore) e especialista (só por fonte estruturada) de cada agente. Puro (sem I/O): usado no servidor e no cliente.
 // Especialista, tabela de prioridade: cada valor pega a fonte de menor número que tiver valor; sem nenhuma, a tela diz o que a sessão é (`semEspecialistaTexto`).
+import { traduz } from "./idioma";
 
 export type Papel = "supervisor" | "worker" | "sub-worker" | "agente" | "executor" | "juiz";
 export type Fonte = "0" | "1" | "2" | "3" | "4" | "5" | "6";
@@ -186,8 +187,24 @@ export function semEspecialistaTexto(r: { supervisor: boolean; executor: boolean
   return r.temPai ? "chamada direta, aberta sem especialista" : "conversa direta, sem especialista";
 }
 
+/** Sessão aberta por despacho que ainda não disse a especialidade: `abrindo` até 2 min, depois `sem-declaracao` (aviso). */
+export type Abertura = "abrindo" | "sem-declaracao";
+/** Depois deste tempo do começo da sessão, sem declaração, o painel avisa. */
+export const PRAZO_DA_DECLARACAO_MS = 120_000;
+export const TEXTO_ABERTURA: Record<Abertura, string> = { abrindo: "abrindo", "sem-declaracao": "abriu sem dizer a especialidade" };
+
+/** Abertura pelo tempo: nula sem a marca de despacho sem declaração, ou sem começo para medir. `agora` é o relógio do painel. */
+export function aberturaDe(semDeclaracao: boolean, startedAt: string | null, agora: number): Abertura | null {
+  const inicio = startedAt === null ? NaN : Date.parse(startedAt);
+  if (!semDeclaracao || Number.isNaN(inicio)) return null;
+  return agora - inicio >= PRAZO_DA_DECLARACAO_MS ? "sem-declaracao" : "abrindo";
+}
+
+/** Cor do aviso: só o aviso de 2 min tem cor; `abrindo` segue com a cor da linha. */
+export const classeDaAbertura = (abertura: Abertura | null | undefined): string | undefined => (abertura === "sem-declaracao" ? "selo-warn" : undefined);
+
 export function especialistaRotulo(r: { especialista: string | null; catalogo: Catalogo | null; semEspecialista?: string | null }): string {
-  if (!r.especialista) return r.semEspecialista ?? "conversa direta, sem especialista";
+  if (!r.especialista) return traduz(r.semEspecialista ?? "conversa direta, sem especialista");
   return r.catalogo ? `${r.especialista} (${r.catalogo})` : r.especialista;
 }
 
