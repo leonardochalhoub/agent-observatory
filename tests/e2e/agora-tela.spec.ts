@@ -67,14 +67,23 @@ test.describe("página da tarefa", () => {
     expect(await page.evaluate(() => document.documentElement.scrollHeight), "altura da página").toBeLessThanOrEqual(649);
   });
 
-  test("AG-7 (B-1, legado): sem passo, ou com a lista vazia, a página não tem a frase e a faixa de números fica no mesmo lugar", async ({ page, start }) => {
+  test("AG-7 (B-1, legado): sem passo, ou com a lista vazia, a página não tem a frase e não ganha altura entre o título e a faixa de números", async ({ page, start }) => {
     const app = await start();
-    await abrePagina(page, app, null);
-    await expect(page.getByTestId("agora-frase")).toHaveCount(0);
-    const semCampo = (await page.getByTestId("tarefa-faixa").boundingBox())!;
-    await abrePagina(page, app, []);
-    await expect(page.getByTestId("agora-frase")).toHaveCount(0);
-    expect((await page.getByTestId("tarefa-faixa").boundingBox())!.y, "y da faixa sem passo").toBe(semCampo.y);
+    // vão entre o fim do título e a faixa: não depende do que carrega acima dele
+    const vao = async () => {
+      const [titulo, faixa] = await Promise.all([page.getByRole("heading", { level: 1 }).boundingBox(), page.getByTestId("tarefa-faixa").boundingBox()]);
+      return Math.round(faixa!.y - (titulo!.y + titulo!.height));
+    };
+    const alturas: number[] = [];
+    for (const agora of [null, []]) {
+      await abrePagina(page, app, agora);
+      await expect(page.getByTestId("agora-frase")).toHaveCount(0);
+      await expect(page.getByTestId("agora-fila")).toHaveCount(0);
+      // conta: menos que os 28 px da linha da frase
+      await expect.poll(vao).toBeLessThan(28);
+      alturas.push(await vao());
+    }
+    expect(alturas[1], "vão com a lista vazia igual ao de sem o campo").toBe(alturas[0]);
   });
 
   test("AG-8 (colisao, D3): dois passos da mesma tarefa: a frase é o mais antigo (o WORKER Caio), e o outro vai para a dica (da WORKER Nina)", async ({ page, start }) => {
