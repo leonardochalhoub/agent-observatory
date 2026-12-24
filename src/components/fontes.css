@@ -15,7 +15,7 @@
 .fontes-caminho { padding: 16px 20px; }
 .fontes-colunas { display: grid; grid-template-columns: 200px 56px minmax(0, 1fr) 56px 300px; gap: 0 8px; align-items: end; }
 .fontes-coluna { min-width: 0; }
-.fontes-coluna h2 { margin: 0 0 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-muted); }
+.fontes-coluna h2 { margin: 0 0 8px; font-size: 14px; line-height: 16px; font-weight: 500; color: var(--color-muted); }
 .fontes-coluna ul, .fontes-coluna ol { list-style: none; margin: 0; padding: 0; height: 162px; }
 .fontes-pilulas { display: grid; gap: 6px; }
 .fontes-pilulas li { display: flex; align-items: center; justify-content: center; border: 1px solid var(--color-control-border); border-radius: 18px; font-size: 13px; font-weight: 600; color: var(--color-ink); }
@@ -24,9 +24,8 @@
 .fontes-pilulas.fontes-abas li { border: 0; }
 .fontes-abas a { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border: 1px solid var(--color-control-border); border-radius: 18px; color: inherit; text-decoration: none; }
 .fontes-abas a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.fontes-coluna ol.fontes-no { display: flex; flex-direction: column; justify-content: space-around; border: 1px solid var(--color-control-border); border-radius: 12px; padding: 0 16px; counter-reset: passo; }
-.fontes-no li { display: flex; gap: 10px; font-size: 14px; line-height: 20px; color: var(--color-ink); counter-increment: passo; }
-.fontes-no li::before { content: counter(passo); flex: none; width: 20px; height: 20px; border-radius: 10px; border: 1px solid var(--fio); color: var(--color-muted); font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; }
+.fontes-coluna ol.fontes-no { display: flex; flex-direction: column; justify-content: space-around; border: 1px solid var(--color-control-border); border-radius: 12px; padding: 0 16px; }
+.fontes-no li { display: list-item; list-style: decimal inside; font-size: 14px; line-height: 20px; color: var(--color-ink); }
 .fontes-setas { display: block; width: 56px; height: 162px; fill: none; stroke: var(--color-control-border); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .fontes-setas path { vector-effect: non-scaling-stroke; }
 .fontes-ponta { display: none; }
