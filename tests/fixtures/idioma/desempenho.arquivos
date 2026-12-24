@@ -1,4 +1,5 @@
 src/app/desempenho/page.tsx
 src/components/Desempenho.tsx
 src/components/DesempenhoCausas.tsx
+src/components/DesempenhoCiclo.tsx
 src/components/DesempenhoLicoes.tsx

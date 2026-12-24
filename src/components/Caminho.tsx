@@ -117,7 +117,7 @@ function itensDe(passos: PassoDoServidor[], lista: Chave | null, span: SpanDoTra
     atual: lista === null && span === null && i === passos.length - 1,
   }));
   if (lista !== null) itens.push({ palavra: null, nome: t(lista), href: null, atual: true });
-  if (span !== null) itens.push({ palavra: "Span", nome: span.nome, href: null, atual: true });
+  if (span !== null) itens.push({ palavra: null, nome: span.nome, href: null, atual: true });
   return itens;
 }
 

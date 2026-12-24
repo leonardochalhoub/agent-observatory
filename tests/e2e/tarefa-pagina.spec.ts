@@ -94,17 +94,22 @@ test("TP-2: em Ver todos os grupos começam abertos, o que está rodando vem pri
   await semProibidos(page, "três despachos");
 });
 
-test("TP-3: a tarefa que ainda não chamou supervisor diz desde quando está na fila e já mostra o resumo, sem barra de arquitetura vazia", async ({ page, start }) => {
+test("TP-3: a tarefa planejada que ainda não chamou supervisor abre na Spec: diz desde quando está na fila e já mostra o resumo, sem barra de arquitetura vazia", async ({ page, start }) => {
   await abre(page, start, () => corpo([], { estado: "planned", criadaEm: iso(agora) }));
+  await expect(page.getByRole("tab", { name: "Spec" })).toHaveAttribute("aria-selected", "true");
+  const arquitetura = page.getByRole("tab", { name: "Arquitetura" });
+  await expect(arquitetura).toHaveAttribute("aria-disabled", "true");
+  await expect(arquitetura).toHaveAttribute("title", "A arquitetura aparece quando o supervisor for chamado.");
   const espera = page.getByTestId("tarefa-espera");
   await expect(espera).toContainText(/Na fila desde \d\d:\d\d/);
-  await expect(espera).toContainText("A arquitetura aparece aqui quando o supervisor for chamado.");
   await expect(page.getByTestId("tarefa-estado")).toHaveText(/◌\s*Planejada/);
   expect(await espera.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("dashed");
-  expect((await espera.boundingBox())!.height).toBeGreaterThanOrEqual(96);
-  await expect(espera.locator("strong")).toHaveText("arrume a página");
-  await expect(espera.locator("code")).toHaveText("tudo");
-  await expect(espera.locator("ul > li")).toHaveText(["primeiro item", "segundo item"]);
+  const resumo = page.getByTestId("tarefa-resumo");
+  await expect(page.getByText("Esta tarefa ainda não tem spec.")).toBeVisible();
+  await expect(resumo.locator("strong")).toHaveText("arrume a página");
+  await expect(resumo.locator("code")).toHaveText("tudo");
+  await expect(resumo.locator("ul > li")).toHaveText(["primeiro item", "segundo item"]);
+  await expect(espera.getByTestId("texto-item"), "o resumo fica fora da caixa tracejada").toHaveCount(0);
   await expect(page.getByRole("button", { name: "Ler tudo" })).toHaveCount(0);
   await expect(page.locator(".graph-bar")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Recolher tudo" })).toHaveCount(0);
