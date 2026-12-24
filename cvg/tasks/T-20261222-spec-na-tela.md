@@ -111,7 +111,7 @@ eval_1() {
 }
 # eval_2: a tela, com o registro de specs vazio (cada arquivo sozinho, com o lock)
 eval_2() {
-  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" FACTORY_SPECS_DIR="$(mktemp -d)" && { npm run build >/dev/null 2>&1 || { git checkout -q -- next-env.d.ts; false; }; } && git checkout -q -- next-env.d.ts && test -f tests/e2e/spec-na-tela.spec.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/spec-na-tela.spec.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tarefa-pagina.spec.ts -g "TP-(1|3|4|5|6|8):" && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tarefa-cabe.spec.ts
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && FACTORY_SPECS_DIR="$(mktemp -d)" && export FACTORY_SPECS_DIR && { npm run build > /tmp/e-build.txt 2>&1 || { tail -40 /tmp/e-build.txt; git checkout -q -- next-env.d.ts; false; }; } && git checkout -q -- next-env.d.ts && test -f tests/e2e/spec-na-tela.spec.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/spec-na-tela.spec.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tarefa-pagina.spec.ts -g "TP-(1|3|4|5|6|8):" && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tarefa-cabe.spec.ts
 }
 ```
 
