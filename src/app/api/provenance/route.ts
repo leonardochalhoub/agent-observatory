@@ -1,5 +1,5 @@
 import type { PeriodKey } from "@/lib/period";
-import { factoryDasExecucoes, lerDeclaracao } from "@/server/factories";
+import { donasDe } from "@/server/factories";
 import { provenance, sources, type SourceQuery } from "@/server/metrics";
 import { badRequest, now, reply, runId } from "@/server/runtime";
 
@@ -38,5 +38,5 @@ export function GET(request: Request) {
     if (factory !== undefined && !/^[\w-]{1,64}$/.test(factory)) return badRequest();
     query.finops = { period: period as PeriodKey, from, to, now: now(), project: get("project"), bucket: get("bucket"), model: get("model"), agent: get("agent"), billing: get("billing"), factory };
   }
-  return reply((db) => sources(db, query, (repos) => factoryDasExecucoes(db, lerDeclaracao().declaradas, repos)));
+  return reply((db) => sources(db, query, () => donasDe(db).dona));
 }
