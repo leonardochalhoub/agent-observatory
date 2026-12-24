@@ -7,13 +7,17 @@ import { Detail, type Abrir } from "@/components/Detail";
 import { dateTime, duration, int, usd } from "@/components/format";
 import { Estado } from "@/components/Estado";
 import { Graph } from "@/components/Graph";
+import { useCaminho } from "@/components/Caminho";
+import { linhaAcima, type Dado, type Foto } from "@/components/foto";
 import { TextoDoItem } from "@/components/TextoDoItem";
 import { ICONE_ESTADO } from "@/lib/estado";
+import { datas, localAtual } from "@/lib/idioma";
 import { dia, estadoDaTarefa, nomeDoDespacho, ordemDosDespachos, semSupervisor, vivo } from "@/lib/tarefa";
+import type { Passo } from "@/server/recorte";
 import type { Arquitetura, DespachoArquitetura } from "@/server/tarefas";
 
-/** Tokens abreviados pt-BR com 3 algarismos ("1,5 mi"): a mesma conta de `Tarefas.tsx`, que não exporta a função. */
-const compacto = (n: number) => n.toLocaleString("pt-BR", { notation: "compact", maximumSignificantDigits: 3 });
+/** Tokens abreviados com 3 algarismos ("1,5 mi"), na língua da tela: a mesma conta de `Tarefas.tsx`, que não exporta a função. */
+const compacto = (n: number) => n.toLocaleString(localAtual(), { notation: "compact", maximumSignificantDigits: 3 });
 
 type Carga = { estado: "carregando" } | { estado: "falhou" } | { estado: "nao-achada" } | { estado: "ok"; dados: Arquitetura };
 
@@ -89,6 +93,57 @@ function paradoHa(ultimoEvento: string | null): string {
   return `parado há ${duration(Date.now() - Date.parse(ultimoEvento))} (último evento em ${dateTime(ultimoEvento)})`;
 }
 
+/** A foto de uma tarefa com um grupo só: a tarefa inteira, com o bot, a criação e, se há chamadas, a duração e os totais. */
+function fotoDaTarefa(t: Arquitetura["tarefa"], notas: string[], ctx: Contexto): Foto {
+  const estado = estadoDaTarefa(t.estado);
+  const { calls, durationMs, nanoUsd, missing } = t.total;
+  const tokens = t.total.tokens.total;
+  const dados: Dado[] = [
+    ["Bot", t.bot],
+    ["Criada em", t.criadaEm === null ? null : datas(dia(t.criadaEm))],
+  ];
+  if (calls > 0) {
+    dados.push(["Duração", durationMs === null ? null : duration(durationMs)]);
+    dados.push(["Equivalente em API", nanoUsd === null ? "custo não calculado: falta o preço deste modelo" : usd(nanoUsd, missing)]);
+    dados.push(["Total de tokens", tokens === null ? null : compacto(tokens)]);
+  }
+  return {
+    acima: linhaAcima(ctx.passos, ["Tarefa"]),
+    titulo: t.titulo,
+    situacao: { icone: estado.icone, texto: estado.texto, cor: estado.cor },
+    dados,
+    paineis: ctx.run === null ? [] : [{ run: ctx.run, notas }],
+    pronta: ctx.pronta,
+  };
+}
+
+/** A foto de um despacho: com um só, a tarefa inteira; com vários, o grupo dele, com o nome, a situação e os números dele. */
+function fotoDoDespacho(t: Arquitetura["tarefa"], d: DespachoArquitetura, n: number, total: number, agora: number, ctx: Pick<Contexto, "passos" | "pronta">): Foto {
+  const estado = estadoDo(d);
+  const notas = [estado.motivo, d.parado ? paradoHa(d.ultimoEvento) : null].filter((x): x is string => x !== null);
+  const run = d.supervisor === null ? null : String(d.supervisor);
+  if (total === 1) return fotoDaTarefa(t, notas, { ...ctx, run });
+  const nome = nomeDoDespacho(d.titulo, t.titulo, d.inicio, agora);
+  return {
+    acima: linhaAcima(ctx.passos, ["Tarefa {n}", { n: t.titulo }], ["grupo {n} de {total}", { n, total }]),
+    titulo: nome,
+    situacao: { icone: estado.simbolo, texto: estado.rotulo, cor: estado.cor },
+    dados: [
+      ["Bot", t.bot],
+      ["Início", d.inicio === null ? null : dateTime(d.inicio)],
+      ["Duração", d.total.durationMs === null ? null : duration(d.total.durationMs)],
+      ["Equivalente em API", d.total.nanoUsd === null ? null : usd(d.total.nanoUsd, d.total.missing)],
+      ["Total de tokens", d.total.tokens.total === null ? null : compacto(d.total.tokens.total)],
+    ],
+    paineis: run === null ? [] : [{ run, notas }],
+    pronta: ctx.pronta,
+    de: nome,
+  };
+}
+
+/** O que toda foto da página leva: a Factory e a tarefa do caminho, o grafo (se há) e se o caminho já chegou. */
+type Contexto = { passos: Passo[] | undefined; run: string | null; pronta: boolean };
+
 type Detalhe = { run: string; agente: string; voltar: HTMLElement; vez: number };
 
 type DespachoProps = {
@@ -102,12 +157,13 @@ type DespachoProps = {
   alterna: (aberto: boolean) => void;
   abrir: (run: string) => Abrir;
   detalhe: Detalhe | null;
+  foto: Foto;
 };
 
 /**
  * Um despacho: sozinho (sem cabeçalho) ou dentro de um grupo `details` com cabeçalho. O grafo é o da execução do supervisor, sem a tabela de passos.
  */
-function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe }: DespachoProps) {
+function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe, foto }: DespachoProps) {
   const secao = useRef<HTMLElement>(null);
   const run = d.supervisor === null ? null : String(d.supervisor);
   const estado = estadoDo(d);
@@ -137,7 +193,7 @@ function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe 
       {run === null ? (
         <p className="muted">Sem registro da conversa deste supervisor</p>
       ) : (
-        <Graph run={run} abrir={abrir(run)} agente={detalhe?.run === run ? detalhe.agente : null} passos={false} />
+        <Graph run={run} abrir={abrir(run)} agente={detalhe?.run === run ? detalhe.agente : null} passos={false} foto={foto} />
       )}
     </>
   );
@@ -177,6 +233,8 @@ function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe 
 export default function Page() {
   const { numero } = useParams<{ numero: string }>();
   const { carga, tentar } = useArquitetura(numero);
+  // o caminho (Factory e tarefa) de quem a imagem leva junto: a foto só sai com ele pronto
+  const { caminho, falhou } = useCaminho();
   // um só detalhe aberto na página: o contêiner do grafo grava a execução dele (`run`) e a vez soma a cada abertura
   const [detalhe, setDetalhe] = useState<Detalhe | null>(null);
   const abrirDe = (run: string): Abrir => (agente, voltar) => setDetalhe((prev) => ({ run, agente, voltar, vez: (prev?.vez ?? 0) + 1 }));
@@ -269,6 +327,7 @@ export default function Page() {
                 alterna={alternaDe(d.ref)}
                 abrir={abrirDe}
                 detalhe={detalhe}
+                foto={fotoDoDespacho(t, d, n, despachos.length, agora, { passos: caminho?.passos, pronta: caminho !== null || falhou })}
               />
             ))
           )}
