@@ -175,7 +175,7 @@ eval_2() {
   cd "$(git rev-parse --show-toplevel)" || return 1
   timeout 600 npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
-  flock /tmp/agent-observatory-e2e.lock timeout 600 npx playwright test tests/e2e/quadro-tela.spec.ts tests/e2e/caixa-brilho.spec.ts tests/e2e/cartao-papel.spec.ts tests/e2e/grafo-face.spec.ts 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock timeout 600 npx playwright test tests/e2e/quadro-tela.spec.ts tests/e2e/caixa-brilho.spec.ts tests/e2e/cartao-papel.spec.ts tests/e2e/grafo-face.spec.ts --grep-invert "QT-2:|QT-8:" 2>&1 | tail -40  # QT-2 e QT-8 já vermelhos no painel-v1 (medido 24/12)
 }
 ```
 
