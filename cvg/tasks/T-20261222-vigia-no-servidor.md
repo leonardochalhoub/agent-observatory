@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T23:18:44Z
 evidence_refs: []
 
 tests:
@@ -44,6 +44,10 @@ signed_off: true
 signed_off_by: supervisor:Lara
 signed_off_at: 2026-12-24T23:12:35Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:e5189edb937dda2ba30c0727a76560f9708db3c0d764982ede34fa2ac6c26920
+accepted_tier: 1
+accepted_attempt_id: 35b5b134-e5b6-41ec-af38-eea923c85378
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e5189edb937dda2ba30c0727a76560f9708db3c0d764982ede34fa2ac6c26920
+acceptance_record_digest: sha256:b7a75d21b05dbfcc8103831ba268aea2b0f9f13a4b88972d85697e21fe11ab3e
 ---
 Papel: worker Nico | especialista-dados-ts. Esforço S, perfil standard. Modelo de partida: o do bind; não começar acima do necessário.
 
