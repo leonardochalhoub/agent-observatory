@@ -7,3 +7,4 @@ src/components/Provenance.tsx
 src/components/Capped.tsx
 src/components/format.ts
 src/lib/indicadores.ts
+src/components/Tentativas.tsx

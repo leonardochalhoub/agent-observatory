@@ -10,7 +10,7 @@ import { lerFatos, pontosPorTarefa } from "./desempenho";
 import { esperasDoGithub } from "./espera-github";
 import { fichaDaSpec } from "./spec";
 import { descendentesPorSpawn, ehEmTeste, estadosDe, folhasEmTeste } from "./estados";
-import { factoryDasExecucoes, factoryDaTarefa, lerDeclaracao, type DeclaradaFactory } from "./factories";
+import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, type DeclaradaFactory } from "./factories";
 import { metricOfRuns, type Metric } from "./metrics";
 import { tarefasDoOrca, type Despacho, type Tarefa } from "./tarefas";
 
@@ -264,7 +264,7 @@ function donaDe(db: Db, declaradas: DeclaradaFactory[]): Map<number, string> {
   const chave = JSON.stringify([contagens, declaradas]);
   const guardado = DONAS.get(db);
   if (guardado?.chave === chave) return guardado.dona;
-  const dona = factoryDasExecucoes(db, declaradas);
+  const dona = donasPeloProjeto(db, declaradas);
   DONAS.set(db, { chave, dona });
   return dona;
 }

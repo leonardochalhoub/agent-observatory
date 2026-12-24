@@ -188,6 +188,10 @@
   background: none;
   overflow: visible;
 }
+/* a faixa das tentativas vai na imagem; a seta de abrir não */
+.foto .tent-seta {
+  display: none;
+}
 .foto-pe {
   margin-top: 32px;
   padding-top: 12px;

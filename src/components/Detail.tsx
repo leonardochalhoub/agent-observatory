@@ -1,5 +1,8 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { cloneElement, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { t } from "@/lib/idioma";
+import { juntaTentativas } from "@/lib/tentativas";
+import { useIdioma } from "./Idioma";
 import { rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
 import type { AgentDetail, Chamada, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
@@ -240,11 +243,11 @@ function tituloDoGrupo(membros: No[]) {
 /** Lista do grupo: uma linha por agente, REFUTED primeiro; 30 linhas visíveis e o resto recolhido. Clicar numa linha abre o agente (`abrirFilho`). */
 function Grupo({ run, chave, vez, onClose, abrirFilho }: { run: string; chave: string; vez: number; onClose: () => void; abrirFilho: (id: string) => void }) {
   const tree = useJson<Arv>(`/api/runs/${run}/tree`);
-  const membros = tree ? agrupar(tree).items.find((i) => i.chave === chave)?.grupo : undefined;
+  const membros = tree ? agrupar(juntaTentativas(tree)).items.find((i) => i.chave === chave)?.grupo : undefined;
   const ordenados = membros ? [...membros].sort((a, b) => Number(veredito(a) !== "REFUTED") - Number(veredito(b) !== "REFUTED")) : [];
-  const linha = (n: No) => (
+  const linha = (n: NonNullable<typeof membros>[number]) => (
     <li key={n.id} data-testid="grupo-linha" data-external-id={n.externalId}>
-      <button type="button" onClick={() => abrirFilho(String(n.id))}>
+      <button type="button" onClick={() => abrirFilho(String(n.abre))}>
         <span aria-hidden="true" data-testid="grupo-icone">{iconeDoGrupo(n)}</span>
         <span className="grupo-texto">{n.role === "judge" ? veredito(n) : STATE[n.status]} · {n.model ?? "modelo não registrado"}</span>
         <span className="grupo-hora muted" data-testid="grupo-hora">{dateTime(n.own.startedAt)}</span>
@@ -282,6 +285,18 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
   const node = tree?.nodes.find((n) => String(n.id) === agente);
   const emAndamento = node?.status === "running";
   const vazio = semParte(emAndamento);
+  useIdioma();
+  // qual das tentativas do trabalho é esta; com uma só, nada
+  const juntada = tree && node ? juntaTentativas(tree) : undefined;
+  const trabalho = juntada?.nodes.find((n) => n.id === juntada.dono.get(node!.id));
+  const tentativa = trabalho?.antes.find((a) => a.no.id === node?.id)?.n ?? trabalho?.tentativa ?? null;
+
+  const cartao = () => {
+    // o AgentCard não tem hooks e está fora deste contrato: a linha entra no alto dele. Quando puder mudá-lo, vira propriedade
+    const el = AgentCard({ node: node!, subtreeRunning: tree!.nodes.some((n) => n.status === "running" && node!.subtreeRuns.includes(n.id)), inferida: tree!.edges.some((e) => e.inferred && e.to === node!.id) });
+    if (tentativa === null) return el;
+    return cloneElement(el, undefined, <p data-testid="tentativa-de">{t("{n}ª tentativa · os números são só dela", { n: tentativa })}</p>, el.props.children);
+  };
 
   // setas trocam de aba (circulares); Home e End vão à primeira e à última; o foco acompanha a aba
   const teclas = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -345,7 +360,7 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
         {panel(
           "resumo",
           node && tree ? (
-            <AgentCard node={node} subtreeRunning={tree.nodes.some((n) => n.status === "running" && node.subtreeRuns.includes(n.id))} inferida={tree.edges.some((e) => e.inferred && e.to === node.id)} />
+            cartao()
           ) : (
             <Estado tipo="carregando" />
           ),
