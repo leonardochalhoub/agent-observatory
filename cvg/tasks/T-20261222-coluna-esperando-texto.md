@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/espera-do-github.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-24T03:36:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9ada846c560a5a6cbe9c6c01a96ed418068db5fd44003ed344c9f0a2c4057209
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
