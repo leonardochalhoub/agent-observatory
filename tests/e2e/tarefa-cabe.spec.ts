@@ -47,6 +47,24 @@ test("CB-3: a 1272 × 649 a legenda diz o lugar que a conta deu; na barra, fica 
   }
 });
 
+for (const idioma of ["pt", "es"] as const)
+  test(`CB-3 (${idioma}): a legenda na barra não encosta em botão nenhum, e Baixar imagem recebe o clique`, async ({ page, context, start }) => {
+    await arvore(page, 5);
+    const app = await start();
+    await context.addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: new URL("/", app.url("/")).href }]);
+    await abreTarefa(page, app, [grupo(1, app.runId("tree-main"), { titulo: TITULO, estado: "working", estadoAgente: ESTADOS[7] })], {});
+    await expect(node(page, "tree-main")).toBeVisible();
+    const legenda = page.getByTestId("graph-legend");
+    await expect(legenda).toHaveAttribute("data-lugar", /barra|pe/);
+    const l = (await legenda.boundingBox())!;
+    for (const botao of await page.locator(".graph-bar button").all()) {
+      const b = await botao.boundingBox();
+      if (!b || l.y + l.height <= b.y || b.y + b.height <= l.y) continue;
+      expect(Math.max(b.x - (l.x + l.width), l.x - (b.x + b.width)), "folga entre a legenda e o botão").toBeGreaterThanOrEqual(8);
+    }
+    await page.getByTestId("baixar-imagem").click({ trial: true, timeout: 3000 });
+  });
+
 test("CB-4: a 984 × 662 a legenda fica escondida e continua no DOM, para a imagem baixada", async ({ browser, start }) => {
   const context = await browser.newContext({ viewport: { width: 984, height: 662 } });
   const page = await context.newPage();
