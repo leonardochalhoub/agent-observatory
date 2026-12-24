@@ -33,7 +33,7 @@ creates_paths:
   - tests/fixtures/idioma/finops.arquivos
   - tests/e2e/finops-idioma.spec.ts
 source_note: "F18a finops-idioma"
-created: 2026-12-24T13:11:57Z
+created: 2026-12-24T13:12:22Z
 tags: []
 owner: (none)
 priority: P1
@@ -122,8 +122,8 @@ Trocar a bandeira no FinOps muda os textos, os números, os papéis e as datas, 
 - entrada: projeto "Filtros", tarefa "Arrumar A e B", factory "Aurora" e valor "{n}" no dado saem iguais nos três (tests/e2e/finops-idioma.spec.ts FI-3; tests/unit/numero.spec.ts).
 - legado: resposta antiga sem `rowsTotal` ou sem a tarefa continua como hoje; papel que o painel não conhece sai como veio (tests/unit/dias.spec.ts; tests/e2e/finops-tres-cartoes.spec.ts).
 - colisao: trocar a bandeira com lista rolada, filtro e período não pede `/api/finops` de novo (tests/e2e/finops-idioma.spec.ts FI-2).
-- tempo: não se aplica nesta parte (sem relógio; a sigla e o relógio são da parte 3).
-- falha: sem caso novo nesta folha. A varredura de FI-1 só pega a frase de erro se o dado de prova a produzir.
+- tempo: n/a — sem relógio nesta parte; a sigla e o relógio são da parte 3
+- falha: n/a — sem I/O nem gravação nova; a tela de erro já existente não muda de regra
 - real: varredura do anexo A nas telas do FinOps, com os dados da prova, nos três idiomas e nas três janelas (tests/e2e/finops-idioma.spec.ts FI-1).
 
 ## Success Criteria
