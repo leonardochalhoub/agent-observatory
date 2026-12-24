@@ -112,17 +112,17 @@ Marcação (do ensaio aprovado; classes que os testes usam):
 
 ```tsx
 <span className="ao-vivo">
-  <button type="button" popoverTarget={id} aria-haspopup="dialog" aria-label={t("{sinal}, dados de {hora}. Abrir a pausa e os tempos", { sinal: rotulo, hora })}>
+  <button type="button" popoverTarget={id} aria-haspopup="dialog" aria-label={t("{sinal}, {texto}. Abrir a pausa e os tempos", { sinal, texto: lido })}>
     <span className="ao-pilula" data-estado={estado}>
       <span className="ao-sinal" aria-hidden="true">{/* por estado, abaixo */}</span>
-      <b className="ao-rotulo">{rotulo}</b>
+      <b className="ao-rotulo">{rotulo}</b>{" "}
       <i className="ao-filete" aria-hidden="true" />
       <span className="ao-texto"><span className="ao-pref">dados de </span><span className="ao-hora">10:33:12</span></span>
       <svg className="ao-indica" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5" /></svg>
     </span>
   </button>
   {/* só em parado e velho */}
-  <span><button type="button" className="ao-tentar" aria-label={t("Tentar atualizar agora")} onClick={tentaAgora}>{t("Tentar agora")}</button></span>
+  <span><button type="button" className="ao-tentar" onClick={tentaAgora}>{t("Tentar agora")}</button></span>
   <span className="sr-only" role="status">{fala}</span>
   <div id={id} popover="auto" className="ao-painel" role="dialog" aria-label={t("Atualização ao vivo")}>
     <button type="button" className="ao-pausa" data-pausado={pausada || undefined} aria-describedby={`${id}-explica`} title={explica}>{/* ícone */}Pausar atualização | Retomar atualização</button>
@@ -134,6 +134,8 @@ Marcação (do ensaio aprovado; classes que os testes usam):
   </div>
 </span>
 ```
+
+Nome do botão (axe `label-content-name-mismatch`): contém o texto visível. `lido` = o `.ao-texto` inteiro como texto ("dados de {hora}", "última foto {hora}", "dados com {n} min", "atualizando…", com " · tentando de novo em {n} s"); `sinal` = o rótulo; abaixo de 900 px, onde `.ao-pref` some, `sinal` = rótulo + o que sobra visível (a hora; em buscando e velho, o texto). O `{" "}` depois do rótulo separa as palavras para o leitor.
 
 Sinal por estado: vivo = `<i className="anel-v"/><i className="anel-v"/><i className="ponto"/>`; recente = `<i className="ponto oco"/>`; buscando = `<svg className="arco" viewBox="0 0 14 14">` (arco de 270 graus); pausado = `<svg className="pausa" viewBox="0 0 12 12">` (duas barras de 3 x 12); parado, velho e sem-conexao = `<svg viewBox="0 0 14 14">` (triângulo de aviso).
 
@@ -161,14 +163,13 @@ Telas:
   "dados com {n} min": ["datos de hace {n} min", "data {n} min old"],
   "tentando de novo em {n} s": ["reintentando en {n} s", "retrying in {n} s"],
   "Tentar agora": ["Reintentar ahora", "Retry now"],
-  "Tentar atualizar agora": ["Intentar actualizar ahora", "Try updating now"],
   "Dados atualizados": ["Datos actualizados", "Data updated"],
   "Atualização ao vivo": ["Actualización en vivo", "Live updates"],
   "Pausar atualização": ["Pausar la actualización", "Pause updates"],
   "Retomar atualização": ["Reanudar la actualización", "Resume updates"],
   "Para os dados e o movimento da tela. Os agentes continuam trabalhando.": ["Detiene los datos y el movimiento de la pantalla. Los agentes siguen trabajando.", "Stops the data and the motion on this screen. The agents keep working."],
   "Atualizar no máximo a cada": ["Actualizar como máximo cada", "Refresh at most every"],
-  "{sinal}, dados de {hora}. Abrir a pausa e os tempos": ["{sinal}, datos de {hora}. Abrir la pausa y los tiempos", "{sinal}, data as of {hora}. Open pause and refresh options"]
+  "{sinal}, {texto}. Abrir a pausa e os tempos": ["{sinal}, {texto}. Abrir la pausa y los tiempos", "{sinal}, {texto}. Open pause and refresh options"]
 }
 ```
 
@@ -177,7 +178,7 @@ Telas:
 ```css
 /* pílula ao vivo: só tokens do tema */
 :root { --ao-trilho: light-dark(#e4e4e7, #27272a); --ao-ink: light-dark(#18181b, #f4f4f5); --ao-inv: light-dark(#fafafa, #18181b); --ao-hover: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .1)); }
-.ao-vivo { position: relative; display: inline-block; flex: none; }
+.ao-vivo { position: relative; display: inline-flex; align-items: center; flex: none; }
 .ao-vivo > button { position: relative; min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 16px; background: transparent; box-shadow: none; }
 .ao-vivo > button::before { content: ""; position: absolute; inset: 0; }
 .ao-pilula { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 10px; border-radius: 16px; background: var(--ao-trilho); color: var(--color-ink); font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -221,7 +222,8 @@ Telas:
   .agile-cab > .agile-todos { flex: none; order: 4; margin: 0; }
 }
 .ao-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 32px; margin: 8px 0; }
-.ao-cab h1 { margin: 0; }
+/* :first-child: vence o `.factories h1`, que tem o mesmo peso */
+.ao-cab > h1:first-child { margin: 0; }
 .factory-topo > .factory-selo { align-self: center; }
 .factory-topo > .ao-vivo { margin-left: auto; }
 @media (min-width: 900px) { .factory-topo > .ao-vivo { margin-left: 0; } .run-cabecalho > .ao-vivo { grid-area: aviso; } }

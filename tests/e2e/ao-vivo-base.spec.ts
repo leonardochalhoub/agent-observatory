@@ -222,7 +222,7 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
     expect((await faixa.boundingBox())!.y).toBe(topo);
     await expect(page.locator(".stale")).toHaveCount(0);
     falha = false;
-    await page.getByRole("button", { name: "Tentar atualizar agora" }).click();
+    await page.getByRole("button", { name: "Tentar agora" }).click();
     // em 35 s sem sinal a conexão falsa foi dada como morta: a nova precisa abrir para a queda deixar de contar
     await page.evaluate(() => (window as any).__fontes.at(-1).dispatchEvent(new Event("open")));
     await expect(pilula(page)).toHaveAttribute("data-estado", "vivo");
@@ -267,6 +267,9 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
       for (const tela of TELAS) {
         await page.goto(app.url(tela === "/?run=" ? `${tela}${app.runId("tree-main")}` : tela));
         await expect(pilula(page), tela).toHaveCount(1);
+        // uma factory: a pílula muda de lugar quando o dado chega; medir só depois
+        if (tela.startsWith("/factories")) await expect(page.getByTestId("factory-faixa"), tela).toBeVisible();
+        if (tela === "/?run=") await expect(page.getByTestId("cab-titulo"), tela).toBeVisible();
         await expect(pilula(page), tela).toBeVisible();
         await expect(page.locator(".aviso-conexao"), tela).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth), tela).toBeLessThanOrEqual(w);

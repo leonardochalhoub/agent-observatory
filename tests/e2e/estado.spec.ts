@@ -90,7 +90,7 @@ test("E5: conexão caída vira 'Sem atualizar' na pílula com o botão Tentar ag
   await expect(aviso).toHaveAttribute("data-estado", "parado");
   await expect(aviso).toContainText("Sem atualizar");
   const antes = pedidos;
-  await page.getByRole("button", { name: "Tentar atualizar agora" }).click();
+  await page.getByRole("button", { name: "Tentar agora" }).click();
   await expect.poll(() => pedidos, { timeout: 800 }).toBeGreaterThan(antes);
   const tam = await aviso.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   expect(tam).toBeGreaterThanOrEqual(12);
@@ -101,5 +101,5 @@ test("E6: com a conexão boa não há aviso de reconexão nem botão", async ({ 
   const app = await start();
   await page.goto(app.url("/execucoes"));
   await expect(page.locator(".ao-pilula")).toHaveAttribute("data-estado", "vivo");
-  await expect(page.getByRole("button", { name: "Tentar atualizar agora" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tentar agora" })).toHaveCount(0);
 });
