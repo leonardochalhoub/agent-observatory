@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-faixa-da-factory.md`
 - **Contract:** `cvg/execution/T-20261222-faixa-da-factory/execution-profile.yaml`
-- **Epoch:** `T-20261222-faixa-da-factory@974deffa1ee2`
+- **Epoch:** `T-20261222-faixa-da-factory@b474d10a0be8`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
