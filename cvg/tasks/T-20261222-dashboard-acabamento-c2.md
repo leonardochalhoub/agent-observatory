@@ -1,12 +1,12 @@
 ---
-id: T-20261222-dashboard-acabamento
+id: T-20261222-dashboard-acabamento-c2
 title: "Acabamento do Dashboard: barra sem rolagem, aviso de 52 px, respiro no cabeçalho e no filtro, mais um cartão"
 titulo: "Acabamento do Dashboard"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -20,13 +20,7 @@ touches_paths:
   - src/components/quadro.css
   - src/lib/quadro-cabe.ts
   - src/i18n/principal.json
-  - tests/unit/quadro-cabe.spec.ts
-  - tests/e2e/aviso-no-canto.spec.ts
-  - tests/e2e/pagina-inicial.spec.ts
-  - tests/e2e/idioma-principal.spec.ts
-  - tests/fixtures/idioma/principal.json
-creates_paths:
-  - tests/e2e/dashboard-acabamento.spec.ts
+creates_paths: []
 source_note: "F18a dashboard-acabamento"
 created: 2026-12-24T08:51:37Z
 tags: []
@@ -46,13 +40,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/quadro-cabe.spec.ts
-    - tests/e2e/dashboard-acabamento.spec.ts
-signed_off: true
-signed_off_by: supervisor:Sofia
-signed_off_at: 2026-12-24T08:54:30Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:d1e01bb0f7e1fffc13a87be87fa1eecb49259b03cd4e96e2e8bd8508c070bccf
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Vera | especialista-telas.
 
@@ -64,6 +55,12 @@ Papel: worker Vera | especialista-telas.
 ## Context
 - Cinco consertos medidos na página pronta. O resto do Designer já está certo: não mexa (área de clique da dica, foco de 2 px, "Limpar filtro" com 44 px no celular).
 - A linha "+ 19 na fila" no pé NÃO entra.
+
+## Ciclo anterior
+
+- causa: quatro testes e o pedido estavam errados (vão antigo no QC-11, contagem por idioma no IP-1, frase em inglês que não cabe, aperto do aviso em toda largura)
+- correcao: testes e frase acertados e provados com o código (PROVA=VERDE) antes de assinar
+- skill: factory-licoes
 
 ## Goal
 A barra do topo nunca rola, o aviso tem sempre 52 px, o cabeçalho grudado e o campo do filtro respiram, e cabe mais um cartão quando faltavam poucos pixels.
@@ -132,7 +129,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
 retry_policy:
-  max_iterations: 4
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
