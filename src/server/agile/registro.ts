@@ -35,7 +35,7 @@ export interface RegistroLido {
 }
 
 const NOME = "factory.jsonl";
-const CHAVE = /^EP-\d+$/;
+export const CHAVE = /^EP-\d+$/;
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Estado de uma leitura antes de resolver os épicos das histórias. */
