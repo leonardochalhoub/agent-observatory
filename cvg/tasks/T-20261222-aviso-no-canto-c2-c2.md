@@ -1,5 +1,5 @@
 ---
-id: T-20261222-aviso-no-canto-c2
+id: T-20261222-aviso-no-canto-c2-c2
 title: "O aviso dos arquivos vira um cartão no canto, com x, e o alarme falso acaba"
 titulo: "Aviso no canto, com x"
 status: ready
@@ -42,10 +42,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Sofia
-signed_off_at: 2026-12-24T04:23:32Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:57c00e1f7dc8064de9c3dff6cd32121380cb378f4fd453e7dd4c08b264bac971
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Caio | especialista-telas.
 
@@ -95,6 +94,12 @@ Papel: worker Caio | especialista-telas.
 
 - causa: AN-5 e AN-7 pediam pasta com nome .jsonl, que a listagem ignora; AC-1 e AC-2 ainda vermelhos no codigo
 - correcao: teste corrigido (arquivo sem permissão). Falta: o cartão a 1272 mede 61 px e deve medir 52 (nada pode quebrar linha); a 984 cobre um botão: reveja lugarDoAviso
+- skill: factory-licoes
+
+## Ciclo anterior
+
+- causa: AC-1 usava x absoluto com barra de rolagem e AC-2 proibia cobrir indicador, o que a spec nao pede
+- correcao: testes medem pelos botoes. O resto ja esta pronto e provado: falta so ligar <Avisos> no Dashboard.tsx (chave e segunda linha em atencaoDe, sem a ul atencao; cabRef na linha do titulo)
 - skill: factory-licoes
 
 ## Goal
