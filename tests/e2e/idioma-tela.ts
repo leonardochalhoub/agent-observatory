@@ -93,8 +93,8 @@ export async function confereTela(browser: Browser, url: string, tela: Tela) {
       expect(m.length, `${r}: os mesmos textos à vista`).toBe(antes.length);
       expect(m.filter((x, k) => x.corta || x.linhas > Math.max(1, antes[k]!.linhas)), `${r}: textos cortados ou com mais linhas que em português`).toEqual([]);
       if (width !== 984) {
-        const { violations } = await new AxeBuilder({ page }).include(escopo).analyze();
-        expect(violations.map((v) => `${v.id}: ${v.nodes[0]!.html.slice(0, 90)}`), `${r}: axe`).toEqual([]);
+        // o nome falado do "Ao vivo" acompanha a largura na batida seguinte (meio segundo): só conta a falha que fica
+        await expect.poll(async () => (await new AxeBuilder({ page }).include(escopo).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]!.html.slice(0, 90)}`), { message: `${r}: axe`, timeout: 5000 }).toEqual([]);
       }
     }
     await page.context().close();

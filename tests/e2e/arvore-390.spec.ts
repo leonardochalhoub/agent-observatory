@@ -32,9 +32,9 @@ test("O-1: a árvore começa no supervisor, depois 'Juízes (8)' e 'Workers (4)'
   const app = await start();
   await abrir(page, app, 8);
   await expect(page.getByTestId("tree-item").first()).toHaveAttribute("data-tree-id", "tree-main");
-  await expect(page.getByTestId("graph-tree").locator("summary")).toHaveText(["Juízes (8)", "Workers (4)"]);
-  await expect(grupo(page, "Juízes (8)").getByTestId("tree-item")).toHaveCount(8);
-  await expect(grupo(page, "Workers (4)").getByTestId("tree-item")).toHaveCount(4);
+  await expect(page.getByTestId("graph-tree").locator("summary")).toHaveText(["JUÍZES (8)", "WORKERS (4)"]);
+  await expect(grupo(page, "JUÍZES (8)").getByTestId("tree-item")).toHaveCount(8);
+  await expect(grupo(page, "WORKERS (4)").getByTestId("tree-item")).toHaveCount(4);
 });
 
 test("O-2: os grupos abrem expandidos, recolhem com um toque e o sub-worker fica recuado sob o worker", async ({ page, start }) => {
@@ -43,7 +43,7 @@ test("O-2: os grupos abrem expandidos, recolhem com um toque e o sub-worker fica
   const x = async (id: string) => (await page.locator(`[data-tree-id="${id}"] [data-testid="tree-nome"]`).boundingBox())!.x;
   expect(await x("w0")).toBeGreaterThan(await x("tree-main"));
   expect(await x("s0")).toBeGreaterThan(await x("w0"));
-  await page.locator("summary", { hasText: "Juízes (8)" }).click();
+  await page.locator("summary", { hasText: "JUÍZES (8)" }).click();
   await expect(page.locator('[data-tree-id="j0"]')).toBeHidden();
   await expect(page.locator('[data-tree-id="w0"]')).toBeVisible();
 });
@@ -51,5 +51,5 @@ test("O-2: os grupos abrem expandidos, recolhem com um toque e o sub-worker fica
 test("O-3: sem juízes não há grupo de juízes", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 0);
-  await expect(page.getByTestId("graph-tree").locator("summary")).toHaveText(["Workers (4)"]);
+  await expect(page.getByTestId("graph-tree").locator("summary")).toHaveText(["WORKERS (4)"]);
 });
