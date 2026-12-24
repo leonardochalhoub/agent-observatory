@@ -30,7 +30,7 @@ touches_paths:
   - tests/e2e/visual-geral.spec.ts
 creates_paths: []
 source_note: "F18a faixa-e-bandeira"
-created: 2026-12-24T14:57:45Z
+created: 2026-12-24T15:19:51Z
 tags: []
 owner: (none)
 priority: P1
@@ -51,10 +51,9 @@ tests:
   paths:
     - tests/e2e/finops-faixa.spec.ts
     - tests/e2e/bandeira-sigla.spec.ts
-signed_off: true
-signed_off_by: supervisor:Antônia
-signed_off_at: 2026-12-24T15:04:16Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:22221ebeea3f47096a09474a841423d4a8d9cb0bca7a0d6af21bfc0217e4ceb4
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
@@ -70,7 +69,7 @@ Medido antes da folha (painel-v1 base `spec/finops-idioma`): com a tabela aberta
 - **B-2** — Uma faixa por vez: abrir outra fecha a anterior. A escolha segue quando o período muda. Ao abrir, a página rola até o título da faixa ficar a 16 px do topo (`scroll-margin-top: 16px`), sem animação com movimento reduzido, e o foco fica no botão [pedido: "quando expandir, expanda tudo e a página se ajusta"]
 - **B-3** — A altura dos três cartões não muda com a faixa aberta: 436 px a 1272, 343, 343 e 428 a 984, 363, 383 e 468 a 390 (medidas do ensaio do Designer) [pedido: "quando expandir, expanda tudo e a página se ajusta"]
 - **B-4** — "Fechar" aparece no começo e no fim da faixa: botão com borda de 1 px, 28 px de altura a 1272 e 44 a 390. Fechar, e o Esc com o foco na faixa ou no botão dela, devolvem o foco ao botão do cartão [pedido: "quando expandir, expanda tudo e a página se ajusta"]
-- **B-5** — A frase de "Sem factory" é texto de 12 px, sem sublinhado. "Ver de onde vem" é o link, para `/factories/sem-factory`, com alvo de 24 px; abaixo de 900 px, em linha própria com 44 px; se não couber, desce, nunca corta [pedido: "Dois acertos do FinOps que faltam para a nota 9" (spec, F2)]
+- **B-5** — A frase de "Sem factory" é texto de 12 px, sem sublinhado. "Ver de onde vem" é o link, para `/factories/sem-factory`, com alvo de 24 px; abaixo de 900 px, em linha própria com 44 px; se não couber, desce, nunca corta [pedido: "quando expandir, expanda tudo e a página se ajusta"]
 - **B-6** — Escolhido um idioma, a sigla dele aparece ao lado da bandeira por 3 segundos, a 1200 px ou mais: abre em 180 ms, a sigla 60 ms depois; fecha em 180 ms, 3 s depois da última escolha. Outra escolha no meio recomeça a conta. Ao abrir a página, nada aparece. Movimento reduzido: 0 ms [pedido: "dá um flash de 3 segundos do PT-BR, depois fecha para a bandeira"]
 - **B-7** — Parado, o seletor mostra só as bandeiras, com a escolhida em destaque. Clicar numa bandeira, inclusive na já escolhida, ou andar com as setas do teclado, abre a sigla dela [pedido: "ficam apenas as bandeiras, com a selecionada em destaque"]
 - **B-8** — A sigla é enfeite (`aria-hidden`); o aviso "Idioma: …" do leitor de tela continua e é o que se fala. Mouse em cima de uma bandeira mostra o nome do idioma num balão (atraso de 400 ms); com o teclado, na hora. O grupo se chama "Idioma", cada bandeira é um rádio com o nome por extenso [pedido: "dá o flash, aparece ES-ES, fecham juntos o que foi selecionado novo"]
