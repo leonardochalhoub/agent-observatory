@@ -48,9 +48,10 @@ tests:
   paths:
     - tests/unit/factory-no-quadro.spec.ts
     - tests/e2e/factory-no-painel.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lídia
+signed_off_at: 2026-12-24T19:15:26Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3d43ca606bd1ba6952fdcfcf4e756fabc28c68a957592892711638a561297ef6
 ---
 Papel: worker Malu | especialista-telas.
 
