@@ -51,9 +51,10 @@ tests:
     - tests/e2e/idioma-do-pais.spec.ts
     - tests/e2e/trace-primeira-tela.spec.ts
     - tests/e2e/traces-cabe.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olívia
+signed_off_at: 2026-12-24T00:18:59Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c081d91cef5f4962896635c9b0c8c8ed1ed5db7f4fb2342620062bb2e0bd1a92
 ---
 Papel: worker Lia | especialista-telas.
 
