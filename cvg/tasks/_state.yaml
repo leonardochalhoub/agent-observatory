@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T18:55:47Z
-graph_revision_digest: sha256:8404c4edf3a3eda396ecba6b6056859785060e8a37bbca9fa703b2ff0e8ddde3
+graph_revision_digest: sha256:28ef943748b40241383acbceeefbb8b1c6e63289dc89cb3d49be18f496b07697
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1373,6 +1373,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T18:55:47Z
   validator_version: 2
+- id: T-20261222-como-numero-certo-c2
+  path: cvg/tasks/T-20261222-como-numero-certo-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T18:55:47Z
+  validator_version: 2
 - id: T-20261222-como-trabalhamos
   path: cvg/tasks/T-20261222-como-trabalhamos.md
   status: ready
@@ -2574,6 +2580,7 @@ ready_queue:
   - T-20261222-coluna-esperando-texto
   - T-20261222-como-copia
   - T-20261222-como-medido
+  - T-20261222-como-numero-certo-c2
   - T-20261222-como-trabalhamos
   - T-20261222-conversa-na-tarefa-c2
   - T-20261222-conversa-numeros
@@ -2714,8 +2721,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 390
-  ready: 361
+  total: 391
+  ready: 362
   in_progress: 0
   blocked: 0
   done: 0

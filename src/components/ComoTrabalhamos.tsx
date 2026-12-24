@@ -99,9 +99,9 @@ const mudancas = (n: Record<Numero, number>) => n.mudouNoMeio + n.reabertas;
 
 const VALORES: Base[] = [
   {
-    titulo: "Gente conversando", contra: "mais que processo e ferramenta", usa: ["perguntas", "historias", "respostas", "respostaMin"], fonte: ORCA,
+    titulo: "Gente conversando", contra: "mais que processo e ferramenta", usa: ["perguntas", "pararam", "respostas", "respostaMin"], fonte: ORCA,
     motivo: "Em parte porque aqui a conversa é escrita, e quase todo o time é de agentes.",
-    prova: (n) => [int(n.perguntas), t("perguntas ao dono, em {n} histórias. As {m} respostas medidas levaram {t} min, na mediana.", { n: int(n.historias), m: int(n.respostas), t: num(n.respostaMin) })],
+    prova: (n) => [int(n.perguntas), t("perguntas ao dono, em {n} histórias. As {m} respostas medidas levaram {t} min, na mediana.", { n: int(n.pararam), m: int(n.respostas), t: num(n.respostaMin) })],
   },
   {
     titulo: "Software que funciona", contra: "mais que documento completo", usa: ["entregas", "diasComEntrega", "projetos"], fonte: GITHUB, regra: "ao menos uma entrega por dia",
@@ -270,7 +270,7 @@ function Historia({ h }: { h: NonNullable<Medida["historia"]> }) {
       </ol>
       <p className="ct-corpo">
         {t("Custou {valor} em agentes, pelo preço oficial.", { valor: usd(h.nanoUsd) })}{" "}
-        <a href={`/tarefas/${h.tarefa}?aba=conversa`}>{t("Abrir essa história, com a conversa inteira")}</a>
+        <a href={`/tarefas/${h.tarefa}?aba=conversa`}>{t("Abrir essa história, com a conversa inteira")}</a>.
       </p>
     </section>
   );
@@ -317,7 +317,7 @@ function DevOps({ m }: { m: Medida }) {
       <h2>{t("E a cultura DevOps")}</h2>
       <p className="ct-corpo">
         {t("DevOps é, antes de ferramenta, um jeito de trabalhar: quem constrói também cuida do que está no ar.")} <a href={URL_FOWLER}>{FOWLER}</a>{" "}
-        {t("chama isso de responsabilidade compartilhada. Para olhar um time inteiro, usamos cinco lentes, conhecidas em inglês pela sigla")} <a href={URL_CALMS}><b>{CALMS}</b></a>.
+        {t("chama isso de responsabilidade compartilhada. Para olhar um time inteiro, usamos cinco lentes, conhecidas em inglês pela sigla")} <a href={URL_CALMS}>{CALMS}</a>.
       </p>
       <div className="ct-calms">
         {lentes.map((l) => (
@@ -336,7 +336,7 @@ function DevOps({ m }: { m: Medida }) {
       <h3 className="ct-sub">{t("As cinco medidas de entrega")}</h3>
       <p className="ct-corpo">
         {t("São as do")} <a href={URL_DORA}>{DORA}</a>
-        {t(", pesquisa anual sobre entrega de software. A de 2025 traz um aviso que vale para nós: a IA faz entregar mais, mas")} <a href={URL_DORA_2025}><b>{t("costuma custar estabilidade")}</b></a> {t("quando a base não é firme.")}
+        {t(", pesquisa anual sobre entrega de software. A de 2025 traz um aviso que vale para nós: a IA faz entregar mais, mas")} <a href={URL_DORA_2025}>{t("costuma custar estabilidade")}</a> {t("quando a base não é firme.")}
       </p>
       <dl className="ct-dora">
         {medidas.map((d, i) => (
@@ -443,7 +443,7 @@ function Fontes({ m }: { m: Medida | null }) {
       ))}
       {m && (
         <>
-          <br />
+          {". "}
           {t("Números medidos em {a}; os do GitHub, em {b}.", { a: quando(m.medidoEm), b: quando(m.githubEm) })}
         </>
       )}
