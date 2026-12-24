@@ -7,8 +7,8 @@ export type PassoDaTela = Pick<Agora, "etapa" | "desde" | "worker" | "especialis
 type Tradutor = (chave: Chave, valores?: Record<string, string | number>) => string;
 type Etapa = PassoDaTela["etapa"];
 
-const FEMININOS = new Set(["alice", "iris", "beatriz", "raquel", "ester", "isabel", "ines", "ruth", "lis", "carmen"]);
-const MASCULINOS_EM_A = new Set(["juca", "luca", "joca"]);
+const FEMININOS = new Set(["alice", "iris", "beatriz", "raquel", "ester", "isabel", "ines", "ruth", "lis", "carmen", "malu", "noemi", "nair", "pilar", "fabi", "irene", "simone", "zoe"]);
+const MASCULINOS_EM_A = new Set(["juca", "luca", "joca", "zeca"]);
 
 export function generoDoNome(nome: string): "f" | "m" {
   const n = nome.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();

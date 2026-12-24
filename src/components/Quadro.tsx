@@ -2,6 +2,7 @@
 // F13a quadro-tela: o quadro ao vivo das tarefas, na página principal. Cinco colunas; o que muda de coluna desliza e ganha contorno.
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { trechoDoArraste, trechoDoBotao, type Acao } from "./arrasto";
+import { PassoIcone } from "./Agora";
 import { comFactory } from "./FactoryNoTopo";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto, Vao, type NaMao } from "./MoverCartao";
 import type { quadro } from "@/server/quadro";
@@ -162,19 +163,64 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
     ["tempo", textoDoTempo(c)],
     ["workers", textoDosWorkers(c)],
   ] as const;
+  const linha = useRef<HTMLSpanElement>(null);
+  const semPasso = c.desde === null ? null : ha(c.desde, agora);
+  // com o passo, a linha não passa da altura que teria sem ele: saem workers, duração e custo, nesta ordem, para a dica do cartão.
+  // Sem lista de dependências: o texto muda com o dado e com o minuto.
+  useLayoutEffect(() => {
+    const meta = linha.current;
+    const cartao = meta?.closest<HTMLElement>(".quadro-cartao");
+    if (!meta || !cartao) return;
+    const parte = (id: string) => meta.querySelector<HTMLElement>(`[data-parte="${id}"]`);
+    const ajusta = () => {
+      const todas = [...meta.querySelectorAll<HTMLElement>("[data-parte]")];
+      for (const el of todas) el.hidden = false;
+      const desde = meta.querySelector<HTMLElement>(".quadro-desde")!;
+      const icone = desde.querySelector<SVGElement>(".passo-icone")!;
+      // o molde: a própria linha escrita como sem o passo, medida e desfeita antes de pintar
+      const texto = desde.lastChild as Text;
+      const comPasso = texto.data;
+      texto.data = semPasso ?? "";
+      icone.style.display = "none";
+      desde.hidden = semPasso === null;
+      const teto = meta.offsetHeight;
+      texto.data = comPasso;
+      icone.style.display = "";
+      desde.hidden = false;
+      for (const id of ["workers", "tempo", "custo"]) {
+        if (meta.offsetHeight <= teto) break;
+        const el = parte(id);
+        if (el) el.hidden = true;
+      }
+      const fora = todas.filter((el) => el.hidden).map((el) => el.textContent);
+      if (fora.length > 0) cartao.title = fora.join(" · ");
+      else cartao.removeAttribute("title");
+    };
+    if (!passo) return;
+    ajusta();
+    // a largura do cartão muda com a janela, e a linha escondida (outra aba, até 900 px) só mede quando aparece
+    const observa = new ResizeObserver(ajusta);
+    observa.observe(meta);
+    return () => {
+      observa.disconnect();
+      for (const el of meta.querySelectorAll<HTMLElement>("[data-parte]")) el.hidden = false;
+      cartao.removeAttribute("title");
+    };
+  });
   return (
-    <span className="quadro-meta" data-testid="quadro-meta" data-passo={passo ? "" : undefined}>
+    <span ref={linha} className="quadro-meta" data-testid="quadro-meta" data-passo={passo ? "" : undefined}>
       {partes.map(
         ([id, texto]) =>
           texto !== null && (
-            <span key={id} className={passo && id === "workers" ? "quadro-meta-workers" : undefined}>
+            <span key={id} data-parte={passo ? id : undefined}>
               {id === "custo" && !marcas.custo ? partesDoCusto(c) : <Marcado texto={texto} faixas={marcas[id]} />}
             </span>
           ),
       )}
-      {(passo || c.desde !== null) && (
+      {(passo || semPasso !== null) && (
         <span className="quadro-desde" title={c.desde === null ? undefined : t(quando, { quando: dataCurta(c.desde) })}>
-          {passo ? cartaoDoPasso(passo, agora, t) : ha(c.desde!, agora)}
+          {passo && <PassoIcone etapa={passo.etapa} tamanho={12} />}
+          {passo ? cartaoDoPasso(passo, agora, t) : semPasso}
         </span>
       )}
     </span>
@@ -182,7 +228,7 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
 }
 
 function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory }: { c: Item; agora: number; achado?: Achado; confirmando: boolean; emAndamento: boolean; factory: string | null }) {
-  // o passo vivo mais antigo, só em Em andamento; a dica leva os workers, que somem quando falta largura
+  // o passo vivo mais antigo, só em Em andamento; a dica do cartão é escrita pela Meta (sem `title` aqui)
   const passo = emAndamento ? c.agora?.[0] : undefined;
   const motivo = textoDoMotivo(c);
   const marcas = achado?.marcas ?? {};
@@ -191,7 +237,7 @@ function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory }: {
   const Caixa = confirmando ? "div" : "a";
   const link = confirmando ? {} : { href: comFactory(`/tarefas/${c.numero}`, factory), draggable: false, onDragStart: (e: React.DragEvent) => e.preventDefault() };
   return (
-    <Caixa {...link} className="quadro-cartao" data-testid="quadro-cartao" data-numero={c.numero} data-estado={c.estado.codigo} data-espera={c.esperaVoce ? "" : undefined} title={passo ? (textoDosWorkers(c) ?? undefined) : undefined}>
+    <Caixa {...link} className="quadro-cartao" data-testid="quadro-cartao" data-numero={c.numero} data-estado={c.estado.codigo} data-espera={c.esperaVoce ? "" : undefined}>
       {porque.length > 0 && (
         <span className="quadro-filtro-linha" data-testid="cartao-filtro-linha">
           {porque.map((campo, i) => (
