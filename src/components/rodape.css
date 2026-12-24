@@ -11,6 +11,12 @@
 .rodape a:hover { color: var(--color-strong); }
 .rodape svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 900px) { .rodape-linha { width: calc(100% - 48px); } }
+/* de 768 a 799 px os dois lados não cabem na linha com os vãos de sempre: eles encolhem; se o texto do idioma ainda passar, a linha quebra */
+@media (min-width: 768px) and (max-width: 799px) {
+  .rodape-linha { flex-wrap: wrap; gap: 4px; }
+  .rodape-lado { gap: 6px; }
+  .rodape-versao { gap: 4px; }
+}
 /* celular: empilha e centraliza, com alvos de 44 px */
 @media (max-width: 767px) {
   .rodape-linha { flex-direction: column; gap: 4px; padding: 8px 0 16px; }

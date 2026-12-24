@@ -9,6 +9,7 @@ import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Quadro as QuadroVivo } from "./Quadro";
 import { Num } from "./Provenance";
 import { useIdioma } from "./Idioma";
+import { useCaminho } from "./Caminho";
 import { datas, t, traduz } from "@/lib/idioma";
 import { Avisos, type AvisoCanto } from "./Avisos";
 import { chaveArquivos, chaveOrca, chavePreco } from "./avisos";
@@ -147,6 +148,12 @@ function Indicadores({ p, periodo, q, quadroFalhou }: { p: Painel | null; period
 /** A página que abre: período, linha de atenção e os cinco indicadores. Cada pedido tem o seu aviso ao vivo e a sua falha. */
 export function Dashboard({ inicial }: { inicial: Periodo }) {
   useIdioma();
+  // o título mora na faixa, fora da linha do conteúdo
+  const { mostraTitulo } = useCaminho();
+  useLayoutEffect(() => {
+    mostraTitulo("Dashboard");
+    return () => mostraTitulo(null);
+  }, [mostraTitulo]);
   const [periodo, setPeriodo] = useState<Periodo>(inicial);
   // ao vivo: o painel no máximo a cada 15 s e o quadro a cada 2 s; o último aviso nunca se perde
   const avisoPainel = useLiveCalmo(15_000);
@@ -163,7 +170,10 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
   // o endereço leva o período (Semana fica de fora) e a tela troca sem recarregar
   const escolhe = (chave: Periodo) => {
     setPeriodo(chave);
-    window.history.replaceState(null, "", `${window.location.pathname}${chave === "semana" ? "" : `?periodo=${chave}`}`);
+    const q = new URLSearchParams(window.location.search);
+    if (chave === "semana") q.delete("periodo");
+    else q.set("periodo", chave);
+    window.history.replaceState(null, "", `${window.location.pathname}${q.size ? `?${q}` : ""}`);
   };
 
   const texto = p
@@ -181,7 +191,6 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
   return (
     <div className="dashboard">
       <div className="dashboard-cab" ref={cabRef}>
-        <h1>{t("Dashboard")}</h1>
         <p className="dashboard-periodo-texto" data-testid="dashboard-periodo">
           {texto}
         </p>
