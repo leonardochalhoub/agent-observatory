@@ -8,7 +8,7 @@
 
 /* quem vai para a direita é o seletor; onde o vão do cabeçalho é de 16 px, 4 px a menos deixam 12 px até o tema */
 header.top .idioma { display: flex; align-items: center; flex: none; margin-left: auto; }
-@media (min-width: 1201px), (max-width: 600px) { header.top .idioma { margin-right: -4px; } }
+@media (min-width: 1241px), (max-width: 720px) { header.top .idioma { margin-right: -4px; } }
 
 /* bandeira: 18 × 18, redonda pelo clip; o anel é o traço fino por cima. Cores dos países por classe. */
 .bandeira { display: block; flex: none; width: 18px; height: 18px; clip-path: circle(50%); opacity: 1; }
@@ -55,7 +55,7 @@ header.top .idioma { display: flex; align-items: center; flex: none; margin-left
     box-shadow: 0 8px 24px light-dark(rgb(0 0 0 / .15), rgb(0 0 0 / .35));
   }
   .idioma-trilho { display: flex; flex-direction: column; }
-  .idioma-pino, .idioma-trilho .idioma-sigla { display: none; }
+  .idioma-pino { display: none; }
   .idioma-opcao { gap: 12px; height: 44px; padding: 0 12px; border-radius: 8px; }
   .idioma-opcao:hover { background: color-mix(in srgb, var(--trilho) 50%, transparent); }
   .idioma-opcao:has(input:checked) { background: var(--trilho); }
@@ -64,24 +64,24 @@ header.top .idioma { display: flex; align-items: center; flex: none; margin-left
   .idioma-certo { flex: none; width: 16px; height: 16px; }
   .idioma-aviso { margin: 4px 0 0; padding: 8px 12px 12px; border-top: 1px solid light-dark(#e4e4e7, var(--color-border)); font-size: 12px; line-height: 16px; color: var(--color-muted); }
 }
-@media (max-width: 600px) { .idioma-lista { inset: 48px 8px auto auto; } }
+@media (max-width: 720px) { .idioma-lista { inset: 48px 8px auto auto; } }
 
-/* a partir de 1200 px: o botão, os nomes, o aviso e os certos somem; a lista vira caixa comum com o trilho de 246 × 32 e o pino sob o escolhido */
+/* a partir de 1200 px: o botão, os nomes, o aviso e os certos somem; a lista vira só o trilho de 108 × 32, três bandeiras com o pino (34 × 26) atrás da escolhida */
 @media (min-width: 1200px) {
   header.top .idioma-botao, .idioma-nome, .idioma-certo, .idioma-aviso { display: none; }
   .idioma-lista { display: block; position: static; inset: auto; width: auto; max-height: none; margin: 1px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; color: inherit; }
-  .idioma-trilho { position: relative; display: flex; align-items: center; box-sizing: border-box; width: 246px; height: 32px; padding: 3px; border-radius: 16px; background: var(--trilho); }
-  .idioma-pino { display: block; position: absolute; top: 3px; left: 3px; width: 80px; height: 26px; border-radius: 13px; background: var(--pino); transform: translateX(calc(var(--escolhido) * 80px)); transition: transform var(--desliza); }
-  .idioma-trilho:active .idioma-pino { transform: translateX(calc(var(--escolhido) * 80px)) scale(.97); transition-duration: 80ms; }
-  .idioma-opcao { justify-content: center; gap: 6px; width: 80px; height: 26px; padding: 0; border-radius: 13px; color: var(--color-muted); }
+  .idioma-trilho { position: relative; display: flex; align-items: center; box-sizing: border-box; width: 108px; height: 32px; padding: 3px; border-radius: 16px; background: var(--trilho); }
+  .idioma-pino { display: block; position: absolute; top: 3px; left: 3px; width: 34px; height: 26px; border-radius: 13px; background: var(--pino); transform: translateX(calc(var(--escolhido) * 34px)); transition: transform var(--desliza); }
+  .idioma-trilho:active .idioma-pino { transform: translateX(calc(var(--escolhido) * 34px)) scale(.97); transition-duration: 80ms; }
+  .idioma-opcao { justify-content: center; width: 34px; height: 26px; padding: 0; border-radius: 13px; }
   .idioma-opcao::before { content: ""; position: absolute; inset: -9px 0; }
-  .idioma-opcao:hover { background: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .1)); color: var(--color-ink); }
-  .idioma-opcao:has(input:checked) { background: none; color: var(--no-pino); }
+  .idioma-opcao:hover { background: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .1)); }
+  .idioma-opcao:has(input:checked) { background: none; }
   .idioma-opcao .bandeira { width: 18px; height: 18px; }
 }
 
 /* quem pede menos movimento não vê o pino nem a seta deslizar, nem o pino crescer ao clicar */
 @media (prefers-reduced-motion: reduce) {
   .idioma-seta, .idioma-pino, .idioma-trilho:active .idioma-pino { transition-duration: 0s; }
-  .idioma-trilho:active .idioma-pino { transform: translateX(calc(var(--escolhido) * 80px)); }
+  .idioma-trilho:active .idioma-pino { transform: translateX(calc(var(--escolhido) * 34px)); }
 }
