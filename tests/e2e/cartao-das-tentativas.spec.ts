@@ -3,7 +3,7 @@
 import type { Page, Locator, Route } from "@playwright/test";
 import type { App } from "./app";
 import { expect, node, openRun, test, usd } from "./app";
-import { abreFolha, abreTarefa, baixa, caixas, dados, grupo, verTodos } from "./imagem";
+import { abreFolha, abreTarefa, baixa, caixas, dados, espia, grupo, verTodos } from "./imagem";
 
 type Codigo = "andamento" | "falhou" | "concluido";
 /** Uma tentativa. Horas em UTC: São Paulo é UTC-3 (12:10Z é 09:10). `nano` null é tentativa sem preço. */
@@ -284,6 +284,7 @@ for (const [w, h] of [[1272, 649], [984, 662], [1440, 900]] as const)
   });
 
 test("A-6: doze agentes, cinco deles anteriores: sete cartões; o botão e a Equipe contam 6 workers; a soma é a do total, com um sem preço; a imagem tem as mesmas sete caixas", async ({ page, start }, info) => {
+  await espia(page);
   const app = await start();
   await page.setViewportSize({ width: 1272, height: 649 });
   await arvoreAurora(page, app.runId("tree-main"), () => SEIS);
@@ -408,7 +409,16 @@ test("A-9: a lista abre ao lado do cartão (à direita; à esquerda se não coub
     await expect(page.getByTestId("tentativas-lista")).toBeHidden();
     await expect(node(page, id).getByTestId("tentativas-faixa")).toBeFocused();
   }
-  expect([...lados].sort(), "os dois lados foram exercitados").toEqual(["direita", "esquerda"]);
+  // o outro lado não depende da arrumação: arrasta o desenho até sobrarem 100 px à direita do cartão mais à direita (< 336)
+  const ultimo = ids[xs.indexOf(Math.max(...xs))]!;
+  const antes = await retangulo(noInteiro(page, ultimo));
+  const anda = area.x + area.width - 100 - (antes.x + antes.width);
+  await page.mouse.move(area.x + 20, area.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(area.x + 20 + anda, area.y + 20, { steps: 8 });
+  await page.mouse.up();
+  await aoLado(page, ultimo, "esquerda");
+  await page.keyboard.press("Escape");
   // um trabalho só, com 12 tentativas, no meio: cabe à direita; 11 linhas de 44 px ou mais = 484, mais que a área: rola
   trabalhos = [trocadas("Inventário da Loja Aurora", 12)];
   await page.reload();
@@ -513,6 +523,7 @@ test("A-12: 984 × 662, cartão mais alto (nome em 3 linhas, motivo e faixa): a 
     return Math.round((c.y - (s.y + s.height)) / escala);
   };
   await expect.poll(vao).toBe(40);
+  console.log("A-12", JSON.stringify({ area: await retangulo(page.locator(".grafo-area")), alturas: await page.locator(".react-flow__node").evaluateAll((ns) => ns.map((n) => [(n as HTMLElement).offsetHeight, n.getBoundingClientRect().y, (n as HTMLElement).innerText.replace(/\n/g, " | ")])) }));
   // 16 + (199 do supervisor + 40 de vão + 232 do cartão) × 0,7 = 345,7, na área de 346. 1 px de folga: a borda de erro (2 px) pode dar 233
   const a = await retangulo(page.locator(".grafo-area"));
   for (const id of ["x6000", "x6002"]) {
