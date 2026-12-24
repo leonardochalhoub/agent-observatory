@@ -23,7 +23,7 @@
 }
 
 /* F62: o que acontece agora, em uma frase, sem caixa; na tela estreita quebra em até 3 linhas */
-.agora-frase { max-width: 720px; margin: 6px 0 10px; font-size: 15px; font-weight: 500; line-height: 28px; color: var(--color-ink); overflow-wrap: anywhere; }
+.agora-frase { display: flex; align-items: center; gap: 8px; max-width: 720px; margin: 4px 0 0; font-size: 15px; font-weight: 500; line-height: 28px; color: var(--color-ink); overflow-wrap: anywhere; }
 
 /* pílulas: a pílula do estado, o estado do despacho e os itens da faixa. O fundo é a superfície do cartão (`--color-subtle`), não `--panel`: os tons `-t` passam 4,5:1 sobre ela nos dois temas, e o cinza do `--panel` no claro não passa */
 .pilula, .estado-despacho, .tarefa-faixa li {
