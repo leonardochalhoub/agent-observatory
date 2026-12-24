@@ -228,5 +228,10 @@
   "Voltar para o quadro": ["Volver al tablero", "Back to the board"],
   "Não consegui tirar “{titulo}” do quadro.": ["No he podido quitar “{titulo}” del tablero.", "I couldn't take “{titulo}” off the board."],
   "Mais": ["Más", "More"],
+  "Mais 1 cartão: arraste o desenho": ["1 tarjeta más: arrastra el dibujo", "1 more card: drag the diagram"],
+  "Mais {n} cartões: arraste o desenho": ["{n} tarjetas más: arrastra el dibujo", "{n} more cards: drag the diagram"],
+  "fez tudo sozinho, sem WORKER": ["hizo todo solo, sin WORKER", "did it all alone, no WORKER"],
+  "ainda sem WORKER": ["aún sin WORKER", "no WORKER yet"],
+  "sem SUPERVISOR registrado": ["sin SUPERVISOR registrado", "no SUPERVISOR on record"],
   "Arraste o desenho para ver o resto.": ["Arrastra el dibujo para ver el resto.", "Drag the diagram to see the rest."]
 }
