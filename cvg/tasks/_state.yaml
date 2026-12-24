@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T02:59:48Z
-graph_revision_digest: sha256:f13c4f68cc7c1a4d586737a3b614c7a0f3339d8e4dfc8810892d789f35f7edbc
+graph_revision_digest: sha256:9964e7e3107f8961f036250a16540d17b2607c00020b2141c84c43e8491323a3
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1637,6 +1637,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T02:59:48Z
   validator_version: 2
+- id: T-20261222-worker-que-entregou-c2
+  path: cvg/tasks/T-20261222-worker-que-entregou-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T02:59:48Z
+  validator_version: 2
 - id: T-20261214-e2e-cartao
   path: cvg/tasks/parked/T-20261214-e2e-cartao.md
   status: parked
@@ -2078,14 +2084,15 @@ ready_queue:
   - T-20261222-traces-nomes
   - T-20261222-traces-papel
   - T-20261222-ultimas-operacoes-d
+  - T-20261222-worker-que-entregou-c2
 
 in_progress:
 
 blocked:
 
 stats:
-  total: 300
-  ready: 271
+  total: 301
+  ready: 272
   in_progress: 0
   blocked: 0
   done: 0
