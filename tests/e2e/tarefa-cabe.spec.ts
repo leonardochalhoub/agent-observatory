@@ -26,6 +26,8 @@ test("CB-1: a 1272 × 649 com zoom de 150%, a página da tarefa não rola e o ro
   const rodape = (await page.getByTestId("rodape").boundingBox())!;
   expect(rodape.y + rodape.height, "rodapé no fim da janela").toBeLessThanOrEqual(649.5);
   expect(await fimDaCaixa(page), "a caixa acaba antes do rodapé").toBeLessThanOrEqual(rodape.y + 0.5);
+  // as abas na linha do título não empurram a caixa
+  expect(Math.abs((await caixa(page)).y - 169), "topo da caixa").toBeLessThanOrEqual(0.5);
 });
 
 test("CB-2: a caixa vai até 17 px do fim da janela (1 da borda e 16 da margem); sem rodapé, sobe até lá", async ({ page, start }) => {
@@ -88,6 +90,55 @@ test("CB-5: o painel do agente começa na linha dos números e termina junto com
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight), "a página não rola").toBe(true);
 });
 
+// bot de 32 letras e título de 70
+const LONGOS = { bot: "bot-inventado-da-horta-do-bairro", titulo: "Canteiros novos da horta inventada com irrigação, adubo e placas novas" };
+
+/** `abreTarefa` cobra o título curto: aqui a tarefa longa é aberta à parte. */
+const abreLongo = async (page: Page, start: any) => {
+  await arvore(page, 5);
+  const app = await start();
+  const despachos = [grupo(1, app.runId("tree-main"), { titulo: TITULO, estado: "working", estadoAgente: ESTADOS[7] })];
+  const tarefa = {
+    numero: 77, ...LONGOS, resumo: "", estado: "in_progress", criadaEm: "2026-12-22T12:00:00Z", atualizadaEm: "2026-12-22T15:00:00Z", despachos,
+    execucoes: despachos[0]!.execucoes, total: despachos[0]!.total,
+  };
+  await page.route("**/api/tarefas/77", (r) => r.fulfill({ json: { tarefa, despachos } }));
+  await page.goto(app.url("/tarefas/77"));
+  await expect(node(page, "tree-main")).toBeVisible();
+};
+
+/** As abas são o último filho da linha do título, ao lado da situação, e o título aparece inteiro, sem reticências. */
+const abasNoTitulo = async (page: Page) => {
+  expect(await page.locator(".tarefa-topo > :last-child").getAttribute("data-testid")).toBe("tarefa-trilho");
+  const titulo = page.locator(".tarefa-topo h1");
+  await expect(titulo).toHaveText(LONGOS.titulo);
+  expect(await titulo.evaluate((e) => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth && getComputedStyle(e).textOverflow !== "ellipsis"), "título inteiro").toBe(true);
+  const trilho = (await page.getByTestId("tarefa-trilho").boundingBox())!;
+  const t = (await titulo.boundingBox())!;
+  expect(trilho.height, "trilho de 32 px").toBeCloseTo(32, 0);
+  expect(trilho.x, "à direita do título").toBeGreaterThanOrEqual(t.x + t.width);
+  expect(Math.abs(trilho.y + trilho.height / 2 - (t.y + t.height / 2)), "na linha do título").toBeLessThanOrEqual(1);
+};
+
+test("CB-5b: com bot e título compridos e o painel aberto, as abas ficam na linha do título e a página não rola", async ({ page, start }) => {
+  expect([LONGOS.bot.length, LONGOS.titulo.length]).toEqual([32, 70]);
+  await abreLongo(page, start);
+  await node(page, "tree-main").click();
+  await expect(page.getByTestId("painel-agente")).toBeVisible();
+  await abasNoTitulo(page);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight), "a página não rola").toBe(true);
+});
+
+test("CB-5c: a 984 × 662, sem painel, o título quebra em 2 linhas e a página não rola", async ({ browser, start }) => {
+  const context = await browser.newContext({ viewport: { width: 984, height: 662 } });
+  const page = await context.newPage();
+  await abreLongo(page, start);
+  await abasNoTitulo(page);
+  expect((await page.locator(".tarefa-topo h1").boundingBox())!.height, "2 linhas de 28").toBeCloseTo(56, 0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBe(662);
+  await context.close();
+});
+
 test("CB-6: o Resumo fica na aba Spec, que mostra o rótulo com o círculo tracejado quando não há spec", async ({ page, start }) => {
   await abreUm(page, start, { resumo: RESUMO });
   const trilho = page.getByTestId("tarefa-trilho");
@@ -105,6 +156,13 @@ test("CB-7: a 390 px o trilho ocupa a linha toda, com 44 px, e a página não ro
   const page = await context.newPage();
   await abreUm(page, start, { resumo: RESUMO });
   expect((await page.getByTestId("tarefa-trilho").boundingBox())!.height).toBeCloseTo(44, 0);
+  const abas = page.getByTestId("tarefa-trilho").getByRole("tab");
+  for (const escolhida of ["Arquitetura", "Spec"]) {
+    await abas.filter({ hasText: escolhida }).click();
+    const [a, b] = [(await abas.nth(0).boundingBox())!, (await abas.nth(1).boundingBox())!];
+    expect(Math.abs(a.width - b.width), `metade para cada, com ${escolhida}`).toBeLessThanOrEqual(1);
+    expect(Math.min(a.height, b.height), "alvo de 44 px (menos as bordas do trilho)").toBeGreaterThanOrEqual(42);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sem rolagem lateral").toBe(true);
   await context.close();
 });

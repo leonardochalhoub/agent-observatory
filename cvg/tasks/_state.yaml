@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T08:25:26Z
-graph_revision_digest: sha256:4b7606382ccae832a83b6d87dd6b72bc01542bf1afb106ab8e1d3d09e66013ac
+graph_revision_digest: sha256:e32497d18482a1f60abe906fb61168afa49e8360be10406a01920471d6fe9008
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1661,6 +1661,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T08:25:26Z
   validator_version: 2
+- id: T-20261222-spec-na-tela
+  path: cvg/tasks/T-20261222-spec-na-tela.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T08:25:26Z
+  validator_version: 2
 - id: T-20261222-supervisor-na-hora
   path: cvg/tasks/T-20261222-supervisor-na-hora.md
   status: ready
@@ -2256,6 +2262,7 @@ ready_queue:
   - T-20261222-seletor-bonito
   - T-20261222-sem-voltar
   - T-20261222-spec-lida
+  - T-20261222-spec-na-tela
   - T-20261222-supervisor-na-hora
   - T-20261222-supervisor-que-volta
   - T-20261222-tarefa-cabe-e
@@ -2287,8 +2294,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 329
-  ready: 300
+  total: 330
+  ready: 301
   in_progress: 0
   blocked: 0
   done: 0
