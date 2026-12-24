@@ -63,6 +63,7 @@
 /* a margem negativa mantém a dica da parada na altura em que a tela do dono cabe */
 .fontes-copiar { flex: none; min-width: 24px; min-height: 24px; margin-block: -2px; padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: 6px; background: none; color: var(--color-ink); font-size: 12px; }
 [data-testid="fontes-como"] ul { max-width: 720px; }
+.fontes-mais { display: none; }
 
 @media (max-width: 1199px) {
   .fontes-coluna ul.fontes-abas { grid-auto-rows: 44px; }
@@ -94,6 +95,24 @@
   .fontes-fonte > summary .fontes-quantos { grid-column: 1; grid-row: 2; text-align: left; font-size: 13px; }
   .fontes-fonte > summary .fontes-quando { grid-column: 2; grid-row: 2; font-size: 13px; }
   .fontes-fonte li { min-height: 32px; }
+}
+
+/* Ingestão, no celular */
+@media (max-width: 768px) {
+  .fontes-exemplos li { display: grid; gap: 4px; padding: 8px 0; }
+  .fontes-exemplos code { line-height: 18px; overflow-wrap: anywhere; }
+  .fontes-exemplos .fontes-copiar { width: 100%; }
+  .fontes-exemplos:not([data-todos]) > li:nth-child(n + 4) { display: none; }
+  .fontes-mais { display: block; width: 100%; min-height: 44px; margin-top: 4px; border: 1px solid var(--color-control-border); border-radius: 6px; background: none; color: var(--color-ink); font-size: 13px; }
+  /* o título divide a linha com a contagem; o resto usa a largura do cartão */
+  .fontes-avisos > li > div { display: contents; }
+  .fontes-avisos > li > div > * { grid-column: 2 / -1; }
+  .fontes-avisos > li > div > p:first-child { grid-column: 2; }
+  .fontes-avisos > li > .fontes-quantos { grid-column: 3; grid-row: 1; }
+  .fontes-avisos .fontes-ver { justify-self: start; }
+  .fontes-avisos > li > div > :is(.fontes-exemplos, .fontes-mais) { grid-column: 1 / -1; }
+  .fontes-exemplos { padding-left: 0; border-left: 0; }
+  .fontes-situacao > p:not(.fontes-frase) { padding-left: 26px; }
 }
 
 /* C1, só na tela do dono (1272 × 649). Conta do Designer (spec F2), não refeita aqui: título 20/28 com 8 px acima (36 px); pílulas de 28 com vão de 4;

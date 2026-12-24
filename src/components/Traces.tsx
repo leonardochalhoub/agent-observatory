@@ -249,7 +249,7 @@ function Recorte({ s }: { s: TraceStats }) {
 /** Um filtro ativo: o texto é o rótulo; o × sai por CSS, e o botão leva o nome do filtro. `titulo` põe o nome técnico no title. */
 function Pilula({ texto, nome, titulo, onRemover }: { texto: string; nome: string; titulo?: string; onRemover: () => void }) {
   return (
-    <span className="traces-pilula" data-testid="trace-pilula" title={titulo}>
+    <span className="traces-pilula" data-testid="trace-pilula" data-largo={texto.length > 24 || undefined} title={titulo}>
       {texto}
       <button type="button" className="traces-pilula-x" aria-label={`Remover filtro ${nome}`} onClick={onRemover} />
     </span>
@@ -373,9 +373,9 @@ export function Traces() {
       <div className="traces-filtros" role="group" aria-label="Filtros de traces">
         <RecorteDaLista />
         <Seletor id="filtro-papel" rotulo="Papel" todos="Todos os papéis" valor={filtros.papel} opcoes={PAPEIS} onEscolher={(v) => setFiltros((f) => ({ ...f, papel: papelDe(v) }))} />
+        <Seletor id="filtro-projeto" rotulo="Projeto" todos="Todos os projetos" valor={filtros.projeto} opcoes={lista.opcoes.projetos} onEscolher={(v) => setFiltros((f) => ({ ...f, projeto: corta(v) }))} />
         {/* dentro de uma tarefa, o seletor some: a tarefa do endereço é o recorte, e o parâmetro é o mesmo */}
         {!alvo?.startsWith("tarefa=") && <Seletor id="filtro-tarefa" rotulo="Tarefa" todos="Todas as tarefas" valor={filtros.tarefa} opcoes={lista.opcoes.tarefas} onEscolher={(v) => setFiltros((f) => ({ ...f, tarefa: corta(v) }))} />}
-        <Seletor id="filtro-projeto" rotulo="Projeto" todos="Todos os projetos" valor={filtros.projeto} opcoes={lista.opcoes.projetos} onEscolher={(v) => setFiltros((f) => ({ ...f, projeto: corta(v) }))} />
         <Seletor id="filtro-modelo" rotulo="Modelo" todos="Todos os modelos" valor={filtros.modelo} opcoes={lista.opcoes.modelos} nome={(m) => modeloCurto(m) ?? m} titulo={(m) => m} onEscolher={(v) => setFiltros((f) => ({ ...f, modelo: corta(v) }))} />
         <Seletor id="filtro-periodo" rotulo="Período" todos="Todo o período" valor={filtros.periodo} opcoes={PERIODOS.map((p) => p.valor)} nome={(v) => PERIODOS.find((p) => p.valor === v)?.rotulo ?? v} onEscolher={(v) => setFiltros((f) => ({ ...f, periodo: periodoDe(v) }))} />
         <Seletor
