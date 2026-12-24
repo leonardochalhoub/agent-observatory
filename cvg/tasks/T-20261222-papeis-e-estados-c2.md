@@ -39,9 +39,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T19:19:00Z
 evidence_refs: []
 
 tests:
@@ -50,6 +50,10 @@ signed_off: true
 signed_off_by: supervisor:Simone
 signed_off_at: 2026-12-24T19:08:50Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:fb998e2198288ffed8d2ee8be901b8cb803141e555d27fa6b1a0be0452376be1
+accepted_tier: 1
+accepted_attempt_id: ba7cad1a-7556-4809-be59-dfc847340713
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:fb998e2198288ffed8d2ee8be901b8cb803141e555d27fa6b1a0be0452376be1
+acceptance_record_digest: sha256:919937b154d017bde5b84f1d61372dbaaecd548ea150ba18583f97f6892966c5
 ---
 Papel: worker Raul | especialista-telas; leia a definição dela e atue como tal.
 
