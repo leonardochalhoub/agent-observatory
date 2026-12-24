@@ -35,9 +35,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T05:40:06Z
 evidence_refs: []
 
 tests:
@@ -50,6 +50,10 @@ signed_off: true
 signed_off_by: supervisor:Lina
 signed_off_at: 2026-12-24T05:36:06Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8dfe333a3e17289cb6a1756c92ac483f971a40ef1c1636e4afb898bb7145012d
+accepted_tier: 1
+accepted_attempt_id: 30232fcb-2aa9-45ce-aa30-c7f331353f63
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8dfe333a3e17289cb6a1756c92ac483f971a40ef1c1636e4afb898bb7145012d
+acceptance_record_digest: sha256:0a271dbe5e4f0a189e53a28cf17f381faacd8860375f68339ee35ba128db6876
 ---
 Papel: worker Nilo | especialista-dados-ts; leia a definição dela e atue como tal.
 
