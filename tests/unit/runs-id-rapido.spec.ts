@@ -102,6 +102,8 @@ const get = async (qs: string) => {
   const text = await r.text();
   return { status: r.status, text, body: JSON.parse(text), ms: performance.now() - t, lidas: (globalThis as any).__lidas as number };
 };
+// a folha supervisor-na-hora acrescenta `abertura` a cada execução; nenhuma daqui nasceu de despacho, então é sempre null. O resto segue igual ao de antes
+const semAbertura = (s: string) => s.replaceAll(',"abertura":null', "");
 const hash = (s: string) => createHash("sha1").update(s).digest("hex").slice(0, 12);
 
 const CASOS: [string, string][] = [
@@ -123,7 +125,7 @@ const CASOS: [string, string][] = [
 
 test("RR-1: a resposta de ?id=N é igual à de antes, campo a campo (hash de cada caso, medido na base)", async () => {
   const feitos: Record<string, string> = {};
-  for (const [nome, qs] of CASOS) feitos[nome] = hash((await get(qs)).text);
+  for (const [nome, qs] of CASOS) feitos[nome] = hash(semAbertura((await get(qs)).text));
   expect(feitos).toEqual(GOLDEN);
 });
 
@@ -150,7 +152,7 @@ test("RR-3: a página sem id e a lista sem limit seguem como antes", async () =>
   expect(pagina.body.grupos).toEqual([]);
   // F11 2c: a página ganhou `antigos` (também vazio nas fixtures)
   expect(pagina.body.antigos).toEqual([]);
-  expect(hash(pagina.text.replace(',"grupos":[]', "").replace(',"antigos":[]', ""))).toBe(GOLDEN_PAGINA);
+  expect(hash(semAbertura(pagina.text).replace(',"grupos":[]', "").replace(',"antigos":[]', ""))).toBe(GOLDEN_PAGINA);
   const lista = await get("");
   expect(lista.body.runs.length).toBe(N + 12);
 });

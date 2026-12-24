@@ -9,7 +9,7 @@ import { botsDaLeve, comHistorico, conservaHistorico, itensDaPagina, mergeOrca, 
 import { dirs, obj, sha, type Row, type SourceAdapter } from "./adapters/types";
 import type { Config, Livro } from "./config";
 import type { Db } from "./db";
-import { derive, lerNascimentos } from "./derive";
+import { declaraNaHora, derive, lerNascimentos } from "./derive";
 import { redact, redactJson, truncate } from "./redact";
 import { runsCodexExec } from "./shell";
 
@@ -403,9 +403,13 @@ const setMeta = (db: Db, key: string, value: string) => db.raw.prepare("INSERT O
 
 const seenFiles = new WeakMap<Db, { sig: string; files: Map<string, { stamp: string; shown: string }> }>();
 
-// o último derive deste processo: `maxId` é o maior run.id na hora; `pendente`, uma linha nova que esperou o intervalo; `ms`, quanto durou
-const derivados = new WeakMap<Db, { at: number; maxId: number; pendente: boolean; ms: number }>();
+// o último derive deste processo: `maxId` é o maior run.id na hora; `pendente`, uma linha nova que esperou o intervalo; `ms`, quanto durou;
+// `marca`, o que a declaração na hora já viu desde então (`marcaDaDeclaracao`)
+const derivados = new WeakMap<Db, { at: number; maxId: number; pendente: boolean; ms: number; marca: string }>();
 const maxRunId = (db: Db) => Number((db.raw.prepare("SELECT coalesce(max(id), 0) AS m FROM run").get() as any).m);
+/** O que a declaração na hora ainda não viu: o registro (hash), o maior id e quantas execuções acima de `depois` já têm mensagem. */
+const marcaDaDeclaracao = (db: Db, registro: string, depois: number) =>
+  JSON.stringify([registro, maxRunId(db), Number((db.raw.prepare("SELECT count(DISTINCT run_id) AS n FROM event WHERE run_id > ? AND type = 'message' AND name = 'user'").get(depois) as any).n)]);
 const fonteDe = (db: Db, id: number) => (db.raw.prepare("SELECT source FROM run WHERE id = ?").get(id) as any)?.source as string | undefined;
 
 const stampOf = (path: string) => {
@@ -711,6 +715,19 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
     if (ultimo && Date.now() - ultimo.at < espera) {
       // a novidade fica pendente e deriva sozinha quando a espera passa; as linhas já estão no banco
       if (changed.size) ultimo.pendente = true;
+      // enquanto o derive espera, o registro e as execuções novas valem já; roda só quando a marca desde o último derive mudou
+      const marca = marcaDaDeclaracao(db, nascimentosFrom, ultimo.maxId);
+      if (marca !== ultimo.marca) {
+        db.raw.exec("BEGIN IMMEDIATE");
+        try {
+          for (const id of declaraNaHora(db, config, ultimo.maxId)) changed.add(id);
+          db.raw.exec("COMMIT");
+        } catch (e) {
+          db.raw.exec("ROLLBACK");
+          throw e;
+        }
+        ultimo.marca = marca;
+      }
     } else {
       const orca = getMeta(db, "orca");
       const snapshot = () => db.raw.prepare("SELECT id, billing, kind FROM run").all() as any[];
@@ -727,7 +744,8 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
         db.raw.exec("ROLLBACK");
         throw e;
       }
-      derivados.set(db, { at: Date.now(), maxId: maxRunId(db), pendente: false, ms: Date.now() - inicio });
+      const maxId = maxRunId(db);
+      derivados.set(db, { at: Date.now(), maxId, pendente: false, ms: Date.now() - inicio, marca: marcaDaDeclaracao(db, nascimentosFrom, maxId) });
       for (const r of snapshot()) if (before.get(r.id) !== `${r.billing} ${r.kind}`) changed.add(Number(r.id));
     }
   }

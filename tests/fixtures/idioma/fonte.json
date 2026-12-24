@@ -45,5 +45,7 @@
   "role gravado no banco: nome do bot do Orca ou subagente sem chamada do pai": ["role guardado en la base de datos: nombre del bot de Orca o subagente sin llamada del padre", "role saved in the database: name of the Orca bot, or a subagent with no call from its parent"],
   "registro de nascimento da pasta do executor, ou executores do factory/runs.jsonl pela sessão ou pela pasta única": ["registro de creación de la carpeta del ejecutor, o ejecutores de factory/runs.jsonl por la sesión o por la carpeta única", "creation record of the executor's folder, or executors in factory/runs.jsonl matched by session or by the single folder"],
   "linha Papel no começo do pedido que a Orca entregou ao agente": ["línea Papel al principio del pedido que Orca entregó al agente", "Papel line at the start of the request Orca delivered to the agent"],
-  "Nenhuma fonte estruturada declara este valor.": ["Ninguna fuente estructurada declara este valor.", "No structured source states this value."]
+  "Nenhuma fonte estruturada declara este valor.": ["Ninguna fuente estructurada declara este valor.", "No structured source states this value."],
+  "abrindo": ["abriendo", "opening"],
+  "abriu sem dizer a especialidade": ["se abrió sin decir la especialidad", "opened without stating its specialty"]
 }

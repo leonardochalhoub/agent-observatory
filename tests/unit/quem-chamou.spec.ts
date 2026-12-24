@@ -110,10 +110,10 @@ describe("papel e especialista do pedido", () => {
     const n = no(await cena({ w: worker("ctx_a1", "Papel: supervisor Caio | agentspec:architect:genai-architect; leia") }));
     expect([n.papel, n.especialista]).toEqual(["supervisor", "agentspec:architect:genai-architect"]);
   });
-  test("QC-11 sem a linha, ou com ela citada no meio da tarefa, diz que foi aberto sem especialista", async () => {
+  test("QC-11 sem a linha, ou com ela citada no meio da tarefa, é supervisor que não disse a especialidade", async () => {
     for (const tarefa of ["Faça x", `Faça x\nPapel: worker Davi | ${PY}`]) {
       const n = no(await cena({ w: worker("ctx_a1", tarefa) }));
-      expect([n.papel, n.especialista, n.semEspecialista], tarefa).toEqual(["worker", null, "aberto sem especialista"]);
+      expect([n.papel, n.especialista, n.semEspecialista], tarefa).toEqual(["supervisor", null, "abriu sem dizer a especialidade"]);
     }
   });
   test("QC-12 o agente com que a sessão abriu vale mais que a linha do pedido", async () => {
