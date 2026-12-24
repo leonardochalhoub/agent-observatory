@@ -17,7 +17,7 @@ const abre = async (browser: Browser, url: string, [width, height] = [1248, 790]
 };
 const emIdioma = async (page: Page, i: Idioma, r: string) => {
   await expect(page.locator("html"), r).toHaveAttribute("lang", LANG[i]);
-  await expect(page.locator("header.top nav a").nth(3), r).toContainText(EXECUCOES[i]);
+  await expect(page.locator('header.top nav a[href^="/execucoes"]'), r).toContainText(EXECUCOES[i]);
   await expect(radio(page, i), r).toBeChecked();
 };
 
