@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { periodRange } from "../lib/period";
 import { obj } from "./adapters/types";
+import { cicloDe, formaDe, leituraDe, medianaMin, ordemDaLeitura, piorLeitura, usadasDe, type Ciclo, type Forma, type Lado, type Leitura } from "./aprendeu";
 import type { Periodo } from "./dashboard";
 import type { Db } from "./db";
 import type { OrcaState } from "./adapters/orca";
@@ -17,9 +18,12 @@ import { tarefasDoOrca } from "./tarefas";
 /** A ordem em que cada minuto acima do previsto procura a sua causa. */
 const CAUSAS = ["vaga", "parada", "outra", "juiz", "testes", "preparo", "codigo", "pressa", "escopo", "partes", "ferramenta"] as const;
 export type Causa = (typeof CAUSAS)[number];
-type Resultado = "abaixo" | "dentro" | "passou" | "muito-acima";
+export type Resultado = "abaixo" | "dentro" | "passou" | "muito-acima";
 
 export interface Desempenho {
+  ciclo: Ciclo;
+  /** minutos do pedido à entrega (mediana) nesta semana e na anterior */
+  pedidoEntrega: { atual: number | null; passada: number | null };
   numeros: { comparadas: number; dentro: number; minutosAcima: number; causa: Causa | null; base: "antes" | "depois" };
   tarefas: Linha[];
   causas: LinhaCausa[];
@@ -55,8 +59,28 @@ export interface Linha {
   semExplicacaoMin: number | null;
   licao: { estado: "escrita" | "falta" | "nao-precisa"; frase: string | null; onde: string | null; motivo: string | null };
 }
-export interface LinhaCausa { causa: Causa; tarefas: number[]; minutos: number; parte: number }
-export interface LinhaLicao { causa: Causa; licao: string; onde: string; desde: string; tarefa: number; antesMin: number | null; depoisMin: number | null }
+export interface LinhaCausa {
+  causa: Causa;
+  tarefas: number[];
+  minutos: number;
+  parte: number;
+  /** a lição de pior leitura da causa; `com` e `de` são os do depois */
+  licao: { leitura: Leitura; com: number; de: number; desde: string; antesPct: number | null; depoisPct: number | null } | null;
+}
+export interface LinhaLicao {
+  causa: Causa;
+  licao: string;
+  onde: string;
+  desde: string;
+  tarefa: number;
+  antesMin: number | null;
+  depoisMin: number | null;
+  forma: Forma;
+  leitura: Leitura;
+  antes: Lado;
+  depois: Lado;
+  voltouEm: { tarefa: number; titulo: string; minutos: number; fim: string }[];
+}
 
 /** Uma linha do arquivo de fatos; os demais campos dependem de `fato` e são conferidos no uso. */
 export interface Fato {
@@ -70,6 +94,10 @@ export interface Fato {
 const MINUTO = 60_000;
 /** Antes disto o tempo de juiz não conta como causa. */
 const JUIZ_DESDE = Date.parse("2026-12-14T03:00:00Z");
+/** A causa vaga só é medida desde aqui: tarefa começada antes não entra no "antes" dela. */
+const VAGA_DESDE = Date.parse("2026-12-23T18:35:51-03:00");
+/** Uma tarefa "tem o erro" da lição com estes minutos ou mais da causa. */
+const ERRO_MIN = 5;
 
 /** Os tipos de fato que esta aba usa. Outro tipo é de outro módulo da Factory: a linha é pulada, não é ilegível. */
 const FATOS_DA_ABA = ["estimativa", "revisao", "assume", "causa", "licao", "sem-licao"] as const;
@@ -211,15 +239,35 @@ function comecosDe(fatos: Fato[]): Map<number, number> {
   return saida;
 }
 
-/** B-2: número do item → hora do primeiro "in_progress" do histórico (do mais velho ao mais novo). Data ilegível não entra. */
-function emAndamentoDoOrca(db: Db): Map<number, string> {
-  const saida = new Map<number, string>();
+type ItemDoOrca = NonNullable<OrcaState["items"]>[number];
+
+function itensDoOrca(db: Db): ItemDoOrca[] {
   const meta = db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value: string } | undefined;
-  for (const item of meta ? ((JSON.parse(meta.value) as OrcaState).items ?? []) : []) {
+  return meta ? ((JSON.parse(meta.value) as OrcaState).items ?? []) : [];
+}
+
+/** B-2: número do item → hora do primeiro "in_progress" do histórico (do mais velho ao mais novo). Data ilegível não entra. */
+function emAndamentoDoOrca(itens: ItemDoOrca[]): Map<number, string> {
+  const saida = new Map<number, string>();
+  for (const item of itens) {
     const primeiro = item.historico?.find((h) => h.para === "in_progress");
     if (primeiro && !Number.isNaN(Date.parse(primeiro.em))) saida.set(item.number, primeiro.em);
   }
   return saida;
+}
+
+/** B-6: mediana, da criação à conclusão, dos itens `numeros` concluídos nesta semana e na anterior. */
+function pedidoAEntrega(itens: ItemDoOrca[], numeros: Set<number>, agora: Date): Desempenho["pedidoEntrega"] {
+  const entregas = itens.flatMap((i) => {
+    if (!numeros.has(i.number)) return [];
+    const feita = i.historico?.findLast((h) => h.para === "done")?.em ?? (!i.historico?.length && i.status === "done" ? i.updatedAt : null);
+    const fim = Date.parse(feita ?? "");
+    const minutos = (fim - Date.parse(i.createdAt ?? "")) / MINUTO;
+    return Number.isNaN(minutos) ? [] : [{ fim, minutos }];
+  });
+  const mediana = ({ from, to }: { from: Date; to: Date }) => medianaMin(entregas.filter((e) => e.fim >= from.getTime() && e.fim < to.getTime()).map((e) => e.minutos));
+  const semana = periodRange("semana", agora);
+  return { atual: mediana(semana), passada: mediana(periodRange("semana", new Date(semana.from.getTime() - 1))) };
 }
 
 /** Uma linha; `fatos` são os da tarefa, do mais velho ao mais novo; `desde` é o primeiro "in_progress". */
@@ -305,8 +353,63 @@ function tabelaDeCausas(linhas: Linha[]): LinhaCausa[] {
   return CAUSAS.flatMap((causa): LinhaCausa[] => {
     const com = linhas.filter((l) => minutosDe(l, causa) > 0).sort((a, b) => minutosDe(b, causa) - minutosDe(a, causa) || b.tarefa - a.tarefa);
     const minutos = soma(com.map((l) => minutosDe(l, causa)));
-    return minutos > 0 ? [{ causa, tarefas: com.map((l) => l.tarefa), minutos, parte: minutos / total }] : [];
+    return minutos > 0 ? [{ causa, tarefas: com.map((l) => l.tarefa), minutos, parte: minutos / total, licao: null }] : [];
   }).sort((a, b) => b.minutos - a.minutos);
+}
+
+/** Um lado da lição e as tarefas dele que têm o erro, da que mais custou à que menos. */
+function ladoDe(linhas: Linha[], causa: Causa): { lado: Lado; comErro: Linha[] } {
+  const comErro = linhas.filter((l) => minutosDe(l, causa) >= ERRO_MIN).sort((a, b) => minutosDe(b, causa) - minutosDe(a, causa) || b.tarefa - a.tarefa);
+  const minutos = linhas.length ? Math.round((soma(linhas.map((l) => minutosDe(l, causa))) * 10) / linhas.length) / 10 : null;
+  return { lado: { com: comErro.length, de: linhas.length, minutos }, comErro };
+}
+
+/**
+ * Uma linha por causa e frase, com a data e a tarefa da primeira, só as dos últimos 6 meses.
+ * `doRecorte` alimenta `antesMin`/`depoisMin` (o período do botão); `todas` alimenta a leitura (6 meses).
+ */
+function tabelaDeLicoes(fatos: Fato[], doRecorte: Linha[], todas: Linha[], agora: number): LinhaLicao[] {
+  const desdeQuando = periodRange("6meses", new Date(agora)).from.getTime();
+  const primeiras = new Map<string, { fato: Fato; causa: Causa; licao: string; onde: string }>();
+  for (const f of [...fatos].sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora))) {
+    const causa = causaDe(f.causa);
+    if (f.fato !== "licao" || !causa || typeof f.licao !== "string" || typeof f.onde !== "string") continue;
+    const chave = JSON.stringify([causa, f.licao]);
+    if (!primeiras.has(chave)) primeiras.set(chave, { fato: f, causa, licao: f.licao, onde: f.onde });
+  }
+  const custo = (l: LinhaLicao) => soma(l.voltouEm.map((v) => v.minutos));
+  return [...primeiras.values()]
+    .filter(({ fato }) => Date.parse(fato.hora) >= desdeQuando)
+    .map(({ fato, causa, licao, onde }): LinhaLicao => {
+      const desde = Date.parse(fato.hora);
+      const media = (lado: Linha[]) => (lado.length ? Math.round(soma(lado.map((l) => minutosDe(l, causa))) / lado.length) : null);
+      const comparadas = doRecorte.filter((l) => l.resultado !== null);
+      const outras = todas.filter((l) => l.resultado !== null && l.tarefa !== fato.tarefa);
+      const antes = ladoDe(outras.filter((l) => Date.parse(l.inicio) < desde && !(causa === "vaga" && Date.parse(l.inicio) < VAGA_DESDE)), causa);
+      const depois = ladoDe(outras.filter((l) => Date.parse(l.inicio) >= desde), causa);
+      return {
+        causa, licao, onde, desde: fato.hora, tarefa: fato.tarefa,
+        antesMin: media(comparadas.filter((l) => Date.parse(l.inicio) < desde)),
+        depoisMin: media(comparadas.filter((l) => Date.parse(l.inicio) >= desde)),
+        forma: formaDe(fato.forma),
+        leitura: leituraDe(antes.lado, depois.lado),
+        antes: antes.lado,
+        depois: depois.lado,
+        voltouEm: depois.comErro.map((l) => ({ tarefa: l.tarefa, titulo: l.titulo, minutos: minutosDe(l, causa), fim: l.fim! })),
+      };
+    })
+    // pior leitura primeiro, depois a que mais custou desde então; empate, a mais antiga
+    .sort((a, b) => ordemDaLeitura(a.leitura) - ordemDaLeitura(b.leitura) || custo(b) - custo(a) || Date.parse(a.desde) - Date.parse(b.desde));
+}
+
+/** A lição de pior leitura da causa; `licoes` já vem da pior para a melhor. */
+function licaoDaCausa(licoes: LinhaLicao[], causa: Causa): LinhaCausa["licao"] {
+  const daCausa = licoes.filter((l) => l.causa === causa);
+  const pior = piorLeitura(daCausa.map((l) => l.leitura));
+  const licao = daCausa.find((l) => l.leitura === pior);
+  if (!licao) return null;
+  const pct = ({ com, de }: Lado) => (de ? Math.round((com * 100) / de) : null);
+  return { leitura: licao.leitura, com: licao.depois.com, de: licao.depois.de, desde: licao.desde, antesPct: pct(licao.antes), depoisPct: pct(licao.depois) };
 }
 
 const ORDEM: (Resultado | null)[] = ["muito-acima", "passou", "abaixo", "dentro", null];
@@ -319,37 +422,21 @@ export function montaDesempenho(e: {
   fatos: ReturnType<typeof lerFatos>;
   agora: number;
   emAndamento?: Map<number, string>;
-}): Desempenho {
+  /** quais `tarefas` são do período do botão (sem isso, todas); as lições contam com todas */
+  noPeriodo?: (tarefa: number) => boolean;
+}): Omit<Desempenho, "ciclo" | "pedidoEntrega"> {
   const fatosDe = porTarefa(e.fatos.fatos);
 
-  const linhas = e.tarefas
+  const todas = e.tarefas
     .flatMap((t) => {
       const r = e.relogios.get(t.numero);
       return r ? [monta(t, r, e.etapas.get(t.numero) ?? [], fatosDe.get(t.numero) ?? [], e.emAndamento?.get(t.numero))] : [];
     })
     .sort((a, b) => ORDEM.indexOf(a.resultado) - ORDEM.indexOf(b.resultado) || distancia(b) - distancia(a) || b.tarefa - a.tarefa);
+  const linhas = e.noPeriodo ? todas.filter((l) => e.noPeriodo!(l.tarefa)) : todas;
 
-  // comparada: fechada e com estimativa
-  const comparadas = linhas.filter((l) => l.resultado !== null);
-  const antes = comparadas.filter((l) => l.quando === "antes");
-  const base = antes.length >= 10 ? "antes" : "depois";
-  const usadas = base === "antes" ? antes : comparadas;
-
-  // B-5: toda lição do arquivo, de qualquer período e tarefa; antes/depois só das comparadas do recorte
-  const licoes = e.fatos.fatos
-    .filter((f) => f.fato === "licao")
-    .flatMap((f): LinhaLicao[] => {
-      const causa = causaDe(f.causa);
-      if (!causa || typeof f.licao !== "string" || typeof f.onde !== "string") return [];
-      const desde = Date.parse(f.hora);
-      const media = (lado: Linha[]) => (lado.length ? Math.round(soma(lado.map((l) => minutosDe(l, causa))) / lado.length) : null);
-      return [{
-        causa, licao: f.licao, onde: f.onde, desde: f.hora, tarefa: f.tarefa,
-        antesMin: media(comparadas.filter((l) => Date.parse(l.inicio) < desde)),
-        depoisMin: media(comparadas.filter((l) => Date.parse(l.inicio) >= desde)),
-      }];
-    })
-    .sort((a, b) => Date.parse(b.desde) - Date.parse(a.desde));
+  const { base, usadas } = usadasDe(linhas);
+  const licoes = tabelaDeLicoes(e.fatos.fatos, linhas, todas, e.agora);
 
   const semRegistro = linhas.filter((l) => l.partes.esperando === null).length;
   const avisos: Desempenho["avisos"] = [];
@@ -366,7 +453,7 @@ export function montaDesempenho(e: {
       base,
     },
     tarefas: linhas,
-    causas: tabelaDeCausas(usadas),
+    causas: tabelaDeCausas(usadas).map((c) => ({ ...c, licao: licaoDaCausa(licoes, c.causa) })),
     licoes,
     avisos,
   };
@@ -381,13 +468,27 @@ export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string |
   const dona = factoryDasExecucoes(db, declaradas);
   const fatos = lerFatos();
   const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(fatos.fatos));
-  const tarefas = doRecorte.flatMap((t) => {
-    const r = relogios.get(t.numero);
-    if (!r || !(r.aberta || (r.fim >= from.getTime() && r.fim < to.getTime()))) return [];
-    const factory = factoryDaTarefa(t, dona);
-    return [{ numero: t.numero, titulo: t.titulo, factory: factory === SEM_FACTORY ? null : factory }];
-  });
-  const resposta = montaDesempenho({ tarefas, relogios, etapas: etapasPorTarefa(db), fatos, agora: agora.getTime(), emAndamento: emAndamentoDoOrca(db) });
+  const tarefasDe = ({ from, to }: { from: Date; to: Date }) =>
+    doRecorte.flatMap((t) => {
+      const r = relogios.get(t.numero);
+      if (!r || !(r.aberta || (r.fim >= from.getTime() && r.fim < to.getTime()))) return [];
+      const factory = factoryDaTarefa(t, dona);
+      return [{ numero: t.numero, titulo: t.titulo, factory: factory === SEM_FACTORY ? null : factory }];
+    });
+  const doPeriodo = new Set(tarefasDe({ from, to }).map((t) => t.numero));
+  const itens = itensDoOrca(db);
+  const base = { relogios, etapas: etapasPorTarefa(db), fatos, agora: agora.getTime(), emAndamento: emAndamentoDoOrca(itens) };
+  const resposta = montaDesempenho({ ...base, tarefas: tarefasDe(periodRange("6meses", agora)), noPeriodo: (n) => doPeriodo.has(n) });
+  // a semana anterior inteira: só as estimadas antes, e só no botão da semana
+  const passada = filtro.periodo === "semana"
+    ? montaDesempenho({ ...base, tarefas: tarefasDe(periodRange("semana", new Date(from.getTime() - 1))).filter((t) => !relogios.get(t.numero)!.aberta) })
+        .tarefas.filter((l) => l.quando === "antes").map((l) => l.resultado)
+    : null;
   const nomes = new Map(declaradas.map((f) => [f.id, f.nome]));
-  return { ...resposta, tarefas: resposta.tarefas.map((l) => ({ ...l, factoryNome: l.factory === null ? null : (nomes.get(l.factory) ?? l.factory) })) };
+  return {
+    ...resposta,
+    tarefas: resposta.tarefas.map((l) => ({ ...l, factoryNome: l.factory === null ? null : (nomes.get(l.factory) ?? l.factory) })),
+    ciclo: cicloDe({ tarefas: resposta.tarefas, licoes: resposta.licoes, passada, agora: agora.getTime() }),
+    pedidoEntrega: pedidoAEntrega(itens, new Set(doRecorte.map((t) => t.numero)), agora),
+  };
 }
