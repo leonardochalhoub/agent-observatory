@@ -1,12 +1,12 @@
 ---
-id: T-20261222-execucao-na-hora
+id: T-20261222-execucao-na-hora-c2
 title: "A página de uma execução mostra os dados na hora, e o sinal ao vivo não pula"
 titulo: "Execução na hora"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,9 +16,7 @@ touches_paths:
   - src/app/api/runs/route.ts
   - src/components/AoVivo.tsx
   - src/components/ao-vivo.css
-creates_paths:
-  - tests/integration/execucao-na-hora.spec.ts
-  - tests/e2e/ao-vivo-pilula.spec.ts
+creates_paths: []
 source_note: "F18a execucao-na-hora"
 created: 2026-12-24T15:17:40Z
 tags: []
@@ -38,13 +36,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/integration/execucao-na-hora.spec.ts
-    - tests/e2e/ao-vivo-pilula.spec.ts
-signed_off: true
-signed_off_by: supervisor:Renata
-signed_off_at: 2026-12-24T15:19:18Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:a14aea311938cc628bb029df6854cf2b85fb3e913143102bfd7b704695d775bf
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-telas.
 
@@ -53,6 +48,12 @@ Papel: worker Davi | especialista-telas.
 ## Pedido do dono
 - "A página de uma execução mostra os dados na hora, e o sinal ao vivo não pula".
 - Designer, 24/12 12:05: "enquanto busca, a pílula mantém a hora que já mostrava, e só o sinal gira".
+
+## Ciclo anterior
+
+- causa: o teste lia o antes da pílula antes de a hora aparecer
+- correcao: o teste espera a hora; o código do 1º laço passa
+- skill: task-spec
 
 ## Goal
 `/api/runs?id=` responde sem a fila das contas pesadas. Na pílula "ao vivo", a busca não troca texto nem largura.
