@@ -88,6 +88,7 @@ test("TCR-3 (guarda): com 5.310 passos a primeira tela sai em até 1 s, com no m
   }
   expect(Math.min(...tempos)).toBeLessThanOrEqual(1_000);
   expect(await linhas(page)).toBeLessThanOrEqual(400);
+  await page.getByRole("button", { name: "Buscar nos passos" }).click();
   await page.getByRole("searchbox", { name: "Buscar nos passos" }).fill("npm test");
   await expect(page.getByTestId("passo")).toHaveCount(1);
   await expect(passo(page, 5_000)).toBeVisible();
