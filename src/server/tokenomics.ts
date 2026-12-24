@@ -87,6 +87,8 @@ const NAO_E_FALA = [
   "Look around:", "Orca restarted", "Teto da folha", "You have ", "[Your ", "<orca_context>", "Name this chat", "Generate a short",
   "You are executing", "You are working", "Tarefa:", "<task-notification", "<system-reminder", "[SYSTEM", "[Orca",
   "This session is being continued", "Caveat:", "<command-", "<local-command", "[Request interrupted", "<bash-", "Papel:", "Automation", "[Artifact",
+  "Base directory for this skill", "[Image: source:", "Another Claude session", "Card google-setup", "One line per fact",
+  "# Update Config Skill", "# Define Command", "# Design Command", "[imagem omitida] [Orca",
   // B: pedidos automáticos ou de agente
   "Alarme ", "Siga skills/", "Please carry out", "<cross-session", "Card de configuração de serviço externo", "Owner's rules",
   // C: prompts de coordenador a trabalhador
@@ -95,46 +97,69 @@ const NAO_E_FALA = [
   // D: alarmes e automações
   "[The skills from your", "Alerta ", "Fila de ", "Your name is ", "Relatório semanal em português, para o dono", "Avaliação semanal do plano",
   "[Agent mail", "## First run", "## Skills", "- item ", "Siga a skill", "Alerta diário", "Daily Factory loop", "Resumo semanal de projeto.",
-  "Fila do dia", "Confira o worker", "Teto do ", "Configuração de serviço externo iniciada",
+  "Fila do dia", "Confira o worker", "Teto do ", "Configuração de serviço externo iniciada", "Resumo semanal do ",
 ];
-/** Em qualquer posição: avisos do Orca e carta de outro agente no meio do texto. */
-const EXCLUI_NO_MEIO = ["[Orca: it is ", "[Orca: if this needs", "<cross-session", "[Agent mail"];
-/** Avisos colados à fala: saem antes do julgamento (o parágrafo ou o colchete deles). */
+/** Em qualquer posição: avisos do Orca e carta de outro agente. */
+const EXCLUI_NO_MEIO = ["──── From:", "[Orca: it is ", "[Orca: if this needs"];
+/** Avisos colados à fala: saem antes do julgamento (o colchete ou a linha deles). */
 const AVISO_COLADO = /^(?:\[(?:Since your last|Orca: if)[^\]]*\]|If your owner's message[^\n]*)\s*/;
+/** Começos de aviso que pode ocupar um bloco `<<< >>>` ou um parágrafo inteiro. */
+const AVISO_DO_COMECO = /^(?:\[Orca|\[Your |If your owner's message)/;
+const FIM_DO_CONTEXTO = "</orca_context>";
 
 const comecaComoAviso = (t: string): boolean => NAO_E_FALA.some((p) => t.startsWith(p));
 
-/** O texto da fala do dono, sem o aviso do começo; `null` quando não é fala. */
+/** O texto da fala do dono, sem o contexto e os avisos do começo; `null` quando não é fala. */
 export function falaDoDono(texto: string): string | null {
-  if (EXCLUI_NO_MEIO.some((p) => texto.includes(p))) return null;
-  let t = texto.trim();
-  while (AVISO_COLADO.test(t)) t = t.replace(AVISO_COLADO, "");
+  const contexto = texto.lastIndexOf(FIM_DO_CONTEXTO);
+  let t = (contexto < 0 ? texto : texto.slice(contexto + FIM_DO_CONTEXTO.length)).trim();
+  if (EXCLUI_NO_MEIO.some((p) => t.includes(p))) return null;
+  for (;;) {
+    const aviso = AVISO_DO_COMECO.test(t);
+    const bloco = aviso ? t.lastIndexOf("\n>>>\n") : -1;
+    if (bloco >= 0) t = t.slice(bloco + "\n>>>\n".length).trim();
+    else if (AVISO_COLADO.test(t)) t = t.replace(AVISO_COLADO, "");
+    else if (aviso) {
+      const fim = t.indexOf("\n\n");
+      if (fim < 0 || t.startsWith("[Your SOUL")) return null;
+      t = t.slice(fim + 2).trim();
+    } else break;
+  }
   // os prefixos que começam com colchete valem antes de o colchete sair
   if (comecaComoAviso(t)) return null;
   t = t.replace(/^\[[^\]]*\]\s*/, "");
   return t === "" || comecaComoAviso(t) ? null : t;
 }
 
+/** A mesma fala entregue de novo (fila e entrega) difere em espaços e marcas de imagem; fala curta nunca é cópia. */
+const chaveDaCopia = (fala: string): string | null => (fala.length > 25 ? fala.replace(/\[Image #\d+\]|\s/g, "").slice(0, 200) : null);
+
 /** Os instantes (ms) das falas do dono no banco. Subagente recebe o pedido de outro agente, não do dono. */
-export function mensagensDoDono(db: Db): number[] {
+export function mensagensDoDono(db: Db, janela?: { de: string; ate: string }): number[] {
   const linhas = db.raw
     .prepare(
-      `SELECT e.ts, e.body, r.source, r.project FROM event e JOIN run r ON r.id = e.run_id
-       WHERE e.type = 'message' AND e.name = 'user' AND e.ts IS NOT NULL AND e.ref IS NOT 'automatico' AND r.kind NOT IN ('subagent', 'fabrica_role')
+      `SELECT e.ts, e.body, r.project FROM event e JOIN run r ON r.id = e.run_id
+       WHERE e.type = 'message' AND e.name = 'user' AND e.ts IS NOT NULL AND e.ref IS NOT 'automatico'
+         AND r.source = 'claude-code' AND r.kind NOT IN ('subagent', 'fabrica_role')
        ORDER BY e.ts, e.id`,
     )
-    .all() as unknown as { ts: string; body: string | null; source: string; project: string }[];
-  const contada = new Map<string, number>(); // texto → hora da cópia que contou
+    .all() as unknown as { ts: string; body: string | null; project: string }[];
+  const contada = new Map<string, number>(); // chave da fala → hora da cópia que contou
   const saida: number[] = [];
   for (const l of linhas) {
     // a pasta também é conferida aqui: a linha gravada antes da marca `automatico` não a tem
-    if (l.source === "claude-code" && pastaDeTeste(l.project)) continue;
+    if (pastaDeTeste(l.project)) continue;
     const fala = falaDoDono(l.body ?? "");
     const ms = Date.parse(l.ts);
     if (fala === null || Number.isNaN(ms)) continue;
-    const antes = contada.get(fala);
-    if (antes !== undefined && ms - antes <= HORA) continue;
-    contada.set(fala, ms);
+    // a janela vale antes da cópia: fala de fora não serve de referência
+    if (janela && (diaBR(ms) < janela.de || diaBR(ms) > janela.ate)) continue;
+    const chave = chaveDaCopia(fala);
+    if (chave !== null) {
+      const antes = contada.get(chave);
+      if (antes !== undefined && ms - antes <= HORA) continue;
+      contada.set(chave, ms);
+    }
     saida.push(ms);
   }
   return saida;
@@ -361,7 +386,7 @@ export function montaContas(db: Db, agora: Date) {
   const lidas = tarefas.flatMap(daTarefa);
   const comPessoa = lidas.map((t) => ({ ...t, pessoaPelosPontos: t.pessoa ? null : pelosPontos(t.pontos, lidas) }));
 
-  const falas = mensagensDoDono(db);
+  const falas = mensagensDoDono(db, { de: DE, ate });
   const respostas = (db.raw.prepare("SELECT em FROM item_evento WHERE quem = 'owner'").all() as { em: string }[]).map((r) => Date.parse(r.em)).filter(Number.isFinite);
   const contados = (l: number[]) => l.filter((ms) => naJanela(diaBR(ms))).length;
   const [baixo, provavel, alto] = [10, 20, 30].map((gap) => horasDoDono([...falas, ...respostas], gap).porDia);

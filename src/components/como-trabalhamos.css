@@ -124,6 +124,10 @@ body:has(.ct) { background: light-dark(#F7F2E8, #17130F); }
   .ct-doze { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ct-calms { gap: 0 20px; }
 }
+@media (min-width: 701px) and (max-width: 975px) {
+  .ct-calms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ct-calms article:nth-child(n + 4) { margin-top: 28px; }
+}
 @media (max-width: 700px) {
   .agile-visoes { grid-column: 1 / -1; order: 2; }
   .agile .agile-visoes button { flex: 1; }

@@ -1,0 +1,39 @@
+/* Referência de desenho, sem dado real, tirada da amostra aprovada (F52, nota 9,1).
+ * Não é o CSS final: a faixa real mora em src/components/factory-no-topo.css. Mudanças do anexo C:
+ * lista de 368 px, fundo #fff e fio #d4d4d8 na pílula clara, altura máxima min(100dvh - 120px, 440px).
+ * Fora de propósito: a grade de 4 colunas da barra (o celular quebra pelo conteúdo). */
+.faixa{position:relative;display:flex;align-items:center;gap:0;height:40px;padding:0 16px;color:var(--color-body)}
+.pilula{display:flex;align-items:center;height:28px;border-radius:14px;background:light-dark(#fff,#27272a);box-shadow:inset 0 0 0 1px light-dark(#d4d4d8,transparent);min-width:0}
+.pilula .nome{font-family:inherit;font-size:14px;line-height:20px;font-weight:600;display:flex;align-items:center;height:28px;padding:0 12px;border:0;border-radius:14px 0 0 14px;background:none;color:var(--color-ink);cursor:pointer;text-align:left}
+.pilula .nome:hover{background:var(--sobre);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.pilula .fio{flex:none;width:1px;height:16px;background:var(--color-border)}
+.pilula .seta{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:0 14px 14px 0;background:none;color:var(--color-ink);cursor:pointer}
+.pilula .seta:hover{background:var(--sobre)}
+.pilula .seta svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform 150ms}
+.pilula button:active{transform:scale(.97)}
+.pilula .seta[aria-expanded=true]{background:var(--pino);color:var(--no-pino);border-radius:14px}.pilula .seta[aria-expanded=true] svg{transform:rotate(180deg)}
+.tela :focus-visible{outline:2px solid var(--color-ink);outline-offset:2px;z-index:1}
+.so-texto{font-weight:600;color:var(--color-ink)}
+.migalha{padding:0 8px;color:var(--color-muted)}
+.faixa h1,.linha h1{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--color-ink);white-space:nowrap}
+.direita{margin-left:auto;font-size:12px;line-height:16px;color:var(--color-muted);white-space:nowrap}
+.volta{display:none}
+.topo-faixa{position:relative}.lista{position:absolute;z-index:5;top:42px;left:16px;width:min(368px,calc(100% - 16px));max-height:min(100dvh - 120px, 440px);overflow-y:auto;margin:0;padding:4px;list-style:none;background:var(--color-subtle);border:1px solid var(--fio);border-radius:12px;box-shadow:0 8px 24px light-dark(rgb(0 0 0/.15),rgb(0 0 0/.35))}
+.lista[hidden]{display:none}
+.lista li{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:8px;cursor:pointer;color:var(--color-ink)}
+.lista li.fio-linha{min-height:1px;height:1px;margin:4px 8px;padding:0;background:var(--fio);cursor:default}
+.lista li[data-ativo]{background:color-mix(in srgb,var(--trilho) 60%,transparent)}.lista li[aria-selected=true]{background:var(--trilho)}
+.lista .n{flex:1 1 auto;font-weight:500;min-width:0}.lista li[data-id=todas] .n{font-weight:600}.lista li[data-id=sem-factory] .n{color:var(--color-muted)}
+.lista .d{flex:none;font-size:12px;line-height:16px;color:var(--color-muted)}
+.lista .certo{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}.lista li[aria-selected=true] .certo{visibility:visible}
+.viva{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid color-mix(in srgb,var(--run-t,#7fd8ff) 25%,transparent);border-top-color:var(--run-t,#7fd8ff);animation:roda 1.6s linear infinite}
+.parada{flex:none;width:12px}
+@keyframes roda{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){.viva{animation:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container (max-width:600px){
+ .faixa{height:auto;min-height:48px;gap:4px;padding:2px 8px}.volta{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:8px;background:none;color:var(--color-ink);font-family:inherit;font-size:26px;line-height:1;cursor:pointer}
+ .pilula{flex:1 1 auto;height:auto;min-height:44px;border-radius:22px}.pilula .nome{flex:1 1 auto;min-width:0;height:auto;min-height:44px;padding:2px 14px;border-radius:22px 0 0 22px}.pilula .seta{width:44px;height:44px;border-radius:0 22px 22px 0}.pilula .seta[aria-expanded=true]{border-radius:22px}
+ .faixa .migalha,.faixa h1,.faixa .direita{display:none}.titulo-celular{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 0 8px}.titulo-celular strong{font-size:20px;line-height:28px;font-weight:600;color:var(--color-ink)}.titulo-celular span{font-size:12px;color:var(--color-muted)}
+ .lista{top:54px;left:8px;max-height:min(100dvh - 120px, 440px)}.lista li{min-height:48px}.lista li.fio-linha{min-height:1px}
+ .so-texto{padding:0 8px}.faixa .direita.fica{display:block;white-space:normal;margin:0}
+}
