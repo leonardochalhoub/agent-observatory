@@ -48,9 +48,10 @@ tests:
   paths:
     - tests/unit/desenho-em-cada-tela.spec.ts
     - tests/e2e/desenho-em-cada-tela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-24T13:40:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1ee78689add2b9cc4427d77ab2b996a627f47e073a28ba213c6065aa2a67d177
 ---
 Papel: worker Duda | especialista-telas.
 
