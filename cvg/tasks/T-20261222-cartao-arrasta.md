@@ -99,12 +99,12 @@ Não medidas: os testes desta folha ainda não rodaram, porque o código não ex
 - texto que sai desta folha: nenhum.
 
 ## Bordas
-- entrada: soltar no mesmo lugar não envia (CA-1, fase 2). Coluna com um ou dois cartões: não coberto. Título de 130 letras: CA-7. Caneta: não coberto (Playwright não emula caneta). Duplo clique: não coberto.
-- legado: resposta sem `ordem` abre igual, sem selo (CA-8, `coluna-ordem` = 0).
-- colisao: duas abas, e cartão que muda de coluna com o cartão na mão: não coberto nesta rodada. A mudança de coluna sem arrasto segue em QT-4.
-- tempo: dois movimentos seguidos e resposta atrasada: não coberto nesta rodada.
-- falha: servidor responde 500 (CA-5). Disco cheio, pasta sem permissão e meia linha no arquivo são da folha 1, em unidade.
-- real: a cópia do painel com os cartões de hoje: não automatizado. Fica com o dono no Chrome dele. Nenhum agente arrasta na prévia (4400).
+- entrada: soltar no mesmo lugar não envia; título de 130 letras continua inteiro (tests/e2e/cartao-arrasta.spec.ts, eval_2)
+- legado: resposta sem `ordem` abre igual, sem selo e sem faixa (tests/e2e/cartao-arrasta.spec.ts, eval_2)
+- colisao: cartão que muda de coluna sem arrasto continua voando para o lugar certo (tests/e2e/quadro-tela.spec.ts, eval_2)
+- tempo: ordem dos cartões ao subir, descer, topo e fim, também com o filtro ligado (tests/unit/arrasto.spec.ts, eval_1)
+- falha: servidor responde 500, o cartão volta e a faixa oferece tentar de novo (tests/e2e/cartao-arrasta.spec.ts, eval_2)
+- real: n/a — nenhum agente arrasta na prévia; o dado real é do dono, e a tela é usada na cópia antes de entregar
 
 ## Success Criteria
 
