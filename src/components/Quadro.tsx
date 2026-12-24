@@ -13,7 +13,7 @@ import { livreDaColuna, quantosCabem } from "@/lib/quadro-cabe";
 import { LiveStatus } from "./data";
 import { Estado } from "./Estado";
 import { FiltroColuna } from "./FiltroColuna";
-import { dataCurta, int, usd } from "./format";
+import { contagem, dataCurta, int, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { usePausa } from "./giro";
 import { gravaNoQuadro, mostraVazia, TAG, textoDoPe } from "./revisao";
@@ -117,7 +117,7 @@ const textoDoMotivo = (c: Item): string | null => [c.motivo && motivoDoPainel(c.
 const partesDoCusto = ({ total }: Item): string[] => (total.nanoUsd === null ? [] : [usd(total.nanoUsd), total.missing > 0 ? ` ${t("parcial")}` : ""]);
 const textoDoCusto = (c: Item): string | null => partesDoCusto(c).join("") || null;
 const textoDoTempo = ({ total }: Item): string | null => (total.durationMs === null ? null : curto(total.durationMs));
-const textoDosWorkers = (c: Item): string | null => (c.workers > 0 ? (c.workers === 1 ? t("1 worker") : t("{n} workers", { n: int(c.workers) })) : null);
+const textoDosWorkers = (c: Item): string | null => (c.workers > 0 ? contagem(c.workers, "1 WORKER", "{n} WORKERS") : null);
 
 /** Os dados em que o filtro procura, escritos como o cartão os escreve; o que falta não entra. */
 function camposDe(c: Item): Campo[] {

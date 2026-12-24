@@ -76,7 +76,7 @@ test("QT-1: cinco colunas na ordem, com o total e o que ele soma; o cartão diz 
   const t = um(page, 511);
   await expect(t).toHaveAttribute("href", "/tarefas/511");
   await expect(t.getByTestId("quadro-titulo")).toHaveText("Corrigir o filtro de período da lista");
-  expect(await t.getByTestId("quadro-meta").locator("> span").allTextContents()).toEqual(["Bot de engenharia", "≈ US$ 2,15", "26 min", "3 workers", "há 3 min"]);
+  expect(await t.getByTestId("quadro-meta").locator("> span").allTextContents()).toEqual(["Bot de engenharia", "≈ US$ 2,15", "26 min", "3 WORKERS", "há 3 min"]);
   await expect(t).toHaveAccessibleName(/^Corrigir o filtro de período da lista ?\. Em andamento\. /);
   await expect(t.getByText("há 3 min")).toHaveAttribute("title", "Começou em 22/12 18:57");
   // sem custo nem tempo ainda, a linha não inventa

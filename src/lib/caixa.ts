@@ -47,8 +47,8 @@ function deduzido(n: NoCaixa): EstadoAgente {
 export function estadoDaCaixa(n: NoCaixa): EstadoAgente {
   if (n.role === "judge") {
     const v = PRIMEIRO(n.judgment?.verdict);
-    if (v === "UPHELD") return { codigo: "concluido", texto: "Aceito", motivo: null, prova: "veredito do juiz" };
-    if (v === "REFUTED") return { codigo: "falhou", texto: "Refutado", motivo: "o juiz não aceitou o resultado", prova: "veredito do juiz" };
+    if (v === "UPHELD") return { codigo: "concluido", texto: "Aceito", motivo: null, prova: "veredito do JUIZ" };
+    if (v === "REFUTED") return { codigo: "falhou", texto: "Refutado", motivo: "o JUIZ não aceitou o resultado", prova: "veredito do JUIZ" };
   }
   return n.estado ?? deduzido(n);
 }
