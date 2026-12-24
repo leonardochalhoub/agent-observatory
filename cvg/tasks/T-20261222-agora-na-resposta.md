@@ -38,6 +38,10 @@ execution_backend: claude
 tests:
   paths:
     - tests/unit/agora-na-resposta.spec.ts
+signed_off: true
+signed_off_by: supervisor:Alice
+signed_off_at: 2026-12-24T12:51:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e79ef4a2b67d0592ee4feb736774b2d17203b690d44464d89e47856ed1007f54
 ---
 
 Papel: worker Dado | especialista-dados-ts.
