@@ -275,7 +275,7 @@ function Dito({ itens, termo }: { itens: Feito[]; termo: string }) {
         return frase("{quem} mudou o título de “{de}” para “{para}”", { quem, de: <Marcado texto={a.de ?? ""} termo={termo} />, para: <b><Marcado texto={a.para ?? ""} termo={termo} /></b> });
       const campos = new Set(itens.map((x) => (x.tipo === "edicao" ? x.campo : a.campo)));
       const chave = campos.size > 1 ? "{quem} mudou a descrição e o critério de aceite" : a.campo === "descricao" ? "{quem} mudou a descrição" : "{quem} mudou o critério de aceite";
-      return <>{frase(chave, { quem })}{itens.length > 2 && t(", {n} vezes", { n: itens.length })}</>;
+      return <>{frase(chave, { quem })}{itens.length > 2 && t(", {n} vezes", { n: int(itens.length) })}</>;
     }
   }
 }
@@ -386,7 +386,7 @@ function Prs({ prs }: { prs: HistoriaDaConversa["prs"] }) {
           </span>
         ))}
         {!todos && prs.length > 3 && (
-          <button type="button" className="conversa-tudo" onClick={() => setTodos(true)}>{t("Mostrar os {n}", { n: prs.length })}</button>
+          <button type="button" className="conversa-tudo" onClick={() => setTodos(true)}>{t("Mostrar os {n}", { n: int(prs.length) })}</button>
         )}
       </Linha>
     </dl>
