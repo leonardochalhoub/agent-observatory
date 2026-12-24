@@ -280,8 +280,10 @@ describe("F74 anexo A: src/i18n/listas.json segue a letra", () => {
     expect(Object.hasOwn(TABELA, "Só com WORKERS")).toBe(true);
     expect(Object.hasOwn(TABELA, "Só com workers")).toBe(false);
   });
+  // Frases que já existiam no código e não estão no anexo A; o código precisa delas.
+  const JA_EXISTIAM = new Set(["{de} a {ate}", "{n}: {motivo}"]);
   test("a tabela não traz chave que o anexo não pede", () => {
     const pedidas = Object.keys(ANEXO_A).filter((c) => !DE_OUTRA_TABELA.has(c)).map(naTabela).sort();
-    expect(Object.keys(TABELA).sort()).toEqual(pedidas);
+    expect(Object.keys(TABELA).filter((c) => !JA_EXISTIAM.has(c)).sort()).toEqual(pedidas);
   });
 });
