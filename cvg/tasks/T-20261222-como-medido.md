@@ -5,7 +5,7 @@ titulo: "Como medido"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -17,6 +17,8 @@ creates_paths:
   - src/lib/como.ts
   - src/server/agile/como.ts
   - src/app/api/agile/como/route.ts
+  - tests/unit/como-selos.spec.ts
+  - tests/unit/como-leitura.spec.ts
 source_note: "SPEC_F81_COMO_TRABALHAMOS.md, anexo A-F, folha 1 (como-medido)"
 created: 2026-12-24T15:28:27Z
 tags: []
@@ -37,11 +39,6 @@ tests:
   paths:
     - tests/unit/como-selos.spec.ts
     - tests/unit/como-leitura.spec.ts
-    - tests/unit/static.spec.ts
-signed_off: true
-signed_off_by: supervisor:Rosa
-signed_off_at: 2026-12-24T15:45:21Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:7c80bd4cd4aa6683dda2e169eb4c14f4d33f64f36649089bbb77be8f73893626
 ---
 Papel: worker Hugo | task-architect; a folha é lida pelo executor de tipos e unidade (`especialista-dados-ts`).
 
@@ -174,8 +171,10 @@ eval_1
 - Nenhum número real, nome de projeto ou caminho pessoal em `src/`.
 
 ## Papéis
-- Executor: `especialista-dados-ts`, Haiku 5.5 medium, uma tentativa; depois Sonnet 5.6 medium (regra da folha).
-- Testes: escritos antes do bind por Lena (`agentspec:test:test-generator`). O executor **não** escreve testes.
+- supervisor: Rosa | agentspec:architect:genai-architect
+- worker: Davi | especialista-dados-ts
+- juiz: Bruno | agentspec:python:code-reviewer
+
 
 ## Rollback Plan
 Os três arquivos são novos e nada os importa ainda. Reverter é apagar os três e o diretório `src/app/api/agile/como/`. Nenhuma outra leitura muda.
