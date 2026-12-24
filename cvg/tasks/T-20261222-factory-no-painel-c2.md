@@ -1,12 +1,12 @@
 ---
-id: T-20261222-factory-no-painel
+id: T-20261222-factory-no-painel-c2
 title: "A factory da faixa vale no Dashboard, no Quadro e no FinOps"
 titulo: "Factory escolhida vale em todas as visões"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -24,8 +24,6 @@ touches_paths:
   - src/i18n/factory-na-aba.json
 creates_paths:
   - src/i18n/factory-na-aba.json
-  - tests/unit/factory-no-quadro.spec.ts
-  - tests/e2e/factory-no-painel.spec.ts
 source_note: "F18a factory-no-painel"
 created: 2026-12-24T19:11:44Z
 tags: []
@@ -45,13 +43,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/factory-no-quadro.spec.ts
-    - tests/e2e/factory-no-painel.spec.ts
-signed_off: true
-signed_off_by: supervisor:Lídia
-signed_off_at: 2026-12-24T19:15:26Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3d43ca606bd1ba6952fdcfcf4e756fabc28c68a957592892711638a561297ef6
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Malu | especialista-telas.
 
@@ -72,6 +67,12 @@ Trecho literal (23/12/2026, chat do Professor, 15:54): "Em todas as visões eu q
 - Textos novos: `src/i18n/factory-na-aba.json` (novo). `src/lib/idioma.ts` junta o arquivo em `TEXTOS` (linha 19).
 - Regra de texto: a chave é o texto em português; sem chave repetida em outro JSON (`tests/unit/idioma.spec.ts`).
 - Dados de teste inventados: "Factory Aurora" (id `aurora`, repositório `f-tree`) e "Factory Brisa" (id `brisa`, repositório `f-brisa`), gerados no teste. Nada real.
+
+## Ciclo anterior
+
+- causa: o teste FP-9 tinha erro de tipos; o codigo do executor estava certo ate ali
+- correcao: rodar o typecheck com o teste novo antes de assinar, e -g do eval entre aspas duplas
+- skill: factory-licoes
 
 ## Goal
 
