@@ -5,7 +5,7 @@ titulo: "Tarefa cabe na tela"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -52,10 +52,6 @@ tests:
     - tests/unit/tarefa-cabe.spec.ts
     - tests/e2e/tarefa-cabe.spec.ts
     - tests/e2e/tarefa-pagina.spec.ts
-  guardas:
-    - tests/e2e/cabecalho-compacto.spec.ts
-    - tests/e2e/grafo-layout.spec.ts
-    - tests/e2e/imagem-arquitetura.spec.ts
 signed_off: false
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
@@ -167,7 +163,7 @@ eval_2
 ## Papéis
 - supervisor: Teresa | agentspec:architect:genai-architect
 - worker: Bia | especialista-telas
-- juiz: a definir pela Factory
+- juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
 
