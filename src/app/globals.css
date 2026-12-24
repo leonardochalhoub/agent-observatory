@@ -202,10 +202,12 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
 .react-flow__node.caixa-sem-sinal { background: var(--color-subtle); border: 1px dotted var(--semsin); border-radius: 12px; box-shadow: none; --estado-t: var(--semsin-t); }
 /* modo denso: com 20 ou mais concluídas, o brilho delas cai (4 px, 12% da cor do estado) */
 .graph[data-denso="true"] .react-flow__node.caixa-concluido { box-shadow: 0 0 4px color-mix(in srgb, var(--ok) 12%, transparent); }
-/* a linha do estado tem a cor do estado; motivo e tentativa são 12 px, e o motivo cabe em até 2 linhas */
+/* a linha do estado tem a cor do estado; o motivo sai na letra do cartão, sem corte */
 .react-flow__node [data-testid="node-estado"] { color: var(--estado-t, var(--color-body)); }
-.react-flow__node [data-testid="node-motivo"], .react-flow__node [data-testid="node-tentativa"] { font-size: 12px; }
-.react-flow__node [data-testid="node-motivo"] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.react-flow__node [data-testid="node-motivo"] { font-size: inherit; }
+/* com uma lista aberta, o clique fora só a fecha */
+body:has(main [popover]:popover-open) * { pointer-events: none !important; }
+body:has(main [popover]:popover-open) [popover]:popover-open, body:has(main [popover]:popover-open) [popover]:popover-open * { pointer-events: auto !important; }
 .link > path { fill: none; stroke: var(--muted); stroke-width: 2px; }
 .link marker path { fill: var(--muted); }
 .node { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; min-height: 200px; font-size: 13px; text-align: left; cursor: pointer; }
@@ -624,6 +626,22 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
   .traces-campo:has(> .traces-sentido) { grid-template-columns: minmax(0, 1fr) 44px; }
   input[type="checkbox"] { width: 44px; height: 44px; }
   .traces-pilula-x { min-width: 44px; min-height: 44px; }
+}
+/* Traces, no celular: filtros em duas colunas iguais, "Tarefa" e a busca na largura toda */
+@media (max-width: 600px) {
+  .traces-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; align-items: end; }
+  .traces-filtros > :not(.traces-campo, label, .traces-pilula) { grid-column: 1 / -1; }
+  .traces-filtros > .ghost { justify-self: start; }
+  .traces-pilula { justify-content: space-between; white-space: normal; overflow-wrap: anywhere; line-height: 18px; }
+  .traces-pilula[data-largo] { grid-column: 1 / -1; padding-block: 4px; }
+  .traces-campo { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .traces-campo > label { min-height: 0; line-height: 20px; }
+  .traces-campo > select { width: 100%; }
+  .traces-campo:has(> #filtro-tarefa) { grid-column: 1 / -1; }
+  .traces-campo:has(> .traces-sentido) { column-gap: 0; }
+  .traces-filtros label.busca { flex-direction: column; align-items: stretch; gap: 4px; line-height: 20px; }
+  .trace-stat { flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 2px; }
+  .trace-stat-rotulo { white-space: nowrap; }
 }
 /* página do trace: cabeçalho (identidade, pai, filhos) e estatísticas em grupos; 1 coluna no celular, 2 a partir de 601 px; alvos de 44 px abaixo de 600 px */
 .trace-cab { min-width: 0; margin: 0; }

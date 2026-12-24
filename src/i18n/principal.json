@@ -205,5 +205,16 @@
   "posição {n} de {total}": ["posición {n} de {total}", "position {n} of {total}"],
   "Não consegui guardar a ordem de “{titulo}”.": ["No he podido guardar el orden de “{titulo}”.", "I couldn't save the order of “{titulo}”."],
   "Mudar a posição de “{titulo}”": ["Cambiar la posición de “{titulo}”", "Change the position of “{titulo}”"],
-  "“{titulo}”: posição {n} de {total} em {coluna}.": ["“{titulo}”: posición {n} de {total} en {coluna}.", "“{titulo}”: position {n} of {total} in {coluna}."]
+  "“{titulo}”: posição {n} de {total} em {coluna}.": ["“{titulo}”: posición {n} de {total} en {coluna}.", "“{titulo}”: position {n} of {total} in {coluna}."],
+  "{n}ª tentativa": ["{n}.º intento", "Attempt {n}"],
+  "{n} antes desta": ["{n} antes de este", "{n} before this one"],
+  "{n} anteriores": ["{n} anteriores", "{n} earlier"],
+  "{n}ª · {quando} · {custo}": ["{n}.º · {quando} · {custo}", "#{n} · {quando} · {custo}"],
+  "no total": ["en total", "total"],
+  "Substituída por outra": ["Sustituido por otro", "Replaced by another"],
+  "Não aceita": ["No aceptado", "Not accepted"],
+  "Total: {n} tentativas": ["Total: {n} intentos", "Total: {n} attempts"],
+  "{n}ª tentativa · os números são só dela": ["{n}.º intento · las cifras son solo suyas", "Attempt {n} · figures are for this attempt only"],
+  "Tentativas anteriores": ["Intentos anteriores", "Earlier attempts"],
+  "Continuou em outro SUPERVISOR": ["Continuó con otro SUPERVISOR", "Continued under another SUPERVISOR"]
 }

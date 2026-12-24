@@ -12,7 +12,7 @@ vi.mock("../../src/server/factories", async (original) => ({
   lerDeclaracao: () => ({ declaradas: [{ id: "horta", nome: "Factory Horta", resumo: "", repos: [] }], avisos: [] }),
   factoryDaTarefa: (t: { numero: number }) => ["horta", "padaria", "sem-factory"][t.numero - 1],
 }));
-vi.mock("../../src/server/etapas", () => ({ etapasPorTarefa: () => new Map() }));
+vi.mock("../../src/server/etapas", async (real) => ({ ...(await real<object>()), etapasPorTarefa: () => new Map() }));
 vi.mock("../../src/server/relogio", () => ({
   relogioPorTarefa: () => {
     const r = { inicio: Date.UTC(2026, 11, 23, 15), fim: Date.UTC(2026, 11, 23, 16), aberta: false, faixas: [], esperaRegistrada: true, vaga: [], juizes: [], repetidas: [] };

@@ -90,16 +90,16 @@ test("CB-3: o veredito vence no juiz; o grupo de 8 juízes diz aceitos e refutad
   await expect(page.getByTestId("grupo-resumo").first()).toContainText("6 aceitos · 2 refutados");
 });
 
-test("CB-4: a mesma etapa refeita em sequência diz a tentativa e a hora de São Paulo; o título perde a hora", async ({ page, start }) => {
+test("CB-4: a mesma etapa refeita em sequência vira um cartão só, com o id da primeira e a situação da última", async ({ page, start }) => {
   const app = await start();
   await simula(page);
   await openRun(page, app, "tree-main");
-  const t = (i: number) => node(page, `x${6000 + i}`).getByTestId("node-tentativa");
-  await expect(t(0)).toHaveText("tentativa 1 de 3 · começou 14:55");
-  await expect(t(1)).toHaveText("tentativa 2 de 3 · começou 14:57");
-  await expect(t(2)).toHaveText("tentativa 3 de 3 · começou 15:00");
-  await expect(node(page, "x5000").getByTestId("node-tentativa")).toHaveCount(0);
+  // as três tentativas (17:55, 17:57 e 18:00 em UTC) viram o cartão x6000; x6001 e x6002 não aparecem como caixas
   await expect(node(page, "x6000")).toContainText("etapa refeita");
+  await expect(node(page, "x6000").getByTestId("node-estado")).toHaveText("✓ Concluído · 3ª tentativa");
+  await expect(node(page, "x6001")).toHaveCount(0);
+  await expect(node(page, "x6002")).toHaveCount(0);
+  await expect(node(page, "x5000").getByTestId("node-tentativa")).toHaveCount(0);
 });
 
 test("CB-5: nada se move: sem animação nem transição nas caixas", async ({ page, start }) => {

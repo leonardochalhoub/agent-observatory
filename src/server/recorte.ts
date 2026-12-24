@@ -2,7 +2,7 @@
 // Só lê o banco e o factories.yaml. Os passos e as abas saem das mesmas regras das listas: o `n` de cada aba é o `count` da lista.
 import { formatDateTime } from "../lib/period";
 import type { Db } from "./db";
-import { factoryDasExecucoes, factoryDaTarefa, lerDeclaracao, SEM_FACTORY, SEM_NOME } from "./factories";
+import { donasPeloProjeto, factoryDasExecucoes, factoryDaTarefa, lerDeclaracao, SEM_FACTORY, SEM_NOME, seguemATarefa } from "./factories";
 import { alcance, contaListas } from "./metrics";
 import { donoDasSessoes, execucoesDaTarefa, tarefasDoOrca, type Tarefa } from "./tarefas";
 import { nomeDoTrace } from "./traces";
@@ -54,7 +54,7 @@ const daFactoria = <T extends Tarefa>(tarefas: T[], dona: Map<number, string>, i
 
 /** As tarefas de uma factory, dentre `tarefas`. */
 export function tarefasDaFactory<T extends Tarefa>(db: Db, tarefas: T[], factory: string): T[] {
-  return daFactoria(tarefas, factoryDasExecucoes(db, lerDeclaracao().declaradas), factory);
+  return daFactoria(tarefas, donasPeloProjeto(db, lerDeclaracao().declaradas), factory);
 }
 
 /** Início de uma execução na hora de São Paulo: "das 11:05" no dia de hoje, "de 21/12 às 21:10" em outro; sem início, "sem horário registrado". */
@@ -91,8 +91,9 @@ export function caminho(db: Db, alvo: Alvo, agora: Date): Caminho | undefined {
   const declaradas = lerDeclaracao().declaradas;
   const nomes = new Map<string, string>([[SEM_FACTORY, SEM_NOME], ...declaradas.map((d): [string, string] => [d.id, d.nome])]);
   const nomeDe = (f: string): string => nomes.get(f) ?? f;
-  const dona = factoryDasExecucoes(db, declaradas);
+  const base = donasPeloProjeto(db, declaradas);
   const tarefas = tarefasDoOrca(db);
+  const dona = seguemATarefa(base, tarefas);
 
   let factory: string;
   let tarefa: Tarefa | undefined;
@@ -104,7 +105,7 @@ export function caminho(db: Db, alvo: Alvo, agora: Date): Caminho | undefined {
   } else if (alvo.tipo === "tarefa") {
     tarefa = tarefas.find((t) => t.numero === alvo.numero);
     if (tarefa === undefined) return undefined;
-    factory = factoryDaTarefa(tarefa, dona);
+    factory = factoryDaTarefa(tarefa, base);
   } else {
     const existe = db.raw.prepare("SELECT 1 FROM run WHERE id = ? AND kind != 'fabrica_role'").get(alvo.id) !== undefined;
     if (!existe) return undefined;
@@ -113,7 +114,7 @@ export function caminho(db: Db, alvo: Alvo, agora: Date): Caminho | undefined {
     const doDono = dono.tarefa;
     execucao = dono.execucao;
     tarefa = doDono === null ? undefined : tarefas.find((t) => t.numero === doDono.numero);
-    factory = tarefa ? factoryDaTarefa(tarefa, dona) : (dona.get(execucao) ?? SEM_FACTORY);
+    factory = tarefa ? factoryDaTarefa(tarefa, base) : (dona.get(execucao) ?? SEM_FACTORY);
   }
 
   const passos: Passo[] = [{ tipo: "factory", nome: nomeDe(factory), href: `/factories/${factory}` }];
@@ -127,7 +128,7 @@ export function caminho(db: Db, alvo: Alvo, agora: Date): Caminho | undefined {
   }
 
   const porFactory = nomeDe(factory);
-  const abaTarefas: Aba = { href: `/tarefas?factory=${factory}`, n: daFactoria(tarefas, dona, factory).length, por: porFactory };
+  const abaTarefas: Aba = { href: `/tarefas?factory=${factory}`, n: daFactoria(tarefas, base, factory).length, por: porFactory };
   // execuções: as da tarefa; sem tarefa, as da factory
   const abaExecucoes: Aba =
     tarefa !== undefined
