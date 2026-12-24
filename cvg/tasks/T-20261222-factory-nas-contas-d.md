@@ -1,5 +1,5 @@
 ---
-id: T-20261222-factory-nas-contas-c2
+id: T-20261222-factory-nas-contas-d
 title: "Os números de cada factory no Dashboard, em Execuções, Traces, Desempenho e FinOps, no servidor"
 titulo: "Factory nas contas"
 status: ready
@@ -43,10 +43,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Renata
-signed_off_at: 2026-12-24T14:01:53Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:d7cc07bf340b41e16b39665f9a1da149ba2135bb3e83e8c2f5db7ed08646b668
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Iara | especialista-dados-ts.
 
@@ -62,8 +61,8 @@ Papel: worker Iara | especialista-dados-ts.
 
 ## Ciclo anterior
 
-- causa: dois testes errados: dublê de etapas incompleto e traces-na-hora comparando o corpo inteiro
-- correcao: dublê com importOriginal e comparação sem porFactory; o código do 1º laço passa em todos
+- causa: eval_1 do contrato falha em checkout limpo (grep -vc conta 0 e sai 1)
+- correcao: contagem de arquivos com || true; o código do c2 não muda
 - skill: task-spec
 
 ## Goal
