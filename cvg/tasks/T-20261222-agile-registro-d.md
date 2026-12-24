@@ -52,9 +52,10 @@ tests:
     - tests/unit/agile-factory-epico.spec.ts
     - tests/unit/agile-arvore.spec.ts
     - tests/integration/agile-api.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Júlia
+signed_off_at: 2026-12-24T10:26:57Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f4f95cf9508a824e3d254db25580d93f0f5954432a809e7393a2d0530c237913
 ---
 Papel: worker Davi | especialista-dados-ts.
 
