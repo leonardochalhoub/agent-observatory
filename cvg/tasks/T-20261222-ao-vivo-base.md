@@ -51,9 +51,10 @@ tests:
     - tests/unit/ao-vivo-base.spec.ts
     - tests/e2e/ao-vivo-base.spec.ts
     - tests/fixtures/idioma/ao-vivo.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Zoé
+signed_off_at: 2026-12-24T14:18:24Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5106b19f3e5b1201241711a86af9e8305a3d9c0d7e2067ac01cb6410391b4cab
 ---
 Papel: worker Vera | especialista-telas.
 

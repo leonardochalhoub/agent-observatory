@@ -115,7 +115,7 @@ function textosDe(arquivo: string): { linha: number; texto: string; solto: boole
     if (ts.isCaseClause(p) || ts.isElementAccessExpression(p) || (ts.isPropertyAssignment(p) && p.name === n)) return true;
     const dono = quemRecebe(n);
     if (ts.isJsxAttribute(dono)) return !ATRIBUTOS.test(dono.name.getText());
-    if (ts.isPropertyAssignment(dono)) return /^["']?(className|id|role|type|data-[\w-]+|style)["']?$/.test(dono.name.getText());
+    if (ts.isPropertyAssignment(dono)) return /^["']?(className|id|role|type|method|data-[\w-]+|style)["']?$/.test(dono.name.getText());
     // o texto passado a outra função que não mostra nada (seletor, evento, formato, endereço)
     if (ts.isCallExpression(p)) return !/(^|\.)(t|createElement)$/.test(p.expression.getText());
     return false;

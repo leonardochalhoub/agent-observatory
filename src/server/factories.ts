@@ -11,6 +11,7 @@ import { lerRegistro } from "./agile/registro";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { contaListas, metricasPorGrupo, repositorios } from "./metrics";
+import { fichaDaSpec } from "./spec";
 import { tarefasDoOrca, type Tarefa } from "./tarefas";
 
 export { PERIODOS, type Periodo };
@@ -341,31 +342,84 @@ const daTarefa = (t: Tarefa, ativos: Set<number>): TarefaDaFactory => ({
 });
 
 /** Declaração lida por último, com a versão (tamanho e hora) do arquivo que foi lido: relê só quando ela muda. */
-let declaracaoLida: { caminho: string; versao: string; ids: Set<string> } | null = null;
+let declaracaoLida: { caminho: string; versao: string; ids: Set<string>; porNome: Map<string, string> } | null = null;
 
-/** Os ids das factories declaradas no `factories.yaml`, lidos uma vez por mudança de arquivo (a função é chamada uma vez por tarefa). */
-function idsDeclarados(): Set<string> {
+/** A versão (caminho, tamanho e hora) do `factories.yaml`; `ausente` se ele não existe. */
+function versaoDaDeclaracao(): string {
   const caminho = caminhoDaDeclaracao();
-  // a versão vem antes da leitura, para que uma escrita no meio force a próxima chamada a reler
   const s = statSync(caminho, { throwIfNoEntry: false });
-  const versao = s ? `${s.size}:${s.mtimeMs}` : "ausente";
-  if (declaracaoLida?.caminho === caminho && declaracaoLida.versao === versao) return declaracaoLida.ids;
-  const ids = new Set(lerDeclaracao(caminho).declaradas.map((d) => d.id));
-  declaracaoLida = { caminho, versao, ids };
-  return ids;
+  return `${caminho}|${s ? `${s.size}:${s.mtimeMs}` : "ausente"}`;
+}
+
+/** Os ids das factories declaradas e o nome → id, lidos uma vez por mudança de arquivo (a função é chamada uma vez por tarefa). */
+function declaradasLidas(): { ids: Set<string>; porNome: Map<string, string> } {
+  // a versão vem antes da leitura, para que uma escrita no meio force a próxima chamada a reler
+  const versao = versaoDaDeclaracao();
+  if (declaracaoLida?.versao === versao) return declaracaoLida;
+  const declaradas = lerDeclaracao(caminhoDaDeclaracao()).declaradas;
+  declaracaoLida = {
+    caminho: caminhoDaDeclaracao(),
+    versao,
+    ids: new Set(declaradas.map((d) => d.id)),
+    porNome: new Map(declaradas.map((d): [string, string] => [d.nome, d.id])),
+  };
+  return declaracaoLida;
 }
 
 /**
- * A factory de uma tarefa. Primeiro, a do épico dela (a história do registro aponta para um épico que existe, e a factory dele é
- * declarada ou `sem-factory`). Senão, a do último supervisor que trabalhou nela (o primeiro de cada despacho com sessão); sem nenhum, "sem factory".
+ * A factory de uma tarefa, pela ordem: o épico dela (a história do registro aponta para um épico que existe, e a factory dele é
+ * declarada ou `sem-factory`); senão, a do último supervisor que trabalhou nela (o primeiro de cada despacho com sessão), mesmo que
+ * ele não esteja na base; senão, a factory da ficha da spec registrada (pelo nome declarado ou pelo id); sem nada, `sem-factory`.
  */
 export function factoryDaTarefa(t: Tarefa, dona: Map<number, string>): string {
   const registro = lerRegistro();
   const chave = registro.historias.get(t.numero)?.epico;
   const doEpico = chave ? registro.epicos.get(chave)?.factory : undefined;
-  if (doEpico !== undefined && (doEpico === SEM_FACTORY || idsDeclarados().has(doEpico))) return doEpico;
+  const { ids, porNome } = declaradasLidas();
+  if (doEpico !== undefined && (doEpico === SEM_FACTORY || ids.has(doEpico))) return doEpico;
   const supervisor = t.despachos.flatMap((d) => d.execucoes.slice(0, 1)).at(-1);
-  return supervisor === undefined ? SEM_FACTORY : (dona.get(supervisor) ?? SEM_FACTORY);
+  if (supervisor !== undefined) return dona.get(supervisor) ?? SEM_FACTORY;
+  const daSpec = fichaDaSpec(t.numero)?.factory;
+  if (daSpec === undefined) return SEM_FACTORY;
+  return porNome.get(daSpec) ?? (ids.has(daSpec) ? daSpec : SEM_FACTORY);
+}
+
+/** A conta das donas (`donasDe`): a base pelo projeto, a factory de cada execução e as tarefas do Orca. */
+export interface ContasDeDonas {
+  /** execução → factory pelo projeto (sem a regra das tarefas) */
+  peloProjeto: Map<number, string>;
+  /** execução → factory, com a regra das tarefas por cima (a de `factoryDasExecucoes`) */
+  dona: Map<number, string>;
+  declaradas: DeclaradaFactory[];
+  tarefas: Tarefa[];
+}
+
+/** Validade da conta guardada, pelo relógio real (não o `OBS_NOW`): aos 10 s ela é refeita mesmo sem mudança no banco. */
+const VALE_MS = 10_000;
+const CONTAS = new WeakMap<Db, { chave: string; em: number; contas: ContasDeDonas }>();
+
+/** A chave do banco: mudança de linha (`total_changes`, por conexão), a maior execução, a maior aresta e o `factories.yaml`. */
+function chaveDasContas(db: Db): string {
+  const linha = db.raw.prepare("SELECT total_changes() AS mudou, (SELECT max(id) FROM run) AS ultima, (SELECT max(rowid) FROM edge) AS aresta").get();
+  return JSON.stringify([linha, versaoDaDeclaracao()]);
+}
+
+/**
+ * A conta de donas do banco, numa conta só e guardada por banco: a mesma enquanto a chave não muda e não passaram 10 s;
+ * senão, refaz. Quem chama lê daqui a base, a factory de cada execução e as tarefas, sem refazer a conta.
+ */
+export function donasDe(db: Db): ContasDeDonas {
+  // a chave é tirada antes da leitura: uma escrita no meio força a próxima chamada a refazer
+  const chave = chaveDasContas(db);
+  const agora = Date.now();
+  const guardada = CONTAS.get(db);
+  if (guardada !== undefined && guardada.chave === chave && agora - guardada.em < VALE_MS) return guardada.contas;
+  const declaradas = lerDeclaracao().declaradas;
+  const peloProjeto = donasPeloProjeto(db, declaradas);
+  const tarefas = tarefasDoOrca(db);
+  const contas: ContasDeDonas = { peloProjeto, dona: seguemATarefa(peloProjeto, tarefas), declaradas, tarefas };
+  CONTAS.set(db, { chave, em: agora, contas });
+  return contas;
 }
 
 /**

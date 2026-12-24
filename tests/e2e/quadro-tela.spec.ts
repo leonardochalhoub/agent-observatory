@@ -23,7 +23,9 @@ const anota = (page: Page) =>
     w.__anima = [];
     const original = Element.prototype.animate;
     Element.prototype.animate = function (quadros: any, opcoes: any) {
-      w.__anima.push({ numero: Number((this as HTMLElement).dataset.numero), ms: opcoes.duration, desliza: JSON.stringify(quadros).includes("translate(") });
+      // F61: quem voa é o <li> (data-item), e o link (data-numero) continua valendo para os outros casos
+      const alvo = (this as HTMLElement).closest<HTMLElement>("[data-numero], [data-item]");
+      w.__anima.push({ numero: Number(alvo?.dataset.numero ?? alvo?.dataset.item), ms: opcoes.duration, desliza: JSON.stringify(quadros).includes("translate(") });
       return original.call(this, quadros, opcoes);
     };
   });

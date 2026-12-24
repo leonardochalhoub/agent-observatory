@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T15:30:00Z
-graph_revision_digest: sha256:0ba6580233e92c0bfda345c5ac0e4afb457cb2723eb2a953f66d739b001eb767
+graph_revision_digest: sha256:646b54b1bbf1496a7a27db4eb0b84e7706c1e5b3e2097111fbc71d297141d7b2
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1325,6 +1325,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
+- id: T-20261222-cartao-arrasta-c2
+  path: cvg/tasks/T-20261222-cartao-arrasta-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
 - id: T-20261222-cartao-das-tentativas-c2
   path: cvg/tasks/T-20261222-cartao-das-tentativas-c2.md
   status: ready
@@ -1427,6 +1433,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
+- id: T-20261222-desenho-em-cada-tela
+  path: cvg/tasks/T-20261222-desenho-em-cada-tela.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
 - id: T-20261222-espera-do-github
   path: cvg/tasks/T-20261222-espera-do-github.md
   status: ready
@@ -1479,6 +1491,12 @@ tasks:
   path: cvg/tasks/T-20261222-factories-selos.md
   status: ready
   effort: XS
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
+- id: T-20261222-factory-nas-listas
+  path: cvg/tasks/T-20261222-factory-nas-listas.md
+  status: ready
+  effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
 - id: T-20261222-filtro-na-coluna-c2
@@ -2404,6 +2422,7 @@ ready_queue:
   - T-20261222-caixa-brilho
   - T-20261222-caminho-dados
   - T-20261222-caminho-no-topo
+  - T-20261222-cartao-arrasta-c2
   - T-20261222-cartao-das-tentativas-c2
   - T-20261222-chamada-legivel
   - T-20261222-coluna-esperando-texto
@@ -2421,6 +2440,7 @@ ready_queue:
   - T-20261222-desempenho-rota
   - T-20261222-desempenho-tela-c2
   - T-20261222-desempenho-tela
+  - T-20261222-desenho-em-cada-tela
   - T-20261222-espera-do-github
   - T-20261222-estado-funcao
   - T-20261222-estado-ligacao-c2
@@ -2430,6 +2450,7 @@ ready_queue:
   - T-20261222-factories-idioma
   - T-20261222-factories-no-periodo-c2
   - T-20261222-factories-selos
+  - T-20261222-factory-nas-listas
   - T-20261222-filtro-na-coluna-c2
   - T-20261222-finops-acabamento-c2
   - T-20261222-finops-barras
@@ -2525,8 +2546,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 363
-  ready: 334
+  total: 366
+  ready: 337
   in_progress: 0
   blocked: 0
   done: 0
