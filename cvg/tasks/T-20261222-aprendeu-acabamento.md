@@ -51,9 +51,10 @@ tests:
     - tests/e2e/aprendeu-tela.spec.ts
     - tests/e2e/desempenho-acertos.spec.ts
     - tests/e2e/desempenho-causas-acabamento.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Isabel
+signed_off_at: 2026-12-24T08:53:27Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7e9ace4181223c23225121ffa8511cfd1b22d95e997fc11c026c857c0eb17787
 ---
 Papel: worker Davi | especialista-telas.
 
