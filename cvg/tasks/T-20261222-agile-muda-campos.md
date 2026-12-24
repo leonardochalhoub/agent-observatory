@@ -44,9 +44,10 @@ tests:
     - tests/e2e/agile-muda.spec.ts
     - tests/unit/conversas.spec.ts
     - tests/fixtures/idioma/agile-muda.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Glória
+signed_off_at: 2026-12-24T22:19:41Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9eb9f3e7d058949bbf9169b1a9af927b0de72ae0458112e6fb9a172aa59195b7
 ---
 Papel: worker Breno | especialista-telas.
 
