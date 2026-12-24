@@ -48,9 +48,10 @@ tests:
     - tests/unit/tokenomics-dia.spec.ts
     - tests/unit/tokenomics-datas.spec.ts
     - tests/integration/tokenomics-horas-rota.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Íris
+signed_off_at: 2026-12-24T23:07:22Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2d31a0bd20c67884c69e94b546ba17feb4c65acb08ef3a2707c79cbdda1c833d
 ---
 Papel: worker Bento | especialista-dados-ts; leia a definição dela e atue como tal.
 
