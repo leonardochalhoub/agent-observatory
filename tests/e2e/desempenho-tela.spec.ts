@@ -25,7 +25,7 @@ const caixa = async (page: Page, sel: string) => (await page.locator(sel).first(
 test("DT-1: aba depois de Factories, título, e a rota recebe período e factory", async ({ page, start }) => {
   const app = await start();
   const pedidos = await abre(page, app.url("/desempenho?visao=tarefas"));
-  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps"]);
+  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps"]);
   await expect(page.locator("header.top nav .mais")).toHaveText("Desempenho");
   await expect(page).toHaveTitle("Desempenho · Agent Observatory");
   await expect(page.locator("main h1")).toHaveText("Desempenho");
