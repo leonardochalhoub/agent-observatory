@@ -43,9 +43,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Antônia
+signed_off_at: 2026-12-24T15:49:38Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b5c1f4d7dbb64489e233a9aed1080a7310ffa5b205c2fa00f955ca3136241f39
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
