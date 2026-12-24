@@ -227,9 +227,11 @@ test("IS-7: os nomes das execuções são os mesmos nos três idiomas, e o aviso
   await expect.poll(() => pedidos).toBeGreaterThan(0);
   // o aviso só vem depois de 20 s sem resposta (F34, AV-2)
   await page.clock.fastForward(21_000);
-  await expect(page.locator(".stale")).toHaveText("The panel is not responding. Trying again…");
+  // /execucoes tem pílula: o aviso é o rótulo dela, e a faixa .stale não aparece
+  await expect(page.locator(".ao-rotulo")).toHaveText("Not updating");
+  await expect(page.locator(".stale")).toHaveCount(0);
   await radio(page, "es").click();
-  await expect(page.locator(".stale"), "o aviso à vista troca na hora").toHaveText("El panel no responde. Reintentando…");
+  await expect(page.locator(".ao-rotulo"), "o aviso à vista troca na hora").toHaveText("Sin actualizar");
 });
 
 test("IS-8: valor desconhecido no cookie conta como português", async ({ browser, start }) => {

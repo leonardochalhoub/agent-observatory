@@ -33,5 +33,5 @@ export function GET(request: Request) {
     // sem factory escolhida, a lista leva quantas linhas cada uma tem; a busca de uma execução (`id`) não é a lista e não lê a base
     const porFactory = params.get("factory") === null && raw === null ? donasDe(db) : undefined;
     return listRuns(db, { project, dentro: recorte === undefined ? undefined : sessoesDe(db, recorte), page: { limit: Number(limit), q: q.slice(0, 200), workers: params.get("workers") === "1", id, trecho, porFactory } });
-  }, request);
+  }, raw === null ? request : undefined);
 }

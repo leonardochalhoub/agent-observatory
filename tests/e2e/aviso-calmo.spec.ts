@@ -47,7 +47,7 @@ test("AV-1: o painel fora do ar por 11 s, como ao se atualizar, não mostra avis
   await expect(aviso(page)).toHaveCount(0);
 });
 
-test("AV-2: com 20 s sem resposta, o aviso diz de que horário são os números, e some quando a resposta volta", async ({ page, start }) => {
+test("AV-2: com 20 s sem resposta, a pílula diz de que horário são os números, sem a faixa, e volta quando a resposta volta", async ({ page, start }) => {
   const app = await start();
   const lista = await abrir(page, app);
   lista.fora(true);
@@ -55,10 +55,16 @@ test("AV-2: com 20 s sem resposta, o aviso diz de que horário são os números,
   dadoNovo(app, "msg-velha");
   await expect.poll(lista.pedidos).toBeGreaterThan(antes);
   await page.clock.fastForward(21_000);
-  await expect(aviso(page)).toHaveText("Sem resposta do painel desde as 12:15. Os números desta tela são desse horário. Tentando de novo…");
+  // /execucoes tem pílula: duas falhas seguidas já são "parado" (F45 item 3), e a faixa .stale não aparece
+  const pilula = page.locator(".ao-pilula");
+  await expect(pilula).toHaveAttribute("data-estado", "parado");
+  await expect(pilula).toContainText("Sem atualizar");
+  await expect(page.locator(".ao-hora")).toHaveText("12:15:00");
+  await expect(aviso(page)).toHaveCount(0);
   await expect(linhas(page).first(), "os números de antes continuam à vista").toBeVisible();
   lista.fora(false);
   await page.clock.runFor(2_100);
+  await expect(pilula).toHaveAttribute("data-estado", "vivo");
   await expect(aviso(page)).toHaveCount(0);
 });
 
