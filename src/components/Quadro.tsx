@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useReducer, u
 import { trechoDoArraste, trechoDoBotao, type Acao } from "./arrasto";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto, Vao, type NaMao } from "./MoverCartao";
 import type { quadro } from "@/server/quadro";
+import { cartaoDoPasso } from "@/lib/agora-texto";
 import { ICONE_ESTADO } from "@/lib/estado";
 import { chaveDoFiltro, guardaTexto, leTexto, procura, type Achado, type Campo, type CampoId, type Faixa } from "@/lib/filtro-quadro";
 import { curto, ha } from "@/lib/indicadores";
@@ -24,6 +25,7 @@ type Periodo = Dados["periodo"]["chave"];
 type Coluna = Dados["colunas"][number];
 type Item = Coluna["cartoes"][number];
 type IdColuna = Coluna["id"];
+type Passo = NonNullable<Item["agora"]>[number];
 
 /** Até 900 px, os cartões que cada coluna fechada mostra; acima disso, quantos couberem na janela. */
 const LIMITE: Record<IdColuna, number> = { planejada: 3, andamento: 3, esperando: 2, erro: 3, concluida: 3 };
@@ -150,7 +152,7 @@ function Marcado({ texto, faixas }: { texto: string; faixas?: Faixa[] }) {
   );
 }
 
-function Meta({ c, agora, marcas }: { c: Item; agora: number; marcas: Achado["marcas"] }) {
+function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Achado["marcas"]; passo: Passo | undefined }) {
   // cada frase inteira na tabela: "Começou em {quando}" não é montada com pedaços
   const quando: Chave = c.estado.codigo === "andamento" ? "Começou em {quando}" : c.estado.codigo === "concluido" ? "Terminou em {quando}" : c.estado.codigo === "falhou" ? "Parou em {quando}" : "Última mudança em {quando}";
   const partes = [
@@ -160,25 +162,27 @@ function Meta({ c, agora, marcas }: { c: Item; agora: number; marcas: Achado["ma
     ["workers", textoDosWorkers(c)],
   ] as const;
   return (
-    <span className="quadro-meta" data-testid="quadro-meta">
+    <span className="quadro-meta" data-testid="quadro-meta" data-passo={passo ? "" : undefined}>
       {partes.map(
         ([id, texto]) =>
           texto !== null && (
-            <span key={id}>
+            <span key={id} className={passo && id === "workers" ? "quadro-meta-workers" : undefined}>
               {id === "custo" && !marcas.custo ? partesDoCusto(c) : <Marcado texto={texto} faixas={marcas[id]} />}
             </span>
           ),
       )}
-      {c.desde !== null && (
-        <span className="quadro-desde" title={t(quando, { quando: dataCurta(c.desde) })}>
-          {ha(c.desde, agora)}
+      {(passo || c.desde !== null) && (
+        <span className="quadro-desde" title={c.desde === null ? undefined : t(quando, { quando: dataCurta(c.desde) })}>
+          {passo ? cartaoDoPasso(passo, agora, t) : ha(c.desde!, agora)}
         </span>
       )}
     </span>
   );
 }
 
-function CartaoQuadro({ c, agora, achado, confirmando }: { c: Item; agora: number; achado?: Achado; confirmando: boolean }) {
+function CartaoQuadro({ c, agora, achado, confirmando, emAndamento }: { c: Item; agora: number; achado?: Achado; confirmando: boolean; emAndamento: boolean }) {
+  // o passo vivo mais antigo, só em Em andamento; a dica leva os workers, que somem quando falta largura
+  const passo = emAndamento ? c.agora?.[0] : undefined;
   const motivo = textoDoMotivo(c);
   const marcas = achado?.marcas ?? {};
   const porque = achado?.linha.length ? camposDe(c).filter((campo) => achado.linha.includes(campo.id)) : [];
@@ -186,7 +190,7 @@ function CartaoQuadro({ c, agora, achado, confirmando }: { c: Item; agora: numbe
   const Caixa = confirmando ? "div" : "a";
   const link = confirmando ? {} : { href: `/tarefas/${c.numero}`, draggable: false, onDragStart: (e: React.DragEvent) => e.preventDefault() };
   return (
-    <Caixa {...link} className="quadro-cartao" data-testid="quadro-cartao" data-numero={c.numero} data-estado={c.estado.codigo} data-espera={c.esperaVoce ? "" : undefined}>
+    <Caixa {...link} className="quadro-cartao" data-testid="quadro-cartao" data-numero={c.numero} data-estado={c.estado.codigo} data-espera={c.esperaVoce ? "" : undefined} title={passo ? (textoDosWorkers(c) ?? undefined) : undefined}>
       {porque.length > 0 && (
         <span className="quadro-filtro-linha" data-testid="cartao-filtro-linha">
           {porque.map((campo, i) => (
@@ -218,7 +222,7 @@ function CartaoQuadro({ c, agora, achado, confirmando }: { c: Item; agora: numbe
           <Marcado texto={motivo} faixas={marcas.motivo} />
         </span>
       )}
-      {!confirmando && <Meta c={c} agora={agora} marcas={marcas} />}
+      {!confirmando && <Meta c={c} agora={agora} marcas={marcas} passo={passo} />}
     </Caixa>
   );
 }
@@ -247,7 +251,7 @@ interface Tirar {
   tira: (numero: number) => void;
 }
 
-function Lista({ itens, agora, achados, mover, tirar }: { itens: Item[]; agora: number; achados: Map<number, Achado>; mover: Mover; tirar: Tirar }) {
+function Lista({ itens, agora, achados, mover, tirar, emAndamento }: { itens: Item[]; agora: number; achados: Map<number, Achado>; mover: Mover; tirar: Tirar; emAndamento: boolean }) {
   const { mao } = mover;
   const vao = mao && <Vao key="vao" altura={mao.altura} n={mover.posicaoDoVao} total={mover.total} />;
   const pego = itens.find((i) => i.numero === mao?.numero);
@@ -285,7 +289,7 @@ function Lista({ itens, agora, achados, mover, tirar }: { itens: Item[]; agora: 
                 if (mover.arrastado.current && e.detail > 0) e.preventDefault();
               }}
             >
-              <CartaoQuadro c={i} agora={agora} achado={achados.get(i.numero)} confirmando={confirmando} />
+              <CartaoQuadro c={i} agora={agora} achado={achados.get(i.numero)} confirmando={confirmando} emAndamento={emAndamento} />
               {confirmando ? (
                 <ConfirmaTirar gravando={tirar.gravando} tira={() => tirar.tira(i.numero)} cancela={tirar.cancela} />
               ) : (
@@ -635,12 +639,12 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
       {separa ? (
         <>
           <p className="quadro-grupo">{t("Esperam você")}</p>
-          <Lista itens={voce} agora={agora} achados={achados} mover={mover} tirar={tirar} />
+          <Lista itens={voce} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={false} />
           <p className="quadro-grupo">{t("Esperam outra coisa")}</p>
-          <Lista itens={outra} agora={agora} achados={achados} mover={mover} tirar={tirar} />
+          <Lista itens={outra} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={false} />
         </>
       ) : (
-        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} agora={agora} achados={achados} mover={mover} tirar={tirar} />
+        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={c.id === "andamento"} />
       )}
       {pe && (
         <a className="quadro-revisao" data-testid="coluna-revisao" href={`/tarefas?tag=${TAG}`}>
