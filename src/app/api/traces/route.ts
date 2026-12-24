@@ -1,6 +1,15 @@
+import { BASE, type Pronta } from "@/server/prontas";
 import { lerRecorte, sessoesDe } from "@/server/recorte";
-import { badRequest, now, reply } from "@/server/runtime";
-import { listTraces, SORT_KEYS } from "@/server/traces";
+import { badRequest, now, reply, runtime } from "@/server/runtime";
+import { listTraces, paginaDeTraces, SORT_KEYS, type FiltroDaPagina, type TabelaDeTraces } from "@/server/traces";
+
+// a última tabela lida: o JSON dela é lido uma vez, pela hora em que a conta começou
+let lida: { em: number; tabela: TabelaDeTraces } | undefined;
+
+function tabelaDe({ em, corpo }: Pronta): TabelaDeTraces {
+  if (lida?.em !== em) lida = { em, tabela: JSON.parse(corpo) as TabelaDeTraces };
+  return lida.tabela;
+}
 
 // intervalo fica de fora: exige from e to, que esta rota não lê
 const PERIODOS = ["dia", "semana", "mes", "6meses"] as const;
@@ -26,26 +35,33 @@ export function GET(request: Request) {
   if (limitRaw !== null && !(/^\d{1,3}$/.test(limitRaw) && Number(limitRaw) >= 1 && Number(limitRaw) <= 200)) return badRequest();
   const offsetRaw = params.get("offset") ?? "0";
   if (!/^\d{1,6}$/.test(offsetRaw)) return badRequest();
-  return reply((db) =>
-    listTraces(
-      db,
-      {
-        papel: params.get("papel") || undefined,
-        tarefa: tarefaTexto,
-        dentro: recorte === undefined ? undefined : sessoesDe(db, recorte),
-        projeto: params.get("projeto") || undefined,
-        modelo: params.get("modelo") || undefined,
-        estado: params.get("estado") || undefined,
-        periodo,
-        erro: params.get("erro") === "1",
-        q: (params.get("q") ?? "").slice(0, 200),
-        sort,
-        dir,
-        limit: Number(limitRaw ?? 30),
-        offset: Number(offsetRaw),
-      },
-      now(),
-    ),
-    request,
-  );
+  const filtro: FiltroDaPagina = {
+    papel: params.get("papel") || undefined,
+    tarefa: tarefaTexto,
+    projeto: params.get("projeto") || undefined,
+    modelo: params.get("modelo") || undefined,
+    estado: params.get("estado") || undefined,
+    periodo,
+    erro: params.get("erro") === "1",
+    q: (params.get("q") ?? "").slice(0, 200),
+    sort,
+    dir,
+    limit: Number(limitRaw ?? 30),
+    offset: Number(offsetRaw),
+  };
+  // sem tabela pronta: a conta inteira, como antes
+  const deAntes = () => reply((db) => listTraces(db, { ...filtro, dentro: recorte === undefined ? undefined : sessoesDe(db, recorte) }, now()), request);
+  const { naHora } = runtime();
+  if (!naHora) return deAntes();
+  return naHora.pede(BASE + "/interno/traces").then((pronta) => {
+    if (pronta.status !== 200) return deAntes();
+    const daTabela: FiltroDaPagina = {
+      ...filtro,
+      // por execução, a árvore de sessões ainda vem do banco; tarefa e factory já estão na tabela
+      dentro: recorte?.tipo === "run" ? sessoesDe(runtime().db, recorte) : undefined,
+      tarefaNumero: recorte?.tipo === "tarefa" ? recorte.numero : undefined,
+      factory: recorte?.tipo === "factory" ? recorte.id : undefined,
+    };
+    return Response.json(paginaDeTraces(tabelaDe(pronta), daTabela, now()), { headers: { "x-dados-de": new Date(pronta.em).toISOString() } });
+  }, deAntes);
 }

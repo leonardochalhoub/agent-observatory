@@ -11,7 +11,8 @@ import { GET as runs } from "@/app/api/runs/route";
 import { GET as tarefas } from "@/app/api/tarefas/route";
 import { GET as traces } from "@/app/api/traces/route";
 import { openDb } from "./db";
-import { aquiMesmo } from "./runtime";
+import { aquiMesmo, reply } from "./runtime";
+import { tabelaDeTraces } from "./traces";
 
 type Rota = (request: Request) => Response | Promise<Response>;
 const ROTAS = new Map<string, Rota>([
@@ -25,6 +26,8 @@ const ROTAS = new Map<string, Rota>([
   ["/api/runs", runs],
   ["/api/tarefas", tarefas],
   ["/api/traces", traces],
+  // a tabela da lista de Traces: só a linha à parte conhece este endereço, o site não o publica
+  ["/interno/traces", () => reply(tabelaDeTraces)],
 ]);
 
 const { dbPath } = workerData as { dbPath: string };
