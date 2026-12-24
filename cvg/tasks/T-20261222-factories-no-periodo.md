@@ -57,9 +57,10 @@ tests:
     - tests/unit/factories-tela.spec.ts
     - tests/e2e/factories.spec.ts
     - tests/e2e/atalhos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Manuela
+signed_off_at: 2026-12-24T03:31:04Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:aad4e35e2b95309e1514d5c88c731437b1435f03ce4ef709045c781c796aadd2
 ---
 Papel: worker Nina | especialista-telas.
 
