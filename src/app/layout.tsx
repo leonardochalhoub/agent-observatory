@@ -6,7 +6,7 @@ import { ProvenanceProvider }from "@/components/Provenance"
 import { Stale } from "@/components/data"
 import { Abas, ThemeButton } from "@/components/ThemeButton"
 import { Caminho, CaminhoProvider } from "@/components/Caminho"
-import { COOKIE_TEMA, lerTema } from "@/lib/tema"
+import { COOKIE_LOGO, COOKIE_TEMA, lerTema } from "@/lib/tema"
 import { COOKIE_IDIOMA, IDIOMAS, lerIdioma } from "@/lib/idioma"
 import { IdiomaProvider, SeletorDeIdioma } from "@/components/Idioma"
 import { Marca } from "@/components/Marca"
@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <CaminhoProvider>
             <Titulo />
             <header className="top">
-              <Marca />
+              <Marca inicial={jar.has(COOKIE_LOGO)} />
               <Abas />
               <SeletorDeIdioma />
               <ThemeButton escolha={escolha} />
