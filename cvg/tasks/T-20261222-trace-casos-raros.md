@@ -47,9 +47,10 @@ tests:
     - tests/unit/janela-da-lista.spec.ts
     - tests/unit/trace-passos-pedido.spec.ts
     - tests/e2e/trace-casos-raros.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lina
+signed_off_at: 2026-12-24T09:03:11Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:552a717829e28fd88b29f7dd28026da39cd61e5145ef367a7ee295d9bd61fd51
 ---
 Papel: worker Iara | especialista-telas; leia a definição dela e atue como tal.
 
