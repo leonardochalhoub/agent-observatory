@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T01:13:42Z
 evidence_refs: []
 
 tests:
@@ -47,6 +47,10 @@ signed_off: true
 signed_off_by: supervisor:Elisa
 signed_off_at: 2026-12-24T00:41:15Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:c18ea80ab326384e06d26c0a409e5f741895385a278ff59e0842b19cac47463c
+accepted_tier: 1
+accepted_attempt_id: 2bb8cecd-0dc8-4731-8e87-8fe5de623312
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c18ea80ab326384e06d26c0a409e5f741895385a278ff59e0842b19cac47463c
+acceptance_record_digest: sha256:671609653ff1c5047a8db9872fcc42f1ed28d18a3d28bd64ff8a3f3ee5ea9b3f
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
