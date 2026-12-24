@@ -36,9 +36,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T14:09:05Z
 evidence_refs: []
 
 tests:
@@ -47,6 +47,10 @@ signed_off: true
 signed_off_by: supervisor:Renata
 signed_off_at: 2026-12-24T14:06:31Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f20073e8e5e87049461630954cfa14523847dc274ded91c5a3ce324dbffee685
+accepted_tier: 1
+accepted_attempt_id: dd4a6b9d-073e-4e5e-9105-79d63757dea2
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f20073e8e5e87049461630954cfa14523847dc274ded91c5a3ce324dbffee685
+acceptance_record_digest: sha256:cfe75944e030ca675fd759ca3cb6585165acc8f738c5150281e2fd946f2a1f1e
 ---
 Papel: worker Iara | especialista-dados-ts.
 
