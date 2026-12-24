@@ -27,12 +27,12 @@ test("FL-2 o selo diz o estado em palavras e usa a cor do mesmo estado na arquit
   for (const e of [null, "coisa_nova"]) expect(seloDaTarefa(e)).toEqual({ simbolo: "–", texto: "Estado desconhecido", cor: "sem-resultado" });
 });
 
-test("FL-3 as tarefas saem na ordem: alguém trabalhando, espera o dono, a mexida por último; e a contagem por situação", async () => {
+test("FL-3 as tarefas saem na ordem: alguém trabalhando, espera o dono, a mexida por último; e a contagem do que é de agora", async () => {
   const { contagem, emOrdem } = await modulo();
   const lista = [tarefa(1, "done", antes(5)), tarefa(2, "needs_you", antes(900)), tarefa(3, "in_progress", antes(60), true), tarefa(4, "in_progress", antes(10)), tarefa(5, "planned", null), tarefa(6, "done", antes(5))];
   const copia = structuredClone(lista);
   expect(emOrdem(lista).map((t: any) => t.numero)).toEqual([3, 2, 6, 1, 4, 5]);
   expect(lista, "a lista recebida não muda").toEqual(copia);
-  expect(contagem(lista)).toEqual({ andamento: 2, esperando: 1, concluidas: 2 });
-  expect(contagem([])).toEqual({ andamento: 0, esperando: 0, concluidas: 0 });
+  expect(contagem(lista)).toEqual({ andamento: 2, esperando: 1 });
+  expect(contagem([])).toEqual({ andamento: 0, esperando: 0 });
 });

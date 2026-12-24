@@ -64,14 +64,6 @@
 }
 .factory-atalhos a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* o que não é de nenhuma factory: uma linha tracejada de 56 px, no fim */
-.factory-sem {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px;
-  height: 56px; margin-top: 12px; padding: 0 16px; overflow-wrap: anywhere;
-  border: 1px dashed var(--color-border); border-radius: var(--radius-lg); color: var(--color-body); text-decoration: none; font-size: 14px;
-}
-.factory-sem-nome { font-weight: 600; }
-
 /* página da factory */
 .factory-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .factory-topo h1 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }

@@ -2,6 +2,8 @@
   "Período": ["Período", "Period"],
   "Hoje": ["Hoy", "Today"],
   "Semana": ["Semana", "Week"],
+  "Dia": ["Día", "Day"],
+  "Sem factory": ["Sin factory", "No factory"],
   "Mês": ["Mes", "Month"],
   "6 meses": ["6 meses", "6 months"],
   "hoje": ["hoy", "today"],

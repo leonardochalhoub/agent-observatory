@@ -7,6 +7,7 @@ import { periodRange } from "../lib/period";
 import { obj } from "./adapters/types";
 import type { Periodo } from "./dashboard";
 import type { Db } from "./db";
+import type { OrcaState } from "./adapters/orca";
 import { etapasPorTarefa, type Etapa } from "./etapas";
 import { factoryDasExecucoes, factoryDaTarefa, lerDeclaracao, SEM_FACTORY } from "./factories";
 import { tarefasDaFactory } from "./recorte";
@@ -30,6 +31,8 @@ export interface Linha {
   titulo: string;
   factory: string | null;
   factoryNome: string | null;
+  /** B-2: quando a tarefa começou de verdade, se a estimativa que vale foi feita 15 min ou mais depois */
+  retomada: { desde: string; minutos: number } | null;
   aberta: boolean;
   pontos: number | null;
   razao: string | null;
@@ -68,6 +71,9 @@ const MINUTO = 60_000;
 /** Antes disto o tempo de juiz não conta como causa. */
 const JUIZ_DESDE = Date.parse("2026-12-14T03:00:00Z");
 
+/** Os tipos de fato que esta aba usa. Outro tipo é de outro módulo da Factory: a linha é pulada, não é ilegível. */
+const FATOS_DA_ABA = ["estimativa", "revisao", "assume", "causa", "licao", "sem-licao"] as const;
+
 export function lerFatos(): { fatos: Fato[]; semArquivo: boolean; ilegiveis: number } {
   let texto: string;
   try {
@@ -85,7 +91,9 @@ export function lerFatos(): { fatos: Fato[]; semArquivo: boolean; ilegiveis: num
     } catch {
       // quebrada: fica sem os campos e é contada abaixo
     }
-    if (typeof linha.fato === "string" && typeof linha.tarefa === "number" && typeof linha.hora === "string" && !Number.isNaN(Date.parse(linha.hora))) fatos.push(linha as Fato);
+    if (typeof linha.fato !== "string") ilegiveis++;
+    else if (!(FATOS_DA_ABA as readonly string[]).includes(linha.fato)) continue; // outro módulo: não é desta aba
+    else if (typeof linha.tarefa === "number" && typeof linha.hora === "string" && !Number.isNaN(Date.parse(linha.hora))) fatos.push(linha as Fato);
     else ilegiveis++;
   }
   return { fatos, semArquivo: false, ilegiveis };
@@ -203,8 +211,19 @@ function comecosDe(fatos: Fato[]): Map<number, number> {
   return saida;
 }
 
-/** Uma linha; `fatos` são os da tarefa, do mais velho ao mais novo. */
-function monta(tarefa: { numero: number; titulo: string; factory: string | null }, r: Relogio, etapas: Etapa[], fatos: Fato[]): Linha {
+/** B-2: número do item → hora do primeiro "in_progress" do histórico (do mais velho ao mais novo). Data ilegível não entra. */
+function emAndamentoDoOrca(db: Db): Map<number, string> {
+  const saida = new Map<number, string>();
+  const meta = db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value: string } | undefined;
+  for (const item of meta ? ((JSON.parse(meta.value) as OrcaState).items ?? []) : []) {
+    const primeiro = item.historico?.find((h) => h.para === "in_progress");
+    if (primeiro && !Number.isNaN(Date.parse(primeiro.em))) saida.set(item.number, primeiro.em);
+  }
+  return saida;
+}
+
+/** Uma linha; `fatos` são os da tarefa, do mais velho ao mais novo; `desde` é o primeiro "in_progress". */
+function monta(tarefa: { numero: number; titulo: string; factory: string | null }, r: Relogio, etapas: Etapa[], fatos: Fato[], desde?: string): Linha {
   const estimativa = estimativaQueVale(fatos);
   const previstoMin = numero(estimativa?.previsto_min);
   const anotadas = new Map<Causa, number>();
@@ -237,12 +256,15 @@ function monta(tarefa: { numero: number; titulo: string; factory: string | null 
   const excesso = acima ? realMin - previstoMin! : 0;
   const causas = acima ? reparte(r, etapas, anotadas, excesso) : [];
   const quando = estimativa?.quando;
+  const minutosAntes = desde === undefined ? NaN : Math.round((r.inicio - Date.parse(desde)) / MINUTO);
+  const retomada: Linha["retomada"] = quando === "antes" && minutosAntes >= 15 ? { desde: desde!, minutos: minutosAntes } : null;
 
   return {
     tarefa: tarefa.numero,
     titulo: tarefa.titulo,
     factory: tarefa.factory,
     factoryNome: tarefa.factory,
+    retomada,
     aberta: r.aberta,
     pontos: numero(estimativa?.pontos),
     razao: frase(estimativa?.razao),
@@ -296,13 +318,14 @@ export function montaDesempenho(e: {
   etapas: Map<number, Etapa[]>;
   fatos: ReturnType<typeof lerFatos>;
   agora: number;
+  emAndamento?: Map<number, string>;
 }): Desempenho {
   const fatosDe = porTarefa(e.fatos.fatos);
 
   const linhas = e.tarefas
     .flatMap((t) => {
       const r = e.relogios.get(t.numero);
-      return r ? [monta(t, r, e.etapas.get(t.numero) ?? [], fatosDe.get(t.numero) ?? [])] : [];
+      return r ? [monta(t, r, e.etapas.get(t.numero) ?? [], fatosDe.get(t.numero) ?? [], e.emAndamento?.get(t.numero))] : [];
     })
     .sort((a, b) => ORDEM.indexOf(a.resultado) - ORDEM.indexOf(b.resultado) || distancia(b) - distancia(a) || b.tarefa - a.tarefa);
 
@@ -364,7 +387,7 @@ export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string |
     const factory = factoryDaTarefa(t, dona);
     return [{ numero: t.numero, titulo: t.titulo, factory: factory === SEM_FACTORY ? null : factory }];
   });
-  const resposta = montaDesempenho({ tarefas, relogios, etapas: etapasPorTarefa(db), fatos, agora: agora.getTime() });
+  const resposta = montaDesempenho({ tarefas, relogios, etapas: etapasPorTarefa(db), fatos, agora: agora.getTime(), emAndamento: emAndamentoDoOrca(db) });
   const nomes = new Map(declaradas.map((f) => [f.id, f.nome]));
   return { ...resposta, tarefas: resposta.tarefas.map((l) => ({ ...l, factoryNome: l.factory === null ? null : (nomes.get(l.factory) ?? l.factory) })) };
 }

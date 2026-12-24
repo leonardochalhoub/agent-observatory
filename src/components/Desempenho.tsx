@@ -10,6 +10,7 @@ import { dataCurta, int } from "./format";
 import { DesempenhoCausas, linhasDasCausas, type ChaveDaCausa } from "./DesempenhoCausas";
 import { DesempenhoLicoes } from "./DesempenhoLicoes";
 import { t, localAtual, type Chave } from "@/lib/idioma";
+import { causaPrincipal } from "@/lib/desempenho";
 import { PERIODOS, curto } from "@/lib/indicadores";
 import type { Causa, Desempenho as Resposta, Linha } from "@/server/desempenho";
 
@@ -275,6 +276,7 @@ function Selo({ l }: { l: Linha }) {
       </span>
       {vezes > 1 && <span className="nota">{t("já em {r}× o previsto", { r: decimal(vezes, 1) })}</span>}
       {!l.aberta && l.previstoMin !== null && l.quando === "depois" && <span className="nota">{t("estimada depois")}</span>}
+      {l.retomada && <span className="nota">{t("estimada na retomada")}</span>}
       <span className="so-pequena">{l.previstoMin === null ? estreito(l.realMin) : `${estreito(l.previstoMin)} → ${estreito(l.realMin)}`}</span>
     </>
   );
@@ -300,8 +302,11 @@ function Licao({ l }: { l: Linha }) {
   );
 }
 
+/** B-3: quanto tempo a tarefa rodou antes da estimativa (a frase cabe em três linhas). */
+const ANTES = (l: Linha) => (l.retomada ? t("+ {tempo} antes da estimativa", { tempo: estreito(l.retomada.minutos) }) : null);
+
 function LinhaDaTarefa({ l, aberta, comFactory, alterna }: { l: Linha; aberta: boolean; comFactory: boolean; alterna: (pelaSeta: boolean) => void }) {
-  const causa = [...l.causas].sort((a, b) => b.minutos - a.minutos)[0];
+  const principal = causaPrincipal(l);
   return (
     <tr className="desempenho-lin" data-tarefa={l.tarefa} data-aberta={aberta || undefined} onClick={() => alterna(false)}>
       <td className="c-t">
@@ -313,7 +318,7 @@ function LinhaDaTarefa({ l, aberta, comFactory, alterna }: { l: Linha; aberta: b
               {" · "}
             </span>
           )}
-          {`${dataCurta(l.inicio)} → ${l.fim === null ? t("agora") : dataCurta(l.fim)}`}
+          {`${dataCurta(l.retomada?.desde ?? l.inicio)} → ${l.fim === null ? t("agora") : dataCurta(l.fim)}`}
           {comFactory && l.factory !== null && (
             <span className="fac">
               <span className="desempenho-sep"> · </span>
@@ -334,20 +339,26 @@ function LinhaDaTarefa({ l, aberta, comFactory, alterna }: { l: Linha; aberta: b
           </>
         )}
       </td>
-      <td className="c-b"><Barra l={l} /></td>
-      <td className="c-rr">{estreito(l.realMin)}</td>
+      <td className="c-b">
+        <Barra l={l} />
+        {l.retomada && <span className="nota desempenho-antes">{ANTES(l)}</span>}
+      </td>
+      <td className="c-rr">
+        {estreito(l.realMin)}
+        {l.retomada && <span className="nota">{ANTES(l)}</span>}
+      </td>
       <td className="c-s"><Selo l={l} /></td>
       <td className="c-o">{l.paradaMin ? estreito(l.paradaMin) : <span className="zero">{estreito(0)}</span>}</td>
       <td className="c-te">{contagem(l.testes.vezes, l.testes.vezes ? `+${l.testes.vezes}` : "0")}</td>
       <td className="c-j">{contagem(l.juizes, String(l.juizes))}</td>
       <td className="c-c">
-        {causa ? (
-          <>
-            {t(NOME_DA_CAUSA[causa.causa])}
-            <small>{tempo(causa.minutos)}</small>
-          </>
-        ) : (
+        {principal === null ? (
           SEM_VALOR
+        ) : (
+          <>
+            {principal.causa === null ? t("Sem explicação") : t(NOME_DA_CAUSA[principal.causa])}
+            <small>{tempo(principal.minutos)}</small>
+          </>
         )}
       </td>
       <td className="c-l"><Licao l={l} /></td>
@@ -443,6 +454,7 @@ function Detalhe({ l }: { l: Linha }) {
                 {semExplicacao > 0 && (
                   <li>
                     <b>{t("Sem explicação")}</b> <span>{tempo(semExplicacao)}</span>
+                    <span className="nota">{t("Minutos sem registro.")}</span>
                   </li>
                 )}
               </ul>
@@ -483,7 +495,10 @@ function Detalhe({ l }: { l: Linha }) {
             )}
             <div>
               <dt>{t("Início e fim")}</dt>
-              <dd>{`${dataCurta(l.inicio)} → ${l.fim === null ? t("ainda não terminou") : dataCurta(l.fim)}`}</dd>
+              <dd>
+                {`${dataCurta(l.retomada?.desde ?? l.inicio)} → ${l.fim === null ? t("ainda não terminou") : dataCurta(l.fim)}`}
+                {l.retomada && <span className="bloco">{`${ANTES(l)}: ${dataCurta(l.retomada.desde)} → ${dataCurta(l.inicio)}`}</span>}
+              </dd>
             </div>
             <div>
               <dt>{t("Testes")}</dt>

@@ -41,6 +41,17 @@ export function semExecucao(estado: string | null): string | null {
   return null;
 }
 
+/** Trechos de tempo em que a tarefa aparece: cada despacho (aberto segue até `agora`) e o trecho criada→atualizada. Sem instante, fora. */
+export function intervalos(t: { criadaEm: string | null; atualizadaEm: string | null; despachos: { inicio: string | null; fim: string | null }[] }, agora: number): [number, number][] {
+  const ms = (iso: string | null) => (iso ? Date.parse(iso) : NaN);
+  const pares: [number, number][] = t.despachos.map((d): [number, number] => [ms(d.inicio), d.fim ? ms(d.fim) : agora]);
+  pares.push([ms(t.criadaEm), ms(t.atualizadaEm ?? t.criadaEm)]);
+  return pares.filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
+}
+
+/** A tarefa entra no período se algum intervalo cruza [de, ate). */
+export const cruza = (ivs: [number, number][], de: number, ate: number): boolean => ivs.some(([a, b]) => a < ate && b >= de);
+
 /** Quantas mostrar: 10, 25, 50 e o total, só as que mudam alguma coisa. O total vem por último. */
 export function opcoes(total: number): number[] {
   if (total <= PAGINA) return [];

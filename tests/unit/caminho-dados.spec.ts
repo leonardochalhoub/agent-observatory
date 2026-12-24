@@ -204,14 +204,19 @@ test("CD-7 cada aba do caminho leva à lista do elo logo acima dela, com o núme
   expect((await caminho("tarefa=12")).abas).toMatchObject({ execucoes: { href: "/execucoes?tarefa=12", n: 0 }, traces: { href: "/traces?tarefa=12", n: 0 } });
 });
 
-test("CD-10 cada factory traz quantas execuções e quantos traces as listas dela mostram, de sempre, em qualquer período", async () => {
+test("CD-10 cada factory traz quantas execuções e quantos traces as listas dela mostram no período escolhido: o dia deixa de fora o que começou antes, o 6 meses pega tudo", async () => {
   const { factories } = await import("../../src/server/factories");
+  // dia (hoje, 22/12): a sessão 2 começou em 21/12 às 21h10, então sai da horta (execuções 3 → 2, traces 9 → 8); a 11 é solta e não conta em execuções.
+  // 6 meses: todas as sessões começaram em dezembro, então é o total de sempre.
+  const esperado = {
+    dia: { horta: { execucoes: 2, traces: 8 }, padaria: { execucoes: 1, traces: 1 }, museu: { execucoes: 0, traces: 0 }, "sem-factory": { execucoes: 1, traces: 1 } },
+    "6meses": { horta: { execucoes: 3, traces: 9 }, padaria: { execucoes: 1, traces: 1 }, museu: { execucoes: 0, traces: 0 }, "sem-factory": { execucoes: 1, traces: 1 } },
+  } as const;
   for (const periodo of ["dia", "6meses"] as const) {
     const r: any = factories(db, periodo, AGORA);
-    expect(Object.fromEntries([...r.factories, r.sem].map((f: any) => [f.id, f.listas])), periodo).toEqual({
-      horta: { execucoes: 3, traces: 9 }, padaria: { execucoes: 1, traces: 1 }, museu: { execucoes: 0, traces: 0 }, "sem-factory": { execucoes: 1, traces: 1 },
-    });
+    expect(Object.fromEntries([...r.factories, r.sem].map((f: any) => [f.id, f.listas])), periodo).toEqual(esperado[periodo]);
   }
+  // /api/caminho não recebe período: a conferência com a aba segue a de sempre
   const { abas } = await caminho("factory=horta");
   expect([abas.execucoes.n, abas.traces.n]).toEqual([3, 9]);
 });

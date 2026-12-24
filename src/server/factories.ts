@@ -5,14 +5,14 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { papelDaPosicao, type Papel } from "../lib/papel";
-import { periodRange } from "../lib/period";
+import { PERIODOS, periodRange, type Periodo } from "../lib/period";
+import { cruza, intervalos } from "../lib/tarefas-lista";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { contaListas, metricasPorGrupo, repositorios } from "./metrics";
 import { tarefasDoOrca, type Tarefa } from "./tarefas";
 
-export const PERIODOS = ["dia", "semana", "mes", "6meses"] as const;
-export type Periodo = (typeof PERIODOS)[number];
+export { PERIODOS, type Periodo };
 
 export const SEM_FACTORY = "sem-factory";
 export const SEM_NOME = "Sem factory";
@@ -109,6 +109,48 @@ const empilha = <K, V>(mapa: Map<K, V[]>, chave: K, valor: V): void => {
   else mapa.set(chave, [valor]);
 };
 
+/** Os executores que o registro cita: a sessão (id externo) e a pasta. Corpo que não lê, nenhum. */
+function executoresDoRegistro(corpo: string | null): { sessao?: string; pasta?: string }[] {
+  if (corpo === null) return [];
+  let lido: unknown;
+  try {
+    lido = JSON.parse(corpo);
+  } catch {
+    return [];
+  }
+  if (!registro(lido) || !Array.isArray(lido.executores)) return [];
+  const itens: unknown[] = lido.executores;
+  return itens.filter(registro).map((e) => ({
+    sessao: typeof e.sessao === "string" ? e.sessao : undefined,
+    pasta: typeof e.pasta === "string" ? e.pasta : undefined,
+  }));
+}
+
+/**
+ * Factory que cada registro dá aos executores que cita: a do repositório declarado onde o registro foi escrito. Cita pela
+ * sessão (id externo) ou pela pasta, quando só uma execução tem essa pasta. Sem citação, nada.
+ */
+function citadasNoRegistro(db: Db, repos: Map<number, string>, dono: Map<string, string>): Map<number, string> {
+  const porSessao = new Map<string, number>();
+  const porPasta = new Map<string, number[]>();
+  for (const r of consulta<{ id: number; external_id: string; cwd: string | null }>(db, "SELECT id, external_id, cwd FROM run")) {
+    porSessao.set(r.external_id, r.id);
+    if (r.cwd) empilha(porPasta, r.cwd, r.id);
+  }
+  const citada = new Map<number, string>();
+  for (const e of consulta<{ run_id: number; body: string | null }>(db, "SELECT run_id, body FROM event WHERE type = 'registro' ORDER BY id")) {
+    const repo = repos.get(e.run_id);
+    const fabrica = repo === undefined ? undefined : dono.get(repo);
+    if (fabrica === undefined) continue;
+    for (const ex of executoresDoRegistro(e.body)) {
+      const pasta = ex.pasta === undefined ? undefined : porPasta.get(ex.pasta);
+      const id = (ex.sessao === undefined ? undefined : porSessao.get(ex.sessao)) ?? (pasta?.length === 1 ? pasta[0] : undefined);
+      if (id !== undefined && !citada.has(id)) citada.set(id, fabrica);
+    }
+  }
+  return citada;
+}
+
 /**
  * Factory de cada execução (id → id da factory, ou `sem-factory`). A de quem chamou vale primeiro, de cima para baixo
  * (toda aresta de `edge`); sem ela, a do próprio repositório. Laço nos registros não prende a leitura: o menor id que
@@ -136,6 +178,7 @@ export function factoryDasExecucoes(db: Db, declaradas: DeclaradaFactory[], repo
     pendentes.set(e.to_id, (pendentes.get(e.to_id) ?? 0) + 1);
   }
 
+  const citada = citadasNoRegistro(db, repos, dono);
   const factory = new Map<number, string | null>();
   const fila = ids.filter((id) => !pendentes.has(id));
   let proximo = 0;
@@ -148,7 +191,8 @@ export function factoryDasExecucoes(db: Db, declaradas: DeclaradaFactory[], repo
     const id = fila.pop();
     if (id === undefined || factory.has(id)) continue;
     const herdada = (pais.get(id) ?? []).map((p) => factory.get(p)).find((f): f is string => typeof f === "string");
-    factory.set(id, herdada ?? propria(id));
+    // de quem chamou, depois do próprio repositório, depois a citação de um registro
+    factory.set(id, herdada ?? propria(id) ?? citada.get(id) ?? null);
     for (const f of filhos.get(id) ?? []) {
       pendentes.set(f, (pendentes.get(f) ?? 0) - 1);
       if (pendentes.get(f) === 0) fila.push(f);
@@ -184,6 +228,9 @@ export interface Factory extends Numeros {
   estado: EstadoFactory;
   agentesAgora: number;
   ultimaAtividade: string | null;
+  /** tarefas `done` cujo fim (`terminadaEm`, ou a última mexida) cai no período */
+  concluidas: number;
+  /** as tarefas que cruzam o período (`cruza`); o estado usa todas */
   tarefas: TarefaDaFactory[];
   partes: Parte[];
   /** quantas linhas as listas da factory mostram (de sempre, não do período): as mesmas contagens que `contaListas` dá */
@@ -272,6 +319,11 @@ export function factoryDaTarefa(t: Tarefa, dona: Map<number, string>): string {
  */
 export function factories(db: Db, periodo: Periodo, agora: Date, declaracao: Declaracao = lerDeclaracao()): Resposta {
   const { from, to, label } = periodRange(periodo, agora);
+  const [de, ate] = [from.getTime(), to.getTime()];
+  const dentro = (iso: string | null): boolean => {
+    const ms = iso === null ? NaN : Date.parse(iso);
+    return ms >= de && ms < ate;
+  };
   const repos = repositorios(db);
   const dona = factoryDasExecucoes(db, declaracao.declaradas, repos);
   const grupoDe = (id: number): string => {
@@ -295,34 +347,54 @@ export function factories(db: Db, periodo: Periodo, agora: Date, declaracao: Dec
   const ultima = new Map<string, { ms: number; texto: string }>();
   const comRegistro = new Set<string>();
   const sessoesDaFactory = new Map<string, Set<number>>();
+  // a atividade mais recente da factory: fim (ou início) da execução ou da linha da Fábrica
+  const mexeu = (f: string, r: RunLinha) => {
+    const texto = r.ended_at ?? r.started_at;
+    const ms = texto === null ? null : instante(texto);
+    if (texto !== null && ms !== null && (ultima.get(f)?.ms ?? -Infinity) < ms) ultima.set(f, { ms, texto });
+  };
   for (const r of runs) {
     const f = dona.get(r.id) ?? SEM_FACTORY;
     comRegistro.add(f);
     sessoesDaFactory.set(f, (sessoesDaFactory.get(f) ?? new Set<number>()).add(r.id));
     if (ativos.has(r.id)) agentesAgora.set(f, (agentesAgora.get(f) ?? 0) + 1);
-    const texto = r.ended_at ?? r.started_at;
-    const ms = texto === null ? null : instante(texto);
-    if (texto !== null && ms !== null && (ultima.get(f)?.ms ?? -Infinity) < ms) ultima.set(f, { ms, texto });
+    mexeu(f, r);
+  }
+  // a linha da Fábrica (`fabrica_role`) conta a atividade e o registro da factory dona do repositório; não entra em execuções, custo, tokens nem listas
+  for (const r of consulta<RunLinha>(db, "SELECT id, kind, role, outcome, mtime, started_at, ended_at FROM run WHERE kind = 'fabrica_role'")) {
+    const f = dona.get(r.id) ?? SEM_FACTORY;
+    comRegistro.add(f);
+    mexeu(f, r);
   }
 
-  // a tarefa é da factory do último supervisor que trabalhou nela
+  // a tarefa é da factory do último supervisor que trabalhou nela; o estado olha todas, o período só as que cruzam
   const tarefasDaFactory = new Map<string, TarefaDaFactory[]>();
-  for (const t of tarefasDoOrca(db)) empilha(tarefasDaFactory, factoryDaTarefa(t, dona), daTarefa(t, ativos));
+  const tarefasNoPeriodo = new Map<string, TarefaDaFactory[]>();
+  const concluidasDaFactory = new Map<string, number>();
+  for (const t of tarefasDoOrca(db)) {
+    const f = factoryDaTarefa(t, dona);
+    const linha = daTarefa(t, ativos);
+    empilha(tarefasDaFactory, f, linha);
+    if (cruza(intervalos(t, agora.getTime()), de, ate)) empilha(tarefasNoPeriodo, f, linha);
+    const fim = t.terminadaEm ?? t.atualizadaEm;
+    if (t.estado === "done" && dentro(fim)) concluidasDaFactory.set(f, (concluidasDaFactory.get(f) ?? 0) + 1);
+  }
   const ordemTarefas = (a: TarefaDaFactory, b: TarefaDaFactory): number => porAtividade(a.atualizadaEm, b.atualizadaEm) || b.numero - a.numero;
 
   const monta = (base: { id: string; nome: string; resumo: string; repos: string[] }, numeros: Numeros, partes: Parte[]): Factory => {
-    const tarefas = [...(tarefasDaFactory.get(base.id) ?? [])].sort(ordemTarefas);
+    const todas = tarefasDaFactory.get(base.id) ?? [];
+    const tarefas = [...(tarefasNoPeriodo.get(base.id) ?? [])].sort(ordemTarefas);
     const agentes = agentesAgora.get(base.id) ?? 0;
     const estado: EstadoFactory =
       agentes > 0
         ? "trabalhando"
-        : tarefas.some((t) => t.estado === "needs_you")
+        : todas.some((t) => t.estado === "needs_you")
           ? "esperando-voce"
-          : comRegistro.has(base.id) || tarefas.length > 0
+          : comRegistro.has(base.id) || todas.length > 0
             ? "parada"
             : "sem-registro";
-    const listas = contaListas(db, sessoesDaFactory.get(base.id) ?? new Set<number>());
-    return { ...base, ...numeros, estado, agentesAgora: agentes, ultimaAtividade: ultima.get(base.id)?.texto ?? null, tarefas, partes, listas };
+    const listas = contaListas(db, sessoesDaFactory.get(base.id) ?? new Set<number>(), { from, to });
+    return { ...base, ...numeros, estado, agentesAgora: agentes, ultimaAtividade: ultima.get(base.id)?.texto ?? null, concluidas: concluidasDaFactory.get(base.id) ?? 0, tarefas, partes, listas };
   };
 
   const semNumeros = numerosDe(PARTES.map((p) => chaveDaParte(p.categoria)));
