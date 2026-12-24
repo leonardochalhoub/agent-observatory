@@ -1,5 +1,5 @@
 ---
-id: T-20261222-menu-da-barra
+id: T-20261222-menu-da-barra-c2
 title: "Menu de três pontos no fim da barra, com Desempenho e Ingestão dentro"
 titulo: "Menu da barra"
 status: ready
@@ -18,26 +18,9 @@ touches_paths:
   - src/components/mais-paginas.css
   - src/app/globals.css
   - src/i18n/casca.json
-  - tests/fixtures/idioma/casca.json
-  - tests/fixtures/idioma/casca.arquivos
-  - tests/e2e/menu-da-barra.spec.ts
-  - tests/e2e/barra-e-menu.spec.ts
-  - tests/e2e/caminho-no-topo.spec.ts
-  - tests/e2e/casca.spec.ts
-  - tests/e2e/desempenho-tela.spec.ts
-  - tests/e2e/factories.spec.ts
-  - tests/e2e/idioma-seletor.spec.ts
-  - tests/e2e/lista-de-tarefas.spec.ts
-  - tests/e2e/menu-390.spec.ts
-  - tests/e2e/pagina-inicial.spec.ts
-  - tests/e2e/seletor-bonito.spec.ts
-  - tests/e2e/traces-tabela.spec.ts
-  - tests/e2e/visual-geral.spec.ts
 creates_paths:
   - src/components/MaisPaginas.tsx
   - src/components/mais-paginas.css
-  - tests/e2e/menu-da-barra.spec.ts
-  - tests/e2e/barra-e-menu.spec.ts
 source_note: "F67 menu-da-barra (anexo SPEC_F67_MENU_DA_BARRA.md, v1)"
 created: 2026-12-24T04:40:00Z
 tags: []
@@ -58,10 +41,9 @@ evidence_refs: []
 
 tests:
   na: "testes escritos antes do bind: tests/e2e/menu-da-barra.spec.ts e tests/e2e/barra-e-menu.spec.ts (vermelhos na base)"
-signed_off: true
-signed_off_by: supervisor:Mila
-signed_off_at: 2026-12-24T05:00:12Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:5a1ada1c3896955f5fd2fcfaa0f3d82e836131018cdabe35760ef442ae485578
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bento | especialista-telas.
 
@@ -71,6 +53,12 @@ Papel: worker Bento | especialista-telas.
 "mude o local do desempenho para o final das opções. quero que você crie um ícone [Designer] bonito acredito com dois pontos ou três, indicando que é um menu para outras coisas. ali dentro, um card deve aparecer contando Performance e Ingestão" (24/12/2026 01:26, chat do Professor).
 
 Decisões do anexo que valem aqui: D1 (fundo escurecido até 720 px), D2 (o nome em português é Desempenho; em espanhol Desempeño; em inglês Performance), D3 (só muda o lugar na barra; as duas páginas e os endereços `/desempenho` e `/ingestao` continuam). Direção do Designer: `DIRECAO_DESIGNER_268_MENU.md` (F2). Amostra visual, só referência: `~/.local/state/professor/268/menu.css` e `menu.js`. Quando a amostra e o anexo discordarem, vale o anexo.
+
+## Ciclo anterior
+
+- causa: erro nos testes: innerHeight no Node, índices de aba, cor do anel, rádio de idioma, rótulo do botão nas duas páginas; a pasta do laço sumiu com o reinício
+- correcao: testes corrigidos antes do laço; rodar no código do laço antes de assinar quando houver
+- skill: factory-licoes
 
 ## Goal
 A barra mostra as seis páginas de todo dia; Desempenho e Ingestão ficam num cartão aberto pelo botão de três pontos, sem mudar endereço nem página.
