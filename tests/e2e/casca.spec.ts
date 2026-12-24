@@ -6,7 +6,7 @@ const TEMAS = {
   light: { subtle: "rgb(255, 255, 255)", canvas: "rgb(220, 220, 224)", strong: "rgb(0, 0, 0)" },
   dark: { subtle: "rgb(24, 24, 27)", canvas: "rgb(9, 9, 11)", strong: "rgb(228, 228, 231)" },
 } as const;
-const ABAS = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"]] as const;
+const ABAS = [["Dashboard", "/"], ["Factories", "/factories"], ["Agile", "/agile"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"]] as const;
 
 const css = (page: Page, sel: string, props: string[]) =>
   page.locator(sel).first().evaluate((e, p) => Object.fromEntries(p.map((k) => [k, getComputedStyle(e).getPropertyValue(k)])), props);
@@ -71,7 +71,8 @@ test("C4: a 390 px a barra quebra em três linhas (marca e Tema, depois as abas 
   const page = await abrir(browser, app, "light", 390);
   const h = (await page.locator("header.top").boundingBox())!.height;
   expect(h).toBeGreaterThan(48);
-  expect(h).toBeLessThanOrEqual(144);
+  // F72: com sete abas, a barra a 390 mede 146 px: 2 linhas de 44 + 4 de vão entre elas + 54 de cabeçalho (marca e tema)
+  expect(h).toBeLessThanOrEqual(146);
   expect(await page.locator("header.top").evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByTestId("tema").scrollIntoViewIfNeeded();
@@ -106,7 +107,7 @@ test("C7: foco por teclado com anel de 2 px na cor strong e offset de 2 px, nas 
   const app = await start();
   for (const scheme of ["light", "dark"] as const) {
     const page = await abrir(browser, app, scheme, 1440);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Mais páginas: Desempenho e Ingestão", "Português (Brasil)", "Modo escuro"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Mais páginas: Desempenho e Ingestão", "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
       expect(await page.evaluate(() => document.activeElement?.textContent || document.activeElement?.getAttribute("aria-label")), `${scheme} ${nome}`).toBe(nome);
       // o interruptor de tema desenha o anel no trilho, que é a forma que se vê (F28, SB-3)

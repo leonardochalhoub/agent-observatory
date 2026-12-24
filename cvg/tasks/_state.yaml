@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:28:54Z
-graph_revision_digest: sha256:463e7279677a3f45decb88f5004c1cd1ad7a9f85a6b1e2cb5825c3d42cac629d
+graph_revision_digest: sha256:ec13fcf0d1c696cefe9845e8000ff01c7b49223d8ef49c2d670249fdcaf2d311
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1223,6 +1223,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:28:54Z
   validator_version: 2
+- id: T-20261222-agile-epicos-d
+  path: cvg/tasks/T-20261222-agile-epicos-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:28:54Z
+  validator_version: 2
 - id: T-20261222-agile-registro-d
   path: cvg/tasks/T-20261222-agile-registro-d.md
   status: ready
@@ -1919,6 +1925,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:28:54Z
   validator_version: 2
+- id: T-20261222-traces-na-hora-c2
+  path: cvg/tasks/T-20261222-traces-na-hora-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:28:54Z
+  validator_version: 2
 - id: T-20261222-traces-nomes
   path: cvg/tasks/T-20261222-traces-nomes.md
   status: ready
@@ -2321,6 +2333,7 @@ ready_queue:
   - T-20261222-aba-factories-c2
   - T-20261222-agile-chave-e
   - T-20261222-agile-conversa
+  - T-20261222-agile-epicos-d
   - T-20261222-agile-registro-d
   - T-20261222-aprendeu-acabamento-c2
   - T-20261222-aprendeu-causas
@@ -2437,6 +2450,7 @@ ready_queue:
   - T-20261222-traces-cabe-c2
   - T-20261222-traces-filtros-mais-c2
   - T-20261222-traces-layout
+  - T-20261222-traces-na-hora-c2
   - T-20261222-traces-nomes
   - T-20261222-traces-papel
   - T-20261222-ultimas-operacoes-d
@@ -2448,8 +2462,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 352
-  ready: 323
+  total: 354
+  ready: 325
   in_progress: 0
   blocked: 0
   done: 0

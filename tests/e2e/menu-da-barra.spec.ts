@@ -12,9 +12,9 @@ const IDIOMAS: Idioma[] = ["pt", "es", "en"];
 
 // A-1: as seis abas de todo dia, na ordem do pedido
 const ABAS: Record<Idioma, string[]> = {
-  pt: ["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps"],
-  es: ["Panel", "Factories", "Tareas", "Ejecuciones", "Traces", "FinOps"],
-  en: ["Dashboard", "Factories", "Tasks", "Runs", "Traces", "FinOps"],
+  pt: ["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps"],
+  es: ["Panel", "Factories", "Agile", "Tareas", "Ejecuciones", "Traces", "FinOps"],
+  en: ["Dashboard", "Factories", "Agile", "Tasks", "Runs", "Traces", "FinOps"],
 };
 
 // A-2, A-4 e A-6: textos do anexo B, nos três idiomas
@@ -67,7 +67,7 @@ const razao = (a: string, b: string) => {
   return (x! + 0.05) / (y! + 0.05);
 };
 
-test("A-1: nos três idiomas a barra tem seis abas na ordem do pedido, e o botão começa até 6 px depois de FinOps, com três pontos de 4 px a 7 px de centro a centro", async ({ browser, start }) => {
+test("A-1: nos três idiomas a barra tem sete abas na ordem do pedido, e o botão começa até 6 px depois de FinOps, com três pontos de 4 px a 7 px de centro a centro", async ({ browser, start }) => {
   const app = await start();
   for (const i of IDIOMAS) {
     const page = await abre(browser, app, i);
