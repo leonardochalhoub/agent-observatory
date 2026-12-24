@@ -1,4 +1,4 @@
-// F58 desempenho-causas: o desenho aprovado das visões Causas e Lições, medido no navegador.
+// F58 desempenho-causas: o desenho aprovado da visão Causas, medido no navegador. F73 aprendeu-causas: o DOM novo; o trilho e as Lições são da folha 2.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 import { cena, VAZIA } from "./desempenho-causas-cena";
@@ -10,9 +10,9 @@ expect.configure({ timeout: 15_000 });
 const css = (page: Page, sel: string, p: string) => page.locator(sel).first().evaluate((e, k) => getComputedStyle(e).getPropertyValue(k), p);
 const caixa = async (page: Page, sel: string) => (await page.locator(sel).first().boundingBox())!;
 const sobra = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const VAGA = 'tr[data-causa="vaga"]';
+const VAGA = '[data-causa="vaga"]';
 
-test("DC-A1: a 1248, grupo, Causas, Lições e vazio como na amostra", async ({ page, start }) => {
+test("DC-A1: a 1248, Causas como na amostra, o vazio e a tabela de Tarefas", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page);
   await page.emulateMedia({ colorScheme: "light" });
@@ -20,48 +20,31 @@ test("DC-A1: a 1248, grupo, Causas, Lições e vazio como na amostra", async ({ 
   await page.goto(app.url("/desempenho?visao=causas"));
   await expect(page.locator(VAGA)).toHaveCount(1);
 
-  expect((await caixa(page, ".dc-visoes")).height).toBe(36);
-  expect(await css(page, ".dc-visoes", "border-radius")).toBe("18px");
-  expect(await css(page, ".dc-visoes", "background-color")).toBe("rgb(255, 255, 255)");
-  expect(await css(page, ".dc-visoes", "box-shadow")).toContain("inset");
-  expect(await css(page, '.dc-visoes [aria-pressed="true"]', "background-color")).toBe("rgb(24, 24, 27)");
-  const muted = await css(page, ".desempenho-caixa > header p", "color");
-  expect(await css(page, '.dc-visoes [aria-pressed="false"] small', "color")).toBe(muted);
+  // cabeçalho em 12/16, 500; linha de 45 com a linha de baixo de 1 px; nome em 14/18, 600; frase em 12
+  expect(await css(page, ".dc-cab", "font-size")).toBe("12px");
+  expect(await css(page, ".dc-cab", "font-weight")).toBe("500");
+  expect(Math.abs((await caixa(page, `${VAGA} .dc-linha`)).height - 45)).toBeLessThanOrEqual(2);
+  expect(await css(page, `${VAGA} .dc-linha`, "border-bottom-width")).toBe("1px");
+  expect(await css(page, `${VAGA} .dc-nome b`, "font-weight")).toBe("600");
+  expect(await css(page, `${VAGA} .dc-nome b`, "font-size")).toBe("14px");
+  expect(await css(page, `${VAGA} .dc-nome small`, "font-size")).toBe("12px");
+  expect(await css(page, `${VAGA} .dc-custou b`, "font-weight")).toBe("600");
+  expect((await caixa(page, `${VAGA} .dc-seta svg`)).width).toBe(14);
 
-  const x = async (sel: string) => (await caixa(page, sel)).x;
-  expect(Math.round((await x(`${VAGA} td.k-nome`)) - (await x(".desempenho-caixa")))).toBe(17);
-  expect(await css(page, `${VAGA} td.k-nome`, "padding-left")).toBe("0px");
-  expect(await css(page, VAGA, "border-bottom-width")).toBe("1px");
-  expect(await css(page, `${VAGA} td.k-qtas`, "font-size")).toBe("14px");
-  expect(await css(page, `${VAGA} .desempenho-tit`, "font-weight")).toBe("600");
-  expect(await css(page, `${VAGA} .k-nome small`, "display")).toBe("block");
-  expect(await css(page, `${VAGA} .k-nome small`, "font-size")).toBe("12px");
-  expect(await css(page, `${VAGA} .desempenho-n`, "font-size")).toBe("12px");
-  expect((await caixa(page, `${VAGA} .desempenho-abre svg`)).width).toBe(14);
-
-  await page.locator(`${VAGA} .k-nome`).click();
+  await page.locator(`${VAGA} .dc-nome`).click();
   expect(await css(page, VAGA, "background-color")).toBe("rgb(244, 244, 245)");
   expect((await caixa(page, ".dc-lista")).width).toBeGreaterThan(600);
   expect(await css(page, ".dc-lista li i", "border-bottom-style")).toBe("dotted");
 
-  // cartões e caixas com a mesma borda nas três visões
+  // a caixa tem a mesma borda na visão de Tarefas
   const borda = await css(page, ".desempenho-caixa", "border-top-color");
   expect(borda).toBe("rgb(113, 113, 122)");
-  expect(await css(page, ".desempenho-caixa > header", "padding")).toBe("14px 16px 10px");
   await page.getByTestId("visao-tarefas").click();
   await expect(page.locator(".dc-causas")).toHaveCount(0);
-  for (const sel of [".desempenho-cartao", ".desempenho-caixa"]) expect(await css(page, sel, "border-top-color")).toBe(borda);
-  expect(await css(page, ".desempenho-caixa > header", "padding")).toBe("14px 16px 10px");
+  expect(await css(page, ".desempenho-caixa", "border-top-color")).toBe(borda);
 
-  await page.getByTestId("visao-licoes").click();
-  const L = ".dc-licoes tbody tr";
-  await expect(page.locator(L)).toHaveCount(4);
-  expect(await css(page, L, "display")).toBe("grid");
-  expect(Math.abs((await x(`${L} td:nth-child(2)`)) - (await x(".dc-licoes th:nth-child(2)")))).toBeLessThan(1);
-  expect(await css(page, `${L} .forte`, "font-weight")).toBe("600");
-  expect(await css(page, ".dc-ad .dc-valor:last-child", "font-weight")).toBe("600");
-  expect(await css(page, ".dc-ad .sem i", "outline-style")).toBe("dashed");
-
+  // sem causa: o vazio de hoje, em 40 de topo e centrado
+  await page.getByTestId("visao-causas").click();
   c.corpo = VAZIA;
   await page.reload();
   const v = ".desempenho-caixa .desempenho-vazio";
@@ -70,10 +53,10 @@ test("DC-A1: a 1248, grupo, Causas, Lições e vazio como na amostra", async ({ 
   expect(await css(page, v, "text-align")).toBe("center");
   expect(await css(page, `${v} b`, "display")).toBe("block");
 
-  // Tarefas: cabeçalho numa base só, causa, lição, rodapé e linha aberta
+  // Tarefas: cabeçalho numa base só, causa, lição, rodapé e linha aberta (a lista de tarefas não muda)
   await page.unrouteAll();
   await cena(page, RESPOSTA);
-  await page.goto(app.url("/desempenho"));
+  await page.goto(app.url("/desempenho?visao=tarefas"));
   await expect(page.locator("tr[data-tarefa]")).toHaveCount(12);
   const base = (sel: string) => page.locator(sel).first().evaluate((e) => {
     const texto = document.createRange();
@@ -104,27 +87,21 @@ test("DC-A1: a 1248, grupo, Causas, Lições e vazio como na amostra", async ({ 
   expect(await css(page, ".desempenho-soma b", "color")).toBe(tinta);
 });
 
-test("DC-A2: a 984 e 390, grupo de 44, linhas na grade e sem rolagem lateral", async ({ page, start }) => {
+test("DC-A2: a 984 e 390, Causas com as medidas do anexo D, e nada rola para o lado", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   for (const width of [984, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(app.url("/desempenho?visao=causas"));
     await expect(page.locator(VAGA)).toHaveCount(1);
-    expect((await caixa(page, ".dc-visoes")).height).toBe(44);
-    expect(await css(page, ".dc-visoes", "border-radius")).toBe("22px");
-    await expect(page.locator(`${VAGA} .dc-junto`)).toBeVisible();
-    await expect(page.locator(`${VAGA} .k-ex`)).toBeHidden();
-    await page.locator(`${VAGA} .k-nome`).click();
+    await expect(page.locator(`${VAGA} .dc-custou`)).toBeVisible();
+    await expect(page.locator(`${VAGA} .dc-lic`)).toBeVisible();
+    await page.locator(`${VAGA} .dc-nome`).click();
     expect((await caixa(page, ".dc-lista")).width).toBeGreaterThan(width === 390 ? 300 : 600);
     expect(await sobra(page)).toBe(0);
     if (width === 390) {
-      expect((await caixa(page, ".dc-visoes")).width).toBeGreaterThan(340);
-      expect((await css(page, VAGA, "grid-template-columns")).split(" ")).toHaveLength(2);
+      expect(await page.locator(".dc-cab").isVisible()).toBe(false);
+      expect((await caixa(page, ".desempenho-caixa")).width).toBeGreaterThan(340);
     }
-    await page.getByTestId("visao-licoes").click();
-    await expect(page.locator(".dc-licoes tbody tr")).toHaveCount(4);
-    expect((await css(page, ".dc-licoes tbody tr", "grid-template-columns")).split(" ")).toHaveLength(width === 390 ? 1 : 4);
-    expect(await sobra(page)).toBe(0);
   }
 });
