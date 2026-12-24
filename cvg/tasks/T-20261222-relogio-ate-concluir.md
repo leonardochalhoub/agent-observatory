@@ -40,9 +40,10 @@ tests:
   paths:
     - tests/unit/relogio.spec.ts
     - tests/unit/desempenho.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Olívia
+signed_off_at: 2026-12-24T00:35:34Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ab96e8319abf15d30c953c52ea5a4425d7dc3c27fe09a5baee4cfb9d1c785d6b
 ---
 Papel: worker Davi | especialista-dados-ts.
 
