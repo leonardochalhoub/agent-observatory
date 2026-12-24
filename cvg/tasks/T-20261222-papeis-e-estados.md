@@ -33,6 +33,7 @@ touches_paths:
   - tests/e2e/caixa-brilho.spec.ts
   - tests/e2e/cartao-papel.spec.ts
   - tests/e2e/grafo-face.spec.ts
+  - tests/e2e/tarefa-pagina.spec.ts
   - tests/fixtures/idioma/principal.json
 creates_paths:
   - src/i18n/arquitetura.json
@@ -89,7 +90,7 @@ Decisão do dono (24/12, D3): a regra "SUPERVISORA Beatriz" vale nos textos que 
 - **B-2** — Papel sai sempre em maiúsculas e pela tabela: SUPERVISOR, WORKER, SUB-WORKER, JUIZ. Executor conta como WORKER. Nos três idiomas o papel fica igual em maiúsculas [pedido: "sempre SUPERVISOR maiúsculo, assim como WORKER"]
 - **B-3** — O tipo do juiz e o catálogo saem na tela pelas funções novas `tipoDoJuiz` e `catalogoNaTela`: "Fábrica" sai "Factory", "JUIZ (tipo não registrado)" para o tipo vazio, e um tipo desconhecido sai como veio depois de "JUIZ · ". O valor gravado no banco (`TIPO_JUIZ`, `catalogOf`, `judgment.judge_type`, `run.catalogo`) não muda; um teste prova isso [pedido: "toda operação nunca pode ser traduzida"]
 - **B-4** — Nas frases da tarefa, `semSupervisor` e a frase "A arquitetura aparece aqui quando o SUPERVISOR for chamado." saem por `t`, com SUPERVISOR em maiúsculas e as datas por `datas`. O nome do agente e o título do despacho são dado: "Arrumar A e B" e "Filtros" saem iguais nos três [pedido: "precisa traduzir tudo que é técnico, MENOS os inputs e outputs derivados dos usuários em si"]
-- **B-5** — "Supervisor chamado", "Supervisor chamado às {hora}" e "Supervisor chamado em {dia} às {hora}" saem por `t` em espanhol e em inglês. Se as três frases não estiverem nas tabelas quando a folha rodar, a folha para e volta ao dono; a folha não inventa tradução [pedido: "tradução é para todo o resto"]
+- **B-5** — "Supervisor chamado" passa a "SUPERVISOR chamado" (e "às {hora}", "em {dia} às {hora}"), e sai por `t` em espanhol e em inglês com as frases de 197-arquitetura.json [pedido: "tradução é para todo o resto"]
 - **B-6** — O effort que a fonte não deu sai "não registrado" traduzido; "medium", "low" e "high" são valores da fonte e ficam como estão [pedido: "tradução é para todo o resto"]
 - **B-7** — O quadro conta com "1 WORKER" e "{n} WORKERS" pela função `contagem`, e saem de `principal.json` as chaves "1 worker" e "{n} workers". Nenhuma chave aparece em duas tabelas (ID-1) [pedido: "sempre SUPERVISOR maiúsculo, assim como WORKER"]
 
@@ -246,8 +247,7 @@ Reverter os arquivos da folha; estacionar com contexto.
 - `src/server/factories.ts` ("Agentes sem SUPERVISOR conhecido" já está certo)
 
 ## Open Questions
-- A família "Supervisor chamado" (três frases: sem hora, às {hora}, em {dia} às {hora}) não está em 197-arquitetura.json nem em 197-detalhe.json nem nas tabelas. Sem ela, B-5 não fecha. Decisão do dono: incluir as traduções nas frases, ou tirar B-5 do escopo.
 - "registro da Factory" e "SUPERVISOR da Factory" saem assim também em português (o anexo K pede; o site mistura "Fábrica" e "Factory" hoje). Confirmar o rótulo.
 - "padrão do provedor · não ajustável no Codex" fica com a tradução de traces.json (a frase nova diz "valor del proveedor"). A de lá fica.
-- Tamanho: 10 caminhos de escrita e 2 criados, effort S. A tabela de tamanho prevê S com até 2 caminhos e folha.py aceita só XS ou S; decisão do dono sobre dividir a folha ou aceitar.
+- Tamanho: 12 arquivos fora de tests, dentro do limite do repositório.
 

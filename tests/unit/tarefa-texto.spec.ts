@@ -47,10 +47,10 @@ describe("tarefa na tela", () => {
   it("TT-5: o nome do despacho não repete o título da tarefa, nem o que a Orca cortou em 80 letras", () => {
     const inicio = "2026-12-23T01:29:47Z";
     expect(nomeDoDespacho(`${TAREFA} · o giro de cada um`, TAREFA, inicio, AGORA)).toBe("O giro de cada um");
-    expect(nomeDoDespacho("Arquitetura mais bonita e fluida, com um brilho de cor própria para cada esta...", TAREFA, inicio, AGORA)).toBe("Supervisor chamado às 22:29");
-    expect(nomeDoDespacho("Arquitetura mais bonita e fluida, com um brilho de cor própria para cada est…", TAREFA, inicio, AGORA)).toBe("Supervisor chamado às 22:29");
-    expect(nomeDoDespacho(TAREFA, TAREFA, "2026-12-21T01:29:47Z", AGORA)).toBe("Supervisor chamado em 20/12 às 22:29");
-    expect(nomeDoDespacho(TAREFA, TAREFA, null, AGORA)).toBe("Supervisor chamado");
+    expect(nomeDoDespacho("Arquitetura mais bonita e fluida, com um brilho de cor própria para cada esta...", TAREFA, inicio, AGORA)).toBe("SUPERVISOR chamado às 22:29");
+    expect(nomeDoDespacho("Arquitetura mais bonita e fluida, com um brilho de cor própria para cada est…", TAREFA, inicio, AGORA)).toBe("SUPERVISOR chamado às 22:29");
+    expect(nomeDoDespacho(TAREFA, TAREFA, "2026-12-21T01:29:47Z", AGORA)).toBe("SUPERVISOR chamado em 20/12 às 22:29");
+    expect(nomeDoDespacho(TAREFA, TAREFA, null, AGORA)).toBe("SUPERVISOR chamado");
     expect(nomeDoDespacho("Retome a folha", TAREFA, inicio, AGORA)).toBe("Retome a folha");
   });
 

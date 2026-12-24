@@ -133,18 +133,18 @@ describe("PE: frases da tarefa e dos despachos", () => {
   });
 
   // PE-6: o título do despacho e o da tarefa (dado) saem iguais; o nome do supervisor muda com a data
-  test("PE-6: título de despacho que é dado sai igual; 'Supervisor chamado' muda com o idioma e a data", () => {
+  test("PE-6: título de despacho que é dado sai igual; 'SUPERVISOR chamado' muda com o idioma e a data", () => {
     expect(nos3(() => nomeDoDespacho("Filtros", "Arrumar A e B", null, AGORA))).toEqual(["Filtros", "Filtros", "Filtros"]);
     expect(nos3(() => nomeDoDespacho("Arrumar A e B", "Filtros", null, AGORA))).toEqual(["Arrumar A e B", "Arrumar A e B", "Arrumar A e B"]);
     // as três frases do supervisor ainda não estão nas tabelas: em es e en, nenhuma pode ficar em português
     const [pt, es, en] = nos3(() => nomeDoDespacho(TAREFA, TAREFA, "2026-12-23T00:13:00Z", AGORA));
-    expect(pt).toBe("Supervisor chamado às 21:13");
+    expect(pt).toBe("SUPERVISOR chamado às 21:13");
     expect(es).toContain("21:13");
     expect(en).toContain("21:13");
     expect(es).not.toMatch(/chamado/);
     expect(en).not.toMatch(/chamado/);
     const [ptOutro, esOutro, enOutro] = nos3(() => nomeDoDespacho(TAREFA, TAREFA, "2026-12-21T01:29:47Z", AGORA));
-    expect(ptOutro).toBe("Supervisor chamado em 20/12 às 22:29");
+    expect(ptOutro).toBe("SUPERVISOR chamado em 20/12 às 22:29");
     expect(esOutro).toContain("20/12");
     expect(enOutro).toContain("12/20");
     expect(enOutro).toContain("22:29");
