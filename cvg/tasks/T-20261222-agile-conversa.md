@@ -49,9 +49,10 @@ tests:
     - tests/unit/conversas.spec.ts
     - tests/unit/conversas-fixture.ts
     - tests/e2e/ingestao-conversas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: dono:item-249:e3433
+signed_off_at: 2026-12-24T04:31:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a82144c9a954452703e3b801109b9280b081aaeb106c240d46120f8777ad83f8
 ---
 Papel: worker Davi | especialista-dados-ts; leia a definição dela e atue como tal.
 
