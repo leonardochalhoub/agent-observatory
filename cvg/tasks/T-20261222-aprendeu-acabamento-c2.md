@@ -1,12 +1,12 @@
 ---
-id: T-20261222-aprendeu-acabamento
+id: T-20261222-aprendeu-acabamento-c2
 title: "Desempenho fica com a aparência da amostra: lições, faixa, filtros, blocos e Causas"
 titulo: "Desempenho: o acabamento da amostra"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -21,11 +21,6 @@ touches_paths:
   - src/components/desempenho-causas.css
   - src/components/desempenho.css
   - src/i18n/desempenho.json
-  - tests/e2e/aprendeu-tela.spec.ts
-  - tests/e2e/desempenho-acertos.spec.ts
-  - tests/e2e/desempenho-causas-acabamento.spec.ts
-  - tests/fixtures/aprendeu-textos.json
-  - tests/e2e/aprendeu-acabamento.spec.ts
 creates_paths: []
 source_note: "F18a aprendeu-acabamento"
 created: 2026-12-24T08:49:08Z
@@ -46,15 +41,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/aprendeu-acabamento.spec.ts
-    - tests/e2e/aprendeu-tela.spec.ts
-    - tests/e2e/desempenho-acertos.spec.ts
-    - tests/e2e/desempenho-causas-acabamento.spec.ts
-signed_off: true
-signed_off_by: supervisor:Isabel
-signed_off_at: 2026-12-24T08:53:27Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:7e9ace4181223c23225121ffa8511cfd1b22d95e997fc11c026c857c0eb17787
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-telas.
 
@@ -140,6 +130,12 @@ As regras de origem estão em `~/.local/state/professor/270/tela.css` (`.ap-cicl
 - Textos: todos já estão em `src/i18n/desempenho.json`; nenhuma chave nova. `{n} de {m} · {pct}%` deixa de ser usada na tela e fica na tabela (a fixture dos 103 textos a exige).
 - A folha saiu porque a parte 2 levou para o contrato as medidas da amostra e deixou de fora a aparência.
 
+## Ciclo anterior
+
+- causa: o teste exigia flex-end e borda maior que 1,05 px, que o navegador não devolve
+- correcao: aceitar flow-end e 1 px; trava sem O que falta e sem ponto empilhado entram no contrato
+- skill: factory-licoes
+
 ## Goal
 Cada peça da tabela do anexo I está na página como na coluna "Como fica", a 1272 × 649, 984 e 390, nos três idiomas, sem mudar as alturas do anexo D.
 
@@ -195,7 +191,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 300
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
