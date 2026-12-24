@@ -49,9 +49,10 @@ tests:
     - tests/unit/finops-leve.spec.ts
     - tests/unit/operacoes.spec.ts
     - tests/integration/finops.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lívia
+signed_off_at: 2026-12-24T06:14:10Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:912e4730ac0045c2b82f4b7f2e5cf1eb793d33d485ed54a1f47cdb9b99d90385
 ---
 Papel: worker Bento | especialista-dados-ts.
 
