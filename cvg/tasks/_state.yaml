@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:00:00Z
-graph_revision_digest: sha256:bf985c11c14386cd98ec89c01721b785bf6b221bafdeadbcbebc5231c16d036d
+graph_revision_digest: sha256:87a78dbea6a6901b181a32776707303b5dfe071212d949b4d9edd3581dc5e378
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1535,6 +1535,24 @@ tasks:
   effort: XS
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-ingestao-clara-c2
+  path: cvg/tasks/T-20261222-ingestao-clara-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-ingestao-escala
+  path: cvg/tasks/T-20261222-ingestao-escala.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-leitura-em-resumo-c2
+  path: cvg/tasks/T-20261222-leitura-em-resumo-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-leitura-rapida
   path: cvg/tasks/T-20261222-leitura-rapida.md
   status: ready
@@ -1557,6 +1575,12 @@ tasks:
   path: cvg/tasks/T-20261222-listas-em-tres-c2.md
   status: ready
   effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-listas-frases
+  path: cvg/tasks/T-20261222-listas-frases.md
+  status: ready
+  effort: XS
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
 - id: T-20261222-listas-no-recorte
@@ -2319,10 +2343,14 @@ ready_queue:
   - T-20261222-idioma-principal
   - T-20261222-imagem-arquitetura
   - T-20261222-imagem-recolhidos
+  - T-20261222-ingestao-clara-c2
+  - T-20261222-ingestao-escala
+  - T-20261222-leitura-em-resumo-c2
   - T-20261222-leitura-rapida
   - T-20261222-letra-na-imagem
   - T-20261222-linha-so-le
   - T-20261222-listas-em-tres-c2
+  - T-20261222-listas-frases
   - T-20261222-listas-no-recorte
   - T-20261222-logo-acende
   - T-20261222-menu-da-barra-c2
@@ -2385,8 +2413,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 343
-  ready: 314
+  total: 347
+  ready: 318
   in_progress: 0
   blocked: 0
   done: 0
