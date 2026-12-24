@@ -3,7 +3,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { node, recolher, test } from "./app";
-import { abreExecucao, abreFolha, abreTarefa, arvore, baixa, caixas, caminho, cores, dados, espia, ESTADOS, expect, grupo, lePng, linhas, longe, tamanho } from "./imagem";
+import { abreExecucao, abreFolha, abreTarefa, arvore, baixa, caixas, caminho, cores, dados, espia, ESTADOS, expect, grupo, lePng, linhas, longe, tamanho, verTodos } from "./imagem";
 
 // cada teste sobe o seu servidor: juntos, o arquivo leva um terço do tempo
 test.describe.configure({ mode: "parallel" });
@@ -170,16 +170,19 @@ test("IA-5: na página da tarefa, a imagem diz a tarefa, o bot e os totais dela;
   expect(imagem.nome).toMatch(/^agent-observatory_canteiro-novo_/);
 });
 
-test("IA-6: numa tarefa com vários supervisores, o botão de cada um baixa só o dele, e a imagem diz de qual tarefa e de qual grupo é", async ({ page, start }, info) => {
+test("IA-6: numa tarefa com vários supervisores, o botão do que está à vista baixa só o dele, e a imagem diz de qual tarefa e de qual grupo é", async ({ page, start }, info) => {
   await page.setViewportSize({ width: 1248, height: 790 });
   await espia(page);
   await arvore(page, 5, { chefe: ESTADOS[0]! });
   const app = await start();
   await abreTarefa(page, app, [grupo(1, app.runId("tree-main")), grupo(2, app.runId("sup-main")), grupo(3, app.runId("six-main"))]);
   const botoes = botaoDe(page);
-  await expect(botoes).toHaveCount(3);
-  expect(await botoes.evaluateAll((l) => l.map((b) => b.getAttribute("aria-label"))), "o nome falado diz de quem é").toEqual([3, 2, 1].map((n) => `Baixar imagem deste grupo: Etapa sintética ${n}`));
-  const imagem = await baixa(page, botoes.nth(1));
+  await expect(botoes).toHaveCount(1);
+  await expect(botoes).toHaveAttribute("aria-label", "Baixar imagem deste grupo: Etapa sintética 3");
+  await page.getByTestId("seletor-supervisor").click();
+  await page.getByTestId("supervisor-item").filter({ hasText: "Etapa sintética 2" }).click();
+  await expect(botoes).toHaveAttribute("aria-label", "Baixar imagem deste grupo: Etapa sintética 2");
+  const imagem = await baixa(page, botoes);
   const folha = await abreFolha(page, imagem, info);
   await expect(folha.locator(".foto-acima")).toHaveText("Agent Observatory · Factory Horta do Bairro · Tarefa Canteiro novo · grupo 2 de 3");
   await expect(folha.locator(".foto-titulo .foto-nome")).toHaveText("Etapa sintética 2");
@@ -189,6 +192,9 @@ test("IA-6: numa tarefa com vários supervisores, o botão de cada um baixa só 
   expect(await folha.locator(".react-flow__node").count()).toBe(6);
   expect((await caixas(folha.locator("svg").first())).length).toBe(6);
   expect(imagem.nome).toMatch(/^agent-observatory_etapa-sintetica-2_/);
+  await verTodos(page);
+  await expect(botoes).toHaveCount(3);
+  expect(await botoes.evaluateAll((l) => l.map((b) => b.getAttribute("aria-label"))), "o nome falado diz de quem é").toEqual([3, 2, 1].map((n) => `Baixar imagem deste grupo: Etapa sintética ${n}`));
 });
 
 test("IA-7: quem estava recolhido sai na imagem, e a tela volta a ficar recolhida", async ({ page, start }, info) => {

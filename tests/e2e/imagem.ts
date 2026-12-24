@@ -160,5 +160,10 @@ export async function abreTarefa(page: Page, app: App, despachos: ReturnType<typ
   await page.goto(app.url("/tarefas/77"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Canteiro novo");
 }
+/** F64 um-supervisor-por-vez: com vários supervisores e 900 px ou mais, todos os grupos só aparecem em "Ver todos". */
+export async function verTodos(page: Page) {
+  await page.getByTestId("seletor-supervisor").click();
+  await page.getByTestId("ver-todos").click();
+}
 /** Os metadados do topo da folha: [nome, valor]. */
 export const dados = (folha: Page) => folha.locator(".foto-dado").evaluateAll((d) => d.map((e) => [".foto-dado-nome", ".foto-dado-valor"].map((c) => e.querySelector(c)!.textContent!.replace(/\s+/g, " ").trim())));
