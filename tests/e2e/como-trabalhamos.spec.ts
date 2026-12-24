@@ -1,6 +1,6 @@
 // F81 como-trabalhamos (parte 2): a visão "Como trabalhamos" da aba Agile, CT-1 a CT-8 do item F.
 // A medida é inventada e escrita por cada teste na própria pasta OBS_AGILE (projetos "Aurora" e "Boreal", história de um catálogo de sementes).
-// Os textos esperados saem de `tests/fixtures/como/como.json` (a tabela pronta da spec). Cada número esperado tem a conta ao lado.
+// Os textos esperados saem de `src/i18n/como.json` (a tabela pronta da spec). Cada número esperado tem a conta ao lado.
 import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,7 +13,7 @@ test.describe.configure({ timeout: 240_000 });
 expect.configure({ timeout: 15_000 });
 
 type Lingua = "pt" | "es" | "en";
-const COMO: Record<string, string[]> = JSON.parse(readFileSync(fileURLToPath(new URL("../fixtures/como/como.json", import.meta.url)), "utf8"));
+const COMO: Record<string, string[]> = JSON.parse(readFileSync(fileURLToPath(new URL("../../src/i18n/como.json", import.meta.url)), "utf8"));
 
 /** Texto de `como.json` na língua: a chave é o português; `{nome}` troca pelo valor. */
 function tx(lingua: Lingua, chave: string, v: Record<string, string | number> = {}): string {
