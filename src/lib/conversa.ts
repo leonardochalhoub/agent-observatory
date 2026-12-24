@@ -1,7 +1,7 @@
 // Contas da aba Conversa da tarefa: filtrar, agrupar, buscar, anexos, links, pontos e limite. Puro, sem React.
 import type { Historia as HistoriaDaArvore } from "../server/agile/arvore";
 import type { Historia as HistoriaDaConversa } from "../server/agile/conversas";
-import { t } from "./idioma";
+import { localAtual, t } from "./idioma";
 import { estadoDaTarefa } from "./tarefa";
 
 export type Ac = HistoriaDaConversa["conversa"]["acontecimentos"][number];
@@ -163,11 +163,13 @@ export function textoDosPontos(p: Pontos | null): string {
   }
   if (!p.etapas) return "";
   const n = p.etapas.xs + p.etapas.s;
-  return t(n === 1 ? "medido: 1 parte, {m} min" : "medido: {n} partes, {m} min cada, em média", { n, m: p.etapas.minutos });
+  const num = (x: number) => x.toLocaleString(localAtual(), { useGrouping: "always" });
+  return t(n === 1 ? "medido: 1 parte, {m} min" : "medido: {n} partes, {m} min cada, em média", { n: num(n), m: num(Math.round(p.etapas.minutos)) });
 }
 
 export const visiveis = <T>(itens: T[], limite = LINHAS): T[] => itens.slice(0, limite);
-export const rotuloMais = (total: number, limite = LINHAS): string => t("Mostrar mais {n} de {total}", { n: Math.min(LINHAS, total - limite), total });
+export const rotuloMais = (total: number, limite = LINHAS): string =>
+  t("Mostrar mais {n} de {total}", { n: Math.min(LINHAS, total - limite).toLocaleString(localAtual(), { useGrouping: "always" }), total: total.toLocaleString(localAtual(), { useGrouping: "always" }) });
 export const limiteAoVivo = (limite: number, novos: number): number => limite + Math.max(0, novos);
 /** O corte é de 10 linhas: o botão só vale com mais de duas escondidas. */
 export const temMais = (altura: number, limite: number): boolean => altura - limite > limite / 5;

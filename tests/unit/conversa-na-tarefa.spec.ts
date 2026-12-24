@@ -2,6 +2,7 @@
 // Dados inventados ("Loja Aurora", "Bot Inventado A"). Brasília é UTC-3: 13:00Z é 10:00 do mesmo dia, 01:00Z é 22h do dia anterior.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { define } from "../../src/lib/idioma";
 import {
   acharLinks, agrupar, buscar, filtrar, limiteAoVivo, marcas, montar, rotuloMais, separaAnexos, textoDosPontos, visiveis,
   type Ac, type Pontos,
@@ -255,5 +256,23 @@ describe("o desenho aprovado é copiado, não refeito (gabarito em tests/fixture
 
   test("src/i18n/conversa.json tem os mesmos textos do gabarito", () => {
     expect(JSON.parse(ler("src/i18n/conversa.json"))).toEqual(JSON.parse(gabarito("textos.json")));
+  });
+});
+
+describe("os números saem no padrão do idioma e arredondados", () => {
+  const pontos = (xs: number, s: number, minutos: number) => ({ valor: 1, origem: "medido" as const, porque: null, etapas: { xs, s, minutos } });
+
+  test("21 partes com 16.857142857142858 min mostram 17 min; 1 parte com 12.4 mostra 12 min", () => {
+    define("pt");
+    expect(textoDosPontos(pontos(0, 21, 16.857142857142858))).toBe("medido: 21 partes, 17 min cada, em média"); // 354 / 21 = 16,857…
+    expect(textoDosPontos(pontos(1, 0, 12.4))).toBe("medido: 1 parte, 12 min"); // 12,4 arredonda para 12
+  });
+
+  test("total 1500: '1.500' em português e espanhol e '1,500' em inglês", () => {
+    for (const [idioma, total] of [["pt", "1.500"], ["es", "1.500"], ["en", "1,500"]] as const) {
+      define(idioma);
+      expect(rotuloMais(1500)).toContain(total); // 1.500 linhas no total
+    }
+    define("pt");
   });
 });
