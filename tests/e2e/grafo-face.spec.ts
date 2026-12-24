@@ -40,7 +40,7 @@ test("F-1: a face mostra título, papel, modelo · esforço, estado e custo, e m
     await expect(no.getByTestId("node-own-usd")).toContainText("US$");
   }
   await expect(node(page, "w0")).toContainText(/claude-teste · \S/);
-  await expect(node(page, "w0")).toContainText(/Concluído|Em andamento|Ocioso|Com erro|Sem resultado|Criado|Esperando worker|Sem sinal/);
+  await expect(node(page, "w0")).toContainText(/Concluído|Em andamento|Ocioso|Com erro|Sem resultado|Criado|Esperando WORKER|Sem sinal/);
 });
 
 test("F-2: o que saiu da face do juiz continua no cartão do agente", async ({ page, start }) => {
