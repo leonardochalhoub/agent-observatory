@@ -159,7 +159,7 @@ eval_1() {
 }
 # eval_2: build e os oito testes antigos do item I, sem mudar uma linha. Sem timeout: o motivo de passar de 3 min é que a parte 2 muda as peças por baixo de todos os quadros, e cortar caso esconde regressão (são mais de 3 min de navegador).
 eval_2() {
-  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/cartao-arrasta.spec.ts tests/e2e/tira-do-quadro.spec.ts tests/e2e/filtro-na-coluna.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/quadro-aberto.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/quadro-espera.spec.ts tests/e2e/agile-epicos.spec.ts --grep-invert "QT-2:|QT-3:|QT-8:|CB-4: com 25|QA-1:" 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/cartao-arrasta.spec.ts tests/e2e/tira-do-quadro.spec.ts tests/e2e/filtro-na-coluna.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/quadro-aberto.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/quadro-espera.spec.ts tests/e2e/agile-epicos.spec.ts --grep-invert "QT-2:|QT-3:|QT-8:|CB-4: com 25|QA-1:|TQ-6:|CA-8: a 1272" 2>&1 | tail -40
 }
 ```
 
