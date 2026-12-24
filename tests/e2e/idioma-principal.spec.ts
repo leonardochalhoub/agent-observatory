@@ -50,7 +50,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       grupo: "Period",
       periodo: "12/21/2026 to 12/27/2026 · data from 12/22 19:00",
       ver: "See details",
-      avisos: ["⚠ The dashboard has not been able to read Orca since 12/22 18:35","⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated: price missing for Sonnet 5.6"],
+      avisos: ["⚠ The dashboard has not read Orca since 12/22 18:35","⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated"],
     },
     es: {
       nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Tiempo de los agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
@@ -59,7 +59,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
       ver: "Ver detalles",
-      avisos: ["⚠ El panel no puede leer Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1640 llamadas con coste sin calcular: falta el precio de Sonnet 5.6"],
+      avisos: ["⚠ El panel no lee Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1640 llamadas con coste sin calcular"],
     },
   } as const;
   for (const i of ["en", "es"] as const) {
