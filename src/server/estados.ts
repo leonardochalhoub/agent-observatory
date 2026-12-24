@@ -307,7 +307,7 @@ function veredictoDe(verdict: string | null): "aceito" | "refutado" | null {
 
 /** De onde veio a leitura: a prova que decidiu, em português simples. Sem prova de registro, a leitura é da sessão. */
 function origemDe(r: Execucao, decide: Decisao | undefined, despacho: EstadoDespacho | null, resultadoPai: "ok" | "erro" | null): string {
-  if (r.source === "fabrica" || (decide !== undefined && (decide.aceita !== null || decide.superada))) return "registro da Fábrica";
+  if (r.source === "fabrica" || (decide !== undefined && (decide.aceita !== null || decide.superada))) return "registro da Factory";
   if (despacho !== null) return "registro da Orca";
   if (resultadoPai !== null) return "resposta recebida por quem o chamou";
   return "transcrição da sessão";
@@ -443,7 +443,7 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
       githubDesde: esperas.get(r.id) ?? null,
       // executor de folha: "Em teste" quando o SUPERVISOR trabalha ou quando a folha tem passo vivo em teste (F62 B-10)
       emTeste: folha !== null && (supervisorTrabalha(paiDoRegistro === undefined ? undefined : porId.get(paiDoRegistro)) || (contexto.folhasEmTeste?.has(folha) ?? false)),
-      origem: veredito !== null ? "veredito do juiz no registro da Fábrica" : origemDe(r, decide, despacho, resultadoPai),
+      origem: veredito !== null ? "veredito do JUIZ no registro da Factory" : origemDe(r, decide, despacho, resultadoPai),
     };
     saida.set(r.id, calcularEstado(entrada));
   }

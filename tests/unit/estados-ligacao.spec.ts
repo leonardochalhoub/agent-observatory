@@ -257,8 +257,8 @@ describe("estado verdadeiro na árvore (runTree)", () => {
     b.evento(r, "tool_result", null, "pronto", "toolu_9");
     const sessao = b.run({ nome: "aberto", outcome: null, mtime: 5 }, r);
     const e = b.estados(r);
-    expect(e.get(juiz)?.prova).toContain("veredito do juiz no registro da Fábrica");
-    expect(e.get(reg)?.prova).toContain("registro da Fábrica");
+    expect(e.get(juiz)?.prova).toContain("veredito do JUIZ no registro da Factory");
+    expect(e.get(reg)?.prova).toContain("registro da Factory");
     expect(e.get(sup)?.prova).toContain("registro da Orca");
     expect(e.get(pai)?.prova).toContain("resposta recebida por quem o chamou");
     expect(e.get(sessao)?.prova).toContain("transcrição da sessão");

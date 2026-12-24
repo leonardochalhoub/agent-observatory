@@ -1,0 +1,3 @@
+/* F62: o nó "Na fila" do grafo: texto apagado e o estado em destaque. */
+.agora-fila { color: var(--color-muted); }
+.agora-fila-estado { color: var(--color-ink); }
