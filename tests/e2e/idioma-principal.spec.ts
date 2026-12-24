@@ -116,7 +116,7 @@ test("IP-3: o quadro traduz colunas, resumos e os motivos do painel; o título, 
     const quando = cartoes.and(page.locator('[data-numero="561"]')).getByTestId("quadro-meta").locator("[title]");
     await expect(quando, i).toHaveText(e.ha);
     await expect(quando, i).toHaveAttribute("title", e.parado);
-    await expect(page.getByRole("region", { name: e.regiao, exact: true }).getByTestId("coluna-mais"), i).toHaveText(e.mais);
+    await expect(page.getByRole("region", { name: e.regiao, exact: true }).getByTestId("coluna-mais"), i).toHaveAccessibleName(e.mais);
     await page.context().close();
   }
 });

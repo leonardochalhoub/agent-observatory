@@ -92,12 +92,12 @@ test("QT-2: a lista começa curta, abre inteira no lugar, e Esc fecha devolvendo
   await expect(coluna(page, "andamento").getByTestId("coluna-mais"), "coluna que cabe não tem botão").toHaveCount(0);
   await expect(page.locator(".quadro-grupo")).toHaveCount(0);
   const mais = coluna(page, "esperando").getByTestId("coluna-mais");
-  await expect(mais).toHaveText("Ver todas (17)");
+  await expect(mais).toHaveAccessibleName("Ver todas (17)");
   await expect(mais).toHaveAttribute("aria-expanded", "false");
   await mais.click();
   await expect(cartoes(page, "esperando")).toHaveCount(17);
   await expect(coluna(page, "esperando").locator(".quadro-grupo")).toHaveText(["Esperam você", "Esperam outra coisa"]);
-  await expect(mais).toHaveText("Mostrar menos");
+  await expect(mais).toHaveAccessibleName("Recolher");
   await expect(cartoes(page, "planejada"), "as outras não abrem junto").toHaveCount(3);
   await um(page, 525).focus();
   await page.keyboard.press("Escape");
@@ -105,7 +105,7 @@ test("QT-2: a lista começa curta, abre inteira no lugar, e Esc fecha devolvendo
   await expect(mais).toBeFocused();
   // concluídas: "Ver todas (31)" mostra as 31, sem mandar para outra aba
   const prontas = coluna(page, "concluida");
-  await expect(prontas.getByTestId("coluna-mais")).toHaveText("Ver todas (31)");
+  await expect(prontas.getByTestId("coluna-mais")).toHaveAccessibleName("Ver todas (31)");
   await prontas.getByTestId("coluna-mais").click();
   await expect(cartoes(page, "concluida")).toHaveCount(31);
   await expect(prontas.getByText(/aba Tarefas/)).toHaveCount(0);

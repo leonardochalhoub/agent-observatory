@@ -177,7 +177,7 @@ describe("executor do laço: Em teste", () => {
 });
 
 it("WE-10: a altura guardada do cartão da coluna aberta não vale para a largura dele", () => {
-  const regra = /\.quadro-rola \.quadro-cartao \{([^}]*)\}/.exec(readFileSync(join(__dirname, "../../src/components/quadro.css"), "utf8"))?.[1] ?? "";
+  const regra = /\.quadro-lista \.quadro-cartao \{([^}]*)\}/.exec(readFileSync(join(__dirname, "../../src/components/quadro.css"), "utf8"))?.[1] ?? "";
   expect(regra).toMatch(/contain-intrinsic-height:\s*auto 150px/);
   expect(regra).not.toContain("contain-intrinsic-size");
 });
