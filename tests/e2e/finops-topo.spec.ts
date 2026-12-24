@@ -97,7 +97,11 @@ test("TO-5: Qualidade do dado fecha a página e diz quantos avisos há; sem avis
   await expect(avisos(page).getByRole("heading")).toHaveText("Qualidade do dado: 3 avisos");
   await avisos(page).locator("> summary").click();
   await expect(avisos(page).getByRole("listitem")).toHaveCount(3);
-  expect(await page.locator("main > :last-child").getAttribute("data-testid")).toBe("finops-avisos");
+  // fecha a página: nada vem depois dele, nem fora da caixa que guarda os dados
+  expect(await avisos(page).evaluate((el) => {
+    for (let e: Element = el; e.tagName !== "MAIN"; e = e.parentElement!) if (e.nextElementSibling) return e.nextElementSibling.outerHTML.slice(0, 80);
+    return "nada depois";
+  })).toBe("nada depois");
   Object.assign(qualidade, { ignoredLines: 0, callsWithoutTokens: 0, unpricedCalls: 0 });
   await abrir(page, app);
   await expect(mais(page)).toBeVisible();

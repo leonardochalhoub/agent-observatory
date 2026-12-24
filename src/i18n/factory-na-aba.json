@@ -1,0 +1,5 @@
+{
+  "Nada aqui por enquanto": ["Nada aquí por ahora", "Nothing here for now"],
+  "A factory «{nome}» ainda não tem tarefas.": ["La factory «{nome}» todavía no tiene tareas.", "The factory “{nome}” has no tasks yet."],
+  "A factory «{id}» não existe.": ["La factory «{id}» no existe.", "The factory “{id}” does not exist."]
+}

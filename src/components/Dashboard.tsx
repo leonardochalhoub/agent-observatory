@@ -9,6 +9,7 @@ import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Quadro as QuadroVivo } from "./Quadro";
 import { Num } from "./Provenance";
 import { useIdioma } from "./Idioma";
+import { comFactory, enderecoDaFactory, useFactory } from "./FactoryNoTopo";
 import { useCaminho } from "./Caminho";
 import { datas, t, traduz } from "@/lib/idioma";
 import { Avisos, type AvisoCanto } from "./Avisos";
@@ -22,8 +23,9 @@ type Quadro = ReturnType<typeof quadro>;
 const diaSP = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
 
 /** Fonte de um número: o mesmo recorte do período da página, para a janela "Ver a fonte". `ate` é exclusivo. */
-const fonteDe = (p: Painel, field: string) => ({
+const fonteDe = (p: Painel, field: string, factory: string | null) => ({
   field,
+  factory: factory ?? undefined,
   period: "intervalo",
   from: diaSP(new Date(p.periodo.de)),
   to: diaSP(new Date(Date.parse(p.periodo.ate) - 1)),
@@ -44,21 +46,21 @@ function precoQueFalta(modelos: string[]): string {
 }
 
 /** Só o que há para dizer: Orca fora, arquivos que não leram, chamadas sem preço. Cada um tem a sua chave (B-4) e as duas linhas (B-5). */
-function atencaoDe(p: Painel): AvisoCanto[] {
+function atencaoDe(p: Painel, factory: string | null): AvisoCanto[] {
   const avisos: AvisoCanto[] = [];
   const { orcaForaDesde, arquivosComErro } = p.leitura;
   if (orcaForaDesde)
-    avisos.push({ chave: chaveOrca(orcaForaDesde), texto: t("O painel não lê o Orca desde {quando}", { quando: dataCurta(orcaForaDesde) }), segunda: t("As tarefas podem estar atrasadas."), href: "/ingestao" });
+    avisos.push({ chave: chaveOrca(orcaForaDesde), texto: t("O painel não lê o Orca desde {quando}", { quando: dataCurta(orcaForaDesde) }), segunda: t("As tarefas podem estar atrasadas."), href: comFactory("/ingestao", factory) });
   const arquivos = chaveArquivos(p.leitura);
   if (arquivos && arquivosComErro > 0)
-    avisos.push({ chave: arquivos, texto: arquivosComErro === 1 ? t("1 arquivo não foi lido") : t("{n} arquivos não foram lidos", { n: int(arquivosComErro) }), segunda: arquivosComErro === 1 ? t("Ficou fora dos números.") : t("Ficaram fora dos números."), href: "/ingestao" });
+    avisos.push({ chave: arquivos, texto: arquivosComErro === 1 ? t("1 arquivo não foi lido") : t("{n} arquivos não foram lidos", { n: int(arquivosComErro) }), segunda: arquivosComErro === 1 ? t("Ficou fora dos números.") : t("Ficaram fora dos números."), href: comFactory("/ingestao", factory) });
   const preco = chavePreco(p.custo.modelosSemPreco, p.custo.semPreco);
   if (preco)
     avisos.push({
       chave: preco,
       texto: t(p.custo.semPreco === 1 ? "{n} chamada com custo não calculado" : "{n} chamadas com custo não calculado", { n: int(p.custo.semPreco) }),
       segunda: precoQueFalta(p.custo.modelosSemPreco),
-      href: "/finops",
+      href: comFactory("/finops", factory),
     });
   return avisos;
 }
@@ -92,14 +94,16 @@ function Cartao({ id, nome, periodo, numero, linha, title }: { id: string; nome:
 }
 
 /** Os cinco números do período. Sem `p` (ainda carregando), a mesma grade com a barra no lugar de cada número. */
-function Indicadores({ p, periodo, q, quadroFalhou }: { p: Painel | null; periodo: Periodo; q: Quadro | null; quadroFalhou: boolean }) {
+function Indicadores({ p, factory, periodo, q, quadroFalhou }: { p: Painel | null; factory: string | null; periodo: Periodo; q: Quadro | null; quadroFalhou: boolean }) {
   const nomePeriodo = t(PERIODOS.find(([chave]) => chave === periodo)![2]);
   // a variação só sai com o período anterior: sem ele, a linha fica vazia e o cartão não muda de altura
   const comparar = (agora: number | null, antes: number | null) => (p?.anterior && agora !== null ? (variacao(agora, antes, traduz(datas(p.anterior.rotulo))) ?? "") : "");
 
   const nano = p ? (p.custo.nanoUsd ?? (p.execucoes.total === 0 ? 0 : null)) : null;
   const ms = p ? (p.tempo.ms ?? (p.execucoes.total === 0 ? 0 : null)) : null;
-  const concluidas = q?.colunas.find((c) => c.id === "concluida")?.total ?? null;
+  const prontas = q?.colunas.find((c) => c.id === "concluida");
+  const concluidas = !prontas ? null : factory === null ? prontas.total : prontas.cartoes.filter((c) => c.factoryId === factory).length;
+  const concluidasAntes = (factory === null ? q?.concluidasAntes : q?.porFactory?.[factory]?.concluidasAntes) ?? null;
   const pct = p ? porcento(p.aceite) : null;
 
   return (
@@ -108,7 +112,7 @@ function Indicadores({ p, periodo, q, quadroFalhou }: { p: Painel | null; period
         id="custo"
         nome={t("Equivalente em API")}
         periodo={nomePeriodo}
-        numero={p === null ? null : nano === null ? t("não calculado") : <Num text={usd(nano)} src={fonteDe(p, "usd")} />}
+        numero={p === null ? null : nano === null ? t("não calculado") : <Num text={usd(nano)} src={fonteDe(p, "usd", factory)} />}
         linha={p === null ? "" : nano === null ? (p.execucoes.total > 0 ? faltaPreco(p.custo.modelosSemPreco) : "") : comparar(nano, p.custo.antes ?? 0)}
       />
       <Cartao
@@ -116,14 +120,14 @@ function Indicadores({ p, periodo, q, quadroFalhou }: { p: Painel | null; period
         nome={t("Tarefas concluídas")}
         periodo={nomePeriodo}
         numero={concluidas !== null ? int(concluidas) : quadroFalhou ? t(NO_DATA) : null}
-        linha={concluidas === null ? "" : comparar(concluidas, q?.concluidasAntes ?? null)}
+        linha={concluidas === null ? "" : comparar(concluidas, concluidasAntes)}
       />
       <Cartao
         id="execucoes"
         nome={t("Agentes")}
         periodo={nomePeriodo}
         title={t("Quantos agentes trabalharam: cada sessão conta uma vez")}
-        numero={p === null ? null : <Num text={int(p.execucoes.total)} src={fonteDe(p, "agents")} />}
+        numero={p === null ? null : <Num text={int(p.execucoes.total)} src={fonteDe(p, "agents", factory)} />}
         linha={p === null ? "" : comparar(p.execucoes.total, p.execucoes.antes)}
       />
       <Cartao
@@ -131,7 +135,7 @@ function Indicadores({ p, periodo, q, quadroFalhou }: { p: Painel | null; period
         nome={t("Tempo dos agentes")}
         periodo={nomePeriodo}
         title={t("Soma do tempo de cada agente; os que rodaram juntos contam cada um")}
-        numero={p === null ? null : ms === null ? t(NO_DATA) : <Num text={curto(ms)} src={fonteDe(p, "duracao")} />}
+        numero={p === null ? null : ms === null ? t(NO_DATA) : <Num text={curto(ms)} src={fonteDe(p, "duracao", factory)} />}
         linha={p === null || ms === null ? "" : comparar(ms, p.tempo.antes ?? 0)}
       />
       <Cartao
@@ -161,6 +165,16 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
   const painel = useBusca<Painel>(`/api/dashboard?periodo=${periodo}`, avisoPainel);
   const quadroBusca = useBusca<Quadro>(`/api/quadro?periodo=${periodo}`, avisoQuadro);
   const p = painel.data;
+  // a factory da faixa vale na página inteira, sem pedido novo: os números dela já vêm nas duas respostas
+  const factory = useFactory();
+  const daFabrica = factory === null ? undefined : p?.porFactory?.[factory];
+  // sem os números da factory escolhida, o esqueleto: o total de todas nunca aparece com o nome de uma
+  const visto = factory === null ? p : p && daFabrica ? { ...p, ...daFabrica } : null;
+  const q = quadroBusca.data;
+  const contas = factory === null ? undefined : q?.porFactory?.[factory];
+  const naoExiste = factory !== null && q?.porFactory !== undefined && !contas;
+  const semNada = contas?.total === 0 && daFabrica?.execucoes.total === 0;
+  const todasAsFactories = () => window.history.pushState(null, "", `${window.location.pathname}${enderecoDaFactory(window.location.search, null)}`);
   // a última resposta do quadro fica na tela enquanto o período novo chega (B-9)
   const [quadroVisto, setQuadroVisto] = useState<Quadro | null>(null);
   useEffect(() => {
@@ -185,7 +199,7 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
         .filter(Boolean)
         .join(" · ")
     : "";
-  const avisos = p ? atencaoDe(p) : null;
+  const avisos = visto ? atencaoDe(visto, factory) : null;
   const cabRef = useRef<HTMLDivElement>(null);
 
   return (
@@ -203,12 +217,28 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
         </div>
       </div>
       <Avisos avisos={avisos} cabRef={cabRef} />
-      {p === null && painel.falhou ? (
-        <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: painel.tentar }} />
-      ) : (
-        <Indicadores p={p} periodo={periodo} q={quadroBusca.data} quadroFalhou={quadroBusca.falhou} />
+      {(naoExiste || semNada) && (
+        <div className="aviso-factory" role="status">
+          <p>
+            {naoExiste
+              ? t("A factory «{id}» não existe.", { id: factory! })
+              : t("A factory «{nome}» ainda não tem tarefas.", { nome: factory === "sem-factory" ? t("Sem factory") : (q?.nomes?.[factory!]?.replace(/^Factory /, "") ?? factory!) })}
+          </p>
+          <button type="button" onClick={todasAsFactories}>
+            {t("Todas as factories")}
+          </button>
+        </div>
       )}
-      <QuadroVivo dados={quadroVisto} pendente={quadroBusca.data === null && !quadroBusca.falhou} falhou={quadroBusca.falhou} tentar={quadroBusca.tentar} />
+      {!naoExiste && (
+        <>
+          {p === null && painel.falhou ? (
+            <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: painel.tentar }} />
+          ) : (
+            <Indicadores p={visto} factory={factory} periodo={periodo} q={q} quadroFalhou={quadroBusca.falhou} />
+          )}
+          <QuadroVivo dados={quadroVisto} factory={factory} semNada={semNada} pendente={q === null && !quadroBusca.falhou} falhou={quadroBusca.falhou} tentar={quadroBusca.tentar} />
+        </>
+      )}
     </div>
   );
 }
