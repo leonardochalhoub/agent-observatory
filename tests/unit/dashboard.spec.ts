@@ -117,10 +117,10 @@ test("DB-5 a última leitura, o Orca fora do ar e os arquivos que não abriram",
   const dashboard = await modulo();
   const { db } = await cena(SESSOES);
   const antes = dashboard(db, "semana", AGORA).leitura;
-  expect(antes).toEqual({ em: JSON.parse((db.raw.prepare("SELECT value FROM meta WHERE key = 'last_ingest'").get() as any).value).at, orcaForaDesde: null, arquivosComErro: 0 });
+  expect(antes).toEqual({ em: JSON.parse((db.raw.prepare("SELECT value FROM meta WHERE key = 'last_ingest'").get() as any).value).at, orcaForaDesde: null, arquivosComErro: 0, arquivos: [] });
   db.raw.exec("INSERT INTO ingest_issue VALUES ('a.jsonl', 1, 'falha ao ler o arquivo (EACCES)', 0), ('a.jsonl', 2, 'falha', 0), ('b.jsonl', 9, 'tipo desconhecido', 1)");
   db.raw.exec("INSERT INTO meta VALUES ('orca_error_since', '2026-12-22T21:00:00.000Z')");
-  expect(dashboard(db, "semana", AGORA).leitura).toMatchObject({ orcaForaDesde: "2026-12-22T21:00:00.000Z", arquivosComErro: 1 });
+  expect(dashboard(db, "semana", AGORA).leitura).toMatchObject({ orcaForaDesde: "2026-12-22T21:00:00.000Z", arquivosComErro: 1, arquivos: [expect.stringMatching(/^[0-9a-f]{12}$/)] });
   db.close();
 });
 
