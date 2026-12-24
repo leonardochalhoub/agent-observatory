@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T06:11:11Z
 evidence_refs: []
 
 tests:
@@ -43,6 +43,10 @@ signed_off: true
 signed_off_by: supervisor:Sofia
 signed_off_at: 2026-12-24T05:53:15Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:390d8c996f043a659d447df12cfc7a0cf429ddfda95113bd60160df360589dc2
+accepted_tier: 1
+accepted_attempt_id: 1f190472-4999-44d2-9671-1fc7f0540c84
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:390d8c996f043a659d447df12cfc7a0cf429ddfda95113bd60160df360589dc2
+acceptance_record_digest: sha256:83b25e2db1b528e277dc8298aeb3d684c81270a673c1b0a71a6ff2f447aa2def
 ---
 Papel: worker Nara | especialista-telas; leia a definição dela e atue como tal.
 
