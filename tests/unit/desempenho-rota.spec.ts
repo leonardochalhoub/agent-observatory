@@ -14,7 +14,7 @@ vi.mock("../../src/server/runtime", async (importOriginal) => {
   const { openDb: abre } = await import("../../src/server/db");
   return { ...real, now: () => new Date("2026-12-23T18:00:00.000Z"), reply: (make: any) => Response.json(make(abre(process.env.OBS_DB!))) };
 });
-vi.mock("../../src/server/etapas", () => ({ etapasPorTarefa: () => new Map() }));
+vi.mock("../../src/server/etapas", async (real) => ({ ...(await real<object>()), etapasPorTarefa: () => new Map() }));
 vi.mock("../../src/server/relogio", () => ({
   relogioPorTarefa: () => {
     const r = (de: number, aberta = false) => ({
@@ -57,7 +57,7 @@ test("R-2 factory filtra; a resposta tem a forma inteira e avisa que falta o arq
   expect(await numeros("?periodo=mes&factory=sem-factory")).toEqual([1, 2, 4]);
   expect(await numeros("?periodo=mes&factory=horta")).toEqual([]);
   const corpo = (await (await pede("?periodo=mes")).json()) as any;
-  expect(Object.keys(corpo).sort()).toEqual(["avisos", "causas", "ciclo", "licoes", "numeros", "pedidoEntrega", "tarefas"]);
+  expect(Object.keys(corpo).sort()).toEqual(["avisos", "causas", "ciclo", "licoes", "numeros", "partida", "pedidoEntrega", "tarefas"]);
   expect(corpo.avisos).toEqual([{ tipo: "sem-arquivo" }]);
   expect(corpo.tarefas.find((t: any) => t.tarefa === 1)).toMatchObject({ titulo: "Horta 1", factory: null, previstoMin: null, realMin: 30 });
 });

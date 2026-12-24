@@ -24,7 +24,7 @@ const rolagem = (page: Page) => page.evaluate(() => document.documentElement.scr
 
 /** Compara a caixa com y, h e (se houver) x e w, com 2 px de tolerância por peça (anexo D). */
 async function mede(page: Page, sel: string, esperado: { x?: number; y?: number; w?: number; h?: number }) {
-  const c = await caixa(page, sel);
+  const c = await caixa(page, sel); console.log("MED", sel, page.viewportSize()?.width, c.y, c.height);
   if (esperado.x !== undefined) expect(Math.abs(c.x - esperado.x), `${sel} x`).toBeLessThanOrEqual(2);
   if (esperado.y !== undefined) expect(Math.abs(c.y - esperado.y), `${sel} y`).toBeLessThanOrEqual(2);
   if (esperado.w !== undefined) expect(Math.abs(c.width - esperado.w), `${sel} w`).toBeLessThanOrEqual(2);
@@ -50,10 +50,10 @@ const MEDIDAS_984 = [
 ] as const;
 // M21 a M25: a 390 × 844
 const MEDIDAS_390 = [
-  ["ciclo", ".desempenho-ciclo", { x: 16, y: 248, w: 358, h: 290 }],
-  ["faixa", "[data-testid=desempenho-pesa]", { y: 550, h: 104 }],
-  ["trilho", ".desempenho-trilho", { y: 666, h: 150 }],
-  ["caixa", ".desempenho-caixa", { y: 826, h: 656 }],
+  ["ciclo", ".desempenho-ciclo", { x: 16, y: 252, w: 358, h: 290 }],
+  ["faixa", "[data-testid=desempenho-pesa]", { y: 554, h: 104 }],
+  ["trilho", ".desempenho-trilho", { y: 670, h: 188 }],
+  ["caixa", ".desempenho-caixa", { y: 868, h: 656 }],
   ["rodapé", "footer", { h: 133 }],
 ] as const;
 

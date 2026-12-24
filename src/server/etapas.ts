@@ -20,8 +20,9 @@ export interface Etapa {
   recusa: "codigo" | "preparo" | null;
 }
 
-/** Uma linha do medidor já escolhida: a etapa sem o ciclo, o projeto e as sessões que podem ligá-la a uma tarefa. */
-interface Ciclo {
+/** Uma linha do medidor já escolhida: a etapa sem o ciclo, o projeto, as sessões que podem ligá-la a uma tarefa e a linha crua. */
+export interface CicloDoMedidor {
+  linha: Record<string, unknown>;
   projeto: string;
   etapa: Omit<Etapa, "tamanho" | "ciclo">;
   tamanho: unknown;
@@ -37,7 +38,7 @@ interface Despacho {
 }
 
 /** A linha como ciclo; sem folha, sem fim ou sem como saber o início, null. */
-function cicloDe(linha: Record<string, unknown>, projeto: string): Ciclo | null {
+function cicloDe(linha: Record<string, unknown>, projeto: string): CicloDoMedidor | null {
   const folha = text(linha.task_id) ?? text(linha.task);
   const fim = instant(linha.ended_at ?? linha.ts);
   const segundos = [linha.ciclo_s, linha.duration_s, linha.wall_s].find((s): s is number => typeof s === "number" && Number.isFinite(s));
@@ -46,6 +47,7 @@ function cicloDe(linha: Record<string, unknown>, projeto: string): Ciclo | null 
   const aceita = linha.accepted === true;
   const executores = Array.isArray(linha.executores) ? linha.executores : [];
   return {
+    linha,
     projeto,
     etapa: {
       folha,
@@ -63,7 +65,7 @@ function cicloDe(linha: Record<string, unknown>, projeto: string): Ciclo | null 
 }
 
 /** Cada ciclo uma vez, pela chave (projeto, folha, hora de início); a cópia sem git não repete o que um repositório trouxe. */
-function ciclosDoMedidor(db: Db): Ciclo[] {
+export function ciclosDoMedidor(db: Db): CicloDoMedidor[] {
   const arquivos = (db.raw.prepare("SELECT path FROM cursor WHERE removed = 0 AND path LIKE '%/factory/runs.jsonl'").all() as { path: string }[])
     .map(({ path }) => {
       const pasta = dirname(dirname(path));
@@ -72,7 +74,7 @@ function ciclosDoMedidor(db: Db): Ciclo[] {
     // com git primeiro: a cópia só é lida depois de se saber o que os repositórios trouxeram
     .sort((a, b) => Number(a.principal === null) - Number(b.principal === null));
   const comGit = new Set<string>();
-  const ciclos = new Map<string, Ciclo>();
+  const ciclos = new Map<string, CicloDoMedidor>();
   for (const { path, pasta, principal } of arquivos) {
     let projeto: string;
     let linhas: string[];
@@ -100,11 +102,11 @@ function ciclosDoMedidor(db: Db): Ciclo[] {
       if (!velho || novo.etapa.fim > velho.etapa.fim || (novo.etapa.fim === velho.etapa.fim && novo.campos > velho.campos)) ciclos.set(chave, novo);
     }
   }
-  return [...ciclos.values()].filter((c) => c.tamanho === "XS" || c.tamanho === "S");
+  return [...ciclos.values()];
 }
 
 /** Despachos de `meta.orca` por id (ref ou latest). */
-function despachosPorId(db: Db): Map<string, Despacho[]> {
+export function despachosPorId(db: Db): Map<string, Despacho[]> {
   const estado = (db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value?: string } | undefined)?.value;
   const porId = new Map<string, Despacho[]>();
   for (const item of (estado ? (JSON.parse(estado) as OrcaState).items : undefined) ?? [])
@@ -131,7 +133,7 @@ function unica(candidatas: Despacho[]): number | null {
 }
 
 /** Tarefa de uma sessão no início de uma folha; lê `run`, `edge` e os pedidos uma vez só. */
-function donoDasEtapas(db: Db, porId: Map<string, Despacho[]>, externas: string[]): (sessao: string, inicio: number) => number | null {
+export function donoDasEtapas(db: Db, porId: Map<string, Despacho[]>, externas: string[]): (sessao: string, inicio: number) => number | null {
   const ids = new Map((db.raw.prepare("SELECT id, external_id FROM run").all() as { id: number; external_id: string }[]).map((r) => [r.external_id, r.id]));
   const chamadores = new Map<number, number[]>();
   for (const e of db.raw.prepare("SELECT from_id, to_id FROM edge").all() as { from_id: number; to_id: number }[]) {
@@ -166,12 +168,20 @@ function donoDasEtapas(db: Db, porId: Map<string, Despacho[]>, externas: string[
   };
 }
 
-/** As etapas XS e S de cada tarefa (número do item do Orca), em ordem de início. Sem Orca, vazio. */
-export function etapasPorTarefa(db: Db): Map<number, Etapa[]> {
+/** A tarefa (número do item do Orca) de cada uma das `sessoes` no início de uma folha; sem Orca, ninguém tem tarefa. */
+export function donoDasSessoes(db: Db, sessoes: string[]): (sessao: string, inicio: number) => number | null {
+  const porId = despachosPorId(db);
+  return porId.size ? donoDasEtapas(db, porId, sessoes) : () => null;
+}
+
+/** As etapas XS e S de cada tarefa (número do item do Orca), em ordem de início. Sem Orca, vazio. `lidos` evita reler o medidor. */
+export function etapasPorTarefa(db: Db, lidos?: CicloDoMedidor[]): Map<number, Etapa[]> {
   const porTarefa = new Map<number, Etapa[]>();
   const porId = despachosPorId(db);
   if (!porId.size) return porTarefa;
-  const ciclos = ciclosDoMedidor(db).sort((a, b) => a.etapa.inicio.localeCompare(b.etapa.inicio));
+  const ciclos = (lidos ?? ciclosDoMedidor(db))
+    .filter((c) => c.tamanho === "XS" || c.tamanho === "S")
+    .sort((a, b) => a.etapa.inicio.localeCompare(b.etapa.inicio));
   const dono = donoDasEtapas(db, porId, ciclos.flatMap((c) => c.sessoes));
   const vezes = new Map<string, number>();
   for (const { projeto, etapa, tamanho, sessoes } of ciclos) {

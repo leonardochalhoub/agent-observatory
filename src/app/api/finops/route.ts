@@ -1,5 +1,5 @@
 import type { PeriodKey } from "@/lib/period";
-import { factoryDasExecucoes, lerDeclaracao } from "@/server/factories";
+import { donasDe, lerDeclaracao } from "@/server/factories";
 import { A_VISTA, daFoto, finops, paginaFinops } from "@/server/metrics";
 import { badRequest, now, reply } from "@/server/runtime";
 
@@ -23,7 +23,7 @@ export function GET(request: Request) {
     const params = { period: period as PeriodKey, from, to, project: q.get("project") || undefined, now: now() };
     // a declaração do factories.yaml: a factory de cada execução e o nome que a tela mostra (sem o prefixo "Factory ")
     const declaradas = lerDeclaracao().declaradas;
-    const porFactory = (repos: Map<number, string>) => factoryDasExecucoes(db, declaradas, repos);
+    const porFactory = () => donasDe(db).dona;
     const nomes = new Map(declaradas.map((d): [string, string] => [d.id, d.nome.replace(/^Factory /, "")]));
     // com a foto na memória, a lista sai dela; sem ela (ou se já saiu), a conta é refeita
     if (more === "operacoes") return { rows: (foto && daFoto(foto)) || finops(db, params, porFactory, nomes).operacoes };

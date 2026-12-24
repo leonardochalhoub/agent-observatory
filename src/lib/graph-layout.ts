@@ -96,8 +96,14 @@ export function alturaEstreita(positions: { id?: number; y: number }[], heights:
   return Math.ceil((fundo - topo) * MIN_ZOOM + 2 * PAD);
 }
 
+/** Cartões inteiros por fileira no zoom menor, pela largura da janela (900 px ou mais): entre 2 e 6. */
+export function porFileiraDaJanela(janela: number): number {
+  return Math.min(PER_ROW, Math.max(2, Math.floor((janela - 52 - CARD_W * MIN_ZOOM) / (GAP_X * MIN_ZOOM)) + 1));
+}
+
 // x é a borda esquerda do cartão; o supervisor fica em x=0, então a fileira inteira é centrada nele
-// porFileira (tela estreita): corta o número de cartões por fileira, sem passar do que já era
+// porFileira (2 na tela estreita; na larga, o que cabe na janela): corta os cartões por fileira, sem passar do que já era.
+// A fileira de juízes só é cortada na tela estreita
 export function layoutGraph<N extends InputNode, E extends InputEdge>(
   root: number,
   nodes: N[],
@@ -152,7 +158,7 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(
   const judgeCount = layers.get(0)?.length ?? 0;
   for (const [l, members] of [...layers].sort(([a], [b]) => a - b)) {
     const base = l === 0 && judgeCount > JUDGES_PER_ROW ? JUDGES_PER_ROW : PER_ROW;
-    const perRow = porFileira === undefined ? base : Math.min(porFileira, base);
+    const perRow = porFileira === undefined || (l === 0 && porFileira > 2) ? base : Math.min(porFileira, base);
     for (let start = 0; start < members.length; start += perRow) {
       const row = members.slice(start, start + perRow);
       row.forEach((n, i) => placed.push({ ...n, layer: l, x: (i - (row.length - 1) / 2) * GAP_X, y }));
