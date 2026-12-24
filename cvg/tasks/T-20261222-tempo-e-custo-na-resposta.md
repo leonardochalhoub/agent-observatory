@@ -183,12 +183,12 @@ Cada B-n tem o teste que o prova entre parênteses. A conta de cada número est�
 
 ## Bordas
 
-- entrada: período, `from`/`to` ou `medida` inválidos dão 400; factory inexistente dá 200 com linhas vazias (IT-2, IT-3).
-- legado: sem Orca (nenhuma tarefa), o bloco sai com `n` 0 e nulls, e `foraNano` é o gasto do período; `finops()` tem as mesmas chaves (FT-11; `tests/unit/finops-leve.spec.ts` para as chaves de `finops()`).
-- colisao: execução compartilhada entre duas tarefas, com a soma contando uma vez (FT-5, FT-6). Empate de `inicio` e despacho sem `inicio` estão cobertos na regra de `seguemATarefa` (`tests/unit/gasto-na-factory.spec.ts`, GF-2), não no bloco.
-- tempo: pausa de exatos 10 min é trabalho (FT-3); registro isolado não é trabalho (FT-4); tarefa aberta fica de fora (FT-3); intervalo muda o recorte (FT-6).
-- falha: tarefa sem registro vira `semRegistro`, nunca zero (FT-4); factory sem dado vira null, nunca zero (FT-6, FT-11). **Não coberto nesta folha:** chamada sem preço (`parcial`); ver dúvida 7.
-- real: os números com os dados do dono não entram nos testes (repositório público). A conferência com a cópia do banco é fora do repositório, depois da entrega (ver Success Criteria, prova manual).
+- entrada: período, datas ou medida inválidos dão 400; factory inexistente dá 200 com linhas vazias (tests/integration/finops-tarefas.spec.ts)
+- legado: sem Orca não há tarefa; o bloco sai com n 0 e nulls (tests/unit/finops-tarefas.spec.ts)
+- colisao: execução compartilhada entre duas tarefas conta uma vez na soma (tests/unit/finops-tarefas.spec.ts)
+- tempo: pausa de exatos 10 min, registro isolado e tarefa aberta (tests/unit/finops-tarefas.spec.ts)
+- falha: tarefa sem registro vira semRegistro e factory sem dado vira null, nunca zero (tests/unit/finops-tarefas.spec.ts)
+- real: n/a — o repositório é público; a supervisora confere com a cópia do banco, fora dele, depois da entrega
 
 ## Success Criteria
 
