@@ -144,9 +144,9 @@ A nota de 9,1 no celular: o caminho se lê e se copia, a lista de avisos não es
 ## Bordas
 - entrada: caminho de 150 letras sem barra nem hífen, dez exemplos (tests/e2e/acertos-no-celular.spec.ts, eval_2)
 - legado: a 1272 px, os dez exemplos aparecem sem botão (tests/e2e/acertos-no-celular.spec.ts, eval_2); 984 px sem teste ainda
-- colisao: dois motivos abertos ao mesmo tempo, cada um com o seu botão — sem teste ainda
+- colisao: dois motivos abertos, cada um com o seu botão (tests/e2e/acertos-no-celular.spec.ts, eval_2)
 - tempo: n/a — nada aqui depende da hora
-- falha: motivo sem exemplo guardado não mostra "Ver arquivo e linha", como hoje — sem teste ainda (a cobertura é a de fontes-avisos)
+- falha: n/a — motivo sem exemplo guardado não ganha botão, como hoje
 - real: n/a — a prévia a 390 px com os três motivos de verdade é conferência manual do dono, fora do e2e
 
 ## Success Criteria
