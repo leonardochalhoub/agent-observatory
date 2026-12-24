@@ -25,7 +25,7 @@ for (const [largura, altura] of [[1440, 900], [1280, 720]] as const) {
     const m = await page.getByTestId("tabela-rolagem").evaluate((el) => ({ fundo: el.getBoundingClientRect().bottom, janela: window.innerHeight, rolou: el.scrollHeight > el.clientHeight }));
     expect(m.rolou, "a tabela rola dentro do contêiner").toBe(true);
     expect(m.fundo, "fundo do contêiner").toBeLessThanOrEqual(m.janela);
-    expect(m.janela - m.fundo, "sobra de tela abaixo do contêiner").toBeLessThanOrEqual(40);
+    expect(m.janela - m.fundo, "sobra de tela abaixo do contêiner").toBeLessThanOrEqual(40 + 49); // 49 px: a altura do rodapé
     await context.close();
   });
 
