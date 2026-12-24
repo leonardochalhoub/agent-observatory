@@ -12,13 +12,14 @@ const LISTAS = ["Ordem", "Factory", "Projeto", "Papel", "Modelo", "Cobrança"];
 const COMPRIDO = "um-projeto-de-nome-bem-comprido-que-nao-cabe-na-coluna-nem-no-celular";
 
 /** Uma por minuto; a cada três, outro projeto, outro papel, outro modelo e outra cobrança: os sete filtros aparecem. */
-const op = (i: number) => ({
-  id: 9000 + i, agente: `agente-${i}`, titulo: i % 2 ? `Tarefa ${i}` : `Tarefa ${i} com um título longo, daqueles que descrevem o pedido inteiro e nunca cabem na coluna de uma tabela`,
-  quando: new Date(Date.UTC(2026, 11, 10, 15, 0) - i * 60_000).toISOString(), factory: i % 2 ? "aurora" : "basalto", projeto: i % 3 ? "loja" : COMPRIDO, papel: i % 3 ? "worker" : "juiz",
+/** `curtas`: nomes que cabem numa linha, para as medidas de altura (o nome comprido agora quebra). */
+const op = (i: number, curtas = false) => ({
+  id: 9000 + i, agente: `agente-${i}`, titulo: curtas || i % 2 ? `Tarefa ${i}` : `Tarefa ${i} com um título longo, daqueles que descrevem o pedido inteiro e nunca cabem na coluna de uma tabela`,
+  quando: new Date(Date.UTC(2026, 11, 10, 15, 0) - i * 60_000).toISOString(), factory: i % 2 ? "aurora" : "basalto", projeto: i % 3 ? "loja" : curtas ? "horta" : COMPRIDO, papel: i % 3 ? "worker" : "juiz",
   modelos: [i % 3 ? "claude-haiku-5-5" : "gpt-6.3-astra"], cobranca: i % 3 ? "subscription" : "api", tokens: 1_234_567 * i, nanoUsd: 1_234.5e9 * i, missing: 0, calls: 2,
 });
-async function abre(page: Page, app: App, quantas: number, [width, height, colorScheme]: readonly [number, number, "dark" | "light"]) {
-  const ops = Array.from({ length: quantas }, (_, i) => op(i + 1));
+async function abre(page: Page, app: App, quantas: number, [width, height, colorScheme]: readonly [number, number, "dark" | "light"], curtas = false) {
+  const ops = Array.from({ length: quantas }, (_, i) => op(i + 1, curtas));
   await page.setViewportSize({ width, height });
   await page.emulateMedia({ colorScheme });
   await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -74,7 +75,7 @@ test("OA-1: cada filtro tem o rótulo em cima, numa linha só; a 1272 os sete ca
 test("OA-2: linhas de 37 px, separadas só por linhas horizontais, e o nome sublinhado só ao passar o mouse ou focar", async ({ page, start }) => {
   const app = await start();
   for (const tela of LARGAS) {
-    await abre(page, app, 60, tela);
+    await abre(page, app, 60, tela, true);
     const alturas = await linhas(page).evaluateAll((l) => l.map((e) => e.getBoundingClientRect().height));
     for (const h of alturas) perto(h, 37, `${tela[0]}: altura da linha`, 0.5);
     const bordas = await card(page).locator("th, td").evaluateAll((l) => [...new Set(l.map((e) => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth].join(" "); }))]);
@@ -160,7 +161,7 @@ test("OA-5: só aparece botão que faz alguma coisa, e o foco nunca se perde", a
 
 test("OA-6: no celular, os filtros vão dois a dois e cada operação ocupa duas linhas: o nome com o valor, e os detalhes numa linha só", async ({ page, start }) => {
   const app = await start();
-  await abre(page, app, 60, CELULAR);
+  await abre(page, app, 60, CELULAR, true);
   const [cs, d] = [await campos(page), await dentro(page)];
   for (const { nome, rotulo, campo } of cs) {
     expect(rotulo.linhas, `${nome}: o rótulo não quebra`).toBe(1);

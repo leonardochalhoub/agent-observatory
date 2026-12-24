@@ -2,7 +2,7 @@
 import { homedir } from "node:os";
 import type { Db } from "./db";
 import { redact } from "./redact";
-import { between, epoch, ioParts, lastBefore, type IoEvent, type IoMessage } from "./spans";
+import { between, epoch, ioParts, lastBefore, separaPedido, type IoEvent, type IoMessage } from "./spans";
 
 export type TipoDeFerramenta = "leitura" | "edicao" | "arquivo" | "comando" | "busca" | "worker" | "ferramenta";
 
@@ -220,17 +220,17 @@ function le(db: Db, id: number) {
   const soltos: Entrada[] = [];
   const filhos = new Map<Entrada, PassoDoTrace[]>();
   const todas: Entrada[] = [...respostas];
-  const contexto: PassosDoTrace["contexto"] = [];
-  let pedido: Evento | undefined;
+  const contexto: Evento[] = [];
+  const { pedido, automatico } = separaPedido(eventos, run.source);
   let entrega: Evento | undefined;
 
   // uma passada, na ordem da hora: as listas saem ordenadas
   for (const e of eventos) {
     const usuario = e.type === "message" && e.name === "user";
     const agente = e.type === "message" && e.name === "assistant";
-    if (usuario && e.body !== null) pedido ??= e;
     if (agente && e.body !== null) entrega = e;
-    if (e.type === "context") contexto.push({ id: `e${e.id}`, nome: redact(e.name ?? "context"), caracteres: redact(e.body ?? "").length });
+    const parte = e.type === "context" ? e : automatico.get(e);
+    if (parte) contexto.push(parte);
 
     if (usuario || e.type === "context" || e.type === "tool_result") consumiu(e)?.recebeu.push(e);
     const dona = e.type === "tool_call" || agente || (e.type === "message" && e.name === "thinking") ? produziu(e) : undefined;
@@ -282,6 +282,8 @@ function le(db: Db, id: number) {
 
 const uma = (e: Evento | undefined): IoMessage | null => (e ? ioParts([e])[0]! : null);
 
+const itemDeContexto = (e: Evento): PassosDoTrace["contexto"][number] => ({ id: `e${e.id}`, nome: redact(e.name ?? "context"), caracteres: redact(e.body ?? "").length });
+
 export function passosDoTrace(db: Db, id: number): PassosDoTrace | undefined {
   const lido = le(db, id);
   if (!lido) return undefined;
@@ -289,7 +291,7 @@ export function passosDoTrace(db: Db, id: number): PassosDoTrace | undefined {
   return {
     recebeu: uma(lido.pedido),
     entregou: uma(lido.entrega),
-    contexto: lido.contexto,
+    contexto: lido.contexto.map(itemDeContexto),
     passos: lido.raiz.map((r) => r.passo),
     total: todas.length,
     ferramentas: todas.filter((t) => t.passo.kind === "ferramenta").length,
@@ -317,5 +319,9 @@ export function passosCompletos(db: Db, id: number) {
       }
     }
   }
-  return { contexto: lido.contexto, passos: passos() };
+  const contexto = lido.contexto.map((e) => {
+    const [m] = ioParts([{ ...e, body: e.body ?? "" }]);
+    return { ...itemDeContexto(e), texto: m!.text, cortado: m!.truncated, fonte: m!.fonte };
+  });
+  return { contexto, passos: passos() };
 }

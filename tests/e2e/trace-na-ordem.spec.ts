@@ -25,6 +25,9 @@ async function linhas(loc: Locator, linha = 22) {
 const inteirosNaLista = (page: Page) =>
   page.getByTestId("lista-passos").evaluate((lista) => { const l = lista.getBoundingClientRect(); return [...lista.querySelectorAll('[data-testid="passo"], [data-testid="passo-todo"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= l.top && r.bottom <= Math.min(l.bottom, innerHeight); }).length; });
 
+/** Os 58 passos com contexto: o botão dele ocupa uma fileira no painel de "O trabalho inteiro". */
+const comContexto = () => ({ ...passosDe58(), contexto: [{ id: "e1", nome: "context", caracteres: 5_000 }] });
+
 test("TNO-1: abre em 'O trabalho inteiro', mostra os dois textos, faz um pedido ao trace e um à lista de passos, e nenhum a /io", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 1272, height: 649 });
@@ -43,7 +46,7 @@ test("TNO-2: a 1272 × 649 nos dois temas (1,5 de escala): cada texto tem 5 linh
   for (const tema of ["light", "dark"] as const) {
     const contexto = await browser.newContext({ colorScheme: tema, viewport: { width: 1272, height: 649 }, deviceScaleFactor: 1.5 });
     const page = await contexto.newPage();
-    await cena(page);
+    await cena(page, { passos: comContexto() });
     await page.goto(pagina(app));
     await expect(page.getByTestId("passo-todo")).toHaveAttribute("aria-selected", "true");
     for (const bloco of ["recebeu-tarefa", "entregou"]) {
@@ -60,7 +63,7 @@ test("TNO-2: a 1272 × 649 nos dois temas (1,5 de escala): cada texto tem 5 linh
 
 test("TNO-3: a 984 × 662, a 1440 × 900 e a 1920 × 1080 a página não rola nem passa da largura, nenhum texto termina no meio da linha, e 1440 mostra mais linhas que 1272", async ({ page, start }) => {
   const app = await start();
-  await cena(page);
+  await cena(page, { passos: comContexto() });
   await page.goto(pagina(app));
   const medir = async () => {
     const r = await linhas(page.locator('[data-bloco="entregou"] [data-testid="bloco-texto"]'));

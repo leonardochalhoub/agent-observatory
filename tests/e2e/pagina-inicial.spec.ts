@@ -129,7 +129,7 @@ test("PI-5: sem aviso não há cartão; com avisos, um cartão no canto; cada av
   await cartao.getByRole("button", { name: "Ver detalhes" }).click();
   const lista = page.getByTestId("aviso-canto-lista");
   await expect(lista.getByTestId("aviso-frase")).toHaveText([
-    "⚠ O painel não consegue ler o Orca desde 22/12 18:35", "⚠ 2 arquivos não foram lidos", "⚠ 640 chamadas com custo não calculado: falta o preço do Sonnet 5.6",
+    "⚠ O painel não lê o Orca desde 22/12 18:35", "⚠ 2 arquivos não foram lidos", "⚠ 640 chamadas com custo não calculado",
   ]);
   expect(await lista.getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(["/ingestao", "/ingestao", "/finops"]);
   c.dashboard = (p) => dashboardFalso(p, { leitura: { em: null, orcaForaDesde: null, arquivosComErro: 1, arquivos: ["aa11bb22cc33"] } });

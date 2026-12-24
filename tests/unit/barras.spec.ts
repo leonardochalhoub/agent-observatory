@@ -41,7 +41,9 @@ describe("largura", () => {
     expect(largura(0, 10)).toBe(0);
     expect(largura(null, 10)).toBe(0);
     expect(largura(3, 0)).toBe(0);
-    expect(largura(0.0001, 1000)).toBe(0.5);
+    expect(largura(0.0001, 1000)).toBe(1);
+    // 1 / 1000 = 0,1%: sobe para o piso de 1%
+    expect(largura(1, 1000)).toBe(1);
   });
 });
 
