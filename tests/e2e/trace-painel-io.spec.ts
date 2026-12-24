@@ -53,10 +53,10 @@ const abre = async (page: Page, app: { url: (p: string) => string }, passoId = "
   await expect(painel(page)).toBeVisible();
 };
 
-test("TP-1: o painel mostra o que recebeu (mensagens por papel) e o que respondeu, com o texto literal", async ({ page, start }) => {
+test("TP-1: o painel mostra o que recebeu (de quem é cada mensagem, em palavras) e o que respondeu, com o texto literal", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  await expect(bloco(page, "recebeu").getByTestId("bloco-papel")).toHaveText(["system", "user", "user", "tool", "tool"]);
+  await expect(bloco(page, "recebeu").getByTestId("bloco-papel")).toHaveText(["Instruções", "Mensagem", "Mensagem", "Resultado", "Resultado"]);
   await expect(bloco(page, "recebeu").getByTestId("bloco-texto").first()).toHaveText("Você é um agente sintético.");
   expect(await bloco(page, "respondeu").getByTestId("bloco-texto").first().evaluate((e) => e.textContent)).toBe("Resposta literal.\n  com espaços");
 });
