@@ -58,11 +58,16 @@
 .fontes-avisos p { margin: 0; line-height: 20px; }
 .fontes-ver { min-height: 32px; padding: 0; border: 0; background: none; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .fontes-exemplos { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--fio); }
-.fontes-exemplos code { font-size: 12px; line-height: 24px; }
+.fontes-exemplos li { display: flex; align-items: center; gap: 8px; }
+.fontes-exemplos code { min-width: 0; font-size: 12px; line-height: 24px; overflow-wrap: anywhere; }
+/* a margem negativa mantém a dica da parada na altura em que a tela do dono cabe */
+.fontes-copiar { flex: none; min-width: 24px; min-height: 24px; margin-block: -2px; padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: 6px; background: none; color: var(--color-ink); font-size: 12px; }
+[data-testid="fontes-como"] ul { max-width: 720px; }
 
 @media (max-width: 1199px) {
   .fontes-coluna ul.fontes-abas { grid-auto-rows: 44px; }
   .fontes-ver { min-height: 44px; }
+  .fontes-copiar { min-width: 44px; min-height: 44px; margin-block: 0; }
 }
 @media (max-width: 1100px) {
   .fontes-colunas { grid-template-columns: 150px 44px minmax(0, 1fr) 44px 236px; gap: 0 4px; }
