@@ -46,9 +46,10 @@ tests:
     - tests/unit/traces-na-hora.spec.ts
     - tests/integration/traces-na-hora.spec.ts
     - tests/integration/respostas-prontas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Débora
+signed_off_at: 2026-12-24T11:34:57Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5d3a5908f011448536c6335528c3ea0adebb6acac65140b4e423055429904e59
 ---
 Papel: worker Davi | especialista-dados-ts.
 
