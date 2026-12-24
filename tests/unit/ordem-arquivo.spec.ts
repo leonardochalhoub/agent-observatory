@@ -13,7 +13,10 @@ beforeEach(() => {
   vi.stubEnv("OBS_AGILE", dir);
 });
 afterEach(() => {
-  for (const d of travadas) chmodSync(d, 0o700);
+  for (const d of travadas) {
+    chmodSync(d, 0o700);
+    rmSync(d, { recursive: true, force: true });
+  }
   travadas = [];
   vi.unstubAllEnvs();
   rmSync(dir, { recursive: true, force: true });
@@ -154,6 +157,4 @@ test("P-12 (B-6) pasta sem permissão: a gravação lança erro e não cria nada
   const m = await modulo();
   expect(() => m.gravaOrdem({ topo: [101] })).toThrow();
   expect(existsSync(join(pai, "agile"))).toBe(false);
-  chmodSync(pai, 0o700);
-  rmSync(pai, { recursive: true, force: true });
 });
