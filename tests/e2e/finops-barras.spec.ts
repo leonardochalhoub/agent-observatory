@@ -93,7 +93,7 @@ test("BA-5: Ver todos abre a tabela inteira, do maior custo para o menor, e cada
   expect((await todos.boundingBox())!.height, "altura do bloco aberto").toBeLessThanOrEqual(380);
 });
 
-test("BA-7: a 1248 os três cards lado a lado com a mesma altura; a 984 o de factory ocupa a linha de baixo inteira; a 390 um embaixo do outro; o nome longo quebra em até duas linhas, sem reticências; nada sai do card nem rola na horizontal", async ({ browser, start }) => {
+test("BA-7: a 1248 os três cards lado a lado com a mesma altura; a 984 o de factory ocupa a linha de baixo inteira; a 390 um embaixo do outro; o nome longo quebra em até seis linhas, sem reticências, e o valor fica na primeira linha do nome; nada sai do card nem rola na horizontal", async ({ browser, start }) => {
   const app = await start();
   for (const [w, h] of [[1248, 790], [984, 662], [390, 844]] as const) {
     const context = await browser.newContext({ viewport: { width: w, height: h } });
@@ -128,7 +128,13 @@ test("BA-7: a 1248 os três cards lado a lado com a mesma altura; a 984 o de fac
     expect(await longo.evaluate((e) => getComputedStyle(e).textOverflow), `${w}: sem reticências`).not.toBe("ellipsis");
     expect((await longo.boundingBox())!.width, `${w}: sobra lugar para ler o nome`).toBeGreaterThanOrEqual(80);
     const altura = await longo.evaluate((e) => ({ h: e.getBoundingClientRect().height, fs: parseFloat(getComputedStyle(e).fontSize) }));
-    expect(altura.h, `${w}: o nome cabe em até duas linhas`).toBeLessThanOrEqual(2 * altura.fs * 1.6 + 2);
+    // 92 letras não cabem em duas linhas num cartão de ~394 px: até seis linhas
+    expect(altura.h, `${w}: o nome cabe em até seis linhas`).toBeLessThanOrEqual(6 * altura.fs * 1.6 + 2);
+    // anexo B: o valor fica na primeira linha do nome, sem encolher
+    const itens = page.getByTestId("finops-tabela-project").locator("li[data-barra]").filter({ hasText: LONGO });
+    expect(await itens.count(), `${w}: o item do nome longo`).toBe(1);
+    const [valor, nome] = [await itens.locator(".barras-valor").boundingBox(), await itens.getByTitle(LONGO).boundingBox()];
+    expect(Math.abs(valor!.y - nome!.y), `${w}: o valor na primeira linha do nome`).toBeLessThanOrEqual(6);
     await context.close();
   }
 });

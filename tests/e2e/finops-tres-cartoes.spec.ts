@@ -14,11 +14,11 @@ const FONTES = [
   { empresa: "anthropic", url: "https://platform.claude.com/docs/en/about-claude/pricing", de: "2026-12-12", ate: "2026-12-22" },
   { empresa: "openai", url: "https://developers.openai.com/api/docs/pricing", de: "2026-12-12", ate: "2026-12-12" },
 ];
-const op = (id: number, factory: string, usd: number) => ({
+const op = (id: number, factory: string, usd: number, projeto = "loja") => ({
   id, agente: `agente-${id}`, titulo: `Tarefa ${id}`, quando: new Date(Date.UTC(2026, 11, 10, 15, 0) - id * 60_000).toISOString(), factory,
-  projeto: "loja", papel: "worker", modelos: ["claude-haiku-5-5"], cobranca: "api", tokens: 1000, nanoUsd: usd * 1e9, missing: 0, calls: 2,
+  projeto, papel: "worker", modelos: ["claude-haiku-5-5"], cobranca: "api", tokens: 1000, nanoUsd: usd * 1e9, missing: 0, calls: 2,
 });
-const OPS = [op(1, "aurora", 600), op(2, "aurora", 600), op(3, "basalto", 900), op(4, "sem-factory", 300)];
+const OPS = [op(1, "aurora", 600), op(2, "aurora", 600), op(3, "basalto", 900, "horta"), op(4, "sem-factory", 300)];
 
 /** Troca /api/finops (não o servidor): o total, o cartão por factory, as fontes e as operações. */
 async function com(page: Page, muda: (body: any) => void = () => {}, ops = OPS) {
