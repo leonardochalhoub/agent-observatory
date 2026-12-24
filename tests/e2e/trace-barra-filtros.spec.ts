@@ -37,7 +37,7 @@ for (const j of JANELAS) {
     const estilo = await barra.evaluate((el) => { const c = getComputedStyle(el); return { posicao: c.position, fundo: c.backgroundColor }; });
     expect(estilo.posicao).not.toBe("absolute");
     expect(estilo.fundo).toBe("rgba(0, 0, 0, 0)");
-    const alvos = [page.getByRole("button", { name: "Todos" }), page.getByRole("button", { name: "Com erro" }), page.getByRole("searchbox", { name: "Buscar nos passos" }), ...(await page.locator("header.top a:visible").all())];
+    const alvos = [page.getByRole("button", { name: "Todos" }), page.getByRole("button", { name: "Com erro" }), page.getByRole("button", { name: "Buscar nos passos" }), ...(await page.locator("header.top a:visible").all())];
     expect(alvos.length).toBeGreaterThanOrEqual(4);
     for (const alvo of alvos) {
       const b = (await alvo.boundingBox())!;

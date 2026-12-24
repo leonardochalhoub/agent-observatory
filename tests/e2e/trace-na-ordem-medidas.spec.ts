@@ -108,13 +108,16 @@ test("TNO-M5: no celular (390 × 844), tocar num passo abre a tela dele; '← Pa
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tema).toBe(true);
     expect(await page.locator('[data-testid="passo"][data-nivel="0"]').first().evaluate((el) => (el as HTMLElement).getBoundingClientRect().height), tema).toBe(56);
     await page.evaluate(() => window.scrollTo(0, 300));
+    // o clique do Playwright rola até a linha caber inteira: a volta se compara com a posição do clique, não com 300
+    await passo(page, "Vou montar a vitrine 4").scrollIntoViewIfNeeded();
+    const antes = await page.evaluate(() => window.scrollY);
     await passo(page, "Vou montar a vitrine 4").click();
     await expect(page.getByTestId("painel")).toBeVisible();
     await expect(page.getByTestId("lista-passos")).toBeHidden();
     await page.getByRole("button", { name: "← Passos" }).click();
     await expect(page.getByTestId("lista-passos")).toBeVisible();
-    expect(await page.evaluate(() => window.scrollY), tema).toBeGreaterThanOrEqual(299);
-    expect(await page.evaluate(() => window.scrollY), tema).toBeLessThanOrEqual(301);
+    expect(antes, tema).toBeGreaterThanOrEqual(299);
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - antes), tema).toBeLessThanOrEqual(1);
     const botoes = await page.locator('[data-testid="trace-na-ordem"] button:visible').evaluateAll((es) => es.map((e) => (e as HTMLElement).getBoundingClientRect().height));
     expect(botoes.every((h) => h >= 44), tema).toBe(true);
     const r = await new AxeBuilder({ page }).analyze();

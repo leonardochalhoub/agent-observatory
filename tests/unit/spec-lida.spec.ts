@@ -1,7 +1,7 @@
 // Leitura da spec (folha spec-lida): separa o texto no formato, lê o registro em FACTORY_SPECS_DIR e as partes em cvg/tasks,
 // e recusa o que não é seguro. Tarefas, specs e partes INVENTADAS. Módulos carregados por caminho, para a falta aparecer como teste vermelho.
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { openDb } from "../../src/server/db";
@@ -144,6 +144,15 @@ describe("lerSpec: o texto no formato vira spec; o resto vira livre", () => {
 });
 
 describe("specDaTarefa: o registro, as partes e as falhas", () => {
+  test("SL-12 o que está entre três crases vira um bloco de código, como foi escrito; sem a cerca do fim, nada some", async () => {
+    const { lerSpec } = await carrega(LEITURA);
+    const codigo = "- a\n    b   c\n## x";
+    const r = lerSpec(`<!-- formato: livre -->\nantes\n\`\`\`ts\n${codigo}\n\`\`\`\ndepois`);
+    expect(r.blocos.map((b: any) => (b.tipo === "codigo" ? b.texto : b.tipo))).toEqual(["paragrafo", codigo, "paragrafo"]);
+    expect(lerSpec("<!-- formato: livre -->\nantes\n```\nx").blocos.at(-1)).toEqual({ tipo: "codigo", texto: "x" });
+    expect(lerSpec(specTexto()).anexo.at(-1), "no anexo da spec no formato").toEqual({ tipo: "codigo", texto: "## 4. Requisitos" });
+  });
+
   test("SL-5 nenhuma spec real está no repositório público (R-15)", () => {
     const arquivos = execFileSync("git", ["ls-files"], { cwd: REPO, encoding: "utf8" }).split("\n");
     expect(arquivos.filter((f) => /(^|\/)specs\/|(^|\/)v\d+\.md$/.test(f))).toEqual([]);
@@ -168,6 +177,15 @@ describe("specDaTarefa: o registro, as partes e as falhas", () => {
     ]);
     expect(r.partes[0].blocos.length).toBeGreaterThan(0);
     expect(JSON.stringify(r)).not.toContain("signed_off");
+  });
+
+  test("SL-13 a parte com bloco de código entrega o bloco inteiro", async () => {
+    const repo = tmp();
+    parte(repo, "com-codigo", true);
+    appendFileSync(join(repo, "cvg", "tasks", "com-codigo.md"), "\n```bash\nnpm  test\n```\n");
+    etapas.mapa.set(9103, [etapa("com-codigo")]);
+    const r = await leitura(9103, { repos: [repo] });
+    expect(r.partes[0].blocos.at(-1)).toEqual({ tipo: "codigo", texto: "npm  test" });
   });
 
   test("SL-8 partes fora de uma pasta conhecida não são lidas: folha com .., barra, ou atalho para fora", async () => {

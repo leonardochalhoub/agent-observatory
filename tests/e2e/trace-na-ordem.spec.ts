@@ -96,7 +96,7 @@ test("TNO-4: o cabeçalho cabe em 82 px e diz cada dado uma vez; 'Mais detalhes'
   const cabecalho = page.getByTestId("cabecalho");
   expect(((await cabecalho.boundingBox())!.height)).toBeLessThanOrEqual(82);
   const texto = (await cabecalho.innerText()).replace(/\s+/g, " ");
-  for (const dado of ["Agente da Loja Aurora", "claude-sonnet-5-5", "agentspec:python:python-developer", "Supervisor da Loja Aurora", "1,0 · padrão fixo da API"])
+  for (const dado of ["Agente da Loja Aurora", "Sonnet 5.5", "python-developer", "Supervisor da Loja Aurora", "temperatura 1,0"])
     expect(texto.split(dado).length - 1, dado).toBe(1);
   expect(texto).not.toContain("loja-aurora");
   await page.getByRole("button", { name: "Mais detalhes" }).click();
@@ -200,6 +200,7 @@ test("TNO-9: a busca acha pela frase, pelo arquivo e pela pasta; setas, Home e E
   const app = await start();
   await cena(page);
   await page.goto(pagina(app));
+  await page.getByRole("button", { name: "Buscar nos passos" }).click();
   const busca = page.getByRole("searchbox", { name: "Buscar nos passos" });
   await busca.fill("item-5-1");
   await expect(page.getByTestId("passo")).toHaveCount(1);

@@ -1,6 +1,8 @@
 "use client";
 import { Fragment, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { t, traduz } from "@/lib/idioma";
+import { chamadaLegivel } from "@/lib/chamada-legivel";
+import { duracaoDoPasso } from "@/lib/duracao-do-passo";
+import { localAtual, t, traduz } from "@/lib/idioma";
 import { linhasDoBloco } from "@/lib/linhas-do-bloco";
 import type { PassoDoTrace, PassosDoTrace } from "@/server/trace-passos";
 import type { IoMessage, SpanIo } from "@/server/spans";
@@ -13,8 +15,8 @@ const LINHA_CODIGO = 20;
 type Formato = { tipo: "texto"; corpo: string } | { tipo: "codigo"; lang: string; corpo: string } | { tipo: "json"; corpo: string };
 
 function formato(m: IoMessage): Formato {
-  // a chamada de ferramenta fica literal (o que o agente enviou, sem reformatar)
-  if (m.role === "tool_call") return { tipo: "texto", corpo: m.text };
+  // a chamada sai em letra de código, com o comando e as quebras como o agente escreveu
+  if (m.role === "tool_call") return { tipo: "codigo", lang: "", corpo: chamadaLegivel(m.text) };
   const limpo = m.text.trim();
   const cerca = /^```([^\n`]*)\n((?:(?!```)[\s\S])*?)\n?```$/.exec(limpo);
   if (cerca) return { tipo: "codigo", lang: cerca[1]!.trim(), corpo: cerca[2]! };
@@ -34,7 +36,7 @@ const TRECHO = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[REDIGIDO:[^\]]*\])/;
 function emLinha(texto: string): ReactNode[] {
   return texto.split(TRECHO).map((p, i) => {
     if (i % 2 === 0) return p;
-    if (p.startsWith("**")) return <strong key={i}>{limpa(p.slice(2, -2))}</strong>;
+    if (p.startsWith("**")) return <strong key={i}>{emLinha(p.slice(2, -2))}</strong>;
     if (p.startsWith("`")) return <code key={i}>{limpa(p.slice(1, -1))}</code>;
     return <span key={i} className="tno-segredo">{limpa(p)}</span>;
   });
@@ -79,14 +81,17 @@ interface DadosDoBloco {
   extra?: ReactNode;
 }
 
+/** O texto como a pessoa lê: a chamada sai arrumada, o resto como veio. */
+const visto = (m: IoMessage) => (m.role === "tool_call" ? chamadaLegivel(m.text) : m.text);
+
 function Bloco({ b, aberto, cortado, alternar, avisar }: { b: DadosDoBloco; aberto: boolean; cortado: boolean; alternar: () => void; avisar: () => void }) {
   const formatos = b.msgs.map(formato);
   const unico = b.msgs.length <= 1;
   const primeiro = formatos[0];
-  const caracteres = b.msgs.reduce((n, m) => n + m.text.length, 0);
+  const caracteres = b.msgs.reduce((n, m) => n + visto(m).length, 0);
   const [antes, depois = ""] = t("Cortado no banco. O texto inteiro está em {fonte}.").split("{fonte}");
   const copiar = () => {
-    void navigator.clipboard?.writeText(limpa(b.msgs.map((m) => m.text).join("\n\n"))).then(avisar, () => {});
+    void navigator.clipboard?.writeText(limpa(b.msgs.map(visto).join("\n\n"))).then(avisar, () => {});
   };
   return (
     <div data-testid="bloco" data-bloco={b.nome} className="tno-bloco">
@@ -108,7 +113,7 @@ function Bloco({ b, aberto, cortado, alternar, avisar }: { b: DadosDoBloco; aber
         </span>
       </div>
       {b.extra}
-      <div className="tno-caixa" data-caixa={b.nome} data-linha={unico && primeiro && primeiro.tipo !== "texto" ? LINHA_CODIGO : LINHA} data-aberto={aberto} data-testid={unico ? "bloco-texto" : undefined}>
+      <div className="tno-caixa" data-caixa={b.nome} data-linha={formatos.length > 0 && formatos.every((f) => f.tipo !== "texto") ? LINHA_CODIGO : LINHA} data-aberto={aberto} data-testid={unico ? "bloco-texto" : undefined}>
         <div>
           {b.msgs.length === 0 ? (
             <span className="muted">{b.vazio}</span>
@@ -180,7 +185,7 @@ function ContextoRemoto({ run, ids }: { run: string; ids: string[] }) {
   return <>{res.msgs.map((m, i) => <div key={i} className="tno-gaveta-texto">{limpa(m.text)}</div>)}</>;
 }
 
-export function PassoPainel({ run, passo, dados, modelo, emAndamento, voltar }: { run: string; passo: PassoDoTrace | null; dados: PassosDoTrace; modelo: string | null; emAndamento: boolean; voltar: () => void }) {
+export function PassoPainel({ run, passo, dados, duracaoMs, posicao, emAndamento, voltar }: { run: string; passo: PassoDoTrace | null; dados: PassosDoTrace; duracaoMs: number | null; posicao: number; emAndamento: boolean; voltar: () => void }) {
   const [tentativa, setTentativa] = useState(0);
   const [res, setRes] = useState<{ chave: string; io: SpanIo | null } | null>(null);
   const [abertos, setAbertos] = useState<Record<string, boolean>>({});
@@ -254,7 +259,7 @@ export function PassoPainel({ run, passo, dados, modelo, emAndamento, voltar }: 
   } else if (io) {
     const nomes = new Set(dados.contexto.map((c) => c.nome));
     const contexto = io.input.filter((m) => nomes.has(m.role));
-    const raciocinio = io.output.filter((m) => m.role === "thinking");
+    const raciocinio = io.output.filter((m) => m.role === "thinking" && m.text.trim() !== "");
     const entrada = io.input.filter((m) => !nomes.has(m.role));
     const saida = io.output.filter((m) => m.role !== "thinking");
     const julgou = passo.kind === "julgamento";
@@ -288,15 +293,19 @@ export function PassoPainel({ run, passo, dados, modelo, emAndamento, voltar }: 
   }
   const nome = passo ? fraseDoPasso(passo) : t("O trabalho inteiro");
   const aberta = gavetas.find((g) => g.chave === gaveta);
+  const onde = passo ? t("passo {n} de {total}", { n: int(posicao), total: int(dados.total) }) : t(dados.total === 1 ? "{n} passo" : "{n} passos", { n: int(dados.total) });
+  const ms = passo ? (passo.inicioMs === null ? null : passo.duracaoMs) : duracaoMs;
+  const durou = ms === null ? t("não registrado") : traduz(duracaoDoPasso(ms, localAtual()));
+  const resumo = `${onde} · ${durou}`;
   return (
     <section ref={painel} role="region" aria-labelledby={titulo} tabIndex={0} data-testid="painel" className="tno-painel">
       <div ref={dentro} className="tno-painel-in">
-        <button type="button" className="tno-btn tno-voltar" onClick={voltar}>
-          {t("← Passos")}
-        </button>
-        <div className="tno-painel-cab">
-          <h2 id={titulo} data-testid="painel-titulo" title={nome}>{nome}</h2>
-          {passo?.kind === "modelo" && <span className="muted">{modelo ?? t("não registrado")}</span>}
+        <div data-testid="painel-cab" className="tno-painel-cab">
+          <button type="button" className="tno-btn tno-voltar" onClick={voltar}>
+            {t("← Passos")}
+          </button>
+          <h2 id={titulo} data-testid="painel-titulo" className="tno-nome" title={nome}>{nome}</h2>
+          <span data-testid="painel-meta" className="tno-painel-meta" title={resumo}>{resumo}</span>
           {/* na linha do título, para o aviso não tirar altura do texto */}
           <div aria-live="polite" className="tno-aviso">
             {aviso}

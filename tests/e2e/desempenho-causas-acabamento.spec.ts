@@ -29,7 +29,7 @@ test("DC-A1: a 1248, Causas como na amostra, o vazio e a tabela de Tarefas", asy
   expect(await css(page, `${VAGA} .dc-nome b`, "font-size")).toBe("14px");
   expect(await css(page, `${VAGA} .dc-nome small`, "font-size")).toBe("12px");
   expect(await css(page, `${VAGA} .dc-custou b`, "font-weight")).toBe("600");
-  expect((await caixa(page, `${VAGA} .dc-seta svg`)).width).toBe(14);
+  expect((await caixa(page, `${VAGA} .dc-seta svg`)).width).toBe(18);
 
   await page.locator(`${VAGA} .dc-nome`).click();
   expect(await css(page, VAGA, "background-color")).toBe("rgb(244, 244, 245)");

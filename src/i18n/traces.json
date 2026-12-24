@@ -84,5 +84,13 @@
   "Abrir o trace": ["Abrir el trace", "Open the trace"],
   "Mostrar mais passos": ["Mostrar más pasos", "Show more steps"],
   "Mostrar passos anteriores": ["Mostrar pasos anteriores", "Show earlier steps"],
-  "Não foi possível ler o contexto.": ["No se pudo leer el contexto.", "Couldn't read the context."]
+  "Não foi possível ler o contexto.": ["No se pudo leer el contexto.", "Couldn't read the context."],
+  "baixo": ["bajo", "low"],
+  "médio": ["medio", "medium"],
+  "alto": ["alto", "high"],
+  "muito alto": ["muy alto", "very high"],
+  "máximo": ["máximo", "max"],
+  "passo {n} de {total}": ["paso {n} de {total}", "step {n} of {total}"],
+  "Especialista": ["Especialista", "Specialist"],
+  "Temperatura": ["Temperatura", "Temperature"]
 }

@@ -59,7 +59,8 @@ export function reenquadra(
   const abertura = openView(positions, width, height, heights, estreito);
   if (estreito) return abertura;
   const alvo = escolhido === null ? undefined : positions.find((p) => p.id === escolhido);
-  if (!alvo) return abertura;
+  // o SUPERVISOR (camada 1) já está na abertura, no alto, com a primeira fileira de workers
+  if (!alvo || alvo.layer === 1) return abertura;
   const h = (p: Pos) => heights.get(p.id ?? -1) ?? DEFAULT_H;
   const { x, y, zoom } = abertura;
   const cabem = positions.every((p) => p.x * zoom + x >= 0 && p.x * zoom + x + CARD_W * zoom <= width && p.y * zoom + y >= 0 && p.y * zoom + y + h(p) * zoom <= height);
