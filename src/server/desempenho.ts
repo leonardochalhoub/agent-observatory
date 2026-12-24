@@ -4,12 +4,14 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { periodRange } from "../lib/period";
-import { obj } from "./adapters/types";
+import { obj, text } from "./adapters/types";
 import { cicloDe, formaDe, leituraDe, medianaMin, ordemDaLeitura, piorLeitura, usadasDe, type Ciclo, type Forma, type Lado, type Leitura } from "./aprendeu";
 import type { Periodo } from "./dashboard";
 import type { Db } from "./db";
 import type { OrcaState } from "./adapters/orca";
-import { etapasPorTarefa, type Etapa } from "./etapas";
+import { ciclosDoMedidor, donoDasSessoes, etapasPorTarefa, type CicloDoMedidor, type Etapa } from "./etapas";
+import { partidaDe, type Partida, type Receita, type Rodada } from "./partida";
+import { redact } from "./redact";
 import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
 import { tarefasDaFactory } from "./recorte";
 import { relogioPorTarefa, type Parte, type Relogio } from "./relogio";
@@ -28,6 +30,8 @@ export interface Desempenho {
   tarefas: Linha[];
   causas: LinhaCausa[];
   licoes: LinhaLicao[];
+  /** a rota sempre manda; opcional para quem monta uma resposta sem a visão Ponto de partida */
+  partida?: Partida;
   avisos: { tipo: "sem-arquivo" | "linha-ilegivel" | "espera-nao-registrada"; n?: number }[];
 }
 export interface Linha {
@@ -102,10 +106,86 @@ const ERRO_MIN = 5;
 /** Os tipos de fato que esta aba usa. Outro tipo é de outro módulo da Factory: a linha é pulada, não é ilegível. */
 const FATOS_DA_ABA = ["estimativa", "revisao", "assume", "causa", "licao", "sem-licao"] as const;
 
+const pastaDoRegistro = () => process.env.FABRICA_DESEMPENHO_DIR ?? join(homedir(), ".local/share/factory");
+
+/** As receitas de `licoes.jsonl`, cada uma com a frase da lição dela. Arquivo ausente: sem receitas. */
+function lerReceitas(): { receitas: Receita[]; ilegivel: boolean } {
+  let conteudo: string;
+  try {
+    conteudo = readFileSync(join(pastaDoRegistro(), "licoes.jsonl"), "utf8");
+  } catch (e) {
+    return { receitas: [], ilegivel: (e as NodeJS.ErrnoException).code !== "ENOENT" };
+  }
+  const linhas = conteudo.split("\n").flatMap((bruta) => {
+    try {
+      return [obj(JSON.parse(bruta))];
+    } catch {
+      return []; // linha vazia ou quebrada
+    }
+  });
+  const regras = new Map(linhas.flatMap((l): [unknown, string][] => (l.fato === "licao_especialista" && typeof l.regra === "string" ? [[l.id, redact(l.regra)]] : [])));
+  const receitas = linhas.flatMap((l): Receita[] => {
+    const [grupo, versao, estado, hora] = [text(l.grupo), text(l.versao), text(l.estado), text(l.hora)];
+    if (l.fato !== "receita" || !grupo || !versao || !estado || !hora || Number.isNaN(Date.parse(hora))) return [];
+    const motivo = text(l.motivo);
+    return [{ grupo, versao, estado, hora, motivo: motivo ? redact(motivo) : null, licao: regras.get(l.licao) ?? null }];
+  });
+  return { receitas, ilegivel: false };
+}
+
+/** Modelo da conversa (o que mais chamou), a mesma origem da lista de execuções; sessão fora do painel: null. */
+function conversas(db: Db): (sessao: string) => { modelo: string | null } | null {
+  const execucao = db.raw.prepare("SELECT id FROM run WHERE external_id = ?");
+  const modelo = db.raw.prepare("SELECT model FROM usage WHERE run_id = ? AND model <> '' GROUP BY model ORDER BY count(*) DESC, model LIMIT 1");
+  return (sessao) => {
+    const run = execucao.get(sessao) as { id: number } | undefined;
+    if (!run) return null;
+    const usado = modelo.get(run.id) as { model: string } | undefined;
+    return { modelo: usado ? redact(usado.model) : null };
+  };
+}
+
+/** Uma rodada do ponto de partida para cada linha do medidor. */
+function rodadasDe(db: Db, ciclos: CicloDoMedidor[], tarefas: ReturnType<typeof tarefasDoOrca>, dona: Map<number, string>): Rodada[] {
+  const supervisora = (c: CicloDoMedidor) => text(obj(c.linha.supervisor_sessao).claude);
+  const dono = donoDasSessoes(db, ciclos.flatMap((c) => supervisora(c) ?? []));
+  const porNumero = new Map(tarefas.map((t) => [t.numero, t]));
+  const conversa = conversas(db);
+  return ciclos.map((c): Rodada => {
+    const { linha, projeto, etapa } = c;
+    const sessao = supervisora(c);
+    const numeroDaTarefa = sessao ? dono(sessao, Date.parse(etapa.inicio)) : null;
+    const tarefa = numeroDaTarefa === null ? undefined : porNumero.get(numeroDaTarefa);
+    const executores = Array.isArray(linha.executores) ? linha.executores : [];
+    const primeiro = obj(executores[0]);
+    const doWorker = text(primeiro.sessao);
+    const falou = doWorker ? conversa(doWorker) : null;
+    const esforco = falou ? text(primeiro.esforco) : undefined;
+    const { versao, lado } = obj(linha.receita);
+    return {
+      projeto,
+      folha: etapa.folha,
+      grupo: text(linha.grupo),
+      inicio: etapa.inicio,
+      fim: etapa.fim,
+      aceita: etapa.aceita,
+      executores: executores.length,
+      cicloS: numero(linha.ciclo_s),
+      esperaVagaS: numero(linha.espera_vaga_s),
+      pausaS: numero(linha.pausa_s),
+      receita: typeof versao === "string" && (lado === "atual" || lado === "nova") ? { versao, lado } : null,
+      modeloGravado: text(linha.modelo) ?? null,
+      modeloConversa: falou?.modelo ?? null,
+      esforcoConversa: esforco ? redact(esforco) : null,
+      fabrica: tarefa ? factoryDaTarefa(tarefa, dona) : SEM_FACTORY,
+    };
+  });
+}
+
 export function lerFatos(): { fatos: Fato[]; semArquivo: boolean; ilegiveis: number } {
   let texto: string;
   try {
-    texto = readFileSync(join(process.env.FABRICA_DESEMPENHO_DIR ?? join(homedir(), ".local/share/factory"), "desempenho.jsonl"), "utf8");
+    texto = readFileSync(join(pastaDoRegistro(), "desempenho.jsonl"), "utf8");
   } catch {
     return { fatos: [], semArquivo: true, ilegiveis: 0 }; // a resposta avisa; o erro citaria o caminho
   }
@@ -433,7 +513,7 @@ export function montaDesempenho(e: {
   emAndamento?: Map<number, string>;
   /** quais `tarefas` são do período do botão (sem isso, todas); as lições contam com todas */
   noPeriodo?: (tarefa: number) => boolean;
-}): Omit<Desempenho, "ciclo" | "pedidoEntrega"> {
+}): Omit<Desempenho, "ciclo" | "pedidoEntrega" | "partida"> {
   const fatosDe = porTarefa(e.fatos.fatos);
 
   const todas = e.tarefas
@@ -471,7 +551,8 @@ export function montaDesempenho(e: {
 /** A casca: junta as tarefas do recorte, o relógio, as etapas e os fatos. A aberta sempre entra no período. */
 export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string | null }, agora: Date): Desempenho {
   const { from, to } = periodRange(filtro.periodo, agora);
-  const vivas = tarefasDoOrca(db).filter((t) => t.estado !== "canceled");
+  const todasAsTarefas = tarefasDoOrca(db);
+  const vivas = todasAsTarefas.filter((t) => t.estado !== "canceled");
   const doRecorte = filtro.factory === null ? vivas : tarefasDaFactory(db, vivas, filtro.factory);
   const { peloProjeto: dona, declaradas } = donasDe(db);
   const fatos = lerFatos();
@@ -485,7 +566,9 @@ export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string |
     });
   const doPeriodo = new Set(tarefasDe({ from, to }).map((t) => t.numero));
   const itens = itensDoOrca(db);
-  const base = { relogios, etapas: etapasPorTarefa(db), fatos, agora: agora.getTime(), emAndamento: emAndamentoDoOrca(itens) };
+  const ciclos = ciclosDoMedidor(db);
+  const { receitas, ilegivel } = lerReceitas();
+  const base = { relogios, etapas: etapasPorTarefa(db, ciclos), fatos, agora: agora.getTime(), emAndamento: emAndamentoDoOrca(itens) };
   const resposta = montaDesempenho({ ...base, tarefas: tarefasDe(periodRange("6meses", agora)), noPeriodo: (n) => doPeriodo.has(n) });
   // a semana anterior inteira: só as estimadas antes, e só no botão da semana
   const passada = filtro.periodo === "semana"
@@ -493,8 +576,10 @@ export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string |
         .tarefas.filter((l) => l.quando === "antes").map((l) => l.resultado)
     : null;
   const nomes = new Map(declaradas.map((f) => [f.id, f.nome]));
+  if (ilegivel && !fatos.semArquivo) resposta.avisos.unshift({ tipo: "sem-arquivo" });
   return {
     ...resposta,
+    partida: partidaDe(rodadasDe(db, ciclos, todasAsTarefas, dona), receitas, { periodo: { from, to }, factory: filtro.factory }),
     tarefas: resposta.tarefas.map((l) => ({ ...l, factoryNome: l.factory === null ? null : (nomes.get(l.factory) ?? l.factory) })),
     ciclo: cicloDe({ tarefas: resposta.tarefas, licoes: resposta.licoes, passada, agora: agora.getTime() }),
     pedidoEntrega: pedidoAEntrega(itens, new Set(doRecorte.map((t) => t.numero)), agora),

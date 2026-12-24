@@ -10,7 +10,7 @@ import { gravaSpec, specTexto } from "./spec-fixture";
 
 // as partes vêm de etapasPorTarefa: aqui, um mapa inventado
 const etapas = vi.hoisted(() => ({ mapa: new Map<number, any[]>() }));
-vi.mock("../../src/server/etapas", () => ({ etapasPorTarefa: () => etapas.mapa }));
+vi.mock("../../src/server/etapas", async (real) => ({ ...(await real<object>()), etapasPorTarefa: () => etapas.mapa }));
 
 const LEITURA = "../../src/lib/spec";
 const SERVIDOR = "../../src/server/spec";

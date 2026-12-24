@@ -10,6 +10,7 @@ import { dataCurta, int } from "./format";
 import { DesempenhoCausas, linhasDasCausas, type ChaveDaCausa } from "./DesempenhoCausas";
 import { DesempenhoLicoes, FILTROS, mostra, type Filtro } from "./DesempenhoLicoes";
 import { DesempenhoCiclo, DesempenhoPesa, type Bloco } from "./DesempenhoCiclo";
+import { DesempenhoPartida, linhasDaPartida } from "./DesempenhoPartida";
 import { t, localAtual, type Chave } from "@/lib/idioma";
 import { causaPrincipal } from "@/lib/desempenho";
 import { PERIODOS, curto } from "@/lib/indicadores";
@@ -607,6 +608,7 @@ const VISOES = [
   ["licoes", "Lições"],
   ["causas", "Causas"],
   ["tarefas", "Tarefas"],
+  ["partida", "Ponto de partida"],
 ] as const satisfies readonly (readonly [string, Chave])[];
 type Visao = (typeof VISOES)[number][0];
 
@@ -662,7 +664,7 @@ export function Desempenho() {
     setFocar(null);
   });
   const causas = data ? linhasDasCausas(data.causas, data.tarefas, data.numeros.base) : [];
-  const quantas: Record<Visao, number> = { tarefas: data?.tarefas.length ?? 0, causas: causas.length, licoes: data?.licoes.length ?? 0 };
+  const quantas: Record<Visao, number> = { tarefas: data?.tarefas.length ?? 0, causas: causas.length, licoes: data?.licoes.length ?? 0, partida: linhasDaPartida(data?.partida?.linhas ?? []).length };
   const visoes = (
     <div role="group" aria-label={t("Visão")} className="dc-visoes">
       {VISOES.map(([chave, rotulo]) => (
@@ -739,6 +741,11 @@ export function Desempenho() {
             <>
               {trilho(null)}
               <DesempenhoCausas linhas={causas} aberta={causaAberta} abre={setCausaAberta} {...{ comparadas: data.numeros.comparadas, base: data.numeros.base }} />
+            </>
+          ) : visao === "partida" ? (
+            <>
+              {trilho(null)}
+              <DesempenhoPartida partida={data.partida} />
             </>
           ) : (
             <>

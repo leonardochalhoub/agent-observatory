@@ -107,3 +107,12 @@
   .desempenho .desempenho-tabela.dc-licoes tbody tr { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; }
   .desempenho .desempenho-tabela.dc-licoes tbody td { padding: 0; }
 }
+/* de 700 a 1199 o trilho segue numa linha com as quatro visões: botões mais justos */
+@media (min-width: 700px) and (max-width: 1199.9px) {
+  .desempenho .dc-visoes button { padding: 0 10px; }
+  .desempenho .desempenho-trilho .desempenho-filtros button { padding: 0 9px; }
+}
+/* quatro visões não cabem numa linha: duas de dois, sem folga entre elas */
+@media (max-width: 600px) {
+  .desempenho .dc-visoes { display: grid; grid-template-columns: 1fr 1fr; height: 82px; }
+}
