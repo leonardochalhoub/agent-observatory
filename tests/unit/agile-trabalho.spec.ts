@@ -178,7 +178,7 @@ describe("trabalho(db) com o banco de teste", () => {
   });
 
   const item = (uid: string, number: number, status: string) => ({
-    uid, number, owner: { botId: "id-bot-a", name: "bot-a" }, title: `Cartão ${number}`, description: null, doneMeans: "feito", status, links: [],
+    uid, number, owner: { botId: "id-bot-a", name: "bot-a" }, title: `Cartão ${number}`, description: null, doneMeans: "feito", status, links: [], dispatches: [],
     createdAt: ms(-24), updatedAt: ms(-24), lastActivityAt: ms(-24), closedAt: null,
   });
 
