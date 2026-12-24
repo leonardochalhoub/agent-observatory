@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-agile-trabalho@5988c748ba97",
+    "epoch": "T-20261222-factory-no-painel-c2@e6e34c29a636",
     "grants": [
       {
         "capability": "fs.read",
@@ -24,19 +24,20 @@
       {
         "capability": "fs.write",
         "deny_scope": [
-          "src/lib/*"
+          "src/server/label.ts"
         ],
         "granted": true,
         "phase": "implement",
         "scope": [
-          "src/app/api/agile/trabalho/route.ts",
-          "src/server/agile/trabalho.ts",
-          "src/server/respostas-worker.ts",
-          "src/server/runtime.ts",
-          "tests/integration/agile-trabalho.spec.ts",
-          "tests/integration/respostas-prontas.spec.ts",
-          "tests/unit/agile-trabalho.spec.ts",
-          "tests/unit/desempenho-na-hora.spec.ts"
+          "src/app/globals.css",
+          "src/components/Dashboard.tsx",
+          "src/components/Finops.tsx",
+          "src/components/Quadro.tsx",
+          "src/components/dashboard.css",
+          "src/components/quadro.css",
+          "src/i18n/factory-na-aba.json",
+          "src/lib/idioma.ts",
+          "src/server/quadro.ts"
         ]
       },
       {
@@ -58,14 +59,15 @@
         "granted": true,
         "phase": "settle",
         "scope": [
-          "src/app/api/agile/trabalho/route.ts",
-          "src/server/agile/trabalho.ts",
-          "src/server/respostas-worker.ts",
-          "src/server/runtime.ts",
-          "tests/integration/agile-trabalho.spec.ts",
-          "tests/integration/respostas-prontas.spec.ts",
-          "tests/unit/agile-trabalho.spec.ts",
-          "tests/unit/desempenho-na-hora.spec.ts"
+          "src/app/globals.css",
+          "src/components/Dashboard.tsx",
+          "src/components/Finops.tsx",
+          "src/components/Quadro.tsx",
+          "src/components/dashboard.css",
+          "src/components/quadro.css",
+          "src/i18n/factory-na-aba.json",
+          "src/lib/idioma.ts",
+          "src/server/quadro.ts"
         ]
       },
       {
@@ -98,7 +100,7 @@
   "enforcement": {
     "adapters": [
       {
-        "path": "cvg/execution/T-20261222-agile-trabalho/adapters/generic.json",
+        "path": "cvg/execution/T-20261222-factory-no-painel-c2/adapters/generic.json",
         "resolution": {
           "controls": {
             "fs.write": {
@@ -136,7 +138,7 @@
         "runtime": "generic"
       },
       {
-        "path": "cvg/execution/T-20261222-agile-trabalho/adapters/claude.json",
+        "path": "cvg/execution/T-20261222-factory-no-painel-c2/adapters/claude.json",
         "resolution": {
           "controls": {
             "fs.write": {
@@ -174,7 +176,7 @@
         "runtime": "claude"
       },
       {
-        "path": "cvg/execution/T-20261222-agile-trabalho/adapters/codex.json",
+        "path": "cvg/execution/T-20261222-factory-no-painel-c2/adapters/codex.json",
         "resolution": {
           "controls": {
             "fs.write": {
@@ -212,7 +214,7 @@
         "runtime": "codex"
       },
       {
-        "path": "cvg/execution/T-20261222-agile-trabalho/adapters/kimi.json",
+        "path": "cvg/execution/T-20261222-factory-no-painel-c2/adapters/kimi.json",
         "resolution": {
           "controls": {
             "fs.write": {
@@ -264,7 +266,7 @@
       "inferred_source": "fallback.generic",
       "source": "fallback.generic"
     },
-    "task_brief": "cvg/execution/T-20261222-agile-trabalho/AGENTS.task.md",
+    "task_brief": "cvg/execution/T-20261222-factory-no-painel-c2/AGENTS.task.md",
     "tool_input_guard": "skills/task-to-runtime-contract/scripts/guard-tool-input.py",
     "unenforced_waivers": []
   },
@@ -274,7 +276,7 @@
     "version": "1.0.0"
   },
   "knowledge": {
-    "candidate_output": "cvg/knowledge/candidates/T-20261222-agile-trabalho.md",
+    "candidate_output": "cvg/knowledge/candidates/T-20261222-factory-no-painel-c2.md",
     "promotion": "owner_or_designated_reviewer"
   },
   "policy": {
@@ -295,7 +297,7 @@
     }
   },
   "receipt": {
-    "path": "cvg/receipts/T-20261222-agile-trabalho.json"
+    "path": "cvg/receipts/T-20261222-factory-no-painel-c2.json"
   },
   "schema": "cvg.execution-profile.v1",
   "task": {
@@ -304,10 +306,10 @@
       "signed_off": true,
       "trust_tier": 1
     },
-    "id": "T-20261222-agile-trabalho",
+    "id": "T-20261222-factory-no-painel-c2",
     "spec_ref": {
-      "path": "cvg/tasks/T-20261222-agile-trabalho.md",
-      "sha256": "5988c748ba9780d70c95fa51e34c4ba99ed70fae4a9f0a19964c16482e4e2eaa"
+      "path": "cvg/tasks/T-20261222-factory-no-painel-c2.md",
+      "sha256": "e6e34c29a6366033e09ec1dd61351c3de0d7da17b90e1e240cd58595727ebe0c"
     }
   },
   "topology": {
