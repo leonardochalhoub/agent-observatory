@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/integration/linha-so-le.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Júlia
+signed_off_at: 2026-12-24T02:00:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e31dd0044ae10cf9b1ae6ff30fc6e1126331953572a464e47c551f9f2fbe8adf
 ---
 Papel: worker Ivo | especialista-dados-ts.
 
