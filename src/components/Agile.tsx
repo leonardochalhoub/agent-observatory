@@ -1,5 +1,6 @@
 "use client";
 // A aba Agile: Factory > Épico > História. Só lê `/api/agile`; as contas de factory, de épico, do resumo, da busca e de Pontos são feitas aqui, a partir de `historias`.
+import "./epico.css";
 import "./agile.css";
 import "./muda.css";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -35,8 +36,8 @@ type Aberto = Set<string> | "tudo";
 
 const SEM_FACTORY = "sem-factory";
 /** A ordem das barras e da legenda. */
-const BARRA: IdColuna[] = ["concluida", "andamento", "esperando", "erro", "planejada"];
-const NOMES: Record<Situacao, Chave> = { concluida: "Concluída", andamento: "Em andamento", esperando: "Esperando", erro: "Com erro", planejada: "Planejada", cancelada: "Cancelada" };
+export const BARRA: IdColuna[] = ["concluida", "andamento", "esperando", "erro", "planejada"];
+export const NOMES: Record<Situacao, Chave> = { concluida: "Concluída", andamento: "Em andamento", esperando: "Esperando", erro: "Com erro", planejada: "Planejada", cancelada: "Cancelada" };
 /** Exemplo de chave da busca vazia: é a da própria spec, igual nos três idiomas. */
 const EXEMPLO = "obs-249".toUpperCase();
 const MARCA = "\u0000";
@@ -47,7 +48,7 @@ const situacao = (h: Historia): Situacao => h.coluna ?? "cancelada";
 const semAcento = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const porcento = (parte: number, total: number) => (total ? Math.round((parte * 100) / total) : 0);
 
-function conta(historias: Historia[]) {
+export function conta(historias: Historia[]) {
   const zero = (): Record<IdColuna, number> => ({ planejada: 0, andamento: 0, esperando: 0, erro: 0, concluida: 0 });
   const r = { n: 0, pt: 0, q: zero(), pts: zero(), canceladas: 0, voce: 0, sp: 0 };
   for (const h of historias) {
@@ -81,7 +82,7 @@ function periodo(historias: Historia[]): [number, number | null] | null {
 const anoDe = (ms: number) => formatDateTime(new Date(ms)).slice(6, 10);
 /** "dd/mm" no horário de São Paulo; o ano só quando não é o de agora. */
 const dia = (ms: number) => datas(formatDateTime(new Date(ms)).slice(0, anoDe(ms) === anoDe(Date.now()) ? 5 : 10));
-function textoDoPeriodo(historias: Historia[]): string {
+export function textoDoPeriodo(historias: Historia[]): string {
   const p = periodo(historias);
   if (!p) return t("não começou");
   const de = dia(p[0]);
@@ -159,22 +160,31 @@ function realca(texto: string, q: string): ReactNode {
   );
 }
 
-/** Barra, pontos, histórias e datas de uma factory ou de um épico. */
-function Andamento({ historias, medida }: { historias: Historia[]; medida: Medida }) {
+/** A barra por situação, em histórias ou em pontos. */
+export function Barra({ historias, medida }: { historias: Historia[]; medida: Medida }) {
   const r = conta(historias);
   const emPontos = medida === "pontos";
   const v = emPontos ? r.pts : r.q;
   const ks = BARRA.filter((k) => v[k]);
   const rotulo = ks.map((k) => `${t(NOMES[k])}: ${int(v[k])}`).join(", ");
   const dica = ks.map((k) => `${emPontos ? contagem(v[k], "1 ponto", "{n} pontos") : contagem(v[k], "1 história", "{n} histórias")} · ${t(NOMES[k]).toLowerCase()}`).join("\n");
+  return (
+    <span className="agile-barra" role={ks.length ? "img" : undefined} aria-label={ks.length ? rotulo : undefined} aria-hidden={ks.length ? undefined : true} title={dica || undefined}>
+      {ks.map((k) => (
+        <span key={k} data-situacao={k} style={{ flexGrow: v[k] }} />
+      ))}
+    </span>
+  );
+}
+
+/** Barra, pontos, histórias e datas de uma factory ou de um épico. */
+function Andamento({ historias, medida }: { historias: Historia[]; medida: Medida }) {
+  const r = conta(historias);
+  const emPontos = medida === "pontos";
   const periodoTexto = textoDoPeriodo(historias);
   return (
     <>
-      <span className="agile-barra" role={ks.length ? "img" : undefined} aria-label={ks.length ? rotulo : undefined} aria-hidden={ks.length ? undefined : true} title={dica || undefined}>
-        {ks.map((k) => (
-          <span key={k} data-situacao={k} style={{ flexGrow: v[k] }} />
-        ))}
-      </span>
+      <Barra historias={historias} medida={medida} />
       <span className="agile-num">
         {r.pt ? negrito(t("{n} de {total}", { n: MARCA, total: int(r.pt) }), r.pts.concluida) : "–"}
         {r.sp > 0 && <small>{t("{n} sem pontos", { n: int(r.sp) })}</small>}
@@ -217,7 +227,7 @@ function PontosDaHistoria({ h }: { h: Historia }) {
   );
 }
 
-function LinhaDaHistoria({ h, q }: { h: Historia; q: string }) {
+export function LinhaDaHistoria({ h, q }: { h: Historia; q: string }) {
   const s = situacao(h);
   const comentarios = contagem(h.comentarios, "1 comentário", "{n} comentários");
   const dica = [h.terminadaEm && t("Fechada em {data}", { data: dataCurta(h.terminadaEm) }), h.mexidaEm && t("Último movimento em {data}", { data: dataCurta(h.mexidaEm) })].filter(Boolean).join("\n");
@@ -293,7 +303,13 @@ function BlocoDoEpico({ grupo, inteiro, aberto, alterna, medida, q }: { grupo: G
         <div className="agile-epico-nome">
           <span className="agile-marca" aria-hidden="true" />
           <b>
-            {e ? realca(e.nome, q) : nome}
+            {e ? (
+              <a href={`/agile/epicos/${e.chave}`} onClick={(ev) => ev.stopPropagation()}>
+                {realca(e.nome, q)}
+              </a>
+            ) : (
+              nome
+            )}
             {r.n > 0 && r.q.concluida === r.n && (
               <span className="agile-pronto">
                 <Sinal s="concluida" lado={12} />
