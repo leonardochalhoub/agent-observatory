@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T09:31:47Z
-graph_revision_digest: sha256:ba722c850272c3b05c1b29480af1b187b963e0278f64abe4fde71ea5516cd805
+graph_revision_digest: sha256:554ba5b7b8df97b8c994025fc1d2e254731771a8bea19228b52472fd8205749e
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1421,6 +1421,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T09:31:47Z
   validator_version: 2
+- id: T-20261222-finops-acabamento-c2
+  path: cvg/tasks/T-20261222-finops-acabamento-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T09:31:47Z
+  validator_version: 2
 - id: T-20261222-finops-barras
   path: cvg/tasks/T-20261222-finops-barras.md
   status: ready
@@ -2240,6 +2246,7 @@ ready_queue:
   - T-20261222-factories-no-periodo-c2
   - T-20261222-factories-selos
   - T-20261222-filtro-na-coluna-c2
+  - T-20261222-finops-acabamento-c2
   - T-20261222-finops-barras
   - T-20261222-finops-dia-a-dia-c2
   - T-20261222-finops-topo
@@ -2315,8 +2322,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 333
-  ready: 304
+  total: 334
+  ready: 305
   in_progress: 0
   blocked: 0
   done: 0
