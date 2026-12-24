@@ -39,10 +39,21 @@ test("FI-1: as telas do FinOps mudam por inteiro em espanhol e inglês; o que é
     prepara: (page) => com(page),
     pronta: abertoTudo,
     escopo: "main.finops",
-    operacao: '[data-testid="finops-operacoes"] :is(th.operacao a, td.projeto, td.modelo)',
+    // dado que sai igual nos três: operação (título, projeto, modelo), nomes nas barras, nas tabelas e nas opções de projeto e factory,
+    // modelo e projeto na linha de custo; o papel e a cobrança das opções não entram (são texto do site)
+    operacao: [
+      '[data-testid="finops-operacoes"] :is(th.operacao a, td.projeto, td.modelo)',
+      "li:not(.barras-outros):not(.barras-fixa) .barras-nome",
+      // na tabela de factory a última linha é "Sem factory", texto do site
+      "main.finops table tbody tr:not(:last-child) th[scope=\"row\"]",
+      '[data-testid="cost-state-row"] td:nth-child(-n+3)',
+      '[data-testid="finops-project"] option:not([value=""])',
+      '.operacoes-factory option:not([value=""]):not([value="sem-factory"])',
+      '[data-testid="finops-operacoes"] .operacoes-campo:not(.operacoes-ordem) select option:not([value=""]):not([value="worker"]):not([value="supervisor"]):not([value="sub-worker"]):not([value="executor"]):not([value="juiz"]):not([value="agente"]):not([value="api"]):not([value="subscription"]):not([value="unknown"])',
+    ].join(", "),
     inteiros: "main.finops h1, main.finops h2, main.finops h3, main.finops .muted, main.finops th",
-    // a única igualdade com o português que a tabela aceita: nomes de empresa e de produto
-    iguais: /^(Anthropic|OpenAI|Claude|Codex)$/,
+    // o que é igual ao português por natureza: nomes de empresa e de produto, e o número curto ("300 mil" em pt e es)
+    iguais: /^(Anthropic|OpenAI|Claude|Codex)$|^[\d.,]+ mil$/,
   });
 });
 
