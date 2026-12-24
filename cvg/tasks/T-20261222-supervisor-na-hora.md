@@ -46,9 +46,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/supervisor-na-hora.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-24T00:16:04Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e942207da1b62194403b38beeb996da8b3114967073c41624eaba2c07b1c5c6c
 ---
 Papel: worker Davi | especialista-dados-ts; leia a definição dela e atue como tal.
 
