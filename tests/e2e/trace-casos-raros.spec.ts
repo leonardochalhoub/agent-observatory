@@ -38,7 +38,7 @@ test("TCR-1 (guarda): JUIZ só com contexto, trace em andamento e trace sem pass
   await page.goto(pagina(app));
   await expect(page.locator('[data-bloco="entregou"]')).toContainText("Sem resposta registrada.");
   await expect(painel(page)).not.toContainText("Regras internas");
-  await expect(page.getByRole("button", { name: /^Contexto do Orca \(30 caracteres\)$/ })).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: /^Contexto do Orca · 30 caracteres$/ })).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByText("Este agente ainda não fez nenhum passo.")).toBeVisible();
 
   await cena(page, { passos: passosDe58(), trace: { ...trace, status: "running" } });
