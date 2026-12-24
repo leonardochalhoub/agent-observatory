@@ -22,9 +22,9 @@ touches_paths:
   - src/components/UltimasOperacoes.tsx
   - src/components/CappedRemoto.tsx
   - src/components/Factories.tsx
+creates_paths:
   - src/i18n/finops.json
   - src/lib/numero.ts
-creates_paths: []
 source_note: "F18a finops-idioma"
 created: 2026-12-24T13:22:13Z
 tags: []
