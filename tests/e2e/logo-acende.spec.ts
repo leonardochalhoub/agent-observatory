@@ -50,12 +50,14 @@ const medida = (page: Page) => page.locator("header.top").evaluate((h) => {
 
 test("LA-1: parado, o logo é um pouco maior e alinhado com as abas; o mouse acende a estrela e a constelação cabe acima do nome; sem o mouse ele continua aceso", async ({ browser, start }) => {
   const app = await start();
-  for (const [width, colorScheme] of [[1248, "dark"], [1248, "light"], [984, "dark"]] as const) {
+  for (const [width, colorScheme] of [[1248, "dark"], [1248, "light"], [1100, "dark"], [984, "dark"]] as const) {
     const r = `${width} ${colorScheme}`, alto = width > 1099 ? 48 : 92;
     const page = await abre(browser, app, { colorScheme, viewport: { width, height: 790 } });
     await page.mouse.move(width / 2, 600);
     const antes = await medida(page);
     expect(antes, `${r}: parado`).toMatchObject({ icone: "24px", nome: "16px 600", alto, rola: [0, 0, 0] });
+    const toque = await page.locator("header.top button.mais").evaluate((b) => parseFloat(getComputedStyle(b, "::after").height));
+    expect(toque, `${r}: área de toque do botão de três pontos`).toBeGreaterThanOrEqual(44);
     if (width > 1099) expect(antes.foraDasAbas, `${r}: logo e abas na mesma altura`).toBeLessThanOrEqual(0.5);
     await calma.poll(() => estado(page), { message: `${r}: parado, nada aceso` }).toEqual(PARADO);
     const giroParado = await giro(page);

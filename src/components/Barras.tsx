@@ -7,6 +7,7 @@ import { Num, type Source } from "./Provenance";
 import "./barras.css";
 
 type Linha = { key: string; metric: Metric };
+type Nota = { href: string; texto: string };
 type Props = {
   id: string;
   titulo: string;
@@ -21,12 +22,14 @@ type Props = {
   source?: (k: string) => Source;
   /** a lista já vem na ordem da tela, inteira (sem "Outros"), e a linha desta chave, a última, ganha um filete */
   fixa?: string;
+  /** a frase-link embaixo da barra da linha `fixa` */
+  notaFixa?: Nota;
   /** a tabela inteira, recolhida embaixo das barras */
   children: ReactNode;
 };
 
 /** Uma barra: nome à esquerda; valor e fatia à direita; a trilha embaixo, com a barra proporcional à maior. A trilha é `aria-hidden`: o valor já está escrito. */
-function Item({ nome, title, classe, nano, missing, maior, total, valor }: { nome: string; title?: string; classe?: string; nano: number | null; missing: number; maior: number; total: number | null; valor: ReactNode }) {
+function Item({ nome, title, classe, nano, missing, maior, total, valor, nota }: { nome: string; title?: string; classe?: string; nano: number | null; missing: number; maior: number; total: number | null; valor: ReactNode; nota?: Nota }) {
   const parte = nano === null || total === null ? null : fatia(nano, total);
   return (
     <li data-barra className={classe}>
@@ -50,12 +53,17 @@ function Item({ nome, title, classe, nano, missing, maior, total, valor }: { nom
       <div className="barras-trilha" data-trilha aria-hidden="true">
         <span className="barras-barra" style={{ width: `${largura(nano, maior)}%` }} />
       </div>
+      {nota && (
+        <a className="barras-nota" href={nota.href}>
+          {nota.texto}
+        </a>
+      )}
     </li>
   );
 }
 
 /** Um card de barras: as 5 maiores por custo, "Outros" com a soma do resto (a partir de 7 linhas; com `fixa`, todas) e, recolhida, a tabela. Sem linhas, diz isso. */
-export function Barras({ id, titulo, plural, linhas, total, nome, source, fixa, children }: Props) {
+export function Barras({ id, titulo, plural, linhas, total, nome, source, fixa, notaFixa, children }: Props) {
   const { itens, outros } = fixa === undefined ? maiores(linhas) : { itens: linhas, outros: null };
   // a escala é a maior entre as barras e "Outros", para que nenhuma passe da trilha
   const maior = Math.max(0, ...itens.map((l) => l.metric.nanoUsd ?? 0), outros?.nanoUsd ?? 0);
@@ -74,6 +82,7 @@ export function Barras({ id, titulo, plural, linhas, total, nome, source, fixa, 
                 nome={nome(l.key)}
                 // com `fixa`, a chave é um código interno: não vira dica
                 title={fixa === undefined ? l.key || undefined : undefined}
+                nota={l.key === fixa ? notaFixa : undefined}
                 nano={l.metric.nanoUsd}
                 missing={l.metric.missing}
                 maior={maior}
