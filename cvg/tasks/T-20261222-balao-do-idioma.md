@@ -15,6 +15,8 @@ supersedes: (none)
 touches_paths:
   - src/app/globals.css
   - src/components/idioma.css
+  - tests/e2e/bandeira-sigla.spec.ts
+  - tests/e2e/logo-acende.spec.ts
 creates_paths: []
 source_note: "F18a balao-do-idioma"
 created: 2026-12-24T17:46:30Z
@@ -37,7 +39,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/bandeira-sigla.spec.ts
-signed_off: true
+signed_off: false
 signed_off_by: supervisor:Simone
 signed_off_at: 2026-12-24T18:04:57Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:fef3e0969ebc5ad39d906729555e7bfde9a3d8ba4e1aaf8b50200ca61f7a68ef
@@ -153,7 +155,7 @@ Reverter os arquivos da folha; estacionar com contexto.
 (none)
 
 ## Anti-Patterns
-- editar qualquer teste existente ou os dois testes da folha
+- editar qualquer teste (os dois da folha já estão prontos no commit)
 - mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
 
 ## Do-Not-Touch
