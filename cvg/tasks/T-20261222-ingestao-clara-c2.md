@@ -33,9 +33,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T10:22:52Z
 evidence_refs: []
 
 tests:
@@ -44,6 +44,10 @@ signed_off: true
 signed_off_by: supervisor:Elisa
 signed_off_at: 2026-12-24T10:00:29Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:50e4cdc36558ace797b85bab3023dc4dfcaf9aabbd8cea1ed256a711a0d6976c
+accepted_tier: 1
+accepted_attempt_id: 84627d46-7f7d-46d8-8876-5b6c9db80f9b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:50e4cdc36558ace797b85bab3023dc4dfcaf9aabbd8cea1ed256a711a0d6976c
+acceptance_record_digest: sha256:09607fb756297948566fcc1241d273adf0ee129b7c29173b5e83180cd069f897
 ---
 Papel: worker Dora | especialista-telas.
 
