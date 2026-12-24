@@ -114,10 +114,13 @@ Esta folha (B) vem depois da A (`leitura-em-resumo`, já no branch: `src/lib/fon
 - Nenhuma tabela muda, nenhuma escrita na origem.
 - Não faça commit. Não rode `npm run build` fora do `eval_2`.
 
+## Goal
+A aba Ingestão diz em cinco segundos se a leitura está em dia, o que o painel lê, como e por quê, sem os campos antigos.
+
 ## Bordas
 - entrada: fonte com todas as partes e avisos vazios, situação em-dia (tests/e2e/fontes-tela.spec.ts, tests/e2e/fontes-avisos.spec.ts). Sem teste ainda: `fontes: []` e uma situação desconhecida
 - legado: a rota sem os campos antigos (tests/unit/leitura-resposta.spec.ts, tests/integration/leitura-servidor.spec.ts, B-12)
-- colisao: n/a (a página não tem estado compartilhado com outra aba)
+- colisao: n/a — a página não tem estado compartilhado com outra aba
 - tempo: parada aparece com a batida de 15 s dentro de 20 s do limite de 120 000 ms (tests/e2e/fontes-situacoes.spec.ts, A-5); fonte há 2 horas fica em cinza (tests/e2e/fontes-fontes.spec.ts, R-10). Sem teste ainda: exatamente 120 000 ms e 1 h exata
 - falha: falha da busca mostra o erro e nunca "Tudo em dia" (tests/e2e/fontes-situacoes.spec.ts, R-13); exclusividade: só a situação recebida aparece (tests/e2e/fontes-situacoes.spec.ts)
 - real: 1272 × 649 nos dois temas e nos três idiomas, com tudo em dia e parada (tests/e2e/fontes-cabe.spec.ts, A-3); 390, 984, 1272 e 1440 px (tests/e2e/fontes-cabe.spec.ts, A-8)
