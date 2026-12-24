@@ -84,10 +84,6 @@ const ANEXO_A: Record<string, [string, string]> = {
       "{x} de {n} tareas de esta factory",
       "{x} of {n} tasks in this factory"
     ],
-    "Nenhuma tarefa desta factory ainda.": [
-      "Esta factory aún no tiene tareas.",
-      "This factory has no tasks yet."
-    ],
     "Nenhuma tarefa neste filtro": [
       "Ninguna tarea con este filtro",
       "No tasks match this filter"

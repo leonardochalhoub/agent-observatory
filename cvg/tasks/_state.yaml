@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T22:33:19Z
-graph_revision_digest: sha256:9b8393310e8f6d8e712668eb93e644b3ce6907d3f4741609974ac0e182a8017b
+graph_revision_digest: sha256:401af4ff7ca3a50c329233e35df58b60f0087764fc40c1753c500a73a040e471
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1817,6 +1817,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T22:33:19Z
   validator_version: 2
+- id: T-20261222-numero-na-lista
+  path: cvg/tasks/T-20261222-numero-na-lista.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T22:33:19Z
+  validator_version: 2
 - id: T-20261222-numeros-prontos-c2
   path: cvg/tasks/T-20261222-numeros-prontos-c2.md
   status: ready
@@ -1867,6 +1873,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-papeis-e-estados-c2
   path: cvg/tasks/T-20261222-papeis-e-estados-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T22:33:19Z
+  validator_version: 2
+- id: T-20261222-pecas-do-quadro-c2
+  path: cvg/tasks/T-20261222-pecas-do-quadro-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-24T22:33:19Z
@@ -2750,6 +2762,7 @@ ready_queue:
   - T-20261222-listas-no-recorte
   - T-20261222-logo-acende
   - T-20261222-menu-da-barra-c2
+  - T-20261222-numero-na-lista
   - T-20261222-numeros-prontos-c2
   - T-20261222-operacoes-acabamento
   - T-20261222-operacoes-dados
@@ -2759,6 +2772,7 @@ ready_queue:
   - T-20261222-painel-em-dia
   - T-20261222-painel-vivo
   - T-20261222-papeis-e-estados-c2
+  - T-20261222-pecas-do-quadro-c2
   - T-20261222-ponto-de-partida-c2
   - T-20261222-precos-5-6
   - T-20261222-quadro-cabe-c2
@@ -2833,8 +2847,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 407
-  ready: 378
+  total: 409
+  ready: 380
   in_progress: 0
   blocked: 0
   done: 0

@@ -104,7 +104,7 @@ export function resumo(c: Coluna, periodo: Periodo): string {
 }
 
 /** Aba inicial: quem espera o dono; senão, erro com ninguém em andamento; senão, em andamento. Só vale na primeira vez. */
-function padrao(d: Dados): IdColuna {
+export function padrao(d: Dados): IdColuna {
   const coluna = (id: IdColuna) => d.colunas.find((c) => c.id === id);
   if (coluna("esperando")?.cartoes.some((i) => i.esperaVoce)) return "esperando";
   if ((coluna("erro")?.total ?? 0) > 0 && !coluna("andamento")?.cartoes.some((i) => i.estado.codigo === "andamento")) return "erro";
@@ -139,7 +139,7 @@ function camposDe(c: Item): Campo[] {
 }
 
 /** O texto com os trechos achados em <mark>. */
-function Marcado({ texto, faixas }: { texto: string; faixas?: Faixa[] }) {
+export function Marcado({ texto, faixas }: { texto: string; faixas?: Faixa[] }) {
   if (!faixas) return texto;
   return (
     <>
@@ -275,14 +275,14 @@ function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory }: {
 }
 
 /** O que a lista precisa para o cartão ser movido. `avista` são os cartões do grupo que o filtro deixa. */
-interface Mover {
+interface Mover<I> {
   mao: NaMao | null;
   aperta: (e: React.PointerEvent<HTMLElement>, numero: number) => void;
   arrastado: { current: boolean };
-  grupoDe: (c: Item) => string | undefined;
+  grupoDe: (c: I) => string | undefined;
   /** já é o primeiro do grupo, contando os que o filtro esconde */
-  noTopo: (c: Item) => boolean;
-  avista: (c: Item) => number[];
+  noTopo: (c: I) => boolean;
+  avista: (c: I) => number[];
   pelaPosicao: (numero: number, acao: Acao) => void;
   /** onde o vão cai, contando a coluna inteira */
   posicaoDoVao: number;
@@ -298,7 +298,7 @@ interface Tirar {
   tira: (numero: number) => void;
 }
 
-function Lista({ itens, agora, achados, mover, tirar, emAndamento, factory }: { itens: Item[]; agora: number; achados: Map<number, Achado>; mover: Mover; tirar: Tirar; emAndamento: boolean; factory: string | null }) {
+export function Lista<I extends { numero: number; titulo: string; esperaVoce: boolean }>({ itens, achados, mover, tirar, face }: { itens: I[]; achados: Map<number, Achado>; mover: Mover<I>; tirar?: Tirar; face: (item: I, achado: Achado | undefined, confirmando: boolean) => React.ReactNode }) {
   const { mao } = mover;
   const vao = mao && <Vao key="vao" altura={mao.altura} n={mover.posicaoDoVao} total={mover.total} />;
   const pego = itens.find((i) => i.numero === mao?.numero);
@@ -313,7 +313,7 @@ function Lista({ itens, agora, achados, mover, tirar, emAndamento, factory }: { 
       {itens.map((i, k) => {
         const naMao = mao?.numero === i.numero ? mao : null;
         const avista = mover.avista(i);
-        const confirmando = tirar.confirma === i.numero;
+        const confirmando = tirar?.confirma === i.numero;
         return (
           <Fragment key={i.numero}>
             {k === antes && vao}
@@ -329,19 +329,19 @@ function Lista({ itens, agora, achados, mover, tirar, emAndamento, factory }: { 
               onKeyDown={(e) => {
                 if (e.key !== "Escape" || !confirmando) return;
                 e.stopPropagation();
-                tirar.cancela();
+                tirar?.cancela();
               }}
               onClickCapture={(e) => {
                 // detail 0 é o Enter do teclado, que continua abrindo
                 if (mover.arrastado.current && e.detail > 0) e.preventDefault();
               }}
             >
-              <CartaoQuadro c={i} agora={agora} achado={achados.get(i.numero)} confirmando={confirmando} emAndamento={emAndamento} factory={factory} />
-              {confirmando ? (
+              {face(i, achados.get(i.numero), confirmando)}
+              {tirar && confirmando ? (
                 <ConfirmaTirar gravando={tirar.gravando} tira={() => tirar.tira(i.numero)} cancela={tirar.cancela} />
               ) : (
                 <>
-                  <BotaoTirar titulo={i.titulo} onClick={() => tirar.pede(i.numero)} />
+                  {tirar && <BotaoTirar titulo={i.titulo} onClick={() => tirar.pede(i.numero)} />}
                   <BotaoPosicao titulo={i.titulo} noTopo={mover.noTopo(i)} primeiro={avista[0] === i.numero} ultimo={avista.at(-1) === i.numero} move={(acao) => mover.pelaPosicao(i.numero, acao)} />
                 </>
               )}
@@ -358,11 +358,11 @@ function Lista({ itens, agora, achados, mover, tirar, emAndamento, factory }: { 
  * Quantos cartões a coluna fechada mostra. Mede os que estão na tela e, se todos couberem, desenha mais um para medir;
  * tudo antes de pintar. A altura guardada vale para o mesmo dado e a mesma largura.
  */
-function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: number, parado: boolean, texto: string, pe: boolean): number {
+function useCabem<I extends object>(secao: { current: HTMLElement | null }, cs: I[], limite: number, parado: boolean, texto: string, pe: boolean): number {
   const [quantos, setQuantos] = useState(limite);
   const [, refaz] = useReducer((n: number) => n + 1, 0);
   // só o observador, a janela e o filtro esvaziam: conferir a largura na conta entraria em laço quando o cartão a mais traz a barra de rolagem
-  const guardadas = useRef(new WeakMap<Item, number>());
+  const guardadas = useRef(new WeakMap<I, number>());
   const medido = useRef(texto);
 
   useEffect(() => {
@@ -416,67 +416,180 @@ function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: nu
   return quantos;
 }
 
-/** Os cartões da factory escolhida; sem escolha, todos. */
-const daFactory = (cartoes: Item[], factory: string | null): Item[] => (factory === null ? cartoes : cartoes.filter((i) => i.factoryId === factory));
+type Passa = (item: Item) => boolean;
+
+/** Quem os filtros da página deixam à vista: a factory escolhida e o `passa`; sem nenhum, todos. */
+const visivel = (factory: string | null, passa?: Passa): Passa => (i) => (factory === null || i.factoryId === factory) && (passa?.(i) ?? true);
 /** A coluna como a tela a mostra e conta. A ordem e o movimento continuam sendo os da coluna inteira. */
-function vistaDe(c: Coluna, factory: string | null): Coluna {
-  if (factory === null) return c;
-  const cartoes = daFactory(c.cartoes, factory);
-  return { ...c, cartoes, total: cartoes.length, revisao: c.revisaoDe?.[factory] ?? 0 };
+function vistaDe(c: Coluna, factory: string | null, passa?: Passa): Coluna {
+  if (factory === null && !passa) return c;
+  const cartoes = c.cartoes.filter(visivel(factory, passa));
+  return { ...c, cartoes, total: cartoes.length, revisao: factory === null ? c.revisao : (c.revisaoDe?.[factory] ?? 0) };
 }
 
-interface PropsColuna {
-  c: Coluna;
-  factory: string | null;
-  /** a factory escolhida não tem tarefa nem execução */
-  semNada: boolean;
-  periodo: Periodo;
-  agora: number;
-  escolhida: boolean;
-  pausa: boolean;
-  aoFiltrar: () => void;
+/** A ordem da coluna: a que a pessoa pediu, a gravação, o "Desfazer" e a falha. */
+export function useOrdem({ colunas, ordem, tentar, anuncia }: { colunas: Coluna[]; ordem: { versao: number; lista: number[] } | undefined; tentar: () => void; anuncia: (texto: string, urgente: boolean) => void }) {
+  // F61: a ordem que a tela mostra enquanto o servidor não a devolve. `versao` null = ainda sem resposta.
+  const [ordens, setOrdens] = useState<Partial<Record<IdColuna, { numeros: number[]; versao: number | null }>>>({});
+  const [confirmada, setConfirmada] = useState<{ lista: number[]; versao: number } | null>(null);
+  const [desfazer, setDesfazer] = useState<Partial<Record<IdColuna, number[]>>>({});
+  const [falha, setFalha] = useState<Falha | null>(null);
+  const versaoLida = ordem?.versao ?? -1;
+  const lista = confirmada && versaoLida < confirmada.versao ? confirmada.lista : (ordem?.lista ?? []);
+
+  /** Manda o trecho; `muda` diz como a lista guardada fica quando o servidor aceita. */
+  const guarda = async (corpo: { topo: number[] } | { automatica: number[] }, muda: (l: number[]) => number[]): Promise<number | null> => {
+    try {
+      const r = await fetch("/api/quadro/ordem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(30_000) });
+      if (!r.ok) return null;
+      const { versao } = (await r.json()) as { versao: number };
+      setConfirmada((antes) => ({ lista: muda(antes && antes.versao > versaoLida ? antes.lista : lista), versao }));
+      tentar();
+      return versao;
+    } catch {
+      return null;
+    }
+  };
+
+  const sobeAoTopo = (coluna: IdColuna, titulo: string, trecho: number[], numeros: number[]) => {
+    const pedida = { numeros, versao: null };
+    setFalha(null);
+    setOrdens((o) => ({ ...o, [coluna]: pedida }));
+    void guarda({ topo: trecho }, (l) => [...trecho, ...l.filter((n) => !trecho.includes(n))]).then((versao) => {
+      // um movimento mais novo na mesma coluna vence este
+      setOrdens((o) => (o[coluna] === pedida ? { ...o, [coluna]: versao === null ? undefined : { numeros, versao } } : o));
+      if (versao === null) setFalha({ titulo, tentar: () => sobeAoTopo(coluna, titulo, trecho, numeros) });
+      // junto com a lista nova, para o selo trocar de texto sem sumir (o foco fica nele)
+      else setDesfazer((d) => ({ ...d, [coluna]: undefined }));
+    });
+  };
+
+  /** A coluna na ordem pedida, até a resposta do servidor já vir com ela. */
+  const naOrdem = (c: Coluna): Coluna => {
+    const o = ordens[c.id];
+    if (!o || (o.versao !== null && versaoLida >= o.versao)) return c;
+    const lugar = (n: number) => (o.numeros.includes(n) ? o.numeros.indexOf(n) : o.numeros.length);
+    return { ...c, cartoes: [...c.cartoes].sort((a, b) => lugar(a.numero) - lugar(b.numero)) };
+  };
+  const daTela = (id: IdColuna): Coluna => naOrdem(colunas.find((c) => c.id === id)!);
+
+  const aoMover = (id: IdColuna, m: Mudanca) => {
+    // um movimento novo na coluna encerra o "Desfazer"
+    setDesfazer((d) => ({ ...d, [id]: undefined }));
+    sobeAoTopo(id, m.titulo, m.trecho, m.ordem);
+    anuncia(t("“{titulo}”: posição {n} de {total} em {coluna}.", { titulo: m.titulo, n: m.ordem.indexOf(m.numero) + 1, total: m.ordem.length, coluna: traduz(daTela(id).nome) }), true);
+  };
+
+  const volta = (id: IdColuna) => {
+    const coluna = daTela(id);
+    const daColuna = new Set(coluna.cartoes.map((i) => i.numero));
+    const fora = lista.filter((n) => daColuna.has(n));
+    setFalha(null);
+    setOrdens((o) => ({ ...o, [id]: undefined }));
+    void guarda({ automatica: fora }, (l) => l.filter((n) => !fora.includes(n))).then((versao) => {
+      if (versao !== null) setDesfazer((d) => ({ ...d, [id]: fora }));
+      else setFalha({ titulo: coluna.cartoes.find((i) => i.numero === fora[0])?.titulo ?? "", tentar: () => volta(id) });
+    });
+  };
+
+  const desfaz = (id: IdColuna) => {
+    const coluna = daTela(id);
+    const trecho = desfazer[id]!;
+    const numeros = [...trecho, ...coluna.cartoes.map((i) => i.numero).filter((n) => !trecho.includes(n))];
+    sobeAoTopo(id, coluna.cartoes.find((i) => i.numero === trecho[0])?.titulo ?? "", trecho, numeros);
+  };
+
   /** "Ordem sua" (false), "Ordem automática · Desfazer" (true) ou nada */
-  selo: boolean | null;
+  const selo = (c: Coluna): boolean | null => (desfazer[c.id] ? true : c.cartoes.some((i) => lista.includes(i.numero)) ? false : null);
+
+  return { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha };
+}
+
+/** A frase para o leitor de tela. */
+export function useFala() {
+  const [fala, setFala] = useState("");
+  const ultimaFala = useRef(-Infinity);
+  const falaPendente = useRef<string | null>(null);
+  const timerFala = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const dizAgora = (texto: string) => {
+    ultimaFala.current = Date.now();
+    setFala(texto);
+  };
+  // erro fala na hora (e cancela a frase que esperava); as outras esperam 5 s desde a última
+  const anuncia = (texto: string, urgente: boolean) => {
+    if (urgente) {
+      clearTimeout(timerFala.current);
+      timerFala.current = undefined;
+      falaPendente.current = null;
+      dizAgora(texto);
+      return;
+    }
+    const espera = ultimaFala.current + INTERVALO_FALA - Date.now();
+    if (timerFala.current === undefined && espera <= 0) {
+      dizAgora(texto);
+      return;
+    }
+    falaPendente.current = texto;
+    if (timerFala.current === undefined) {
+      timerFala.current = setTimeout(() => {
+        timerFala.current = undefined;
+        const t = falaPendente.current;
+        falaPendente.current = null;
+        if (t !== null) dizAgora(t);
+      }, Math.max(espera, 0));
+    }
+  };
+
+  useEffect(() => () => clearTimeout(timerFala.current), []);
+  return { fala, anuncia };
+}
+
+/** A coluna por dentro: filtro, grupos, quantos cabem, mover e tirar do quadro. */
+export function useColuna<I extends { numero: number; titulo: string; esperaVoce: boolean }>({
+  coluna: c,
+  viva,
+  setParada,
+  passa,
+  refiltro,
+  grupoDe,
+  campos,
+  chave,
+  limite,
+  parado,
+  pe,
+  raiz: secao,
+  botao,
+  aoFiltrar,
+  aoMover,
+  aoFalhar,
+  atualiza,
+}: {
+  coluna: { id: IdColuna; cartoes: I[] };
+  /** a coluna com o dado de agora, e onde guardar a de quando o cartão foi pego */
+  viva: Coluna;
+  setParada: (parada: Coluna | null) => void;
+  /** quem os filtros da página deixam à vista; sem ele, todos */
+  passa?: (item: I) => boolean;
+  /** muda quando o `passa` muda */
+  refiltro: unknown;
+  grupoDe: (item: I) => string | undefined;
+  campos: (item: I) => Campo[];
+  chave: string;
+  limite: number;
+  parado: boolean;
+  pe: boolean;
+  raiz: { current: HTMLElement | null };
+  botao: { current: HTMLButtonElement | null };
+  aoFiltrar: () => void;
   aoMover: (mudanca: Mudanca) => void;
-  volta: () => void;
-  desfaz: () => void;
-  /** pede o quadro de novo */
-  atualiza: () => void;
   aoFalhar: (falha: Falha | null) => void;
-}
-
-interface Falha {
-  titulo: string;
-  tentar: () => void;
-  /** a falha foi ao tirar do quadro (senão, ao guardar a ordem) */
-  tirar?: boolean;
-}
-
-/** Um movimento: o trecho a mandar e a ordem da coluna como fica. */
-interface Mudanca {
-  numero: number;
-  titulo: string;
-  trecho: number[];
-  ordem: number[];
-}
-
-function ColunaQuadro({ c: viva, factory, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar }: PropsColuna) {
-  const id = useId();
-  const [pedida, setAberta] = useState(false);
-  const secao = useRef<HTMLElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
-  // com o cartão na mão, a coluna fica com os dados de quando ele foi pego
-  const [parada, setParada] = useState<Coluna | null>(null);
-  const c = parada ?? viva;
-  // `cs` é a coluna inteira (ordem e movimento); `vista` é o que a factory escolhida deixa ver e contar
+  atualiza: () => void;
+}) {
+  // `cs` é a coluna inteira (ordem e movimento); `daqui` é o que os filtros da página deixam ver
   const cs = c.cartoes;
-  const vista = vistaDe(c, factory);
-  const daqui = vista.cartoes;
-  const aberta = pedida && daqui.length > 0;
-  // a coluna que esvazia aberta volta ao normal
-  if (pedida && !aberta) setAberta(false);
+  const daqui = passa ? cs.filter(passa) : cs;
   // o quadro só tem colunas no navegador (o dado chega por pedido): o texto guardado já vale no primeiro desenho
-  const chave = chaveDoFiltro("dashboard", c.id);
   const [texto, setTexto] = useState(() => leTexto(chave));
   const [emUso, setEmUso] = useState(false);
   const muda = (novo: string) => {
@@ -487,26 +600,22 @@ function ColunaQuadro({ c: viva, factory, semNada, periodo, agora, escolhida, pa
   const achados = new Map<number, Achado>();
   const filtrados = texto
     ? daqui.filter((i) => {
-        const achado = procura(camposDe(i), texto);
+        const achado = procura(campos(i), texto);
         if (achado) achados.set(i.numero, achado);
         return achado !== null;
       })
     : daqui;
-  const emRevisao = vista.revisao ?? 0;
-  const pe = textoDoPe(emRevisao);
   const [confirma, setConfirma] = useState<number | null>(null);
   const confirmando = cs.some((i) => i.numero === confirma);
-  const quantos = useCabem(secao, filtrados, LIMITE[c.id], aberta || confirmando, texto, pe !== null);
+  const quantos = useCabem(secao, filtrados, limite, parado || confirmando, texto, pe);
   // depois de a tela assentar: o próximo dado novo compara com os lugares filtrados ou reordenados, e nenhum cartão voa
   const chaveDaOrdem = cs.map((i) => i.numero).join();
-  useEffect(() => aoFiltrar(), [texto, chaveDaOrdem, factory, aoFiltrar]);
+  useEffect(() => aoFiltrar(), [texto, chaveDaOrdem, refiltro, aoFiltrar]);
 
-  // em Esperando, "Esperam você" e o resto são grupos: o cartão não sai do seu
-  const grupoDe = (i: Item) => (c.id === "esperando" ? (i.esperaVoce ? "voce" : "outra") : undefined);
   const emOrdem = c.id === "esperando" ? [...cs.filter((i) => i.esperaVoce), ...cs.filter((i) => !i.esperaVoce)] : cs;
   const numeros = emOrdem.map((i) => i.numero);
   const item = (n: number) => cs.find((i) => i.numero === n)!;
-  const avista = (i: Item) => emOrdem.filter((o) => grupoDe(o) === grupoDe(i) && filtrados.includes(o)).map((o) => o.numero);
+  const avista = (i: I) => emOrdem.filter((o) => grupoDe(o) === grupoDe(i) && filtrados.includes(o)).map((o) => o.numero);
 
   // o botão do cartão movido recebe o foco depois que a lista muda de ordem
   const focar = useRef<number | null>(null);
@@ -545,7 +654,7 @@ function ColunaQuadro({ c: viva, factory, semNada, periodo, agora, escolhida, pa
   );
 
   const resto = mao ? numeros.filter((n) => n !== mao.numero) : [];
-  const mover: Mover = {
+  const mover: Mover<I> = {
     mao,
     aperta,
     arrastado,
@@ -619,6 +728,141 @@ function ColunaQuadro({ c: viva, factory, semNada, periodo, agora, escolhida, pa
     },
   };
 
+  return { texto, muda, emUso, setEmUso, achados, filtrados, quantos, mover, tirar };
+}
+
+/** O alto da coluna: nome, total, filtro, resumo, selo da ordem e a setinha. */
+export function CabecaColuna({ c, periodo, id, texto, muda, filtrados, emUso, setEmUso, selo, volta, desfaz, aberta, quantos, botao, alterna }: {
+  c: Coluna;
+  periodo: Periodo;
+  id: string;
+  texto: string;
+  muda: (novo: string) => void;
+  filtrados: unknown[];
+  emUso: boolean;
+  setEmUso: (emUso: boolean) => void;
+  selo: boolean | null;
+  volta: () => void;
+  desfaz: () => void;
+  aberta: boolean;
+  quantos: number;
+  botao: React.RefObject<HTMLButtonElement | null>;
+  alterna: () => void;
+}) {
+  return (
+    <div className="quadro-coluna-cab">
+      <h3 id={`${id}-nome`}>{traduz(c.nome)}</h3>
+      <p className="quadro-total" data-testid="coluna-total">
+        {c.total}
+        <span className="sr-only">{` ${c.total === 1 ? t("tarefa") : t("tarefas")}`}</span>
+      </p>
+      {(c.cartoes.length > 0 || emUso) && <FiltroColuna coluna={traduz(c.nome)} texto={texto} ficam={filtrados.length} total={c.cartoes.length} muda={muda} emUso={setEmUso} />}
+      <div className="quadro-linha">
+        <p className="quadro-resumo" data-testid="coluna-resumo">
+          {resumo(c, periodo)}
+        </p>
+        {selo !== null && <SeloOrdem automatica={selo} volta={volta} desfaz={desfaz} />}
+      </div>
+      {(aberta || quantos < filtrados.length) && (
+        <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: texto ? filtrados.length : c.total })} ref={botao} onClick={alterna}>
+          <span className="quadro-mais-texto">{aberta ? t("Recolher") : t("Ver todas")}</span>
+          <span className="quadro-mais-seta">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Os botões que escolhem a coluna à vista. */
+export function AbasDoQuadro({ dados, aba, setEscolhida }: { dados: { colunas: Pick<Coluna, "id" | "nome" | "total">[] }; aba: IdColuna; setEscolhida: (id: IdColuna) => void }) {
+  return (
+    <div role="group" aria-label={t("Escolher coluna")} className="quadro-abas">
+      {dados.colunas.map((c) => (
+        <button key={c.id} type="button" data-testid={`aba-${c.id}`} aria-pressed={aba === c.id} onClick={() => setEscolhida(c.id)}>
+          {traduz(c.nome)} {c.total}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface PropsColuna {
+  c: Coluna;
+  factory: string | null;
+  passa?: Passa;
+  /** a factory escolhida não tem tarefa nem execução */
+  semNada: boolean;
+  periodo: Periodo;
+  agora: number;
+  escolhida: boolean;
+  pausa: boolean;
+  aoFiltrar: () => void;
+  /** "Ordem sua" (false), "Ordem automática · Desfazer" (true) ou nada */
+  selo: boolean | null;
+  aoMover: (mudanca: Mudanca) => void;
+  volta: () => void;
+  desfaz: () => void;
+  /** pede o quadro de novo */
+  atualiza: () => void;
+  aoFalhar: (falha: Falha | null) => void;
+}
+
+interface Falha {
+  titulo: string;
+  tentar: () => void;
+  /** a falha foi ao tirar do quadro (senão, ao guardar a ordem) */
+  tirar?: boolean;
+}
+
+/** Um movimento: o trecho a mandar e a ordem da coluna como fica. */
+interface Mudanca {
+  numero: number;
+  titulo: string;
+  trecho: number[];
+  ordem: number[];
+}
+
+function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar }: PropsColuna) {
+  const id = useId();
+  const [pedida, setAberta] = useState(false);
+  const secao = useRef<HTMLElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  // com o cartão na mão, a coluna fica com os dados de quando ele foi pego
+  const [parada, setParada] = useState<Coluna | null>(null);
+  const c = parada ?? viva;
+  // `vista` é o que os filtros da página deixam ver e contar; a ordem e o movimento usam a coluna inteira
+  const vista = vistaDe(c, factory, passa);
+  const daqui = vista.cartoes;
+  const aberta = pedida && daqui.length > 0;
+  // a coluna que esvazia aberta volta ao normal
+  if (pedida && !aberta) setAberta(false);
+  const emRevisao = vista.revisao ?? 0;
+  const pe = textoDoPe(emRevisao);
+  const { texto, muda, emUso, setEmUso, achados, filtrados, quantos, mover, tirar } = useColuna<Item>({
+    coluna: c,
+    viva,
+    setParada,
+    passa: visivel(factory, passa),
+    refiltro: factory,
+    // em Esperando, "Esperam você" e o resto são grupos: o cartão não sai do seu
+    grupoDe: (i) => (c.id === "esperando" ? (i.esperaVoce ? "voce" : "outra") : undefined),
+    campos: camposDe,
+    chave: chaveDoFiltro("dashboard", c.id),
+    limite: LIMITE[c.id],
+    parado: aberta,
+    pe: pe !== null,
+    raiz: secao,
+    botao,
+    aoFiltrar,
+    aoMover,
+    aoFalhar,
+    atualiza,
+  });
+
   // recolher volta ao alto da página e devolve o foco à setinha; o efeito roda depois que a lista encolhe
   const devolve = useRef(false);
   useEffect(() => {
@@ -641,6 +885,9 @@ function ColunaQuadro({ c: viva, factory, semNada, periodo, agora, escolhida, pa
   // esperando aberta separa "Esperam você" de "Esperam outra coisa", quando há dos dois
   const separa = c.id === "esperando" && aberta && voce.length > 0 && outra.length > 0;
   const anel = temAnel(c) ? (gira(vista) ? "gira" : "parado") : undefined;
+  const face = (emAndamento: boolean) => (i: Item, achado: Achado | undefined, confirmando: boolean) => (
+    <CartaoQuadro c={i} agora={agora} achado={achado} confirmando={confirmando} emAndamento={emAndamento} factory={factory} />
+  );
 
   return (
     <section
@@ -658,30 +905,7 @@ function ColunaQuadro({ c: viva, factory, semNada, periodo, agora, escolhida, pa
       }}
     >
       {anel && <span className="quadro-anel" aria-hidden="true" />}
-      <div className="quadro-coluna-cab">
-        <h3 id={`${id}-nome`}>{traduz(c.nome)}</h3>
-        <p className="quadro-total" data-testid="coluna-total">
-          {vista.total}
-          <span className="sr-only">{` ${vista.total === 1 ? t("tarefa") : t("tarefas")}`}</span>
-        </p>
-        {(daqui.length > 0 || emUso) && <FiltroColuna coluna={traduz(c.nome)} texto={texto} ficam={filtrados.length} total={daqui.length} muda={muda} emUso={setEmUso} />}
-        <div className="quadro-linha">
-          <p className="quadro-resumo" data-testid="coluna-resumo">
-            {resumo(vista, periodo)}
-          </p>
-          {selo !== null && <SeloOrdem automatica={selo} volta={volta} desfaz={desfaz} />}
-        </div>
-        {(aberta || quantos < filtrados.length) && (
-          <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: texto ? filtrados.length : vista.total })} ref={botao} onClick={alterna}>
-            <span className="quadro-mais-texto">{aberta ? t("Recolher") : t("Ver todas")}</span>
-            <span className="quadro-mais-seta">
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
-            </span>
-          </button>
-        )}
-      </div>
+      <CabecaColuna c={vista} periodo={periodo} id={id} texto={texto} muda={muda} filtrados={filtrados} emUso={emUso} setEmUso={setEmUso} selo={selo} volta={volta} desfaz={desfaz} aberta={aberta} quantos={quantos} botao={botao} alterna={alterna} />
       {mostraVazia(daqui.length, emRevisao) && <p className="quadro-vazia">{t(semNada ? "Nada aqui por enquanto" : VAZIA[c.id])}</p>}
       {daqui.length > 0 && filtrados.length === 0 && (
         <div className="quadro-filtro-nada" data-testid="filtro-nada">
@@ -701,12 +925,12 @@ function ColunaQuadro({ c: viva, factory, semNada, periodo, agora, escolhida, pa
       {separa ? (
         <>
           <p className="quadro-grupo">{t("Esperam você")}</p>
-          <Lista itens={voce} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={false} factory={factory} />
+          <Lista itens={voce} achados={achados} mover={mover} tirar={tirar} face={face(false)} />
           <p className="quadro-grupo">{t("Esperam outra coisa")}</p>
-          <Lista itens={outra} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={false} factory={factory} />
+          <Lista itens={outra} achados={achados} mover={mover} tirar={tirar} face={face(false)} />
         </>
       ) : (
-        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} agora={agora} achados={achados} mover={mover} tirar={tirar} emAndamento={c.id === "andamento"} factory={factory} />
+        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} achados={achados} mover={mover} tirar={tirar} face={face(c.id === "andamento")} />
       )}
       {pe && (
         <a className="quadro-revisao" data-testid="coluna-revisao" href={comFactory(`/tarefas?tag=${TAG}`, factory)}>
@@ -732,15 +956,15 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
 }
 
 /** Quadro ao vivo. `dados` é a última resposta boa (fica na tela durante a troca de período); `pendente` marca a troca. */
-export function Quadro({ dados, factory, semNada, pendente, falhou, tentar }: { dados: Dados | null; factory: string | null; semNada: boolean; pendente: boolean; falhou: boolean; tentar: () => void }) {
+export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tentar }: { dados: Dados | null; factory: string | null; passa?: Passa; semNada: boolean; pendente: boolean; falhou: boolean; tentar: () => void }) {
   useIdioma();
   const [pausa, alterna] = usePausa();
   const id = useId();
   const [escolhida, setEscolhida] = useState<IdColuna | null>(null);
-  const [fala, setFala] = useState("");
+  const { fala, anuncia } = useFala();
   const agora = Date.now();
-  // o que a factory escolhida deixa ver: abas, aba inicial, anel e a coluna de erro vazia saem daqui
-  const vistos = dados && { ...dados, colunas: dados.colunas.map((c) => vistaDe(c, factory)) };
+  // o que os filtros da página deixam ver: abas, aba inicial, anel e a coluna de erro vazia saem daqui
+  const vistos = dados && { ...dados, colunas: dados.colunas.map((c) => vistaDe(c, factory, passa)) };
 
   const grade = useRef<HTMLDivElement>(null);
   // a última rodada: em qual coluna estava cada tarefa (todas) e onde estava cada cartão na tela
@@ -749,40 +973,7 @@ export function Quadro({ dados, factory, semNada, pendente, falhou, tentar }: { 
   const periodoAntes = useRef<Periodo | null>(null);
   // o cartão com o foco, para o foco ir com ele quando anda
   const foco = useRef<number | null>(null);
-  const ultimaFala = useRef(-Infinity);
-  const falaPendente = useRef<string | null>(null);
-  const timerFala = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const dizAgora = (texto: string) => {
-    ultimaFala.current = Date.now();
-    setFala(texto);
-  };
-  // erro fala na hora (e cancela a frase que esperava); as outras esperam 5 s desde a última
-  const anuncia = (texto: string, urgente: boolean) => {
-    if (urgente) {
-      clearTimeout(timerFala.current);
-      timerFala.current = undefined;
-      falaPendente.current = null;
-      dizAgora(texto);
-      return;
-    }
-    const espera = ultimaFala.current + INTERVALO_FALA - Date.now();
-    if (timerFala.current === undefined && espera <= 0) {
-      dizAgora(texto);
-      return;
-    }
-    falaPendente.current = texto;
-    if (timerFala.current === undefined) {
-      timerFala.current = setTimeout(() => {
-        timerFala.current = undefined;
-        const t = falaPendente.current;
-        falaPendente.current = null;
-        if (t !== null) dizAgora(t);
-      }, Math.max(espera, 0));
-    }
-  };
-
-  useEffect(() => () => clearTimeout(timerFala.current), []);
   useEffect(() => {
     if (vistos && escolhida === null) setEscolhida(padrao(vistos));
   }, [dados, escolhida]);
@@ -804,7 +995,7 @@ export function Quadro({ dados, factory, semNada, pendente, falhou, tentar }: { 
     const titulos = new Map<number, string>();
     // o cartão que a factory esconde não é anunciado
     for (const col of dados.colunas)
-      for (const i of daFactory(col.cartoes, factory)) {
+      for (const i of vistaDe(col, factory, passa).cartoes) {
         colunasAgora.set(i.numero, col.id);
         titulos.set(i.numero, i.titulo);
       }
@@ -861,73 +1052,8 @@ export function Quadro({ dados, factory, semNada, pendente, falhou, tentar }: { 
     lugaresAntes.current = lugaresDe(grade.current).lugares;
   }, []);
 
-  // F61: a ordem que a tela mostra enquanto o servidor não a devolve. `versao` null = ainda sem resposta.
-  const [ordens, setOrdens] = useState<Partial<Record<IdColuna, { numeros: number[]; versao: number | null }>>>({});
-  const [confirmada, setConfirmada] = useState<{ lista: number[]; versao: number } | null>(null);
-  const [desfazer, setDesfazer] = useState<Partial<Record<IdColuna, number[]>>>({});
-  const [falha, setFalha] = useState<Falha | null>(null);
   const ordem = (dados as (Dados & { ordem?: { versao: number; lista: number[] } }) | null)?.ordem;
-  const versaoLida = ordem?.versao ?? -1;
-  const lista = confirmada && versaoLida < confirmada.versao ? confirmada.lista : (ordem?.lista ?? []);
-
-  /** Manda o trecho; `muda` diz como a lista guardada fica quando o servidor aceita. */
-  const guarda = async (corpo: { topo: number[] } | { automatica: number[] }, muda: (l: number[]) => number[]): Promise<number | null> => {
-    try {
-      const r = await fetch("/api/quadro/ordem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(30_000) });
-      if (!r.ok) return null;
-      const { versao } = (await r.json()) as { versao: number };
-      setConfirmada((antes) => ({ lista: muda(antes && antes.versao > versaoLida ? antes.lista : lista), versao }));
-      tentar();
-      return versao;
-    } catch {
-      return null;
-    }
-  };
-
-  const sobeAoTopo = (coluna: IdColuna, titulo: string, trecho: number[], numeros: number[]) => {
-    const pedida = { numeros, versao: null };
-    setFalha(null);
-    setOrdens((o) => ({ ...o, [coluna]: pedida }));
-    void guarda({ topo: trecho }, (l) => [...trecho, ...l.filter((n) => !trecho.includes(n))]).then((versao) => {
-      // um movimento mais novo na mesma coluna vence este
-      setOrdens((o) => (o[coluna] === pedida ? { ...o, [coluna]: versao === null ? undefined : { numeros, versao } } : o));
-      if (versao === null) setFalha({ titulo, tentar: () => sobeAoTopo(coluna, titulo, trecho, numeros) });
-      // junto com a lista nova, para o selo trocar de texto sem sumir (o foco fica nele)
-      else setDesfazer((d) => ({ ...d, [coluna]: undefined }));
-    });
-  };
-
-  const aoMover = (coluna: Coluna, m: Mudanca) => {
-    // um movimento novo na coluna encerra o "Desfazer"
-    setDesfazer((d) => ({ ...d, [coluna.id]: undefined }));
-    sobeAoTopo(coluna.id, m.titulo, m.trecho, m.ordem);
-    anuncia(t("“{titulo}”: posição {n} de {total} em {coluna}.", { titulo: m.titulo, n: m.ordem.indexOf(m.numero) + 1, total: m.ordem.length, coluna: traduz(coluna.nome) }), true);
-  };
-
-  const volta = (coluna: Coluna) => {
-    const daColuna = new Set(coluna.cartoes.map((i) => i.numero));
-    const fora = lista.filter((n) => daColuna.has(n));
-    setFalha(null);
-    setOrdens((o) => ({ ...o, [coluna.id]: undefined }));
-    void guarda({ automatica: fora }, (l) => l.filter((n) => !fora.includes(n))).then((versao) => {
-      if (versao !== null) setDesfazer((d) => ({ ...d, [coluna.id]: fora }));
-      else setFalha({ titulo: coluna.cartoes.find((i) => i.numero === fora[0])?.titulo ?? "", tentar: () => volta(coluna) });
-    });
-  };
-
-  const desfaz = (coluna: Coluna) => {
-    const trecho = desfazer[coluna.id]!;
-    const numeros = [...trecho, ...coluna.cartoes.map((i) => i.numero).filter((n) => !trecho.includes(n))];
-    sobeAoTopo(coluna.id, coluna.cartoes.find((i) => i.numero === trecho[0])?.titulo ?? "", trecho, numeros);
-  };
-
-  /** A coluna na ordem pedida, até a resposta do servidor já vir com ela. */
-  const naOrdem = (c: Coluna): Coluna => {
-    const o = ordens[c.id];
-    if (!o || (o.versao !== null && versaoLida >= o.versao)) return c;
-    const lugar = (n: number) => (o.numeros.includes(n) ? o.numeros.indexOf(n) : o.numeros.length);
-    return { ...c, cartoes: [...c.cartoes].sort((a, b) => lugar(a.numero) - lugar(b.numero)) };
-  };
+  const { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha } = useOrdem({ colunas: dados?.colunas ?? [], ordem, tentar, anuncia });
 
   const temMovimento = vistos?.colunas.some(gira) ?? false;
   const erroVazia = (vistos?.colunas.find((c) => c.id === "erro")?.cartoes.length ?? 0) === 0;
@@ -947,15 +1073,7 @@ export function Quadro({ dados, factory, semNada, pendente, falhou, tentar }: { 
           )}
         </div>
       </div>
-      {vistos && (
-        <div role="group" aria-label={t("Escolher coluna")} className="quadro-abas">
-          {vistos.colunas.map((c) => (
-            <button key={c.id} type="button" data-testid={`aba-${c.id}`} aria-pressed={aba === c.id} onClick={() => setEscolhida(c.id)}>
-              {traduz(c.nome)} {c.total}
-            </button>
-          ))}
-        </div>
-      )}
+      {vistos && <AbasDoQuadro dados={vistos} aba={aba} setEscolhida={setEscolhida} />}
       {falhou && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} />}
       {!dados && !falhou && (
         <div className="quadro-grade" aria-hidden="true">
@@ -989,16 +1107,17 @@ export function Quadro({ dados, factory, semNada, pendente, falhou, tentar }: { 
               key={c.id}
               c={c}
               factory={factory}
+              passa={passa}
               semNada={semNada}
               periodo={dados.periodo.chave}
               agora={agora}
               escolhida={c.id === aba}
               pausa={pausa}
               aoFiltrar={medeDeNovo}
-              selo={desfazer[c.id] ? true : c.cartoes.some((i) => lista.includes(i.numero)) ? false : null}
-              aoMover={(m) => aoMover(c, m)}
-              volta={() => volta(c)}
-              desfaz={() => desfaz(c)}
+              selo={selo(c)}
+              aoMover={(m) => aoMover(c.id, m)}
+              volta={() => volta(c.id)}
+              desfaz={() => desfaz(c.id)}
               atualiza={tentar}
               aoFalhar={setFalha}
             />
