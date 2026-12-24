@@ -1,12 +1,12 @@
 ---
-id: T-20261222-factories-e-numeros
+id: T-20261222-factories-e-numeros-c2
 title: "Factories, Ingestão, Dashboard e FinOps: o nome da aba na faixa, o cartão em uma linha, e o número de cada linha da lista"
 titulo: "Factories, números e títulos"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -18,9 +18,7 @@ touches_paths:
   - src/components/Fontes.tsx
   - src/components/Dashboard.tsx
   - src/components/Finops.tsx
-creates_paths:
-  - tests/e2e/factories-e-numeros.spec.ts
-  - tests/e2e/factories-numeros-dashboard-finops.spec.ts
+creates_paths: []
 source_note: "F18a factories-e-numeros"
 created: 2026-12-24T21:15:39Z
 tags: []
@@ -40,13 +38,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/factories-e-numeros.spec.ts
-    - tests/e2e/factories-numeros-dashboard-finops.spec.ts
-signed_off: true
-signed_off_by: supervisor:Lídia
-signed_off_at: 2026-12-24T22:38:34Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:02fe37dee7e6a16453c27ea20ad48efad16f185f5aa6207cd1f8133a613a8463
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Nina | especialista-telas.
 
@@ -61,6 +56,12 @@ Trechos literais (23/12/2026, mensagem ao dono):
 - "Em todas as visões eu quero poder filtrar pela factory como padrão esse botão [...] deve ter uma setinha do lado, que ao clicar aparece a lista das outras factories, para mudar"
 
 Decisões que valem aqui: D1 (o nome da aba mora na faixa, não no corpo), D2 (um número por linha, o da aba aberta), D6 (a Ingestão diz que a leitura vale para todas as factories), D8 (cada número de cartão ocupa uma linha), D10 (o número sai do servidor, nunca de conta feita no navegador).
+
+## Ciclo anterior
+
+- causa: laco em Haiku low ficou vermelho e a folha bateu o teto de 90 min em fila
+- correcao: sobe para Haiku medium partindo do codigo
+- skill: factory-licoes
 
 ## Goal
 
