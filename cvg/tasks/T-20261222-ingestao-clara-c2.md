@@ -1,12 +1,12 @@
 ---
-id: T-20261222-ingestao-clara
+id: T-20261222-ingestao-clara-c2
 title: "Aba Ingestão clara: o que o painel lê, como e por quê"
 titulo: "Ingestão clara: a tela"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,29 +16,10 @@ touches_paths:
   - src/app/ingestao/page.tsx
   - src/app/api/ingest/route.ts
   - src/components/Ingest.tsx
-  - tests/unit/leitura-resposta.spec.ts
-  - tests/integration/leitura-servidor.spec.ts
-  - tests/integration/readonly.spec.ts
-  - tests/e2e/ingestao.spec.ts
-  - tests/e2e/ingest-escopo.spec.ts
-  - tests/e2e/sobras-dados.spec.ts
-  - tests/e2e/reconexao.spec.ts
-  - tests/e2e/estado.spec.ts
-  - tests/e2e/telas.ts
-  - tests/e2e/procedencia.spec.ts
 creates_paths:
   - src/components/Fontes.tsx
   - src/components/fontes.css
   - src/i18n/fontes.json
-  - tests/e2e/fontes-leitura.ts
-  - tests/e2e/fontes-tela.spec.ts
-  - tests/e2e/fontes-caminho.spec.ts
-  - tests/e2e/fontes-cabe.spec.ts
-  - tests/e2e/fontes-fontes.spec.ts
-  - tests/e2e/fontes-situacoes.spec.ts
-  - tests/e2e/fontes-avisos.spec.ts
-  - tests/unit/fontes-saida.spec.ts
-  - tests/fixtures/idioma/fontes.arquivos
 source_note: "F18a ingestao-clara"
 created: 2026-12-24T09:21:21Z
 tags: []
@@ -58,20 +39,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/fontes-saida.spec.ts
-    - tests/unit/leitura-resposta.spec.ts
-    - tests/integration/leitura-servidor.spec.ts
-    - tests/e2e/fontes-tela.spec.ts
-    - tests/e2e/fontes-caminho.spec.ts
-    - tests/e2e/fontes-cabe.spec.ts
-    - tests/e2e/fontes-fontes.spec.ts
-    - tests/e2e/fontes-situacoes.spec.ts
-    - tests/e2e/fontes-avisos.spec.ts
-signed_off: true
-signed_off_by: supervisor:Elisa
-signed_off_at: 2026-12-24T09:35:41Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:b8661816bb69e0371be8c69f66f8187fc083dfba2054cf3a82b58a593d33fa2a
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Dora | especialista-telas.
 
@@ -114,6 +85,12 @@ Esta folha (B) vem depois da A (`leitura-em-resumo`, já no branch: `src/lib/fon
 - O repositório é público: só caminho inventado (`fx/loja-aurora/...`). Nenhum `/home/…` no teste nem no texto.
 - Nenhuma tabela muda, nenhuma escrita na origem.
 - Não faça commit. Não rode `npm run build` fora do `eval_2`.
+
+## Ciclo anterior
+
+- causa: eval verde, mas 14 caminhos estouraram o teto de 12 do gate do repositório
+- correcao: testes antigos comitados pela SUPERVISORA; o contrato fica só com o código de produto
+- skill: folha de tela: contar os caminhos contra max_changed_files antes de assinar
 
 ## Goal
 A aba Ingestão diz em cinco segundos se a leitura está em dia, o que o painel lê, como e por quê, sem os campos antigos.
