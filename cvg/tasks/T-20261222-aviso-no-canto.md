@@ -53,9 +53,10 @@ tests:
     - tests/unit/aviso-no-canto.spec.ts
     - tests/unit/dashboard.spec.ts
     - tests/e2e/aviso-no-canto.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Sofia
+signed_off_at: 2026-12-24T03:59:57Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:fcad1ca53b86852cceffc2b77cc539290ceb4a4dea8975e54c9381400f5c4ec0
 ---
 Papel: worker Caio | especialista-telas.
 
