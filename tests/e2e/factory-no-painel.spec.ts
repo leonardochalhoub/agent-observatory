@@ -127,7 +127,7 @@ test("FP-9 os números e os cartões do Dashboard são os da factory escolhida (
   const marcadas = () => {
     const c = colunas();
     const com = (l: ReturnType<typeof colunas>["andamento"]) => l.map((x) => ({ ...x, factoryId: x.numero === 511 ? "brisa" : "aurora" }));
-    return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, com(v)])) as ReturnType<typeof colunas>;
+    return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, com(v)])) as unknown as ReturnType<typeof colunas>;
   };
   const base = dashboardFalso();
   const brisa = { custo: { ...base.custo, nanoUsd: 2_000_000_000 }, execucoes: { total: 7, antes: 3 }, tempo: base.tempo, aceite: base.aceite };
