@@ -25,9 +25,13 @@ function Sinal({ estado }: { estado: EstadoDaPilula }) {
   if (estado === "recente") return <i className="ponto oco" />;
   if (estado === "buscando")
     return (
-      <svg className="arco" viewBox="0 0 14 14">
-        <path d="M12 7a5 5 0 1 1-5-5" />
-      </svg>
+      <>
+        <i className="anel-v busca" />
+        <i className="ponto busca" />
+        <svg className="arco" viewBox="0 0 14 14">
+          <path d="M12 7a5 5 0 1 1-5-5" />
+        </svg>
+      </>
     );
   if (estado === "pausado")
     return (
@@ -106,7 +110,8 @@ export function AoVivo({ dados }: { dados?: number | null }) {
   const quando = dadosMs === null ? null : hora.format(dadosMs);
   let pref = "";
   let visivel = "";
-  if (estado === "buscando") visivel = t("atualizando…");
+  // a busca com hora já mostrada mantém a hora: só sem hora diz "atualizando…"
+  if (estado === "buscando" && quando === null) visivel = t("atualizando…");
   else if (estado === "velho" && l && dadosMs !== null) visivel = t("dados com {n} min", { n: Math.floor((l.agora - dadosMs) / 60_000) });
   else if (quando) {
     pref = (estado === "pausado" ? t("última foto {hora}", { hora: LUGAR }) : t("dados de {hora}", { hora: LUGAR })).split(LUGAR)[0]!;
