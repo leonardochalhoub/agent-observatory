@@ -236,6 +236,8 @@ async function medeTela(browser: Browser, url: string, largura: number, altura: 
   if (!comControles) await page.addInitScript(ESCONDE_OS_CONTROLES);
   await page.goto(url);
   await expect(um(page, 501)).toBeVisible();
+  // a coluna fechada mede a janela depois do primeiro desenho: lê só quando a contagem assentar
+  await page.waitForTimeout(500);
   const medida = await page.evaluate((ids) => ({
     // a página não rola: quanto a altura do documento passa da janela (zero ou menos = não rola)
     passa: document.documentElement.scrollHeight - innerHeight,
