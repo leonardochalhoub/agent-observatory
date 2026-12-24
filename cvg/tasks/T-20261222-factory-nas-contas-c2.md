@@ -1,12 +1,12 @@
 ---
-id: T-20261222-factory-nas-contas
+id: T-20261222-factory-nas-contas-c2
 title: "Os números de cada factory no Dashboard, em Execuções, Traces, Desempenho e FinOps, no servidor"
 titulo: "Factory nas contas"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -22,12 +22,7 @@ touches_paths:
   - src/app/api/traces/route.ts
   - src/app/api/desempenho/route.ts
   - src/app/api/finops/route.ts
-creates_paths:
-  - tests/unit/factory-nas-contas-cena.ts
-  - tests/unit/factory-nas-contas-dashboard.spec.ts
-  - tests/unit/factory-nas-contas-rotas.spec.ts
-  - tests/unit/factory-nas-contas-finops.spec.ts
-  - tests/unit/factory-nas-contas-entrega.spec.ts
+creates_paths: []
 source_note: "F18a factory-nas-contas"
 created: 2026-12-24T13:49:27Z
 tags: []
@@ -47,15 +42,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/factory-nas-contas-dashboard.spec.ts
-    - tests/unit/factory-nas-contas-rotas.spec.ts
-    - tests/unit/factory-nas-contas-finops.spec.ts
-    - tests/unit/factory-nas-contas-entrega.spec.ts
-signed_off: true
-signed_off_by: supervisor:Renata
-signed_off_at: 2026-12-24T13:51:58Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:5336c2fdb1f3c1b9adc9916d3dad27193e2f1e2efa2b76b93ba9ce784e5db7c9
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Iara | especialista-dados-ts.
 
@@ -71,6 +61,12 @@ Papel: worker Iara | especialista-dados-ts.
 
 ## Ciclo anterior
 - Sem ciclo anterior.
+
+## Ciclo anterior
+
+- causa: dois testes errados: dublê de etapas incompleto e traces-na-hora comparando o corpo inteiro
+- correcao: dublê com importOriginal e comparação sem porFactory; o código do 1º laço passa em todos
+- skill: task-spec
 
 ## Goal
 Os números que a lista de cada aba mostra (porFactory) saem da mesma conta que a aba aberta usa, em /api/dashboard, /api/runs (com limit), /api/traces, /api/desempenho (sem factory) e /api/finops (com factory=). A soma das factories com "Sem factory" é o total, e nenhuma tabela do banco muda.
