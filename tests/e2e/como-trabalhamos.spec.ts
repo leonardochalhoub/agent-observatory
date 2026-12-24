@@ -188,6 +188,19 @@ test("CT-3 (A-3, R-3): as 16 ideias com número, selo e 'medido'; o alto soma 12
   await expect(page.locator(".ct-dora > div:nth-child(n+4) dd b")).toHaveText([tx("pt", "ainda não medimos"), tx("pt", "ainda não medimos")]);
   // recuperação com 5 casos (6 h): cumprido; com 1 caso vira em parte; com 0, ainda não medimos
   await expect(page.locator(".ct-dora > div:nth-child(3) .ct-selo")).toHaveAttribute("data-selo", "sim");
+
+  // como no ensaio: os links da CALMS, do aviso de 2025 e do DORA
+  await expect(page.getByRole("link", { name: "CALMS", exact: true })).toHaveAttribute("href", "https://www.atlassian.com/devops/frameworks/calms-framework");
+  await expect(page.getByRole("link", { name: tx("pt", "costuma custar estabilidade") })).toHaveAttribute("href", "https://dora.dev/insights/dora-2025-year-in-review/");
+  await expect(page.locator("a[href='https://dora.dev/guides/dora-metrics/']")).toHaveCount(2); // no texto e nas fontes
+  // números como no ensaio: mediana 1200 -> "1.200 min"; ritmo 14/7 = 2; mudança 900 e 1300 min; 2 e 1 por dia; 6 h
+  await expect(page.locator("#principio-1 .ct-prova b")).toHaveText("1.200 min");
+  await expect(page.locator("#principio-3 .ct-prova b")).toHaveText("2");
+  await expect(page.locator(".ct-dora > div:nth-child(1) dd b")).toHaveText("Aurora 900 min, Boreal 1.300 min");
+  await expect(page.locator(".ct-dora > div:nth-child(3) dd b")).toHaveText("6 h");
+  // a letra com o eixo óptico: "Compartilhamento" numa linha só (24 px) a 1272
+  await page.evaluate(() => document.fonts.ready);
+  expect((await page.locator(".ct-calms h3").nth(4).boundingBox())!.height).toBeLessThanOrEqual(26);
 });
 
 test("CT-4 (A-8, R-8): a medida muda e o selo muda sem recarregar, com o 'medido' aberto continuando aberto", async ({ page, start }) => {
