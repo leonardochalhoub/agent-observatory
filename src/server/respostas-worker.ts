@@ -26,7 +26,7 @@ const ROTAS = new Map<string, Rota>([
 ]);
 
 const { dbPath } = workerData as { dbPath: string };
-aquiMesmo(openDb(dbPath));
+aquiMesmo(openDb(dbPath, { readOnly: true }));
 
 parentPort!.on("message", async ({ id, url }: { id: number; url: string }) => {
   let status = 500;
