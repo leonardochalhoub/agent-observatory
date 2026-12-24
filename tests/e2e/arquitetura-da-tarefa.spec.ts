@@ -2,6 +2,7 @@
 // A API da tarefa é mockada (a fixture não tem itens do Orca); os supervisores são execuções reais da fixture.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
+import { verTodos } from "./imagem";
 
 const HORA = 3_600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -33,11 +34,15 @@ async function abrir(page: Page, start: any, status = 200) {
 }
 const blocos = (page: Page) => page.getByTestId("despacho");
 
-test("AT-1: título e estado no topo; um grupo por despacho, do mais recente para o mais antigo, com número, nome e estado; o parado e o sem conversa ditos em texto", async ({ page, start }) => {
+test("AT-1: título e estado no topo; abre um supervisor por vez e, em Ver todos, há um grupo por despacho, do mais recente para o mais antigo, com número, nome e estado; o parado e o sem conversa ditos em texto", async ({ page, start }) => {
   await abrir(page, start);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tarefa sintética cento e um");
   await expect(page.getByTestId("tarefa-estado")).toHaveText(/Em andamento/);
   await expect(page.getByTestId("tarefa-faixa")).toContainText("bot-a");
+  // ninguém trabalhando: abre no mais novo
+  await expect(blocos(page)).toHaveCount(1);
+  await expect(page.getByTestId("seletor-supervisor")).toContainText("3 de 3");
+  await verTodos(page);
   await expect(blocos(page)).toHaveCount(3);
   const [sem, ok, parado] = [blocos(page).nth(0), blocos(page).nth(1), blocos(page).nth(2)];
   await expect(sem).toContainText("3 de 3");
@@ -64,6 +69,7 @@ test("AT-2: a faixa soma os despachos, parados inclusive; cada grupo tem o seu c
   await expect(faixa).toContainText("1,5 mi tokens");
   await expect(faixa).toContainText("15 min");
   await expect(faixa.getByTitle(/inclusive os despachos parados/).first()).toBeVisible();
+  await verTodos(page);
   await expect(blocos(page).nth(2).getByTestId("despacho-total")).toHaveText("≈ US$ 3,00");
   await expect(blocos(page).nth(1).getByTestId("despacho-total")).toHaveText("≈ US$ 2,00");
   await expect(blocos(page).nth(0).getByTestId("despacho-total")).toHaveCount(0);
@@ -71,6 +77,7 @@ test("AT-2: a faixa soma os despachos, parados inclusive; cada grupo tem o seu c
 
 test("AT-3: cada grupo mostra o grafo da execução do supervisor, sem a tabela de passos; o nó abre o detalhe com `Abrir o trace`", async ({ page, start }) => {
   const { app } = await abrir(page, start);
+  await verTodos(page);
   await expect(blocos(page).nth(2).getByTestId("node").first()).toBeVisible();
   await expect(blocos(page).nth(1).getByTestId("node").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Passos" })).toHaveCount(0);
@@ -86,9 +93,11 @@ test("AT-3: cada grupo mostra o grafo da execução do supervisor, sem a tabela 
 test("AT-4: cada grupo leva à execução do seu supervisor; a faixa de números não repete a aba Execuções nem a volta", async ({ page, start }) => {
   const { app } = await abrir(page, start);
   await expect(page.getByTestId("tarefa-faixa")).toBeVisible();
-  await expect(page.getByTestId("tarefa-faixa").getByRole("link")).toHaveCount(0);
+  await expect(page.getByTestId("tarefa-faixa").getByRole("link", { name: /Execuç|^← / })).toHaveCount(0);
   await expect(page.locator("main").getByRole("link", { name: /^← / })).toHaveCount(0);
   const links = page.getByTestId("despacho-execucao");
+  await expect(links, "com um por vez não há Execução").toHaveCount(0);
+  await verTodos(page);
   await expect(links).toHaveCount(2);
   expect(await links.nth(0).getAttribute("href")).toBe(`/?run=${app.runId("tree-main")}`);
   expect(await links.nth(1).getAttribute("href")).toBe(`/?run=${app.runId("sup-main")}`);
