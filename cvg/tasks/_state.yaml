@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T08:00:44Z
-graph_revision_digest: sha256:428b704a6924fff0195daa72ca2c2ffaddc1bcc94495383d74b7231d17ec4345
+graph_revision_digest: sha256:ae0e961040e4400bf332c031aa1048f46dbb2e6cd11634bcdd03a2b73607b947
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1715,6 +1715,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T08:00:44Z
   validator_version: 2
+- id: T-20261222-trace-na-ordem
+  path: cvg/tasks/T-20261222-trace-na-ordem.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T08:00:44Z
+  validator_version: 2
 - id: T-20261222-trace-painel-altura
   path: cvg/tasks/T-20261222-trace-painel-altura.md
   status: ready
@@ -2241,6 +2247,7 @@ ready_queue:
   - T-20261222-trace-da-tarefa
   - T-20261222-trace-em-passos-c2
   - T-20261222-trace-em-passos
+  - T-20261222-trace-na-ordem
   - T-20261222-trace-painel-altura
   - T-20261222-trace-painel-io-c2
   - T-20261222-trace-primeira-tela-c2
@@ -2259,8 +2266,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 325
-  ready: 296
+  total: 326
+  ready: 297
   in_progress: 0
   blocked: 0
   done: 0
