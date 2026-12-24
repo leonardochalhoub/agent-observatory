@@ -99,7 +99,7 @@ function peso(historias: Historia[]): number {
 // ---------- pedaços ----------
 
 const ICONES = { abre: "M6 3.5 10.5 8 6 12.5", busca: "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10z M10.7 10.7 14 14", limpa: "M4 4l8 8M12 4l-8 8" };
-function Icone({ d }: { d: string }) {
+export function Icone({ d }: { d: string }) {
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
@@ -113,7 +113,7 @@ function Fala() {
     </svg>
   );
 }
-function Sinal({ s, lado }: { s: Situacao; lado: number }) {
+export function Sinal({ s, lado }: { s: Situacao; lado: number }) {
   const cheio = s === "concluida" || s === "erro";
   return (
     <svg viewBox="0 0 14 14" width={lado} height={lado} aria-hidden="true">
@@ -189,7 +189,7 @@ function Andamento({ historias, medida }: { historias: Historia[]; medida: Medid
   );
 }
 
-const iniciais = (nome: string) => {
+export const iniciais = (nome: string) => {
   const palavras = nome.trim().split(/\s+/);
   return (palavras.length > 1 ? palavras[0]!.charAt(0) + palavras[1]!.charAt(0) : nome.trim().slice(0, 2)).toUpperCase();
 };

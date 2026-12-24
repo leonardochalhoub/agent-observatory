@@ -1,0 +1,131 @@
+/* aba Conversa da página da tarefa: a conversa inteira à esquerda e os detalhes à direita. As cores, os botões do trilho, a busca e o selo de pontos são os da aba Agile (agile.css) */
+.conversa { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; align-items: start; }
+.conversa-cartao, .conversa-detalhes, .conversa-espera { min-width: 0; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); }
+.conversa-cartao { padding: 16px 16px 20px; }
+
+/* o que está esperando: primeiro da coluna, com a barra na cor da situação */
+.conversa-coluna { display: grid; gap: 12px; min-width: 0; }
+.conversa-espera { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 4px 12px; padding: 14px 16px; box-shadow: inset 3px 0 0 var(--cor); }
+.conversa-espera > svg { margin-top: 2px; color: var(--tom); }
+.conversa-espera b { font-weight: 600; color: var(--color-ink); }
+
+/* o que mostrar, a busca e a ordem */
+.conversa-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; }
+.conversa-cab .agile-medida button span { margin-left: 6px; font-weight: 500; }
+.conversa .conversa-seus { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: 16px; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--color-body); }
+.conversa .conversa-seus[aria-pressed="true"] { background: light-dark(#18181b, #f4f4f5); border-color: transparent; color: light-dark(#fafafa, #18181b); }
+.conversa-cab .agile-busca { flex: 1 1 120px; }
+.conversa .conversa-cab .agile-busca input { width: 100%; }
+.conversa .conversa-ordem { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px; line-height: 16px; color: var(--color-muted); }
+.conversa :is(.conversa-ordem, .conversa-seus:not([aria-pressed="true"])):hover { background: var(--passa); color: var(--color-ink); }
+
+/* o fio: uma linha de 2 px sai de cada acontecimento e acaba no seguinte */
+.conversa-fio { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.conversa-fio > li { position: relative; z-index: 0; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; }
+.conversa-fio > li:not(:last-child)::before { content: ""; position: absolute; z-index: -1; left: 15px; top: 12px; bottom: -28px; width: 2px; background: var(--linha); }
+.conversa-rosto { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--trilho); box-shadow: 0 0 0 3px var(--color-subtle), inset 0 0 0 1px var(--contorno); font-size: 12px; line-height: 1; font-weight: 700; letter-spacing: .02em; color: var(--color-ink); }
+.conversa-fato { font-size: 13px; line-height: 20px; color: var(--fraco); }
+.conversa-no { display: grid; place-items: center; justify-self: center; width: 20px; height: 20px; border-radius: 50%; background: var(--color-subtle); }
+.conversa-no > [data-situacao] { color: var(--tom); }
+.conversa-fato b { font-weight: 600; color: var(--color-ink); }
+.conversa time { font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--fraco); }
+.conversa .conversa-nota { margin-top: 4px; padding: 8px 12px; border-radius: 8px; background: var(--realce); color: var(--color-body); max-width: 74ch; }
+.conversa-quem { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13px; line-height: 20px; }
+.conversa-quem b { font-weight: 600; color: var(--color-ink); }
+.conversa-quem i { padding: 0 5px; border-radius: 4px; background: var(--trilho); font-style: normal; font-size: 11px; line-height: 14px; color: var(--color-muted); }
+.conversa-fala > div { min-width: 0; padding-bottom: 16px; border-bottom: 1px solid var(--linha); }
+.conversa-fala:last-child > div { padding-bottom: 0; border-bottom: 0; }
+.conversa .texto-item { max-width: 74ch; margin-top: 2px; line-height: 22px; }
+.conversa .texto-item > * + * { margin-top: 8px; }
+.conversa .texto-item :is(ul, ol) { padding-left: 20px; list-style: disc; }
+.conversa .texto-item ol { list-style: decimal; }
+.conversa .texto-item li + li { margin-top: 2px; }
+.conversa .texto-item strong { font-weight: 600; color: var(--color-ink); }
+.conversa .texto-item code { padding: 1px 5px; border-radius: 4px; background: var(--trilho); font: 400 .88em/1.5 var(--font-geist-mono), ui-monospace, monospace; overflow-wrap: anywhere; }
+/* texto longo: dez linhas inteiras, com reticências, e o botão que mostra o resto */
+.conversa .texto-item.cortado { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; overflow: clip; }
+.conversa .conversa-tudo { margin-top: 6px; min-height: 28px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--semsin); text-underline-offset: 4px; }
+/* a fala do dono: fundo próprio, barra e letra maior */
+.conversa-fala[data-dono] > .conversa-rosto { border-radius: 50%; background: var(--color-ink); color: var(--color-canvas); box-shadow: 0 0 0 3px var(--color-subtle); }
+.conversa-fala[data-dono] > div { padding: 12px 16px; border: 0; border-radius: 10px; background: var(--realce); box-shadow: inset 3px 0 0 var(--color-ink); }
+.conversa-fala[data-dono] .texto-item { font-size: 15px; line-height: 24px; color: var(--color-ink); }
+.conversa .conversa-resposta { margin: 2px 0 4px; font-size: 13px; line-height: 18px; color: var(--fraco); }
+/* a pergunta e as opções; a escolhida vem cheia e com o sinal */
+.conversa-pergunta { max-width: 640px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 10px; background: var(--realce); }
+.conversa-pergunta p { font-weight: 600; line-height: 20px; color: var(--color-ink); }
+.conversa .conversa-pergunta ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.conversa-pergunta li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 11px; border: 1px solid var(--contorno); border-radius: 14px; font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.conversa-pergunta li[data-escolhida] { border-color: transparent; background: light-dark(#18181b, #f4f4f5); color: light-dark(#fafafa, #18181b); font-weight: 600; }
+.conversa .conversa-imagens { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--fraco); }
+.conversa-imagens span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.conversa .texto-item a { color: inherit; text-decoration-color: var(--semsin); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.conversa mark { color: var(--color-ink); }
+.conversa .texto-item table { display: block; max-width: 100%; margin: 8px 0 0; overflow-x: auto; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+.conversa .texto-item :is(th, td) { padding: 6px 10px; border: 1px solid var(--linha); text-align: left; vertical-align: top; }
+.conversa .conversa-mais { display: block; height: 32px; margin: 16px auto 0; padding: 0 15px; border: 1px solid var(--color-control-border); border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+.conversa .conversa-mais:hover { background: var(--passa); }
+.conversa .conversa-vazio { padding: 24px 0 8px; text-align: center; color: var(--fraco); }
+
+/* detalhes: grudam no alto enquanto a conversa rola */
+.conversa-detalhes { position: sticky; top: 12px; padding: 6px 16px 12px; }
+.conversa-detalhes summary { display: flex; justify-content: space-between; align-items: center; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-ink); list-style: none; }
+.conversa-detalhes summary::-webkit-details-marker { display: none; }
+.conversa-detalhes summary svg { display: none; color: var(--fraco); }
+.conversa-detalhes dl { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 0 12px; margin: 6px 0 0; }
+.conversa-detalhes dl + dl { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--linha); }
+.conversa-detalhes dt { padding: 7px 0 5px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.conversa-detalhes dd { min-width: 0; margin: 0; padding: 5px 0; font-size: 14px; line-height: 20px; color: var(--color-ink); overflow-wrap: anywhere; }
+.conversa-detalhes small { display: block; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.conversa-linha { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; justify-content: start; }
+.conversa-linha > .agile-marca { margin: 3px 0; align-self: start; }
+.conversa :is(.conversa-detalhes, .conversa-fato) a { color: var(--color-ink); text-underline-offset: 3px; }
+/* a terceira aba, na linha do título; de 900 a 1199 px o título precisa do lugar: abas mais estreitas, e o número fica no nome da aba */
+.tarefa-topo .aba-numero { margin-left: 6px; font-weight: 500; }
+@media (min-width: 900px) and (max-width: 1199px) {
+  .tarefa-topo .tarefa-trilho [role="tab"] { padding: 0 8px; }
+  .tarefa-topo .aba-numero { display: none; }
+}
+@media (min-width: 1200px) {
+  .conversa { grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
+}
+/* de 900 a 1200 px a aba Agile cresce para o toque; aqui a linha continua com 32 px, e a ordem fica só no ícone */
+@media (min-width: 900px) {
+  .conversa-detalhes summary { pointer-events: none; }
+  .conversa .agile-medida { height: 32px; border-radius: 16px; }
+  .conversa .agile-medida button { height: 28px; border-radius: 14px; }
+  .conversa .agile-busca input { height: 32px; }
+}
+@media (max-width: 1199px) {
+  .conversa :is(.conversa-tudo, .conversa-mais) { min-height: 44px; }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .conversa .conversa-ordem { width: 32px; padding: 0; justify-content: center; }
+  .conversa-ordem span { display: none; }
+}
+@media (max-width: 899px) {
+  .conversa { grid-template-columns: minmax(0, 1fr); }
+  /* no celular: o que espera você, os detalhes fechados e, depois, a conversa */
+  .conversa-coluna { display: contents; }
+  .conversa-espera { order: -2; }
+  .conversa-detalhes { position: static; order: -1; padding: 0 16px; }
+  .conversa-detalhes summary { min-height: 44px; cursor: pointer; }
+  .conversa-detalhes summary svg { display: block; }
+  .conversa-detalhes[open] summary svg { transform: rotate(90deg); }
+  .conversa-detalhes[open] { padding-bottom: 10px; }
+  .conversa-cartao { padding: 12px 14px 16px; }
+  .conversa .conversa-cab .agile-medida { flex: 1 1 100%; order: 0; }
+  .conversa .conversa-cab .agile-busca { order: 0; }
+  .conversa-cab .agile-medida button { flex: 1 1 auto; }
+  .conversa .conversa-seus { height: 44px; border-radius: 22px; }
+  .conversa .conversa-ordem { width: 44px; height: 44px; padding: 0; justify-content: center; border: 1px solid var(--color-control-border); }
+  .conversa-ordem span { display: none; }
+  .conversa .conversa-cab .agile-busca input { font-size: 16px; }
+  .conversa-fala[data-dono] > div { padding: 12px; }
+  /* tabela de até três colunas cabe inteira no cartão; de quatro em diante ela corre de lado, na própria moldura */
+  .conversa .texto-item table:not(:has(tr > :nth-child(4))) { display: table; width: 100%; table-layout: fixed; }
+  .conversa .texto-item table:not(:has(tr > :nth-child(4))) :is(th, td) { padding: 6px 8px; overflow-wrap: break-word; }
+  .conversa .texto-item table:not(:has(tr > :nth-child(4))) tr > :nth-child(1):nth-last-child(3) { width: 32%; }
+  .conversa .texto-item table:has(tr > :nth-child(4)) { border: 1px solid var(--linha); border-width: 0 1px; background: linear-gradient(to left, var(--color-subtle) 40%, transparent) 100% 0 / 32px 100% no-repeat local, linear-gradient(to left, light-dark(rgb(0 0 0 / .26), rgb(0 0 0 / .6)), transparent) 100% 0 / 16px 100% no-repeat scroll; }
+  .conversa .texto-item table:has(tr > :nth-child(4)) :is(th, td):not(:first-child) { min-width: 112px; }
+  .conversa .texto-item table:has(tr > :nth-child(4)) tr > :first-child { position: sticky; left: 0; background: var(--color-subtle); box-shadow: inset -1px 0 0 var(--linha); }
+}
