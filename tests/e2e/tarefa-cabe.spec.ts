@@ -94,8 +94,9 @@ test("CB-7: a 390 px o trilho ocupa a linha toda, com 44 px, e a página não ro
 test("CB-8: se algo acima da caixa muda de altura depois de montada, a caixa refaz a conta e a base continua no mesmo lugar", async ({ page, start }) => {
   await abreUm(page, start);
   const antes = await caixa(page);
+  const fim = antes.y + antes.height;
   await page.addStyleTag({ content: ".tarefa-topo { padding-bottom: 40px !important; }" });
   await expect.poll(async () => (await caixa(page)).y).toBeGreaterThan(antes.y + 30);
-  expect(await fimDaCaixa(page)).toBeGreaterThanOrEqual(631);
-  expect(await fimDaCaixa(page)).toBeLessThanOrEqual(632);
+  // o rodapé continua na tela: a base é a mesma de antes, e não a de sem rodapé
+  await expect.poll(async () => Math.abs((await fimDaCaixa(page)) - fim)).toBeLessThanOrEqual(1);
 });
