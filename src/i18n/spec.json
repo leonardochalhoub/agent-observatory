@@ -26,7 +26,6 @@
   "Versão": ["Versión", "Version"],
   "Data": ["Fecha", "Date"],
   "Autor": ["Autor", "Author"],
-  "Factory": ["Factory", "Factory"],
   "Prazo": ["Plazo", "Schedule"],
   "Risco": ["Riesgo", "Risk"],
   "Versão de {quando}": ["Versión del {quando}", "Version from {quando}"],
