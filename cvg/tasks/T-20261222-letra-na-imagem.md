@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/letra-na-imagem.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Vitória
+signed_off_at: 2026-12-24T01:22:10Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:cc145ab29b048783c6d2b0f49a9e890050b561eff4909c37e4dd607024efa41f
 ---
 Papel: worker Otto | especialista-telas; leia a definição dela e atue como tal.
 
