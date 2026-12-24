@@ -1,12 +1,13 @@
 "use client";
 import "./tarefa.css";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLive } from "@/components/data";
 import { Detail, type Abrir } from "@/components/Detail";
 import { dateTime, duration, int, usd } from "@/components/format";
 import { Estado } from "@/components/Estado";
 import { Graph } from "@/components/Graph";
+import { Spec, useSpec } from "@/components/Spec";
 import { useCaminho } from "@/components/Caminho";
 import { useIdioma } from "@/components/Idioma";
 import { linhaAcima, type Dado, type Foto } from "@/components/foto";
@@ -145,7 +146,7 @@ function fotoDoDespacho(t: Arquitetura["tarefa"], d: DespachoArquitetura, n: num
 /** O que toda foto da página leva: a Factory e a tarefa do caminho, o grafo (se há) e se o caminho já chegou. */
 type Contexto = { passos: Passo[] | undefined; run: string | null; pronta: boolean };
 
-/** As duas abas do trilho: a arquitetura (despachos) e a spec (o resumo, por enquanto). */
+/** As duas abas do trilho: a arquitetura (despachos) e a spec. */
 type Aba = "arquitetura" | "spec";
 
 type Detalhe = { run: string; agente: string; voltar: HTMLElement; vez: number };
@@ -245,7 +246,25 @@ export default function Page() {
   const abrirDe = (run: string): Abrir => (agente, voltar) => setDetalhe((prev) => ({ run, agente, voltar, vez: (prev?.vez ?? 0) + 1 }));
   // os despachos que a pessoa recolheu, pelo `ref`: todos começam abertos e o ao vivo não reabre o que foi recolhido
   const [fechados, setFechados] = useState<ReadonlySet<string>>(() => new Set());
-  const [aba, setAba] = useState<Aba>("arquitetura");
+  // o endereço vence a aba padrão: `?spec=` (mesmo inválido) e `?aba=spec` abrem a Spec
+  const consulta = useSearchParams();
+  const [escolha, setEscolha] = useState<Aba | null>(() => {
+    if (consulta.has("spec")) return "spec";
+    const pedida = consulta.get("aba");
+    return pedida === "spec" || pedida === "arquitetura" ? pedida : null;
+  });
+  const [alvo, setAlvo] = useState(() => consulta.get("spec"));
+  const spec = useSpec(numero);
+  const tarefa = carga.estado === "ok" ? carga.dados.tarefa : null;
+  // planejada sem SUPERVISOR: não há arquitetura para abrir
+  const desligada = tarefa?.estado === "planned" && carga.estado === "ok" && carga.dados.despachos.length === 0;
+  const aba: Aba = desligada ? "spec" : (escolha ?? (tarefa?.estado === "planned" ? "spec" : "arquitetura"));
+  const semSpec = spec.carga.estado === "ok" && spec.carga.dados.tipo === "nenhuma";
+  // com spec à vista, a aba não troca sozinha
+  const specAVista = tarefa !== null && aba === "spec" && spec.carga.estado === "ok" && !semSpec;
+  useEffect(() => {
+    if (specAVista) setEscolha((e) => e ?? "spec");
+  }, [specAVista]);
 
   if (carga.estado === "carregando") return <main><Estado tipo="carregando" /></main>;
   if (carga.estado === "nao-achada")
@@ -279,12 +298,16 @@ export default function Page() {
   const sem = despachos.length === 0 ? semSupervisor(t.estado, t.criadaEm, t.bot, agora) : null;
   // na aba Spec não há grafo: o painel do agente fecha, senão ficaria espremido na altura do resumo
   const trocaAba = (proxima: Aba) => {
-    setAba(proxima);
+    if (proxima === "arquitetura" && desligada) return false;
+    setEscolha(proxima);
+    setAlvo(null);
     if (proxima === "spec") setDetalhe(null);
+    window.history.replaceState(null, "", `${window.location.pathname}?aba=${proxima}`);
+    return true;
   };
   // as setas trocam de aba e levam o foco junto (padrão de abas)
   const irPara = (proxima: Aba) => {
-    trocaAba(proxima);
+    if (!trocaAba(proxima)) return;
     document.getElementById(proxima === "spec" ? "aba-spec" : "aba-arquitetura")?.focus();
   };
   return (
@@ -295,6 +318,45 @@ export default function Page() {
           <span aria-hidden="true">{estado.icone} </span>
           {estado.texto}
         </span>
+        {/* trilho na linha do título, à direita: a aba Arquitetura e a aba Spec */}
+        <div data-testid="tarefa-trilho" role="tablist" className="tarefa-trilho">
+          <button
+            type="button"
+            role="tab"
+            id="aba-arquitetura"
+            aria-controls="painel-tarefa"
+            aria-selected={aba === "arquitetura"}
+            aria-disabled={desligada || undefined}
+            title={desligada ? traducao("A arquitetura aparece quando o supervisor for chamado.") : undefined}
+            tabIndex={aba === "arquitetura" ? 0 : -1}
+            onClick={() => trocaAba("arquitetura")}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+              e.preventDefault();
+              irPara("spec");
+            }}
+          >
+            {traducao("Arquitetura")}
+          </button>
+          {/* sem spec, a falta aparece no rótulo, com o círculo tracejado */}
+          <button
+            type="button"
+            role="tab"
+            id="aba-spec"
+            data-falta={semSpec || undefined}
+            aria-controls="painel-tarefa"
+            aria-selected={aba === "spec"}
+            tabIndex={aba === "spec" ? 0 : -1}
+            onClick={() => trocaAba("spec")}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+              e.preventDefault();
+              irPara("arquitetura");
+            }}
+          >
+            {traducao("Spec")}
+          </button>
+        </div>
       </div>
       <div className={detalhe ? "tarefa-corpo com-detalhe" : "tarefa-corpo"}>
         <div className="tarefa-centro">
@@ -324,43 +386,6 @@ export default function Page() {
                 <button type="button" onClick={() => setFechados(new Set(despachos.map((d) => d.ref)))}>Recolher tudo</button>
               </div>
             )}
-            {/* trilho na linha dos números, à direita: a aba Arquitetura e a aba Spec (o resumo, sem spec) */}
-            <div data-testid="tarefa-trilho" role="tablist" className="tarefa-trilho">
-              <button
-                type="button"
-                role="tab"
-                id="aba-arquitetura"
-                aria-controls="painel-tarefa"
-                aria-selected={aba === "arquitetura"}
-                tabIndex={aba === "arquitetura" ? 0 : -1}
-                onClick={() => trocaAba("arquitetura")}
-                onKeyDown={(e) => {
-                  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-                  e.preventDefault();
-                  irPara("spec");
-                }}
-              >
-                {traducao("Arquitetura")}
-              </button>
-              {/* a spec completa é da folha spec-na-tela, que não está na base: a falta aparece sempre, com o círculo tracejado */}
-              <button
-                type="button"
-                role="tab"
-                id="aba-spec"
-                data-falta="true"
-                aria-controls="painel-tarefa"
-                aria-selected={aba === "spec"}
-                tabIndex={aba === "spec" ? 0 : -1}
-                onClick={() => trocaAba("spec")}
-                onKeyDown={(e) => {
-                  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-                  e.preventDefault();
-                  irPara("arquitetura");
-                }}
-              >
-                {traducao("Spec")}
-              </button>
-            </div>
           </div>
           <div role="tabpanel" id="painel-tarefa" aria-labelledby={aba === "spec" ? "aba-spec" : "aba-arquitetura"} className="tarefa-aba">
             {aba === "arquitetura" ? (
@@ -393,12 +418,26 @@ export default function Page() {
                 ))
               )
             ) : (
-              comResumo && (
-                <section data-testid="tarefa-resumo">
-                  <h2>{traducao("Resumo")}</h2>
-                  <TextoDoItem texto={resumo} />
-                </section>
-              )
+              <>
+                {desligada && sem && (
+                  <section data-testid="tarefa-espera" data-cor={estado.cor} className="tarefa-espera na-spec">
+                    <p>{sem[0]}</p>
+                  </section>
+                )}
+                <Spec
+                  busca={spec}
+                  alvo={alvo}
+                  resumo={
+                    comResumo && (
+                      <section data-testid="tarefa-resumo">
+                        <h2>{traducao("Resumo")}</h2>
+                        {/* na tarefa que ainda não começou o resumo é o que há para ler: nasce aberto */}
+                        <TextoDoItem texto={resumo} aberto={desligada} />
+                      </section>
+                    )
+                  }
+                />
+              </>
             )}
           </div>
         </div>

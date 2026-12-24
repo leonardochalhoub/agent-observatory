@@ -1,0 +1,69 @@
+/* Aba Spec: documento formal numa coluna de 720 px, com índice. Só tokens do tema; sem animação. */
+
+.spec-doc { width: 100%; max-width: 720px; min-width: 0; margin: 0 auto; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.spec-grade { min-width: 0; }
+.spec-titulo { margin: 0 0 8px; font-size: 18px; line-height: 24px; font-weight: 600; color: var(--color-ink); }
+.spec-doc h3 { margin: 16px 0 4px; font-size: 14px; font-weight: 600; color: var(--color-body); }
+.spec-doc p { margin: 0 0 8px; }
+.spec-doc :is(ul, ol) { margin: 0 0 8px; padding-left: 20px; }
+
+.spec-ficha { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; margin: 0; padding: 12px 16px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.spec-ficha dt { font-size: 12px; color: var(--color-muted); }
+.spec-ficha dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.spec-secao { min-width: 0; margin-top: 12px; padding: 12px 16px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.spec-secao > h2 { margin: 0 0 8px; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--color-ink); }
+.spec-secao > :last-child { margin-bottom: 0; }
+:is(.spec-secao, .spec-requisito, .spec-doc li[id]) { scroll-margin-top: 8px; }
+
+.spec-requisito { padding: 8px 0; border-top: 1px solid var(--color-border); }
+.spec-numero { display: inline-flex; align-items: center; min-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.spec-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.spec-selo { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: 999px; font-size: 12px; }
+.spec-selo[data-tipo="P"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-canvas); }
+.spec-selo[data-tipo="D"] { background: transparent; color: var(--color-body); }
+.spec-selo[data-tipo="F"] { background: var(--color-canvas); border-color: var(--color-canvas); color: var(--color-body); }
+.spec-selo[aria-expanded="true"] { text-decoration: underline; text-underline-offset: 3px; }
+.spec-prova { display: inline-flex; align-items: center; min-height: 28px; font-size: 12px; }
+.spec-citacao { margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--color-border); }
+.spec-citacao > :last-child { margin-bottom: 0; }
+.spec-doc .spec-cabeca { margin-bottom: 2px; font-size: 12px; color: var(--color-muted); }
+.spec-fonte { padding: 8px 0; border-top: 1px solid var(--color-border); }
+
+.spec-tabela { max-width: 100%; overflow-x: auto; margin-bottom: 8px; }
+
+.spec-versoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.spec-versoes button, .spec-botao { min-height: 32px; padding: 0 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.spec-versoes button[aria-current="true"] { font-weight: 600; border-width: 2px; }
+.spec-botao { margin-bottom: 8px; }
+.spec-doc .spec-partes { margin: 0; padding: 0; list-style: none; }
+.spec-partes li + li { margin-top: 6px; }
+.spec-partes button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; }
+.spec-anexo { margin-top: 12px; }
+.spec-anexo > summary { cursor: pointer; }
+
+/* índice: recolhido abaixo de 1100 px; a partir daí, à esquerda e grudado no alto */
+.spec-indice { width: 100%; max-width: 720px; margin: 0 auto 12px; }
+.spec-indice nav { display: none; }
+.spec-indice ul { margin: 0; padding: 0; list-style: none; }
+.spec-indice summary { min-height: 44px; cursor: pointer; }
+.spec-indice a { display: flex; align-items: center; min-height: 44px; }
+@media (min-width: 1100px) {
+  .spec-grade { display: grid; grid-template-columns: 200px minmax(0, 720px); justify-content: center; align-items: start; gap: 24px; }
+  .spec-indice { position: sticky; top: 8px; max-height: calc(100svh - 16px); overflow-y: auto; margin: 0; }
+  .spec-indice nav { display: block; }
+  .spec-indice details { display: none; }
+  .spec-indice a { min-height: 32px; font-size: 13px; }
+}
+
+@media (max-width: 1099px) {
+  .spec-ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 899px) {
+  .spec-selo, .spec-prova, .spec-numero, .spec-versoes button, .spec-botao, .spec-anexo > summary { min-height: 44px; min-width: 44px; }
+}
+/* estreito: o selo mostra ícone, letra e número; a palavra fica no nome acessível */
+@media (max-width: 559px) {
+  .spec-ficha { grid-template-columns: minmax(0, 1fr); }
+  .spec-selo-palavra { display: none; }
+}
