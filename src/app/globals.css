@@ -39,7 +39,7 @@
 [data-cor="sem-sinal"] { --cor-borda: var(--semsin); --cor-texto: var(--semsin-t); }
 
 *, *::before, *::after { box-sizing: border-box; animation: none; transition: none; }
-body { margin: 0; background: var(--color-canvas); color: var(--fg); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+body { display: flex; flex-direction: column; min-height: 100svh; margin: 0; background: var(--color-canvas); color: var(--fg); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 button, input, select { font: inherit; color: inherit; background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: 4px; padding: 2px 8px; max-width: 100%; }
 button[aria-pressed="true"], button[aria-selected="true"] { background: var(--color-ink); color: var(--color-canvas); border-color: var(--color-ink); }
 button { cursor: pointer; }
@@ -222,7 +222,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 .stale { margin: 0; padding: 4px 16px; color: var(--bad); border-bottom: 1px solid var(--bad); }
 .page { padding: 0; }
 /* o main ocupa a largura do shell sem fundo, borda nem preenchimento: os cartões ficam direto no canvas; a margem lateral é a do próprio shell */
-.shell { max-width: 1280px; width: calc(100% - 32px); margin: 16px auto; }
+.shell { flex: 1 0 auto; max-width: 1280px; width: calc(100% - 32px); margin: 16px auto; }
 @media (min-width: 900px) {
   header.top { padding: 0 24px; }
   .shell { width: calc(100% - 48px); }
@@ -388,7 +388,7 @@ details > summary { min-height: 32px; display: flex; align-items: center; }
 .zona-detalhe [data-testid="grupo-lista"], .zona-detalhe details ul { list-style: none; margin: 0; padding: 0; }
 .zona-detalhe [data-testid="grupo-lista"] li + li, .zona-detalhe details ul li + li { margin-top: 4px; }
 /* a altura máxima acompanha a janela: a caixa termina 16 px acima da borda de baixo; o piso de 240 px vale para janelas baixas e para o 390 */
-.tabela-rolagem { overflow: auto; max-width: 100%; max-height: max(240px, calc(100svh - var(--tabela-topo, 160px) - 16px)); }
+.tabela-rolagem { overflow: auto; max-width: 100%; max-height: max(240px, calc(100svh - var(--tabela-topo, 160px) - 16px - var(--rodape-alto))); }
 .tabela-rolagem table { border-collapse: separate; border-spacing: 0; }
 .tabela-rolagem td { border-width: 0 1px 1px 0; padding: 8px; vertical-align: middle; font-size: 14px; white-space: nowrap; }
 .tabela-rolagem td[data-coluna="nome"] { min-width: 220px; max-width: 320px; }
@@ -664,14 +664,14 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
 .trace-corpo { display: block; }
 .trace-esquerda { min-width: 0; }
 @media (min-width: 900px) {
-  /* 108 px = topo (48), linha do caminho (36) e respiros (8 e 16): o título fica 8 px abaixo da linha do caminho e a página não rola */
-  .trace-pagina { display: flex; flex-direction: column; height: calc(100svh - 108px); }
+  /* 108 px = topo (48), linha do caminho (36) e respiros (8 e 16): o título fica 8 px abaixo da linha do caminho e, com o rodapé, a página não rola */
+  .trace-pagina { display: flex; flex-direction: column; height: calc(100svh - 108px - var(--rodape-alto)); }
   .trace-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1 1 0; min-height: 0; }
   .trace-esquerda { min-height: 0; overflow-y: auto; }
 }
 /* de 900 a 1099 px a barra tem 92 px (era 48): a página fica 44 px mais baixa, e o trace não rola */
 @media (min-width: 900px) and (max-width: 1099px) {
-  .trace-pagina { height: calc(100svh - 152px); }
+  .trace-pagina { height: calc(100svh - 152px - var(--rodape-alto)); }
 }
 /* a barra de filtros do trace fica no fluxo, abaixo do menu, sem fundo; a régua de tempo só fica para o leitor de tela a partir de 600 px, para os filtros ocuparem a linha toda (a 1248 px a régua espremia os filtros em duas linhas) */
 .trace-filtros-barra { display: block; }
