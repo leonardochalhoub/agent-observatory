@@ -39,9 +39,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T13:22:52Z
 evidence_refs: []
 
 tests:
@@ -51,6 +51,10 @@ signed_off: true
 signed_off_by: supervisor:Renata
 signed_off_at: 2026-12-24T13:16:40Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:b21d9833da8613ff46ffd12245a0170f3717d818aa38d301c19b585d6470fb62
+accepted_tier: 1
+accepted_attempt_id: 0bf4cfb2-0f90-4f89-90d4-5d3361c10858
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:b21d9833da8613ff46ffd12245a0170f3717d818aa38d301c19b585d6470fb62
+acceptance_record_digest: sha256:6c9244d2e65ddd3a34394f60edcc5b6a35e1e6d9741f65d91bca0b46df4f800a
 ---
 Papel: worker Nina | especialista-dados-ts.
 
