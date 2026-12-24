@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T12:45:41Z
 evidence_refs: []
 
 tests:
@@ -43,6 +43,10 @@ signed_off: true
 signed_off_by: supervisor:Marta
 signed_off_at: 2026-12-24T12:38:30Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:ce3cee0481e31551a30808e3c2c42ccdaa095eedc28d9f2499c0fd109f840390
+accepted_tier: 1
+accepted_attempt_id: 8fdb9a0a-3971-4d78-a39e-194a73b107e6
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:ce3cee0481e31551a30808e3c2c42ccdaa095eedc28d9f2499c0fd109f840390
+acceptance_record_digest: sha256:c12bf96f8fdfac81540dd0cc6552f4bff1122b4541e8c22dc5e1b9e7dfb4f0e9
 ---
 Papel: worker Caio | especialista-dados-ts.
 
