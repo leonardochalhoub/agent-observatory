@@ -121,5 +121,5 @@ test("LC-7 (guarda): na coluna estreita os selos mantêm o texto completo no nom
   const app = await start();
   const page = await abrir(browser, app, 1440, 900, true, "zona");
   const selos = (await page.locator(".zona-lista").getByTestId("run-item").first().getByTestId("run-selos").textContent()) ?? "";
-  for (const t of [/12 workers/, /3 juízes/, /2 acima de 200k/, /falhou/]) expect(selos).toMatch(t);
+  for (const t of [/12 WORKERS/, /3 JUÍZES/, /2 acima de 200k/, /falhou/]) expect(selos).toMatch(t);
 });

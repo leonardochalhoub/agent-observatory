@@ -5,6 +5,9 @@ import type { Page } from "@playwright/test";
 
 const MOTIVO_A = "lançado por script, antes do registro de nascimento";
 const MOTIVO_B = "pai desconhecido";
+// o que a tela mostra para cada motivo do servidor (tabela de Runs.tsx)
+const MOTIVO_A_EXIBIDO = "começou antes de o painel registrar quem chama quem";
+const MOTIVO_B_EXIBIDO = "não ficou registrado quem chamou";
 
 async function comGrupo(page: Page) {
   await page.route("**/api/runs*", async (route) => {
@@ -31,7 +34,7 @@ test("SG-1: os soltos são uma linha recolhida com o total, o projeto e o dia; a
   await comGrupo(page);
   await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-grupo")).toHaveCount(1);
-  await expect(page.getByTestId("run-grupo-titulo")).toHaveText("3 workers soltos · painel · 20/12");
+  await expect(page.getByTestId("run-grupo-titulo")).toHaveText("3 WORKERS sem SUPERVISOR · painel · 20/12");
   await expect(page.getByTestId("run-item").filter({ visible: true })).toHaveCount(1);
   await expect(page.getByTestId("run-grupo-motivo")).toBeHidden();
 });
@@ -42,10 +45,10 @@ test("SG-2: abrir o grupo mostra o motivo e as linhas, cada uma com o motivo del
   await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-grupo")).toHaveCount(1);
   await page.getByTestId("run-grupo-titulo").click();
-  await expect(page.getByTestId("run-grupo-motivo")).toContainText(`2: ${MOTIVO_A}`);
-  await expect(page.getByTestId("run-grupo-motivo")).toContainText(`1: ${MOTIVO_B}`);
+  await expect(page.getByTestId("run-grupo-motivo")).toContainText(`2: ${MOTIVO_A_EXIBIDO}`);
+  await expect(page.getByTestId("run-grupo-motivo")).toContainText(`1: ${MOTIVO_B_EXIBIDO}`);
   await expect(page.getByTestId("run-item").filter({ visible: true })).toHaveCount(4);
-  await expect(page.getByTestId("run-projeto").filter({ hasText: MOTIVO_B })).toHaveCount(1);
+  await expect(page.getByTestId("run-projeto").filter({ hasText: MOTIVO_B_EXIBIDO })).toHaveCount(1);
 });
 
 test("SG-3: a 390 o grupo aberto cabe sem rolagem horizontal", async ({ page, start }) => {

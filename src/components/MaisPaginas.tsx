@@ -41,6 +41,8 @@ function posiciona(cartao: HTMLElement) {
     left: `${esquerda + window.scrollX}px`,
     width: celular ? "calc(100vw - 16px)" : "",
   });
+  // o escurecido (até 720 px) começa abaixo da barra: a barra fica com a cor cheia e recebe o clique
+  cartao.style.setProperty("--barra", `${barra.getBoundingClientRect().bottom}px`);
 }
 
 /** O cartão com as duas páginas. Abrir, fechar (Esc e clique fora) e a ordem do Tab são do `popover` nativo. */

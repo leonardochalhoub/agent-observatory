@@ -1,21 +1,22 @@
 "use client";
 import { Capped } from "./Capped";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { GrupoDeSoltos, ListedRun } from "@/server/metrics";
 import type { TarefaComTotais } from "@/server/tarefas";
+import { t, type Chave } from "@/lib/idioma";
 import { Estado } from "./Estado";
 import { RecorteDaLista, useCaminho } from "./Caminho";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
+import { useIdioma } from "./Idioma";
 import { lePeriodo } from "@/lib/period";
-import { dataCurta, dateTime, diaCurto, STATUS, subtitulo, usd } from "./format";
+import { contagem, dataCurta, dateTime, diaCurto, int, STATUS, subtituloPartes, usd } from "./format";
 
 export { openable } from "./openable";
 
 const PAGINA = 50;
 const TAREFA_NUM = /^\d{1,15}$/;
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** A tarefa de cada execução: a do despacho mais novo que a chamou. Despachos por início, do mais antigo ao mais novo; o último ganha. */
 function tarefaDeCadaExecucao(tarefas: TarefaComTotais[]): Map<number, { numero: number; titulo: string }> {
@@ -26,23 +27,54 @@ function tarefaDeCadaExecucao(tarefas: TarefaComTotais[]): Map<number, { numero:
   return mapa;
 }
 
+// motivo de solto em palavras simples; o que não está nesta tabela aparece como veio do servidor
+const MOTIVOS: Record<string, Chave> = {
+  "pai desconhecido": "não ficou registrado quem chamou",
+  "dois candidatos": "duas conversas podem ter chamado",
+  "lançado por script, antes do registro de nascimento": "começou antes de o painel registrar quem chama quem",
+};
+const motivo = (m: string): string => (Object.hasOwn(MOTIVOS, m) ? t(MOTIVOS[m]!) : m);
+const statusDe = (s: string): string => (Object.hasOwn(STATUS, s) ? t(STATUS[s]!) : s);
+
+/** Título do grupo de soltos: "2 WORKERS sem SUPERVISOR · painel · 20/12". */
+const grupoTitulo = (n: number, repo: string, dia: string) =>
+  t(n === 1 ? "{n} WORKER sem SUPERVISOR · {repo} · {dia}" : "{n} WORKERS sem SUPERVISOR · {repo} · {dia}", { n: int(n), repo, dia });
+
 // forma e texto dizem o mesmo; o ícone é decorativo (aria-hidden)
 const ICONE_STATUS: Record<string, string> = { done: "●", failed: "✕", running: "▶", idle: "○", unknown: "?" };
 const COR_STATUS: Record<string, string> = { failed: "var(--color-expense)", running: "var(--color-income)" };
-// com `num`, na coluna estreita só o número fica à vista (.selo-palavra some); o texto inteiro segue no title e no DOM
-const Selo = ({ icone, cor, num, children }: { icone: string; cor?: string; num?: number; children: string }) => (
-  <span className="badge" style={cor ? { color: cor } : undefined} title={children}>
-    <span aria-hidden="true">{icone} </span>
-    {num === undefined ? children : (
-      <>
-        <span>{num}</span>
-        <span className="selo-palavra"> {children.slice(String(num).length + 1)}</span>
-      </>
-    )}
-  </span>
+// com `partido`, na coluna estreita só o número fica à vista (.selo-palavra some); o texto inteiro segue no title e no DOM.
+// O número vem sempre antes do primeiro espaço ("1.234 WORKERS"), então o corte é nesse espaço.
+const Selo = ({ icone, cor, partido, children }: { icone: string; cor?: string; partido?: boolean; children: string }) => {
+  const corte = partido ? children.indexOf(" ") : -1;
+  return (
+    <span className="badge" style={cor ? { color: cor } : undefined} title={children}>
+      <span aria-hidden="true">{icone} </span>
+      {corte < 0 ? children : (
+        <>
+          <span>{children.slice(0, corte)}</span>
+          <span className="selo-palavra"> {children.slice(corte + 1)}</span>
+        </>
+      )}
+    </span>
+  );
+};
+
+/** O subtítulo do cartão: os pedaços com " · ", o modelo em negrito e o motivo do solto na tradução da tela. */
+const Subtitulo = ({ r }: { r: ListedRun }) => (
+  <>
+    {subtituloPartes(r).map((p, i) => (
+      <Fragment key={i}>
+        {i > 0 && " · "}
+        {p.tipo === "modelo" ? <strong>{p.texto}</strong> : p.tipo === "motivo" ? motivo(p.texto) : p.texto}
+      </Fragment>
+    ))}
+  </>
 );
+const textoDoSubtitulo = (r: ListedRun) => subtituloPartes(r).map((p) => (p.tipo === "motivo" ? motivo(p.texto) : p.texto)).join(" · ");
 
 export function Runs() {
+  useIdioma();
   const [search, setSearch] = useState("");
   const [onlyWorkers, setOnlyWorkers] = useState(false);
   const [limite, setLimite] = useState(PAGINA);
@@ -88,7 +120,7 @@ export function Runs() {
     // com `null` no lugar do state, o Next acompanha a troca: a faixa e as abas leem o recorte novo
     window.history.replaceState(null, "", `${window.location.pathname}${valor === null ? "" : `?tarefa=${valor}`}`);
   };
-  const vazioDaTarefa = <Estado tipo="vazio" texto="Nenhuma execução para esta tarefa." />;
+  const vazioDaTarefa = <Estado tipo="vazio" texto={t("Nenhuma execução para esta tarefa.")} />;
   // os atalhos da linha (só na lista larga, por CSS): sem execução aberta ao lado; a tarefa some dentro do recorte de uma tarefa
   const atalhos = (r: ListedRun) => {
     if (aberto !== null) return null;
@@ -97,10 +129,10 @@ export function Runs() {
       <>
         {da && (
           <a className="run-atalho run-tarefa" data-testid="run-tarefa" href={`/tarefas/${da.numero}`} title={da.titulo}>
-            {r.label === da.titulo ? "Abrir a tarefa" : `Tarefa: ${da.titulo}`}
+            {r.label === da.titulo ? t("Abrir a tarefa") : t("Tarefa: {titulo}", { titulo: da.titulo })}
           </a>
         )}
-        <a className="run-atalho" data-testid="run-traces" href={`/traces?run=${r.id}`}>{plural(r.runIds.length, "trace", "traces")}</a>
+        <a className="run-atalho" data-testid="run-traces" href={`/traces?run=${r.id}`}>{contagem(r.runIds.length, "{n} trace", "{n} traces")}</a>
       </>
     );
   };
@@ -110,14 +142,16 @@ export function Runs() {
         <li key={r.id} className="run-item" data-testid="run-item" data-run-id={r.id} aria-current={String(r.id) === aberto ? "true" : undefined}>
           <a className="run-nome" data-testid="run-nome" href={`/?run=${r.id}`} title={r.label}>{r.label}</a>
           <span className="run-de">
-            <span className="muted run-projeto" data-testid="run-projeto" title={subtitulo(r)}>{subtitulo(r)}</span>
+            <span className="muted run-projeto" data-testid="run-projeto" title={textoDoSubtitulo(r)}>
+              <Subtitulo r={r} />
+            </span>
             {atalhos(r)}
           </span>
           <span className="run-selos" data-testid="run-selos">
-            {r.workers > 0 && <Selo icone="◆" num={r.workers}>{plural(r.workers, "worker", "workers")}</Selo>}
-            {r.judges > 0 && <Selo icone="◇" num={r.judges}>{plural(r.judges, "juiz", "juízes")}</Selo>}
-            {r.over200k > 0 && <Selo icone="▲" num={r.over200k}>{`${r.over200k} acima de 200k`}</Selo>}
-            <Selo icone={ICONE_STATUS[r.status] ?? "○"} cor={COR_STATUS[r.status]}>{STATUS[r.status] ?? r.status}</Selo>
+            {r.workers > 0 && <Selo icone="◆" partido>{contagem(r.workers, "{n} WORKER", "{n} WORKERS")}</Selo>}
+            {r.judges > 0 && <Selo icone="◇" partido>{contagem(r.judges, "{n} JUIZ", "{n} JUÍZES")}</Selo>}
+            {r.over200k > 0 && <Selo icone="▲" partido>{t("{n} acima de 200k", { n: int(r.over200k) })}</Selo>}
+            <Selo icone={ICONE_STATUS[r.status] ?? "○"} cor={COR_STATUS[r.status]}>{statusDe(r.status)}</Selo>
           </span>
           <span className="muted run-data" data-testid="run-data" title={dateTime(r.startedAt)}>{dataCurta(r.startedAt)}</span>
           <span className="run-custo" data-testid="run-custo">
@@ -129,8 +163,8 @@ export function Runs() {
   );
   const gruposDoDia = (lista: GrupoDeSoltos[]) => lista.map((g) => (
     <details key={g.key} className="run-grupo" data-testid="run-grupo">
-      <summary data-testid="run-grupo-titulo">{plural(g.runs.length, "worker solto", "workers soltos")} · {g.repo} · {diaCurto(g.dia)}</summary>
-      <p className="muted run-grupo-motivo" data-testid="run-grupo-motivo">{g.motivos.map((m) => `${m.n}: ${m.motivo}`).join(" · ")}</p>
+      <summary data-testid="run-grupo-titulo">{grupoTitulo(g.runs.length, g.repo, diaCurto(g.dia))}</summary>
+      <p className="muted run-grupo-motivo" data-testid="run-grupo-motivo">{g.motivos.map((m) => t("{n}: {motivo}", { n: int(m.n), motivo: motivo(m.motivo) })).join(" · ")}</p>
       {items(g.runs)}
     </details>
   ));
@@ -142,15 +176,19 @@ export function Runs() {
   const nDaTarefa = tarefaInvalida ? 0 : data?.count;
   const contador =
     tarefa !== null
-      ? nDaTarefa === undefined ? "" : `${plural(nDaTarefa, "execução", "execuções")} desta tarefa`
+      ? nDaTarefa === undefined ? "" : contagem(nDaTarefa, "{n} execução desta tarefa", "{n} execuções desta tarefa")
       : factory !== null
-        ? data ? `${plural(data.count, "execução", "execuções")} desta factory` : ""
-        : data ? `${filtering ? `${data.count} de ` : ""}${plural(data.all, "execução", "execuções")}` : "";
+        ? data ? contagem(data.count, "{n} execução desta factory", "{n} execuções desta factory") : ""
+        : data
+          ? filtering
+            ? t(data.all === 1 ? "{n} de {total} execução" : "{n} de {total} execuções", { n: int(data.count), total: int(data.all) })
+            : contagem(data.all, "{n} execução", "{n} execuções")
+          : "";
   return (
     <>
       <div className="card run-filtros" data-testid="run-filtros">
         <label className="busca">
-          Buscar{" "}
+          {t("Buscar")}{" "}
           <input
             type="search"
             value={search}
@@ -169,14 +207,14 @@ export function Runs() {
               setLimite(PAGINA);
             }}
           />{" "}
-          Só com workers
+          {t("Só com workers")}
         </label>
-        <label htmlFor="filtro-tarefa">Tarefa</label>
+        <label htmlFor="filtro-tarefa">{t("Tarefa")}</label>
         <select id="filtro-tarefa" value={tarefa ?? ""} onChange={(e) => escolherTarefa(e.target.value || null)}>
-          <option value="">Todas as tarefas</option>
-          {tarefas.map((t) => (
-            <option key={t.numero} value={String(t.numero)}>
-              {t.titulo}
+          <option value="">{t("Todas as tarefas")}</option>
+          {tarefas.map((x) => (
+            <option key={x.numero} value={String(x.numero)}>
+              {x.titulo}
             </option>
           ))}
         </select>
@@ -189,17 +227,17 @@ export function Runs() {
         {tarefaInvalida ? (
           vazioDaTarefa
         ) : !data ? (
-          falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={6} />
+          falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : <Estado tipo="carregando" linhas={6} />
         ) : data.runs.length === 0 && grupos.length === 0 && antigos.length === 0 ? (
           // com filtro ligado, a culpa é dele; sem filtro, o recorte diz que não há nada dele ainda (sem botão de limpar)
           filtering ? (
-            <Estado tipo="vazio" texto="Nenhuma execução neste filtro" acao={{ rotulo: "Limpar filtros", onClick: limpar }} />
+            <Estado tipo="vazio" texto={t("Nenhuma execução neste filtro")} acao={{ rotulo: t("Limpar filtros"), onClick: limpar }} />
           ) : tarefa !== null ? (
             vazioDaTarefa
           ) : factory !== null ? (
-            <Estado tipo="vazio" texto="Nenhuma execução desta factory ainda." />
+            <Estado tipo="vazio" texto={t("Nenhuma execução desta factory ainda.")} />
           ) : (
-            <Estado tipo="vazio" texto="Nenhuma execução registrada." acao={{ rotulo: "Atualizar", onClick: tentar }} />
+            <Estado tipo="vazio" texto={t("Nenhuma execução registrada.")} acao={{ rotulo: t("Atualizar"), onClick: tentar }} />
           )
         ) : (
           <>
@@ -207,12 +245,14 @@ export function Runs() {
             <Capped items={data.runs} render={items} />
             {data.count > data.runs.length && (
               <button type="button" data-testid="run-mais" onClick={() => setLimite(limite + PAGINA)}>
-                Carregar mais ({data.count - data.runs.length})
+                {t("Carregar mais ({n})", { n: int(data.count - data.runs.length) })}
               </button>
             )}
             {antigos.length > 0 && (
               <details className="run-grupo" data-testid="run-grupo-antigos">
-                <summary data-testid="run-grupo-antigos-titulo">{`Antes do registro de nascimento (21/12): ${plural(nAntigos, "worker", "workers")} sem supervisor conhecido`}</summary>
+                <summary data-testid="run-grupo-antigos-titulo">
+                  {t(nAntigos === 1 ? "De antes de 21/12/2026: {n} WORKER sem SUPERVISOR conhecido" : "De antes de 21/12/2026: {n} WORKERS sem SUPERVISOR conhecido", { n: int(nAntigos) })}
+                </summary>
                 {gruposDoDia(antigos)}
               </details>
             )}
