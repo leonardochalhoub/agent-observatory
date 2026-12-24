@@ -35,7 +35,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
+accepted: true
 evidence_refs: []
 
 tests:
@@ -48,6 +48,12 @@ signed_off: true
 signed_off_by: supervisor:Teresa
 signed_off_at: 2026-12-24T05:56:22Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:80748ab597a1ec11f8ada30c13365de2e45cb877cc6906fddf597c2fb979ead4
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T06:49:53Z
+accepted_tier: 1
+accepted_attempt_id: f278595a-37f0-4d3a-bb24-6b8be59e267d
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:80748ab597a1ec11f8ada30c13365de2e45cb877cc6906fddf597c2fb979ead4
+acceptance_record_digest: sha256:f74a922d3a1e53ebcadfc14be7cdd09e2fddc57b985efcf35c31819af2f21fa4
 ---
 Papel: worker Edu | especialista-dados-ts; leia a definição dela e atue como tal.
 
