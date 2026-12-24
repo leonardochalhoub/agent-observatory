@@ -306,25 +306,31 @@ describe("CV mudança do painel (item E)", () => {
   const mudancas = (h: { conversa: { acontecimentos: any[] } } | null) => (h?.conversa.acontecimentos ?? []).filter((a) => a.tipo === "mudanca");
 
   afterEach(() => vi.unstubAllEnvs());
+  /** A cena com a conversa do Orca já copiada para o banco: sem isto não há acontecimento dele para ordenar. */
+  const lida = async () => {
+    const c = await cena([tarefa(3, 3)]);
+    await c.lerConversas(c.db, c.m.bin);
+    return c;
+  };
 
   test("CV-M1 (E) a mudança de pontos entra com autor dono, o id e a hora da linha, e o campo, o antes e o depois", async () => {
     // 3500 s depois de BASE = 12:58:20Z, depois de todos os acontecimentos da tarefa 3
     pasta([linha({ tipo: "pontos", tarefa: 3, valor: 5, antes: 3, depois: 5, em: quando(3500) })]);
-    const { db, historia } = await cena([tarefa(3, 3)]);
+    const { db, historia } = await lida();
     expect(mudancas(historia(db, 3))).toEqual([{ id: expect.any(String), em: quando(3500), autor: { tipo: "dono", nome: null }, tipo: "mudanca", campo: "pontos", de: "3", para: "5", daFactory: false }]);
   });
 
   test("CV-M2 (E) lugar: a mudança vai depois do último acontecimento do Orca com hora menor ou igual; a de 3001 s fica depois do comentário de 3001 s", async () => {
     // criada (3000), comentário (3001), comentário (3002): 3001 s é igual ao do comentário 3001, que conta (menor ou igual)
     pasta([linha({ tipo: "pontos", tarefa: 3, valor: 5, antes: 3, depois: 5, em: quando(3001) })]);
-    const { db, historia } = await cena([tarefa(3, 3)]);
+    const { db, historia } = await lida();
     expect(tipos(historia(db, 3)!.conversa.acontecimentos)).toEqual(["criada", "comentario", "mudanca", "comentario"]);
   });
 
   test("CV-M3 (E) lugar: antes de qualquer acontecimento do Orca, a mudança vai para o começo (suposição: sem anterior, começo)", async () => {
     // 2999 s é antes de tudo (criada em 3000 s)
     pasta([linha({ tipo: "pontos", tarefa: 3, valor: 5, antes: 3, depois: 5, em: quando(2999) })]);
-    const { db, historia } = await cena([tarefa(3, 3)]);
+    const { db, historia } = await lida();
     expect(tipos(historia(db, 3)!.conversa.acontecimentos)).toEqual(["mudanca", "criada", "comentario", "comentario"]);
   });
 
@@ -333,7 +339,7 @@ describe("CV mudança do painel (item E)", () => {
       linha({ tipo: "pontos", tarefa: 3, valor: 5, antes: 3, depois: 5, em: quando(3500) }),
       linha({ tipo: "pontos", tarefa: 3, valor: null, antes: 5, depois: 3, em: quando(3600) }),
     ]);
-    const { db, historia } = await cena([tarefa(3, 3)]);
+    const { db, historia } = await lida();
     expect(mudancas(historia(db, 3)).map((a) => [a.de, a.para, a.daFactory])).toEqual([
       ["3", "5", false],
       ["5", "3", true],
@@ -342,7 +348,7 @@ describe("CV mudança do painel (item E)", () => {
 
   test("CV-M5 (E) pôs os pontos sem valor antes: de é nulo (a frase 'pôs os pontos em' sai do campo de nulo)", async () => {
     pasta([linha({ tipo: "pontos", tarefa: 3, valor: 5, antes: null, depois: 5, em: quando(3500) })]);
-    const { db, historia } = await cena([tarefa(3, 3)]);
+    const { db, historia } = await lida();
     expect(mudancas(historia(db, 3))).toEqual([expect.objectContaining({ campo: "pontos", de: null, para: "5", daFactory: false })]);
   });
 
@@ -355,7 +361,7 @@ describe("CV mudança do painel (item E)", () => {
       ],
       [REGISTRO_EP7],
     );
-    const { db, historia } = await cena([tarefa(3, 3)]);
+    const { db, historia } = await lida();
     expect(mudancas(historia(db, 3)).map((a) => [a.campo, a.de, a.para])).toEqual([
       ["epico", "Aurora", "Boreal pronto"],
       ["epico", null, "Boreal pronto"],
@@ -364,12 +370,12 @@ describe("CV mudança do painel (item E)", () => {
 
   test("CV-M7 (E) épico que não existe mais: no lugar do nome sai a chave (de e para), e nada quebra", async () => {
     pasta([linha({ tipo: "epico-da-tarefa", tarefa: 3, valor: "EP-99", antes: "EP-98", depois: "EP-99", em: quando(3500) })]);
-    const { db, historia } = await cena([tarefa(3, 3)]);
+    const { db, historia } = await lida();
     expect(mudancas(historia(db, 3))).toEqual([expect.objectContaining({ campo: "epico", de: "EP-98", para: "EP-99" })]);
   });
 
   test("CV-M8 (E) a mudança não conta como comentário nem como fala do dono, a conversa segue completa, e a ordem dos do Orca não muda", async () => {
-    const semPainel = await cena([tarefa(3, 3)]);
+    const semPainel = await lida();
     const { historia } = semPainel;
     const antes = historia(semPainel.db, 3)!;
     pasta([linha({ tipo: "pontos", tarefa: 3, valor: 5, antes: 3, depois: 5, em: quando(3001) }), linha({ tipo: "epico-da-tarefa", tarefa: 3, valor: "EP-40", antes: null, depois: "EP-40", em: quando(3002) })]);
