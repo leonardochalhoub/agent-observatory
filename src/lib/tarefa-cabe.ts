@@ -16,15 +16,19 @@ export function caixaDaTarefa({
   rodape,
   livreNaBarra,
   larguraLegenda,
+  frase = 0,
 }: {
   janela: number;
   topo: number;
   rodape: number;
   livreNaBarra: number;
   larguraLegenda: number;
+  /** altura da frase do passo com a margem de cima: o piso desce o mesmo tanto, para a página não crescer */
+  frase?: number;
 }): { caixa: number; legenda: LugarLegenda } {
   const a = Math.floor(janela - topo - BORDA_GRUPO - MARGEM - rodape);
-  if (livreNaBarra >= larguraLegenda + FOLGA_BARRA) return { caixa: Math.max(a, PISO), legenda: "barra" };
+  const piso = PISO - frase;
+  if (livreNaBarra >= larguraLegenda + FOLGA_BARRA) return { caixa: Math.max(a, piso), legenda: "barra" };
   if (a - PE >= DESENHO_MINIMO) return { caixa: a, legenda: "pe" };
-  return { caixa: Math.max(a, PISO), legenda: "fora" };
+  return { caixa: Math.max(a, piso), legenda: "fora" };
 }

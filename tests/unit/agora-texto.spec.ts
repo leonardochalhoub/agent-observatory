@@ -64,7 +64,7 @@ describe("AT: a frase, o tempo e o cartão", () => {
   });
 
   it("AT-6 (B-2): o gênero sai do nome: termina em \"a\" é feminino, menos Juca, Luca e Joca; a lista de nomes também; o resto é masculino", () => {
-    expect(["Nina", "Alice", "Iris", "Inês", "Beatriz", "Ruth", "Lis", "Carmen", "Sara"].map(generoDoNome)).toEqual(["f", "f", "f", "f", "f", "f", "f", "f", "f"]);
-    expect(["Caio", "Juca", "Luca", "Joca", "Ricardo", "Bruno"].map(generoDoNome)).toEqual(["m", "m", "m", "m", "m", "m"]);
+    expect(["Nina", "Alice", "Iris", "Inês", "Beatriz", "Ruth", "Lis", "Carmen", "Sara", "Malu", "Noemi", "Nair", "Pilar", "Fabi", "Irene", "Simone", "Zoe"].map(generoDoNome)).toEqual(["f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f", "f"]);
+    expect(["Caio", "Juca", "Luca", "Joca", "Ricardo", "Bruno", "Zeca"].map(generoDoNome)).toEqual(["m", "m", "m", "m", "m", "m", "m"]);
   });
 });

@@ -11,6 +11,7 @@ const passo = (etapa: string, min: number, over: Record<string, unknown> = {}) =
 });
 // título de 150 letras: 150 × 11 px ≈ 1650 px, mais que 1208 px de largura útil a 1272 px (1272 − 2 × 32 de margem): duas linhas
 const TITULO_LONGO = "Loja Aurora: relatório de vendas por região com o total do mês à vista, a média de cada loja e o texto de cada gráfico em linguagem simples para a diretoria";
+const metrica = (nanoUsd: number, min: number) => ({ tokens: { input: 1, output: 1, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, total: 2 }, nanoUsd, missing: 0, calls: 9, startedAt: null, endedAt: null, durationMs: min * MIN, agents: 9 });
 const METRICA = { tokens: { input: 1, output: 1, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, total: 2 }, nanoUsd: null, missing: 0, calls: 0, startedAt: null, endedAt: null, durationMs: null, agents: 0 };
 const corpo = (agora: unknown, estado = "in_progress") => ({
   tarefa: { numero: 257, titulo: TITULO_LONGO, resumo: null, estado, bot: "bot-aurora", criadaEm: iso(600), atualizadaEm: iso(0), despachos: [], execucoes: [], total: METRICA, revisao: null },
@@ -176,32 +177,28 @@ test.describe("grafo e idiomas", () => {
 });
 
 test.describe("cartão do quadro", () => {
-  test("AG-4 (B-5): o cartão em andamento tem o passo no lugar do \"há\" e a mesma altura com e sem ele, a 1272, 984 e 390 px; abaixo de 210 px, \"3 workers\" vai para a dica", async ({ page, start }) => {
+  test("AG-4 (B-5): o cartão em andamento tem o passo no lugar do \"há\" e a mesma altura com e sem ele, a 1272, 984 e 390 px, com custo, duração e workers na linha (o que sai vai para a dica: AV-1)", async ({ page, start }) => {
     const app = await start();
     await page.clock.setFixedTime(new Date(AGORA));
     const titulo = "Corrigir o filtro de período da lista";
-    const c = await cena(page, { quadro: (p) => quadroFalso(p, colunas({ andamento: [cartao(511, titulo, "andamento", "Em andamento", 3, { workers: 3 })] })) });
+    const c = await cena(page, { quadro: (p) => quadroFalso(p, colunas({ andamento: [cartao(511, titulo, "andamento", "Em andamento", 3, { workers: 3, total: metrica(1_460_000_000, 43) })] })) });
     const cartaoDe = () => page.locator('[data-numero="511"]');
     for (const largura of [1272, 984, 390]) {
       await page.setViewportSize({ width: largura, height: 790 });
       // sem passo: o trecho "há 3 min" de sempre
-      c.quadro = (p) => quadroFalso(p, colunas({ andamento: [cartao(511, titulo, "andamento", "Em andamento", 3, { workers: 3 })] }));
+      c.quadro = (p) => quadroFalso(p, colunas({ andamento: [cartao(511, titulo, "andamento", "Em andamento", 3, { workers: 3, total: metrica(1_460_000_000, 43) })] }));
       await page.goto(app.url("/"));
       if (largura <= 900) await page.getByRole("button", { name: /Em andamento/ }).click();
       await expect(cartaoDe().getByTestId("quadro-meta")).toContainText("há 3 min");
       const sem = (await cartaoDe().boundingBox())!;
       // com passo: o trecho do passo, na mesma linha de números
-      c.quadro = (p) => quadroFalso(p, colunas({ andamento: [cartao(511, titulo, "andamento", "Em andamento", 3, { workers: 3, agora: [passo("escrevendo", 3)] })] }));
+      c.quadro = (p) => quadroFalso(p, colunas({ andamento: [cartao(511, titulo, "andamento", "Em andamento", 3, { workers: 3, total: metrica(1_460_000_000, 43), agora: [passo("escrevendo", 3)] })] }));
       await page.goto(app.url("/"));
       if (largura <= 900) await page.getByRole("button", { name: /Em andamento/ }).click();
       await expect(cartaoDe().getByTestId("quadro-meta"), `${largura} px`).toContainText("escrevendo · 3 min");
       const com = (await cartaoDe().boundingBox())!;
       // conta: 0,5 px de folga para o arredondamento do navegador
       expect(Math.abs(com.height - sem.height), `altura a ${largura} px`).toBeLessThanOrEqual(0.5);
-      // conta: abaixo de 210 px de cartão, "3 workers" vai para a dica
-      await expect(cartaoDe(), "dica com os workers").toHaveAttribute("title", /3 workers/);
-      // conta: a 984 px as cinco colunas deixam cada cartão com menos de 210 px
-      if (largura === 984) await expect(cartaoDe().getByText("3 workers")).toBeHidden();
     }
   });
 });
