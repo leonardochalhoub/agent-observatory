@@ -12,7 +12,7 @@ const VIGIA_MS = 35_000;
 export const CALMA_MS = 20_000;
 
 /** Tudo de uma busca montada. `version` é o último aviso ao vivo recebido; `waiting`, pedido ou nova tentativa pendente; `revision` sobe quando a resposta muda. `certo` é a hora dos números (null = ainda não chegou nenhum); `semResposta` é quando saiu o primeiro pedido que falha em seguida (null = o último deu certo). */
-type Search = { url: string; data: unknown; revision: number; failed: boolean; waiting: boolean; version: number; run: () => void; certo: number | null; semResposta: number | null };
+type Search = { url: string; data: unknown; revision: number; failed: boolean; waiting: boolean; version: number; run: () => void; certo: number | null; semResposta: number | null; falhas: number; saiu: number | null; proxima: number | null };
 
 // o único store: a tela lê o seu registro e o aviso global sai dos mesmos registros
 const records = new Map<string, Search>();
@@ -38,7 +38,8 @@ export function dadosVelhos(buscas: Iterable<Pick<Search, "certo" | "semResposta
 /** Aviso único no layout: só aparece quando algum número da tela já é velho de verdade (ver `dadosVelhos`). */
 export function Stale() {
   useIdioma();
-  const velho = useSyncExternalStore(subscribe, () => dadosVelhos(records.values(), Date.now()), () => null);
+  // tela com pílula já diz desde quando são os números
+  const velho = useSyncExternalStore(subscribe, () => (pilulas > 0 ? null : dadosVelhos(records.values(), Date.now())), () => null);
   if (velho === null) return null;
   const texto =
     velho === 0
@@ -52,10 +53,137 @@ export function useRevision(): number {
   return useSyncExternalStore(subscribe, () => [...records.values()].reduce((sum, r) => sum + r.revision, 0), () => 0);
 }
 
+// ---------- pílula: pausa e tempo de atualizar ----------
+
+export const TEMPOS_ATUALIZAR_S = [2, 5, 15, 30, 60, 300] as const;
+const CHAVE_DO_TEMPO = "obs-atualizar";
+let pilulas = 0;
+let pausada = false;
+// sobe a cada pausa: resposta de pedido que saiu antes dela é descartada
+let geracao = 0;
+const ouvintesDaPausa = new Set<() => void>();
+
+/** Segundos guardados; fora dos seis (ou nada guardado), 2. */
+export function tempoDoAtualizar(valor: string | null): number {
+  return TEMPOS_ATUALIZAR_S.find((s) => String(s) === valor) ?? 2;
+}
+
+export function intervaloEfetivo(ms: number, segundos: number): number {
+  return Math.max(ms, segundos * 1000);
+}
+
+function tempoAtual(): number {
+  try {
+    return tempoDoAtualizar(localStorage.getItem(CHAVE_DO_TEMPO));
+  } catch {
+    return tempoDoAtualizar(null);
+  }
+}
+
+/** Janela mínima entre atualizações de uma tela; o tempo escolhido só vale com pílula montada. */
+const janela = (ms: number) => (pilulas > 0 ? intervaloEfetivo(ms, tempoAtual()) : ms);
+
+export type EstadoDaPilula = "vivo" | "buscando" | "pausado" | "recente" | "parado" | "velho" | "sem-conexao";
+
+export function estadoDaPilula(e: { pausada: boolean; online: boolean; falhas: number; dadosMs: number | null; pedidoDesdeMs: number | null; agora: number }): EstadoDaPilula {
+  if (e.pausada) return "pausado";
+  if (!e.online) return "sem-conexao";
+  if (e.falhas === 0) return e.pedidoDesdeMs !== null && e.agora - e.pedidoDesdeMs > 600 ? "buscando" : "vivo";
+  const idade = e.dadosMs === null ? 0 : e.agora - e.dadosMs;
+  if (idade >= 60_000) return "velho";
+  return e.falhas >= 2 || idade >= 30_000 ? "parado" : "recente";
+}
+
+/** Pausa e tempo só valem com pílula montada; a última a sair desfaz a pausa. */
+export function registraPilula(): () => void {
+  pilulas++;
+  emit();
+  return () => {
+    pilulas--;
+    emit();
+    // troca de lugar na tela desmonta e monta no mesmo passo: conferir depois
+    queueMicrotask(() => {
+      if (pilulas === 0) pausaAoVivo(false);
+    });
+  };
+}
+
+export function leituraDaPilula(): { pausada: boolean; tempo: number; falhas: number; certo: number | null; ultimoMs: number | null; pedidoDesdeMs: number | null; proxima: number | null } {
+  const buscas = [...records.values()];
+  const menor = (v: (number | null)[]) => {
+    const n = v.filter((x): x is number => x !== null);
+    return n.length ? Math.min(...n) : null;
+  };
+  return {
+    pausada,
+    tempo: tempoAtual(),
+    falhas: Math.max(tentativa, ...buscas.map((b) => b.falhas)),
+    certo: menor(buscas.map((b) => b.certo)),
+    ultimoMs: estado.ultimoMs,
+    pedidoDesdeMs: menor(buscas.map((b) => b.saiu)),
+    proxima: menor([...buscas.map((b) => b.proxima), proximaConexao]),
+  };
+}
+
+export function pausaAoVivo(sim: boolean): void {
+  if (pausada === sim) return;
+  pausada = sim;
+  document.documentElement.toggleAttribute("data-pausado", sim);
+  if (sim) {
+    geracao++;
+    solta();
+  } else {
+    if (assinantes.size > 0 && document.visibilityState !== "hidden") reconecta();
+    avisaTodos(true);
+    records.forEach((r) => {
+      // `saiu` nulo = nenhum pedido no ar
+      if ((r.failed || r.data === null) && r.saiu === null) r.run();
+    });
+  }
+  ouvintesDaPausa.forEach((l) => l());
+}
+
+export function escolheTempo(segundos: number): void {
+  try {
+    localStorage.setItem(CHAVE_DO_TEMPO, String(segundos));
+  } catch {
+    // sem armazenamento: fica o padrão
+  }
+}
+
+export function ouveAPausa(l: () => void): () => void {
+  ouvintesDaPausa.add(l);
+  return () => void ouvintesDaPausa.delete(l);
+}
+
+export function tentaAgora(): void {
+  if (pausada) return;
+  reconecta();
+  records.forEach((r) => {
+    if (r.saiu === null) r.run();
+  });
+}
+
+/** Sobe a cada `ms` (ou no tempo escolhido, se maior), para o que muda sem aviso do servidor; pausada não bate. */
+export function useBatida(ms: number): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let ultima = Date.now();
+    const id = setInterval(() => {
+      // 100 ms de folga: o intervalo do navegador não é exato
+      if (pausada || Date.now() - ultima < janela(ms) - 100) return;
+      ultima = Date.now();
+      setN((x) => x + 1);
+    }, ms);
+    return () => clearInterval(id);
+  }, [ms]);
+  return n;
+}
+
 // ---------- ao vivo: uma conexão SSE por página, contada pelos assinantes ----------
 
 /** `run` é a execução da página (null = a lista, que vê todo aviso); `sobe` avisa o contador. */
-type Assinante = { run: number | null; sobe: () => void };
+type Assinante = { run: number | null; sobe: (jaJa?: boolean) => void };
 const assinantes = new Set<Assinante>();
 const ouvintesVivo = new Set<() => void>();
 let estado: { conectado: boolean; ultimoMs: number | null } = { conectado: false, ultimoMs: null };
@@ -65,6 +193,7 @@ let tentativa = 0;
 let caiu = false;
 let vigia: ReturnType<typeof setTimeout> | undefined;
 let ultimoAviso: string | null = null;
+let proximaConexao: number | null = null;
 
 const mudaEstado = (parcial: Partial<typeof estado>) => {
   estado = { ...estado, ...parcial };
@@ -109,9 +238,9 @@ function avisa(runIds: unknown) {
 }
 
 /** Sobe todos os contadores: ao reconectar (avisos perdidos na queda) e ao voltar para a aba. */
-function avisaTodos() {
+function avisaTodos(jaJa?: boolean) {
   if (document.visibilityState === "hidden") return;
-  assinantes.forEach((a) => a.sobe());
+  assinantes.forEach((a) => a.sobe(jaJa));
 }
 
 /** Qualquer sinal da conexão (abertura, aviso, heartbeat) zera o relógio de silêncio. */
@@ -129,10 +258,13 @@ function cai(s: EventSource) {
   fonte = null;
   caiu = true;
   mudaEstado({ conectado: false });
-  pausa = setTimeout(abre, esperaDe(tentativa++));
+  const espera = esperaDe(tentativa++);
+  proximaConexao = Date.now() + espera;
+  pausa = setTimeout(abre, espera);
 }
 
 function abre() {
+  proximaConexao = null;
   const s = new EventSource("/api/stream");
   fonte = s;
   rearma(s);
@@ -165,28 +297,32 @@ function abre() {
 
 /** Aba escondida solta a conexão (o navegador dá só seis por site, somando as abas) e não abre outra; à vista, religa na hora e pede tudo de novo. Não mexe em `estado`: a volta não pisca "reconectando…". */
 function aoTrocarDeAba() {
+  if (pausada) return;
   if (document.visibilityState !== "hidden") {
     reconecta();
     avisaTodos();
     return;
   }
+  solta();
+}
+
+/** Fecha a conexão e as esperas dela, sem mexer em `estado`. */
+function solta() {
   clearTimeout(pausa);
   clearTimeout(vigia);
   fonte?.close();
   fonte = null;
+  proximaConexao = null;
 }
 
 function liga() {
   document.addEventListener("visibilitychange", aoTrocarDeAba);
-  if (document.visibilityState !== "hidden") abre();
+  if (!pausada && document.visibilityState !== "hidden") abre();
 }
 
 function desliga() {
   document.removeEventListener("visibilitychange", aoTrocarDeAba);
-  clearTimeout(pausa);
-  clearTimeout(vigia);
-  fonte?.close();
-  fonte = null;
+  solta();
   caiu = false;
   tentativa = 0;
   ultimoAviso = null;
@@ -216,28 +352,40 @@ export function useLive(run?: string): number {
   return contador;
 }
 
-/** Como `useLive()`, mas no máximo um aviso a cada `ms`: o primeiro sobe na hora; os que chegam antes do fim da janela viram um só, no fim dela (o último nunca se perde). */
+/** Sobe no máximo uma vez por janela: o primeiro na hora; os que chegam antes do fim viram um só. `jaJa` (retomar a pausa) fura a janela. */
+function comJanela(ms: number, sobe: () => void) {
+  const aberta = Date.now();
+  let ultimo = -Infinity;
+  let pendente: ReturnType<typeof setTimeout> | undefined;
+  const dispara = () => {
+    clearTimeout(pendente);
+    pendente = undefined;
+    if (pausada) return;
+    ultimo = Date.now();
+    sobe();
+  };
+  return {
+    aviso: (jaJa?: boolean) => {
+      if (jaJa) return dispara();
+      if (pendente !== undefined) return;
+      // tempo escolhido acima de 2 s: a primeira janela conta da abertura da tela
+      const base = ultimo === -Infinity && pilulas > 0 && tempoAtual() > 2 ? aberta : ultimo;
+      const espera = base + janela(ms) - Date.now();
+      if (espera <= 0) dispara();
+      else pendente = setTimeout(dispara, espera);
+    },
+    fim: () => clearTimeout(pendente),
+  };
+}
+
+/** Como `useLive()`, mas no máximo um aviso a cada `ms` (ou no tempo escolhido, com pílula): o último nunca se perde. */
 export function useLiveCalmo(ms: number): number {
   const [contador, setContador] = useState(0);
   useEffect(() => {
-    let ultimo = -Infinity;
-    let pendente: ReturnType<typeof setTimeout> | undefined;
-    const sobe = () => {
-      pendente = undefined;
-      ultimo = Date.now();
-      setContador((c) => c + 1);
-    };
-    const fim = assina({
-      run: null,
-      sobe: () => {
-        if (pendente !== undefined) return;
-        const espera = ultimo + ms - Date.now();
-        if (espera <= 0) sobe();
-        else pendente = setTimeout(sobe, espera);
-      },
-    });
+    const j = comJanela(ms, () => setContador((c) => c + 1));
+    const fim = assina({ run: null, sobe: j.aviso });
     return () => {
-      clearTimeout(pendente);
+      j.fim();
       fim();
     };
   }, [ms]);
@@ -291,7 +439,15 @@ export function useBusca<T>(url: string | null, version = 0): { data: T | null; 
   // avisos ao vivo que atingem esta URL somam à versão; as outras URLs não assinam
   const alvo = alvoDaUrl(url);
   const [avisos, setAvisos] = useState(0);
-  useEffect(() => (alvo === undefined ? undefined : assina({ run: alvo, sobe: () => setAvisos((c) => c + 1) })), [alvo]);
+  useEffect(() => {
+    if (alvo === undefined) return;
+    const j = comJanela(0, () => setAvisos((c) => c + 1));
+    const fim = assina({ run: alvo, sobe: j.aviso });
+    return () => {
+      j.fim();
+      fim();
+    };
+  }, [alvo]);
   const efetiva = version + avisos;
 
   useEffect(() => {
@@ -303,31 +459,43 @@ export function useBusca<T>(url: string | null, version = 0): { data: T | null; 
       // pedido manual ou automático: a espera pendente não dispara outro
       clearTimeout(retry);
       const served = records.get(key)!.version;
-      patch(key, { waiting: true });
       const saiu = Date.now();
+      const minha = geracao;
+      patch(key, { waiting: true, saiu, proxima: null });
+      // saiu antes da pausa: não troca a tela; se já retomou, pede de novo
+      const descarta = () => {
+        if (minha === geracao) return false;
+        patch(key, { waiting: false, saiu: null });
+        if (!pausada) run();
+        return true;
+      };
       request = new AbortController();
       const limit = setTimeout(() => request.abort(), TIMEOUT_MS);
       try {
         const r = await fetch(url, { signal: request.signal });
         if (!r.ok) throw new Error(String(r.status));
         const data: unknown = await r.json();
-        if (dropped) return;
+        if (dropped || descarta()) return;
         const { data: before, revision } = records.get(key)!;
         const changed = before !== null && JSON.stringify(before) !== JSON.stringify(data);
         // a hora dos números é a que o servidor diz; sem ela (ou estragada), a da chegada
         const certo = Date.parse(r.headers.get("x-dados-de") ?? "") || Date.now();
-        patch(key, { data, revision: changed ? revision + 1 : revision, failed: false, waiting: false, certo, semResposta: null });
+        patch(key, { data, revision: changed ? revision + 1 : revision, failed: false, waiting: false, certo, semResposta: null, falhas: 0, saiu: null });
         // houve aviso no meio do pedido: busca mais uma vez
         if (records.get(key)!.version !== served) run();
       } catch {
-        if (dropped) return;
-        patch(key, { failed: true, semResposta: records.get(key)!.semResposta ?? saiu });
-        retry = setTimeout(run, RETRY_MS);
+        if (dropped || descarta()) return;
+        const { semResposta, falhas } = records.get(key)!;
+        // `waiting` segue ligado: a nova tentativa está marcada, e um aviso não a adianta
+        patch(key, { failed: true, semResposta: semResposta ?? saiu, falhas: falhas + 1, saiu: null, proxima: pausada ? null : Date.now() + RETRY_MS });
+        retry = setTimeout(() => {
+          if (!pausada) run();
+        }, RETRY_MS);
       } finally {
         clearTimeout(limit);
       }
     };
-    records.set(key, { url, data: null, revision: 0, failed: false, waiting: false, version: efetiva, run, certo: null, semResposta: null });
+    records.set(key, { url, data: null, revision: 0, failed: false, waiting: false, version: efetiva, run, certo: null, semResposta: null, falhas: 0, saiu: null, proxima: null });
     run();
     // outra URL descarta tudo de uma vez (resposta, falha e espera)
     return () => {
@@ -344,7 +512,7 @@ export function useBusca<T>(url: string | null, version = 0): { data: T | null; 
     const current = records.get(key);
     if (!current || current.version === efetiva) return;
     patch(key, { version: efetiva });
-    if (!current.waiting) current.run();
+    if (!current.waiting && !pausada) current.run();
   }, [key, efetiva]);
 
   // até o efeito trocar o registro, o da URL anterior não é mostrado

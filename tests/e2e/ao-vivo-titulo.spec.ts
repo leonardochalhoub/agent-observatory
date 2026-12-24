@@ -6,7 +6,7 @@ const abrir = async (browser: any, app: any, w: number, h: number) => {
   const page: Page = await (await browser.newContext({ colorScheme: "light", viewport: { width: w, height: h } })).newPage();
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   await expect(page.getByTestId("cab-total")).toBeVisible();
-  await expect(page.getByTestId("aviso-conexao")).toBeVisible();
+  await expect(page.locator(".ao-pilula")).toBeVisible();
   await page.mouse.move(0, 0);
   return page;
 };
@@ -17,9 +17,9 @@ test("AT-1: a 1280 e a 1440 o estado fica na mesma linha visual do título (mesm
   for (const [w, h] of PORTES) {
     const page = await abrir(browser, app, w, h);
     const t = (await page.getByTestId("cab-titulo").boundingBox())!;
-    const a = (await page.getByTestId("aviso-conexao").boundingBox())!;
+    const a = (await page.locator(".ao-vivo").boundingBox())!;
     expect(Math.abs(a.y - t.y), `${w}: topo do estado ${a.y} x topo do título ${t.y}`).toBeLessThanOrEqual(4);
-    await expect(page.getByTestId("aviso-conexao"), `${w}: texto do estado`).toHaveText(/ao vivo|dados de \d{2}:\d{2}:\d{2}/);
+    await expect(page.locator(".ao-pilula"), `${w}: texto do estado`).toHaveText(/Ao vivo.*dados de \d{2}:\d{2}:\d{2}/);
   }
 });
 
@@ -28,7 +28,7 @@ test("AT-2: a 1280 e a 1440 o cabeçalho tem no máximo 3 linhas visuais", async
   for (const [w, h] of PORTES) {
     const page = await abrir(browser, app, w, h);
     const linhas = await page.getByTestId("run-cabecalho").evaluate((c) => {
-      const topos = [...c.querySelectorAll("a.ghost, .cab-titulo, .aviso-conexao, [role=tablist], [data-testid^=cab-]")].filter((e) => (e as HTMLElement).checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().top)).sort((x, y) => x - y);
+      const topos = [...c.querySelectorAll("a.ghost, .cab-titulo, .ao-vivo, [role=tablist], [data-testid^=cab-]")].filter((e) => (e as HTMLElement).checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().top)).sort((x, y) => x - y);
       const agrupadas: number[] = [];
       for (const t of topos) if (!agrupadas.length || t - agrupadas[agrupadas.length - 1] > 8) agrupadas.push(t);
       return agrupadas.length;
@@ -42,7 +42,7 @@ test("AT-3: a 1280x720 o cabeçalho tem até 120 px e o estado cabe dentro dele"
   const page = await abrir(browser, app, 1280, 720);
   const c = (await page.getByTestId("run-cabecalho").boundingBox())!;
   expect(c.height, `altura do cabeçalho ${c.height}`).toBeLessThanOrEqual(120);
-  const a = (await page.getByTestId("aviso-conexao").boundingBox())!;
+  const a = (await page.locator(".ao-vivo").boundingBox())!;
   expect(a.y).toBeGreaterThanOrEqual(c.y);
   expect(a.y + a.height).toBeLessThanOrEqual(c.y + c.height + 0.5);
   expect(a.x + a.width).toBeLessThanOrEqual(c.x + c.width + 0.5);
@@ -52,7 +52,7 @@ test("AT-4: o estado fica à direita do título, sem cobrir as abas", async ({ b
   const app = await start();
   const page = await abrir(browser, app, 1280, 720);
   const t = (await page.getByTestId("cab-titulo").boundingBox())!;
-  const a = (await page.getByTestId("aviso-conexao").boundingBox())!;
+  const a = (await page.locator(".ao-vivo").boundingBox())!;
   const abas = (await page.getByRole("tablist").boundingBox())!;
   expect(a.x, "estado à direita do título").toBeGreaterThanOrEqual(t.x + 1);
   expect(a.x + a.width, "estado termina antes das abas").toBeLessThanOrEqual(abas.x + 0.5);

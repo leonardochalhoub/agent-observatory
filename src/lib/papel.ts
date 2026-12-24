@@ -1,10 +1,13 @@
 // Papel (posição na árvore) e especialista (só por fonte estruturada) de cada agente. Puro (sem I/O): usado no servidor e no cliente.
 // Especialista, tabela de prioridade: cada valor pega a fonte de menor número que tiver valor; sem nenhuma, a tela diz o que a sessão é (`semEspecialistaTexto`).
-import { traduz } from "./idioma";
+import { type Chave, traduz } from "./idioma";
 
 export type Papel = "supervisor" | "worker" | "sub-worker" | "agente" | "executor" | "juiz";
 export type Fonte = "0" | "1" | "2" | "3" | "4" | "5" | "6";
 export type Catalogo = "AgentSpec" | "Fábrica" | "embutido do Claude Code" | "Converge/Fábrica" | "outro";
+
+/** O papel como o FinOps o escreve (chave da tabela). Executor conta como WORKER. */
+export const NOME_DO_PAPEL: Record<Papel, Chave> = { supervisor: "SUPERVISOR", worker: "WORKER", executor: "WORKER", "sub-worker": "SUB-WORKER", juiz: "JUIZ", agente: "Agente" };
 
 /** Entrada de `factory/runs.jsonl` (campo `agentes` do medidor), gravada em `run.declarado`. */
 export interface Declarado {

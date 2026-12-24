@@ -416,16 +416,19 @@ test("D2 D3 falha na Ingestão: insiste sozinha, avisa depois de 20 s e o aviso 
     await page.clock.runFor(2_100);
     await expect.poll(() => asked, "insiste a cada 2 s").toBeGreaterThanOrEqual(pedidos);
   }
-  await expect(staleOf(page), "falha de poucos segundos não vira aviso").toHaveCount(0);
+  // a Ingestão tem pílula: quem avisa é ela (duas falhas = "parado"), nunca a faixa .stale
+  const pilula = page.locator(".ao-pilula");
+  await expect(pilula).toHaveAttribute("data-estado", "parado");
   await page.clock.fastForward(20_000);
-  await expect(staleOf(page)).toBeVisible();
+  await expect(pilula).toContainText("Sem atualizar");
   await live();
-  await expect(staleOf(page)).toBeVisible();
+  await expect(pilula).toContainText("Sem atualizar");
+  await expect(staleOf(page)).toHaveCount(0);
   await expect.poll(() => shown(page)).toBe(before);
   down = false;
   await page.clock.runFor(2_100);
   await expect.poll(() => shown(page)).toBe(before + 1);
-  await expect(staleOf(page)).toHaveCount(0);
+  await expect(pilula).toHaveAttribute("data-estado", "vivo");
 });
 
 test("D6 pedido da Ingestão sem resposta em 30 s conta como falha e é repetido", async ({ page, start }) => {
@@ -442,14 +445,17 @@ test("D6 pedido da Ingestão sem resposta em 30 s conta como falha e é repetido
   });
   await live();
   await expect.poll(() => asked).toBe(1);
+  const pilula = page.locator(".ao-pilula");
   await page.clock.fastForward(29_000);
-  await expect(staleOf(page), "ainda dentro dos 30 s").toHaveCount(0);
+  await expect(pilula, "ainda dentro dos 30 s: pedido no ar, sem falha").toHaveAttribute("data-estado", "buscando");
   await page.clock.fastForward(1_500);
-  await expect(staleOf(page)).toBeVisible();
+  // uma falha com número de mais de 30 s já é "parado"
+  await expect(pilula).toHaveAttribute("data-estado", "parado");
+  await expect(staleOf(page)).toHaveCount(0);
   hang = false;
   await page.clock.runFor(2_100);
   await expect.poll(() => shown(page)).toBe(before + 1);
-  await expect(staleOf(page)).toHaveCount(0);
+  await expect(pilula).toHaveAttribute("data-estado", "vivo");
 });
 
 test("D7 avisos mais rápidos que a resposta: a Ingestão se atualiza assim mesmo", async ({ page, start }) => {

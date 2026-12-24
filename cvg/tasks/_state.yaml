@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T15:30:00Z
-graph_revision_digest: sha256:419778ae56dfcaf19872e9cc617db77b947b5ebf3f2b6673718230c6fb7c12d9
+graph_revision_digest: sha256:0e7dd9e91c878ef4c1d6612f6b57f9c2d1f5cf309f56421f69d83088d37f3213
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1247,6 +1247,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
+- id: T-20261222-ao-vivo-base
+  path: cvg/tasks/T-20261222-ao-vivo-base.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
 - id: T-20261222-aprendeu-acabamento-c2
   path: cvg/tasks/T-20261222-aprendeu-acabamento-c2.md
   status: ready
@@ -1343,8 +1349,8 @@ tasks:
   effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
-- id: T-20261222-conversa-na-tarefa
-  path: cvg/tasks/T-20261222-conversa-na-tarefa.md
+- id: T-20261222-conversa-na-tarefa-c2
+  path: cvg/tasks/T-20261222-conversa-na-tarefa-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-24T15:30:00Z
@@ -1493,6 +1499,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
+- id: T-20261222-factory-nas-contas-d
+  path: cvg/tasks/T-20261222-factory-nas-contas-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
 - id: T-20261222-factory-nas-listas
   path: cvg/tasks/T-20261222-factory-nas-listas.md
   status: ready
@@ -1519,6 +1531,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-finops-dia-a-dia-c2
   path: cvg/tasks/T-20261222-finops-dia-a-dia-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
+- id: T-20261222-finops-idioma-c2
+  path: cvg/tasks/T-20261222-finops-idioma-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-24T15:30:00Z
@@ -1885,6 +1903,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-tentativas-juntas
   path: cvg/tasks/T-20261222-tentativas-juntas.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
+- id: T-20261222-tira-do-quadro-d
+  path: cvg/tasks/T-20261222-tira-do-quadro-d.md
   status: ready
   effort: S
   last_validated: 2026-12-24T15:30:00Z
@@ -2409,6 +2433,7 @@ ready_queue:
   - T-20261222-agile-epicos-d
   - T-20261222-agile-registro-d
   - T-20261222-agora-na-resposta-d
+  - T-20261222-ao-vivo-base
   - T-20261222-aprendeu-acabamento-c2
   - T-20261222-aprendeu-causas
   - T-20261222-aprendeu-celular
@@ -2425,7 +2450,7 @@ ready_queue:
   - T-20261222-cartao-das-tentativas-c2
   - T-20261222-chamada-legivel
   - T-20261222-coluna-esperando-texto
-  - T-20261222-conversa-na-tarefa
+  - T-20261222-conversa-na-tarefa-c2
   - T-20261222-custo-pequeno-c2
   - T-20261222-custo-pequeno
   - T-20261222-dashboard-acabamento-c2
@@ -2450,11 +2475,13 @@ ready_queue:
   - T-20261222-factories-idioma
   - T-20261222-factories-no-periodo-c2
   - T-20261222-factories-selos
+  - T-20261222-factory-nas-contas-d
   - T-20261222-factory-nas-listas
   - T-20261222-filtro-na-coluna-c2
   - T-20261222-finops-acabamento-c2
   - T-20261222-finops-barras
   - T-20261222-finops-dia-a-dia-c2
+  - T-20261222-finops-idioma-c2
   - T-20261222-finops-topo
   - T-20261222-finops-tres-cartoes-c2
   - T-20261222-fonte-por-factory
@@ -2516,6 +2543,7 @@ ready_queue:
   - T-20261222-tema-novo
   - T-20261222-tentativas-folha
   - T-20261222-tentativas-juntas
+  - T-20261222-tira-do-quadro-d
   - T-20261222-todos-com-especialista-c2
   - T-20261222-trace-acabamento
   - T-20261222-trace-cabecalho
@@ -2546,8 +2574,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 366
-  ready: 337
+  total: 370
+  ready: 341
   in_progress: 0
   blocked: 0
   done: 0

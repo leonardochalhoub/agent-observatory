@@ -12,6 +12,7 @@ import { CabecaDaLista } from "./CabecaDaLista";
 import { contagem, duration, int, usd } from "./format";
 import { useBusca, useLiveCalmo } from "./data";
 import { useIdioma } from "./Idioma";
+import { TAG } from "./revisao";
 import "./tarefas.css";
 
 // o estado do filtro (rótulos da lista de opções): as palavras do quadro
@@ -80,6 +81,11 @@ function Cartao({ tarefa, agora }: { tarefa: TarefaComTotais; agora: number }) {
             <span aria-hidden="true">{p.simbolo} </span>
             {t(p.rotulo)}
           </span>
+          {tarefa.revisao && (
+            <span data-testid="tag-revisao" className="tarefa-estado" data-cor="sem-resultado">
+              {t("Revisão")}
+            </span>
+          )}
           <span data-testid="tarefa-meta" className="muted">{meta}</span>
         </span>
       </a>
@@ -109,16 +115,19 @@ export function Tarefas() {
   const urlAtual = useSearchParams();
   const [periodo, setPeriodo] = useState<"" | Periodo>(() => lePeriodo(urlAtual.get("periodo")) ?? "");
   const [ordem, setOrdem] = useState<Ordem>("situacao");
+  // o pé da coluna do quadro leva a ?tag=revisao
+  const [soRevisao, setSoRevisao] = useState(() => urlAtual.get("tag") === TAG);
   // Infinity = "Tudo"; o número é o que aparece agora
   const [limite, setLimite] = useState<number>(PAGINA);
   const tarefas = data?.tarefas ?? [];
   const bots = [...new Set(tarefas.map((t) => t.bot))].sort();
-  const filtrando = estado !== "" || bot !== "" || periodo !== "";
+  const filtrando = estado !== "" || bot !== "" || periodo !== "" || soRevisao;
   const agora = Date.now();
   const alcance = periodo ? periodRange(periodo, new Date(agora)) : null;
   // a ordem escolhida vale antes do filtro; o filtro só tira linhas
   const visiveis = ordena(tarefas, ordem).filter(
     (t) =>
+      (!soRevisao || Boolean(t.revisao)) &&
       (!estado || t.estado === estado) &&
       (!bot || t.bot === bot) &&
       (!alcance || cruza(intervalos(t, agora), alcance.from.getTime(), alcance.to.getTime())),
@@ -137,6 +146,7 @@ export function Tarefas() {
     setEstado("");
     setBot("");
     setPeriodo("");
+    setSoRevisao(false);
     setLimite(PAGINA);
   };
 
@@ -238,6 +248,12 @@ export function Tarefas() {
             <option value="recentes">{t("Mais recentes")}</option>
           </select>
         </span>
+        {/* o filtro que veio pelo endereço precisa de saída à vista */}
+        {soRevisao && (
+          <button type="button" onClick={limpar}>
+            {t("Limpar filtros")}
+          </button>
+        )}
         <span className="muted tarefa-count" data-testid="tarefa-count">
           {contador}
         </span>

@@ -1,5 +1,6 @@
 "use client";
 import { type ReactNode, type SyntheticEvent, useState } from "react";
+import { t } from "@/lib/idioma";
 
 /**
  * Como `Capped`, mas o resto vem do servidor: `more` é chamado uma vez, na primeira vez que o recolhido abre.
@@ -20,9 +21,9 @@ export function CappedRemoto<T>({ items, total, more, render, shown = 30 }: { it
       {render(items.slice(0, shown))}
       {total > shown && (
         <details onToggle={onToggle}>
-          <summary>Mais {total - shown} itens</summary>
+          <summary>{t("Mais {n} itens", { n: total - shown })}</summary>
           {recolhido.length > 0 && render(recolhido)}
-          {failed ? <p className="muted">Não foi possível carregar o resto.</p> : !rest && <p className="muted">Carregando…</p>}
+          {failed ? <p className="muted">{t("Não foi possível carregar o resto.")}</p> : !rest && <p className="muted">{t("Carregando…")}</p>}
         </details>
       )}
     </>

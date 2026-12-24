@@ -6,7 +6,8 @@ import { Detail, type Abrir } from "./Detail";
 import { Estado } from "./Estado";
 import { Graph } from "./Graph";
 import { Num } from "./Provenance";
-import { LiveStatus, useBusca } from "./data";
+import { AoVivo } from "./AoVivo";
+import { useBusca } from "./data";
 import { dateTime, duration, int, usd } from "./format";
 import { Runs } from "./Runs";
 import { abre } from "./openable";
@@ -20,8 +21,8 @@ function Cabecalho({ run }: { run: string }) {
   const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const known = lista.data?.runs.find((r) => String(r.id) === run && abre(r));
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
-  // execução inexistente não tem cabeçalho de dados: o painel abaixo já diz que não foi encontrada; o aviso "ao vivo" segue
-  if (lista.data && !known) return <LiveStatus />;
+  // execução inexistente não tem cabeçalho de dados: o painel abaixo já diz que não foi encontrada; a pílula segue
+  if (lista.data && !known) return <AoVivo />;
   if (!known || !arvore.data) {
     const tentar = () => {
       lista.tentar();
@@ -30,7 +31,7 @@ function Cabecalho({ run }: { run: string }) {
     return (
       <>
         {lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />}
-        <LiveStatus />
+        <AoVivo />
       </>
     );
   }
@@ -71,7 +72,7 @@ function Cabecalho({ run }: { run: string }) {
           </>
         )}
       </div>
-      <LiveStatus />
+      <AoVivo />
     </>
   );
 }
