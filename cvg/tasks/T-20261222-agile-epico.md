@@ -46,9 +46,10 @@ tests:
     - tests/e2e/agile-epico.spec.ts
     - tests/fixtures/idioma/agile-epico.arquivos
     - tests/fixtures/agile-epico/agile-epico.json
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Paula
+signed_off_at: 2026-12-24T21:23:30Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b7974621d60e2c8c012f7c021b9bf3f371df5b1264443bd89e41adcbcc9cf451
 ---
 Papel: worker Elisa | especialista-telas; leia a definição dela e atue como tal.
 
