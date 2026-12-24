@@ -43,7 +43,7 @@ test("L-1: cada item é um cartão de 3 linhas (nome; projeto e papel; selos) co
     await ir(page, app);
     const primeiro = itens(page).first();
     for (const id of ["run-nome", "run-projeto", "run-selos", "run-data", "run-custo"]) await expect(primeiro.getByTestId(id), `${w} ${id}`).toBeVisible();
-    await expect(primeiro.getByTestId("run-projeto")).toHaveText(/painel\s*·\s*supervisor/);
+    await expect(primeiro.getByTestId("run-projeto")).toHaveText(/painel\s*·\s*SUPERVISOR/);
     const borda = await primeiro.evaluate((e) => parseFloat(getComputedStyle(e).borderTopWidth));
     expect(borda, "cartão tem borda").toBeGreaterThanOrEqual(1);
     const g = await primeiro.evaluate((e) => {
@@ -73,8 +73,8 @@ test("L-2: selos têm ícone decorativo e texto; o status é dito por forma e te
   await muitas(page);
   await ir(page, app);
   const selos = itens(page).first().getByTestId("run-selos");
-  await expect(selos).toContainText("2 workers");
-  await expect(selos).toContainText("1 juiz");
+  await expect(selos).toContainText("2 WORKERS");
+  await expect(selos).toContainText("1 JUIZ");
   await expect(selos).toContainText("2 acima de 200k");
   const comIcone = await selos.locator(".badge").evaluateAll((l) => l.map((b) => ({ t: (b.textContent ?? "").trim().length, i: !!b.querySelector('[aria-hidden="true"]') })));
   expect(comIcone.length).toBeGreaterThanOrEqual(4);

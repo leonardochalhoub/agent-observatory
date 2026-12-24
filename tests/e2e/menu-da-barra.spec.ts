@@ -1,6 +1,6 @@
 // T-20261222-menu-da-barra: o botão de três pontos no fim da barra e o cartão com Desempenho e Ingestão.
 // Dados fictícios: o servidor sobe com as fixtures de app.ts. A largura de 390 px e a de 360 são medidas em barra-e-menu.spec.ts.
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 import { expect, type App, test } from "./app";
 
 test.describe.configure({ timeout: 90_000 });
@@ -270,4 +270,67 @@ test("BORDA falha: sem JavaScript, o botão abre o cartão e os dois links levam
   await calma(page).toHaveURL(/\/ingestao$/);
   await calma(page.locator("main h1")).toHaveText("Ingestão");
   await page.context().close();
+});
+
+// A-7 (F74, menu v2): com o cartão aberto, o clique na página só fecha o cartão; nada embaixo é apertado.
+// Larguras: 1272 × 649 (a tela do dono), 984 × 662 e 390 × 844 (celular). Cada uma com mouse e com toque: 6 casos.
+const CARTAO_A7 = [
+  { largura: 1272, altura: 649 },
+  { largura: 984, altura: 662 },
+  { largura: 390, altura: 844 },
+] as const;
+const cartaoAberto = (page: Page) => page.evaluate(() => document.querySelector("#mais-paginas")?.matches(":popover-open") ?? false);
+
+for (const { largura, altura } of CARTAO_A7)
+  for (const toque of [false, true]) {
+    test(`A-7 (${largura} px, ${toque ? "toque" : "mouse"}): com o cartão aberto, "6 meses", um cartão do quadro e o rodapé só fecham; mesmo período, mesmo endereço`, async ({ browser, start }) => {
+      const app = await start();
+      const contexto = await browser.newContext({ viewport: { width: largura, height: altura }, hasTouch: toque, isMobile: toque, colorScheme: "dark" });
+      const page = await contexto.newPage();
+      page.setDefaultTimeout(9_000);
+      await page.goto(app.url("/"));
+      await page.waitForSelector('[data-testid="quadro-cartao"]:visible');
+      // o clique vai ao meio do alvo por coordenada, como faz o toque do dono; o alvo pode estar sob o cartão
+      const clica = async (alvo: Locator) => {
+        const caixa = await alvo.first().boundingBox();
+        const [x, y] = [caixa!.x + caixa!.width / 2, caixa!.y + caixa!.height / 2];
+        if (toque) await page.touchscreen.tap(x, y);
+        else await page.mouse.click(x, y);
+      };
+      const abre = async () => {
+        await page.locator("header.top .mais").click();
+        await expect.poll(() => cartaoAberto(page)).toBe(true);
+      };
+      for (const alvo of ['[data-testid="periodo-6meses"]', '[data-testid="quadro-cartao"]:visible', "footer :is(a, button):visible"]) {
+        await abre();
+        const endereco = page.url();
+        const pressionado = await page.locator('[data-testid="periodo-6meses"]').getAttribute("aria-pressed");
+        await clica(page.locator(alvo));
+        await expect.poll(() => cartaoAberto(page), alvo).toBe(false);
+        expect(page.url(), alvo).toBe(endereco);
+        expect(await page.locator('[data-testid="periodo-6meses"]').getAttribute("aria-pressed"), alvo).toBe(pressionado);
+      }
+      // os três pontos fecham; Esc fecha e devolve o foco ao botão
+      await abre();
+      await clica(page.locator("header.top .mais"));
+      await expect.poll(() => cartaoAberto(page)).toBe(false);
+      await abre();
+      await page.keyboard.press("Escape");
+      await expect.poll(() => cartaoAberto(page)).toBe(false);
+      await expect(page.locator("header.top .mais")).toBeFocused();
+      await contexto.close();
+    });
+  }
+
+// as abas da barra continuam abrindo as páginas, com o cartão aberto (a 1272, com mouse)
+test("A-7 (1272 px): com o cartão aberto, uma aba da barra abre a página", async ({ browser, start }) => {
+  const app = await start();
+  const contexto = await browser.newContext({ viewport: { width: 1272, height: 649 }, colorScheme: "dark" });
+  const page = await contexto.newPage();
+  await page.goto(app.url("/"));
+  await page.locator("header.top .mais").click();
+  await expect.poll(() => cartaoAberto(page)).toBe(true);
+  await page.locator("header.top nav a", { hasText: "Factories" }).click();
+  await expect(page).toHaveURL(/\/factories$/);
+  await contexto.close();
 });
