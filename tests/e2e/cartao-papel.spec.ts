@@ -18,7 +18,7 @@ test("nó e cartão mostram o papel em negrito e o especialista com o catálogo 
   await comPapel(page);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   const leaf = node(page, "agent-tree-w1");
-  await expect(leaf.locator("strong").first()).toHaveText("worker");
+  await expect(leaf.locator("strong").first()).toHaveText("WORKER");
   await expect(leaf).not.toContainText("papel:");
   await leaf.click();
   const card = page.getByTestId("agent-card");
@@ -36,7 +36,7 @@ test("sem especialista na API, o nó e o cartão dizem o que a sessão é; o pap
   await boss.click();
   const card = page.getByTestId("agent-card");
   await expect(card.locator("strong").first()).toHaveText(/^supervisor$/i);
-  await expect(card).toContainText("especialista: supervisor da Fábrica");
+  await expect(card).toContainText("especialista: SUPERVISOR da Factory");
 });
 
 test("ver a fonte do especialista abre a janela da fonte e o cartão continua aberto", async ({ page, start }) => {

@@ -17,7 +17,7 @@ export interface EstadoAgente {
 export const TEXTO_ESTADO: Record<CodigoEstado, string> = {
   criado: "Criado",
   andamento: "Em andamento",
-  esperando: "Esperando worker",
+  esperando: "Esperando WORKER",
   ocioso: "Ocioso",
   concluido: "Concluído",
   falhou: "Com erro",

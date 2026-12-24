@@ -39,6 +39,8 @@ export interface Cartao {
   total: Metric;
   /** nome declarado da factory da tarefa; em Planejada sem estimativa nem execução, o da ficha da spec; senão `null` */
   factory: string | null;
+  /** `factoryDaTarefa`: id declarado ou `sem-factory`; é por ele que a tela filtra */
+  factoryId: string;
   /** pontos da estimativa que vale, ou os da ficha da spec na mesma condição; senão `null` */
   pontos: number | null;
   /** os passos em que a folha está (F62), do mais antigo ao mais novo; sem passo, `null` */
@@ -52,6 +54,8 @@ export interface Coluna {
   cartoes: Cartao[];
   /** quantas cairiam nesta coluna e estão em Revisão: fora de `total` e de `cartoes` */
   revisao: number;
+  /** `revisao` dividido pelo id da factory */
+  revisaoDe: Record<string, number>;
 }
 export interface Quadro {
   periodo: { chave: Periodo; rotulo: string };
@@ -63,6 +67,8 @@ export interface Quadro {
   concluidasAntes: number | null;
   /** as contas de cada factory declarada e de `sem-factory` (a factory de cada tarefa é `factoryDaTarefa`); somam o quadro */
   porFactory: Record<string, ContasDaFactory>;
+  /** id → nome declarado, também da factory que não tem tarefa */
+  nomes: Record<string, string>;
   colunas: Coluna[];
   /** a ordem guardada pelo dono; sem arquivo, versão 0 e lista vazia */
   ordem: { versao: number; lista: number[] };
@@ -346,7 +352,13 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
   const { versao, lista } = lePainel();
   const ordenadas = COLUNAS.map(({ id, nome }) => {
     const todas = porColuna.get(id) ?? [];
-    return { id, nome, entradas: ordenaColunas(todas, lista), revisao: todas.filter((e) => e.tarefa.revisao !== null).length };
+    const emRevisao = todas.filter((e) => e.tarefa.revisao !== null);
+    const revisaoDe: Record<string, number> = {};
+    for (const e of emRevisao) {
+      const fabrica = factoryDaTarefa(e.tarefa, dona);
+      revisaoDe[fabrica] = (revisaoDe[fabrica] ?? 0) + 1;
+    }
+    return { id, nome, entradas: ordenaColunas(todas, lista), revisao: emRevisao.length, revisaoDe };
   });
   const contas = emAndamentoDe(
     db,
@@ -367,11 +379,13 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
     concluidasFora,
     concluidasAntes,
     porFactory: Object.fromEntries([...porFactory].map(([id, c]): [string, ContasDaFactory] => [id, { total: c.total, canceladas: c.canceladas, concluidasFora: c.concluidasFora, concluidasAntes: concluidasAntes === null ? null : c.noTrechoAnterior }])),
+    nomes: Object.fromEntries(nomes),
     ordem: { versao, lista },
-    colunas: ordenadas.map(({ id, nome, entradas, revisao }) => ({
+    colunas: ordenadas.map(({ id, nome, entradas, revisao, revisaoDe }) => ({
       id,
       nome,
       revisao,
+      revisaoDe,
       total: entradas.length,
       cartoes: entradas.map(({ tarefa: t, pos, desde }): Cartao => {
         // em andamento e sem ninguém: a falha deixou a tarefa sozinha, e o cartão diz isso
@@ -391,6 +405,7 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
           desde: github !== null ? new Date(github).toISOString() : desde,
           total: totalDe(db, t),
           factory: ficha?.factory ?? nomes.get(factoryDaTarefa(t, dona)) ?? null,
+          factoryId: factoryDaTarefa(t, dona),
           pontos: ficha?.pontos ?? pontos.get(t.numero) ?? null,
           agora: agoraDaTarefa.get(t.numero) ?? null,
         };

@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, node, openRun, test } from "./app";
 
 const CODIGOS = ["criado", "andamento", "esperando", "ocioso", "concluido", "falhou", "sem-resultado", "sem-sinal"] as const;
-const TEXTO: Record<string, string> = { criado: "Criado", andamento: "Em andamento", esperando: "Esperando worker", ocioso: "Ocioso", concluido: "Concluído", falhou: "Com erro", "sem-resultado": "Sem resultado", "sem-sinal": "Sem sinal" };
+const TEXTO: Record<string, string> = { criado: "Criado", andamento: "Em andamento", esperando: "Esperando WORKER", ocioso: "Ocioso", concluido: "Concluído", falhou: "Com erro", "sem-resultado": "Sem resultado", "sem-sinal": "Sem sinal" };
 const ICONE: Record<string, string> = { criado: "◌", andamento: "●", esperando: "◐", ocioso: "○", concluido: "✓", falhou: "✕", "sem-resultado": "–", "sem-sinal": "?" };
 const estado = (codigo: string, motivo: string | null = null) => ({ codigo, texto: TEXTO[codigo], motivo, prova: "registro de teste" });
 

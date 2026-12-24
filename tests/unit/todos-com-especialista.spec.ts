@@ -106,7 +106,7 @@ describe("especialista de todo agente", () => {
     const { db } = await monta();
     const v = nodeOf(db, "sup_vazio");
     expect(v.especialista).toBeNull();
-    expect(especialistaRotulo(v)).toBe("supervisor da Fábrica");
+    expect(especialistaRotulo(v)).toBe("SUPERVISOR da Factory");
     expect(especialistaRotulo(nodeOf(db, "solta"))).toBe("conversa direta, sem especialista");
     for (const ext of ["solta", "sup_vazio", "aberta"]) expect(especialistaRotulo(nodeOf(db, ext))).not.toMatch(/não declarado/i);
     db.close();
@@ -114,7 +114,7 @@ describe("especialista de todo agente", () => {
 
   test("rótulo do catálogo: Fábrica no lugar de Mirante", () => {
     for (const v of [BP, "especialista-telas", "especialista-dados-ts"]) expect(catalogOf(v, "3")).toBe("Fábrica");
-    expect(especialistaRotulo({ especialista: BP, catalogo: "Fábrica" })).toBe(`${BP} (Fábrica)`);
+    expect(especialistaRotulo({ especialista: BP, catalogo: "Fábrica" })).toBe(`${BP} (Factory)`);
     expect(especialistaRotulo({ especialista: null, catalogo: null })).toBe("conversa direta, sem especialista");
   });
 });
@@ -136,7 +136,7 @@ describe("nome da caixa: onde só havia 'agente'", () => {
     db.close();
   });
   test("outros papéis não mudam", () => {
-    expect((lib as any).rotuloPapel?.({ papel: "worker", especialista: PY, semEspecialista: null })).toBe("worker");
+    expect((lib as any).rotuloPapel?.({ papel: "worker", especialista: PY, semEspecialista: null })).toBe("WORKER");
   });
 });
 
