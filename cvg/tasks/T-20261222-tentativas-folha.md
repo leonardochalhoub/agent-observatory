@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tentativas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-24T11:35:23Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8c0e3f01b47230bc6e883cce407c9a7835b6fc5680105669c9673c92f72e3083
 ---
 Papel: worker Caio | especialista-dados-ts.
 
