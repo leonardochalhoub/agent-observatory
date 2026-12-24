@@ -322,16 +322,16 @@ test("TNO-16: 'Chamou' leva com um clique à página do trace do agente chamado"
   await expect(page).toHaveURL(/\/traces\/9801$/);
 });
 
-test("TNO-17: 'Argumentos (JSON)' e 'Dados brutos (JSON)' ficam fechados em botões com o tamanho; abrir mostra o conteúdo", async ({ page, start }) => {
+test("TNO-17: 'Argumentos · JSON' e 'Dados brutos · JSON' ficam fechados em botões com o tamanho; abrir mostra o conteúdo", async ({ page, start }) => {
   const app = await start();
   await cena(page, {
     io: (passo) => (passo === "f1-1" ? { kind: "ferramenta", input: [msg("tool_call", '{"command":"ls"}', { name: "Read" })], output: [msg("tool", "item-1-1 lido")] } : io(passo)),
   });
   await page.goto(pagina(app));
   await page.locator('[data-testid="passo"][data-nivel="1"]').first().click();
-  const argumentos = page.getByRole("button", { name: /^Argumentos \(JSON\) \(\d+ caracteres\)$/ });
+  const argumentos = page.getByRole("button", { name: /^Argumentos · JSON · \d+ caracteres$/ });
   await expect(argumentos).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Dados brutos \(JSON\) \(\d+ caracteres\)$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Dados brutos · JSON · \d+ caracteres$/ })).toBeVisible();
   await expect(page.locator('pre[data-formato="json"]')).toHaveCount(0);
   await argumentos.click();
   await expect(page.locator('pre[data-formato="json"]')).toContainText('"command"');

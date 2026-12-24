@@ -6,7 +6,8 @@ import { estadoDaCaixa } from "./caixa";
 /** n = 1 é a tentativa mais antiga. */
 export type Tentativa = { n: number; no: No };
 /** Um cartão por trabalho: `abre` é o id da última (é ela que o clique abre); `tentativa` é null com uma só. */
-export type Trabalho = No & { abre: number; tentativa: number | null; antes: Tentativa[] };
+/** `continuou` só existe quando a última foi substituída por outra (não é erro). */
+export type Trabalho = No & { abre: number; tentativa: number | null; antes: Tentativa[]; continuou?: true };
 /** `dono` leva o id de cada tentativa ao id do cartão (todo nó aparece, mesmo sem junção). */
 export type Juntada = Omit<Arv, "nodes"> & { nodes: Trabalho[]; dono: Map<number, number> };
 
@@ -61,6 +62,35 @@ function seguidas(ordem: Item[]): boolean {
   });
 }
 
+// a folha do laço: o taskId sem o número do processo e sem o ciclo (-c2, -d, -e); fora do laço é null, e vale o nome
+const folhaDe = (no: No): string | null =>
+  no.kind === "main" && (no.cwd ?? "").includes("cvg-wt-") && no.taskId
+    ? no.taskId.replace(/-\d+$/, "").replace(/(-(c\d+|[d-h]))+$/, "")
+    : null;
+
+// na folha, corta depois de cada tentativa concluída: o que vem depois é outro trabalho
+function pedacosDaFolha(ordem: Item[]): Item[][] {
+  const out: Item[][] = [];
+  let atual: Item[] = [];
+  for (const x of ordem) {
+    atual.push(x);
+    if (estadoDaCaixa(x.no).codigo === "concluido") {
+      out.push(atual);
+      atual = [];
+    }
+  }
+  if (atual.length) out.push(atual);
+  return out;
+}
+
+const SUBSTITUIDA = "a tentativa foi substituída por outra";
+
+// a última foi substituída por outra: o cartão continua em outro supervisor, e não é erro
+function situa(t: Trabalho): Trabalho {
+  if (t.estado.motivo !== SUBSTITUIDA) return t;
+  return { ...t, estado: { codigo: "sem-resultado", texto: "Continuou em outro SUPERVISOR", motivo: null, prova: t.estado.prova }, continuou: true };
+}
+
 // identidade (id, externalId) da primeira; o resto da última; as contas somam todas
 function cartao(ordem: No[]): Trabalho {
   const primeira = ordem[0];
@@ -85,13 +115,14 @@ export function juntaTentativas(tree: Arv): Juntada {
   const criador = new Map<number, number>();
   for (const e of tree.edges) if (e.kind === "spawn" && !criador.has(e.to)) criador.set(e.to, e.from);
 
-  // mesmo criador, papel e nome; juiz, sem criador e sem início ficam de fora
+  // mesmo criador, papel e folha (ou nome, fora do laço); juiz, sem criador e sem início ficam de fora
   const grupos = new Map<string, Item[]>();
   for (const no of tree.nodes) {
     const pai = criador.get(no.id);
     const inicio = no.own.startedAt;
     if (no.role === "judge" || pai === undefined || inicio === null) continue;
-    const chave = JSON.stringify([pai, no.papel, no.name]);
+    const folha = folhaDe(no);
+    const chave = JSON.stringify([pai, no.papel, folha, folha === null ? no.name : null]);
     const grupo = grupos.get(chave) ?? [];
     grupo.push({ no, ini: tempo(inicio) });
     grupos.set(chave, grupo);
@@ -102,18 +133,22 @@ export function juntaTentativas(tree: Arv): Juntada {
   for (const grupo of grupos.values()) {
     if (grupo.length < 2) continue;
     const ordem = [...grupo].sort((a, b) => a.ini - b.ini);
-    if (!seguidas(ordem)) continue;
-    const primeiro = ordem[0].no.id;
-    for (const { no } of ordem) dono.set(no.id, primeiro);
-    cartoes.set(primeiro, ordem.map((x) => x.no));
+    // fora do laço, junta só em sequência; no laço, cada pedaço (até um concluído) junta
+    const pedacos = folhaDe(ordem[0].no) === null ? (seguidas(ordem) ? [ordem] : []) : pedacosDaFolha(ordem);
+    for (const pedaco of pedacos) {
+      if (pedaco.length < 2) continue;
+      const primeiro = pedaco[0].no.id;
+      for (const { no } of pedaco) dono.set(no.id, primeiro);
+      cartoes.set(primeiro, pedaco.map((x) => x.no));
+    }
   }
 
   // um cartão por trabalho, no lugar da primeira tentativa; as outras tentativas somem da lista
   const nodes: Trabalho[] = [];
   for (const no of tree.nodes) {
     const tentativas = cartoes.get(no.id);
-    if (tentativas) nodes.push(cartao(tentativas));
-    else if (dono.get(no.id) === no.id) nodes.push({ ...no, abre: no.id, tentativa: null, antes: [] });
+    if (tentativas) nodes.push(situa(cartao(tentativas)));
+    else if (dono.get(no.id) === no.id) nodes.push(situa({ ...no, abre: no.id, tentativa: null, antes: [] }));
   }
 
   // ligações passam pelo dono; a que sai do cartão para ele mesmo some; a repetida do mesmo tipo entra uma vez

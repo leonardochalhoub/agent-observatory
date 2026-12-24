@@ -98,18 +98,25 @@ function pontosDe(t: Tarefa, fechada: boolean, e: EntradaAgile, doRegistro: Pont
 /** Quando a tarefa começou a andar: a primeira vez em `in_progress`, por `status` ou por `made` (C.6). */
 const iniciou = (ev: EventoDaTarefa): boolean => (ev.tipo === "status" && ev.dados.to === "in_progress") || (ev.tipo === "made" && ev.dados.status === "in_progress");
 
+/** Sigla de uma factory: a do registro; sem ela, `sem-factory` é AVU e as outras, as três primeiras letras. */
+function siglaDe(id: string, e: EntradaAgile): string {
+  return e.registro.factories.get(id)?.sigla ?? (id === SEM_FACTORY ? "AVU" : siglaPadrao(id));
+}
+
 function historiaDe(t: Tarefa, e: EntradaAgile, comentarios: Map<number, number>, comecos: Map<number, string>): Historia {
   const pos = colunaDe(t);
   const escrita = e.registro.historias.get(t.numero);
   const chave = escrita?.epico ?? null;
   // épico que não existe no registro não conta (a história pode ter sido lida de um registro que mudou)
   const epico = chave !== null && e.registro.epicos.has(chave) ? chave : null;
+  const factory = e.factoryDe(t);
   return {
     numero: t.numero,
-    chave: `OBS-${t.numero}`,
+    // a chave é a sigla da factory da história + "-" + número da tarefa (ex.: LAU-202)
+    chave: `${siglaDe(factory, e)}-${t.numero}`,
     titulo: t.titulo,
     epico,
-    factory: e.factoryDe(t),
+    factory,
     coluna: pos?.coluna ?? null,
     esperaVoce: pos?.esperaVoce ?? false,
     bot: t.bot,
@@ -165,10 +172,9 @@ function factoriasDe(historias: Historia[], e: EntradaAgile): Agile["factories"]
   for (const h of historias) contagem.set(h.factory, (contagem.get(h.factory) ?? 0) + 1);
   const nomes = new Map(e.declaradas.map((d): [string, string] => [d.id, d.nome]));
   const nomeDe = (id: string): string => (id === SEM_FACTORY ? SEM_NOME : (nomes.get(id) ?? id));
-  const siglaDe = (id: string): string => e.registro.factories.get(id)?.sigla ?? (id === SEM_FACTORY ? "AVU" : siglaPadrao(id));
   return [...contagem]
     .sort(([a, na], [b, nb]) => Number(a === SEM_FACTORY) - Number(b === SEM_FACTORY) || nb - na || nomeDe(a).localeCompare(nomeDe(b)))
-    .map(([id]) => ({ id, nome: nomeDe(id), sigla: siglaDe(id) }));
+    .map(([id]) => ({ id, nome: nomeDe(id), sigla: siglaDe(id, e) }));
 }
 
 /** Épicos do registro, pelo grupo (C.7) e depois pela chave numérica. Canceladas contam para aparecer (C.8). */
