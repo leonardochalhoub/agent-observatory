@@ -8,7 +8,7 @@ import { Estado } from "./Estado";
 import { useIdioma } from "./Idioma";
 import { dataCurta, int } from "./format";
 import { DesempenhoCausas, linhasDasCausas, type ChaveDaCausa } from "./DesempenhoCausas";
-import { DesempenhoLicoes, FILTROS, type Filtro } from "./DesempenhoLicoes";
+import { DesempenhoLicoes, FILTROS, mostra, type Filtro } from "./DesempenhoLicoes";
 import { DesempenhoCiclo, DesempenhoPesa, type Bloco } from "./DesempenhoCiclo";
 import { t, localAtual, type Chave } from "@/lib/idioma";
 import { causaPrincipal } from "@/lib/desempenho";
@@ -48,7 +48,7 @@ export const EXPLICA_CAUSA: Record<Causa, Chave> = {
 export const tempo = (min: number) => (min === 0 ? "0" : curto(min * 60_000));
 /** Em lugar estreito: com horas e minutos, sem o "min" final e com dois dígitos ("2 h 04"). */
 export const estreito = (min: number) => (min >= 60 && min % 60 ? `${int(Math.floor(min / 60))} h ${String(min % 60).padStart(2, "0")}` : tempo(min));
-const decimal = (n: number, casas: number) => n.toLocaleString(localAtual(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
+export const decimal = (n: number, casas: number) => n.toLocaleString(localAtual(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
 /** Quantas vezes o previsto, com uma casa: a conta da rota. */
 const emVezes = (real: number, previsto: number) => Math.round((real * 10) / previsto) / 10;
 
@@ -683,7 +683,8 @@ export function Desempenho() {
     <div role="group" aria-label={t("Mostrar lições")} className="desempenho-filtros">
       {FILTROS.map(([chave, rotulo]) => (
         <button key={chave} type="button" data-testid={`licao-filtro-${chave}`} aria-pressed={filtro === chave} onClick={() => filtra(chave)}>
-          {t(rotulo)}
+          {t(rotulo)}{" "}
+          <small>{int(data?.licoes.filter((l) => mostra(l, chave)).length ?? 0)}</small>
         </button>
       ))}
     </div>
