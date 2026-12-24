@@ -29,7 +29,7 @@ function entrada(over: Partial<EntradaAgile> = {}): EntradaAgile {
 const achada = (r: Agile, numero: number) => r.historias.find((h) => h.numero === numero)!;
 
 test("AR-1 A-5: cada situação sai com a palavra da coluna do quadro; esperando você é só o needs_you", () => {
-  const r = montaArvore(entrada({ tarefas: [
+  const r = montaArvore(entrada({ registro: reg({ factories: new Map([["loja-aurora", { id: "loja-aurora", sigla: "LAU" }]]) }), tarefas: [
     tarefa(201), // planejada
     tarefa(202, { estado: "in_progress", despachos: TRABALHANDO }), // andamento
     tarefa(203, { estado: "waiting", espera: { text: "Aguarda o dono", instante: null } }), // esperando
@@ -39,8 +39,8 @@ test("AR-1 A-5: cada situação sai com a palavra da coluna do quadro; esperando
   ] }));
   const cols = [201, 202, 203, 204, 205, 206].map((n) => [achada(r, n).coluna, achada(r, n).esperaVoce]);
   expect(cols).toEqual([["planejada", false], ["andamento", false], ["esperando", false], ["esperando", true], ["erro", false], ["concluida", false]]);
-  // a linha traz a chave, o bot, os comentários e o tempo: chave proposta "OBS-<número>" (pergunta aberta no contrato)
-  expect(achada(r, 202)).toMatchObject({ chave: "OBS-202", bot: "bot-a", comentarios: 0 });
+  // a chave é a sigla da factory da história + número: loja-aurora tem sigla LAU no registro (LAU-202)
+  expect(achada(r, 202)).toMatchObject({ chave: "LAU-202", bot: "bot-a", comentarios: 0 });
 });
 
 test("AR-2 C.5 concluída: o medido do registro vale antes das etapas; sem ele, as etapas; sem as duas, o estimado", () => {
@@ -164,6 +164,10 @@ test("AR-9 C.7 e C.8 factories: mais histórias primeiro, Sem factory no fim, se
   expect(r.factories.find((f) => f.id === "horta")?.sigla, "sem sigla no registro: três primeiras letras").toBe("HOR");
   expect(r.factories.find((f) => f.id === "sem-factory")?.sigla).toBe("AVU");
   expect(r.factories.some((f) => f.id === "vazia"), "factory sem história não aparece").toBe(false);
+  // chave: sigla da factory da história + número; sem-factory é AVU; sem sigla no registro, três letras (horta: HOR)
+  expect(achada(r, 501).chave).toBe("LAU-501");
+  expect(achada(r, 504).chave).toBe("HOR-504");
+  expect(achada(r, 506).chave).toBe("AVU-506");
 });
 
 test("AR-10 C.7 épicos: com andamento, esperando, por fazer e prontos; dentro do grupo, pela chave", () => {
