@@ -42,9 +42,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T01:02:15Z
 evidence_refs: []
 
 tests:
@@ -55,6 +55,10 @@ signed_off: true
 signed_off_by: supervisor:Vitória
 signed_off_at: 2026-12-24T00:13:08Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:1b3c1640ae9894e99025e2299c80cc5f3c404941441e18f5a84d3c05fa1ba45c
+accepted_tier: 1
+accepted_attempt_id: f8b27fb3-fe31-425d-be2c-ed5fa5ffa3ac
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:1b3c1640ae9894e99025e2299c80cc5f3c404941441e18f5a84d3c05fa1ba45c
+acceptance_record_digest: sha256:ec3d001183377c94f7b2a4d2689fc6eea6b46b33de8d0f2dc3bec4bc997ce857
 ---
 Papel: worker Otto | especialista-telas; leia a definição dela e atue como tal.
 
