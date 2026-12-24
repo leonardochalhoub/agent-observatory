@@ -13,6 +13,9 @@ depends_on: []
 supersedes: (none)
 
 touches_paths:
+  - src/i18n/principal.json
+  - src/components/Quadro.tsx
+  - src/app/api/tokenomics/route.ts
   - src/server/tokenomics.ts
   - src/lib/tokenomics.ts
   - src/server/factories.ts
@@ -82,12 +85,15 @@ Fonte: Task-Spec `SPEC_F91_TOKENOMICS_TEMPO.md` v3 (fora do repositório), R-7 a
 5. `src/server/quadro.ts`: `quadro(db, periodo: Periodo | "intervalo", agora, custom?)`. Em intervalo, `trechoAnterior` não entra: o campo de comparação fica `null` (como na primeira tarefa mais nova que o trecho).
 6. `src/app/api/quadro/route.ts`: mesma validação de B-4; sem `periodo`, continua semana.
 
+7. `src/components/Quadro.tsx`: só o registro de períodos (`Record<Periodo, Chave>`, linha 41) ganha a chave `intervalo`, para o `typecheck` passar com o tipo novo com o texto "no período", que entra em `src/i18n/principal.json` como `"no período": ["en el período", "in the period"]`. Nada mais nele.
+8. `src/app/api/tokenomics/route.ts`: troca `new Date()` por `now()` de `runtime.ts`, para `OBS_NOW` valer (TK-I3).
+
 ## Não mexer (arquivo a arquivo)
 - `src/server/metrics.ts` (aqui `clippedRuns` só serve de referência; copie a regra, não importe nada novo)
 - `src/server/dashboard.ts`, `src/lib/period.ts`, `src/server/runtime.ts`, `src/server/db.ts`
 - `src/app/api/finops/route.ts`, `src/server/desempenho.ts`
-- `src/app/tokenomics/page.tsx`, `src/components/tokenomics/filtro.ts`, `src/components/tokenomics/cena.tsx`, `src/components/tokenomics/saiu.tsx`, `src/components/tokenomics/dia.tsx`, `src/components/tokenomics.css`, `src/components/Quadro.tsx`, `src/components/quadro.css`, `src/components/Dashboard.tsx`
-- `src/i18n/tokenomics.json`, `src/i18n/principal.json`, `src/i18n/casca.json`
+- `src/app/tokenomics/page.tsx`, `src/components/tokenomics/filtro.ts`, `src/components/tokenomics/cena.tsx`, `src/components/tokenomics/saiu.tsx`, `src/components/tokenomics/dia.tsx`, `src/components/tokenomics.css`, `src/components/quadro.css`, `src/components/Dashboard.tsx`
+- `src/i18n/tokenomics.json`, `src/i18n/casca.json`
 - `tests/unit/tokenomics-horas.spec.ts` (TK-H1 a TK-H3 precisam ficar verdes sem mudança)
 - `factories.yaml`, `config/observatory.json`, `config/tokenomics.json`
 
@@ -138,7 +144,7 @@ eval_1() {
 }
 # eval_2: servidor compilado e a rota de integração com OBS_NOW fixo
 eval_2() {
-  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && npm run build 2>&1 | tail -40 && timeout 300 npx vitest run tests/integration/tokenomics-horas-rota.spec.ts 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && npm run build 2>&1 | tail -40 && timeout 300 npx vitest run tests/integration/tokenomics-horas-rota.spec.ts tests/integration/tokenomics-rota.spec.ts tests/integration/respostas-prontas.spec.ts 2>&1 | tail -40
 }
 ```
 

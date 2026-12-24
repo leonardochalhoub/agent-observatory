@@ -26,7 +26,7 @@ beforeAll(async () => {
   mkdirSync(pasta, { recursive: true });
   // 15/12 10:00 SP = 13:00Z. Comando Bash de 10:00 a 10:25 (25 min, janela de comando); pergunta de 11:00 a 14:00 (AskUserQuestion, 3 h).
   writeLines(join(pasta, "sessao-aurora-horas.jsonl"), [
-    userRow(SESSAO, "2026-12-15T12:59:00.000Z", "Pedido da Loja Aurora", 0),
+    userRow(SESSAO, "2026-12-15T13:00:00.000Z", "Pedido da Loja Aurora", 0),
     ferramenta("2026-12-15T13:00:00.000Z", "t-bash", "Bash"),
     resultado("2026-12-15T13:25:00.000Z", "t-bash"),
     ferramenta("2026-12-15T14:00:00.000Z", "t-pergunta", "AskUserQuestion"),
