@@ -36,7 +36,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/como-trabalhamos.spec.ts
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Rosa
+signed_off_at: 2026-12-24T17:15:57Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8fd2bdd29b21d898b3ebdd0ddcfb2e1737b11c577ac6bf39fae574d688ff805b
 ---
 Papel: worker Hugo | task-architect; a folha é lida pelo executor de tela (`especialista-telas`).
 
