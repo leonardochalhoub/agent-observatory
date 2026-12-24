@@ -1,5 +1,5 @@
 ---
-id: T-20261222-faixa-da-factory-c2
+id: T-20261222-faixa-da-factory-d
 title: "Faixa da factory em todas as páginas, com a setinha, a lista e a escolha no endereço"
 titulo: "Faixa da factory em todas as páginas"
 status: ready
@@ -44,10 +44,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Norma
-signed_off_at: 2026-12-24T17:12:21Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3c3771c4fdef50fc4d56593d0ad4e3194ca35e461950ff1919a12461e8d45f4b
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-telas.
 
@@ -96,11 +95,11 @@ Este contrato é a parte 3 da tarefa 243. Não escreva código fora dos arquivos
 
 ## Ciclo anterior
 
-- causa: aceite caiu: contrato reassinado deixou o handoff velho, e a lista as vezes nao abre porque espera /api/faixa
-- correcao: folha nova; a lista abre com os nomes sem esperar /api/faixa
+- causa: a faixa pede os nomes a `/api/factories`, que faz todas as contas e demora; a lista às vezes não abre (LR-3)
+- correcao: os nomes saem do layout, de `lerDeclaracao()` (anexo C da spec)
 - skill: factory-licoes
 
-O código do ciclo anterior é posto nesta pasta logo no começo da tentativa (FactoryNoTopo.tsx, factory-no-topo.css e os demais, já verdes). Confira com `git status` e **não o reescreva**. Falta só isto: a lista aparece assim que os NOMES chegam (`aberta && fabricas !== null`), sem esperar `/api/faixa`; o anel entra quando a resposta chegar (`vivas` nulo conta como ninguém). Depois de clicar na setinha, a lista tem de abrir sempre (provas: FD-17 e LR-3).
+O código do ciclo anterior é posto nesta pasta no começo da tentativa (já verde em tudo, menos nisto). Confira com `git status` e **não o reescreva**. Falta só: em `src/app/layout.tsx` (servidor), ler `lerDeclaracao()` de `@/server/factories` e passar `[{id, nome}]` das declaradas, na mesma ordem em que a aba Factories as mostra, como propriedade para `FactoryNoTopo`; em `FactoryNoTopo.tsx`, usar essa propriedade e **não pedir `/api/factories`**. Assim o nome e as opções já vêm no HTML e a setinha abre a lista na hora. `/api/faixa` continua só para o anel. Não importe nada de `src/server` em componente de cliente. Provas: LR-3, FD-4, FD-17.
 
 ## Goal
 Quem escolhe uma factory vê só ela em todas as páginas, sem sair da aba, e o endereço a guarda. A faixa tem 40 px e não empurra o conteúdo; nenhuma página rola para o lado.
