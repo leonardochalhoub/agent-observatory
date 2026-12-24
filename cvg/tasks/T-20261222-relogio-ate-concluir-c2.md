@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T02:52:52Z
 evidence_refs: []
 
 tests:
@@ -44,6 +44,10 @@ signed_off: true
 signed_off_by: supervisor:Olívia
 signed_off_at: 2026-12-24T02:49:18Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:3d236cf74573c4c43e6185731e2fb929c8cc75fc142f860e8dfc07c2e3ddb3ea
+accepted_tier: 1
+accepted_attempt_id: 2d12d223-fc6e-4447-bf4f-54d300a7028f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3d236cf74573c4c43e6185731e2fb929c8cc75fc142f860e8dfc07c2e3ddb3ea
+acceptance_record_digest: sha256:4ca7aea4a1dbbd078962e1e79838a322e4376c018622989051e68b19d6acb600
 ---
 Papel: worker Davi | especialista-dados-ts.
 
