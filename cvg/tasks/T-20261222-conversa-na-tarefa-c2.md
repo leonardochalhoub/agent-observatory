@@ -36,9 +36,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T15:10:01Z
 evidence_refs: []
 
 tests:
@@ -47,6 +47,10 @@ signed_off: true
 signed_off_by: supervisor:Lúcia
 signed_off_at: 2026-12-24T14:52:28Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:2e4d2d9e33d770800fe20f2d449535b177a64d43e15c422ed9ff4b3432e6124a
+accepted_tier: 1
+accepted_attempt_id: 1e689bd6-a295-45c7-931e-40f0d07b1668
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2e4d2d9e33d770800fe20f2d449535b177a64d43e15c422ed9ff4b3432e6124a
+acceptance_record_digest: sha256:93d72cab8ee76dc1338df4dfbaebfc48940548e94e790dec5b4808e411248b35
 ---
 Papel: worker Enzo | especialista-telas; leia a definição dela e atue como tal.
 
