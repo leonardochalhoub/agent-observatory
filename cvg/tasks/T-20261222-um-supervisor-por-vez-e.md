@@ -1,5 +1,5 @@
 ---
-id: T-20261222-um-supervisor-por-vez-d
+id: T-20261222-um-supervisor-por-vez-e
 title: "A página da tarefa mostra um SUPERVISOR por vez"
 titulo: "Um supervisor por vez"
 status: ready
@@ -40,10 +40,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Teresa
-signed_off_at: 2026-12-24T09:34:06Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:28d67886e7ac880f745a1347bf4e5ae4aebb7acfe90d2822a4bbf3771eb5e214
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -93,9 +92,9 @@ Contexto: Com vários SUPERVISORES a página vira uma pilha e não cabe na tela.
 
 ## Ciclo anterior
 
-- causa: US-8 media o seletor contra as abas, que subiram para a linha do titulo; medido contra os numeros, a 984 o seletor fica 6 px acima deles
-- correcao: uma correcao so, no codigo: em tarefa.css, .supervisor-lugar ganha align-items: center e min-height: 40px, a altura da linha dos numeros; nada mais muda
-- skill: Controle ao lado de uma lista alinhada ao centro precisa da mesma altura de linha
+- causa: o contrato nao liberava tests/fixtures/idioma/spec.arquivos, que passou a existir no painel-v1
+- correcao: spec.arquivos entra em touches_paths; o codigo verde do -d volta sem mudanca
+- skill: Arquivo que outra folha criou sai de creates_paths e entra em touches_paths ao remontar o contrato sobre a base nova
 
 ## Goal
 Uma tarefa com vários SUPERVISORES cabe na tela como a de um só, e a pessoa escolhe qual ver.
