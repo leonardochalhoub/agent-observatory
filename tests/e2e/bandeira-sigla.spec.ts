@@ -82,16 +82,21 @@ async function contadoresDeQuatroAlgarismos(page: Page) {
   );
 }
 
-test("BS-6: a 1200 px, trocar de idioma não mexe em nenhuma aba do cabeçalho, nos três idiomas", async ({ page, start }) => {
+test("BS-6: a 1200 px, a sigla abrir e fechar não mexe em nenhuma aba do cabeçalho, nos três idiomas", async ({ page, start }) => {
   const app = await start();
+  await relogio(page);
   await page.setViewportSize({ width: 1200, height: 700 });
   await contadoresDeQuatroAlgarismos(page);
   await page.goto(app.url("/finops"));
+  // o nome das abas muda com o idioma: a comparação é entre aberta e fechada, no mesmo idioma
   const abas = () => page.locator("header.top a").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().x)));
-  const antes = await abas();
   for (const i of ["es", "en", "pt"] as const) {
     await escolhe(page, i);
-    expect(await abas(), `${i}: posição das abas`).toEqual(antes);
+    await expect(siglaDe(page, i)).toBeVisible();
+    const aberta = await abas();
+    await page.clock.runFor(3400);
+    await expect(siglaDe(page, i)).toBeHidden();
+    expect(await abas(), `${i}: posição das abas`).toEqual(aberta);
   }
 });
 
@@ -138,6 +143,8 @@ test("BS-10: a 390 px, escolher não muda a largura do botão nem a altura da ba
   const botao = page.locator(".idioma-botao");
   const barra = page.locator("header.top");
   const [antesB, antesH] = [(await botao.boundingBox())!.width, (await barra.boundingBox())!.height];
+  // abaixo de 1200 px os rádios ficam na lista, que o botão abre
+  await botao.click();
   await escolhe(page, "en");
   // o botão fica 56 px de largura (alvo de 44 px) e a barra não cresce: a sigla sai num balão embaixo
   expect((await botao.boundingBox())!.width, "largura do botão").toBe(antesB);
