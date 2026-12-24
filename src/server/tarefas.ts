@@ -5,6 +5,7 @@ import type { OrcaItem, OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { alcance, clock, idDoDespacho, metricOfRuns, primeiroPedido, tituloDoDespacho, type Metric } from "./metrics";
+import { FECHADOS, voltas } from "./volta";
 
 export interface Despacho {
   ref: string;
@@ -18,6 +19,8 @@ export interface Despacho {
   /** o supervisor despachado e o que ele alcança pelas arestas; sem sessão, vazio */
   execucoes: number[];
   semSessao: boolean;
+  /** o despacho fechou, mas o SUPERVISOR respondeu depois do fim: segue trabalhando (F48); a falha continua em `estado` e `motivo` */
+  voltou: boolean;
 }
 export interface Tarefa {
   numero: number;
@@ -47,27 +50,31 @@ function itensDoOrca(db: Db): OrcaItem[] {
 /** Entre uma etapa e outra: a tarefa segue em andamento até 10 minutos depois do último sinal dela (F48). */
 const FOLGA_MS = 10 * 60_000;
 const ms = (iso: string | null | undefined): number => (iso ? Date.parse(iso) : NaN);
+/** Situações em que a tarefa ainda pode voltar a trabalhar (F48). */
+const ABERTAS: readonly (string | null)[] = ["planned", "waiting", "in_progress"];
 
 /**
  * A situação que o painel mostra, em todas as telas (F48). Em andamento quer dizer que alguém trabalha na tarefa, ou que o
  * último sinal dela tem no máximo `FOLGA_MS`. Com `agora` de fora: quem chama decide a hora.
  */
-function situacao(item: OrcaItem, agora: number): string | null {
+function situacao(item: OrcaItem, agora: number, despachos: Despacho[], voltouEm: Map<Despacho, number>): string | null {
   const estado = item.status;
   if (estado !== "planned" && estado !== "waiting" && estado !== "in_progress") return estado;
-  if (item.dispatches.some((d) => d.state === "working")) {
+  // trabalha quem tem despacho `working` ou um que voltou (F48); o instante dele é o início, ou a última resposta da volta
+  const trabalhando = despachos.filter((d) => d.estado === "working" || d.voltou);
+  if (trabalhando.length) {
     if (estado !== "waiting") return "in_progress";
     // posta em espera depois que o agente começou: só volta quando algum despacho aberto começou depois da espera
     const espera = ms(item.espera?.instante);
     const marca = Number.isFinite(espera) ? espera : ms(item.updatedAt);
-    const alguemDepois = item.dispatches.some((d) => d.state === "working" && ms(d.startedAt) > marca);
+    const alguemDepois = trabalhando.some((d) => (voltouEm.get(d) ?? ms(d.inicio)) > marca);
     return alguemDepois ? "in_progress" : "waiting";
   }
   if (estado !== "in_progress") return estado;
   // a última tentativa, pela ordem de início, falhou ou parou: a tarefa segue em Com erro
-  const ultimo = [...item.dispatches].sort((a, b) => ordem(a.startedAt, b.startedAt)).at(-1);
-  if (ultimo?.state === "failed" || ultimo?.state === "stopped") return "in_progress";
-  const sinais = [ms(item.updatedAt), ...item.dispatches.map((d) => ms(d.settledAt))].filter(Number.isFinite);
+  const ultimo = [...despachos].sort((a, b) => ordem(a.inicio, b.inicio)).at(-1);
+  if (ultimo?.estado === "failed" || ultimo?.estado === "stopped") return "in_progress";
+  const sinais = [ms(item.updatedAt), ...despachos.map((d) => ms(d.fim))].filter(Number.isFinite);
   const ultimoSinal = sinais.length ? Math.max(...sinais) : -Infinity;
   return agora - ultimoSinal > FOLGA_MS ? "planned" : "in_progress";
 }
@@ -82,28 +89,52 @@ export function tarefasDoOrca(db: Db, agora = clock()): Tarefa[] {
     const id = idDoDespacho(pedido);
     if (id !== undefined && !supervisorDe.has(id)) supervisorDe.set(id, runId);
   }
-  return itens
-    .map((item) => {
-      const despachos = item.dispatches.map((d): Despacho => {
-        const supervisor = supervisorDe.get(d.ref) ?? (d.latest === null ? undefined : supervisorDe.get(d.latest));
-        return {
-          ref: d.ref,
-          latest: d.latest,
-          titulo: tituloDoDespacho(item, d),
-          estado: d.state,
-          inicio: d.startedAt,
-          fim: d.settledAt,
-          motivo: d.motivo ?? null,
-          execucoes: supervisor === undefined ? [] : alcance(db, supervisor),
-          semSessao: supervisor === undefined,
-        };
+  // os despachos de cada item, em ordem de início; o SUPERVISOR de cada um é a 1ª execução do alcance
+  const lidos = itens.map((item) => {
+    const base = item.dispatches.map((d): Omit<Despacho, "voltou"> => {
+      const supervisor = supervisorDe.get(d.ref) ?? (d.latest === null ? undefined : supervisorDe.get(d.latest));
+      return {
+        ref: d.ref,
+        latest: d.latest,
+        titulo: tituloDoDespacho(item, d),
+        estado: d.state,
+        inicio: d.startedAt,
+        fim: d.settledAt,
+        motivo: d.motivo ?? null,
+        execucoes: supervisor === undefined ? [] : alcance(db, supervisor),
+        semSessao: supervisor === undefined,
+      };
+    });
+    base.sort((a, b) => ordem(a.inicio, b.inicio));
+    return { item, base };
+  });
+  // quem voltou (F48): só tarefa em andamento, planejada ou em espera, e só despacho fechado; uma consulta para todas
+  const fechados = lidos
+    .filter(({ item }) => ABERTAS.includes(item.status))
+    .flatMap(({ base }) =>
+      base.flatMap((d) => {
+        const supervisor = d.execucoes[0];
+        return supervisor !== undefined && FECHADOS.includes(d.estado ?? "") ? [{ supervisor, execucoes: d.execucoes, settledAt: d.fim }] : [];
+      }),
+    );
+  const voltaram = voltas(db, fechados, agora);
+
+  return lidos
+    .map(({ item, base }) => {
+      // a volta vale só em tarefa aberta; o instante dela guarda a espera e a situação (`voltouEm`)
+      const voltouEm = new Map<Despacho, number>();
+      const despachos = base.map((d): Despacho => {
+        const supervisor = d.execucoes[0];
+        const quando = ABERTAS.includes(item.status) && supervisor !== undefined && FECHADOS.includes(d.estado ?? "") ? voltaram.get(supervisor) : undefined;
+        const despacho: Despacho = { ...d, voltou: quando !== undefined };
+        if (quando !== undefined) voltouEm.set(despacho, quando);
+        return despacho;
       });
-      despachos.sort((a, b) => ordem(a.inicio, b.inicio));
       return {
         numero: item.number,
         titulo: item.title,
         resumo: item.description,
-        estado: situacao(item, agora),
+        estado: situacao(item, agora, despachos, voltouEm),
         bot: item.bot,
         criadaEm: item.createdAt,
         atualizadaEm: item.updatedAt,

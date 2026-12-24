@@ -117,5 +117,6 @@
   "ainda não rodou": ["aún no se ha ejecutado", "has not run yet"],
   "juiz": ["juez", "judge"],
   "executor da fábrica": ["ejecutor de la factory", "factory executor"],
-  "supervisor": ["supervisor", "supervisor"]
+  "supervisor": ["supervisor", "supervisor"],
+  "Esperando o teste do GitHub": ["Esperando la prueba de GitHub", "Waiting for the GitHub test"]
 }

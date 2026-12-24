@@ -5,7 +5,9 @@ import type { Papel } from "../lib/papel";
 import type { OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
 import { calcularEstado, type EntradaEstado } from "./estado";
+import { esperasDoGithub } from "./espera-github";
 import { idDoDespacho, judgments, primeirosPedidos } from "./metrics";
+import { FECHADOS, voltas } from "./volta";
 
 /** O que a árvore já sabe, para não ler de novo. `descendentes` é por spawn, sem juízes, e pode trazer o próprio id. */
 export interface ContextoEstado {
@@ -93,15 +95,22 @@ function resultadoDaFolha(corpos: (string | null)[]): boolean | null {
   return null;
 }
 
-/** Estado de cada despacho do Orca, por `ref` e por `latest`. O `ref` vale primeiro. */
-function estadosDoOrca(db: Db): { porRef: Map<string, string | null>; porUltimo: Map<string, string | null> } {
-  const porRef = new Map<string, string | null>();
-  const porUltimo = new Map<string, string | null>();
+/** Despacho do Orca como o estado o lê: a situação e o fim (`settledAt`; estado gravado antes pode não ter). */
+interface DespachoOrca {
+  estado: string | null;
+  fim: string | null | undefined;
+}
+
+/** Despacho do Orca de cada `ref` e de cada `latest`. O `ref` vale primeiro. */
+function estadosDoOrca(db: Db): { porRef: Map<string, DespachoOrca>; porUltimo: Map<string, DespachoOrca> } {
+  const porRef = new Map<string, DespachoOrca>();
+  const porUltimo = new Map<string, DespachoOrca>();
   const estado = consulta<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'orca'")[0]?.value;
   for (const item of estado ? ((JSON.parse(estado) as OrcaState).items ?? []) : [])
     for (const d of item.dispatches) {
-      porRef.set(d.ref, d.state);
-      if (d.latest) porUltimo.set(d.latest, d.state);
+      const valor: DespachoOrca = { estado: d.state, fim: d.settledAt };
+      porRef.set(d.ref, valor);
+      if (d.latest) porUltimo.set(d.latest, valor);
     }
   return { porRef, porUltimo };
 }
@@ -343,10 +352,20 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
   };
 
   // despacho do Orca da execução: o `--dispatch-id` do primeiro pedido, achado em `ref` ou `latest`
-  const despachoDe = (r: Execucao): EstadoDespacho | null => {
+  const dispatchDe = (r: Execucao): DespachoOrca | undefined => {
     const pedido = pedidos.get(r.id);
     const idDespacho = pedido === undefined ? undefined : idDoDespacho(pedido);
-    const valor = idDespacho === undefined ? undefined : orca.porRef.has(idDespacho) ? orca.porRef.get(idDespacho) : orca.porUltimo.get(idDespacho);
+    return idDespacho === undefined ? undefined : (orca.porRef.get(idDespacho) ?? orca.porUltimo.get(idDespacho));
+  };
+  // SUPERVISOR que voltou (F48): despacho fechado, com resposta dele depois do fim; o despacho conta como `working`
+  const fechados = visiveis.flatMap((r) => {
+    const d = dispatchDe(r);
+    return d !== undefined && d.estado !== null && FECHADOS.includes(d.estado) ? [{ supervisor: r.id, execucoes: [r.id, ...descendentesDe(r.id)], settledAt: d.fim }] : [];
+  });
+  const voltaram = voltas(db, fechados, agora);
+  const despachoDe = (r: Execucao): EstadoDespacho | null => {
+    if (voltaram.has(r.id)) return "working";
+    const valor = dispatchDe(r)?.estado;
     return ehDespacho(valor) ? valor : null;
   };
   // o SUPERVISOR trabalha: despacho `working`; sem despacho, turno aberto e recente
@@ -365,6 +384,12 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
       lancados.push({ id: r.id, pai, toolUse: r.tool_use_id, tarefa: tarefaDoExterno(r.external_id) });
   }
   const fimDoAviso = fimPelosAvisos(db, lancados);
+  // SUPERVISOR com despacho `working` e turno encerrado: a espera do GitHub em segundo plano, numa consulta só
+  const esperas = esperasDoGithub(
+    db,
+    visiveis.filter((r) => despachoDe(r) === "working" && !turnoAberto(r)).map((r) => r.id),
+    agora,
+  );
 
   for (const r of visiveis) {
     const papelDoId = papel.get(r.id);
@@ -403,6 +428,7 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
       resultadoPai,
       filhosAtivos,
       veredito,
+      githubDesde: esperas.get(r.id) ?? null,
       emTeste: folhaDoExecutor(r) !== null && supervisorTrabalha(paiDoRegistro === undefined ? undefined : porId.get(paiDoRegistro)),
       origem: veredito !== null ? "veredito do juiz no registro da Fábrica" : origemDe(r, decide, despacho, resultadoPai),
     };
