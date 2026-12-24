@@ -1,0 +1,101 @@
+// F64 folha tarefa-cabe: a página da tarefa cabe numa janela de 1272 × 649 com zoom de 150%, com o rodapé. A conta é a de src/lib/tarefa-cabe.ts.
+import type { Page } from "@playwright/test";
+import { expect, node, test } from "./app";
+import { abreTarefa, arvore, ESTADOS, grupo } from "./imagem";
+
+// a tela do dono: 1272 × 649 com zoom de 150%
+test.use({ viewport: { width: 1272, height: 649 }, deviceScaleFactor: 1.5 });
+
+const TITULO = "Canteiro novo";
+const RESUMO = "Pedido do dono: arrume a página e mostre o resto.";
+
+/** Uma tarefa com um supervisor, como a imagem da tela do dono. */
+const abreUm = async (page: Page, start: any, over: Record<string, unknown> = {}) => {
+  await arvore(page, 5);
+  const app = await start();
+  await abreTarefa(page, app, [grupo(1, app.runId("tree-main"), { titulo: TITULO, estado: "working", estadoAgente: ESTADOS[7] })], over);
+  await expect(node(page, "tree-main")).toBeVisible();
+};
+const caixa = async (page: Page) => (await page.getByTestId("graph").boundingBox())!;
+const fimDaCaixa = async (page: Page) => { const g = await caixa(page); return g.y + g.height; };
+
+test("CB-1: a 1272 × 649 com zoom de 150%, a página da tarefa não rola e o rodapé fica inteiro no fim da janela", async ({ page, start }) => {
+  await abreUm(page, start);
+  expect(await page.evaluate(() => window.innerWidth - document.documentElement.clientWidth), "sem barra de rolagem").toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight), "sem rolagem").toBe(true);
+  const rodape = (await page.getByTestId("rodape").boundingBox())!;
+  expect(rodape.y + rodape.height, "rodapé no fim da janela").toBeLessThanOrEqual(649.5);
+  expect(await fimDaCaixa(page), "a caixa acaba antes do rodapé").toBeLessThanOrEqual(rodape.y + 0.5);
+});
+
+test("CB-2: a caixa vai até 17 px do fim da janela (1 da borda e 16 da margem); sem rodapé, sobe até lá", async ({ page, start }) => {
+  await abreUm(page, start);
+  await page.getByTestId("rodape").evaluate((e) => ((e as HTMLElement).style.display = "none"));
+  await expect.poll(() => fimDaCaixa(page)).toBeGreaterThanOrEqual(631);
+  expect(await fimDaCaixa(page)).toBeLessThanOrEqual(632);
+});
+
+test("CB-3: a 1272 × 649 a legenda diz o lugar que a conta deu; na barra, fica dentro da barra da arquitetura", async ({ page, start }) => {
+  await abreUm(page, start);
+  const legenda = page.getByTestId("graph-legend");
+  const lugar = await legenda.getAttribute("data-lugar");
+  expect(lugar, "nesta janela a legenda não fica fora").not.toBe("fora");
+  if (lugar === "barra") {
+    const barra = (await page.locator(".graph-bar").boundingBox())!;
+    const l = (await legenda.boundingBox())!;
+    expect(l.y >= barra.y - 1 && l.y + l.height <= barra.y + barra.height + 1, "dentro da barra").toBe(true);
+  }
+});
+
+test("CB-4: a 984 × 662 a legenda fica escondida e continua no DOM, para a imagem baixada", async ({ browser, start }) => {
+  const context = await browser.newContext({ viewport: { width: 984, height: 662 } });
+  const page = await context.newPage();
+  await abreUm(page, start);
+  const legenda = page.getByTestId("graph-legend");
+  await expect(legenda).toHaveAttribute("data-lugar", "fora");
+  await expect(legenda).toBeHidden();
+  expect(await page.locator('[data-testid="graph-legend"] > li').count(), "itens na legenda").toBeGreaterThan(0);
+  await context.close();
+});
+
+test("CB-5: o painel do agente começa na linha dos números e termina junto com a caixa; quem rola é ele, nunca a página", async ({ page, start }) => {
+  await abreUm(page, start);
+  await node(page, "tree-main").click();
+  const painel = page.getByTestId("painel-agente");
+  await expect(painel).toBeVisible();
+  const p = (await painel.boundingBox())!;
+  const linha = (await page.locator(".tarefa-faixa-linha").boundingBox())!;
+  expect(Math.abs(p.y - linha.y), "começa na linha dos números").toBeLessThanOrEqual(2);
+  expect(Math.abs(p.y + p.height - (await fimDaCaixa(page))), "termina junto com a caixa").toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight), "a página não rola").toBe(true);
+});
+
+test("CB-6: o Resumo fica na aba Spec, que mostra o rótulo com o círculo tracejado quando não há spec", async ({ page, start }) => {
+  await abreUm(page, start, { resumo: RESUMO });
+  const trilho = page.getByTestId("tarefa-trilho");
+  const arquitetura = trilho.getByRole("tab", { name: "Arquitetura" });
+  const spec = trilho.getByRole("tab", { name: "Spec" });
+  await expect(arquitetura).toHaveAttribute("aria-selected", "true");
+  await expect(spec).toHaveAttribute("data-falta", "true");
+  await spec.click();
+  await expect(spec).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("tarefa-resumo")).toContainText("Pedido do dono");
+});
+
+test("CB-7: a 390 px o trilho ocupa a linha toda, com 44 px, e a página não rola de lado", async ({ browser, start }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await abreUm(page, start, { resumo: RESUMO });
+  expect((await page.getByTestId("tarefa-trilho").boundingBox())!.height).toBeCloseTo(44, 0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sem rolagem lateral").toBe(true);
+  await context.close();
+});
+
+test("CB-8: se algo acima da caixa muda de altura depois de montada, a caixa refaz a conta e a base continua no mesmo lugar", async ({ page, start }) => {
+  await abreUm(page, start);
+  const antes = await caixa(page);
+  await page.addStyleTag({ content: ".tarefa-topo { padding-bottom: 40px !important; }" });
+  await expect.poll(async () => (await caixa(page)).y).toBeGreaterThan(antes.y + 30);
+  expect(await fimDaCaixa(page)).toBeGreaterThanOrEqual(631);
+  expect(await fimDaCaixa(page)).toBeLessThanOrEqual(632);
+});
