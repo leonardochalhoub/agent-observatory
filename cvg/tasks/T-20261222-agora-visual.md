@@ -44,9 +44,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/agora-visual.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Rita
+signed_off_at: 2026-12-24T20:20:22Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2a8fb32919df7ab584f7b31b106b76e853018a8f7e496365561f1c54baf40ae2
 ---
 Papel: worker Lia | especialista-telas.
 
