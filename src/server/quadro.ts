@@ -90,7 +90,7 @@ const MOTIVO_FALHA: Record<Falha, string> = {
 };
 
 /** Posição da tarefa numa coluna, com o motivo e o relato (B-2 e B-3). */
-interface Posicao {
+export interface Posicao {
   coluna: IdColuna;
   estado: Estado;
   esperaVoce: boolean;
@@ -118,7 +118,7 @@ function motivoDaVolta(t: Tarefa): string | null {
 }
 
 /** Coluna pela primeira regra que servir (B-2). `null` = cancelada, fora do quadro. */
-function colunaDe(t: Tarefa): Posicao | null {
+export function colunaDe(t: Tarefa): Posicao | null {
   if (t.estado === "canceled") return null;
   // à espera, o despacho que ficou aberto não é trabalho: a coluna é Esperando, com o motivo escrito
   const trabalhando = t.estado !== "waiting" && t.despachos.some(vivo);
