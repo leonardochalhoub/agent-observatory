@@ -36,7 +36,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/como-trabalhamos.spec.ts
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Rosa
+signed_off_at: 2026-12-24T18:38:20Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:577784cc02a9fcce8b97ed67c35a890f913278ff5addeef566066eaa07d84c83
 ---
 Papel: worker Nina | especialista-telas.
 
