@@ -66,10 +66,9 @@ tests:
     - tests/e2e/caminho-no-topo.spec.ts
     - tests/e2e/lista-de-tarefas.spec.ts
     - tests/e2e/idioma-do-pais.spec.ts
-signed_off: true
-signed_off_by: supervisor:Olívia
-signed_off_at: 2026-12-24T01:20:15Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:392dd876d845e9f61411a7aa095d25e403aac9936cea5257e2b8497b8d54c411
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas.
 
@@ -168,7 +167,7 @@ eval_2
 
 ## Não faça nesta folha
 - editar qualquer teste; mudar comportamento, nome ou chamada; biblioteca de ícones
-- tocar em `src/server/*`, `src/app/*`, os outros componentes, os testes
+- tocar em `src/lib/*`, `src/server/*`, `src/app/*`, os outros componentes, os testes
 
 ## Papéis
 - supervisor: Olívia | agentspec:architect:genai-architect
@@ -187,7 +186,7 @@ Reverter os arquivos da folha; estacionar com contexto.
 - mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
 
 ## Do-Not-Touch
-- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+- `src/server/label.ts`, `src/server/derive.ts`, os testes
 
 ## Open Questions
 (none)
