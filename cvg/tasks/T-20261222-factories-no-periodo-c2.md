@@ -142,6 +142,7 @@ eval_1() {
 # eval_2: a tela de verdade, com o build feito; só os casos que a mudança altera (número, texto, ordem, clique)
 eval_2() {
   cd "$(git rev-parse --show-toplevel)" && npm run build >/dev/null 2>&1; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; [ "$rc" -eq 0 ] || return "$rc"
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/factories-periodo.spec.ts tests/e2e/factories.spec.ts tests/e2e/atalhos.spec.ts -g "FPE-1|FPE-2|FT-2:|FT-3:|FT-7:|AL-1:"
 }
 ```
