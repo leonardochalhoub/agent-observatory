@@ -24,7 +24,7 @@
 .tarefa-tempo a:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
 
 /* faixa de números: uma lista, com 40 px de altura mínima; "Expandir tudo" e "Recolher tudo" encostados à direita */
-.tarefa-faixa-linha { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; }
+.tarefa-faixa-linha { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 4px 0; }
 .tarefa-faixa { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; min-height: 40px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .tarefa-grupos { display: flex; flex: none; gap: 4px; margin-left: auto; }
 .tarefa-grupos button { min-height: 32px; padding: 0 10px; font-size: 13px; }
@@ -72,4 +72,27 @@
   .despacho-execucao { position: static; height: auto; margin: 4px 12px 0; }
   .despacho-cabecalho { padding-right: 12px; }
   .despacho-cabecalho h2 { order: 9; flex: 1 0 100%; }
+}
+
+/* trilho "Arquitetura | Spec": na linha dos números, à direita, com 32 px de altura. A aba escolhida fica em negrito e com fundo */
+.tarefa-trilho { display: inline-flex; flex: none; box-sizing: border-box; height: 32px; margin-left: auto; border: 1px solid var(--color-border); border-radius: 999px; overflow: hidden; }
+.tarefa-trilho [role="tab"] { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 0; border-radius: 0; background: none; color: var(--color-body); font-size: 13px; }
+.tarefa-trilho [role="tab"][aria-selected="true"] { font-weight: 600; background: var(--color-subtle); }
+/* sem spec: círculo tracejado antes do rótulo (a forma diz a falta; o texto também) */
+.tarefa-trilho [data-falta="true"]::before { content: ""; flex: none; width: 10px; height: 10px; margin-right: 6px; border: 1.5px dashed var(--muted); border-radius: 50%; }
+.tarefa-trilho [role="tab"]:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -4px; }
+/* a aba que não está escolhida não aparece vazia */
+.tarefa-aba:empty { display: none; }
+
+/* abaixo de 900 px o trilho ocupa a linha toda, com 44 px de altura e alvos de 44 px */
+@media (max-width: 899px) {
+  .tarefa-trilho { flex: 1 0 100%; height: 44px; margin-left: 0; }
+  .tarefa-trilho [role="tab"] { min-height: 44px; }
+}
+
+/* painel do agente: começa na linha dos números e termina com a caixa; quem rola é ele (a página não rola). Só no desktop */
+@media (min-width: 900px) {
+  .tarefa-cabe .tarefa-corpo.com-detalhe { align-items: stretch; }
+  .tarefa-cabe .tarefa-painel { position: relative; min-height: 0; margin-top: 4px; }
+  .tarefa-cabe .tarefa-painel > .zona-detalhe { position: absolute; inset: 0; height: auto; }
 }
