@@ -1,12 +1,12 @@
 ---
-id: T-20261222-finops-acabamento
+id: T-20261222-finops-acabamento-c2
 title: "Acabamento do FinOps e o alto do painel sem rolagem"
 titulo: "Acabamento do FinOps"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -20,12 +20,7 @@ touches_paths:
   - src/components/operacoes.css
   - src/components/mais-paginas.css
   - src/components/UltimasOperacoes.tsx
-  - tests/unit/barras.spec.ts
-  - tests/e2e/logo-acende.spec.ts
-  - tests/e2e/ultimas-operacoes.spec.ts
-  - tests/e2e/operacoes-acabamento.spec.ts
-creates_paths:
-  - tests/e2e/finops-acabamento.spec.ts
+creates_paths: []
 source_note: "F18a finops-acabamento"
 created: 2026-12-24T08:53:28Z
 tags: []
@@ -45,16 +40,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/finops-acabamento.spec.ts
-    - tests/unit/barras.spec.ts
-    - tests/e2e/logo-acende.spec.ts
-    - tests/e2e/ultimas-operacoes.spec.ts
-    - tests/e2e/operacoes-acabamento.spec.ts
-signed_off: true
-signed_off_by: supervisor:Iara
-signed_off_at: 2026-12-24T08:56:50Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:9a654a33515f58da3f2bce07e5850609e7c04009261058ca312a18560d134d13
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Ravi | especialista-telas.
 
@@ -94,6 +83,12 @@ Acabamento pedido na revisão do Designer e conserto junto, texto da spec F68 v4
 - tempo: a lista chega depois da página e a fonte termina de carregar antes da medida (tests/e2e/finops-acabamento.spec.ts, A-10, eval_2)
 - falha: gasto nulo ou zero não vira barra; `largura` com maior 0 dá 0 (tests/unit/barras.spec.ts, BU-5, eval_1)
 - real: a 1272 × 649 (fator 1,5), 1440, 1248, 1100, 984 e 390 px (tests/e2e/finops-acabamento.spec.ts; tests/e2e/logo-acende.spec.ts, LA-1; tests/e2e/barra-e-menu.spec.ts, A-5, eval_2)
+
+## Ciclo anterior
+
+- causa: o laco em Haiku mudou so o piso da barra e encerrou
+- correcao: implemente TODOS os B-1 a B-6 seguindo Onde mexer; o comando de teste do worker so mostra o eval_1 (tipos e unidade), e TESTE=VERDE nao prova as telas do eval_2, que rodam depois: nao pare no piso da barra
+- skill: factory-licoes
 
 ## Goal
 Os três cartões terminam na mesma linha, "Sem factory" se explica, nada some nem é cortado no FinOps, e o alto do painel não rola.
@@ -142,7 +137,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 240
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
