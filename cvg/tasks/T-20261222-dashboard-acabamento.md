@@ -49,9 +49,10 @@ tests:
   paths:
     - tests/unit/quadro-cabe.spec.ts
     - tests/e2e/dashboard-acabamento.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Sofia
+signed_off_at: 2026-12-24T08:54:30Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:d1e01bb0f7e1fffc13a87be87fa1eecb49259b03cd4e96e2e8bd8508c070bccf
 ---
 Papel: worker Vera | especialista-telas.
 
