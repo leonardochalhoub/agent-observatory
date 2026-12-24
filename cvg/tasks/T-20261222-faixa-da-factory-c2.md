@@ -1,12 +1,12 @@
 ---
-id: T-20261222-faixa-da-factory
+id: T-20261222-faixa-da-factory-c2
 title: "Faixa da factory em todas as páginas, com a setinha, a lista e a escolha no endereço"
 titulo: "Faixa da factory em todas as páginas"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -24,8 +24,6 @@ touches_paths:
 creates_paths:
   - src/components/FactoryNoTopo.tsx
   - src/components/factory-no-topo.css
-  - tests/e2e/faixa-da-factory.spec.ts
-  - tests/unit/faixa-da-factory.spec.ts
 source_note: "F18a faixa-da-factory"
 created: 2026-12-24T16:10:12Z
 tags: []
@@ -45,13 +43,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/faixa-da-factory.spec.ts
-    - tests/unit/faixa-da-factory.spec.ts
-signed_off: true
-signed_off_by: supervisor:Norma
-signed_off_at: 2026-12-24T16:39:07Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:fe2c3f033069545535eca1e76ec7fe607f0f4f65fa9cdf727fae0d78acfbac89
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-telas.
 
@@ -97,6 +92,12 @@ Este contrato é a parte 3 da tarefa 243. Não escreva código fora dos arquivos
   - Frases de `frases/197-arquitetura.json` que o servidor usa em `src/server/recorte.ts`: "das {hora}" · "de las {hora}" · "at {hora}"; "de {dia} às {hora}" · "del {dia} a las {hora}" · "on {dia} at {hora}"; "sem horário registrado" · "sin hora registrada" · "with no time recorded"; "Sem tarefa registrada" · "Sin tarea registrada" · "No task recorded".
 - Arquivo de tela novo: `src/components/FactoryNoTopo.tsx` entra em `tests/fixtures/idioma/casca.arquivos` (já está).
 - Duas funções puras exportadas de `src/components/FactoryNoTopo.tsx`, usadas pelos testes unitários: `enderecoDaFactory(search: string, id: string | null): string` e `ordemDaLista(ids: string[]): string[]`.
+
+## Ciclo anterior
+
+- causa: aceite caiu: contrato reassinado deixou o handoff velho, e a lista as vezes nao abre porque espera /api/faixa
+- correcao: folha nova; a lista abre com os nomes sem esperar /api/faixa
+- skill: factory-licoes
 
 ## Goal
 Quem escolhe uma factory vê só ela em todas as páginas, sem sair da aba, e o endereço a guarda. A faixa tem 40 px e não empurra o conteúdo; nenhuma página rola para o lado.
