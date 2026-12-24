@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T16:23:55Z
-graph_revision_digest: sha256:80b7c392527691b851fbef33bdbf485ed208b0fe9f4bf099ae3f66fb999888ba
+graph_revision_digest: sha256:3c83b3513874ff0460ceea54ca30545de3fff4473d956af72b21a47f1aed9f84
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1931,6 +1931,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T16:23:55Z
   validator_version: 2
+- id: T-20261222-tempo-e-custo-na-resposta-c2
+  path: cvg/tasks/T-20261222-tempo-e-custo-na-resposta-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T16:23:55Z
+  validator_version: 2
 - id: T-20261222-tentativas-folha
   path: cvg/tasks/T-20261222-tentativas-folha.md
   status: ready
@@ -2595,6 +2601,7 @@ ready_queue:
   - T-20261222-tarefa-pagina
   - T-20261222-tarefas-lista
   - T-20261222-tema-novo
+  - T-20261222-tempo-e-custo-na-resposta-c2
   - T-20261222-tentativas-folha
   - T-20261222-tentativas-juntas
   - T-20261222-tira-do-quadro-d
@@ -2630,8 +2637,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 378
-  ready: 349
+  total: 379
+  ready: 350
   in_progress: 0
   blocked: 0
   done: 0
