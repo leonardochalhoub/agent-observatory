@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/worker-que-entregou.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-24T01:51:16Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1eb741b23d5236cef0fe9bad8942468631bc34d0180860b878007c87bbe59620
 ---
 Papel: worker Nina | especialista-dados-ts; leia a definição dela e atue como tal.
 
