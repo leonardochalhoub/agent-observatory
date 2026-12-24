@@ -36,9 +36,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T09:57:08Z
 evidence_refs: []
 
 tests:
@@ -49,6 +49,10 @@ signed_off: true
 signed_off_by: supervisor:Lina
 signed_off_at: 2026-12-24T09:42:52Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:c0a9ec338dde42b7faf6633774780353d2854a0f23c4d3869c684ab8828465e5
+accepted_tier: 1
+accepted_attempt_id: db8d74af-2ea4-4756-a912-df6efbf33c6e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c0a9ec338dde42b7faf6633774780353d2854a0f23c4d3869c684ab8828465e5
+acceptance_record_digest: sha256:8a64dc2c747d7f8b849f0de8dee64ddb8be3d039a74532a315e69eb2b50ff8da
 ---
 Papel: worker Teca | especialista-telas; leia a definição dela e atue como tal.
 
