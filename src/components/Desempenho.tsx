@@ -7,6 +7,8 @@ import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { useIdioma } from "./Idioma";
 import { dataCurta, int } from "./format";
+import { DesempenhoCausas, linhasDasCausas, type ChaveDaCausa } from "./DesempenhoCausas";
+import { DesempenhoLicoes } from "./DesempenhoLicoes";
 import { t, localAtual, type Chave } from "@/lib/idioma";
 import { PERIODOS, curto } from "@/lib/indicadores";
 import type { Causa, Desempenho as Resposta, Linha } from "@/server/desempenho";
@@ -43,7 +45,7 @@ export const EXPLICA_CAUSA: Record<Causa, Chave> = {
 /** Minutos por extenso; 0 é "0". */
 const tempo = (min: number) => (min === 0 ? "0" : curto(min * 60_000));
 /** Em lugar estreito: com horas e minutos, sem o "min" final e com dois dígitos ("2 h 04"). */
-const estreito = (min: number) => (min >= 60 && min % 60 ? `${int(Math.floor(min / 60))} h ${String(min % 60).padStart(2, "0")}` : tempo(min));
+export const estreito = (min: number) => (min >= 60 && min % 60 ? `${int(Math.floor(min / 60))} h ${String(min % 60).padStart(2, "0")}` : tempo(min));
 const decimal = (n: number, casas: number) => n.toLocaleString(localAtual(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
 /** Quantas vezes o previsto, com uma casa: a conta da rota. */
 const emVezes = (real: number, previsto: number) => Math.round((real * 10) / previsto) / 10;
@@ -117,7 +119,7 @@ function mediana(lista: number[]): number {
   return o.length % 2 ? o[m]! : Math.round((o[m - 1]! + o[m]!) / 2);
 }
 
-function Cartoes({ data }: { data: Resposta | null }) {
+function Cartoes({ data, abreCausa }: { data: Resposta | null; abreCausa: (causa: Causa) => void }) {
   if (!data) {
     return (
       <div className="desempenho-cartoes" aria-hidden="true">
@@ -190,7 +192,15 @@ function Cartoes({ data }: { data: Resposta | null }) {
       </section>
       <section className="desempenho-cartao" data-testid="desempenho-causa">
         <h2>{t(CARTOES.causa)}</h2>
-        <strong className="texto">{causa ? t(NOME_DA_CAUSA[causa]) : "–"}</strong>
+        <strong className="texto">
+          {causa ? (
+            <button type="button" className="dc-cartao" data-testid="cartao-causa" onClick={() => abreCausa(causa)}>
+              {t(NOME_DA_CAUSA[causa])}
+            </button>
+          ) : (
+            "–"
+          )}
+        </strong>
         <p>
           {causa
             ? t("{tempo} · {pct}% das horas perdidas", { tempo: tempo(daCausa), pct: numeros.minutosAcima ? Math.round((daCausa * 100) / numeros.minutosAcima) : 0 })
@@ -281,7 +291,7 @@ function Licao({ l }: { l: Linha }) {
   if (l.licao.estado === "nao-precisa") return <span className="zero">{t("não precisa")}</span>;
   const escrita = l.licao.estado === "escrita";
   return (
-    <span className="desempenho-licao">
+    <span className="desempenho-licao" data-estado={l.licao.estado}>
       <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
         {escrita ? <path d="M3 8.5 6.5 12 13 4.5" /> : <path d="M10.8 2.6 13.4 5.2 5.4 13.2 2.4 13.6 2.8 10.6Z" />}
       </svg>
@@ -307,7 +317,7 @@ function LinhaDaTarefa({ l, aberta, comFactory, alterna }: { l: Linha; aberta: b
           {comFactory && l.factory !== null && (
             <span className="fac">
               <span className="desempenho-sep"> · </span>
-              {l.factory}
+              {l.factoryNome ?? l.factory}
             </span>
           )}
         </span>
@@ -315,7 +325,7 @@ function LinhaDaTarefa({ l, aberta, comFactory, alterna }: { l: Linha; aberta: b
       <td className="c-e">{l.pontos === null ? SEM_VALOR : <span className="desempenho-chip" title={pontosDe(l.pontos)}>{l.pontos}</span>}</td>
       <td className="c-p">
         {l.previstoMin === null ? (
-          t("sem estimativa")
+          <span className="zero">{t("sem estimativa")}</span>
         ) : (
           <>
             <span className="valor">{estreito(l.previstoMin)}</span>
@@ -382,6 +392,18 @@ function textoDaLicao(l: Linha): string {
   return t(l.resultado === "passou" ? "Só é exigida quando passa muito do previsto." : "Não precisa: não passou do previsto.");
 }
 
+/** A frase traduzida, partida no `{tempo}`, com o tempo em destaque. */
+function soma(chave: Chave, valor: string) {
+  const [antes, depois] = t(chave).split("{tempo}");
+  return (
+    <p className="desempenho-soma">
+      {antes}
+      <b>{valor}</b>
+      {depois}
+    </p>
+  );
+}
+
 function Detalhe({ l }: { l: Linha }) {
   const causas = [...l.causas].sort((a, b) => b.minutos - a.minutos);
   const semExplicacao = l.semExplicacaoMin ?? 0;
@@ -403,7 +425,7 @@ function Detalhe({ l }: { l: Linha }) {
               </div>
             );
           })}
-          <p>{t("Relógio: {tempo}", { tempo: tempo(l.relogioMin) })}</p>
+          {soma("Relógio: {tempo}", tempo(l.relogioMin))}
         </section>
         <section className="causas">
           <h3>{t("Causas")}</h3>
@@ -424,7 +446,7 @@ function Detalhe({ l }: { l: Linha }) {
                   </li>
                 )}
               </ul>
-              <p>{t("{tempo} acima do previsto", { tempo: tempo(excesso) })}</p>
+              {soma("{tempo} acima do previsto", tempo(excesso))}
             </>
           ) : (
             <p>{t(l.aberta ? "As causas saem quando a tarefa termina." : l.previstoMin === null ? "Sem estimativa não dá para dizer o que passou." : "Nada a explicar: não passou do previsto.")}</p>
@@ -479,6 +501,7 @@ function Detalhe({ l }: { l: Linha }) {
               </dd>
             </div>
           </dl>
+          <a className="dc-abrir" href={`/tarefas/${l.tarefa}`}>{t("Abrir a tarefa {n}", { n: l.tarefa })}</a>
         </section>
       </td>
     </tr>
@@ -504,7 +527,7 @@ const COLUNAS: [string, Chave, Coluna | "resultado" | null][] = [
 ];
 const PRIMEIRAS = 12;
 
-function Tarefas({ tarefas, comFactory }: { tarefas: Linha[]; comFactory: boolean }) {
+function Tarefas({ tarefas, comFactory, visoes }: { tarefas: Linha[]; comFactory: boolean; visoes: React.ReactNode }) {
   const param = useSearchParams().get("tarefa");
   const [so, setSo] = useState(false);
   const [ordem, setOrdem] = useState<Ordem>(null);
@@ -561,6 +584,7 @@ function Tarefas({ tarefas, comFactory }: { tarefas: Linha[]; comFactory: boolea
   return (
     <div ref={raiz}>
       <div className="desempenho-controles">
+        {visoes}
         <button type="button" role="switch" aria-checked={so} className="desempenho-so" onClick={() => setSo(!so)}>
           <i aria-hidden="true" />
           {t("Ver só o que passou")}
@@ -634,18 +658,27 @@ function Tarefas({ tarefas, comFactory }: { tarefas: Linha[]; comFactory: boolea
             </tbody>
           </table>
         )}
-        {lista.length > PRIMEIRAS && (
-          <button type="button" className="desempenho-todas" onClick={() => setTodas(!todas)}>
-            {todas ? t("Ver só 12") : t("Ver todas ({n})", { n: lista.length })}
-          </button>
-        )}
-        <p className="desempenho-pe">{t("Horários de Brasília (UTC−3). Tempo real não conta a espera pelo dono.")}</p>
+        <div className="desempenho-rodape">
+          <p className="desempenho-pe">{t("Horários de Brasília (UTC−3). Tempo real não conta a espera pelo dono.")}</p>
+          {lista.length > PRIMEIRAS && (
+            <button type="button" className="desempenho-todas" onClick={() => setTodas(!todas)}>
+              {todas ? t("Ver só 12") : t("Ver todas ({n})", { n: lista.length })}
+            </button>
+          )}
+        </div>
       </section>
     </div>
   );
 }
 
 // ---------- a página ----------
+
+const VISOES = [
+  ["tarefas", "Tarefas"],
+  ["causas", "Causas"],
+  ["licoes", "Lições"],
+] as const satisfies readonly (readonly [string, Chave])[];
+type Visao = (typeof VISOES)[number][0];
 
 const AVISO: Record<Resposta["avisos"][number]["tipo"], Chave> = {
   "sem-arquivo": "Não há registro de estimativas neste computador.",
@@ -661,13 +694,50 @@ export function Desempenho() {
   const recorte = alvo?.startsWith("factory=") ? alvo : null;
   const aoVivo = useLiveCalmo(30_000);
   const { data, falhou, tentar } = useBusca<Resposta>(`/api/desempenho?periodo=${periodo}${recorte ? `&${recorte}` : ""}`, aoVivo);
+  const visao: Visao = VISOES.find(([chave]) => chave === params.get("visao"))?.[0] ?? "tarefas";
+  const [causaAberta, setCausaAberta] = useState<ChaveDaCausa | null>(null);
+  const [focar, setFocar] = useState<ChaveDaCausa | null>(null);
+  const raiz = useRef<HTMLDivElement>(null);
+  const vai = (nova: Visao) => {
+    if (nova === visao) return;
+    const novo = new URLSearchParams(params.toString());
+    novo.delete("tarefa");
+    if (nova === "tarefas") novo.delete("visao");
+    else novo.set("visao", nova);
+    window.history.pushState(null, "", `${window.location.pathname}?${novo}`);
+  };
+  const abreCausa = (causa: Causa) => {
+    setCausaAberta(causa);
+    setFocar(causa);
+    vai("causas");
+  };
+  // vindo do cartão: o foco vai para a seta quando a tabela de causas já está na tela
+  useEffect(() => {
+    if (focar === null) return;
+    const seta = raiz.current?.querySelector<HTMLElement>(`tr[data-causa="${focar}"] .desempenho-abre`);
+    if (!seta) return;
+    seta.focus();
+    setFocar(null);
+  });
+  const causas = data ? linhasDasCausas(data.causas, data.tarefas, data.numeros.base) : [];
+  const quantas: Record<Visao, number> = { tarefas: data?.tarefas.length ?? 0, causas: causas.length, licoes: data?.licoes.length ?? 0 };
+  const visoes = (
+    <div role="group" aria-label={t("Visão")} className="dc-visoes">
+      {VISOES.map(([chave, rotulo]) => (
+        <button key={chave} type="button" data-testid={`visao-${chave}`} aria-pressed={visao === chave} onClick={() => vai(chave)}>
+          {t(rotulo)}
+          <small>{int(quantas[chave])}</small>
+        </button>
+      ))}
+    </div>
+  );
   const escolhe = (chave: string) => {
     const novo = new URLSearchParams(params.toString());
     novo.set("periodo", chave);
     window.history.replaceState(null, "", `${window.location.pathname}?${novo}`);
   };
   return (
-    <div className="desempenho">
+    <div className="desempenho" ref={raiz}>
       <div className="desempenho-cab">
         <h1>{t("Desempenho")}</h1>
         <div className="filtros">
@@ -699,8 +769,17 @@ export function Desempenho() {
               ))}
             </ul>
           )}
-          <Cartoes data={data} />
-          {data ? <Tarefas tarefas={data.tarefas} comFactory={recorte === null} /> : <Estado tipo="carregando" linhas={12} />}
+          <Cartoes data={data} abreCausa={abreCausa} />
+          {!data ? (
+            <Estado tipo="carregando" linhas={12} />
+          ) : visao === "tarefas" ? (
+            <Tarefas tarefas={data.tarefas} comFactory={recorte === null} visoes={visoes} />
+          ) : (
+            <>
+              <div className="desempenho-controles">{visoes}</div>
+              {visao === "causas" ? <DesempenhoCausas linhas={causas} aberta={causaAberta} abre={setCausaAberta} /> : <DesempenhoLicoes licoes={data.licoes} />}
+            </>
+          )}
         </>
       )}
     </div>
