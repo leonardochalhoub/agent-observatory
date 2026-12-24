@@ -48,7 +48,7 @@ function Grafico({ c }: { c: Conta }) {
   const bw = Math.max(2, g * 0.36);
   const passo = max > 120 ? 48 : max > 60 ? 24 : 12;
   const cada = Math.ceil(42 / g);
-  const marcas = Array.from({ length: Math.floor(max / passo) + 1 }, (_, i) => i * passo);
+  const marcas = Array.from({ length: Math.floor(max / passo) + 1 }, (_, i) => i * passo).filter((v) => v !== 24); // o 24 é da linha própria, "24 h"
   return (
     <div ref={caixa}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tk("Horas por dia: relógio (barra vazada) e agente (barra cheia). Os valores estão na tabela abaixo.")}>
@@ -69,7 +69,7 @@ function Grafico({ c }: { c: Conta }) {
           );
         })}
         <path d={`M${m} ${y(24)}H${W}`} className="linha-24" />
-        <text x={m + 3} y={y(24) - 5} fontSize="12" fontWeight="600">24 h</text>
+        <text x={m - 5} y={y(24) + 4} fontSize="12" fontWeight="600" textAnchor="end">24 h</text>
       </svg>
     </div>
   );
