@@ -40,9 +40,10 @@ tests:
   paths:
     - tests/unit/agile-lugar.spec.ts
     - tests/unit/quadro-agile-trecho.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Diana
+signed_off_at: 2026-12-24T18:10:22Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9a1c907c7c1a8656a527656c7450e4539a92883fc73f9c70b6f207b682e3a9c0
 ---
 Papel: worker Nilo | especialista-dados-ts; leia a definição dela e atue como tal.
 
