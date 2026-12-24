@@ -28,7 +28,7 @@ creates_paths:
   - tests/e2e/numero-na-lista.spec.ts
   - tests/unit/numero-na-lista.spec.ts
 source_note: "F18a numero-na-lista"
-created: 2026-12-24T19:28:46Z
+created: 2026-12-24T19:29:01Z
 tags: []
 owner: (none)
 priority: P1
@@ -69,12 +69,12 @@ Trechos literais (23/12/2026, chat do Professor, com fotos):
 
 Correções do coordenador (24/12), no mesmo escopo:
 
-- C1: "Lista em que o único passo é a factory da pílula (inclusive "Sem factory"): `Caminho` não desenha nada"
+- C1: "Lista em que o único passo é a factory da pílula (inclusive Sem factory): `Caminho` não desenha nada"
 - C2: "Lista com tarefa/execução no endereço e páginas de dentro: caminho como hoje no computador"
 - C3: "Até 600 px sai o passo de cima"
 - C4: "Nas listas até 600 px o nome da aba continua à vista na linha do Ao vivo"
 - C5: "A 1272 em /tarefas?factory=<id>: o nome da factory aparece uma vez na faixa"
-- C7: "o link do passo de cima a 390/360 passa a ser o botão "Voltar" da faixa, que leva a /?run=2"
+- C7: "o link do passo de cima a 390/360 passa a ser o botão Voltar da faixa, que leva a /?run=2"
 - C6: "Teste (vermelho hoje): a 390 e 360, pt/es/en, factory de nome mais comprido escolhida"
 
 Decisões que valem aqui (SPEC_F70): D1 (o título mora na faixa), D2 (um número por linha, o da aba aberta), D3 (a escolha fica no endereço), D5 (Tarefas recebe tudo, então a troca acontece no navegador).
@@ -108,12 +108,12 @@ Já existe no base; não crie de novo:
 - **B-8** (Como trabalhamos, R-5): GIVEN `/agile?visao=como`, com ou sem `factory=` WHEN a faixa aparece THEN não há setinha (`faixa-seta` ausente); o nome é "Todas as factories" e, ao lado, "As provas valem para todas as factories."; `factory=` continua no endereço [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão esse botão"] → NL-7
 - **B-9** (Factories): GIVEN uma factory escolhida WHEN a pessoa clica na aba Factories THEN o endereço é `/factories/<id>`; GIVEN `/factories?factory=<id>` THEN a página redireciona para `/factories/<id>` [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão esse botão"] → NL-8, NU-3
 - **B-10** (entrada, legado, colisão, falha; G): GIVEN `?factory=` com 64 letras THEN tudo; GIVEN `?factory=` de id que não existe THEN a frase com o id e "Todas as factories"; GIVEN `/tarefas?factory=padaria` THEN a lista abre filtrada e nenhum pedido sai com `factory=`; GIVEN três trocas em sequência THEN a tela mostra a última e nenhuma troca pede `/api/tarefas`; GIVEN `/api/faixa` com erro THEN a lista abre, troca e mostra os números, e nenhuma linha tem `data-viva` [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão esse botão"] → NL-9
-- **B-11** (Caminho, C1, C5): GIVEN uma lista em que o único passo é a factory da pílula, inclusive "Sem factory", WHEN a página abre THEN `Caminho` não desenha nada (sem `nav` "Caminho"); o nome da factory aparece uma vez na faixa, a 1272 px; o ‹ do celular continua levando à factory (`useAcima()` não muda) [pedido: "Lista em que o único passo é a factory da pílula (inclusive "Sem factory"): `Caminho` não desenha nada"] → NL-10
+- **B-11** (Caminho, C1, C5): GIVEN uma lista em que o único passo é a factory da pílula, inclusive "Sem factory", WHEN a página abre THEN `Caminho` não desenha nada (sem `nav` "Caminho"); o nome da factory aparece uma vez na faixa, a 1272 px; o ‹ do celular continua levando à factory (`useAcima()` não muda) [pedido: "Lista em que o único passo é a factory da pílula (inclusive Sem factory): `Caminho` não desenha nada"] → NL-10
 - **B-12** (Caminho, C2): GIVEN uma lista com tarefa ou execução no endereço, e as páginas de dentro WHEN a página abre THEN o caminho aparece como hoje no computador, com os passos e o nome da aba [pedido: "Lista com tarefa/execução no endereço e páginas de dentro: caminho como hoje no computador"] → NL-11
 - **B-13** (Caminho, C3): GIVEN a janela até 600 px WHEN a página tem caminho THEN sai o passo de cima (`PassoDeCima` não é desenhado); do caminho sobra o botão "Caminho"; em `.caminho` vale `flex: none; max-width: none` [pedido: "Até 600 px sai o passo de cima"] → NL-14, CM-5 de caminho-no-topo
 - **B-14** (Faixa, C6): GIVEN a janela a 390 ou 360, o idioma em português, espanhol ou inglês, e uma factory de nome comprido escolhida WHEN a página abre em `/tarefas` ou numa página de tarefa THEN `.faixa-nome span` não estoura e tem no máximo 36 px de altura [pedido: "Teste (vermelho hoje): a 390 e 360, pt/es/en, factory de nome mais comprido escolhida"] → NL-12
 - **B-15** (Lista, C4): GIVEN a lista de Tarefas até 600 px WHEN a página abre THEN o nome da aba aparece na linha do "Ao vivo", à esquerda, em 20 px e 28 px de linha, com `aria-hidden="true"` (`.cab-lista-nome`); é só visual, o título de leitura é o da faixa [pedido: "Nas listas até 600 px o nome da aba continua à vista na linha do Ao vivo"] → NL-13
-- **B-16** (Caminho, C3): GIVEN a janela a 390 ou 360 numa tarefa com passos WHEN a pessoa toca no Voltar da faixa THEN a página vai ao passo de cima, a execução (`/?run=2`) [pedido: "o link do passo de cima a 390/360 passa a ser o botão "Voltar" da faixa, que leva a /?run=2"] → NL-14, CM-5
+- **B-16** (Caminho, C3): GIVEN a janela a 390 ou 360 numa tarefa com passos WHEN a pessoa toca no Voltar da faixa THEN a página vai ao passo de cima, a execução (`/?run=2`) [pedido: "o link do passo de cima a 390/360 passa a ser o botão Voltar da faixa, que leva a /?run=2"] → NL-14, CM-5
 
 ## Bordas
 
