@@ -97,26 +97,21 @@ Na aba Factories e na Ingestão, o nome da aba é o único `h1` da página e est
 ## Success Criteria
 
 ```bash
-# eval_1: tipos; sem tela
+# eval_1: tipos e a tabela de textos; sem tela
 eval_1() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" || return 1
-  npm run typecheck 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
+    timeout 110 npm run typecheck 2>&1 | tail -40 && \
+    timeout 110 nice -n 10 npx vitest run tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts --maxWorkers=2 2>&1 | tail -40
 }
-
-# eval_2: telas com o build antes e o servidor de produção; uma trava por chamada, só no playwright
+# eval_2: o site compilado e a tela da folha, em uma entrada só na fila do navegador; os testes antigos rodam no fechamento
 eval_2() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" || return 1
-  export LD_LIBRARY_PATH="$(conda info --base 2>/dev/null)/envs/dev-env/lib"
-  npm run build 2>&1 | tail -40
-  git checkout -q -- next-env.d.ts
-  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/factories-e-numeros.spec.ts -g "AS-8|AS-9|AS-12|AS-16" 2>&1 | tail -40
-  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/factories-numeros-dashboard-finops.spec.ts 2>&1 | tail -40
-  flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/factories.spec.ts tests/e2e/fontes-caminho.spec.ts 2>&1 | tail -40
-  flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/aba-escondida.spec.ts tests/e2e/controles-tipografia.spec.ts tests/e2e/finops-faixa.spec.ts tests/e2e/pagina-inicial.spec.ts 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
+    npm run build 2>&1 | tail -40 && \
+    git checkout -q -- next-env.d.ts && \
+    flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/factories-e-numeros.spec.ts tests/e2e/factories-numeros-dashboard-finops.spec.ts 2>&1 | tail -40
 }
-
 ```
 
 ## Validation Card
@@ -159,12 +154,14 @@ agent_contract:
 ## Exit Check
 
 ```bash
+# o mesmo eval_1 e eval_2 do Success Criteria, na ordem
 set -o pipefail
-cd "$(git rev-parse --show-toplevel)"
-npm run typecheck 2>&1 | tail -40
-npm run build 2>&1 | tail -40
-git checkout -q -- next-env.d.ts
-flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/factories-e-numeros.spec.ts -g "AS-8|AS-9|AS-12|AS-16" 2>&1 | tail -40
+cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
+  timeout 110 npm run typecheck 2>&1 | tail -40 && \
+  timeout 110 nice -n 10 npx vitest run tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts --maxWorkers=2 2>&1 | tail -40 && \
+  npm run build 2>&1 | tail -40 && \
+  git checkout -q -- next-env.d.ts && \
+  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/factories-e-numeros.spec.ts tests/e2e/factories-numeros-dashboard-finops.spec.ts 2>&1 | tail -40
 ```
 
 ## Papéis
