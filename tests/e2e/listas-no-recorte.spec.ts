@@ -210,7 +210,8 @@ test("LR-8: na janela do dono, na menor e no celular a pílula cabe, o × tem al
   for (const [largura, altura, tema, alvo] of [[1248, 790, "dark", 32], [984, 662, "light", 32], [390, 800, "dark", 44]] as const) {
     const page = await (await browser.newContext({ colorScheme: tema, viewport: { width: largura, height: altura } })).newPage();
     await cena(page);
-    for (const rota of ["/tarefas?factory=horta", "/execucoes?tarefa=10", "/traces?tarefa=10"]) {
+    // Tarefas não tem pílula (a factory é da faixa, NL-10 do numero-na-lista): a lista de pílulas é execução e traces
+    for (const rota of ["/execucoes?tarefa=10", "/traces?tarefa=10"]) {
       const onde = `${rota} ${largura}`;
       await page.goto(app.url(rota));
       await expect(pilula(page), onde).toHaveText(/^Recorte: (Factory Horta|Tarefa «Canteiro)/);

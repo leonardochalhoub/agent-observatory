@@ -228,3 +228,92 @@ test("NL-9 (B-9, G): entrada, legado, colisão e falha da faixa", async ({ page,
   await expect(opcao(page, "padaria")).not.toHaveAttribute("data-viva");
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
+
+// ---- caminho (correção do coordenador): só a factory no endereço não desenha caminho; até 600 px, o nome da aba fica à vista ----
+
+/** Resposta inventada de `/api/caminho`: os passos dados, sem abas. */
+async function caminhoNaRota(page: Page, passos: unknown[]) {
+  await page.route(/\/api\/caminho/, (rota) => rota.fulfill({ json: { passos, abas: null } }));
+}
+const PADARIA = { tipo: "factory", nome: "Padaria", href: "/factories/padaria" };
+const TAREFA_DEZ = { tipo: "tarefa", nome: "Canteiro novo com um título comprido o bastante para não caber num passo do caminho", href: "/tarefas/10" };
+const EXECUCAO_DOIS = { tipo: "execucao", nome: "de 21/12 às 21:10", href: "/?run=2" };
+const TRACE_TRES = { tipo: "trace", nome: "Regador da manhã, o worker do canteiro de trás", href: "/traces/3" };
+
+// NL-10 (A1, Caminho): com só a factory no endereço, o caminho não desenha nada; o nome da factory aparece uma vez na faixa.
+test("NL-10 (A1): com só a factory no endereço, não há caminho e o nome da factory aparece uma vez na faixa (1272 px)", async ({ page, start }) => {
+  const app = await start({ env: { OBS_FACTORIES: fabricas() } });
+  await page.setViewportSize({ width: 1272, height: 790 });
+  await tarefasNaRota(page);
+  await caminhoNaRota(page, [PADARIA]);
+  await page.goto(app.url("/tarefas?factory=padaria"));
+  await expect(page.getByTestId("faixa-nome")).toHaveText("Padaria");
+  await expect(page.getByRole("navigation", { name: "Caminho" })).toHaveCount(0);
+  await expect(page.getByTestId("faixa").getByText("Padaria", { exact: true })).toHaveCount(1);
+});
+
+// NL-11 (A2, Caminho): com uma execução no endereço, o caminho volta a aparecer como hoje, no computador.
+test("NL-11 (A2): com a execução no endereço, o caminho aparece com os passos e o nome da aba (1272 px)", async ({ page, start }) => {
+  const app = await start({ env: { OBS_FACTORIES: fabricas() } });
+  await page.setViewportSize({ width: 1272, height: 790 });
+  await caminhoNaRota(page, [PADARIA, TAREFA_DEZ]);
+  await page.goto(app.url("/execucoes?tarefa=10"));
+  // conta: factory, tarefa e o nome da aba (Execuções) são três itens da lista do caminho
+  await expect(page.getByRole("navigation", { name: "Caminho" }).getByRole("listitem")).toHaveCount(3);
+});
+
+// NL-12 (A3): a 390 e 360, o nome de uma factory comprida cabe em até duas linhas (36 px) e não estoura, nos três idiomas,
+// em /tarefas e numa página de tarefa.
+test("NL-12 (A3): a 390 e 360, o nome comprido da factory cabe na faixa em até 36 px, nos três idiomas, em /tarefas e numa tarefa", async ({ browser, start }) => {
+  const dir = mkdtempSync(join(tmpdir(), "obs-nome-"));
+  const arquivo = join(dir, "factories.yaml");
+  writeFileSync(arquivo, "- id: padaria\n  nome: Padaria Artesanal do Bairro Velho e da Esquina Comprida\n  resumo: Inventada.\n  repos: [repo-padaria]\n");
+  const app = await start({ env: { OBS_FACTORIES: arquivo } });
+  for (const largura of [390, 360]) {
+    for (const idioma of ["pt", "es", "en"]) {
+      for (const rota of ["/tarefas?factory=padaria", "/tarefas/10?factory=padaria"]) {
+        const onde = `${rota} ${largura} ${idioma}`;
+        const contexto = await browser.newContext({ viewport: { width: largura, height: 800 } });
+        await contexto.addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+        const page = await contexto.newPage();
+        await tarefasNaRota(page);
+        await page.goto(app.url(rota));
+        const nome = page.locator(".faixa-nome span");
+        await expect(nome, onde).toBeVisible();
+        const medida = await nome.evaluate((e) => ({ alto: e.getBoundingClientRect().height, estoura: e.scrollHeight > e.clientHeight }));
+        expect(medida.estoura, onde).toBe(false);
+        expect(medida.alto, onde).toBeLessThanOrEqual(36);
+        await contexto.close();
+      }
+    }
+  }
+});
+
+// NL-13 (A4): a 390, o nome da aba fica à vista na linha do "Ao vivo", à esquerda, escondido do leitor de tela (o h1 é o da faixa).
+test("NL-13 (A4): a 390, a lista mostra o nome da aba ao lado do Ao vivo, sem ser um título para o leitor de tela", async ({ page, start }) => {
+  const app = await start({ env: { OBS_FACTORIES: fabricas() } });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await tarefasNaRota(page);
+  await page.goto(app.url("/tarefas?factory=horta"));
+  const nomeDaAba = page.locator(".cab-lista-nome");
+  await expect(nomeDaAba).toBeVisible();
+  await expect(nomeDaAba).toHaveText("Tarefas");
+  await expect(nomeDaAba).toHaveAttribute("aria-hidden", "true");
+  await expect(nomeDaAba).toHaveCSS("font-size", "20px");
+  // conta: um h1 só na página, o da faixa; o nome ao lado do Ao vivo não é título
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+});
+
+// NL-14 (CM-5, o passo de cima a 390 e 360): o "Voltar" da faixa leva ao passo de cima, a execução (/?run=2).
+test("NL-14 (CM-5): a 390 e 360, o Voltar da faixa leva ao passo de cima, que é a execução", async ({ page, start }) => {
+  const app = await start({ env: { OBS_FACTORIES: fabricas() } });
+  for (const largura of [390, 360]) {
+    await page.setViewportSize({ width: largura, height: 800 });
+    await caminhoNaRota(page, [PADARIA, TAREFA_DEZ, EXECUCAO_DOIS, TRACE_TRES]);
+    await page.goto(app.url("/tarefas/10"));
+    const voltar = page.getByRole("button", { name: "Voltar", exact: true });
+    await expect(voltar, `${largura}`).toBeVisible();
+    await voltar.click();
+    await expect(page, `${largura}`).toHaveURL(/\/\?run=2$/);
+  }
+});
