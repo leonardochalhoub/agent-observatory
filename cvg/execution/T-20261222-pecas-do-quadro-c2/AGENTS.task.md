@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-pecas-do-quadro-c2.md`
 - **Contract:** `cvg/execution/T-20261222-pecas-do-quadro-c2/execution-profile.yaml`
-- **Epoch:** `T-20261222-pecas-do-quadro-c2@33c98c3d2443`
+- **Epoch:** `T-20261222-pecas-do-quadro-c2@b3d0428de6b0`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
