@@ -62,7 +62,8 @@ test("LR-1: cada lista pede só o que é do endereço, e o contador diz de quê"
   const app = await start();
   const c = await cena(page);
   for (const [rota, lista, contador, texto] of [
-    ["/tarefas?factory=horta", "tarefas", "tarefa-count", "2 tarefas desta factory"],
+    // NL: a aba Tarefas filtra no navegador; o pedido sai sem factory= e o contador perde "desta factory"
+    ["/tarefas?factory=horta", "tarefas", "tarefa-count", "2 tarefas"],
     ["/execucoes?factory=horta", "runs", "run-count", "5 execuções desta factory"],
     ["/execucoes?tarefa=10", "runs", "run-count", "2 execuções desta tarefa"],
     ["/traces?factory=horta", "traces", "traces-contador", "30 de 33 traces"],
@@ -75,7 +76,8 @@ test("LR-1: cada lista pede só o que é do endereço, e o contador diz de quê"
     const pedidos = c.pedidos[lista].map((s) => new URLSearchParams(s));
     const [chave, valor] = rota.split("?")[1]!.split("=") as [string, string];
     expect(pedidos.length, rota).toBeGreaterThan(0);
-    for (const p of pedidos) expect(p.get(chave), rota).toBe(valor);
+    // Tarefas não pede factory= (filtra no navegador): o pedido vem sem ela
+    for (const p of pedidos) expect(p.get(chave), rota).toBe(lista === "tarefas" ? null : valor);
   }
   // sem recorte, tudo como antes: nem pílula nem parâmetro
   for (const [rota, texto] of [["/tarefas", "3 tarefas"], ["/execucoes", "8 execuções"], ["/traces", "30 de 40 traces"]] as const) {
