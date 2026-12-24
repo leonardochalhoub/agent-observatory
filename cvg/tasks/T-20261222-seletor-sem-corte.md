@@ -5,7 +5,7 @@ titulo: "Seletor sem corte"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -16,8 +16,7 @@ touches_paths:
   - src/app/tarefas/[numero]/tarefa.css
   - src/components/SeletorSupervisor.tsx
   - src/i18n/spec.json
-creates_paths:
-  []
+creates_paths: []
 source_note: "SPEC_F64 folha seletor-sem-corte (tarefa 264)"
 created: 2026-12-24T12:00:00Z
 tags: []
