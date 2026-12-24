@@ -13,7 +13,7 @@ const DESENHO: Record<Bloco, React.ReactNode> = {
   erro: <path d="M8 2 15 14H1ZM8 6.5v3.5M8 12v.1" />,
   licao: <path d="M2.5 3h4.5l1 1 1-1h4.5v10H9l-1 1-1-1H2.5ZM8 4v10" />,
   trava: <path d="M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3Z" />,
-  ganho: <path d="M2 12 6 8l3 3 5-6M10 5h4v4" />,
+  ganho: <path d="M2 4l4 4 3-3 5 6M10 11h4V7" />,
 };
 const ROTULO = { erro: "Erro", licao: "Lição", trava: "Trava", ganho: "Ganho" } as const;
 const BLOCOS = Object.keys(DESENHO) as Bloco[];
@@ -145,7 +145,7 @@ export function DesempenhoPesa({ data, linhas, abre }: { data: Resposta | null; 
   // o `§` marca onde o tempo entra, para só ele ficar em destaque
   const [antesDoTempo, depoisDoTempo] = primeira ? t("{tempo}, {pct}% do tempo a mais", { tempo: "§", pct: Math.round(primeira.parte * 100) }).split("§") : [];
   const prazo = atual === null ? t(NO_DATA) : tempo(atual);
-  const semana = passada === null ? null : `· ${t("semana passada, {tempo}", { tempo: tempo(passada) })}`;
+  const semana = passada === null ? null : t("semana passada, {tempo}", { tempo: tempo(passada) });
   return (
     <div className="desempenho-pesa" data-testid="desempenho-pesa">
       <span className="al-falta">
@@ -168,7 +168,7 @@ export function DesempenhoPesa({ data, linhas, abre }: { data: Resposta | null; 
           <span>{t("Nada passou do previsto neste período.")}</span>
         )}
       </span>
-      <span className="al-prazo" data-testid="desempenho-prazo" title={[`${t("Do pedido à entrega:")} ${prazo}`, semana].filter(Boolean).join(" ")}>
+      <span className="al-prazo" data-testid="desempenho-prazo" title={[`${t("Do pedido à entrega:")} ${prazo}`, semana].filter(Boolean).join(" · ")}>
         <span>
           <span className="al-m">{t("Do pedido à entrega:")}</span> <b>{prazo}</b>
         </span>{" "}
