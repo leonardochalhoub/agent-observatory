@@ -13,74 +13,36 @@
   <img src="docs/img/bandeira-es.svg" alt="Bandera de España" width="28" height="20"> <strong>Español</strong>
 </p>
 
-[Qué es](#qué-es) · [Las pestañas](#qué-responde-cada-pestaña) · [Qué necesitas](#qué-necesitas) · [Cómo ejecutarlo](#cómo-ejecutarlo) · [Privacidad](#privacidad) · [Los números](#de-dónde-sale-cada-número) · [Por dentro](#cómo-funciona-por-dentro) · [Pruebas](#pruebas) · [Cómo se construyó](#cómo-se-construyó-este-panel)
+<p align="center">
+  <a href="#cómo-ejecutarlo">🚀 Ejecutar en tu ordenador</a><br>
+  <a href="#conocer-las-pantallas">🔍 Conocer las pantallas</a><br>
+  <a href="#preguntas">❓ Preguntas</a>
+</p>
 
 ## Qué es
 
 Un panel que se ejecuta en tu ordenador. Muestra qué hicieron tus agentes de código, cuánto tardaron y cuánto valdría ese uso en dólares.
 Es para quien usa **Claude Code** o **Codex** y quiere seguir el trabajo sin abrir archivo por archivo.
 
-![Tablero de tareas del panel, con las tareas repartidas en columnas](docs/img/quadro-es.png)
+![Cada columna es un estado de la tarea. Toca la imagen para ampliarla.](docs/img/quadro-es.png)
 
-## Qué responde cada pestaña
-
-| | Pestaña | Pregunta |
-|---|---|---|
-| 📊 | **Panel** (incluye el tablero Kanban, que en pantalla se llama «Tablero de tareas») | ¿Qué está pasando ahora y cómo fue el período? |
-| 🏭 | **Factories** | ¿Cuánto trabajó y gastó cada equipo de agentes? |
-| 📋 | **Tareas** | ¿Qué se pidió, en qué estado está y qué espera por ti? |
-| 🚀 | **Ejecuciones** | ¿Qué agentes se ejecutaron y quién llamó a quién? |
-| 🔍 | **Traces** | ¿Qué hizo el agente, paso a paso? |
-| 💰 | **FinOps** | ¿Cuánto valdría este uso, por modelo y por proyecto? |
-| ⏰ | **Desempenho** (quiere decir rendimiento; mira la nota) | ¿Cada tarea tardó lo previsto? Si se pasó, ¿dónde y por qué? |
-| 📥 | **Ingesta** | ¿Se leyeron los archivos? ¿Qué quedó fuera? |
-
-> **Nota sobre Desempenho:** a 23/12/2026, los datos de esta pestaña ya tienen dirección en el servidor (`/api/desempenho`), pero la pantalla todavía no está en la barra.
-
-### Palabras que verás
-
-| Palabra | Qué quiere decir |
-|---|---|
-| **Agente** | Un programa de IA que hace un trabajo por ti, como escribir código. |
-| **Sesión** | Una conversación de un agente, desde que empieza hasta que termina. |
-| **Factory** | Un equipo de agentes que trabaja en los mismos repositorios. |
-| **Trace** | El registro, paso a paso, de lo que hizo el agente. |
-| **Token** | El trozo de texto con el que se mide cuánto lee y escribe un modelo. |
-| **Ingesta** | La lectura de los archivos para guardarlos en la base de datos del panel. |
-| **Equivalente en API** | Lo que costaría ese uso si se pagara por la API. Es una estimación. |
-| **Orca** | Un programa opcional donde se organizan las tareas y los agentes. |
-| **SUPERVISOR / WORKER / JUEZ** | Quien decide el trabajo, quien lo hace y quien lo revisa. |
-
-La pestaña Ingesta muestra los archivos leídos y las líneas que quedaron fuera. El aviso del Panel cuenta solo los archivos que no se pudieron leer o con un registro de uso no válido; las líneas ignoradas no entran.
-
-Las tareas y el tablero dependen de Orca. Sin él, esas zonas se quedan sin tareas.
-
-El panel cambia de idioma en la parte de arriba (português, español, English) y, en la primera visita, lo elige según el país de la zona horaria del ordenador donde se ejecuta. Hoy solo cambian de idioma la parte de arriba y el Panel (Dashboard); las demás pantallas siguen en portugués. Los mensajes de la terminal salen en portugués.
-
-![Arquitectura de una tarea: un SUPERVISOR, tres WORKERS y un JUEZ unidos a quien los llamó, cada uno con modelo, estado y valor](docs/img/arquitetura-es.png)
-
-Un SUPERVISOR, tres WORKERS y un JUEZ: el dibujo muestra quién llamó a quién, y cada tarjeta dice el modelo, el estado y el equivalente en dólares de ese agente.
-
-![Pantalla FinOps con el valor del período, la parte de la suscripción, la de pago por uso y los gráficos día a día](docs/img/finops-es.png)
-
-FinOps muestra el valor estimado del período, cuánto vino de la suscripción y cuánto se pagó por uso, y el día a día. Más abajo, en la misma pantalla, está el reparto por modelo y por proyecto.
+_Cada columna es un estado de la tarea. Toca la imagen para ampliarla._
 
 ## Qué necesitas
 
-| Programa | Para qué | Cómo ver la versión |
-|---|---|---|
-| **Git** | Descargar el proyecto | `git --version` |
-| **Node.js 22.13 o más nuevo** | Ejecutar el panel. La base de datos usa `node:sqlite`, que viene dentro de Node | `node --version` |
-| **npm** | Instalar las dependencias (viene con Node) | `npm --version` |
-| Claude Code o Codex | Son las fuentes. Sin sesiones suyas, el panel se abre vacío | `claude --version` o `codex --version` |
-| Orca (opcional) | Tareas, tablero y relaciones entre agentes | `orca --help` |
-| python3 (opcional) | Solo para comprobar los números y para sus pruebas | `python3 --version` |
-
-**Sistemas:** se ha usado en Linux (WSL2). Los comandos de `package.json` usan la sintaxis de shell de Linux y macOS. No se ha probado en macOS. En Windows, usa WSL; la terminal normal de Windows no entiende estos comandos.
+- 🔀 **Git** (para descargar el proyecto): `git --version`
+- 🟢 **Node.js 22.13 o más nuevo** (para ejecutar el panel; la base de datos usa `node:sqlite`, que viene dentro de Node): `node --version`
+- 📦 **npm** (para instalar las dependencias; viene con Node): `npm --version`
+- 🤖 **Claude Code o Codex** (son las fuentes; sin sus sesiones, el panel se abre vacío): `claude --version` o `codex --version`
+- 🎛️ **Orca** (opcional; tareas, tablero y relaciones entre agentes): `orca --help`
+- 🐍 **python3** (opcional; solo para comprobar los números y para las pruebas): `python3 --version`
 
 ## Cómo ejecutarlo
 
 Son seis pasos. Ejecuta un comando cada vez.
+
+> [!WARNING]
+> **Sistemas:** se ha usado en Linux (WSL2). Los comandos de `package.json` usan la sintaxis de shell de Linux y macOS. No se ha probado en macOS. En Windows, usa WSL; la terminal normal de Windows no entiende estos comandos.
 
 ### 1. Descargar 📦
 
@@ -88,7 +50,7 @@ Son seis pasos. Ejecuta un comando cada vez.
 git clone https://github.com/leonardochalhoub/agent-observatory.git
 ```
 
-**Qué debe aparecer**
+**✅ Qué debe aparecer**
 
 ```text
 Cloning into 'agent-observatory'...
@@ -96,7 +58,7 @@ Cloning into 'agent-observatory'...
 
 Al final, la terminal vuelve a la normalidad y existe la carpeta `agent-observatory`.
 
-**Si no aparece**
+**🛠️ Si no aparece**
 
 - `git: command not found`: instala Git.
 - `already exists and is not an empty directory`: ya lo habías descargado. Entra en la carpeta o elige otro sitio.
@@ -108,11 +70,11 @@ cd agent-observatory
 npm ci
 ```
 
-**Qué debe aparecer**
+**✅ Qué debe aparecer**
 
 Una línea que empieza por `added` y dice cuántos paquetes se instalaron. El número cambia de una versión a otra.
 
-**Si no aparece**
+**🛠️ Si no aparece**
 
 - `npm: command not found`: instala Node.js.
 - Error de red: revisa tu conexión y vuelve a ejecutarlo.
@@ -120,14 +82,18 @@ Una línea que empieza por `added` y dice cuántos paquetes se instalaron. El n�
 
 ### 3. Indicar tus carpetas 📁
 
-El archivo de configuración viene con las carpetas de quien hizo el proyecto, y este comando lo cambia todo por las tuyas. Copia el bloque entero, hasta el `EOF` final:
+Las carpetas del archivo que viene con el proyecto ya son las predeterminadas de Claude Code y Codex. **En general no hace falta cambiar nada: puedes saltar este paso.** Si lo saltas, el panel también muestra los registros de su propia construcción (`factory/`) y, sin Orca, avisa de que no puede leerlo. Para evitar ambas cosas, copia el bloque entero, hasta el `EOF` del final:
 
 ```bash
-cat > config/observatory.json <<'EOF'
+cat >config/observatory.json <<'EOF'
 {
   "port": 4317,
-  "claude_projects": "~/.claude/projects",
-  "codex_roots": ["~/.codex/sessions", "~/.codex/archived_sessions"],
+  "claude_projects":
+    "~/.claude/projects",
+  "codex_roots": [
+    "~/.codex/sessions",
+    "~/.codex/archived_sessions"
+  ],
   "factory_repos": [],
   "orca_bin": null,
   "orca_dados": null,
@@ -140,34 +106,30 @@ cat > config/observatory.json <<'EOF'
 EOF
 ```
 
-Si prefieres, abre el archivo en tu editor.
+Si prefieres, abre el archivo en tu editor. Si usas Orca, cambia `"orca_bin": null` por `"orca_bin": "orca"` y `"orca_dados": null` por `"orca_dados": "~/.orca"`.
 
-Las carpetas del ejemplo son las que Claude Code y Codex usan por defecto, así que en general no tienes que cambiar nada. Si usas Orca, cambia `"orca_bin": null` por `"orca_bin": "orca"` y `"orca_dados": null` por `"orca_dados": "~/.orca"`.
-
-**Qué debe aparecer**
+**✅ Qué debe aparecer**
 
 Nada: la terminal vuelve a la normalidad. Que no salga ningún mensaje es señal de que se guardó.
 
-**Si no aparece**
+**🛠️ Si no aparece**
 
 - `No such file or directory`: estás fuera de la carpeta del proyecto. Ejecuta `cd agent-observatory`.
 
 Todos los campos admitidos (`~` quiere decir tu carpeta personal):
 
-| Campo | Qué es | Valor por defecto si borras la línea | Si no existe |
-|---|---|---|---|
-| `claude_projects` | Sesiones de Claude Code | `~/.claude/projects` | No se lee nada, sin error |
-| `codex_roots` | Lista de carpetas de sesiones de Codex | `~/.codex/sessions` y `~/.codex/archived_sessions` | No se lee nada, sin error |
-| `factory_repos` | Lista de repositorios con registros de una factory (`factory/`, `cvg/`, `docs/adr/`). Admite `[]` | Una carpeta del autor. Escribe siempre el campo | La carpeta se ignora, sin error |
-| `orca_bin` | Comando de Orca. `null` lo desactiva | `orca` | La lectura sigue. El panel avisa de que no puede leer Orca |
-| `orca_dados` | Carpeta de datos de Orca, usada solo para detectar cambios. `null` lo desactiva | `~/.orca` | No hay aviso de cambios; Orca se vuelve a leer cada 10 segundos |
-| `nascimentos` | Archivo que dice qué agente creó a cuál. `null` lo desactiva | `~/.local/state/fabrica/nascimentos.jsonl` | Sigue sin él |
-| `codex_state` | Archivo de estado de Codex, usado solo por `npm run reconcile` | Desactivado | Esa comparación no se hace |
-| `default_project_filter` | Se lee y se valida, pero **hoy nada en el panel lo usa**. Admite `[]` | Un filtro del autor | No se aplica |
-| `port` | Se valida, pero **no cambia el puerto**. Para eso usa `PORT` | `4317` | No se aplica |
-| `timezone` | Zona horaria de las fechas. Solo admite `America/Sao_Paulo` | `America/Sao_Paulo` | Otro valor da error |
-| `max_body_bytes` | Tamaño máximo del texto guardado en cada registro | `32768` | No se aplica |
-| `billing_override` | Dice si un proyecto se paga por uso (`"api"`) o por suscripción (`"subscription"`). Ej.: `{ "loja-aurora": "api" }` | `{}` | Un proyecto desconocido no cambia nada |
+- `claude_projects`: sesiones de Claude Code. Predeterminado: `~/.claude/projects`. Si no existe: no se lee nada, sin error.
+- `codex_roots`: lista de carpetas de sesiones de Codex. Predeterminado: `~/.codex/sessions` y `~/.codex/archived_sessions`. Si no existe: no se lee nada, sin error.
+- `factory_repos`: lista de repositorios con registros de una factory (`factory/`, `cvg/`, `docs/adr/`). Admite `[]`. Predeterminado: una carpeta del autor. Escribe siempre el campo. Si no existe: la carpeta se ignora, sin error.
+- `orca_bin`: comando de Orca. `null` lo desactiva. Predeterminado: `orca`. Si no existe: la lectura sigue. El panel avisa de que no puede leer Orca.
+- `orca_dados`: carpeta de datos de Orca, usada solo para detectar cambios. `null` lo desactiva. Predeterminado: `~/.orca`. Si no existe: no hay aviso de cambios; Orca se vuelve a leer cada 10 segundos.
+- `nascimentos`: archivo que dice qué agente creó a cuál. `null` lo desactiva. Predeterminado: `~/.local/state/fabrica/nascimentos.jsonl`. Si no existe: sigue sin él.
+- `codex_state`: archivo de estado de Codex, usado solo por `npm run reconcile`. Predeterminado: desactivado. Si no existe: esa comparación no se hace.
+- `default_project_filter`: se lee y se valida, pero **hoy nada en el panel lo usa**. Admite `[]`. Predeterminado: un filtro del autor.
+- `port`: se valida, pero **no cambia el puerto**. Para eso usa `PORT`. Predeterminado: `4317`.
+- `timezone`: zona horaria de las fechas. Solo admite `America/Sao_Paulo`. Predeterminado: `America/Sao_Paulo`. Si no existe: otro valor da error.
+- `max_body_bytes`: tamaño máximo del texto guardado en cada registro. Predeterminado: `32768`.
+- `billing_override`: dice si un proyecto se paga por uso (`"api"`) o por suscripción (`"subscription"`). Ej.: `{ "loja-aurora": "api" }`. Predeterminado: `{}`. Si no existe: un proyecto desconocido no cambia nada.
 
 Aunque `factory_repos` esté vacío, el panel busca `factory/runs.jsonl` en los repositorios donde usaste Claude Code y, con Orca activado, en sus repositorios.
 
@@ -179,7 +141,7 @@ Para no tocar el archivo del proyecto, haz una copia y apunta a ella con `OBS_CO
 npm run ingest
 ```
 
-**Qué debe aparecer**
+**✅ Qué debe aparecer**
 
 Antes del resultado salen dos líneas que empiezan por `>`: es npm repitiendo el comando.
 
@@ -199,7 +161,7 @@ arquivos: 49; linhas lidas: 214; registros novos: 219; ignoradas: 2
 
 Tus números serán otros. `ignoradas` son líneas que el panel no entendió; la pestaña Ingesta dice cuáles. Si lo ejecutas otra vez, solo lee lo nuevo.
 
-**Si no aparece**
+**🛠️ Si no aparece**
 
 | Mensaje | Causa y solución |
 |---|---|
@@ -222,7 +184,7 @@ OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db npm 
 npm run build
 ```
 
-**Qué debe aparecer**
+**✅ Qué debe aparecer**
 
 Entre otras líneas:
 
@@ -234,7 +196,7 @@ Entre otras líneas:
 
 El tiempo cambia. Es normal que aparezcan avisos por el medio (`warnings`, `deprecated`, `agentUpgrade`), y pueden ser muchos. Lo que cuenta es `Compiled successfully` y la lista de páginas al final.
 
-**Si no aparece**
+**🛠️ Si no aparece**
 
 - `next: not found`: vuelve al paso 2.
 - Error de memoria o proceso terminado: cierra otros programas pesados y vuelve a ejecutarlo.
@@ -245,7 +207,7 @@ El tiempo cambia. Es normal que aparezcan avisos por el medio (`warnings`, `depr
 npm run start
 ```
 
-**Qué debe aparecer**
+**✅ Qué debe aparecer**
 
 ```text
 ▲ Next.js 16.5.1
@@ -254,11 +216,11 @@ npm run start
 ✓ Ready in 569ms
 ```
 
-La línea `Network` es la misma dirección, solo de este ordenador. El tiempo cambia. Deja la terminal abierta y entra en `http://127.0.0.1:4317` en el navegador. Mientras el servidor está en marcha, sigue leyendo las fuentes solo.
+El tiempo cambia. Deja la terminal abierta y entra en `http://127.0.0.1:4317` en el navegador. Mientras el servidor está en marcha, sigue leyendo las fuentes solo.
 
-El panel se abre en la semana actual. Si sale todo a cero, tus sesiones son anteriores: haz clic en **Mes** o **6 meses**.
+La línea `Network` es la misma dirección, solo de este ordenador. El panel se abre en la semana actual. Si sale todo a cero, tus sesiones son anteriores: haz clic en **Mes** o **6 meses**.
 
-**Si no aparece**
+**🛠️ Si no aparece**
 
 | Qué pasó | Causa y solución |
 |---|---|
@@ -266,7 +228,7 @@ El panel se abre en la semana actual. Si sale todo a cero, tus sesiones son ante
 | `Error: listen EADDRINUSE: address already in use 127.0.0.1:4317` | El puerto está ocupado. Usa otro (abajo) |
 | La página muestra `acesso recusado` (acceso denegado) | Usa exactamente `127.0.0.1` o `localhost`, con el puerto correcto |
 
-### Cambiar de puerto y parar
+### Cambiar de puerto y parar 🔌
 
 ```bash
 PORT=4318 npm run start
@@ -276,7 +238,7 @@ Después abre `http://127.0.0.1:4318`. Para pararlo, vuelve a la terminal del se
 
 Para desarrollar sin compilar existe `npm run dev`, en la misma dirección.
 
-### Opcional: declarar tus factories 🏭
+## Declarar tus factories 🏭
 
 La pestaña Factories lee un archivo `factories.yaml`. Por defecto está en `~/fabrica/factories.yaml`; la variable `OBS_FACTORIES` apunta a otro sitio. Ejemplo de una tienda inventada:
 
@@ -297,7 +259,7 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `repos` lleva el **nombre** del repositorio (el de la carpeta), no la ruta. Un repositorio solo puede ser de una factory.
 - Sin el archivo, la pantalla avisa `Não encontrei o arquivo factories.yaml.` (no encontré el archivo) y todo queda en «Sem factory» (sin factory).
 
-## Privacidad
+## Privacidad 🔒
 
 - 👀 **Solo lectura.** Los archivos de las fuentes se abren para leer, nunca para modificarlos.
 - 🏠 **Solo en tu ordenador.** El servidor escucha en `127.0.0.1`.
@@ -311,49 +273,7 @@ La limpieza sigue patrones y **no es una garantía**. Un secreto con otro format
 
 ⚠️ **No lo publiques tal como está.** No hay autenticación: quien llegue al puerto lee todo lo que muestra el panel. Escuchar en `127.0.0.1` y comprobar `Host` y `Origin` no identifica a quien está al otro lado. Publicarlo exige, como mínimo, autenticación, conexión cifrada y una revisión de lo que exponen los datos.
 
-## De dónde sale cada número
-
-| Número | Fuente | Cálculo |
-|---|---|---|
-| **Equivalente en API** | Tokens de las sesiones y `config/prices.json` | Tokens de cada tipo por el precio del modelo en la fecha de la llamada, todo sumado |
-| **Tareas completadas** | Orca | Tareas en la columna «Completada» en el período |
-| **Agentes** | Sesiones leídas | Cuántos trabajaron en el período; cada sesión cuenta una vez |
-| **Tiempo de los agentes** | Hora de inicio y de fin de las sesiones | Suma del tiempo de cada uno. Los que trabajaron a la vez cuentan por separado |
-| **Aceptadas a la primera** | `factory/runs.jsonl` | Etapas aceptadas a la primera sobre el total de etapas del período |
-| **Pela assinatura / Pago por uso** (por suscripción o por uso) | Lo que registra la sesión, o `billing_override` | Reparte el equivalente según la forma de pago |
-| **Desempenho** (rendimiento) | Registros de las tareas y `~/.local/share/factory/desempenho.jsonl` | Tiempo previsto frente a tiempo real |
-| **Ingesta** | El propio lector | Archivos, líneas leídas y líneas ignoradas |
-
-**El dólar es una estimación.** Responde a «cuánto costaría si se pagara por la API, con los precios de la tabla». No es un cobro ni una factura, y puede ser muy distinto de lo que pagas en una suscripción.
-
-Cuando falta algo, el panel lo dice en vez de mostrar cero. El Panel muestra estos textos en tu idioma; las demás pantallas, en portugués:
-
-- `custo não calculado` (coste sin calcular) o `não calculado` (sin calcular): falta el precio del modelo o el recuento de tokens. En el Panel sale en español: `sin calcular`. Para un modelo nuevo, añade la línea en `config/prices.json`.
-- `parcial (N sem dado)` (parcial, N sin datos): la suma dejó N llamadas fuera.
-- `sem dado` (sin datos): la fuente no lo registró.
-
-## Cómo funciona por dentro
-
-```mermaid
-flowchart TB
-  F["Fuentes<br>Claude Code, Codex,<br>factory, Orca"] --> L["Lectura<br>y limpieza"]
-  L --> B[("Base local<br>data/obs.db")]
-  B --> S["Servidor<br>127.0.0.1"]
-  S --> T["Pantallas<br>en el navegador"]
-```
-
-| Carpeta | Qué contiene |
-|---|---|
-| `config/` | Tu configuración y la tabla de precios |
-| `scripts/` | Los comandos `ingest`, `reconcile` y `horas` |
-| `src/server/` | Lectura de las fuentes, base de datos y cálculos |
-| `src/app/` | Páginas y direcciones de la API |
-| `src/components/` | Las pantallas |
-| `src/i18n/` | Los textos en otros idiomas |
-| `tests/` | Pruebas |
-| `factory/` | Registros de la construcción del propio panel |
-
-## Pruebas
+## Pruebas 🧪
 
 | Comando | Qué demuestra | Qué necesita |
 |---|---|---|
@@ -378,10 +298,105 @@ sessões: 43; divergências: 0; externas: 1 de 2; parciais ou sem dado: 0; relat
 
 Quiere decir: sesiones, diferencias, comparaciones externas, casos parciales o sin datos e informe. Si no hay diferencias entre los dos lectores, el comando termina bien. Esto no confirma los valores en dólares. `externas` son comparaciones con otros registros, que solo van al informe.
 
-## Cómo se construyó este panel
+## Conocer las pantallas
+
+### Qué responde cada pestaña
+
+- 📊 **Panel** (incluye el tablero Kanban, que en pantalla se llama «Tablero de tareas»): ¿qué está pasando ahora y cómo fue el período?
+- 🏭 **Factories**: ¿cuánto trabajó y gastó cada equipo de agentes?
+- ⏰ **Desempeño**: ¿cada tarea tardó lo previsto? Si se pasó, ¿dónde y por qué?
+- 📋 **Tareas**: ¿qué se pidió, en qué estado está y qué espera por ti?
+- 🚀 **Ejecuciones**: ¿qué agentes se ejecutaron y quién llamó a quién?
+- 🔍 **Traces**: ¿qué hizo el agente, paso a paso?
+- 💰 **FinOps**: ¿cuánto valdría este uso, por modelo y por proyecto?
+- 📥 **Ingesta**: ¿se leyeron los archivos? ¿Qué quedó fuera?
+
+### Palabras que verás
+
+| Palabra | Qué quiere decir |
+|---|---|
+| **Agente** | Un programa de IA que hace un trabajo por ti, como escribir código. |
+| **Sesión** | Una conversación de un agente, desde que empieza hasta que termina. |
+| **Factory** | Un equipo de agentes que trabaja en los mismos repositorios. |
+| **Trace** | El registro, paso a paso, de lo que hizo el agente. |
+| **Token** | El trozo de texto con el que se mide cuánto lee y escribe un modelo. |
+| **Ingesta** | La lectura de los archivos para guardarlos en la base de datos del panel. |
+| **Equivalente en API** | Lo que costaría ese uso si se pagara por la API. Es una estimación. |
+| **Orca** | Un programa opcional donde se organizan las tareas y los agentes. |
+| **SUPERVISOR / WORKER / JUEZ** | Quien decide el trabajo, quien lo hace y quien lo revisa. |
+
+La pestaña Ingesta muestra los archivos leídos y las líneas que quedaron fuera. El aviso del Panel cuenta solo los archivos que no se pudieron leer o con un registro de uso no válido; las líneas ignoradas no entran.
+
+Las tareas y el tablero dependen de Orca. Sin él, esas zonas se quedan sin tareas.
+
+El panel cambia de idioma en la parte de arriba (português, español, English) y, en la primera visita, lo elige según el país de la zona horaria del ordenador donde se ejecuta. Hoy solo cambian de idioma la parte de arriba y el Panel (Dashboard); las demás pantallas siguen en portugués. Los mensajes de la terminal salen en portugués.
+
+![Cada tarjeta es un agente, con modelo, estado y valor; las líneas muestran quién llamó a quién. Toca para ampliar.](docs/img/arquitetura-es.png)
+
+_Cada tarjeta es un agente, con modelo, estado y valor; las líneas muestran quién llamó a quién. Toca para ampliar._
+
+![Arriba, el valor del período; abajo, día por día. Toca para ampliar.](docs/img/finops-es.png)
+
+_Arriba, el valor del período; abajo, día por día. Toca para ampliar._
+
+FinOps muestra el valor estimado del período, cuánto vino de la suscripción y cuánto se pagó por uso, y el día a día. Más abajo, en la misma pantalla, está el reparto por modelo y por proyecto.
+
+## De dónde sale cada número 📊
+
+| Número | Fuente | Cálculo |
+|---|---|---|
+| **Equivalente en API** | Tokens de las sesiones y `config/prices.json` | Tokens de cada tipo por el precio del modelo en la fecha de la llamada, todo sumado |
+| **Tareas completadas** | Orca | Tareas en la columna «Completada» en el período |
+| **Agentes** | Sesiones leídas | Cuántos trabajaron en el período; cada sesión cuenta una vez |
+| **Tiempo de los agentes** | Hora de inicio y de fin de las sesiones | Suma del tiempo de cada uno. Los que trabajaron a la vez cuentan por separado |
+| **Aceptadas a la primera** | `factory/runs.jsonl` | Etapas aceptadas a la primera sobre el total de etapas del período |
+| **Pela assinatura / Pago por uso** (por suscripción o por uso) | Lo que registra la sesión, o `billing_override` | Reparte el equivalente según la forma de pago |
+| **Tiempo real** | Sesiones de los agentes e historial del ítem en Orca | Desde el inicio hasta la conclusión, sin contar la espera del dueño del proyecto |
+| **Previsto, causas y lecciones** | `~/.local/share/factory/desempenho.jsonl` (la variable `FABRICA_DESEMPENHO_DIR` apunta a otra carpeta) | Tiempo previsto, causas anotadas y lecciones del registro local de la Factory |
+| **Ingesta** | El propio lector | Archivos, líneas leídas y líneas ignoradas |
+
+**Sin ese registro, la pestaña Desempeño avisa que no hay estimaciones.** Lo que no se registró aparece como «no registrado», nunca como cero.
+
+**El dólar es una estimación.** Responde a «cuánto costaría si se pagara por la API, con los precios de la tabla». No es un cobro ni una factura, y puede ser muy distinto de lo que pagas en una suscripción.
+
+Cuando falta algo, el panel lo dice en vez de mostrar cero. El Panel muestra estos textos en tu idioma; las demás pantallas, en portugués:
+
+- `custo não calculado` (coste sin calcular) o `não calculado` (sin calcular): falta el precio del modelo o el recuento de tokens. En el Panel sale en español: `sin calcular`. Para un modelo nuevo, añade la línea en `config/prices.json`.
+- `parcial (N sem dado)` (parcial, N sin datos): la suma dejó N llamadas fuera.
+- `sem dado` (sin datos): la fuente no lo registró.
+
+## Cómo funciona por dentro 🧩
+
+```mermaid
+flowchart TB
+  F["Fuentes<br>Claude Code, Codex,<br>factory, Orca"] --> L["Lectura<br>y limpieza"]
+  L --> B[("Base local<br>data/obs.db")]
+  B --> S["Servidor<br>127.0.0.1"]
+  S --> T["Pantallas<br>en el navegador"]
+```
+
+| Carpeta | Qué contiene |
+|---|---|
+| `config/` | Tu configuración y la tabla de precios |
+| `scripts/` | Los comandos `ingest`, `reconcile` y `horas` |
+| `src/server/` | Lectura de las fuentes, base de datos y cálculos |
+| `src/app/` | Páginas y direcciones de la API |
+| `src/components/` | Las pantallas |
+| `src/i18n/` | Los textos en otros idiomas |
+| `tests/` | Pruebas |
+| `factory/` | Registros de la construcción del propio panel |
+
+## Cómo se construyó este panel 🏗️
 
 Lo construyó una factory de agentes: el SUPERVISOR decide qué hacer. Los WORKERS escriben el código. Una comprobación automática se ejecuta antes de que entre cada cambio.
 
 **<!-- horas -->357,84<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.1.0<!-- /versao --> (<!-- data -->23/12/2026<!-- /data -->).
 
 El cálculo: para cada agente de esta factory que hizo al menos una llamada a un modelo, el fin menos el inicio de su sesión; se suma todo. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. La sesión cuenta entera, con sus esperas. La regla que decide si un agente es de esta factory es la misma de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
+
+## Preguntas
+
+- **¿El panel se abrió a cero? ¿Rompí algo?** No. Tus sesiones pueden ser de antes de la semana actual. Haz clic en **Mes** o **6 meses**.
+- **La compilación mostró muchos avisos. ¿Es normal?** Sí. Avisos como `warnings` y `deprecated` son esperados. Lo que vale es `Compiled successfully`.
+- **Apareció `EADDRINUSE`, puerto ocupado.** Usa otro puerto: `PORT=4318 npm run start`, y abre `http://127.0.0.1:4318`.
+- **Un valor salió como `custo não calculado`.** Falta el precio de ese modelo. Añade la línea en `config/prices.json`.
