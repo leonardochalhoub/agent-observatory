@@ -3,7 +3,8 @@
 import type { Page } from "@playwright/test";
 import { expect, openFinops, test } from "./app";
 
-const FRASE = "Conversas com os bots, agentes sem SUPERVISOR conhecido e outras pastas";
+// o link da frase de "Sem factory" (anexo G): a frase é texto, o link é só "Ver de onde vem"
+const LINK = "Ver de onde vem";
 const CARTOES = ["finops-tabela-model", "finops-tabela-project", "finops-tabela-factory"] as const;
 
 // conta: 1000 + 500 + 1 + 0 + 499 = 2000. A maior linha é Aurora (1000); Cedro é um milésimo dela (1 / 1000).
@@ -40,7 +41,7 @@ async function com(page: Page) {
 }
 
 /** O topo de cada botão do pé, na ordem dos cartões. */
-const pes = (page: Page) => Promise.all(CARTOES.map(async (id) => (await page.getByTestId(id).locator("details > summary").boundingBox())!.y));
+const pes = (page: Page) => Promise.all(CARTOES.map(async (id) => (await page.getByTestId(id).locator("button[aria-expanded]").boundingBox())!.y));
 const mesmaLinha = (ys: number[], oque: string) => expect(Math.max(...ys) - Math.min(...ys), `${oque}: ${ys.join(", ")}`).toBeLessThanOrEqual(1);
 
 test("A-9: os três botões do pé na mesma altura (fechados e um aberto), Sem factory hachurada com a frase-link, e a barra mínima de 3 px", async ({ browser, start }) => {
@@ -55,7 +56,7 @@ test("A-9: os três botões do pé na mesma altura (fechados e um aberto), Sem f
     // o respiro de hoje entre o título, a lista e o pé: 8 px. Com subgrid a sobra fica nas listas mais curtas; a mais comprida mede 8
     const respiros = await Promise.all(CARTOES.map((id) => page.getByTestId(id).evaluate((c) => {
       const b = (s: string) => c.querySelector(s)!.getBoundingClientRect();
-      return { titulo: b("ul.barras").top - b("h2").bottom, pe: b("details > summary").top - b("ul.barras").bottom };
+      return { titulo: b("ul.barras").top - b("h2").bottom, pe: b("button[aria-expanded]").top - b("ul.barras").bottom };
     })));
     for (const x of respiros) expect(Math.abs(x.titulo - 8), `${width}: título e lista: ${x.titulo}`).toBeLessThanOrEqual(1);
     const pe = Math.min(...respiros.map((x) => x.pe));
@@ -79,19 +80,20 @@ test("A-9: os três botões do pé na mesma altura (fechados e um aberto), Sem f
     expect(sem!.imagem, "a hachura é cinza").toContain(cinza);
     expect([sem!.imagem, sem!.cor].join(" "), "não tem a cor das outras").not.toContain(aurora!.cor);
 
-    const link = card.getByRole("link", { name: FRASE });
+    const link = card.getByRole("link", { name: LINK });
     await expect(link).toHaveAttribute("href", "/factories/sem-factory");
-    await expect(page.getByRole("link", { name: FRASE }), "só no cartão por factory").toHaveCount(1);
+    await expect(page.getByRole("link", { name: LINK }), "só no cartão por factory").toHaveCount(1);
     await expect(link).toHaveCSS("font-size", "12px");
     await expect(link).toHaveCSS("line-height", "16px");
-    await expect(link).toHaveCSS("color", cinza);
+    // a frase de Sem factory não tem sublinhado: só o link
+    await expect(card.locator(".barras-nota")).toHaveCSS("text-decoration-line", "none");
     const ultima = card.locator("li[data-barra]").last();
     const [l, t] = [await link.boundingBox(), await ultima.locator("[data-trilha]").boundingBox()];
     expect(l!.y, "embaixo da barra").toBeGreaterThanOrEqual(t!.y + t!.height - 0.5);
     expect(l!.height, "área de toque").toBeGreaterThanOrEqual(24);
 
-    await page.getByTestId("finops-tabela-model").locator("details > summary").click();
-    await expect(page.getByTestId("finops-tabela-model").locator("tbody tr").first()).toBeVisible();
+    await page.getByTestId("finops-tabela-model").locator("button[aria-expanded]").click();
+    await expect(page.getByTestId("finops-faixa").locator("tbody tr").first()).toBeVisible();
     mesmaLinha(await pes(page), `${width}, um aberto`);
     await context.close();
   }
@@ -99,7 +101,7 @@ test("A-9: os três botões do pé na mesma altura (fechados e um aberto), Sem f
   const page = await context.newPage();
   await com(page);
   await openFinops(page, app);
-  expect((await page.getByRole("link", { name: FRASE }).boundingBox())!.height, "no celular").toBeGreaterThanOrEqual(44);
+  expect((await page.getByRole("link", { name: LINK }).boundingBox())!.height, "no celular").toBeGreaterThanOrEqual(44);
   await context.close();
 });
 

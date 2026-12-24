@@ -131,8 +131,9 @@ test("IS-4: abaixo de 1200 px um botão com a bandeira de agora abre a lista com
     const page = await (await browser.newContext({ colorScheme: "light", viewport: { width, height } })).newPage();
     await page.goto(app.url("/ingestao"));
     await expect(botao(page), r).toBeVisible();
-    await expect(botao(page), r).toHaveText("PT-BR");
-    await expect(botao(page), r).toHaveAccessibleName(`PT-BR, idioma: ${NOMES.pt}`); // a sigla à vista faz parte do nome falado
+    // abaixo de 1200 px o botão é só bandeira e seta (56 x 32): sem sigla no texto, e o nome falado tem o idioma por extenso
+    await expect(botao(page), r).not.toContainText("PT-BR");
+    await expect(botao(page), r).toHaveAccessibleName(/Português \(Brasil\)/);
     await expect(radio(page, "en"), `${r}: a lista começa fechada`).toBeHidden();
     // o alvo tem 44 px de altura, mesmo quando o desenho é menor
     const b = (await botao(page).boundingBox())!;
@@ -156,7 +157,8 @@ test("IS-4: abaixo de 1200 px um botão com a bandeira de agora abre a lista com
     await botao(page).click();
     await radio(page, "en").click();
     await expect(lista, `${r}: escolher com o mouse fecha`).toBeHidden();
-    await expect(botao(page), r).toHaveText("EN-US");
+    // a sigla sai no balão embaixo do botão, por 3 s
+    await expect(page.locator(".idioma-sigla:visible"), r).toHaveText("EN-US");
     await barraEm(page, "en", r);
     // pelo teclado a lista fica aberta enquanto as setas trocam
     await botao(page).focus();

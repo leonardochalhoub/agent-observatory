@@ -59,9 +59,17 @@ const medida = (page: Page) =>
       return (x + 0.05) / (y + 0.05);
     };
     // F6b lista-densa: o anel do título da lista vai na linha inteira (o link se estica sobre ela), como o V8 do visual-geral
-    const alvo = el.matches(".run-nome") ? (el.closest(".run-item") as HTMLElement | null) ?? el : el;
+    // o anel de button.tema é desenhado no filho .tema-trilho, e o de button.mais no ::before de .pontos (mais-paginas.css): mede onde o anel está
+    const alvo = el.matches(".run-nome")
+      ? (el.closest(".run-item") as HTMLElement | null) ?? el
+      : el.matches("button.tema")
+        ? (el.querySelector(".tema-trilho") as HTMLElement | null) ?? el
+        : el.matches("button.mais")
+          ? (el.querySelector(".pontos") as HTMLElement | null) ?? el
+          : el;
     const bg = fundo(alvo);
-    const cs = getComputedStyle(alvo);
+    // no ::before de .pontos o anel é a sombra do pseudo-elemento, então o estilo lido é o dele
+    const cs = getComputedStyle(alvo, el.matches("button.mais") ? "::before" : null);
     const anel = { largura: 0, contraste: 0, tipo: "nenhum" };
     if (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) {
       anel.largura = parseFloat(cs.outlineWidth);
