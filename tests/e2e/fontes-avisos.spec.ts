@@ -28,7 +28,7 @@ test("A-6: com 10 mil linhas não entendidas e 3 pela metade, o bloco abre com d
   await page.context().close();
 });
 
-test("A-6: 'Ver arquivo e linha' mostra até dez, com o caminho cortado no meio e o completo na dica", async ({ browser, start }) => {
+test("A-6: 'Ver arquivo e linha' mostra até dez, com o caminho inteiro em letra de código (AC-1)", async ({ browser, start }) => {
   const app = await start();
   const page = await abreEm(browser, app.url("/ingestao"), "pt", { avisos: AVISOS });
   await page.getByTestId("fontes-avisos").locator("summary").click();
@@ -37,10 +37,10 @@ test("A-6: 'Ver arquivo e linha' mostra até dez, com o caminho cortado no meio 
   await expect(novo.getByTestId("fontes-exemplo")).toHaveCount(0);
   await expect(novo).not.toContainText("sessao-muito-longa-1.jsonl");
   await novo.getByRole("button", { name: "Ver arquivo e linha" }).click();
-  // 10 exemplos (o servidor manda no máximo 10): 10 = EXEMPLOS de src/server/fontes.ts
+  // 10 exemplos = EXEMPLOS de src/server/fontes.ts; o primeiro é o arquivo -1 na linha 1
   await expect(novo.getByTestId("fontes-exemplo")).toHaveCount(10);
-  await expect(novo).toContainText("…");
-  await expect(novo.locator('[title="fx/loja-aurora/sessoes/2026/12/24/sessao-muito-longa-1.jsonl"]')).toHaveCount(1);
+  await expect(novo.getByTestId("fontes-exemplo").first().locator("code")).toHaveText("fx/loja-aurora/sessoes/2026/12/24/sessao-muito-longa-1.jsonl:1");
+  await expect(novo).not.toContainText("…"); // o caminho não é mais cortado
   await page.context().close();
 });
 

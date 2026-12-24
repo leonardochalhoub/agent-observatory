@@ -23,10 +23,13 @@ for (const caso of CASOS) {
   });
 }
 
-test("R-12: leitura parada diz o que fazer, em 14/20 logo abaixo da frase", async ({ browser, start }) => {
+test("R-12 (E-4): parada diz o que fazer, com npm run start em <code>, e a dica fica em 14/20", async ({ browser, start }) => {
   const app = await start();
   const page = await abreEm(browser, app.url("/ingestao"), "pt", { situacao: { tipo: "parada", desde: ha(150) } });
-  const dica = page.getByText("Para voltar a ler, feche o painel e abra de novo com npm run start.");
+  const situacao = page.getByTestId("fontes-situacao");
+  await expect(situacao).toContainText("Para voltar a ler, feche o painel e abra de novo com npm run start.");
+  await expect(situacao.locator("code", { hasText: "npm run start" })).toHaveCount(1);
+  const dica = page.locator("p", { hasText: "Para voltar a ler" });
   await expect(dica).toBeVisible();
   expect(await dica.evaluate((e) => { const x = getComputedStyle(e); return [parseFloat(x.fontSize), parseFloat(x.lineHeight)]; })).toEqual([14, 20]);
   await page.context().close();
