@@ -13,7 +13,8 @@ export interface Ficha {
   prazo: string;
   risco: string;
 }
-export type Citacao = { tipo: "P" | "D" | "F"; numero: number };
+export type BlocoSpec = Bloco | { tipo: "codigo"; texto: string };
+export type Citacao ={ tipo: "P" | "D" | "F"; numero: number };
 export type Item =
   | { tipo: "grupo"; nome: string }
   | { tipo: "requisito"; id: string; texto: Pedaco[]; citacoes: Citacao[]; provas: string[] }
@@ -24,7 +25,7 @@ export interface Secao {
   nome: string;
   itens: Item[];
 }
-export type LeituraSpec = { tipo: "spec"; ficha: Ficha; abertura: Bloco[]; secoes: Secao[]; anexo: Bloco[] } | { tipo: "livre"; blocos: Bloco[] };
+export type LeituraSpec = { tipo: "spec"; ficha: Ficha; abertura: Bloco[]; secoes: Secao[]; anexo: BlocoSpec[] } | { tipo: "livre"; blocos: BlocoSpec[] };
 
 const NOMES = ["Pedido", "Objetivo", "Escopo", "Requisitos", "Critérios de aceite", "Partes e prazo", "Decisões", "Referências", "Versões"];
 /** D2: as seções que a tarefa de 1 ou 2 pontos precisa ter. */
@@ -133,6 +134,28 @@ function itensDe(numero: number, linhas: string[]): Item[] | null {
   return itens;
 }
 
+/** `blocos`, com o que está entre cercas de três crases como foi escrito. Sem a cerca do fim, o resto é código. */
+export function blocosComCodigo(texto: string): BlocoSpec[] {
+  const out: BlocoSpec[] = [];
+  let linhas: string[] = [];
+  let cerca = false;
+  const fecha = () => {
+    if (!cerca) out.push(...blocos(linhas.join("\n")));
+    else if (linhas.length > 0) out.push({ tipo: "codigo", texto: linhas.join("\n") });
+    linhas = [];
+  };
+  // a quebra que encerra o texto não é uma linha do código
+  for (const linha of texto.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n")) {
+    if (!linha.startsWith("```")) linhas.push(linha);
+    else {
+      fecha();
+      cerca = !cerca;
+    }
+  }
+  fecha();
+  return out;
+}
+
 /** O texto no formato, ou `null`. */
 function noFormato(texto: string): Extract<LeituraSpec, { tipo: "spec" }> | null {
   const cabeca: string[] = [];
@@ -169,11 +192,11 @@ function noFormato(texto: string): Extract<LeituraSpec, { tipo: "spec" }> | null
   if (requisitos.length === 0) return null;
   if (!requisitos.every((r) => r.citacoes.every((c) => fontes.has(`${c.tipo}${c.numero}`)) && r.provas.every((p) => aceites.has(p)))) return null;
 
-  return { tipo: "spec", ficha, abertura: blocos(abertura.join("\n")), secoes, anexo: blocos(anexo.join("\n")) };
+  return { tipo: "spec", ficha, abertura: blocos(abertura.join("\n")), secoes, anexo: blocosComCodigo(anexo.join("\n")) };
 }
 
 export function lerSpec(texto: string): LeituraSpec {
   const marcado = LIVRE.exec(texto);
-  if (marcado) return { tipo: "livre", blocos: blocos(texto.slice(marcado[0].length)) };
-  return noFormato(texto) ?? { tipo: "livre", blocos: blocos(texto) };
+  if (marcado) return { tipo: "livre", blocos: blocosComCodigo(texto.slice(marcado[0].length)) };
+  return noFormato(texto) ?? { tipo: "livre", blocos: blocosComCodigo(texto) };
 }
