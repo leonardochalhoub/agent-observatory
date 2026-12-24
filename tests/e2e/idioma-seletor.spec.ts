@@ -7,9 +7,9 @@ import { abrirEm, emPortugues, LANG, type Idioma } from "./idiomas";
 
 const NOMES = { pt: "Português (Brasil)", es: "Español (España)", en: "English (United States)" } as const;
 const ABAS = {
-  pt: ["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps"],
-  es: ["Panel", "Factories", "Tareas", "Ejecuciones", "Traces", "FinOps"],
-  en: ["Dashboard", "Factories", "Tasks", "Runs", "Traces", "FinOps"],
+  pt: ["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps"],
+  es: ["Panel", "Factories", "Agile", "Tareas", "Ejecuciones", "Traces", "FinOps"],
+  en: ["Dashboard", "Factories", "Agile", "Tasks", "Runs", "Traces", "FinOps"],
 } as const;
 const TEMA = { pt: "Modo escuro", es: "Modo oscuro", en: "Dark mode" } as const;
 const IDIOMAS = ["pt", "es", "en"] as const;
@@ -181,7 +181,8 @@ test("IS-5: a barra cabe sem rolar, com números grandes nas abas, nos três idi
     });
     expect({ rola: m.rola, pagina: m.pagina, linhas: m.linhas }, `${janela[0]} ${i}`).toEqual({ rola: 0, pagina: 0, linhas: 1 });
     if (janela[0] > 720) expect(m.alto, `${janela[0]} ${i}`).toBe(janela[0] > 1099 ? 48 : 92);
-    else expect(m.alto, `${janela[0]} ${i}`).toBeLessThanOrEqual(144);
+    // F72: com sete abas, a barra a 390 mede 146 px: 2 linhas de 44 + 4 de vão entre elas + 54 de cabeçalho (marca e tema)
+    else expect(m.alto, `${janela[0]} ${i}`).toBeLessThanOrEqual(146);
     await page.context().close();
   }
 });
