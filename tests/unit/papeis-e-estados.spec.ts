@@ -63,7 +63,7 @@ describe("PE: papéis e catálogo", () => {
   test("PE-3: SUPERVISOR, WORKER, SUB-WORKER e JUIZ saem em maiúsculas nos três; executor conta como WORKER", () => {
     const papeis = ["supervisor", "worker", "executor", "sub-worker", "juiz"] as const;
     const linha = ["SUPERVISOR", "WORKER", "WORKER", "SUB-WORKER", "JUIZ"];
-    expect(nos3(() => papeis.map((papel) => rotuloPapel({ papel, especialista: null })))).toEqual([linha, linha, linha]);
+    expect(nos3(() => papeis.map((papel) => rotuloPapel({ papel, especialista: null })))).toEqual([linha, linha.map((x) => (x === "JUIZ" ? "JUEZ" : x)), linha.map((x) => (x === "JUIZ" ? "JUDGE" : x))]);
     expect(nos3(() => rotuloPapel({ papel: "agente", especialista: null, semEspecialista: "conversa direta, sem especialista" }))).toEqual([
       "conversa direta",
       "conversación directa",
@@ -125,10 +125,10 @@ describe("PE: frases da tarefa e dos despachos", () => {
       "En la cola desde las 21:13",
       "In the queue since 21:13",
     ]);
-    expect(nos3(() => semSupervisor("planned", "2026-12-21T02:13:00Z", "bot-a", AGORA)[0])).toEqual([
-      "Na fila desde 21/12 às 23:13",
-      "En la cola desde el 21/12 a las 23:13",
-      "In the queue since 12/21 at 23:13",
+    expect(nos3(() => semSupervisor("planned", "2026-12-21T02:13:00Z", "bot-a", AGORA)[0])).toEqual([  // 02:13Z é 23:13 de 20/12 em São Paulo
+      "Na fila desde 20/12 às 23:13",
+      "En la cola desde el 20/12 a las 23:13",
+      "In the queue since 12/20 at 23:13",
     ]);
   });
 
