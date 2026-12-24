@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 import { soDaTarefa, VAZIA } from "./desempenho-causas-cena";
+import { verTodos } from "./imagem";
 
 const HORA = 3_600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -61,13 +62,16 @@ test("TP-1: com um despacho a arquitetura começa em y ≤ 190, o supervisor apa
   await semProibidos(page, "um despacho");
 });
 
-test("TP-2: com vários despachos, todos os grupos começam abertos, o que está rodando vem primeiro, e recolher é pelo cabeçalho ou para todos", async ({ page, start }) => {
+test("TP-2: em Ver todos os grupos começam abertos, o que está rodando vem primeiro, e recolher é pelo cabeçalho", async ({ page, start }) => {
   await abre(page, start, (run) => corpo([
     despacho(1, { ...comSessao(run, "tree-main"), estado: "working", estadoAgente: estado("andamento", "Em andamento") }),
     despacho(2, { titulo: `${TITULO.slice(0, 77)}...` }),
     despacho(3, { ...comSessao(run, "sup-main"), titulo: `${TITULO} · a última parte` }),
   ]));
   const cabecalhos = page.getByTestId("despacho-cabecalho");
+  await expect(grupos(page)).toHaveCount(1);
+  await expect(cabecalhos).toHaveCount(0);
+  await verTodos(page);
   await expect(cabecalhos).toHaveCount(3);
   await expect(grupos(page).locator(".ordem")).toHaveText(["1 de 3", "3 de 3", "2 de 3"]);
   await expect(grupos(page).nth(0).locator(".agora")).toHaveText("agora");
@@ -86,10 +90,7 @@ test("TP-2: com vários despachos, todos os grupos começam abertos, o que está
   await grupos(page).nth(0).getByTestId("despacho-execucao").focus();
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => document.activeElement!.tagName)).toBe("SUMMARY");
-  await page.getByRole("button", { name: "Recolher tudo" }).click();
-  expect(await abertos()).toEqual([false, false, false]);
-  await page.getByRole("button", { name: "Expandir tudo" }).click();
-  expect(await abertos()).toEqual([true, true, true]);
+  await expect(page.getByRole("button", { name: /^(Expandir|Recolher) tudo$/ })).toHaveCount(0);
   await semProibidos(page, "três despachos");
 });
 
@@ -164,8 +165,11 @@ test("TP-5: ao vivo, um aviso antes da primeira resposta não atrasa a página; 
   for (let i = 0; i < 5; i++) await aviso();
   const antes = pedidos;
   await page.clock.runFor(11_000);
-  await expect(grupos(page)).toHaveCount(2);
+  await expect(page.getByTestId("seletor-supervisor")).toContainText("2 de 2");
+  await expect(grupos(page)).toHaveCount(1);
   expect(pedidos - antes, "vários avisos, uma busca só em 10 s").toBe(1);
+  await verTodos(page);
+  await expect(grupos(page)).toHaveCount(2);
   await page.getByTestId("despacho-cabecalho").nth(1).click();
   dados.despachos = [...nova.despachos, despacho(3, { titulo: "Terceiro supervisor" })];
   dados.tarefa.despachos = dados.despachos;
@@ -181,6 +185,7 @@ for (const [w, h] of [[984, 662], [390, 844]] as const)
     const page = await context.newPage();
     await abre(page, start, (run) => corpo([despacho(1, comSessao(run, "tree-main")), despacho(2, comSessao(run, "sup-main"))]));
     await expect(grupos(page).nth(0).getByTestId("node").first()).toBeVisible();
+    await expect(grupos(page)).toHaveCount(w === 390 ? 2 : 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "sem rolagem lateral").toBe(true);
     expect(await page.locator("h1").evaluate((e) => e.scrollHeight <= e.clientHeight), "título inteiro").toBe(true);
     const faixa = page.getByTestId("tarefa-faixa");
@@ -202,10 +207,17 @@ for (const tema of ["dark", "light"] as const)
       despacho(4, { estadoAgente: estado("esperando", "Esperando worker") }),
       despacho(5, { estadoAgente: estado("andamento", "Em andamento") }),
     ]));
+    const contraste = async (onde: string) => {
+      const { violations, passes } = await new AxeBuilder({ page }).include("main").withRules(["color-contrast"]).analyze();
+      expect(passes.length, `axe avaliou texto: ${onde}`).toBeGreaterThan(0);
+      expect(violations.flatMap((v) => v.nodes.map((x) => x.html.slice(0, 120))), onde).toEqual([]);
+    };
+    await page.getByTestId("seletor-supervisor").click();
+    await expect(page.getByTestId("supervisor-item")).toHaveCount(5);
+    await contraste("lista aberta");
+    await page.getByTestId("ver-todos").click();
     await expect(grupos(page)).toHaveCount(5);
-    const { violations, passes } = await new AxeBuilder({ page }).include("main").withRules(["color-contrast"]).analyze();
-    expect(passes.length, "axe avaliou texto").toBeGreaterThan(0);
-    expect(violations.flatMap((v) => v.nodes.map((x) => x.html.slice(0, 120)))).toEqual([]);
+    await contraste("ver todos");
     await context.close();
   });
 
