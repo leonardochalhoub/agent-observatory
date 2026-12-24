@@ -52,8 +52,8 @@ const MEDIDAS_984 = [
 const MEDIDAS_390 = [
   ["ciclo", ".desempenho-ciclo", { x: 16, y: 248, w: 358, h: 290 }],
   ["faixa", "[data-testid=desempenho-pesa]", { y: 550, h: 104 }],
-  ["trilho", ".desempenho-trilho", { y: 666, h: 150 }],
-  ["caixa", ".desempenho-caixa", { y: 826, h: 656 }],
+  ["trilho", ".desempenho-trilho", { y: 666, h: 188 }],
+  ["caixa", ".desempenho-caixa", { y: 864, h: 656 }],
   ["rodapé", "footer", { h: 133 }],
 ] as const;
 
