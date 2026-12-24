@@ -79,6 +79,8 @@ export function resumo(c: Coluna, periodo: Periodo): string {
       // só as partes que existem: zero não se escreve
       const voce = cs.filter((i) => i.esperaVoce).length;
       const outra = cs.length - voce;
+      // ninguém espera o dono: o número já está em cima, então a linha só diz o que espera
+      if (voce === 0 && outra > 0) return outra === 1 ? t("espera outra coisa") : t("esperam outra coisa");
       return [voce === 1 && t("1 espera você"), voce > 1 && t("{n} esperam você", { n: int(voce) }), outra > 0 && t("{n} outra coisa", { n: int(outra) })]
         .filter(Boolean)
         .join(" · ");
