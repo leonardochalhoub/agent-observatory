@@ -39,6 +39,13 @@ signed_off: true
 signed_off_by: supervisor:Celina
 signed_off_at: 2026-12-24T15:50:36Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:aaa03f4b6413c0fada4caf2acba9e09698ed08a217fcdde4940d6e5f79843125
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T16:10:39Z
+accepted_tier: 1
+accepted_attempt_id: 13f4ffc0-39fe-435d-8f5f-aa6c8f4f2c81
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:aaa03f4b6413c0fada4caf2acba9e09698ed08a217fcdde4940d6e5f79843125
+acceptance_record_digest: sha256:8c9e54e843496389b0a62e2a752cc56cb4aa44ff786037162c647983e53b16e8
 ---
 Papel: worker Olga | especialista-dados-ts.
 
