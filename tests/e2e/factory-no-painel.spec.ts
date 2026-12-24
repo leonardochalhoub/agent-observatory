@@ -43,6 +43,9 @@ test("FP-2 escolher no Dashboard não pede /api/dashboard nem /api/quadro de nov
   const app = await comFactories(start);
   await page.goto(app.url("/"));
   await expect(faixaNome(page)).toContainText("Todas as factories");
+  // o primeiro carregamento termina antes de começar a contar (o nome da faixa já vem no HTML)
+  await expect(page.getByTestId("indicadores")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("quadro")).toHaveAttribute("aria-busy", "false");
   const pedidos: string[] = [];
   page.on("request", (r: any) => { if (/\/api\/(dashboard|quadro)/.test(r.url())) pedidos.push(r.url()); });
   await escolhe(page, "brisa");
