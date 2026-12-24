@@ -107,6 +107,7 @@ Nenhum outro arquivo muda: nem outro CSS (`quadro.css`), nem `Conversa.tsx`, nem
 ## Armadilhas
 1. **`passa` nasce aqui (a 243 vem depois):** `useColuna` ganha `passa?: (item) => boolean`; sem ele, todos passam. Ele vale antes do filtro de texto e da contagem de ver todas. `numeros` continua sendo a coluna inteira, e o trecho mandado ao mover sai do que está à vista. O Dashboard não passa `passa` nesta folha: o resultado dele não muda.
 1b. **Gancho para a folha `factory-no-painel` (corre ao lado):** o componente `Quadro` aceita a prop opcional `passa?: (item) => boolean` e a entrega à coluna, que a entrega ao `useColuna`. O que se mostra e se conta sai dos que passam: total, a frase embaixo dele, Ver todas, o filtro de texto e a coluna de erro vazia. `numeros`, `emOrdem`, o trecho mandado ao mover e a posição dita no vão continuam da coluna inteira. Sem `passa`, tudo igual a hoje. Se `factoryId` e `revisaoDe` já estiverem no painel-v1, preserve-os (tipos e pé) e o filtro por factory do Dashboard.
+1c. **A parte 1 da 243 (`factory-no-painel`) já está na base e muda `Quadro.tsx`:** `Quadro` recebe `factory` e `semNada`; `ColunaQuadro` usa `vistaDe(c, factory)` e `daFactory` para o que se mostra e se conta (`daqui`, total, resumo, anel, vazia, revisão por `revisaoDe`); `CartaoQuadro` e `Lista` levam `factory` para os links (`comFactory`). Nada disso pode mudar de resultado. O gancho `passa?` de `useColuna` é por onde o Dashboard entrega o filtro da factory (`i.factoryId === factory`); `numeros`, `emOrdem` e o trecho continuam da coluna inteira. A `face` do Dashboard passa `emAndamento` e `factory`.
 2. **Base:** `origin/painel-v1` já com a folha `agora-na-tela-c2` (tarefa 257): `Lista` recebe `emAndamento`, `CartaoQuadro` recebe `emAndamento` e `Meta` recebe `passo`. Preserve os três; a `face` do Dashboard leva `emAndamento`.
 3. **Ordem dos hooks:** `useOrdem`, `useFala`, `useColuna` e `useCabem` são chamados em ordem fixa dentro de `Quadro()` e de `ColunaQuadro`. Mover a chamada de lugar, ou puxar um `if` antes de um hook, quebra o React. Manter a ordem de hoje.
 4. `useArrasto` só pega quem tem `data-testid="quadro-cartao"`. O cartão continua com ele, dentro de `face`.
@@ -155,11 +156,11 @@ Nenhum texto novo. Nenhuma chave nova em `src/i18n` nem em `src/lib/idioma.ts`. 
 ```bash
 # eval_1: as exportações, o typecheck (cobre Conversa.tsx) e a unidade de idioma e static
 eval_1() {
-  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && timeout 150 npm run typecheck 2>&1 | tail -40 && timeout 90 npx vitest run tests/unit/pecas-do-quadro.spec.ts tests/unit/idioma.spec.ts tests/unit/static.spec.ts 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && timeout 150 npm run typecheck 2>&1 | tail -40 && timeout 90 npx vitest run tests/unit/pecas-do-quadro.spec.ts tests/unit/factory-no-quadro.spec.ts tests/unit/idioma.spec.ts tests/unit/static.spec.ts 2>&1 | tail -40
 }
 # eval_2: build e os oito testes antigos do item I, sem mudar uma linha. Sem timeout: o motivo de passar de 3 min é que a parte 2 muda as peças por baixo de todos os quadros, e cortar caso esconde regressão (são mais de 3 min de navegador).
 eval_2() {
-  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/cartao-arrasta.spec.ts tests/e2e/tira-do-quadro.spec.ts tests/e2e/filtro-na-coluna.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/quadro-aberto.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/quadro-espera.spec.ts tests/e2e/agile-epicos.spec.ts --grep-invert "QT-2:|QT-3:|QT-8:|CB-4: com 25|QA-1:|TQ-6:|CA-8: a 1272" 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/cartao-arrasta.spec.ts tests/e2e/tira-do-quadro.spec.ts tests/e2e/filtro-na-coluna.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/quadro-aberto.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/quadro-espera.spec.ts tests/e2e/agile-epicos.spec.ts tests/e2e/factory-no-painel.spec.ts --grep-invert "QT-2:|QT-3:|QT-8:|CB-4: com 25" 2>&1 | tail -40
 }
 ```
 
