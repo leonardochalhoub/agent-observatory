@@ -194,7 +194,8 @@ test("LR-6: com o servidor de verdade, a lista aberta pela aba tem o número que
 test("LR-7: recorte sem nada diz isso, e busca sem resultado culpa o filtro", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page, { vazio: true });
-  for (const [rota, texto] of [["/tarefas?factory=horta", /A factory «.+» ainda não tem tarefas\./], ["/execucoes?factory=horta", "Nenhuma execução desta factory ainda."], ["/execucoes?tarefa=10", "Nenhuma execução para esta tarefa."], ["/traces?run=2", "Nenhum trace neste recorte ainda."]] as const) {
+  // a rota /tarefas?factory=horta volta na execucoes-e-traces (painel sem tarefa nenhuma)
+  for (const [rota, texto] of [["/execucoes?factory=horta", "Nenhuma execução desta factory ainda."], ["/execucoes?tarefa=10", "Nenhuma execução para esta tarefa."], ["/traces?run=2", "Nenhum trace neste recorte ainda."]] as const) {
     await page.goto(app.url(rota));
     await expect(page.getByText(texto), rota).toBeVisible();
     await expect(page.getByRole("button", { name: "Limpar filtros" }), rota).toHaveCount(0);
