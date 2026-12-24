@@ -93,7 +93,8 @@ test("FAB-2 com projeto escolhido, a soma por factory é o total filtrado", asyn
 test("FAB-3 cada linha traz key e nome sem o prefixo; mais cara primeiro; sem declaração tudo é sem factory", async () => {
   const { lerDeclaracao, factoryDasExecucoes } = await modulo();
   const declaracao = lerDeclaracao(arquivo(YAML));
-  const r = finops(db, { period: "mes", now: AGORA }, (repos) => factoryDasExecucoes(db, declaracao.declaradas, repos));
+  const nomes = new Map<string, string>(declaracao.declaradas.map((d: any): [string, string] => [d.id, d.nome.replace(/^Factory /, "")]));
+  const r = finops(db, { period: "mes", now: AGORA }, (repos) => factoryDasExecucoes(db, declaracao.declaradas, repos), nomes);
   // a ordem é a do custo: o nome vem do factories.yaml sem o prefixo "Factory "
   expect(Object.fromEntries(r.byFactory.map((x: any) => [x.key, x.nome]))).toEqual({ "sem-factory": "Sem factory", horta: "Horta", padaria: "Padaria", museu: "Museu" });
   const nanos = r.byFactory.map((x: any) => x.metric.nanoUsd);
