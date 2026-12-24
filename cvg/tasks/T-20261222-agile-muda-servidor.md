@@ -45,9 +45,10 @@ tests:
     - tests/unit/painel-agile.spec.ts
     - tests/unit/agile-rotas.spec.ts
     - tests/unit/agile-arvore.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Glória
+signed_off_at: 2026-12-24T19:45:47Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1cb69fed1d2230e8bafab002b0a7360c683d3992d964c76756579a37b0b87cd8
 ---
 Papel: worker Breno | especialista-dados-ts.
 
