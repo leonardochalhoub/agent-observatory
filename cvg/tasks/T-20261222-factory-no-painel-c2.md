@@ -130,7 +130,7 @@ eval_2() {
   cd "$(git rev-parse --show-toplevel)" || return 1
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts || return 1
-  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/factory-no-painel.spec.ts tests/e2e/finops-idioma.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/caixa-brilho.spec.ts -g 'FP-|FI-1|FI-2|QT-2|QT-3|QT-8|CB-4' 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/factory-no-painel.spec.ts tests/e2e/finops-idioma.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/caixa-brilho.spec.ts -g "FP-|FI-1|FI-2|QT-2|QT-3|QT-8|CB-4" 2>&1 | tail -40
 }
 ```
 
