@@ -1,13 +1,13 @@
 ---
 id: T-20261222-factory-no-painel
 title: "A factory da faixa vale no Dashboard, no Quadro e no FinOps"
-titulo: "Factory escolhida na faixa vale em todas as visões"
+titulo: "Factory escolhida vale em todas as visões"
 status: ready
 format_version: 3
 profile: standard
-effort: L
-budget_iterations: 3
-agent: claude
+effort: S
+budget_iterations: 5
+agent: any
 parent: (none)
 depends_on: []
 supersedes: (none)
@@ -21,11 +21,13 @@ touches_paths:
   - src/components/quadro.css
   - src/components/dashboard.css
   - src/app/globals.css
+  - src/i18n/factory-na-aba.json
 creates_paths:
   - src/i18n/factory-na-aba.json
-
-source_note: "SPEC_F70 (factory em todas as abas), corte do painel-v1 com a faixa já mergeada"
-created: 2026-12-24T19:30:00Z
+  - tests/unit/factory-no-quadro.spec.ts
+  - tests/e2e/factory-no-painel.spec.ts
+source_note: "F18a factory-no-painel"
+created: 2026-12-24T19:11:44Z
 tags: []
 owner: (none)
 priority: P1
@@ -36,13 +38,21 @@ blocked_reason: (none)
 security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
-execution_backend: claude
+execution_backend: any
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
 
 tests:
-  na: "testes do supervisor, commitados antes do bind: tests/unit/factory-no-quadro.spec.ts e tests/e2e/factory-no-painel.spec.ts"
+  paths:
+    - tests/unit/factory-no-quadro.spec.ts
+    - tests/e2e/factory-no-painel.spec.ts
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
-Papel: worker Malu | task-architect (corte e testes); o executor é o especialista de telas, com o especialista de dados no servidor (`src/server/quadro.ts`).
-Esforço: L. Modelo de partida: Sonnet 5.6 `medium` (duas telas com várias partes). Os CSS da lista podem ser usados; nada em `tests/` muda.
+Papel: worker Malu | especialista-telas.
 
 # A factory escolhida na faixa vale no Dashboard, no Quadro e no FinOps
 
@@ -70,15 +80,15 @@ Com uma factory escolhida na faixa, Dashboard, Quadro e FinOps mostram só essa 
 
 - **B-1** (Dashboard, R-9, A-8): GIVEN o Dashboard com um período e sem factory WHEN a pessoa escolhe uma factory na faixa THEN um objeto só alimenta a página (`p` com `porFactory[id]` do `/api/dashboard` por cima, e o quadro com o `concluidasAntes` daquela factory em `porFactory` do `/api/quadro`): dele saem os cinco indicadores, as variações e os avisos, e NÃO há pedido novo a `/api/dashboard` nem a `/api/quadro`; a tela muda em até 200 ms [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 - **B-2** (Quadro, filtro ligado, SPEC_F61 anexo A): GIVEN o Dashboard com a factory escolhida WHEN a coluna é montada THEN a coluna mostra, conta ("ver todas", total, frase embaixo, filtro de texto, coluna de erro vazia, coluna aberta no celular) só os cartões que passam em `passa(item)`; `numeros`, `emOrdem`, o trecho mandado ao mover e a posição dita no vão continuam da coluna inteira [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
-- **B-3** (Quadro, mover com filtro ligado): GIVEN uma coluna com a factory escolhida e um cartão visível WHEN a pessoa move esse cartão THEN o trecho mandado ao servidor traz também os cartões escondidos da outra factory na ordem da coluna inteira [decisão: regra de filtro ligado, SPEC_F61 anexo A]
-- **B-4** (Quadro, servidor): GIVEN `/api/quadro` WHEN o período tem tarefas de duas factories declaradas e uma sem factory THEN cada cartão traz `factoryId` igual a `factoryDaTarefa(t, dona)` (id declarado ou `sem-factory`); cada coluna traz `revisaoDe: Record<string, number>`, cuja soma é a quantidade da coluna em Revisão; `factory` (nome) fica como está [decisão do corte: o filtro precisa do id]
+- **B-3** (Quadro, mover com filtro ligado): GIVEN uma coluna com a factory escolhida e um cartão visível WHEN a pessoa move esse cartão THEN o trecho mandado ao servidor traz também os cartões escondidos da outra factory na ordem da coluna inteira [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
+- **B-4** (Quadro, servidor): GIVEN `/api/quadro` WHEN o período tem tarefas de duas factories declaradas e uma sem factory THEN cada cartão traz `factoryId` igual a `factoryDaTarefa(t, dona)` (id declarado ou `sem-factory`); cada coluna traz `revisaoDe: Record<string, number>`, cuja soma é a quantidade da coluna em Revisão; `factory` (nome) fica como está [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 - **B-5** (Dashboard, R-14, E): GIVEN uma factory sem tarefa no quadro e sem execução no período WHEN a pessoa a escolhe THEN o Dashboard diz "A factory «{nome}» ainda não tem tarefas." com o nome sem o prefixo "Factory ", oferece o botão "Todas as factories", e as cinco colunas ficam com "Nada aqui por enquanto" [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 - **B-7** (FinOps, A-4, D9 do anexo D): GIVEN o FinOps com uma factory escolhida WHEN a página carrega THEN o pedido a `/api/finops` leva `factory=<id>`, e as fontes, a lista de "Últimas operações" e "Quanto leva e quanto custa" saem só dela; `fabrica` de "Quanto leva e quanto custa" é a da faixa quando há, senão o campo da lista como hoje [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
-- **B-8** (FinOps, espera, D5): GIVEN o FinOps com dados WHEN a pessoa escolhe outra factory THEN o que estava na tela fica com `aria-busy`, opacidade .55 e `inert` até o novo chegar (1 a 9 s); se o pedido falhar, o antigo sai e entra o erro; a espera não tem limite de 200 ms [decisão: anexo D, "Se o pedido novo falhar, o antigo sai"]
-- **B-9** (FinOps, "Por factory"): GIVEN o FinOps com uma factory escolhida WHEN o cartão "Por factory" mostra as barras THEN ele continua com todas as factories, e cada fatia divide pela soma de `byFactory` (não por `data.total`), de modo que as fatias fecham em 100% [decisão: anexo D]
-- **B-10** (FinOps, "Últimas operações"): GIVEN o campo Factory de "Últimas operações" com uma escolha guardada de antes WHEN a lista de uma só factory aparece THEN o campo some, e a lista não fica vazia por causa da escolha guardada [decisão: anexo D]
-- **B-11** (FinOps, título, R-3, D1): GIVEN o FinOps WHEN a página abre THEN o nome "FinOps" vem da faixa (`mostraTitulo("FinOps")`), e não há `h1` da página [decisão: D1]
-- **B-13** (Quadro, altura da linha do título, F63 cabe): GIVEN o Dashboard a mais de 900 px de largura com a conexão ao vivo ainda não aberta (`/api/stream` segurado 1,5 s) WHEN a página abre THEN a linha `.quadro-cab` tem 28 px, o aviso "reconectando…" tem o botão de 24 px, e a conta de cartões por coluna já nasce igual à de depois (2, 3, 3, 0, 4 na cena de teste) [pedido do coordenador: QT-2, QT-3, QT-8 e CB-4 vermelhos na base por esta causa]
+- **B-8** (FinOps, espera, D5): GIVEN o FinOps com dados WHEN a pessoa escolhe outra factory THEN o que estava na tela fica com `aria-busy`, opacidade .55 e `inert` até o novo chegar (1 a 9 s); se o pedido falhar, o antigo sai e entra o erro; a espera não tem limite de 200 ms [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
+- **B-9** (FinOps, "Por factory"): GIVEN o FinOps com uma factory escolhida WHEN o cartão "Por factory" mostra as barras THEN ele continua com todas as factories, e cada fatia divide pela soma de `byFactory` (não por `data.total`), de modo que as fatias fecham em 100% [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
+- **B-10** (FinOps, "Últimas operações"): GIVEN o campo Factory de "Últimas operações" com uma escolha guardada de antes WHEN a lista de uma só factory aparece THEN o campo some, e a lista não fica vazia por causa da escolha guardada [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
+- **B-11** (FinOps, título, R-3, D1): GIVEN o FinOps WHEN a página abre THEN o nome "FinOps" vem da faixa (`mostraTitulo("FinOps")`), e não há `h1` da página [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
+- **B-13** (Quadro, altura da linha do título, F63 cabe): GIVEN o Dashboard a mais de 900 px de largura com a conexão ao vivo ainda não aberta (`/api/stream` segurado 1,5 s) WHEN a página abre THEN a linha `.quadro-cab` tem 28 px, o aviso "reconectando…" tem o botão de 24 px, e a conta de cartões por coluna já nasce igual à de depois (2, 3, 3, 0, 4 na cena de teste) [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 - **B-14** (Dashboard, "Ver a fonte" e links): GIVEN uma factory escolhida WHEN a pessoa abre "Ver a fonte" ou segue um link da página THEN `fonteDe` leva `factory=<id>` (`/api/provenance` já aceita) e os links passam por `comFactory` [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 - **B-12** (entrada, legado, colisão, falha; G): GIVEN `?factory=` malformado (64 letras, aspas ou `<`) THEN a aba ignora e mostra tudo; GIVEN `?factory=` de um id que não existe THEN a aba diz "A factory «{id}» não existe." com o botão "Todas as factories"; GIVEN três trocas em menos de 1 s THEN a aba mostra só a última; GIVEN `/api/finops` fora do ar THEN o erro entra no lugar do dado antigo [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 
@@ -96,16 +106,6 @@ Com uma factory escolhida na faixa, Dashboard, Quadro e FinOps mostram só essa 
 ## Testes antigos que mudam
 
 Nenhum: `main h1` só some no FinOps, e nenhum caso antigo exige o título dele ali. O executor não altera `tests/`.
-
-## Do-Not-Touch
-
-- `src/server/dashboard.ts`
-- `src/server/factories.ts`
-- `src/components/FactoryNoTopo.tsx`
-- `src/components/Caminho.tsx`
-- `src/components/data.ts`
-- `src/app/api/quadro/route.ts`
-- `src/app/api/finops/route.ts`
 
 ## Success Criteria
 
@@ -184,18 +184,24 @@ cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhou
 - Agile e Tarefas (folha `faixa-da-factory` 2 e 3, já no painel-v1).
 - Mudança de `/api/dashboard` e `/api/quadro` para pedir `factory=`: não muda.
 
+## Papéis
+- supervisor: Lídia | agentspec:architect:genai-architect
+- worker: Malu | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
+
 ## Rollback Plan
 
-`git revert` do commit da folha. O servidor mantém o campo `factory` (nome); o `factoryId` e o `revisaoDe` novos são aditivos.
+Reverter os arquivos da folha; estacionar com contexto.
 
 ## Observability Hooks
-
-n/a — folha de tela e de contas; sem log novo.
+(none)
 
 ## Anti-Patterns
+- editar qualquer teste existente ou os dois testes da folha
+- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
 
-- Não recalcular `factoryDaTarefa` no navegador; o servidor manda `factoryId`.
-- Não usar `waitForTimeout` nem limite de 200 ms para provar que o servidor não foi esperado: segurar a resposta com `page.route` e ver a tela mudar.
-- Não apagar o dado antigo antes do pedido novo chegar (FinOps), salvo no erro.
+## Do-Not-Touch
+- `src/server/label.ts`, `src/server/derive.ts`, os testes
 
-
+## Open Questions
+(none)
