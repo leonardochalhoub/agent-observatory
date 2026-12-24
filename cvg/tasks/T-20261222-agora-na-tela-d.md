@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agora-na-tela-c2
+id: T-20261222-agora-na-tela-d
 title: "A página da tarefa diz o que acontece agora: frase, cartão do quadro e caixa Na fila"
 titulo: "O que acontece agora: fila, teste ou entrega"
 status: ready
@@ -44,10 +44,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Rita
-signed_off_at: 2026-12-24T18:21:09Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:e8ef1a6c7e66ab7006563dba1f5ae94c0d4330819d11e79c9330694e8c8246e1
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lia | especialista-telas.
 
@@ -100,8 +99,8 @@ Testes novos: `tests/unit/agora-texto.spec.ts` (AT-1 a AT-6), `tests/unit/agora-
 
 ## Ciclo anterior
 
-- causa: AG-6 e AG-3 caíam no fim: a releitura interceptada ainda em voo quando o servidor do teste fechava (ECONNREFUSED)
-- correcao: os casos que interceptam a árvore terminam com unrouteAll ignoreErrors
+- causa: AG-7 comparava a posição absoluta da faixa e caía no aceite com a máquina cheia
+- correcao: o caso mede o vão entre o título e a faixa
 - skill: task-spec
 
 ## Goal
