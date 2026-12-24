@@ -1,7 +1,7 @@
 // Leitura da spec (folha spec-lida): separa o texto no formato, lê o registro em FACTORY_SPECS_DIR e as partes em cvg/tasks,
 // e recusa o que não é seguro. Tarefas, specs e partes INVENTADAS. Módulos carregados por caminho, para a falta aparecer como teste vermelho.
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { openDb } from "../../src/server/db";
@@ -62,6 +62,7 @@ describe("lerSpec: o texto no formato vira spec; o resto vira livre", () => {
     expect(req).toMatchObject({ id: "R-1", citacoes: [{ tipo: "P", numero: 1 }, { tipo: "D", numero: 1 }], provas: ["A-1"] });
     expect(JSON.stringify(r.secoes[0])).toContain("Quero ver a spec");
     expect(r.anexo.length).toBeGreaterThan(0);
+    expect(JSON.stringify(r.abertura), "o texto depois da ficha vai para a tela").toContain("Como ler");
   });
 
   const FORA: [string, string][] = [
@@ -73,11 +74,36 @@ describe("lerSpec: o texto no formato vira spec; o resto vira livre", () => {
     ["requisito sem citação", specTexto().replace(" [P1, D1]", "")],
     ["prova A-7 que não existe na seção 5", specTexto().replace("Prova: A-1.", "Prova: A-7.")],
     ["ficha com uma linha faltando", specTexto().replace("- **Risco:** nenhum\n", "")],
+    ["linha solta no meio da ficha", specTexto().replace("- **Pontos:** 2", "solta\n- **Pontos:** 2")],
+    ["campo a mais na ficha", specTexto().replace("- **Risco:** nenhum\n", "- **Risco:** nenhum\n- **Outro:** inventado\n")],
   ];
   test.each(FORA)("SL-2 fora do formato (%s) vira livre, sem erro", async (_, texto) => {
     const { lerSpec } = await carrega(LEITURA);
     expect(typeof lerSpec, "src/lib/spec.ts exporta lerSpec").toBe("function");
     expect(lerSpec(texto).tipo).toBe("livre");
+  });
+
+  // a spec inventada sem nenhuma das quatro causas; cada caso de SL-2c põe uma só de volta
+  const limpa = specTexto()
+    .replace(/\nComo ler:.*\n/, "")
+    .replace(/\n- \*\*R-2\..*/, "")
+    .replace("## Anexo técnico, para os agentes", "## Anexo")
+    .replace("\n```\n## 4. Requisitos\n```", "");
+  const risco = "- **Risco:** nenhum\n";
+  const REAIS: [string, string][] = [
+    ["a linha Como ler depois da ficha", limpa.replace(risco, `${risco}\nComo ler: **P** é palavra sua.\n`)],
+    ["o anexo com o nome por extenso", limpa.replace("## Anexo", "## Anexo técnico, para os agentes")],
+    ["o requisito com DEVEM", limpa.replace("O sistema **DEVE** mostrar", "Os números **DEVEM** aparecer com")],
+    ["o requisito com NÃO DEVEM", limpa.replace("O sistema **DEVE** mostrar", "Os números **NÃO DEVEM** sumir de")],
+    ["um título dentro de bloco de código no anexo", limpa.replace("Texto do anexo, para os agentes.", "```\n## 4. Requisitos\n- **R-9.** exemplo\n```")],
+  ];
+  test.each(REAIS)("SL-2c como as specs de verdade (%s) é spec", async (_, texto) => {
+    const { lerSpec } = await carrega(LEITURA);
+    expect(texto, "o caso muda o texto").not.toBe(limpa);
+    const r = lerSpec(texto);
+    expect(r.tipo).toBe("spec");
+    expect(r.secoes).toHaveLength(9);
+    expect(r.anexo.length).toBeGreaterThan(0);
   });
 
   test("SL-2b a spec de 1 ponto, com as cinco seções de D2, é spec", async () => {
@@ -118,6 +144,15 @@ describe("lerSpec: o texto no formato vira spec; o resto vira livre", () => {
 });
 
 describe("specDaTarefa: o registro, as partes e as falhas", () => {
+  test("SL-12 o que está entre três crases vira um bloco de código, como foi escrito; sem a cerca do fim, nada some", async () => {
+    const { lerSpec } = await carrega(LEITURA);
+    const codigo = "- a\n    b   c\n## x";
+    const r = lerSpec(`<!-- formato: livre -->\nantes\n\`\`\`ts\n${codigo}\n\`\`\`\ndepois`);
+    expect(r.blocos.map((b: any) => (b.tipo === "codigo" ? b.texto : b.tipo))).toEqual(["paragrafo", codigo, "paragrafo"]);
+    expect(lerSpec("<!-- formato: livre -->\nantes\n```\nx").blocos.at(-1)).toEqual({ tipo: "codigo", texto: "x" });
+    expect(lerSpec(specTexto()).anexo.at(-1), "no anexo da spec no formato").toEqual({ tipo: "codigo", texto: "## 4. Requisitos" });
+  });
+
   test("SL-5 nenhuma spec real está no repositório público (R-15)", () => {
     const arquivos = execFileSync("git", ["ls-files"], { cwd: REPO, encoding: "utf8" }).split("\n");
     expect(arquivos.filter((f) => /(^|\/)specs\/|(^|\/)v\d+\.md$/.test(f))).toEqual([]);
@@ -142,6 +177,15 @@ describe("specDaTarefa: o registro, as partes e as falhas", () => {
     ]);
     expect(r.partes[0].blocos.length).toBeGreaterThan(0);
     expect(JSON.stringify(r)).not.toContain("signed_off");
+  });
+
+  test("SL-13 a parte com bloco de código entrega o bloco inteiro", async () => {
+    const repo = tmp();
+    parte(repo, "com-codigo", true);
+    appendFileSync(join(repo, "cvg", "tasks", "com-codigo.md"), "\n```bash\nnpm  test\n```\n");
+    etapas.mapa.set(9103, [etapa("com-codigo")]);
+    const r = await leitura(9103, { repos: [repo] });
+    expect(r.partes[0].blocos.at(-1)).toEqual({ tipo: "codigo", texto: "npm  test" });
   });
 
   test("SL-8 partes fora de uma pasta conhecida não são lidas: folha com .., barra, ou atalho para fora", async () => {

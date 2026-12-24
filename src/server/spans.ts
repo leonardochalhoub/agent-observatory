@@ -3,6 +3,7 @@ import type { Papel } from "../lib/papel";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
 import { callSpans, metricOfRuns, runTree, type Judgment, type Metric, type TokensPorTipo } from "./metrics";
+import { injected } from "./label";
 import { redact, truncate } from "./redact";
 
 export interface Span {
@@ -288,6 +289,34 @@ function ioOf(e: IoEvent): IoMessage {
 /** Eventos com corpo; a chamada entra mesmo sem corpo, pelo nome da ferramenta. */
 export const ioParts = (events: IoEvent[]): IoMessage[] => events.filter((e) => e.body !== null || e.type === "tool_call").map(ioOf);
 
+// as duas aberturas do preâmbulo do Orca, como em derive.ts
+const PREAMBULO = /^(You are working inside Orca|Please carry out this task from my Orca coordinator)/;
+const TAREFA = "=== TASK ===";
+
+/**
+ * Separa o pedido de verdade do texto automático que vem antes dele (preâmbulo do Orca; contexto injetado do Codex).
+ * `eventos` na ordem da hora. `automatico` leva a mensagem de origem ao item de contexto tirado dela.
+ */
+export function separaPedido<E extends IoEvent>(eventos: E[], source: string): { pedido: E | undefined; automatico: Map<E, E> } {
+  const automatico = new Map<E, E>();
+  const tira = (e: E, body: string, truncated: number) => automatico.set(e, { ...e, type: "context", name: "context", body, truncated });
+  for (const e of eventos) {
+    if (e.type !== "message" || e.name !== "user" || e.body === null) continue;
+    // cortada no banco, a mensagem perdeu o fecho: vale o começo
+    if (source === "codex" && injected(e.truncated ? `${e.body}</INSTRUCTIONS>` : e.body)) {
+      tira(e, e.body, e.truncated);
+      continue;
+    }
+    const corte = PREAMBULO.test(e.body) ? e.body.indexOf(TAREFA) : -1;
+    if (corte < 0) return { pedido: e, automatico };
+    // o corte do banco cai na tarefa: o preâmbulo está inteiro
+    tira(e, e.body.slice(0, corte).trim(), 0);
+    const tarefa = e.body.slice(corte + TAREFA.length).trim();
+    return { pedido: tarefa ? { ...e, body: tarefa } : undefined, automatico };
+  }
+  return { pedido: undefined, automatico };
+}
+
 const veredito = (j: Judgment): SpanIo["veredito"] => ({ verdict: j.verdict, passes: j.passes, judgeType: j.judgeType });
 
 /**
@@ -299,13 +328,19 @@ export function spanIo(db: Db, root: number, passo: string): SpanIo | undefined 
   const [, kind, digits] = /^([aefjm])([1-9]\d{0,14})$/.exec(passo) ?? [];
   if (!kind) return undefined;
   const id = Number(digits);
-  const EVENT = "SELECT run_id, ref, type, name, body, truncated, src_path, src_line FROM event WHERE id = ? AND type = ?";
-  const step = kind === "f" ? (db.raw.prepare(EVENT).get(id, "tool_call") as any) : kind === "e" ? (db.raw.prepare(EVENT).get(id, "context") as any) : undefined;
+  const EVENT = "SELECT id, run_id, ref, type, name, body, truncated, src_path, src_line FROM event WHERE id = ? AND type = ?";
+  const step = kind === "f" ? (db.raw.prepare(EVENT).get(id, "tool_call") as any) : kind === "e" ? ((db.raw.prepare(EVENT).get(id, "context") ?? db.raw.prepare(EVENT).get(id, "message")) as any) : undefined;
   const runId: number | undefined = kind === "a" || kind === "j" ? id : kind === "m" ? (db.raw.prepare("SELECT run_id FROM usage WHERE id = ?").get(id) as any)?.run_id : step?.run_id;
   const run = runId === undefined ? undefined : runTree(db, root).nodes.find((n) => n.id === runId);
   if (!run) return undefined;
 
-  if (kind === "e") return { kind: "contexto", input: [], output: ioParts([step]) };
+  if (kind === "e") {
+    if (step.type === "context") return { kind: "contexto", input: [], output: ioParts([step]) };
+    // item de contexto tirado de uma mensagem: responde só com o texto automático
+    const usuario = db.raw.prepare("SELECT id, type, name, body, truncated, src_path, src_line FROM event WHERE run_id = ? AND type = 'message' AND name = 'user' ORDER BY julianday(ts) NULLS LAST, id").all(run.id) as unknown as (IoEvent & { id: number })[];
+    const parte = [...separaPedido(usuario, run.source).automatico.values()].find((e) => e.id === id);
+    return parte && { kind: "contexto", input: [], output: ioParts([parte]) };
+  }
   if (kind === "f") {
     const result = step.ref === null ? undefined : (db.raw.prepare("SELECT type, name, body, truncated, src_path, src_line FROM event WHERE run_id = ? AND type = 'tool_result' AND ref = ? ORDER BY id LIMIT 1").get(run.id, step.ref) as any);
     return { kind: "ferramenta", input: ioParts([step]), output: ioParts(result ? [result] : []) };
@@ -316,7 +351,8 @@ export function spanIo(db: Db, root: number, passo: string): SpanIo | undefined 
 
   if (kind === "a" || kind === "j") {
     const first = events.find((e) => isUser(e) && e.body !== null);
-    if (kind === "j") return run.judgment ? { kind: "julgamento", input: ioParts(first ? [first] : []), output: [], veredito: veredito(run.judgment) } : undefined;
+    const pedido = kind === "j" ? separaPedido(events, run.source).pedido : undefined;
+    if (kind === "j") return run.judgment ? { kind: "julgamento", input: ioParts(pedido ? [pedido] : []), output: [], veredito: veredito(run.judgment) } : undefined;
     const last = events.filter((e) => e.type === "message" && e.name === "assistant" && e.body !== null).at(-1);
     return { kind: "agente", input: ioParts(first ? [first] : []), output: ioParts(last ? [last] : []), ...(run.judgment ? { veredito: veredito(run.judgment) } : {}) };
   }

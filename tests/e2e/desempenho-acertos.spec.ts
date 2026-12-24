@@ -10,7 +10,7 @@ const css = (page: Page, sel: string, p: string) => page.locator(sel).first().ev
 const sobra = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const cabe = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => e.scrollWidth <= e.clientWidth);
 const LINHA = 'tr[data-tarefa="330"]';
-const VAGA = 'tr[data-causa="vaga"]';
+const VAGA = '[data-causa="vaga"]';
 
 // 330: estimada antes; a estimativa começou 4 h 37 depois de quando a tarefa de fato começou; 5 min de causa e 40 sem explicação
 const TAREFA_330 = {
@@ -22,7 +22,7 @@ const TAREFA_330 = {
   inicio: "2026-12-22T12:00:00.000Z",
   retomada: { desde: "2026-12-22T07:23:00.000Z", minutos: 277 },
 };
-const LICAO_LONGA = { ...LICOES[0]!, onde: "skills/horta/licoes/canteiroComRegaPropriaParaCadaLoteDaSemana.md" };
+const LICAO_LONGA = { ...LICOES[0]!, licao: "Seguir skills/horta/licoes/canteiroComRegaPropriaParaCadaLoteDaSemana.md antes de começar." };
 
 const TEXTOS = {
   pt: { antes: "+ 4 h 37 antes da estimativa", retomada: "estimada na retomada", sem: "Sem explicação", registro: "Minutos sem registro." },
@@ -72,20 +72,17 @@ test("DA-T1: a linha mostra as horas de antes, a causa principal e os acabamento
   await page.goto(app.url("/desempenho?visao=tarefas"));
   await expect(page.locator(LINHA)).toHaveCount(1);
 
-  // Causas: Tarefas e Parte à esquerda; a barra com a sua faixa
+  // Causas: a linha da causa está lá (as colunas e a barra são medidas em aprendeu-causas)
   await page.goto(app.url("/desempenho?visao=causas"));
   await expect(page.locator(VAGA)).toHaveCount(1);
-  expect(await css(page, `${VAGA} td.k-qtas`, "text-align")).toBe("left");
-  expect(await css(page, `${VAGA} td.k-parte`, "text-align")).toBe("left");
-  expect(await css(page, ".dc-causas th.k-qtas", "text-align")).toBe("left");
-  expect(await css(page, ".dc-causas th.k-parte", "text-align")).toBe("left");
 
   // Lições: o texto comprido da lição, aberto, não sai da linha
   await page.goto(app.url("/desempenho?visao=licoes"));
-  const longa = page.locator('[data-licao-i="2"]');
+  const longa = page.locator('[data-licao-i="0"]');
   await longa.locator("button[aria-expanded]").click();
   await expect(longa.locator("dd").first()).toBeVisible();
-  expect(await cabe(page, '[data-licao-i="2"] dd')).toBe(true);
+  expect(await cabe(page, '[data-licao-i="0"] .al-txt p')).toBe(true);
+  expect(await cabe(page, '[data-licao-i="0"] dd')).toBe(true);
 
   // 390: a frase aparece embaixo da barra, e nada rola para o lado
   await page.setViewportSize({ width: 390, height: 844 });
@@ -94,9 +91,8 @@ test("DA-T1: a linha mostra as horas de antes, a causa principal e os acabamento
   await expect(page.locator(`${LINHA} .desempenho-antes`)).toHaveText(TEXTOS.pt.antes);
   expect(await sobra(page)).toBe(0);
 
-  // 390, Causas: a célula da barra com 8 px à direita
+  // 390, Causas: nada rola para o lado
   await page.goto(app.url("/desempenho?visao=causas"));
   await expect(page.locator(VAGA)).toHaveCount(1);
-  expect(await css(page, `${VAGA} td.k-tempo`, "padding-right")).toBe("8px");
   expect(await sobra(page)).toBe(0);
 });

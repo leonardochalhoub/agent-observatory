@@ -191,10 +191,10 @@ test("UO-7: período vazio diz isso; lista que não carrega diz isso, com Tentar
   await expect(card(page).locator("table, select, input")).toHaveCount(0);
 });
 
-test("UO-8: a 1248, 984 e 390, nos dois temas: nada sai do card, números à direita, nome longo cortado com o inteiro no title, contraste e alvos", async ({ browser, start }) => {
+test("UO-8: a 1248, 984 e 390, nos dois temas: nada sai do card, números à direita, nome longo inteiro, também no title, contraste e alvos", async ({ browser, start }) => {
   test.setTimeout(90_000);
   const app = await start();
-  const LONGO = "Um pedido com um título muito comprido, que não cabe em nenhuma tela e por isso precisa terminar em reticências sem empurrar o valor";
+  const LONGO = "Um pedido com um título muito comprido, que não cabe em uma linha só e por isso precisa quebrar em outra sem empurrar o valor";
   const ops = [op(1, { titulo: LONGO, projeto: "um-projeto-com-nome-bem-comprido-para-a-coluna", tokens: 9_876_543_210, nanoUsd: 123_456e9 }), op(2, { nanoUsd: null, missing: 2, papel: "juiz" }), op(3, { modelos: ["gpt-6.3-astra"], cobranca: "unknown" }), ...Array.from({ length: 20 }, (_, i) => op(i + 4))];
   await Promise.all((["light", "dark"] as const).flatMap((tema) => [1248, 984, 390].map(async (w) => {
     const context = await browser.newContext({ colorScheme: tema, viewport: { width: w, height: 790 } });
@@ -222,7 +222,7 @@ test("UO-8: a 1248, 984 e 390, nos dois temas: nada sai do card, números à dir
         respiros: [...new Set(daqui.slice(1).map((e, i) => Math.round(caixa(e).top - caixa(daqui[i]!).bottom)))],
       };
     });
-    expect(m, r).toMatchObject({ saem: 0, cortado: true, title: LONGO, baixos: 0, cabecalho: w < 900 ? 0 : 6, respiros: [16] });
+    expect(m, r).toMatchObject({ saem: 0, cortado: false, title: LONGO, baixos: 0, cabecalho: w < 900 ? 0 : 6, respiros: [16] });
     expect(m.desalinho, `${r}: valores na mesma beirada`).toBeLessThanOrEqual(1);
     // no celular, a segunda linha de cada operação diz quando, onde, com que modelo e quantos tokens; o modelo não some
     if (w < 900) await expect(linhas(page).nth(2).locator("th > span")).toHaveText(/^10\/12 11:57.*loja.*gpt-6\.3-astra.*3\smil\stokens$/);
