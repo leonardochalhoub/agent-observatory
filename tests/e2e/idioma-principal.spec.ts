@@ -22,7 +22,7 @@ const cheia = (page: Page, motivosDoPainel = true) => {
     dashboard: (p) =>
       dashboardFalso(p, {
         custo: { nanoUsd: 12_873_880_000_000, antes: 11_500_000_000_000, semPreco: 1640, modelosSemPreco: ["claude-sonnet-5-6"] },
-        leitura: { em: AGORA, orcaForaDesde: "2026-12-22T21:35:00.000Z", arquivosComErro: 2 },
+        leitura: { em: AGORA, orcaForaDesde: "2026-12-22T21:35:00.000Z", arquivosComErro: 2, arquivos: ["aa11bb22cc33", "dd44ee55ff66"] },
       }),
     quadro: (p) => quadroFalso(p, colunas({ erro: so(COM_ERRO), planejada: [cartao(601, TITULO, "criado", "Planejada", 12, { motivo: MOTIVO }), ...so(colunas().planejada.slice(1))] })),
   });
@@ -49,7 +49,8 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       periodos: ["Today", "Week", "Month", "6 months"],
       grupo: "Period",
       periodo: "12/21/2026 to 12/27/2026 · data from 12/22 19:00",
-      avisos: ["⚠ The dashboard has not been able to read Orca since 12/22 18:35", "⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated: price missing for Sonnet 5.6"],
+      ver: "See details",
+      avisos: ["⚠ The dashboard has not been able to read Orca since 12/22 18:35","⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated: price missing for Sonnet 5.6"],
     },
     es: {
       nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Tiempo de los agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
@@ -57,7 +58,8 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       periodos: ["Hoy", "Semana", "Mes", "6 meses"],
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
-      avisos: ["⚠ El panel no puede leer Orca desde el 22/12 18:35", "⚠ 2 archivos no se han leído", "⚠ 1640 llamadas con coste sin calcular: falta el precio de Sonnet 5.6"],
+      ver: "Ver detalles",
+      avisos: ["⚠ El panel no puede leer Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1640 llamadas con coste sin calcular: falta el precio de Sonnet 5.6"],
     },
   } as const;
   for (const i of ["en", "es"] as const) {
@@ -68,7 +70,10 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
     expect(await Promise.all(ids.map(async (id) => [await numero(page, id).textContent(), await linha(page, id).textContent()])), i).toEqual(e.valores);
     await expect(page.getByRole("group", { name: e.grupo, exact: true }).getByRole("button"), i).toHaveText([...e.periodos]);
     await expect(page.getByTestId("dashboard-periodo"), i).toHaveText(e.periodo);
-    await expect(page.getByTestId("atencao").getByRole("link"), i).toHaveText([...e.avisos]);
+    // três avisos: o cartão do canto diz quantos são; a lista abre com Ver detalhes
+    await expect(page.getByTestId("aviso-canto"), i).toContainText(i === "en" ? "3 panel notices" : "3 avisos del panel");
+    await page.getByTestId("aviso-canto").getByRole("button", { name: e.ver }).click();
+    await expect(page.getByTestId("aviso-canto").getByTestId("aviso-frase"), i).toHaveText([...e.avisos]);
     expect(new Set(await page.locator('[data-testid^="indicador-"]').evaluateAll((es) => es.map((x) => x.getBoundingClientRect().height))), `${i}: os cinco cartões com a altura de sempre`).toEqual(new Set([84]));
     await page.context().close();
   }

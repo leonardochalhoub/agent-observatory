@@ -1,0 +1,9 @@
+{
+  "Conversas das tarefas": ["Conversaciones de las tareas", "Task conversations"],
+  "{comentarios} em {tarefas} do Orca.": ["{comentarios} en {tarefas} de Orca.", "{comentarios} in {tarefas} from Orca."],
+  "Lendo agora: {n} de {total}.": ["Leyendo ahora: {n} de {total}.", "Reading now: {n} of {total}."],
+  "1 comentário": ["1 comentario", "1 comment"],
+  "{n} comentários": ["{n} comentarios", "{n} comments"],
+  "1 tarefa": ["1 tarea", "1 task"],
+  "{n} tarefas": ["{n} tareas", "{n} tasks"]
+}

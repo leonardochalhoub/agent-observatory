@@ -16,6 +16,17 @@ interface Runtime {
 
 const store = globalThis as typeof globalThis & { observatory?: Runtime };
 
+/** As seis abas aquecidas ao ligar, nesta ordem (a de Desempenho tem a fila da hora). */
+const DESEMPENHO = "/api/desempenho";
+const SEIS = [
+  "/api/dashboard?periodo=semana",
+  "/api/quadro?periodo=semana",
+  "/api/finops?period=mes",
+  "/api/runs?limit=50",
+  "/api/factories?periodo=mes",
+  `${DESEMPENHO}?periodo=mes`,
+];
+
 export function runtime(): Runtime {
   if (!store.observatory) {
     const config = loadConfig();
@@ -49,7 +60,7 @@ export function runtime(): Runtime {
       worker.on("exit", again);
     };
     start();
-    aquece(naHora);
+    aquece(SEIS.map((alvo) => ({ fila: alvo.startsWith(DESEMPENHO) ? naHora : prontas, url: BASE + alvo })));
   }
   return store.observatory;
 }
@@ -132,7 +143,7 @@ export function reply(make: (db: Db) => unknown, pesada?: Request): Response | P
   const prontas = aba ? runtime().naHora : runtime().prontas;
   if (!prontas) return responde(make);
   const em = Date.now();
-  return prontas.pede(aba ? BASE + pathname + search : pesada.url).then(pronta, () => {
+  return prontas.pede(BASE + pathname + search).then(pronta, () => {
     const r = responde(make);
     r.headers.set("x-dados-de", new Date(em).toISOString());
     return r;

@@ -14,11 +14,6 @@
 .dashboard-periodos { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
 .dashboard-periodos button { min-height: 36px; }
 
-/* linha de atenção: só existe quando há o que dizer; cada aviso é um link */
-.dashboard-atencao { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
-.dashboard-atencao a { color: var(--color-body); }
-.dashboard-atencao span[aria-hidden="true"] { color: var(--color-warn); }
-
 /* cinco na linha acima de 900 px, com o custo 1,25 vez a largura de cada um dos outros; 10 px entre as partes */
 .indicadores { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 

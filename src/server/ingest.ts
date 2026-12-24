@@ -68,6 +68,14 @@ function prepare(db: Db, sql: string) {
   return { run: (...args: any[]) => st.run(...args.map(safe)), get: (...args: any[]) => st.get(...args.map(safe)) as any };
 }
 
+/** O texto que marca a falha de leitura de um arquivo (a linha dela é 1, que também pode ser linha de dado). */
+const FALHA_DE_LEITURA = "reason LIKE 'falha ao ler o arquivo%'";
+
+/** A falha de leitura guarda o caminho cru (a API leva só o hash): por isso não passa pelo `redact` de `prepare`. */
+function apagaFalhaDeLeitura(db: Db, path: string) {
+  db.raw.prepare(`DELETE FROM ingest_issue WHERE path = ? AND line = 1 AND ${FALHA_DE_LEITURA}`).run(path);
+}
+
 /** A procedência muda para a linha nova quando a antiga sumiu: arquivo movido, apagado ou reescrito. */
 const relocate = (path: string | null, line: number | null, now: string) =>
   path === null || line === null || (path === redact(now) ? line < 0 : !existsSync(path));
@@ -674,11 +682,15 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
       try {
         ingestFile(db, cfg, adapter, path, write, report);
         memo.files.set(path, { stamp, shown });
+        // leitura que deu certo tira só a falha de leitura deste caminho (a linha 1 pode ser dado: o texto diz qual é)
+        apagaFalhaDeLeitura(db, path);
       } catch (e) {
         memo.files.delete(path);
         // um arquivo ilegível não para os outros; o motivo não leva conteúdo
         const code = (e as NodeJS.ErrnoException).code ?? "erro";
-        prepare(db, "INSERT OR REPLACE INTO ingest_issue VALUES (?, 1, ?, 0)").run(path, `falha ao ler o arquivo (${String(code)})`);
+        // ENOENT: o arquivo sumiu entre a listagem e a leitura, e não há o que registrar
+        if (code === "ENOENT") apagaFalhaDeLeitura(db, path);
+        else db.raw.prepare("INSERT OR REPLACE INTO ingest_issue VALUES (?, 1, ?, 0)").run(path, `falha ao ler o arquivo (${String(code)})`);
       }
     }
   }
@@ -697,6 +709,11 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
       mark.run(removed, r.id);
       changed.add(Number(r.id));
     }
+  }
+
+  // falha de leitura de arquivo que deixou de existir sai nesta mesma passada; linha de dado nunca sai
+  for (const f of db.raw.prepare(`SELECT DISTINCT path FROM ingest_issue WHERE line = 1 AND ${FALHA_DE_LEITURA}`).all() as { path: string }[]) {
+    if (gone(f.path)) apagaFalhaDeLeitura(db, f.path);
   }
 
   // a configuração também muda o que é derivado, mesmo sem arquivo novo; só o hash vai ao banco
