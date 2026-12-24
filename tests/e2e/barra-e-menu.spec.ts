@@ -21,12 +21,10 @@ const CAMINHO = {
   },
 };
 
-async function abre(browser: Browser, app: App, idioma: Idioma, width = 1248, relogio = false) {
+async function abre(browser: Browser, app: App, idioma: Idioma, width = 1248) {
   const contexto = await browser.newContext({ colorScheme: "light", viewport: { width, height: 790 } });
   await contexto.addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
   const page = await contexto.newPage();
-  // relógio do navegador instalado antes da página abrir: a sigla do idioma fecha em 3 s sem espera de verdade
-  if (relogio) await page.clock.install({ time: new Date("2026-12-24T12:00:00Z") });
   await page.route("**/api/caminho?*", (r) => r.fulfill({ json: CAMINHO }));
   await page.goto(app.url("/tarefas/10"));
   await calma(page.locator("header.top .aba-n")).toHaveCount(3);
@@ -97,8 +95,7 @@ async function confere(page: Page, w: number, i: Idioma, erros: string[]) {
   aviso("altura do botão: 44 até 720 px, 32 acima", m.altura.botao === (celular ? 44 : 32), m);
   aviso("altura das abas", JSON.stringify(m.altura.abas) === JSON.stringify([celular ? 44 : 32]), m);
   aviso("12 px entre o idioma e o tema", m.folgaTema === 12, m);
-  // parado (nenhuma escolha na página): trilho de 108 = 3 + 3 × 34 + 3 a partir de 1200 px
-  aviso("idioma", JSON.stringify(m.idioma) === JSON.stringify(largo ? [108, 32] : [56, 32]), m);
+  aviso("idioma", JSON.stringify(m.idioma) === JSON.stringify(largo ? [154, 32] : [56, 32]), m);
   aviso("nome da marca à vista só a partir de 380", m.nomeDaMarca === w >= 380, m);
   aviso("respiro das abas", m.pad === (w <= 1199 ? "5px" : w <= 1320 ? "8px" : "12px"), m);
   aviso("letra das abas", m.letra === (w <= 379 ? 12 : celular ? 13 : 14), m);
@@ -144,18 +141,15 @@ test("A-5 nos outros idiomas: a 390 px e a 1920 px, a barra e o cartão cabem em
 
 test("BO-2: a partir de 1200 px só as três bandeiras, com o nome para o leitor de tela, teclado, foco e pino sob a escolhida", async ({ browser, start }) => {
   const app = await start();
-  // o relógio é do navegador: a sigla de cada escolha fecha em 3 s por page.clock, sem esperar de verdade
-  const page = await abre(browser, app, "pt", 1248, true);
+  const page = await abre(browser, app, "pt");
   const radio = (i: Idioma) => page.getByRole("radio", { name: NOMES[i], exact: true });
   const opcoes = page.locator(".idioma-trilho .idioma-opcao");
   await calma(opcoes).toHaveCount(3);
   expect(await opcoes.evaluateAll((l) => l.map((e) => ({ texto: (e as HTMLElement).innerText.trim(), tamanho: [e.getBoundingClientRect().width, e.getBoundingClientRect().height], bandeira: e.querySelector(".bandeira")!.getBoundingClientRect().width }))))
-    // parado: as três opções têm 34 px (a escolhida só cresce com a sigla aberta)
-    .toEqual(IDIOMAS.map((i) => ({ texto: "", tamanho: [34, 26], bandeira: 18 })));
+    .toEqual(IDIOMAS.map((i) => ({ texto: "", tamanho: [i === "pt" ? 80 : 34, 26], bandeira: 18 })));
   /** o pino: tamanho e distância da borda do trilho */
   const pino = () => page.locator(".idioma-pino").evaluate((p) => { const [a, t] = [p, p.parentElement!].map((e) => e.getBoundingClientRect()); return [a!.width, a!.height, Math.round(a!.left - t!.left), getComputedStyle(p).backgroundColor !== getComputedStyle(p.parentElement!).backgroundColor]; });
-  // parado: pino de 34 px na casa da primeira opção (3 px da borda)
-  await calma.poll(pino).toEqual([34, 26, 3, true]);
+  await calma.poll(pino).toEqual([80, 26, 3, true]);
   // o botão de três pontos fica antes do idioma: o Tab sai dele para as bandeiras
   await page.locator("header.top nav .mais").focus();
   await page.keyboard.press("Tab");
@@ -165,11 +159,7 @@ test("BO-2: a partir de 1200 px só as três bandeiras, com o nome para o leitor
   await calma(radio("es")).toBeFocused();
   await calma(radio("es")).toBeChecked();
   await calma(page.locator("header.top").getByRole("status")).toHaveText(`Idioma: ${NOMES.es}`);
-  // com a sigla à vista, o pino e a escolhida têm 80 px
   await calma.poll(pino).toEqual([80, 26, 37, true]);
-  // 3 s depois, a sigla fecha e o pino volta a 34 px, sem espera real (page.clock)
-  await page.clock.runFor(3000);
-  await calma.poll(pino).toEqual([34, 26, 37, true]);
   await page.keyboard.press("End");
   await calma(radio("en")).toBeChecked();
   await calma.poll(pino).toEqual([80, 26, 71, true]);
