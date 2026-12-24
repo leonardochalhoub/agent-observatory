@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-balao-do-idioma.md`
 - **Contract:** `cvg/execution/T-20261222-balao-do-idioma/execution-profile.yaml`
-- **Epoch:** `T-20261222-balao-do-idioma@1f926b943a4e`
+- **Epoch:** `T-20261222-balao-do-idioma@f116995e7170`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -15,6 +15,8 @@ Com o mouse, o nome do idioma aparece inteiro, não corta; o cabeçalho não rol
 
 - `src/app/globals.css`
 - `src/components/idioma.css`
+- `tests/e2e/bandeira-sigla.spec.ts`
+- `tests/e2e/logo-acende.spec.ts`
 
 **Never touch:**
 

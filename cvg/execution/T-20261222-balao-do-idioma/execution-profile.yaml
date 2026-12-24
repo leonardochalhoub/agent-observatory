@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-balao-do-idioma@1f926b943a4e",
+    "epoch": "T-20261222-balao-do-idioma@f116995e7170",
     "grants": [
       {
         "capability": "fs.read",
@@ -30,7 +30,9 @@
         "phase": "implement",
         "scope": [
           "src/app/globals.css",
-          "src/components/idioma.css"
+          "src/components/idioma.css",
+          "tests/e2e/bandeira-sigla.spec.ts",
+          "tests/e2e/logo-acende.spec.ts"
         ]
       },
       {
@@ -53,7 +55,9 @@
         "phase": "settle",
         "scope": [
           "src/app/globals.css",
-          "src/components/idioma.css"
+          "src/components/idioma.css",
+          "tests/e2e/bandeira-sigla.spec.ts",
+          "tests/e2e/logo-acende.spec.ts"
         ]
       },
       {
@@ -295,7 +299,7 @@
     "id": "T-20261222-balao-do-idioma",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-balao-do-idioma.md",
-      "sha256": "1f926b943a4e8387f854fc87008a6b4ba1391788aca61a5db3430c62e5dbc52a"
+      "sha256": "f116995e717014ef999763014e0771d560691892ba7c51b465455e70f53ebdc3"
     }
   },
   "topology": {
