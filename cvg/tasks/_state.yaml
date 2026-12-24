@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T02:18:00Z
-graph_revision_digest: sha256:339f96146020923c8059f8ae53d0a68d77429df388ff34b956c9205e481a05dc
+graph_revision_digest: sha256:e685101d9f209fe1305204d3beef0c5e9dcb920f8345d265613208f9dbbcbb47
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1295,6 +1295,18 @@ tasks:
   effort: S
   last_validated: 2026-12-24T02:18:00Z
   validator_version: 2
+- id: T-20261222-desempenho-tela-c2
+  path: cvg/tasks/T-20261222-desempenho-tela-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T02:18:00Z
+  validator_version: 2
+- id: T-20261222-desempenho-tela
+  path: cvg/tasks/T-20261222-desempenho-tela.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T02:18:00Z
+  validator_version: 2
 - id: T-20261222-estado-funcao
   path: cvg/tasks/T-20261222-estado-funcao.md
   status: ready
@@ -1997,6 +2009,8 @@ ready_queue:
   - T-20261222-desempenho-na-hora
   - T-20261222-desempenho-relogio
   - T-20261222-desempenho-rota
+  - T-20261222-desempenho-tela-c2
+  - T-20261222-desempenho-tela
   - T-20261222-estado-funcao
   - T-20261222-estado-ligacao-c2
   - T-20261222-execucoes-rota
@@ -2056,8 +2070,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 296
-  ready: 267
+  total: 298
+  ready: 269
   in_progress: 0
   blocked: 0
   done: 0
