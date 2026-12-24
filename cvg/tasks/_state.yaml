@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:00:00Z
-graph_revision_digest: sha256:f08aefbea7063677cdf62156a5e9a2600de5d710001babfd7b5ce376f80e5b96
+graph_revision_digest: sha256:bf985c11c14386cd98ec89c01721b785bf6b221bafdeadbcbebc5231c16d036d
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1757,6 +1757,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-tentativas-juntas
+  path: cvg/tasks/T-20261222-tentativas-juntas.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-todos-com-especialista-c2
   path: cvg/tasks/T-20261222-todos-com-especialista-c2.md
   status: ready
@@ -2350,6 +2356,7 @@ ready_queue:
   - T-20261222-tarefa-pagina
   - T-20261222-tarefas-lista
   - T-20261222-tema-novo
+  - T-20261222-tentativas-juntas
   - T-20261222-todos-com-especialista-c2
   - T-20261222-trace-acabamento
   - T-20261222-trace-cabecalho
@@ -2378,8 +2385,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 342
-  ready: 313
+  total: 343
+  ready: 314
   in_progress: 0
   blocked: 0
   done: 0
