@@ -57,14 +57,14 @@ test("T4: o fundo da página é o canvas e a fonte é Geist (sans e mono carrega
   }
 });
 
-test("T5: números em tabular-nums e nenhuma animação nem transição, menos os pinos e a seta dos dois controles da barra (F28, SB-2)", async ({ browser, start }) => {
+test("T5: números em tabular-nums e nenhuma animação nem transição, menos os pinos e a seta dos dois controles da barra (F28, SB-2) e as peças do logo (F59)", async ({ browser, start }) => {
   const app = await start();
   const page = await (await browser.newContext()).newPage();
   await page.goto(app.url("/execucoes"));
   await expect(page.getByTestId("run-item").first()).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.body).fontVariantNumeric)).toContain("tabular-nums");
   const moving = await page.evaluate(() =>
-    [...document.querySelectorAll("*:not(.tema-pino, .idioma-pino, .idioma-seta)")].filter((e) => {
+    [...document.querySelectorAll("*:not(.tema-pino, .idioma-pino, .idioma-seta, .marca *)")].filter((e) => {
       const s = getComputedStyle(e);
       return s.animationName !== "none" || s.transitionDuration.split(",").some((d) => parseFloat(d) > 0);
     }).map((e) => e.tagName));
