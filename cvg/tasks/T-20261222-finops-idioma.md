@@ -33,7 +33,7 @@ creates_paths:
   - tests/fixtures/idioma/finops.arquivos
   - tests/e2e/finops-idioma.spec.ts
 source_note: "F18a finops-idioma"
-created: 2026-12-24T13:12:22Z
+created: 2026-12-24T13:22:13Z
 tags: []
 owner: (none)
 priority: P1
@@ -142,7 +142,7 @@ eval_1() {
 eval_2() {
   cd "$(git rev-parse --show-toplevel)" || return 1
   set -o pipefail
-  export LD_LIBRARY_PATH="$(conda info --base 2>/dev/null)/envs/dev-env/lib:${LD_LIBRARY_PATH:-}"
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/finops-idioma.spec.ts 2>&1 | tail -40 || return 1
