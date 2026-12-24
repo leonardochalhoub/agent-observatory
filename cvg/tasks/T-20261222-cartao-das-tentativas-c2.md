@@ -1,23 +1,18 @@
 ---
-id: T-20261222-cartao-das-tentativas
+id: T-20261222-cartao-das-tentativas-c2
 title: "O cartão das tentativas, com a faixa e a lista ao lado"
 titulo: "O cartão das tentativas"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
 supersedes: (none)
 
 touches_paths:
-  - tests/e2e/cartao-das-tentativas.spec.ts
-  - tests/unit/cartao-das-tentativas.spec.ts
-  - tests/e2e/caixa-brilho.spec.ts
-  - tests/unit/caixa-estado.spec.ts
-  - tests/fixtures/idioma/principal.arquivos
   - src/components/Graph.tsx
   - src/components/Detail.tsx
   - src/components/foto.ts
@@ -48,13 +43,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/cartao-das-tentativas.spec.ts
-    - tests/e2e/cartao-das-tentativas.spec.ts
-signed_off: true
-signed_off_by: supervisor:Cecília
-signed_off_at: 2026-12-24T12:06:27Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:6bec6b851c637e5957567df17769faf269e0f8e75136f3bb4bbb8f241ccf2662
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Duda | especialista-telas.
 
@@ -64,6 +56,12 @@ Papel: worker Duda | especialista-telas.
 
 ## Pedido do dono
 "No desenho, cada trabalho aparece uma vez, com a situação de agora, e as tentativas de antes ficam a um clique."
+
+## Ciclo anterior
+
+- causa: testes de tela assinados sem passar contra um codigo
+- correcao: testes corrigidos e conferidos com o codigo do laco; o codigo guardado volta
+- skill: factory-licoes
 
 ## Goal
 Na tela da execução e na da tarefa, cada trabalho com mais de uma tentativa vira um cartão só, usando `juntaTentativas` da folha 1 (`src/lib/tentativas.ts`): situação e cor da última tentativa, "5ª tentativa", custo "no total", pilha atrás do cartão, faixa "4 antes desta" que abre a lista das anteriores ao lado do cartão (popover), o cartão que continuou em outro SUPERVISOR, painel por tentativa, lista de texto no celular e a imagem baixada com o mesmo desenho. Não muda servidor, banco nem contas.
@@ -386,7 +384,7 @@ success_criteria:
     expected_duration_sec: 360
 
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 
