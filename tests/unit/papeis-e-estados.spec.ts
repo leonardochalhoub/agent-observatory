@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { estadoDaCaixa, type NoCaixa } from "../../src/lib/caixa";
 import { CODIGOS_ESTADO, TEXTO_ESTADO } from "../../src/lib/estado";
 import { esforcoTexto } from "../../src/lib/esforco";
-import { catalogOf, catalogoNaTela, especialistaRotulo, rotuloPapel, TIPO_JUIZ, tipoDoJuiz, tiposDoGrupo } from "../../src/lib/papel";
+import { catalogOf, catalogoNaTela, especialistaRotulo, papelNaTela, rotuloPapel, TIPO_JUIZ, tipoDoJuiz, tiposDoGrupo } from "../../src/lib/papel";
 import { define, traduz, type Idioma } from "../../src/lib/idioma";
 import { nomeDoDespacho, semSupervisor } from "../../src/lib/tarefa";
 
@@ -69,6 +69,13 @@ describe("PE: papéis e catálogo", () => {
       "conversación directa",
       "direct conversation",
     ]);
+  });
+
+  // o painel lê registros de outras versões: papel que ele não conhece não pode derrubar a página da arquitetura
+  test("PE-3b: papel que o painel não conhece sai como veio, nos três", () => {
+    const novo = "judge" as Parameters<typeof papelNaTela>[0];
+    expect(nos3(() => [papelNaTela(novo), rotuloPapel({ papel: novo, especialista: null })])).toEqual([["judge", "judge"], ["judge", "judge"], ["judge", "judge"]]);
+    expect(nos3(() => papelNaTela("juiz"))).toEqual(["JUIZ", "JUEZ", "JUDGE"]);
   });
 
   // PE-4: o tipo do juiz e o catálogo saem na tela; o valor gravado não muda

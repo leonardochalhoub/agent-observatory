@@ -50,7 +50,7 @@ test("BA-3 o foco do teclado no nó mostra o balão; tirar o foco o fecha", asyn
   expect(await dentro()).toBe("tree-main");
   await expect(balao(page)).toBeVisible();
   await expect(page.locator('.react-flow__node[data-destacado="true"]')).toHaveCount(1);
-  await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).focus();
+  await page.getByRole("button", { name: "Ir ao SUPERVISOR", exact: true }).focus();
   await expect(balao(page)).toHaveCount(0);
 });
 
