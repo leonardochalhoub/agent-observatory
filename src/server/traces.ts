@@ -5,11 +5,12 @@ import type { Abertura } from "../lib/papel";
 import { periodRange, type PeriodKey } from "../lib/period";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
+import { factoryDasExecucoes, lerDeclaracao } from "./factories";
 import { repoOf } from "./label";
 import { callDetails, callsByRun, dadosDaFabrica, lastEffort, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
 import { papeisDoGrafo, type Papel } from "./papeis";
 import { redact } from "./redact";
-import { chamadoresDe, donoDasSessoes, type DonoDaSessao } from "./tarefas";
+import { chamadoresDe, donoDasSessoes, tarefasDoOrca, type DonoDaSessao } from "./tarefas";
 import type { Tokens } from "./types";
 
 export type { Papel };
@@ -107,7 +108,29 @@ export interface TraceFilter {
   offset?: number;
 }
 
-const ms = (ts: string | null): number | null => {
+/** Linha da tabela pronta: a da lista, mais o que só os filtros usam. */
+export interface LinhaDaTabela extends TraceRow {
+  /** todos os modelos da sessão */
+  modelos: string[];
+  /** números das tarefas do Orca cujas execuções têm a sessão */
+  tarefas: number[];
+  factory: string | null;
+}
+
+/** A parte cara da lista, sem filtro. Só tipos que passam por JSON: ela viaja como texto entre as linhas. */
+export interface TabelaDeTraces {
+  total: number;
+  opcoes: TracePage["opcoes"];
+  linhas: LinhaDaTabela[];
+}
+
+/** O filtro da lista, mais os recortes que a tabela responde sem banco. */
+export interface FiltroDaPagina extends TraceFilter {
+  tarefaNumero?: number;
+  factory?: string;
+}
+
+const ms =(ts: string | null): number | null => {
   const t = ts ? Date.parse(ts) : NaN;
   return Number.isNaN(t) ? null : t;
 };
@@ -383,13 +406,11 @@ export function traceDetail(db: Db, id: number): TraceDetalhe | undefined {
   };
 }
 
-export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): TracePage {
+/** A parte cara da lista: uma linha por sessão, sem filtro nenhum. Sem `recortes`, tarefas e factory ficam vazios e não são lidos. */
+export function tabelaDeTraces(db: Db, recortes = true): TabelaDeTraces {
   // sintéticas (fabrica_role) ficam fora de tudo
   const runs = db.raw.prepare("SELECT id, role, papel, started_at FROM run WHERE kind != 'fabrica_role' ORDER BY id").all() as { id: number; role: string | null; papel: string | null; started_at: string | null }[];
   const papeis = papeisDoGrafo(db, runs);
-  const periodo = f.periodo ? periodRange(f.periodo, now) : null;
-  const papeisPedidos = f.papel ? new Set(f.papel.split(",").map((p) => p.trim())) : null;
-  const texto = f.q?.toLowerCase();
 
   const ferramentas = contagem(db, "SELECT run_id, COUNT(*) AS n FROM event WHERE type = 'tool_call' GROUP BY run_id");
   const marcas = contagem(db, "SELECT run_id, COUNT(*) AS n FROM event WHERE type IN ('gate', 'context') GROUP BY run_id");
@@ -425,10 +446,13 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
     projetos: unicos([...identidade.values()].map((i) => (i.project === SEM_TAREFA ? null : i.project))),
     modelos: unicos(runs.flatMap((r) => resumos.get(r.id)!.models)),
   };
-  // papel e período são baratos: as chamadas (callsByRun, uma consulta) só para quem passa
-  const passam = runs.filter((r) => (!f.dentro || f.dentro.has(r.id)) && (!papeisPedidos || papeisPedidos.has(papeis.get(r.id)!)) && (!periodo || inside(ms(r.started_at), periodo)));
-  const chamadas = callsByRun(db, passam.map((r) => r.id));
-  const todas = passam.map((r) => {
+  // recortes por tarefa e por factory: resolvidos aqui, uma vez, para a página não ler o banco
+  const tarefasDe = new Map<number, number[]>();
+  if (recortes) for (const t of tarefasDoOrca(db)) for (const id of t.execucoes) tarefasDe.set(id, [...(tarefasDe.get(id) ?? []), t.numero]);
+  const factoryDe = recortes ? factoryDasExecucoes(db, lerDeclaracao().declaradas) : null;
+
+  const chamadas = callsByRun(db, runs.map((r) => r.id));
+  const linhas = runs.map((r): LinhaDaTabela => {
     const node = resumos.get(r.id)!;
     const sessao: Sessao = {
       ...identidade.get(r.id)!,
@@ -439,18 +463,45 @@ export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): Trace
       decisoes: decisoes.get(r.id) ?? 0,
       erros: erros.get(r.id) ?? 0,
     };
-    return { row: linhaDe(sessao, chamadas.get(r.id) ?? []), models: node.models };
+    return { ...linhaDe(sessao, chamadas.get(r.id) ?? []), modelos: node.models, tarefas: tarefasDe.get(r.id) ?? [], factory: factoryDe?.get(r.id) ?? null };
   });
 
-  const filtradas = todas
-    .filter(({ row, models }) => (!f.tarefa || row.tarefa === f.tarefa) && (!f.projeto || row.project === f.projeto) && (!f.modelo || models.includes(f.modelo)) && (!f.estado || row.status === f.estado) && (!f.erro || row.errors > 0) && (!texto || row.name.toLowerCase().includes(texto) || row.project.toLowerCase().includes(texto) || (row.tarefa ?? "").toLowerCase().includes(texto)))
-    .map(({ row }) => row);
+  return { total: runs.length, opcoes, linhas };
+}
+
+/** A parte barata, sem banco: filtra, soma, ordena e corta. Não altera a tabela. */
+export function paginaDeTraces(tabela: TabelaDeTraces, f: FiltroDaPagina = {}, now = new Date()): TracePage {
+  const periodo = f.periodo ? periodRange(f.periodo, now) : null;
+  const papeisPedidos = f.papel ? new Set(f.papel.split(",").map((p) => p.trim())) : null;
+  const texto = f.q?.toLowerCase();
+
+  const filtradas = tabela.linhas
+    .filter(
+      (l) =>
+        (!f.dentro || f.dentro.has(l.id)) &&
+        (f.tarefaNumero === undefined || l.tarefas.includes(f.tarefaNumero)) &&
+        (!f.factory || l.factory === f.factory) &&
+        (!papeisPedidos || papeisPedidos.has(l.papel)) &&
+        (!periodo || inside(ms(l.startedAt), periodo)) &&
+        (!f.tarefa || l.tarefa === f.tarefa) &&
+        (!f.projeto || l.project === f.projeto) &&
+        (!f.modelo || l.modelos.includes(f.modelo)) &&
+        (!f.estado || l.status === f.estado) &&
+        (!f.erro || l.errors > 0) &&
+        (!texto || l.name.toLowerCase().includes(texto) || l.project.toLowerCase().includes(texto) || (l.tarefa ?? "").toLowerCase().includes(texto)),
+    )
+    // as linhas saem sem os três campos que só os filtros usam
+    .map(({ modelos: _modelos, tarefas: _tarefas, factory: _factory, ...linha }): TraceRow => linha);
 
   const chave = CHAVES[f.sort ?? "inicio"];
   const desc = (f.dir ?? "desc") === "desc";
   const ordenadas = filtradas.sort((a, b) => ordem(a, b, chave, desc));
   const offset = f.offset ?? 0;
-  return { total: runs.length, count: filtradas.length, rows: ordenadas.slice(offset, offset + (f.limit ?? 30)), stats: totais(filtradas), opcoes };
+  return { total: tabela.total, count: filtradas.length, rows: ordenadas.slice(offset, offset + (f.limit ?? 30)), stats: totais(filtradas), opcoes: tabela.opcoes };
+}
+
+export function listTraces(db: Db, f: TraceFilter = {}, now = new Date()): TracePage {
+  return paginaDeTraces(tabelaDeTraces(db, false), f, now);
 }
 
 /** Instante dentro do período: `to` é exclusivo; sem instante, fora. */
