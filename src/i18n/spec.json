@@ -37,5 +37,6 @@
   "Trocar de SUPERVISOR": ["Cambiar de SUPERVISOR", "Switch SUPERVISOR"],
   "Ver todos ({n})": ["Ver todos ({n})", "See all ({n})"],
   "Mostrar um por vez": ["Mostrar uno a la vez", "Show one at a time"],
-  "início {quando}": ["inicio {quando}", "started {quando}"]
+  "início {quando}": ["inicio {quando}", "started {quando}"],
+  "SUPERVISOR {n} de {total}": ["SUPERVISOR {n} de {total}", "SUPERVISOR {n} of {total}"]
 }
