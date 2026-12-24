@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:00:00Z
-graph_revision_digest: sha256:54b92bf1886277f290c631d04d7d0e30f31fe24b30e2773dc82d48eabbe2b7a1
+graph_revision_digest: sha256:34b27ede767f6673216b271ad9d8a369a73f4cd8288806118912d0d253aad974
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1409,6 +1409,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-estado-uma-vez
+  path: cvg/tasks/T-20261222-estado-uma-vez.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-execucoes-rota
   path: cvg/tasks/T-20261222-execucoes-rota.md
   status: ready
@@ -2322,6 +2328,7 @@ ready_queue:
   - T-20261222-espera-do-github
   - T-20261222-estado-funcao
   - T-20261222-estado-ligacao-c2
+  - T-20261222-estado-uma-vez
   - T-20261222-execucoes-rota
   - T-20261222-factories-dados
   - T-20261222-factories-idioma
@@ -2413,8 +2420,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 347
-  ready: 318
+  total: 348
+  ready: 319
   in_progress: 0
   blocked: 0
   done: 0
