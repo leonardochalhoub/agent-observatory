@@ -18,7 +18,6 @@
 /* Causas */
 .desempenho .desempenho-tabela.dc-causas { --cols: minmax(0, 1fr) 76px 300px 68px 280px 56px; }
 .desempenho .dc-causas td small { display: block; font-size: 12px; line-height: 16px; color: var(--color-muted); }
-.desempenho .dc-causas :is(.k-qtas, .k-parte) { text-align: right; }
 .desempenho .dc-causas .desempenho-n { margin-right: 6px; font-size: 12px; font-weight: 500; color: var(--color-muted); }
 .desempenho .dc-causas .k-abre { text-align: center; }
 .dc-barra { display: flex; align-items: center; gap: 12px; }
@@ -42,6 +41,7 @@
 .dc-licoes tbody tr { display: grid; grid-template-columns: var(--cols); align-items: center; min-height: 64px; border-bottom: 1px solid var(--fio); }
 .dc-licoes tbody tr:last-child { border-bottom: 0; }
 .desempenho .dc-licoes .forte { font-weight: 600; color: var(--color-ink); }
+.desempenho .dc-licoes .k-onde { overflow-wrap: anywhere; }
 .dc-ad { display: grid; grid-template-columns: 44px minmax(0, 1fr) 54px; align-items: center; gap: 1px 8px; font-size: 12px; line-height: 18px; color: var(--color-muted); }
 .desempenho .dc-ad .desempenho-proporcao { height: 6px; border-radius: 3px; background: none; }
 .desempenho .dc-ad .desempenho-proporcao > i { height: 6px; border-radius: 3px; background: light-dark(#a1a1aa, #71717a); }
@@ -74,6 +74,7 @@
   .desempenho .desempenho-tabela.dc-causas tbody .desempenho-lin { grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "n a" "t t"; gap: 8px 4px; padding: 12px 6px 12px 14px; }
   .desempenho .desempenho-tabela.dc-causas tbody .desempenho-lin > td { padding: 0; }
   .desempenho .desempenho-tabela.dc-causas .k-qtas { display: none; }
+  .desempenho .desempenho-tabela.dc-causas tbody .desempenho-lin > td.k-tempo { padding-right: 8px; }
   .dc-causas .desempenho-lin .k-nome { grid-area: n; }
   .dc-causas .desempenho-lin .k-abre { grid-area: a; align-self: start; }
   .dc-causas .desempenho-lin .k-tempo { grid-area: t; }
