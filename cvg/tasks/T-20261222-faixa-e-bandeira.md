@@ -51,9 +51,10 @@ tests:
   paths:
     - tests/e2e/finops-faixa.spec.ts
     - tests/e2e/bandeira-sigla.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Antônia
+signed_off_at: 2026-12-24T15:22:41Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:06b0734710a4578c06b12d5744c84ed7d35a9b4c6f37a2ca01e85e639f8f2120
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
