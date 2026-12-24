@@ -169,6 +169,7 @@ eval_1() {
 }
 # eval_2: a tela (quadro, caixa, cartão e grafo) com o build novo; o playwright sozinho no flock
 eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
   timeout 600 npm run build 2>&1 | tail -40 || return 1
