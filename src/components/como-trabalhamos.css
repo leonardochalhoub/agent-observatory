@@ -82,7 +82,7 @@ body:has(.ct) { background: light-dark(#F7F2E8, #17130F); }
 .ct-calms { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 28px; margin-top: 28px; }
 .ct-calms article { display: grid; grid-row: span 5; grid-template-rows: subgrid; gap: 8px; align-content: start; padding-top: 14px; border-top: 1px solid var(--tk-line); }
 .ct .ct-letra { font-size: 44px; line-height: 44px; color: var(--tk-fact); }
-.ct-calms h3 { font-size: 18px; line-height: 24px; }
+.ct-calms h3 { font-size: 17px; line-height: 24px; }
 .ct .ct-calms p { font-size: 15px; line-height: 23px; color: var(--tk-muted); }
 .ct .ct-calms .ct-prova b { font-size: 26px; line-height: 30px; }
 .ct .ct-sub { margin-top: 48px; font-size: 21px; line-height: 28px; }
