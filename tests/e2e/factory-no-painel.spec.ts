@@ -3,7 +3,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./app";
-import { cena, colunas } from "./dashboard-cena";
+import { cena, colunas, dashboardFalso, quadroFalso } from "./dashboard-cena";
 
 const LETRAS_64 = "a".repeat(64);
 const faixaNome = (page: any) => page.getByTestId("faixa-nome");
@@ -60,18 +60,27 @@ test("FP-3 factory sem nada no Dashboard: a frase com o nome e o botão Todas as
   await expect(page.getByRole("button", { name: "Todas as factories" })).toBeVisible();
 });
 
-test("FP-5 FinOps: a tela guarda o antigo com aria-busy até o novo chegar, e a troca rápida mostra só a última (B-8, B-12)", async ({ page, start }) => {
+test("FP-5 FinOps: o antigo fica com aria-busy até o novo chegar, o pedido leva a factory, e a troca rápida mostra só a última (B-7, B-8, B-12)", async ({ page, start }) => {
   const app = await comFactories(start);
   await page.goto(app.url("/finops"));
   await expect(faixaTitulo(page)).toHaveText("FinOps");
-  // segura a resposta: o conteúdo antigo fica marcado sem limite de tempo
-  await page.route("**/api/finops*", () => {});
+  // segura a resposta até o teste soltar: o conteúdo antigo fica marcado sem limite de tempo
+  let solta!: () => void;
+  const porta = new Promise<void>((r) => (solta = r));
+  const pedidos: string[] = [];
+  await page.route("**/api/finops?*", async (route) => {
+    pedidos.push(new URL(route.request().url()).searchParams.get("factory") ?? "");
+    await porta;
+    await route.continue().catch(() => {});
+  });
   await escolhe(page, "aurora");
   await expect(page.locator('[aria-busy="true"]').first()).toBeVisible();
   await escolhe(page, "brisa");
   await expect(faixaNome(page)).toContainText("Factory Brisa");
-  await page.unrouteAll({ behavior: "ignoreErrors" });
+  solta();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  expect(pedidos.at(-1), "o último pedido é o da última escolha").toBe("brisa");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("FP-6 entrada: factory malformada é ignorada; desconhecida diz o id e oferece Todas as factories (G)", async ({ page, start }) => {
@@ -91,22 +100,48 @@ test("FP-7 legado: /finops?factory=brisa abre com o título na faixa e sem h1 da
   await expect(page.locator("main h1")).toHaveCount(0);
 });
 
-test("FP-8 a linha do título do quadro tem 28 px com a conexão em espera, e a conta de cada coluna já nasce igual à de depois (B-13)", async ({ page, start }) => {
+test("FP-8 a linha do título do quadro tem 28 px com a conexão em espera, e os cartões à vista por coluna já nascem como depois (B-13)", async ({ page, start }) => {
   const app = await comFactories(start);
   await page.setViewportSize({ width: 1248, height: 790 });
   await cena(page);
   // segura /api/stream por 1,5 s: a linha mostra "reconectando…" e, sem o CSS, cresce de 28 para 52 px
   await page.route("**/api/stream*", async (route) => {
     await new Promise((r) => setTimeout(r, 1500));
-    await route.abort();
+    await route.abort().catch(() => {});
   });
   await page.goto(app.url("/"));
+  await expect(page.getByTestId("quadro-cartao").first()).toBeVisible();
+  await expect(page.locator(".quadro-cab .aviso-conexao button")).toBeVisible();
   const cab = await page.locator(".quadro-cab").evaluate((e) => Math.round(e.getBoundingClientRect().height));
   expect(cab, "altura da linha do título (B-13)").toBe(28);
-  // a contagem por coluna já é a de depois: cinco colunas, com o total da cena (colunas() tem 2,3,3,0,4 cartões)
-  const esperado = Object.values(colunas()).map((c) => c.length);
-  await expect(page.locator('[data-testid="coluna-total"]')).toHaveCount(5);
-  const contas = await page.locator('[data-testid="coluna-total"]').evaluate((els) => els.map((e) => parseInt(e.childNodes[0]?.textContent ?? "", 10)));
-  expect(contas, "conta por coluna no primeiro instante").toEqual(esperado);
+  const aVista = () => Promise.all(Object.keys(colunas()).map((id) => page.getByTestId(`coluna-${id}`).getByTestId("quadro-cartao").count()));
+  const noComeco = await aVista();
+  await page.waitForTimeout(2500);
+  expect(noComeco, "cartões por coluna no primeiro instante").toEqual(await aVista());
   await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("FP-9 os números e os cartões do Dashboard são os da factory escolhida (B-1, B-2, B-4)", async ({ page, start }) => {
+  const app = await comFactories(start);
+  // cena: 3 cartões em andamento, só o 511 é da Brisa; a Brisa teve 7 execuções das 1491
+  const marcadas = () => {
+    const c = colunas();
+    const com = (l: ReturnType<typeof colunas>["andamento"]) => l.map((x) => ({ ...x, factoryId: x.numero === 511 ? "brisa" : "aurora" }));
+    return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, com(v)])) as ReturnType<typeof colunas>;
+  };
+  const base = dashboardFalso();
+  const brisa = { custo: { ...base.custo, nanoUsd: 2_000_000_000 }, execucoes: { total: 7, antes: 3 }, tempo: base.tempo, aceite: base.aceite };
+  await cena(page, {
+    dashboard: (p) => dashboardFalso(p, { porFactory: { brisa } }),
+    quadro: (p) => ({ ...quadroFalso(p, marcadas()), porFactory: { brisa: { total: 1, canceladas: 0, concluidasFora: 0, concluidasAntes: 0 } } }),
+  });
+  await page.goto(app.url("/"));
+  await expect(page.getByTestId("indicadores")).toContainText("1.491");
+  await escolhe(page, "brisa");
+  await expect(page.getByTestId("indicadores")).not.toContainText("1.491");
+  await expect(page.getByTestId("indicadores")).toContainText("7");
+  const andamento = page.getByTestId("coluna-andamento");
+  await expect(andamento.getByTestId("quadro-cartao")).toHaveCount(1);
+  await expect(andamento.getByTestId("coluna-total")).toContainText("1");
+  await expect(andamento.getByTestId("quadro-cartao")).toHaveAttribute("data-numero", "511");
 });

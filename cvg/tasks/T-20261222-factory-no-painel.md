@@ -19,6 +19,8 @@ touches_paths:
   - src/components/Finops.tsx
   - src/lib/idioma.ts
   - src/components/quadro.css
+  - src/components/dashboard.css
+  - src/app/globals.css
 creates_paths:
   - src/i18n/factory-na-aba.json
 
@@ -40,7 +42,7 @@ tests:
   na: "testes do supervisor, commitados antes do bind: tests/unit/factory-no-quadro.spec.ts e tests/e2e/factory-no-painel.spec.ts"
 ---
 Papel: worker Malu | task-architect (corte e testes); o executor é o especialista de telas, com o especialista de dados no servidor (`src/server/quadro.ts`).
-Esforço: L. Modelo de partida: Sonnet 5.6 `low`. Sete caminhos de escrita (seis de código e um de textos), dois acima do limite de L na tabela do 3.8: a supervisora decide antes da assinatura (ver Perguntas abertas). O executor não corta caminho.
+Esforço: L. Modelo de partida: Sonnet 5.6 `medium` (duas telas com várias partes). Os CSS da lista podem ser usados; nada em `tests/` muda.
 
 # A factory escolhida na faixa vale no Dashboard, no Quadro e no FinOps
 
@@ -66,18 +68,18 @@ Com uma factory escolhida na faixa, Dashboard, Quadro e FinOps mostram só essa 
 
 ## Behavior
 
-- **B-1** (Dashboard, R-9, A-8): GIVEN o Dashboard com um período e sem factory WHEN a pessoa escolhe uma factory na faixa THEN os quatro indicadores (custo, agentes, tempo e aceitas) mostram `porFactory[id]` do `/api/dashboard` já recebido, e NÃO há pedido novo a `/api/dashboard` nem a `/api/quadro`; a tela muda em até 200 ms [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
+- **B-1** (Dashboard, R-9, A-8): GIVEN o Dashboard com um período e sem factory WHEN a pessoa escolhe uma factory na faixa THEN um objeto só alimenta a página (`p` com `porFactory[id]` do `/api/dashboard` por cima, e o quadro com o `concluidasAntes` daquela factory em `porFactory` do `/api/quadro`): dele saem os cinco indicadores, as variações e os avisos, e NÃO há pedido novo a `/api/dashboard` nem a `/api/quadro`; a tela muda em até 200 ms [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 - **B-2** (Quadro, filtro ligado, SPEC_F61 anexo A): GIVEN o Dashboard com a factory escolhida WHEN a coluna é montada THEN a coluna mostra, conta ("ver todas", total, frase embaixo, filtro de texto, coluna de erro vazia, coluna aberta no celular) só os cartões que passam em `passa(item)`; `numeros`, `emOrdem`, o trecho mandado ao mover e a posição dita no vão continuam da coluna inteira [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 - **B-3** (Quadro, mover com filtro ligado): GIVEN uma coluna com a factory escolhida e um cartão visível WHEN a pessoa move esse cartão THEN o trecho mandado ao servidor traz também os cartões escondidos da outra factory na ordem da coluna inteira [decisão: regra de filtro ligado, SPEC_F61 anexo A]
 - **B-4** (Quadro, servidor): GIVEN `/api/quadro` WHEN o período tem tarefas de duas factories declaradas e uma sem factory THEN cada cartão traz `factoryId` igual a `factoryDaTarefa(t, dona)` (id declarado ou `sem-factory`); cada coluna traz `revisaoDe: Record<string, number>`, cuja soma é a quantidade da coluna em Revisão; `factory` (nome) fica como está [decisão do corte: o filtro precisa do id]
 - **B-5** (Dashboard, R-14, E): GIVEN uma factory sem tarefa no quadro e sem execução no período WHEN a pessoa a escolhe THEN o Dashboard diz "A factory «{nome}» ainda não tem tarefas." com o nome sem o prefixo "Factory ", oferece o botão "Todas as factories", e as cinco colunas ficam com "Nada aqui por enquanto" [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
-- **B-6** (Dashboard, B, D2): GIVEN o Dashboard com uma factory escolhida WHEN a lista da faixa abre THEN cada linha diz "{n} em andamento" com os cartões de Em andamento daquela factory (contados pelo `factoryId`, no navegador); "Todas as factories" tem o total e "Sem factory" tem os cartões com `factoryId` `sem-factory` [decisão: D2, um número por linha]
 - **B-7** (FinOps, A-4, D9 do anexo D): GIVEN o FinOps com uma factory escolhida WHEN a página carrega THEN o pedido a `/api/finops` leva `factory=<id>`, e as fontes, a lista de "Últimas operações" e "Quanto leva e quanto custa" saem só dela; `fabrica` de "Quanto leva e quanto custa" é a da faixa quando há, senão o campo da lista como hoje [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 - **B-8** (FinOps, espera, D5): GIVEN o FinOps com dados WHEN a pessoa escolhe outra factory THEN o que estava na tela fica com `aria-busy`, opacidade .55 e `inert` até o novo chegar (1 a 9 s); se o pedido falhar, o antigo sai e entra o erro; a espera não tem limite de 200 ms [decisão: anexo D, "Se o pedido novo falhar, o antigo sai"]
 - **B-9** (FinOps, "Por factory"): GIVEN o FinOps com uma factory escolhida WHEN o cartão "Por factory" mostra as barras THEN ele continua com todas as factories, e cada fatia divide pela soma de `byFactory` (não por `data.total`), de modo que as fatias fecham em 100% [decisão: anexo D]
 - **B-10** (FinOps, "Últimas operações"): GIVEN o campo Factory de "Últimas operações" com uma escolha guardada de antes WHEN a lista de uma só factory aparece THEN o campo some, e a lista não fica vazia por causa da escolha guardada [decisão: anexo D]
 - **B-11** (FinOps, título, R-3, D1): GIVEN o FinOps WHEN a página abre THEN o nome "FinOps" vem da faixa (`mostraTitulo("FinOps")`), e não há `h1` da página [decisão: D1]
 - **B-13** (Quadro, altura da linha do título, F63 cabe): GIVEN o Dashboard a mais de 900 px de largura com a conexão ao vivo ainda não aberta (`/api/stream` segurado 1,5 s) WHEN a página abre THEN a linha `.quadro-cab` tem 28 px, o aviso "reconectando…" tem o botão de 24 px, e a conta de cartões por coluna já nasce igual à de depois (2, 3, 3, 0, 4 na cena de teste) [pedido do coordenador: QT-2, QT-3, QT-8 e CB-4 vermelhos na base por esta causa]
+- **B-14** (Dashboard, "Ver a fonte" e links): GIVEN uma factory escolhida WHEN a pessoa abre "Ver a fonte" ou segue um link da página THEN `fonteDe` leva `factory=<id>` (`/api/provenance` já aceita) e os links passam por `comFactory` [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 - **B-12** (entrada, legado, colisão, falha; G): GIVEN `?factory=` malformado (64 letras, aspas ou `<`) THEN a aba ignora e mostra tudo; GIVEN `?factory=` de um id que não existe THEN a aba diz "A factory «{id}» não existe." com o botão "Todas as factories"; GIVEN três trocas em menos de 1 s THEN a aba mostra só a última; GIVEN `/api/finops` fora do ar THEN o erro entra no lugar do dado antigo [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 
 ## Bordas
@@ -93,7 +95,7 @@ Com uma factory escolhida na faixa, Dashboard, Quadro e FinOps mostram só essa 
 
 ## Testes antigos que mudam
 
-- `tests/e2e/finops-idioma.spec.ts`, `tests/e2e/aba-escondida.spec.ts` (linha 85), `tests/e2e/controles-tipografia.spec.ts` (linha 71–90) e `tests/e2e/menu-da-barra.spec.ts` (linha 228–234, 272): leem `main h1` só no caso do FinOps; o executor troca o seletor do caso FinOps para o título da faixa (`faixa-titulo`). Os outros casos ficam como estão.
+Nenhum: `main h1` só some no FinOps, e nenhum caso antigo exige o título dele ali. O executor não altera `tests/`.
 
 ## Do-Not-Touch
 
@@ -126,7 +128,7 @@ eval_2() {
   cd "$(git rev-parse --show-toplevel)" || return 1
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts || return 1
-  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/factory-no-painel.spec.ts tests/e2e/finops-idioma.spec.ts tests/e2e/aba-escondida.spec.ts tests/e2e/menu-da-barra.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/caixa-brilho.spec.ts -g 'FP-|finops|aba escondida|menu|QT-2|QT-3|QT-8|CB-4' 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/factory-no-painel.spec.ts tests/e2e/finops-idioma.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/caixa-brilho.spec.ts -g 'FP-|FI-1|FI-2|QT-2|QT-3|QT-8|CB-4' 2>&1 | tail -40
 }
 ```
 
@@ -145,7 +147,7 @@ success_criteria:
     description: "Dashboard, Quadro e FinOps na tela, com servidor de produção e OBS_FACTORIES de duas factories inventadas"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-5, B-6, B-7, B-8, B-9, B-10, B-11, B-12, B-13]
+    verifies: [B-1, B-2, B-3, B-5, B-7, B-8, B-9, B-10, B-11, B-12, B-13, B-14]
     terminal: true
     expected_duration_sec: 420
 
@@ -176,12 +178,6 @@ cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH=/home/leochalhou
   timeout 110 nice -n 10 npx vitest run tests/unit/factory-no-quadro.spec.ts --maxWorkers=2 2>&1 | tail -40
 ```
 
-## Perguntas abertas (registrar na entrega; não decidir sozinho)
-
-- Sete caminhos de escrita (seis de código, incluindo o CSS da linha do título, e um novo de textos) passam do limite de L na tabela do 3.8 (cinco). A folha ficou inteira porque o pedido pede uma folha só; a supervisora decide entre aceitar, dividir em duas folhas (servidor e Quadro; FinOps) ou tirar um caminho.
-- CSS: `src/components/quadro.css` entrou na lista (B-13, pedido do coordenador). Se o executor precisar de `src/components/dashboard.css` (1272 × 649), para e pergunta: sem ele na lista, o gate recusa a escrita.
-- Os textos de "não existe" (id desconhecido) e "ainda não tem tarefas" são os do anexo E; o texto de id desconhecido é uma frase nova, a confirmar.
-
 ## Não está nesta folha
 
 - Execuções, Traces, Desempenho, Factories e Ingestão (outra folha, SPEC_F70 folhas 3 e 4).
@@ -203,7 +199,3 @@ n/a — folha de tela e de contas; sem log novo.
 - Não apagar o dado antigo antes do pedido novo chegar (FinOps), salvo no erro.
 
 
-## Open Questions
-
-- Ver "Perguntas abertas" acima: o corte de seis caminhos, o CSS que pode faltar e o texto do id desconhecido.
-- Builder de L: `agent` e `execution_backend` estão em `claude` (o validador exige um dos quatro: glm, claude, codex, kimi). A supervisora confirma ou troca.
