@@ -5,7 +5,7 @@ import { lerFatos, type Fato } from "../desempenho";
 import { etapasPorTarefa, type Etapa } from "../etapas";
 import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "../factories";
 import { colunaDe, emAndamentoDe, entradaDe, ESTADO, ordenaColunas, type Contas, type Entrada, type Estado, type IdColuna } from "../quadro";
-import { lePainel } from "../painel-arquivo";
+import { lePainel, type Painel } from "../painel-arquivo";
 import { now } from "../runtime";
 import { tarefasDoOrca, type Tarefa } from "../tarefas";
 import { medida } from "./pontos";
@@ -16,12 +16,16 @@ export interface Pontos {
   origem: "medido" | "estimado";
   porque: string | null;
   etapas: { xs: number; s: number; minutos: number } | null;
+  /** só quando o valor é o do dono: quando mudou e o que a Factory diria */
+  mudado?: { em: string; factory: number | null };
 }
 export interface Historia {
   numero: number;
   chave: string;
   titulo: string;
   epico: string | null;
+  /** só quando vale o épico do dono: quando mudou e o épico da Factory */
+  epicoMudado?: { em: string; factory: string | null };
   factory: string;
   /** null: cancelada */
   coluna: IdColuna | null;
@@ -67,6 +71,8 @@ export interface EntradaAgile {
   factoryDe: (t: Tarefa) => string;
   agora: Date;
   painel: Agile["ordem"];
+  /** o que o dono escolheu no painel; sem ele, vale só o registro */
+  escolhas?: Painel;
   /** quem trabalha em cada tarefa da coluna Em andamento (`emAndamentoDe`) */
   emAndamento: Contas;
 }
@@ -96,7 +102,7 @@ function estimativaDeFatos(fatos: Fato[], numero: number): Par | null {
  * Os pontos da tarefa (C.5). Concluída ou cancelada: o medido do registro, senão o medido das etapas, senão o estimado.
  * Aberta: o maior entre estimado e medido; no empate, o estimado. Sem nada, `null`: nunca zero.
  */
-function pontosDe(t: Tarefa, fechada: boolean, e: EntradaAgile, doRegistro: PontosEscritos | null): Pontos | null {
+function pontosDaFactory(t: Tarefa, fechada: boolean, e: EntradaAgile, doRegistro: PontosEscritos | null): Pontos | null {
   const m = medida(e.etapas.get(t.numero) ?? []);
   const etapas = m === null ? null : { xs: m.xs, s: m.s, minutos: m.minutos };
   const medidoReg: Par | null = doRegistro?.origem === "medido" ? { valor: doRegistro.valor, porque: doRegistro.porque } : null;
@@ -109,6 +115,14 @@ function pontosDe(t: Tarefa, fechada: boolean, e: EntradaAgile, doRegistro: Pont
   else escolhido = medido ?? estimado;
   if (escolhido === null) return null;
   return { valor: escolhido.valor, origem: escolhido === medido ? "medido" : "estimado", porque: escolhido.porque, etapas };
+}
+
+/** O valor do dono vence o da Factory, com ou sem valor dela; o dela fica em `mudado.factory`. */
+function pontosDe(t: Tarefa, fechada: boolean, e: EntradaAgile, doRegistro: PontosEscritos | null): Pontos | null {
+  const daFactory = pontosDaFactory(t, fechada, e, doRegistro);
+  const dono = e.escolhas?.pontos.get(t.numero);
+  if (dono === undefined) return daFactory;
+  return { valor: dono.valor, origem: "estimado", porque: null, etapas: daFactory?.etapas ?? null, mudado: { em: dono.em, factory: daFactory?.valor ?? null } };
 }
 
 /** Quando a tarefa começou a andar: a primeira vez em `in_progress`, por `status` ou por `made` (C.6). */
@@ -143,20 +157,24 @@ function lugaresDe(entradas: Entrada[], painel: Agile["ordem"]): Map<number, num
   return lugares;
 }
 
-function historiaDe(t: Tarefa, e: EntradaAgile, comentarios: Map<number, number>, comecos: Map<number, string>, en: Entrada | null, lugar: number | null): Historia {
+function historiaDe(t: Tarefa, e: EntradaAgile, epicos: RegistroLido["epicos"], comentarios: Map<number, number>, comecos: Map<number, string>, en: Entrada | null, lugar: number | null): Historia {
   const pos = en?.pos ?? null;
   const cartao = en === null ? null : cartaoDe(en, e.emAndamento.get(t.numero));
   const escrita = e.registro.historias.get(t.numero);
   const chave = escrita?.epico ?? null;
   // épico que não existe no registro não conta (a história pode ter sido lida de um registro que mudou)
-  const epico = chave !== null && e.registro.epicos.has(chave) ? chave : null;
+  const doRegistro = chave !== null && e.registro.epicos.has(chave) ? chave : null;
   const factory = e.factoryDe(t);
+  // o do dono só vale se existe e é da factory que a história tem hoje
+  const escolha = e.escolhas?.epicoDaTarefa.get(t.numero);
+  const dono = escolha !== undefined && epicos.get(escolha.valor)?.factory === factory ? escolha : null;
   return {
     numero: t.numero,
     // a chave é a sigla da factory da história + "-" + número da tarefa (ex.: LAU-202)
     chave: `${siglaDe(factory, e)}-${t.numero}`,
     titulo: t.titulo,
-    epico,
+    epico: dono?.valor ?? doRegistro,
+    ...(dono === null ? {} : { epicoMudado: { em: dono.em, factory: doRegistro } }),
     factory,
     coluna: pos?.coluna ?? null,
     esperaVoce: pos?.esperaVoce ?? false,
@@ -223,15 +241,15 @@ function factoriasDe(historias: Historia[], e: EntradaAgile): Agile["factories"]
     .map(([id]) => ({ id, nome: nomeDe(id), sigla: siglaDe(id, e) }));
 }
 
-/** Épicos do registro, pelo grupo (C.7) e depois pela chave numérica. Canceladas contam para aparecer (C.8). */
-function epicosDe(historias: Historia[], reg: RegistroLido): Agile["epicos"] {
+/** Épicos do registro e do painel, pelo grupo (C.7) e depois pela chave numérica. Canceladas contam para aparecer (C.8). */
+function epicosDe(historias: Historia[], epicos: RegistroLido["epicos"]): Agile["epicos"] {
   const porEpico = new Map<string, Historia[]>();
   for (const h of historias) {
     if (h.epico === null) continue;
     porEpico.set(h.epico, [...(porEpico.get(h.epico) ?? []), h]);
   }
   const numeroDa = (chave: string): number => Number(chave.slice(3));
-  return [...reg.epicos.values()]
+  return [...epicos.values()]
     .map((e) => ({ e, grupo: grupoDoEpico(porEpico.get(e.chave) ?? []) }))
     .sort((a, b) => a.grupo - b.grupo || numeroDa(a.e.chave) - numeroDa(b.e.chave))
     .map(({ e }) => ({ chave: e.chave, factory: e.factory, nome: e.nome, objetivo: e.objetivo, cor: CORES.find((c) => c === e.cor) ?? "ocre" }));
@@ -253,8 +271,10 @@ export function montaArvore(e: EntradaAgile): Agile {
   });
   const lugares = lugaresDe(entradas, e.painel);
   const porNumero = new Map(entradas.map((en) => [en.tarefa.numero, en]));
-  const historias = e.tarefas.map((t) => historiaDe(t, e, comentarios, comecos, porNumero.get(t.numero) ?? null, lugares.get(t.numero) ?? null)).sort(ordemHistorias);
-  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, e.registro), historias, avisos: e.registro.avisos, ordem: e.painel };
+  // na mesma chave, vale o épico do dono
+  const epicos = new Map([...e.registro.epicos, ...(e.escolhas?.epicos ?? [])]);
+  const historias = e.tarefas.map((t) => historiaDe(t, e, epicos, comentarios, comecos, porNumero.get(t.numero) ?? null, lugares.get(t.numero) ?? null)).sort(ordemHistorias);
+  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, epicos), historias, avisos: e.registro.avisos, ordem: e.painel };
 }
 
 /** Os eventos que a aba usa, numa leitura só. Texto de comentário não entra: só o tipo, o número, o instante e os dados de situação. */
@@ -283,7 +303,7 @@ export function arvore(db: Db): Agile {
   const agora = now();
   const { peloProjeto: dona, declaradas } = donasDe(db);
   const tarefas = tarefasDoOrca(db, agora.getTime());
-  const { versao, lista } = lePainel();
+  const painel = lePainel();
   // só as da coluna Em andamento pagam a leitura de quem trabalha (B-8)
   const andamento = tarefas.filter((t) => colunaDe(t)?.coluna === "andamento");
   return montaArvore({
@@ -295,7 +315,8 @@ export function arvore(db: Db): Agile {
     declaradas: declaradas.map((d) => ({ id: d.id, nome: d.nome })),
     factoryDe: (t) => factoryDaTarefa(t, dona),
     agora,
-    painel: { versao, lista },
+    painel: { versao: painel.versao, lista: painel.lista },
+    escolhas: painel,
     emAndamento: emAndamentoDe(db, andamento, agora),
   });
 }
