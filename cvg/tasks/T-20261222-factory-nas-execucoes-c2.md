@@ -1,12 +1,12 @@
 ---
-id: T-20261222-factory-nas-execucoes
+id: T-20261222-factory-nas-execucoes-c2
 title: "Em Execuções, o número de cada factory é o que a aba mostra"
 titulo: "Factory nas execuções"
 status: ready
 format_version: 3
 profile: standard
 effort: XS
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -14,8 +14,7 @@ supersedes: (none)
 
 touches_paths:
   - src/server/metrics.ts
-creates_paths:
-  - tests/unit/factory-nas-execucoes.spec.ts
+creates_paths: []
 source_note: "F18a factory-nas-execucoes"
 created: 2026-12-24T14:43:59Z
 tags: []
@@ -35,12 +34,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/factory-nas-execucoes.spec.ts
-signed_off: true
-signed_off_by: supervisor:Renata
-signed_off_at: 2026-12-24T14:44:55Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:862825c6a32e8db6fd2ed16741f88979769ad80a755e571c0f39db66e53448dd
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-dados-ts.
 
@@ -50,6 +47,12 @@ Papel: worker Davi | especialista-dados-ts.
 - P1, 23/12/2026 15:54: "Em todas as visões eu quero poder filtrar pela factory como padrão esse botão".
 - R-10 (spec v8): "a linha que trabalhou para mais de uma factory".
 - A-8: "no máximo 10% acima da medida antes da mudança".
+
+## Ciclo anterior
+
+- causa: cena do teste errada: o worker chamado herda a factory de quem chamou
+- correcao: a diferença entra por uma tarefa de outra factory; o código do 1º laço passa
+- skill: task-spec
 
 ## Goal
 `porFactory` de `/api/runs` passa a usar a mesma regra do filtro `factory=`. A soma pode passar do total, só em Execuções.
