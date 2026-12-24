@@ -147,7 +147,7 @@ describe("TNH-2 com a tabela pronta, filtro novo não refaz a conta", () => {
       const { runtime } = await import("../../src/server/runtime");
       const r = runtime();
       expect(aquecidas.map((a) => a.url).slice(0, 2)).toEqual(["http://painel/api/dashboard?periodo=semana", INTERNO]);
-      expect(aquecidas).toHaveLength(8); // 7 abas, contando a Agile, mais a tabela de Traces
+      expect(aquecidas).toHaveLength(9); // 8 abas, contando a Tokenomics, mais a tabela de Traces
       expect(aquecidas[1]!.fila, "a mesma fila que a rota usa").toBe(r.naHora);
     } finally {
       vi.doUnmock("node:worker_threads");

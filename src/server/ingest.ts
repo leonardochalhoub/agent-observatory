@@ -655,6 +655,21 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   }
   report.orca = orcaMudou;
 
+  // uma vez só: os transcripts já lidos são relidos para trazer as mensagens `queued_command`; nada é apagado
+  if ((adapters ?? [claudeCode]).includes(claudeCode) && getMeta(db, "tokenomics_queued_v1") === undefined) {
+    // o cursor guarda o caminho redigido: o prefixo passa pela mesma redação
+    const raiz = redact(join(config.claude_projects, "x")).slice(0, -1);
+    db.raw.exec("BEGIN IMMEDIATE");
+    try {
+      db.raw.prepare("UPDATE cursor SET size = -1, tail = '' WHERE substr(path, 1, length(?1)) = ?1").run(raiz);
+      setMeta(db, "tokenomics_queued_v1", new Date().toISOString());
+      db.raw.exec("COMMIT");
+    } catch (e) {
+      db.raw.exec("ROLLBACK");
+      throw e;
+    }
+  }
+
   const present = new Set<string>();
   // arquivos já lidos e sem mudança (stamp igual) não são abertos; banco mexido por fora invalida o mapa
   let memo = seenFiles.get(db);

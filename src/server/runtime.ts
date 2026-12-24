@@ -17,7 +17,7 @@ interface Runtime {
 
 const store = globalThis as typeof globalThis & { observatory?: Runtime };
 
-/** As oito contas aquecidas ao ligar, nesta ordem. A tabela de Traces e as de DA_HORA têm a fila da hora. */
+/** As contas aquecidas ao ligar, nesta ordem. A tabela de Traces e as de DA_HORA têm a fila da hora. */
 const DESEMPENHO = "/api/desempenho";
 const AGILE = "/api/agile";
 const DA_HORA = [DESEMPENHO, AGILE];
@@ -31,6 +31,7 @@ const OITO = [
   "/api/factories?periodo=mes",
   `${DESEMPENHO}?periodo=mes`,
   AGILE,
+  "/api/tokenomics",
 ];
 
 export function runtime(): Runtime {
