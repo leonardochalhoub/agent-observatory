@@ -53,9 +53,10 @@ tests:
     - tests/e2e/trace-na-ordem.spec.ts
     - tests/e2e/trace-na-ordem-medidas.spec.ts
     - tests/e2e/trace-na-ordem-cena.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lina
+signed_off_at: 2026-12-24T07:07:39Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3d371fe321ac5728279ff88e7495a48d13d83c5048b56c4e83f4b36404db0bea
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
