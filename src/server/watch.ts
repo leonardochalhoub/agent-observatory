@@ -6,6 +6,9 @@ import type { Config } from "./config";
 import type { Db } from "./db";
 import { ingestAll, leituraLeveDoOrca } from "./ingest";
 
+/** Teto de cada volta para reler conversas marcadas, e para cada arquivo: a passada não segura as leituras do Orca. */
+const RELER_MS = 1_000;
+
 /** Espera até a próxima leitura completa do Orca: 60 s quando os arquivos dele avisam; 10 s sem aviso ou com o Orca fora do ar. */
 export function esperaDoOrca(aviso: string, foraDoAr: boolean): number {
   return aviso && !foraDoAr ? 60_000 : 10_000;
@@ -69,7 +72,7 @@ export function watch(db: Db, config: Config, changed: (runIds: number[]) => voi
       if (stopped) return;
       try {
         const before = edges();
-        const report = await ingestAll(db, cfg, undefined, { deriveEvery });
+        const report = await ingestAll(db, cfg, undefined, { deriveEvery, relerMs: RELER_MS, parteMs: RELER_MS });
         if (cfg.orca_bin) conversas();
         const after = edges();
         const ids = new Set(report.runIds);

@@ -40,7 +40,12 @@ export function Stale() {
   useIdioma();
   // tela com pílula já diz desde quando são os números
   const velho = useSyncExternalStore(subscribe, () => (pilulas > 0 ? null : dadosVelhos(records.values(), Date.now())), () => null);
-  if (velho === null) return null;
+  // leitura atrasada: só onde nem a pílula nem o `LiveStatus` já dizem a hora
+  const atraso = useSyncExternalStore(ouveOAtraso, () => (pilulas + rotulos > 0 ? null : lePublica().parada), () => null);
+  if (velho === null)
+    return atraso === null
+      ? null
+      : createElement("p", { role: "status", className: "stale atrasada" }, t("Os dados desta tela são das {hora}. O painel ainda está lendo o que veio depois.", { hora: hora.format(atraso).slice(0, 5) }));
   const texto =
     velho === 0
       ? t("O painel não está respondendo. Tentando de novo…")
@@ -58,6 +63,8 @@ export function useRevision(): number {
 export const TEMPOS_ATUALIZAR_S = [2, 5, 15, 30, 60, 300] as const;
 const CHAVE_DO_TEMPO = "obs-atualizar";
 let pilulas = 0;
+// `LiveStatus` montados: também dizem a hora, mas não ligam a pausa nem os tempos
+let rotulos = 0;
 let pausada = false;
 // sobe a cada pausa: resposta de pedido que saiu antes dela é descartada
 let geracao = 0;
@@ -83,11 +90,12 @@ function tempoAtual(): number {
 /** Janela mínima entre atualizações de uma tela; o tempo escolhido só vale com pílula montada. */
 const janela = (ms: number) => (pilulas > 0 ? intervaloEfetivo(ms, tempoAtual()) : ms);
 
-export type EstadoDaPilula = "vivo" | "buscando" | "pausado" | "recente" | "parado" | "velho" | "sem-conexao";
+export type EstadoDaPilula = "vivo" | "buscando" | "pausado" | "recente" | "parado" | "velho" | "sem-conexao" | "atrasado";
 
-export function estadoDaPilula(e: { pausada: boolean; online: boolean; falhas: number; dadosMs: number | null; pedidoDesdeMs: number | null; agora: number }): EstadoDaPilula {
+export function estadoDaPilula(e: { pausada: boolean; online: boolean; falhas: number; dadosMs: number | null; pedidoDesdeMs: number | null; agora: number; parada?: number | null }): EstadoDaPilula {
   if (e.pausada) return "pausado";
   if (!e.online) return "sem-conexao";
+  if (e.falhas === 0 && e.parada != null) return "atrasado";
   if (e.falhas === 0) return e.pedidoDesdeMs !== null && e.agora - e.pedidoDesdeMs > 600 ? "buscando" : "vivo";
   const idade = e.dadosMs === null ? 0 : e.agora - e.dadosMs;
   if (idade >= 60_000) return "velho";
@@ -108,7 +116,7 @@ export function registraPilula(): () => void {
   };
 }
 
-export function leituraDaPilula(): { pausada: boolean; tempo: number; falhas: number; certo: number | null; ultimoMs: number | null; pedidoDesdeMs: number | null; proxima: number | null } {
+export function leituraDaPilula(): { pausada: boolean; tempo: number; falhas: number; certo: number | null; ultimoMs: number | null; pedidoDesdeMs: number | null; proxima: number | null; parada: number | null } {
   const buscas = [...records.values()];
   const menor = (v: (number | null)[]) => {
     const n = v.filter((x): x is number => x !== null);
@@ -120,6 +128,7 @@ export function leituraDaPilula(): { pausada: boolean; tempo: number; falhas: nu
     falhas: Math.max(tentativa, ...buscas.map((b) => b.falhas)),
     certo: menor(buscas.map((b) => b.certo)),
     ultimoMs: estado.ultimoMs,
+    parada: estado.parada,
     pedidoDesdeMs: menor(buscas.map((b) => b.saiu)),
     proxima: menor([...buscas.map((b) => b.proxima), proximaConexao]),
   };
@@ -186,7 +195,7 @@ export function useBatida(ms: number): number {
 type Assinante = { run: number | null; sobe: (jaJa?: boolean) => void };
 const assinantes = new Set<Assinante>();
 const ouvintesVivo = new Set<() => void>();
-let estado: { conectado: boolean; ultimoMs: number | null } = { conectado: false, ultimoMs: null };
+let estado: { conectado: boolean; ultimoMs: number | null; parada: number | null } = { conectado: false, ultimoMs: null, parada: null };
 let fonte: EventSource | null = null;
 let pausa: ReturnType<typeof setTimeout> | undefined;
 let tentativa = 0;
@@ -214,8 +223,9 @@ export function atinge(runIds: unknown, run: number | null): boolean {
 const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
 /** Estado da conexão; com hora, mostra quando chegou o último dado. No idioma de agora (a hora já vem formatada). */
-export function rotuloAoVivo(conectado: boolean, ultimoMs: number | null): string {
+export function rotuloAoVivo(conectado: boolean, ultimoMs: number | null, parada: number | null = null): string {
   if (!conectado) return t("reconectando…");
+  if (parada !== null) return t("atrasado · dados de {hora}", { hora: hora.format(parada) });
   return ultimoMs === null ? t("ao vivo") : t("ao vivo · dados de {hora}", { hora: hora.format(ultimoMs) });
 }
 
@@ -225,6 +235,16 @@ const runIdsDe = (dados: string | undefined): unknown => {
     return JSON.parse(dados ?? "null")?.runIds;
   } catch {
     return undefined;
+  }
+};
+
+/** Desde quando a leitura está parada, pelo sinal `vivo`; em dia (`1`), ilegível ou sem o campo, null. */
+const paradaDe = (dados: string | undefined): number | null => {
+  try {
+    const ms = Date.parse(JSON.parse(dados ?? "null")?.parada);
+    return Number.isNaN(ms) ? null : ms;
+  } catch {
+    return null;
   }
 };
 
@@ -287,10 +307,12 @@ function abre() {
     ultimoAviso = dados;
     avisa(runIdsDe(dados));
   });
-  // heartbeat do servidor: só zera o relógio, não é dado novo
-  s.addEventListener("vivo", () => {
+  // heartbeat do servidor: zera o relógio e diz se a leitura parou; não é dado novo
+  s.addEventListener("vivo", (e) => {
     if (fonte !== s) return;
     rearma(s);
+    const parada = paradaDe((e as MessageEvent).data);
+    if (parada !== estado.parada) mudaEstado({ parada });
   });
   s.addEventListener("error", () => cai(s));
 }
@@ -326,11 +348,11 @@ function desliga() {
   caiu = false;
   tentativa = 0;
   ultimoAviso = null;
-  mudaEstado({ conectado: false, ultimoMs: null });
+  mudaEstado({ conectado: false, ultimoMs: null, parada: null });
 }
 
 /** Estado da conexão ao vivo, sem assinar. */
-export function estadoAoVivo(): { conectado: boolean; ultimoMs: number | null } {
+export function estadoAoVivo(): { conectado: boolean; ultimoMs: number | null; parada: number | null } {
   return estado;
 }
 
@@ -398,6 +420,16 @@ const ouvePublica = (l: () => void) => {
 };
 const lePublica = () => estado;
 
+/** A faixa do atraso depende dos dois: do estado ao vivo e de quem está montado na tela. */
+function ouveOAtraso(l: () => void) {
+  const registros = subscribe(l);
+  const publica = ouvePublica(l);
+  return () => {
+    registros();
+    publica();
+  };
+}
+
 /** Abre a conexão agora, sem esperar a espera da queda. Não faz nada se já há uma aberta. */
 export function reconecta() {
   if (fonte) return;
@@ -408,12 +440,21 @@ export function reconecta() {
 /** Rótulo "ao vivo · dados de HH:MM:SS" ou "reconectando…", com "Reconectar agora" só quando caiu. Mantém a conexão aberta sozinho. `dados` é a hora dos números da tela (quando ela a conhece); sem ele, vale a do último aviso. */
 export function LiveStatus({ dados }: { dados?: number | null } = {}) {
   useIdioma();
-  useEffect(() => assina({ run: null, sobe: () => {} }), []);
-  const { conectado, ultimoMs } = useSyncExternalStore(ouvePublica, lePublica, lePublica);
+  useEffect(() => {
+    rotulos++;
+    emit();
+    const fim = assina({ run: null, sobe: () => {} });
+    return () => {
+      rotulos--;
+      emit();
+      fim();
+    };
+  }, []);
+  const { conectado, ultimoMs, parada } = useSyncExternalStore(ouvePublica, lePublica, lePublica);
   return createElement(
     "div",
     { "data-testid": "aviso-conexao", className: conectado ? "aviso-conexao" : "aviso-conexao desconectado" },
-    createElement("p", { role: "status" }, rotuloAoVivo(conectado, dados === undefined ? ultimoMs : dados)),
+    createElement("p", { role: "status" }, rotuloAoVivo(conectado, dados === undefined ? ultimoMs : dados, parada)),
     conectado ? null : createElement("button", { type: "button", onClick: reconecta }, t("Reconectar agora")),
   );
 }
