@@ -625,6 +625,22 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
   input[type="checkbox"] { width: 44px; height: 44px; }
   .traces-pilula-x { min-width: 44px; min-height: 44px; }
 }
+/* Traces, no celular: filtros em duas colunas iguais, "Tarefa" e a busca na largura toda */
+@media (max-width: 600px) {
+  .traces-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; align-items: end; }
+  .traces-filtros > :not(.traces-campo, label, .traces-pilula) { grid-column: 1 / -1; }
+  .traces-filtros > .ghost { justify-self: start; }
+  .traces-pilula { justify-content: space-between; white-space: normal; overflow-wrap: anywhere; line-height: 18px; }
+  .traces-pilula[data-largo] { grid-column: 1 / -1; padding-block: 4px; }
+  .traces-campo { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .traces-campo > label { min-height: 0; line-height: 20px; }
+  .traces-campo > select { width: 100%; }
+  .traces-campo:has(> #filtro-tarefa) { grid-column: 1 / -1; }
+  .traces-campo:has(> .traces-sentido) { column-gap: 0; }
+  .traces-filtros label.busca { flex-direction: column; align-items: stretch; gap: 4px; line-height: 20px; }
+  .trace-stat { flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 2px; }
+  .trace-stat-rotulo { white-space: nowrap; }
+}
 /* página do trace: cabeçalho (identidade, pai, filhos) e estatísticas em grupos; 1 coluna no celular, 2 a partir de 601 px; alvos de 44 px abaixo de 600 px */
 .trace-cab { min-width: 0; margin: 0; }
 .trace-estatisticas { min-width: 0; margin: 0 0 4px; }

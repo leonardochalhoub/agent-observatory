@@ -52,6 +52,8 @@
   "Não entra nos números: a linha não tem consumo.": ["No entra en los números: la línea no tiene consumo.", "It does not count in the numbers: the line has no usage."],
   "Pode ter tokens que o painel não consegue ler: o efeito não se sabe.": ["Puede tener tokens que el panel no consigue leer: el efecto no se sabe.", "It may have tokens the dashboard cannot read: the effect is unknown."],
   "Ver arquivo e linha": ["Ver archivo y línea", "See file and line"],
+  "Ver os outros {n}": ["Ver los otros {n}", "Show the other {n}"],
+  "Ver o outro": ["Ver el otro", "Show the other one"],
   "Situação da leitura": ["Situación de la lectura", "Reading status"],
   "O painel não recebe dados de ninguém: ele lê os registros que os agentes deixam neste computador.": ["El panel no recibe datos de nadie: lee los registros que los agentes dejan en este ordenador.", "Nobody sends data to the dashboard: it reads the records agents leave on this computer."],
   "O caminho dos dados": ["El camino de los datos", "The path of the data"],

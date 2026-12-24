@@ -1,6 +1,6 @@
 "use client";
 // A aba Ingestão diz de onde vêm os dados, como o painel os lê e por que isso importa. O detalhe técnico fica recolhido.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Aviso, AvisoTipo, Efeito, Fonte, FonteId, Leitura, Parte, ParteId, Situacao } from "@/lib/fontes";
 import { localAtual, t as geral, type Chave as ChaveGeral } from "@/lib/idioma";
 import TEXTOS_DAQUI from "@/i18n/fontes.json";
@@ -151,6 +151,14 @@ const Copiar = ({ texto }: { texto: string }) => (
 
 function LinhaDoAviso({ a }: { a: Aviso }) {
   const [aberto, setAberto] = useState(false);
+  // no celular a lista mostra três (CSS); `todos` abre o resto
+  const [todos, setTodos] = useState(false);
+  const lista = useRef<HTMLUListElement>(null);
+  const restam = a.exemplos.length - 3;
+  // o botão some no clique: o foco vai para o "Copiar" do quarto
+  useEffect(() => {
+    if (todos) lista.current?.querySelectorAll<HTMLButtonElement>(".fontes-copiar")[3]?.focus();
+  }, [todos]);
   const { marca, titulo } = AVISO[a.tipo];
   return (
     <li data-testid="fontes-aviso" data-tipo={a.tipo} data-linhas={a.linhas}>
@@ -159,12 +167,15 @@ function LinhaDoAviso({ a }: { a: Aviso }) {
         <p><strong>{t(titulo)}</strong>{(a.tipo === "novo" || a.tipo === "consumo") && <> {a.nome !== null ? <code>{a.nome}</code> : t("sem tipo")}</>}</p>
         <p className="muted">{t(EFEITO[a.efeito])}</p>
         {a.exemplos.length > 0 && (
-          <button type="button" className="fontes-ver" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{t("Ver arquivo e linha")}</button>
+          <button type="button" className="fontes-ver" aria-expanded={aberto} onClick={() => { setAberto(!aberto); setTodos(false); }}>{t("Ver arquivo e linha")}</button>
         )}
         {aberto && (
-          <ul className="fontes-exemplos">
+          <ul className="fontes-exemplos" ref={lista} data-todos={todos || undefined}>
             {a.exemplos.map((e) => <li key={`${e.arquivo}:${e.linha}`} data-testid="fontes-exemplo"><code>{e.arquivo}:{e.linha}</code><Copiar texto={`${e.arquivo}:${e.linha}`} /></li>)}
           </ul>
+        )}
+        {aberto && !todos && restam > 0 && (
+          <button type="button" className="fontes-mais" onClick={() => setTodos(true)}>{restam === 1 ? t("Ver o outro") : t("Ver os outros {n}", { n: int(restam) })}</button>
         )}
       </div>
       <span className="fontes-quantos">{linhas(a.linhas)}</span>
