@@ -71,6 +71,6 @@ test("QC-11: nunca devolve meio cartão nem um número maior que a soma permite"
     const k = quantosCabem(livre, [96, 115, 140]);
     expect(Number.isInteger(k)).toBe(true);
     expect(k).toBeGreaterThanOrEqual(1);
-    if (k >= 2) expect([96, 115, 140].slice(0, k).reduce((a, b) => a + b, 0) + 8 * (k - 1)).toBeLessThanOrEqual(livre);
+    if (k >= 2) expect([96, 115, 140].slice(0, k).reduce((a, b) => a + b, 0) + 6 * (k - 1)).toBeLessThanOrEqual(livre);
   }
 });

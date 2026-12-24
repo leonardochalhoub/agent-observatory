@@ -84,7 +84,7 @@ A barra do topo nunca rola, o aviso tem sempre 52 px, o cabeçalho grudado e o c
 6. `src/i18n/principal.json`: os textos abaixo; tire as chaves que deixaram de ser usadas.
 
 ## Textos novos
-- `"O painel não lê o Orca desde {quando}": ["El panel no lee Orca desde el {quando}", "The dashboard has not read Orca since {quando}"]`
+- `"O painel não lê o Orca desde {quando}": ["El panel no lee Orca desde el {quando}", "No data from Orca since {quando}"]`
 - `"{n} chamada com custo não calculado": ["{n} llamada con coste sin calcular", "{n} call with cost not calculated"]`
 - `"{n} chamadas com custo não calculado": ["{n} llamadas con coste sin calcular", "{n} calls with cost not calculated"]`
 - `"As tarefas podem estar atrasadas.": ["Las tareas pueden ir con retraso.", "Tasks may be out of date."]`

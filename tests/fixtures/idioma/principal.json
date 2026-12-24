@@ -43,7 +43,7 @@
   "1 arquivo não foi lido": ["1 archivo no se ha leído", "1 file was not read"],
   "{n} arquivos não foram lidos": ["{n} archivos no se han leído", "{n} files were not read"],
   "Tentar de novo": ["Reintentar", "Try again"],
-  "O painel não lê o Orca desde {quando}": ["El panel no lee Orca desde el {quando}", "The dashboard has not read Orca since {quando}"],
+  "O painel não lê o Orca desde {quando}": ["El panel no lee Orca desde el {quando}", "No data from Orca since {quando}"],
   "{n} chamada com custo não calculado": ["{n} llamada con coste sin calcular", "{n} call with cost not calculated"],
   "{n} chamadas com custo não calculado": ["{n} llamadas con coste sin calcular", "{n} calls with cost not calculated"],
   "As tarefas podem estar atrasadas.": ["Las tareas pueden ir con retraso.", "Tasks may be out of date."],

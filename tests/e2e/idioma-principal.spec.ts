@@ -1,7 +1,7 @@
 // F28 idioma-principal: a página principal inteira em espanhol e em inglês. Números e datas seguem o idioma; o que alguém escreveu, nunca muda. Dados fictícios.
 import type { Browser, Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
-import { AGORA, avisosFalsos, cartao, cena, COM_ERRO, colunas, dashboardFalso, PERGUNTA, quadroFalso, RELATO } from "./dashboard-cena";
+import { AGORA, avisosFalsos, cartao, cena, COM_ERRO, colunas, dashboardFalso, PERGUNTA, prontas, quadroFalso, RELATO } from "./dashboard-cena";
 import { abreTelaEm, confereTela } from "./idioma-tela";
 import type { Idioma } from "./idiomas";
 
@@ -24,7 +24,8 @@ const cheia = (page: Page, motivosDoPainel = true) => {
         custo: { nanoUsd: 12_873_880_000_000, antes: 11_500_000_000_000, semPreco: 1640, modelosSemPreco: ["claude-sonnet-5-6"] },
         leitura: { em: AGORA, orcaForaDesde: "2026-12-22T21:35:00.000Z", arquivosComErro: 2, arquivos: ["aa11bb22cc33", "dd44ee55ff66"] },
       }),
-    quadro: (p) => quadroFalso(p, colunas({ erro: so(COM_ERRO), planejada: [cartao(601, TITULO, "criado", "Planejada", 12, { motivo: MOTIVO }), ...so(colunas().planejada.slice(1))] })),
+    // no IP-1 a Concluída vai com 4: quantos cartões cabem muda com o idioma, e o teste compara os que estão à vista
+    quadro: (p) => quadroFalso(p, colunas({ ...(motivosDoPainel ? {} : { concluida: prontas(4) }), erro: so(COM_ERRO), planejada: [cartao(601, TITULO, "criado", "Planejada", 12, { motivo: MOTIVO }), ...so(colunas().planejada.slice(1))] })),
   });
 };
 const abre = (browser: Browser, app: App, i: Idioma, prepara: (page: Page) => Promise<unknown> = cheia) => abreTelaEm(browser, app.url("/"), i, { prepara, pronta });
@@ -50,7 +51,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       grupo: "Period",
       periodo: "12/21/2026 to 12/27/2026 · data from 12/22 19:00",
       ver: "See details",
-      avisos: ["⚠ The dashboard has not read Orca since 12/22 18:35","⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated"],
+      avisos: ["⚠ No data from Orca since 12/22 18:35","⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated"],
     },
     es: {
       nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Tiempo de los agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
