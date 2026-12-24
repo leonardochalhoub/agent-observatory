@@ -14,7 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="#como-rodar">🚀 Rodar no seu computador</a> · <a href="#conhecer-as-telas">🔍 Conhecer as telas</a> · <a href="#perguntas">❓ Perguntas</a>
+  <a href="#como-rodar">🚀 Rodar no seu computador</a><br>
+  <a href="#conhecer-as-telas">🔍 Conhecer as telas</a><br>
+  <a href="#perguntas">❓ Perguntas</a>
 </p>
 
 ## O que é
@@ -80,14 +82,18 @@ Uma linha que começa com `added` e diz quantos pacotes entraram. O número muda
 
 ### 3. Apontar as suas pastas 📁
 
-O arquivo `config/observatory.json` vem com pastas de quem fez o projeto, e este comando troca tudo pelas suas. Copie o bloco inteiro, até o `EOF` do fim:
+As pastas do arquivo que vem no projeto já são as padrão do Claude Code e do Codex. **Em geral não precisa mudar nada: você pode pular este passo.** Pulando, o painel também mostra os registros da construção dele mesmo (`factory/`) e, sem o Orca, avisa que não consegue lê-lo. Para evitar os dois, copie o bloco inteiro, até o `EOF` do fim:
 
 ```bash
-cat > config/observatory.json <<'EOF'
+cat >config/observatory.json <<'EOF'
 {
   "port": 4317,
-  "claude_projects": "~/.claude/projects",
-  "codex_roots": ["~/.codex/sessions", "~/.codex/archived_sessions"],
+  "claude_projects":
+    "~/.claude/projects",
+  "codex_roots": [
+    "~/.codex/sessions",
+    "~/.codex/archived_sessions"
+  ],
   "factory_repos": [],
   "orca_bin": null,
   "orca_dados": null,
@@ -100,7 +106,7 @@ cat > config/observatory.json <<'EOF'
 EOF
 ```
 
-Se preferir, abra o arquivo no seu editor. As pastas do exemplo são as padrão do Claude Code e do Codex, então em geral não precisa mudar nada. Se você usa o Orca, abra o arquivo e troque `"orca_bin": null` por `"orca_bin": "orca"` e `"orca_dados": null` por `"orca_dados": "~/.orca"`.
+Se preferir, abra o arquivo no seu editor. Se você usa o Orca, abra o arquivo e troque `"orca_bin": null` por `"orca_bin": "orca"` e `"orca_dados": null` por `"orca_dados": "~/.orca"`.
 
 **✅ O que deve aparecer**
 
@@ -112,20 +118,18 @@ Nada: o terminal volta ao normal. Sem mensagem é sinal de que gravou.
 
 Todos os campos aceitos (o `~` quer dizer a sua pasta pessoal):
 
-| Campo | O que é | Padrão se você apagar a linha | Se não existir |
-|---|---|---|---|
-| `claude_projects` | Sessões do Claude Code | `~/.claude/projects` | Nada é lido, sem erro |
-| `codex_roots` | Lista de pastas de sessões do Codex | `~/.codex/sessions` e `~/.codex/archived_sessions` | Nada é lido, sem erro |
-| `factory_repos` | Lista de repositórios com registros de uma factory (`factory/`, `cvg/`, `docs/adr/`). Aceita `[]` | Uma pasta do autor. Escreva sempre o campo | A pasta é ignorada, sem erro |
-| `orca_bin` | Comando do Orca. `null` desliga | `orca` | A leitura segue. O painel avisa que não consegue ler o Orca |
-| `orca_dados` | Pasta de dados do Orca, usada só para perceber mudanças. `null` desliga | `~/.orca` | Sem aviso de mudança; o Orca é relido a cada 10 segundos |
-| `nascimentos` | Arquivo que diz qual agente criou qual. `null` desliga | `~/.local/state/fabrica/nascimentos.jsonl` | Segue sem ele |
-| `codex_state` | Arquivo de estado do Codex, usado só por `npm run reconcile` | Desligado | Essa comparação não é feita |
-| `default_project_filter` | É lido e validado, mas **hoje nada no painel usa**. Aceita `[]` | Um filtro do autor | Não se aplica |
-| `port` | É validado, mas **não muda a porta**. Para isso use `PORT` | `4317` | Não se aplica |
-| `timezone` | Fuso das datas. Só aceita `America/Sao_Paulo` | `America/Sao_Paulo` | Outro valor dá erro |
-| `max_body_bytes` | Tamanho máximo do texto guardado em cada registro | `32768` | Não se aplica |
-| `billing_override` | Diz se um projeto é pago por uso (`"api"`) ou por assinatura (`"subscription"`). Ex.: `{ "loja-aurora": "api" }` | `{}` | Projeto desconhecido não muda nada |
+- `claude_projects`: sessões do Claude Code. Padrão: `~/.claude/projects`. Se não existir: nada é lido, sem erro.
+- `codex_roots`: lista de pastas de sessões do Codex. Padrão: `~/.codex/sessions` e `~/.codex/archived_sessions`. Se não existir: nada é lido, sem erro.
+- `factory_repos`: lista de repositórios com registros de uma factory (`factory/`, `cvg/`, `docs/adr/`). Aceita `[]`. Padrão: uma pasta do autor. Escreva sempre o campo. Se não existir: a pasta é ignorada, sem erro.
+- `orca_bin`: comando do Orca. `null` desliga. Padrão: `orca`. Se não existir: a leitura segue. O painel avisa que não consegue ler o Orca.
+- `orca_dados`: pasta de dados do Orca, usada só para perceber mudanças. `null` desliga. Padrão: `~/.orca`. Se não existir: sem aviso de mudança; o Orca é relido a cada 10 segundos.
+- `nascimentos`: arquivo que diz qual agente criou qual. `null` desliga. Padrão: `~/.local/state/fabrica/nascimentos.jsonl`. Se não existir: segue sem ele.
+- `codex_state`: arquivo de estado do Codex, usado só por `npm run reconcile`. Padrão: desligado. Se não existir: essa comparação não é feita.
+- `default_project_filter`: é lido e validado, mas **hoje nada no painel usa**. Aceita `[]`. Padrão: um filtro do autor.
+- `port`: é validado, mas **não muda a porta**. Para isso use `PORT`. Padrão: `4317`.
+- `timezone`: fuso das datas. Só aceita `America/Sao_Paulo`. Padrão: `America/Sao_Paulo`. Se não existir: outro valor dá erro.
+- `max_body_bytes`: tamanho máximo do texto guardado em cada registro. Padrão: `32768`.
+- `billing_override`: diz se um projeto é pago por uso (`"api"`) ou por assinatura (`"subscription"`). Ex.: `{ "loja-aurora": "api" }`. Padrão: `{}`. Se não existir: projeto desconhecido não muda nada.
 
 Mesmo com `factory_repos` vazio, o painel procura `factory/runs.jsonl` nos repositórios onde você usou o Claude Code e, com o Orca ligado, nos repositórios dele.
 
