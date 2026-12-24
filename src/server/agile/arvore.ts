@@ -1,0 +1,238 @@
+// Aba de épicos: a árvore que `GET /api/agile` entrega (factory, épico e história). `montaArvore` é pura; `arvore(db)` só lê e a chama.
+// Situação vem do quadro (`colunaDe`); a factory da tarefa vem de `factoryDaTarefa`; pontos seguem C.3 a C.5.
+import type { Db } from "../db";
+import { lerFatos, type Fato } from "../desempenho";
+import { etapasPorTarefa, type Etapa } from "../etapas";
+import { factoryDaTarefa, factoryDasExecucoes, lerDeclaracao, SEM_FACTORY, SEM_NOME } from "../factories";
+import { colunaDe, type IdColuna } from "../quadro";
+import { now } from "../runtime";
+import { tarefasDoOrca, type Tarefa } from "../tarefas";
+import { medida } from "./pontos";
+import { CORES, ESCALA, lerRegistro, objeto, siglaPadrao, type PontosEscritos, type RegistroLido } from "./registro";
+
+export interface Pontos {
+  valor: number;
+  origem: "medido" | "estimado";
+  porque: string | null;
+  etapas: { xs: number; s: number; minutos: number } | null;
+}
+export interface Historia {
+  numero: number;
+  chave: string;
+  titulo: string;
+  epico: string | null;
+  factory: string;
+  /** null: cancelada */
+  coluna: IdColuna | null;
+  esperaVoce: boolean;
+  bot: string;
+  pontos: Pontos | null;
+  comentarios: number;
+  comecouEm: string | null;
+  mexidaEm: string | null;
+  terminadaEm: string | null;
+}
+export interface Agile {
+  factories: { id: string; nome: string; sigla: string }[];
+  epicos: { chave: string; factory: string; nome: string; objetivo: string; cor: (typeof CORES)[number] }[];
+  historias: Historia[];
+  avisos: { tipo: "sem-registro" | "linha-ilegivel"; n?: number }[];
+}
+export interface EventoDaTarefa {
+  numero: number;
+  tipo: string;
+  em: string;
+  dados: Record<string, unknown>;
+}
+export interface EntradaAgile {
+  tarefas: Tarefa[];
+  etapas: Map<number, Etapa[]>;
+  fatos: Fato[];
+  eventos: EventoDaTarefa[];
+  registro: RegistroLido;
+  declaradas: { id: string; nome: string }[];
+  factoryDe: (t: Tarefa) => string;
+  agora: Date;
+}
+
+/** O que a conta de pontos sabe de um valor: quanto e de onde vem (o porquê). */
+interface Par {
+  valor: number;
+  porque: string | null;
+}
+
+/** Estimativa que vale: a última `estimativa` ou `revisao` da tarefa com pontos na escala (C.3). `razao` na estimativa, `motivo` na revisão. */
+function estimativaDeFatos(fatos: Fato[], numero: number): Par | null {
+  let melhor: { hora: number; par: Par } | null = null;
+  for (const f of fatos) {
+    if (f.tarefa !== numero || (f.fato !== "estimativa" && f.fato !== "revisao")) continue;
+    const valor = f.pontos;
+    if (typeof valor !== "number" || !ESCALA.includes(valor)) continue;
+    const hora = Date.parse(f.hora);
+    if (melhor !== null && !(hora >= melhor.hora)) continue;
+    const porque = f.fato === "estimativa" ? f.razao : f.motivo;
+    melhor = { hora, par: { valor, porque: typeof porque === "string" ? porque : null } };
+  }
+  return melhor?.par ?? null;
+}
+
+/**
+ * Os pontos da tarefa (C.5). Concluída ou cancelada: o medido do registro, senão o medido das etapas, senão o estimado.
+ * Aberta: o maior entre estimado e medido; no empate, o estimado. Sem nada, `null`: nunca zero.
+ */
+function pontosDe(t: Tarefa, fechada: boolean, e: EntradaAgile, doRegistro: PontosEscritos | null): Pontos | null {
+  const m = medida(e.etapas.get(t.numero) ?? []);
+  const etapas = m === null ? null : { xs: m.xs, s: m.s, minutos: m.minutos };
+  const medidoReg: Par | null = doRegistro?.origem === "medido" ? { valor: doRegistro.valor, porque: doRegistro.porque } : null;
+  const medidoEtapas: Par | null = m === null ? null : { valor: m.valor, porque: null };
+  const medido = medidoReg ?? medidoEtapas;
+  const estimado: Par | null = estimativaDeFatos(e.fatos, t.numero) ?? (doRegistro?.origem === "estimado" ? { valor: doRegistro.valor, porque: doRegistro.porque } : null);
+  let escolhido: Par | null;
+  if (fechada) escolhido = medido ?? estimado;
+  else if (medido !== null && estimado !== null) escolhido = estimado.valor >= medido.valor ? estimado : medido;
+  else escolhido = medido ?? estimado;
+  if (escolhido === null) return null;
+  return { valor: escolhido.valor, origem: escolhido === medido ? "medido" : "estimado", porque: escolhido.porque, etapas };
+}
+
+/** Quando a tarefa começou a andar: a primeira vez em `in_progress`, por `status` ou por `made` (C.6). */
+const iniciou = (ev: EventoDaTarefa): boolean => (ev.tipo === "status" && ev.dados.to === "in_progress") || (ev.tipo === "made" && ev.dados.status === "in_progress");
+
+function historiaDe(t: Tarefa, e: EntradaAgile, comentarios: Map<number, number>, comecos: Map<number, string>): Historia {
+  const pos = colunaDe(t);
+  const escrita = e.registro.historias.get(t.numero);
+  const chave = escrita?.epico ?? null;
+  // épico que não existe no registro não conta (a história pode ter sido lida de um registro que mudou)
+  const epico = chave !== null && e.registro.epicos.has(chave) ? chave : null;
+  return {
+    numero: t.numero,
+    chave: `OBS-${t.numero}`,
+    titulo: t.titulo,
+    epico,
+    factory: e.factoryDe(t),
+    coluna: pos?.coluna ?? null,
+    esperaVoce: pos?.esperaVoce ?? false,
+    bot: t.bot,
+    pontos: pontosDe(t, pos === null || pos.coluna === "concluida", e, escrita?.pontos ?? null),
+    comentarios: comentarios.get(t.numero) ?? 0,
+    comecouEm: comecos.get(t.numero) ?? null,
+    mexidaEm: t.atualizadaEm,
+    terminadaEm: t.terminadaEm,
+  };
+}
+
+/** Grupos da lista de histórias (C.7): andamento, esperando você, esperando, com erro, planejada, concluída; canceladas por último. */
+function grupoDaHistoria(h: Historia): number {
+  switch (h.coluna) {
+    case "andamento":
+      return 0;
+    case "esperando":
+      return h.esperaVoce ? 1 : 2;
+    case "erro":
+      return 3;
+    case "planejada":
+      return 4;
+    case "concluida":
+      return 5;
+    default:
+      return 6;
+  }
+}
+
+/** Mais recente primeiro; sem data, por último. */
+function maisRecente(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return Date.parse(b) - Date.parse(a) || 0;
+}
+
+const ordemHistorias = (a: Historia, b: Historia): number => grupoDaHistoria(a) - grupoDaHistoria(b) || maisRecente(a.mexidaEm, b.mexidaEm) || b.numero - a.numero;
+
+/** Grupo de um épico (C.7): com andamento (ou erro), esperando, por fazer, prontos; sem nenhuma história viva, por último. */
+function grupoDoEpico(hs: Historia[]): number {
+  const colunas = new Set(hs.map((h) => h.coluna));
+  if (colunas.has("andamento") || colunas.has("erro")) return 0;
+  if (colunas.has("esperando")) return 1;
+  if (colunas.has("planejada")) return 2;
+  if (colunas.has("concluida")) return 3;
+  return 4;
+}
+
+/** Factories com história (canceladas contam), a de mais histórias primeiro; `sem-factory` no fim (C.7, C.8). */
+function factoriasDe(historias: Historia[], e: EntradaAgile): Agile["factories"] {
+  const contagem = new Map<string, number>();
+  for (const h of historias) contagem.set(h.factory, (contagem.get(h.factory) ?? 0) + 1);
+  const nomes = new Map(e.declaradas.map((d): [string, string] => [d.id, d.nome]));
+  const nomeDe = (id: string): string => (id === SEM_FACTORY ? SEM_NOME : (nomes.get(id) ?? id));
+  const siglaDe = (id: string): string => e.registro.factories.get(id)?.sigla ?? (id === SEM_FACTORY ? "AVU" : siglaPadrao(id));
+  return [...contagem]
+    .sort(([a, na], [b, nb]) => Number(a === SEM_FACTORY) - Number(b === SEM_FACTORY) || nb - na || nomeDe(a).localeCompare(nomeDe(b)))
+    .map(([id]) => ({ id, nome: nomeDe(id), sigla: siglaDe(id) }));
+}
+
+/** Épicos do registro, pelo grupo (C.7) e depois pela chave numérica. Canceladas contam para aparecer (C.8). */
+function epicosDe(historias: Historia[], reg: RegistroLido): Agile["epicos"] {
+  const porEpico = new Map<string, Historia[]>();
+  for (const h of historias) {
+    if (h.epico === null) continue;
+    porEpico.set(h.epico, [...(porEpico.get(h.epico) ?? []), h]);
+  }
+  const numeroDa = (chave: string): number => Number(chave.slice(3));
+  return [...reg.epicos.values()]
+    .map((e) => ({ e, grupo: grupoDoEpico(porEpico.get(e.chave) ?? []) }))
+    .sort((a, b) => a.grupo - b.grupo || numeroDa(a.e.chave) - numeroDa(b.e.chave))
+    .map(({ e }) => ({ chave: e.chave, factory: e.factory, nome: e.nome, objetivo: e.objetivo, cor: CORES.find((c) => c === e.cor) ?? "ocre" }));
+}
+
+/** A árvore da aba, pura: as entradas vêm de fora (banco, arquivos, relógio). Canceladas ficam na lista com `coluna: null`. */
+export function montaArvore(e: EntradaAgile): Agile {
+  const comentarios = new Map<number, number>();
+  const comecos = new Map<number, string>();
+  for (const ev of e.eventos) {
+    if (ev.tipo === "commented") comentarios.set(ev.numero, (comentarios.get(ev.numero) ?? 0) + 1);
+    if (!iniciou(ev)) continue;
+    const antes = comecos.get(ev.numero);
+    if (antes === undefined || Date.parse(ev.em) < Date.parse(antes)) comecos.set(ev.numero, ev.em);
+  }
+  const historias = e.tarefas.map((t) => historiaDe(t, e, comentarios, comecos)).sort(ordemHistorias);
+  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, e.registro), historias, avisos: e.registro.avisos };
+}
+
+/** Os eventos que a aba usa, numa leitura só. Texto de comentário não entra: só o tipo, o número, o instante e os dados de situação. */
+function eventosDo(db: Db): EventoDaTarefa[] {
+  const linhas = db.raw.prepare("SELECT numero, tipo, em, dados FROM item_evento WHERE tipo IN ('status', 'made', 'commented')").all() as unknown as {
+    numero: number;
+    tipo: string;
+    em: string;
+    dados: string;
+  }[];
+  return linhas.map((l) => ({ numero: l.numero, tipo: l.tipo, em: l.em, dados: dadosDe(l.dados) }));
+}
+
+/** Os dados de um evento. Linha com JSON que não lê não some: fica sem dados (conta como comentário ou como evento sem situação). */
+function dadosDe(texto: string): Record<string, unknown> {
+  try {
+    const v: unknown = JSON.parse(texto);
+    return objeto(v) ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+/** A árvore de hoje, do banco (só leitura). A pasta do registro e a declaração vêm do ambiente, como nas outras abas. */
+export function arvore(db: Db): Agile {
+  const agora = now();
+  const declaradas = lerDeclaracao().declaradas;
+  const dona = factoryDasExecucoes(db, declaradas);
+  return montaArvore({
+    tarefas: tarefasDoOrca(db, agora.getTime()),
+    etapas: etapasPorTarefa(db),
+    fatos: lerFatos().fatos,
+    eventos: eventosDo(db),
+    registro: lerRegistro(),
+    declaradas: declaradas.map((d) => ({ id: d.id, nome: d.nome })),
+    factoryDe: (t) => factoryDaTarefa(t, dona),
+    agora,
+  });
+}
