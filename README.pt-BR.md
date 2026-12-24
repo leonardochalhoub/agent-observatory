@@ -85,7 +85,8 @@ Uma linha que começa com `added` e diz quantos pacotes entraram. O número muda
 As pastas do arquivo que vem no projeto já são as padrão do Claude Code e do Codex. **Em geral não precisa mudar nada: você pode pular este passo.** Pulando, o painel também mostra os registros da construção dele mesmo (`factory/`) e, sem o Orca, avisa que não consegue lê-lo. Para evitar os dois, copie o bloco inteiro, até o `EOF` do fim:
 
 ```bash
-cat >config/observatory.json <<'EOF'
+cat >config/observatory.json \
+  <<'EOF'
 {
   "port": 4317,
   "claude_projects":
@@ -99,7 +100,8 @@ cat >config/observatory.json <<'EOF'
   "orca_dados": null,
   "nascimentos": null,
   "default_project_filter": [],
-  "timezone": "America/Sao_Paulo",
+  "timezone":
+    "America/Sao_Paulo",
   "max_body_bytes": 32768,
   "billing_override": {}
 }
@@ -165,7 +167,7 @@ Os seus números serão outros. `ignoradas` são linhas que o painel não entend
 |---|---|
 | `ENOENT: no such file or directory, open '...'` | O arquivo de configuração não foi achado. Rode dentro da pasta do projeto ou confira o `OBS_CONFIG` |
 | `Expected double-quoted property name in JSON at position ...` | O JSON está com erro, em geral uma vírgula sobrando. Corrija |
-| `configuração inválida em ...: factory_repos` | O campo citado no fim está com o tipo errado. Veja a tabela acima |
+| `configuração inválida em ...: factory_repos` | O campo citado no fim está com o tipo errado. Veja a lista acima |
 | `No such built-in module: node:sqlite` | O Node é antigo. Atualize |
 | Tudo zero | As pastas não têm sessões ou o caminho está errado. Confira `claude_projects` e `codex_roots` |
 
