@@ -131,7 +131,7 @@ test("CM-6: com o servidor de verdade, a execução aberta mostra o caminho dela
   await page.goto(app.url(`/?run=${id}`));
   await expect(faixa(page).getByRole("listitem")).toHaveText(["Sem factory", "Sem tarefa registrada", /^Execução (das|de) /]);
   await expect(faixa(page).getByRole("link", { name: "Sem factory" })).toHaveAttribute("href", "/factories/sem-factory");
-  const [, , , tarefas, execucoes, traces] = await abas(page).all();
+  const [, , tarefas, execucoes, traces] = await abas(page).all();
   const numero = async (aba: any) => Number((await aba.locator(".aba-n").textContent()).replace(/\D/g, ""));
   const q = async (aba: any) => (await aba.getAttribute("href")).split("?")[1];
   expect(await numero(tarefas)).toBe((await app.json(`/api/tarefas?${await q(tarefas)}`)).tarefas.length);
