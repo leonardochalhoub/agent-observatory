@@ -33,9 +33,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T00:40:46Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Inês
 signed_off_at: 2026-12-23T23:58:03Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:ded599d09e839958e86ed2c04f983ddc1677ebad0394d5d8defea8858ddef6e2
+accepted_tier: 1
+accepted_attempt_id: 19117710-4bb3-4293-a6b4-62aad5e16f08
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:ded599d09e839958e86ed2c04f983ddc1677ebad0394d5d8defea8858ddef6e2
+acceptance_record_digest: sha256:5e7695a6043c0b94c65fc75a89b670c5228e3f3b695bb40776b64f315c021b5b
 ---
 Papel: worker Caio | agentspec:python:python-developer.
 
