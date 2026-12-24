@@ -192,5 +192,18 @@
   "O que não é de nenhuma factory declarada.": ["Lo que no es de ninguna factory declarada.", "Not part of any declared factory."],
   "Conversas com os bots": ["Conversaciones con los bots", "Conversations with the bots"],
   "Agentes sem supervisor conhecido": ["Agentes sin supervisor conocido", "Agents with no known supervisor"],
-  "Outras pastas": ["Otras carpetas", "Other folders"]
+  "Outras pastas": ["Otras carpetas", "Other folders"],
+  "Ordem sua": ["Tu orden", "Your order"],
+  "Voltar à ordem automática": ["Volver al orden automático", "Back to automatic order"],
+  "Ordem automática": ["Orden automático", "Automatic order"],
+  "Desfazer": ["Deshacer", "Undo"],
+  "Para o topo": ["Al principio", "Move to top"],
+  "Subir uma posição": ["Subir una posición", "Move up one"],
+  "Descer uma posição": ["Bajar una posición", "Move down one"],
+  "Já é o primeiro": ["Ya es el primero", "Already first"],
+  "Já é o último": ["Ya es el último", "Already last"],
+  "posição {n} de {total}": ["posición {n} de {total}", "position {n} of {total}"],
+  "Não consegui guardar a ordem de “{titulo}”.": ["No he podido guardar el orden de “{titulo}”.", "I couldn't save the order of “{titulo}”."],
+  "Mudar a posição de “{titulo}”": ["Cambiar la posición de “{titulo}”", "Change the position of “{titulo}”"],
+  "“{titulo}”: posição {n} de {total} em {coluna}.": ["“{titulo}”: posición {n} de {total} en {coluna}.", "“{titulo}”: position {n} of {total} in {coluna}."]
 }
