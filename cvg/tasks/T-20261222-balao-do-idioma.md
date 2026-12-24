@@ -39,10 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/bandeira-sigla.spec.ts
-signed_off: false
+signed_off: true
 signed_off_by: supervisor:Simone
-signed_off_at: 2026-12-24T18:04:57Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:fef3e0969ebc5ad39d906729555e7bfde9a3d8ba4e1aaf8b50200ca61f7a68ef
+signed_off_at: 2026-12-24T18:11:19Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e7a6fef5e2ea73e19c3c349b52bd06e84fa09a49fbf62d4744c4fe89c8cb0ca4
 ---
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
 
