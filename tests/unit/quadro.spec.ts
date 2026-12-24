@@ -49,13 +49,13 @@ const CASOS: [string, any, Record<string, unknown> | null][] = [
   ["alguém trabalhando: em andamento, desde o início do despacho", item(3, "in_progress", { links: [despacho("d3a", "failed", em(22, "07:00"), em(22, "08:00"), FALHA), despacho("d3b", "working", em(22, "09:00"), null)] }), { coluna: "andamento", estado: { codigo: "andamento", texto: "Em andamento" }, desde: iso(em(22, "09:00")), motivo: null, relato: null }],
   ["a última tentativa falhou e ninguém trabalha: com erro", item(4, "in_progress", { links: [despacho("d4", "failed", em(22, "11:00"), em(22, "12:00"), FALHA)] }), { coluna: "erro", estado: { codigo: "falhou", texto: "Com erro" }, desde: iso(em(22, "12:00")), motivo: "A última tentativa falhou", relato: FALHA }],
   ["a última tentativa foi parada: com erro", item(5, "in_progress", { links: [despacho("d5", "stopped", em(22, "11:00"), em(22, "11:30"))] }), { coluna: "erro", motivo: "A última tentativa foi parada antes de terminar", relato: null }],
-  ["a falha antiga não conta: vale a última tentativa", item(6, "in_progress", { links: [despacho("d6b", "completed", em(22, "09:00"), em(22, "09:40")), despacho("d6a", "failed", em(22, "07:00"), em(22, "08:00"), FALHA)] }), { coluna: "andamento", estado: { codigo: "ocioso", texto: "Sem ninguém agora" }, motivo: null }],
-  ["em andamento sem despacho: sem ninguém agora", item(7, "in_progress"), { coluna: "andamento", estado: { codigo: "ocioso", texto: "Sem ninguém agora" }, workers: 0, desde: iso(em(22, "10:00")) }],
+  ["a falha antiga não conta: vale a última tentativa, e sem ninguém volta para a fila", item(6, "in_progress", { links: [despacho("d6b", "completed", em(22, "09:00"), em(22, "09:40")), despacho("d6a", "failed", em(22, "07:00"), em(22, "08:00"), FALHA)] }), { coluna: "planejada", estado: { codigo: "criado", texto: "Planejada" }, motivo: "Uma etapa terminou. A próxima está na fila.", relato: null }],
+  ["marcada em andamento e sem ninguém, nunca começada: planejada, sem inventar etapa", item(7, "in_progress"), { coluna: "planejada", estado: { codigo: "criado", texto: "Planejada" }, motivo: null, workers: 0, desde: iso(em(22, "10:00")) }],
   ["espera o dono, com a versão curta da pergunta", item(8, "needs_you", { question: { eventId: "e1", text: "Pergunta comprida, com todos os detalhes.", gist: "Posso publicar?", decisions: [] } }), { coluna: "esperando", estado: { codigo: "esperando", texto: "Esperando você" }, esperaVoce: true, motivo: "Posso publicar?" }],
   ["sem versão curta, vale a pergunta inteira", item(9, "needs_you", { question: { eventId: "e2", text: "Qual das duas cores?", decisions: [] } }), { coluna: "esperando", esperaVoce: true, motivo: "Qual das duas cores?" }],
   ["a pergunta ao dono vence quem trabalha: nunca se esconde", item(10, "needs_you", { links: [despacho("d10", "working", em(22, "09:00"), null)], question: { eventId: "e3", text: "Apago?", gist: "Apago?", decisions: [] } }), { coluna: "esperando", esperaVoce: true }],
   ["espera outra coisa, com o que espera", item(11, "waiting", { wait: { text: "A resposta do outro bot", at: em(22, "09:00") } }), { coluna: "esperando", estado: { codigo: "esperando", texto: "Esperando" }, esperaVoce: false, motivo: "A resposta do outro bot" }],
-  ["espera outra coisa com alguém trabalhando: em andamento", item(12, "waiting", { links: [despacho("d12", "working", em(22, "09:00"), null)], wait: { text: "O fim da etapa", at: em(22, "09:00") } }), { coluna: "andamento", estado: { codigo: "andamento", texto: "Em andamento" }, motivo: "O fim da etapa" }],
+  ["espera outra coisa com alguém trabalhando: em andamento", item(12, "waiting", { links: [despacho("d12", "working", em(22, "09:00"), null)], wait: { text: "O fim da etapa", at: em(22, "08:30") } }), { coluna: "andamento", estado: { codigo: "andamento", texto: "Em andamento" }, motivo: "O fim da etapa" }],
   ["planejada", item(13, "planned"), { coluna: "planejada", estado: { codigo: "criado", texto: "Planejada" }, motivo: null, relato: null, desde: iso(em(22, "10:00")) }],
   ["voltou à fila depois de uma falha: planejada, e diz", item(14, "planned", { links: [despacho("d14", "stopped", em(22, "07:00"), em(22, "08:00"))] }), { coluna: "planejada", motivo: "A última tentativa foi parada antes de terminar" }],
   ["situação que o painel não conhece não some do quadro", item(15, "bloqueada"), { coluna: "planejada", motivo: "O Orca não informou a situação" }],
@@ -80,7 +80,7 @@ test("QD-1 cada tarefa cai na coluna certa, com o estado e o motivo; e nenhuma a
   expect(q.colunas.reduce((s: number, c: any) => s + c.total, 0) + q.canceladas + q.concluidasFora).toBe(q.total);
 });
 
-test("QD-2 as concluídas seguem o período, começam em 13 e se comparam com o mesmo trecho anterior", async () => {
+test("QD-2 as concluídas seguem o período, vêm todas e se comparam com o mesmo trecho anterior", async () => {
   const quadro = await modulo();
   const fim = (n: number, closedAt: number) => item(n, "done", { closedAt, createdAt: em(20, "08:00", 10) });
   const { db } = await cena([
@@ -102,7 +102,11 @@ test("QD-2 as concluídas seguem o período, começam em 13 e se comparam com o 
   expect(de("semana")).toEqual([18, 3, 1]);
   expect(de("mes")).toEqual([20, 1, 1]);
   const { cartoes } = coluna(quadro(db, "dia", AGORA), "concluida");
-  expect(cartoes.map((k: any) => k.numero)).toEqual([114, 113, 112, 111, 110, 109, 108, 107, 106, 105, 104, 103, 102]);
+  expect(cartoes.map((k: any) => k.numero), "as 16 do dia, da mais nova para a mais antiga").toEqual([114, 113, 112, 111, 110, 109, 108, 107, 106, 105, 104, 103, 102, 101, 100, 1]);
+  for (const p of ["dia", "semana", "mes", "6meses"]) {
+    const c = coluna(quadro(db, p, AGORA), "concluida");
+    expect(c.cartoes.length, `${p}: um cartão para cada concluída que o total conta`).toBe(c.total);
+  }
   expect(quadro(db, "semana", AGORA).periodo).toMatchObject({ chave: "semana" });
 });
 
@@ -122,7 +126,7 @@ test("QD-4 quem espera o dono e quem tem alguém trabalhando vem antes; depois, 
     item(1, "waiting", { updatedAt: em(22, "18:00"), wait: { text: "x", at: 1 } }),
     item(2, "needs_you", { updatedAt: em(20, "10:00") }),
     item(3, "needs_you", { updatedAt: em(21, "10:00") }),
-    item(4, "in_progress", { updatedAt: em(22, "18:30") }),
+    item(4, "in_progress", { updatedAt: em(22, "18:55") }),
     item(5, "in_progress", { links: [despacho("a5", "working", em(22, "08:00"), null)] }),
     item(6, "in_progress", { links: [despacho("a6", "working", em(22, "09:00"), null)] }),
     item(7, "planned", { updatedAt: em(21, "10:00") }),
@@ -169,6 +173,59 @@ test("QD-5 conta os workers que trabalham agora, e o custo é o da aba Tarefas",
   expect(cartao.workers, "só w1: o supervisor e o juiz não contam, e w2 está calado há 2 h").toBe(1);
   expect(cartao.total).toEqual(total);
   expect(coluna(q, "planejada").cartoes[0]).toMatchObject({ workers: 0, total: { calls: 0 } });
+});
+
+test("QD-8 a soma de uma tarefa parada não é refeita a cada leitura; quando um agente dela grava algo novo, ela acompanha", async () => {
+  const quadro = await modulo();
+  const M = "claude-sonnet-5-5";
+  const { db } = await cena([item(1, "done", { closedAt: em(22, "18:00"), links: [despacho("ctx_a10", "completed", em(22, "16:00"), em(22, "17:00"))] }), item(2, "planned")], (dir) => {
+    const t = (s: number) => iso(em(22, "16:00") + s * 1000);
+    writeLines(join(dir, "claude", "p", "sup1.jsonl"), [
+      userRow("sup1", t(0), "You are working inside Orca. You are a dispatched worker.\n... --task-id task_1 --dispatch-id ctx_a10"),
+      asstRow("sup1", t(30), "m1", M, 5, 5),
+      asstRow("sup1", t(60), "m2", M, 5, 5),
+    ]);
+  });
+  let leituras = 0;
+  const prepara = db.raw.prepare.bind(db.raw);
+  db.raw.prepare = ((sql: string) => (/FROM usage/.test(sql) && leituras++, prepara(sql))) as typeof db.raw.prepare;
+  const daTarefa = () => coluna(quadro(db, "dia", AGORA), "concluida").cartoes[0].total;
+  const certo = () => tarefasComTotais(db).find((t) => t.numero === 1)!.total;
+  const primeira = daTarefa();
+  expect(primeira).toEqual(certo());
+  expect(primeira.calls).toBe(2);
+  leituras = 0;
+  expect(daTarefa()).toEqual(primeira);
+  expect(leituras, "nada mudou: a segunda leitura não soma de novo").toBe(0);
+
+  // chega mais uma chamada do mesmo agente, mais tarde
+  const colunas = (db.raw.prepare("SELECT name FROM pragma_table_info('usage') WHERE name NOT IN ('id', 'message_id')").all() as { name: string }[]).map((c) => c.name).join(", ");
+  db.raw.exec(`INSERT INTO usage (message_id, ${colunas}) SELECT 'm3', ${colunas} FROM usage WHERE message_id = 'm2'`);
+  db.raw.exec(`UPDATE run SET ended_at = '${iso(em(22, "16:05"))}' WHERE external_id = 'sup1'`);
+  expect(daTarefa()).toEqual(certo());
+  expect(daTarefa().calls).toBe(3);
+});
+
+test("QD-9 o Orca diz que alguém trabalha e não sobrou ninguém: o cartão conta a falha; com um agente vivo, ou com a sessão ainda não lida, não", async () => {
+  const quadro = await modulo();
+  const M = "claude-sonnet-5-5";
+  const comDespacho = (n: number, ref: string) => item(n, "in_progress", { links: [despacho(ref, "working", em(22, "16:00"), null)] });
+  const { db } = await cena([comDespacho(1, "ctx_a10"), comDespacho(2, "ctx_b20"), comDespacho(3, "ctx_c30")], (dir) => {
+    // a última gravação diz se a sessão ainda dá sinal: uma calou há 2 h, a outra escreveu há 1 min; a terceira o painel não leu
+    for (const [nome, ref, escrita] of [["calou", "ctx_a10", "17:00"], ["viva", "ctx_b20", "18:59"]] as const) {
+      const arq = join(dir, "claude", "p", `${nome}.jsonl`);
+      const t = (s: number) => iso(em(22, "16:00") + s * 1000);
+      writeLines(arq, [
+        userRow(nome, t(0), `You are working inside Orca. You are a dispatched worker.\n... --task-id task_1 --dispatch-id ${ref}`),
+        { ...asstRow(nome, t(60), `${nome}-1`, M, 5, 5), message: { id: `${nome}-1`, model: M, content: [{ type: "tool_use", id: `${nome}-t`, name: "Bash", input: { command: "x" } }] } },
+      ]);
+      utimesSync(arq, new Date(em(22, escrita)), new Date(em(22, escrita)));
+    }
+  });
+  const onde = lugares(quadro(db, "semana", AGORA));
+  expect(onde.get(1)).toMatchObject({ coluna: "andamento", estado: { codigo: "sem-sinal", texto: "Sem ninguém agora" }, motivo: "O agente parou sem avisar.", workers: 0 });
+  expect(onde.get(2)).toMatchObject({ coluna: "andamento", estado: { codigo: "andamento", texto: "Em andamento" }, motivo: null });
+  expect(onde.get(3), "sessão ainda não lida: não dá para dizer que está vazia").toMatchObject({ coluna: "andamento", estado: { codigo: "andamento" }, motivo: null });
 });
 
 test("QD-6 segredo na pergunta, na espera ou no relato não chega ao quadro; estado antigo, sem os campos novos, também abre", async () => {

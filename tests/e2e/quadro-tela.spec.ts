@@ -2,7 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
-import { AGORA, avisosFalsos, COM_ERRO, cena, colunas, dashboardFalso, PERGUNTA, quadroFalso, RELATO, TITULO_LONGO } from "./dashboard-cena";
+import { AGORA, avisosFalsos, cartao, COM_ERRO, cena, colunas, dashboardFalso, PERGUNTA, quadroFalso, RELATO, TITULO_LONGO } from "./dashboard-cena";
 
 const coluna = (page: Page, id: string) => page.locator(`section[data-testid="coluna-${id}"]`);
 const cartoes = (page: Page, id: string) => coluna(page, id).getByTestId("quadro-cartao");
@@ -14,7 +14,7 @@ const c = colunas();
 const muda = (numeros: number[], para: "concluida" | "erro" | "esperando", estado: [string, string]) => {
   const vao = Object.values(c).flat().filter((t) => numeros.includes(t.numero)).map((t) => ({ ...t, estado: { codigo: estado[0], texto: estado[1] }, workers: 0, desde: AGORA }));
   const resto = Object.fromEntries(Object.entries(c).map(([id, l]) => [id, l.filter((t) => !numeros.includes(t.numero))])) as typeof c;
-  return { ...resto, [para]: [...vao, ...resto[para]].slice(0, para === "concluida" ? 13 : undefined) };
+  return { ...resto, [para]: [...vao, ...resto[para]] };
 };
 /** Anota cada animação que a tela pede por `animate`, com o cartão, a duração e se é deslize. */
 const anota = (page: Page) =>
@@ -28,13 +28,34 @@ const anota = (page: Page) =>
     };
   });
 const animou = (page: Page) => page.evaluate(() => (window as any).__anima as { numero: number; ms: number; desliza: boolean }[]);
+/** O que gira na página: o cartão, pelo número, ou o anel da coluna, pelo nome dela. */
 const giros = (page: Page) =>
   page.evaluate(() =>
     document.getAnimations().map((a) => {
       const e = a.effect as KeyframeEffect;
-      return { nome: (a as CSSAnimation).animationName, estado: a.playState, numero: Number(e.target!.closest<HTMLElement>("[data-numero]")?.dataset.numero), ms: e.getTiming().duration, fim: String(e.getKeyframes().at(-1)!.transform) };
+      const cartao = e.target!.closest<HTMLElement>("[data-numero]");
+      return { nome: (a as CSSAnimation).animationName, estado: a.playState, quem: cartao?.dataset.numero ?? e.target!.closest<HTMLElement>("[data-coluna]")?.dataset.coluna, ms: e.getTiming().duration, fim: String(e.getKeyframes().at(-1)!.transform) };
     }),
   );
+const girando = async (page: Page) => (await giros(page)).filter((g) => g.nome === "quadro-gira" && g.estado === "running").map((g) => g.quem).sort();
+/** O desenho do anel de uma coluna: a espessura à vista, o degradê, o ângulo, o brilho e a linha de cima. */
+const anel = (page: Page, id: string) =>
+  coluna(page, id).evaluate((e) => {
+    const a = e.querySelector(".quadro-anel")!;
+    const [caixa, dentro, giro, meio] = [e.getBoundingClientRect(), a.getBoundingClientRect(), getComputedStyle(a, "::before"), getComputedStyle(a, "::after")];
+    const brilho = getComputedStyle(e, "::before").boxShadow; // o brilho mora numa camada só dele, para acender aos poucos
+    return {
+      cobre: [dentro.x - caixa.x, dentro.y - caixa.y, dentro.width - caixa.width, dentro.height - caixa.height].every((d) => Math.abs(d) < 0.6),
+      espessura: [meio.top, meio.right, meio.bottom, meio.left],
+      raio: getComputedStyle(a).borderTopLeftRadius,
+      cores: giro.backgroundImage.match(/rgba?\([^)]*\)|color\([^)]*\)/g) ?? [],
+      cabe: parseFloat(giro.width) >= Math.hypot(dentro.width, dentro.height),
+      animacao: giro.animationName,
+      desfoque: Number(/(\d+)px \d+px$/.exec(brilho)?.[1]), // "cor x y desfoque alcance"
+      forca: Number(/[\d.]+(?=\))/.exec(brilho.replace(/^.*(\/|,)\s*/, ""))?.[0]),
+      linhaEmCima: getComputedStyle(e).boxShadow.includes("inset"),
+    };
+  });
 
 test("QT-1: cinco colunas na ordem, com o total e o que ele soma; o cartão diz o que é, quem faz, quanto custou, e abre a tarefa", async ({ page, start }) => {
   const app = await start();
@@ -42,10 +63,10 @@ test("QT-1: cinco colunas na ordem, com o total e o que ele soma; o cartão diz 
   await cena(page);
   await page.goto(app.url("/"));
   const quadro = page.getByTestId("quadro");
-  await expect(quadro.getByRole("heading", { level: 2 })).toHaveText("Quadro de tarefas");
+  await expect(quadro.getByRole("heading", { level: 2 })).toHaveText("Quadro Kanban");
   await expect(quadro.getByRole("heading", { level: 3 })).toHaveText(["Planejada", "Em andamento", "Esperando", "Com erro", "Concluída"]);
   await expect(quadro.getByTestId("coluna-total")).toHaveText(["4 tarefas", "3 tarefas", "17 tarefas", "0 tarefas", "31 tarefas"]);
-  await expect(quadro.getByTestId("coluna-resumo")).toHaveText(["na fila", "2 com alguém · 1 sem ninguém", "11 esperam você · 6 outra coisa", "parou com falha, ninguém refaz", "nesta semana"]);
+  await expect(quadro.getByTestId("coluna-resumo")).toHaveText(["na fila", "2 com alguém · 1 entre etapas", "11 esperam você · 6 outra coisa", "parou com falha, ninguém refaz", "nesta semana"]);
   // o mesmo número do indicador, da mesma resposta
   await expect(page.getByTestId("indicador-tarefas").locator(".indicador-numero")).toHaveText("31");
   await expect(quadro.getByText(/^ao vivo/)).toBeVisible();
@@ -82,28 +103,42 @@ test("QT-2: a lista começa curta, abre inteira no lugar, e Esc fecha devolvendo
   await page.keyboard.press("Escape");
   await expect(cartoes(page, "esperando")).toHaveCount(2);
   await expect(mais).toBeFocused();
-  // concluídas: 13 cartões, e o resto tem endereço
+  // concluídas: "Ver todas (31)" mostra as 31, sem mandar para outra aba
   const prontas = coluna(page, "concluida");
+  await expect(prontas.getByTestId("coluna-mais")).toHaveText("Ver todas (31)");
   await prontas.getByTestId("coluna-mais").click();
-  await expect(cartoes(page, "concluida")).toHaveCount(13);
-  await expect(prontas.getByRole("link", { name: "As outras 18 estão na aba Tarefas" })).toHaveAttribute("href", "/tarefas");
+  await expect(cartoes(page, "concluida")).toHaveCount(31);
+  await expect(prontas.getByText(/aba Tarefas/)).toHaveCount(0);
 });
 
-test("QT-3: Com erro vazia é um trilho estreito; com erro, as cinco têm a mesma largura e o motivo está escrito", async ({ page, start }) => {
+test("QT-3: Com erro vazia é um cartão baixo, com o nome na horizontal; com erro, as cinco têm a mesma largura e o motivo está escrito", async ({ page, start }) => {
   const app = await start();
   const cenario = await cena(page);
   await page.setViewportSize({ width: 1248, height: 790 });
   await page.goto(app.url("/"));
   await expect(cartoes(page, "planejada")).toHaveCount(3);
   const vazia = (await caixas(page)).map((b) => Math.round(b.largura));
-  expect(Math.abs(vazia[3]! - 56), `trilho: ${vazia}`).toBeLessThanOrEqual(4);
+  expect(vazia[3], `Com erro vazia: ${vazia}`).toBe(112);
   expect(Math.min(vazia[0]!, vazia[1]!, vazia[2]!, vazia[4]!), `as outras: ${vazia}`).toBeGreaterThanOrEqual(200);
-  await expect(coluna(page, "erro")).toContainText("Nenhuma tarefa com erro.");
+  // nome, zero e frase à vista, na horizontal; a coluna não estica até o fim das vizinhas
+  const erro = coluna(page, "erro");
+  const [nome, zero, frase] = [erro.getByRole("heading", { level: 3 }), erro.getByTestId("coluna-total"), erro.getByText("Nenhum erro agora.", { exact: true })];
+  await expect(frase).toBeVisible();
+  const [bn, bz, bf, be] = await Promise.all([nome, zero, frase, erro].map(async (l) => (await l.boundingBox())!));
+  expect(await nome.evaluate((e) => [getComputedStyle(e).writingMode, getComputedStyle(e).transform])).toEqual(["horizontal-tb", "none"]);
+  expect(bn!.width, "o nome deitado é mais largo que alto").toBeGreaterThan(bn!.height * 2);
+  expect(Math.abs(bz!.y - bn!.y), "o zero na linha do nome").toBeLessThanOrEqual(1);
+  expect(bz!.x).toBeGreaterThanOrEqual(bn!.x + bn!.width);
+  expect(bf!.y).toBeGreaterThanOrEqual(bn!.y + bn!.height);
+  expect(be!.height, "de 88 a 100 px").toBeGreaterThanOrEqual(88);
+  expect(be!.height, "de 88 a 100 px").toBeLessThanOrEqual(100);
   cenario.quadro = (p) => quadroFalso(p, colunas({ erro: COM_ERRO }));
   await page.reload();
   await expect(cartoes(page, "erro")).toHaveCount(1);
   const cheia = (await caixas(page)).map((b) => b.largura);
-  expect(Math.max(...cheia) - Math.min(...cheia), `larguras ${cheia}`).toBeLessThanOrEqual(1);
+  // cada borda cai num múltiplo de 4 px (sem degrau no anel com o zoom do Windows), e a sobra se reparte entre as cinco
+  expect(Math.max(...cheia) - Math.min(...cheia), `larguras ${cheia}`).toBeLessThanOrEqual(4.5);
+  expect((await caixas(page)).map((b) => Math.abs(b.x / 4 - Math.round(b.x / 4)) < 0.01), "bordas em múltiplos de 4 px").toEqual([true, true, true, true, true]);
   expect(Math.min(...cheia)).toBeGreaterThanOrEqual(200);
   await expect(um(page, 551).getByTestId("quadro-motivo")).toHaveText(`A última tentativa falhou: ${RELATO}`);
   expect(await um(page, 551).evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe("2px");
@@ -172,16 +207,16 @@ test("QT-5: só quem está em andamento gira, devagar e no sentido horário; dá
   await cena(page);
   await page.goto(app.url("/"));
   await expect(um(page, 511)).toBeVisible();
-  await expect.poll(async () => (await giros(page)).map((g) => [g.numero, g.estado])).toEqual([[511, "running"], [512, "running"]]);
+  await expect.poll(() => girando(page), "os dois cartões com alguém, e o anel da coluna deles").toEqual(["511", "512", "andamento"]);
   for (const g of await giros(page)) expect([g.nome, g.ms, /rotate\(360deg\)/.test(g.fim)]).toEqual(["quadro-gira", 10_000, true]);
   const pausa = page.getByTestId("quadro-pausa");
   await expect(pausa).toHaveText("Pausar movimento");
   await pausa.click();
   await expect(pausa).toHaveText("Retomar movimento");
-  expect((await giros(page)).map((g) => g.estado)).toEqual(["paused", "paused"]);
+  expect((await giros(page)).map((g) => g.estado)).toEqual(["paused", "paused", "paused"]);
   await page.reload();
   await expect(pausa).toHaveText("Retomar movimento");
-  expect((await giros(page)).map((g) => g.estado)).toEqual(["paused", "paused"]);
+  expect((await giros(page)).map((g) => g.estado)).toEqual(["paused", "paused", "paused"]);
 
   // movimento reduzido no sistema: começa parado, e o cartão que muda não desliza, só ganha o contorno
   const calmo = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
@@ -205,6 +240,68 @@ test("QT-5: só quem está em andamento gira, devagar e no sentido horário; dá
   expect(await giros(calmo)).toEqual([]);
 });
 
+test("QT-10: Em andamento e Com erro têm em volta o anel dos cartões: girando com algo dentro, parado e mais fraco sem nada", async ({ browser, start }) => {
+  const app = await start();
+  for (const colorScheme of ["dark", "light"] as const) {
+    const page = await (await browser.newContext({ viewport: { width: 1248, height: 790 }, colorScheme })).newPage();
+    const cenario = await cena(page);
+    await page.goto(app.url("/"));
+    await expect(um(page, 511)).toBeVisible();
+    // as cores do anel do cartão, lidas dele
+    const doCartao = await um(page, 511).evaluate((e) => getComputedStyle(e, "::before").backgroundImage.match(/rgba?\([^)]*\)/g));
+    const cheia = await anel(page, "andamento");
+    expect(cheia, `${colorScheme}: Em andamento com alguém`).toMatchObject({ cobre: true, espessura: ["2px", "2px", "2px", "2px"], raio: "14px", cores: doCartao!, cabe: true, animacao: "quadro-gira", desfoque: 18, linhaEmCima: false });
+    const semErro = await anel(page, "erro");
+    expect(semErro, `${colorScheme}: Com erro sem nada`).toMatchObject({ cobre: true, espessura: ["2px", "2px", "2px", "2px"], animacao: "none", desfoque: 14, linhaEmCima: false });
+    // cinza de verdade: vermelho, verde e azul quase iguais em cada cor do anel
+    for (const cor of semErro.cores) {
+      const [r, g, b] = cor.match(/[\d.]+/g)!.map(Number);
+      expect(Math.max(r!, g!, b!) - Math.min(r!, g!, b!), `${colorScheme}: sem erro, nada de vermelho (${cor})`).toBeLessThanOrEqual(12);
+    }
+    for (const id of ["planejada", "esperando", "concluida"]) await expect(coluna(page, id).locator(".quadro-anel"), `${id} segue com a linha de cima`).toHaveCount(0);
+
+    // só entre etapas: ninguém trabalha agora, e o anel para
+    cenario.quadro = (p) => quadroFalso(p, colunas({ andamento: c.andamento.slice(2), erro: COM_ERRO }));
+    await page.reload();
+    await expect(um(page, 551)).toBeVisible();
+    const parada = await anel(page, "andamento");
+    expect(parada, `${colorScheme}: sem ninguém trabalhando`).toMatchObject({ cores: doCartao!, animacao: "none", desfoque: 18, linhaEmCima: false });
+    expect(parada.forca / cheia.forca, "parada, o brilho cai para 60%").toBeCloseTo(0.6, 1);
+    const comErro = await anel(page, "erro");
+    expect(comErro, `${colorScheme}: Com erro com uma tarefa`).toMatchObject({ animacao: "quadro-acende, quadro-gira", desfoque: 14, linhaEmCima: false });
+    expect(comErro.cores[0]).toBe(await um(page, 551).evaluate((e) => getComputedStyle(e).borderTopColor));
+    expect(await girando(page)).toEqual(["erro"]);
+    // o anel e o brilho do primeiro erro acendem em 240 ms; pausar o movimento não deixa o anel apagado
+    const camadas = () => coluna(page, "erro").evaluate((e) => [getComputedStyle(e, "::before"), getComputedStyle(e.querySelector(".quadro-anel")!, "::before")].map((s) => [s.animationName, s.animationDuration, s.opacity]));
+    await expect.poll(camadas).toEqual([["quadro-acende", "0.24s", "1"], ["quadro-acende, quadro-gira", "0.24s, 10s", "1"]]);
+    await page.getByTestId("quadro-pausa").click();
+    await expect.poll(() => girando(page), "com algo girando, dá para pausar").toEqual([]);
+    await page.reload();
+    await expect(um(page, 551)).toBeVisible();
+    if ((await girando(page)).length > 0) await page.getByTestId("quadro-pausa").click();
+    await expect.poll(async () => (await camadas()).map((x) => x[2])).toEqual(["1", "1"]);
+    await page.context().close();
+  }
+});
+
+test("QT-11: em andamento quer dizer com alguém; \"sem ninguém\" só aparece quando uma falha deixou mesmo a tarefa sozinha", async ({ page, start }) => {
+  const app = await start();
+  const so = c.andamento.slice(0, 2);
+  const cenario = await cena(page, { quadro: (p) => quadroFalso(p, colunas({ andamento: so })) });
+  await page.setViewportSize({ width: 1248, height: 790 });
+  await page.goto(app.url("/"));
+  const resumo = coluna(page, "andamento").getByTestId("coluna-resumo");
+  await expect(resumo).toHaveText("2 com alguém");
+  const sozinha = cartao(514, "Conferir as traduções da página", "sem-sinal", "Sem ninguém agora", 44, { motivo: "O agente parou sem avisar." });
+  cenario.quadro = (p) => quadroFalso(p, colunas({ andamento: [...so, sozinha] }));
+  await page.reload();
+  await expect(resumo).toHaveText("2 com alguém · 1 sem ninguém");
+  await expect(um(page, 514).getByText("Sem ninguém agora", { exact: true })).toBeVisible();
+  await expect(um(page, 514).getByTestId("quadro-motivo")).toHaveText("O agente parou sem avisar.");
+  expect(await um(page, 514).evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("dotted");
+  expect(await girando(page), "quem está sozinha não gira").toEqual(["511", "512", "andamento"]);
+});
+
 test("QT-6: título inteiro, custo minúsculo com todas as casas, e o motivo longo inteiro no title", async ({ page, start }) => {
   const app = await start();
   await cena(page);
@@ -216,7 +313,7 @@ test("QT-6: título inteiro, custo minúsculo com todas as casas, e o motivo lon
     expect(cortados, `${width}: títulos cortados`).toEqual([]);
     await expect(um(page, 512).getByTestId("quadro-meta")).toContainText("≈ US$ 0,00004");
     await expect(um(page, 513).getByTestId("quadro-meta")).toContainText("≈ US$ 1,53 parcial");
-    await expect(um(page, 513).getByText(/Sem ninguém agora$/)).toBeVisible();
+    await expect(um(page, 513).getByText(/Entre uma etapa e outra$/)).toBeVisible();
     const motivo = um(page, 521).getByTestId("quadro-motivo");
     await expect(motivo).toHaveText(PERGUNTA);
     await expect(motivo).toHaveAttribute("title", PERGUNTA);
@@ -269,7 +366,7 @@ test("QT-8: trocar o período não pisca: o quadro de antes fica, apagado, até 
   await expect(quadro).toHaveAttribute("aria-busy", "false");
   let solta = () => {};
   const preso = new Promise<void>((r) => (solta = r));
-  cenario.quadro = (p) => quadroFalso(p, colunas({ concluida: c.concluida.slice(0, 2) }), 2);
+  cenario.quadro = (p) => quadroFalso(p, colunas({ concluida: c.concluida.slice(0, 2) }));
   await page.route("**/api/quadro?periodo=dia", async (route) => { await preso; await route.fallback(); });
   const altura = (await quadro.boundingBox())!.height;
   await page.getByTestId("periodo-dia").click();
@@ -292,7 +389,7 @@ test("QT-9: sem resposta, tenta de novo; sem tarefa nenhuma, diz isso; e a leitu
   cenario.quadro = (p) => quadroFalso(p);
   await denovo.click();
   await expect(cartoes(page, "planejada")).toHaveCount(3);
-  cenario.quadro = (p) => ({ ...quadroFalso(p, { planejada: [], andamento: [], esperando: [], erro: [], concluida: [] }, 0), total: 0 });
+  cenario.quadro = (p) => ({ ...quadroFalso(p, { planejada: [], andamento: [], esperando: [], erro: [], concluida: [] }), total: 0 });
   await page.reload();
   await expect(page.getByText("Nenhuma tarefa registrada ainda.")).toBeVisible();
 

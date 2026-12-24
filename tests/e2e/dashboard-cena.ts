@@ -24,13 +24,13 @@ const voce = (numero: number, titulo: string, min: number, resto = {}) => cartao
 const PLANEJADA = [
   cartao(501, "Avisar quando um modelo não tiver preço", "criado", "Planejada", 12),
   cartao(502, TITULO_LONGO, "criado", "Planejada", 300, { motivo: "A última tentativa falhou", relato: "O teste de tela parou no terceiro caso." }),
-  cartao(503, "Comparar dois períodos no mesmo gráfico", "criado", "Planejada", 3000),
+  cartao(503, "Comparar dois períodos no mesmo gráfico", "criado", "Planejada", 3000, { motivo: "Uma etapa terminou. A próxima está na fila." }),
   cartao(504, "Agrupar as tarefas por projeto", "criado", "Planejada", 4800),
 ];
 const ANDAMENTO = [
   cartao(511, "Corrigir o filtro de período da lista", "andamento", "Em andamento", 3, { workers: 3, total: total(2_150_000_000, 26) }),
   cartao(512, "Escrever os testes do cadastro", "andamento", "Em andamento", 41, { workers: 1, total: total(40_000, 1) }),
-  cartao(513, "Separar os erros por tipo", "ocioso", "Sem ninguém agora", 130, { total: total(1_530_000_000, 65, 4) }),
+  cartao(513, "Separar os erros por tipo", "ocioso", "Entre uma etapa e outra", 7, { total: total(1_530_000_000, 65, 4) }),
 ];
 const ESPERANDO = [
   voce(521, "Publicar a nova versão da página de custos", 9, { motivo: PERGUNTA, total: total(2_950_000_000, 41) }),
@@ -39,17 +39,19 @@ const ESPERANDO = [
   ...Array.from({ length: 6 }, (_, i) => cartao(541 + i, `Atualizar os preços ${i + 1}`, "esperando", "Esperando", 600 + i, { motivo: "Espera a tabela nova do fornecedor." })),
 ];
 export const COM_ERRO = [cartao(551, "Gerar o relatório de presença da turma", "falhou", "Com erro", 2, { motivo: "A última tentativa falhou", relato: RELATO, total: total(1_180_000_000, 12) })];
-const CONCLUIDA = Array.from({ length: 13 }, (_, i) => cartao(561 + i, `Tarefa pronta ${i + 1}`, "concluido", "Concluída", 5 + i * 90, { total: total(360_000_000 * (i + 1), 12 * (i + 1)) }));
+/** Uma lista de concluídas, da mais nova para a mais antiga. */
+export const prontas = (quantas: number) => Array.from({ length: quantas }, (_, i) => cartao(561 + i, `Tarefa pronta ${i + 1}`, "concluido", "Concluída", 5 + i * 90, { total: total(360_000_000 * (i + 1), 12 * (i + 1)) }));
+const CONCLUIDA = prontas(31);
 
 const ROTULOS: Record<string, string> = { dia: "22/12/2026", semana: "21/12/2026 a 27/12/2026", mes: "01/12/2026 a 31/12/2026", "6meses": "01/07/2026 a 31/12/2026" };
 
 export type Colunas = Record<"planejada" | "andamento" | "esperando" | "erro" | "concluida", Cartao[]>;
 export const colunas = (c: Partial<Colunas> = {}): Colunas => ({ planejada: PLANEJADA, andamento: ANDAMENTO, esperando: ESPERANDO, erro: [], concluida: CONCLUIDA, ...c });
 
-/** Resposta de `/api/quadro`. `prontas` é o total de concluídas do período; só 13 vêm em cartão. */
-export function quadroFalso(periodo = "semana", c: Colunas = colunas(), prontas = 31) {
+/** Resposta de `/api/quadro`: em cada coluna, um cartão para cada tarefa que o total conta. */
+export function quadroFalso(periodo = "semana", c: Colunas = colunas()) {
   const nomes = { planejada: "Planejada", andamento: "Em andamento", esperando: "Esperando", erro: "Com erro", concluida: "Concluída" };
-  const lista = (Object.keys(nomes) as (keyof Colunas)[]).map((id) => ({ id, nome: nomes[id], total: id === "concluida" ? Math.max(prontas, c[id].length) : c[id].length, cartoes: c[id] }));
+  const lista = (Object.keys(nomes) as (keyof Colunas)[]).map((id) => ({ id, nome: nomes[id], total: c[id].length, cartoes: c[id] }));
   return { periodo: { chave: periodo, rotulo: ROTULOS[periodo] ?? "" }, total: 200, canceladas: 2, concluidasFora: 20, concluidasAntes: 28 as number | null, colunas: lista };
 }
 
