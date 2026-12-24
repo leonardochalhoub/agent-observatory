@@ -2,9 +2,9 @@
 // Só lê o banco e o factories.yaml. Os passos e as abas saem das mesmas regras das listas: o `n` de cada aba é o `count` da lista.
 import { formatDateTime } from "../lib/period";
 import type { Db } from "./db";
-import { donasPeloProjeto, factoryDasExecucoes, factoryDaTarefa, lerDeclaracao, SEM_FACTORY, SEM_NOME, seguemATarefa } from "./factories";
+import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "./factories";
 import { alcance, contaListas } from "./metrics";
-import { donoDasSessoes, execucoesDaTarefa, tarefasDoOrca, type Tarefa } from "./tarefas";
+import { donoDasSessoes, execucoesDaTarefa, type Tarefa } from "./tarefas";
 import { nomeDoTrace } from "./traces";
 
 /** O alvo de um recorte ou do caminho. `trace` só vale no caminho; `run` e `trace` são a mesma árvore de sessões. */
@@ -45,16 +45,22 @@ function sessoesDaFactoria(db: Db, dona: Map<number, string>, id: string): Set<n
 /** As sessões do recorte, cada uma uma vez: `run` e `trace` são a árvore (alcance); tarefa, as dos despachos; factory, as que caem nela. */
 export function sessoesDe(db: Db, alvo: Alvo): Set<number> {
   if (alvo.tipo === "tarefa") return new Set(execucoesDaTarefa(db, alvo.numero));
-  if (alvo.tipo === "factory") return sessoesDaFactoria(db, factoryDasExecucoes(db, lerDeclaracao().declaradas), alvo.id);
+  if (alvo.tipo === "factory") return sessoesDaFactoria(db, donasDe(db).dona, alvo.id);
   return new Set(alcance(db, alvo.id));
 }
 
-/** As tarefas que a factory mostra: as cuja factory (a do último supervisor) é esta. */
+/** As tarefas que a factory mostra: as cuja factory (a do épico, do último supervisor ou da spec) é esta. */
 const daFactoria = <T extends Tarefa>(tarefas: T[], dona: Map<number, string>, id: string): T[] => tarefas.filter((t) => factoryDaTarefa(t, dona) === id);
 
 /** As tarefas de uma factory, dentre `tarefas`. */
 export function tarefasDaFactory<T extends Tarefa>(db: Db, tarefas: T[], factory: string): T[] {
-  return daFactoria(tarefas, donasPeloProjeto(db, lerDeclaracao().declaradas), factory);
+  return daFactoria(tarefas, donasDe(db).peloProjeto, factory);
+}
+
+/** Cada tarefa com a factory dela (`factoryDaTarefa`, a mesma regra do filtro `?factory=`). */
+export function tarefasComFactory<T extends Tarefa>(db: Db, tarefas: T[]): (T & { factory: string })[] {
+  const base = donasDe(db).peloProjeto;
+  return tarefas.map((t) => ({ ...t, factory: factoryDaTarefa(t, base) }));
 }
 
 /** Início de uma execução na hora de São Paulo: "das 11:05" no dia de hoje, "de 21/12 às 21:10" em outro; sem início, "sem horário registrado". */
@@ -88,12 +94,9 @@ export interface Caminho {
  * A tarefa de uma execução é a do dono (`donoDasSessoes`, a mesma da lista e da página); sem supervisor, "Sem tarefa registrada".
  */
 export function caminho(db: Db, alvo: Alvo, agora: Date): Caminho | undefined {
-  const declaradas = lerDeclaracao().declaradas;
+  const { peloProjeto: base, dona, declaradas, tarefas } = donasDe(db);
   const nomes = new Map<string, string>([[SEM_FACTORY, SEM_NOME], ...declaradas.map((d): [string, string] => [d.id, d.nome])]);
   const nomeDe = (f: string): string => nomes.get(f) ?? f;
-  const base = donasPeloProjeto(db, declaradas);
-  const tarefas = tarefasDoOrca(db);
-  const dona = seguemATarefa(base, tarefas);
 
   let factory: string;
   let tarefa: Tarefa | undefined;
