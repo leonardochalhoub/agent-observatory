@@ -199,7 +199,6 @@ A rota responde 200 com `estado` no corpo. Quem quiser ver o motivo de "sem medi
 - `src/server/prontas.ts`, `src/server/db.ts`, `src/server/agile/arvore.ts`.
 - `src/app/api/agile/route.ts` e `src/app/api/agile/historias/**`.
 - Qualquer arquivo em `src/components/**`, `src/app/agile/**`, `src/i18n/**`, `src/lib/idioma.ts`: é da folha 2.
-- `tests/**`: os três arquivos de teste vêm prontos no bind (Lena); o executor não escreve em `tests/`.
 
 ## Open Questions
 1. O anexo não fixa o formato do erro `ilegivel` por versão diferente: aqui a rota devolve 200 com `motivo: "versao"` e não 4xx. A folha 2 consome esse `estado` como está.
