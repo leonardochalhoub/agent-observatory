@@ -129,7 +129,7 @@ Quem abre um trace recebe a história pronta numa resposta só, na ordem em que 
 # eval_1: tipos e unidade. Os testes desta folha passam, os antigos de trace e span continuam passando, e nenhum erro de tipo vem dos arquivos desta folha
 eval_1() {
   cd "$(git rev-parse --show-toplevel)" || return 1
-  npx vitest run tests/unit/trace-passos.spec.ts tests/unit/trace-passos-frases.spec.ts tests/unit/trace-json.spec.ts tests/unit/traces-api.spec.ts tests/unit/traces-detalhe.spec.ts tests/unit/spans-io.spec.ts tests/unit/span-io-codex.spec.ts tests/unit/spans.spec.ts --maxWorkers=2 || return 1
+  npx vitest run tests/unit/trace-passos.spec.ts tests/unit/trace-passos-frases.spec.ts tests/unit/trace-json.spec.ts tests/unit/traces-api.spec.ts tests/unit/traces-detalhe.spec.ts tests/unit/spans-io.spec.ts tests/unit/span-io-codex.spec.ts tests/unit/spans.spec.ts tests/unit/static.spec.ts --maxWorkers=2 || return 1
   ! npx tsc --noEmit 2>&1 | grep -q -E "trace-passos|trace-json"
 }
 ```
