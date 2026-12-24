@@ -1,4 +1,6 @@
 // F19 finops-dia-a-dia: eixo de três marcas, rótulos, balde em curso e fatia. Funções puras.
+import { type Chave, localAtual } from "./idioma";
+import { curto, porcento } from "./numero";
 import { bucketKey, type Bucket } from "./period";
 
 const DEGRAUS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
@@ -22,34 +24,28 @@ export function eixo3(max: number, tipo: "usd" | "contagem"): [number, number, n
   return [0, limpa(topo / 2), topo];
 }
 
-const ESCALAS: [number, string][] = [[1e12, "tri"], [1e9, "bi"], [1e6, "mi"], [1e3, "mil"]];
-const pt = (n: number, min: number, max: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: min, maximumFractionDigits: max });
-
-/** Forma curta pt-BR com até 2 casas: "4 mil", "12,5 mi". */
-export function rotuloContagem(v: number): string {
-  const escala = ESCALAS.find(([f]) => Math.abs(v) >= f);
-  return escala ? `${pt(v / escala[0], 0, 2)} ${escala[1]}` : pt(v, 0, 2);
-}
+const casas = (n: number, min: number, max: number) => n.toLocaleString(localAtual(), { useGrouping: "always", minimumFractionDigits: min, maximumFractionDigits: max });
 
 /** US$ do eixo: 0 é "US$ 0"; 1 milhão ou mais, curto; sem casas se topo e metade são inteiros; senão 2 casas ou as necessárias. */
 export function rotuloUsd(v: number, topo: number): string {
-  if (v === 0) return "US$ 0";
-  if (topo >= 1e6) return `US$ ${rotuloContagem(v)}`;
-  if (Number.isInteger(topo) && Number.isInteger(topo / 2)) return `US$ ${pt(v, 0, 0)}`;
-  return `US$ ${pt(limpa(v), 2, 20)}`;
+  if (v === 0) return `US$ ${casas(0, 0, 0)}`;
+  if (topo >= 1e6) return `US$ ${curto(v)}`;
+  if (Number.isInteger(topo) && Number.isInteger(topo / 2)) return `US$ ${casas(v, 0, 0)}`;
+  return `US$ ${casas(limpa(v), 2, 20)}`;
 }
 
-export const NOME_DO_BALDE: Record<Bucket, { titulo: string; por: string; curso: string }> = {
-  day: { titulo: "Dia a dia", por: "por dia", curso: "dia em curso" },
-  hour: { titulo: "Hora a hora", por: "por hora", curso: "hora em curso" },
-  week: { titulo: "Semana a semana", por: "por semana", curso: "semana em curso" },
+/** As frases inteiras de cada balde: são chaves da tabela, quem mostra chama `t`. */
+export const NOME_DO_BALDE: Record<Bucket, { titulo: Chave; usd: Chave; chamadas: Chave; tokens: Chave; curso: Chave }> = {
+  day: { titulo: "Dia a dia", usd: "Equivalente em API por dia", chamadas: "Chamadas por dia", tokens: "Tokens novos por dia", curso: "Hachurado = dia em curso" },
+  hour: { titulo: "Hora a hora", usd: "Equivalente em API por hora", chamadas: "Chamadas por hora", tokens: "Tokens novos por hora", curso: "Hachurado = hora em curso" },
+  week: { titulo: "Semana a semana", usd: "Equivalente em API por semana", chamadas: "Chamadas por semana", tokens: "Tokens novos por semana", curso: "Hachurado = semana em curso" },
 };
 
 export const emCurso = (key: string, bucket: Bucket, agora: Date) => bucketKey(agora, bucket) === key;
 
-/** "96,5%"; "<1%" abaixo de 1; `null` sem dado ou total 0. */
+/** "96,5%" na escrita do idioma; "<1%" abaixo de 1; `null` sem dado ou total 0. */
 export function fatia(parte: number | null, total: number | null): string | null {
   if (parte === null || total === null || total === 0) return null;
   const p = (parte / total) * 100;
-  return p > 0 && p < 1 ? "<1%" : `${pt(p, 0, 1)}%`;
+  return p > 0 && p < 1 ? `<${porcento(1)}` : porcento(p);
 }

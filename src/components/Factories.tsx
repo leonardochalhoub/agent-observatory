@@ -2,7 +2,8 @@
 import { useSearchParams } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { contagem, emOrdem, noPeriodo, plural, seloDaFactory, seloDaTarefa, type Factory, type RespostaFactories, type Selo, type TarefaDaFactory } from "@/lib/factories";
-import { datas, localAtual, t, traduz, type Chave } from "@/lib/idioma";
+import { datas, t, traduz, type Chave } from "@/lib/idioma";
+import { curto } from "@/lib/numero";
 import { lePeriodo, PERIODOS, type Periodo } from "@/lib/period";
 import { LiveStatus, useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
@@ -22,9 +23,6 @@ const TAMANHO_DA_LISTA = 10;
 /** Só dinheiro, sem o que falta: "custo não calculado" quando há execução sem preço, "nenhum gasto" quando não há execução. */
 const dinheiro = (nano: number | null, execucoes: number) => (nano !== null ? usd(nano) : execucoes === 0 ? t("nenhum gasto") : t("custo não calculado"));
 
-/** Tokens abreviados ("3,54 bi"); o número inteiro fica no title da linha. */
-const tokensCurtos = (n: number) => n.toLocaleString(localAtual(), { notation: "compact", maximumSignificantDigits: 3 });
-
 /** "2 chamadas sem custo calculado": a parte sem preço, com a contagem no idioma escolhido. */
 const semCusto = (n: number) => t("{n} sem custo calculado", { n: plural(n, "chamada", "chamadas") });
 
@@ -34,7 +32,7 @@ function custoDe(f: { execucoes: number; nanoUsd: number | null; semPreco: numbe
     f.execucoes > 0 ? plural(f.execucoes, "agente", "agentes") : null,
     dinheiro(f.nanoUsd, f.execucoes),
     f.nanoUsd !== null && f.semPreco > 0 ? semCusto(f.semPreco) : null,
-    f.tokens !== null ? `${tokensCurtos(f.tokens)} tokens` : null,
+    f.tokens !== null ? `${curto(f.tokens)} tokens` : null,
   ];
   return partes.filter(Boolean).join(" · ");
 }

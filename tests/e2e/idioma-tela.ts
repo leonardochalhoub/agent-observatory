@@ -87,7 +87,8 @@ export async function confereTela(browser: Browser, url: string, tela: Tela) {
     for (const [width, height] of JANELAS) {
       const r = `${i} ${width}`;
       await page.setViewportSize({ width, height });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${r}: a página não rola de lado`).toBeLessThanOrEqual(0);
+      // o gráfico se redesenha um instante depois de a janela mudar: espera assentar antes de acusar rolagem
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: `${r}: a página não rola de lado`, timeout: 3000 }).toBeLessThanOrEqual(0);
       const [m, antes] = [await linhas(page), medidas[width]!];
       expect(m.length, `${r}: os mesmos textos à vista`).toBe(antes.length);
       expect(m.filter((x, k) => x.corta || x.linhas > Math.max(1, antes[k]!.linhas)), `${r}: textos cortados ou com mais linhas que em português`).toEqual([]);
