@@ -5,6 +5,7 @@ import type { Papel } from "../lib/papel";
 import type { OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
 import { calcularEstado, type EntradaEstado } from "./estado";
+import { esperasDoGithub } from "./espera-github";
 import { idDoDespacho, judgments, primeirosPedidos } from "./metrics";
 
 /** O que a árvore já sabe, para não ler de novo. `descendentes` é por spawn, sem juízes, e pode trazer o próprio id. */
@@ -365,6 +366,12 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
       lancados.push({ id: r.id, pai, toolUse: r.tool_use_id, tarefa: tarefaDoExterno(r.external_id) });
   }
   const fimDoAviso = fimPelosAvisos(db, lancados);
+  // SUPERVISOR com despacho `working` e turno encerrado: a espera do GitHub em segundo plano, numa consulta só
+  const esperas = esperasDoGithub(
+    db,
+    visiveis.filter((r) => despachoDe(r) === "working" && !turnoAberto(r)).map((r) => r.id),
+    agora,
+  );
 
   for (const r of visiveis) {
     const papelDoId = papel.get(r.id);
@@ -403,6 +410,7 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
       resultadoPai,
       filhosAtivos,
       veredito,
+      githubDesde: esperas.get(r.id) ?? null,
       emTeste: folhaDoExecutor(r) !== null && supervisorTrabalha(paiDoRegistro === undefined ? undefined : porId.get(paiDoRegistro)),
       origem: veredito !== null ? "veredito do juiz no registro da Fábrica" : origemDe(r, decide, despacho, resultadoPai),
     };
