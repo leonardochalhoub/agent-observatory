@@ -2,6 +2,9 @@
 // Simula /api/finops (page.route), para não depender do servidor da parte 1. Dados inventados: Aurora, Basalto...
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, openFinops, test } from "./app";
 
 // Contas (CSS px), escritas no contrato: miolo = janela - 2 x 17 (borda e respiro);
@@ -161,4 +164,22 @@ test("TC-6: trocar o arquivo de preços muda a linha sem mexer no código; sem c
   await expect(linha).toContainText("Anthropic (conferida em 05/12/2026)");
   await expect(linha).toContainText("OpenAI (conferida de 01 a 03/12/2026)");
   await expect(linha.getByRole("link", { name: "OpenAI" })).toHaveAttribute("href", "https://exemplo.invalido/openai");
+});
+
+// FT-1 (R-15, A-8): um clique no valor de uma factory e um no de "Sem factory" abrem a fonte com pelo menos uma linha.
+// Servidor real com factories inventadas (OBS_FACTORIES): "Factory Aurora" é o repositório f-tree das fixtures.
+test("FT-1: clique no valor de uma factory e no de Sem factory abre a janela da fonte com linha", async ({ page, start }) => {
+  const dir = mkdtempSync(join(tmpdir(), "obs-fabrica-"));
+  const fabricas = join(dir, "factories.yaml");
+  writeFileSync(fabricas, "- id: aurora\n  nome: Factory Aurora\n  resumo: Inventada.\n  repos: [f-tree]\n");
+  const app = await start({ env: { OBS_FACTORIES: fabricas } });
+  await openFinops(page, app);
+  const card = page.getByTestId("finops-tabela-factory");
+  for (const nome of ["Aurora", "Sem factory"]) {
+    await card.locator("li[data-barra]", { hasText: nome }).locator("button, a").first().click();
+    await expect(page.getByTestId("provenance")).toBeVisible();
+    await expect(page.getByTestId("provenance").locator("li").first(), `fonte de ${nome}`).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("provenance")).toHaveCount(0);
+  }
 });
