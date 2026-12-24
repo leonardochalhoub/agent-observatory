@@ -154,7 +154,7 @@ eval_1() {
     [ -f "$f" ] || { echo "falta $f"; return 1; }
     npx vitest run "$f" 2>&1 | tail -40 || return 1
   done
-  n=$(git diff --name-only HEAD | grep -vc '^tests/'); [ "$n" -le 12 ] || { echo "arquivos fora de tests/: $n"; return 1; }
+  n=$(git diff --name-only HEAD | grep -vc '^tests/' || true); [ "$n" -le 12 ] || { echo "arquivos fora de tests/: $n"; return 1; }
 }
 # eval_2: os antigos que leem estas contas; integração e o resto dos ligados rodam no fechamento
 eval_2() {
