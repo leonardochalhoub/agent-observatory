@@ -2,6 +2,7 @@
 import type { EstadoAgente } from "../lib/estado";
 import { papelDaPosicao, type Papel } from "../lib/papel";
 import type { OrcaItem, OrcaState } from "./adapters/orca";
+import { agoraDasTarefas, lerPassos, type Agora } from "./agora";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { alcance, clock, idDoDespacho, metricOfRuns, primeiroPedido, tituloDoDespacho, type Metric } from "./metrics";
@@ -154,10 +155,13 @@ export function tarefasDoOrca(db: Db, agora = clock()): Tarefa[] {
 }
 
 export type TarefaComTotais = Tarefa & { total: Metric };
+/** A tarefa da lista: com o total e com o passo em que a folha está (`agora`, F62); sem passo, `null`. */
+export type TarefaComAgora = TarefaComTotais & { agora: Agora[] | null };
 
-/** Cada tarefa com o total das suas execuções (`metricOfRuns`: cada execução uma vez); sem execução, `calls: 0`. */
-export function tarefasComTotais(db: Db): TarefaComTotais[] {
-  return tarefasDoOrca(db).map((t) => ({ ...t, total: metricOfRuns(db, t.execucoes) }));
+/** Cada tarefa com o total das suas execuções (`metricOfRuns`: cada execução uma vez); sem execução, `calls: 0`. A pasta do registro é lida uma vez. */
+export function tarefasComTotais(db: Db): TarefaComAgora[] {
+  const agora = agoraDasTarefas(db, lerPassos().passos);
+  return tarefasDoOrca(db).map((t) => ({ ...t, total: metricOfRuns(db, t.execucoes), agora: agora.get(t.numero) ?? null }));
 }
 
 // metrics.ts importa esta função e este módulo importa metrics.ts: ciclo só de funções, sem uso na carga.
@@ -283,12 +287,15 @@ export type DespachoArquitetura = Despacho & {
 export interface Arquitetura {
   tarefa: TarefaComTotais;
   despachos: DespachoArquitetura[];
+  /** os passos em que a folha está (F62), do mais antigo ao mais novo; sem passo, `null` */
+  agora: Agora[] | null;
 }
 
-/** Um bloco por despacho (ordem de início) e o total da tarefa; número desconhecido, `null`. */
+/** Um bloco por despacho (ordem de início), o total da tarefa e o passo em que a folha está; número desconhecido, `null`. */
 export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
   const base = tarefasDoOrca(db).find((t) => t.numero === numero);
   if (!base) return null;
+  const agora = agoraDasTarefas(db, lerPassos().passos).get(numero) ?? null;
   // a 1ª execução do alcance é o próprio supervisor; sem sessão o alcance é vazio e não há supervisor
   const supervisores = [...new Set(base.despachos.flatMap((d) => d.execucoes.slice(0, 1)))];
   // o contexto que `runTree` daria a cada supervisor como raiz: papel pela posição e descendentes por spawn
@@ -308,7 +315,7 @@ export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
     };
   });
   // a mesma soma de `tarefasComTotais`: cada sessão uma vez, mesmo que dois despachos a alcancem
-  return { tarefa: { ...base, total: metricOfRuns(db, base.execucoes) }, despachos };
+  return { tarefa: { ...base, total: metricOfRuns(db, base.execucoes) }, despachos, agora };
 }
 
 /** Instantes ISO em ordem crescente; sem instante vai para o fim. */
