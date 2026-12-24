@@ -1180,11 +1180,20 @@ export interface SourceQuery {
   /** um passo de modelo (`m<id>` de `usage`) ou de ferramenta (`f<id>` de `event`): os dois registros da duração */
   step?: string;
   /** recorte do FinOps */
-  finops?: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date; bucket?: string; model?: string; agent?: string; billing?: string };
+  finops?: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date; bucket?: string; model?: string; agent?: string; billing?: string; factory?: string };
 }
 
-/** As linhas que explicam UM número: só as do recorte dele. */
-export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
+/**
+ * A factory de cada execução, como a soma de "Por factory" (`factoriaDe` é o `factoryDasExecucoes` da rota); sem ele, tudo é
+ * "sem factory". Só é chamada quando o recorte pede uma factory, então os repositórios não são lidos à toa.
+ */
+function fabricaDasExecucoes(db: Db, factoriaDe?: (repos: Map<number, string>) => Map<number, string>): (id: number) => string {
+  const dona = factoriaDe?.(repositorios(db)) ?? new Map<number, string>();
+  return (id) => dona.get(id) ?? SEM_FABRICA;
+}
+
+/** As linhas que explicam UM número: só as do recorte dele. `factoriaDe` é a mesma função que soma "Por factory". */
+export function sources(db: Db, q: SourceQuery, factoriaDe?: (repos: Map<number, string>) => Map<number, string>): { rule: string; note?: string; items: Omit<Provenance, "rule">[] } {
   if (q.field === "especialista" && q.runs?.length) return fieldSources(db, q.runs);
   const found = new Map<string, [string, number, string]>();
   const put = (path: string | null, line: number | null, readAt: string | null) => {
@@ -1229,9 +1238,11 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
     const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
     const [scope, scopeArgs]: [string, number[]] = f.project ? inRuns(runsOfProject(db, f.project)) : ["1", []];
     // os mesmos recortes das linhas do FinOps; modelo não tem tempo, faixa só as execuções que passam por ela
+    const fabricaDa = f.factory === undefined ? null : fabricaDasExecucoes(db, factoriaDe);
     const summed = [...clippedRuns(db, runs, range, scope, scopeArgs)].filter(([id, [a, b]]) => {
       const r = runs.get(id)!;
       if (f.model !== undefined) return false;
+      if (fabricaDa && fabricaDa(id) !== f.factory) return false;
       if (f.agent !== undefined && r.external_id !== redact(f.agent)) return false;
       if (f.billing !== undefined && r.billing !== redact(f.billing)) return false;
       if (f.bucket === undefined) return true;
@@ -1276,12 +1287,19 @@ export function sources(db: Db, q: SourceQuery): { rule: string; note?: string; 
       add("run_id IN (SELECT id FROM run WHERE billing = ?)", f.billing);
       add("coalesce(model, 'sem modelo') = ?", f.model);
     }
-    let usage = rows(db, `SELECT run_id, ts, provider, origins FROM usage WHERE ${where} ORDER BY ts, id`, ...args);
+    // o recorte de uma factory lista as linhas na ordem de gravação (id); os outros seguem o horário (ts, id), como sempre
+    const ordem = q.finops?.factory !== undefined ? "id" : "ts, id";
+    let usage = rows(db, `SELECT run_id, ts, provider, origins FROM usage WHERE ${where} ORDER BY ${ordem}`, ...args);
     const bucket = q.finops?.bucket;
     if (bucket !== undefined) {
       const f = q.finops!;
       const unit = periodRange(f.period, f.now, f.from && f.to ? { from: f.from, to: f.to } : undefined).bucket;
       usage = usage.filter((u) => bucketKey(new Date(u.ts), unit) === bucket);
+    }
+    // a factory de cada chamada é a da sua execução: o mesmo filtro de "Por factory", sem `run_id IN`
+    if (q.finops?.factory !== undefined) {
+      const fabricaDa = fabricaDasExecucoes(db, factoriaDe);
+      usage = usage.filter((u) => fabricaDa(u.run_id as number) === q.finops!.factory);
     }
     if (["inicio", "fim", "duracao"].includes(q.field)) {
       // como na soma: os instantes são os das execuções do recorte que têm chamadas

@@ -403,9 +403,8 @@ export function Finops() {
             <Barras id="finops-tabela-project" titulo="Por projeto" plural="projetos" linhas={data.byProject} total={data.total.nanoUsd} nome={projetoDe} source={(k) => src({ project: k })}>
               <Rows head="Projeto" rows={porCusto(data.byProject)} fields={["usd", "total"]} label={projetoDe} source={(k) => src({ project: k })} shown={data.byProject.length} rola />
             </Barras>
-            {/* sem `source`: /api/provenance não recorta por factory, e abrir a fonte do total enganaria */}
-            <Barras id="finops-tabela-factory" titulo="Por factory" plural="factories" linhas={porFabrica} total={data.total.nanoUsd} nome={fabricaDe} fixa={SEM_FABRICA}>
-              <Rows head="Factory" rows={porFabrica} fields={["usd", "total"]} label={fabricaDe} shown={porFabrica.length} rola />
+            <Barras id="finops-tabela-factory" titulo="Por factory" plural="factories" linhas={porFabrica} total={data.total.nanoUsd} nome={fabricaDe} fixa={SEM_FABRICA} source={(k) => src({ factory: k })}>
+              <Rows head="Factory" rows={porFabrica} fields={["usd", "total"]} label={fabricaDe} source={(k) => src({ factory: k })} shown={porFabrica.length} rola />
             </Barras>
           </div>
           {/* as últimas operações: a lista vem uma vez por carga (a foto dela); trocar o período desmonta o card e a escolha segue aqui */}
