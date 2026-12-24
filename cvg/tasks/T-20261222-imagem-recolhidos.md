@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/imagem-recolhidos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Vitória
+signed_off_at: 2026-12-24T01:34:38Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:265db647b133b6da2078ae6395ef4bc0f92996be0f4d0bbe46d9b033e86eddc2
 ---
 Papel: worker Nara | especialista-telas; leia a definição dela e atue como tal.
 
