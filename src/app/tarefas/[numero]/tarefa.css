@@ -11,16 +11,6 @@
 /* basis 0: a pílula não quebra para uma linha própria abaixo do título (a 984 px isso empurrava a faixa 32 px para baixo) */
 .tarefa-topo h1 { flex: 1 1 0; min-width: 0; margin: 0; font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
 
-/* cor do estado (`data-cor`): a borda no tom do estado e o texto no tom `-t` */
-[data-cor="criado"] { --cor-borda: var(--criado); --cor-texto: var(--criado-t); }
-[data-cor="andamento"] { --cor-borda: var(--run-a); --cor-texto: var(--run-t); }
-[data-cor="esperando"] { --cor-borda: var(--espera); --cor-texto: var(--espera-t); }
-[data-cor="ocioso"] { --cor-borda: var(--ocioso); --cor-texto: var(--ocioso-t); }
-[data-cor="concluido"] { --cor-borda: var(--ok); --cor-texto: var(--ok-t); }
-[data-cor="falhou"] { --cor-borda: var(--erro); --cor-texto: var(--erro-t); }
-[data-cor="sem-resultado"] { --cor-borda: var(--semres); --cor-texto: var(--semres-t); }
-[data-cor="sem-sinal"] { --cor-borda: var(--semsin); --cor-texto: var(--semsin-t); }
-
 /* pílulas: a pílula do estado, o estado do despacho e os itens da faixa. O fundo é a superfície do cartão (`--color-subtle`), não `--panel`: os tons `-t` passam 4,5:1 sobre ela nos dois temas, e o cinza do `--panel` no claro não passa */
 .pilula, .estado-despacho, .tarefa-faixa li {
   display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-height: 28px; padding: 0 10px;
