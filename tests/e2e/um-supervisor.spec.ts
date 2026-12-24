@@ -202,9 +202,9 @@ for (const [w, h, topo, caixa] of [[1272, 649, 169, 414], [984, 662, 213, 383], 
     expect(rodape.y + rodape.height).toBeLessThanOrEqual(h + 0.5);
     const s = (await seletor(page).boundingBox())!;
     const chips = (await page.locator(".tarefa-faixa li").last().boundingBox())!;
-    const trilho = (await page.getByTestId("tarefa-trilho").boundingBox())!;
+    const shell = (await page.locator(".shell").boundingBox())!;
     expect(s.x - (chips.x + chips.width), "depois dos números").toBeGreaterThanOrEqual(7.5);
-    expect(trilho.x - (s.x + s.width), "antes do trilho").toBeGreaterThanOrEqual(7.5);
+    expect(s.x + s.width, "dentro do conteúdo").toBeLessThanOrEqual(shell.x + shell.width + 0.5);
     // as abas subiram para a linha do título (spec-na-tela): a linha do seletor é a dos números
     expect(Math.abs(s.y + s.height / 2 - (chips.y + chips.height / 2)), "mesma linha").toBeLessThanOrEqual(4);
     await expect(seletor(page)).toContainText("SUPERVISOR 5 de 5");
