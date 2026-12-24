@@ -129,12 +129,12 @@ test("CB-5b: com bot e título compridos e o painel aberto, as abas ficam na lin
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight), "a página não rola").toBe(true);
 });
 
-test("CB-5c: a 984 × 662, sem painel, o título quebra em 2 linhas e a página não rola", async ({ browser, start }) => {
+test("CB-5c: a 984 × 662, sem painel, o título de 70 letras cabe numa linha e a página não rola", async ({ browser, start }) => {
   const context = await browser.newContext({ viewport: { width: 984, height: 662 } });
   const page = await context.newPage();
   await abreLongo(page, start);
   await abasNoTitulo(page);
-  expect((await page.locator(".tarefa-topo h1").boundingBox())!.height, "2 linhas de 28").toBeCloseTo(56, 0);
+  expect((await page.locator(".tarefa-topo h1").boundingBox())!.height, "1 linha de 28").toBeCloseTo(28, 0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBe(662);
   await context.close();
 });
