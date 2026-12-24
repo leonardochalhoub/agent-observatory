@@ -172,7 +172,7 @@ const semRegistro = (): RegistroLido => ({ epicos: new Map(), historias: new Map
 const guardados = new Map<string, { versao: string; registro: RegistroLido }>();
 
 /** A pasta do registro: `OBS_AGILE`, ou a da Factory no computador. Lida a cada chamada (os testes trocam a variável). */
-const pasta = (): string => process.env.OBS_AGILE || join(homedir(), ".local", "share", "factory", "agile");
+export const pasta = (): string => process.env.OBS_AGILE || join(homedir(), ".local", "share", "factory", "agile");
 
 /** A situação do arquivo agora, ou `null` se ele não existe. Só lê os metadados. */
 function statDo(caminho: string): Stats | null {
