@@ -21,6 +21,8 @@ test("AV-1 (B-1, R-5): com passo, custo, duração e workers, o cartão tem a me
   const cartaoDe = () => page.locator('[data-numero="511"]');
   for (const largura of [1272, 984, 390]) {
     await page.setViewportSize({ width: largura, height: 790 });
+    // cada largura começa pelo quadro sem o passo: a volta anterior deixou o quadro com ele
+    c.quadro = (p) => quadroFalso(p, colunas({ andamento: [com(undefined)] }));
     await page.goto(app.url("/"));
     if (largura <= 900) await page.getByRole("button", { name: /Em andamento/ }).click();
     await expect(cartaoDe().getByTestId("quadro-meta"), `sem passo a ${largura} px`).toContainText("há 3 min");
