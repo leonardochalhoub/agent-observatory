@@ -28,14 +28,12 @@ Es para quien usa **Claude Code** o **Codex** y quiere seguir el trabajo sin abr
 |---|---|---|
 | 📊 | **Panel** (incluye el tablero Kanban, que en pantalla se llama «Tablero de tareas») | ¿Qué está pasando ahora y cómo fue el período? |
 | 🏭 | **Factories** | ¿Cuánto trabajó y gastó cada equipo de agentes? |
+| ⏰ | **Desempeño** | ¿Cada tarea tardó lo previsto? Si se pasó, ¿dónde y por qué? |
 | 📋 | **Tareas** | ¿Qué se pidió, en qué estado está y qué espera por ti? |
 | 🚀 | **Ejecuciones** | ¿Qué agentes se ejecutaron y quién llamó a quién? |
 | 🔍 | **Traces** | ¿Qué hizo el agente, paso a paso? |
 | 💰 | **FinOps** | ¿Cuánto valdría este uso, por modelo y por proyecto? |
-| ⏰ | **Desempenho** (quiere decir rendimiento; mira la nota) | ¿Cada tarea tardó lo previsto? Si se pasó, ¿dónde y por qué? |
 | 📥 | **Ingesta** | ¿Se leyeron los archivos? ¿Qué quedó fuera? |
-
-> **Nota sobre Desempenho:** a 23/12/2026, los datos de esta pestaña ya tienen dirección en el servidor (`/api/desempenho`), pero la pantalla todavía no está en la barra.
 
 ### Palabras que verás
 
@@ -321,8 +319,11 @@ La limpieza sigue patrones y **no es una garantía**. Un secreto con otro format
 | **Tiempo de los agentes** | Hora de inicio y de fin de las sesiones | Suma del tiempo de cada uno. Los que trabajaron a la vez cuentan por separado |
 | **Aceptadas a la primera** | `factory/runs.jsonl` | Etapas aceptadas a la primera sobre el total de etapas del período |
 | **Pela assinatura / Pago por uso** (por suscripción o por uso) | Lo que registra la sesión, o `billing_override` | Reparte el equivalente según la forma de pago |
-| **Desempenho** (rendimiento) | Registros de las tareas y `~/.local/share/factory/desempenho.jsonl` | Tiempo previsto frente a tiempo real |
+| **Tiempo real** | Sesiones de los agentes e historial del ítem en Orca | Desde el inicio hasta la conclusión, sin contar la espera del dueño del proyecto |
+| **Previsto, causas y lecciones** | `~/.local/share/factory/desempenho.jsonl` (la variable `FABRICA_DESEMPENHO_DIR` apunta a otra carpeta) | Tiempo previsto, causas anotadas y lecciones del registro local de la Factory |
 | **Ingesta** | El propio lector | Archivos, líneas leídas y líneas ignoradas |
+
+**Sin ese registro, la pestaña Desempeño avisa que no hay estimaciones.** Lo que no se registró aparece como «no registrado», nunca como cero.
 
 **El dólar es una estimación.** Responde a «cuánto costaría si se pagara por la API, con los precios de la tabla». No es un cobro ni una factura, y puede ser muy distinto de lo que pagas en una suscripción.
 
