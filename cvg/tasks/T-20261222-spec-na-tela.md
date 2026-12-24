@@ -13,6 +13,11 @@ depends_on: []
 supersedes: (none)
 
 touches_paths:
+  - tests/e2e/spec-na-tela.spec.ts
+  - tests/e2e/tarefa-pagina.spec.ts
+  - tests/e2e/tarefa-cabe.spec.ts
+  - tests/fixtures/idioma/spec.json
+  - tests/fixtures/idioma/spec.arquivos
   - src/app/tarefas/[numero]/page.tsx
   - src/app/tarefas/[numero]/tarefa.css
   - src/i18n/spec.json
