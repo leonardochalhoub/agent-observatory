@@ -296,10 +296,10 @@ const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { 
 
 /** Uma página da lista: as `limit` execuções abríveis mais recentes que passam em `q` e `workers`, com o total que passa (`count`) e o de abríveis (`all`). */
 /** `trecho`: só as execuções que começaram em [from, to) (a lista de um período). */
-export interface Pagina { limit: number; q?: string; workers?: boolean; id?: number; trecho?: { from: Date; to: Date } }
+export interface Pagina { limit: number; q?: string; workers?: boolean; id?: number; trecho?: { from: Date; to: Date }; porFactory?: { dona: Map<number, string>; declaradas: { id: string }[] } }
 export interface GrupoDeSoltos { key: string; repo: string; dia: string; startedAt: string | null; motivos: { motivo: string; n: number }[]; runs: ListedRun[] }
 // `antigos`: soltos de antes do registro de nascimento (vão para o fim da lista); `grupos`: os demais soltos (alarme, no topo)
-export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[] }
+export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[]; /** execuções de `count` por factory, quando a página pede */ porFactory?: Record<string, number> }
 // mesmo texto do motivo padrão de `soltosDe` (derive.ts): o que não tem motivo do registro e nasceu antes dele
 const ANTES_DO_REGISTRO = "lançado por script, antes do registro de nascimento";
 
@@ -379,7 +379,10 @@ export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?
     g.runs.push({ ...completa(b, porRun, big), solto: motivo });
     mapa.set(key, g);
   }
-  return { runs: escolhidas.map((b) => completa(b, porRun, big)), count: passam.length, all: abriveis.length, grupos: [...grupos.values()], antigos: [...antigos.values()] };
+  const pedido = f.page.porFactory;
+  // conta as mesmas linhas de `count` (a lista inteira filtrada, não a página)
+  const porFactory = pedido && contaPorFactory(pedido.declaradas, passam.map((b) => pedido.dona.get(b.row.id)));
+  return { runs: escolhidas.map((b) => completa(b, porRun, big)), count: passam.length, all: abriveis.length, grupos: [...grupos.values()], antigos: [...antigos.values()], ...(porFactory && { porFactory }) };
 }
 
 /** Linha antes do custo: o alcance (a execução e o que ela alcança, em ordem) e os campos da lista. */
@@ -862,7 +865,7 @@ export interface CostStateDiff {
  * mais as sem NENHUMA chamada (painel 0), datadas por fim, início ou mtime do arquivo.
  * Cada consulta de cost-state é uma só para todas as execuções (não uma por execução).
  */
-function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Date }, porDono: Map<number, Call[]>, project?: string) {
+function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Date }, porDono: Map<number, Call[]>, project: string | undefined, daFactory: (id: number) => boolean) {
   const found: (CostStateDiff & { nano: number })[] = [];
   const doProjeto = project ? new Set(runsOfProject(db, project)) : null;
   const runs = new Map<number, any>(rows(db, "SELECT * FROM run WHERE id IN (SELECT run_id FROM cost_state WHERE cost_usd IS NOT NULL)").map((r) => [r.id as number, r]));
@@ -881,7 +884,7 @@ function costStateDiff(db: Db, inRange: Set<number>, range: { from: Date; to: Da
       if (c.app === null || !inRange.has(c.runId)) continue;
     } else {
       const at = Date.parse(row.ended_at ?? row.started_at ?? "") || Number(row.mtime ?? NaN);
-      if (!(at >= range.from.getTime() && at < range.to.getTime()) || (doProjeto && !doProjeto.has(c.runId))) continue;
+      if (!(at >= range.from.getTime() && at < range.to.getTime()) || (doProjeto && !doProjeto.has(c.runId)) || !daFactory(c.runId)) continue;
     }
     const nano = Math.round(c.reference * 1e9) - Math.round((c.app ?? 0) * 1e9);
     if (!nano) continue;
@@ -928,14 +931,54 @@ function clippedRuns(db: Db, runs: Map<number, any>, range: { from: Date; to: Da
   return clipped;
 }
 
-/** As somas de um trecho com as contas do FinOps (calls, metric e clippedRuns), sem as quebras. `to` é exclusivo. */
-export function resumoDoPeriodo(db: Db, range: { from: Date; to: Date }): { metric: Metric; modelosSemPreco: string[] } {
-  const list = calls(db, "ts >= ? AND ts < ?", range.from.toISOString(), range.to.toISOString());
-  const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
+export interface ResumoDoPeriodo {
+  metric: Metric;
+  modelosSemPreco: string[];
+}
+
+/** A soma de um conjunto de chamadas, com o tempo de parede dos trechos (`clippedRuns`) dele. */
+function resumo(list: Call[], trechos: [number, number][]): ResumoDoPeriodo {
   let durationMs: number | null = null;
-  for (const [a, b] of clippedRuns(db, runs, range, "1", []).values()) durationMs = (durationMs ?? 0) + b - a;
+  for (const [a, b] of trechos) durationMs = (durationMs ?? 0) + b - a;
   const semPreco = new Set(list.filter((c) => c.nanoUsd === null && !c.noTokens).map((c) => c.model ?? "sem modelo"));
   return { metric: { ...metric(list), durationMs }, modelosSemPreco: [...semPreco].sort() };
+}
+
+/** Um valor para cada factory declarada e para "sem factory": quem não tem dado aparece assim mesmo. */
+function porEntrada<T>(declaradas: { id: string }[], valor: (id: string) => T): Record<string, T> {
+  return Object.fromEntries([...declaradas.map((d) => d.id), SEM_FABRICA].map((id): [string, T] => [id, valor(id)]));
+}
+
+/** As entradas de "por factory", todas sem dado: contagens em zero; custo e tempo `null`. */
+export function entradasDasFactories(declaradas: { id: string }[]): Record<string, ResumoDoPeriodo> {
+  return porEntrada(declaradas, () => resumo([], []));
+}
+
+/** Quantos itens há em cada factory; `donas` traz a factory de cada item (sem ela, "sem factory"). */
+export function contaPorFactory(declaradas: { id: string }[], donas: (string | null | undefined)[]): Record<string, number> {
+  const conta = porEntrada(declaradas, () => 0);
+  for (const dona of donas) {
+    const chave = dona ?? SEM_FABRICA;
+    conta[chave] = (conta[chave] ?? 0) + 1;
+  }
+  return conta;
+}
+
+/**
+ * As somas de um trecho com as contas do FinOps (calls, metric e clippedRuns), sem as quebras: o total e cada factory, da
+ * mesma leitura. `dona` diz a factory de cada execução. `to` é exclusivo.
+ */
+export function resumoPorFactory(db: Db, range: { from: Date; to: Date }, dona: Map<number, string>, declaradas: { id: string }[]): { total: ResumoDoPeriodo; porFactory: Record<string, ResumoDoPeriodo> } {
+  const list = calls(db, "ts >= ? AND ts < ?", range.from.toISOString(), range.to.toISOString());
+  const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
+  const clipped = [...clippedRuns(db, runs, range, "1", [])];
+  const factoryDe = (id: number) => dona.get(id) ?? SEM_FABRICA;
+  const chamadas = group(list, (c) => factoryDe(c.runId));
+  const trechos = group(clipped, ([id]) => factoryDe(id));
+  const porFactory = entradasDasFactories(declaradas);
+  for (const id of new Set([...chamadas.keys(), ...trechos.keys()]))
+    porFactory[id] = resumo(chamadas.get(id) ?? [], (trechos.get(id) ?? []).map(([, trecho]) => trecho));
+  return { total: resumo(list, clipped.map(([, trecho]) => trecho)), porFactory };
 }
 
 /**
@@ -995,16 +1038,26 @@ export function fontesDePreco(tabela: PriceTable): { empresa: string; url: strin
  */
 export function finops(
   db: Db,
-  q: { period: PeriodKey; from?: string; to?: string; project?: string; now: Date },
+  q: { period: PeriodKey; from?: string; to?: string; project?: string; /** corta tudo, menos `byFactory` e a lista do seletor de projeto */ factory?: string; now: Date },
   factoriaDe?: (repos: Map<number, string>) => Map<number, string>,
   nomesDasFactories?: Map<string, string>,
 ) {
   const custom = q.from && q.to ? { from: q.from, to: q.to } : undefined;
   const range = periodRange(q.period, q.now, custom);
   const [scope, args]: [string, number[]] = q.project ? inRuns(runsOfProject(db, q.project)) : ["1", []];
-  const list = calls(db, `ts >= ? AND ts < ? AND ${scope}`, range.from.toISOString(), range.to.toISOString(), ...args);
   const runs = new Map(rows(db, "SELECT * FROM run").map((r) => [r.id as number, r]));
-  const clipped = clippedRuns(db, runs, range, scope, args);
+  const pedidos = primeiroPedido(db);
+  const fabrica = dadosDaFabrica(db);
+  // o repositório resolvido de cada execução: o grupo "Por projeto" e o filtro dizem o mesmo que a lista
+  const repos = new Map([...runs].map(([id, r]): [number, string] => [id, repoDaExecucao(r, pedidos.get(id) ?? null, fabrica)]));
+  // a factory de cada execução, lida uma vez com os repositórios acima: a soma de "Por factory" é o total
+  const fabricaDe = factoriaDe?.(repos) ?? new Map<number, string>();
+  const fabricaDaExecucao = (id: number): string => fabricaDe.get(id) ?? SEM_FABRICA;
+  const daFactory = (id: number) => q.factory === undefined || fabricaDaExecucao(id) === q.factory;
+  // as chamadas do período e do projeto, de todas as factories: "Por factory" sai delas; o resto, só das da escolhida
+  const todas = calls(db, `ts >= ? AND ts < ? AND ${scope}`, range.from.toISOString(), range.to.toISOString(), ...args);
+  const list = todas.filter((c) => daFactory(c.runId));
+  const clipped = new Map([...clippedRuns(db, runs, range, scope, args)].filter(([id]) => daFactory(id)));
   const wall = (ids: Iterable<number>) => {
     let total: number | null = null;
     for (const id of ids) {
@@ -1015,8 +1068,8 @@ export function finops(
   };
   const bucket: Bucket = range.bucket;
   /** Uma linha por chave. `spent`: tempo por chave, que também cria linha sem chamada no período. */
-  const breakdown = (key: (c: Call) => string, spent: Map<string, number | null>) => {
-    const groups = group(list, key);
+  const breakdown = (key: (c: Call) => string, spent: Map<string, number | null>, chamadas: Call[] = list) => {
+    const groups = group(chamadas, key);
     for (const [k, ms] of spent) if (ms !== null && !groups.has(k)) groups.set(k, []);
     return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, g]) => ({ key: k, metric: { ...metric(g), durationMs: spent.get(k) ?? null } }));
   };
@@ -1032,18 +1085,22 @@ export function finops(
       t = next;
     }
   const inRange = new Set(list.map((c) => c.runId));
-  const pedidos = primeiroPedido(db);
-  const fabrica = dadosDaFabrica(db);
-  // o repositório resolvido de cada execução: o grupo "Por projeto" e o filtro dizem o mesmo que a lista
-  const repos = new Map([...runs].map(([id, r]): [number, string] => [id, repoDaExecucao(r, pedidos.get(id) ?? null, fabrica)]));
-  // a factory de cada execução, lida uma vez com os repositórios acima: a soma de "Por factory" é o total
-  const fabricaDe = factoriaDe?.(repos) ?? new Map<number, string>();
-  const fabricaDaExecucao = (id: number): string => fabricaDe.get(id) ?? SEM_FABRICA;
   const nomes = nomesDeAgente(runs, inRange, pedidos, fabrica);
-  const [first] = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args);
-  const [undated] = rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args);
+  // a 1ª data e as chamadas sem data. Sem factory, as consultas de sempre; com ela, por execução e só as dela
+  let since: string | null = null;
+  let undated = 0;
+  if (q.factory === undefined) {
+    since = rows(db, `SELECT min(ts) AS since FROM usage WHERE ${scope}`, ...args)[0].since;
+    undated = Number(rows(db, `SELECT count(*) AS n FROM usage WHERE ts IS NULL AND ${scope}`, ...args)[0].n);
+  } else {
+    for (const r of rows(db, `SELECT run_id, min(ts) AS since, count(*) - count(ts) AS semData FROM usage WHERE ${scope} GROUP BY run_id`, ...args)) {
+      if (!daFactory(r.run_id)) continue;
+      if (r.since !== null && (since === null || r.since < since)) since = r.since;
+      undated += Number(r.semData);
+    }
+  }
   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
-  const costState = costStateDiff(db, inRange, range, chamadasPorDono(db), q.project);
+  const costState = costStateDiff(db, inRange, range, chamadasPorDono(db), q.project, daFactory);
   const papeis = papeisDoGrafo(db, [...runs.values()].map((r) => ({ id: r.id, role: r.role, papel: r.papel })));
   return {
     range,
@@ -1057,19 +1114,19 @@ export function finops(
     // do mais caro ao mais barato: a 1ª carga corta as 30 primeiras, e são as mais caras
     byAgent: porCusto(breakdown((c) => runs.get(c.runId)!.external_id, byRun((r) => r.external_id, inRange)).map((x) => ({ ...x, name: nomes.get(x.key)! }))),
     // uma linha por factory com gasto no período, do mais caro ao mais barato (as mesmas chamadas que o total soma)
-    byFactory: porCusto(breakdown((c) => fabricaDaExecucao(c.runId), new Map()).map((x) => ({ ...x, nome: nomeDaFabrica(x.key, nomesDasFactories) }))),
+    byFactory: porCusto(breakdown((c) => fabricaDaExecucao(c.runId), new Map(), todas).map((x) => ({ ...x, nome: nomeDaFabrica(x.key, nomesDasFactories) }))),
     fontes: fontesDePreco(prices()),
     byProject: breakdown((c) => repos.get(c.runId)!, byRun((r) => repos.get(r.id)!, clipped.keys())),
     byBilling: breakdown((c) => runs.get(c.runId)!.billing, byRun((r) => r.billing, clipped.keys())),
     quality: {
       unpricedCalls: list.filter((c) => c.nanoUsd === null && !c.noTokens).length,
       callsWithoutTokens: list.filter((c) => c.noTokens).length,
-      undatedCalls: Number(undated.n),
+      undatedCalls: undated,
       ignoredLines: Number(ignored.n),
       costStateDiffs: costState.rows.length,
       costState,
     },
-    dataSince: (first.since as string | null) ?? null,
+    dataSince: since,
   };
 }
 

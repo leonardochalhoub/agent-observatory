@@ -1,8 +1,12 @@
 // F19 finops-dia-a-dia: marcas do eixo, rótulos, balde em curso e fatia. Funções puras.
-import { describe, expect, it } from "vitest";
-import { eixo3, emCurso, fatia, NOME_DO_BALDE, rotuloContagem, rotuloUsd } from "../../src/lib/dias";
+import { afterEach, describe, expect, it } from "vitest";
+import { eixo3, emCurso, fatia, NOME_DO_BALDE, rotuloUsd } from "../../src/lib/dias";
+import { define, type Idioma } from "../../src/lib/idioma";
+import { curto } from "../../src/lib/numero";
+import FRASES from "../fixtures/idioma/finops.json";
 
 const limpa = (s: string | null) => (s ?? "").replace(/\s+/g, " "); // o pt-BR compacto usa espaço rígido
+afterEach(() => define("pt"));
 
 describe("DU-1 eixo3", () => {
   it("vai de 0 a um topo redondo, com a metade no meio", () => {
@@ -47,8 +51,9 @@ describe("DU-2 rótulos do eixo", () => {
     expect(l(0.15)).toEqual(["US$ 0", "US$ 0,075", "US$ 0,15"]);
     expect(l(345_678_901)).toEqual(["US$ 0", "US$ 200 mi", "US$ 400 mi"]);
   });
-  it("chamadas e tokens em forma curta", () => {
-    expect([0, 7, 4000, 12_500_000, 2_000_000_000].map((v) => limpa(rotuloContagem(v)))).toEqual(["0", "7", "4 mil", "12,5 mi", "2 bi"]);
+  it("chamadas e tokens em forma curta (agora é curto, de numero.ts)", () => {
+    // 4.000 = 4 mil; 12.500.000 = 12,5 mi; 2.000.000.000 = 2 bi
+    expect([0, 7, 4000, 12_500_000, 2_000_000_000].map((v) => limpa(curto(v)))).toEqual(["0", "7", "4 mil", "12,5 mi", "2 bi"]);
   });
 });
 
@@ -62,10 +67,12 @@ describe("DU-3 balde em curso, no fuso de São Paulo", () => {
     expect(emCurso("2026-12-21", "week", agora)).toBe(true); // a semana começa na segunda
     expect(emCurso("2026-12-14", "week", agora)).toBe(false);
   });
-  it("os nomes seguem o balde", () => {
-    expect(NOME_DO_BALDE.day).toEqual({ titulo: "Dia a dia", por: "por dia", curso: "dia em curso" });
-    expect(NOME_DO_BALDE.hour).toEqual({ titulo: "Hora a hora", por: "por hora", curso: "hora em curso" });
-    expect(NOME_DO_BALDE.week).toEqual({ titulo: "Semana a semana", por: "por semana", curso: "semana em curso" });
+  it("os nomes são as frases inteiras da tabela, uma por balde", () => {
+    // cada valor é chave de tests/fixtures/idioma/finops.json: o texto sai traduzido por t
+    expect(NOME_DO_BALDE.day).toEqual({ titulo: "Dia a dia", usd: "Equivalente em API por dia", chamadas: "Chamadas por dia", tokens: "Tokens novos por dia", curso: "Hachurado = dia em curso" });
+    expect(NOME_DO_BALDE.hour).toEqual({ titulo: "Hora a hora", usd: "Equivalente em API por hora", chamadas: "Chamadas por hora", tokens: "Tokens novos por hora", curso: "Hachurado = hora em curso" });
+    expect(NOME_DO_BALDE.week).toEqual({ titulo: "Semana a semana", usd: "Equivalente em API por semana", chamadas: "Chamadas por semana", tokens: "Tokens novos por semana", curso: "Hachurado = semana em curso" });
+    for (const nome of Object.values(NOME_DO_BALDE)) for (const frase of Object.values(nome)) expect(Object.hasOwn(FRASES, frase), frase).toBe(true);
   });
 });
 
@@ -78,5 +85,43 @@ describe("DU-4 fatia", () => {
     expect(fatia(null, 1000)).toBeNull();
     expect(fatia(5, null)).toBeNull();
     expect(fatia(0, 0)).toBeNull();
+  });
+});
+
+// o mesmo eixo e a mesma fatia nos três idiomas: o espaço que não quebra do Intl vira espaço comum na comparação
+const nos = (i: Idioma, f: () => string) => {
+  define(i);
+  return limpa(f());
+};
+describe("DU-5 eixo e fatia no idioma da bandeira", () => {
+  it("US$ com vírgula no espanhol e ponto no inglês; a metade e o topo somem as casas quando são inteiros", () => {
+    // 471,19 cabe em 500: eixo [0, 250, 500]; 14 cabe em 15: eixo [0, 7,5, 15]
+    expect(nos("es", () => rotuloUsd(7.5, 15)), "es").toBe("US$ 7,50");
+    expect(nos("en", () => rotuloUsd(7.5, 15)), "en").toBe("US$ 7.50");
+    expect(nos("es", () => rotuloUsd(15, 15)), "es").toBe("US$ 15,00");
+    expect(nos("en", () => rotuloUsd(15, 15)), "en").toBe("US$ 15.00");
+    expect(nos("es", () => rotuloUsd(250, 500)), "es").toBe("US$ 250");
+    expect(nos("en", () => rotuloUsd(250, 500)), "en").toBe("US$ 250");
+  });
+  it("a partir de 1 milhão, curto no idioma: 200 mi são 200 M no espanhol e 200M no inglês", () => {
+    // topo 400.000.000 (400 milhões), a metade é 200.000.000 = 200 milhões
+    expect(nos("pt", () => rotuloUsd(200e6, 400e6)), "pt").toBe("US$ 200 mi");
+    expect(nos("es", () => rotuloUsd(200e6, 400e6)), "es").toBe("US$ 200 M");
+    expect(nos("en", () => rotuloUsd(200e6, 400e6)), "en").toBe("US$ 200M");
+  });
+  it("0 é 'US$ 0' nos três", () => {
+    for (const i of ["pt", "es", "en"] as const) expect(nos(i, () => rotuloUsd(0, 15)), i).toBe("US$ 0");
+  });
+  it("fatia: porcento do idioma; 96,5% em pt, 96,5 % em es (espaço que não quebra), 96.5% em en", () => {
+    // 965 / 1.000 = 96,5%
+    expect(nos("pt", () => fatia(965, 1000) ?? ""), "pt").toBe("96,5%");
+    expect(nos("es", () => fatia(965, 1000) ?? ""), "es").toBe("96,5 %");
+    expect(nos("en", () => fatia(965, 1000) ?? ""), "en").toBe("96.5%");
+  });
+  it("abaixo de 1%, '<' e o 1% do idioma: <1%, <1 % e <1%", () => {
+    // 3 / 1.000 = 0,3%, abaixo de 1: rótulo '<' + porcento(1)
+    expect(nos("pt", () => fatia(3, 1000) ?? ""), "pt").toBe("<1%");
+    expect(nos("es", () => fatia(3, 1000) ?? ""), "es").toBe("<1 %");
+    expect(nos("en", () => fatia(3, 1000) ?? ""), "en").toBe("<1%");
   });
 });

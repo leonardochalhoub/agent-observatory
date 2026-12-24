@@ -1,7 +1,8 @@
+import { lerDeclaracao } from "@/server/factories";
 import { BASE, type Pronta } from "@/server/prontas";
 import { lerRecorte, sessoesDe } from "@/server/recorte";
 import { badRequest, now, reply, runtime } from "@/server/runtime";
-import { listTraces, paginaDeTraces, SORT_KEYS, type FiltroDaPagina, type TabelaDeTraces } from "@/server/traces";
+import { filtraLinhas, listTraces, paginaDeTraces, porFactoryDas, SORT_KEYS, tabelaDeTraces, type FiltroDaPagina, type TabelaDeTraces } from "@/server/traces";
 
 // a última tabela lida: o JSON dela é lido uma vez, pela hora em que a conta começou
 let lida: { em: number; tabela: TabelaDeTraces } | undefined;
@@ -49,8 +50,19 @@ export function GET(request: Request) {
     limit: Number(limitRaw ?? 30),
     offset: Number(offsetRaw),
   };
-  // sem tabela pronta: a conta inteira, como antes
-  const deAntes = () => reply((db) => listTraces(db, { ...filtro, dentro: recorte === undefined ? undefined : sessoesDe(db, recorte) }, now()), request);
+  // sem factory escolhida, a resposta leva quantas sessões filtradas cada uma tem
+  const contaFactories = params.get("factory") === null;
+  const pagina = (tabela: TabelaDeTraces, f: FiltroDaPagina) => {
+    const agora = now();
+    const resposta = paginaDeTraces(tabela, f, agora);
+    return contaFactories ? { ...resposta, porFactory: porFactoryDas(filtraLinhas(tabela, f, agora), lerDeclaracao().declaradas) } : resposta;
+  };
+  // sem tabela pronta: a conta inteira; para contar por factory, a tabela vem com a factory de cada sessão
+  const deAntes = () =>
+    reply((db) => {
+      const dentro = recorte === undefined ? undefined : sessoesDe(db, recorte);
+      return contaFactories ? pagina(tabelaDeTraces(db, true), { ...filtro, dentro }) : listTraces(db, { ...filtro, dentro }, now());
+    }, request);
   const { naHora } = runtime();
   if (!naHora) return deAntes();
   return naHora.pede(BASE + "/interno/traces").then((pronta) => {
@@ -62,6 +74,6 @@ export function GET(request: Request) {
       tarefaNumero: recorte?.tipo === "tarefa" ? recorte.numero : undefined,
       factory: recorte?.tipo === "factory" ? recorte.id : undefined,
     };
-    return Response.json(paginaDeTraces(tabelaDe(pronta), daTabela, now()), { headers: { "x-dados-de": new Date(pronta.em).toISOString() } });
+    return Response.json(pagina(tabelaDe(pronta), daTabela), { headers: { "x-dados-de": new Date(pronta.em).toISOString() } });
   }, deAntes);
 }

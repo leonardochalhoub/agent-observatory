@@ -3,9 +3,11 @@ import { type ReactNode, useEffect, useId, useMemo, useRef, useState, useSyncExt
 import { Bar, BarChart, Cell, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Metric } from "@/server/metrics";
 import type { Bucket } from "@/lib/period";
-import { eixo3, emCurso, fatia, NOME_DO_BALDE, rotuloContagem, rotuloUsd } from "@/lib/dias";
+import { eixo3, emCurso, fatia, NOME_DO_BALDE, rotuloUsd } from "@/lib/dias";
+import { t } from "@/lib/idioma";
+import { curto } from "@/lib/numero";
 import { Capped } from "./Capped";
-import { int, LABELS, usd, value } from "./format";
+import { dolar, int, LABELS, usd, value } from "./format";
 import { Num, type Source } from "./Provenance";
 
 type Balde = { key: string; metric: Metric };
@@ -33,8 +35,8 @@ const SEM_CUSTO = "custo não calculado";
 const chartNumber = (m: Metric, field: string) => {
   if (field === "usd") return m.calls === 0 ? 0 : m.nanoUsd === null ? null : m.nanoUsd / 1e9;
   if (field === "calls") return m.calls;
-  const t = m.tokens;
-  return field === "input" ? t.input : field === "output" ? t.output : field === "cache_read" ? t.cacheRead : t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0);
+  const tk = m.tokens;
+  return field === "input" ? tk.input : field === "output" ? tk.output : field === "cache_read" ? tk.cacheRead : tk.cacheWriteShort === null && tk.cacheWriteLong === null ? null : (tk.cacheWriteShort ?? 0) + (tk.cacheWriteLong ?? 0);
 };
 
 const estreitoAgora = () => window.matchMedia("(max-width: 600px)").matches;
@@ -44,7 +46,8 @@ const assina = (fn: () => void) => {
   return () => mq.removeEventListener("change", fn);
 };
 
-const custoDoDia = (m: Metric) => (m.nanoUsd === null ? SEM_CUSTO : usd(m.nanoUsd));
+const custoDoDia = (m: Metric) => (m.nanoUsd === null ? t(SEM_CUSTO) : usd(m.nanoUsd).replace(/ /g, "\u00a0"));
+const semExecucao = () => t("nenhuma execução · {custo}", { custo: dolar(0) });
 
 type Painel = {
   id: string;
@@ -84,26 +87,26 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
     if (foco !== id || !active || !row) return null;
     const when = row.key.includes("T") ? `${label(row.key.slice(0, 10)).slice(0, 5)} ${row.label}` : row.label;
     const m = row.metric;
-    if (m.calls === 0) return <div className="chart-tip">{when} · nenhuma execução · US$ 0,00</div>;
+    if (m.calls === 0) return <div className="chart-tip">{when} · {semExecucao()}</div>;
     const conhecidos = TOKENS.map((f) => chartNumber(m, f)).filter((n): n is number => n !== null);
     const nulos = TOKENS.length - conhecidos.length;
-    const soma = conhecidos.length ? `${int(conhecidos.reduce((s, n) => s + n, 0))}${nulos ? ` parcial (${nulos} sem dado)` : ""}` : "sem dado";
+    const soma = conhecidos.length ? `${int(conhecidos.reduce((s, n) => s + n, 0))}${nulos ? ` ${t("parcial ({n} sem dado)", { n: nulos })}` : ""}` : t("sem dado");
     return (
       <div className="chart-tip">
         <strong>{when}</strong>
         <ul>
-          <li data-campo="usd"><span>{LABELS.usd}</span><b>{custoDoDia(m)}</b></li>
-          <li data-campo="calls"><span>{LABELS.calls}</span><b>{int(m.calls)}</b></li>
+          <li data-campo="usd"><span>{t(LABELS.usd!)}</span><b>{custoDoDia(m)}</b></li>
+          <li data-campo="calls"><span>{t(LABELS.calls!)}</span><b>{int(m.calls)}</b></li>
           {TOKENS.map((f) => (
             <li key={f} data-campo={f}>
               <i style={{ background: COR[f] }} aria-hidden="true" />
-              <span>{LABELS[f]}</span>
+              <span>{t(LABELS[f]!)}</span>
               <b>{value(m, f)}</b>
             </li>
           ))}
-          <li data-campo="total"><span>{LABELS.total}</span><b>{soma}</b></li>
+          <li data-campo="total"><span>{t(LABELS.total!)}</span><b>{soma}</b></li>
           {m.missing > 0 && (
-            <li data-campo="aviso"><span>falta o custo de {int(m.missing)} {m.missing === 1 ? "chamada" : "chamadas"}</span></li>
+            <li data-campo="aviso"><span>{t(m.missing === 1 ? "falta o custo de {n} chamada" : "falta o custo de {n} chamadas", { n: int(m.missing) })}</span></li>
           )}
         </ul>
       </div>
@@ -111,22 +114,22 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
   };
 
   const paineis: Painel[] = [
-    { id: "usd", titulo: `Equivalente em API ${nome.por}`, linhas, series: [{ f: "usd", cor: COR.usd! }], tipo: "usd", altura: [210, 170], arredonda: true },
-    { id: "chamadas", titulo: `Chamadas ${nome.por}`, linhas, series: [{ f: "calls", cor: COR.calls! }], tipo: "contagem", altura: [110, 100], arredonda: true },
+    { id: "usd", titulo: t(nome.usd), linhas, series: [{ f: "usd", cor: COR.usd! }], tipo: "usd", altura: [210, 170], arredonda: true },
+    { id: "chamadas", titulo: t(nome.chamadas), linhas, series: [{ f: "calls", cor: COR.calls! }], tipo: "contagem", altura: [110, 100], arredonda: true },
     {
       id: "tokens",
-      titulo: `Tokens novos ${nome.por}`,
+      titulo: t(nome.tokens),
       linhas,
       series: ligadas.map((f) => ({ f, cor: COR[f]! })),
       tipo: "contagem",
       altura: [140, 130],
       x: true,
-      nota: leitura && <span className="nota" data-testid="finops-nota-leitura">a leitura de cache, {leitura} dos tokens, começa desligada</span>,
+      nota: leitura && <span className="nota" data-testid="finops-nota-leitura">{t("a leitura de cache, {p} dos tokens, começa desligada", { p: leitura })}</span>,
       extra: (
-        <div role="group" aria-label="Séries" className="serie-legenda">
+        <div role="group" aria-label={t("Séries")} className="serie-legenda">
           {TOKENS.map((f) => (
             <button key={f} type="button" aria-pressed={!off.includes(f)} onClick={() => setOff(off.includes(f) ? off.filter((x) => x !== f) : [...off, f])}>
-              <i style={{ background: off.includes(f) ? "transparent" : COR[f], borderColor: COR[f] }} aria-hidden="true" /> {LABELS[f]}
+              <i style={{ background: off.includes(f) ? "transparent" : COR[f], borderColor: COR[f] }} aria-hidden="true" /> {t(LABELS[f]!)}
             </button>
           ))}
         </div>
@@ -139,8 +142,8 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
       <table>
         <thead>
           <tr>
-            <th>Quando</th>
-            {["usd", "calls", ...TOKENS].map((f) => <th key={f}>{LABELS[f]}</th>)}
+            <th>{t("Quando")}</th>
+            {["usd", "calls", ...TOKENS].map((f) => <th key={f}>{t(LABELS[f]!)}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -151,10 +154,10 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
               <tr key={r.key}>
                 <th scope="row">{r.label}</th>
                 {m.calls === 0 ? (
-                  <td colSpan={6}>{num("usd", "nenhuma execução · US$ 0,00")}</td>
+                  <td colSpan={6}>{num("usd", semExecucao())}</td>
                 ) : (
                   <>
-                    <td>{num("usd", m.nanoUsd === null ? SEM_CUSTO : value(m, "usd"))}</td>
+                    <td>{num("usd", m.nanoUsd === null ? t(SEM_CUSTO) : value(m, "usd"))}</td>
                     <td>{num("calls", value(m, "calls"))}</td>
                     {["input", "output", "cache_write", "cache_read"].map((f) => <td key={f}>{num(f, value(m, f))}</td>)}
                   </>
@@ -169,13 +172,13 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
 
   return (
     <section className="card dias" data-testid="finops-dias">
-      <h2>{nome.titulo}</h2>
+      <h2>{t(nome.titulo)}</h2>
       {paineis.map((p) => (
         <Grafico key={p.id} p={p} uid={uid} estreito={estreito} onDay={onDay} balao={balao(p.id)} onFoco={() => setFoco(p.id)} />
       ))}
-      {algumCurso && <p className="muted nota-curso">Hachurado = {nome.curso}</p>}
+      {algumCurso && <p className="muted nota-curso">{t(nome.curso)}</p>}
       <details data-testid="finops-dias-tabela" className="dias-tabela">
-        <summary>Ver como tabela</summary>
+        <summary>{t("Ver como tabela")}</summary>
         <Capped items={linhas} render={tabela} />
       </details>
     </section>
@@ -212,7 +215,7 @@ function Grafico({ p, uid, estreito, onDay, balao, onFoco }: { p: Painel; uid: s
       </div>
       {p.extra}
       {p.series.length === 0 ? (
-        <p role="status" className="sem-serie" style={{ height: altura }}>Nenhuma série ligada</p>
+        <p role="status" className="sem-serie" style={{ height: altura }}>{t("Nenhuma série ligada")}</p>
       ) : (
         <div className="grafico" style={{ cursor: "pointer" }}>
           <ResponsiveContainer width="100%" height={altura}>
@@ -227,11 +230,11 @@ function Grafico({ p, uid, estreito, onDay, balao, onFoco }: { p: Painel; uid: s
               <CartesianGrid stroke="var(--color-border)" strokeWidth={1} vertical={false} />
               <XAxis dataKey="label" hide={!p.x} tick={{ fill: "var(--color-muted)", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "var(--color-border)" }} interval="preserveStartEnd" minTickGap={8} height={22} />
               {/* o espaço do rótulo não quebra: "US$ 400 mi" fica numa linha só */}
-              <YAxis width={76} domain={[0, topo]} ticks={ticks} interval={0} tickLine={false} axisLine={false} tickFormatter={(v: number) => (p.tipo === "usd" ? rotuloUsd(v, topo) : rotuloContagem(v)).replace(/ /g, "\u00a0")} tick={{ fill: "var(--color-muted)", fontSize: 12 }} />
+              <YAxis width={76} domain={[0, topo]} ticks={ticks} interval={0} tickLine={false} axisLine={false} tickFormatter={(v: number) => (p.tipo === "usd" ? rotuloUsd(v, topo) : curto(v)).replace(/ /g, "\u00a0")} tick={{ fill: "var(--color-muted)", fontSize: 12 }} />
               {/* sem filterNull={false} o dia sem dado perde o payload e o balão some */}
               <Tooltip content={balao} cursor={{ fill: "var(--color-muted)", fillOpacity: 0.18 }} filterNull={false} isAnimationActive={false} />
               {p.series.map(({ f, cor }) => (
-                <Bar key={f} dataKey={f} name={LABELS[f]} stackId="a" fill={cor} maxBarSize={36} radius={p.arredonda ? [2, 2, 0, 0] : 0} isAnimationActive={false}>
+                <Bar key={f} dataKey={f} name={t(LABELS[f]!)} stackId="a" fill={cor} maxBarSize={36} radius={p.arredonda ? [2, 2, 0, 0] : 0} isAnimationActive={false}>
                   {p.linhas.map((r) => (
                     <Cell key={r.key} fill={r.curso ? `url(#${padrao(f)})` : cor} />
                   ))}

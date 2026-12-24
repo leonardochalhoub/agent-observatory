@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T15:30:00Z
-graph_revision_digest: sha256:646b54b1bbf1496a7a27db4eb0b84e7706c1e5b3e2097111fbc71d297141d7b2
+graph_revision_digest: sha256:972efae13bd57d10277136838cc36aad389fcc6ff66d0247542c62b48d89b33e
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1493,6 +1493,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
+- id: T-20261222-factory-nas-contas-d
+  path: cvg/tasks/T-20261222-factory-nas-contas-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
 - id: T-20261222-factory-nas-listas
   path: cvg/tasks/T-20261222-factory-nas-listas.md
   status: ready
@@ -1519,6 +1525,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-finops-dia-a-dia-c2
   path: cvg/tasks/T-20261222-finops-dia-a-dia-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
+- id: T-20261222-finops-idioma-c2
+  path: cvg/tasks/T-20261222-finops-idioma-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-24T15:30:00Z
@@ -2450,11 +2462,13 @@ ready_queue:
   - T-20261222-factories-idioma
   - T-20261222-factories-no-periodo-c2
   - T-20261222-factories-selos
+  - T-20261222-factory-nas-contas-d
   - T-20261222-factory-nas-listas
   - T-20261222-filtro-na-coluna-c2
   - T-20261222-finops-acabamento-c2
   - T-20261222-finops-barras
   - T-20261222-finops-dia-a-dia-c2
+  - T-20261222-finops-idioma-c2
   - T-20261222-finops-topo
   - T-20261222-finops-tres-cartoes-c2
   - T-20261222-fonte-por-factory
@@ -2546,8 +2560,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 366
-  ready: 337
+  total: 368
+  ready: 339
   in_progress: 0
   blocked: 0
   done: 0

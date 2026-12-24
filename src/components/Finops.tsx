@@ -5,7 +5,9 @@ import { DiaADia } from "./DiaADia";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { CostStateDiff, FinopsPagina, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
-import { dateTime, int, LABELS, modeloCurto, signed, value } from "./format";
+import { dateTime, dolar, int, LABELS, modeloCurto, signed, usd, value } from "./format";
+import { useIdioma } from "./Idioma";
+import { type Chave, datas, EMPRESAS, IDIOMAS, localAtual, t, traduz } from "@/lib/idioma";
 import { Estado } from "./Estado";
 import { Num, type Source } from "./Provenance";
 import { Barras } from "./Barras";
@@ -25,45 +27,50 @@ const RETRY_MS = 2000;
 // espera depois da última mudança de filtro, antes de pedir a busca de novo
 const DEBOUNCE_MS = 300;
 const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
-/** As formas de cobrança do topo, nesta ordem. `segue` vem depois da fatia; `unica` é a nota do primeiro cartão quando só esta forma teve chamada. */
+/** As formas de cobrança do topo, nesta ordem. `segue` vem depois da fatia, após `junta`; `unica` é a nota do primeiro cartão quando só esta forma teve chamada. */
 const FORMAS = [
-  { key: "subscription", id: "kpi-assinatura", titulo: "Pela assinatura", segue: " do equivalente", unica: "tudo pela assinatura" },
-  { key: "api", id: "kpi-api", titulo: "Pago por uso", segue: " do equivalente", unica: "tudo pago por uso" },
-  { key: "unknown", id: "kpi-sem-cobranca", titulo: "Cobrança não identificada", segue: " · o painel não sabe como foi cobrado", unica: "o painel não sabe como foi cobrado" },
+  { key: "subscription", id: "kpi-assinatura", titulo: "Pela assinatura", junta: " ", segue: "do equivalente", unica: "(estimativa) · tudo pela assinatura" },
+  { key: "api", id: "kpi-api", titulo: "Pago por uso", junta: " ", segue: "do equivalente", unica: "(estimativa) · tudo pago por uso" },
+  { key: "unknown", id: "kpi-sem-cobranca", titulo: "Cobrança não identificada", junta: " · ", segue: "o painel não sabe como foi cobrado", unica: "(estimativa) · o painel não sabe como foi cobrado" },
 ] as const;
 const modeloDe = (k: string) => modeloCurto(k) ?? k;
-const EMPRESAS: Record<string, string> = { anthropic: "Anthropic", openai: "OpenAI" };
-/** Quando a tabela foi conferida (datas AAAA-MM-DD): um dia só, ou o intervalo sem repetir o mês e o ano iguais. */
+/** O que o servidor escreve no lugar de um projeto: só isto é texto da tela; o resto do nome é dado. */
+const RESERVAS: Chave[] = ["cópia temporária", "não registrado"];
+const doProjeto = (p: string) => {
+  const reserva = RESERVAS.find((r) => r === p);
+  return reserva ? t(reserva) : p;
+};
+/** Quando a tabela foi conferida (datas AAAA-MM-DD): um dia só, ou o intervalo sem repetir o mês e o ano iguais (em inglês o mês vem sempre no começo). */
 function conferida(de: string, ate: string) {
   const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-  if (de === ate) return `conferida em ${br(de)}`;
-  const inicio = de.slice(0, 7) === ate.slice(0, 7) ? de.slice(8, 10) : de.slice(0, 4) === ate.slice(0, 4) ? br(de).slice(0, 5) : br(de);
-  return `conferida de ${inicio} a ${br(ate)}`;
+  if (de === ate) return t("(conferida em {dia})", { dia: datas(br(de)) });
+  const soDia = de.slice(0, 7) === ate.slice(0, 7) && localAtual() !== IDIOMAS.en.lang;
+  const inicio = soDia ? de.slice(8, 10) : de.slice(0, 4) === ate.slice(0, 4) ? br(de).slice(0, 5) : br(de);
+  return t("(conferida de {inicio} a {fim})", { inicio: datas(inicio), fim: datas(br(ate)) });
 }
 
-const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : `${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`);
+const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : datas(`${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`));
 /** Rótulo de cada projeto como o HTML o mostra: nunca "Todos" (a opção sem filtro) nem igual ao de outro. */
 function projectLabels(projects: string[]) {
-  const used = new Set(["Todos"]);
+  const used = new Set(["Todos", t("Todos")]);
   return projects.map((p) => {
-    const name = p.replace(/\s+/g, " ").trim() || "(sem nome)";
-    let label = name === "Todos" ? "Todos (projeto)" : name;
+    const name = doProjeto(p.replace(/\s+/g, " ").trim()) || t("(sem nome)");
+    let label = name === "Todos" ? t("{nome} (projeto)", { nome: name }) : name;
     for (let n = 2; used.has(label); n++) label = `${name} (${n})`;
     used.add(label);
     return [p, label] as const;
   });
 }
 
-/** No cartão, o número fica numa linha: só o " parcial (N sem dado)" pode ir para a linha de baixo. */
-const custoDoCartao = (t: string) => {
-  if (!t.startsWith("≈")) return t;
-  const i = t.indexOf(" parcial");
-  const junto = (s: string) => s.replace(/ /g, "\u00a0");
-  return i < 0 ? junto(t) : junto(t.slice(0, i)) + t.slice(i);
-};
-
 /** Balde ou total sem execução: o texto que o substitui; `null` quando houve chamada. */
-const idleText = (m: Metric) => (m.calls === 0 ? "nenhuma execução · US$ 0,00" : null);
+const idleText = (m: Metric) => (m.calls === 0 ? t("nenhuma execução · {custo}", { custo: dolar(0) }) : null);
+
+/** No cartão, o número fica numa linha: só o "parcial (N sem dado)" pode ir para a linha de baixo. */
+const custoDoCartao = (m: Metric) => {
+  if (m.nanoUsd === null) return value(m, "usd");
+  const numero = usd(m.nanoUsd).replace(/ /g, "\u00a0");
+  return m.missing ? `${numero} ${t("parcial ({n} sem dado)", { n: m.missing })}` : numero;
+};
 
 /** Uma linha de aviso com o ⚠ à frente; o ícone é decorativo, o texto já diz o aviso. */
 const Aviso = ({ children }: { children: ReactNode }) => (
@@ -80,8 +87,8 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
       <table>
         <thead>
           <tr>
-            {["Execução", "Projeto", "Modelo", "Diferença (US$)", "Diferença (tokens)", "Linha do cost-state", "Linha do transcript"].map((h) => (
-              <th key={h}>{h}</th>
+            {(["Execução", "Projeto", "Modelo", "Diferença (US$)", "Diferença (tokens)", "Linha do cost-state", "Linha do transcript"] as const).map((h) => (
+              <th key={h}>{t(h)}</th>
             ))}
           </tr>
         </thead>
@@ -89,12 +96,12 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
           {list.map((r) => (
             <tr key={r.id} data-testid="cost-state-row">
               <th scope="row">{r.id}</th>
-              <td>{r.project}</td>
+              <td>{doProjeto(r.project)}</td>
               <td>{r.models.join(", ")}</td>
               <td>{signed(r.usd)}</td>
               <td>{int(r.tokens)}</td>
               <td><code>{r.costState}</code></td>
-              <td>{r.transcript === null ? "sem chamada local" : <code>{r.transcript}</code>}</td>
+              <td>{r.transcript === null ? t("sem chamada local") : <code>{r.transcript}</code>}</td>
             </tr>
           ))}
         </tbody>
@@ -103,26 +110,31 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
   );
   return (
     <Aviso>
-      Há diferença para o cost-state do Claude Code.{" "}
+      {t("Há diferença para o cost-state do Claude Code.")}{" "}
       <span>
         {over.runs > 0 && (
           <span>
-            O cost-state do Claude Code registra {signed(over.usd)} ({int(over.tokens)} tokens) a mais em {over.runs} {over.runs === 1 ? "execução" : "execuções"}, sem registro nos arquivos locais. O total acima conta só o que tem fonte.{" "}
+            {t(
+              over.runs === 1
+                ? "O cost-state do Claude Code registra {custo} ({tokens} tokens) a mais em {n} execução, sem registro nos arquivos locais. O total acima conta só o que tem fonte."
+                : "O cost-state do Claude Code registra {custo} ({tokens} tokens) a mais em {n} execuções, sem registro nos arquivos locais. O total acima conta só o que tem fonte.",
+              { custo: signed(over.usd), tokens: int(over.tokens), n: int(over.runs) },
+            )}{" "}
           </span>
         )}
         {behind.runs > 0 && (
           <span>
-            Em {behind.runs} {behind.runs === 1 ? "sessão ainda aberta" : "sessões ainda abertas"} o cost-state está atrasado ({signed(behind.usd)}).{" "}
+            {t(behind.runs === 1 ? "Em {n} sessão ainda aberta o cost-state está atrasado ({custo})." : "Em {n} sessões ainda abertas o cost-state está atrasado ({custo}).", { n: int(behind.runs), custo: signed(behind.usd) })}{" "}
           </span>
         )}
         {above.runs > 0 && (
           <span>
-            Em {above.runs} {above.runs === 1 ? "execução encerrada" : "execuções encerradas"} o painel está acima do cost-state do Claude Code ({signed(above.usd)}).{" "}
+            {t(above.runs === 1 ? "Em {n} execução encerrada o painel está acima do cost-state do Claude Code ({custo})." : "Em {n} execuções encerradas o painel está acima do cost-state do Claude Code ({custo}).", { n: int(above.runs), custo: signed(above.usd) })}{" "}
           </span>
         )}
       </span>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        ver a fonte
+        {t("ver a fonte")}
       </button>
       {open && <CappedRemoto items={rows} total={rowsTotal} more={more} render={table} />}
     </Aviso>
@@ -132,7 +144,7 @@ function CostState({ diff: { over, behind, above, rows, rowsTotal }, more }: { d
 /** Uma linha por chave, um número por coluna, cada um com a fonte do seu recorte. `rola`: a tabela rola dentro do card, como a do dia a dia. */
 function Rows({ head, rows, fields, label, source, shown, rola }: { head: string; rows: Row[]; fields: string[]; label: (k: string) => string; source?: (k: string) => Source; shown?: number; rola?: boolean }) {
   // a tabela de tokens (sem coluna de US$) conta o vazio em tokens
-  const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? "nenhuma execução · 0 tokens" : idleText(m));
+  const idle = (m: Metric) => (idleText(m) && !fields.includes("usd") ? t("nenhuma execução · 0 tokens") : idleText(m));
   const numero = (text: string, k: string, f: string) => (source ? <Num text={text} src={{ ...source(k), field: f }} field={f} /> : text);
   const table = (list: Row[]) => (
     <div className={rola ? "scroll rola-dias" : "scroll"}>
@@ -141,7 +153,7 @@ function Rows({ head, rows, fields, label, source, shown, rola }: { head: string
           <tr>
             <th>{head}</th>
             {fields.map((f) => (
-              <th key={f}>{LABELS[f]}</th>
+              <th key={f}>{t(LABELS[f]!)}</th>
             ))}
           </tr>
         </thead>
@@ -170,6 +182,7 @@ function Rows({ head, rows, fields, label, source, shown, rola }: { head: string
 }
 
 export function Finops() {
+  const { idioma } = useIdioma();
   // cada objeto é um pedido: trocar o filtro ou pedir de novo cria outro, e só a resposta do atual aparece
   const [query, setQuery] = useState<Query>({ period: "mes" });
   const [range, setRange] = useState({ from: "", to: "" });
@@ -234,11 +247,11 @@ export function Finops() {
   const projects = [...new Set([...(snapshot?.data?.projects ?? []), project])].filter((p): p is string => !!p).sort();
   // o rótulo de cada projeto, como o filtro o mostra; a chave vazia também precisa de um (a lista do filtro não a traz)
   const rotuloDoProjeto = new Map(projectLabels([...new Set([...projects, ...(data?.byProject ?? []).map((r) => r.key)])]));
-  const projetoDe = (k: string) => rotuloDoProjeto.get(k) ?? k;
+  const projetoDe = (k: string) => rotuloDoProjeto.get(k) ?? doProjeto(k);
   // da mais cara para a mais barata, e o que não é de nenhuma factory por último
   const porFabrica = porCusto(snapshot?.data?.byFactory ?? []).sort((a, b) => Number(a.key === SEM_FABRICA) - Number(b.key === SEM_FABRICA));
   const nomesDasFabricas = new Map(porFabrica.flatMap((r) => (r.nome ? [[r.key, r.nome] as const] : [])));
-  const fabricaDe = (k: string) => nomesDasFabricas.get(k) ?? "(sem nome)";
+  const fabricaDe = (k: string) => (k === SEM_FABRICA ? t("Sem factory") : (nomesDasFabricas.get(k) ?? t("(sem nome)")));
   // a tabela de preços não muda com o período: a linha fica enquanto a próxima carga não chega
   const fontes = snapshot?.data?.fontes ?? [];
   const apply = (next: PeriodKey, interval?: { from: string; to: string }) => setQuery({ period: next, ...interval, ...(project ? { project } : {}) });
@@ -248,7 +261,7 @@ export function Finops() {
     else if (period === "intervalo") apply("mes");
   };
   // a fonte pede as datas que o instantâneo resolveu, nunca o período relativo (o dia pode virar com a tela aberta)
-  const day = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const day = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
   const src = (extra: Source = {}) => ({
     ...query,
     period: "intervalo",
@@ -275,18 +288,18 @@ export function Finops() {
   const costTotal = q ? (q.costState.rowsTotal ?? q.costState.rows.length) : 0;
   // um item por aviso: a contagem do título é o tamanho desta lista
   const avisos: ReactNode[] = [];
-  if (q && q.undatedCalls > 0) avisos.push(<Aviso key="sem-instante">Há chamadas sem instante registrado: ficam fora de qualquer período.</Aviso>);
-  if (q && q.unpricedCalls > 0) avisos.push(<Aviso key="sem-preco">Há chamadas sem preço neste período: o equivalente é parcial.</Aviso>);
+  if (q && q.undatedCalls > 0) avisos.push(<Aviso key="sem-instante">{t("Há chamadas sem instante registrado: ficam fora de qualquer período.")}</Aviso>);
+  if (q && q.unpricedCalls > 0) avisos.push(<Aviso key="sem-preco">{t("Há chamadas sem preço neste período: o equivalente é parcial.")}</Aviso>);
   if (q && q.callsWithoutTokens > 0)
     avisos.push(
       <Aviso key="sem-tokens">
-        {int(q.callsWithoutTokens)} {q.callsWithoutTokens === 1 ? "chamada sem registro de tokens nos arquivos locais: não entra" : "chamadas sem registro de tokens nos arquivos locais: não entram"} no equivalente.
+        {t(q.callsWithoutTokens === 1 ? "{n} chamada sem registro de tokens nos arquivos locais: não entra no equivalente." : "{n} chamadas sem registro de tokens nos arquivos locais: não entram no equivalente.", { n: int(q.callsWithoutTokens) })}
       </Aviso>,
     );
   if (q && q.ignoredLines > 0)
     avisos.push(
       <Aviso key="linhas">
-        Há linhas ignoradas na leitura: ver <a href="/ingestao">Ingestão</a>.
+        {t("Há linhas ignoradas na leitura: ver")} <a href="/ingestao">{t("Ingestão")}</a>.
       </Aviso>,
     );
   if (q && costTotal > 0) avisos.push(<CostState key="custo" diff={q.costState} more={() => resto<CostStateDiff>("costState")} />);
@@ -301,46 +314,46 @@ export function Finops() {
   const cartoes = formas.length > 1 ? formas : [];
   return (
     <main className="page finops">
-      <h1>FinOps</h1>
-      <p className="muted">Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.</p>
+      <h1>{t("FinOps")}</h1>
+      <p className="muted">{t("Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.")}</p>
       {fontes.length > 0 && (
         <p className="muted" data-testid="finops-fontes">
-          Cada modelo usa a tabela da sua empresa:{" "}
+          {t("Cada modelo usa a tabela da sua empresa:")}{" "}
           {fontes.map((f, i) => (
             <span key={f.empresa}>
               {i > 0 && " · "}
               <a href={f.url} target="_blank" rel="noopener noreferrer">
                 {EMPRESAS[f.empresa] ?? f.empresa}
               </a>{" "}
-              ({conferida(f.de, f.ate)})
+              {conferida(f.de, f.ate)}
             </span>
           ))}
-          . Antigravity e Grok ainda não entram na conta.
+          . {t("Antigravity e Grok ainda não entram na conta.")}
         </p>
       )}
-      <section className="card filtros" data-testid="finops-filtros" aria-label="Filtros">
-        <div role="group" aria-label="Período" className="periodos">
+      <section className="card filtros" data-testid="finops-filtros" aria-label={t("Filtros")}>
+        <div role="group" aria-label={t("Período")} className="periodos">
           {PERIODS.map(([key, label]) => (
             <button key={key} data-testid={`period-${key}`} aria-pressed={period === key} onClick={() => {
                 // limpa De/Até: repetir as mesmas datas volta a valer como intervalo
                 setRange({ from: "", to: "" });
                 if (key !== period) apply(key); // o período já ativo não recarrega (S1)
               }}>
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
         <div className="campos">
           <label>
-            De <input type="date" lang="pt-BR" data-testid="period-from" value={range.from} onChange={(e) => custom({ ...range, from: e.target.value })} />
+            {t("De")} <input type="date" lang={IDIOMAS[idioma].lang} data-testid="period-from" value={range.from} onChange={(e) => custom({ ...range, from: e.target.value })} />
           </label>
           <label>
-            Até <input type="date" lang="pt-BR" data-testid="period-to" value={range.to} onChange={(e) => custom({ ...range, to: e.target.value })} />
+            {t("Até")} <input type="date" lang={IDIOMAS[idioma].lang} data-testid="period-to" value={range.to} onChange={(e) => custom({ ...range, to: e.target.value })} />
           </label>
           <label>
-            Projeto{" "}
+            {t("Projeto")}{" "}
             <select data-testid="finops-project" value={project} onChange={(e) => setQuery({ period, ...dates, ...(e.target.value ? { project: e.target.value } : {}) })}>
-              <option value="">Todos</option>
+              <option value="">{t("Todos")}</option>
               {projectLabels(projects).map(([p, label]) => (
                 <option key={p} value={p}>
                   {label}
@@ -350,44 +363,43 @@ export function Finops() {
           </label>
         </div>
       </section>
-      {!range.from !== !range.to && <p role="status">Intervalo não aplicado: falta a data {range.from ? "final (Até)" : "inicial (De)"}.</p>}
+      {!range.from !== !range.to && <p role="status">{t(range.from ? "Intervalo não aplicado: falta a data final (Até)." : "Intervalo não aplicado: falta a data inicial (De).")}</p>}
       {!current && <Estado tipo="carregando" />}
-      {current && !data && <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", testid: "finops-retry", onClick: reload }} />}
+      {current && !data && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), testid: "finops-retry", onClick: reload }} />}
       {data && (
         <>
           <div className="periodo-linha">
-            <p data-testid="period-label">{data.range.label}</p>
-            <p className="muted" data-testid="loaded-at">dados de {dateTime(current?.at ?? null)}</p>
-            {since && <p className="muted" data-testid="data-since">dados desde {since}</p>}
+            <p data-testid="period-label">{datas(traduz(data.range.label))}</p>
+            <p className="muted" data-testid="loaded-at">{t("dados de {quando}", { quando: dateTime(current?.at ?? null) })}</p>
+            {since && <p className="muted" data-testid="data-since">{t("dados desde {dia}", { dia: since })}</p>}
           </div>
           {/* o topo: o custo e como ele foi pago; cada forma com chamada tem o seu cartão, e a fatia dela no equivalente */}
-          <section className="kpis" data-testid="finops-kpis" aria-label="Indicadores">
-            <h2 className="sr-only">Indicadores</h2>
+          <section className="kpis" data-testid="finops-kpis" aria-label={t("Indicadores")}>
+            <h2 className="sr-only">{t("Indicadores")}</h2>
             <article className="card kpi" data-testid="kpi-custo">
-              <h3>Equivalente em API</h3>
+              <h3>{t("Equivalente em API")}</h3>
               <p className="big" data-testid="finops-total">
-                <Num text={custoDoCartao(idleText(data.total) ?? value(data.total, "usd"))} src={src({ field: "usd" })} />
+                <Num text={idleText(data.total) ?? custoDoCartao(data.total)} src={src({ field: "usd" })} />
               </p>
-              <p className="muted">
-                (estimativa){unica && ` · ${unica.unica}`}
-              </p>
+              <p className="muted">{t(unica ? unica.unica : "(estimativa)")}</p>
             </article>
             {cartoes.map((f) => {
               const parte = fatia(f.metric.nanoUsd, data.total.nanoUsd);
               return (
                 <article className="card kpi" data-testid={f.id} key={f.key}>
-                  <h3>{f.titulo}</h3>
+                  <h3>{t(f.titulo)}</h3>
                   <p className="big">
-                    <Num text={custoDoCartao(value(f.metric, "usd"))} src={src({ field: "usd", billing: f.key })} />
+                    <Num text={custoDoCartao(f.metric)} src={src({ field: "usd", billing: f.key })} />
                   </p>
                   <p className="muted">
                     {parte ? (
                       <>
                         <span data-testid="finops-fatia">{parte}</span>
-                        {f.segue}
+                        {f.junta}
+                        {t(f.segue)}
                       </>
                     ) : (
-                      "custo não calculado"
+                      t("custo não calculado")
                     )}
                   </p>
                 </article>
@@ -397,14 +409,14 @@ export function Finops() {
           <DiaADia buckets={data.buckets} bucket={data.range.bucket} total={data.total} label={when} source={(k) => src({ bucket: k })} onDay={(d) => custom({ from: d, to: d })} />
           {/* modelo, projeto e factory em barras, lado a lado (barras.css); a tabela inteira, do maior custo para o menor, fica recolhida em cada card */}
           <div className="barras-par">
-            <Barras id="finops-tabela-model" titulo="Por modelo" plural="modelos" linhas={data.byModel} total={data.total.nanoUsd} nome={modeloDe} source={(k) => src({ model: k })}>
-              <Rows head="Modelo" rows={porCusto(data.byModel)} fields={["usd", "total"]} label={modeloDe} source={(k) => src({ model: k })} shown={data.byModel.length} rola />
+            <Barras id="finops-tabela-model" titulo={t("Por modelo")} plural="modelos" linhas={data.byModel} total={data.total.nanoUsd} nome={modeloDe} source={(k) => src({ model: k })}>
+              <Rows head={t("Modelo")} rows={porCusto(data.byModel)} fields={["usd", "total"]} label={modeloDe} source={(k) => src({ model: k })} shown={data.byModel.length} rola />
             </Barras>
-            <Barras id="finops-tabela-project" titulo="Por projeto" plural="projetos" linhas={data.byProject} total={data.total.nanoUsd} nome={projetoDe} source={(k) => src({ project: k })}>
-              <Rows head="Projeto" rows={porCusto(data.byProject)} fields={["usd", "total"]} label={projetoDe} source={(k) => src({ project: k })} shown={data.byProject.length} rola />
+            <Barras id="finops-tabela-project" titulo={t("Por projeto")} plural="projetos" linhas={data.byProject} total={data.total.nanoUsd} nome={projetoDe} dica={doProjeto} source={(k) => src({ project: k })}>
+              <Rows head={t("Projeto")} rows={porCusto(data.byProject)} fields={["usd", "total"]} label={projetoDe} source={(k) => src({ project: k })} shown={data.byProject.length} rola />
             </Barras>
-            <Barras id="finops-tabela-factory" titulo="Por factory" plural="factories" linhas={porFabrica} total={data.total.nanoUsd} nome={fabricaDe} fixa={SEM_FABRICA} notaFixa={{ href: "/factories/sem-factory", texto: "Conversas com os bots, agentes sem SUPERVISOR conhecido e outras pastas" }} source={(k) => src({ factory: k })}>
-              <Rows head="Factory" rows={porFabrica} fields={["usd", "total"]} label={fabricaDe} source={(k) => src({ factory: k })} shown={porFabrica.length} rola />
+            <Barras id="finops-tabela-factory" titulo={t("Por factory")} plural="factories" linhas={porFabrica} total={data.total.nanoUsd} nome={fabricaDe} fixa={SEM_FABRICA} notaFixa={{ href: "/factories/sem-factory", texto: t("Conversas com os bots, agentes sem SUPERVISOR conhecido e outras pastas") }} source={(k) => src({ factory: k })}>
+              <Rows head={t("Factory")} rows={porFabrica} fields={["usd", "total"]} label={fabricaDe} source={(k) => src({ factory: k })} shown={porFabrica.length} rola />
             </Barras>
           </div>
           {/* as últimas operações: a lista vem uma vez por carga (a foto dela); trocar o período desmonta o card e a escolha segue aqui */}
@@ -421,44 +433,44 @@ export function Finops() {
           {/* o resto do topo, recolhido: tokens, chamadas, agentes e tempo; os números mudam de lugar, a fonte é a mesma */}
           <details className="card recolhido" data-testid="finops-mais-numeros" open={maisAberto} onToggle={(e) => setMaisAberto(e.currentTarget.open)}>
             <summary>
-              <h2>Mais números</h2>
+              <h2>{t("Mais números")}</h2>
             </summary>
             <div className="kpis">
               {/* sem execução, o custo já diz tudo: o cartão de tokens não aparece */}
               {!idleText(data.total) && (
                 <article className="kpi" data-testid="kpi-tokens">
-                  <h3>Tokens</h3>
+                  <h3>{t("Tokens")}</h3>
                   <p className="big" data-field="total">
                     <Num text={value(data.total, "total")} src={src({ field: "total" })} />
                   </p>
                 </article>
               )}
               <article className="kpi" data-testid="kpi-chamadas">
-                <h3>Chamadas</h3>
+                <h3>{t("Chamadas")}</h3>
                 <p className="big" data-field="calls">
                   <Num text={value(data.total, "calls")} src={src({ field: "calls" })} />
                 </p>
               </article>
               <article className="kpi" data-testid="kpi-agentes">
-                <h3>Agentes</h3>
+                <h3>{t("Agentes")}</h3>
                 <p className="big" data-field="agents">
                   <Num text={value(data.total, "agents")} src={src({ field: "agents" })} />
                 </p>
               </article>
               <article className="kpi" data-testid="kpi-parede">
-                <h3>Tempo somado</h3>
+                <h3>{t("Tempo somado")}</h3>
                 <p className="big" data-field="duracao">
                   <Num text={value(data.total, "duracao")} src={src({ field: "duracao" })} />
                 </p>
-                <p className="muted">Soma das execuções; as em paralelo contam cada uma.</p>
+                <p className="muted">{t("Soma das execuções; as em paralelo contam cada uma.")}</p>
               </article>
             </div>
             {/* detalhe de tokens: uma linha de pares abaixo da grade, com os mesmos números do cartão de Tokens */}
             {!idleText(data.total) && (
-              <dl className="tokens-detalhe" data-testid="finops-tokens-detalhe" aria-label="Tokens por tipo">
+              <dl className="tokens-detalhe" data-testid="finops-tokens-detalhe" aria-label={t("Tokens por tipo")}>
                 {["input", "output", "cache_write", "cache_read"].map((f) => (
                   <div key={f} data-field={f}>
-                    <dt>{LABELS[f]}</dt>
+                    <dt>{t(LABELS[f]!)}</dt>
                     <dd>
                       <Num text={value(data.total, f)} src={src({ field: f })} />
                     </dd>
@@ -471,9 +483,9 @@ export function Finops() {
           {avisos.length > 0 && (
             <details className="card recolhido avisos" data-testid="finops-avisos" open={avisosAbertos} onToggle={(e) => setAvisosAbertos(e.currentTarget.open)}>
               <summary>
-                <h2>{`Qualidade do dado: ${avisos.length} ${avisos.length === 1 ? "aviso" : "avisos"}`}</h2>
+                <h2>{t(avisos.length === 1 ? "Qualidade do dado: {n} aviso" : "Qualidade do dado: {n} avisos", { n: avisos.length })}</h2>
               </summary>
-              <ul className="quality" aria-label="Qualidade do dado">
+              <ul className="quality" aria-label={t("Qualidade do dado")}>
                 {avisos}
               </ul>
             </details>

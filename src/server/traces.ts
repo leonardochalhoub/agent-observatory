@@ -7,7 +7,7 @@ import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
 import { factoryDasExecucoes, lerDeclaracao } from "./factories";
 import { repoOf } from "./label";
-import { callDetails, callsByRun, dadosDaFabrica, lastEffort, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
+import { callDetails, callsByRun, contaPorFactory, dadosDaFabrica, lastEffort, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
 import { papeisDoGrafo, type Papel } from "./papeis";
 import { redact } from "./redact";
 import { chamadoresDe, donoDasSessoes, tarefasDoOrca, type DonoDaSessao } from "./tarefas";
@@ -469,14 +469,13 @@ export function tabelaDeTraces(db: Db, recortes = true): TabelaDeTraces {
   return { total: runs.length, opcoes, linhas };
 }
 
-/** A parte barata, sem banco: filtra, soma, ordena e corta. Não altera a tabela. */
-export function paginaDeTraces(tabela: TabelaDeTraces, f: FiltroDaPagina = {}, now = new Date()): TracePage {
+/** As linhas da tabela que passam no filtro, na ordem dela. Pura. */
+export function filtraLinhas(tabela: TabelaDeTraces, f: FiltroDaPagina = {}, now = new Date()): LinhaDaTabela[] {
   const periodo = f.periodo ? periodRange(f.periodo, now) : null;
   const papeisPedidos = f.papel ? new Set(f.papel.split(",").map((p) => p.trim())) : null;
   const texto = f.q?.toLowerCase();
 
-  const filtradas = tabela.linhas
-    .filter(
+  return tabela.linhas.filter(
       (l) =>
         (!f.dentro || f.dentro.has(l.id)) &&
         (f.tarefaNumero === undefined || l.tarefas.includes(f.tarefaNumero)) &&
@@ -489,9 +488,18 @@ export function paginaDeTraces(tabela: TabelaDeTraces, f: FiltroDaPagina = {}, n
         (!f.estado || l.status === f.estado) &&
         (!f.erro || l.errors > 0) &&
         (!texto || l.name.toLowerCase().includes(texto) || l.project.toLowerCase().includes(texto) || (l.tarefa ?? "").toLowerCase().includes(texto)),
-    )
-    // as linhas saem sem os três campos que só os filtros usam
-    .map(({ modelos: _modelos, tarefas: _tarefas, factory: _factory, ...linha }): TraceRow => linha);
+  );
+}
+
+/** Quantas dessas linhas há em cada factory (a da linha, já resolvida na tabela). */
+export function porFactoryDas(linhas: LinhaDaTabela[], declaradas: { id: string }[]): Record<string, number> {
+  return contaPorFactory(declaradas, linhas.map((l) => l.factory));
+}
+
+/** A parte barata, sem banco: filtra, soma, ordena e corta. Não altera a tabela. */
+export function paginaDeTraces(tabela: TabelaDeTraces, f: FiltroDaPagina = {}, now = new Date()): TracePage {
+  // as linhas saem sem os três campos que só os filtros usam
+  const filtradas = filtraLinhas(tabela, f, now).map(({ modelos: _modelos, tarefas: _tarefas, factory: _factory, ...linha }): TraceRow => linha);
 
   const chave = CHAVES[f.sort ?? "inicio"];
   const desc = (f.dir ?? "desc") === "desc";
