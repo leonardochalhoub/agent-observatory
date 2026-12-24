@@ -1,12 +1,12 @@
 ---
-id: T-20261222-numeros-prontos
+id: T-20261222-numeros-prontos-c2
 title: "Abas abrem com os números prontos, mesmo depois de atualizar"
 titulo: "Abas abrem com os números prontos"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,10 +16,7 @@ touches_paths:
   - src/server/prontas.ts
   - src/server/runtime.ts
   - src/components/Finops.tsx
-  - tests/integration/respostas-prontas.spec.ts
-creates_paths:
-  - tests/unit/prontas-aquece.spec.ts
-  - tests/e2e/finops-espera.spec.ts
+creates_paths: []
 source_note: "F18a numeros-prontos"
 created: 2026-12-24T03:56:27Z
 tags: []
@@ -39,13 +36,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/prontas-aquece.spec.ts
-    - tests/e2e/finops-espera.spec.ts
-signed_off: true
-signed_off_by: supervisor:Iara
-signed_off_at: 2026-12-24T03:58:32Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:01df65b4ca39c363c67ff0f9001c184816e2f586a09cc2af74c27ddb7a6f3dd6
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-dados-ts; leia a definição dela e atue como tal.
 
@@ -71,6 +65,12 @@ O que muda: ao ligar, o servidor calcula a resposta padrão de cada aba pesada, 
 
 ## Context
 Os testes já estão no repositório: `tests/unit/prontas-aquece.spec.ts` (AQ-1 a AQ-5), `tests/integration/respostas-prontas.spec.ts` (novos RI-6 e RI-7) e `tests/e2e/finops-espera.spec.ts` (FE-1). Não mexa neles. Fora desta folha: deixar as contas mais rápidas, mudar o que a tela mostra, `db.ts`, `ingest.ts`, `config/prices.json`.
+
+## Ciclo anterior
+
+- causa: NH-3 a NH-5 pediam que só o Desempenho fosse calculado ao ligar, a regra antiga; o código do c1 estava certo
+- correcao: teste ajustado para as seis contas ao ligar; o worker não mexe em teste
+- skill: factory-licoes
 
 ## Goal
 Depois de ligar, ou de horas sem uso, o dono abre qualquer aba e vê os números, sem o aviso de erro.
