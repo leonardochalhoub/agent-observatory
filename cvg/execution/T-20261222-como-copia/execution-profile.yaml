@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-como-copia@13ad57743669",
+    "epoch": "T-20261222-como-copia@fedd7b2efe0c",
     "grants": [
       {
         "capability": "fs.read",
@@ -34,6 +34,7 @@
         "scope": [
           "src/app/layout.tsx",
           "src/components/ComoTrabalhamos.tsx",
+          "src/components/como-trabalhamos.css",
           "tests/e2e/como-trabalhamos.spec.ts"
         ]
       },
@@ -58,6 +59,7 @@
         "scope": [
           "src/app/layout.tsx",
           "src/components/ComoTrabalhamos.tsx",
+          "src/components/como-trabalhamos.css",
           "tests/e2e/como-trabalhamos.spec.ts"
         ]
       },
@@ -300,7 +302,7 @@
     "id": "T-20261222-como-copia",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-como-copia.md",
-      "sha256": "13ad57743669626bf49da9929f77646154e6380812f3a139b82283620041e16e"
+      "sha256": "fedd7b2efe0c81ce17e25b827c89df8ddc9da4332f2a54c46e1afe7e1209e78d"
     }
   },
   "topology": {

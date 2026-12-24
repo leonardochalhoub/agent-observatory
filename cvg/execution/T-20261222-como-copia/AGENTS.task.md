@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-como-copia.md`
 - **Contract:** `cvg/execution/T-20261222-como-copia/execution-profile.yaml`
-- **Epoch:** `T-20261222-como-copia@13ad57743669`
+- **Epoch:** `T-20261222-como-copia@fedd7b2efe0c`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -15,6 +15,7 @@ A página `/agile?visao=como` leva os links certos, mostra os números no format
 
 - `src/app/layout.tsx`
 - `src/components/ComoTrabalhamos.tsx`
+- `src/components/como-trabalhamos.css`
 - `tests/e2e/como-trabalhamos.spec.ts`
 
 **Never touch:**
