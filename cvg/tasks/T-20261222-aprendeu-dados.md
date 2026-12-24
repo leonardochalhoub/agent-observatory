@@ -43,9 +43,10 @@ tests:
   paths:
     - tests/unit/desempenho-aprendeu.spec.ts
     - tests/unit/desempenho-rota.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Isabel
+signed_off_at: 2026-12-24T06:30:05Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:121afcc9092a0c6d9e82451bff225d0f35732add317b1bdfb03034b9389d330d
 ---
 Papel: worker Joaquim | especialista-dados-ts.
 
