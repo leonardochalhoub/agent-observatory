@@ -178,10 +178,33 @@ function resultadoDe(real: number, previsto: number): { vezes: number; resultado
   return { vezes, resultado };
 }
 
+/** A primeira estimativa com previsto maior que 0; a conta e o começo do relógio usam esta. */
+const estimativaQueVale = (fatos: Fato[]): Fato | undefined => fatos.find((f) => f.fato === "estimativa" && (numero(f.previsto_min) ?? 0) > 0);
+
+/** Os fatos de cada tarefa, do mais velho ao mais novo. */
+function porTarefa(fatos: Fato[]): Map<number, Fato[]> {
+  const saida = new Map<number, Fato[]>();
+  for (const f of [...fatos].sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora))) {
+    const lista = saida.get(f.tarefa);
+    if (lista) lista.push(f);
+    else saida.set(f.tarefa, [f]);
+  }
+  return saida;
+}
+
+/** B-7: tarefa → hora da estimativa que vale, só se ela for "antes". */
+function comecosDe(fatos: Fato[]): Map<number, number> {
+  const saida = new Map<number, number>();
+  for (const [tarefa, lista] of porTarefa(fatos)) {
+    const estimativa = estimativaQueVale(lista);
+    if (estimativa?.quando === "antes") saida.set(tarefa, Date.parse(estimativa.hora));
+  }
+  return saida;
+}
+
 /** Uma linha; `fatos` são os da tarefa, do mais velho ao mais novo. */
 function monta(tarefa: { numero: number; titulo: string; factory: string | null }, r: Relogio, etapas: Etapa[], fatos: Fato[]): Linha {
-  // a primeira estimativa com previsto maior que 0
-  const estimativa = fatos.find((f) => f.fato === "estimativa" && (numero(f.previsto_min) ?? 0) > 0);
+  const estimativa = estimativaQueVale(fatos);
   const previstoMin = numero(estimativa?.previsto_min);
   const anotadas = new Map<Causa, number>();
   let escrita: { frase: string; onde: string } | undefined;
@@ -272,17 +295,12 @@ export function montaDesempenho(e: {
   fatos: ReturnType<typeof lerFatos>;
   agora: number;
 }): Desempenho {
-  const porTarefa = new Map<number, Fato[]>();
-  for (const f of [...e.fatos.fatos].sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora))) {
-    const lista = porTarefa.get(f.tarefa);
-    if (lista) lista.push(f);
-    else porTarefa.set(f.tarefa, [f]);
-  }
+  const fatosDe = porTarefa(e.fatos.fatos);
 
   const linhas = e.tarefas
     .flatMap((t) => {
       const r = e.relogios.get(t.numero);
-      return r ? [monta(t, r, e.etapas.get(t.numero) ?? [], porTarefa.get(t.numero) ?? [])] : [];
+      return r ? [monta(t, r, e.etapas.get(t.numero) ?? [], fatosDe.get(t.numero) ?? [])] : [];
     })
     .sort((a, b) => ORDEM.indexOf(a.resultado) - ORDEM.indexOf(b.resultado) || distancia(b) - distancia(a) || b.tarefa - a.tarefa);
 
@@ -292,15 +310,16 @@ export function montaDesempenho(e: {
   const base = antes.length >= 10 ? "antes" : "depois";
   const usadas = base === "antes" ? antes : comparadas;
 
-  const licoes = linhas
-    .flatMap((l) => (porTarefa.get(l.tarefa) ?? []).flatMap((f) => (f.fato === "licao" ? [{ f, tarefa: l.tarefa }] : [])))
-    .flatMap(({ f, tarefa }): LinhaLicao[] => {
+  // B-5: toda lição do arquivo, de qualquer período e tarefa; antes/depois só das comparadas do recorte
+  const licoes = e.fatos.fatos
+    .filter((f) => f.fato === "licao")
+    .flatMap((f): LinhaLicao[] => {
       const causa = causaDe(f.causa);
       if (!causa || typeof f.licao !== "string" || typeof f.onde !== "string") return [];
       const desde = Date.parse(f.hora);
       const media = (lado: Linha[]) => (lado.length ? Math.round(soma(lado.map((l) => minutosDe(l, causa))) / lado.length) : null);
       return [{
-        causa, licao: f.licao, onde: f.onde, desde: f.hora, tarefa,
+        causa, licao: f.licao, onde: f.onde, desde: f.hora, tarefa: f.tarefa,
         antesMin: media(comparadas.filter((l) => Date.parse(l.inicio) < desde)),
         depoisMin: media(comparadas.filter((l) => Date.parse(l.inicio) >= desde)),
       }];
@@ -322,7 +341,7 @@ export function montaDesempenho(e: {
       base,
     },
     tarefas: linhas,
-    causas: tabelaDeCausas(linhas),
+    causas: tabelaDeCausas(usadas),
     licoes,
     avisos,
   };
@@ -334,12 +353,13 @@ export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string |
   const vivas = tarefasDoOrca(db).filter((t) => t.estado !== "canceled");
   const doRecorte = filtro.factory === null ? vivas : tarefasDaFactory(db, vivas, filtro.factory);
   const dona = factoryDasExecucoes(db, lerDeclaracao().declaradas);
-  const relogios = relogioPorTarefa(db, agora.getTime());
+  const fatos = lerFatos();
+  const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(fatos.fatos));
   const tarefas = doRecorte.flatMap((t) => {
     const r = relogios.get(t.numero);
     if (!r || !(r.aberta || (r.fim >= from.getTime() && r.fim < to.getTime()))) return [];
     const factory = factoryDaTarefa(t, dona);
     return [{ numero: t.numero, titulo: t.titulo, factory: factory === SEM_FACTORY ? null : factory }];
   });
-  return montaDesempenho({ tarefas, relogios, etapas: etapasPorTarefa(db), fatos: lerFatos(), agora: agora.getTime() });
+  return montaDesempenho({ tarefas, relogios, etapas: etapasPorTarefa(db), fatos, agora: agora.getTime() });
 }

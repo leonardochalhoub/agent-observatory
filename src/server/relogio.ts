@@ -218,7 +218,8 @@ function emFaixas(inicio: number, fim: number, ordem: [Parte, Intervalo[]][]): F
   return junta(junta(pedacos).map((f) => (f.parte === "parada" && f.ate - f.de <= JUNTO ? { ...f, parte: "preparando" } : f)));
 }
 
-export function relogioPorTarefa(db: Db, agora: number): Map<number, Relogio> {
+/** `comecos`: tarefa → hora da 1ª estimativa "antes" (B-7); sem ela, o começo é o de sempre. */
+export function relogioPorTarefa(db: Db, agora: number, comecos: Map<number, number> = new Map()): Map<number, Relogio> {
   const saida = new Map<number, Relogio>();
   const meta = db.raw.prepare("SELECT value FROM meta WHERE key = 'orca'").get() as { value: string } | undefined;
   const itens: Item[] = meta ? ((JSON.parse(meta.value) as OrcaState).items ?? []) : [];
@@ -272,13 +273,22 @@ export function relogioPorTarefa(db: Db, agora: number): Map<number, Relogio> {
     const janelasDe = new Map<number, Intervalo[]>(); // supervisora → as janelas dela neste item
     let aberta = false;
 
-    for (const d of item.dispatches) {
-      if (donos.get(d.ref) !== item.number || d.startedAt === null) continue;
+    // 1ª passada: os despachos que valem hoje, cada um com o seu começo e o seu fim
+    const achados = item.dispatches.flatMap((d): { sups: number[]; de: number; acerto: number | null }[] => {
+      if (donos.get(d.ref) !== item.number || d.startedAt === null) return [];
       const sups = [...new Set([d.ref, d.latest].flatMap((id) => (id ? (supervisorasDe.get(id) ?? []) : [])))];
       const comeco = Math.min(Date.parse(d.startedAt), ...(d.latest && d.latest !== d.ref ? (supervisorasDe.get(d.ref) ?? []) : []).map((s) => resumo(s).pontos[0] ?? Infinity));
       const acerto = d.settledAt === null ? null : Date.parse(d.settledAt);
       const de = sups.reduce((menor, s) => Math.min(menor, resumo(s).pontos.find((t) => t >= comeco) ?? Infinity), Infinity);
-      if (de === Infinity || (acerto !== null && de > acerto)) continue;
+      if (de === Infinity || (acerto !== null && de > acerto)) return [];
+      return [{ sups, de, acerto }];
+    });
+    // B-7: com a estimativa "antes", valem só os despachos que chegam até a hora dela
+    const combinado = comecos.get(item.number);
+    const chegam = combinado === undefined ? [] : achados.filter((a) => a.acerto === null || a.acerto >= combinado);
+
+    // 2ª passada: o que cada despacho conta
+    for (const { sups, de, acerto } of chegam.length ? chegam : achados) {
       const outras = alcancadas(sups).filter((s) => (resumo(s).pontos[0] ?? -Infinity) >= de - MINUTO);
       const todas = [...sups, ...outras];
       const emAberto = acerto === null && item.status !== "done" && item.status !== "canceled";
@@ -307,8 +317,11 @@ export function relogioPorTarefa(db: Db, agora: number): Map<number, Relogio> {
     }
     if (!janelas.length) continue;
 
-    const inicio = Math.min(...janelas.map((j) => j[0]));
-    const fim = aberta ? agora : Math.max(...janelas.map((j) => j[1]));
+    const inicio = Math.min(...(chegam.length ? [combinado!] : []), ...janelas.map((j) => j[0]));
+    const ultimo = aberta ? agora : Math.max(...janelas.map((j) => j[1]));
+    // B-1: tarefa concluída vai até a hora da conclusão, se ela for depois do último despacho (NaN não passa)
+    const concluiu = item.status === "done" || item.status === "canceled" ? Date.parse(item.historico?.findLast((h) => h.para === item.status)?.em ?? "") : NaN;
+    const fim = concluiu > ultimo ? concluiu : ultimo;
 
     // repetida: a mudança vale de qualquer hora da sessão; a conferência, só de dentro das janelas do item
     for (const [s, suas] of janelasDe) {
@@ -316,7 +329,7 @@ export function relogioPorTarefa(db: Db, agora: number): Map<number, Relogio> {
       for (const p of resumo(s).passos) {
         if (p.muda) feitas.clear();
         if (p.chk === null || p.ate === null || p.ate - p.de < 20_000 || !suas.some(([a, b]) => p.de >= a && p.de <= b)) continue;
-        if (feitas.has(p.chk)) repetidas.push(...recorta([[p.de, p.ate]], inicio, fim));
+        if (feitas.has(p.chk)) repetidas.push(...recorta([[p.de, p.ate]], inicio, ultimo));
         feitas.add(p.chk);
       }
     }
