@@ -100,7 +100,13 @@ Regras da amostra que ele aprovou:
 
 ## Nomes que `tests/unit/conversa-na-tarefa.spec.ts` importa de `src/lib/conversa.ts`
 `acharLinks, agrupar, buscar, filtrar, limiteAoVivo, marcas, montar, rotuloMais, separaAnexos, textoDosPontos, visiveis` e os tipos `Ac, Pontos`. Assinaturas: `filtrar(ev,{vista,soDono})`, `montar(ev,{vista,soDono,termo?,novo?})`, `agrupar(ev): Ac[][]`, `buscar(ev,termo): Ac[]`, `marcas(texto,termo): {texto,marca}[]`, `separaAnexos(texto): [string,string[]]`, `acharLinks(texto): ({tipo:"texto",texto}|{tipo:"link",texto,href})[]`, `textoDosPontos(p|null)`, `visiveis(itens,limite=20)`, `rotuloMais(total,limite=20)`, `limiteAoVivo(limite,novos)`. A busca procura só no que se lê (texto, nota, título, de, para, pergunta, opções, nome do autor), nunca em nome de campo.
-O código já ensaiado está em `~/.local/state/obs-249/ensaio/` (`ensaio.mjs`, função `monta`, e `conversa.css`); o anexo com os blocos D (marcação), E (CSS) e F (textos) está em `~/.local/share/agent-observatory-specs/SPEC_F80_CONVERSA_DA_TAREFA.md`. Copie: o desenho não se refaz.
+## Gabarito: COPIE, não refaça (leia antes de escrever)
+Tudo está nesta pasta, em `tests/fixtures/conversa-desenho/` (só leitura). Não procure nada fora dela nem da sua pasta.
+1. `conversa.css`: copie o arquivo INTEIRO, como está, para `src/components/conversa.css`. Nenhuma regra a mais, a menos ou mudada (um teste compara).
+2. `textos.json`: copie para `src/i18n/conversa.json` e use exatamente estas chaves em `t(...)`. Nenhum texto inventado.
+3. `marcacao.md`: as regras C-1 a C-12 e a marcação D (elementos e classes). Siga à risca.
+4. `ensaio-monta.txt`: o código ensaiado (função `monta`), de onde saem a marcação e as contas. Traduza para React; o resultado na tela tem de ser o dele.
+Os testes de tela passam de 3 min de navegador (cerca de 4 min) porque a aba é nova em três larguras e muda o topo que quatro telas antigas medem.
 
 ## Onde mexer (arquivo e função)
 

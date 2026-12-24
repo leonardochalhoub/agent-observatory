@@ -242,3 +242,18 @@ describe("três línguas (regra F, e os textos que não se repetem)", () => {
     expect(ja.filter((k) => k in dicionario)).toEqual([]); // 0 de 18
   });
 });
+
+describe("o desenho aprovado é copiado, não refeito (gabarito em tests/fixtures/conversa-desenho)", () => {
+  const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  const gabarito = (n: string) => ler(`tests/fixtures/conversa-desenho/${n}`);
+  // comentários e linhas em branco não contam
+  const regras = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.trim()).filter(Boolean);
+
+  test("src/components/conversa.css tem as mesmas regras do gabarito, na mesma ordem", () => {
+    expect(regras(ler("src/components/conversa.css"))).toEqual(regras(gabarito("conversa.css")));
+  });
+
+  test("src/i18n/conversa.json tem os mesmos textos do gabarito", () => {
+    expect(JSON.parse(ler("src/i18n/conversa.json"))).toEqual(JSON.parse(gabarito("textos.json")));
+  });
+});
