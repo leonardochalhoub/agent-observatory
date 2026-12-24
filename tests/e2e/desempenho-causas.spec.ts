@@ -11,7 +11,7 @@ const causa = (page: Page, c: string) => page.locator(`[data-causa="${c}"]`);
 const lista = (page: Page, c: string) => page.locator(`ul.dc-lista[data-detalhe="${c}"] li`);
 const seta = (page: Page, c: string) => causa(page, c).locator(".dc-seta");
 const apertada = async (page: Page, v: string) => {
-  for (const x of ["tarefas", "causas", "licoes"]) await olha(visao(page, x)).toHaveAttribute("aria-pressed", String(x === v));
+  for (const x of ["tarefas", "causas", "licoes", "partida"]) await olha(visao(page, x)).toHaveAttribute("aria-pressed", String(x === v));
 };
 
 test("PG-4: o grupo de botões troca a visão pelo endereço; voltar e avançar funcionam", async ({ page, start }) => {
