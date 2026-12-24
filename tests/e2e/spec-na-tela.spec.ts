@@ -16,9 +16,9 @@ const PALAVRAS = "Quero ler a spec da Loja Aurora aqui mesmo.";
 const RESUMO = "Resumo inventado da tarefa, para quem ainda não tem spec.";
 const NOMES = ["Pedido", "Objetivo", "Escopo", "Requisitos", "Critérios de aceite", "Partes e prazo", "Decisões", "Referências", "Versões"];
 
-type Texto = { titulo?: string; versao?: number; arquivo?: number; objetivo?: string; frase?: string; palavras?: string };
+type Texto = { titulo?: string; versao?: number; arquivo?: number; objetivo?: string; frase?: string; palavras?: string; anexo?: string };
 /** 60 requisitos (o primeiro com quatro citações), uma tabela e o anexo. */
-const texto = ({ titulo = "Vitrine nova da Loja Aurora", versao = 4, objetivo = "Mostrar a vitrine inventada.", frase = "mostrar o item 1", palavras = PALAVRAS }: Texto = {}) =>
+const texto = ({ titulo = "Vitrine nova da Loja Aurora", versao = 4, objetivo = "Mostrar a vitrine inventada.", frase = "mostrar o item 1", palavras = PALAVRAS, anexo = "" }: Texto = {}) =>
   [
     `# ${titulo}`, "",
     "- **Tarefa:** 77", `- **Versão:** ${versao}`, "- **Data:** 23/12/2026 23:27", "- **Autor:** Autor inventado", "- **Factory:** Loja Aurora",
@@ -35,7 +35,7 @@ const texto = ({ titulo = "Vitrine nova da Loja Aurora", versao = 4, objetivo = 
     "## 7. Decisões", "- **D1** · 23/12/2026: a vitrine mostra sessenta itens.", "",
     "## 8. Referências", "- **F1** · medida, 23/12/2026 22:59: a loja inventada tem sessenta itens.", "",
     "## 9. Versões", "- **v2** · 23/12/2026: segunda.", "",
-    "## Anexo técnico, para os agentes", "Detalhe inventado só para os agentes.", "",
+    "## Anexo técnico, para os agentes", "Detalhe inventado só para os agentes.", "", anexo, "",
   ].join("\n");
 
 // o número do arquivo (1 e 2) é diferente do número da ficha (3 e 4); em São Paulo, 23/12 20:10 e 24/12 03:44
@@ -378,4 +378,86 @@ test("SN-16: com o servidor de verdade, a spec registrada em FACTORY_SPECS_DIR a
   await abre(page, start, { registro, caminho: "/tarefas/77?spec=R-1" });
   await expect(doc(page)).toContainText("Vitrine nova da Loja Aurora");
   await expect(requisito(page, "R-1")).toBeInViewport();
+});
+
+test("SN-17: código no negrito e bloco entre crases saem como código; o título igual ao da tarefa não se repete; os pontos vão no círculo", async ({ page, start }) => {
+  const codigo = "const  a = 1;\n## fica aqui\n- e aqui";
+  await abre(page, start, {
+    caminho: "/tarefas/77?aba=spec",
+    spec: resposta({ titulo: "Vitrine da loja", objetivo: "**A parte `vitrine` primeiro** e o resto depois.", anexo: `\`\`\`ts\n${codigo}\n\`\`\`` }),
+  });
+  await expect(doc(page).locator("strong code")).toHaveText("vitrine");
+  const bloco = doc(page).locator("pre");
+  await expect(bloco).toHaveCount(1);
+  expect(await bloco.textContent(), "espaços e linhas como foram escritos").toBe(codigo);
+  await expect(bloco, "quem usa o teclado também rola").toHaveAttribute("tabindex", "0");
+  await expect(doc(page)).not.toContainText("`");
+  await expect(doc(page), "o título já está no alto da página").not.toContainText("Vitrine da loja");
+  const pontos = page.getByTestId("spec-pontos");
+  await expect(pontos).toHaveText("8 pontos");
+  const circulo = await pontos.locator("span").first().evaluate((e) => {
+    const s = getComputedStyle(e), b = e.getBoundingClientRect();
+    return { texto: e.textContent, borda: s.borderTopStyle, raio: s.borderTopLeftRadius, w: b.width, h: b.height };
+  });
+  expect(circulo).toEqual({ texto: "8", borda: "dashed", raio: "50%", w: 24, h: 24 });
+});
+
+test("SN-18: o número do requisito não empurra a linha, e os links de 'Citada por' são alvos separados por 8 px, sem vírgula", async ({ page, start }) => {
+  const frase = "mostrar nome, preço e foto de cada item da vitrine, sem esconder nenhum deles quando a lista passa da primeira tela";
+  await abre(page, start, { caminho: "/tarefas/77?aba=spec", spec: resposta({ frase }) });
+  for (const [w, alvo] of [[390, 44], [1248, 24]] as const) {
+    await page.setViewportSize({ width: w, height: 844 });
+    const linhas = await requisito(page, "R-1").locator("p").first().evaluate((p) => p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight));
+    expect(linhas, `mais de uma linha a ${w}`).toBeGreaterThan(1.5);
+    expect(Math.abs(linhas - Math.round(linhas)), `a linha do número tem a altura das outras a ${w}`).toBeLessThanOrEqual(0.05);
+    const numero = (await requisito(page, "R-2").getByRole("link", { name: "R-2", exact: true }).boundingBox())!;
+    expect(Math.min(numero.width, numero.height), `alvo do número a ${w}`).toBeGreaterThanOrEqual(alvo);
+    const selo = (await requisito(page, "R-2").getByRole("button").first().boundingBox())!;
+    expect(numero.y + numero.height, `o alvo não cobre o selo de baixo a ${w}`).toBeLessThanOrEqual(selo.y + 1);
+    const acima = (await requisito(page, "R-1").getByRole("button").first().boundingBox())!;
+    expect(numero.y, `nem o de cima a ${w}`).toBeGreaterThanOrEqual(acima.y + acima.height - 1);
+    const citada = doc(page).getByTestId("spec-secao").nth(0).locator("p", { hasText: "Citada por" }).first();
+    await expect(citada).not.toContainText(",");
+    const caixas = await citada.getByRole("link").evaluateAll((as) => as.map((a) => { const b = a.getBoundingClientRect(); return { x: b.left, fim: b.right, y: Math.round(b.top), w: b.width, h: b.height }; }));
+    expect(caixas).toHaveLength(60);
+    expect(Math.min(...caixas.flatMap((c) => [c.w, c.h])), `alvo de cada citação a ${w}`).toBeGreaterThanOrEqual(alvo);
+    const vaos = caixas.slice(1).flatMap((c, i) => (c.y === caixas[i]!.y ? [Math.round(c.x - caixas[i]!.fim)] : []));
+    expect([...new Set(vaos)], `vão entre as citações a ${w}`).toEqual([8]);
+    expect(await semRolagemLateral(page), `sem rolagem lateral a ${w}`).toBe(true);
+  }
+});
+
+test("SN-19: o índice marca a seção em leitura, e abaixo de 1100 px 'Seções' é um botão com seta", async ({ page, start }) => {
+  await abre(page, start, { caminho: "/tarefas/77?aba=spec" });
+  const indice = page.getByTestId("spec-indice");
+  const atual = indice.locator('a[aria-current="location"]:visible');
+  await expect(atual).toHaveText("1. Pedido");
+  expect(await atual.evaluate((e) => { const s = getComputedStyle(e); return [s.borderLeftWidth, s.borderLeftStyle, s.fontWeight]; })).toEqual(["3px", "solid", "600"]);
+  await requisito(page, "R-30").evaluate((e) => e.scrollIntoView());
+  await expect(atual).toHaveText("4. Requisitos");
+  await indice.getByRole("link", { name: /Decisões/ }).click();
+  await expect(atual, "no fim da página vale a seção escolhida").toHaveText("7. Decisões");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(atual).toHaveText("1. Pedido");
+  await page.setViewportSize({ width: 984, height: 662 });
+  const botao = indice.locator("summary");
+  const forma = () =>
+    botao.evaluate((e) => {
+      const s = getComputedStyle(e), b = e.getBoundingClientRect();
+      return { altura: b.height, cabeNoTexto: b.width < 200, borda: s.borderTopWidth, seta: getComputedStyle(e, "::after").content };
+    });
+  expect(await forma()).toEqual({ altura: 44, cabeNoTexto: true, borda: "1px", seta: '"▾"' });
+  await botao.click();
+  expect((await forma()).seta).toBe('"▴"');
+  await expect(atual).toHaveText("1. Pedido");
+});
+
+test("SN-20: o selo fechado tem seta para baixo; aberto, seta para cima e anel", async ({ page, start }) => {
+  await abre(page, start, { caminho: "/tarefas/77?aba=spec" });
+  const forma = () => selo(page, "Dono · P1").evaluate((e) => ({ seta: getComputedStyle(e, "::after").content, anel: getComputedStyle(e).boxShadow !== "none" }));
+  expect(await forma()).toEqual({ seta: '"▾"', anel: false });
+  await selo(page, "Dono · P1").click();
+  expect(await forma()).toEqual({ seta: '"▴"', anel: true });
+  const [a, b] = [(await selo(page, "Dono · P1").boundingBox())!, (await selo(page, "Nossa decisão · D1").boundingBox())!];
+  expect(b.x - (a.x + a.width), "o anel não encosta no selo do lado").toBeGreaterThanOrEqual(8);
 });
