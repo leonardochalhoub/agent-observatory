@@ -42,9 +42,10 @@ tests:
   paths:
     - tests/unit/prontas-aquece.spec.ts
     - tests/e2e/finops-espera.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Iara
+signed_off_at: 2026-12-24T03:58:32Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:01df65b4ca39c363c67ff0f9001c184816e2f586a09cc2af74c27ddb7a6f3dd6
 ---
 Papel: worker Davi | especialista-dados-ts; leia a definição dela e atue como tal.
 
