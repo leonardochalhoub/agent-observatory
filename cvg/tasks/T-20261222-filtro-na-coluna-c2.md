@@ -1,12 +1,12 @@
 ---
-id: T-20261222-filtro-na-coluna
+id: T-20261222-filtro-na-coluna-c2
 title: "Cada coluna do quadro ganha um filtro que procura nos dados da tarefa"
 titulo: "Filtro na coluna"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -19,13 +19,9 @@ touches_paths:
   - src/server/quadro.ts
   - src/server/desempenho.ts
   - src/i18n/principal.json
-  - tests/fixtures/idioma/principal.json
-  - tests/fixtures/idioma/principal.arquivos
-creates_paths:
   - src/lib/filtro-quadro.ts
+creates_paths:
   - src/components/FiltroColuna.tsx
-  - tests/unit/filtro-na-coluna.spec.ts
-  - tests/e2e/filtro-na-coluna.spec.ts
 source_note: "F18a filtro-na-coluna"
 created: 2026-12-24T06:11:56Z
 tags: []
@@ -45,13 +41,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/filtro-na-coluna.spec.ts
-    - tests/e2e/filtro-na-coluna.spec.ts
-signed_off: true
-signed_off_by: supervisor:Sofia
-signed_off_at: 2026-12-24T06:13:06Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:2f2f36834d2e479debb9c1beb34a633da8c3a97a558279b796a137c573bf0add
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Caio | especialista-telas.
 
@@ -65,6 +58,12 @@ Papel: worker Caio | especialista-telas.
 - `norma` está em `src/lib/operacoes.ts`, hoje interna: exportar, não copiar.
 - `globals.css` dá fundo e borda a todo `input`: o campo parado precisa desfazer isso no `quadro.css`. O Dashboard não está entre as telas do `controles-tipografia`.
 - Vale sobre a direção visual: sem animação ao filtrar (decisão 9 do coordenador), número no texto pede tudo no mesmo dado (decisão 7), e o primeiro Esc só limpa (anexo D4).
+
+## Ciclo anterior
+
+- causa: IP-1 vermelho: o conferidor de idiomas casava a chave {n} de {total} com qualquer titulo com de
+- correcao: conferidor corrigido. Falta so criar src/components/FiltroColuna.tsx (B-1, B-2, B-7, B-8), que o Quadro.tsx ja importa: nao mude o resto
+- skill: factory-licoes
 
 ## Goal
 Você acha uma tarefa digitando na própria coluna: parado há só uma dica "Filtrar" na linha do número; a cada letra a coluna mostra o que combina e diz por quê. Esta folha não mexe nos avisos nem na conta de quantos cabem (`quadro-cabe.ts`). A aba Agile ainda não existe: o filtro só precisa aceitar `epico` e `chave` e o nome do quadro na chave guardada.
@@ -160,7 +159,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
