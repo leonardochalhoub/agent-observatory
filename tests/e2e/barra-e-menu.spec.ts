@@ -1,16 +1,15 @@
-// F58 barra-oito-abas: a barra do alto cabe com oito abas, em toda largura e nos três idiomas. Dados fictícios.
-// A aba Desempenho é de outra folha: enquanto ela não existe, o teste a põe no DOM; para medir as sete, ele a esconde.
+// T-20261222-menu-da-barra (A-5): a barra com as seis abas e o botão de três pontos cabe de 360 a 1920 px, e o cartão cabe inteiro.
+// Troca o antigo barra-oito-abas. BO-2 e BO-3 seguem como estavam (idioma pelo teclado e página do trace). Dados fictícios.
 import type { Browser, Page } from "@playwright/test";
 import { expect, type App, test } from "./app";
 
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: 120_000 });
 const calma = expect.configure({ timeout: 15_000 });
 
 const IDIOMAS = ["pt", "es", "en"] as const;
 type Idioma = (typeof IDIOMAS)[number];
-const NOVA = { pt: "Desempenho", es: "Desempeño", en: "Performance" } as const;
 const NOMES = { pt: "Português (Brasil)", es: "Español (España)", en: "English (United States)" } as const;
-const LARGURAS = [360, 390, 600, 720, 721, 860, 984, 1099, 1100, 1199, 1200, 1201, 1248, 1440] as const;
+const LARGURAS = [360, 390, 600, 720, 721, 860, 1099, 1199, 1200, 1248, 1440, 1920] as const;
 
 // números grandes nas três abas que mostram contagem
 const CAMINHO = {
@@ -32,30 +31,17 @@ async function abre(browser: Browser, app: App, idioma: Idioma, width = 1248) {
   return page;
 }
 
-/** Deixa a barra com sete ou oito abas. */
-const comAbas = (page: Page, quantas: 7 | 8, nome: string) => page.evaluate(([n, rotulo]) => {
-  const nav = document.querySelector("header.top nav")!;
-  let nova = nav.querySelector<HTMLAnchorElement>('a[href="/desempenho"]');
-  if (!nova) {
-    const factories = nav.querySelector('a[href="/factories"]')!;
-    nova = factories.cloneNode(true) as HTMLAnchorElement;
-    nova.removeAttribute("aria-current");
-    nova.setAttribute("href", "/desempenho");
-    nova.textContent = rotulo as string;
-    factories.after(nova);
-  }
-  nova.style.display = n === 8 ? "" : "none";
-}, [quantas, nome] as const);
-
-const mede = (page: Page) => page.locator("header.top").evaluate((h) => {
+const mede = (page: Page) => page.evaluate(() => {
+  const h = document.querySelector("header.top")!;
   const caixa = (e: Element) => e.getBoundingClientRect();
   const nav = h.querySelector("nav")!;
   const abas = [...nav.querySelectorAll("a")].filter((a) => a.checkVisibility());
+  const mais = h.querySelector<HTMLElement>(".mais")!;
   const botao = h.querySelector(".idioma-botao")!;
   const linguas = botao.checkVisibility() ? [botao] : [...h.querySelectorAll(".idioma-opcao")];
   const tema = h.querySelector('[data-testid="tema"]')!;
   const marca = h.querySelector(".marca")!;
-  const itens = [marca, ...abas, ...linguas, tema];
+  const itens = [marca, ...abas, mais, ...linguas, tema];
   const nome = (e: Element) => e.textContent?.trim() || e.getAttribute("title") || e.getAttribute("aria-label") || e.className;
   const sobre = itens.flatMap((a, k) => itens.slice(k + 1).filter((b) => {
     const [x, y] = [caixa(a), caixa(b)];
@@ -70,56 +56,83 @@ const mede = (page: Page) => page.locator("header.top").evaluate((h) => {
     while (dele(baixo + 1)) baixo++;
     return baixo - cima + 1;
   };
-  const porLinha = new Map<number, number>();
-  for (const a of abas) porLinha.set(Math.round(caixa(a).top), (porLinha.get(Math.round(caixa(a).top)) ?? 0) + 1);
   const idioma = caixa(botao.checkVisibility() ? botao : h.querySelector(".idioma-trilho")!);
+  const card = document.getElementById("mais-paginas")!;
+  const c = caixa(card);
   return {
     sobra: [document.documentElement.scrollWidth - innerWidth, h.scrollWidth - h.clientWidth, nav.scrollWidth - nav.clientWidth],
     fora: itens.filter((e) => caixa(e).left < 0 || caixa(e).right > innerWidth).map(nome),
     cortadas: abas.filter((a) => a.scrollWidth > a.clientWidth).map(nome),
     sobre,
-    alto: caixa(h).height,
-    linhas: [...porLinha.values()],
-    altAbas: [...new Set(abas.map((a) => caixa(a).height))],
-    abaixo: Math.round(Math.min(...abas.map((a) => caixa(a).top))),
-    pad: getComputedStyle(abas[0]!).paddingLeft,
+    altura: { botao: caixa(mais).height, abas: [...new Set(abas.map((a) => caixa(a).height))] },
     letra: parseFloat(getComputedStyle(abas[0]!).fontSize),
+    pad: getComputedStyle(abas[0]!).paddingLeft,
     idioma: [idioma.width, idioma.height],
-    meios: [marca, tema].map((e) => Math.round((caixa(e).top + caixa(e).bottom) / 2)),
     folgaTema: Math.round(caixa(tema).left - idioma.right),
     nomeDaMarca: caixa(h.querySelector(".marca-nome")!).width > 40,
     alvos: Math.min(...[...linguas, tema].map(alvo)),
-    alvosDoCelular: innerWidth <= 720 ? Math.min(...[marca, ...abas].map(alvo)) : null,
+    alvosDoCelular: innerWidth <= 720 ? Math.min(...[marca, ...abas, mais].map(alvo)) : null,
+    barra: caixa(h).bottom,
+    cartao: card.matches(":popover-open") ? {
+      esq: c.left, dir: c.right, topo: c.top, base: c.bottom, larg: c.width,
+      fundo: getComputedStyle(card, "::backdrop").backgroundColor,
+    } : null,
   };
 });
 
-test("BO-1: com oito e com sete abas, nada rola, corta ou se sobrepõe, e cada faixa de largura tem o seu desenho", async ({ browser, start }) => {
+/** Abre o cartão, mede, e fecha. Todas as conferências de uma largura saem daqui. */
+async function confere(page: Page, w: number, i: Idioma, erros: string[]) {
+  const celular = w <= 720, largo = w >= 1200;
+  const aviso = (nome: string, ok: boolean, m: unknown) => { if (!ok) erros.push(`${i} ${w}: ${nome} ${JSON.stringify(m)}`); };
+  await page.keyboard.press("Escape");
+  if ((await page.locator("header.top nav .mais").count()) !== 1) { erros.push(`${i} ${w}: falta o botão de três pontos no fim da barra`); return; }
+  const m = await mede(page);
+  aviso("rolagem lateral", m.sobra.every((s) => s <= 0), m);
+  aviso("item fora da janela, aba cortada ou sobreposição", m.fora.length + m.cortadas.length + m.sobre.length === 0, m);
+  aviso("alvo de 44 px no idioma e no tema", m.alvos >= 44, m);
+  aviso("alvo de 44 px na marca, nas abas e no botão do celular", m.alvosDoCelular === null || m.alvosDoCelular >= 44, m);
+  aviso("altura do botão: 44 até 720 px, 32 acima", m.altura.botao === (celular ? 44 : 32), m);
+  aviso("altura das abas", JSON.stringify(m.altura.abas) === JSON.stringify([celular ? 44 : 32]), m);
+  aviso("12 px entre o idioma e o tema", m.folgaTema === 12, m);
+  aviso("idioma", JSON.stringify(m.idioma) === JSON.stringify(largo ? [108, 32] : [94, 32]), m);
+  aviso("nome da marca à vista só a partir de 380", m.nomeDaMarca === w >= 380, m);
+  aviso("respiro das abas", m.pad === (w <= 1199 ? "5px" : w <= 1320 ? "8px" : "12px"), m);
+  aviso("letra das abas", m.letra === (w <= 379 ? 12 : celular ? 13 : 14), m);
+
+  await page.locator("header.top nav .mais").click();
+  const aberto = await mede(page);
+  const c = aberto.cartao;
+  aviso("cartão aberto", c !== null, aberto);
+  if (c) {
+    aviso("cartão 4 px abaixo da barra", Math.abs(c.topo - (aberto.barra + 4)) <= 0.5, aberto);
+    aviso("cartão dentro da janela na vertical", c.base <= innerHeight, aberto);
+    if (celular) aviso("cartão de 8 a w-8 px (o celular ocupa a largura)", Math.abs(c.esq - 8) <= 0.5 && Math.abs(c.dir - (w - 8)) <= 0.5, aberto);
+    else aviso("cartão de 320 px, dentro da janela com 8 px de folga", Math.abs(c.larg - 320) <= 0.5 && c.esq >= 7.5 && c.dir <= w - 7.5, aberto);
+    aviso("fundo escurecido só até 720 px", c.fundo === (celular ? "rgba(0, 0, 0, 0.4)" : "rgba(0, 0, 0, 0)"), aberto);
+  }
+  await page.keyboard.press("Escape");
+}
+
+test("A-5: de 360 a 1920 px, com números grandes nas três abas que têm contagem, nada rola, nada se sobrepõe e o cartão cabe inteiro; a 390 px ele vai de 8 a 382, com o fundo escurecido", async ({ browser, start }) => {
   const app = await start();
   const erros: string[] = [];
-  for (const i of IDIOMAS) {
-    const page = await abre(browser, app, i);
-    for (const w of LARGURAS) {
-      await page.setViewportSize({ width: w, height: 790 });
-      for (const quantas of [8, 7] as const) {
-        await comAbas(page, quantas, NOVA[i]);
-        const m = await mede(page);
-        const celular = w <= 720, duas = w > 720 && w <= 1099, largo = w >= 1200;
-        const confere = (nome: string, ok: boolean) => { if (!ok) erros.push(`${i} ${w} ${quantas} abas: ${nome} ${JSON.stringify(m)}`); };
-        confere("rolagem lateral", m.sobra.every((s) => s <= 0));
-        confere("item fora da janela, aba cortada ou sobreposição", m.fora.length + m.cortadas.length + m.sobre.length === 0);
-        confere("altura da barra", celular ? m.alto > 92 && m.alto <= 144 : m.alto === (duas ? 92 : 48));
-        confere("linhas de abas", JSON.stringify(m.linhas) === JSON.stringify(celular ? [4, quantas - 4] : [quantas]));
-        confere("altura das abas", JSON.stringify(m.altAbas) === JSON.stringify([celular ? 44 : 32]));
-        confere("alvo de 44 px no idioma e no tema", m.alvos >= 44);
-        confere("alvo de 44 px na marca e nas abas do celular", m.alvosDoCelular === null || m.alvosDoCelular >= 44);
-        confere("12 px entre o idioma e o tema", m.folgaTema === 12);
-        confere("idioma", JSON.stringify(m.idioma) === JSON.stringify(largo ? [108, 32] : [94, 32]));
-        confere("nome da marca à vista só a partir de 380", m.nomeDaMarca === w >= 380);
-        if (duas) confere("abas na segunda linha, marca e tema na primeira", m.abaixo >= 48 && m.meios.every((y) => y >= 23 && y <= 26));
-        if (!celular) confere("respiro das abas", m.pad === (w <= 1199 ? "5px" : w <= 1320 ? "8px" : "12px"));
-        confere("letra das abas", m.letra === (w <= 379 ? 12 : celular ? 13 : 14));
-      }
-    }
+  const page = await abre(browser, app, "pt");
+  for (const w of LARGURAS) {
+    await page.setViewportSize({ width: w, height: 790 });
+    await confere(page, w, "pt", erros);
+  }
+  await page.context().close();
+  expect(erros).toEqual([]);
+});
+
+test("A-5 nos outros idiomas: a 390 px e a 1920 px, a barra e o cartão cabem em espanhol e em inglês", async ({ browser, start }) => {
+  const app = await start();
+  const erros: string[] = [];
+  for (const i of ["es", "en"] as const) {
+    const page = await abre(browser, app, i, 390);
+    await confere(page, 390, i, erros);
+    await page.setViewportSize({ width: 1920, height: 790 });
+    await confere(page, 1920, i, erros);
     await page.context().close();
   }
   expect(erros).toEqual([]);
@@ -136,7 +149,8 @@ test("BO-2: a partir de 1200 px só as três bandeiras, com o nome para o leitor
   /** o pino: tamanho e distância da borda do trilho */
   const pino = () => page.locator(".idioma-pino").evaluate((p) => { const [a, t] = [p, p.parentElement!].map((e) => e.getBoundingClientRect()); return [a!.width, a!.height, Math.round(a!.left - t!.left), getComputedStyle(p).backgroundColor !== getComputedStyle(p.parentElement!).backgroundColor]; });
   await calma.poll(pino).toEqual([34, 26, 3, true]);
-  await page.locator("header.top nav a").last().focus();
+  // o botão de três pontos fica antes do idioma: o Tab sai dele para as bandeiras
+  await page.locator("header.top nav .mais").focus();
   await page.keyboard.press("Tab");
   await calma(radio("pt")).toBeFocused();
   expect(await radio("pt").evaluate((e) => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth]; })).toEqual(["solid", "2px"]);

@@ -17,7 +17,7 @@ test("PI-1: a raiz abre o Dashboard, o nome do site leva a ele, e os endereços 
   await page.locator("header.top").getByRole("link", { name: "Agent Observatory" }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
   await expect(titulo(page)).toHaveText("Dashboard");
-  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Desempenho", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"]);
+  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps"]);
   await expect(ativa(page)).toHaveText(["Dashboard"]);
   // a execução aberta mora na raiz com ?run= e marca Execuções; a aba Dashboard sai dela
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));

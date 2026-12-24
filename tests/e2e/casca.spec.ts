@@ -5,7 +5,7 @@ const TEMAS = {
   light: { subtle: "rgb(255, 255, 255)", canvas: "rgb(220, 220, 224)", strong: "rgb(0, 0, 0)" },
   dark: { subtle: "rgb(24, 24, 27)", canvas: "rgb(9, 9, 11)", strong: "rgb(228, 228, 231)" },
 } as const;
-const ABAS = [["Dashboard", "/"], ["Factories", "/factories"], ["Desempenho", "/desempenho"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
+const ABAS = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"]] as const;
 
 const css = (page: Page, sel: string, props: string[]) =>
   page.locator(sel).first().evaluate((e, p) => Object.fromEntries(p.map((k) => [k, getComputedStyle(e).getPropertyValue(k)])), props);
@@ -35,7 +35,7 @@ test("C1 e C9: barra de 48 px em subtle, com borda inferior, marca à esquerda, 
 
 test("C2: só a aba da tela atual leva aria-current=page e sublinhado de 2 px (ainda com ?run=)", async ({ browser, start }) => {
   const app = await start();
-  for (const [path, atual] of [["/", "Dashboard"], ["/factories", "Factories"], ["/desempenho", "Desempenho"], ["/tarefas", "Tarefas"], ["/execucoes", "Execuções"], ["/?run=999999", "Execuções"], ["/traces", "Traces"], ["/finops", "FinOps"], ["/ingestao", "Ingestão"]] as const) {
+  for (const [path, atual] of [["/", "Dashboard"], ["/factories", "Factories"], ["/tarefas", "Tarefas"], ["/execucoes", "Execuções"], ["/?run=999999", "Execuções"], ["/traces", "Traces"], ["/finops", "FinOps"]] as const) {
     const page = await abrir(browser, app, "light", 1440, path);
     const marcadas = await page.locator("header.top nav a[aria-current]").evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute("aria-current")]));
     expect(marcadas, path).toEqual([[atual, "page"]]);
@@ -45,6 +45,12 @@ test("C2: só a aba da tela atual leva aria-current=page e sublinhado de 2 px (a
     expect(on["border-bottom-color"]).toBe(TEMAS.light.strong);
     const off = await linha(ABAS.map(([n]) => n).find((n) => n !== atual)!);
     expect(off["border-bottom-color"]).not.toBe(TEMAS.light.strong);
+  }
+  // Desempenho e Ingestão ficam no botão de três pontos: não têm aba marcada, e o botão leva o nome da página
+  for (const [path, atual] of [["/desempenho", "Desempenho"], ["/ingestao", "Ingestão"]] as const) {
+    const page = await abrir(browser, app, "light", 1440, path);
+    expect(await page.locator("header.top nav a[aria-current]").count(), path).toBe(0);
+    await expect(page.locator("header.top nav .mais"), path).toHaveText(atual);
   }
 });
 
@@ -99,11 +105,11 @@ test("C7: foco por teclado com anel de 2 px na cor strong e offset de 2 px, nas 
   const app = await start();
   for (const scheme of ["light", "dark"] as const) {
     const page = await abrir(browser, app, scheme, 1440);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Desempenho", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão", "Português (Brasil)", "Modo escuro"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps", "Mais páginas: Desempenho e Ingestão", "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
       expect(await page.evaluate(() => document.activeElement?.textContent || document.activeElement?.getAttribute("aria-label")), `${scheme} ${nome}`).toBe(nome);
       // o interruptor de tema desenha o anel no trilho, que é a forma que se vê (F28, SB-3)
-      const o = await page.evaluate(() => { const e = document.activeElement!; const s = getComputedStyle(e.querySelector(".tema-trilho") ?? e); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });
+      const o = await page.evaluate(() => { const e = document.activeElement!; const mais = e.classList.contains("mais"); const s = getComputedStyle(mais ? e.querySelector(".pontos")! : (e.querySelector(".tema-trilho") ?? e), mais ? "::before" : undefined); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });
       expect(o, `${scheme} ${nome}`).toEqual(["2px", "solid", TEMAS[scheme].strong, "2px"]);
     }
   }

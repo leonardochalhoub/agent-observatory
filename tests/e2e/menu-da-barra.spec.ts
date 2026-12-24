@@ -1,0 +1,273 @@
+// T-20261222-menu-da-barra: o botão de três pontos no fim da barra e o cartão com Desempenho e Ingestão.
+// Dados fictícios: o servidor sobe com as fixtures de app.ts. A largura de 390 px e a de 360 são medidas em barra-e-menu.spec.ts.
+import type { Browser, Page } from "@playwright/test";
+import { expect, type App, test } from "./app";
+
+test.describe.configure({ timeout: 90_000 });
+const calma = expect.configure({ timeout: 15_000 });
+
+type Idioma = "pt" | "es" | "en";
+const IDIOMAS: Idioma[] = ["pt", "es", "en"];
+
+// A-1: as seis abas de todo dia, na ordem do pedido
+const ABAS: Record<Idioma, string[]> = {
+  pt: ["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps"],
+  es: ["Panel", "Factories", "Tareas", "Ejecuciones", "Traces", "FinOps"],
+  en: ["Dashboard", "Factories", "Tasks", "Runs", "Traces", "FinOps"],
+};
+
+// A-2, A-4 e A-6: textos do anexo B, nos três idiomas
+const TEXTOS: Record<Idioma, { botao: string; pagina: (nome: string) => string; desempenho: string; ingestao: string; frases: [string, string] }> = {
+  pt: {
+    botao: "Mais páginas: Desempenho e Ingestão",
+    pagina: (nome) => `${nome}. Mais páginas: Desempenho e Ingestão`,
+    desempenho: "Desempenho",
+    ingestao: "Ingestão",
+    frases: ["Quanto cada tarefa passou do previsto, e por quê.", "Os arquivos foram lidos? O que ficou de fora?"],
+  },
+  es: {
+    botao: "Más páginas: Desempeño e Ingesta",
+    pagina: (nome) => `${nome}. Más páginas: Desempeño e Ingesta`,
+    desempenho: "Desempeño",
+    ingestao: "Ingesta",
+    frases: ["Cuánto pasó cada tarea de lo previsto, y por qué.", "¿Se leyeron los archivos? ¿Qué quedó fuera?"],
+  },
+  en: {
+    botao: "More pages: Performance and Ingestion",
+    pagina: (nome) => `${nome}. More pages: Performance and Ingestion`,
+    desempenho: "Performance",
+    ingestao: "Ingestion",
+    frases: ["How far each task went over the estimate, and why.", "Were the files read? What was left out?"],
+  },
+};
+
+async function abre(browser: Browser, app: App, idioma: Idioma, path = "/", opts: { scheme?: "light" | "dark"; largura?: number; js?: boolean } = {}) {
+  const contexto = await browser.newContext({ colorScheme: opts.scheme ?? "light", javaScriptEnabled: opts.js ?? true, viewport: { width: opts.largura ?? 1248, height: 790 } });
+  await contexto.addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+  const page = await contexto.newPage();
+  await page.goto(app.url(path));
+  await calma(page.locator("header.top")).toBeVisible();
+  return page;
+}
+const botao = (page: Page) => page.locator("header.top nav .mais");
+const cartao = (page: Page) => page.locator("#mais-paginas");
+const linhas = (page: Page) => page.locator("#mais-paginas a");
+
+// contraste WCAG: a luminância relativa de uma cor `rgb(...)` ou `rgba(...)`
+const luz = (cor: string) => {
+  const [r, g, b] = (cor.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+    const c = Number(v) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+const razao = (a: string, b: string) => {
+  const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p);
+  return (x! + 0.05) / (y! + 0.05);
+};
+
+test("A-1: nos três idiomas a barra tem seis abas na ordem do pedido, e o botão começa até 6 px depois de FinOps, com três pontos de 4 px a 7 px de centro a centro", async ({ browser, start }) => {
+  const app = await start();
+  for (const i of IDIOMAS) {
+    const page = await abre(browser, app, i);
+    await expect(page.locator("header.top nav a"), i).toHaveText(ABAS[i]);
+    const m = await page.evaluate(() => {
+      const nav = document.querySelector("header.top nav")!;
+      const abas = nav.querySelectorAll("a");
+      const fim = abas[abas.length - 1]!.getBoundingClientRect();
+      const b = nav.querySelector(".mais")!;
+      const pontos = [...b.querySelectorAll(".pontos i")].map((e) => e.getBoundingClientRect());
+      return {
+        ultimo: nav.lastElementChild === b,
+        folga: b.getBoundingClientRect().left - fim.right,
+        pontos: pontos.map((r) => ({ w: r.width, h: r.height, x: r.left + r.width / 2 })),
+      };
+    });
+    expect(m.ultimo, `${i}: o botão é o último filho da barra`).toBe(true);
+    expect(m.folga, `${i}: distância de FinOps ao botão`).toBeGreaterThanOrEqual(0);
+    expect(m.folga, `${i}: distância de FinOps ao botão`).toBeLessThanOrEqual(6);
+    expect(m.pontos.length, `${i}: pontos`).toBe(3);
+    for (const p of m.pontos) expect([p.w, p.h], `${i}: tamanho de cada ponto`).toEqual([4, 4]);
+    expect(m.pontos[1]!.x - m.pontos[0]!.x, `${i}: centro a centro`).toBeCloseTo(7, 0);
+    expect(m.pontos[2]!.x - m.pontos[1]!.x, `${i}: centro a centro`).toBeCloseTo(7, 0);
+    await page.context().close();
+  }
+});
+
+test("A-2: clique, Enter e Espaço abrem o cartão de 320 px, 4 px abaixo da barra, com duas linhas de 64 px ou mais, e a ponta direita da linha abre a página", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abre(browser, app, "pt");
+  await botao(page).click();
+  await calma(cartao(page)).toBeVisible();
+  const c = (await cartao(page).boundingBox())!;
+  const barra = (await page.locator("header.top").boundingBox())!;
+  expect(c.width).toBeCloseTo(320, 0);
+  expect(c.y).toBeCloseTo(barra.y + barra.height + 4, 0);
+  await expect(linhas(page)).toHaveCount(2);
+  for (const k of [0, 1]) {
+    const l = (await linhas(page).nth(k).boundingBox())!;
+    expect(l.height, `linha ${k}: altura`).toBeGreaterThanOrEqual(64);
+    expect(await linhas(page).nth(k).locator("svg").count(), `linha ${k}: ícone`).toBe(1);
+  }
+  await expect(linhas(page).nth(0)).toContainText(TEXTOS.pt.desempenho);
+  await expect(linhas(page).nth(0)).toContainText(TEXTOS.pt.frases[0]);
+  await expect(linhas(page).nth(1)).toContainText(TEXTOS.pt.ingestao);
+  await expect(linhas(page).nth(1)).toContainText(TEXTOS.pt.frases[1]);
+
+  // Enter e Espaço no botão também abrem
+  await page.keyboard.press("Escape");
+  await calma(cartao(page)).toBeHidden();
+  await botao(page).focus();
+  await page.keyboard.press("Enter");
+  await calma(cartao(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await calma(cartao(page)).toBeHidden();
+  await botao(page).focus();
+  await page.keyboard.press("Space");
+  await calma(cartao(page)).toBeVisible();
+
+  // a ponta direita da linha (4 px antes da borda) leva à página
+  const ponta = (await linhas(page).nth(0).boundingBox())!;
+  await linhas(page).nth(0).click({ position: { x: ponta.width - 4, y: ponta.height / 2 } });
+  await calma(page).toHaveURL(/\/desempenho$/);
+  await page.context().close();
+});
+
+test("A-3: passar o mouse não abre; Esc fecha e devolve o foco ao botão; clique fora fecha; Tab vai do botão à primeira linha e depois à segunda", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abre(browser, app, "pt");
+  await botao(page).hover();
+  // o mouse parado não pode abrir: espera um pouco e confere que segue fechado
+  await page.waitForTimeout(400);
+  await expect(cartao(page)).toBeHidden();
+
+  await botao(page).click();
+  await calma(cartao(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await calma(cartao(page)).toBeHidden();
+  await calma(botao(page)).toBeFocused();
+
+  await botao(page).click();
+  await calma(cartao(page)).toBeVisible();
+  await page.locator("main").first().click({ position: { x: 2, y: 2 } });
+  await calma(cartao(page)).toBeHidden();
+
+  await botao(page).click();
+  await calma(cartao(page)).toBeVisible();
+  await botao(page).focus();
+  await page.keyboard.press("Tab");
+  await calma(linhas(page).nth(0)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await calma(linhas(page).nth(1)).toBeFocused();
+  await page.context().close();
+});
+
+test("A-4: em Desempenho e em Ingestão, o botão mostra o nome com o traço de 2 px, e só a linha da página tem aria-current", async ({ browser, start }) => {
+  const app = await start();
+  for (const [path, nome, href] of [
+    ["/desempenho", "Desempenho", "/desempenho"],
+    ["/ingestao", "Ingestão", "/ingestao"],
+  ] as const) {
+    const page = await abre(browser, app, "pt", path);
+    await expect(botao(page), path).toHaveText(nome);
+    await expect(botao(page), path).toHaveAttribute("aria-label", TEXTOS.pt.pagina(nome));
+    const traco = await botao(page).evaluate((e) => {
+      const s = getComputedStyle(e);
+      return [s.borderBottomWidth, s.borderBottomColor];
+    });
+    expect(traco[0], `${path}: traço`).toBe("2px");
+    expect(traco[1], `${path}: cor do traço (--color-strong no claro)`).toBe("rgb(0, 0, 0)");
+    await expect(page.locator("#mais-paginas a[aria-current='page']"), path).toHaveCount(1);
+    await expect(page.locator("#mais-paginas a[aria-current='page']"), path).toHaveAttribute("href", href);
+    await expect(page.locator("#mais-paginas a:not([aria-current])"), path).toHaveCount(1);
+    await page.context().close();
+  }
+
+  // entrada: a consulta não muda a aba marcada
+  const page = await abre(browser, app, "pt", "/desempenho?tarefa=12&periodo=6meses");
+  await expect(botao(page)).toHaveText("Desempenho");
+  await page.context().close();
+});
+
+test("A-6: nomes, frases e o leitor de tela seguem o idioma do site, com 4,5:1 nos textos e 3:1 nos pontos, nos dois temas", async ({ browser, start }) => {
+  const app = await start();
+  for (const tema of ["light", "dark"] as const) {
+    for (const i of IDIOMAS) {
+      const page = await abre(browser, app, i, "/", { scheme: tema });
+      await expect(botao(page), `${tema} ${i}`).toHaveAttribute("aria-label", TEXTOS[i].botao);
+      // cores medidas com o cartão fechado: os pontos estão no tom de repouso
+      const cores = await page.evaluate(() => {
+        const card = document.getElementById("mais-paginas")!;
+        const textos = [...card.querySelectorAll("*")].filter((e) => e.children.length === 0 && e.textContent?.trim());
+        return {
+          fundo: getComputedStyle(card).backgroundColor,
+          textos: textos.map((e) => getComputedStyle(e).color),
+          pontos: [...document.querySelectorAll("header.top nav .mais .pontos i")].map((e) => getComputedStyle(e).backgroundColor),
+          barra: getComputedStyle(document.querySelector("header.top")!).backgroundColor,
+        };
+      });
+      expect(cores.textos.length, `${tema} ${i}: textos do cartão`).toBeGreaterThanOrEqual(4);
+      for (const c of cores.textos) expect(razao(c, cores.fundo), `${tema} ${i}: contraste de texto`).toBeGreaterThanOrEqual(4.5);
+      expect(cores.pontos.length, `${tema} ${i}: pontos`).toBe(3);
+      for (const c of cores.pontos) expect(razao(c, cores.barra), `${tema} ${i}: contraste dos pontos`).toBeGreaterThanOrEqual(3);
+
+      await botao(page).click();
+      await calma(cartao(page)).toBeVisible();
+      await expect(linhas(page).nth(0), `${tema} ${i}`).toContainText(TEXTOS[i].desempenho);
+      await expect(linhas(page).nth(0), `${tema} ${i}`).toContainText(TEXTOS[i].frases[0]);
+      await expect(linhas(page).nth(1), `${tema} ${i}`).toContainText(TEXTOS[i].ingestao);
+      await expect(linhas(page).nth(1), `${tema} ${i}`).toContainText(TEXTOS[i].frases[1]);
+      await page.context().close();
+    }
+  }
+});
+
+test("A-7: /desempenho e /ingestao abrem direto pelo endereço, com as páginas de hoje", async ({ browser, start }) => {
+  const app = await start();
+  for (const [path, h1] of [
+    ["/desempenho", "Desempenho"],
+    ["/ingestao", "Ingestão"],
+  ] as const) {
+    const page = await abre(browser, app, "pt", path);
+    expect(new URL(page.url()).pathname, path).toBe(path);
+    await expect(page.locator("main h1"), path).toHaveText(h1);
+    await page.context().close();
+  }
+});
+
+test("BORDA colisao: o cartão e a lista de idiomas se fecham um ao outro", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abre(browser, app, "pt", "/", { largura: 1000 });
+  await page.locator("header.top .idioma-botao").click();
+  await calma(page.getByTestId("idioma-lista")).toBeVisible();
+  await botao(page).click();
+  await calma(cartao(page)).toBeVisible();
+  await calma(page.getByTestId("idioma-lista")).toBeHidden();
+  await page.locator("header.top .idioma-botao").click();
+  await calma(page.getByTestId("idioma-lista")).toBeVisible();
+  await calma(cartao(page)).toBeHidden();
+  await page.context().close();
+});
+
+test("BORDA tempo: trocar o idioma com o cartão aberto troca os textos na hora", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abre(browser, app, "pt");
+  await botao(page).click();
+  await calma(cartao(page)).toBeVisible();
+  await page.getByRole("radio", { name: "Español (España)", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await calma(linhas(page).nth(0)).toContainText(TEXTOS.es.desempenho);
+  await calma(linhas(page).nth(1)).toContainText(TEXTOS.es.frases[1]);
+  await page.context().close();
+});
+
+test("BORDA falha: sem JavaScript, o botão abre o cartão e os dois links levam às páginas", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abre(browser, app, "pt", "/", { js: false });
+  await botao(page).click();
+  await calma(cartao(page)).toBeVisible();
+  await linhas(page).nth(1).click();
+  await calma(page).toHaveURL(/\/ingestao$/);
+  await calma(page.locator("main h1")).toHaveText("Ingestão");
+  await page.context().close();
+});
