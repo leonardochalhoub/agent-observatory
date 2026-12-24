@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { filtra, opcoes, ordena, pagina, SEM_FILTRO, soma, type Operacao } from "../../src/lib/operacoes";
 
 const op = (id: number, x: Partial<Operacao> = {}): Operacao => ({
-  id, agente: `a${id}`, titulo: `Tarefa ${id}`, quando: `2026-12-22T10:${String(id % 60).padStart(2, "0")}:00.000Z`, projeto: "loja", papel: "worker",
+  id, agente: `a${id}`, titulo: `Tarefa ${id}`, quando: `2026-12-22T10:${String(id % 60).padStart(2, "0")}:00.000Z`, projeto: "loja", factory: "sem-factory", papel: "worker",
   modelos: ["claude-sonnet-5-5"], cobranca: "subscription", tokens: 1000, nanoUsd: 1_000_000 * id, missing: 0, calls: 1, ...x,
 });
 const ids = (l: Operacao[]) => l.map((o) => o.id);

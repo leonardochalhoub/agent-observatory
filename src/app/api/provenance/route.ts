@@ -1,4 +1,5 @@
 import type { PeriodKey } from "@/lib/period";
+import { factoryDasExecucoes, lerDeclaracao } from "@/server/factories";
 import { provenance, sources, type SourceQuery } from "@/server/metrics";
 import { badRequest, now, reply, runId } from "@/server/runtime";
 
@@ -32,8 +33,10 @@ export function GET(request: Request) {
     const get = (k: string) => q.get(k) ?? undefined;
     const [from, to] = [get("from"), get("to")];
     const day = (d?: string) => d === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)));
+    const factory = get("factory");
     if (!period || !PERIODS.includes(period) || !day(from) || !day(to) || (period === "intervalo" && !(from && to))) return badRequest();
-    query.finops = { period: period as PeriodKey, from, to, now: now(), project: get("project"), bucket: get("bucket"), model: get("model"), agent: get("agent"), billing: get("billing") };
+    if (factory !== undefined && !/^[\w-]{1,64}$/.test(factory)) return badRequest();
+    query.finops = { period: period as PeriodKey, from, to, now: now(), project: get("project"), bucket: get("bucket"), model: get("model"), agent: get("agent"), billing: get("billing"), factory };
   }
-  return reply((db) => sources(db, query));
+  return reply((db) => sources(db, query, (repos) => factoryDasExecucoes(db, lerDeclaracao().declaradas, repos)));
 }

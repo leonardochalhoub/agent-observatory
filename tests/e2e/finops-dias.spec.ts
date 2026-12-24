@@ -173,7 +173,7 @@ test("D-10: a ordem da página: filtros, período, cartões, dia a dia, modelo e
     await route.fulfill({ json: body }).catch(() => {});
   });
   await openFinops(page, app);
-  const ids = ["finops-filtros", "period-label", "finops-kpis", "finops-dias", "finops-tabela-model", "finops-tabela-project", "finops-operacoes", "finops-mais-numeros", "finops-avisos"];
+  const ids = ["finops-filtros", "period-label", "finops-kpis", "finops-dias", "finops-tabela-model", "finops-tabela-project", "finops-tabela-factory", "finops-operacoes", "finops-mais-numeros", "finops-avisos"];
   const y = await Promise.all(ids.map(async (id) => (await page.getByTestId(id).boundingBox())!.y));
   expect(y).toEqual([...y].sort((a, b) => a - b));
   const [a, b] = [(await page.getByTestId("period-label").boundingBox())!, (await page.getByTestId("loaded-at").boundingBox())!];
