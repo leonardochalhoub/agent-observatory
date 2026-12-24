@@ -4,6 +4,7 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 import { FACTORIES } from "./agile-epicos-cena";
 
@@ -28,6 +29,17 @@ function fabricas(): string {
   const arquivo = join(dir, "factories.yaml");
   writeFileSync(arquivo, DECLARADAS.map((f) => `- id: ${f.id}\n  nome: ${f.nome}\n  resumo: Inventada.\n  repos: [${f.repo}]\n`).join(""));
   return arquivo;
+}
+
+const seta = (page: Page) => page.getByTestId("faixa-seta");
+const opcao = (page: Page, id: string) => page.locator(`[data-testid="faixa-lista"] [role="option"][data-id="${id}"]`);
+
+/** O número escrito na linha (faixa-numero), com a lista aberta; fecha com Esc. */
+async function numeroDe(page: Page, id: string): Promise<number> {
+  await seta(page).click();
+  const texto = await opcao(page, id).getByTestId("faixa-numero").innerText();
+  await page.keyboard.press("Escape");
+  return Number(texto.replace(/\D/g, ""));
 }
 
 /** Troca todo campo `concluidas` do JSON por `n`, em qualquer nível: a conta do cartão é a mesma que a tela lê. */
@@ -85,4 +97,15 @@ test("AS-12 (B-6, R-9): na Ingestão, a factory no endereço não muda a leitura
   await expect(page.getByTestId("fontes-lista")).toHaveText(semFactory);
   await page.goto(app.url(`/ingestao?factory=${"a".repeat(LETRAS_DEMAIS)}`));
   await expect(page.getByTestId("fontes-lista")).toHaveText(semFactory);
+});
+
+// AS-16 (B-7, anexo B): na aba Factories, a linha de cada factory é o número do cartão (concluidas); Todas é a soma.
+test("AS-16 (B-7, anexo B): na aba Factories, o número de cada linha é o concluidas do cartão, e Todas é a soma", async ({ page, start }) => {
+  const app = await start({ env: { OBS_FACTORIES: fabricas() } });
+  const resposta = await app.json("/api/factories");
+  const todas = [...resposta.factories, resposta.sem];
+  await page.goto(app.url("/factories"));
+  await expect(seta(page)).toBeVisible();
+  for (const f of todas) expect(await numeroDe(page, f.id), f.id).toBe(f.concluidas);
+  expect(await numeroDe(page, "todas")).toBe(todas.reduce((s: number, f: any) => s + f.concluidas, 0));
 });
