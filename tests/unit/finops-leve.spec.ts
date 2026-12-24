@@ -74,7 +74,7 @@ test("FLE-4: as 30 primeiras mais o `more` são iguais, campo a campo, ao cálcu
   expect([...body.byAgent, ...agentes.body.rows]).toEqual(todo.byAgent);
   expect([...body.quality.costState.rows, ...linhas.body.rows]).toEqual(todo.quality.costState.rows);
   // o que não é tabela longa não muda
-  const { byAgent, byAgentTotal, quality, foto, ...resto } = body;
+  const { byAgent, byAgentTotal, quality, foto, tarefas: _t, ...resto } = body; // `tarefas` vem da rota, não de finops()
   const { byAgent: _a, quality: q2, operacoes: _o, ...restoTodo } = todo;
   expect(resto).toEqual(restoTodo);
   const { costState: c1, ...q1 } = quality;
