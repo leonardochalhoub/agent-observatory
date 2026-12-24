@@ -55,9 +55,10 @@ tests:
     - tests/unit/ordem-rotas.spec.ts
     - tests/unit/ordem-quadro.spec.ts
     - tests/unit/ordem-pasta-testes.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-24T13:15:04Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:d3ad94ae4abf12951c83a7ccf0a065bbe17cec0a3ad63bd0a2c827f3b6423162
 ---
 Papel: worker Ivo | especialista-dados-ts; leia a definição dele e atue como tal.
 
