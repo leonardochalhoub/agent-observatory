@@ -1,5 +1,5 @@
 ---
-id: T-20261222-tarefa-cabe-d
+id: T-20261222-tarefa-cabe-e
 title: "A página da tarefa cabe na tela, com o rodapé"
 titulo: "Tarefa cabe na tela"
 status: ready
@@ -42,10 +42,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Teresa
-signed_off_at: 2026-12-24T05:14:30Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:79c131d35c05c7855215538edd8de169794f3ef7229da8e90b862ea071e9c3b8
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -94,9 +93,9 @@ Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
 ## Ciclo anterior
 
-- causa: o CB-8 empurrava 40 px e so cabem 37 ate o minimo
-- correcao: o CB-8 empurra 30 px
-- skill: Teste que empurra a caixa usa menos que a folga ate o minimo dela
+- causa: a legenda na barra cobria o botao Baixar imagem
+- correcao: right 172 px e 188 em espanhol, e a CB-3 confere folga e clique
+- skill: Legenda posta por cima de barra se prova com clique no vizinho
 
 ## Goal
 A tela do dono (1272 × 649, zoom de 150%) mostra a tarefa com a arquitetura, a legenda, o trilho e o rodapé sem rolar a página. A página da execução e as telas de 390 e 984 px ficam como estão.
