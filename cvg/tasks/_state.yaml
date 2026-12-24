@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T19:47:34Z
-graph_revision_digest: sha256:83c99a0f1e471d5967571cd99631ea153a168a5aaae4e8adc2a2f8e8476b2421
+graph_revision_digest: sha256:d7f732d571058e97a780ef88baf28b57772746bce74156bb7137a53d47f09774
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1820,7 +1820,7 @@ tasks:
 - id: T-20261222-pecas-do-quadro
   path: cvg/tasks/T-20261222-pecas-do-quadro.md
   status: ready
-  effort: S
+  effort: M
   last_validated: 2026-12-24T19:47:34Z
   validator_version: 2
 - id: T-20261222-ponto-de-partida-c2
