@@ -1,0 +1,146 @@
+{
+ "autores": [
+  "Kent Beck",
+  "Mike Beedle",
+  "Arie van Bennekum",
+  "Alistair Cockburn",
+  "Ward Cunningham",
+  "Martin Fowler",
+  "James Grenning",
+  "Jim Highsmith",
+  "Andrew Hunt",
+  "Ron Jeffries",
+  "Jon Kern",
+  "Brian Marick",
+  "Robert C. Martin",
+  "Steve Mellor",
+  "Ken Schwaber",
+  "Jeff Sutherland",
+  "Dave Thomas"
+ ],
+ "pt": {
+  "t": "Manifesto para Desenvolvimento Ágil de Software",
+  "i": "Estamos descobrindo maneiras melhores de desenvolver software, fazendo-o nós mesmos e ajudando outros a fazerem o mesmo. Através deste trabalho, passamos a valorizar:",
+  "v": [
+   [
+    "Indivíduos e interações",
+    "processos e ferramentas"
+   ],
+   [
+    "Software em funcionamento",
+    "documentação abrangente"
+   ],
+   [
+    "Colaboração com o cliente",
+    "negociação de contratos"
+   ],
+   [
+    "Responder a mudanças",
+    "seguir um plano"
+   ]
+  ],
+  "m": "mais que",
+  "f": "Ou seja, mesmo havendo valor nos itens à direita, valorizamos mais os itens à esquerda.",
+  "a": "© 2001, os autores acima\nesta declaração pode ser copiada livremente em qualquer formato,\nmas somente integralmente através desta declaração.",
+  "pt": "Princípios por trás do Manifesto Ágil",
+  "pi": "Nós seguimos estes princípios:",
+  "p": [
+   "Nossa maior prioridade é satisfazer o cliente através da entrega contínua e adiantada de software com valor agregado.",
+   "Mudanças nos requisitos são bem-vindas, mesmo tardiamente no desenvolvimento. Processos ágeis tiram vantagem das mudanças visando vantagem competitiva para o cliente.",
+   "Entregar frequentemente software funcionando, de poucas semanas a poucos meses, com preferência à menor escala de tempo.",
+   "Pessoas de negócio e desenvolvedores devem trabalhar diariamente em conjunto por todo o projeto.",
+   "Construa projetos em torno de indivíduos motivados. Dê a eles o ambiente e o suporte necessário e confie neles para fazer o trabalho.",
+   "O método mais eficiente e eficaz de transmitir informações para e entre uma equipe de desenvolvimento é através de conversa face a face.",
+   "Software funcionando é a medida primária de progresso.",
+   "Os processos ágeis promovem desenvolvimento sustentável. Os patrocinadores, desenvolvedores e usuários devem ser capazes de manter um ritmo constante indefinidamente.",
+   "Contínua atenção à excelência técnica e bom design aumenta a agilidade.",
+   "Simplicidade--a arte de maximizar a quantidade de trabalho não realizado--é essencial.",
+   "As melhores arquiteturas, requisitos e designs emergem de equipes auto-organizáveis.",
+   "Em intervalos regulares, a equipe reflete sobre como se tornar mais eficaz e então refina e ajusta seu comportamento de acordo."
+  ],
+  "tr": "Renato Willi, José Peleteiro, Heitor Roriz, Flávio Steffens de Castro, Luiz Cláudio Parzianello, Rafael Prikladnicki, Mariana Bravo, Dairton Bassi, Rafael Sabbagh Armony, André Faria Gomes, Cecília Fernandes, Rodrigo Toledo, Manoel Pimentel, Guilherme Silveira, Wescley Costa, Marcelo Andrade, Christian Peixoto, Hugo Corbucci"
+ },
+ "en": {
+  "t": "Manifesto for Agile Software Development",
+  "i": "We are uncovering better ways of developing software by doing it and helping others do it. Through this work we have come to value:",
+  "v": [
+   [
+    "Individuals and interactions",
+    "processes and tools"
+   ],
+   [
+    "Working software",
+    "comprehensive documentation"
+   ],
+   [
+    "Customer collaboration",
+    "contract negotiation"
+   ],
+   [
+    "Responding to change",
+    "following a plan"
+   ]
+  ],
+  "m": "over",
+  "f": "That is, while there is value in the items on the right, we value the items on the left more.",
+  "a": "© 2001, the above authors\nthis declaration may be freely copied in any form,\nbut only in its entirety through this notice.",
+  "pt": "Principles behind the Agile Manifesto",
+  "pi": "We follow these principles:",
+  "p": [
+   "Our highest priority is to satisfy the customer through early and continuous delivery of valuable software.",
+   "Welcome changing requirements, even late in development. Agile processes harness change for the customer's competitive advantage.",
+   "Deliver working software frequently, from a couple of weeks to a couple of months, with a preference to the shorter timescale.",
+   "Business people and developers must work together daily throughout the project.",
+   "Build projects around motivated individuals. Give them the environment and support they need, and trust them to get the job done.",
+   "The most efficient and effective method of conveying information to and within a development team is face-to-face conversation.",
+   "Working software is the primary measure of progress.",
+   "Agile processes promote sustainable development. The sponsors, developers, and users should be able to maintain a constant pace indefinitely.",
+   "Continuous attention to technical excellence and good design enhances agility.",
+   "Simplicity--the art of maximizing the amount of work not done--is essential.",
+   "The best architectures, requirements, and designs emerge from self-organizing teams.",
+   "At regular intervals, the team reflects on how to become more effective, then tunes and adjusts its behavior accordingly."
+  ]
+ },
+ "es": {
+  "t": "Manifiesto por el Desarrollo Ágil de Software",
+  "i": "Estamos descubriendo formas mejores de desarrollar software tanto por nuestra propia experiencia como ayudando a terceros. A través de este trabajo hemos aprendido a valorar:",
+  "v": [
+   [
+    "Individuos e interacciones",
+    "procesos y herramientas"
+   ],
+   [
+    "Software funcionando",
+    "documentación extensiva"
+   ],
+   [
+    "Colaboración con el cliente",
+    "negociación contractual"
+   ],
+   [
+    "Respuesta ante el cambio",
+    "seguir un plan"
+   ]
+  ],
+  "m": "sobre",
+  "f": "Esto es, aunque valoramos los elementos de la derecha, valoramos más los de la izquierda.",
+  "a": "© 2001, los autores mencionados\nmediante esta nota se autoriza la copia y distribución de esta declaración a través de cualquier medio pero sólo de forma íntegra.",
+  "pt": "Principios del Manifiesto Ágil",
+  "pi": "Seguimos estos principios:",
+  "p": [
+   "Nuestra mayor prioridad es satisfacer al cliente mediante la entrega temprana y continua de software con valor.",
+   "Aceptamos que los requisitos cambien, incluso en etapas tardías del desarrollo. Los procesos Ágiles aprovechan el cambio para proporcionar ventaja competitiva al cliente.",
+   "Entregamos software funcional frecuentemente, entre dos semanas y dos meses, con preferencia al periodo de tiempo más corto posible.",
+   "Los responsables de negocio y los desarrolladores trabajamos juntos de forma cotidiana durante todo el proyecto.",
+   "Los proyectos se desarrollan en torno a individuos motivados. Hay que darles el entorno y el apoyo que necesitan, y confiarles la ejecución del trabajo.",
+   "El método más eficiente y efectivo de comunicar información al equipo de desarrollo y entre sus miembros es la conversación cara a cara.",
+   "El software funcionando es la medida principal de progreso.",
+   "Los procesos Ágiles promueven el desarrollo sostenible. Los promotores, desarrolladores y usuarios debemos ser capaces de mantener un ritmo constante de forma indefinida.",
+   "La atención continua a la excelencia técnica y al buen diseño mejora la Agilidad.",
+   "La simplicidad, o el arte de maximizar la cantidad de trabajo no realizado, es esencial.",
+   "Las mejores arquitecturas, requisitos y diseños emergen de equipos auto-organizados.",
+   "A intervalos regulares el equipo reflexiona sobre cómo ser más efectivo para a continuación ajustar y perfeccionar su comportamiento en consecuencia."
+  ],
+  "tr": "Ángel Medinilla, Andrés Giné y Esther Gómez"
+ }
+}

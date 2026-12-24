@@ -810,3 +810,8 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
 @media (max-width: 900px) {
   .serie-legenda button { min-height: 44px; min-width: 44px; }
 }
+/* Título que só recebe o foco por programa: não é botão, não ganha anel */
+:is(h2, h3)[tabindex="-1"]:focus-visible { outline: none; }
+/* O selo do React Flow, da mesma cor nos dois temas */
+.react-flow__attribution { background: var(--color-subtle); }
+.react-flow__attribution a { color: var(--color-muted); }
