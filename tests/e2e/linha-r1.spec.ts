@@ -47,7 +47,7 @@ test("E-R1-2 juiz: a faixa aparece com o tipo; sem prova, tipo não registrado",
     );
   });
   await openLinha(page, app, "tree-main");
-  await expect(lane(page, "j-tipo")).toContainText("juiz");
+  await expect(lane(page, "j-tipo")).toContainText("JUIZ");
   await expect(lane(page, "j-tipo")).toContainText("tipo: Databricks");
   await expect(lane(page, "j-sem-tipo")).toContainText("tipo: não registrado");
 });

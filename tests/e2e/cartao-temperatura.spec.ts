@@ -35,7 +35,7 @@ test("passo de modelo no Detalhe mostra a temperatura e a fonte", async ({ page,
   const app = await start();
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
   await abrirGrupos(page);
-  const call = page.getByTestId("span").filter({ hasText: /^modeloclaude-opus-5/ }).first();
+  const call = page.getByTestId("span").filter({ hasText: /^modelo\s*claude-opus-5/ }).first();
   await call.click();
   const aberto = page.getByTestId("span-detalhe");
   await expect(aberto).toContainText("temperatura: 1,0 · padrão da API");
