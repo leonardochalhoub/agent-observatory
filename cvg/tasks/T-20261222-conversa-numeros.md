@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/conversa-na-tarefa.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lúcia
+signed_off_at: 2026-12-24T15:30:43Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ae699bf87d70eb9f4b1b6d327e1c656d0cd04de8603458e484c1d128466c7142
 ---
 Papel: worker Enzo | especialista-telas; leia a definição dela e atue como tal.
 
