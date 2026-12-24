@@ -29,7 +29,7 @@
 .agile [data-cor-epico="pedra"] { --epico: light-dark(#6b604c, #b8ad98); }
 
 /* linha do título */
-.agile-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.agile-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
 .agile-cab h1 { margin: 0 8px 0 0; font-size: 20px; line-height: 28px; font-weight: 600; color: var(--color-ink); }
 .agile-busca { position: relative; display: inline-flex; align-items: center; color: var(--fraco); }
 .agile-busca > svg { position: absolute; left: 10px; pointer-events: none; }
@@ -46,7 +46,7 @@
 .agile .agile-todos:hover { background: var(--passa); }
 
 /* o resumo do alto */
-.agile-resumo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 32px; align-items: center; margin-bottom: 16px; padding: 16px 20px; }
+.agile-resumo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 32px; align-items: center; margin-bottom: 12px; padding: 12px 20px; }
 .agile-resumo, .agile-factory, .agile-vazio { border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: light-dark(0 1px 2px rgb(0 0 0 / .06), 0 0 transparent); }
 .agile-porcento { font-size: 36px; line-height: 40px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: normal; color: var(--color-ink); }
 .agile-conta { font-size: 13px; line-height: 18px; color: var(--fraco); }
@@ -59,7 +59,7 @@
 .agile-legenda b { font-weight: 600; color: var(--color-ink); }
 
 /* a árvore */
-.agile-arvore { display: grid; gap: 8px; }
+.agile-arvore { display: grid; gap: 6px; }
 .agile-colunas { display: grid; grid-template-columns: var(--cols); gap: 0 16px; margin-bottom: -4px; padding: 0 17px 0 9px; font-size: 12px; line-height: 16px; color: var(--fraco); }
 .agile-colunas > :nth-child(n + 4) { text-align: right; }
 .agile-factory { min-width: 0; overflow: clip; }
