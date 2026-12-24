@@ -107,7 +107,7 @@ test("TP-3: a tarefa planejada que ainda não chamou supervisor abre na Spec: di
   await expect(page.getByRole("tab", { name: "Spec" })).toHaveAttribute("aria-selected", "true");
   const arquitetura = page.getByRole("tab", { name: "Arquitetura" });
   await expect(arquitetura).toHaveAttribute("aria-disabled", "true");
-  await expect(arquitetura).toHaveAttribute("title", "A arquitetura aparece quando o supervisor for chamado.");
+  await expect(arquitetura).toHaveAttribute("title", "A arquitetura aparece quando o SUPERVISOR for chamado.");
   const espera = page.getByTestId("tarefa-espera");
   await expect(espera).toContainText(/Na fila desde \d\d:\d\d/);
   await expect(page.getByTestId("tarefa-estado")).toHaveText(/◌\s*Planejada/);

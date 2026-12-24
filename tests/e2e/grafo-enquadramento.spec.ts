@@ -29,7 +29,7 @@ async function abrir(page: Page, app: App, w: number, h: number) {
   await page.setViewportSize({ width: w, height: h });
   await grande(page);
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
+  await page.getByRole("button", { name: "Ir ao SUPERVISOR", exact: true }).click();
   await expect(page.getByTestId("node")).toHaveCount(65);
 }
 const box = async (l: ReturnType<Page["getByTestId"]>) => (await l.boundingBox())!;
@@ -44,11 +44,11 @@ test("Q-1: o total fica só no cabeçalho; as linhas antigas acima da caixa saí
 });
 
 for (const [w, h] of [[1920, 1080], [1440, 900]] as const) {
-  test(`Q-2 ${w}x${h}: zoom, centralizar e "Ir ao supervisor" ficam na tira do topo da caixa, sem cobrir nó`, async ({ page, start }) => {
+  test(`Q-2 ${w}x${h}: zoom, centralizar e "Ir ao SUPERVISOR" ficam na tira do topo da caixa, sem cobrir nó`, async ({ page, start }) => {
     const app = await start();
     await abrir(page, app, w, h);
     const barra = page.getByTestId("graph-controls");
-    for (const nome of ["Aproximar", "Afastar", "Centralizar tudo", "Ir ao supervisor"]) await expect(barra.getByRole("button", { name: nome, exact: true })).toBeVisible();
+    for (const nome of ["Aproximar", "Afastar", "Centralizar tudo", "Ir ao SUPERVISOR"]) await expect(barra.getByRole("button", { name: nome, exact: true })).toBeVisible();
     const b = await box(barra);
     const g = await box(page.getByTestId("graph"));
     // F5d: dentro da caixa, no canto superior esquerdo, e nunca sobre um nó
@@ -80,7 +80,7 @@ for (const [w, h] of [[1920, 1080], [1440, 900]] as const) {
     };
     await expect.poll(async () => { const m = await medir(); return [m.cortados, m.fora]; }).toEqual([[], []]);
     expect((await medir()).largura).toBeGreaterThanOrEqual(104);
-    await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
+    await page.getByRole("button", { name: "Ir ao SUPERVISOR", exact: true }).click();
     await expect.poll(async () => (await medir()).fora).toEqual([]);
     await expect(node(page, "tree-main")).toBeVisible();
   });

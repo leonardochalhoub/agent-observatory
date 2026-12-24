@@ -4,9 +4,9 @@ import { expect, node, test } from "./app";
 test("nó mostra o papel em negrito como primeira linha, sem linha 'papel:'", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-  await expect(node(page, "tree-main").locator("strong").first()).toHaveText("supervisor");
-  await expect(node(page, "agent-tree-w1").locator("strong").first()).toHaveText("worker");
-  await expect(node(page, "agent-tree-neto").locator("strong").first()).toHaveText("sub-worker");
+  await expect(node(page, "tree-main").locator("strong").first()).toHaveText("SUPERVISOR");
+  await expect(node(page, "agent-tree-w1").locator("strong").first()).toHaveText("WORKER");
+  await expect(node(page, "agent-tree-neto").locator("strong").first()).toHaveText("SUB-WORKER");
   await expect(page.getByTestId("graph")).not.toContainText("papel:");
   await node(page, "agent-tree-w1").click();
   await expect(page.getByTestId("agent-card")).toContainText("especialista:");
@@ -18,7 +18,7 @@ test("cabeçalho conta os mesmos papéis que os títulos em negrito dos nós", a
   await expect(page.getByTestId("node")).toHaveCount(4);
   const papeis = await page.getByTestId("node").evaluateAll((els) => els.map((el) => el.querySelector("strong")?.textContent ?? ""));
   const conta = (p: string) => papeis.filter((x) => x === p).length;
-  expect([conta("supervisor"), conta("worker"), conta("sub-worker")]).toEqual([1, 2, 1]);
+  expect([conta("SUPERVISOR"), conta("WORKER"), conta("SUB-WORKER")]).toEqual([1, 2, 1]);
   await expect(page.getByTestId("cab-contagem")).toHaveText(/^1 supervisor · \d+ workers? · 0 juízes$/);
 });
 
