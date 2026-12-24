@@ -326,5 +326,13 @@
   "Carregando…": [
     "Cargando…",
     "Loading…"
+  ],
+  "Mostrar passos anteriores": [
+    "Mostrar pasos anteriores",
+    "Show earlier steps"
+  ],
+  "Não foi possível ler o contexto.": [
+    "No se pudo leer el contexto.",
+    "Couldn't read the context."
   ]
 }
