@@ -13,6 +13,8 @@ depends_on: []
 supersedes: (none)
 
 touches_paths:
+  - src/components/Tarefas.tsx
+  - tests/e2e/listas-no-recorte.spec.ts
   - src/components/data.ts
   - src/components/Runs.tsx
   - src/components/Traces.tsx
@@ -43,8 +45,9 @@ tests:
   paths:
     - tests/e2e/execucoes-e-traces.spec.ts
 signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off_by: supervisor:Lídia
+signed_off_at: 2026-12-24T22:18:23Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e4417d5b63bcfde6b8af6eeccd7b9e8b0d7c7465f39e7655792831367f3372ff
 ---
 Papel: worker Guto | especialista-telas.
 
@@ -72,6 +75,7 @@ Com a factory escolhida na faixa, Execuções e Traces mostram só ela; as duas 
 - **B-4** (R-3, D1): GIVEN Execuções ou Traces WHEN a página abre THEN o nome da aba é o único `h1` da página e está dentro da faixa, no alto (`y` menor que 40 px) [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 - **B-7** (R-7, R-10, A-4): GIVEN Execuções ou Traces com uma factory escolhida WHEN a lista da faixa abre THEN cada linha mostra o número dela naquela aba (execuções ou traces, pelo `porFactory` do servidor), "Todas as factories" mostra o total, e a linha vem vazia, nunca com zero, enquanto o número não chega [pedido: "que ao clicar aparece a lista das outras factories, para mudar"]
 - **B-8** (Execuções, R-10, D11): GIVEN Execuções com uma factory escolhida WHEN a lista de execuções aparece THEN o pé diz "Uma execução que trabalhou para mais de uma factory conta em cada uma." e uma execução de duas factories conta nas duas [pedido: "que ao clicar aparece a lista das outras factories, para mudar"]
+- **B-11** (Tarefas, painel vazio): GIVEN uma factory escolhida e nenhuma tarefa no painel WHEN a aba Tarefas abre THEN ela diz a frase da factory, e não "Nenhuma tarefa registrada ainda."; em `src/components/Tarefas.tsx` a condição `tarefas.length === 0` passa a `tarefas.length === 0 && factory === null` [pedido: "Em todas as visões eu quero poder filtrar pela factory como padrão"]
 
 ## Bordas
 
@@ -99,26 +103,20 @@ Com a factory escolhida na faixa, Execuções e Traces mostram só ela; as duas 
 ## Success Criteria
 
 ```bash
-# eval_1: tipos e a tabela de textos (cada vitest roda sozinho, para o exit code valer); sem tela
+# eval_1: tipos e a tabela de textos; sem tela
 eval_1() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
     timeout 110 npm run typecheck 2>&1 | tail -40 && \
-    timeout 110 nice -n 10 npx vitest run tests/unit/idioma.spec.ts --maxWorkers=2 2>&1 | tail -40 && \
-    timeout 110 nice -n 10 npx vitest run tests/unit/idioma-principal.spec.ts --maxWorkers=2 2>&1 | tail -40
+    timeout 110 nice -n 10 npx vitest run tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts --maxWorkers=2 2>&1 | tail -40
 }
-# eval_2: telas (build antes e fora da trava; a trava só em volta do playwright, um arquivo por vez)
+# eval_2: o site compilado e a tela da folha, em uma entrada só na fila do navegador; os testes antigos rodam no fechamento
 eval_2() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
     npm run build 2>&1 | tail -40 && \
     git checkout -q -- next-env.d.ts && \
-    flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/execucoes-e-traces.spec.ts -g "AS-" 2>&1 | tail -40 && \
-    flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/aba-escondida.spec.ts 2>&1 | tail -40 && \
-    flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/execucoes-rota.spec.ts 2>&1 | tail -40 && \
-    flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/traces-layout.spec.ts 2>&1 | tail -40 && \
-    flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/traces-idioma.spec.ts 2>&1 | tail -40 && \
-    flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/traces-tabela.spec.ts 2>&1 | tail -40
+    flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/execucoes-e-traces.spec.ts tests/e2e/listas-no-recorte.spec.ts -g "AS-|LR-7:" 2>&1 | tail -40
 }
 ```
 
@@ -162,14 +160,14 @@ agent_contract:
 ## Exit Check
 
 ```bash
-# o mesmo eval_1 e eval_2 do Success Criteria, na ordem: tipos e textos, depois a tela da folha
+# o mesmo eval_1 e eval_2 do Success Criteria, na ordem
 set -o pipefail
 cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
   timeout 110 npm run typecheck 2>&1 | tail -40 && \
-  timeout 110 nice -n 10 npx vitest run tests/unit/idioma.spec.ts --maxWorkers=2 2>&1 | tail -40 && \
+  timeout 110 nice -n 10 npx vitest run tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts --maxWorkers=2 2>&1 | tail -40 && \
   npm run build 2>&1 | tail -40 && \
   git checkout -q -- next-env.d.ts && \
-  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/execucoes-e-traces.spec.ts -g "AS-" 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/execucoes-e-traces.spec.ts tests/e2e/listas-no-recorte.spec.ts -g "AS-|LR-7:" 2>&1 | tail -40
 ```
 
 ## Papéis
