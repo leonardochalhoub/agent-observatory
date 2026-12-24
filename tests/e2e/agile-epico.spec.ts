@@ -1,7 +1,7 @@
 // F86 agile-epico (parte 2): a página do épico, casos PE-1 a PE-8 do anexo H do spec F86, no navegador de teste.
 // A cena é a de agile-epicos-cena.ts mais tests/fixtures/agile-epico/cena.json (relógio 2026-12-24 12:00 em São Paulo).
 // Nenhum nome, tarefa, bot ou valor é real. Nenhum caso mede tempo de parede.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Locator, type Page } from "@playwright/test";
 import { expect, REPO, test } from "./app";
@@ -252,13 +252,18 @@ test("PE-8 (A-14, R-14, F5): em 1272, 984, 390 e 360 px, nos três idiomas, nada
 });
 
 test("PE-9 (A-11, R-11, P6): no alto da página do EP-1, escolher a Horta leva à aba Agile com a Horta aberta", async ({ page, start }) => {
-  const app = await start();
+  // o seletor lê as factories do servidor, não a cena: declara as da cena (como em faixa-da-factory)
+  const env: Record<string, string> = {};
+  const app = await start({ env, prepare: (dir: string) => {
+    env.OBS_FACTORIES = join(dir, "factories.yaml");
+    writeFileSync(env.OBS_FACTORIES, "- id: padaria\n  nome: Padaria\n  resumo: Inventada.\n  repos: [f-padaria]\n- id: horta\n  nome: Horta\n  resumo: Inventada.\n  repos: [f-horta]\n");
+  } });
   await serve(page);
   await abreEpico(page, app, "EP-1");
   // o seletor de factory do alto (o mesmo de todas as telas): escolhe a Horta
   await page.getByRole("button", { name: /trocar de factory/ }).click();
   await page.locator('[role="option"][data-id="horta"]').click();
-  await expect(page).toHaveURL(/\/agile\?factory=horta$/);
+  await expect(page).toHaveURL(/\/agile\?factory=horta(&|$)/); // a aba acrescenta &aberto=
   await expect(page.locator(".agile-factory[data-aberta]").filter({ has: page.locator('b:text-is("Horta")') })).toBeVisible();
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
@@ -307,6 +312,8 @@ test("PE-10 (A-12, R-12, P4): uma história nova concluída aparece na árvore e
   await aba.goto(app.url("/agile/epicos/EP-1"));
   await expect(aba.locator(".ep-nome")).toBeVisible();
   await expect(historia(aba, "PAD-87")).toHaveCount(0);
+  // Concluída mostra só cinco: abre o grupo, e ele tem de continuar aberto quando a tela se atualiza
+  await aba.locator(".ep-mais").first().click();
   // chega a história: 30 s do relógio do teste bastam para as duas telas
   versao = 1;
   await page.clock.runFor(30_000);
@@ -314,6 +321,8 @@ test("PE-10 (A-12, R-12, P4): uma história nova concluída aparece na árvore e
   await expect(historia(page, "PAD-87")).toBeVisible();
   await expect(historia(aba, "PAD-87")).toBeVisible();
   // pausa na árvore: os pedidos param e a história seguinte não entra
+  // o botão de pausa mora no painel que a pílula "ao vivo" abre
+  await page.locator(".ao-vivo button").first().click();
   await page.getByRole("button", { name: "Pausar atualização" }).click();
   const antes = pedidos();
   versao = 2;

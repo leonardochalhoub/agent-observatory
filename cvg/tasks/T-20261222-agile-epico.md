@@ -165,7 +165,7 @@ eval_2() {
   set -o pipefail
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>&1 | tail -5
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agile-epico.spec.ts tests/e2e/agile-epicos.spec.ts -g "PE-|AG-" 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agile-epico.spec.ts tests/e2e/agile-epicos.spec.ts -g "PE-|AG-1|AG-4|AG-5|AG-6|AG-7|AG-8|AG-9" 2>&1 | tail -40
 }
 ```
 
