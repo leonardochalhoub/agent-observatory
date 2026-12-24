@@ -25,7 +25,15 @@ export interface Operacao extends Gasto {
   /** o gasto de cada modelo; só quando a execução usou dois modelos ou mais */
   porModelo?: Record<string, Gasto>;
   cobranca: string;
+  /** a factory da execução: a `key` de `byFactory` (id da factory declarada, ou `SEM_FABRICA`) */
+  factory: string;
 }
+
+/** Chave de "sem factory", e o nome que ela mostra. */
+export const SEM_FABRICA = "sem-factory";
+export const NOME_SEM_FABRICA = "Sem factory";
+/** Nome de uma factory: o do `factories.yaml` sem o prefixo "Factory "; `null` se ele não foi dado (sem palpite). */
+export const nomeDaFabrica = (key: string, nomes?: Map<string, string>): string | null => (key === SEM_FABRICA ? NOME_SEM_FABRICA : (nomes?.get(key) ?? null));
 
 export interface Filtro {
   busca: string;
@@ -33,11 +41,13 @@ export interface Filtro {
   papel: string;
   modelo: string;
   cobranca: string;
+  /** "" (ou ausente, como no componente de hoje) são todas; senão, só as da factory com essa `key` */
+  factory?: string;
   /** só as que têm custo calculado (no modelo escolhido, se houver) */
   calculado: boolean;
 }
 
-export const SEM_FILTRO: Filtro = { busca: "", projeto: "", papel: "", modelo: "", cobranca: "", calculado: false };
+export const SEM_FILTRO: Filtro = { busca: "", projeto: "", papel: "", modelo: "", cobranca: "", factory: "", calculado: false };
 
 export type Ordem = "recentes" | "caras" | "nome";
 
@@ -60,6 +70,7 @@ export function filtra(lista: Operacao[], f: Filtro): Operacao[] {
   const saida: Operacao[] = [];
   for (const o of lista) {
     if (f.projeto && o.projeto !== f.projeto) continue;
+    if (f.factory && o.factory !== f.factory) continue;
     if (f.papel && o.papel !== f.papel) continue;
     if (f.cobranca && o.cobranca !== f.cobranca) continue;
     if (busca && !norma(o.titulo).includes(busca) && !norma(o.projeto).includes(busca)) continue;
@@ -97,18 +108,27 @@ export function soma(lista: Operacao[]): { n: number; nanoUsd: number | null; se
   return { n: lista.length, nanoUsd, semCusto };
 }
 
-/** Só os valores que têm ao menos uma linha: papéis na ordem fixa; o resto em ordem alfabética do português. */
-export function opcoes(lista: Operacao[]): { projetos: string[]; papeis: Papel[]; modelos: string[]; cobrancas: string[] } {
+/**
+ * Só os valores que têm ao menos uma linha: papéis na ordem fixa; o resto em ordem alfabética do português. Com `nomes`
+ * (key → nome), traz também `factories`: por nome, com "sem factory" no fim. Sem `nomes`, a resposta não tem esse campo.
+ */
+export function opcoes(lista: Operacao[], nomes?: Map<string, string>): { projetos: string[]; papeis: Papel[]; modelos: string[]; cobrancas: string[]; factories?: { key: string; nome: string | null }[] } {
   const com = (valores: Iterable<string>) => new Set(valores);
   const projetos = com(lista.map((o) => o.projeto));
   const papeis = com(lista.map((o) => o.papel));
   const modelos = com(lista.flatMap((o) => o.modelos));
   const cobrancas = com(lista.map((o) => o.cobranca));
+  const fabricas = com(lista.map((o) => o.factory));
   return {
     projetos: [...projetos].sort(alfabetica),
     papeis: PAPEIS.filter((p) => papeis.has(p)),
     modelos: [...modelos].sort(alfabetica),
     cobrancas: [...cobrancas].sort(alfabetica),
+    ...(nomes && {
+      factories: [...fabricas]
+        .sort((a, b) => (a === SEM_FABRICA ? 1 : 0) - (b === SEM_FABRICA ? 1 : 0) || alfabetica(nomeDaFabrica(a, nomes) ?? a, nomeDaFabrica(b, nomes) ?? b))
+        .map((key) => ({ key, nome: nomeDaFabrica(key, nomes) })),
+    }),
   };
 }
 
