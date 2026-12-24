@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tokenomics-falas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Valentina
+signed_off_at: 2026-12-24T18:28:15Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:52334a7b3907022aac7f672d3fecd3dc85beb6d37e95831d4d11f322f02a29d9
 ---
 Papel: worker Nina | especialista-dados-ts; leia a definição dela e atue como tal.
 Esforço: L. Modelo de partida: Sonnet 5.6 `low`. A folha mexe em filtro de texto, adaptador de origem e releitura do banco; a lição 071 manda não começar em Haiku. Subir de degrau só com motivo escrito.
