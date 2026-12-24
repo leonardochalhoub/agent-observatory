@@ -49,9 +49,10 @@ tests:
     - tests/unit/conversa-na-tarefa.spec.ts
     - tests/e2e/conversa-na-tarefa.spec.ts
     - tests/fixtures/idioma/conversa-na-tarefa.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lúcia
+signed_off_at: 2026-12-24T14:17:10Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5e07934b2120f3570112dcff55abd7a967c3ea668048ff7c74e5100c9fd4009c
 ---
 Papel: worker Enzo | especialista-telas; leia a definição dela e atue como tal.
 
