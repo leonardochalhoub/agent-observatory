@@ -99,28 +99,26 @@ Com a factory escolhida na faixa, Execuções e Traces mostram só ela; as duas 
 ## Success Criteria
 
 ```bash
-# eval_1: tipos e a tabela de textos (cada arquivo de vitest roda sozinho, para o exit code valer)
+# eval_1: tipos e a tabela de textos (cada vitest roda sozinho, para o exit code valer); sem tela
 eval_1() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" || return 1
-  npm run typecheck 2>&1 | tail -40
-  timeout 110 nice -n 10 npx vitest run tests/unit/idioma.spec.ts --maxWorkers=2 2>&1 | tail -40
-  timeout 110 nice -n 10 npx vitest run tests/unit/idioma-principal.spec.ts --maxWorkers=2 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
+    timeout 110 npm run typecheck 2>&1 | tail -40 && \
+    timeout 110 nice -n 10 npx vitest run tests/unit/idioma.spec.ts --maxWorkers=2 2>&1 | tail -40 && \
+    timeout 110 nice -n 10 npx vitest run tests/unit/idioma-principal.spec.ts --maxWorkers=2 2>&1 | tail -40
 }
-
-# eval_2: telas com o build antes e o servidor de produção; uma trava por arquivo do playwright
+# eval_2: telas (build antes e fora da trava; a trava só em volta do playwright, um arquivo por vez)
 eval_2() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" || return 1
-  export LD_LIBRARY_PATH="$(conda info --base 2>/dev/null)/envs/dev-env/lib"
-  npm run build 2>&1 | tail -40
-  git checkout -q -- next-env.d.ts
-  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/execucoes-e-traces.spec.ts -g "AS-" 2>&1 | tail -40
-  flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/aba-escondida.spec.ts 2>&1 | tail -40
-  flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/execucoes-rota.spec.ts 2>&1 | tail -40
-  flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/traces-layout.spec.ts 2>&1 | tail -40
-  flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/traces-idioma.spec.ts 2>&1 | tail -40
-  flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/traces-tabela.spec.ts 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
+    npm run build 2>&1 | tail -40 && \
+    git checkout -q -- next-env.d.ts && \
+    flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/execucoes-e-traces.spec.ts -g "AS-" 2>&1 | tail -40 && \
+    flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/aba-escondida.spec.ts 2>&1 | tail -40 && \
+    flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/execucoes-rota.spec.ts 2>&1 | tail -40 && \
+    flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/traces-layout.spec.ts 2>&1 | tail -40 && \
+    flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/traces-idioma.spec.ts 2>&1 | tail -40 && \
+    flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/traces-tabela.spec.ts 2>&1 | tail -40
 }
 ```
 
@@ -164,13 +162,14 @@ agent_contract:
 ## Exit Check
 
 ```bash
+# o mesmo eval_1 e eval_2 do Success Criteria, na ordem: tipos e textos, depois a tela da folha
 set -o pipefail
-cd "$(git rev-parse --show-toplevel)"
-npm run typecheck 2>&1 | tail -40
-timeout 110 nice -n 10 npx vitest run tests/unit/idioma.spec.ts --maxWorkers=2 2>&1 | tail -40
-npm run build 2>&1 | tail -40
-git checkout -q -- next-env.d.ts
-flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/execucoes-e-traces.spec.ts -g "AS-" 2>&1 | tail -40
+cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
+  timeout 110 npm run typecheck 2>&1 | tail -40 && \
+  timeout 110 nice -n 10 npx vitest run tests/unit/idioma.spec.ts --maxWorkers=2 2>&1 | tail -40 && \
+  npm run build 2>&1 | tail -40 && \
+  git checkout -q -- next-env.d.ts && \
+  flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/execucoes-e-traces.spec.ts -g "AS-" 2>&1 | tail -40
 ```
 
 ## Papéis
