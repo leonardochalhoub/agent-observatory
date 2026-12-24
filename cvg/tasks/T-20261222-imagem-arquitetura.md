@@ -51,9 +51,10 @@ tests:
   paths:
     - tests/unit/foto.spec.ts
     - tests/e2e/imagem-arquitetura.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Vitória
+signed_off_at: 2026-12-24T00:13:08Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1b3c1640ae9894e99025e2299c80cc5f3c404941441e18f5a84d3c05fa1ba45c
 ---
 Papel: worker Otto | especialista-telas; leia a definição dela e atue como tal.
 
