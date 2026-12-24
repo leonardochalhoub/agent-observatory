@@ -283,7 +283,8 @@ const BIG_CONTEXT = (onde: string) => `SELECT DISTINCT run_id FROM usage
 const spansOf = (runs: any[]) => new Map<number, Span>(runs.map((r) => [r.id, { startedAt: r.started_at, endedAt: r.ended_at }]));
 
 /** Uma página da lista: as `limit` execuções abríveis mais recentes que passam em `q` e `workers`, com o total que passa (`count`) e o de abríveis (`all`). */
-export interface Pagina { limit: number; q?: string; workers?: boolean; id?: number }
+/** `trecho`: só as execuções que começaram em [from, to) (a lista de um período). */
+export interface Pagina { limit: number; q?: string; workers?: boolean; id?: number; trecho?: { from: Date; to: Date } }
 export interface GrupoDeSoltos { key: string; repo: string; dia: string; startedAt: string | null; motivos: { motivo: string; n: number }[]; runs: ListedRun[] }
 // `antigos`: soltos de antes do registro de nascimento (vão para o fim da lista); `grupos`: os demais soltos (alarme, no topo)
 export interface PaginaDeExecucoes { runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[] }
@@ -333,14 +334,14 @@ export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?
     const porRun = group(calls(db), (c) => c.runId);
     return base.filter((b) => passa(b.row.id) && (nome === undefined || (b.row.kind !== "fabrica_role" && doProjeto(nome, b.row)))).map((b) => completa(b, porRun, big));
   }
-  const { limit, q = "", workers } = f.page;
+  const { limit, q = "", workers, trecho } = f.page;
   const busca = fold(q.trim());
   // mesma ordem da lista: o instante, mais recente primeiro; sem data vai para o fim
   const at = (b: (typeof base)[number]) => Date.parse(b.row.startedAt ?? "") || 0;
   // com recorte, as execuções dele (B-2); sem, as que a lista abre
   const execucoes = dentro === undefined ? undefined : execucoesDe(db, dentro);
   // a linha sintética da Fábrica (fabrica_role) não é raiz da lista: o supervisor real é que aparece; por id ela segue abrindo
-  const todas = base.filter((b) => (execucoes ? execucoes.has(b.row.id) : openable(b.row)) && b.row.kind !== "fabrica_role" && doProjeto(nome, b.row)).sort((a, b) => at(b) - at(a));
+  const todas = base.filter((b) => (execucoes ? execucoes.has(b.row.id) : openable(b.row)) && b.row.kind !== "fabrica_role" && doProjeto(nome, b.row) && (trecho === undefined || noTrecho(b.row.startedAt, trecho))).sort((a, b) => at(b) - at(a));
   // executores soltos (meta `soltos`: {id da execução: motivo}) saem das linhas e vão para grupos por projeto e dia
   const soltos = soltosDoBanco(db);
   const abriveis = todas.filter((b) => !(b.row.id in soltos));
@@ -396,8 +397,13 @@ export function alcance(db: Db, id: number): number[] {
 }
 
 /** Sessões do banco com o que a regra de abrir precisa; uma leitura da tabela `run`. */
-interface SessaoDoBanco { id: number; kind: RunSummary["kind"]; role: string | null; source: Source }
-const sessoesDoBanco = (db: Db): SessaoDoBanco[] => db.raw.prepare("SELECT id, kind, role, source FROM run").all() as unknown as SessaoDoBanco[];
+interface SessaoDoBanco { id: number; kind: RunSummary["kind"]; role: string | null; source: Source; startedAt: string | null }
+const sessoesDoBanco = (db: Db): SessaoDoBanco[] => db.raw.prepare("SELECT id, kind, role, source, started_at AS startedAt FROM run").all() as unknown as SessaoDoBanco[];
+/** Se o instante (ISO) cai em [from, to); sem instante, não cai. */
+const noTrecho = (iso: string | null, { from, to }: { from: Date; to: Date }): boolean => {
+  const ms = iso === null ? NaN : Date.parse(iso);
+  return ms >= from.getTime() && ms < to.getTime();
+};
 
 /** Execuções que o registro diz soltas (meta `soltos`: id → motivo). */
 const soltosDoBanco = (db: Db): Record<string, string> => JSON.parse((rows(db, "SELECT value FROM meta WHERE key = 'soltos'")[0]?.value as string | undefined) ?? "{}");
@@ -419,12 +425,14 @@ export function execucoesDe(db: Db, sessoes: Set<number>): Set<number> {
   );
 }
 
-/** Os números das duas listas de um recorte, pelas mesmas regras delas: execuções sem os soltos; traces sem a linha sintética da Fábrica. */
-export function contaListas(db: Db, sessoes: Set<number>): { execucoes: number; traces: number } {
+/** Os números das duas listas de um recorte, pelas mesmas regras delas: execuções sem os soltos; traces sem a linha sintética da Fábrica. `trecho`: só as que começaram nele. */
+export function contaListas(db: Db, sessoes: Set<number>, trecho?: { from: Date; to: Date }): { execucoes: number; traces: number } {
   const soltos = soltosDoBanco(db);
+  const linhas = sessoesDoBanco(db).filter((r) => sessoes.has(r.id) && (trecho === undefined || noTrecho(r.startedAt, trecho)));
+  const dentro = new Set(linhas.map((r) => r.id));
   return {
-    execucoes: [...execucoesDe(db, sessoes)].filter((id) => !(id in soltos)).length,
-    traces: sessoesDoBanco(db).filter((r) => sessoes.has(r.id) && r.kind !== "fabrica_role").length,
+    execucoes: [...execucoesDe(db, sessoes)].filter((id) => dentro.has(id) && !(id in soltos)).length,
+    traces: linhas.filter((r) => r.kind !== "fabrica_role").length,
   };
 }
 
