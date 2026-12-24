@@ -101,12 +101,12 @@ A Factory tem as contas do ciclo (Erro, Lição, Trava, Ganho), a leitura de cad
 (nenhum rótulo muda nesta folha; os textos novos ainda não aparecem em tela)
 
 ## Bordas
-- **entrada:** factory sem nenhuma tarefa mostra `ciclo` zerado e `passada` `null`. Sem teste nesta folha (lacuna declarada; a tela da folha 2 mostra "0 de 0").
-- **legado:** fato de lição sem `forma` é `texto`, e a mesma lição gravada por duas tarefas é uma linha, com a data da primeira (`tests/unit/desempenho-aprendeu.spec.ts`, rota, e a cena: `soTexto: 1`).
-- **colisao:** não se aplica a esta folha (duas causas com o mesmo tempo é da folha 3).
-- **tempo:** lição escrita agora tem 0 depois e aparece como `cedo` (`tests/unit/desempenho-aprendeu.spec.ts`, `ganho.cedo`). A semana começa na segunda 0h de São Paulo: `tests/unit/desempenho-aprendeu.spec.ts` (pedido: item concluído às 03h00 UTC de segunda entra na semana, às 02h59 fica na anterior).
-- **falha:** sem o arquivo de fatos, a resposta avisa `sem-arquivo` e segue (`tests/unit/desempenho-rota.spec.ts`, R-2, já existente). Linha ilegível continua contada como hoje.
-- **real:** o confere do dado real (`python ~/.local/state/professor/270/confere.py <porta>`) refaz as contas do anexo B a partir de `tarefas[]`. Roda fora do repositório, depois do laço, e não foi rodado por este worker.
+- entrada: factory sem nenhuma tarefa mostra `ciclo` zerado e `passada` null (tests/unit/desempenho-aprendeu.spec.ts, eval_1, casos de contagem vazia)
+- legado: fato de lição sem `forma` é `texto`, e a mesma lição gravada por duas tarefas é uma linha, com a data da primeira (`tests/unit/desempenho-aprendeu.spec.ts`, rota, e a cena: `soTexto: 1`).
+- colisao: n/a — duas causas com o mesmo tempo são da folha 3
+- tempo: lição escrita agora tem 0 depois e aparece como `cedo` (`tests/unit/desempenho-aprendeu.spec.ts`, `ganho.cedo`). A semana começa na segunda 0h de São Paulo: `tests/unit/desempenho-aprendeu.spec.ts` (pedido: item concluído às 03h00 UTC de segunda entra na semana, às 02h59 fica na anterior).
+- falha: sem o arquivo de fatos, a resposta avisa `sem-arquivo` e segue (`tests/unit/desempenho-rota.spec.ts`, R-2, já existente). Linha ilegível continua contada como hoje.
+- real: n/a — a conferência no dado real é feita depois da entrega, na prévia, pelo coordenador
 
 ## Success Criteria
 
