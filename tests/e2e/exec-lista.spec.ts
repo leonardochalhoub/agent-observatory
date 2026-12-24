@@ -38,10 +38,10 @@ test("lista: nome, projeto, selos, data, busca, só com workers e 30 + resto", a
 
   const three = rows(page).filter({ hasText: "Tarefa 03" });
   await expect(three).toContainText("repo-impar");
-  await expect(three).toContainText("2 workers");
-  await expect(three).toContainText("1 juiz");
+  await expect(three).toContainText("2 WORKERS");
+  await expect(three).toContainText("1 JUIZ");
   await expect(three).toContainText("2 acima de 200k");
-  await expect(rows(page).filter({ hasText: "Tarefa 00" })).not.toContainText(/worker|juiz|200k/);
+  await expect(rows(page).filter({ hasText: "Tarefa 00" })).not.toContainText(/worker|juiz|200k/i);
 
   await expect(rows(page).last()).toContainText("Sem data");
   await only.check();

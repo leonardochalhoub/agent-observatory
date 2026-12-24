@@ -32,9 +32,9 @@ describe("somente leitura", () => {
       try {
         await server.ready();
         notDenied(await server.everything(), "rotas");
-        const { issues } = await server.json("/api/ingest");
-        expect(Array.isArray(issues)).toBe(true);
-        notDenied(JSON.stringify(issues), "issues");
+        const { leitura } = await server.json("/api/ingest");
+        expect(Array.isArray(leitura.avisos)).toBe(true);
+        notDenied(JSON.stringify(leitura), "leitura");
       } finally {
         await server.stop();
       }

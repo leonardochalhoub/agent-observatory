@@ -17,6 +17,8 @@ export interface Tela {
   operacao: string;
   /** textos da interface que nunca podem ser cortados nem quebrar em mais linhas que no português */
   inteiros: string;
+  /** textos que são iguais em espanhol e português por natureza (ex.: a palavra WORKERS); só os casos citados, o mais estreito possível */
+  iguais?: RegExp;
 }
 
 const JANELAS = [[1248, 790], [984, 662], [390, 780]] as const;
@@ -80,7 +82,7 @@ export async function confereTela(browser: Browser, url: string, tela: Tela) {
     const page = await abreTelaEm(browser, url, i, tela);
     const iguais = iguaisNaTabela(i);
     expect(await emPortugues(page, i, escopo, operacao), `${i}: textos da tabela que ficaram em português`).toEqual([]);
-    expect((await pedacos(page, escopo, operacao)).filter((s) => emPt.has(s) && !TEMPO.test(s) && !iguais.some((f) => f.test(s))), `${i}: textos iguais ao português que não estão na tabela`).toEqual([]);
+    expect((await pedacos(page, escopo, operacao)).filter((s) => emPt.has(s) && !TEMPO.test(s) && !iguais.some((f) => f.test(s)) && !tela.iguais?.test(s)), `${i}: textos iguais ao português que não estão na tabela`).toEqual([]);
     expect(await conteudo(page), `${i}: conteúdo de operação`).toEqual(nomes);
     for (const [width, height] of JANELAS) {
       const r = `${i} ${width}`;

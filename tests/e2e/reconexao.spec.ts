@@ -366,13 +366,15 @@ async function fakeLive(page: Page) {
 }
 
 const INGEST = /\/api\/ingest$/;
-const ignored = async (app: App) => ((await app.json("/api/ingest")) as any).ignored as number;
-const shown = (page: Page) => page.locator("dl > div").filter({ hasText: "Linhas ignoradas" }).locator("dd");
+// linhas gravadas pela metade: o número que a resposta traz e o que a tela mostra no aviso (mesmo com o bloco fechado)
+const ignored = async (app: App) => ((await app.json("/api/ingest")) as any).leitura.avisos.filter((a: any) => a.tipo === "quebrada").reduce((n: number, a: any) => n + a.linhas, 0) as number;
+const shown = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-testid="fontes-aviso"][data-tipo="quebrada"]')].reduce((n, e) => n + Number(e.getAttribute("data-linhas")), 0));
 
 async function openIngest(page: Page, app: App) {
   await page.goto(app.url("/ingestao"));
+  await expect(page.getByTestId("fontes-lista")).toBeVisible();
   const before = await ignored(app);
-  await expect(shown(page)).toHaveText(String(before));
+  await expect.poll(() => shown(page)).toBe(before);
   return before;
 }
 
@@ -391,9 +393,9 @@ test("P8 ao reconectar o aviso ao vivo, a Ingestão busca o que perdeu", async (
   await page.waitForFunction((n) => (window as any).__liveCount > n, opened);
   await page.waitForLoadState("networkidle");
   await badLine(app, before);
-  await expect(shown(page)).toHaveText(String(before));
+  await expect.poll(() => shown(page)).toBe(before);
   await live("open");
-  await expect(shown(page)).toHaveText(String(before + 1));
+  await expect.poll(() => shown(page)).toBe(before + 1);
 });
 
 test("D2 D3 falha na Ingestão: insiste sozinha, avisa depois de 20 s e o aviso fica até funcionar", async ({ page, start }) => {
@@ -419,10 +421,10 @@ test("D2 D3 falha na Ingestão: insiste sozinha, avisa depois de 20 s e o aviso 
   await expect(staleOf(page)).toBeVisible();
   await live();
   await expect(staleOf(page)).toBeVisible();
-  await expect(shown(page)).toHaveText(String(before));
+  await expect.poll(() => shown(page)).toBe(before);
   down = false;
   await page.clock.runFor(2_100);
-  await expect(shown(page)).toHaveText(String(before + 1));
+  await expect.poll(() => shown(page)).toBe(before + 1);
   await expect(staleOf(page)).toHaveCount(0);
 });
 
@@ -446,7 +448,7 @@ test("D6 pedido da Ingestão sem resposta em 30 s conta como falha e é repetido
   await expect(staleOf(page)).toBeVisible();
   hang = false;
   await page.clock.runFor(2_100);
-  await expect(shown(page)).toHaveText(String(before + 1));
+  await expect.poll(() => shown(page)).toBe(before + 1);
   await expect(staleOf(page)).toHaveCount(0);
 });
 
@@ -460,7 +462,7 @@ test("D7 avisos mais rápidos que a resposta: a Ingestão se atualiza assim mesm
     await route.continue().catch(() => {});
   });
   await page.evaluate(() => void setInterval(() => (window as any).__live.dispatchEvent(new Event("change")), 300));
-  await expect(shown(page)).toHaveText(String(before + 1), { timeout: 8_000 });
+  await expect.poll(() => shown(page), { timeout: 8_000 }).toBe(before + 1);
 });
 
 // o relógio do servidor vira com a tela aberta: a fonte continua sendo a do intervalo do instantâneo

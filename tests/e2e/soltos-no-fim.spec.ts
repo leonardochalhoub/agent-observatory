@@ -27,7 +27,7 @@ test("SF-3: o solto de depois do registro fica no topo e os antigos vão para o 
   await page.goto(app.url("/execucoes"));
   const antigos = page.getByTestId("run-grupo-antigos");
   await expect(antigos).toHaveCount(1);
-  await expect(antigos.getByTestId("run-grupo-antigos-titulo")).toHaveText("Antes do registro de nascimento (21/12): 3 workers sem supervisor conhecido");
+  await expect(antigos.getByTestId("run-grupo-antigos-titulo")).toHaveText("De antes de 21/12/2026: 3 WORKERS sem SUPERVISOR conhecido");
   await expect(antigos).not.toHaveAttribute("open", "");
   // o alarme (depois do registro) vem antes da lista; o grupo dos antigos vem depois dela
   const ordem = await page.evaluate(() => {
@@ -46,6 +46,6 @@ test("SF-4: abrir o grupo dos antigos mostra os grupos por dia como antes e nenh
   await page.getByTestId("run-grupo-antigos-titulo").click();
   const dentro = page.getByTestId("run-grupo-antigos").getByTestId("run-grupo");
   await expect(dentro).toHaveCount(2);
-  await expect(dentro.nth(0).getByTestId("run-grupo-titulo")).toHaveText("2 workers soltos · painel · 20/12");
-  await expect(dentro.nth(1).getByTestId("run-grupo-titulo")).toHaveText("1 worker solto · painel · 19/12");
+  await expect(dentro.nth(0).getByTestId("run-grupo-titulo")).toHaveText("2 WORKERS sem SUPERVISOR · painel · 20/12");
+  await expect(dentro.nth(1).getByTestId("run-grupo-titulo")).toHaveText("1 WORKER sem SUPERVISOR · painel · 19/12");
 });

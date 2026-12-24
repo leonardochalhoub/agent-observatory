@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import type { Config } from "../config";
+import { motivoDoTipo } from "./tipo-novo";
 import { count, dirs, filesIn, inside, instant, obj, sha, taskIdIn, text, type ParseCtx, type Row, type SourceAdapter } from "./types";
 
 export const KNOWN = new Set(
@@ -140,7 +141,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     taskId: taskIdIn(text(r.gitBranch)) ?? taskIdIn(text(r.cwd)),
   };
   const out: Row[] = [run];
-  if (!KNOWN.has(r.type)) return [...out, { kind: "ignored", reason: "tipo desconhecido" }];
+  if (!KNOWN.has(r.type)) return [...out, { kind: "ignored", reason: motivoDoTipo(r) }];
 
   const uid = text(r.uuid) ?? sha(line);
   // `vazio`: pensamento sem texto (o provedor omite ou protege) ainda vira passo; o corpo fica vazio, nada é inventado

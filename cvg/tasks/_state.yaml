@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:00:00Z
-graph_revision_digest: sha256:d11d6744e9bc5a4a36cbbe0e200eece7967c62949ef582b2e07b43a6bf374115
+graph_revision_digest: sha256:7e474e2e3c0cc479cfc8661f7453495641f6fb59d0d199fc67f8c36e51ccb998
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1541,6 +1541,24 @@ tasks:
   effort: XS
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-ingestao-clara-c2
+  path: cvg/tasks/T-20261222-ingestao-clara-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-ingestao-escala
+  path: cvg/tasks/T-20261222-ingestao-escala.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-leitura-em-resumo-c2
+  path: cvg/tasks/T-20261222-leitura-em-resumo-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-leitura-rapida
   path: cvg/tasks/T-20261222-leitura-rapida.md
   status: ready
@@ -1557,6 +1575,12 @@ tasks:
   path: cvg/tasks/T-20261222-linha-so-le.md
   status: ready
   effort: XS
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-listas-em-tres-c2
+  path: cvg/tasks/T-20261222-listas-em-tres-c2.md
+  status: ready
+  effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
 - id: T-20261222-listas-no-recorte
@@ -1753,6 +1777,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-tema-novo
   path: cvg/tasks/T-20261222-tema-novo.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-tentativas-juntas
+  path: cvg/tasks/T-20261222-tentativas-juntas.md
   status: ready
   effort: S
   last_validated: 2026-12-24T12:00:00Z
@@ -2314,9 +2344,13 @@ ready_queue:
   - T-20261222-idioma-principal
   - T-20261222-imagem-arquitetura
   - T-20261222-imagem-recolhidos
+  - T-20261222-ingestao-clara-c2
+  - T-20261222-ingestao-escala
+  - T-20261222-leitura-em-resumo-c2
   - T-20261222-leitura-rapida
   - T-20261222-letra-na-imagem
   - T-20261222-linha-so-le
+  - T-20261222-listas-em-tres-c2
   - T-20261222-listas-no-recorte
   - T-20261222-logo-acende
   - T-20261222-menu-da-barra-c2
@@ -2350,6 +2384,7 @@ ready_queue:
   - T-20261222-tarefa-pagina
   - T-20261222-tarefas-lista
   - T-20261222-tema-novo
+  - T-20261222-tentativas-juntas
   - T-20261222-todos-com-especialista-c2
   - T-20261222-trace-acabamento
   - T-20261222-trace-cabecalho
@@ -2378,8 +2413,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 342
-  ready: 313
+  total: 347
+  ready: 318
   in_progress: 0
   blocked: 0
   done: 0

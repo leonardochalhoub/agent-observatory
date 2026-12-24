@@ -604,7 +604,7 @@ for (const run of ["solo-main", "codex-main"] as const) {
     await nothingOutside(page, "finops", gold);
     await noChartPopups(page, "finops");
     await page.goto(app.url("/ingestao"));
-    await expect(page.locator("main")).toBeVisible();
+    await expect(page.getByTestId("fontes-situacao")).toBeVisible();
     // contadores de ingestão não são métrica de agente: números soltos são permitidos só aqui
     await nothingOutside(page, "ingestao", gold, { pureNumbers: false });
     await expect(page.locator("main [data-metric]")).toHaveCount(0);

@@ -55,12 +55,12 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
     },
     es: {
       nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Tiempo de los agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
-      valores: [["≈ US$ 12.873,88", "▲ 12% sobre la semana anterior"], ["31", "▲ 11% sobre la semana anterior"], ["1491", "▲ 66% sobre la semana anterior"], ["401 h", "0% sobre la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
+      valores: [["≈ US$ 12.873,88", "▲ 12% sobre la semana anterior"], ["31", "▲ 11% sobre la semana anterior"], ["1.491", "▲ 66% sobre la semana anterior"], ["401 h", "0% sobre la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
       periodos: ["Hoy", "Semana", "Mes", "6 meses"],
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
       ver: "Ver detalles",
-      avisos: ["⚠ El panel no lee Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1640 llamadas con coste sin calcular"],
+      avisos: ["⚠ El panel no lee Orca desde el 22/12 18:35","⚠ 2 archivos no se han leído", "⚠ 1.640 llamadas con coste sin calcular"],
     },
   } as const;
   for (const i of ["en", "es"] as const) {
@@ -150,7 +150,7 @@ test("IP-5: sem resposta do servidor, a mensagem e o botão saem no idioma, e o 
   c!.dashboard = (p) => dashboardFalso(p);
   c!.quadro = (p) => quadroFalso(p, colunas({ planejada: [], andamento: [], esperando: [], concluida: [] }));
   for (const b of await page.getByRole("button", { name: "Reintentar", exact: true }).all()) await b.click({ timeout: 2_000 }).catch(() => {}); // o primeiro clique pode trazer as duas respostas
-  await expect(numero(page, "execucoes")).toHaveText("1491");
+  await expect(numero(page, "execucoes")).toHaveText("1.491");
   await expect(page.locator(".quadro-vazia").first()).toBeVisible();
   expect(await page.locator(".quadro-vazia").allTextContents()).toEqual(["Nada en la cola.", "Nadie trabajando ahora.", "Nada en espera.", "Ningún error ahora.", "Ninguna tarea completada en el período."]);
 });

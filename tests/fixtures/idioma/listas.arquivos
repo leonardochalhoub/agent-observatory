@@ -1,0 +1,5 @@
+src/components/CabecaDaLista.tsx
+src/components/Tarefas.tsx
+src/components/Runs.tsx
+src/components/format.ts
+src/lib/tarefas-lista.ts

@@ -89,7 +89,7 @@ test("IS-2: escolher muda a barra na hora, anuncia, e vale ao recarregar, na pá
     await page.reload();
     await barraEm(page, i, `${i}: depois de recarregar`);
     await expect(radio(page, i)).toBeChecked();
-    await page.getByRole("link", { name: "FinOps", exact: true }).click();
+    await page.locator("header.top").getByRole("link", { name: "FinOps", exact: true }).click();
     await expect(page).toHaveURL(app.url("/finops"));
     await barraEm(page, i, `${i}: na página seguinte`);
     // sem JavaScript só existe o que o servidor desenhou
