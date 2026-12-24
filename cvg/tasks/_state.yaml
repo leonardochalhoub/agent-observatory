@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T02:00:32Z
-graph_revision_digest: sha256:3b67354d67f3e7533946eb68e6b071b1897690b55fb06514ce3de4f07b4a1bb0
+graph_revision_digest: sha256:f7509cafaa01a4e131d41a8685e4e2f3e43bbf6a3a184e9381a54f55850c588b
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1391,8 +1391,20 @@ tasks:
   effort: S
   last_validated: 2026-12-24T02:00:32Z
   validator_version: 2
+- id: T-20261222-imagem-recolhidos
+  path: cvg/tasks/T-20261222-imagem-recolhidos.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-24T02:00:32Z
+  validator_version: 2
 - id: T-20261222-leitura-rapida
   path: cvg/tasks/T-20261222-leitura-rapida.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-24T02:00:32Z
+  validator_version: 2
+- id: T-20261222-letra-na-imagem
+  path: cvg/tasks/T-20261222-letra-na-imagem.md
   status: ready
   effort: XS
   last_validated: 2026-12-24T02:00:32Z
@@ -2007,7 +2019,9 @@ ready_queue:
   - T-20261222-idioma-do-pais
   - T-20261222-idioma-principal
   - T-20261222-imagem-arquitetura
+  - T-20261222-imagem-recolhidos
   - T-20261222-leitura-rapida
+  - T-20261222-letra-na-imagem
   - T-20261222-listas-no-recorte
   - T-20261222-operacoes-acabamento
   - T-20261222-operacoes-dados
@@ -2049,8 +2063,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 295
-  ready: 266
+  total: 297
+  ready: 268
   in_progress: 0
   blocked: 0
   done: 0
