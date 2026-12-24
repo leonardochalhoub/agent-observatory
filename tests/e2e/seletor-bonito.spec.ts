@@ -48,11 +48,12 @@ test("SB-2: o pino desliza em 180 ms até o escolhido, e nada se move para quem 
   const app = await start();
   const movimento = (page: Page) => page.evaluate(() => [".idioma-pino", ".tema-pino", ".idioma-seta"].map((c) => { const s = getComputedStyle(document.querySelector(c)!); return `${s.transitionProperty} ${s.transitionDuration}`; }));
   const page = await abrirEm(browser, app.url("/ingestao"), "pt", { reducedMotion: "no-preference" });
-  expect(await movimento(page)).toEqual(["transform 0.18s", "transform 0.18s", "transform 0.18s"]);
+  // o pino do idioma também muda de largura quando a sigla abre: desliza e alarga em 180 ms
+  expect(await movimento(page)).toEqual(["transform, width 0.18s, 0.18s", "transform 0.18s", "transform 0.18s"]);
   await radio(page, "en").click();
   await expect.poll(async () => (await ve(page, ".idioma-pino")).x - (await ve(page, ".idioma-trilho")).x).toBe(71);
   const calma = await abrirEm(browser, app.url("/ingestao"), "pt", { reducedMotion: "reduce" });
-  expect((await movimento(calma)).map((m) => m.split(" ")[1])).toEqual(["0s", "0s", "0s"]);
+  expect((await movimento(calma)).map((m) => m.split(" ").at(-1))).toEqual(["0s", "0s", "0s"]);
   await radio(calma, "es").click();
   expect((await ve(calma, ".idioma-pino")).x - (await ve(calma, ".idioma-trilho")).x).toBe(37);
 });
