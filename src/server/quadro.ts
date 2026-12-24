@@ -1,4 +1,4 @@
-// F18a quadro-dados: as tarefas do Orca em cinco colunas, cada uma uma vez, com o motivo e os números da aba Tarefas.
+// F13a quadro-dados: as tarefas do Orca em cinco colunas, cada uma uma vez, com o motivo e os números da aba Tarefas.
 // Só lê o banco; o relógio vem de fora (`agora`). Quem trabalha sai de uma leitura só para todas as tarefas.
 import type { CodigoEstado } from "../lib/estado";
 import { trechoAnterior } from "../lib/anterior";
@@ -57,13 +57,11 @@ const COLUNAS: { id: IdColuna; nome: string }[] = [
   { id: "concluida", nome: "Concluída" },
 ];
 
-/** Concluída mostra só os mais recentes; o `total` da coluna vem de todos. */
-const CONCLUIDAS_NO_QUADRO = 13;
-
 const ESTADO = {
   planejada: { codigo: "criado", texto: "Planejada" },
   andamento: { codigo: "andamento", texto: "Em andamento" },
-  ocioso: { codigo: "ocioso", texto: "Sem ninguém agora" },
+  ocioso: { codigo: "ocioso", texto: "Entre uma etapa e outra" },
+  semNinguem: { codigo: "sem-sinal", texto: "Sem ninguém agora" },
   esperaVoce: { codigo: "esperando", texto: "Esperando você" },
   esperando: { codigo: "esperando", texto: "Esperando" },
   erro: { codigo: "falhou", texto: "Com erro" },
@@ -73,6 +71,8 @@ const ESTADO = {
 /** Situações que o painel conhece; qualquer outra (inclusive ausente) vai para Planejada com o aviso. */
 const CONHECIDAS: readonly (string | null)[] = ["planned", "in_progress", "needs_you", "waiting", "done", "canceled"];
 const SEM_SITUACAO = "O Orca não informou a situação";
+const ETAPA = "Uma etapa terminou. A próxima está na fila.";
+const SEM_AVISO = "O agente parou sem avisar.";
 
 type Falha = "failed" | "stopped";
 const MOTIVO_FALHA: Record<Falha, string> = {
@@ -85,7 +85,7 @@ interface Posicao {
   coluna: IdColuna;
   estado: Estado;
   esperaVoce: boolean;
-  /** há despacho `working` */
+  /** há despacho `working` (e a tarefa não está à espera) */
   trabalhando: boolean;
   motivo: string | null;
   relato: string | null;
@@ -101,13 +101,15 @@ function falhaDe(despacho: Despacho | undefined): Falha | null {
 /** Coluna pela primeira regra que servir (B-2). `null` = cancelada, fora do quadro. */
 function colunaDe(t: Tarefa): Posicao | null {
   if (t.estado === "canceled") return null;
-  const trabalhando = t.despachos.some((d) => d.estado === "working");
+  // à espera, o despacho que ficou aberto não é trabalho: a coluna é Esperando, com o motivo escrito
+  const trabalhando = t.estado !== "waiting" && t.despachos.some((d) => d.estado === "working");
   const ultimo = t.despachos.at(-1);
   const base = { trabalhando, relato: null };
   if (t.estado === "done") return { ...base, coluna: "concluida", estado: ESTADO.concluida, esperaVoce: false, motivo: null };
   if (t.estado === "needs_you") return { ...base, coluna: "esperando", estado: ESTADO.esperaVoce, esperaVoce: true, motivo: t.pergunta?.gist || t.pergunta?.text || null };
   const desconhecida = !CONHECIDAS.includes(t.estado);
-  const espera = t.estado === "waiting" ? (t.espera?.text ?? null) : null;
+  // a tarefa à espera com alguém trabalhando agora chega como `in_progress`: o motivo vem da espera, qualquer que seja a situação
+  const espera = t.espera?.text ?? null;
   if (trabalhando) return { ...base, coluna: "andamento", estado: ESTADO.andamento, esperaVoce: false, motivo: desconhecida ? SEM_SITUACAO : espera };
   const falha = falhaDe(ultimo);
   if (t.estado === "in_progress") {
@@ -118,7 +120,7 @@ function colunaDe(t: Tarefa): Posicao | null {
   // planejada e qualquer situação que o painel não conhece
   if (desconhecida) return { ...base, coluna: "planejada", estado: ESTADO.planejada, esperaVoce: false, motivo: SEM_SITUACAO };
   if (falha) return { ...base, coluna: "planejada", estado: ESTADO.planejada, esperaVoce: false, motivo: MOTIVO_FALHA[falha], relato: ultimo?.motivo ?? null };
-  return { ...base, coluna: "planejada", estado: ESTADO.planejada, esperaVoce: false, motivo: null };
+  return { ...base, coluna: "planejada", estado: ESTADO.planejada, esperaVoce: false, motivo: t.despachos.length ? ETAPA : null };
 }
 
 /** Quando está assim (B-4): concluída, a hora em que terminou; alguém trabalhando, o início do primeiro `working`; com erro, o fim do último despacho; as demais, a última mudança. */
@@ -158,13 +160,6 @@ const fimDe = (t: Tarefa): number | null => {
   return instante === null ? null : Date.parse(instante);
 };
 
-/** Quem está presa a uma tarefa: o que o despacho `working` alcança, sem o supervisor de cada um. */
-function trabalhoDe(t: Tarefa): number[] {
-  const working = t.despachos.filter((d) => d.estado === "working");
-  const supervisores = new Set(working.flatMap((d) => d.execucoes.slice(0, 1)));
-  return [...new Set(working.flatMap((d) => d.execucoes.filter((id) => !supervisores.has(id))))];
-}
-
 /** As execuções com `role = 'judge'` entre as ids dadas (uma consulta). */
 function juizesEntre(db: Db, ids: number[]): Set<number> {
   if (ids.length === 0) return new Set();
@@ -173,25 +168,60 @@ function juizesEntre(db: Db, ids: number[]): Set<number> {
   return new Set(linhas.map((l) => l.id));
 }
 
-/** Quantas execuções trabalham agora, por tarefa: as de `trabalhoDe`, sem juiz, com estado `andamento` ou `esperando`. Uma leitura para todas. */
-function trabalhandoAgora(db: Db, tarefas: Tarefa[], agora: number): Map<number, number> {
-  const porTarefa = new Map(tarefas.map((t): [number, number[]] => [t.numero, trabalhoDe(t)]));
-  const todas = [...new Set([...porTarefa.values()].flat())];
+/** Execução viva: ainda dá sinal (criada, em andamento, esperando ou entre etapas). */
+const VIVAS = ["criado", "andamento", "esperando", "ocioso"];
+
+/**
+ * Quem trabalha em cada tarefa, numa leitura só (`estadosDe` uma vez para as duas contas):
+ * `workers` = execuções que trabalham agora, sem supervisor e sem juiz; `semNinguem` = a falha deixou a tarefa sozinha:
+ * há despacho `working`, todos têm execução conhecida e nenhuma delas está viva. Sem execução conhecida, não conta como sozinho.
+ */
+export function quemTrabalha(db: Db, tarefas: Tarefa[], agora: number): Map<number, { workers: number; semNinguem: boolean }> {
+  const porTarefa = tarefas.map((t) => {
+    const working = t.despachos.filter((d) => d.estado === "working");
+    const supervisores = new Set(working.flatMap((d) => d.execucoes.slice(0, 1)));
+    return {
+      numero: t.numero,
+      working,
+      trabalho: [...new Set(working.flatMap((d) => d.execucoes.filter((id) => !supervisores.has(id))))],
+      todas: [...new Set(working.flatMap((d) => d.execucoes))],
+    };
+  });
+  const todas = [...new Set(porTarefa.flatMap((p) => p.todas))];
   const juizes = juizesEntre(db, todas);
-  const alvo = todas.filter((id) => !juizes.has(id));
-  const estados = estadosDe(db, alvo, { agora, papel: new Map(), descendentes: descendentesPorSpawn(db, alvo) });
-  const contagem = new Map<number, number>();
-  for (const [numero, ids] of porTarefa) {
-    contagem.set(numero, ids.filter((id) => !juizes.has(id) && ["andamento", "esperando"].includes(estados.get(id)?.codigo ?? "")).length);
+  const estados = estadosDe(db, todas, { agora, papel: new Map(), descendentes: descendentesPorSpawn(db, todas) });
+  const viva = (id: number) => VIVAS.includes(estados.get(id)?.codigo ?? "");
+  const contas = new Map<number, { workers: number; semNinguem: boolean }>();
+  for (const p of porTarefa) {
+    const workers = p.trabalho.filter((id) => !juizes.has(id) && ["andamento", "esperando"].includes(estados.get(id)?.codigo ?? "")).length;
+    const semNinguem = p.working.length > 0 && p.working.every((d) => d.execucoes.length > 0) && !p.todas.some(viva);
+    contas.set(p.numero, { workers, semNinguem });
   }
-  return contagem;
+  return contas;
+}
+
+/** Guardado por tarefa: o total e a chave (as execuções e o último fim delas). Mudou a chave, soma de novo. */
+const TOTAIS = new WeakMap<Db, Map<number, { chave: string; total: Metric }>>();
+
+/** O total da tarefa (`metricOfRuns`); se nenhuma das suas execuções mudou de fim, devolve o que já foi somado. */
+function totalDe(db: Db, t: Tarefa): Metric {
+  if (t.execucoes.length === 0) return metricOfRuns(db, t.execucoes);
+  const { fim } = db.raw.prepare("SELECT max(ended_at) AS fim FROM run WHERE id IN (SELECT value FROM json_each(?))").get(JSON.stringify(t.execucoes)) as { fim: string | null };
+  const chave = `${t.execucoes.join(",")}|${fim ?? ""}`;
+  const porNumero = TOTAIS.get(db) ?? new Map<number, { chave: string; total: Metric }>();
+  TOTAIS.set(db, porNumero);
+  const guardado = porNumero.get(t.numero);
+  if (guardado?.chave === chave) return guardado.total;
+  const total = metricOfRuns(db, t.execucoes);
+  porNumero.set(t.numero, { chave, total });
+  return total;
 }
 
 /** O quadro do período: cada tarefa uma vez, na coluna certa; relógio por `agora` (horário de São Paulo). */
 export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
   const atual = periodRange(periodo, agora);
   const trecho = trechoAnterior(periodo, agora);
-  const tarefas = tarefasDoOrca(db);
+  const tarefas = tarefasDoOrca(db, agora.getTime());
 
   const porColuna = new Map<IdColuna, Entrada[]>(COLUNAS.map((c) => [c.id, []]));
   let canceladas = 0;
@@ -222,13 +252,11 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
   const primeira = criadas.length ? criadas.reduce((a, b) => Math.min(a, b)) : null;
   const concluidasAntes = primeira === null || primeira > trecho.from.getTime() ? null : noTrechoAnterior;
 
-  const ordenadas = COLUNAS.map(({ id, nome }) => {
-    const entradas = (porColuna.get(id) ?? []).sort(ordem);
-    return { id, nome, total: entradas.length, mostradas: id === "concluida" ? entradas.slice(0, CONCLUIDAS_NO_QUADRO) : entradas };
-  });
-  const trabalham = trabalhandoAgora(
+  // Concluída mostra todas as que o total conta (um cartão para cada, na ordem do quadro)
+  const ordenadas = COLUNAS.map(({ id, nome }) => ({ id, nome, entradas: (porColuna.get(id) ?? []).sort(ordem) }));
+  const contas = quemTrabalha(
     db,
-    ordenadas.flatMap((c) => c.mostradas.map((e) => e.tarefa)),
+    ordenadas.flatMap((c) => c.entradas.map((e) => e.tarefa)),
     agora.getTime(),
   );
 
@@ -238,22 +266,26 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
     canceladas,
     concluidasFora,
     concluidasAntes,
-    colunas: ordenadas.map(({ id, nome, total, mostradas }) => ({
+    colunas: ordenadas.map(({ id, nome, entradas }) => ({
       id,
       nome,
-      total,
-      cartoes: mostradas.map(({ tarefa: t, pos, desde }): Cartao => ({
-        numero: t.numero,
-        titulo: t.titulo,
-        bot: t.bot,
-        estado: { ...pos.estado },
-        esperaVoce: pos.esperaVoce,
-        workers: trabalham.get(t.numero) ?? 0,
-        motivo: pos.motivo,
-        relato: pos.relato,
-        desde,
-        total: metricOfRuns(db, t.execucoes),
-      })),
+      total: entradas.length,
+      cartoes: entradas.map(({ tarefa: t, pos, desde }): Cartao => {
+        // em andamento e sem ninguém: a falha deixou a tarefa sozinha, e o cartão diz isso
+        const sozinha = id === "andamento" && contas.get(t.numero)?.semNinguem === true;
+        return {
+          numero: t.numero,
+          titulo: t.titulo,
+          bot: t.bot,
+          estado: sozinha ? { ...ESTADO.semNinguem } : { ...pos.estado },
+          esperaVoce: pos.esperaVoce,
+          workers: contas.get(t.numero)?.workers ?? 0,
+          motivo: sozinha ? SEM_AVISO : pos.motivo,
+          relato: pos.relato,
+          desde,
+          total: totalDe(db, t),
+        };
+      }),
     })),
   };
 }

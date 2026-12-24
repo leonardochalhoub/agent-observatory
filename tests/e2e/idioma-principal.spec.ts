@@ -14,9 +14,10 @@ const pronta = async (page: Page) => {
 /** A cena mais cheia: avisos de leitura e de preço, uma tarefa com erro, e uma tarefa e uma pergunta com palavras que também são textos do painel. */
 const TITULO = "Esperando";
 const MOTIVO = "Em andamento";
+const ETAPA = "Uma etapa terminou. A próxima está na fila.";
 const cheia = (page: Page, motivosDoPainel = true) => {
-  // o motivo do painel é traduzido e vem colado ao relato de alguém: quem confere a mistura é o IP-3
-  const so = <T extends { motivo: unknown; relato: unknown }>(cs: T[]) => (motivosDoPainel ? cs : cs.map((c) => ({ ...c, motivo: c.relato === null ? c.motivo : null })));
+  // o motivo do painel é traduzido, e pode vir colado ao relato de alguém: quem confere é o IP-3
+  const so = <T extends { motivo: unknown; relato: unknown }>(cs: T[]) => (motivosDoPainel ? cs : cs.map((c) => ({ ...c, motivo: c.relato === null && c.motivo !== ETAPA ? c.motivo : null })));
   return cena(page, {
     dashboard: (p) =>
       dashboardFalso(p, {
@@ -78,8 +79,10 @@ test("IP-3: o quadro traduz colunas, resumos e os motivos do painel; o título, 
   const ESPERADO = {
     en: {
       nomes: ["Planned", "In progress", "Waiting", "Failed", "Done"],
-      resumos: ["in the queue", "2 with someone · 1 with no one", "11 wait for you · 6 something else", "failed, no one is retrying", "this week"],
+      resumos: ["in the queue", "2 with someone · 1 between steps", "11 wait for you · 6 something else", "failed, no one is retrying", "this week"],
       falha: "The last attempt failed",
+      etapa: "One step is done. The next one is in the queue.",
+      entre: "Between one step and the next",
       parado: "Finished on 12/22 18:55",
       ha: "5 min ago",
       mais: "See all (31)",
@@ -87,8 +90,10 @@ test("IP-3: o quadro traduz colunas, resumos e os motivos do painel; o título, 
     },
     es: {
       nomes: ["Planificada", "En curso", "En espera", "Con error", "Completada"],
-      resumos: ["en la cola", "2 con alguien · 1 sin nadie", "11 te esperan a ti · 6 otra cosa", "falló y nadie lo rehace", "esta semana"],
+      resumos: ["en la cola", "2 con alguien · 1 entre etapas", "11 te esperan a ti · 6 otra cosa", "falló y nadie lo rehace", "esta semana"],
       falha: "El último intento falló",
+      etapa: "Terminó una etapa. La siguiente está en la cola.",
+      entre: "Entre una etapa y otra",
       parado: "Terminó el 22/12 18:55",
       ha: "hace 5 min",
       mais: "Ver todas (31)",
@@ -106,6 +111,8 @@ test("IP-3: o quadro traduz colunas, resumos e os motivos do painel; o título, 
     await expect(igual.getByTestId("quadro-motivo"), i).toHaveText(MOTIVO);
     await expect(cartoes.and(page.locator('[data-numero="521"]')).getByTestId("quadro-motivo"), i).toHaveText(PERGUNTA);
     await expect(cartoes.and(page.locator('[data-numero="551"]')).getByTestId("quadro-motivo"), i).toHaveText(`${e.falha}: ${RELATO}`);
+    await expect(cartoes.and(page.locator('[data-numero="503"]')).getByTestId("quadro-motivo"), i).toHaveText(e.etapa);
+    await expect(cartoes.and(page.locator('[data-numero="513"]')).locator(".quadro-agora"), i).toHaveText(e.entre);
     const quando = cartoes.and(page.locator('[data-numero="561"]')).getByTestId("quadro-meta").locator("[title]");
     await expect(quando, i).toHaveText(e.ha);
     await expect(quando, i).toHaveAttribute("title", e.parado);
@@ -134,11 +141,11 @@ test("IP-5: sem resposta do servidor, a mensagem e o botão saem no idioma, e o 
     pronta: (p) => expect(p.getByText("No se han podido cargar los datos.")).toHaveCount(2),
   });
   c!.dashboard = (p) => dashboardFalso(p);
-  c!.quadro = (p) => quadroFalso(p, colunas({ planejada: [], andamento: [], esperando: [], concluida: [] }), 0);
+  c!.quadro = (p) => quadroFalso(p, colunas({ planejada: [], andamento: [], esperando: [], concluida: [] }));
   for (const b of await page.getByRole("button", { name: "Reintentar", exact: true }).all()) await b.click({ timeout: 2_000 }).catch(() => {}); // o primeiro clique pode trazer as duas respostas
   await expect(numero(page, "execucoes")).toHaveText("1491");
   await expect(page.locator(".quadro-vazia").first()).toBeVisible();
-  expect(await page.locator(".quadro-vazia").allTextContents()).toEqual(["Nada en la cola.", "Nadie trabajando ahora.", "Nada en espera.", "Ninguna tarea con error.", "Ninguna tarea completada en el período."]);
+  expect(await page.locator(".quadro-vazia").allTextContents()).toEqual(["Nada en la cola.", "Nadie trabajando ahora.", "Nada en espera.", "Ningún error ahora.", "Ninguna tarea completada en el período."]);
 });
 
 test("IP-6: a janela da fonte de um número sai inteira no idioma, com a data na ordem dele", async ({ browser, start }) => {
@@ -167,11 +174,11 @@ test("IP-7: trocar o idioma na barra muda a página na hora e mantém o período
   await page.getByTestId("periodo-dia").click();
   await expect(page).toHaveURL(/periodo=dia$/);
   await page.getByRole("radio", { name: "English (United States)", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Task board" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Kanban board" })).toBeVisible();
   await expect(page.getByTestId("periodo-dia")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("periodo-dia")).toHaveText("Today");
   await expect(numero(page, "execucoes")).toHaveText("1,491");
   await page.getByRole("radio", { name: "Português (Brasil)", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Quadro de tarefas" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Quadro Kanban" })).toBeVisible();
   await expect(numero(page, "execucoes")).toHaveText("1.491");
 });
