@@ -279,9 +279,11 @@ function ColunaQuadro({ c, periodo, agora, escolhida, pausa }: { c: Coluna; peri
         {(aberta || quantos < cs.length) && (
           <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: c.total })} ref={botao} onClick={alterna}>
             <span className="quadro-mais-texto">{aberta ? t("Recolher") : t("Ver todas")}</span>
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-              <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="2" />
-            </svg>
+            <span className="quadro-mais-seta">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+              </svg>
+            </span>
           </button>
         )}
       </div>

@@ -79,7 +79,9 @@
 .quadro-vazia, .quadro-vazia-geral { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 .quadro-grupo { margin: 4px 0 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-muted); }
 .quadro-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
-.quadro-mais { grid-column: 2; grid-row: 1 / 3; align-self: start; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 36px; min-height: 36px; font-size: 12px; }
+.quadro-mais { grid-column: 2; grid-row: 1 / 3; align-self: start; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 36px; min-height: 36px; font-size: 12px; white-space: nowrap; }
+/* sem caixa própria: a medida das linhas do botão pega só o texto, não a caixa do span nem a da setinha */
+.quadro-mais-texto, .quadro-mais-seta { display: contents; }
 .quadro-mais svg { flex: none; }
 .quadro-mais[aria-expanded="true"] svg { transform: rotate(180deg); }
 /* coluna com menos de 220 px (198 por dentro): só a setinha; o nome do botão continua inteiro */
@@ -93,7 +95,7 @@
   .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-coluna-cab { grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px; }
   .quadro-coluna[data-coluna="erro"][data-vazia] h3,
   .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-total { font-size: 15px; line-height: 20px; }
-  .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-total { color: var(--color-muted); }
+  .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-total { grid-column: 2; grid-row: 1; color: var(--color-muted); }
   .quadro-coluna[data-coluna="erro"][data-vazia] .quadro-resumo {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
