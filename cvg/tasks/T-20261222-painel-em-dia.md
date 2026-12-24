@@ -49,9 +49,10 @@ tests:
     - tests/unit/leitura-em-fatias.spec.ts
     - tests/unit/leitura-parada.spec.ts
     - tests/e2e/painel-em-dia.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Talita
+signed_off_at: 2026-12-24T19:04:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a216b67e4c048f46a8188431f6e74694f727b24c6d3ab7c6d90b13f48f8e0d6b
 ---
 Papel: worker Otto | especialista-dados-ts.
 
