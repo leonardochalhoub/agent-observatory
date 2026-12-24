@@ -16,7 +16,7 @@ const tarefa = (numero: number, titulo: string, despachos: ReturnType<typeof des
 // 5000 trabalhou nas duas tarefas: vale a do despacho mais novo (a 10)
 const TAREFAS = [tarefa(10, TITULO, [despacho("a", 9, [5000, 6001, 6002]), despacho("b", 8, [5001]), despacho("c", 7, [5000])]), tarefa(11, "Rega 1", [despacho("d", 20, [5000]), despacho("e", 6, [5002, 6003])]), tarefa(12, "Na fila", [])];
 const factory = (id: string, nome: string, over: object = {}) => ({
-  id, nome, resumo: `O resumo da ${nome}.`, repos: [id], estado: "parada", agentesAgora: 0, ultimaAtividade: iso(1), execucoes: 0, nanoUsd: null, semPreco: 0, tokens: null, partes: [], listas: { execucoes: 0, traces: 0 }, tarefas: [], ...over,
+  id, nome, resumo: `O resumo da ${nome}.`, repos: [id], estado: "parada", agentesAgora: 0, ultimaAtividade: iso(1), execucoes: 0, nanoUsd: null, semPreco: 0, tokens: null, partes: [], listas: { execucoes: 0, traces: 0 }, tarefas: [], concluidas: 0, ...over,
 });
 const daFactory = (numero: number, estado: string) => ({ numero, titulo: `Tarefa ${numero}`, estado, atualizadaEm: iso(numero), execucoes: 2, agora: false });
 const FACTORIES = {
@@ -51,11 +51,12 @@ test("AL-1: o cartão da factory leva às tarefas, às execuções e aos traces 
   const app = await start();
   await cena(page);
   await page.goto(app.url("/factories"));
-  expect(await links(cartao(page, "Factory Horta do Bairro").getByTestId("factory-atalhos"))).toEqual([["18 tarefas", "/tarefas?factory=horta"], ["257 execuções", "/execucoes?factory=horta"], ["1.226 traces", "/traces?factory=horta"]]);
-  expect(await links(cartao(page, "Factory Padaria").getByTestId("factory-atalhos"))).toEqual([["1 tarefa", "/tarefas?factory=padaria"], ["1 execução", "/execucoes?factory=padaria"], ["1 trace", "/traces?factory=padaria"]]);
+  expect(await links(cartao(page, "Factory Horta do Bairro").getByTestId("factory-atalhos"))).toEqual([["18 tarefas", "/tarefas?factory=horta&periodo=mes"], ["257 execuções", "/execucoes?factory=horta&periodo=mes"], ["1.226 traces", "/traces?factory=horta&periodo=mes"]]);
+  expect(await links(cartao(page, "Factory Padaria").getByTestId("factory-atalhos"))).toEqual([["1 tarefa", "/tarefas?factory=padaria&periodo=mes"], ["1 execução", "/execucoes?factory=padaria&periodo=mes"], ["1 trace", "/traces?factory=padaria&periodo=mes"]]);
+  expect(await links(cartao(page, "Sem factory").getByTestId("factory-atalhos"))).toEqual([["3 execuções", "/execucoes?factory=sem-factory&periodo=mes"], ["7 traces", "/traces?factory=sem-factory&periodo=mes"]]);
   await expect(cartao(page, "Factory").getByTestId("factory-atalhos")).toHaveCount(0);
   await cartao(page, "Factory Horta do Bairro").getByRole("link", { name: "257 execuções" }).click();
-  await expect(page).toHaveURL(/\/execucoes\?factory=horta$/);
+  await expect(page).toHaveURL(/\/execucoes\?factory=horta&periodo=mes$/);
   await page.goBack();
   const caixa = (await cartao(page, "Factory Horta do Bairro").boundingBox())!;
   await page.mouse.click(caixa.x + caixa.width - 6, caixa.y + 40);

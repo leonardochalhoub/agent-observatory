@@ -2,6 +2,14 @@
 export type PeriodKey = "dia" | "semana" | "mes" | "6meses" | "intervalo";
 export type Bucket = "hour" | "day" | "week";
 
+/** Os períodos da aba Factories, das listas e da API: a ordem é a dos botões. */
+export const PERIODOS = ["dia", "semana", "mes", "6meses"] as const;
+export type Periodo = (typeof PERIODOS)[number];
+/** O período de um texto (da URL); outro valor, `null`. */
+export function lePeriodo(valor: string | null): Periodo | null {
+  return (PERIODOS as readonly string[]).includes(valor ?? "") ? (valor as Periodo) : null;
+}
+
 const DAY = 86_400_000;
 const PARTS = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Sao_Paulo", hourCycle: "h23",

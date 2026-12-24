@@ -1,9 +1,10 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { TarefaComTotais } from "@/server/tarefas";
 import type { Metric } from "@/server/metrics";
-import { formatDateTime, periodRange } from "@/lib/period";
-import { opcoes, ordena, PAGINA, semExecucao, type Ordem } from "@/lib/tarefas-lista";
+import { formatDateTime, lePeriodo, periodRange, type Periodo } from "@/lib/period";
+import { cruza, intervalos, opcoes, ordena, PAGINA, semExecucao, type Ordem } from "@/lib/tarefas-lista";
 import { Estado } from "./Estado";
 import { RecorteDaLista, useCaminho } from "./Caminho";
 import { useBusca } from "./data";
@@ -35,7 +36,6 @@ const PILULA: Record<string, { simbolo: string; rotulo: string; cor: string }> =
 const DESCONHECIDO = { simbolo: "?", rotulo: "Estado desconhecido", cor: "sem-sinal" };
 const pilula = (estado: string | null) => (estado !== null && Object.hasOwn(PILULA, estado) ? PILULA[estado]! : DESCONHECIDO);
 
-type Periodo = "dia" | "semana" | "mes" | "6meses";
 const PERIODOS: [Periodo, string][] = [
   ["dia", "Dia"],
   ["semana", "Semana"],
@@ -45,14 +45,6 @@ const PERIODOS: [Periodo, string][] = [
 
 const dia = (ms: number) => formatDateTime(new Date(ms)).slice(0, 10);
 
-/** Intervalos em que a tarefa aparece: cada despacho (aberto segue até `agora`) e o trecho criada→atualizada. Sem instante, fora. */
-function intervalos(t: TarefaComTotais, agora: number): [number, number][] {
-  const ms = (iso: string | null) => (iso ? Date.parse(iso) : NaN);
-  const pares: [number, number][] = t.despachos.map((d): [number, number] => [ms(d.inicio), d.fim ? ms(d.fim) : agora]);
-  pares.push([ms(t.criadaEm), ms(t.atualizadaEm ?? t.criadaEm)]);
-  return pares.filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
-}
-
 /** Período do cartão: "21/12/2026", ou "20/12/2026 a 21/12/2026" quando cruza dias. */
 function periodoDe(ivs: [number, number][]): string {
   if (!ivs.length) return "sem data registrada";
@@ -60,9 +52,6 @@ function periodoDe(ivs: [number, number][]): string {
   const ate = dia(Math.max(...ivs.map(([, b]) => b)));
   return de === ate ? de : `${de} a ${ate}`;
 }
-
-/** A tarefa entra no período se algum intervalo cruza [de, ate). */
-const cruza = (ivs: [number, number][], de: number, ate: number) => ivs.some(([a, b]) => a < ate && b >= de);
 
 /** Custo só quando houve chamadas: sem preço, diz por quê. Sem chamada, nada (nunca "US$ 0,00"). */
 function custoDe(total: Metric): string | null {
@@ -111,7 +100,9 @@ export function Tarefas() {
   const { data, falhou, tentar } = useBusca<{ tarefas: TarefaComTotais[] }>(factory ? `/api/tarefas?${new URLSearchParams({ factory })}` : "/api/tarefas");
   const [estado, setEstado] = useState("");
   const [bot, setBot] = useState("");
-  const [periodo, setPeriodo] = useState<"" | Periodo>("");
+  // o período vem do atalho da factory (?periodo=); sem ele, a lista sem filtro de período
+  const urlAtual = useSearchParams();
+  const [periodo, setPeriodo] = useState<"" | Periodo>(() => lePeriodo(urlAtual.get("periodo")) ?? "");
   const [ordem, setOrdem] = useState<Ordem>("situacao");
   // Infinity = "Tudo"; o número é o que aparece agora
   const [limite, setLimite] = useState<number>(PAGINA);
