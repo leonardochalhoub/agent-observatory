@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T03:00:54Z
-graph_revision_digest: sha256:05306fb81b85fca214a315b16adb374bdde75e673ea0f5ae5ad08d7f6aa638f6
+graph_revision_digest: sha256:fe853b16a21a11387aeba62626682d7d732029e4eea7ff1d4a76a9c12b7675aa
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1511,6 +1511,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T03:00:54Z
   validator_version: 2
+- id: T-20261222-rodape-c2
+  path: cvg/tasks/T-20261222-rodape-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T03:00:54Z
+  validator_version: 2
 - id: T-20261222-saida-do-juiz
   path: cvg/tasks/T-20261222-saida-do-juiz.md
   status: ready
@@ -1639,6 +1645,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-ultimas-operacoes-d
   path: cvg/tasks/T-20261222-ultimas-operacoes-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T03:00:54Z
+  validator_version: 2
+- id: T-20261222-worker-que-entregou-c2
+  path: cvg/tasks/T-20261222-worker-que-entregou-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-24T03:00:54Z
@@ -2063,6 +2075,7 @@ ready_queue:
   - T-20261222-relogio-ate-concluir-c2
   - T-20261222-relogio-ate-concluir
   - T-20261222-respostas-prontas
+  - T-20261222-rodape-c2
   - T-20261222-saida-do-juiz
   - T-20261222-seletor-bonito
   - T-20261222-sem-voltar
@@ -2085,14 +2098,15 @@ ready_queue:
   - T-20261222-traces-nomes
   - T-20261222-traces-papel
   - T-20261222-ultimas-operacoes-d
+  - T-20261222-worker-que-entregou-c2
 
 in_progress:
 
 blocked:
 
 stats:
-  total: 301
-  ready: 272
+  total: 303
+  ready: 274
   in_progress: 0
   blocked: 0
   done: 0

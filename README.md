@@ -85,7 +85,8 @@ A line that starts with `added` and says how many packages went in. The number c
 The folders in the file that ships with the project are already the Claude Code and Codex defaults. **Usually you do not need to change anything: you can skip this step.** If you skip it, the dashboard also shows the records of its own construction (`factory/`) and, without Orca, warns that it cannot read it. To avoid both, copy the whole block, down to the final `EOF`:
 
 ```bash
-cat >config/observatory.json <<'EOF'
+cat >config/observatory.json \
+  <<'EOF'
 {
   "port": 4317,
   "claude_projects":
@@ -99,7 +100,8 @@ cat >config/observatory.json <<'EOF'
   "orca_dados": null,
   "nascimentos": null,
   "default_project_filter": [],
-  "timezone": "America/Sao_Paulo",
+  "timezone":
+    "America/Sao_Paulo",
   "max_body_bytes": 32768,
   "billing_override": {}
 }
@@ -167,7 +169,7 @@ Your numbers will be different. `ignoradas` are lines the dashboard did not unde
 |---|---|
 | `ENOENT: no such file or directory, open '...'` | The configuration file was not found. Run inside the project folder or check `OBS_CONFIG` |
 | `Expected double-quoted property name in JSON at position ...` | The JSON has an error, usually an extra comma. Fix it |
-| `configuração inválida em ...: factory_repos` (invalid configuration) | The field named at the end has the wrong type. See the table above |
+| `configuração inválida em ...: factory_repos` (invalid configuration) | The field named at the end has the wrong type. See the list above |
 | `No such built-in module: node:sqlite` | Node is too old. Update it |
 | All zeros | The folders have no sessions or the path is wrong. Check `claude_projects` and `codex_roots` |
 

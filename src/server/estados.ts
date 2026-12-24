@@ -19,6 +19,7 @@ export interface ContextoEstado {
 /** Colunas de `run` que as provas leem. */
 interface Execucao {
   id: number;
+  external_id: string;
   source: string;
   kind: string;
   role: string | null;
@@ -30,7 +31,7 @@ interface Execucao {
   ended_at: string | null;
   started_at: string | null;
 }
-const COLUNAS = "id, source, kind, role, cwd, task_id, tool_use_id, outcome, mtime, ended_at, started_at";
+const COLUNAS = "id, external_id, source, kind, role, cwd, task_id, tool_use_id, outcome, mtime, ended_at, started_at";
 
 /** Estados de despacho do Orca que o estado conhece; outro valor vira `null`. */
 const DESPACHOS = ["completed", "failed", "stopped", "working"] as const;
@@ -39,6 +40,12 @@ const ehDespacho = (v: string | null | undefined): v is EstadoDespacho => (DESPA
 
 /** Filho com escrita nos últimos 30 min conta como ativo. */
 const JANELA_ATIVA_MS = 30 * 60_000;
+
+/** Resposta da chamada de um agente em segundo plano: só diz que foi lançado, não é o resultado. */
+const LANCADO = "Async agent launched";
+
+/** Status do aviso de fim (`<task-notification>`): `completed` entregou; `failed`, `stopped` e `killed` terminaram com erro. Outro valor não conta. */
+const FIM_DO_AVISO: Record<string, "ok" | "erro"> = { completed: "ok", failed: "erro", stopped: "erro", killed: "erro" };
 
 /** Consulta parametrizada: o SQL é fixo e os valores vão em `args`. */
 function consulta<T>(db: Db, sql: string, args: (string | number)[] = []): T[] {
@@ -222,6 +229,57 @@ function decisoesDasFolhas(db: Db, visiveis: Execucao[]): Map<number, Decisao> {
   return decisao;
 }
 
+/** Chamada em segundo plano que já terminou: quem a lançou e as marcas que casam o aviso de fim com ela. */
+interface Lancado {
+  id: number;
+  pai: number;
+  toolUse: string | null;
+  tarefa: string | null;
+}
+
+/** Sufixo do `external_id` depois do último `-` (`…:agent-a` vira `a`); sem `-`, `null`. */
+function tarefaDoExterno(externo: string): string | null {
+  const i = externo.lastIndexOf("-");
+  return i === -1 ? null : externo.slice(i + 1);
+}
+
+/** Marcas de cada bloco `<task-notification>`, em ordem. O bloco vai até o fechamento, ou até o fim do corpo se vier cortado. Cada marca vale dentro do seu bloco. */
+const MARCA = /<(task-id|tool-use-id|status)>([^<]*)<\/\1>/g;
+function blocosDoAviso(corpo: string): Map<string, string>[] {
+  return corpo.split("<task-notification>").slice(1).map((parte) => {
+    const fim = parte.indexOf("</task-notification>");
+    const marcas = new Map<string, string>();
+    for (const m of (fim === -1 ? parte : parte.slice(0, fim)).matchAll(MARCA)) marcas.set(m[1]!, m[2]!.trim());
+    return marcas;
+  });
+}
+
+/**
+ * Fim dos agentes em segundo plano pelo aviso `<task-notification>` dos pais: uma consulta só para todos os pais, em
+ * ordem de `id` (o último aviso vence). Casa pelo `tool-use-id` ou pelo `task-id` do filho, entre os filhos do mesmo pai.
+ */
+function fimPelosAvisos(db: Db, lancados: Lancado[]): Map<number, "ok" | "erro"> {
+  const fim = new Map<number, "ok" | "erro">();
+  if (lancados.length === 0) return fim;
+  const pais = [...new Set(lancados.map((l) => l.pai))];
+  const avisos = consulta<{ run_id: number; body: string }>(
+    db,
+    `SELECT run_id, body FROM event WHERE run_id IN (${marcas(pais.length)})
+       AND ((type = 'context' AND name = 'blob') OR (type = 'message' AND name = 'user')) AND body LIKE '%<task-notification>%' ORDER BY id`,
+    pais,
+  );
+  for (const aviso of avisos)
+    for (const m of blocosDoAviso(aviso.body)) {
+      const status = m.get("status");
+      if (status === undefined || !Object.hasOwn(FIM_DO_AVISO, status)) continue;
+      const alvo = lancados.find(
+        (l) => l.pai === aviso.run_id && ((l.toolUse !== null && m.get("tool-use-id") === l.toolUse) || (l.tarefa !== null && m.get("task-id") === l.tarefa)),
+      );
+      if (alvo) fim.set(alvo.id, FIM_DO_AVISO[status]!);
+    }
+  return fim;
+}
+
 /** Veredito do juiz (ledger `judgment`): UPHELD aceita, REFUTED recusa; outro valor não decide. */
 function veredictoDe(verdict: string | null): "aceito" | "refutado" | null {
   return verdict === "UPHELD" ? "aceito" : verdict === "REFUTED" ? "refutado" : null;
@@ -255,12 +313,23 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
 
   const marcados = visiveis.map((r) => r.id);
   const comResposta = new Set(consulta<{ id: number }>(db, `SELECT DISTINCT run_id AS id FROM usage WHERE run_id IN (${marcas(marcados.length)})`, marcados).map((x) => x.id));
-  const comPai = new Set(consulta<{ id: number }>(db, `SELECT DISTINCT to_id AS id FROM edge WHERE kind = 'spawn' AND to_id IN (${marcas(marcados.length)})`, marcados).map((x) => x.id));
+  // pai de cada filho por spawn (o primeiro, se houver mais de um)
+  const paiDe = new Map<number, number>();
+  for (const l of consulta<{ id: number; pai: number }>(db, `SELECT to_id AS id, from_id AS pai FROM edge WHERE kind = 'spawn' AND to_id IN (${marcas(marcados.length)})`, marcados))
+    if (!paiDe.has(l.id)) paiDe.set(l.id, l.pai);
+  const comPai = new Set(paiDe.keys());
+  // o pai do executor do laço diz se o SUPERVISOR trabalha: a linha dele entra aqui, se ainda não estiver na lista
+  const paisDosExecutores = [...new Set(visiveis.flatMap((r) => {
+    const pai = folhaDoExecutor(r) === null ? undefined : paiDe.get(r.id);
+    return pai === undefined ? [] : [pai];
+  }))];
+  const faltamPais = paisDosExecutores.filter((p) => !porId.has(p));
+  if (faltamPais.length > 0) for (const r of consulta<Execucao>(db, `SELECT ${COLUNAS} FROM run WHERE id IN (${marcas(faltamPais.length)})`, faltamPais)) porId.set(r.id, r);
   const julgados = judgments(db);
   const orca = estadosDoOrca(db);
   // o pedido só importa quando há despacho do Orca: sem ele, não se lê o texto de nenhuma execução
   const temDespacho = orca.porRef.size + orca.porUltimo.size > 0;
-  const pedidos = temDespacho ? primeirosPedidos(db, marcados) : new Map<number, string>();
+  const pedidos = temDespacho ? primeirosPedidos(db, [...new Set([...marcados, ...paisDosExecutores])]) : new Map<number, string>();
   const chamadas = resultadosDasChamadas(
     db,
     visiveis.flatMap((r) => (r.tool_use_id === null ? [] : [r.tool_use_id])),
@@ -273,16 +342,36 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
     return turnoAberto(r) && escrita !== null && agora - escrita <= JANELA_ATIVA_MS;
   };
 
+  // despacho do Orca da execução: o `--dispatch-id` do primeiro pedido, achado em `ref` ou `latest`
+  const despachoDe = (r: Execucao): EstadoDespacho | null => {
+    const pedido = pedidos.get(r.id);
+    const idDespacho = pedido === undefined ? undefined : idDoDespacho(pedido);
+    const valor = idDespacho === undefined ? undefined : orca.porRef.has(idDespacho) ? orca.porRef.get(idDespacho) : orca.porUltimo.get(idDespacho);
+    return ehDespacho(valor) ? valor : null;
+  };
+  // o SUPERVISOR trabalha: despacho `working`; sem despacho, turno aberto e recente
+  const supervisorTrabalha = (pai: Execucao | undefined): boolean => {
+    if (pai === undefined) return false;
+    const despacho = despachoDe(pai);
+    return despacho === null ? ativo(pai) : despacho === "working";
+  };
+
+  // agentes em segundo plano que já foram lançados e não estão ativos: o aviso de fim deles, em uma consulta só
+  const lancados: Lancado[] = [];
+  for (const r of visiveis) {
+    const chamada = r.tool_use_id === null ? undefined : chamadas.get(r.tool_use_id);
+    const pai = paiDe.get(r.id);
+    if (chamada !== undefined && !chamada.erro && chamada.corpo.startsWith(LANCADO) && pai !== undefined && !ativo(r))
+      lancados.push({ id: r.id, pai, toolUse: r.tool_use_id, tarefa: tarefaDoExterno(r.external_id) });
+  }
+  const fimDoAviso = fimPelosAvisos(db, lancados);
+
   for (const r of visiveis) {
     const papelDoId = papel.get(r.id);
     const juiz = r.role === "judge" || papelDoId === "juiz";
     const aberto = turnoAberto(r);
 
-    // despacho do Orca: o `--dispatch-id` do primeiro pedido, achado em `ref` ou `latest`
-    const pedido = pedidos.get(r.id);
-    const idDespacho = pedido === undefined ? undefined : idDoDespacho(pedido);
-    const valor = idDespacho === undefined ? undefined : orca.porRef.has(idDespacho) ? orca.porRef.get(idDespacho) : orca.porUltimo.get(idDespacho);
-    const despacho = ehDespacho(valor) ? valor : null;
+    const despacho = despachoDe(r);
 
     const decide = decisoes.get(r.id);
     const veredito = veredictoDe(julgados.get(r.id)?.verdict ?? null);
@@ -294,9 +383,10 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
     const semFolha = folhaDoExecutor(r) === null;
     const podeContinuar = despacho === "working" || r.kind === "bot" || (r.source === "claude-code" && r.kind === "main" && !temPai && despacho === null && semFolha && !juiz);
 
-    // resultado entregue ao pai: a primeira resposta do `tool_use_id`; com erro, "erro"; "Async agent launched" não é resultado
+    // resultado entregue ao pai: a primeira resposta do `tool_use_id`; com erro, "erro". "Async agent launched" não é resultado: vale o aviso de fim (ou nada, se ainda ativo)
     const chamada = r.tool_use_id === null ? undefined : chamadas.get(r.tool_use_id);
-    const resultadoPai: "ok" | "erro" | null = chamada === undefined ? null : chamada.erro ? "erro" : chamada.corpo.startsWith("Async agent launched") ? null : "ok";
+    const resultadoPai: "ok" | "erro" | null = chamada === undefined ? null : chamada.erro ? "erro" : chamada.corpo.startsWith(LANCADO) ? (fimDoAviso.get(r.id) ?? null) : "ok";
+    const paiDoRegistro = paiDe.get(r.id);
 
     const entrada: EntradaEstado = {
       agora,
@@ -313,6 +403,7 @@ export function estadosDe(db: Db, ids: number[], contexto: ContextoEstado): Map<
       resultadoPai,
       filhosAtivos,
       veredito,
+      emTeste: folhaDoExecutor(r) !== null && supervisorTrabalha(paiDoRegistro === undefined ? undefined : porId.get(paiDoRegistro)),
       origem: veredito !== null ? "veredito do juiz no registro da Fábrica" : origemDe(r, decide, despacho, resultadoPai),
     };
     saida.set(r.id, calcularEstado(entrada));
