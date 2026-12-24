@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agora-na-resposta-c2
+id: T-20261222-agora-na-resposta-d
 title: "A tarefa, o quadro e a árvore trazem o passo de agora"
 titulo: "Passo de agora na resposta"
 status: ready
@@ -36,10 +36,9 @@ execution_backend: claude
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Alice
-signed_off_at: 2026-12-24T12:58:25Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:64964bafea68f57192a00434d261689d33c4762c10e65023d0d06290ff578d87
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 Papel: worker Dado | especialista-dados-ts.
@@ -55,8 +54,8 @@ Papel: worker Dado | especialista-dados-ts.
 
 ## Ciclo anterior
 
-- causa: o teste B-7 usava uma folha fora do formato que o proprio contrato manda ignorar
-- correcao: folha longa valida no teste, com a conta ao lado
+- causa: o Do-Not-Touch do contrato cobria os proprios arquivos da folha e o fechamento do laco recusou codigo verde
+- correcao: tirar a linha que cita a pasta inteira
 - skill: task-spec
 
 ## Goal
