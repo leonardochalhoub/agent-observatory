@@ -145,6 +145,9 @@ function fotoDoDespacho(t: Arquitetura["tarefa"], d: DespachoArquitetura, n: num
 /** O que toda foto da página leva: a Factory e a tarefa do caminho, o grafo (se há) e se o caminho já chegou. */
 type Contexto = { passos: Passo[] | undefined; run: string | null; pronta: boolean };
 
+/** As duas abas do trilho: a arquitetura (despachos) e a spec (o resumo, por enquanto). */
+type Aba = "arquitetura" | "spec";
+
 type Detalhe = { run: string; agente: string; voltar: HTMLElement; vez: number };
 
 type DespachoProps = {
@@ -194,7 +197,7 @@ function Despacho({ d, n, total, agora, tarefa, aberto, alterna, abrir, detalhe,
       {run === null ? (
         <p className="muted">Sem registro da conversa deste supervisor</p>
       ) : (
-        <Graph run={run} abrir={abrir(run)} agente={detalhe?.run === run ? detalhe.agente : null} passos={false} foto={foto} />
+        <Graph run={run} abrir={abrir(run)} agente={detalhe?.run === run ? detalhe.agente : null} passos={false} foto={foto} cabe />
       )}
     </>
   );
@@ -242,6 +245,7 @@ export default function Page() {
   const abrirDe = (run: string): Abrir => (agente, voltar) => setDetalhe((prev) => ({ run, agente, voltar, vez: (prev?.vez ?? 0) + 1 }));
   // os despachos que a pessoa recolheu, pelo `ref`: todos começam abertos e o ao vivo não reabre o que foi recolhido
   const [fechados, setFechados] = useState<ReadonlySet<string>>(() => new Set());
+  const [aba, setAba] = useState<Aba>("arquitetura");
 
   if (carga.estado === "carregando") return <main><Estado tipo="carregando" /></main>;
   if (carga.estado === "nao-achada")
@@ -273,8 +277,18 @@ export default function Page() {
     });
   // sem nenhum supervisor: a situação e, quando ainda pode mudar, o que vai aparecer
   const sem = despachos.length === 0 ? semSupervisor(t.estado, t.criadaEm, t.bot, agora) : null;
+  // na aba Spec não há grafo: o painel do agente fecha, senão ficaria espremido na altura do resumo
+  const trocaAba = (proxima: Aba) => {
+    setAba(proxima);
+    if (proxima === "spec") setDetalhe(null);
+  };
+  // as setas trocam de aba e levam o foco junto (padrão de abas)
+  const irPara = (proxima: Aba) => {
+    trocaAba(proxima);
+    document.getElementById(proxima === "spec" ? "aba-spec" : "aba-arquitetura")?.focus();
+  };
   return (
-    <main>
+    <main className="tarefa-cabe">
       <div className="tarefa-topo">
         <h1>{t.titulo}</h1>
         <span data-testid="tarefa-estado" data-cor={estado.cor} className="pilula">
@@ -310,52 +324,97 @@ export default function Page() {
                 <button type="button" onClick={() => setFechados(new Set(despachos.map((d) => d.ref)))}>Recolher tudo</button>
               </div>
             )}
+            {/* trilho na linha dos números, à direita: a aba Arquitetura e a aba Spec (o resumo, sem spec) */}
+            <div data-testid="tarefa-trilho" role="tablist" className="tarefa-trilho">
+              <button
+                type="button"
+                role="tab"
+                id="aba-arquitetura"
+                aria-controls="painel-tarefa"
+                aria-selected={aba === "arquitetura"}
+                tabIndex={aba === "arquitetura" ? 0 : -1}
+                onClick={() => trocaAba("arquitetura")}
+                onKeyDown={(e) => {
+                  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                  e.preventDefault();
+                  irPara("spec");
+                }}
+              >
+                {traducao("Arquitetura")}
+              </button>
+              {/* a spec completa é da folha spec-na-tela, que não está na base: a falta aparece sempre, com o círculo tracejado */}
+              <button
+                type="button"
+                role="tab"
+                id="aba-spec"
+                data-falta="true"
+                aria-controls="painel-tarefa"
+                aria-selected={aba === "spec"}
+                tabIndex={aba === "spec" ? 0 : -1}
+                onClick={() => trocaAba("spec")}
+                onKeyDown={(e) => {
+                  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                  e.preventDefault();
+                  irPara("arquitetura");
+                }}
+              >
+                {traducao("Spec")}
+              </button>
+            </div>
           </div>
-          {sem ? (
-            <section data-testid="tarefa-espera" data-cor={estado.cor} className="tarefa-espera">
-              <p>{sem[0]}</p>
-              {sem[1] && <p>{sem[1]}</p>}
-              {comResumo && (
-                <div className="tarefa-resumo-bloco">
-                  <h2>Resumo</h2>
-                  <TextoDoItem texto={resumo} aberto />
-                </div>
-              )}
-            </section>
-          ) : (
-            ordem.map(({ n, d }) => (
-              <Despacho
-                key={d.ref}
-                d={d}
-                n={n}
-                total={despachos.length}
-                agora={agora}
-                tarefa={t.titulo}
-                aberto={!fechados.has(d.ref)}
-                alterna={alternaDe(d.ref)}
-                abrir={abrirDe}
-                detalhe={detalhe}
-                foto={fotoDoDespacho(t, d, n, despachos.length, agora, { passos: caminho?.passos, pronta: caminho !== null || falhou })}
-              />
-            ))
-          )}
-          {comResumo && !sem && (
-            <section data-testid="tarefa-resumo">
-              <h2>Resumo</h2>
-              <TextoDoItem texto={resumo} />
-            </section>
-          )}
+          <div role="tabpanel" id="painel-tarefa" aria-labelledby={aba === "spec" ? "aba-spec" : "aba-arquitetura"} className="tarefa-aba">
+            {aba === "arquitetura" ? (
+              sem ? (
+                <section data-testid="tarefa-espera" data-cor={estado.cor} className="tarefa-espera">
+                  <p>{sem[0]}</p>
+                  {sem[1] && <p>{sem[1]}</p>}
+                  {comResumo && (
+                    <div className="tarefa-resumo-bloco">
+                      <h2>{traducao("Resumo")}</h2>
+                      <TextoDoItem texto={resumo} aberto />
+                    </div>
+                  )}
+                </section>
+              ) : (
+                ordem.map(({ n, d }) => (
+                  <Despacho
+                    key={d.ref}
+                    d={d}
+                    n={n}
+                    total={despachos.length}
+                    agora={agora}
+                    tarefa={t.titulo}
+                    aberto={!fechados.has(d.ref)}
+                    alterna={alternaDe(d.ref)}
+                    abrir={abrirDe}
+                    detalhe={detalhe}
+                    foto={fotoDoDespacho(t, d, n, despachos.length, agora, { passos: caminho?.passos, pronta: caminho !== null || falhou })}
+                  />
+                ))
+              )
+            ) : (
+              comResumo && (
+                <section data-testid="tarefa-resumo">
+                  <h2>{traducao("Resumo")}</h2>
+                  <TextoDoItem texto={resumo} />
+                </section>
+              )
+            )}
+          </div>
         </div>
         {detalhe && (
-          <Detail
-            run={detalhe.run}
-            agente={detalhe.agente}
-            vez={detalhe.vez}
-            onClose={() => {
-              detalhe.voltar.focus();
-              setDetalhe(null);
-            }}
-          />
+          // o painel começa na linha dos números e termina com a caixa (tarefa.css)
+          <div data-testid="painel-agente" className="tarefa-painel">
+            <Detail
+              run={detalhe.run}
+              agente={detalhe.agente}
+              vez={detalhe.vez}
+              onClose={() => {
+                detalhe.voltar.focus();
+                setDetalhe(null);
+              }}
+            />
+          </div>
         )}
       </div>
     </main>
