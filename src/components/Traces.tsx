@@ -101,9 +101,13 @@ const nomeDaOrdem = (valor: string) => {
 // o símbolo é decorativo: o papel sai sempre em texto (nunca só o ícone)
 const SIMBOLO: Partial<Record<Papel, string>> = { supervisor: "✦", worker: "⚙", "sub-worker": "⚙", juiz: "⚖" };
 
-const modelo = (x: TraceRow) => `${x.model ?? t("modelo não registrado")} · ${x.effort ?? t("sem esforço")}`;
-// na tabela, o nome curto do modelo ("Sonnet 5.5"); o técnico segue no title
-const modeloNome = (x: TraceRow) => `${modeloCurto(x.model) ?? t("modelo não registrado")} · ${x.effort ?? t("sem esforço")}`;
+const esforco = (x: TraceRow) => ` · ${x.effort ?? t("sem esforço")}`;
+const modelo = (x: TraceRow) => `${x.model ?? t("modelo não registrado")}${esforco(x)}`;
+// na tabela, o nome curto do modelo ("Sonnet 5.5") em negrito; o esforço e a reserva ficam no peso normal. O técnico segue no title
+const modeloNome = (x: TraceRow) => {
+  const curto = modeloCurto(x.model);
+  return curto ? <><strong>{curto}</strong>{esforco(x)}</> : `${t("modelo não registrado")}${esforco(x)}`;
+};
 // o texto da temperatura vem pronto da API (inclusive `não registrado`); a tela só o traduz
 const temperatura = (x: TraceRow) => t("temperatura: {t}", { t: traduz(x.temperature) });
 // na tabela, só a primeira parte ("temperatura: 1,0"); o texto inteiro vai no title
@@ -209,7 +213,7 @@ function Cartao({ x }: { x: TraceRow }) {
         <PapelSelo papel={x.papel} />
         <span className="muted" data-testid="trace-tarefa">{tarefa(x)}</span>
         <span className={`muted ${classeDaAbertura(x.abertura) ?? ""}`}>{especialista(x)}</span>
-        <span className="muted">{modelo(x)}</span>
+        <span className="muted">{x.model ? <><strong>{x.model}</strong>{esforco(x)}</> : modelo(x)}</span>
         <span className="muted" data-testid="trace-temperatura">{temperatura(x)}</span>
         <span className="trace-cartao-numeros">
           <span>{duration(x.durationMs)}</span>
