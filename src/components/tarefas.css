@@ -1,5 +1,8 @@
 /* aba Tarefas (F26 tarefas-lista): cartões de 64 px; o cartão inteiro abre a tarefa, e "N execuções" (por cima) abre as execuções dela */
 
+/* cabeça da lista (Tarefas e Execuções): o título à esquerda e o aviso ao vivo à direita, na mesma linha; quebra para baixo só se não couber */
+.cab-lista { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+
 /* filtros: uma linha de 44 px, contador à direita; abaixo de 900 px os seletores têm 44 px */
 .card.tarefa-filtros { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; min-height: 44px; padding: 6px 16px; }
 .tarefa-campo { display: inline-flex; align-items: center; gap: 8px; }

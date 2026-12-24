@@ -3,29 +3,30 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { TarefaComTotais } from "@/server/tarefas";
 import type { Metric } from "@/server/metrics";
+import { datas, t, traduz, type Chave } from "@/lib/idioma";
 import { formatDateTime, lePeriodo, periodRange, type Periodo } from "@/lib/period";
 import { cruza, intervalos, opcoes, ordena, PAGINA, semExecucao, type Ordem } from "@/lib/tarefas-lista";
 import { Estado } from "./Estado";
 import { RecorteDaLista, useCaminho } from "./Caminho";
-import { useBusca } from "./data";
-import { duration, usd } from "./format";
+import { CabecaDaLista } from "./CabecaDaLista";
+import { contagem, duration, int, usd } from "./format";
+import { useBusca, useLiveCalmo } from "./data";
+import { useIdioma } from "./Idioma";
 import "./tarefas.css";
 
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-
-// o estado do filtro (rótulos da lista de opções) segue como está
-type Rotulo = { simbolo: string; rotulo: string };
+// o estado do filtro (rótulos da lista de opções): as palavras do quadro
+type Rotulo = { simbolo: string; rotulo: Chave };
 const ESTADOS: Record<string, Rotulo> = {
   done: { simbolo: "✓", rotulo: "Concluída" },
   in_progress: { simbolo: "…", rotulo: "Em andamento" },
-  needs_you: { simbolo: "!", rotulo: "Precisa de você" },
-  waiting: { simbolo: "⏸", rotulo: "Aguardando" },
+  needs_you: { simbolo: "!", rotulo: "Esperando você" },
+  waiting: { simbolo: "⏸", rotulo: "Esperando" },
   planned: { simbolo: "○", rotulo: "Planejada" },
   canceled: { simbolo: "✕", rotulo: "Cancelada" },
 };
 
 // a pílula do cartão: o símbolo é decorativo; o texto e a cor (`data-cor`) dizem o mesmo, sem depender só da cor
-const PILULA: Record<string, { simbolo: string; rotulo: string; cor: string }> = {
+const PILULA: Record<string, { simbolo: string; rotulo: Chave; cor: string }> = {
   planned: { simbolo: "◌", rotulo: "Planejada", cor: "criado" },
   in_progress: { simbolo: "●", rotulo: "Em andamento", cor: "andamento" },
   needs_you: { simbolo: "◐", rotulo: "Esperando você", cor: "esperando" },
@@ -33,10 +34,10 @@ const PILULA: Record<string, { simbolo: string; rotulo: string; cor: string }> =
   done: { simbolo: "✓", rotulo: "Concluída", cor: "concluido" },
   canceled: { simbolo: "–", rotulo: "Cancelada", cor: "sem-resultado" },
 };
-const DESCONHECIDO = { simbolo: "?", rotulo: "Estado desconhecido", cor: "sem-sinal" };
+const DESCONHECIDO = { simbolo: "?", rotulo: "Estado desconhecido" as Chave, cor: "sem-sinal" };
 const pilula = (estado: string | null) => (estado !== null && Object.hasOwn(PILULA, estado) ? PILULA[estado]! : DESCONHECIDO);
 
-const PERIODOS: [Periodo, string][] = [
+const PERIODOS: [Periodo, Chave][] = [
   ["dia", "Dia"],
   ["semana", "Semana"],
   ["mes", "Mês"],
@@ -45,46 +46,47 @@ const PERIODOS: [Periodo, string][] = [
 
 const dia = (ms: number) => formatDateTime(new Date(ms)).slice(0, 10);
 
-/** Período do cartão: "21/12/2026", ou "20/12/2026 a 21/12/2026" quando cruza dias. */
+/** Período do cartão: "21/12/2026", ou "20/12/2026 a 21/12/2026" quando cruza dias (na ordem do idioma). */
 function periodoDe(ivs: [number, number][]): string {
-  if (!ivs.length) return "sem data registrada";
+  if (!ivs.length) return t("sem data registrada");
   const de = dia(Math.min(...ivs.map(([a]) => a)));
   const ate = dia(Math.max(...ivs.map(([, b]) => b)));
-  return de === ate ? de : `${de} a ${ate}`;
+  return de === ate ? datas(de) : t("{de} a {ate}", { de: datas(de), ate: datas(ate) });
 }
 
 /** Custo só quando houve chamadas: sem preço, diz por quê. Sem chamada, nada (nunca "US$ 0,00"). */
 function custoDe(total: Metric): string | null {
   if (total.calls === 0) return null;
-  return total.nanoUsd === null ? "custo não calculado: falta o preço deste modelo" : usd(total.nanoUsd, total.missing);
+  return total.nanoUsd === null ? t("custo não calculado: falta o preço deste modelo") : usd(total.nanoUsd, total.missing);
 }
 
-function Cartao({ tarefa: t, agora }: { tarefa: TarefaComTotais; agora: number }) {
-  const p = pilula(t.estado);
-  const n = t.execucoes.length;
+function Cartao({ tarefa, agora }: { tarefa: TarefaComTotais; agora: number }) {
+  const p = pilula(tarefa.estado);
+  const n = tarefa.execucoes.length;
   // sem execução, o tempo dá lugar ao que dizer ("Na fila"); com execução e sem tempo medido, diz que não foi medido
-  const tempo = n === 0 ? semExecucao(t.estado) : t.total.durationMs === null ? "tempo não medido" : t.total.durationMs > 0 ? duration(t.total.durationMs) : null;
-  const meta = [t.bot, periodoDe(intervalos(t, agora)), tempo].filter(Boolean).join(" · ");
-  const custo = custoDe(t.total);
+  const semRodada = semExecucao(tarefa.estado);
+  const tempo = n === 0 ? (semRodada === null ? null : traduz(semRodada)) : tarefa.total.durationMs === null ? t("tempo não medido") : tarefa.total.durationMs > 0 ? duration(tarefa.total.durationMs) : null;
+  const meta = [tarefa.bot, periodoDe(intervalos(tarefa, agora)), tempo].filter(Boolean).join(" · ");
+  const custo = custoDe(tarefa.total);
   // execuções são os supervisores (o primeiro de cada despacho), sem repetir; traces são todos
-  const execucoes = new Set(t.despachos.flatMap((d) => d.execucoes.slice(0, 1))).size;
-  const traces = t.execucoes.length;
+  const execucoes = new Set(tarefa.despachos.flatMap((d) => d.execucoes.slice(0, 1))).size;
+  const traces = tarefa.execucoes.length;
   return (
     <li data-testid="tarefa-cartao" className="tarefa-cartao">
-      <a data-testid="tarefa-link" className="tarefa-link" href={`/tarefas/${t.numero}`}>
-        <span data-testid="tarefa-titulo" className="tarefa-titulo">{t.titulo}</span>
+      <a data-testid="tarefa-link" className="tarefa-link" href={`/tarefas/${tarefa.numero}`}>
+        <span data-testid="tarefa-titulo" className="tarefa-titulo">{tarefa.titulo}</span>
         <span className="tarefa-linha">
           <span data-testid="tarefa-estado" className="tarefa-estado" data-cor={p.cor}>
             <span aria-hidden="true">{p.simbolo} </span>
-            {p.rotulo}
+            {t(p.rotulo)}
           </span>
           <span data-testid="tarefa-meta" className="muted">{meta}</span>
         </span>
       </a>
       {(traces > 0 || custo) && (
         <div data-testid="tarefa-numeros" className="tarefa-numeros">
-          {execucoes > 0 && <a href={`/execucoes?tarefa=${t.numero}`}>{plural(execucoes, "execução", "execuções")}</a>}
-          {traces > 0 && <a href={`/traces?tarefa=${t.numero}`}>{plural(traces, "trace", "traces")}</a>}
+          {execucoes > 0 && <a href={`/execucoes?tarefa=${tarefa.numero}`}>{contagem(execucoes, "{n} execução", "{n} execuções")}</a>}
+          {traces > 0 && <a href={`/traces?tarefa=${tarefa.numero}`}>{contagem(traces, "{n} trace", "{n} traces")}</a>}
           {custo && <span>{custo}</span>}
         </div>
       )}
@@ -94,10 +96,13 @@ function Cartao({ tarefa: t, agora }: { tarefa: TarefaComTotais; agora: number }
 
 /** Aba Tarefas: cartões curtos por situação (ou mais recentes), filtros de estado, bot e período, 10 à vista. */
 export function Tarefas() {
+  useIdioma();
   // na lista de uma factory (?factory=), o pedido e o contador são só das tarefas dela
   const { alvo } = useCaminho();
   const factory = alvo?.startsWith("factory=") ? alvo.slice("factory=".length) : null;
-  const { data, falhou, tentar } = useBusca<{ tarefas: TarefaComTotais[] }>(factory ? `/api/tarefas?${new URLSearchParams({ factory })}` : "/api/tarefas");
+  // a lista se atualiza sozinha, no máximo a cada 30 s (o aviso chega pelo `useLiveCalmo`)
+  const aoVivo = useLiveCalmo(30_000);
+  const { data, falhou, tentar, certo } = useBusca<{ tarefas: TarefaComTotais[] }>(factory ? `/api/tarefas?${new URLSearchParams({ factory })}` : "/api/tarefas", aoVivo);
   const [estado, setEstado] = useState("");
   const [bot, setBot] = useState("");
   // o período vem do atalho da factory (?periodo=); sem ele, a lista sem filtro de período
@@ -120,7 +125,14 @@ export function Tarefas() {
   );
   const mostradas = visiveis.slice(0, limite);
   const quantas = opcoes(visiveis.length);
-  const contador = data ? `${filtrando ? `${visiveis.length} de ` : ""}${plural(tarefas.length, "tarefa", "tarefas")}${factory ? " desta factory" : ""}` : "";
+  const n = tarefas.length;
+  const contador = !data
+    ? ""
+    : factory !== null
+      ? contagem(n, "{n} tarefa desta factory", "{n} tarefas desta factory")
+      : filtrando
+        ? t(n === 1 ? "{n} de {total} tarefa" : "{n} de {total} tarefas", { n: int(visiveis.length), total: int(n) })
+        : contagem(n, "{n} tarefa", "{n} tarefas");
   const limpar = () => {
     setEstado("");
     setBot("");
@@ -130,28 +142,28 @@ export function Tarefas() {
 
   const conteudo = !data ? (
     falhou ? (
-      <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} />
+      <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} />
     ) : (
       <Estado tipo="carregando" linhas={6} />
     )
   ) : tarefas.length === 0 ? (
-    <Estado tipo="vazio" texto={factory ? "Nenhuma tarefa desta factory ainda." : "Nenhuma tarefa registrada ainda."} />
+    <Estado tipo="vazio" texto={factory ? t("Nenhuma tarefa desta factory ainda.") : t("Nenhuma tarefa registrada ainda.")} />
   ) : visiveis.length === 0 ? (
-    <Estado tipo="vazio" texto="Nenhuma tarefa neste filtro" acao={{ rotulo: "Limpar filtros", onClick: limpar }} />
+    <Estado tipo="vazio" texto={t("Nenhuma tarefa neste filtro")} acao={{ rotulo: t("Limpar filtros"), onClick: limpar }} />
   ) : (
     <>
       <ul className="tarefa-cartoes">
-        {mostradas.map((t) => (
-          <Cartao key={t.numero} tarefa={t} agora={agora} />
+        {mostradas.map((tarefa) => (
+          <Cartao key={tarefa.numero} tarefa={tarefa} agora={agora} />
         ))}
       </ul>
       {quantas.length > 0 && (
-        <div role="group" aria-label="Quantas tarefas mostrar" data-testid="tarefa-quantas" className="tarefa-quantas">
-          {quantas.map((n) => {
-            const tudo = n === visiveis.length;
+        <div role="group" aria-label={t("Quantas tarefas mostrar")} data-testid="tarefa-quantas" className="tarefa-quantas">
+          {quantas.map((q) => {
+            const tudo = q === visiveis.length;
             return (
-              <button key={n} type="button" aria-pressed={tudo ? limite >= n : limite === n} onClick={() => setLimite(tudo ? Infinity : n)}>
-                {tudo ? `Tudo (${n})` : String(n)}
+              <button key={q} type="button" aria-pressed={tudo ? limite >= q : limite === q} onClick={() => setLimite(tudo ? Infinity : q)}>
+                {tudo ? t("Tudo ({n})", { n: int(q) }) : String(q)}
               </button>
             );
           })}
@@ -162,10 +174,11 @@ export function Tarefas() {
 
   return (
     <>
+      <CabecaDaLista titulo="Tarefas" dados={certo} />
       <div className="card tarefa-filtros" data-testid="tarefa-filtros">
         <RecorteDaLista />
         <span className="tarefa-campo">
-          <label htmlFor="filtro-estado">Estado</label>
+          <label htmlFor="filtro-estado">{t("Estado")}</label>
           <select
             id="filtro-estado"
             value={estado}
@@ -174,16 +187,16 @@ export function Tarefas() {
               setLimite(PAGINA);
             }}
           >
-            <option value="">Todos os estados</option>
+            <option value="">{t("Todos os estados")}</option>
             {Object.entries(ESTADOS).map(([valor, r]) => (
               <option key={valor} value={valor}>
-                {r.rotulo}
+                {t(r.rotulo)}
               </option>
             ))}
           </select>
         </span>
         <span className="tarefa-campo">
-          <label htmlFor="filtro-bot">Bot</label>
+          <label htmlFor="filtro-bot">{t("Bot")}</label>
           <select
             id="filtro-bot"
             value={bot}
@@ -192,7 +205,7 @@ export function Tarefas() {
               setLimite(PAGINA);
             }}
           >
-            <option value="">Todos os bots</option>
+            <option value="">{t("Todos os bots")}</option>
             {bots.map((b) => (
               <option key={b} value={b}>
                 {b}
@@ -201,7 +214,7 @@ export function Tarefas() {
           </select>
         </span>
         <span className="tarefa-campo">
-          <label htmlFor="filtro-periodo">Período</label>
+          <label htmlFor="filtro-periodo">{t("Período")}</label>
           <select
             id="filtro-periodo"
             value={periodo}
@@ -210,19 +223,19 @@ export function Tarefas() {
               setLimite(PAGINA);
             }}
           >
-            <option value="">Todos os períodos</option>
+            <option value="">{t("Todos os períodos")}</option>
             {PERIODOS.map(([valor, rotulo]) => (
               <option key={valor} value={valor}>
-                {rotulo}
+                {t(rotulo)}
               </option>
             ))}
           </select>
         </span>
         <span className="tarefa-campo">
-          <label htmlFor="filtro-ordem">Ordem</label>
+          <label htmlFor="filtro-ordem">{t("Ordem")}</label>
           <select id="filtro-ordem" value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
-            <option value="situacao">Por situação</option>
-            <option value="recentes">Mais recentes</option>
+            <option value="situacao">{t("Por situação")}</option>
+            <option value="recentes">{t("Mais recentes")}</option>
           </select>
         </span>
         <span className="muted tarefa-count" data-testid="tarefa-count">
