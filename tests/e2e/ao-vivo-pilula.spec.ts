@@ -55,6 +55,7 @@ test.describe("ao vivo: a pílula na busca", () => {
       prende(page, segura);
       await page.goto(app.url("/factories"));
       await expect(pilula(page)).toHaveAttribute("data-estado", "vivo");
+      await expect(page.locator(".ao-hora")).toBeVisible({ visible: largura > 0 }); // a hora chegou: só então se mede o "antes"
       const antes = { texto: await pilula(page).innerText(), largura: (await pilula(page).boundingBox())!.width };
       segura.on = true;
       await manda(page, 1);
