@@ -71,13 +71,21 @@ async function escolhe(page: Page, id: string) {
   await clicaNoPonto(page, opcao(page, id));
 }
 
-/** Abre a lista, lê o número de cada linha e fecha com Esc (devolve o foco à seta). */
-async function numerosDaLista(page: Page, ids: string[]): Promise<Record<string, string>> {
+/**
+ * Abre a lista e espera que o número de cada linha seja o `esperado` (a conta roda depois do filtro, então lê-se com espera),
+ * e fecha com Esc (devolve o foco à seta). Sem `esperado`, lê uma vez.
+ */
+async function numerosDaLista(page: Page, ids: string[], esperado?: Record<string, string>): Promise<Record<string, string>> {
   await seta(page).click();
-  const achados: Record<string, string> = {};
-  for (const id of ids) achados[id] = await opcao(page, id).getByTestId("faixa-numero").innerText();
+  const lerTodos = async () => {
+    const achados: Record<string, string> = {};
+    for (const id of ids) achados[id] = await opcao(page, id).getByTestId("faixa-numero").innerText();
+    return achados;
+  };
+  if (esperado !== undefined) await expect.poll(lerTodos).toEqual(esperado);
+  const lidos = await lerTodos();
   await page.keyboard.press("Escape");
-  return achados;
+  return lidos;
 }
 
 const TODAS_AS_FACTORIES = "Todas as factories";
@@ -107,9 +115,8 @@ test("NL-2 (B-2, R-7, B): cada linha da lista diz o número dela, a soma das fac
   await page.goto(app.url("/tarefas"));
   await expect(contador(page)).toHaveText("15 tarefas");
   const ids = ["todas", "padaria", "horta", "biblioteca", "sem-factory"];
-  const n = await numerosDaLista(page, ids);
   // conta: Padaria 12, Horta 2, Biblioteca 0 (nenhuma tarefa), Sem factory 1; 12 + 2 + 0 + 1 = 15
-  expect(n).toEqual({ todas: "15 tarefas", padaria: "12 tarefas", horta: "2 tarefas", biblioteca: "0 tarefas", "sem-factory": "1 tarefa" });
+  const n = await numerosDaLista(page, ids, { todas: "15 tarefas", padaria: "12 tarefas", horta: "2 tarefas", biblioteca: "0 tarefas", "sem-factory": "1 tarefa" });
   await escolhe(page, "padaria");
   await expect(contador(page), "o número da linha é o que a aba mostra depois da escolha").toHaveText(n.padaria!);
 });
@@ -121,8 +128,7 @@ test("NL-3 (B-2, B-5): com o estado 'Concluída', cada linha conta só as conclu
   await page.goto(app.url("/tarefas"));
   await page.locator("#filtro-estado").selectOption("done");
   // conta: concluídas da Padaria 10 (as duas em andamento saem), Horta 2, Biblioteca 0, Sem factory 1; 10 + 2 + 0 + 1 = 13
-  const n = await numerosDaLista(page, ["todas", "padaria", "horta", "biblioteca", "sem-factory"]);
-  expect(n).toEqual({ todas: "13 tarefas", padaria: "10 tarefas", horta: "2 tarefas", biblioteca: "0 tarefas", "sem-factory": "1 tarefa" });
+  await numerosDaLista(page, ["todas", "padaria", "horta", "biblioteca", "sem-factory"], { todas: "13 tarefas", padaria: "10 tarefas", horta: "2 tarefas", biblioteca: "0 tarefas", "sem-factory": "1 tarefa" });
 });
 
 // NL-4 (B-3, B-6, R-14, E): factory sem tarefa diz isso com o nome e oferece "Todas as factories"; com filtro ligado, vale o texto de hoje.
@@ -221,11 +227,13 @@ test("NL-9 (B-9, G): entrada, legado, colisão e falha da faixa", async ({ page,
   // falha: /api/faixa sem resposta: a lista abre, escolhe e mostra o número; sem anel (data-viva)
   await page.route(/\/api\/faixa/, (rota) => rota.fulfill({ status: 500, body: "" }));
   await page.goto(app.url("/tarefas"));
-  const n = await numerosDaLista(page, ["padaria"]);
-  expect(n.padaria).toBe("12 tarefas");
+  await numerosDaLista(page, ["padaria"], { padaria: "12 tarefas" });
   await escolhe(page, "padaria");
   await expect(contador(page)).toHaveText("12 tarefas");
+  // a lista fecha ao escolher: abre de novo para ver a linha, sem anel (data-viva)
+  await seta(page).click();
   await expect(opcao(page, "padaria")).not.toHaveAttribute("data-viva");
+  await page.keyboard.press("Escape");
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
