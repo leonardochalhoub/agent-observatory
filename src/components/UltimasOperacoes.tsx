@@ -1,9 +1,10 @@
 "use client";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { Metric } from "@/server/metrics";
-import { filtra, opcoes, ordena, type Filtro, type Operacao, type Ordem, pagina, SEM_FILTRO, soma } from "@/lib/operacoes";
-import type { Papel } from "@/lib/papel";
-import { rotuloContagem } from "@/lib/dias";
+import { filtra, opcoes, ordena, type Filtro, type Operacao, type Ordem, pagina, SEM_FABRICA, SEM_FILTRO, soma } from "@/lib/operacoes";
+import { NOME_DO_PAPEL, type Papel } from "@/lib/papel";
+import { type Chave, t } from "@/lib/idioma";
+import { curto } from "@/lib/numero";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Estado } from "./Estado";
 import { Num, type Source } from "./Provenance";
@@ -27,18 +28,16 @@ type Props = {
   fabricas: Map<string, string>;
 };
 
-const ORDENS: [Ordem, string][] = [
+const ORDENS: [Ordem, Chave][] = [
   ["recentes", "Mais recentes"],
   ["caras", "Mais caras"],
   ["nome", "Nome (A–Z)"],
 ];
-const PAPEL: Record<string, string> = { supervisor: "Supervisor", worker: "Worker", "sub-worker": "Sub-worker", juiz: "Juiz", executor: "Executor", agente: "Agente" };
-const COBRANCA: Record<string, string> = { subscription: "Pela assinatura", api: "Pago por uso", unknown: "Não identificada" };
+const COBRANCA: Record<string, Chave> = { subscription: "Pela assinatura", api: "Pago por uso", unknown: "Não identificada" };
 const QUANTAS = [10, 25, 50] as const;
 
-const chamadas = (n: number) => `${n} ${n === 1 ? "chamada" : "chamadas"}`;
 /** Um valor da conta: zero quando a lista está vazia; "custo não calculado" quando há linhas e nenhuma tem custo. */
-const montante = (s: { n: number; nanoUsd: number | null }) => (s.n === 0 ? usd(0) : s.nanoUsd === null ? "custo não calculado" : usd(s.nanoUsd));
+const montante = (s: { n: number; nanoUsd: number | null }) => (s.n === 0 ? usd(0) : s.nanoUsd === null ? t("custo não calculado") : usd(s.nanoUsd));
 
 /** Um seletor com o rótulo ao lado. */
 function Campo({ rotulo, valor, onChange, classe = "", children }: { rotulo: string; valor: string; onChange: (v: string) => void; classe?: string; children: ReactNode }) {
@@ -63,8 +62,9 @@ function Linha({ o, modelo, projeto, source }: { o: Operacao; modelo: string; pr
   // tokens: o número exato é a métrica (data-metric), na coluna e no detalhe de telas estreitas
   const tokens = o.tokens === null ? null : <Num text={int(o.tokens)} src={{ ...fonte, field: "total" }} field="total" />;
   // no celular a coluna some: o detalhe diz a forma curta ("3 mil tokens") e o número inteiro vai no title
-  const tokensCurtos = o.tokens === null ? null : <Num text={rotuloContagem(o.tokens)} src={{ ...fonte, field: "total" }} field="total" />;
-  const falta = o.missing > 0 ? `falta o custo de ${chamadas(o.missing)}` : undefined;
+  const tokensCurtos = o.tokens === null ? null : <Num text={curto(o.tokens)} src={{ ...fonte, field: "total" }} field="total" />;
+  const falta = o.missing > 0 ? t(o.missing === 1 ? "falta o custo de {n} chamada" : "falta o custo de {n} chamadas", { n: int(o.missing) }) : undefined;
+  const modeloForte = <strong style={{ fontWeight: 600 }}>{modeloTexto}</strong>;
   return (
     <tr>
       <td className="quando">
@@ -74,7 +74,7 @@ function Linha({ o, modelo, projeto, source }: { o: Operacao; modelo: string; pr
         <a href={`/?run=${o.id}`} title={o.titulo}>
           {o.titulo}
         </a>
-        <span className="detalhe" title={o.tokens === null ? undefined : `${int(o.tokens)} tokens`}>
+        <span className="detalhe" title={o.tokens === null ? undefined : t("{n} tokens", { n: int(o.tokens) })}>
           <time dateTime={o.quando}>{dataCurta(o.quando)}</time>
           <span className="encolhe">
             {" · "}
@@ -82,32 +82,32 @@ function Linha({ o, modelo, projeto, source }: { o: Operacao; modelo: string; pr
           </span>
           <span>
             {" · "}
-            {modeloTexto}
+            {modeloForte}
           </span>
           <span>
             {" · "}
-            {tokensCurtos ? <>{tokensCurtos} tokens</> : NO_DATA}
+            {tokensCurtos ? <>{tokensCurtos} tokens</> : t(NO_DATA)}
           </span>
         </span>
       </th>
       <td className="projeto">
         <span title={nome}>{nome}</span>
       </td>
-      <td className="modelo">{modelo ? <span title={outros.length ? `a operação também usou ${outros.join(", ")}` : undefined}>{modeloTexto}</span> : modeloTexto}</td>
-      <td className="numero tokens">{tokens ?? <span title="falta o registro de tokens nos arquivos locais">{NO_DATA}</span>}</td>
+      <td className="modelo">{modelo ? <span title={outros.length ? t("a operação também usou {modelos}", { modelos: outros.join(", ") }) : undefined}>{modeloForte}</span> : modeloForte}</td>
+      <td className="numero tokens">{tokens ?? <span title={t("falta o registro de tokens nos arquivos locais")}>{t(NO_DATA)}</span>}</td>
       <td className="numero custo">
         {o.nanoUsd === null ? (
-          <span title={falta}>custo não calculado</span>
+          <span title={falta}>{t("custo não calculado")}</span>
         ) : (
           <>
             {o.missing > 0 && (
               <>
                 <span className="muted" title={falta}>
-                  parcial
+                  {t("parcial")}
                 </span>{" "}
               </>
             )}
-            <Num text={usd(o.nanoUsd)} src={{ ...source({ agent: o.agente, ...(modelo ? { model: modelo } : {}) }), field: "usd" }} field="usd" />
+            <Num text={usd(o.nanoUsd).replace(/ /g, "\u00a0")} src={{ ...source({ agent: o.agente, ...(modelo ? { model: modelo } : {}) }), field: "usd" }} field="usd" />
           </>
         )}
       </td>
@@ -205,10 +205,10 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
 
   const cab = (
     <div className="operacoes-cab">
-      <h2>Últimas operações</h2>
+      <h2>{t("Últimas operações")}</h2>
       {tudo && (
         <button ref={voltar} type="button" className="operacoes-voltar" onClick={voltarPrimeiras}>
-          ← Voltar às {escolhas.quantas} primeiras
+          {t("← Voltar às {n} primeiras", { n: escolhas.quantas })}
         </button>
       )}
     </div>
@@ -226,9 +226,9 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
       <section className="card operacoes" data-testid="finops-operacoes">
         {cab}
         <div className="operacoes-erro" role="alert">
-          <p>Não foi possível carregar as operações.</p>
+          <p>{t("Não foi possível carregar as operações.")}</p>
           <button type="button" onClick={tentar}>
-            Tentar de novo
+            {t("Tentar de novo")}
           </button>
         </div>
       </section>
@@ -239,7 +239,7 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
     return (
       <section className="card operacoes" data-testid="finops-operacoes">
         {cab}
-        <Estado tipo="vazio" texto="Nenhuma execução neste período." />
+        <Estado tipo="vazio" texto={t("Nenhuma execução neste período.")} />
       </section>
     );
 
@@ -261,41 +261,40 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
   const pg = pagina(filtrada, tudo ? pag : 0);
   const linhas = tudo ? pg.linhas : filtrada.slice(0, escolhas.quantas);
   const s = soma(filtrada);
-  const semCusto = s.semCusto > 0 ? ` (${s.semCusto} sem custo calculado)` : "";
   const de = tudo && filtrada.length ? `${pg.de}–${pg.ate}` : String(linhas.length);
-  const noPeriodo = `${montante({ n: lista.length, nanoUsd: total.nanoUsd })} no período`;
+  const valores = { x: de, n: int(filtrada.length), custo: montante({ n: lista.length, nanoUsd: total.nanoUsd }), parte: montante({ n: filtrada.length, nanoUsd: s.nanoUsd }), s: s.semCusto };
   const conta = ativo
-    ? `${de} de ${int(filtrada.length)} · ${montante({ n: filtrada.length, nanoUsd: s.nanoUsd })} neste filtro${semCusto} · ${noPeriodo}`
-    : `${de} de ${int(filtrada.length)} · ${noPeriodo}${semCusto}`;
+    ? t(s.semCusto > 0 ? "{x} de {n} · {parte} neste filtro ({s} sem custo calculado) · {custo} no período" : "{x} de {n} · {parte} neste filtro · {custo} no período", valores)
+    : t(s.semCusto > 0 ? "{x} de {n} · {custo} no período ({s} sem custo calculado)" : "{x} de {n} · {custo} no período", valores);
 
   return (
     <section ref={cardRef} className="card operacoes" data-testid="finops-operacoes" onKeyDown={onKey}>
       {cab}
       <div className="operacoes-filtros">
         <div className="operacoes-campo">
-          <label htmlFor={buscaId}>Buscar</label>
-          <input id={buscaId} ref={busca} type="search" placeholder="título ou projeto" value={f.busca} onChange={(e) => mudaFiltro({ ...f, busca: e.target.value })} />
+          <label htmlFor={buscaId}>{t("Buscar")}</label>
+          <input id={buscaId} ref={busca} type="search" placeholder={t("título ou projeto")} value={f.busca} onChange={(e) => mudaFiltro({ ...f, busca: e.target.value })} />
         </div>
-        <Campo classe="operacoes-ordem" rotulo="Ordem" valor={escolhas.ordem} onChange={(v) => mudaOrdem(v as Ordem)}>
+        <Campo classe="operacoes-ordem" rotulo={t("Ordem")} valor={escolhas.ordem} onChange={(v) => mudaOrdem(v as Ordem)}>
           {ORDENS.map(([v, rotulo]) => (
             <option key={v} value={v}>
-              {rotulo}
+              {t(rotulo)}
             </option>
           ))}
         </Campo>
         {factories.length > 1 && (
-          <Campo classe="operacoes-factory" rotulo="Factory" valor={efetivo.factory ?? ""} onChange={(v) => mudaFiltro({ ...f, factory: v })}>
-            <option value="">Todos</option>
+          <Campo classe="operacoes-factory" rotulo={t("Factory")} valor={efetivo.factory ?? ""} onChange={(v) => mudaFiltro({ ...f, factory: v })}>
+            <option value="">{t("Todas")}</option>
             {factories.map((x) => (
               <option key={x.key} value={x.key}>
-                {x.nome ?? "(sem nome)"}
+                {x.key === SEM_FABRICA ? t("Sem factory") : (x.nome ?? t("(sem nome)"))}
               </option>
             ))}
           </Campo>
         )}
         {opts.projetos.length > 1 && (
-          <Campo rotulo="Projeto" valor={efetivo.projeto} onChange={(v) => mudaFiltro({ ...f, projeto: v })}>
-            <option value="">Todos</option>
+          <Campo rotulo={t("Projeto")} valor={efetivo.projeto} onChange={(v) => mudaFiltro({ ...f, projeto: v })}>
+            <option value="">{t("Todos")}</option>
             {opts.projetos.map((p) => (
               <option key={p} value={p}>
                 {projeto(p)}
@@ -304,18 +303,18 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
           </Campo>
         )}
         {opts.papeis.length > 1 && (
-          <Campo rotulo="Papel" valor={efetivo.papel} onChange={(v) => mudaFiltro({ ...f, papel: v })}>
-            <option value="">Todos</option>
+          <Campo rotulo={t("Papel")} valor={efetivo.papel} onChange={(v) => mudaFiltro({ ...f, papel: v })}>
+            <option value="">{t("Todos")}</option>
             {opts.papeis.map((p) => (
               <option key={p} value={p}>
-                {PAPEL[p] ?? p}
+                {Object.hasOwn(NOME_DO_PAPEL, p) ? t(NOME_DO_PAPEL[p as Papel]) : p}
               </option>
             ))}
           </Campo>
         )}
         {opts.modelos.length > 1 && (
-          <Campo rotulo="Modelo" valor={efetivo.modelo} onChange={(v) => mudaFiltro({ ...f, modelo: v })}>
-            <option value="">Todos</option>
+          <Campo rotulo={t("Modelo")} valor={efetivo.modelo} onChange={(v) => mudaFiltro({ ...f, modelo: v })}>
+            <option value="">{t("Todos")}</option>
             {opts.modelos.map((m) => (
               <option key={m} value={m}>
                 {modeloCurto(m) ?? m}
@@ -324,29 +323,29 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
           </Campo>
         )}
         {opts.cobrancas.length > 1 && (
-          <Campo rotulo="Cobrança" valor={efetivo.cobranca} onChange={(v) => mudaFiltro({ ...f, cobranca: v })}>
-            <option value="">Todas</option>
+          <Campo rotulo={t("Cobrança")} valor={efetivo.cobranca} onChange={(v) => mudaFiltro({ ...f, cobranca: v })}>
+            <option value="">{t("Todas")}</option>
             {opts.cobrancas.map((c) => (
               <option key={c} value={c}>
-                {COBRANCA[c] ?? c}
+                {Object.hasOwn(COBRANCA, c) ? t(COBRANCA[c]!) : c}
               </option>
             ))}
           </Campo>
         )}
         {temSemCusto && (
           <label className="operacoes-check">
-            <input type="checkbox" checked={efetivo.calculado} onChange={(e) => mudaFiltro({ ...f, calculado: e.target.checked })} /> Só com custo calculado
+            <input type="checkbox" checked={efetivo.calculado} onChange={(e) => mudaFiltro({ ...f, calculado: e.target.checked })} /> {t("Só com custo calculado")}
           </label>
         )}
         {ativo && (
           <button type="button" onClick={limpar}>
-            Limpar filtros
+            {t("Limpar filtros")}
           </button>
         )}
       </div>
 
       {filtrada.length === 0 ? (
-        <p className="muted">Nenhuma operação passa nesses filtros.</p>
+        <p className="muted">{t("Nenhuma operação passa nesses filtros.")}</p>
       ) : (
         <>
           <table>
@@ -360,15 +359,15 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
             </colgroup>
             <thead>
               <tr>
-                <th scope="col">Quando</th>
-                <th scope="col">Operação</th>
-                <th scope="col">Projeto</th>
-                <th scope="col">Modelo</th>
+                <th scope="col">{t("Quando")}</th>
+                <th scope="col">{t("Operação")}</th>
+                <th scope="col">{t("Projeto")}</th>
+                <th scope="col">{t("Modelo")}</th>
                 <th scope="col" className="numero">
-                  Tokens
+                  {t("Tokens")}
                 </th>
                 <th scope="col" className="numero">
-                  Equivalente em API
+                  {t("Equivalente em API")}
                 </th>
               </tr>
             </thead>
@@ -386,17 +385,17 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
         </p>
         {tudo
           ? pg.paginas > 1 && (
-              <nav className="operacoes-paginas" aria-label="Páginas das operações">
+              <nav className="operacoes-paginas" aria-label={t("Páginas das operações")}>
                 <button ref={anterior} type="button" disabled={pg.p === 0} onClick={() => irPara(pg.p - 1)}>
-                  Anterior
+                  {t("Anterior")}
                 </button>
                 <button ref={proxima} type="button" disabled={pg.p >= pg.paginas - 1} onClick={() => irPara(pg.p + 1)}>
-                  Próxima
+                  {t("Próxima")}
                 </button>
               </nav>
             )
           : filtrada.length > 10 && (
-              <div className="operacoes-quantas" data-testid="operacoes-quantas" role="group" aria-label="Quantas operações mostrar">
+              <div className="operacoes-quantas" data-testid="operacoes-quantas" role="group" aria-label={t("Quantas operações mostrar")}>
                 {QUANTAS.filter((q) => filtrada.length > (q === 50 ? 25 : 10)).map((q) => (
                   <button key={q} type="button" aria-pressed={escolhas.quantas === q} onClick={() => muda({ ...escolhas, quantas: q })}>
                     {q}
@@ -404,7 +403,7 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
                 ))}
                 {filtrada.length > escolhas.quantas && (
                   <button ref={verTudo} type="button" onClick={abrirTudo}>
-                    Ver tudo ({int(filtrada.length)})
+                    {t("Ver tudo ({n})", { n: int(filtrada.length) })}
                   </button>
                 )}
               </div>

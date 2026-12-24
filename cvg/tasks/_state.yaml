@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T15:30:00Z
-graph_revision_digest: sha256:f68f3a0b1dff9deaaf8a94b12c66ac5ec34abb7d5ba4a9ecd35728b76a5325f4
+graph_revision_digest: sha256:c80de4913bda77c61cc85424c6344f4880a037c78f2e0dd1829fa15a33d93195
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1517,6 +1517,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
+- id: T-20261222-finops-idioma-c2
+  path: cvg/tasks/T-20261222-finops-idioma-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
 - id: T-20261222-finops-topo
   path: cvg/tasks/T-20261222-finops-topo.md
   status: ready
@@ -2448,6 +2454,7 @@ ready_queue:
   - T-20261222-finops-acabamento-c2
   - T-20261222-finops-barras
   - T-20261222-finops-dia-a-dia-c2
+  - T-20261222-finops-idioma-c2
   - T-20261222-finops-topo
   - T-20261222-finops-tres-cartoes-c2
   - T-20261222-fonte-por-factory
@@ -2539,8 +2546,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 365
-  ready: 336
+  total: 366
+  ready: 337
   in_progress: 0
   blocked: 0
   done: 0
