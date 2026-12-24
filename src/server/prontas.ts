@@ -4,9 +4,12 @@ export const ESPERA_MS = 1_000;
 export const VELHA_MS = 10 * 60_000;
 export const GUARDA = 60;
 export const AQUECE_MS = 5_000;
+/** Cada aba é refeita antes de a resposta passar de VELHA_MS. */
+export const REFAZ_MS = 8 * 60_000;
+/** Falhou a volta: tenta de novo nesse tempo. */
+const TENTA_DE_NOVO_MS = 60_000;
 /** O endereço guardado da aba não leva o host de quem pediu: o navegador acha a conta feita ao ligar. */
 export const BASE = "http://painel";
-export const PADRAO = `${BASE}/api/desempenho?periodo=mes`;
 
 /** O que a rota responde: status e corpo, já em texto. */
 export interface Corpo {
@@ -134,19 +137,60 @@ export function criaProntas(calcula: (url: string) => Promise<Corpo>, avisa: () 
     return espera(conta.pronta, g);
   };
 
+  /** Conta nova no fim da fila, mesmo havendo uma igual: é a volta do aquecimento. Rejeita se a conta falha. */
+  const atualiza = (url: string): Promise<Pronta> => {
+    const conta = nova(url);
+    fila.push(conta);
+    proxima();
+    return conta.pronta;
+  };
+
   return {
     mudou: (): void => {
       versao++;
     },
     pede,
+    atualiza,
   };
 }
 
 export type Prontas = ReturnType<typeof criaProntas>;
 
-/** Pouco depois de ligar, calcula a resposta padrão da aba uma vez. Se falhar, o próximo pedido calcula de novo. */
-export function aquece(prontas: Prontas): void {
-  setTimeout(() => {
-    prontas.pede(PADRAO).catch(() => {});
-  }, AQUECE_MS).unref();
+export interface Aba {
+  fila: Prontas;
+  url: string;
+}
+
+const dorme = (ms: number): Promise<void> =>
+  new Promise<void>((ok) => {
+    setTimeout(ok, Math.max(0, ms)).unref();
+  });
+
+/**
+ * Pouco depois de ligar, calcula a resposta de cada aba, uma por vez, na ordem dada. Depois refaz cada uma antes de passar de VELHA_MS,
+ * sempre a que começou primeiro; quem falhou tenta de novo em 1 min. Quem pede uma aba sem resposta passa na frente destas voltas.
+ */
+export function aquece(itens: Aba[]): void {
+  type Volta = { aba: Aba; vez: number };
+  const refaz = async (volta: Volta): Promise<void> => {
+    try {
+      const p = await volta.aba.fila.atualiza(volta.aba.url);
+      volta.vez = p.status === 200 ? p.em + REFAZ_MS : Date.now() + TENTA_DE_NOVO_MS;
+    } catch {
+      // sem o erro: pode citar caminho ou conteúdo
+      volta.vez = Date.now() + TENTA_DE_NOVO_MS;
+    }
+  };
+  const roda = async (): Promise<void> => {
+    if (itens.length === 0) return;
+    await dorme(AQUECE_MS);
+    const voltas: Volta[] = itens.map((aba) => ({ aba, vez: 0 }));
+    for (const volta of voltas) await refaz(volta);
+    for (;;) {
+      const primeira = voltas.reduce((a, b) => (b.vez < a.vez ? b : a));
+      await dorme(primeira.vez - Date.now());
+      await refaz(primeira);
+    }
+  };
+  void roda();
 }

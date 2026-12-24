@@ -20,8 +20,12 @@ const PESADAS = [
 const SESSOES = 300;
 const dia = (n: number) => String(n).padStart(2, "0");
 
+/** As seis abas que o servidor aquece ao ligar (a ordem é a de runtime.ts). */
+const SEIS = ["/api/dashboard?periodo=semana", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", "/api/desempenho?periodo=mes"];
+
 let server: Awaited<ReturnType<typeof startServer>>;
 let claude: string;
+let ligadoEm = 0;
 
 /** Uma conversa fictícia de 60 linhas, espalhadas pelos dias de dezembro. */
 function sessao(i: number) {
@@ -41,6 +45,7 @@ beforeAll(async () => {
   mkdirSync(claude, { recursive: true });
   for (let i = 0; i < SESSOES; i++) sessao(i);
   server = await startServer(cfg);
+  ligadoEm = Date.now();
   const fim = Date.now() + 90_000;
   while (Date.now() < fim && (await server.json("/api/runs?limit=1")).all < SESSOES) await sleep(300);
   // sem mudança pendente no banco: os casos abaixo medem só o caminho da resposta
@@ -49,6 +54,32 @@ beforeAll(async () => {
 afterAll(() => server?.stop());
 
 describe("respostas prontas", () => {
+  // tem de ser o primeiro: as seis abas ainda não podem ter sido pedidas
+  // as seis abas abertas juntas, como o dono abre o site: cada uma tem de sair em até 2 s
+  test("RI-6 sessenta segundos depois de ligar, as seis abas pedidas juntas respondem cada uma em até 2 s, sem pedido anterior", async () => {
+    await sleep(Math.max(0, ligadoEm + 60_000 - Date.now()));
+    const feitas = await Promise.all(
+      SEIS.map(async (url) => {
+        const t0 = Date.now();
+        const r = await get(server.port, url);
+        return { url, status: r.status, demorou: Date.now() - t0 };
+      }),
+    );
+    for (const f of feitas) {
+      expect(f.status, f.url).toBe(200);
+      expect(f.demorou, `${f.url}: ${f.demorou} ms`).toBeLessThanOrEqual(2_000);
+    }
+  }, 120_000);
+
+  // a mesma chave para qualquer host: o pedido por `localhost` acha a resposta guardada do `127.0.0.1`
+  test("RI-7 o mesmo caminho por outro host recebe a mesma resposta guardada", async () => {
+    const url = "/api/runs?limit=50";
+    const a = await get(server.port, url);
+    const b = await get(server.port, url, { host: `localhost:${server.port}` });
+    expect(b.status).toBe(200);
+    expect(b.headers["x-dados-de"], "hora da resposta por outro host").toBe(a.headers["x-dados-de"]);
+  }, 60_000);
+
   test("RI-1 as oito respostas pesadas dizem de que hora são os números", async () => {
     for (const url of PESADAS) {
       const r = await get(server.port, url);

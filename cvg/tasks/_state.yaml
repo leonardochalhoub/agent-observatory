@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T04:50:07Z
-graph_revision_digest: sha256:b1907e3ef5421d4d825d719907db76486d13e7430193f97bc98aa086792df34c
+graph_revision_digest: sha256:5b058219ec776b7f36b9e956a5b223f26272a812c36af5c79bf659b820e58721
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1469,6 +1469,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T04:50:07Z
   validator_version: 2
+- id: T-20261222-numeros-prontos-c2
+  path: cvg/tasks/T-20261222-numeros-prontos-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T04:50:07Z
+  validator_version: 2
 - id: T-20261222-operacoes-acabamento
   path: cvg/tasks/T-20261222-operacoes-acabamento.md
   status: ready
@@ -2116,6 +2122,7 @@ ready_queue:
   - T-20261222-linha-so-le
   - T-20261222-listas-no-recorte
   - T-20261222-logo-acende
+  - T-20261222-numeros-prontos-c2
   - T-20261222-operacoes-acabamento
   - T-20261222-operacoes-dados
   - T-20261222-orca-ritmo
@@ -2161,8 +2168,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 311
-  ready: 282
+  total: 312
+  ready: 283
   in_progress: 0
   blocked: 0
   done: 0

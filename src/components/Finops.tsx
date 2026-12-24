@@ -19,7 +19,9 @@ type Row = { key: string; metric: Metric };
 type Query = { period: PeriodKey; from?: string; to?: string; project?: string };
 /** Uma carga inteira: a resposta de /api/finops, o pedido que a gerou e a hora. Sem `data`, a carga falhou. */
 type Snapshot = { query: Query; data?: Result; at?: string };
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 30_000;
+// falhou a carga: tenta de novo sozinho, como as outras abas (RETRY_MS de data.ts)
+const RETRY_MS = 2000;
 // espera depois da última mudança de filtro, antes de pedir a busca de novo
 const DEBOUNCE_MS = 300;
 const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
@@ -175,32 +177,41 @@ export function Finops() {
     const espera = primeira.current || agora.current ? 0 : DEBOUNCE_MS;
     primeira.current = false;
     agora.current = false;
-    const request = new AbortController();
-    const limit = setTimeout(() => request.abort(), TIMEOUT_MS);
     let dropped = false;
+    let request: AbortController | undefined;
+    let limit: ReturnType<typeof setTimeout> | undefined;
     let pending: ReturnType<typeof setTimeout> | undefined;
-    const get = async (url: string) => {
-      const r = await fetch(url, { signal: request.signal });
-      if (!r.ok) throw new Error(String(r.status));
-      return r.json();
-    };
-    const busca = () =>
-      get(`/api/finops?${new URLSearchParams(query)}`)
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    // cada tentativa tem o seu pedido e o seu limite; a falha espera RETRY_MS e tenta de novo, até dar certo
+    const busca = () => {
+      const tentativa = new AbortController();
+      request = tentativa;
+      const limite = setTimeout(() => tentativa.abort(), TIMEOUT_MS);
+      limit = limite;
+      fetch(`/api/finops?${new URLSearchParams(query)}`, { signal: tentativa.signal })
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.json();
+        })
         .then((data) => {
           if (dropped) return;
           setSnapshot({ query, data, at: new Date().toISOString() });
         })
         .catch(() => {
-          if (!dropped) setSnapshot({ query });
+          if (dropped) return;
+          setSnapshot({ query });
+          retry = setTimeout(busca, RETRY_MS);
         })
-        .finally(() => clearTimeout(limit));
+        .finally(() => clearTimeout(limite));
+    };
     if (espera) pending = setTimeout(busca, espera);
     else busca();
     return () => {
       dropped = true;
       clearTimeout(pending);
+      clearTimeout(retry);
       clearTimeout(limit);
-      request.abort();
+      request?.abort();
     };
   }, [query]);
   const current = snapshot?.query === query ? snapshot : null;
