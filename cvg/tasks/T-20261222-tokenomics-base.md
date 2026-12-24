@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tokenomics.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Valentina
+signed_off_at: 2026-12-24T15:23:53Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c9777a406c0ac7798917cb03fb81b2073d9450a84d127ccafbf5c5a983d6895f
 ---
 Papel: worker Davi | especialista-dados-ts; leia a definição dela e atue como tal.
 Modelo de partida: Sonnet 5.6 `low`. A folha cria um módulo inteiro com mais de 15 casos; a lição 071 manda não começar em Haiku.
