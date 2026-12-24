@@ -37,9 +37,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T09:31:47Z
 evidence_refs: []
 
 tests:
@@ -51,6 +51,10 @@ signed_off: true
 signed_off_by: supervisor:Lina
 signed_off_at: 2026-12-24T09:03:11Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:552a717829e28fd88b29f7dd28026da39cd61e5145ef367a7ee295d9bd61fd51
+accepted_tier: 1
+accepted_attempt_id: 481d635a-764b-4d5e-9514-1dc62c2316fe
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:552a717829e28fd88b29f7dd28026da39cd61e5145ef367a7ee295d9bd61fd51
+acceptance_record_digest: sha256:4e59655b076406fe10cf19670c43398951283584d633b7d0b31c520916f6e6f2
 ---
 Papel: worker Iara | especialista-telas; leia a definição dela e atue como tal.
 
