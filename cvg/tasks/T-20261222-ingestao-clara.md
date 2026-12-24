@@ -133,7 +133,6 @@ eval_1() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
   export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib
-  source ~/miniconda3/etc/profile.d/conda.sh && conda activate dev-env || return 1
   npm run typecheck 2>&1 | tail -40 || return 1
   timeout 120 npx vitest run tests/unit/fontes-saida.spec.ts 2>&1 | tail -40 || return 1
   timeout 120 npx vitest run tests/unit/leitura-resposta.spec.ts 2>&1 | tail -40
@@ -143,7 +142,8 @@ eval_2() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
   export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib
-  flock /tmp/agent-observatory-e2e.lock bash -c 'npm run build && for f in tests/e2e/fontes-tela.spec.ts tests/e2e/fontes-caminho.spec.ts tests/e2e/fontes-cabe.spec.ts tests/e2e/fontes-fontes.spec.ts tests/e2e/fontes-situacoes.spec.ts tests/e2e/fontes-avisos.spec.ts; do npx playwright test "$f" --workers=2 || exit 1; done' 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock npm run build 2>&1 | tail -40 || return 1
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/fontes-tela.spec.ts tests/e2e/fontes-caminho.spec.ts tests/e2e/fontes-cabe.spec.ts tests/e2e/fontes-fontes.spec.ts tests/e2e/fontes-situacoes.spec.ts tests/e2e/fontes-avisos.spec.ts --workers=2 2>&1 | tail -40
 }
 ```
 
