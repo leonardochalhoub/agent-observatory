@@ -55,9 +55,10 @@ tests:
     - tests/unit/leitura-resposta.spec.ts
     - tests/unit/dashboard.spec.ts
     - tests/integration/leitura-servidor.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-24T08:54:26Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f34950cc4b9448f393f2b690725a0cfb271c86d0a6ff0dc14180ea22f65120e7
 ---
 Papel: worker Ravi | especialista-dados-ts.
 
