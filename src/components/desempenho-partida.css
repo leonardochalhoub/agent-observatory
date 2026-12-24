@@ -1,0 +1,44 @@
+/* aba Desempenho, visão Ponto de partida: as cores são as das barras da visão Causas */
+.ap-tabela { --cols: 300px 190px 90px 150px minmax(0, 1fr); display: block; width: 100%; border-collapse: collapse; }
+.ap-tabela thead, .ap-tabela tbody { display: block; }
+.ap-tabela tr { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: 16px; box-sizing: border-box; padding: 0 18px; border-bottom: 1px solid var(--fio); }
+.ap-tabela thead tr { min-height: 36px; }
+.ap-lin { min-height: 48px; }
+.desempenho .ap-tabela :is(th, td) { min-width: 0; padding: 0; border: 0; text-align: left; vertical-align: middle; }
+.desempenho .ap-tabela th { font-size: 12px; line-height: 15px; font-weight: 500; color: var(--color-muted); }
+.ap-th-tempo small { display: block; font-size: 12px; font-weight: 400; }
+.desempenho .ap-tabela td { font-size: 14px; line-height: 18px; color: var(--color-body); }
+.desempenho .ap-tabela :is(th, td).ap-num { text-align: right; font-variant-numeric: tabular-nums; }
+.ap-lin b { font-weight: 600; color: var(--color-ink); }
+.ap-tipo > b { display: block; }
+.desempenho .ap-rec { position: relative; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font-size: 12px; line-height: 16px; text-align: left; color: var(--color-muted); }
+.desempenho button.ap-rec::after { content: ""; position: absolute; inset: -4px 0; }
+.ap-rec svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ap-rec[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ap-cel { display: none; }
+.ap-barra { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--trilho); }
+.ap-barra > i { display: block; height: 8px; border-radius: 4px; background: var(--tom-3); }
+.ap-barra > u { position: absolute; top: -2px; width: 2px; height: 12px; margin-left: -1px; background: var(--color-ink); box-shadow: 0 0 0 1px var(--color-subtle); }
+.ap-valores { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.desempenho .ap-tabela td.ap-licao { grid-column: 1 / -1; padding: 0 0 8px; font-size: 13px; }
+.ap-pe { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 16px; box-sizing: border-box; min-height: 32px; padding: 6px 18px; }
+.ap-pe p { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+
+@media (max-width: 1199.9px) {
+  .ap-tabela { --cols: minmax(0, 1fr) 160px 70px 100px minmax(0, 260px); }
+  .ap-tabela tr { column-gap: 12px; padding: 0 14px; }
+  .desempenho button.ap-rec { min-height: 44px; }
+  .desempenho button.ap-rec::after { inset: 0; }
+}
+@media (max-width: 699.9px) {
+  .ap-tabela thead { display: none; }
+  .ap-tabela tr.ap-lin { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "tipo tipo" "modelo modelo" "partes primeira" "tempo tempo" "licao licao"; gap: 8px 12px; padding: 12px 14px; }
+  .ap-tipo { grid-area: tipo; }
+  .ap-modelo { grid-area: modelo; }
+  .ap-partes { grid-area: partes; }
+  .ap-primeira { grid-area: primeira; }
+  .desempenho .ap-tabela td.ap-num { text-align: left; }
+  .ap-tempo { grid-area: tempo; }
+  .desempenho .ap-tabela td.ap-licao { grid-area: licao; padding: 0; }
+  .ap-cel { display: block; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+}
