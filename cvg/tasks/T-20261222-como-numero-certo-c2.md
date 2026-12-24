@@ -45,6 +45,11 @@ Papel: worker Nina | especialista-telas.
 ## Pedido do dono
 "ser muito bonito é fundamental".
 
+## Ciclo anterior
+- causa: o limite de 960 px do CSS pedido deixava o título quebrar de 961 a 975 px
+- correcao: limite em 975 px e o teste mede 961, 968, 975 e 976
+- skill: skills/factory-licoes/licoes/095-a-aparencia-da-amostra.md
+
 ## Behavior
 - **B-1** — A prova de "Gente conversando" diz em quantas histórias as perguntas foram feitas usando as que pararam (`pararam`), e não o total (`historias`) [pedido: "ser muito bonito é fundamental"]
 - **B-2** — Os links da CALMS e de "costuma custar estabilidade" não saem em negrito [pedido: "ser muito bonito é fundamental"]
