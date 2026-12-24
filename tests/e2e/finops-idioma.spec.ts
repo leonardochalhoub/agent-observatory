@@ -7,7 +7,7 @@ import { confereTela } from "./idioma-tela";
 const NOME = { pt: "Português (Brasil)", es: "Español (España)", en: "English (United States)" } as const;
 const OPS = [
   { id: 1, agente: "agente-1", titulo: "Arrumar A e B", quando: "2026-12-10T15:00:00.000Z", factory: "aurora", projeto: "Filtros", papel: "worker", modelos: ["claude-haiku-5-5"], cobranca: "api", tokens: 1000, nanoUsd: 600e9, missing: 0, calls: 2 },
-  { id: 2, agente: "agente-2", titulo: "Revisar SQL", quando: "2026-12-10T14:59:00.000Z", factory: "aurora", projeto: "Filtros", papel: "supervisor", modelos: ["claude-sonnet-5-6"], cobranca: "api", tokens: 2000, nanoUsd: 300e9, missing: 0, calls: 3 },
+  { id: 2, agente: "agente-2", titulo: "Revisar SQL", quando: "2026-12-10T14:59:00.000Z", factory: "basalto", projeto: "Filtros", papel: "supervisor", modelos: ["claude-sonnet-5-6"], cobranca: "api", tokens: 2000, nanoUsd: 300e9, missing: 0, calls: 3 },
 ];
 
 // factories inventadas: a "aurora" das operações e mais duas, com Sem factory no fim (como em finops-tres-cartoes)
