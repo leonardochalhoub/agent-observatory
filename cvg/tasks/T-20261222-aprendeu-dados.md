@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T06:38:08Z
 evidence_refs: []
 
 tests:
@@ -47,6 +47,10 @@ signed_off: true
 signed_off_by: supervisor:Isabel
 signed_off_at: 2026-12-24T06:30:05Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:121afcc9092a0c6d9e82451bff225d0f35732add317b1bdfb03034b9389d330d
+accepted_tier: 1
+accepted_attempt_id: b362ca08-0cb6-44f2-9845-0227fa2be984
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:121afcc9092a0c6d9e82451bff225d0f35732add317b1bdfb03034b9389d330d
+acceptance_record_digest: sha256:a8499b7310af642a86e397a87f2b67078579240ee3884c3d909c514328532ace
 ---
 Papel: worker Joaquim | especialista-dados-ts.
 
