@@ -40,9 +40,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/supervisor-que-volta.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-24T03:00:24Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2d1db7b3dd73472319d969ba21171cdd9903bc26770121600bf58245c74b7abf
 ---
 Papel: worker Nina | especialista-dados-ts; leia a definição dela e atue como tal.
 
