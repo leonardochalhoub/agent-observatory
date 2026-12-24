@@ -111,6 +111,10 @@ describe("openView", () => {
     expect(openView(rows, 300, 200).zoom).toBe(0.7);
   });
   it("sem juízes e sem workers abre no supervisor", () => {
-    expect(openView([at(1, 0, 0)], 1000, 800)).toEqual({ zoom: 1, x: 384, y: 16 });
+    // um cartão só: zoom 0,8 no máximo (F71 sobras-do-desenho); x = 500 − 116 × 0,8 = 407,2
+    const view = openView([at(1, 0, 0)], 1000, 800);
+    expect(view.zoom).toBeCloseTo(0.8);
+    expect(view.x).toBeCloseTo(407.2);
+    expect(view.y).toBe(16);
   });
 });

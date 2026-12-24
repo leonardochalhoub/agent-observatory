@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:">
+<title>Amostra: quanto leva e quanto custa</title>
+<style>
+/*PAINEL*/
+body { padding: 0; }
+main { padding: 8px 16px; min-width: 0; }
+.apagado { display: flex; align-items: center; justify-content: center; height: 64px; margin: 0 0 8px; border: 1px dashed var(--color-border); border-radius: var(--radius-lg); color: var(--color-muted); opacity: .6; }
+.apagado.baixo { margin: 8px 0 0; }
+.filtros-pagina { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; padding: 6px 12px; border: 1px dashed var(--color-border); border-radius: var(--radius-lg); }
+.filtros-pagina > span { font-size: 12px; color: var(--color-muted); }
+.filtros-pagina button, .filtros-pagina select { min-height: 32px; }
+.filtros-pagina label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.finops .tq { padding: 12px 16px 0; }
+.tq-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.tq-topo h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--color-strong); }
+.tq-faixa { font-size: 12px; padding: 0 8px; border: 1px dashed var(--color-warn); border-radius: var(--radius-lg); color: var(--color-muted); }
+.tq-linha { margin: 2px 0 6px; font-size: 12px; color: var(--color-muted); }
+.tq-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.tq ul { list-style: none; margin: 0; padding: 0; }
+.linha { display: grid; grid-template-columns: 190px minmax(40px, 1fr) minmax(0, 376px); grid-template-areas: "nome barra val" "nome barra det"; column-gap: 12px; align-content: center; align-items: center; min-height: 41px; padding: 1px 0 10px; border-top: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent); }
+.linha > * { min-width: 0; }
+.nome { grid-area: nome; line-height: 16px; }
+.nome b { display: block; font-size: 14px; font-weight: 600; color: var(--color-strong); }
+.nome small { display: block; font-size: 12px; font-weight: 400; color: var(--color-muted); }
+.trilha { grid-area: barra; position: relative; height: 14px; }
+.trilha i { position: absolute; left: 0; min-width: 6px; top: 3px; height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--color-muted) 40%, transparent); }
+.trilha em { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; border: 2px solid var(--color-muted); background: var(--color-subtle); }
+.custo .trilha i { background: color-mix(in srgb, var(--serie-custo) 40%, transparent); }
+.custo .trilha em { border-color: var(--serie-custo); }
+.trilha.cheia::before { content: ""; position: absolute; left: 0; right: 0; top: 3px; height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--color-muted) 30%, transparent); }
+.custo .trilha.cheia i { background: var(--serie-custo); }
+.val { grid-area: val; display: flex; justify-content: flex-end; align-items: center; height: 22px; }
+.det { grid-area: det; text-align: right; font-size: 12px; line-height: 15px; color: var(--color-muted); }
+.tr { white-space: nowrap; }
+.grande { font-size: 22px; font-weight: 700; line-height: 24px; color: var(--color-strong); white-space: nowrap; }
+.custo .grande, .tq .custo button.grande { color: var(--serie-custo); }
+.tq button.num { position: relative; min-height: 0; line-height: inherit; text-align: right; white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--color-muted) 70%, transparent); }
+.tq button.num.grande { font-size: 22px; font-weight: 700; line-height: 22px; color: var(--color-strong); }
+.tq .custo button.num.grande { color: var(--serie-custo); }
+.tq button.num.conta { font-size: 12px; }
+/* alvo de toque maior que o texto, sem alargar a linha */
+.tq button.num::after { content: ""; position: absolute; inset: -4px -2px; }
+.grupo { border-top: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent); }
+.grupo > .nome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding-top: 4px; }
+.grupo .linha { min-height: 40px; border: 0; }
+.grupo .linha + li { border-top: 1px solid color-mix(in srgb, var(--color-border) 25%, transparent); }
+.grupo .linha .nome b { padding-left: 12px; font-size: 12px; }
+.pe { margin: 6px -16px 0; padding: 6px 16px 4px; border-top: 1px solid var(--color-border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: color-mix(in srgb, var(--color-muted) 8%, transparent); font-size: 12px; line-height: 18px; }
+.pe p { margin: 0; }
+.pe .nao { color: var(--color-expense); font-weight: 600; }
+.tq details > summary { min-height: 24px; line-height: 24px; cursor: pointer; font-size: 12px; color: var(--color-muted); }
+#como p, #como dl { margin: 0 0 6px; }
+#como dt { font-weight: 600; }
+#como dd { margin: 0 0 2px; }
+.fab { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 72px; gap: 0 8px; align-items: center; min-height: 40px; border-top: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent); }
+.fab > * { min-width: 0; }
+.fab .nome, .grupo > .nome { grid-area: auto; }
+.fab .nome b { font-size: 13px; }
+.fab[aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); padding-left: 6px; }
+.fab .v { display: flex; flex-direction: column; align-items: flex-end; line-height: 18px; }
+.fab .v .trilha { align-self: stretch; height: 10px; }
+.fab .v .trilha i { top: 3px; height: 4px; }
+.fab .v .trilha em { top: 1px; width: 8px; height: 8px; margin-left: -4px; }
+.tq .fab button.num.grande { font-size: 14px; line-height: 18px; }
+.fab.cab { min-height: 20px; border: 0; font-size: 12px; color: var(--color-muted); }
+.fab.cab span { white-space: nowrap; }
+.fab.cab span:not(:first-child) { text-align: right; }
+.pouco { font-size: 12px; color: var(--color-muted); white-space: nowrap; }
+dialog { width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-subtle); color: var(--color-body); }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+.dlg-cab { flex: none; display: flex; gap: 12px; align-items: start; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--color-border); }
+.dlg-cab h2 { margin: 0; font-size: 15px; color: var(--color-strong); }
+.dlg-cab p { margin: 2px 0 0; font-size: 12px; color: var(--color-muted); }
+.dlg-cab button { flex: none; white-space: nowrap; min-height: 32px; min-width: 44px; }
+.dlg-rola { flex: 1 1 auto; overflow: auto; min-height: 0; padding: 0 16px 8px; }
+dialog table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+dialog th, dialog td { padding: 4px 0; text-align: left; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, var(--color-border) 40%, transparent); font-weight: 400; }
+dialog thead th { position: sticky; top: 0; background: var(--color-subtle); color: var(--color-muted); font-size: 12px; }
+dialog :is(th, td):not(:first-child) { width: 92px; text-align: right; padding-left: 8px; }
+dialog tr.tipico > * { background: color-mix(in srgb, var(--serie-custo) 14%, transparent); font-weight: 600; }
+.marca-tipico { margin-left: 6px; padding: 0 6px; border: 1px solid var(--color-border); border-radius: 8px; font-size: 12px; white-space: nowrap; }
+dialog tfoot :is(th, td) { font-weight: 600; color: var(--color-strong); border: 0; }
+/* atalho "font" dos botões zera o font-variant: repete aqui */
+.tq, .tq *, dialog, dialog * { letter-spacing: normal; }
+.tq, .tq * { font-variant-numeric: normal; }
+.tq .grande, .tq .n, dialog, dialog * { font-variant-numeric: tabular-nums; }
+.tq .det, .tq .det *, .tq .pe, .tq .pe * { font-kerning: none; }
+.tq .det, .tq .det * { letter-spacing: .02em; }
+@media (min-width: 1200px) {
+  .tq-grade { grid-template-columns: minmax(0, 700fr) minmax(0, 460fr); }
+}
+@media (max-width: 900px) {
+  .filtros-pagina button, .filtros-pagina select, .dlg-cab button, .tq details > summary { min-height: 44px; min-width: 44px; }
+  .tq details > summary { line-height: 44px; }
+  .tq button.num::after { inset: -10px -4px; }
+}
+@media (max-width: 599px) {
+  .linha { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome val" "barra barra" "det det"; row-gap: 3px; padding: 6px 0; }
+  .linha { padding: 6px 0 10px; }
+  .abertas { grid-template-areas: "nome val" "det det"; }
+  .abertas > .trilha { display: none; }
+  .abertas > .nome { align-self: start; }
+  .abertas > .det { margin-top: 9px; }
+  /* 44×44 de toque sem empurrar a linha */
+  .tq button.num.grande { min-width: 44px; min-height: 44px; margin: -8px 0; }
+  .tq button.num.ver { min-height: 44px; padding: 0 10px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); text-decoration: none; }
+  .tq button.num.ver::after { content: none; }
+  .trilha { height: 8px; }
+  .trilha i { top: 0; }
+  .trilha em { top: -1px; }
+  .det { text-align: left; line-height: 18px; }
+  .tq button.num.grande, .grande { font-size: 24px; line-height: 28px; }
+  .val { height: 28px; }
+  .grupo .linha { padding: 3px 0 10px; }
+  .fab { grid-template-columns: minmax(0, 1fr) 68px 84px 72px; gap: 0 4px; }
+  /* as duas colunas dizem "poucas tarefas": uma vez só, senão elas se encostam */
+  .fab:has(.custo .pouco) .tempo .pouco { visibility: hidden; }
+  .filtros-pagina label, .filtros-pagina select { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<main class="finops">
+  <div class="apagado" aria-hidden="true">Gráficos do FinOps</div>
+  <div class="filtros-pagina" role="group" aria-label="Filtros da página (só para a amostra)">
+    <span>Filtros da página (só para a amostra)</span>
+    <div role="group" aria-label="Período" class="periodos" id="periodos"></div>
+    <label>Factory <select id="factory"></select></label>
+  </div>
+  <section class="card tq" data-testid="finops-tempo" aria-labelledby="tq-titulo">
+    <div class="tq-topo">
+      <h2 id="tq-titulo">Quanto leva e quanto custa</h2>
+      <span class="tq-faixa">Amostra: ainda não está no painel</span>
+    </div>
+    <p class="tq-linha" id="linha-alto"></p>
+    <div class="tq-grade">
+      <ul id="medidas"></ul>
+      <details id="fabricas"><summary>Por factory</summary><div id="fab-lista"></div></details>
+    </div>
+    <div class="pe">
+      <div id="pe-contas"></div>
+      <details id="como-det"><summary>Como contamos</summary><div id="como"></div></details>
+    </div>
+  </section>
+  <div class="apagado baixo" aria-hidden="true">Últimas operações</div>
+</main>
+<dialog id="dlg" aria-labelledby="dlg-titulo">
+  <div class="dlg-cab"><div><h2 id="dlg-titulo"></h2><p id="dlg-como"></p></div><button type="button" id="dlg-fechar">Fechar</button></div>
+  <div class="dlg-rola" id="dlg-corpo" tabindex="0"></div>
+</dialog>
+<script>window.DADOS = /*DADOS*/null;</script>
+<script>
+"use strict";
+const D = window.DADOS, $ = (id) => document.getElementById(id);
+const POUCAS = 10, SEM = "Sem factory";
+let periodo = D.periodos.some((p) => p.id === "mes") ? "mes" : D.periodos[0].id, fabrica = "todas";
+
+function el(tag, attrs, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined) e.setAttribute(k, v);
+  e.append(...filhos.filter((f) => f !== null && f !== undefined && f !== false));
+  return e;
+}
+const falta = (v) => v === null || v === undefined || Number.isNaN(v);
+const br = (v, c = 0) => v.toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c });
+const usd = (v) => (falta(v) ? "sem dado" : v > 0 && v < 0.005 ? "menos de US$\u00a00,01" : `US$\u00a0${br(v, 2)}`);
+const tempo = (m) => (falta(m) ? "sem dado" : m > 0 && m < 1 ? "menos de 1 min" : Math.round(m) < 60 ? `${br(Math.round(m))}\u00a0min` : `${br(m / 60, 1)}\u00a0h`);
+const qtd = (n, um, varios) => `${br(n)} ${n === 1 ? um : varios}`;
+const tarefa = (id) => {
+  const t = D.tarefas[id] || {};
+  return { titulo: t.titulo || id, min: t.min ?? null, usd: t.usd ?? null, parcial: t.parcial, desde: t.abertaDesde };
+};
+
+/* lista de um número: tantas linhas quanto o número diz; o total vai no pé */
+let origem = null;
+function abrir(titulo, como, colunas, linhas, pe, marcada) {
+  $("dlg-titulo").textContent = titulo;
+  $("dlg-como").textContent = como;
+  const celulas = (tag, vs, attrs) => el("tr", attrs, ...vs.map((v, i) => el(i === 0 && tag !== "th" ? "th" : tag, i === 0 ? { scope: "row" } : null, v)));
+  $("dlg-corpo").replaceChildren(el("table", null,
+    el("thead", null, el("tr", null, ...colunas.map((c) => el("th", { scope: "col" }, c)))),
+    el("tbody", null, ...linhas.map((l, k) => k === marcada
+      ? celulas("td", [el("span", null, l[0], el("span", { class: "marca-tipico" }, "típico")), ...l.slice(1)], { class: "tipico" })
+      : celulas("td", l))),
+    el("tfoot", null, celulas("td", pe))));
+  $("dlg").showModal();
+  $("dlg-corpo").scrollTop = 0;
+}
+$("dlg-fechar").addEventListener("click", () => $("dlg").close());
+/* o <dialog> nativo já devolve o foco; isto só cobre quem não devolveu */
+$("dlg").addEventListener("close", () => document.activeElement === document.body && origem && origem.focus());
+
+const soma = (vs) => { const com = vs.filter((v) => !falta(v)); return { v: com.length ? com.reduce((a, b) => a + b, 0) : null, sem: vs.length - com.length }; };
+const noPe = (s, f) => (s.v === null ? "sem dado" : f(s.v) + (s.sem ? ` (${br(s.sem)} sem dado)` : ""));
+/* do maior para o menor; sem dado vai para o fim */
+const desc = (campo) => (a, b) => (falta(a[campo]) ? 1 : 0) - (falta(b[campo]) ? 1 : 0) || b[campo] - a[campo];
+/* a linha com o valor mais perto do típico */
+const maisPerto = (itens, campo, tip) => (falta(tip) ? -1 : itens.reduce((m, x, i) => (!falta(x[campo]) && (m < 0 || Math.abs(x[campo] - tip) < Math.abs(itens[m][campo] - tip)) ? i : m), -1));
+/* lista padrão: título, tempo, custo; "campo" é o que o número mede */
+function listaTarefas(titulo, como, ids, campo = "usd", tip = null) {
+  const ts = ids.map(tarefa);
+  ts.sort(campo === "idade" ? (a, b) => String(a.desde || "9").localeCompare(String(b.desde || "9")) : desc(campo));
+  abrir(titulo, como, ["Tarefa", "Tempo", "Custo"],
+    ts.map((t) => [t.titulo, tempo(t.min), usd(t.usd) + (t.parcial ? " (parcial)" : "")]),
+    [`Total: ${qtd(ts.length, "tarefa", "tarefas")}`, noPe(soma(ts.map((t) => t.min)), tempo), noPe(soma(ts.map((t) => t.usd)), usd)],
+    maisPerto(ts, campo, tip));
+}
+function listaExecucoes(titulo, como, itens, tip) {
+  const xs = [...itens].sort(desc("min"));
+  abrir(titulo, como, ["Execução", "Tempo"], xs.map((i) => [i.titulo || i.id, tempo(i.min)]),
+    [`Total: ${qtd(xs.length, "execução", "execuções")}`, noPe(soma(xs.map((i) => i.min)), tempo)], maisPerto(xs, "min", tip));
+}
+/* só os algarismos vão em largura fixa: vírgula e ponto ficam na largura deles */
+const algarismos = (t) => String(t).split(/(\d+)/).map((p, i) => (i % 2 ? el("span", { class: "n" }, p) : p));
+function num(texto, classe, rotulo, abre) {
+  const b = el("button", { type: "button", class: `num ${classe}`, "aria-label": `${rotulo}: ${texto}. Abrir a lista`, "aria-haspopup": "dialog" }, ...algarismos(texto));
+  b.addEventListener("click", () => { origem = b; abre(); });
+  return b;
+}
+function trilha(tip, p90, max) {
+  const t = el("div", { class: "trilha", "aria-hidden": "true" });
+  if (falta(tip) || !max) return t;
+  if (!falta(p90)) { const i = el("i"); i.style.width = `${Math.min(100, (p90 / max) * 100)}%`; t.append(i); }
+  const c = el("em"); c.style.left = `${Math.min(100, (tip / max) * 100)}%`; t.append(c);
+  return t;
+}
+const nome = (titulo, pergunta) => el("div", { class: "nome" }, el("b", null, titulo), pergunta && el("small", null, pergunta));
+/* frase de detalhe: cada trecho é indivisível e a quebra só acontece entre eles */
+const det = (...trechos) => el("div", { class: "det" }, ...trechos.filter(Boolean).flatMap((t, i) => [i ? " · " : null, el("span", { class: "tr" }, ...(typeof t === "string" ? algarismos(t) : [t]))]));
+const semBarra = () => el("div", { class: "trilha", "aria-hidden": "true" });
+const item = (classe, ...filhos) => el("li", { class: `linha ${classe}` }, ...filhos);
+const T = ["tarefa", "tarefas"], E = ["execução", "execuções"];
+const estreito = matchMedia("(max-width: 599px)");
+/* quantidade: abre a lista na tela larga; a 390 é só texto */
+const contagem = (texto, rotulo, abre) => (estreito.matches ? el("span", null, ...algarismos(texto)) : num(texto, "conta", rotulo, abre));
+
+/* uma medida de distribuição: número grande e "N tarefas" abrem a lista; média e faixa são texto */
+function medida({ titulo, rotulo, pergunta, classe, tip, p90, media, n, fmt, unidade, abre }) {
+  const quantos = () => contagem(qtd(n, ...unidade), `${rotulo || titulo}, quantidade`, abre);
+  let barra = semBarra(), val = el("div", { class: "val" }, el("span", { class: "pouco" }, "sem dado")), d = det();
+  if (n) {
+    val = el("div", { class: "val" }, num(fmt(tip), "grande", `${rotulo || titulo}, típico`, abre));
+    if (n < POUCAS) d = det("poucas tarefas", quantos());
+    else { barra = trilha(tip, p90, p90); d = det(`média ${fmt(media)}`, `9 em cada 10 até ${fmt(p90)}`, quantos()); }
+  }
+  return item(classe, nome(titulo, pergunta), barra, val, d);
+}
+
+const COMO_T = "Concluídas no período. Relógio em que algum agente trabalhou na tarefa; pausas até 10 min.";
+const COMO_C = "Custo inteiro de cada tarefa concluída no período; estimativa em equivalente de API.";
+const COMO_TOP = "Custo das mais caras ÷ custo de todas as tarefas concluídas.";
+const COMO_E = "Execuções cujo último registro caiu no período; pausas até 10 min.";
+const COMO_A = "Sem conclusão registrada. Vale hoje, em qualquer período.";
+const COMO_S = "Concluídas sem prova de quando houve trabalho.";
+const COMO_SOMA = "Gasto dentro do período: o das tarefas mais o de fora de tarefa, comparado com o total do FinOps.";
+
+function desenha() {
+  const P = D.dados[periodo], d = P[fabrica] || {}, per = D.periodos.find((p) => p.id === periodo);
+  const dia = (s) => (/^\d{4}-\d\d-\d\d/.test(s || "") ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : "");
+  const quando = periodo === "desde1212" || !dia(per.de) ? per.nome : `${per.nome}, de ${dia(per.de)} a ${dia(per.ate)}`;
+  $("linha-alto").replaceChildren(...algarismos(`${quando} · ${fabrica === "todas" ? "todas as factories" : fabrica} · número grande = típico (metade fica abaixo)`));
+  const t = d.tempo || { n: 0, lista: [] }, c = d.custo || { n: 0, lista: [] }, papeis = d.papeis || {};
+  const linhas = [];
+  linhas.push(medida({ titulo: "Tempo de uma tarefa", pergunta: "Quanto leva?", classe: "tempo", tip: t.tipicoMin, p90: t.p90Min, media: t.mediaMin, n: t.n, fmt: tempo, unidade: T,
+    abre: () => listaTarefas("Tempo de uma tarefa", COMO_T, t.lista, "min", t.tipicoMin) }));
+  linhas.push(medida({ titulo: "Custo de uma tarefa", pergunta: "Quanto custa?", classe: "custo", tip: c.tipico, p90: c.p90, media: c.media, n: c.n, fmt: usd, unidade: T,
+    abre: () => listaTarefas("Custo de uma tarefa", COMO_C, c.lista, "usd", c.tipico) }));
+
+  const top = d.top10, nTop = top ? top.lista.length : 0;
+  {
+    const titulo = nTop && nTop < 10 ? `Gasto nas ${nTop} mais caras` : "Gasto nas dez mais caras";
+    const barra = el("div", { class: "trilha cheia", "aria-hidden": "true" });
+    let val = el("div", { class: "val" }, el("span", { class: "pouco" }, "sem dado")), dt = det();
+    if (nTop && !falta(top.parte)) {
+      const abre = () => listaTarefas("As tarefas mais caras", `${COMO_TOP} Uma execução que serviu a duas tarefas conta nas duas.`, top.lista, "usd");
+      const i = el("i"); i.style.width = `${top.parte * 100}%`; barra.append(i);
+      val = el("div", { class: "val" }, num(`${br(top.parte * 100)}%`, "grande", "Parte do gasto nas mais caras", abre));
+      dt = det(`${usd(top.usd)} de ${usd(top.totalUsd)}`, contagem(qtd(nTop, ...T), "Quantas são as mais caras", abre));
+    }
+    linhas.push(item("custo", nome(titulo, "O gasto se concentra?"), barra, val, dt));
+  }
+  const papelLi = ["SUPERVISOR", "WORKER", "SUB-WORKER"].map((papel) => {
+    const x = papeis[papel] || { n: 0, lista: [] };
+    return medida({ titulo: papel, rotulo: papel, classe: "tempo", tip: x.tipicoMin, p90: x.p90Min, media: x.mediaMin, n: x.n, fmt: tempo, unidade: E,
+      abre: () => listaExecucoes(`Execuções de ${papel}`, COMO_E, x.lista, x.tipicoMin) });
+  });
+  linhas.push(el("li", { class: "grupo" }, nome("Quanto dura uma execução", "Cada papel, na sua própria escala."), el("ul", null, ...papelLi)));
+  const ab = d.abertas;
+  {
+    let val = el("div", { class: "val" }, el("span", { class: "pouco" }, "sem dado")), dt = det();
+    if (ab) {
+      val = el("div", { class: "val" }, num(br(ab.n), "grande", "Tarefas abertas agora", () => listaTarefas("Abertas agora", COMO_A, ab.lista, "idade")));
+      if (ab.n && !falta(ab.maisAntigaDias)) dt = det(`a mais antiga há ${qtd(Math.floor(ab.maisAntigaDias), "dia", "dias")}`);
+    }
+    linhas.push(item("abertas", nome("Abertas agora", "O que ainda não fechou?"), semBarra(), val, dt));
+  }
+  $("medidas").replaceChildren(...linhas);
+
+  const st = d.semTempo, so = d.soma, uma = fabrica !== "todas";
+  const semTempo = el("p", null, "Sem registro de tempo: ", st ? num(`${qtd(st.n, ...T)} (ver)`, "conta ver", "Tarefas sem registro de tempo", () => listaTarefas("Sem registro de tempo", COMO_S, st.lista, "usd")) : "sem dado");
+  let conta = el("p", { id: "conta" }, "A conta: sem dado");
+  if (so) {
+    /* com factory escolhida, parte sem execução é zero de verdade, não falta de dado */
+    const v = (x) => (uma ? x ?? 0 : x), a = v(so.tarefasUsd), b = v(so.foraUsd), z = v(so.totalUsd);
+    const dif = Math.abs(so.diferenca || 0) >= 0.005 ? so.diferenca : (a || 0) + (b || 0) - (z || 0);
+    conta = Math.abs(dif) >= 0.005
+      ? el("p", { id: "conta", class: "nao" }, `✕ A conta não fecha: diferença ${usd(Math.abs(dif))}`)
+      : el("p", { id: "conta" }, "✓ A conta fecha: ", el("span", { class: "tr" }, ...algarismos(`tarefas ${usd(a)}`)), " + ", el("span", { class: "tr" }, ...algarismos(`fora de tarefa ${usd(b)}`)), " = ",
+          el("span", { class: "tr" }, ...algarismos(usd(z))), `, igual ao total ${uma ? "desta factory" : "do FinOps"}`);
+  }
+  $("pe-contas").replaceChildren(semTempo, conta);
+  desenhaFabricas(P);
+}
+
+function desenhaFabricas(P) {
+  const nomes = D.factories.filter((f) => f !== "todas");
+  nomes.sort((a, b) => Number(a === SEM) - Number(b === SEM));
+  const com = nomes.filter((f) => P[f]);
+  const maxT = Math.max(0, ...com.filter((f) => P[f].tempo?.n >= POUCAS).map((f) => P[f].tempo.p90Min || 0));
+  const maxC = Math.max(0, ...com.filter((f) => P[f].custo?.n >= POUCAS).map((f) => P[f].custo.p90 || 0));
+  const cab = el("div", { class: "fab cab", "aria-hidden": "true" }, el("span", null, "Factory"), el("span", null, "Tempo típico"), el("span", null, "Custo típico"), el("span", null, "Concluídas"));
+  const linhas = com.map((f) => {
+    const { tempo: t = { n: 0 }, custo: c = { n: 0 }, semTempo: s } = P[f];
+    /* concluídas = com tempo, com custo ou sem registro de tempo */
+    const feitas = [...new Set([...(t.lista || []), ...(c.lista || []), ...(s?.lista || [])])];
+    const val = (classe, x, tip, p90, fmt, max, rotulo) => {
+      const v = el("div", { class: `v ${classe}` });
+      if (!x.n) v.append(el("span", { class: "pouco" }, "sem dado"));
+      else {
+        v.append(num(fmt(tip), "grande", `${f}, ${rotulo} típico`, () => listaTarefas(`${f}: ${rotulo}`, "Típico: metade fica abaixo.", x.lista, classe === "tempo" ? "min" : "usd", tip)));
+        v.append(x.n < POUCAS ? el("span", { class: "pouco" }, "poucas tarefas") : trilha(tip, p90, max));
+      }
+      return v;
+    };
+    return el("div", { class: "fab", "aria-current": f === fabrica ? "true" : null }, el("div", { class: "nome" }, el("b", null, f.replace(/^Factory (?=.)/, ""))),
+      val("tempo", t, t.tipicoMin, t.p90Min, tempo, maxT, "tempo"), val("custo", c, c.tipico, c.p90, usd, maxC, "custo"),
+      el("div", { class: "v" }, contagem(br(feitas.length), `${f}, tarefas concluídas`, () => listaTarefas(`${f}: concluídas`, "Com e sem registro de tempo.", feitas))));
+  });
+  $("fab-lista").replaceChildren(cab, ...linhas);
+}
+
+function controles() {
+  $("periodos").replaceChildren(...D.periodos.map((p) => {
+    const b = el("button", { type: "button", "aria-pressed": String(p.id === periodo), "data-periodo": p.id }, p.nome);
+    b.addEventListener("click", () => {
+      periodo = p.id;
+      for (const x of $("periodos").children) x.setAttribute("aria-pressed", String(x.dataset.periodo === periodo));
+      desenha();
+    });
+    return b;
+  }));
+  $("factory").replaceChildren(el("option", { value: "todas" }, "Todas"), ...D.factories.filter((f) => f !== "todas").map((f) => el("option", { value: f }, f)));
+  $("factory").addEventListener("change", (e) => { fabrica = e.target.value; desenha(); });
+}
+$("como").append(el("p", null, ...algarismos("Tempo = relógio em que algum agente trabalhou na tarefa, com pausas de até 10 minutos; noite e dia parado não entram. Custo em US$ é estimativa em equivalente de API. Barra: de zero até onde ficam 9 em cada 10; círculo: o típico. O número grande e, na tela larga, a quantidade abrem a lista.")),
+  el("dl", null, ...[["Tempo de uma tarefa", COMO_T], ["Custo de uma tarefa", COMO_C], ["Gasto nas dez mais caras", COMO_TOP], ["Quanto dura uma execução", COMO_E], ["Abertas agora", COMO_A], ["Sem registro de tempo", COMO_S], ["A conta", COMO_SOMA]].flatMap(([a, b]) => [el("dt", null, a), el("dd", null, ...algarismos(b))])));
+const tema = new URLSearchParams(location.search).get("tema");
+if (tema === "dark" || tema === "light") document.documentElement.dataset.theme = tema;
+const largo = matchMedia("(min-width: 1200px)");
+$("fabricas").open = largo.matches;
+largo.addEventListener("change", (e) => { $("fabricas").open = e.matches; });
+controles();
+desenha();
+estreito.addEventListener("change", desenha);
+</script>
+</body>
+</html>

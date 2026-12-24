@@ -24,6 +24,15 @@ test("o total não repete o cartão do supervisor, com qualquer número de worke
   }
 });
 
+// F71 sobras-do-desenho (folha 5): um cartão só não é ampliado além de 0,8 (openView, anexo M item 4)
+test("um cartão só: o zoom do desenho não passa de 0,8", async ({ page, start }) => {
+  const app = await start();
+  await page.goto(app.url(`/?run=${app.runId("solo-main")}`));
+  await expect(page.getByTestId("node")).toHaveCount(1);
+  // 0,8 é o teto de um cartão só; 1e-6 é a folga de ponto flutuante da matriz do DOM
+  await expect.poll(() => page.getByTestId("graph").evaluate((g) => new DOMMatrix(getComputedStyle(g.querySelector<HTMLElement>(".react-flow__viewport")!).transform).a)).toBeLessThanOrEqual(0.8 + 1e-6);
+});
+
 test("total e custo dos juízes aparecem só quando trazem valor que nenhum cartão mostra", async ({ page, start }) => {
   const app = await start();
   const id = app.runId("sup-main");

@@ -32,9 +32,9 @@ test("E-BILL equivalente total é a soma dos três modos, com quebra por modo e 
 test("E-LABEL todas as telas, cartão e FinOps usam os rótulos de estimativa e nenhum proibido", async ({ page, start }) => {
   const app = await start();
   const seen: [string, string][] = [];
-  const scan = async (where: string) => {
+  const scan = async (where: string, skip?: string) => {
     await noDigitFields(page.locator("body"), where);
-    const text = await page.locator("body").evaluate(screenText);
+    const text = await page.locator("body").evaluate(screenText, skip);
     expect(text.trim().length, where).toBeGreaterThan(0);
     seen.push([where, text]);
     return text;
@@ -71,7 +71,8 @@ test("E-LABEL todas as telas, cartão e FinOps usam os rótulos de estimativa e 
   }
   await openFinops(page, app);
   await expect(page.getByTestId("finops-total")).toContainText("≈");
-  estimate(await scan("finops"), "finops");
+  // "Quanto leva e quanto custa" (finops-tempo) e a lista dele (tempo-lista) usam Custo/Gasto por desenho aprovado; o resto da tela segue proibido
+  estimate(await scan("finops", '[data-testid="finops-tempo"], [data-testid="tempo-lista"]'), "finops");
   await page.goto(app.url("/ingestao"));
   await expect(page.locator("main")).toBeVisible();
   await scan("ingestao");

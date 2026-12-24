@@ -4,6 +4,9 @@ import type { Config } from "../config";
 import { motivoDoTipo } from "./tipo-novo";
 import { count, dirs, filesIn, inside, instant, obj, sha, taskIdIn, text, type ParseCtx, type Row, type SourceAdapter } from "./types";
 
+/** Pasta de ferramenta de teste: o que se digita ali não é o dono. */
+export const pastaDeTeste = (nome: string): boolean => /tmp|-prova|scratchpad/.test(nome);
+
 export const KNOWN = new Set(
   ("user assistant system attachment summary progress data-flow-records data-flow-incomplete api-request api-request-blob api-request-route " +
     "api-request-shape session-owner atis-latch last-prompt ai-title custom-title agent-name agent-setting agent-color mode permission-mode " +
@@ -150,8 +153,17 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
     if (body || vazio) out.push({ kind: "event", runExternalId: externalId, type, name, body, at, key: `claude-code:${uid}:${i}`, ...rest });
   };
   const message = obj(r.message);
+  // pasta de ferramenta de teste ou laço automático: a mensagem segue `message`, marcada para a conta do dono ignorar
+  const origem = pastaDeTeste(project) || r.entrypoint === "sdk-cli" ? { ref: "automatico" } : {};
 
   switch (r.type) {
+    // mensagem mandada com o agente trabalhando: a hora é a do anexo
+    case "attachment": {
+      const anexo = obj(r.attachment);
+      const body = anexo.type === "queued_command" ? textOf(anexo.prompt) : "";
+      if (body) out.push({ kind: "event", runExternalId: externalId, type: "message", name: "user", body, at: instant(anexo.timestamp) ?? at, key: `claude-code:${uid}:q`, ...origem });
+      break;
+    }
     case "api-request-route": {
       const c = String(r.credential ?? "");
       if (c === "login") run.billing = "subscription";
@@ -206,7 +218,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
       run.outcome = null;
       const blocks = typeof message.content === "string" ? [{ type: "text", text: message.content }] : Array.isArray(message.content) ? message.content : [];
       const rest = blocks.filter((b: any) => obj(b).type !== "tool_result");
-      event("m", "message", "user", textOf(rest));
+      event("m", "message", "user", textOf(rest), origem);
       blocks.forEach((raw: unknown, i: number) => {
         const b = obj(raw);
         if (b.type === "tool_result")

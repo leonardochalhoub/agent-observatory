@@ -77,13 +77,17 @@ header.top .idioma { display: flex; align-items: center; flex: none; margin-left
 @media (min-width: 1200px) {
   header.top .idioma-botao, header.top .idioma-balao, .idioma-certo, .idioma-aviso { display: none; }
   .idioma-lista { display: block; position: static; inset: auto; width: auto; max-height: none; margin: 1px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; color: inherit; }
-  .idioma-trilho { position: relative; display: flex; align-items: center; box-sizing: border-box; width: 154px; height: 32px; padding: 3px; border-radius: 16px; background: var(--trilho); }
-  .idioma-pino { display: block; position: absolute; top: 3px; left: 3px; width: 80px; height: 26px; border-radius: 13px; background: var(--pino); transform: translateX(calc(var(--escolhido) * 34px)); transition: transform var(--desliza); }
+  /* parado: 108 × 32 (três bandeiras). Com a sigla à vista (3 s depois da escolha): 154, e o pino e a escolhida vão a 80 */
+  .idioma-trilho { position: relative; display: flex; align-items: center; box-sizing: border-box; width: 108px; height: 32px; padding: 3px; border-radius: 16px; background: var(--trilho); transition: width var(--desliza); }
+  .idioma-trilho:has(.idioma-sigla.aberta) { width: 154px; }
+  .idioma-pino { display: block; position: absolute; top: 3px; left: 3px; width: 34px; height: 26px; border-radius: 13px; background: var(--pino); transform: translateX(calc(var(--escolhido) * 34px)); transition: transform var(--desliza), width var(--desliza); }
+  .idioma-trilho:has(.idioma-sigla.aberta) .idioma-pino { width: 80px; }
   .idioma-trilho:active .idioma-pino { transform: translateX(calc(var(--escolhido) * 34px)) scale(.97); transition-duration: 80ms; }
-  .idioma-opcao { justify-content: center; width: 34px; height: 26px; padding: 0; border-radius: 13px; }
+  .idioma-opcao { justify-content: center; width: 34px; height: 26px; padding: 0; border-radius: 13px; transition: width var(--desliza); }
   .idioma-opcao::before { content: ""; position: absolute; inset: -9px 0; }
   .idioma-opcao:hover { background: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .1)); }
-  .idioma-opcao:has(input:checked) { width: 80px; background: none; color: var(--no-pino); }
+  .idioma-opcao:has(input:checked) { background: none; color: var(--no-pino); }
+  .idioma-trilho:has(.idioma-sigla.aberta) .idioma-opcao:has(input:checked) { width: 80px; }
   /* a sigla: fechada não ocupa lugar; abre ao lado da bandeira */
   .idioma-trilho .idioma-sigla { max-width: 0; overflow: hidden; white-space: nowrap; visibility: hidden; opacity: 0; }
   .idioma-trilho .idioma-sigla.aberta { max-width: 48px; margin-left: 4px; visibility: visible; opacity: 1; transition: max-width 180ms 60ms, margin 180ms 60ms, opacity 180ms 60ms, visibility 0s 60ms; }
@@ -97,7 +101,7 @@ header.top .idioma { display: flex; align-items: center; flex: none; margin-left
 
 /* quem pede menos movimento não vê o pino nem a seta deslizar, nem o pino crescer ao clicar */
 @media (prefers-reduced-motion: reduce) {
-  .idioma-seta, .idioma-pino, .idioma-trilho:active .idioma-pino { transition-duration: 0s; }
+  .idioma-seta, .idioma-pino, .idioma-trilho, .idioma-opcao, .idioma-trilho:active .idioma-pino { transition-duration: 0s; }
   .idioma-trilho:active .idioma-pino { transform: translateX(calc(var(--escolhido) * 34px)); }
   .idioma .idioma-sigla.aberta, .idioma .idioma-sigla.fechada { transition: none; }
 }
