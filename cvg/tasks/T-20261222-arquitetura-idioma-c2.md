@@ -1,12 +1,12 @@
 ---
-id: T-20261222-arquitetura-idioma
+id: T-20261222-arquitetura-idioma-c2
 title: "Desenho do agente, balão e página da tarefa em espanhol e inglês, com barra de zoom e papéis certos"
 titulo: "Desenho, balão e tarefa em três idiomas"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -24,11 +24,7 @@ touches_paths:
   - src/i18n/foto.json
   - src/i18n/fonte.json
   - src/i18n/spec.json
-  - tests/e2e/spec-na-tela.spec.ts
-  - tests/e2e/tarefa-pagina.spec.ts
-creates_paths:
-  - tests/e2e/arquitetura-idioma.spec.ts
-  - tests/fixtures/idioma/arquitetura-idioma.arquivos
+creates_paths: []
 source_note: "F18a arquitetura-idioma"
 created: 2026-12-22T07:10:00Z
 tags: []
@@ -48,13 +44,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/arquitetura-idioma.spec.ts
-    - tests/fixtures/idioma/arquitetura-idioma.arquivos
-signed_off: true
-signed_off_by: supervisor:Simone
-signed_off_at: 2026-12-24T19:57:08Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:5083057d50d147a9a32c6262446228e4ed8abe0c4c4c652e578d78b746b7d733
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Cida | especialista-telas; leia a definição dela e atue como tal.
 
@@ -130,6 +123,12 @@ Papel: worker Cida | especialista-telas; leia a definição dela e atue como tal
 ## Context
 **O código do ciclo anterior já está na sua pasta** (`Graph.tsx`, `Balao.tsx`, `tentativas.css`, `page.tsx`, `titulo.ts`, `src/lib/foto.ts` e `spec.json`): não o reescreva. **Falta só isto:** a equipe da imagem em `src/components/foto.ts` e `foto.json` (B-10), a chave antiga de `spec.json` (B-8), `papelNaTela` (B-12), as 19 frases de `fonte.json` (B-13) e a conta da altura no `Graph.tsx` (B-14). Depois, `npm run typecheck` e os testes de `eval_1`.
 Os testes e as frases já estão no repositório: `tests/e2e/arquitetura-idioma.spec.ts` (AI-1 a AI-4), `tests/e2e/tarefa-cabe.spec.ts` (CB-5c), `tests/unit/papeis-e-estados.spec.ts` (PE-3b) e as fixtures de `tests/fixtures/idioma/`.
+
+## Ciclo anterior
+
+- causa: testes e contrato incompletos no primeiro ciclo
+- correcao: testes provados com o codigo pronto e contrato com o que falta
+- skill: factory-licoes
 
 ## Goal
 Com a bandeira em espanhol ou inglês, a aba Arquitetura da tarefa e o desenho do agente saem por inteiro, sem texto em português; + e − têm 44 px no celular; a barra segue em uma linha com o painel aberto; e um teste novo reprova o próximo texto solto ou o próximo botão sem a classe.
