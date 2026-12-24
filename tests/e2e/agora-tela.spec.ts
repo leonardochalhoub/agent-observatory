@@ -119,6 +119,8 @@ test.describe("grafo e idiomas", () => {
     // conta: 4 min = 240 000 ms de relógio correndo com a pausa ligada; o nó continua em 12 min
     await page.clock.runFor(4 * MIN);
     await expect(caixa).toContainText("há 12 min");
+    // a releitura ao vivo pode estar em voo quando o servidor do teste fecha: o erro dela não é do caso
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
   test("AG-6 (R-3, B-4): a WORKER na fila é um nó do grafo, ligado à raiz por \"delegou\"; a raiz que terminou não mostra o nó; data-workers e o número de caixas não mudam", async ({ page, start }) => {
@@ -159,6 +161,8 @@ test.describe("grafo e idiomas", () => {
     await page.reload();
     await page.getByTestId("tab-arquitetura").click();
     await expect(page.getByTestId("agora-fila")).toHaveCount(0);
+    // a releitura ao vivo pode estar em voo quando o servidor do teste fecha: o erro dela não é do caso
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 });
 
