@@ -1,10 +1,10 @@
-// A ordem do quadro e a tag Revisão, guardadas só pelo painel em `painel.jsonl`, na pasta do registro. O arquivo só cresce:
-// uma linha por gravação. Linha estragada, de tipo ou versão desconhecidos, ou com dado errado, é pulada e fica onde está.
+// A ordem do quadro, a tag Revisão, os pontos e os épicos do dono, guardados só pelo painel em `painel.jsonl`, na pasta do registro.
+// O arquivo só cresce. Linha estragada, de tipo ou versão desconhecidos, ou com dado errado, é pulada e fica onde está.
 import { randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { aplicaAutomatica, aplicaTopo } from "../lib/ordem";
-import { objeto, pasta } from "./agile/registro";
+import { CHAVE, CORES, ESCALA, lerRegistro, objeto, pasta, type Cor, type EpicoEscrito } from "./agile/registro";
 
 export interface Painel {
   /** linhas boas de tipo conhecido */
@@ -12,14 +12,41 @@ export interface Painel {
   lista: number[];
   /** tarefa em Revisão e a hora (ISO) em que saiu do quadro */
   revisao: Map<number, string>;
+  /** pontos do dono por tarefa, com a hora da linha */
+  pontos: Map<number, { valor: number; em: string }>;
+  /** épico do dono por tarefa, com a hora da linha */
+  epicoDaTarefa: Map<number, { valor: string; em: string }>;
+  /** épicos criados no painel */
+  epicos: Map<string, EpicoEscrito>;
+  /** as mudanças de pontos e de épico da tarefa, na ordem do arquivo */
+  mudancas: Mudanca[];
 }
+export type Mudanca = { tarefa: number; em: string } & (
+  | { tipo: "pontos"; valor: number | null; antes: number | null; depois: number | null }
+  | { tipo: "epico-da-tarefa"; valor: string | null; antes: string | null; depois: string | null }
+);
 export type AcaoOrdem = { topo: number[] } | { automatica: number[] };
+export interface EpicoNovo {
+  factory: string;
+  nome: string;
+  objetivo: string;
+  cor: Cor;
+}
 
 const NOME = "painel.jsonl";
 
 export const numeroDeTarefa = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 /** Só números de tarefa, sem repetir. */
 export const listaDeTarefas = (v: unknown): v is number[] => Array.isArray(v) && v.every(numeroDeTarefa) && new Set(v).size === v.length;
+
+export const pontosOuNulo = (v: unknown): v is number | null => v === null || (typeof v === "number" && ESCALA.includes(v));
+export const chaveOuNula = (v: unknown): v is string | null => v === null || (typeof v === "string" && CHAVE.test(v));
+export const corDeEpico = (v: unknown): v is Cor => (CORES as readonly unknown[]).includes(v);
+const letras = (s: string): number => [...s].length;
+/** Nome de 1 a 70 letras, sem espaço nas pontas. */
+export const nomeDeEpico = (v: unknown): v is string => typeof v === "string" && v !== "" && v === v.trim() && letras(v) <= 70;
+export const objetivoDeEpico = (v: unknown): v is string => typeof v === "string" && letras(v) <= 300;
+const hora = (v: unknown): v is string => typeof v === "string" && !Number.isNaN(Date.parse(v));
 
 /** Aplica a linha ao painel; a que não vale não muda nada. */
 function entra(painel: Painel, linha: string): void {
@@ -35,9 +62,26 @@ function entra(painel: Painel, linha: string): void {
     painel.lista = l.lista;
   } else if (l.tipo === "tag") {
     const { tarefa, tag, posta, em } = l;
-    if (!numeroDeTarefa(tarefa) || tag !== "revisao" || typeof posta !== "boolean" || typeof em !== "string" || Number.isNaN(Date.parse(em))) return;
+    if (!numeroDeTarefa(tarefa) || tag !== "revisao" || typeof posta !== "boolean" || !hora(em)) return;
     if (posta) painel.revisao.set(tarefa, em);
     else painel.revisao.delete(tarefa);
+  } else if (l.tipo === "pontos") {
+    const { tarefa, valor, antes, depois, em } = l;
+    if (!numeroDeTarefa(tarefa) || !pontosOuNulo(valor) || !pontosOuNulo(antes) || !pontosOuNulo(depois) || !hora(em)) return;
+    if (valor === null) painel.pontos.delete(tarefa);
+    else painel.pontos.set(tarefa, { valor, em });
+    painel.mudancas.push({ tipo: "pontos", tarefa, valor, antes, depois, em });
+  } else if (l.tipo === "epico-da-tarefa") {
+    const { tarefa, valor, antes, depois, em } = l;
+    if (!numeroDeTarefa(tarefa) || !chaveOuNula(valor) || !chaveOuNula(antes) || !chaveOuNula(depois) || !hora(em)) return;
+    if (valor === null) painel.epicoDaTarefa.delete(tarefa);
+    else painel.epicoDaTarefa.set(tarefa, { valor, em });
+    painel.mudancas.push({ tipo: "epico-da-tarefa", tarefa, valor, antes, depois, em });
+  } else if (l.tipo === "epico") {
+    const { chave, factory, nome, objetivo, cor } = l;
+    if (typeof chave !== "string" || !CHAVE.test(chave) || typeof factory !== "string" || factory === "") return;
+    if (!nomeDeEpico(nome) || !objetivoDeEpico(objetivo) || !corDeEpico(cor)) return;
+    painel.epicos.set(chave, { chave, factory, nome, objetivo, prontoQuando: "", cor });
   } else return;
   painel.versao += 1;
 }
@@ -53,39 +97,63 @@ function texto(): string {
 }
 
 function le(conteudo: string): Painel {
-  const painel: Painel = { versao: 0, lista: [], revisao: new Map() };
+  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [] };
   for (const linha of conteudo.split("\n")) if (linha.trim()) entra(painel, linha);
   return painel;
 }
 
-/** A ordem e a Revisão de agora; não cria nada. */
+/** O que o painel guarda agora; não cria nada. */
 export const lePainel = (): Painel => le(texto());
 
-/** Acrescenta a linha que `monta` faz a partir do que o arquivo já tem, e devolve a versão nova. Falhou, lança. */
-function grava(monta: (antes: Painel) => Record<string, unknown>): number {
+/**
+ * Acrescenta, numa escrita só, as linhas que `monta` faz a partir do que o arquivo já tem, e devolve a versão nova.
+ * Falhou, lança.
+ */
+function grava(monta: (antes: Painel) => Record<string, unknown>[]): number {
   const conteudo = texto();
   const antes = le(conteudo);
-  const linha = JSON.stringify({ v: 1, id: randomUUID(), em: new Date().toISOString(), quem: "dono", ...monta(antes) });
+  const em = new Date().toISOString();
+  const linhas = monta(antes).map((l) => `${JSON.stringify({ v: 1, id: randomUUID(), em, quem: "dono", ...l })}\n`);
   // meia linha no fim fica onde está: a nova começa na linha seguinte
   const quebra = conteudo === "" || conteudo.endsWith("\n") ? "" : "\n";
   mkdirSync(pasta(), { recursive: true, mode: 0o700 });
-  appendFileSync(join(pasta(), NOME), `${quebra}${linha}\n`, { mode: 0o600 });
-  return antes.versao + 1;
+  appendFileSync(join(pasta(), NOME), quebra + linhas.join(""), { mode: 0o600 });
+  return antes.versao + linhas.length;
 }
 
 export function gravaOrdem(acao: AcaoOrdem): number {
-  return grava(({ lista }) =>
+  return grava(({ lista }) => [
     "topo" in acao
       ? { tipo: "ordem", moveu: acao.topo.at(-1) ?? null, lista: aplicaTopo(lista, acao.topo) }
       : { tipo: "ordem", moveu: null, lista: aplicaAutomatica(lista, acao.automatica) },
-  );
+  ]);
 }
 
 export function gravaRevisao(tarefa: number, posta: boolean): number {
-  return grava(() => ({ tipo: "tag", tarefa, tag: "revisao", posta }));
+  return grava(() => [{ tipo: "tag", tarefa, tag: "revisao", posta }]);
 }
 
-// A fronteira das duas rotas que gravam.
+export function gravaPontos(tarefa: number, valor: number | null, antes: number | null, depois: number | null): number {
+  return grava(() => [{ tipo: "pontos", tarefa, valor, antes, depois }]);
+}
+
+export function gravaEpicoDaTarefa(tarefa: number, valor: string | null, antes: string | null, depois: string | null): number {
+  return grava(() => [{ tipo: "epico-da-tarefa", tarefa, valor, antes, depois }]);
+}
+
+/** O épico novo e, se nasce numa tarefa, a mudança dela. A chave é o maior `EP-n` dos dois arquivos mais um. */
+export function gravaEpico(novo: EpicoNovo, naTarefa: { tarefa: number; antes: string | null } | null): number {
+  return grava(({ epicos }) => {
+    const numeros = [...lerRegistro().epicos.keys(), ...epicos.keys()].map((c) => Number(c.slice(3)));
+    const chave = `EP-${numeros.reduce((a, b) => Math.max(a, b), 0) + 1}`;
+    const linha = { tipo: "epico", chave, ...novo };
+    if (naTarefa === null) return [linha];
+    const { tarefa, antes } = naTarefa;
+    return [linha, { tipo: "epico-da-tarefa", tarefa, valor: chave, antes, depois: chave }];
+  });
+}
+
+// A fronteira das rotas que gravam.
 
 const recusa = (status: 400 | 403 | 500, erro: string) => Response.json({ erro }, { status });
 

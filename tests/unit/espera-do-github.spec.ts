@@ -20,7 +20,7 @@ const DESDE_1800 = espera("Esperando o teste do GitHub desde 18:00");
 const DESDE_1810 = espera("Esperando o teste do GitHub desde 18:10");
 const DESDE_1840 = espera("Esperando o teste do GitHub desde 18:40");
 const OCIOSO = { codigo: "ocioso", texto: "Ocioso" };
-const WORKER = { codigo: "esperando", texto: "Esperando worker" };
+const WORKER = { codigo: "esperando", texto: "Esperando WORKER" };
 const ANDAMENTO = { codigo: "andamento", texto: "Em andamento" };
 const CONCLUIDO = { codigo: "concluido", texto: "Concluído" };
 const bg = (command: string) => JSON.stringify({ command, run_in_background: true });

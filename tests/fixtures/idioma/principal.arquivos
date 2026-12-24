@@ -1,4 +1,5 @@
 src/components/Dashboard.tsx
+src/components/Agora.tsx
 src/components/Avisos.tsx
 src/components/Quadro.tsx
 src/components/FiltroColuna.tsx

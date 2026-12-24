@@ -15,7 +15,7 @@ const lugares = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
 // as linhas de E que esta folha usa (português, espanhol, inglês); as que já existem nas tabelas também são conferidas
 const TEXTOS: [string, string, string][] = [
-  ["A factory «{nome}» ainda não tem tarefas.", "La factory «{nome}» todavía no tiene tareas.", "The “{nome}” factory has no tasks yet."],
+  ["A factory «{nome}» ainda não tem tarefas.", "La factory «{nome}» todavía no tiene tareas.", "The factory “{nome}” has no tasks yet."],
   ["As provas valem para todas as factories.", "Las pruebas valen para todas las factories.", "The evidence covers all factories."],
   ["Todas as factories", "Todas las factories", "All factories"],
   ["{n} tarefas", "{n} tareas", "{n} tasks"],
