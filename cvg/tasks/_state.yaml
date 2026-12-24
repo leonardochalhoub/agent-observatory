@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:00:00Z
-graph_revision_digest: sha256:bf985c11c14386cd98ec89c01721b785bf6b221bafdeadbcbebc5231c16d036d
+graph_revision_digest: sha256:ef4b73c84c890947707ec1aa6a192af9d198c9af11db181c25f358e8d181c2c4
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1409,6 +1409,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-estado-uma-vez
+  path: cvg/tasks/T-20261222-estado-uma-vez.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-execucoes-rota
   path: cvg/tasks/T-20261222-execucoes-rota.md
   status: ready
@@ -1533,6 +1539,24 @@ tasks:
   path: cvg/tasks/T-20261222-imagem-recolhidos.md
   status: ready
   effort: XS
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-ingestao-clara-c2
+  path: cvg/tasks/T-20261222-ingestao-clara-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-ingestao-escala
+  path: cvg/tasks/T-20261222-ingestao-escala.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-leitura-em-resumo-c2
+  path: cvg/tasks/T-20261222-leitura-em-resumo-c2.md
+  status: ready
+  effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
 - id: T-20261222-leitura-rapida
@@ -1753,6 +1777,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-tema-novo
   path: cvg/tasks/T-20261222-tema-novo.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-tentativas-folha
+  path: cvg/tasks/T-20261222-tentativas-folha.md
   status: ready
   effort: S
   last_validated: 2026-12-24T12:00:00Z
@@ -2298,6 +2328,7 @@ ready_queue:
   - T-20261222-espera-do-github
   - T-20261222-estado-funcao
   - T-20261222-estado-ligacao-c2
+  - T-20261222-estado-uma-vez
   - T-20261222-execucoes-rota
   - T-20261222-factories-dados
   - T-20261222-factories-idioma
@@ -2319,6 +2350,9 @@ ready_queue:
   - T-20261222-idioma-principal
   - T-20261222-imagem-arquitetura
   - T-20261222-imagem-recolhidos
+  - T-20261222-ingestao-clara-c2
+  - T-20261222-ingestao-escala
+  - T-20261222-leitura-em-resumo-c2
   - T-20261222-leitura-rapida
   - T-20261222-letra-na-imagem
   - T-20261222-linha-so-le
@@ -2356,6 +2390,7 @@ ready_queue:
   - T-20261222-tarefa-pagina
   - T-20261222-tarefas-lista
   - T-20261222-tema-novo
+  - T-20261222-tentativas-folha
   - T-20261222-tentativas-juntas
   - T-20261222-todos-com-especialista-c2
   - T-20261222-trace-acabamento
@@ -2385,8 +2420,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 343
-  ready: 314
+  total: 348
+  ready: 319
   in_progress: 0
   blocked: 0
   done: 0
