@@ -129,6 +129,7 @@ eval_1() {
 }
 eval_2() {
   set -o pipefail
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   cd "$(git rev-parse --show-toplevel)" && timeout 600 npm run build 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agile-relatorios.spec.ts tests/e2e/como-trabalhamos.spec.ts -g "RL-|CT-1 " 2>&1 | tail -40
 }
 ```
