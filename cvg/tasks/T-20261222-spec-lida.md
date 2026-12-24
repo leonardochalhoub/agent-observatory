@@ -92,12 +92,12 @@ A rota `GET /api/tarefas/<n>/spec` devolve a spec registrada (com versões), as 
 - B-4 e B-6: `tests/integration/spec-lida.spec.ts` (I-1 a I-7), no servidor compilado.
 
 ## Bordas
-- entrada: a spec de 1 ponto com as cinco seções (SL-2b); a spec com `<script>` e 200 mil letras (SL-4); spec com cabeçalho livre (SL-3 e I-7).
-- legado: spec antiga no registro (SL-11); tarefa sem nada (SL-6, `nenhuma`); parte em pasta que não é conhecida (SL-8, com `repos: []`).
-- colisao: duas versões no registro, a última escolhida pela data e pelo número (SL-10); a regravação de uma versão aparece na leitura seguinte (SL-10).
-- tempo: arquivo regravado com o mesmo tamanho e nova data (SL-10). O cache confere data e tamanho, não só o nome.
-- falha: arquivo sem permissão (SL-9d), fora de UTF-8 (SL-9), cortado (SL-9) e acima de 512 KB (SL-9); a rota responde 503 e segue viva (I-6).
-- real: no servidor compilado, as três formas da rota (versão, `?versao=`, tarefa desconhecida) e a validação de `n` (tests/integration/spec-lida.spec.ts, I-1 a I-4).
+- entrada: a spec de 1 ponto com as cinco seções [SL-2b]; a spec com `<script>` e 200 mil letras [SL-4]; spec com cabeçalho livre [SL-3 e I-7] (tests/unit/spec-lida.spec.ts)
+- legado: spec antiga no registro [SL-11]; tarefa sem nada [SL-6, `nenhuma`]; parte em pasta que não é conhecida [SL-8, com `repos: []`] (tests/unit/spec-lida.spec.ts)
+- colisao: duas versões no registro, a última escolhida pela data e pelo número [SL-10]; a regravação de uma versão aparece na leitura seguinte [SL-10] (tests/unit/spec-lida.spec.ts)
+- tempo: arquivo regravado com o mesmo tamanho e nova data [SL-10]. O cache confere data e tamanho, não só o nome (tests/unit/spec-lida.spec.ts)
+- falha: arquivo sem permissão [SL-9d], fora de UTF-8 [SL-9], cortado [SL-9] e acima de 512 KB [SL-9]; a rota responde 503 e segue viva [I-6] (tests/unit/spec-lida.spec.ts)
+- real: no servidor compilado, as três formas da rota [versão, `?versao=`, tarefa desconhecida] e a validação de `n` [I-1 a I-4] (tests/integration/spec-lida.spec.ts)
 
 ## Success Criteria
 
