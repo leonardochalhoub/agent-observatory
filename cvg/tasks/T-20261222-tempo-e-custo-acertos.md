@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/tempo-e-custo-acertos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Celina
+signed_off_at: 2026-12-24T18:08:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5c41a5eba38553f229efdfda38c9b5ac41859283b2bd2eb4620280697a0f4e22
 ---
 Papel: worker Nina | especialista-telas.
 
