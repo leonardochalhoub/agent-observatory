@@ -49,9 +49,18 @@ export const TAREFAS: Linha[] = [
   linha(264, "Ordenar produtos por nome", 20, 21, "dentro"),
 ];
 
+/** F73: o ciclo e o pedido à entrega zerados, só para o tipo; a tela de Lições é da folha 2. */
+const CICLO_VAZIO: Desempenho["ciclo"] = {
+  erro: { passaram: 0, de: 0, minutos: 0, passada: null },
+  licoes: { escritas: 0, naSemana: 0, faltam: 0 },
+  travas: { n: 0, soTexto: 0 },
+  ganho: { ajudaram: 0, voltaram: 0, cedo: 0 },
+};
+
 export const RESPOSTA: Desempenho = {
   numeros: { comparadas: 11, dentro: 6, minutosAcima: 485, causa: "vaga", base: "antes" },
   tarefas: TAREFAS, causas: [], licoes: [], avisos: [],
+  ciclo: CICLO_VAZIO, pedidoEntrega: { atual: null, passada: null },
 };
 
 /** A ordem de chegada da tela: muito acima, em andamento, passou, dentro, abaixo, sem estimativa. */
@@ -62,4 +71,5 @@ export const SEM_CAUSA: Desempenho = {
   numeros: { comparadas: 1, dentro: 0, minutosAcima: 36, causa: null, base: "depois" },
   tarefas: [linha(309, "Endereço completa sozinho pelo CEP", 45, 81, "passou", { quando: null, semExplicacaoMin: 36 })],
   causas: [], licoes: [], avisos: [],
+  ciclo: CICLO_VAZIO, pedidoEntrega: { atual: null, passada: null },
 };
