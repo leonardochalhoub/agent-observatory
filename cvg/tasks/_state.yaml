@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T19:54:43Z
-graph_revision_digest: sha256:f7e7bc76184dac4fd953be9482143f90ce019ec4e3dbe04c018208a8d593e9f5
+graph_revision_digest: sha256:4e6bc5972b29308fb72b295604047ab677f96b6531322bb4895b93321d804a44
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1715,6 +1715,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T19:54:43Z
   validator_version: 2
+- id: T-20261222-junta-mais-leve
+  path: cvg/tasks/T-20261222-junta-mais-leve.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T19:54:43Z
+  validator_version: 2
 - id: T-20261222-leitura-em-resumo-c2
   path: cvg/tasks/T-20261222-leitura-em-resumo-c2.md
   status: ready
@@ -2685,6 +2691,7 @@ ready_queue:
   - T-20261222-ingestao-acabamento-c2
   - T-20261222-ingestao-clara-c2
   - T-20261222-ingestao-escala
+  - T-20261222-junta-mais-leve
   - T-20261222-leitura-em-resumo-c2
   - T-20261222-leitura-rapida
   - T-20261222-letra-na-imagem
@@ -2777,8 +2784,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 399
-  ready: 370
+  total: 400
+  ready: 371
   in_progress: 0
   blocked: 0
   done: 0
