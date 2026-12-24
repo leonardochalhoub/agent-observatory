@@ -216,5 +216,15 @@
   "Total: {n} tentativas": ["Total: {n} intentos", "Total: {n} attempts"],
   "{n}ª tentativa · os números são só dela": ["{n}.º intento · las cifras son solo suyas", "Attempt {n} · figures are for this attempt only"],
   "Tentativas anteriores": ["Intentos anteriores", "Earlier attempts"],
-  "Continuou em outro SUPERVISOR": ["Continuó con otro SUPERVISOR", "Continued under another SUPERVISOR"]
+  "Continuou em outro SUPERVISOR": ["Continuó con otro SUPERVISOR", "Continued under another SUPERVISOR"],
+  "Tirar “{titulo}” do quadro": ["Quitar “{titulo}” del tablero", "Take “{titulo}” off the board"],
+  "Tirar do quadro?": ["¿Quitar del tablero?", "Take it off the board?"],
+  "Ganha a tag Revisão e continua em Tarefas.": ["Recibe la etiqueta Revisión y sigue en Tareas.", "It gets the Review tag and stays in Tasks."],
+  "Tirar": ["Quitar", "Take off"],
+  "Cancelar": ["Cancelar", "Cancel"],
+  "Revisão": ["Revisión", "Review"],
+  "Revisão · {n} em Revisão": ["Revisión · {n} en Revisión", "Review · {n} in Review"],
+  "Fora do quadro desde {quando}.": ["Fuera del tablero desde el {quando}.", "Off the board since {quando}."],
+  "Voltar para o quadro": ["Volver al tablero", "Back to the board"],
+  "Não consegui tirar “{titulo}” do quadro.": ["No he podido quitar “{titulo}” del tablero.", "I couldn't take “{titulo}” off the board."]
 }
