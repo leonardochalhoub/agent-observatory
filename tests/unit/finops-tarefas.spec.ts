@@ -227,7 +227,7 @@ test("FT-6: tarefas + fora de tarefa = total do FinOps, com diferença zero em s
 });
 
 test("FT-7: a factory da tarefa sai do épico, mesmo quando o supervisor roda no projeto de outra factory", () => {
-  registro(epico("cartao-do-mes", "horta"), historia(540, "cartao-do-mes"));
+  registro(epico("EP-1", "horta"), historia(540, "EP-1"));
   // execução 9 roda no projeto da loja (loja-aurora-site), mas a tarefa 540 é do épico da horta
   execucao(9, "loja-aurora-site", "supervisor");
   uso(9, sp(22, "10:00"));
