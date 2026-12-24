@@ -201,7 +201,9 @@ describe("espera do GitHub: o que o SUPERVISOR espera", () => {
         ...Array.from({ length: outra }, () => ({ esperaVoce: false, estado: { codigo: "esperando", texto: "Esperando" } })),
       ],
     });
-    expect(resumo(coluna(0, 9), "semana"), "ninguém espera o dono").toBe("9 outra coisa");
+    expect(resumo(coluna(0, 9), "semana"), "ninguém espera o dono: o número já está em cima").toBe("esperam outra coisa");
+    expect(resumo(coluna(0, 1), "semana"), "um cartão, que não espera o dono").toBe("espera outra coisa");
+    expect(resumo(coluna(1, 1), "semana"), "um de cada").toBe("1 espera você · 1 outra coisa");
     expect(resumo(coluna(1, 0), "semana"), "um espera o dono").toBe("1 espera você");
     expect(resumo(coluna(2, 3), "semana"), "dois e três").toBe("2 esperam você · 3 outra coisa");
   });

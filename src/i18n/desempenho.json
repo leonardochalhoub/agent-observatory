@@ -149,5 +149,7 @@
   "Ainda não há lição escrita.": ["Todavía no hay lección escrita.", "There is no written lesson yet."],
   "Quando houver, ela aparece aqui com os minutos antes e depois.": ["Cuando la haya, aparece aquí con los minutos antes y después.", "When there is one, it shows up here with the minutes before and after."],
   "Para onde foi o tempo ›": ["En qué se fue el tiempo ›", "Where the time went ›"],
-  "Abrir a tarefa {n}": ["Abrir la tarea {n}", "Open task {n}"]
+  "Abrir a tarefa {n}": ["Abrir la tarea {n}", "Open task {n}"],
+  "+ {tempo} antes da estimativa": ["+ {tempo} antes de estimar", "+ {tempo} before the estimate"],
+  "estimada na retomada": ["estimada al retomar", "estimated on resuming"]
 }

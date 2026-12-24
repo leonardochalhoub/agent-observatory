@@ -80,6 +80,8 @@
   "1 espera você": ["1 te espera a ti", "1 waits for you"],
   "{n} esperam você": ["{n} te esperan a ti", "{n} wait for you"],
   "{n} outra coisa": ["{n} otra cosa", "{n} something else"],
+  "espera outra coisa": ["espera otra cosa", "waiting on something else"],
+  "esperam outra coisa": ["esperan otra cosa", "waiting on something else"],
   "parou com falha, ninguém refaz": ["falló y nadie lo rehace", "failed, no one is retrying"],
   "Começou em {quando}": ["Empezó el {quando}", "Started on {quando}"],
   "Terminou em {quando}": ["Terminó el {quando}", "Finished on {quando}"],

@@ -73,7 +73,7 @@ test("IC-1: a aba do navegador tem o ícone do painel", async ({ page, start }) 
 });
 
 const CORES = { light: "rgb(183, 121, 31)", dark: "rgb(255, 209, 102)" } as const;
-test("IC-2: o ícone de 20 px fica 8 px à esquerda do nome, na cor do texto e com a estrela dourada; até 379 px fica só o ícone", async ({ browser, start }) => {
+test("IC-2: o ícone de 24 px fica 8 px à esquerda do nome, na cor do texto e com a estrela dourada; até 379 px fica só o ícone", async ({ browser, start }) => {
   const app = await start();
   for (const colorScheme of ["light", "dark"] as const) for (const largura of [1248, 984, 768, 390, 360]) {
     const page = await abre(browser, app.url("/ingestao"), [largura, 790], {}, colorScheme);
@@ -87,7 +87,7 @@ test("IC-2: o ícone de 20 px fica 8 px à esquerda do nome, na cor do texto e c
         traco: getComputedStyle(svg).stroke === getComputedStyle(a).color, estrela: getComputedStyle(svg.querySelector(".estrela")!).fill, enfeite: svg.getAttribute("aria-hidden"),
       };
     });
-    const comum = { icone: [20, 20], alvo: true, traco: true, estrela: CORES[colorScheme], enfeite: "true" };
+    const comum = { icone: [24, 24], alvo: true, traco: true, estrela: CORES[colorScheme], enfeite: "true" };
     if (largura === 360) expect(m, `${colorScheme} ${largura}`).toMatchObject({ ...comum, nome: false });
     else expect(m, `${colorScheme} ${largura}`).toEqual({ ...comum, vao: 8, centro: true, nome: true });
     await page.context().close();

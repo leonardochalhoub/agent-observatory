@@ -71,10 +71,10 @@ test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 
   });
 });
 
-test("V4: movimento none na casca (nenhum animation-name nem transition-duration diferente de none e 0), menos os pinos e a seta dos dois controles da barra (F28, SB-2)", async ({ browser, start }) => {
+test("V4: movimento none na casca (nenhum animation-name nem transition-duration diferente de none e 0), menos os pinos e a seta dos dois controles da barra (F28, SB-2) e as peças do logo (F59)", async ({ browser, start }) => {
   const app = await start();
   await cada(browser, app, async (page, r) => {
-    const mexe = await page.evaluate(() => [...document.querySelectorAll("header.top, header.top *:not(.tema-pino, .idioma-pino, .idioma-seta), [data-testid=shell] > main")].filter((e) => {
+    const mexe = await page.evaluate(() => [...document.querySelectorAll("header.top, header.top *:not(.tema-pino, .idioma-pino, .idioma-seta, .marca *), [data-testid=shell] > main")].filter((e) => {
       const s = getComputedStyle(e);
       return s.animationName !== "none" || s.transitionDuration.split(",").some((d) => parseFloat(d) > 0);
     }).map((e) => e.tagName));
