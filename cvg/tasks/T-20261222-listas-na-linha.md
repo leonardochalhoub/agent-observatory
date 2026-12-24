@@ -41,9 +41,10 @@ tests:
   paths:
     - tests/unit/listas-na-linha.spec.ts
     - tests/integration/listas-na-linha.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Celina
+signed_off_at: 2026-12-24T18:43:39Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c6b3907b2158c1bcc6e7d480ce80a6a91f174f999fe1822d85c645765b18902e
 ---
 Papel: worker Bia | especialista-dados-ts.
 
