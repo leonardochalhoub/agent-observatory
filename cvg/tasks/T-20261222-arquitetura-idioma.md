@@ -19,7 +19,10 @@ touches_paths:
   - src/app/tarefas/[numero]/page.tsx
   - src/lib/titulo.ts
   - src/lib/foto.ts
+  - src/lib/papel.ts
+  - src/components/foto.ts
   - src/i18n/foto.json
+  - src/i18n/fonte.json
   - src/i18n/spec.json
   - tests/e2e/spec-na-tela.spec.ts
   - tests/e2e/tarefa-pagina.spec.ts
@@ -58,7 +61,7 @@ Papel: worker Cida | especialista-telas; leia a definição dela e atue como tal
 # O desenho do agente, o balão e a página da tarefa em espanhol e inglês, com a barra de zoom e os papéis certos
 
 ## Pedido do dono
-"precisa traduzir tudo que é técnico, MENOS os inputs e outputs derivados dos usuários em si" (23/12). "toda operação nunca pode ser traduzida. tradução é para todo o resto" (22/12). Trecho da spec (parte 5, item L): "A regra que dá 44 px a + e − no celular procura" o botão pelo texto em português; "com o painel aberto a 1272 px, a barra fica com 35 px nos três idiomas". "sempre SUPERVISOR maiúsculo, assim como WORKER. e o nome do modelo quero sempre em negrito" (23/12). "toda a UI precisa estar de acordo com o padrão numérico" (23/12).
+"precisa traduzir tudo que é técnico, MENOS os inputs e outputs derivados dos usuários em si" (23/12). "toda operação nunca pode ser traduzida. tradução é para todo o resto" (22/12). Trecho da spec (parte 5, item L): "A regra que dá 44 px a + e − no celular procura" o botão pelo texto em português; "com o painel aberto a 1272 px, a barra fica com 35 px nos três idiomas". "sempre SUPERVISOR maiúsculo, assim como WORKER. e o nome do modelo quero sempre em negrito" (23/12). "toda a UI precisa estar de acordo com o padrão numérico" (23/12). "essas páginas também podem caber numa tela, com o footer" (23/12).
 
 ## Behavior
 - **B-1** — No desenho do agente, o nome de cada tipo de ligação sai por chave da tabela `src/i18n/arquitetura.json`: "delegou", "retorno", "avaliação", "passou a tarefa", "participou". O `aria-label` da linha é o nome traduzido, com " · " e "em andamento" quando anda; a legenda usa o mesmo texto [pedido: "tradução é para todo o resto"]
@@ -70,25 +73,43 @@ Papel: worker Cida | especialista-telas; leia a definição dela e atue como tal
 - **B-7** — Página da tarefa (`src/app/tarefas/[numero]/page.tsx`): o estado da tarefa e o do despacho (`estado.texto`, `rotulo`, `motivo`) passam por `traduz` na hora de desenhar, também nos itens do seletor de SUPERVISORES; `paradoHa` por `t`; "{n} de {total}", "agora", "Execução →", "Sem registro da conversa deste SUPERVISOR", "Tarefa não encontrada" e "Voltar às tarefas" por `t`; os dois `title` da faixa; datas por `datas(dia(...))`; "custo não calculado: falta o preço deste modelo" por `t` [pedido: "precisa traduzir tudo que é técnico, MENOS os inputs e outputs derivados dos usuários em si"]
 - **B-8** — A dica da aba Arquitetura passa a dizer "A arquitetura aparece quando o SUPERVISOR for chamado." em `src/i18n/spec.json`, nos três idiomas, e a chave antiga, com "supervisor" em minúsculas, sai da tabela [pedido: "sempre SUPERVISOR maiúsculo, assim como WORKER"]
 - **B-9** — Balão (`src/components/Balao.tsx`): tudo por `t`, com o papel e o modelo das regras de B-3. Números com `int`, `usd` e `duration` no lugar de `toLocaleString("pt-BR")` (Balao.tsx perto da linha 40) [pedido: "tradução é para todo o resto"]
-- **B-10** — `src/lib/titulo.ts`: "avaliador {modelo}", "sem modelo registrado" e "hora não registrada" por `t`. `src/lib/foto.ts` e `src/i18n/foto.json`: "1 SUPERVISOR", "{n} SUPERVISORES", "1 WORKER", "{n} WORKERS", "1 JUIZ" e "{n} JUÍZES"; saem as quatro chaves em minúsculas. A imagem continua recebendo a chave em português: quem traduz é `foto.ts` [pedido: "precisa traduzir tudo que é técnico, MENOS os inputs e outputs derivados dos usuários em si"]
+- **B-10** — `src/lib/titulo.ts`: "avaliador {modelo}", "sem modelo registrado" e "hora não registrada" por `t`. `src/lib/foto.ts`, `src/components/foto.ts` (`equipeDe`) e `src/i18n/foto.json`: "1 SUPERVISOR", "{n} SUPERVISORES", "1 WORKER", "{n} WORKERS", "1 JUIZ" e "{n} JUÍZES"; saem as quatro chaves em minúsculas. A imagem continua recebendo a chave em português: quem traduz é `foto.ts` [pedido: "precisa traduzir tudo que é técnico, MENOS os inputs e outputs derivados dos usuários em si"]
 - **B-11** — Dado nunca passa por `traduz`: o título da tarefa, o nome de agente, o projeto e o nome de despacho saem iguais nos três idiomas. A escolha entre dado e texto do site é feita antes de chamar `t`; `traduz` só recebe texto do site [pedido: "toda operação nunca pode ser traduzida"]
+- **B-12** — Papel que o painel não conhece sai como veio, nos três idiomas, e não derruba a página da arquitetura. Uma função só decide isso, `papelNaTela`, em `src/lib/papel.ts`, e `rotuloPapel` passa por ela (PE-3b) [pedido: "sempre SUPERVISOR maiúsculo, assim como WORKER"]
+- **B-13** — A tabela `src/i18n/fonte.json` ganha, no fim, as 19 frases que já estão em `tests/fixtures/idioma/fonte.json`: dizem de onde se sabe quem delegou, com SUPERVISOR e WORKER em maiúsculas. Quem as mostra é a folha seguinte, no painel do agente [pedido: "precisa traduzir tudo que é técnico, MENOS os inputs e outputs derivados dos usuários em si"]
+- **B-14** — A 984 × 662, a página da tarefa com título de duas linhas cabe na janela, com o rodapé: a segunda linha do título abaixa o piso da caixa do desenho no mesmo tanto, como a frase do passo já faz (CB-5c) [pedido: "essas páginas também podem caber numa tela, com o footer"]
 
 ## Onde mexer (arquivo e função)
-1. `src/components/Graph.tsx`: `NOME`, `STATE`, `resumo`, o cartão (`rotuloPapel`, `tipoDoJuiz`, `catalogoNaTela`, modelo pela regra de B-3), a lista do celular e os botões de B-4. A classe `barra-zoom` nos dois botões de zoom (B-5). `useIdioma()` no componente.
+1. `src/components/Graph.tsx`: `NOME`, `STATE`, `resumo`, o cartão (`rotuloPapel`, `tipoDoJuiz`, `catalogoNaTela`, modelo pela regra de B-3), a lista do celular e os botões de B-4. A classe `barra-zoom` nos dois botões de zoom (B-5). `useIdioma()` no componente. Para B-14, na conta da altura, no lugar da linha que chama `caixaDaTarefa`:
+   ```tsx
+   // o título em duas linhas empurra a caixa do mesmo jeito que a frase
+   const titulo = document.querySelector<HTMLElement>(".tarefa-topo h1");
+   const dobra = titulo ? Math.max(0, titulo.offsetHeight - parseFloat(getComputedStyle(titulo).lineHeight)) : 0;
+   const conta = caixaDaTarefa({ janela: window.innerHeight, topo, rodape, livreNaBarra, larguraLegenda: larguraLegendaMedida.current, frase: frase + dobra });
+   ```
 2. `src/components/tentativas.css`: a regra de 44 px passa a usar `.barra-zoom`; o bloco de B-6 a partir de 900 px; o limite de "Mais" na barra.
 3. `src/components/Balao.tsx`: B-9.
 4. `src/app/tarefas/[numero]/page.tsx`: B-7. Não mexer na aba Spec e Conversa além das chaves de B-7.
-5. `src/lib/titulo.ts` e `src/lib/foto.ts`: B-10. `src/i18n/foto.json`: as quatro chaves novas.
-6. `src/i18n/spec.json`: a frase de B-8, nos três idiomas.
+5. `src/lib/titulo.ts` e `src/lib/foto.ts`: B-10. `src/i18n/foto.json` fica igual a `tests/fixtures/idioma/foto.json`: saem as quatro chaves em minúsculas, e as em maiúsculas já estão em outra tabela.
+6. `src/components/foto.ts`, função `equipeDe`: `t("1 SUPERVISOR")` ou `t("{n} SUPERVISORES", { n: sup })`; `t("1 WORKER")` ou `t("{n} WORKERS", { n: wk })`; `t("1 JUIZ")` ou `t("{n} JUÍZES", { n: jz })`.
+7. `src/i18n/spec.json`: a frase de B-8, nos três idiomas; a chave antiga, com "supervisor", sai.
+8. `src/lib/papel.ts`, só isto (B-12):
+   ```ts
+   /** O papel como a tela escreve; papel que o painel não conhece sai como veio. */
+   export const papelNaTela = (papel: Papel): string => (NOME_DO_PAPEL[papel] ? t(NOME_DO_PAPEL[papel]) : papel);
+   ```
+   e, em `rotuloPapel`, `if (n.papel !== "agente") return papelNaTela(n.papel);`.
+9. `src/i18n/fonte.json`: copie da fixture as 19 chaves que faltam (B-13), na mesma ordem, no fim.
 
 ## Do-Not-Touch
 - `src/components/Caminho.tsx` e `src/components/ThemeButton.tsx` (folha 243 mexe neles na mesma hora).
 - `src/app/tarefas/[numero]/tarefa.css`: o `nowrap` das abas do celular é da folha detalhe-idioma; esta folha não reescreve essa regra (o coordenador pediu para não duplicar).
 - `src/i18n/arquitetura.json` e `src/i18n/detalhe.json`: as tabelas nascem na folha papeis-e-estados e esta folha só lê.
-- `src/lib/idioma.ts`, `src/lib/papel.ts`, `src/lib/estado.ts`, `src/lib/caixa.ts`, `src/lib/tarefa.ts`, `src/lib/esforco.ts`, `src/components/format.ts`.
+- `src/lib/idioma.ts`, `src/lib/estado.ts`, `src/lib/caixa.ts`, `src/lib/tarefa.ts`, `src/lib/esforco.ts`, `src/components/format.ts`.
 - `src/components/Quadro.tsx`, `src/server/estado.ts`, `src/server/estados.ts`, `src/server/traces.ts`, `src/server/factories.ts`.
 - As telas da folha detalhe-idioma: `Detail.tsx`, `AgentCard.tsx`, `RunTabs.tsx`, `Timeline.tsx`, `Tabela.tsx`, `Spans.tsx`, `Fields.tsx`, `src/lib/detalhe.ts`.
 - `tests/e2e/padrao-em-tudo.spec.ts` (R-13): é da folha detalhe-idioma; esta folha não o escreve.
+- `src/lib/tarefa-cabe.ts`: a conta fica como está; B-14 só muda o que entra em `frase`.
 
 ## Armadilhas
 - `traduz` só recebe texto do site. "Arrumar A e B" e "Filtros" são dado e passam crus.
@@ -96,27 +117,25 @@ Papel: worker Cida | especialista-telas; leia a definição dela e atue como tal
 - Em 390 px o grafo vira lista: o teste de zoom espera a barra, não o nó.
 - O "Mais" esconde os botões que não cabem: a checagem da barra olha só os botões à vista.
 - Espanhol e inglês no grafo: "Aproximar" em espanhol é "Acercar"; por isso a regra de 44 px usa a classe.
-- Testes antigos que mudam nesta folha: `tests/e2e/spec-na-tela.spec.ts` (linha 84) e `tests/e2e/tarefa-pagina.spec.ts` (linha 102), já alterados para "SUPERVISOR". Os demais da lista do anexo (`imagem-arquitetura`, `cartao-das-tentativas`, `grafo-face`, `grafo-tela`, `grafo-abertura`, `cartao-agente`, `cartao-papel`, `papel-estrutural-r`, `arvore-390`, `grafo-enquadramento`, `grafo-layout`, `balao`, `quem-chamou`) são conferidos na primeira rodada do laço, antes da entrega.
+- Todo teste antigo que muda com esta folha já está comitado, provado com o código pronto. Não edite teste.
 
 ## Bordas
 - entrada: título de tarefa e nome de despacho vindos do dado saem iguais nos três idiomas (eval_2, AI-3 e AI-4)
-- legado: n/a — motivo: a folha não lê dado antigo; o banco e a API não mudam
+- legado: papel gravado por outra versão, que o painel não conhece, sai como veio (eval_1, PE-3b)
 - colisao: n/a — motivo: a troca de bandeira com pedido de dados no meio é da folha detalhe-idioma
 - tempo: n/a — motivo: a folha não tem relógio próprio; "paradoHa" usa o da folha papeis-e-estados
 - falha: n/a — motivo: a falha de carga da tarefa ("Tarefa não encontrada") não tem teste novo nesta folha
 - real: n/a — motivo: a conferência com dado real fica para a prévia depois da entrega (anexo N)
 
 ## Context
-Os testes e as frases já estão no repositório (commit anterior desta folha). Novos: `tests/e2e/arquitetura-idioma.spec.ts` (AI-1 a AI-4) e `tests/fixtures/idioma/arquitetura-idioma.arquivos` (os cinco arquivos de tela de B-9, B-10 e B-7, para a varredura ID-4 do texto solto). As frases da folha estão em `tests/fixtures/idioma/197-arquitetura.json` e já estão em `src/i18n/arquitetura.json`.
+**O código do ciclo anterior já está na sua pasta** (`Graph.tsx`, `Balao.tsx`, `tentativas.css`, `page.tsx`, `titulo.ts`, `src/lib/foto.ts` e `spec.json`): não o reescreva. **Falta só isto:** a equipe da imagem em `src/components/foto.ts` e `foto.json` (B-10), a chave antiga de `spec.json` (B-8), `papelNaTela` (B-12), as 19 frases de `fonte.json` (B-13) e a conta da altura no `Graph.tsx` (B-14). Depois, `npm run typecheck` e os testes de `eval_1`.
+Os testes e as frases já estão no repositório: `tests/e2e/arquitetura-idioma.spec.ts` (AI-1 a AI-4), `tests/e2e/tarefa-cabe.spec.ts` (CB-5c), `tests/unit/papeis-e-estados.spec.ts` (PE-3b) e as fixtures de `tests/fixtures/idioma/`.
 
 ## Goal
 Com a bandeira em espanhol ou inglês, a aba Arquitetura da tarefa e o desenho do agente saem por inteiro, sem texto em português; + e − têm 44 px no celular; a barra segue em uma linha com o painel aberto; e um teste novo reprova o próximo texto solto ou o próximo botão sem a classe.
 
 ## Open Questions
-- `tests/e2e/spec-na-tela.spec.ts` e `tests/e2e/tarefa-pagina.spec.ts` não carregam na base: `src/lib/idioma.ts` importa JSON sem `with { type: "json" }` e o Playwright recusa ao montar o teste. O mesmo import existe em `painel-v1`, então é anterior a esta folha. Por isso os dois ficam fora do eval desta folha até o harness ser corrigido; a mudança de "supervisor" para "SUPERVISOR" neles não é verificada ainda.
-- `src/i18n/arquitetura.json` já tem "A arquitetura aparece aqui quando o SUPERVISOR for chamado." (com "aqui"), e B-8 põe em `spec.json` a versão sem "aqui". São duas frases quase iguais. Decisão do dono: uma só, ou as duas.
-- Esta folha começa quando a folha papeis-e-estados estiver em `painel-v1`. Hoje a tarefa 257 já está lá; a 4 ainda não.
-- Tamanho: oito caminhos fora de `tests/`, effort S (limite de doze por folha).
+(none)
 
 ## Success Criteria
 
@@ -126,16 +145,16 @@ eval_1() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
   timeout 120 npm run typecheck 2>&1 | tail -40 || return 1
-  timeout 300 nice -n 10 npx vitest run tests/unit/idioma.spec.ts 2>&1 | tail -60 || return 1
+  timeout 300 nice -n 10 npx vitest run tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/papeis-e-estados.spec.ts tests/unit/foto.spec.ts 2>&1 | tail -60 || return 1
 }
-# eval_2: a tela com o build novo. Só o arquivo novo decide o resultado (os testes antigos ficam de fora: ver Open Questions).
+# eval_2: a tela com o build novo: o arquivo novo e a altura da página. Os outros testes antigos rodam no fechamento.
 eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
   timeout 600 npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
-  flock /tmp/agent-observatory-e2e.lock timeout 900 npx playwright test tests/e2e/arquitetura-idioma.spec.ts --reporter=list 2>&1 | tail -60 || return 1
+  flock /tmp/agent-observatory-e2e.lock timeout 900 npx playwright test tests/e2e/arquitetura-idioma.spec.ts tests/e2e/tarefa-cabe.spec.ts --reporter=list 2>&1 | tail -60 || return 1
 }
 ```
 
@@ -147,14 +166,14 @@ success_criteria:
     description: "typecheck e a varredura de texto solto (ID-4) nos cinco arquivos da folha: Graph, Balao, a página da tarefa, titulo e foto"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-9, B-10, B-11]
+    verifies: [B-1, B-2, B-3, B-4, B-9, B-10, B-11, B-12, B-13]
     terminal: true
     expected_duration_sec: 120
   - id: eval_2
     description: "a barra de zoom com a classe nos dois botões e 44 px no celular; o espaçamento largo da barra com o painel aberto; a página da tarefa em espanhol e inglês com o título de tarefa igual; a dica da aba Arquitetura com SUPERVISOR"
     runnable: bash
     check_type: deterministic
-    verifies: [B-5, B-6, B-7, B-8, B-11]
+    verifies: [B-5, B-6, B-7, B-8, B-11, B-14]
     terminal: true
     expected_duration_sec: 420
 retry_policy:
