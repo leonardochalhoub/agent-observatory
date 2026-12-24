@@ -129,9 +129,9 @@ Eixo: `<text x={m - 5} y={y(24) + 4} fontSize="12" fontWeight="600" textAnchor="
 Testes antigos que rodam juntos: `tokenomics-historia.spec.ts` e `tokenomics-equipe.spec.ts` inteiros, uma vez. Nenhum deles deve precisar mudar; se um cair, a causa é do código, não do teste, salvo se ele citar o botão de tema.
 
 ## Bordas
-- entrada: tarefa de 5 pontos sem par estimado, e pontos `null`: sem estimativa (TKA-2).
-- legado: resposta antiga sem `pelosPontos`: a frase não aparece e a conta é a de hoje (TA-1, com `DADOS`).
-- colisao: tarefa com as duas estimativas e com pontos: valem as duas estimativas (TKA-1).
+- entrada: tarefa de 5 pontos sem par estimado, e pontos `null`: sem estimativa (tests/unit/tokenomics-acertos.spec.ts)
+- legado: resposta antiga sem `pelosPontos`: a frase não aparece e a conta é a de hoje (tests/e2e/tokenomics-acertos.spec.ts)
+- colisao: tarefa com as duas estimativas e com pontos: valem as duas estimativas (tests/unit/tokenomics-acertos.spec.ts)
 - tempo: n/a — nenhuma data nova.
 - falha: n/a — não muda leitura de arquivo; sem o registro de estimativas não há média, e tudo fica sem estimativa (TK-R3).
 - real: n/a — os dados reais não entram no repositório; a prévia é conferida depois da entrega.
