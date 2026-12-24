@@ -120,5 +120,11 @@
   "juiz": ["juez", "judge"],
   "executor da fábrica": ["ejecutor de la factory", "factory executor"],
   "supervisor": ["supervisor", "supervisor"],
-  "Esperando o teste do GitHub": ["Esperando la prueba de GitHub", "Waiting for the GitHub test"]
+  "Esperando o teste do GitHub": ["Esperando la prueba de GitHub", "Waiting for the GitHub test"],
+  "Ver detalhes": ["Ver detalles", "See details"],
+  "Fechar aviso": ["Cerrar aviso", "Dismiss notice"],
+  "{n} avisos do painel": ["{n} avisos del panel", "{n} panel notices"],
+  "O que eles registram ficou fora dos números.": ["Lo que registran quedó fuera de los números.", "What they record is missing from the numbers."],
+  "As tarefas podem estar atrasadas.": ["Las tareas pueden estar desactualizadas.", "Tasks may be out of date."],
+  "O custo dessas chamadas ficou fora do total.": ["El costo de esas llamadas quedó fuera del total.", "The cost of these calls is missing from the total."]
 }

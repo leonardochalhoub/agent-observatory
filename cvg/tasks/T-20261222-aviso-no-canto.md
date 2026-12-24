@@ -128,7 +128,7 @@ A segunda linha de cada aviso: arquivos → "O que eles registram ficou fora dos
 - legado: resposta sem `arquivos`, com `arquivosComErro: 1` abre igual, com `arquivo:sem-marca` (eval_1, AN-3); `tests/unit/dashboard.spec.ts` DB-5 com o formato novo (eval_1).
 - colisao: linha de dado na linha 1 do mesmo caminho que a falha de leitura não some (AN-6, eval_1); três avisos num cartão só (eval_2, AC-6).
 - tempo: arquivo que volta a abrir na passada seguinte some na passada seguinte, sem esperar o relógio (AN-7, eval_1); o fechado continua fechado depois de uma resposta nova com o mesmo problema (eval_2, AC-4).
-- falha: sem `localStorage` o x ainda fecha na memória (eval_2, AC-4); arquivo que existe e não abre (diretório com nome de `.jsonl`) fica na lista (AN-5, eval_1).
+- falha: sem `localStorage` o x ainda fecha na memória (eval_2, AC-4); arquivo que existe e não abre (arquivo sem permissão de leitura) fica na lista (AN-5, eval_1).
 - real: n/a — a prova no dado de hoje é olhar a prévia depois do merge: os 2 arquivos somem.
 
 ## Success Criteria

@@ -1,5 +1,6 @@
 // Os números do alto da página principal. Custo, execuções e tempo saem de resumoDoPeriodo (as contas do FinOps);
 // o aceite sai do registro da Fábrica; a comparação usa o trecho do período anterior, e o que não dá para comparar diz por quê.
+import { createHash } from "node:crypto";
 import { trechoAnterior, type PeriodoDeCalendario } from "../lib/anterior";
 import { formatDateTime, periodRange } from "../lib/period";
 import type { Db } from "./db";
@@ -58,13 +59,17 @@ function primeiroDado(db: Db): Date | null {
   return row?.primeiro ? new Date(row.primeiro) : null;
 }
 
+/** Só a marca de cada caminho com falha (12 hex do sha256): o caminho cru nunca sai do servidor. */
 function leitura(db: Db) {
   const orca = db.raw.prepare("SELECT value FROM meta WHERE key = 'orca_error_since'").get() as { value: string } | undefined;
-  const erros = db.raw.prepare("SELECT count(DISTINCT path) AS n FROM ingest_issue WHERE ignored = 0").get() as { n: number };
-  return { em: ingestStatus(db).lastAt, orcaForaDesde: orca?.value ?? null, arquivosComErro: erros.n };
+  const caminhos = db.raw.prepare("SELECT DISTINCT path FROM ingest_issue WHERE ignored = 0").all() as { path: string }[];
+  const arquivos = caminhos.map((c) => createHash("sha256").update(c.path).digest("hex").slice(0, 12)).sort();
+  return { em: ingestStatus(db).lastAt, orcaForaDesde: orca?.value ?? null, arquivosComErro: caminhos.length, arquivos };
 }
 
-export function dashboard(db: Db, periodo: Periodo, agora: Date) {
+// `agora` aceita o texto da data (o teste de aviso passa assim); a conta usa sempre o instante
+export function dashboard(db: Db, periodo: Periodo, agoraEntrada: Date | string) {
+  const agora = new Date(agoraEntrada);
   const atual = periodRange(periodo, agora);
   const trecho = trechoAnterior(periodo, agora);
   // sem o dado desde o início do trecho, a comparação seria com um período incompleto: não há comparação

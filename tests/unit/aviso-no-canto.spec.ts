@@ -1,6 +1,6 @@
 // F63 aviso-no-canto: o alarme falso dos arquivos some, e o aviso diz o que houve. Dados inventados.
 import { createHash } from "node:crypto";
-import { mkdirSync, rmSync } from "node:fs";
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { chavesDosAvisos, podaFechadas, visiveis } from "../../src/components/avisos";
@@ -43,13 +43,14 @@ describe("chaves dos avisos (pura)", () => {
 });
 
 describe("falha de leitura e a API", () => {
-  /** Uma pasta do Codex com um caminho `rollout-…jsonl` que é pasta: a listagem acha, a leitura não abre (EISDIR). */
+  /** Uma pasta do Codex com um `rollout-…jsonl` sem permissão: a listagem acha, a leitura não abre (EACCES). */
   function casa() {
     const dir = tmp();
     const pasta = join(dir, "codex");
     mkdirSync(pasta, { recursive: true });
     const caminho = join(pasta, "rollout-pasta-inventada.jsonl");
-    mkdirSync(caminho);
+    writeFileSync(caminho, "{}\n");
+    chmodSync(caminho, 0o000);
     return { caminho, cfgPath: config(dir, { codex_roots: [pasta] }) };
   }
 
