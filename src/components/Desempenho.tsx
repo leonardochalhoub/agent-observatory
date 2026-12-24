@@ -8,7 +8,8 @@ import { Estado } from "./Estado";
 import { useIdioma } from "./Idioma";
 import { dataCurta, int } from "./format";
 import { DesempenhoCausas, linhasDasCausas, type ChaveDaCausa } from "./DesempenhoCausas";
-import { DesempenhoLicoes } from "./DesempenhoLicoes";
+import { DesempenhoLicoes, FILTROS, type Filtro } from "./DesempenhoLicoes";
+import { DesempenhoCiclo, DesempenhoPesa, type Bloco } from "./DesempenhoCiclo";
 import { t, localAtual, type Chave } from "@/lib/idioma";
 import { causaPrincipal } from "@/lib/desempenho";
 import { PERIODOS, curto } from "@/lib/indicadores";
@@ -44,7 +45,7 @@ export const EXPLICA_CAUSA: Record<Causa, Chave> = {
 // ---------- tempo e resultado ----------
 
 /** Minutos por extenso; 0 é "0". */
-const tempo = (min: number) => (min === 0 ? "0" : curto(min * 60_000));
+export const tempo = (min: number) => (min === 0 ? "0" : curto(min * 60_000));
 /** Em lugar estreito: com horas e minutos, sem o "min" final e com dois dígitos ("2 h 04"). */
 export const estreito = (min: number) => (min >= 60 && min % 60 ? `${int(Math.floor(min / 60))} h ${String(min % 60).padStart(2, "0")}` : tempo(min));
 const decimal = (n: number, casas: number) => n.toLocaleString(localAtual(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
@@ -71,8 +72,8 @@ const SELO: Record<Resultado | "sem" | "andamento", Chave> = {
 };
 
 /** O número do texto já traduzido ganha a marca pedida. */
-const comNumero = (texto: string, marca: (n: string, i: number) => React.ReactNode) => texto.split(/(\d+)/).map((p, i) => (i % 2 ? marca(p, i) : p));
-const negrito = (n: string, i: number) => <b key={i}>{n}</b>;
+export const comNumero = (texto: string, marca: (n: string, i: number) => React.ReactNode) => texto.split(/(\d+)/).map((p, i) => (i % 2 ? marca(p, i) : p));
+export const negrito = (n: string, i: number) => <b key={i}>{n}</b>;
 
 // ---------- a ordem ----------
 
@@ -105,113 +106,24 @@ function ordena(linhas: Linha[], ordem: Ordem): Linha[] {
   });
 }
 
-// ---------- os quatro cartões ----------
+// ---------- o alto de Tarefas ----------
 
-const CARTOES = {
-  comparadas: "Tarefas comparadas",
-  dentro: "Não passaram do previsto",
-  acima: "Horas perdidas acima do previsto",
-  causa: "Causa que mais pesa",
-} satisfies Record<string, Chave>;
-
-function mediana(lista: number[]): number {
-  const o = [...lista].sort((a, b) => a - b);
-  const m = Math.floor(o.length / 2);
-  return o.length % 2 ? o[m]! : Math.round((o[m - 1]! + o[m]!) / 2);
-}
-
-function Cartoes({ data, abreCausa }: { data: Resposta | null; abreCausa: (causa: Causa) => void }) {
-  if (!data) {
-    return (
-      <div className="desempenho-cartoes" aria-hidden="true">
-        {Object.entries(CARTOES).map(([id, titulo]) => (
-          <section key={id} className="desempenho-cartao">
-            <h2>{t(titulo)}</h2>
-            <div className="esqueleto" />
-            <div className="esqueleto" />
-          </section>
-        ))}
-      </div>
-    );
-  }
-  const { numeros, tarefas } = data;
-  const fechadas = tarefas.filter((l) => !l.aberta);
-  const abertas = tarefas.length - fechadas.length;
-  const semEstimativa = fechadas.filter((l) => l.previstoMin === null).length;
-  const depois = fechadas.filter((l) => l.previstoMin !== null && l.quando === "depois").length;
-  const comparadas = fechadas.filter((l) => l.previstoMin !== null && (numeros.base !== "antes" || l.quando === "antes"));
-  const conta = (r: Resultado) => comparadas.filter((l) => l.resultado === r).length;
-  const [abaixo, passou, dentro, muito] = [conta("abaixo"), conta("passou"), conta("dentro"), conta("muito-acima")];
-  const passadas = comparadas.filter((l) => acima(l.resultado));
-  const nada = numeros.comparadas === 0;
-  const apoio = [
-    t(fechadas.length === 1 ? "de {n} concluída" : "de {n} concluídas", { n: int(fechadas.length) }),
-    t("{n} sem estimativa", { n: int(semEstimativa) }),
-    t(depois === 1 ? "{n} estimada depois" : "{n} estimadas depois", { n: int(depois) }),
-    ...(abertas ? [t("{n} em andamento", { n: int(abertas) })] : []),
-  ].join(" · ");
-  const fatias: [Resultado, string][] = [
-    ["abaixo", t("{n} abaixo", { n: abaixo })],
-    ["passou", t(passou === 1 ? "{n} passou" : "{n} passaram", { n: passou })],
-    ["dentro", t("{n} dentro", { n: dentro })],
-    ["muito-acima", t("{n} muito acima", { n: muito })],
-  ];
-  const causa = nada ? null : numeros.causa;
-  const daCausa = passadas.reduce((s, l) => s + (l.causas.find((c) => c.causa === causa)?.minutos ?? 0), 0);
-  const exigiam = nada ? [] : comparadas.filter((l) => l.resultado === "muito-acima" && l.licao.estado !== "nao-precisa");
-  const faltam = exigiam.filter((l) => l.licao.estado === "falta").length;
+/** Quantas foram comparadas e quantas não passaram do previsto. */
+function Alto({ tarefas, numeros }: { tarefas: Linha[]; numeros: Resposta["numeros"] }) {
+  const comparadas = tarefas.filter((l) => !l.aberta && l.previstoMin !== null && (numeros.base !== "antes" || l.quando === "antes"));
+  const dentro = comparadas.filter((l) => l.resultado === "abaixo" || l.resultado === "dentro").length;
+  const pct = comparadas.length ? Math.round((dentro * 100) / comparadas.length) : null;
+  const [quantas, naoPassaram] = t("{n} comparadas · {pct}% não passaram do previsto", { n: int(numeros.comparadas), pct: pct ?? 0 }).split(" · ");
   return (
-    <div className="desempenho-cartoes">
-      <section className="desempenho-cartao" data-testid="desempenho-comparadas">
-        <h2>{t(CARTOES.comparadas)}</h2>
-        <strong>{nada ? "–" : int(numeros.comparadas)}</strong>
-        <p>{apoio}</p>
-      </section>
-      <section className="desempenho-cartao" data-testid="desempenho-dentro">
-        <h2>{t(CARTOES.dentro)}</h2>
-        <strong>{nada || !comparadas.length ? "–" : `${Math.round(((abaixo + dentro) * 100) / comparadas.length)}%`}</strong>
-        <div className="faixa" aria-hidden="true">
-          {(["abaixo", "dentro", "passou", "muito-acima"] as const).map((r) => {
-            const n = conta(r);
-            return n > 0 && <span key={r} data-resultado={r} style={{ flexGrow: n }} />;
-          })}
-        </div>
-        <div className="contas">
-          {fatias.map(([r, texto]) => (
-            <span key={r} data-resultado={r}>{comNumero(texto, negrito)}</span>
-          ))}
-        </div>
-      </section>
-      <section className="desempenho-cartao maior" data-testid="desempenho-acima">
-        <h2>{t(CARTOES.acima)}</h2>
-        <strong>{nada ? "–" : tempo(numeros.minutosAcima).replace(/\s/g, "").split(/(h|min)/).map((p, i) => (i % 2 ? <small key={i}>{p}</small> : p))}</strong>
-        <p>
-          {passadas.length
-            ? t(passadas.length === 1 ? "em {n} tarefa · mediana de {tempo}" : "em {n} tarefas · mediana de {tempo}", { n: passadas.length, tempo: tempo(mediana(passadas.map(sobra))) })
-            : t("nenhuma tarefa passou")}
-        </p>
-      </section>
-      <section className="desempenho-cartao" data-testid="desempenho-causa">
-        <h2>{t(CARTOES.causa)}</h2>
-        <strong className="texto">
-          {causa ? (
-            <button type="button" className="dc-cartao" data-testid="cartao-causa" onClick={() => abreCausa(causa)}>
-              {t(NOME_DA_CAUSA[causa])}
-            </button>
-          ) : (
-            "–"
-          )}
-        </strong>
-        <p>
-          {causa
-            ? t("{tempo} · {pct}% das horas perdidas", { tempo: tempo(daCausa), pct: numeros.minutosAcima ? Math.round((daCausa * 100) / numeros.minutosAcima) : 0 })
-            : t(numeros.minutosAcima > 0 ? "Sem explicação" : "sem horas perdidas")}
-        </p>
-        {exigiam.length > 0 && (
-          <p className="ir">{faltam ? t(faltam === 1 ? "{n} tarefa ainda sem lição" : "{n} tarefas ainda sem lição", { n: faltam }) : t("todas com lição escrita")}</p>
-        )}
-      </section>
-    </div>
+    <p data-testid="desempenho-alto">
+      <span data-testid="desempenho-comparadas">{quantas}</span>
+      {pct !== null && (
+        <>
+          {" · "}
+          <span data-testid="desempenho-dentro">{naoPassaram}</span>
+        </>
+      )}
+    </p>
   );
 }
 
@@ -542,7 +454,7 @@ const COLUNAS: [string, Chave, Coluna | "resultado" | null][] = [
 ];
 const PRIMEIRAS = 12;
 
-function Tarefas({ tarefas, comFactory, visoes }: { tarefas: Linha[]; comFactory: boolean; visoes: React.ReactNode }) {
+function Tarefas({ tarefas, numeros, comFactory, trilho, espera }: { tarefas: Linha[]; numeros: Resposta["numeros"]; comFactory: boolean; trilho: (lado: React.ReactNode) => React.ReactNode; espera: string | null }) {
   const param = useSearchParams().get("tarefa");
   const [so, setSo] = useState(false);
   const [ordem, setOrdem] = useState<Ordem>(null);
@@ -598,16 +510,16 @@ function Tarefas({ tarefas, comFactory, visoes }: { tarefas: Linha[]; comFactory
 
   return (
     <div ref={raiz}>
-      <div className="desempenho-controles">
-        {visoes}
+      {trilho(
         <button type="button" role="switch" aria-checked={so} className="desempenho-so" onClick={() => setSo(!so)}>
           <i aria-hidden="true" />
           {t("Ver só o que passou")}
-        </button>
-      </div>
+        </button>,
+      )}
       <section className="desempenho-caixa">
         <header>
           <h2>{t("Tarefas: estimativa e realidade")}</h2>
+          <Alto tarefas={tarefas} numeros={numeros} />
           <p>{t("Dentro do previsto: até 1,5× ou menos de 15 min de diferença. Passou: até 2×. Muito acima: mais de 2×. Abaixo: menos da metade.")}</p>
           <p className="legenda-pequena">{t("O traço em cada barra é o previsto.")}</p>
         </header>
@@ -674,7 +586,10 @@ function Tarefas({ tarefas, comFactory, visoes }: { tarefas: Linha[]; comFactory
           </table>
         )}
         <div className="desempenho-rodape">
-          <p className="desempenho-pe">{t("Horários de Brasília (UTC−3). Tempo real não conta a espera pelo dono.")}</p>
+          <p className="desempenho-pe">
+            {t("Horários de Brasília (UTC−3). Tempo real não conta a espera pelo dono.")}
+            {espera !== null && ` ${espera}`}
+          </p>
           {lista.length > PRIMEIRAS && (
             <button type="button" className="desempenho-todas" onClick={() => setTodas(!todas)}>
               {todas ? t("Ver só 12") : t("Ver todas ({n})", { n: lista.length })}
@@ -689,9 +604,9 @@ function Tarefas({ tarefas, comFactory, visoes }: { tarefas: Linha[]; comFactory
 // ---------- a página ----------
 
 const VISOES = [
-  ["tarefas", "Tarefas"],
-  ["causas", "Causas"],
   ["licoes", "Lições"],
+  ["causas", "Causas"],
+  ["tarefas", "Tarefas"],
 ] as const satisfies readonly (readonly [string, Chave])[];
 type Visao = (typeof VISOES)[number][0];
 
@@ -709,24 +624,36 @@ export function Desempenho() {
   const recorte = alvo?.startsWith("factory=") ? alvo : null;
   const aoVivo = useLiveCalmo(30_000);
   const { data, falhou, tentar } = useBusca<Resposta>(`/api/desempenho?periodo=${periodo}${recorte ? `&${recorte}` : ""}`, aoVivo);
-  const visao: Visao = VISOES.find(([chave]) => chave === params.get("visao"))?.[0] ?? "tarefas";
+  // o link da página de uma tarefa (`?tarefa=` sem `visao`) abre Tarefas
+  const visao: Visao = VISOES.find(([chave]) => chave === params.get("visao"))?.[0] ?? (params.get("visao") === null && params.has("tarefa") ? "tarefas" : "licoes");
+  const filtro: Filtro = FILTROS.find(([chave]) => chave === params.get("licao"))?.[0] ?? "todas";
   const [causaAberta, setCausaAberta] = useState<ChaveDaCausa | null>(null);
   const [focar, setFocar] = useState<ChaveDaCausa | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
-  const vai = (nova: Visao) => {
-    if (nova === visao) return;
+  const navega = (muda: (novo: URLSearchParams) => void) => {
     const novo = new URLSearchParams(params.toString());
-    novo.delete("tarefa");
-    if (nova === "tarefas") novo.delete("visao");
-    else novo.set("visao", nova);
-    window.history.pushState(null, "", `${window.location.pathname}?${novo}`);
+    muda(novo);
+    if (novo.toString() !== params.toString()) window.history.pushState(null, "", `${window.location.pathname}?${novo}`);
   };
-  const abreCausa = (causa: Causa) => {
+  const vai = (nova: Visao, licao: Filtro = "todas") =>
+    navega((novo) => {
+      novo.delete("tarefa");
+      novo.delete("licao");
+      novo.set("visao", nova);
+      if (licao !== "todas") novo.set("licao", licao);
+    });
+  const filtra = (chave: Filtro) =>
+    navega((novo) => {
+      if (chave === "todas") novo.delete("licao");
+      else novo.set("licao", chave);
+    });
+  const abreCausa = (causa: ChaveDaCausa) => {
     setCausaAberta(causa);
     setFocar(causa);
     vai("causas");
   };
-  // vindo do cartão: o foco vai para a seta quando a tabela de causas já está na tela
+  const abreBloco = (bloco: Bloco) => vai(bloco === "erro" ? "tarefas" : "licoes", bloco === "trava" ? "trava" : bloco === "ganho" ? "ajudou" : "todas");
+  // vindo da faixa: o foco vai para a seta quando a tabela de causas já está na tela
   useEffect(() => {
     if (focar === null) return;
     const seta = raiz.current?.querySelector<HTMLElement>(`tr[data-causa="${focar}"] .desempenho-abre`);
@@ -739,13 +666,31 @@ export function Desempenho() {
   const visoes = (
     <div role="group" aria-label={t("Visão")} className="dc-visoes">
       {VISOES.map(([chave, rotulo]) => (
-        <button key={chave} type="button" data-testid={`visao-${chave}`} aria-pressed={visao === chave} onClick={() => vai(chave)}>
+        <button key={chave} type="button" data-testid={`visao-${chave}`} aria-pressed={visao === chave} onClick={() => visao !== chave && vai(chave)}>
           {t(rotulo)}
           <small>{int(quantas[chave])}</small>
         </button>
       ))}
     </div>
   );
+  const trilho = (lado: React.ReactNode) => (
+    <div className="desempenho-trilho">
+      {visoes}
+      {lado}
+    </div>
+  );
+  const filtros = (
+    <div role="group" aria-label={t("Mostrar lições")} className="desempenho-filtros">
+      {FILTROS.map(([chave, rotulo]) => (
+        <button key={chave} type="button" data-testid={`licao-filtro-${chave}`} aria-pressed={filtro === chave} onClick={() => filtra(chave)}>
+          {t(rotulo)}
+        </button>
+      ))}
+    </div>
+  );
+  // na visão Tarefas, a espera não registrada vai para o pé
+  const espera = visao === "tarefas" ? data?.avisos.find((a) => a.tipo === "espera-nao-registrada") : undefined;
+  const avisos = data?.avisos.filter((a) => a !== espera) ?? [];
   const escolhe = (chave: string) => {
     const novo = new URLSearchParams(params.toString());
     novo.set("periodo", chave);
@@ -770,29 +715,34 @@ export function Desempenho() {
         <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} />
       ) : (
         <>
-          {data && (
-            <p className="desempenho-frase" data-testid="desempenho-frase">
-              {t(data.numeros.base === "antes"
-                ? "Antes de começar, a Factory acha as tarefas parecidas e prevê o tempo. Aqui o previsto encontra o que aconteceu."
-                : "Ainda há poucas tarefas estimadas antes de começar: a conta usa estimativas feitas depois das tarefas prontas.")}
-            </p>
-          )}
-          {data && data.avisos.length > 0 && (
+          {avisos.length > 0 && (
             <ul className="desempenho-avisos" data-testid="desempenho-avisos">
-              {data.avisos.map((a) => (
+              {avisos.map((a) => (
                 <li key={a.tipo}>{t(AVISO[a.tipo], { n: a.n ?? "" })}</li>
               ))}
             </ul>
           )}
-          <Cartoes data={data} abreCausa={abreCausa} />
+          <DesempenhoCiclo data={data} abre={abreBloco} />
+          <DesempenhoPesa data={data} linhas={causas} abre={abreCausa} />
           {!data ? (
-            <Estado tipo="carregando" linhas={12} />
+            <Estado tipo="carregando" linhas={6} />
           ) : visao === "tarefas" ? (
-            <Tarefas tarefas={data.tarefas} comFactory={recorte === null} visoes={visoes} />
+            <Tarefas
+              tarefas={data.tarefas}
+              numeros={data.numeros}
+              comFactory={recorte === null}
+              trilho={trilho}
+              espera={espera ? t(AVISO[espera.tipo], { n: espera.n ?? "" }) : null}
+            />
+          ) : visao === "causas" ? (
+            <>
+              {trilho(null)}
+              <DesempenhoCausas linhas={causas} aberta={causaAberta} abre={setCausaAberta} {...{ comparadas: data.numeros.comparadas, base: data.numeros.base }} />
+            </>
           ) : (
             <>
-              <div className="desempenho-controles">{visoes}</div>
-              {visao === "causas" ? <DesempenhoCausas linhas={causas} aberta={causaAberta} abre={setCausaAberta} /> : <DesempenhoLicoes licoes={data.licoes} />}
+              {trilho(filtros)}
+              <DesempenhoLicoes key={filtro} licoes={data.licoes} filtro={filtro} quantas={recorte?.startsWith("factory=") ? 2 : 3} />
             </>
           )}
         </>

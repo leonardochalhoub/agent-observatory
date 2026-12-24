@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T08:17:04Z
-graph_revision_digest: sha256:383105f16e750bb4cbc4536f5cb1721fc490ddc2325184633f6335e5b67d9bc8
+graph_revision_digest: sha256:34d58687a8f97a826326de1ff7c3edcc11ddab9b28e9bf2bddaef9ebe08d623d
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1223,6 +1223,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T08:17:04Z
   validator_version: 2
+- id: T-20261222-aprendeu-tela
+  path: cvg/tasks/T-20261222-aprendeu-tela.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T08:17:04Z
+  validator_version: 2
 - id: T-20261222-atalhos
   path: cvg/tasks/T-20261222-atalhos.md
   status: ready
@@ -1397,6 +1403,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-24T08:17:04Z
   validator_version: 2
+- id: T-20261222-filtro-na-coluna-c2
+  path: cvg/tasks/T-20261222-filtro-na-coluna-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T08:17:04Z
+  validator_version: 2
 - id: T-20261222-finops-barras
   path: cvg/tasks/T-20261222-finops-barras.md
   status: ready
@@ -1557,6 +1569,12 @@ tasks:
   path: cvg/tasks/T-20261222-precos-5-6.md
   status: ready
   effort: XS
+  last_validated: 2026-12-24T08:17:04Z
+  validator_version: 2
+- id: T-20261222-quadro-cabe-c2
+  path: cvg/tasks/T-20261222-quadro-cabe-c2.md
+  status: ready
+  effort: S
   last_validated: 2026-12-24T08:17:04Z
   validator_version: 2
 - id: T-20261222-quadro-certo
@@ -2165,6 +2183,7 @@ ready_queue:
   - T-20261222-aba-factories-c2
   - T-20261222-agile-conversa
   - T-20261222-aprendeu-dados
+  - T-20261222-aprendeu-tela
   - T-20261222-atalhos
   - T-20261222-ate-o-span
   - T-20261222-aviso-no-canto-c2-c2
@@ -2194,6 +2213,7 @@ ready_queue:
   - T-20261222-factories-idioma
   - T-20261222-factories-no-periodo-c2
   - T-20261222-factories-selos
+  - T-20261222-filtro-na-coluna-c2
   - T-20261222-finops-barras
   - T-20261222-finops-dia-a-dia-c2
   - T-20261222-finops-topo
@@ -2221,6 +2241,7 @@ ready_queue:
   - T-20261222-pagina-inicial
   - T-20261222-painel-vivo
   - T-20261222-precos-5-6
+  - T-20261222-quadro-cabe-c2
   - T-20261222-quadro-certo
   - T-20261222-quadro-dados
   - T-20261222-quadro-tela
@@ -2266,8 +2287,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 326
-  ready: 297
+  total: 329
+  ready: 300
   in_progress: 0
   blocked: 0
   done: 0
