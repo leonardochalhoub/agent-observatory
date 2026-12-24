@@ -51,9 +51,10 @@ tests:
     - tests/e2e/finops-barras.spec.ts
     - tests/e2e/finops-dias.spec.ts
     - tests/e2e/operacoes-acabamento.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lívia
+signed_off_at: 2026-12-24T06:29:58Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:80f8cbf925b0577e97ef8f79519f7dbd79aa1acc5261c2907d17dc3a02d78bad
 ---
 Papel: worker Alma | especialista-telas.
 
