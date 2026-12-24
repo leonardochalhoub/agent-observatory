@@ -43,9 +43,10 @@ tests:
   paths:
     - tests/unit/arrasto.spec.ts
     - tests/e2e/cartao-arrasta.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-24T12:54:35Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:bf9a15a3a48054bc387e6ba0fae6457c70584c003e6c761cd63023776aaa3f23
 ---
 Papel: worker Lia | especialista-telas; leia a definição dela e atue como tal.
 
