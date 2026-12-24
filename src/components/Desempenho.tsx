@@ -58,14 +58,18 @@ function julga(l: Linha): Resultado | null {
 }
 const acima = (r: Resultado | null) => r === "passou" || r === "muito-acima";
 
-const SELO: Record<Resultado | "sem" | "andamento", [string, Chave]> = {
-  abaixo: ["▼", "Abaixo do previsto"],
-  dentro: ["✓", "Dentro do previsto"],
-  passou: ["▲", "Passou"],
-  "muito-acima": ["▲▲", "Muito acima"],
-  sem: ["?", "Não comparável"],
-  andamento: ["", "Em andamento"],
+const SELO: Record<Resultado | "sem" | "andamento", Chave> = {
+  abaixo: "Abaixo do previsto",
+  dentro: "Dentro do previsto",
+  passou: "Passou",
+  "muito-acima": "Muito acima",
+  sem: "Não comparável",
+  andamento: "Em andamento",
 };
+
+/** O número do texto já traduzido ganha a marca pedida. */
+const comNumero = (texto: string, marca: (n: string, i: number) => React.ReactNode) => texto.split(/(\d+)/).map((p, i) => (i % 2 ? marca(p, i) : p));
+const negrito = (n: string, i: number) => <b key={i}>{n}</b>;
 
 // ---------- a ordem ----------
 
@@ -143,11 +147,11 @@ function Cartoes({ data }: { data: Resposta | null }) {
     t(depois === 1 ? "{n} estimada depois" : "{n} estimadas depois", { n: int(depois) }),
     ...(abertas ? [t("{n} em andamento", { n: int(abertas) })] : []),
   ].join(" · ");
-  const fatias: [Resultado, number, string][] = [
-    ["abaixo", abaixo, t("{n} abaixo", { n: abaixo })],
-    ["passou", passou, t(passou === 1 ? "{n} passou" : "{n} passaram", { n: passou })],
-    ["dentro", dentro, t("{n} dentro", { n: dentro })],
-    ["muito-acima", muito, t("{n} muito acima", { n: muito })],
+  const fatias: [Resultado, string][] = [
+    ["abaixo", t("{n} abaixo", { n: abaixo })],
+    ["passou", t(passou === 1 ? "{n} passou" : "{n} passaram", { n: passou })],
+    ["dentro", t("{n} dentro", { n: dentro })],
+    ["muito-acima", t("{n} muito acima", { n: muito })],
   ];
   const causa = nada ? null : numeros.causa;
   const daCausa = passadas.reduce((s, l) => s + (l.causas.find((c) => c.causa === causa)?.minutos ?? 0), 0);
@@ -164,19 +168,20 @@ function Cartoes({ data }: { data: Resposta | null }) {
         <h2>{t(CARTOES.dentro)}</h2>
         <strong>{nada || !comparadas.length ? "–" : `${Math.round(((abaixo + dentro) * 100) / comparadas.length)}%`}</strong>
         <div className="faixa" aria-hidden="true">
-          {fatias.map(([r, n]) => (
-            <span key={r} data-resultado={r} style={{ flexGrow: n }} />
-          ))}
+          {(["abaixo", "dentro", "passou", "muito-acima"] as const).map((r) => {
+            const n = conta(r);
+            return n > 0 && <span key={r} data-resultado={r} style={{ flexGrow: n }} />;
+          })}
         </div>
         <div className="contas">
-          {fatias.map(([r, , texto]) => (
-            <span key={r} data-resultado={r}>{texto}</span>
+          {fatias.map(([r, texto]) => (
+            <span key={r} data-resultado={r}>{comNumero(texto, negrito)}</span>
           ))}
         </div>
       </section>
       <section className="desempenho-cartao maior" data-testid="desempenho-acima">
         <h2>{t(CARTOES.acima)}</h2>
-        <strong>{nada ? "–" : tempo(numeros.minutosAcima).split(/(h|min)/).map((p, i) => (i % 2 ? <small key={i}>{p}</small> : p))}</strong>
+        <strong>{nada ? "–" : tempo(numeros.minutosAcima).replace(/\s/g, "").split(/(h|min)/).map((p, i) => (i % 2 ? <small key={i}>{p}</small> : p))}</strong>
         <p>
           {passadas.length
             ? t(passadas.length === 1 ? "em {n} tarefa · mediana de {tempo}" : "em {n} tarefas · mediana de {tempo}", { n: passadas.length, tempo: tempo(mediana(passadas.map(sobra))) })
@@ -214,19 +219,24 @@ function Barra({ l }: { l: Linha }) {
     );
   }
   const r = l.realMin / l.previstoMin;
+  const fora = !l.aberta && r > 2.5;
   return (
     <>
       <div
-        className={l.aberta ? "desempenho-pr aberta" : "desempenho-pr"}
+        className={["desempenho-pr", l.aberta && "aberta", fora && "fora"].filter(Boolean).join(" ")}
         data-resultado={julga(l) ?? undefined}
         role="img"
         aria-label={t("Previsto {previsto}, real {real}", { previsto: tempo(l.previstoMin), real: tempo(l.realMin) })}
       >
         <span className="trilha" />
-        <span className="r1" style={{ width: `${Math.min(r, 1) * 40}%` }} />
-        {r > 1 && <span className="r2" style={{ width: `calc(${(Math.min(r, 2.5) - 1) * 40}% - 1px)` }} />}
+        <span className={r > 1 ? "r1" : "r1 so"} style={{ width: `${Math.min(r, 1) * 40}%` }} />
+        {r > 1 && <span className="r2" style={{ width: fora ? "calc(60% - 15px)" : `${(Math.min(r, 2.5) - 1) * 40}%` }} />}
         <span className="traco" />
-        {!l.aberta && r > 2.5 && <span className="fim">»</span>}
+        {fora && (
+          <svg className="fim" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M2 2.5 5.5 6 2 9.5M6.5 2.5 10 6 6.5 9.5" />
+          </svg>
+        )}
       </div>
       <span className="desempenho-razao">{decimal(r, r < 9.95 ? 1 : 0)}×</span>
       <span className="junto">{`${estreito(l.previstoMin)} → ${real}`}</span>
@@ -236,13 +246,22 @@ function Barra({ l }: { l: Linha }) {
 
 function Selo({ l }: { l: Linha }) {
   const chave = l.aberta ? "andamento" : (l.resultado ?? "sem");
-  const [glifo, nome] = SELO[chave];
   const vezes = l.aberta && l.previstoMin !== null ? emVezes(l.realMin, l.previstoMin) : 0;
   return (
     <>
       <span className="desempenho-selo" data-resultado={chave}>
-        {chave === "andamento" ? <span className="giro" aria-hidden="true" /> : <span aria-hidden="true">{glifo}</span>}
-        {t(nome)}
+        {chave === "andamento" ? (
+          <span className="giro" aria-hidden="true" />
+        ) : (
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            {chave === "dentro" && <path d="M2 3.6h8v1.7H2zM2 6.9h8v1.7H2z" />}
+            {chave === "abaixo" && <path d="M1.5 3.5h9L6 9.5z" />}
+            {chave === "passou" && <path d="M1.5 8.5h9L6 2.5z" />}
+            {chave === "muito-acima" && <path d="M1.5 6h9L6 1zM1.5 11h9L6 6z" />}
+            {chave === "sem" && <path d="M2 5.2h8v1.7H2z" />}
+          </svg>
+        )}
+        {t(SELO[chave])}
       </span>
       {vezes > 1 && <span className="nota">{t("já em {r}× o previsto", { r: decimal(vezes, 1) })}</span>}
       {!l.aberta && l.previstoMin !== null && l.quando === "depois" && <span className="nota">{t("estimada depois")}</span>}
@@ -253,20 +272,47 @@ function Selo({ l }: { l: Linha }) {
 
 const pontosDe = (n: number) => t(n === 1 ? "{n} ponto" : "{n} pontos", { n });
 
+/** Número da coluna: em destaque; zero fica apagado. */
+const contagem = (n: number, texto: string) => <span className={n ? "forte" : "zero"}>{texto}</span>;
+const SEM_VALOR = <span className="zero">–</span>;
+
+function Licao({ l }: { l: Linha }) {
+  if (l.aberta || l.previstoMin === null) return SEM_VALOR;
+  if (l.licao.estado === "nao-precisa") return <span className="zero">{t("não precisa")}</span>;
+  const escrita = l.licao.estado === "escrita";
+  return (
+    <span className="desempenho-licao">
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+        {escrita ? <path d="M3 8.5 6.5 12 13 4.5" /> : <path d="M10.8 2.6 13.4 5.2 5.4 13.2 2.4 13.6 2.8 10.6Z" />}
+      </svg>
+      {t(escrita ? "escrita" : "falta")}
+    </span>
+  );
+}
+
 function LinhaDaTarefa({ l, aberta, comFactory, alterna }: { l: Linha; aberta: boolean; comFactory: boolean; alterna: (pelaSeta: boolean) => void }) {
   const causa = [...l.causas].sort((a, b) => b.minutos - a.minutos)[0];
   return (
     <tr className="desempenho-lin" data-tarefa={l.tarefa} data-aberta={aberta || undefined} onClick={() => alterna(false)}>
       <td className="c-t">
         <span className="numero">{l.tarefa}</span> <span className="titulo">{l.titulo}</span>
-        {l.pontos !== null && <span className="desempenho-chip" title={pontosDe(l.pontos)}>{l.pontos}</span>}
         <span className="sub">
-          {l.pontos !== null && `${pontosDe(l.pontos)} · `}
+          {l.pontos !== null && (
+            <span className="pts">
+              {comNumero(pontosDe(l.pontos), (n, i) => <span key={i} className="desempenho-chip">{n}</span>)}
+              {" · "}
+            </span>
+          )}
           {`${dataCurta(l.inicio)} → ${l.fim === null ? t("agora") : dataCurta(l.fim)}`}
-          {comFactory && l.factory !== null && <span className="fac"> · {l.factory}</span>}
+          {comFactory && l.factory !== null && (
+            <span className="fac">
+              <span className="desempenho-sep"> · </span>
+              {l.factory}
+            </span>
+          )}
         </span>
       </td>
-      <td className="c-e">{l.pontos ?? "–"}</td>
+      <td className="c-e">{l.pontos === null ? SEM_VALOR : <span className="desempenho-chip" title={pontosDe(l.pontos)}>{l.pontos}</span>}</td>
       <td className="c-p">
         {l.previstoMin === null ? (
           t("sem estimativa")
@@ -281,11 +327,20 @@ function LinhaDaTarefa({ l, aberta, comFactory, alterna }: { l: Linha; aberta: b
       <td className="c-b"><Barra l={l} /></td>
       <td className="c-rr">{estreito(l.realMin)}</td>
       <td className="c-s"><Selo l={l} /></td>
-      <td className="c-o">{estreito(l.paradaMin)}</td>
-      <td className="c-te">{l.testes.vezes ? `+${l.testes.vezes}` : "0"}</td>
-      <td className="c-j">{l.juizes}</td>
-      <td className="c-c">{causa ? t(NOME_DA_CAUSA[causa.causa]) : "–"}</td>
-      <td className="c-l">{l.aberta || l.previstoMin === null ? "–" : t(l.licao.estado === "escrita" ? "escrita" : l.licao.estado === "falta" ? "falta" : "não precisa")}</td>
+      <td className="c-o">{l.paradaMin ? estreito(l.paradaMin) : <span className="zero">{estreito(0)}</span>}</td>
+      <td className="c-te">{contagem(l.testes.vezes, l.testes.vezes ? `+${l.testes.vezes}` : "0")}</td>
+      <td className="c-j">{contagem(l.juizes, String(l.juizes))}</td>
+      <td className="c-c">
+        {causa ? (
+          <>
+            {t(NOME_DA_CAUSA[causa.causa])}
+            <small>{tempo(causa.minutos)}</small>
+          </>
+        ) : (
+          SEM_VALOR
+        )}
+      </td>
+      <td className="c-l"><Licao l={l} /></td>
       <td className="c-a">
         <button
           type="button"
@@ -298,7 +353,9 @@ function LinhaDaTarefa({ l, aberta, comFactory, alterna }: { l: Linha; aberta: b
             alterna(true);
           }}
         >
-          <span aria-hidden="true">{aberta ? "▴" : "▾"}</span>
+          <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M2.5 4.5 6 8l3.5-3.5" />
+          </svg>
         </button>
       </td>
     </tr>
@@ -505,8 +562,8 @@ function Tarefas({ tarefas, comFactory }: { tarefas: Linha[]; comFactory: boolea
     <div ref={raiz}>
       <div className="desempenho-controles">
         <button type="button" role="switch" aria-checked={so} className="desempenho-so" onClick={() => setSo(!so)}>
-          {t("Ver só o que passou")}
           <i aria-hidden="true" />
+          {t("Ver só o que passou")}
         </button>
       </div>
       <section className="desempenho-caixa">
@@ -530,29 +587,34 @@ function Tarefas({ tarefas, comFactory }: { tarefas: Linha[]; comFactory: boolea
           <table className="desempenho-tabela">
             <thead>
               <tr>
-                {COLUNAS.map(([classe, nome, coluna]) => (
-                  <th key={classe} scope="col" className={classe} aria-sort={ordem && ordem.coluna === coluna ? (ordem.desce ? "descending" : "ascending") : undefined}>
-                    {coluna ? (
-                      <>
-                        <button type="button" onClick={() => clica(coluna)}>
-                          {t(nome)}
-                          {ordem?.coluna === coluna && <span aria-hidden="true">{ordem.desce ? " ↓" : " ↑"}</span>}
-                        </button>
-                        <span className="th-nome">{t(nome)}</span>
-                      </>
-                    ) : classe === "c-a" ? (
-                      <span className="sr-only">{t(nome)}</span>
-                    ) : (
-                      t(nome)
-                    )}
-                    {classe === "c-b" && (
-                      <span className="legenda">
-                        <i aria-hidden="true" />
-                        {t("é o previsto")}
-                      </span>
-                    )}
-                  </th>
-                ))}
+                {COLUNAS.map(([classe, nome, coluna]) => {
+                  // sem ordem escolhida vale a da tela: pelo resultado, do pior para o melhor
+                  const marcada = ordem ? ordem.coluna === coluna : coluna === "resultado";
+                  const desce = ordem?.desce ?? true;
+                  return (
+                    <th key={classe} scope="col" className={classe} aria-sort={marcada ? (desce ? "descending" : "ascending") : undefined}>
+                      {coluna ? (
+                        <>
+                          <button type="button" onClick={() => clica(coluna)}>
+                            {t(nome)}
+                            {marcada && <span aria-hidden="true">{desce ? " ↓" : " ↑"}</span>}
+                          </button>
+                          <span className="th-nome">{t(nome)}</span>
+                        </>
+                      ) : classe === "c-a" ? (
+                        <span className="sr-only">{t(nome)}</span>
+                      ) : (
+                        t(nome)
+                      )}
+                      {classe === "c-b" && (
+                        <span className="desempenho-legenda">
+                          <i aria-hidden="true" />
+                          {t("é o previsto")}
+                        </span>
+                      )}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -606,30 +668,32 @@ export function Desempenho() {
   };
   return (
     <div className="desempenho">
-      <h1>{t("Desempenho")}</h1>
-      <div className="filtros">
-        <div role="group" aria-label={t("Período")} className="periodos">
-          {PERIODOS.map(([chave, rotulo]) => (
-            <button key={chave} type="button" data-testid={`periodo-${chave}`} aria-pressed={periodo === chave} onClick={() => escolhe(chave)}>
-              {t(rotulo)}
-            </button>
-          ))}
+      <div className="desempenho-cab">
+        <h1>{t("Desempenho")}</h1>
+        <div className="filtros">
+          <div role="group" aria-label={t("Período")} className="periodos">
+            {PERIODOS.map(([chave, rotulo]) => (
+              <button key={chave} type="button" data-testid={`periodo-${chave}`} aria-pressed={periodo === chave} onClick={() => escolhe(chave)}>
+                {t(rotulo)}
+              </button>
+            ))}
+          </div>
+          <RecorteDaLista />
         </div>
-        <RecorteDaLista />
       </div>
       {!data && falhou ? (
         <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} />
       ) : (
         <>
           {data && (
-            <p data-testid="desempenho-frase">
+            <p className="desempenho-frase" data-testid="desempenho-frase">
               {t(data.numeros.base === "antes"
                 ? "Antes de começar, a Factory acha as tarefas parecidas e prevê o tempo. Aqui o previsto encontra o que aconteceu."
                 : "Ainda há poucas tarefas estimadas antes de começar: a conta usa estimativas feitas depois das tarefas prontas.")}
             </p>
           )}
           {data && data.avisos.length > 0 && (
-            <ul data-testid="desempenho-avisos">
+            <ul className="desempenho-avisos" data-testid="desempenho-avisos">
               {data.avisos.map((a) => (
                 <li key={a.tipo}>{t(AVISO[a.tipo], { n: a.n ?? "" })}</li>
               ))}
