@@ -56,7 +56,7 @@ export const POR_PAGINA = 50;
 /** Ordem fixa dos papéis nas opções; só os que aparecem entram. */
 const PAPEIS: Papel[] = ["supervisor", "worker", "sub-worker", "juiz", "executor", "agente"];
 
-const norma = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+export const norma = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 const instante = (o: Operacao) => Date.parse(o.quando);
 const maisRecente = (a: Operacao, b: Operacao) => instante(b) - instante(a) || b.id - a.id;
 const alfabetica = (a: string, b: string) => a.localeCompare(b, "pt-BR");
