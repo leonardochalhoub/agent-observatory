@@ -49,9 +49,10 @@ tests:
     - tests/unit/quadro-cabe.spec.ts
     - tests/unit/worker-que-entregou.spec.ts
     - tests/e2e/quadro-cabe.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Sofia
+signed_off_at: 2026-12-24T05:01:17Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2462ae138fc366e2812b7bd09d899de8d0fedb8b0018e9f790c9845e2a0d86f3
 ---
 Papel: worker Nara | especialista-telas; leia a definição dela e atue como tal.
 
