@@ -5,7 +5,7 @@ titulo: "Peças do quadro para os dois quadros"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -38,10 +38,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Diana
-signed_off_at: 2026-12-24T21:08:59Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3064d99da3c96fbbc8444563c0fa679ffed4490260ba0ea2345369145f05a86e
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
