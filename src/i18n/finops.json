@@ -1,0 +1,434 @@
+{
+  "Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.": [
+    "Equivalente en API (estimación): tokens × precio de lista. Es ≈, no es un cobro.",
+    "API equivalent (estimate): tokens × list price. It is ≈, not a charge."
+  ],
+  "Cada modelo usa a tabela da sua empresa:": [
+    "Cada modelo usa la tabla de su empresa:",
+    "Each model uses its company's price list:"
+  ],
+  "(conferida em {dia})": [
+    "(revisada el {dia})",
+    "(checked on {dia})"
+  ],
+  "(conferida de {inicio} a {fim})": [
+    "(revisada del {inicio} al {fim})",
+    "(checked from {inicio} to {fim})"
+  ],
+  "Antigravity e Grok ainda não entram na conta.": [
+    "Antigravity y Grok aún no entran en la cuenta.",
+    "Antigravity and Grok aren't counted yet."
+  ],
+  "Filtros": [
+    "Filtros",
+    "Filters"
+  ],
+  "De": [
+    "Desde",
+    "From"
+  ],
+  "Até": [
+    "Hasta",
+    "To"
+  ],
+  "(sem nome)": [
+    "(sin nombre)",
+    "(no name)"
+  ],
+  "{nome} (projeto)": [
+    "{nome} (proyecto)",
+    "{nome} (project)"
+  ],
+  "cópia temporária": [
+    "copia temporal",
+    "temporary copy"
+  ],
+  "Intervalo não aplicado: falta a data final (Até).": [
+    "Intervalo no aplicado: falta la fecha final (Hasta).",
+    "Range not applied: the end date (To) is missing."
+  ],
+  "Intervalo não aplicado: falta a data inicial (De).": [
+    "Intervalo no aplicado: falta la fecha inicial (Desde).",
+    "Range not applied: the start date (From) is missing."
+  ],
+  "dados desde {dia}": [
+    "datos desde el {dia}",
+    "data since {dia}"
+  ],
+  "Indicadores": [
+    "Indicadores",
+    "Key figures"
+  ],
+  "(estimativa)": [
+    "(estimación)",
+    "(estimate)"
+  ],
+  "(estimativa) · tudo pela assinatura": [
+    "(estimación) · todo por suscripción",
+    "(estimate) · all by subscription"
+  ],
+  "(estimativa) · tudo pago por uso": [
+    "(estimación) · todo pago por uso",
+    "(estimate) · all pay as you go"
+  ],
+  "(estimativa) · o painel não sabe como foi cobrado": [
+    "(estimación) · el panel no sabe cómo se cobró",
+    "(estimate) · the panel doesn't know how it was billed"
+  ],
+  "Pela assinatura": [
+    "Por suscripción",
+    "By subscription"
+  ],
+  "Pago por uso": [
+    "Pago por uso",
+    "Pay as you go"
+  ],
+  "Cobrança não identificada": [
+    "Cobro sin identificar",
+    "Billing not identified"
+  ],
+  "Não identificada": [
+    "Sin identificar",
+    "Not identified"
+  ],
+  "do equivalente": [
+    "del equivalente",
+    "of the equivalent"
+  ],
+  "o painel não sabe como foi cobrado": [
+    "el panel no sabe cómo se cobró",
+    "the panel doesn't know how it was billed"
+  ],
+  "nenhuma execução · {custo}": [
+    "ninguna ejecución · {custo}",
+    "no runs · {custo}"
+  ],
+  "nenhuma execução · 0 tokens": [
+    "ninguna ejecución · 0 tokens",
+    "no runs · 0 tokens"
+  ],
+  "Nenhuma execução neste período.": [
+    "Ninguna ejecución en este período.",
+    "No runs in this period."
+  ],
+  "Dia a dia": [
+    "Día a día",
+    "Day by day"
+  ],
+  "Hora a hora": [
+    "Hora a hora",
+    "Hour by hour"
+  ],
+  "Semana a semana": [
+    "Semana a semana",
+    "Week by week"
+  ],
+  "Equivalente em API por dia": [
+    "Equivalente en API por día",
+    "API equivalent per day"
+  ],
+  "Equivalente em API por hora": [
+    "Equivalente en API por hora",
+    "API equivalent per hour"
+  ],
+  "Equivalente em API por semana": [
+    "Equivalente en API por semana",
+    "API equivalent per week"
+  ],
+  "Chamadas por dia": [
+    "Llamadas por día",
+    "Calls per day"
+  ],
+  "Chamadas por hora": [
+    "Llamadas por hora",
+    "Calls per hour"
+  ],
+  "Chamadas por semana": [
+    "Llamadas por semana",
+    "Calls per week"
+  ],
+  "Tokens novos por dia": [
+    "Tokens nuevos por día",
+    "New tokens per day"
+  ],
+  "Tokens novos por hora": [
+    "Tokens nuevos por hora",
+    "New tokens per hour"
+  ],
+  "Tokens novos por semana": [
+    "Tokens nuevos por semana",
+    "New tokens per week"
+  ],
+  "Hachurado = dia em curso": [
+    "Rayado = día en curso",
+    "Hatched = current day"
+  ],
+  "Hachurado = hora em curso": [
+    "Rayado = hora en curso",
+    "Hatched = current hour"
+  ],
+  "Hachurado = semana em curso": [
+    "Rayado = semana en curso",
+    "Hatched = current week"
+  ],
+  "a leitura de cache, {p} dos tokens, começa desligada": [
+    "la lectura de caché, {p} de los tokens, empieza desactivada",
+    "cache reads, {p} of the tokens, start turned off"
+  ],
+  "Séries": [
+    "Series",
+    "Series"
+  ],
+  "Nenhuma série ligada": [
+    "Ninguna serie activada",
+    "No series turned on"
+  ],
+  "Quando": [
+    "Cuándo",
+    "When"
+  ],
+  "falta o custo de {n} chamada": [
+    "falta el coste de {n} llamada",
+    "the cost of {n} call is missing"
+  ],
+  "falta o custo de {n} chamadas": [
+    "falta el coste de {n} llamadas",
+    "the cost of {n} calls is missing"
+  ],
+  "Por modelo": [
+    "Por modelo",
+    "By model"
+  ],
+  "Por projeto": [
+    "Por proyecto",
+    "By project"
+  ],
+  "Modelo": [
+    "Modelo",
+    "Model"
+  ],
+  "Outros ({n})": [
+    "Otros ({n})",
+    "Others ({n})"
+  ],
+  "soma de {n} modelos; veja cada um em Ver todos": [
+    "suma de {n} modelos; cada uno está en Ver todos",
+    "sum of {n} models; each one is in See all"
+  ],
+  "soma de {n} projetos; veja cada um em Ver todos": [
+    "suma de {n} proyectos; cada uno está en Ver todos",
+    "sum of {n} projects; each one is in See all"
+  ],
+  "Ver como tabela": [
+    "Ver como tabla",
+    "See as a table"
+  ],
+  "Conversas com os bots, agentes sem SUPERVISOR conhecido e outras pastas": [
+    "Conversaciones con los bots, agentes sin SUPERVISOR conocido y otras carpetas",
+    "Conversations with the bots, agents with no known SUPERVISOR, and other folders"
+  ],
+  "Ver de onde vem": [
+    "Ver de dónde viene",
+    "See where it comes from"
+  ],
+  "Últimas operações": [
+    "Últimas operaciones",
+    "Latest operations"
+  ],
+  "Não foi possível carregar as operações.": [
+    "No se pudieron cargar las operaciones.",
+    "Couldn't load the operations."
+  ],
+  "← Voltar às {n} primeiras": [
+    "← Volver a las {n} primeras",
+    "← Back to the first {n}"
+  ],
+  "título ou projeto": [
+    "título o proyecto",
+    "title or project"
+  ],
+  "Mais caras": [
+    "Más caras",
+    "Most expensive"
+  ],
+  "Nome (A–Z)": [
+    "Nombre (A–Z)",
+    "Name (A–Z)"
+  ],
+  "Papel": [
+    "Rol",
+    "Role"
+  ],
+  "Agente": [
+    "Agente",
+    "Agent"
+  ],
+  "SUB-WORKER": [
+    "SUB-WORKER",
+    "SUB-WORKER"
+  ],
+  "Cobrança": [
+    "Cobro",
+    "Billing"
+  ],
+  "Só com custo calculado": [
+    "Solo con coste calculado",
+    "With calculated cost only"
+  ],
+  "Nenhuma operação passa nesses filtros.": [
+    "Ninguna operación pasa esos filtros.",
+    "No operations match these filters."
+  ],
+  "Operação": [
+    "Operación",
+    "Operation"
+  ],
+  "Tokens": [
+    "Tokens",
+    "Tokens"
+  ],
+  "a operação também usou {modelos}": [
+    "la operación también usó {modelos}",
+    "the operation also used {modelos}"
+  ],
+  "falta o registro de tokens nos arquivos locais": [
+    "falta el registro de tokens en los archivos locales",
+    "the token record is missing from the local files"
+  ],
+  "{x} de {n} · {custo} no período": [
+    "{x} de {n} · {custo} en el período",
+    "{x} of {n} · {custo} in the period"
+  ],
+  "{x} de {n} · {custo} no período ({s} sem custo calculado)": [
+    "{x} de {n} · {custo} en el período ({s} sin coste calculado)",
+    "{x} of {n} · {custo} in the period ({s} without calculated cost)"
+  ],
+  "{x} de {n} · {parte} neste filtro · {custo} no período": [
+    "{x} de {n} · {parte} en este filtro · {custo} en el período",
+    "{x} of {n} · {parte} in this filter · {custo} in the period"
+  ],
+  "{x} de {n} · {parte} neste filtro ({s} sem custo calculado) · {custo} no período": [
+    "{x} de {n} · {parte} en este filtro ({s} sin coste calculado) · {custo} en el período",
+    "{x} of {n} · {parte} in this filter ({s} without calculated cost) · {custo} in the period"
+  ],
+  "Páginas das operações": [
+    "Páginas de las operaciones",
+    "Operation pages"
+  ],
+  "Anterior": [
+    "Anterior",
+    "Previous"
+  ],
+  "Próxima": [
+    "Siguiente",
+    "Next"
+  ],
+  "Quantas operações mostrar": [
+    "Cuántas operaciones mostrar",
+    "How many operations to show"
+  ],
+  "Ver tudo ({n})": [
+    "Ver todo ({n})",
+    "See all ({n})"
+  ],
+  "Mais números": [
+    "Más números",
+    "More numbers"
+  ],
+  "Tempo somado": [
+    "Tiempo sumado",
+    "Combined time"
+  ],
+  "Soma das execuções; as em paralelo contam cada uma.": [
+    "Suma de las ejecuciones; las paralelas cuentan cada una.",
+    "Sum of all runs; parallel ones each count."
+  ],
+  "Tokens por tipo": [
+    "Tokens por tipo",
+    "Tokens by type"
+  ],
+  "Qualidade do dado": [
+    "Calidad de los datos",
+    "Data quality"
+  ],
+  "Qualidade do dado: {n} aviso": [
+    "Calidad de los datos: {n} aviso",
+    "Data quality: {n} notice"
+  ],
+  "Qualidade do dado: {n} avisos": [
+    "Calidad de los datos: {n} avisos",
+    "Data quality: {n} notices"
+  ],
+  "Há chamadas sem instante registrado: ficam fora de qualquer período.": [
+    "Hay llamadas sin hora registrada: quedan fuera de cualquier período.",
+    "Some calls have no recorded time: they are left out of every period."
+  ],
+  "Há chamadas sem preço neste período: o equivalente é parcial.": [
+    "Hay llamadas sin precio en este período: el equivalente es parcial.",
+    "Some calls in this period have no price: the equivalent is partial."
+  ],
+  "{n} chamada sem registro de tokens nos arquivos locais: não entra no equivalente.": [
+    "{n} llamada sin registro de tokens en los archivos locales: no entra en el equivalente.",
+    "{n} call with no token record in the local files: not counted in the equivalent."
+  ],
+  "{n} chamadas sem registro de tokens nos arquivos locais: não entram no equivalente.": [
+    "{n} llamadas sin registro de tokens en los archivos locales: no entran en el equivalente.",
+    "{n} calls with no token record in the local files: not counted in the equivalent."
+  ],
+  "Há linhas ignoradas na leitura: ver": [
+    "Hay líneas ignoradas en la lectura: ver",
+    "Some lines were skipped while reading: see"
+  ],
+  "Há diferença para o cost-state do Claude Code.": [
+    "Hay diferencia con el cost-state de Claude Code.",
+    "There is a difference from Claude Code's cost-state."
+  ],
+  "O cost-state do Claude Code registra {custo} ({tokens} tokens) a mais em {n} execução, sem registro nos arquivos locais. O total acima conta só o que tem fonte.": [
+    "El cost-state de Claude Code registra {custo} ({tokens} tokens) de más en {n} ejecución, sin registro en los archivos locales. El total de arriba solo cuenta lo que tiene fuente.",
+    "Claude Code's cost-state records {custo} ({tokens} tokens) more in {n} run, with no record in the local files. The total above only counts what has a source."
+  ],
+  "O cost-state do Claude Code registra {custo} ({tokens} tokens) a mais em {n} execuções, sem registro nos arquivos locais. O total acima conta só o que tem fonte.": [
+    "El cost-state de Claude Code registra {custo} ({tokens} tokens) de más en {n} ejecuciones, sin registro en los archivos locales. El total de arriba solo cuenta lo que tiene fuente.",
+    "Claude Code's cost-state records {custo} ({tokens} tokens) more in {n} runs, with no record in the local files. The total above only counts what has a source."
+  ],
+  "Em {n} sessão ainda aberta o cost-state está atrasado ({custo}).": [
+    "En {n} sesión aún abierta, el cost-state va atrasado ({custo}).",
+    "In {n} session still open, the cost-state is behind ({custo})."
+  ],
+  "Em {n} sessões ainda abertas o cost-state está atrasado ({custo}).": [
+    "En {n} sesiones aún abiertas, el cost-state va atrasado ({custo}).",
+    "In {n} sessions still open, the cost-state is behind ({custo})."
+  ],
+  "Em {n} execução encerrada o painel está acima do cost-state do Claude Code ({custo}).": [
+    "En {n} ejecución terminada, el panel está por encima del cost-state de Claude Code ({custo}).",
+    "In {n} finished run, the panel is above Claude Code's cost-state ({custo})."
+  ],
+  "Em {n} execuções encerradas o painel está acima do cost-state do Claude Code ({custo}).": [
+    "En {n} ejecuciones terminadas, el panel está por encima del cost-state de Claude Code ({custo}).",
+    "In {n} finished runs, the panel is above Claude Code's cost-state ({custo})."
+  ],
+  "Diferença (US$)": [
+    "Diferencia (US$)",
+    "Difference (US$)"
+  ],
+  "Diferença (tokens)": [
+    "Diferencia (tokens)",
+    "Difference (tokens)"
+  ],
+  "Linha do cost-state": [
+    "Línea del cost-state",
+    "Cost-state line"
+  ],
+  "Linha do transcript": [
+    "Línea del transcript",
+    "Transcript line"
+  ],
+  "sem chamada local": [
+    "sin llamada local",
+    "no local call"
+  ],
+  "Não foi possível carregar o resto.": [
+    "No se pudo cargar el resto.",
+    "Couldn't load the rest."
+  ]
+}
