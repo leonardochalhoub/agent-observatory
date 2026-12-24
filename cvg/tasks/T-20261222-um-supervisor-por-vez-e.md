@@ -20,6 +20,7 @@ touches_paths:
   - src/lib/graph-layout.ts
   - src/components/Graph.tsx
   - src/app/globals.css
+  - tests/fixtures/idioma/spec.arquivos
 creates_paths:
   - src/components/SeletorSupervisor.tsx
 source_note: "SPEC_F64 folha um-supervisor-por-vez (tarefa 264)"
