@@ -51,9 +51,10 @@ tests:
     - tests/e2e/tempo-e-custo-listas.spec.ts
     - tests/e2e/tempo-e-custo-filtros.spec.ts
     - tests/e2e/tempo-e-custo-idioma.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Celina
+signed_off_at: 2026-12-24T17:17:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:22dbd6f4c1f0da13697eddacaab036a6ee8f4cfcd31f75a2338c7d26efa2fdeb
 ---
 Papel: worker Teca | especialista-telas.
 
