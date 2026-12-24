@@ -7,6 +7,7 @@ import { aberturaDe, papelDaPosicao, semEspecialistaTexto, TEXTO_ABERTURA, TEXTO
 import { porCusto } from "../lib/barras";
 import { nomeDaFabrica, ordena, SEM_FABRICA, type Gasto, type Operacao } from "../lib/operacoes";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
+import { orcaParadoDesde } from "../lib/fontes";
 import { comHora } from "../lib/titulo";
 import type { Db } from "./db";
 import { estadosDe } from "./estados";
@@ -133,6 +134,16 @@ function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
     const price = priceCall(table, { provider: r.provider as Provider, model: r.model ?? "", at: new Date(r.ts ?? NaN), tokens, speed: r.speed, geo: r.geo });
     return { id: r.id, runId: r.run_id, ts: r.ts, model: r.model, purpose: r.purpose ?? null, tokens, nanoUsd: price.nanoUsd, fonte: `${r.src_path}:${r.src_line}`, noTokens: r.purpose != null && CATEGORIES.every((k) => tokens[k] === null), effort: r.effort || null };
   });
+}
+
+/** Modelos com chamadas e sem preço na data da última delas, do que mais aparece ao que menos aparece. Uma consulta agregada: o preço é conferido por modelo, não por chamada. */
+export function semPrecoCadastrado(db: Db): { modelo: string; chamadas: number }[] {
+  const table = prices();
+  const um: Tokens = { input: 1, output: 1, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, reasoning: null };
+  const grupos = rows(db, "SELECT provider, model, count(*) AS n, max(ts) AS ts FROM usage WHERE input IS NOT NULL AND output IS NOT NULL GROUP BY provider, model ORDER BY n DESC") as { provider: Provider; model: string | null; n: number; ts: string | null }[];
+  return grupos
+    .filter((g) => priceCall(table, { provider: g.provider, model: g.model ?? "", at: new Date(g.ts ?? NaN), tokens: um, speed: null, geo: null }).nanoUsd === null)
+    .map((g) => ({ modelo: g.model ?? "sem modelo", chamadas: Number(g.n) }));
 }
 
 /** Chamadas de um run, uma por linha de uso, com os tokens de cada categoria, o equivalente e a fonte; na ordem da tabela, sem ordenar por hora. */
@@ -1358,14 +1369,14 @@ function removedCheck(db: Db) {
   return (path: string) => (path.includes("[REDIGIDO:") ? !!(cursor.get(path) as any)?.removed : !existsSync(path));
 }
 
-/** Tela e rota de ingestão. */
-export function ingestStatus(db: Db) {
+/** Tela e rota de ingestão. `agora` decide se a falha do Orca já vira aviso (passou de 120 s); `issues` tem até dez itens. */
+export function ingestStatus(db: Db, agora: Date = new Date(clock())) {
   const meta = new Map(rows(db, "SELECT key, value FROM meta").map((r) => [r.key, r.value as string]));
   const last = meta.has("last_ingest") ? JSON.parse(meta.get("last_ingest")!) : null;
-  const issues = rows(db, "SELECT path, line, reason FROM ingest_issue ORDER BY path, line").map((i) => ({ path: redact(i.path as string), line: i.line as number, reason: i.reason as string }));
-  const down = meta.get("orca_error_since");
-  if (down) issues.unshift({ path: "orca", line: 1, reason: `Orca indisponível desde ${formatDateTime(new Date(down))}` });
+  const issues = rows(db, "SELECT path, line, reason FROM ingest_issue ORDER BY path, line LIMIT 10").map((i) => ({ path: redact(i.path as string), line: i.line as number, reason: i.reason as string }));
+  const parado = orcaParadoDesde(meta.get("orca_error_since") ?? null, agora);
+  if (parado) issues.unshift({ path: "orca", line: 1, reason: `Orca indisponível desde ${formatDateTime(new Date(parado))}` });
   const [files] = rows(db, "SELECT count(*) AS n FROM cursor");
   const [ignored] = rows(db, "SELECT count(*) AS n FROM ingest_issue WHERE ignored = 1");
-  return { files: Number(files.n), linesRead: Number(last?.linesRead ?? 0), ignored: Number(ignored.n), lastAt: (last?.at as string | undefined) ?? null, issues };
+  return { files: Number(files.n), linesRead: Number(last?.linesRead ?? 0), ignored: Number(ignored.n), lastAt: (last?.at as string | undefined) ?? null, issues: issues.slice(0, 10) };
 }

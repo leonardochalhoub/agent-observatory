@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { chamadaLegivel } from "@/lib/chamada-legivel";
 import { duracaoDoPasso } from "@/lib/duracao-do-passo";
 import { localAtual, t, traduz } from "@/lib/idioma";
 import { linhasDoBloco } from "@/lib/linhas-do-bloco";
@@ -14,8 +15,8 @@ const LINHA_CODIGO = 20;
 type Formato = { tipo: "texto"; corpo: string } | { tipo: "codigo"; lang: string; corpo: string } | { tipo: "json"; corpo: string };
 
 function formato(m: IoMessage): Formato {
-  // a chamada de ferramenta fica literal (o que o agente enviou, sem reformatar)
-  if (m.role === "tool_call") return { tipo: "texto", corpo: m.text };
+  // a chamada sai em letra de código, com o comando e as quebras como o agente escreveu
+  if (m.role === "tool_call") return { tipo: "codigo", lang: "", corpo: chamadaLegivel(m.text) };
   const limpo = m.text.trim();
   const cerca = /^```([^\n`]*)\n((?:(?!```)[\s\S])*?)\n?```$/.exec(limpo);
   if (cerca) return { tipo: "codigo", lang: cerca[1]!.trim(), corpo: cerca[2]! };
@@ -35,7 +36,7 @@ const TRECHO = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[REDIGIDO:[^\]]*\])/;
 function emLinha(texto: string): ReactNode[] {
   return texto.split(TRECHO).map((p, i) => {
     if (i % 2 === 0) return p;
-    if (p.startsWith("**")) return <strong key={i}>{limpa(p.slice(2, -2))}</strong>;
+    if (p.startsWith("**")) return <strong key={i}>{emLinha(p.slice(2, -2))}</strong>;
     if (p.startsWith("`")) return <code key={i}>{limpa(p.slice(1, -1))}</code>;
     return <span key={i} className="tno-segredo">{limpa(p)}</span>;
   });
@@ -80,14 +81,17 @@ interface DadosDoBloco {
   extra?: ReactNode;
 }
 
+/** O texto como a pessoa lê: a chamada sai arrumada, o resto como veio. */
+const visto = (m: IoMessage) => (m.role === "tool_call" ? chamadaLegivel(m.text) : m.text);
+
 function Bloco({ b, aberto, cortado, alternar, avisar }: { b: DadosDoBloco; aberto: boolean; cortado: boolean; alternar: () => void; avisar: () => void }) {
   const formatos = b.msgs.map(formato);
   const unico = b.msgs.length <= 1;
   const primeiro = formatos[0];
-  const caracteres = b.msgs.reduce((n, m) => n + m.text.length, 0);
+  const caracteres = b.msgs.reduce((n, m) => n + visto(m).length, 0);
   const [antes, depois = ""] = t("Cortado no banco. O texto inteiro está em {fonte}.").split("{fonte}");
   const copiar = () => {
-    void navigator.clipboard?.writeText(limpa(b.msgs.map((m) => m.text).join("\n\n"))).then(avisar, () => {});
+    void navigator.clipboard?.writeText(limpa(b.msgs.map(visto).join("\n\n"))).then(avisar, () => {});
   };
   return (
     <div data-testid="bloco" data-bloco={b.nome} className="tno-bloco">
@@ -109,7 +113,7 @@ function Bloco({ b, aberto, cortado, alternar, avisar }: { b: DadosDoBloco; aber
         </span>
       </div>
       {b.extra}
-      <div className="tno-caixa" data-caixa={b.nome} data-linha={unico && primeiro && primeiro.tipo !== "texto" ? LINHA_CODIGO : LINHA} data-aberto={aberto} data-testid={unico ? "bloco-texto" : undefined}>
+      <div className="tno-caixa" data-caixa={b.nome} data-linha={formatos.length > 0 && formatos.every((f) => f.tipo !== "texto") ? LINHA_CODIGO : LINHA} data-aberto={aberto} data-testid={unico ? "bloco-texto" : undefined}>
         <div>
           {b.msgs.length === 0 ? (
             <span className="muted">{b.vazio}</span>
@@ -255,7 +259,7 @@ export function PassoPainel({ run, passo, dados, duracaoMs, posicao, emAndamento
   } else if (io) {
     const nomes = new Set(dados.contexto.map((c) => c.nome));
     const contexto = io.input.filter((m) => nomes.has(m.role));
-    const raciocinio = io.output.filter((m) => m.role === "thinking");
+    const raciocinio = io.output.filter((m) => m.role === "thinking" && m.text.trim() !== "");
     const entrada = io.input.filter((m) => !nomes.has(m.role));
     const saida = io.output.filter((m) => m.role !== "thinking");
     const julgou = passo.kind === "julgamento";

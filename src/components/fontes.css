@@ -1,0 +1,109 @@
+/* Aba Ingestão. Cor viva só no estado; o resto usa os tokens do painel. */
+.fontes { --fio: color-mix(in srgb, var(--color-muted) 24%, transparent); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.fontes > * { min-width: 0; margin: 0; }
+.fontes h1 { font-size: 20px; line-height: 28px; margin-top: 8px; }
+.fontes .card + .card { margin-top: 0; }
+.fontes [data-marca="ok"] { --marca: var(--ok-t); } .fontes [data-marca="alerta"] { --marca: var(--erro-t); }
+.fontes [data-marca="espera"] { --marca: var(--espera-t); } .fontes [data-marca="nota"] { --marca: var(--color-muted); }
+.fontes-icone { flex: none; width: 16px; text-align: center; }
+.fontes-icone[data-marca] { color: var(--marca); }
+
+.fontes-situacao { border-left: 3px solid var(--marca); padding-left: 16px; display: grid; gap: 4px; }
+.fontes-situacao p { margin: 0; line-height: 20px; color: var(--color-ink); }
+.fontes-situacao .fontes-frase { display: flex; gap: 10px; align-items: flex-start; font-size: 20px; line-height: 28px; font-weight: 600; }
+
+.fontes-caminho { padding: 16px 20px; }
+.fontes-colunas { display: grid; grid-template-columns: 200px 56px minmax(0, 1fr) 56px 300px; gap: 0 8px; align-items: end; }
+.fontes-coluna { min-width: 0; }
+.fontes-coluna h2 { margin: 0 0 8px; font-size: 14px; line-height: 16px; font-weight: 500; color: var(--color-muted); }
+.fontes-coluna ul, .fontes-coluna ol { list-style: none; margin: 0; padding: 0; height: 162px; }
+.fontes-pilulas { display: grid; gap: 6px; }
+.fontes-pilulas li { display: flex; align-items: center; justify-content: center; border: 1px solid var(--color-control-border); border-radius: 18px; font-size: 13px; font-weight: 600; color: var(--color-ink); }
+.fontes-abas { grid-template-columns: 1fr 1fr; align-content: space-between; grid-auto-rows: 36px; }
+/* a pílula é o próprio link: o alvo de toque fica com a altura inteira da linha, e o foco contorna a pílula */
+.fontes-pilulas.fontes-abas li { border: 0; }
+.fontes-abas a { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border: 1px solid var(--color-control-border); border-radius: 18px; color: inherit; text-decoration: none; }
+.fontes-abas a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fontes-coluna ol.fontes-no { display: flex; flex-direction: column; justify-content: space-around; border: 1px solid var(--color-control-border); border-radius: 12px; padding: 0 16px; }
+.fontes-no li { display: list-item; list-style: decimal inside; font-size: 14px; line-height: 20px; color: var(--color-ink); }
+.fontes-setas { display: block; width: 56px; height: 162px; fill: none; stroke: var(--color-control-border); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fontes-setas path { vector-effect: non-scaling-stroke; }
+.fontes-ponta { display: none; }
+.fontes-porque { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--fio); line-height: 20px; color: var(--color-ink); }
+
+.fontes-lista { padding: 4px 20px; }
+.fontes-cabeca, .fontes-fonte > summary, .fontes-fonte li { display: grid; grid-template-columns: minmax(0, 1fr) 150px 130px 180px 16px; gap: 0 16px; align-items: center; }
+.fontes-cabeca { height: 36px; font-size: 12px; color: var(--color-muted); }
+.fontes-quantos, .fontes-quando { text-align: right; font-variant-numeric: tabular-nums; }
+.fontes-fonte { border-top: 1px solid var(--fio); }
+.fontes summary { list-style: none; }
+.fontes summary::-webkit-details-marker { display: none; }
+.fontes-fonte > summary { min-height: 56px; padding: 8px 0; cursor: default; color: var(--color-ink); }
+.fontes-fonte > summary::after, .fontes-detalhes > details > summary::after { content: ""; width: 7px; height: 7px; border: solid var(--color-muted); border-width: 0 1.5px 1.5px 0; rotate: 45deg; translate: 0 -2px; justify-self: center; }
+.fontes-fonte[open] > summary::after, .fontes-detalhes > details[open] > summary::after { rotate: 225deg; translate: 0 2px; }
+.fontes-nome { display: grid; line-height: 20px; } .fontes-nome strong { font-weight: 600; } .fontes-nome .muted { font-size: 12px; line-height: 16px; }
+.fontes-fonte[data-marca="nota"] > summary { color: var(--color-muted); }
+.fontes-estado { display: flex; align-items: center; gap: 8px; }
+.fontes-fonte ul { list-style: none; margin: 0 0 12px; padding: 4px 0 4px 16px; border-left: 2px solid var(--fio); }
+.fontes-fonte li { grid-template-columns: minmax(0, 1fr) auto; min-height: 28px; font-size: 13px; }
+
+.fontes-detalhes { padding: 0 20px; }
+.fontes-detalhes > details + details { border-top: 1px solid var(--fio); }
+.fontes-detalhes > details > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--color-ink); }
+.fontes-detalhes > details > summary .muted { font-weight: 400; }
+.fontes-detalhes > details > summary::after { margin-left: auto; margin-right: 4px; }
+.fontes-textos { margin: 0 0 16px; padding: 0 0 0 18px; display: grid; gap: 8px; line-height: 20px; max-width: 88ch; }
+.fontes-avisos { list-style: none; margin: 0 0 8px; padding: 0; }
+.fontes-avisos > li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 0 12px; padding: 12px 0; border-top: 1px solid var(--fio); }
+.fontes-avisos p { margin: 0; line-height: 20px; }
+.fontes-ver { min-height: 32px; padding: 0; border: 0; background: none; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.fontes-exemplos { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--fio); }
+.fontes-exemplos code { font-size: 12px; line-height: 24px; }
+
+@media (max-width: 1199px) {
+  .fontes-coluna ul.fontes-abas { grid-auto-rows: 44px; }
+  .fontes-ver { min-height: 44px; }
+}
+@media (max-width: 1100px) {
+  .fontes-colunas { grid-template-columns: 150px 44px minmax(0, 1fr) 44px 236px; gap: 0 4px; }
+  .fontes-setas { width: 44px; }
+  .fontes-cabeca, .fontes-fonte > summary { grid-template-columns: minmax(0, 1fr) 120px 110px 160px 16px; gap: 0 12px; }
+}
+@media (max-width: 768px) {
+  .fontes-situacao { padding-left: 12px; } .fontes-situacao .fontes-frase { font-size: 18px; line-height: 26px; }
+  .fontes-caminho { padding: 16px; }
+  .fontes-colunas { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+  .fontes-coluna ul, .fontes-coluna ol { height: auto; }
+  .fontes-coluna ul.fontes-pilulas { grid-template-columns: 1fr 1fr; grid-auto-rows: 44px; } .fontes-pilulas li, .fontes-abas a { border-radius: 22px; }
+  .fontes-coluna ol.fontes-no { gap: 8px; padding: 12px; }
+  /* C5: um traço com ponta de seta de 6 px entre fontes, passos e abas */
+  .fontes-setas { display: none; }
+  .fontes-liga { display: flex; flex-direction: column; align-items: center; height: 28px; margin: 4px 0; }
+  .fontes-liga::before { content: ""; flex: 1; width: 1.5px; background: var(--color-control-border); }
+  .fontes-ponta { display: block; width: 6px; height: 6px; background: var(--color-control-border); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .fontes-lista, .fontes-detalhes { padding: 0 16px; }
+  .fontes-cabeca { display: none; }
+  .fontes-fonte > summary { grid-template-columns: minmax(0, 1fr) auto 16px; gap: 2px 8px; padding: 10px 0; }
+  .fontes-fonte > summary::after { grid-column: 3; grid-row: 1; }
+  .fontes-nome { grid-column: 1; grid-row: 1; } .fontes-estado { grid-column: 2; grid-row: 1; font-size: 13px; }
+  .fontes-fonte > summary .fontes-quantos { grid-column: 1; grid-row: 2; text-align: left; font-size: 13px; }
+  .fontes-fonte > summary .fontes-quando { grid-column: 2; grid-row: 2; font-size: 13px; }
+  .fontes-fonte li { min-height: 32px; }
+}
+
+/* C1, só na tela do dono (1272 × 649). Conta do Designer (spec F2), não refeita aqui: título 20/28 com 8 px acima (36 px); pílulas de 28 com vão de 4;
+   passos do meio a cada 24; cartão do caminho com 12 no alto e 8 antes do "Por que importa"; vãos entre blocos de 12; cabeçalho da tabela de 28 e linhas de 44.
+   Por ela a tabela acaba em y ≈ 611, e ≈ 635 com a linha do que fazer. A prova é a caixa medida em tests/e2e/fontes-cabe.spec.ts. */
+@media (min-width: 1200px) and (max-height: 700px) {
+  .fontes { gap: 12px; }
+  .fontes-caminho { padding: 12px 20px 8px; }
+  .fontes-coluna ul, .fontes-coluna ol { height: 124px; }
+  .fontes-pilulas { gap: 4px; }
+  .fontes-abas { grid-auto-rows: 28px; }
+  .fontes-coluna h2 { margin-bottom: 4px; }
+  .fontes-setas { height: 124px; }
+  .fontes-porque { margin-top: 8px; padding-top: 0; border-top: 0; }
+  .fontes-cabeca { height: 28px; }
+  /* 43 + 1 do fio = linha de 44 */
+  .fontes-fonte > summary { min-height: 43px; padding: 2px 0; }
+}

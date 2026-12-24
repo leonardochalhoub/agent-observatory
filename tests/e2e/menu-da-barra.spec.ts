@@ -1,7 +1,8 @@
 // T-20261222-menu-da-barra: o botão de três pontos no fim da barra e o cartão com Desempenho e Ingestão.
 // Dados fictícios: o servidor sobe com as fixtures de app.ts. A largura de 390 px e a de 360 são medidas em barra-e-menu.spec.ts.
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 import { expect, type App, test } from "./app";
+import { cena } from "./dashboard-cena";
 
 test.describe.configure({ timeout: 90_000 });
 const calma = expect.configure({ timeout: 15_000 });
@@ -270,4 +271,89 @@ test("BORDA falha: sem JavaScript, o botão abre o cartão e os dois links levam
   await calma(page).toHaveURL(/\/ingestao$/);
   await calma(page.locator("main h1")).toHaveText("Ingestão");
   await page.context().close();
+});
+
+// A-7 (F74, menu v2): com o cartão aberto, o clique na página só fecha o cartão; nada embaixo é apertado.
+// Larguras: 1272 × 649 (a tela do dono), 984 × 662 e 390 × 844 (celular). Cada uma com mouse e com toque: 6 casos.
+const CARTAO_A7 = [
+  { largura: 1272, altura: 649 },
+  { largura: 984, altura: 662 },
+  { largura: 390, altura: 844 },
+] as const;
+const cartaoAberto = (page: Page) => page.evaluate(() => document.querySelector("#mais-paginas")?.matches(":popover-open") ?? false);
+
+for (const { largura, altura } of CARTAO_A7)
+  for (const toque of [false, true]) {
+    test(`A-7 (${largura} px, ${toque ? "toque" : "mouse"}): com o cartão aberto, "6 meses", um cartão do quadro e o rodapé só fecham; mesmo período, mesmo endereço`, async ({ browser, start }) => {
+      const app = await start();
+      const contexto = await browser.newContext({ viewport: { width: largura, height: altura }, hasTouch: toque, isMobile: toque, colorScheme: "dark" });
+      const page = await contexto.newPage();
+      page.setDefaultTimeout(9_000);
+      // a cena falsa tem cartões no quadro em qualquer período (a semana do relógio de hoje não tem nenhum)
+      await cena(page);
+      await page.goto(app.url("/"));
+      await page.waitForSelector('[data-testid="quadro-cartao"]:visible');
+      // o clique vai ao meio do alvo por coordenada, como faz o toque do dono; o alvo pode estar sob o cartão
+      const clica = async (alvo: Locator, nome: string) => {
+        // o alvo vai para a vista antes de medir (o clique é por coordenada, então precisa estar dentro da janela)
+        await alvo.first().scrollIntoViewIfNeeded();
+        const caixa = await alvo.first().boundingBox();
+        const janela = await page.evaluate(() => innerHeight);
+        if (caixa && (caixa.y < 0 || caixa.y + caixa.height > janela)) throw new Error(`${nome}: fora da janela (y ${caixa.y}, altura ${caixa.height}, janela ${janela})`);
+        const [x, y] = [caixa!.x + caixa!.width / 2, caixa!.y + caixa!.height / 2];
+        // com o cartão aberto, o que está embaixo do ponto não pode ser link nem botão da página (B-12): a medida diz o que seria apertado
+        const embaixo = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); if (!e) return "fora"; if (e.closest("#mais-paginas")) return "cartao"; if (e.closest("header.top")) return `cabeçalho ${e.tagName}`; if (e === document.body || e === document.documentElement) return "fora"; return `${e.tagName.toLowerCase()} ${e.getAttribute("data-testid") ?? ""} ${(e.closest("a,button,[onclick],[role=button]") ?? e).outerHTML.slice(0, 120)}`; }, [x, y]);
+        // o clique de fora tem de cair fora do cartão do menu: alvo sob o cartão é recusado
+        const sobCartao = await page.evaluate(([x, y]) => { const r = document.querySelector("#mais-paginas")?.getBoundingClientRect(); return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }, [x, y]);
+        if (nome !== "três pontos") expect(sobCartao, `${nome}: o clique cairia sob o cartão do menu`).toBe(false);
+        // o próprio botão de três pontos é o alvo do clique que fecha: só os outros alvos têm de ficar sem nada apertável embaixo
+        if (nome !== "três pontos") expect(embaixo, `${nome}: o que está embaixo do clique`).toMatch(/^(cartao|fora)$/);
+        if (toque) await page.touchscreen.tap(x, y);
+        else await page.mouse.click(x, y);
+      };
+      const abre = async () => {
+        await page.locator("header.top .mais").click();
+        await expect.poll(() => cartaoAberto(page)).toBe(true);
+      };
+      // cada navegação do documento entra aqui: um clique que só fecha o cartão não pode trocar de página
+      const navegacoes: string[] = [];
+      page.on("framenavigated", (f) => { if (f === page.mainFrame()) navegacoes.push(f.url()); });
+      // a 1272 e 984: "6 meses", um cartão do quadro e o rodapé. A 390 o cartão do menu cobre "6 meses" (x 300–374, y 210–254), e o cartão do quadro (y 870) e o rodapé (y 1124) ficam fora da janela de 844 px: o alvo é uma aba do quadro à vista e não escolhida
+      const alvos = largura === 390 ? ['[data-testid^="aba-"]:not([aria-pressed="true"]):visible'] : ['[data-testid="periodo-6meses"]', '[data-testid="quadro-cartao"]:visible', "footer :is(a, button):visible"];
+      for (const alvo of alvos) {
+        await abre();
+        navegacoes.length = 0;
+        const endereco = page.url();
+        const pressionado = await page.locator(alvo).first().getAttribute("aria-pressed");
+        await clica(page.locator(alvo), alvo);
+        await page.waitForTimeout(300);
+        expect(navegacoes, `${alvo}: navegou depois do clique`).toEqual([]);
+        await expect.poll(() => cartaoAberto(page), alvo).toBe(false);
+        expect(page.url(), alvo).toBe(endereco);
+        expect(await page.locator(alvo).first().getAttribute("aria-pressed"), alvo).toBe(pressionado);
+      }
+      // os três pontos fecham; Esc fecha e devolve o foco ao botão
+      await abre();
+      await clica(page.locator("header.top .mais"), "três pontos");
+      await expect.poll(() => cartaoAberto(page)).toBe(false);
+      await abre();
+      await page.keyboard.press("Escape");
+      await expect.poll(() => cartaoAberto(page)).toBe(false);
+      await expect(page.locator("header.top .mais")).toBeFocused();
+      await contexto.close();
+    });
+  }
+
+// as abas da barra continuam abrindo as páginas, com o cartão aberto (a 1272, com mouse)
+test("A-7 (1272 px): com o cartão aberto, uma aba da barra abre a página", async ({ browser, start }) => {
+  const app = await start();
+  const contexto = await browser.newContext({ viewport: { width: 1272, height: 649 }, colorScheme: "dark" });
+  const page = await contexto.newPage();
+  await cena(page);
+  await page.goto(app.url("/"));
+  await page.locator("header.top .mais").click();
+  await expect.poll(() => cartaoAberto(page)).toBe(true);
+  await page.locator("header.top nav a", { hasText: "Factories" }).click();
+  await expect(page).toHaveURL(/\/factories$/);
+  await contexto.close();
 });

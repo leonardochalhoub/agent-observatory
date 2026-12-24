@@ -1,6 +1,7 @@
 import { basename } from "node:path";
 import type { Config } from "../config";
 import type { Tokens } from "../types";
+import { motivoDoTipo } from "./tipo-novo";
 import { count, dirs, filesIn, instant, obj, sha, taskIdIn, text, type ParseCtx, type Row, type SourceAdapter } from "./types";
 
 export const KNOWN = new Set(["session_meta", "turn_context", "response_item", "event_msg", "token_usage_record", "world_state", "compacted", "inter_agent_communication", "inter_agent_communication_metadata"]);
@@ -33,7 +34,7 @@ const textOf = (v: unknown): string =>
 function parseLine(line: string, ctx: ParseCtx): Row[] {
   const parsed: unknown = JSON.parse(line);
   const r = obj(parsed);
-  if (!KNOWN.has(r.type)) return [{ kind: "ignored", reason: "tipo desconhecido" }];
+  if (!KNOWN.has(r.type)) return [{ kind: "ignored", reason: motivoDoTipo(r) }];
   const p = obj(r.payload);
   const at = instant(r.timestamp);
   const s = ctx.state;

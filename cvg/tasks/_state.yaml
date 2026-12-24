@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:00:00Z
-graph_revision_digest: sha256:fa6c8394d672cc0c4a10571a474b817375f673e188ad761edef35ceba24413ea
+graph_revision_digest: sha256:54b92bf1886277f290c631d04d7d0e30f31fe24b30e2773dc82d48eabbe2b7a1
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1235,6 +1235,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-aprendeu-celular
+  path: cvg/tasks/T-20261222-aprendeu-celular.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-aprendeu-dados
   path: cvg/tasks/T-20261222-aprendeu-dados.md
   status: ready
@@ -1287,6 +1293,12 @@ tasks:
   path: cvg/tasks/T-20261222-caminho-no-topo.md
   status: ready
   effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-chamada-legivel
+  path: cvg/tasks/T-20261222-chamada-legivel.md
+  status: ready
+  effort: XS
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
 - id: T-20261222-coluna-esperando-texto
@@ -1523,6 +1535,24 @@ tasks:
   effort: XS
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-ingestao-clara-c2
+  path: cvg/tasks/T-20261222-ingestao-clara-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-ingestao-escala
+  path: cvg/tasks/T-20261222-ingestao-escala.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-leitura-em-resumo-c2
+  path: cvg/tasks/T-20261222-leitura-em-resumo-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-leitura-rapida
   path: cvg/tasks/T-20261222-leitura-rapida.md
   status: ready
@@ -1539,6 +1569,12 @@ tasks:
   path: cvg/tasks/T-20261222-linha-so-le.md
   status: ready
   effort: XS
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-listas-em-tres-c2
+  path: cvg/tasks/T-20261222-listas-em-tres-c2.md
+  status: ready
+  effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
 - id: T-20261222-listas-no-recorte
@@ -1673,6 +1709,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-seletor-sem-corte
+  path: cvg/tasks/T-20261222-seletor-sem-corte.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-sem-voltar
   path: cvg/tasks/T-20261222-sem-voltar.md
   status: ready
@@ -1735,6 +1777,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-tema-novo
   path: cvg/tasks/T-20261222-tema-novo.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
+- id: T-20261222-tentativas-juntas
+  path: cvg/tasks/T-20261222-tentativas-juntas.md
   status: ready
   effort: S
   last_validated: 2026-12-24T12:00:00Z
@@ -2245,6 +2293,7 @@ ready_queue:
   - T-20261222-agile-registro-d
   - T-20261222-aprendeu-acabamento-c2
   - T-20261222-aprendeu-causas
+  - T-20261222-aprendeu-celular
   - T-20261222-aprendeu-dados
   - T-20261222-aprendeu-tela
   - T-20261222-atalhos
@@ -2254,6 +2303,7 @@ ready_queue:
   - T-20261222-caixa-brilho
   - T-20261222-caminho-dados
   - T-20261222-caminho-no-topo
+  - T-20261222-chamada-legivel
   - T-20261222-coluna-esperando-texto
   - T-20261222-custo-pequeno-c2
   - T-20261222-custo-pequeno
@@ -2293,9 +2343,13 @@ ready_queue:
   - T-20261222-idioma-principal
   - T-20261222-imagem-arquitetura
   - T-20261222-imagem-recolhidos
+  - T-20261222-ingestao-clara-c2
+  - T-20261222-ingestao-escala
+  - T-20261222-leitura-em-resumo-c2
   - T-20261222-leitura-rapida
   - T-20261222-letra-na-imagem
   - T-20261222-linha-so-le
+  - T-20261222-listas-em-tres-c2
   - T-20261222-listas-no-recorte
   - T-20261222-logo-acende
   - T-20261222-menu-da-barra-c2
@@ -2318,6 +2372,7 @@ ready_queue:
   - T-20261222-rodape-c2
   - T-20261222-saida-do-juiz
   - T-20261222-seletor-bonito
+  - T-20261222-seletor-sem-corte
   - T-20261222-sem-voltar
   - T-20261222-spec-acabamento
   - T-20261222-spec-le-as-reais
@@ -2329,6 +2384,7 @@ ready_queue:
   - T-20261222-tarefa-pagina
   - T-20261222-tarefas-lista
   - T-20261222-tema-novo
+  - T-20261222-tentativas-juntas
   - T-20261222-todos-com-especialista-c2
   - T-20261222-trace-acabamento
   - T-20261222-trace-cabecalho
@@ -2357,8 +2413,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 339
-  ready: 310
+  total: 347
+  ready: 318
   in_progress: 0
   blocked: 0
   done: 0
