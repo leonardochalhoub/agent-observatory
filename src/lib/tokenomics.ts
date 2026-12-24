@@ -7,7 +7,7 @@ export type Situacao = "planejada" | "andamento" | "espera" | "concluida";
 export type Fora = "manutencao" | "sem-factory";
 /** Valores na ordem baixo, provável, alto; `null` é sem dado. */
 export type Cenario = (number | null)[];
-export type Pessoa = { baixo: number | null; provavel: number | null; alto: number | null; a?: number[]; b?: number[]; porque?: string };
+export type Pessoa = { baixo: number | null; provavel: number | null; alto: number | null; a?: number[]; b?: number[]; porque?: string; pelosPontos?: number };
 export type Tarefa = {
   n: number;
   titulo: string;

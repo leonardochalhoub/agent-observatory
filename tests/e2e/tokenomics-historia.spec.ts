@@ -322,10 +322,3 @@ test("TH-8 (B-8, R-10): a URL guarda o recorte, uma entrada ruim não quebra a p
   expect(page.url()).not.toContain("factory=");
 });
 
-test("TH-14 (B-1): a página não mostra os quatro blocos da folha da equipe (sem 'Autonomia' nem 'Quanta autonomia')", async ({ page, start }) => {
-  test.skip(!!AMOSTRA, "a amostra tem os oito blocos: este teste só vale na página deste recorte");
-  const app = await start();
-  await abre(page, app);
-  await expect(page.locator("#b4, #b5, #b7, #b8")).toHaveCount(0);
-  await expect(page.locator("main")).not.toContainText("Quanta autonomia");
-});

@@ -11,6 +11,13 @@ import { redact } from "./redact";
 export const PARADA_MS = 120_000;
 const EXEMPLOS = 10;
 
+/** A hora da última volta terminada, quando ela tem mais de `PARADA_MS`; em dia ou sem volta nenhuma, `null`. */
+export function leituraParada(db: Db, agora: Date): string | null {
+  const ultima = (db.raw.prepare("SELECT value FROM meta WHERE key = 'last_ingest'").get() as { value: string } | undefined)?.value;
+  const at = ultima ? (JSON.parse(ultima) as { at?: string }).at : undefined;
+  return at && agora.getTime() - Date.parse(at) > PARADA_MS ? at : null;
+}
+
 const PARTES: [RegExp, FonteId, ParteId][] = [
   [/\/subagents\/model-calls\//, "claude", "chamadas"],
   [/\/subagents\//, "claude", "subagentes"],
@@ -105,6 +112,7 @@ export function leitura(db: Db, config: Config, agora: Date): Leitura {
   const meta = (key: string) => (db.raw.prepare("SELECT value FROM meta WHERE key = ?").get(key) as { value: string } | undefined)?.value ?? null;
   const ultima = meta("last_ingest");
   const conferido = ultima ? ((JSON.parse(ultima) as { at?: string }).at ?? null) : null;
+  const parada = leituraParada(db, agora);
   const orcaParado = orcaParadoDesde(meta("orca_error_since"), agora);
   const guardado = meta("orca");
   const { partes, apagados } = porArquivo(db, config);
@@ -128,7 +136,7 @@ export function leitura(db: Db, config: Config, agora: Date): Leitura {
   const sumida = fontes.find((f) => f.sumiu);
   // a ordem é a de gravidade: a primeira que bater é a situação
   const situacao: Situacao =
-    conferido !== null && agora.getTime() - Date.parse(conferido) > PARADA_MS ? { tipo: "parada", desde: conferido }
+    parada !== null ? { tipo: "parada", desde: parada }
     : sumida ? { tipo: "sumiu", fonte: sumida.id }
     : naoAbriu > 0 ? { tipo: "nao-abriu", quantos: naoAbriu }
     : orcaParado !== null ? { tipo: "orca", desde: orcaParado }

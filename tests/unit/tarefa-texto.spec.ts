@@ -26,14 +26,14 @@ describe("tarefa na tela", () => {
   });
 
   it("TT-3: sem supervisor, diz a situação e só promete a arquitetura quando ela ainda pode aparecer", () => {
-    const depois = "A arquitetura aparece aqui quando o supervisor for chamado.";
+    const depois = "A arquitetura aparece aqui quando o SUPERVISOR for chamado.";
     expect(semSupervisor("planned", "2026-12-23T00:13:00Z", "bot-a", AGORA)).toEqual(["Na fila desde 21:13", depois]);
     expect(semSupervisor("planned", null, "bot-a", AGORA)).toEqual(["Na fila", depois]);
-    expect(semSupervisor("in_progress", null, "bot-a", AGORA)).toEqual(["Em andamento na conversa de bot-a, sem supervisor até agora", depois]);
-    expect(semSupervisor("needs_you", null, "bot-a", AGORA)).toEqual(["Esperando a sua resposta, sem supervisor até agora", depois]);
-    expect(semSupervisor("waiting", null, "bot-a", AGORA)).toEqual(["Esperando, sem supervisor até agora", depois]);
-    expect(semSupervisor("canceled", null, "bot-a", AGORA)).toEqual(["Cancelada antes de chamar um supervisor", null]);
-    expect(semSupervisor("done", null, "bot-a", AGORA)).toEqual(["Feita na conversa de bot-a, sem chamar supervisor", null]);
+    expect(semSupervisor("in_progress", null, "bot-a", AGORA)).toEqual(["Em andamento na conversa de bot-a, sem SUPERVISOR até agora", depois]);
+    expect(semSupervisor("needs_you", null, "bot-a", AGORA)).toEqual(["Esperando a sua resposta, sem SUPERVISOR até agora", depois]);
+    expect(semSupervisor("waiting", null, "bot-a", AGORA)).toEqual(["Esperando, sem SUPERVISOR até agora", depois]);
+    expect(semSupervisor("canceled", null, "bot-a", AGORA)).toEqual(["Cancelada antes de chamar um SUPERVISOR", null]);
+    expect(semSupervisor("done", null, "bot-a", AGORA)).toEqual(["Feita na conversa de bot-a, sem chamar SUPERVISOR", null]);
   });
 
   it("TT-4: despacho vivo vem primeiro, depois do mais recente para o mais antigo; o número é o da ordem de início", () => {
@@ -47,10 +47,10 @@ describe("tarefa na tela", () => {
   it("TT-5: o nome do despacho não repete o título da tarefa, nem o que a Orca cortou em 80 letras", () => {
     const inicio = "2026-12-23T01:29:47Z";
     expect(nomeDoDespacho(`${TAREFA} · o giro de cada um`, TAREFA, inicio, AGORA)).toBe("O giro de cada um");
-    expect(nomeDoDespacho("Arquitetura mais bonita e fluida, com um brilho de cor própria para cada esta...", TAREFA, inicio, AGORA)).toBe("Supervisor chamado às 22:29");
-    expect(nomeDoDespacho("Arquitetura mais bonita e fluida, com um brilho de cor própria para cada est…", TAREFA, inicio, AGORA)).toBe("Supervisor chamado às 22:29");
-    expect(nomeDoDespacho(TAREFA, TAREFA, "2026-12-21T01:29:47Z", AGORA)).toBe("Supervisor chamado em 20/12 às 22:29");
-    expect(nomeDoDespacho(TAREFA, TAREFA, null, AGORA)).toBe("Supervisor chamado");
+    expect(nomeDoDespacho("Arquitetura mais bonita e fluida, com um brilho de cor própria para cada esta...", TAREFA, inicio, AGORA)).toBe("SUPERVISOR chamado às 22:29");
+    expect(nomeDoDespacho("Arquitetura mais bonita e fluida, com um brilho de cor própria para cada est…", TAREFA, inicio, AGORA)).toBe("SUPERVISOR chamado às 22:29");
+    expect(nomeDoDespacho(TAREFA, TAREFA, "2026-12-21T01:29:47Z", AGORA)).toBe("SUPERVISOR chamado em 20/12 às 22:29");
+    expect(nomeDoDespacho(TAREFA, TAREFA, null, AGORA)).toBe("SUPERVISOR chamado");
     expect(nomeDoDespacho("Retome a folha", TAREFA, inicio, AGORA)).toBe("Retome a folha");
   });
 

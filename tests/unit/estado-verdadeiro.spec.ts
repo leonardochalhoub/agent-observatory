@@ -22,7 +22,7 @@ describe("estado verdadeiro: uma fixture por estado", () => {
     expect(e({ turnoAberto: true, ferramentaPendente: true, ultimaEscrita: seg(180) }).codigo).toBe("andamento");
   });
   it("esperando: supervisor com filho ativo calado há mais de 60 s", () => {
-    expect(e({ papel: "supervisor", turnoAberto: true, filhosAtivos: true, ultimaEscrita: seg(90) })).toMatchObject({ codigo: "esperando", texto: "Esperando worker" });
+    expect(e({ papel: "supervisor", turnoAberto: true, filhosAtivos: true, ultimaEscrita: seg(90) })).toMatchObject({ codigo: "esperando", texto: "Esperando WORKER" });
   });
   it("esperando: supervisor com filho ativo que já encerrou o turno", () => {
     expect(e({ papel: "supervisor", turnoAberto: false, filhosAtivos: true, podeContinuar: true }).codigo).toBe("esperando");

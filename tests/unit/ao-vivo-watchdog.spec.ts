@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { GET } from "../../src/app/api/stream/route";
 import { assina, estadoAoVivo } from "../../src/components/data";
 
-vi.mock("@/server/runtime", () => ({ runtime: () => ({ listeners: new Set() }) }));
+// banco sem nenhuma volta gravada: a leitura não está parada, e o sinal é o de sempre
+const db = { raw: { prepare: () => ({ get: () => undefined }) } };
+vi.mock("@/server/runtime", () => ({ runtime: () => ({ listeners: new Set(), db }) }));
 
 /** EventSource falso: o teste manda os eventos. */
 class Fonte extends EventTarget {

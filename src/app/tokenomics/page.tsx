@@ -1,51 +1,25 @@
 "use client";
-import { Fraunces } from "next/font/google";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { calc, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
-import { COOKIE_TEMA, type Tema } from "@/lib/tema";
 import { AoVivo } from "@/components/AoVivo";
-import { ouveAPausa, pausaAoVivo, leituraDaPilula, useBatida, useBusca } from "@/components/data";
+import { useBatida, useBusca } from "@/components/data";
 import { diaCurto, tk } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
-import { avisaTema, estaEscuro } from "@/components/ThemeButton";
+import { Autonomia } from "@/components/tokenomics/autonomia";
 import { Cena } from "@/components/tokenomics/cena";
+import { Como } from "@/components/tokenomics/como";
 import { Dia } from "@/components/tokenomics/dia";
 import { Engenheiro } from "@/components/tokenomics/engenheiro";
+import { Equipe, type Terceira } from "@/components/tokenomics/equipe";
 import { chaveDaTarefa, comDado, datasDe, doEndereco, INICIO, paraEndereco, type Escolha, type Periodo } from "@/components/tokenomics/filtro";
-import { ConteudoDaJanela, Saiu, tituloDaJanela, type Janela } from "@/components/tokenomics/saiu";
+import { Onde } from "@/components/tokenomics/onde";
+import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } from "@/components/tokenomics/saiu";
 import config from "../../../config/tokenomics.json";
 import "@/components/tokenomics.css";
 
-const fraunces = Fraunces({ subsets: ["latin"], weight: "600", variable: "--font-fraunces" });
-
 /** A resposta pode trazer equipes, câmbio e fontes; sem eles, vale o config público. */
-type Resposta = ContasJson & { times?: TokenomicsConfig["times"]; cambio?: Cambio; fontes?: TokenomicsConfig["fontes"] };
+type Resposta = ContasJson & { times?: TokenomicsConfig["times"]; cambio?: Cambio; fontes?: TokenomicsConfig["fontes"]; terceira?: Terceira };
 const CONFIG = config as unknown as TokenomicsConfig;
-
-function BotaoTema() {
-  const escuro = useSyncExternalStore(avisaTema, estaEscuro, () => false);
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        const tema: Tema = estaEscuro() ? "light" : "dark";
-        document.documentElement.dataset.theme = tema;
-        document.cookie = `${COOKIE_TEMA}=${tema}; path=/; max-age=31536000; samesite=lax`;
-      }}
-    >
-      {escuro ? tk("Tema claro") : tk("Tema escuro")}
-    </button>
-  );
-}
-
-function Pausa() {
-  const pausada = useSyncExternalStore(ouveAPausa, () => leituraDaPilula().pausada, () => false);
-  return (
-    <button type="button" className="pausar" onClick={() => pausaAoVivo(!pausada)}>
-      {pausada ? tk("Retomar atualização") : tk("Pausar atualização")}
-    </button>
-  );
-}
 
 export default function Page() {
   useIdioma();
@@ -55,6 +29,7 @@ export default function Page() {
   const [filtrosAbertos, setFiltros] = useState(false);
   const [indiceAberto, setIndice] = useState(false);
   const [janela, setJanela] = useState<Janela | null>(null);
+  const [time, setTime] = useState<number | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const volta = useRef<HTMLElement | null>(null);
   const botaoIr = useRef<HTMLButtonElement>(null);
@@ -67,10 +42,9 @@ export default function Page() {
     if (janela && !dlg.current?.open) dlg.current?.showModal();
   }, [janela]);
 
-  const classe = `tk ${fraunces.variable}`;
   if (!dados || !escolha)
     return (
-      <div className={classe}>
+      <div className="tk">
         <main>
           <div className="carregando">
             {falhou ? (
@@ -96,7 +70,10 @@ export default function Page() {
   // a tarefa escolhida pode sair da resposta com a página aberta: volta a tudo
   const escolhida = escolha.t !== null && dados.tarefas.some((x) => chaveDaTarefa(x) === escolha.t) ? escolha.t : null;
   const pessoas = [...cfg.times].sort((a, b) => a.pessoas - b.pessoas);
-  const c = calc(dados, cfg, { de, ate, f: escolha.f, t: escolhida, time: Math.max(0, pessoas.findIndex((x) => x.pessoas === 8)) });
+  const equipe = time ?? Math.max(0, pessoas.findIndex((x) => x.pessoas === 8));
+  const c = calc(dados, cfg, { de, ate, f: escolha.f, t: escolhida, time: equipe });
+  const fontes = fontesDaPagina(dados.fontes ?? cfg.fontes);
+  const tudo = !escolha.f && escolhida === null && de === dados.janela.de && ate === dados.janela.ate;
   const factories = comDado(dados);
   const nomeF = (id: string) => dados.factories.find((f) => f.id === id)?.nome ?? id;
   const rotulos = new Map(dados.tarefas.map((x) => [`${x.titulo} · ${nomeF(x.factory)} #${x.n}`, chaveDaTarefa(x)]));
@@ -131,7 +108,7 @@ export default function Page() {
 
   return (
     <div
-      className={classe}
+      className="tk"
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !indiceAberto) return;
         setIndice(false);
@@ -200,19 +177,21 @@ export default function Page() {
             </label>
             <button type="button" id="limpa" onClick={limpa}>{tk("Limpar")}</button>
           </div>
-          <BotaoTema />
         </div>
       </div>
       <nav className={indiceAberto ? "indice on" : "indice"} id="indice" aria-label={tk("Blocos da página")} onClick={() => setIndice(false)}>
         <a href="#b6">{tk("N vezes")}</a>
         <a href="#b2">{tk("O dia")}</a>
         <a href="#b3">{tk("O que saiu")}</a>
+        <a href="#b4">{tk("Autonomia")}</a>
+        <a href="#b5">{tk("Equipe")}</a>
+        <a href="#b7">{tk("Onde você entra")}</a>
+        <a href="#b8">{tk("Como contamos")}</a>
       </nav>
       <main>
         <div className="vivo">
           <p className="leg" role="status">{tk("Mostrando {quem}.", { quem })}</p>
           <AoVivo dados={certo} />
-          <Pausa />
         </div>
         <section id="b1" aria-labelledby="h1">
           <div className="topo">
@@ -230,6 +209,18 @@ export default function Page() {
         <section id="b3">
           <Saiu c={c} factories={dados.factories} fotos={cfg.fotos} abre={abre} />
         </section>
+        <section id="b4">
+          <Autonomia c={c} abre={abre} />
+        </section>
+        <section id="b5">
+          <Equipe c={c} times={pessoas} time={equipe} escolheTime={setTime} cambio={dados.cambio ?? cfg.cambio} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
+        </section>
+        <section id="b7">
+          <Onde c={c} dados={dados} abre={abre} />
+        </section>
+        <section id="b8">
+          <Como c={c} dados={dados} fontes={fontes} abre={abre} />
+        </section>
       </main>
       <div className="fim leg">
         <p>{tk("Dados gerados em {data}. Letras: Geist (© Vercel) e Fraunces (© The Fraunces Project Authors), licença SIL Open Font License 1.1. Desenhos próprios; fotos com crédito na legenda.", { data: gerado ? diaCurto(gerado) : tk("sem dado") })}</p>
@@ -242,6 +233,7 @@ export default function Page() {
               j={janela}
               c={c}
               dados={dados}
+              fontes={fontes}
               escolhida={escolhida}
               abre={abre}
               escolhe={(k) => {
