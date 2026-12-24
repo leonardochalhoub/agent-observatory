@@ -1,8 +1,8 @@
 "use client";
 import "@xyflow/react/dist/style.css";
-import { BaseEdge, getSmoothStepPath, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
+import { BaseEdge, getSmoothStepPath, MarkerType, Position, ReactFlow, useViewportStore, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, porFileiraDaJanela, reenquadra, sobrepoe } from "@/lib/graph-layout";
+import { alturaEstreita, cantoLivre, CARD_W, foraDaVista, LARGURA_ESTREITA, layoutGraph, openView, porFileiraDaJanela, reenquadra, sobrepoe } from "@/lib/graph-layout";
 import { caixaDaTarefa, type LugarLegenda } from "@/lib/tarefa-cabe";
 import { esforcoTexto } from "@/lib/esforco";
 import { classeDaAbertura, especialistaRotulo, rotuloPapel, tiposDoGrupo } from "@/lib/papel";
@@ -57,6 +57,25 @@ function Criacao({ sourceX, sourceY, targetX, targetY, markerEnd, style, data }:
   );
 }
 const EDGE_TYPES = { criacao: Criacao };
+
+const AVISO = { w: 232, h: 24 };
+// filho do <ReactFlow>: o seletor devolve texto ("10|alto-dir"), então só desenha de novo quando a conta ou o canto mudam
+function ForaDaVista({ cartoes }: { cartoes: { x: number; y: number; w: number; h: number }[] }) {
+  useIdioma();
+  const [n, canto] = useViewportStore((s) => {
+    // sem medida ainda não há o que afirmar
+    if (cartoes.some((c) => !c.h)) return "0|alto-dir";
+    const [x, y, zoom] = s.transform;
+    const vista = { x, y, zoom, width: s.width, height: s.height };
+    return `${foraDaVista(cartoes, vista)}|${cantoLivre(cartoes, vista, AVISO)}`;
+  }).split("|");
+  if (n === "0") return null;
+  return (
+    <p className="graph-fora" data-canto={canto}>
+      {n === "1" ? t("Mais 1 cartão: arraste o desenho") : t("Mais {n} cartões: arraste o desenho", { n: Number(n) })}
+    </p>
+  );
+}
 
 type Posicoes = Map<number, { x: number; y: number }>;
 type Linha = { id: number; externalId: string; titulo: string; estado: string; nivel: number; trabalho: Trabalho };
@@ -152,6 +171,13 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
     const conta = comFilhos(n) ? n.subtree : n.own;
     return [firstLine(n.name), situacao(n, estadoDaCaixa(n)), t("{n} anteriores", { n: n.antes.length }), `${usd(conta.nanoUsd, conta.missing)} ${t("no total")}`].join(", ");
   };
+  // quem trabalhou sem equipe: só a raiz que não delegou a ninguém
+  const delegou = tree.edges.some((e) => e.kind === "spawn" && e.from === tree.root);
+  const equipe = (n: Trabalho) => {
+    if (n.id !== tree.root || delegou) return null;
+    if (n.papel === "supervisor") return ["andamento", "esperando", "ocioso", "criado"].includes(estadoDaCaixa(n).codigo) ? t("ainda sem WORKER") : t("fez tudo sozinho, sem WORKER");
+    return /cvg-wt-/.test(n.cwd ?? "") ? t("sem SUPERVISOR registrado") : null;
+  };
   // o valor próprio é métrica com fonte no cartão
   const own = (n: (typeof nodes)[number], label = "", noTotal = false) => (
     <div data-testid="node-own-usd">
@@ -180,6 +206,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
       <div data-testid="node-estado" title={estado.motivo ?? estado.prova}>
         <span aria-hidden="true">{n.continuou ? "↪" : ICONE_ESTADO[estado.codigo]}</span> {situacao(n, estado)}
       </div>
+      {equipe(n) && <div data-testid="node-equipe" className="selo-warn">{equipe(n)}</div>}
       {estado.motivo && MOTIVO_NA_CAIXA.has(estado.codigo) && <div data-testid="node-motivo">{motivoCurto(estado.motivo)}</div>}
       {comFilhos(n) ? (
         <>
@@ -275,7 +302,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const todos = layoutGraph(tree.root, juntada.nodes, juntada.edges);
   const porId = new Map(todos.nodes.map((n) => [n.id, n]));
   const vistos = new Set<number>();
-  const linha = (n: (typeof todos.nodes)[number], nivel: number): Linha => ({ id: n.id, externalId: n.externalId, titulo: firstLine(fullName(n)), estado: situacao(n, estadoDaCaixa(n)), nivel, trabalho: n });
+  const linha = (n: (typeof todos.nodes)[number], nivel: number): Linha => ({ id: n.id, externalId: n.externalId, titulo: firstLine(fullName(n)), estado: [situacao(n, estadoDaCaixa(n)), equipe(n)].filter(Boolean).join(" · "), nivel, trabalho: n });
   // juiz não leva os filhos: o que ele criou (se criou) cai nos workers
   const juizes: Linha[] = [];
   for (const n of todos.nodes) if (n.layer === 0) { vistos.add(n.id); juizes.push(linha(n, 0)); }
@@ -731,7 +758,9 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
             edgeTypes={EDGE_TYPES}
             nodes={flowNodes}
             edges={flowEdges}
-          />
+          >
+            <ForaDaVista cartoes={flowNodes.map((n) => ({ ...n.position, w: CARD_W, h: n.style.minHeight ?? 0 }))} />
+          </ReactFlow>
           </ListaContexto.Provider>
         </div>
         {/* legenda dentro da caixa, abaixo da área do grafo: nunca cobre um nó; só os tipos desenhados */}

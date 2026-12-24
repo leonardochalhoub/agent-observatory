@@ -120,3 +120,26 @@
   .graph-bar { gap: 6px; }
   .graph-bar [data-testid="graph-controls"] button { padding-inline: 5px; }
 }
+/* A barra do desenho em uma linha quando a caixa é estreita (painel aberto): o resto atrás de "Mais" */
+.graph { container: desenho / inline-size; }
+@container desenho (max-width: 819px) {
+  .graph-bar .barra-mais { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .barra-mais::after { content: "▾"; transition: transform 120ms; }
+  .barra-mais[aria-expanded="true"]::after { transform: rotate(180deg); }
+  .graph-bar:not([data-mais]) :is(.barra-resto, .workers-toggle, .baixar) { display: none; }
+}
+@media (min-width: 900px) and (pointer: coarse) {
+  .graph-bar button { min-height: 44px; }
+}
+/* Cartões fora da vista: quantos, no canto que estiver vazio (cantoLivre) */
+.graph-fora { position: absolute; top: 8px; right: 8px; z-index: 5; margin: 0; padding: 3px 10px; border: 1px solid var(--color-control-border); border-radius: 12px; background: var(--color-subtle); color: var(--color-body); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; }
+.graph-fora[data-canto="alto-esq"] { top: 28px; right: auto; left: 8px; }
+.graph-fora[data-canto="base-dir"] { top: auto; bottom: 8px; }
+.graph-fora[data-canto="base-esq"] { top: auto; bottom: 8px; right: auto; left: 8px; }
+@media (max-width: 899px) { .graph-fora { display: none; } }
+/* A legenda na barra encosta na borda quando "Baixar imagem" está dentro de "Mais" */
+@container desenho (max-width: 819px) {
+  .tarefa-cabe .graph-bar:not([data-mais]) ~ .legenda[data-lugar="barra"] { right: 10px; }
+  /* com "Mais" aberto a barra tem duas linhas: a legenda sai para não cobrir botão (R-24) */
+  .tarefa-cabe .graph-bar[data-mais] ~ .legenda[data-lugar="barra"] { display: none; }
+}
