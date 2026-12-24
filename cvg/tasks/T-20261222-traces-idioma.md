@@ -59,9 +59,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/traces-idioma.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Antônia
+signed_off_at: 2026-12-24T14:50:37Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:0f8d48d1d9f8ce05f73d4c14eb66b68ad19e4d79d843764335f2110dbc18226e
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
