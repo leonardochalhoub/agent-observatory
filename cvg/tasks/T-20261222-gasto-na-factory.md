@@ -42,9 +42,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/gasto-na-factory.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marta
+signed_off_at: 2026-12-24T12:28:08Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3ce75034cd787b03d9c63e4f5ae96b01b45f7642dc9797e48f7e81418237cad3
 ---
 Papel: worker Caio | especialista-dados-ts.
 
