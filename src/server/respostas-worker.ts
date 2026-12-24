@@ -1,6 +1,7 @@
 // F38 respostas-prontas: a linha à parte. Faz as contas pesadas com a própria conexão do banco; o site segue livre.
 import { parentPort, workerData } from "node:worker_threads";
 import { GET as agile } from "@/app/api/agile/route";
+import { GET as agileTrabalho } from "@/app/api/agile/trabalho/route";
 import { GET as caminho } from "@/app/api/caminho/route";
 import { GET as dashboard } from "@/app/api/dashboard/route";
 import { GET as desempenho } from "@/app/api/desempenho/route";
@@ -20,6 +21,7 @@ import { tabelaDeTraces } from "./traces";
 type Rota = (request: Request) => Response | Promise<Response>;
 const ROTAS = new Map<string, Rota>([
   ["/api/agile", agile],
+  ["/api/agile/trabalho", agileTrabalho],
   ["/api/caminho", caminho],
   ["/api/dashboard", dashboard],
   ["/api/desempenho", desempenho],

@@ -2,13 +2,17 @@
 // A resposta da rota é montada com o leitor de verdade (src/lib/spec.ts): a tela recebe a mesma forma do servidor.
 import AxeBuilder from "@axe-core/playwright";
 import { mkdtempSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { lerSpec } from "../../src/lib/spec";
 import { gravaSpec } from "../unit/spec-fixture";
 import { expect, test } from "./app";
 import { grupo } from "./imagem";
+
+// o leitor alcança as tabelas de idioma, que importam .json sem atributo: o Next aceita, e o Node do Playwright pede `type: json`
+registerHooks({ load: (url, contexto, segue) => segue(url, url.endsWith(".json") ? { ...contexto, importAttributes: { type: "json" } } : contexto) });
+const { lerSpec } = await import("../../src/lib/spec");
 
 test.use({ viewport: { width: 1248, height: 790 } });
 
