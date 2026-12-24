@@ -1,7 +1,7 @@
 // Lista de traces (aba Traces): uma linha por sessão de agente, com filtros, ordem, página e totais do recorte.
 // Detalhe de uma sessão (`traceDetail`, /traces/<id>): a mesma linha, montada só com o que a sessão lê, mais pai, filhos e tokens por tipo.
 // Contagens de eventos: uma consulta com GROUP BY run_id cada. Resumos (nome, modelo, estado, julgamento) de todas as sessões numa passada (runSummaries); por sessão só callDetails (tokens, custo, effort).
-import type { Abertura } from "../lib/papel";
+import { NOME_DO_PAPEL, type Abertura } from "../lib/papel";
 import { periodRange, type PeriodKey } from "../lib/period";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
@@ -192,7 +192,7 @@ function totais(rows: TraceRow[]): TraceStats {
 
 const SEM_TAREFA = "tarefa não identificada";
 const SEM_FOLHA = "pasta temporária sem folha registrada";
-const SEM_TIPO = "Juiz (tipo não registrado)";
+const SEM_TIPO = `${NOME_DO_PAPEL.juiz} (tipo não registrado)`;
 // nomes que só dizem o papel: a tarefa e o especialista é que os tornam legíveis
 const GENERICOS = new Set(["judge", "agente", "agent", "worker", "executor", "supervisor", "sub-worker", "subworker"]);
 // pasta temporária: cópia de executor (cvg-wt-), de juiz (cvg-judge-) ou de ferramenta (tmp…). A ingestão grava a pasta crua
@@ -202,19 +202,17 @@ const TEMPORARIA = /^-?(tmp|cvg-judge-|cvg-wt-)|-cvg-(judge|wt)-/;
 const PROCESSO = /-\d+$/;
 const CICLO = /-(c\d+|d)$/;
 
-const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** Vazio ou só o papel, sem caixa. */
 function generico(nome: string): boolean {
   const n = nome.trim().toLowerCase();
   return n === "" || GENERICOS.has(n);
 }
 
-/** Juiz pelo tipo do julgamento: "Juiz " na frente quando o tipo não começa com "juiz"; sem tipo, a lacuna explícita. */
+/** JUIZ pelo tipo do julgamento: "JUIZ " na frente do tipo, sem repetir o "juiz" que ele já traz; sem tipo, a lacuna explícita. */
 function nomeDoJuiz(tipo: string | null): string {
   const t = tipo?.trim();
   if (!t) return SEM_TIPO;
-  return maiuscula(/^juiz/i.test(t) ? t : `Juiz ${t}`);
+  return `${NOME_DO_PAPEL.juiz} ${t.replace(/^juiz\b\s*/i, "")}`.trim();
 }
 
 /** Id da folha de um task_id: ele mesmo, sem o número final, sem o ciclo ou sem os dois; o 1º que a fábrica conhece. */
@@ -241,7 +239,7 @@ function nomeResolvido(nome: string, papel: Papel, especialista: string | null, 
   const alvo = tarefa ?? SEM_TAREFA;
   if (papel === "supervisor") return alvo;
   if (papel === "juiz") return `${nomeDoJuiz(tipo)} · ${alvo}`;
-  return `${especialista?.split(":").pop()?.trim() || papel} · ${alvo}`;
+  return `${especialista?.split(":").pop()?.trim() || NOME_DO_PAPEL[papel]} · ${alvo}`;
 }
 
 /** Tarefa, título da folha, projeto e repositório de uma sessão. `repo` é o da folha, ou o da execução que chamou uma pasta de cópia. */

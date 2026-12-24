@@ -2,10 +2,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Papel, SortKey, TracePage, TraceRow, TraceStats } from "@/server/traces";
-import { traduz } from "@/lib/idioma";
-import { classeDaAbertura, TEXTO_ABERTURA } from "@/lib/papel";
+import { t, traduz, type Chave } from "@/lib/idioma";
+import { curto, porcento } from "@/lib/numero";
+import { classeDaAbertura, NOME_DO_PAPEL, TEXTO_ABERTURA } from "@/lib/papel";
 import { RecorteDaLista, useCaminho } from "./Caminho";
-import { dataCurta, duration, int, modeloCurto, NO_DATA, STATUS, usd } from "./format";
+import { contagem, dataCurta, duration, int, modeloCurto, NO_DATA, STATUS, usd } from "./format";
+import { useIdioma } from "./Idioma";
 
 const PAGINA = 30;
 type Ordem = { sort: SortKey; dir: "asc" | "desc" };
@@ -13,7 +15,7 @@ const PADRAO: Ordem = { sort: "inicio", dir: "desc" };
 // papéis do filtro (ordem do select); a API aceita lista, a tela pede um por vez
 const PAPEIS: Papel[] = ["supervisor", "worker", "sub-worker", "juiz", "agente"];
 type Periodo = "dia" | "semana" | "mes" | "6meses";
-const PERIODOS: { valor: Periodo; rotulo: string }[] = [
+const PERIODOS: { valor: Periodo; rotulo: Chave }[] = [
   { valor: "dia", rotulo: "Dia" },
   { valor: "semana", rotulo: "Semana" },
   { valor: "mes", rotulo: "Mês" },
@@ -27,7 +29,7 @@ const ESPERA_BUSCA = 250;
 const TAMANHO_BUSCA = 200;
 
 /** Ordens da lista: o sentido de costume, o nome dele e o nome do sentido invertido. Uma lista só, para o seletor, o cabeçalho e o endereço. */
-const ORDENS: Record<SortKey, [de: "asc" | "desc", costume: string, inverso: string]> = {
+const ORDENS: Record<SortKey, [de: "asc" | "desc", costume: Chave, inverso: Chave]> = {
   inicio: ["desc", "Mais recentes", "Mais antigos"],
   duracao: ["desc", "Mais demorados", "Mais rápidos"],
   tokens: ["desc", "Mais tokens", "Menos tokens"],
@@ -39,7 +41,7 @@ const ORDENS: Record<SortKey, [de: "asc" | "desc", costume: string, inverso: str
 };
 const CHAVES_ORDEM = Object.keys(ORDENS) as SortKey[];
 /** Colunas na ordem do Designer. Só as com `chave` ordenam (o `sort` da API); `num` alinha à direita; `embaixo` desce para a linha de baixo até 1100 px. */
-const COLUNAS: { rotulo: string; chave?: SortKey; num?: true; embaixo?: string }[] = [
+const COLUNAS: { rotulo: Chave; chave?: SortKey; num?: true; embaixo?: Chave }[] = [
   { rotulo: "Agente", chave: "nome" },
   { rotulo: "Tarefa / Projeto" },
   { rotulo: "Modelo · esforço" },
@@ -93,41 +95,50 @@ const chaveDe = (o: Ordem, f: Filtros, recorte: string | null) => `${recorte ?? 
 const nomeDaOrdem = (valor: string) => {
   const [sort, dir] = valor.split(":") as [SortKey, Ordem["dir"]];
   const [de, costume, inverso] = ORDENS[sort];
-  return dir === de ? costume : inverso;
+  return t(dir === de ? costume : inverso);
 };
 
 // o símbolo é decorativo: o papel sai sempre em texto (nunca só o ícone)
 const SIMBOLO: Partial<Record<Papel, string>> = { supervisor: "✦", worker: "⚙", "sub-worker": "⚙", juiz: "⚖" };
 
-const modelo = (t: TraceRow) => `${t.model ?? "modelo não registrado"} · ${t.effort ?? "sem esforço"}`;
+const modelo = (x: TraceRow) => `${x.model ?? t("modelo não registrado")} · ${x.effort ?? t("sem esforço")}`;
 // na tabela, o nome curto do modelo ("Sonnet 5.5"); o técnico segue no title
-const modeloNome = (t: TraceRow) => `${modeloCurto(t.model) ?? "modelo não registrado"} · ${t.effort ?? "sem esforço"}`;
-// o texto da temperatura vem pronto da API (inclusive `não registrado`); a tela só o exibe
-const temperatura = (t: TraceRow) => `temperatura: ${t.temperature}`;
+const modeloNome = (x: TraceRow) => `${modeloCurto(x.model) ?? t("modelo não registrado")} · ${x.effort ?? t("sem esforço")}`;
+// o texto da temperatura vem pronto da API (inclusive `não registrado`); a tela só o traduz
+const temperatura = (x: TraceRow) => t("temperatura: {t}", { t: traduz(x.temperature) });
 // na tabela, só a primeira parte ("temperatura: 1,0"); o texto inteiro vai no title
-const temperaturaCurta = (t: TraceRow) => temperatura(t).split(" · ")[0]!;
+const temperaturaCurta = (x: TraceRow) => temperatura(x).split(" · ")[0]!;
 // sem especialidade: o que a sessão diz no lugar dela (`abrindo`, ou o aviso depois de 2 min); sem isso, "sem especialista"
-const semEspecialidade = (t: TraceRow) => (t.abertura ? traduz(TEXTO_ABERTURA[t.abertura]) : "sem especialista");
-export const especialista = (t: TraceRow) => (t.especialista ? `especialista: ${t.especialista}` : semEspecialidade(t));
+const semEspecialidade = (x: TraceRow) => (x.abertura ? traduz(TEXTO_ABERTURA[x.abertura]) : t("sem especialista"));
+export const especialista = (x: TraceRow) => (x.especialista ? t("especialista: {nome}", { nome: x.especialista }) : semEspecialidade(x));
 // na tabela, só a última parte do nome ("agentspec:dev:x" vira "x"); o nome inteiro vai no title
-const especialistaCurto = (t: TraceRow) => (t.especialista ? t.especialista.split(":").pop()! : semEspecialidade(t));
+const especialistaCurto = (x: TraceRow) => (x.especialista ? x.especialista.split(":").pop()! : semEspecialidade(x));
 // sem tarefa: o motivo (sem prova) ou "sem tarefa"; linha da API antiga (sem os campos) conta como sem tarefa
-export const tarefa = (t: TraceRow) => t.tarefa ?? (t.semProva ? "tarefa não identificada" : "sem tarefa");
+export const tarefa = (x: TraceRow) => x.tarefa ?? t(x.semProva ? "tarefa não identificada" : "sem tarefa");
+// projeto e tarefa são dado: só as reservas do servidor, por igualdade, passam pela tabela
+const RESERVAS: Chave[] = ["tarefa não identificada", "pasta temporária sem folha registrada"];
+const reserva = (texto: string) => {
+  const chave = RESERVAS.find((r) => r === texto);
+  return chave ? t(chave) : texto;
+};
 // o projeto não se repete: quando não há tarefa com prova, o motivo é que vai na linha de baixo
-export const projeto = (t: TraceRow) => (!t.tarefa && t.semProva ? t.semProva : t.project);
+export const projeto = (x: TraceRow) => reserva(!x.tarefa && x.semProva ? x.semProva : x.project);
+// o nome é dado; só o nome de JUIZ que o servidor monta muda de idioma (outro "JUIZ …" poderia casar com "{a} e {b}")
+const NOME_DE_JUIZ = /^JUIZ (de código e SQL|de fidelidade dos números|\(tipo não registrado\)) · /;
+export const nomeNaTela = (x: { name: string; papel: Papel }) => (x.papel === "juiz" && NOME_DE_JUIZ.test(x.name) ? traduz(x.name) : x.name);
 
 export function PapelSelo({ papel }: { papel: Papel }) {
   return (
     <span className="trace-papel">
       <span aria-hidden="true">{SIMBOLO[papel] ? `${SIMBOLO[papel]} ` : ""}</span>
-      <span data-testid="trace-papel">{papel}</span>
+      <span data-testid="trace-papel">{t(NOME_DO_PAPEL[papel])}</span>
     </span>
   );
 }
 
-function Linha({ t }: { t: TraceRow }) {
+function Linha({ x }: { x: TraceRow }) {
   const router = useRouter();
-  const abre = `/traces/${t.id}`;
+  const abre = `/traces/${x.id}`;
   return (
     <tr
       data-testid="trace-linha"
@@ -138,84 +149,81 @@ function Linha({ t }: { t: TraceRow }) {
       }}
     >
       <td>
-        <a href={abre} className="trace-nome" title={t.name}>
-          {t.name}
+        <a href={abre} className="trace-nome" title={nomeNaTela(x)}>
+          {nomeNaTela(x)}
         </a>
-        <div className="muted" title={especialista(t)}>
-          <PapelSelo papel={t.papel} /> · <span className={classeDaAbertura(t.abertura)}>{especialistaCurto(t)}</span>
+        <div className="muted" title={especialista(x)}>
+          <PapelSelo papel={x.papel} /> · <span className={classeDaAbertura(x.abertura)}>{especialistaCurto(x)}</span>
         </div>
       </td>
       <td>
-        <div className="trace-duas-linhas" data-testid="trace-tarefa" title={tarefa(t)}>
-          {tarefa(t)}
+        <div className="trace-duas-linhas" data-testid="trace-tarefa" title={tarefa(x)}>
+          {tarefa(x)}
         </div>
-        <div className="muted" data-testid="trace-projeto" title={projeto(t)}>
-          {projeto(t)}
+        <div className="muted" data-testid="trace-projeto" title={projeto(x)}>
+          {projeto(x)}
         </div>
       </td>
       <td>
-        <div title={modelo(t)}>{modeloNome(t)}</div>
-        <div className="muted" data-testid="trace-temperatura" title={temperatura(t)}>
-          {temperaturaCurta(t)}
+        <div title={t("Modelo: {valor}", { valor: modelo(x) })}>{modeloNome(x)}</div>
+        <div className="muted" data-testid="trace-temperatura" title={temperatura(x)}>
+          {temperaturaCurta(x)}
         </div>
       </td>
       <td className="trace-hora">
-        {dataCurta(t.startedAt)}
-        <span className="muted trace-embaixo">{duration(t.durationMs)}</span>
+        {dataCurta(x.startedAt)}
+        <span className="muted trace-embaixo">{duration(x.durationMs)}</span>
       </td>
-      <td className="num">{duration(t.durationMs)}</td>
-      <td className="num" data-testid="trace-tokens" title={int(t.tokens)}>
-        {int(t.tokens)}
+      <td className="num">{duration(x.durationMs)}</td>
+      <td className="num" data-testid="trace-tokens" title={int(x.tokens)}>
+        {int(x.tokens)}
       </td>
       <td className="num">
-        {usd(t.nanoUsd)}
-        <span className="muted trace-embaixo">{int(t.tokens)}</span>
+        {usd(x.nanoUsd)}
+        <span className="muted trace-embaixo">{int(x.tokens)}</span>
       </td>
       <td>
-        {STATUS[t.status] ?? t.status}
-        {t.errors > 0 ? (
-          <div className="trace-erro-sim" data-testid="trace-erros">{`✕ ${int(t.errors)} ${t.errors === 1 ? "erro" : "erros"}`}</div>
+        {STATUS[x.status] ? t(STATUS[x.status]!) : x.status}
+        {x.errors > 0 ? (
+          <div className="trace-erro-sim" data-testid="trace-erros">{`✕ ${contagem(x.errors, "{n} erro", "{n} erros")}`}</div>
         ) : (
           <div className="muted" data-testid="trace-erros">
-            0 erros
+            {t("{n} erros", { n: 0 })}
           </div>
         )}
       </td>
       <td data-testid="trace-atividade">
-        <div>{`${int(t.spans)} ${t.spans === 1 ? "span" : "spans"}`}</div>
-        <div className="muted">{`${int(t.tools)} ${t.tools === 1 ? "ferramenta" : "ferramentas"}`}</div>
+        <div>{contagem(x.spans, "{n} span", "{n} spans")}</div>
+        <div className="muted">{contagem(x.tools, "{n} ferramenta", "{n} ferramentas")}</div>
       </td>
     </tr>
   );
 }
 
 /** Mesmos números da linha, em cartão, para a tela de 390 px (a tabela some abaixo de 600 px). */
-function Cartao({ t }: { t: TraceRow }) {
+function Cartao({ x }: { x: TraceRow }) {
   return (
     <li>
-      <a data-testid="trace-cartao" className="trace-cartao" href={`/traces/${t.id}`}>
-        <strong>{t.name}</strong>
-        <PapelSelo papel={t.papel} />
-        <span className="muted" data-testid="trace-tarefa">{tarefa(t)}</span>
-        <span className={`muted ${classeDaAbertura(t.abertura) ?? ""}`}>{especialista(t)}</span>
-        <span className="muted">{modelo(t)}</span>
-        <span className="muted" data-testid="trace-temperatura">{temperatura(t)}</span>
+      <a data-testid="trace-cartao" className="trace-cartao" href={`/traces/${x.id}`}>
+        <strong>{nomeNaTela(x)}</strong>
+        <PapelSelo papel={x.papel} />
+        <span className="muted" data-testid="trace-tarefa">{tarefa(x)}</span>
+        <span className={`muted ${classeDaAbertura(x.abertura) ?? ""}`}>{especialista(x)}</span>
+        <span className="muted">{modelo(x)}</span>
+        <span className="muted" data-testid="trace-temperatura">{temperatura(x)}</span>
         <span className="trace-cartao-numeros">
-          <span>{duration(t.durationMs)}</span>
-          <span>{`${int(t.tokens)} tokens`}</span>
-          <span>{usd(t.nanoUsd)}</span>
-          <span>{`${t.spans} spans`}</span>
+          <span>{duration(x.durationMs)}</span>
+          <span>{t("{n} tokens", { n: int(x.tokens) })}</span>
+          <span>{usd(x.nanoUsd)}</span>
+          <span>{contagem(x.spans, "{n} span", "{n} spans")}</span>
         </span>
       </a>
     </li>
   );
 }
 
-// tokens abreviados (9,7 bi); o número completo vai no `title`
-const COMPACTO = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
-/** Taxa de erro dos ferramentas do recorte, com 1 casa; sem ferramenta não há taxa. */
-const taxaErro = (s: TraceStats) =>
-  s.tools === 0 ? NO_DATA : `${((s.errors / s.tools) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+/** Taxa de erro dos ferramentas do recorte; sem ferramenta não há taxa. */
+const taxaErro = (s: TraceStats) => (s.tools === 0 ? t(NO_DATA) : porcento((s.errors / s.tools) * 100));
 
 /** Um cartão do recorte: rótulo e valor, nesta ordem. O valor tem `data-testid="stat-<chave>"`. */
 function Estatistica({ chave, rotulo, valor, title }: { chave: string; rotulo: string; valor: string; title?: string }) {
@@ -232,15 +240,16 @@ function Estatistica({ chave, rotulo, valor, title }: { chave: string; rotulo: s
 /** Totais do recorte filtrado (vêm da mesma resposta das linhas): trace, span, tokens, custo, tempo e taxa de erro. O título fica só para o leitor de tela. */
 function Recorte({ s }: { s: TraceStats }) {
   return (
-    <section aria-label="Estatísticas" className="trace-recorte">
-      <h2 className="sr-only">Recorte atual</h2>
+    <section aria-label={t("Estatísticas")} className="trace-recorte">
+      <h2 className="sr-only">{t("Recorte atual")}</h2>
       <div className="trace-stats">
-        <Estatistica chave="traces" rotulo="Traces" valor={int(s.traces)} />
-        <Estatistica chave="spans" rotulo="Spans" valor={int(s.spans)} />
-        <Estatistica chave="tokens" rotulo="Tokens" valor={s.tokens === null ? NO_DATA : COMPACTO.format(s.tokens)} title={s.tokens === null ? undefined : int(s.tokens)} />
-        <Estatistica chave="custo" rotulo="Custo" valor={usd(s.nanoUsd)} />
-        <Estatistica chave="tempo" rotulo="Tempo total" valor={duration(s.durationMs)} />
-        <Estatistica chave="erro" rotulo="Taxa de erro" valor={taxaErro(s)} />
+        <Estatistica chave="traces" rotulo={t("Traces")} valor={int(s.traces)} />
+        <Estatistica chave="spans" rotulo={t("Spans")} valor={int(s.spans)} />
+        {/* tokens abreviados (9,7 bi); o número completo vai no `title` */}
+        <Estatistica chave="tokens" rotulo={t("Tokens")} valor={s.tokens === null ? t(NO_DATA) : curto(s.tokens)} title={s.tokens === null ? undefined : int(s.tokens)} />
+        <Estatistica chave="custo" rotulo={t("Custo")} valor={usd(s.nanoUsd)} />
+        <Estatistica chave="tempo" rotulo={t("Tempo total")} valor={duration(s.durationMs)} />
+        <Estatistica chave="erro" rotulo={t("Taxa de erro")} valor={taxaErro(s)} />
       </div>
     </section>
   );
@@ -251,7 +260,7 @@ function Pilula({ texto, nome, titulo, onRemover }: { texto: string; nome: strin
   return (
     <span className="traces-pilula" data-testid="trace-pilula" data-largo={texto.length > 24 || undefined} title={titulo}>
       {texto}
-      <button type="button" className="traces-pilula-x" aria-label={`Remover filtro ${nome}`} onClick={onRemover} />
+      <button type="button" className="traces-pilula-x" aria-label={t("Remover filtro {nome}", { nome })} onClick={onRemover} />
     </span>
   );
 }
@@ -277,6 +286,7 @@ function Seletor({ id, rotulo, todos, valor, opcoes, nome = (o) => o, titulo, on
 
 /** Aba Traces: uma linha por agente (supervisor, worker, sub-worker, juiz), ordenável, 30 por vez, filtrável por papel, erro e busca. */
 export function Traces() {
+  useIdioma();
   const [ordem, setOrdem] = useState<Ordem>(PADRAO);
   const [filtros, setFiltros] = useState<Filtros>(SEM_FILTRO);
   // o campo mostra o que foi digitado; o filtro só muda 250 ms depois da última tecla
@@ -346,11 +356,11 @@ export function Traces() {
 
   // a busca espera 250 ms depois da última tecla
   useEffect(() => {
-    const t = setTimeout(() => {
+    const espera = setTimeout(() => {
       const q = limpaQ(texto);
       setFiltros((f) => (f.q === q ? f : { ...f, q }));
     }, ESPERA_BUSCA);
-    return () => clearTimeout(t);
+    return () => clearTimeout(espera);
   }, [texto]);
 
   const pronto = lista.chave === chave;
@@ -366,21 +376,25 @@ export function Traces() {
     setTexto("");
     setFiltros(SEM_FILTRO);
   };
+  const nomeDoPeriodo = (v: string) => {
+    const p = PERIODOS.find((x) => x.valor === v);
+    return p ? t(p.rotulo) : v;
+  };
 
   return (
     <>
       {stats && <Recorte s={stats} />}
-      <div className="traces-filtros" role="group" aria-label="Filtros de traces">
+      <div className="traces-filtros" role="group" aria-label={t("Filtros de traces")}>
         <RecorteDaLista />
-        <Seletor id="filtro-papel" rotulo="Papel" todos="Todos os papéis" valor={filtros.papel} opcoes={PAPEIS} onEscolher={(v) => setFiltros((f) => ({ ...f, papel: papelDe(v) }))} />
-        <Seletor id="filtro-projeto" rotulo="Projeto" todos="Todos os projetos" valor={filtros.projeto} opcoes={lista.opcoes.projetos} onEscolher={(v) => setFiltros((f) => ({ ...f, projeto: corta(v) }))} />
+        <Seletor id="filtro-papel" rotulo={t("Papel")} todos={t("Todos os papéis")} valor={filtros.papel} opcoes={PAPEIS} nome={(p) => t(NOME_DO_PAPEL[p as Papel])} onEscolher={(v) => setFiltros((f) => ({ ...f, papel: papelDe(v) }))} />
+        <Seletor id="filtro-projeto" rotulo={t("Projeto")} todos={t("Todos os projetos")} valor={filtros.projeto} opcoes={lista.opcoes.projetos} onEscolher={(v) => setFiltros((f) => ({ ...f, projeto: corta(v) }))} />
         {/* dentro de uma tarefa, o seletor some: a tarefa do endereço é o recorte, e o parâmetro é o mesmo */}
-        {!alvo?.startsWith("tarefa=") && <Seletor id="filtro-tarefa" rotulo="Tarefa" todos="Todas as tarefas" valor={filtros.tarefa} opcoes={lista.opcoes.tarefas} onEscolher={(v) => setFiltros((f) => ({ ...f, tarefa: corta(v) }))} />}
-        <Seletor id="filtro-modelo" rotulo="Modelo" todos="Todos os modelos" valor={filtros.modelo} opcoes={lista.opcoes.modelos} nome={(m) => modeloCurto(m) ?? m} titulo={(m) => m} onEscolher={(v) => setFiltros((f) => ({ ...f, modelo: corta(v) }))} />
-        <Seletor id="filtro-periodo" rotulo="Período" todos="Todo o período" valor={filtros.periodo} opcoes={PERIODOS.map((p) => p.valor)} nome={(v) => PERIODOS.find((p) => p.valor === v)?.rotulo ?? v} onEscolher={(v) => setFiltros((f) => ({ ...f, periodo: periodoDe(v) }))} />
+        {!alvo?.startsWith("tarefa=") && <Seletor id="filtro-tarefa" rotulo={t("Tarefa")} todos={t("Todas as tarefas")} valor={filtros.tarefa} opcoes={lista.opcoes.tarefas} onEscolher={(v) => setFiltros((f) => ({ ...f, tarefa: corta(v) }))} />}
+        <Seletor id="filtro-modelo" rotulo={t("Modelo")} todos={t("Todos os modelos")} valor={filtros.modelo} opcoes={lista.opcoes.modelos} nome={(m) => modeloCurto(m) ?? m} titulo={(m) => m} onEscolher={(v) => setFiltros((f) => ({ ...f, modelo: corta(v) }))} />
+        <Seletor id="filtro-periodo" rotulo={t("Período")} todos={t("Todo o período")} valor={filtros.periodo} opcoes={PERIODOS.map((p) => p.valor)} nome={nomeDoPeriodo} onEscolher={(v) => setFiltros((f) => ({ ...f, periodo: periodoDe(v) }))} />
         <Seletor
           id="filtro-ordem"
-          rotulo="Ordem"
+          rotulo={t("Ordem")}
           valor={`${ordem.sort}:${ordem.dir}`}
           opcoes={CHAVES_ORDEM.map((k) => `${k}:${ORDENS[k][0]}`)}
           nome={nomeDaOrdem}
@@ -389,36 +403,36 @@ export function Traces() {
             setOrdem({ sort, dir });
           }}
         >
-          <button type="button" className="traces-sentido" aria-label="Inverter a ordem" onClick={() => setOrdem((o) => ({ ...o, dir: o.dir === "desc" ? "asc" : "desc" }))}>
+          <button type="button" className="traces-sentido" aria-label={t("Inverter a ordem")} onClick={() => setOrdem((o) => ({ ...o, dir: o.dir === "desc" ? "asc" : "desc" }))}>
             {ordem.dir === "desc" ? "↓" : "↑"}
           </button>
         </Seletor>
         <label>
           <input type="checkbox" checked={filtros.erro} onChange={(e) => setFiltros((f) => ({ ...f, erro: e.target.checked }))} />{" "}
-          Só com erro
+          {t("Só com erro")}
         </label>
         {/* busca e contador andam juntos: quando a barra quebra, o contador não fica sozinho numa linha */}
         <span className="traces-busca-linha">
           <label className="busca">
-            Buscar{" "}
+            {t("Buscar")}{" "}
             <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} />
           </label>
           <p className="muted contador" data-testid="traces-contador">
-            {pronto ? `${linhas.length} de ${int(lista.count)} traces` : ""}
+            {pronto ? t(lista.count === 1 ? "{x} de {n} trace" : "{x} de {n} traces", { x: int(linhas.length), n: int(lista.count) }) : ""}
           </p>
         </span>
         {ativos > 0 && (
           <>
-            {!!filtros.papel && <Pilula texto={`Papel: ${filtros.papel}`} nome="Papel" onRemover={() => setFiltros((f) => ({ ...f, papel: "" }))} />}
-            {!!filtros.tarefa && <Pilula texto={`Tarefa: ${filtros.tarefa}`} nome="Tarefa" onRemover={() => setFiltros((f) => ({ ...f, tarefa: "" }))} />}
-            {!!filtros.projeto && <Pilula texto={`Projeto: ${filtros.projeto}`} nome="Projeto" onRemover={() => setFiltros((f) => ({ ...f, projeto: "" }))} />}
-            {!!filtros.modelo && <Pilula texto={`Modelo: ${modeloCurto(filtros.modelo) ?? filtros.modelo}`} titulo={filtros.modelo} nome="Modelo" onRemover={() => setFiltros((f) => ({ ...f, modelo: "" }))} />}
-            {!!filtros.periodo && <Pilula texto={`Período: ${PERIODOS.find((p) => p.valor === filtros.periodo)?.rotulo}`} nome="Período" onRemover={() => setFiltros((f) => ({ ...f, periodo: "" }))} />}
-            {filtros.erro && <Pilula texto="Só com erro" nome="Só com erro" onRemover={() => setFiltros((f) => ({ ...f, erro: false }))} />}
+            {!!filtros.papel && <Pilula texto={t("Papel: {valor}", { valor: t(NOME_DO_PAPEL[filtros.papel]) })} nome={t("Papel")} onRemover={() => setFiltros((f) => ({ ...f, papel: "" }))} />}
+            {!!filtros.tarefa && <Pilula texto={t("Tarefa: {titulo}", { titulo: filtros.tarefa })} nome={t("Tarefa")} onRemover={() => setFiltros((f) => ({ ...f, tarefa: "" }))} />}
+            {!!filtros.projeto && <Pilula texto={t("Projeto: {valor}", { valor: filtros.projeto })} nome={t("Projeto")} onRemover={() => setFiltros((f) => ({ ...f, projeto: "" }))} />}
+            {!!filtros.modelo && <Pilula texto={t("Modelo: {valor}", { valor: modeloCurto(filtros.modelo) ?? filtros.modelo })} titulo={filtros.modelo} nome={t("Modelo")} onRemover={() => setFiltros((f) => ({ ...f, modelo: "" }))} />}
+            {!!filtros.periodo && <Pilula texto={t("Período: {valor}", { valor: nomeDoPeriodo(filtros.periodo) })} nome={t("Período")} onRemover={() => setFiltros((f) => ({ ...f, periodo: "" }))} />}
+            {filtros.erro && <Pilula texto={t("Só com erro")} nome={t("Só com erro")} onRemover={() => setFiltros((f) => ({ ...f, erro: false }))} />}
             {!!filtros.q && (
               <Pilula
-                texto={`Busca: ${filtros.q}`}
-                nome="Busca"
+                texto={t("Busca: {valor}", { valor: filtros.q })}
+                nome={t("Busca")}
                 onRemover={() => {
                   setTexto("");
                   setFiltros((f) => ({ ...f, q: "" }));
@@ -426,18 +440,18 @@ export function Traces() {
               />
             )}
             <button type="button" className="ghost" onClick={limpar}>
-              Limpar filtros
+              {t("Limpar filtros")}
             </button>
           </>
         )}
       </div>
       {/* contêiner que rola sozinho quando a tabela não cabe: rola pelo teclado (tabIndex) e tem nome (region) */}
-      <div className="traces-tabela" data-testid="traces-rolagem" role="region" aria-label="Tabela de traces" tabIndex={0}>
-        <table aria-label="Traces" aria-busy={!pronto}>
+      <div className="traces-tabela" data-testid="traces-rolagem" role="region" aria-label={t("Tabela de traces")} tabIndex={0}>
+        <table aria-label={t("Traces")} aria-busy={!pronto}>
           <thead>
             <tr>
               {COLUNAS.map((c) => {
-                if (!c.chave) return <th key={c.rotulo} scope="col" className={c.num ? "num" : undefined}>{c.rotulo}</th>;
+                if (!c.chave) return <th key={c.rotulo} scope="col" className={c.num ? "num" : undefined}>{t(c.rotulo)}</th>;
                 const ativa = ordem.sort === c.chave;
                 return (
                   <th
@@ -447,43 +461,43 @@ export function Traces() {
                     aria-sort={ativa ? (ordem.dir === "desc" ? "descending" : "ascending") : undefined}
                   >
                     <button type="button" className="ghost" onClick={() => ordenar(c.chave!)}>
-                      {c.rotulo}
+                      {t(c.rotulo)}
                     </button>
-                    {c.embaixo && <span className="trace-embaixo-titulo"> · {c.embaixo}</span>}
+                    {c.embaixo && <span className="trace-embaixo-titulo"> · {t(c.embaixo)}</span>}
                   </th>
                 );
               })}
             </tr>
           </thead>
           <tbody>
-            {linhas.map((t) => (
-              <Linha key={t.id} t={t} />
+            {linhas.map((x) => (
+              <Linha key={x.id} x={x} />
             ))}
           </tbody>
         </table>
       </div>
       <ul className="traces-cartoes">
-        {linhas.map((t) => (
-          <Cartao key={t.id} t={t} />
+        {linhas.map((x) => (
+          <Cartao key={x.id} x={x} />
         ))}
       </ul>
       {pronto && linhas.length === 0 && ativos > 0 && (
         <div className="traces-vazio" data-testid="traces-vazio">
-          <p className="muted">Nenhum trace para estes filtros.</p>
+          <p className="muted">{t("Nenhum trace para estes filtros.")}</p>
           <button type="button" className="ghost" onClick={limpar}>
-            Limpar filtros
+            {t("Limpar filtros")}
           </button>
         </div>
       )}
       {/* com recorte e sem filtro, a culpa não é de nenhum filtro: o recorte ainda não tem trace (sem botão de limpar) */}
       {pronto && linhas.length === 0 && ativos === 0 && alvo !== null && (
         <div className="traces-vazio" data-testid="traces-vazio">
-          <p className="muted">Nenhum trace neste recorte ainda.</p>
+          <p className="muted">{t("Nenhum trace neste recorte ainda.")}</p>
         </div>
       )}
       {restam > 0 && (
         <button type="button" onClick={() => buscar(ordem, filtros, linhas.length, alvo)}>
-          {`Mostrar mais ${Math.min(PAGINA, restam)}`}
+          {t("Mostrar mais {n}", { n: Math.min(PAGINA, restam) })}
         </button>
       )}
     </>
