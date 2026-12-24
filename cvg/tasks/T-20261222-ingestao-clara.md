@@ -68,9 +68,10 @@ tests:
     - tests/e2e/fontes-fontes.spec.ts
     - tests/e2e/fontes-situacoes.spec.ts
     - tests/e2e/fontes-avisos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-24T09:35:41Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b8661816bb69e0371be8c69f66f8187fc083dfba2054cf3a82b58a593d33fa2a
 ---
 Papel: worker Dora | especialista-telas.
 
