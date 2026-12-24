@@ -2,6 +2,7 @@
 // Só lê o banco; o relógio vem de fora (`agora`). Quem trabalha sai de uma leitura só para todas as tarefas.
 import type { CodigoEstado } from "../lib/estado";
 import { trechoAnterior } from "../lib/anterior";
+import { aplicaOrdem } from "../lib/ordem";
 import { periodRange } from "../lib/period";
 import { agoraDasTarefas, lerPassos, type Agora } from "./agora";
 import type { Periodo } from "./dashboard";
@@ -12,6 +13,7 @@ import { fichaDaSpec } from "./spec";
 import { descendentesPorSpawn, ehEmTeste, estadosDe, folhasEmTeste } from "./estados";
 import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
 import { metricOfRuns, type Metric } from "./metrics";
+import { lePainel } from "./painel-arquivo";
 import { tarefasDoOrca, type Despacho, type Tarefa } from "./tarefas";
 
 export type IdColuna = "planejada" | "andamento" | "esperando" | "erro" | "concluida";
@@ -48,10 +50,12 @@ export interface Coluna {
   /** quantas tarefas caem nesta coluna no período; os cartões podem ser menos */
   total: number;
   cartoes: Cartao[];
+  /** quantas cairiam nesta coluna e estão em Revisão: fora de `total` e de `cartoes` */
+  revisao: number;
 }
 export interface Quadro {
   periodo: { chave: Periodo; rotulo: string };
-  /** todas as tarefas do Orca: canceladas + concluídas de fora + as das colunas */
+  /** todas as tarefas do Orca: canceladas + concluídas de fora + as das colunas + as em Revisão */
   total: number;
   canceladas: number;
   concluidasFora: number;
@@ -60,6 +64,8 @@ export interface Quadro {
   /** as contas de cada factory declarada e de `sem-factory` (a factory de cada tarefa é `factoryDaTarefa`); somam o quadro */
   porFactory: Record<string, ContasDaFactory>;
   colunas: Coluna[];
+  /** a ordem guardada pelo dono; sem arquivo, versão 0 e lista vazia */
+  ordem: { versao: number; lista: number[] };
 }
 export interface ContasDaFactory {
   total: number;
@@ -317,7 +323,14 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
   const concluidasAntes = primeira === null || primeira > trecho.from.getTime() ? null : noTrechoAnterior;
 
   // Concluída mostra todas as que o total conta (um cartão para cada, na ordem do quadro)
-  const ordenadas = COLUNAS.map(({ id, nome }) => ({ id, nome, entradas: (porColuna.get(id) ?? []).sort(ordem) }));
+  // a ordem guardada entra depois da regra de hoje; quem está em Revisão só é contado
+  const { versao, lista } = lePainel();
+  const ordenadas = COLUNAS.map(({ id, nome }) => {
+    const todas = (porColuna.get(id) ?? []).sort(ordem);
+    const noQuadro = new Map(todas.filter((e) => e.tarefa.revisao === null).map((e) => [e.tarefa.numero, e]));
+    const entradas = aplicaOrdem([...noQuadro.keys()], lista).map((n) => noQuadro.get(n)!);
+    return { id, nome, entradas, revisao: todas.length - noQuadro.size };
+  });
   const contas = quemTrabalha(
     db,
     ordenadas.flatMap((c) => c.entradas.map((e) => e.tarefa)),
@@ -338,9 +351,11 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
     concluidasFora,
     concluidasAntes,
     porFactory: Object.fromEntries([...porFactory].map(([id, c]): [string, ContasDaFactory] => [id, { total: c.total, canceladas: c.canceladas, concluidasFora: c.concluidasFora, concluidasAntes: concluidasAntes === null ? null : c.noTrechoAnterior }])),
-    colunas: ordenadas.map(({ id, nome, entradas }) => ({
+    ordem: { versao, lista },
+    colunas: ordenadas.map(({ id, nome, entradas, revisao }) => ({
       id,
       nome,
+      revisao,
       total: entradas.length,
       cartoes: entradas.map(({ tarefa: t, pos, desde }): Cartao => {
         // em andamento e sem ninguém: a falha deixou a tarefa sozinha, e o cartão diz isso
