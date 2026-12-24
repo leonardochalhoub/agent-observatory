@@ -20,8 +20,8 @@ const PESADAS = [
 const SESSOES = 300;
 const dia = (n: number) => String(n).padStart(2, "0");
 
-/** As oito contas que o servidor aquece ao ligar (a ordem é a de runtime.ts): a de Traces é a tabela da lista, e a Agile entra com /api/agile. */
-const OITO = ["/api/dashboard?periodo=semana", "/api/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", "/api/desempenho?periodo=mes", "/api/agile", "/api/tokenomics"];
+/** As dez contas que o servidor aquece ao ligar (a ordem é a de runtime.ts): a de Traces é a tabela da lista, e a Agile entra com /api/agile e /api/agile/trabalho. */
+const OITO = ["/api/dashboard?periodo=semana", "/api/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", "/api/desempenho?periodo=mes", "/api/agile", "/api/agile/trabalho", "/api/tokenomics"];
 
 let server: Awaited<ReturnType<typeof startServer>>;
 let claude: string;
@@ -54,9 +54,9 @@ beforeAll(async () => {
 afterAll(() => server?.stop());
 
 describe("respostas prontas", () => {
-  // tem de ser o primeiro: as oito abas ainda não podem ter sido pedidas
-  // as oito abas abertas juntas, como o dono abre o site: cada uma tem de sair em até 2 s
-  test("RI-6 sessenta segundos depois de ligar, as oito abas pedidas juntas respondem cada uma em até 2 s, sem pedido anterior", async () => {
+  // tem de ser o primeiro: as dez abas ainda não podem ter sido pedidas
+  // as dez abas abertas juntas, como o dono abre o site: cada uma tem de sair em até 2 s
+  test("RI-6 sessenta segundos depois de ligar, as dez abas pedidas juntas respondem cada uma em até 2 s, sem pedido anterior", async () => {
     await sleep(Math.max(0, ligadoEm + 60_000 - Date.now()));
     const feitas = await Promise.all(
       OITO.map(async (url) => {
