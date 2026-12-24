@@ -38,12 +38,12 @@ export function SeletorSupervisor({ itens, atual, todos, escolhe, verTodos, umPo
     lista.current?.hidePopover();
     botao.current?.focus();
   };
-  /** A lista fica na camada de cima: a posição sai do botão, sem passar das bordas da janela. */
+  /** A lista fica na camada de cima: o alto sai do botão, e a borda direita é a do conteúdo (`.shell`). */
   const posiciona = () => {
     const el = lista.current!;
     const r = botao.current!.getBoundingClientRect();
     el.style.top = `${r.bottom + 4}px`;
-    el.style.left = `${Math.max(8, Math.min(r.left, document.documentElement.clientWidth - 448))}px`;
+    el.style.right = `${document.documentElement.clientWidth - botao.current!.closest(".shell")!.getBoundingClientRect().right}px`;
     el.style.maxHeight = `${Math.min(360, Math.max(120, window.innerHeight - r.bottom - 12))}px`;
   };
   const setas = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -80,8 +80,7 @@ export function SeletorSupervisor({ itens, atual, todos, escolhe, verTodos, umPo
           <span className="supervisor-contagem">{rotuloTodos}</span>
         ) : (
           <>
-            <span className="supervisor-contagem">{contagem}</span>
-            <span className="supervisor-nome">{atual.nome}</span>
+            <span className="supervisor-contagem">{t("SUPERVISOR {n} de {total}", { n: atual.n, total })}</span>
             <span aria-hidden="true">▾</span>
           </>
         )}
