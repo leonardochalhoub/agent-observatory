@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T04:50:07Z
-graph_revision_digest: sha256:5b058219ec776b7f36b9e956a5b223f26272a812c36af5c79bf659b820e58721
+graph_revision_digest: sha256:d46efc5d18eab0ad88fbc15b3d4fbfb557a6016ee6424d5ec08b0f1a965d4c1c
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1211,6 +1211,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T04:50:07Z
   validator_version: 2
+- id: T-20261222-agile-conversa
+  path: cvg/tasks/T-20261222-agile-conversa.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T04:50:07Z
+  validator_version: 2
 - id: T-20261222-atalhos
   path: cvg/tasks/T-20261222-atalhos.md
   status: ready
@@ -2079,6 +2085,7 @@ ready_queue:
   - T-20261221-traces-tabela
   - T-20261221-traces-temperatura
   - T-20261222-aba-factories-c2
+  - T-20261222-agile-conversa
   - T-20261222-atalhos
   - T-20261222-ate-o-span
   - T-20261222-aviso-no-canto-c2-c2
@@ -2168,8 +2175,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 312
-  ready: 283
+  total: 313
+  ready: 284
   in_progress: 0
   blocked: 0
   done: 0
