@@ -59,15 +59,15 @@ export function seloDaTarefa(estado: string | null, agora = false): Selo {
   if (agora) return { simbolo: "●", texto: t("Trabalhando agora"), cor: "andamento" };
   switch (estado) {
     case "planned":
-      return { simbolo: "◌", texto: "Planejada", cor: "criado" };
+      return { simbolo: "◌", texto: t("Planejada"), cor: "criado" };
     case "in_progress":
-      return { simbolo: "●", texto: "Em andamento", cor: "andamento" };
+      return { simbolo: "●", texto: t("Em andamento"), cor: "andamento" };
     case "needs_you":
-      return { simbolo: "◐", texto: "Esperando você", cor: "esperando" };
+      return { simbolo: "◐", texto: t("Esperando você"), cor: "esperando" };
     case "waiting":
-      return { simbolo: "◐", texto: "Esperando", cor: "esperando" };
+      return { simbolo: "◐", texto: t("Esperando"), cor: "esperando" };
     case "done":
-      return { simbolo: "✓", texto: "Concluída", cor: "concluido" };
+      return { simbolo: "✓", texto: t("Concluída"), cor: "concluido" };
     case "canceled":
       return { simbolo: "–", texto: t("Cancelada"), cor: "sem-resultado" };
     default:

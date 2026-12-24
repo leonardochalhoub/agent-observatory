@@ -44,6 +44,8 @@ const quantas = (n: number, quando: string) => `${int(n)} ${quando}`;
 
 /** "Sem factory" sai da tabela de idioma; as outras, o nome que o servidor manda. */
 const nomeDe = (f: Factory) => (f.id === SEM ? t("Sem factory") : f.nome);
+/** O resumo de "Sem factory" é texto fixo do servidor; o das outras vem do factories.yaml e não se traduz. */
+const resumoDe = (f: Factory) => (f.id === SEM ? traduz(f.resumo) : f.resumo);
 
 /** Os atalhos do cartão: a lista de tarefas, de execuções e de traces dela, no mesmo período. Zero não vira link; sem nenhum, não há lista. */
 function AtalhosDaFactory({ f, periodo }: { f: Factory; periodo: Periodo }) {
@@ -77,7 +79,7 @@ function SeloDe({ selo, testid }: { selo: Selo; testid: string }) {
 function Periodos({ atual, certo }: { atual: Periodo; certo: number | null }) {
   return (
     <div className="factory-linha">
-      <div role="group" aria-label="Período" className="factory-periodos">
+      <div role="group" aria-label={t("Período")} className="factory-periodos">
         {PERIODOS.map((chave) => (
           <button
             key={chave}
@@ -143,8 +145,8 @@ function Cartao({ f, periodo, instante }: { f: Factory; periodo: Periodo; instan
         </a>
       </h2>
       <SeloDe selo={seloDaFactory(f, instante)} testid="factory-estado" />
-      <p className="factory-resumo" title={f.resumo}>
-        {f.resumo}
+      <p className="factory-resumo" title={resumoDe(f)}>
+        {resumoDe(f)}
       </p>
       <p data-testid="factory-agora" className="factory-agora">
         {fraseAgora(f)}
@@ -188,7 +190,7 @@ export function ListaDeFactories() {
 
   let corpo: ReactNode;
   if (!data) {
-    corpo = falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={4} />;
+    corpo = falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : <Estado tipo="carregando" linhas={4} />;
   } else {
     const { factories, sem, avisos } = data;
     if (ordemFixa.current === null && factories.length > 0) ordemFixa.current = factories.map((f) => f.id);
@@ -206,7 +208,7 @@ export function ListaDeFactories() {
         <dl data-testid="factory-faixa" className="factory-faixa">
           <div>
             <dt>{t("factories trabalhando agora")}</dt>
-            <dd>{`${trabalhando} de ${todas.length}`}</dd>
+            <dd>{`${trabalhando} ${t("de")} ${todas.length}`}</dd>
           </div>
           <div>
             <dt>{t("tarefas em andamento")}</dt>
@@ -268,7 +270,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
         {voltar}
         <h1>Factory</h1>
         <Periodos atual={periodo} certo={certo} />
-        {falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={4} />}
+        {falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : <Estado tipo="carregando" linhas={4} />}
       </div>
     );
   }
@@ -296,7 +298,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
         <h1>{nomeDe(f)}</h1>
         <SeloDe selo={seloDaFactory(f, instante)} testid="factory-estado" />
       </div>
-      <p className="factory-resumo-pagina">{f.resumo}</p>
+      <p className="factory-resumo-pagina">{resumoDe(f)}</p>
       <Periodos atual={periodo} certo={certo} />
       <section aria-label={t("Agora")} className="factory-agora-bloco">
         <p>{fraseAgora(f)}</p>
@@ -332,7 +334,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
           <ul data-testid="factory-partes" className="factory-partes">
             {f.partes.map((p) => (
               <li key={p.nome}>
-                <span className="factory-parte-nome">{p.nome}</span>
+                <span className="factory-parte-nome">{traduz(p.nome)}</span>
                 <span>{plural(p.execucoes, "agente", "agentes")}</span>
                 <span>{dinheiro(p.nanoUsd, p.execucoes)}</span>
                 {p.nanoUsd !== null && p.semPreco > 0 && <span className="muted">{semCusto(p.semPreco)}</span>}
