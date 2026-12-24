@@ -15,6 +15,8 @@ import { FiltroColuna } from "./FiltroColuna";
 import { dataCurta, int, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { usePausa } from "./giro";
+import { gravaNoQuadro, mostraVazia, TAG, textoDoPe } from "./revisao";
+import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import "./quadro.css";
 
 type Dados = ReturnType<typeof quadro>;
@@ -176,12 +178,15 @@ function Meta({ c, agora, marcas }: { c: Item; agora: number; marcas: Achado["ma
   );
 }
 
-function CartaoQuadro({ c, agora, achado }: { c: Item; agora: number; achado?: Achado }) {
+function CartaoQuadro({ c, agora, achado, confirmando }: { c: Item; agora: number; achado?: Achado; confirmando: boolean }) {
   const motivo = textoDoMotivo(c);
   const marcas = achado?.marcas ?? {};
   const porque = achado?.linha.length ? camposDe(c).filter((campo) => achado.linha.includes(campo.id)) : [];
+  // enquanto confirma, o cartão não é link e a faixa ocupa o lugar da linha de baixo
+  const Caixa = confirmando ? "div" : "a";
+  const link = confirmando ? {} : { href: `/tarefas/${c.numero}`, draggable: false, onDragStart: (e: React.DragEvent) => e.preventDefault() };
   return (
-    <a href={`/tarefas/${c.numero}`} draggable={false} onDragStart={(e) => e.preventDefault()} className="quadro-cartao" data-testid="quadro-cartao" data-numero={c.numero} data-estado={c.estado.codigo} data-espera={c.esperaVoce ? "" : undefined}>
+    <Caixa {...link} className="quadro-cartao" data-testid="quadro-cartao" data-numero={c.numero} data-estado={c.estado.codigo} data-espera={c.esperaVoce ? "" : undefined}>
       {porque.length > 0 && (
         <span className="quadro-filtro-linha" data-testid="cartao-filtro-linha">
           {porque.map((campo, i) => (
@@ -197,6 +202,8 @@ function CartaoQuadro({ c, agora, achado }: { c: Item; agora: number; achado?: A
           {ICONE_ESTADO[c.estado.codigo]}
         </span>
         <span className="quadro-titulo" data-testid="quadro-titulo">
+          {/* o lugar do botão de tirar: um float, só na primeira linha */}
+          <span className="quadro-tirar-vao" data-testid="cartao-controle" aria-hidden="true" />
           <Marcado texto={c.titulo} faixas={marcas.titulo} />
         </span>
       </span>
@@ -211,8 +218,8 @@ function CartaoQuadro({ c, agora, achado }: { c: Item; agora: number; achado?: A
           <Marcado texto={motivo} faixas={marcas.motivo} />
         </span>
       )}
-      <Meta c={c} agora={agora} marcas={marcas} />
-    </a>
+      {!confirmando && <Meta c={c} agora={agora} marcas={marcas} />}
+    </Caixa>
   );
 }
 
@@ -231,7 +238,16 @@ interface Mover {
   total: number;
 }
 
-function Lista({ itens, agora, achados, mover }: { itens: Item[]; agora: number; achados: Map<number, Achado>; mover: Mover }) {
+/** O que a lista precisa para o cartão ser tirado do quadro. */
+interface Tirar {
+  confirma: number | null;
+  gravando: boolean;
+  pede: (numero: number) => void;
+  cancela: () => void;
+  tira: (numero: number) => void;
+}
+
+function Lista({ itens, agora, achados, mover, tirar }: { itens: Item[]; agora: number; achados: Map<number, Achado>; mover: Mover; tirar: Tirar }) {
   const { mao } = mover;
   const vao = mao && <Vao key="vao" altura={mao.altura} n={mover.posicaoDoVao} total={mover.total} />;
   const pego = itens.find((i) => i.numero === mao?.numero);
@@ -246,6 +262,7 @@ function Lista({ itens, agora, achados, mover }: { itens: Item[]; agora: number;
       {itens.map((i, k) => {
         const naMao = mao?.numero === i.numero ? mao : null;
         const avista = mover.avista(i);
+        const confirmando = tirar.confirma === i.numero;
         return (
           <Fragment key={i.numero}>
             {k === antes && vao}
@@ -256,14 +273,27 @@ function Lista({ itens, agora, achados, mover }: { itens: Item[]; agora: number;
               data-grupo={mover.grupoDe(i)}
               data-arrastando={naMao ? "" : undefined}
               style={naMao ? { position: "fixed", left: naMao.left, top: naMao.top, width: naMao.largura, transform: `translate3d(0, ${naMao.dy}px, 0)` } : undefined}
-              onPointerDown={(e) => mover.aperta(e, i.numero)}
+              data-confirma={confirmando ? "" : undefined}
+              onPointerDown={confirmando ? undefined : (e) => mover.aperta(e, i.numero)}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape" || !confirmando) return;
+                e.stopPropagation();
+                tirar.cancela();
+              }}
               onClickCapture={(e) => {
                 // detail 0 é o Enter do teclado, que continua abrindo
                 if (mover.arrastado.current && e.detail > 0) e.preventDefault();
               }}
             >
-              <CartaoQuadro c={i} agora={agora} achado={achados.get(i.numero)} />
-              <BotaoPosicao titulo={i.titulo} noTopo={mover.noTopo(i)} primeiro={avista[0] === i.numero} ultimo={avista.at(-1) === i.numero} move={(acao) => mover.pelaPosicao(i.numero, acao)} />
+              <CartaoQuadro c={i} agora={agora} achado={achados.get(i.numero)} confirmando={confirmando} />
+              {confirmando ? (
+                <ConfirmaTirar gravando={tirar.gravando} tira={() => tirar.tira(i.numero)} cancela={tirar.cancela} />
+              ) : (
+                <>
+                  <BotaoTirar titulo={i.titulo} onClick={() => tirar.pede(i.numero)} />
+                  <BotaoPosicao titulo={i.titulo} noTopo={mover.noTopo(i)} primeiro={avista[0] === i.numero} ultimo={avista.at(-1) === i.numero} move={(acao) => mover.pelaPosicao(i.numero, acao)} />
+                </>
+              )}
             </li>
           </Fragment>
         );
@@ -277,7 +307,7 @@ function Lista({ itens, agora, achados, mover }: { itens: Item[]; agora: number;
  * Quantos cartões a coluna fechada mostra. Mede os que estão na tela e, se todos couberem, desenha mais um para medir;
  * tudo antes de pintar. A altura guardada vale para o mesmo dado e a mesma largura.
  */
-function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: number, aberta: boolean, texto: string): number {
+function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: number, parado: boolean, texto: string, pe: boolean): number {
   const [quantos, setQuantos] = useState(limite);
   const [, refaz] = useReducer((n: number) => n + 1, 0);
   // só o observador, a janela e o filtro esvaziam: conferir a largura na conta entraria em laço quando o cartão a mais traz a barra de rolagem
@@ -306,7 +336,8 @@ function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: nu
       medido.current = texto;
       guardadas.current = new WeakMap();
     }
-    if (aberta) return;
+    // coluna aberta, ou um cartão confirmando: a faixa que cresce não pode tirar cartão da lista
+    if (parado) return;
     if (window.matchMedia("(max-width: 900px)").matches) {
       setQuantos(limite);
       return;
@@ -325,7 +356,7 @@ function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: nu
       janela: window.innerHeight,
       rodape: document.querySelector('[data-testid="rodape"]')?.getBoundingClientRect().height ?? 0,
       topo: lista.getBoundingClientRect().top + window.scrollY,
-      pe: false,
+      pe,
     });
     const k = quantosCabem(livre, conhecidas);
     setQuantos(k === conhecidas.length && k < cs.length ? k + 1 : Math.max(k, 1));
@@ -346,6 +377,16 @@ interface PropsColuna {
   aoMover: (mudanca: Mudanca) => void;
   volta: () => void;
   desfaz: () => void;
+  /** pede o quadro de novo */
+  atualiza: () => void;
+  aoFalhar: (falha: Falha | null) => void;
+}
+
+interface Falha {
+  titulo: string;
+  tentar: () => void;
+  /** a falha foi ao tirar do quadro (senão, ao guardar a ordem) */
+  tirar?: boolean;
 }
 
 /** Um movimento: o trecho a mandar e a ordem da coluna como fica. */
@@ -356,7 +397,7 @@ interface Mudanca {
   ordem: number[];
 }
 
-function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz }: PropsColuna) {
+function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar }: PropsColuna) {
   const id = useId();
   const [pedida, setAberta] = useState(false);
   const secao = useRef<HTMLElement>(null);
@@ -385,7 +426,11 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
         return achado !== null;
       })
     : cs;
-  const quantos = useCabem(secao, filtrados, LIMITE[c.id], aberta, texto);
+  const emRevisao = c.revisao ?? 0;
+  const pe = textoDoPe(emRevisao);
+  const [confirma, setConfirma] = useState<number | null>(null);
+  const confirmando = cs.some((i) => i.numero === confirma);
+  const quantos = useCabem(secao, filtrados, LIMITE[c.id], aberta || confirmando, texto, pe !== null);
   // depois de a tela assentar: o próximo dado novo compara com os lugares filtrados ou reordenados, e nenhum cartão voa
   const chaveDaOrdem = cs.map((i) => i.numero).join();
   useEffect(() => aoFiltrar(), [texto, chaveDaOrdem, aoFiltrar]);
@@ -452,6 +497,62 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
     },
   };
 
+  // tirar do quadro: a faixa fica (sem gravar de novo) até o cartão sair da resposta
+  const gravando = useRef(new Set<number>());
+  const saindo = useRef<{ numero: number; depois: number[] } | null>(null);
+  const devolveAoBotao = useRef<number | null>(null);
+  const [, redesenha] = useReducer((n: number) => n + 1, 0);
+  const tira = async (numero: number, titulo: string, depois: number[]) => {
+    if (gravando.current.has(numero)) return;
+    gravando.current.add(numero);
+    redesenha();
+    aoFalhar(null);
+    if (await gravaNoQuadro(numero, true)) {
+      saindo.current = { numero, depois };
+      atualiza();
+    } else {
+      gravando.current.delete(numero);
+      setConfirma((n) => (n === numero ? null : n));
+      devolveAoBotao.current = numero;
+      aoFalhar({ titulo, tirar: true, tentar: () => void tira(numero, titulo, depois) });
+    }
+  };
+  useLayoutEffect(() => {
+    // o cartão que já saiu pode voltar e ser tirado de novo
+    for (const n of gravando.current) if (!cs.some((i) => i.numero === n)) gravando.current.delete(n);
+    const doItem = (n: number, controle: string) => secao.current?.querySelector<HTMLElement>(`[data-item="${n}"] [data-testid="${controle}"]`);
+    // só quando o foco ficou sem dono: quem já foi para outro lugar não é puxado de volta
+    const solto = document.activeElement === null || document.activeElement === document.body;
+    if (devolveAoBotao.current !== null) {
+      if (solto) doItem(devolveAoBotao.current, "cartao-tirar")?.focus({ preventScroll: true });
+      devolveAoBotao.current = null;
+    }
+    const s = saindo.current;
+    if (!s || cs.some((i) => i.numero === s.numero)) return;
+    saindo.current = null;
+    setConfirma((n) => (n === s.numero ? null : n));
+    if (!solto) return;
+    const proximo = s.depois.map((n) => doItem(n, "quadro-cartao")).find(Boolean);
+    (proximo ?? secao.current?.querySelector<HTMLElement>('[data-testid="coluna-revisao"]') ?? botao.current)?.focus({ preventScroll: true });
+  });
+  const tirar: Tirar = {
+    confirma,
+    gravando: confirma !== null && gravando.current.has(confirma),
+    pede: (numero) => {
+      aoFalhar(null);
+      setConfirma(numero);
+    },
+    cancela: () => {
+      if (confirma === null || gravando.current.has(confirma)) return;
+      devolveAoBotao.current = confirma;
+      setConfirma(null);
+    },
+    tira: (numero) => {
+      const ordemNaTela = emOrdem.filter((i) => filtrados.includes(i)).map((i) => i.numero);
+      void tira(numero, item(numero).titulo, ordemNaTela.slice(ordemNaTela.indexOf(numero) + 1));
+    },
+  };
+
   // recolher volta ao alto da página e devolve o foco à setinha; o efeito roda depois que a lista encolhe
   const devolve = useRef(false);
   useEffect(() => {
@@ -515,7 +616,7 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
           </button>
         )}
       </div>
-      {cs.length === 0 && <p className="quadro-vazia">{t(VAZIA[c.id])}</p>}
+      {mostraVazia(cs.length, emRevisao) && <p className="quadro-vazia">{t(VAZIA[c.id])}</p>}
       {cs.length > 0 && filtrados.length === 0 && (
         <div className="quadro-filtro-nada" data-testid="filtro-nada">
           <p>{t("Nada em {coluna} com “{texto}”.", { coluna: traduz(c.nome), texto })}</p>
@@ -534,12 +635,17 @@ function ColunaQuadro({ c: viva, periodo, agora, escolhida, pausa, aoFiltrar, se
       {separa ? (
         <>
           <p className="quadro-grupo">{t("Esperam você")}</p>
-          <Lista itens={voce} agora={agora} achados={achados} mover={mover} />
+          <Lista itens={voce} agora={agora} achados={achados} mover={mover} tirar={tirar} />
           <p className="quadro-grupo">{t("Esperam outra coisa")}</p>
-          <Lista itens={outra} agora={agora} achados={achados} mover={mover} />
+          <Lista itens={outra} agora={agora} achados={achados} mover={mover} tirar={tirar} />
         </>
       ) : (
-        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} agora={agora} achados={achados} mover={mover} />
+        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} agora={agora} achados={achados} mover={mover} tirar={tirar} />
+      )}
+      {pe && (
+        <a className="quadro-revisao" data-testid="coluna-revisao" href={`/tarefas?tag=${TAG}`}>
+          {t(pe.chave, { n: int(pe.n) })}
+        </a>
       )}
     </section>
   );
@@ -690,7 +796,7 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
   const [ordens, setOrdens] = useState<Partial<Record<IdColuna, { numeros: number[]; versao: number | null }>>>({});
   const [confirmada, setConfirmada] = useState<{ lista: number[]; versao: number } | null>(null);
   const [desfazer, setDesfazer] = useState<Partial<Record<IdColuna, number[]>>>({});
-  const [falha, setFalha] = useState<{ titulo: string; tentar: () => void } | null>(null);
+  const [falha, setFalha] = useState<Falha | null>(null);
   const ordem = (dados as (Dados & { ordem?: { versao: number; lista: number[] } }) | null)?.ordem;
   const versaoLida = ordem?.versao ?? -1;
   const lista = confirmada && versaoLida < confirmada.versao ? confirmada.lista : (ordem?.lista ?? []);
@@ -793,7 +899,7 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
           ))}
         </div>
       )}
-      {falha && <FaixaFalha titulo={falha.titulo} tentar={falha.tentar} />}
+      {falha && (falha.tirar ? <FalhaTirar titulo={falha.titulo} tentar={falha.tentar} /> : <FaixaFalha titulo={falha.titulo} tentar={falha.tentar} />)}
       {dados && dados.total === 0 && <p className="quadro-vazia-geral">{t("Nenhuma tarefa registrada ainda.")}</p>}
       {dados && dados.total > 0 && (
         <div
@@ -822,6 +928,8 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
               aoMover={(m) => aoMover(c, m)}
               volta={() => volta(c)}
               desfaz={() => desfaz(c)}
+              atualiza={tentar}
+              aoFalhar={setFalha}
             />
           ))}
         </div>
