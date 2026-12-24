@@ -40,7 +40,10 @@ tests:
   paths:
     - tests/unit/vigia-servidor.spec.ts
     - tests/unit/vigia-rota.spec.ts
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Lara
+signed_off_at: 2026-12-24T23:12:35Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e5189edb937dda2ba30c0727a76560f9708db3c0d764982ede34fa2ac6c26920
 ---
 Papel: worker Nico | especialista-dados-ts. Esforço S, perfil standard. Modelo de partida: o do bind; não começar acima do necessário.
 
