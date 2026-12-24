@@ -302,6 +302,7 @@ With no mismatch between the two readers, the command ends successfully. That do
 
 - 📊 **Dashboard** (with the Kanban board, labelled "Task board" on screen): What is happening now, and how did the period go?
 - 🏭 **Factories**: How much did each agent team work and spend?
+- ⏰ **Performance**: Did each task take the expected time? If it ran over, where and why?
 - 📋 **Tasks**: What was asked, where does it stand and what is waiting for me?
 - 🚀 **Runs**: Which agents ran and who called whom?
 - 🔍 **Traces**: What did the agent do, step by step?
@@ -348,8 +349,11 @@ FinOps shows the estimated value of the period, how much came from the subscript
 | **Agent time** | Start and end time of the sessions | Sum of each one's time. Agents that ran together count separately |
 | **Accepted on 1st try** | `factory/runs.jsonl` | Steps accepted on the first try over all steps in the period |
 | **Pela assinatura** (by subscription) / **Pago por uso** (paid per use) | What the session records, or `billing_override` | Splits the equivalent by how it is paid |
-| **Desempenho** (performance) | Task records and `~/.local/share/factory/desempenho.jsonl` | Expected time against actual time |
+| **Actual time** | Agent sessions and the Orca item history | From the start to completion, without the wait for the owner of the project |
+| **Estimate, causes and lessons** | `~/.local/share/factory/desempenho.jsonl` (the `FABRICA_DESEMPENHO_DIR` variable points to another folder) | Estimated time, causes noted and lessons from the local Factory record |
 | **Ingestion** | The reader itself | Files, lines read and lines ignored |
+
+**Without this record, the Performance tab warns that there are no estimates.** What was not recorded shows as "not recorded", never as zero.
 
 **The dollar value is an estimate.** It answers "how much would this cost if paid through the API, at the prices in the table". It is not a charge or an invoice, and it can be very different from what you pay on a subscription.
 

@@ -298,6 +298,7 @@ Sem divergência entre os dois leitores, o comando termina bem. Isso não confir
 
 - 📊 **Dashboard** (com o Quadro Kanban, chamado na tela de "Quadro de tarefas"): o que está acontecendo agora e como foi o período?
 - 🏭 **Factories**: quanto cada equipe de agentes trabalhou e gastou?
+- ⏰ **Desempenho**: cada tarefa levou o tempo previsto? Se passou, onde e por quê?
 - 📋 **Tarefas**: o que foi pedido, em que estado está e o que espera por mim?
 - 🚀 **Execuções**: quais agentes rodaram e quem chamou quem?
 - 🔍 **Traces**: o que o agente fez, passo a passo?
@@ -344,8 +345,11 @@ O FinOps mostra o valor estimado do período, quanto veio da assinatura e quanto
 | **Tempo dos agentes** | Hora de começo e de fim das sessões | Soma do tempo de cada um. Quem rodou junto conta separado |
 | **Aceitas na 1ª tentativa** | `factory/runs.jsonl` | Etapas aceitas de primeira sobre o total de etapas do período |
 | **Pela assinatura / Pago por uso** | O que a sessão registra, ou `billing_override` | Divide o equivalente pela forma de pagamento |
-| **Desempenho** | Registros das tarefas e `~/.local/share/factory/desempenho.jsonl` | Tempo previsto contra tempo real |
+| **Tempo real** | Sessões dos agentes e histórico do item no Orca | Do começo até a conclusão, sem contar a espera pelo dono do projeto |
+| **Previsto, causas e lições** | `~/.local/share/factory/desempenho.jsonl` (a variável `FABRICA_DESEMPENHO_DIR` aponta para outra pasta) | Tempo previsto, causas anotadas e lições do registro local da Factory |
 | **Ingestão** | O próprio leitor | Arquivos, linhas lidas e linhas ignoradas |
+
+**Sem esse registro, a aba Desempenho avisa que não há estimativas.** O que não foi registrado aparece como "não registrado", nunca como zero.
 
 **O dólar é uma estimativa.** Ele responde "quanto custaria se fosse pago pela API, pelos preços da tabela". Não é cobrança nem fatura, e pode ser bem diferente do que você paga numa assinatura.
 
