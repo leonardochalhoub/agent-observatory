@@ -11,18 +11,20 @@ interface Runtime {
   listeners: Set<Listener>;
   /** só no processo do servidor: dentro da linha à parte não há (ver `aquiMesmo`) */
   prontas?: Prontas;
-  /** as da aba Desempenho, com fila e linha próprias */
+  /** as da aba Desempenho e a tabela da lista de Traces, com fila e linha próprias */
   naHora?: Prontas;
 }
 
 const store = globalThis as typeof globalThis & { observatory?: Runtime };
 
-/** As sete abas aquecidas ao ligar, nesta ordem. As de DA_HORA têm a fila da hora (a conta fica na linha à parte, sem consulta). */
+/** As oito contas aquecidas ao ligar, nesta ordem. A tabela de Traces e as de DA_HORA têm a fila da hora. */
 const DESEMPENHO = "/api/desempenho";
 const AGILE = "/api/agile";
 const DA_HORA = [DESEMPENHO, AGILE];
-const SEIS = [
+const TRACES = "/interno/traces";
+const OITO = [
   "/api/dashboard?periodo=semana",
+  TRACES,
   "/api/quadro?periodo=semana",
   "/api/finops?period=mes",
   "/api/runs?limit=50",
@@ -64,7 +66,7 @@ export function runtime(): Runtime {
       worker.on("exit", again);
     };
     start();
-    aquece(SEIS.map((alvo) => ({ fila: DA_HORA.some((p) => alvo.startsWith(p)) ? naHora : prontas, url: BASE + alvo })));
+    aquece(OITO.map((alvo) => ({ fila: alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p)) ? naHora : prontas, url: BASE + alvo })));
   }
   return store.observatory;
 }
