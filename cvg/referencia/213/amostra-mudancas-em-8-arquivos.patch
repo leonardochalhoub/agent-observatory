@@ -1,0 +1,148 @@
+diff --git a/src/app/api/ingest/route.ts b/src/app/api/ingest/route.ts
+index 393a6233..797bc196 100644
+--- a/src/app/api/ingest/route.ts
++++ b/src/app/api/ingest/route.ts
+@@ -1,6 +1,8 @@
++import { leitura } from "@/server/fontes";
+ import { ingestStatus } from "@/server/metrics";
+-import { reply } from "@/server/runtime";
++import { now, reply, runtime } from "@/server/runtime";
+ 
+ export function GET() {
+-  return reply(ingestStatus);
++  // os campos antigos ficam até a tela nova estar no ar (terceira etapa da F32)
++  return reply((db) => ({ ...ingestStatus(db), leitura: leitura(db, runtime().config, now()) }));
+ }
+diff --git a/src/app/ingestao/page.tsx b/src/app/ingestao/page.tsx
+index af008475..53bd56e6 100644
+--- a/src/app/ingestao/page.tsx
++++ b/src/app/ingestao/page.tsx
+@@ -1,5 +1,5 @@
+-import { Ingest } from "@/components/Ingest";
++import { Fontes } from "@/components/Fontes";
+ 
+ export default function Page() {
+-  return <Ingest />;
++  return <Fontes />;
+ }
+diff --git a/src/components/ThemeButton.tsx b/src/components/ThemeButton.tsx
+index 6a29a92b..aeedae3d 100644
+--- a/src/components/ThemeButton.tsx
++++ b/src/components/ThemeButton.tsx
+@@ -9,7 +9,7 @@ import { t, type Chave } from "@/lib/idioma";
+ import "./tema.css";
+ 
+ /** O nome de cada aba é a chave da tabela; `t` o escreve no idioma de agora, ao desenhar. */
+-const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]];
++const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Fontes", "/ingestao"]];
+ /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
+ const RECORTADAS: Record<string, "tarefas" | "execucoes" | "traces"> = { "/tarefas": "tarefas", "/execucoes": "execucoes", "/traces": "traces" };
+ 
+diff --git a/src/lib/idioma.ts b/src/lib/idioma.ts
+index 78df21db..37a7f830 100644
+--- a/src/lib/idioma.ts
++++ b/src/lib/idioma.ts
+@@ -1,12 +1,13 @@
+ // F28 idioma-base: a tabela de textos, o idioma escolhido, `t` (texto de tela) e `traduz` (texto de interface que já vem pronto do servidor).
+ import casca from "../i18n/casca.json";
+ import fonte from "../i18n/fonte.json";
++import fontes from "../i18n/fontes.json";
+ import principal from "../i18n/principal.json";
+ 
+ export type Idioma = "pt" | "es" | "en";
+ 
+ /** Todas as tabelas de `src/i18n` somadas: texto em português → [espanhol, inglês]. */
+-export const TEXTOS = { ...casca, ...principal, ...fonte };
++export const TEXTOS = { ...casca, ...principal, ...fonte, ...fontes };
+ /** Chave de tela: só texto que está na tabela compila. */
+ export type Chave = keyof typeof TEXTOS;
+ 
+diff --git a/src/server/adapters/claude-code.ts b/src/server/adapters/claude-code.ts
+index 4962db39..5a1dc624 100644
+--- a/src/server/adapters/claude-code.ts
++++ b/src/server/adapters/claude-code.ts
+@@ -1,6 +1,7 @@
+ import { readFileSync } from "node:fs";
+ import { basename, dirname } from "node:path";
+ import type { Config } from "../config";
++import { motivoDoTipo } from "./tipo-novo";
+ import { count, dirs, filesIn, inside, instant, obj, sha, taskIdIn, text, type ParseCtx, type Row, type SourceAdapter } from "./types";
+ 
+ export const KNOWN = new Set(
+@@ -140,7 +141,7 @@ function parseLine(line: string, ctx: ParseCtx): Row[] {
+     taskId: taskIdIn(text(r.gitBranch)) ?? taskIdIn(text(r.cwd)),
+   };
+   const out: Row[] = [run];
+-  if (!KNOWN.has(r.type)) return [...out, { kind: "ignored", reason: "tipo desconhecido" }];
++  if (!KNOWN.has(r.type)) return [...out, { kind: "ignored", reason: motivoDoTipo(r) }];
+ 
+   const uid = text(r.uuid) ?? sha(line);
+   // `vazio`: pensamento sem texto (o provedor omite ou protege) ainda vira passo; o corpo fica vazio, nada é inventado
+diff --git a/src/server/adapters/codex.ts b/src/server/adapters/codex.ts
+index f576cdfe..99e59849 100644
+--- a/src/server/adapters/codex.ts
++++ b/src/server/adapters/codex.ts
+@@ -1,6 +1,7 @@
+ import { basename } from "node:path";
+ import type { Config } from "../config";
+ import type { Tokens } from "../types";
++import { motivoDoTipo } from "./tipo-novo";
+ import { count, dirs, filesIn, instant, obj, sha, taskIdIn, text, type ParseCtx, type Row, type SourceAdapter } from "./types";
+ 
+ export const KNOWN = new Set(["session_meta", "turn_context", "response_item", "event_msg", "token_usage_record", "world_state", "compacted", "inter_agent_communication", "inter_agent_communication_metadata"]);
+@@ -33,7 +34,7 @@ const textOf = (v: unknown): string =>
+ function parseLine(line: string, ctx: ParseCtx): Row[] {
+   const parsed: unknown = JSON.parse(line);
+   const r = obj(parsed);
+-  if (!KNOWN.has(r.type)) return [{ kind: "ignored", reason: "tipo desconhecido" }];
++  if (!KNOWN.has(r.type)) return [{ kind: "ignored", reason: motivoDoTipo(r) }];
+   const p = obj(r.payload);
+   const at = instant(r.timestamp);
+   const s = ctx.state;
+diff --git a/src/server/metrics.ts b/src/server/metrics.ts
+index daf6890a..8a7c9d04 100644
+--- a/src/server/metrics.ts
++++ b/src/server/metrics.ts
+@@ -133,6 +133,15 @@ function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
+   });
+ }
+ 
++/** Modelos com chamadas e sem preço cadastrado na data da última delas, do que mais aparece ao que menos aparece. Uma consulta agregada: não calcula chamada por chamada. */
++export function semPrecoCadastrado(db: Db): { modelo: string; chamadas: number }[] {
++  const table = prices();
++  const um: Tokens = { input: 1, output: 1, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, reasoning: null };
++  return rows(db, "SELECT provider, model, count(*) AS n, max(ts) AS ts FROM usage WHERE input IS NOT NULL AND output IS NOT NULL GROUP BY provider, model ORDER BY n DESC")
++    .filter((r) => priceCall(table, { provider: r.provider as Provider, model: (r.model as string) ?? "", at: new Date((r.ts as string) ?? NaN), tokens: um, speed: null, geo: null }).nanoUsd === null)
++    .map((r) => ({ modelo: (r.model as string) ?? "sem modelo", chamadas: Number(r.n) }));
++}
++
+ /** Chamadas de um run, uma por linha de uso, com os tokens de cada categoria, o equivalente e a fonte; na ordem da tabela, sem ordenar por hora. */
+ export function callDetails(db: Db, runId: number): Call[] {
+   return calls(db, "run_id = ?", runId);
+diff --git a/src/server/runtime.ts b/src/server/runtime.ts
+index 53634b08..af453e91 100644
+--- a/src/server/runtime.ts
++++ b/src/server/runtime.ts
+@@ -1,11 +1,12 @@
+ // Um banco e um vigia por processo. No globalThis porque instrumentation e cada rota são empacotados à parte.
+-import { loadConfig } from "./config";
++import { loadConfig, type Config } from "./config";
+ import { openDb, type Db } from "./db";
+ import { Worker } from "node:worker_threads";
+ 
+ type Listener = (runIds: number[]) => void;
+ interface Runtime {
+   db: Db;
++  config: Config;
+   listeners: Set<Listener>;
+ }
+ 
+@@ -17,7 +18,7 @@ export function runtime(): Runtime {
+     const dbPath = process.env.OBS_DB || "data/obs.db";
+     const db = openDb(dbPath);
+     const listeners = new Set<Listener>();
+-    store.observatory = { db, listeners };
++    store.observatory = { db, config, listeners };
+     let ending = false;
+     process.once("exit", () => (ending = true));
+     const start = () => {
