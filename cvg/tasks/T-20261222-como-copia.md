@@ -17,6 +17,7 @@ touches_paths:
   - src/app/layout.tsx
   - tests/e2e/como-trabalhamos.spec.ts
 creates_paths: (none)
+creates_paths: []
 source_note: "Conserto pequeno sobre a folha T-20261222-como-trabalhamos (já na base, PR 406)"
 created: 2026-12-24T17:00:00Z
 tags: []
