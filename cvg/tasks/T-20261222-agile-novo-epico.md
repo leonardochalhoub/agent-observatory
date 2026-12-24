@@ -49,9 +49,10 @@ tests:
     - tests/fixtures/agile-muda/agile-muda.json
     - tests/fixtures/agile-muda/muda.css
     - tests/fixtures/agile-muda/monta.txt
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Glória
+signed_off_at: 2026-12-24T20:30:27Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7f1cfb31773a0be48bad30c59f8053cbd4a9c4ad83b9484511296e435cf9bfac
 ---
 Papel: worker Breno | especialista-telas.
 
