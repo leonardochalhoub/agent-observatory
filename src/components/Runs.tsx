@@ -207,7 +207,7 @@ export function Runs() {
               setLimite(PAGINA);
             }}
           />{" "}
-          {t("Só com workers")}
+          {t("Só com WORKERS")}
         </label>
         <label htmlFor="filtro-tarefa">{t("Tarefa")}</label>
         <select id="filtro-tarefa" value={tarefa ?? ""} onChange={(e) => escolherTarefa(e.target.value || null)}>
