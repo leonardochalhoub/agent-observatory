@@ -93,27 +93,42 @@ test("BA-5: Ver todos abre a tabela inteira, do maior custo para o menor, e cada
   expect((await todos.boundingBox())!.height, "altura do bloco aberto").toBeLessThanOrEqual(380);
 });
 
-test("BA-7: a 1248 e a 984 modelo e projeto ficam lado a lado, com a mesma altura; a 390, um embaixo do outro; nada sai do card nem rola na horizontal", async ({ browser, start }) => {
+test("BA-7: a 1248 os três cards lado a lado com a mesma altura; a 984 o de factory ocupa a linha de baixo inteira; a 390 um embaixo do outro; o nome longo quebra em até duas linhas, sem reticências; nada sai do card nem rola na horizontal", async ({ browser, start }) => {
   const app = await start();
   for (const [w, h] of [[1248, 790], [984, 662], [390, 844]] as const) {
     const context = await browser.newContext({ viewport: { width: w, height: h } });
     const page = await context.newPage();
-    // um nome de projeto maior que o card: corta com reticências, e o nome inteiro fica no title
-    await com(page, (b) => { b.byProject[1].key = LONGO; b.byProject[1].metric = { ...b.byProject[1].metric, nanoUsd: 500e9, missing: 12 }; });
+    // um nome de projeto maior que o card: quebra em linhas e o nome inteiro fica no title; a factory é o terceiro cartão
+    await com(page, (b) => {
+      b.byProject[1].key = LONGO; b.byProject[1].metric = { ...b.byProject[1].metric, nanoUsd: 500e9, missing: 12 };
+      b.byFactory = [{ key: "aurora", nome: "Aurora", metric: { ...b.total, calls: 10, agents: 2, missing: 0, nanoUsd: 400e9 } }, { key: "sem-factory", nome: "Sem factory", metric: { ...b.total, calls: 10, agents: 2, missing: 0, nanoUsd: 600e9 } }];
+    });
     await openFinops(page, app);
-    const [m, p] = await Promise.all([page.getByTestId("finops-tabela-model").boundingBox(), page.getByTestId("finops-tabela-project").boundingBox()]);
-    if (w >= 900) {
-      expect(Math.abs(m!.y - p!.y), `${w}: mesmo topo`).toBeLessThanOrEqual(1);
-      expect(Math.abs(m!.height - p!.height), `${w}: mesma altura`).toBeLessThanOrEqual(1);
-      expect(p!.x, `${w}: ao lado`).toBeGreaterThan(m!.x + m!.width);
-    } else expect(p!.y, `${w}: embaixo`).toBeGreaterThanOrEqual(m!.y + m!.height + 8);
+    const [m, p, f] = await Promise.all(["finops-tabela-model", "finops-tabela-project", "finops-tabela-factory"].map((id) => page.getByTestId(id).boundingBox())) as any[];
+    if (w >= 1200) {
+      expect(Math.abs(m.y - p.y), `${w}: mesmo topo`).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.y - f.y), `${w}: mesmo topo do terceiro`).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.height - p.height), `${w}: mesma altura`).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.height - f.height), `${w}: mesma altura do terceiro`).toBeLessThanOrEqual(1);
+      expect(f.x, `${w}: ao lado`).toBeGreaterThan(p.x + p.width);
+    } else if (w >= 900) {
+      expect(Math.abs(m.y - p.y), `${w}: mesmo topo`).toBeLessThanOrEqual(1);
+      expect(f.y, `${w}: a linha de baixo`).toBeGreaterThanOrEqual(m.y + m.height + 8);
+      expect(Math.abs(f.x - m.x), `${w}: começa na beirada`).toBeLessThanOrEqual(1);
+      expect(Math.abs(f.width - (p.x + p.width - m.x)), `${w}: ocupa a linha inteira`).toBeLessThanOrEqual(2);
+    } else {
+      expect(p.y, `${w}: embaixo`).toBeGreaterThanOrEqual(m.y + m.height + 8);
+      expect(f.y, `${w}: embaixo do de projeto`).toBeGreaterThanOrEqual(p.y + p.height + 8);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}: largura`).toBe(true);
     const fora = await page.locator("li[data-barra]").evaluateAll((l) => l.filter((li) => [...li.querySelectorAll<HTMLElement>("*")].some((e) => e.getBoundingClientRect().right > li.getBoundingClientRect().right + 0.5)).length);
     expect(fora, `${w}: item fora do card`).toBe(0);
     const longo = page.getByTestId("finops-tabela-project").getByTitle(LONGO);
     await expect(longo).toBeVisible();
+    expect(await longo.evaluate((e) => getComputedStyle(e).textOverflow), `${w}: sem reticências`).not.toBe("ellipsis");
     expect((await longo.boundingBox())!.width, `${w}: sobra lugar para ler o nome`).toBeGreaterThanOrEqual(80);
-    expect((await longo.boundingBox())!.height, `${w}: o nome fica numa linha`).toBeLessThanOrEqual(24);
+    const altura = await longo.evaluate((e) => ({ h: e.getBoundingClientRect().height, fs: parseFloat(getComputedStyle(e).fontSize) }));
+    expect(altura.h, `${w}: o nome cabe em até duas linhas`).toBeLessThanOrEqual(2 * altura.fs * 1.6 + 2);
     await context.close();
   }
 });

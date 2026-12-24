@@ -8,13 +8,13 @@ const lista = (page: Page, nome: string) => card(page).getByRole("combobox", { n
 const busca = (page: Page) => card(page).getByPlaceholder("título ou projeto");
 const botao = (page: Page, nome: string | RegExp) => card(page).getByRole("button", { name: nome, exact: typeof nome === "string" });
 const conta = (page: Page) => card(page).getByTestId("operacoes-soma");
-const LISTAS = ["Ordem", "Projeto", "Papel", "Modelo", "Cobrança"];
+const LISTAS = ["Ordem", "Factory", "Projeto", "Papel", "Modelo", "Cobrança"];
 const COMPRIDO = "um-projeto-de-nome-bem-comprido-que-nao-cabe-na-coluna-nem-no-celular";
 
-/** Uma por minuto; a cada três, outro projeto, outro papel, outro modelo e outra cobrança: os seis filtros aparecem. */
+/** Uma por minuto; a cada três, outro projeto, outro papel, outro modelo e outra cobrança: os sete filtros aparecem. */
 const op = (i: number) => ({
   id: 9000 + i, agente: `agente-${i}`, titulo: i % 2 ? `Tarefa ${i}` : `Tarefa ${i} com um título longo, daqueles que descrevem o pedido inteiro e nunca cabem na coluna de uma tabela`,
-  quando: new Date(Date.UTC(2026, 11, 10, 15, 0) - i * 60_000).toISOString(), projeto: i % 3 ? "loja" : COMPRIDO, papel: i % 3 ? "worker" : "juiz",
+  quando: new Date(Date.UTC(2026, 11, 10, 15, 0) - i * 60_000).toISOString(), factory: i % 2 ? "aurora" : "basalto", projeto: i % 3 ? "loja" : COMPRIDO, papel: i % 3 ? "worker" : "juiz",
   modelos: [i % 3 ? "claude-haiku-5-5" : "gpt-6.3-astra"], cobranca: i % 3 ? "subscription" : "api", tokens: 1_234_567 * i, nanoUsd: 1_234.5e9 * i, missing: 0, calls: 2,
 });
 async function abre(page: Page, app: App, quantas: number, [width, height, colorScheme]: readonly [number, number, "dark" | "light"]) {
@@ -47,21 +47,27 @@ const campos = async (page: Page) => {
 };
 const perto = (a: number, b: number, oque: string, folga = 1) => expect(Math.abs(a - b), `${oque}: ${a} e ${b}`).toBeLessThanOrEqual(folga);
 
-test("OA-1: cada filtro tem o rótulo em cima, numa linha só, e os seis dividem a largura do card numa fileira", async ({ page, start }) => {
+test("OA-1: cada filtro tem o rótulo em cima, numa linha só; a 1272 os sete campos dividem a largura numa fileira, e de 900 a 1099 são quatro por linha", async ({ page, start }) => {
   const app = await start();
-  for (const tela of LARGAS) {
+  for (const [tela, porLinha] of [[[1272, 649, "dark"], 7], [[984, 662, "light"], 4]] as const) {
     await abre(page, app, 60, tela);
     const [cs, d] = [await campos(page), await dentro(page)];
+    expect(cs, `${tela[0]}: sete campos`).toHaveLength(7);
     for (const { nome, rotulo, campo } of cs) {
       const onde = `${tela[0]} ${nome}`;
       expect(rotulo.linhas, `${onde}: o rótulo não quebra`).toBe(1);
       expect(rotulo.bottom, `${onde}: o rótulo fica em cima`).toBeLessThanOrEqual(campo.top);
       expect(campo.top - rotulo.bottom, `${onde}: colado ao campo`).toBeLessThanOrEqual(8);
       perto(rotulo.left, campo.left, `${onde}: alinhados à esquerda`);
-      perto(campo.top, cs[0]!.campo.top, `${onde}: na mesma fileira`);
+    }
+    // a primeira fileira: os primeiros `porLinha`, e a segunda (se houver) começa embaixo dela
+    cs.slice(0, porLinha).forEach(({ nome, campo }) => perto(campo.top, cs[0]!.campo.top, `${tela[0]} ${nome}: na primeira fileira`));
+    if (porLinha < 7) {
+      expect(cs[porLinha]!.campo.top, `${tela[0]}: a segunda fileira fica embaixo`).toBeGreaterThan(cs[0]!.campo.bottom);
+      cs.slice(porLinha).forEach(({ nome, campo }) => perto(campo.top, cs[porLinha]!.campo.top, `${tela[0]} ${nome}: na segunda fileira`));
     }
     perto(cs[0]!.campo.left, d.left, `${tela[0]}: o primeiro campo começa na beirada`);
-    perto(cs.at(-1)!.campo.right, d.right, `${tela[0]}: o último campo termina na beirada`);
+    perto(cs[porLinha - 1]!.campo.right, d.right, `${tela[0]}: o último da fileira termina na beirada`);
   }
 });
 
@@ -161,7 +167,11 @@ test("OA-6: no celular, os filtros vão dois a dois e cada operação ocupa duas
     expect(rotulo.bottom, `${nome}: o rótulo fica em cima`).toBeLessThanOrEqual(campo.top);
     expect(campo.height, `${nome}: alvo de 44 px`).toBeGreaterThanOrEqual(44);
   }
-  for (const [a, b] of [[0, 1], [2, 3], [4, 5]] as const) {
+  // a busca ocupa a linha inteira; os seis filtros vêm em três pares de mesma largura
+  perto(cs[0]!.campo.left, d.left, "Buscar: na beirada esquerda");
+  perto(cs[0]!.campo.right, d.right, "Buscar: na beirada direita");
+  expect(cs[1]!.campo.top, "Ordem: embaixo da busca").toBeGreaterThan(cs[0]!.campo.bottom);
+  for (const [a, b] of [[1, 2], [3, 4], [5, 6]] as const) {
     perto(cs[a]!.campo.top, cs[b]!.campo.top, `${cs[a]!.nome} e ${cs[b]!.nome}: na mesma fileira`);
     perto(cs[a]!.campo.left, d.left, `${cs[a]!.nome}: na beirada esquerda`);
     perto(cs[b]!.campo.right, d.right, `${cs[b]!.nome}: na beirada direita`);
