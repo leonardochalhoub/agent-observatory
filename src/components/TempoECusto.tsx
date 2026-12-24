@@ -274,7 +274,7 @@ function Distribuicao(p: { classe: string; medida?: string; papel?: string; titu
       ) : (
         <SemDado />
       )}
-      {tem && <Detalhe trechos={poucas ? [t(p.poucas), quantidade] : [t("9 em cada 10 até {valor}", { valor: fmt(m.p90) }), t("média {valor}", { valor: fmt(m.media) }), quantidade]} />}
+      {tem && <Detalhe trechos={poucas ? [t(p.poucas), quantidade] : [t("média {valor}", { valor: fmt(m.media) }), t("9 em cada 10 até {valor}", { valor: fmt(m.p90) }), quantidade]} />}
     </li>
   );
 }
