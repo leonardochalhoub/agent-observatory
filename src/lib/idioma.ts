@@ -1,4 +1,5 @@
 // F28 idioma-base: a tabela de textos, o idioma escolhido, `t` (texto de tela) e `traduz` (texto de interface que já vem pronto do servidor).
+import aoVivo from "../i18n/ao-vivo.json";
 import casca from "../i18n/casca.json";
 import fonte from "../i18n/fonte.json";
 import foto from "../i18n/foto.json";
@@ -8,11 +9,12 @@ import spec from "../i18n/spec.json";
 import agile from "../i18n/agile.json";
 import traces from "../i18n/traces.json";
 import listas from "../i18n/listas.json";
+import finops from "../i18n/finops.json";
 
 export type Idioma = "pt" | "es" | "en";
 
 /** Todas as tabelas de `src/i18n` somadas: texto em português → [espanhol, inglês]. */
-export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...agile, ...spec, ...traces, ...listas };
+export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops };
 /** Chave de tela: só texto que está na tabela compila. */
 export type Chave = keyof typeof TEXTOS;
 
@@ -21,6 +23,9 @@ export const IDIOMAS: Record<Idioma, { lang: string; sigla: string; nome: string
   es: { lang: "es-ES", sigla: "ES-ES", nome: "Español (España)" },
   en: { lang: "en-US", sigla: "EN-US", nome: "English (United States)" },
 };
+/** Empresas donas das tabelas de preço: nome próprio, igual nos três idiomas. */
+export const EMPRESAS: Record<string, string> = { anthropic: "Anthropic", openai: "OpenAI" };
+
 // nome novo para esquecer, uma vez, o cookie antigo: ele podia guardar uma troca feita sem querer pelas setas do teclado
 export const COOKIE_IDIOMA = "obs-idioma-escolhido";
 

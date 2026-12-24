@@ -1,4 +1,5 @@
 import { lePeriodo, periodRange } from "@/lib/period";
+import { donasDe } from "@/server/factories";
 import { listRuns, metricOfRuns, totalMetric } from "@/server/metrics";
 import { lerRecorte, sessoesDe } from "@/server/recorte";
 import { badRequest, now, reply, runId } from "@/server/runtime";
@@ -28,5 +29,9 @@ export function GET(request: Request) {
   // id malformado vira -1: não casa nenhuma execução (a tela diz "não encontrada", como antes)
   const raw = params.get("id");
   const id = raw === null ? undefined : (runId(raw) ?? -1);
-  return reply((db) => listRuns(db, { project, dentro: recorte === undefined ? undefined : sessoesDe(db, recorte), page: { limit: Number(limit), q: q.slice(0, 200), workers: params.get("workers") === "1", id, trecho } }), request);
+  return reply((db) => {
+    // sem factory escolhida, a lista leva quantas linhas cada uma tem; a busca de uma execução (`id`) não é a lista e não lê a base
+    const porFactory = params.get("factory") === null && raw === null ? donasDe(db) : undefined;
+    return listRuns(db, { project, dentro: recorte === undefined ? undefined : sessoesDe(db, recorte), page: { limit: Number(limit), q: q.slice(0, 200), workers: params.get("workers") === "1", id, trecho, porFactory } });
+  }, request);
 }

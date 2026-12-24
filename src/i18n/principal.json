@@ -226,5 +226,7 @@
   "Revisão · {n} em Revisão": ["Revisión · {n} en Revisión", "Review · {n} in Review"],
   "Fora do quadro desde {quando}.": ["Fuera del tablero desde el {quando}.", "Off the board since {quando}."],
   "Voltar para o quadro": ["Volver al tablero", "Back to the board"],
-  "Não consegui tirar “{titulo}” do quadro.": ["No he podido quitar “{titulo}” del tablero.", "I couldn't take “{titulo}” off the board."]
+  "Não consegui tirar “{titulo}” do quadro.": ["No he podido quitar “{titulo}” del tablero.", "I couldn't take “{titulo}” off the board."],
+  "Mais": ["Más", "More"],
+  "Arraste o desenho para ver o resto.": ["Arrastra el dibujo para ver el resto.", "Drag the diagram to see the rest."]
 }

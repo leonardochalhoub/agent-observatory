@@ -168,7 +168,7 @@ test("LI-5: a lista de Tarefas se atualiza sozinha, no máximo uma vez a cada 30
   let pedidos = 0;
   await mockTarefas(page, () => (pedidos++, Array.from({ length: versao }, (_, i) => tarefa(i + 1, AGORA - i * HORA, { estado: "in_progress" }))));
   await page.goto(app.url("/tarefas"));
-  // a conexão falsa abre (sem isso o aviso diz "reconectando…")
+  // a conexão falsa abre (a mesma conexão falsa dos outros casos)
   await expect.poll(() => page.evaluate(() => (window as any).__fontes.length)).toBeGreaterThan(0);
   await page.evaluate(() => { for (const f of (window as any).__fontes) f.dispatchEvent(new Event("open")); });
   await expect(cartoes(page)).toHaveCount(10);
@@ -191,8 +191,8 @@ test("LI-5: a lista de Tarefas se atualiza sozinha, no máximo uma vez a cada 30
   // 30 s de janela: o aviso que esperou vira um pedido só
   await page.clock.runFor(30_000);
   await expect.poll(async () => { await page.clock.runFor(100); return pedidos - base; }, { message: "dois avisos na janela viram um pedido só", timeout: 10_000 }).toBe(2);
-  // o aviso ao vivo diz de que horário são os números: conferido logo depois do segundo pedido (o relógio andando sem sinal vira "reconectando…")
-  await expect(page.getByTestId("aviso-conexao")).toContainText(/ao vivo · dados de \d{2}:\d{2}:\d{2}/);
+  // o aviso ao vivo diz de que horário são os números: conferido logo depois do segundo pedido (o relógio andando sem sinal conta como queda da conexão)
+  await expect(page.locator(".ao-pilula")).toHaveText(/Ao vivo.*dados de \d{2}:\d{2}:\d{2}/);
   // depois de mais 60 s não sai pedido novo: continua um pedido só (o waitForTimeout deixa a rota responder; o relógio está parado)
   await page.clock.runFor(60_000);
   await page.waitForTimeout(300);

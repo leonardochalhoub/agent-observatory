@@ -11,7 +11,7 @@ test("ER-1: /execucoes abre a lista, com o aviso ao vivo e a aba marcada; a aba 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Execuções");
   await expect(page.getByTestId("run-list")).toBeVisible();
   await expect(page.getByTestId("run-item").first()).toBeVisible();
-  await expect(page.getByText(/^ao vivo/)).toBeVisible();
+  await expect(page.locator(".ao-pilula")).toHaveAttribute("data-estado", "vivo");
   await expect(page.locator(ativa)).toHaveText(["Execuções"]);
 });
 

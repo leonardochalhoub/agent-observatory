@@ -2,7 +2,7 @@
 import "@xyflow/react/dist/style.css";
 import { BaseEdge, getSmoothStepPath, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, reenquadra, sobrepoe } from "@/lib/graph-layout";
+import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, porFileiraDaJanela, reenquadra, sobrepoe } from "@/lib/graph-layout";
 import { caixaDaTarefa, type LugarLegenda } from "@/lib/tarefa-cabe";
 import { esforcoTexto } from "@/lib/esforco";
 import { classeDaAbertura, especialistaRotulo, rotuloPapel, tiposDoGrupo } from "@/lib/papel";
@@ -129,11 +129,11 @@ function resumo(membros: No[]) {
 }
 
 // fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
-function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, estreito: boolean, recolhidos: ReadonlySet<string>, vao: number) {
+function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, estreito: boolean, recolhidos: ReadonlySet<string>, vao: number, porFileira: number) {
   // um cartão por trabalho: tudo o que se desenha e se lista parte daqui
   const juntada = juntaTentativas(tree);
   const visiveis = agrupar(juntada, recolhidos);
-  const layout = layoutGraph(tree.root, visiveis.items, visiveis.edges, heights, estreito ? 2 : undefined, vao);
+  const layout = layoutGraph(tree.root, visiveis.items, visiveis.edges, heights, estreito ? 2 : porFileira, vao);
   const { edges } = layout;
   const nodes = manter(layout.nodes, fixas, heights);
   // estado de cada caixa; modo denso com 20 ou mais concluídas na tela
@@ -382,23 +382,29 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   // vão entre fileiras: 40 px abaixo de 1200 (a primeira fileira cabe a 984 × 662), 60 daí para cima
   const [vao, setVao] = useState(() => (typeof window !== "undefined" && window.innerWidth < 1200 ? 40 : 60));
   const ultimoVao = useRef(vao);
+  // cartões inteiros por fileira: pela janela, nunca pela caixa (abrir o painel não muda os cartões de lugar)
+  const [porFileira, setPorFileira] = useState(() => (typeof window !== "undefined" ? porFileiraDaJanela(window.innerWidth) : 6));
+  const ultimoPorFileira = useRef(porFileira);
   useEffect(() => {
     const ajustaEstreito = () => {
       const agora = window.innerWidth < LARGURA_ESTREITA;
       const novoVao = window.innerWidth < 1200 ? 40 : 60;
-      if (agora === ultimoEstreito.current && novoVao === ultimoVao.current) return;
+      const novoPorFileira = porFileiraDaJanela(window.innerWidth);
+      if (agora === ultimoEstreito.current && novoVao === ultimoVao.current && novoPorFileira === ultimoPorFileira.current) return;
+      ultimoPorFileira.current = novoPorFileira;
       ultimoEstreito.current = agora;
       ultimoVao.current = novoVao;
       fixas.current = null;
       setEstreito(agora);
       setVao(novoVao);
+      setPorFileira(novoPorFileira);
     };
     window.addEventListener("resize", ajustaEstreito);
     return () => window.removeEventListener("resize", ajustaEstreito);
   }, []);
   const [recolhidos, setRecolhidos] = useState<ReadonlySet<string>>(() => new Set());
   const { idioma } = useIdioma();
-  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current, estreito, recolhidos, vao) : null), [tree, heights, estreito, recolhidos, vao, idioma]);
+  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current, estreito, recolhidos, vao, porFileira) : null), [tree, heights, estreito, recolhidos, vao, porFileira, idioma]);
   const anteriores = useLista();
   // outra execução: a lista não vem junto
   useEffect(() => anteriores.setAberta(null), [run]);
@@ -408,6 +414,8 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   // só vale na tela estreita (CSS): a execução em que o botão abriu o grafo
   const [abertoEm, setAbertoEm] = useState<string | null>(null);
   const aberto = abertoEm === run;
+  // celular: o "Mais" da barra mostra o resto dos botões
+  const [mais, setMais] = useState(false);
   // nó sob o mouse ou o foco: destaca o nó e as ligações dele, e abre o balão (grupo, id negativo, não tem balão)
   const [sobre, setSobre] = useState<string | null>(null);
   // marca no DOM sem recriar nós (nó recriado é remedido pelo React Flow e some por um instante)
@@ -434,8 +442,10 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       // a conta da folha: a janela menos o topo, o rodapé e as margens; a legenda vai para a barra, o pé ou fora
       const barra = box.current!.querySelector<HTMLElement>(".graph-bar")!;
       const estilo = getComputedStyle(barra);
-      const usado = [...barra.children].reduce((s, el) => s + (el as HTMLElement).getBoundingClientRect().width, 0);
-      const gaps = (parseFloat(estilo.columnGap) || 0) * Math.max(0, barra.children.length - 1);
+      // só os filhos desenhados: a dica, escondida no computador, não soma largura nem vão
+      const filhos = [...barra.children].filter((el) => el.getClientRects().length > 0);
+      const usado = filhos.reduce((s, el) => s + (el as HTMLElement).getBoundingClientRect().width, 0);
+      const gaps = (parseFloat(estilo.columnGap) || 0) * Math.max(0, filhos.length - 1);
       const livreNaBarra = barra.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight) - usado - gaps;
       larguraLegendaMedida.current = larguraDaLegenda(box.current!.querySelector<HTMLElement>('[data-testid="graph-legend"]')) || larguraLegendaMedida.current;
       const rodape = document.querySelector<HTMLElement>('[data-testid="rodape"]')?.offsetHeight ?? 0;
@@ -448,6 +458,8 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     // o que fica acima da caixa muda de altura depois da montagem (dados que chegam, aviso que aparece): a caixa acompanha
     const observa = new ResizeObserver(ajusta);
     observa.observe(document.body);
+    // abrir o painel só estreita a caixa; com a mesma largura a conta dá o mesmo, então não há volta sem fim
+    observa.observe(box.current);
     // com `cabe` o rodapé e o topo da tarefa também entram na conta; o body tem altura mínima de 100svh, então esconder o rodapé
     // ou mudar o padding do topo não muda o body. O topo vê a borda (border-box), porque o padding não muda a área de conteúdo
     if (cabe) {
@@ -524,7 +536,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     }
     const moldura = caixa.offsetHeight - area().clientHeight;
     caixa.style.setProperty("--grafo-h", alturaEstreita(graph.nodes, heights) + moldura + "px");
-  }, [graph, heights, estreito, aberto]);
+  }, [graph, heights, estreito, aberto, mais]);
   // o enquadramento de abertura acontece uma vez, com as alturas medidas; depois disso nada chama setViewport
   useEffect(() => {
     // abaixo de 900 px a caixa não tem altura medida (height fica null): o enquadramento não espera por ela
@@ -661,15 +673,16 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
         }}
       >
         {/* tira no topo, dentro da caixa, à esquerda: os botões ficam fora da área do grafo, então nunca cobrem um nó */}
-        <div className="graph-bar">
+        <div className="graph-bar" data-mais={mais ? "" : undefined}>
           <div data-testid="graph-controls">
             <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
             <button type="button" aria-label="Afastar" onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
             <button type="button" onClick={alternaPausa} disabled={andando.length === 0} title={andando.length === 0 ? "Nada em movimento" : undefined}>
               {pausado ? "Retomar movimento" : "Pausar movimento"}
             </button>{" "}
-            <button type="button" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
-            <button type="button" onClick={open}>Ir ao supervisor</button>
+            <button type="button" className="barra-mais" aria-expanded={mais} onClick={() => setMais(!mais)}>{t("Mais")}</button>{" "}
+            <button type="button" className="barra-resto" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
+            <button type="button" className="barra-resto" onClick={open}>Ir ao supervisor</button>
           </div>
           {conteineres.map((c) => (
             <button
@@ -691,6 +704,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
             </button>
           ))}
           <BaixarImagem foto={fotoDaTela} de={foto?.de} />
+          <p className="graph-dica">{t("Arraste o desenho para ver o resto.")}</p>
         </div>
         <div className="grafo-area">
           <ListaContexto.Provider value={anteriores}>

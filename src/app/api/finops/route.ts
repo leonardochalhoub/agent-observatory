@@ -1,6 +1,7 @@
 import type { PeriodKey } from "@/lib/period";
 import { donasDe, lerDeclaracao } from "@/server/factories";
 import { A_VISTA, daFoto, finops, paginaFinops } from "@/server/metrics";
+import { lerRecorte } from "@/server/recorte";
 import { badRequest, now, reply } from "@/server/runtime";
 
 const PERIODS = ["dia", "semana", "mes", "6meses", "intervalo"];
@@ -19,8 +20,11 @@ export function GET(request: Request) {
   if (more !== null && !MAIS.includes(more)) return badRequest();
   const foto = q.get("foto") || undefined;
   if (foto !== undefined && !FOTO.test(foto)) return badRequest();
+  const recorte = lerRecorte({ factory: q.get("factory") });
+  if (recorte === null) return badRequest();
+  const factory = recorte?.tipo === "factory" ? recorte.id : undefined;
   return reply((db) => {
-    const params = { period: period as PeriodKey, from, to, project: q.get("project") || undefined, now: now() };
+    const params = { period: period as PeriodKey, from, to, project: q.get("project") || undefined, factory, now: now() };
     // a declaração do factories.yaml: a factory de cada execução e o nome que a tela mostra (sem o prefixo "Factory ")
     const declaradas = lerDeclaracao().declaradas;
     const porFactory = () => donasDe(db).dona;

@@ -13,6 +13,7 @@ import { ciclosDoMedidor, donoDasSessoes, etapasPorTarefa, type CicloDoMedidor, 
 import { partidaDe, type Partida, type Receita, type Rodada } from "./partida";
 import { redact } from "./redact";
 import { donasDe, factoryDaTarefa, SEM_FACTORY } from "./factories";
+import { contaPorFactory } from "./metrics";
 import { tarefasDaFactory } from "./recorte";
 import { relogioPorTarefa, type Parte, type Relogio } from "./relogio";
 import { tarefasDoOrca } from "./tarefas";
@@ -32,6 +33,8 @@ export interface Desempenho {
   licoes: LinhaLicao[];
   /** a rota sempre manda; opcional para quem monta uma resposta sem a visão Ponto de partida */
   partida?: Partida;
+  /** quantas de `tarefas` há em cada factory; só quando o pedido não escolhe uma */
+  porFactory?: Record<string, number>;
   avisos: { tipo: "sem-arquivo" | "linha-ilegivel" | "espera-nao-registrada"; n?: number }[];
 }
 export interface Linha {
@@ -346,10 +349,10 @@ function emAndamentoDoOrca(itens: ItemDoOrca[]): Map<number, string> {
   return saida;
 }
 
-/** B-6: mediana, da criação à conclusão, dos itens `numeros` concluídos nesta semana e na anterior. */
+/** B-6: mediana, da criação à conclusão, dos itens `numeros` com trabalho (um despacho começado) concluídos nesta semana e na anterior. */
 function pedidoAEntrega(itens: ItemDoOrca[], numeros: Set<number>, agora: Date): Desempenho["pedidoEntrega"] {
   const entregas = itens.flatMap((i) => {
-    if (!numeros.has(i.number)) return [];
+    if (!numeros.has(i.number) || !i.dispatches.some((d) => d.startedAt)) return [];
     const feita = i.historico?.findLast((h) => h.para === "done")?.em ?? (!i.historico?.length && i.status === "done" ? i.updatedAt : null);
     const fim = Date.parse(feita ?? "");
     const minutos = (fim - Date.parse(i.createdAt ?? "")) / MINUTO;
@@ -579,6 +582,7 @@ export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string |
   if (ilegivel && !fatos.semArquivo) resposta.avisos.unshift({ tipo: "sem-arquivo" });
   return {
     ...resposta,
+    ...(filtro.factory === null && { porFactory: contaPorFactory(declaradas, resposta.tarefas.map((l) => l.factory)) }),
     partida: partidaDe(rodadasDe(db, ciclos, todasAsTarefas, dona), receitas, { periodo: { from, to }, factory: filtro.factory }),
     tarefas: resposta.tarefas.map((l) => ({ ...l, factoryNome: l.factory === null ? null : (nomes.get(l.factory) ?? l.factory) })),
     ciclo: cicloDe({ tarefas: resposta.tarefas, licoes: resposta.licoes, passada, agora: agora.getTime() }),

@@ -87,3 +87,36 @@
 .tent-det summary::after { content: "▾"; margin-left: 6px; } /* a lista do celular zera o marcador: a seta é a da faixa */
 .tent-det[open] > summary::after { content: "▴"; }
 .tent-det .tent-itens { max-height: none; }
+
+/* Celular: a barra do desenho em uma linha; "Mais" mostra o resto embaixo. Alvo de 44 px */
+.barra-mais, .graph-dica { display: none; }
+@media (max-width: 899px) {
+  .graph-bar { gap: 8px; padding: 8px; }
+  .graph-bar [data-testid="graph-controls"] { display: contents; }
+  .graph-bar button { flex: 1 1 auto; min-height: 44px; padding-inline: 10px; }
+  .graph-bar :is([aria-label="Aproximar"], [aria-label="Afastar"]) { flex: 0 0 44px; padding: 0; }
+  .graph-bar .barra-mais { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 0 0 auto; }
+  .barra-mais::after { content: "▾"; transition: transform 120ms; }
+  .barra-mais[aria-expanded="true"]::after { transform: rotate(180deg); }
+  .graph-bar:not([data-mais]) :is(.barra-resto, .workers-toggle, .baixar) { display: none; }
+  .graph-bar[data-mais] :is(.barra-resto, .workers-toggle, .baixar) { flex: 1 1 calc(50% - 4px); padding-inline: 6px; }
+  .graph-dica { display: block; flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+  /* "Abrir o grafo" é o cabeçalho do quadro; o desenho não tem uma segunda caixa dentro dele */
+  .despacho-corpo > .abrir-grafo { display: flex; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 0; background: none; font-weight: 600; }
+  .despacho-corpo .graph { border-width: 1px 0 0; border-radius: 0; }
+}
+/* A lista das anteriores: quando sobra linha embaixo (data-resta), o texto se apaga nos últimos 32 px; no fim da lista, não */
+.tent-lista[data-resta] .tent-itens { mask-image: linear-gradient(to top, transparent, #000 32px); }
+.tent-itens { scroll-padding-bottom: 40px; } /* a linha que recebe o foco sobe para fora do trecho apagado */
+.tent-item:last-child { border-bottom: 0; }
+.tent-topo { display: none; }
+@media (max-width: 899px) {
+  .tent-lista { height: auto; max-height: 85vh; }
+  .tent-topo { display: flex; align-items: center; justify-content: space-between; flex: none; padding-left: 10px; border-bottom: 1px solid var(--color-border); color: var(--color-ink); font-weight: 600; }
+  .tent-fechar { min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--color-ink); font-weight: 400; text-decoration: underline; }
+}
+/* 360 px de largura: a primeira linha continua uma só */
+@media (max-width: 379px) {
+  .graph-bar { gap: 6px; }
+  .graph-bar [data-testid="graph-controls"] button { padding-inline: 5px; }
+}
