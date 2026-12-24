@@ -18,7 +18,8 @@ async function escrever(sessao: string, arquivo: string, extras: [string, string
   const { configPath, dir } = makeFixtures(join(tmp(), "fx"));
   const db = openDb(join(tmp(), "obs.db"));
   const seen: number[][] = [];
-  const stop = watch(db, loadConfig(configPath), (ids) => seen.push(ids), { scan: 50, orca: 10_000 });
+  // sem o Orca: o caso é sobre escrita em arquivo, e a 1ª volta dele avisa todas as execuções em hora incerta
+  const stop = watch(db, { ...loadConfig(configPath), orca_bin: null }, (ids) => seen.push(ids), { scan: 50 });
   try {
     await expect.poll(() => seen.length, { timeout: 20_000 }).toBeGreaterThan(0);
     for (const [de, para] of extras)
