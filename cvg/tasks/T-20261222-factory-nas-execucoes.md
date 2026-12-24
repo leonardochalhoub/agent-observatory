@@ -51,9 +51,6 @@ Papel: worker Davi | especialista-dados-ts.
 - R-10 (spec v8): "a linha que trabalhou para mais de uma factory".
 - A-8: "no máximo 10% acima da medida antes da mudança".
 
-## Ciclo anterior
-- Sem ciclo anterior.
-
 ## Goal
 `porFactory` de `/api/runs` passa a usar a mesma regra do filtro `factory=`. A soma pode passar do total, só em Execuções.
 

@@ -1,18 +1,33 @@
 // Factory nas execuções (tarefa 243): o número de cada factory é o que a lista mostra com `factory=`. Tudo inventado.
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 import { GET } from "../../src/app/api/runs/route";
-import { execucao, prepara, SEM } from "./factory-nas-contas-cena";
+import { tmp } from "./helpers";
+import { execucao, min, prepara, SEM } from "./factory-nas-contas-cena";
 
 vi.mock("../../src/server/runtime", async (importOriginal) => {
   const real: any = await importOriginal();
   const { openDb: abre } = await import("../../src/server/db");
   return { ...real, now: () => new Date("2026-12-22T22:00:00.000Z"), reply: (make: any) => Response.json(make(abre(process.env.OBS_DB!))) };
 });
+// as tarefas do Orca vêm desta lista: é a tarefa de outra factory que faz o WORKER chamado mudar de dona
+const orca = vi.hoisted(() => ({ tarefas: [] as any[] }));
+vi.mock("../../src/server/tarefas", async (importOriginal) => ({ ...(await importOriginal<any>()), tarefasDoOrca: () => orca.tarefas }));
 afterEach(() => vi.unstubAllEnvs());
 
-/** 1 (aurora) chama 2 (horta): duas factories na mesma linha. 3 (horta) é de ontem, na mesma semana. 4 não tem factory. */
+/** 1 (aurora) chama 2, que trabalhou numa tarefa do épico da horta: duas factories na mesma linha. 3 (horta) é de ontem, na mesma semana. 4 não tem factory. */
 function cena() {
   const db = prepara();
+  const dir = tmp();
+  writeFileSync(join(dir, "factory.jsonl"), [
+    { tipo: "epico", chave: "EP-1", factory: "horta", nome: "Épico", objetivo: "o", pronto_quando: "p", cor: "ocre" },
+    { tipo: "historia", numero: 10, epico: "EP-1" },
+  ].map((l) => JSON.stringify(l) + "\n").join(""));
+  vi.stubEnv("OBS_AGILE", dir);
+  vi.stubEnv("FACTORY_SPECS_DIR", join(dir, "specs"));
+  const despacho = { ref: "ctx-2", latest: null, titulo: "Despacho", estado: "done", inicio: min(110), fim: min(70), motivo: null, execucoes: [2] };
+  orca.tarefas = [{ numero: 10, titulo: "Cartão 10", estado: "done", bot: "bot-a", criadaEm: min(110), atualizadaEm: min(70), terminadaEm: min(70), pergunta: null, espera: null, despachos: [despacho], execucoes: [2] }];
   execucao(db, 1, "/home/fake/orca/workspaces/aurora-app/canteiro", 120, 60);
   execucao(db, 2, "/home/fake/orca/workspaces/horta-app/canteiro", 110, 70);
   execucao(db, 3, "/home/fake/orca/workspaces/horta-app/canteiro", 1800, 1790);
