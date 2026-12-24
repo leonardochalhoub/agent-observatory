@@ -46,11 +46,18 @@ const grupos = (page: Page) => page.getByTestId("despacho");
 
 test.use({ viewport: { width: 1248, height: 790 } });
 
+/** O limite de topo de TP-1 e TP-2: 190 px com o título de uma linha, mais 28 px por linha a mais (a altura do h1 / 28). */
+async function limiteDeTopo(page: Parameters<typeof abre>[0]) {
+  const titulo = (await page.getByRole("heading", { level: 1 }).first().boundingBox())!;
+  const linhas = Math.max(1, Math.round(titulo.height / 28));
+  return 190 + 28 * (linhas - 1);
+}
+
 test("TP-1: com um despacho a arquitetura começa em y ≤ 190, o supervisor aparece inteiro, e nem o nome da tarefa nem o custo se repetem", async ({ page, start }) => {
   await abre(page, start, (run) => corpo([despacho(1, { ...comSessao(run, "tree-main"), titulo: TITULO })]));
   await expect(page.getByTestId("node").first()).toBeVisible();
   const barra = (await page.locator(".graph-bar").boundingBox())!;
-  expect(barra.y, "topo da arquitetura").toBeLessThanOrEqual(190);
+  expect(barra.y, "topo da arquitetura, a partir do título").toBeLessThanOrEqual(await limiteDeTopo(page));
   expect((await page.locator(".graph").boundingBox())!.height, "altura da arquitetura").toBeGreaterThanOrEqual(540);
   const caixa = page.locator('[data-testid="node"]', { hasText: /supervisor/i }).first();
   await expect(caixa).toBeInViewport({ ratio: 0.99 });
@@ -80,7 +87,7 @@ test("TP-2: em Ver todos os grupos começam abertos, o que está rodando vem pri
   const abertos = () => page.locator('[data-testid="despacho"] > details').evaluateAll((d) => d.map((x) => (x as HTMLDetailsElement).open));
   expect(await abertos()).toEqual([true, true, true]);
   for (const c of await cabecalhos.all()) expect(Math.abs((await c.boundingBox())!.height - 44), "cabeçalho de 44 px").toBeLessThanOrEqual(2);
-  expect((await grupos(page).nth(0).boundingBox())!.y, "topo do primeiro grupo").toBeLessThanOrEqual(190);
+  expect((await grupos(page).nth(0).boundingBox())!.y, "topo do primeiro grupo, a partir do título").toBeLessThanOrEqual(await limiteDeTopo(page));
   await expect(grupos(page).nth(0).getByTestId("node").first()).toBeVisible();
   // recolher um não mexe nos outros; o link da execução fica fora do alvo de recolher
   await cabecalhos.nth(1).click();

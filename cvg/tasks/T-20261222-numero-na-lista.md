@@ -22,11 +22,13 @@ touches_paths:
   - src/app/factories/page.tsx
   - src/i18n/listas.json
   - src/i18n/casca.json
+  - tests/e2e/listas-no-recorte.spec.ts
+  - tests/e2e/caminho-no-topo.spec.ts
 creates_paths:
   - tests/e2e/numero-na-lista.spec.ts
   - tests/unit/numero-na-lista.spec.ts
 source_note: "F18a numero-na-lista"
-created: 2026-12-24T19:29:29Z
+created: 2026-12-24T20:22:51Z
 tags: []
 owner: (none)
 priority: P1
@@ -49,6 +51,9 @@ tests:
     - tests/e2e/numero-na-lista.spec.ts
     - tests/e2e/listas-no-recorte.spec.ts
     - tests/e2e/caminho-no-topo.spec.ts
+    - tests/e2e/tarefa-pagina.spec.ts
+    - tests/e2e/cabecalho-compacto.spec.ts
+    - tests/e2e/aprendeu-tela.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -73,6 +78,7 @@ Correções do coordenador (24/12), no mesmo escopo:
 - C4: "Nas listas até 600 px o nome da aba continua à vista na linha do Ao vivo"
 - C5: "A 1272 em /tarefas?factory=<id>: o nome da factory aparece uma vez na faixa"
 - C7: "o link do passo de cima a 390/360 passa a ser o botão Voltar da faixa, que leva a /?run=2"
+- C8: critério dos testes de altura: distância entre dois elementos, nunca altura absoluta na página
 - C6: "Teste (vermelho hoje): a 390 e 360, pt/es/en, factory de nome mais comprido escolhida"
 
 Decisões que valem aqui (SPEC_F70): D1 (o título mora na faixa), D2 (um número por linha, o da aba aberta), D3 (a escolha fica no endereço), D5 (Tarefas recebe tudo, então a troca acontece no navegador).
@@ -112,6 +118,7 @@ Já existe no base; não crie de novo:
 - **B-14** (Faixa, C6): GIVEN a janela a 390 ou 360, o idioma em português, espanhol ou inglês, e uma factory de nome comprido escolhida WHEN a página abre em `/tarefas` ou numa página de tarefa THEN `.faixa-nome span` não estoura e tem no máximo 36 px de altura [pedido: "Teste (vermelho hoje): a 390 e 360, pt/es/en, factory de nome mais comprido escolhida"] → NL-12
 - **B-15** (Lista, C4): GIVEN a lista de Tarefas até 600 px WHEN a página abre THEN o nome da aba aparece na linha do "Ao vivo", à esquerda, em 20 px e 28 px de linha, com `aria-hidden="true"` (`.cab-lista-nome`); é só visual, o título de leitura é o da faixa [pedido: "Nas listas até 600 px o nome da aba continua à vista na linha do Ao vivo"] → NL-13
 - **B-16** (Caminho, C3): GIVEN a janela a 390 ou 360 numa tarefa com passos WHEN a pessoa toca no Voltar da faixa THEN a página vai ao passo de cima, a execução (`/?run=2`) [pedido: "o link do passo de cima a 390/360 passa a ser o botão Voltar da faixa, que leva a /?run=2"] → NL-14, CM-5
+- **B-17** (testes de altura, critério da folha): GIVEN um teste de tela que mede altura WHEN ele confere o topo de um bloco THEN a conta é a distância entre dois elementos (ou a partir da base da faixa), nunca a altura absoluta da página; em `tests/e2e/tarefa-pagina.spec.ts` (TP-1 e TP-2) o limite é 190 px com o título de uma linha, mais 28 px por linha a mais (a altura do h1 / 28); em `tests/e2e/aprendeu-tela.spec.ts` (AT-7a e AT-7c) o y do cabeçalho e do ciclo é medido a partir da base da faixa; AT-7d fica fora do eval_2 (falha por contagem de lições, não por altura) [pedido: "distância entre dois elementos, nunca altura absoluta na página"] → TP-1, TP-2, AT-7a, AT-7c
 
 ## Bordas
 
@@ -207,6 +214,7 @@ Já existem e só são usados: "Todas as factories" (casca), "Sem factory" (prin
 - **Ajustados:** `tests/e2e/listas-no-recorte.spec.ts`: LR-1 (Tarefas sem `factory=` no pedido, contador "2 tarefas") e LR-8 (sem `/tarefas?factory=horta`: a lista de pílulas é execução e traces).
 - **Ajustado:** `tests/e2e/caminho-no-topo.spec.ts`, CM-5: a 390 e 360 o passo de cima é o botão "Voltar" da faixa.
 - **Conferir, não mexer se passar:** `tests/e2e/lista-de-tarefas.spec.ts` (LT-1, lê o `h1` "Tarefas", que vem da faixa), `tests/e2e/traces-tabela.spec.ts` linha 147 (mesmo `h1`), `tests/e2e/caminho-no-topo.spec.ts` CM-3 (em `/tarefas/10` sem factory, o link "/factories" fica como está), `tests/e2e/faixa-da-factory.spec.ts` (troque `toHaveText` exato de `li` por `hasText`, se quebrar).
+- **Alturas (B-17), ajustados:** `tests/e2e/tarefa-pagina.spec.ts` TP-1 e TP-2 (limite relativo ao h1); `tests/e2e/aprendeu-tela.spec.ts` AT-7a e AT-7c (y do cabeçalho e do ciclo a partir da base da faixa). `K-2` em `cabecalho-compacto.spec.ts` passa e não muda. **AT-7d** não muda e fica fora do eval_2: falha por contagem de lições (14 contra 13).
 - **Reds da base, fora do eval_2:** `tests/e2e/quadro-tela.spec.ts` QT-2 e QT-8, e `tests/e2e/caixa-brilho.spec.ts` CB-4.
 
 ## Success Criteria
@@ -225,7 +233,7 @@ eval_2() {
   cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
     npm run build 2>&1 | tail -40 && \
     git checkout -q -- next-env.d.ts && \
-    flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/numero-na-lista.spec.ts tests/e2e/listas-no-recorte.spec.ts tests/e2e/caminho-no-topo.spec.ts -g "NL-|LR-1:|LR-8:|CM-5:" 2>&1 | tail -40
+    flock /tmp/agent-observatory-e2e.lock timeout 420 npx playwright test tests/e2e/numero-na-lista.spec.ts tests/e2e/listas-no-recorte.spec.ts tests/e2e/caminho-no-topo.spec.ts tests/e2e/tarefa-pagina.spec.ts tests/e2e/cabecalho-compacto.spec.ts tests/e2e/aprendeu-tela.spec.ts -g "NL-|LR-1:|LR-8:|CM-5:|TP-1:|TP-2:|K-2:|AT-7a|AT-7b|AT-7c" 2>&1 | tail -40
 }
 ```
 
@@ -241,10 +249,10 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
   - id: eval_2
-    description: "Tarefas, caminho e faixa na tela, com o servidor de produção e respostas inventadas (NL-1 a NL-14); LR-1, LR-8 e CM-5"
+    description: "Tarefas, caminho e faixa na tela (NL-1 a NL-14); LR-1, LR-8, CM-5; alturas de TP-1, TP-2, K-2, AT-7a, AT-7b, AT-7c"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-8, B-10, B-11, B-12, B-13, B-14, B-15, B-16]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-8, B-10, B-11, B-12, B-13, B-14, B-15, B-16, B-17]
     terminal: true
     expected_duration_sec: 420
 
@@ -268,7 +276,15 @@ agent_contract:
 
 ## Exit Check
 
-O mesmo bloco de Success Criteria, com eval_1() e depois eval_2(). Verde nos dois, com o build feito antes da trava.
+```bash
+# o mesmo eval_1 do Success Criteria: tipos e os vitest sem tela (com o pipefail e o tail)
+set -o pipefail
+cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && \
+  timeout 110 npm run typecheck 2>&1 | tail -40 && \
+  timeout 110 nice -n 10 npx vitest run tests/unit/numero-na-lista.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/static.spec.ts --maxWorkers=2 2>&1 | tail -40
+```
+
+Verde nos dois (eval_1 e eval_2 do Success Criteria) antes de assinar.
 
 ## Papéis
 - supervisor: Lídia | agentspec:architect:genai-architect
