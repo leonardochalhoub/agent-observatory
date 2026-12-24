@@ -1,6 +1,7 @@
 // Lista de traces (aba Traces): uma linha por sessão de agente, com filtros, ordem, página e totais do recorte.
 // Detalhe de uma sessão (`traceDetail`, /traces/<id>): a mesma linha, montada só com o que a sessão lê, mais pai, filhos e tokens por tipo.
 // Contagens de eventos: uma consulta com GROUP BY run_id cada. Resumos (nome, modelo, estado, julgamento) de todas as sessões numa passada (runSummaries); por sessão só callDetails (tokens, custo, effort).
+import type { Abertura } from "../lib/papel";
 import { periodRange, type PeriodKey } from "../lib/period";
 import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
@@ -23,6 +24,8 @@ export interface TraceRow {
   name: string;
   papel: Papel;
   especialista: string | null;
+  /** sessão que ainda não disse a especialidade: "abrindo", ou o aviso depois de 2 min; null nas demais */
+  abertura: Abertura | null;
   project: string;
   /** tarefa do dono (o item do Orca, a mesma do caminho no topo); sem ela, o título da folha; null sem as duas */
   tarefa: string | null;
@@ -270,6 +273,7 @@ function linhaDe(s: Sessao, chamadas: Call[]): TraceRow {
     name: nomeDe(s),
     papel: s.papel,
     especialista: node.especialista,
+    abertura: node.abertura,
     project: s.project,
     tarefa: s.tarefa,
     semProva: s.temporaria && !s.repo ? SEM_FOLHA : null,

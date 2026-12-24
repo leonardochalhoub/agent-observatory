@@ -6,6 +6,8 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Browser, Page } from "@playwright/test";
 import { expect, REPO, test } from "./app";
 
+test.describe.configure({ mode: "parallel" });
+
 const TELAS = (id: number) => [["Dashboard", "/"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["execução", `/?run=${id}`], ["FinOps", "/finops"], ["Ingestão", "/ingestao"]] as const;
 const COMBOS = [[1440, "light"], [1440, "dark"], [390, "light"], [390, "dark"]] as const;
 

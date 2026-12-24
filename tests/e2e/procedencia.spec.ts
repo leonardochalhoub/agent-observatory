@@ -5,6 +5,8 @@ import type { Locator, Page } from "@playwright/test";
 import { type App, dateTime, duration, expect, expected, int, noChartPopups, node, noDigitFields, openCard, abrirDoGrupo, openDetailTab, openFinops, openRun, recolher, panelOf, S, screenText, test, usd } from "./app";
 import { abrirGrupos } from "./grupos";
 
+test.describe.configure({ mode: "parallel" });
+
 /** "ver a fonte" da métrica: o próprio elemento, um filho ou o irmão ao lado. */
 async function source(metric: Locator) {
   const where = await metric.evaluate((el) => {
