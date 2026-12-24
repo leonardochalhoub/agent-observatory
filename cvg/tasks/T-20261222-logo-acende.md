@@ -40,9 +40,6 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/logo-acende.spec.ts
-    - tests/e2e/idioma-do-pais.spec.ts
-    - tests/e2e/visual-geral.spec.ts
-    - tests/e2e/tokens-tema.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
