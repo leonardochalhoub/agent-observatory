@@ -258,6 +258,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; background:
 .provenance { position: fixed; z-index: 40; right: 8px; bottom: 8px; width: min(560px, calc(100vw - 16px)); max-height: 40vh; overflow-y: auto; background: var(--bg); border: 2px solid var(--accent); border-radius: 8px; padding: 12px; }
 
 .stale { margin: 0; padding: 4px 16px; color: var(--bad); border-bottom: 1px solid var(--bad); }
+.stale.atrasada { background: var(--color-subtle); color: var(--espera-t); border-color: var(--espera-t); }
 .page { padding: 0; }
 /* o main ocupa a largura do shell sem fundo, borda nem preenchimento: os cartões ficam direto no canvas; a margem lateral é a do próprio shell */
 .shell { flex: 1 0 auto; max-width: 1280px; width: calc(100% - 32px); margin: 16px auto; }

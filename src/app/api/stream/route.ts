@@ -1,8 +1,9 @@
 // SSE: só avisa o que mudou; o cliente busca de novo pelas rotas normais (um único caminho de redação).
+import { leituraParada } from "@/server/fontes";
 import { runtime } from "@/server/runtime";
 
 export function GET(request: Request) {
-  const { listeners } = runtime();
+  const { db, listeners } = runtime();
   const encoder = new TextEncoder();
   let stop = () => {};
   const body = new ReadableStream<Uint8Array>({
@@ -13,13 +14,16 @@ export function GET(request: Request) {
         const ts = new Date().toISOString();
         send(`event: change\ndata: ${JSON.stringify(runIds.length ? { ts, runIds } : { ts })}\n\n`);
       };
-      // comentário SSE não chega ao JavaScript do navegador: o heartbeat é um evento `vivo`
-      const beat = setInterval(() => send("event: vivo\ndata: 1\n\n"), 15_000);
+      // comentário SSE não chega ao JavaScript do navegador: o heartbeat é um evento `vivo`, que diz também se a leitura parou
+      const vivo = (parada: string | null) => send(`event: vivo\ndata: ${parada === null ? 1 : JSON.stringify({ parada })}\n\n`);
+      const beat = setInterval(() => vivo(leituraParada(db, new Date())), 15_000);
       stop = () => {
         clearInterval(beat);
         listeners.delete(listener);
       };
       send(": ok\n\n");
+      const parada = leituraParada(db, new Date());
+      if (parada !== null) vivo(parada);
       listeners.add(listener);
       request.signal.addEventListener("abort", stop);
     },
