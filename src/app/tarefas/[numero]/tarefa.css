@@ -30,13 +30,16 @@
 .tarefa-faixa-linha { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 4px 0; }
 .tarefa-faixa { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; min-height: 40px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 
-/* seletor de supervisor: o lugar dele fica com a sobra da linha (base 0) e não empurra a faixa; o botão diz só a contagem, e o nome fica na lista e no nome falado */
+/* seletor de supervisor: o lugar dele fica com a sobra da linha e nunca encolhe abaixo do botão; o botão diz só a contagem, e o nome fica na lista e no nome falado */
 .tarefa-faixa-linha:has(.supervisor-lugar) .tarefa-faixa { flex-grow: 0; }
-.supervisor-lugar { display: flex; flex: 1 1 0; align-items: center; min-width: 96px; min-height: 40px; }
-.supervisor-botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-width: 96px; max-width: min(447px, 100%); height: 40px; padding: 0 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.supervisor-lugar { display: flex; flex: 1 0 auto; align-items: center; min-width: 96px; min-height: 40px; }
+.supervisor-botao { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-width: 96px; height: 40px; padding: 0 12px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .supervisor-contagem { flex: none; }
+/* abaixo de 1200 px: números e botão mais justos, para os dois caberem na mesma linha */
 @media (max-width: 1199px) {
-  .supervisor-botao { height: 28px; min-height: 28px; }
+  .tarefa-faixa-linha:has(.supervisor-lugar) .tarefa-faixa { gap: 4px; }
+  .tarefa-faixa-linha:has(.supervisor-lugar) .tarefa-faixa :is(li:not(.tarefa-tempo), .tarefa-tempo a) { padding: 0 7px; }
+  .supervisor-botao { gap: 4px; height: 28px; min-height: 28px; padding: 0 6px; }
 }
 /* a lista: alto, borda direita e altura máxima vêm do SeletorSupervisor; sem `display` aqui, senão venceria o do `popover` */
 .supervisor-lista { position: fixed; inset: auto; box-sizing: border-box; width: min(440px, calc(100vw - 48px)); max-height: 360px; margin: 0; padding: 6px 6px 0; overflow-y: auto; scroll-padding-bottom: 48px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); color: var(--color-body); }
