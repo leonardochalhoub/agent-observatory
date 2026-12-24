@@ -2,6 +2,7 @@
 import "./tarefa.css";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Frase } from "@/components/Agora";
 import { Conversa } from "@/components/Conversa";
 import { useBusca, useLive, useLiveCalmo } from "@/components/data";
 import { Detail, type Abrir } from "@/components/Detail";
@@ -444,6 +445,7 @@ export default function Page() {
           </button>
         </div>
       </div>
+      {t.estado === "in_progress" && <Frase passos={carga.dados.agora} />}
       {revisao !== null && (
         <div data-testid="pagina-revisao" className="tarefa-faixa-linha" style={{ alignItems: "center" }}>
           <span>{traducao("Fora do quadro desde {quando}.", { quando: dataCurta(revisao) })}</span>

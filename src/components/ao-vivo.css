@@ -10,8 +10,8 @@
 .ao-pilula:is([data-estado="vivo"], [data-estado="buscando"], [data-estado="recente"], [data-estado="pausado"]) .ao-rotulo { text-transform: uppercase; letter-spacing: .08em; }
 .ao-filete { flex: none; width: 1px; height: 14px; background: var(--color-muted); opacity: .5; }
 .ao-texto { color: var(--color-muted); }
-.ao-pilula[data-estado="velho"] :is(.ao-texto, .ao-sinal) { color: var(--espera-t); }
-.ao-pilula[data-estado="velho"] .ao-texto { font-weight: 600; }
+.ao-pilula[data-estado="atrasado"] :is(.ao-texto, .ao-sinal), .ao-pilula[data-estado="velho"] :is(.ao-texto, .ao-sinal) { color: var(--espera-t); }
+.ao-pilula[data-estado="atrasado"] .ao-texto, .ao-pilula[data-estado="velho"] .ao-texto { font-weight: 600; }
 .ao-sinal { position: relative; flex: none; display: inline-block; width: 20px; height: 20px; color: var(--ao-ink); }
 .ao-sinal .ponto { position: absolute; left: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--ao-ink); }
 .ao-sinal .ponto.oco { background: transparent; border: 1.5px solid var(--ao-ink); }

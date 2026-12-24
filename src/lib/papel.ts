@@ -1,6 +1,6 @@
 // Papel (posição na árvore) e especialista (só por fonte estruturada) de cada agente. Puro (sem I/O): usado no servidor e no cliente.
 // Especialista, tabela de prioridade: cada valor pega a fonte de menor número que tiver valor; sem nenhuma, a tela diz o que a sessão é (`semEspecialistaTexto`).
-import { type Chave, traduz } from "./idioma";
+import { type Chave, t, traduz } from "./idioma";
 
 export type Papel = "supervisor" | "worker" | "sub-worker" | "agente" | "executor" | "juiz";
 export type Fonte = "0" | "1" | "2" | "3" | "4" | "5" | "6";
@@ -27,12 +27,23 @@ export function tipoDoPedido(pedido: string): Tipo {
   return /^Judge type: FIDELITY OF THE NUMBERS/m.test(pedido) ? "fidelidade" : "codigo";
 }
 
+const CONTA_DO_TIPO: Record<Tipo, Chave> = { codigo: "{n} de código e SQL", fidelidade: "{n} de fidelidade dos números" };
+
 /** Contagem por tipo dos juízes do grupo, na ordem de `TIPO_JUIZ`; juiz sem tipo não entra. */
 export function tiposDoGrupo(membros: { judgment?: { judgeType?: string | null } | null }[]): string[] {
-  return (Object.keys(TIPO_JUIZ) as Tipo[]).flatMap((t) => {
-    const n = membros.filter((m) => m.judgment?.judgeType === TIPO_JUIZ[t]).length;
-    return n ? [`${n} ${TIPO_JUIZ[t].replace(/^juiz /, "")}`] : [];
+  return (Object.keys(TIPO_JUIZ) as Tipo[]).flatMap((k) => {
+    const n = membros.filter((m) => m.judgment?.judgeType === TIPO_JUIZ[k]).length;
+    return n ? [t(CONTA_DO_TIPO[k], { n })] : [];
   });
+}
+
+const JUIZ_DO_TIPO: Record<Tipo, Chave> = { codigo: "JUIZ de código e SQL", fidelidade: "JUIZ de fidelidade dos números" };
+
+/** Tipo do juiz na tela: o tipo conhecido sai no idioma; vazio vira "tipo não registrado"; tipo que o banco não conhece sai como veio. */
+export function tipoDoJuiz(tipo: string | null | undefined): string {
+  if (!tipo) return t("JUIZ (tipo não registrado)");
+  const conhecido = (Object.keys(TIPO_JUIZ) as Tipo[]).find((k) => TIPO_JUIZ[k] === tipo);
+  return conhecido ? t(JUIZ_DO_TIPO[conhecido]) : `JUIZ · ${tipo}`;
 }
 
 /** O que a ingestão sabe de uma execução. `subagentType` vem da chamada Agent/Task do pai. */
@@ -185,7 +196,7 @@ export function resolve(c: Candidatos): Resolvido {
 
 /** O que a sessão é quando nenhuma fonte nomeia o especialista. `temPai`: delegação ou `derived-from` do transcript. */
 export function semEspecialistaTexto(r: { supervisor: boolean; executor: boolean; temPai: boolean; entregue?: boolean }): string {
-  if (r.supervisor) return "supervisor da Fábrica";
+  if (r.supervisor) return "SUPERVISOR da Factory";
   if (r.executor || r.entregue) return "aberto sem especialista";
   return r.temPai ? "chamada direta, aberta sem especialista" : "conversa direta, sem especialista";
 }
@@ -206,14 +217,18 @@ export function aberturaDe(semDeclaracao: boolean, startedAt: string | null, ago
 /** Cor do aviso: só o aviso de 2 min tem cor; `abrindo` segue com a cor da linha. */
 export const classeDaAbertura = (abertura: Abertura | null | undefined): string | undefined => (abertura === "sem-declaracao" ? "selo-warn" : undefined);
 
+/** Nome da origem na tela: a Fábrica sai "Factory" nos três idiomas; o resto passa pela tabela. Origem que a tabela não conhece sai como veio. */
+const NA_TELA = new Map<string, string>([["Fábrica", "Factory"], ["Converge/Fábrica", "Converge/Factory"]]);
+export const catalogoNaTela = (catalogo: string): string => traduz(NA_TELA.get(catalogo) ?? catalogo);
+
 export function especialistaRotulo(r: { especialista: string | null; catalogo: Catalogo | null; semEspecialista?: string | null }): string {
   if (!r.especialista) return traduz(r.semEspecialista ?? "conversa direta, sem especialista");
-  return r.catalogo ? `${r.especialista} (${r.catalogo})` : r.especialista;
+  return r.catalogo ? `${r.especialista} (${catalogoNaTela(r.catalogo)})` : r.especialista;
 }
 
-/** Nome da caixa: onde o papel é "agente", o nome curto do especialista (depois do último `:`) ou o que a sessão é; os outros papéis ficam. */
+/** Nome da caixa: onde o papel é "agente", o nome curto do especialista (depois do último `:`) ou o que a sessão é; os outros papéis saem pela tabela (maiúsculas). */
 export function rotuloPapel(n: { papel: Papel; especialista: string | null; semEspecialista?: string | null }): string {
-  if (n.papel !== "agente") return n.papel;
+  if (n.papel !== "agente") return t(NOME_DO_PAPEL[n.papel]);
   if (n.especialista) return n.especialista.split(":").pop()!.trim();
-  return n.semEspecialista?.startsWith("chamada direta") ? "chamada direta" : "conversa direta";
+  return t(n.semEspecialista?.startsWith("chamada direta") ? "chamada direta" : "conversa direta");
 }

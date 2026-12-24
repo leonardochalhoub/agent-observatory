@@ -227,6 +227,15 @@ export function pelosPontos(pontos: number | null, tarefas: { pontos: number | n
   return { baixo: media("baixo"), provavel: media("provavel"), alto: media("alto"), n: pares.length };
 }
 
+/** Sem as duas estimativas, vale a média das já estimadas com os mesmos pontos (R-4); a média não alimenta outra média. */
+export function comPelosPontos<T extends { situacao: string; produto: boolean; pontos: number | null; pessoa: (Cenarios & Partial<Pessoa>) | null }>(lidas: T[]) {
+  return lidas.map((t) => {
+    if (t.pessoa || t.situacao !== "concluida" || !t.produto) return t;
+    const m = pelosPontos(t.pontos, lidas);
+    return m ? { ...t, pessoa: { baixo: m.baixo, provavel: m.provavel, alto: m.alto, porque: null, pelosPontos: m.n } } : t;
+  });
+}
+
 const SITUACAO: Record<string, "concluida" | "andamento" | "espera" | "planejada"> = {
   done: "concluida",
   in_progress: "andamento",
@@ -384,7 +393,7 @@ export function montaContas(db: Db, agora: Date) {
     ];
   };
   const lidas = tarefas.flatMap(daTarefa);
-  const comPessoa = lidas.map((t) => ({ ...t, pessoaPelosPontos: t.pessoa ? null : pelosPontos(t.pontos, lidas) }));
+  const comPessoa = comPelosPontos(lidas);
 
   const falas = mensagensDoDono(db, { de: DE, ate });
   const respostas = (db.raw.prepare("SELECT em FROM item_evento WHERE quem = 'owner'").all() as { em: string }[]).map((r) => Date.parse(r.em)).filter(Number.isFinite);

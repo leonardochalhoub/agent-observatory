@@ -1,6 +1,6 @@
 // F76 tokenomics-historia: varreduras do repositório para a aba Tokenomics (sem servidor e sem navegador).
-// TKH-1 e TKH-2: fotos em WebP, pequenas e com crédito. TKH-3 e TKH-4: cores só no CSS da aba. TKH-5 e TKH-6: esta folha
-// não põe os blocos da folha da equipe nem a faixa da amostra no painel.
+// TKH-1 e TKH-2: fotos em WebP, pequenas e com crédito. TKH-3 e TKH-4: cores só no CSS da aba. TKH-6: esta folha
+// não põe a faixa da amostra no painel (os blocos da equipe são da folha tokenomics-equipe, TKE-2).
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "vitest";
@@ -57,14 +57,7 @@ describe("TKH-3 e TKH-4: cores", () => {
   });
 });
 
-describe("TKH-5 e TKH-6: o escopo desta folha", () => {
-  test("TKH-5: a aba não traz os blocos da folha da equipe (ids b4, b5, b7, b8) nem os seus textos (B-1)", () => {
-    const fontes = [...arquivosDe("src/app/tokenomics"), ...arquivosDe("src/components/tokenomics")].filter((f) => /\.tsx?$/.test(f));
-    for (const f of fontes) {
-      expect(ler(f), f).not.toMatch(/id=["'{]?["']?b[4578]\b/);
-      expect(ler(f), f).not.toMatch(/Quanta autonomia|E se fosse uma equipe|Onde você entra|Como contamos/);
-    }
-  });
+describe("TKH-6: o escopo desta folha", () => {
   test("TKH-6: o painel não mostra a faixa da amostra nem o aviso de sistema de amostra (B-1, R-17)", () => {
     const fontes = [...arquivosDe("src/app/tokenomics"), ...arquivosDe("src/components/tokenomics"), "src/i18n/tokenomics.json"];
     for (const f of fontes) expect(ler(f), f).not.toMatch(/ainda não está no painel|todos os números aqui são inventados/);

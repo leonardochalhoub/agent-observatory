@@ -2,11 +2,13 @@
 import { Capped } from "./Capped";
 import { CappedRemoto } from "./CappedRemoto";
 import { DiaADia } from "./DiaADia";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { BlocoTarefas, CostStateDiff, FinopsPagina, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
 import { dateTime, dolar, int, LABELS, modeloCurto, signed, usd, value } from "./format";
 import { useIdioma } from "./Idioma";
+import { useCaminho } from "./Caminho";
+import { enderecoDaFactory, useFactory } from "./FactoryNoTopo";
 import { type Chave, datas, EMPRESAS, IDIOMAS, localAtual, t, traduz } from "@/lib/idioma";
 import { Estado } from "./Estado";
 import { Num, type Source } from "./Provenance";
@@ -19,9 +21,9 @@ import { TempoECusto } from "./TempoECusto";
 
 type Result = FinopsPagina & { tarefas?: BlocoTarefas };
 type Row = { key: string; metric: Metric };
-type Query = { period: PeriodKey; from?: string; to?: string; project?: string };
-/** Uma carga inteira: a resposta de /api/finops, o pedido que a gerou e a hora. Sem `data`, a carga falhou. */
-type Snapshot = { query: Query; data?: Result; at?: string };
+type Query = { period: PeriodKey; from?: string; to?: string; project?: string; factory?: string };
+/** Uma carga inteira: a resposta de /api/finops, o pedido que a gerou e a hora. Sem `data`, a carga falhou. `base` é o pedido sem a factory da faixa. */
+type Snapshot = { query: Query; base: Query; data?: Result; at?: string };
 const TIMEOUT_MS = 30_000;
 // falhou a carga: tenta de novo sozinho, como as outras abas (RETRY_MS de data.ts)
 const RETRY_MS = 2000;
@@ -184,10 +186,18 @@ function Rows({ head, rows, fields, label, source, shown }: { head: string; rows
 
 export function Finops() {
   const { idioma } = useIdioma();
+  // o título mora na faixa
+  const { mostraTitulo } = useCaminho();
+  useLayoutEffect(() => {
+    mostraTitulo("FinOps");
+    return () => mostraTitulo(null);
+  }, [mostraTitulo]);
+  const factory = useFactory();
   // cada objeto é um pedido: trocar o filtro ou pedir de novo cria outro, e só a resposta do atual aparece
   const [query, setQuery] = useState<Query>({ period: "mes" });
   const [range, setRange] = useState({ from: "", to: "" });
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const pedido = useMemo<Query>(() => (factory === null ? query : { ...query, factory }), [query, factory]);
   // os blocos recolhidos guardam o que a pessoa abriu: a carga desmonta a página, o estado fica aqui
   const [maisAberto, setMaisAberto] = useState(false);
   const [avisosAbertos, setAvisosAbertos] = useState(false);
@@ -214,18 +224,18 @@ export function Finops() {
       request = tentativa;
       const limite = setTimeout(() => tentativa.abort(), TIMEOUT_MS);
       limit = limite;
-      fetch(`/api/finops?${new URLSearchParams(query)}`, { signal: tentativa.signal })
+      fetch(`/api/finops?${new URLSearchParams(pedido)}`, { signal: tentativa.signal })
         .then((r) => {
           if (!r.ok) throw new Error(String(r.status));
           return r.json();
         })
         .then((data) => {
           if (dropped) return;
-          setSnapshot({ query, data, at: new Date().toISOString() });
+          setSnapshot({ query: pedido, base: query, data, at: new Date().toISOString() });
         })
         .catch(() => {
           if (dropped) return;
-          setSnapshot({ query });
+          setSnapshot({ query: pedido, base: query });
           retry = setTimeout(busca, RETRY_MS);
         })
         .finally(() => clearTimeout(limite));
@@ -239,9 +249,13 @@ export function Finops() {
       clearTimeout(limit);
       request?.abort();
     };
-  }, [query]);
-  const current = snapshot?.query === query ? snapshot : null;
-  const data = current?.data;
+  }, [pedido]);
+  const current = snapshot?.query === pedido ? snapshot : null;
+  // só a factory mudou e o novo não chegou: o que está na tela fica, com o pedido que o gerou
+  const mostrado = current ?? (snapshot?.data && snapshot.base === query ? snapshot : null);
+  const data = mostrado?.data;
+  // o bloco de tarefas lista as factories declaradas; fora dele, a escolhida não existe
+  const naoExiste = factory !== null && current?.data?.tarefas !== undefined && !current.data.tarefas.porFactory.some((x) => x.factory === factory);
   const { period, project = "", ...dates } = query;
   const reload = () => {
     agora.current = true;
@@ -256,6 +270,8 @@ export function Finops() {
   const porFabrica = porCusto(snapshot?.data?.byFactory ?? []).sort((a, b) => Number(a.key === SEM_FABRICA) - Number(b.key === SEM_FABRICA));
   const nomesDasFabricas = new Map(porFabrica.flatMap((r) => (r.nome ? [[r.key, r.nome] as const] : [])));
   const fabricaDe = (k: string) => (k === SEM_FABRICA ? t("Sem factory") : (nomesDasFabricas.get(k) ?? t("(sem nome)")));
+  // "Por factory" mostra todas, mesmo com uma escolhida: a base das fatias é a soma delas
+  const totalDasFabricas = porFabrica.reduce<number | null>((soma, r) => (r.metric.nanoUsd === null ? soma : (soma ?? 0) + r.metric.nanoUsd), null);
   // a tabela de preços não muda com o período: a linha fica enquanto a próxima carga não chega
   const fontes = snapshot?.data?.fontes ?? [];
   const apply = (next: PeriodKey, interval?: { from: string; to: string }) => setQuery({ period: next, ...interval, ...(project ? { project } : {}) });
@@ -267,7 +283,7 @@ export function Finops() {
   // a fonte pede as datas que o instantâneo resolveu, nunca o período relativo (o dia pode virar com a tela aberta)
   const day = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
   const src = (extra: Source = {}) => ({
-    ...query,
+    ...mostrado!.query,
     period: "intervalo",
     from: day(Date.parse(String(data!.range.from))),
     to: day(Date.parse(String(data!.range.to)) - 1), // `range.to` é exclusivo
@@ -318,7 +334,6 @@ export function Finops() {
   const cartoes = formas.length > 1 ? formas : [];
   return (
     <main className="page finops">
-      <h1>{t("FinOps")}</h1>
       <p className="muted">{t("Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.")}</p>
       {fontes.length > 0 && (
         <p className="muted" data-testid="finops-fontes">
@@ -368,13 +383,21 @@ export function Finops() {
         </div>
       </section>
       {!range.from !== !range.to && <p role="status">{t(range.from ? "Intervalo não aplicado: falta a data final (Até)." : "Intervalo não aplicado: falta a data inicial (De).")}</p>}
-      {!current && <Estado tipo="carregando" />}
+      {!mostrado && <Estado tipo="carregando" />}
       {current && !data && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), testid: "finops-retry", onClick: reload }} />}
-      {data && (
-        <>
+      {naoExiste && (
+        <div className="aviso-factory" role="status">
+          <p>{t("A factory «{id}» não existe.", { id: factory })}</p>
+          <button type="button" onClick={() => window.history.pushState(null, "", `${window.location.pathname}${enderecoDaFactory(window.location.search, null)}`)}>
+            {t("Todas as factories")}
+          </button>
+        </div>
+      )}
+      {data && !naoExiste && (
+        <div className="finops-dados" aria-busy={!current} inert={!current}>
           <div className="periodo-linha">
             <p data-testid="period-label">{datas(traduz(data.range.label))}</p>
-            <p className="muted" data-testid="loaded-at">{t("dados de {quando}", { quando: dateTime(current?.at ?? null) })}</p>
+            <p className="muted" data-testid="loaded-at">{t("dados de {quando}", { quando: dateTime(mostrado?.at ?? null) })}</p>
             {since && <p className="muted" data-testid="data-since">{t("dados desde {dia}", { dia: since })}</p>}
           </div>
           {/* o topo: o custo e como ele foi pago; cada forma com chamada tem o seu cartão, e a fatia dela no equivalente */}
@@ -419,11 +442,11 @@ export function Finops() {
             <Barras {...daFaixa("finops-tabela-project")} titulo={t("Por projeto")} plural="projetos" linhas={data.byProject} total={data.total.nanoUsd} nome={projetoDe} dica={doProjeto} source={(k) => src({ project: k })}>
               <Rows head={t("Projeto")} rows={porCusto(data.byProject)} fields={["usd", "total"]} label={projetoDe} source={(k) => src({ project: k })} shown={data.byProject.length} />
             </Barras>
-            <Barras {...daFaixa("finops-tabela-factory")} titulo={t("Por factory")} plural="factories" linhas={porFabrica} total={data.total.nanoUsd} nome={fabricaDe} fixa={SEM_FABRICA} notaFixa={{ href: "/factories/sem-factory", texto: t("Conversas com os bots, agentes sem SUPERVISOR conhecido e outras pastas") }} source={(k) => src({ factory: k })}>
+            <Barras {...daFaixa("finops-tabela-factory")} titulo={t("Por factory")} plural="factories" linhas={porFabrica} total={totalDasFabricas} nome={fabricaDe} fixa={SEM_FABRICA} notaFixa={{ href: "/factories/sem-factory", texto: t("Conversas com os bots, agentes sem SUPERVISOR conhecido e outras pastas") }} source={(k) => src({ factory: k })}>
               <Rows head={t("Factory")} rows={porFabrica} fields={["usd", "total"]} label={fabricaDe} source={(k) => src({ factory: k })} shown={porFabrica.length} />
             </Barras>
           </div>
-          <TempoECusto bloco={data.tarefas} periodo={datas(traduz(data.range.label))} fabrica={escolhas.filtro.factory} />
+          <TempoECusto bloco={data.tarefas} periodo={datas(traduz(data.range.label))} fabrica={mostrado!.query.factory ?? escolhas.filtro.factory} />
           {/* as últimas operações: a lista vem uma vez por carga (a foto dela); trocar o período desmonta o card e a escolha segue aqui */}
           <UltimasOperacoes
             key={data.foto}
@@ -495,7 +518,7 @@ export function Finops() {
               </ul>
             </details>
           )}
-        </>
+        </div>
       )}
     </main>
   );

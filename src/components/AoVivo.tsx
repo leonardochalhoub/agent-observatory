@@ -11,7 +11,7 @@ const LUGAR = "\u0000";
 
 type Leitura = ReturnType<typeof leituraDaPilula> & { agora: number; online: boolean; estreito: boolean };
 
-const emFalha = (e: EstadoDaPilula) => e === "parado" || e === "velho" || e === "sem-conexao";
+const emFalha = (e: EstadoDaPilula) => e === "parado" || e === "velho" || e === "sem-conexao" || e === "atrasado";
 
 function Sinal({ estado }: { estado: EstadoDaPilula }) {
   if (estado === "vivo")
@@ -94,20 +94,23 @@ export function AoVivo({ dados }: { dados?: number | null }) {
 
   // o leitor de tela só ouve ao entrar em falha e ao voltar
   const falhava = useRef(false);
-  const [fala, setFala] = useState<"falha" | "voltou" | null>(null);
+  const [fala, setFala] = useState<"falha" | "atraso" | "voltou" | null>(null);
   useEffect(() => {
-    if (emFalha(estado) && !falhava.current) {
+    if (emFalha(estado)) {
+      // o mesmo valor não repete a fala
       falhava.current = true;
-      setFala("falha");
+      setFala(estado === "atrasado" ? "atraso" : "falha");
     } else if (falhava.current && (estado === "vivo" || estado === "buscando")) {
       falhava.current = false;
       setFala("voltou");
     }
   }, [estado]);
 
-  const rotulo = estado === "pausado" ? t("Pausado") : estado === "sem-conexao" ? t("Sem conexão") : estado === "parado" || estado === "velho" ? t("Sem atualizar") : t("Ao vivo");
+  const rotulo = estado === "pausado" ? t("Pausado") : estado === "sem-conexao" ? t("Sem conexão") : estado === "parado" || estado === "velho" ? t("Sem atualizar") : estado === "atrasado" ? t("Atrasado") : t("Ao vivo");
 
-  const quando = dadosMs === null ? null : hora.format(dadosMs);
+  // atrasado: a hora é a da última volta terminada, não a da chegada da resposta
+  const mostrada = estado === "atrasado" ? l!.parada : dadosMs;
+  const quando = mostrada === null ? null : hora.format(mostrada);
   let pref = "";
   let visivel = "";
   // a busca com hora já mostrada mantém a hora: só sem hora diz "atualizando…"
@@ -173,7 +176,7 @@ export function AoVivo({ dados }: { dados?: number | null }) {
         </span>
       )}
       <span className="sr-only" role="status">
-        {fala === "falha" ? t("Sem atualizar") : fala === "voltou" ? t("Dados atualizados") : ""}
+        {fala === "falha" ? t("Sem atualizar") : fala === "atraso" ? t("Atrasado") : fala === "voltou" ? t("Dados atualizados") : ""}
       </span>
       <div
         ref={painel}
