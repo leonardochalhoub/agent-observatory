@@ -24,11 +24,14 @@ touches_paths:
   - src/i18n/casca.json
   - tests/e2e/listas-no-recorte.spec.ts
   - tests/e2e/caminho-no-topo.spec.ts
+  - tests/e2e/tarefa-pagina.spec.ts
+  - tests/e2e/cabecalho-compacto.spec.ts
+  - tests/e2e/aprendeu-tela.spec.ts
 creates_paths:
   - tests/e2e/numero-na-lista.spec.ts
   - tests/unit/numero-na-lista.spec.ts
 source_note: "F18a numero-na-lista"
-created: 2026-12-24T20:22:51Z
+created: 2026-12-24T20:23:55Z
 tags: []
 owner: (none)
 priority: P1
