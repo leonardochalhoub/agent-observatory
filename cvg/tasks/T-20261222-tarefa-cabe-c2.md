@@ -1,12 +1,12 @@
 ---
-id: T-20261222-tarefa-cabe
+id: T-20261222-tarefa-cabe-c2
 title: "A página da tarefa cabe na tela, com o rodapé"
 titulo: "Tarefa cabe na tela"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -21,16 +21,9 @@ touches_paths:
   - src/app/tarefas/[numero]/tarefa.css
   - src/i18n/spec.json
   - src/lib/idioma.ts
-  - tests/fixtures/idioma/spec.arquivos
-  - tests/unit/tarefa-cabe.spec.ts
-  - tests/e2e/tarefa-cabe.spec.ts
-  - tests/e2e/tarefa-pagina.spec.ts
 creates_paths:
   - src/lib/tarefa-cabe.ts
   - src/i18n/spec.json
-  - tests/fixtures/idioma/spec.arquivos
-  - tests/unit/tarefa-cabe.spec.ts
-  - tests/e2e/tarefa-cabe.spec.ts
 source_note: "SPEC_F64 folha tarefa-cabe"
 created: 2026-12-24T04:40:00Z
 tags: []
@@ -48,14 +41,10 @@ accepted: false
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/tarefa-cabe.spec.ts
-    - tests/e2e/tarefa-cabe.spec.ts
-    - tests/e2e/tarefa-pagina.spec.ts
-signed_off: true
-signed_off_by: supervisor:Teresa
-signed_off_at: 2026-12-24T04:36:16Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:236a4920ef6e7a86c8899744c6d8fd5f74cba30ecdd2ce75187033e14d930cac
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -101,6 +90,12 @@ Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 - Textos e cores: texto novo entra no JSON de `src/i18n`; cor só por token.
 - Repositório público: nenhum dado real, nome de projeto, caminho pessoal ou conversa nos arquivos deste contrato e dos testes.
 
+## Ciclo anterior
+
+- causa: CB-8 pedia a base sem rodape com o rodape na tela
+- correcao: teste mede a base antes e depois
+- skill: Teste de caber mede a base antes e compara, nao um numero fixo
+
 ## Goal
 A tela do dono (1272 × 649, zoom de 150%) mostra a tarefa com a arquitetura, a legenda, o trilho e o rodapé sem rolar a página. A página da execução e as telas de 390 e 984 px ficam como estão.
 
@@ -140,7 +135,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 420
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
