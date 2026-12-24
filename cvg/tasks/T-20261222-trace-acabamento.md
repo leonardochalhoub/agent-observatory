@@ -45,9 +45,10 @@ tests:
   paths:
     - tests/unit/duracao-do-passo.spec.ts
     - tests/e2e/trace-acabamento.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lina
+signed_off_at: 2026-12-24T09:42:52Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c0a9ec338dde42b7faf6633774780353d2854a0f23c4d3869c684ab8828465e5
 ---
 Papel: worker Teca | especialista-telas; leia a definição dela e atue como tal.
 
