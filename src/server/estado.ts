@@ -55,7 +55,7 @@ function deducao(e: EntradaEstado): string {
 export function calcularEstado(e: EntradaEstado): EstadoAgente {
   // 1. Veredito do juiz.
   if (e.veredito === "aceito") return monta("concluido", e.origem, null, "Aceito");
-  if (e.veredito === "refutado") return monta("falhou", e.origem, "o juiz não aceitou a entrega", "Refutado");
+  if (e.veredito === "refutado") return monta("falhou", e.origem, "o JUIZ não aceitou a entrega", "Refutado");
 
   // 2. Falhou: a tentativa não passou.
   if (e.aceita === false) return monta("falhou", e.origem, "a tentativa não foi aceita");

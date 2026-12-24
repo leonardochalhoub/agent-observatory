@@ -1,4 +1,5 @@
 // Tela da tarefa (F26): estado, situação sem supervisor, ordem e nome dos despachos e o resumo em blocos. Puro: serve no servidor e no cliente.
+import { datas, t } from "./idioma";
 import { formatDateTime } from "./period";
 
 export type EstadoDaTarefa = { icone: string; texto: string; cor: string };
@@ -33,32 +34,38 @@ export function desde(iso: string, agora: number): string {
   return data === partes(agora)[0] ? hora : `${data.slice(0, 5)} às ${hora}`;
 }
 
-/** "às 22:29" quando é hoje; "em 20/12 às 22:29" quando é outro dia. */
-function quando(iso: string, agora: number): string {
+/** "Na fila desde 21:13" quando é hoje; "Na fila desde 21/12 às 23:13" quando é outro dia. A data passa por `datas`. */
+function naFila(iso: string, agora: number): string {
   const [data, hora] = partes(iso);
-  return data === partes(agora)[0] ? `às ${hora}` : `em ${data.slice(0, 5)} às ${hora}`;
+  return data === partes(agora)[0] ? t("Na fila desde {hora}", { hora }) : t("Na fila desde {dia} às {hora}", { dia: datas(data.slice(0, 5)), hora });
 }
 
-const DEPOIS = "A arquitetura aparece aqui quando o supervisor for chamado.";
+/** "SUPERVISOR chamado às 22:29" quando é hoje; "SUPERVISOR chamado em 20/12 às 22:29" quando é outro dia. */
+function quando(iso: string, agora: number): string {
+  const [data, hora] = partes(iso);
+  return data === partes(agora)[0] ? t("SUPERVISOR chamado às {hora}", { hora }) : t("SUPERVISOR chamado em {dia} às {hora}", { dia: datas(data.slice(0, 5)), hora });
+}
+
+const depois = (): string => t("A arquitetura aparece aqui quando o SUPERVISOR for chamado.");
 
 /** Tarefa sem supervisor: a situação em uma frase e, só quando a arquitetura ainda pode aparecer, o que vai acontecer. */
 export function semSupervisor(estado: string | null, criadaEm: string | null, bot: string, agora: number): [situacao: string, depois: string | null] {
   switch (estado) {
     case "planned":
-      return [criadaEm === null ? "Na fila" : `Na fila desde ${desde(criadaEm, agora)}`, DEPOIS];
+      return [criadaEm === null ? "Na fila" : naFila(criadaEm, agora), depois()];
     case "in_progress":
-      return [`Em andamento na conversa de ${bot}, sem supervisor até agora`, DEPOIS];
+      return [t("Em andamento na conversa de {bot}, sem SUPERVISOR até agora", { bot }), depois()];
     case "needs_you":
-      return ["Esperando a sua resposta, sem supervisor até agora", DEPOIS];
+      return [t("Esperando a sua resposta, sem SUPERVISOR até agora"), depois()];
     case "waiting":
-      return ["Esperando, sem supervisor até agora", DEPOIS];
+      return [t("Esperando, sem SUPERVISOR até agora"), depois()];
     case "canceled":
-      return ["Cancelada antes de chamar um supervisor", null];
+      return [t("Cancelada antes de chamar um SUPERVISOR"), null];
     case "done":
-      return [`Feita na conversa de ${bot}, sem chamar supervisor`, null];
+      return [t("Feita na conversa de {bot}, sem chamar SUPERVISOR", { bot }), null];
     // estado desconhecido: não dá para prometer nada
     default:
-      return ["Estado desconhecido, sem supervisor até agora", null];
+      return [t("Estado desconhecido, sem SUPERVISOR até agora"), null];
   }
 }
 
@@ -88,13 +95,13 @@ export function ordemDosDespachos<T extends ComEstado>(lista: readonly T[]): { n
 
 /**
  * Nome do despacho. A Orca corta o título em 80 letras e repete o da tarefa: quando o título é só o da tarefa (inteiro ou cortado),
- * o nome é "Supervisor chamado às HH:mm" (com o dia quando é outro); "<tarefa> · parte" vira a parte; senão, o próprio título.
+ * o nome é "SUPERVISOR chamado às HH:mm" (com o dia quando é outro); "<tarefa> · parte" vira a parte; senão, o próprio título.
  */
 export function nomeDoDespacho(titulo: string, tarefa: string, inicio: string | null, agora: number): string {
   const reticencias = /(\.\.\.|…)$/;
   const semReticencias = titulo.replace(reticencias, "");
   const repete = titulo === tarefa || (reticencias.test(titulo) && semReticencias.length > 0 && tarefa.startsWith(semReticencias));
-  if (repete) return inicio === null ? "Supervisor chamado" : `Supervisor chamado ${quando(inicio, agora)}`;
+  if (repete) return inicio === null ? t("SUPERVISOR chamado") : quando(inicio, agora);
   const prefixo = `${tarefa} · `;
   if (titulo.startsWith(prefixo) && titulo.length > prefixo.length) {
     const parte = titulo.slice(prefixo.length);
