@@ -7,9 +7,9 @@ import { abrirEm, emPortugues, LANG, type Idioma } from "./idiomas";
 
 const NOMES = { pt: "Português (Brasil)", es: "Español (España)", en: "English (United States)" } as const;
 const ABAS = {
-  pt: ["Dashboard", "Factories", "Desempenho", "Tarefas", "Execuções", "Traces", "FinOps", "Ingestão"],
-  es: ["Panel", "Factories", "Desempeño", "Tareas", "Ejecuciones", "Traces", "FinOps", "Ingesta"],
-  en: ["Dashboard", "Factories", "Performance", "Tasks", "Runs", "Traces", "FinOps", "Ingestion"],
+  pt: ["Dashboard", "Factories", "Tarefas", "Execuções", "Traces", "FinOps"],
+  es: ["Panel", "Factories", "Tareas", "Ejecuciones", "Traces", "FinOps"],
+  en: ["Dashboard", "Factories", "Tasks", "Runs", "Traces", "FinOps"],
 } as const;
 const TEMA = { pt: "Modo escuro", es: "Modo oscuro", en: "Dark mode" } as const;
 const IDIOMAS = ["pt", "es", "en"] as const;
@@ -109,7 +109,7 @@ test("IS-3: pelo teclado, um Tab entra no grupo, as setas trocam o idioma e o fo
   const app = await start();
   const page = await (await browser.newContext({ viewport: { width: 1248, height: 790 } })).newPage();
   await page.goto(app.url("/ingestao"));
-  await page.locator("header.top nav a").last().focus();
+  await page.locator("header.top nav .mais").focus();
   await page.keyboard.press("Tab");
   await expect(radio(page, "pt")).toBeFocused();
   const anel = await radio(page, "pt").evaluate((e) => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth]; });

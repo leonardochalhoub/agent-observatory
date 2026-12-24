@@ -3,6 +3,7 @@ import "@xyflow/react/dist/style.css";
 import { BaseEdge, getSmoothStepPath, MarkerType, Position, ReactFlow, type Edge, type EdgeProps, type ReactFlowInstance } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { alturaEstreita, CARD_W, LARGURA_ESTREITA, layoutGraph, openView, reenquadra, sobrepoe } from "@/lib/graph-layout";
+import { caixaDaTarefa, type LugarLegenda } from "@/lib/tarefa-cabe";
 import { esforcoTexto } from "@/lib/esforco";
 import { classeDaAbertura, especialistaRotulo, rotuloPapel, tiposDoGrupo } from "@/lib/papel";
 import { comHora, tituloDoNo } from "@/lib/titulo";
@@ -314,7 +315,18 @@ function Arvore({ arvore, abrir }: { arvore: ReturnType<typeof build>["arvore"];
   );
 }
 
-export function Graph({ run, abrir, agente = null, passos = true, foto }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean; foto?: Foto }) {
+/** Largura que a legenda ocupa com os itens lado a lado (o `gap` e o padding do CSS entram). Zero quando não está desenhada. */
+function larguraDaLegenda(legenda: HTMLElement | null | undefined): number {
+  if (!legenda) return 0;
+  const itens = [...legenda.children] as HTMLElement[];
+  if (itens.length === 0 || legenda.getClientRects().length === 0) return 0;
+  const estilo = getComputedStyle(legenda);
+  const gap = parseFloat(estilo.columnGap) || 0;
+  const padding = parseFloat(estilo.paddingLeft) + parseFloat(estilo.paddingRight);
+  return itens.reduce((s, li) => s + li.getBoundingClientRect().width, 0) + gap * (itens.length - 1) + padding;
+}
+
+export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = false }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean; foto?: Foto; cabe?: boolean }) {
   // lista de grupo (grupo:...) e nada aberto: sem agente escolhido
   const escolhido = agente !== null && /^\d+$/.test(agente) ? Number(agente) : null;
   const box = useRef<HTMLDivElement>(null);
@@ -326,6 +338,9 @@ export function Graph({ run, abrir, agente = null, passos = true, foto }: { run:
   // a instância que já foi enquadrada: cada uma enquadra uma vez, com as alturas medidas; a atualização ao vivo não reenquadra
   const enquadradaEm = useRef<ReactFlowInstance | null>(null);
   const [height, setHeight] = useState<number | null>(null);
+  // com `cabe` (página da tarefa): o lugar da legenda. "Fora" some no CSS e mede zero, então a largura guarda a última medida
+  const [lugar, setLugar] = useState<LugarLegenda | null>(null);
+  const larguraLegendaMedida = useRef(0);
   const [heights, setHeights] = useState<Map<number, number>>(() => new Map());
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
   const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
@@ -377,17 +392,40 @@ export function Graph({ run, abrir, agente = null, passos = true, foto }: { run:
   // altura da caixa = a janela menos o que está acima dela, mínimo de 440 px, a partir de 900 px de largura; abaixo disso a altura é do CSS (sem valor medido)
   useLayoutEffect(() => {
     if (!box.current) return;
-    const ajusta = () => setHeight(window.innerWidth >= 900 ? Math.max(440, window.innerHeight - (box.current!.getBoundingClientRect().top + window.scrollY)) : null);
+    const ajusta = () => {
+      if (window.innerWidth < 900) return setHeight(null);
+      const topo = box.current!.getBoundingClientRect().top + window.scrollY;
+      if (!cabe) return setHeight(Math.max(440, window.innerHeight - topo));
+      // a conta da folha: a janela menos o topo, o rodapé e as margens; a legenda vai para a barra, o pé ou fora
+      const barra = box.current!.querySelector<HTMLElement>(".graph-bar")!;
+      const estilo = getComputedStyle(barra);
+      const usado = [...barra.children].reduce((s, el) => s + (el as HTMLElement).getBoundingClientRect().width, 0);
+      const gaps = (parseFloat(estilo.columnGap) || 0) * Math.max(0, barra.children.length - 1);
+      const livreNaBarra = barra.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight) - usado - gaps;
+      larguraLegendaMedida.current = larguraDaLegenda(box.current!.querySelector<HTMLElement>('[data-testid="graph-legend"]')) || larguraLegendaMedida.current;
+      const rodape = document.querySelector<HTMLElement>('[data-testid="rodape"]')?.offsetHeight ?? 0;
+      const conta = caixaDaTarefa({ janela: window.innerHeight, topo, rodape, livreNaBarra, larguraLegenda: larguraLegendaMedida.current });
+      setHeight(conta.caixa);
+      setLugar(conta.legenda);
+    };
     ajusta();
     window.addEventListener("resize", ajusta);
     // o que fica acima da caixa muda de altura depois da montagem (dados que chegam, aviso que aparece): a caixa acompanha
     const observa = new ResizeObserver(ajusta);
     observa.observe(document.body);
+    // com `cabe` o rodapé e o topo da tarefa também entram na conta; o body tem altura mínima de 100svh, então esconder o rodapé
+    // ou mudar o padding do topo não muda o body. O topo vê a borda (border-box), porque o padding não muda a área de conteúdo
+    if (cabe) {
+      const rodape = document.querySelector<HTMLElement>('[data-testid="rodape"]');
+      if (rodape) observa.observe(rodape);
+      const topo = document.querySelector<HTMLElement>(".tarefa-topo");
+      if (topo) observa.observe(topo, { box: "border-box" });
+    }
     return () => {
       window.removeEventListener("resize", ajusta);
       observa.disconnect();
     };
-  }, [graph, aberto]);
+  }, [graph, aberto, cabe]);
   // altura natural de cada cartão (offsetHeight não sofre o zoom): o conteúdo mais a moldura do invólucro. A altura mínima
   // da fileira fica no invólucro, então medir o invólucro faria a fileira só crescer. O layout depende disso e só muda quando isso muda
   const medir = () => {
@@ -641,7 +679,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto }: { run:
         </div>
         {/* legenda dentro da caixa, abaixo da área do grafo: nunca cobre um nó; só os tipos desenhados */}
         {legenda.length > 0 && (
-          <ul className="legenda" data-testid="graph-legend">
+          <ul className="legenda" data-testid="graph-legend" data-lugar={cabe ? (lugar ?? undefined) : undefined}>
             {legenda.map((t) => (
               <li key={t} data-testid="legenda-item" data-kind={t}>
                 <svg width={32} height={8} aria-hidden="true">
