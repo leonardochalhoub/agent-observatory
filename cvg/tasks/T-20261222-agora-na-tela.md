@@ -50,9 +50,10 @@ tests:
     - tests/unit/agora-texto.spec.ts
     - tests/unit/agora-especialista.spec.ts
     - tests/e2e/agora-tela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Rita
+signed_off_at: 2026-12-24T17:54:53Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ab1d6fc10c2e4c7309701eedaf8b4a65afa200e6a04b4f4037d53348c796b0f7
 ---
 Papel: worker Lia | especialista-telas.
 
