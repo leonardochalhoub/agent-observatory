@@ -1,21 +1,16 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { contagem, emOrdem, plural, seloDaFactory, seloDaTarefa, type Factory, type RespostaFactories, type Selo, type TarefaDaFactory } from "@/lib/factories";
+import { useRef, useState, type ReactNode } from "react";
+import { contagem, emOrdem, noPeriodo, plural, seloDaFactory, seloDaTarefa, type Factory, type RespostaFactories, type Selo, type TarefaDaFactory } from "@/lib/factories";
+import { t, type Chave } from "@/lib/idioma";
+import { lePeriodo, PERIODOS, type Periodo } from "@/lib/period";
 import { LiveStatus, useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, usd } from "./format";
 import "./factories.css";
 
-type Periodo = "dia" | "semana" | "mes" | "6meses";
-const PERIODOS: [Periodo, string][] = [
-  ["dia", "Dia"],
-  ["semana", "Semana"],
-  ["mes", "Mês"],
-  ["6meses", "6 meses"],
-];
-/** Valor desconhecido (ou ausente) vale o mês. */
-const lePeriodo = (valor: string | null): Periodo => (PERIODOS.some(([chave]) => chave === valor) ? (valor as Periodo) : "mes");
+/** Os botões de período: o texto sai da tabela de idioma. */
+const ROTULO: Record<Periodo, Chave> = { dia: "Dia", semana: "Semana", mes: "Mês", "6meses": "6 meses" };
 /** O mês é o padrão: fica fora da URL. */
 const qs = (periodo: Periodo) => (periodo === "mes" ? "" : `?periodo=${periodo}`);
 
@@ -41,12 +36,19 @@ function custoDe(f: { execucoes: number; nanoUsd: number | null; semPreco: numbe
   return partes.filter(Boolean).join(" · ");
 }
 
-/** Os atalhos do cartão: a lista de tarefas, de execuções e de traces dela. Zero não vira link; sem nenhum, não há lista. */
-function AtalhosDaFactory({ f }: { f: Factory }) {
+/** Um número com a sua hora: "3 agora" para o que é de agora, "11 neste mês" para o que é do período. */
+const quantas = (n: number, quando: string) => `${int(n)} ${quando}`;
+
+/** "Sem factory" sai da tabela de idioma; as outras, o nome que o servidor manda. */
+const nomeDe = (f: Factory) => (f.id === SEM ? t("Sem factory") : f.nome);
+
+/** Os atalhos do cartão: a lista de tarefas, de execuções e de traces dela, no mesmo período. Zero não vira link; sem nenhum, não há lista. */
+function AtalhosDaFactory({ f, periodo }: { f: Factory; periodo: Periodo }) {
+  const alvo = (aba: string) => `${aba}?factory=${f.id}&periodo=${periodo}`;
   const itens: [string, string][] = [];
-  if (f.tarefas.length > 0) itens.push([`/tarefas?factory=${f.id}`, plural(f.tarefas.length, "tarefa", "tarefas")]);
-  if (f.listas.execucoes > 0) itens.push([`/execucoes?factory=${f.id}`, plural(f.listas.execucoes, "execução", "execuções")]);
-  if (f.listas.traces > 0) itens.push([`/traces?factory=${f.id}`, plural(f.listas.traces, "trace", "traces")]);
+  if (f.tarefas.length > 0) itens.push([alvo("/tarefas"), plural(f.tarefas.length, "tarefa", "tarefas")]);
+  if (f.listas.execucoes > 0) itens.push([alvo("/execucoes"), plural(f.listas.execucoes, "execução", "execuções")]);
+  if (f.listas.traces > 0) itens.push([alvo("/traces"), plural(f.listas.traces, "trace", "traces")]);
   if (itens.length === 0) return null;
   return (
     <ul data-testid="factory-atalhos" className="factory-atalhos">
@@ -73,7 +75,7 @@ function Periodos({ atual, certo }: { atual: Periodo; certo: number | null }) {
   return (
     <div className="factory-linha">
       <div role="group" aria-label="Período" className="factory-periodos">
-        {PERIODOS.map(([chave, rotulo]) => (
+        {PERIODOS.map((chave) => (
           <button
             key={chave}
             type="button"
@@ -81,7 +83,7 @@ function Periodos({ atual, certo }: { atual: Periodo; certo: number | null }) {
             aria-pressed={atual === chave}
             onClick={() => window.history.replaceState(null, "", `${window.location.pathname}${qs(chave)}`)}
           >
-            {rotulo}
+            {t(ROTULO[chave])}
           </button>
         ))}
       </div>
@@ -90,10 +92,10 @@ function Periodos({ atual, certo }: { atual: Periodo; certo: number | null }) {
   );
 }
 
-function TarefaDoAgora({ t }: { t: TarefaDaFactory }) {
+function TarefaDoAgora({ t: tarefa }: { t: TarefaDaFactory }) {
   return (
-    <a className="factory-tarefa-link" href={`/tarefas/${t.numero}`}>
-      {t.titulo}
+    <a className="factory-tarefa-link" href={`/tarefas/${tarefa.numero}`}>
+      {tarefa.titulo}
     </a>
   );
 }
@@ -102,7 +104,7 @@ function TarefaDoAgora({ t }: { t: TarefaDaFactory }) {
 function fraseAgora(f: Factory): ReactNode {
   const ordem = emOrdem(f.tarefas);
   if (f.estado === "trabalhando") {
-    const ativas = ordem.filter((t) => t.agora);
+    const ativas = ordem.filter((x) => x.agora);
     const agentes = plural(f.agentesAgora, "agente", "agentes");
     if (ativas.length === 0) return `${agentes} em conversa, sem tarefa ligada`;
     const outras = ativas.length - 1;
@@ -114,7 +116,7 @@ function fraseAgora(f: Factory): ReactNode {
     );
   }
   if (f.estado === "esperando-voce") {
-    const espera = ordem.find((t) => t.estado === "needs_you");
+    const espera = ordem.find((x) => x.estado === "needs_you");
     return espera ? (
       <>
         Espera a sua resposta em <TarefaDoAgora t={espera} />
@@ -127,13 +129,14 @@ function fraseAgora(f: Factory): ReactNode {
   return "Nenhum agente dela apareceu no painel ainda";
 }
 
+/** Um cartão. "Sem factory" é um cartão igual aos outros: mesmas partes, mesma ordem, mesmos atalhos. */
 function Cartao({ f, periodo, instante }: { f: Factory; periodo: Periodo; instante: number }) {
   const c = contagem(f.tarefas);
   return (
     <li data-testid="factory-cartao" data-estado={f.estado} className="factory-cartao">
       <h2 className="factory-nome">
         <a data-testid="factory-link" href={`/factories/${f.id}${qs(periodo)}`}>
-          {f.nome}
+          {nomeDe(f)}
         </a>
       </h2>
       <SeloDe selo={seloDaFactory(f, instante)} testid="factory-estado" />
@@ -146,40 +149,38 @@ function Cartao({ f, periodo, instante }: { f: Factory; periodo: Periodo; instan
       <dl className="factory-numeros">
         <div>
           <dt>em andamento</dt>
-          <dd>{int(c.andamento)}</dd>
+          <dd>{quantas(c.andamento, t("agora"))}</dd>
         </div>
         <div>
           <dt>esperando você</dt>
-          <dd>{int(c.esperando)}</dd>
+          <dd>{quantas(c.esperando, t("agora"))}</dd>
         </div>
         <div>
           <dt>concluídas</dt>
-          <dd>{int(c.concluidas)}</dd>
+          <dd>{quantas(f.concluidas, noPeriodo(periodo))}</dd>
         </div>
       </dl>
       <p data-testid="factory-custo" className="factory-custo" title={f.tokens !== null ? `${int(f.tokens)} tokens` : undefined}>
         {custoDe(f)}
       </p>
-      <AtalhosDaFactory f={f} />
+      <AtalhosDaFactory f={f} periodo={periodo} />
     </li>
   );
 }
 
-/** O que não é de nenhuma factory declarada: uma linha tracejada, no fim da lista. */
-function LinhaSem({ sem, periodo }: { sem: Factory; periodo: Periodo }) {
-  return (
-    <a data-testid="factory-sem" className="factory-sem" href={`/factories/${sem.id}${qs(periodo)}`}>
-      <span className="factory-sem-nome">Sem factory</span>
-      <span className="muted">{custoDe(sem)}</span>
-    </a>
-  );
-}
+/** Lugar de um cartão na ordem fixada na primeira resposta; a factory nova, que não estava nela, vai para o fim. */
+const posicao = (ordem: string[], id: string): number => {
+  const i = ordem.indexOf(id);
+  return i < 0 ? ordem.length : i;
+};
 
 /** Lista das factories: a faixa do alto soma tudo; cada cartão abre a factory. */
 export function ListaDeFactories() {
-  const periodo = lePeriodo(useSearchParams().get("periodo"));
+  const periodo = lePeriodo(useSearchParams().get("periodo")) ?? "mes";
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
   const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?periodo=${periodo}`, aoVivo);
+  // a ordem dos cartões é a da primeira resposta com factories; depois, a tela segue essa, mesmo que o servidor mude a dele
+  const ordemFixa = useRef<string[] | null>(null);
   const instante = Date.now();
 
   let corpo: ReactNode;
@@ -187,28 +188,30 @@ export function ListaDeFactories() {
     corpo = falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" linhas={4} />;
   } else {
     const { factories, sem, avisos } = data;
-    const todas = [...factories, sem];
+    if (ordemFixa.current === null && factories.length > 0) ordemFixa.current = factories.map((f) => f.id);
+    const ordem = ordemFixa.current ?? [];
+    // Sem factory por último, como cartão igual aos outros: entra na soma do topo
+    const todas = [...factories].sort((a, b) => posicao(ordem, a.id) - posicao(ordem, b.id)).concat(sem);
     const nanos = todas.flatMap((f) => (f.nanoUsd === null ? [] : [f.nanoUsd]));
     const nanoTotal = nanos.length ? nanos.reduce((a, b) => a + b, 0) : null;
     const semPreco = todas.reduce((a, f) => a + f.semPreco, 0);
     const execucoes = todas.reduce((a, f) => a + f.execucoes, 0);
-    const tarefas = todas.map((f) => contagem(f.tarefas));
-    const soma = (chave: "andamento" | "esperando") => tarefas.reduce((a, c) => a + c[chave], 0);
-    const trabalhando = factories.filter((f) => f.estado === "trabalhando").length;
+    const soma = (chave: "andamento" | "esperando") => todas.reduce((a, f) => a + contagem(f.tarefas)[chave], 0);
+    const trabalhando = todas.filter((f) => f.estado === "trabalhando").length;
     corpo = (
       <>
         <dl data-testid="factory-faixa" className="factory-faixa">
           <div>
-            <dt>trabalhando agora</dt>
-            <dd>{`${trabalhando} de ${factories.length}`}</dd>
+            <dt>factories trabalhando agora</dt>
+            <dd>{`${trabalhando} de ${todas.length}`}</dd>
           </div>
           <div>
             <dt>tarefas em andamento</dt>
-            <dd>{int(soma("andamento"))}</dd>
+            <dd>{quantas(soma("andamento"), t("agora"))}</dd>
           </div>
           <div>
             <dt>esperando você</dt>
-            <dd>{int(soma("esperando"))}</dd>
+            <dd>{quantas(soma("esperando"), t("agora"))}</dd>
           </div>
           <div>
             <dt>
@@ -225,16 +228,12 @@ export function ListaDeFactories() {
             ))}
           </div>
         )}
-        {factories.length === 0 ? (
-          <Estado tipo="vazio" texto="Nenhuma factory declarada ainda. Uma factory se declara no arquivo factories.yaml, na ferramenta da Factory." />
-        ) : (
-          <ul data-testid="factory-lista" className="factory-cartoes">
-            {factories.map((f) => (
-              <Cartao key={f.id} f={f} periodo={periodo} instante={instante} />
-            ))}
-          </ul>
-        )}
-        <LinhaSem sem={sem} periodo={periodo} />
+        {factories.length === 0 && <Estado tipo="vazio" texto="Nenhuma factory declarada ainda. Uma factory se declara no arquivo factories.yaml, na ferramenta da Factory." />}
+        <ul data-testid="factory-lista" className="factory-cartoes">
+          {todas.map((f) => (
+            <Cartao key={f.id} f={f} periodo={periodo} instante={instante} />
+          ))}
+        </ul>
       </>
     );
   }
@@ -249,7 +248,7 @@ export function ListaDeFactories() {
 
 /** Uma factory (ou "Sem factory", com `id` = sem-factory): o que faz agora, os números e as tarefas, dez à vista. */
 export function PaginaDaFactory({ id }: { id: string }) {
-  const periodo = lePeriodo(useSearchParams().get("periodo"));
+  const periodo = lePeriodo(useSearchParams().get("periodo")) ?? "mes";
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
   const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?periodo=${periodo}`, aoVivo);
   const [todas, setTodas] = useState(false);
@@ -291,28 +290,26 @@ export function PaginaDaFactory({ id }: { id: string }) {
     <div className="factories">
       {voltar}
       <div className="factory-topo">
-        <h1>{f.nome}</h1>
-        {!ehSem && <SeloDe selo={seloDaFactory(f, instante)} testid="factory-estado" />}
+        <h1>{nomeDe(f)}</h1>
+        <SeloDe selo={seloDaFactory(f, instante)} testid="factory-estado" />
       </div>
       <p className="factory-resumo-pagina">{f.resumo}</p>
       <Periodos atual={periodo} certo={certo} />
-      {!ehSem && (
-        <section aria-label="Agora" className="factory-agora-bloco">
-          <p>{fraseAgora(f)}</p>
-        </section>
-      )}
+      <section aria-label="Agora" className="factory-agora-bloco">
+        <p>{fraseAgora(f)}</p>
+      </section>
       <dl data-testid="factory-faixa" className="factory-faixa">
         <div>
           <dt>em andamento</dt>
-          <dd>{int(c.andamento)}</dd>
+          <dd>{quantas(c.andamento, t("agora"))}</dd>
         </div>
         <div>
           <dt>esperando você</dt>
-          <dd>{int(c.esperando)}</dd>
+          <dd>{quantas(c.esperando, t("agora"))}</dd>
         </div>
         <div>
           <dt>concluídas</dt>
-          <dd>{int(c.concluidas)}</dd>
+          <dd>{quantas(f.concluidas, noPeriodo(periodo))}</dd>
         </div>
         <div>
           <dt>{f.execucoes === 1 ? "agente" : "agentes"}</dt>
@@ -343,18 +340,18 @@ export function PaginaDaFactory({ id }: { id: string }) {
       <section className="factory-tarefas-bloco">
         <h2>Tarefas</h2>
         {tarefas.length === 0 ? (
-          <Estado tipo="vazio" texto="Nenhuma tarefa ligada a ela ainda." />
+          <Estado tipo="vazio" texto="Nenhuma tarefa dela neste período." />
         ) : (
           <>
             <ul data-testid="factory-tarefas" className="factory-tarefas">
-              {mostradas.map((t) => (
-                <li key={t.numero} data-testid="factory-tarefa" className="factory-tarefa">
-                  <a className="factory-tarefa-titulo" href={`/tarefas/${t.numero}`}>
-                    {t.titulo}
+              {mostradas.map((x) => (
+                <li key={x.numero} data-testid="factory-tarefa" className="factory-tarefa">
+                  <a className="factory-tarefa-titulo" href={`/tarefas/${x.numero}`}>
+                    {x.titulo}
                   </a>
-                  <SeloDe selo={seloDaTarefa(t.estado, t.agora)} testid="factory-tarefa-estado" />
+                  <SeloDe selo={seloDaTarefa(x.estado, x.agora)} testid="factory-tarefa-estado" />
                   <span className="muted factory-tarefa-meta">
-                    {[t.atualizadaEm ? `atualizada ${dataCurta(t.atualizadaEm)}` : "sem data registrada", t.execucoes > 0 ? plural(t.execucoes, "agente", "agentes") : "ainda sem execução"].join(" · ")}
+                    {[x.atualizadaEm ? `atualizada ${dataCurta(x.atualizadaEm)}` : "sem data registrada", x.execucoes > 0 ? plural(x.execucoes, "agente", "agentes") : "ainda sem execução"].join(" · ")}
                   </span>
                 </li>
               ))}

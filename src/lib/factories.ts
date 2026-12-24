@@ -1,4 +1,6 @@
-// F17 aba-factories: o que a tela diz sobre a resposta de /api/factories. Funções puras, sem imports.
+// F17 aba-factories: o que a tela diz sobre a resposta de /api/factories. Funções puras; os textos saem da tabela de idioma.
+import { t } from "./idioma";
+import type { Periodo } from "./period";
 
 export type TarefaDaFactory = { numero: number; titulo: string; estado: string | null; atualizadaEm: string | null; execucoes: number; agora: boolean };
 export type ParteDaFactory = { nome: string; execucoes: number; nanoUsd: number | null; semPreco: number; tokens: number | null };
@@ -10,6 +12,8 @@ export type Factory = {
   estado: string;
   agentesAgora: number;
   ultimaAtividade: string | null;
+  /** tarefas concluídas no período (o número do cartão; a lista de tarefas é a do período) */
+  concluidas: number;
   execucoes: number;
   nanoUsd: number | null;
   semPreco: number;
@@ -71,10 +75,24 @@ export function seloDaTarefa(estado: string | null, agora = false): Selo {
   }
 }
 
-/** Contagem por situação: em andamento, esperando você (o dono) e concluídas. */
-export function contagem(tarefas: { estado: string | null }[]): { andamento: number; esperando: number; concluidas: number } {
-  const conta = (estado: string) => tarefas.filter((t) => t.estado === estado).length;
-  return { andamento: conta("in_progress"), esperando: conta("needs_you"), concluidas: conta("done") };
+/** Contagem do que é de agora: em andamento e esperando você (o dono). As concluídas são do período, não daqui. */
+export function contagem(tarefas: { estado: string | null }[]): { andamento: number; esperando: number } {
+  const conta = (estado: string) => tarefas.filter((x) => x.estado === estado).length;
+  return { andamento: conta("in_progress"), esperando: conta("needs_you") };
+}
+
+/** O que vem depois do número de um período (neste mês, nesta semana...). Da tabela de idioma. */
+export function noPeriodo(periodo: Periodo): string {
+  switch (periodo) {
+    case "dia":
+      return t("hoje");
+    case "semana":
+      return t("nesta semana");
+    case "mes":
+      return t("neste mês");
+    case "6meses":
+      return t("em 6 meses");
+  }
 }
 
 /** Ordem da lista: alguém trabalhando primeiro, depois a que espera o dono, depois as demais pela mexida mais recente (sem data, por último). Não muda a lista recebida. */

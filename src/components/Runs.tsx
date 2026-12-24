@@ -8,6 +8,7 @@ import { Estado } from "./Estado";
 import { RecorteDaLista, useCaminho } from "./Caminho";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
+import { lePeriodo } from "@/lib/period";
 import { dataCurta, dateTime, diaCurto, STATUS, subtitulo, usd } from "./format";
 
 export { openable } from "./openable";
@@ -62,6 +63,9 @@ export function Runs() {
   if (onlyWorkers) params.set("workers", "1");
   if (tarefa !== null && !tarefaInvalida) params.set("tarefa", tarefa);
   else if (factory) params.set("factory", factory);
+  // o atalho do cartão de factory leva o período: a lista é só dele; sem `periodo=` na URL, a lista inteira
+  const periodo = lePeriodo(urlAtual.get("periodo"));
+  if (periodo !== null && !lateral) params.set("periodo", periodo);
   const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[] }>(tarefaInvalida ? null : `/api/runs?${params}`);
   // se /api/tarefas falhar, o select fica só com "Todas as tarefas" e a lista segue; na factory, só as tarefas dela
   const tarefas = useBusca<{ tarefas: TarefaComTotais[] }>(factory ? `/api/tarefas?${new URLSearchParams({ factory })}` : "/api/tarefas").data?.tarefas ?? [];
