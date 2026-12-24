@@ -100,8 +100,8 @@ test.describe("primeira tela a 1272 × 649, com deviceScaleFactor 1.5", () => {
     const app = await start();
     await abre(page, app.url("/desempenho"));
     for (const [, sel, esperado] of MEDIDAS_1272) await mede(page, sel, esperado);
-    // M9 e M13: seta entre blocos e escala no cabeçalho ("0 … N%")
-    await expect(page.locator(".desempenho-caixa")).toContainText(/0 … \d+%/);
+    // M13: a escala no cabeçalho, "0" e o máximo sobre a coluna das barras
+    await expect(page.locator(".al-escala > span")).toHaveText(["Tarefas com esse erro", "0", /^\d+%$/]);
     expect(await rolagem(page), "sem rolagem vertical a 1272 × 649").toBeLessThanOrEqual(0);
     expect(await sobraLateral(page)).toBe(0);
   });
@@ -128,7 +128,8 @@ test("AT-2: a faixa diz a causa que mais pesa, o tempo, a lição e o pedido; se
 
 test("AT-3: lição com 'voltou em N de M', lista com links e minutos, barras partem de zero na mesma escala", async ({ page, start }) => {
   const app = await start();
-  await abre(page, app.url("/desempenho?visao=licoes"));
+  // a tela mostra na ordem da rota: aqui a rota manda a de preparo na frente
+  await abre(page, app.url("/desempenho?visao=licoes"), { ...RESPOSTA, licoes: [LICOES[6]!, ...LICOES.filter((_, i) => i !== 6)] });
   const primeira = page.locator('[data-licao-i="0"]');
   await expect(primeira).toContainText("Refeita por preparo");
   await expect(primeira).toContainText("2 de 14");
