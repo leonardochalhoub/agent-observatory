@@ -62,7 +62,7 @@ test("AC-3 (E-3): só a troca de situação fica em aria-live; a frase com 'há 
     return route.fulfill({ json: { leitura: leitura({ agora, conferido: AGORA, situacao: parada ? { tipo: "parada", desde: AGORA } : { tipo: "em-dia", quando: ha(4) } }) } });
   });
   await page.goto(app.url("/ingestao"));
-  const viva = page.locator("main").locator(`[role="status"], [aria-live]`); // a barra de cima tem o aviso dela (idioma)
+  const viva = page.locator("main").locator(`[role="status"]:not(.ao-vivo *), [aria-live]:not(.ao-vivo *)`); // a barra de cima tem o aviso dela (idioma); a pílula, o dela (só fala em falha e na volta)
   await expect(viva).toHaveCount(1); // o único aviso ao leitor de tela
   await expect(viva).toHaveText("Tudo em dia."); // sem o contador
   await expect(page.getByTestId("fontes-situacao")).toContainText("há 4 segundos"); // a frase visível segue com o contador

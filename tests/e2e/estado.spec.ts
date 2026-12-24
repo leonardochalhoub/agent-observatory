@@ -80,18 +80,19 @@ test("E4: vazio mostra frase curta e uma ação (lista vazia e execução inexis
   await expect(v.getByRole("link", { name: "Voltar às execuções" })).toHaveAttribute("href", "/execucoes");
 });
 
-test("E5: reconectando vira aviso discreto com o botão Reconectar agora, que abre nova conexão", async ({ page, start }) => {
+test("E5: conexão caída vira 'Sem atualizar' na pílula com o botão Tentar agora, que abre nova conexão", async ({ page, start }) => {
   const app = await start();
   let pedidos = 0;
   await page.route("**/api/stream", (route) => { pedidos++; return route.abort(); });
   await page.goto(app.url("/execucoes"));
-  const aviso = page.getByTestId("aviso-conexao");
-  await expect(aviso).toBeVisible();
-  await expect(aviso.getByRole("status")).toHaveText("reconectando…");
+  const aviso = page.locator(".ao-pilula");
+  // a segunda queda seguida (1 s depois da primeira) já é "parado"
+  await expect(aviso).toHaveAttribute("data-estado", "parado");
+  await expect(aviso).toContainText("Sem atualizar");
   const antes = pedidos;
-  await aviso.getByRole("button", { name: "Reconectar agora" }).click();
+  await page.getByRole("button", { name: "Tentar atualizar agora" }).click();
   await expect.poll(() => pedidos, { timeout: 800 }).toBeGreaterThan(antes);
-  const tam = await aviso.getByRole("status").evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  const tam = await aviso.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   expect(tam).toBeGreaterThanOrEqual(12);
   expect(tam).toBeLessThanOrEqual(14);
 });
@@ -99,6 +100,6 @@ test("E5: reconectando vira aviso discreto com o botão Reconectar agora, que ab
 test("E6: com a conexão boa não há aviso de reconexão nem botão", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url("/execucoes"));
-  await expect(page.getByRole("status").filter({ hasText: /ao vivo/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Reconectar agora" })).toHaveCount(0);
+  await expect(page.locator(".ao-pilula")).toHaveAttribute("data-estado", "vivo");
+  await expect(page.getByRole("button", { name: "Tentar atualizar agora" })).toHaveCount(0);
 });
