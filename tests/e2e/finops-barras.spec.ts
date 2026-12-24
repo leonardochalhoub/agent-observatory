@@ -63,12 +63,13 @@ test("BA-4: até 6 itens aparecem todos; o sem custo vai para o fim, com a trilh
   expect(b[2]!.fatia).toBe(0);
   await expect(page.getByTestId("finops-tabela-model")).not.toContainText("Outros");
   // tudo já está à vista: o botão diz o que ele acrescenta (os tokens), sem prometer mais itens
-  await expect(page.getByTestId("finops-tabela-model").locator("details > summary")).toHaveText("Ver como tabela");
+  await expect(page.getByTestId("finops-tabela-model").locator("button[aria-expanded]")).toHaveText("Ver como tabela");
   // o projeto tem o mesmo rótulo do filtro: nunca "Todos" (a opção sem filtro) nem vazio; e o nome é o mesmo na tabela
   const projetos = page.getByTestId("finops-tabela-project");
   expect((await barras(page, "finops-tabela-project")).map((x) => x.texto.split(" ≈")[0])).toEqual(["Todos (projeto)", "(sem nome)"]);
-  await projetos.locator("details > summary").click();
-  await expect(projetos.locator("tbody th")).toHaveText(["Todos (projeto)", "(sem nome)"]);
+  // o botão abre a faixa embaixo dos três cartões (anexo G): a tabela inteira fica nela
+  await projetos.locator("button[aria-expanded]").click();
+  await expect(page.getByTestId("finops-faixa").locator("tbody th")).toHaveText(["Todos (projeto)", "(sem nome)"]);
 });
 
 test("BA-5: Ver todos abre a tabela inteira, do maior custo para o menor, e cada número tem a fonte", async ({ page, start }) => {
@@ -76,21 +77,22 @@ test("BA-5: Ver todos abre a tabela inteira, do maior custo para o menor, e cada
   await com(page);
   await openFinops(page, app);
   const card = page.getByTestId("finops-tabela-project");
-  const todos = card.locator("details");
-  await expect(todos).toHaveCount(1);
-  await expect(todos).not.toHaveAttribute("open", "");
-  await expect(todos.locator("> summary")).toHaveText("Ver todos (41)");
+  const botao = card.locator("button[aria-expanded]");
+  await expect(botao).toHaveCount(1);
+  await expect(botao).toHaveAttribute("aria-expanded", "false");
+  await expect(botao).toHaveText("Ver todos (41)");
   await expect(card.locator("li[data-barra]")).toHaveCount(6);
   await expect(card.locator("li[data-barra]").last()).toContainText("Outros (36)");
   await expect(card.locator("li[data-barra]").last().getByTitle("soma de 36 projetos; veja cada um em Ver todos")).toBeVisible();
   await expect(card.locator("li[data-barra]").first().locator("button[data-metric]")).toHaveCount(1);
-  await todos.locator("> summary").click();
-  await expect(todos.locator("tbody tr")).toHaveCount(41);
-  await expect(todos.locator("tbody th").first()).toHaveText("projeto-00");
-  await expect(todos.locator("thead th")).toHaveText(["Projeto", "Equivalente em API", "Total de tokens"]);
-  await expect(todos.locator("tbody td button[data-metric]")).toHaveCount(82);
-  // aberta, a tabela rola dentro do card: a página não vira uma lista de 41 linhas
-  expect((await todos.boundingBox())!.height, "altura do bloco aberto").toBeLessThanOrEqual(380);
+  await botao.click();
+  const faixa = page.getByTestId("finops-faixa");
+  await expect(faixa.locator("tbody tr")).toHaveCount(41);
+  await expect(faixa.locator("tbody th").first()).toHaveText("projeto-00");
+  await expect(faixa.locator("thead th")).toHaveText(["Projeto", "Equivalente em API", "Total de tokens"]);
+  await expect(faixa.locator("tbody td button[data-metric]")).toHaveCount(82);
+  // 41 linhas de 32 px = 1.312 px: a faixa é a lista inteira, numa coluna, sem rolagem por dentro (o limite de 380 px saiu com o <details>)
+  expect(await faixa.evaluate((e) => e.scrollHeight - e.clientHeight), "rolagem por dentro da faixa").toBeLessThanOrEqual(0);
 });
 
 test("BA-7: a 1248 os três cards lado a lado com a mesma altura; a 984 o de factory ocupa a linha de baixo inteira; a 390 um embaixo do outro; o nome longo quebra em até seis linhas, sem reticências, e o valor fica na primeira linha do nome; nada sai do card nem rola na horizontal", async ({ browser, start }) => {
@@ -148,7 +150,7 @@ test("BA-8: período sem execução diz isso em cada card, sem barra nem tabela 
   await openFinops(page, app);
   for (const id of ["finops-tabela-model", "finops-tabela-project"]) {
     await expect(page.getByTestId(id)).toContainText("Nenhuma execução neste período.");
-    await expect(page.getByTestId(id).locator("li[data-barra], details")).toHaveCount(0);
+    await expect(page.getByTestId(id).locator("li[data-barra], button[aria-expanded]")).toHaveCount(0);
   }
 });
 
@@ -161,11 +163,11 @@ test("BA-9: contraste e alvos dos dois cards, abertos, nos dois temas", async ({
       await com(page);
       await openFinops(page, app);
       for (const bloco of ["finops-tabela-model", "finops-tabela-project"]) {
-        await page.getByTestId(bloco).locator("details > summary").click();
-        const { violations } = await new AxeBuilder({ page }).include(`[data-testid="${bloco}"]`).withRules(["color-contrast", "scrollable-region-focusable", "list"]).analyze();
+        await page.getByTestId(bloco).locator("button[aria-expanded]").click();
+        const { violations } = await new AxeBuilder({ page }).include('[data-testid="finops-faixa"]').withRules(["color-contrast", "scrollable-region-focusable", "list"]).analyze();
         expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html}`)), `${scheme} ${w} ${bloco}`).toEqual([]);
         const piso = w === 390 ? 44 : 24;
-        const pequenos = await page.evaluate(([b, min]) => [...document.querySelectorAll(`[data-testid="${b}"] :is(button:not(.num), summary)`)].map((e) => e.getBoundingClientRect()).filter((r) => r.height < (min as number) - 0.5).length, [bloco, piso] as const);
+        const pequenos = await page.evaluate(([min]) => [...document.querySelectorAll(`[data-testid="finops-faixa"] :is(button:not(.num), a)`)].map((e) => e.getBoundingClientRect()).filter((r) => r.height < (min as number) - 0.5).length, [piso] as const);
         expect(pequenos, `${scheme} ${w} ${bloco}: alvos`).toBe(0);
       }
       await context.close();

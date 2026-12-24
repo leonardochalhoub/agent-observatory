@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo,useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { COOKIE_IDIOMA, define, IDIOMAS, t, type Idioma } from "@/lib/idioma";
 import "./idioma.css";
 
@@ -58,16 +58,29 @@ function Bandeira({ idioma }: { idioma: Idioma }) {
   );
 }
 
-/** Abaixo de 1200 px: um botão com a bandeira e a sigla de agora, que abre a lista. A partir de 1200 px: o trilho com os três idiomas à vista (a mesma lista, sem o popover). */
+/** quanto a sigla do idioma escolhido fica à vista */
+const SIGLA_MS = 3000;
+
+/** Abaixo de 1200 px: um botão com a bandeira de agora, que abre a lista. A partir de 1200 px: o trilho com os três idiomas à vista (a mesma lista, sem o popover). Depois de cada escolha, a sigla aparece por SIGLA_MS. */
 export function SeletorDeIdioma() {
   const { idioma, muda } = useIdioma();
   const [trocado, setTrocado] = useState<Idioma | null>(null);
+  // cada escolha cria outro objeto, e a conta recomeça; sem escolha, a sigla não tem classe (nem movimento)
+  const [sigla, setSigla] = useState<{ aberta: boolean } | null>(null);
+  useEffect(() => {
+    if (!sigla?.aberta) return;
+    const relogio = setTimeout(() => setSigla({ aberta: false }), SIGLA_MS);
+    return () => clearTimeout(relogio);
+  }, [sigla]);
+  const mostra = () => setSigla({ aberta: true });
+  const classeDaSigla = sigla === null ? "idioma-sigla" : `idioma-sigla ${sigla.aberta ? "aberta" : "fechada"}`;
   const lista = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const agora = IDIOMAS[idioma];
   const escolhe = (i: Idioma) => {
     muda(i);
     setTrocado(i);
+    mostra();
   };
   /** Home e End vão às pontas e escolhem. Enter com a lista aberta fecha antes de o foco voltar ao botão: sem o preventDefault, o mesmo Enter abriria a lista de novo. */
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -83,13 +96,16 @@ export function SeletorDeIdioma() {
   };
   return (
     <div className="idioma">
-      <button ref={botao} type="button" className="idioma-botao" popoverTarget="idioma-lista" aria-label={t("{sigla}, idioma: {nome}", { sigla: agora.sigla, nome: agora.nome })}>
+      <button ref={botao} type="button" className="idioma-botao" popoverTarget="idioma-lista" aria-label={agora.nome}>
         <Bandeira idioma={idioma} />
-        <span className="idioma-sigla">{agora.sigla}</span>
         <svg className="idioma-seta" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
           <path d="M3 4.5 6 7.5 9 4.5" />
         </svg>
       </button>
+      {/* abaixo de 1200 px a sigla sai num balão embaixo do botão */}
+      <span className={`idioma-balao ${classeDaSigla}`} aria-hidden="true">
+        {agora.sigla}
+      </span>
       <div
         id="idioma-lista"
         ref={lista}
@@ -102,10 +118,10 @@ export function SeletorDeIdioma() {
           if (!e.currentTarget.matches(":popover-open") && (foco === null || foco === document.body || e.currentTarget.contains(foco))) botao.current?.focus();
         }}
       >
-        <div role="radiogroup" className="idioma-trilho" style={{ "--escolhido": ORDEM.indexOf(idioma) } as CSSProperties} aria-label={t("Idioma")} title={t("Seus pedidos, nomes de agentes, ferramentas e traces ficam no idioma original.")} onKeyDown={teclado}>
+        <div role="radiogroup" className="idioma-trilho" style={{ "--escolhido": ORDEM.indexOf(idioma) } as CSSProperties} aria-label={t("Idioma")} aria-describedby="idioma-aviso" onKeyDown={teclado}>
           <span className="idioma-pino" aria-hidden="true" />
           {ORDEM.map((i) => (
-            <label key={i} className="idioma-opcao" lang={IDIOMAS[i].lang} title={IDIOMAS[i].nome}>
+            <label key={i} className="idioma-opcao" lang={IDIOMAS[i].lang}>
               {/* o clique do mouse tira o foco do rádio (as setas voltam a rolar a página) e fecha a lista; as setas do teclado não */}
               <input
                 type="radio"
@@ -114,6 +130,7 @@ export function SeletorDeIdioma() {
                 checked={i === idioma}
                 aria-label={IDIOMAS[i].nome}
                 onClick={(e) => {
+                  mostra(); // também na bandeira já escolhida, que não dispara onChange
                   if (e.detail > 0) {
                     e.currentTarget.blur();
                     lista.current?.hidePopover();
@@ -122,6 +139,9 @@ export function SeletorDeIdioma() {
                 onChange={() => escolhe(i)}
               />
               <Bandeira idioma={i} />
+              <span className={i === idioma ? classeDaSigla : "idioma-sigla"} aria-hidden="true">
+                {IDIOMAS[i].sigla}
+              </span>
               <span className="idioma-nome">{IDIOMAS[i].nome}</span>
               <svg className="idioma-certo" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
                 <path d="M3.5 8.5 6.5 11.5 12.5 5" />
@@ -129,7 +149,7 @@ export function SeletorDeIdioma() {
             </label>
           ))}
         </div>
-        <p className="idioma-aviso">{t("Seus pedidos, nomes de agentes, ferramentas e traces ficam no idioma original.")}</p>
+        <p id="idioma-aviso" className="idioma-aviso">{t("Seus pedidos, nomes de agentes, ferramentas e traces ficam no idioma original.")}</p>
       </div>
       <span role="status" className="sr-only">
         {trocado === null ? "" : t("Idioma: {nome}", { nome: IDIOMAS[trocado].nome })}
