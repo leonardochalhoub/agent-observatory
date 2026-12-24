@@ -1,6 +1,9 @@
 /* página principal (F13a pagina-inicial): só tokens do tema; sem animação e sem cor fixa. */
 
 .dashboard { display: block; }
+/* F63 quadro-cabe: o título do quadro com respiro dos indicadores, e só 8 px entre as colunas e o rodapé */
+.dashboard .quadro { margin-top: 4px; }
+.shell:has(.dashboard) { margin-bottom: 8px; }
 
 /* linha do título: 36 px; o texto do período ocupa o que sobra, o grupo de período fica à direita */
 .dashboard-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 36px; }

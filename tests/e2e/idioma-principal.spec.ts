@@ -101,7 +101,8 @@ test("IP-3: o quadro traduz colunas, resumos e os motivos do painel; o título, 
     },
   } as const;
   for (const i of ["en", "es"] as const) {
-    const [page, e] = [await abre(browser, app, i, async (p) => { await p.clock.setFixedTime(new Date(AGORA)); await cheia(p); }), ESPERADO[i]];
+    // janela alta: os cartões conferidos abaixo precisam caber na coluna fechada
+    const [page, e] = [await abre(browser, app, i, async (p) => { await p.setViewportSize({ width: 1440, height: 2400 }); await p.clock.setFixedTime(new Date(AGORA)); await cheia(p); }), ESPERADO[i]];
     await expect(page.getByTestId("quadro").getByRole("heading", { level: 3 }), i).toHaveText([...e.nomes]);
     await expect(page.getByTestId("coluna-resumo"), i).toHaveText([...e.resumos]);
     const cartoes = page.getByTestId("quadro-cartao");

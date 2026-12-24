@@ -24,6 +24,7 @@ for (const [width, height] of [[1248, 790], [984, 662]] as const)
     await expect(mais).toHaveAccessibleName(`Ver todas (${MES})`);
     await expect(coluna(page, "concluida").getByTestId("coluna-rola"), "a coluna não tem lista com rolagem própria").toHaveCount(0);
     const antes = await larguras(page);
+    const fechada = await cartoes(page, "concluida").count();
     await mais.click();
     await expect(cartoes(page, "concluida")).toHaveCount(MES);
     expect(await larguras(page), "nenhuma coluna muda de largura").toEqual(antes);
@@ -33,7 +34,7 @@ for (const [width, height] of [[1248, 790], [984, 662]] as const)
 
     await cartoes(page, "concluida").last().focus();
     await page.keyboard.press("Escape");
-    await expect(cartoes(page, "concluida")).toHaveCount(3);
+    await expect(cartoes(page, "concluida")).toHaveCount(fechada);
     await expect(mais).toBeFocused();
   });
 

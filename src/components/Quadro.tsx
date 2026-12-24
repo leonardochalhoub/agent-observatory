@@ -1,10 +1,11 @@
 "use client";
 // F13a quadro-tela: o quadro ao vivo das tarefas, na página principal. Cinco colunas; o que muda de coluna desliza e ganha contorno.
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import type { quadro } from "@/server/quadro";
 import { ICONE_ESTADO } from "@/lib/estado";
 import { curto, ha } from "@/lib/indicadores";
 import { t, traduz, type Chave } from "@/lib/idioma";
+import { livreDaColuna, quantosCabem } from "@/lib/quadro-cabe";
 import { LiveStatus } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, usd } from "./format";
@@ -18,7 +19,7 @@ type Coluna = Dados["colunas"][number];
 type Item = Coluna["cartoes"][number];
 type IdColuna = Coluna["id"];
 
-/** Cartões que cada coluna mostra antes de "Ver todas". */
+/** Até 900 px, os cartões que cada coluna fechada mostra; acima disso, quantos couberem na janela. */
 const LIMITE: Record<IdColuna, number> = { planejada: 3, andamento: 3, esperando: 2, erro: 3, concluida: 3 };
 const VAZIA: Record<IdColuna, Chave> = {
   planejada: "Nada na fila.",
@@ -162,92 +163,107 @@ function Lista({ itens, agora }: { itens: Item[]; agora: number }) {
 }
 
 /**
- * A lista que rola quando a coluna está aberta (acima de 900 px). Diz para que lado há cartão escondido: a moldura leva
- * `data-acima` e `data-abaixo`, que pintam o degradê; a caixa só é focável quando há algo escondido.
+ * Quantos cartões a coluna fechada mostra. Mede os que estão na tela e, se todos couberem, desenha mais um para medir;
+ * tudo antes de pintar. A altura guardada vale para o mesmo dado e a mesma largura.
  */
-function Rola({ nome, children }: { nome: string; children: ReactNode }) {
-  const caixa = useRef<HTMLDivElement>(null);
-  const [lados, setLados] = useState({ acima: false, abaixo: false });
+function useCabem(secao: { current: HTMLElement | null }, cs: Item[], limite: number, aberta: boolean): number {
+  const [quantos, setQuantos] = useState(limite);
+  const [, refaz] = useReducer((n: number) => n + 1, 0);
+  // só o observador e a janela esvaziam: conferir a largura na conta entraria em laço quando o cartão a mais traz a barra de rolagem
+  const guardadas = useRef(new WeakMap<Item, number>());
 
-  // sem lista de dependências: mede a cada desenho; o estado só é trocado quando a medida muda, então não entra em laço
-  useLayoutEffect(() => {
-    const el = caixa.current;
-    if (!el) return;
-    const mede = () => {
-      const acima = el.scrollTop > 1;
-      const abaixo = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
-      setLados((antes) => (antes.acima === acima && antes.abaixo === abaixo ? antes : { acima, abaixo }));
+  useEffect(() => {
+    const denovo = () => {
+      guardadas.current = new WeakMap();
+      refaz();
     };
-    mede();
-    // a altura verdadeira de um cartão só vem quando ele aparece: a caixa e as listas dentro dela avisam quando mudam
-    const observa = new ResizeObserver(mede);
-    observa.observe(el);
-    el.querySelectorAll(".quadro-lista").forEach((l) => observa.observe(l));
-    el.addEventListener("scroll", mede, { passive: true });
+    // a coluna muda de tamanho quando a fonte chega ou a largura muda; a janela, quando a pessoa a redimensiona
+    const observa = new ResizeObserver(denovo);
+    if (secao.current) observa.observe(secao.current);
+    window.addEventListener("resize", denovo);
     return () => {
-      el.removeEventListener("scroll", mede);
       observa.disconnect();
+      window.removeEventListener("resize", denovo);
     };
+  }, [secao]);
+
+  // sem lista de dependências: o que está acima (avisos, indicadores) também muda onde a lista começa
+  useLayoutEffect(() => {
+    if (aberta) return;
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      setQuantos(limite);
+      return;
+    }
+    const lista = secao.current?.querySelector(".quadro-lista");
+    if (!lista || lista.clientWidth === 0) return;
+    const alturas = guardadas.current;
+    lista.querySelectorAll('[data-testid="quadro-cartao"]').forEach((el, i) => alturas.set(cs[i]!, el.getBoundingClientRect().height));
+    const conhecidas: number[] = [];
+    for (const c of cs) {
+      const altura = alturas.get(c);
+      if (altura === undefined) break;
+      conhecidas.push(altura);
+    }
+    const livre = livreDaColuna({
+      janela: window.innerHeight,
+      rodape: document.querySelector('[data-testid="rodape"]')?.getBoundingClientRect().height ?? 0,
+      topo: lista.getBoundingClientRect().top + window.scrollY,
+      pe: false,
+    });
+    const k = quantosCabem(livre, conhecidas);
+    setQuantos(k === conhecidas.length && k < cs.length ? k + 1 : Math.max(k, 1));
   });
 
-  const escondido = lados.acima || lados.abaixo;
-  return (
-    <div className="quadro-moldura" data-acima={lados.acima ? "" : undefined} data-abaixo={lados.abaixo ? "" : undefined}>
-      <div ref={caixa} className="quadro-rola" data-testid="coluna-rola" role="region" aria-label={nome} tabIndex={escondido ? 0 : undefined}>
-        {children}
-      </div>
-    </div>
-  );
+  return quantos;
 }
 
-function ColunaQuadro({ c, periodo, agora, escolhida }: { c: Coluna; periodo: Periodo; agora: number; escolhida: boolean }) {
+function ColunaQuadro({ c, periodo, agora, escolhida, pausa }: { c: Coluna; periodo: Periodo; agora: number; escolhida: boolean; pausa: boolean }) {
   const id = useId();
-  const [aberta, setAberta] = useState(false);
+  const [pedida, setAberta] = useState(false);
+  const secao = useRef<HTMLElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
-  // Esc fecha a lista e devolve o foco ao botão; o efeito roda depois que o botão volta
+  const cs = c.cartoes;
+  const aberta = pedida && cs.length > 0;
+  // a coluna que esvazia aberta volta ao normal
+  if (pedida && !aberta) setAberta(false);
+  const quantos = useCabem(secao, cs, LIMITE[c.id], aberta);
+
+  // recolher volta ao alto da página e devolve o foco à setinha; o efeito roda depois que a lista encolhe
   const devolve = useRef(false);
   useEffect(() => {
     if (devolve.current) {
       devolve.current = false;
-      botao.current?.focus();
+      window.scrollTo(0, 0);
+      botao.current?.focus({ preventScroll: true });
     }
   }, [aberta]);
+  const alterna = () => {
+    devolve.current = aberta;
+    // globals.css desliga animação e transição: o giro da setinha sai por animate
+    if (!pausa && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      botao.current?.querySelector("svg")?.animate([{ transform: `rotate(${aberta ? 180 : 0}deg)` }, { transform: `rotate(${aberta ? 0 : 180}deg)` }], { duration: 200, easing: "ease-out" });
+    setAberta(!aberta);
+  };
 
-  const cs = c.cartoes;
-  const limite = LIMITE[c.id];
-  const cabe = cs.length > limite;
   const voce = cs.filter((i) => i.esperaVoce);
   const outra = cs.filter((i) => !i.esperaVoce);
   // esperando aberta separa "Esperam você" de "Esperam outra coisa", quando há dos dois
   const separa = c.id === "esperando" && aberta && voce.length > 0 && outra.length > 0;
   const anel = temAnel(c) ? (gira(c) ? "gira" : "parado") : undefined;
 
-  const itens = aberta ? cs : cs.slice(0, limite);
-  const conteudo = separa ? (
-    <>
-      <p className="quadro-grupo">{t("Esperam você")}</p>
-      <Lista itens={voce} agora={agora} />
-      <p className="quadro-grupo">{t("Esperam outra coisa")}</p>
-      <Lista itens={outra} agora={agora} />
-    </>
-  ) : (
-    <Lista itens={itens} agora={agora} />
-  );
-
   return (
     <section
+      ref={secao}
       className="quadro-coluna"
       data-testid={`coluna-${c.id}`}
       data-coluna={c.id}
       data-vazia={cs.length === 0 ? "" : undefined}
+      data-aberta={aberta ? "" : undefined}
       data-escolhida={escolhida ? "true" : "false"}
       data-anel={anel}
       aria-labelledby={`${id}-nome`}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && aberta) {
-          devolve.current = true;
-          setAberta(false);
-        }
+        if (e.key === "Escape" && aberta) alterna();
       }}
     >
       {anel && <span className="quadro-anel" aria-hidden="true" />}
@@ -260,13 +276,25 @@ function ColunaQuadro({ c, periodo, agora, escolhida }: { c: Coluna; periodo: Pe
         <p className="quadro-resumo" data-testid="coluna-resumo">
           {resumo(c, periodo)}
         </p>
+        {(aberta || quantos < cs.length) && (
+          <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: c.total })} ref={botao} onClick={alterna}>
+            <span className="quadro-mais-texto">{aberta ? t("Recolher") : t("Ver todas")}</span>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </button>
+        )}
       </div>
       {cs.length === 0 && <p className="quadro-vazia">{t(VAZIA[c.id])}</p>}
-      {aberta ? <Rola nome={`${traduz(c.nome)}, ${int(c.total)} ${t("tarefas")}`}>{conteudo}</Rola> : conteudo}
-      {cabe && (
-        <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} ref={botao} onClick={() => setAberta(!aberta)}>
-          {aberta ? t("Mostrar menos") : t("Ver todas ({n})", { n: c.total })}
-        </button>
+      {separa ? (
+        <>
+          <p className="quadro-grupo">{t("Esperam você")}</p>
+          <Lista itens={voce} agora={agora} />
+          <p className="quadro-grupo">{t("Esperam outra coisa")}</p>
+          <Lista itens={outra} agora={agora} />
+        </>
+      ) : (
+        <Lista itens={aberta ? cs : cs.slice(0, quantos)} agora={agora} />
       )}
     </section>
   );
@@ -456,7 +484,7 @@ export function Quadro({ dados, pendente, falhou, tentar }: { dados: Dados | nul
           }}
         >
           {dados.colunas.map((c) => (
-            <ColunaQuadro key={c.id} c={c} periodo={dados.periodo.chave} agora={agora} escolhida={c.id === aba} />
+            <ColunaQuadro key={c.id} c={c} periodo={dados.periodo.chave} agora={agora} escolhida={c.id === aba} pausa={pausa} />
           ))}
         </div>
       )}

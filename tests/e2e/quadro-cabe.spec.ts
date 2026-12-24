@@ -59,6 +59,7 @@ test("CB-4: com 25 cartões, aberta a coluna mostra todos sem rolagem própria, 
   await abre(page, app.url("/"), 1248, 790, "dark", colunas({ planejada: prontas(25), concluida: prontas(6) }));
   const antes = await Promise.all(["andamento", "esperando", "concluida"].map((id) => cartoes(page, id).count()));
   await expect(seta(page, "planejada"), "fechada, com cartão escondido, tem a setinha").toHaveAttribute("aria-expanded", "false");
+  const fechada = await cartoes(page, "planejada").count();
   await seta(page, "planejada").click();
   await expect(cartoes(page, "planejada")).toHaveCount(25);
   await expect(seta(page, "planejada"), "aberta, o rótulo é Recolher").toHaveAccessibleName("Recolher");
@@ -74,7 +75,7 @@ test("CB-4: com 25 cartões, aberta a coluna mostra todos sem rolagem própria, 
 
   await seta(page, "planejada").focus();
   await page.keyboard.press("Escape");
-  await expect(cartoes(page, "planejada")).toHaveCount(3);
+  await expect(cartoes(page, "planejada")).toHaveCount(fechada);
   await expect(seta(page, "planejada")).toBeFocused();
   expect(await page.evaluate(() => scrollY), "a rolagem volta a zero").toBe(0);
 });
