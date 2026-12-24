@@ -22,7 +22,7 @@ test("nó e cartão mostram o papel em negrito e o especialista com o catálogo 
   await expect(leaf).not.toContainText("papel:");
   await leaf.click();
   const card = page.getByTestId("agent-card");
-  await expect(card.locator("strong").first()).toHaveText("WORKER");
+  await expect(card.locator("strong").first()).toHaveText("worker");
   await expect(card).not.toContainText("papel:");
   await expect(card).toContainText("especialista: agentspec:python:code-reviewer (AgentSpec)");
 });
