@@ -17,7 +17,7 @@ afterAll(() => server?.stop());
 
 test("G-1 GET /api/agile devolve o formato Agile, com as quatro listas e os avisos", async () => {
   const r = await server.json("/api/agile");
-  expect(Object.keys(r).sort()).toEqual(["avisos", "epicos", "factories", "historias"]);
+  expect(Object.keys(r).sort()).toEqual(["avisos", "epicos", "factories", "historias", "ordem"]);
   expect(Array.isArray(r.factories) && Array.isArray(r.epicos) && Array.isArray(r.historias)).toBe(true);
 });
 
