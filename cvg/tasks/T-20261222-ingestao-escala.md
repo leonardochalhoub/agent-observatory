@@ -34,9 +34,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/totais.spec.ts
-    - tests/e2e/controles-tipografia.spec.ts
+  na: "testes que já existem: totais (E-LABEL) e controles-tipografia (CT-4)"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
