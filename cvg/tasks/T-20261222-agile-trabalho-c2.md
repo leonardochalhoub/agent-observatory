@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agile-trabalho
+id: T-20261222-agile-trabalho-c2
 title: "Aba Agile: passagens, custo e agentes de cada épico numa rota"
 titulo: "Agile: o trabalho de cada épico"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,13 +15,9 @@ supersedes: (none)
 touches_paths:
   - src/server/runtime.ts
   - src/server/respostas-worker.ts
-  - tests/unit/desempenho-na-hora.spec.ts
-  - tests/integration/respostas-prontas.spec.ts
 creates_paths:
   - src/server/agile/trabalho.ts
   - src/app/api/agile/trabalho/route.ts
-  - tests/unit/agile-trabalho.spec.ts
-  - tests/integration/agile-trabalho.spec.ts
 source_note: "F18a agile-trabalho"
 created: 2026-12-24T20:08:51Z
 tags: []
@@ -41,15 +37,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/agile-trabalho.spec.ts
-    - tests/integration/agile-trabalho.spec.ts
-    - tests/unit/desempenho-na-hora.spec.ts
-    - tests/integration/respostas-prontas.spec.ts
-signed_off: true
-signed_off_by: supervisor:Paula
-signed_off_at: 2026-12-24T20:17:40Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:572a3659a618f342a787c575877fb9c0c53b3cfce06bbfe7cc5945d298746b5c
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-dados-ts; leia a definição dela e atue como tal.
 
@@ -94,6 +85,12 @@ A assinatura que o teste usa: `montaTrabalho(entrada: EntradaDoTrabalho): Trabal
 
 ## Context
 Os testes e a cena já estão no repositório: `tests/fixtures/agile-epico/` (cena, `esperado.json`, CSS e textos, commitados pela supervisora). Os testes desta folha são escritos pela Dalva antes do bind, não por este executor: `tests/unit/agile-trabalho.spec.ts` (unidade do item B: cada situação, hora que volta, duração zero, reaberta, execução repetida, sem preço, cancelada, sem evento), `tests/integration/agile-trabalho.spec.ts` (a rota no banco de teste), e os dois antigos que mudam: `tests/unit/desempenho-na-hora.spec.ts` (`SEIS` ganha `/api/agile/trabalho` depois de `/api/agile`, e a NH-3 diz "as dez") e `tests/integration/respostas-prontas.spec.ts` (`OITO`, igual).
+
+## Ciclo anterior
+
+- causa: teste do banco criava item do Orca sem a lista de despachos, forma que o dado real não tem
+- correcao: o item do teste tem despachos vazios; o codigo do produto nao muda
+- skill: factory-licoes
 
 ## Goal
 A rota `/api/agile/trabalho` responde, pronta antes do pedido, as passagens de cada história, o custo e os agentes de cada épico, com `null` onde falta dado, e o `/api/agile` continua respondendo como hoje.
