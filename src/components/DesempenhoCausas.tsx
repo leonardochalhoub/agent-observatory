@@ -1,10 +1,10 @@
 "use client";
 import "./desempenho-causas.css";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { EXPLICA_CAUSA, NOME_DA_CAUSA, estreito } from "./Desempenho";
+import { NOME_DA_CAUSA } from "./Desempenho";
 import { int } from "./format";
-import { t } from "@/lib/idioma";
+import { t, type Chave } from "@/lib/idioma";
 import { curto } from "@/lib/indicadores";
 import type { Causa, Desempenho as Resposta, Linha, LinhaCausa } from "@/server/desempenho";
 
@@ -15,6 +15,7 @@ export interface LinhaDaCausa {
   minutos: number;
   parte: number;
   tarefas: { tarefa: number; titulo: string; minutos: number }[];
+  licao: LinhaCausa["licao"];
 }
 
 /** As causas da rota e, no fim, o que passou do previsto sem causa (do mesmo conjunto dos quatro números). */
@@ -23,33 +24,83 @@ export function linhasDasCausas(causas: LinhaCausa[], tarefas: Linha[], base: Re
     causa: c.causa,
     minutos: c.minutos,
     parte: c.parte,
-    tarefas: c.tarefas.flatMap((n) => {
-      const l = tarefas.find((x) => x.tarefa === n);
-      const minutos = l?.causas.find((x) => x.causa === c.causa)?.minutos;
-      return l && minutos !== undefined ? [{ tarefa: n, titulo: l.titulo, minutos }] : [];
-    }),
+    licao: c.licao,
+    tarefas: c.tarefas
+      .flatMap((n) => {
+        const l = tarefas.find((x) => x.tarefa === n);
+        const minutos = l?.causas.find((x) => x.causa === c.causa)?.minutos;
+        return l && minutos !== undefined ? [{ tarefa: n, titulo: l.titulo, minutos }] : [];
+      })
+      .sort((a, b) => b.minutos - a.minutos || b.tarefa - a.tarefa),
   }));
   const passadas = tarefas.filter((l) => !l.aberta && (l.resultado === "passou" || l.resultado === "muito-acima") && (base !== "antes" || l.quando === "antes"));
   const sem = passadas
     .flatMap((l) => (l.semExplicacaoMin ? [{ tarefa: l.tarefa, titulo: l.titulo, minutos: l.semExplicacaoMin }] : []))
-    .sort((a, b) => b.minutos - a.minutos);
+    .sort((a, b) => b.minutos - a.minutos || b.tarefa - a.tarefa);
   if (sem.length) {
     const minutos = sem.reduce((s, l) => s + l.minutos, 0);
     const excesso = passadas.reduce((s, l) => s + l.realMin - (l.previstoMin ?? 0), 0);
-    linhas.push({ causa: "nada", minutos, parte: minutos / excesso, tarefas: sem });
+    linhas.push({ causa: "nada", minutos, parte: minutos / excesso, tarefas: sem, licao: null });
   }
   return linhas;
 }
+
+const DIZ_DA_CAUSA: Record<Causa, Chave> = {
+  vaga: "A máquina estava cheia.",
+  parada: "Mais de 10 min sem ninguém nela.",
+  outra: "Só podia seguir depois de outra.",
+  juiz: "Um JUIZ rodou sem haver risco.",
+  testes: "Repetidos ou longos demais.",
+  preparo: "Contrato, teste ou ambiente errado.",
+  codigo: "O WORKER errou, e o ciclo voltou.",
+  pressa: "Começou sem estimar ou ensaiar.",
+  escopo: "Nasceram partes depois de começar.",
+  partes: "Cada parte foi conferida sozinha.",
+  ferramenta: "Defeito da Factory ou da máquina.",
+};
+
+/** Linhas à vista antes do "Ver todas". */
+const PRIMEIRAS = 4;
 
 const porCento = (parte: number) => {
   const pct = Math.round(parte * 100);
   return pct === 0 && parte > 0 ? "<1%" : `${pct}%`;
 };
+const duracao = (minutos: number) => curto(minutos * 60_000);
 
-export function DesempenhoCausas({ linhas, aberta, abre }: { linhas: LinhaDaCausa[]; aberta: ChaveDaCausa | null; abre: (causa: ChaveDaCausa | null) => void }) {
+function Licao({ l }: { l: LinhaDaCausa }) {
+  if (l.causa === "nada") return "—";
+  if (!l.licao) return <b>{t("sem lição")}</b>;
+  const { leitura, com, de } = l.licao;
+  return (
+    <span className="dc-selo" data-leitura={leitura}>
+      {leitura === "voltou" ? t("voltou em {n} de {m}", { n: int(com), m: int(de) }) : t(leitura === "cedo" ? "cedo para dizer" : leitura === "nao-voltou" ? "não voltou" : "ajudou")}
+    </span>
+  );
+}
+
+export function DesempenhoCausas({
+  linhas,
+  aberta,
+  abre,
+  comparadas = 0,
+  base = "antes",
+}: {
+  linhas: LinhaDaCausa[];
+  aberta: ChaveDaCausa | null;
+  abre: (causa: ChaveDaCausa | null) => void;
+  comparadas?: number;
+  base?: Resposta["numeros"]["base"];
+}) {
   const params = useSearchParams();
-  const corpo = useRef<HTMLTableSectionElement>(null);
+  const raiz = useRef<HTMLElement>(null);
+  const [todas, setTodas] = useState(() => linhas.findIndex((l) => l.causa === aberta) >= PRIMEIRAS);
   const maior = Math.max(0, ...linhas.map((l) => l.minutos));
+  const seta = (causa: ChaveDaCausa) => raiz.current?.querySelector<HTMLElement>(`[data-causa="${causa}"] .dc-seta`);
+  // só ao montar: quem chega com uma causa aberta cai na seta dela
+  useEffect(() => {
+    if (aberta !== null) seta(aberta)?.focus();
+  }, []);
   const destino = (tarefa: number) => {
     const novo = new URLSearchParams(params.toString());
     novo.delete("visao");
@@ -57,106 +108,94 @@ export function DesempenhoCausas({ linhas, aberta, abre }: { linhas: LinhaDaCaus
     return `/desempenho?${novo}`;
   };
   const tecla = (e: React.KeyboardEvent) => {
-    const tr = (e.target as HTMLElement).closest("tr");
-    if (e.key !== "Escape" || aberta === null || (tr?.dataset.causa ?? tr?.dataset.detalhe) !== aberta) return;
+    if (e.key !== "Escape" || aberta === null) return;
     e.preventDefault();
-    corpo.current?.querySelector<HTMLElement>(`tr[data-causa="${aberta}"] .desempenho-abre`)?.focus();
+    seta(aberta)?.focus();
     abre(null);
   };
   return (
-    <section className="desempenho-caixa">
-      <header>
-        <h2>{t("Por que demorou")}</h2>
-        <p>{t("Só as tarefas comparadas que passaram do previsto. Cada minuto a mais entra numa causa só.")}</p>
-      </header>
+    <section className="desempenho-caixa dc-causas" ref={raiz} onKeyDown={tecla}>
+      <h2 className="sr-only">{t("Por que demorou")}</h2>
       {linhas.length === 0 ? (
         <div className="desempenho-vazio">
           <b>{t("Nada passou do previsto.")}</b>
           {t("Quando passar, a causa aparece aqui com os minutos.")}
         </div>
       ) : (
-        <table role="table" className="desempenho-tabela dc-causas">
-          <thead>
-            <tr>
-              <th scope="col" className="k-nome">{t("Causa")}</th>
-              <th scope="col" className="k-qtas">{t("Tarefas")}</th>
-              <th scope="col" className="k-tempo">{t("Tempo perdido")}</th>
-              <th scope="col" className="k-parte">{t("Parte")}</th>
-              <th scope="col" className="k-ex">{t("Exemplo")}</th>
-              <th scope="col" className="k-abre"><span className="sr-only">{t("Detalhes")}</span></th>
-            </tr>
-          </thead>
-          <tbody ref={corpo} onKeyDown={tecla}>
-            {linhas.flatMap((l, i) => {
-              const abriu = aberta === l.causa;
-              const nome = l.causa === "nada" ? t("Sem explicação") : t(NOME_DA_CAUSA[l.causa]);
-              const alterna = () => abre(abriu ? null : l.causa);
-              const exemplo = l.tarefas[0];
-              return [
-                <tr key={l.causa} className={abriu ? "desempenho-lin abriu" : "desempenho-lin"} data-causa={l.causa} onClick={alterna}>
-                  <td className="k-nome">
-                    <b className="desempenho-tit">{nome}</b>
-                    <small>{l.causa === "nada" ? t("Minutos sem registro.") : t(EXPLICA_CAUSA[l.causa])}</small>
-                  </td>
-                  <td className="k-qtas">{int(l.tarefas.length)}</td>
-                  <td className="k-tempo">
-                    <div className="dc-barra">
-                      <span className="desempenho-proporcao" aria-hidden="true">
-                        <i className={i === 0 && l.causa !== "nada" ? "dc-maior" : undefined} style={{ width: `${maior ? (l.minutos * 100) / maior : 0}%` }} />
-                      </span>
-                      <b>{estreito(l.minutos)}</b>
-                    </div>
-                    <small className="dc-junto">
-                      {t(l.tarefas.length === 1 ? "{pct} do total · {n} tarefa" : "{pct} do total · {n} tarefas", { pct: porCento(l.parte), n: int(l.tarefas.length) })}
-                    </small>
-                  </td>
-                  <td className="k-parte">{porCento(l.parte)}</td>
-                  <td className="k-ex">
-                    {exemplo && (
-                      <>
-                        <span className="desempenho-n">{exemplo.tarefa}</span>
-                        {exemplo.titulo}
-                      </>
-                    )}
-                  </td>
-                  <td className="k-abre">
-                    <button
-                      type="button"
-                      className="desempenho-abre"
-                      aria-expanded={abriu}
-                      aria-label={t(abriu ? "Fechar tarefas de {causa}" : "Abrir tarefas de {causa}", { causa: nome })}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        alterna();
-                      }}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true">
-                        <path d="M2.5 4.5 6 8l3.5-3.5" />
-                      </svg>
-                    </button>
-                  </td>
-                </tr>,
-                ...(abriu
-                  ? [
-                      <tr key={`det-${l.causa}`} className="desempenho-det" data-detalhe={l.causa}>
-                        <td colSpan={6}>
-                          <ul className="dc-lista">
-                            {l.tarefas.map((x) => (
-                              <li key={x.tarefa}>
-                                <a href={destino(x.tarefa)}>{`${x.tarefa} · ${x.titulo}`}</a>
-                                <i aria-hidden="true" />
-                                <span>{curto(x.minutos * 60_000)}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </td>
-                      </tr>,
-                    ]
-                  : []),
-              ];
-            })}
-          </tbody>
-        </table>
+        <>
+          <div className="dc-cab">
+            <span>{t("Causa")}</span>
+            <span className="dc-cab-num">{t("Custou")}</span>
+            <span className="dc-cab-num">{t("Parte")}</span>
+            <span className="dc-escala">
+              <span>{int(0)}</span>
+              <span>{duracao(maior)}</span>
+            </span>
+            <span>{t("Lição")}</span>
+          </div>
+          {(todas ? linhas : linhas.slice(0, PRIMEIRAS)).map((l) => {
+            const abriu = aberta === l.causa;
+            const nome = l.causa === "nada" ? t("Sem explicação") : t(NOME_DA_CAUSA[l.causa]);
+            return (
+              <div key={l.causa} className={abriu ? "dc-causa abriu" : "dc-causa"} data-causa={l.causa}>
+                <div className="dc-linha" onClick={() => abre(abriu ? null : l.causa)}>
+                  <div className="dc-nome">
+                    <b>{nome}</b>
+                    <small>{t(l.causa === "nada" ? "Minutos sem registro." : DIZ_DA_CAUSA[l.causa])}</small>
+                  </div>
+                  <div className="dc-custou">
+                    <b>{duracao(l.minutos)}</b>
+                  </div>
+                  <div className="dc-parte" data-resto={t("do tempo a mais")}>
+                    {porCento(l.parte)}
+                  </div>
+                  <div className="dc-tempo">
+                    <span className="dc-barra" aria-hidden="true">
+                      <i style={{ width: `${maior ? (l.minutos * 100) / maior : 0}%` }} />
+                    </span>
+                    <span className="dc-n">{t(l.tarefas.length === 1 ? "{n} tarefa" : "{n} tarefas", { n: int(l.tarefas.length) })}</span>
+                  </div>
+                  <div className="dc-lic">
+                    <Licao l={l} />
+                  </div>
+                  {/* sem onClick próprio: o clique sobe para a linha */}
+                  <button type="button" className="dc-seta" aria-expanded={abriu} aria-label={t(abriu ? "Fechar tarefas de {causa}" : "Abrir tarefas de {causa}", { causa: nome })}>
+                    <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true">
+                      <path d="M2.5 4.5 6 8l3.5-3.5" />
+                    </svg>
+                  </button>
+                </div>
+                {abriu && (
+                  <ul className="dc-lista" data-detalhe={l.causa}>
+                    {l.tarefas.map((x) => (
+                      <li key={x.tarefa}>
+                        <a href={destino(x.tarefa)}>{`${x.tarefa} · ${x.titulo}`}</a>
+                        <i aria-hidden="true" />
+                        <span>{duracao(x.minutos)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+          <div className="dc-pe">
+            <span>
+              {t(
+                base === "antes"
+                  ? "Custo: só as {n} tarefas estimadas antes de começar. Lição: todas as que vieram depois dela."
+                  : "Custo: as {n} tarefas comparadas, com estimativas feitas depois. Lição: todas as que vieram depois dela.",
+                { n: int(comparadas) },
+              )}
+              <span className="dc-cel">{t("Barras de 0 a {max}.", { max: duracao(maior) })}</span>
+            </span>
+            {linhas.length > PRIMEIRAS && (
+              <button type="button" className="dc-todas" data-testid="causas-todas" onClick={() => setTodas(!todas)}>
+                {todas ? t("Ver menos") : t("Ver todas ({n})", { n: int(linhas.length) })}
+              </button>
+            )}
+          </div>
+        </>
       )}
     </section>
   );

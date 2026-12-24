@@ -223,3 +223,29 @@ describe("textos novos da aba Desempenho (E: 103 textos com espanhol e inglês)"
     expect(Object.keys(fixture).filter((k) => JSON.stringify(tabela[k]) !== JSON.stringify(fixture[k]))).toEqual([]);
   });
 });
+
+describe("ordem das lições: pior leitura, depois mais com, depois mais de, desde mais antigo (B-10, anexo B)", () => {
+  // A (desde 600, origem 1) e B (desde 700, origem 2). Com as origens fora dos dois lados:
+  // E (3, às 650, vaga 40 min) só cai na janela de A; P (1, às 750, vaga 50 min) só cai na de B; Q (2, às 900) só na de A.
+  // Resultado: A tem 1 de 2 depois, B tem 1 de 1. A tem menos minutos somados (40 contra 50), e B ainda assim não pode vir antes.
+  function ordemDaCena() {
+    const fatos: Fato[] = [
+      ...[[1, 750, 60, 30], [2, 900, 30, 30], [3, 650, 50, 30]].map(([n, , , previsto]) => fato("estimativa", n!, { quando: "depois", pontos: 3, previsto_min: previsto, teto_min: previsto! * 2, parecidas: [], razao: "Loja pequena" })),
+      fato("causa", 1, { causa: "vaga", minutos: 50 }),
+      fato("causa", 3, { causa: "vaga", minutos: 40 }),
+      fato("licao", 1, { causa: "vaga", licao: "Lição A", onde: "factory" }, 600),
+      fato("licao", 2, { causa: "vaga", licao: "Lição B", onde: "factory" }, 700),
+    ];
+    const relogios = new Map<number, Relogio>([[1, relogioDe(750, 60)], [2, relogioDe(900, 30)], [3, relogioDe(650, 50)]]);
+    const tarefas = [1, 2, 3].map((numero) => ({ numero, titulo: `Loja Aurora ${numero}`, factory: null }));
+    return montaDesempenho({ tarefas, relogios, etapas: new Map(), fatos: { fatos, semArquivo: false, ilegiveis: 0 }, agora: at(1100) });
+  }
+
+  test("a de maior depois.de vem primeiro quando o com empata, ainda que a outra tenha mais minutos somados", () => {
+    const r = ordemDaCena();
+    expect(r.licoes.map((l) => [l.licao, l.leitura, l.depois.com, l.depois.de])).toEqual([
+      ["Lição A", "voltou", 1, 2],
+      ["Lição B", "voltou", 1, 1],
+    ]);
+  });
+});
