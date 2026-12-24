@@ -41,9 +41,10 @@ tests:
   paths:
     - tests/unit/fonte-por-factory.spec.ts
     - tests/e2e/finops-tres-cartoes.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lívia
+signed_off_at: 2026-12-24T07:10:39Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9dbe2f5c8b55617176784f3f4f979af4734996ab5dafe38aea93e9421e4b1192
 ---
 Papel: worker Bento | especialista-dados-ts.
 
