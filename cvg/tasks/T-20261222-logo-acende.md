@@ -40,9 +40,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/logo-acende.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Clara
+signed_off_at: 2026-12-24T03:10:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c8e8f3106041d586ffe3bb1d3ed0d6e7448802ebe0896e912c8dbfa4931857d3
 ---
 Papel: worker Caio | especialista-telas.
 
