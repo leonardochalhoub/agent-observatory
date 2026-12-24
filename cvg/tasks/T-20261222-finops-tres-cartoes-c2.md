@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T07:08:00Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Lívia
 signed_off_at: 2026-12-24T06:52:46Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:92e01f07fef985a18edc8cdf0b22e1e44a432bbf4a6988593b87ce948afa8736
+accepted_tier: 1
+accepted_attempt_id: e8dd6358-c6bb-4519-addc-02904318f6fc
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:92e01f07fef985a18edc8cdf0b22e1e44a432bbf4a6988593b87ce948afa8736
+acceptance_record_digest: sha256:0b3528213b3f23d480ead75fc13fb087587103c393434ca15149634fc6aa36c8
 ---
 Papel: worker Alma | especialista-telas.
 
