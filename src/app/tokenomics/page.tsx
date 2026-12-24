@@ -1,13 +1,10 @@
 "use client";
-import { Fraunces } from "next/font/google";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { calc, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
-import { COOKIE_TEMA, type Tema } from "@/lib/tema";
 import { AoVivo } from "@/components/AoVivo";
 import { useBatida, useBusca } from "@/components/data";
 import { diaCurto, tk } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
-import { avisaTema, estaEscuro } from "@/components/ThemeButton";
 import { Autonomia } from "@/components/tokenomics/autonomia";
 import { Cena } from "@/components/tokenomics/cena";
 import { Como } from "@/components/tokenomics/como";
@@ -20,27 +17,9 @@ import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } f
 import config from "../../../config/tokenomics.json";
 import "@/components/tokenomics.css";
 
-const fraunces = Fraunces({ subsets: ["latin"], weight: "600", variable: "--font-fraunces" });
-
 /** A resposta pode trazer equipes, câmbio e fontes; sem eles, vale o config público. */
 type Resposta = ContasJson & { times?: TokenomicsConfig["times"]; cambio?: Cambio; fontes?: TokenomicsConfig["fontes"]; terceira?: Terceira };
 const CONFIG = config as unknown as TokenomicsConfig;
-
-function BotaoTema() {
-  const escuro = useSyncExternalStore(avisaTema, estaEscuro, () => false);
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        const tema: Tema = estaEscuro() ? "light" : "dark";
-        document.documentElement.dataset.theme = tema;
-        document.cookie = `${COOKIE_TEMA}=${tema}; path=/; max-age=31536000; samesite=lax`;
-      }}
-    >
-      {escuro ? tk("Tema claro") : tk("Tema escuro")}
-    </button>
-  );
-}
 
 export default function Page() {
   useIdioma();
@@ -63,10 +42,9 @@ export default function Page() {
     if (janela && !dlg.current?.open) dlg.current?.showModal();
   }, [janela]);
 
-  const classe = `tk ${fraunces.variable}`;
   if (!dados || !escolha)
     return (
-      <div className={classe}>
+      <div className="tk">
         <main>
           <div className="carregando">
             {falhou ? (
@@ -130,7 +108,7 @@ export default function Page() {
 
   return (
     <div
-      className={classe}
+      className="tk"
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !indiceAberto) return;
         setIndice(false);
@@ -199,7 +177,6 @@ export default function Page() {
             </label>
             <button type="button" id="limpa" onClick={limpa}>{tk("Limpar")}</button>
           </div>
-          <BotaoTema />
         </div>
       </div>
       <nav className={indiceAberto ? "indice on" : "indice"} id="indice" aria-label={tk("Blocos da página")} onClick={() => setIndice(false)}>
