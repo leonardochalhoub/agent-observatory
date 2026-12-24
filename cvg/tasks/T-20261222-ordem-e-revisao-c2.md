@@ -1,12 +1,12 @@
 ---
-id: T-20261222-ordem-e-revisao
+id: T-20261222-ordem-e-revisao-c2
 title: "Ordem sua e Revisão guardadas no servidor, com as rotas e o quadro que as lê"
 titulo: "Guardar a ordem e a Revisão"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -23,12 +23,6 @@ creates_paths:
   - src/server/painel-arquivo.ts
   - src/app/api/quadro/ordem/route.ts
   - src/app/api/quadro/revisao/route.ts
-  - tests/unit/ordem-conta.spec.ts
-  - tests/unit/ordem-arquivo.spec.ts
-  - tests/unit/ordem-aviso.spec.ts
-  - tests/unit/ordem-rotas.spec.ts
-  - tests/unit/ordem-quadro.spec.ts
-  - tests/unit/ordem-pasta-testes.spec.ts
 source_note: "F18a ordem-e-revisao"
 created: 2026-12-24T13:13:41Z
 tags: []
@@ -48,17 +42,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/ordem-conta.spec.ts
-    - tests/unit/ordem-arquivo.spec.ts
-    - tests/unit/ordem-aviso.spec.ts
-    - tests/unit/ordem-rotas.spec.ts
-    - tests/unit/ordem-quadro.spec.ts
-    - tests/unit/ordem-pasta-testes.spec.ts
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-24T13:15:04Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:d3ad94ae4abf12951c83a7ccf0a065bbe17cec0a3ad63bd0a2c827f3b6423162
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Ivo | especialista-dados-ts; leia a definição dele e atue como tal.
 
@@ -108,6 +95,12 @@ Esta folha é uma só (decisão do coordenador). Oito arquivos de produto, dentr
 - Ajustado: `tests/integration/server.ts` (`OBS_AGILE` numa pasta temporária que não existe).
 - Dados inventados: "Loja Aurora", tarefas 101 a 104. Horas com a conta ao lado (São Paulo é UTC-3). Nenhum dado real nos testes.
 - A folha B (`ec2b6366`) já põe `OBS_AGILE` numa pasta temporária em `tests/e2e/app.ts`. Esta folha não mexe em e2e nem em tela.
+
+## Ciclo anterior
+
+- causa: o teste P-12 apagava a pasta e a limpeza mexia nela de novo
+- correcao: o teste limpa uma vez só; o código do ciclo 1 volta
+- skill: factory-licoes
 
 ## Goal
 A ordem e a Revisão são guardadas só pelo painel, valem no servidor e nos quadros, e as tarefas em Revisão saem do quadro e voltam no mesmo lugar, sem nenhum teste tocar a pasta real.
@@ -161,7 +154,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 90
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
