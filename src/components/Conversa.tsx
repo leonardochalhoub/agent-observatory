@@ -2,15 +2,17 @@
 // A aba Conversa da tarefa: tudo o que foi dito e feito nela, com os detalhes ao lado. Só lê; texto de fora sai como texto do React.
 // Marcação e contas do desenho aprovado (tests/fixtures/conversa-desenho).
 import "./agile.css";
+import "./muda.css";
 import "./conversa.css";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import { Icone, Sinal, iniciais } from "./Agile";
-import { useBusca } from "./data";
+import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { contagem, dataCurta, dateTime, duration, int } from "./format";
+import { dataCurta, dateTime, duration, int } from "./format";
+import { CampoEpico, CampoPontos } from "./MudaHistoria";
 import { AUTOR } from "./Rodape";
 import { celulas, ehRegua, ehTabela } from "./Spec";
-import { acharLinks, limiteAoVivo, marcas, montar, nomeDoAutor, rotuloMais, separaAnexos, temMais, textoDosPontos, visiveis, type Ac, type Vista } from "@/lib/conversa";
+import { acharLinks, limiteAoVivo, marcas, montar, nomeDoAutor, rotuloMais, separaAnexos, temMais, visiveis, type Ac, type Vista } from "@/lib/conversa";
 import { localAtual, t, type Chave } from "@/lib/idioma";
 import FONTES from "@/i18n/fontes.json";
 import { blocos, estadoDaTarefa, pedacos, type Pedaco } from "@/lib/tarefa";
@@ -264,6 +266,15 @@ function Dito({ itens, termo }: { itens: Feito[]; termo: string }) {
       ) : (
         <>{a.de && <>{estado(a.de)} → </>}<b>{estado(a.para)}</b> · {nome}</>
       );
+    case "mudanca": {
+      const valor = (v: string | null) =>
+        v === null ? (a.campo === "pontos" ? "–" : t("Ainda sem épico")) : <Marcado texto={a.campo === "pontos" ? int(Number(v)) : v} termo={termo} />;
+      const chave: Chave =
+        a.campo === "epico"
+          ? a.de === null ? "{quem} pôs no épico “{para}”" : "{quem} mudou o épico de “{de}” para “{para}”"
+          : a.daFactory ? "{quem} voltou aos pontos da Factory: {para}" : a.de === null ? "{quem} pôs os pontos em {para}" : "{quem} mudou os pontos de {de} para {para}";
+      return frase(chave, { quem, de: valor(a.de), para: <b>{valor(a.para)}</b> });
+    }
     case "ligacao":
       if (a.alvo === "pr") {
         const numero = a.ref.split("#")[1];
@@ -285,7 +296,7 @@ function Fato({ itens, termo }: { itens: Feito[]; termo: string }) {
   return (
     <>
       <span className="conversa-no">
-        {a.tipo === "criada" || a.tipo === "situacao" ? <Sinal s={situacaoDe(a.tipo === "situacao" ? a.para : null)} lado={14} /> : <Menor d={a.tipo === "edicao" ? IC.lapis : a.alvo === "pr" ? IC.pr : IC.liga} lado={14} />}
+        {a.tipo === "criada" || a.tipo === "situacao" ? <Sinal s={situacaoDe(a.tipo === "situacao" ? a.para : null)} lado={14} /> : <Menor d={a.tipo === "edicao" || a.tipo === "mudanca" ? IC.lapis : a.alvo === "pr" ? IC.pr : IC.liga} lado={14} />}
       </span>
       <div>
         <Dito itens={itens} termo={termo} /> <Hora em={a.em} />
@@ -395,42 +406,28 @@ function Prs({ prs }: { prs: HistoriaDaConversa["prs"] }) {
 
 /** Chave, pontos, épico, factory e responsável: o que vem da árvore do Agile. */
 function DoAgile({ h }: { h: HistoriaDaConversa }) {
-  const agile = useBusca<Agile>("/api/agile");
+  const agile = useBusca<Agile>("/api/agile", useLiveCalmo(2_000));
   const item: HistoriaDaArvore | undefined = agile.data?.historias.find((x) => x.numero === h.numero);
-  const epico = agile.data?.epicos.find((e) => e.chave === item?.epico);
   const factory = item && (item.factory === "sem-factory" ? t("Sem factory") : agile.data!.factories.find((f) => f.id === item.factory)?.nome.replace(/^Factory /, ""));
   const [chave, rotuloEpico, responsavel] = partes("Chave · Épico · Responsável");
-  const p = item?.pontos ?? null;
-  const porque = p && textoDosPontos(p);
+  const bloco = useRef<HTMLDListElement>(null);
+  // os campos que se mudam ficam à vista também no celular: os detalhes abrem sozinhos (B-11, AM-8)
+  useEffect(() => {
+    const detalhes = bloco.current?.closest("details");
+    if (detalhes) detalhes.open = true;
+  }, []);
   return (
     <>
       {!agile.data && (agile.falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: agile.tentar }} /> : <Estado tipo="carregando" />)}
-      <dl>
+      <dl ref={bloco}>
         {item && <Linha rotulo={chave!}><span className="agile-chave">{item.chave}</span></Linha>}
         {agile.data && (
           <>
             <Linha rotulo={t("Pontos")}>
-              {p ? (
-                <>
-                  <span className="conversa-linha">
-                    <span className="agile-pontos" data-origem={p.origem}>{int(p.valor)}</span>
-                    <span>{contagem(p.valor, "1 ponto", "{n} pontos").replace(/^\S+\s/, "")}</span>
-                  </span>
-                  {porque && <small>{porque}</small>}
-                </>
-              ) : (
-                textoDosPontos(null)
-              )}
+              <CampoPontos key={h.numero} numero={h.numero} dados={agile.data} item={item} reler={agile.tentar} />
             </Linha>
             <Linha rotulo={rotuloEpico!}>
-              {epico ? (
-                <span className="conversa-linha" data-cor-epico={epico.cor}>
-                  <span className="agile-marca" aria-hidden="true" />
-                  {epico.nome}
-                </span>
-              ) : (
-                t("Ainda sem épico")
-              )}
+              <CampoEpico key={h.numero} numero={h.numero} dados={agile.data} item={item} reler={agile.tentar} />
             </Linha>
           </>
         )}
