@@ -24,5 +24,5 @@ test("E-PT lang pt-BR e rótulos principais em português", async ({ page, start
 
   await page.goto(app.url("/ingestao"));
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-  await expect(page.locator("main")).toContainText(/ignorad/i);
+  await expect(page.locator("main")).toContainText("Como o painel lê");
 });
