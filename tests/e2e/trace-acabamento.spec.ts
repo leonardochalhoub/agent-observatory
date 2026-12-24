@@ -253,3 +253,245 @@ test("TAC-7: a 390 × 844, frase em duas linhas com hora e duração embaixo, e 
     await expect(page.getByTestId("cabecalho")).toBeVisible();
   }
 });
+
+/** m1 roda dois comandos (o primeiro falha); m2 lê os dois resultados e chama um agente; m3 lê o que o agente escreveu. */
+const COMANDOS = {
+  recebeu: msg("user", "Monte a vitrine."), entregou: msg("assistant", "Vitrine montada."), contexto: [], total: 6, ferramentas: 3, erros: 1,
+  passos: [
+    modelo("m1", 1_000, 3_000, [ferramenta("f1", 1_100, { tipo: "rodou", texto: "npm run typecheck" }, true, "Bash"), ferramenta("f2", 1_200, { tipo: "leu", arquivo: "item.ts", pasta: "src/vitrine" })], "Vou conferir os tipos"),
+    modelo("m2", 9_000, 3_000, [ferramenta("f3", 9_100, { tipo: "chamou", texto: "Revisar a vitrine" }, false, "Agent")], "Vou chamar quem revisa"),
+    modelo("m3", 20_000, 3_000, [], "Pronto"),
+  ],
+};
+const SAIDA = "Exit code 2\n> loja-aurora@1.0.0 typecheck\n> tsc --noEmit\nsrc/vitrine/item.ts(11,83): error TS2353: 'preco' does not exist in type 'Item'.";
+const ESCRITO = "Revisei a vitrine e **falta uma foto** no produto 3.";
+const ioDosComandos = (id: string) => ({
+  kind: id.startsWith("f") ? "ferramenta" : "modelo",
+  input: ({
+    f1: [msg("tool_call", JSON.stringify({ command: "npm run typecheck" }), { name: "Bash" })], f2: [msg("tool_call", '{"file_path":"src/vitrine/item.ts"}', { name: "Read" })],
+    f3: [msg("tool_call", '{"prompt":"Revise a vitrine"}', { name: "Agent" })], m2: [msg("tool", SAIDA), msg("tool", "1\texport const item = 3;")], m3: [msg("tool", ESCRITO)],
+  } as Record<string, object[]>)[id] ?? [msg("user", "Monte a vitrine.")],
+  output: ({
+    f1: [msg("tool", SAIDA)], f2: [msg("tool", "1\texport const item = 3;")], f3: [msg("tool", ESCRITO)],
+    m2: [msg("assistant", "Vou chamar quem revisa."), msg("tool_call", '{"prompt":"Revise a vitrine"}', { name: "Agent" })],
+  } as Record<string, object[]>)[id] ?? [msg("assistant", "Pronto.")],
+});
+const bloco = (page: Page, nome: string) => page.locator(`[data-bloco="${nome}"]`);
+
+test("TAC-8: no passo que falhou, a resposta diz '✕ FALHOU' em vermelho com a faixa de 3 px, e a saída sai em letra de código; nos outros, 'VOLTOU' sem faixa; nenhum nome técnico no alto do bloco", async ({ browser, start }) => {
+  const app = await start();
+  for (const tema of ["light", "dark"] as const) {
+    const { contexto, page } = await tela(browser, tema);
+    await abre(page, app, { passos: COMANDOS, io: ioDosComandos });
+    await linha(page, "f1").click();
+    const caiu = bloco(page, "voltou");
+    await expect(caiu.getByTestId("bloco-rotulo")).toHaveText("✕ Falhou");
+    expect(await css(caiu.getByTestId("bloco-rotulo"), "color", "text-transform"), tema).toEqual([await cor(page, "color-mix(in srgb, var(--erro-t) 80%, var(--color-ink))"), "uppercase"]);
+    expect((await css(caiu, "box-shadow"))[0], tema).toBe(`${await cor(page, "var(--erro)")} 3px 0px 0px 0px inset`);
+    const codigo = caiu.locator("pre code");
+    expect(await codigo.evaluate((e) => e.textContent)).toBe(SAIDA);
+    expect(await css(codigo, "font-size", "line-height"), tema).toEqual(["12.5px", "20px"]);
+    expect((await css(codigo, "font-family"))[0]).toMatch(/mono/i);
+    await expect(page.getByTestId("painel").getByTestId("bloco-papel")).toHaveCount(0);
+    await expect(page.getByTestId("painel")).not.toContainText(/tool/);
+    await semGraves(page, tema);
+    await linha(page, "f2").click();
+    await expect(bloco(page, "voltou").getByTestId("bloco-rotulo")).toHaveText("Voltou");
+    expect((await css(bloco(page, "voltou"), "box-shadow"))[0], tema).toBe("none");
+    await expect(bloco(page, "voltou").locator("pre code")).toContainText("export const item = 3;");
+    await contexto.close();
+  }
+});
+
+test("TAC-9: o modelo recebe a saída do comando em letra de código e o que outro agente escreveu em letra comum; com mais de uma mensagem, cada uma diz de quem é, em palavras", async ({ page, start }) => {
+  const app = await start();
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await abre(page, app, { passos: COMANDOS, io: ioDosComandos });
+  await linha(page, "m2").click();
+  await expect(bloco(page, "recebeu").getByTestId("bloco-papel")).toHaveText(["Resultado", "Resultado"]);
+  await expect(bloco(page, "recebeu").locator("pre code")).toHaveText([SAIDA, /export const item = 3;/]);
+  await expect(bloco(page, "respondeu").getByTestId("bloco-papel")).toHaveText(["Mensagem", "Agent"]);
+  for (const id of ["f3", "m3"]) {
+    await linha(page, id).click();
+    const escrito = bloco(page, id === "f3" ? "voltou" : "recebeu");
+    await expect(escrito.locator("strong"), id).toHaveText("falta uma foto");
+    await expect(escrito.locator("pre"), id).toHaveCount(0);
+  }
+  for (const [idioma, falhou, resultado] of [["es", "✕ Falló", "Resultado"], ["en", "✕ Failed", "Result"]] as const) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+    await page.goto(`${pagina(app)}?span=f1`);
+    await expect(bloco(page, "voltou").getByTestId("bloco-rotulo")).toHaveText(falhou);
+    await linha(page, "m2").click();
+    await expect(bloco(page, "recebeu").getByTestId("bloco-papel")).toHaveText([resultado, resultado]);
+  }
+});
+
+test("TAC-10: 'Ver tudo' e 'Copiar' têm 24 px de alto e 8 px entre eles a 1272 e a 984, sem mudar o alto do bloco; no celular, 44 px", async ({ page, start }) => {
+  const app = await start();
+  const longo = Array.from({ length: 60 }, (_, i) => `Linha ${i + 1} da Loja Aurora`).join("\n");
+  for (const [width, height, alto] of [[1272, 649, 24], [984, 662, 24], [390, 844, 44]] as const) {
+    await page.setViewportSize({ width, height });
+    await abre(page, app, { passos: { ...passos(), recebeu: msg("user", longo) } });
+    if (width === 390) await page.getByTestId("passo-todo").click();
+    const b = bloco(page, "recebeu-tarefa");
+    const [ver, copiar] = [b.getByRole("button", { name: /^Ver tudo/ }), b.getByRole("button", { name: "Copiar" })];
+    const [v, c] = [await caixaDe(ver), await caixaDe(copiar)];
+    for (const [nome, x] of [["Ver tudo", v], ["Copiar", c]] as const) {
+      expect(x.height, `${width} ${nome} alto`).toBe(alto);
+      expect(x.width, `${width} ${nome} largo`).toBeGreaterThanOrEqual(24);
+      // nada por cima da borda de cima nem da de baixo: a área inteira recebe o clique
+      const dono = await page.evaluate(([px, y1, y2]) => [y1, y2].map((y) => document.elementFromPoint(px!, y!)?.closest("button")?.textContent ?? null), [x.x + x.width / 2, x.y + 1, x.y + x.height - 1]);
+      expect(dono.every((t) => t !== null && t.startsWith(nome)), `${width} ${nome} clicável de ponta a ponta: ${dono}`).toBe(true);
+    }
+    expect(Math.round(c.x - v.x - v.width), `${width} vão`).toBe(8);
+    if (width !== 390) expect((await caixaDe(b.getByTestId("bloco-rotulo").locator(".."))).height, `${width} alto do bloco`).toBe(20);
+  }
+});
+
+test("TAC-11: no celular a barra dos passos tem duas linhas cheias (título, seta e lupa; depois o filtro em metades) e os botões do alto dividem a linha; acima de 600 px tudo volta a uma linha", async ({ page, start }) => {
+  const app = await start();
+  const barra = page.getByTestId("barra-passos");
+  const filtro = page.getByTestId("trilho-erro");
+  const seta = page.getByRole("button", { name: "Ir ao próximo erro" });
+  const lupa = page.getByRole("button", { name: "Buscar nos passos" });
+  const meio = (c: { y: number; height: number }) => c.y + c.height / 2;
+  for (const [width, height] of [[390, 844], [360, 780]] as const) {
+    await page.setViewportSize({ width, height });
+    await abre(page, app);
+    const q = await caixaDe(barra);
+    const [esq, dir] = [q.x + 12, q.x + q.width - 12];
+    const confere = async (onde: string, primeiro: Locator) => {
+      const [p, s, l, f] = [await caixaDe(primeiro), await caixaDe(seta), await caixaDe(lupa), await caixaDe(filtro)];
+      expect(p.x, `${onde}: começa na esquerda`).toBeCloseTo(esq, 0);
+      expect([s.width, s.height, l.width, l.height], onde).toEqual([44, 44, 44, 44]);
+      expect(Math.abs(meio(p) - meio(l)) + Math.abs(meio(s) - meio(l)), `${onde}: uma linha só`).toBeLessThanOrEqual(2);
+      expect(l.x - s.x - s.width, `${onde}: vão`).toBeCloseTo(8, 0);
+      expect(l.x + l.width, `${onde}: vai até a direita`).toBeCloseTo(dir, 0);
+      expect(f.y, `${onde}: o filtro embaixo`).toBeGreaterThanOrEqual(l.y + l.height);
+      expect([f.x, f.x + f.width].map(Math.round), `${onde}: o filtro ocupa a linha`).toEqual([esq, dir].map(Math.round));
+    };
+    await confere(`${width}`, barra.getByText("Passos (9)", { exact: true }));
+    const metades = await Promise.all((await filtro.getByRole("button").all()).map(caixaDe));
+    expect(metades[0]!.width).toBeCloseTo(metades[1]!.width, 0);
+    for (const m of metades) expect(m.height).toBe(44);
+    const altura = q.height;
+    await lupa.click();
+    await confere(`${width} buscando`, page.getByRole("searchbox", { name: "Buscar nos passos" }));
+    expect((await caixaDe(barra)).height, `${width}: a barra não muda de altura`).toBe(altura);
+    const [mais, baixar] = [await caixaDe(page.getByRole("button", { name: "Mais detalhes" })), await caixaDe(page.getByRole("link", { name: "Baixar JSON" }).first())];
+    expect(mais.y).toBe(baixar.y);
+    expect([mais.height, baixar.height]).toEqual([44, 44]);
+    expect(mais.width, `${width}: metades`).toBeCloseTo(baixar.width, 0);
+    expect([mais.x, baixar.x + baixar.width].map(Math.round)).toEqual([q.x - 1, q.x + q.width + 1].map(Math.round));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}`).toBe(true);
+  }
+  await page.setViewportSize({ width: 700, height: 800 });
+  await abre(page, app);
+  const linhas = [barra.getByText("Passos (9)", { exact: true }), filtro, seta, lupa];
+  const meios = await Promise.all(linhas.map(async (l) => meio(await caixaDe(l))));
+  expect(Math.max(...meios) - Math.min(...meios), "700: uma linha").toBeLessThanOrEqual(2);
+  // sem erro não há filtro nem seta: a lupa fica na linha do título, à direita
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abre(page, app, { passos: passos(false) });
+  await expect(filtro).toHaveCount(0);
+  const [titulo, l, q] = [await caixaDe(barra.getByText("Passos (9)", { exact: true })), await caixaDe(lupa), await caixaDe(barra)];
+  expect(Math.abs(meio(titulo) - meio(l))).toBeLessThanOrEqual(2);
+  expect(l.x + l.width).toBeCloseTo(q.x + q.width - 12, 0);
+});
+
+test("TAC-12: 'Mais detalhes' abre um cartão logo abaixo do botão, por cima das colunas e numa coluna só, e nada sai do lugar; o valor longo quebra à direita; o Esc fecha; no celular ele abre acima da lista, inteiro, sem cobrir nada", async ({ browser, start }) => {
+  const app = await start();
+  const longo = { ...DO_TRACE, tarefa: "As fotos novas da vitrine da Loja Aurora entram sozinhas toda semana" };
+  for (const [tema, width, height] of [["dark", 1272, 649], ["light", 984, 662]] as const) {
+    const contexto = await browser.newContext({ colorScheme: tema, viewport: { width, height } });
+    const page = await contexto.newPage();
+    await abre(page, app, { trace: longo });
+    const colunas = page.getByTestId("colunas");
+    const antes = await caixaDe(colunas);
+    const botao = page.getByRole("button", { name: "Mais detalhes" });
+    await botao.click();
+    const cartao = page.getByRole("region", { name: "Mais detalhes" });
+    const [c, b, raiz] = [await caixaDe(cartao), await caixaDe(botao), await caixaDe(page.getByTestId("trace-na-ordem"))];
+    expect(await caixaDe(colunas), `${width}: nada sai do lugar`).toEqual(antes);
+    expect(c.width, `${width}`).toBe(420);
+    expect(c.x + c.width, `${width}: encosta na direita`).toBeCloseTo(raiz.x + raiz.width, 0);
+    expect(c.y - b.y - b.height, `${width}: logo abaixo do botão`).toBeGreaterThanOrEqual(0);
+    expect(c.y - b.y - b.height, `${width}: logo abaixo do botão`).toBeLessThanOrEqual(8);
+    expect(c.y + c.height, `${width}: não passa das colunas`).toBeLessThanOrEqual(raiz.y + raiz.height);
+    // um dado por linha: nome à esquerda, valor à direita, os dois na mesma altura
+    const pares = await cartao.getByTestId("trace-par").evaluateAll((es) => es.map((e) => {
+      const [nome, valor] = [...e.children].map((x) => x.getBoundingClientRect());
+      return { lados: [nome!.left, valor!.right].map(Math.round).join(), desnivel: Math.abs(nome!.top - valor!.top), alto: valor!.height };
+    }));
+    expect(pares.length, `${width}`).toBe(14);
+    expect(new Set(pares.map((p) => p.lados)).size, `${width}: uma coluna só`).toBe(1);
+    expect(Math.max(...pares.map((p) => p.desnivel)), `${width}: nome e valor na mesma altura`).toBeLessThanOrEqual(2);
+    expect(Math.max(...pares.map((p) => p.alto)), `${width}: o valor longo tem duas linhas`).toBeGreaterThan(40);
+    expect(await cartao.evaluate((e) => e.scrollHeight <= e.clientHeight), `${width}: cabe sem rolar`).toBe(true);
+    const porCima = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('section[aria-label="Mais detalhes"]') !== null, [c.x + 40, c.y + c.height - 20]);
+    expect(porCima, `${width}: por cima das colunas`).toBe(true);
+    expect((await css(cartao, "box-shadow"))[0], `${width}`).not.toBe("none");
+    await semGraves(page, `${tema} detalhes`);
+    await page.keyboard.press("Escape");
+    await expect(cartao).toHaveCount(0);
+    await contexto.close();
+  }
+  const contexto = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await contexto.newPage();
+  await abre(page, app, { trace: longo });
+  await page.getByRole("button", { name: "Mais detalhes" }).click();
+  const cartao = page.getByRole("region", { name: "Mais detalhes" });
+  const c = await caixaDe(cartao);
+  expect((await caixaDe(page.getByTestId("colunas"))).y).toBeGreaterThanOrEqual(c.y + c.height);
+  expect(await cartao.evaluate((e) => e.scrollHeight <= e.clientHeight), "390: só a página rola").toBe(true);
+  await contexto.close();
+});
+
+test("TAC-13: com o bloco fechado, linha em branco não ocupa lugar; em 'Ver tudo' o texto sai como foi escrito; o código no meio da frase tem fundo próprio e não muda o alto da linha", async ({ page, start }) => {
+  const app = await start();
+  await page.setViewportSize({ width: 1272, height: 649 });
+  const escrito = `Papel: worker Davi.\n\nMonte a vitrine com \`npm run vitrine\`.\n \n\nUma foto por produto.\n${Array.from({ length: 40 }, (_, i) => `\nProduto ${i + 1} da Loja Aurora`).join("\n")}`;
+  await abre(page, app, { passos: { ...passos(), recebeu: msg("user", escrito) } });
+  const b = bloco(page, "recebeu-tarefa");
+  const corpo = b.getByTestId("bloco-texto");
+  const lido = () => corpo.evaluate((e) => e.firstElementChild!.textContent!);
+  expect(await lido()).toBe(escrito.replace(/\n\s*\n/g, "\n").replaceAll("`", ""));
+  const codigo = corpo.locator("code");
+  await expect(codigo).toHaveText("npm run vitrine");
+  expect(await css(codigo, "padding", "border-radius", "font-size", "background-color")).toEqual(["1px 4px", "4px", "12.5px", await cor(page, "color-mix(in srgb, var(--color-ink) 9%, transparent)")]);
+  // três frases em três linhas de 22 px, a do meio com o código
+  const topo = (t: string) => corpo.evaluate((e, frase) => {
+    const no = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); const r = document.createRange();
+    while (no.nextNode()) { const i = no.currentNode.textContent!.indexOf(frase); if (i >= 0) { r.setStart(no.currentNode, i); r.setEnd(no.currentNode, i + 1); return r.getBoundingClientRect().top; } }
+    return NaN;
+  }, t);
+  const [um, dois, tres] = [await topo("Papel"), await topo("Monte"), await topo("Uma foto")];
+  expect([dois - um, tres - dois].map(Math.round)).toEqual([22, 22]);
+  await b.getByRole("button", { name: /^Ver tudo/ }).click();
+  expect(await lido()).toBe(escrito.replaceAll("`", ""));
+  await b.getByRole("button", { name: "Mostrar menos" }).click();
+  expect(await lido()).not.toMatch(/\n\s*\n/);
+});
+
+test("TAC-14: a linha escolhida abre em até duas linhas, a 1272 e a 984; as outras continuam com 34 px, e a seta do teclado deixa a escolhida inteira à vista", async ({ page, start }) => {
+  const app = await start();
+  for (const [width, height] of [[1272, 649], [984, 662]] as const) {
+    await page.setViewportSize({ width, height });
+    await abre(page, app);
+    const altos = () => page.getByTestId("passo").evaluateAll((es) => es.map((e) => e.getBoundingClientRect().height));
+    expect(new Set(await altos()), `${width}`).toEqual(new Set([34]));
+    // duas linhas de 20 px e o respiro de 5 em cima e embaixo
+    await linha(page, "m1").click();
+    await expect.poll(altos, { message: `${width}` }).toEqual([50, ...Array(8).fill(34)]);
+    expect((await caixaDe(linha(page, "m1").locator(".tno-frase"))).height, `${width}`).toBe(40);
+    // a frase curta continua numa linha, e a que fechou volta a 34
+    await linha(page, "f1").click();
+    await expect.poll(altos, { message: `${width}` }).toEqual(Array(9).fill(34));
+    await page.keyboard.press("ArrowUp");
+    await expect(linha(page, "m1")).toHaveAttribute("aria-selected", "true");
+    const [l, lista] = [await caixaDe(linha(page, "m1")), await caixaDe(page.getByRole("listbox"))];
+    expect(l.height, `${width}`).toBe(50);
+    expect(l.y, `${width}`).toBeGreaterThanOrEqual(lista.y);
+    expect(l.y + l.height, `${width}`).toBeLessThanOrEqual(lista.y + lista.height);
+  }
+});
