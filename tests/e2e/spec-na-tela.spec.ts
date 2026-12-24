@@ -23,7 +23,8 @@ const texto = ({ titulo = "Vitrine nova da Loja Aurora", versao = 4, objetivo = 
     `# ${titulo}`, "",
     "- **Tarefa:** 77", `- **Versão:** ${versao}`, "- **Data:** 23/12/2026 23:27", "- **Autor:** Autor inventado", "- **Factory:** Loja Aurora",
     "- **Pontos:** 8", "- **Prazo:** 1 h previstas, teto de 2 h", "- **Risco:** nenhum", "",
-    "## 1. Pedido", `- **P1** · você, 23/12/2026 22:27, chat de teste: "${palavras}"`, '- **P2** · você, 23/12/2026 22:30, chat de teste: "E no celular também."', "",
+    'Como ler: **P** é palavra sua, **D** é decisão nossa, **F** é fonte. "DEVE" é obrigação.', "",
+    "## 1. Pedido", `- **P1** · você, 23/12/2026 22:27, chat de teste, com o endereço \`/tarefas/261\`: "${palavras}"`, '- **P2** · você, 23/12/2026 22:30, chat de teste: "E no celular também."', "",
     "## 2. Objetivo", objetivo, "",
     "## 3. Escopo", "Dentro: a vitrine. Fora: o caixa.", "",
     "## 4. Requisitos", "**A vitrine**",
@@ -34,7 +35,7 @@ const texto = ({ titulo = "Vitrine nova da Loja Aurora", versao = 4, objetivo = 
     "## 7. Decisões", "- **D1** · 23/12/2026: a vitrine mostra sessenta itens.", "",
     "## 8. Referências", "- **F1** · medida, 23/12/2026 22:59: a loja inventada tem sessenta itens.", "",
     "## 9. Versões", "- **v2** · 23/12/2026: segunda.", "",
-    "## Anexo", "Detalhe inventado só para os agentes.", "",
+    "## Anexo técnico, para os agentes", "Detalhe inventado só para os agentes.", "",
   ].join("\n");
 
 // o número do arquivo (1 e 2) é diferente do número da ficha (3 e 4); em São Paulo, 23/12 20:10 e 24/12 03:44
@@ -214,6 +215,19 @@ test("SN-7: a prova leva ao critério, a referência diz quem a cita, e a tabela
   await abre(page, start, { caminho: "/tarefas/77?aba=spec" });
   await requisito(page, "R-1").getByRole("link", { name: "prova A-1" }).click();
   await expect(page.locator('[id="A-1"]')).toBeInViewport();
+  const abertura = page.getByTestId("spec-abertura");
+  await expect(abertura).toContainText("Como ler");
+  await expect(abertura).toHaveCSS("font-size", "12px");
+  // o cabeçalho da fonte, na lista da seção e dentro do requisito: a crase vira código
+  await selo(page, "Dono · P1").click();
+  const cabecas = [
+    doc(page).getByTestId("spec-secao").nth(0).locator(".spec-cabeca").first(),
+    requisito(page, "R-1").getByTestId("spec-citacao").locator(".spec-cabeca").first(),
+  ];
+  for (const cabeca of cabecas) {
+    await expect(cabeca.locator("code")).toHaveText("/tarefas/261");
+    await expect(cabeca).not.toContainText("`");
+  }
   const fontes = doc(page).getByTestId("spec-secao").nth(7);
   await expect(fontes).toContainText("Citada por");
   await fontes.getByRole("link", { name: "R-1", exact: true }).click();
@@ -224,6 +238,7 @@ test("SN-7: a prova leva ao critério, a referência diz quem a cita, e a tabela
   await expect(doc(page)).not.toContainText("|---");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await semRolagemLateral(page), "a tabela não alarga a página").toBe(true);
+  await expect(abertura).toBeVisible();
 });
 
 test("SN-8: coluna de 720 com índice fixo a 1248; índice recolhido a 984 e 390; ficha em 4, 2 e 1 colunas", async ({ page, start }) => {

@@ -62,6 +62,7 @@ describe("lerSpec: o texto no formato vira spec; o resto vira livre", () => {
     expect(req).toMatchObject({ id: "R-1", citacoes: [{ tipo: "P", numero: 1 }, { tipo: "D", numero: 1 }], provas: ["A-1"] });
     expect(JSON.stringify(r.secoes[0])).toContain("Quero ver a spec");
     expect(r.anexo.length).toBeGreaterThan(0);
+    expect(JSON.stringify(r.abertura), "o texto depois da ficha vai para a tela").toContain("Como ler");
   });
 
   const FORA: [string, string][] = [
@@ -73,11 +74,36 @@ describe("lerSpec: o texto no formato vira spec; o resto vira livre", () => {
     ["requisito sem citação", specTexto().replace(" [P1, D1]", "")],
     ["prova A-7 que não existe na seção 5", specTexto().replace("Prova: A-1.", "Prova: A-7.")],
     ["ficha com uma linha faltando", specTexto().replace("- **Risco:** nenhum\n", "")],
+    ["linha solta no meio da ficha", specTexto().replace("- **Pontos:** 2", "solta\n- **Pontos:** 2")],
+    ["campo a mais na ficha", specTexto().replace("- **Risco:** nenhum\n", "- **Risco:** nenhum\n- **Outro:** inventado\n")],
   ];
   test.each(FORA)("SL-2 fora do formato (%s) vira livre, sem erro", async (_, texto) => {
     const { lerSpec } = await carrega(LEITURA);
     expect(typeof lerSpec, "src/lib/spec.ts exporta lerSpec").toBe("function");
     expect(lerSpec(texto).tipo).toBe("livre");
+  });
+
+  // a spec inventada sem nenhuma das quatro causas; cada caso de SL-2c põe uma só de volta
+  const limpa = specTexto()
+    .replace(/\nComo ler:.*\n/, "")
+    .replace(/\n- \*\*R-2\..*/, "")
+    .replace("## Anexo técnico, para os agentes", "## Anexo")
+    .replace("\n```\n## 4. Requisitos\n```", "");
+  const risco = "- **Risco:** nenhum\n";
+  const REAIS: [string, string][] = [
+    ["a linha Como ler depois da ficha", limpa.replace(risco, `${risco}\nComo ler: **P** é palavra sua.\n`)],
+    ["o anexo com o nome por extenso", limpa.replace("## Anexo", "## Anexo técnico, para os agentes")],
+    ["o requisito com DEVEM", limpa.replace("O sistema **DEVE** mostrar", "Os números **DEVEM** aparecer com")],
+    ["o requisito com NÃO DEVEM", limpa.replace("O sistema **DEVE** mostrar", "Os números **NÃO DEVEM** sumir de")],
+    ["um título dentro de bloco de código no anexo", limpa.replace("Texto do anexo, para os agentes.", "```\n## 4. Requisitos\n- **R-9.** exemplo\n```")],
+  ];
+  test.each(REAIS)("SL-2c como as specs de verdade (%s) é spec", async (_, texto) => {
+    const { lerSpec } = await carrega(LEITURA);
+    expect(texto, "o caso muda o texto").not.toBe(limpa);
+    const r = lerSpec(texto);
+    expect(r.tipo).toBe("spec");
+    expect(r.secoes).toHaveLength(9);
+    expect(r.anexo.length).toBeGreaterThan(0);
   });
 
   test("SL-2b a spec de 1 ponto, com as cinco seções de D2, é spec", async () => {
