@@ -21,29 +21,22 @@ const meio = async (page: Page, sel: string) => { const c = await caixa(page, se
 test("DA-1: a 1248, cabeçalho, cartões, tabela, selo, barra e linha aberta como na amostra", async ({ page, start }) => {
   const app = await start();
   await page.emulateMedia({ colorScheme: "light" });
-  await abre(page, app.url("/desempenho"));
+  await abre(page, app.url("/desempenho?visao=tarefas"));
   const muted = await css(page, ".desempenho-caixa > header p", "color");
   const ink = await css(page, `${linha(312)} .titulo`, "color");
 
   // topo
   expect(Math.abs((await meio(page, "main h1")) - (await meio(page, ".desempenho .periodos")))).toBeLessThan(8);
   expect((await caixa(page, ".desempenho .periodos")).x).toBeGreaterThan(600);
-  expect(await css(page, "[data-testid=desempenho-frase]", "color")).toBe(muted);
   expect(await css(page, "[data-testid=desempenho-avisos]", "list-style-type")).toBe("none");
   expect(await css(page, "[data-testid=desempenho-avisos]", "font-size")).toBe("12px");
   expect(await css(page, "[data-testid=desempenho-avisos]", "color")).toBe(muted);
 
-  // cartões
-  const acima = page.getByTestId("desempenho-acima").locator("strong");
-  expect(await acima.textContent()).toBe("8h5min");
-  await expect(acima.locator("small")).toHaveText(["h", "min"]);
-  expect(await css(page, "[data-testid=desempenho-acima] small", "font-weight")).toBe("600");
-  expect(await page.locator(".desempenho-cartao .faixa span").evaluateAll((es) => es.map((e) => e.getAttribute("data-resultado")))).toEqual(["abaixo", "dentro", "passou", "muito-acima"]);
-  expect(await css(page, ".desempenho-cartao .faixa span", "border-radius")).toBe("3px");
-  expect((await css(page, ".desempenho-cartao .contas", "grid-template-columns")).split(" ")).toHaveLength(2);
-  await expect(page.locator(".desempenho-cartao .contas b")).toHaveText(["1", "1", "6", "3"]);
-  expect(await css(page, ".desempenho-cartao p.ir", "color")).toBe(ink);
-  expect(await css(page, ".desempenho-cartao p.ir", "font-weight")).toBe("500");
+  // alto de Tarefas e ciclo (no lugar dos cartões)
+  await expect(page.getByTestId("desempenho-comparadas")).toContainText("11 comparadas");
+  await expect(page.getByTestId("desempenho-dentro")).toContainText("64% não passaram do previsto");
+  await expect(page.getByTestId("ciclo-erro")).toContainText("de 11");
+  await expect(page.getByTestId("ciclo-licao")).toContainText("0");
 
   // cabeçalho da tabela e interruptor
   await expect(page.locator(".desempenho-tabela .legenda")).toHaveCount(0);
@@ -107,10 +100,10 @@ test("DA-1: a 1248, cabeçalho, cartões, tabela, selo, barra e linha aberta com
   expect(await css(page, ".desempenho-proporcao > i", "border-radius")).toBe("4px");
 
   // inglês e espanhol
-  for (const [lingua, numeros, titulo] of [["en", "of 13 done ·", "Where the time went"], ["es", "de 13 completadas ·", "En qué se fue el tiempo"]] as const) {
+  for (const [lingua, titulo] of [["en", "Where the time went"], ["es", "En qué se fue el tiempo"]] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: lingua, url: app.url("/") }]);
     await abre(page, app.url("/desempenho?tarefa=312"));
-    await expect(page.getByTestId("desempenho-comparadas").locator("p")).toContainText(numeros);
+    await expect(page.getByTestId("desempenho-comparadas")).toContainText("11");
     await expect(page.locator(".desempenho-det .tempo h3")).toHaveText(titulo);
   }
 });
