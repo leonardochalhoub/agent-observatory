@@ -32,7 +32,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
+accepted: true
 evidence_refs: []
 
 tests:
@@ -43,6 +43,12 @@ signed_off: true
 signed_off_by: supervisor:Rosa
 signed_off_at: 2026-12-24T15:45:54Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:cdde28e3e99e4beb257aa9ca41736b3a8893fcc87e66d02c2344b3e4d1aead1d
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T15:51:19Z
+accepted_tier: 1
+accepted_attempt_id: edc6752d-34f0-49bf-8c46-8437a7d9ace1
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:cdde28e3e99e4beb257aa9ca41736b3a8893fcc87e66d02c2344b3e4d1aead1d
+acceptance_record_digest: sha256:38a78365158e8cc051bc35b76c72a75cdc4d89fd22d89fc9f3c71b17b49a95d4
 ---
 Papel: worker Hugo | task-architect; a folha é lida pelo executor de tipos e unidade (`especialista-dados-ts`).
 
