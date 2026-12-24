@@ -3,6 +3,7 @@ import "./desempenho-causas.css";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { NOME_DA_CAUSA } from "./Desempenho";
+import { Desenho, DESENHO_DA_LEITURA } from "./DesempenhoLicoes";
 import { int } from "./format";
 import { t, type Chave } from "@/lib/idioma";
 import { curto } from "@/lib/indicadores";
@@ -74,6 +75,7 @@ function Licao({ l }: { l: LinhaDaCausa }) {
   const { leitura, com, de } = l.licao;
   return (
     <span className="dc-selo" data-leitura={leitura}>
+      <Desenho nome={DESENHO_DA_LEITURA[leitura]} lado={12} />
       {leitura === "voltou" ? t("voltou em {n} de {m}", { n: int(com), m: int(de) }) : t(leitura === "cedo" ? "cedo para dizer" : leitura === "nao-voltou" ? "não voltou" : "ajudou")}
     </span>
   );
@@ -160,9 +162,7 @@ export function DesempenhoCausas({
                   </div>
                   {/* sem onClick próprio: o clique sobe para a linha */}
                   <button type="button" className="dc-seta" aria-expanded={abriu} aria-label={t(abriu ? "Fechar tarefas de {causa}" : "Abrir tarefas de {causa}", { causa: nome })}>
-                    <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true">
-                      <path d="M2.5 4.5 6 8l3.5-3.5" />
-                    </svg>
+                    <Desenho nome="seta" lado={18} />
                   </button>
                 </div>
                 {abriu && (
