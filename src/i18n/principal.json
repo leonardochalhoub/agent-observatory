@@ -203,5 +203,7 @@
   "Total: {n} tentativas": ["Total: {n} intentos", "Total: {n} attempts"],
   "{n}ª tentativa · os números são só dela": ["{n}.º intento · las cifras son solo suyas", "Attempt {n} · figures are for this attempt only"],
   "Tentativas anteriores": ["Intentos anteriores", "Earlier attempts"],
-  "Continuou em outro SUPERVISOR": ["Continuó con otro SUPERVISOR", "Continued under another SUPERVISOR"]
+  "Continuou em outro SUPERVISOR": ["Continuó con otro SUPERVISOR", "Continued under another SUPERVISOR"],
+  "Mais": ["Más", "More"],
+  "Arraste o desenho para ver o resto.": ["Arrastra el dibujo para ver el resto.", "Drag the diagram to see the rest."]
 }
