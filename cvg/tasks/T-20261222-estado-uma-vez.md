@@ -5,7 +5,7 @@ titulo: "Estado uma vez"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -35,8 +35,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/idioma.spec.ts
+  na: "tests/unit/idioma.spec.ts já existe e está vermelho na base"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
