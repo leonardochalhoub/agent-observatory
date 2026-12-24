@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { despachada, openable } from "../components/openable";
 import type { EstadoAgente } from "../lib/estado";
-import { papelDaPosicao, semEspecialistaTexto, TEXTO_FONTE, type Catalogo, type Fonte, type Papel } from "../lib/papel";
+import { aberturaDe, papelDaPosicao, semEspecialistaTexto, TEXTO_ABERTURA, TEXTO_FONTE, type Abertura, type Catalogo, type Fonte, type Papel } from "../lib/papel";
 import { porCusto } from "../lib/barras";
 import { ordena, type Gasto, type Operacao } from "../lib/operacoes";
 import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } from "../lib/period";
@@ -53,6 +53,8 @@ export interface RunSummary {
   /** especialista por fonte estruturada (src/lib/papel.ts); null = não declarado */
   especialista: string | null;
   catalogo: Catalogo | null;
+  /** sessão de despacho que ainda não disse a especialidade: "abrindo", e depois de 2 min o aviso; null nas demais */
+  abertura: Abertura | null;
 }
 export interface Judgment {
   verdict: string | null;
@@ -264,8 +266,12 @@ function summary(r: any, models: Map<string | null, { length: number }>, judged:
     judgment: judged.get(r.id) ?? null,
     especialista: r.especialista ?? null,
     catalogo: r.catalogo ?? null,
+    abertura: aberturaDe(semDeclaracao(r.fontes), r.started_at ?? null, clock()),
   };
 }
+
+/** A marca de `fontes` de quem é supervisor sem especialidade declarada (gravada por `deriveAgentes`); só a forma exata, sem ler o JSON. */
+const semDeclaracao = (fontes: unknown) => typeof fontes === "string" && fontes.includes('"semDeclaracao":true');
 
 /** Mensagens do usuário por execução, na ordem do instante; a 1ª é o pedido (no Codex, a 1ª que não é só contexto injetado). */
 const USER_MESSAGES = (onde: string) => `SELECT e.run_id, e.body, r.source FROM event e JOIN run r ON r.id = e.run_id
@@ -689,13 +695,15 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
     const own = byRun.get(r.id) ?? [];
     const subtreeRuns = reach(r.id);
     const papel = papelOf(r);
-    const semEspecialista = semEspecialistaTexto({
+    const resumo = summary(r, group(own, (c) => c.model), judged, spawned);
+    // a sessão que ainda não disse a especialidade diz o que está fazendo (B-3 e B-4); sem isso, o que ela é
+    const semEspecialista = resumo.abertura ? TEXTO_ABERTURA[resumo.abertura] : semEspecialistaTexto({
       supervisor: papel === "supervisor",
       executor: /cvg-wt-/.test(r.cwd ?? ""),
       temPai: parents.has(r.id) || !!r.aberto_por,
       entregue: r.papel === "worker",
     });
-    return { ...summary(r, group(own, (c) => c.model), judged, spawned), papel, semEspecialista, own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
+    return { ...resumo, papel, semEspecialista, own: metric(own, spans), subtree: sum(subtreeRuns), subtreeRuns, hasChildren: children.has(r.id), maxContext: maxContext(own), effort: lastEffort(own) };
   });
   // estado verdadeiro de cada execução numa passada: o papel e os descendentes já estão calculados acima
   const estados = estadosDe(db, base.map((n) => n.id), {
