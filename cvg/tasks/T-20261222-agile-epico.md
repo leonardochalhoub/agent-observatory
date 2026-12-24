@@ -161,6 +161,7 @@ eval_1() {
 }
 # eval_2: a página e a árvore no navegador de teste (tela). O build roda fora da trava; depois, só os casos que cobrem B-1 a B-9.
 eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   cd "$(git rev-parse --show-toplevel)" || return 1
   set -o pipefail
   npm run build 2>&1 | tail -40 || return 1
