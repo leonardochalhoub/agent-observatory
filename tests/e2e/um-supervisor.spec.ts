@@ -71,7 +71,7 @@ test("US-3: a lista diz nome, situação, início e custo de cada um, sem campo 
   // a mesma ordem da página: quem trabalha primeiro, depois o mais novo
   await expect(itens(page)).toHaveText([/Etapa sintética 1/, /Etapa sintética 3/, /Etapa sintética 2/]);
   await expect(itens(page).nth(0)).toContainText("Em andamento");
-  await expect(itens(page).nth(0)).toContainText("início 22/12");
+  await expect(itens(page).nth(0)).toContainText("início 21/12 22:00");
   await expect(itens(page).nth(0)).toContainText("≈ US$ 1,25");
   await expect(itens(page).nth(1)).toContainText("Concluído");
   await expect(itens(page).nth(2), "sem custo não vira zero").not.toContainText("US$");
