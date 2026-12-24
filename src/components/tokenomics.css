@@ -34,7 +34,11 @@
 .tk #b1 { padding-top: 12px; }
 .tk .vivo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding-top: 4px; }
 .tk .vivo p { margin: 0; }
-.tk .vivo .pausar { min-height: 32px; font-size: 13px; padding: 4px 10px; }
+/* a pausa é a da peça comum (AoVivo): com o painel fechado, só o botão dela fica à vista, ao lado da pílula */
+.tk .vivo .ao-vivo { flex: 0 1 auto; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tk .vivo .ao-painel:not(:popover-open) { display: flex; position: static; inset: auto; margin: 0; width: auto; height: auto; padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; }
+.tk .vivo .ao-painel:not(:popover-open) > :not(.ao-pausa) { display: none; }
+.tk .vivo .ao-painel:not(:popover-open) button.ao-pausa { width: auto; }
 .tk .carregando { min-height: 70vh; text-align: center; }
 .tk .carregando p { margin-inline: auto; }
 .tk .topo { text-align: center; }
@@ -133,6 +137,32 @@
 .tk dialog .lista button { border: 0; background: none; padding: 2px 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .tk .fim { padding: 8px 16px 16px; max-width: calc(42ch + 32px); margin: auto; }
 
+/* blocos 4 a 8 */
+.tk .regua { list-style: none; padding: 0; margin: 16px 0; }
+.tk .regua li { display: grid; grid-template-columns: 44px 1fr 92px; gap: 12px; align-items: center; padding: 4px 8px; border-radius: 12px; font-size: 15px; line-height: 22px; max-width: none; }
+.tk .regua li.aqui { background: var(--tk-card); outline: 2px solid var(--tk-fact); }
+.tk .regua .n { font: 600 28px/34px var(--font-fraunces), Georgia, serif; text-align: center; }
+.tk .trilho { display: block; height: 8px; margin-top: 4px; }
+.tk .trilho i { display: block; height: 8px; background: var(--tk-fact); border-radius: 4px; }
+.tk .tr i.est { background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--tk-team) 10%, transparent) 7px 9px); }
+.tk .tr i.faixaA { background: none; border-style: dotted !important; }
+.tk .seg { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.tk section .seg button[aria-pressed="true"] { background: var(--tk-ink); color: var(--tk-paper); }
+.tk .custo { font: 600 36px/42px var(--font-fraunces), Georgia, serif; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.tk .custoL { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.tk .custoL .leg { flex: 1 1 130px; margin: 0; }
+.tk table.sal { font-size: 13px; table-layout: auto; }
+.tk section .sal td + td, .tk section .sal th + th { text-align: right; padding-left: 6px; }
+.tk .sal td + td { white-space: nowrap; }
+.tk .sugs { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 12px; max-width: 900px; margin: 0 auto; }
+.tk .sugs .sug { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0; align-content: start; margin: 0; padding: 16px; font-size: 15px; line-height: 22px; }
+.tk .sug { margin: 12px 0; }
+.tk .lista, .tk .sal, .tk dialog { overflow-wrap: anywhere; }
+.tk .lista small { display: block; max-width: 42ch; }
+.tk section .lista button:not(.num) { border: 0; background: none; padding: 2px 0; min-height: 28px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.tk sup { margin: 0 2px; line-height: 0; }
+.tk section sup button.ref { border: 0; background: none; min-height: 24px; min-width: 24px; padding: 0; text-align: center; font-size: 12px; line-height: 24px; text-decoration: underline; }
+
 @media (min-width: 761px) {
   .tk .indice { position: sticky; top: 39px; z-index: 4; border-bottom: 1px solid var(--tk-line); }
   .tk .barra > div { flex-wrap: nowrap; padding: 3px 12px; }
@@ -158,7 +188,11 @@
   .tk #campos.on { display: grid; gap: 8px; }
   .tk #campos label { justify-content: space-between; }
   .tk #campos select, .tk #campos input { width: 240px; }
-  .tk .vivo .pausar { min-height: 44px; }
+  .tk .sugs { grid-template-columns: 1fr; }
+  .tk .sugs .sug { display: block; margin-bottom: 12px; }
+  .tk table.sal { font-size: 12px; }
+  .tk section sup button.ref { min-width: 44px; min-height: 44px; line-height: 44px; margin: -10px 0; }
+  .tk section .lista button:not(.num) { min-height: 44px; }
   .tk .card { padding: 16px; }
   .tk .gigante { font-size: 60px; line-height: 66px; }
   .tk .barra > div { justify-content: space-between; }
