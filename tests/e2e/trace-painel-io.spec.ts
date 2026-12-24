@@ -2,7 +2,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { fakeSecrets } from "../fixtures/make";
 import { expect, test, writeRows } from "./app";
 
@@ -22,7 +22,7 @@ const IO: Record<string, unknown> = {
     output: [msg("assistant", "Resposta literal.\n  com espaços", { truncated: true, cutAtBytes: 32_768 })],
   },
   m2: { kind: "modelo", input: [], output: [], semLigacao: true },
-  f1: { kind: "ferramenta", input: [msg("tool_call", '{"command":"ls"}', { name: "Bash" })], output: [msg("tool", "a.txt\nb.txt")] },
+  f1: { kind: "ferramenta", input: [msg("tool_call", JSON.stringify({ command: 'ls -la\nprintf "a\\nb"', description: "Lista os arquivos" }), { name: "Bash" })], output: [msg("tool", "a.txt\nb.txt")] },
   j1: { kind: "julgamento", input: [msg("user", "Pedido de avaliação")], output: [msg("assistant", "Veredito com critérios")], veredito: { verdict: "UPHELD", passes: 1, judgeType: "juiz de código e SQL" } },
 };
 const PASSOS = {
@@ -45,6 +45,7 @@ async function cena(page: Page) {
 }
 const painel = (page: Page) => page.getByTestId("painel");
 const bloco = (page: Page, nome: "recebeu" | "respondeu" | "voltou") => painel(page).locator(`[data-bloco="${nome}"]`);
+const textoDe = (alvo: Locator) => alvo.evaluate((e) => e.textContent);
 const passo = (page: Page, texto: string) => page.getByTestId("passo").filter({ hasText: texto }).first();
 const abre = async (page: Page, app: { url: (p: string) => string }, passoId = "m1") => {
   await cena(page);
@@ -126,7 +127,7 @@ test("TP-7: 'Copiar' avisa 'Copiado' numa região aria-live", async ({ page, con
 test("TP-8: ferramenta mostra a chamada e o resultado; juiz mostra o veredito; sem ligação diz 'Respondeu (texto não registrado)'; falha do /io não derruba a lista", async ({ page, start }) => {
   const app = await start();
   await abre(page, app, "f1");
-  await expect(bloco(page, "recebeu")).toContainText('{"command":"ls"}');
+  expect(await textoDe(bloco(page, "recebeu").getByTestId("bloco-texto"))).toBe('ls -la\nprintf "a\\nb"\n\ndescription: Lista os arquivos');
   await expect(bloco(page, "voltou")).toContainText("a.txt");
   await page.goto(app.url("/traces/9600?span=j1"));
   await expect(painel(page).getByTestId("bloco-veredito")).toHaveText(/aceito.*juiz de código e SQL/);
@@ -190,7 +191,7 @@ test("TP-12: uma seta troca o passo do painel, na ordem da lista (sem agrupar po
   const app = await start();
   await abre(page, app);
   await passo(page, "ls").click();
-  await expect(bloco(page, "recebeu")).toContainText('{"command":"ls"}');
+  await expect(bloco(page, "recebeu")).toContainText("description: Lista os arquivos");
   await page.keyboard.press("ArrowUp");
   await expect(painel(page)).toContainText("Respondeu (texto não registrado)");
   await page.keyboard.press("ArrowUp");
@@ -218,4 +219,34 @@ test("TP-AX: o painel passa no axe nos dois temas (serious e critical)", async (
     const r = await new AxeBuilder({ page }).include('[data-testid="painel"]').analyze();
     expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
   }
+});
+
+test("TP-15: a chamada de cada ferramenta que o modelo pediu aparece como ele escreveu, sem a embalagem JSON; 'Copiar' leva o mesmo texto e os dados brutos ficam no botão", async ({ page, context, start }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const app = await start();
+  await cena(page);
+  const pedidos = [msg("tool_call", JSON.stringify({ command: "cd /x\nnpm test", timeout: 5000 }), { name: "Bash" }), msg("tool_call", '{"file_path":"/x/a.ts","limit":5}', { name: "Read" })];
+  await page.route("**/api/runs/9600/spans/m2/io", (route) => route.fulfill({ json: { kind: "modelo", input: [msg("tool", "Mudei **`src/a.ts`** e **só isso**.")], output: [msg("thinking", ""), ...pedidos] } }));
+  await page.goto(app.url("/traces/9600?span=m2"));
+  // código dentro do negrito é código em negrito: nenhuma crase à mostra
+  expect(await textoDe(bloco(page, "recebeu").getByTestId("bloco-texto"))).toBe("Mudei src/a.ts e só isso.");
+  await expect(bloco(page, "recebeu").locator("strong")).toHaveText(["src/a.ts", "só isso"]);
+  await expect(bloco(page, "recebeu").locator("strong code")).toHaveText("src/a.ts");
+  // raciocínio sem texto gravado não ganha botão
+  await expect(painel(page).getByRole("button", { name: /^Dados brutos/ })).toBeVisible();
+  await expect(painel(page).getByRole("button", { name: /^Raciocínio/ })).toHaveCount(0);
+  const textos = ["cd /x\nnpm test\n\ntimeout: 5000", "file_path: /x/a.ts\nlimit: 5"];
+  const mostra = bloco(page, "respondeu").getByTestId("bloco-texto");
+  await expect(mostra).toHaveCount(2);
+  expect([await textoDe(mostra.nth(0)), await textoDe(mostra.nth(1))]).toEqual(textos);
+  // só código no bloco: a altura é um número inteiro de linhas de 20 px, nenhuma cortada ao meio
+  const caixa = bloco(page, "respondeu").locator("[data-caixa]");
+  await expect(caixa).toHaveAttribute("data-linha", "20");
+  expect((await caixa.evaluate((e) => e.getBoundingClientRect().height)) % 20).toBe(0);
+  await bloco(page, "respondeu").getByRole("button", { name: /^Copiar/ }).click();
+  await expect(painel(page).locator('[aria-live="polite"]')).toContainText("Copiado");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(textos.join("\n\n"));
+  await painel(page).getByRole("button", { name: /^Dados brutos/ }).click();
+  await expect(painel(page).locator(".tno-gaveta")).toContainText('file_path');
+  await expect(painel(page).locator(".tno-gaveta")).toContainText('\\"limit\\":5');
 });
