@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T12:00:00Z
-graph_revision_digest: sha256:ef4b73c84c890947707ec1aa6a192af9d198c9af11db181c25f358e8d181c2c4
+graph_revision_digest: sha256:b9e3cd10e93122684db645fcf69d04af32730ea3cd1fb55f29135f384935ffd6
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1217,6 +1217,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T12:00:00Z
   validator_version: 2
+- id: T-20261222-agile-epicos-d
+  path: cvg/tasks/T-20261222-agile-epicos-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T12:00:00Z
+  validator_version: 2
 - id: T-20261222-agile-registro-d
   path: cvg/tasks/T-20261222-agile-registro-d.md
   status: ready
@@ -2296,6 +2302,7 @@ ready_queue:
   - T-20261221-traces-temperatura
   - T-20261222-aba-factories-c2
   - T-20261222-agile-conversa
+  - T-20261222-agile-epicos-d
   - T-20261222-agile-registro-d
   - T-20261222-aprendeu-acabamento-c2
   - T-20261222-aprendeu-causas
@@ -2420,8 +2427,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 348
-  ready: 319
+  total: 349
+  ready: 320
   in_progress: 0
   blocked: 0
   done: 0
