@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T15:30:00Z
-graph_revision_digest: sha256:29de2a0e17023e4181240c2767f360ae636214320633d0eddcdee4971480f7fb
+graph_revision_digest: sha256:509d32ed572e23590ad586758517ea322b5b03c26ce987996feecc3acbc11de0
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1247,6 +1247,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
+- id: T-20261222-ao-vivo-base
+  path: cvg/tasks/T-20261222-ao-vivo-base.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
 - id: T-20261222-aprendeu-acabamento-c2
   path: cvg/tasks/T-20261222-aprendeu-acabamento-c2.md
   status: ready
@@ -1493,8 +1499,8 @@ tasks:
   effort: S
   last_validated: 2026-12-24T15:30:00Z
   validator_version: 2
-- id: T-20261222-factory-nas-execucoes
-  path: cvg/tasks/T-20261222-factory-nas-execucoes.md
+- id: T-20261222-factory-nas-execucoes-c2
+  path: cvg/tasks/T-20261222-factory-nas-execucoes-c2.md
   status: ready
   effort: XS
   last_validated: 2026-12-24T15:30:00Z
@@ -1897,6 +1903,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-tentativas-juntas
   path: cvg/tasks/T-20261222-tentativas-juntas.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T15:30:00Z
+  validator_version: 2
+- id: T-20261222-tira-do-quadro-d
+  path: cvg/tasks/T-20261222-tira-do-quadro-d.md
   status: ready
   effort: S
   last_validated: 2026-12-24T15:30:00Z
@@ -2421,6 +2433,7 @@ ready_queue:
   - T-20261222-agile-epicos-d
   - T-20261222-agile-registro-d
   - T-20261222-agora-na-resposta-d
+  - T-20261222-ao-vivo-base
   - T-20261222-aprendeu-acabamento-c2
   - T-20261222-aprendeu-causas
   - T-20261222-aprendeu-celular
@@ -2462,7 +2475,7 @@ ready_queue:
   - T-20261222-factories-no-periodo-c2
   - T-20261222-factories-selos
   - T-20261222-factory-nas-contas-d
-  - T-20261222-factory-nas-execucoes
+  - T-20261222-factory-nas-execucoes-c2
   - T-20261222-factory-nas-listas
   - T-20261222-filtro-na-coluna-c2
   - T-20261222-finops-acabamento-c2
@@ -2530,6 +2543,7 @@ ready_queue:
   - T-20261222-tema-novo
   - T-20261222-tentativas-folha
   - T-20261222-tentativas-juntas
+  - T-20261222-tira-do-quadro-d
   - T-20261222-todos-com-especialista-c2
   - T-20261222-trace-acabamento
   - T-20261222-trace-cabecalho
@@ -2560,8 +2574,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 368
-  ready: 339
+  total: 370
+  ready: 341
   in_progress: 0
   blocked: 0
   done: 0

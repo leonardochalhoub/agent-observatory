@@ -156,7 +156,8 @@
 .quadro-cartao[data-espera] { border-left: 4px solid var(--espera); background: color-mix(in srgb, var(--espera) 12%, var(--color-canvas)); }
 
 .quadro-cabeca { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
-.quadro-icone { flex: none; font-size: 12px; line-height: 19px; color: var(--cor); }
+/* o ícone mora na margem esquerda do cartão (os 12 px do padding): a largura que ele tomava do título é a do botão de tirar */
+.quadro-icone { position: absolute; left: 0; width: 12px; text-align: center; font-size: 12px; line-height: 19px; color: var(--cor); }
 .quadro-titulo { min-width: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
 /* texto secundário: o azul de --ocioso-t fica abaixo de 4,5:1 sobre o cartão claro; a cor do estado segue na borda */
 .quadro-agora { font-size: 12px; line-height: 16px; color: var(--color-muted); }
@@ -198,6 +199,28 @@
 .quadro-selo .quadro-selo-volta { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; margin: 0; width: max-content; min-height: 28px; color: var(--color-ink); }
 .quadro-falha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; padding: 6px 10px; border: 1px solid var(--erro); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink); font-size: 12px; overflow-wrap: anywhere; }
 .quadro-falha button { min-height: 28px; }
+/* F61: tirar do quadro. O botão fica sobre o canto de cima; o título guarda o lugar dele com um float de uma linha.
+   18 px cobrem o desenho do botão que passa do padding. O ícone saiu do fluxo para devolver ao título quase toda essa largura
+   (os glifos têm menos de 12 px em alguns estados); a altura é conferida no navegador pelo TQ-6 */
+.quadro-tirar { position: absolute; right: 8px; top: 8px; z-index: 1; }
+.quadro-tirar > button { position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; background: transparent; border-color: transparent; color: var(--color-muted); }
+.quadro-tirar > button:hover { color: var(--color-ink); border-color: var(--color-control-border); }
+.quadro-tirar > button:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 0; }
+.quadro-tirar-vao { float: right; width: 18px; height: 19px; }
+.quadro-filtro-linha { padding-right: 24px; }
+.quadro-item[data-confirma] .quadro-cartao { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.quadro-confirma { display: grid; gap: 2px; min-height: 62px; padding: 6px 12px; border: 1px solid var(--color-control-border); border-top: 0; border-radius: 0 0 12px 12px; background: var(--color-canvas); font-size: 12px; line-height: 16px; color: var(--color-body); animation: quadro-acende 120ms ease-out; }
+.quadro-confirma p { margin: 0; }
+.quadro-confirma-pergunta { font-weight: 600; color: var(--color-ink); }
+.quadro-confirma-botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
+.quadro-confirma button { min-height: 28px; font-size: 12px; }
+.quadro-confirma button[aria-disabled="true"] { color: var(--color-muted); cursor: default; }
+.quadro-revisao { display: flex; align-items: center; min-height: 24px; font-size: 12px; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+/* abaixo de 1200 px ou sem mouse, o alvo é de 44 px sem mudar o desenho */
+@media (max-width: 1199px), (hover: none) {
+  .quadro-tirar > button::after { content: ""; position: absolute; inset: -9px; }
+}
+
 /* com mouse, o botão só aparece no cartão apontado ou com o foco nele, no lugar de "há X min" */
 @media (min-width: 901px) and (hover: hover) and (pointer: fine) {
   .quadro-posicao { opacity: 0; }
@@ -215,4 +238,11 @@
   .quadro-posicao { position: relative; right: auto; bottom: auto; align-self: flex-start; }
   .quadro-posicao > button, .quadro-selo button, .quadro-menu button, .quadro-falha button { min-width: 44px; min-height: 44px; }
   .quadro-selo button { margin: 0; }
+  /* o botão de tirar tem 44 px, no canto do cartão: 48 px são a coluna do botão de posição e o vão */
+  .quadro-tirar { top: 0; right: 48px; }
+  .quadro-tirar > button { width: 44px; height: 44px; }
+  .quadro-tirar > button::after { content: none; }
+  .quadro-tirar-vao { width: 32px; height: 36px; }
+  .quadro-item[data-confirma]:not([data-arrastando]) { display: block; }
+  .quadro-confirma button, .quadro-revisao { min-width: 44px; min-height: 44px; }
 }

@@ -1,0 +1,68 @@
+/* pílula ao vivo: só tokens do tema */
+:root { --ao-trilho: light-dark(#e4e4e7, #27272a); --ao-ink: light-dark(#18181b, #f4f4f5); --ao-inv: light-dark(#fafafa, #18181b); --ao-hover: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .1)); }
+.ao-vivo { position: relative; display: inline-flex; align-items: center; flex: none; }
+.ao-vivo > button { position: relative; min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 16px; background: transparent; box-shadow: none; }
+.ao-vivo > button::before { content: ""; position: absolute; inset: 0; }
+.ao-pilula { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 10px; border-radius: 16px; background: var(--ao-trilho); color: var(--color-ink); font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ao-vivo > button:hover .ao-pilula { background-image: linear-gradient(var(--ao-hover), var(--ao-hover)); }
+.ao-vivo > button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.ao-rotulo { font-weight: 600; }
+.ao-pilula:is([data-estado="vivo"], [data-estado="buscando"], [data-estado="recente"], [data-estado="pausado"]) .ao-rotulo { text-transform: uppercase; letter-spacing: .08em; }
+.ao-filete { flex: none; width: 1px; height: 14px; background: var(--color-muted); opacity: .5; }
+.ao-texto { color: var(--color-muted); }
+.ao-pilula[data-estado="velho"] :is(.ao-texto, .ao-sinal) { color: var(--espera-t); }
+.ao-pilula[data-estado="velho"] .ao-texto { font-weight: 600; }
+.ao-sinal { position: relative; flex: none; display: inline-block; width: 20px; height: 20px; color: var(--ao-ink); }
+.ao-sinal .ponto { position: absolute; left: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--ao-ink); }
+.ao-sinal .ponto.oco { background: transparent; border: 1.5px solid var(--ao-ink); }
+.ao-sinal .anel-v { position: absolute; left: 0; top: 0; width: 20px; height: 20px; border: 1.5px solid var(--ao-ink); border-radius: 50%; opacity: 0; transform: scale(.4); animation: ao-anel 1.6s ease-out infinite; }
+.ao-sinal .anel-v + .anel-v { animation-delay: .8s; }
+@keyframes ao-anel { 0% { transform: scale(.4); opacity: .55; } 100% { transform: scale(1); opacity: 0; } }
+.ao-sinal svg { position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ao-sinal svg.pausa { left: 4px; top: 4px; width: 12px; height: 12px; fill: currentColor; stroke: none; }
+.ao-sinal svg.arco { animation: ao-gira 1s linear infinite; }
+@keyframes ao-gira { to { transform: rotate(360deg); } }
+.ao-indica { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2; }
+.ao-painel { position: absolute; z-index: 30; right: 0; top: 40px; width: min(280px, calc(100vw - 16px)); padding: 12px; display: grid; gap: 12px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-subtle); box-shadow: 0 8px 24px rgb(0 0 0 / .3); white-space: normal; text-align: left; }
+.ao-painel button.ao-pausa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-width: 0; min-height: 32px; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--ao-trilho); color: var(--color-ink); font-size: 13px; line-height: 16px; font-weight: 600; box-shadow: none; }
+.ao-painel button.ao-pausa svg { width: 12px; height: 12px; flex: none; fill: currentColor; }
+.ao-painel button.ao-pausa[data-pausado] { background: var(--ao-ink); color: var(--ao-inv); }
+.ao-explica { margin: -4px 0 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.ao-legenda { margin: 0 0 -6px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.ao-grade-tempos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ao-grade-tempos button { min-width: 0; min-height: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--ao-trilho); color: var(--color-ink); font-size: 13px; font-weight: 600; box-shadow: none; }
+.ao-grade-tempos button[aria-checked="true"] { background: var(--ao-ink); color: var(--ao-inv); }
+.ao-grade-tempos button[aria-checked="true"]::before { content: "✓ "; }
+/* os lugares: na linha do título, à direita */
+.cab-lista { align-items: center; }
+@media (min-width: 701px) { .agile-cab > .ao-vivo { order: 1; } }
+@media (max-width: 700px) {
+  .agile-cab { display: flex; }
+  .agile-cab h1 { flex: 1 1 0; margin: 0; }
+  .agile-cab > .agile-busca { flex: 1 1 100%; order: 3; }
+  .agile-cab > .agile-medida { flex: 1 1 0; order: 4; }
+  .agile-cab > .agile-todos { flex: none; order: 4; margin: 0; }
+}
+.ao-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 32px; margin: 8px 0; }
+/* :first-child: vence o `.factories h1`, que tem o mesmo peso */
+.ao-cab > h1:first-child { margin: 0; }
+.factory-topo > .factory-selo { align-self: center; }
+.factory-topo > .ao-vivo { margin-left: auto; }
+@media (min-width: 900px) { .factory-topo > .ao-vivo { margin-left: 0; } .run-cabecalho > .ao-vivo { grid-area: aviso; } }
+@media (max-width: 899px) {
+  .run-cabecalho > .ao-vivo { order: 1; display: flex; justify-content: flex-end; align-items: center; min-height: 44px; }
+  .run-cabecalho > .cab-linha { order: 2; }
+  .run-cabecalho > .tabs { order: 3; }
+  .factory-topo > .ao-vivo { display: flex; align-items: center; min-height: 44px; }
+}
+@media (pointer: coarse), (max-width: 899px) { .ao-vivo > button::before { inset: -6px 0; } .ao-painel button.ao-pausa { height: 44px; min-height: 44px; border-radius: 22px; } }
+@media (max-width: 899px) { .ao-pref, .ao-pilula .ao-filete { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ao-sinal .anel-v { animation: none; opacity: .5; transform: scale(1); } .ao-sinal .anel-v + .anel-v { display: none; } .ao-sinal svg.arco { animation: none; } }
+
+/* o painel é um popover: fechado não aparece (o display:grid acima venceria o do navegador) */
+.ao-painel:not(:popover-open) { display: none; }
+.ao-painel:popover-open { position: fixed; inset: auto; margin: 0; color: var(--color-ink); }
+.ao-tentar { position: relative; margin-left: 8px; min-height: 32px; font-size: 12px; }
+@media (max-width: 899px) { .ao-tentar { min-height: 44px; margin-left: 4px; } }
+/* pausado, nenhuma animação da página anda (esta regra, uma vez só) */
+html[data-pausado] :is(*, *::before, *::after) { animation-play-state: paused !important; }

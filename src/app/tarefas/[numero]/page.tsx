@@ -4,7 +4,8 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLive } from "@/components/data";
 import { Detail, type Abrir } from "@/components/Detail";
-import { dateTime, duration, int, usd } from "@/components/format";
+import { dataCurta, dateTime, duration, int, usd } from "@/components/format";
+import { gravaNoQuadro } from "@/components/revisao";
 import { Estado } from "@/components/Estado";
 import { Graph } from "@/components/Graph";
 import { Spec, useSpec } from "@/components/Spec";
@@ -289,6 +290,21 @@ export default function Page() {
   useEffect(() => {
     if (specAVista) setEscolha((e) => e ?? "spec");
   }, [specAVista]);
+  // voltar ao quadro: a hora de saída já desfeita (esconde a tag até o dado novo chegar) e a tarefa em que a gravação falhou
+  const [voltou, setVoltou] = useState<string | null>(null);
+  const [naoVoltou, setNaoVoltou] = useState<string | null>(null);
+  const voltando = useRef(false);
+  const voltaAoQuadro = async (revisao: string) => {
+    if (voltando.current) return;
+    voltando.current = true;
+    setNaoVoltou(null);
+    const ok = await gravaNoQuadro(Number(numero), false);
+    voltando.current = false;
+    if (!ok) return setNaoVoltou(numero);
+    setVoltou(revisao);
+    // o botão sai da tela: o foco vai para a aba escolhida
+    document.querySelector<HTMLElement>('[data-testid="tarefa-trilho"] [aria-selected="true"]')?.focus({ preventScroll: true });
+  };
 
   if (carga.estado === "carregando") return <main><Estado tipo="carregando" /></main>;
   if (carga.estado === "nao-achada")
@@ -308,6 +324,7 @@ export default function Page() {
   const { calls } = t.total;
   const tokens = t.total.tokens.total;
   const resumo = t.resumo?.trim() ?? "";
+  const revisao = t.revisao && t.revisao !== voltou ? t.revisao : null;
   // o resumo que repete o título não aparece
   const comResumo = resumo !== "" && resumo !== t.titulo.trim();
   const alternaDe = (ref: string) => (aberto: boolean) =>
@@ -355,6 +372,11 @@ export default function Page() {
           <span aria-hidden="true">{estado.icone} </span>
           {estado.texto}
         </span>
+        {revisao !== null && (
+          <span data-testid="tag-revisao" className="pilula">
+            {traducao("Revisão")}
+          </span>
+        )}
         {/* trilho na linha do título, à direita: a aba Arquitetura e a aba Spec */}
         <div data-testid="tarefa-trilho" role="tablist" className="tarefa-trilho">
           <button
@@ -395,6 +417,15 @@ export default function Page() {
           </button>
         </div>
       </div>
+      {revisao !== null && (
+        <div data-testid="pagina-revisao" className="tarefa-faixa-linha" style={{ alignItems: "center" }}>
+          <span>{traducao("Fora do quadro desde {quando}.", { quando: dataCurta(revisao) })}</span>
+          <button type="button" style={{ minHeight: largo ? 28 : 44 }} onClick={() => void voltaAoQuadro(revisao)}>
+            {traducao("Voltar para o quadro")}
+          </button>
+        </div>
+      )}
+      {naoVoltou === numero && revisao !== null && <Estado tipo="erro" acao={{ rotulo: traducao("Tentar de novo"), onClick: () => void voltaAoQuadro(revisao) }} />}
       <div className={detalhe ? "tarefa-corpo com-detalhe" : "tarefa-corpo"}>
         <div className="tarefa-centro">
           <div className="tarefa-faixa-linha">

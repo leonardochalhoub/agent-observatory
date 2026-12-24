@@ -36,7 +36,8 @@ const manda = (page: Page, tipo: string, data?: string) =>
   page.evaluate(([tipo, data]) => (window as any).__fontes.at(-1).dispatchEvent(Object.assign(new Event(tipo!), { data })), [tipo, data] as const);
 let n = 0;
 const aviso = (runIds: number[]) => JSON.stringify({ ts: `t${++n}`, runIds });
-const rotulo = (page: Page) => page.getByRole("status").filter({ hasText: /ao vivo|reconectando/ });
+// a pílula (execução e lista): "vivo" é a conexão boa; a primeira queda com dado de menos de 30 s é "recente"
+const rotulo = (page: Page) => page.locator(".ao-pilula");
 const visibilidade = (page: Page, v: string) =>
   page.evaluate((v) => {
     (window as any).__vis = v;
@@ -132,13 +133,13 @@ for (const tela of TELAS) {
     test("conexão que cai e volta", async ({ page, start }) => {
       const app = await start();
       const m = await monta(page, app);
-      await expect(rotulo(page)).toHaveText("ao vivo");
+      await expect(rotulo(page)).toHaveAttribute("data-estado", "vivo");
       await manda(page, "error");
-      await expect(rotulo(page)).toHaveText("reconectando…");
+      await expect(rotulo(page)).toHaveAttribute("data-estado", "recente");
       m.st.tree = agenteNovo;
       await expect.poll(() => page.evaluate(() => (window as any).__fontes.length)).toBe(2);
       await manda(page, "open");
-      await expect(rotulo(page)).toHaveText("ao vivo");
+      await expect(rotulo(page)).toHaveAttribute("data-estado", "vivo");
       await expect(tela.agentes(page)).toHaveCount(4);
     });
 
@@ -154,7 +155,8 @@ for (const tela of TELAS) {
       await manda(page, "change", dado);
       await page.waitForTimeout(500);
       expect(m.pedidos.tree).toBe(depois);
-      await expect(rotulo(page)).toHaveText(/^ao vivo · dados de \d\d:\d\d:\d\d$/);
+      await expect(rotulo(page)).toHaveAttribute("data-estado", "vivo");
+      await expect(page.locator(".ao-hora")).toHaveText(/^\d\d:\d\d:\d\d$/);
     });
 
     test("aba em segundo plano busca só ao voltar", async ({ page, start }) => {
@@ -209,22 +211,23 @@ test.describe("ao vivo: lista", () => {
 
   test("execução nova aparece, com a hora do último dado", async ({ page, start }) => {
     const m = await monta(page, await start());
-    await expect(rotulo(page)).toHaveText("ao vivo");
+    await expect(rotulo(page)).toHaveAttribute("data-estado", "vivo");
     m.st.runs = m.novo;
     await manda(page, "change", aviso([9601]));
     await expect(m.itens).toHaveCount(m.total + 1);
     await expect(m.itens.first()).toContainText("Execução ao vivo");
-    await expect(rotulo(page)).toHaveText(/^ao vivo · dados de \d\d:\d\d:\d\d$/);
+    await expect(rotulo(page)).toHaveAttribute("data-estado", "vivo");
+    await expect(page.locator(".ao-hora")).toHaveText(/^\d\d:\d\d:\d\d$/);
   });
 
   test("conexão que cai e volta", async ({ page, start }) => {
     const m = await monta(page, await start());
     await manda(page, "error");
-    await expect(rotulo(page)).toHaveText("reconectando…");
+    await expect(rotulo(page)).toHaveAttribute("data-estado", "recente");
     m.st.runs = m.novo;
     await expect.poll(() => page.evaluate(() => (window as any).__fontes.length)).toBe(2);
     await manda(page, "open");
-    await expect(rotulo(page)).toHaveText("ao vivo");
+    await expect(rotulo(page)).toHaveAttribute("data-estado", "vivo");
     await expect(m.itens).toHaveCount(m.total + 1);
   });
 

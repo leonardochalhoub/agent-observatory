@@ -5,10 +5,11 @@ import { contagem, emOrdem, noPeriodo, plural, seloDaFactory, seloDaTarefa, type
 import { datas, t, traduz, type Chave } from "@/lib/idioma";
 import { curto } from "@/lib/numero";
 import { lePeriodo, PERIODOS, type Periodo } from "@/lib/period";
-import { LiveStatus, useBusca, useLiveCalmo } from "./data";
+import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, usd } from "./format";
 import "./factories.css";
+import { AoVivo } from "./AoVivo";
 
 /** Os botões de período: o texto sai da tabela de idioma. */
 const ROTULO: Record<Periodo, Chave> = { dia: "Dia", semana: "Semana", mes: "Mês", "6meses": "6 meses" };
@@ -73,8 +74,18 @@ function SeloDe({ selo, testid }: { selo: Selo; testid: string }) {
   );
 }
 
-/** Os botões de período e, à direita, de que hora são os números da tela (`certo`; null até a primeira resposta). */
-function Periodos({ atual, certo }: { atual: Periodo; certo: number | null }) {
+/** Título e, à direita, a pílula com a hora dos números da tela (`certo`; null até a primeira resposta). */
+function Titulo({ texto, certo }: { texto: string; certo: number | null }) {
+  return (
+    <div className="ao-cab">
+      <h1>{texto}</h1>
+      <AoVivo dados={certo} />
+    </div>
+  );
+}
+
+/** Os botões de período. */
+function Periodos({ atual }: { atual: Periodo }) {
   return (
     <div className="factory-linha">
       <div role="group" aria-label={t("Período")} className="factory-periodos">
@@ -90,7 +101,6 @@ function Periodos({ atual, certo }: { atual: Periodo; certo: number | null }) {
           </button>
         ))}
       </div>
-      <LiveStatus dados={certo} />
     </div>
   );
 }
@@ -243,7 +253,8 @@ export function ListaDeFactories() {
 
   return (
     <div className="factories">
-      <Periodos atual={periodo} certo={certo} />
+      <Titulo texto={t("Factories")} certo={certo} />
+      <Periodos atual={periodo} />
       {corpo}
     </div>
   );
@@ -266,8 +277,8 @@ export function PaginaDaFactory({ id }: { id: string }) {
     return (
       <div className="factories">
         {voltar}
-        <h1>Factory</h1>
-        <Periodos atual={periodo} certo={certo} />
+        <Titulo texto="Factory" certo={certo} />
+        <Periodos atual={periodo} />
         {falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : <Estado tipo="carregando" linhas={4} />}
       </div>
     );
@@ -278,8 +289,8 @@ export function PaginaDaFactory({ id }: { id: string }) {
     return (
       <div className="factories">
         {voltar}
-        <h1>Factory</h1>
-        <Periodos atual={periodo} certo={certo} />
+        <Titulo texto="Factory" certo={certo} />
+        <Periodos atual={periodo} />
         <Estado tipo="vazio" texto={t("Esta factory não está no arquivo factories.yaml.")} acao={{ rotulo: t("Ver todas as factories"), href: `/factories${qs(periodo)}` }} />
       </div>
     );
@@ -295,9 +306,10 @@ export function PaginaDaFactory({ id }: { id: string }) {
       <div className="factory-topo">
         <h1>{nomeDe(f)}</h1>
         <SeloDe selo={seloDaFactory(f, instante)} testid="factory-estado" />
+        <AoVivo dados={certo} />
       </div>
       <p className="factory-resumo-pagina">{resumoDe(f)}</p>
-      <Periodos atual={periodo} certo={certo} />
+      <Periodos atual={periodo} />
       <section aria-label={t("Agora")} className="factory-agora-bloco">
         <p>{fraseAgora(f)}</p>
       </section>
