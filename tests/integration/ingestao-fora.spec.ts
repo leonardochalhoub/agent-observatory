@@ -19,8 +19,11 @@ const SESSOES = (dir: string) => {
   }
 };
 
-/** Ms de processador já gastos pela thread do laço de eventos do servidor (filho deste processo); o worker da ingestão conta em outra. Só Linux. */
-function cpuDoLaco(): () => number {
+/** Ms que uma thread já passou na fila, esperando processador (2º campo do schedstat). Só Linux. */
+const naFila = (thread: string) => Number(readFileSync(`/proc/${thread}/schedstat`, "utf8").split(" ")[1]) / 1e6;
+
+/** Espera na fila do laço do servidor (filho deste processo) somada à desta thread do teste: o atraso que a máquina cheia impõe. */
+function filaDaMaquina(): () => number {
   const ler = (arquivo: string) => {
     try {
       return readFileSync(`/proc/${arquivo}`, "utf8");
@@ -30,11 +33,11 @@ function cpuDoLaco(): () => number {
   };
   const filhos = readdirSync("/proc").filter((pid) => /^\d+$/.test(pid) && ler(`${pid}/stat`).split(") ").at(-1)!.split(" ")[1] === String(process.pid) && ler(`${pid}/cmdline`).includes("next"));
   expect(filhos, "um processo do servidor").toHaveLength(1);
-  return () => Number(ler(`${filhos[0]}/task/${filhos[0]}/schedstat`).split(" ")[0]) / 1e6;
+  return () => naFila(`${filhos[0]}/task/${filhos[0]}`) + naFila("thread-self");
 }
 
 describe("ingestão fora do caminho das requisições", () => {
-  test("I-1 com 500 sessões novas sendo ingeridas, a lista custa < 1 s de processador no laço (p95), o laço nunca gasta 200 ms seguidos e a ingestão termina", async () => {
+  test("I-1 com 500 sessões novas sendo ingeridas, a lista responde < 1 s (p95), o laço nunca para 200 ms (sem contar a fila do processador) e a ingestão termina", async () => {
     const dir = tmp();
     const cfg = config(dir);
     const claude = join(dir, "claude");
@@ -42,41 +45,36 @@ describe("ingestão fora do caminho das requisições", () => {
     const server = await startServer(cfg);
     try {
       await server.json("/api/runs?limit=1");
-      const cpu = cpuDoLaco();
-      let antes = cpu();
+      const fila = filaDaMaquina();
       SESSOES(claude);
       const lista: number[] = [];
       const laco: number[] = [];
-      const parede: number[] = [];
       let contagens: number[] = [];
       // termina quando a ingestão termina (as 500 aparecem) ou em 90 s; nunca por tempo fixo, que depende da máquina
       const fim = Date.now() + 90_000;
       let proxima = 0;
       while (Date.now() < fim && (contagens.at(-1) ?? 0) < ARQUIVOS) {
         // o cabeçalho do /api/stream sai sem consulta ao banco: o tempo até ele é o atraso do laço de eventos.
-        // O relógio varia com a carga da máquina; o que prende o laço aqui é medido pelo processador gasto nele.
+        // atraso = relógio − espera na fila do processador: sobra o que o laço gastou ou ficou bloqueado.
+        const f0 = fila();
         const t0 = performance.now();
         await get(server.port, "/api/stream");
-        parede.push(performance.now() - t0);
+        laco.push(performance.now() - t0 - (fila() - f0));
         if (performance.now() >= proxima) {
-          const c1 = cpu();
+          const f1 = fila();
+          const t1 = performance.now();
           const r = await get(server.port, "/api/runs?limit=50");
-          lista.push(cpu() - c1);
+          lista.push(performance.now() - t1 - (fila() - f1));
           expect(r.status).toBe(200);
           contagens.push(JSON.parse(r.body).all);
           proxima = performance.now() + 300;
         }
         await sleep(15);
-        const agora = cpu();
-        laco.push(agora - antes);
-        antes = agora;
       }
       lista.sort((a, b) => a - b);
       const p95 = lista[Math.ceil(lista.length * 0.95) - 1]!;
-      expect(p95, `p95 da lista em ms de CPU do laço (${lista.map(Math.round)})`).toBeLessThan(1000);
-      expect(Math.max(...laco), "maior gasto de CPU do laço entre duas medidas, em ms").toBeLessThan(200);
-      // espera que não gasta processador (um lock, uma chamada síncrona) só aparece no relógio: folga para a máquina cheia
-      expect(Math.max(...parede), "atraso máximo do laço no relógio, em ms").toBeLessThan(5_000);
+      expect(p95, `p95 da lista em ms, sem a fila do processador (${lista.map(Math.round)})`).toBeLessThan(1000);
+      expect(Math.max(...laco), "atraso máximo do laço em ms, sem a fila do processador").toBeLessThan(200);
       // a ingestão continua acontecendo e o banco só cresce: nenhuma leitura mostra menos do que a anterior
       expect(contagens.every((c, i) => i === 0 || c >= contagens[i - 1]!), `contagens ${contagens}`).toBe(true);
       expect(lista.length, "amostras da lista").toBeGreaterThanOrEqual(10);
