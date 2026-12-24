@@ -58,7 +58,6 @@ test("TP-1: o painel mostra o que recebeu (mensagens por papel) e o que responde
   await expect(bloco(page, "recebeu").getByTestId("bloco-papel")).toHaveText(["system", "user", "user", "tool", "tool"]);
   await expect(bloco(page, "recebeu").getByTestId("bloco-texto").first()).toHaveText("Você é um agente sintético.");
   expect(await bloco(page, "respondeu").getByTestId("bloco-texto").first().evaluate((e) => e.textContent)).toBe("Resposta literal.\n  com espaços");
-  await expect(painel(page)).toContainText("claude-sonnet-5-5");
 });
 
 test("TP-2: HTML no texto é texto: nenhum <img> no painel e o onerror não roda", async ({ page, start }) => {

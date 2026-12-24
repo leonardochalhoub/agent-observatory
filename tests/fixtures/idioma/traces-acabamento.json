@@ -1,0 +1,34 @@
+{
+  "baixo": [
+    "bajo",
+    "low"
+  ],
+  "médio": [
+    "medio",
+    "medium"
+  ],
+  "alto": [
+    "alto",
+    "high"
+  ],
+  "muito alto": [
+    "muy alto",
+    "very high"
+  ],
+  "máximo": [
+    "máximo",
+    "max"
+  ],
+  "passo {n} de {total}": [
+    "paso {n} de {total}",
+    "step {n} of {total}"
+  ],
+  "Especialista": [
+    "Especialista",
+    "Specialist"
+  ],
+  "Temperatura": [
+    "Temperatura",
+    "Temperature"
+  ]
+}
