@@ -7,7 +7,7 @@ const naoEncontrado = () => Response.json({ error: "nao_encontrado" }, { status:
 /** No arquivo, o marcador do painel vira texto para quem lê fora dele. */
 const json = (valor: unknown) => JSON.stringify(valor, (_, v) => (typeof v === "string" ? v.replace(/\[REDIGIDO:[a-z]+\]/g, "[segredo removido]") : v));
 
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(pedido: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = runId((await params).id);
   if (id === null || id < 1) return naoEncontrado();
   try {
@@ -15,11 +15,24 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     const trace = traceDetail(db, id);
     const completos = trace && passosCompletos(db, id);
     if (!completos) return naoEncontrado();
+    // `?passo=<id>`: o mesmo formato, só com aquele passo
+    const passo = new URL(pedido.url).searchParams.get("passo");
+    let passos: Iterable<unknown> = completos.passos;
+    if (passo !== null) {
+      let achado: unknown;
+      for (const p of completos.passos)
+        if (p.id === passo) {
+          achado = p;
+          break;
+        }
+      if (achado === undefined) return naoEncontrado();
+      passos = [achado];
+    }
 
     function* partes() {
       yield `{"trace":${json(trace)},"contexto":${json(completos!.contexto)},"passos":[`;
       let virgula = "";
-      for (const passo of completos!.passos) {
+      for (const passo of passos) {
         yield virgula + json(passo);
         virgula = ",";
       }

@@ -17,7 +17,10 @@ type Props = {
   total: number | null;
   /** o nome que a pessoa lê (o técnico vai no title) */
   nome: (k: string) => string;
-  source: (k: string) => Source;
+  /** sem ela, o número é só texto: não há fonte para abrir */
+  source?: (k: string) => Source;
+  /** a lista já vem na ordem da tela, inteira (sem "Outros"), e a linha desta chave, a última, ganha um filete */
+  fixa?: string;
   /** a tabela inteira, recolhida embaixo das barras */
   children: ReactNode;
 };
@@ -51,9 +54,9 @@ function Item({ nome, title, classe, nano, missing, maior, total, valor }: { nom
   );
 }
 
-/** Um card de barras: as 5 maiores por custo, "Outros" com a soma do resto (a partir de 7 linhas) e, recolhida, a tabela. Sem linhas, diz isso. */
-export function Barras({ id, titulo, plural, linhas, total, nome, source, children }: Props) {
-  const { itens, outros } = maiores(linhas);
+/** Um card de barras: as 5 maiores por custo, "Outros" com a soma do resto (a partir de 7 linhas; com `fixa`, todas) e, recolhida, a tabela. Sem linhas, diz isso. */
+export function Barras({ id, titulo, plural, linhas, total, nome, source, fixa, children }: Props) {
+  const { itens, outros } = fixa === undefined ? maiores(linhas) : { itens: linhas, outros: null };
   // a escala é a maior entre as barras e "Outros", para que nenhuma passe da trilha
   const maior = Math.max(0, ...itens.map((l) => l.metric.nanoUsd ?? 0), outros?.nanoUsd ?? 0);
   return (
@@ -67,13 +70,15 @@ export function Barras({ id, titulo, plural, linhas, total, nome, source, childr
             {itens.map((l) => (
               <Item
                 key={l.key}
+                classe={l.key === fixa ? "barras-fixa" : undefined}
                 nome={nome(l.key)}
-                title={l.key || undefined}
+                // com `fixa`, a chave é um código interno: não vira dica
+                title={fixa === undefined ? l.key || undefined : undefined}
                 nano={l.metric.nanoUsd}
                 missing={l.metric.missing}
                 maior={maior}
                 total={total}
-                valor={l.metric.nanoUsd === null ? null : <Num text={`≈ ${dolar(l.metric.nanoUsd / 1e9)}`} src={{ ...source(l.key), field: "usd" }} field="usd" />}
+                valor={l.metric.nanoUsd === null ? null : source ? <Num text={`≈ ${dolar(l.metric.nanoUsd / 1e9)}`} src={{ ...source(l.key), field: "usd" }} field="usd" /> : <span>≈ {dolar(l.metric.nanoUsd / 1e9)}</span>}
               />
             ))}
             {outros && (

@@ -1,6 +1,7 @@
 src/components/Dashboard.tsx
 src/components/Avisos.tsx
 src/components/Quadro.tsx
+src/components/FiltroColuna.tsx
 src/components/Estado.tsx
 src/components/Provenance.tsx
 src/components/Capped.tsx

@@ -3,16 +3,23 @@
 .finops .barras-par > .card, .finops .barras-par > .card + .card { min-width: 0; margin-top: 0; }
 @media (min-width: 900px) {
   .finops .barras-par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .finops .barras-par > .card:nth-child(3) { grid-column: 1 / -1; }
 }
-/* a lista em uma coluna de largura fixa: um nome comprido corta, não alarga a página */
+/* três lado a lado; abaixo disso, o de factory fica na linha de baixo */
+@media (min-width: 1200px) {
+  .finops .barras-par { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .finops .barras-par > .card:nth-child(3) { grid-column: auto; }
+}
+/* a lista em uma coluna de largura fixa: um nome comprido quebra em linhas, não alarga a página */
 .finops .barras { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; list-style: none; margin: 8px 0 0; padding: 0; }
 .finops .barras li { min-width: 0; }
 .finops .barras-topo { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.finops .barras-nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-strong); }
+.finops .barras-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--color-strong); }
 .finops .barras-valor { flex: none; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .finops .barras-trilha { height: 8px; margin-top: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-muted) 20%, transparent); }
 .finops .barras-barra { display: block; height: 100%; border-radius: 2px; background: var(--serie-custo); }
 .finops .barras-outros .barras-barra { opacity: 0.45; }
+.finops .barras li + li.barras-fixa { padding-top: 12px; border-top: 1px solid var(--color-border); }
 .finops .barras-mais { margin-top: 8px; }
 .finops .barras-mais > summary { display: flex; align-items: center; min-height: 24px; cursor: pointer; }
 @media (max-width: 900px) {
