@@ -101,4 +101,27 @@ describe("tokenomics-queued: hora da mensagem mandada com o agente trabalhando (
     expect(instantes).not.toContain(Date.parse("2026-12-15T14:10:00.000Z"));
     db.close();
   });
+
+  test("TK-M1 linha isMeta, isCompactSummary, isVisibleInTranscriptOnly ou isSidechain é message com ref automatico e a conta a ignora", async () => {
+    const dir = tmp();
+    const cfg = loadConfig(config(dir));
+    const pasta = join(dir, "claude", "-loja-aurora");
+    mkdirSync(pasta, { recursive: true });
+    const marcas = ["isMeta", "isCompactSummary", "isVisibleInTranscriptOnly", "isSidechain"];
+    const textos = marcas.map((m) => `Texto marcado por ${m} da Loja Aurora`);
+    writeLines(
+      join(pasta, "meta.jsonl"),
+      marcas.map((m, i) => ({ ...userRow("meta-aurora", `2026-12-15T16:${10 + i}:00.000Z`, textos[i]), uuid: `meta-aurora-${i}`, [m]: true })),
+    );
+    const db = openDb(join(dir, "obs.db"));
+    await ingestAll(db, cfg, [claudeCode]);
+    const linhas = db.raw.prepare("SELECT type, name, ref, body FROM event WHERE body IN (?, ?, ?, ?)").all(...textos) as { type: string; name: string; ref: string; body: string }[];
+    // nunca vira context: outras telas leem type='message'
+    expect(linhas).toHaveLength(4);
+    for (const l of linhas) expect(l).toMatchObject({ type: "message", name: "user", ref: "automatico" });
+    // a conta do dono ignora todas
+    const instantes = mensagensDoDono(db);
+    for (const hora of ["16:10", "16:11", "16:12", "16:13"]) expect(instantes).not.toContain(Date.parse(`2026-12-15T${hora}:00.000Z`));
+    db.close();
+  });
 });

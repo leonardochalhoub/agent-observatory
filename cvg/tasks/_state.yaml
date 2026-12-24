@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T18:55:47Z
-graph_revision_digest: sha256:28ef943748b40241383acbceeefbb8b1c6e63289dc89cb3d49be18f496b07697
+graph_revision_digest: sha256:2c7d585405818e42aabf756003d8263125bdf1134935bf20abc3b861420d93c2
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2027,6 +2027,18 @@ tasks:
   effort: S
   last_validated: 2026-12-24T18:55:47Z
   validator_version: 2
+- id: T-20261222-tokenomics-falas-c2
+  path: cvg/tasks/T-20261222-tokenomics-falas-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T18:55:47Z
+  validator_version: 2
+- id: T-20261222-tokenomics-falas
+  path: cvg/tasks/T-20261222-tokenomics-falas.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T18:55:47Z
+  validator_version: 2
 - id: T-20261222-tokenomics-historia
   path: cvg/tasks/T-20261222-tokenomics-historia.md
   status: ready
@@ -2689,6 +2701,8 @@ ready_queue:
   - T-20261222-tokenomics-base
   - T-20261222-tokenomics-conta
   - T-20261222-tokenomics-equipe
+  - T-20261222-tokenomics-falas-c2
+  - T-20261222-tokenomics-falas
   - T-20261222-tokenomics-historia
   - T-20261222-trace-acabamento
   - T-20261222-trace-cabecalho
@@ -2721,8 +2735,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 391
-  ready: 362
+  total: 393
+  ready: 364
   in_progress: 0
   blocked: 0
   done: 0
