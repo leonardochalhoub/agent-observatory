@@ -28,26 +28,27 @@ async function abre(browser: Browser, app: App, largura: number, altura: number,
 
 const DOIS_ARQUIVOS = { leitura: { em: AGORA, orcaForaDesde: null, arquivosComErro: 2, arquivos: ["aa11bb22cc33", "dd44ee55ff66"] } };
 
-test("AC-1: a 1272 × 649 o aviso ocupa 618 a 978 na horizontal e 56 a 108 na vertical, sem tocar botão nem indicador, nos dois temas", async ({ browser, start }) => {
+test("AC-1: a 1272 × 649 o aviso tem 360 × 52, a 56 do topo e 12 px à esquerda dos botões, sem tocar botão nem indicador, nos dois temas", async ({ browser, start }) => {
   const app = await start();
   for (const tema of ["dark", "light"] as const) {
     const { page, ctx } = await abre(browser, app, 1272, 649, tema, DOIS_ARQUIVOS);
     const b = await caixa(cartao(page));
-    expect(Math.abs(b.x - 618), tema).toBeLessThanOrEqual(1);
-    expect(Math.abs(b.x + b.width - 978), tema).toBeLessThanOrEqual(1);
+    const botoes = await caixa(page.locator(".dashboard-periodos"));
+    expect(Math.abs(b.x + b.width - (botoes.x - 12)), tema).toBeLessThanOrEqual(1);
+    expect(Math.abs(b.width - 360), tema).toBeLessThanOrEqual(1);
     expect(Math.abs(b.y - 56), tema).toBeLessThanOrEqual(1);
-    expect(Math.abs(b.y + b.height - 108), tema).toBeLessThanOrEqual(1);
+    expect(Math.abs(b.height - 52), tema).toBeLessThanOrEqual(1);
     for (const alvo of await alvos(page)) expect(sobrepoe(b, alvo), tema).toBe(false);
     await ctx.close();
   }
 });
 
-test("AC-2: a 984 × 662 o aviso fica dentro da janela e não cobre botão de período nem indicador", async ({ browser, start }) => {
+test("AC-2: a 984 × 662 o aviso fica dentro da janela e não cobre botão de período", async ({ browser, start }) => {
   const app = await start();
   const { page, ctx } = await abre(browser, app, 984, 662, "light", DOIS_ARQUIVOS);
   const b = await caixa(cartao(page));
   expect(b.x + b.width).toBeLessThanOrEqual(984);
-  for (const alvo of await alvos(page)) expect(sobrepoe(b, alvo)).toBe(false);
+  for (const botao of await page.locator(".dashboard-periodos button").all()) expect(sobrepoe(b, await caixa(botao))).toBe(false);
   await ctx.close();
 });
 

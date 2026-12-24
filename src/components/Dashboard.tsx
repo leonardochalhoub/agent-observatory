@@ -8,8 +8,6 @@ import { Estado } from "./Estado";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Quadro as QuadroVivo } from "./Quadro";
 import { Num } from "./Provenance";
-import { Avisos, type AvisoCanto } from "./Avisos";
-import { chaveArquivos, chaveOrca, chavePreco } from "./avisos";
 import { useIdioma } from "./Idioma";
 import { datas, t, traduz } from "@/lib/idioma";
 import "./dashboard.css";
@@ -35,15 +33,16 @@ function faltaPreco(modelos: string[]): string {
   return modelos.length > 1 ? t("falta o preço dos modelos {nomes}", { nomes }) : t("falta o preço do {nomes}", { nomes });
 }
 
-/** Só o que há para dizer: Orca fora, arquivos que não leram, chamadas sem preço. Cada um com a sua chave (para o x). */
-function avisosDe(p: Painel): AvisoCanto[] {
-  const { leitura, custo } = p;
-  const avisos: AvisoCanto[] = [];
-  if (leitura.orcaForaDesde) avisos.push({ chave: chaveOrca(leitura.orcaForaDesde), texto: t("O painel não consegue ler o Orca desde {quando}", { quando: dataCurta(leitura.orcaForaDesde) }), segunda: t("As tarefas podem estar atrasadas."), href: "/ingestao" });
-  const arquivos = chaveArquivos(leitura);
-  if (arquivos) avisos.push({ chave: arquivos, texto: leitura.arquivosComErro === 1 ? t("1 arquivo não foi lido") : t("{n} arquivos não foram lidos", { n: int(leitura.arquivosComErro) }), segunda: t("O que eles registram ficou fora dos números."), href: "/ingestao" });
-  const preco = chavePreco(custo.modelosSemPreco, custo.semPreco);
-  if (preco) avisos.push({ chave: preco, texto: t(custo.semPreco === 1 ? "{n} chamada com custo não calculado: {falta}" : "{n} chamadas com custo não calculado: {falta}", { n: int(custo.semPreco), falta: faltaPreco(custo.modelosSemPreco) }), segunda: t("O custo dessas chamadas ficou fora do total."), href: "/finops" });
+type Aviso = { id: string; texto: string; href: string };
+
+/** Só o que há para dizer: Orca fora, arquivos que não leram, chamadas sem preço. */
+function atencaoDe(p: Painel): Aviso[] {
+  const avisos: Aviso[] = [];
+  const { orcaForaDesde, arquivosComErro } = p.leitura;
+  if (orcaForaDesde) avisos.push({ id: "orca", texto: t("O painel não consegue ler o Orca desde {quando}", { quando: dataCurta(orcaForaDesde) }), href: "/ingestao" });
+  if (arquivosComErro > 0) avisos.push({ id: "arquivos", texto: arquivosComErro === 1 ? t("1 arquivo não foi lido") : t("{n} arquivos não foram lidos", { n: int(arquivosComErro) }), href: "/ingestao" });
+  const sem = p.custo.semPreco;
+  if (sem > 0) avisos.push({ id: "preco", texto: t(sem === 1 ? "{n} chamada com custo não calculado: {falta}" : "{n} chamadas com custo não calculado: {falta}", { n: int(sem), falta: faltaPreco(p.custo.modelosSemPreco) }), href: "/finops" });
   return avisos;
 }
 
@@ -160,11 +159,11 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
         .filter(Boolean)
         .join(" · ")
     : "";
-  const cabRef = useRef<HTMLDivElement>(null);
+  const avisos = p ? atencaoDe(p) : [];
 
   return (
     <div className="dashboard">
-      <div className="dashboard-cab" ref={cabRef}>
+      <div className="dashboard-cab">
         <h1>{t("Dashboard")}</h1>
         <p className="dashboard-periodo-texto" data-testid="dashboard-periodo">
           {texto}
@@ -177,7 +176,18 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
           ))}
         </div>
       </div>
-      <Avisos avisos={p ? avisosDe(p) : null} cabRef={cabRef} />
+      {avisos.length > 0 && (
+        <ul data-testid="atencao" className="dashboard-atencao">
+          {avisos.map((a) => (
+            <li key={a.id}>
+              <a data-testid={`atencao-${a.id}`} href={a.href}>
+                <span aria-hidden="true">⚠ </span>
+                {a.texto}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       {p === null && painel.falhou ? (
         <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: painel.tentar }} />
       ) : (
