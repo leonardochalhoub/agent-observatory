@@ -39,9 +39,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T13:55:23Z
 evidence_refs: []
 
 tests:
@@ -52,6 +52,10 @@ signed_off: true
 signed_off_by: supervisor:Cecília
 signed_off_at: 2026-12-24T13:40:12Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:1ee78689add2b9cc4427d77ab2b996a627f47e073a28ba213c6065aa2a67d177
+accepted_tier: 1
+accepted_attempt_id: 3bcddbe1-61fe-4dcb-b630-a4bfb74b4dbe
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:1ee78689add2b9cc4427d77ab2b996a627f47e073a28ba213c6065aa2a67d177
+acceptance_record_digest: sha256:684951c02016a4feff618d759c4b0590dea319c5b3769d9eca01e450c2b1006a
 ---
 Papel: worker Duda | especialista-telas.
 
