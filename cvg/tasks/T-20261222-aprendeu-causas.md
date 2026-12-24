@@ -49,9 +49,10 @@ tests:
     - tests/e2e/desempenho-causas-acabamento.spec.ts
     - tests/e2e/desempenho-causas-cena.ts
     - tests/unit/desempenho-aprendeu.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Isabel
+signed_off_at: 2026-12-24T07:16:12Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2fcc2f3d6a81c35aa0093b2241becba2fb5b2d49969821bb4a084d98b9d8f41b
 ---
 Papel: worker Lia | especialista-telas.
 
