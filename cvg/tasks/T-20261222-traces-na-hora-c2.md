@@ -1,12 +1,12 @@
 ---
-id: T-20261222-traces-na-hora
+id: T-20261222-traces-na-hora-c2
 title: "A lista de Traces sai de uma tabela pronta"
 titulo: "A lista de Traces responde na hora"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -17,11 +17,6 @@ touches_paths:
   - src/server/runtime.ts
   - src/server/respostas-worker.ts
   - src/app/api/traces/route.ts
-  - tests/unit/traces-na-hora.spec.ts
-  - tests/unit/traces-na-hora-banco.ts
-  - tests/fixtures/traces-na-hora.json
-  - tests/integration/traces-na-hora.spec.ts
-  - tests/integration/respostas-prontas.spec.ts
 creates_paths: []
 source_note: "F78 R-15, anexo D"
 created: 2026-12-24T11:30:00Z
@@ -42,14 +37,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/traces-na-hora.spec.ts
-    - tests/integration/traces-na-hora.spec.ts
-    - tests/integration/respostas-prontas.spec.ts
-signed_off: true
-signed_off_by: supervisor:Débora
-signed_off_at: 2026-12-24T11:34:57Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:5d3a5908f011448536c6335528c3ea0adebb6acac65140b4e423055429904e59
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-dados-ts.
 
@@ -59,6 +50,12 @@ Papel: worker Davi | especialista-dados-ts.
 
 ## Pedido do dono
 "acontece bastante isso no site, já te pedi para resolver" (23/12, 13h26, sobre tela que abre sem os dados). Medido em 24/12, numa cópia dos dados: montar a lista leva 2,3 s; filtrar, somar e ordenar a lista montada leva menos de 1 ms.
+
+## Ciclo anterior
+
+- causa: listTraces passou a pagar tarefasDoOrca e factoryDasExecucoes, que so os recortes da tabela usam: a comparacao com os dados reais mediu 2,6 s contra 2,0 s
+- correcao: Parta do codigo pronto do primeiro ciclo (git show task/traces-na-hora:<arquivo> para os quatro arquivos de src) e mude so isto: tabelaDeTraces(db, recortes = true); com recortes=false nao chama tarefasDoOrca, lerDeclaracao nem factoryDasExecucoes (tarefas [] e factory null), e listTraces chama tabelaDeTraces(db, false). Nada mais muda
+- skill: factory-licoes
 
 ## Goal
 Trocar filtro, ordem ou página não refaz a conta: a resposta sai da última tabela pronta, com a hora dela, e as linhas são as mesmas de antes. Sem mudança de tela (`Traces.tsx` é de outra folha).
@@ -142,7 +139,7 @@ success_criteria:
     expected_duration_sec: 240
 
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 
