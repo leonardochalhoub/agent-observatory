@@ -14,11 +14,14 @@ import { Balao } from "./Balao";
 import type { Abrir } from "./Detail";
 import { Estado } from "./Estado";
 import { useBusca } from "./data";
-import { firstLine, usd } from "./format";
+import { dateTime, duration, firstLine, int, usd } from "./format";
 import { Num } from "./Provenance";
 import { abre } from "./openable";
 import { Spans } from "./Spans";
 import { usePausa } from "./giro";
+import { useCaminho } from "./Caminho";
+import { BaixarImagem } from "./BaixarImagem";
+import { linhaAcima, type Foto, type Rotulo } from "./foto";
 
 const NONE = "não registrado";
 // o nome de cada tipo é o aria-label da aresta e o texto da legenda; o traço é o mesmo na aresta e na legenda
@@ -311,7 +314,7 @@ function Arvore({ arvore, abrir }: { arvore: ReturnType<typeof build>["arvore"];
   );
 }
 
-export function Graph({ run, abrir, agente = null, passos = true }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean }) {
+export function Graph({ run, abrir, agente = null, passos = true, foto }: { run: string; abrir: Abrir; agente?: string | null; passos?: boolean; foto?: Foto }) {
   // lista de grupo (grupo:...) e nada aberto: sem agente escolhido
   const escolhido = agente !== null && /^\d+$/.test(agente) ? Number(agente) : null;
   const box = useRef<HTMLDivElement>(null);
@@ -327,7 +330,9 @@ export function Graph({ run, abrir, agente = null, passos = true }: { run: strin
   // a lista decide se o id pode ser aberto: assim um id inexistente não vira "dados desatualizados"
   const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const list = lista.data;
-  const known = list?.runs.some((r) => String(r.id) === run && abre(r));
+  const known = list?.runs.find((r) => String(r.id) === run && abre(r));
+  // o caminho (Factory e tarefa) e se ele falhou: o cabeçalho da imagem
+  const { caminho, falhou } = useCaminho();
   const arvore = useBusca<ReturnType<typeof runTree>>(known ? `/api/runs/${run}/tree` : null);
   const tree = arvore.data;
   const fixas = useRef<Posicoes | null>(null);
@@ -489,7 +494,7 @@ export function Graph({ run, abrir, agente = null, passos = true }: { run: strin
     };
   }, [instancia, escolhido]);
   if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/execucoes" }} />;
-  if (!tree || !graph) {
+  if (!tree || !graph || !known) {
     const tentar = () => {
       lista.tentar();
       arvore.tentar();
@@ -498,6 +503,42 @@ export function Graph({ run, abrir, agente = null, passos = true }: { run: strin
   }
 
   const { nodes, flowNodes, flowEdges, legenda, denso, andando, arvore: grupos, conteineres } = graph;
+  // a equipe da imagem e dos atributos do grafo: quantos agentes de cada papel a árvore tem, recolhidos ou não
+  const equipe = {
+    supervisores: tree.nodes.filter((n) => n.papel === "supervisor").length,
+    agentes: tree.nodes.filter((n) => n.papel === "agente").length,
+    workers: tree.nodes.filter((n) => n.papel === "worker" || n.papel === "sub-worker" || n.papel === "executor").length,
+    juizes: tree.nodes.filter((n) => n.role === "judge" || n.papel === "juiz").length,
+  };
+  // a foto da execução: a barra dela; a da tarefa vem por `foto`
+  const fotoDaExecucao = (): Foto => {
+    const passosDoCaminho = caminho?.passos;
+    const tarefa = passosDoCaminho?.find((p) => p.tipo === "tarefa" && p.href);
+    const raiz = tree.nodes.find((n) => n.id === tree.root) ?? tree.nodes[0]!;
+    const estado = estadoDaCaixa(raiz);
+    // o tempo da árvore somado, como o cabeçalho da execução
+    const somados = tree.nodes.filter((n) => tree.totalRuns.includes(n.id));
+    const instantes = (v: (string | null)[]) => v.filter((x): x is string => !!x).sort((a, b) => Date.parse(a) - Date.parse(b));
+    const inicio = instantes(somados.map((n) => n.startedAt))[0] ?? null;
+    const fim = instantes(somados.map((n) => n.endedAt)).at(-1) ?? null;
+    const ms = inicio && fim ? Date.parse(fim) - Date.parse(inicio) : null;
+    const { tokens, nanoUsd, missing } = tree.total;
+    return {
+      acima: linhaAcima(passosDoCaminho, ...(tarefa ? [["Tarefa {n}", { n: tarefa.nome }] as Rotulo] : []), ["Execução"]),
+      titulo: known.label,
+      situacao: { icone: ICONE_ESTADO[estado.codigo], texto: estado.texto, cor: estado.codigo },
+      dados: [
+        ["Projeto", known.repo || null],
+        ["Início", inicio === null ? null : dateTime(inicio)],
+        ["Duração", ms === null ? null : duration(ms)],
+        ["Equivalente em API", usd(nanoUsd, missing)],
+        ["Total de tokens", tokens.total === null ? null : int(tokens.total)],
+      ],
+      paineis: [{ run, notas: estado.motivo ? [estado.motivo] : [] }],
+      pronta: caminho !== null || falhou,
+    };
+  };
+  const fotoDaTela = foto ? () => foto : fotoDaExecucao;
   // balão só para agente (id positivo) que existe na árvore e está desenhado; o de grupo não tem
   const sobreNo = sobre && Number(sobre) > 0 ? tree.nodes.find((n) => String(n.id) === sobre) : undefined;
   const sobreDe = sobreNo ? box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${sobre}"]`) : null;
@@ -521,6 +562,14 @@ export function Graph({ run, abrir, agente = null, passos = true }: { run: strin
         ref={box}
         className="graph"
         data-testid="graph"
+        data-run={run}
+        // o que a imagem confere: as caixas (só com tudo medido), as ligações e a equipe
+        data-caixas={medido(nodes, heights) ? flowNodes.length : undefined}
+        data-linhas={flowEdges.length}
+        data-supervisores={equipe.supervisores}
+        data-agentes={equipe.agentes}
+        data-workers={equipe.workers}
+        data-juizes={equipe.juizes}
         data-denso={denso ? "true" : undefined}
         data-pausado={pausado ? "true" : undefined}
         style={height === null ? undefined : { height }}
@@ -564,6 +613,7 @@ export function Graph({ run, abrir, agente = null, passos = true }: { run: strin
               {c.aberto ? "Recolher" : "Abrir"} os {c.n} workers
             </button>
           ))}
+          <BaixarImagem foto={fotoDaTela} de={foto?.de} />
         </div>
         <div className="grafo-area">
           <ReactFlow

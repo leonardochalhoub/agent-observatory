@@ -20,25 +20,24 @@ const ve = (page: Page, seletor: string) => page.locator(seletor).evaluate((e) =
   return { x: m(r.left), direita: m(r.right), embaixo: m(r.bottom), tamanho: [m(r.width), m(r.height)], meio: m(r.top + r.height / 2), raio: parseFloat(s.borderTopLeftRadius), borda: parseFloat(s.borderTopWidth), fundo: s.backgroundColor, cor: s.color };
 });
 
-test("SB-1: a 1248, um trilho de 246 x 32 e um pino de 80 x 26 sob o escolhido, com as medidas e as cores do interruptor de tema ao lado", async ({ browser, start }) => {
+test("SB-1: a 1248, um trilho de 108 x 32 só de bandeiras e um pino de 34 x 26 sob a escolhida, com as medidas e as cores do interruptor de tema ao lado", async ({ browser, start }) => {
   const app = await start();
   for (const tema of TEMAS) for (const [n, i] of IDIOMAS.entries()) {
     const r = `${tema} ${i}`;
     const page = await abre(browser, app.url("/ingestao"), i, tema);
     const [trilho, pino, temaTrilho, temaPino] = [await ve(page, ".idioma-trilho"), await ve(page, ".idioma-pino"), await ve(page, ".tema-trilho"), await ve(page, ".tema-pino")];
-    expect({ tamanho: trilho.tamanho, meio: trilho.meio, raio: trilho.raio, borda: trilho.borda }, `${r}: trilho`).toEqual({ tamanho: [246, 32], meio: 24, raio: 16, borda: 0 });
-    expect({ tamanho: pino.tamanho, x: pino.x - trilho.x, meio: pino.meio, raio: pino.raio, borda: pino.borda }, `${r}: pino sob o escolhido`).toEqual({ tamanho: [80, 26], x: 3 + n * 80, meio: 24, raio: 13, borda: 0 });
+    expect({ tamanho: trilho.tamanho, meio: trilho.meio, raio: trilho.raio, borda: trilho.borda }, `${r}: trilho`).toEqual({ tamanho: [108, 32], meio: 24, raio: 16, borda: 0 });
+    expect({ tamanho: pino.tamanho, x: pino.x - trilho.x, meio: pino.meio, raio: pino.raio, borda: pino.borda }, `${r}: pino sob o escolhido`).toEqual({ tamanho: [34, 26], x: 3 + n * 34, meio: 24, raio: 13, borda: 0 });
     expect({ tamanho: temaTrilho.tamanho, meio: temaTrilho.meio, fundo: temaTrilho.fundo, pino: temaPino.fundo, borda: temaTrilho.borda }, `${r}: o tema é da mesma família`).toEqual({ tamanho: [56, 32], meio: 24, fundo: trilho.fundo, pino: pino.fundo, borda: 0 });
     expect(temaTrilho.x - trilho.direita, `${r}: 12 px entre os dois`).toBe(12);
     expect(razao(pino.fundo, trilho.fundo), `${r}: pino e trilho`).toBeGreaterThanOrEqual(7);
     // só o pino marca o escolhido: nenhum segmento tem borda, fundo nem peso próprio, e as bandeiras ficam vivas
     const opcoes = await page.locator(".idioma-trilho .idioma-opcao").evaluateAll((l) => l.map((e) => {
-      const [s, b, t] = [getComputedStyle(e), getComputedStyle(e.querySelector(".bandeira")!), getComputedStyle(e.querySelector(".idioma-sigla")!)];
-      return { tamanho: [e.getBoundingClientRect().width, e.getBoundingClientRect().height], borda: [s.borderTopWidth, getComputedStyle(e.querySelector("input")!).borderTopWidth], fundo: s.backgroundColor, bandeira: [b.opacity, b.borderTopWidth, b.outlineStyle], sigla: [t.fontWeight, t.fontSize], cor: s.color };
+      const [s, b] = [getComputedStyle(e), getComputedStyle(e.querySelector(".bandeira")!)];
+      return { tamanho: [e.getBoundingClientRect().width, e.getBoundingClientRect().height], borda: [s.borderTopWidth, getComputedStyle(e.querySelector("input")!).borderTopWidth], fundo: s.backgroundColor, bandeira: [b.opacity, b.borderTopWidth, b.outlineStyle], texto: (e as HTMLElement).innerText.trim() };
     }));
     for (const [k, o] of opcoes.entries()) {
-      expect({ tamanho: o.tamanho, borda: o.borda, fundo: o.fundo, bandeira: o.bandeira, sigla: o.sigla }, `${r}: segmento ${k}`).toEqual({ tamanho: [80, 26], borda: ["0px", "0px"], fundo: "rgba(0, 0, 0, 0)", bandeira: ["1", "0px", "none"], sigla: ["600", "12px"] });
-      expect(razao(o.cor, k === n ? pino.fundo : trilho.fundo), `${r}: sigla ${k}`).toBeGreaterThanOrEqual(4.5);
+      expect({ tamanho: o.tamanho, borda: o.borda, fundo: o.fundo, bandeira: o.bandeira, texto: o.texto }, `${r}: segmento ${k}`).toEqual({ tamanho: [34, 26], borda: ["0px", "0px"], fundo: "rgba(0, 0, 0, 0)", bandeira: ["1", "0px", "none"], texto: "" });
     }
     await page.context().close();
   }
@@ -50,11 +49,11 @@ test("SB-2: o pino desliza em 180 ms até o escolhido, e nada se move para quem 
   const page = await abrirEm(browser, app.url("/ingestao"), "pt", { reducedMotion: "no-preference" });
   expect(await movimento(page)).toEqual(["transform 0.18s", "transform 0.18s", "transform 0.18s"]);
   await radio(page, "en").click();
-  await expect.poll(async () => (await ve(page, ".idioma-pino")).x - (await ve(page, ".idioma-trilho")).x).toBe(163);
+  await expect.poll(async () => (await ve(page, ".idioma-pino")).x - (await ve(page, ".idioma-trilho")).x).toBe(71);
   const calma = await abrirEm(browser, app.url("/ingestao"), "pt", { reducedMotion: "reduce" });
   expect((await movimento(calma)).map((m) => m.split(" ")[1])).toEqual(["0s", "0s", "0s"]);
   await radio(calma, "es").click();
-  expect((await ve(calma, ".idioma-pino")).x - (await ve(calma, ".idioma-trilho")).x).toBe(83);
+  expect((await ve(calma, ".idioma-pino")).x - (await ve(calma, ".idioma-trilho")).x).toBe(37);
 });
 
 test("SB-3: o segmento sob o mouse se destaca do trilho, e o foco do teclado tem o mesmo anel de 2 px das abas, que o clique não mostra", async ({ browser, start }) => {

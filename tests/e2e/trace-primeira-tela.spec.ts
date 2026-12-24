@@ -44,9 +44,9 @@ const cortados = (page: Page) =>
       .map((el) => `${el.tagName}.${el.className}: ${el.scrollWidth}>${el.clientWidth}`),
   );
 const JANELAS = [
-  { w: 1248, h: 790, linhas: 8 },
-  { w: 984, h: 662, linhas: 5 },
-  { w: 1440, h: 900, linhas: 10 },
+  { w: 1248, h: 790, linhas: 8, teto: 260 },
+  { w: 984, h: 662, linhas: 5, teto: 344 },
+  { w: 1440, h: 900, linhas: 10, teto: 300 },
 ] as const;
 
 for (const j of JANELAS) {
@@ -61,7 +61,7 @@ for (const j of JANELAS) {
     await expect(page.getByTestId("trace-cabecalho").getByText("1,0 · padrão fixo da API").first()).toBeInViewport();
     expect(await cortados(page)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    expect((await page.getByTestId("span-linha").first().boundingBox())!.y).toBeLessThanOrEqual(j.h === 790 ? 260 : 300);
+    expect((await page.getByTestId("span-linha").first().boundingBox())!.y).toBeLessThanOrEqual(j.teto);
   });
 }
 

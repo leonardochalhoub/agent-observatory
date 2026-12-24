@@ -343,7 +343,7 @@ flowchart TB
 | Folder | What is in it |
 |---|---|
 | `config/` | Your configuration and the price table |
-| `scripts/` | The `ingest` and `reconcile` commands |
+| `scripts/` | The `ingest`, `reconcile` and `horas` (hours) commands |
 | `src/server/` | Source reading, database and calculations |
 | `src/app/` | Pages and API addresses |
 | `src/components/` | The screens |

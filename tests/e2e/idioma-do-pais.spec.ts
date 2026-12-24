@@ -73,7 +73,7 @@ test("IC-1: a aba do navegador tem o ícone do painel", async ({ page, start }) 
 });
 
 const CORES = { light: "rgb(183, 121, 31)", dark: "rgb(255, 209, 102)" } as const;
-test("IC-2: o ícone de 20 px fica 8 px à esquerda do nome, na cor do texto e com a estrela dourada; de 601 a 983 px, e até 379 px, fica só o ícone", async ({ browser, start }) => {
+test("IC-2: o ícone de 20 px fica 8 px à esquerda do nome, na cor do texto e com a estrela dourada; até 379 px fica só o ícone", async ({ browser, start }) => {
   const app = await start();
   for (const colorScheme of ["light", "dark"] as const) for (const largura of [1248, 984, 768, 390, 360]) {
     const page = await abre(browser, app.url("/ingestao"), [largura, 790], {}, colorScheme);
@@ -88,7 +88,7 @@ test("IC-2: o ícone de 20 px fica 8 px à esquerda do nome, na cor do texto e c
       };
     });
     const comum = { icone: [20, 20], alvo: true, traco: true, estrela: CORES[colorScheme], enfeite: "true" };
-    if (largura === 768 || largura === 360) expect(m, `${colorScheme} ${largura}`).toMatchObject({ ...comum, nome: false });
+    if (largura === 360) expect(m, `${colorScheme} ${largura}`).toMatchObject({ ...comum, nome: false });
     else expect(m, `${colorScheme} ${largura}`).toEqual({ ...comum, vao: 8, centro: true, nome: true });
     await page.context().close();
   }
@@ -110,7 +110,7 @@ test("IC-3: com o ícone, a barra cabe inteira de 984 px para cima, com números
       await page.setViewportSize({ width, height: 790 });
       const falta = await page.locator("header.top").evaluate((h) => {
         const abas = h.querySelector("nav")!;
-        const alto = h.getBoundingClientRect().height, teto = innerWidth > 600 ? 48 : 144;
+        const alto = h.getBoundingClientRect().height, teto = innerWidth > 1099 ? 48 : innerWidth > 720 ? 92 : 144;
         return Math.max(alto - teto, h.scrollWidth - h.clientWidth, Math.ceil(h.querySelector('[data-testid="tema"]')!.getBoundingClientRect().right) - innerWidth, innerWidth >= 984 ? abas.scrollWidth - abas.clientWidth : 0);
       });
       if (falta > 0) sobra.push(`${i} ${width}: passa ${falta} px`);

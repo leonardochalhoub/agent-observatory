@@ -341,7 +341,7 @@ flowchart TB
 | Pasta | O que tem |
 |---|---|
 | `config/` | Sua configuração e a tabela de preços |
-| `scripts/` | Os comandos `ingest` e `reconcile` |
+| `scripts/` | Os comandos `ingest`, `reconcile` e `horas` |
 | `src/server/` | Leitura das fontes, banco e contas |
 | `src/app/` | Páginas e endereços da API |
 | `src/components/` | As telas |

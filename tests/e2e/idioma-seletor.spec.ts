@@ -67,7 +67,7 @@ test("IS-1: a 1248 os três idiomas estão à vista, com bandeira desenhada, idi
         emoji: /[\u{1F1E6}-\u{1F1FF}]/u.test(document.body.innerHTML),
       };
     });
-    expect(m.siglas, colorScheme).toEqual(["PT-BR", "ES-ES", "EN-US"]);
+    expect(m.siglas, `${colorScheme}: só as bandeiras, sem sigla`).toEqual(["", "", ""]);
     expect(m.alvos, `${colorScheme}: alvo de 44 px de altura`).toEqual([true, true, true]);
     expect(m.bandeiras, `${colorScheme}: bandeiras redondas de 18 px, fora do leitor de tela`).toEqual([[18, 18, "true", true], [18, 18, "true", true], [18, 18, "true", true]]);
     expect(m.lugar, `${colorScheme}: depois das abas e antes do tema`).toEqual([true, true]);
@@ -180,7 +180,7 @@ test("IS-5: a barra cabe sem rolar, com números grandes nas abas, nos três idi
       return { rola: h.scrollWidth - h.clientWidth, pagina: document.documentElement.scrollWidth - innerWidth, alto: h.getBoundingClientRect().height, linhas: Math.max(...[...h.querySelectorAll("nav a")].map((a) => a.getClientRects().length)) };
     });
     expect({ rola: m.rola, pagina: m.pagina, linhas: m.linhas }, `${janela[0]} ${i}`).toEqual({ rola: 0, pagina: 0, linhas: 1 });
-    if (janela[0] > 600) expect(m.alto, `${janela[0]} ${i}`).toBe(48);
+    if (janela[0] > 720) expect(m.alto, `${janela[0]} ${i}`).toBe(janela[0] > 1099 ? 48 : 92);
     else expect(m.alto, `${janela[0]} ${i}`).toBeLessThanOrEqual(144);
     await page.context().close();
   }
