@@ -1,8 +1,8 @@
 /* o botão de três pontos no fim da barra e o cartão com Desempenho e Ingestão (F67). Cores: tokens do tema; os véus e a sombra são os do anexo */
 
-/* botão de 44 × 32; a área de clique tem 46 de altura (8 em cima e embaixo: o ::after conta de dentro da borda de 2 px) */
+/* botão de 44 × 32; a área de clique tem 48 de altura (10 embaixo: o ::after conta de dentro da borda de 2 px) */
 header.top button.mais { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 13px; min-width: 44px; height: 32px; margin: 0; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--color-ink); font-size: 14px; font-weight: 500; }
-header.top button.mais::after { content: ""; position: absolute; inset: -8px 0; }
+header.top button.mais::after { content: ""; position: absolute; inset: -8px 0 -10px; }
 header.top button.mais[data-pagina] { padding: 0 7px; border-bottom-color: var(--color-strong); }
 
 /* três pontos de 4 px com 3 de vão; a pílula de 32 × 28 fica atrás deles e leva o anel do foco */
@@ -15,9 +15,9 @@ header.top:has(#mais-paginas:popover-open) button.mais .pontos::before { backgro
 header.top button.mais:focus-visible { outline: none; }
 header.top button.mais:focus-visible .pontos::before { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 
-/* de 721 a 1240 px as abas são uma faixa que rola (marca.css): o respiro cresce para a área de 46 px caber, sem mudar a altura da barra */
+/* de 721 a 1240 px as abas são uma faixa que rola (marca.css): o respiro cresce para a área de 48 px caber, sem mudar a altura da barra */
 @media (min-width: 721px) and (max-width: 1240px) {
-  header.top:has(.marca) nav:has(.mais) { padding-block: 8px 6px; margin-block: -2px 0; }
+  header.top:has(.marca) nav:has(.mais) { padding-block: 8px; margin-block: -2px; }
 }
 /* com a barra em duas linhas, o respiro acima sobe 2 px sobre o idioma e o tema: eles ficam por cima, com os 44 px de alvo */
 @media (min-width: 721px) and (max-width: 1099px) {
