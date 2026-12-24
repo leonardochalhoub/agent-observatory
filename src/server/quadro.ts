@@ -5,7 +5,9 @@ import { trechoAnterior } from "../lib/anterior";
 import { periodRange } from "../lib/period";
 import type { Periodo } from "./dashboard";
 import type { Db } from "./db";
+import { lerFatos } from "./desempenho";
 import { esperasDoGithub } from "./espera-github";
+import { fichaDaSpec } from "./spec";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { metricOfRuns, type Metric } from "./metrics";
 import { tarefasDoOrca, type Despacho, type Tarefa } from "./tarefas";
@@ -31,6 +33,9 @@ export interface Cartao {
   desde: string | null;
   /** o mesmo total da aba Tarefas (`metricOfRuns` das execuções dela) */
   total: Metric;
+  /** da ficha da spec, só em Planejada sem estimativa e sem execução; nos outros casos, `null` */
+  pontos: number | null;
+  factory: string | null;
 }
 export interface Coluna {
   id: IdColuna;
@@ -286,6 +291,9 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
     agora.getTime(),
   );
 
+  // tarefas com estimativa que vale (previsto maior que 0): a ficha não aparece nelas
+  const estimadas = new Set(lerFatos().fatos.flatMap((f) => (f.fato === "estimativa" && typeof f.previsto_min === "number" && f.previsto_min > 0 ? [f.tarefa] : [])));
+
   return {
     periodo: { chave: periodo, rotulo: atual.label },
     total: tarefas.length,
@@ -301,6 +309,7 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
         const sozinha = id === "andamento" && contas.get(t.numero)?.semNinguem === true;
         // SUPERVISOR parado no teste do GitHub, sem WORKER: segue em andamento, com a hora em que a espera começou
         const github = id === "andamento" ? (contas.get(t.numero)?.github ?? null) : null;
+        const ficha = id === "planejada" && t.execucoes.length === 0 && !estimadas.has(t.numero) ? fichaDaSpec(t.numero) : null;
         return {
           numero: t.numero,
           titulo: t.titulo,
@@ -312,6 +321,8 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
           relato: pos.relato,
           desde: github !== null ? new Date(github).toISOString() : desde,
           total: totalDe(db, t),
+          pontos: ficha?.pontos ?? null,
+          factory: ficha?.factory ?? null,
         };
       }),
     })),
