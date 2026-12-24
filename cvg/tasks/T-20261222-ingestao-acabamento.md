@@ -61,12 +61,12 @@ Papel: worker Dora | especialista-telas.
 Sobre a tela entregue pela folha B (`ingestao-clara`, já no branch): esta folha (E) ajusta o que a nota do Designer pediu. Base: origin/painel-v1. Effort S. Sem commit.
 
 ## Behavior
-- **E-1** — Exemplos dos avisos: o caminho do arquivo aparece INTEIRO (sai a função `curto` de `Fontes.tsx`), em letra de código de 12 px, com `overflow-wrap: anywhere`. Cada linha tem um botão "Copiar" que copia `arquivo:linha`. O botão tem 24 × 24 no mínimo e 44 px de altura abaixo de 1200 px [pedido: "caminho do arquivo aparece inteiro com botão Copiar"]
-- **E-2** — Avisos dos tipos `novo` e `consumo`: depois do título, sempre o nome em `<code>`; quando o nome é null, "sem tipo" (ES "sin tipo", EN "no type"). Os outros tipos (quebrada, nao-abriu, incoerente) não levam tipo [pedido: "o tipo aparece nos dois motivos"]
-- **E-3** — O único elemento com `role="status"` ou `aria-live` da página é um elemento só para leitor de tela, com a situação SEM o contador: em dia, "Tudo em dia."; nas outras, a frase da situação (sem o "há N segundos"). A frase visível com o contador fica fora dele. Só a troca de situação é anunciada [pedido: "só a troca de situação fica em aria-live"]
-- **E-4** — Na parada, a frase é "Para voltar a ler, feche o painel e abra de novo com {comando}." com `npm run start` em `<code>` e um botão "Copiar" que copia `npm run start` [pedido: "npm run start em letra de código com Copiar"]
-- **E-5** — `[data-testid="fontes-como"] ul` com `max-width: 720px`, nos dois `ul` que há dentro do bloco [pedido: "Como o painel lê com no máximo 720 px"]
-- **E-6** — Passo 4 da lista do caminho (`fontes-caminho`, `ol`): "Substitui senhas e chaves conhecidas por um aviso" (ES "Sustituye contraseñas y claves conocidas por un aviso", EN "Replaces known passwords and keys with a notice") [pedido: "novo passo 4"]. A cor da fonte sem novidade NÃO muda.
+- **B-1** — Exemplos dos avisos: o caminho do arquivo aparece INTEIRO (sai a função `curto` de `Fontes.tsx`), em letra de código de 12 px, com `overflow-wrap: anywhere`. Cada linha tem um botão "Copiar" que copia `arquivo:linha`. O botão tem 24 × 24 no mínimo e 44 px de altura abaixo de 1200 px [pedido: "caminho do arquivo aparece inteiro com botão Copiar"]
+- **B-2** — Avisos dos tipos `novo` e `consumo`: depois do título, sempre o nome em `<code>`; quando o nome é null, "sem tipo" (ES "sin tipo", EN "no type"). Os outros tipos (quebrada, nao-abriu, incoerente) não levam tipo [pedido: "o tipo aparece nos dois motivos"]
+- **B-3** — O único elemento com `role="status"` ou `aria-live` da página é um elemento só para leitor de tela, com a situação SEM o contador: em dia, "Tudo em dia."; nas outras, a frase da situação (sem o "há N segundos"). A frase visível com o contador fica fora dele. Só a troca de situação é anunciada [pedido: "só a troca de situação fica em aria-live"]
+- **B-4** — Na parada, a frase é "Para voltar a ler, feche o painel e abra de novo com {comando}." com `npm run start` em `<code>` e um botão "Copiar" que copia `npm run start` [pedido: "npm run start em letra de código com Copiar"]
+- **B-5** — `[data-testid="fontes-como"] ul` com `max-width: 720px`, nos dois `ul` que há dentro do bloco [pedido: "Como o painel lê com no máximo 720 px"]
+- **B-6** — Passo 4 da lista do caminho (`fontes-caminho`, `ol`): "Substitui senhas e chaves conhecidas por um aviso" (ES "Sustituye contraseñas y claves conocidas por un aviso", EN "Replaces known passwords and keys with a notice") [pedido: "novo passo 4"]. A cor da fonte sem novidade NÃO muda.
 
 ## Onde mexer (arquivo e função)
 1. `src/components/Fontes.tsx`: E-1: troca `curto(e.arquivo)` por `e.arquivo` no `<code>`, com `title` removido ou igual ao caminho, e adiciona o botão "Copiar" por linha (`navigator.clipboard.writeText(`${e.arquivo}:${e.linha}`)`). E-2: no `<p>` do título, `a.nome !== null ? <code>{a.nome}</code> : t("sem tipo")` só para `tipo` `novo` e `consumo`. E-3: o `<p role="status">` com `Icone` e `texto` sai; entra um `<p className="sr-only" role="status">` com `t(...)`: "Tudo em dia." em dia; senão a frase, sem o contador. A frase visível segue fora de `role`. E-4: a frase de parada com `{comando}` e `<code>npm run start</code>` e o botão "Copiar". E-5: `max-width: 720px` nos `ul` de `fontes-como` (no CSS).
@@ -84,9 +84,9 @@ Sobre a tela entregue pela folha B (`ingestao-clara`, já no branch): esta folha
 - entrada: aviso sem nome (`novo` com nome null) e aviso sem exemplo (`exemplos: []`) (tests/e2e/fontes-acabamento.spec.ts, AC-2; `exemplos: []` sem teste ainda)
 - legado: a frase com o contador que estava em `role="status"` (tests/e2e/fontes-acabamento.spec.ts, AC-3)
 - colisao: n/a — a página não tem estado compartilhado com outra aba
-- tempo: a troca para parada anuncia a nova frase no leitor de tela (AC-3, com relógio inventado)
-- falha: a área de transferência negada não quebra o botão. Sem teste ainda
-- real: 1272 × 649 nos três idiomas com parada (AC-6); 390 px com Copiar de 44 px e sem rolagem para o lado (AC-7); 12 px e 24 × 24 a 1272 (AC-1)
+- tempo: a troca para parada anuncia a nova frase (tests/e2e/fontes-acabamento.spec.ts, AC-3)
+- falha: n/a — a área de transferência negada só deixa de copiar
+- real: 1272 × 649 e 390 px (tests/e2e/fontes-acabamento.spec.ts, eval_2)
 
 ## Goal
 O Designer tira 9,1 da tela: o caminho inteiro se copia, o tipo aparece nos dois avisos que têm tipo, o leitor de tela só anuncia a troca de situação, e o comando da parada se copia.
