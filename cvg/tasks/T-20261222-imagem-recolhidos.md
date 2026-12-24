@@ -52,13 +52,14 @@ Papel: worker Nara | especialista-telas; leia a definição dela e atue como tal
 - **B-1** — Com os workers recolhidos na tela, a imagem traz todas as caixas à vista, com a altura da fileira, e tantas ligações quanto a tela aberta. A tela volta a ficar recolhida [pedido: "que contenha em si toda a arquitetura"]
 
 ## Onde mexer
-Só a função `espera` de `src/components/foto.ts`: na volta em que ela clica para abrir alguém, não confere `inteiro` nem devolve a foto; espera `PASSO_MS` e confere só na volta seguinte. O limite de 60 s continua valendo.
+Só a função `inteiro` de `src/components/foto.ts`, uma linha: logo depois de achar o grafo (`g`), antes de qualquer outra conferência:
+`if (g.querySelector('.workers-toggle[aria-expanded="false"]')) return false;`
 
-Por quê: o clique só redesenha a tela depois que a função termina a volta. Na mesma volta o grafo ainda está recolhido, tem as caixas que diz ter e passa por inteiro; a cópia é feita logo depois, com as caixas novas ainda escondidas (`visibility: hidden`, `min-height: 0px`) e sem ligações.
+Por quê: o clique que reabre os workers só redesenha a tela depois que a volta de `espera` termina. Na mesma volta o grafo ainda está recolhido, tem as caixas que diz ter e passa por inteiro; a cópia é feita logo depois, com as caixas novas ainda escondidas (`visibility: hidden`, `min-height: 0px`) e sem ligações. Com a linha, a volta do clique nunca passa, e a seguinte confere as caixas já medidas.
 
 ## Armadilhas
 - A causa é a hora da foto, não a altura das caixas: não refaça altura, posição nem visibilidade no clone.
-- `inteiro` está certo e não muda. Não crie espera fixa maior.
+- `espera` está certa e não muda. Não crie espera fixa maior.
 - Não mexa nos testes, em outro arquivo nem em outra função, e não instale nada.
 
 ## Context
