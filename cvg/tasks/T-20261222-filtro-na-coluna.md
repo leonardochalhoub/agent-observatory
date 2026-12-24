@@ -137,7 +137,7 @@ eval_1() {
   cd "$(git rev-parse --show-toplevel)" && test -f tests/unit/filtro-na-coluna.spec.ts && npm run typecheck && npx vitest run tests/unit/filtro-na-coluna.spec.ts tests/unit/quadro.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts
 }
 # eval_2: o filtro na tela e os testes antigos do quadro
-eval_2() { cd "$(git rev-parse --show-toplevel)" && test -f tests/e2e/filtro-na-coluna.spec.ts && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run build >/dev/null 2>&1; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; if [ "$rc" -ne 0 ]; then return "$rc"; fi; flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/filtro-na-coluna.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/quadro-aberto.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/idioma-principal.spec.ts -g "FC-|CB-|QA-|QT-(1|2|7|9):|IP-(1|3):"; }
+eval_2() { cd "$(git rev-parse --show-toplevel)" && test -f tests/e2e/filtro-na-coluna.spec.ts && export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib && npm run build >/dev/null 2>&1; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; if [ "$rc" -ne 0 ]; then return "$rc"; fi; flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/filtro-na-coluna.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/quadro-aberto.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/idioma-principal.spec.ts -g "FC-|CB-|QA-|QT-|IP-1|IP-3"; }
 ```
 
 ## Validation Card
