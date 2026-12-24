@@ -1,10 +1,11 @@
 // F13a quadro-dados: a coluna de cada tarefa do Orca no quadro da página principal. Cada tarefa aparece uma vez só,
 // com o motivo de estar ali, e os números batem com a aba Tarefas. Dados sintéticos; relógio fixo.
-import { utimesSync } from "node:fs";
+import { utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { tarefasComTotais } from "../../src/server/tarefas";
 import { orcaStub } from "./tarefas-fixture";
+import { gravaSpec, specTexto } from "./spec-fixture";
 import { asstRow, config, ingest, tmp, userRow, writeLines } from "./helpers";
 
 // o vigia do runtime apagaria dados sintéticos: a rota roda com o banco aberto direto e o relógio fixo
@@ -263,5 +264,22 @@ test("QD-7 a rota responde semana por padrão e recusa período que não existe"
   expect(await pede("")).toEqual([200, "semana"]);
   for (const p of ["dia", "semana", "mes", "6meses"]) expect(await pede(`?periodo=${p}`)).toEqual([200, p]);
   for (const p of ["intervalo", "ano", "__proto__"]) expect(await pede(`?periodo=${p}`), p).toEqual([400, null]);
+  vi.unstubAllEnvs();
+});
+
+test("QD-8 pontos e factory da spec só aparecem na planejada sem estimativa nem execução; nos outros casos, null", async () => {
+  const quadro = await modulo();
+  const registro = tmp();
+  const desempenho = tmp();
+  gravaSpec(registro, 9201, 1, specTexto({ tarefa: 9201, pontos: 8, factory: "Loja Aurora" }));
+  gravaSpec(registro, 9202, 1, specTexto({ tarefa: 9202, pontos: 5, factory: "Loja Aurora" }));
+  writeFileSync(join(desempenho, "desempenho.jsonl"), JSON.stringify({ fato: "estimativa", projeto: "loja-aurora", tarefa: 9202, hora: "2026-12-22T10:00:00-03:00", previsto_min: 30 }) + "\n");
+  vi.stubEnv("FACTORY_SPECS_DIR", registro);
+  vi.stubEnv("FABRICA_DESEMPENHO_DIR", desempenho);
+  const { db } = await cena([item(9201, "planned"), item(9202, "planned"), item(9204, "planned")]);
+  const onde = lugares(quadro(db, "semana", AGORA));
+  expect(onde.get(9201), "sem estimativa nem execução: a ficha").toMatchObject({ coluna: "planejada", pontos: 8, factory: "Loja Aurora" });
+  expect(onde.get(9202), "com estimativa que vale: null").toMatchObject({ coluna: "planejada", pontos: null, factory: null });
+  expect(onde.get(9204), "sem spec registrada: null").toMatchObject({ coluna: "planejada", pontos: null, factory: null });
   vi.unstubAllEnvs();
 });
