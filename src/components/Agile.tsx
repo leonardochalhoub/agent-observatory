@@ -12,13 +12,10 @@ import { haQuanto } from "@/lib/factories";
 import { datas, t, type Chave } from "@/lib/idioma";
 import { formatDateTime } from "@/lib/period";
 import type { IdColuna } from "@/server/quadro";
+import { conta, Fala, Icone, ICONES, iniciais, NOMES, PontosDaHistoria, realca, semAcento, Sinal, type Historia, type Situacao } from "./agile-pecas";
 
-interface Pontos { valor: number; origem: "medido" | "estimado"; porque: string | null; etapas: { xs: number; s: number; minutos: number } | null }
-interface Historia {
-  numero: number; chave: string; titulo: string; epico: string | null; factory: string;
-  coluna: IdColuna | null; esperaVoce: boolean; bot: string; pontos: Pontos | null; comentarios: number;
-  comecouEm: string | null; mexidaEm: string | null; terminadaEm: string | null;
-}
+export { Icone, Sinal, iniciais } from "./agile-pecas";
+
 interface Epico { chave: string; factory: string; nome: string; objetivo: string; cor: string }
 interface Resposta {
   factories: { id: string; nome: string; sigla: string }[];
@@ -27,14 +24,12 @@ interface Resposta {
   avisos: { tipo: "sem-registro" | "linha-ilegivel"; n?: number }[];
 }
 
-type Situacao = IdColuna | "cancelada";
 type Medida = "quantidade" | "pontos";
 type Aberto = Set<string> | "tudo";
 
 const SEM_FACTORY = "sem-factory";
 /** A ordem das barras e da legenda. */
 const BARRA: IdColuna[] = ["concluida", "andamento", "esperando", "erro", "planejada"];
-const NOMES: Record<Situacao, Chave> = { concluida: "Concluída", andamento: "Em andamento", esperando: "Esperando", erro: "Com erro", planejada: "Planejada", cancelada: "Cancelada" };
 /** Exemplo de chave da busca vazia: é a da própria spec, igual nos três idiomas. */
 const EXEMPLO = "obs-249".toUpperCase();
 const MARCA = "\u0000";
@@ -42,27 +37,7 @@ const MARCA = "\u0000";
 // ---------- contas ----------
 
 const situacao = (h: Historia): Situacao => h.coluna ?? "cancelada";
-const semAcento = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const porcento = (parte: number, total: number) => (total ? Math.round((parte * 100) / total) : 0);
-
-function conta(historias: Historia[]) {
-  const zero = (): Record<IdColuna, number> => ({ planejada: 0, andamento: 0, esperando: 0, erro: 0, concluida: 0 });
-  const r = { n: 0, pt: 0, q: zero(), pts: zero(), canceladas: 0, voce: 0, sp: 0 };
-  for (const h of historias) {
-    if (h.coluna === null) {
-      r.canceladas++;
-      continue;
-    }
-    const valor = h.pontos?.valor ?? 0;
-    if (h.esperaVoce) r.voce++;
-    if (!h.pontos) r.sp++;
-    r.n++;
-    r.pt += valor;
-    r.q[h.coluna]++;
-    r.pts[h.coluna] += valor;
-  }
-  return r;
-}
 
 /** Começo e fim do trabalho; fim nulo = ainda não acabou. Nulo = não começou. */
 function periodo(historias: Historia[]): [number, number | null] | null {
@@ -99,40 +74,6 @@ function peso(historias: Historia[]): number {
 
 // ---------- pedaços ----------
 
-const ICONES = { abre: "M6 3.5 10.5 8 6 12.5", busca: "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10z M10.7 10.7 14 14", limpa: "M4 4l8 8M12 4l-8 8" };
-export function Icone({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-function Fala() {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2.5 3.5h11v7.5H7.4L4.6 13.4V11H2.5Z" />
-    </svg>
-  );
-}
-export function Sinal({ s, lado }: { s: Situacao; lado: number }) {
-  const cheio = s === "concluida" || s === "erro";
-  return (
-    <svg viewBox="0 0 14 14" width={lado} height={lado} aria-hidden="true">
-      {cheio ? (
-        <>
-          <circle cx="7" cy="7" r="6" fill="currentColor" />
-          <path d={s === "erro" ? "M5 5l4 4M9 5l-4 4" : "M4.3 7.2 6.2 9.1 9.7 5.2"} fill="none" stroke="var(--color-subtle)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      ) : (
-        <circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray={s === "planejada" ? "2.3 1.824" : undefined} />
-      )}
-      {s === "andamento" && <circle cx="7" cy="7" r="2.6" fill="currentColor" />}
-      {s === "esperando" && <path d="M7 1.75a5.25 5.25 0 0 1 0 10.5Z" fill="currentColor" />}
-      {s === "cancelada" && <path d="M3.5 10.5 10.5 3.5" stroke="currentColor" strokeWidth="1.5" />}
-    </svg>
-  );
-}
-
 /** "3 de 19" com o primeiro número em negrito; o `texto` vem com a marca no lugar dele. */
 function negrito(texto: string, numero: number): ReactNode {
   const [, resto] = texto.split(MARCA);
@@ -140,19 +81,6 @@ function negrito(texto: string, numero: number): ReactNode {
     <>
       <b>{int(numero)}</b>
       {resto}
-    </>
-  );
-}
-
-function realca(texto: string, q: string): ReactNode {
-  const base = semAcento(texto);
-  const i = q && base.length === texto.length ? base.indexOf(q) : -1;
-  if (i < 0) return texto;
-  return (
-    <>
-      {texto.slice(0, i)}
-      <mark>{texto.slice(i, i + q.length)}</mark>
-      {texto.slice(i + q.length)}
     </>
   );
 }
@@ -187,30 +115,6 @@ function Andamento({ historias, medida }: { historias: Historia[]; medida: Medid
       </span>
       <span className="agile-num agile-datas">{periodoTexto}</span>
     </>
-  );
-}
-
-export const iniciais = (nome: string) => {
-  const palavras = nome.trim().split(/\s+/);
-  return (palavras.length > 1 ? palavras[0]!.charAt(0) + palavras[1]!.charAt(0) : nome.trim().slice(0, 2)).toUpperCase();
-};
-
-function PontosDaHistoria({ h }: { h: Historia }) {
-  const p = h.pontos;
-  if (!p) return <span className="agile-pontos">–</span>;
-  const [um, varios]: [Chave, Chave] =
-    p.origem === "estimado"
-      ? ["1 ponto, estimado", "{n} pontos, estimado"]
-      : h.coluna === "concluida"
-        ? ["1 ponto, medido", "{n} pontos, medido"]
-        : ["1 ponto, medido até agora", "{n} pontos, medido até agora"];
-  const frase = contagem(p.valor, um, varios);
-  const etapas = p.etapas && t("{s} etapas S e {xs} XS, {m} min em média", { s: int(p.etapas.s), xs: int(p.etapas.xs), m: int(p.etapas.minutos) });
-  return (
-    <span className="agile-pontos" data-origem={p.origem} title={[frase, p.porque, etapas].filter(Boolean).join("\n")}>
-      {int(p.valor)}
-      <span className="sr-only">{frase.slice(int(p.valor).length)}</span>
-    </span>
   );
 }
 
