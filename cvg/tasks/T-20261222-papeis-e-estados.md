@@ -72,9 +72,10 @@ tests:
     - tests/e2e/caixa-brilho.spec.ts
     - tests/e2e/cartao-papel.spec.ts
     - tests/e2e/grafo-face.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Simone
+signed_off_at: 2026-12-24T18:15:29Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:de1fa7a7abd0ac13da448105a557930899cca9cfaee8a7ec942a1043858164b0
 ---
 Papel: worker Raul | especialista-telas; leia a definição dela e atue como tal.
 
