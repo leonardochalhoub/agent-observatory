@@ -68,6 +68,9 @@ const MINUTO = 60_000;
 /** Antes disto o tempo de juiz não conta como causa. */
 const JUIZ_DESDE = Date.parse("2026-12-14T03:00:00Z");
 
+/** Os tipos de fato que esta aba usa. Outro tipo é de outro módulo da Factory: a linha é pulada, não é ilegível. */
+const FATOS_DA_ABA = ["estimativa", "revisao", "assume", "causa", "licao", "sem-licao"] as const;
+
 export function lerFatos(): { fatos: Fato[]; semArquivo: boolean; ilegiveis: number } {
   let texto: string;
   try {
@@ -85,7 +88,9 @@ export function lerFatos(): { fatos: Fato[]; semArquivo: boolean; ilegiveis: num
     } catch {
       // quebrada: fica sem os campos e é contada abaixo
     }
-    if (typeof linha.fato === "string" && typeof linha.tarefa === "number" && typeof linha.hora === "string" && !Number.isNaN(Date.parse(linha.hora))) fatos.push(linha as Fato);
+    if (typeof linha.fato !== "string") ilegiveis++;
+    else if (!(FATOS_DA_ABA as readonly string[]).includes(linha.fato)) continue; // outro módulo: não é desta aba
+    else if (typeof linha.tarefa === "number" && typeof linha.hora === "string" && !Number.isNaN(Date.parse(linha.hora))) fatos.push(linha as Fato);
     else ilegiveis++;
   }
   return { fatos, semArquivo: false, ilegiveis };
