@@ -39,6 +39,10 @@ tests:
   paths:
     - tests/unit/como-selos.spec.ts
     - tests/unit/como-leitura.spec.ts
+signed_off: true
+signed_off_by: supervisor:Rosa
+signed_off_at: 2026-12-24T15:45:43Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:fdde160132756b6624c31f155a72cce7b052eb3883b338efcab2826a8049878c
 ---
 Papel: worker Hugo | task-architect; a folha é lida pelo executor de tipos e unidade (`especialista-dados-ts`).
 
