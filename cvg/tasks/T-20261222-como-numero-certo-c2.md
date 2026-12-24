@@ -30,7 +30,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-accepted: false
+accepted: true
 evidence_refs: []
 
 tests:
@@ -40,6 +40,12 @@ signed_off: true
 signed_off_by: supervisor:Rosa
 signed_off_at: 2026-12-24T18:38:20Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:577784cc02a9fcce8b97ed67c35a890f913278ff5addeef566066eaa07d84c83
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T18:46:26Z
+accepted_tier: 1
+accepted_attempt_id: ecad85ff-e138-4a65-9961-14044e611760
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:577784cc02a9fcce8b97ed67c35a890f913278ff5addeef566066eaa07d84c83
+acceptance_record_digest: sha256:ad19e97de8bc16d2540c67e3f142d206c7aab0b9146f8c55ca2cd0ddfdd7a5d5
 ---
 Papel: worker Nina | especialista-telas.
 
