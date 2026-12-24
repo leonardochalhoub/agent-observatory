@@ -48,9 +48,10 @@ tests:
   paths:
     - tests/unit/filtro-na-coluna.spec.ts
     - tests/e2e/filtro-na-coluna.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Sofia
+signed_off_at: 2026-12-24T06:13:06Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2f2f36834d2e479debb9c1beb34a633da8c3a97a558279b796a137c573bf0add
 ---
 Papel: worker Caio | especialista-telas.
 
