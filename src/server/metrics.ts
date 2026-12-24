@@ -380,8 +380,15 @@ export function listRuns(db: Db, f: { project?: string; tarefa?: number; dentro?
     mapa.set(key, g);
   }
   const pedido = f.page.porFactory;
-  // conta as mesmas linhas de `count` (a lista inteira filtrada, não a página)
-  const porFactory = pedido && contaPorFactory(pedido.declaradas, passam.map((b) => pedido.dona.get(b.row.id)));
+  // as linhas que passam nos cortes da lista, sem a escolha de abrir (B-2): cada uma conta na factory dela, como `factory=` a mostra
+  const porFactory =
+    pedido &&
+    porFactoriaDaLista(
+      db,
+      base.filter((b) => passa(b.row.id) && b.row.kind !== "fabrica_role" && doProjeto(nome, b.row) && (trecho === undefined || noTrecho(b.row.startedAt, trecho)) && !(b.row.id in soltos) && casa(b.row, workers, busca)),
+      base,
+      pedido,
+    );
   return { runs: escolhidas.map((b) => completa(b, porRun, big)), count: passam.length, all: abriveis.length, grupos: [...grupos.values()], antigos: [...antigos.values()], ...(porFactory && { porFactory }) };
 }
 
@@ -392,6 +399,27 @@ type Base = { nodes: number[]; row: RunSummary & Pick<ListedRun, "label" | "repo
 function completa({ nodes, row }: Base, porRun: Map<number, Call[]>, grandes: Set<number>): ListedRun {
   const { nanoUsd, missing } = metric(nodes.flatMap((id) => porRun.get(id) ?? []));
   return { ...row, over200k: nodes.filter((id) => grandes.has(id)).length, nanoUsd, missing, runIds: nodes };
+}
+
+/**
+ * `porFactory` da lista (B-1 a B-3): cada linha candidata conta na factory dela (`dona`) se o filtro `factory=` dela a mostraria,
+ * pela mesma regra de `execucoesDe`: chamada por spawn de uma sessão da mesma factory, ou juiz, não abre como linha. Uma leitura
+ * das arestas `spawn`; `todas` acha as sintéticas da Fábrica, que não chamam ninguém na conta. Sem dona, a linha não conta.
+ */
+function porFactoriaDaLista(db: Db, candidatas: Base[], todas: Base[], pedido: { dona: Map<number, string>; declaradas: { id: string }[] }): Record<string, number> {
+  const sinteticas = new Set(todas.filter((b) => b.row.kind === "fabrica_role").map((b) => b.row.id));
+  const pais = new Map<number, number[]>();
+  for (const e of db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind = 'spawn'").all() as { from_id: number; to_id: number }[]) {
+    if (!sinteticas.has(e.from_id)) pais.set(e.to_id, [...(pais.get(e.to_id) ?? []), e.from_id]);
+  }
+  const donas: string[] = [];
+  for (const { row } of candidatas) {
+    const f = pedido.dona.get(row.id);
+    if (f === undefined) continue;
+    const filhaDaMesma = (pais.get(row.id) ?? []).some((p) => pedido.dona.get(p) === f);
+    if (openable({ child: filhaDaMesma || row.role === "judge", kind: row.kind, source: row.source, role: row.role })) donas.push(f);
+  }
+  return contaPorFactory(pedido.declaradas, donas);
 }
 
 /** Filtros da página sobre uma linha: só com workers, e a busca (já sem caixa e acento) em rótulo, nome cru, repo, branch e tarefa. */
