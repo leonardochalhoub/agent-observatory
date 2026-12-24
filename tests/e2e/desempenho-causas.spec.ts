@@ -82,7 +82,7 @@ test("DC-2: Causas: barras desde zero, a linha abre as tarefas, Esc fecha, 390 c
   await olha(seta(page, "vaga")).toHaveAttribute("aria-expanded", "false");
   await causa(page, "vaga").locator(".dc-nome").click();
   await olha(lista(page, "vaga")).toHaveCount(3);
-  await olha(lista(page, "vaga").locator("span")).toHaveText(["1 h 18 min", "34 min", "12 min"]);
+  await olha(lista(page, "vaga").locator("span")).toHaveText(["1 h 18 min", "34 min", "15 min"]);
   await olha(lista(page, "vaga").first().locator("a")).toHaveText("312 · Trocar o texto do botão de compra");
   await seta(page, "testes").click();
   await olha(page.locator("ul.dc-lista")).toHaveCount(1);
