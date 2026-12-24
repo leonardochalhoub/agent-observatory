@@ -2,6 +2,7 @@
 // o aceite sai do registro da Fábrica; a comparação usa o trecho do período anterior, e o que não dá para comparar diz por quê.
 import { createHash } from "node:crypto";
 import { trechoAnterior, type PeriodoDeCalendario } from "../lib/anterior";
+import { orcaParadoDesde } from "../lib/fontes";
 import { formatDateTime, periodRange } from "../lib/period";
 import type { Db } from "./db";
 import { ingestStatus, resumoDoPeriodo } from "./metrics";
@@ -60,11 +61,11 @@ function primeiroDado(db: Db): Date | null {
 }
 
 /** Só a marca de cada caminho com falha (12 hex do sha256): o caminho cru nunca sai do servidor. */
-function leitura(db: Db) {
+function leitura(db: Db, agora: Date) {
   const orca = db.raw.prepare("SELECT value FROM meta WHERE key = 'orca_error_since'").get() as { value: string } | undefined;
   const caminhos = db.raw.prepare("SELECT DISTINCT path FROM ingest_issue WHERE ignored = 0").all() as { path: string }[];
   const arquivos = caminhos.map((c) => createHash("sha256").update(c.path).digest("hex").slice(0, 12)).sort();
-  return { em: ingestStatus(db).lastAt, orcaForaDesde: orca?.value ?? null, arquivosComErro: caminhos.length, arquivos };
+  return { em: ingestStatus(db).lastAt, orcaForaDesde: orcaParadoDesde(orca?.value ?? null, agora), arquivosComErro: caminhos.length, arquivos };
 }
 
 // `agora` aceita o texto da data (o teste de aviso passa assim); a conta usa sempre o instante
@@ -97,6 +98,6 @@ export function dashboard(db: Db, periodo: Periodo, agoraEntrada: Date | string)
     execucoes: { total: resumo.metric.agents, antes: antes?.metric.agents ?? null },
     tempo: { ms: resumo.metric.durationMs, antes: antes?.metric.durationMs ?? null },
     aceite: { ...contaDe(folhas, atual), antes: antes ? contaDe(folhas, trecho) : null },
-    leitura: leitura(db),
+    leitura: leitura(db, agora),
   };
 }
