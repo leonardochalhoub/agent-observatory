@@ -50,8 +50,8 @@ tests:
     - tests/unit/faixa-da-factory.spec.ts
 signed_off: true
 signed_off_by: supervisor:Norma
-signed_off_at: 2026-12-24T16:17:31Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:db2486499607ce8cc3fd4d32d8f17542f94dc9e900f23d9702d9c344a0bdc122
+signed_off_at: 2026-12-24T16:39:07Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:fe2c3f033069545535eca1e76ec7fe607f0f4f65fa9cdf727fae0d78acfbac89
 ---
 Papel: worker Davi | especialista-telas.
 
