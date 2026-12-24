@@ -13,7 +13,7 @@ type Linha = { grupo: string; modelo: string | null; esforco: string | null; par
 type ComPartida = DesempenhoAprendeu & { partida: { linhas: Linha[]; fora: number } };
 
 /**
- * Dez tipos. Tela-M e banco-XS têm 7 partes: ficam de fora (A-1). Fora de ordem de propósito: quem ordena é a tela.
+ * Oito tipos, como o servidor manda (o corte de 8 partes é dele, tests/unit/partida.spec.ts). Fora de ordem de propósito: quem ordena é a tela.
  * Cada tipo tem as partes e a lista de tempos (min, uma por parte com linha aceita; rodadas refeitas somadas, D4).
  * `primeira` é a porcentagem de partes aceitas na 1ª tentativa, arredondada.
  * Tempo: a posição é ceil(p × n) na lista crescente de tempos (p = 0,5 para metade, 0,8 para 8 de 10), sem interpolar.
@@ -21,8 +21,6 @@ type ComPartida = DesempenhoAprendeu & { partida: { linhas: Linha[]; fora: numbe
 const LINHAS_DEZ: Linha[] = [
   // partes 9, 9 com tempo, 9 na 1ª: 9/9 = 100%. Tempos 7,8,10,12,14,15,19,22,27. ceil(4,5)=5 → 14; ceil(7,2)=8 → 22.
   { grupo: "ferramenta-S", modelo: "claude-haiku-5-5", esforco: "medium", partes: 9, primeira: 9, vezes: 9, metadeMin: 14, oitoMin: 22, receita: null },
-  // partes 7: fora (A-1).
-  { grupo: "tela-M", modelo: "claude-haiku-5-5", esforco: "medium", partes: 7, primeira: 5, vezes: 5, metadeMin: 8, oitoMin: 13, receita: null },
   // partes 15, 15 com tempo, 12 na 1ª: 12/15 = 80%. Tempos 3,5,6,7,8,9,10,11,12,13,14,16,18,21,25. ceil(7,5)=8 → 11; ceil(12)=12 → 16.
   {
     grupo: "tela-S", modelo: "claude-haiku-5-5", esforco: "medium", partes: 15, primeira: 12, vezes: 12, metadeMin: 11, oitoMin: 16,
@@ -30,8 +28,6 @@ const LINHAS_DEZ: Linha[] = [
   },
   // partes 8, uma sem aceite: 7 com tempo, 6 na 1ª: 6/8 = 75%. Tempos 1,2,3,4,6,9,13. ceil(3,5)=4 → 4; ceil(5,6)=6 → 9.
   { grupo: "texto-XS", modelo: "claude-haiku-5-5", esforco: "medium", partes: 8, primeira: 6, vezes: 6, metadeMin: 4, oitoMin: 9, receita: null },
-  // partes 7: fora (A-1).
-  { grupo: "banco-XS", modelo: "claude-sonnet-5-6", esforco: "low", partes: 7, primeira: 4, vezes: 4, metadeMin: 9, oitoMin: 15, receita: null },
   // partes 11, 11 com tempo, 7 na 1ª: 7/11 = 63,6% → 64%. Tempos 9,11,14,15,18,20,23,26,31,40,58. ceil(5,5)=6 → 20; ceil(8,8)=9 → 31.
   {
     grupo: "banco-S", modelo: "claude-sonnet-5-6", esforco: "high", partes: 11, primeira: 7, vezes: 7, metadeMin: 20, oitoMin: 31,
@@ -114,10 +110,10 @@ const contraste = (loc: Locator) => loc.first().evaluate((el) => {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 });
 
-test("PP-1: dez tipos, dois com 7 partes: oito linhas na ordem de partes, e o número na visão é 8", async ({ page, start }) => {
+test("PP-1: oito linhas na ordem de partes, e o número na visão é 8", async ({ page, start }) => {
   const app = await start();
   await abre(page, app.url("/desempenho?visao=partida"), DEZ);
-  // conta: 10 tipos menos tela-M e banco-XS (7 partes cada) = 8 linhas; ordem por partes: 15, 14, 13, 12, 11, 10, 9, 8
+  // ordem por partes: 15, 14, 13, 12, 11, 10, 9, 8
   await expect(linhas(page)).toHaveCount(8);
   expect(await ordem(page)).toEqual(ORDEM_OITO);
   await expect(page.getByTestId("visao-partida")).toHaveText(/Ponto de partida\s*8$/);
@@ -190,18 +186,21 @@ test("PP-5: 1272 com quatro linhas cabe em 649 px; 984 e 390 sem rolagem para o 
   const app = await start();
   // a 1272 os quatro botões ficam numa linha só, e a aba inteira cabe na altura
   await abre(page, app.url("/desempenho?visao=partida"), QUATRO, 1272, 649);
+  await expect(linhas(page)).toHaveCount(4);
   expect(await rolagem(page), "sem rolagem vertical a 1272 × 649").toBeLessThanOrEqual(0);
   expect(await sobraLateral(page)).toBe(0);
   await expect(page.locator('[data-testid^="visao-"]')).toHaveCount(4);
   expect(new Set(await botoesY(page)).size, "a 1272: uma linha de botões").toBe(1);
 
   await abre(page, app.url("/desempenho?visao=partida"), DEZ, 984, 662);
+  await expect(linhas(page)).toHaveCount(8);
   expect(await sobraLateral(page)).toBe(0);
   const tabela984 = (await page.getByTestId("partida-tabela").boundingBox())!;
   expect(tabela984.x + tabela984.width).toBeLessThanOrEqual(984);
 
   // a 390 são duas linhas de dois botões, sem passar da largura
   await abre(page, app.url("/desempenho?visao=partida"), DEZ, 390, 844);
+  await expect(linhas(page)).toHaveCount(8);
   expect(await sobraLateral(page)).toBe(0);
   const ys = await botoesY(page);
   expect(new Set(ys).size, "a 390: duas linhas de botões").toBe(2);
