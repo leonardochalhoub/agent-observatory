@@ -30,7 +30,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
+accepted: true
 evidence_refs: []
 
 tests:
@@ -38,9 +38,13 @@ tests:
 signed_off: true
 signed_off_by: supervisor:Teresa
 signed_off_at: 2026-12-24T11:14:43Z
-accepted_by: (none)
-accepted_at: (none)
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T11:35:01Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f1ad3670f90696fc2015aa5c3f8cea336ccf165744e42c820ba3784abeffdba2
+accepted_tier: 1
+accepted_attempt_id: 76dd0a4c-89b8-4f60-986a-145e204aba73
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f1ad3670f90696fc2015aa5c3f8cea336ccf165744e42c820ba3784abeffdba2
+acceptance_record_digest: sha256:9f9bcb98faab1768423d3b92ebd3868a61685cc5ac7f62498b20289da8a9d4cf
 ---
 Papel: worker Gil | especialista-telas; leia a definição dela e atue como tal.
 
