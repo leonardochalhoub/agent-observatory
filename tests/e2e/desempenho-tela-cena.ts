@@ -50,9 +50,17 @@ export const TAREFAS: Linha[] = [
 ];
 
 /** F73: o ciclo e o pedido à entrega zerados, só para o tipo; a tela de Lições é da folha 2. */
-const CICLO_VAZIO: Desempenho["ciclo"] = {
+export const CICLO_VAZIO: Desempenho["ciclo"] = {
   erro: { passaram: 0, de: 0, minutos: 0, passada: null },
   licoes: { escritas: 0, naSemana: 0, faltam: 0 },
+  travas: { n: 0, soTexto: 0 },
+  ganho: { ajudaram: 0, voltaram: 0, cedo: 0 },
+};
+
+/** A cena antiga: 4 de 11 passaram, 485 min a mais, nenhuma lição escrita e uma tarefa sem lição (folha 2). */
+const CICLO_TELA: Desempenho["ciclo"] = {
+  erro: { passaram: 4, de: 11, minutos: 485, passada: null },
+  licoes: { escritas: 0, naSemana: 0, faltam: 1 },
   travas: { n: 0, soTexto: 0 },
   ganho: { ajudaram: 0, voltaram: 0, cedo: 0 },
 };
@@ -60,7 +68,7 @@ const CICLO_VAZIO: Desempenho["ciclo"] = {
 export const RESPOSTA: Desempenho = {
   numeros: { comparadas: 11, dentro: 6, minutosAcima: 485, causa: "vaga", base: "antes" },
   tarefas: TAREFAS, causas: [], licoes: [], avisos: [],
-  ciclo: CICLO_VAZIO, pedidoEntrega: { atual: null, passada: null },
+  ciclo: CICLO_TELA, pedidoEntrega: { atual: null, passada: null },
 };
 
 /** A ordem de chegada da tela: muito acima, em andamento, passou, dentro, abaixo, sem estimativa. */
