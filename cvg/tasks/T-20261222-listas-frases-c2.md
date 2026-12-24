@@ -1,12 +1,12 @@
 ---
-id: T-20261222-listas-frases
+id: T-20261222-listas-frases-c2
 title: "Frases das listas como no anexo, letra por letra"
 titulo: "Frases das listas letra por letra"
 status: ready
 format_version: 3
 profile: standard
 effort: XS
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,8 +15,7 @@ supersedes: (none)
 touches_paths:
   - src/i18n/listas.json
   - src/components/Runs.tsx
-creates_paths:
-  - tests/unit/listas-frases.spec.ts
+creates_paths: []
 source_note: "F18a listas-frases"
 created: 2026-12-24T11:22:16Z
 tags: []
@@ -36,12 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/listas-frases.spec.ts
-signed_off: true
-signed_off_by: supervisor:Nara
-signed_off_at: 2026-12-24T11:33:19Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:24fa20948851cf144d4c2207ea5a17b3411d95bdd76c491681c0ea0f940e62e0
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
@@ -51,6 +48,12 @@ Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal
 "tradução é para todo o resto" (22/12/2026 21:11, chat do Professor). "sempre SUPERVISOR maiúsculo, assim como WORKER" (23/12/2026 16:10, chat do Professor).
 
 Motivo: a tabela `src/i18n/listas.json` entregue na folha `listas-em-tres` (já no `origin/painel-v1`) não segue o anexo A da folha letra por letra. Medido contra o anexo: 19 chaves com espanhol ou inglês reescrito, "Só com WORKERS" trocado por "Só com workers" e 2 chaves do anexo ausentes ("{x} de {n} tarefa desta factory" e "{x} de {n} tarefas desta factory").
+
+## Ciclo anterior
+
+- causa: teste recusava duas chaves que o código precisa
+- correcao: duas chaves liberadas por nome no teste
+- skill: especialista-telas
 
 ## Goal
 `src/i18n/listas.json` tem, para cada chave do anexo A da folha, o espanhol e o inglês do anexo, sem reescrita, e a tela de Execuções mostra "Só com WORKERS" em português.
