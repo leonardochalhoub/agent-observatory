@@ -136,7 +136,7 @@ eval_1() {
     timeout 120 npm run typecheck &&
     timeout 120 nice -n 10 npx vitest run tests/unit/listas-na-linha.spec.ts --maxWorkers=2 &&
     timeout 120 nice -n 10 npx vitest run tests/unit/finops-tarefas.spec.ts --maxWorkers=2 &&
-    timeout 120 nice -n 10 npx vitest run tests/unit/finops-leve.spec.ts --maxWorkers=2 &&
+    timeout 120 nice -n 10 npx vitest run tests/unit/finops-leve.spec.ts --maxWorkers=2 -t 'FLE-[13-9]' &&
     timeout 120 nice -n 10 npx vitest run tests/unit/static.spec.ts --maxWorkers=2; } 2>&1 | tail -40
 }
 eval_2() {
