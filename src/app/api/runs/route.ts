@@ -1,6 +1,7 @@
+import { lePeriodo, periodRange } from "@/lib/period";
 import { listRuns, metricOfRuns, totalMetric } from "@/server/metrics";
 import { lerRecorte, sessoesDe } from "@/server/recorte";
-import { badRequest, reply, runId } from "@/server/runtime";
+import { badRequest, now, reply, runId } from "@/server/runtime";
 
 export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
@@ -18,9 +19,14 @@ export function GET(request: Request) {
       return { runs, total: dentro === undefined ? totalMetric(db, project) : metricOfRuns(db, [...new Set(runs.flatMap((r) => r.runIds))]) };
     }, request);
   if (!/^\d{1,3}$/.test(limit) || Number(limit) < 1 || Number(limit) > 500) return badRequest();
+  // período da lista (o atalho do cartão de factory leva `periodo=`): desconhecido é 400; sem ele, a lista inteira
+  const pedido = params.get("periodo");
+  const periodo = pedido === null ? null : lePeriodo(pedido);
+  if (pedido !== null && periodo === null) return badRequest();
+  const trecho = periodo === null ? undefined : periodRange(periodo, now());
   const q = params.get("q") ?? "";
   // id malformado vira -1: não casa nenhuma execução (a tela diz "não encontrada", como antes)
   const raw = params.get("id");
   const id = raw === null ? undefined : (runId(raw) ?? -1);
-  return reply((db) => listRuns(db, { project, dentro: recorte === undefined ? undefined : sessoesDe(db, recorte), page: { limit: Number(limit), q: q.slice(0, 200), workers: params.get("workers") === "1", id } }), request);
+  return reply((db) => listRuns(db, { project, dentro: recorte === undefined ? undefined : sessoesDe(db, recorte), page: { limit: Number(limit), q: q.slice(0, 200), workers: params.get("workers") === "1", id, trecho } }), request);
 }
