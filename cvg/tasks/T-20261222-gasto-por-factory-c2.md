@@ -1,12 +1,12 @@
 ---
-id: T-20261222-gasto-por-factory
+id: T-20261222-gasto-por-factory-c2
 title: "O FinOps soma o gasto por factory, diz a factory de cada operação e entrega as fontes dos preços"
 titulo: "Gasto por factory no servidor"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -16,13 +16,7 @@ touches_paths:
   - src/server/metrics.ts
   - src/app/api/finops/route.ts
   - src/lib/operacoes.ts
-  - tests/unit/finops-leve.spec.ts
-  - tests/integration/finops.spec.ts
-  - tests/unit/operacoes.spec.ts
-creates_paths:
-  - tests/unit/finops-fabrica.spec.ts
-  - tests/unit/finops-operacao-fabrica.spec.ts
-  - tests/unit/finops-fontes.spec.ts
+creates_paths: []
 source_note: "F18a gasto-por-factory"
 created: 2026-12-24T06:12:47Z
 tags: []
@@ -42,17 +36,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/finops-fabrica.spec.ts
-    - tests/unit/finops-operacao-fabrica.spec.ts
-    - tests/unit/finops-fontes.spec.ts
-    - tests/unit/finops-leve.spec.ts
-    - tests/unit/operacoes.spec.ts
-    - tests/integration/finops.spec.ts
-signed_off: true
-signed_off_by: supervisor:Lívia
-signed_off_at: 2026-12-24T06:14:10Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:912e4730ac0045c2b82f4b7f2e5cf1eb793d33d485ed54a1f47cdb9b99d90385
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bento | especialista-dados-ts.
 
@@ -76,6 +63,12 @@ Papel: worker Bento | especialista-dados-ts.
 - tempo: intervalo de datas e 6 meses somam igual; a soma é de `nanoUsd` do mesmo instante (tests/unit/finops-fabrica.spec.ts, FAB-1 e FAB-2)
 - falha: arquivo de preços sem linha de uma empresa não inventa fonte; arquivo trocado muda a saída (tests/unit/finops-fontes.spec.ts, FON-2 e FON-3)
 - real: nomes inventados ("Factory Horta", "Factory Padaria"), chamadas sem preço e chamada sem execução conhecida (tests/unit/finops-fabrica.spec.ts, eval_1; tests/integration/finops.spec.ts, eval_2)
+
+## Ciclo anterior
+
+- causa: o FAB-3 cobrava o nome da factory sem entregar os nomes a finops()
+- correcao: assinatura com o 4º argumento no contrato e no teste
+- skill: o teste entrega à função tudo o que cobra na saída
 
 ## Goal
 O FinOps tem `byFactory`, `fontes` e `Operacao.factory` no servidor e em `src/lib/operacoes.ts`, com a soma igual ao total e os números iguais à aba Factories, sem mudar nenhum campo antigo.
@@ -126,7 +119,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
