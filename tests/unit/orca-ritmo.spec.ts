@@ -15,7 +15,8 @@ vi.mock("../../src/server/derive", async (real) => {
   return { ...m, derive: (...a: Parameters<typeof m.derive>) => (conta.derives++, m.derive(...a)) };
 });
 const ouvintes = vi.hoisted(() => new Set<(ids: number[]) => void>());
-vi.mock("@/server/runtime", () => ({ runtime: () => ({ listeners: ouvintes }) }));
+// banco sem nenhuma volta gravada: a leitura não está parada, e a rota manda só os avisos
+vi.mock("@/server/runtime", () => ({ runtime: () => ({ listeners: ouvintes, db: { raw: { prepare: () => ({ get: () => undefined }) } } }) }));
 
 const HORA = 3_600_000;
 const item = (uid: string, number: number, status: string, idadeMs = 0) => ({

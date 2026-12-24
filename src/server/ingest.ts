@@ -28,6 +28,8 @@ export interface IngestReport {
 }
 
 const CHUNK = 1 << 20;
+/** Tempo de trabalho seguido depois do qual `ingestAll` devolve a vez ao Node, entre um arquivo e outro. */
+const FATIA_MS = 200;
 
 /** Redige e corta. O pré-corte limita o custo; a folga garante que nada cortado ali chegue ao corpo final. */
 function clean(body: string, max: number) {
@@ -304,8 +306,18 @@ function markStale(db: Db, path: string) {
   }
 }
 
-/** Lê o que há de novo num arquivo, numa transação só, com o cursor junto. */
-function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string, write: ReturnType<typeof writer>, report: IngestReport) {
+/** O cursor marcado para reler (`size = -1`) cujo arquivo não mudou desde a última leitura: só ele pode esperar a próxima volta. */
+function soMarcado(cursor: { inode: number; mtime: number } | undefined, path: string): boolean {
+  if (!cursor) return false;
+  const stat = statSync(path);
+  return Number(cursor.inode) === stat.ino && Number(cursor.mtime) === stat.mtimeMs;
+}
+
+/**
+ * Lê o que há de novo num arquivo, numa transação só, com o cursor junto. Passado `parteMs`, a leitura por linhas para no meio,
+ * com o cursor em `size = -1`, e a volta seguinte continua dali. Devolve se leu até o fim.
+ */
+function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string, write: ReturnType<typeof writer>, report: IngestReport, parteMs = Infinity): boolean {
   const fd = openSync(path, "r");
   try {
     const stat = fstatSync(fd);
@@ -316,7 +328,7 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
     // o vizinho (.meta.json) muda por conta própria: é relido sempre
     const side = adapter.sidecar?.(path, config) ?? [];
     const sideKey = side.length ? sha(JSON.stringify(side)) : "";
-    if (unchanged && (!sideKey || sideKey === prev.side)) return;
+    if (unchanged && (!sideKey || sideKey === prev.side)) return true;
     const [tail, seen = ""] = String(prev?.tail ?? "").split(" ");
     // arquivo inteiro: lido uma vez só, e a hora é a desta leitura
     const content = whole && !unchanged ? readFileSync(fd, "utf8") : "";
@@ -332,6 +344,7 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
     let chain = whole && !unchanged ? sha(content) : resume ? seen : "";
     const now = () => new Date().toISOString(); // hora de leitura: tomada a cada linha, quando é lida
 
+    let noMeio = false;
     db.raw.exec("BEGIN IMMEDIATE");
     try {
       if (prev && !resume) prepare(db, "DELETE FROM ingest_issue WHERE path = ?").run(path);
@@ -370,7 +383,8 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
       } else {
         if (prev && !resume) markStale(db, path);
         // banco v1 (cursor invalidado): o início que a própria linha derivava na v1 sai antes da releitura, e vale o mínimo de agora
-        if (prev && Number(prev.size) === -1) {
+        // só a Fábrica devolve `v1StartedAt`; arquivo parado no meio (`resume`) já passou por aqui
+        if (adapter.id === "fabrica" && prev && !resume && Number(prev.size) === -1) {
           const unstart = prepare(db, `UPDATE run SET started_at = NULL, start_path = NULL, start_line = NULL, start_read_at = NULL
             WHERE external_id = ? AND started_at = ? AND start_path = ?`);
           let n = 0;
@@ -379,6 +393,7 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
             for (const r of parse(text, ++n, scratch) ?? [])
               if (r.kind === "run" && r.v1StartedAt && r.startedAt !== r.v1StartedAt) unstart.run(r.externalId, r.v1StartedAt, path);
         }
+        const comeco = performance.now();
         for (const { text, end } of completeLines(fd, offset)) {
           const readAt = now();
           line++;
@@ -386,6 +401,10 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
           chain = link(chain, text);
           report.linesRead++;
           if (text.trim()) put(parse(text, line) ?? [invalid], line, readAt);
+          if (end < stat.size && performance.now() - comeco >= parteMs) {
+            noMeio = true;
+            break;
+          }
         }
       }
       // sem execução ainda (nenhuma linha completa) o vizinho fica para depois
@@ -395,8 +414,9 @@ function ingestFile(db: Db, config: Config, adapter: SourceAdapter, path: string
       // o estado já vai como JSON redigido valor a valor
       db.raw
         .prepare("INSERT OR REPLACE INTO cursor (path, inode, size, mtime, offset, line, state, updated_at, tail, side) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .run(redact(path), stat.ino, stat.size, stat.mtimeMs, offset, line, redactJson(state), now(), `${tailOf(fd, offset)} ${chain}`, apply.length ? sideKey : "");
+        .run(redact(path), stat.ino, noMeio ? -1 : stat.size, stat.mtimeMs, offset, line, redactJson(state), now(), `${tailOf(fd, offset)} ${chain}`, apply.length ? sideKey : "");
       db.raw.exec("COMMIT");
+      return !noMeio;
     } catch (e) {
       db.raw.exec("ROLLBACK");
       throw e;
@@ -625,8 +645,11 @@ export async function leituraLeveDoOrca(db: Db, bin: string, agora = Date.now())
   return true;
 }
 
-/** `deriveEvery` (ms): linha nova numa sessão Claude Code que já existia espera o intervalo antes do derive. Ausente ou 0: deriva a cada mudança. */
-export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter[], opts: { deriveEvery?: number } = {}): Promise<IngestReport> {
+/**
+ * `deriveEvery` (ms): linha nova numa sessão Claude Code que já existia espera o intervalo antes do derive. Ausente ou 0: deriva a cada mudança.
+ * `relerMs`: teto da volta para reler arquivos marcados e sem mudança (ao menos um entra). `parteMs`: teto por arquivo lido por linhas. Ausentes: sem teto.
+ */
+export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter[], opts: { deriveEvery?: number; relerMs?: number; parteMs?: number } = {}): Promise<IngestReport> {
   const report: IngestReport = { files: 0, linesRead: 0, inserted: 0, ignored: 0, runIds: [], orca: false };
   const changed = new Set<number>();
 
@@ -676,6 +699,10 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
   if (!memo || memo.sig !== cursorSig(db)) seenFiles.set(db, (memo = { sig: "", files: new Map() }));
   // com os adaptadores padrão, a Fábrica também lê os repositórios descobertos; a descoberta roda depois de as sessões Claude do ciclo entrarem no banco
   let cfg = config;
+  const marcado = prepare(db, "SELECT inode, mtime FROM cursor WHERE path = ? AND size = -1");
+  const relerMs = opts.relerMs ?? Infinity;
+  let relendo = 0;
+  let desde = performance.now();
   for (const adapter of adapters ?? [claudeCode, codex, fabrica]) {
     if (!adapters && adapter === fabrica) {
       const achados = await descobreRepos(db, config);
@@ -683,6 +710,11 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
     }
     const write = writer(db, cfg, adapter.id, report, changed);
     for await (const path of adapter.files(cfg)) {
+      // entre arquivos, nunca dentro de `ingestFile`: ali há transação aberta
+      if (performance.now() - desde >= FATIA_MS) {
+        await new Promise<void>((r) => setImmediate(r));
+        desde = performance.now();
+      }
       report.files++;
       // o stamp vem ANTES da leitura: linha escrita durante ela muda o stamp e é lida no ciclo seguinte
       const side = adapter.sidecarPath?.(path, config);
@@ -695,8 +727,13 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
       const shown = redact(path);
       present.add(shown);
       try {
-        ingestFile(db, cfg, adapter, path, write, report);
-        memo.files.set(path, { stamp, shown });
+        const releitura = soMarcado(marcado.get(shown), path);
+        if (releitura && relendo > relerMs) continue; // fica para a próxima volta
+        const comeco = performance.now();
+        const inteiro = ingestFile(db, cfg, adapter, path, write, report, opts.parteMs);
+        if (releitura) relendo += performance.now() - comeco;
+        if (inteiro) memo.files.set(path, { stamp, shown });
+        else memo.files.delete(path);
         // leitura que deu certo tira só a falha de leitura deste caminho (a linha 1 pode ser dado: o texto diz qual é)
         apagaFalhaDeLeitura(db, path);
       } catch (e) {

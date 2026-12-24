@@ -15,5 +15,8 @@
   "Retomar atualização": ["Reanudar la actualización", "Resume updates"],
   "Para os dados e o movimento da tela. Os agentes continuam trabalhando.": ["Detiene los datos y el movimiento de la pantalla. Los agentes siguen trabajando.", "Stops the data and the motion on this screen. The agents keep working."],
   "Atualizar no máximo a cada": ["Actualizar como máximo cada", "Refresh at most every"],
-  "{sinal}, {texto}. Abrir a pausa e os tempos": ["{sinal}, {texto}. Abrir la pausa y los tiempos", "{sinal}, {texto}. Open pause and refresh options"]
+  "{sinal}, {texto}. Abrir a pausa e os tempos": ["{sinal}, {texto}. Abrir la pausa y los tiempos", "{sinal}, {texto}. Open pause and refresh options"],
+  "Atrasado": ["Con retraso", "Delayed"],
+  "atrasado · dados de {hora}": ["con retraso · datos de {hora}", "delayed · data as of {hora}"],
+  "Os dados desta tela são das {hora}. O painel ainda está lendo o que veio depois.": ["Los datos de esta pantalla son de las {hora}. El panel todavía está leyendo lo que vino después.", "The data on this screen is from {hora}. The panel is still reading what came after."]
 }
