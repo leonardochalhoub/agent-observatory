@@ -1,9 +1,9 @@
-import { TraceDetalhe } from "@/components/TraceDetalhe";
+import { TraceNaOrdem } from "@/components/TraceNaOrdem";
 
 export default function Page() {
   return (
     <main>
-      <TraceDetalhe />
+      <TraceNaOrdem />
     </main>
   );
 }
