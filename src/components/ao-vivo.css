@@ -17,6 +17,8 @@
 .ao-sinal .ponto.oco { background: transparent; border: 1.5px solid var(--ao-ink); }
 .ao-sinal .anel-v { position: absolute; left: 0; top: 0; width: 20px; height: 20px; border: 1.5px solid var(--ao-ink); border-radius: 50%; opacity: 0; transform: scale(.4); animation: ao-anel 1.6s ease-out infinite; }
 .ao-sinal .anel-v + .anel-v { animation-delay: .8s; }
+/* a busca tem anel e ponto próprios, escondidos; só o movimento reduzido os mostra (abaixo) */
+.ao-sinal :is(.anel-v, .ponto).busca { display: none; }
 @keyframes ao-anel { 0% { transform: scale(.4); opacity: .55; } 100% { transform: scale(1); opacity: 0; } }
 .ao-sinal svg { position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ao-sinal svg.pausa { left: 4px; top: 4px; width: 12px; height: 12px; fill: currentColor; stroke: none; }
@@ -57,7 +59,7 @@
 }
 @media (pointer: coarse), (max-width: 899px) { .ao-vivo > button::before { inset: -6px 0; } .ao-painel button.ao-pausa { height: 44px; min-height: 44px; border-radius: 22px; } }
 @media (max-width: 899px) { .ao-pref, .ao-pilula .ao-filete { display: none; } }
-@media (prefers-reduced-motion: reduce) { .ao-sinal .anel-v { animation: none; opacity: .5; transform: scale(1); } .ao-sinal .anel-v + .anel-v { display: none; } .ao-sinal svg.arco { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ao-sinal .anel-v { animation: none; opacity: .5; transform: scale(1); } .ao-sinal .anel-v + .anel-v { display: none; } .ao-sinal svg.arco { animation: none; } .ao-sinal svg.arco { display: none; } .ao-sinal :is(.anel-v, .ponto).busca { display: block; } }
 
 /* o painel é um popover: fechado não aparece (o display:grid acima venceria o do navegador) */
 .ao-painel:not(:popover-open) { display: none; }
