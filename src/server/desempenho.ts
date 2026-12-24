@@ -29,6 +29,7 @@ export interface Linha {
   tarefa: number;
   titulo: string;
   factory: string | null;
+  factoryNome: string | null;
   aberta: boolean;
   pontos: number | null;
   razao: string | null;
@@ -241,6 +242,7 @@ function monta(tarefa: { numero: number; titulo: string; factory: string | null 
     tarefa: tarefa.numero,
     titulo: tarefa.titulo,
     factory: tarefa.factory,
+    factoryNome: tarefa.factory,
     aberta: r.aberta,
     pontos: numero(estimativa?.pontos),
     razao: frase(estimativa?.razao),
@@ -352,7 +354,8 @@ export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string |
   const { from, to } = periodRange(filtro.periodo, agora);
   const vivas = tarefasDoOrca(db).filter((t) => t.estado !== "canceled");
   const doRecorte = filtro.factory === null ? vivas : tarefasDaFactory(db, vivas, filtro.factory);
-  const dona = factoryDasExecucoes(db, lerDeclaracao().declaradas);
+  const { declaradas } = lerDeclaracao();
+  const dona = factoryDasExecucoes(db, declaradas);
   const fatos = lerFatos();
   const relogios = relogioPorTarefa(db, agora.getTime(), comecosDe(fatos.fatos));
   const tarefas = doRecorte.flatMap((t) => {
@@ -361,5 +364,7 @@ export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string |
     const factory = factoryDaTarefa(t, dona);
     return [{ numero: t.numero, titulo: t.titulo, factory: factory === SEM_FACTORY ? null : factory }];
   });
-  return montaDesempenho({ tarefas, relogios, etapas: etapasPorTarefa(db), fatos, agora: agora.getTime() });
+  const resposta = montaDesempenho({ tarefas, relogios, etapas: etapasPorTarefa(db), fatos, agora: agora.getTime() });
+  const nomes = new Map(declaradas.map((f) => [f.id, f.nome]));
+  return { ...resposta, tarefas: resposta.tarefas.map((l) => ({ ...l, factoryNome: l.factory === null ? null : (nomes.get(l.factory) ?? l.factory) })) };
 }

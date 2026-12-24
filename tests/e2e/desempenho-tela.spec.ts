@@ -52,7 +52,7 @@ test("DT-2: os quatro números", async ({ page, start }) => {
   await expect(cartao("acima").locator("p")).toHaveText("em 4 tarefas · mediana de 2 h 20 min");
   await expect(cartao("causa").locator("strong")).toHaveText("Esperou vaga ou memória");
   await expect(cartao("causa").locator("p")).toHaveText(["2 h 7 min · 26% das horas perdidas", "1 tarefa ainda sem lição"]);
-  await expect(cartao("causa").locator("button, a")).toHaveCount(0);
+  await expect(cartao("causa").locator("button, a")).toHaveCount(1);
   await expect(page.getByTestId("desempenho-frase")).toContainText("prevê o tempo");
 });
 

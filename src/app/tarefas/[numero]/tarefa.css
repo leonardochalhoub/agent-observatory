@@ -18,6 +18,10 @@
   background: var(--color-subtle); font-size: 13px; line-height: 18px; overflow-wrap: anywhere;
 }
 .pilula { flex: none; height: 28px; }
+/* a pílula que leva ao Desempenho: o link ocupa a pílula inteira */
+.tarefa-faixa li.tarefa-tempo { padding: 0; }
+.tarefa-tempo a { position: relative; display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; color: inherit; text-decoration: none; }
+.tarefa-tempo a:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
 
 /* faixa de números: uma lista, com 40 px de altura mínima; "Expandir tudo" e "Recolher tudo" encostados à direita */
 .tarefa-faixa-linha { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0; }
@@ -63,7 +67,8 @@
 @media (max-width: 899px) {
   .tarefa-topo h1 { order: 3; flex-basis: 100%; }
   .despacho-execucao, .texto-botao { min-height: 44px; }
-  .tarefa-tokens, .tarefa-grupos { display: none; }
+  .tarefa-faixa .tarefa-tokens, .tarefa-grupos { display: none; }
+  .tarefa-tempo a::after { content: ""; position: absolute; inset: -9px 0; }
   .despacho-execucao { position: static; height: auto; margin: 4px 12px 0; }
   .despacho-cabecalho { padding-right: 12px; }
   .despacho-cabecalho h2 { order: 9; flex: 1 0 100%; }
