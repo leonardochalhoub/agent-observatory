@@ -80,6 +80,32 @@ export const DADOS = {
 /** Os números que o teste lê depois de `T8_CONCLUIDA` entrar: T8 passa a concluída, com pessoa 4/5/6. */
 export const DADOS_DEPOIS = { ...DADOS, tarefas: DADOS.tarefas.map((t) => (t.n === 8 ? T8_CONCLUIDA : t)) };
 
+/** F76 tokenomics-equipe: três equipes inventadas (3, 8 e 20 pessoas). A de 8 é a de `DADOS`, sem mudança. Salários inventados. */
+const TIME_8 = DADOS.times[0]!;
+export const TIMES_TRES = [
+  {
+    id: "equipe-3", pessoas: 3, constroem: 2,
+    papeis: [
+      { papel: "Gerente de produto", quantos: 1, salario: [4000, 8000, 11000], fonte: 2 },
+      { papel: "Engenheiro de software", quantos: 2, salario: [5000, 9000, 12000], fonte: 3 },
+    ],
+    horasUteisDia: [4, 5, 6], encargos: [1.44, 1.71, 1.9], fonteHoras: null, fonteEncargos: [6],
+  },
+  TIME_8,
+  {
+    id: "equipe-20", pessoas: 20, constroem: 12,
+    papeis: [
+      { papel: "Engenheiro de software", quantos: 12, salario: [5000, 9000, 12000], fonte: 3 },
+      { papel: "Gerente de produto", quantos: 1, salario: [4000, 8000, 11000], fonte: 2 },
+      { papel: "Engenheiro de qualidade", quantos: 7, salario: [3500, 5000, 7000], fonte: 11 },
+    ],
+    horasUteisDia: [4, 5, 6], encargos: [1.44, 1.71, 1.9], fonteHoras: null, fonteEncargos: [6],
+  },
+];
+/** Os mesmos dados, com as três equipes: é o que os testes de `tokenomics-equipe` e a amostra recebem. */
+export const DADOS_TRES = { ...DADOS, times: TIMES_TRES };
+export const DADOS_DEPOIS_TRES = { ...DADOS_DEPOIS, times: TIMES_TRES };
+
 /** A resposta de "um dia só" e de "três dias" sai da mesma tabela: o navegador é que filtra. */
 export const TAREFA_1 = "1|padaria";
 export const TAREFA_8 = "8|horta";
