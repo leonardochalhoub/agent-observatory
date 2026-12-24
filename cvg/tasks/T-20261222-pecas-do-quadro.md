@@ -40,9 +40,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/pecas-do-quadro.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Diana
+signed_off_at: 2026-12-24T19:57:05Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1db20b75370ee8fd132b3b606c4d0f683f0560f8710a0d2c69db16cbac57b898
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
