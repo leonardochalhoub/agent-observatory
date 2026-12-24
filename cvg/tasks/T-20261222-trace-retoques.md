@@ -46,9 +46,10 @@ tests:
     - tests/e2e/trace-painel-io.spec.ts
     - tests/e2e/trace-na-ordem.spec.ts
     - tests/e2e/trace-casos-raros.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lina
+signed_off_at: 2026-12-24T11:51:44Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:15b926df8df4c116e3600654dbffc60ec98aeb6c2b26528accd4b25cf2681d51
 ---
 Papel: worker Davi | especialista-telas; leia a definição dela e atue como tal.
 
