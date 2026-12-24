@@ -40,7 +40,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-accepted: false
+accepted: true
 evidence_refs: []
 
 tests:
@@ -55,6 +55,12 @@ signed_off: true
 signed_off_by: supervisor:Rosa
 signed_off_at: 2026-12-24T16:02:36Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:9057c4da2394769b16efdee1fad702a81df45c25c90b7d4bae4cc564628f93a8
+accepted_by: leochalhoub
+accepted_at: 2026-12-24T16:23:55Z
+accepted_tier: 1
+accepted_attempt_id: 306ec994-f15d-4037-addd-3624e263895e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:9057c4da2394769b16efdee1fad702a81df45c25c90b7d4bae4cc564628f93a8
+acceptance_record_digest: sha256:09fa40ca770cf372cc8c40d0036c85c711f1423a22f655cfd1540c8d4bf730d0
 ---
 Papel: worker Hugo | task-architect; a folha é lida pelo executor de tela (`especialista-telas`).
 
