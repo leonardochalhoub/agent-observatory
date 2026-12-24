@@ -41,6 +41,10 @@ tests:
     - tests/unit/contas-tarefas.spec.ts
     - tests/unit/finops-tarefas.spec.ts
     - tests/integration/finops-tarefas.spec.ts
+signed_off: true
+signed_off_by: supervisor:Celina
+signed_off_at: 2026-12-24T15:35:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:aed4a0430f25d9dee8d4de93dd19de80c0d43105eb9b811b85d8c9bbea060a6f
 ---
 Papel: worker Olga | especialista-dados-ts.
 
