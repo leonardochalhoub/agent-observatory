@@ -16,11 +16,12 @@ import factoryNaAba from "../i18n/factory-na-aba.json";
 import arquitetura from "../i18n/arquitetura.json";
 import detalhe from "../i18n/detalhe.json";
 import agileMuda from "../i18n/agile-muda.json";
+import agileEpico from "../i18n/agile-epico.json";
 
 export type Idioma = "pt" | "es" | "en";
 
 /** Todas as tabelas de `src/i18n` somadas: texto em português → [espanhol, inglês]. */
-export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops, ...conversa, ...como, ...arquitetura, ...detalhe, ...factoryNaAba, ...agileMuda };
+export const TEXTOS = { ...casca, ...principal, ...fonte, ...foto, ...desempenho, ...aoVivo, ...agile, ...spec, ...traces, ...listas, ...finops, ...conversa, ...como, ...arquitetura, ...detalhe, ...factoryNaAba, ...agileMuda, ...agileEpico };
 /** Chave de tela: só texto que está na tabela compila. */
 export type Chave = keyof typeof TEXTOS;
 
