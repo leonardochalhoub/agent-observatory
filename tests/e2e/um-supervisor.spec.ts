@@ -334,3 +334,17 @@ for (const [w, h, letra] of [[1272, 649, 22], [984, 662, 18]] as const)
     expect(Math.abs((await titulo.boundingBox())!.height - 28), "uma linha").toBeLessThanOrEqual(0.5);
     await expect.poll(() => rola(page)).toBeLessThanOrEqual(0);
   });
+
+test("US-16: a 984 × 662, com os números largos, o texto cabe dentro do botão e a página não rola", async ({ page, start }) => {
+  await page.setViewportSize({ width: 984, height: 662 });
+  const { app, despachos } = await abre(page, start, 6);
+  const total = { ...despachos[0]!.total, nanoUsd: 122_510_000_000 };
+  await abreTarefa(page, app, despachos, { bot: "bot-inventado-da-horta-do-bairro", total });
+  await expect(page.getByTestId("node").first()).toBeVisible();
+  const botao = seletor(page);
+  expect(await botao.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight), "texto dentro do botão").toBe(true);
+  const s = (await botao.boundingBox())!;
+  const shell = (await page.locator(".shell").boundingBox())!;
+  expect(s.x + s.width, "dentro do conteúdo").toBeLessThanOrEqual(shell.x + shell.width + 0.5);
+  await expect.poll(() => rola(page)).toBeLessThanOrEqual(0);
+});
