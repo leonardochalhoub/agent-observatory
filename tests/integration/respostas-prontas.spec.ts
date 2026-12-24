@@ -21,7 +21,7 @@ const SESSOES = 300;
 const dia = (n: number) => String(n).padStart(2, "0");
 
 /** As oito contas que o servidor aquece ao ligar (a ordem é a de runtime.ts): a de Traces é a tabela da lista, e a Agile entra com /api/agile. */
-const OITO = ["/api/dashboard?periodo=semana", "/api/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", "/api/desempenho?periodo=mes", "/api/agile"];
+const OITO = ["/api/dashboard?periodo=semana", "/api/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", "/api/desempenho?periodo=mes", "/api/agile", "/api/tokenomics"];
 
 let server: Awaited<ReturnType<typeof startServer>>;
 let claude: string;

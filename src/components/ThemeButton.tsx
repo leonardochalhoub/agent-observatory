@@ -5,13 +5,14 @@ import { PALAVRA, useCaminho } from "./Caminho";
 import { comFactory, useFactory } from "./FactoryNoTopo";
 import { useIdioma } from "./Idioma";
 import { BotaoMais, CartaoMais, PAGINAS } from "./MaisPaginas";
+// importar format também soma os textos de tokenomics.json a `t` (o nome da oitava aba está lá)
 import { int } from "./format";
 import { COOKIE_TEMA, type Tema } from "@/lib/tema";
 import { datas, t, traduz, type Chave } from "@/lib/idioma";
 import "./tema.css";
 
 /** O nome de cada aba é a chave da tabela; `t` o escreve no idioma de agora, ao desenhar. */
-const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Agile", "/agile"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"]];
+const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Agile", "/agile"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Tokenomics" as Chave, "/tokenomics"]];
 /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
 const RECORTADAS: Record<string, "tarefas" | "execucoes" | "traces"> = { "/tarefas": "tarefas", "/execucoes": "execucoes", "/traces": "traces" };
 
@@ -72,13 +73,13 @@ export function Abas() {
 }
 
 /** Está escuro agora: a escolha no atributo data-theme vence; sem ela, vale o sistema. */
-const escuro = () => {
+export const estaEscuro = () => {
   const tema = document.documentElement.dataset.theme;
   return tema === "dark" || (tema !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
 };
 
 /** Avisa quando a escolha muda (data-theme) ou o sistema muda de tema com a página aberta. */
-const avisa = (quando: () => void) => {
+export const avisaTema = (quando: () => void) => {
   const sistema = window.matchMedia("(prefers-color-scheme: dark)");
   const atributo = new MutationObserver(() => quando());
   atributo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -105,7 +106,7 @@ const LUA = (
 /** Interruptor claro/escuro: sem texto; o nome "Modo escuro" é o que o leitor de tela ouve. A escolha vai para o cookie e o atributo data-theme. */
 export function ThemeButton({ escolha }: { escolha: Tema | undefined }) {
   useIdioma();
-  const dark = useSyncExternalStore(avisa, escuro, () => escolha === "dark");
+  const dark = useSyncExternalStore(avisaTema, estaEscuro, () => escolha === "dark");
   return (
     <button
       type="button"
@@ -115,7 +116,7 @@ export function ThemeButton({ escolha }: { escolha: Tema | undefined }) {
       data-testid="tema"
       className="tema"
       onClick={() => {
-        const tema: Tema = escuro() ? "light" : "dark";
+        const tema: Tema = estaEscuro() ? "light" : "dark";
         document.documentElement.dataset.theme = tema;
         document.cookie = `${COOKIE_TEMA}=${tema}; path=/; max-age=31536000; samesite=lax`;
       }}

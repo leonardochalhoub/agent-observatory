@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { cookies } from "next/headers"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Fraunces, Geist, Geist_Mono } from "next/font/google"
 import { Announcer } from "@/components/Announcer"
 import { ProvenanceProvider }from "@/components/Provenance"
 import { Stale } from "@/components/data"
@@ -23,6 +23,7 @@ export const dynamic = "force-dynamic"
 
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
+const fraunces = Fraunces({ subsets: ["latin"], axes: ["opsz"], variable: "--font-fraunces" })
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // a escolha vem no cookie: o servidor já entrega a página no tema escolhido (sem piscar)
@@ -33,7 +34,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // os nomes vão no HTML: a lista da faixa abre sem esperar as contas de /api/factories (do servidor saem só id e nome)
   const fabricas = lerDeclaracao().declaradas.map(({ id, nome }) => ({ id, nome }))
   return (
-    <html lang={IDIOMAS[idioma].lang} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`} data-theme={escolha}>
+    <html lang={IDIOMAS[idioma].lang} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable}`} data-theme={escolha}>
       <body>
         <IdiomaProvider inicial={idioma}>
           <CaminhoProvider>

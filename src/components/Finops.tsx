@@ -3,7 +3,7 @@ import { Capped } from "./Capped";
 import { CappedRemoto } from "./CappedRemoto";
 import { DiaADia } from "./DiaADia";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import type { CostStateDiff, FinopsPagina, Metric } from "@/server/metrics";
+import type { BlocoTarefas, CostStateDiff, FinopsPagina, Metric } from "@/server/metrics";
 import type { PeriodKey } from "@/lib/period";
 import { dateTime, dolar, int, LABELS, modeloCurto, signed, usd, value } from "./format";
 import { useIdioma } from "./Idioma";
@@ -15,8 +15,9 @@ import { porCusto } from "@/lib/barras";
 import { fatia } from "@/lib/dias";
 import { type Operacao, SEM_FABRICA } from "@/lib/operacoes";
 import { ESCOLHAS, type Escolhas, UltimasOperacoes } from "./UltimasOperacoes";
+import { TempoECusto } from "./TempoECusto";
 
-type Result = FinopsPagina;
+type Result = FinopsPagina & { tarefas?: BlocoTarefas };
 type Row = { key: string; metric: Metric };
 type Query = { period: PeriodKey; from?: string; to?: string; project?: string };
 /** Uma carga inteira: a resposta de /api/finops, o pedido que a gerou e a hora. Sem `data`, a carga falhou. */
@@ -422,6 +423,7 @@ export function Finops() {
               <Rows head={t("Factory")} rows={porFabrica} fields={["usd", "total"]} label={fabricaDe} source={(k) => src({ factory: k })} shown={porFabrica.length} />
             </Barras>
           </div>
+          <TempoECusto bloco={data.tarefas} periodo={datas(traduz(data.range.label))} fabrica={escolhas.filtro.factory} />
           {/* as últimas operações: a lista vem uma vez por carga (a foto dela); trocar o período desmonta o card e a escolha segue aqui */}
           <UltimasOperacoes
             key={data.foto}

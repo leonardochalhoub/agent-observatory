@@ -37,7 +37,7 @@ test("TT-1: a aba Traces vem depois de Execuções, tem rota própria e `/` segu
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces"));
-  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps"]);
+  await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
   await expect(page.locator('header.top nav a[aria-current="page"]')).toHaveText("Traces");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Traces");
   await page.goto(app.url("/execucoes"));
@@ -60,15 +60,15 @@ test("TT-3: cada linha mostra o nome, o selo de papel em texto, o especialista (
   await page.goto(app.url("/traces"));
   const l0 = linhas(page).nth(0);
   await expect(l0).toContainText("Agente sintético 0");
-  await expect(l0.getByTestId("trace-papel")).toHaveText("supervisor");
+  await expect(l0.getByTestId("trace-papel")).toHaveText("SUPERVISOR");
   await expect(l0).toContainText("especialista-0");
   await expect(l0).toContainText("Sonnet 5.5 · sem esforço");
   await expect(l0.getByTitle("claude-sonnet-5-5 · sem esforço")).toBeVisible();
   await expect(l0).toContainText("≈ US$");
   await expect(l0.getByTestId("trace-tokens")).toHaveAttribute("title", "1.234.567");
-  await expect(linhas(page).nth(3).getByTestId("trace-papel")).toHaveText("juiz");
+  await expect(linhas(page).nth(3).getByTestId("trace-papel")).toHaveText("JUIZ");
   await expect(linhas(page).nth(3)).toContainText("sem especialista");
-  await expect(linhas(page).nth(2).getByTestId("trace-papel")).toHaveText("sub-worker");
+  await expect(linhas(page).nth(2).getByTestId("trace-papel")).toHaveText("SUB-WORKER");
   // erro > 0: o número e o ✕ em texto; sem erro, nada de ✕
   await expect(linhas(page).nth(1).getByTestId("trace-erros")).toHaveText("✕ 3 erros");
   await expect(l0.getByTestId("trace-erros")).toHaveText("0 erros");

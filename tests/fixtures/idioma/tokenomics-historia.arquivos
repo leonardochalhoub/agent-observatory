@@ -1,0 +1,6 @@
+src/app/tokenomics/page.tsx
+src/components/tokenomics/filtro.ts
+src/components/tokenomics/cena.tsx
+src/components/tokenomics/engenheiro.tsx
+src/components/tokenomics/dia.tsx
+src/components/tokenomics/saiu.tsx

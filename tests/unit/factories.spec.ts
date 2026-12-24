@@ -147,7 +147,7 @@ test("FD-4 a soma das factories com o que não é de nenhuma é o total do FinOp
     for (const k of ["execucoes", "nanoUsd", "semPreco", "tokens"]) expect(soma(k, r.sem.partes), `${p}: ${k} das partes`).toBe(r.sem[k] ?? 0);
   }
   const r = factories(db, "6meses", AGORA, declaracao);
-  expect(r.sem.partes.map((x: any) => [x.nome, x.execucoes])).toEqual([["Conversas com os bots", 1], ["Agentes sem supervisor conhecido", 1], ["Outras pastas", 1]]);
+  expect(r.sem.partes.map((x: any) => [x.nome, x.execucoes])).toEqual([["Conversas com os bots", 1], ["Agentes sem SUPERVISOR conhecido", 1], ["Outras pastas", 1]]);
   expect(r.factories.find((f: any) => f.id === "horta")).toMatchObject({ execucoes: 3, semPreco: 1, partes: [] });
   // sem chamada no período é vazio, nunca zero
   expect(factories(db, "dia", AGORA, declaracao).factories.find((f: any) => f.id === "padaria")).toMatchObject({ execucoes: 0, nanoUsd: null, tokens: null });

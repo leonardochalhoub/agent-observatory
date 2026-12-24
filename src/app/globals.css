@@ -72,17 +72,26 @@ header.top button.tema { margin-left: 0; }
 }
 @media (max-width: 720px) {
   header.top { flex-wrap: wrap; height: auto; padding: 4px 16px; gap: 0 16px; overflow-x: visible; }
-  /* as sete abas em grade de quatro colunas: quatro numa linha e três na outra; alvos de 44 px */
-  header.top nav { order: 3; flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  /* as abas quebram em linhas, na ordem; alvos de 44 px */
+  header.top nav { order: 3; flex: 1 0 100%; gap: 0; }
   header.top nav a { height: 44px; padding: 0 4px; justify-content: center; font-size: 13px; }
   header.top .marca { height: 44px; font-size: 13px; }
   header.top button { height: 44px; min-width: 44px; }
 }
 @media (max-width: 720px) {
-  header.top nav { grid-template-columns: repeat(4, auto); justify-content: space-between; column-gap: 4px }
+  header.top nav, header.top nav:has(.aba-n) { display: flex; flex-wrap: wrap; justify-content: flex-start; column-gap: 4px; }
+  header.top nav a, header.top nav .mais { flex: none; white-space: nowrap; }
+  header.top nav .mais { margin-left: auto; }
+}
+@media (max-width: 420px) { header.top nav a:not([aria-current="page"]) .aba-n { display: none; } }
+@media (max-width: 379px) {
+  header.top nav a .aba-n { display: none; }
+  header.top button.mais[data-pagina] { gap: 8px; padding: 0 4px; font-size: 13px; }
+}
+@media (max-width: 720px) {
   header.top nav a, header.top nav .mais { min-width: 44px }
   header.top nav .mais { padding: 0 4px }
-  header.top nav .mais.agora { grid-column: auto; gap: 6px; padding: 0 4px }
+  header.top nav .mais.agora { gap: 6px; padding: 0 4px }
 }
 @media (max-width: 413px) { header.top nav:has(.aba-n) a, header.top nav:has(.aba-n) .mais.agora { font-size: 12px } }
 @media (max-width: 389px) { header.top nav:has(.aba-n) .mais.agora .nome-de-dentro { display: none } }
@@ -97,9 +106,7 @@ header.top button.tema { margin-left: 0; }
   header.top .marca { height: 47px }
   header.top nav { order: 3; flex: 1 0 100% }
 }
-/* com sete abas o botão de três pontos (span 2 da 268) cairia numa linha própria */
-@media (max-width: 720px) { header.top button.mais { grid-column: auto } }
-/* A-1: 4 px também entre as linhas da grade da barra */
+/* A-1: 4 px também entre as linhas da barra */
 @media (max-width: 720px) { header.top nav[aria-label] { row-gap: 4px } }
 button.num { background: none; border: 0; padding: 0; text-align: left; text-decoration: none; text-underline-offset: 3px; overflow-wrap: normal; }
 button.num:hover, button.num:focus-visible { text-decoration: underline; }
@@ -810,3 +817,8 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
 @media (max-width: 900px) {
   .serie-legenda button { min-height: 44px; min-width: 44px; }
 }
+/* Título que só recebe o foco por programa: não é botão, não ganha anel */
+:is(h2, h3)[tabindex="-1"]:focus-visible { outline: none; }
+/* O selo do React Flow, da mesma cor nos dois temas */
+.react-flow__attribution { background: var(--color-subtle); }
+.react-flow__attribution a { color: var(--color-muted); }

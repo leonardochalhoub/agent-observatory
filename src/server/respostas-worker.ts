@@ -10,6 +10,7 @@ import { GET as finops } from "@/app/api/finops/route";
 import { GET as quadro } from "@/app/api/quadro/route";
 import { GET as runs } from "@/app/api/runs/route";
 import { GET as tarefas } from "@/app/api/tarefas/route";
+import { GET as tokenomics } from "@/app/api/tokenomics/route";
 import { GET as traces } from "@/app/api/traces/route";
 import { openDb } from "./db";
 import { aquiMesmo, reply } from "./runtime";
@@ -27,6 +28,7 @@ const ROTAS = new Map<string, Rota>([
   ["/api/quadro", quadro],
   ["/api/runs", runs],
   ["/api/tarefas", tarefas],
+  ["/api/tokenomics", tokenomics],
   ["/api/traces", traces],
   // a tabela da lista de Traces: só a linha à parte conhece este endereço, o site não o publica
   ["/interno/traces", () => reply(tabelaDeTraces)],
