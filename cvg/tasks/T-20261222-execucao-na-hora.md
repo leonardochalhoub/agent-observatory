@@ -5,7 +5,7 @@ titulo: "Execução na hora"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -55,6 +55,9 @@ Papel: worker Davi | especialista-telas.
 
 ## Goal
 `/api/runs?id=` responde sem a fila das contas pesadas. Na pílula "ao vivo", a busca não troca texto nem largura.
+
+## Context
+Medido na prévia às 12h: `/api/runs?id=N&limit=1` leva 2,5 s quando o banco muda, porque a resposta por `id` passa por `reply(…, request)` e espera na fila das contas pesadas; a conta leva de 20 a 70 ms. A pílula troca "dados de {hora}" por "atualizando…" a cada busca e muda de largura (`src/components/AoVivo.tsx`).
 
 ## Behavior
 - **B-1** — `/api/runs?id=N&limit=1` responde sem passar pela fila; a lista sem `id` segue pela fila; `id` malformado ou inexistente responde como hoje [pedido: "A página de uma execução mostra os dados na hora"] (EH-1, EH-2, EH-3)
