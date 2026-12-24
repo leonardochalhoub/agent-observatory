@@ -42,9 +42,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/acertos-no-celular.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Elisa
+signed_off_at: 2026-12-24T13:05:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3e1336ce948b122e39d191332ff5d553ff05762c838f474f483ce2632888157e
 ---
 Papel: worker Dora | especialista-telas.
 
