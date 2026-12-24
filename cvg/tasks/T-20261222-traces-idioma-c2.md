@@ -1,12 +1,12 @@
 ---
-id: T-20261222-traces-idioma
+id: T-20261222-traces-idioma-c2
 title: "A lista de Traces e a página de um trace em três idiomas, com papéis, modelo e números no padrão"
 titulo: "Traces em três idiomas"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -22,21 +22,6 @@ touches_paths:
   - src/i18n/principal.json
   - src/i18n/desempenho.json
   - src/i18n/listas.json
-  - tests/e2e/trace-cabecalho.spec.ts
-  - tests/e2e/traces-estatisticas.spec.ts
-  - tests/e2e/traces-filtros-mais.spec.ts
-  - tests/e2e/traces-filtros.spec.ts
-  - tests/e2e/traces-idioma.spec.ts
-  - tests/e2e/traces-nomes.spec.ts
-  - tests/e2e/traces-tabela.spec.ts
-  - tests/fixtures/aprendeu-textos.json
-  - tests/fixtures/idioma/principal.json
-  - tests/fixtures/idioma/traces.arquivos
-  - tests/fixtures/idioma/traces.json
-  - tests/unit/factories-selos.spec.ts
-  - tests/unit/factories.spec.ts
-  - tests/unit/listas-frases.spec.ts
-  - tests/unit/traces-nomes.spec.ts
 creates_paths: []
 source_note: "F18a traces-idioma"
 created: 2026-12-24T14:44:06Z
@@ -57,12 +42,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/traces-idioma.spec.ts
-signed_off: true
-signed_off_by: supervisor:Antônia
-signed_off_at: 2026-12-24T14:50:37Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:0f8d48d1d9f8ce05f73d4c14eb66b68ad19e4d79d843764335f2110dbc18226e
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lara | especialista-telas; leia a definição dela e atue como tal.
 
@@ -112,6 +95,12 @@ Total fora de `tests/`: 9 arquivos (Traces.tsx, TraceNaOrdem.tsx, page.tsx, trac
 - Testes novos: `tests/e2e/traces-idioma.spec.ts` (TI-1 a TI-5), `tests/fixtures/idioma/traces.json` e `traces.arquivos`.
 - Rodar também, sem mudança esperada: `tests/unit/desempenho-aprendeu.spec.ts`, `tests/unit/listas-frases.spec.ts`, `tests/e2e/trace-na-ordem*.spec.ts`, `tests/e2e/traces-acertos.spec.ts`, `tests/e2e/traces-cabe.spec.ts`. Se um deles quebrar por causa desta folha, avisar a SUPERVISORA antes de mexer no teste.
 - Fora desta folha (folha 4, `papel(tipo, nome)`): os papéis de `Graph.tsx`, `Detail.tsx`, `RunTabs.tsx`, `Tabela.tsx`, `Timeline.tsx` e `Quadro.tsx`. Os testes `papel-estrutural-r`, `cartao-papel`, `execucao-cabecalho` e `tabela-b` continuam em minúsculas nesta folha.
+
+## Ciclo anterior
+
+- causa: teste errado: o TI-1 tratava a reserva 'sem tarefa' como dado
+- correcao: rodar o teste novo contra um código antes de assinar
+- skill: factory-licoes
 
 ## Goal
 Trocar a bandeira na lista de Traces e na página de um trace muda os textos, os números, os papéis e os nomes de JUIZ, e mais nada. A varredura do anexo A, na prévia com dados inventados, acha zero texto, número ou papel fora do padrão nessas duas telas.
@@ -182,7 +171,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 300
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
