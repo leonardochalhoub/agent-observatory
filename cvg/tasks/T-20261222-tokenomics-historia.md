@@ -45,7 +45,7 @@ tracker_ref: (none)
 execution_backend: any
 accepted: true
 accepted_by: leochalhoub
-accepted_at: 2026-12-24T17:05:18Z
+accepted_at: 2026-12-24T17:55:44Z
 evidence_refs: []
 
 tests:
@@ -59,9 +59,9 @@ signed_off_by: supervisor:Valentina
 signed_off_at: 2026-12-24T16:47:13Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:deed96e160d7ca42c6b88aa8becbdc30f02e8d5d5a9d1c1b42b88a234a22207e
 accepted_tier: 1
-accepted_attempt_id: 725c6f7c-ce7c-441b-afd8-95786083b20f
+accepted_attempt_id: 70a16cca-b9d8-4de5-b1d4-1502f8b3cb69
 accepted_authorization_ref: hmac-sha256-v3:705d1b9b:deed96e160d7ca42c6b88aa8becbdc30f02e8d5d5a9d1c1b42b88a234a22207e
-acceptance_record_digest: sha256:97ac8dbaeb4a4d63d972a7062e25129c35b7bb81fe3dffe1da224a5fd4fefeb2
+acceptance_record_digest: sha256:c29d153a1463e71abc7b49a34f9941953179313b5acf9ddfaec671521d64c810
 ---
 Papel: worker Luna | especialista-telas; leia a definição dela e atue como tal.
 Modelo de partida: Sonnet 5.6 `low` na folha B (a cena e o Engenheiro N vezes são a conta de tela); Haiku 5.5 `medium` nas folhas A e C (casca, textos, dia e o que saiu).
