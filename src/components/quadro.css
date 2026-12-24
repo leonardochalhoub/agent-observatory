@@ -8,6 +8,11 @@
 .quadro-cab h2 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); }
 .quadro-cab-direita { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .quadro-pausa { min-height: 28px; }
+/* no computador, "reconectando…" cabe na linha do título: ela não cresce nem tira cartão das colunas (F63) */
+@media (min-width: 901px) {
+  .quadro-cab .aviso-conexao { margin: 0; }
+  .quadro-cab .aviso-conexao button { height: 24px; min-height: 24px; padding-block: 0; }
+}
 
 /* cinco colunas; as bordas caem em múltiplos de 4 px (com o zoom do Windows em 150%, o anel que gira mostra um degrau), e a sobra se reparte entre as colunas.
    Com erro vazia fica estreita, de 112 px, acima de 900 px */

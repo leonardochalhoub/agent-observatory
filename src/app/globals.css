@@ -767,7 +767,13 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
 .io-nota, .io-corte { margin: 4px 0; font-size: 12px; }
 .io-veredito { margin: 4px 0; font-weight: 600; }
 /* FinOps (F19): página baixa, cartões de uma linha e o card dos dias com três painéis alinhados */
-.finops h1 { margin: 0 0 2px; font-size: 20px; line-height: 1.2; }
+/* a factory mudou: o dado anterior fica apagado até o novo chegar */
+.finops-dados[aria-busy="true"] { opacity: 0.55; }
+/* a factory escolhida não existe ou não tem nada: a frase e a saída, numa linha */
+.aviso-factory { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; font-size: 13px; color: var(--color-muted); overflow-wrap: anywhere; }
+.aviso-factory p { margin: 0; min-width: 0; }
+.aviso-factory button { min-height: 28px; }
+@media (max-width: 900px) { .aviso-factory button { min-height: 44px; } }
 .finops > p.muted { margin: 0 0 4px; }
 .finops .filtros { margin: 8px 0; padding: 12px; }
 .periodo-linha { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 0 0 8px; }
