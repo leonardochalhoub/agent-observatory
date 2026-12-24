@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agile-novo-epico
+id: T-20261222-agile-novo-epico-c2
 title: "Novo épico: o diálogo e a linha na árvore"
 titulo: "Diálogo Novo épico (folha 2)"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -19,11 +19,6 @@ creates_paths:
   - src/components/NovoEpico.tsx
   - src/components/muda.css
   - src/i18n/agile-muda.json
-  - tests/e2e/agile-muda-arvore.spec.ts
-  - tests/fixtures/idioma/agile-muda.arquivos
-  - tests/fixtures/agile-muda/agile-muda.json
-  - tests/fixtures/agile-muda/muda.css
-  - tests/fixtures/agile-muda/monta.txt
 source_note: "F18a agile-novo-epico"
 created: 2026-12-24T20:24:48Z
 tags: []
@@ -43,16 +38,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/agile-muda-arvore.spec.ts
-    - tests/fixtures/idioma/agile-muda.arquivos
-    - tests/fixtures/agile-muda/agile-muda.json
-    - tests/fixtures/agile-muda/muda.css
-    - tests/fixtures/agile-muda/monta.txt
-signed_off: true
-signed_off_by: supervisor:Glória
-signed_off_at: 2026-12-24T20:30:27Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:7f1cfb31773a0be48bad30c59f8053cbd4a9c4ad83b9484511296e435cf9bfac
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Breno | especialista-telas.
 
@@ -109,6 +98,12 @@ Os dois CSS e a marcação de referência (`tests/fixtures/agile-muda/monta.txt`
 - Gravação com falha real e teclado completo: AM-6 e AM-7. AM-7 é da folha 3; a parte do diálogo fica com AM-6.
 - Quatro larguras (1272 × 649, 984 × 662, 390 × 844, 360 × 740) e contraste: AM-8, da folha 3. Nesta folha só o desenho do diálogo visto em AM-5.
 - Título "mudado por você" no selo: AM-1, da folha 3.
+
+## Ciclo anterior
+
+- causa: teste AM-8d esperava o botão em português nos três idiomas
+- correcao: o rótulo esperado vem da tabela do idioma; provar o teste contra código antes de assinar
+- skill: factory-licoes
 
 ## Goal
 A aba Agile tem "Novo épico" dentro de cada factory aberta, e o diálogo cria o épico pela tarefa ou pela árvore com nome obrigatório, sem repetido e com os textos nos três idiomas.
