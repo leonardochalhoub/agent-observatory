@@ -96,10 +96,11 @@ test("LR-2: a pílula nasce com o endereço e ganha o nome quando o caminho resp
   await expect(pilula(page)).toHaveText(`Recorte: Tarefa «${TITULO}»×`);
   await expect(pilula(page).getByTitle(`Recorte: Tarefa «${TITULO}»`)).toBeVisible();
   c.caminho = Promise.resolve();
-  for (const [rota, texto] of [["/tarefas?factory=horta", "Recorte: Factory Horta do Bairro×"], ["/traces?run=2", "Recorte: Execução de 21/12 às 21:10×"]] as const) {
-    await page.goto(app.url(rota));
-    await expect(pilula(page)).toHaveText(texto);
-  }
+  // a pílula da factory saiu da barra (anexo C da tarefa 243): a execução continua com a sua
+  await page.goto(app.url("/traces?run=2"));
+  await expect(pilula(page)).toHaveText("Recorte: Execução de 21/12 às 21:10×");
+  await page.goto(app.url("/tarefas?factory=horta"));
+  await expect(pilula(page)).toHaveCount(0);
 });
 
 test("LR-3: o × volta um nível: da execução para a tarefa, da tarefa para a factory, da factory para tudo", async ({ page, start }) => {
@@ -111,8 +112,10 @@ test("LR-3: o × volta um nível: da execução para a tarefa, da tarefa para a 
   await expect(page.getByTestId("traces-contador")).toHaveText("12 de 12 traces");
   await page.getByRole("link", { name: "Tirar o recorte de tarefa" }).click();
   await expect(page).toHaveURL(/\/traces\?factory=horta$/);
-  await expect(pilula(page)).toHaveText("Recorte: Factory Horta do Bairro×");
-  await page.getByRole("link", { name: "Tirar o recorte de factory" }).click();
+  // a pílula da factory saiu (anexo C): a factory sai pela setinha da faixa, com "Todas as factories"
+  await expect(pilula(page)).toHaveCount(0);
+  await page.getByRole("button", { name: /, trocar de factory$/ }).click();
+  await page.getByRole("option", { name: /^Todas as factories/ }).click();
   await expect(page).toHaveURL(/\/traces$/);
   await expect(page.getByTestId("traces-contador")).toHaveText("30 de 40 traces");
   await expect(pilula(page)).toHaveCount(0);

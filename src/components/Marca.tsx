@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { abaDe } from "./ThemeButton";
+import { comFactory, useFactory } from "./FactoryNoTopo";
 import { COOKIE_LOGO } from "@/lib/tema";
 import "./marca.css";
 
@@ -10,6 +11,7 @@ import "./marca.css";
 export function Marca({ inicial }: { inicial: boolean }) {
   const [acesa, setAcesa] = useState(inicial);
   const noDashboard = abaDe(usePathname(), useSearchParams().has("run")) === "Dashboard";
+  const inicio = comFactory("/", useFactory());
   const muda = (agora: boolean) => {
     document.cookie = `${COOKIE_LOGO}=1; path=/; max-age=${agora ? 31536000 : 0}; samesite=lax`;
     setAcesa(agora);
@@ -18,7 +20,7 @@ export function Marca({ inicial }: { inicial: boolean }) {
     <strong>
       <Link
         className="marca"
-        href="/"
+        href={inicio}
         prefetch={false}
         data-acesa={acesa || undefined}
         onPointerEnter={(e) => {

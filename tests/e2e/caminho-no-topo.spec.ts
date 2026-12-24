@@ -43,10 +43,12 @@ test("CM-1: a faixa mostra cada passo com o seu link, e o atual sem link, em 36 
   expect(await atual.evaluate((e) => e.closest("a"))).toBeNull();
   expect(pedidos[0]).toBe("trace=3");
   const m = await page.evaluate(() => {
-    const [f, t] = [document.querySelector('nav[aria-label="Caminho"]')!.getBoundingClientRect(), document.querySelector("header.top")!.getBoundingClientRect()];
+    // a faixa inteira (data-testid="faixa"): o caminho mora dentro dela desde a tarefa 243
+    const [f, t] = [document.querySelector('[data-testid="faixa"]')!.getBoundingClientRect(), document.querySelector("header.top")!.getBoundingClientRect()];
     return { alto: Math.round(f.height), junto: Math.round(f.top - t.bottom), letra: getComputedStyle(document.querySelector('nav[aria-label="Caminho"] li a')!).fontSize, passos: [...document.querySelectorAll<HTMLElement>('nav[aria-label="Caminho"] li a')].map((a) => a.clientWidth) };
   });
-  expect(m).toMatchObject({ alto: 36, junto: 0, letra: "13px" });
+  // 40 px: a faixa de 40 px (A-1 da tarefa 243); "junto" 0 = encostada na barra do topo
+  expect(m).toMatchObject({ alto: 40, junto: 0, letra: "13px" });
   // nome comprido de quem está acima cede com reticências (22 letras); o inteiro fica no title
   for (const largura of m.passos) expect(largura).toBeLessThanOrEqual(200);
   await faixa(page).getByRole("link", { name: TITULO }).click();
@@ -60,6 +62,8 @@ test("CM-2: na raiz de cada aba não há caminho nem número, e a tela não pede
     await expect(page.locator("main")).toBeVisible();
     await page.waitForTimeout(300);
     await expect(faixa(page), rota).toHaveCount(0);
+    // R-1 da tarefa 243: a faixa da factory existe em toda página; o caminho (passos) não
+    await expect(page.getByTestId("faixa"), rota).toHaveCount(1);
     await expect(abas(page), rota).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
     expect(pedidos, rota).toEqual([]);
     await page.context().close();
@@ -100,7 +104,7 @@ test("CM-5: cabe na janela do dono e na menor, nos dois temas; no celular é uma
     const { page } = await abre(browser, app, "/traces/3", tudo, { largura, altura, tema });
     await expect(faixa(page).getByRole("listitem")).toHaveCount(4);
     expect(await semRolagem(page), `${largura}`).toBe(true);
-    expect(await page.evaluate(() => { const n = document.querySelector('nav[aria-label="Caminho"]')!; return n.querySelector("ol")!.getBoundingClientRect().right <= innerWidth && n.getBoundingClientRect().height === 36; }), `${largura}`).toBe(true);
+    expect(await page.evaluate(() => { const n = document.querySelector('nav[aria-label="Caminho"]')!; return n.querySelector("ol")!.getBoundingClientRect().right <= innerWidth && document.querySelector('[data-testid="faixa"]')!.getBoundingClientRect().height === 40; }), `${largura}`).toBe(true);
     const { violations } = await new AxeBuilder({ page }).include('nav[aria-label="Caminho"]').include("header.top").analyze();
     expect(violations.map((v) => v.id), tema).toEqual([]);
   }

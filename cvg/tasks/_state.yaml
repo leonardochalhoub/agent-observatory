@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-24T18:46:26Z
-graph_revision_digest: sha256:daac9a49167a0c5f625ea114b129ad05a53685dd91c083d83741e630a3c9f1a6
+graph_revision_digest: sha256:b1d46f6d4888baced470a1fd26e2677f4663b48a8ecf0999d285a8e1e2038445
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1565,6 +1565,12 @@ tasks:
   effort: S
   last_validated: 2026-12-24T18:46:26Z
   validator_version: 2
+- id: T-20261222-faixa-da-factory-d
+  path: cvg/tasks/T-20261222-faixa-da-factory-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-24T18:46:26Z
+  validator_version: 2
 - id: T-20261222-faixa-e-bandeira
   path: cvg/tasks/T-20261222-faixa-e-bandeira.md
   status: ready
@@ -2600,6 +2606,7 @@ ready_queue:
   - T-20261222-factory-nas-contas-d
   - T-20261222-factory-nas-execucoes-c2
   - T-20261222-factory-nas-listas
+  - T-20261222-faixa-da-factory-d
   - T-20261222-faixa-e-bandeira
   - T-20261222-filtro-na-coluna-c2
   - T-20261222-finops-acabamento-c2
@@ -2707,8 +2714,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 389
-  ready: 360
+  total: 390
+  ready: 361
   in_progress: 0
   blocked: 0
   done: 0
