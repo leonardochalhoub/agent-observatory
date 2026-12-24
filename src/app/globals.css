@@ -60,11 +60,17 @@ header.top button.tema { margin-left: 0; }
 @media (max-width: 1320px) {
   header.top nav a { padding: 0 8px; }
 }
-@media (max-width: 1200px) {
+@media (max-width: 1199px) {
   header.top { gap: 12px; }
   header.top nav a { padding: 0 5px; }
 }
-@media (max-width: 600px) {
+/* de 721 a 1099 px a barra tem duas linhas: marca, idioma e tema (47 px), e as abas numa faixa de 44 px (a faixa do nav tem 6 px de respiro); sem o row-gap de 12 px do bloco acima */
+@media (min-width: 721px) and (max-width: 1099px) {
+  header.top { flex-wrap: wrap; height: auto; row-gap: 0; overflow-x: visible; }
+  header.top .marca { height: 47px; }
+  header.top nav { order: 3; flex: 1 0 100%; }
+}
+@media (max-width: 720px) {
   header.top { flex-wrap: wrap; height: auto; padding: 4px 16px; gap: 0 16px; overflow-x: visible; }
   /* as sete abas em grade de quatro colunas: quatro numa linha e três na outra; alvos de 44 px */
   header.top nav { order: 3; flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
@@ -662,6 +668,10 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
   .trace-pagina { display: flex; flex-direction: column; height: calc(100svh - 108px); }
   .trace-corpo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1 1 0; min-height: 0; }
   .trace-esquerda { min-height: 0; overflow-y: auto; }
+}
+/* de 900 a 1099 px a barra tem 92 px (era 48): a página fica 44 px mais baixa, e o trace não rola */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .trace-pagina { height: calc(100svh - 152px); }
 }
 /* a barra de filtros do trace fica no fluxo, abaixo do menu, sem fundo; a régua de tempo só fica para o leitor de tela a partir de 600 px, para os filtros ocuparem a linha toda (a 1248 px a régua espremia os filtros em duas linhas) */
 .trace-filtros-barra { display: block; }
