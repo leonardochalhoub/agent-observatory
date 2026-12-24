@@ -95,6 +95,7 @@ Contexto: Com vários SUPERVISORES a página vira uma pilha e não cabe na tela.
 - causa: consertos de teste entraram depois do contrato e o aceite os contou fora do escopo
 - correcao: base nova com os testes corrigidos antes do contrato
 - skill: Conserto de teste se comita antes do bind, com contrato novo
+- código guardado: o desta folha é reposto na sua árvore com marcas de conflito (`<<<<<<<`) em `src/app/tarefas/[numero]/page.tsx`, `src/i18n/spec.json` e `tests/fixtures/idioma/spec.arquivos`, porque a aba Spec (`spec-na-tela`) entrou antes no `painel-v1`. Resolva todas as marcas mantendo os dois comportamentos: a aba e o endereço da spec como estão no `painel-v1` (lado "ours") e o seletor desta folha (lado "theirs"; a `escolha` do seletor precisa de outro nome, e o `useState` de `aba` do lado "theirs" sai). Em `spec.json` e `spec.arquivos` ficam as linhas dos dois lados. Não reescreva o resto.
 
 ## Goal
 Uma tarefa com vários SUPERVISORES cabe na tela como a de um só, e a pessoa escolhe qual ver.
