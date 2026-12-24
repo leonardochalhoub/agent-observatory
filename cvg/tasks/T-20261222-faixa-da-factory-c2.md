@@ -99,6 +99,8 @@ Este contrato é a parte 3 da tarefa 243. Não escreva código fora dos arquivos
 - correcao: folha nova; a lista abre com os nomes sem esperar /api/faixa
 - skill: factory-licoes
 
+O código do ciclo anterior é posto nesta pasta logo no começo da tentativa (FactoryNoTopo.tsx, factory-no-topo.css e os demais, já verdes). Confira com `git status` e **não o reescreva**. Falta só isto: a lista aparece assim que os NOMES chegam (`aberta && fabricas !== null`), sem esperar `/api/faixa`; o anel entra quando a resposta chegar (`vivas` nulo conta como ninguém). Depois de clicar na setinha, a lista tem de abrir sempre (provas: FD-17 e LR-3).
+
 ## Goal
 Quem escolhe uma factory vê só ela em todas as páginas, sem sair da aba, e o endereço a guarda. A faixa tem 40 px e não empurra o conteúdo; nenhuma página rola para o lado.
 

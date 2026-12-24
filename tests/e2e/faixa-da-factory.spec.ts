@@ -381,3 +381,15 @@ test("FD-16 (B-15, celular 390 px): ‹ só com passo de cima; alvos de 44 px; a
   for (const linha of await opcoes(page).all()) expect((await linha.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   await page.context().close();
 });
+
+test("FD-17 (B-13, falha): com /api/faixa sem responder, a lista abre já com os nomes", async ({ page, start }) => {
+  const app = await comFactories(start);
+  // o pedido fica pendurado: nunca responde nem falha
+  await page.route("**/api/faixa*", () => {});
+  await page.goto(app.url("/tarefas"));
+  await seta(page).click();
+  // 3 s: muito abaixo dos 10 s do prazo do pedido
+  await expect(lista(page)).toBeVisible({ timeout: 3000 });
+  // 4 opções: Todas, Aurora, Brisa e Sem factory
+  await expect(opcoes(page)).toHaveCount(4);
+});
