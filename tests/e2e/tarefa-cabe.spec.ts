@@ -95,8 +95,8 @@ test("CB-8: se algo acima da caixa muda de altura depois de montada, a caixa ref
   await abreUm(page, start);
   const antes = await caixa(page);
   const fim = antes.y + antes.height;
-  await page.addStyleTag({ content: ".tarefa-topo { padding-bottom: 40px !important; }" });
-  await expect.poll(async () => (await caixa(page)).y).toBeGreaterThan(antes.y + 30);
+  await page.addStyleTag({ content: ".tarefa-topo { padding-bottom: 30px !important; }" });
+  await expect.poll(async () => (await caixa(page)).y).toBeGreaterThan(antes.y + 25);
   // o rodapé continua na tela: a base é a mesma de antes, e não a de sem rodapé
   await expect.poll(async () => Math.abs((await fimDaCaixa(page)) - fim)).toBeLessThanOrEqual(1);
 });
