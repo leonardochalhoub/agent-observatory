@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { cookies } from "next/headers"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Fraunces, Geist, Geist_Mono } from "next/font/google"
 import { Announcer } from "@/components/Announcer"
 import { ProvenanceProvider }from "@/components/Provenance"
 import { Stale } from "@/components/data"
@@ -21,6 +21,7 @@ export const dynamic = "force-dynamic"
 
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
+const fraunces = Fraunces({ subsets: ["latin"], weight: ["600"], variable: "--font-fraunces" })
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // a escolha vem no cookie: o servidor já entrega a página no tema escolhido (sem piscar)
@@ -29,7 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // o idioma escolhido vem no cookie; sem ele, vale o do país do fuso do computador (o servidor já entrega a página nele, sem JavaScript também)
   const idioma = lerIdioma(jar.get(COOKIE_IDIOMA)?.value, idiomaDoFuso(Intl.DateTimeFormat().resolvedOptions().timeZone))
   return (
-    <html lang={IDIOMAS[idioma].lang} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`} data-theme={escolha}>
+    <html lang={IDIOMAS[idioma].lang} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable}`} data-theme={escolha}>
       <body>
         <IdiomaProvider inicial={idioma}>
           <CaminhoProvider>
