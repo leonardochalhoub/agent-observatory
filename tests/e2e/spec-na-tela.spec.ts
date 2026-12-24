@@ -81,7 +81,7 @@ test("SN-1: planejada sem SUPERVISOR abre na Spec, com a Arquitetura desligada; 
   await abre(page, start, { spec: { tipo: "nenhuma" }, dados: tarefa("planned", []) });
   await expect(aba(page, "Spec")).toHaveAttribute("aria-selected", "true");
   await expect(aba(page, "Arquitetura")).toHaveAttribute("aria-disabled", "true");
-  await expect(aba(page, "Arquitetura")).toHaveAttribute("title", "A arquitetura aparece quando o supervisor for chamado.");
+  await expect(aba(page, "Arquitetura")).toHaveAttribute("title", "A arquitetura aparece quando o SUPERVISOR for chamado.");
   await expect(aba(page, "Spec")).toHaveAttribute("data-falta", "true");
   await expect(page.getByText("Esta tarefa ainda não tem spec.")).toBeVisible();
   await expect(page.getByTestId("tarefa-resumo")).toContainText(RESUMO);
