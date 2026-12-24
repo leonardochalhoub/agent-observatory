@@ -199,7 +199,6 @@ Apagar `src/server/agora.ts`, reverter `etapas.ts`, `estados.ts`, `metrics.ts`, 
 
 - `src/components`, `src/app`, `src/i18n`, `src/lib`: nenhuma tela muda nesta folha (é a `agora-na-tela`).
 - `src/server/ingest.ts`, `src/server/db.ts`, `src/server/runtime.ts`, `src/server/respostas-worker.ts`, `src/server/factories.ts`.
-- Os demais arquivos de `src/server` que não estão em `touches_paths`.
 - Todos os testes existentes, e `tests/e2e`.
 - `~/.local/state/fabrica`: nenhum teste lê ou grava ali.
 - `cvg/tasks/` de outras folhas, e o repositório da Factory (a parte 1 é de outra folha).
