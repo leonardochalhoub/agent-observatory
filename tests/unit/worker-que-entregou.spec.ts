@@ -58,7 +58,7 @@ function banco() {
 }
 
 const bloco = (nome: string, status: string, tarefa = nome) =>
-  `<task-notification>\n<task-id>${tarefa}</task-id>\n<tool-use-id>toolu_${nome}</tool-use-id>\n<status>${status}</status>\n<summary>fim</summary>\n</task-notification>`;
+  `<task-notification>\n<task-id>${tarefa}</task-id>\n<tool-use-id>toolu_${nome}</tool-use-id>\n<output-file>/tmp/saida/${tarefa}.output</output-file>\n<status>${status}</status>\n<summary>fim</summary>\n</task-notification>`;
 const CONCLUIDO = { codigo: "concluido", texto: "Concluído" };
 const ERRO = { codigo: "falhou", texto: "Com erro" };
 const SEM = { codigo: "sem-resultado", texto: "Sem resultado" };
@@ -108,6 +108,17 @@ describe("agente em segundo plano: o aviso de fim", () => {
       const id = b.lancado(pai, status, { outcome: null, mtime: 10 });
       b.aviso(pai, bloco(status, status));
       expect(b.estado(pai, id), status).toMatchObject({ codigo: "andamento" });
+    }
+  });
+  it("WE-11: as marcas entre o tool-use-id e o status não atrapalham: com arquivo de saída, sem ele e com outra marca", () => {
+    const b = banco();
+    const pai = b.run();
+    const cheio = bloco("a", "completed");
+    const formas: [string, string][] = [["a", cheio], ["c", bloco("c", "completed").replace(/<output-file>.*<\/output-file>\n/, "")], ["d", bloco("d", "completed").replace("<status>", "<outra>x</outra>\n<status>")]];
+    for (const [nome, corpo] of formas) {
+      const id = b.lancado(pai, nome);
+      b.aviso(pai, corpo);
+      expect(b.estado(pai, id), corpo).toMatchObject(CONCLUIDO);
     }
   });
   it("WE-6: uma consulta de avisos para todos os pais, e nenhuma sem agente em segundo plano", () => {

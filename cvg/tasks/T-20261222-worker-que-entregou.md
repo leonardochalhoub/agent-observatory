@@ -71,13 +71,14 @@ Na tarefa 258 havia sete WORKERS com "Sem resultado: terminou, resultado não re
 ## Armadilhas
 - A hora (`ts`) do aviso costuma ser nula: a ordem é por `id`.
 - Um corpo pode ter vários blocos, texto antes, e o último cortado. Texto que só cita o formato não pode valer.
+- O aviso real traz as marcas nesta ordem: `task-id`, `tool-use-id`, `output-file`, `status`, `summary`. O `output-file` às vezes falta, e pode entrar outra marca. Procure cada marca dentro do seu bloco, sem exigir que uma venha colada na outra.
 - `status` é texto de fora: confira com `Object.hasOwn`.
 - `agora` é o do contexto; nada de `Date.now()`.
 - Não mexa em `src/i18n/*`: os textos de estado não são traduzidos hoje (`Graph.tsx` e a página da tarefa escrevem `estado.texto` cru).
 - Não mexa nos testes.
 
 ## Context
-Os testes já estão no repositório: `tests/unit/worker-que-entregou.spec.ts` (WE-1 a WE-10). A QA-4 de `tests/e2e/quadro-aberto.spec.ts` mede a borda na tela e roda no fechamento, não no laço. Quem passa a ler `esperando`: o quadro conta o executor em teste em "N workers"; a aba Factories não muda por ele (só olha turno aberto); "esperando você" é da tarefa e não muda.
+Os testes já estão no repositório: `tests/unit/worker-que-entregou.spec.ts` (WE-1 a WE-11). A QA-4 de `tests/e2e/quadro-aberto.spec.ts` mede a borda na tela e roda no fechamento, não no laço. Quem passa a ler `esperando`: o quadro conta o executor em teste em "N workers"; a aba Factories não muda por ele (só olha turno aberto); "esperando você" é da tarefa e não muda.
 
 ## Goal
 O dono olha a tarefa e vê quem entregou, quem falhou e quem ainda está sendo testado.
@@ -86,6 +87,7 @@ O dono olha a tarefa e vê quem entregou, quem falhou e quem ainda está sendo t
 - WE-1: `expected { codigo: 'sem-resultado', …(3) } to match object { codigo: 'concluido', …(1) }`; WE-2: `failed: expected { codigo: 'sem-resultado', …(3) } to match object { codigo: 'falhou', texto: 'Com erro' }`; WE-3: a mesma, sem o `failed:`.
 - WE-6: `expected +0 to be 1`; WE-7: `expected { codigo: 'sem-resultado', …(3) } to match object { codigo: 'esperando', …(2) }`; WE-8: `null {"outcome":null,"mtime":10}: expected { codigo: 'sem-resultado', …(3) } to match object { codigo: 'esperando', …(2) }`.
 - WE-10: `expected ' content-visibility: auto; contain-in…' to match /contain-intrinsic-height:\s*auto 150px/`.
+- WE-11: `AssertionError: <task-notification>`, com `sem-resultado` no lugar de `concluido`.
 - WE-4, WE-5 e WE-9 já passam na base: são guardas.
 
 ## Rótulos
