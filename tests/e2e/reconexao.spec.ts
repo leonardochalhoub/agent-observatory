@@ -77,7 +77,7 @@ test("S3 F4 recarga pendente esconde os números e fecha a fonte", async ({ page
   await expect(dialogOf(page)).toHaveCount(0);
 });
 
-test("S4 falha mostra erro sem número, não repete sozinha, e Tentar de novo recupera", async ({ page, start }) => {
+test("S4 falha mostra erro sem número, tenta de novo sozinha, e Tentar de novo recupera", async ({ page, start }) => {
   const app = await start();
   await openFinops(page, app);
   let down = true;
@@ -90,8 +90,7 @@ test("S4 falha mostra erro sem número, não repete sozinha, e Tentar de novo re
   await expect(retry(page)).toBeVisible();
   await expect(page.locator("[data-metric]")).toHaveCount(0);
   await expect(loadedAt(page)).toHaveCount(0);
-  await page.waitForTimeout(4_000); // sem sinal de tela para "não repetiu"
-  expect(asked).toBe(1);
+  await expect.poll(() => asked).toBeGreaterThanOrEqual(2); // como as outras abas, 2 s depois
   await expect(staleOf(page)).toHaveCount(0);
   down = false;
   await retry(page).click();
@@ -99,12 +98,12 @@ test("S4 falha mostra erro sem número, não repete sozinha, e Tentar de novo re
   await expect(retry(page)).toHaveCount(0);
 });
 
-test("D6 carga que não responde em 10 s vira erro com tentar de novo", async ({ page, start }) => {
+test("D6 carga que não responde em 30 s vira erro com tentar de novo", async ({ page, start }) => {
   const app = await start();
   await page.route(FINOPS, () => {});
   await page.goto(app.url("/finops"));
   await expect(page.getByText(/carregando/i)).toBeVisible();
-  await expect(retry(page)).toBeVisible({ timeout: 20_000 });
+  await expect(retry(page)).toBeVisible({ timeout: 45_000 });
   await expect(page.locator("[data-metric]")).toHaveCount(0);
 });
 
