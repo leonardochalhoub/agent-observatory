@@ -28,6 +28,7 @@
 .spec-citacao { margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--color-border); }
 .spec-citacao > :last-child { margin-bottom: 0; }
 .spec-doc .spec-cabeca { margin-bottom: 2px; font-size: 12px; color: var(--color-muted); }
+.spec-ficha + .spec-cabeca { margin-top: 12px; }
 .spec-fonte { padding: 8px 0; border-top: 1px solid var(--color-border); }
 
 .spec-tabela { max-width: 100%; overflow-x: auto; margin-bottom: 8px; }
