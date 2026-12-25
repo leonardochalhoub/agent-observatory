@@ -30,7 +30,8 @@ const linhas = (dir: string): string[] => (existsSync(join(dir, "sprints.jsonl")
 function assinatura(dir: string): string {
   return readdirSync(dir, { recursive: true })
     .map(String)
-    .filter((p) => statSync(join(dir, p)).isFile())
+    // o stub anota em bin/orca.log cada chamada, inclusive as leituras periódicas: conferido à parte, só com leituras
+    .filter((p) => statSync(join(dir, p)).isFile() && !p.endsWith("orca.log"))
     .sort()
     .map((p) => `${p}:${createHash("sha256").update(readFileSync(join(dir, p))).digest("hex")}`)
     .join("\n");
@@ -132,6 +133,8 @@ test("S-3 B-3 B-4 B-5 B-6 Fechar abre a revisão com a conta de pontos, a 102 va
   await expect(page.getByRole("dialog").getByRole("combobox")).toHaveCount(0);
   expect(linhas(dir)).toHaveLength(2);
   expect(assinatura(app.dir)).toBe(fontesAntes);
+  const chamadas = readFileSync(join(app.dir, "bin", "orca.log"), "utf8").split("\n").filter(Boolean).map((l) => (JSON.parse(l) as string[]).join(" "));
+  expect(chamadas.filter((c) => !/^(bot list|bot chats|bot item list|worktree ps) /.test(c))).toEqual([]);
 });
 
 // S-4 (B-8): tudo pelo teclado. Enter inicia, Enter abre a revisão, Esc fecha e devolve o foco ao botão.
