@@ -1,6 +1,7 @@
 // Um banco e um vigia por processo. No globalThis porque instrumentation e cada rota são empacotados à parte.
 import { loadConfig, type Config } from "./config";
 import { openDb, type Db } from "./db";
+import { donasDe } from "./factories";
 import { aquece, BASE, criaProntas, type Corpo, type Prontas, type Pronta } from "./prontas";
 import { Worker } from "node:worker_threads";
 
@@ -21,7 +22,8 @@ const store = globalThis as typeof globalThis & { observatory?: Runtime };
 const DESEMPENHO = "/api/desempenho";
 const AGILE = "/api/agile";
 const AGILE_TRABALHO = "/api/agile/trabalho";
-const DA_HORA = [DESEMPENHO, AGILE, AGILE_TRABALHO];
+const CAMADAS = "/api/tokenomics/camadas";
+const DA_HORA = [DESEMPENHO, AGILE, AGILE_TRABALHO, CAMADAS];
 const TRACES = "/interno/traces";
 const OITO = [
   "/api/dashboard?periodo=semana",
@@ -36,6 +38,19 @@ const OITO = [
   "/api/tokenomics",
 ];
 
+/**
+ * Os endereços da tela das camadas: o nível `tudo` dos três períodos e, em `semana` e `mes`, o de cada factory, na ordem dada.
+ * `periodo` vem antes de `camada` e não há `factory`: é a forma que a tela pede (src/components/tokenomics/camadas.tsx).
+ */
+export function urlsDeCamadas(ids: string[]): string[] {
+  const endereco = (periodo: string, camada: string) => `${CAMADAS}?periodo=${periodo}&camada=${camada}`;
+  const urls = [
+    ...["dia", "semana", "mes"].map((periodo) => endereco(periodo, "tudo")),
+    ...ids.flatMap((id) => ["semana", "mes"].map((periodo) => endereco(periodo, `f${id}`))),
+  ];
+  return [...new Set(urls)];
+}
+
 export function runtime(): Runtime {
   if (!store.observatory) {
     const config = loadConfig();
@@ -46,6 +61,14 @@ export function runtime(): Runtime {
     const prontas = criaProntas(linhaPesada(dbPath), avisa);
     const naHora = criaProntas(linhaPesada(dbPath), avisa, Date.now, true);
     store.observatory = { db, config, listeners, prontas, naHora };
+    // as camadas vêm depois das dez de OITO; `donasDe` roda uma vez, ao ligar. Se ele lançar, sobe só com OITO
+    let camadas: string[] = [];
+    try {
+      camadas = urlsDeCamadas(donasDe(db).declaradas.map((d) => d.id));
+    } catch {
+      // sem o erro: pode citar caminho
+      camadas = [];
+    }
     let ending = false;
     process.once("exit", () => (ending = true));
     const start = () => {
@@ -69,7 +92,7 @@ export function runtime(): Runtime {
       worker.on("exit", again);
     };
     start();
-    aquece(OITO.map((alvo) => ({ fila: alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p)) ? naHora : prontas, url: BASE + alvo })));
+    aquece([...OITO, ...camadas].map((alvo) => ({ fila: alvo === TRACES || DA_HORA.some((p) => alvo.startsWith(p)) ? naHora : prontas, url: BASE + alvo })));
   }
   return store.observatory;
 }
