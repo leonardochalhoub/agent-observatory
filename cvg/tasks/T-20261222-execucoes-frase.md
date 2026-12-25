@@ -5,7 +5,7 @@ titulo: "Frase dos bots e barra"
 status: ready
 format_version: 3
 profile: standard
-effort: L
+effort: M
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -16,8 +16,7 @@ touches_paths:
   - src/components/Runs.tsx
   - src/i18n/factory-na-aba.json
   - src/components/mais-paginas.css
-creates_paths:
-  - tests/e2e/frase-e-barra.spec.ts
+creates_paths: []
 source_note: "F18a execucoes-frase"
 created: 2026-12-25T04:47:14Z
 tags: []
@@ -37,8 +36,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/frase-e-barra.spec.ts
+  na: "testes do supervisor, commitados antes do bind"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
