@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agentes-conta
+id: T-20261222-agentes-conta-c2
 title: "A conta por agente no servidor, igual ao FinOps"
 titulo: "Conta por agente no servidor"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -17,7 +17,6 @@ touches_paths:
 creates_paths:
   - src/server/agentes.ts
   - src/app/api/agentes/route.ts
-  - tests/unit/agentes-conta.spec.ts
 source_note: "F18a agentes-conta"
 created: 2026-12-25T06:01:16Z
 tags: []
@@ -37,12 +36,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/agentes-conta.spec.ts
-signed_off: true
-signed_off_by: supervisor:Yolanda
-signed_off_at: 2026-12-25T06:02:59Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:09b6b79c3ca3290edf48712e6a7e2e001f79ed8ed69555396e21e8c428f26523
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Ada | especialista-dados-ts; leia a definição dela e atue como tal.
 
@@ -74,6 +71,12 @@ Papel: worker Ada | especialista-dados-ts; leia a definição dela e atue como t
 - Tempo: `trechosDe`, `duracaoUnida` (de `contas-tarefas.ts`) e `medidas` (de `src/lib/medidas.ts`, já existente).
 - `finops()` devolve `total` com `calls`, `tokens` e `nanoUsd` direto (não há `.metric`).
 - Testes: `tests/unit/agentes-conta.spec.ts` (AG-1 a AG-12 e AR-1, AR-2) usa só dados inventados e o banco de cada teste em pasta temporária. Os números de cada expectativa estão ao lado.
+
+## Ciclo anterior
+
+- causa: teste esperava worker antes de sub-worker; o B-14 manda localeCompare
+- correcao: teste corrigido; o código do c1 volta por repor-patch
+- skill: task-spec
 
 ## Goal
 Quem abre a conta de agentes no servidor encontra uma linha por agente com chamadas (execuções), chamadas de modelo, tarefas, tokens, custo, modelos, temperaturas, última vez e tempo, e o total bate com o FinOps.
@@ -126,7 +129,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
