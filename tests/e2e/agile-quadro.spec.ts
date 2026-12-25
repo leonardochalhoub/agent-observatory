@@ -1,5 +1,5 @@
 // SPEC_F84 parte 3 (agile-quadro): o quadro por épico da aba Agile, no navegador de teste, com a cena inventada e rotas simuladas.
-// Provas AQ-1 a AQ-11 do item I, e os critérios A-2, A-5 e A-13 que o quadro cobre (A-10 é do backlog; A-14 é a suíte do Dashboard; A-15 é a foto).
+// Provas AQ-1 a AQ-12 do item I, e os critérios A-2, A-5 e A-13 que o quadro cobre (A-10 é do backlog; A-14 é a suíte do Dashboard; A-15 é a foto).
 // Base: origin/painel-v1 27938b32 (com a sprint da 302). Conferido em 25/12 contra F84/ensaio.mjs (função monta) e contra o código real.
 // Seletores, por origem:
 //  - desenhados pelo ensaio: `.quadro-abas`, `section.quadro-coluna[data-coluna]`, `.quadro-total`, `.quadro-filtro input` (placeholder "Filtrar"),
@@ -64,7 +64,7 @@ const NOMEADOS = [
 /** EP-6 a EP-40: 35 épicos inventados, com a factory em rodízio. */
 const EPICOS = [
   ...NOMEADOS,
-  ...Array.from({ length: 35 }, (_, i) => ({ chave: `EP-${i + 6}`, factory: FACTORIES[(i + 5) % 7]!.id, nome: `Linha de apoio ${i + 6}`, objetivo: `Apoio da linha ${i + 6}.`, cor: CORES[(i + 6) % 5]! })),
+  ...Array.from({ length: 35 }, (_, i) => ({ chave: `EP-${i + 6}`, factory: FACTORIES[(i + 5) % 7]!.id, nome: `Linha de apoio ${i + 6 === 39 ? 38 : i + 6}`, objetivo: `Apoio da linha ${i + 6}.`, cor: CORES[(i + 6) % 5]! })),
 ];
 
 interface Hist {
@@ -99,24 +99,24 @@ const hist = (numero: number, chave: string, titulo: string, epico: string, fact
  * - 503 tem o título de 90 letras, 3 comentários e nenhum ponto (o cartão mostra "–", não zero).
  */
 const NOMEADAS: Hist[] = [
-  hist(503, "PAD-3", TITULO_90, EP1, "padaria", "planejada", "Mestre Padeiro", 1, { comentarios: 3 }),
-  hist(504, "PAD-4", "Rever o texto do aviso", EP1, "padaria", "planejada", "Mestre Padeiro", 2),
-  hist(505, "PAD-5", "Ajustar o tempo da fornada", EP1, "padaria", "planejada", "Mestre Padeiro", 3),
-  hist(506, "PAD-6", "Trocar a lâmpada do forno", EP1, "padaria", "planejada", "Mestre Padeiro", 4),
-  hist(507, "PAD-7", "Medir a farinha do dia", EP1, "padaria", "planejada", "Mestre Padeiro", 5),
-  hist(508, "PAD-8", "Limpar a bancada", EP1, "padaria", "planejada", "Mestre Padeiro", 6),
-  hist(509, "PAD-9", "Conferir a balança", EP1, "padaria", "planejada", "Mestre Padeiro", 7),
-  hist(510, "PAD-10", "Fechar a conta da semana", EP1, "padaria", "planejada", "Mestre Padeiro", 8),
-  hist(501, "OFI-1", "Organizar o armário de parafusos", EP4, "oficina", "planejada", "Ferreiro", 9),
-  hist(502, "OFI-2", "Etiquetar as caixas", EP4, "oficina", "planejada", "Ferreiro", 10),
-  hist(511, "PAD-11", "Avisar quando a fornada sair", EP1, "padaria", "andamento", "Mestre Padeiro", 1, { comentarios: 4 }),
-  hist(512, "PAD-12", "Contar as bandejas do dia", EP2, "padaria", "andamento", "Caixa", 2),
-  hist(521, "PAD-21", "Confirmar a entrega do trigo", EP2, "padaria", "esperando", "Caixa", 1, { esperaVoce: true, comentarios: 2 }),
-  hist(522, "PAD-22", "Revisar a lista de compras", EP2, "padaria", "esperando", "Caixa", 2),
-  hist(531, "HOR-31", "Limpar o filtro da bomba", EP3, "horta", "esperando", "Irrigador", 3, { esperaVoce: true, comentarios: 3 }),
-  hist(541, "ATE-41", "Montar a vitrine de outono", EP5, "atelie", "concluida", "Desenhista", 1),
-  hist(542, "ATE-42", "Escolher o tom da vitrine", EP5, "atelie", "concluida", "Desenhista", 2),
-  hist(543, "ATE-43", "Pendurar os cartazes", EP5, "atelie", "concluida", "Desenhista", 3),
+  hist(503, "PAD-3", TITULO_90, "EP-1", "padaria", "planejada", "Mestre Padeiro", 1, { comentarios: 3 }),
+  hist(504, "PAD-4", "Rever o texto do aviso", "EP-1", "padaria", "planejada", "Mestre Padeiro", 2),
+  hist(505, "PAD-5", "Ajustar o tempo da fornada", "EP-1", "padaria", "planejada", "Mestre Padeiro", 3),
+  hist(506, "PAD-6", "Trocar a lâmpada do forno", "EP-1", "padaria", "planejada", "Mestre Padeiro", 4),
+  hist(507, "PAD-7", "Medir a farinha do dia", "EP-1", "padaria", "planejada", "Mestre Padeiro", 5),
+  hist(508, "PAD-8", "Limpar a bancada", "EP-1", "padaria", "planejada", "Mestre Padeiro", 6),
+  hist(509, "PAD-9", "Conferir a balança", "EP-1", "padaria", "planejada", "Mestre Padeiro", 7),
+  hist(510, "PAD-10", "Fechar a conta da semana", "EP-1", "padaria", "planejada", "Mestre Padeiro", 8),
+  hist(501, "OFI-1", "Organizar o armário de parafusos", "EP-4", "oficina", "planejada", "Ferreiro", 9),
+  hist(502, "OFI-2", "Etiquetar as caixas", "EP-4", "oficina", "planejada", "Ferreiro", 10),
+  hist(511, "PAD-11", "Avisar quando a fornada sair", "EP-1", "padaria", "andamento", "Mestre Padeiro", 1, { comentarios: 4 }),
+  hist(512, "PAD-12", "Contar as bandejas do dia", "EP-2", "padaria", "andamento", "Caixa", 2),
+  hist(521, "PAD-21", "Confirmar a entrega do trigo", "EP-2", "padaria", "esperando", "Caixa", 1, { esperaVoce: true, comentarios: 2 }),
+  hist(522, "PAD-22", "Revisar a lista de compras", "EP-2", "padaria", "esperando", "Caixa", 2),
+  hist(531, "HOR-31", "Limpar o filtro da bomba", "EP-3", "horta", "esperando", "Irrigador", 3, { esperaVoce: true, comentarios: 3 }),
+  hist(541, "ATE-41", "Montar a vitrine de outono", "EP-5", "atelie", "concluida", "Desenhista", 1),
+  hist(542, "ATE-42", "Escolher o tom da vitrine", "EP-5", "atelie", "concluida", "Desenhista", 2),
+  hist(543, "ATE-43", "Pendurar os cartazes", "EP-5", "atelie", "concluida", "Desenhista", 3),
 ];
 const ABERTAS_DE_APOIO: Hist[] = Array.from({ length: 25 }, (_, i) => {
   const coluna: Coluna = i < 4 ? "planejada" : i < 8 ? "andamento" : "esperando";
@@ -426,7 +426,9 @@ test("AQ-8 (A-7, R-8, R-9): agrupar por responsável troca as faixas; épico, pe
   // O controle é o select de aria-label "Épico" (ensaio). "Limpar filtro" não é desenhado para o épico (só para o filtro da coluna): não é afirmado aqui.
   await abre(page, app, aviso, "/agile?visao=quadro&epico=EP-2");
   await expect(page.locator("section.qe-faixa .qe-faixa-cab b")).toHaveText([EP2]);
-  await expect(page.getByLabel("Épico", { exact: true })).toHaveValue(EP2);
+  // o select usa a chave como valor (o endereço é epico=EP-2), e épicos de mesmo nome não colidem (EP-38 e EP-39 se chamam "Linha de apoio 38")
+  await expect(page.getByLabel("Épico", { exact: true })).toHaveValue("EP-2");
+  expect(await page.getByLabel("Épico", { exact: true }).locator("option").evaluateAll((os) => os.filter((o) => o.textContent === "Linha de apoio 38").map((o) => o.value))).toEqual(["EP-38", "EP-39"]);
   await esperaTotal(page, "planejada", "0");
   await esperaTotal(page, "andamento", "1");
   await esperaTotal(page, "esperando", "2");
@@ -531,7 +533,7 @@ test("AQ-11 (A-11, R-17): com um cartão na mão, o dado novo espera soltar; dep
   await page.mouse.move(c505.x, c505.y + 10, { steps: 2 });
 
   // chega dado novo: um cartão em Planejada, do EP-1, com lugar 11 (depois do 502)
-  e.extras.push(hist(513, "PAD-13", "Cartão novo do dia", EP1, "padaria", "planejada", "Mestre Padeiro", 11));
+  e.extras.push(hist(513, "PAD-13", "Cartão novo do dia", "EP-1", "padaria", "planejada", "Mestre Padeiro", 11));
   const pedido = page.waitForResponse(/\/api\/agile(\?|$)/);
   await aviso.manda([1]);
   await pedido;
@@ -548,11 +550,44 @@ test("AQ-11 (A-11, R-17): com um cartão na mão, o dado novo espera soltar; dep
   await expect(faixaDe(page, EP4).locator(".qe-faixa-cab")).toHaveAttribute("aria-expanded", "true");
 });
 
+test("AQ-12 (B-8, F84 §231): as fichas de pessoa são até oito; clicar põe bot= no endereço, marca a ficha, e \"Limpar filtro\" tira", async ({ page, start }) => {
+  const app = await start();
+  const { aviso } = await prepara(page);
+  await abre(page, app, aviso, "/agile?visao=quadro");
+  await quadroPronto(page);
+  // oito responsáveis na cena (Costureira, Mestre Padeiro, Entregador, Gerente, Caixa, Ferreiro, Irrigador, Desenhista): oito fichas, o teto
+  await expect(page.locator(".qe-gente button")).toHaveCount(8);
+  const ficha = page.locator('.qe-gente button[title^="Mestre Padeiro"]');
+  await expect(ficha).toHaveAttribute("aria-pressed", "false");
+  await ficha.click();
+  await expect(page).toHaveURL(/bot=Mestre(%20|\+| )Padeiro/);
+  await expect(ficha).toHaveAttribute("aria-pressed", "true");
+  // a pessoa filtra as faixas: só EP-1 tem história dela com algo na coluna
+  await expect(page.locator("section.qe-faixa .qe-faixa-cab b")).toHaveText([EP1]);
+  // "Limpar filtro" tira a pessoa do endereço e a ficha volta a ser não marcada
+  await page.getByRole("button", { name: "Limpar filtro", exact: true }).click();
+  await expect(page).not.toHaveURL(/bot=/);
+  await expect(ficha).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("section.qe-faixa").first()).toBeVisible();
+});
+
 test("A-2 (R-2): com os mesmos dados, cada coluna sem faixa tem os mesmos números, na mesma ordem, que a do Dashboard em 6 meses", async ({ page, start }) => {
   const app = await start();
   const { aviso } = await prepara(page);
   await abre(page, app, aviso, "/agile?visao=quadro&por=nada", 1272, 1600);
   await quadroPronto(page);
+  // sem faixa, cada célula mostra no máximo 12 cartões e "Ver mais {n}" (B-4, D5): planejada 14 → 12 e "Ver mais 2";
+  // esperando 20 → 12 e "Ver mais 8"; concluída 240 → 12 e "Ver mais 228"; andamento 6 → 6 e sem botão.
+  await expect(page.locator('.qe-cel[data-situacao="planejada"] [data-testid="quadro-cartao"]')).toHaveCount(12);
+  await expect(page.locator('.qe-cel[data-situacao="planejada"] .qe-mais')).toHaveText("Ver mais 2");
+  await expect(page.locator('.qe-cel[data-situacao="esperando"] [data-testid="quadro-cartao"]')).toHaveCount(12);
+  await expect(page.locator('.qe-cel[data-situacao="esperando"] .qe-mais')).toHaveText("Ver mais 8");
+  await expect(page.locator('.qe-cel[data-situacao="concluida"] [data-testid="quadro-cartao"]')).toHaveCount(12);
+  await expect(page.locator('.qe-cel[data-situacao="concluida"] .qe-mais')).toHaveText("Ver mais 228");
+  await expect(page.locator('.qe-cel[data-situacao="andamento"] [data-testid="quadro-cartao"]')).toHaveCount(6);
+  await expect(page.locator('.qe-cel[data-situacao="andamento"] .qe-mais')).toHaveCount(0);
+  // o clique em "Ver mais" mostra todos (a conta do A-2: planejada 14, andamento 6, esperando 20, erro 0, concluída 240)
+  for (const c of ["planejada", "esperando", "concluida"]) await page.locator(`.qe-cel[data-situacao="${c}"] .qe-mais`).click();
   const doQuadro = Object.fromEntries(await Promise.all(COLUNAS.map(async (c) => [c, await numeros(page.locator(`.qe-cel[data-situacao="${c}"] [data-testid="quadro-cartao"]`))])));
   // ordem da cena: planejada 503 a 510 (lugares 1 a 8), 501 e 502 (9 e 10), 601 a 604 (11 a 14); andamento 511, 512, 605 a 608 (3 a 6);
   // esperando 521, 522, 531 (1 a 3), 609 a 625 (4 a 20); erro nenhum; concluída 541 a 543, 701 a 937 (4 a 240). Contas na cena.
@@ -568,9 +603,12 @@ test("A-2 (R-2): com os mesmos dados, cada coluna sem faixa tem os mesmos númer
   await vivo(page, aviso);
   await expect(um(page, 503)).toBeVisible();
   // o Dashboard mostra só LIMITE_DASHBOARD cartões por coluna (sem "Ver todas"): compara o começo da lista do quadro com o que o Dashboard mostra
+  // o Dashboard mostra os cartões que cabem na altura (useCabem, Quadro.tsx:362), não um número fixo: a 1600 px cabem quase todos.
+  // Por isso a conta é: o começo da lista do quadro, do tamanho do que o Dashboard mostra, com pelo menos LIMITE_DASHBOARD cartões quando a coluna tem tantos.
   for (const c of COLUNAS) {
     const doDashboard = await numeros(page.locator(`section[data-testid="coluna-${c}"] [data-testid="quadro-cartao"]`));
-    expect(doDashboard, c).toEqual(doQuadro[c].slice(0, LIMITE_DASHBOARD[c]));
+    expect(doDashboard, c).toEqual(doQuadro[c].slice(0, doDashboard.length));
+    expect(doDashboard.length, c).toBeGreaterThanOrEqual(Math.min(LIMITE_DASHBOARD[c], doQuadro[c].length));
   }
 });
 
