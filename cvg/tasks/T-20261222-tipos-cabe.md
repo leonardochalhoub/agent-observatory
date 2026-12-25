@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/tipos-tela.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-25T17:50:42Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:bec6f8bad13039ef8dc460b150ae201bd023d06430acbbae9843b031a90b9404
 ---
 Papel: worker Davi | especialista-telas.
 
