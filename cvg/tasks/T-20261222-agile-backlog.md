@@ -43,9 +43,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/agile-backlog.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Caio
+signed_off_at: 2026-12-25T10:39:09Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:34f2bb5e10895b70900fc3257aadd05688e424e217e7b4f89cfb11d54d15150d
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
