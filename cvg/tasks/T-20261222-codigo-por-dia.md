@@ -272,7 +272,6 @@ eval_2
 
 - `src/lib/equipe.ts`, `src/components/tokenomics/equipe.tsx`, `src/components/tokenomics/como.tsx`, `src/components/tokenomics/cena.tsx`, `src/components/tokenomics/saiu.tsx`, `src/components/tokenomics/autonomia.tsx`, `src/components/tokenomics/onde.tsx`, `src/components/tokenomics/risco.tsx`, `src/components/tokenomics/corrida.tsx`, `src/lib/corrida.ts`, `src/lib/medidas.ts`, `src/server/risco.ts`, `src/components/tokenomics.css`.
 - Testes congelados: `tests/unit/equipe-conta.spec.ts`, `tests/unit/equipe-tela.spec.ts`, `tests/unit/corrida.spec.ts`, `tests/e2e/tokenomics-equipe-tela.spec.ts`, `tests/e2e/tokenomics-lado-a-lado.spec.ts`, `tests/e2e/app.ts`, `tests/fixtures/tokenomics-amostra.html`.
-- `src/server/tokenomics.ts`, fora o campo `codigo` e `export const DE`. `src/app/tokenomics/page.tsx`, fora as duas props e o import.
 - `next-env.d.ts`.
 
 ## Open Questions
