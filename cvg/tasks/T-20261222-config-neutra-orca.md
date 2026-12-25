@@ -40,11 +40,15 @@ tests:
 signed_off: true
 signed_off_by: supervisor:Raquel
 signed_off_at: 2026-12-25T15:00:16Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T15:06:55Z
 circuit_breaker_no_progress: 2
 signed_off_sig: hmac-sha256-v3:705d1b9b:f098f71e7f62e4eb2ed063fc9ae97bc3cdd521268de2c9e89441ce398b11406b
+accepted_tier: 1
+accepted_attempt_id: e4e27eae-ca07-43b0-b062-23f4dd0655ef
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f098f71e7f62e4eb2ed063fc9ae97bc3cdd521268de2c9e89441ce398b11406b
+acceptance_record_digest: sha256:c9d251dcbc77a34856590aefc3774f7e07e535e9b2c7d7a4303aafb06a4ce079
 ---
 
 Papel: worker Hugo | especialista-dados-ts.
