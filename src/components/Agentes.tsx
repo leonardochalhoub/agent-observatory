@@ -397,7 +397,7 @@ export function Agentes() {
 
       <div className="agentes-busca">
         <label htmlFor={buscaId}>{t("Buscar")}</label>
-        <input id={buscaId} type="search" value={busca} placeholder={t("nome, modelo, tarefa…")} onChange={(e) => setBusca(e.target.value)} />
+        <input id={buscaId} type="search" value={busca} placeholder={haCartoes ? t("Buscar") : t("nome, modelo, tarefa…")} onChange={(e) => setBusca(e.target.value)} />
         <label htmlFor={ordemId}>{t("Ordenar por")}</label>
         <select id={ordemId} value={ordem.campo} onChange={(e) => setOrdem({ campo: e.target.value as Campo, sentido: ehTexto(e.target.value as Campo) ? 1 : -1 })}>
           {CAMPOS.map((c) => (
