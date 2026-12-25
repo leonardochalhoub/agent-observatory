@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/painel-pe.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Simone
+signed_off_at: 2026-12-25T03:00:14Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:57310f866844c1fc2cd0d48da07d69b3232e8a02342d7e198b63cf91878b44bc
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
