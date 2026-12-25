@@ -1,5 +1,5 @@
 ---
-id: T-20261222-vigia-olho-c2
+id: T-20261222-vigia-olho
 title: "Olho do Vigia em cima do quadro, com custo e dica"
 titulo: "Olho clicável, custo ao lado e dica na linha do Quadro Kanban"
 status: ready
@@ -17,10 +17,14 @@ touches_paths:
   - src/components/Quadro.tsx
   - src/components/quadro.css
   - src/i18n/principal.json
+  - tests/e2e/app.ts
 creates_paths:
   - src/components/Vigia.tsx
   - src/components/vigia.css
   - src/lib/vigia.ts
+  - tests/fixtures/idioma/vigia.arquivos
+  - tests/e2e/vigia-olho.spec.ts
+  - tests/unit/vigia-tela.spec.ts
 source_note: "tarefa 297, folha 2 vigia-olho (R-1, R-3, R-5 e o lado da tela de R-2 e R-4)"
 created: 2026-12-24T20:00:00Z
 tags: []
@@ -40,10 +44,13 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+  paths:
+    - tests/unit/vigia-tela.spec.ts
+    - tests/e2e/vigia-olho.spec.ts
+signed_off: true
+signed_off_by: supervisor:Lara
+signed_off_at: 2026-12-25T00:42:26Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c98e982247f2adc31c1e56c6eaa32feddbb50c2f79cadef130ca2ffdab598b80
 ---
 Papel: worker Mia | especialista-telas. Esforço M, perfil standard. Modelo de partida: o do bind; não começar acima do necessário.
 
@@ -84,12 +91,6 @@ Fonte: a spec da tarefa 297 (fora do repositório). Esta folha cobre R-1, R-3 e 
 - Formato de número e de moeda: `dolar` e `NO_DATA` de `src/components/format.ts`. Idioma: `t` de `src/lib/idioma.ts`; o cookie `obs-idioma-escolhido` com o valor `pt`, `es` ou `en` escolhe o idioma nos testes.
 - Textos novos entram em `src/i18n/principal.json` como `"Português": ["Espanhol", "Inglês"]`, com a chave em português e sem repetir em outro JSON.
 - O servidor e a tela de teste usam o relógio real: `OBS_NOW` não vale para o Vigia.
-
-## Ciclo anterior
-
-- causa: teste media a linha a 390 px antes de o aviso ao vivo conectar; o botao Reconectar agora quebrava a linha sem relacao com o olho (xhigh e max cairam tambem nisso; no xhigh havia ainda movimento reduzido no codigo)
-- correcao: o teste espera o aviso conectado e o quadro carregado antes de medir
-- skill: factory-licoes
 
 ## Goal
 
