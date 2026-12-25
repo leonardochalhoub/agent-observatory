@@ -12,8 +12,68 @@ export interface Ritual {
 }
 export type Sugestao = Ritual & { n: number };
 
-/** A duração que cada cartão nasce com (R-4). Editar não está nesta folha. */
+/** A duração que cada cartão nasce com (R-4). Editar muda a duração só pela gaveta (304). */
 export const DURACAO: Record<Tipo, number> = { Planning: 120, Daily: 15, Review: 60, Retrospectiva: 45, Refinamento: 60 };
+
+/** A grade vai das 09:00 às 18:00 (minutos do dia), em passos de 15 min, com estas durações (D-304-d). */
+export const HORA_INICIAL = 540;
+export const HORA_FINAL = 1080;
+export const PASSO = 15;
+export const PASSOS_DE_DURACAO: readonly number[] = [15, 30, 45, 60, 90, 120];
+
+/** A chave do cartão: o tipo, e para a Daily o dia ORIGINAL (`Daily@AAAA-MM-DD`). Chame com o cartão de `rituaisPadrao`, antes de mover. */
+export const chaveDe = (r: Ritual): string => (r.tipo === "Daily" ? `Daily@${r.dia}` : r.tipo);
+
+/** Os campos que a edição pode trazer. `titulo` e `pauta` são texto; `pauta` `null` volta ao modelo do tipo. */
+export const CAMPOS_DE_RITUAL = ["dia", "inicio", "duracao", "titulo", "pauta"] as const;
+export type Campos = Partial<{ dia: string; inicio: number; duracao: number; titulo: string | null; pauta: string | null }>;
+export type MotivoDeCampos = "campo-invalido" | "dia-invalido" | "horario-invalido";
+export type Validado = { ok: true; campos: Campos } | { ok: false; motivo: MotivoDeCampos };
+
+const inteiro = (v: unknown): v is number => Number.isSafeInteger(v);
+/** Início múltiplo de 15 dentro da grade, e a duração que cabe antes das 18:00. */
+export const horarioValido = (inicio: number, duracao: number): boolean =>
+  inicio % PASSO === 0 && inicio >= HORA_INICIAL && inicio + duracao <= HORA_FINAL && PASSOS_DE_DURACAO.includes(duracao);
+
+/**
+ * Confere uma edição, nesta ordem: forma dos campos (`campo-invalido`), dia útil da sprint (`dia-invalido`) e horário resultante (`horario-invalido`).
+ * `atual` é o cartão como está agora; o que a edição não traz fica como estava. Título vazio ou só espaços vira `null` (o nome do tipo).
+ */
+export function validaEdicao(s: Sprint, atual: Ritual, bruto: unknown): Validado {
+  const campo: Validado = { ok: false, motivo: "campo-invalido" };
+  if (typeof bruto !== "object" || bruto === null || Array.isArray(bruto)) return campo;
+  const entrada = bruto as Record<string, unknown>;
+  const chaves = Object.keys(entrada);
+  if (chaves.length === 0 || chaves.some((k) => !(CAMPOS_DE_RITUAL as readonly string[]).includes(k))) return campo;
+
+  const campos: Campos = {};
+  if ("dia" in entrada) {
+    if (typeof entrada.dia !== "string") return campo;
+    campos.dia = entrada.dia;
+  }
+  if ("inicio" in entrada) {
+    if (!inteiro(entrada.inicio)) return campo;
+    campos.inicio = entrada.inicio;
+  }
+  if ("duracao" in entrada) {
+    if (!inteiro(entrada.duracao)) return campo;
+    campos.duracao = entrada.duracao;
+  }
+  if ("titulo" in entrada) {
+    if (typeof entrada.titulo !== "string") return campo;
+    const titulo = entrada.titulo.trim();
+    if ([...titulo].length > 60) return campo;
+    campos.titulo = titulo || null;
+  }
+  if ("pauta" in entrada) {
+    if (entrada.pauta !== null && (typeof entrada.pauta !== "string" || [...entrada.pauta].length > 2000)) return campo;
+    campos.pauta = entrada.pauta as string | null;
+  }
+
+  if (campos.dia !== undefined && !diasUteis(s).includes(campos.dia)) return { ok: false, motivo: "dia-invalido" };
+  if (!horarioValido(campos.inicio ?? atual.inicio, campos.duracao ?? atual.duracao)) return { ok: false, motivo: "horario-invalido" };
+  return { ok: true, campos };
+}
 
 const DIA = 86_400_000;
 const doTexto = (dia: string): number => Date.parse(`${dia}T00:00:00Z`);
