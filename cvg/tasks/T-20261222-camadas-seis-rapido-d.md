@@ -36,6 +36,13 @@ signed_off: true
 signed_off_by: supervisor:Marina
 signed_off_at: 2026-12-25T12:21:15Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:c6efb5acaf88b18f077d2d0416e232536356de08cab9ecab8bc30ce550f7775a
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T12:36:36Z
+accepted_tier: 1
+accepted_attempt_id: 3384478b-f305-41b8-bbb0-1e6bbbffd0a7
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c6efb5acaf88b18f077d2d0416e232536356de08cab9ecab8bc30ce550f7775a
+acceptance_record_digest: sha256:62edf8e34b100d7b419b35d3912bd5e2957eba232919ca63deb8b69f45777882
 ---
 Papel: worker Davi | especialista-telas.
 
