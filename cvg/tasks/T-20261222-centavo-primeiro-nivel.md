@@ -50,6 +50,10 @@ tests:
     - tests/e2e/centavo-primeiro-nivel.spec.ts
     - tests/e2e/tokenomics-historia.spec.ts
     - tests/e2e/tokenomics-equipe.spec.ts
+signed_off: true
+signed_off_by: supervisor:Dalva
+signed_off_at: 2026-12-25T03:56:32Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1e630db74f0238481da8a40c245cb10688a3b90bd879dec1750e1c131b3f96ff
 ---
 Papel: worker Luna | especialista-telas; leia a definição dela e atue como tal.
 Modelo de partida: Haiku 5.5 `high` (ordem do dono, 24/12).
