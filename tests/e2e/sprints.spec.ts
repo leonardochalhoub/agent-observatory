@@ -134,7 +134,7 @@ test("S-3 B-3 B-4 B-5 B-6 Fechar abre a revisão com a conta de pontos, a 102 va
   expect(linhas(dir)).toHaveLength(2);
   expect(assinatura(app.dir)).toBe(fontesAntes);
   const chamadas = readFileSync(join(app.dir, "bin", "orca.log"), "utf8").split("\n").filter(Boolean).map((l) => (JSON.parse(l) as string[]).join(" "));
-  expect(chamadas.filter((c) => !/^(bot list|bot chats|bot item list|worktree ps) /.test(c))).toEqual([]);
+  expect(chamadas.filter((c) => !/^(bot list|bot chats|bot item list|worktree ps|repo list) /.test(c))).toEqual([]);
 });
 
 // S-4 (B-8): tudo pelo teclado. Enter inicia, Enter abre a revisão, Esc fecha e devolve o foco ao botão.
