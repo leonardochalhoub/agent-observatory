@@ -428,7 +428,7 @@ test("AQ-8 (A-7, R-8, R-9): agrupar por responsável troca as faixas; épico, pe
   await expect(page.locator("section.qe-faixa .qe-faixa-cab b")).toHaveText([EP2]);
   // o select usa a chave como valor (o endereço é epico=EP-2), e épicos de mesmo nome não colidem (EP-38 e EP-39 se chamam "Linha de apoio 38")
   await expect(page.getByLabel("Épico", { exact: true })).toHaveValue("EP-2");
-  expect(await page.getByLabel("Épico", { exact: true }).locator("option").evaluateAll((os) => os.filter((o) => o.textContent === "Linha de apoio 38").map((o) => o.value))).toEqual(["EP-38", "EP-39"]);
+  expect(await page.getByLabel("Épico", { exact: true }).locator("option").evaluateAll((os) => os.filter((o) => o.textContent === "Linha de apoio 38").map((o) => (o as HTMLOptionElement).value))).toEqual(["EP-38", "EP-39"]);
   await esperaTotal(page, "planejada", "0");
   await esperaTotal(page, "andamento", "1");
   await esperaTotal(page, "esperando", "2");
