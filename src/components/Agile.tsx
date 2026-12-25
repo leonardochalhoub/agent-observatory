@@ -379,7 +379,9 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
   const aberta = estado?.aberta ?? null;
   const alvo: Sprint | null = aberta ? sprintDoAno(aberta.ano, aberta.numero) : (estado?.proxima ?? null);
   const daSprint = nomes.find((f) => f.id === estado?.factory);
-  const nomeDaFactory = estado && (estado.factory === SEM_FACTORY ? t("Sem factory") : `${t("Factory")} ${daSprint?.nome ?? estado.factory}`);
+  const nomeBruto = daSprint?.nome ?? estado?.factory ?? "";
+  // o nome declarado que já começa por "Factory" não ganha o prefixo de novo
+  const nomeDaFactory = estado && (estado.factory === SEM_FACTORY ? t("Sem factory") : /^Factory\b/.test(nomeBruto) ? nomeBruto : `${t("Factory")} ${nomeBruto}`);
   const ultima = estado?.revisoes.at(-1) ?? null;
   const revisao = gaveta?.modo === "ver" ? gaveta.revisao : null;
   const base = revisao ?? aberta;
