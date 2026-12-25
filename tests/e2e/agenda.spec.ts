@@ -231,3 +231,26 @@ test("AG-9 B-8 a grade é a da amostra: dez colunas em dois blocos de cinco, e o
   await expect(grade).toContainText("9h");
   await expect(grade).toContainText("17h");
 });
+
+// AG-10 (B-9, R-6): o aspecto é o da amostra: grade numa caixa só, cartão com borda nos quatro lados e a da esquerda grossa, Daily numa linha
+// com a hora, data sob cada segunda, hoje marcado, linhas de hora e legenda embaixo. 22/12 é o "hoje" do relógio de teste.
+test("AG-10 B-9 R-6 a agenda tem o aspecto da amostra", async ({ page, start }) => {
+  const app = await start({ env: ambiente(registro()) });
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(agendaURL(app));
+  const grade = page.getByTestId("agenda-grade");
+  await expect(grade).toHaveCSS("border-top-width", "1px");
+  await expect(grade).toHaveCSS("border-top-left-radius", "14px");
+  const planning = grade.locator('[data-ritual="Planning"]');
+  await expect(planning).toHaveCSS("border-left-width", "4px");
+  await expect(planning).toHaveCSS("border-top-width", "1px");
+  await expect(planning).toHaveCSS("border-top-left-radius", "6px");
+  await expect(grade.locator('[data-ritual="Daily"]').first()).toHaveText("09:30 Daily");
+  await expect(grade.locator('[data-cab="2026-12-14"]')).toContainText("14/12");
+  await expect(grade.locator('[data-cab="2026-12-21"]')).toContainText("21/12");
+  await expect(grade.locator('[data-cab="2026-12-22"]')).toHaveClass(/\bhoje\b/);
+  await expect(grade.locator('[data-dia="2026-12-14"]:not([data-ritual])')).toHaveCSS("background-image", /repeating-linear-gradient/);
+  const caixa = (await grade.boundingBox())!;
+  const legenda = (await page.locator(".agenda-legenda").boundingBox())!;
+  expect(legenda.y).toBeGreaterThanOrEqual(caixa.y + caixa.height);
+});
