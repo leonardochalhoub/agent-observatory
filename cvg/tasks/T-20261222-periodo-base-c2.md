@@ -1,12 +1,12 @@
 ---
-id: T-20261222-periodo-base
+id: T-20261222-periodo-base-c2
 title: "O mesmo filtro de período no Dashboard, com Personalizado"
 titulo: "Período igual no Dashboard, com datas à escolha"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -20,17 +20,10 @@ touches_paths:
   - src/components/ThemeButton.tsx
   - src/lib/idioma.ts
   - src/components/dashboard.css
-  - tests/e2e/aviso-no-canto.spec.ts
-  - tests/e2e/idioma-principal.spec.ts
 creates_paths:
   - src/components/Periodo.tsx
   - src/components/periodo.css
   - src/i18n/periodo.json
-  - tests/unit/periodo-rotas.spec.ts
-  - tests/unit/periodo-servidor.spec.ts
-  - tests/unit/periodo-idioma.spec.ts
-  - tests/unit/periodo-endereco.spec.ts
-  - tests/e2e/periodo-base.spec.ts
 source_note: "item 243 v10, parte 1 (periodo-base); as partes 2 a 5 são folhas próprias"
 created: 2026-12-25T18:20:00Z
 tags: []
@@ -44,7 +37,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: true
+signed_off: false
 evidence_refs: []
 
 tests:
@@ -56,9 +49,8 @@ tests:
     - tests/e2e/periodo-base.spec.ts
     - tests/e2e/aviso-no-canto.spec.ts
     - tests/e2e/idioma-principal.spec.ts
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-25T18:28:15Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ade1afc74b11ec811ec854484e5824ccce2492389ff555de10d927a4e2b799c1
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
@@ -78,6 +70,12 @@ Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal
 - As abas da faixa e o menu "Mais páginas" saem de `src/components/ThemeButton.tsx`, com `comFactory(href, factory)`. A factory já vai no endereço e é preservada por `enderecoDaFactory`.
 - Textos: `src/i18n/principal.json` já tem `Período`, `Hoje`, `Semana`, `Mês`, `6 meses` (valores iguais aos da amostra) e `finops.json` tem `De` e `Até`. Só os textos novos vão para `src/i18n/periodo.json`, que precisa ser registrado em `src/lib/idioma.ts`.
 - Amostra aprovada: `~/.local/share/agent-observatory-specs/amostras/periodo-em-todas.html` (CSS `.faixa`, `.periodo`, `.pers`, `.escopo`, `.aviso`, e o JS do painel). É o desenho: não redesenhe.
+
+## Ciclo anterior
+
+- causa: PB-10: o ajudante do teste procurava o grupo em português na tela em inglês; PB-8: o grupo do período, mais alto, cobria o botão Mais páginas
+- correcao: teste corrigido; o grupo do período não pode cobrir o cabeçalho: escopo e aviso não aumentam a linha que sobe para a faixa (PB-8)
+- skill: contrato de tela mede que o filtro não cobre o menu
 
 ## Goal
 O Dashboard mostra o grupo Período com Hoje, Semana, Mês, 6 meses e Personalizado; o período vai para o endereço e para as abas; o intervalo De e Até muda os dados pela API; no quadro só a coluna Concluída muda.
@@ -150,7 +148,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
