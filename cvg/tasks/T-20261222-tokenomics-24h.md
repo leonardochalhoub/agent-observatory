@@ -53,9 +53,10 @@ tests:
     - tests/e2e/tokenomics-historia.spec.ts
     - tests/e2e/tokenomics-equipe.spec.ts
     - tests/fixtures/idioma/tokenomics-24h.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marta
+signed_off_at: 2026-12-25T04:04:43Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4b7dcac3e6c3047d8aa34ab4502f9e9bad14cdaa7f9dcb3acff17f3a7b85e27a
 ---
 Papel: worker Lina | especialista-telas.
 
