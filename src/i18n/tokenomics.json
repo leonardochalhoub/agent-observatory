@@ -423,6 +423,8 @@
   "{s} salários anuais": ["{s} salarios anuales", "{s} annual salaries"],
   "de quem sai; rotatividade de {r}": ["de quien se va; rotación de {r}", "of the person who leaves; turnover of {r}"],
   "falta o registro do risco medido": ["falta el registro del riesgo medido", "the measured risk record is missing"],
+  "{n} lições escritas": ["{n} lecciones escritas", "{n} lessons written down"],
+  "o que uma tentativa ensina fica escrito para a próxima": ["lo que un intento enseña queda escrito para el siguiente", "what one attempt teaches is written down for the next"],
   "Contratar tem risco; aqui o risco é medido": ["Contratar tiene riesgo; aquí el riesgo se mide", "Hiring has risk; here the risk is measured"],
   "Quando não dá certo": ["Cuando no sale bien", "When it does not work out"],
   "Até começar a render": ["Hasta empezar a rendir", "Until they start to deliver"],
