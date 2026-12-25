@@ -31,12 +31,13 @@ tracker_ref: (none)
 execution_backend: claude
 tests:
   na: "teste do supervisor (S-7 em tests/e2e/sprints.spec.ts), commitado antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lúcia
+signed_off_at: 2026-12-25T06:26:33Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
+signed_off_sig: hmac-sha256-v3:705d1b9b:5f5cde22c2a55c4e457fc031caf6c6fde48ebf7a133d6e274820d91168a3dba1
 ---
 Papel: worker Bia | especialista-telas.
 
