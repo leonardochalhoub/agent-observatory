@@ -1,12 +1,12 @@
 ---
-id: T-20261222-barra-sprint
+id: T-20261222-barra-sprint-c2
 title: "A barra da sprint cabe em 1272 x 649 com nome longo"
 titulo: "Barra da sprint cabe"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,8 +15,7 @@ supersedes: (none)
 touches_paths:
   - src/components/Agile.tsx
   - src/components/sprints.css
-creates_paths:
-  - tests/e2e/sprints-barra.spec.ts
+creates_paths: []
 source_note: "F18a barra-sprint"
 created: 2026-12-25T07:06:29Z
 tags: []
@@ -36,12 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/sprints-barra.spec.ts
-signed_off: true
-signed_off_by: supervisor:Diana
-signed_off_at: 2026-12-25T07:08:22Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:0e49a859fa2d89b80b754634f3aa2433791e09a97c6cde5d1403ed2dba3a4257
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
@@ -89,6 +86,12 @@ Não há mudança de texto novo, nem de tabela de idioma, nem de teste antigo. S
 - `SprintBarra` está em `src/components/Agile.tsx`, depois de `// ---------- a barra da sprint (tarefa 302) ----------`. O estilo está em `src/components/sprints.css`.
 - Testes antigos da barra, em `tests/e2e/sprints.spec.ts` (não se mexe neles): S-1 (ordem da barra a 1272), S-5 (três idiomas, dois temas, 1272 × 649 e 390 × 844), S-6 (Iniciar inteiro em 984, 1248, 1272 e 390), S-7 (sem factory a 1272). Também `tests/unit/sprints-textos.spec.ts` (TXT-1, textos novos com espanhol e inglês).
 - Amostra do Designer (`amostras/agile-sprints/amostra-agile.html`): a barra não tem ◌ no estado; a legenda de colunas põe "Planejada" na classe `criado`. O ◌ de Planejada aparece no padrão da Tarefa (`src/lib/tarefa.ts`, estado `planned`, ícone ◌) e no quadro do Designer (`REVISAO_DESIGNER_QUADRO.md`: "Planejada … ◌").
+
+## Ciclo anterior
+
+- causa: teste com idioma por query e conta de linhas pelo topo
+- correcao: BR-2 usa cookie; linhas pelo centro, sem caixas vazias
+- skill: factory-licoes
 
 ## Goal
 A barra da sprint, na aba Agile, mostra "Factory <nome>" em linha própria, com o estado Planejada marcado por ◌; a 1272 × 649 com nome longo a página não rola; a 984 × 662 e 390 × 844 nada corta, nos três idiomas.
