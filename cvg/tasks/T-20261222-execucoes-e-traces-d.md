@@ -1,5 +1,5 @@
 ---
-id: T-20261222-execucoes-e-traces-c2
+id: T-20261222-execucoes-e-traces-d
 title: "Execuções e Traces obedecem à factory escolhida, com o número de cada linha da lista"
 titulo: "Execuções e Traces na factory"
 status: ready
@@ -41,10 +41,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Lídia
-signed_off_at: 2026-12-24T23:19:26Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:126ae57f3de558bd5516cf8268b59225f5702319e48e81658248d842c9fd23ef
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Guto | especialista-telas.
 
@@ -62,8 +61,8 @@ Decisões que valem aqui: D2 (um número por linha, o da aba aberta), D3 (a esco
 
 ## Ciclo anterior
 
-- causa: assinatura parada pelo teto da folha: fila de vaga e assinaturas refeitas
-- correcao: uma assinatura por vez, fechamentos na frente
+- causa: os seis casos vermelhos eram erro de teste
+- correcao: medir dentro da faixa, aceitar a conta da faixa e usar as frases do contrato
 - skill: factory-licoes
 
 ## Goal
