@@ -15,10 +15,10 @@ supersedes: (none)
 touches_paths:
   - src/components/tipos-de-tarefas.css
   - src/components/TiposDeTarefas.tsx
-creates_paths:
   - tests/e2e/tipos-tela.spec.ts
+creates_paths: []
 source_note: "F18a tipos-cabe"
-created: 2026-12-25T17:45:32Z
+created: 2026-12-25T17:47:31Z
 tags: []
 owner: (none)
 priority: P1
@@ -51,6 +51,9 @@ Papel: worker Davi | especialista-telas.
 
 ## Contrato
 - Só `src/components/tipos-de-tarefas.css` (e, se preciso, `src/components/TiposDeTarefas.tsx`). O teste TT-10 já está escrito.
+
+## Context
+- A tela entrou no PR 504; com 17 tipos a página passa de 900 px. Há um botão de mostrar mais em `tipos-mais`.
 
 ## Behavior
 - **B-1** — Com 17 tipos, a 1272 × 649 a página não rola: a lista e o detalhe rolam por dentro, e o último tipo se alcança (spec R-6) [pedido: "Tipos de Tarefas dentro do menu"]
