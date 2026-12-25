@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T12:00:00Z
-graph_revision_digest: sha256:c116c922cbf55cca2aeac1c720cd3b1a9e8b8cce1169d42a86911d522e498f15
+graph_revision_digest: sha256:3960987cfc7a1f9d90b84e0a8dbbc4afb3f9843fb01af726a2179ab184d8cd15
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1253,6 +1253,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:00:00Z
   validator_version: 2
+- id: T-20261222-agile-backlog-c2
+  path: cvg/tasks/T-20261222-agile-backlog-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
 - id: T-20261222-agile-chave-e
   path: cvg/tasks/T-20261222-agile-chave-e.md
   status: ready
@@ -1537,6 +1543,18 @@ tasks:
   validator_version: 2
 - id: T-20261222-chamada-legivel
   path: cvg/tasks/T-20261222-chamada-legivel.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
+- id: T-20261222-codigo-por-dia
+  path: cvg/tasks/T-20261222-codigo-por-dia.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
+- id: T-20261222-codigo-til
+  path: cvg/tasks/T-20261222-codigo-til.md
   status: ready
   effort: XS
   last_validated: 2026-12-25T12:00:00Z
@@ -3010,6 +3028,7 @@ ready_queue:
   - T-20261222-agentes-rankings-c2
   - T-20261222-agile-agenda-e
   - T-20261222-agile-agenda-g
+  - T-20261222-agile-backlog-c2
   - T-20261222-agile-chave-e
   - T-20261222-agile-conversa
   - T-20261222-agile-epico
@@ -3058,6 +3077,8 @@ ready_queue:
   - T-20261222-centavo-designer
   - T-20261222-centavo-primeiro-nivel-c2
   - T-20261222-chamada-legivel
+  - T-20261222-codigo-por-dia
+  - T-20261222-codigo-til
   - T-20261222-coluna-esperando-texto
   - T-20261222-como-copia
   - T-20261222-como-medido
@@ -3246,8 +3267,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 466
-  ready: 437
+  total: 469
+  ready: 440
   in_progress: 0
   blocked: 0
   done: 0
