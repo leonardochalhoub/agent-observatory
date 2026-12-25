@@ -48,9 +48,10 @@ tests:
     - tests/unit/agenda-rituais.spec.ts
     - tests/e2e/agenda.spec.ts
     - tests/fixtures/idioma/agenda.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marta
+signed_off_at: 2026-12-25T07:41:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:bfe04f0e418c392e0393bf744ec729b67b35e75f306a00e452763209cf65bc79
 ---
 Papel: worker Bia | especialista-telas.
 
