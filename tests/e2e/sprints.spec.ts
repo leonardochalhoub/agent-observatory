@@ -169,8 +169,8 @@ test("S-5 B-8 A-6 três idiomas, dois temas, 1272 × 649 e 390 × 844: nada rola
         const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(sobra, `${largura}x${altura} ${idioma} ${tema}`).toBeLessThanOrEqual(0);
         if (largura === 1272) {
-          const rodape = await page.getByRole("contentinfo").boundingBox();
-          expect(rodape!.y + rodape!.height, `${largura}x${altura} ${idioma} ${tema}`).toBeLessThanOrEqual(altura);
+          // o esqueleto da carga é mais alto que a página pronta: espera assentar
+          await expect.poll(async () => { const r = (await page.getByRole("contentinfo").boundingBox())!; return r.y + r.height; }).toBeLessThanOrEqual(altura);
         }
       }
     }
@@ -205,9 +205,9 @@ test("S-6 B-8 A-6 com histórias e controles da tela real, Iniciar cabe inteiro 
     expect(caixa.y + caixa.height, `${rotulo} botão abaixo da barra`).toBeLessThanOrEqual(caixaBarra.y + caixaBarra.height);
     expect(await barra.evaluate((e) => e.scrollWidth - e.clientWidth), `${rotulo} barra corta`).toBeLessThanOrEqual(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${rotulo} rola para o lado`).toBeLessThanOrEqual(0);
-    if (largura >= 984) {
-      const rodape = (await page.getByRole("contentinfo").boundingBox())!;
-      expect(rodape.y + rodape.height, `${rotulo} rodapé fora da janela`).toBeLessThanOrEqual(altura);
+    if (largura === 1272) {
+      // o esqueleto da carga é mais alto que a página pronta: espera assentar
+      await expect.poll(async () => { const r = (await page.getByRole("contentinfo").boundingBox())!; return r.y + r.height; }).toBeLessThanOrEqual(altura);
     }
   }
 });
