@@ -141,6 +141,7 @@ Fora do alcance desta folha:
 ```bash
 # eval_2: a visão no navegador, depois do build. O build roda fora da trava; a trava só no teste de tela.
 eval_2() {
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   cd "$(git rev-parse --show-toplevel)" || return 1
   set -o pipefail
   npm run build 2>&1 | tail -40 || return 1
