@@ -345,15 +345,15 @@ function doHistorico(item: OrcaItem | undefined, agora: number) {
   };
 }
 
-/** `times`, `cambio` e `fontes` vêm da configuração da folha base; ausente ou ilegível, `null`. */
+/** `cambio` e `fontes` vêm da configuração da folha base; ausente ou ilegível, `null`. */
 function lerConfiguracao() {
   try {
     const lida: unknown = JSON.parse(readFileSync("config/tokenomics.json", "utf8"));
-    if (objeto(lida)) return { config: "ok" as const, times: lida.times ?? null, cambio: lida.cambio ?? null, fontes: lida.fontes ?? null };
+    if (objeto(lida)) return { config: "ok" as const, cambio: lida.cambio ?? null, fontes: lida.fontes ?? null };
   } catch {
     // dito em `janela.config`; a resposta segue
   }
-  return { config: "ausente" as const, times: null, cambio: null, fontes: null };
+  return { config: "ausente" as const, cambio: null, fontes: null };
 }
 
 /** Os instantes (eventos e usos com hora) de cada execução que conta, numa consulta só. */
@@ -522,7 +522,7 @@ export function montaContas(db: Db, agora: Date) {
   const [baixo, provavel, alto] = [10, 20, 30].map((gap) => horasDoDono([...falas, ...respostas], gap).porDia);
   const horas = (v: number | undefined) => (v === undefined ? null : casas(v));
 
-  const { config, times, cambio, fontes } = lerConfiguracao();
+  const { config, cambio, fontes } = lerConfiguracao();
   const faltaEstimativa = comPessoa.some((t) => t.situacao === "concluida" && t.produto && !t.pessoa);
   return {
     janela: {
@@ -542,7 +542,6 @@ export function montaContas(db: Db, agora: Date) {
       mensagens: contados(falas),
       respostas: contados(respostas),
     },
-    times,
     cambio,
     fontes,
     // sem a linha no registro o campo não sai (TK-R1)

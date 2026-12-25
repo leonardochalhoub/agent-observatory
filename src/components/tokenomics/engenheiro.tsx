@@ -1,5 +1,7 @@
 // Bloco 2: horas de pessoa ÷ suas horas. Hora de agente não entra na divisão.
+// "Contra a equipe inteira" usa a equipe montada (src/lib/equipe.ts); "Só mão na massa" é um Engenheiro sozinho, o da conta do recorte.
 import { avisos, soma, type Conta } from "@/lib/tokenomics";
+import { seuTempoReais, type Conta as ContaEquipe, type EquipeCfg } from "@/lib/equipe";
 import { horas, horasDePessoa, numero, tk, vezes } from "../format";
 
 function Escala({ n }: { n: number[] }) {
@@ -27,48 +29,68 @@ function Escala({ n }: { n: number[] }) {
 }
 
 const CENARIOS = [["Baixo", 0, 2], ["Provável", 1, 1], ["Alto", 2, 0]] as const;
+const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
-export function Engenheiro({ c, verTudo }: { c: Conta; verTudo: () => void }) {
-  if (!c.vale)
-    return (
-      <div className="col">
-        <h2>{`${tk("Engenheiro")} ${tk("N vezes")}`}</h2>
-        <div className="card">
-          <p className="abre">{tk("Este número só vale para tudo junto.")}</p>
-          <p>{tk("Suas mensagens não dizem de qual factory são. Sem isso, não dá para separar as suas horas por factory ou por tarefa.")}</p>
-          <button type="button" data-acao="tudo" onClick={verTudo}>{tk("Ver com tudo junto")}</button>
-        </div>
-      </div>
-    );
+export function Engenheiro({ c, eq, cfg, verTudo }: { c: Conta; eq: ContaEquipe; cfg: EquipeCfg; verTudo: () => void }) {
   // a lib devolve null (o tipo não diz) quando falta hora de pessoa ou a sua
   const n = c.N as number[] | null;
+  const contra = eq.N;
   const poucosDias = avisos(c).includes("Em poucos dias este número oscila: cada tarefa conta inteira no dia em que termina.");
   const agentes = soma(c.dias, (x) => x.horasAgente).v;
   const suas = c.dono[1];
   const porPontos = c.est.filter((x) => x.pessoa?.pelosPontos).length;
+  const seu = finito(suas) ? seuTempoReais(cfg, suas) : null;
   return (
-    <div className="card est dois">
+    <div className="card est dois" data-bloco="engenheiro">
       <div>
         <h2>
-          {tk("Engenheiro")} {n ? <>≈ <span className="gigante">{`${numero(n[1])}×`}</span></> : tk("N vezes")}
-          <span className="etq">{tk("estimativa")}</span>
+          {tk("Engenheiro")} {tk("N vezes")}
         </h2>
-        {n ? (
-          <>
-            <p className="faixaN">
-              {tk("entre {a} e {b}", { a: `${numero(n[0])}×`, b: `${numero(n[2])}×` }).split(/(\S+×)/).map((p, i) => (i % 2 ? <b key={i}>{p}</b> : p))}
-            </p>
-            {poucosDias && <p className="leg">{tk("Em poucos dias este número oscila: cada tarefa conta inteira no dia em que termina.")}</p>}
-            <p className="apoio">{tk("Cada hora sua vale cerca de {n} horas de uma pessoa.", { n: numero(n[1]) })}</p>
-            <Escala n={n} />
-            <p className="leg">{tk("escala logarítmica")}</p>
-          </>
-        ) : (
-          <>
-            <p><b>{tk("sem dado")}</b></p>
-            <p>{tk("Faltam as horas de pessoa ou as suas horas neste período.")}</p>
-          </>
+        <p className="leg">{tk("Contra a equipe inteira")}</p>
+        <div data-n="contra-equipe">
+          {contra ? (
+            <>
+              <p>
+                <span className="gigante">{vezes(contra[1])}</span> <span className="etq">{tk("estimativa")}</span>
+              </p>
+              <p className="faixaN">{tk("entre {a} e {b}", { a: vezes(contra[0]), b: vezes(contra[2]) })}</p>
+            </>
+          ) : (
+            <>
+              <p><b>{tk("sem dado")}</b></p>
+              <p>
+                {!c.vale
+                  ? tk("Este número é de todas as factories")
+                  : eq.motivo === "falta quem construa"
+                    ? tk("falta quem construa")
+                    : tk("Faltam as horas de pessoa ou as suas horas neste período.")}
+              </p>
+            </>
+          )}
+        </div>
+        {!c.vale && (
+          <div className="aviso">
+            <p className="abre">{tk("Este número só vale para tudo junto.")}</p>
+            <p>{tk("Suas mensagens não dizem de qual factory são. Sem isso, não dá para separar as suas horas por factory ou por tarefa.")}</p>
+            <button type="button" data-acao="tudo" onClick={verTudo}>{tk("Ver com tudo junto")}</button>
+          </div>
         )}
+        {c.vale && poucosDias && <p className="leg">{tk("Em poucos dias este número oscila: cada tarefa conta inteira no dia em que termina.")}</p>}
+        <div data-n="so-mao">
+          <p className="leg">{tk("Só mão na massa")}</p>
+          <p><b>{n ? vezes(n[1]) : tk("sem dado")}</b> <span className="leg">{tk("Engenheiro sozinho, sem a equipe")}</span></p>
+        </div>
+        <div data-n="codigo">
+          <p className="leg">{tk("Pelo tamanho do código")}</p>
+          <p><b>{tk("sem dado")}</b> {tk("ainda não medimos o tamanho do código por dia")}</p>
+        </div>
+        <h3>{tk("Suas horas, pelo custo de um Lead")}</h3>
+        {finito(suas) && seu !== null ? (
+          <p>{tk("As suas {h} horas valem {r}, pelo custo de um Lead.", { h: numero(suas), r: `R$ ${numero(seu)}` })}</p>
+        ) : (
+          <p><b>{tk("sem dado")}</b> {tk("Faltam as horas de pessoa ou as suas horas neste período.")}</p>
+        )}
+        {porPontos > 0 && <p className="leg">{tk("Pelos pontos: {n}, com a média das já estimadas com os mesmos pontos.", { n: numero(porPontos) })}</p>}
       </div>
       <div>
         <table>
@@ -92,10 +114,10 @@ export function Engenheiro({ c, verTudo }: { c: Conta; verTudo: () => void }) {
             ))}
           </tbody>
         </table>
+        {n && <Escala n={n} />}
         <p className="leg">
           {tk("O cenário baixo divide pouco trabalho por muito tempo seu. O alto, o contrário. Hora de agente não entra.")}
           {c.est.length < c.base.length && ` ${tk("Parcial: só {n} de {m} tarefas têm estimativa.", { n: numero(c.est.length), m: numero(c.base.length) })}`}
-          {porPontos > 0 && ` ${tk("Pelos pontos: {n}, com a média das já estimadas com os mesmos pontos.", { n: numero(porPontos) })}`}
         </p>
         {c.alav != null && agentes != null && suas != null ? (
           <p className="leg">

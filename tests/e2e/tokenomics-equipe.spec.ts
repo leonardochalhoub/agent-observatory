@@ -91,22 +91,19 @@ test("TE-4 (B-9, R-14): o estimado é tracejado e tem a palavra 'estimativa' (o 
   await expect(page.locator("#b5")).toContainText("estimativa");
 });
 
-test("TE-5 (B-4, B-7, R-9): a equipe troca entre 3, 8 e 20 pessoas, o + e o − mudam o total, e a lista aberta continua aberta", async ({ page, start }) => {
-  // Conta: 3, 8 e 20 pessoas são os tamanhos da config (equipes); o total da equipe de 8 é R$ 173.951 por mês (TT-1).
+test("TE-5 (B-4, B-7, R-9): o + e o − mudam o total da equipe, a lista aberta continua aberta, e 'Voltar à equipe de 8' volta", async ({ page, start }) => {
+  // Conta: a equipe de 8 é R$ 173.951 por mês (TT-1); com um Júnior a mais, R$ 183.356 (TT-3). A troca de tamanho saiu: a equipe muda por + e −.
   const app = await start();
   await abre(page, app);
-  const tamanhos = page.locator('#b5 [data-bloco="equipe"] .tamanhos > button');
-  await expect(tamanhos).toHaveText(["3 pessoas", "8 pessoas", "20 pessoas"]);
   await expect(page.locator('#b5 [data-bloco="equipe"] [data-total="mes"]')).toContainText("R$ 173.951");
   await page.locator('#b5 [data-bloco="equipe"] [data-papel="lider"] [data-abre="itens"]').click();
-  await tamanhos.nth(0).click();
-  await expect(tamanhos.nth(0)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator('#b5 [data-bloco="equipe"] [data-total="mes"]')).not.toContainText("R$ 173.951");
-  // a lista aberta do Lead continua aberta depois de trocar a equipe
-  await expect(page.locator('#b5 [data-bloco="equipe"] [data-papel="lider"] [data-itens]')).toBeVisible();
-  // + e − mudam o número de pessoas; "Voltar à equipe de 3" aparece enquanto a equipe for mexida
   await page.locator('#b5 [data-bloco="equipe"] [data-papel="junior"] [data-acao="mais"]').click();
-  await expect(page.getByText("Voltar à equipe de 3")).toBeVisible();
+  await expect(page.locator('#b5 [data-bloco="equipe"] [data-total="mes"]')).toContainText("R$ 183.356");
+  // a lista aberta do Lead continua aberta depois de mudar a equipe
+  await expect(page.locator('#b5 [data-bloco="equipe"] [data-papel="lider"] [data-itens]')).toBeVisible();
+  // enquanto a equipe for mexida, "Voltar à equipe de 8" aparece; ao clicar, o total volta a R$ 173.951
+  await page.getByText("Voltar à equipe de 8").click();
+  await expect(page.locator('#b5 [data-bloco="equipe"] [data-total="mes"]')).toContainText("R$ 173.951");
 });
 
 test("TE-6 (B-6, R-10): com uma tarefa ou um recorte que a conta não permite, a página diz o porquê e não inventa número", async ({ page, start }) => {
@@ -125,7 +122,8 @@ test("TE-6 (B-6, R-10): com uma tarefa ou um recorte que a conta não permite, a
   // recorte que a conta não permite: "Sem factory" saiu do seletor (folha 293, B-2); a manutenção (Oficina do Vale) fica fora da conta, sem equipe nem número
   await escolheNoTopo(page, "oficina");
   await expect(page.locator("#b3")).toContainText("Este recorte está fora da conta.");
-  await expect(page.locator("#b5")).toContainText("Este recorte está fora da conta.");
+  // a equipe da factory de manutenção não tem estimativa: o bloco diz "sem dado" e o porquê, e não mostra prazo
+  await expect(page.locator("#b5")).toContainText("sem dado");
   await expect(page.locator("#b5")).not.toContainText("dias úteis");
 });
 
