@@ -65,22 +65,23 @@ const naHistoria = (POST: Awaited<ReturnType<typeof rotaHistoria>>, n: string, c
   POST(pede(corpo, cab, texto), { params: Promise.resolve({ n }) });
 const EP40 = { factory: "loja-aurora", nome: "Boreal pronto", objetivo: "", cor: "ardosia" };
 
-test("RT-1 (C) pontos na escala grava uma linha com o valor e o antes e o depois, responde a versão e avisa uma vez", async () => {
+test("RT-1 (C) pontos na escala grava uma linha com o valor, a escala, o antes e o depois, responde a versão e avisa uma vez", async () => {
   const POST = await rotaHistoria();
-  const r = await naHistoria(POST, "101", { pontos: 5, antes: 3, depois: 5 });
+  const r = await naHistoria(POST, "101", { pontos: 5, escala: "fib", antes: 3, depois: 5 });
   expect(r.status).toBe(200);
   expect(await r.json()).toEqual({ versao: 1 });
-  expect(linhas()).toEqual([expect.objectContaining({ v: 1, quem: "dono", tipo: "pontos", tarefa: 101, valor: 5, antes: 3, depois: 5 })]);
+  expect(linhas()).toEqual([expect.objectContaining({ v: 1, quem: "dono", tipo: "pontos", tarefa: 101, valor: 5, escala: "fib", antes: 3, depois: 5 })]);
   expect(lePainel().pontos.get(101)?.valor).toBe(5);
   expect(aviso()).toHaveBeenCalledTimes(1);
 });
 
 test("RT-2 (C) pontos nulos voltam ao da Factory: a linha tem valor nulo, e o mapa tira a tarefa", async () => {
   const POST = await rotaHistoria();
-  await naHistoria(POST, "101", { pontos: 5, antes: 3, depois: 5 });
-  const r = await naHistoria(POST, "101", { pontos: null, antes: 5, depois: 3 });
+  await naHistoria(POST, "101", { pontos: 5, escala: "fib", antes: 3, depois: 5 });
+  // cancelar: sem valor e sem escala, e o antes e o depois ficam (linha nova, nada apagado; D2)
+  const r = await naHistoria(POST, "101", { pontos: null, escala: null, antes: 5, depois: 3 });
   expect(await r.json()).toEqual({ versao: 2 });
-  expect(linhas()[1]).toMatchObject({ tipo: "pontos", tarefa: 101, valor: null, antes: 5, depois: 3 });
+  expect(linhas()[1]).toMatchObject({ tipo: "pontos", tarefa: 101, valor: null, escala: null, antes: 5, depois: 3 });
   expect(lePainel().pontos.has(101)).toBe(false);
 });
 
@@ -102,16 +103,17 @@ test("RT-4 (C) épico criado agora vale para a tarefa: o EP-8 do painel é aceit
   expect(await r.json()).toEqual({ versao: 2 });
 });
 
-test("RT-5 (C) corpo que não tem exatamente as três chaves, ou não é objeto, ou não é JSON: 400, arquivo igual, sem aviso", async () => {
+test("RT-5 (C) corpo de pontos que não tem exatamente as quatro chaves (pontos, escala, antes, depois), ou não é objeto, ou não é JSON: 400, arquivo igual, sem aviso", async () => {
   const POST = await rotaHistoria();
-  await naHistoria(POST, "101", { pontos: 1, antes: 1, depois: 1 });
+  await naHistoria(POST, "101", { pontos: 1, escala: "fib", antes: 1, depois: 1 });
   const antes = bytes();
   const ruins: unknown[] = [
     {},
-    { pontos: 5, antes: 3 }, // falta o depois
-    { pontos: 5, antes: 3, depois: 5, nome: "x" }, // chave a mais
-    { pontos: 5, epico: "EP-7", antes: 3, depois: 5 }, // pontos e épico juntos: quatro chaves
-    [5, 3, 5], // lista, não objeto
+    { pontos: 5, antes: 3, depois: 5 }, // falta a escala: três chaves, de antes desta folha
+    { pontos: 5, escala: "fib", antes: 3 }, // falta o depois
+    { pontos: 5, escala: "fib", antes: 3, depois: 5, nome: "x" }, // chave a mais: cinco
+    { pontos: 5, epico: "EP-7", antes: 3, depois: 5 }, // pontos e épico juntos, e sem escala
+    [5, "fib", 3, 5], // lista, não objeto
   ];
   for (const corpo of ruins) expect((await naHistoria(POST, "101", corpo)).status, JSON.stringify(corpo)).toBe(400);
   expect((await naHistoria(POST, "101", null, {}, "isto não é json")).status).toBe(400);
@@ -119,23 +121,27 @@ test("RT-5 (C) corpo que não tem exatamente as três chaves, ou não é objeto,
   expect(aviso()).toHaveBeenCalledTimes(1); // só a gravação válida acima avisou
 });
 
-test("RT-6 (C) valor fora do que vale: pontos fora da escala, épico que não existe, antes e depois ruins, n que não são dígitos: 400, arquivo igual", async () => {
+test("RT-6 (C) valor fora do que vale: pontos fora da escala dada, escala que não existe, antes e depois ruins, épico que não existe, n que não são dígitos: 400, arquivo igual", async () => {
   const POST = await rotaHistoria();
-  await naHistoria(POST, "101", { pontos: 1, antes: 1, depois: 1 });
+  await naHistoria(POST, "101", { pontos: 1, escala: "fib", antes: 1, depois: 1 });
   const antes = bytes();
+  // cada linha tem a escala e é ruim só pelo que se diz errado: o 400 vem do valor, não da falta de chave
   const ruins: [string, unknown][] = [
-    ["101", { pontos: 4, antes: 3, depois: 4 }], // 4 não está na escala
-    ["101", { pontos: "5", antes: 3, depois: 5 }], // texto em vez de número
-    ["101", { pontos: 0, antes: 3, depois: 0 }],
-    ["101", { pontos: 34, antes: 3, depois: 34 }],
-    ["101", { pontos: 5, antes: 4, depois: 5 }], // antes fora da escala
-    ["101", { pontos: 5, antes: 3, depois: "XX" }], // depois que não é escala nem chave
+    ["101", { pontos: 4, escala: "fib", antes: 3, depois: 4 }], // 4 não está na escala atual (é da de 1 a 5)
+    ["101", { pontos: 8, escala: "cinco", antes: 3, depois: 8 }], // 8 não está na escala de 1 a 5
+    ["101", { pontos: 5, escala: "xpto", antes: 3, depois: 5 }], // escala que não existe
+    ["101", { pontos: 5, escala: null, antes: 3, depois: 5 }], // valor sem escala
+    ["101", { pontos: "5", escala: "fib", antes: 3, depois: 5 }], // texto em vez de número
+    ["101", { pontos: 0, escala: "fib", antes: 3, depois: 0 }],
+    ["101", { pontos: 34, escala: "fib", antes: 3, depois: 34 }],
+    ["101", { pontos: 5, escala: "fib", antes: 4, depois: 5 }], // antes fora da escala
+    ["101", { pontos: 5, escala: "fib", antes: 3, depois: "XX" }], // depois que não é escala nem chave
     ["101", { epico: "EP-99", antes: "EP-7", depois: "EP-99" }], // EP-99 não existe no registro nem no painel
     ["101", { epico: "EP-x", antes: "EP-7", depois: "EP-x" }],
     ["101", { epico: 7, antes: "EP-7", depois: 7 }],
-    ["abc", { pontos: 5, antes: 3, depois: 5 }], // n com letras
-    ["-3", { pontos: 5, antes: 3, depois: 5 }],
-    ["1.5", { pontos: 5, antes: 3, depois: 5 }],
+    ["abc", { pontos: 5, escala: "fib", antes: 3, depois: 5 }], // n com letras
+    ["-3", { pontos: 5, escala: "fib", antes: 3, depois: 5 }],
+    ["1.5", { pontos: 5, escala: "fib", antes: 3, depois: 5 }],
   ];
   for (const [n, corpo] of ruins) expect((await naHistoria(POST, n, corpo)).status, `${n} ${JSON.stringify(corpo)}`).toBe(400);
   expect(bytes().equals(antes), "o arquivo ficou byte a byte igual").toBe(true);
@@ -153,7 +159,7 @@ test("RT-7 (C) pedido de outra origem, sem origem, de outra porta ou de outro ti
     { "content-type": "text/plain" },
   ];
   for (const c of casos) {
-    expect((await naHistoria(POST, "101", { pontos: 5, antes: 3, depois: 5 }, c)).status, JSON.stringify(c)).toBe(403);
+    expect((await naHistoria(POST, "101", { pontos: 5, escala: "fib", antes: 3, depois: 5 }, c)).status, JSON.stringify(c)).toBe(403);
     expect((await criar(pede(EP40, c))).status, JSON.stringify(c)).toBe(403);
   }
   expect(bytes().equals(antes), "o arquivo ficou byte a byte igual").toBe(true);
@@ -162,10 +168,10 @@ test("RT-7 (C) pedido de outra origem, sem origem, de outra porta ou de outro ti
 
 test("RT-8 (C) não conseguiu gravar a história: 500, arquivo igual e sem aviso", async () => {
   const POST = await rotaHistoria();
-  await naHistoria(POST, "101", { pontos: 1, antes: 1, depois: 1 });
+  await naHistoria(POST, "101", { pontos: 1, escala: "fib", antes: 1, depois: 1 });
   chmodSync(arquivo(), 0o400);
   const antes = bytes();
-  expect((await naHistoria(POST, "101", { pontos: 5, antes: 3, depois: 5 })).status).toBe(500);
+  expect((await naHistoria(POST, "101", { pontos: 5, escala: "fib", antes: 3, depois: 5 })).status).toBe(500);
   expect(bytes().equals(antes)).toBe(true);
   expect(aviso()).toHaveBeenCalledTimes(1); // só a primeira gravação avisou
 });
@@ -276,4 +282,32 @@ test("RT-18 (C) criar épico sem permissão de escrita: 500, arquivo igual, sem 
   expect((await criar(pede({ ...EP40, nome: "Outro" }))).status).toBe(500);
   expect(bytes().equals(antes)).toBe(true);
   expect(aviso()).toHaveBeenCalledTimes(1); // só a primeira criação avisou
+});
+
+test("RT-10 (C, R-2, R-10, A-10) 4 na escala de 1 a 5 grava com a escala 'cinco'; o 8 da atual vale na atual e continua 8 (sem conversão)", async () => {
+  const POST = await rotaHistoria();
+  // 4 só existe na escala de 1 a 5: a linha leva "cinco", e o antes é null (ainda não havia valor do dono)
+  const r = await naHistoria(POST, "101", { pontos: 4, escala: "cinco", antes: null, depois: 4 });
+  expect(r.status).toBe(200);
+  expect(linhas()).toEqual([expect.objectContaining({ tipo: "pontos", tarefa: 101, valor: 4, escala: "cinco", antes: null, depois: 4 })]);
+  // 8 da escala atual: a linha grava 8, sem converter para outra escala (A-10)
+  const r2 = await naHistoria(POST, "101", { pontos: 8, escala: "fib", antes: 4, depois: 8 });
+  expect(r2.status).toBe(200);
+  expect(linhas()[1]).toMatchObject({ valor: 8, escala: "fib" });
+  expect(lePainel().pontos.get(101)).toMatchObject({ valor: 8, escala: "fib" });
+  expect(aviso()).toHaveBeenCalledTimes(2);
+});
+
+async function rotaArvore(): Promise<(r: Request) => Promise<Response>> {
+  const mod: any = await import("../../src/app/api/agile/route").catch(() => ({}));
+  expect(typeof mod.GET, "src/app/api/agile/route.ts exporta GET").toBe("function");
+  return mod.GET;
+}
+
+test("RT-11 (D8): `GET /api/agile?tarefa=<n>` aceita só número de tarefa; outra consulta recebe 400 antes de ler o banco", async () => {
+  const GET = await rotaArvore();
+  // 'abc', '7x' e vazio não são número de tarefa: 400 (sem parâmetro, a árvore inteira continua igual, com o nosso)
+  for (const consulta of ["?tarefa=abc", "?tarefa=7x", "?tarefa="]) {
+    expect((await GET(new Request(`${ORIGEM}/api/agile${consulta}`))).status, consulta).toBe(400);
+  }
 });

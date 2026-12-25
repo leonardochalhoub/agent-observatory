@@ -389,7 +389,8 @@ function Documento({ dados, busca, alvo, tarefa }: { dados: Extract<ComVersoes, 
     [t("Data"), ficha.data],
     [t("Autor"), ficha.autor],
     [t("Factory"), ficha.factory],
-    [t("Pontos"), <Pontos key="pontos" n={ficha.pontos} />],
+    // sem o valor do dono, o servidor manda `pontos: null` e o nosso não aparece (D8)
+    [t("Pontos"), ficha.pontos === null ? t("Dê os seus pontos para ver os nossos") : <Pontos key="pontos" n={ficha.pontos} />],
     [t("Prazo"), ficha.prazo],
     [t("Risco"), ficha.risco],
   ] as const;
