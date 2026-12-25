@@ -1,12 +1,12 @@
 ---
-id: T-20261225-agile-agenda
+id: T-20261222-agile-agenda
 title: "Sprint na aba Agile: a agenda com os rituais sugeridos"
 titulo: "Agenda da sprint com os rituais sugeridos"
 status: ready
 format_version: 3
-profile: full
-effort: L
-budget_iterations: 3
+profile: standard
+effort: S
+budget_iterations: 5
 agent: any
 parent: (none)
 depends_on: []
@@ -25,8 +25,8 @@ creates_paths:
   - tests/unit/agenda-rituais.spec.ts
   - tests/e2e/agenda.spec.ts
   - tests/fixtures/idioma/agenda.arquivos
-source_note: "tarefa 303, SPEC_T303.md versão 2 (amostra aprovada, tarefa 300)"
-created: 2026-12-25T09:00:00Z
+source_note: "F18a agile-agenda"
+created: 2026-12-25T07:38:30Z
 tags: []
 owner: (none)
 priority: P1
@@ -37,12 +37,20 @@ blocked_reason: (none)
 security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
-execution_backend: claude
+execution_backend: any
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+
 tests:
   paths:
     - tests/unit/agenda-rituais.spec.ts
     - tests/e2e/agenda.spec.ts
     - tests/fixtures/idioma/agenda.arquivos
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas.
 
@@ -51,6 +59,12 @@ Papel: worker Bia | especialista-telas.
 ## Success Criteria
 
 ```bash
+# eval_1 (até 2 min): tipos e unidade (regra dos rituais, feriados, registro, recusas, textos e proibições de src).
+eval_1() {
+  set -o pipefail
+  cd "$(git rev-parse --show-toplevel)" && timeout 120 nice -n 10 npm run typecheck 2>&1 | tail -40 && timeout 120 nice -n 10 npx vitest run tests/unit/agenda-rituais.spec.ts tests/unit/idioma.spec.ts tests/unit/static.spec.ts --maxWorkers=2 2>&1 | tail -40
+}
+
 # eval_2: a agenda e a barra da 302 no navegador. O build roda fora da trava; cada `npx playwright` tem no máximo 3 min, dentro dela.
 eval_2() {
   set -o pipefail
@@ -60,14 +74,6 @@ eval_2() {
   git checkout -q -- next-env.d.ts 2>/dev/null || true
   flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agenda.spec.ts --workers=2 2>&1 | tail -40 || return 1
   flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/sprints.spec.ts --workers=2 2>&1 | tail -40
-}
-```
-
-```bash
-# eval_1 (até 2 min): tipos e unidade (regra dos rituais, feriados, registro, recusas, textos e proibições de src).
-eval_1() {
-  set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" && timeout 120 nice -n 10 npm run typecheck 2>&1 | tail -40 && timeout 120 nice -n 10 npx vitest run tests/unit/agenda-rituais.spec.ts tests/unit/idioma.spec.ts tests/unit/static.spec.ts --maxWorkers=2 2>&1 | tail -40
 }
 ```
 
@@ -212,7 +218,6 @@ O dono responde; a folha não decide sozinha.
 1. D-303-a: a agenda por padrão ou por clique.
 2. D-303-d: feriados móveis entram ou não.
 3. Desenho do aceite: o botão "Aceitar sugestão" e o cartão tracejado não estão na amostra. O Designer precisa aprovar (R-6, nota 9 ou mais).
-4. Tamanho: `folha.py preflight` recusa `effort` diferente de XS ou S (`factory/skills/factory`). O validador 3.8 aceita L com `claude` e só dá aviso de tamanho, porque esta folha tem 8 caminhos de código e 3 de teste. Pela regra da Factory, a folha deveria ser dividida: a própria spec tem duas partes (1, a sugestão dos rituais no servidor; 2, o calendário na tela). Não dividi porque o pedido foi folha única; o dono decide.
 
 ## Anti-Patterns
 
@@ -253,41 +258,23 @@ Amostra em `file://`, com o CSS dela, pt, es e en, claro e escuro:
 - Regressão das outras cinco telas da aba Agile (`agile-epicos`, `agile-epico`, `agile-muda`, `agile-muda-arvore`, `acertos-no-celular`): não rodam na eval desta folha por tempo (três minutos por comando). Rodam na conferência completa (`npm run e2e`) antes do merge.
 
 ## Papéis
-
-- supervisor: Lúcia | agentspec:architect:genai-architect
+- supervisor: Marta | agentspec:architect:genai-architect
 - worker: Bia | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
 
-Reverter os oito arquivos de código (três modificados, cinco novos) e os três de teste. `rituais.jsonl`, se existir, fica na pasta do registro: é um arquivo só de acréscimo, sem efeito sem a tela. Nada é apagado (D2).
+Reverter os arquivos da folha; estacionar com contexto.
 
 ## Observability Hooks
+(none)
 
-- Linhas de `rituais.jsonl`: `{v, tipo, factory, ano, numero, chave, em}`. Quem lê o arquivo vê cada aceite, cancelamento e desfazer.
-- `console.error` com a contagem de linhas ilegíveis (sem o conteúdo), como em `sprints.jsonl`.
+## Anti-Patterns
+- editar qualquer teste existente ou os dois testes da folha
+- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
 
 ## Do-Not-Touch
+- `src/server/label.ts`, `src/server/derive.ts`, os testes
 
-Arquivo por arquivo. Nenhum destes muda nesta folha:
-
-- src/server/agile/sprints.ts
-- src/server/agile/registro.ts
-- src/server/agile/arvore.ts
-- src/server/painel-arquivo.ts
-- src/server/runtime.ts
-- src/lib/sprint.ts
-- src/lib/medidas.ts
-- src/app/api/agile/sprints/route.ts
-- src/components/sprints.css
-- src/components/agile.css
-- src/components/agile-pecas.tsx
-- src/i18n/principal.json
-- src/i18n/fonte.json
-- tests/e2e/sprints.spec.ts
-- tests/unit/sprints.spec.ts
-- tests/unit/sprints-textos.spec.ts
-- tests/unit/idioma.spec.ts
-- tests/unit/static.spec.ts
-- tsconfig.json
-- next-env.d.ts
+## Open Questions
+(none)
