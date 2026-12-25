@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T12:00:00Z
-graph_revision_digest: sha256:75860040f4f31bcedfd3d5118adca513685ae1c70debf2a35ddca1c0cf95c5b9
+graph_revision_digest: sha256:7b169752648fdcbd525a6478bccd5864e6472e4fcd27e93863df29ed6a6795b3
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1247,8 +1247,14 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:00:00Z
   validator_version: 2
-- id: T-20261222-agile-backlog
-  path: cvg/tasks/T-20261222-agile-backlog.md
+- id: T-20261222-agile-agenda-g
+  path: cvg/tasks/T-20261222-agile-agenda-g.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
+- id: T-20261222-agile-backlog-c2
+  path: cvg/tasks/T-20261222-agile-backlog-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-25T12:00:00Z
@@ -2141,6 +2147,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:00:00Z
   validator_version: 2
+- id: T-20261222-pontos-painel-c2
+  path: cvg/tasks/T-20261222-pontos-painel-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
 - id: T-20261222-precos-5-6
   path: cvg/tasks/T-20261222-precos-5-6.md
   status: ready
@@ -2215,6 +2227,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-risco-primeiro
   path: cvg/tasks/T-20261222-risco-primeiro.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
+- id: T-20261222-risco-recusada
+  path: cvg/tasks/T-20261222-risco-recusada.md
   status: ready
   effort: S
   last_validated: 2026-12-25T12:00:00Z
@@ -2997,7 +3015,8 @@ ready_queue:
   - T-20261222-agentes-medidas
   - T-20261222-agentes-rankings-c2
   - T-20261222-agile-agenda-e
-  - T-20261222-agile-backlog
+  - T-20261222-agile-agenda-g
+  - T-20261222-agile-backlog-c2
   - T-20261222-agile-chave-e
   - T-20261222-agile-conversa
   - T-20261222-agile-epico
@@ -3146,6 +3165,7 @@ ready_queue:
   - T-20261222-papeis-e-estados-c2
   - T-20261222-pecas-do-quadro-c2
   - T-20261222-ponto-de-partida-c2
+  - T-20261222-pontos-painel-c2
   - T-20261222-precos-5-6
   - T-20261222-quadro-cabe-c2
   - T-20261222-quadro-certo
@@ -3159,6 +3179,7 @@ ready_queue:
   - T-20261222-respostas-prontas
   - T-20261222-risco-licoes
   - T-20261222-risco-primeiro
+  - T-20261222-risco-recusada
   - T-20261222-rodape-c2
   - T-20261222-saida-do-juiz
   - T-20261222-seletor-bonito
@@ -3232,8 +3253,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 464
-  ready: 435
+  total: 467
+  ready: 438
   in_progress: 0
   blocked: 0
   done: 0
