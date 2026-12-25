@@ -38,7 +38,10 @@ evidence_refs: []
 
 tests:
   na: "testes escritos nesta folha (tests/unit/risco-recusada.spec.ts e casos RR-1 a RR-5 em tests/e2e/tokenomics-risco.spec.ts), commitados antes do bind"
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-25T10:46:42Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5df3d36295c810c0659d2a6ce072f1ae7ce61a3d6aa2b5d0689b2813f763919f
 ---
 
 Papel: worker Lia | especialista-dados-ts.
