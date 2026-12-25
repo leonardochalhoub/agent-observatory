@@ -5,7 +5,7 @@ titulo: "Frase dos bots e barra"
 status: ready
 format_version: 3
 profile: standard
-effort: S
+effort: M
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -194,11 +194,7 @@ agent_contract:
 ```bash
 set -o pipefail
 cd "$(git rev-parse --show-toplevel)"
-npm run typecheck 2>&1 | tail -20
-export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
-npm run build 2>&1 | tail -20
-git checkout -q -- next-env.d.ts
-flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/frase-e-barra.spec.ts 2>&1 | tail -30
+eval_1 && eval_2
 ```
 
 ## Papéis
