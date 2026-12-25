@@ -1,12 +1,12 @@
 ---
-id: T-20261222-centavo-cliques
+id: T-20261222-centavo-cliques-c2
 title: "Tokenomics: each cent has an owner, clicks and live calls (screen)"
 titulo: "Cada centavo tem dono: cliques, chamadas e chegada (tela)"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: [T-20261222-centavo-chegada]
@@ -19,34 +19,11 @@ touches_paths:
   - src/i18n/tokenomics.json
 creates_paths:
   - src/components/tokenomics/chamadas.tsx
-  - tests/unit/cliques-conta.spec.ts
-  - tests/e2e/cliques-primeiro-nivel.spec.ts
-  - tests/e2e/cliques-dados.ts
-  - tests/e2e/centavo-primeiro-nivel.spec.ts
-  - tests/fixtures/idioma/tokenomics-centavo.arquivos
 tests:
-  paths:
-    - tests/unit/cliques-conta.spec.ts
-    - tests/e2e/cliques-primeiro-nivel.spec.ts
-    - tests/fixtures/idioma/tokenomics-centavo.arquivos
-source_note: "spec F96 tokenomics-centavo, parte 2 (pedido do dono em 24/12/2026, spec v2): folha 2 de 2 (tela)"
-created: 2026-12-25T04:30:00Z
-tags: []
-owner: (none)
-priority: P1
-severity: feature
-due_date: (none)
-precondition: (none)
-blocked_reason: (none)
-security_class: (none)
-source_action_item: (none)
-tracker_ref: (none)
-execution_backend: claude
-evidence_refs: []
-signed_off: true
-signed_off_by: supervisor:Dalva
-signed_off_at: 2026-12-25T05:05:28Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:d9ad0cd6c3fa689b0cb7a8ff1477d5d4f9088b278b81ba8fe14fff6ede06c31d
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Luna | especialista-telas; leia a definição e atue como tal. Modelo de partida: Haiku 5.5 `high`.
 Papéis: supervisor | agentspec:architect:genai-architect; juiz | agentspec:python:code-reviewer.
@@ -65,6 +42,12 @@ Papéis: supervisor | agentspec:architect:genai-architect; juiz | agentspec:pyth
 - O bloco já é atualizado a cada 10 s pelo mesmo ciclo da página (`useBusca("/api/tokenomics", useBatida(10_000))`), e a pausa global é `pausaAoVivo` e `ouveAPausa` de `src/components/data.ts`. A folha reusa os dois, sem mudar o arquivo.
 - A amostra (primeiro bloco) é o desenho da trilha: barra de 28 px, botões de 30 px, cunha de 18 px, a rampa de cores e a migalha. Ela tem um botão "Ver as últimas chegando" que NÃO entra aqui.
 - Ponto de conflito com a parte 1: o primeiro nível deixa de ser o das seis linhas. A linha `[data-papel]` que a parte 1 mostrava de cara passa a aparecer só depois de "Dentro das factories". O teste CP-1 da parte 1 muda para isso (ver Testes, "Ajuste de CP-1").
+
+## Ciclo anterior
+
+- causa: o worker entregou 13 de 15: CL-10 e CL-11 caem por defeito do codigo
+- correcao: partir do codigo guardado. CL-10: em chamadas.tsx a busca repetida com a mesma lista apaga data-nova; sair cedo quando os ids sao iguais aos anteriores, e a marca vale ate chegar outra chamada. CL-11: a regra .tk li max-width 42ch quebra a linha; max-width none em .tk .centavo .centavo-chamada
+- skill: nenhuma mudanca de skill
 
 ## Goal
 O bloco "Cada centavo tem dono" abre em três níveis, um clique cada: dentro ou fora das factories; o papel ou o bot; a especialidade. Cada nível soma o de cima, centavo por centavo. Embaixo, as últimas chamadas da fatia aberta (cinco, ou dez com "Ver 10"). O endereço guarda a fatia, Esc volta com foco, a chegada mostra mediana, p90, p99 e casos, a tela atualiza sozinha a cada 10 s sem piscar, e a pausa para tudo. Medidas da amostra em 1272, 984 e 390 px.
