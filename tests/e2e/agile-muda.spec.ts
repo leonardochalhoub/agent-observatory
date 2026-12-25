@@ -256,7 +256,10 @@ test("AM-7 (A-12, R-12): só com o teclado: Enter abre, Home e End andam, Esc fe
   // Home vai ao 1 e End ao 21 (os extremos da escala)
   await page.keyboard.press("Home");
   await expect(l.locator("button:focus .agile-pontos")).toHaveText("1");
+  // com o valor do dono o último botão é "Cancelar os meus pontos"; um acima dele está o 21
   await page.keyboard.press("End");
+  await expect(l.locator("button:focus")).toHaveText(TEXTO.pt.voltar);
+  await page.keyboard.press("ArrowUp");
   await expect(l.locator("button:focus .agile-pontos")).toHaveText("21");
   await page.keyboard.press("Escape");
   await expect(l).toBeHidden();

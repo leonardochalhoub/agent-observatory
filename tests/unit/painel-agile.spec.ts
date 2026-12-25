@@ -74,7 +74,7 @@ test("PA-5 (B) a última linha de cada tarefa vale: duas abas, o último pontos 
   // 3 e depois 8: a de 8 é a última no arquivo, e o histórico guarda as duas
   escreve(pontos(276, 3, null, 3), pontos(276, 8, 3, 8));
   const p = lePainel() as any;
-  expect(p.pontos.get(276)).toEqual({ valor: 8, em: EM });
+  expect(p.pontos.get(276)).toEqual({ valor: 8, escala: "fib", em: EM });
   expect(p.mudancas).toHaveLength(2);
 });
 
@@ -82,7 +82,7 @@ test("PA-6 (B) antes velho não muda o valor: o valor gravado é o que vale, mes
   // o atual é 5, mas esta linha diz antes 1: a conta usa só o valor 8
   escreve(pontos(276, 5, null, 5), pontos(276, 8, 1, 8, EM_DEPOIS));
   const p = lePainel() as any;
-  expect(p.pontos.get(276)).toEqual({ valor: 8, em: EM_DEPOIS });
+  expect(p.pontos.get(276)).toEqual({ valor: 8, escala: "fib", em: EM_DEPOIS });
 });
 
 test("PA-7 (B) linha que não vale é pulada e não soma em versao: 13 ruins e 1 boa dão versao 1", () => {
@@ -105,7 +105,7 @@ test("PA-7 (B) linha que não vale é pulada e não soma em versao: 13 ruins e 1
   escreve(...ruins, pontos(276, 3, null, 3));
   const p = lePainel() as any;
   expect(p.versao).toBe(1);
-  expect(p.pontos.get(276)).toEqual({ valor: 3, em: EM });
+  expect(p.pontos.get(276)).toEqual({ valor: 3, escala: "fib", em: EM });
   expect(p.epicoDaTarefa.size).toBe(0);
   expect(p.epicos.size).toBe(0);
   expect(p.mudancas).toHaveLength(1);
@@ -164,7 +164,7 @@ test("PA-12 (B) meia linha de pontos no fim não conta e não muda o valor de an
   const meia = '{"v":1,"id":"99999999-9999-4999-8999-999999999999","tipo":"pontos","tarefa":276,"valor":8';
   escreve(pontos(276, 5, null, 5), meia);
   const p = lePainel() as any;
-  expect(p.pontos.get(276)).toEqual({ valor: 5, em: EM });
+  expect(p.pontos.get(276)).toEqual({ valor: 5, escala: "fib", em: EM });
   expect(p.versao).toBe(1);
 });
 
