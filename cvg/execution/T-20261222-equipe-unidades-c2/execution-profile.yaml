@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-equipe-unidades-c2@a0ef3ebc1d88",
+    "epoch": "T-20261222-equipe-unidades-c2@e2662dd83551",
     "grants": [
       {
         "capability": "fs.read",
@@ -304,7 +304,7 @@
     "id": "T-20261222-equipe-unidades-c2",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-equipe-unidades-c2.md",
-      "sha256": "a0ef3ebc1d88428a7c354768676b71e6da3e1f38c3c1173a12d4fc529f5b5168"
+      "sha256": "e2662dd83551ace67b569c7528d421db2293539162d2c0b2839ca1694e9cffc9"
     }
   },
   "topology": {
