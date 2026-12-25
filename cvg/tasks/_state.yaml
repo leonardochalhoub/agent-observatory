@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T12:42:32Z
-graph_revision_digest: sha256:459f2544e0339c49a9cddf5b679e8a0af84e466a2edbbc732e575a1fc5cc8cf1
+graph_revision_digest: sha256:a85aa729f1a58c20af6531edbc88ac7be97492458dd94b31d344a49ad3cc282e
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1481,6 +1481,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:42:32Z
   validator_version: 2
+- id: T-20261222-camadas-seis-rapido-d
+  path: cvg/tasks/T-20261222-camadas-seis-rapido-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:42:32Z
+  validator_version: 2
 - id: T-20261222-caminho-dados
   path: cvg/tasks/T-20261222-caminho-dados.md
   status: ready
@@ -2411,6 +2417,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:42:32Z
   validator_version: 2
+- id: T-20261222-tokenomics-apresentacao-c2
+  path: cvg/tasks/T-20261222-tokenomics-apresentacao-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:42:32Z
+  validator_version: 2
 - id: T-20261222-tokenomics-apresentacao-d
   path: cvg/tasks/T-20261222-tokenomics-apresentacao-d.md
   status: ready
@@ -3078,6 +3090,7 @@ ready_queue:
   - T-20261222-barra-sprint-c2
   - T-20261222-caixa-brilho
   - T-20261222-camadas-primeiro-e
+  - T-20261222-camadas-seis-rapido-d
   - T-20261222-caminho-dados
   - T-20261222-caminho-no-topo
   - T-20261222-cartao-arrasta-c2
@@ -3233,6 +3246,7 @@ ready_queue:
   - T-20261222-tokenomics-24h-semana
   - T-20261222-tokenomics-24h
   - T-20261222-tokenomics-acertos
+  - T-20261222-tokenomics-apresentacao-c2
   - T-20261222-tokenomics-apresentacao-d
   - T-20261222-tokenomics-apresentacao-e
   - T-20261222-tokenomics-base
@@ -3281,8 +3295,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 471
-  ready: 442
+  total: 473
+  ready: 444
   in_progress: 0
   blocked: 0
   done: 0
