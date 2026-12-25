@@ -40,9 +40,10 @@ tests:
   paths:
     - tests/e2e/tokenomics-24h.spec.ts
     - tests/unit/tokenomics-24h.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marta
+signed_off_at: 2026-12-25T04:43:34Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:903ba3793bd2ab22ff2049a5e044a65758cb21a08c71f14d5b2ddf5509dc40a8
 ---
 Papel: worker Lina | especialista-telas.
 
