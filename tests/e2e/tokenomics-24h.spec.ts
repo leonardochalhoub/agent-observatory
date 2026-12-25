@@ -1,7 +1,7 @@
 // Tokenomics, folha 24h: as 24 horas do recorte, o título, as duas contas, De e Até e o tamanho. Dados INVENTADOS
 // ("Padaria Aurora", "Horta Vizinha"). O servidor fica de pé; a resposta de /api/tokenomics e de /api/factories é
 // interceptada, com o fixture de tokenomics-dados.ts e as horas abaixo. Fuso: America/Sao_Paulo.
-// Relógio: geradoEm = 24/12/2026 às 12h00 (-03:00), que é a janela de tokenomics-dados.ts. Janela padrão: 18/12 a 24/12.
+// Relógio: geradoEm = 24/12/2026 às 12h00 (-03:00), que é a janela de tokenomics-dados.ts. Janela da resposta: 18/12 a 24/12. A Semana (calendário, de segunda) é 21/12 a 24/12, porque 24/12 é quinta.
 import type { Page, Route } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { cena, quadroFalso } from "./dashboard-cena";
@@ -62,15 +62,12 @@ test("T24-1 (B-1, B-3): Hoje tem 24 barras; as horas que passaram valem a soma d
   await expect(painel(page)).toHaveText("24/12, 9h: 0,8 agentes trabalhando. Padaria Aurora: 30 min · Horta Vizinha: 20 min");
 });
 
-test("T24-2 (B-2): Semana tem uma linha por dia (18/12 a 24/12, sete linhas de 24 células); a cor sai da média, e zero é a faixa 0", async ({ page, start }) => {
+test("T24-2 (B-2): Semana tem uma linha por dia do calendário (21/12 a 24/12, quatro linhas de 24 células); a cor sai da média, e zero é a faixa 0", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  // Semana = 18/12 a 24/12 (a janela da resposta): 7 dias x 24 células = 168
-  await expect(page.locator(".h24-linha")).toHaveCount(7);
-  await expect(page.locator(".h24-cel")).toHaveCount(168);
-  // 18/12 às 5h: dia com registro e sem trabalho (não está em HORAS): zero, faixa 0, não "sem registro"
-  await expect(page.locator('[data-dia="2026-12-18"][data-hora="5"]')).toHaveAttribute("data-valor", "0");
-  await expect(page.locator('[data-dia="2026-12-18"][data-hora="5"]')).toHaveClass(/\bf0\b/);
+  // Semana = segunda 21/12 a hoje 24/12 (quinta): 4 dias x 24 células = 96. Sem linha de 25/12 a 27/12, que são futuros.
+  await expect(page.locator(".h24-linha")).toHaveCount(4);
+  await expect(page.locator(".h24-cel")).toHaveCount(96);
   // 22/12 às 3h: zero nas duas factories, então faixa 0
   await expect(page.locator('[data-dia="2026-12-22"][data-hora="3"]')).toHaveClass(/\bf0\b/);
   // 22/12 às 9h: 50 min de agente ÷ 60 = 0,83, faixa 1 (0 a 1)
@@ -85,7 +82,7 @@ test("T24-3 (B-3): o título conta horas que passaram com agente, em uma casa; '
   await expect(page.locator("body")).not.toContainText(/dia típico/i);
 });
 
-test("T24-4 (B-4): mouse, foco, setas e clique no dia levam a página a ele; a seleção sobrevive quando a grade de sete linhas vira uma", async ({ page, start }) => {
+test("T24-4 (B-4): mouse, foco, setas e clique no dia levam a página a ele; a seleção sobrevive quando a grade de quatro linhas (Semana) vira uma", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
   // mouse: a célula de 23/12 às 9h diz o dia, a hora, os agentes e de qual factory (23/12 tem 30 e 20 min em cada hora)
@@ -156,9 +153,9 @@ test("T24-8 (B-8): De e Até na barra; o endereço antigo com de e ate continua 
   // endereço antigo, só com de e ate: abre no intervalo, com as mesmas duas linhas
   await abre(page, app, { caminho: "/tokenomics?de=2026-12-22&ate=2026-12-23" });
   await expect(page.locator(".h24-linha")).toHaveCount(2);
-  // mês 13 não existe: cai para Semana, com as sete linhas de 18/12 a 24/12
+  // mês 13 não existe: cai para Semana, com as quatro linhas de 21/12 a 24/12
   await abre(page, app, { caminho: "/tokenomics?periodo=intervalo&de=2026-13-01&ate=2026-12-23" });
-  await expect(page.locator(".h24-linha")).toHaveCount(7);
+  await expect(page.locator(".h24-linha")).toHaveCount(4);
 });
 
 test("T24-9 (B-9): a ordem é a cena, as 24 horas e o quadro", async ({ page, start }) => {
@@ -168,4 +165,20 @@ test("T24-9 (B-9): a ordem é a cena, as 24 horas e o quadro", async ({ page, st
   expect(ids.indexOf("b1")).toBeGreaterThanOrEqual(0);
   expect(ids.indexOf("b2")).toBeGreaterThan(ids.indexOf("b1"));
   expect(ids.indexOf("b2q")).toBeGreaterThan(ids.indexOf("b2"));
+});
+
+test("T24-10 (B-2, B-8): na Semana, a grade começa no dia do campo De (segunda 21/12) e termina hoje (24/12); se a resposta começa depois da segunda, a grade começa no começo da resposta", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app);
+  // 24/12 é quinta: a Semana do calendário é de segunda 21/12. O campo De mostra esse dia, e a primeira célula é desse dia
+  await expect(page.locator("#f-de")).toHaveValue("2026-12-21");
+  await expect(page.locator(".h24-cel").first()).toHaveAttribute("data-dia", "2026-12-21");
+  // a última célula é de hoje, 24/12 às 23h: 25/12 a 27/12 são futuros e não viram linha
+  await expect(page.locator(".h24-cel").last()).toHaveAttribute("data-dia", "2026-12-24");
+  await expect(page.locator('[data-dia="2026-12-25"]')).toHaveCount(0);
+  // a resposta começa em 23/12 (depois da segunda): a grade e o campo De começam em 23/12, e são duas linhas (23/12 e 24/12)
+  await abre(page, app, { janelaDe: "2026-12-23" });
+  await expect(page.locator("#f-de")).toHaveValue("2026-12-23");
+  await expect(page.locator(".h24-linha")).toHaveCount(2);
+  await expect(page.locator(".h24-cel").first()).toHaveAttribute("data-dia", "2026-12-23");
 });
