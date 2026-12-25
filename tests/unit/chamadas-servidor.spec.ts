@@ -159,7 +159,9 @@ describe("CH-5 (B-4): janela e leitura da chegada", () => {
   ]);
 
   test("só (a) e (b): casos 2, mediana 3,5, maior 5, sem p90 nem p99", () => {
-    expect(chegadaDe(db, AGORA, Date.parse("2026-12-24T20:00:00Z"))).toEqual({ casos: 2, mediana: 3.5, p90: null, p99: null, maior: 5 });
+    expect(chegadaDe(db, AGORA, Date.parse("2026-12-24T20:00:00Z"))).toMatchObject({ casos: 2, mediana: 3.5, p90: null, p99: null, maior: 5 });
+    // total: (a), (b) e (c) estão nas três horas; (c) não tem tempo medido
+    expect(chegadaDe(db, AGORA, Date.parse("2026-12-24T20:00:00Z"))!.total).toBe(3);
   });
 });
 
