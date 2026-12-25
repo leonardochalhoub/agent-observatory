@@ -21,7 +21,7 @@ creates_paths:
   - tests/fixtures/tipos/tabela.json
   - tests/fixtures/tipos/casos.json
 source_note: "F18a tipos-servidor"
-created: 2026-12-25T16:19:13Z
+created: 2026-12-25T16:19:47Z
 tags: []
 owner: (none)
 priority: P1
@@ -75,12 +75,12 @@ Papel: worker Caio | especialista-dados-ts.
 - **B-6** — `GET /api/tipos` aceita `periodo` (padrão `semana`, mesmos valores de desempenho) e `factory` (opcional). Valor inválido dá 400. A resposta traz `tipos` na ordem da tabela, `semTipo` por nível e `avisos`. A rota está em `ROTAS` (R-6, D4) [pedido: "Tipos de Tarefas dentro do menu"]
 
 ## Bordas
-- vazio: sem caso nenhum, toda medida é nula e a contagem é zero (test "sem caso nenhum, toda medida é nula e a contagem é zero")
-- limite: nove casos não têm p90 nem p99; dez têm (test "limite: com nove casos não há p90 nem p99")
-- falha: tabela ausente dá `sem-tabela`; tabela com campo faltando dá 422 dizendo o campo (test "tabela ausente dá o aviso sem-tabela")
-- colisao: tarefa só casa com linha de tarefa; a linha de etapa de dados não serve para tarefa (test "tarefa só casa com linha de tarefa")
-- real: papel e especialista de telas com arquivo de servidor vai para `geral-inventado`, porque o caminho de tela não casa (test "AND: papel e especialista de telas")
-- legado: n/a — motivo: tabela nova, não há tipo antigo para migrar
+- entrada: período ou factory inválido dá 400; campo faltando na tabela dá 422 dizendo qual (eval_1)
+- legado: n/a — tabela nova, não há tipo antigo para migrar
+- colisao: tarefa só casa com linha de nível tarefa, e a primeira linha que casa vence (eval_1)
+- tempo: com nove casos não há p90 nem p99; com dez há (eval_1)
+- falha: tabela ausente dá o aviso sem-tabela (eval_1)
+- real: n/a — a conta no registro real é conferida na prévia, depois da entrega
 
 ## Success Criteria
 
