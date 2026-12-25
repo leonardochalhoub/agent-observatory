@@ -99,6 +99,8 @@ export interface TraceFilter {
   modelo?: string;
   estado?: string;
   periodo?: PeriodKey;
+  /** os dias (aaaa-mm-dd, de São Paulo, os dois incluídos) quando `periodo` é `intervalo` */
+  intervalo?: { from: string; to: string };
   erro?: boolean;
   /** texto, sem maiúsculas, em nome, projeto e tarefa (já resolvidos) */
   q?: string;
@@ -511,7 +513,7 @@ export function identidadesDasExecucoes(db: Db, ids: number[], dono: (id: number
 
 /** As linhas da tabela que passam no filtro, na ordem dela. Pura. */
 export function filtraLinhas(tabela: TabelaDeTraces, f: FiltroDaPagina = {}, now = new Date()): LinhaDaTabela[] {
-  const periodo = f.periodo ? periodRange(f.periodo, now) : null;
+  const periodo = f.periodo ? periodRange(f.periodo, now, f.intervalo) : null;
   const papeisPedidos = f.papel ? new Set(f.papel.split(",").map((p) => p.trim())) : null;
   const texto = f.q?.toLowerCase();
 

@@ -1,4 +1,5 @@
-// F15b folha 2 (traces-filtros-mais): filtros Tarefa, Projeto, Modelo e Período com opções da API, pílulas, URL e linha de ~40 px a 1440. Dados sintéticos pela rota mockada.
+// F15b folha 2 (traces-filtros-mais): filtros Tarefa, Projeto e Modelo com opções da API, pílulas, URL e linha de ~40 px a 1440. Dados sintéticos pela rota mockada.
+// Período (item 243 v10, parte 3) saiu do select desta barra: é o grupo Período da faixa, o mesmo de Execuções e do Dashboard.
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
@@ -17,14 +18,14 @@ async function cena(page: Page, pedidos: string[] = []) {
   });
 }
 
-test("TFM-1: quatro filtros com rótulo visível e opções vindas da API", async ({ page, start }) => {
+test("TFM-1: três filtros com rótulo visível e opções vindas da API", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces"));
   await expect(page.getByLabel("Tarefa", { exact: true }).locator("option")).toHaveText(["Todas as tarefas", "Folha A", "Folha B"]);
   await expect(page.getByLabel("Projeto", { exact: true }).locator("option")).toHaveText(["Todos os projetos", "repo-a", "repo-b"]);
   await expect(page.getByLabel("Modelo", { exact: true }).locator("option")).toHaveText(["Todos os modelos", "Haiku 5.5", "Sonnet 5.5"]);
-  await expect(page.getByLabel("Período", { exact: true }).locator("option")).toHaveText(["Todo o período", "Dia", "Semana", "Mês", "6 meses"]);
+  await expect(page.locator("select#filtro-periodo")).toHaveCount(0);
 });
 
 test("TFM-2: escolher refaz o pedido com tarefa, projeto, modelo e periodo e a URL guarda na ordem", async ({ page, start }) => {
@@ -35,23 +36,23 @@ test("TFM-2: escolher refaz o pedido com tarefa, projeto, modelo e periodo e a U
   await page.getByLabel("Tarefa", { exact: true }).selectOption("Folha B");
   await page.getByLabel("Projeto", { exact: true }).selectOption("repo-b");
   await page.getByLabel("Modelo", { exact: true }).selectOption("claude-haiku-5-5");
-  await page.getByLabel("Período", { exact: true }).selectOption("semana");
+  await page.getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "Mês", exact: true }).click();
   await expect
     .poll(() => {
       const u = new URLSearchParams(pedidos.at(-1) ?? "");
       return [u.get("tarefa"), u.get("projeto"), u.get("modelo"), u.get("periodo")];
     })
-    .toEqual(["Folha B", "repo-b", "claude-haiku-5-5", "semana"]);
-  await expect(page).toHaveURL(/\/traces\?tarefa=Folha\+B&projeto=repo-b&modelo=claude-haiku-5-5&periodo=semana$/);
+    .toEqual(["Folha B", "repo-b", "claude-haiku-5-5", "mes"]);
+  await expect(page).toHaveURL(/\/traces\?tarefa=Folha\+B&projeto=repo-b&modelo=claude-haiku-5-5&periodo=mes$/);
 });
 
-test("TFM-3: a URL vale ao abrir direto; pílulas na ordem; remover uma tira só ela; Limpar filtros tira todas", async ({ page, start }) => {
+test("TFM-3: a URL vale ao abrir direto; pílulas na ordem (sem Período: ele está na faixa); remover uma tira só ela; Limpar filtros tira todas", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces?papel=worker&tarefa=Folha+A&projeto=repo-a&modelo=claude-sonnet-5-5&periodo=mes"));
   await expect(page.getByLabel("Tarefa", { exact: true })).toHaveValue("Folha A");
-  await expect(page.getByLabel("Período", { exact: true })).toHaveValue("mes");
-  await expect(page.getByTestId("trace-pilula")).toHaveText(["Papel: WORKER", "Tarefa: Folha A", "Projeto: repo-a", "Modelo: Sonnet 5.5", "Período: Mês"]);
+  await expect(page.getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "Mês", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("trace-pilula")).toHaveText(["Papel: WORKER", "Tarefa: Folha A", "Projeto: repo-a", "Modelo: Sonnet 5.5"]);
   await page.getByRole("button", { name: "Remover filtro Projeto" }).click();
   await expect(page).toHaveURL(/\/traces\?papel=worker&tarefa=Folha\+A&modelo=claude-sonnet-5-5&periodo=mes$/);
   await page.getByRole("button", { name: "Limpar filtros" }).click();
@@ -59,11 +60,12 @@ test("TFM-3: a URL vale ao abrir direto; pílulas na ordem; remover uma tira só
   await expect(page.getByTestId("trace-pilula")).toHaveCount(0);
 });
 
-test("TFM-4: valor de periodo fora da lista é ignorado sem erro", async ({ page, start }) => {
+test("TFM-4: valor de periodo fora da lista vira Semana com aviso, sem erro e sem pílula", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(app.url("/traces?periodo=ontem"));
-  await expect(page.getByLabel("Período", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "Semana", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("status").filter({ hasText: "Período do link inválido" })).toHaveText("Período do link inválido; mostrando Semana.");
   await expect(page.getByTestId("trace-pilula")).toHaveCount(0);
 });
 
@@ -79,7 +81,8 @@ test("TFM-5: a linha da tabela a 1440 tem cerca de 40 px (36 a 48) e o axe passa
       expect(h).toBeGreaterThanOrEqual(36);
       expect(h).toBeLessThanOrEqual(48);
     } else {
-      for (const id of ["Tarefa", "Projeto", "Modelo", "Período"]) expect((await page.getByLabel(id, { exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      for (const id of ["Tarefa", "Projeto", "Modelo"]) expect((await page.getByLabel(id, { exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      for (const b of await page.getByRole("group", { name: "Período", exact: true }).getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const r = await new AxeBuilder({ page }).analyze();
