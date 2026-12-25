@@ -36,9 +36,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-25T18:57:54Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7409775b9cfdf88340b5ba8ebbe367f6cd916024cc258858efff2e3c77f51d04
 ---
 Papel: worker Davi | especialista-telas.
 
