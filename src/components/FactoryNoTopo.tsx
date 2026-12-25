@@ -120,8 +120,8 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   // Ingestão e as provas de Como trabalhamos valem para todas as factories: sem setinha
   const comoTrabalhamos = secao === "agile" && params.get("visao") === "como";
   const leitura = secao === "ingestao" || comoTrabalhamos;
-  // o grupo Período da faixa vale para Factories (a lista e a página de uma) e Desempenho; o Dashboard tem o dele
-  const comPeriodo = !leitura && (secao === "factories" || secao === "desempenho");
+  // o grupo Período da faixa vale para Factories (a lista e a página de uma), Desempenho, FinOps e Tokenomics; o Dashboard tem o dele
+  const comPeriodo = !leitura && (secao === "factories" || secao === "desempenho" || secao === "finops" || secao === "tokenomics");
   // a pílula ao vivo fica na faixa só na página de uma tarefa, à direita do nome da factory
   const naTarefa = secao === "tarefas" && sub !== undefined && !leitura;
   // os nomes vêm no HTML; o anel de quem trabalha entra quando /api/faixa responder
