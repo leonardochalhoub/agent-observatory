@@ -52,6 +52,8 @@ export type ContasJson = {
   horasDoDia?: Record<string, Record<string, number[]>>;
   dias: DiaFactory[];
   dono: { porDia?: DonoDia[]; mensagens: number | null; respostas: number | null };
+  /** o risco medido: segundos do começo de um supervisor até a primeira chamada do primeiro especialista */
+  risco?: { primeiro: { dia: string; factory: string; segundos: number }[] };
 };
 export type Fonte = { n: number | string; titulo: string; quem: string; url: string; consulta?: string; trecho?: string };
 export type Cambio = { brlPorUsd: number; data?: string; fonte?: number };

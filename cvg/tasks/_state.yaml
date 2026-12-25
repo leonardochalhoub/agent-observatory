@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T12:00:00Z
-graph_revision_digest: sha256:e8fb16239b102fefd8a61587369d25ae570a1f51ace4e7bcdf4095c4e704e072
+graph_revision_digest: sha256:1babc6139dc6eb06b9a693fbc4343d2c44d6abbfd8a488e6507e187bdb12f8f3
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1301,6 +1301,18 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:00:00Z
   validator_version: 2
+- id: T-20261222-agile-quadro-390
+  path: cvg/tasks/T-20261222-agile-quadro-390.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
+- id: T-20261222-agile-quadro-f
+  path: cvg/tasks/T-20261222-agile-quadro-f.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
 - id: T-20261222-agile-registro-d
   path: cvg/tasks/T-20261222-agile-registro-d.md
   status: ready
@@ -2123,8 +2135,8 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:00:00Z
   validator_version: 2
-- id: T-20261222-pontos-painel
-  path: cvg/tasks/T-20261222-pontos-painel.md
+- id: T-20261222-pontos-painel-c2
+  path: cvg/tasks/T-20261222-pontos-painel-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-25T12:00:00Z
@@ -2191,6 +2203,18 @@ tasks:
   validator_version: 2
 - id: T-20261222-respostas-prontas
   path: cvg/tasks/T-20261222-respostas-prontas.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
+- id: T-20261222-risco-licoes
+  path: cvg/tasks/T-20261222-risco-licoes.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
+- id: T-20261222-risco-primeiro
+  path: cvg/tasks/T-20261222-risco-primeiro.md
   status: ready
   effort: S
   last_validated: 2026-12-25T12:00:00Z
@@ -2982,6 +3006,8 @@ ready_queue:
   - T-20261222-agile-muda-campos-d
   - T-20261222-agile-muda-servidor
   - T-20261222-agile-novo-epico-d
+  - T-20261222-agile-quadro-390
+  - T-20261222-agile-quadro-f
   - T-20261222-agile-registro-d
   - T-20261222-agile-sprints-barra
   - T-20261222-agile-sprints-cabe-c2
@@ -3119,7 +3145,7 @@ ready_queue:
   - T-20261222-papeis-e-estados-c2
   - T-20261222-pecas-do-quadro-c2
   - T-20261222-ponto-de-partida-c2
-  - T-20261222-pontos-painel
+  - T-20261222-pontos-painel-c2
   - T-20261222-precos-5-6
   - T-20261222-quadro-cabe-c2
   - T-20261222-quadro-certo
@@ -3131,6 +3157,8 @@ ready_queue:
   - T-20261222-relogio-ate-concluir-c2
   - T-20261222-relogio-ate-concluir
   - T-20261222-respostas-prontas
+  - T-20261222-risco-licoes
+  - T-20261222-risco-primeiro
   - T-20261222-rodape-c2
   - T-20261222-saida-do-juiz
   - T-20261222-seletor-bonito
@@ -3204,8 +3232,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 460
-  ready: 431
+  total: 464
+  ready: 435
   in_progress: 0
   blocked: 0
   done: 0
