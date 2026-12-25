@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T10:33:14Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Caio
 signed_off_at: 2026-12-25T10:22:39Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:c44eced137c25542973a290726efb4478aee3777dca0a2e8c5a18198411e880f
+accepted_tier: 1
+accepted_attempt_id: c61c5e60-6009-4302-80f9-fef39549f2f9
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c44eced137c25542973a290726efb4478aee3777dca0a2e8c5a18198411e880f
+acceptance_record_digest: sha256:ce8c324d0efaec8c96f6b3df9aacc0accda95bc6bbfc8da4683c7143eabed25c
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
