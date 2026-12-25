@@ -110,7 +110,7 @@ Reusadas, sem repetir a chave: "Ver todos ({n})" (`spec.json`), "Ver a lista int
 4. `src/components/AgenteDetalhe.tsx` (muda): "{n} chamada de modelo" ao lado de cada modelo e de cada temperatura (B-3).
 5. `src/components/agentes.css` (muda): linha de dois andares, faixa de período numa linha, tabela de rankings lado a lado (B-1, B-4, B-6).
 6. `src/components/agentes-rankings.css` (muda): três colunas a 984 e acima, um ranking por vez a 390, botões do seletor com 44 px (B-1).
-7. `src/i18n/agentes-desenho.json` (novo): as sete chaves de `tests/fixtures/idioma/agentes-desenho.json`, com os mesmos valores (B-9).
+7. `src/i18n/agentes-desenho.json` (novo): as oito chaves de `tests/fixtures/idioma/agentes-desenho.json`, com os mesmos valores (B-9).
 8. `src/lib/idioma.ts` (muda): importa `agentes-desenho.json` e o espalha em `TEXTOS`, como as outras tabelas.
 
 ## Armadilhas
@@ -134,7 +134,6 @@ Reusadas, sem repetir a chave: "Ver todos ({n})" (`spec.json`), "Ver a lista int
 .rankings-seletor button { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 12px; }
 ```
 
-Também em `Rankings.tsx`: linha sem o dado da medida escolhida (tokens ou custo nulo) não recebe posição, mostra "sem posição". A 390, `.ver-todos` tem `min-height: 24px`.
 
 ## Ciclo anterior
 - causa: o executor refez partes do protótipo (título visível, nomes quebrando em duas linhas) e a primeira linha passou da janela em D-1 e D-2
