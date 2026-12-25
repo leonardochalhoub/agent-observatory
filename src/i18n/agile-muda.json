@@ -2,7 +2,7 @@
   "mudar": ["cambiar", "change"],
   "Compare com uma tarefa pronta": ["Compara con una tarea terminada", "Compare with a finished task"],
   "nenhuma pronta ainda": ["ninguna terminada aún", "none finished yet"],
-  "Voltar ao da Factory: {n}": ["Volver a los de la Factory: {n}", "Back to the Factory's: {n}"],
+  "Voltar ao da Factory: {n}": ["Volver a los de la Factory: {n}", "Back to the Factory's points: {n}"],
   "Épicos de {factory}": ["Épicas de {factory}", "{factory} epics"],
   "Novo épico": ["Nueva épica", "New epic"],
   "mudado por você, {quando}": ["cambiado por ti, {quando}", "changed by you, {quando}"],
@@ -27,9 +27,9 @@
   "Ardósia": ["Pizarra", "Slate"],
   "Rosa": ["Rosa", "Rose"],
   "Pedra": ["Piedra", "Stone"],
-  "{quem} mudou os pontos de {de} para {para}": ["{quem} cambiaste los puntos de {de} a {para}", "{quem} changed the points from {de} to {para}"],
+  "{quem} mudou os pontos de {de} para {para}": ["Puntos cambiados de {de} a {para} · {quem}", "{quem} changed the points from {de} to {para}"],
   "{quem} pôs os pontos em {para}": ["{quem} pusiste los puntos en {para}", "{quem} set the points to {para}"],
   "{quem} voltou aos pontos da Factory: {para}": ["{quem} volviste a los puntos de la Factory: {para}", "{quem} went back to the Factory's points: {para}"],
-  "{quem} mudou o épico de “{de}” para “{para}”": ["{quem} cambiaste la épica de “{de}” a “{para}”", "{quem} changed the epic from “{de}” to “{para}”"],
+  "{quem} mudou o épico de “{de}” para “{para}”": ["Épica cambiada de “{de}” a “{para}” · {quem}", "{quem} changed the epic from “{de}” to “{para}”"],
   "{quem} pôs no épico “{para}”": ["{quem} la pusiste en la épica “{para}”", "{quem} put it in the epic “{para}”"]
 }

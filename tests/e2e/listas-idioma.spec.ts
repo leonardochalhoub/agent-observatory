@@ -118,7 +118,7 @@ test("LI-4: as frases de papel, de grupo sem SUPERVISOR, de motivo e do filtro d
   // frases da tabela de listas: o número sai dos dados (2 WORKERS no grupo, 3 WORKERS no grupo de antes), o dia 20/12 e 21/12/2026
   const FRASES: Record<Idioma, { papel: string; grupo: string; motivo: string; antigos: string; filtro: [string, string] }> = {
     pt: { papel: "SUPERVISOR", grupo: "2 WORKERS sem SUPERVISOR · painel · 20/12", motivo: "2: não ficou registrado quem chamou", antigos: "De antes de 21/12/2026: 3 WORKERS sem SUPERVISOR conhecido", filtro: ["Esperando você", "Esperando"] },
-    es: { papel: "SUPERVISOR", grupo: "2 WORKERS sin SUPERVISOR · painel · 20/12", motivo: "2: no quedó registrado quién lo llamó", antigos: "De antes del 21/12/2026: 3 WORKERS sin SUPERVISOR conocido", filtro: ["Te espera a ti", "En espera"] },
+    es: { papel: "SUPERVISOR", grupo: "2 WORKERS sin SUPERVISOR · painel · 20/12", motivo: "2: no quedó registrado quién lo llamó", antigos: "De antes del 21/12/2026: 3 WORKERS sin SUPERVISOR conocido", filtro: ["Esperando tu respuesta", "En espera"] },
     en: { papel: "SUPERVISOR", grupo: "2 WORKERS without a SUPERVISOR · painel · 12/20", motivo: "2: no record of who called it", antigos: "From before 12/21/2026: 3 WORKERS with no known SUPERVISOR", filtro: ["Waiting for you", "Waiting"] },
   };
   for (const i of ["pt", "es", "en"] as const) {
