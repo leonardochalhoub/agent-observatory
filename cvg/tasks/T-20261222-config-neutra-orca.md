@@ -5,7 +5,7 @@ titulo: "config-neutra: Orca opcional"
 status: ready
 format_version: 3
 profile: standard
-effort: L
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
