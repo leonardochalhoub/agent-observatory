@@ -40,7 +40,10 @@ evidence_refs: []
 
 tests:
   na: "testes escritos antes do bind: tests/unit/codigo-por-dia.spec.ts, tests/e2e/tokenomics-codigo.spec.ts, tests/unit/tokenomics.spec.ts (TK-12) e tests/fixtures/tokenomics-config.json"
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-25T11:14:00Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a964e36a8ab0f211277a5b2246f0e2bbf0b6bd1ff1cd239488f7e3ee767801c6
 ---
 
 Papel: worker Davi | especialista-dados-ts.
