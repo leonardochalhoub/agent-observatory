@@ -1,5 +1,4 @@
-// Bloco 3: o que saiu, o quadro por situação, a janela e as peças que os blocos seguintes repetem (citação, fonte, medido).
-import { useState } from "react";
+// Bloco 3: o que saiu, a janela e as peças que os blocos seguintes repetem (citação, fonte, medido). O quadro é o do Dashboard, em page.tsx.
 import { dia, foraDe, mediana, type Conta, type ContasJson, type Factory, type Fonte, type Situacao,type Tarefa, type TokenomicsConfig } from "@/lib/tokenomics";
 import { useIdioma } from "../Idioma";
 import { diaCurto, dolar, horasDePessoa, minutos, minutosDeHoras, numero, tk, type ChaveTk } from "../format";
@@ -13,7 +12,6 @@ const SITUACOES: readonly [Situacao, ChaveTk][] = [["planejada", "Planejada"], [
 const nomeDa = (factories: readonly Factory[], id: string) => factories.find((f) => f.id === id)?.nome ?? id;
 /** Na explicação da estimativa, "o dono" é quem está lendo. */
 const paraVoce = (s: string) => s.replace(/\bdo dono\b/gi, "de você").replace(/\bao dono\b/gi, "a você").replace(/\b(o )?dono\b/gi, "você");
-const comProvavel = (x: Tarefa) => finito(x.pessoa?.provavel);
 
 export type Janela = { tipo: "tarefa"; k: string } | { tipo: "feitas" | "tempo" | "horas" } | { tipo: "fonte"; n: number | string };
 
@@ -80,80 +78,6 @@ export function Medido({ x }: { x: Tarefa }) {
   );
 }
 
-function Cartao({ x, factories, abre }: { x: Tarefa; factories: readonly Factory[]; abre: (k: string) => void }) {
-  const fora = foraDe(x, factories);
-  const p = x.pessoa;
-  const estimada = !fora && comProvavel(x);
-  const texto = fora
-    ? tk("fora da conta: {motivo}", { motivo: tk(MOTIVO[fora]) })
-    : estimada
-      ? tk(p!.pelosPontos ? "cerca de {h} de pessoa, pelos pontos (estimativa: {a} a {b})" : "cerca de {h} de pessoa (estimativa: {a} a {b})", { h: horasDePessoa(p!.provavel), a: horasDePessoa(p!.baixo), b: horasDePessoa(p!.alto) })
-      : x.situacao !== "concluida"
-        ? tk("sem estimativa: ainda não concluída")
-        : tk("sem estimativa");
-  const k = chaveDaTarefa(x);
-  return (
-    <li>
-      <button type="button" data-tarefa={k} onClick={() => abre(k)}>
-        {x.titulo}
-        <br />
-        <small>{nomeDa(factories, x.factory)}</small>
-        <span className={estimada ? "h est" : "h"}>{texto}</span>
-      </button>
-    </li>
-  );
-}
-
-function Quadro({ c, factories, abre }: { c: Conta; factories: readonly Factory[]; abre: (k: string) => void }) {
-  const [aberto, setAberto] = useState(false);
-  const [inteiras, setInteiras] = useState<readonly Situacao[]>([]);
-  const de = (k: Situacao) => c.lista.filter((x) => x.situacao === k);
-  const colunas = SITUACOES.filter(([k]) => !c.um || de(k).length);
-  return (
-    <div className="fig">
-      <h3>{tk("Quadro por situação")}</h3>
-      {!aberto && (
-        <div className="situ">
-          {colunas.map(([k, nome]) => (
-            <div key={k}>
-              <b>{de(k).length ? numero(de(k).length) : tk("nenhuma")}</b>
-              {tk(nome)}
-            </div>
-          ))}
-        </div>
-      )}
-      <button type="button" data-quadro="" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
-        {aberto ? tk("Fechar o quadro") : tk("Abrir o quadro")}
-      </button>
-      {aberto && (
-        <>
-          <div className="quadro">
-            {colunas.map(([k, nome]) => {
-              const lista = de(k);
-              const inteira = inteiras.includes(k);
-              return (
-                <div className="colq" key={k}>
-                  <h3>{lista.length ? `${tk(nome)} (${numero(lista.length)})` : tk(nome)}</h3>
-                  <ul aria-label={tk(nome)}>
-                    {(inteira ? lista : lista.slice(0, 6)).map((x) => <Cartao key={chaveDaTarefa(x)} x={x} factories={factories} abre={abre} />)}
-                    {!lista.length && <li className="leg">{tk("nenhuma neste recorte")}</li>}
-                  </ul>
-                  {lista.length > 6 && (
-                    <button type="button" data-col={k} aria-expanded={inteira} onClick={() => setInteiras(inteira ? inteiras.filter((i) => i !== k) : [...inteiras, k])}>
-                      {inteira ? tk("ver menos") : tk("ver todas ({n})", { n: numero(lista.length) })}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <p className="leg">{tk("Planejadas sem data aparecem em qualquer período. Toque num cartão para abrir.")}</p>
-        </>
-      )}
-    </div>
-  );
-}
-
 function ForaDaConta({ c, factories }: { c: Conta; factories: readonly Factory[] }) {
   const n = c.manut.filter((x) => foraDe(x, factories) === "manutencao").length;
   const m = c.manut.filter((x) => foraDe(x, factories) === "sem-factory").length;
@@ -188,7 +112,6 @@ const faixaDePessoa = (h: Conta["H"]) =>
   h.every(finito) ? tk("de {a} a {b}", { a: horasDePessoa(Math.min(...(h as number[]))), b: horasDePessoa(Math.max(...(h as number[]))) }) : "";
 
 export function Saiu({ c, factories, fotos, abre }: { c: Conta; factories: readonly Factory[]; fotos: TokenomicsConfig["fotos"]; abre: (j: Janela) => void }) {
-  const abreTarefa = (k: string) => abre({ tipo: "tarefa", k });
   if (c.um && c.sem)
     return (
       <>
@@ -197,7 +120,6 @@ export function Saiu({ c, factories, fotos, abre }: { c: Conta; factories: reado
           <p className="abre">{c.um.situacao !== "concluida" ? tk("Esta tarefa ainda não terminou.") : tk("Esta tarefa fica fora da conta.")}</p>
           <Medido x={c.um} />
         </div>
-        <Quadro c={c} factories={factories} abre={abreTarefa} />
       </>
     );
   const rel = mediana(c.base.map((x) => x.relogioMin));
@@ -232,7 +154,6 @@ export function Saiu({ c, factories, fotos, abre }: { c: Conta; factories: reado
         )}
       </div>
       <ForaDaConta c={c} factories={factories} />
-      <Quadro c={c} factories={factories} abre={abreTarefa} />
       <Foto nome="esteira" fotos={fotos} alt="Esteiras de rolos em curva dentro de um galpão, sem pessoas." legenda="Várias esteiras ao mesmo tempo, como as tarefas em paralelo." />
     </>
   );

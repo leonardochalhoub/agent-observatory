@@ -1,9 +1,9 @@
 /* Aba Tokenomics (amostra, linhas 8 a 106). Os tokens --tk-* e todas as regras ficam na raiz .tk. */
-.tk { --tk-paper: #F7F2E8; --tk-card: #EFE7D8; --tk-ink: #1F1B16; --tk-muted: #514940; --tk-team: #A33B25; --tk-fact: #1F6F6A; --tk-me: #8A5F00; --tk-line: #CFC5B4; }
+.tk, #b2q { --tk-paper: #F7F2E8; --tk-card: #EFE7D8; --tk-ink: #1F1B16; --tk-muted: #514940; --tk-team: #A33B25; --tk-fact: #1F6F6A; --tk-me: #8A5F00; --tk-line: #CFC5B4; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tk { --tk-paper: #17130F; --tk-card: #211C16; --tk-ink: #F3ECE0; --tk-muted: #B9AE9F; --tk-team: #FF9477; --tk-fact: #5CC8BE; --tk-me: #F2C14E; --tk-line: #3A332A; }
+  :root:not([data-theme="light"]) .tk, :root:not([data-theme="light"]) #b2q { --tk-paper: #17130F; --tk-card: #211C16; --tk-ink: #F3ECE0; --tk-muted: #B9AE9F; --tk-team: #FF9477; --tk-fact: #5CC8BE; --tk-me: #F2C14E; --tk-line: #3A332A; }
 }
-:root[data-theme="dark"] .tk { --tk-paper: #17130F; --tk-card: #211C16; --tk-ink: #F3ECE0; --tk-muted: #B9AE9F; --tk-team: #FF9477; --tk-fact: #5CC8BE; --tk-me: #F2C14E; --tk-line: #3A332A; }
+:root[data-theme="dark"] .tk, :root[data-theme="dark"] #b2q { --tk-paper: #17130F; --tk-card: #211C16; --tk-ink: #F3ECE0; --tk-muted: #B9AE9F; --tk-team: #FF9477; --tk-fact: #5CC8BE; --tk-me: #F2C14E; --tk-line: #3A332A; }
 
 /* a aba vai de borda a borda */
 .shell:has(.tk) { width: 100%; max-width: none; margin: 0; }
@@ -23,12 +23,14 @@
 .tk .barra { position: sticky; top: 0; z-index: 5; background: var(--tk-paper); border-bottom: 1px solid var(--tk-line); }
 .tk .barra > div { max-width: 960px; margin: auto; padding: 4px 16px; display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .tk .barra label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
-.tk #campos { display: contents; }
-.tk .barra .abre-filtros, .tk .barra .abre-indice { display: none; }
 .tk #f-t { width: 170px; }
+.tk .periodos { display: flex; flex-wrap: wrap; gap: 6px; }
+.tk .barra .periodos button[aria-pressed="true"] { background: var(--tk-ink); color: var(--tk-paper); }
 .tk .barra select { max-width: 230px; }
 
-.tk main { max-width: 992px; margin: auto; padding: 0 16px; }
+/* a página tem um só main: os dois blocos .tk e o quadro (section#b2q, fora de .tk) ficam dentro dele */
+main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
+#b2q { margin: 16px 0; padding: 16px; background: var(--tk-paper); border: 1px solid var(--tk-line); border-radius: 12px; }
 .tk section { padding: 14px 0; scroll-margin-top: 72px; }
 .tk section + section { border-top: 1px solid var(--tk-line); padding-top: 20px; }
 .tk #b1 { padding-top: 12px; }
@@ -56,8 +58,17 @@
 .tk svg text.mu { fill: var(--tk-muted); }
 .tk svg text.t-equipe { fill: var(--tk-team); }
 .tk svg text.t-factory { fill: var(--tk-fact); }
-.tk .cena { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 860px; margin: 8px auto; }
-.tk .cena svg { background: var(--tk-card); border-radius: 12px; }
+/* a cena: uma pessoa e, em cartões de 196 × 108 (4 colunas; 3 até 1100 px; 2 de 171 × 104 no celular) */
+.tk .cena { margin: 8px auto 0; }
+.tk .cena-grade { display: grid; grid-template-columns: repeat(4, 196px); gap: 12px; justify-content: center; margin: 12px 0; }
+@media (max-width: 1100px) { .tk .cena-grade { grid-template-columns: repeat(3, 196px); } }
+.tk section button.cena-cartao { width: 196px; min-height: 108px; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 0; text-align: left; font-size: 12px; line-height: 18px; color: var(--tk-ink); background: var(--tk-card); border: 2px solid var(--tk-line); border-radius: 12px; padding: 8px 12px; }
+.tk section button.cena-cartao[data-estado="trabalhando"] { background: var(--tk-fact); border-color: var(--tk-fact); color: var(--tk-paper); }
+.tk section button.cena-cartao[data-estado="parada"] { border-style: dashed; border-color: var(--tk-muted); }
+.tk section button.cena-cartao[aria-pressed="true"] { border-color: var(--tk-ink); }
+.tk .cena-nome { font-size: 16px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.tk .cena-filtrando { font-weight: 600; }
+.tk .cena-sem { margin: 8px 0 0; }
 .tk .gente { fill: none; stroke: var(--tk-team); stroke-width: 1.6; stroke-dasharray: 4 2; }
 .tk .gente.constroi { fill: var(--tk-team); fill-opacity: .4; }
 .tk .hachura { stroke: var(--tk-team); stroke-width: 3; }
@@ -90,15 +101,6 @@
 .tk .est { border: 1.5px dashed var(--tk-team) !important; background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--tk-team) 10%, transparent) 7px 9px); }
 .tk .med { border: 1.5px solid var(--tk-fact) !important; }
 
-.tk .quadro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; align-items: start; }
-.tk .colq { background: var(--tk-card); border-radius: 12px; padding: 8px; }
-.tk .colq ul { list-style: none; margin: 0 0 8px; padding: 2px; display: flex; flex-direction: column; gap: 8px; }
-.tk section .colq > button { width: 100%; font-size: 13px; }
-.tk .colq li button { width: 100%; text-align: left; font-size: 13px; line-height: 18px; border-color: var(--tk-line); }
-.tk .colq .h { display: block; margin-top: 6px; padding: 2px 6px; border-radius: 6px; }
-.tk .situ { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
-.tk .situ div { background: var(--tk-card); border-radius: 12px; padding: 8px 12px; font-size: 14px; line-height: 20px; }
-.tk .situ b { display: block; font: 600 28px/34px var(--font-fraunces), Georgia, serif; }
 
 .tk table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 22px; margin: 12px 0; table-layout: fixed; font-variant-numeric: tabular-nums; }
 .tk th, .tk td { text-align: left; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--tk-line); vertical-align: top; }
@@ -114,7 +116,6 @@
 .tk .apoio { font-size: 18px; line-height: 28px; }
 .tk .etq { display: inline-block; font: 600 13px/20px var(--font-geist-sans), system-ui, sans-serif; color: var(--tk-team); border: 1.5px dashed var(--tk-team); border-radius: 6px; padding: 1px 8px; vertical-align: middle; margin-left: 8px; background: var(--tk-card); }
 
-.tk .indice { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; font-size: 13px; line-height: 24px; padding: 0 16px; background: var(--tk-paper); }
 .tk .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 32px; max-width: 900px; margin: 0 auto; align-items: start; }
 .tk .dois > * { width: 100%; margin: 0; }
 .tk .dois.centro { align-items: center; }
@@ -172,7 +173,6 @@
 .tk button.num.est { background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--tk-team) 10%, transparent) 7px 9px); }
 
 @media (min-width: 761px) {
-  .tk .indice { position: sticky; top: 39px; z-index: 4; border-bottom: 1px solid var(--tk-line); }
   .tk .barra > div { flex-wrap: nowrap; padding: 3px 12px; }
   .tk .barra label { flex: 0 1 auto; white-space: nowrap; }
   .tk .barra button, .tk .barra select, .tk .barra input { min-height: 32px; padding: 3px 8px; font-size: 13px; line-height: 18px; }
@@ -185,17 +185,9 @@
   .tk h1 { font-size: 30px; line-height: 36px; }
   .tk h2 { font-size: 24px; line-height: 30px; }
   .tk .abre { font-size: 18px; line-height: 28px; }
-  .tk .cena, .tk .tres, .tk .quadro, .tk .dois { grid-template-columns: 1fr; }
-  .tk .situ { grid-template-columns: 1fr 1fr; }
-  .tk .cena { max-width: 420px; }
-  .tk .barra .abre-filtros, .tk .barra .abre-indice { display: inline-block; }
-  .tk .indice { display: none; }
-  .tk .indice.on { display: block; position: sticky; top: 53px; z-index: 6; background: var(--tk-paper); border-bottom: 1px solid var(--tk-muted); font-size: 15px; }
-  .tk .indice.on a { display: block; line-height: 44px; }
-  .tk #campos { display: none; width: 100%; }
-  .tk #campos.on { display: grid; gap: 8px; }
-  .tk #campos label { justify-content: space-between; }
-  .tk #campos select, .tk #campos input { width: 240px; }
+  .tk .tres, .tk .dois { grid-template-columns: 1fr; }
+  .tk .cena-grade { grid-template-columns: repeat(2, 171px); }
+  .tk section button.cena-cartao { width: 171px; min-height: 104px; }
   .tk .sugs { grid-template-columns: 1fr; }
   .tk .sugs .sug { display: block; margin-bottom: 12px; }
   .tk table.sal { font-size: 12px; }

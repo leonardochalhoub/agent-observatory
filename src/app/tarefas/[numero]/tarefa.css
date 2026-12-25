@@ -45,6 +45,7 @@
 .tarefa-faixa-linha:has(.supervisor-lugar) .tarefa-faixa { flex-grow: 0; }
 .supervisor-lugar { display: flex; flex: 1 0 auto; align-items: center; min-width: 96px; min-height: 40px; }
 .supervisor-botao { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-width: 96px; height: 40px; padding: 0 12px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (min-width: 900px) and (max-height: 700px) { .supervisor-botao { height: 28px; min-height: 28px; } }
 .supervisor-contagem { flex: none; }
 /* abaixo de 1200 px: números e botão mais justos, para os dois caberem na mesma linha */
 @media (max-width: 1199px) {

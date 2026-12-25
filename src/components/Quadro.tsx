@@ -359,7 +359,7 @@ export function Lista<I extends { numero: number; titulo: string; esperaVoce: bo
  * Quantos cartões a coluna fechada mostra. Mede os que estão na tela e, se todos couberem, desenha mais um para medir;
  * tudo antes de pintar. A altura guardada vale para o mesmo dado e a mesma largura.
  */
-function useCabem<I extends object>(secao: { current: HTMLElement | null }, cs: I[], limite: number, parado: boolean, texto: string, pe: boolean): number {
+function useCabem<I extends object>(secao: { current: HTMLElement | null }, cs: I[], limite: number, parado: boolean, texto: string, pe: boolean, altura?: number): number {
   const [quantos, setQuantos] = useState(limite);
   const [, refaz] = useReducer((n: number) => n + 1, 0);
   // só o observador, a janela e o filtro esvaziam: conferir a largura na conta entraria em laço quando o cartão a mais traz a barra de rolagem
@@ -404,12 +404,22 @@ function useCabem<I extends object>(secao: { current: HTMLElement | null }, cs: 
       if (altura === undefined) break;
       conhecidas.push(altura);
     }
-    const livre = livreDaColuna({
-      janela: window.innerHeight,
-      rodape: document.querySelector('[data-testid="rodape"]')?.getBoundingClientRect().height ?? 0,
-      topo: lista.getBoundingClientRect().top + window.scrollY,
-      pe,
-    });
+    // com `altura` (a página que põe o quadro num cartão), a conta usa essa altura e mede o topo a partir do quadro
+    const livre = livreDaColuna(
+      altura === undefined
+        ? {
+            janela: window.innerHeight,
+            rodape: document.querySelector('[data-testid="rodape"]')?.getBoundingClientRect().height ?? 0,
+            topo: lista.getBoundingClientRect().top + window.scrollY,
+            pe,
+          }
+        : {
+            janela: altura,
+            rodape: 0,
+            topo: lista.getBoundingClientRect().top - (lista.closest<HTMLElement>('[data-testid="quadro"]')?.getBoundingClientRect().top ?? 0),
+            pe,
+          },
+    );
     const k = quantosCabem(livre, conhecidas);
     setQuantos(k === conhecidas.length && k < cs.length ? k + 1 : Math.max(k, 1));
   });
@@ -565,6 +575,7 @@ export function useColuna<I extends { numero: number; titulo: string; esperaVoce
   aoMover,
   aoFalhar,
   atualiza,
+  altura,
 }: {
   coluna: { id: IdColuna; cartoes: I[] };
   /** a coluna com o dado de agora, e onde guardar a de quando o cartão foi pego */
@@ -586,6 +597,8 @@ export function useColuna<I extends { numero: number; titulo: string; esperaVoce
   aoMover: (mudanca: Mudanca) => void;
   aoFalhar: (falha: Falha | null) => void;
   atualiza: () => void;
+  /** altura (px) da página que põe o quadro; sem ela, a da janela */
+  altura?: number;
 }) {
   // `cs` é a coluna inteira (ordem e movimento); `daqui` é o que os filtros da página deixam ver
   const cs = c.cartoes;
@@ -608,7 +621,7 @@ export function useColuna<I extends { numero: number; titulo: string; esperaVoce
     : daqui;
   const [confirma, setConfirma] = useState<number | null>(null);
   const confirmando = cs.some((i) => i.numero === confirma);
-  const quantos = useCabem(secao, filtrados, limite, parado || confirmando, texto, pe);
+  const quantos = useCabem(secao, filtrados, limite, parado || confirmando, texto, pe, altura);
   // depois de a tela assentar: o próximo dado novo compara com os lugares filtrados ou reordenados, e nenhum cartão voa
   const chaveDaOrdem = cs.map((i) => i.numero).join();
   useEffect(() => aoFiltrar(), [texto, chaveDaOrdem, refiltro, aoFiltrar]);
@@ -810,6 +823,7 @@ interface PropsColuna {
   /** pede o quadro de novo */
   atualiza: () => void;
   aoFalhar: (falha: Falha | null) => void;
+  altura?: number;
 }
 
 interface Falha {
@@ -827,7 +841,7 @@ interface Mudanca {
   ordem: number[];
 }
 
-function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar }: PropsColuna) {
+function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar, altura }: PropsColuna) {
   const id = useId();
   const [pedida, setAberta] = useState(false);
   const secao = useRef<HTMLElement>(null);
@@ -862,6 +876,7 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
     aoMover,
     aoFalhar,
     atualiza,
+    altura,
   });
 
   // recolher volta ao alto da página e devolve o foco à setinha; o efeito roda depois que a lista encolhe
@@ -957,7 +972,7 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
 }
 
 /** Quadro ao vivo. `dados` é a última resposta boa (fica na tela durante a troca de período); `pendente` marca a troca. */
-export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tentar }: { dados: Dados | null; factory: string | null; passa?: Passa; semNada: boolean; pendente: boolean; falhou: boolean; tentar: () => void }) {
+export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tentar, altura }: { dados: Dados | null; factory: string | null; passa?: Passa; semNada: boolean; pendente: boolean; falhou: boolean; tentar: () => void; altura?: number }) {
   useIdioma();
   const [pausa, alterna] = usePausa();
   const id = useId();
@@ -1122,6 +1137,7 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
               desfaz={() => desfaz(c.id)}
               atualiza={tentar}
               aoFalhar={setFalha}
+              altura={altura}
             />
           ))}
         </div>

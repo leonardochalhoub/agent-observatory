@@ -1,50 +1,51 @@
-// O recorte da aba: o que a pessoa escolheu, como vai para o endereço e como volta dele.
-import { periodo, type ContasJson } from "@/lib/tokenomics";
+// O recorte da aba: o que a pessoa escolheu, como vai para o endereço e como volta dele. Funções puras.
 
-export type Periodo = "tudo" | "7" | "3" | "outro";
-/** `de` e `ate` só valem com o período "outro"; nos demais saem da janela de agora. */
-export type Escolha = { p: Periodo; de: string; ate: string; f: string; t: string | null };
+export type Periodo = "dia" | "semana" | "mes" | "6meses";
+export type Escolha = { p: Periodo; f: string; t: string | null };
 
-export const INICIO: Escolha = { p: "tudo", de: "", ate: "", f: "", t: null };
+const PERIODOS: readonly string[] = ["dia", "semana", "mes", "6meses"];
+export const INICIO: Escolha = { p: "semana", f: "", t: null };
 
 export const chaveDaTarefa = (x: { n: number; factory: string }) => `${x.n}|${x.factory}`;
 
-export function datasDe(e: Escolha, janela: ContasJson["janela"]): { de: string; ate: string } {
-  return e.p === "outro" ? { de: e.de, ate: e.ate } : periodo(e.p, janela);
-}
-
-/** Factories que têm tarefa ou hora registrada: as que o filtro oferece. */
-export const comDado = (dados: ContasJson) =>
-  dados.factories.filter((f) => dados.tarefas.some((x) => x.factory === f.id) || dados.dias.some((x) => x.factory === f.id && ((x.horasAgente ?? 0) > 0 || (x.horasRelogio ?? 0) > 0)));
-
-const dataBoa = (s: string | null): s is string => {
-  if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const d = new Date(`${s}T12:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+/** Uma factory na cena: o formato de `factories` (e de `sem`) em `src/server/factories.ts`. */
+export type CenaFactory = {
+  id: string;
+  nome: string;
+  estado: "trabalhando" | "esperando-voce" | "parada" | "sem-registro";
+  agentesAgora: number;
+  execucoes: number;
+  concluidas: number;
+  ultimaAtividade: string | null;
 };
 
-/** Entrada ruim é ignorada: sobra o que se entende. */
-export function doEndereco(busca: string, dados: ContasJson): Escolha {
+const ORDEM: Record<CenaFactory["estado"], number> = { trabalhando: 0, "esperando-voce": 1, parada: 2, "sem-registro": 3 };
+
+/** Quem entra na cena: as factories com execução ou concluída no período, trabalhando primeiro; empate, pelo nome. */
+export function cenaDe(fs: CenaFactory[]): CenaFactory[] {
+  return fs.filter((f) => f.execucoes > 0 || f.concluidas > 0).sort((a, b) => ORDEM[a.estado] - ORDEM[b.estado] || a.nome.localeCompare(b.nome));
+}
+
+/** A linha "Sem factory": some quando não tem execução nem concluída no período (nunca mostra zero). */
+export function linhaSemFactory(sem: CenaFactory): CenaFactory | null {
+  return sem.execucoes > 0 || sem.concluidas > 0 ? sem : null;
+}
+
+/** Entrada ruim é ignorada: período que não existe vira Semana; factory fora da lista some. */
+export function doEndereco(busca: string, ids: readonly string[]): Escolha {
   const q = new URLSearchParams(busca);
-  const [de, ate, f, t] = [q.get("de"), q.get("ate"), q.get("factory"), q.get("tarefa")];
+  const [p, f, t] = [q.get("periodo"), q.get("factory"), q.get("tarefa")];
   const e: Escolha = { ...INICIO };
-  if (t && dados.tarefas.some((x) => chaveDaTarefa(x) === t)) e.t = t;
-  else if (f && comDado(dados).some((x) => x.id === f)) e.f = f;
-  if (dataBoa(de) || dataBoa(ate)) {
-    const a = dataBoa(de) ? de : dados.janela.de;
-    const b = dataBoa(ate) ? ate : dados.janela.ate;
-    if (a <= b) Object.assign(e, { p: "outro", de: a, ate: b });
-  }
+  if (p && PERIODOS.includes(p)) e.p = p as Periodo;
+  if (t) e.t = t;
+  else if (f && ids.includes(f)) e.f = f;
   return e;
 }
 
-export function paraEndereco(e: Escolha, janela: ContasJson["janela"]): string {
+/** Semana é o padrão e não aparece no endereço. */
+export function paraEndereco(e: Escolha): string {
   const q = new URLSearchParams();
-  if (e.p !== "tudo") {
-    const { de, ate } = datasDe(e, janela);
-    q.set("de", de);
-    q.set("ate", ate);
-  }
+  if (e.p !== INICIO.p) q.set("periodo", e.p);
   if (e.f) q.set("factory", e.f);
   if (e.t) q.set("tarefa", e.t);
   const texto = q.toString();

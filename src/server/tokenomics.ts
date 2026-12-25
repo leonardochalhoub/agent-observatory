@@ -374,7 +374,7 @@ function intervalosDasExecucoes(db: Db): Map<number, Intervalo[]> {
   const primeiro = new Map<number, { run_id: number; ferramenta: string; de: number; ate: number }>();
   const comandos = db.raw.prepare(
     `SELECT tc.id AS chamada, tc.run_id, tc.name AS ferramenta, tc.ts AS de, tr.ts AS ate
-     FROM event tc JOIN event tr ON tr.run_id = tc.run_id AND tr.ref = tc.ref AND tr.type = 'tool_result'
+     FROM event tc JOIN event tr ON +tr.run_id = tc.run_id AND tr.ref = tc.ref AND tr.type = 'tool_result'
      WHERE tc.type = 'tool_call' AND tc.ref IS NOT NULL AND tc.ts IS NOT NULL AND tr.ts IS NOT NULL
        AND tc.run_id IN (SELECT value FROM json_each(?1))`,
   );
