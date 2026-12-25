@@ -237,9 +237,10 @@ describe("Bordas", () => {
     expect(contaEquipe(CFG, OITO, { H: null, dono: null }).prazo).toBeNull();
   });
 
-  test("legado: as chaves antigas da config (times, cambio, fontes, fotos) continuam nela", () => {
+  test("legado: as chaves da config (cambio, fontes, fotos) continuam nela, e a equipe antiga (times) saiu (folha equipe-na-tela)", () => {
     const cfg = config as Record<string, unknown>;
-    for (const k of ["times", "cambio", "fontes", "fotos"]) expect(cfg, k).toHaveProperty(k);
+    for (const k of ["cambio", "fontes", "fotos", "equipe"]) expect(cfg, k).toHaveProperty(k);
+    expect(cfg).not.toHaveProperty("times");
   });
 
   test("colisao: um papel com zero pessoas sai do custo e não muda o prazo (gerente não constrói)", () => {
