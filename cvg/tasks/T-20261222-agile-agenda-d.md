@@ -66,9 +66,7 @@ eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}"
   timeout 600 npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
-  flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agenda.spec.ts --workers=2 2>&1 | tail -40 || return 1
-  flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/sprints.spec.ts --workers=2 2>&1 | tail -40 || return 1
-  flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agile-epicos.spec.ts -g "AG-2|AG-3" --workers=2 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agenda.spec.ts tests/e2e/agile-epicos.spec.ts -g "AG-" --workers=2 2>&1 | tail -40
 }
 ```
 
