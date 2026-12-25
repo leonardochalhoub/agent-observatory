@@ -42,6 +42,9 @@ async function numeroDe(page: Page, id: string): Promise<number> {
   return Number(texto.replace(/\D/g, ""));
 }
 
+/** Texto com os espaços juntos: a lista da Ingestão tem quebras que o innerText traz e o textContent não. */
+const normal = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
+
 /** Troca todo campo `concluidas` do JSON por `n`, em qualquer nível: a conta do cartão é a mesma que a tela lê. */
 const comConcluidas = (v: unknown, n: number): unknown =>
   Array.isArray(v)
@@ -59,9 +62,13 @@ test("AS-8 (B-4, R-3): Factories e Ingestão têm um h1 só, o nome da aba, dent
   ] as const) {
     await page.goto(app.url(caminho));
     const h1 = page.getByRole("heading", { level: 1 });
+    await expect(page.getByTestId("faixa").getByRole("heading", { level: 1 }), `${caminho}: o h1 é o da faixa`).toHaveCount(1);
     await expect(h1, caminho).toHaveCount(1);
     await expect(h1, caminho).toHaveText(titulo);
-    expect((await h1.boundingBox())!.y, `${caminho}: o título cabe na faixa`).toBeLessThan(FAIXA_PX);
+    const faixa = (await page.getByTestId("faixa").boundingBox())!;
+    const topo = (await h1.boundingBox())!.y - faixa.y;
+    expect(topo, `${caminho}: o título está no alto da faixa`).toBeGreaterThanOrEqual(0);
+    expect(topo, `${caminho}: o título está no alto da faixa`).toBeLessThan(FAIXA_PX);
   }
   await page.goto(app.url("/factories/padaria"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(nomeDe("padaria").replace(/^Factory /, ""));
@@ -70,13 +77,13 @@ test("AS-8 (B-4, R-3): Factories e Ingestão têm um h1 só, o nome da aba, dent
 // AS-9 (B-5, R-19, D8): o número de cada cartão de factory fica numa linha, em 1272, 984 e 390 px, com 1.234 concluídas.
 test("AS-9 (B-5, R-19, D8): na aba Factories, com 1.234 concluídas, cada número de cartão cabe numa linha de até 24 px", async ({ page, start }) => {
   const app = await start({ env: { OBS_FACTORIES: fabricas() } });
-  await page.route(/\/api\/factories(\?|$)/, async (rota) => {
-    const r = await rota.fetch();
-    return rota.fulfill({ json: comConcluidas(await r.json(), CONCLUIDAS) });
-  });
+  // a resposta do servidor de prova é lida antes da página abrir: o pedido da tela não depende do servidor no meio do teste
+  const cartoes = comConcluidas(await app.json("/api/factories"), CONCLUIDAS);
+  await page.route(/\/api\/factories(\?|$)/, (rota) => rota.fulfill({ json: cartoes }));
   for (const largura of [1272, 984, 390]) {
     await page.setViewportSize({ width: largura, height: 800 });
     await page.goto(app.url("/factories"));
+    await expect(page.locator(".factory-numeros dd").first()).toBeVisible();
     // conta: 16 px de número com entrelinha 1,5 = 24 px; o `dd` de `.factory-numeros` tem uma linha só
     const alturas = await page.locator(".factory-numeros dd").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
     expect(alturas.length, `${largura} px: há números`).toBeGreaterThan(0);
@@ -90,7 +97,7 @@ test("AS-9 (B-5, R-19, D8): na aba Factories, com 1.234 concluídas, cada númer
 test("AS-12 (B-6, R-9): na Ingestão, a factory no endereço não muda a leitura, e a faixa diz que vale para todas", async ({ page, start }) => {
   const app = await start({ env: { OBS_FACTORIES: fabricas() } });
   await page.goto(app.url("/ingestao"));
-  const semFactory = await page.getByTestId("fontes-lista").innerText();
+  const semFactory = normal(await page.getByTestId("fontes-lista").textContent());
   await page.goto(app.url("/ingestao?factory=padaria"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ingestão");
   await expect(page.getByText("A leitura vale para todas as factories.")).toBeVisible();

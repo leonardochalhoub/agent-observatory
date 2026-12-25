@@ -58,25 +58,24 @@ test("AS-14 (B-9, A-4): em FinOps, cada linha da factory diz o custo dela em dó
   const app = await start({ env: { OBS_FACTORIES: fabricas() } });
   const conta = await app.json("/api/finops?period=mes");
   const padaria = conta.byFactory.find((x: any) => x.key === "padaria");
+  // a linha de cada factory traz o custo no bloco `metric` (nanodólares): dólar = nanoUsd / 1e9
   // conta: `usd` da Padaria em byFactory (porCusto, lib/barras.ts), com duas casas, como a tela escreve
-  const esperado = `≈ US$ ${(padaria?.usd ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const esperado = `≈ US$ ${((padaria?.metric.nanoUsd ?? 0) / 1e9).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   await page.goto(app.url("/finops?period=mes"));
   await seta(page).click();
   expect(await opcao(page, "padaria").getByTestId("faixa-numero").innerText()).toBe(esperado);
   await page.keyboard.press("Escape");
-  const soma = conta.byFactory.reduce((s: number, x: any) => s + x.nanoUsd, 0);
+  const soma = conta.byFactory.reduce((s: number, x: any) => s + (x.metric.nanoUsd ?? 0), 0);
   expect(soma).toBe(conta.total.nanoUsd);
 });
 
 // AS-15 (legado): resposta do Dashboard sem porFactory deixa a linha sem número e a lista aberta.
 test("AS-15 (legado): no Dashboard, resposta sem porFactory deixa a linha sem número e a lista aberta", async ({ page, start }) => {
   const app = await start({ env: { OBS_FACTORIES: fabricas() } });
-  await page.route(/\/api\/dashboard(\?|$)/, async (rota) => {
-    const r = await rota.fetch();
-    const corpo = await r.json();
-    delete corpo.porFactory;
-    return rota.fulfill({ json: corpo });
-  });
+  // a resposta do servidor de prova é lida antes da página abrir: o pedido da tela não depende do servidor no meio do teste
+  const corpo = await app.json("/api/dashboard?periodo=semana");
+  delete corpo.porFactory;
+  await page.route(/\/api\/dashboard(\?|$)/, (rota) => rota.fulfill({ json: corpo }));
   await page.goto(app.url("/"));
   await expect(page.getByTestId("faixa-seta")).toBeVisible();
   await seta(page).click();
