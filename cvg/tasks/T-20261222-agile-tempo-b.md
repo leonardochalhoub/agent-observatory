@@ -38,9 +38,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T13:00:39Z
 evidence_refs: []
 
 tests:
@@ -53,6 +53,10 @@ signed_off: true
 signed_off_by: supervisor:Paula
 signed_off_at: 2026-12-25T12:42:52Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:242989c801c016e0e455b1aec2f36f69eeb866628f08f9d18cee0b27b0823407
+accepted_tier: 1
+accepted_attempt_id: b19165f3-dca8-4765-9f82-d7bb8e07e28e
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:242989c801c016e0e455b1aec2f36f69eeb866628f08f9d18cee0b27b0823407
+acceptance_record_digest: sha256:054746945cced3bc839922ce31339d2cd18a768ba866b293450d04f7cdaf619a
 ---
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
 
