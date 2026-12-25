@@ -32,9 +32,10 @@ execution_backend: any
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marina
+signed_off_at: 2026-12-25T11:52:37Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8e210823c1f3fc404d3ac775a6b618322cde2c10489aa528f0f87e7c110a3446
 ---
 Papel: worker Davi | especialista-telas.
 
