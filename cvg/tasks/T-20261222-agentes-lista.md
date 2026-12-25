@@ -16,6 +16,7 @@ touches_paths:
   - src/components/MaisPaginas.tsx
   - src/i18n/casca.json
   - src/lib/idioma.ts
+  - src/server/respostas-worker.ts
 creates_paths:
   - src/lib/agentes.ts
   - src/components/Agentes.tsx
@@ -77,6 +78,7 @@ Depende da conta por agente (`agentes-conta`, em aceitação): `src/server/agent
 - **B-13** — Larguras: a 390 a lista vira cartões (`li.cartao-agente`, um por linha), com as mesmas informações (nome, papel · catálogo, chamadas, tokens, custo, modelos, tempo e última vez) e "nunca chamado" nos casos de zero; de 601 a 984 a tabela tem seis colunas e a última vez vai abaixo do custo; a partir de 985, sete colunas. (A-7) [pedido: "tudo sobre nossos agentes"]
 - **B-14** — Começo da página: a 1272 × 649 o título, os filtros, a linha-resumo, a busca e as primeiras quatro linhas cabem sem rolar a página. A lista começa com quatro linhas de agentes; "Ver a lista inteira (N)" mostra todas e "Recolher" volta às quatro. Recolhida, não mostra a linha sem especialidade (B-9). Ao digitar na busca, a lista abre inteira. O cabeçalho da tabela fica fixo ao rolar a caixa. (A-7) [pedido: "lista ordenada"]
 - **B-15** — Total: com a lista aberta, uma linha diz o total das linhas mostradas: chamadas, tokens e custo, somados de todas as linhas da conta (inclusive a sem especialidade); chamada sem preço fica fora do custo e é contada à parte ("N sem dado de custo fora da soma"). Mesmo período e mesma factory do FinOps dão o mesmo número: conferido na prévia, depois do merge. (R-9; A-6) [pedido: "custos"]
+- **B-16** — Rota na linha à parte: `GET /api/agentes` está em `ROTAS` de `src/server/respostas-worker.ts` (`["/api/agentes", agentes]`, com `import { GET as agentes } from "@/app/api/agentes/route"`). Toda rota de `src/app/api` que passa a Request para `reply` está em `ROTAS` (RW-1). Sem a linha, a rota responde 500 no servidor e a página não carrega [pedido: "tudo sobre nossos agentes"]
 
 ## Context
 - Dados: `LinhaDoAgente`, `TokensDaLinha` e `Apoio` de `src/server/agentes.ts` (conta). A tela importa só o tipo (`import type`); nenhum código do servidor entra no cliente.
@@ -95,6 +97,7 @@ Quem abre `/agentes` vê quais agentes existem, quantas vezes cada um foi chamad
 ## Mensagens esperadas na base (`origin/painel-v1` de hoje, com os testes desta folha)
 - `tests/unit/agentes-lista.spec.ts`: cai no import de `src/lib/agentes` (módulo não existe). Os 10 casos caem com essa mesma razão.
 - `tests/unit/idioma.spec.ts` e `tests/unit/idioma-principal.spec.ts`: ID-1 cai porque `tests/fixtures/idioma/agentes.json` e o texto novo de `casca.json` não existem no `src/i18n` de hoje.
+- `tests/unit/respostas-rotas.spec.ts`: RW-1 cai com `expected ['/api/agentes'] to deeply equal []` (a rota existe e chama `reply` com a Request, mas não está em `ROTAS`); RW-2 passa. Conferido contra `origin/painel-v1` em 25/12.
 - `tests/e2e/agentes-lista.spec.ts`: LS-1 a LS-7 caem porque `/agentes` não existe (404).
 - `tests/e2e/menu-da-barra.spec.ts`, `menu-390.spec.ts`, `casca.spec.ts` (C7), `visual-geral.spec.ts` (V3) e `barra-e-menu.spec.ts` (A-5): caem no rótulo novo e na contagem de três cartões.
 
@@ -121,6 +124,7 @@ Papel: MAIÚSCULAS iguais nos três idiomas (são nomes da Factory; decisão des
 6. `src/i18n/agentes.json` (novo): as chaves de "Rótulos", com os mesmos valores da fixture.
 7. `src/i18n/casca.json` (muda): as três chaves de "Rótulos" de casca (troca duas e acrescenta uma).
 8. `src/lib/idioma.ts` (muda): importa `agentes.json` e o espalha em `TEXTOS`, como as outras tabelas.
+9. `src/server/respostas-worker.ts` (muda): acrescenta `["/api/agentes", agentes]` ao mapa `ROTAS`, com `import { GET as agentes } from "@/app/api/agentes/route";` na ordem alfabética dos imports. Nada mais nesse arquivo (B-16; RW-1).
 
 ## Armadilhas
 - Não crie chave nova que já exista (`Agentes`, `Chamadas`, `Tokens`, `Custo`, `Papel`, `Buscar`, `Recolher`, `sem dado`, `Dia`, `Mês`…): o teste de idioma acusa a repetição. Procure com `grep -rn '"<chave>"' src/i18n` antes de criar.
@@ -137,7 +141,7 @@ Papel: MAIÚSCULAS iguais nos três idiomas (são nomes da Factory; decisão des
 # eval_1: tipos e as funções puras da lista (unidade), com os testes de idioma e de estática; até 2 min no total (80 s de tipos, 40 s de unidade)
 eval_1() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" && export FABRICA_VAGAS=8 FABRICA_VAGAS_PROJETO=8 && timeout 80 npm run typecheck 2>&1 | tail -40 && timeout 40 npx vitest run tests/unit/agentes-lista.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/static.spec.ts 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export FABRICA_VAGAS=8 FABRICA_VAGAS_PROJETO=8 && timeout 80 npm run typecheck 2>&1 | tail -40 && timeout 40 npx vitest run tests/unit/agentes-lista.spec.ts tests/unit/respostas-rotas.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/static.spec.ts 2>&1 | tail -40
 }
 # eval_2: a tela e o menu no navegador, com o site já compilado (a compilação vem antes e fora da trava de telas); casos com -g; navegador até 3 min no total; a troca do rótulo do menu mexe no arquivo inteiro de menu-da-barra, por isso o tempo passa do teto (motivo escrito aqui)
 eval_2() {
@@ -154,7 +158,7 @@ success_criteria:
     description: "a lista pura (ordem com empate e nulo no fim, busca, separação dos sem especialidade, tokens, nunca chamado e sem dado, papel, data) e os testes de idioma e estáticos (unidade e tipos)"
     runnable: bash
     check_type: deterministic
-    verifies: [B-4, B-5, B-6, B-7, B-8, B-9, B-10, B-12]
+    verifies: [B-4, B-5, B-6, B-7, B-8, B-9, B-10, B-12, B-16]
     terminal: false
     expected_duration_sec: 120
   - id: eval_2

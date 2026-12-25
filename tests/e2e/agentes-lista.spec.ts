@@ -34,7 +34,8 @@ test("LS-1: o três pontos lista Desempenho, Ingestão e Agentes; Agentes abre /
   await expect(page.getByRole("heading", { level: 1, name: "Agentes" })).toBeVisible();
   // B-2: o período padrão é Mês; o botão Dia manda period=dia para a rota
   const pedido = page.waitForRequest((r) => r.url().includes("/api/agentes") && r.url().includes("period=dia"));
-  await page.getByRole("button", { name: "Dia" }).click();
+  // exact: "Tempo mediano" também contém "dia" (mediano), então o nome curto casaria com dois botões
+  await page.getByRole("button", { name: "Dia", exact: true }).click();
   await pedido;
   await ctx.close();
 });
@@ -105,11 +106,17 @@ test("LS-4: Pausar segura a atualização ao vivo; Retomar a devolve", async ({ 
   await mocka(page, pedidos);
   await page.goto(app.url("/agentes"));
   await expect.poll(() => pedidos.n).toBeGreaterThan(0);
-  await page.getByRole("button", { name: /Pausar/ }).click();
+  // o controle de pausa mora dentro da pílula: abre a pílula ("Abrir a pausa e os tempos") e só então clica
+  const pilula = () => page.getByRole("button", { name: /Abrir a pausa e os tempos/ }).click();
+  await pilula();
+  await page.getByRole("button", { name: /Pausar atualização/ }).click();
   const antes = pedidos.n;
   await page.waitForTimeout(20_000); // intervalo padrão do ao vivo (ver TEMPOS_ATUALIZAR_S em data.ts): pelo menos uma atualização em 20 s, se não estivesse pausado
   expect(pedidos.n).toBe(antes);
-  await page.getByRole("button", { name: /Retomar/ }).click();
+  // se a pílula ficou aberta depois do clique, o botão já está à vista; abrir de novo a fecharia
+  const retomar = page.getByRole("button", { name: /Retomar atualização/ });
+  if (!(await retomar.isVisible())) await pilula();
+  await retomar.click();
   await expect.poll(() => pedidos.n, { timeout: 25_000 }).toBeGreaterThan(antes);
   await ctx.close();
 });
@@ -131,10 +138,12 @@ test("LS-5: nos três idiomas, cabeçalho, nunca chamado e números seguem a tab
     await expect(tabela.getByRole("columnheader", { name: new RegExp(TABELA["Tempo mediano"]![i]!) })).toBeVisible();
     await expect(tabela.getByText(TABELA["nunca chamado"]![i]!, { exact: true })).toHaveCount(6);
     // o custo segue o padrão do idioma (dólar sempre com US$, duas casas); o total vem recolhido e aberto logo abaixo
-    const fmt = (n: number, c = 0) => new Intl.NumberFormat(local, { minimumFractionDigits: c, maximumFractionDigits: c }).format(n);
+    // mesma opção de format.ts (useGrouping "always"): o espanhol também põe ponto no milhar de 4 dígitos (1.249)
+    const fmt = (n: number, c = 0) => new Intl.NumberFormat(local, { useGrouping: "always", minimumFractionDigits: c, maximumFractionDigits: c }).format(n);
     await expect(tabela.getByText(`≈ US$ ${fmt(90, 2)}`)).toBeVisible();
-    await page.getByRole("button", { name: new RegExp(TABELA["Ver a lista inteira ({n})"]![i]!.split("{n}")[0]!) }).click();
-    // 1.249 tokens: milhar com separador do idioma (o espanhol só põe ponto a partir de 10.000)
+    // texto literal (sem regex): "Ver la lista entera (" é só o começo do nome, e o nome casa por substring
+    await page.getByRole("button", { name: TABELA["Ver a lista inteira ({n})"]![i]!.split("{n}")[0]! }).click();
+    // 1.249 tokens com o separador do idioma
     await expect(page.getByText(new RegExp(`${fmt(335)} .*${fmt(1249)}`))).toBeVisible();
     // papel em maiúsculas e modelo em negrito, nos três idiomas
     await expect(tabela.getByText("WORKER").first()).toBeVisible();
