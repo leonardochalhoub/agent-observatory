@@ -165,12 +165,8 @@ Reverter o commit da folha.
 
 ## Do-Not-Touch
 - `src/lib/equipe.ts` (folha equipe-conta; esta folha só importa)
-- `src/lib/tokenomics.ts`
-- `src/server/tokenomics.ts`
-- `src/server/risco.ts` (folha risco-medido, ainda não existe)
 - `src/server/codigo.ts` (folha codigo-por-dia)
 - `src/server/ingest-worker.ts` (folha codigo-por-dia)
-- `src/lib/medidas.ts` (folha risco-medido)
 - `src/components/tokenomics/equipe.tsx` (folha equipe-na-tela)
 - `src/components/tokenomics/engenheiro.tsx` (folha equipe-na-tela)
 - `src/components/tokenomics/como.tsx` (folha equipe-na-tela)
