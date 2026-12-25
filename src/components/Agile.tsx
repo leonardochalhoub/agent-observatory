@@ -13,6 +13,7 @@ import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
 import { NovoEpico } from "./NovoEpico";
+import { QuadroAgile, type HistoriaDoQuadro } from "./QuadroAgile";
 import { haQuanto } from "@/lib/factories";
 import { datas, t, type Chave } from "@/lib/idioma";
 import { formatDateTime } from "@/lib/period";
@@ -27,8 +28,10 @@ interface Epico { chave: string; factory: string; nome: string; objetivo: string
 interface Resposta {
   factories: { id: string; nome: string; sigla: string }[];
   epicos: Epico[];
-  historias: Historia[];
+  historias: HistoriaDoQuadro[];
   avisos: { tipo: "sem-registro" | "linha-ilegivel"; n?: number }[];
+  /** a ordem guardada pelo dono (a do Dashboard): o quadro e a conta do Dashboard leem a mesma */
+  ordem: { versao: number; lista: number[] };
 }
 
 type Medida = "quantidade" | "pontos";
@@ -603,45 +606,66 @@ export function Agile() {
   const historias = mostradas.flatMap((f) => f.historias);
   const agenda = params.get("visao") === "agenda";
   if (params.get("visao") === "como") return <ComoTrabalhamos />;
+  // o cabeçalho das duas visões de dados: título, ao vivo, visões e busca. O quadro usa o mesmo, sem a medida e o "Abrir todos" da árvore
+  const quadro = params.get("visao") === "quadro";
+  const rotuloBusca = quadro ? t("Buscar épico, história ou responsável") : t("Buscar épico ou história");
+  const cab = (
+    <>
+      <h1>{t("Agile")}</h1>
+      <AoVivo dados={certo} />
+      <VisoesDaAgile />
+      <span className="agile-busca">
+        <Icone d={ICONES.busca} />
+        <input
+          ref={campo}
+          type="search"
+          aria-label={rotuloBusca}
+          placeholder={rotuloBusca}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={200}
+          value={busca}
+          onChange={(e) => escreve(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            escreve("");
+          }}
+        />
+        {busca && (
+          <button
+            type="button"
+            aria-label={t("Limpar a busca")}
+            onClick={() => {
+              escreve("");
+              campo.current?.focus();
+            }}
+          >
+            <Icone d={ICONES.limpa} />
+          </button>
+        )}
+      </span>
+    </>
+  );
+  if (quadro) {
+    return (
+      <div className="agile">
+        <QuadroAgile cab={cab} dados={data} falhou={falhou} tentar={tentar} factory={escolhida} q={q} />
+      </div>
+    );
+  }
   return (
     <div className="agile" onKeyDown={teclas}>
       <div className="agile-cab">
-        <h1>{t("Agile")}</h1>
-        <AoVivo dados={certo} />
-        <VisoesDaAgile />
-        {!agenda && (
+        {agenda ? (
           <>
-            <span className="agile-busca">
-              <Icone d={ICONES.busca} />
-              <input
-                ref={campo}
-                type="search"
-                aria-label={t("Buscar épico ou história")}
-                placeholder={t("Buscar épico ou história")}
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={200}
-                value={busca}
-                onChange={(e) => escreve(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== "Escape") return;
-                  e.preventDefault();
-                  escreve("");
-                }}
-              />
-              {busca && (
-                <button
-                  type="button"
-                  aria-label={t("Limpar a busca")}
-                  onClick={() => {
-                    escreve("");
-                    campo.current?.focus();
-                  }}
-                >
-                  <Icone d={ICONES.limpa} />
-                </button>
-              )}
-            </span>
+            <h1>{t("Agile")}</h1>
+            <AoVivo dados={certo} />
+            <VisoesDaAgile />
+          </>
+        ) : (
+          <>
+            {cab}
             <div className="agile-medida" role="group" aria-label={t("O que as barras medem")}>
               <button type="button" aria-pressed={medida === "quantidade"} onClick={() => setMedida("quantidade")}>{t("Quantidade")}</button>
               <button type="button" aria-pressed={medida === "pontos"} onClick={() => setMedida("pontos")}>{t("Pontos")}</button>
