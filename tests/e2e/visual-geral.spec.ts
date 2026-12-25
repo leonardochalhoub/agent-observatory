@@ -58,7 +58,7 @@ test("V3: foco visível nas abas e no Tema, com anel de 2 px e contraste de 3:1 
   await cada(browser, app, async (page, r, tela, w) => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const barra = await page.evaluate(() => getComputedStyle(document.querySelector("header.top")!).backgroundColor);
-    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics", "Mais páginas: Desempenho e Ingestão", "Português (Brasil)", "Modo escuro"]) {
+    for (const nome of ["Agent Observatory", "Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics", "Mais páginas: Desempenho, Ingestão e Agentes", "Português (Brasil)", "Modo escuro"]) {
       await page.keyboard.press("Tab");
       // o interruptor de tema desenha o anel no trilho, que é a forma que se vê (F28, SB-3)
       const o = await page.evaluate(() => { const e = document.activeElement!; const mais = e.classList.contains("mais"); const s = getComputedStyle(mais ? e.querySelector(".pontos")! : (e.querySelector(".tema-trilho") ?? e), mais ? "::before" : undefined); return { nome: mais ? e.getAttribute("aria-label") : e.textContent || e.getAttribute("aria-label"), w: parseFloat(s.outlineWidth), st: s.outlineStyle, c: s.outlineColor }; });

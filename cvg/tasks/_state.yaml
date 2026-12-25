@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T07:54:12Z
-graph_revision_digest: sha256:c580e57567d51b08030a02771e3fc1b553c1cc24ea8f43cc49f356c204454ab4
+graph_revision_digest: sha256:93b6544ebe78d740d0fd06dfd36c4b840f8c91929ad1d68e7d1392df38a3c2fc
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1219,6 +1219,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-agentes-conta-d
   path: cvg/tasks/T-20261222-agentes-conta-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T07:54:12Z
+  validator_version: 2
+- id: T-20261222-agentes-lista-c2
+  path: cvg/tasks/T-20261222-agentes-lista-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-25T07:54:12Z
@@ -2927,6 +2933,7 @@ ready_queue:
   - T-20261222-aba-factories-c2
   - T-20261222-acertos-no-celular
   - T-20261222-agentes-conta-d
+  - T-20261222-agentes-lista-c2
   - T-20261222-agentes-medidas
   - T-20261222-agile-chave-e
   - T-20261222-agile-conversa
@@ -3155,8 +3162,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 453
-  ready: 424
+  total: 454
+  ready: 425
   in_progress: 0
   blocked: 0
   done: 0

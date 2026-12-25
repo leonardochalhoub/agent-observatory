@@ -20,22 +20,22 @@ const ABAS: Record<Idioma, string[]> = {
 // A-2, A-4 e A-6: textos do anexo B, nos três idiomas
 const TEXTOS: Record<Idioma, { botao: string; pagina: (nome: string) => string; desempenho: string; ingestao: string; frases: [string, string] }> = {
   pt: {
-    botao: "Mais páginas: Desempenho e Ingestão",
-    pagina: (nome) => `${nome}. Mais páginas: Desempenho e Ingestão`,
+    botao: "Mais páginas: Desempenho, Ingestão e Agentes",
+    pagina: (nome) => `${nome}. Mais páginas: Desempenho, Ingestão e Agentes`,
     desempenho: "Desempenho",
     ingestao: "Ingestão",
     frases: ["Quanto cada tarefa passou do previsto, e por quê.", "Os arquivos foram lidos? O que ficou de fora?"],
   },
   es: {
-    botao: "Más páginas: Desempeño e Ingesta",
-    pagina: (nome) => `${nome}. Más páginas: Desempeño e Ingesta`,
+    botao: "Más páginas: Desempeño, Ingesta y Agentes",
+    pagina: (nome) => `${nome}. Más páginas: Desempeño, Ingesta y Agentes`,
     desempenho: "Desempeño",
     ingestao: "Ingesta",
     frases: ["Cuánto pasó cada tarea de lo previsto, y por qué.", "¿Se leyeron los archivos? ¿Qué quedó fuera?"],
   },
   en: {
-    botao: "More pages: Performance and Ingestion",
-    pagina: (nome) => `${nome}. More pages: Performance and Ingestion`,
+    botao: "More pages: Performance, Ingestion and Agents",
+    pagina: (nome) => `${nome}. More pages: Performance, Ingestion and Agents`,
     desempenho: "Performance",
     ingestao: "Ingestion",
     frases: ["How far each task went over the estimate, and why.", "Were the files read? What was left out?"],
@@ -104,7 +104,7 @@ test("A-2: clique, Enter e Espaço abrem o cartão de 320 px, 4 px abaixo da bar
   const barra = (await page.locator("header.top").boundingBox())!;
   expect(c.width).toBeCloseTo(320, 0);
   expect(c.y).toBeCloseTo(barra.y + barra.height + 4, 0);
-  await expect(linhas(page)).toHaveCount(2);
+  await expect(linhas(page)).toHaveCount(3); // 3 cartões: Desempenho, Ingestão e Agentes (T308)
   for (const k of [0, 1]) {
     const l = (await linhas(page).nth(k).boundingBox())!;
     expect(l.height, `linha ${k}: altura`).toBeGreaterThanOrEqual(64);
@@ -180,7 +180,7 @@ test("A-4: em Desempenho e em Ingestão, o botão mostra o nome com o traço de 
     expect(traco[1], `${path}: cor do traço (--color-strong no claro)`).toBe("rgb(0, 0, 0)");
     await expect(page.locator("#mais-paginas a[aria-current='page']"), path).toHaveCount(1);
     await expect(page.locator("#mais-paginas a[aria-current='page']"), path).toHaveAttribute("href", href);
-    await expect(page.locator("#mais-paginas a:not([aria-current])"), path).toHaveCount(1);
+    await expect(page.locator("#mais-paginas a:not([aria-current])"), path).toHaveCount(2); // as outras duas linhas: a atual é uma das três (T308)
     await page.context().close();
   }
 
