@@ -56,6 +56,10 @@ tests:
     - tests/e2e/periodo-tela.ts
     - tests/e2e/periodo-factories.spec.ts
     - tests/e2e/periodo-desempenho.spec.ts
+signed_off: true
+signed_off_by: supervisor:Caio
+signed_off_at: 2026-12-25T20:16:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:9a2438b1511a4ef9f6b87731ebb54093a99f86dc881fb65aed8a40fb18bcefff
 ---
 
 Papel: worker Nina | especialista-telas. Leia a definição dela e atue como tal.
