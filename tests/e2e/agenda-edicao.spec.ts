@@ -223,7 +223,7 @@ test("ED-6 B-5 R-4 A-4 a sugestão ajustada antes do aceite fica no novo horári
 test("ED-7 B-8 A-6 R-6 a gaveta cabe em 390 × 844 e em 1272 × 649, nos dois temas e idiomas", async ({ page, start }) => {
   const app = await start({ env: ambiente(registro()) });
   // idioma e tema vêm do cookie, não da URL
-  const troca = (idioma: string, tema: string) => page.context().addCookies([["obs-idioma", idioma], ["obs-tema", tema]].map(([name, value]) => ({ name: name!, value: value!, url: app.url("/") })));
+  const troca = (idioma: string, tema: string) => page.context().addCookies([["obs-idioma-escolhido", idioma], ["obs-tema", tema]].map(([name, value]) => ({ name: name!, value: value!, url: app.url("/") })));
   await page.setViewportSize({ width: 390, height: 844 });
   await troca("pt", "light");
   await page.goto(agendaURL(app));
