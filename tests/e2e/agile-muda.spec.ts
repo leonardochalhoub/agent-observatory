@@ -193,7 +193,7 @@ test("AM-3 (A-3, R-3): o campo Épico lista só os épicos da Padaria, na ordem 
   await l.locator("button", { hasText: "Estoque sem pressa" }).click();
   await expect(l).toBeHidden();
   await expect(campoEpico(page)).toContainText("Estoque sem pressa");
-  await expect(page.getByText("mudado por você, 24/12 14:30")).toBeVisible();
+  await expect(page.getByText("mudado por você, 24/12 14:30")).toHaveCount(2); // a dos pontos (do dono) e a do épico
   expect(e.gravacoes.at(-1)?.corpo).toEqual({ epico: "EP-2", antes: "EP-1", depois: "EP-2" });
   await page.reload();
   await page.getByRole("button", { name: /^Histórico/ }).click();
