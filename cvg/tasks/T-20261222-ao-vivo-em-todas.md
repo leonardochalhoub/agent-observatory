@@ -78,10 +78,9 @@ tests:
     - tests/unit/leitura-parada.spec.ts
     - tests/unit/aviso-calmo.spec.ts
     - tests/unit/factories-selos.spec.ts
-signed_off: true
-signed_off_by: supervisor:Aurora
-signed_off_at: 2026-12-25T14:16:09Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:1f0c6b7b3ac4ceb5b0dd5a223ec536154c5e1c3068a54c2bfc1e62d214c07d2b
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Nilo | especialista-telas.
 
@@ -143,13 +142,13 @@ Você olha qualquer tela e sabe, sem procurar, se os números são de agora. Pau
 
 - **B-1** (R-1, D4): Traces (lista), a página de um trace, FinOps, Desempenho e o Dashboard se atualizam sozinhos quando chega dado novo, no mínimo de cada tela (ver Open Questions para os mínimos das telas novas: Traces 15 s, a página de um trace 10 s, FinOps 30 s). A hora da pílula acompanha, e nada recarrega a página. [pedido: "eu quero todas ao vivo, com opção de pausar"] (AT-1, AT-2, AT-4, AT-5)
 - **B-2** (R-2, D15): a pílula fica no alto de cada tela, à direita. Em Traces e em FinOps, que não têm título próprio no conteúdo, ela fica numa linha de cima, antes dos filtros (`.ao-cab`). Na página de um trace, ela fica no `.tno-topo`, à direita do nome. Em Desempenho, no `.desempenho-cab`, à direita. No Dashboard, a forma inteira no `.quadro-cab-direita`, no lugar do `LiveStatus`. [pedido: "deixe esses dados do ao vivo mais bonitos"] (AT-1, AT-2, AT-4, AT-5, AT-6)
-- **B-3** (R-2, A-1): a 1272 × 649, o Dashboard não rola com a pílula dentro da linha do quadro (o quadro pode encolher o que é dele, nunca a altura da página). [pedido: "O Dashboard e a página da tarefa DEVEM continuar cabendo na sua tela"] (AT-1; e a página da tarefa, já coberta por CB-1)
-- **B-4** (R-4, F2): falha no pedido: a pílula diz "Sem atualizar" com a hora dos dados que a tela mostra; a faixa `.stale` não existe mais no DOM; o conteúdo não muda de lugar (0 px). [pedido: "DEVE dizer isso na própria pílula"] (AT-4, AT-10)
+- **B-3** (R-2, A-1): a 1272 × 649, o Dashboard não rola com a pílula dentro da linha do quadro (o quadro pode encolher o que é dele, nunca a altura da página). [pedido: "eu quero todas ao vivo, com opção de pausar"] (AT-1; e a página da tarefa, já coberta por CB-1)
+- **B-4** (R-4, F2): falha no pedido: a pílula diz "Sem atualizar" com a hora dos dados que a tela mostra; a faixa `.stale` não existe mais no DOM; o conteúdo não muda de lugar (0 px). [pedido: "muda o ícone e o texto com os dados da última foto"] (AT-4, AT-10)
 - **B-5** (R-9, D5): sem "Pausar movimento" nem "Retomar movimento" no quadro (`quadro-pausa` sai) e na arquitetura (o botão sai da barra do grafo). Pausar pela pílula para dados e movimento juntos: o quadro ganha `data-pausado`, e a tela faz zero pedidos por 10 s. Retomar pede em até 1 s. `giro.ts` lê e grava a mesma pausa de `data.ts`, e a chave `giro` do `localStorage` não existe mais. [pedido: "o botão de pausar está muito feio"] (AT-7)
-- **B-6** (A-2, D2): com o computador pedindo menos movimento (`prefers-reduced-motion`), nada se mexe (anéis, giro e animações do quadro e do desenho ficam parados pelo CSS), e os dados continuam chegando: a pausa não começa sozinha por causa do sistema. [pedido: "Com o computador pedindo menos movimento, nada se mexe"] (AT-9)
+- **B-6** (A-2, D2): com o computador pedindo menos movimento (`prefers-reduced-motion`), nada se mexe (anéis, giro e animações do quadro e do desenho ficam parados pelo CSS), e os dados continuam chegando: a pausa não começa sozinha por causa do sistema. [pedido: "uma animação bonita que simula um ao vivo de TV"] (AT-9)
 - **B-7** (R-16): lista de Traces. Enquanto a primeira resposta não chega, aparece o mesmo aviso de carregando das outras listas (`Estado tipo="carregando"`) e o contador fica vazio. Com a resposta falhando, aparece o aviso de falha com "Tentar de novo", e o contador fica vazio. Nos dois casos, nenhum "0 de 0 traces". [pedido: "acontece bastante isso no site, já te pedi para resolver"] (AT-3)
-- **B-8** (R-17, D11): a 390 e a 360 px, nos três idiomas, a barra do desenho mostra "Aproximar", "Afastar", "Centralizar tudo" e "Mais" em uma linha, cada um com 44 × 44 px ou mais, na mesma altura. "Ir ao SUPERVISOR", o botão dos WORKERS e "Baixar imagem" ficam dentro de "Mais". Em 1272 × 649, a barra não muda de forma (sem "Mais"). [pedido: "Quando 'Pausar movimento' sair da barra do desenho, 'Centralizar tudo' DEVE ficar no lugar dele"] (AT-8)
-- **B-9** (D16, F7): ao abrir, a pílula nasce com a altura de 32 px e a largura que terá com a hora: antes do primeiro dado ela mostra "atualizando…" (ou "Ao vivo") num medidor invisível que reserva a largura final, e nunca diz "reconectando" antes de ter conectado uma vez. A largura não muda quando a hora chega nem quando a busca gira. [pedido: "a hora e a largura da pílula NÃO DEVEM mudar: só o sinal gira"] (AT-11)
+- **B-8** (R-17, D11): a 390 e a 360 px, nos três idiomas, a barra do desenho mostra "Aproximar", "Afastar", "Centralizar tudo" e "Mais" em uma linha, cada um com 44 × 44 px ou mais, na mesma altura. "Ir ao SUPERVISOR", o botão dos WORKERS e "Baixar imagem" ficam dentro de "Mais". Em 1272 × 649, a barra não muda de forma (sem "Mais"). [pedido: "o Botão de pausar está muito feio"] (AT-8)
+- **B-9** (D16, F7): ao abrir, a pílula nasce com a altura de 32 px e a largura que terá com a hora: antes do primeiro dado ela mostra "atualizando…" (ou "Ao vivo") num medidor invisível que reserva a largura final, e nunca diz "reconectando" antes de ter conectado uma vez. A largura não muda quando a hora chega nem quando a busca gira. [pedido: "acontece bastante isso no site, já te pedi para resolver"] (AT-11)
 
 ## Onde mexer (arquivo e função)
 
@@ -234,7 +233,7 @@ Medido no baseline (HEAD 32358328, sem src desta folha, com os testes desta folh
 - colisao: pausar enquanto um aviso chega e enquanto uma resposta está presa: nenhum pedido novo, e a resposta que saiu antes da pausa é descartada (AT-7).
 - tempo: pausada, nenhum pedido em 10 s; a janela da lista de Traces é de 15 s, e a de FinOps, de 30 s, com 10% de folga (AT-2, AT-5).
 - falha: duas falhas seguidas com a hora dos dados que a tela mostra, e a primeira falha da lista de Traces com "Tentar de novo" (AT-3, AT-4, AT-10).
-- real: 1272 × 649 com o Dashboard, 390 e 360 com a barra do desenho, e nomes longos de trace; nenhuma tela rola de lado (AT-1, AT-8).
+- real: 1272 × 649 com o Dashboard, 390 e 360 com a barra do desenho, e nomes longos de trace; nenhuma tela rola de lado (eval_2: AT-1, AT-8).
 
 ## Success Criteria
 
