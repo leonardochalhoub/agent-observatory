@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-escala-do-dono.md`
 - **Contract:** `cvg/execution/T-20261222-escala-do-dono/execution-profile.yaml`
-- **Epoch:** `T-20261222-escala-do-dono@d9fb9ef1125d`
+- **Epoch:** `T-20261222-escala-do-dono@75f636a70b3a`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal

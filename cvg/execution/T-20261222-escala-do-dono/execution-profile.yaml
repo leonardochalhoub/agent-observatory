@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-escala-do-dono@d9fb9ef1125d",
+    "epoch": "T-20261222-escala-do-dono@75f636a70b3a",
     "grants": [
       {
         "capability": "fs.read",
@@ -341,7 +341,7 @@
     "id": "T-20261222-escala-do-dono",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-escala-do-dono.md",
-      "sha256": "d9fb9ef1125d78039e9ab4ba1e00e4ee5eef28cd31122833803d9c3625301c9d"
+      "sha256": "75f636a70b3ac1c1bc3fa236794bbd373f6905fa26be21f80eb7186d6a799129"
     }
   },
   "topology": {
