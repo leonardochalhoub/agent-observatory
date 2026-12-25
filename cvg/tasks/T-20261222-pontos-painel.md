@@ -38,9 +38,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/agile-escala.spec.ts
-    - tests/fixtures/idioma/agile-muda.arquivos
+  na: "testes commitados antes do bind: tests/e2e/agile-escala.spec.ts e tests/fixtures/idioma/agile-muda.arquivos"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
