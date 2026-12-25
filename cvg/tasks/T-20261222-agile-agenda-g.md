@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agile-agenda-f
+id: T-20261222-agile-agenda-g
 title: "Agenda: mover, editar e cancelar os rituais da sprint"
 titulo: "Agenda: mover, editar e cancelar os rituais"
 status: ready
@@ -41,10 +41,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/agenda-rituais.spec.ts ajustado, tests/unit/agenda-edicao.spec.ts, tests/e2e/agenda-edicao.spec.ts, tests/fixtures/idioma/agenda.arquivos), escritos e commitados antes do bind; o worker do laço não mexe em tests/"
-signed_off: true
-signed_off_by: supervisor:Júlia
-signed_off_at: 2026-12-25T10:00:40Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:4e0a9439cd63d45f797c6c13a143caddce101cd0acceef309941e41604d7e52a
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas.
 
@@ -336,7 +335,9 @@ O dono responde; a folha não decide sozinha.
 
 ## Ciclo anterior
 
-- causa: (preencher)
+- causa: a f parou por dois erros dos testes (1000 min não é passo de 15; idioma por URL, e o painel usa cookie)
+- correcao: testes corrigidos e provados verdes, 13 casos, com o código do WORKER
+- skill: factory-licoes
 
 ## Rollback Plan
 
