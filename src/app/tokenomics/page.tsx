@@ -17,11 +17,13 @@ import { Autonomia } from "@/components/tokenomics/autonomia";
 import { Cena, RECORTE } from "@/components/tokenomics/cena";
 import { Centavo } from "@/components/tokenomics/centavo";
 import { Como } from "@/components/tokenomics/como";
+import { Corrida, montadaSeMudou } from "@/components/tokenomics/corrida";
 import { Engenheiro } from "@/components/tokenomics/engenheiro";
 import { Equipe, type Terceira } from "@/components/tokenomics/equipe";
 import { cenaDe, chaveDaTarefa, doEndereco, factoryDoAlto, INICIO, paraEndereco, type CenaFactory, type Escolha, type Periodo } from "@/components/tokenomics/filtro";
 import { Horas24 } from "@/components/tokenomics/horas24";
 import { Onde } from "@/components/tokenomics/onde";
+import { Risco } from "@/components/tokenomics/risco";
 import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } from "@/components/tokenomics/saiu";
 import config from "../../../config/tokenomics.json";
 import "@/components/tokenomics.css";
@@ -226,6 +228,12 @@ export default function Page() {
         </section>
         <section id="b6">
           <Engenheiro c={c} eq={eq} cfg={CONFIG.equipe} verTudo={() => { muda({ ...e, f: "" }); document.getElementById("b6")?.scrollIntoView(); }} />
+        </section>
+        <section id="b6a">
+          <Corrida c={c} cfg={CONFIG.equipe} cambio={dados.cambio?.brlPorUsd ?? CONFIG.cambio?.brlPorUsd ?? 0} de={de} ate={ate} montada={montadaSeMudou(quantos, padrao)} />
+        </section>
+        <section id="b6b">
+          <Risco cfg={CONFIG.equipe} lado={config.lado} />
         </section>
         <section id="b4">
           <Autonomia c={c} abre={abre} />

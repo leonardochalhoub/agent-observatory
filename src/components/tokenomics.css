@@ -321,3 +321,37 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
   from { opacity: 0.35; }
   to { opacity: 1; }
 }
+
+/* Corrida (bloco "lado") e cartões do risco (bloco "risco"): cores só por token, claro e escuro já vêm de :root e do tema. */
+.tk .lado, .tk .risco { margin: 24px 0; min-width: 0; }
+.tk .lado .num, .tk .lado .trilho, .tk .risco b { font-variant-numeric: tabular-nums; }
+.tk .frase-topo { font-size: 20px; line-height: 28px; color: var(--tk-ink); }
+.tk .lado .regua { margin: 16px 0; }
+.tk .lado .regua label { display: grid; gap: 4px; }
+.tk .lado .regua input[type="range"] { width: 100%; margin: 0; min-height: 44px; accent-color: var(--tk-team); }
+.tk .lado-linhas { display: grid; gap: 16px; }
+.tk .linha-lado { min-width: 0; border-top: 1px solid var(--tk-line); padding-top: 12px; }
+.tk .linha-lado[data-linha="factory"] { border-top-color: var(--tk-fact); }
+.tk .lado .trilho { position: relative; height: 12px; margin: 6px 0 12px; background: var(--tk-line); border-radius: 6px; overflow: hidden; }
+.tk .lado .barra-prov { position: absolute; left: 0; top: 0; bottom: 0; background: var(--tk-team); border-radius: 6px; }
+.tk .linha-lado[data-linha="factory"] .barra-prov { background: var(--tk-fact); }
+.tk .lado .faixa-est { position: absolute; top: 50%; border-top: 2px dashed var(--tk-ink); }
+.tk .no-dia { border-left: 3px solid var(--tk-me); padding-left: 10px; }
+.tk .risco-cartoes { display: grid; gap: 16px; }
+.tk .risco-cartoes article { min-width: 0; background: var(--tk-card); border-radius: 12px; padding: 16px; container-type: inline-size; }
+.tk .risco-par { display: grid; gap: 16px; }
+.tk .risco [data-lado="pessoa"] { min-width: 0; border-left: 3px dashed var(--tk-team); padding-left: 12px; }
+.tk .risco [data-lado="factory"] { min-width: 0; border-left: 3px solid var(--tk-fact); padding-left: 12px; }
+.tk .risco .rotulo { display: block; font-size: 14px; line-height: 20px; color: var(--tk-muted); }
+.tk .risco .fonte { font-size: 14px; line-height: 20px; color: var(--tk-muted); overflow-wrap: anywhere; }
+.tk .risco b { display: block; font-family: var(--font-fraunces), Georgia, serif; font-size: 24px; line-height: 30px; color: var(--tk-ink); overflow-wrap: anywhere; }
+@media (min-width: 560px) {
+  .tk .lado-linhas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Dentro do cartão, pessoa e factory lado a lado só cabem se o próprio cartão for largo: a janela não decide. */
+@container (min-width: 440px) {
+  .tk .risco-par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .tk .risco-cartoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
