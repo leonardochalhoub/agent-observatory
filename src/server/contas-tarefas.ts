@@ -1,4 +1,5 @@
 // Contas puras do bloco "Quanto leva e quanto custa" do FinOps: medida, tempo de trabalho e papel. Sem banco, sem arquivo.
+import { quantil } from "../lib/medidas";
 import { papelDaPosicao, type Papel } from "../lib/papel";
 
 /** Com `n` < 10 (`poucas`), `p90` e `media` são null: não se mostra o 9 em cada 10 de poucas tarefas. */
@@ -12,14 +13,6 @@ export interface Medida {
 const POUCAS = 10;
 /** Pausa de até este tanto entre dois registros seguidos ainda é trabalho. */
 const PAUSA_MS = 600_000;
-
-/** Quantil com interpolação linear (posição `(n-1) x p`) de uma lista não vazia em ordem crescente. */
-export function quantil(ordenados: number[], p: number): number {
-  const posicao = (ordenados.length - 1) * p;
-  const abaixo = Math.floor(posicao);
-  const a = ordenados[abaixo]!;
-  return a + (posicao - abaixo) * ((ordenados[abaixo + 1] ?? a) - a);
-}
 
 export function resumoDaMedida(valores: number[]): Medida {
   const v = [...valores].sort((a, b) => a - b);
