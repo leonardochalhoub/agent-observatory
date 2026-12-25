@@ -624,7 +624,7 @@ export function Agile() {
         <LinhaDoTempo
           cab={
             <>
-              <h1>{t("Agile")}</h1>
+              <h1 className="sr-only">{t("Agile")}</h1>
               <AoVivo dados={certo} />
               <VisoesDaAgile />
             </>
@@ -644,7 +644,7 @@ export function Agile() {
         <Relatorios
           cab={
             <>
-              <h1>{t("Agile")}</h1>
+              <h1 className="sr-only">{t("Agile")}</h1>
               <AoVivo dados={certo} />
               <VisoesDaAgile />
             </>
@@ -663,7 +663,7 @@ export function Agile() {
   const rotuloBusca = backlog ? t("Buscar") : quadro ? t("Buscar épico, história ou responsável") : t("Buscar épico ou história");
   const cab = (
     <>
-      <h1>{t("Agile")}</h1>
+      <h1 className="sr-only">{t("Agile")}</h1>
       <AoVivo dados={certo} />
       <VisoesDaAgile />
       <span className="agile-busca">
@@ -726,7 +726,7 @@ export function Agile() {
       <div className="agile-cab">
         {agenda ? (
           <>
-            <h1>{t("Agile")}</h1>
+            <h1 className="sr-only">{t("Agile")}</h1>
             <AoVivo dados={certo} />
             <VisoesDaAgile />
           </>

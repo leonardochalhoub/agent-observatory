@@ -525,7 +525,7 @@ export function ComoTrabalhamos() {
   return (
     <div className="agile">
       <div className="agile-cab">
-        <h1>{t("Agile")}</h1>
+        <h1 className="sr-only">{t("Agile")}</h1>
         <AoVivo dados={certo} />
         <VisoesDaAgile />
       </div>

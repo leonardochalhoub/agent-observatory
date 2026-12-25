@@ -3,7 +3,7 @@
 /* botão de 44 × 32; a área de clique tem 47 de altura, o que cabe na barra (9 embaixo: o ::after conta de dentro da borda de 2 px) */
 header.top button.mais { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 13px; min-width: 44px; height: 32px; margin: 0; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--color-ink); font-size: 14px; font-weight: 500; }
 header.top button.mais::after { content: ""; position: absolute; inset: -8px 0 -9px; }
-header.top button.mais[data-pagina] { padding: 0 7px; border-bottom-color: var(--color-strong); }
+header.top button.mais[data-pagina] { padding: 0 7px; border-bottom-color: var(--color-strong); font-weight: 700; }
 
 /* três pontos de 4 px com 3 de vão; a pílula de 32 × 28 fica atrás deles e leva o anel do foco */
 .mais .pontos { position: relative; isolation: isolate; display: flex; gap: 3px; }
@@ -60,4 +60,27 @@ body:has(header.top [popover]:popover-open) > :not(header), body:has(header.top 
 @media (min-width: 1100px) and (max-width: 1320px) {
   header.top:has(.mais[data-pagina]) nav:has(.aba-n) a { padding: 0 5px; }
   header.top:has(.mais[data-pagina]) nav a.aba-recortada::before { content: none; }
+}
+
+/* o negrito alarga a barra: o aperto de cada largura (medido no navegador) tira só respiro, nunca peso nem tamanho da letra */
+@media (min-width: 1200px) and (max-width: 1320px) {
+  header.top:has(nav .aba-n) { column-gap: 4px; }
+}
+/* o seletor longo vence o globals.css, que entra depois deste arquivo */
+@media (max-width: 1099px) {
+  header.top:has(.mais) nav:has(.mais) button.mais[data-pagina] { gap: 4px; }
+}
+@media (max-width: 720px) {
+  header.top:has(.mais) nav:has(.mais) button.mais[data-pagina] { padding: 0; }
+  header.top:has(.mais) nav:has(.mais) { column-gap: 2px; }
+}
+@media (min-width: 521px) and (max-width: 600px) {
+  header.top:has(.mais) nav:has(.mais) { column-gap: 0; }
+}
+@media (max-width: 520px) {
+  header.top:has(.mais) nav:has(.mais) { column-gap: 0; }
+  header.top:has(.mais) nav:has(.mais) a { padding: 0; }
+}
+@media (max-width: 374px) {
+  header.top:has(.mais) { padding-inline: 8px; }
 }
