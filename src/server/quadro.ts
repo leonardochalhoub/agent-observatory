@@ -58,7 +58,7 @@ export interface Coluna {
   revisaoDe: Record<string, number>;
 }
 export interface Quadro {
-  periodo: { chave: Periodo; rotulo: string };
+  periodo: { chave: Periodo | "intervalo"; rotulo: string };
   /** todas as tarefas do Orca: canceladas + concluídas de fora + as das colunas + as em Revisão */
   total: number;
   canceladas: number;
@@ -301,10 +301,10 @@ function totalDe(db: Db, t: Tarefa): Metric {
   return total;
 }
 
-/** O quadro do período: cada tarefa uma vez, na coluna certa; relógio por `agora` (horário de São Paulo). */
-export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
-  const atual = periodRange(periodo, agora);
-  const trecho = trechoAnterior(periodo, agora);
+/** O quadro do período: cada tarefa uma vez, na coluna certa; relógio por `agora` (horário de São Paulo). Em `intervalo`, sem trecho anterior. */
+export function quadro(db: Db, periodo: Periodo | "intervalo", agora: Date, custom?: { from: string; to: string }): Quadro {
+  const atual = periodRange(periodo, agora, custom);
+  const trecho = periodo === "intervalo" ? null : trechoAnterior(periodo, agora);
   const tarefas = tarefasDoOrca(db, agora.getTime());
   const { peloProjeto: dona, declaradas } = donasDe(db);
 
@@ -329,7 +329,7 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
     }
     const fim = fimDe(t);
     if (pos.coluna === "concluida") {
-      if (fim !== null && fim >= trecho.from.getTime() && fim < trecho.to.getTime()) {
+      if (trecho && fim !== null && fim >= trecho.from.getTime() && fim < trecho.to.getTime()) {
         noTrechoAnterior++;
         if (conta) conta.noTrechoAnterior++;
       }
@@ -345,7 +345,7 @@ export function quadro(db: Db, periodo: Periodo, agora: Date): Quadro {
   // o trecho anterior só vale se alguma tarefa foi criada antes do início dele; sem essa prova, `null`
   const criadas = tarefas.flatMap((t) => (t.criadaEm === null ? [] : [Date.parse(t.criadaEm)]));
   const primeira = criadas.length ? criadas.reduce((a, b) => Math.min(a, b)) : null;
-  const concluidasAntes = primeira === null || primeira > trecho.from.getTime() ? null : noTrechoAnterior;
+  const concluidasAntes = trecho === null || primeira === null || primeira > trecho.from.getTime() ? null : noTrechoAnterior;
 
   // Concluída mostra todas as que o total conta (um cartão para cada, na ordem do quadro)
   // a ordem guardada entra depois da regra de hoje; quem está em Revisão só é contado
