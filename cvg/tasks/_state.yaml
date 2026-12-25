@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T17:10:56Z
-graph_revision_digest: sha256:c6a8af9502fa0a61a93c90418cb9f2c792ac0a331d63ef385c21eeec98f4ad41
+graph_revision_digest: sha256:ac4dedb7eecf14913d1c1c3b5e943c2f9b1fb59cbf3c7178e2ea165f8ab0ef82
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1499,6 +1499,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T17:10:56Z
   validator_version: 2
+- id: T-20261222-camadas-limpo
+  path: cvg/tasks/T-20261222-camadas-limpo.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T17:10:56Z
+  validator_version: 2
 - id: T-20261222-camadas-primeiro-e
   path: cvg/tasks/T-20261222-camadas-primeiro-e.md
   status: ready
@@ -2017,6 +2023,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-idioma-principal
   path: cvg/tasks/T-20261222-idioma-principal.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T17:10:56Z
+  validator_version: 2
+- id: T-20261222-idioma-tipos
+  path: cvg/tasks/T-20261222-idioma-tipos.md
   status: ready
   effort: S
   last_validated: 2026-12-25T17:10:56Z
@@ -3165,6 +3177,7 @@ ready_queue:
   - T-20261222-barra-prefixo
   - T-20261222-barra-sprint-c2
   - T-20261222-caixa-brilho
+  - T-20261222-camadas-limpo
   - T-20261222-camadas-primeiro-e
   - T-20261222-camadas-seis-rapido-d
   - T-20261222-caminho-dados
@@ -3252,6 +3265,7 @@ ready_queue:
   - T-20261222-idioma-do-pais
   - T-20261222-idioma-fim
   - T-20261222-idioma-principal
+  - T-20261222-idioma-tipos
   - T-20261222-imagem-arquitetura
   - T-20261222-imagem-recolhidos
   - T-20261222-ingestao-acabamento-c2
@@ -3379,8 +3393,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 485
-  ready: 456
+  total: 487
+  ready: 458
   in_progress: 0
   blocked: 0
   done: 0
