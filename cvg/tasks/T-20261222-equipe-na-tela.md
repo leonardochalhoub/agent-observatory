@@ -21,7 +21,9 @@ touches_paths:
   - src/app/tokenomics/page.tsx
   - src/lib/tokenomics.ts
   - config/tokenomics.json
+  - src/server/tokenomics.ts
   - tests/fixtures/tokenomics-config.json
+  - tests/integration/tokenomics-rota.spec.ts
   - tests/unit/equipe-tela.spec.ts
   - tests/unit/tokenomics.spec.ts
   - tests/unit/tokenomics-equipe.spec.ts
@@ -104,7 +106,9 @@ A aba mostra a equipe montada com + e −, o custo por mês e por ano, o prazo c
 - `src/components/tokenomics/engenheiro.tsx`: `[data-bloco="engenheiro"]`, `[data-n="contra-equipe"]` (5,1 padrão; "sem dado" com factory escolhida), `[data-n="so-mao"]` (3,0 padrão, com o nome), `[data-n="codigo"]` ("sem dado"), e "suas horas" em reais.
 - `src/components/tokenomics/como.tsx`: "6,5 horas úteis" no lugar de "5 horas úteis" (B-12).
 - `src/components/tokenomics.css`: o estimado tracejado, os botões + e − com 44 px no celular, e o bloco que não rola de lado nas três larguras.
-- `src/app/tokenomics/page.tsx`: só duas linhas: passar a `config.equipe` e a equipe montada ao bloco e ao Engenheiro.
+- `src/app/tokenomics/page.tsx`: a página deixa de ler `times` (da resposta e da config). Passa `config.equipe` e a equipe montada ao bloco e ao Engenheiro. A página hoje escolhe a equipe por `times` (linhas 25, 107, 111, 198): isso sai, e a mudança passa das duas linhas que o plano previa.
+- `src/server/tokenomics.ts`: `lerConfiguracao` deixa de ler `times` e a resposta de `/api/tokenomics` deixa de trazer a chave `times` (linhas 348 a 356 e 525 a 545).
+- `tests/integration/tokenomics-rota.spec.ts`: `CHAVES` sem `times`, e `times` ausente na resposta (TK-R1).
 - `src/i18n/tokenomics.json`: os textos novos em pt, es e en, com os mesmos `{lugares}`.
 - Testes, como estão na lista de `touches_paths`:
   - `tests/unit/equipe-tela.spec.ts` (novo): EQ-T1 a EQ-T8, a ligação com os números de dados inventados.
@@ -141,7 +145,7 @@ eval_1() {
 # eval_2: as telas no servidor compilado. Build antes e fora da trava; flock só em volta do playwright, só com -g.
 eval_2() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && git checkout -q -- next-env.d.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts -g "TT-" 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-(4|5|6|10)$" 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && git checkout -q -- next-env.d.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts -g "TT-" 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-(4|5|6|10)$" 2>&1 | tail -40 && npx vitest run tests/integration/tokenomics-rota.spec.ts 2>&1 | tail -40
 }
 ```
 
@@ -206,7 +210,6 @@ Reverter o commit desta folha. A aba volta ao bloco antigo, com `times` na confi
 - afrouxar TT-9 (rolagem lateral) ou TT-11 (tracejado) para passar
 
 ## Do-Not-Touch
-- `src/server/tokenomics.ts`
 - `src/components/tokenomics/dia.tsx`
 - `src/components/tokenomics/saiu.tsx`
 - `src/components/tokenomics/autonomia.tsx`
@@ -224,8 +227,8 @@ Reverter o commit desta folha. A aba volta ao bloco antigo, com `times` na confi
 - **M não existe no preflight.** O `folha.py` aceita só XS e S. Esta folha é S com 8 arquivos fora de `tests/`, como a folha de tokenomics-equipe já aceita. Se for para dividir, o corte natural é: (a) a ligação de `src/lib/tokenomics.ts` com a config, (b) o bloco da equipe, (c) o Engenheiro N vezes e "Como contamos".
 - **A-2 arredonda diferente.** A spec diz R$ 183.355; a conta dá R$ 183.355,52, que vira R$ 183.356 na tela. TT-3 usa 183.356. Confirmar.
 - **A-4 com horas reais fica fora.** O 155 e o 92 da spec saem de horas reais. Não entram em teste nem em commit. TT-7 usa 5,1 e 3,0 com dados inventados.
-- **O parâmetro de factory na URL** é o que a página já usa para o filtro (`f`). TT-8 assume `f=padaria`; confirmar o nome.
-- **Integração do servidor.** `tests/integration/tokenomics-rota.spec.ts` e `tokenomics-horas-rota.spec.ts` podem conferir a chave `times`. Não estão na lista de caminhos; se quebrarem, entram nela.
+- **O parâmetro de factory na URL** é `factory` (conferido em `filtro.ts`). O parâmetro é `factory` (filtro.ts, `doEndereco`), e TT-8 usa `factory=padaria`.
+- **Quem lê `times`:** o servidor (`src/server/tokenomics.ts`), o teste de rota (`tests/integration/tokenomics-rota.spec.ts`, CHAVES) e a página. O `tokenomics-horas-rota.spec.ts` não lê `times` (o grep achou só `timestamp`), então fica fora. Os três primeiros estão na lista.
 - **A-7 (nota 9 do Designer) não é automático.** Fica como revisão do Designer, depois que a tela estiver pronta.
 - **A-11 (p90 e p99) não se aplica a este bloco.** A equipe não tem mediana nesta folha; a mediana entra com os cartões de risco (folha 4 e 5).
 - **Código sem dado.** A linha "pelo tamanho do código" diz "sem dado" até a folha 2 existir. TT-12 prova isso; quando a folha 2 entrar, o teste muda junto.

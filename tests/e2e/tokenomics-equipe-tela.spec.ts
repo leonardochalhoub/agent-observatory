@@ -94,9 +94,9 @@ test("TT-7 (B-6): o N vezes da equipe de 8 é 5,1 e a mão na massa é 3,0, com 
 });
 
 test("TT-8 (B-8): com uma factory escolhida, o N vezes fica 'sem dado' e diz que o número é de todas as factories", async ({ page, start }) => {
-  // A factory padaria tem H = [60, 72, 84] (T1 a T3); sem N, porque as mensagens não dizem de qual factory são.
+  // Parâmetro da página: `factory` (filtro.ts, doEndereco). Factory padaria tem H = [60, 72, 84] (T1 a T3); sem N, porque as mensagens não dizem de qual factory são.
   const app = await start();
-  await abre(page, app, "/tokenomics?periodo=6meses&f=padaria");
+  await abre(page, app, "/tokenomics?periodo=6meses&factory=padaria");
   const engenheiro = page.locator('[data-bloco="engenheiro"]');
   await expect(engenheiro.locator('[data-n="contra-equipe"]')).toContainText("sem dado");
   await expect(engenheiro).toContainText("todas as factories");
