@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { calc, contaDaEquipe, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
+import { contaDoCodigo } from "@/lib/codigo";
 import { equipeDoConfig, type Equipe as Quantos } from "@/lib/equipe";
 import { IDIOMAS } from "@/lib/idioma";
 import { periodRange } from "@/lib/period";
@@ -239,7 +240,14 @@ export default function Page() {
           <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={padrao} tamanho={tamanho} escolheTamanho={escolheTamanho} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
         </section>
         <section id="b6">
-          <Engenheiro c={c} eq={eq} cfg={CONFIG.equipe} verTudo={() => { muda({ ...e, f: "" }); document.getElementById("b6")?.scrollIntoView(); }} />
+          <Engenheiro
+            c={c}
+            eq={eq}
+            cfg={CONFIG.equipe}
+            verTudo={() => { muda({ ...e, f: "" }); document.getElementById("b6")?.scrollIntoView(); }}
+            codigo={contaDoCodigo(dados.codigo ?? null, CONFIG.codigo, { de, ate, f: e.f || null, dono: c.dono, horasPorMes: CONFIG.equipe.diasMes * CONFIG.equipe.horasUteisDia })}
+            cfgCodigo={CONFIG.codigo}
+          />
         </section>
         <section id="b6a">
           <Corrida c={c} cfg={CONFIG.equipe} cambio={dados.cambio?.brlPorUsd ?? CONFIG.cambio?.brlPorUsd ?? 0} de={de} ate={ate} montada={montadaSeMudou(quantos, padrao)} />

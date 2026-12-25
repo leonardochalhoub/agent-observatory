@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { pastaDeTeste } from "./adapters/claude-code";
 import type { OrcaItem, OrcaState } from "./adapters/orca";
+import { codigoDaResposta } from "./codigo";
 import type { Db } from "./db";
 import { pontosPorTarefa } from "./desempenho";
 import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, seguemATarefa, SEM_FACTORY, SEM_NOME } from "./factories";
@@ -13,7 +14,7 @@ import { callsByRun, metric, repositorios } from "./metrics";
 import { primeiroEspecialista } from "./risco";
 import { tarefasDoOrca, type Tarefa } from "./tarefas";
 
-const DE = "2026-12-12";
+export const DE = "2026-12-12";
 const MINUTO = 60_000;
 const HORA = 3_600_000;
 const DIA = 24 * HORA;
@@ -588,6 +589,8 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
     // o primeiro nível de "Cada centavo tem dono": as chamadas que a conta acima já leu
     gastos: gastosDaResposta(db, chamadas, dona, diaBR, agora, subiuEm),
     risco: { primeiro, recusadas: tentativasRecusadas(db, dona, naJanela) },
+    // a segunda conta do Engenheiro: só lê a meta que o vigia grava (codigo.ts); sem ela, null
+    codigo: codigoDaResposta(db, DE, ate),
     cambio,
     fontes,
     // sem a linha no registro o campo não sai (TK-R1)
