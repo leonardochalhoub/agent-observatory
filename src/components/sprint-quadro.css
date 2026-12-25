@@ -28,6 +28,8 @@
   border-color: var(--color-ink);
   font-weight: 600;
 }
+/* o papel ligado é cheio, como o chip ligado (B-3): fundo de tinta e letra de fundo claro */
+.sq-papeis button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-canvas); }
 .sq-pertence:disabled { cursor: progress; color: var(--color-muted); }
 /* o chip ligado é cheio (B-1): o reset de `.agile button` zera a borda e o fundo, e este seletor, mais forte, devolve o fundo e a letra */
 .sq-chip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-canvas); }

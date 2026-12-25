@@ -54,6 +54,7 @@
 
 /* a 600 px para baixo: um ranking por vez; o diálogo ocupa a tela */
 @media (max-width: 600px) {
+  .rankings-medida button { min-height: 44px; }
   .rankings-caixas { grid-template-columns: minmax(0, 1fr); }
   .rankings-seletor { display: flex; flex-wrap: wrap; }
   .ranking-caixa[data-ativo="false"] { display: none; }
@@ -72,4 +73,8 @@
 /* a 390 px a legenda da tabela e a nota "Fora dos rankings" saem da vista para que o primeiro cartão caiba até 600 px (AN-2). Ficam no DOM: a legenda dá o nome da tabela ao leitor de tela */
 @media (max-width: 600px) {
   .ranking caption, .ranking-fora { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 600px) {
+  .rankings { gap: 2px; }
+  .ranking th, .ranking td { padding: 0 6px; }
 }
