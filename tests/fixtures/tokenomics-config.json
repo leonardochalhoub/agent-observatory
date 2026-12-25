@@ -111,5 +111,24 @@
       { "id": "F6", "titulo": "Custo do funcionário CLT: encargos, provisões e quanto custa de verdade (2026)", "url": "https://valorfinal.com.br/guia/custo-funcionario", "consulta": "2026-12-24", "nota": "igual à fonte 6 de fontes (encargos); conferir com a seção 8 da F93" },
       { "id": "F11", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" }
     ]
+  },
+  "lado": {
+    "contratar": {
+      "dias": 90,
+      "fonte": { "titulo": "CLT, art. 445, parágrafo único", "url": "https://juridico.ai/leis/clt/art-445/", "consulta": "2026-12-24" }
+    },
+    "render": {
+      "meses": "6 a 7",
+      "grande": "12",
+      "fonte": { "titulo": "Zhou e Mockus, Developer Fluency, 2010", "url": "https://web.eecs.utk.edu/~audris/papers/fluency.pdf", "pagina": 2, "consulta": "2026-12-24" }
+    },
+    "sair": {
+      "salarios": "½ a 2",
+      "rotatividade": "33,64%",
+      "fontes": [
+        { "titulo": "Gallup, 2019", "url": "https://www.gallup.com/workplace/247391/fixable-problem-costs-businesses-trillion.aspx", "consulta": "2026-12-24" },
+        { "titulo": "Novo Caged, 2025", "url": "https://agenciagov.ebc.com.br/noticias/202601/novo-caged-brasil-encerra-2025-com-saldo-positivo-de-1-27-milhao-de-empregos-formais", "consulta": "2026-12-24" }
+      ]
+    }
   }
 }

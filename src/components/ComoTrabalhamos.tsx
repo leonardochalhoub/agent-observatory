@@ -59,22 +59,24 @@ function SeloDaIdeia({ selo }: { selo: Selo }) {
   );
 }
 
-/** O par de botões da linha do título. A troca é só no endereço: os outros parâmetros ficam. */
+/** Os botões da linha do título: Épicos, Como trabalhamos e Agenda. A troca é só no endereço: os outros parâmetros ficam. */
 export function VisoesDaAgile() {
   useIdioma();
-  const como = useSearchParams().get("visao") === "como";
-  const vai = (paraComo: boolean) => {
-    if (paraComo === como) return;
+  const visao = useSearchParams().get("visao");
+  const epicos = visao !== "como" && visao !== "agenda";
+  const vai = (nova: "como" | "agenda" | null) => {
+    if (nova === visao) return;
     const novo = new URLSearchParams(window.location.search);
-    if (paraComo) novo.set("visao", "como");
+    if (nova) novo.set("visao", nova);
     else novo.delete("visao");
     const texto = novo.toString();
     window.history.pushState(null, "", texto ? `${window.location.pathname}?${texto}` : window.location.pathname);
   };
   return (
     <div className="agile-visoes" role="group" aria-label={t("Visão")}>
-      <button type="button" aria-pressed={!como} onClick={() => vai(false)}>{t("Épicos")}</button>
-      <button type="button" aria-pressed={como} onClick={() => vai(true)}>{t("Como trabalhamos")}</button>
+      <button type="button" aria-pressed={epicos} onClick={() => vai(null)}>{t("Épicos")}</button>
+      <button type="button" aria-pressed={visao === "como"} onClick={() => vai("como")}>{t("Como trabalhamos")}</button>
+      <button type="button" aria-pressed={visao === "agenda"} onClick={() => vai("agenda")}>{t("Agenda")}</button>
     </div>
   );
 }

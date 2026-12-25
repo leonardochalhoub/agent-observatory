@@ -1,0 +1,91 @@
+// Bloco "risco": três cartões do que dá errado ao contratar. De cada lado, a pessoa (traço tracejado) e a factory (traço cheio).
+// Os números fixos vêm de config/tokenomics.json (chave lado) e da conta de custoPessoaMes. O lado da factory diz "sem dado"
+// até o registro do risco medido chegar: o número nunca vira zero.
+import { custoPessoaMes, type EquipeCfg } from "@/lib/equipe";
+import { numero, tk } from "../format";
+
+type Fonte = { titulo: string; url: string; consulta: string };
+/** A chave `lado` de config/tokenomics.json. */
+export type LadoCfg = {
+  contratar: { dias: number; fonte: Fonte };
+  render: { meses: string; grande: string; fonte: Fonte };
+  sair: { salarios: string; rotatividade: string; fontes: Fonte[] };
+};
+type Cartao = "contratar" | "render" | "sair";
+
+/** Hipótese nossa: para converter os dias do contrato (90) em meses, um mês tem 30 dias corridos. */
+const DIAS_POR_MES = 30;
+
+function Fontes({ fontes }: { fontes: Fonte[] }) {
+  return (
+    <>
+      {fontes.map((f) => (
+        <p key={f.url} className="fonte">
+          {tk("Fonte")}: <a href={f.url}>{f.titulo}</a>
+        </p>
+      ))}
+    </>
+  );
+}
+
+/** O lado da factory: o número do registro, ou "sem dado" com o motivo. */
+function LadoFactory({ valor }: { valor: string | null }) {
+  return (
+    <div data-lado="factory">
+      <span className="rotulo">{tk("Factory")}</span>
+      <b>{valor ?? tk("sem dado")}</b>
+      {valor === null && <p>{tk("falta o registro do risco medido")}</p>}
+    </div>
+  );
+}
+
+export function Risco({ cfg, lado, risco }: { cfg: EquipeCfg; lado: LadoCfg; risco?: Partial<Record<Cartao, string>> | null }) {
+  // um Pleno durante o contrato de experiência: três meses de custo do mês provável
+  const meses = lado.contratar.dias / DIAS_POR_MES;
+  const mil = numero((meses * custoPessoaMes(cfg, "pleno", 1)) / 1000, 1);
+  const r = (c: Cartao) => risco?.[c] ?? null;
+  return (
+    <div className="risco" data-bloco="risco">
+      <h2>{tk("Contratar tem risco; aqui o risco é medido")}</h2>
+      <div className="risco-cartoes">
+        <article data-cartao="contratar">
+          <h3>{tk("Quando não dá certo")}</h3>
+          <div className="risco-par">
+            <div data-lado="pessoa">
+              <span className="rotulo">{tk("Pessoa")}</span>
+              <b>{tk("R$ {v} mil", { v: mil })}</b>
+              <p>{tk("até {dias} dias: o custo de um Pleno nesse tempo (estimativa)", { dias: numero(lado.contratar.dias) })}</p>
+              <Fontes fontes={[lado.contratar.fonte]} />
+            </div>
+            <LadoFactory valor={r("contratar")} />
+          </div>
+        </article>
+        <article data-cartao="render">
+          <h3>{tk("Até começar a render")}</h3>
+          <div className="risco-par">
+            <div data-lado="pessoa">
+              <span className="rotulo">{tk("Pessoa")}</span>
+              <b>{tk("{m} meses", { m: lado.render.meses })}</b>
+              <p>{tk("para render; em projeto grande, são {g} meses", { g: lado.render.grande })}</p>
+              <Fontes fontes={[lado.render.fonte]} />
+            </div>
+            <LadoFactory valor={r("render")} />
+          </div>
+        </article>
+        <article data-cartao="sair">
+          <h3>{tk("Quando alguém sai")}</h3>
+          <div className="risco-par">
+            <div data-lado="pessoa">
+              <span className="rotulo">{tk("Pessoa")}</span>
+              <b>{tk("{s} salários anuais", { s: lado.sair.salarios })}</b>
+              <p>{tk("de quem sai; rotatividade de {r}", { r: lado.sair.rotatividade })}</p>
+              <Fontes fontes={lado.sair.fontes} />
+            </div>
+            <LadoFactory valor={r("sair")} />
+          </div>
+        </article>
+      </div>
+      <p className="leg">{tk("O que a conta não prova: qualidade, decisão e cuidado com gente.")}</p>
+    </div>
+  );
+}
