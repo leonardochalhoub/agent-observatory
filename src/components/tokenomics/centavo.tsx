@@ -2,7 +2,7 @@
 // a lista das últimas chamadas da fatia aberta, a chegada e a pausa. A conta está em `lib/gastos.ts`; aqui só se mostra.
 // Sem gastos na resposta, diz "sem dado" (nunca zero). A fatia aberta vai no endereço (`?fatia=`).
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
-import { caminhoValido, escreveCaminho, especialidadeDe, fatiasDoNivel, lerCaminho, parteDeN, resumo, todoCentavo, type Fatia, type Gastos, type Janela } from "@/lib/gastos";
+import { caminhoValido, escreveCaminho, especialidadeDe, fatiasDoNivel, lerCaminho, parteDeN, resumo, todoCentavo, type Chegada, type Fatia, type Gastos, type Janela } from "@/lib/gastos";
 import { leituraDaPilula, ouveAPausa, pausaAoVivo } from "../data";
 import { dolar, int, numero, porcento, tk } from "../format";
 import { ListaDeChamadas } from "./chamadas";
@@ -15,6 +15,25 @@ const PAPEL_NOME = { supervisor: "Supervisores", worker: "Workers", juiz: "Juíz
 type Papel = keyof typeof PAPEL_NOME;
 const ehPapel = (s: string): s is Papel => Object.prototype.hasOwnProperty.call(PAPEL_NOME, s);
 const segundos = (v: number) => numero(v, Number.isInteger(v) ? 0 : 1);
+
+/**
+ * A linha do tempo até aparecer no painel. Com maioria medida, mostra o número e diz quantas chamadas entraram; sem maioria
+ * (`casos * 2 <= total`), diz que o dado falta, sem número. Resposta sem `total` (antiga) mostra o número, como antes.
+ */
+function fraseDaChegada(c: Chegada | null): string {
+  if (c === null) return tk("Tempo até aparecer no painel: ainda medindo");
+  if (c.total !== undefined && c.casos * 2 <= c.total)
+    return c.casos === 1
+      ? tk("Tempo até aparecer no painel: sem esse dado na maioria das chamadas. Só 1 de {t} das últimas 3 h tem tempo medido.", { t: int(c.total) })
+      : tk("Tempo até aparecer no painel: sem esse dado na maioria das chamadas. Só {n} de {t} das últimas 3 h têm tempo medido.", { n: int(c.casos), t: int(c.total) });
+  const medida =
+    c.casos === 1
+      ? tk("{m} s, em 1 chamada", { m: segundos(c.mediana) })
+      : c.p90 !== null && c.p99 !== null
+        ? tk("mediana {m} s; p90 de {p} s e p99 de {q} s, em {n} chamadas", { m: segundos(c.mediana), p: segundos(c.p90), q: segundos(c.p99), n: int(c.casos) })
+        : tk("mediana {m} s, maior {x} s, em {n} chamadas", { m: segundos(c.mediana), x: segundos(c.maior), n: int(c.casos) });
+  return tk("Tempo até aparecer no painel (todas as chamadas, últimas 3 h): {medida}", { medida });
+}
 
 /** O nome de um item pela profundidade: 0 é dentro ou fora; 1 é o papel; 2 é a especialidade ("" = sem especialidade). */
 function nomeDoItem(chave: string, profundidade: number): string {
@@ -188,13 +207,7 @@ export function Centavo({ dados, de, ate, factory }: Props) {
       : todoCentavo(r)
         ? tk(factory === null ? "Cada centavo gasto dentro das factories foi para eles." : "Cada centavo gasto dentro dela foi para eles.")
         : tk(factory === null ? "De cada dólar gasto dentro das factories, {n} centavos vão para eles." : "De cada dólar gasto dentro dela, {n} centavos vão para eles.", { n: N ?? 0 });
-  const c = g.chegada ?? null;
-  const chegada =
-    c === null
-      ? tk("ainda medindo")
-      : c.p90 !== null && c.p99 !== null
-        ? tk("mediana {m} s; p90 de {p} s e p99 de {q} s, em {n} chamadas", { m: segundos(c.mediana), p: segundos(c.p90), q: segundos(c.p99), n: int(c.casos) })
-        : tk("mediana {m} s, maior {x} s, em {n} chamadas", { m: segundos(c.mediana), x: segundos(c.maior), n: int(c.casos) });
+  const chegada = fraseDaChegada(g.chegada ?? null);
   // a migalha: "Tudo" e cada passo da fatia aberta; o último é o atual
   const migalha = [{ caminho: [] as string[], nome: tk("Tudo") }, ...caminho.map((chave, i) => ({ caminho: caminho.slice(0, i + 1), nome: nomeDoItem(chave, i) }))];
   // os níveis abertos: o primeiro, e cada um que a fatia aberta pede (até a especialidade)
