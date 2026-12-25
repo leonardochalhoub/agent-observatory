@@ -32,7 +32,10 @@ evidence_refs: []
 
 tests:
   na: "teste escrito antes do bind: tests/unit/codigo-til.spec.ts"
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-25T11:37:02Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3c82235316b6f017186016654ad94eea15e0c72e128c3c7ce0a7329e952f25b9
 ---
 
 Papel: worker Davi | especialista-dados-ts.
