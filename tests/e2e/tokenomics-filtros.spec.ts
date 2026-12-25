@@ -87,7 +87,6 @@ test("TF-2 (B-4, B-12): clicar numa factory filtra; Todas e 'Ver com tudo junto'
   await expect(page).toHaveURL(/factory=escola-sem-diploma/);
   await expect(cartao(page, "Escola Sem Diploma")).toHaveAttribute("aria-pressed", "true");
   await expect(cartao(page, "Escola Sem Diploma")).toContainText("✓ filtrando");
-  await expect(page.locator("#f-f")).toHaveValue("escola-sem-diploma");
   // "Todas as factories" é o primeiro da grade e volta a tudo
   await page.getByTestId("cena-todas").click();
   await expect(page).not.toHaveURL(/factory=/);
@@ -97,7 +96,6 @@ test("TF-2 (B-4, B-12): clicar numa factory filtra; Todas e 'Ver com tudo junto'
   await expect(page).toHaveURL(/factory=loja-aurora/);
   await page.getByRole("button", { name: "Ver com tudo junto", exact: true }).click();
   await expect(page).not.toHaveURL(/factory=/);
-  await expect(page.locator("#f-f")).toHaveValue("");
 });
 
 test("TF-3 (B-2): 'Sem factory' fica numa linha embaixo da cena e não entra no título", async ({ page, start }) => {
@@ -114,10 +112,11 @@ test("TF-3 (B-2): 'Sem factory' fica numa linha embaixo da cena e não entra no 
   expect(y).toBeGreaterThan(yUltimo);
 });
 
-test("TF-4 (B-5, B-7): barra com o filtro de factory e os quatro períodos, abrindo em Semana; sem a barra antiga", async ({ page, start }) => {
+test("TF-4 (B-1, B-5, B-7): barra com os quatro períodos, abrindo em Semana, sem seletor de factory (o do alto fica); sem a barra antiga", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  await expect(page.locator("#f-f")).toBeVisible();
+  await expect(page.locator("#f-f")).toHaveCount(0);
+  await expect(page.getByTestId("faixa-seta")).toBeVisible();
   for (const nome of ["Hoje", "Semana", "Mês", "6 meses"]) await expect(page.getByRole("button", { name: nome, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Semana", exact: true })).toHaveAttribute("aria-pressed", "true");
   // a barra antiga não existe mais
