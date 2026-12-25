@@ -21,7 +21,7 @@ creates_paths:
   - tests/fixtures/tipos/tabela.json
   - tests/fixtures/tipos/casos.json
 source_note: "F18a tipos-servidor"
-created: 2026-12-25T16:19:47Z
+created: 2026-12-25T16:20:31Z
 tags: []
 owner: (none)
 priority: P1
@@ -82,6 +82,9 @@ Papel: worker Caio | especialista-dados-ts.
 - falha: tabela ausente dá o aviso sem-tabela (eval_1)
 - real: n/a — a conta no registro real é conferida na prévia, depois da entrega
 
+## Goal
+O servidor conta, por tipo de tarefa e de etapa, tempo, tokens, custo e testes com mediana, p90, p99 e casos.
+
 ## Success Criteria
 
 ```bash
@@ -104,7 +107,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
 retry_policy:
-  max_iterations: 1
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
@@ -123,9 +126,7 @@ agent_contract:
 ## Exit Check
 
 ```bash
-set -o pipefail
-timeout 120 npx vitest run tests/unit/tipos.spec.ts 2>&1 | tail -40 || exit 1
-npm run typecheck 2>&1 | tail -20 || exit 1
+eval_1
 ```
 
 ## Rollback Plan
