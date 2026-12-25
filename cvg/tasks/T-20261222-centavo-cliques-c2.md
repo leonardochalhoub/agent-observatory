@@ -21,6 +21,20 @@ creates_paths:
   - src/components/tokenomics/chamadas.tsx
 tests:
   na: "testes do supervisor, commitados antes do bind"
+source_note: "spec F96 tokenomics-centavo, parte 2 (pedido do dono em 24/12/2026, spec v2): folha 2 de 2 (tela)"
+created: 2026-12-25T04:30:00Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: claude
+evidence_refs: []
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
