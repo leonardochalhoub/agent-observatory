@@ -19,5 +19,9 @@
   "Pôr na sprint": ["Poner en la sprint", "Add to sprint"],
   "Tirar da sprint": ["Quitar de la sprint", "Remove from sprint"],
   "entrou depois do começo": ["entró después del inicio", "joined after the start"],
-  "Ver no quadro ›": ["Ver en el tablero ›", "See on the board ›"]
+  "Ver no quadro ›": ["Ver en el tablero ›", "See on the board ›"],
+  "Voltar à sprint": ["Volver a la sprint", "Back to the sprint"],
+  "Nada na Sprint {n} ainda. {m} tarefas fora dela.": ["Nada en la Sprint {n} todavía. {m} tareas fuera de ella.", "Nothing in Sprint {n} yet. {m} tasks outside it."],
+  "Nada na Sprint {n} ainda. 1 tarefa fora dela.": ["Nada en la Sprint {n} todavía. 1 tarea fuera de ella.", "Nothing in Sprint {n} yet. 1 task outside it."],
+  "Ver as tarefas": ["Ver las tareas", "See the tasks"]
 }

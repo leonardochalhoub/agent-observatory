@@ -21,8 +21,12 @@
 .ranking caption { padding: 0 6px; text-align: left; font-size: 13px; font-weight: 600; color: var(--color-strong); }
 .ranking th, .ranking td { padding: 1px 6px; border: 0; text-align: left; vertical-align: middle; line-height: 20px; }
 .ranking .pos { width: 40px; font-variant-numeric: tabular-nums; color: var(--color-muted); }
+/* a posição fica estreita e o valor leva 36%; o nome leva o resto (B-5). Com a tabela fixa, o `colgroup` do componente dá estas medidas */
+.ranking col.col-pos { width: 40px; }
+.ranking col.col-valor { width: 36%; }
 .ranking .nome-cel { min-width: 0; font-weight: 400; }
-.ranking .nome-cel .agente-nome { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* o nome quebra em outra linha; nunca corta nem ganha reticências (B-5) */
+.ranking .nome-cel .agente-nome { display: block; max-width: 100%; overflow-wrap: anywhere; }
 .ranking .valor-cel { position: relative; width: 36%; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ranking .barra-trilho { position: absolute; inset: 2px 0; border-radius: var(--radius-sm); overflow: hidden; pointer-events: none; }
 .ranking .barra-preench { display: block; height: 100%; background: var(--color-control-border); opacity: 0.45; }
@@ -63,4 +67,9 @@
 .rankings-seletor { display: flex; flex-wrap: nowrap; }
 .rankings-seletor button { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 12px; }
 
+}
+
+/* a 390 px a legenda da tabela e a nota "Fora dos rankings" saem da vista para que o primeiro cartão caiba até 600 px (AN-2). Ficam no DOM: a legenda dá o nome da tabela ao leitor de tela */
+@media (max-width: 600px) {
+  .ranking caption, .ranking-fora { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

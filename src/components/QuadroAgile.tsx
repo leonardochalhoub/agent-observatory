@@ -10,7 +10,7 @@ import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto } from "./MoverCartao";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { FiltroColuna } from "./FiltroColuna";
 import { useBusca } from "./data";
-import { BotaoDaSprint, ChipForaDaSprint, DadosDoPapel, MUDOU_SPRINT, SeletorDePapel, SinaisDoPapel } from "./sprint-quadro";
+import { BotaoDaSprint, ChipForaDaSprint, DadosDoPapel, MUDOU_SPRINT, SeletorDePapel, SinaisDoPapel, SprintVazia } from "./sprint-quadro";
 import "./sprint-quadro.css";
 import { Fala, iniciais, PontosDaHistoria, semAcento, type Historia } from "./agile-pecas";
 import { diaDeSP, sprintDoAno, type Sprint } from "@/lib/sprint";
@@ -191,6 +191,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const fora = mostraFora || (historiaPedida !== null && alvo !== null && !membros.has(historiaPedida));
   const deFactory = (h: HistoriaDoQuadro): boolean => factory === null || h.factory === factory;
   const foraDaSprint = alvo === null ? 0 : historias.filter((h) => h.coluna !== null && deFactory(h) && !membros.has(h.numero)).length;
+  // quantas histórias desta factory estão na sprint e aparecem no quadro: zero explica a sprint vazia (B-2)
+  const naSprintDaFactory = historias.filter((h) => h.coluna !== null && deFactory(h) && membros.has(h.numero)).length;
   const custosDe = custos.data?.custos ?? {};
   const agora = new Date();
   const cartaoDe = (h: HistoriaDoQuadro): CartaoDoPapel => ({
@@ -584,7 +586,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
             <option value={SEM}>{t("Ainda sem épico")}</option>
           </select>
           <SeletorDePapel papel={papel} muda={mudaPapel} />
-          {alvo !== null && <ChipForaDaSprint n={foraDaSprint} aberto={fora} muda={mudaFora} />}
+          {alvo !== null && usa && <ChipForaDaSprint n={foraDaSprint} aberto={fora} muda={mudaFora} />}
           {usa && historias.length > 0 && <SinaisDoPapel sinais={sinais} />}
         </div>
         {end.bots.length > 0 && (
@@ -619,6 +621,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
             <AbasDoQuadro dados={{ colunas: COLUNAS.map((id) => ({ id, nome: NOME[id], total: vis[id].length })) }} aba={aba} setEscolhida={setEscolhida} />
             {falha && <FaixaFalha titulo={falha.titulo} tentar={falha.tentar} />}
             {falhaTirar && <FalhaTirar titulo={falhaTirar.titulo} tentar={() => void tira(falhaTirar.numero, falhaTirar.titulo)} />}
+            {usa && alvo !== null && !fora && naSprintDaFactory === 0 && <SprintVazia n={alvo.numero} m={foraDaSprint} muda={mudaFora} />}
             <div className="qe-cabs">
               <div className="quadro-grade" data-erro={erroVazia ? "vazia" : "cheia"}>
                 {COLUNAS.map((id) => {
@@ -653,7 +656,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
                           </button>
                         )}
                       </div>
-                      {s !== null && (
+                      {/* sem tarefa na coluna, o selo de ordem não aparece (B-3) */}
+                      {s !== null && vis[id].length > 0 && (
                         <div className="quadro-linha">
                           <SeloOrdem automatica={s} volta={() => volta(id)} desfaz={() => desfaz(id)} />
                         </div>

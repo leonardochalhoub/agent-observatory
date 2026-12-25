@@ -15,7 +15,8 @@
 .agentes-filtros .campos { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; }
 .agentes-filtros .campos label { display: flex; flex: 0 0 auto; flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; }
 .agentes-filtros .campos input[type="date"] { min-height: 36px; width: 9.5rem; max-width: 100%; }
-.sem-botao { min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--color-warn); font: inherit; text-decoration: underline; cursor: pointer; }
+/* o texto no cor do corpo (contraste de 4,5:1 no tema claro); o sublinhado leva o cor de aviso (B-7) */
+.sem-botao { min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--color-body); font: inherit; text-decoration: underline; text-decoration-color: var(--color-warn); cursor: pointer; }
 .sem-botao[aria-pressed="true"] { font-weight: 700; }
 
 /* busca e ordem: uma linha, quebra no celular */

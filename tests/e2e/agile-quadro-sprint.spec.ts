@@ -33,14 +33,14 @@ const EPICO = { chave: "EP-1", factory: FABRICA, nome: "Vitrine", objetivo: "A v
  * A cena: 101 em andamento (3 pontos, na sprint, entrou no começo), 102 planejada (5 pontos, na sprint, entrou depois do começo), 103 planejada
  * (2 pontos, fora da sprint). A rota de POST grava o que chegou e responde com a pertença nova.
  */
-async function cena(page: Page) {
+async function cena(page: Page, inicio: number[] = [101, 102], ordem: number[] = []) {
   await page.clock.setFixedTime(new Date(AGORA)); // o quadro conta os dias pelo relógio do navegador, não pelo do servidor
-  const dono = { membros: new Set([101, 102]) };
+  const dono = { membros: new Set(inicio) };
   const pedidos: Record<string, unknown>[] = [];
   const historias = [historia(101, "Vitrine no ar", "andamento", 3, 1), historia(102, "Carrinho", "planejada", 5, 1), historia(103, "Frete", "planejada", 2, 2)];
   const membros = () => [...dono.membros].sort((a, b) => a - b).map((n) => ({ numero: n, depois: n === 102 }));
   await page.route(/\/api\/agile(\?.*)?$/, (rota) =>
-    rota.fulfill({ json: { factories: [{ id: FABRICA, nome: "Loja Aurora", sigla: "LAU" }], epicos: [EPICO], historias, avisos: [], ordem: { versao: 1, lista: [] }, faixas: {} } }),
+    rota.fulfill({ json: { factories: [{ id: FABRICA, nome: "Loja Aurora", sigla: "LAU" }], epicos: [EPICO], historias, avisos: [], ordem: { versao: 1, lista: ordem }, faixas: {} } }),
   );
   await page.route(/\/api\/agile\/trabalho(\?.*)?$/, (rota) => rota.fulfill({ json: { custos: { "101": 1_000_000 } } }));
   await page.route(/\/api\/agile\/sprints(\?.*)?$/, async (rota) => {
@@ -173,3 +173,50 @@ test("SQ-8 B-8 A-3 a tarefa volta à história no quadro", async ({ page, start 
   await expect(page).toHaveURL(/\/agile\?visao=quadro&historia=101/);
   await expect(painel(page).locator('a[href="/tarefas/101"]')).toBeFocused();
 });
+
+// Folha "quadro-usavel": os defeitos de uso que o Designer apontou (nota 6,0).
+async function abreQuadro(page: Page, start: (o: { env: Record<string, string> }) => Promise<{ url: (c: string) => string }>, inicio: number[], largura = 1248, altura = 790, ordem: number[] = []) {
+  const dir = mkdtempSync(join(tmpdir(), "quadro-usavel-"));
+  writeFileSync(join(dir, "factory.jsonl"), JSON.stringify({ tipo: "factory", id: FABRICA, sigla: "LAU" }) + "\n");
+  const app = await start({ env: { OBS_AGILE: dir, FABRICA_DESEMPENHO_DIR: dir, OBS_NOW: AGORA } });
+  await cena(page, inicio, ordem);
+  await page.setViewportSize({ width: largura, height: altura });
+  await page.goto(app.url(`/agile?visao=quadro&factory=${FABRICA}`));
+  await expect(page.getByTestId("sprint-barra")).toContainText("Sprint 26");
+}
+
+for (const tema of ["light", "dark"] as const) {
+  test(`QU-1 B-1 o chip ligado se vê e diz como voltar (${tema})`, async ({ page, start }) => {
+    await page.emulateMedia({ colorScheme: tema });
+    await abreQuadro(page, start, [101, 102]);
+    await page.getByRole("button", { name: "Fora da sprint: 1" }).click();
+    const volta = page.getByRole("button", { name: "Voltar à sprint" });
+    await expect(volta).toHaveAttribute("aria-pressed", "true");
+    const cores = await volta.evaluate((e) => ({ letra: getComputedStyle(e).color, fundo: getComputedStyle(e).backgroundColor }));
+    expect(cores.fundo).not.toBe("rgba(0, 0, 0, 0)"); // fundo cheio, não transparente
+    expect(cores.fundo).not.toBe(cores.letra);
+    await volta.click();
+    await expect(page.getByRole("button", { name: "Fora da sprint: 1" })).toHaveAttribute("aria-pressed", "false");
+  });
+}
+
+test("QU-2 B-2 B-3 a sprint vazia se explica, sem Ordem sua em coluna vazia, e o botão mostra as tarefas", async ({ page, start }) => {
+  await abreQuadro(page, start, [], 1248, 790, [103, 102]);
+  // nenhuma na sprint; 101, 102 e 103 fora: 3
+  await expect(page.getByText("Nada na Sprint 26 ainda. 3 tarefas fora dela.")).toBeVisible();
+  await expect(painel(page).getByTestId("coluna-ordem")).toHaveCount(0);
+  await page.getByRole("button", { name: "Ver as tarefas" }).click();
+  await expect(painel(page).locator('[data-testid="quadro-cartao"]')).toHaveCount(3);
+  await expect(page.getByText("Nada na Sprint 26 ainda.")).toHaveCount(0);
+});
+
+for (const [largura, altura] of [[1248, 790], [984, 662]] as const) {
+  test(`QU-3 B-4 a ${largura} px a sprint cabe numa linha, com Iniciar à direita`, async ({ page, start }) => {
+    await abreQuadro(page, start, [101, 102], largura, altura);
+    const barra = (await page.getByTestId("sprint-barra").boundingBox())!;
+    expect(barra.height).toBeLessThanOrEqual(56); // uma linha: o botão tem até 44 px
+    const botao = (await page.getByRole("button", { name: "Iniciar a Sprint 26" }).or(page.getByRole("button", { name: "Fechar a sprint" })).boundingBox())!;
+    expect(barra.x + barra.width - (botao.x + botao.width)).toBeLessThanOrEqual(4); // à direita
+    expect(barra.width).toBeGreaterThanOrEqual(largura - 80); // a linha toda: a página tem 24 px de margem de cada lado
+  });
+}
