@@ -8,6 +8,7 @@ import { datas, t, traduz } from "@/lib/idioma";
 import type { BlocoSpec, Citacao, Item, Secao } from "@/lib/spec";
 import { dia, pedacos, type Pedaco } from "@/lib/tarefa";
 import type { Resposta } from "@/server/spec";
+import { ouveAPausa, pausadaAgora, useBatida, useLiveCalmo } from "./data";
 
 export type CargaSpec = { estado: "carregando" } | { estado: "falhou" } | { estado: "ok"; dados: Resposta };
 export interface BuscaSpec {
@@ -60,14 +61,28 @@ export function useSpec(numero: string): BuscaSpec {
     setFalhouVersao(false);
     busca(undefined, semTrocar);
     const volta = () => {
-      if (document.visibilityState === "visible") busca(fixa.current, semTrocar);
+      if (document.visibilityState === "visible" && !pausadaAgora()) busca(fixa.current, semTrocar);
     };
     document.addEventListener("visibilitychange", volta);
+    // pausada, a resposta que saiu antes da pausa não troca a tela
+    const sai = ouveAPausa(() => {
+      if (pausadaAgora()) pedido.current?.abort();
+    });
     return () => {
+      sai();
       document.removeEventListener("visibilitychange", volta);
       pedido.current?.abort();
     };
   }, [busca, semTrocar]);
+
+  // aviso e relógio da tela pedem a Spec de novo, sem "carregando"; a versão escolhida (`fixa`) segue como está
+  const versao = useLiveCalmo(10_000) + useBatida(10_000);
+  const vista = useRef(versao);
+  useEffect(() => {
+    if (vista.current === versao) return;
+    vista.current = versao;
+    if (!pausadaAgora()) busca(fixa.current, semTrocar);
+  }, [versao, busca, semTrocar]);
 
   return {
     carga,

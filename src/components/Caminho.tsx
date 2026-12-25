@@ -186,7 +186,11 @@ export function useAcima(): string | null {
  */
 export function Caminho() {
   useIdioma();
-  const { alvo, lista, caminho, falhou, span } = useCaminho();
+  const { alvo, lista, caminho: caminhoRecebido, falhou, span } = useCaminho();
+  const rota = usePathname();
+  const fac = useSearchParams().get("factory");
+  // na página de uma tarefa com ?factory=, o passo da factory repete o seletor da faixa: sai (só esse passo)
+  const caminho = caminhoRecebido && /^\/tarefas\/[^/]+$/.test(rota) && fac !== null ? { ...caminhoRecebido, passos: caminhoRecebido.passos.filter((p) => !(p.tipo === "factory" && p.href === `/factories/${fac}`)) } : caminhoRecebido;
   const id = useId();
   const [aberto, setAberto] = useState(false);
   if (alvo === null || falhou) return null;

@@ -6,7 +6,8 @@
 .sprint-barra > * { flex: none; white-space: nowrap; }
 .sprint-barra > .sprint-aviso { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-muted); font-size: 13px; line-height: 18px; }
 
-.sprint-factory { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+/* o nome da factory tem linha própria: ocupa a linha inteira da barra (ganha de `.sprint-barra > *`, que vem antes) */
+.sprint-factory { flex: 1 0 100%; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
 .sprint-titulo { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
 .sprint-datas, .sprint-progresso { font-size: 13px; line-height: 18px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .sprint-estado { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: 12px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
@@ -31,9 +32,13 @@
 .sprint-gaveta .sprint-acoes button { height: 32px; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); font-size: 13px; font-weight: 600; }
 .sprint-gaveta .sprint-acoes .sprint-principal { background: var(--color-ink); color: var(--color-canvas); border-color: var(--color-ink); }
 
-/* abaixo de 900 px os botões têm 44 px de alvo */
+/* abaixo de 1200 px os botões da barra têm 44 px de alvo */
+@media (max-width: 1199px) {
+  .sprint-barra button { min-height: 44px; }
+}
+/* abaixo de 900 px os seletores da gaveta têm 44 px de alvo, e o aviso da barra pode quebrar */
 @media (max-width: 899px) {
-  .sprint-barra button, .sprint-gaveta select { min-height: 44px; }
+  .sprint-gaveta select { min-height: 44px; }
   .sprint-barra > .sprint-aviso { white-space: normal; }
 }
 /* abaixo de 900 px a grade do resumo tem uma coluna: a barra desce para baixo do resumo */

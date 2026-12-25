@@ -147,25 +147,39 @@ test("CL-6b (B-6, falha): se a lista falha, aparece o aviso e o resto da tela se
   await expect(bloco(page).locator("[data-chamada]")).toHaveCount(0);
 });
 
-test("CL-7 (B-7, chegada): mediana, p90, p99 e casos com cem casos ou mais; com seis, mediana e maior; sem nenhum, ainda medindo", async ({ page, start }) => {
+test("CL-7 (B-7, chegada): o número tem nome; singular com uma chamada; maioria sem tempo diz isso, nos três idiomas", async ({ page, start }) => {
   const app = await start();
-  await abre(page, app, mundo());
+  const chegada = bloco(page).locator("[data-chegada]");
+  const com = (c: unknown) => mundo({ ...DADOS_CLIQUES, gastos: { ...DADOS_CLIQUES.gastos, chegada: c } });
+  const nome = "Tempo até aparecer no painel (todas as chamadas, últimas 3 h): ";
   // conta da fixture: mediana 1,5 s; p90 12 s; p99 30 s; 120 casos
-  await expect(bloco(page).locator("[data-chegada]")).toContainText("1,5 s");
-  await expect(bloco(page).locator("[data-chegada]")).toContainText("p90 de 12 s");
-  await expect(bloco(page).locator("[data-chegada]")).toContainText("p99 de 30 s");
-  await expect(bloco(page).locator("[data-chegada]")).toContainText("120");
+  await abre(page, app, mundo());
+  await expect(chegada).toHaveText(nome + "mediana 1,5 s; p90 de 12 s e p99 de 30 s, em 120 chamadas");
+  // 6 de 8 têm tempo: maioria, mostra o número
+  await abre(page, app, com({ casos: 6, total: 8, mediana: 2, p90: null, p99: null, maior: 9 }));
+  await expect(chegada).toHaveText(nome + "mediana 2 s, maior 9 s, em 6 chamadas");
 
-  const seis = { ...DADOS_CLIQUES, gastos: { ...DADOS_CLIQUES.gastos, chegada: { casos: 6, mediana: 2, p90: null, p99: null, maior: 9 } } };
-  await abre(page, app, mundo(seis));
-  await expect(bloco(page).locator("[data-chegada]")).toContainText("2 s");
-  await expect(bloco(page).locator("[data-chegada]")).toContainText("9 s");
-  await expect(bloco(page).locator("[data-chegada]")).toContainText("6");
-  await expect(bloco(page).locator("[data-chegada]")).not.toContainText("p90");
-
-  const nada = { ...DADOS_CLIQUES, gastos: { ...DADOS_CLIQUES.gastos, chegada: null } };
-  await abre(page, app, mundo(nada));
-  await expect(bloco(page).locator("[data-chegada]")).toContainText("ainda medindo");
+  const uma = { casos: 1, total: 1, mediana: 30.9, p90: null, p99: null, maior: 30.9 };
+  // 1 de 40: a maioria não tem o dado, e o número de uma chamada não aparece
+  const poucas = { ...uma, total: 40 };
+  // 3 de 6: metade não é maioria
+  const metade = { casos: 3, total: 6, mediana: 2, p90: null, p99: null, maior: 9 };
+  const frases = [
+    { idioma: "pt" as const, uma: nome + "30,9 s, em 1 chamada", poucas: "Tempo até aparecer no painel: sem esse dado na maioria das chamadas. Só 1 de 40 das últimas 3 h tem tempo medido.", metade: "Só 3 de 6 das últimas 3 h têm tempo medido.", nada: "Tempo até aparecer no painel: ainda medindo" },
+    { idioma: "es" as const, uma: "Tiempo hasta aparecer en el panel (todas las llamadas, últimas 3 h): 30,9 s, en 1 llamada", poucas: "Tiempo hasta aparecer en el panel: la mayoría de las llamadas no tiene este dato. Solo 1 de 40 de las últimas 3 h tiene el tiempo medido.", metade: "Solo 3 de 6 de las últimas 3 h tienen el tiempo medido.", nada: "Tiempo hasta aparecer en el panel: " },
+    { idioma: "en" as const, uma: "Time to show up on the panel (all calls, last 3 h): 30.9 s, across 1 call", poucas: "Time to show up on the panel: most calls have no data for it. Only 1 of 40 from the last 3 h was timed.", metade: "Only 3 of 6 from the last 3 h were timed.", nada: "Time to show up on the panel: " },
+  ];
+  for (const f of frases) {
+    await abre(page, app, com(uma), { idioma: f.idioma });
+    await expect(chegada).toHaveText(f.uma);
+    await abre(page, app, com(poucas), { idioma: f.idioma });
+    await expect(chegada).toHaveText(f.poucas);
+    await expect(chegada).not.toContainText(/30[.,]9/);
+    await abre(page, app, com(metade), { idioma: f.idioma });
+    await expect(chegada).toContainText(f.metade);
+    await abre(page, app, com(null), { idioma: f.idioma });
+    await expect(chegada).toContainText(f.nada);
+  }
 });
 
 test("CL-8 (B-8, atualização sozinha): uma chamada nova entra no alto, o total sobe 0,05, sem remontar e com o foco", async ({ page, start }) => {
@@ -285,4 +299,105 @@ test.describe("toque", () => {
     await page.keyboard.press("Enter");
     await expect(fatia(page, "supervisor")).toBeVisible();
   });
+});
+
+// CD-1 a CD-4: os acertos pedidos pelo Designer. A fixture de oito bots dá sete fatias (seis e "outros").
+async function noNivelDosBots(page: Page, app: App, o: Opcoes = {}): Promise<void> {
+  await abre(page, app, mundo(DADOS_CLIQUES_BOTS), o);
+  await fatia(page, "fora").click();
+  await fatia(page, "bot").click();
+  await expect(bloco(page).locator('[data-fatia][data-nivel="fora/bot"]')).toHaveCount(7);
+}
+const nivelDosBots = (page: Page) => bloco(page).locator(".centavo-nivel").last();
+
+test("CD-1 (percentual e ordem): fatia de 6% ou mais mostra o percentual, o botão mostra a ordem, e nada vaza a 390", async ({ page, start }) => {
+  const app = await start();
+  for (const largura of [1272, 390]) {
+    await noNivelDosBots(page, app, { largura });
+    const botoes = await nivelDosBots(page).locator("[data-fatia]").evaluateAll((els) => els.map((e) => ({ cent: Number(e.getAttribute("data-cent")), ordem: e.querySelector("[data-ordem]")?.textContent?.trim(), pct: [...e.querySelectorAll(".num")].at(-1)?.textContent?.trim() })));
+    const total = botoes.reduce((s, b) => s + b.cent, 0);
+    expect(botoes.map((b) => b.ordem)).toEqual(botoes.map((_, i) => String(i + 1)));
+    const segs = await nivelDosBots(page).locator("[data-barra] > *").evaluateAll((els) => els.map((e) => {
+      const r = e.getBoundingClientRect();
+      const rotulo = e.querySelector("[data-seg-pct]") as HTMLElement | null;
+      const q = rotulo?.getBoundingClientRect();
+      return { largura: r.width, texto: rotulo?.textContent?.trim() ?? null, visivel: !!q && q.width > 0, cabe: !q || q.width === 0 || (q.left >= r.left - 0.5 && q.right <= r.right + 0.5) };
+    }));
+    segs.forEach((s, i) => {
+      expect(s.cabe, `${largura}: rótulo ${i + 1} vaza da fatia`).toBe(true);
+      const grande = botoes[i]!.cent / total >= 0.06;
+      if (!grande) expect(s.visivel, `${largura}: fatia ${i + 1} é pequena`).toBe(false);
+      else if (largura === 1272) {
+        expect(s.visivel, `fatia ${i + 1}`).toBe(true);
+        expect(s.texto).toBe(botoes[i]!.pct);
+      }
+    });
+  }
+});
+
+test("CD-2 (separador e contraste): 2 px entre as fatias e toda fatia com 3:1 ou mais contra o fundo, nos dois temas", async ({ page, start }) => {
+  const app = await start();
+  for (const tema of ["claro", "escuro"] as const) {
+    for (const lado of ["bots", "dentro"] as const) {
+      if (lado === "bots") await noNivelDosBots(page, app, { tema });
+      else {
+        await abre(page, app, mundo(), { tema });
+        await fatia(page, "dentro").click();
+      }
+      const r = await nivelDosBots(page).locator("[data-barra] > *").evaluateAll((els) => {
+        const tela = document.createElement("canvas").getContext("2d")!;
+        const luz = (cor: string) => {
+          tela.fillStyle = cor;
+          tela.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...tela.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+        };
+        const fundo = luz(getComputedStyle(document.querySelector("#centavo")!.closest(".tk")!).backgroundColor);
+        return els.map((e, i) => {
+          const s = getComputedStyle(e);
+          const l = luz(s.backgroundColor);
+          return { contraste: (Math.max(l, fundo) + 0.05) / (Math.min(l, fundo) + 0.05), borda: i === 0 ? null : s.borderLeftWidth };
+        });
+      });
+      r.forEach((s, i) => {
+        expect(s.contraste, `${tema} ${lado}: fatia ${i + 1}`).toBeGreaterThanOrEqual(3);
+        if (i > 0) expect(s.borda).toBe("2px");
+      });
+    }
+  }
+});
+
+test("CD-3 (390): alvos de 44 px com 8 px entre eles, o separador do caminho fecha a linha e nenhum texto abaixo de 13 px", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app, mundo(), { largura: 390 });
+  await fatia(page, "dentro").click();
+  await fatia(page, "supervisor").click();
+  for (const botao of await bloco(page).locator(".migalha button, button[data-fatia], button[data-pausa], button[data-mais]").all()) {
+    expect((await botao.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  const caixas = await bloco(page).locator(".centavo-legenda").nth(1).locator("li").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((c) => ({ topo: c.top, base: c.bottom })));
+  for (let i = 1; i < caixas.length; i++) if (caixas[i]!.topo > caixas[i - 1]!.topo) expect(caixas[i]!.topo - caixas[i - 1]!.base).toBeGreaterThanOrEqual(8);
+  const sinais = await bloco(page).locator(".migalha li").evaluateAll((els) => els.map((e) => [getComputedStyle(e, "::before").content, getComputedStyle(e, "::after").content]));
+  sinais.forEach(([antes, depois], i) => {
+    expect(antes).toBe("none");
+    expect(depois).toBe(i === sinais.length - 1 ? "none" : '"›"');
+  });
+  for (const largura of [390, 1272]) {
+    await page.setViewportSize({ width: largura, height: 649 });
+    const menor = await bloco(page).evaluate((raiz) => Math.min(...[...raiz.querySelectorAll("*")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize))));
+    expect(menor, `${largura}`).toBeGreaterThanOrEqual(13);
+  }
+});
+
+test("CD-4 (ajuda): manda clicar no botão da fatia, nos três idiomas", async ({ page, start }) => {
+  const app = await start();
+  const frases = [
+    ["pt", "Clique no botão de uma fatia, abaixo da barra, para seguir o dinheiro até uma chamada. Esc volta um nível."],
+    ["es", "Haz clic en el botón de una porción, bajo la barra, para seguir el dinero hasta una llamada. Esc vuelve un nivel."],
+    ["en", "Click a slice's button, below the bar, to follow the money down to a call. Esc goes back one level."],
+  ] as const;
+  for (const [idioma, frase] of frases) {
+    await abre(page, app, mundo(), { idioma });
+    await expect(bloco(page).getByText(frase, { exact: true })).toBeVisible();
+  }
 });
