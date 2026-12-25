@@ -389,9 +389,9 @@ flowchart TB
 
 It was built by a factory of agents: the SUPERVISOR decides what to do. The WORKERS write the code. An automatic check runs before each change goes in.
 
-**<!-- horas -->357.84<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.1.0<!-- /versao --> (<!-- data -->2026-12-23<!-- /data -->).
+**<!-- horas -->602.62<!-- /horas --> hours** of agent work, up to version <!-- versao -->0.1.0<!-- /versao --> (<!-- data -->2026-12-25<!-- /data -->).
 
-How it is counted: for each agent of this factory that made at least one model call, the end minus the start of its session, all added up. Agents that ran together each count, so the total is higher than the hours on the clock. The whole session counts, waits included. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
+How it is counted: the work of each agent of this factory, that is, the stretches with a usage signal, all added up; a wait of more than 10 min with no signal is left out. Agents that ran together each count, so the total is higher than the hours on the clock. The rule that decides whether an agent belongs to this factory is the same as in the Factories tab (the caller's factory comes first; without it, the repository's). These are not people's hours. It updates on its own with each new version (`npm run horas`).
 
 ## Next versions 🔭
 
