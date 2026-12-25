@@ -1,5 +1,5 @@
 ---
-id: T-20261222-tres-tempos-nota-c2-c2
+id: T-20261222-tres-tempos-nota-c2-c2-c2
 title: "Dashboard: tempos dos agentes, consertos do Designer"
 titulo: "Dashboard: consertos dos três tempos"
 status: ready
@@ -33,10 +33,9 @@ execution_backend: any
 pontos: 3
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Sofia
-signed_off_at: 2026-12-25T13:20:24Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ce8bf88d94c1051a1c94cb379147886e966d4900849426046fd1eba8e0995c1a
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 ## Success Criteria
@@ -94,6 +93,12 @@ eval_2() {
 
 - causa: alvo do ? com 42 px
 - correcao: contrato escreve inset -11px
+- skill: factory-licoes
+
+## Ciclo anterior
+
+- causa: CB-2 e TQ-6 exigiam não rolar a 984
+- correcao: a 984 a página pode rolar; testes ajustados
 - skill: factory-licoes
 
 ## Goal
