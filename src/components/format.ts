@@ -66,6 +66,16 @@ export function usd(nano: number | null, missing = 0): string {
   if (nano === null) return t(NO_DATA);
   return `≈ ${dolar(nano / 1e9)}${missing ? ` ${t("parcial ({n} sem dado)", { n: missing })}` : ""}`;
 }
+/** O preço com quatro casas ("US$ 0,0500"); abaixo de um décimo de milésimo, as casas que faltam ("US$ 0,00022"). */
+export function precoDe(nano: number): string {
+  const v = nano / 1e9;
+  const loc = localAtual();
+  const texto =
+    v >= 0.0001 || v === 0
+      ? v.toLocaleString(loc, { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+      : Number(v.toPrecision(2)).toLocaleString(loc, { minimumFractionDigits: 4, maximumFractionDigits: 20 });
+  return `US$ ${texto}`;
+}
 export const int = (n: number | null) => (n === null ? t(NO_DATA) : n.toLocaleString(localAtual(), { useGrouping: "always" }));
 /** Contagem com a palavra do número: "1 WORKER", "1.234 WORKERS". A frase inteira fica na tabela (`{n}` é o único lugar). */
 export const contagem = (n: number, um: Chave, varios: Chave) => t(n === 1 ? um : varios, { n: int(n) });
