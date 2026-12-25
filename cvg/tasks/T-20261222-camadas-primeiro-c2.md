@@ -1,12 +1,12 @@
 ---
-id: T-20261222-camadas-primeiro
+id: T-20261222-camadas-primeiro-c2
 title: "Tokenomics: o que entra e o que sai, nos níveis tudo e factory (servidor e tela)"
 titulo: "O que entra e o que sai: tudo e factory"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -18,15 +18,10 @@ touches_paths:
   - src/i18n/tokenomics.json
   - src/app/tokenomics/page.tsx
   - src/server/respostas-worker.ts
-  - tests/e2e/tokenomics-historia.spec.ts
-  - tests/e2e/tokenomics-equipe.spec.ts
 creates_paths:
   - src/server/camadas.ts
   - src/app/api/tokenomics/camadas/route.ts
   - src/components/tokenomics/camadas.tsx
-  - tests/unit/camadas.spec.ts
-  - tests/e2e/tokenomics-camadas.spec.ts
-  - tests/fixtures/idioma/tokenomics-camadas.arquivos
 source_note: "F18a camadas-primeiro"
 created: 2026-12-25T05:50:31Z
 tags: []
@@ -46,15 +41,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/camadas.spec.ts
-    - tests/e2e/tokenomics-camadas.spec.ts
-    - tests/e2e/tokenomics-historia.spec.ts
-    - tests/e2e/tokenomics-equipe.spec.ts
-signed_off: true
-signed_off_by: supervisor:Renata
-signed_off_at: 2026-12-25T06:11:52Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:1a4bd8eb2e092a056edf3e9864e2cccbb0a238989427cab6ce7cf80b38350d26
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Hugo | especialista-telas.
 
@@ -105,6 +95,12 @@ Fonte: a spec `SPEC_F92_TOKENOMICS_CAMADAS.md` (fora do repositório), itens R-1
 - A conferência com o banco real (o total do FinOps, dígito por dígito, e o tempo por nível) está na spec, fora do repositório. Os valores reais não entram neste contrato, nem nos testes.
 - Cores: o gravado no cache é tom mais escuro do mesmo ciano, nunca hachura (hachura, nesta aba, quer dizer estimativa).
 - Fonte de dinheiro: o que sai em dólar é estimativa em equivalente de API, não cobrança. Nesta folha, o custo de tabela aparece por linha, sem total em reais.
+
+## Ciclo anterior
+
+- causa: o contrato não dizia a regra de 66 letras por linha e o único vermelho foi TH-12
+- correcao: B-6b diz a regra e o CSS
+- skill: factory-licoes
 
 ## Goal
 Quem abre a aba Tokenomics vê quanto os agentes leram e escreveram, em tokens, por factory e por tarefa, com a soma fechando nos dois níveis e com o total igual ao do FinOps, e desce com um clique, sem sair do teclado, em três idiomas e dois temas.
