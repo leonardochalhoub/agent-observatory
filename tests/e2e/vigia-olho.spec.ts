@@ -55,8 +55,8 @@ test("VE-1 (B-1, B-2, B-3, B-7, B-8, B-11): sem arquivo é desligado e nada é c
   expect(o.width, "botão 48 px").toBeCloseTo(48, 0);
   expect(o.height, "botão 28 px").toBeCloseTo(28, 0);
 
-  // B-7: custo com sinal, em pt. 0,031 → "0,03"; 0,047 → "0,05"
-  await expect(page.getByTestId("vigia-custo")).toHaveText("Vigia olhando · ≈ US$ 0,03 hoje · ≈ US$ 0,05 por hora");
+  // B-7: custo com sinal, em pt. 0,031 → "0,03"; 0,047 → "0,05". O estado gravado acima é "agindo"
+  await expect(page.getByTestId("vigia-custo")).toHaveText("Vigia agindo · ≈ US$ 0,03 hoje · ≈ US$ 0,05 por hora");
 
   // B-8 e B-1: batida de 61 000 ms atrás passa dos 60 000 ms: sem sinal, e sem "por hora"
   escreve(dir, "estado.json", estado("agindo", 61_000));
@@ -144,9 +144,10 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
     ["en", "≈ US$ 0.03 today · ≈ US$ 0.05 per hour"],
   ] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
-    await page.goto(app.url("/"));
+    // o Enter de antes desligou o Vigia: religa no arquivo, para o custo sair com a palavra "olhando"
+    escreve(dir, "ligado.json", { ligado: true, desde: new Date().toISOString() });
     escreve(dir, "estado.json", estado("olhando"));
-    await page.reload();
+    await page.goto(app.url("/"));
     await expect(page.getByTestId("vigia-custo"), idioma).toContainText(texto);
   }
 
@@ -162,5 +163,16 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
     await page.setViewportSize({ width: w, height: h });
     const linha = (await page.locator(".quadro-cab").boundingBox())!;
     expect(linha.height, `${w} px: linha do título`).toBeCloseTo(altura, 0);
+  }
+
+  // B-11, a 390 px nos três idiomas: o texto do custo cabe na largura (390 px) e a linha segue com 28 px
+  for (const idioma of ["pt", "es", "en"] as const) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
+    await page.goto(app.url("/"));
+    await expect(vigia(page)).toBeVisible();
+    const linha = (await page.locator(".quadro-cab").boundingBox())!;
+    expect(linha.height, `${idioma} 390 px: linha do título`).toBeCloseTo(28, 0);
+    const custo = (await page.getByTestId("vigia-custo").boundingBox())!;
+    expect(custo.x + custo.width, `${idioma} 390 px: custo dentro da largura`).toBeLessThanOrEqual(390);
   }
 });
