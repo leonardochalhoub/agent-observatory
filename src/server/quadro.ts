@@ -132,7 +132,7 @@ function falhaDe(despacho: Despacho | undefined): Falha | null {
 }
 
 /** Despacho que trabalha agora: `working` do Orca, ou um que voltou depois do fim (F48). */
-const vivo = (d: Despacho): boolean => d.estado === "working" || d.voltou;
+export const vivo = (d: Despacho): boolean => d.estado === "working" || d.voltou;
 
 /** Sem despacho `working`, quem trabalha é a volta: o motivo é a falha que ela deixou no histórico, se houve (F48). */
 function motivoDaVolta(t: Tarefa): string | null {
@@ -233,7 +233,26 @@ const VIVAS = ["criado", "andamento", "esperando", "ocioso"];
  * há despacho `working`, todos têm execução conhecida e nenhuma delas está viva. Sem execução conhecida, não conta como sozinho.
  * `vivos` (F62): as folhas com passo em teste (vão para `estadosDe`) e as tarefas que têm um passo em teste (B-3: não é "sozinha").
  */
-export function quemTrabalha(db: Db, tarefas: Tarefa[], agora: number, vivos: { folhas: ReadonlySet<string>; tarefas: ReadonlySet<number> }): Map<number, { workers: number; semNinguem: boolean; github: number | null }> {
+/** Quem está com cada tarefa, com as execuções de cada situação (`trabalham`, `dosWorkers`, `todas`) e as contas (F-quem). */
+export interface Quem {
+  /** WORKERs que trabalham agora: sem supervisor e sem juiz; o início do mais antigo é a hora de "trabalhando" */
+  trabalham: number[];
+  /** WORKERs dos despachos abertos (sem juiz): o fim do último que terminou é a hora de "sozinho" */
+  dosWorkers: number[];
+  /** o SUPERVISOR de um despacho aberto ainda dá sinal */
+  supervisorVivo: boolean;
+  /** a falha deixou a tarefa sozinha (`semNinguem` do quadro) */
+  semNinguem: boolean;
+  /** começo da espera do GitHub em ms; `null` sem espera (`github` do quadro) */
+  github: number | null;
+  /** quantos despachos estão abertos (`vivo`) */
+  abertos: number;
+  /** as execuções dos despachos abertos: o fim da última é a hora de "ninguém" */
+  todas: number[];
+}
+
+/** Quem está em cada tarefa, com o detalhe de `Quem`. A conta é a do quadro: `quemTrabalha` é o mesmo resultado resumido. */
+export function quemTrabalhaDetalhe(db: Db, tarefas: Tarefa[], agora: number, vivos: { folhas: ReadonlySet<string>; tarefas: ReadonlySet<number> }): Map<number, Quem> {
   const porTarefa = tarefas.map((t) => {
     const working = t.despachos.filter(vivo);
     const supervisores = new Set(working.flatMap((d) => d.execucoes.slice(0, 1)));
@@ -253,28 +272,51 @@ export function quemTrabalha(db: Db, tarefas: Tarefa[], agora: number, vivos: { 
   const fechados = supervisoresTodos.length === 0 ? [] : turnosEncerrados(db, supervisoresTodos);
   const esperas = esperasDoGithub(db, fechados, agora);
   const viva = (id: number) => VIVAS.includes(estados.get(id)?.codigo ?? "");
-  const contas = new Map<number, { workers: number; semNinguem: boolean; github: number | null }>();
+  const contas = new Map<number, Quem>();
   for (const p of porTarefa) {
-    const workers = p.trabalho.filter((id) => !juizes.has(id) && ["andamento", "esperando"].includes(estados.get(id)?.codigo ?? "")).length;
+    const trabalham = p.trabalho.filter((id) => !juizes.has(id) && ["andamento", "esperando"].includes(estados.get(id)?.codigo ?? ""));
     const semNinguem = p.working.length > 0 && p.working.every((d) => d.execucoes.length > 0) && !p.todas.some(viva) && !vivos.tarefas.has(p.numero);
     const inicios = p.supervisores.flatMap((id) => (esperas.has(id) ? [esperas.get(id)!] : []));
-    const github = workers === 0 && inicios.length > 0 ? Math.min(...inicios) : null;
-    contas.set(p.numero, { workers, semNinguem, github });
+    contas.set(p.numero, {
+      trabalham,
+      dosWorkers: p.trabalho.filter((id) => !juizes.has(id)),
+      supervisorVivo: p.supervisores.some(viva),
+      semNinguem,
+      github: trabalham.length === 0 && inicios.length > 0 ? Math.min(...inicios) : null,
+      abertos: p.working.length,
+      todas: p.todas,
+    });
   }
   return contas;
 }
 
+/** A forma de sempre: `workers`, `semNinguem` e `github` por tarefa (o detalhe fica em `quemTrabalhaDetalhe`). */
+export function quemTrabalha(db: Db, tarefas: Tarefa[], agora: number, vivos: { folhas: ReadonlySet<string>; tarefas: ReadonlySet<number> }): Map<number, { workers: number; semNinguem: boolean; github: number | null }> {
+  return new Map(
+    [...quemTrabalhaDetalhe(db, tarefas, agora, vivos)].map(([numero, q]): [number, { workers: number; semNinguem: boolean; github: number | null }] => [numero, { workers: q.trabalham.length, semNinguem: q.semNinguem, github: q.github }]),
+  );
+}
+
 export type Contas = ReturnType<typeof quemTrabalha>;
 
-/** Quem trabalha nestas tarefas, com os passos vivos: lê a pasta do registro de passos e as folhas em teste (F62). */
-export function emAndamentoDe(db: Db, tarefas: Tarefa[], agora: Date): Contas {
+/** Os passos vivos (F62): as folhas com passo em teste e as tarefas que têm um passo em teste (B-3: não é "sozinha"). Lê a pasta do registro. */
+function vivosDe(db: Db): { folhas: ReadonlySet<string>; tarefas: ReadonlySet<number> } {
   const { passos } = lerPassos();
   const agoraDaTarefa = agoraDasTarefas(db, passos);
-  const vivos = {
+  return {
     folhas: folhasEmTeste(passos),
     tarefas: new Set([...agoraDaTarefa].filter(([, lista]) => lista.some((p) => ehEmTeste(p.etapa))).map(([numero]) => numero)),
   };
-  return quemTrabalha(db, tarefas, agora.getTime(), vivos);
+}
+
+/** Quem trabalha nestas tarefas, com os passos vivos: lê a pasta do registro de passos e as folhas em teste (F62). */
+export function emAndamentoDe(db: Db, tarefas: Tarefa[], agora: Date): Contas {
+  return quemTrabalha(db, tarefas, agora.getTime(), vivosDe(db));
+}
+
+/** O detalhe de `quemTrabalha` (quem está em cada tarefa, com as execuções), com os passos vivos. */
+export function quemEstaDe(db: Db, tarefas: Tarefa[], agora: Date): Map<number, Quem> {
+  return quemTrabalhaDetalhe(db, tarefas, agora.getTime(), vivosDe(db));
 }
 
 /** Quais destas execuções têm o turno encerrado (mesmo critério de `turnoAberto` em `estados.ts`); uma consulta. */
