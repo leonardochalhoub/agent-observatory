@@ -8,7 +8,9 @@ import { LINHAS } from "../fixtures/agentes-lista";
 const TABELA = JSON.parse(readFileSync(join(REPO, "tests/fixtures/idioma/agentes.json"), "utf8")) as Record<string, string[]>;
 const CONTA = { rows: LINHAS, catalogoLido: true };
 // o nome do agente é o botão do cabeçalho da linha (rowheader); os cartões a 390 não entram aqui
-const NOMES = (page: Page) => page.getByRole("table").getByRole("rowheader").getByRole("button").allTextContents();
+// a tabela da lista, sem as tabelas dos rankings (folha agentes-rankings)
+const LISTA = (page: Page) => page.getByRole("region", { name: "Lista de agentes" });
+const NOMES = (page: Page) => LISTA(page).getByRole("table").getByRole("rowheader").getByRole("button").allTextContents();
 
 async function mocka(page: Page, pedidos?: { n: number }) {
   await page.route("**/api/agentes**", (r) => {
@@ -48,7 +50,7 @@ test("LS-2: a linha-resumo, as linhas, os números e o nunca chamado batem com a
   await page.goto(app.url("/agentes"));
   // 4 agentes (R1, R2, R3, R4); 3 chamados; 1 nunca chamado; 41 execuções sem especialidade (R5)
   await expect(page.getByText("4 agentes · 3 chamados · 1 nunca chamado · 41 execuções sem especialidade")).toBeVisible();
-  const tabela = page.getByRole("table");
+  const tabela = LISTA(page).getByRole("table");
   // R1 (frontend): 214 chamadas; tokens 132 = 100 + 20 + 3 + 4 + 5; custo 90 US$ (90.000.000.000 nano); mediana 1080 s = 18 min; p90 3120 s = 52 min; p99 5760 s = 1 h 36; 201 casos
   const front = tabela.getByRole("row", { name: /frontend/ });
   await expect(front).toContainText("214");
@@ -134,7 +136,8 @@ test("LS-5: nos três idiomas, cabeçalho, nunca chamado e números seguem a tab
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: cod, url: app.url("/") }]);
     await page.goto(app.url("/agentes"));
     // os textos vêm da tabela, pela posição do idioma: o teste não escreve texto à mão
-    const tabela = page.getByRole("table");
+    // o nome da região vem traduzido ("List of agents" em inglês): a busca usa o texto do idioma
+    const tabela = page.getByRole("region", { name: TABELA["Lista de agentes"]![i]! }).getByRole("table");
     await expect(tabela.getByRole("columnheader", { name: new RegExp(TABELA["Tempo mediano"]![i]!) })).toBeVisible();
     await expect(tabela.getByText(TABELA["nunca chamado"]![i]!, { exact: true })).toHaveCount(6);
     // o custo segue o padrão do idioma (dólar sempre com US$, duas casas); o total vem recolhido e aberto logo abaixo
@@ -159,7 +162,7 @@ test("LS-7: com erro do servidor, a página mostra a falha e nenhuma linha; nunc
   await page.route("**/api/agentes**", (r) => r.fulfill({ status: 500, body: "erro" }));
   await page.goto(app.url("/agentes"));
   await expect(page.getByRole("button", { name: /tentar/i })).toBeVisible(); // B-2: falha com nova tentativa
-  await expect(page.getByRole("table").getByRole("row")).toHaveCount(1); // só o cabeçalho
+  await expect(LISTA(page).getByRole("table").getByRole("row")).toHaveCount(1); // só o cabeçalho
   await expect(page.getByText("nunca chamado", { exact: true })).toHaveCount(0);
   await ctx.close();
 });
@@ -171,15 +174,15 @@ test("LS-6: 1272 com o começo sem rolar; 984 com seis colunas sem rolagem; 390 
   await mocka(page);
   await page.goto(app.url("/agentes"));
   // 1272 × 649: a quarta linha de agente acaba dentro da tela, sem rolar a página
-  const quarta = (await page.getByRole("table").getByRole("row").nth(4).boundingBox())!; // linha 0 é o cabeçalho; 1 a 4, os quatro agentes
+  const quarta = (await LISTA(page).getByRole("table").getByRole("row").nth(4).boundingBox())!; // linha 0 é o cabeçalho; 1 a 4, os quatro agentes
   expect(quarta.y + quarta.height).toBeLessThanOrEqual(649);
   // 984 × 662: seis colunas visíveis e a tabela sem rolagem horizontal
   await page.setViewportSize({ width: 984, height: 662 });
-  await expect(page.locator("thead th:visible")).toHaveCount(6);
-  expect(await page.locator("table").first().evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth + 1)).toBe(true);
+  await expect(LISTA(page).locator("thead th:visible")).toHaveCount(6);
+  expect(await LISTA(page).locator("table").first().evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth + 1)).toBe(true);
   // 390 × 844: sem tabela; quatro cartões; "Ver a lista inteira" com 44 px ou mais; a página não rola na horizontal
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator("table").first()).toBeHidden();
+  await expect(LISTA(page).locator("table").first()).toBeHidden();
   await expect(page.locator(".cartao-agente")).toHaveCount(4);
   const ver = (await page.getByRole("button", { name: /Ver a lista inteira/ }).boundingBox())!;
   expect(ver.height).toBeGreaterThanOrEqual(44);
