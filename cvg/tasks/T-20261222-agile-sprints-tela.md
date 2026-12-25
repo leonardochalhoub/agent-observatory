@@ -41,9 +41,10 @@ tests:
   paths:
     - tests/e2e/sprints.spec.ts
     - tests/unit/sprints-textos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lúcia
+signed_off_at: 2026-12-25T04:38:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8d62fd7b1e9d4acef246bffaced90b2742b8313be68b8b94b7489d49b4e6db74
 ---
 Papel: worker Bia | especialista-telas.
 
