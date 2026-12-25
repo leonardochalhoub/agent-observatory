@@ -38,9 +38,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T06:29:51Z
 evidence_refs: []
 
 tests:
@@ -52,6 +52,10 @@ signed_off: true
 signed_off_by: supervisor:Helena
 signed_off_at: 2026-12-25T06:19:41Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:1ab7d1000c8065e027625d63b78b4ce0807a0a0d38658cbb02b91e2a32b198a9
+accepted_tier: 1
+accepted_attempt_id: 81cf65c7-c469-4fee-a15a-aa7ff2fb0071
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:1ab7d1000c8065e027625d63b78b4ce0807a0a0d38658cbb02b91e2a32b198a9
+acceptance_record_digest: sha256:32d72938368e601eb837af25d80d9c12a969a1636047e8b430fa85cb9545b931
 ---
 Papel: worker Davi | especialista-telas; o motor carrega a definição.
 
