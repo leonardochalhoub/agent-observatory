@@ -311,8 +311,8 @@ test("RL-4 (A-4, A-8, R-4): quanto custa cada tamanho: a mediana das prontas com
   // A-4: sem 13 e 21 (não há pronta com esses pontos). Só tamanhos com pronta com custo maior que zero
   await expect(tamanhos.locator(".agile-pontos")).toHaveText(["1", "2", "3", "5", "8"]);
   await expect(tamanhos).toHaveCount(5);
-  // A-4, o maior de cada um (com menos de dez, não há p90 nem p99): 0,60; 2,75; 3,20; 9,75; 14,20
-  await expect(tamanhos.locator(".rel-cauda")).toHaveText(["o maior US$ 0,60", "o maior US$ 2,75", "o maior US$ 3,20", "o maior US$ 9,75", "o maior US$ 14,20"]);
+  // A-4, o maior de cada um (com menos de dez, não há p90 nem p99): 0,60; 2,75; 3,20; 9,75; 14,20 O usd() do painel marca estimativa com ≈.
+  await expect(tamanhos.locator(".rel-cauda")).toHaveText(["o maior ≈ US$ 0,60", "o maior ≈ US$ 2,75", "o maior ≈ US$ 3,20", "o maior ≈ US$ 9,75", "o maior ≈ US$ 14,20"]);
   // A-4, conta: tamanho 1 = mediana de 81 (US$ 0,40) e 82 (US$ 0,60) = US$ 0,50, 2 histórias
   //   tamanho 2 = 83 (US$ 1,50) e 62 (US$ 2,75): 2,125, arredondado a US$ 2,13 (esperado.json, porTamanho: 2125000000), 2 histórias
   //   tamanho 3 = 13 (US$ 2,25) e 84 (US$ 3,20): 2,725 = US$ 2,73, 2 histórias (D3: mediana, não média)
