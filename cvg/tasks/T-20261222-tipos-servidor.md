@@ -43,9 +43,10 @@ tests:
     - tests/unit/tipos.spec.ts
     - tests/fixtures/tipos/tabela.json
     - tests/fixtures/tipos/casos.json
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-25T16:21:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1d0b46217e10fd9c679bcefde35d46fa1bf550980667e57e3021af35ddc08ebd
 ---
 Papel: worker Caio | especialista-dados-ts.
 
