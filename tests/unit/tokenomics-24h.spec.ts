@@ -90,6 +90,18 @@ describe("o título (B-3)", () => {
   it("TK24-U7b: antes de qualquer hora passar, o título diz 0 de 0 e a tela escreve 'nenhuma hora passou'", () => {
     expect(contaDoTitulo(H, "", ["2026-12-25"], AGORA_12H20)).toEqual({ n: 0, m: 0 });
   });
+
+  it("TK24-U7c: o exemplo A-4 da SPEC: a semana de 21/12 (segunda) a 24/12 às 18h29, com dado cheio, dá '90,5 de 90,5'", () => {
+    // dado cheio: 10 min de agente em toda hora dos quatro dias (todas as horas que passaram têm agente)
+    const cheio = { padaria: Object.fromEntries(["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"].map((d) => [d, hora(10)])) };
+    // 21/12, 22/12 e 23/12: 24 horas cada = 72
+    // 24/12: 0h a 17h passaram inteiras (18 horas) e a hora das 18h tem 29 min passados: 18 + 29 ÷ 60 = 18,483
+    // m = n = 72 + 18,483 = 90,483; o título mostra uma casa: "90,5 de 90,5"
+    const r = contaDoTitulo(cheio, "", diasEntre("2026-12-21", "2026-12-24"), agoraSP("2026-12-24T21:29:00Z"));
+    expect(agoraSP("2026-12-24T21:29:00Z")).toEqual({ dia: "2026-12-24", hora: 18, minuto: 29 });
+    expect(r.n).toBeCloseTo(90.48, 2);
+    expect(r.m).toBeCloseTo(90.48, 2);
+  });
 });
 
 describe("as duas contas (B-5)", () => {
