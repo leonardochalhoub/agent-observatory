@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
+import { cena } from "./dashboard-cena";
 
 /** `estado.json` como o agente escreve; `atras` é quantos ms antes de agora a batida foi escrita. */
 const estado = (valor: string, atras = 0) => ({
@@ -197,5 +198,30 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
     expect(custo.x + custo.width, `${idioma} 390 px: custo dentro da largura`).toBeLessThanOrEqual(390);
     // inteiro, sem reticências: o que o texto mede cabe na caixa que ele tem
     expect(await page.getByTestId("vigia-custo").evaluate((e) => e.scrollWidth - e.clientWidth), `${idioma} 390 px: custo sem corte`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo fica inteiro ao lado do olho, em até duas linhas, nos três idiomas", async ({ page, start }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dir = pasta();
+  escreve(dir, "estado.json", estado("olhando"));
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
+  // a cena tem cartão em andamento: o botão "Pausar movimento" aparece, como com os dados reais
+  await cena(page);
+  for (const idioma of ["pt", "es", "en"] as const) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
+    await page.goto(app.url("/"));
+    await expect(page.getByTestId("quadro-pausa")).toBeVisible();
+    await expect(page.getByTestId("vigia-custo")).toContainText("US$");
+    await assentada(page);
+    const texto = page.getByTestId("vigia-custo");
+    const custo = (await texto.boundingBox())!;
+    const o = (await vigia(page).getByRole("switch").boundingBox())!;
+    // duas linhas de 14 px = 28 px. O texto curto mede o que escreve (141 px em es, menos em en); a coluna cortada media menos de 40 px, então o piso é 100
+    expect(custo.height, `${idioma}: custo em até duas linhas`).toBeLessThanOrEqual(28);
+    expect(custo.width, `${idioma}: custo não vira coluna estreita`).toBeGreaterThanOrEqual(100);
+    expect(await texto.evaluate((e) => e.scrollWidth - e.clientWidth), `${idioma}: sem corte`).toBeLessThanOrEqual(0);
+    expect(Math.abs(custo.y + custo.height / 2 - (o.y + o.height / 2)), `${idioma}: ao lado do olho`).toBeLessThanOrEqual(8);
+    expect(custo.x, `${idioma}: à direita do olho`).toBeGreaterThanOrEqual(o.x + 36);
   }
 });

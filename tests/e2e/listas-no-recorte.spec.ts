@@ -79,7 +79,8 @@ test("LR-1: cada lista pede só o que é do endereço, e o contador diz de quê"
     const [chave, valor] = rota.split("?")[1]!.split("=") as [string, string];
     expect(pedidos.length, rota).toBeGreaterThan(0);
     // Tarefas não pede factory= (filtra no navegador): o pedido vem sem ela
-    for (const p of pedidos) expect(p.get(chave), rota).toBe(lista === "tarefas" ? null : valor);
+    // o pedido `limit=1` é só a conta das linhas da faixa (contrato execucoes-e-traces): não é a lista, então não entra aqui
+    for (const p of pedidos.filter((q) => q.get("limit") === null)) expect(p.get(chave), rota).toBe(lista === "tarefas" ? null : valor);
   }
   // sem recorte, tudo como antes: nem pílula nem parâmetro
   for (const [rota, texto] of [["/tarefas", "3 tarefas"], ["/execucoes", "8 execuções"], ["/traces", "30 de 40 traces"]] as const) {
@@ -134,7 +135,7 @@ test("LR-4: nos Traces, os filtros se somam ao recorte, e limpar os filtros não
   // dentro de uma tarefa o filtro de folha some: os dois usam o mesmo parâmetro
   await expect(page.getByLabel("Tarefa", { exact: true })).toHaveCount(0);
   await page.getByLabel("Buscar").fill("Regador 7");
-  await expect(page.getByTestId("traces-contador")).toHaveText("1 de 1 traces");
+  await expect(page.getByTestId("traces-contador")).toHaveText("1 de 1 trace");
   await expect(page).toHaveURL(/\/traces\?tarefa=10&q=Regador\+7$/);
   expect(new URLSearchParams(c.pedidos.traces.at(-1)).get("tarefa")).toBe("10");
   await expect(page.getByTestId("trace-pilula")).toHaveText(["Busca: Regador 7"]);
@@ -147,10 +148,10 @@ test("LR-4: nos Traces, os filtros se somam ao recorte, e limpar os filtros não
   await page.getByLabel("Tarefa", { exact: true }).selectOption("Regador novo");
   await expect(page).toHaveURL(/\/traces\?factory=horta&tarefa=Regador\+novo$/);
   await expect(page.getByTestId("trace-pilula")).toHaveText(["Tarefa: Regador novo"]);
-  await expect(pilula(page)).toHaveText("Recorte: Factory Horta do Bairro×");
+  await expect(pilula(page)).toHaveCount(0); // a factory sai pela faixa, sem pílula (anexo C, como em LR-3)
   await page.reload();
   await expect(page.getByTestId("trace-pilula")).toHaveText(["Tarefa: Regador novo"]);
-  await expect(pilula(page)).toHaveText("Recorte: Factory Horta do Bairro×");
+  await expect(pilula(page)).toHaveCount(0); // a factory sai pela faixa, sem pílula (anexo C, como em LR-3)
 });
 
 test("LR-5: nas Execuções, escolher a tarefa troca a lista, a faixa e o endereço sem recarregar", async ({ page, start }) => {
@@ -158,7 +159,7 @@ test("LR-5: nas Execuções, escolher a tarefa troca a lista, a faixa e o endere
   const c = await cena(page);
   await page.goto(app.url("/execucoes?factory=horta"));
   // dentro da factory, as opções são as tarefas dela
-  await expect(page.getByLabel("Tarefa", { exact: true }).locator("option")).toHaveText(["Todas as tarefas", TITULO, "Horta 11"]);
+  await expect(page.getByLabel("Tarefa", { exact: true }).locator("option")).toHaveText(["Todas as tarefas", TITULO, "Tarefa 11", "Tarefa 12"]);
   expect(c.pedidos.tarefas.every((s) => s === "?factory=horta")).toBe(true);
   await page.evaluate(() => ((window as any).mesmaPagina = true));
   await page.getByLabel("Tarefa", { exact: true }).selectOption("10");
@@ -186,16 +187,15 @@ test("LR-6: com o servidor de verdade, a lista aberta pela aba tem o número que
   await expect(aba("Execuções").locator(".aba-n")).toHaveCount(1); // a aba só leva o recorte depois que o caminho chega
   await aba("Execuções").click();
   await expect(page.getByTestId("run-count")).toHaveText(new RegExp(`^${n.Execuções} execuç(ão|ões) desta factory$`));
-  await expect(pilula(page)).toHaveText("Recorte: Sem factory×");
+  await expect(pilula(page)).toHaveCount(0); // a factory sai pela faixa, sem pílula (anexo C, como em LR-3)
   await aba("Tarefas").click();
-  await expect(page.getByTestId("tarefa-count")).toHaveText(new RegExp(`^${n.Tarefas} tarefas? desta factory$`));
+  await expect(page.getByTestId("tarefa-count")).toHaveText(new RegExp(`^${n.Tarefas} tarefas?$`)); // a contagem da aba Tarefas não diz "desta factory" (como em LR-1)
 });
 
 test("LR-7: recorte sem nada diz isso, e busca sem resultado culpa o filtro", async ({ page, start }) => {
   const app = await start();
   const c = await cena(page, { vazio: true });
-  // a rota /tarefas?factory=horta volta na execucoes-e-traces (painel sem tarefa nenhuma)
-  for (const [rota, texto] of [["/execucoes?factory=horta", "Nenhuma execução desta factory ainda."], ["/execucoes?tarefa=10", "Nenhuma execução para esta tarefa."], ["/traces?run=2", "Nenhum trace neste recorte ainda."]] as const) {
+  for (const [rota, texto] of [["/tarefas?factory=horta", /A factory «.+» ainda não tem tarefas\./], ["/execucoes?factory=horta", /A factory «.+» ainda não tem execuções\./], ["/execucoes?tarefa=10", "Nenhuma execução para esta tarefa."], ["/traces?run=2", "Nenhum trace neste recorte ainda."]] as const) {
     await page.goto(app.url(rota));
     await expect(page.getByText(texto), rota).toBeVisible();
     await expect(page.getByRole("button", { name: "Limpar filtros" }), rota).toHaveCount(0);
