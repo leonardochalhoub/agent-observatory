@@ -21,6 +21,8 @@ touches_paths:
   - src/components/Conversa.tsx
   - src/components/muda.css
   - src/i18n/agile-muda.json
+  - src/server/spec.ts
+  - src/components/Spec.tsx
 creates_paths:
   - src/lib/escala-pontos.ts
 source_note: "spec v3 de pontos do dono (fora do repositório), D8"
@@ -39,7 +41,7 @@ execution_backend: any
 evidence_refs: []
 
 tests:
-  na: "testes commitados antes do bind (a3b95d00 e os de 75ff3957): tests/unit e tests/e2e listados em Do-Not-Touch"
+  na: "testes commitados antes do bind (06ba031f, a3b95d00 e os de 75ff3957): tests/unit e tests/e2e listados em Do-Not-Touch"
 ---
 Papel: worker Breno | especialista-telas.
 
@@ -66,6 +68,7 @@ Fonte: spec v3 de pontos do dono, fora do repositório (R-1 a R-11, A-1 a A-11, 
 - **B-9** — O dono pode mudar o valor depois de ver o nosso. A tela diz o atual e o primeiro valor que ele deu: "5 (antes 3)". "Cancelar os meus pontos" grava uma linha com valor e escala nulos: o valor do dono sai, o nosso some da página de novo, e o primeiro continua guardado. Nada é apagado do arquivo. [pedido: "eu quero alguma forma no Agile"] Prova: PE-4 e AR-16 (eval_1); AM-1 (o "(antes 3)") e AM-2 (eval_2).
 - **B-10** — A setinha e a lista de escalas são botões do teclado, como a lista atual: Enter abre, as setas andam, Esc fecha e devolve o foco. Cabem em 1272 × 649 e 390 × 844 sem rolar para o lado. [pedido: "uma pequena setinha onde se pode escolher outra escala"] Prova: AM-7 (eval_2), que cobre a lista; a seta nova sem prova própria (ver Sem prova).
 - **B-11** — Os textos novos e os trocados (escala, tempos, "Medido", comparação, "Cancelar os meus pontos", "tirou os seus pontos" no histórico) estão em `src/i18n/agile-muda.json` nos três idiomas, com a chave em português. "Voltar ao da Factory: {n}" sai da tabela. [pedido: "eu quero alguma forma no Agile"] Prova: `idioma.spec.ts` e `idioma-principal.spec.ts` (eval_1); os textos pt de AE-1, AE-2, AE-3 e AM-2 (eval_2).
+- **B-12** — A aba Spec da página da tarefa não mostra o nosso ponto sem o valor do dono (D8). `GET /api/tarefas/<n>/spec` leva `ficha.pontos: null` quando não há o valor do dono para a tarefa, e não leva a linha `**Pontos:**` do texto (livre e partes). A tela mostra no lugar "Dê os seus pontos para ver os nossos". As seções obrigatórias (ficha com 2 pontos ou menos) são decididas no servidor com o número de verdade, antes de esconder; a resposta continua `tipo: "spec"`. Com o valor do dono, a rota e a tela seguem como hoje. [pedido: "daí você compara sua avaliação com a minha"] Prova: I-8, I-9 e I-10 (integração, eval_2); SN-21 (eval_2).
 
 ## Onde mexer (arquivo e função)
 1. `src/lib/escala-pontos.ts` (novo, puro: serve na árvore e na tela): `ESCALAS`, `VALORES` (fib = 1,2,3,5,8,13,21; cinco = 1 a 5; fib5 = 1,2,3,5), `DIA_UTIL` (480 min), `ATE_CINCO` (1: 30, 2: 240, 3: 960, 4: 2400, 5: 4800), `valorValido(valor, escala)`, `faixaCinco(valor)`, `faixaDaMedida(medida)` (desde a mediana, até o p90 ou o maior), `faixaDo(valor, escala, faixasFib)`, `classe(medidoMin, faixa)` ("abaixo", "dentro", "acima"; limites dentro), `comparar(medidoMin, dono, nosso, faixasFib)` (null sem medido ou sem dono), `pedeEpico(valor, escala)`.
@@ -77,6 +80,8 @@ Fonte: spec v3 de pontos do dono, fora do repositório (R-1 a R-11, A-1 a A-11, 
 7. `src/components/MudaHistoria.tsx`: `CampoPontos` ganha a setinha "Escala: {nome}" (botão dentro da lista, `aria-haspopup`, opções com `aria-pressed`), a lista da escala escolhida com o tempo de cada número na de 1 a 5, a gravação `{pontos, escala, antes, depois}`, "Cancelar os meus pontos" em `.fim button.acao` (grava `{pontos: null, escala: null, antes, depois: null}`), o texto "Dê os seus pontos para ver os nossos" sem valor, o bloco "Medido: …" com "Você subestimou" / "Nós superestimamos" (ou dentro, ou abaixo, ou acima) só com valor do dono e história pronta, e o aviso de épico. A comparação de "outra história do mesmo tamanho" (`comparada`) só enxerga as histórias com o valor do dono, porque a página recebe `pontos: null` nas outras (Open Questions 1).
 8. `src/components/muda.css`: a setinha, a lista de escalas, o tempo de cada número, o bloco de comparação e o aviso; só variáveis de `.agile` (claro e escuro), sem cor fixa.
 9. `src/i18n/agile-muda.json`: os textos novos (três idiomas, mesmos `{lugares}`), e sai "Voltar ao da Factory: {n}".
+10. `src/server/spec.ts`: `specDaTarefa` lê `lePainel().pontos.has(n)`. Sem o valor do dono, a spec é lida inteira (a validação e a seção obrigatória usam a ficha de verdade) e só depois `ficha.pontos` vira `null`. Para livre, a leitura refaz o texto sem a linha `- **Pontos:**`; para partes, tira a mesma linha do corpo. `Resposta` ganha `ficha.pontos: number | null` no tipo do servidor; `src/lib/spec.ts` fica com `number`. `fichaDaSpec` (Quadro) não muda.
+11. `src/components/Spec.tsx`: a linha "Pontos" da ficha (`campos`): com `ficha.pontos === null`, mostra `t("Dê os seus pontos para ver os nossos")` no lugar de `<Pontos>`; sem `data-testid="spec-pontos"`. Com número, como hoje.
 
 ## Armadilhas
 1. O `painel.jsonl` só cresce: cancelar é linha nova. Nunca reescrever o arquivo.
@@ -88,8 +93,10 @@ Fonte: spec v3 de pontos do dono, fora do repositório (R-1 a R-11, A-1 a A-11, 
 7. `muda.css` entra depois de `agile.css` (`.agile button` zera botões). A setinha e a lista herdam as cores de `.agile`.
 8. O campo de tarefa com valor do dono é o estado de agile-muda.spec.ts (3, na escala atual). Sem valor, é o caso de agile-escala.spec.ts (AE-1).
 9. Os mocks e2e de `/api/agile` casam com a query (`/\/api\/agile(\?.*)?$/`); um mock com `**/api/agile` não pega `?tarefa=77`.
+10. A ficha tem a linha `- **Pontos:**` lida antes da validação: tirá-la antes de `lerSpec` quebra a ficha. A linha sai só depois, e só no texto que a resposta leva.
 
 ## Context
+- Outras respostas da página da tarefa: `/api/tarefas/<n>` (arquitetura) e `/api/agile/historias/<n>` (conversa) não levam pontos. `/api/agile?tarefa=<n>` leva só com o valor do dono (B-4). `/api/tarefas/<n>/spec` leva o nosso sem o dono (é o que B-12 esconde). `/api/quadro` leva o nosso, mas não é da página da tarefa.
 - `src/server/agile/registro.ts`: `ESCALA` (1, 2, 3, 5, 8, 13, 21) é a dos valores da Factory; fica como está.
 - `src/server/agile/pontos.ts`: o medido das etapas da Factory (C.5); fica como está. A árvore só o usa para o nosso.
 - `src/server/agile/arvore.ts`: `pontosDaFactory`, `pontosDe`, `historiaDe`, `montaArvore`, `arvore(db)`; `comecos` (primeiro `in_progress`) já existe.
@@ -105,12 +112,15 @@ Fonte: spec v3 de pontos do dono, fora do repositório (R-1 a R-11, A-1 a A-11, 
 - Resumo da sprint da amostra ("chegou mais perto em…"): não está na spec v3; fica de fora.
 - O `GET /api/agile?tarefa=n` com banco cheio só tem prova real pela AM-9 (servidor de verdade, uma tarefa); o filtro em si, pela AR-24 sobre a função pura.
 
+- A linha `**Pontos:**` em partes (contratos) e no texto fora da ficha (abertura, anexo) não tem prova: só o livre (I-10) e a ficha (I-8) têm.
+
 ## Goal
 Na tarefa, a pessoa dá o seu valor numa das três escalas. Só depois a página mostra o nosso. Quando a história fica pronta, a tela compara o tempo medido com a faixa de cada um e diz quem subestimou e quem superestimou. O resto do Agile segue com o nosso.
 
 ## Mensagens esperadas na base
 - eval_1: o typecheck falha (tipos sem `medidoMin`, `comparacao`, `faixas`, `escala`, `primeiro`, `primeiros`, `paraPaginaDaTarefa`) e os unitários novos ficam vermelhos: `escala-pontos.spec.ts` (módulo não existe), `painel-escala.spec.ts` (PE-1 a PE-5), `painel-agile.spec.ts` (PA-1), `agile-rotas.spec.ts` (RT-1, RT-2, RT-5, RT-6, RT-10, RT-11; RT-8 falha no preparo, pelo corpo de quatro chaves), `agile-arvore.spec.ts` (AR-13, AR-14, AR-21, AR-22, AR-23, AR-24). AR-20 passa na base: é de preservação do nosso na árvore.
 - eval_2: AE-1 vermelho (a página pede `/api/agile` sem `?tarefa=77`, e a espera do pedido estoura), AE-2 e AE-3 vermelhos, AM-1 e AM-2 vermelhos, AM-9 vermelho (o servidor da base mostra o nosso antes do dono). A-8 de conversa-na-tarefa e S-3 de sprints passam na base e no novo: são guarda de regressão.
+- integração e tela da aba Spec (eval_2): I-8 e I-10 vermelhos (a base manda `ficha.pontos: 2` e a linha Pontos); I-9 passa na base (preservação); SN-21 vermelho (a base mostra o círculo com null). I-1 a I-7 passam.
 
 ## Bordas
 - entrada: valor 0, 4 na escala atual, 8 na de 1 a 5, escala "xpto", valor como texto, número de tarefa com letra, negativo ou decimal, antes fora da escala: 400, nada gravado (RT-6; PE-3 para linhas do arquivo); consulta `?tarefa=abc`, `?tarefa=7x`, `?tarefa=` (RT-11).
@@ -120,6 +130,7 @@ Na tarefa, a pessoa dá o seu valor numa das três escalas. Só depois a página
 - falha: gravação 500 volta ao valor de antes com "Tentar de novo" (AM-6 existente); o arquivo fica byte a byte igual e não avisa (RT-8).
 - real: tarefa pronta criada direto como pronta, sem "em andamento" no Orca: sem medido e sem comparação (AR-21; sem tela nesta folha).
 - página x árvore: a mesma história, com e sem `?tarefa=`: a página não traz o nosso; a árvore traz (AR-20 e AR-24).
+- spec sem o dono, com 2 pontos: a seção obrigatória continua (I-8). Livre com a linha `Pontos`: a linha sai, o texto fica (I-10). Com o dono: a rota é a de hoje (I-9).
 
 ## Success Criteria
 
@@ -128,9 +139,9 @@ Na tarefa, a pessoa dá o seu valor numa das três escalas. Só depois a página
 eval_1() {
   cd "$(git rev-parse --show-toplevel)" && set -o pipefail && npm run typecheck 2>&1 | tail -40 && timeout 110 npx vitest run tests/unit/escala-pontos.spec.ts tests/unit/painel-escala.spec.ts tests/unit/painel-agile.spec.ts tests/unit/agile-rotas.spec.ts tests/unit/agile-arvore.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/static.spec.ts --maxWorkers=2 2>&1 | tail -40
 }
-# eval_2: telas (até 3 min de navegador): setinha e escalas, pontos escondidos na página e não no servidor de verdade, medido e comparação, épico, cancelar, teclado e a sprint
+# eval_2: telas (até 3 min de navegador) e a rota da aba Spec (integração, depois do build): setinha e escalas, pontos escondidos na página e não no servidor de verdade, medido e comparação, épico, cancelar, teclado, a sprint e a ficha sem o nosso
 eval_2() {
-  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && npm run build 2>&1 | tail -40 && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agile-escala.spec.ts tests/e2e/agile-muda.spec.ts tests/e2e/conversa-na-tarefa.spec.ts tests/e2e/sprints.spec.ts -g "AE-(1|2|3) |AM-(1|2|7|9) |A-8: |S-3 " --workers=2 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && npm run build 2>&1 | tail -40 && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agile-escala.spec.ts tests/e2e/agile-muda.spec.ts tests/e2e/conversa-na-tarefa.spec.ts tests/e2e/sprints.spec.ts tests/e2e/spec-na-tela.spec.ts -g "AE-(1|2|3) |AM-(1|2|7|9) |A-8: |S-3 |SN-21 " --workers=2 2>&1 | tail -40 && timeout 170 npx vitest run tests/integration/spec-lida.spec.ts --maxWorkers=1 2>&1 | tail -40
 }
 eval_1
 eval_2
@@ -148,10 +159,10 @@ success_criteria:
     terminal: false
     expected_duration_sec: 120
   - id: eval_2
-    description: "telas: setinha e escalas, página da tarefa sem o nosso (no servidor de verdade), medido e comparação, épico, cancelar, teclado e a sprint"
+    description: "telas e rota: setinha e escalas, página da tarefa sem o nosso (no servidor de verdade e na aba Spec), medido e comparação, épico, cancelar, teclado e a sprint"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-7, B-8, B-9, B-10, B-11]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-7, B-8, B-9, B-10, B-11, B-12]
     terminal: true
     expected_duration_sec: 480
 retry_policy:
@@ -185,7 +196,7 @@ eval_2
 
 ## Rollback Plan
 
-Reverter os nove arquivos da folha (oito que já existem e o novo). Nada é apagado: o `painel.jsonl` só cresce. A versão antiga lê a linha com escala, mas pula valor 4 ou 8 que não está na escala atual; com essas linhas no arquivo, esses valores somem da versão antiga. Estacionar com contexto.
+Reverter os onze arquivos da folha (dez que já existem e o novo). A aba Spec volta a mostrar o nosso ponto da ficha. Nada é apagado: o `painel.jsonl` só cresce. A versão antiga lê a linha com escala, mas pula valor 4 ou 8 que não está na escala atual; com essas linhas no arquivo, esses valores somem da versão antiga. Estacionar com contexto.
 
 ## Observability Hooks
 (none)
@@ -220,6 +231,12 @@ Reverter os nove arquivos da folha (oito que já existem e o novo). Nada é apag
 - `src/app/api/agile/sprints/route.ts`
 - `config/prices.json`
 - `next-env.d.ts`
+- `src/lib/spec.ts`
+- `src/server/quadro.ts`
+- `tests/unit/spec-lida.spec.ts`
+- `tests/unit/spec-fixture.ts`
+- `tests/integration/spec-lida.spec.ts`
+- `tests/e2e/spec-na-tela.spec.ts`
 
 ## Rótulos
 - Voltar ao da Factory
@@ -241,3 +258,4 @@ Reverter os nove arquivos da folha (oito que já existem e o novo). Nada é apag
 10. A folha mistura TS de servidor (quatro arquivos) e tela (quatro), e a rota (um). O worker é o de telas. Se preferir, divide em duas folhas: dados (`especialista-dados-ts`) e telas (`especialista-telas`).
 11. "tirou os seus pontos" é o texto novo da linha do histórico no lugar de "voltou aos pontos da Factory" (proposta).
 12. O Dashboard (`/api/quadro`) segue com o nosso, como D8 manda; não é alterado.
+13. A linha sai só no formato `- **Pontos:**` (livre e partes). Texto livre com "Pontos: 7" sem negrito fica. Confirmar.
