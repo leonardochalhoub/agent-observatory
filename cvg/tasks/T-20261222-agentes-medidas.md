@@ -41,9 +41,10 @@ tests:
   paths:
     - tests/unit/contas-tarefas.spec.ts
     - tests/unit/medidas.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Yolanda
+signed_off_at: 2026-12-25T05:59:11Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:29a7060e44a8f72be3a0f8a309874c9afd04fcde03c9766d10db11b0014e7dbb
 ---
 Papel: worker Ada | especialista-dados-ts; leia a definição dela e atue como tal.
 
