@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-vigia-olho@43df9fbaf04b",
+    "epoch": "T-20261222-vigia-olho@d49806d68d3b",
     "grants": [
       {
         "capability": "fs.read",
@@ -344,7 +344,7 @@
     "id": "T-20261222-vigia-olho",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-vigia-olho.md",
-      "sha256": "43df9fbaf04bedafedab9b0f0d9d6c6ceb70c4dcc4bd3695c725f81f680931c9"
+      "sha256": "d49806d68d3bec77987447f1fb588590c5656e8d59205844a600d94d15b216da"
     }
   },
   "topology": {
