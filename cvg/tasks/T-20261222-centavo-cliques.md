@@ -5,7 +5,7 @@ titulo: "Cada centavo tem dono: cliques, chamadas e chegada (tela)"
 status: ready
 format_version: 3
 profile: standard
-effort: L
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -19,13 +19,15 @@ touches_paths:
   - src/i18n/tokenomics.json
 creates_paths:
   - src/components/tokenomics/chamadas.tsx
+  - tests/unit/cliques-conta.spec.ts
+  - tests/e2e/cliques-primeiro-nivel.spec.ts
+  - tests/e2e/cliques-dados.ts
+  - tests/e2e/centavo-primeiro-nivel.spec.ts
+  - tests/fixtures/idioma/tokenomics-centavo.arquivos
 tests:
   paths:
     - tests/unit/cliques-conta.spec.ts
-    - tests/unit/centavo-conta.spec.ts
     - tests/e2e/cliques-primeiro-nivel.spec.ts
-    - tests/e2e/cliques-dados.ts
-    - tests/e2e/centavo-primeiro-nivel.spec.ts
     - tests/fixtures/idioma/tokenomics-centavo.arquivos
 source_note: "spec F96 tokenomics-centavo, parte 2 (pedido do dono em 24/12/2026, spec v2): folha 2 de 2 (tela)"
 created: 2026-12-25T04:30:00Z
@@ -42,7 +44,7 @@ tracker_ref: (none)
 execution_backend: claude
 evidence_refs: []
 ---
-Papel: worker | especialista-telas. Modelo de partida: Haiku 5.5 `medium` (subir o degrau só com motivo escrito).
+Papel: worker Luna | especialista-telas; leia a definição e atue como tal. Modelo de partida: Haiku 5.5 `high`.
 Papéis: supervisor | agentspec:architect:genai-architect; juiz | agentspec:python:code-reviewer.
 
 # Tokenomics: cada centavo tem dono, cliques e chamadas na tela
@@ -180,9 +182,9 @@ Contas da fixture (US$; `GASTOS` da parte 1, seis meses 18/12 a 24/12): total 17
 - entrada: `gastos` sem linhas, `corte` `null`, fatia de um período sem gasto, `?fatia=` malformado: `tests/unit/cliques-conta.spec.ts` (CK-5), e CL-5 com `?fatia=meio/x`.
 - legado: resposta sem `gastos` (parte 1, D-I): "sem dado", sem zero: CL-0 com a resposta antiga da parte 1 (`tests/e2e/centavo-primeiro-nivel.spec.ts`, CP-4).
 - colisao: mesmo `quem` em duas factories (sai em duas fatias de tela, a conta soma sem ajuste) e sub-worker com worker: `tests/unit/cliques-conta.spec.ts` (CK-1) e `tests/e2e/centavo-primeiro-nivel.spec.ts` (CP-1).
-- tempo: chamada nova a cada 10 s e pausa durante a mudança: CL-8 e CL-9.
-- falha: chamada da lista falha, a lista anterior fica e aparece "Nenhuma chamada nesta fatia." só se não houver nada antes: CL-6 com resposta 500 do mock.
-- real: n/a. Todos os nomes, valores e horários dos testes são inventados. Nada de conversa, número de custo, nome de factory ou de bot real.
+- tempo: chamada nova a cada 10 s e pausa durante a mudança (CL-8 e CL-9 em tests/e2e/cliques-primeiro-nivel.spec.ts).
+- falha: a busca da lista responde 500 e a lista anterior fica (CL-6 em tests/e2e/cliques-primeiro-nivel.spec.ts).
+- real: n/a — todos os nomes, valores e horários dos testes são inventados.
 
 ## Success Criteria
 
@@ -249,9 +251,9 @@ eval_1 && eval_2
 ```
 
 ## Papéis
-- worker: especialista-telas
-- supervisor: agentspec:architect:genai-architect
-- juiz: agentspec:python:code-reviewer
+- supervisor: Dalva | agentspec:architect:genai-architect
+- worker: Luna | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
 Reverter os cinco arquivos de código e os quatro de teste (o commit inteiro, com `git revert`). A aba volta ao primeiro nível da parte 1, com as seis linhas de uma vez, e a lista e a chegada somem. Nenhum dado é gravado: a tela só lê a resposta.
