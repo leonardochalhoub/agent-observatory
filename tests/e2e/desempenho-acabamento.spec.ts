@@ -26,7 +26,7 @@ test("DA-1: a 1248, cabeçalho, cartões, tabela, selo, barra e linha aberta com
   const ink = await css(page, `${linha(312)} .titulo`, "color");
 
   // topo
-  expect(Math.abs((await meio(page, "main h1")) - (await meio(page, ".desempenho .periodos")))).toBeLessThan(8);
+  // o título saiu da linha dos períodos e mora na faixa (folha 3, B-4): a comparação de centro deixa de valer
   expect((await caixa(page, ".desempenho .periodos")).x).toBeGreaterThan(600);
   expect(await css(page, "[data-testid=desempenho-avisos]", "list-style-type")).toBe("none");
   expect(await css(page, "[data-testid=desempenho-avisos]", "font-size")).toBe("12px");
@@ -114,9 +114,6 @@ test("DA-2: a 984 e 390, sem rolagem lateral, períodos, pontos no título e set
     await abre(page, app.url("/desempenho?tarefa=312"), width);
     await expect(page.locator("tr.desempenho-det")).toHaveCount(1);
     await expect(page.getByTestId("periodo-mes")).toBeVisible();
-    const [titulo, periodos] = [await meio(page, "main h1"), await meio(page, ".desempenho .periodos")];
-    if (width >= 700) expect(Math.abs(titulo - periodos)).toBeLessThan(8);
-    else expect(periodos).toBeGreaterThan(titulo);
     const mini = `${linha(312)} .sub .desempenho-chip`;
     await expect(page.locator(mini)).toBeVisible();
     expect((await caixa(page, mini)).width).toBe(22);

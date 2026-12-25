@@ -231,7 +231,8 @@ test("A-7: /desempenho e /ingestao abrem direto pelo endereço, com as páginas 
   ] as const) {
     const page = await abre(browser, app, "pt", path);
     expect(new URL(page.url()).pathname, path).toBe(path);
-    await expect(page.locator("main h1"), path).toHaveText(h1);
+    // o h1 é o da faixa (folha 3, B-4), e a faixa não fica dentro de <main>
+    await expect(page.locator("h1"), path).toHaveText(h1);
     await page.context().close();
   }
 });
