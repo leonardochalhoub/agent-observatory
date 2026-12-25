@@ -21,7 +21,7 @@ const pct = (v: number, max: number) => `${(100 * v) / max}%`;
 /** Data longa em pt-BR (ou no idioma da tela) do último dia do período, mais `mais` dias. */
 function dataDoDia(iso: string, mais: number): string {
   const [a, m, d] = iso.split("-").map(Number) as [number, number, number];
-  return new Intl.DateTimeFormat(localAtual(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(a, m - 1, d + mais)));
+  return new Intl.DateTimeFormat(localAtual(), { day: "numeric", month: "long", year: "numeric" }).format(new Date(a, m - 1, d + mais));
 }
 
 /** "a, b e c": a última junção usa "e" (texto da tela, pelo `tk`). */

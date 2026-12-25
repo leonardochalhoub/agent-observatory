@@ -390,7 +390,6 @@
   "Não deu para ler as chamadas agora.": ["No se pudieron leer las llamadas ahora.", "The calls could not be read right now."],
 
   "{a}, {b}": ["{a}, {b}", "{a}, {b}"],
-  "{a} e {b}": ["{a} y {b}", "{a} and {b}"],
   "já terminou {lista}": ["ya terminó {lista}", "already finished {lista}"],
   "já terminaram {lista}": ["ya terminaron {lista}", "already finished {lista}"],
   "a de {p}": ["la de {p}", "the team of {p}"],
