@@ -2,7 +2,7 @@
 import "./tarefa.css";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Frase } from "@/components/Agora";
+import { Frase, FraseQuem } from "@/components/Agora";
 import { Conversa } from "@/components/Conversa";
 import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
 import { Detail, type Abrir } from "@/components/Detail";
@@ -393,7 +393,8 @@ export default function Page() {
           </button>
         </div>
       </div>
-      {t.estado === "in_progress" && <Frase passos={carga.dados.agora} />}
+      {/* com passo gravado, o passo vale; sem ele, quem está com a tarefa (F-quem); fora de Em andamento, nada */}
+      {t.estado === "in_progress" && (carga.dados.agora?.length ? <Frase passos={carga.dados.agora} /> : carga.dados.quem && <FraseQuem quem={carga.dados.quem} />)}
       {revisao !== null && (
         <div data-testid="pagina-revisao" className="tarefa-faixa-linha" style={{ alignItems: "center" }}>
           <span>{traducao("Fora do quadro desde {quando}.", { quando: dataCurta(revisao) })}</span>
