@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-risco-recusada.md`
 - **Contract:** `cvg/execution/T-20261222-risco-recusada/execution-profile.yaml`
-- **Epoch:** `T-20261222-risco-recusada@b4f10bc0c3b2`
+- **Epoch:** `T-20261222-risco-recusada@5839befe73be`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal

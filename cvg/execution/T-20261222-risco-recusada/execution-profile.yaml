@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-risco-recusada@b4f10bc0c3b2",
+    "epoch": "T-20261222-risco-recusada@5839befe73be",
     "grants": [
       {
         "capability": "fs.read",
@@ -331,7 +331,7 @@
     "id": "T-20261222-risco-recusada",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-risco-recusada.md",
-      "sha256": "b4f10bc0c3b23151bd6c87fb36703fc4343c769f5473faf52e8a20edfef05667"
+      "sha256": "5839befe73be8e4c2304ac7a94aac1498b6d36f29693dd68d2b61ac509074d89"
     }
   },
   "topology": {
