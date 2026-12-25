@@ -180,7 +180,7 @@ test("A-4: em Desempenho e em Ingestão, o botão mostra o nome com o traço de 
     expect(traco[1], `${path}: cor do traço (--color-strong no claro)`).toBe("rgb(0, 0, 0)");
     await expect(page.locator("#mais-paginas a[aria-current='page']"), path).toHaveCount(1);
     await expect(page.locator("#mais-paginas a[aria-current='page']"), path).toHaveAttribute("href", href);
-    await expect(page.locator("#mais-paginas a:not([aria-current])"), path).toHaveCount(2); // as outras duas linhas: a atual é uma das três (T308)
+    await expect(page.locator("#mais-paginas a:not([aria-current])"), path).toHaveCount(3); // as outras três linhas: a atual é uma das quatro
     await page.context().close();
   }
 
