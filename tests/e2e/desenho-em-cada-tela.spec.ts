@@ -1,7 +1,7 @@
 // F71 desenho-em-cada-tela (folha 4): legenda, cartões por fileira, lado e fim da lista, folha e barra do celular. Dados inventados (Loja Aurora).
 import { expect, node, test } from "./app";
 import { abreTarefa, grupo } from "./imagem";
-import { abre, abreDesenho, botoesCobertos, caixa, cena, faixa, no, rolaPagina } from "./desenho-cena";
+import { abre, abreDesenho, aVista, botoesCobertos, caixa, cena, faixa, no, rolaPagina } from "./desenho-cena";
 
 // "Centralizar tudo" sai de "Mais" e fica na barra no lugar de "Pausar movimento" (folha ao-vivo-em-todas, R-17)
 const OUTROS = ["Ir ao SUPERVISOR"];
@@ -50,6 +50,7 @@ for (const [w, h] of [[1272, 649], [984, 662]] as const)
     const app = await start();
     await abre(page, app, w, h);
     await expect.poll(() => rolaPagina(page)).toBeLessThanOrEqual(0);
+    await aVista(page, faixa(page, "x6000"));
     await faixa(page, "x6000").click();
     await expect(page.getByTestId("tentativas-lista")).toBeVisible();
     await expect.poll(() => rolaPagina(page)).toBeLessThanOrEqual(0);
@@ -63,6 +64,7 @@ test("A-13: 1272 × 649: a lista do 3º cartão abre à esquerda com o SUPERVISO
   const mascara = () => itens.evaluate((e) => getComputedStyle(e).maskImage);
   const chefe = await caixa(no(page, "tree-main"));
   for (const [id, lado] of [["x6006", "esquerda"], ["x6018", "direita"]] as const) {
+    await aVista(page, faixa(page, id));
     await faixa(page, id).click();
     await expect(lista).toBeVisible();
     await expect(lista).toHaveAttribute("data-lado", lado);
@@ -79,6 +81,7 @@ test("A-13: 1272 × 649: a lista do 3º cartão abre à esquerda com o SUPERVISO
     await expect(faixa(page, id)).toHaveAttribute("aria-expanded", "false");
   }
   // Tab por todas as linhas e links (11 × 2 = 22 paradas): o focado nunca fica no trecho apagado
+  await aVista(page, faixa(page, "x6006"));
   await faixa(page, "x6006").click();
   await expect(lista.locator(".tent-linha").first()).toBeFocused();
   for (let i = 1; i < 22; i++) {
