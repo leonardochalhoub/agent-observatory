@@ -152,7 +152,7 @@ Em `agile.css`, os quatro números de altura que a folha 2 baixou (`.agile-cab` 
 - correcao: lista de telas entra pelo supervisor
 - skill: factory
 
-## O que falta (o resto do código já está na pasta e passa 10 dos 15 casos; não reescreva)
+## O que falta (NADA: o código já está na pasta e passou eval_1 e eval_2; só rode o teste liberado e não mude o que não falhar)
 
 1. `QuadroAgile.tsx`, select de épico: `value` é a chave do épico, não o nome (AQ-8).
 2. Sem faixa (agrupar por Nenhum, e até 900 px), a célula mostra 12 e "Ver mais {n}", nunca tudo (A-2).
