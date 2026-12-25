@@ -60,7 +60,7 @@
   "Sem tarefa registrada": ["Sin tarea registrada", "No task recorded"],
   "Tipos de Tarefas": ["Tipos de Tareas", "Task Types"],
   "Quanto cada tipo de tarefa leva, custa e testa, e o que fica fora do normal.": ["Cuánto lleva, cuesta y prueba cada tipo de tarea, y qué queda fuera de lo normal.", "How long, how much and how many tests each task type takes, and what falls outside the norm."],
-  "Ordem da tabela": ["Orden de la tabla", "Table order"],
+  "Ordem da spec": ["Orden de la spec", "Spec order"],
   "Tempo (mediana)": ["Tiempo (mediana)", "Time (median)"],
   "Custo (mediana)": ["Costo (mediana)", "Cost (median)"],
   "Casos": ["Casos", "Cases"],
@@ -80,5 +80,9 @@
   "Sem tipo: etapas {etapa}, tarefas {tarefa}.": ["Sin tipo: etapas {etapa}, tareas {tarefa}.", "No type: steps {etapa}, tasks {tarefa}."],
   "A tabela não tem nenhum tipo.": ["La tabla no tiene ningún tipo.", "The table has no task types."],
   "Nenhum tipo com «{termo}». Apague a busca para ver todos.": ["Ningún tipo con «{termo}». Borre la búsqueda para verlos todos.", "No task type matches «{termo}». Clear the search to see them all."],
-  "Apagar a busca": ["Borrar la búsqueda", "Clear the search"]
+  "Apagar a busca": ["Borrar la búsqueda", "Clear the search"],
+  "Cada tarefa e cada etapa tem um tipo. Um caso é uma tarefa ou etapa feita no período.": ["Cada tarea y cada etapa tiene un tipo. Un caso es una tarea o etapa hecha en el período.", "Every task and every step has a type. A case is a task or step done in the period."],
+  "Personalizado": ["Personalizado", "Custom"],
+  "Escolha as duas datas para ver os tipos.": ["Elija las dos fechas para ver los tipos.", "Choose both dates to see the task types."],
+  "Sem casos neste período ({n})": ["Sin casos en este período ({n})", "No cases in this period ({n})"]
 }
