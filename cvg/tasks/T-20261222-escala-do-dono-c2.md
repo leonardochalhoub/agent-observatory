@@ -1,5 +1,5 @@
 ---
-id: T-20261222-escala-do-dono
+id: T-20261222-escala-do-dono-c2
 title: "Pontos do dono numa escala escolhida, com a comparação com o tempo medido"
 titulo: "Seus pontos numa escala, e quem subestimou"
 status: ready
@@ -42,10 +42,9 @@ evidence_refs: []
 
 tests:
   na: "testes commitados antes do bind (06ba031f, a3b95d00 e os de 75ff3957): tests/unit e tests/e2e listados em Do-Not-Touch"
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-25T09:12:21Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:e0042521b228d9dfa30a750eb6eea825d7f836dcc0c5e72488227bf819a4bff3
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Breno | especialista-telas.
 
@@ -118,6 +117,12 @@ Fonte: spec v3 de pontos do dono, fora do repositório (R-1 a R-11, A-1 a A-11, 
 
 - A linha `**Pontos:**` em partes (contratos) e no texto fora da ficha (abertura, anexo) não tem prova: só o livre (I-10) e a ficha (I-8) têm.
 
+## Ciclo anterior
+
+- causa: testes errados: quatro casos sem escala, mock sem faixas e sem o valor gravado, End e título
+- correcao: testes corrigidos e rodados contra o código do laço
+- skill: factory-licoes
+
 ## Goal
 Na tarefa, a pessoa dá o seu valor numa das três escalas. Só depois a página mostra o nosso. Quando a história fica pronta, a tela compara o tempo medido com a faixa de cada um e diz quem subestimou e quem superestimou. O resto do Agile segue com o nosso.
 
@@ -147,8 +152,6 @@ eval_1() {
 eval_2() {
   cd "$(git rev-parse --show-toplevel)" && set -o pipefail && npm run build 2>&1 | tail -40 && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agile-escala.spec.ts tests/e2e/agile-muda.spec.ts tests/e2e/conversa-na-tarefa.spec.ts tests/e2e/sprints.spec.ts tests/e2e/spec-na-tela.spec.ts -g "AE-(1|2|3) |AM-(1|2|7|9) |A-8: |S-3 |SN-21 " --workers=2 2>&1 | tail -40 && timeout 170 npx vitest run tests/integration/spec-lida.spec.ts --maxWorkers=1 2>&1 | tail -40
 }
-eval_1
-eval_2
 ```
 
 ## Validation Card
