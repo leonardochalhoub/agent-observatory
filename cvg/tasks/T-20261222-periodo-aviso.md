@@ -28,7 +28,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
@@ -36,6 +36,9 @@ tests:
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
+signed_off_by: supervisor:Caio
+signed_off_at: 2026-12-25T19:53:15Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6049f9972ccd3b30e03e675ebb714236076cbbd9d3a5464412121453123a4524
 ---
 
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
