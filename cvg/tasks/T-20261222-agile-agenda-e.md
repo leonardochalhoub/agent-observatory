@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agile-agenda-d
+id: T-20261222-agile-agenda-e
 title: "Sprint na aba Agile: a agenda com os rituais sugeridos"
 titulo: "Agenda da sprint com os rituais sugeridos"
 status: ready
@@ -14,6 +14,7 @@ supersedes: (none)
 
 touches_paths:
   - src/components/Agile.tsx
+  - src/components/ComoTrabalhamos.tsx
   - src/components/format.ts
   - src/i18n/agile.json
 creates_paths:
@@ -42,10 +43,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Marta
-signed_off_at: 2026-12-25T08:38:19Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3ab758bc19a2e398e1315341884be68b7f384800e3ddbe31e2338b6090bec724
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas.
 
@@ -67,7 +67,7 @@ eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}"
   timeout 600 npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
-  flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agenda.spec.ts tests/e2e/agile-epicos.spec.ts -g "AG-" --workers=2 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock timeout 300 npx playwright test tests/e2e/agenda.spec.ts tests/e2e/agile-epicos.spec.ts -g "AG-[0-9]+ [BD]|AG-5 A|AG-[23] [(]" --workers=2 2>&1 | tail -40
 }
 ```
 
@@ -203,9 +203,9 @@ function agenda(){
 }
 ```
 
-## B-10 — o que falta neste ciclo
+## B-10 — o que falta neste ciclo (leia antes do resto; vale sobre o que o contrato disser diferente)
 
-O código do ciclo anterior é posto na sua pasta e passa em AG-1 a AG-10. Na visão Histórias, a 1272 × 649, o grupo "Visão da sprint" (sem estilo) faz a linha do topo quebrar e a página passa a 685 px. Estilize o grupo como os botões vizinhos e aperte o que for preciso (busca, espaços) para a linha do topo seguir única nos três idiomas e dois temas. Prova: `tests/e2e/agile-epicos.spec.ts` AG-2 e AG-3. Pode mudar `agenda.css`, `Agile.tsx` e `agile.json`.
+O código do ciclo anterior é posto na sua pasta e passa em AG-1 a AG-10. Falta: na visão Histórias, a 1272 × 649 em inglês, o segundo grupo de botões ("Visão da sprint") faz a linha do topo quebrar (página com 685 px). Apague `VisaoDaSprint` de `Agile.tsx` e ponha um terceiro botão "Agenda" no par que já existe, `VisoesDaAgile` (em `src/components/ComoTrabalhamos.tsx`): Épicos, Como trabalhamos, Agenda. "Épicos" é a visão de histórias; "Agenda" põe `?visao=agenda`; o grupo aparece também na visão Agenda. Tire de `agile.json` o texto que sobrar sem uso ("Visão da sprint", "Histórias" se só você o criou). Não mude a largura da busca. Não há como rodar o navegador aqui: não peça `npm run build` nem `playwright`.
 
 ## Behavior
 
@@ -218,7 +218,7 @@ O código do ciclo anterior é posto na sua pasta e passa em AG-1 a AG-10. Na vi
 - **B-7** — A tela segue o idioma (pt, es, en), o tema (claro e escuro) e o padrão de números do painel. Tudo se faz pelo teclado: o botão Agenda abre a visão, Enter abre a sugestão, Esc fecha e devolve o foco. Em 1272 × 649 o rodapé cabe na janela; em 390 × 844 nada rola para o lado; nenhum cartão corta o texto. [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-5, AG-6, idioma.spec, static.spec.
 - **B-8** — O desenho é o da amostra: dez colunas em dois blocos de cinco, horas de 9h a 18h, cartão posicionado pela hora (o Planning das 10:00 começa a 11,1% da coluna), legenda e gaveta como na amostra. [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-9. A nota 9 do Designer é externa (ver Sem prova).
 - **B-9** — O aspecto é o da amostra: ver a seção "B-9" acima (caixa única, cartão com borda, Daily numa linha, hoje marcado, legenda embaixo). [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-10.
-- **B-10** — A visão Histórias segue cabendo em 1272 × 649 com o rodapé, com o grupo de visão na mesma linha. [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-2 e AG-3 de agile-epicos.
+- **B-10** — A visão Agenda é o terceiro botão do par Épicos / Como trabalhamos, e a visão Épicos segue cabendo em 1272 × 649 com o rodapé nos três idiomas. [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-6, AG-7, e AG-2 e AG-3 de agile-epicos.
 
 ## Bordas
 

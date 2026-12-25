@@ -191,7 +191,7 @@ test("AG-7 B-1 Histórias e Agenda se alternam, e a barra da sprint fica nas dua
   await expect(page.getByTestId("agenda")).toBeVisible();
   await expect(page.locator(".agile-arvore")).toBeHidden();
   await expect(page.getByTestId("sprint-barra").getByRole("button", { name: "Iniciar a Sprint 26" })).toBeVisible();
-  await page.getByRole("button", { name: "Histórias", exact: true }).click();
+  await page.getByRole("button", { name: "Épicos", exact: true }).click();
   await expect(page.locator(".agile-arvore")).toBeVisible();
   await expect(page.getByTestId("agenda")).toBeHidden();
 });
