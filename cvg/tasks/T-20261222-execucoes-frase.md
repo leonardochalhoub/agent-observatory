@@ -189,7 +189,7 @@ agent_contract:
 
 ```bash
 set -o pipefail
-cd "$(git rev-parse --show-toplevel)"
+cd "$(git rev-parse --show-toplevel)" || exit 1
 eval_1 && eval_2
 ```
 
