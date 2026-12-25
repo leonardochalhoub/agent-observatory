@@ -87,19 +87,19 @@ test("EDT-3 B-4 A-3 cancelar e apagar tiram da agenda, desfazer traz de volta, e
 });
 
 // EDT-4 (B-5, A-4, R-4): recalcular a sugestão (o número de histórias sem pontos muda) não desfaz o que você moveu.
-// Planning movida para 15/12 às 11:00 (11 × 60 = 660 min). Refinamento (sugestão, ainda não aceita) movida para 17/12 às 16:40 (16 × 60 + 40 = 1000 min).
+// Planning movida para 15/12 às 11:00 (11 × 60 = 660 min). Refinamento (sugestão, ainda não aceita) movida para 17/12 às 16:30 (16 × 60 + 30 = 990 min, passo de 15 min).
 // Com 2, 5 e 0 histórias sem pontos, o ajuste fica. Com 0 a sugestão some, e volta com 2 no mesmo lugar.
 test("EDT-4 B-5 A-4 R-4 recalcular a sugestão mantém o que foi movido, editado ou ajustado", () => {
   expect(acao("editar", "Planning", { dia: "2026-12-15", inicio: 660 })).toEqual({ ok: true });
-  expect(acao("editar", "Refinamento", { dia: "2026-12-17", inicio: 1000 }, 2)).toEqual({ ok: true });
-  expect(estadoDosRituais(FABRICA, AGORA, 2).sugestao).toMatchObject({ chave: "Refinamento", dia: "2026-12-17", inicio: 1000, n: 2, aceita: false, editado: true });
+  expect(acao("editar", "Refinamento", { dia: "2026-12-17", inicio: 990 }, 2)).toEqual({ ok: true });
+  expect(estadoDosRituais(FABRICA, AGORA, 2).sugestao).toMatchObject({ chave: "Refinamento", dia: "2026-12-17", inicio: 990, n: 2, aceita: false, editado: true });
   expect(cartao("Planning", 2)).toMatchObject({ dia: "2026-12-15", inicio: 660, editado: true });
-  expect(estadoDosRituais(FABRICA, AGORA, 5).sugestao).toMatchObject({ dia: "2026-12-17", inicio: 1000, n: 5 });
+  expect(estadoDosRituais(FABRICA, AGORA, 5).sugestao).toMatchObject({ dia: "2026-12-17", inicio: 990, n: 5 });
   expect(cartao("Planning", 5)).toMatchObject({ dia: "2026-12-15", inicio: 660 });
   expect(estadoDosRituais(FABRICA, AGORA, 0).sugestao).toBeNull();
   expect(cartao("Refinamento", 0)).toBeUndefined();
   expect(cartao("Planning", 0)).toMatchObject({ dia: "2026-12-15", inicio: 660 });
-  expect(estadoDosRituais(FABRICA, AGORA, 2).sugestao).toMatchObject({ dia: "2026-12-17", inicio: 1000, n: 2 });
+  expect(estadoDosRituais(FABRICA, AGORA, 2).sugestao).toMatchObject({ dia: "2026-12-17", inicio: 990, n: 2 });
 });
 
 // EDT-5 (B-5, R-3, R-4): cancelar a sugestão ainda não aceita tira o cartão; recalcular não o traz de volta; aceitar sem cartão é recusado.

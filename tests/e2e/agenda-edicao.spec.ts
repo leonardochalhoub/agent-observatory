@@ -222,8 +222,11 @@ test("ED-6 B-5 R-4 A-4 a sugestão ajustada antes do aceite fica no novo horári
 // abre pela grade e a caixa fica dentro da janela. Conta: a gaveta tem no máximo 460 px de largura (min(460px, 100vw)); em 390 px é a tela inteira.
 test("ED-7 B-8 A-6 R-6 a gaveta cabe em 390 × 844 e em 1272 × 649, nos dois temas e idiomas", async ({ page, start }) => {
   const app = await start({ env: ambiente(registro()) });
+  // idioma e tema vêm do cookie, não da URL
+  const troca = (idioma: string, tema: string) => page.context().addCookies([["obs-idioma", idioma], ["obs-tema", tema]].map(([name, value]) => ({ name: name!, value: value!, url: app.url("/") })));
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(agendaURL(app, "&lang=pt&theme=light"));
+  await troca("pt", "light");
+  await page.goto(agendaURL(app));
   await page.getByTestId("agenda-lista").locator('[data-ritual="Planning"]').click();
   const gaveta = page.getByRole("dialog");
   await expect(gaveta.getByRole("button", { name: "Salvar" })).toBeVisible();
@@ -235,7 +238,8 @@ test("ED-7 B-8 A-6 R-6 a gaveta cabe em 390 × 844 e em 1272 × 649, nos dois te
   expect(sobra, "390 × 844 com a gaveta aberta rola para o lado").toBeLessThanOrEqual(0);
 
   await page.setViewportSize({ width: 1272, height: 649 });
-  await page.goto(agendaURL(app, "&lang=en&theme=dark"));
+  await troca("en", "dark");
+  await page.goto(agendaURL(app));
   await page.getByTestId("agenda-grade").locator('[data-ritual="Planning"]').click();
   const grande = page.getByRole("dialog");
   await expect(grande.getByRole("button", { name: "Save" })).toBeVisible();
