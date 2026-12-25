@@ -1,12 +1,12 @@
 ---
-id: T-20261222-ao-vivo-em-todas
+id: T-20261222-ao-vivo-em-todas-c2
 title: "Ao vivo em todas as telas, com pausa (folha 1)"
 titulo: "Ao vivo em todas"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -25,23 +25,7 @@ touches_paths:
   - src/components/TraceNaOrdem.tsx
   - src/components/Finops.tsx
   - src/components/Desempenho.tsx
-  - tests/e2e/giro.spec.ts
-  - tests/e2e/quadro-tela.spec.ts
-  - tests/e2e/vigia-olho.spec.ts
-  - tests/e2e/sobras-do-desenho.spec.ts
-  - tests/e2e/desenho-em-cada-tela.spec.ts
-  - tests/e2e/reconexao.spec.ts
-  - tests/e2e/painel-em-dia.spec.ts
-  - tests/e2e/factory-no-painel.spec.ts
-  - tests/e2e/idioma-seletor.spec.ts
-  - tests/e2e/ao-vivo-base.spec.ts
-  - tests/unit/ao-vivo-casos.spec.ts
-  - tests/unit/leitura-parada.spec.ts
-  - tests/unit/aviso-calmo.spec.ts
-  - tests/unit/factories-selos.spec.ts
-creates_paths:
-  - tests/unit/ao-vivo-em-todas.spec.ts
-  - tests/e2e/ao-vivo-em-todas.spec.ts
+creates_paths: []
 source_note: "F18a ao-vivo-em-todas"
 created: 2026-12-25T13:43:45Z
 tags: []
@@ -61,27 +45,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/ao-vivo-em-todas.spec.ts
-    - tests/e2e/ao-vivo-em-todas.spec.ts
-    - tests/e2e/giro.spec.ts
-    - tests/e2e/quadro-tela.spec.ts
-    - tests/e2e/vigia-olho.spec.ts
-    - tests/e2e/sobras-do-desenho.spec.ts
-    - tests/e2e/desenho-em-cada-tela.spec.ts
-    - tests/e2e/reconexao.spec.ts
-    - tests/e2e/painel-em-dia.spec.ts
-    - tests/e2e/factory-no-painel.spec.ts
-    - tests/e2e/idioma-seletor.spec.ts
-    - tests/e2e/ao-vivo-base.spec.ts
-    - tests/unit/ao-vivo-casos.spec.ts
-    - tests/unit/leitura-parada.spec.ts
-    - tests/unit/aviso-calmo.spec.ts
-    - tests/unit/factories-selos.spec.ts
-signed_off: true
-signed_off_by: supervisor:Aurora
-signed_off_at: 2026-12-25T14:20:05Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:c9da0877237d4304081e6ce5a4ad312194b64e3751a62534ae0d543890cec551
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Nilo | especialista-telas.
 
@@ -208,6 +175,12 @@ Os testes antigos que citam o que muda (listados em `touches_paths` e em `tests.
 - A janela de cada tela segue `data.ts`: `useLiveCalmo(ms)` e `useBusca(url, aviso, { minimo })`. A pausa e o tempo escolhido só valem com a pílula montada (D14).
 - A parte 4 da spec (Traces, a página de um trace, FinOps e Desempenho) depende das tarefas 168, 197, 243, 257, 261 e 276, que mexem nas mesmas telas: o `painel-v1` precisa estar na base do worker antes de assinar.
 
+## Ciclo anterior
+
+- causa: o laco caiu no AT-11: a pilula muda de largura quando a hora chega
+- correcao: o medidor da hora usa a hora mais larga, 22:22:22, porque os digitos da fonte nao medem igual
+- skill: agentspec:python:code-reviewer
+
 ## Goal
 
 Quem abre qualquer tela do painel vê se os números são de agora, pausa, escolhe o tempo, e a pausa vale para os dados, o quadro e o desenho juntos. A folha termina com a pílula em todas as telas, sem "Pausar movimento" e sem o aviso de faixa.
@@ -282,7 +255,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 120
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
