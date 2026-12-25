@@ -5,7 +5,7 @@ titulo: "Frase dos bots e barra"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: L
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -78,58 +78,56 @@ Os números não mudam. Execuções ganha uma frase curta com a diferença, e a 
 
 O código já foi ensaiado e passa nos 8 casos. Ponha exatamente este diff, sem mais nada:
 
-````diff
-diff --git a/src/components/Runs.tsx b/src/components/Runs.tsx
-index 812488bb..2b3fcedb 100644
---- a/src/components/Runs.tsx
-+++ b/src/components/Runs.tsx
-@@ -204,6 +204,8 @@ export function Runs() {
-             ? t(data.all === 1 ? "{n} de {total} execução" : "{n} de {total} execuções", { n: int(data.count), total: int(data.all) })
-             : contagem(data.all, "{n} execução", "{n} execuções")
-           : "";
-+  // as que uma conversa de bot chamou não têm linha em Todas, só na factory delas: a diferença entre a soma das factories e o total
-+  const nosBots = data?.porFactory ? Object.values(data.porFactory).reduce((soma, n) => soma + n, 0) - data.count : 0;
-   // com a troca em curso, o número é o do dado antigo: some até o novo chegar (nenhum número fica sob outro nome)
-   const contador = trocando ? "" : contadorDoDado;
-   return (
-@@ -245,6 +247,11 @@ export function Runs() {
-           {contador}
-         </span>
-       </div>
-+      {!lateral && factory === null && tarefa === null && !tarefaInvalida && !trocando && nosBots > 0 && (
-+        <p className="muted" data-testid="run-nos-bots">
-+          {contagem(nosBots, "Mais {n} execução aparece dentro da conversa com o bot que a chamou; numa factory ela tem linha própria.", "Mais {n} execuções aparecem dentro das conversas com os bots que as chamaram; numa factory elas têm linha própria.")}
-+        </p>
-+      )}
-       <div data-testid="run-list" aria-busy={trocando} style={trocando ? { opacity: 0.55 } : undefined}>
-         {tarefaInvalida ? (
-           vazioDaTarefa
-diff --git a/src/components/mais-paginas.css b/src/components/mais-paginas.css
-index 5d91a278..4a7b0b04 100644
---- a/src/components/mais-paginas.css
-+++ b/src/components/mais-paginas.css
-@@ -55,3 +55,9 @@ body:has(header.top [popover]:popover-open) > :not(header), body:has(header.top
-     #mais-paginas:popover-open > a { transform: translateY(-4px); }
-   }
- }
-+
-+/* Desempenho e Ingestão trazem o nome no botão dos três pontos: com os contadores nas abas, até 1320 px elas têm 5 px de cada lado e perdem o ponto */
-+@media (min-width: 1100px) and (max-width: 1320px) {
-+  header.top:has(.mais[data-pagina]) nav:has(.aba-n) a { padding: 0 5px; }
-+  header.top:has(.mais[data-pagina]) nav a.aba-recortada::before { content: none; }
-+}
-diff --git a/src/i18n/factory-na-aba.json b/src/i18n/factory-na-aba.json
-index b810d78a..1ed199b6 100644
---- a/src/i18n/factory-na-aba.json
-+++ b/src/i18n/factory-na-aba.json
-@@ -1,4 +1,6 @@
- {
-+  "Mais {n} execução aparece dentro da conversa com o bot que a chamou; numa factory ela tem linha própria.": ["{n} ejecución más aparece dentro de la conversación con el bot que la llamó; en una factory tiene línea propia.", "{n} more run appears inside the conversation with the bot that called it; in a factory it gets its own line."],
-+  "Mais {n} execuções aparecem dentro das conversas com os bots que as chamaram; numa factory elas têm linha própria.": ["{n} ejecuciones más aparecen dentro de las conversaciones con los bots que las llamaron; en una factory tienen línea propia.", "{n} more runs appear inside the conversations with the bots that called them; in a factory they get their own line."],
-   "Nada aqui por enquanto": ["Nada aquí por ahora", "Nothing here for now"],
-   "A factory «{nome}» ainda não tem tarefas.": ["La factory «{nome}» todavía no tiene tareas.", "The factory “{nome}” has no tasks yet."],
-   "A factory «{id}» não existe.": ["La factory «{id}» no existe.", "The factory “{id}” does not exist."],
-````
+    diff --git a/src/components/Runs.tsx b/src/components/Runs.tsx
+    index 812488bb..2b3fcedb 100644
+    --- a/src/components/Runs.tsx
+    +++ b/src/components/Runs.tsx
+    @@ -204,6 +204,8 @@ export function Runs() {
+                 ? t(data.all === 1 ? "{n} de {total} execução" : "{n} de {total} execuções", { n: int(data.count), total: int(data.all) })
+                 : contagem(data.all, "{n} execução", "{n} execuções")
+               : "";
+    +  // as que uma conversa de bot chamou não têm linha em Todas, só na factory delas: a diferença entre a soma das factories e o total
+    +  const nosBots = data?.porFactory ? Object.values(data.porFactory).reduce((soma, n) => soma + n, 0) - data.count : 0;
+       // com a troca em curso, o número é o do dado antigo: some até o novo chegar (nenhum número fica sob outro nome)
+       const contador = trocando ? "" : contadorDoDado;
+       return (
+    @@ -245,6 +247,11 @@ export function Runs() {
+               {contador}
+             </span>
+           </div>
+    +      {!lateral && factory === null && tarefa === null && !tarefaInvalida && !trocando && nosBots > 0 && (
+    +        <p className="muted" data-testid="run-nos-bots">
+    +          {contagem(nosBots, "Mais {n} execução aparece dentro da conversa com o bot que a chamou; numa factory ela tem linha própria.", "Mais {n} execuções aparecem dentro das conversas com os bots que as chamaram; numa factory elas têm linha própria.")}
+    +        </p>
+    +      )}
+           <div data-testid="run-list" aria-busy={trocando} style={trocando ? { opacity: 0.55 } : undefined}>
+             {tarefaInvalida ? (
+               vazioDaTarefa
+    diff --git a/src/components/mais-paginas.css b/src/components/mais-paginas.css
+    index 5d91a278..4a7b0b04 100644
+    --- a/src/components/mais-paginas.css
+    +++ b/src/components/mais-paginas.css
+    @@ -55,3 +55,9 @@ body:has(header.top [popover]:popover-open) > :not(header), body:has(header.top
+         #mais-paginas:popover-open > a { transform: translateY(-4px); }
+       }
+     }
+    +
+    +/* Desempenho e Ingestão trazem o nome no botão dos três pontos: com os contadores nas abas, até 1320 px elas têm 5 px de cada lado e perdem o ponto */
+    +@media (min-width: 1100px) and (max-width: 1320px) {
+    +  header.top:has(.mais[data-pagina]) nav:has(.aba-n) a { padding: 0 5px; }
+    +  header.top:has(.mais[data-pagina]) nav a.aba-recortada::before { content: none; }
+    +}
+    diff --git a/src/i18n/factory-na-aba.json b/src/i18n/factory-na-aba.json
+    index b810d78a..1ed199b6 100644
+    --- a/src/i18n/factory-na-aba.json
+    +++ b/src/i18n/factory-na-aba.json
+    @@ -1,4 +1,6 @@
+     {
+    +  "Mais {n} execução aparece dentro da conversa com o bot que a chamou; numa factory ela tem linha própria.": ["{n} ejecución más aparece dentro de la conversación con el bot que la llamó; en una factory tiene línea propia.", "{n} more run appears inside the conversation with the bot that called it; in a factory it gets its own line."],
+    +  "Mais {n} execuções aparecem dentro das conversas com os bots que as chamaram; numa factory elas têm linha própria.": ["{n} ejecuciones más aparecen dentro de las conversaciones con los bots que las llamaron; en una factory tienen línea propia.", "{n} more runs appear inside the conversations with the bots that called them; in a factory they get their own line."],
+       "Nada aqui por enquanto": ["Nada aquí por ahora", "Nothing here for now"],
+       "A factory «{nome}» ainda não tem tarefas.": ["La factory «{nome}» todavía no tiene tareas.", "The factory “{nome}” has no tasks yet."],
+       "A factory «{id}» não existe.": ["La factory «{id}» no existe.", "The factory “{id}” does not exist."],
 
 ## Success Criteria
 
