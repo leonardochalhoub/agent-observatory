@@ -347,7 +347,7 @@ El panel cambia de idioma arriba de la pantalla (português, español, English) 
 | **Equivalente en API** | Tokens de las sesiones y `config/prices.json` | Tokens de cada tipo por el precio del modelo en la fecha de la llamada, sumado |
 | **Tareas completadas** | Orca | Tareas en la columna «Completada» en el período |
 | **Agentes** | Sesiones leídas | Cuántos trabajaron en el período; cada sesión cuenta una vez |
-| **Tiempo de los agentes** | Hora de inicio y de fin de las sesiones | Suma del tiempo de cada uno. Los que trabajaron a la vez cuentan por separado |
+| **Tiempo de los agentes** | Hora de inicio y de fin de las sesiones | Trabajo de los agentes de las factories y de Sin factory, sumado. Los que trabajaron a la vez cuentan por separado. Lo que sobra del total es el **tiempo solo abierto**, que no cuesta |
 | **Aceptadas a la primera** | `factory/runs.jsonl` | Etapas aceptadas a la primera sobre el total de etapas del período |
 | **Por suscripción / Pago por uso** | Lo que registra la sesión, o `billing_override` | Reparte el equivalente según la forma de pago |
 | **Tiempo real** | Sesiones de los agentes e historial del elemento en Orca | Desde el inicio hasta la conclusión, sin contar la espera del dueño del proyecto |
