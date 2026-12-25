@@ -47,12 +47,23 @@ test("TD-1 os três tempos são uma faixa de 40 px, em largura toda, abaixo dos 
   // 433.440.000 ms = 120,4 h: o título mostra "120 h" (horasDePessoa)
   await expect(titulo(page)).toHaveText("Tempo dos agentes · 120 h");
   await expect(nome(page, "agentes")).toHaveText("agentes trabalhando");
-  await expect(nome(page, "bots")).toHaveText("conversas com bots · custa");
+  await expect(nome(page, "bots")).toHaveText("conversas com bots · custa ≈ US$ 2,00");
   await expect(nome(page, "aberto")).toHaveText("tempo só aberto · não custa");
   // 40 + 10 + 70 = 120: as partes somam o título (B-2)
   await expect(numero(page, "agentes")).toHaveText("40");
   await expect(numero(page, "bots")).toHaveText("10");
   await expect(numero(page, "aberto")).toHaveText("70");
+  // marcadores (B-6): agentes círculo cheio; conversas balão com a cor de barra de custo do FinOps (sem amarelo); só aberto círculo vazio
+  const marca = (id: "agentes" | "bots" | "aberto") => page.locator(`[data-testid="tempo-${id}"] .tempo-marca`);
+  const estilo = (id: "agentes" | "bots" | "aberto", propriedade: "borderTopLeftRadius" | "borderBottomLeftRadius" | "backgroundColor" | "borderTopWidth") =>
+    marca(id).evaluate((e, p) => (getComputedStyle(e) as unknown as Record<string, string>)[p], propriedade);
+  expect(await estilo("agentes", "borderTopLeftRadius")).toBe("50%");
+  expect(await estilo("bots", "borderTopLeftRadius")).toBe("8px");
+  expect(await estilo("bots", "borderBottomLeftRadius")).toBe("2px");
+  expect(await estilo("aberto", "backgroundColor")).toBe("rgba(0, 0, 0, 0)");
+  expect(await estilo("aberto", "borderTopWidth")).toBe("1px");
+  const corDoFinops = await page.evaluate(() => { const i = document.createElement("i"); i.style.background = "var(--serie-custo)"; document.body.append(i); const c = getComputedStyle(i).backgroundColor; i.remove(); return c; });
+  expect(await estilo("bots", "backgroundColor"), "conversa: a cor de custo do FinOps, sem amarelo").toBe(corDoFinops);
   // os quatro cartões mantêm o nome de sempre; a faixa é irmã da seção e vem depois dela
   await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveText([/^Equivalente em API/, /^Tarefas concluídas/, /^Agentes/, /^Aceitas na 1ª tentativa/]);
   // geometria (contas): altura 40 = 40 px de faixa; largura igual à da seção de cartões (± 1 px); vão de 8 px abaixo dos cartões (± 1 px)
@@ -89,7 +100,7 @@ test("TD-2 custo das conversas com bots: o valor do Sem factory aparece no \"?\"
   const c = await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
-  await expect(nome(page, "bots")).toHaveText("conversas com bots · custa");
+  await expect(nome(page, "bots")).toHaveText("conversas com bots · custa ≈ US$ 2,00");
   await explica(page).click();
   // 2.000.000.000 nano-dólares = US$ 2,00: o valor vem da resposta, na explicação
   await expect(explicacao(page)).toContainText("Custa ≈ US$ 2,00;");
@@ -160,37 +171,48 @@ test("TD-3 com uma factory escolhida, os bots mostram \"–\" e a parte diz \"s�
   await expect(numero(page, "agentes")).toHaveText("0");
 });
 
-test("TD-4 a 1272, 1140, 1139, 984 e 983 px e a 390: até 1139 a faixa é uma linha baixa (28 px) com as palavras na dica; a partir de 1140 a linha tem os rótulos; abaixo de 984 empilha, sem rolagem de lado (B-9, B-10, A-2)", async ({ page, start }) => {
+test("TD-4 de 1140 px para cima, uma linha de 40 px; de 1139 px para baixo, cada tempo numa linha com o rótulo visível e sem rolagem de lado; o \"?\" tem alvo de 44 px abaixo de 1200 px; a 390, \"Vigia olhando\" não cobre texto (B-1, B-2, B-7, B-8)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.goto(app.url("/"));
   await expect(titulo(page)).toHaveText("Tempo dos agentes · 120 h");
-  const tops = () => page.locator('[data-testid^="tempo-"]:not([data-testid="tempos-faixa"])').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
+  // quantas linhas (tops distintos) têm os três tempos
+  const linhas = () => page.locator('[data-testid^="tempo-"]:not([data-testid="tempos-faixa"])').evaluateAll((es) => new Set(es.map((e) => Math.round(e.getBoundingClientRect().top))).size);
   // 1140 px (o limite): uma linha de 40 px com os rótulos
   await page.setViewportSize({ width: 1140, height: 662 });
   await expect.poll(() => alturaDaFaixa(page)).toBe(40);
-  await expect(nome(page, "agentes")).toBeVisible();
-  expect(new Set(await tops()).size, "1140: uma linha").toBe(1);
-  // 1139 px: a linha baixa de 28 px; as palavras saem da linha (ficam na dica "?") e o título e os números cabem
-  await page.setViewportSize({ width: 1139, height: 662 });
-  await expect.poll(() => alturaDaFaixa(page)).toBe(28);
-  // as palavras saem da linha: ficam no DOM para o leitor de tela, com 1 px e fora da vista (clip), não na linha
-  await expect(nome(page, "agentes")).toHaveText("agentes trabalhando");
-  expect(await nome(page, "agentes").evaluate((e) => e.getBoundingClientRect().width), "palavra fora da linha: 1 px").toBeLessThanOrEqual(1);
-  expect(new Set(await tops()).size, "1139: uma linha baixa").toBe(1);
-  // 984 × 662: a página não rola e a linha baixa continua
-  await page.setViewportSize({ width: 984, height: 662 });
-  await expect.poll(() => alturaDaFaixa(page)).toBe(28);
-  expect(await semRolagemDeLado(page), "984: sem rolagem de lado").toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollHeight), "984 × 662: a página não rola").toBeLessThanOrEqual(662);
-  // 983 px: as três partes empilham, uma por linha; a página pode rolar na vertical, não de lado
-  await page.setViewportSize({ width: 983, height: 662 });
-  await expect.poll(async () => new Set(await tops()).size).toBe(3);
-  expect(await semRolagemDeLado(page), "983: sem rolagem de lado").toBe(true);
-  // 390 px: empilha também, sem rolagem de lado
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(async () => new Set(await tops()).size).toBe(3);
-  expect(await semRolagemDeLado(page), "390: sem rolagem de lado").toBe(true);
+  expect(await linhas(), "1140: uma linha").toBe(1);
+  // 1139, 984, 983 e 390 px: uma linha por tempo, cada rótulo visível (sem a palavra fora da linha), sem rolagem de lado.
+  // A página pode rolar na vertical; a 984 × 662 não é mais exigida (B-2).
+  for (const largura of [1139, 984, 983, 390]) {
+    await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 662 });
+    await expect.poll(linhas, { message: `${largura}: uma linha por tempo` }).toBe(3);
+    for (const id of ["agentes", "bots", "aberto"] as const) await expect(nome(page, id), `${largura}: rótulo visível`).toBeVisible();
+    expect(await semRolagemDeLado(page), `${largura}: sem rolagem de lado`).toBe(true);
+  }
+  // a 390, "Vigia olhando" não cobre texto: as caixas medidas (Range) não se cruzam com nenhum outro texto
+  const sobrepostos = await page.evaluate(() => {
+    const caixa = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+    const todos = [...document.querySelectorAll("body *")].filter((e) => e.children.length === 0 && e.textContent?.trim());
+    const alvo = todos.find((e) => e.textContent?.trim() === "Vigia olhando");
+    if (!alvo) throw new Error("falta o texto Vigia olhando");
+    const a = caixa(alvo);
+    return todos
+      .filter((e) => e !== alvo && !e.contains(alvo) && !alvo.contains(e))
+      .filter((e) => { const b = caixa(e); return b.width > 0 && b.height > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; })
+      .map((e) => e.textContent?.trim());
+  });
+  expect(sobrepostos, "390: Vigia olhando sem outro texto por cima").toEqual([]);
+  // o "?" tem alvo de 44 px abaixo de 1200 px: a 21 px do centro (9 px fora dos 24 px do botão, de cada lado) o clique acerta o botão
+  for (const [largura, altura] of [[1199, 662], [390, 844]] as const) {
+    await page.setViewportSize({ width: largura, height: altura });
+    const caixaDoBotao = await explica(page).boundingBox();
+    if (!caixaDoBotao) throw new Error("sem o ?");
+    for (const dx of [-21, 21]) {
+      const acertou = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("button.tempo-explica"), [caixaDoBotao.x + caixaDoBotao.width / 2 + dx, caixaDoBotao.y + caixaDoBotao.height / 2]);
+      expect(acertou, `${largura}: a ${dx} px do centro acerta o ?`).toBe(true);
+    }
+  }
 });
 
 test("TD-5 o \"?\" abre a explicação por clique, Enter, Espaço e passagem do mouse; Esc e clique fora fecham e o foco volta ao botão; a explicação não empurra a linha (B-14)", async ({ page, start }) => {
@@ -240,12 +262,18 @@ test("TD-6 em espanhol e em inglês a faixa sai no idioma, com os números iguai
     const page = await abreTelaEm(browser, app.url("/"), i, { prepara: (p) => cena(p, { dashboard: (q) => tresFalso(q) }), pronta: (p) => expect(p.getByTestId("tempos-faixa")).toBeVisible() }, [1272, 649], cor);
     await expect(titulo(page)).toContainText("120");
     await expect(nome(page, "agentes")).toHaveText(rotulos[0]);
-    await expect(nome(page, "bots")).toHaveText(rotulos[1]);
+    // o custo entra no rótulo (B-5): "≈ US$ 2,00" com a vírgula ou o ponto do idioma
+    await expect(nome(page, "bots")).toContainText(rotulos[1]);
+    await expect(nome(page, "bots")).toContainText(/US\$ 2[.,]00/);
     await expect(nome(page, "aberto")).toHaveText(rotulos[2]);
     await expect(numero(page, "agentes")).toHaveText("40");
     await expect(page.getByRole("button", { name: ajuda })).toBeVisible();
     const axe = await new AxeBuilder({ page }).include('[data-testid="tempos-faixa"]').withRules(["color-contrast"]).analyze();
     expect(axe.violations, `${i}: contraste da faixa`).toEqual([]);
+    // a linha inteira (título, três partes, "?") cabe em 1272 − 48 = 1224 px, sem corte (B-9)
+    const linhaInteira = await faixa(page).evaluate((f) => { const r = [...f.querySelectorAll("h2, .tempo-bloco, .tempo-ajuda")].map((e) => e.getBoundingClientRect()); return Math.max(...r.map((b) => b.right)) - Math.min(...r.map((b) => b.left)); });
+    expect(linhaInteira, `${i}: linha inteira`).toBeLessThanOrEqual(1224);
+    expect(await alturaDaFaixa(page), `${i}: faixa de 40 px`).toBe(40);
     await page.context().close();
   }
 });
