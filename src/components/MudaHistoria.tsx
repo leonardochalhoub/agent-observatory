@@ -5,7 +5,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "rea
 import { dataCurta, duration, int } from "./format";
 import { NovoEpico } from "./NovoEpico";
 import { textoDosPontos } from "@/lib/conversa";
-import { ESCALAS, pedeEpico, VALORES, type Classe, type Comparacao, type Escala, type Faixas } from "@/lib/escala-pontos";
+import { ESCALAS, VALORES, type Classe, type Comparacao, type Escala, type Faixas } from "@/lib/escala-pontos";
 import { t, type Chave } from "@/lib/idioma";
 import type { Medida } from "@/lib/medidas";
 import type { Agile, Historia } from "@/server/agile/arvore";
@@ -15,28 +15,28 @@ const LAPIS = "M10.8 2.7l2.5 2.5-7.8 7.8-3.2.7.7-3.2z";
 const MAIS = "M8 3.5v9M3.5 8h9";
 const XIS = "M4 4l8 8M12 4l-8 8";
 const VISTO = "M3.5 8.5l3 3 6-7";
-const SETA = "M4 6.5l4 4 4-4";
+export const SETA = "M4 6.5l4 4 4-4";
 
 /** O nome de cada escala, como a lista a mostra. */
-const NOME: Record<Escala, Chave> = { fib: "Fibonacci até 21 (atual)", cinco: "1 a 5", fib5: "Fibonacci até 5" };
+export const NOME: Record<Escala, Chave> = { fib: "Fibonacci até 21 (atual)", cinco: "1 a 5", fib5: "Fibonacci até 5" };
 /** O tempo esperado de cada número da escala de 1 a 5 (R-3): 1, 2, 3, 4 e 5. */
-const PRAZO: Chave[] = ["até 30 min", "até 4 h", "até 2 dias úteis", "até 1 semana", "a sprint inteira"];
+export const PRAZO: Chave[] = ["até 30 min", "até 4 h", "até 2 dias úteis", "até 1 semana", "a sprint inteira"];
 const VOCE: Record<Classe, Chave> = { acima: "Você subestimou", abaixo: "Você superestimou", dentro: "Você acertou a faixa" };
 const NOS: Record<Classe, Chave> = { abaixo: "Nós superestimamos", acima: "Nós subestimamos", dentro: "Nós acertamos a faixa" };
 
-const Desenho = ({ d }: { d: string }) => (
+export const Desenho = ({ d }: { d: string }) => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={d} />
   </svg>
 );
 
 /** Minutos no formato da casa: "1 h 30 min"; abaixo de um minuto, "menos de 1 min". */
-const tempoDe = (min: number): string => (min < 1 ? t("menos de 1 min") : duration(min * 60_000).replace(/ \d{2} s$/, ""));
+export const tempoDe = (min: number): string => (min < 1 ? t("menos de 1 min") : duration(min * 60_000).replace(/ \d{2} s$/, ""));
 
 interface Pedido<V> { valor: V; corpo: Record<string, unknown>; versao: number | null; falhou: boolean }
 
 /** O escolhido vale na hora; só dá lugar ao do servidor quando a árvore lida já alcançou a versão gravada. Com falha, volta o de antes. */
-function useEscolha<V>(numero: number, lida: number, reler: () => void) {
+export function useEscolha<V>(numero: number, lida: number, reler: () => void) {
   const [pedido, setPedido] = useState<Pedido<V> | null>(null);
   const vez = useRef(0);
   const grava = async (valor: V, corpo: Record<string, unknown>) => {
@@ -70,7 +70,7 @@ function useEscolha<V>(numero: number, lida: number, reler: () => void) {
   };
 }
 
-const Falha = ({ texto, repete }: { texto: string; repete: () => void }) => (
+export const Falha = ({ texto, repete }: { texto: string; repete: () => void }) => (
   <div className="campo-falha" role="alert">
     <span>{texto}</span>
     <button type="button" onClick={repete}>{t("Tentar de novo")}</button>
@@ -165,7 +165,7 @@ function Campo({ nome, cab, cor, valor, children }: { nome: string; cab: string;
   );
 }
 
-interface Comum {
+export interface Comum {
   numero: number;
   dados: Agile;
   item: Historia | undefined;
@@ -182,14 +182,13 @@ const estatisticas = (tamanho: number, m: Medida): string =>
     .filter(Boolean)
     .join(" · ");
 
-/** O tempo medido da história pronta e, com o valor do dono, a faixa de cada lado e onde o tempo caiu (B-5, B-7). */
-function Medicao({ medido, comparacao, dono, nosso, faixas }: { medido: number; comparacao: Comparacao | null; dono: { valor: number; escala: Escala }; nosso: number | null; faixas: Faixas }) {
+/** Com o valor do dono, a faixa de cada lado e onde o tempo medido caiu nelas (B-5, B-7). O tempo medido em si está no quadro Medido do painel (B-6). */
+export function Medicao({ medido, comparacao, dono, nosso, faixas }: { medido: number; comparacao: Comparacao | null; dono: { valor: number; escala: Escala }; nosso: number | null; faixas: Faixas }) {
   // a faixa da escala de 1 a 5 vem da tabela; as outras, da medida das prontas do mesmo tamanho
   const medidaDoDono = dono.escala === "cinco" ? undefined : faixas[String(dono.valor)];
   const medidaDoNosso = nosso === null ? undefined : faixas[String(nosso)];
   return (
     <div className="comparacao">
-      <p><strong>{t("Medido: {tempo}", { tempo: tempoDe(medido) })}</strong></p>
       <p>{comparacao?.voce ? t(VOCE[comparacao.voce]) : t("Sem faixa sua: falta uma pronta deste tamanho")}</p>
       {comparacao?.faixaVoce && <p>{t("Sua faixa: de {de} a {ate}", { de: tempoDe(comparacao.faixaVoce.desde), ate: tempoDe(comparacao.faixaVoce.ate) })}</p>}
       {medidaDoDono && <p>{estatisticas(dono.valor, medidaDoDono)}</p>}
@@ -201,7 +200,7 @@ function Medicao({ medido, comparacao, dono, nosso, faixas }: { medido: number; 
 }
 
 /** O que a gravação leva: o valor e a escala em que foi dado. Cancelar é os dois nulos. */
-type Dono = { valor: number | null; escala: Escala | null };
+export type Dono = { valor: number | null; escala: Escala | null };
 
 export function CampoPontos({ numero, dados, item, reler }: Comum) {
   const escolha = useEscolha<Dono>(numero, dados.ordem.versao, reler);
@@ -217,8 +216,6 @@ export function CampoPontos({ numero, dados, item, reler }: Comum) {
   // com valor do dono, a página recebe o nosso só como `mudado.factory` (D8)
   const comDono = escolha.vale ? escolha.vale.valor.valor !== null : p?.mudado !== undefined;
   const primeiro = comDono && atual !== null && p?.primeiro && p.primeiro.valor !== atual ? p.primeiro : null;
-  const aviso = atual !== null && daValor !== null && pedeEpico(atual, daValor);
-  const medido = item?.medidoMin ?? null;
   /** A última concluída daquele tamanho na mesma factory; sem nenhuma nela, a de qualquer outra. A página só traz o valor do dono (Open Questions 1). */
   const comparada = (valor: number) => {
     const prontas = dados.historias
@@ -227,10 +224,6 @@ export function CampoPontos({ numero, dados, item, reler }: Comum) {
     return prontas.find((h) => h.factory === item?.factory) ?? prontas[0];
   };
   const numeroOuTraco = (v: number | null) => (v === null ? "–" : int(v));
-  const medicao =
-    !escolha.vale && comDono && item?.coluna === "concluida" && medido !== null && p?.mudado !== undefined && p.escala !== undefined ? (
-      <Medicao medido={medido} comparacao={item.comparacao} dono={{ valor: p.valor, escala: p.escala }} nosso={p.mudado.factory} faixas={dados.faixas} />
-    ) : null;
   return (
     <>
       <Campo
@@ -305,8 +298,6 @@ export function CampoPontos({ numero, dados, item, reler }: Comum) {
       {!comDono && <small>{t("Dê os seus pontos para ver os nossos")}</small>}
       {porque && !mudado && <small>{porque}</small>}
       {mudado && <small>{t("mudado por você, {quando}", { quando: dataCurta(mudado.em) })}</small>}
-      {medicao}
-      {aviso && <small className="aviso-epico">{t("Esta história é maior que 5: vire um épico com histórias próprias.")}</small>}
       {escolha.falhou && <Falha texto={t("Não consegui guardar os pontos.")} repete={escolha.repete} />}
       <span className="sr-only" role="status">{escolha.guardado && t("Pontos guardados: {n}", { n: numeroOuTraco(atual) })}</span>
     </>
