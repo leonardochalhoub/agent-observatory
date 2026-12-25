@@ -40,8 +40,8 @@ tests:
     - tests/unit/tokenomics.spec.ts
 signed_off: true
 signed_off_by: supervisor:Cecília
-signed_off_at: 2026-12-25T03:52:56Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8b992c0294d63b9e646cfcd53290935e74059146cfbded70254bb88824b18935
+signed_off_at: 2026-12-25T03:53:58Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:dd0b9f81931b9d77a40e689ae1f2244a6638bc9dc3429e9571ed03447b73b104
 ---
 
 Papel: worker Lia | especialista-dados-ts.
