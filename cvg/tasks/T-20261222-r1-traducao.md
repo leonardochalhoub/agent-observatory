@@ -53,9 +53,10 @@ tests:
     - tests/unit/endereco.spec.ts
     - tests/unit/idioma-cobertura.spec.ts
     - tests/e2e/endereco.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Ivo
+signed_off_at: 2026-12-25T23:53:53Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f07b5c0c94f6b4276417b4d251552df80037bc3ec6482bfa2dfe929f80b364de
 ---
 Papel: worker Davi | especialista-telas; leia a definição dele e atue como tal.
 
