@@ -89,18 +89,19 @@ export function Engenheiro({ c, eq, cfg, verTudo }: { c: Conta; eq: ContaEquipe;
         </div>
         <h3>{tk("Suas horas, pelo custo de um Lead")}</h3>
         {finito(suas) && seu !== null ? (
-          <p>{tk("As suas {h} horas valem {r}, pelo custo de um Lead.", { h: numero(suas), r: `R$ ${numero(seu)}` })}</p>
+          <p>{tk("As suas {h} horas valem {r} no período, pelo custo de um Lead.", { h: numero(suas), r: `R$ ${numero(seu)}` })}</p>
         ) : (
           <p><b>{tk("sem dado")}</b> {tk("Faltam as horas de pessoa ou as suas horas neste período.")}</p>
         )}
       </div>
       <div>
         <table>
-          <caption>{tk("A conta aberta: horas de pessoa ÷ suas horas")}</caption>
+          <caption>{tk("A conta aberta: horas da equipe ÷ suas horas")}</caption>
           <thead>
             <tr>
               <th>{tk("Cenário")}</th>
               <th>{tk("Horas de pessoa")}</th>
+              <th>{tk("Horas da equipe")}</th>
               <th>{tk("Suas horas")}</th>
               <th>{tk("N vezes")}</th>
             </tr>
@@ -110,8 +111,9 @@ export function Engenheiro({ c, eq, cfg, verTudo }: { c: Conta; eq: ContaEquipe;
               <tr key={nome}>
                 <th scope="row">{tk(nome)}</th>
                 <td>{horasDePessoa(c.H[i])}</td>
+                <td>{horasDePessoa(eq.horasEquipe?.[k])}</td>
                 <td>{horas(c.dono[j])}</td>
-                <td><b>{vezes(n?.[k])}</b></td>
+                <td><b>{vezes(contra?.[k])}</b></td>
               </tr>
             ))}
           </tbody>

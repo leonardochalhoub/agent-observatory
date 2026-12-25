@@ -76,21 +76,21 @@
     "diasMes": 21,
     "papeis": [
       { "id": "lider", "nome": "Sênior ou Lead", "salario": [16000, 17000, 18000], "rende": 1, "de": "dono (pedido: salário 16.000 a 18.000)" },
-      { "id": "pleno", "nome": "Pleno", "salario": [10000, 11000, 12000], "rende": 0.77, "de": "F93, seção 4" },
-      { "id": "junior", "nome": "Júnior", "salario": [4000, 4000, 4000], "rende": 0.41, "de": "F93, seção 4" },
-      { "id": "gerente", "nome": "Gerente de produto ou de projeto", "salario": [12000, 15000, 18000], "rende": 0, "de": "F93, seção 4" },
-      { "id": "analista", "nome": "Analista de projetos", "salario": [8000, 8000, 8000], "rende": 0, "de": "F93, seção 4" }
+      { "id": "pleno", "nome": "Pleno", "salario": [10000, 11000, 12000], "rende": 0.77, "de": "fonte fora do painel" },
+      { "id": "junior", "nome": "Júnior", "salario": [4000, 4000, 4000], "rende": 0.41, "de": "fonte fora do painel" },
+      { "id": "gerente", "nome": "Gerente de produto ou de projeto", "salario": [12000, 15000, 18000], "rende": 0, "de": "fonte fora do painel" },
+      { "id": "analista", "nome": "Analista de projetos", "salario": [8000, 8000, 8000], "rende": 0, "de": "fonte fora do painel" }
     ],
     "itens": {
       "decimo": { "divisor": 12, "de": "lei" },
       "terco": { "divisor": 36, "de": "lei" },
       "fgts": { "taxa": 0.08, "de": "lei" },
-      "inss": { "taxa": 0.278, "de": "lei: 20% + 2% + 5,8%; F2" },
+      "inss": { "taxa": 0.278, "de": "lei: 20% + 2% + 5,8%" },
       "vale": { "valor": 1000, "de": "dono" },
-      "saude": { "porPessoa": 709.5, "de": "F3" },
-      "familia": { "fator": 2.79, "de": "F4" },
+      "saude": { "porPessoa": 709.5, "de": "Marsh, 2025" },
+      "familia": { "fator": 2.79, "de": "IBGE, Censo 2022" },
       "odonto": { "porPessoa": 20, "de": "hipótese" },
-      "ppr": { "mesesPorAno": 1, "de": "hipótese; F5 não fixa valor" }
+      "ppr": { "mesesPorAno": 1, "de": "hipótese" }
     },
     "equipes": [
       { "pessoas": 3, "quantos": { "lider": 1, "pleno": 1, "gerente": 1 } },
@@ -98,9 +98,9 @@
       { "pessoas": 20, "quantos": { "lider": 4, "pleno": 8, "junior": 4, "gerente": 2, "analista": 2 } }
     ],
     "descontos": {
-      "ferias": { "num": 12, "den": 11, "de": "lei: CLT art. 130 (não conferido nesta folha)" },
+      "ferias": { "num": 12, "den": 11, "de": "lei: CLT, art. 130" },
       "contratar": { "meses": 1, "paga": false, "de": "hipótese" },
-      "rampa": { "meses": 3, "paga": true, "de": "hipótese: subida reta nos 6 meses de F11 perde metade" },
+      "rampa": { "meses": 3, "paga": true, "de": "hipótese: a pessoa leva 6 meses para render tudo e, nesse tempo, rende metade" },
       "espera": { "texto": "não descontada, sem fonte; isso favorece a equipe" }
     },
     "referencias": [
