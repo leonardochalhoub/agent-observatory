@@ -1,0 +1,157 @@
+---
+id: T-20261222-tipos-detalhe
+title: "Dar ao detalhe do tipo a altura da janela"
+titulo: "Detalhe do tipo até o rodapé"
+status: ready
+format_version: 3
+profile: standard
+effort: S
+budget_iterations: 5
+agent: any
+parent: (none)
+depends_on: []
+supersedes: (none)
+
+touches_paths:
+  - src/components/TiposDeTarefas.tsx
+  - src/components/tipos-de-tarefas.css
+  - tests/e2e/tipos-tela.spec.ts
+creates_paths: []
+source_note: "F18a tipos-detalhe"
+created: 2026-12-25T18:41:33Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: any
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
+evidence_refs: []
+
+tests:
+  paths:
+    - tests/e2e/tipos-tela.spec.ts
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+---
+Papel: worker Davi | especialista-telas.
+
+# Tipos de Tarefas: o detalhe usa a altura da janela
+
+## Pedido do dono
+- "você fala sobre tipo de tarefa. não temos uma tabela para isso. Crie, já com metadados completos, e adicione uma opção Tipos de Tarefas dentro do menu"
+
+## Contrato
+- Só `src/components/tipos-de-tarefas.css` e `src/components/TiposDeTarefas.tsx`. Testes TT-17 e TT-18 já escritos; não mexa em `tests/`.
+
+## Context
+- Hoje `.tipos-detalhe` fica com cerca de 108 px a 1272 × 649 e sobra espaço até o rodapé. A regra de altura do detalhe e a da lista estão no CSS da tela. No escuro, algo (classe `card` ou regra global de `h2`) apaga o título: confira a especificidade.
+
+## Behavior
+- **B-1** — A 1272 × 649 e a 984 × 662, o detalhe vai até o rodapé (folga de 0 a 24 px), rola por dentro (`overflow-y: auto`) e a página não rola [pedido: "Tipos de Tarefas dentro do menu"]
+- **B-2** — O `h2` do detalhe usa `var(--color-ink)` e peso 600 [pedido: "já com metadados completos"]
+- **B-3** — Cada `[data-barra]` tem `aria-label` com o número de casos, no texto de `contagem(casos, "{n} caso", "{n} casos")`, e `role="img"` [pedido: "já com metadados completos"]
+
+## Bordas
+- entrada: n/a — sem entrada nova
+- legado: a lista segue sem linha cortada (TT-16 em eval_2)
+- colisao: n/a — sem nomes novos
+- tempo: n/a — sem data
+- falha: n/a — sem gravação
+- real: n/a — conferido na prévia a 1272 × 649, claro e escuro
+
+## Goal
+O detalhe aproveita a altura da janela e o título se lê no escuro.
+
+## Success Criteria
+
+```bash
+# eval_1: tipos
+eval_1() {
+  set -o pipefail
+  npm run typecheck 2>&1 | tail -15 || return 1
+}
+# eval_2: só os casos de tela do que muda (B-1 a B-3, e a lista de antes)
+eval_2() {
+  set -o pipefail
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
+  npm run build 2>&1 | tail -20 || return 1
+  export PATH="$HOME/.local/state/obs-f18a/bin:$PATH"
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tipos-tela.spec.ts -g "TT-(9|10|12|16|17|18):" 2>&1 | grep -vE "^\s+at " | tail -60
+}
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: "tipos"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-3]
+    terminal: false
+    expected_duration_sec: 60
+  - id: eval_2
+    description: "altura do detalhe, título no escuro, rótulo das barras, lista sem corte"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3]
+    terminal: true
+    expected_duration_sec: 200
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [bash]
+  timeout_minutes: 30
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+
+```bash
+eval_1
+eval_2
+```
+
+## Rollback Plan
+- Reverter os dois arquivos. Nada grava.
+
+## Papéis
+- supervisor: Teo | agentspec:architect:genai-architect
+- worker: Davi | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os arquivos da folha; estacionar com contexto.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- editar qualquer teste existente ou os dois testes da folha
+- mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
+
+## Do-Not-Touch
+- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
+
+## Open Questions
+(none)

@@ -259,3 +259,36 @@ test("TT-16: a 1272 nenhuma linha da lista aparece cortada ao meio", async ({ pa
     });
   await expect.poll(cortadas).toBe(0);
 });
+
+test("TT-17: o detalhe vai até perto do rodapé e rola por dentro, a 1272 e a 984", async ({ page, start }) => {
+  const app = await start();
+  for (const [width, height] of [[1272, 649], [984, 662]] as const) {
+    await page.setViewportSize({ width, height });
+    await abre(page, app.url("/tipos-de-tarefas"));
+    await expect(detalhe(page)).toHaveAttribute("data-detalhe", "tarefa-tela");
+    // folga entre o fim do detalhe e o rodapé: de 0 a 24 px (a margem da página)
+    const folga = () =>
+      detalhe(page).evaluate((d) => Math.round(document.querySelector("footer")!.getBoundingClientRect().top - d.getBoundingClientRect().bottom));
+    await expect.poll(folga, { message: `${width}: folga até o rodapé` }).toBeLessThanOrEqual(24);
+    expect(await folga()).toBeGreaterThanOrEqual(0);
+    await expect(detalhe(page)).toHaveCSS("overflow-y", "auto");
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+  }
+});
+
+test("TT-18: no escuro o título do detalhe usa a tinta, peso 600; a barra diz quantos casos", async ({ page, start }) => {
+  const app = await start();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await abre(page, app.url("/tipos-de-tarefas"));
+  const titulo = detalhe(page).locator("h2");
+  await expect(titulo).toHaveCSS("font-weight", "600");
+  const tinta = await page.evaluate(() => {
+    const e = document.body.appendChild(document.createElement("i"));
+    e.style.color = "var(--color-ink)";
+    const cor = getComputedStyle(e).color;
+    e.remove();
+    return cor;
+  });
+  await expect(titulo).toHaveCSS("color", tinta);
+  await expect(page.locator('[data-tipo="tarefa-tela"] [data-barra]')).toHaveAttribute("aria-label", "12 casos");
+});
