@@ -12,7 +12,7 @@ const FOTO = /^[\w-]{1,64}$/;
 
 export function GET(request: Request) {
   const q = new URL(request.url).searchParams;
-  const period = q.get("period") || "mes";
+  const period = q.get("period") || "semana";
   const [from, to] = [q.get("from") || undefined, q.get("to") || undefined];
   const day = (d?: string) => d === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)));
   if (!PERIODS.includes(period) || !day(from) || !day(to) || (period === "intervalo" && !(from && to))) return badRequest();

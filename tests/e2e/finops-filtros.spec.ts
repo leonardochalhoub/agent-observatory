@@ -18,7 +18,8 @@ test("F-1: os filtros ficam num cartão com borda, raio de 8 px e margem interna
   const { page, context } = await abrir(browser, app, 1440, "light");
   const cartao = page.getByTestId("finops-filtros");
   await expect(cartao).toBeVisible();
-  for (const id of ["period-dia", "period-semana", "period-mes", "period-6meses", "period-from", "period-to", "finops-project"]) {
+  // o grupo Período sai do cartão (vai para a faixa, periodo-finops-tokenomics B-1); De e Até saem da barra
+  for (const id of ["finops-project"]) {
     await expect(cartao.getByTestId(id), id).toBeVisible();
   }
   const s = await cartao.evaluate((e) => { const c = getComputedStyle(e); return { borda: parseFloat(c.borderTopWidth), raio: parseFloat(c.borderTopLeftRadius), pad: parseFloat(c.paddingLeft), pad2: parseFloat(c.paddingTop) }; });
@@ -28,19 +29,21 @@ test("F-1: os filtros ficam num cartão com borda, raio de 8 px e margem interna
   await context.close();
 });
 
-test("F-2: os períodos são um grupo 'Período' de quatro botões com aria-pressed; só um fica ligado e o clique troca", async ({ browser, start }) => {
+test("F-2: os períodos são um grupo 'Período' de cinco botões com aria-pressed; Semana é o padrão e o clique troca", async ({ browser, start }) => {
   const app = await start();
   const { page, context } = await abrir(browser, app, 1440, "light");
   const grupo = page.getByRole("group", { name: "Período" });
   await expect(grupo).toBeVisible();
   const botoes = grupo.getByRole("button");
-  await expect(botoes).toHaveCount(4);
-  await expect(botoes.nth(0)).toHaveText("Dia");
+  await expect(botoes).toHaveCount(5);
+  await expect(botoes.nth(0)).toHaveText("Hoje");
   await expect(grupo.locator('[aria-pressed="true"]')).toHaveCount(1);
-  await expect(page.getByTestId("period-mes")).toHaveAttribute("aria-pressed", "true");
-  await page.getByTestId("period-semana").click();
-  await expect(page.getByTestId("period-semana")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("period-mes")).toHaveAttribute("aria-pressed", "false");
+  // Semana sem nada no endereço (periodo-finops-tokenomics B-2): antes era Mês
+  await expect(page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "false");
+  await page.getByTestId("periodo-mes").click();
+  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "false");
   await expect(grupo.locator('[aria-pressed="true"]')).toHaveCount(1);
   // as datas e o projeto não fazem parte do grupo
   await expect(grupo.getByTestId("period-from")).toHaveCount(0);
@@ -48,26 +51,16 @@ test("F-2: os períodos são um grupo 'Período' de quatro botões com aria-pres
   await context.close();
 });
 
-test("F-3: De, Até e Projeto na mesma linha a 1440 px; a 390 px De e Até numa linha e o Projeto na de baixo", async ({ browser, start }) => {
+test("F-3: a barra de filtros tem só o Projeto: De e Até saem, e o Projeto cabe no cartão a 1440 e 390 px", async ({ browser, start }) => {
   const app = await start();
   for (const w of [1440, 390]) {
     const { page, context } = await abrir(browser, app, w, "light");
-    const from = await box(page, "period-from");
-    const to = await box(page, "period-to");
+    await expect(page.getByTestId("period-from")).toHaveCount(0);
+    await expect(page.getByTestId("period-to")).toHaveCount(0);
     const projeto = await box(page, "finops-project");
-    if (w === 1440) {
-      expect(Math.abs(from.y - to.y), "De e Até").toBeLessThanOrEqual(4);
-      expect(Math.abs(from.y - projeto.y), "De e Projeto").toBeLessThanOrEqual(4);
-    } else {
-      expect(Math.abs(from.y - to.y), "De e Até a 390").toBeLessThanOrEqual(4);
-      expect(projeto.y, "Projeto abaixo").toBeGreaterThanOrEqual(from.y + from.height);
-      expect(projeto.width, "Projeto inteiro").toBeGreaterThanOrEqual(from.width);
-    }
     const cartao = await box(page, "finops-filtros");
-    for (const b of [from, to, projeto]) {
-      expect(b.x).toBeGreaterThanOrEqual(cartao.x - 0.5);
-      expect(b.x + b.width).toBeLessThanOrEqual(cartao.x + cartao.width + 0.5);
-    }
+    expect(projeto.x).toBeGreaterThanOrEqual(cartao.x - 0.5);
+    expect(projeto.x + projeto.width).toBeLessThanOrEqual(cartao.x + cartao.width + 0.5);
     await context.close();
   }
 });
