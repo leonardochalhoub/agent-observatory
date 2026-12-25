@@ -48,9 +48,10 @@ tests:
     - tests/unit/tarefa-ao-vivo.spec.ts
     - tests/e2e/pagina-ao-vivo.spec.ts
     - tests/e2e/painel-em-dia.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-25T06:19:41Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1ab7d1000c8065e027625d63b78b4ce0807a0a0d38658cbb02b91e2a32b198a9
 ---
 Papel: worker Davi | especialista-telas; o motor carrega a definição.
 
