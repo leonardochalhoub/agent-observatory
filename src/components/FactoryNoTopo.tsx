@@ -9,6 +9,7 @@ import { AoVivo } from "./AoVivo";
 import { Periodo, type Intervalo } from "./Periodo";
 import { doEndereco, paraEndereco, type Escolha } from "./tokenomics/filtro";
 import { t } from "@/lib/idioma";
+import { periodRange } from "@/lib/period";
 
 const TODAS = "todas";
 const SEM = "sem-factory";
@@ -52,6 +53,12 @@ export function enderecoDoPeriodo(busca: string, p: Escolha["p"], dias: Interval
   q.delete("ate");
   new URLSearchParams(paraEndereco({ p, f: "", t: null, de: dias?.de, ate: dias?.ate })).forEach((valor, chave) => q.set(chave, valor));
   return q.size ? `?${q}` : "";
+}
+
+/** O intervalo do período da faixa, de `agora` (o fim é exclusivo): De e Até valem os dois dias; sem intervalo válido, o período de calendário. */
+export function periodoDaFaixa(e: Escolha, agora: Date): ReturnType<typeof periodRange> {
+  if (e.p === "intervalo" && e.de && e.ate) return periodRange("intervalo", agora, { from: e.de, to: e.ate });
+  return periodRange(e.p === "intervalo" ? "semana" : e.p, agora);
 }
 
 /** A ordem da lista: todas no alto, as factories na ordem dada e "Sem factory" no fim. */
@@ -120,8 +127,9 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   // Ingestão e as provas de Como trabalhamos valem para todas as factories: sem setinha
   const comoTrabalhamos = secao === "agile" && params.get("visao") === "como";
   const leitura = secao === "ingestao" || comoTrabalhamos;
-  // o grupo Período da faixa vale para Factories (a lista e a página de uma) e Desempenho; o Dashboard tem o dele
-  const comPeriodo = !leitura && (secao === "factories" || secao === "desempenho");
+  // o grupo Período da faixa vale para Factories (a lista e a página de uma), Desempenho, FinOps, Tokenomics e as listas de Tarefas e Agile; o Dashboard tem o dele
+  const listaDeTarefasOuAgile = (secao === "tarefas" || secao === "agile") && sub === undefined;
+  const comPeriodo = !leitura && (secao === "factories" || secao === "desempenho" || secao === "finops" || secao === "tokenomics" || listaDeTarefasOuAgile);
   // a pílula ao vivo fica na faixa só na página de uma tarefa, à direita do nome da factory
   const naTarefa = secao === "tarefas" && sub !== undefined && !leitura;
   // os nomes vêm no HTML; o anel de quem trabalha entra quando /api/faixa responder

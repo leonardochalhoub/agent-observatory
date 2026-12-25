@@ -174,7 +174,7 @@ test("TD-3 com uma factory escolhida, os bots mostram \"–\" e a parte diz \"s�
   await expect(numero(page, "agentes")).toHaveText("0");
 });
 
-test("TD-4 de 1140 px para cima, uma linha de 40 px; de 1139 px para baixo, cada tempo numa linha com o rótulo visível e sem rolagem de lado; o \"?\" tem alvo de 44 px abaixo de 1200 px; a 390, \"Vigia olhando\" não cobre texto (B-1, B-2, B-7, B-8)", async ({ page, start }) => {
+test("TD-4 de 1140 px para cima, uma linha de 40 px; de 1139 px para baixo, cada tempo numa linha com o rótulo visível e sem rolagem de lado; o \"?\" tem alvo de 44 px abaixo de 1200 px; a 390, o Vigia não cobre texto (B-1, B-2, B-7, B-8)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.goto(app.url("/"));
@@ -193,7 +193,7 @@ test("TD-4 de 1140 px para cima, uma linha de 40 px; de 1139 px para baixo, cada
     for (const id of ["agentes", "bots", "aberto"] as const) await expect(nome(page, id), `${largura}: rótulo visível`).toBeVisible();
     expect(await semRolagemDeLado(page), `${largura}: sem rolagem de lado`).toBe(true);
   }
-  // a 390, "Vigia olhando" não cobre texto: as caixas medidas (Range) não se cruzam com nenhum outro texto
+  // a 390, o Vigia não cobre texto: as caixas medidas (Range) não se cruzam com nenhum outro texto
   const sobrepostos = await page.evaluate(() => {
     const caixa = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
     const todos = [...document.querySelectorAll("body *")].filter((e) => e.children.length === 0 && e.textContent?.trim());
@@ -205,7 +205,7 @@ test("TD-4 de 1140 px para cima, uma linha de 40 px; de 1139 px para baixo, cada
       .filter((e) => { const b = caixa(e); return b.width > 0 && b.height > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; })
       .map((e) => e.textContent?.trim());
   });
-  expect(sobrepostos, "390: Vigia olhando sem outro texto por cima").toEqual([]);
+  expect(sobrepostos, "390: Vigia sem outro texto por cima").toEqual([]);
   // o "?" tem alvo de 44 px abaixo de 1200 px: a 21 px do centro (9 px fora dos 24 px do botão, de cada lado) o clique acerta o botão
   for (const [largura, altura] of [[1199, 662], [390, 844]] as const) {
     await page.setViewportSize({ width: largura, height: altura });

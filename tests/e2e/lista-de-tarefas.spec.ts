@@ -65,7 +65,8 @@ test("LT-2: o cartão traz título, estado em texto, bot, período, tempo, execu
 
 test("LT-3: 10 cartões à vista, e `10 · 25 · 50 · Tudo (N)` mostra quantos eu quiser; lista curta não tem os botões", async ({ page, start }) => {
   const todas = Array.from({ length: 65 }, (_, i) => tarefa(200 - i, agora - (i + 1) * HORA));
-  const app = await abrir(page, start, todas);
+  // 6 meses: as 65 tarefas vão até 65 h atrás, e a Semana padrão cortaria as mais antigas
+  const app = await abrir(page, start, todas, "/tarefas?periodo=6meses");
   await expect(cartoes(page)).toHaveCount(10);
   const quantas = page.getByTestId("tarefa-quantas");
   await expect(quantas.getByRole("button")).toHaveText(["10", "25", "50", "Tudo (65)"]);
@@ -90,8 +91,9 @@ test("LT-4: filtros de estado, bot e período funcionam pelo teclado e o contado
     tarefa(303, agora - 40 * 24 * HORA, { bot: "bot-b" }),
     tarefa(304, agora - 400 * 24 * HORA),
   ]);
-  await expect(cartoes(page)).toHaveCount(4);
-  await expect(page.getByTestId("tarefa-count")).toHaveText("4 tarefas");
+  // Semana por padrão: 303 e 304 são de antes dela, então só 301 e 302 aparecem
+  await expect(cartoes(page)).toHaveCount(2);
+  await expect(page.getByTestId("tarefa-count")).toHaveText("2 de 4 tarefas");
   const estado = page.getByLabel("Estado");
   await estado.focus();
   await estado.selectOption({ label: "Em andamento" });
@@ -99,15 +101,15 @@ test("LT-4: filtros de estado, bot e período funcionam pelo teclado e o contado
   await expect(page.getByTestId("tarefa-count")).toHaveText("1 de 4 tarefas");
   await estado.selectOption({ index: 0 });
   await page.getByLabel("Bot").selectOption({ label: "bot-b" });
+  await expect(cartoes(page)).toHaveCount(1);
+  // o período agora é o grupo da faixa (Semana por padrão); o select antigo saiu
+  await page.getByTestId("faixa").getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "6 meses", exact: true }).click();
   await expect(cartoes(page)).toHaveCount(2);
-  await page.getByLabel("Período").selectOption({ label: "6 meses" });
-  await expect(cartoes(page)).toHaveCount(2);
-  await page.getByLabel("Período").selectOption({ label: "Semana" });
+  await page.getByTestId("faixa").getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "Semana", exact: true }).click();
   await expect(cartoes(page)).toHaveCount(1);
   await expect(cartoes(page).first()).toContainText("Tarefa sintética 302");
   await page.getByLabel("Bot").selectOption({ index: 0 });
-  await page.getByLabel("Período").selectOption({ index: 0 });
-  await expect(cartoes(page)).toHaveCount(4);
+  await expect(cartoes(page)).toHaveCount(2);
 });
 
 test("LT-5: estados vazios têm texto e saída", async ({ page, start }) => {
