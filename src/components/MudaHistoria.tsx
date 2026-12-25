@@ -12,6 +12,7 @@ const PRAZO_MS = 30_000;
 const LAPIS = "M10.8 2.7l2.5 2.5-7.8 7.8-3.2.7.7-3.2z";
 const MAIS = "M8 3.5v9M3.5 8h9";
 const XIS = "M4 4l8 8M12 4l-8 8";
+const VISTO = "M3.5 8.5l3 3 6-7";
 
 const Desenho = ({ d }: { d: string }) => (
   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -285,7 +286,7 @@ export function CampoEpico({ numero, dados, item, reler }: Comum) {
                 >
                   <span className="agile-marca" aria-hidden="true" />
                   <span>{e.nome}</span>
-                  <span className="agile-chave">{e.chave}</span>
+                  {e.chave === atual && <Desenho d={VISTO} />}
                 </button>
               ))}
             <div className="fim">
