@@ -1,9 +1,10 @@
 // Contas dos seis relatórios da aba Agile (SPEC_F87). Puras: servem na tela e no servidor, sem banco e sem arquivo.
 // Cada conta é a de `tests/fixtures/agile-relatorios/contas.mjs`, traduzida sem mudar número.
 // O dia é o de Brasília: meia-noite e chave vêm de `period.ts` (`periodRange`, `bucketKey`), sem hora fixa e sem passo de 24 h.
-// A regra do "9 em 10" é a do FinOps (`quantil` em `src/server/contas-tarefas.ts`), copiada e não importada.
+// A regra do "9 em 10" é o `quantil` de `./medidas`, a mesma conta do FinOps (sem cópia).
 // Quem chama filtra as canceladas (coluna null): aqui não há filtro de cancelada.
 import type { Historia as HistoriaDaArvore } from "../server/agile/arvore";
+import { quantil } from "./medidas";
 import { bucketKey, periodRange } from "./period";
 
 export type Passagem = readonly [de: number, ate: number | null, estado: "planejada" | "andamento" | "esperando" | "concluida" | "cancelada"];
@@ -36,8 +37,7 @@ export function mediana(v: readonly number[]): number {
 /** O 9 em 10: interpola na posição (n − 1) × 0,9, arredonda ao milissegundo; com menos de dez não há número. */
 export function noveEmDez(v: readonly number[]): number | null {
   if (v.length < 10) return null;
-  const o = [...v].sort((a, b) => a - b), i = (o.length - 1) * 0.9, a = Math.floor(i);
-  return Math.round(o[a]! + (o[a + 1]! - o[a]!) * (i - a));
+  return Math.round(quantil([...v].sort((a, b) => a - b), 0.9));
 }
 
 const pedida = (p: readonly Passagem[] | undefined): number | null => p?.[0]?.[0] ?? null;
