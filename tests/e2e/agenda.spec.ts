@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "./app";
+import { expect, inspect, test } from "./app";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -253,4 +253,95 @@ test("AG-10 B-9 R-6 a agenda tem o aspecto da amostra", async ({ page, start }) 
   const caixa = (await grade.boundingBox())!;
   const legenda = (await page.locator(".agenda-legenda").boundingBox())!;
   expect(legenda.y).toBeGreaterThanOrEqual(caixa.y + caixa.height);
+});
+
+// AG-11 (B-1, colisão): a 984 × 662 e a 1272 × 649, o Daily das 09:30 de 14/12 fica inteiro acima da linha das 10:00 do Planning do mesmo dia,
+// e o título do Planning não fica coberto. Base: o Daily de 20 px começa em 9h30 e cobre o início do Planning.
+test("AG-11 B-1 a 984 × 662 e a 1272 × 649 o Daily termina antes do Planning e não cobre o título dele", async ({ page, start }) => {
+  const app = await start({ env: ambiente(registro()) });
+  for (const [largura, altura] of [
+    [984, 662],
+    [1272, 649],
+  ] as const) {
+    await page.setViewportSize({ width: largura, height: altura });
+    await page.goto(agendaURL(app));
+    const rotulo = `${largura}x${altura}`;
+    const grade = page.getByTestId("agenda-grade");
+    await expect(grade, rotulo).toBeVisible();
+    const coluna = (await grade.locator('[data-dia="2026-12-14"]:not([data-ritual])').boundingBox())!;
+    const daily = (await grade.locator('[data-dia="2026-12-14"] [data-ritual="Daily"]').boundingBox())!;
+    const planning = (await grade.locator('[data-dia="2026-12-14"] [data-ritual="Planning"]').boundingBox())!;
+    expect(daily.y, `${rotulo} o Daily sai pela cima da coluna`).toBeGreaterThanOrEqual(coluna.y - 0.5);
+    expect(daily.y + daily.height, `${rotulo} o Daily cobre o título do Planning`).toBeLessThanOrEqual(planning.y + 0.5);
+  }
+});
+
+// AG-12 (B-2, real): a 984 × 662 e a 1272 × 649, nenhum cartão nem cabeçalho corta texto, e cada título de cartão cabe numa linha só
+// (a quebra no meio de "Retrospectiva" conta como corte). "feriado nacional", de 25/12, cabe inteiro no cabeçalho.
+test("AG-12 B-2 a 984 × 662 e a 1272 × 649 nada corta texto nem parte palavra; Retrospectiva e feriado nacional cabem inteiros", async ({ page, start }) => {
+  const app = await start({ env: ambiente(registro()) });
+  for (const [largura, altura] of [
+    [984, 662],
+    [1272, 649],
+  ] as const) {
+    await page.setViewportSize({ width: largura, height: altura });
+    await page.goto(agendaURL(app));
+    const rotulo = `${largura}x${altura}`;
+    const grade = page.getByTestId("agenda-grade");
+    await expect(grade, rotulo).toBeVisible();
+    await expect(grade.locator('[data-cab="2026-12-25"]'), rotulo).toContainText("feriado nacional");
+    await expect(grade.locator('[data-ritual="Retrospectiva"] b'), rotulo).toHaveText("Retrospectiva");
+    // o texto pintado inteiro, sem reticências e sem corte pela caixa (o helper de app.ts confere cada trecho)
+    await expect.poll(async () => (await inspect(grade)).cut, { message: `${rotulo} texto cortado` }).toEqual([]);
+    // cartão e cabeçalho não cortam na vertical nem na horizontal
+    const cortados = await grade.locator("[data-ritual], .dia-cab").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).length);
+    expect(cortados, `${rotulo} cartão ou cabeçalho corta`).toBe(0);
+    // o título de cada cartão é uma linha só: o cartão de 15 min tem 14 px de linha; os outros, 16 px
+    const alturas = await grade.locator("[data-ritual] b").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+    expect(alturas.filter((h) => h > 17), `${rotulo} título quebrado no meio da palavra`).toEqual([]);
+  }
+});
+
+// AG-13 (B-3, real): a 984 × 662 e a 1272 × 649 a página não rola: o conteúdo cabe na janela, na vertical e na horizontal.
+// Base: em 984 × 662 a página mede 701 px de altura.
+test("AG-13 B-3 a 984 × 662 e a 1272 × 649 a página não rola", async ({ page, start }) => {
+  const app = await start({ env: ambiente(registro()) });
+  for (const [largura, altura] of [
+    [984, 662],
+    [1272, 649],
+  ] as const) {
+    await page.setViewportSize({ width: largura, height: altura });
+    await page.goto(agendaURL(app));
+    const rotulo = `${largura}x${altura}`;
+    await expect(page.getByTestId("agenda-grade"), rotulo).toBeVisible();
+    // o esqueleto da carga é mais alto que a página pronta: espera assentar (como na AG-5)
+    await expect
+      .poll(() => page.evaluate(() => Math.max(document.documentElement.scrollHeight - document.documentElement.clientHeight, document.documentElement.scrollWidth - document.documentElement.clientWidth)), { message: `${rotulo} a página rola` })
+      .toBeLessThanOrEqual(0);
+  }
+});
+
+// AG-14 (B-4, colisão): um Daily movido para as 14:00 (edição já gravada em rituais.jsonl) fica junto da hora dele: a caixa de 16 px
+// termina às 14:15, a 984 × 662 e a 1272 × 649. Conta: 14:15 é (855 − 540) / 540 = 58,3% da coluna. Não volta para a linha das 10:00.
+test("AG-14 B-4 um Daily movido para as 14:00 termina junto dessa hora, e não volta para as 10:00", async ({ page, start }) => {
+  const dir = registro();
+  // a edição de 15/12 para as 14:00 (840 min) entra antes de subir o servidor: a agenda só lê o registro
+  writeFileSync(join(dir, "rituais.jsonl"), JSON.stringify({ v: 1, tipo: "ritual-editado", factory: FABRICA, ano: 2026, numero: 26, chave: "Daily@2026-12-15", em: "2026-12-20T12:00:00.000Z", campos: { inicio: 840 } }) + "\n");
+  const app = await start({ env: ambiente(dir) });
+  for (const [largura, altura] of [
+    [984, 662],
+    [1272, 649],
+  ] as const) {
+    await page.setViewportSize({ width: largura, height: altura });
+    await page.goto(agendaURL(app));
+    const rotulo = `${largura}x${altura}`;
+    const grade = page.getByTestId("agenda-grade");
+    await expect(grade, rotulo).toBeVisible();
+    const daily = grade.locator('[data-dia="2026-12-15"] [data-ritual="Daily"]');
+    await expect(daily, rotulo).toHaveAttribute("data-inicio", "840");
+    const coluna = (await grade.locator('[data-dia="2026-12-15"]:not([data-ritual])').boundingBox())!;
+    const caixa = (await daily.boundingBox())!;
+    const fimEsperado = coluna.y + (coluna.height * (855 - 540)) / 540;
+    expect(Math.abs(caixa.y + caixa.height - fimEsperado), `${rotulo} o Daily não termina na hora dele`).toBeLessThanOrEqual(2);
+  }
 });
