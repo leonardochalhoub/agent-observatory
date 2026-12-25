@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T17:55:16Z
 evidence_refs: []
 
 tests:
@@ -42,6 +42,10 @@ signed_off: true
 signed_off_by: supervisor:Teo
 signed_off_at: 2026-12-25T17:50:42Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:bec6f8bad13039ef8dc460b150ae201bd023d06430acbbae9843b031a90b9404
+accepted_tier: 1
+accepted_attempt_id: e35fe82f-fe63-4012-b88a-8efcf73ba01c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:bec6f8bad13039ef8dc460b150ae201bd023d06430acbbae9843b031a90b9404
+acceptance_record_digest: sha256:34639c68964952a2e5bb0535c43c6322d8686447f50e438743d9959611cf2d70
 ---
 Papel: worker Davi | especialista-telas.
 
