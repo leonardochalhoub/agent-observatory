@@ -23,6 +23,7 @@
 
   "Uma pessoa. Uma factory.": ["Una persona. Una factory.", "One person. One factory."],
   "Você pede. Vários agentes fazem ao mesmo tempo. Você decide o que é arriscado.": ["Tú pides. Varios agentes hacen al mismo tiempo. Tú decides qué es arriesgado.", "You ask. Several agents work at the same time. You decide what is risky."],
+  "{n} constroem (preenchidas)": ["{n} construyen (rellenas)", "{n} building (filled)"],
   "você": ["tú", "you"],
   "Não há registro de tempo desta tarefa.": ["No hay registro de tiempo de esta tarea.", "There is no time record for this task."],
 
@@ -85,6 +86,9 @@
   "e": ["y", "and"],
   "Contar essa aumentaria o nosso número.": ["Contar esta aumentaría nuestro número.", "Counting this one would raise our number."],
   "Contar as {n} aumentaria o nosso número.": ["Contar las {n} aumentaría nuestro número.", "Counting these {n} would raise our number."],
+  "Quadro por situação": ["Tablero por situación", "Board by status"],
+  "Abrir o quadro": ["Abrir el tablero", "Open the board"],
+  "Fechar o quadro": ["Cerrar el tablero", "Close the board"],
   "Em espera": ["En espera", "Waiting"],
   "fora da conta: {motivo}": ["fuera de la cuenta: {motivo}", "outside the count: {motivo}"],
   "manutenção da Factory": ["mantenimiento de la Factory", "Factory maintenance"],

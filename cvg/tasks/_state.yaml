@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T07:00:28Z
-graph_revision_digest: sha256:ebc0e74aa45308d44dbd9cf668d12d5406c92b909bb599a7b0a4ec90348a2880
+graph_revision_digest: sha256:5209eba0399f2bb478755a4d39823042420a522376e692cf1da911f9846146f9
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1217,6 +1217,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T07:00:28Z
   validator_version: 2
+- id: T-20261222-agentes-conta-d
+  path: cvg/tasks/T-20261222-agentes-conta-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T07:00:28Z
+  validator_version: 2
 - id: T-20261222-agentes-medidas
   path: cvg/tasks/T-20261222-agentes-medidas.md
   status: ready
@@ -2285,6 +2291,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T07:00:28Z
   validator_version: 2
+- id: T-20261222-tokenomics-chaves
+  path: cvg/tasks/T-20261222-tokenomics-chaves.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-25T07:00:28Z
+  validator_version: 2
 - id: T-20261222-tokenomics-conta
   path: cvg/tasks/T-20261222-tokenomics-conta.md
   status: ready
@@ -2884,6 +2896,7 @@ ready_queue:
   - T-20261221-traces-temperatura
   - T-20261222-aba-factories-c2
   - T-20261222-acertos-no-celular
+  - T-20261222-agentes-conta-d
   - T-20261222-agentes-medidas
   - T-20261222-agile-chave-e
   - T-20261222-agile-conversa
@@ -3062,6 +3075,7 @@ ready_queue:
   - T-20261222-tokenomics-24h
   - T-20261222-tokenomics-acertos
   - T-20261222-tokenomics-base
+  - T-20261222-tokenomics-chaves
   - T-20261222-tokenomics-conta
   - T-20261222-tokenomics-equipe
   - T-20261222-tokenomics-falas-c2
@@ -3106,8 +3120,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 446
-  ready: 417
+  total: 448
+  ready: 419
   in_progress: 0
   blocked: 0
   done: 0
