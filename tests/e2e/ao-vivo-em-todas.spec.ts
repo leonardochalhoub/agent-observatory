@@ -133,9 +133,14 @@ test.describe("ao vivo em todas as telas", () => {
   // AT-4 [R-1, R-2, R-4]: a pílula da página de um trace fica à direita do nome; duas falhas dizem "Sem atualizar" com a última hora boa, sem deslocar o conteúdo
   test("AT-4 página de um trace: a pílula à direita do nome; duas falhas dizem Sem atualizar com a hora dos dados, sem deslocar o conteúdo", async ({ page, start }) => {
     const app = await start();
-    const pedidos = await prepara(page);
+    await prepara(page);
     let falha = false;
-    await page.route(/\/api\/traces\/9400(\/passos)?$/, (route) => (falha ? route.fulfill({ status: 500, body: "falhou" }) : com(pedidos, () => H1)(route)));
+    // trace sintético pela rota (como em trace-cabecalho.spec.ts): o id 9400 não existe no servidor de teste
+    const trace = { id: 9400, name: "Worker sintético", papel: "worker", especialista: "agentspec:python:python-developer", project: "repo-a", tarefa: "Folha A", semProva: null, model: "claude-sonnet-5-5", effort: "low", temperature: "1,0 · padrão fixo da API", startedAt: "2026-12-13T12:00:00.000Z", endedAt: "2026-12-13T12:01:30.000Z", durationMs: 90_000, tokens: 1_000, nanoUsd: 2_500_000_000, spans: 12, tools: 4, errors: 1, status: "done", tokensBy: { input: 100, output: 200, cacheWriteShort: 300, cacheWriteLong: 0, cacheRead: 400 }, turnos: 3, chamadas: 5, contextoMax: 123_456 };
+    const detalhe = { trace, pai: null, filhos: [] };
+    const passos = { recebeu: null, entregou: null, contexto: [], passos: [], total: 0, ferramentas: 0, erros: 0 };
+    await page.route(/\/api\/traces\/9400$/, (route) => (falha ? route.fulfill({ status: 500, body: "falhou" }) : route.fulfill({ json: detalhe, headers: { "x-dados-de": H1 } })));
+    await page.route(/\/api\/traces\/9400\/passos$/, (route) => (falha ? route.fulfill({ status: 500, body: "falhou" }) : route.fulfill({ json: passos, headers: { "x-dados-de": H1 } })));
     await page.goto(app.url("/traces/9400"));
     const nome = page.locator(".tno-topo h1");
     const na = page.locator(".tno-topo .ao-pilula");
