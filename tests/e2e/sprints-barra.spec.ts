@@ -34,10 +34,10 @@ async function nomear(page: import("@playwright/test").Page): Promise<void> {
   });
 }
 
-/** Quantas linhas visuais têm os filhos diretos: tops iguais (com folga de 6 px) contam como uma linha. */
+/** Quantas linhas visuais têm os filhos diretos. A barra centra na vertical: conta pelo centro (botão de 32 px e texto de 18 px têm tops diferentes). */
 async function linhasDaBarra(barra: import("@playwright/test").Locator): Promise<number> {
-  const tops = (await barra.locator(":scope > *").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))).sort((a, b) => a - b);
-  return tops.reduce((n, y, i) => (i === 0 || y - tops[i - 1]! > 6 ? n + 1 : n), 0);
+  const meios = (await barra.locator(":scope > *").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => r.top + r.height / 2))).sort((a, b) => a - b);
+  return meios.reduce((n, y, i) => (i === 0 || y - meios[i - 1]! > 12 ? n + 1 : n), 0);
 }
 
 // BR-1 (B-1, B-2): a 1272 × 649, com o nome longo, a página não rola, o nome ocupa a linha inteira e a barra tem no máximo três linhas.
@@ -64,10 +64,13 @@ test("BR-1 B-1 B-2 a 1272 × 649, com nome longo, a página cabe sem rolar e o n
 // BR-2 (B-3): o estado Planejada leva o marcador ◌ e o mesmo texto de hoje, nos três idiomas; Em andamento não muda.
 test("BR-2 B-3 o estado Planejada leva ◌ em português, espanhol e inglês", async ({ page, start }) => {
   const app = await start({ env: ambiente(registro()) });
+  await nomear(page);
   await page.setViewportSize({ width: 1272, height: 649 });
   const esperado: Record<string, string> = { pt: "◌ Planejada", es: "◌ Planificada", en: "◌ Planned" };
   for (const [idioma, texto] of Object.entries(esperado)) {
-    await page.goto(app.url(`/agile?factory=${FABRICA}&lang=${idioma}`));
+    // o idioma da escolha vem do cookie
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.url("/") }]);
+    await page.goto(app.url(`/agile?factory=${FABRICA}`));
     await expect(page.getByTestId("sprint-barra").locator(".sprint-estado"), idioma).toHaveText(texto);
   }
 });
