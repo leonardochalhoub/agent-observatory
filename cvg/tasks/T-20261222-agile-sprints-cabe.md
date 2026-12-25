@@ -5,7 +5,7 @@ titulo: "Barra da sprint cabe na página"
 status: ready
 format_version: 3
 profile: lite
-effort: XS
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -21,7 +21,7 @@ created: 2026-12-25T06:00:00Z
 tags: []
 owner: (none)
 priority: P1
-severity: bug
+severity: bugfix
 due_date: (none)
 precondition: (none)
 blocked_reason: (none)
@@ -31,16 +31,14 @@ tracker_ref: (none)
 execution_backend: claude
 tests:
   na: "teste do supervisor (S-7 em tests/e2e/sprints.spec.ts), commitado antes do bind"
-signed_off: true
-signed_off_by: supervisor:Lúcia
-signed_off_at: 2026-12-25T05:55:57Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:050893bcc6eb25ce7299b1af80ed9f5b20eff69d0b294259ce57e85f1d5508b3
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: true
 accepted_by: leochalhoub
 accepted_at: 2026-12-25T05:35:17Z
 accepted_tier: 1
 accepted_attempt_id: b2e90ca6-cd0e-467a-bbde-695914c1dfb2
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3894ab21c976a0878c3fd11ba4250312d27c9371c4fac8a2e36b501eb5bc6de1
 acceptance_record_digest: sha256:66cec6e34459112162c7f141f9c50e1be555962c19dbc7e23e2dce49422b071b
 ---
 Papel: worker Bia | especialista-telas.
@@ -144,6 +142,13 @@ eval_2
 - supervisor: Lúcia | agentspec:architect:genai-architect
 - worker: Bia | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os arquivos da folha.
+
+## Observability Hooks
+(none)
 
 ## Do-Not-Touch
 - `src/i18n/agile.json`
