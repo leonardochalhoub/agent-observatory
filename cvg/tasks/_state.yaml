@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T13:42:55Z
-graph_revision_digest: sha256:9910b39e2dae58edbca4d7d520f87e495624101efac6fe4f924e8ebf24cfcc43
+graph_revision_digest: sha256:49b2ebf80022161984a72663929a3c3b083e2dbdcb5c20fcac28794f235eaa72
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2231,6 +2231,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T13:42:55Z
   validator_version: 2
+- id: T-20261222-relatorios-tela
+  path: cvg/tasks/T-20261222-relatorios-tela.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T13:42:55Z
+  validator_version: 2
 - id: T-20261222-relogio-ate-concluir-c2
   path: cvg/tasks/T-20261222-relogio-ate-concluir-c2.md
   status: ready
@@ -2431,12 +2437,6 @@ tasks:
   validator_version: 2
 - id: T-20261222-tokenomics-apresentacao-c2
   path: cvg/tasks/T-20261222-tokenomics-apresentacao-c2.md
-  status: ready
-  effort: S
-  last_validated: 2026-12-25T13:42:55Z
-  validator_version: 2
-- id: T-20261222-tokenomics-apresentacao-d
-  path: cvg/tasks/T-20261222-tokenomics-apresentacao-d.md
   status: ready
   effort: S
   last_validated: 2026-12-25T13:42:55Z
@@ -3233,6 +3233,7 @@ ready_queue:
   - T-20261222-quem-chamou-c2
   - T-20261222-registro-completo
   - T-20261222-relatorios-contas
+  - T-20261222-relatorios-tela
   - T-20261222-relogio-ate-concluir-c2
   - T-20261222-relogio-ate-concluir
   - T-20261222-respostas-prontas
@@ -3267,7 +3268,6 @@ ready_queue:
   - T-20261222-tokenomics-24h
   - T-20261222-tokenomics-acertos
   - T-20261222-tokenomics-apresentacao-c2
-  - T-20261222-tokenomics-apresentacao-d
   - T-20261222-tokenomics-apresentacao-e
   - T-20261222-tokenomics-base
   - T-20261222-tokenomics-chaves
