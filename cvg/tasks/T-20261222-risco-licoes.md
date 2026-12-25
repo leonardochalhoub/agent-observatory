@@ -37,6 +37,13 @@ signed_off: true
 signed_off_by: supervisor:Cecília
 signed_off_at: 2026-12-25T09:51:24Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8c0bb025f14ff9fcaf1e15b2e9e9fcb96a54ce83506e336fa99243444d76d440
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T09:58:36Z
+accepted_tier: 1
+accepted_attempt_id: dad87462-5bfb-44fd-b268-5634784b8a9c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8c0bb025f14ff9fcaf1e15b2e9e9fcb96a54ce83506e336fa99243444d76d440
+acceptance_record_digest: sha256:819a70d33bdc1358b07ef0e9aa5c6ba46977c8b11dc90e41de4bc8838fb0686e
 ---
 
 Papel: worker Lia | especialista-telas.
