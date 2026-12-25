@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/tokenomics-janelas-plano.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Íris
+signed_off_at: 2026-12-25T00:35:27Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:37775f5537bfb3ea01692f22b5bf882ed0b95399d929c67a29beda5922ea854f
 ---
 Papel: worker Bento | especialista-dados-ts; leia a definição dela e atue como tal.
 
