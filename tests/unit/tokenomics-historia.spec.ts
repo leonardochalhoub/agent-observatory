@@ -43,7 +43,7 @@ describe("TKH-1 e TKH-2: fotos", () => {
 describe("TKH-3 e TKH-4: cores", () => {
   test("TKH-3: os tokens --tk-* da aba só são declarados no CSS dela, sob a raiz .tk (B-10: cores só na aba)", () => {
     // outra página também usa o prefixo --tk-, presa à raiz .ct: o que vale é nada da aba vazar para fora de .tk
-    const daAba = arquivosDe("src").filter((f) => /tokenomics/i.test(f) && /\.(css|ts|tsx)$/.test(f) && ler(f).includes("--tk-"));
+    const daAba = arquivosDe("src").filter((f) => /tokenomics/i.test(f) && /\.(css|ts|tsx)$/.test(f) && /--tk-[a-z-]+\s*:/.test(ler(f)));
     expect(daAba).toEqual(["src/components/tokenomics.css"]);
     const soltas = ler("src/components/tokenomics.css").split("\n").filter((l) => /--tk-[a-z-]+\s*:/.test(l) && !/\.tk\b/.test(l));
     expect(soltas).toEqual([]);
