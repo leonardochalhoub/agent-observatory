@@ -119,6 +119,10 @@
 
   "menos de 1 h": ["menos de 1 h", "less than 1 h"],
   "{n} min": ["{n} min", "{n} min"],
+  "{n} s": ["{n} s", "{n} s"],
+  "até o primeiro especialista começar (mediana)": ["hasta que empieza el primer especialista (mediana)", "until the first specialist starts (median)"],
+  "p90 {a}, p99 {b}, {n} casos": ["p90 {a}, p99 {b}, {n} casos", "p90 {a}, p99 {b}, {n} cases"],
+  "o maior foi {a}, {n} casos": ["el mayor fue {a}, {n} casos", "the largest was {a}, {n} cases"],
   "{n} dias": ["{n} días", "{n} days"],
 
   "Autonomia": ["Autonomía", "Autonomy"],

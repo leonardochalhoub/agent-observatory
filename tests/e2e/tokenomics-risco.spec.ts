@@ -37,3 +37,27 @@ test("RL-2 (B-2): sem a medida, continua sem dado, nunca zero", async ({ page, s
   await abre(page, app);
   await expect(sair(page).locator("b")).toHaveText("sem dado");
 });
+
+const render = (page: Page) => page.locator('[data-bloco="risco"] [data-cartao="render"] [data-lado="factory"]');
+const casos = (segundos: number[]) => segundos.map((s) => ({ dia: "2026-12-22", factory: "todas-as-que-houver", segundos: s }));
+
+test("RL-3 (B-1, B-2): com dez casos ou mais, o tempo até o primeiro especialista sai com mediana, p90, p99 e quantos", async ({ page, start }) => {
+  // 10, 20, …, 110 s: mediana 60 s; p90 100 s; p99 109 s; 11 casos
+  const app = await start();
+  await abre(page, app);
+  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: casos([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]) } } }));
+  await page.reload();
+  await expect(render(page).locator("b")).toHaveText("60 s");
+  await expect(render(page)).toContainText("até o primeiro especialista começar (mediana)");
+  await expect(render(page)).toContainText("p90 100 s, p99 109 s, 11 casos");
+});
+
+test("RL-4 (B-2): com menos de dez casos sai a mediana, o maior e quantos; sem caso, sem dado", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app);
+  await expect(render(page).locator("b")).toHaveText("sem dado");
+  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: { ...DADOS_LADO, risco: { primeiro: casos([14, 22, 600]) } } }));
+  await page.reload();
+  await expect(render(page).locator("b")).toHaveText("22 s");
+  await expect(render(page)).toContainText("o maior foi 10 min, 3 casos");
+});
