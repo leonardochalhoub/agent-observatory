@@ -6,8 +6,9 @@
 /* não deu para guardar: o valor de antes volta e o aviso fica no próprio campo */
 .campo-falha { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--erro-t); }
 .agile .campo-falha button { min-height: 24px; font-size: 12px; line-height: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--color-ink); }
-.agile-lista { position: fixed; inset: auto; z-index: 30; width: min(340px, calc(100vw - 32px)); margin: 0; padding: 4px; overflow-y: auto; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: 0 8px 24px rgb(0 0 0 / .3); color: var(--color-body); }
-.agile-lista .cab { padding: 8px 12px 4px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile-lista { position: fixed; inset: auto; z-index: 30; width: min(340px, calc(100vw - 32px)); margin: 0; padding: 4px; overflow-y: auto; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: 0 8px 24px rgb(0 0 0 / .3); color: var(--color-body); scroll-padding: 32px 0 56px; }
+/* o título fica parado no alto enquanto a lista rola; o item levado à vista não fica por baixo dele nem do pé */
+.agile-lista .cab { position: sticky; top: -4px; z-index: 1; margin-top: -4px; padding: 8px 12px 4px; font-size: 12px; line-height: 16px; color: var(--fraco); background: var(--color-subtle); }
 .agile .agile-lista .fecha { display: none; }
 .agile .agile-lista button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 400; text-align: left; color: var(--color-body); }
 .agile .agile-lista button:is(:hover, :focus-visible) { background: var(--passa); }
@@ -55,6 +56,7 @@
 @media (max-width: 899px) {
   .agile-dialogo { padding: 20px; }
   .agile-lista .cab { display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 12px; }
+  .agile-lista { scroll-padding-top: 48px; }
   .agile .agile-lista .fecha { display: grid; grid-template-columns: 1fr; place-items: center; width: 44px; min-height: 44px; padding: 0; color: var(--color-muted); }
   .agile-cores { display: grid; grid-template-columns: repeat(4, 44px); gap: 4px 8px; }
   .agile-dialogo :is(input, textarea) { font-size: 16px; }
