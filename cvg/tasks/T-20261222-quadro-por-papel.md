@@ -60,9 +60,10 @@ tests:
     - tests/e2e/agile-quadro.spec.ts
     - tests/e2e/sprints.spec.ts
     - tests/fixtures/idioma/sprint-quadro.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Sofia
+signed_off_at: 2026-12-25T15:40:42Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:08a40d00b3eedb966e3bd6b60e9a4bc0c65c285a53d180d2af0c37312512105d
 ---
 Papel: worker Nina | especialista-telas.
 
