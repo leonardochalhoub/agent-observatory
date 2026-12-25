@@ -1,7 +1,7 @@
 ---
 id: T-20261222-periodo-data-cabe
-title: "A data do período cabe inteira ao lado do filtro no Dashboard"
-titulo: "A data 'dados de' ao lado do filtro de período cabe inteira no Dashboard"
+title: "A data do período cabe inteira no Dashboard"
+titulo: "A data do período cabe inteira ao lado do filtro"
 status: ready
 format_version: 3
 profile: standard
