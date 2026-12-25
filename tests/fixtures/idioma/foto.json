@@ -16,9 +16,5 @@
   "Situação": ["Estado", "Status"],
   "grupo {n} de {total}": ["grupo {n} de {total}", "group {n} of {total}"],
   "1 agente": ["1 agente", "1 agent"],
-  "{n} agentes": ["{n} agentes", "{n} agents"],
-  "1 supervisor": ["1 supervisor", "1 supervisor"],
-  "{n} supervisores": ["{n} supervisores", "{n} supervisors"],
-  "1 juiz": ["1 juez", "1 judge"],
-  "{n} juízes": ["{n} jueces", "{n} judges"]
+  "{n} agentes": ["{n} agentes", "{n} agents"]
 }

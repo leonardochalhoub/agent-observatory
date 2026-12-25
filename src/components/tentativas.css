@@ -94,7 +94,7 @@
   .graph-bar { gap: 8px; padding: 8px; }
   .graph-bar [data-testid="graph-controls"] { display: contents; }
   .graph-bar button { flex: 1 1 auto; min-height: 44px; padding-inline: 10px; }
-  .graph-bar :is([aria-label="Aproximar"], [aria-label="Afastar"]) { flex: 0 0 44px; padding: 0; }
+  .graph-bar .barra-zoom { flex: 0 0 44px; padding: 0; }
   .graph-bar .barra-mais { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 0 0 auto; }
   .barra-mais::after { content: "▾"; transition: transform 120ms; }
   .barra-mais[aria-expanded="true"]::after { transform: rotate(180deg); }
@@ -127,6 +127,11 @@
   .barra-mais::after { content: "▾"; transition: transform 120ms; }
   .barra-mais[aria-expanded="true"]::after { transform: rotate(180deg); }
   .graph-bar:not([data-mais]) :is(.barra-resto, .workers-toggle, .baixar) { display: none; }
+}
+/* de 900 px para cima a barra fica em uma linha nos três idiomas, também com o painel aberto */
+@media (min-width: 900px) {
+  .graph .graph-bar { column-gap: 8px; }
+  .graph .graph-bar button { padding-inline: 5px; }
 }
 @media (min-width: 900px) and (pointer: coarse) {
   .graph-bar button { min-height: 44px; }

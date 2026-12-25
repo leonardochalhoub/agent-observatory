@@ -19,7 +19,7 @@ test("WU-1 um retângulo por worker, sem grupo de workers, e o contêiner começ
   const toggle = page.getByTestId("workers-toggle");
   await expect(toggle).toHaveCount(1);
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(toggle).toContainText("6 workers");
+  await expect(toggle).toContainText("6 WORKERS");
 });
 
 test("WU-2 a face do worker tem nome, especialidade, modelo · esforço, estado e custo", async ({ page, start }) => {
@@ -32,7 +32,8 @@ test("WU-2 a face do worker tem nome, especialidade, modelo · esforço, estado 
     await expect(no.getByTestId("node-especialista")).toHaveText(curta(w));
     await expect(no.getByTestId("node-estado")).toBeVisible();
     await expect(no.getByTestId("node-own-usd")).toBeVisible();
-    await expect(no).toContainText(w.model ?? "não registrado");
+    // o nome curto fica à vista ("Haiku 5.5"); o técnico, na dica do mouse
+    await expect(no).toContainText(w.model?.replace(/^claude-([a-z])([a-z]+)-(\d+)-(\d+)$/, (_: string, a: string, b: string, n: string, k: string) => `${a.toUpperCase()}${b} ${n}.${k}`) ?? "não registrado");
     await expect(no).toContainText(w.name);
   }
   // o supervisor também mostra o especialista (ou o que ele é), nunca "não declarado"

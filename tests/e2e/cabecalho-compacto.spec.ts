@@ -99,7 +99,7 @@ test("K-4: zoom e centralizar ficam no canto superior esquerdo da caixa, a legen
   await abrir(page, app);
   const g = await box(page.getByTestId("graph"));
   const barra = page.getByTestId("graph-controls");
-  for (const nome of ["Aproximar", "Afastar", "Centralizar tudo", "Ir ao supervisor"]) await expect(barra.getByRole("button", { name: nome, exact: true })).toBeVisible();
+  for (const nome of ["Aproximar", "Afastar", "Centralizar tudo", "Ir ao SUPERVISOR"]) await expect(barra.getByRole("button", { name: nome, exact: true })).toBeVisible();
   const b = await box(barra);
   const l = await box(page.getByTestId("graph-legend"));
   expect(dentro(g, b) && dentro(g, l)).toBe(true);
@@ -118,7 +118,8 @@ test("K-5: a nota 'é ≈, não é cobrança' vira dica no custo (title e texto 
   await abrir(page, app);
   const c = page.getByTestId("run-cabecalho");
   await expect(c.getByTestId("cab-total")).toHaveAttribute("title", /não é cobrança/);
-  await expect(c.locator(".sr-only")).toContainText("não é cobrança");
+  // o outro .sr-only do cabeçalho é a fala do "Ao vivo"
+  await expect(c.locator('.sr-only:not([role="status"])')).toContainText("não é cobrança");
   await expect(page.getByTestId("graph")).not.toContainText("não é cobrança");
   await expect(page.locator("main > .card, .zona-centro > .muted")).toHaveCount(0);
 });

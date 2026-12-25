@@ -37,6 +37,8 @@
 .faixa-lista li[aria-selected="true"] { background: var(--trilho); box-shadow: none; }
 .faixa-lista li[data-ativo] { outline: 2px solid var(--color-ink); outline-offset: -2px; }
 .faixa-opcao { flex: 1 1 auto; min-width: 0; }
+/* o número de tarefas da linha: na mesma linha do nome, à direita; some só quando não há conta (carregando) */
+.faixa-numero { flex: none; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-muted); }
 .faixa-certo { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
 .faixa-lista li[aria-selected="true"] .faixa-certo { visibility: visible; }
 .faixa-parada { flex: none; width: 12px; }
@@ -70,7 +72,8 @@
   .faixa button.faixa-volta { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 26px; line-height: 1; }
   .faixa-pilula { flex: 1 1 0; height: auto; min-height: 44px; border-radius: 22px; }
   .faixa-nome { flex: 1 1 auto; max-width: none; height: auto; min-height: 44px; padding: 0 12px; border-radius: 22px 0 0 22px; font-size: 13px; line-height: 18px; }
-  .faixa-nome span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  /* o nome cabe em até duas linhas de 16 px (32 px, abaixo dos 36 px de teto) */
+  .faixa-nome span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 16px; }
   .faixa button.faixa-seta { width: 44px; height: 44px; border-radius: 0 22px 22px 0; }
   .faixa button.faixa-seta[aria-expanded="true"] { border-radius: 22px; }
   .faixa-nota { flex: 1 1 0; }

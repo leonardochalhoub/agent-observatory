@@ -110,7 +110,7 @@ export const linhas = (alvo: Locator) => alvo.locator('[data-testid="edge"]').ev
 const estado = (codigo: string, texto: string, motivo: string | null = null) => ({ codigo, texto, motivo, prova: "registro de teste" });
 /** Uma de cada situação, com os textos que o painel usa. */
 export const ESTADOS = [
-  estado("concluido", "Concluído"), estado("falhou", "Com erro", "a tentativa não foi aceita"), estado("sem-resultado", "Sem resultado", "terminou, resultado não registrado"), estado("esperando", "Esperando worker"),
+  estado("concluido", "Concluído"), estado("falhou", "Com erro", "a tentativa não foi aceita"), estado("sem-resultado", "Sem resultado", "terminou, resultado não registrado"), estado("esperando", "Esperando WORKER"),
   estado("ocioso", "Ocioso"), estado("criado", "Criado"), estado("sem-sinal", "Sem sinal"), estado("andamento", "Em andamento"),
 ];
 
