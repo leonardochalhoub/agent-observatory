@@ -339,3 +339,44 @@ test("TC2-8 (B-31, nota item 7): o botão Baixar apresentação tem 36 px em 127
   expect((await botao.boundingBox())!.height).toBe(36);
   await expect(botao.locator("svg")).toHaveCount(1);
 });
+
+// Semana cheia (18/12 a 24/12, a janela dos dados), com valores de três algarismos, como numa semana puxada.
+const SEMANA_CHEIA = {
+  ...DADOS,
+  dias: [18, 19, 20, 21, 22, 23, 24].map((d) => ({ dia: `2026-12-${d}`, factory: "todas", horasAgente: 100 + d, horasRelogio: 20, media: 3, pico: 6, usd: 11 })),
+};
+
+test("TD-1 (B-33): no slide 6, os valores dos dias não se encostam e a frase sem dado fica fora do hachurado", async ({ page, start }) => {
+  const app = await start();
+  for (const [nome, dados, consulta] of [["três dias", DADOS, CAMINHO], ["semana cheia", SEMANA_CHEIA, CAMINHO.replace("de=2026-12-21&ate=2026-12-23", "de=2026-12-18&ate=2026-12-24")]] as const) {
+    await page.unrouteAll();
+    await abre(page, app, "pt", dados);
+    for (const [formato, largura, altura] of [[/16:9/, 1272, 649], [/9:16/, 390, 844]] as const) {
+      await page.setViewportSize({ width: 1272, height: 649 });
+      await page.goto(app.url(consulta));
+      const url = pathToFileURL(await salvo(await baixa(page, formato))).href;
+      await page.setViewportSize({ width: largura, height: altura });
+      await page.goto(`${url}#6`);
+      const r = await page.evaluate(() => {
+        const s = document.querySelector('section.slide.on[data-l="pt"]')!;
+        const texto = (e: Element) => {
+          const rg = document.createRange();
+          rg.selectNodeContents(e);
+          return rg.getBoundingClientRect();
+        };
+        const dias = Array.from(s.querySelectorAll(".gcol .glbl")).map(texto);
+        const faixas = Array.from(s.querySelectorAll(".faixaSem")).map((f) => {
+          const h = f.querySelector(".hach")?.getBoundingClientRect();
+          const l = f.querySelector(".glbl");
+          const t = l ? texto(l) : null;
+          return { partes: !!h && !!t, fora: !!h && !!t && t.top >= h.bottom - 1 };
+        });
+        return { folgas: dias.slice(1).map((t, i) => t.left - dias[i]!.right), dias: dias.length, faixas };
+      });
+      const onde = `${nome}, ${largura}×${altura}`;
+      expect(r.dias, `${onde}: colunas com dado`).toBe(nome === "três dias" ? 3 : 7);
+      expect(Math.min(...r.folgas), `${onde}: folga entre os valores`).toBeGreaterThanOrEqual(4);
+      expect(r.faixas, `${onde}: faixa sem dado`).toEqual(nome === "três dias" ? [{ partes: true, fora: true }] : []);
+    }
+  }
+});

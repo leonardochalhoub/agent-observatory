@@ -1,5 +1,5 @@
 ---
-id: T-20261222-tokenomics-apresentacao-c2
+id: T-20261222-tokenomics-apresentacao-d
 title: "Tokenomics: baixar a aba como apresentação, deitada ou em pé"
 titulo: "Tokenomics: apresentação para baixar"
 status: ready
@@ -32,21 +32,16 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: true
-accepted_by: leochalhoub
-accepted_at: 2026-12-25T11:52:42Z
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
 evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Bianca
-signed_off_at: 2026-12-25T11:40:26Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:be2666540f82050c2ed9bf40a0a37913801e91ac5fcc3ec9783f254625c94954
-accepted_tier: 1
-accepted_attempt_id: 94bb9aec-12e3-43e0-9e60-bbdc6d3e514c
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:be2666540f82050c2ed9bf40a0a37913801e91ac5fcc3ec9783f254625c94954
-acceptance_record_digest: sha256:365b03de503c22f2093c64057cb651c1112b360fae95c3600fa99e7e5d0c1c8b
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Caio | especialista-telas.
 
@@ -162,9 +157,11 @@ Fonte: SPEC_F91_TOKENOMICS_TEMPO.md, R-17 e R-18, A-8 e A-9, D11 (fora do reposi
 
 A seta do botão da aba é um ícone svg (o texto do botão continua exatamente "Baixar apresentação"). O custo do slide 4 usa `resumo(dados.gastos, …)` de `src/lib/gastos.ts`; o tempo aberto usa `duasContas(…).aberta`.
 
+- **B-33** — No slide 6, os valores dos dias não se encostam (folga de 4 px ou mais) e a frase "sem dado" fica abaixo do hachurado, fora dele, deitado a 1272 e em pé a 390. [pedido: "nenhum conteúdo sai cortado"] Prova: TD-1 (eval_2).
+
 ## Falta só isto (o resto do código já está na pasta e passa; não reescreva)
-- TC2-4 falha ("valor do dia em uma linha"): no CSS embutido de `src/lib/apresentacao.ts`, `.glbl` tem `overflow-wrap:anywhere` e "12,0 h" quebra em duas linhas. Cada rótulo tem exatamente duas linhas (dia e valor): use `white-space:nowrap` e, se faltar largura a 390 px, ajuste o espaço entre as colunas.
-- TC2-6 falha (texto de "Mais" 12 px acima do centro): o botão `.soNarrow` em `@media (max-width:600px)` precisa de `align-items:center;justify-content:center`.
+- TD-1: em `src/lib/apresentacao.ts`, o slide 6 (`colunasSemana`). A faixa `.faixaSem` passa a ter dois filhos: `<i class="hach">` (só a hachura, na linha das barras) e `<span class="glbl">` com a frase, na linha dos rótulos, sem sobrepor a hachura.
+- Os rótulos dos dias não podem encostar, com 7 dias de "124,0 h": deitado, o gráfico semanal pode ocupar a largura toda (o quadro da hora vai para baixo); em pé, reduza o espaço entre colunas e use o menor `--rotulo` que ainda dê 12 px reais. Cada rótulo segue com duas linhas (TC2-4), e o texto com 12 px reais (TP-4).
 
 ## Onde mexer (arquivo e função)
 1. `src/lib/apresentacao.ts` (novo, puro): `EntradaApresentacao`; `geraApresentacao(entrada, { orientacao })` devolve o HTML; `nomeDoArquivo(geradoEm, orientacao)`; `escapa(texto)`. Monta os slides nas três línguas (dez por língua, uma classe `data-l`), o CSS com os tokens recebidos e o JS embutido (navegação, grade, toque, tema, idioma e impressão).
@@ -204,7 +201,7 @@ success_criteria:
     description: "o botão e o diálogo na barra; o arquivo baixado abre sem rede com dez slides; teclado e toque; em pé sem corte e com 12 px; idioma e tema do arquivo com contraste 4,5:1; e a barra da aba nos casos TA-3 e TF-4"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-9, B-10, B-11, B-12, B-13, B-14, B-15, B-16, B-17, B-18, B-19, B-20, B-21, B-22, B-23, B-24, B-25, B-26, B-27, B-28, B-29, B-30, B-31, B-32]
+    verifies: [B-1, B-2, B-3, B-4, B-9, B-10, B-11, B-12, B-13, B-14, B-15, B-16, B-17, B-18, B-19, B-20, B-21, B-22, B-23, B-24, B-25, B-26, B-27, B-28, B-29, B-30, B-31, B-32, B-33]
     terminal: true
     expected_duration_sec: 420
 retry_policy:
