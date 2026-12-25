@@ -43,6 +43,8 @@
   .quadro-cab:has(.vigia) { column-gap: 4px; }
   .quadro-cab:has(.vigia):not(:has(.quadro-pausa, .desconectado)) .quadro-cab-direita { max-width: 108px; }
   .quadro-cab:has(.vigia) .aviso-conexao:not(.desconectado) { margin: 0; font-size: 12px; line-height: 14px; text-align: right; }
+  /* com o botão de pausa ou sem conexão na linha, o olho e o custo descem para uma linha só deles, de largura inteira, depois do título e dos controles (B-1) */
+  .quadro-cab:has(.quadro-pausa, .desconectado) .vigia { order: 1; flex-basis: 100%; }
 }
 
 .quadro-coluna {
