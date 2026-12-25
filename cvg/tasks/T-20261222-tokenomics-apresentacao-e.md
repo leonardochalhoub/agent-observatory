@@ -35,10 +35,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Bianca
-signed_off_at: 2026-12-25T12:22:28Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8369dab5005c8126b421f5443216aa169ef950d04fbbd98c25df918b18ad8288
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Caio | especialista-telas.
 
@@ -81,7 +80,10 @@ O resto do arquivo não muda.
 ## Onde mexer
 Só `src/lib/apresentacao.ts`: o slide 6 (`colunasSemana`, `.faixaSem`, `.graf`, `.glbl` e a grade desse slide).
 - A faixa `.faixaSem` passa a ter dois filhos: `<i class="hach">` (só a hachura, na linha das barras) e `<span class="glbl">` com a frase, na linha dos rótulos, abaixo da hachura, sem sobrepor. A frase pode quebrar linha.
-- Os rótulos não podem encostar com 7 dias de "124,0 h". Deitado, o gráfico da semana pode ocupar a largura toda (o quadro da hora vai para baixo); em pé, reduza o espaço entre colunas e o tamanho da letra só neste gráfico, sem passar de 12 px reais para baixo. Cada rótulo segue com duas linhas.
+- O rótulo visível do dia leva só o número, sem " h" ("qui<br>124,0"): o título do gráfico já diz "horas". O `aria-label` continua com a unidade. Com " h" não cabe: em pé, 160 px de texto numa coluna de 154 px.
+- Letra só deste gráfico, em variável própria: 24 px no deitado e 42 px no em pé (menos que isso no em pé dá menos de 12 px reais a 1272 × 649, e TP-4 cai). Não mude `--rotulo`.
+- Espaço entre colunas deste gráfico em pé: 40 px (o texto de 120 px precisa de passo de 132 px ou mais para sobrar 4 px reais a 390). Deitado: 8 px.
+- A frase "sem dado" quebra linha; o rótulo de dia não (`nowrap`), e tem duas linhas.
 - Não mude o CSS dos outros slides.
 
 ## Armadilhas
