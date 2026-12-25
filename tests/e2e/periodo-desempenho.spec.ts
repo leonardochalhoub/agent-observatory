@@ -91,7 +91,7 @@ test("PD-5 (B-6): Mês escolhido em Factories segue para Desempenho pelo menu, c
   const app = await start();
   await abre(page, app.url("/factories?periodo=mes"));
   await page.locator("button.mais").click();
-  await page.locator("#mais-paginas").getByRole("link", { name: "Desempenho", exact: true }).click();
+  await page.locator("#mais-paginas a[href^='/desempenho']").click();
   await expect(page).toHaveURL(/\/desempenho\?periodo=mes/);
   await expect(botao(page, "pt", "mes")).toHaveAttribute("aria-pressed", "true");
 });

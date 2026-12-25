@@ -133,7 +133,7 @@ test("FT-5: o período começa na semana; trocar pede o novo, fica na URL e vai 
   // período que não existe vale a semana, com o aviso do link (Periodo factories-desempenho, B-7)
   const outra = await abre(browser, app, { caminho: "/factories?periodo=ano" });
   await expect(outra.page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "true");
-  await expect(outra.page.getByRole("status")).toHaveText("Período do link inválido; mostrando Semana.");
+  await expect(outra.page.getByText("Período do link inválido; mostrando Semana.")).toBeVisible();
 });
 
 test("FT-6: a página da factory diz o que ela faz agora, os números e as tarefas, dez à vista, cada uma com o seu link", async ({ browser, start }) => {

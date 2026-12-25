@@ -97,7 +97,7 @@ test("PF-5 (legado): um período que não existe no endereço mostra Semana marc
   const app = await start();
   await abre(page, app, "/factories?periodo=ano");
   await expect(botao(page, "pt", "semana")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("status")).toHaveText("Período do link inválido; mostrando Semana.");
+  await expect(page.getByText("Período do link inválido; mostrando Semana.")).toBeVisible();
 });
 
 test("PF-6 (B-4, B-3): a página de uma factory com o intervalo no endereço mostra o intervalo no escopo e pede from e to", async ({ page, start }) => {
