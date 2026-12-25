@@ -245,7 +245,7 @@ function Casca({ rotulo, titulo, chave, cab, onClose, children }: { rotulo: stri
         />
       )}
       <div className="detalhe-cab" data-testid="detail-cab">
-        <h2 ref={ref} tabIndex={-1}>
+        <h2 ref={ref} tabIndex={-1} title={titulo}>
           {titulo}
         </h2>
         {cab}
