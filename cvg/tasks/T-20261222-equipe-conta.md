@@ -5,7 +5,7 @@ titulo: "Equipe com custo por mês e prazo, em conta pura"
 status: ready
 format_version: 3
 profile: standard
-effort: L
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -49,7 +49,14 @@ Papel: worker Lia | especialista-dados-ts.
 # Tokenomics: custo da equipe por mês e prazo em conta pura
 
 ## Pedido do dono
-"Está falando de salários mensais ou anuais?" (P1). "salário 16000-18000 reais" (P2). "a conta deve ser Justa e correta, não ajudar time" (P9).
+"Está falando de salários mensais ou anuais?"
+"a conta deve ser Justa e correta, não ajudar time"
+"a engenharia agêntica é mais barata"
+"deve passar de 5 para 6,5 de 8 por dia útil"
+"mais 1000 de Vale-Alimentação, Saúde Odonto, PPR, décimo terceiro salário, fgts"
+"o estimado para uma equipe de N pessoas e papéis"
+"salário 16000-18000 reais"
+"traçar um baseline de custos dentro de uma equipe"
 
 ## Behavior
 - **B-1** — Cada valor em dinheiro da equipe sai com a unidade na conta: a de 8 custa R$ 173.951 por mês e R$ 2.087.416 por ano; a de 3, R$ 77.571 por mês; a de 20, R$ 407.811 por mês. Os números vêm de `custoEquipeMes` e de `contaEquipe(...).custoAno` [pedido: "Está falando de salários mensais ou anuais?"]
