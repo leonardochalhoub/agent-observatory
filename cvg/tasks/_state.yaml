@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T07:26:45Z
-graph_revision_digest: sha256:efed89135b9f14d7cfc9278e7b286e24186cfe22e754f02feec9c0a931bf9e38
+graph_revision_digest: sha256:f8e98a4373149ddbbe74ea2453aefb46720caa34dcd70db9b8616f74e0481e8f
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1471,6 +1471,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-centavo-cliques-formato
   path: cvg/tasks/T-20261222-centavo-cliques-formato.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T07:26:45Z
+  validator_version: 2
+- id: T-20261222-centavo-designer
+  path: cvg/tasks/T-20261222-centavo-designer.md
   status: ready
   effort: S
   last_validated: 2026-12-25T07:26:45Z
@@ -2945,6 +2951,7 @@ ready_queue:
   - T-20261222-centavo-chegada
   - T-20261222-centavo-cliques-c2
   - T-20261222-centavo-cliques-formato
+  - T-20261222-centavo-designer
   - T-20261222-centavo-primeiro-nivel-c2
   - T-20261222-chamada-legivel
   - T-20261222-coluna-esperando-texto
@@ -3127,8 +3134,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 449
-  ready: 420
+  total: 450
+  ready: 421
   in_progress: 0
   blocked: 0
   done: 0
