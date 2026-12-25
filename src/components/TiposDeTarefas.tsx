@@ -22,8 +22,8 @@ const ORDENS: [Ordem, Chave][] = [
   ["custo", "Custo (mediana)"],
   ["casos", "Casos"],
 ];
-/** Lista longa entra em partes: cada "Mostrar mais" acrescenta este tanto. */
-const MOSTRA_ATE = 10;
+/** Lista longa entra em partes: cada "Mostrar mais" acrescenta este tanto. A tabela real tem 17 tipos: cabem todos na primeira parte. */
+const MOSTRA_ATE = 20;
 
 /** Número do atributo de dado: duas casas no máximo, sem ruído de ponto flutuante. */
 const numero = (n: number): string => String(Math.round(n * 100) / 100);
@@ -76,7 +76,7 @@ function DetalheDoTipo({ linha, lingua }: { linha: Linha | undefined; lingua: Li
     );
   const { tipo } = linha;
   return (
-    <section className="tipos-detalhe card" data-testid="tipo-detalhe" data-detalhe={tipo.id}>
+    <section className="tipos-detalhe card" data-testid="tipo-detalhe" data-detalhe={tipo.id} tabIndex={0}>
       <h2>{tipo.nome[lingua]}</h2>
       <p>{tipo.descricao[lingua]}</p>
       <h3>{t("Como reconhecer")}</h3>

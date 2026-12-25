@@ -31,6 +31,8 @@
 }
 @media (min-width: 900px) {
   .tipos-corpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  /* a lista e o detalhe rolam por dentro: a página inteira cabe na janela (1272 x 649 com 17 tipos). Os 380 px são o cabeçalho e os filtros, medidos pelo layout, sem conferir na tela */
+  .tipos-lista, .tipos-detalhe { max-height: max(240px, calc(100svh - 380px)); overflow-y: auto; }
 }
 @media (max-width: 900px) {
   .tipos-filtros input, .tipos-filtros select, .tipos-lista button, .tipos-mais { min-height: 44px; }
