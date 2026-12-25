@@ -16,9 +16,6 @@ touches_paths:
   - src/lib/gastos.ts
   - src/server/gastos.ts
   - src/server/tokenomics.ts
-  - tests/unit/centavo-servidor.spec.ts
-  - tests/unit/centavo-conta.spec.ts
-  - tests/unit/contas-tarefas.spec.ts
 creates_paths:
   - src/lib/medidas.ts
   - src/app/api/tokenomics/chamadas/route.ts
@@ -28,10 +25,7 @@ tests:
   paths:
     - tests/unit/medidas.spec.ts
     - tests/unit/chamadas-servidor.spec.ts
-    - tests/unit/centavo-servidor.spec.ts
-    - tests/unit/centavo-conta.spec.ts
-    - tests/unit/contas-tarefas.spec.ts
-source_note: "spec F96 tokenomics-centavo, parte 2 (pedido do dono em 24/12/2026, spec v2): folha 1 de 2 (servidor)"
+      source_note: "spec F96 tokenomics-centavo, parte 2 (pedido do dono em 24/12/2026, spec v2): folha 1 de 2 (servidor)"
 created: 2026-12-25T04:30:00Z
 tags: []
 owner: (none)
@@ -45,10 +39,9 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 evidence_refs: []
-signed_off: true
-signed_off_by: supervisor:Dalva
-signed_off_at: 2026-12-25T04:46:31Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ade81bb6940394332a7bedb59a33a30c32157dd81f08a0352a4b186b533811d7
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Iago | especialista-dados-ts; leia a definição e atue como tal. Modelo de partida: Haiku 5.5 `high`.
 Papéis: supervisor | agentspec:architect:genai-architect; juiz | agentspec:python:code-reviewer.
