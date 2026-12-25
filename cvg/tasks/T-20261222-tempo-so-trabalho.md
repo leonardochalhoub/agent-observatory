@@ -20,9 +20,13 @@ touches_paths:
   - README.md
   - README.pt-BR.md
   - README.es.md
+  - tests/unit/dashboard-tres-tempos.spec.ts
+  - tests/unit/horas.spec.ts
+  - tests/e2e/dashboard-tres-tempos.spec.ts
+  - tests/e2e/idioma-principal.spec.ts
 creates_paths: []
 source_note: "F18a tempo-so-trabalho"
-created: 2026-12-25T16:44:09Z
+created: 2026-12-25T16:45:12Z
 tags: []
 owner: (none)
 priority: P1
@@ -45,10 +49,9 @@ tests:
     - tests/unit/horas.spec.ts
     - tests/e2e/dashboard-tres-tempos.spec.ts
     - tests/e2e/idioma-principal.spec.ts
-signed_off: true
-signed_off_by: supervisor:Sofia
-signed_off_at: 2026-12-25T16:45:02Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:200fb94c95d018bb96322e9dc511c8b7f2a0241e2df62f01c9b3897d840111dd
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Nina | especialista-telas.
 
@@ -132,12 +135,12 @@ Chave em português; valor em [espanhol, inglês]. Os placeholders `{usd}` ficam
 Saem: "conversas com bots · custa", "conversas com bots · custa {usd}", "conversas com bots · custo não calculado", "conversas com bots · só no total", "Conversas com os bots: você falando com os bots, fora das factories. Custa {usd}; …", "Conversas com os bots: você falando com os bots, fora das factories. Custo não calculado. …", "Conversas com os bots não são de uma factory: aparecem só no total.", "Os três somam o total do período.".
 
 ## Bordas
-- entrada: resposta sem o campo `trabalho` (nem no topo nem nas factories) → título e partes "sem dado" (TD-3 legado; TD-U5 `agentes: null`).
-- legado: resposta antiga com `trabalho` só no topo e sem `porFactory` → "sem dado" nas partes e no título (TD-3 legado).
-- colisao: factory escolhida com o período trocado, título e partes juntos: "mes" dá 150 h, 120, 30 e 150 (TD-2); fa-loja dá 546, "–" e 54 (TD-3).
-- tempo: parado de 1.340 h fica fora do título (TD-U5, TD-1); execução zero no dia dá "0 h" (TD-3, entrada).
-- falha: total ausente dá "sem dado" no título (TD-3, falha); factory sem sinal dá 0 (H-1, "nao-existe" e execução 4 sem uso).
-- real: o exemplo de H-1 (34 min; espera de 38 min entre 10h12 e 10h50 fora; começo e fim no relógio não contam) e H-1b (igual a `trabalhoDeAgente`).
+- entrada: resposta sem o campo `trabalho` (nem no topo nem nas factories) → título e partes "sem dado" (TD-3 legado; TD-U5 `agentes: null`) (eval_1, eval_2).
+- legado: resposta antiga com `trabalho` só no topo e sem `porFactory` → "sem dado" nas partes e no título (TD-3 legado) (eval_1, eval_2).
+- colisao: factory escolhida com o período trocado, título e partes juntos: "mes" dá 150 h, 120, 30 e 150 (TD-2); fa-loja dá 546, "–" e 54 (TD-3) (eval_1, eval_2).
+- tempo: parado de 1.340 h fica fora do título (TD-U5, TD-1); execução zero no dia dá "0 h" (TD-3, entrada) (eval_1, eval_2).
+- falha: total ausente dá "sem dado" no título (TD-3, falha); factory sem sinal dá 0 (H-1, "nao-existe" e execução 4 sem uso) (eval_1, eval_2).
+- real: o exemplo de H-1 (34 min; espera de 38 min entre 10h12 e 10h50 fora; começo e fim no relógio não contam) e H-1b (igual a `trabalhoDeAgente`) (eval_1, eval_2).
 
 ## Success Criteria
 
