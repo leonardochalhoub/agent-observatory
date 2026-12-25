@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T12:00:00Z
-graph_revision_digest: sha256:7b169752648fdcbd525a6478bccd5864e6472e4fcd27e93863df29ed6a6795b3
+graph_revision_digest: sha256:9f1b4d90c67dec39bf432f806f9805d8b3c31f13858f16935c017c77fe5b3372
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2147,6 +2147,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:00:00Z
   validator_version: 2
+- id: T-20261222-pontos-nota
+  path: cvg/tasks/T-20261222-pontos-nota.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
 - id: T-20261222-pontos-painel-c2
   path: cvg/tasks/T-20261222-pontos-painel-c2.md
   status: ready
@@ -3165,6 +3171,7 @@ ready_queue:
   - T-20261222-papeis-e-estados-c2
   - T-20261222-pecas-do-quadro-c2
   - T-20261222-ponto-de-partida-c2
+  - T-20261222-pontos-nota
   - T-20261222-pontos-painel-c2
   - T-20261222-precos-5-6
   - T-20261222-quadro-cabe-c2
@@ -3253,8 +3260,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 467
-  ready: 438
+  total: 468
+  ready: 439
   in_progress: 0
   blocked: 0
   done: 0
