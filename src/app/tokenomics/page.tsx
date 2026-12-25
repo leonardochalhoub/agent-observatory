@@ -10,8 +10,8 @@ import type { Gastos } from "@/lib/gastos";
 import type { quadro } from "@/server/quadro";
 import { AoVivo } from "@/components/AoVivo";
 import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
-import { useFactory } from "@/components/FactoryNoTopo";
-import { diaCurto, tk, type ChaveTk } from "@/components/format";
+import { useFactory, usePeriodo } from "@/components/FactoryNoTopo";
+import { diaCurto, tk } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
 import { Quadro } from "@/components/Quadro";
 import { Autonomia } from "@/components/tokenomics/autonomia";
@@ -23,7 +23,7 @@ import { Como } from "@/components/tokenomics/como";
 import { Corrida, montadaSeMudou } from "@/components/tokenomics/corrida";
 import { Engenheiro } from "@/components/tokenomics/engenheiro";
 import { Equipe, type Terceira } from "@/components/tokenomics/equipe";
-import { cenaDe, chaveDaTarefa, doEndereco, factoryDoAlto, INICIO, paraEndereco, type CenaFactory, type Escolha, type Periodo } from "@/components/tokenomics/filtro";
+import { cenaDe, chaveDaTarefa, doEndereco, factoryDoAlto, INICIO, paraEndereco, type CenaFactory, type Escolha } from "@/components/tokenomics/filtro";
 import { Horas24 } from "@/components/tokenomics/horas24";
 import { Onde } from "@/components/tokenomics/onde";
 import { Risco } from "@/components/tokenomics/risco";
@@ -41,7 +41,6 @@ const CONFIG = config as unknown as TokenomicsConfig;
 /** A equipe que a aba abre: a de 8 pessoas da config. "Voltar à equipe de {n}" volta à escolhida. */
 const PADRAO = 8;
 const HORAS_UTEIS = CONFIG.equipe.horasUteisDia;
-const PERIODOS: [Periodo, ChaveTk][] = [["dia", "Hoje"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]];
 
 const diaSP = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
 /** O instante em que a resposta foi gerada (sem ele, meio-dia do último dia que ela cobre). */
@@ -93,6 +92,16 @@ export default function Page() {
   useEffect(() => {
     if (fabricas && !escolha) setEscolha(doEndereco(window.location.search, cenaDe(fabricas.factories).map((f) => f.id)));
   }, [fabricas, escolha]);
+
+  // o período é o do endereço: a faixa do alto o troca sem passar por esta página, então a página segue o endereço
+  const { escolha: periodoDoEnd } = usePeriodo();
+  useEffect(() => {
+    setEscolha((atual) =>
+      atual === null || (atual.p === periodoDoEnd.p && atual.de === periodoDoEnd.de && atual.ate === periodoDoEnd.ate)
+        ? atual
+        : { ...atual, p: periodoDoEnd.p, de: periodoDoEnd.de, ate: periodoDoEnd.ate },
+    );
+  }, [periodoDoEnd.p, periodoDoEnd.de, periodoDoEnd.ate]);
 
   useEffect(() => {
     if (janela && !dlg.current?.open) dlg.current?.showModal();
@@ -178,13 +187,6 @@ export default function Page() {
       <div className="tk">
         <div className="barra">
           <div>
-            <div role="group" aria-label={tk("Período")} className="periodos">
-              {PERIODOS.map(([p, nome]) => (
-                <button key={p} type="button" aria-pressed={e.p === p} onClick={() => muda({ ...e, p })}>
-                  {tk(nome)}
-                </button>
-              ))}
-            </div>
             <label>
               {tk("De")} <input id="f-de" type="date" lang={IDIOMAS[idioma].lang} value={de} onChange={(ev) => { if (ev.target.value) muda({ ...e, p: "intervalo", de: ev.target.value, ate: ate < ev.target.value ? ev.target.value : ate }); }} />
             </label>

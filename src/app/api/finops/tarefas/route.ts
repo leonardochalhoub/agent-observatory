@@ -8,7 +8,7 @@ const PERIODS = ["dia", "semana", "mes", "6meses", "intervalo"];
 /** A lista que um número do bloco `tarefas` abre. */
 export function GET(request: Request) {
   const q = new URL(request.url).searchParams;
-  const period = q.get("period") || "mes";
+  const period = q.get("period") || "semana";
   const [from, to] = [q.get("from") || undefined, q.get("to") || undefined];
   const medida = q.get("medida") ?? "";
   const recorte = lerRecorte({ factory: q.get("factory") });
