@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/agile-muda.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Glória
+signed_off_at: 2026-12-25T01:15:45Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:05bca575d29ebe67a643fcb58b8f3c6e3de795b92c35b2c785a490d751ba9cc2
 ---
 Papel: worker Rute | especialista-telas.
 
