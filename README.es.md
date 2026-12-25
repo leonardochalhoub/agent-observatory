@@ -389,9 +389,9 @@ flowchart TB
 
 Lo construyó una factory de agentes: el SUPERVISOR decide qué hacer. Los WORKERS escriben el código. Una comprobación automática se ejecuta antes de que entre cada cambio.
 
-**<!-- horas -->357,84<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.1.0<!-- /versao --> (<!-- data -->23/12/2026<!-- /data -->).
+**<!-- horas -->602,62<!-- /horas --> horas** de trabajo de los agentes, hasta la versión <!-- versao -->0.1.0<!-- /versao --> (<!-- data -->25/12/2026<!-- /data -->).
 
-La cuenta: para cada agente de esta factory que hizo al menos una llamada a un modelo, el fin menos el inicio de su sesión; se suma todo. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. La sesión cuenta entera, con sus esperas dentro. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
+La cuenta: suma el trabajo de cada agente de esta factory, que es el tiempo de los tramos con señal de uso; una espera de más de 10 min sin señal queda fuera. Los agentes que trabajaron a la vez cuentan cada uno, por eso el total supera las horas del reloj. Quien decide si un agente es de esta factory es la misma regla de la pestaña Factories (primero vale la de quien lo llamó; si no la hay, la del repositorio). No son horas de personas. Se actualiza solo con cada versión nueva (`npm run horas`).
 
 ## Próximas versiones 🔭
 
