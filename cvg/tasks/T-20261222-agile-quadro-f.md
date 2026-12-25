@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agile-quadro-e
+id: T-20261222-agile-quadro-f
 title: "Aba Agile: o quadro por épico, com as cinco colunas e o botão das visões"
 titulo: "Quadro por épico na aba Agile, na ordem do Dashboard"
 status: ready
@@ -43,10 +43,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-25T09:04:16Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:0c8c7a3affbfb3ef19152c84450ca1545138c48c1650eb927ced59b09e46adb9
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
@@ -149,8 +148,8 @@ Em `agile.css`, os quatro números de altura que a folha 2 baixou (`.agile-cab` 
 
 ## Ciclo anterior
 
-- causa: arquivo de teste fora do escopo bloqueou o recibo
-- correcao: lista de telas entra pelo supervisor
+- causa: a linha do titulo quebra ao juntar com a visao Agenda, que entrou no painel
+- correcao: juncao feita, vao e largura da linha ajustados; o codigo ja esta na pasta
 - skill: factory
 
 ## O que falta (NADA: o código já está na pasta e passou eval_1 e eval_2; só rode o teste liberado e não mude o que não falhar)
