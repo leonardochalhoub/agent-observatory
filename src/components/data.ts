@@ -11,8 +11,8 @@ const VIGIA_MS = 35_000;
 /** Sem resposta por este tempo, a tela diz de que horário são os números. Uma atualização do painel leva uns 11 s e não assusta. */
 export const CALMA_MS = 20_000;
 
-/** Tudo de uma busca montada. `version` é o último aviso ao vivo recebido; `waiting`, pedido ou nova tentativa pendente; `revision` sobe quando a resposta muda. `certo` é a hora dos números (null = ainda não chegou nenhum); `semResposta` é quando saiu o primeiro pedido que falha em seguida (null = o último deu certo). */
-type Search = { url: string; data: unknown; revision: number; failed: boolean; waiting: boolean; version: number; run: () => void; certo: number | null; semResposta: number | null; falhas: number; saiu: number | null; proxima: number | null };
+/** Tudo de uma busca montada. `version` é o último aviso ao vivo recebido; `waiting`, pedido ou nova tentativa pendente; `revision` sobe quando a resposta muda. `certo` é a hora dos números (null = ainda não chegou nenhum); `semResposta` é quando saiu o primeiro pedido que falha em seguida (null = o último deu certo). `ultima` é quando saiu o último pedido (0 = nenhum), e a janela mínima de uma busca conta dele; `nao` é 404 (resposta final, sem nova tentativa). */
+type Search = { url: string; data: unknown; revision: number; failed: boolean; waiting: boolean; version: number; run: () => void; certo: number | null; semResposta: number | null; falhas: number; saiu: number | null; proxima: number | null; ultima: number; nao: boolean };
 
 // o único store: a tela lê o seu registro e o aviso global sai dos mesmos registros
 const records = new Map<string, Search>();
@@ -134,6 +134,8 @@ export function leituraDaPilula(): { pausada: boolean; tempo: number; falhas: nu
   };
 }
 
+export const pausadaAgora = (): boolean => pausada;
+
 export function pausaAoVivo(sim: boolean): void {
   if (pausada === sim) return;
   pausada = sim;
@@ -143,10 +145,12 @@ export function pausaAoVivo(sim: boolean): void {
     solta();
   } else {
     if (assinantes.size > 0 && document.visibilityState !== "hidden") reconecta();
+    // retomar fura a janela mínima: a próxima busca não espera a última
+    records.forEach((r, k) => records.set(k, { ...r, ultima: 0 }));
     avisaTodos(true);
     records.forEach((r) => {
       // `saiu` nulo = nenhum pedido no ar
-      if ((r.failed || r.data === null) && r.saiu === null) r.run();
+      if ((r.failed || r.data === null) && !r.nao && r.saiu === null) r.run();
     });
   }
   ouvintesDaPausa.forEach((l) => l());
@@ -464,6 +468,8 @@ const alvoDaUrl = (url: string | null): number | null | undefined => {
   if (url === null) return undefined;
   // a lista (com ou sem página e filtro) atinge com qualquer aviso ao vivo
   if (url === "/api/runs" || url.startsWith("/api/runs?")) return null;
+  // a tarefa inteira (`/api/tarefas/<n>`) atinge com qualquer aviso: a janela dela é a de `useBusca`
+  if (/^\/api\/tarefas\/\d+$/.test(url)) return null;
   const m = /^\/api\/runs\/(\d+)\/(?:tree|spans)$/.exec(url);
   return m ? Number(m[1]) : undefined;
 };
@@ -473,8 +479,14 @@ export function useJson<T>(url: string | null, version = 0): T | null {
   return useBusca<T>(url, version).data;
 }
 
-/** Busca de uma rota local: `falhou` vale enquanto a última tentativa falhou; `tentar` pede de novo agora, sem esperar a nova tentativa automática. Com `trocando`, o último dado segue na tela enquanto a URL nova responde (`trocando` diz isso). */
-export function useBusca<T>(url: string | null, version = 0, opcoes: { trocando?: boolean } = {}): { data: T | null; falhou: boolean; tentar: () => void; certo: number | null; trocando: boolean } {
+/**
+ * Busca de uma rota local: `falhou` vale enquanto a última tentativa falhou; `tentar` pede de novo agora, sem esperar a nova tentativa automática.
+ * `opcoes.minimo` (ms, 0 = nenhum) é a janela entre duas buscas desta URL, de qualquer causa (aviso, relógio ou volta); com pílula montada, vale o tempo escolhido quando for maior.
+ * `nao` é 404: a resposta é final, sem nova tentativa nem nova busca pelo relógio.
+ * `opcoes.trocando`: o último dado segue na tela enquanto a URL nova responde (`trocando` diz isso).
+ */
+export function useBusca<T>(url: string | null, version = 0, opcoes: { minimo?: number; trocando?: boolean } = {}): { data: T | null; falhou: boolean; nao: boolean; tentar: () => void; certo: number | null; trocando: boolean } {
+  const minimo = opcoes.minimo ?? 0;
   const key = useId();
   const record = useSyncExternalStore(subscribe, () => records.get(key), () => undefined);
   // avisos ao vivo que atingem esta URL somam à versão; as outras URLs não assinam
@@ -482,14 +494,16 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { trocando?
   const [avisos, setAvisos] = useState(0);
   useEffect(() => {
     if (alvo === undefined) return;
-    const j = comJanela(0, () => setAvisos((c) => c + 1));
+    const j = comJanela(minimo, () => setAvisos((c) => c + 1));
     const fim = assina({ run: alvo, sobe: j.aviso });
     return () => {
       j.fim();
       fim();
     };
-  }, [alvo]);
+  }, [alvo, minimo]);
   const efetiva = version + avisos;
+  // a janela conta da última busca (`ultima`), de qualquer causa: relógio e aviso que chegam antes do fim dela esperam
+  const pode = (r: Search) => minimo === 0 || Date.now() - r.ultima >= janela(minimo) - 100;
 
   useEffect(() => {
     if (!url) return;
@@ -502,7 +516,7 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { trocando?
       const served = records.get(key)!.version;
       const saiu = Date.now();
       const minha = geracao;
-      patch(key, { waiting: true, saiu, proxima: null });
+      patch(key, { waiting: true, saiu, proxima: null, ultima: saiu });
       // saiu antes da pausa: não troca a tela; se já retomou, pede de novo
       const descarta = () => {
         if (minha === geracao) return false;
@@ -514,6 +528,12 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { trocando?
       const limit = setTimeout(() => request.abort(), TIMEOUT_MS);
       try {
         const r = await fetch(url, { signal: request.signal });
+        if (r.status === 404) {
+          if (dropped || descarta()) return;
+          // não existe: resposta final, sem nova tentativa (a tela diz "não encontrada")
+          patch(key, { nao: true, failed: true, waiting: false, saiu: null, proxima: null });
+          return;
+        }
         if (!r.ok) throw new Error(String(r.status));
         const data: unknown = await r.json();
         if (dropped || descarta()) return;
@@ -521,9 +541,9 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { trocando?
         const changed = before !== null && JSON.stringify(before) !== JSON.stringify(data);
         // a hora dos números é a que o servidor diz; sem ela (ou estragada), a da chegada
         const certo = Date.parse(r.headers.get("x-dados-de") ?? "") || Date.now();
-        patch(key, { data, revision: changed ? revision + 1 : revision, failed: false, waiting: false, certo, semResposta: null, falhas: 0, saiu: null });
-        // houve aviso no meio do pedido: busca mais uma vez
-        if (records.get(key)!.version !== served) run();
+        patch(key, { data, revision: changed ? revision + 1 : revision, failed: false, waiting: false, certo, semResposta: null, falhas: 0, saiu: null, nao: false });
+        // houve aviso no meio do pedido: busca mais uma vez, se a janela já passou
+        if (records.get(key)!.version !== served && pode(records.get(key)!)) run();
       } catch {
         if (dropped || descarta()) return;
         const { semResposta, falhas } = records.get(key)!;
@@ -536,7 +556,7 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { trocando?
         clearTimeout(limit);
       }
     };
-    records.set(key, { url, data: null, revision: 0, failed: false, waiting: false, version: efetiva, run, certo: null, semResposta: null, falhas: 0, saiu: null, proxima: null });
+    records.set(key, { url, data: null, revision: 0, failed: false, waiting: false, version: efetiva, run, certo: null, semResposta: null, falhas: 0, saiu: null, proxima: null, ultima: 0, nao: false });
     run();
     // outra URL descarta tudo de uma vez (resposta, falha e espera)
     return () => {
@@ -553,8 +573,8 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { trocando?
     const current = records.get(key);
     if (!current || current.version === efetiva) return;
     patch(key, { version: efetiva });
-    if (!current.waiting && !pausada) current.run();
-  }, [key, efetiva]);
+    if (!current.waiting && !pausada && !current.nao && pode(current)) current.run();
+  }, [key, efetiva, minimo]);
 
   // até o efeito trocar o registro, o da URL anterior não é mostrado
   const atual = record?.url === url ? record : undefined;
@@ -564,5 +584,5 @@ export function useBusca<T>(url: string | null, version = 0, opcoes: { trocando?
   if (dado !== null) ultimo.current = dado;
   const falhou = !!atual?.failed;
   const antigo = opcoes.trocando && dado === null && !falhou && url !== null ? ultimo.current : null;
-  return { data: dado ?? antigo, falhou, tentar: () => records.get(key)?.run(), certo: atual?.certo ?? null, trocando: antigo !== null };
+  return { data: dado ?? antigo, falhou, nao: !!atual?.nao, tentar: () => records.get(key)?.run(), certo: atual?.certo ?? null, trocando: antigo !== null };
 }

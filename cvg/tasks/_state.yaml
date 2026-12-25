@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T06:41:02Z
-graph_revision_digest: sha256:284b65e651fc7f96c4ebc7863448d94ee76585490c96ee9eccbcd5835ab6d903
+graph_revision_digest: sha256:9fdd6a5c3969efc06aea956475c80e2bcf56aac61d3e9d8ae52e08fb91dbf4dc
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1985,6 +1985,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T06:41:02Z
   validator_version: 2
+- id: T-20261222-pagina-ao-vivo-e
+  path: cvg/tasks/T-20261222-pagina-ao-vivo-e.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T06:41:02Z
+  validator_version: 2
 - id: T-20261222-pagina-inicial
   path: cvg/tasks/T-20261222-pagina-inicial.md
   status: ready
@@ -2994,6 +3000,7 @@ ready_queue:
   - T-20261222-operacoes-dados
   - T-20261222-orca-ritmo
   - T-20261222-ordem-e-revisao-c2
+  - T-20261222-pagina-ao-vivo-e
   - T-20261222-pagina-inicial
   - T-20261222-painel-em-dia
   - T-20261222-painel-nota
@@ -3085,8 +3092,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 443
-  ready: 414
+  total: 444
+  ready: 415
   in_progress: 0
   blocked: 0
   done: 0
