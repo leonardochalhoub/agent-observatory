@@ -55,9 +55,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T01:13:56Z
 evidence_refs: []
 
 tests:
@@ -82,6 +82,10 @@ signed_off: true
 signed_off_by: supervisor:Simone
 signed_off_at: 2026-12-25T01:05:29Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:2dff1ad204961d4d7cf8f53aa05ab9679cddcc81ec650df1031c63795cf30ca6
+accepted_tier: 1
+accepted_attempt_id: 56635470-070c-47b9-8932-44d9dbf18901
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2dff1ad204961d4d7cf8f53aa05ab9679cddcc81ec650df1031c63795cf30ca6
+acceptance_record_digest: sha256:63e2b8fc884c6c967a968bb55d522533d6955117c47a39941f2cceed7f2e5733
 ---
 Papel: worker Sol | translator-es; leia a definição dela e atue como tal.
 
