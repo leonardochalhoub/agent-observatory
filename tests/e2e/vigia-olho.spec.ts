@@ -164,7 +164,17 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   for (const [w, h, altura] of [[984, 662, 28], [390, 844, 28]] as const) {
     await page.setViewportSize({ width: w, height: h });
     const linha = (await page.locator(".quadro-cab").boundingBox())!;
-    expect(linha.height, `${w} px: linha do título`).toBeCloseTo(altura, 0);
+    // "não fica mais alta" (R-5): a mesma linha com e sem o Vigia; a 390 px os controles já podem quebrar sem ele
+    const sem = await page.locator(".quadro-cab").evaluate((e) => {
+      const v = e.querySelector<HTMLElement>('[data-testid="vigia"]')!;
+      v.style.display = "none";
+      const h = e.getBoundingClientRect().height;
+      v.style.display = "";
+      return h;
+    });
+    console.log(`MEDIDA ${w}px com=${linha.height} sem=${sem}`);
+    expect(linha.height, `${w} px: linha do título`).toBeLessThanOrEqual(sem + 0.5);
+    if (w > 900) expect(linha.height).toBeCloseTo(altura, 0);
   }
 
   // B-11, a 390 px nos três idiomas: o texto do custo cabe na largura (390 px) e a linha segue com 28 px
@@ -176,5 +186,7 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
     expect(linha.height, `${idioma} 390 px: linha do título`).toBeCloseTo(28, 0);
     const custo = (await page.getByTestId("vigia-custo").boundingBox())!;
     expect(custo.x + custo.width, `${idioma} 390 px: custo dentro da largura`).toBeLessThanOrEqual(390);
+    // inteiro, sem reticências: o que o texto mede cabe na caixa que ele tem
+    expect(await page.getByTestId("vigia-custo").evaluate((e) => e.scrollWidth - e.clientWidth), `${idioma} 390 px: custo sem corte`).toBeLessThanOrEqual(0);
   }
 });

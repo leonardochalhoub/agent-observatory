@@ -124,6 +124,7 @@ O olho do Vigia aparece em cima do quadro, mostra o estado pela forma e pela pal
 - **B-9** — (dica) A dica abre ao passar o mouse sobre o olho, e com o foco do teclado no olho. Continua aberta com o mouse sobre ela; Esc fecha. Conteúdo: `Clique para desligar: o agente e a cobrança param na hora.` ou `Clique para ligar.`. A dica não cobre o título da coluna. [pedido: "o olho deve ser clicável"]
 - **B-10** — (teclado e nome) O olho responde a Enter e Espaço; tem foco visível; o nome é `Vigia` e a descrição é o texto do custo. [pedido: "o olho deve ser clicável"]
 - **B-11** — (altura) A linha do título segue com 28 px em 1272 × 649, 984 e 390. O botão tem 48 × 28 no computador e 48 × 44 até 900 px, com margem negativa para não empurrar a linha. A página não ganha rolagem por causa do olho. [D3]
+  Medido no protótipo: a 390 px a linha só cabe nos três idiomas se, até 900 px, (1) sai a palavra inicial "Vigia"/"Vigía" (um `span` à parte; o `textContent` continua inteiro) e o "por hora", (2) `.quadro-cab:has(.vigia)` usa `column-gap: 4px`, (3) `.vigia` usa `flex: 1 1 0; gap: 2px; min-width: 0`, (4) o botão usa `margin-inline: -4px; flex: none`, e (5) o texto usa `min-width: 0; overflow: hidden; text-overflow: ellipsis`. O texto de `agindo` não pode sair cortado.
 - **B-12** — (movimento e cores) `agindo` anima a íris ±3 px em 1,6 s; com `prefers-reduced-motion: reduce` a íris fica parada. Nenhuma cor fixa em `.ts` ou `.tsx`; cores de CSS só por token. [D1]
 
 ## Bordas
