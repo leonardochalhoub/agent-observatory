@@ -1,5 +1,5 @@
 ---
-id: T-20261222-equipes-lado-a-lado-c3
+id: T-20261222-equipes-lado-a-lado-d
 title: "Tokenomics: a factory ao lado de equipes de 3, 8 e 20 pessoas, e o risco de contratar"
 titulo: "Tokenomics: a factory ao lado de equipes de 3, 8 e 20 pessoas"
 status: ready
@@ -255,6 +255,6 @@ Apagar `src/lib/corrida.ts`, `src/components/tokenomics/corrida.tsx` e `src/comp
 
 ## Ciclo anterior
 
-- causa: o ciclo 1 passou o eval_1 e 50 dos 51 testes de tela; só o LA-8 falhou: em 390 px um dos blocos (.lado ou .risco) rola 2 px para o lado (scrollWidth 360, clientWidth 358).
-- correcao: o código do ciclo 1 já está na pasta. A causa foi medida: o input type="range" tem margem lateral de 2 px do navegador e, com width 100%, passa da caixa. Acrescente margin: 0 na regra .tk .lado .regua input[type="range"] de src/components/tokenomics.css. Nada mais.
-- skill: nenhuma; é ajuste de largura.
+- causa: os ciclos anteriores passaram o eval_1 e 50 dos 51 testes de tela; só o LA-8 falhou. Medido: em 390 px o input type="range" tem margem lateral de 2 px do navegador e, com width 100%, passa da caixa (scrollWidth 360, clientWidth 358).
+- correcao: o código dos ciclos anteriores é posto na pasta no começo da tentativa. Acrescente margin: 0 na regra .tk .lado .regua input[type="range"] de src/components/tokenomics.css. Nada mais.
+- skill: input range com width 100% precisa de margin 0.
