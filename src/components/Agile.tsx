@@ -672,7 +672,7 @@ export function Agile() {
           ref={campo}
           type="search"
           aria-label={rotuloBusca}
-          placeholder={rotuloBusca}
+          placeholder={quadro ? t("Buscar") : rotuloBusca}
           autoComplete="off"
           spellCheck={false}
           maxLength={200}
