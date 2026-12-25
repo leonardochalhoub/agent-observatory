@@ -57,14 +57,20 @@ for (const [w, h] of [[1248, 790], [984, 662]] as const)
     expect(matriz).toEqual([0, 1, -1, 0]);
   });
 
-test("GI-2: sem ninguém em andamento nada se move, e o botão de pausa diz por quê", async ({ page, start }) => {
+// a pausa é a da pílula (folha ao-vivo-em-todas): o botão do movimento saiu do desenho
+const pausaNaPilula = async (page: Page) => {
+  if (!(await page.locator(".ao-painel").isVisible())) await page.locator(".ao-vivo > button").first().click();
+  await page.locator(".ao-pausa").click();
+  await page.keyboard.press("Escape");
+};
+
+test("GI-2: sem ninguém em andamento nada se move, e a barra do desenho não tem botão de pausa", async ({ page, start }) => {
   const app = await start();
   await simula(page, 0);
   await openRun(page, app, "tree-main");
   await expect(aneis(page)).toHaveCount(0);
   expect(await girando(page)).toEqual([]);
-  await expect(botao(page, "Pausar movimento")).toBeDisabled();
-  await expect(botao(page, "Pausar movimento")).toHaveAttribute("title", "Nada em movimento");
+  await expect(page.getByTestId("graph-controls").getByRole("button", { name: /Pausar movimento|Retomar movimento/ })).toHaveCount(0);
 });
 
 test("GI-3: no máximo 6 giram, com o supervisor e os que começaram por último; os outros têm o anel parado", async ({ page, start }) => {
@@ -99,14 +105,15 @@ test("GI-4: caixa fora da vista não gira; quando volta, gira", async ({ page, s
   await expect.poll(async () => (await girando(page)).length).toBe(5);
 });
 
-test("GI-5: pausar para tudo onde está, vale depois de recarregar, e retomar continua", async ({ page, start }) => {
+test("GI-5: pausar pela pílula para tudo onde está; recarregar volta ao vivo (R-7); retomar continua", async ({ page, start }) => {
   const app = await start();
   await simula(page, 2);
   await openRun(page, app, "tree-main");
   await botao(page, "Centralizar tudo").click();
   await expect.poll(async () => (await girando(page)).length).toBe(3);
   const angulo = () => page.evaluate(() => getComputedStyle(document.querySelector(".anel[data-gira] > span")!).transform);
-  await botao(page, "Pausar movimento").click();
+  await pausaNaPilula(page);
+  await expect(page.locator(".ao-pilula")).toHaveAttribute("data-estado", "pausado");
   await expect.poll(async () => (await girando(page)).length).toBe(0);
   // a pausa só vale no quadro seguinte ao clique: espera por ela antes de ler o ângulo
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.ready)).then(() => undefined));
@@ -114,21 +121,22 @@ test("GI-5: pausar para tudo onde está, vale depois de recarregar, e retomar co
   expect(parado).not.toBe("none");
   await page.waitForTimeout(300);
   expect(await angulo(), "parado onde estava").toBe(parado);
+  // a pausa não sobrevive a recarregar: a página volta ao vivo e os anéis giram de novo
   await page.reload();
-  await expect(botao(page, "Retomar movimento")).toBeEnabled();
+  await expect(page.locator(".ao-pilula")).toHaveAttribute("data-estado", "vivo");
   await expect(aneis(page)).toHaveCount(3);
-  expect(await girando(page)).toEqual([]);
-  await botao(page, "Retomar movimento").click();
   await expect.poll(async () => (await girando(page)).length).toBe(3);
 });
 
-test("GI-6: com movimento reduzido no sistema começa parado, com o anel à vista; o botão deixa girar", async ({ page, start }) => {
+test("GI-6: com movimento reduzido no sistema nada gira, o anel fica à vista, e a pausa não começa sozinha", async ({ page, start }) => {
   const app = await start();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await simula(page, 2);
   await openRun(page, app, "tree-main");
   await expect(aneis(page)).toHaveCount(3);
-  await expect(botao(page, "Retomar movimento")).toBeVisible();
+  // o sistema pedir menos movimento para as animações, não para os dados: a página segue ao vivo (B-6)
+  await expect(page.locator(".ao-pilula")).toHaveAttribute("data-estado", "vivo");
+  expect(await page.evaluate(() => document.documentElement.hasAttribute("data-pausado"))).toBe(false);
   expect(await girando(page)).toEqual([]);
   const anel = await aneis(page).first().evaluate((a) => {
     const [c, q] = [a.closest(".react-flow__node")!.getBoundingClientRect(), a.firstElementChild!];
@@ -137,8 +145,6 @@ test("GI-6: com movimento reduzido no sistema começa parado, com o anel à vist
   });
   expect(anel.mesmo, "o anel cobre o contorno da caixa").toBeLessThanOrEqual(0.5);
   expect(anel.cores).toBe(true);
-  await botao(page, "Retomar movimento").click();
-  await expect.poll(async () => (await girando(page)).length).toBe(3);
 });
 
 test("GI-7: a atualização ao vivo não recomeça a volta, e quem termina para", async ({ page, start }) => {

@@ -24,9 +24,9 @@ const lido = (dir: string) => (existsSync(join(dir, "ligado.json")) ? JSON.parse
 const olho = (page: Page) => page.getByRole("switch", { name: "Vigia" });
 const vigia = (page: Page) => page.getByTestId("vigia");
 const titulo = (page: Page) => page.locator(".quadro-cab h2");
-/** A linha só se mede assentada: até o aviso ao vivo conectar, "Reconectar agora" ocupa a direita e quebra a linha, com ou sem o Vigia. */
+/** A linha só se mede assentada: sem conexão, a pílula do quadro ocupa a direita e quebra a linha, com ou sem o Vigia (folha ao-vivo-em-todas: a pílula é o aviso). */
 const assentada = async (page: Page) => {
-  await expect(page.getByTestId("aviso-conexao")).not.toHaveClass(/desconectado/);
+  await expect(page.locator(".quadro-cab .ao-pilula")).not.toHaveAttribute("data-estado", "sem-conexao");
   await expect(page.getByTestId("quadro")).toHaveAttribute("aria-busy", "false");
 };
 
@@ -206,12 +206,12 @@ test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo fica i
   const dir = pasta();
   escreve(dir, "estado.json", estado("olhando"));
   const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
-  // a cena tem cartão em andamento: o botão "Pausar movimento" aparece, como com os dados reais
+  // a cena tem cartão em andamento: a pílula do quadro (a pausa única) está à vista, como com os dados reais
   await cena(page);
   for (const idioma of ["pt", "es", "en"] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
     await page.goto(app.url("/"));
-    await expect(page.getByTestId("quadro-pausa")).toBeVisible();
+    await expect(page.locator(".quadro-cab .ao-vivo > button")).toBeVisible();
     await expect(page.getByTestId("vigia-custo")).toContainText("US$");
     await assentada(page);
     const texto = page.getByTestId("vigia-custo");

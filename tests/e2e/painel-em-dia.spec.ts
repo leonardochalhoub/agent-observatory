@@ -62,19 +62,20 @@ test("PE-8 o quadro do Dashboard diz a mesma hora, sem faixa e sem crescer a pá
   await prepara(page);
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/"));
-  const aviso = page.getByTestId("aviso-conexao").getByRole("status");
+  // folha ao-vivo-em-todas: o aviso do quadro é a pílula (o LiveStatus saiu)
+  const aviso = page.locator(".quadro-cab .ao-pilula");
   await manda(page, "open");
-  await expect(aviso).toHaveText(/^ao vivo/);
+  await expect(aviso).toHaveText(/^Ao vivo/);
   const altura = () => page.evaluate(() => document.documentElement.scrollHeight);
   const antes = await altura();
 
   await manda(page, "vivo", PARADA);
-  await expect(aviso).toHaveText("atrasado · dados de 14:18:05");
+  await expect(aviso).toHaveText(/^Atrasado\s*dados de 14:18:05$/);
   await expect(page.locator(".stale")).toHaveCount(0);
   expect(await altura()).toBe(antes);
 
   await manda(page, "vivo", EM_DIA);
-  await expect(aviso).toHaveText(/^ao vivo/);
+  await expect(aviso).toHaveText(/^Ao vivo/);
 });
 
 const zeros = { input: 0, output: 0, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, total: 0 };
