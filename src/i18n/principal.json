@@ -277,6 +277,7 @@
   "Não foi possível ligar ou desligar o Vigia. Tente de novo.": ["No se ha podido encender o apagar el Vigía. Inténtalo de nuevo.", "Could not turn Vigia on or off. Try again."],
   "agentes trabalhando": ["agentes trabajando", "agents working"],
   "conversas com bots · custa": ["chats con bots · cuesta", "bot conversations · costs"],
+  "conversas com bots · custa {usd}": ["chats con bots · cuesta {usd}", "bot conversations · costs {usd}"],
   "conversas com bots · custo não calculado": ["chats con bots · costo sin calcular", "bot conversations · cost not calculated"],
   "conversas com bots · só no total": ["chats con bots · solo en el total", "bot conversations · only in the total"],
   "tempo só aberto · não custa": ["tiempo solo abierto · no cuesta", "open time only · costs nothing"],

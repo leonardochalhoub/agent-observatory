@@ -58,15 +58,20 @@
 .tempos .esqueleto { display: inline-block; width: 40px; height: 16px; vertical-align: middle; }
 .tempo-partes { display: flex; align-items: center; gap: 24px; min-width: 0; }
 .tempo-bloco { display: flex; align-items: center; gap: 6px; }
-.tempo-marca { flex: none; width: 8px; height: 8px; border-radius: 2px; }
-.tempo-marca.agentes, .tempo-barra .agentes { background: var(--run-t); }
-.tempo-marca.bots, .tempo-barra .bots { background: var(--run-b); }
-.tempo-marca.aberto, .tempo-barra .aberto { background: var(--color-muted); }
+/* três formas (B-6): agentes círculo cheio; conversas balão, com a cor de custo do FinOps (sem amarelo); só aberto círculo vazio */
+.tempo-marca { flex: none; box-sizing: border-box; width: 8px; height: 8px; }
+.tempo-marca.agentes { border-radius: 50%; background: var(--run-t); }
+.tempo-marca.bots { border-radius: 8px 8px 8px 2px; background: var(--serie-custo); }
+.tempo-marca.aberto { border: 1px solid var(--color-muted); border-radius: 50%; background: transparent; }
+.tempo-barra .agentes { background: var(--run-t); }
+.tempo-barra .bots { background: var(--serie-custo); }
+.tempo-barra .aberto { background: var(--color-muted); }
 .tempo-numero { font-size: 20px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink); }
 .tempo-numero button.num { font: inherit; color: inherit; }
 .tempo-unidade, .tempo-nome { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-ink); }
 
-/* o "?" tem 24 px; abaixo de 1200 px o alvo de toque é de 44 px, como área extra do pseudo-elemento */
+/* o "?" tem 24 px; abaixo de 1200 px o alvo de toque é de 44 px: o pseudo-elemento parte de dentro da borda (22 px),
+   então inset -11px dá 22 + 22 = 44 px (com -10px seria 42) */
 .tempo-ajuda { flex: none; }
 .tempo-explica {
   position: relative; box-sizing: border-box; width: 24px; height: 24px; margin: 0; padding: 0; cursor: pointer;
@@ -74,7 +79,7 @@
   font-size: 12px; line-height: 16px; font-weight: 600;
 }
 @media (max-width: 1199px) {
-  .tempo-explica::after { content: ""; position: absolute; inset: -10px; }
+  .tempo-explica::after { content: ""; position: absolute; inset: -11px; }
 }
 
 /* a explicação abre por baixo da faixa, por cima do quadro: fora do fluxo, então não empurra a linha */
@@ -90,18 +95,9 @@
 .tempo-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; display: flex; }
 .tempo-barra span { flex: 1 1 0; min-width: 3px; }
 
-/* de 1140 px para cima: uma linha de 40 px com os rótulos. De 984 a 1139: linha baixa de 28 px; as palavras saem da linha
-   (ficam no leitor de tela e na explicação), e a página cabe a 984 × 662 com estes aperto dos cartões. */
-@media (min-width: 984px) and (max-width: 1139px) {
-  .tempos { height: 28px; padding: 2px 12px; }
-  .tempo-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-  .indicadores { margin-top: 8px; }
-  .indicador { min-height: 0; padding: 8px; }
-  .dashboard .quadro { margin-top: 0; }
-}
-
-/* abaixo de 984 px as três partes empilham, uma por linha; a página rola na vertical, nunca de lado */
-@media (max-width: 983px) {
+/* de 1140 px para cima: uma linha de 40 px com os rótulos. De 1139 px para baixo, cada tempo numa linha com o seu rótulo
+   visível; a página pode rolar na vertical, nunca de lado (B-1, B-2). */
+@media (max-width: 1139px) {
   .tempos { flex-direction: column; align-items: stretch; height: auto; gap: 4px; }
   .tempo-partes { flex-direction: column; align-items: flex-start; gap: 4px; }
   .tempo-ajuda { align-self: flex-start; }

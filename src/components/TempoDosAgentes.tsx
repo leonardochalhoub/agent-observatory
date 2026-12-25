@@ -80,7 +80,14 @@ export function TempoDosAgentes({ dados, fontes }: { dados: DadosDaFaixa | null;
           { id: "aberto", horas: tres.aberto },
         ].filter((p): p is { id: string; horas: number } => p.horas !== null && p.horas > 0)
       : [];
-  const nomeDosBots = daFactory ? t("conversas com bots · só no total") : custo === null && !carregando ? t("conversas com bots · custo não calculado") : t("conversas com bots · custa");
+  // o custo do FinOps no rótulo (B-5); sem custo calculado diz por que falta, e carregando não mostra valor
+  const nomeDosBots = daFactory
+    ? t("conversas com bots · só no total")
+    : custo === null
+      ? carregando
+        ? t("conversas com bots · custa")
+        : t("conversas com bots · custo não calculado")
+      : t("conversas com bots · custa {usd}", { usd: usd(custo) });
 
   return (
     <section className="tempos" data-testid="tempos-faixa" aria-busy={carregando}>
