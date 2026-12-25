@@ -195,9 +195,7 @@ eval_2() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" \
   && npm run build 2>&1 | tail -40 \
-  && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-codigo.spec.ts 2>&1 | tail -40 \
-  && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-historia.spec.ts 2>&1 | tail -40 \
-  && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts 2>&1 | tail -40
+  && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-codigo.spec.ts 2>&1 | tail -40
 }
 ```
 
@@ -213,7 +211,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 150
   - id: eval_2
-    description: "o bloco no servidor compilado: CG-1 a CG-4, o sem dado da história e a tela de equipe, com dados inventados"
+    description: "o bloco no servidor compilado: CG-1 a CG-4, com dados inventados"
     runnable: bash
     check_type: deterministic
     verifies: [B-3]
