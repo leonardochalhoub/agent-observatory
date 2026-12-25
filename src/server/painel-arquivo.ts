@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { aplicaAutomatica, aplicaTopo } from "../lib/ordem";
-import { CHAVE, CORES, ESCALA, lerRegistro, objeto, pasta, type Cor, type EpicoEscrito } from "./agile/registro";
+import { ESCALAS, valorValido, type Escala } from "../lib/escala-pontos";
+import { CHAVE, CORES, lerRegistro, objeto, pasta, type Cor, type EpicoEscrito } from "./agile/registro";
 
 export interface Painel {
   /** linhas boas de tipo conhecido */
@@ -12,8 +13,10 @@ export interface Painel {
   lista: number[];
   /** tarefa em Revisão e a hora (ISO) em que saiu do quadro */
   revisao: Map<number, string>;
-  /** pontos do dono por tarefa, com a hora da linha */
-  pontos: Map<number, { valor: number; em: string }>;
+  /** pontos do dono por tarefa, com a escala em que foram dados e a hora da linha */
+  pontos: Map<number, { valor: number; escala: Escala; em: string }>;
+  /** o primeiro valor que o dono deu a cada tarefa, com a escala: não some quando muda ou cancela */
+  primeiros: Map<number, { valor: number; escala: Escala }>;
   /** épico do dono por tarefa, com a hora da linha */
   epicoDaTarefa: Map<number, { valor: string; em: string }>;
   /** épicos criados no painel */
@@ -22,7 +25,7 @@ export interface Painel {
   mudancas: Mudanca[];
 }
 export type Mudanca = { tarefa: number; em: string } & (
-  | { tipo: "pontos"; valor: number | null; antes: number | null; depois: number | null }
+  | { tipo: "pontos"; valor: number | null; escala: Escala | null; antes: number | null; depois: number | null }
   | { tipo: "epico-da-tarefa"; valor: string | null; antes: string | null; depois: string | null }
 );
 export type AcaoOrdem = { topo: number[] } | { automatica: number[] };
@@ -39,7 +42,8 @@ export const numeroDeTarefa = (v: unknown): v is number => Number.isSafeInteger(
 /** Só números de tarefa, sem repetir. */
 export const listaDeTarefas = (v: unknown): v is number[] => Array.isArray(v) && v.every(numeroDeTarefa) && new Set(v).size === v.length;
 
-export const pontosOuNulo = (v: unknown): v is number | null => v === null || (typeof v === "number" && ESCALA.includes(v));
+/** Antes e depois: nulo, ou um valor que existe em alguma escala. Que valor vale na escala da linha é `valorValido`. */
+export const pontosOuNulo = (v: unknown): v is number | null => v === null || ESCALAS.some((e) => valorValido(v, e));
 export const chaveOuNula = (v: unknown): v is string | null => v === null || (typeof v === "string" && CHAVE.test(v));
 export const corDeEpico = (v: unknown): v is Cor => (CORES as readonly unknown[]).includes(v);
 const letras = (s: string): number => [...s].length;
@@ -67,10 +71,19 @@ function entra(painel: Painel, linha: string): void {
     else painel.revisao.delete(tarefa);
   } else if (l.tipo === "pontos") {
     const { tarefa, valor, antes, depois, em } = l;
-    if (!numeroDeTarefa(tarefa) || !pontosOuNulo(valor) || !pontosOuNulo(antes) || !pontosOuNulo(depois) || !hora(em)) return;
-    if (valor === null) painel.pontos.delete(tarefa);
-    else painel.pontos.set(tarefa, { valor, em });
-    painel.mudancas.push({ tipo: "pontos", tarefa, valor, antes, depois, em });
+    // linha sem escala é de antes da escala: vale a atual ("fib"); o cancelamento não leva escala
+    const escala = l.escala === undefined && valor !== null ? "fib" : l.escala;
+    if (!numeroDeTarefa(tarefa) || !pontosOuNulo(antes) || !pontosOuNulo(depois) || !hora(em)) return;
+    if (valor === null) {
+      if (escala !== undefined && escala !== null) return;
+      painel.pontos.delete(tarefa);
+    } else {
+      if (!valorValido(valor, escala)) return;
+      const esc = escala as Escala;
+      painel.pontos.set(tarefa, { valor, escala: esc, em });
+      if (!painel.primeiros.has(tarefa)) painel.primeiros.set(tarefa, { valor, escala: esc });
+    }
+    painel.mudancas.push({ tipo: "pontos", tarefa, valor, escala: valor === null ? null : (escala as Escala), antes, depois, em });
   } else if (l.tipo === "epico-da-tarefa") {
     const { tarefa, valor, antes, depois, em } = l;
     if (!numeroDeTarefa(tarefa) || !chaveOuNula(valor) || !chaveOuNula(antes) || !chaveOuNula(depois) || !hora(em)) return;
@@ -97,7 +110,7 @@ function texto(): string {
 }
 
 function le(conteudo: string): Painel {
-  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [] };
+  const painel: Painel = { versao: 0, lista: [], revisao: new Map(), pontos: new Map(), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [] };
   for (const linha of conteudo.split("\n")) if (linha.trim()) entra(painel, linha);
   return painel;
 }
@@ -133,8 +146,9 @@ export function gravaRevisao(tarefa: number, posta: boolean): number {
   return grava(() => [{ tipo: "tag", tarefa, tag: "revisao", posta }]);
 }
 
-export function gravaPontos(tarefa: number, valor: number | null, antes: number | null, depois: number | null): number {
-  return grava(() => [{ tipo: "pontos", tarefa, valor, antes, depois }]);
+/** Uma linha nova com o valor, a escala em que foi dado, o antes e o depois. Cancelar é `valor` e `escala` nulos. Nada é apagado. */
+export function gravaPontos(tarefa: number, valor: number | null, escala: Escala | null, antes: number | null, depois: number | null): number {
+  return grava(() => [{ tipo: "pontos", tarefa, valor, escala, antes, depois }]);
 }
 
 export function gravaEpicoDaTarefa(tarefa: number, valor: string | null, antes: string | null, depois: string | null): number {

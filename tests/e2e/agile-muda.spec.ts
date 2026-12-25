@@ -28,16 +28,18 @@ const LARGURAS: [number, number][] = [
 ];
 // Textos das telas por idioma (ensaio.mjs, tabela T e agile-muda.json)
 const TEXTO = {
-  pt: { pontos: "Pontos", epicos: "Épicos de Padaria", voltar: "Voltar ao da Factory: 3", novo: "Novo épico", falhaPontos: "Não consegui guardar os pontos.", falhaEpico: "Não consegui guardar o épico.", falhaCriar: "Não consegui criar o épico.", tenta: "Tentar de novo", cria: "Criar épico", fecha: "Fechar" },
-  es: { pontos: "Puntos", epicos: "Épicas de Padaria", voltar: "Volver a los de la Factory: 3", novo: "Nueva épica", falhaPontos: "No he podido guardar los puntos.", falhaEpico: "No he podido guardar la épica.", falhaCriar: "No he podido crear la épica.", tenta: "Reintentar", cria: "Crear épica", fecha: "Cerrar" },
-  en: { pontos: "Points", epicos: "Padaria epics", voltar: "Back to the Factory's: 3", novo: "New epic", falhaPontos: "I couldn't save the points.", falhaEpico: "I couldn't save the epic.", falhaCriar: "I couldn't create the epic.", tenta: "Try again", cria: "Create epic", fecha: "Close" },
+  pt: { pontos: "Pontos", epicos: "Épicos de Padaria", voltar: "Cancelar os meus pontos", novo: "Novo épico", falhaPontos: "Não consegui guardar os pontos.", falhaEpico: "Não consegui guardar o épico.", falhaCriar: "Não consegui criar o épico.", tenta: "Tentar de novo", cria: "Criar épico", fecha: "Fechar" },
+  es: { pontos: "Puntos", epicos: "Épicas de Padaria", voltar: "Anular mis puntos", novo: "Nueva épica", falhaPontos: "No he podido guardar los puntos.", falhaEpico: "No he podido guardar la épica.", falhaCriar: "No he podido crear la épica.", tenta: "Reintentar", cria: "Crear épica", fecha: "Cerrar" },
+  en: { pontos: "Points", epicos: "Padaria epics", voltar: "Cancel my points", novo: "New epic", falhaPontos: "I couldn't save the points.", falhaEpico: "I couldn't save the epic.", falhaCriar: "I couldn't create the epic.", tenta: "Try again", cria: "Create epic", fecha: "Close" },
 } as const;
 type Idioma = keyof typeof TEXTO;
 
 // Tarefa 77: 3 pontos estimados e épico EP-1. Os valores da escala e a chave PAD-77 vêm dessa tarefa.
 interface Estado {
-  pontos: number; // o valor que a tela mostra agora
-  dono: boolean; // a última mudança foi do dono (a frase "mudado por você")
+  pontos: number | null; // o valor do dono que a tela mostra agora; null: sem valor do dono (R-4: o nosso não aparece)
+  escala: "fib" | "cinco" | "fib5";
+  primeiro: number | null; // o primeiro valor que o dono deu (R-11)
+  dono: boolean; // há valor do dono (a frase "mudado por você" e o nosso aparecem)
   epico: string;
   criados: { chave: string; factory: string; nome: string; objetivo: string; cor: string }[];
   acontecimentos: any[];
@@ -63,7 +65,8 @@ const historiaJson = (e: Estado) => ({
 /** A tarefa 77 na árvore: a factory Padaria, épico `e.epico`, pontos `e.pontos` (chave PAD-77: sigla PAD + número). */
 const historia77 = (e: Estado) => ({
   numero: 77, chave: "PAD-77", titulo: "Vitrine da Loja Aurora", epico: e.epico, factory: "padaria", coluna: "andamento", esperaVoce: false, bot: "Bot Inventado A",
-  pontos: { valor: e.pontos, origem: "estimado", porque: null, etapas: null, ...(e.dono ? { mudado: { em: AGORA_ISO, factory: 3 } } : {}) }, ...(e.epico !== "EP-1" ? { epicoMudado: { em: AGORA_ISO, factory: "EP-1" } } : {}), comentarios: 0, comecouEm: "2026-12-22T12:05:00Z", mexidaEm: AGORA_ISO, terminadaEm: null,
+  // R-4: sem valor do dono, `pontos` é null (o nosso não vai ao navegador); com ele, leva a escala, o nosso (3) e o primeiro valor
+  pontos: e.dono && e.pontos !== null ? { valor: e.pontos, escala: e.escala, origem: "estimado", porque: null, etapas: null, mudado: { em: AGORA_ISO, factory: 3 }, primeiro: e.primeiro === null ? null : { valor: e.primeiro, escala: "fib" } } : null, ...(e.epico !== "EP-1" ? { epicoMudado: { em: AGORA_ISO, factory: "EP-1" } } : {}), comentarios: 0, comecouEm: "2026-12-22T12:05:00Z", mexidaEm: AGORA_ISO, terminadaEm: null,
 });
 const arvoreJson = (e: Estado) => ({ ...resposta(), ordem: { versao: e.gravacoes?.length ?? 0, lista: [] }, epicos: [...EPICOS, ...e.criados], historias: [...resposta().historias.filter((h) => h.numero !== 77), historia77(e)] });
 const nomeDoEpico = (e: Estado, chave: string | null) => [...EPICOS, ...e.criados].find((x) => x.chave === chave)?.nome ?? chave;
@@ -76,7 +79,8 @@ const mudanca = (e: Estado, campo: "pontos" | "epico", de: string | null, para: 
 async function abreTarefa(page: Page, app: { url: (p: string) => string }, o: { idioma?: Idioma; segura?: Promise<void>; largura?: number; altura?: number } = {}) {
   await page.clock.setFixedTime(AGORA);
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: o.idioma ?? "pt", url: app.url("/") }]);
-  const e: Estado = { pontos: 3, dono: false, epico: "EP-1", criados: [], acontecimentos: [], gravacoes: [] };
+  // a tarefa começa com o valor do dono (3, na escala atual): é o estado de A-2 a A-11; o caso sem valor do dono é AE-1 (agile-escala.spec.ts)
+  const e: Estado = { pontos: 3, escala: "fib", primeiro: 3, dono: true, epico: "EP-1", criados: [], acontecimentos: [], gravacoes: [] };
   const falha = { pontos: false, epico: false, criar: false };
   await page.route("**/api/tarefas/77", (r) => r.fulfill({ json: tarefaJson() }));
   await page.route("**/api/tarefas/77/spec*", (r) => r.fulfill({ json: { tipo: "nenhuma" } }));
@@ -87,10 +91,12 @@ async function abreTarefa(page: Page, app: { url: (p: string) => string }, o: { 
     if ("pontos" in corpo ? falha.pontos : falha.epico) return r.fulfill({ status: 500, json: { erro: "não foi possível gravar" } });
     e.gravacoes.push({ tipo: "historia", corpo });
     if ("pontos" in corpo) {
-      // voltar ao da Factory (pontos null) põe o valor dela, 3 (antes 5, depois 3)
-      e.pontos = corpo.pontos ?? 3;
+      // cancelar (pontos null) tira o valor do dono: sem ele, o nosso some de novo (R-4); o primeiro valor fica (R-11)
+      e.pontos = corpo.pontos;
       e.dono = corpo.pontos !== null;
-      e.acontecimentos.push(mudanca(e, "pontos", corpo.antes == null ? null : String(corpo.antes), String(corpo.depois), corpo.pontos === null));
+      e.escala = corpo.escala ?? "fib";
+      if (e.primeiro === null && corpo.pontos !== null) e.primeiro = corpo.pontos;
+      e.acontecimentos.push(mudanca(e, "pontos", corpo.antes == null ? null : String(corpo.antes), corpo.depois == null ? null : String(corpo.depois), corpo.pontos === null));
     } else {
       e.epico = corpo.epico;
       e.acontecimentos.push(mudanca(e, "epico", nomeDoEpico(e, corpo.antes), nomeDoEpico(e, corpo.depois)));
@@ -141,10 +147,13 @@ test("AM-1 (A-1, A-2, A-6, R-1, R-2, R-6): 3 pontos abrem os sete valores com o 
   await l.locator("button", { has: page.locator('.agile-pontos:text-is("5")') }).click();
   await expect(l).toBeHidden();
   await expect(campoPontos(page).locator(".agile-pontos")).toHaveText("5");
+  // R-11 / A-11: o campo diz o atual e o primeiro valor que o dono deu: a tela mostra "5 (antes 3)" (o 3 é o primeiro, da abertura)
+  await expect(campoPontos(page)).toContainText("(antes 3)");
   solta();
   // a resposta chegou: "mudado por você, 24/12 14:30" (AGORA = 17:30Z = 14:30 de São Paulo)
   await expect(page.getByText("mudado por você, 24/12 14:30")).toBeVisible();
-  expect(e.gravacoes.at(-1)?.corpo).toEqual({ pontos: 5, antes: 3, depois: 5 });
+  // a escala vai na gravação (R-10): 5 é da atual ("fib"); o antes é o valor do dono de antes (3)
+  expect(e.gravacoes.at(-1)?.corpo).toEqual({ pontos: 5, escala: "fib", antes: 3, depois: 5 });
   // histórico: a linha "Você mudou os pontos de 3 para 5", no filtro Histórico, e fora de Comentários
   await page.reload();
   await page.getByRole("button", { name: /^Histórico/ }).click();
@@ -153,7 +162,7 @@ test("AM-1 (A-1, A-2, A-6, R-1, R-2, R-6): 3 pontos abrem os sete valores com o 
   await expect(page.locator(".conversa-fio")).not.toContainText("mudou os pontos");
 });
 
-test("AM-2 (A-2, R-2): depois de mudar, a lista tem 'Voltar ao da Factory: 3'; clicar devolve o 3 e tira a frase", async ({ page, start }) => {
+test("AM-2 (A-7, R-4): depois de mudar, a lista tem 'Cancelar os meus pontos'; clicar tira o valor do dono (linha nova) e o campo diz que não há valor", async ({ page, start }) => {
   const app = await start();
   const { e } = await abreTarefa(page, app);
   await campoPontos(page).click();
@@ -163,9 +172,9 @@ test("AM-2 (A-2, R-2): depois de mudar, a lista tem 'Voltar ao da Factory: 3'; c
   const voltar = lista(page, TEXTO.pt.pontos).locator(".fim button.acao");
   await expect(voltar).toHaveText(TEXTO.pt.voltar);
   await voltar.click();
-  // o valor volta ao da Factory: a conta é 5 (antes) e 3 (depois), e o corpo manda pontos nulos (R-2)
-  expect(e.gravacoes.at(-1)?.corpo).toEqual({ pontos: null, antes: 5, depois: 3 });
-  await expect(campoPontos(page).locator(".agile-pontos")).toHaveText("3");
+  // cancelar manda pontos nulos e escala nula; antes é 5 e depois é nulo (não há valor do dono). Sem valor, o nosso não aparece: "–"
+  expect(e.gravacoes.at(-1)?.corpo).toEqual({ pontos: null, escala: null, antes: 5, depois: null });
+  await expect(campoPontos(page).locator(".agile-pontos")).toHaveText("–");
   await expect(page.getByText(/mudado por você/)).toHaveCount(0);
 });
 
@@ -184,7 +193,7 @@ test("AM-3 (A-3, R-3): o campo Épico lista só os épicos da Padaria, na ordem 
   await l.locator("button", { hasText: "Estoque sem pressa" }).click();
   await expect(l).toBeHidden();
   await expect(campoEpico(page)).toContainText("Estoque sem pressa");
-  await expect(page.getByText("mudado por você, 24/12 14:30")).toBeVisible();
+  await expect(page.getByText("mudado por você, 24/12 14:30")).toHaveCount(2); // a dos pontos (do dono) e a do épico
   expect(e.gravacoes.at(-1)?.corpo).toEqual({ epico: "EP-2", antes: "EP-1", depois: "EP-2" });
   await page.reload();
   await page.getByRole("button", { name: /^Histórico/ }).click();
@@ -247,7 +256,10 @@ test("AM-7 (A-12, R-12): só com o teclado: Enter abre, Home e End andam, Esc fe
   // Home vai ao 1 e End ao 21 (os extremos da escala)
   await page.keyboard.press("Home");
   await expect(l.locator("button:focus .agile-pontos")).toHaveText("1");
+  // com o valor do dono o último botão é "Cancelar os meus pontos"; um acima dele está o 21
   await page.keyboard.press("End");
+  await expect(l.locator("button:focus")).toHaveText(TEXTO.pt.voltar);
+  await page.keyboard.press("ArrowUp");
   await expect(l.locator("button:focus .agile-pontos")).toHaveText("21");
   await page.keyboard.press("Escape");
   await expect(l).toBeHidden();
@@ -315,27 +327,28 @@ test("AM-9 (A-11, R-11): mudar numa aba atualiza a outra em até 5 s; a gravaç�
   // servidor de verdade: a pasta de OBS_AGILE é desta rodada, e a gravação cai no painel.jsonl dela
   const agile = mkdtempSync(join(tmpdir(), "obs-am9-"));
   const app = await start({ env: { OBS_AGILE: agile } });
-  // a outra aba: a árvore da aba Agile, com a tarefa 77 lida do painel (3 se não houver linha de pontos dela)
-  const pontosDoArquivo = (): number => {
+  // a outra aba: a árvore da aba Agile, com a tarefa 77 lida do painel. Sem linha de pontos dela, não há valor do dono e o campo diz "–" (R-4)
+  const pontosDoArquivo = (): number | null => {
     const arq = join(agile, "painel.jsonl");
-    if (!existsSync(arq)) return 3;
-    let valor: number | null = 3;
+    if (!existsSync(arq)) return null;
+    let valor: number | null = null;
     for (const l of readFileSync(arq, "utf8").split("\n").filter(Boolean)) {
       const x = JSON.parse(l);
       if (x.tipo === "pontos" && x.tarefa === 77) valor = x.valor;
     }
-    return valor ?? 3;
+    return valor;
   };
+  const doArquivo = (): Estado => ({ pontos: pontosDoArquivo(), escala: "fib", primeiro: pontosDoArquivo(), dono: pontosDoArquivo() !== null, epico: "EP-1", criados: [], acontecimentos: [], gravacoes: [] });
   const outra = await context.newPage();
   await outra.clock.setFixedTime(AGORA);
-  await outra.route(/\/api\/agile(\?.*)?$/, (r) => r.fulfill({ json: { ...resposta(), historias: [...resposta().historias.filter((h) => h.numero !== 77), { ...historia77({ pontos: pontosDoArquivo(), epico: "EP-1" } as Estado) }] } }));
+  await outra.route(/\/api\/agile(\?.*)?$/, (r) => r.fulfill({ json: { ...resposta(), historias: [...resposta().historias.filter((h) => h.numero !== 77), { ...historia77(doArquivo()) }] } }));
   await outra.setViewportSize({ width: 1272, height: 800 });
   await outra.goto(app.url("/agile"));
   await outra.locator(".agile-factory-cab").filter({ has: outra.locator('b:text-is("Padaria")') }).click();
   // a história mora dentro do épico, que abre fechado
   await outra.locator(".agile-epico-linha").filter({ hasText: "Pão quente na hora certa" }).click();
   const chave = outra.locator(".agile-historia").filter({ has: outra.locator('.agile-chave:text-is("PAD-77")') });
-  await expect(chave.locator(".agile-pontos")).toHaveText(/^3\b/);
+  await expect(chave.locator(".agile-pontos")).toHaveText("–");
   // a tarefa, nesta aba: o mock só troca a leitura; a gravação é a de verdade (sem route no POST)
   await page.clock.setFixedTime(AGORA);
   await page.route("**/api/tarefas/77", (r) => r.fulfill({ json: tarefaJson() }));

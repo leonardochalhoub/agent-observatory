@@ -8,6 +8,8 @@ import { colunaDe, emAndamentoDe, entradaDe, ESTADO, ordenaColunas, type Contas,
 import { lePainel, type Painel } from "../painel-arquivo";
 import { now } from "../runtime";
 import { tarefasDoOrca, type Tarefa } from "../tarefas";
+import { comparar, type Comparacao, type Escala, type Faixas } from "../../lib/escala-pontos";
+import { medidas } from "../../lib/medidas";
 import { medida } from "./pontos";
 import { CORES, ESCALA, lerRegistro, objeto, siglaPadrao, type PontosEscritos, type RegistroLido } from "./registro";
 
@@ -18,6 +20,10 @@ export interface Pontos {
   etapas: { xs: number; s: number; minutos: number } | null;
   /** só quando o valor é o do dono: quando mudou e o que a Factory diria */
   mudado?: { em: string; factory: number | null };
+  /** só com o valor do dono: a escala em que ele foi dado */
+  escala?: Escala;
+  /** só com o valor do dono: o primeiro que ele deu (não some quando muda) */
+  primeiro?: { valor: number; escala: Escala } | null;
 }
 export interface Historia {
   numero: number;
@@ -46,6 +52,10 @@ export interface Historia {
   desde: string | null;
   /** a hora do pedido: a criação da tarefa, `null` sem ela (B-6) */
   pedidaEm: string | null;
+  /** tempo medido da história pronta, em minutos: do primeiro "em andamento" até ficar pronta, com a espera junto; `null` sem começo (D5) */
+  medidoMin: number | null;
+  /** só com o valor do dono e o tempo medido: a faixa de cada lado e como o tempo caiu nelas */
+  comparacao: Comparacao | null;
 }
 export interface Agile {
   factories: { id: string; nome: string; sigla: string }[];
@@ -54,6 +64,8 @@ export interface Agile {
   avisos: { tipo: "sem-registro" | "linha-ilegivel"; n?: number }[];
   /** a ordem guardada pelo dono, igual à de `/api/quadro`; sem arquivo, versão 0 e lista vazia (B-7) */
   ordem: { versao: number; lista: number[] };
+  /** a medida das concluídas com tempo medido, por tamanho (o nosso valor); tamanho sem nenhuma não tem chave (D7) */
+  faixas: Faixas;
 }
 export interface EventoDaTarefa {
   numero: number;
@@ -117,12 +129,44 @@ function pontosDaFactory(t: Tarefa, fechada: boolean, e: EntradaAgile, doRegistr
   return { valor: escolhido.valor, origem: escolhido === medido ? "medido" : "estimado", porque: escolhido.porque, etapas };
 }
 
-/** O valor do dono vence o da Factory, com ou sem valor dela; o dela fica em `mudado.factory`. */
+/** O valor do dono vence o da Factory, com ou sem valor dela; o dela fica em `mudado.factory`. Com o do dono, leva a escala e o primeiro valor. */
 function pontosDe(t: Tarefa, fechada: boolean, e: EntradaAgile, doRegistro: PontosEscritos | null): Pontos | null {
   const daFactory = pontosDaFactory(t, fechada, e, doRegistro);
   const dono = e.escolhas?.pontos.get(t.numero);
   if (dono === undefined) return daFactory;
-  return { valor: dono.valor, origem: "estimado", porque: null, etapas: daFactory?.etapas ?? null, mudado: { em: dono.em, factory: daFactory?.valor ?? null } };
+  return {
+    valor: dono.valor,
+    origem: "estimado",
+    porque: null,
+    etapas: daFactory?.etapas ?? null,
+    mudado: { em: dono.em, factory: daFactory?.valor ?? null },
+    escala: dono.escala,
+    primeiro: e.escolhas?.primeiros.get(t.numero) ?? null,
+  };
+}
+
+/** O tempo medido de uma história pronta (D5, D6): do primeiro "em andamento" até a hora em que ficou pronta, com a espera junto. Sem começo, `null`. */
+function medidoDe(t: Tarefa, pronta: boolean, comecos: Map<number, string>): number | null {
+  const inicio = comecos.get(t.numero);
+  if (!pronta || inicio === undefined || t.terminadaEm === null) return null;
+  return (Date.parse(t.terminadaEm) - Date.parse(inicio)) / 60_000;
+}
+
+/** A faixa de cada tamanho: as prontas com tempo medido, agrupadas pelo nosso valor (C.5). Tamanho sem nenhuma não tem chave. */
+function faixasDe(e: EntradaAgile, medidoPor: Map<number, number | null>): Faixas {
+  const porTamanho = new Map<number, number[]>();
+  for (const t of e.tarefas) {
+    const medido = medidoPor.get(t.numero) ?? null;
+    const nosso = pontosDaFactory(t, true, e, e.registro.historias.get(t.numero)?.pontos ?? null)?.valor;
+    if (medido === null || nosso === undefined) continue;
+    porTamanho.set(nosso, [...(porTamanho.get(nosso) ?? []), medido]);
+  }
+  const faixas: Faixas = {};
+  for (const [tamanho, minutos] of porTamanho) {
+    const m = medidas(minutos);
+    if (m !== null) faixas[String(tamanho)] = m;
+  }
+  return faixas;
 }
 
 /** Quando a tarefa começou a andar: a primeira vez em `in_progress`, por `status` ou por `made` (C.6). */
@@ -157,7 +201,17 @@ function lugaresDe(entradas: Entrada[], painel: Agile["ordem"]): Map<number, num
   return lugares;
 }
 
-function historiaDe(t: Tarefa, e: EntradaAgile, epicos: RegistroLido["epicos"], comentarios: Map<number, number>, comecos: Map<number, string>, en: Entrada | null, lugar: number | null): Historia {
+function historiaDe(
+  t: Tarefa,
+  e: EntradaAgile,
+  epicos: RegistroLido["epicos"],
+  comentarios: Map<number, number>,
+  comecos: Map<number, string>,
+  en: Entrada | null,
+  lugar: number | null,
+  medidoMin: number | null,
+  faixas: Faixas,
+): Historia {
   const pos = en?.pos ?? null;
   const cartao = en === null ? null : cartaoDe(en, e.emAndamento.get(t.numero));
   const escrita = e.registro.historias.get(t.numero);
@@ -168,6 +222,8 @@ function historiaDe(t: Tarefa, e: EntradaAgile, epicos: RegistroLido["epicos"], 
   // o do dono só vale se existe e é da factory que a história tem hoje
   const escolha = e.escolhas?.epicoDaTarefa.get(t.numero);
   const dono = escolha !== undefined && epicos.get(escolha.valor)?.factory === factory ? escolha : null;
+  const pontos = pontosDe(t, pos === null || pos.coluna === "concluida", e, escrita?.pontos ?? null);
+  const doDono = e.escolhas?.pontos.get(t.numero);
   return {
     numero: t.numero,
     // a chave é a sigla da factory da história + "-" + número da tarefa (ex.: LAU-202)
@@ -179,7 +235,7 @@ function historiaDe(t: Tarefa, e: EntradaAgile, epicos: RegistroLido["epicos"], 
     coluna: pos?.coluna ?? null,
     esperaVoce: pos?.esperaVoce ?? false,
     bot: t.bot,
-    pontos: pontosDe(t, pos === null || pos.coluna === "concluida", e, escrita?.pontos ?? null),
+    pontos,
     comentarios: comentarios.get(t.numero) ?? 0,
     comecouEm: comecos.get(t.numero) ?? null,
     mexidaEm: t.atualizadaEm,
@@ -189,6 +245,8 @@ function historiaDe(t: Tarefa, e: EntradaAgile, epicos: RegistroLido["epicos"], 
     estado: cartao?.estado ?? null,
     desde: cartao?.desde ?? null,
     pedidaEm: t.criadaEm,
+    medidoMin,
+    comparacao: doDono === undefined ? null : comparar(medidoMin, doDono, pontos?.mudado?.factory ?? null, faixas),
   };
 }
 
@@ -273,8 +331,21 @@ export function montaArvore(e: EntradaAgile): Agile {
   const porNumero = new Map(entradas.map((en) => [en.tarefa.numero, en]));
   // na mesma chave, vale o épico do dono
   const epicos = new Map([...e.registro.epicos, ...(e.escolhas?.epicos ?? [])]);
-  const historias = e.tarefas.map((t) => historiaDe(t, e, epicos, comentarios, comecos, porNumero.get(t.numero) ?? null, lugares.get(t.numero) ?? null)).sort(ordemHistorias);
-  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, epicos), historias, avisos: e.registro.avisos, ordem: e.painel };
+  // o tempo medido só existe nas prontas; as faixas saem dele antes das histórias
+  const medidoPor = new Map(e.tarefas.map((t): [number, number | null] => [t.numero, medidoDe(t, colunaDe(t)?.coluna === "concluida", comecos)]));
+  const faixas = faixasDe(e, medidoPor);
+  const historias = e.tarefas
+    .map((t) => historiaDe(t, e, epicos, comentarios, comecos, porNumero.get(t.numero) ?? null, lugares.get(t.numero) ?? null, medidoPor.get(t.numero) ?? null, faixas))
+    .sort(ordemHistorias);
+  return { factories: factoriasDe(historias, e), epicos: epicosDe(historias, epicos), historias, avisos: e.registro.avisos, ordem: e.painel, faixas };
+}
+
+/**
+ * A árvore que a página de uma tarefa recebe (D8): sem o valor do dono, a história não leva o nosso (`pontos: null`).
+ * Faixas, épicos e fábricas seguem como estão. Quem chama a árvore inteira (quadro, aba, totais) não passa por aqui.
+ */
+export function paraPaginaDaTarefa(agile: Agile): Agile {
+  return { ...agile, historias: agile.historias.map((h) => (h.pontos?.mudado === undefined ? { ...h, pontos: null } : h)) };
 }
 
 /** Os eventos que a aba usa, numa leitura só. Texto de comentário não entra: só o tipo, o número, o instante e os dados de situação. */
