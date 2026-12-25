@@ -1,7 +1,7 @@
 // Tokenomics, folha 2 (filtros): a cena (quem entra e em que ordem), a linha "Sem factory" e o endereço. Dados INVENTADOS.
 // Cada resultado esperado tem a conta ao lado, feita à mão.
 import { describe, expect, it } from "vitest";
-import { cenaDe, doEndereco, INICIO, linhaSemFactory, paraEndereco, type CenaFactory } from "@/components/tokenomics/filtro";
+import { cenaDe, doEndereco, factoryDoAlto, INICIO, linhaSemFactory, paraEndereco, type CenaFactory } from "@/components/tokenomics/filtro";
 
 const LOJA: CenaFactory = { id: "loja-aurora", nome: "Loja Aurora", estado: "trabalhando", agentesAgora: 2, execucoes: 12, concluidas: 4, ultimaAtividade: "2026-12-24T20:55:00Z" };
 const CAIXA: CenaFactory = { id: "caixa-norte", nome: "Caixa Norte", estado: "esperando-voce", agentesAgora: 0, execucoes: 2, concluidas: 0, ultimaAtividade: "2026-12-24T19:00:00Z" };
@@ -54,5 +54,18 @@ describe("endereço da página (B-5)", () => {
     // a factory do endereço precisa estar na lista da resposta
     expect(doEndereco("?factory=escola-sem-diploma", ids).f).toBe("escola-sem-diploma");
     expect(doEndereco("?factory=oficina-do-vale", ids).f).toBe("");
+  });
+});
+
+describe("factory do seletor do alto (B-4)", () => {
+  it("TF-U4: vale a factory que a resposta ou a cena conhece, mesmo sem trabalho no período; id desconhecido e ausência viram tudo", () => {
+    const conhecidas = ["padaria", "oficina", "sem-factory"];
+    expect(factoryDoAlto("padaria", conhecidas)).toBe("padaria");
+    // Oficina do Vale é declarada e não teve trabalho no período: vale, e a conta diz "fora da conta"
+    expect(factoryDoAlto("oficina", conhecidas)).toBe("oficina");
+    // Sem factory vem na resposta (o servidor a manda), então também vale
+    expect(factoryDoAlto("sem-factory", conhecidas)).toBe("sem-factory");
+    expect(factoryDoAlto("fantasma", conhecidas)).toBe("");
+    expect(factoryDoAlto(null, conhecidas)).toBe("");
   });
 });

@@ -190,7 +190,7 @@ export function Tarefas() {
     ) : (
       <Estado tipo="carregando" linhas={6} />
     )
-  ) : tarefas.length === 0 ? (
+  ) : tarefas.length === 0 && factory === null ? (
     <Estado tipo="vazio" texto={t("Nenhuma tarefa registrada ainda.")} />
   ) : visiveis.length === 0 ? (
     factory !== null && !filtrando ? (

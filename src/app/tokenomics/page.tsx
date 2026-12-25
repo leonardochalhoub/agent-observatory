@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { calc, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
 import { periodRange } from "@/lib/period";
 import type { quadro } from "@/server/quadro";
 import { AoVivo } from "@/components/AoVivo";
 import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
+import { useFactory } from "@/components/FactoryNoTopo";
 import { diaCurto, tk, type ChaveTk } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
 import { Quadro } from "@/components/Quadro";
@@ -13,7 +15,7 @@ import { Cena, RECORTE } from "@/components/tokenomics/cena";
 import { Como } from "@/components/tokenomics/como";
 import { Engenheiro } from "@/components/tokenomics/engenheiro";
 import { Equipe, type Terceira } from "@/components/tokenomics/equipe";
-import { cenaDe, chaveDaTarefa, doEndereco, INICIO, paraEndereco, type CenaFactory, type Escolha, type Periodo } from "@/components/tokenomics/filtro";
+import { cenaDe, chaveDaTarefa, doEndereco, factoryDoAlto, INICIO, paraEndereco, type CenaFactory, type Escolha, type Periodo } from "@/components/tokenomics/filtro";
 import { Onde } from "@/components/tokenomics/onde";
 import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } from "@/components/tokenomics/saiu";
 import config from "../../../config/tokenomics.json";
@@ -41,6 +43,9 @@ function diasDo(p: Periodo, janela: ContasJson["janela"]): { de: string; ate: st
 
 export default function Page() {
   useIdioma();
+  // a factory é a do seletor do alto (a faixa do topo); a tarefa vem do endereço, não de estado
+  const alto = useFactory();
+  const tarefa = useSearchParams().get("tarefa");
   const { data: dados, falhou, tentar, certo } = useBusca<Resposta>("/api/tokenomics", useBatida(10_000));
   // o período que a página pede antes de ter o endereço lido: o do endereço, ou Semana
   const [periodoDoInicio] = useState<Periodo>(() => (typeof window === "undefined" ? INICIO.p : doEndereco(window.location.search, []).p));
@@ -97,26 +102,28 @@ export default function Page() {
     setTexto(null);
     window.history.replaceState(null, "", `${window.location.pathname}${paraEndereco(nova)}`);
   };
+  // a factory vem do seletor do alto a cada render: uma factory que a aba não conhece vira tudo
+  const e: Escolha = { p: escolha.p, f: factoryDoAlto(alto, [...dados.factories, ...fabricas.factories].map((x) => x.id)), t: tarefa };
   const cfg: TokenomicsConfig = { ...CONFIG, times: dados.times ?? CONFIG.times };
-  const { de, ate } = diasDo(escolha.p, dados.janela);
+  const { de, ate } = diasDo(e.p, dados.janela);
   // a tarefa escolhida pode sair da resposta com a página aberta: volta a tudo
-  const escolhida = escolha.t !== null && dados.tarefas.some((x) => chaveDaTarefa(x) === escolha.t) ? escolha.t : null;
+  const escolhida = e.t !== null && dados.tarefas.some((x) => chaveDaTarefa(x) === e.t) ? e.t : null;
   const pessoas = [...cfg.times].sort((a, b) => a.pessoas - b.pessoas);
   const equipe = time ?? Math.max(0, pessoas.findIndex((x) => x.pessoas === 8));
-  const c = calc(dados, cfg, { de, ate, f: escolha.f, t: escolhida, time: equipe });
+  const c = calc(dados, cfg, { de, ate, f: e.f, t: escolhida, time: equipe });
   const fontes = fontesDaPagina(dados.fontes ?? cfg.fontes);
-  const tudo = !escolha.f && escolhida === null && de === dados.janela.de && ate === dados.janela.ate;
+  const tudo = !e.f && escolhida === null && de === dados.janela.de && ate === dados.janela.ate;
   const cena = cenaDe(fabricas.factories);
   const nomeF = (id: string) => fabricas.factories.find((f) => f.id === id)?.nome ?? dados.factories.find((f) => f.id === id)?.nome ?? id;
   const rotulos = new Map(dados.tarefas.map((x) => [`${x.titulo} · ${nomeF(x.factory)} #${x.n}`, chaveDaTarefa(x)]));
   const rotuloEscolhido = [...rotulos].find(([, k]) => k === escolhida)?.[0] ?? "";
-  const recorte = tk(RECORTE[escolha.p]);
+  const recorte = tk(RECORTE[e.p]);
   const quem = escolhida
     ? tk("a tarefa “{titulo}”", { titulo: c.lista[0]!.titulo })
-    : escolha.f
-      ? tk("{factory}, {recorte}", { factory: nomeF(escolha.f), recorte })
+    : e.f
+      ? tk("{factory}, {recorte}", { factory: nomeF(e.f), recorte })
       : tk("todas as factories, {recorte}", { recorte });
-  const escolheFactory = (id: string) => muda({ ...escolha, f: id, t: null });
+  const escolheFactory = (id: string) => muda({ ...e, f: id, t: null });
   const abre = (j: Janela) => {
     if (!janela) volta.current = document.activeElement as HTMLElement | null;
     setJanela(j);
@@ -133,16 +140,9 @@ export default function Page() {
       <div className="tk">
         <div className="barra">
           <div>
-            <label>
-              {tk("Factory")}
-              <select id="f-f" value={escolha.f} onChange={(e) => escolheFactory(e.target.value)}>
-                <option value="">{tk("Todas as factories")}</option>
-                {cena.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
-              </select>
-            </label>
             <div role="group" aria-label={tk("Período")} className="periodos">
               {PERIODOS.map(([p, nome]) => (
-                <button key={p} type="button" aria-pressed={escolha.p === p} onClick={() => muda({ ...escolha, p })}>
+                <button key={p} type="button" aria-pressed={e.p === p} onClick={() => muda({ ...e, p })}>
                   {tk(nome)}
                 </button>
               ))}
@@ -158,15 +158,15 @@ export default function Page() {
               list="lt"
               placeholder={tk("Buscar tarefa")}
               value={texto ?? rotuloEscolhido}
-              onChange={(e) => {
-                const k = rotulos.get(e.target.value);
-                if (k) muda({ ...escolha, f: "", t: k });
-                else setTexto(e.target.value);
+              onChange={(ev) => {
+                const k = rotulos.get(ev.target.value);
+                if (k) muda({ ...e, f: "", t: k });
+                else setTexto(ev.target.value);
               }}
-              onBlur={(e) => {
-                e.target.scrollLeft = 0;
+              onBlur={(ev) => {
+                ev.target.scrollLeft = 0;
                 // texto que não é tarefa nenhuma: sai, e o recorte volta a não ter tarefa
-                if (texto !== null) muda({ ...escolha, t: null });
+                if (texto !== null) muda({ ...e, t: null });
               }}
             />
             <datalist id="lt">
@@ -176,14 +176,14 @@ export default function Page() {
           <AoVivo dados={certo} />
         </div>
         <section id="b1" aria-labelledby="h1">
-          <Cena factories={fabricas.factories} sem={fabricas.sem} periodo={escolha.p} agora={geradoEm(dados.janela).getTime()} escolhida={escolha.f} escolhe={escolheFactory} pendente={pendente} />
+          <Cena factories={fabricas.factories} sem={fabricas.sem} periodo={e.p} agora={geradoEm(dados.janela).getTime()} escolhida={e.f} escolhe={escolheFactory} pendente={pendente} />
         </section>
       </div>
       <section id="b2q">
         <Quadro
           dados={quadroVisto}
-          factory={escolha.f || null}
-          semNada={escolha.f !== "" && !cena.some((f) => f.id === escolha.f)}
+          factory={e.f || null}
+          semNada={e.f !== "" && !cena.some((f) => f.id === e.f)}
           pendente={!quadroBusca.falhou && quadroVisto?.periodo.chave !== escolha.p}
           falhou={quadroBusca.falhou}
           tentar={quadroBusca.tentar}
@@ -198,7 +198,7 @@ export default function Page() {
           <Equipe c={c} times={pessoas} time={equipe} escolheTime={setTime} cambio={dados.cambio ?? cfg.cambio} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
         </section>
         <section id="b6">
-          <Engenheiro c={c} verTudo={() => { muda({ ...escolha, f: "" }); document.getElementById("b6")?.scrollIntoView(); }} />
+          <Engenheiro c={c} verTudo={() => { muda({ ...e, f: "" }); document.getElementById("b6")?.scrollIntoView(); }} />
         </section>
         <section id="b4">
           <Autonomia c={c} abre={abre} />
@@ -225,7 +225,7 @@ export default function Page() {
                 abre={abre}
                 escolhe={(k) => {
                   dlg.current?.close();
-                  muda({ ...escolha, f: "", t: k });
+                  muda({ ...e, f: "", t: k });
                   window.scrollTo(0, 0);
                 }}
               />
