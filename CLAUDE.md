@@ -1,7 +1,7 @@
 # agent-observatory
 
 Painel local das arquiteturas e execuções de agentes: lê os registros do Claude Code, do Codex, do Orca e da Factory, grava num SQLite e mostra na web.
-Next.js 16, React 19 e TypeScript. O REPOSITÓRIO É PÚBLICO.
+Next.js 16, React 19 e TypeScript. Trate o repositório como público.
 
 Antes de agir, leia `.claude/rules/limites.md`: escopo, o que exige o ok do dono e o que nunca pode vazar.
 
@@ -21,6 +21,7 @@ Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.
 |---|---|
 | instalar | `npm ci` |
 | ler as fontes e gravar o banco | `npm run ingest` |
+| conferir o banco com um segundo leitor (depois do `ingest`) | `npm run reconcile` |
 | compilar | `npm run build` |
 | servir o compilado | `npm run start` (`http://127.0.0.1:4317`) |
 | desenvolver | `npm run dev` |
@@ -29,33 +30,28 @@ Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.
 | um arquivo de vitest | `npx vitest run tests/unit/static.spec.ts` |
 | tela (Playwright) | `npm run build && npm run e2e` |
 | um arquivo de tela | `npx playwright test tests/e2e/casca.spec.ts` |
-| conferir o banco com um segundo leitor | `npm run reconcile` (depois do `ingest`) |
+| navegador dos testes | `npx playwright install chromium` (se faltar biblioteca: `npx playwright install-deps chromium`) |
+| fixtures inventadas para experimentar | `npx tsx tests/fixtures/make.ts /tmp/loja-aurora` |
+| total de horas da Factory | `npm run horas` |
+| versão nova | `npm version` (roda `npm run horas` e prepara os quatro arquivos com `git add`) |
 
 Conferência completa: `npm run typecheck && npm run build && npm test && npm run e2e`.
 
-| Variável | Vale para | Sem ela |
-|---|---|---|
-| `OBS_CONFIG` | arquivo de configuração | `config/observatory.json` |
-| `OBS_DB` | banco | `data/obs.db` |
-| `OBS_FACTORIES` | declaração das factories | `factories.yaml` em `~/fabrica` |
-| `OBS_NOW` | relógio fixo (data ISO), para teste | agora |
-| `OBS_REPORT` | relatório do `reconcile` | `data/reconcile.json` |
-| `FABRICA_DESEMPENHO_DIR` | pasta do registro de estimativas da Factory | `~/.local/share/factory` |
-| `PORT` | porta de `start` e `dev` | 4317 |
+Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `PORT` (4317).
 
 Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH` para a pasta `lib` do ambiente conda `dev-env`.
-Falta o Chromium: `npx playwright install chromium`.
 
 ## Mapa
 
 | Pasta | O que tem | Comece por |
 |---|---|---|
-| `src/app` | páginas: início, `tarefas`, `execucoes`, `traces`, `factories`, `desempenho`, `finops`, `ingestao` | `layout.tsx`, `globals.css` (tokens de cor) |
-| `src/app/api` | rotas JSON e o aviso ao vivo (`stream`) | `runs`, `tarefas`, `desempenho`, `finops`, `provenance` |
+| `src/app` | páginas e rotas JSON (tabelas abaixo); `layout.tsx` e `globals.css` (tokens de cor) | `layout.tsx`, `globals.css` |
+| `src` | `middleware.ts` (só `127.0.0.1`/`localhost` e `Host`/`Origin`); `instrumentation.ts` (liga o banco e o vigia) | `middleware.ts` |
 | `src/components` | telas em React e seus CSS | `data.ts` (busca e ao vivo), `format.ts` (números) |
 | `src/lib` | funções puras, servem na tela e no servidor | `idioma.ts`, `period.ts` (calendário de São Paulo) |
-| `src/server` | leitura, banco, contas e redação | `ingest.ts`, `db.ts`, `metrics.ts`, `runtime.ts` |
+| `src/server` | leitura, banco, contas e redação (tabela abaixo) | `ingest.ts`, `db.ts`, `metrics.ts`, `runtime.ts` |
 | `src/server/adapters` | um leitor por fonte | `claude-code.ts`, `codex.ts`, `orca.ts`, `fabrica.ts` |
+| `src/server/agile` | contas da aba Agile (épicos, sprints, rituais, trabalho) | `arvore.ts`, `sprints.ts` |
 | `src/i18n` | tabelas de tradução em JSON | `casca.json`, `principal.json`, `fonte.json` |
 | `config` | fontes a ler e tabela de preços | `observatory.json`, `prices.json` |
 | `scripts` | comandos fora do site | `ingest.ts`, `reconcile.ts`, `horas.ts` |
@@ -64,31 +60,98 @@ Falta o Chromium: `npx playwright install chromium`.
 | `tests/e2e` | Playwright contra o servidor compilado | `app.ts` |
 | `tests/fixtures` | dados inventados e gabarito | `make.ts`, `expected.json`, `idioma/` |
 | `tests/oracle` | segundo leitor independente, em Python | `reconcile.py` |
-| `cvg`, `tasks` | contratos e estado do Converge | `cvg/STATE.md`, `tasks/_state.yaml` |
-| `factory` | registro e plano da Factory | `TASKPLAN.md`, `runs.jsonl` |
+| `cvg`, `tasks` | contratos e estado do Converge | `cvg/INDEX.md`, `tasks/_state.yaml` |
+| `factory` | registro e plano da Factory | `TASKPLAN.md`, `runs.jsonl`, `versao.sh` |
 | `docs` | fotos do README (`docs/img`) e total de horas (`docs/horas.json`) | |
+
+### Páginas de `src/app`
+
+| Pasta | Tela | Observação |
+|---|---|---|
+| `src/app` (raiz) | Dashboard; com `?run=` vira a execução | números do alto e o Quadro Kanban |
+| `agentes` | Agentes | lista, rankings e detalhe |
+| `agile` | Agile | sete visões por `?visao=`; abre em Épicos; `agile/epicos/[chave]` é a página de um épico |
+| `desempenho` | Desempenho | menu de três pontos |
+| `execucoes` | Execuções | lista de execuções e detalhe |
+| `factories` | Factories | `factories/[id]` é a página de uma factory |
+| `finops` | FinOps | custo estimado, dia a dia, modelo e projeto |
+| `ingestao` | Ingestão | menu de três pontos |
+| `tarefas` | Tarefas | `tarefas/[numero]` é a página de uma tarefa (abas Arquitetura, Spec, Conversa) |
+| `tokenomics` | Tokenomics | horas de agente, horas do dono e custo |
+| `traces` | Traces | `traces/[id]` é a página de um trace (pedido, resposta, passos, JSON) |
+
+### Rotas de `src/app/api`
+
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `caminho`; `dashboard`; `desempenho`; `factories`; `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `stream`; `tarefas/[n]` (`spec`); `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia`.
 
 ## Como o dado anda
 
 1. Fontes: as pastas e a CLI que `config/observatory.json` aponta, mais os `factory/runs.jsonl`.
-2. Leitura: `server/ingest.ts` chama os adapters; só linhas completas, idempotente. `redact.ts` limpa antes de gravar.
-3. Banco: SQLite (`db.ts`). O que depende de vários arquivos é refeito em `derive.ts`.
-4. No servidor, `ingest-worker.ts` relê as fontes periodicamente e `/api/stream` avisa a tela.
-5. Contas, rotas em `src/app/api`, componentes.
+2. `server/ingest.ts` chama os adapters (só linhas completas, idempotente); `redact.ts` limpa antes de gravar; `db.ts` grava no SQLite; `derive.ts` refaz o que depende de vários arquivos.
+3. No servidor, `ingest-worker.ts` relê as fontes (`watch.ts`) e `/api/stream` avisa a tela. Contas, rotas e componentes fazem o resto.
 
-Onde cada conta mora (procure antes de criar outra):
+### Onde cada conta mora
 
-| Conta | Arquivo em `src/server` |
+Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está aqui.
+
+| Arquivo | O que calcula |
 |---|---|
-| tokens, custo, execuções, FinOps, procedência | `metrics.ts` (preço em `pricing.ts`) |
-| números do alto da página inicial | `dashboard.ts` |
-| tarefas do Orca e Quadro | `tarefas.ts`, `quadro.ts` |
-| traces e passos | `traces.ts`, `spans.ts` |
-| estado de cada agente | `estado.ts` (regra pura), `estados.ts` (provas) |
-| tempo e estimado contra real | `relogio.ts`, `desempenho.ts`, `etapas.ts` |
-| factories | `factories.ts` |
+| `metrics.ts` | fonte única dos números: tokens, custo, execuções, FinOps, procedência, reconciliação |
+| `pricing.ts` | preço e custo em nano dólar (US$ 1 = 1e9); sem preço ou contagem, `null` com o motivo, nunca zero |
+| `dashboard.ts` | números do alto da página inicial, com a comparação com o período anterior |
+| `contas-tarefas.ts` | blocos "Quanto leva e quanto custa" do FinOps: medida, tempo de trabalho e papel |
+| `gastos.ts`, `camadas.ts` | Tokenomics: gastos do primeiro nível (chamadas por dia, factory, papel e quem) e o bloco "O que entra e o que sai" (tokens por factory e tarefa) |
+| `tokenomics.ts` | números medidos da Tokenomics (horas de agente, horas do dono, tarefas, custo) e estimativas |
+| `agentes.ts` | conta por agente: uma linha por especialidade e papel, com as somas do FinOps |
+| `detail.ts` | contexto e histórico de um agente, lidos do banco |
+| `estado.ts`, `estados.ts` | estado de um agente: `estado.ts` é a regra pura (recebe `agora`); `estados.ts` junta as provas do banco |
+| `papel.ts`, `papeis.ts` | especialista de cada execução (gravado a cada derivação) e papel de cada sessão pela posição no grafo |
+| `label.ts` | nome e projeto curto de uma execução, na leitura |
+| `spans.ts`, `trace-passos.ts` | passos de uma execução (raiz, agentes, chamadas, ferramentas) e a história em passos, com as ferramentas de cada resposta |
+| `traces.ts` | lista de traces: uma linha por sessão, filtros, ordem, página e totais |
+| `faixa.ts` | listas de cada factory (tarefas, execuções, traces) e quem trabalha agora |
+| `recorte.ts` | recorte (run, tarefa ou factory) das listas e o caminho de um alvo até a factory |
+| `factories.ts` | lê `factories.yaml`; junta execuções e tarefas a cada factory por prova do banco |
+| `tarefas.ts` | tarefas = itens do Orca; liga cada despacho às execuções pelo `--dispatch-id` |
+| `quadro.ts` | tarefas do Orca em cinco colunas, cada uma uma vez, com motivo e números |
+| `spec.ts` | spec de uma tarefa, do registro ou de `cvg/tasks` (só lê) |
+| `volta.ts` | SUPERVISOR que volta: despacho que o Orca fechou e segue trabalhando |
+| `risco.ts`, `recusadas.ts` | tempo do supervisor até a primeira chamada de um especialista; sessões que a Fábrica recusou |
+| `desempenho.ts` | estimativa e realidade de cada tarefa, onde foi o excesso e o que se aprendeu |
+| `relogio.ts` | relógio de cada tarefa em faixas que somam o total |
+| `etapas.ts` | etapas XS e S de cada tarefa, lidas de `factory/runs.jsonl` e ligadas à tarefa |
+| `partida.ts` | com que modelo cada tipo de trabalho começa e em quanto tempo fica pronto (puro) |
+| `aprendeu.ts` | contas do ciclo (Erro, Lição, Trava, Ganho) e a leitura de cada lição |
+| `espera-github.ts` | tempo de espera do teste do GitHub, que não conta como trabalho |
+| `agora.ts` | passo em que cada folha está, lido da pasta do registro da Factory |
+| `prontas.ts`, `respostas-worker.ts` | guarda a última resposta de cada tela pesada (a conta roda uma por vez) e faz as contas pesadas numa linha à parte |
+| `ingest.ts`, `ingest-worker.ts` | ingestão: cursor por arquivo, só linhas completas, idempotente; o vigia da leitura, com conexão própria |
+| `watch.ts` | varredura das fontes por polling (10 s sem aviso; 60 s com aviso do Orca) |
+| `runtime.ts` | um banco e um vigia por processo |
+| `db.ts` | abre o SQLite, cria as tabelas e relê o registro da Factory em bancos antigos |
+| `derive.ts` | arestas e atributos que dependem de mais de um arquivo; refeitos após cada ciclo |
+| `fontes.ts` | de onde vêm os dados e em que estado está a leitura (aba Ingestão) |
+| `config.ts` | lê e valida `config/observatory.json`, com os padrões de cada campo |
+| `pais.ts` | idioma esperado do país, pelo fuso do computador (só o servidor usa) |
+| `horas.ts` | horas de uma factory e troca das marcas dos README (puro) |
+| `redact.ts` | redação por padrões antes de gravar (chaves, senhas, CPF, cartão) |
+| `vigia.ts` | estado do Vigia: lê `estado.json` e grava `ligado.json` a cada clique |
+| `shell.ts` | reconhece a forma fechada de `codex exec`, para ligar sessão ao id na saída |
+| `types.ts`, `adapters/types.ts` | tipos compartilhados do servidor e dos adapters |
+| `adapters/claude-code.ts` | lê as sessões do Claude Code (`claude_projects`) |
+| `adapters/codex.ts` | lê as sessões do Codex (`codex_roots`); categorias disjuntas |
+| `adapters/orca.ts` | lê tarefas e histórico do Orca pela CLI `orca` |
+| `adapters/fabrica.ts` | lê `factory/runs.jsonl` dos repositórios e dá o nome do projeto |
+| `adapters/tipo-novo.ts` | o que dizer de uma linha cujo tipo o painel ainda não conhece |
+| `agile/arvore.ts` | árvore de épicos (factory, épico, história) de `GET /api/agile` |
+| `agile/registro.ts` | lê `factory.jsonl` (vale a última linha de cada campo) |
+| `agile/pontos.ts` | pontos das etapas aceitas (XS vale 1, S vale 2; escala de Fibonacci) |
+| `agile/trabalho.ts` | o trabalho de cada épico: passagens por situação, custo e agentes |
+| `agile/sprints.ts`, `agile/rituais.ts` | início e revisão das sprints, e a agenda da sprint, em `sprints.jsonl` e `rituais.jsonl` (só cresce) |
+| `agile/conversas.ts` | conversa de cada tarefa do Orca, guardada no painel (nunca escrita no Orca) |
+| `agile/como.ts` | lê `como-trabalhamos.json`, fora do repo, e valida campo a campo |
+| `painel-arquivo.ts` | ordem do quadro, tag Revisão, pontos e épicos guardados pelo painel em `painel.jsonl` |
 
-- `metrics.ts` é a fonte única dos números: tela e conferência somam ali.
 - Número na tela tem fonte que a pessoa abre (`/api/provenance`, `components/Provenance.tsx`).
 - Falta de dado aparece como falta ("sem dado", "custo não calculado", "parcial"), nunca como zero.
 - Dólar é estimativa em equivalente de API, não é cobrança.
@@ -104,19 +167,14 @@ Onde cada conta mora (procure antes de criar outra):
 
 Testes que varrem o repositório, em `tests/unit`:
 - `static.spec.ts`: as proibições de `src`.
-- `docs.spec.ts`: os três README existem, apontam um para o outro e têm os mesmos comandos; o em português tem `Como rodar` e `Antes de qualquer deploy`; as imagens citadas estão em `docs/img`, com até 300 KB; horas, versão e data batem com `docs/horas.json`; nenhum traz pasta pessoal; `data/`, bancos e `test-results/` seguem no `.gitignore`. Mudou o que ele confere, o teste muda junto.
+- `docs.spec.ts`: os três README existem, apontam um para o outro e têm os mesmos comandos; o em português tem `Como rodar` e `Antes de qualquer deploy`; as imagens citadas estão em `docs/img`, com até 300 KB; horas, versão e data batem com `docs/horas.json`; nenhum traz pasta pessoal; cada tela da barra e do menu aparece nos três README; cada página de `src/app` aparece neste arquivo. Mudou o que ele confere, o teste muda junto.
 - `idioma.spec.ts` e `idioma-principal.spec.ts`: tabela completa e nenhum texto fora dela.
 
-## Documentação
+## Documentação e versão
 
 - README em três idiomas: `README.md` (inglês), `README.pt-BR.md` e `README.es.md`. Mudou comando, campo ou aba, mude nos três.
-- Fotos em `docs/img`, só com dados inventados.
-
-## Versão e horas
-
-- O total de horas da Factory fica em `docs/horas.json` e nos três README.
-- `npm run horas` lê o banco (`OBS_DB`, só leitura) e atualiza os quatro. Não edite o número à mão.
-- `npm version` e a entrega com versão nova (`factory/versao.sh`) chamam esse comando sozinhas, e um teste reprova versão sem horas novas.
+- Fotos em `docs/img`, só com dados inventados. A capa do README é a única exceção, e só com ok do dono.
+- O total de horas fica em `docs/horas.json` e nos três README. `npm run horas` lê o banco (`OBS_DB`, só leitura) e atualiza os quatro: não edite o número à mão. `npm version` e a entrega com versão nova (`factory/versao.sh`) chamam esse comando, e um teste reprova versão sem horas novas.
 
 ## Armadilhas
 
