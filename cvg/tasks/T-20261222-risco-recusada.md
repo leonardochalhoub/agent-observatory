@@ -5,7 +5,7 @@ titulo: "Tokenomics: quanto custa uma tentativa recusada"
 status: ready
 format_version: 3
 profile: standard
-effort: L
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -41,7 +41,7 @@ tests:
 signed_off: false
 ---
 
-Papel: worker Nara | task-architect.
+Papel: worker Lia | especialista-dados-ts.
 
 # Tokenomics: quanto custa uma tentativa recusada no cartão de contratar
 
@@ -160,9 +160,9 @@ eval_2
 Reverter o commit da folha. A linha `meta` 'recusadas' que a versão nova grava fica sem uso e não atrapalha a versão anterior.
 
 ## Papéis
-- supervisor: (a definir no bind)
-- worker: Nara | task-architect
-- juiz: (a definir no bind)
+- supervisor: Cecília | agentspec:architect:genai-architect
+- worker: Lia | especialista-dados-ts
+- juiz: Teo | agentspec:python:code-reviewer
 
 ## Observability Hooks
 (none)
@@ -208,6 +208,4 @@ Reverter o commit da folha. A linha `meta` 'recusadas' que a versão nova grava 
 - `next-env.d.ts`
 
 ## Open Questions
-1. **Tamanho (bloqueia o bind como L).** São 7 caminhos de escrita (6 em `touches_paths` e 1 em `creates_paths`). O limite de L é 5, e XL/XXL não podem ter escrita. O pedido foi uma folha, então não dividi. Decisão do supervisor: dividir em duas folhas (servidor: `recusadas.ts`, `derive.ts`, `tokenomics.ts`; tela: `lib/tokenomics.ts`, `page.tsx`, `risco.tsx`, `tokenomics.json`, com a tela dependendo da servidor), ou aceitar a exceção.
-2. **Unidade.** Cada sessão de executor listada no registro conta como uma tentativa. Se uma linha do `runs.jsonl` tiver mais de um executor, cada um entra. Se o dono quiser uma tentativa por linha, a função precisa devolver o agrupamento por linha; isso não está no desenho.
-3. A consulta de `derive()` tem `AND name IN ('run', 'registro')`, um desvio pequeno do desenho que só evita carregar corpos de recibos. Confirmar.
+(none)
