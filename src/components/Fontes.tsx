@@ -85,10 +85,11 @@ function fala(s: Situacao, agora: number): { marca: Marca; texto: string } {
 const nomeDa = (id: FonteId): string => (id === "claude" ? t("Claude Code") : NOME[id]);
 
 const HORA_MS = 3_600_000;
-function estadoDa(f: Fonte, s: Situacao, agora: number): { marca: Marca; texto: Chave } {
+function estadoDa(f: Fonte, s: Situacao, agora: number, orcaAusente: boolean): { marca: Marca; texto: Chave } {
   if (f.sumiu) return { marca: "alerta", texto: "Pasta não encontrada" };
   if (s.tipo === "parada") return { marca: "alerta", texto: "Leitura parada" };
   if (f.id === "orca" && s.tipo === "orca") return { marca: "espera", texto: "Não responde" };
+  if (f.id === "orca" && orcaAusente) return { marca: "nota", texto: "O Orca não foi encontrado. Ele é opcional: sem ele, Tarefas e Quadro ficam vazios." };
   if (!f.partes.some((p) => p.quantos > 0)) return { marca: "nota", texto: "Nada encontrado" };
   return f.ultima !== null && agora - Date.parse(f.ultima) > HORA_MS ? { marca: "nota", texto: "Sem novidade" } : { marca: "ok", texto: "Em dia" };
 }
@@ -108,8 +109,8 @@ function Liga({ alturas, saida = false }: { alturas: number[]; saida?: boolean }
 
 const contagem = (p: Parte): string => (p.linhas === null ? int(p.quantos) : `${int(p.quantos)} · ${linhas(p.linhas)}`);
 
-function LinhaDaFonte({ f, s, agora }: { f: Fonte; s: Situacao; agora: number }) {
-  const e = estadoDa(f, s, agora);
+function LinhaDaFonte({ f, s, agora, orcaAusente }: { f: Fonte; s: Situacao; agora: number; orcaAusente: boolean }) {
+  const e = estadoDa(f, s, agora, orcaAusente);
   return (
     <details className="fontes-fonte" data-testid={`fonte-${f.id}`} data-marca={e.marca}>
       <summary>
@@ -248,7 +249,7 @@ function Corpo({ l }: { l: Leitura }) {
         <div className="fontes-cabeca" aria-hidden="true">
           <span>{t("Fonte")}</span><span className="fontes-quantos">{t("O que já foi lido")}</span><span className="fontes-quando">{t("Última novidade")}</span><span>{t("Estado")}</span>
         </div>
-        {l.fontes.map((f) => <LinhaDaFonte key={f.id} f={f} s={l.situacao} agora={agora} />)}
+        {l.fontes.map((f) => <LinhaDaFonte key={f.id} f={f} s={l.situacao} agora={agora} orcaAusente={l.orcaAusente === true} />)}
       </section>
 
       <section className="card fontes-detalhes" data-testid="fontes-detalhes" aria-label={t("Detalhes técnicos")}>

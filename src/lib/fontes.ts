@@ -29,6 +29,8 @@ export interface Leitura {
   total: { arquivos: number; bytes: number; linhas: number; chamadas: number; desde: string | null; apagados: number };
   avisos: Aviso[];
   confianca: { semTokens: number; semPreco: { modelo: string; chamadas: number }[] };
+  /** O Orca é opcional: `true` só quando ele nunca foi lido e o programa não existe. Ausente nas respostas antigas. */
+  orcaAusente?: boolean;
 }
 
 /** Uma falha do Orca só vira aviso depois de mais de 2 minutos: a conta única, usada pela leitura, pelo Dashboard e pela resposta. */
