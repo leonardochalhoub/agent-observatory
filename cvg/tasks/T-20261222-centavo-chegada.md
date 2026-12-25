@@ -5,20 +5,25 @@ titulo: "Cada centavo tem dono: chegada e últimas chamadas (servidor)"
 status: ready
 format_version: 3
 profile: standard
-effort: L
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
-depends_on: [T-20261222-centavo-primeiro-nivel]
+depends_on: [T-20261222-centavo-primeiro-nivel-c2]
 supersedes: (none)
 
 touches_paths:
   - src/lib/gastos.ts
   - src/server/gastos.ts
   - src/server/tokenomics.ts
+  - tests/unit/centavo-servidor.spec.ts
+  - tests/unit/centavo-conta.spec.ts
+  - tests/unit/contas-tarefas.spec.ts
 creates_paths:
   - src/lib/medidas.ts
   - src/app/api/tokenomics/chamadas/route.ts
+  - tests/unit/medidas.spec.ts
+  - tests/unit/chamadas-servidor.spec.ts
 tests:
   paths:
     - tests/unit/medidas.spec.ts
@@ -41,7 +46,7 @@ tracker_ref: (none)
 execution_backend: claude
 evidence_refs: []
 ---
-Papel: worker | especialista-servidor. Modelo de partida: Haiku 5.5 `medium` (subir o degrau só com motivo escrito).
+Papel: worker Iago | especialista-dados-ts; leia a definição e atue como tal. Modelo de partida: Haiku 5.5 `high`.
 Papéis: supervisor | agentspec:architect:genai-architect; juiz | agentspec:python:code-reviewer.
 
 # Tokenomics: chegada e últimas chamadas, servidor
@@ -139,9 +144,9 @@ Conta esperada no quente: SQL ms + papéis até 74 ms + preço de até 2 000 lin
 - entrada: `quantas` fora da lista, `lado` e `papel` que não combinam, `factory` malformada, `de` inexistente: `tests/unit/chamadas-servidor.spec.ts` (CH-1).
 - legado: resposta sem `chegada` (parte 1) continua sendo `null`, e a tela da parte 1 segue como está: `tests/unit/centavo-servidor.spec.ts` (CS-3).
 - colisao: duas chamadas com o mesmo `quem` em factories diferentes saem separadas, e sub-worker vira worker: `tests/unit/chamadas-servidor.spec.ts` (CH-2, com `fatiaDe`) e `tests/unit/centavo-servidor.spec.ts` (CS-1).
-- tempo: `ts` depois de `agora`, e chamada de 02h30Z de 25/12 (23h30 de 24/12 em São Paulo): CH-5 e CH-2.
-- falha: banco sem chamada, corte ausente, teto atingido: CH-6, CH-1 e CH-4.
-- real: n/a. Todo número dos testes é inventado; a medição de tempo usa a cópia local, fora do repositório, e não entra em teste, contrato ou commit.
+- tempo: `ts` depois de `agora`, e chamada de 02h30Z de 25/12, que é 23h30 de 24/12 em São Paulo (CH-5 e CH-2 em tests/unit/chamadas-servidor.spec.ts).
+- falha: banco sem chamada, corte ausente, teto atingido (CH-6, CH-1 e CH-4 em tests/unit/chamadas-servidor.spec.ts).
+- real: n/a — todo número dos testes é inventado; a medição de tempo usa a cópia local, fora do repositório.
 
 ## Success Criteria
 
@@ -194,9 +199,9 @@ eval_1
 ```
 
 ## Papéis
-- worker: especialista-servidor
-- supervisor: agentspec:architect:genai-architect
-- juiz: agentspec:python:code-reviewer
+- supervisor: Dalva | agentspec:architect:genai-architect
+- worker: Iago | especialista-dados-ts
+- juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
 Reverter os cinco arquivos (o commit inteiro, com `git revert`). `gastos.chegada` volta a `null`, a rota nova some, e a tela da parte 1 segue como estava. Nenhum dado é gravado: a folha só lê o banco.
