@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T16:14:52Z
-graph_revision_digest: sha256:210d99470ed5a6c3b0aa938c023f7717c175db6ea8f3a24204a02a3522dfa85e
+graph_revision_digest: sha256:7fa98274b5f21863c55db1a21bf2207e04b37b2d9b3984b6f27c8ee18b8aaa2d
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2243,6 +2243,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T16:14:52Z
   validator_version: 2
+- id: T-20261222-quadro-por-papel
+  path: cvg/tasks/T-20261222-quadro-por-papel.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T16:14:52Z
+  validator_version: 2
 - id: T-20261222-quadro-tela
   path: cvg/tasks/T-20261222-quadro-tela.md
   status: ready
@@ -3271,6 +3277,7 @@ ready_queue:
   - T-20261222-quadro-cabe-c2
   - T-20261222-quadro-certo
   - T-20261222-quadro-dados
+  - T-20261222-quadro-por-papel
   - T-20261222-quadro-tela
   - T-20261222-quem-chamou-c2
   - T-20261222-registro-completo
@@ -3358,8 +3365,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 482
-  ready: 453
+  total: 483
+  ready: 454
   in_progress: 0
   blocked: 0
   done: 0
