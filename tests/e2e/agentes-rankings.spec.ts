@@ -8,6 +8,7 @@ import { LINHAS_RANK, TOTAL } from "../fixtures/agentes-rankings";
 const TABELA = JSON.parse(readFileSync(join(REPO, "tests/fixtures/idioma/agentes-rankings.json"), "utf8")) as Record<string, string[]>;
 const LISTA = (page: Page) => page.getByRole("region", { name: "Lista de agentes" });
 const RANKINGS = (page: Page) => page.getByRole("region", { name: "Rankings" });
+const UNIDADES = JSON.parse(readFileSync(join(REPO, "tests/fixtures/idioma/agentes-desenho.json"), "utf8")) as Record<string, string[]>;
 const CONTA = { rows: LINHAS_RANK, catalogoLido: true };
 
 async function mocka(page: Page) {
@@ -65,12 +66,13 @@ test("RK-4: custo sem preço mostra sem dado, nunca zero; o parcial conta as cha
   const page = await ctx.newPage();
   await mocka(page);
   await page.goto(app.url("/agentes"));
+  // a medida que mostra o custo: a barra e o valor da linha são do custo, não das chamadas
+  await RANKINGS(page).getByRole("button", { name: "Custo", exact: true }).click();
   const work = RANKINGS(page).getByRole("table", { name: "Workers por especialidade" });
-  await expect(work.getByRole("row").nth(2)).toContainText("dados");
-  await expect(work.getByRole("row").nth(2)).toContainText("sem dado");
+  await expect(work.getByRole("row").filter({ hasText: "dados" })).toContainText("sem dado");
   await expect(RANKINGS(page).getByText(/US\$ 0[,.]00/)).toHaveCount(0); // nunca "US$ 0,00" no lugar de falta
   const papeis = RANKINGS(page).getByRole("table", { name: "Papéis mais chamados" });
-  await expect(papeis.getByRole("row").nth(1)).toContainText("parcial (71 sem dado)"); // 71 chamadas de dados sem preço
+  await expect(papeis.getByRole("row").filter({ hasText: "WORKER" })).toContainText("parcial (71 sem dado)"); // 71 chamadas de dados sem preço
   await ctx.close();
 });
 
@@ -103,8 +105,11 @@ test("RK-6: a 390 o detalhe ocupa a largura, Fechar tem 44 px ou mais e devolve 
   await mocka(page);
   await page.goto(app.url("/agentes"));
   // B-10: a 390 os rankings continuam tabelas, sem rolagem horizontal da página
+  await RANKINGS(page).getByRole("button", { name: "Workers por especialidade" }).click();
   await expect(RANKINGS(page).getByRole("table", { name: "Workers por especialidade" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // a 390 um ranking por vez: escolhe Workers antes de medir a tabela (desenho, B-1)
+  await RANKINGS(page).getByRole("button", { name: "Workers por especialidade" }).click();
   const nome = RANKINGS(page).getByRole("table", { name: "Workers por especialidade" }).getByRole("button", { name: "frontend", exact: true });
   await nome.click();
   const dlg = page.getByRole("dialog", { name: "Detalhe do agente frontend" });
@@ -129,17 +134,18 @@ test("RK-7: nos três idiomas, títulos, papel em maiúsculas e números seguem 
     { cod: "es", i: 0, local: "es-ES" },
     { cod: "en", i: 1, local: "en-US" },
   ];
-  // o mesmo formato de format.ts (useGrouping "always"): o espanhol põe ponto no milhar de 4 dígitos (1.249)
-  const fmt = (n: number, local: string) => new Intl.NumberFormat(local, { useGrouping: "always" }).format(n);
   for (const { cod, i, local } of idiomas) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: cod, url: app.url("/") }]);
     await page.goto(app.url("/agentes"));
     // os títulos vêm da tabela, pela posição do idioma: o teste não escreve texto à mão
     await expect(RANKINGS(page).getByRole("heading", { level: 2, name: TABELA["Rankings"]![i]! })).toBeVisible();
     const papeis = RANKINGS(page).getByRole("table", { name: TABELA["Papéis mais chamados"]![i]! });
-    await expect(papeis.getByRole("row").nth(1)).toContainText("WORKER"); // o papel sai em maiúsculas nos três idiomas
-    // conta: tokens de workers 132 + 15 + 2 + 1.100 = 1.249 (sem os supervisores)
-    await expect(papeis.getByRole("row").nth(1)).toContainText(fmt(1249, local));
+    await expect(papeis.getByRole("row").filter({ hasText: "WORKER" })).toBeVisible(); // o papel sai em maiúsculas nos três idiomas
+    // a medida de tokens, abreviada: 1.249 vira "1,2 mil" (es) ou "1.2 K" (en); a conta é 132 + 15 + 2 + 1.100 = 1.249 (sem os supervisores)
+    // "Tokens" é igual nos três idiomas (finops.json)
+    await RANKINGS(page).getByRole("button", { name: "Tokens", exact: true }).click();
+    const abreviado = `${new Intl.NumberFormat(local, { maximumFractionDigits: 1 }).format(1.2)} ${UNIDADES["mil"]![i]!}`;
+    await expect(papeis.getByRole("row").filter({ hasText: "WORKER" })).toContainText(abreviado);
   }
   await ctx.close();
 });
