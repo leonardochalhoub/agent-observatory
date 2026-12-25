@@ -8,7 +8,8 @@ async function modulo(): Promise<any> {
 }
 
 test("CT-1: o típico é a mediana com interpolação linear (posição (n-1) x p)", async () => {
-  const { quantil } = await modulo();
+  // T308 agentes-medidas: o quantil mora em src/lib/medidas.ts (não em contas-tarefas.ts); a conta não muda
+  const { quantil } = await import("../../src/lib/medidas");
   // [10, 20, 30, 40]: p = 0,5 cai na posição 1,5 -> 20 + 0,5 x (30 - 20) = 25
   expect(quantil([10, 20, 30, 40], 0.5)).toBe(25);
   // [10, 20, 30, 40]: p = 0,9 cai na posição 2,7 -> 30 + 0,7 x (40 - 30) = 37
