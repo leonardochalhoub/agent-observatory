@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agentes-lista
+id: T-20261222-agentes-lista-c2
 title: "Aba Agentes: a lista (308, parte 2)"
 titulo: "Lista de agentes (308)"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -43,10 +43,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Yolanda
-signed_off_at: 2026-12-25T06:43:30Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:29ffbaca154773323cc85893dfe24454798f89007c11b07e301715f776e37a88
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lina | especialista-telas; leia a definição dela e atue como tal.
 
@@ -90,6 +89,12 @@ Depende da conta por agente (`agentes-conta`, em aceitação): `src/server/agent
 - Período: os botões e os rótulos do FinOps (`src/components/Finops.tsx`); as chaves "Período", "Dia", "Semana", "Mês", "6 meses", "Filtros", "De", "Até" já estão em `principal.json` e `finops.json` e são reusadas (não entram em `agentes.json`).
 - Textos já existentes reusados: "Agentes", "Chamadas", "Tarefas", "Tokens", "Custo", "Papel", "Buscar", "Recolher", "Factory", "sem dado", "Filtros". Só o que falta entra em `agentes.json`.
 - O componente de tela usa `"use client"` como os outros, e a página `src/app/agentes/page.tsx` só o monta (como `src/app/finops/page.tsx`).
+
+## Ciclo anterior
+
+- causa: quatro erros do teste da tela e a rota fora do ROTAS
+- correcao: testes corrigidos; código do c1 volta por repor-patch
+- skill: task-spec
 
 ## Goal
 Quem abre `/agentes` vê quais agentes existem, quantas vezes cada um foi chamado, o que consome e quanto custa (com o estado quando falta dado), e acha qualquer um digitando um pedaço do que sabe, nos três idiomas e nas três larguras.
@@ -169,7 +174,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 240
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
