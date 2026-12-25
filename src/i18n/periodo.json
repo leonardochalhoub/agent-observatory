@@ -1,0 +1,10 @@
+{
+  "Personalizado": ["Personalizado", "Custom"],
+  "Aplicar": ["Aplicar", "Apply"],
+  "Preencha De e Até.": ["Rellena Desde y Hasta.", "Fill in From and To."],
+  "Data inválida. Use dd/mm/aaaa.": ["Fecha no válida. Usa dd/mm/aaaa.", "Invalid date. Use mm/dd/yyyy."],
+  "De não pode ser depois de Até.": ["Desde no puede ser posterior a Hasta.", "From can’t be after To."],
+  "Até não pode ser depois de hoje.": ["Hasta no puede ser posterior a hoy.", "To can’t be after today."],
+  "{p}, vale para as abas": ["{p}, vale para todas las pestañas", "{p}, applies to all tabs"],
+  "Período do link inválido; mostrando {p}.": ["Período del enlace no válido; mostrando {p}.", "Period in the link is invalid; showing {p}."]
+}
