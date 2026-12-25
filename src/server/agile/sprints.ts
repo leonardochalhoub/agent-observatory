@@ -3,6 +3,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { diaDeSP, proximaSprint, sprintDe, sprintDoAno, type Sprint, type SprintRef } from "../../lib/sprint";
+import { levadasPara, membrosDe, type LinhaDePertenca, type Membro } from "../../lib/sprint-pertenca";
 import { lerRegistro, objeto, pasta } from "./registro";
 
 export type Destino = "proxima" | "backlog";
@@ -37,13 +38,16 @@ export interface Estado {
   /** a que Iniciar começa; nula com uma sprint aberta */
   proxima: Sprint | null;
   revisoes: Revisao[];
+  /** as histórias da sprint alvo (a aberta, ou a planejada): a base e as entradas e saídas */
+  membros: Membro[];
 }
-export type Motivo = "ja-aberta" | "sem-aberta" | "destino-invalido" | "factory-desconhecida";
+export type Motivo = "ja-aberta" | "sem-aberta" | "destino-invalido" | "factory-desconhecida" | "historia-desconhecida";
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; motivo: Motivo };
 
 type Linha =
   | { tipo: "sprint-iniciou"; factory: string; ano: number; numero: number; em: string }
-  | { tipo: "sprint-fechou"; factory: string; ano: number; numero: number; em: string; feitas: Feita[]; naoTerminadas: NaoTerminada[] };
+  | { tipo: "sprint-fechou"; factory: string; ano: number; numero: number; em: string; feitas: Feita[]; naoTerminadas: NaoTerminada[] }
+  | { tipo: "historia-entrou" | "historia-saiu"; factory: string; ano: number; numero: number; historia: number; em: string };
 
 const NOME = "sprints.jsonl";
 const arquivo = (): string => join(pasta(), NOME);
@@ -73,6 +77,10 @@ function linhaDe(texto: string): Linha | null {
   const { factory, ano, numero, em } = v;
   if (typeof factory !== "string" || !inteiro(ano) || !inteiro(numero) || typeof em !== "string" || Number.isNaN(Date.parse(em))) return null;
   if (v.tipo === "sprint-iniciou") return { tipo: "sprint-iniciou", factory, ano, numero, em };
+  if (v.tipo === "historia-entrou" || v.tipo === "historia-saiu") {
+    const historia = v.historia;
+    return inteiro(historia) ? { tipo: v.tipo, factory, ano, numero, historia, em } : null;
+  }
   if (v.tipo !== "sprint-fechou" || !Array.isArray(v.feitas) || !Array.isArray(v.naoTerminadas)) return null;
   const feitas = v.feitas.flatMap((x: unknown) => feitaDe(x) ?? []);
   const naoTerminadas = v.naoTerminadas.flatMap((x: unknown) => naoTerminadaDe(x) ?? []);
@@ -118,12 +126,21 @@ function vidaDa(factory: string, linhas: Linha[]): { aberta: Aberta | null; revi
     if (l.factory !== factory) continue;
     if (l.tipo === "sprint-iniciou") {
       aberta = { ano: l.ano, numero: l.numero, iniciouEm: l.em };
-    } else {
+    } else if (l.tipo === "sprint-fechou") {
       aberta = null;
       revisoes.push({ ano: l.ano, numero: l.numero, fechouEm: l.em, feitas: l.feitas, naoTerminadas: l.naoTerminadas });
     }
   }
   return { aberta, revisoes };
+}
+
+/** As linhas de entrada e saída da factory, como as lê `membrosDe`. */
+const pertencaDa = (factory: string, linhas: Linha[]): LinhaDePertenca[] =>
+  linhas.flatMap((l) => (l.factory === factory && (l.tipo === "historia-entrou" || l.tipo === "historia-saiu") ? [l] : []));
+
+/** Os membros da sprint alvo: a base que a revisão anterior levou adiante, mais as linhas dela. Só a aberta tem início. */
+function membrosDoAlvo(factory: string, alvo: SprintRef, aberta: Aberta | null, revisoes: Revisao[], linhas: Linha[]): Membro[] {
+  return membrosDe(levadasPara(revisoes.at(-1), alvo), alvo, pertencaDa(factory, linhas), aberta?.iniciouEm ?? null);
 }
 
 /**
@@ -138,10 +155,31 @@ function proximaDe(revisoes: Revisao[], agora: Date): Sprint {
   return depois.ano * 100 + depois.numero > hoje.ano * 100 + hoje.numero ? sprintDoAno(depois.ano, depois.numero) : hoje;
 }
 
-/** O estado da factory agora: a sprint aberta, a que Iniciar começa e as revisões. Não escreve. */
+/** O estado da factory agora: a sprint aberta, a que Iniciar começa, as revisões e os membros da sprint alvo. Não escreve. */
 export function estadoDasSprints(factory: string, agora: Date): Estado {
-  const { aberta, revisoes } = vidaDa(factory, lerLinhas());
-  return { factory, aberta, proxima: aberta === null ? proximaDe(revisoes, agora) : null, revisoes };
+  const linhas = lerLinhas();
+  const { aberta, revisoes } = vidaDa(factory, linhas);
+  const proxima = proximaDe(revisoes, agora);
+  const alvo: SprintRef = aberta ?? proxima;
+  return { factory, aberta, proxima: aberta === null ? proxima : null, revisoes, membros: membrosDoAlvo(factory, alvo, aberta, revisoes, linhas) };
+}
+
+/**
+ * Põe (`entrar`) ou tira (`sair`) a história da sprint alvo: a aberta, ou a planejada. Só o que está nas `vivas` da factory.
+ * Quem já está (ou já não está) não grava nada: `mudou` é falso. Só acrescenta uma linha ao arquivo.
+ */
+export function pertencer(factory: string, historia: number, acao: "entrar" | "sair", agora: Date, vivas: number[]): Resultado<{ mudou: boolean; membros: Membro[] }> {
+  if (!factoryConhecida(factory)) return { ok: false, motivo: "factory-desconhecida" };
+  if (!vivas.includes(historia)) return { ok: false, motivo: "historia-desconhecida" };
+  const linhas = lerLinhas();
+  const { aberta, revisoes } = vidaDa(factory, linhas);
+  const alvo: SprintRef = aberta ?? proximaDe(revisoes, agora);
+  const antes = membrosDoAlvo(factory, alvo, aberta, revisoes, linhas);
+  // já está (e quer pôr), ou já não está (e quer tirar): não grava nada
+  if (antes.some((m) => m.numero === historia) === (acao === "entrar")) return { ok: true, valor: { mudou: false, membros: antes } };
+  const em = agora.toISOString();
+  grava({ tipo: acao === "entrar" ? "historia-entrou" : "historia-saiu", factory, ano: alvo.ano, numero: alvo.numero, historia, em });
+  return { ok: true, valor: { mudou: true, membros: membrosDoAlvo(factory, alvo, aberta, revisoes, lerLinhas()) } };
 }
 
 /** Inicia a próxima sprint da factory, com o instante em UTC. Com uma aberta, recusa (`ja-aberta`). */
