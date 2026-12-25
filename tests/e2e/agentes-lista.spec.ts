@@ -136,7 +136,8 @@ test("LS-5: nos três idiomas, cabeçalho, nunca chamado e números seguem a tab
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: cod, url: app.url("/") }]);
     await page.goto(app.url("/agentes"));
     // os textos vêm da tabela, pela posição do idioma: o teste não escreve texto à mão
-    const tabela = LISTA(page).getByRole("table");
+    // o nome da região vem traduzido ("List of agents" em inglês): a busca usa o texto do idioma
+    const tabela = page.getByRole("region", { name: TABELA["Lista de agentes"]![i]! }).getByRole("table");
     await expect(tabela.getByRole("columnheader", { name: new RegExp(TABELA["Tempo mediano"]![i]!) })).toBeVisible();
     await expect(tabela.getByText(TABELA["nunca chamado"]![i]!, { exact: true })).toHaveCount(6);
     // o custo segue o padrão do idioma (dólar sempre com US$, duas casas); o total vem recolhido e aberto logo abaixo

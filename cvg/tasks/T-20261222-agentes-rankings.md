@@ -22,7 +22,7 @@ creates_paths:
   - src/components/agentes-rankings.css
   - src/i18n/agentes-rankings.json
 source_note: "F18a agentes-rankings"
-created: 2026-12-25T07:56:26Z
+created: 2026-12-25T08:06:09Z
 tags: []
 owner: (none)
 priority: P1
@@ -87,10 +87,10 @@ Os testes da lista (`tests/e2e/agentes-lista.spec.ts`) são ajustados nesta folh
 Quem abre `/agentes` vê quais papéis são mais chamados e quais supervisores e workers mais trabalham, com chamadas, tokens e custo (com "sem dado" quando falta), e abre o detalhe de qualquer agente pela lista ou pelo ranking, pelo teclado e a 390 px, nos três idiomas.
 
 ## Mensagens esperadas na base (`task/agentes-lista-c2` = `db02fbe5`, com os testes desta folha)
-- `tests/unit/agentes-rankings.spec.ts`: cai no import de `src/lib/rankings` (módulo não existe). Os 5 casos caem com essa mesma razão.
-- `tests/unit/idioma.spec.ts` e `tests/unit/idioma-principal.spec.ts`: ID-1 cai porque `src/i18n/agentes-rankings.json` não existe.
-- `tests/e2e/agentes-rankings.spec.ts`: RK-1 a RK-8 caem porque `/agentes` não tem a região "Rankings".
-- `tests/e2e/agentes-lista.spec.ts`: LS-1 a LS-7 seguem verdes na base (a lista está lá; só os seletores foram escopados).
+- `tests/unit/agentes-rankings.spec.ts`: cai no import de `src/lib/rankings` (módulo não existe). Os 5 casos caem com essa mesma razão, e o `tsc` (eval_1) acusa o mesmo import.
+- `tests/unit/idioma.spec.ts`: ID-1 cai porque `src/i18n/agentes-rankings.json` não existe; ID-4 cai porque `src/components/Rankings.tsx` (listado em `tests/fixtures/idioma/agentes-rankings.arquivos`) não existe. `idioma-principal.spec.ts` segue verde.
+- `npm run build`: cai na base enquanto o unitário novo não compila, porque o `next build` confere os tipos de `tests/`. Por isso o e2e só roda com o código: com o unitário retirado do worktree de prova, LS-1 a LS-7 passam e RK-1 a RK-8 caem porque `/agentes` não tem a região "Rankings".
+- `tests/e2e/agentes-lista.spec.ts`: LS-1 a LS-7 passam na base (verificado). A única mudança é o escopo dos seletores à região "Lista de agentes", com o nome do idioma em LS-5.
 
 ## Rótulos
 Chaves novas em `src/i18n/agentes-rankings.json` (exatamente as da fixture `tests/fixtures/idioma/agentes-rankings.json`; não crie outras sem pedir): "Rankings", "Quem foi chamado mais, por papel e por especialidade.", "Papéis mais chamados", "Supervisores por especialidade", "Workers por especialidade", "Posição", "sem posição", "{texto}, sem posição", "Fora dos rankings: {texto}", "Nenhum agente chamado neste período.", "Detalhe do agente {nome}", "Especialidade", "Origem".
