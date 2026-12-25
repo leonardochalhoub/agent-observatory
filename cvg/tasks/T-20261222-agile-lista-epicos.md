@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T01:45:39Z
 evidence_refs: []
 
 tests:
@@ -42,6 +42,10 @@ signed_off: true
 signed_off_by: supervisor:Glória
 signed_off_at: 2026-12-25T01:15:45Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:05bca575d29ebe67a643fcb58b8f3c6e3de795b92c35b2c785a490d751ba9cc2
+accepted_tier: 1
+accepted_attempt_id: c65099d1-7eb9-44f4-8cfa-1d22d2077d3b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:05bca575d29ebe67a643fcb58b8f3c6e3de795b92c35b2c785a490d751ba9cc2
+acceptance_record_digest: sha256:f6a551afde8a6ed6d01d762a997aa928ed31c70929ecb74660ae5f1f73f5164c
 ---
 Papel: worker Rute | especialista-telas.
 
