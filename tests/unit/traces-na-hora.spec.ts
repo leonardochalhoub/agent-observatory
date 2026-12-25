@@ -139,6 +139,8 @@ describe("TNH-2 com a tabela pronta, filtro novo não refaz a conta", () => {
     const dir = tmp();
     vi.stubEnv("OBS_CONFIG", config(dir));
     vi.stubEnv("OBS_DB", join(dir, "obs.db"));
+    // sem declaração de factories: o aquecimento das camadas é só o nível tudo dos três períodos (T-20261222-camadas-seis-rapido)
+    vi.stubEnv("OBS_FACTORIES", join(dir, "sem-factories.yaml"));
     const aquecidas: { url: string; fila: unknown }[] = [];
     vi.resetModules();
     vi.doMock("node:worker_threads", () => ({ Worker: class { on() {} unref() {} postMessage() {} } }));
@@ -147,8 +149,15 @@ describe("TNH-2 com a tabela pronta, filtro novo não refaz a conta", () => {
       const { runtime } = await import("../../src/server/runtime");
       const r = runtime();
       expect(aquecidas.map((a) => a.url).slice(0, 2)).toEqual(["http://painel/api/dashboard?periodo=semana", INTERNO]);
-      expect(aquecidas).toHaveLength(10); // 8 abas, contando a Tokenomics, mais a tabela de Traces e o trabalho da Agile
+      // 8 abas, contando a Tokenomics, mais a tabela de Traces e o trabalho da Agile; depois, os três níveis tudo das camadas, na fila da hora
+      expect(aquecidas).toHaveLength(13);
       expect(aquecidas[1]!.fila, "a mesma fila que a rota usa").toBe(r.naHora);
+      expect(aquecidas.slice(10).map((a) => a.url)).toEqual([
+        "http://painel/api/tokenomics/camadas?periodo=dia&camada=tudo",
+        "http://painel/api/tokenomics/camadas?periodo=semana&camada=tudo",
+        "http://painel/api/tokenomics/camadas?periodo=mes&camada=tudo",
+      ]);
+      expect(aquecidas.slice(10).every((a) => a.fila === r.naHora), "fila da hora").toBe(true);
     } finally {
       vi.doUnmock("node:worker_threads");
       vi.doUnmock("../../src/server/prontas");

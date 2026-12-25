@@ -85,7 +85,7 @@ test("SN-1: planejada sem SUPERVISOR abre na Spec, com a Arquitetura desligada; 
   await abre(page, start, { spec: { tipo: "nenhuma" }, dados: tarefa("planned", []) });
   await expect(aba(page, "Spec")).toHaveAttribute("aria-selected", "true");
   await expect(aba(page, "Arquitetura")).toHaveAttribute("aria-disabled", "true");
-  await expect(aba(page, "Arquitetura")).toHaveAttribute("title", "A arquitetura aparece quando o supervisor for chamado.");
+  await expect(aba(page, "Arquitetura")).toHaveAttribute("title", "A arquitetura aparece quando o SUPERVISOR for chamado.");
   await expect(aba(page, "Spec")).toHaveAttribute("data-falta", "true");
   await expect(page.getByText("Esta tarefa ainda não tem spec.")).toBeVisible();
   await expect(page.getByTestId("tarefa-resumo")).toContainText(RESUMO);
@@ -464,4 +464,12 @@ test("SN-20: o selo fechado tem seta para baixo; aberto, seta para cima e anel",
   expect(await forma()).toEqual({ seta: '"▴"', anel: true });
   const [a, b] = [(await selo(page, "Dono · P1").boundingBox())!, (await selo(page, "Nossa decisão · D1").boundingBox())!];
   expect(b.x - (a.x + a.width), "o anel não encosta no selo do lado").toBeGreaterThanOrEqual(8);
+});
+
+test("SN-21 (D8): sem o valor do dono, a ficha não mostra o nosso ponto: 'Dê os seus pontos para ver os nossos' no lugar do círculo", async ({ page, start }) => {
+  // a rota manda `ficha.pontos: null` quando não há o valor do dono (o servidor esconde o nosso); a tela não tem círculo nenhum
+  const r = resposta() as unknown as { ficha: object };
+  await abre(page, start, { caminho: "/tarefas/77?aba=spec", spec: { ...r, ficha: { ...r.ficha, pontos: null } } });
+  await expect(page.getByText("Dê os seus pontos para ver os nossos")).toBeVisible();
+  await expect(page.getByTestId("spec-pontos"), "sem o número, sem o círculo").toHaveCount(0);
 });

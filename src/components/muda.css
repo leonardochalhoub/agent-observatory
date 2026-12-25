@@ -6,8 +6,9 @@
 /* não deu para guardar: o valor de antes volta e o aviso fica no próprio campo */
 .campo-falha { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--erro-t); }
 .agile .campo-falha button { min-height: 24px; font-size: 12px; line-height: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--color-ink); }
-.agile-lista { position: fixed; inset: auto; z-index: 30; width: min(340px, calc(100vw - 32px)); margin: 0; padding: 4px; overflow-y: auto; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: 0 8px 24px rgb(0 0 0 / .3); color: var(--color-body); }
-.agile-lista .cab { padding: 8px 12px 4px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile-lista { position: fixed; inset: auto; z-index: 30; width: min(340px, calc(100vw - 32px)); margin: 0; padding: 4px; overflow-y: auto; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: 0 8px 24px rgb(0 0 0 / .3); color: var(--color-body); scroll-padding: 32px 0 56px; }
+/* o título fica parado no alto enquanto a lista rola; o item levado à vista não fica por baixo dele nem do pé */
+.agile-lista .cab { position: sticky; top: -4px; z-index: 1; margin-top: -4px; padding: 8px 12px 4px; font-size: 12px; line-height: 16px; color: var(--fraco); background: var(--color-subtle); }
 .agile .agile-lista .fecha { display: none; }
 .agile .agile-lista button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 400; text-align: left; color: var(--color-body); }
 .agile .agile-lista button:is(:hover, :focus-visible) { background: var(--passa); }
@@ -47,6 +48,59 @@
 .agile .agile-novo:hover { background: var(--realce); color: var(--color-ink); }
 .agile .agile-novo:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
 .agile .agile-lista [aria-current="true"] .refere { font-weight: 400; }
+/* a setinha da escala é a primeira linha da lista; as escalas abrem embaixo dela, com a escolhida marcada (aria-pressed) */
+.agile .agile-lista button.escala { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--color-ink); }
+.agile .agile-lista button.escala[aria-expanded="true"] svg { transform: rotate(180deg); }
+.agile .agile-lista .escalas { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 4px 8px; }
+.agile .agile-lista .escalas button { flex: 1 1 auto; min-width: 0; justify-content: center; padding: 6px 10px; text-align: center; }
+.agile .agile-lista .escalas button[aria-pressed="true"] { background: var(--trilho); font-weight: 600; color: var(--color-ink); }
+/* o tempo medido e a comparação com a faixa de cada lado, abaixo do campo; o aviso de épico */
+.comparacao { display: grid; gap: 2px; margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.comparacao p { margin: 0; }
+.comparacao strong { font-weight: 600; color: var(--color-ink); }
+.aviso-epico { display: block; margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--color-ink); }
+/* o painel de Pontos da aba Conversa: a moldura é a do cartão da conversa; o desenho é o da amostra aprovada (cartas e três quadros) */
+.agile .painel-pontos { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); }
+.agile .painel-pontos h2 { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+.agile .painel-pontos h3 { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+.agile .painel-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.agile .painel-pontos .escala { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--color-control-border); border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+.agile .painel-pontos .escala:hover { background: var(--passa); }
+.agile .painel-pontos .escala[aria-expanded="true"] svg { transform: rotate(180deg); }
+.agile .painel-pontos .escalas { display: flex; flex-wrap: wrap; gap: 4px; }
+.agile .painel-pontos .escalas button { flex: 1 1 auto; min-height: 28px; padding: 4px 10px; border-radius: 8px; font-size: 13px; line-height: 16px; text-align: center; color: var(--color-body); }
+.agile .painel-pontos .escalas button:hover { background: var(--passa); }
+.agile .painel-pontos .escalas button[aria-pressed="true"] { background: var(--trilho); font-weight: 600; color: var(--color-ink); }
+/* as cartas: 46 × 60 px no mínimo, o número de 20 px no centro; a de 1 a 5 traz o tempo embaixo */
+.agile .painel-pontos .cartas { display: flex; flex-wrap: wrap; gap: 8px; }
+.agile .painel-pontos .carta { display: grid; place-items: center; align-content: center; gap: 2px; min-width: 46px; min-height: 60px; padding: 6px 10px; border: 1px solid var(--color-control-border); border-radius: 10px; background: var(--realce); font-size: 20px; line-height: 24px; font-weight: 700; text-align: center; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.agile .painel-pontos .carta:hover { background: var(--trilho); }
+.agile .painel-pontos .carta[aria-pressed="true"] { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-canvas); }
+.agile .painel-pontos .carta small { font-size: 12px; line-height: 16px; font-weight: 400; }
+.agile .painel-pontos .painel-dar { display: flex; }
+.agile .painel-pontos .dar { min-height: 32px; padding: 0 15px; border: 1px solid var(--color-control-border); border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+.agile .painel-pontos .dar:not(:disabled) { border-color: transparent; background: var(--color-ink); color: var(--color-canvas); }
+.agile .painel-pontos .dar:disabled { border-color: transparent; background: var(--trilho); color: var(--fraco); }
+.agile .painel-pontos .painel-nota { font-size: 12px; line-height: 16px; color: var(--fraco); }
+.agile .painel-pontos :is(.escala, .escalas button, .carta, .dar):focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+/* os três quadros lado a lado; sem valor, a borda é tracejada */
+.agile .painel-pontos .duelo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.agile .painel-pontos .lado { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 96px; padding: 8px 6px; border: 1px solid var(--contorno); border-radius: 12px; font-size: 12px; line-height: 16px; text-align: center; color: var(--fraco); overflow-wrap: anywhere; }
+.agile .painel-pontos .lado.fechado { border-style: dashed; }
+.agile .painel-pontos .lado span { font-weight: 600; color: var(--color-ink); }
+/* a linha do valor tem 36 px também com o cadeado, centrado; assim os três quadros ficam na mesma altura. min-height: um valor que quebra em 390 px cresce em vez de cobrir a nota */
+.agile .painel-pontos .lado strong { display: flex; align-items: center; justify-content: center; min-height: 36px; font-size: 30px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+/* a nota tem 12 px: o navegador põe `small` um degrau menor, então fixa o tamanho */
+.agile .painel-pontos .lado small { font-size: 12px; }
+.agile .painel-pontos .lado svg { color: var(--fraco); }
+.agile .painel-pontos .aviso-epico { margin-top: 0; }
+@media (max-width: 1199px) {
+  .agile .painel-pontos .escala, .agile .painel-pontos .escalas button, .agile .painel-pontos .dar { min-height: 44px; }
+}
+/* até 899 px o painel vem antes dos Detalhes (a espera, com order -2, continua a primeira) */
+@media (max-width: 899px) {
+  .agile .painel-pontos { order: -1; }
+}
 @media (max-width: 1199px) {
   .agile .campo { min-height: 44px; margin: -6px -8px; }
   .agile .agile-lista button { min-height: 44px; }
@@ -55,6 +109,7 @@
 @media (max-width: 899px) {
   .agile-dialogo { padding: 20px; }
   .agile-lista .cab { display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 12px; }
+  .agile-lista { scroll-padding-top: 48px; }
   .agile .agile-lista .fecha { display: grid; grid-template-columns: 1fr; place-items: center; width: 44px; min-height: 44px; padding: 0; color: var(--color-muted); }
   .agile-cores { display: grid; grid-template-columns: repeat(4, 44px); gap: 4px 8px; }
   .agile-dialogo :is(input, textarea) { font-size: 16px; }

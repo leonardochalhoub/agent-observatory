@@ -1,7 +1,7 @@
 {
   "Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.": [
     "Equivalente en API (estimación): tokens × precio de lista. Es ≈, no es un cobro.",
-    "API equivalent (estimate): tokens × list price. It is ≈, not a charge."
+    "API equivalent (estimate): tokens × list price. It is approximate, not a charge."
   ],
   "Cada modelo usa a tabela da sua empresa:": [
     "Cada modelo usa la tabla de su empresa:",
@@ -213,11 +213,11 @@
   ],
   "soma de {n} modelos; veja cada um em Ver todos": [
     "suma de {n} modelos; cada uno está en Ver todos",
-    "sum of {n} models; each one is in See all"
+    "sum of {n} models; see each one under See all"
   ],
   "soma de {n} projetos; veja cada um em Ver todos": [
     "suma de {n} proyectos; cada uno está en Ver todos",
-    "sum of {n} projects; each one is in See all"
+    "sum of {n} projects; see each one under See all"
   ],
   "Ver como tabela": [
     "Ver como tabla",

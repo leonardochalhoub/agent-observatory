@@ -7,6 +7,7 @@ import { blocosComCodigo, lerSpec, type BlocoSpec, type Ficha, type LeituraSpec 
 import type { OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
 import { etapasPorTarefa, type Etapa } from "./etapas";
+import { lePainel } from "./painel-arquivo";
 
 export interface Versao {
   n: number;
@@ -19,8 +20,12 @@ export interface Parte {
   por: string | null;
   blocos: BlocoSpec[];
 }
+/** A leitura que a resposta leva: sem o valor do dono, `ficha.pontos` é `null` (D8). O tipo de `src/lib/spec.ts` segue com número. */
+export type LeituraNaResposta =
+  | (Omit<Extract<LeituraSpec, { tipo: "spec" }>, "ficha"> & { ficha: Omit<Ficha, "pontos"> & { pontos: number | null } })
+  | Extract<LeituraSpec, { tipo: "livre" }>;
 export type Resposta =
-  | (LeituraSpec & { versao: number; versoes: Versao[] })
+  | (LeituraNaResposta & { versao: number; versoes: Versao[] })
   | { tipo: "partes"; partes: Parte[] }
   | { tipo: "nenhuma" };
 
@@ -93,8 +98,21 @@ export function fichaDaSpec(numero: number): Ficha | null {
   }
 }
 
+/** A linha `- **Pontos:** n` do texto livre e das partes: é o nosso ponto (D8). A da ficha não sai antes da leitura. */
+const LINHA_PONTOS = /^- \*\*Pontos:\*\*.*\r?\n?/gm;
+const semPontos = (texto: string): string => texto.replace(LINHA_PONTOS, "");
+
+/**
+ * Sem o valor do dono, o nosso ponto sai da resposta. A spec é lida inteira antes (a validação e a seção obrigatória
+ * usam a ficha de verdade); só depois `ficha.pontos` vira `null`, e o livre é lido de novo sem a linha.
+ */
+function semNosso(texto: string, lida: LeituraSpec): LeituraNaResposta {
+  const sem = lida.tipo === "spec" ? lida : lerSpec(semPontos(texto));
+  return sem.tipo === "spec" ? { ...sem, ficha: { ...sem.ficha, pontos: null } } : sem;
+}
+
 /** A parte de uma folha na primeira pasta conhecida que a tem. */
-function parteDe(etapa: Etapa, repos: string[]): (Parte & { assinada: boolean }) | null {
+function parteDe(etapa: Etapa, repos: string[], comPontos: boolean): (Parte & { assinada: boolean }) | null {
   const { folha } = etapa;
   if (/[/\\\0]|\.\./.test(folha)) return null;
   for (const repo of repos) {
@@ -119,7 +137,7 @@ function parteDe(etapa: Etapa, repos: string[]): (Parte & { assinada: boolean })
       titulo: campo("titulo") ?? /^# (.+)$/m.exec(corpo)?.[1]?.trim() ?? etapa.titulo,
       assinadaEm: assinada ? campo("signed_off_at") : null,
       por: assinada ? campo("signed_off_by") : null,
-      blocos: blocosComCodigo(corpo),
+      blocos: blocosComCodigo(comPontos ? corpo : semPontos(corpo)),
       assinada,
     };
   }
@@ -139,10 +157,14 @@ export function specDaTarefa(db: Db, numero: number, { versao, repos }: { versao
     return "ilegivel";
   }
   const escolhida = versao === undefined ? registradas.at(-1) : registradas.find((v) => v.n === versao);
+  // o nosso ponto só sai com o valor do dono (D8)
+  const comPontos = lePainel().pontos.has(numero);
   if (escolhida) {
     try {
+      const texto = textoDe(escolhida);
+      const lida = lerSpec(texto);
       const versoes = registradas.map((v) => ({ n: v.n, data: v.dados.mtime.toISOString() }));
-      return { ...lerSpec(textoDe(escolhida)), versao: escolhida.n, versoes };
+      return { ...(comPontos ? lida : semNosso(texto, lida)), versao: escolhida.n, versoes };
     } catch {
       return "ilegivel";
     }
@@ -154,7 +176,7 @@ export function specDaTarefa(db: Db, numero: number, { versao, repos }: { versao
   const folhas = new Map(etapas.map((e) => [e.folha, e]));
   let lidas: (Parte & { assinada: boolean })[];
   try {
-    lidas = [...folhas.values()].flatMap((e) => parteDe(e, repos) ?? []);
+    lidas = [...folhas.values()].flatMap((e) => parteDe(e, repos, comPontos) ?? []);
   } catch {
     return "ilegivel";
   }

@@ -1,13 +1,16 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { t } from "@/lib/idioma";
 import { comHora } from "@/lib/titulo";
 import { lanesOf } from "@/lib/timeline";
 import type { ListedRun, runTree } from "@/server/metrics";
+import { tipoNaTela } from "./AgentCard";
 import { Capped } from "./Capped";
 import { useBusca } from "./data";
 import { Estado } from "./Estado";
 import { Fields } from "./Fields";
 import { dateTime, firstLine, NO_DATA, STATUS } from "./format";
+import { useIdioma } from "./Idioma";
 import { Num } from "./Provenance";
 import { abre } from "./openable";
 
@@ -15,7 +18,7 @@ const LANE_FIELDS = ["duracao", "usd", "total"];
 const at = (ms: number | null) => dateTime(ms === null ? null : new Date(ms).toISOString());
 
 /**
- * Nome do juiz a mostrar depois do papel "juiz" (em negrito). Nome vazio ou igual ao papel
+ * Nome do juiz a mostrar depois do papel "JUIZ" (em negrito). Nome vazio ou igual ao papel
  * ("juiz" / "judge", qualquer caixa, com espaços) não repete: devolve null.
  */
 export function nomeDoJuiz(name: string | null | undefined): string | null {
@@ -24,12 +27,13 @@ export function nomeDoJuiz(name: string | null | undefined): string | null {
 }
 
 type Faixa = { judge: boolean; name: string; tipo: string | null };
-/** Parte do rótulo da faixa em negrito: "juiz", ou o nome do agente. */
-const negrito = (l: Faixa) => (l.judge ? "juiz" : firstLine(l.name));
+/** Parte do rótulo da faixa em negrito: "JUIZ", ou o nome do agente. */
+const negrito = (l: Faixa) => (l.judge ? t("JUIZ") : firstLine(l.name));
 /** O que vem depois do negrito: nome e tipo do juiz. Agente que não é juiz não tem nada aqui. */
-const depois = (l: Faixa) => (l.judge ? `${nomeDoJuiz(l.name) ? ` ${nomeDoJuiz(l.name)}` : ""} · tipo: ${l.tipo ?? "não registrado"}` : "");
+const depois = (l: Faixa) => (l.judge ? `${nomeDoJuiz(l.name) ? ` ${nomeDoJuiz(l.name)}` : ""} · ${t("tipo: {tipo}", { tipo: tipoNaTela(l.tipo) })}` : "");
 
 export function Timeline({ run }: { run: string }) {
+  useIdioma();
   // mesma regra do grafo: só busca a árvore de um id que a lista mostra
   const lista = useBusca<{ runs: ListedRun[] }>(`/api/runs?id=${encodeURIComponent(run)}&limit=1`);
   const list = lista.data;
@@ -50,13 +54,13 @@ export function Timeline({ run }: { run: string }) {
     return () => clearInterval(tique);
   }, [rodando]);
   const line = useMemo(() => (tree ? { now, ...lanesOf(tree.nodes, now) } : null), [tree, now]);
-  if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/execucoes" }} />;
+  if (list && !known) return <Estado tipo="vazio" texto={t("Execução não encontrada.")} acao={{ rotulo: t("Voltar às execuções"), href: "/execucoes" }} />;
   if (!tree || !line) {
     const tentar = () => {
       lista.tentar();
       arvore.tentar();
     };
-    return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
+    return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
   const nodes = new Map(tree.nodes.map((n) => [n.id, n]));
@@ -64,9 +68,9 @@ export function Timeline({ run }: { run: string }) {
   const rotulos = comHora(line.lanes.map((l) => ({ id: l.id, texto: negrito(l) + depois(l), inicio: l.startMs === null ? null : new Date(l.startMs).toISOString() })));
   // a fonte do eixo são só as execuções cujo horário gravado é o mostrado
   const sane = line.lanes.filter((l) => !l.reversed);
-  const source = (field: "inicio" | "fim", t: number) => ({
+  const source = (field: "inicio" | "fim", instante: number) => ({
     field,
-    runs: sane.filter((l) => (field === "inicio" ? l.startMs : l.endMs) === t).map((l) => l.id).join(","),
+    runs: sane.filter((l) => (field === "inicio" ? l.startMs : l.endMs) === instante).map((l) => l.id).join(","),
   });
   const { fromMs, toMs } = line;
   // ninguém começa na borda esquerda: ela é o fim de quem não tem início
@@ -80,20 +84,20 @@ export function Timeline({ run }: { run: string }) {
     <>
       <p className="axis">
         <span>
-          Início:{" "}
+          {t("Início:")}{" "}
           <span data-testid="axis-start">
-            {fromMs === null ? NO_DATA : (
+            {fromMs === null ? t(NO_DATA) : (
               <>
-                {before && "antes de "}
+                {before && `${t("antes de")} `}
                 <Num text={at(fromMs)} src={source(startField, fromMs)} field={startField} />
               </>
             )}
           </span>
         </span>
         <span>
-          Fim:{" "}
+          {t("Fim:")}{" "}
           <span data-testid="axis-end">
-            {agora ? `agora, ${at(toMs)}` : toMs === null ? NO_DATA : <Num text={at(toMs)} src={source(endField, toMs)} field={endField} />}
+            {agora ? t("agora, {quando}", { quando: at(toMs) }) : toMs === null ? t(NO_DATA) : <Num text={at(toMs)} src={source(endField, toMs)} field={endField} />}
           </span>
         </span>
       </p>
@@ -104,13 +108,13 @@ export function Timeline({ run }: { run: string }) {
             {shown.map((l) => (
               <li key={l.id} data-testid="lane" data-external-id={l.externalId}>
                 <div className="one-line">
-                  <strong>{negrito(l)}</strong>
+                  <strong data-operacao={l.judge ? undefined : true}>{negrito(l)}</strong>
                   {rotulos.get(l.id)!.slice(negrito(l).length)}
-                  {` · ${STATUS[nodes.get(l.id)!.status]}`}
-                  {l.inferred && " (inferido)"}
-                  {l.noStart && " · sem início registrado"}
-                  {!l.noStart && !l.running && l.endMs === null && " · sem fim registrado"}
-                  {l.reversed && " · horários inconsistentes: fim antes do início"}
+                  {` · ${t(STATUS[nodes.get(l.id)!.status]!)}`}
+                  {l.inferred && ` ${t("(inferido)")}`}
+                  {l.noStart && ` · ${t("sem início registrado")}`}
+                  {!l.noStart && !l.running && l.endMs === null && ` · ${t("sem fim registrado")}`}
+                  {l.reversed && ` · ${t("horários inconsistentes: fim antes do início")}`}
                 </div>
                 <div className="lane" aria-hidden="true">
                   {l.bar && (

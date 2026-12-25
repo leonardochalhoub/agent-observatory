@@ -43,7 +43,9 @@ export function openView(
   const fit = tudo >= MIN_ZOOM ? tudo : Math.min((height - 2 * PAD) / (bottom - top), width / (rowWidth + 2 * PAD));
   // um cartão só não precisa de letra ampliada: até 0,8
   const zoom = Math.min(positions.length === 1 ? 0.8 : 1, Math.max(judges.length > PER_ROW ? MIN_ZOOM_JUDGES : MIN_ZOOM, fit));
-  return { x: width / 2 - (CARD_W / 2) * zoom, y: PAD - top * zoom, zoom };
+  // a folga de cima cai até 4 px quando a primeira fileira não cabe com 16 px no zoom escolhido
+  const folga = Math.max(4, Math.min(PAD, height - (bottom - top) * zoom - 6));
+  return { x: width / 2 - (CARD_W / 2) * zoom, y: folga - top * zoom, zoom };
 }
 
 type Pos = { id?: number; layer: number; x: number; y: number };

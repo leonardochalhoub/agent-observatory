@@ -8,7 +8,9 @@ import type { OrcaItem, OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
 import { pontosPorTarefa } from "./desempenho";
 import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, seguemATarefa, SEM_FACTORY, SEM_NOME } from "./factories";
-import { callsByRun, repositorios } from "./metrics";
+import { gastosDaResposta } from "./gastos";
+import { callsByRun, metric, repositorios } from "./metrics";
+import { primeiroEspecialista } from "./risco";
 import { tarefasDoOrca, type Tarefa } from "./tarefas";
 
 const DE = "2026-12-12";
@@ -45,6 +47,79 @@ export function intervalosDeAgente(instantesMs: number[], pausaMs = 600_000): In
     else saida.push([t, t]);
   }
   return saida;
+}
+
+/** Uma janela de comando: do `tool_call` ao primeiro `tool_result` com o mesmo `ref`, na mesma execução. */
+export interface Janela {
+  de: number;
+  ate: number;
+  ferramenta: string;
+}
+/** Ferramentas em que a pessoa ou um agendamento espera: a pausa que elas cobrem não conta. */
+const FERRAMENTAS_DE_ESPERA = ["AskUserQuestion", "ScheduleWakeup"];
+/** Folga de 1 s nas pontas da janela: a janela que começa ou termina 1 s dentro da pausa ainda cobre. */
+const FOLGA_MS = 1_000;
+
+/**
+ * Como `intervalosDeAgente`, com janelas de comando (B-1): uma pausa de mais de `pausaMs` conta quando uma janela de
+ * comando mais longa que ela a cobre. Uma janela de espera (`FERRAMENTAS_DE_ESPERA`) que a cobre a tira da conta.
+ */
+export function contaIntervalos(instantesMs: number[], janelas: Janela[], pausaMs = 600_000): Intervalo[] {
+  const cobertas = (a: number, b: number) => janelas.filter((j) => j.de <= a + FOLGA_MS && j.ate >= b - FOLGA_MS);
+  const contaPausa = (a: number, b: number): boolean => {
+    const cobrem = cobertas(a, b);
+    if (cobrem.some((j) => FERRAMENTAS_DE_ESPERA.includes(j.ferramenta))) return false;
+    return cobrem.some((j) => j.ate - j.de > pausaMs);
+  };
+  const saida: Intervalo[] = [];
+  for (const t of [...instantesMs].sort((a, b) => a - b)) {
+    const ultimo = saida.at(-1);
+    if (ultimo && (t - ultimo[1] <= pausaMs || contaPausa(ultimo[1], t))) ultimo[1] = t;
+    else saida.push([t, t]);
+  }
+  return saida;
+}
+
+/** O resto positivo de `ms` por `p` (ms antes de 1970 também). */
+const resto = (ms: number, p: number): number => ((ms % p) + p) % p;
+/** A hora de São Paulo de um instante, em 0 a 23. */
+const horaBR = (ms: number): number => Math.floor(resto(ms - FUSO, DIA) / HORA);
+/** Começo da hora cheia de São Paulo seguinte a `ms` (estrita: em hora cheia, vai para a próxima). */
+const proximaHora = (ms: number): number => ms - resto(ms - FUSO, HORA) + HORA;
+/** Começo do próximo dia de São Paulo depois de `ms`. */
+const proximaMeiaNoite = (ms: number): number => ms - resto(ms - FUSO, DIA) + DIA;
+
+/** Minutos de agente por hora de São Paulo, por dia: 24 inteiros por dia com trabalho; dia sem trabalho não sai. */
+export function minutosPorHora(intervalos: Intervalo[]): Record<string, number[]> {
+  const saida: Record<string, number[]> = {};
+  for (const [a, b] of intervalos) {
+    for (let de = a; de < b; ) {
+      const fim = Math.min(b, proximaHora(de));
+      const dia = diaBR(de);
+      (saida[dia] ??= new Array<number>(24).fill(0))[horaBR(de)]! += (fim - de) / MINUTO;
+      de = fim;
+    }
+  }
+  for (const horas of Object.values(saida)) for (let h = 0; h < 24; h++) horas[h] = Math.round(horas[h]!);
+  return saida;
+}
+
+/** Horas de uma execução por dia de São Paulo: corta na meia-noite de cada dia. */
+export function horasAbertasPorDia(inicioMs: number, fimMs: number): Record<string, number> {
+  const saida: Record<string, number> = {};
+  for (let de = inicioMs; de < fimMs; ) {
+    const fim = Math.min(fimMs, proximaMeiaNoite(de));
+    const dia = diaBR(de);
+    saida[dia] = (saida[dia] ?? 0) + (fim - de) / HORA;
+    de = fim;
+  }
+  return saida;
+}
+
+/** Horas do período que já passaram: a partir de 12/12 (ou do início, se for depois) até o agora ou o fim; nunca negativo. */
+export function horasQuePassaram(inicioMs: number, fimMs: number, agoraMs: number): number {
+  const de = Math.max(inicioMs, inicioDoDia(DE));
+  return Math.max(0, Math.min(fimMs, agoraMs) - de) / HORA;
 }
 
 export function uniao(l: Intervalo[]): Intervalo[] {
@@ -272,15 +347,15 @@ function doHistorico(item: OrcaItem | undefined, agora: number) {
   };
 }
 
-/** `times`, `cambio` e `fontes` vêm da configuração da folha base; ausente ou ilegível, `null`. */
+/** `cambio` e `fontes` vêm da configuração da folha base; ausente ou ilegível, `null`. */
 function lerConfiguracao() {
   try {
     const lida: unknown = JSON.parse(readFileSync("config/tokenomics.json", "utf8"));
-    if (objeto(lida)) return { config: "ok" as const, times: lida.times ?? null, cambio: lida.cambio ?? null, fontes: lida.fontes ?? null };
+    if (objeto(lida)) return { config: "ok" as const, cambio: lida.cambio ?? null, fontes: lida.fontes ?? null };
   } catch {
     // dito em `janela.config`; a resposta segue
   }
-  return { config: "ausente" as const, times: null, cambio: null, fontes: null };
+  return { config: "ausente" as const, cambio: null, fontes: null };
 }
 
 /** Os instantes (eventos e usos com hora) de cada execução que conta, numa consulta só. */
@@ -296,14 +371,57 @@ function intervalosDasExecucoes(db: Db): Map<number, Intervalo[]> {
     const ms = Date.parse(l.ts);
     if (!Number.isNaN(ms)) instantes.get(l.run_id)!.push(ms);
   }
-  return new Map([...instantes].map(([id, l]) => [id, intervalosDeAgente(l)]));
+  // as janelas de comando: do tool_call ao primeiro tool_result com o mesmo ref (uma consulta; a chamada sem resposta não entra)
+  const janelas = new Map<number, Janela[]>(ids.map((id) => [id, []]));
+  const primeiro = new Map<number, { run_id: number; ferramenta: string; de: number; ate: number }>();
+  const comandos = db.raw.prepare(
+    `SELECT tc.id AS chamada, tc.run_id, tc.name AS ferramenta, tc.ts AS de, tr.ts AS ate
+     FROM event tc JOIN event tr ON +tr.run_id = tc.run_id AND tr.ref = tc.ref AND tr.type = 'tool_result'
+     WHERE tc.type = 'tool_call' AND tc.ref IS NOT NULL AND tc.ts IS NOT NULL AND tr.ts IS NOT NULL
+       AND tc.run_id IN (SELECT value FROM json_each(?1))`,
+  );
+  for (const l of comandos.iterate(json) as Iterable<{ chamada: number; run_id: number; ferramenta: string | null; de: string; ate: string }>) {
+    const [de, ate] = [Date.parse(l.de), Date.parse(l.ate)];
+    if (Number.isNaN(de) || Number.isNaN(ate) || ate <= de) continue;
+    const atual = primeiro.get(l.chamada);
+    // o primeiro tool_result com o mesmo ref fecha a janela
+    if (atual === undefined || ate < atual.ate) primeiro.set(l.chamada, { run_id: l.run_id, ferramenta: l.ferramenta ?? "?", de, ate });
+  }
+  for (const j of primeiro.values()) janelas.get(j.run_id)!.push({ de: j.de, ate: j.ate, ferramenta: j.ferramenta });
+  return new Map([...instantes].map(([id, l]) => [id, contaIntervalos(l, janelas.get(id) ?? [])]));
 }
 
 /** Soma em nano-dólar; `null` quando nenhuma chamada tem preço. */
 const somaNula = (xs: (number | null)[]): number | null => xs.reduce<number | null>((s, x) => (x === null ? s : (s ?? 0) + x), null);
 const dolar = (nano: number | null): number | null => (nano === null ? null : nano / 1e9);
+/** O instante em que este processo subiu (ms): a chegada só conta o que foi lido depois dele. */
+const arranque = (): number => Date.now() - process.uptime() * 1000;
 
-export function montaContas(db: Db, agora: Date) {
+/**
+ * As tentativas recusadas pela Fábrica (`meta` 'recusadas', gravada pelo `derive`): uma por sessão com chamada no período.
+ * O custo é tudo ou nada: uma chamada sem preço deixa a tentativa sem custo calculado (`null`); `somaNula` não serve aqui.
+ * Sem a chave, `null`: falta o registro, e a lista vazia não entra no lugar dele.
+ */
+function tentativasRecusadas(db: Db, dona: Map<number, string>, naJanela: (dia: string) => boolean): { dia: string; factory: string; nano: number | null }[] | null {
+  const linha = db.raw.prepare("SELECT value FROM meta WHERE key = 'recusadas'").get() as { value: string } | undefined;
+  if (!linha) return null;
+  const lida: unknown = JSON.parse(linha.value);
+  const sessoes = Array.isArray(lida) ? (lida as unknown[]).filter((s): s is string => typeof s === "string") : [];
+  const ids = (db.raw.prepare("SELECT id FROM run WHERE external_id IN (SELECT value FROM json_each(?1))").all(JSON.stringify(sessoes)) as unknown as { id: number }[]).map((r) => r.id);
+  const saida: { dia: string; factory: string; nano: number | null }[] = [];
+  for (const [id, lista] of callsByRun(db, ids)) {
+    // o dia é o da última chamada com instante; sem nenhum, a tentativa não cai em dia nenhum e não entra
+    const instantes = lista.flatMap((c) => (c.ts === null ? [] : [Date.parse(c.ts)])).filter((ms) => !Number.isNaN(ms));
+    if (!instantes.length) continue;
+    const dia = diaBR(Math.max(...instantes));
+    if (!naJanela(dia)) continue;
+    const m = metric(lista);
+    saida.push({ dia, factory: dona.get(id) ?? SEM_FACTORY, nano: m.missing === 0 ? m.nanoUsd : null });
+  }
+  return saida;
+}
+
+export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
   const ate = diaBR(agora.getTime());
   const dias: string[] = [];
   for (let t = inicioDoDia(DE); diaBR(t) <= ate; t += DIA) dias.push(diaBR(t));
@@ -344,12 +462,43 @@ export function montaContas(db: Db, agora: Date) {
       for (const c of celulasDe(diaBR(ms), factory)) c.nano = somaNula([c.nano, chamada.nanoUsd]);
     }
   }
+  // horas de execução por dia e factory (e `todas`): as execuções com uso e início e fim gravados, cortadas na meia-noite
+  const abertas = new Map<string, number>();
+  const somaAbertas = (chave: string, h: number) => abertas.set(chave, (abertas.get(chave) ?? 0) + h);
+  const datas = db.raw.prepare("SELECT id, started_at, ended_at FROM run WHERE id IN (SELECT value FROM json_each(?1))").all(JSON.stringify([...intervalos.keys()])) as unknown as { id: number; started_at: string | null; ended_at: string | null }[];
+  for (const r of datas) {
+    if (!r.started_at || !r.ended_at) continue;
+    const [a, b] = [Date.parse(r.started_at), Date.parse(r.ended_at)];
+    if (Number.isNaN(a) || Number.isNaN(b)) continue;
+    const factory = dona.get(r.id) ?? SEM_FACTORY;
+    for (const [dia, h] of Object.entries(horasAbertasPorDia(a, b))) {
+      if (!naJanela(dia)) continue;
+      somaAbertas(`${dia}|${factory}`, h);
+      somaAbertas(`${dia}|todas`, h);
+    }
+  }
+  // horas de agente por factory, hora a hora de São Paulo (sem a linha "todas": a soma é feita no navegador)
+  const deFactory = new Map<string, Intervalo[]>();
+  for (const [id, lista] of intervalos) {
+    const factory = dona.get(id) ?? SEM_FACTORY;
+    let juntos = deFactory.get(factory);
+    if (!juntos) deFactory.set(factory, (juntos = []));
+    for (const i of lista) juntos.push(i);
+  }
+  const horasDoDia: Record<string, Record<string, number[]>> = {};
+  for (const [factory, lista] of deFactory) {
+    const porDia = Object.entries(minutosPorHora(lista)).filter(([dia]) => naJanela(dia));
+    if (porDia.length) horasDoDia[factory] = Object.fromEntries(porDia);
+  }
+
   const linhaDoDia = (dia: string, factory: string) => {
     const c = celulas.get(`${dia}|${factory}`);
-    if (!c?.pedacos.length) return { dia, factory, horasAgente: null, horasRelogio: null, media: null, pico: null, usd: dolar(c?.nano ?? null) };
+    const aberta = abertas.get(`${dia}|${factory}`);
+    const horasAbertas = aberta === undefined ? null : casas(aberta);
+    if (!c?.pedacos.length) return { dia, factory, horasAgente: null, horasRelogio: null, media: null, pico: null, usd: dolar(c?.nano ?? null), horasAbertas };
     const agente = somaMs(c.pedacos);
     const relogio = somaMs(uniao(c.pedacos));
-    return { dia, factory, horasAgente: casas(agente / HORA), horasRelogio: casas(relogio / HORA), media: relogio ? casas(agente / relogio, 2) : null, pico: pico(c.pedacos), usd: dolar(c.nano) };
+    return { dia, factory, horasAgente: casas(agente / HORA), horasRelogio: casas(relogio / HORA), media: relogio ? casas(agente / relogio, 2) : null, pico: pico(c.pedacos), usd: dolar(c.nano), horasAbertas };
   };
   const porDia = dias.flatMap((dia) => ["todas", ...factories.map((f) => f.id).filter((id) => celulas.has(`${dia}|${id}`))].map((f) => linhaDoDia(dia, f)));
 
@@ -401,7 +550,22 @@ export function montaContas(db: Db, agora: Date) {
   const [baixo, provavel, alto] = [10, 20, 30].map((gap) => horasDoDono([...falas, ...respostas], gap).porDia);
   const horas = (v: number | undefined) => (v === undefined ? null : casas(v));
 
-  const { config, times, cambio, fontes } = lerConfiguracao();
+  // o risco medido: do começo de cada supervisor até a primeira chamada ao modelo do primeiro especialista (risco.ts)
+  const runs = (db.raw.prepare("SELECT id, papel, role, started_at FROM run").all() as unknown as { id: number; papel: string | null; role: string | null; started_at: string | null }[]).map((r) => {
+    const ms = r.started_at ? Date.parse(r.started_at) : NaN;
+    return { id: r.id, papel: r.papel, role: r.role, inicio: Number.isNaN(ms) ? null : ms };
+  });
+  const primeiraChamada = new Map<number, number>();
+  for (const l of db.raw.prepare("SELECT run_id, MIN(ts) AS ts FROM usage WHERE ts IS NOT NULL GROUP BY run_id").all() as unknown as { run_id: number; ts: string }[]) {
+    const ms = Date.parse(l.ts);
+    if (!Number.isNaN(ms)) primeiraChamada.set(l.run_id, ms);
+  }
+  const filhos = (db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind = 'spawn'").all() as unknown as { from_id: number; to_id: number }[]).map((l): [number, number] => [l.from_id, l.to_id]);
+  const primeiro = primeiroEspecialista(runs, primeiraChamada, filhos)
+    .map((s) => ({ dia: diaBR(s.inicio), factory: dona.get(s.id) ?? SEM_FACTORY, segundos: s.segundos }))
+    .filter((x) => naJanela(x.dia));
+
+  const { config, cambio, fontes } = lerConfiguracao();
   const faltaEstimativa = comPessoa.some((t) => t.situacao === "concluida" && t.produto && !t.pessoa);
   return {
     janela: {
@@ -410,8 +574,10 @@ export function montaContas(db: Db, agora: Date) {
       geradoEm: agora.toISOString(),
       estimativas: estimativas.ausente ? "ausente" : faltaEstimativa ? "parcial" : "ok",
       config,
+      horasPassadas: casas(horasQuePassaram(inicioDoDia(DE), agora.getTime(), agora.getTime())),
     },
     factories,
+    horasDoDia,
     dias: porDia,
     tarefas: comPessoa,
     dono: {
@@ -419,7 +585,9 @@ export function montaContas(db: Db, agora: Date) {
       mensagens: contados(falas),
       respostas: contados(respostas),
     },
-    times,
+    // o primeiro nível de "Cada centavo tem dono": as chamadas que a conta acima já leu
+    gastos: gastosDaResposta(db, chamadas, dona, diaBR, agora, subiuEm),
+    risco: { primeiro, recusadas: tentativasRecusadas(db, dona, naJanela) },
     cambio,
     fontes,
     // sem a linha no registro o campo não sai (TK-R1)

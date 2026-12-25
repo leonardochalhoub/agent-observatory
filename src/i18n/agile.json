@@ -54,5 +54,68 @@
   "Ainda não há histórias em {factory}.": ["Aún no hay historias en {factory}.", "No stories in {factory} yet."],
   "O registro dos épicos não foi encontrado: todas as tarefas aparecem sem épico.": ["No se encontró el registro de épicas: todas las tareas aparecen sin épica.", "The epics file was not found, so every task shows without an epic."],
   "1 linha do registro de épicos não pôde ser lida.": ["No se pudo leer 1 línea del registro de épicas.", "1 line of the epics file could not be read."],
-  "{n} linhas do registro de épicos não puderam ser lidas.": ["No se pudieron leer {n} líneas del registro de épicas.", "{n} lines of the epics file could not be read."]
+  "{n} linhas do registro de épicos não puderam ser lidas.": ["No se pudieron leer {n} líneas del registro de épicas.", "{n} lines of the epics file could not be read."],
+  "Sprint {n}": ["Sprint {n}", "Sprint {n}"],
+  "Iniciar a Sprint {n}": ["Iniciar la Sprint {n}", "Start Sprint {n}"],
+  "Fechar a sprint": ["Cerrar la sprint", "Close the sprint"],
+  "Sprint {n} iniciada": ["Sprint {n} iniciada", "Sprint {n} started"],
+  "Revisão do fechamento": ["Revisión del cierre", "Closing review"],
+  "Feitas ({n})": ["Hechas ({n})", "Done ({n})"],
+  "Não terminadas ({n}): para onde vão?": ["No terminadas ({n}): ¿adónde van?", "Not finished ({n}): where do they go?"],
+  "Voltar ao backlog": ["Volver al backlog", "Back to the backlog"],
+  "Fechar a Sprint {n}": ["Cerrar la Sprint {n}", "Close Sprint {n}"],
+  "Sprint {n} fechada. Passaram adiante: {k}": ["Sprint {n} cerrada. Pasaron a la siguiente: {k}", "Sprint {n} closed. Moved on: {k}"],
+  "Revisão da Sprint {n}": ["Revisión de la Sprint {n}", "Review of Sprint {n}"],
+  "{a} pts prontos de {b}. {c} pts seguem adiante.": ["{a} pts listos de {b}. {c} pts siguen adelante.", "{a} pts done of {b}. {c} pts move on."],
+  "Fechada": ["Cerrada", "Closed"],
+  "OBS-{n}": ["OBS-{n}", "OBS-{n}"],
+  "{n} pts": ["{n} pts", "{n} pts"],
+  "Não foi possível gravar. A tela foi atualizada.": ["No se pudo guardar. La pantalla se actualizó.", "Could not save. The screen was refreshed."],
+  "Agenda": ["Agenda", "Calendar"],
+  "Calendário da Sprint {n}": ["Calendario del Sprint {n}", "Sprint {n} calendar"],
+  "Planning": ["Planning", "Planning"],
+  "Daily": ["Daily", "Daily"],
+  "Review": ["Review", "Review"],
+  "Retrospectiva": ["Retrospectiva", "Retrospective"],
+  "Refinamento": ["Refinamiento", "Refinement"],
+  "Refinamento (sugerido)": ["Refinamiento (sugerido)", "Refinement (suggested)"],
+  "feriado nacional": ["festivo nacional", "national holiday"],
+  "{razao} seguem para a Sprint {k}": ["{razao} siguen para el Sprint {k}", "{razao} carry over to Sprint {k}"],
+  "1 história aberta sem pontos": ["1 historia abierta sin puntos", "1 open story without points"],
+  "{n} histórias abertas sem pontos": ["{n} historias abiertas sin puntos", "{n} open stories without points"],
+  "Aceitar sugestão": ["Aceptar sugerencia", "Accept suggestion"],
+  "Cancelar o ritual": ["Cancelar el ritual", "Cancel ritual"],
+  "Ritual aceito": ["Ritual aceptado", "Ritual accepted"],
+  "Ritual cancelado": ["Ritual cancelado", "Ritual cancelled"],
+  "Ritual desfeito": ["Ritual deshecho", "Ritual undone"],
+  "Os rituais padrão já estão na agenda. Sugestões entram só com o seu aceite.": ["Los rituales estándar ya están en la agenda. Las sugerencias entran solo con tu aceptación.", "Standard rituals are already in the calendar. Suggestions get in only when you accept."],
+  "Teclado: setas movem, Enter abre, Delete cancela.": ["Teclado: flechas mueven, Enter abre, Delete cancela.", "Keyboard: arrows move, Enter opens, Delete cancels."],
+  "Título": ["Título", "Title"],
+  "Pauta e notas": ["Agenda y notas", "Agenda and notes"],
+  "Salvar": ["Guardar", "Save"],
+  "Apagar": ["Borrar", "Delete"],
+  "Ritual salvo": ["Ritual guardado", "Ritual saved"],
+  "Ritual apagado": ["Ritual borrado", "Ritual deleted"],
+  "Ritual movido para {d}, {h}": ["Ritual movido a {d}, {h}", "Ritual moved to {d}, {h}"],
+  "Não foi possível gravar. Confira os campos.": ["No se pudo guardar. Revisa los campos.", "Could not save. Check the fields."],
+  "Objetivo da sprint:\n• \n\nO que entra (pela ordem de prioridade):\n• \n\nCapacidade e riscos:\n• \n\nPontos: você dá os seus antes de ver os nossos.": [
+    "Objetivo del sprint:\n• \n\nQué entra (por prioridad):\n• \n\nCapacidad y riesgos:\n• \n\nPuntos: das los tuyos antes de ver los nuestros.",
+    "Sprint goal:\n• \n\nWhat goes in (by priority):\n• \n\nCapacity and risks:\n• \n\nPoints: give yours before seeing ours."
+  ],
+  "O que ficou pronto desde ontem:\n• \nO que vem hoje:\n• \nO que está travado e quem destrava:\n• ": [
+    "Terminado desde ayer:\n• \nHoy:\n• \nBloqueos y quién los quita:\n• ",
+    "Done since yesterday:\n• \nToday:\n• \nBlocked, and who unblocks:\n• "
+  ],
+  "Meta da sprint: cumprida? \nDemonstrar:\n• \nFicou de fora e por quê:\n• \nO que o dono achou:\n• ": [
+    "¿Se cumplió la meta?\nMostrar:\n• \nQuedó fuera y por qué:\n• \nOpinión del dueño:\n• ",
+    "Was the goal met?\nDemo:\n• \nLeft out and why:\n• \nOwner's feedback:\n• "
+  ],
+  "Foi bem:\n• \nAtrapalhou:\n• \nUma melhoria para a próxima sprint (com responsável):\n• \nEstimativas: onde erramos mais?": [
+    "Fue bien:\n• \nEstorbó:\n• \nUna mejora para el próximo sprint (con responsable):\n• \nEstimaciones: ¿dónde fallamos más?",
+    "Went well:\n• \nGot in the way:\n• \nOne improvement for next sprint (with an owner):\n• \nEstimates: where were we furthest off?"
+  ],
+  "Histórias a detalhar:\n• \nCritérios de aceite que faltam:\n• \nQuebrar o que passar de 8 pontos:\n• ": [
+    "Historias por detallar:\n• \nCriterios que faltan:\n• \nDividir lo que pase de 8 puntos:\n• ",
+    "Stories to refine:\n• \nMissing acceptance criteria:\n• \nSplit anything above 8 points:\n• "
+  ]
 }

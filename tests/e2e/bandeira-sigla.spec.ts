@@ -192,3 +192,35 @@ test("BS-12: ao escolher, o aviso ao leitor de tela diz o idioma novo", async ({
   await escolhe(page, "es");
   await expect(page.locator("header.top").getByRole("status")).toHaveText("Idioma: Español (España)");
 });
+
+test("BS-14: a 390 e a 360 px, logo após a troca, a sigla não cruza link nem título do cabeçalho e fica entre 12 e 40 px de altura", async ({ page, start }) => {
+  const app = await start();
+  for (const largura of [390, 360]) {
+    for (const lang of ["es", "en"] as const) {
+      await page.setViewportSize({ width: largura, height: 780 });
+      await page.goto(app.url("/finops"));
+      await page.locator(".idioma-botao").click();
+      await escolhe(page, lang);
+      await expect(page.locator(".idioma-balao.aberta"), `${largura} ${lang}: sigla à vista`).toBeVisible();
+      const medida = await page.evaluate(() => {
+        const cabecalho = document.querySelector("header.top")!;
+        const balao = document.querySelector(".idioma-balao.aberta")!.getBoundingClientRect();
+        // o texto do cabeçalho fora do seletor de idioma: links e título
+        const caixas: DOMRect[] = [];
+        const andando = document.createTreeWalker(cabecalho, NodeFilter.SHOW_TEXT);
+        for (let n = andando.nextNode(); n; n = andando.nextNode()) {
+          if (!n.textContent?.trim() || (n.parentElement as Element).closest(".idioma")) continue;
+          const r = document.createRange();
+          r.selectNodeContents(n);
+          caixas.push(...r.getClientRects());
+        }
+        const cruza = caixas.filter((c) => c.left < balao.right && c.right > balao.left && c.top < balao.bottom && c.bottom > balao.top).length;
+        return { cruza, topo: balao.top, base: balao.bottom, dentro: balao.left >= 0 && balao.right <= innerWidth };
+      });
+      expect(medida.cruza, `${largura} ${lang}: texto do cabeçalho coberto pela sigla`).toBe(0);
+      expect(medida.topo, `${largura} ${lang}: topo da sigla`).toBeGreaterThanOrEqual(12);
+      expect(medida.base, `${largura} ${lang}: base da sigla`).toBeLessThanOrEqual(40);
+      expect(medida.dentro, `${largura} ${lang}: sigla fora da tela`).toBe(true);
+    }
+  }
+});

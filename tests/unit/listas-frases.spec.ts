@@ -84,10 +84,6 @@ const ANEXO_A: Record<string, [string, string]> = {
       "{x} de {n} tareas de esta factory",
       "{x} of {n} tasks in this factory"
     ],
-    "Nenhuma tarefa desta factory ainda.": [
-      "Esta factory aún no tiene tareas.",
-      "This factory has no tasks yet."
-    ],
     "Nenhuma tarefa neste filtro": [
       "Ninguna tarea con este filtro",
       "No tasks match this filter"
@@ -281,7 +277,7 @@ describe("F74 anexo A: src/i18n/listas.json segue a letra", () => {
     expect(Object.hasOwn(TABELA, "Só com workers")).toBe(false);
   });
   // Frases que já existiam no código e não estão no anexo A; o código precisa delas.
-  const JA_EXISTIAM = new Set(["{de} a {ate}", "{n}: {motivo}"]);
+  const JA_EXISTIAM = new Set(["{de} a {ate}", "{n}: {motivo}", "A factory «{nome}» não tem tarefas medidas em {periodo}."]);
   test("a tabela não traz chave que o anexo não pede", () => {
     const pedidas = Object.keys(ANEXO_A).filter((c) => !DE_OUTRA_TABELA.has(c)).map(naTabela).sort();
     expect(Object.keys(TABELA).filter((c) => !JA_EXISTIAM.has(c)).sort()).toEqual(pedidas);
