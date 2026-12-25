@@ -42,6 +42,11 @@ export function doEndereco(busca: string, ids: readonly string[]): Escolha {
   return e;
 }
 
+/** A factory do seletor do alto, se a aba a conhece (a resposta ou a cena). Fora disso, ou sem escolha, é tudo (""). */
+export function factoryDoAlto(id: string | null, conhecidas: readonly string[]): string {
+  return id !== null && conhecidas.includes(id) ? id : "";
+}
+
 /** Semana é o padrão e não aparece no endereço. */
 export function paraEndereco(e: Escolha): string {
   const q = new URLSearchParams();

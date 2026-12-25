@@ -7,6 +7,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { DADOS_DEPOIS_TRES, DADOS_TRES, fabricasDe } from "./tokenomics-dados";
+import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -122,7 +123,7 @@ test("TE-5 (B-5, R-9): a equipe troca entre 3, 8 e 20 pessoas sem fechar a conta
 });
 
 test("TE-6 (B-6, R-10): com uma tarefa ou um recorte que a conta não permite, a página diz o porquê e não inventa número", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFabricas(start);
   await abre(page, app);
   // T1 (concluída, sem parada): nível 5, e a equipe refeita para essa tarefa
   await page.locator("#f-t").fill("Loja Aurora: tela de pedidos · Padaria Aurora #1");
@@ -135,7 +136,7 @@ test("TE-6 (B-6, R-10): com uma tarefa ou um recorte que a conta não permite, a
   await expect(page.locator("#b3")).toContainText("Esta tarefa ainda não terminou.");
   await expect(page.locator("#b4")).toContainText("Esta tarefa ficou no nível 4: Você aprova.");
   // recorte que a conta não permite: "Sem factory" saiu do seletor (folha 293, B-2); a manutenção (Oficina do Vale) fica fora da conta, sem equipe nem número
-  await page.locator("#f-f").selectOption("oficina");
+  await escolheNoTopo(page, "oficina");
   await expect(page.locator("#b3")).toContainText("Este recorte está fora da conta.");
   await expect(page.locator("#b5 [data-time]")).toHaveCount(0);
   await expect(page.locator("#b5")).not.toContainText("provável");
