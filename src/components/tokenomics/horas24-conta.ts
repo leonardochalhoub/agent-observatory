@@ -24,12 +24,6 @@ export function diasEntre(de: string, ate: string): string[] {
   return saida;
 }
 
-/** O primeiro dia da Semana deste bloco: os sete dias que terminam em `ate`, sem passar do começo da resposta. */
-export function inicioDaSemana(ate: string, inicioDaResposta: string): string {
-  const recuado = new Date(Date.parse(`${ate}T00:00:00Z`) - 6 * DIA).toISOString().slice(0, 10);
-  return recuado < inicioDaResposta ? inicioDaResposta : recuado;
-}
-
 /** Os dias em semanas de sete: uma linha por semana nos 6 meses. */
 export function semanasDe(dias: string[]): string[][] {
   const saida: string[][] = [];
