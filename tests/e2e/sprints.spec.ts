@@ -214,13 +214,14 @@ test("S-6 B-8 A-6 com histórias e controles da tela real, Iniciar cabe inteiro 
 
 // S-7 (B-8, R-2): /agile sem `?factory=`, com o registro padrão do harness e histórias, 1272 × 649: a página cabe, o botão inteiro aparece e a barra diz a factory.
 test("S-7 B-8 R-2 /agile sem factory, 1272 × 649, com as seis factories: a página cabe e a barra diz a factory", async ({ page, start }) => {
-  const app = await start({ prepare: estoqueDeTarefas });
+  const app = await start({ env: ambiente(registro()), prepare: estoqueDeTarefas });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/agile"));
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight), { timeout: 15_000 }).toBeLessThanOrEqual(649);
   const barra = page.getByTestId("sprint-barra");
   await expect(barra).toBeVisible();
   await expect(barra.getByTestId("sprint-factory")).toBeVisible();
+  await expect(page.locator(".agile-factory-cab").first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight), { timeout: 15_000 }).toBeLessThanOrEqual(649);
   const botao = barra.getByRole("button", { name: /Iniciar a Sprint|Fechar a sprint/ });
   await expect(botao).toBeVisible();
   const caixa = (await botao.boundingBox())!;

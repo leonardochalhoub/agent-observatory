@@ -63,7 +63,7 @@ Na tela real, a barra da sprint inteira fica visível: o botão Iniciar não som
 - **B-8** — Com histórias e os controles da tela real (busca, medida, Abrir todos), o botão da barra cabe inteiro na janela e na própria barra, nada rola para o lado, e o rodapé fica dentro da janela nas larguras de desktop. [pedido: "botão de iniciar"] Prova: S-7 (e S-6).
 
 ## Onde mexer
-1. `src/components/sprints.css` e `src/components/Agile.tsx` (muda): no desktop (>= 900 px) a barra ocupa a linha do percentual do `.agile-resumo`, à direita; sem resumo, fica onde está. O nome da factory aparece ao lado de "Sprint N" (`data-testid="sprint-factory"`).
+1. `src/components/Agile.tsx` e `src/components/sprints.css`: `Resumo` recebe `children` e a `SprintBarra` passa a ser a terceira coluna do `.agile-resumo` (sai do `.agile-cab`; sem dados, não aparece). A barra recebe `nomes={data.factories}` e mostra `<span className="sprint-factory" data-testid="sprint-factory">` com o nome da factory antes de "Sprint N". CSS provada na tela real (649 px): `.agile-resumo:has(> .sprint-barra) { grid-template-columns: auto minmax(0, 1fr) minmax(0, 440px); column-gap: 24px; padding-block: 4px; }`, `.agile-resumo > .sprint-barra { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }`, `.sprint-factory` em 13px/600; abaixo de 900 px a grade tem uma coluna. As regras de `.agile-cab > .sprint-barra` saem.
 
 ## Armadilhas
 - O corte de hoje vem de `overflow: hidden` e de `flex: 1 1 0` no `.agile-cab > .sprint-barra`: a barra fica com 60 px para 645 de conteúdo.
