@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T16:39:38Z
-graph_revision_digest: sha256:97e8e3816072c6162b793f202e3f9d37a3434551c1f3853b5ccbf04932cdd340
+graph_revision_digest: sha256:040d6c0d9fa3220625184f5cd97c56d02b19b65af81986bd60e3ec937ee88cf5
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2453,6 +2453,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T16:39:38Z
   validator_version: 2
+- id: T-20261222-tipos-servidor
+  path: cvg/tasks/T-20261222-tipos-servidor.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T16:39:38Z
+  validator_version: 2
 - id: T-20261222-tira-do-quadro-d
   path: cvg/tasks/T-20261222-tira-do-quadro-d.md
   status: ready
@@ -3318,6 +3324,7 @@ ready_queue:
   - T-20261222-tempo-e-custo-na-tela
   - T-20261222-tentativas-folha
   - T-20261222-tentativas-juntas
+  - T-20261222-tipos-servidor
   - T-20261222-tira-do-quadro-d
   - T-20261222-todos-com-especialista-c2
   - T-20261222-tokenomics-24h-semana
@@ -3372,8 +3379,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 484
-  ready: 455
+  total: 485
+  ready: 456
   in_progress: 0
   blocked: 0
   done: 0

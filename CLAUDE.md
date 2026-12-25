@@ -72,6 +72,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 | `agentes` | Agentes | lista, rankings e detalhe |
 | `agile` | Agile | sete visões por `?visao=`; abre em Épicos; `agile/epicos/[chave]` é a página de um épico |
 | `desempenho` | Desempenho | menu de três pontos |
+| `tipos-de-tarefas` | Tipos de Tarefas | menu de três pontos: tabela de tipos, com mediana, p90, p99 e casos |
 | `execucoes` | Execuções | lista de execuções e detalhe |
 | `factories` | Factories | `factories/[id]` é a página de uma factory |
 | `finops` | FinOps | custo estimado, dia a dia, modelo e projeto |
@@ -82,7 +83,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `caminho`; `dashboard`; `desempenho`; `factories`; `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `stream`; `tarefas/[n]` (`spec`); `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia`.
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `caminho`; `dashboard`; `desempenho`; `factories`; `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `stream`; `tarefas/[n]` (`spec`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia`.
 
 ## Como o dado anda
 
@@ -118,6 +119,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `volta.ts` | SUPERVISOR que volta: despacho que o Orca fechou e segue trabalhando |
 | `risco.ts`, `recusadas.ts` | tempo do supervisor até a primeira chamada de um especialista; sessões que a Fábrica recusou |
 | `desempenho.ts` | estimativa e realidade de cada tarefa, onde foi o excesso e o que se aprendeu |
+| `tipos.ts` | tabela de tipos (`OBS_TIPOS`), classificação de cada etapa e tarefa, e medidas por tipo (mediana, p90, p99 e casos) |
 | `relogio.ts` | relógio de cada tarefa em faixas que somam o total |
 | `etapas.ts` | etapas XS e S de cada tarefa, lidas de `factory/runs.jsonl` e ligadas à tarefa |
 | `partida.ts` | com que modelo cada tipo de trabalho começa e em quanto tempo fica pronto (puro) |
