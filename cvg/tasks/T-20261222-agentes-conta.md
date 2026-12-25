@@ -39,9 +39,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/agentes-conta.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Yolanda
+signed_off_at: 2026-12-25T06:02:59Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:09b6b79c3ca3290edf48712e6a7e2e001f79ed8ed69555396e21e8c428f26523
 ---
 Papel: worker Ada | especialista-dados-ts; leia a definição dela e atue como tal.
 
