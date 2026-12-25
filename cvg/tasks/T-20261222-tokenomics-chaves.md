@@ -133,7 +133,7 @@ eval_1
 - `tests/fixtures/revisao-idioma-aplicada.json` (outra tarefa escreve nela)
 - `tests/unit/` e `tests/e2e/`
 - `src/components/`, `src/lib/`, `src/server/` e `src/app/`
-- as outras tabelas de `src/i18n/`, e as linhas de `tokenomics.json` que não estão em "Onde mexer"
+- as outras tabelas de tradução, e as linhas da tabela da aba que não estão em "Onde mexer"
 
 ## Papéis
 - supervisor: Yolanda | agentspec:architect:genai-architect
