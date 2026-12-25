@@ -56,8 +56,8 @@ Fazer a folha curta que deixa o idioma.spec verde.
 
 ## Behavior
 
-- **B-1** — cada chave de tradução existe em um arquivo só: a chave "{a} e {b}" sai de src/i18n/tokenomics.json (já existe igual em traces.json).
-- **B-2** — src/components/tokenomics/corrida.tsx não tem texto solto: o literal "UTC" sai e a data continua a mesma.
+- **B-1** — cada chave de tradução existe em um arquivo só: a chave "{a} e {b}" sai de src/i18n/tokenomics.json (já existe igual em traces.json). [pedido: "deixa o idioma.spec verde"]
+- **B-2** — src/components/tokenomics/corrida.tsx não tem texto solto: o literal "UTC" sai e a data continua a mesma. [pedido: "deixa o idioma.spec verde"]
 
 ## Context
 
