@@ -178,6 +178,8 @@ Os testes antigos que citam o que muda (listados em `touches_paths` e em `tests.
 
 ## Ciclo anterior
 
+- QT-2 e QT-3 de quadro-tela já caem no painel-v1 de hoje, sem o código desta folha (conferido em 25/12): saem do eval_2.
+
 - causa: o laco caiu no AT-11: a pilula muda de largura quando a hora chega
 - correcao: o medidor da hora usa a hora mais larga, 22:22:22, porque os digitos da fonte nao medem igual
 - skill: agentspec:python:code-reviewer
@@ -223,7 +225,7 @@ eval_2() {
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/ao-vivo-em-todas.spec.ts -g "AT-" --reporter=line 2>&1 | tail -60 || return 1
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/quadro-tela.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/painel-em-dia.spec.ts tests/e2e/factory-no-painel.spec.ts tests/e2e/vigia-olho.spec.ts tests/e2e/desenho-em-cada-tela.spec.ts -g "QT-2|QT-3|QT-8|CB-4|PE-8|FP-8|VE-5|A-15 \(|A-15:" --reporter=line 2>&1 | tail -60 || return 1
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/quadro-tela.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/painel-em-dia.spec.ts tests/e2e/factory-no-painel.spec.ts tests/e2e/vigia-olho.spec.ts tests/e2e/desenho-em-cada-tela.spec.ts -g "QT-8|CB-4|PE-8|FP-8|VE-5|A-15 \(|A-15:" --reporter=line 2>&1 | tail -60 || return 1
 }
 # eval_1: typecheck, os unitários novos e os antigos que citam o que muda (sem navegador)
 eval_1() {
