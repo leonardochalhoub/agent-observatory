@@ -110,9 +110,12 @@ test("AE-2 (A-5, R-5): história pronta com seu 1 (de 1 a 5) e nosso 3, medidos 
     comparacao: { voce: "acima", nos: "abaixo", faixaVoce: { desde: 0, ate: 30 }, faixaNos: { desde: 600, ate: 960 } },
     terminadaEm: "2026-12-22T11:30:00Z",
   }, []);
-  await expect(page.getByText("Medido: 1 h 30 min")).toBeVisible();
-  await expect(page.getByText("Você subestimou")).toBeVisible();
-  await expect(page.getByText("Nós superestimamos")).toBeVisible();
+  // os três quadros da amostra: o seu 1, o nosso 3, o medido em tempo (90 min = 1 h 30 min)
+  await expect(quadros(page).locator("strong")).toHaveText(["1", "3", "1 h 30 min"]);
+  await expect(quadros(page).locator("small")).toHaveText(["estimado antes", "estimado antes", "tempo da tarefa"]);
+  await expect(painel(page).locator(".carta")).toHaveCount(0); // com o seu valor dado, as cartas saem (muda-se pelo campo)
+  await expect(painel(page).getByText("Você subestimou")).toBeVisible();
+  await expect(painel(page).getByText("Nós superestimamos")).toBeVisible();
 });
 
 test("AE-3 (A-6, R-6): seu 8 na escala atual pede épico: a tela avisa que a história é maior que 5", async ({ page, start }) => {
@@ -125,4 +128,76 @@ test("AE-3 (A-6, R-6): seu 8 na escala atual pede épico: a tela avisa que a his
     terminadaEm: null,
   }, []);
   await expect(page.getByText("Esta história é maior que 5: vire um épico com histórias próprias.")).toBeVisible();
+});
+
+/** O painel de Pontos (o desenho da amostra F4), na coluna da conversa, e os seus três quadros. */
+const painel = (page: Page) => page.locator(".conversa-coluna .painel-pontos");
+const quadros = (page: Page) => painel(page).locator(".duelo .lado");
+const semDono: Tarefa77 = { coluna: "andamento", pontos: null, medidoMin: null, comparacao: null, terminadaEm: null };
+const estilo = (page: Page, seletor: string, props: string[]) =>
+  painel(page).locator(seletor).first().evaluate((el, ps) => ps.map((p) => getComputedStyle(el).getPropertyValue(p)), props);
+
+test("DS-1 (R-9, F4): sem o seu valor, o painel tem a pergunta, sete cartas, o botão 'Escolha uma carta' e os quadros Você, Nós (cadeado) e Medido", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app, semDono, []);
+  await expect(painel(page).getByRole("heading", { name: "Pontos" })).toBeVisible();
+  await expect(painel(page).getByRole("button", { name: "Escala: 1 2 3 5 8 13 21" })).toBeVisible();
+  await expect(painel(page).getByText("Quanto você acha que esta tarefa vale?")).toBeVisible();
+  await expect(painel(page).locator(".cartas .carta")).toHaveText(["1", "2", "3", "5", "8", "13", "21"]);
+  await expect(painel(page).getByRole("button", { name: "Escolha uma carta" })).toBeDisabled();
+  await expect(painel(page).getByText("Os nossos aparecem depois dos seus, para um não puxar o outro.")).toBeVisible();
+  await expect(quadros(page).locator("span")).toHaveText(["Você", "Nós", "Medido"]);
+  await expect(quadros(page).locator("small")).toHaveText(["ainda não", "escondido", "quando ficar pronta"]);
+  await expect(quadros(page).nth(0).locator("strong")).toHaveText("–");
+  await expect(quadros(page).nth(1).getByRole("img", { name: "escondido" })).toBeVisible();
+  await expect(quadros(page).nth(2).locator("strong")).toHaveText("–");
+  // desenho da amostra: carta de pelo menos 46 x 60 com canto de 10 px; quadro vazio tracejado, número de 30 px; os três lado a lado
+  const carta = (await painel(page).locator(".carta").first().boundingBox())!;
+  expect(carta.width).toBeGreaterThanOrEqual(46);
+  expect(carta.height).toBeGreaterThanOrEqual(60);
+  expect(await estilo(page, ".carta", ["border-top-width", "border-top-left-radius", "font-size"])).toEqual(["1px", "10px", "20px"]);
+  expect(await estilo(page, ".lado", ["border-top-style", "border-top-left-radius", "text-align"])).toEqual(["dashed", "12px", "center"]);
+  expect(await estilo(page, ".lado strong", ["font-size"])).toEqual(["30px"]);
+  const caixas = await Promise.all([0, 1, 2].map(async (i) => (await quadros(page).nth(i).boundingBox())!));
+  expect(caixas.map((c) => Math.round(c.y))).toEqual([Math.round(caixas[0]!.y), Math.round(caixas[0]!.y), Math.round(caixas[0]!.y)]);
+  // o painel vem antes da conversa
+  const conversa = (await page.locator(".conversa-cartao").boundingBox())!;
+  expect((await painel(page).boundingBox())!.y).toBeLessThan(conversa.y);
+});
+
+test("DS-2 (R-9, R-4): escolher a carta 5 e 'Dar meus 5' grava na escala atual; as cartas saem e aparecem o seu 5 e o nosso 3", async ({ page, start }) => {
+  const app = await start();
+  const gravacoes: unknown[] = [];
+  await abre(page, app, semDono, gravacoes);
+  const cinco = painel(page).locator(".carta", { hasText: /^5$/ });
+  await cinco.click();
+  await expect(cinco).toHaveAttribute("aria-pressed", "true");
+  expect(gravacoes).toHaveLength(0); // escolher a carta ainda não grava
+  await painel(page).getByRole("button", { name: "Dar meus 5" }).click();
+  await expect(painel(page).locator(".carta")).toHaveCount(0);
+  expect(gravacoes).toEqual([{ pontos: 5, escala: "fib", antes: null, depois: 5 }]);
+  await expect(quadros(page).locator("strong")).toHaveText(["5", "3", "–"]);
+});
+
+test("DS-3 (R-2, R-3): a escala do painel troca para 1 a 5: cinco cartas, cada uma com o seu tempo", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app, semDono, []);
+  await painel(page).getByRole("button", { name: /^Escala:/ }).click();
+  await painel(page).getByRole("button", { name: "1 a 5", exact: true }).click();
+  await expect(painel(page).getByRole("button", { name: "Escala: 1 2 3 4 5" })).toBeVisible();
+  await expect(painel(page).locator(".carta")).toHaveCount(5);
+  for (const [i, prazo] of ["até 30 min", "até 4 h", "até 2 dias úteis", "até 1 semana", "a sprint inteira"].entries())
+    await expect(painel(page).locator(".carta").nth(i)).toContainText(prazo);
+});
+
+test("DS-4 (R-8): a 390 px as cartas quebram a linha e os três quadros cabem, sem rolar para o lado", async ({ page, start }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const app = await start();
+  await abre(page, app, semDono, []);
+  await expect(quadros(page)).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  for (let i = 0; i < 3; i++) {
+    const c = (await quadros(page).nth(i).boundingBox())!;
+    expect(c.x + c.width).toBeLessThanOrEqual(390);
+  }
 });
