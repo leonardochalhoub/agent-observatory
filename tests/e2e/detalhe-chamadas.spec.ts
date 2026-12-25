@@ -21,7 +21,7 @@ test("H-1 cada chamada mostra hora, modelo, os quatro tokens, custo e a fonte", 
   const linha = painel.getByTestId("detail-chamada");
   await expect(linha).toHaveCount(1);
   await expect(linha).toContainText("14/12/2026 09:01:00");
-  await expect(linha).toContainText("claude-sonnet-5-5");
+  await expect(linha).toContainText("Sonnet 5.5"); // nome curto em negrito; o técnico fica no title (F79 parte 6)
   for (const [col, texto] of [["input", "1.234"], ["output", "2"], ["cache_write", "3"], ["cache_read", "4"]])
     await expect(linha.locator(`[data-col="${col}"]`)).toHaveText(texto!);
   await expect(linha.locator('[data-col="usd"]')).toContainText("US$ 0,50");
