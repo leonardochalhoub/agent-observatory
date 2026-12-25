@@ -74,7 +74,8 @@ test("S-2 B-3 A-2 Iniciar grava uma vez, o botão vira Fechar a sprint, e outro 
 });
 
 // Histórias do caso: a fixture do harness não tem nenhuma (o stub de Orca não responde `bot item list`). O `prepare` troca `bin/orca`
-// por um stub que responde a lista do bot-a com três itens: 101 concluída, 102 e 103 planejadas. Os pontos vêm do registro: 3, 5 e 2.
+// por um stub que responde a lista do bot-a com três itens: 101 concluída, 102 e 103 planejadas. O bot-b responde lista vazia: sem ela, a leitura
+// falha para o conjunto (`itensDosBots` devolve `undefined`) e nenhuma história chega. Os pontos vêm do registro: 3, 5 e 2.
 const PONTOS: Record<number, number> = { 101: 3, 102: 5, 103: 2 };
 function estoqueDeTarefas(dir: string): void {
   const orca = join(dir, "bin", "orca");
@@ -84,7 +85,7 @@ function estoqueDeTarefas(dir: string): void {
   const itens = [cria(101, "Vitrine no ar", "done", "2026-12-20T12:00:00Z"), cria(102, "Carrinho", "ready", null), cria(103, "Frete", "ready", null)];
   const corpo = readFileSync(orca, "utf8").replace(
     'else if (cmd === "worktree ps --json")',
-    `else if (cmd === "bot item list --bot bot-a --all --json --limit 100") out({ items: ${JSON.stringify(itens)}, nextCursor: null });\nelse if (cmd === "worktree ps --json")`,
+    `else if (cmd === "bot item list --bot bot-a --all --json --limit 100") out({ items: ${JSON.stringify(itens)}, nextCursor: null });\nelse if (cmd === "bot item list --bot bot-b --all --json --limit 100") out({ items: [], nextCursor: null });\nelse if (cmd === "worktree ps --json")`,
   );
   writeFileSync(orca, corpo);
 }
@@ -164,7 +165,7 @@ test("S-5 B-8 A-6 três idiomas, dois temas, 1272 × 649 e 390 × 844: nada rola
         expect(sobra, `${largura}x${altura} ${idioma} ${tema}`).toBeLessThanOrEqual(0);
         if (largura === 1272) {
           const rodape = await page.getByRole("contentinfo").boundingBox();
-          expect(rodape!.y + rodape!.height).toBeLessThanOrEqual(altura);
+          expect(rodape!.y + rodape!.height, `${largura}x${altura} ${idioma} ${tema}`).toBeLessThanOrEqual(altura);
         }
       }
     }
