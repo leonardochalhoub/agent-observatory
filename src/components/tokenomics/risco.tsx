@@ -5,7 +5,7 @@
 import { custoPessoaMes, type EquipeCfg } from "@/lib/equipe";
 import type { RespostaComo } from "@/lib/como";
 import { medidas } from "@/lib/medidas";
-import { numero, tk } from "../format";
+import { numero, tk, usd } from "../format";
 import { useJson } from "../data";
 
 type Fonte = { titulo: string; url: string; consulta: string };
@@ -38,7 +38,7 @@ function LadoFactory({ valor, notas }: { valor: string | null; notas?: string[] 
     <div data-lado="factory">
       <span className="rotulo">{tk("Factory")}</span>
       <b>{valor ?? tk("sem dado")}</b>
-      {valor === null && <p>{tk("falta o registro do risco medido")}</p>}
+      {valor === null && !notas?.length && <p>{tk("falta o registro do risco medido")}</p>}
       {notas?.map((nota) => <p key={nota}>{nota}</p>)}
     </div>
   );
@@ -47,7 +47,24 @@ function LadoFactory({ valor, notas }: { valor: string | null; notas?: string[] 
 /** Segundos até 120; depois, minutos. */
 const tempo = (s: number) => (s < 120 ? tk("{n} s", { n: numero(Math.round(s)) }) : tk("{n} min", { n: numero(Math.round(s / 60)) }));
 
-export function Risco({ cfg, lado, risco, primeiro }: { cfg: EquipeCfg; lado: LadoCfg; risco?: Partial<Record<Cartao, string>> | null; primeiro?: number[] }) {
+/**
+ * O lado da factory do cartão "Quando não dá certo": a mediana em US$ das recusadas com custo, a cauda e o total.
+ * Sem o registro (`null`), "sem dado"; lista vazia, "nenhuma recusada"; nunca zero no lugar de falta.
+ */
+function contratarDe(recusadas: { nano: number | null }[] | null | undefined): { valor: string | null; notas?: string[] } {
+  if (recusadas == null) return { valor: null };
+  if (!recusadas.length) return { valor: tk("nenhuma recusada no período") };
+  const medidos = recusadas.flatMap((x) => (x.nano === null ? [] : [x.nano]));
+  const sem = recusadas.length - medidos.length;
+  const semCusto = sem > 0 ? [tk("{n} sem custo calculado", { n: numero(sem) })] : [];
+  const m = medidas(medidos);
+  if (m === null) return { valor: null, notas: semCusto };
+  const soma = medidos.reduce((s, x) => s + x, 0);
+  const cauda = m.p90 !== null ? tk("p90 {a}, p99 {b}, {n} casos", { a: usd(m.p90), b: usd(m.p99), n: numero(m.casos) }) : tk("o maior foi {a}, {n} casos", { a: usd(m.maior), n: numero(m.casos) });
+  return { valor: usd(m.mediana), notas: [tk("por tentativa recusada (mediana)"), cauda, tk("todas as recusadas do período somam {v}", { v: usd(soma, sem) }), ...semCusto] };
+}
+
+export function Risco({ cfg, lado, risco, primeiro, recusadas }: { cfg: EquipeCfg; lado: LadoCfg; risco?: Partial<Record<Cartao, string>> | null; primeiro?: number[]; recusadas?: { nano: number | null }[] | null }) {
   // um Pleno durante o contrato de experiência: três meses de custo do mês provável
   const meses = lado.contratar.dias / DIAS_POR_MES;
   const mil = numero((meses * custoPessoaMes(cfg, "pleno", 1)) / 1000, 1);
@@ -58,6 +75,7 @@ export function Risco({ cfg, lado, risco, primeiro }: { cfg: EquipeCfg; lado: La
   // as lições escritas vêm da mesma medida de "Como trabalhamos"; sem medida, o lado diz "sem dado"
   const como = useJson<RespostaComo>("/api/agile/como");
   const n = como?.estado === "ok" ? como.medida.numeros.licoes : null;
+  const contratar = contratarDe(recusadas);
   return (
     <div className="risco" data-bloco="risco">
       <h2>{tk("Contratar tem risco; aqui o risco é medido")}</h2>
@@ -71,7 +89,7 @@ export function Risco({ cfg, lado, risco, primeiro }: { cfg: EquipeCfg; lado: La
               <p>{tk("até {dias} dias: o custo de um Pleno nesse tempo (estimativa)", { dias: numero(lado.contratar.dias) })}</p>
               <Fontes fontes={[lado.contratar.fonte]} />
             </div>
-            <LadoFactory valor={r("contratar")} />
+            <LadoFactory valor={contratar.valor} notas={contratar.notas} />
           </div>
         </article>
         <article data-cartao="render">

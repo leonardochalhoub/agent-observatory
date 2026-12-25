@@ -8,6 +8,7 @@ import type { Db } from "./db";
 import { repoOf } from "./label";
 import { deriveAgentes } from "./papel";
 import { redact } from "./redact";
+import { type EventoDaFabrica, sessoesRecusadas } from "./recusadas";
 import { startedDuring } from "./shell";
 
 /** A primeira mensagem do usuário de cada execução; o contexto que o Codex injeta antes dela não é mensagem. `onde` filtra mais (AND …). */
@@ -905,6 +906,9 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   const { supervisores, especialistas } = supervisoresDoRegistro(byExt, linhasNascimento);
   for (const [id, especialista] of especialistas) registrados.set(id, especialista);
   deriveAgentes(db, registrados, supervisores, pedidos);
+  // as sessões que a Fábrica recusou (B-1): a lista vai sempre, mesmo `[]`, para "nada recusado" não virar "sem dado"
+  const eventosDaFabrica = q("SELECT key, name, body FROM event WHERE type IN ('gate', 'registro') AND name IN ('run', 'registro')") as EventoDaFabrica[];
+  db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('recusadas', ?)").run(JSON.stringify(sessoesRecusadas(eventosDaFabrica)));
 }
 
 /**
