@@ -272,7 +272,7 @@ function Dito({ itens, termo }: { itens: Feito[]; termo: string }) {
       const chave: Chave =
         a.campo === "epico"
           ? a.de === null ? "{quem} pôs no épico “{para}”" : "{quem} mudou o épico de “{de}” para “{para}”"
-          : a.daFactory ? "{quem} voltou aos pontos da Factory: {para}" : a.de === null ? "{quem} pôs os pontos em {para}" : "{quem} mudou os pontos de {de} para {para}";
+          : a.daFactory ? "{quem} tirou os seus pontos" : a.de === null ? "{quem} pôs os pontos em {para}" : "{quem} mudou os pontos de {de} para {para}";
       return frase(chave, { quem, de: valor(a.de), para: <b>{valor(a.para)}</b> });
     }
     case "ligacao":
@@ -406,7 +406,8 @@ function Prs({ prs }: { prs: HistoriaDaConversa["prs"] }) {
 
 /** Chave, pontos, épico, factory e responsável: o que vem da árvore do Agile. */
 function DoAgile({ h }: { h: HistoriaDaConversa }) {
-  const agile = useBusca<Agile>("/api/agile", useLiveCalmo(2_000));
+  // a página pede a árvore com a tarefa: sem o valor do dono, o servidor não manda o nosso (D8)
+  const agile = useBusca<Agile>(`/api/agile?tarefa=${h.numero}`, useLiveCalmo(2_000));
   const item: HistoriaDaArvore | undefined = agile.data?.historias.find((x) => x.numero === h.numero);
   const factory = item && (item.factory === "sem-factory" ? t("Sem factory") : agile.data!.factories.find((f) => f.id === item.factory)?.nome.replace(/^Factory /, ""));
   const [chave, rotuloEpico, responsavel] = partes("Chave · Épico · Responsável");

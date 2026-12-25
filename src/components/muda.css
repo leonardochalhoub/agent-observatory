@@ -48,6 +48,17 @@
 .agile .agile-novo:hover { background: var(--realce); color: var(--color-ink); }
 .agile .agile-novo:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
 .agile .agile-lista [aria-current="true"] .refere { font-weight: 400; }
+/* a setinha da escala é a primeira linha da lista; as escalas abrem embaixo dela, com a escolhida marcada (aria-pressed) */
+.agile .agile-lista button.escala { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--color-ink); }
+.agile .agile-lista button.escala[aria-expanded="true"] svg { transform: rotate(180deg); }
+.agile .agile-lista .escalas { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 4px 8px; }
+.agile .agile-lista .escalas button { flex: 1 1 auto; min-width: 0; justify-content: center; padding: 6px 10px; text-align: center; }
+.agile .agile-lista .escalas button[aria-pressed="true"] { background: var(--trilho); font-weight: 600; color: var(--color-ink); }
+/* o tempo medido e a comparação com a faixa de cada lado, abaixo do campo; o aviso de épico */
+.comparacao { display: grid; gap: 2px; margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.comparacao p { margin: 0; }
+.comparacao strong { font-weight: 600; color: var(--color-ink); }
+.aviso-epico { display: block; margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--color-ink); }
 @media (max-width: 1199px) {
   .agile .campo { min-height: 44px; margin: -6px -8px; }
   .agile .agile-lista button { min-height: 44px; }
