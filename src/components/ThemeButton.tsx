@@ -9,12 +9,27 @@ import { BotaoMais, CartaoMais, PAGINAS } from "./MaisPaginas";
 import { int } from "./format";
 import { COOKIE_TEMA, type Tema } from "@/lib/tema";
 import { datas, t, traduz, type Chave } from "@/lib/idioma";
+import { doEndereco, paraEndereco } from "./tokenomics/filtro";
 import "./tema.css";
 
 /** O nome de cada aba é a chave da tabela; `t` o escreve no idioma de agora, ao desenhar. */
 const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Agile", "/agile"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Tokenomics" as Chave, "/tokenomics"]];
 /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
 const RECORTADAS: Record<string, "tarefas" | "execucoes" | "traces"> = { "/tarefas": "tarefas", "/execucoes": "execucoes", "/traces": "traces" };
+/** As abas que levam o período junto com a factory: as nove do filtro (Dashboard e as outras oito) e Desempenho no menu. Ingestão não leva. */
+const LEVAM_PERIODO = ["/", "/factories", "/agile", "/tarefas", "/execucoes", "/traces", "/finops", "/tokenomics", "/desempenho"];
+
+/** O endereço de uma aba: a factory, e nas abas que levam período, o período do endereço atual (`busca`), com o intervalo junto. */
+export function enderecoDaAba(href: string, factory: string | null, busca: string): string {
+  const base = comFactory(href, factory);
+  if (!LEVAM_PERIODO.includes(href.split("?")[0])) return base;
+  // entrada ruim cai em Semana, que não aparece no endereço; o intervalo só vai se as datas existem
+  const periodo = new URLSearchParams(paraEndereco({ ...doEndereco(busca, []), f: "", t: null }));
+  if (periodo.size === 0) return base;
+  const url = new URL(base, "http://local");
+  periodo.forEach((valor, chave) => url.searchParams.set(chave, valor));
+  return `${url.pathname}${url.search}`;
+}
 
 /** A aba que cobre a página: cada uma cobre a própria rota e as filhas (`/traces/<id>`), menos Execuções, só a própria. Dashboard é só a raiz sem `?run=`; a raiz com `?run=…` é a execução, de Execuções. Fora das abas, `null`. */
 export function abaDe(rota: string, comRun: boolean): Chave | null {
@@ -29,14 +44,17 @@ export function abaDe(rota: string, comRun: boolean): Chave | null {
 export function Abas() {
   useIdioma();
   const atual = usePathname();
-  const comRun = useSearchParams().has("run");
+  const params = useSearchParams();
+  const comRun = params.has("run");
+  // o período e o intervalo do endereço vão para as abas que o levam (enderecoDaAba)
+  const busca = params.toString();
   const { caminho } = useCaminho();
   // a factory escolhida vai junto em todas as abas
   const factory = useFactory();
   // o cartão dos três pontos (Desempenho e Ingestão) é desenhado em MaisPaginas.tsx: a factory entra no link dele aqui
   useEffect(() => {
-    document.querySelectorAll<HTMLAnchorElement>("#mais-paginas a").forEach((a) => a.setAttribute("href", comFactory(a.pathname, factory)));
-  }, [factory]);
+    document.querySelectorAll<HTMLAnchorElement>("#mais-paginas a").forEach((a) => a.setAttribute("href", enderecoDaAba(a.pathname, factory, busca)));
+  }, [factory, busca]);
   /** "Tarefa X" e "Execução de …" vêm do servidor em português: o tipo e a data vão para o idioma de agora. */
   const porNaTela = (por: string) => {
     for (const p of caminho?.passos ?? []) {
@@ -55,12 +73,12 @@ export function Abas() {
         const agora = nome === daPagina;
         if (aba === undefined)
           return (
-            <a key={href} href={comFactory(href, factory)} aria-current={agora ? "page" : undefined}>
+            <a key={href} href={enderecoDaAba(href, factory, busca)} aria-current={agora ? "page" : undefined}>
               {t(nome)}
             </a>
           );
         return (
-          <a key={href} href={comFactory(aba.href, factory)} aria-current={agora ? "page" : undefined} aria-label={t("{aba} {n}, só de {por}", { aba: t(nome), n: int(aba.n), por: porNaTela(aba.por) })} className={agora ? undefined : "aba-recortada"}>
+          <a key={href} href={enderecoDaAba(aba.href, factory, busca)} aria-current={agora ? "page" : undefined} aria-label={t("{aba} {n}, só de {por}", { aba: t(nome), n: int(aba.n), por: porNaTela(aba.por) })} className={agora ? undefined : "aba-recortada"}>
             {t(nome)} <span className="aba-n">{int(aba.n)}</span>
           </a>
         );
