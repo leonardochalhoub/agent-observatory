@@ -1,10 +1,13 @@
 "use client";
 import "./factory-no-topo.css";
+import "./dashboard.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Caminho, useAcima, useCaminho, type Fabrica } from "./Caminho";
 import { useIdioma } from "./Idioma";
 import { AoVivo } from "./AoVivo";
+import { Periodo, type Intervalo } from "./Periodo";
+import { doEndereco, paraEndereco, type Escolha } from "./tokenomics/filtro";
 import { t } from "@/lib/idioma";
 
 const TODAS = "todas";
@@ -21,6 +24,34 @@ export function enderecoDaFactory(search: string, id: string | null): string {
   else p.set("factory", id);
   const q = p.toString();
   return q ? `?${q}` : "";
+}
+
+/** O período do endereço, como a tela o mostra: o que não existe vira Semana, e `linkInvalido` avisa disso. */
+export function usePeriodo(): { escolha: Escolha; linkInvalido: boolean } {
+  const params = useSearchParams();
+  const escolha = doEndereco(params.toString(), []);
+  const bruto = params.get("periodo");
+  return { escolha, linkInvalido: bruto !== null && bruto !== escolha.p };
+}
+
+/** O que a API recebe: `periodo=<chave>`, ou o intervalo com `from` e `to`. */
+export function pedidoDoPeriodo(e: Escolha): string {
+  return e.p === "intervalo" && e.de && e.ate ? `periodo=intervalo&from=${e.de}&to=${e.ate}` : `periodo=${e.p}`;
+}
+
+/** O período num link da página (`?periodo=mes`, ou o intervalo com `de` e `ate`). Semana fica de fora, como no endereço. */
+export function qsDoPeriodo(e: Escolha): string {
+  return paraEndereco({ p: e.p, f: "", t: null, de: e.de, ate: e.ate });
+}
+
+/** O endereço com o período trocado: os outros parâmetros ficam como estão; Semana sai do endereço. */
+export function enderecoDoPeriodo(busca: string, p: Escolha["p"], dias: Intervalo | null): string {
+  const q = new URLSearchParams(busca);
+  q.delete("periodo");
+  q.delete("de");
+  q.delete("ate");
+  new URLSearchParams(paraEndereco({ p, f: "", t: null, de: dias?.de, ate: dias?.ate })).forEach((valor, chave) => q.set(chave, valor));
+  return q.size ? `?${q}` : "";
 }
 
 /** A ordem da lista: todas no alto, as factories na ordem dada e "Sem factory" no fim. */
@@ -66,6 +97,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   const params = useSearchParams();
   const router = useRouter();
   const escolhida = useFactory();
+  const { escolha, linkInvalido } = usePeriodo();
   const acima = useAcima();
   const { titulo, numeros, mostraFabricas } = useCaminho();
   const { vivas, pedeVivas } = useVivas();
@@ -88,6 +120,8 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   // Ingestão e as provas de Como trabalhamos valem para todas as factories: sem setinha
   const comoTrabalhamos = secao === "agile" && params.get("visao") === "como";
   const leitura = secao === "ingestao" || comoTrabalhamos;
+  // o grupo Período da faixa vale para Factories (a lista e a página de uma) e Desempenho; o Dashboard tem o dele
+  const comPeriodo = !leitura && (secao === "factories" || secao === "desempenho");
   // a pílula ao vivo fica na faixa só na página de uma tarefa, à direita do nome da factory
   const naTarefa = secao === "tarefas" && sub !== undefined && !leitura;
   // os nomes vêm no HTML; o anel de quem trabalha entra quando /api/faixa responder
@@ -118,6 +152,9 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
     else if (secao === "" && params.has("run")) router.push(`/execucoes${enderecoDaFactory("", nova)}`);
     else window.history.pushState(null, "", `${rota}${enderecoDaFactory(window.location.search, nova)}`);
   };
+
+  // o período troca o endereço sem recarregar: a lista e a página leem o período dele (usePeriodo)
+  const troca = (p: Escolha["p"], dias: Intervalo | null) => window.history.replaceState(null, "", `${window.location.pathname}${enderecoDoPeriodo(window.location.search, p, dias)}`);
 
   useEffect(() => setAberto(false), [rota]);
   useLayoutEffect(() => {
@@ -214,6 +251,15 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
             </svg>
           </button>
         </div>
+      )}
+      {comPeriodo && (
+        <Periodo
+          escolhido={escolha.p}
+          intervalo={escolha.p === "intervalo" && escolha.de && escolha.ate ? { de: escolha.de, ate: escolha.ate } : null}
+          linkInvalido={linkInvalido}
+          onEscolhe={(chave) => troca(chave, null)}
+          onAplica={(dias) => troca("intervalo", dias)}
+        />
       )}
       {naTarefa && <AoVivo />}
       {visivel && (

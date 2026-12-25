@@ -3,11 +3,8 @@
 .factories { display: block; }
 .factories h1 { margin: 8px 0 0; }
 
-/* seletor de período: botões de 32 px; 44 px abaixo de 900 px */
-.factory-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin: 8px 0 12px; }
-.factory-linha .aviso-conexao { margin: 0; }
-.factory-periodos { display: flex; flex-wrap: wrap; gap: 4px; }
-.factory-periodos button, .factory-todas { min-height: 32px; }
+/* o período é o grupo da faixa (periodo.css); aqui, o link de volta e "Ver as N tarefas": botões de 32 px, 44 px abaixo de 900 px */
+.factory-todas { min-height: 32px; }
 .factories > .ghost { min-height: 32px; }
 
 /* faixa do alto e a faixa da factory: rótulo de 12 px, número de 20/26 px */
@@ -84,7 +81,7 @@
 .factory-todas { margin-top: 8px; }
 
 @media (max-width: 899px) {
-  .factory-periodos button, .factory-todas, .factories > .ghost, .factory-atalhos a { min-height: 44px; }
+  .factory-todas, .factories > .ghost, .factory-atalhos a { min-height: 44px; }
   .factory-tarefa-titulo { min-height: 44px; display: flex; align-items: center; }
 }
 @media (max-width: 599px) {

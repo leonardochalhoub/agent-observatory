@@ -67,6 +67,18 @@ test("R-3 parâmetro inválido dá 400", async () => {
   for (const q of ["?periodo=intervalo", "?periodo=ano", "?periodo=", "?factory=../x", "?factory=Horta%20A"]) expect((await pede(q)).status, q).toBe(400);
 });
 
+// Periodo factories-desempenho (B-4, B-8): o intervalo De e Até vai pela mesma regra de /api/factories (from e to, dias que existem, from não depois de to).
+// Relógio de mentira do arquivo: a 2 de dezembro (fim 30 min depois) e a aberta entram no intervalo de 1 a 10; a 23 de dezembro e a de novembro ficam de fora.
+test("R-5 intervalo com from e to corta pelo fim (dias incluídos); a aberta sempre entra; from depois de to, dia que não existe, falta to e formato ruim dão 400", async () => {
+  prepara();
+  expect((await pede("?periodo=intervalo&from=2026-12-01&to=2026-12-10")).status, "intervalo aceito").toBe(200);
+  expect(await numeros("?periodo=intervalo&from=2026-12-01&to=2026-12-10")).toEqual([2, 4]);
+  expect(await numeros("?periodo=intervalo&from=2026-12-02&to=2026-12-02")).toEqual([2, 4]);
+  for (const q of ["?periodo=intervalo&from=2026-12-10&to=2026-12-01", "?periodo=intervalo&from=2026-02-31&to=2026-12-10", "?periodo=intervalo&from=2026-12-01", "?periodo=intervalo&from=01/12/2026&to=10/12/2026"]) {
+    expect((await pede(q)).status, q).toBe(400);
+  }
+});
+
 test("R-4 a rota está em ROTAS", () => {
   const fonte = readFileSync(join(REPO, "src/server/respostas-worker.ts"), "utf8");
   expect(fonte).toMatch(/import \{ GET as desempenho \} from "@\/app\/api\/desempenho\/route"/);
