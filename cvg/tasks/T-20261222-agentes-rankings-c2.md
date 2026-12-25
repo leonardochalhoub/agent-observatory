@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agentes-rankings
+id: T-20261222-agentes-rankings-c2
 title: "Rankings e detalhe do agente na aba Agentes (308, parte 3)"
 titulo: "Rankings e detalhe (308)"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -41,10 +41,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Yolanda
-signed_off_at: 2026-12-25T08:12:14Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:f3350dc3d8f4d28ac367b2ed423e417611551fd0c9e17b6064f75408ee804e47
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Lina | especialista-telas; leia a definição dela e atue como tal.
 
@@ -83,6 +82,12 @@ Os testes da lista (`tests/e2e/agentes-lista.spec.ts`) são ajustados nesta folh
 - Formatação: `int`, `usd`, `minutos`, `dataCurta` de `src/components/format.ts`.
 - Diálogo: `role="dialog"` e `aria-modal`; `Fechar` e Esc (padrão de `src/components/Detail.tsx`).
 - Testes e2e da lista: `LISTA(page)` = `getByRole("region", { name: "Lista de agentes" })`; a seção de rankings é `getByRole("region", { name: "Rankings" })`.
+
+## Ciclo anterior
+
+- causa: Do-Not-Touch com rota entre crases
+- correcao: linha sem crases; o código do c1 volta por repor-patch
+- skill: task-spec
 
 ## Goal
 Quem abre `/agentes` vê quais papéis são mais chamados e quais supervisores e workers mais trabalham, com chamadas, tokens e custo (com "sem dado" quando falta), e abre o detalhe de qualquer agente pela lista ou pelo ranking, pelo teclado e a 390 px, nos três idiomas.
@@ -159,7 +164,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 240
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
