@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { enderecoDaFactory, useFactory } from "./FactoryNoTopo";
+import { enderecoDaFactory, pedidoDoPeriodo, useFactory, usePeriodo } from "./FactoryNoTopo";
+import { textoDoIntervalo } from "./Periodo";
 import { useIdioma } from "./Idioma";
 import { contagem as conta, dataCurta, int } from "./format";
 import { DesempenhoCausas, linhasDasCausas, type ChaveDaCausa } from "./DesempenhoCausas";
@@ -625,18 +626,21 @@ const escreve = (n: number) => conta(n, "{n} tarefa", "{n} tarefas");
 export function Desempenho() {
   useIdioma();
   const params = useSearchParams();
-  const periodo = PERIODOS.find(([chave]) => chave === params.get("periodo"))?.[0] ?? "mes";
+  // o período vem do endereço (o grupo da faixa o troca); sem ele, a semana
+  const { escolha } = usePeriodo();
+  const pedido = pedidoDoPeriodo(escolha);
   const { alvo, mostraTitulo, mostraNumeros, fabricas } = useCaminho();
   const recorte = alvo?.startsWith("factory=") ? alvo : null;
   // a factory escolhida na faixa (o id); a aba mostra só ela quando há recorte
   const factory = useFactory();
   const aoVivo = useLiveCalmo(30_000);
   // com factory, o último dado segue na tela (marcado como antigo) até o novo chegar
-  const { data, falhou, tentar, trocando } = useBusca<Resposta>(`/api/desempenho?periodo=${periodo}${recorte ? `&${recorte}` : ""}`, aoVivo, { trocando: true });
+  const { data, falhou, tentar, trocando } = useBusca<Resposta>(`/api/desempenho?${pedido}${recorte ? `&${recorte}` : ""}`, aoVivo, { trocando: true });
   // a conta da faixa sai do pedido sem factory= (só ele traz porFactory); sem recorte, é a da própria aba
-  const contaDaFaixa = useBusca<Resposta>(recorte ? `/api/desempenho?periodo=${periodo}` : null, aoVivo);
+  const contaDaFaixa = useBusca<Resposta>(recorte ? `/api/desempenho?${pedido}` : null, aoVivo);
   const contada = recorte ? contaDaFaixa.data : data;
-  const [, rotuloDoPeriodo] = PERIODOS.find(([chave]) => chave === periodo)!;
+  // o nome do período no texto de "sem tarefas": o do botão, ou o intervalo De e Até
+  const rotuloDoPeriodo = escolha.p === "intervalo" && escolha.de && escolha.ate ? textoDoIntervalo({ de: escolha.de, ate: escolha.ate }) : t(PERIODOS.find(([chave]) => chave === escolha.p)?.[1] ?? "Semana");
   // sem a conta, a linha fica sem número (nunca zero)
   const numeros = useMemo<Numeros>(() => {
     if (!contada?.porFactory) return null;
@@ -727,22 +731,10 @@ export function Desempenho() {
   // na visão Tarefas, a espera não registrada vai para o pé
   const espera = visao === "tarefas" ? data?.avisos.find((a) => a.tipo === "espera-nao-registrada") : undefined;
   const avisos = data?.avisos.filter((a) => a !== espera) ?? [];
-  const escolhe = (chave: string) => {
-    const novo = new URLSearchParams(params.toString());
-    novo.set("periodo", chave);
-    window.history.replaceState(null, "", `${window.location.pathname}?${novo}`);
-  };
   return (
     <div className="desempenho" ref={raiz}>
       <div className="desempenho-cab">
         <div className="filtros">
-          <div role="group" aria-label={t("Período")} className="periodos">
-            {PERIODOS.map(([chave, rotulo]) => (
-              <button key={chave} type="button" data-testid={`periodo-${chave}`} aria-pressed={periodo === chave} onClick={() => escolhe(chave)}>
-                {t(rotulo)}
-              </button>
-            ))}
-          </div>
           <RecorteDaLista />
         </div>
       </div>
@@ -766,7 +758,7 @@ export function Desempenho() {
               {trilho(null)}
               <Estado
                 tipo="vazio"
-                texto={t("A factory «{nome}» não tem tarefas medidas em {periodo}.", { nome: nomeDaFactory, periodo: t(rotuloDoPeriodo) })}
+                texto={t("A factory «{nome}» não tem tarefas medidas em {periodo}.", { nome: nomeDaFactory, periodo: rotuloDoPeriodo })}
                 acao={{ rotulo: t("Todas as factories"), onClick: () => window.history.pushState(null, "", `${window.location.pathname}${enderecoDaFactory(window.location.search, null)}`) }}
               />
             </>

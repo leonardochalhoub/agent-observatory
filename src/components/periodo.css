@@ -37,3 +37,11 @@
   .periodo-escopo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .periodo-aviso { position: absolute; top: 100%; right: 0; margin-top: 4px; white-space: nowrap; }
 }
+
+/* na faixa do alto (Factories e Desempenho, FactoryNoTopo.tsx): de 1100 px o grupo fica à direita, na linha de 40 px da faixa
+   (na célula do título, que é a da direita). Abaixo, a faixa cresce e o grupo desce para uma linha à parte, à direita. */
+.faixa > .periodo { grid-area: 1 / 2; justify-self: end; }
+@media (max-width: 1099px) {
+  .faixa:has(> .periodo) { height: auto; flex-wrap: wrap; row-gap: 4px; padding: 4px 0; }
+  .faixa > .periodo { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+}
