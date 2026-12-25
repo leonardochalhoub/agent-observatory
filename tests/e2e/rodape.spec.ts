@@ -52,7 +52,7 @@ test("B-3: em inglês a data sai em mm/dd/aaaa e os rótulos mudam", async ({ br
   const page = await ctx.newPage();
   await page.goto(app.url("/"));
   const rodape = page.getByTestId("rodape");
-  await expect(rodape).toContainText("in progress");
+  await expect(rodape).toContainText("under construction");
   await expect(rodape).toContainText("Where the data comes from");
   const time = rodape.locator("time");
   await expect(time).toHaveText(`updated ${noFuso((await time.getAttribute("datetime"))!, "md")}`);

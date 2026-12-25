@@ -46,6 +46,6 @@
   "Voltar": ["Volver", "Back"],
   "das {hora}": ["de las {hora}", "at {hora}"],
   "de {dia} às {hora}": ["del {dia} a las {hora}", "on {dia} at {hora}"],
-  "sem horário registrado": ["sin hora registrada", "with no time recorded"],
+  "sem horário registrado": ["sin hora registrada", "no time recorded"],
   "Sem tarefa registrada": ["Sin tarea registrada", "No task recorded"]
 }
