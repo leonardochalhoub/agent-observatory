@@ -1,7 +1,7 @@
 ---
 id: T-20261222-periodo-base
 title: "O mesmo filtro de período no Dashboard, com Personalizado"
-titulo: "Período comum no Dashboard, com Personalizado e o endereço que segue para as abas"
+titulo: "Período igual no Dashboard, com datas à escolha"
 status: ready
 format_version: 3
 profile: standard
@@ -95,10 +95,10 @@ O Dashboard mostra o grupo Período com Hoje, Semana, Mês, 6 meses e Personaliz
 - **B-13** — Os textos novos estão em `src/i18n/periodo.json` nos três idiomas, com o par [espanhol, inglês] da amostra (Personalizado/Custom, Aplicar/Apply, os quatro erros, o escopo e o aviso do link). Os textos que já existem ficam onde estão. [pedido: "i18n pt/es/en"]
 
 ## Bordas
-- entrada: datas com letra, 31/02, De depois de Até, ano 2099, e período fora da lista (PB-4, PB-7, PI-1, PE-2).
+- entrada: datas com letra, 31/02, De depois de Até, ano 2099, e período fora da lista (PB-4, PB-7, PI-1, PE-2). (eval_2)
 - legado: `periodo-<chave>` mantém o `data-testid` (testes antigos); `/api/dashboard?periodo=intervalo` sem datas segue 400 (`tests/unit/dashboard.spec.ts`); a factory no endereço não muda; o endereço sem período segue com Semana; `dashboard-periodo` continua sendo o texto do período.
 - colisao: n/a — o endereço é do navegador; não há escrita concorrente.
-- tempo: dia civil de São Paulo: 01/12/2026 às 00:00 é 03:00 UTC (PS-1). O campo Até abre em hoje, e hoje é o de São Paulo; o teste usa 2099 para não depender da data.
+- tempo: dia civil de São Paulo: 01/12/2026 às 00:00 é 03:00 UTC (PS-1). O campo Até abre em hoje, e hoje é o de São Paulo; o teste usa 2099 para não depender da data. (eval_1)
 - falha: intervalo ruim na API é 400 e na tela vira Semana com aviso (B-7); se `/api/dashboard` falhar, a mensagem de erro atual segue. (PB-7, tests/unit/periodo-rotas.spec.ts)
 - real: a prévia com dado real a 1248 e 984 px é do supervisor, depois do merge; esta folha prova com respostas falsas (`dashboardFalso`). (eval_2)
 
