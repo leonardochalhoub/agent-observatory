@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agile-sprints-cabe
+id: T-20261222-agile-sprints-cabe-c2
 title: "Sprint na aba Agile: a barra cabe na página inteira"
 titulo: "Barra da sprint cabe na página"
 status: ready
@@ -31,13 +31,12 @@ tracker_ref: (none)
 execution_backend: claude
 tests:
   na: "teste do supervisor (S-7 em tests/e2e/sprints.spec.ts), commitado antes do bind"
-signed_off: true
-signed_off_by: supervisor:Lúcia
-signed_off_at: 2026-12-25T06:02:26Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
-signed_off_sig: hmac-sha256-v3:705d1b9b:bd2603d64b14a71d8f625d7d36a32600c0f890483dc1796b7a97763a2530c82f
 ---
 Papel: worker Bia | especialista-telas.
 
@@ -49,6 +48,12 @@ Papel: worker Bia | especialista-telas.
 ## Regra de CSS provada
 
 `.agile-cab > .sprint-barra { order: 10; flex: 0 0 100%; min-width: 0; flex-wrap: wrap }`, sem `overflow: hidden` e sem `flex: 1 1 0`. Sem o `order: 10` a barra divide os controles em três linhas.
+
+## Ciclo anterior
+
+- causa: o contrato cobrava ordem por posição horizontal com a barra em duas linhas e nome de factory sem história
+- correcao: ordem de leitura e nome da factory das histórias; id quando a lista não traz
+- skill: task-spec
 
 ## Goal
 Na aba Agile sem factory escolhida, 1272 × 649 com o resumo e as seis factories, a página cabe em 649 px, sem linha própria para a barra; a barra fica na linha do percentual do resumo, e diz a factory da sprint (R-2).
