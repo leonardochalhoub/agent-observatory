@@ -37,7 +37,7 @@ test("IP-1: a página inteira muda de idioma, cabe nas três janelas e não toca
     pronta,
     escopo: ".dashboard",
     operacao: '[data-testid="quadro-titulo"], [data-testid="quadro-motivo"], [data-testid="quadro-meta"] > span:first-child',
-    inteiros: ".indicador :is(h2, p), .quadro-coluna-cab :is(h3, p), .dashboard-periodos button, .quadro-cab :is(h2, button), .quadro-abas button, .quadro-mais, .quadro-grupo",
+    inteiros: ".indicador :is(h2, p), .quadro-coluna-cab :is(h3, p), .periodo button,.quadro-cab :is(h2, button), .quadro-abas button, .quadro-mais, .quadro-grupo",
   });
 });
 
@@ -48,7 +48,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       nomes: [/^API equivalent.*week$/, /^Tasks completed.*week$/, /^Agents.*week$/, /^Accepted on 1st try.*week$/],
       faixa: /^Agent time · no data$/,
       valores: [["≈ US$ 12,873.88", "▲ 12% vs. the previous week"], ["31", "▲ 11% vs. the previous week"], ["1,491", "▲ 66% vs. the previous week"], ["81%", "151 of 187 steps · ▲ 32 points"]],
-      periodos: ["Today", "Week", "Month", "6 months"],
+      periodos: ["Today", "Week", "Month", "6 months", "Custom"],
       grupo: "Period",
       periodo: "12/21/2026 to 12/27/2026 · data from 12/22 19:00",
       ver: "See details",
@@ -58,7 +58,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
       faixa: /^Tiempo de los agentes · sin datos$/,
       valores: [["≈ US$ 12.873,88", "▲ 12% frente a la semana anterior"], ["31", "▲ 11% frente a la semana anterior"], ["1.491", "▲ 66% frente a la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
-      periodos: ["Hoy", "Semana", "Mes", "6 meses"],
+      periodos: ["Hoy", "Semana", "Mes", "6 meses", "Personalizado"],
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
       ver: "Ver detalles",

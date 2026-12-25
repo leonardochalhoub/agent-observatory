@@ -72,22 +72,25 @@ function leitura(db: Db, agora: Date) {
   return { em: ingestStatus(db).lastAt, orcaForaDesde: orcaParadoDesde(orca?.value ?? null, agora), arquivosComErro: caminhos.length, arquivos };
 }
 
-// `agora` aceita o texto da data (o teste de aviso passa assim); a conta usa sempre o instante
-export function dashboard(db: Db, periodo: Periodo, agoraEntrada: Date | string, declaracao: Declaracao = lerDeclaracao(), dona: Map<number, string> = donasDe(db).dona) {
+// `agora` aceita o texto da data (o teste de aviso passa assim); a conta usa sempre o instante.
+// `custom` é o intervalo (aaaa-mm-dd, os dois incluídos) quando o período é "intervalo"; ele não tem período anterior para comparar.
+export function dashboard(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | string, declaracao: Declaracao = lerDeclaracao(), dona: Map<number, string> = donasDe(db).dona, custom?: { from: string; to: string }) {
   const agora = new Date(agoraEntrada);
-  const atual = periodRange(periodo, agora);
-  const trecho = trechoAnterior(periodo, agora);
+  const atual = periodRange(periodo, agora, custom);
+  const trecho = periodo === "intervalo" ? null : trechoAnterior(periodo, agora);
   // sem o dado desde o início do trecho, a comparação seria com um período incompleto: não há comparação
   const primeiro = primeiroDado(db);
   const semComparacao =
-    primeiro === null
-      ? "ainda não há dados"
-      : primeiro.getTime() > trecho.from.getTime()
-        ? `os dados começam em ${formatDateTime(primeiro).slice(0, 10)}`
-        : null;
-  const comparar = semComparacao === null;
+    trecho === null
+      ? null
+      : primeiro === null
+        ? "ainda não há dados"
+        : primeiro.getTime() > trecho.from.getTime()
+          ? `os dados começam em ${formatDateTime(primeiro).slice(0, 10)}`
+          : null;
+  const comparar = trecho !== null && semComparacao === null;
   const agoraSoma = resumoPorFactory(db, atual, dona, declaracao.declaradas);
-  const antes = comparar ? resumoPorFactory(db, trecho, dona, declaracao.declaradas) : null;
+  const antes = trecho !== null && comparar ? resumoPorFactory(db, trecho, dona, declaracao.declaradas) : null;
   const folhas = primeiraTentativa(db);
   // horas de agente de cada factory no período ("Sem factory" são os bots); o total é a soma de todas
   const trabalho = trabalhoDeAgente(db, atual, dona);
@@ -101,7 +104,7 @@ export function dashboard(db: Db, periodo: Periodo, agoraEntrada: Date | string,
     },
     execucoes: { total: resumo.metric.agents, antes: anterior?.metric.agents ?? null },
     tempo: { ms: resumo.metric.durationMs, antes: anterior?.metric.durationMs ?? null },
-    aceite: { ...contaDe(dasFolhas, atual), antes: anterior ? contaDe(dasFolhas, trecho) : null },
+    aceite: { ...contaDe(dasFolhas, atual), antes: anterior && trecho ? contaDe(dasFolhas, trecho) : null },
     trabalho: { ms: horas },
   });
   // factory sem chamada no trecho anterior (mas com ele comparável): zero execuções, custo e tempo null
@@ -114,7 +117,7 @@ export function dashboard(db: Db, periodo: Periodo, agoraEntrada: Date | string,
   );
   return {
     periodo: { chave: periodo, de: atual.from.toISOString(), ate: atual.to.toISOString(), rotulo: atual.label },
-    anterior: comparar ? { de: trecho.from.toISOString(), ate: trecho.to.toISOString(), rotulo: trecho.rotulo } : null,
+    anterior: trecho !== null && comparar ? { de: trecho.from.toISOString(), ate: trecho.to.toISOString(), rotulo: trecho.rotulo } : null,
     semComparacao,
     ...numeros(agoraSoma.total, antes?.total ?? null, folhas, Object.values(trabalho).reduce((s, v) => s + v, 0)),
     porFactory,

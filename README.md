@@ -347,7 +347,7 @@ The dashboard switches language at the top of the screen (português, español, 
 | **API equivalent** | Session tokens and `config/prices.json` | Tokens of each type times the model's price on the date of the call, added up |
 | **Tasks completed** | Orca | Tasks in the "Done" column in the period |
 | **Agents** | Sessions read | How many worked in the period; each session counts once |
-| **Agent time** | Start and end time of the sessions | Sum of each one's time. Agents that ran together count separately |
+| **Agent time** | Start and end time of the sessions | Work of the agents in the factories and in No factory, added up. Agents that ran together count separately. What is left of the total is **open time only**, which costs nothing |
 | **Accepted on 1st try** | `factory/runs.jsonl` | Steps accepted on the first try over the total of steps in the period |
 | **By subscription** / **Pay as you go** | What the session records, or `billing_override` | Splits the equivalent by how it is paid |
 | **Actual time** | Agent sessions and the Orca item history | From the start to completion, not counting the wait for the owner of the project |
