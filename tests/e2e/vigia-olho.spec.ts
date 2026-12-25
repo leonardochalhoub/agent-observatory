@@ -64,13 +64,14 @@ test("VE-1 (B-1, B-2, B-3, B-7, B-8, B-11): sem arquivo é desligado e nada é c
   expect(o.height, "botão 28 px").toBeCloseTo(28, 0);
 
   // B-7: custo com sinal, em pt. 0,031 → "0,03"; 0,047 → "0,05". O estado gravado acima é "agindo"
-  await expect(page.getByTestId("vigia-custo")).toHaveText("Vigia agindo · ≈ US$ 0,03 hoje · ≈ US$ 0,05 por hora");
+  await expect(page.getByTestId("vigia-custo")).toHaveText("≈ US$ 0,03 hoje · ≈ US$ 0,05/h");
+  await expect(page.getByTestId("vigia-modelo")).toHaveText("modelo sem dado");
 
   // B-8 e B-1: batida de 61 000 ms atrás passa dos 60 000 ms: sem sinal, e sem "por hora"
   escreve(dir, "estado.json", estado("agindo", 61_000));
   await page.reload();
   await expect(vigia(page)).toHaveAttribute("data-estado", "sem-sinal");
-  await expect(page.getByTestId("vigia-custo")).not.toContainText("por hora");
+  await expect(page.getByTestId("vigia-custo")).not.toContainText("/h");
 
   // B-3: com a tela aberta, a troca de estado aparece sozinha em até 60 s (a consulta é a cada 15 s)
   escreve(dir, "estado.json", estado("agindo"));
@@ -83,9 +84,9 @@ test("VE-2 (B-4, B-5, B-6): clique desliga na hora e grava; clique religa; dois 
   await page.goto(app.url("/"));
   await expect(vigia(page)).toHaveAttribute("data-estado", "desligado");
 
-  // B-5: religa; sem estado.json o Vigia está ligado mas sem sinal, não desligado
+  // B-5: religa; sem estado.json e recém-ligado o Vigia está ligando, não desligado
   await olho(page).click();
-  await expect(vigia(page)).toHaveAttribute("data-estado", "sem-sinal");
+  await expect(vigia(page)).toHaveAttribute("data-estado", "ligando");
   await expect.poll(() => lido(dir).ligado).toBe(true);
 
   // B-4: desliga; a barra aparece em até 1 000 ms do clique (limite de A-2), e o arquivo grava ligado false
@@ -130,19 +131,20 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   await page.goto(app.url("/"));
   await expect(olho(page)).toHaveAttribute("aria-checked", "true");
   await expect(olho(page)).toHaveAccessibleDescription(/≈ US\$ 0,03 hoje/);
+  await expect(page.getByRole("button", { name: /0,03.*hoje.*sem dado/ })).toBeVisible();
 
-  // B-9: o mouse abre a dica; a dica continua aberta com o mouse sobre ela; Esc fecha
+  // B-9: o mouse abre a dica; o cartão continua aberto com o mouse sobre ela; Esc fecha
   await olho(page).hover();
-  await expect(page.getByTestId("vigia-dica")).toBeVisible();
-  await expect(page.getByTestId("vigia-dica")).toContainText("Clique para desligar: o agente e a cobrança param na hora.");
-  await page.getByTestId("vigia-dica").hover();
-  await expect(page.getByTestId("vigia-dica")).toBeVisible();
+  await expect(page.getByTestId("vigia-cartao")).toBeVisible();
+  await expect(page.getByTestId("vigia-cartao")).toContainText("Clique para desligar: o agente e a cobrança param na hora.");
+  await page.getByTestId("vigia-cartao").hover();
+  await expect(page.getByTestId("vigia-cartao")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("vigia-dica")).toBeHidden();
+  await expect(page.getByTestId("vigia-cartao")).toBeHidden();
 
   // B-10: pelo teclado, o foco abre a dica; Enter desliga
   await olho(page).focus();
-  await expect(page.getByTestId("vigia-dica")).toBeVisible();
+  await expect(page.getByTestId("vigia-cartao")).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(vigia(page)).toHaveAttribute("data-estado", "desligado", { timeout: 1_000 });
   // a tela muda antes da resposta: espera o POST gravar, senão ele apaga o que o teste regrava abaixo
@@ -150,11 +152,11 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
 
   // B-7: o custo nos três idiomas, com o formato de cada um (0,031 → 0,03; 0,047 → 0,05)
   for (const [idioma, texto] of [
-    ["es", "≈ US$ 0,03 hoy · ≈ US$ 0,05 por hora"],
-    ["en", "≈ US$ 0.03 today · ≈ US$ 0.05 per hour"],
+    ["es", "≈ US$ 0,03 hoy · ≈ US$ 0,05/h"],
+    ["en", "≈ US$ 0.03 today · ≈ US$ 0.05/h"],
   ] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
-    // o Enter de antes desligou o Vigia: religa no arquivo, para o custo sair com a palavra "olhando"
+    // o Enter de antes desligou o Vigia: religa no arquivo, para o custo por hora aparecer
     escreve(dir, "ligado.json", { ligado: true, desde: new Date().toISOString() });
     escreve(dir, "estado.json", estado("olhando"));
     await page.goto(app.url("/"));
@@ -201,7 +203,7 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   }
 });
 
-test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo fica inteiro ao lado do olho, em até duas linhas, nos três idiomas", async ({ page, start }) => {
+test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo e o modelo ficam inteiros num bloco de 44 px ao lado do olho, nos três idiomas", async ({ page, start }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const dir = pasta();
   escreve(dir, "estado.json", estado("olhando"));
@@ -217,11 +219,13 @@ test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo fica i
     const texto = page.getByTestId("vigia-custo");
     const custo = (await texto.boundingBox())!;
     const o = (await vigia(page).getByRole("switch").boundingBox())!;
-    // duas linhas de 14 px = 28 px. O texto curto mede o que escreve (141 px em es, menos em en); a coluna cortada media menos de 40 px, então o piso é 100
-    expect(custo.height, `${idioma}: custo em até duas linhas`).toBeLessThanOrEqual(28);
-    expect(custo.width, `${idioma}: custo não vira coluna estreita`).toBeGreaterThanOrEqual(100);
+    // bloco de 44 px, custo de hoje e etiqueta do modelo alinhados à esquerda, sem corte
+    const bloco = (await page.getByRole("button", { name: /US\$/ }).boundingBox())!;
+    const etiqueta = (await page.getByTestId("vigia-modelo").boundingBox())!;
+    expect(bloco.height, `${idioma}: bloco de 44 px`).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(custo.x - etiqueta.x), `${idioma}: alinhados à esquerda`).toBeLessThanOrEqual(1);
+    expect(etiqueta.y, `${idioma}: etiqueta embaixo`).toBeGreaterThan(custo.y);
     expect(await texto.evaluate((e) => e.scrollWidth - e.clientWidth), `${idioma}: sem corte`).toBeLessThanOrEqual(0);
-    expect(Math.abs(custo.y + custo.height / 2 - (o.y + o.height / 2)), `${idioma}: ao lado do olho`).toBeLessThanOrEqual(8);
     expect(custo.x, `${idioma}: à direita do olho`).toBeGreaterThanOrEqual(o.x + 36);
   }
 });
