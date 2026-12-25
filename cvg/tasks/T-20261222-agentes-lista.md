@@ -23,7 +23,7 @@ creates_paths:
   - src/app/agentes/page.tsx
   - src/i18n/agentes.json
 source_note: "F18a agentes-lista"
-created: 2026-12-25T06:32:26Z
+created: 2026-12-25T06:34:39Z
 tags: []
 owner: (none)
 priority: P1
@@ -42,7 +42,6 @@ evidence_refs: []
 
 tests:
   paths:
-    - tests/unit/agentes-lista.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -52,27 +51,31 @@ Papel: worker Lina | especialista-telas; leia a definição dela e atue como tal
 # A lista de agentes na aba Agentes (308, parte 2)
 
 ## Pedido do dono
-"eu quero em algum lugar ter um ranking de agentes, com dados diversos" e "pode ficar numa aba dentro de ... junto de Performance e Ingestão" (dono, 24/12, perto das 21h20). "Quero saber quais agentes temos, lista ordenada com filtro que pegue até metadados" e "tokens processados, modelos usados, temperaturas, custos. tudo sobre nossos agentes". Esta folha é a lista: o menu, a página `/agentes`, a linha-resumo, a tabela com ordem e busca, os filtros de factory e período, o ao vivo e os três idiomas. Os três rankings e o detalhe do agente são a parte 3 (`agentes-rankings`), e só serão escritos depois do pedido do dono.
+eu quero em algum lugar ter um ranking de agentes, com dados diversos. pode ficar numa aba dentro de ... junto de Performance e Ingestão. Quero saber quais agentes temos, lista ordenada com filtro que pegue até metadados. Quero saber quais papéis são mais chamados, ranking de supervisor com especialista tal, ranking de worker especialista tal , tokens processados, modelos usados, temperaturas, custos. tudo sobre nossos agentes
+
+(dono, 24/12, perto das 21h20, chat do Professor.)
+
+Esta folha é a lista: o menu, a página `/agentes`, a linha-resumo, a tabela com ordem e busca, os filtros de factory e período, o ao vivo e os três idiomas. Os três rankings e o detalhe do agente são a parte 3 (`agentes-rankings`), e só serão escritos depois do pedido do dono.
 
 ## Dependência
-Depende da conta por agente (`agentes-conta`, em aceitação): `src/server/agentes.ts` e `src/app/api/agentes/route.ts` precisam estar no `painel-v1` quando a folha for assinada. Os testes desta folha não dependem dela em tempo de execução: a e2e troca `/api/agentes` por dados inventados (`page.route`), e a unitária só importa o tipo `LinhaDoAgente`. Mas o `tsc` (eval_1) só passa com a conta no `painel-v1`.
+Depende da conta por agente (`agentes-conta`, em aceitação): `src/server/agentes.ts` e `src/app/api/agentes/route.ts` precisam estar no `painel-v1` quando a folha for assinada. Os testes desta folha não dependem dela em tempo de execução: a e2e troca `/api/agentes` por dados inventados (`page.route`), e a unitária só importa o tipo `LinhaDoAgente`. O `tsc` (eval_1), porém, só passa com a conta no `painel-v1`.
 
 ## Behavior
 - **B-1** — O botão dos três pontos lista três cartões, nesta ordem: Desempenho, Ingestão e Agentes. Agentes abre `/agentes`. O rótulo do botão vira "Mais páginas: Desempenho, Ingestão e Agentes" (e "{pagina}. Mais páginas: Desempenho, Ingestão e Agentes" nas páginas de dentro). A frase do cartão é "Quem são, quanto trabalham e quanto custam." [pedido: "junto de Performance e Ingestão"]
-- **B-2** — `/agentes` tem o título "Agentes", o controle de factory do topo (o `FactoryNoTopo` que as outras abas já usam, com `?factory=`) e os botões de período do FinOps (Dia, Semana, Mês, 6 meses, e o intervalo com De e Até). O padrão é Mês. A página lê `GET /api/agentes` com `period`, `from`, `to` e `factory`. Erro do servidor mostra a falha com nova tentativa, nunca uma lista vazia [pedido: "tudo sobre nossos agentes"]
+- **B-2** — `/agentes` tem o título "Agentes", o controle de factory do topo (o `FactoryNoTopo` que as outras abas já usam, com `?factory=`) e os botões de período do FinOps (Dia, Semana, Mês, 6 meses, e o intervalo com De e Até). O padrão é Mês. A página lê `GET /api/agentes` com `period`, `from`, `to` e `factory`. Erro do servidor mostra a falha com nova tentativa, nunca uma lista vazia nem zero [pedido: "tudo sobre nossos agentes"]
 - **B-3** — A linha-resumo diz: "N agentes · N chamados · N nunca chamados · N execuções sem especialidade". Os agentes são as linhas com especialidade; as execuções sem especialidade são a soma das chamadas das linhas `semEspecialidade`. As contagens usam as chaves de plural de `agentes.json`. [pedido: "Quero saber quais agentes temos"]
-- **B-4** — Uma linha por especialidade e papel, incluindo o catálogo que nunca foi chamado (chamadas 0, zero provado; D1). O papel vem em maiúsculas com o nome da Factory (SUPERVISOR, WORKER, SUB-WORKER, AGENTE, JUIZ). Papel nulo mostra "sem dado" [pedido: "quais papéis são mais chamados"]
-- **B-5** — Colunas, nesta ordem: Agente (especialidade, num botão no cabeçalho da linha, que abre o detalhe na parte 3; abaixo, papel · catálogo de origem, "sem dado" se nulo); Chamadas (número, e abaixo "N tarefas"); Tokens (total; abaixo, "entrada · saída · cache", com cache = escrita curta + escrita longa + leitura); Custo (`usd(nanoUsd, semPreco)` de `format.ts`, "≈ US$ …", com "parcial (N sem dado)" quando há chamada sem preço; abaixo, "equivalente em API, não cobrança"); Modelos (nome do modelo em negrito, e abaixo as temperaturas); Tempo mediano (mediana em minutos da função `minutos` de `format.ts`, com `tempo` em segundos ÷ 60); Última vez (`dataCurta`). [pedido: "tokens processados", "modelos usados", "temperaturas", "custos"]
-- **B-6** — Estado vazio. Quando a linha tem chamadas 0 (nunca chamado), Tokens, Custo, Modelos, Temperaturas, Tempo e Última vez mostram "nunca chamado"; Chamadas mostra 0. Quando tem chamadas e o valor é nulo, mostra "sem dado". Nunca mostra zero nem traço no lugar de falta [pedido: "custos"]
-- **B-7** — Tempo: com 10 casos ou mais, mostra a mediana e abaixo "p90 … · p99 … · N casos"; com 2 a 9 casos, mostra a mediana e abaixo "maior … · N casos" (sem p90 nem p99); com 1 caso, "maior … · 1 caso". Em todas as três formas, a mediana aparece primeiro. Contagem no singular e no plural pelas chaves "{n} caso" e "{n} casos" [pedido: "tudo sobre nossos agentes"; regra dos números do dono, 24/12 19h30]
-- **B-8** — Ordem: o cabeçalho clicável (Agente, Chamadas, Tokens, Custo, Modelos, Tempo mediano, Última vez) e o seletor "Ordenar por" (todos os campos de `CAMPOS`: nome, papel, catálogo, chamadas, tarefas, tokens, entrada, saída, cache, custo, modelos, temperaturas, mediana, p90, p99, casos, última vez). Um campo novo começa em "maior primeiro" nos números e em "A a Z" nos textos; o segundo clique no mesmo campo inverte o sentido. Valor nulo fica sempre no fim, nos dois sentidos. Empate, nos dois sentidos, segue a ordem do servidor (chamadas maior primeiro; nomeados antes; depois especialidade e papel; nunca chamado por último; é a ordem da linha de `LINHAS`). [A-3; R-4]
-- **B-9** — As linhas `semEspecialidade` ficam ao fim da tabela, depois de uma linha grossa, uma por papel, com "⚠ sem especialidade" e "falha de registro". Não entram na ordem dos agentes e não entram na contagem de agentes; entram no total de custo e de tokens (B-15) [D4; R-8]
-- **B-10** — Busca "Buscar" (campo type search): enquanto digita (evento de entrada, sem enviar), mostra só as linhas em que todas as palavras aparecem, sem acento e sem caixa, em: especialidade, papel, catálogo, modelo, temperatura, factory, projeto, número e título de tarefa; a linha sem especialidade casa com "sem especialidade". A contagem diz "N de M agentes". Sem resultado: "Nenhum agente com esse texto." [A-3; R-5]
-- **B-11** — Ao vivo: a página usa a mesma pílula "ao vivo" das outras abas (`AoVivo`, com Pausar e Retomar), e o dado vem por `useBusca(url, versaoAoVivo)` de `data.ts`, como em Desempenho e Tarefas. Pausada, a página não busca. Com o ponteiro ou o foco dentro da lista, a atualização espera: não troca a ordem nem as linhas, e aplica quando eles saem [R-10]
-- **B-12** — Três idiomas: todo texto de tela sai de `src/i18n` (chaves novas em `agentes.json`, e a frase do menu em `casca.json`); números pelas funções de `format.ts` (`int`, `usd`, `minutos`, `dataCurta`, `contagem`); o papel em maiúsculas nos três idiomas; o modelo em negrito. Texto só em português não passa no teste de idioma [D6; R-10]
-- **B-13** — Larguras: a 390 a lista vira cartões (`li.cartao-agente`, um por linha), com as mesmas informações (nome, papel · catálogo, chamadas, tokens, custo, modelos, tempo e última vez) e "nunca chamado" nos casos de zero; de 601 a 984 a tabela tem seis colunas e a última vez vai abaixo do custo; a partir de 985, sete colunas. [A-7]
-- **B-14** — Começo da página: a 1272 × 649 o título, os filtros, a linha-resumo, a busca e as primeiras quatro linhas cabem sem rolar a página. A lista começa com quatro linhas de agentes; "Ver a lista inteira (N)" mostra todas e "Recolher" volta às quatro. Recolhida, não mostra a linha sem especialidade (B-9). Ao digitar na busca, a lista abre inteira. O cabeçalho da tabela fica fixo ao rolar a caixa [A-7]
-- **B-15** — Total: com a lista aberta, uma linha diz o total das linhas mostradas: chamadas, tokens e custo, somados de todas as linhas da conta (inclusive a sem especialidade); chamada sem preço fica fora do custo e é contada à parte ("N sem dado de custo fora da soma"). Mesmo período e mesma factory do FinOps dão o mesmo número: conferido na prévia, depois do merge [R-9; A-6]
+- **B-4** — Uma linha por especialidade e papel, incluindo o catálogo que nunca foi chamado (chamadas 0, zero provado; D1). O papel vem em maiúsculas com o nome da Factory (SUPERVISOR, WORKER, SUB-WORKER, AGENTE, JUIZ). Papel nulo mostra "sem dado". [pedido: "quais papéis são mais chamados"]
+- **B-5** — Colunas, nesta ordem: Agente (especialidade, num botão no cabeçalho da linha, que abre o detalhe na parte 3; abaixo, papel · catálogo de origem, "sem dado" se nulo); Chamadas (número, e abaixo "N tarefas"); Tokens (total; abaixo, "entrada · saída · cache", com cache = escrita curta + escrita longa + leitura); Custo (`usd(nanoUsd, semPreco)` de `format.ts`, "≈ US$ …", com "parcial (N sem dado)" quando há chamada sem preço; abaixo, "equivalente em API, não cobrança"); Modelos (nome do modelo em negrito, e abaixo as temperaturas); Tempo mediano (mediana em minutos com `minutos` de `format.ts`, tempo em segundos ÷ 60); Última vez (`dataCurta`). [pedido: "tokens processados"]
+- **B-6** — Estado vazio. Quando a linha tem chamadas 0 (nunca chamado), Tokens, Custo, Modelos, Temperaturas, Tempo e Última vez mostram "nunca chamado"; Chamadas mostra 0. Quando tem chamadas e o valor é nulo, mostra "sem dado". Nunca mostra zero nem traço no lugar de falta. [pedido: "custos"]
+- **B-7** — Tempo: com 10 casos ou mais, mostra a mediana e abaixo "p90 … · p99 … · N casos"; com 2 a 9 casos, mostra a mediana e abaixo "maior … · N casos", sem p90 nem p99; com 1 caso, "maior … · 1 caso". A mediana vem sempre primeiro. Singular e plural pelas chaves "{n} caso" e "{n} casos". [pedido: "tudo sobre nossos agentes"] (regra dos números do dono, 24/12 19h30)
+- **B-8** — Ordem: o cabeçalho clicável (Agente, Chamadas, Tokens, Custo, Modelos, Tempo mediano, Última vez) e o seletor "Ordenar por" (todos os campos de `CAMPOS`: nome, papel, catálogo, chamadas, tarefas, tokens, entrada, saída, cache, custo, modelos, temperaturas, mediana, p90, p99, casos, última vez). Um campo novo começa em "maior primeiro" nos números e em "A a Z" nos textos; o segundo clique no mesmo campo inverte o sentido. Valor nulo fica sempre no fim, nos dois sentidos. Empate, nos dois sentidos, segue a ordem do servidor: chamadas maior primeiro; nomeados antes; depois especialidade e papel; nunca chamado por último. É a ordem da lista `LINHAS` que a conta devolve. [pedido: "lista ordenada com filtro"] (R-4; A-3)
+- **B-9** — As linhas `semEspecialidade` ficam ao fim da tabela, depois de uma linha grossa, uma por papel, com "⚠ sem especialidade" e "falha de registro". Não entram na ordem dos agentes nem na contagem de agentes; entram no total de custo e de tokens (B-15). Recolhida a lista, não aparecem (B-14). (D4; R-8) [pedido: "tudo sobre nossos agentes"]
+- **B-10** — Busca "Buscar" (campo type search): enquanto digita (evento de entrada, sem enviar), mostra só as linhas em que todas as palavras aparecem, sem acento e sem caixa, em: especialidade, papel, catálogo, modelo, temperatura, factory, projeto, número e título de tarefa; a linha sem especialidade casa com "sem especialidade". A contagem diz "N de M agentes". Sem resultado: "Nenhum agente com esse texto.". (R-5; A-3) [pedido: "filtro que pegue até metadados"]
+- **B-11** — Ao vivo: a página usa a mesma pílula "ao vivo" das outras abas (`AoVivo`, com Pausar e Retomar), e o dado vem por `useBusca(url, versaoAoVivo)` de `data.ts`, como em Desempenho e Tarefas. Pausada, a página não busca. Com o ponteiro ou o foco dentro da lista, a atualização espera: não troca a ordem nem as linhas, e aplica quando eles saem. (R-10) [pedido: "com dados diversos"]
+- **B-12** — Três idiomas: todo texto de tela sai de `src/i18n` (chaves novas em `agentes.json`, e as frases do menu em `casca.json`); números pelas funções de `format.ts` (`int`, `usd`, `minutos`, `dataCurta`, `contagem`); o papel em maiúsculas nos três idiomas; o modelo em negrito. Texto só em português não passa no teste de idioma. (D6; R-10) [pedido: "tudo sobre nossos agentes"]
+- **B-13** — Larguras: a 390 a lista vira cartões (`li.cartao-agente`, um por linha), com as mesmas informações (nome, papel · catálogo, chamadas, tokens, custo, modelos, tempo e última vez) e "nunca chamado" nos casos de zero; de 601 a 984 a tabela tem seis colunas e a última vez vai abaixo do custo; a partir de 985, sete colunas. (A-7) [pedido: "tudo sobre nossos agentes"]
+- **B-14** — Começo da página: a 1272 × 649 o título, os filtros, a linha-resumo, a busca e as primeiras quatro linhas cabem sem rolar a página. A lista começa com quatro linhas de agentes; "Ver a lista inteira (N)" mostra todas e "Recolher" volta às quatro. Recolhida, não mostra a linha sem especialidade (B-9). Ao digitar na busca, a lista abre inteira. O cabeçalho da tabela fica fixo ao rolar a caixa. (A-7) [pedido: "lista ordenada"]
+- **B-15** — Total: com a lista aberta, uma linha diz o total das linhas mostradas: chamadas, tokens e custo, somados de todas as linhas da conta (inclusive a sem especialidade); chamada sem preço fica fora do custo e é contada à parte ("N sem dado de custo fora da soma"). Mesmo período e mesma factory do FinOps dão o mesmo número: conferido na prévia, depois do merge. (R-9; A-6) [pedido: "custos"]
 
 ## Context
 - Dados: `LinhaDoAgente`, `TokensDaLinha` e `Apoio` de `src/server/agentes.ts` (conta). A tela importa só o tipo (`import type`); nenhum código do servidor entra no cliente.
@@ -86,27 +89,27 @@ Depende da conta por agente (`agentes-conta`, em aceitação): `src/server/agent
 - O componente de tela usa `"use client"` como os outros, e a página `src/app/agentes/page.tsx` só o monta (como `src/app/finops/page.tsx`).
 
 ## Goal
-Quem abre `/agentes` vê quais agentes existem, quantas vezes cada um foi chamado, o que consome, quanto custa (com o estado quando falta dado), e acha qualquer um digitando um pedaço do que sabe, nos três idiomas e nas três larguras.
+Quem abre `/agentes` vê quais agentes existem, quantas vezes cada um foi chamado, o que consome e quanto custa (com o estado quando falta dado), e acha qualquer um digitando um pedaço do que sabe, nos três idiomas e nas três larguras.
 
 ## Mensagens esperadas na base (`origin/painel-v1` de hoje, com os testes desta folha)
 - `tests/unit/agentes-lista.spec.ts`: cai no import de `src/lib/agentes` (módulo não existe). Os 10 casos caem com essa mesma razão.
 - `tests/unit/idioma.spec.ts` e `tests/unit/idioma-principal.spec.ts`: ID-1 cai porque `tests/fixtures/idioma/agentes.json` e o texto novo de `casca.json` não existem no `src/i18n` de hoje.
-- `tests/e2e/agentes-lista.spec.ts`: LS-1 a LS-6 caem porque `/agentes` não existe (404).
-- `tests/e2e/menu-da-barra.spec.ts`, `menu-390.spec.ts`, `casca.spec.ts`, `visual-geral.spec.ts` (V3) e `barra-e-menu.spec.ts` (A-5): caem no rótulo novo e na contagem de três cartões.
+- `tests/e2e/agentes-lista.spec.ts`: LS-1 a LS-7 caem porque `/agentes` não existe (404).
+- `tests/e2e/menu-da-barra.spec.ts`, `menu-390.spec.ts`, `casca.spec.ts` (C7), `visual-geral.spec.ts` (V3) e `barra-e-menu.spec.ts` (A-5): caem no rótulo novo e na contagem de três cartões.
 
 ## Rótulos
 Chaves novas em `src/i18n/agentes.json` (exatamente as da fixture `tests/fixtures/idioma/agentes.json`; não crie outras sem pedir):
 "nunca chamado", "Modelos", "Temperaturas", "Catálogo", "Última vez", "Tempo mediano", "Ordenar por", "Maior primeiro", "Menor primeiro", "A a Z", "Z a A", "Ver a lista inteira ({n})", "Nenhum agente com esse texto.", "{n} agente", "{n} agentes", "{n} chamado", "{n} chamados", "{n} nunca chamado", "{n} nunca chamados", "{n} execução sem especialidade", "{n} execuções sem especialidade", "{n} de {total} agentes", "Total das linhas mostradas: {chamadas} chamadas · {tokens} tokens · {custo}", "{n} sem dado de custo fora da soma", "⚠ sem especialidade", "falha de registro", "equivalente em API, não cobrança", "entrada · saída · cache", "Lista de agentes", "nome, modelo, tarefa…", "{n} tarefa", "{n} tarefas", "{n} caso", "{n} casos", "maior", "p90", "p99".
 Em `src/i18n/casca.json`: "Mais páginas: Desempenho, Ingestão e Agentes", "{pagina}. Mais páginas: Desempenho, Ingestão e Agentes" e "Quem são, quanto trabalham e quanto custam." (as duas primeiras substituem as chaves "… Desempenho e Ingestão"; a frase é nova). "Agentes" já está em `principal.json`: não repita.
-Papel: MAIÚSCULAS iguais nos três idiomas (são nomes da Factory, decisão desta folha; D6).
+Papel: MAIÚSCULAS iguais nos três idiomas (são nomes da Factory; decisão desta folha, D6).
 
 ## Bordas
-- entrada: linha sem especialidade (R5), chamada sem preço (R2), nunca chamado (R4); AL-7, AL-8; e2e LS-2
-- legado: busca pelo nome antigo do menu não existe mais; `?factory=` inválido não quebra a página (vem do topo, B-2); e2e LS-1
-- colisao: a atualização ao vivo chega com a ordem escolhida pelo dono e com a busca digitada: a lista só troca quando o ponteiro e o foco saem dela (B-11); e2e LS-4
-- tempo: 1 caso, 4 casos e 66 casos dão as três formas de B-7 (R3, R2, R1); AL-7 e e2e LS-2
-- falha: erro do servidor mostra falha com nova tentativa, nunca zero nem lista vazia (B-2); e2e LS-1 com resposta 500
-- real: a soma de custo e tokens da tela bate com o FinOps no mesmo período (B-15); conferido na prévia depois do merge, com cópia do banco e sem publicar nada real
+- entrada: linha sem especialidade, chamada sem preço e nunca chamado (eval_1: AL-7 e AL-8; eval_2: LS-2)
+- legado: a busca pelo nome antigo do menu deixa de existir; `?factory=` inválido não derruba a página (eval_2: LS-1 e menu-da-barra A-7)
+- colisao: a atualização ao vivo chega com a ordem e a busca já escolhidas; a lista só troca quando o ponteiro e o foco saem dela (eval_2: LS-4)
+- tempo: 1, 4 e 66 casos dão as três formas de B-7 (eval_1: AL-8; eval_2: LS-2)
+- falha: erro do servidor mostra a falha com nova tentativa, sem linha, sem zero (eval_2: LS-7)
+- real: n/a — a soma de custo e tokens contra o FinOps do mesmo período é conferida na prévia, depois do merge, com cópia do banco; esta folha só prova com dados inventados (B-15)
 
 ## Onde mexer (arquivo e função)
 1. `src/lib/agentes.ts` (novo): `CAMPOS` (a lista de campos de B-8), `ordena(linhas, campo, sentido)` (nulo no fim, empate pela ordem de entrada), `filtra(linhas, termo)` (palavras que todas casam, sem acento e sem caixa), `separa(linhas)` → `{ agentes, semEspecialidade }`, `tokensTotal(tokens)` (soma ou `null`), `exibe(linha, campo)` → `"nunca" | "sem" | "valor"`, `rotuloPapel(papel)` (maiúsculas ou `null`). Só importa o tipo de `src/server/agentes.ts`.
@@ -125,7 +128,7 @@ Papel: MAIÚSCULAS iguais nos três idiomas (são nomes da Factory, decisão des
 - Números: `usd()` e `int()` vêm de `format.ts`; não escreva `toFixed` nem `toLocaleString` na mão.
 - A busca não reordena a lista pelo texto: só filtra (B-10).
 - Cor: só token (`var(--color-warn)` para o aviso, `var(--color-muted)` para o texto secundário). Nenhum hex em `.tsx` ou `.ts` (V5).
-- Texto novo só em `src/i18n`: `src/components/Agentes.tsx` não pode ter frase em português solta (idioma.spec).
+- Texto novo só em `src/i18n`: `src/components/Agentes.tsx` não pode ter frase em português solta (teste de idioma).
 
 ## Success Criteria
 
@@ -135,7 +138,7 @@ eval_1() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" && export FABRICA_VAGAS=8 FABRICA_VAGAS_PROJETO=8 && timeout 80 npm run typecheck 2>&1 | tail -40 && timeout 40 npx vitest run tests/unit/agentes-lista.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/static.spec.ts 2>&1 | tail -40
 }
-# eval_2: a tela e o menu no navegador, com o site já compilado (a compilação vem antes e fora da trava de telas); casos com -g; navegador até 3 min no total, e a troca do rótulo do menu mexe no arquivo inteiro de menu-da-barra
+# eval_2: a tela e o menu no navegador, com o site já compilado (a compilação vem antes e fora da trava de telas); casos com -g; navegador até 3 min no total; a troca do rótulo do menu mexe no arquivo inteiro de menu-da-barra, por isso o tempo passa do teto (motivo escrito aqui)
 eval_2() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" && export FABRICA_VAGAS=8 FABRICA_VAGAS_PROJETO=8 LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && timeout 600 npm run build 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agentes-lista.spec.ts tests/e2e/menu-da-barra.spec.ts tests/e2e/menu-390.spec.ts tests/e2e/casca.spec.ts tests/e2e/visual-geral.spec.ts tests/e2e/barra-e-menu.spec.ts -g "LS-|A-|BORDA|MN-1:|C7:|V3:" 2>&1 | tail -40
@@ -154,7 +157,7 @@ success_criteria:
     terminal: false
     expected_duration_sec: 120
   - id: eval_2
-    description: "a tela e o menu no navegador: menu com três cartões, linha-resumo e linhas com a conta, ordem e busca, ao vivo com pausa, três idiomas, larguras de 1272, 984 e 390"
+    description: "a tela e o menu no navegador: menu com três cartões, linha-resumo e linhas com a conta, ordem e busca, ao vivo com pausa, três idiomas, larguras de 1272, 984 e 390, erro do servidor"
     runnable: bash
     check_type: deterministic
     verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-10, B-11, B-12, B-13, B-14, B-15]
@@ -211,6 +214,9 @@ Reverter os arquivos da folha; estacionar com contexto.
 ## Anti-Patterns
 - editar qualquer teste existente ou os dois testes da folha
 - mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
+
+## Do-Not-Touch
+- `src/server/label.ts`, `src/server/derive.ts`, os testes
 
 ## Open Questions
 (none)
