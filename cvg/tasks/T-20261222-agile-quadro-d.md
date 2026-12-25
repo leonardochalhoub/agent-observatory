@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agile-quadro-c2
+id: T-20261222-agile-quadro-d
 title: "Aba Agile: o quadro por épico, com as cinco colunas e o botão das visões"
 titulo: "Quadro por épico na aba Agile, na ordem do Dashboard"
 status: ready
@@ -43,10 +43,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-25T08:41:43Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:0df2a2a21e51568d1d3601ac4c6fae4ad7dd8446334244f5e639df102a70db1c
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
@@ -149,8 +148,8 @@ Em `agile.css`, os quatro números de altura que a folha 2 baixou (`.agile-cab` 
 
 ## Ciclo anterior
 
-- causa: teste errado e contrato sem fichas, teto de doze e valor do select
-- correcao: testes corrigidos e contrato com os tres pontos, mais contraste e altura a 390
+- causa: erro de tipo no teste parou o laco
+- correcao: tipo do select corrigido no teste; faltam cinco defeitos de codigo
 - skill: factory
 
 ## Goal
