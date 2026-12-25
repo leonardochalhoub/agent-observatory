@@ -14,6 +14,7 @@ import { diaCurto, tk, type ChaveTk } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
 import { Quadro } from "@/components/Quadro";
 import { Autonomia } from "@/components/tokenomics/autonomia";
+import { ApresentacaoBotao } from "@/components/tokenomics/apresentacao";
 import { Cena, RECORTE } from "@/components/tokenomics/cena";
 import { CamadasEntraSai } from "@/components/tokenomics/camadas";
 import { Centavo } from "@/components/tokenomics/centavo";
@@ -183,6 +184,7 @@ export default function Page() {
             <label>
               {tk("Até")} <input id="f-ate" type="date" lang={IDIOMAS[idioma].lang} value={ate} onChange={(ev) => { if (ev.target.value) muda({ ...e, p: "intervalo", de: de > ev.target.value ? ev.target.value : de, ate: ev.target.value }); }} />
             </label>
+            <ApresentacaoBotao c={c} dados={dados} cena={cena} cfg={CONFIG} e={e} de={de} ate={ate} />
           </div>
         </div>
         <div className="vivo">
