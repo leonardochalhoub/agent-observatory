@@ -54,5 +54,21 @@
   "Ainda não há histórias em {factory}.": ["Aún no hay historias en {factory}.", "No stories in {factory} yet."],
   "O registro dos épicos não foi encontrado: todas as tarefas aparecem sem épico.": ["No se encontró el registro de épicas: todas las tareas aparecen sin épica.", "The epics file was not found, so every task shows without an epic."],
   "1 linha do registro de épicos não pôde ser lida.": ["No se pudo leer 1 línea del registro de épicas.", "1 line of the epics file could not be read."],
-  "{n} linhas do registro de épicos não puderam ser lidas.": ["No se pudieron leer {n} líneas del registro de épicas.", "{n} lines of the epics file could not be read."]
+  "{n} linhas do registro de épicos não puderam ser lidas.": ["No se pudieron leer {n} líneas del registro de épicas.", "{n} lines of the epics file could not be read."],
+  "Sprint {n}": ["Sprint {n}", "Sprint {n}"],
+  "Iniciar a Sprint {n}": ["Iniciar la Sprint {n}", "Start Sprint {n}"],
+  "Fechar a sprint": ["Cerrar la sprint", "Close the sprint"],
+  "Sprint {n} iniciada": ["Sprint {n} iniciada", "Sprint {n} started"],
+  "Revisão do fechamento": ["Revisión del cierre", "Closing review"],
+  "Feitas ({n})": ["Hechas ({n})", "Done ({n})"],
+  "Não terminadas ({n}): para onde vão?": ["No terminadas ({n}): ¿adónde van?", "Not finished ({n}): where do they go?"],
+  "Voltar ao backlog": ["Volver al backlog", "Back to the backlog"],
+  "Fechar a Sprint {n}": ["Cerrar la Sprint {n}", "Close Sprint {n}"],
+  "Sprint {n} fechada. Passaram adiante: {k}": ["Sprint {n} cerrada. Pasaron a la siguiente: {k}", "Sprint {n} closed. Moved on: {k}"],
+  "Revisão da Sprint {n}": ["Revisión de la Sprint {n}", "Review of Sprint {n}"],
+  "{a} pts prontos de {b}. {c} pts seguem adiante.": ["{a} pts listos de {b}. {c} pts siguen adelante.", "{a} pts done of {b}. {c} pts move on."],
+  "Fechada": ["Cerrada", "Closed"],
+  "OBS-{n}": ["OBS-{n}", "OBS-{n}"],
+  "{n} pts": ["{n} pts", "{n} pts"],
+  "Não foi possível gravar. A tela foi atualizada.": ["No se pudo guardar. La pantalla se actualizó.", "Could not save. The screen was refreshed."]
 }

@@ -1,0 +1,41 @@
+/* A barra da sprint, no topo da aba Agile (tarefa 302), e a gaveta de revisão. Só tokens: nenhuma cor fixa. */
+
+/* no desktop a barra divide a linha do título; o aviso é o que encolhe */
+.agile-cab > .sprint-barra { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px 12px; overflow: hidden; }
+.sprint-barra > * { flex: none; white-space: nowrap; }
+.sprint-barra > .sprint-aviso { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-muted); font-size: 13px; line-height: 18px; }
+
+.sprint-titulo { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+.sprint-datas, .sprint-progresso { font-size: 13px; line-height: 18px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.sprint-estado { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: 12px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+.sprint-erro { font-size: 13px; line-height: 18px; color: var(--color-ink); }
+
+.sprint-barra button { height: 32px; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); font-size: 13px; line-height: 16px; font-weight: 600; }
+.sprint-barra .sprint-principal { background: var(--color-ink); color: var(--color-canvas); border-color: var(--color-ink); }
+/* a barra corta o que passa da caixa: o contorno de foco fica por dentro do botão, para não ser cortado */
+.sprint-barra :focus-visible { outline-offset: -2px; }
+
+/* a gaveta: a revisão do fechamento e a só-leitura, com a mesma lista */
+.sprint-gaveta { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
+.sprint-gaveta h3 { margin: 16px 0 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-muted); }
+.sprint-gaveta .sprint-chip { display: inline-flex; margin: 0 0 8px; padding: 0 8px; height: 24px; align-items: center; border: 1px solid var(--color-control-border); border-radius: 12px; font-size: 12px; font-weight: 600; color: var(--color-ink); }
+.sprint-frase { margin: 0 0 4px; font-size: 14px; line-height: 20px; color: var(--color-ink); }
+.sprint-gaveta ul { list-style: none; margin: 0; padding: 0; }
+.sprint-gaveta li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--color-border); font-size: 13px; line-height: 18px; color: var(--color-ink); }
+.sprint-gaveta .sprint-nome { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.sprint-gaveta .sprint-pts { font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.sprint-gaveta select { height: 32px; padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); font-size: 13px; }
+.sprint-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.sprint-gaveta .sprint-acoes button { height: 32px; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); font-size: 13px; font-weight: 600; }
+.sprint-gaveta .sprint-acoes .sprint-principal { background: var(--color-ink); color: var(--color-canvas); border-color: var(--color-ink); }
+
+/* abaixo de 900 px a barra ocupa uma linha própria, e os botões têm 44 px de alvo */
+@media (max-width: 899px) {
+  .agile-cab > .sprint-barra { flex-basis: 100%; flex-wrap: wrap; overflow: visible; }
+  .sprint-barra button, .sprint-gaveta select { min-height: 44px; }
+  .sprint-barra > .sprint-aviso { white-space: normal; }
+}
+/* com a grade do cabeçalho (até 700 px), a barra também vai para a linha toda */
+@media (max-width: 700px) {
+  .agile-cab > .sprint-barra { grid-column: 1 / -1; }
+}

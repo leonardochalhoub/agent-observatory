@@ -3,7 +3,7 @@ import { numero, tk, type ChaveTk } from "../format";
 import { cenaDe, linhaSemFactory, type CenaFactory, type Periodo } from "./filtro";
 
 /** O recorte do período numa frase: "na semana", "no mês"… */
-export const RECORTE: Record<Periodo, ChaveTk> = { dia: "hoje", semana: "na semana", mes: "no mês", "6meses": "nos últimos 6 meses" };
+export const RECORTE: Record<Periodo, ChaveTk> = { dia: "hoje", semana: "na semana", mes: "no mês", "6meses": "nos últimos 6 meses", intervalo: "nas datas escolhidas" };
 
 const HORA = 3_600_000;
 

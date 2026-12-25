@@ -1,8 +1,7 @@
 // Bloco 3: o que saiu, a janela e as peças que os blocos seguintes repetem (citação, fonte, medido). O quadro é o do Dashboard, em page.tsx.
-import { dia, foraDe, mediana, type Conta, type ContasJson, type Factory, type Fonte, type Situacao,type Tarefa, type TokenomicsConfig } from "@/lib/tokenomics";
+import { dia, foraDe, mediana, type Conta, type ContasJson, type Factory, type Fonte, type Situacao,type Tarefa } from "@/lib/tokenomics";
 import { useIdioma } from "../Idioma";
 import { diaCurto, dolar, horasDePessoa, minutos, minutosDeHoras, numero, tk, type ChaveTk } from "../format";
-import { Foto } from "./dia";
 import { chaveDaTarefa } from "./filtro";
 
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
@@ -111,7 +110,7 @@ export function Citacao({ traducao, original, p }: { traducao: ChaveTk; original
 const faixaDePessoa = (h: Conta["H"]) =>
   h.every(finito) ? tk("de {a} a {b}", { a: horasDePessoa(Math.min(...(h as number[]))), b: horasDePessoa(Math.max(...(h as number[]))) }) : "";
 
-export function Saiu({ c, factories, fotos, abre }: { c: Conta; factories: readonly Factory[]; fotos: TokenomicsConfig["fotos"]; abre: (j: Janela) => void }) {
+export function Saiu({ c, factories, abre }: { c: Conta; factories: readonly Factory[]; abre: (j: Janela) => void }) {
   if (c.um && c.sem)
     return (
       <>
@@ -154,7 +153,6 @@ export function Saiu({ c, factories, fotos, abre }: { c: Conta; factories: reado
         )}
       </div>
       <ForaDaConta c={c} factories={factories} />
-      <Foto nome="esteira" fotos={fotos} alt="Esteiras de rolos em curva dentro de um galpão, sem pessoas." legenda="Várias esteiras ao mesmo tempo, como as tarefas em paralelo." />
     </>
   );
 }
