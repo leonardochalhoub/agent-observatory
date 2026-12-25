@@ -349,3 +349,30 @@ test("AM-9 (A-11, R-11): mudar numa aba atualiza a outra em até 5 s; a gravaç�
   // a outra aba recebe o aviso e mostra 5 em até 5 s
   await expect(chave.locator(".agile-pontos")).toHaveText(/^5\b/, { timeout: 5_000 });
 });
+
+for (const [largura, altura] of [[1272, 649], [390, 844]] as const) {
+  test(`AM-3b a ${largura}: com o épico atual no fim da lista, o título fica parado no alto, o atual aparece inteiro e tem o ✓ no lugar da chave`, async ({ page, start }) => {
+    const app = await start();
+    const { e } = await abreTarefa(page, app, { largura, altura });
+    // Padaria tem EP-1 e EP-2; mais 20 (EP-8 a EP-27) dão 22 épicos, e a tarefa fica no último
+    for (let i = 8; i <= 27; i++) e.criados.push({ chave: `EP-${i}`, factory: "padaria", nome: `Fornada inventada ${i}`, objetivo: "", cor: "ocre" });
+    e.epico = "EP-27";
+    await page.reload();
+    await expect(campoEpico(page)).toContainText("Fornada inventada 27");
+    await campoEpico(page).click();
+    const l = lista(page, TEXTO.pt.epicos);
+    const atual = l.locator('button[aria-current="true"]');
+    await expect(atual).toContainText("Fornada inventada 27");
+    await expect(l.locator("button[aria-current]")).toHaveCount(22);
+    await expect(l.locator(".agile-chave")).toHaveCount(0);
+    await expect(atual.locator("svg")).toHaveCount(1);
+    await expect(l.locator('button[aria-current="false"] svg')).toHaveCount(0);
+    // a lista rolou até o atual; o título continua colado no alto dela (1 px de borda)
+    expect(await l.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    const [caixa, cab, no, fim] = await Promise.all([l, l.locator(".cab"), atual, l.locator(".fim")].map(async (x) => (await x.boundingBox())!));
+    expect(Math.abs(cab!.y - caixa!.y)).toBeLessThanOrEqual(2);
+    expect(no!.y).toBeGreaterThanOrEqual(cab!.y + cab!.height - 1);
+    expect(no!.y + no!.height).toBeLessThanOrEqual(fim!.y + 1);
+    if (largura === 390) await expect(l.locator(".cab .fecha")).toBeInViewport({ ratio: 1 });
+  });
+}
