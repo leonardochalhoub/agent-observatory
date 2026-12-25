@@ -9,15 +9,18 @@ import { avisaGravacao, now, runtime } from "@/server/runtime";
 const RECUSA: Record<MotivoRitual, { status: number; erro: string }> = {
   "factory-desconhecida": { status: 404, erro: "factory desconhecida" },
   "chave-desconhecida": { status: 400, erro: "chave desconhecida" },
+  "campo-invalido": { status: 400, erro: "campo inválido" },
+  "dia-invalido": { status: 400, erro: "dia fora da sprint ou que não é útil" },
+  "horario-invalido": { status: 400, erro: "horário fora da grade" },
   "sem-sugestao": { status: 409, erro: "não há sugestão nesta sprint" },
-  "nao-aceita": { status: 409, erro: "a sugestão não foi aceita" },
   "ja-aceita": { status: 409, erro: "a sugestão já foi aceita" },
+  "fora-da-agenda": { status: 409, erro: "o ritual não está na agenda" },
   "nada-a-desfazer": { status: 409, erro: "não há o que desfazer" },
 };
 
 const recusaDe = (motivo: MotivoRitual): Response => Response.json({ erro: RECUSA[motivo].erro, motivo }, { status: RECUSA[motivo].status });
 const invalido = (): Response => Response.json({ erro: "parâmetro inválido" }, { status: 400 });
-const ehAcao = (v: unknown): v is Acao => v === "aceitar" || v === "cancelar" || v === "desfazer";
+const ehAcao = (v: unknown): v is Acao => v === "aceitar" || v === "editar" || v === "cancelar" || v === "apagar" || v === "desfazer";
 
 /** Erro de leitura ou de gravação: a resposta diz só o código, sem caminho nem conteúdo. */
 function falha(e: unknown): Response {
@@ -42,18 +45,18 @@ export function GET(request: Request): Response {
   }
 }
 
-/** `{acao: "aceitar" | "cancelar" | "desfazer", factory, chave}`. Origem e tipo JSON são conferidos antes do corpo. */
+/** `{acao, factory, chave, campos?}`; `campos` só em `editar`. Origem e tipo JSON são conferidos antes do corpo. */
 export async function POST(request: Request): Promise<Response> {
   const lido = await lePedido(request);
   if ("recusa" in lido) return lido.recusa;
   const { corpo } = lido;
   if (!objeto(corpo)) return invalido();
-  const { acao, factory, chave } = corpo;
+  const { acao, factory, chave, campos } = corpo;
   if (!ehAcao(acao) || typeof factory !== "string" || factory === "") return invalido();
   if (typeof chave !== "string") return recusaDe("chave-desconhecida");
   try {
     const semPontos = semPontosDa(factory);
-    const r = acaoDoRitual(factory, acao, chave, now(), semPontos);
+    const r = acaoDoRitual(factory, acao, chave, now(), semPontos, campos);
     if (!r.ok) return recusaDe(r.motivo);
     avisaGravacao();
     return Response.json(estadoDosRituais(factory, now(), semPontos));
