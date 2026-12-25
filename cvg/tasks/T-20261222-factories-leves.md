@@ -40,7 +40,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
@@ -53,6 +53,9 @@ tests:
     - tests/e2e/factories-periodo.spec.ts
     - tests/e2e/ao-vivo-base.spec.ts
     - tests/e2e/factories-e-numeros.spec.ts
+signed_off_by: supervisor:Marta
+signed_off_at: 2026-12-25T23:50:29Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8bcd090f5c21e6835e1ed56af2a1e6c9cccb98212f6deffb70aa236903bbb994
 ---
 
 # Cartões das Factories mais leves e claros
