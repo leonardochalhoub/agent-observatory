@@ -184,7 +184,7 @@ eval_2
 
 ## Do-Not-Touch
 - `src/server/agentes.ts` e `src/app/api/agentes/route.ts` (conta, `painel-v1`)
-- `src/server/respostas-worker.ts` (a rota `/api/agentes` já está em `ROTAS`)
+- `src/server/respostas-worker.ts` (a rota a rota dos agentes já está em `ROTAS`)
 - `src/lib/agentes.ts` (lista: só se importa; não muda `ordena`, `filtra`, `separa`, `tokensTotal`, `rotuloPapel`)
 - `src/app/agentes/page.tsx` e `src/i18n/agentes.json` (lista)
 - `src/components/MaisPaginas.tsx`, `src/components/ThemeButton.tsx` e `src/i18n/casca.json` (menu não muda nesta folha)
