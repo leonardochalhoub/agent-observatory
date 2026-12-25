@@ -66,16 +66,17 @@ const EXTRA_HISTORIAS: Historia[] = [aberta(101, "OFI-101", "EP-9", "oficina"), 
 // ---------- o servidor de faz de conta ----------
 
 /** O que o servidor tem agora. Cada teste troca só o que mexe, antes do próximo `goto`. */
-interface Dados { agile: Agile; passagens: Passagens; custos: Record<string, number>; falha: boolean }
+interface Dados { agile: Agile; passagens: Passagens; custos: Record<string, number>; falha: boolean; falhaAgile: boolean }
 
 const cenaAgile = (variante: Partial<Agile> = {}): Agile => resposta({ epicos: CENA_EPICOS, historias: CENA_HISTORIAS, ...variante });
-const dadosCena = (): Dados => ({ agile: cenaAgile(), passagens: cena.trabalho.passagens, custos: cena.trabalho.custos, falha: false });
+const dadosCena = (): Dados => ({ agile: cenaAgile(), passagens: cena.trabalho.passagens, custos: cena.trabalho.custos, falha: false, falhaAgile: false });
 
 /** Serve `/api/agile` e a rota nova `/api/agile/trabalho` (o mock de `/api/agile` não a pega). Devolve os pedidos recebidos. */
 async function serve(page: Page, dados: Dados): Promise<{ trabalho: { url: string; em: number }[]; agile: number }> {
   const pedidos = { trabalho: [] as { url: string; em: number }[], agile: 0 };
   await page.route(/\/api\/agile(\?.*)?$/, (rota) => {
     pedidos.agile++;
+    if (dados.falhaAgile) return rota.fulfill({ status: 500, json: { erro: "falha de teste" } });
     return rota.fulfill({ json: dados.agile });
   });
   await page.route(/\/api\/agile\/trabalho(\?.*)?$/, (rota) => {
@@ -115,6 +116,9 @@ const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const tabelaSituacoes = (dias: Dia[]) => dias.map((d) => [d.dia === null ? "agora" : ddmm(d.dia), String(d.concluida), String(d.andamento), String(d.esperando), String(d.planejada)]);
 /** A tabela de entregas, do mais novo para o mais velho: a linha de hoje diz "hoje" (esperado.json, porDia). */
 const tabelaEntregas = (dias: Entrega[]) => [...dias].reverse().map((d, i) => [i === 0 ? "hoje" : ddmm(d.dia), String(d.historias), String(d.pontos)]);
+/** A frase do relatório 2 com a cena toda (23 dias fechados, sem hoje): mediana 0 (14 dos 23 são zero); p90 1 (posição 22 × 0,9 = 19,8 → 1 e 1);
+ *  p99 1,78 → "1,8" (posição 22 × 0,99 = 21,78 → 1 e 2 → 1 + 0,78); e os pontos no fim. */
+const FRASE_ENTREGAS = "Na mediana, 0 histórias por dia; p90 de 1 e p99 de 1,8. Dias contados: 23. Os pontos dizem se foram grandes ou pequenas.";
 
 /** A-14 e A-15, medidos na página: nada rola para o lado, cartão dentro da tela, palavra inteira, nada cortado, texto a 4,5:1 e, se `alvos`, botão e link de 44 px. */
 function auditoria(page: Page, alvos: boolean): Promise<string[]> {
@@ -203,6 +207,10 @@ test("RL-1 (A-1, A-8, R-1): /agile?visao=relatorios tem seis cartões na ordem, 
   expect(meio, nomes.join(" | ")).toBeGreaterThan(-1);
   expect(nomes.indexOf("Como trabalhamos"), nomes.join(" | ")).toBeGreaterThan(meio);
   if (nomes.includes("Linha do tempo")) expect(nomes.indexOf("Linha do tempo"), nomes.join(" | ")).toBeLessThan(meio);
+  // A-1: o select (VisoesDaAgile, para a tela estreita) tem a mesma ordem da lista de botões
+  const opcoes = await page.locator("select.agile-visao option").allTextContents();
+  expect(opcoes.indexOf("Relatórios"), opcoes.join(" | ")).toBe(meio);
+  expect(opcoes.indexOf("Como trabalhamos"), opcoes.join(" | ")).toBeGreaterThan(meio);
   await expect(page.getByRole("button", { name: "Relatórios", exact: true })).toHaveAttribute("aria-pressed", "true");
   // A-8: o botão Tabela existe em dois cartões, cada um com o nome do seu relatório
   await expect(page.getByRole("button", { name: /^Tabela: / })).toHaveCount(2);
@@ -223,9 +231,10 @@ test("RL-2 (A-2, A-8, A-9, R-2): histórias em cada situação: legenda de agora
   await expect(c1.locator("li[data-situacao='concluida']")).toHaveText("Concluída 10");
   // A-2: a escala para em 25. Maior total = 22 (10 + 4 + 4 + 4 em agora); grade(22, 6): passo 5, topo ceil(22/5)*5 = 25
   await expect(c1.locator(".rel-grade span")).toHaveText(["0", "5", "10", "15", "20", "25"]);
-  // A-8: a linha de baixo diz 0
-  await expect(c1.locator(".rel-grade[data-zero='true']")).toHaveText("0");
-  // A-8: Enter liga a tabela e o botão diz que está ligado; o gráfico sai
+  // A-8: a linha de baixo diz 0 (o atributo data-zero sai vazio, sem valor)
+  await expect(c1.locator(".rel-grade[data-zero]")).toHaveText("0");
+  // A-8: Enter liga a tabela e o botão diz que está ligado; o gráfico sai. Antes do clique, espera o dado da legenda
+  await expect(c1.locator("li[data-situacao='concluida']")).toHaveText("Concluída 10");
   const botao = botaoTabela(page, TITULOS.situacoes);
   await botao.focus();
   await page.keyboard.press("Enter");
@@ -238,6 +247,16 @@ test("RL-2 (A-2, A-8, A-9, R-2): histórias em cada situação: legenda de agora
   expect(await linhas(tab)).toEqual(tabelaSituacoes(gabarito.todas.porSituacao.dias));
   await expect(tab.locator("tbody tr")).toHaveCount(24);
   await expect(celula(tab, 23, 0)).toHaveText("01/12");
+  // A-2, A-9 e a frase do dia 22: linha 0 = agora; 1 = 23/12; 2 = 22/12; 3 = 21/12; 15 = 09/12; 14 = 10/12
+  //   colunas: 0 dia, 1 concluída, 2 andamento, 3 esperando, 4 planejada
+  await expect(celula(tab, 2, 0)).toHaveText("22/12");
+  await expect(celula(tab, 2, 1)).toHaveText("9"); // 22/12: 9 prontas
+  await expect(celula(tab, 3, 0)).toHaveText("21/12");
+  await expect(celula(tab, 3, 1)).toHaveText("10"); // 21/12: 10 prontas, uma a mais que 22/12 (a 51 foi reaberta)
+  await expect(celula(tab, 15, 0)).toHaveText("09/12");
+  await expect(celula(tab, 15, 4)).toHaveText("2"); // 09/12 planejada: 21 e 70; a 19 e a 20 (canceladas) não contam
+  await expect(celula(tab, 14, 0)).toHaveText("10/12");
+  await expect(celula(tab, 14, 4)).toHaveText("1"); // 10/12 planejada: só a 70
 });
 
 test("RL-3 (A-3, A-8, R-3): entregas por dia: 24 colunas, 31 com o primeiro pedido há 60 dias, 12 só com a Padaria; mediana sem hoje; Espaço", async ({ page, start }) => {
@@ -245,13 +264,13 @@ test("RL-3 (A-3, A-8, R-3): entregas por dia: 24 colunas, 31 com o primeiro pedi
   await page.clock.setFixedTime(AGORA);
   const dados = dadosCena();
   await serve(page, dados);
-  // A-3: a base: 24 colunas (01/12 a 24/12); a mediana sai de 23 dias fechados, sem hoje: 14 dos 23 são zero, então 0
+  // A-3: a base: 24 colunas (01/12 a 24/12); a frase é a de FRASE_ENTREGAS (mediana 0, p90 1, p99 1,8, 23 dias fechados, sem hoje)
   await abre(page, app, "/agile?visao=relatorios");
   const c2 = cartao(page, TITULOS.entregas);
-  await expect(c2.locator(".rel-cab p")).toHaveText("Na mediana, 0 histórias por dia. Os pontos dizem se foram grandes ou pequenas.");
+  await expect(c2.locator(".rel-cab p")).toHaveText(FRASE_ENTREGAS);
   await expect(c2.locator(".rel-colunas").first().locator(":scope > span")).toHaveCount(24);
-  // A-8: a linha de baixo diz 0 nas duas escalas
-  await expect(c2.locator(".rel-grade[data-zero='true']")).toHaveText(["0", "0"]);
+  // A-8: a linha de baixo diz 0 nas duas escalas (data-zero sem valor)
+  await expect(c2.locator(".rel-grade[data-zero]")).toHaveText(["0", "0"]);
   // A-8: Espaço liga e desliga; a tabela troca o gráfico
   const botao = botaoTabela(page, TITULOS.entregas);
   await botao.focus();
@@ -266,10 +285,11 @@ test("RL-3 (A-3, A-8, R-3): entregas por dia: 24 colunas, 31 com o primeiro pedi
   await page.keyboard.press(" ");
   await expect(botao).toHaveAttribute("aria-pressed", "false");
 
-  // A-3: só com a Padaria: 12 colunas, e a mediana diz 1 história (esperado.json, padaria.porDia: mediana 1)
+  // A-3: só com a Padaria: 12 colunas, e a frase com 1 história na mediana. Padaria: 11 dias fechados, em ordem 0 0 0 0 0 1 1 1 1 1 2:
+  //   mediana 1 (a 6ª); p90: posição 10 × 0,9 = 9 → 1; p99: posição 10 × 0,99 = 9,9 → 1 e 2 → 1 + 0,9 = 1,9; 11 dias contados
   dados.agile = cenaAgile();
   await abre(page, app, "/agile?visao=relatorios&factory=padaria");
-  await expect(c2.locator(".rel-cab p")).toHaveText("Na mediana, 1 história por dia. Os pontos dizem se foram grandes ou pequenas.");
+  await expect(c2.locator(".rel-cab p")).toHaveText("Na mediana, 1 história por dia; p90 de 1 e p99 de 1,9. Dias contados: 11. Os pontos dizem se foram grandes ou pequenas.");
   await expect(c2.locator(".rel-colunas").first().locator(":scope > span")).toHaveCount(12);
   await botao.click();
   await expect(c2.getByRole("table").locator("tbody tr")).toHaveCount(12);
@@ -290,6 +310,9 @@ test("RL-4 (A-4, A-8, R-4): quanto custa cada tamanho: a mediana das prontas com
   const tamanhos = c3.locator(".rel-linhas li");
   // A-4: sem 13 e 21 (não há pronta com esses pontos). Só tamanhos com pronta com custo maior que zero
   await expect(tamanhos.locator(".agile-pontos")).toHaveText(["1", "2", "3", "5", "8"]);
+  await expect(tamanhos).toHaveCount(5);
+  // A-4, o maior de cada um (com menos de dez, não há p90 nem p99): 0,60; 2,75; 3,20; 9,75; 14,20
+  await expect(tamanhos.locator(".rel-cauda")).toHaveText(["o maior US$ 0,60", "o maior US$ 2,75", "o maior US$ 3,20", "o maior US$ 9,75", "o maior US$ 14,20"]);
   // A-4, conta: tamanho 1 = mediana de 81 (US$ 0,40) e 82 (US$ 0,60) = US$ 0,50, 2 histórias
   //   tamanho 2 = 83 (US$ 1,50) e 62 (US$ 2,75): 2,125, arredondado a US$ 2,13 (esperado.json, porTamanho: 2125000000), 2 histórias
   //   tamanho 3 = 13 (US$ 2,25) e 84 (US$ 3,20): 2,725 = US$ 2,73, 2 histórias (D3: mediana, não média)
@@ -305,7 +328,7 @@ test("RL-4 (A-4, A-8, R-4): quanto custa cada tamanho: a mediana das prontas com
   expect(margens).toBe(1);
 });
 
-test("RL-5 (A-5, R-5): do pedido ao fim: linha Todas, uma por factory com pronta, 9 em 10 só a partir de dez, legenda também no celular", async ({ page, start }) => {
+test("RL-5 (A-5, R-5, R-15): do pedido ao fim: linha Todas, uma por factory com pronta, p90 e p99 só a partir de dez (senão, o maior), legenda também no celular", async ({ page, start }) => {
   const app = await start();
   await page.clock.setFixedTime(AGORA);
   await serve(page, dadosCena());
@@ -315,32 +338,38 @@ test("RL-5 (A-5, R-5): do pedido ao fim: linha Todas, uma por factory com pronta
   // A-5: Todas primeiro, e as factories com pronta na ordem de /api/agile (Oficina, Biblioteca e Sem factory não têm pronta: sem linha)
   await expect(tab.locator("tbody tr")).toHaveCount(5);
   await expect(tab.locator("tbody tr td:first-child")).toHaveText(["Todas", "Padaria", "Horta", "Correio", "Ateliê"]);
-  // A-5, Todas: 10 prontas; mediana 91800000 ms = 25,5 h = 1 d 1 h; 9 em 10 = 329220000 ms = 91,45 h = 3 d 19 h
+  // Colunas: 0 factory, 1 prontas, 2 metade até, 3 p90 até, 4 p99 até, 5 faixas. Com menos de dez, a 3 e a 4 viram uma só ("o maior"),
+  // e as faixas caem para a 4. Por isso as faixas são lidas pela classe rel-divide, e não pela posição.
+  // A-5, Todas: 10 prontas; mediana 91800000 ms = 25,5 h = 1 d 1 h; p90 329220000 ms = 91,45 h = 3 d 19 h; p99 677682000 ms = 188,2 h = 7 d 20 h
   await expect(celula(tab, 0, 1)).toHaveText("10");
   await expect(celula(tab, 0, 2)).toHaveText("1 d 1 h");
   await expect(celula(tab, 0, 3)).toHaveText("3 d 19 h");
+  await expect(celula(tab, 0, 4)).toHaveText("7 d 20 h");
   // A-5, faixas de Todas: até 1 h = 2 (81, 82); de 1 h a 1 dia = 3; mais de 1 dia = 5. Cada faixa leva os três números no title
-  const titulosFaixas = async (linha: number) => celula(tab, linha, 4).locator("[title]").evaluateAll((els) => els.map((e) => e.getAttribute("title") ?? ""));
-  const todas = await titulosFaixas(0);
+  const faixasDe = (linha: number) => tab.locator("tbody tr").nth(linha).locator("td.rel-divide [title]").evaluateAll((els) => els.map((e) => e.getAttribute("title") ?? ""));
+  const todas = await faixasDe(0);
   expect(todas.length, "faixas com title na linha Todas").toBeGreaterThan(0);
   for (const t of todas) expect(t).toMatch(/até 1 h: 2[\s\S]*de 1 h a 1 dia: 3[\s\S]*mais de 1 dia: 5/);
-  // A-5, Padaria: 7 prontas; mediana 82800000 ms = 23 h; 9 em 10 = "–" (com menos de dez); faixas 2, 3, 2
+  // A-5, Padaria: 7 prontas; mediana 82800000 ms = 23 h; faixas 2, 3, 2. Com menos de dez, o "o maior" no lugar do p90 e do p99: 286200000 ms = 79,5 h = 3 d 7 h
   await expect(celula(tab, 1, 0)).toHaveText("Padaria");
   await expect(celula(tab, 1, 1)).toHaveText("7");
   await expect(celula(tab, 1, 2)).toHaveText("23 h");
-  await expect(celula(tab, 1, 3)).toContainText("–");
-  const padaria = await titulosFaixas(1);
+  await expect(celula(tab, 1, 3)).toHaveText("o maior: 3 d 7 h");
+  const padaria = await faixasDe(1);
   expect(padaria.length, "faixas com title na linha Padaria").toBeGreaterThan(0);
   for (const t of padaria) expect(t).toMatch(/até 1 h: 2[\s\S]*de 1 h a 1 dia: 3[\s\S]*mais de 1 dia: 2/);
-  // A-5: Horta (79 h = 3 d 7 h), Correio (199 h = 8 d 7 h) e Ateliê (27 h = 1 d 3 h): uma pronta cada, "–" no 9 em 10
+  // A-5: Horta (79 h = 3 d 7 h), Correio (199 h = 8 d 7 h) e Ateliê (27 h = 1 d 3 h): uma pronta cada, o "o maior" no lugar do p90 e do p99
   await expect(celula(tab, 2, 2)).toHaveText("3 d 7 h");
+  await expect(celula(tab, 2, 3)).toHaveText("o maior: 3 d 7 h");
   await expect(celula(tab, 3, 2)).toHaveText("8 d 7 h");
+  await expect(celula(tab, 3, 3)).toHaveText("o maior: 8 d 7 h");
   await expect(celula(tab, 4, 2)).toHaveText("1 d 3 h");
-  for (const linha of [2, 3, 4]) await expect(celula(tab, linha, 3)).toContainText("–");
-  // A-5: a legenda explica o "–" e, no celular (390 px), as faixas somem mas a frase fica
-  await expect(c4.locator(".rel-legenda")).toContainText("menos de 10 prontas");
+  await expect(celula(tab, 4, 3)).toHaveText("o maior: 1 d 3 h");
+  // A-5: embaixo da tabela, a frase que explica o "o maior"; no celular (390 px) ela continua
+  const NOTA = "Com menos de 10 prontas, no lugar do p90 e do p99 vai o maior tempo.";
+  await expect(c4.locator(".rel-legenda")).toContainText(NOTA);
   await page.setViewportSize({ width: 390, height: 800 });
-  await expect(c4.locator(".rel-legenda")).toContainText("menos de 10 prontas");
+  await expect(c4.locator(".rel-legenda")).toContainText(NOTA);
   await expect(c4.locator(".rel-legenda")).toBeVisible();
 });
 
@@ -383,6 +412,8 @@ test("RL-7 (A-7, R-7): onde está o que falta: até oito épicos com ponto abert
   // A-7, conta (faltam = total − concluídas): EP-7 13 de 13 (ATE-61); EP-1 10 de 33 (33 − 23); EP-3 8 de 13; EP-2 5 de 5 (PAD-16); EP-6 3 de 11;
   //   EP-4 2 de 2 (OFI-31); EP-5 1 de 1 (BIB-41). EP-8 (ATE-62, pronta) não tem falta e não aparece
   expect(await atributos(c6.locator("a[href^='/agile/epicos/']"), "href")).toEqual(["/agile/epicos/EP-7", "/agile/epicos/EP-1", "/agile/epicos/EP-3", "/agile/epicos/EP-2", "/agile/epicos/EP-6", "/agile/epicos/EP-4", "/agile/epicos/EP-5"]);
+  // A-7: sete épicos abertos (EP-8 de fora); o texto de cada um é "faltam" a partir de dois, e "falta" com um
+  await expect(c6.locator("li")).toHaveCount(7);
   await expect(c6.locator("li")).toContainText(["faltam 13 de 13", "faltam 10 de 33", "faltam 8 de 13", "faltam 5 de 5", "faltam 3 de 11", "faltam 2 de 2", "falta 1 de 1"]);
   await expect(c6.locator("a[href='/agile/epicos/EP-8']")).toHaveCount(0);
   await expect(c6.locator("a", { hasText: "Vitrine de outono" })).toHaveAttribute("href", "/agile/epicos/EP-7");
@@ -413,6 +444,7 @@ test("RL-8 (A-10, A-11, A-9, R-10, R-11): a factory escolhida segue nos seis; va
   await expect(celula(tab4, 0, 0)).toHaveText("Padaria");
   await expect(celula(tab4, 0, 1)).toHaveText("7");
   await expect(celula(tab4, 0, 2)).toHaveText("23 h");
+  await expect(celula(tab4, 0, 3)).toHaveText("o maior: 3 d 7 h"); // 7 prontas: sem p90 nem p99; o maior 286200000 ms = 79,5 h
   // A-10: onde está o que falta, só dos épicos da Padaria: EP-1 (10 de 33) e EP-2 (5 de 5)
   const c6 = cartao(page, TITULOS.falta);
   await expect(c6.locator("li")).toHaveCount(2);
@@ -447,7 +479,7 @@ test("RL-8 (A-10, A-11, A-9, R-10, R-11): a factory escolhida segue nos seis; va
   await expect(c1.locator("li[data-situacao='planejada']")).toHaveText("Planejada 4");
   await expect(c1.locator("li[data-situacao='concluida']")).toHaveText("Concluída 10");
   await expect(c1.locator("svg path[data-situacao]")).toHaveCount(4);
-  await expect(cartao(page, TITULOS.entregas).locator(".rel-cab p")).toHaveText("Na mediana, 0 histórias por dia. Os pontos dizem se foram grandes ou pequenas.");
+  await expect(cartao(page, TITULOS.entregas).locator(".rel-cab p")).toHaveText(FRASE_ENTREGAS);
   await expect(celula(cartao(page, TITULOS.pedido).getByRole("table"), 0, 1)).toHaveText("10");
   await expect(cartao(page, TITULOS.aberto).locator(".rel-cab p")).toHaveText("12 histórias abertas, contadas desde o pedido.");
 });
@@ -548,7 +580,7 @@ test("RL-10 (A-14, A-15, R-14, R-15): quatro larguras, dois temas e três idioma
   }
 });
 
-test("RL-11 (A-13, R-13): o primeiro pedido volta em até 1 s; com a rota com erro, aparece 'Tentar de novo', que resolve quando ela volta", async ({ page, start }) => {
+test("RL-11 (A-13, R-13): o primeiro pedido volta em até 1 s; com a rota nova ou o /api/agile com erro, aparece 'Tentar de novo', que resolve quando ela volta", async ({ page, start }) => {
   const app = await start();
   await page.clock.setFixedTime(AGORA);
   const dados = dadosCena();
@@ -567,6 +599,19 @@ test("RL-11 (A-13, R-13): o primeiro pedido volta em até 1 s; com a rota com er
   // a rota volta: o botão resolve
   dados.falha = false;
   await tentar.click();
+  await expect(cartao(page, TITULOS.situacoes)).toBeVisible();
+  await expect(cartao(page, TITULOS.situacoes).locator("li[data-situacao='concluida']")).toHaveText("Concluída 10");
+
+  // A-13 e R-13: /api/agile com erro e a rota nova bem. A aba pede as duas: sem nada guardado, o bloco de erro, com "Tentar de novo" das duas
+  dados.falha = false;
+  dados.falhaAgile = true;
+  await page.reload();
+  await expect(page.getByText("Não foi possível carregar os dados.", { exact: true })).toBeVisible();
+  const tentarDeNovo = page.getByRole("button", { name: "Tentar de novo", exact: true });
+  await expect(tentarDeNovo).toBeVisible();
+  // a rota volta: o botão resolve, e os seis aparecem com os números da cena (a 10 concluídas, 22 histórias)
+  dados.falhaAgile = false;
+  await tentarDeNovo.click();
   await expect(cartao(page, TITULOS.situacoes)).toBeVisible();
   await expect(cartao(page, TITULOS.situacoes).locator("li[data-situacao='concluida']")).toHaveText("Concluída 10");
 });

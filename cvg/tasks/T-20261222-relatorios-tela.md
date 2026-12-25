@@ -16,10 +16,11 @@ touches_paths:
   - src/components/Agile.tsx
   - src/components/ComoTrabalhamos.tsx
   - src/lib/idioma.ts
+  - src/lib/relatorios.ts
 creates_paths:
   - src/components/Relatorios.tsx
   - src/components/relatorios.css
-  - src/components/visoes.css
+  - src/lib/passagens.ts
   - src/i18n/agile-relatorios.json
   - tests/e2e/agile-relatorios.spec.ts
 source_note: "F18a relatorios-tela"
@@ -43,6 +44,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/agile-relatorios.spec.ts
+    - tests/unit/relatorios.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -63,30 +65,33 @@ Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal
 - "toda a UI precisa estar de acordo com o padrão numérico"
 - "acontece bastante isso no site, já te pedi para resolver"
 
-Esta folha é só a tela: a visão, o CSS, os textos e o botão na aba. As contas são da folha 1 (`src/lib/relatorios.ts`). A rota `/api/agile/trabalho` e a página do épico são da tarefa 282. Base: `painel-v1`.
+Esta folha é a tela e a troca das contas de `src/lib/relatorios.ts` para mediana, p90, p99 e o maior (spec v2, `SPEC_F87_RELATORIOS.md`, 24/12/2026 20:00). A folha 1 (contas) já está entregue (PR #430). A rota `/api/agile/trabalho` e a página do épico são da tarefa 282. Base: `painel-v1`.
 
 ## Goal
 
-A visão Relatórios da aba Agile: os seis relatórios numa página, em cartões, com os dois gráficos de desenho trocáveis pela tabela. Sem conta nova, sem rota nova, sem cor fixa em `.ts` ou `.tsx`.
+A visão Relatórios da aba Agile: os seis relatórios numa página, em cartões, com os dois gráficos de desenho trocáveis pela tabela. Os três relatórios com mediana (3, 4 e 5) passam a mostrar mediana, p90, p99 e quantos são, e, abaixo de dez casos, o maior no lugar do p90 e do p99. Sem rota nova, sem cor fixa em `.ts` ou `.tsx`.
 
 ## Context
 
-- Já no `painel-v1`: `src/lib/relatorios.ts`, a rota `/api/agile/trabalho`, a página do épico e `Barra`, exportada de `src/components/Agile.tsx` (exporte também o tipo `Historia` se precisar). `VisoesDaAgile` (em `ComoTrabalhamos.tsx`) ainda é um par de botões.
+- Spec v2: `~/.local/share/agent-observatory-specs/SPEC_F87_RELATORIOS.md`, versão 2. Requisitos R-1 a R-16, aceite A-1 a A-15, decisões D1 a D9, anexos A (arquivos), B (contas), C (tela), E (bordas) e G (provas).
+- Já no `painel-v1`: `src/lib/relatorios.ts` (ainda com `mediana` e `noveEmDez`, a trocar), `src/lib/medidas.ts` (`quantil` e `medidas`; `medidas` devolve `casos`, não `n`: use o que existe), a rota `/api/agile/trabalho`, a página do épico e `Barra`, exportada de `src/components/Agile.tsx` (exporte também o tipo `Historia` se precisar).
+- `VisoesDaAgile` (em `src/components/ComoTrabalhamos.tsx`) já é uma lista de pares (valor, nome) com o `select.agile-visao`, e `src/components/visoes.css` já existe. Não crie nem copie `visoes.css`: só acrescente a linha de "Relatórios".
 - Marcação de referência: `tests/fixtures/agile-relatorios/marcacao-relatorios.txt`. Estrutura, classes, atributos e ordem. Onde ela divergir de `contas.mjs`, vale `contas.mjs`.
-- CSS pronto: `tests/fixtures/agile-relatorios/relatorios.css`, copiado inteiro com `cp` para `src/components/relatorios.css`. sha256 `7c67a82d861f94a557c921c80b0c8f28e1d1ff7594206ef68b20ae8fb597f9c3`.
-- Textos prontos: `tests/fixtures/agile-relatorios/agile-relatorios.json`, copiado com `cp` para `src/i18n/agile-relatorios.json`. sha256 `12235f6231d055e0cb232c5306bccdfc07a416ee2fe0e025ff7845d18f0c078e`.
-- Cena: `tests/fixtures/agile-relatorios/cena.json`, com `agora` 1798124400000 (24/12/2026 12:00 de Brasília). Números em `tests/fixtures/agile-relatorios/esperado.json`.
+- CSS pronto: `tests/fixtures/agile-relatorios/relatorios.css`, copiado inteiro com `cp` para `src/components/relatorios.css`. sha256 `d74fc9aad3459df787515ddd7686cf3c2d29e490c2722e0ecf8385f770df3d1b`.
+- Textos prontos: `tests/fixtures/agile-relatorios/agile-relatorios.json`, copiado com `cp` para `src/i18n/agile-relatorios.json`. sha256 `5be0bffb38a7454b9310fc33a69af2f6abf789d12cda9017ebf64c53fe377f71`.
+- Cena: `tests/fixtures/agile-relatorios/cena.json`, com `agora` 1798124400000 (24/12/2026 12:00 de Brasília). Números em `tests/fixtures/agile-relatorios/esperado.json` (v2: traz `p90`, `p99` e `maior` nos três relatórios com mediana). sha256 `6687d9f0be120491f8c1e35099667a0a748516f59c1577782916cb1854ae4ae0`.
+- Os prontos de `tests/fixtures/agile-relatorios/` são copiados pela supervisora antes do bind. Confira os sha256 acima depois do `cp`. Se algum não bater, pare e registre na entrega.
 - Componente `Agile` passa `dados`, `tentar`, `factory` e `cab`. A visão pede `/api/agile/trabalho` com `useBusca` (`src/components/data.ts`), `useLiveCalmo(30_000)` e `useBatida(30_000)`. `agora` é `certo` da rota, nunca `Date.now()`: com a pausa, a idade não anda.
 - Os hooks e o relógio são os de hoje no repositório. O cabeçalho (`cab`) é só título, pílula e visões; aqui não há busca nem escolha entre histórias e pontos.
-- Sha256 dos prontos conferidos depois do `cp`. Se algum não bater, pare e registre na entrega.
+- Regra do "9 em 10" e do p90/p99 (D9): a mesma de `quantil`, em `src/lib/medidas.ts`. Com menos de dez casos, p90 e p99 são nulos e vale o maior (D4).
 
 ## Behavior
 
 - **B-1** — A aba Agile tem a visão `visao=relatorios` com seis cartões, na ordem: histórias em cada situação, entregas por dia, quanto custa cada tamanho, do pedido ao fim, há quanto tempo está aberto, onde está o que falta. O botão "Relatórios" fica entre "Linha do tempo" e "Como trabalhamos". [pedido: "Precisamos criar uma aba de Agile, onde seja possível ter essa visão de Product Management"] [pedido: "seis relatórios: histórias em cada situação, entregas por dia, quanto custa cada tamanho, do pedido ao fim, há quanto tempo está aberto e onde está o que falta"] Prova: eval_2 (RL-1).
-- **B-2** — "Histórias em cada situação" é um gráfico de 01/12 até agora, com a escala parando em 25. Ao lado: Planejada 4, Esperando 4, Em andamento 4, Concluída 10 (número de agora). Na tabela, 24 linhas: "agora" em cima, 23/12 com 10, 3, 3 e 4, e 22/12 com 9, 4, 0 e 6. O dia 22 tem uma pronta a menos que o dia 21 (10, 2, 0 e 5) porque uma história foi reaberta. [pedido: "histórias em cada situação"] Prova: eval_2 (RL-2). Números de `esperado.json`, `todas.porSituacao.dias`.
-- **B-3** — "Entregas por dia" tem 24 colunas na cena; 13/12 tem 2 histórias e 2 pontos; 19/12 e 23/12 têm 1 e 8. A frase diz "Na mediana, 0 histórias por dia." Só com a Padaria: 12 colunas e "1 história". Com o primeiro pedido há 60 dias: 31 colunas. [pedido: "seis relatórios: histórias em cada situação, entregas por dia, quanto custa cada tamanho, do pedido ao fim, há quanto tempo está aberto e onde está o que falta"] Prova: eval_2 (RL-3). Números de `esperado.json`, `todas.porDia`.
-- **B-4** — "Quanto custa cada tamanho": tamanho 1 com US$ 0,50 (2 histórias); tamanho 2 com US$ 2,13 (2); tamanho 3 com 2,73 (2); tamanho 5 com 7,63 (2); tamanho 8 com 14,20 (1 história, porque a outra de 8 pontos não tem custo e não entra). Tamanhos 13 e 21 não aparecem. [pedido: "quanto custa cada tamanho"] Prova: eval_2 (RL-4). Números de `esperado.json`, `todas.porTamanho`.
-- **B-5** — "Do pedido ao fim": Todas, com 10 prontas, metade até 1 d 1 h, 9 em 10 até 3 d 19 h, faixas de 2, 3 e 5. Padaria, com 7, 23 h e faixas de 2, 3 e 2. Padaria, Horta, Correio e Ateliê mostram "–" no "9 em 10", e embaixo da tabela aparece "– menos de 10 prontas", também no celular. Factory sem nenhuma pronta não tem linha. [pedido: "do pedido ao fim"] Prova: eval_2 (RL-5). Números de `esperado.json`, `todas.doPedidoAoFim` e `padaria.doPedidoAoFim`.
+- **B-2** — "Histórias em cada situação" é um gráfico de 01/12 até agora, com a escala parando em 25. Ao lado: Planejada 4, Esperando 4, Em andamento 4, Concluída 10 (número de agora). Na tabela, 24 linhas: "agora" em cima, 23/12 com 10, 3, 3 e 4, e 22/12 com 9, 4, 0 e 6. O dia 22 tem uma pronta a menos que o dia 21 (10, 2, 0 e 5) porque uma história foi reaberta. [pedido: "histórias em cada situação"] Prova: eval_2 (RL-2). Números de `esperado.json`, `todas.porSituacao`.
+- **B-3** — "Entregas por dia" tem 24 colunas na cena, em duas escalas separadas (histórias e pontos). 13/12 tem 2 histórias e 2 pontos; 19/12 e 23/12 têm 1 e 8. A frase diz "Na mediana, 0 histórias por dia; p90 de 1 e p99 de 1,8. Dias contados: 23." Hoje não entra na conta, mas a coluna aparece com a palavra "hoje". Só com a Padaria: 12 colunas, "1 história" e os números de `esperado.json`. Com o primeiro pedido há 60 dias: 31 colunas. Abaixo de dez dias contados, a frase traz "o maior" no lugar do p90 e do p99 (R-15). [pedido: "seis relatórios: histórias em cada situação, entregas por dia, quanto custa cada tamanho, do pedido ao fim, há quanto tempo está aberto e onde está o que falta"] Prova: eval_2 (RL-3). Números de `esperado.json`, `todas.porDia` e `padaria.porDia`.
+- **B-4** — "Quanto custa cada tamanho": das prontas de cada tamanho, mediana do custo, p90, p99 e quantas são. Tamanho 1: US$ 0,50, 2 histórias, "o maior US$ 0,60". Tamanho 2: US$ 2,13 (2). Tamanho 3: US$ 2,73, 2 histórias, maior US$ 3,20. Tamanho 5: US$ 7,63, 2 histórias, maior US$ 9,75. Tamanho 8: US$ 14,20, 1 história, maior US$ 14,20: a outra de 8 pontos não tem custo e não entra. Nenhum tamanho tem p90 nem p99, porque nenhum chega a dez. Tamanhos 13 e 21 não aparecem. Tamanho sem custo conhecido não aparece como zero. [pedido: "quanto custa cada tamanho"] Prova: eval_2 (RL-4). Números de `esperado.json`, `todas.porTamanho`.
+- **B-5** — "Do pedido ao fim": Todas, com 10 prontas, mediana até 1 d 1 h, p90 até 3 d 19 h, p99 até 7 d 20 h, faixas de 2, 3 e 5. Padaria, com 7 prontas, mediana 23 h e faixas de 2, 3 e 2. Padaria, Horta, Correio e Ateliê mostram "o maior: …" no lugar do p90 e do p99, e embaixo da tabela aparece "Com menos de 10 prontas, no lugar do p90 e do p99 vai o maior tempo.", também no celular. Factory sem nenhuma pronta não tem linha. A linha "Todas" vem primeiro, em negrito; as factories seguem a ordem de `/api/agile`. Com uma factory escolhida, só a linha dela. [pedido: "do pedido ao fim"] Prova: eval_2 (RL-5). Números de `esperado.json`, `todas.doPedidoAoFim` e `padaria.doPedidoAoFim`.
 - **B-6** — "Há quanto tempo está aberto": "12 histórias abertas, contadas desde o pedido.", com 3, 2, 5 e 2 nas quatro faixas. A mais antiga é SEM-70, com 23 d 3 h, e o clique abre `/tarefas/70`. Cinco linhas no máximo. [pedido: "há quanto tempo está aberto"] Prova: eval_2 (RL-6). Números de `esperado.json`, `todas.abertas`.
 - **B-7** — "Onde está o que falta": sete épicos, de EP-7 ("faltam 13 de 13") a EP-5 ("falta 1 de 1"). EP-8, todo pronto, não aparece. Com dez épicos abertos, aparecem oito. O nome leva a `/agile/epicos/<chave>`, a página da tarefa 282. [pedido: "onde está o que falta"] Prova: eval_2 (RL-7). Números de `esperado.json`, `todas.oQueFalta`.
 - **B-8** — Todo gráfico começa no zero: nos gráficos com escala, a linha de baixo diz 0; nas barras, o comprimento começa na mesma margem. "Tabela" existe em dois cartões (1 e 2), funciona com Enter e com Espaço, tem `aria-pressed`, e o `aria-label` diz o relatório: "Tabela: Entregas por dia". Cada cartão é uma `section` com `aria-labelledby` no seu `h2`. [pedido: "Todo gráfico começa no zero e tem a tabela ao lado."] Prova: eval_2 (RL-2 e RL-3).
@@ -97,19 +102,20 @@ A visão Relatórios da aba Agile: os seis relatórios numa página, em cartões
 - **B-13** — A resposta fica pronta antes de a página pedir. Com a rota respondendo erro, aparece "Não foi possível carregar os dados." com "Tentar de novo", que resolve quando a rota volta. Os dois botões "Tentar de novo" (da rota e de `/api/agile`) são os da aba. [pedido: "acontece bastante isso no site, já te pedi para resolver"] Prova: eval_2 (RL-11, falha e volta). O tempo de 1 s não tem prova aqui (ver Sem prova).
 - **B-14** — Tudo segue o idioma e o tema. Os textos vêm de `src/i18n/agile-relatorios.json` (32 textos), e nenhum texto de tela fica em português quando a bandeira é outra. Nome de épico e título de história não são traduzidos. [pedido: "que traduza tudo, menos os inputs do usuário e os traces etc."] Prova: eval_1 (`tests/unit/idioma.spec.ts` e `tests/unit/idioma-principal.spec.ts`) e eval_2 (RL-10, três idiomas).
 - **B-15** — Os números seguem o padrão numérico do idioma: "US$ 14,20" em português e "US$ 14.20" em inglês. Tudo funciona só pelo teclado. Contraste de 4,5:1 ou mais em todo texto. [pedido: "toda a UI precisa estar de acordo com o padrão numérico"] Prova: eval_2 (RL-10 e RL-2/RL-3 com Enter e Espaço).
-- **B-16** — O desenho é o do ensaio: os cartões 1 e 6 ocupam as duas colunas (`rel-largo`), a página não rola para o lado, e em 1272, 984, 390 e 360 px, nos dois temas, nada corta e nenhuma palavra quebra no meio. Os alvos têm 44 px até 1200. [pedido: "ser muito bonito é fundamental"] Prova: eval_2 (RL-10, quatro larguras e dois temas).
+- **B-16** — O desenho é o do ensaio: os cartões 1 e 6 ocupam as duas colunas (`rel-largo`), a página não rola para o lado, e em 1272, 984, 390 e 360 px, nos dois temas, nada corta e nenhuma palavra quebra no meio. Os alvos têm 44 px até 1200. Relatório 4 abaixo de 1200 px: as faixas somem e fica só a coluna de números. [pedido: "ser muito bonito é fundamental"] Prova: eval_2 (RL-10, quatro larguras e dois temas).
+- **B-17** — Mediana, p90, p99 e o maior são uma conta só (`medidas` de `src/lib/medidas.ts`, D9), usada pelos relatórios 2, 3 e 4 (`porDia`, `porTamanho`, `doPedidoAoFim`). Com menos de dez casos, p90 e p99 são nulos e a tela mostra o maior e quantos são; com dez, o p90 e o p99 aparecem (nascem na décima). `src/lib/relatorios.ts` não exporta mais `mediana` nem `noveEmDez`. Nenhum número que já está no ar muda. [pedido: "seis relatórios: histórias em cada situação, entregas por dia, quanto custa cada tamanho, do pedido ao fim, há quanto tempo está aberto e onde está o que falta"] Prova: eval_1 (`tests/unit/relatorios.spec.ts`, p90 e p99 com `toBeCloseTo`, e o caso de nove e dez prontas) e eval_2 (RL-4 e RL-5).
 
 ## Onde mexer
 
-1. `src/components/Relatorios.tsx` (novo): a visão. Seis `section.rel-cartao` numa `div.rel`, conforme `marcacao-relatorios.txt`. A conta vem de `src/lib/relatorios.ts`; `tempo` (até duas unidades) é uma função local deste arquivo, não exportada.
-2. `src/components/relatorios.css` (novo): `cp` do `relatorios.css` pronto, inteiro.
-3. `src/i18n/agile-relatorios.json` (novo): `cp` do JSON pronto, já sem a chave "Tabela".
-4. `src/lib/idioma.ts`: um `import` e uma entrada em `TEXTOS` com `...agileRelatorios`.
-5. `src/components/Agile.tsx`: a linha que troca para a visão `relatorios`, depois de todos os hooks, ao lado da de `como`. Se a 282 deixou `Barra` dentro de `Andamento`, extraia `Barra({ historias, medida })` sem copiar.
-6. `src/components/ComoTrabalhamos.tsx`: "Relatórios" na lista das visões (só a linha dela).
-7. `src/components/visoes.css` (novo): `cp` de `tests/fixtures/agile-relatorios/visoes.css`, importado em `ComoTrabalhamos.tsx`. `VisoesDaAgile` passa a ser uma lista de pares (valor, nome) que desenha os botões (Épicos, Relatórios, Como trabalhamos) e um `select.agile-visao` com `aria-label` "Visão"; sem o select, o CSS esconde a escolha no celular.
+1. `src/lib/relatorios.ts` (já existe): `porDia`, `porTamanho` e `doPedidoAoFim` passam a devolver `medidas(...)` de `src/lib/medidas.ts`, no formato de `medidas`, `{ casos, mediana, p90, p99, maior }`, sem trocar nome (`esperado.json` chama `casos` de `n`; o teste converte). Sem valor, `null` (`porDia` devolve `medidas: null`). `mediana` e `noveEmDez` saem do arquivo. Nenhuma conta de `porSituacao`, `abertas`, `oQueFalta` ou `grade` muda.
+2. `src/components/Relatorios.tsx` (novo): a visão. Seis `section.rel-cartao` numa `div.rel`, conforme `marcacao-relatorios.txt`. A conta vem de `src/lib/relatorios.ts`; `tempo` (até duas unidades, sem segundos: "47 min", "1 h 8 min", "2 d 11 h") vai em `src/lib/passagens.ts` (novo), só com essa função.
+3. `src/components/relatorios.css` (novo): `cp` do `relatorios.css` pronto, inteiro.
+4. `src/i18n/agile-relatorios.json` (novo): `cp` do JSON pronto, já sem a chave "Tabela".
+5. `src/lib/idioma.ts`: um `import` e uma entrada em `TEXTOS` com `...agileRelatorios`.
+6. `src/components/Agile.tsx`: a linha que troca para a visão `relatorios`, depois de todos os hooks, ao lado da de `como`. Se a 282 deixou `Barra` dentro de `Andamento`, extraia `Barra({ historias, medida })` sem copiar.
+7. `src/components/ComoTrabalhamos.tsx`: acrescente só a linha `["relatorios", "Relatórios"]` em `VISOES`, entre "Linha do tempo" e "Como trabalhamos". A lista de pares, os botões e o `select.agile-visao` já existem; `visoes.css` já existe e já está importado. Não copie nada.
 
-Nenhum outro arquivo de produto. `tests/` não é editado pelo executor: `tests/e2e/agile-relatorios.spec.ts` (RL-1 a RL-11) é escrito pela supervisora antes do bind, como os testes da folha 1.
+Nenhum outro arquivo de produto. `tests/` não é editado pelo executor: `tests/e2e/agile-relatorios.spec.ts` (RL-1 a RL-11) e `tests/unit/relatorios.spec.ts` são escritos pela supervisora e por outro worker antes do bind.
 
 ## Bordas
 
@@ -143,19 +149,20 @@ eval_2() {
 5. Frase com número se testa com cena em que os números parecidos são diferentes (prontas e histórias totais).
 6. `Math.min()` de lista vazia dá infinito, e com `NaN` o gráfico some sem erro nenhum. Guardar a lista vazia antes.
 7. O repositório é público: só a cena inventada. A prova com dados de verdade fica fora dele.
-8. `tempo` não existe no repositório e não é exportado por nenhum arquivo desta folha: fica local em `Relatorios.tsx`.
+8. `tempo` não existe no repositório: crie só ele em `src/lib/passagens.ts`.
+9. `medidas` devolve `casos`, não `n`. Use `casos` na tela e nas frases. `abertas` segue com o seu próprio `n`.
 
 ## Mensagens esperadas na base
 
 - Sem `src/components/Relatorios.tsx` e sem a visão: RL-1 falha (vermelho), e o botão "Relatórios" não existe.
-- Com a visão e a conta errada (média no lugar de mediana, ou "9 em 10" com nove prontas): os números de `esperado.json` falham em RL-4 e RL-5.
+- Com a visão e a conta errada (média no lugar de mediana, ou p90 com nove casos): os números de `esperado.json` falham em RL-4 e RL-5.
 - Sem a rota 282: a visão não pode rodar; é o motivo de o bind esperar pela 282.
 
 ## Sem prova
 
 - Leitor de tela (A-8 de `SPEC_F87_RELATORIOS`): não conferido. O teste cobre aria-pressed, aria-label e a ordem do teclado, não a fala.
 - O tempo da resposta com o computador cheio, e o "em até 1 s" depois de ligar o site (A-13): não conferidos.
-- A nota do Designer, 9 ou mais (R-15): é revisão humana, não teste. Fica na conferência da prévia.
+- A nota do Designer, 9 ou mais (R-16 e A-15): é revisão humana, não teste. Fica na conferência da prévia.
 - Dados de verdade: fora do repositório.
 
 ## Validation Card
@@ -163,17 +170,17 @@ eval_2() {
 ```yaml
 success_criteria:
   - id: eval_1
-    description: "typecheck e unidade de idioma e de relatorios (textos da visão e contas)"
+    description: "typecheck, unidade de idioma e de relatorios (textos da visão, contas, p90, p99 e maior)"
     runnable: bash
     check_type: deterministic
-    verifies: [B-14]
+    verifies: [B-14, B-17, B-3, B-4, B-5]
     terminal: false
     expected_duration_sec: 120
   - id: eval_2
     description: "build fora da trava e tests/e2e/agile-relatorios.spec.ts (RL-1 a RL-11) contra o servidor compilado"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-10, B-11, B-12, B-13, B-14, B-15, B-16]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-10, B-11, B-12, B-13, B-14, B-15, B-16, B-17]
     terminal: true
     expected_duration_sec: 600
 retry_policy:
@@ -215,9 +222,10 @@ Reverter os arquivos da folha; estacionar com contexto.
 ## Anti-Patterns
 - editar qualquer teste existente ou os dois testes da folha
 - mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
+- criar ou copiar `visoes.css` (já existe) e voltar a `mediana` ou `noveEmDez` em `src/lib/relatorios.ts`
 
 ## Do-Not-Touch
-- `src/server/label.ts`, `src/server/derive.ts`, os testes
+- `src/server/label.ts`, `src/server/derive.ts`, os testes, `src/lib/medidas.ts`
 
 ## Open Questions
 (none)
