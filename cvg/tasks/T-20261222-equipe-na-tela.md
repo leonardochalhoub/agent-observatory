@@ -55,6 +55,10 @@ tests:
     - tests/e2e/tokenomics-equipe-tela.spec.ts
     - tests/e2e/tokenomics-equipe.spec.ts
     - tests/e2e/tokenomics-historia.spec.ts
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-25T04:59:41Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:290ae1b493f85ac8057bae8b5c692114aec689bd75fbb971f4dc2a6392056dab
 ---
 
 Papel: worker Lia | especialista-telas.
