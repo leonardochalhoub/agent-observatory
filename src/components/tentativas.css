@@ -3,12 +3,8 @@
 /* cor da pilha: um token só, nos dois temas */
 :root { --tent-folha: #71717a; }
 
-/* pilha: duas folhas só atrás, a 5 e 10 px. É box-shadow no cartão (.react-flow__node), não elemento: o nó do React Flow cria
-   contexto de empilhamento, então um filho com z-index negativo pintaria por cima do fundo dele. */
-.react-flow__node:has(.tent-faixa) {
-  --tent-pilha: 5px 5px 0 -1px var(--color-subtle), 5px 5px 0 0 var(--tent-folha),
-    10px 10px 0 -1px var(--color-subtle), 10px 10px 0 0 var(--tent-folha);
-}
+/* pilha: uma aba por anterior (--tent-pilha vem no style do nó, de Graph.tsx). É box-shadow no cartão (.react-flow__node), não
+   elemento: o nó do React Flow cria contexto de empilhamento, então um filho com z-index negativo pintaria por cima do fundo dele. */
 /* o brilho de cada situação é box-shadow (globals.css): a pilha se soma a ele */
 .react-flow__node.caixa-criado:has(.tent-faixa) { box-shadow: var(--tent-pilha), 0 0 10px var(--criado-g); }
 .react-flow__node.caixa-andamento:has(.tent-faixa) { box-shadow: var(--tent-pilha), 0 0 14px var(--run-g); }
@@ -20,23 +16,36 @@
 .react-flow__node.caixa-sem-resultado:has(.tent-faixa) { box-shadow: var(--tent-pilha), 0 0 6px var(--semres-g); }
 .react-flow__node.caixa-sem-sinal:has(.tent-faixa) { box-shadow: var(--tent-pilha); }
 
-/* a faixa é o botão, dentro do cartão: presa ao pé do nó. O padding do .grafo-no reserva o lugar, então ela entra na
+/* a faixa e o botão, dentro do cartão: presos ao pé do nó. O padding do .grafo-no reserva o lugar, então eles entram na
    altura medida. .grafo-no não pode ter position. */
-.grafo-no.tent-cartao { padding-bottom: 32px; }
+.grafo-no.tent-cartao { padding-bottom: 96px; }
+.grafo-no.tent-aberta { padding-bottom: 52px; }
+.tentativa { white-space: nowrap; }
+.tent-atual { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 10px; background: var(--color-ink); color: var(--color-canvas); font-size: 14px; font-weight: 600; }
+/* desaninhado: a anterior fica sem brilho (a faixa vermelha do alto não é brilho) */
+.graph .react-flow__node.react-flow__node.react-flow__node:has(.tent-antes) { box-shadow: none; }
+.graph .react-flow__node.react-flow__node.caixa-falhou:has(.tent-antes) { box-shadow: inset 0 3px 0 var(--erro); }
+/* a volta até a atual desaninhada: fora de .react-flow__edge-path, para a linha grossa ser só a ida */
+.tent-volta { fill: none; stroke: var(--muted); stroke-width: 1; }
 .tent-faixa {
-  all: unset; box-sizing: border-box; position: absolute; left: 0; right: 0; bottom: 0; height: 32px; display: flex;
-  align-items: center; justify-content: space-between; gap: 6px; padding: 0 12px; border-top: 1px solid var(--color-border);
-  border-radius: 0 0 10px 10px; color: var(--color-muted); font-size: inherit; cursor: pointer;
+  box-sizing: border-box; position: absolute; left: 0; right: 0; bottom: 52px; display: flex; align-items: center;
+  justify-content: space-between; gap: 6px; width: 100%; min-height: 44px; margin: 0; padding: 0 12px; border: 0;
+  border-top: 1px solid var(--color-border); border-radius: 4px; background: none; color: var(--color-muted);
+  font: inherit; text-align: left; cursor: pointer;
 }
+.tent-faixa:hover { color: var(--color-ink); text-decoration: underline; }
 .tent-faixa[aria-expanded="true"] { color: var(--color-ink); }
-.tent-faixa:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.tent-faixa:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -3px; }
+.tent-desaninhar {
+  box-sizing: border-box; position: absolute; left: 0; bottom: 0; width: calc(100% - 16px); min-height: 44px; margin: 0 8px 8px;
+  padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: 6px; background: none; color: var(--color-ink);
+  font: inherit; font-weight: 600; text-align: center; cursor: pointer;
+}
+.tent-desaninhar:hover { background: var(--color-ink); color: var(--color-canvas); }
+.tent-desaninhar:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .tent-seta { transition: transform 120ms; }
 .tent-faixa[aria-expanded="true"] .tent-seta { transform: rotate(180deg); }
 .react-flow__node:has(.tent-faixa[aria-expanded="true"]) { outline: 2px solid var(--color-ink); outline-offset: 2px; }
-/* abaixo de 1200 px a área de toque cresce para 44 px, sem crescer o cartão */
-@media (max-width: 1199px) {
-  .tent-faixa::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
-}
 
 /* a lista das anteriores: popover em camada de cima; nada empurra a página */
 .tent-lista {

@@ -45,10 +45,33 @@ export function Faixa({ cartao, anteriores }: { cartao: number; anteriores: numb
         setAberta(aqui ? null : cartao);
       }}
     >
-      {t("{n} antes desta", { n: anteriores })}
+      {t("Ver lista · {n} antes", { n: anteriores })}
       <span className="tent-seta" aria-hidden="true">
         ▾
       </span>
+    </button>
+  );
+}
+
+/** Abre um trabalho em um cartão por tentativa, ou junta de novo. `total` conta todas as tentativas. */
+export const AlternarContexto = createContext<(cartao: number, total: number) => void>(() => {});
+
+export function Desaninhar({ cartao, nome, total, aberto }: { cartao: number; nome: string; total: number; aberto: boolean }) {
+  useIdioma();
+  const alternar = useContext(AlternarContexto);
+  return (
+    <button
+      type="button"
+      // nokey: o Espaço é do botão, não do arrasto do desenho
+      className="tent-desaninhar nodrag nopan nokey"
+      aria-label={aberto ? t("Aninhar de novo: {nome}", { nome }) : t("Desaninhar: {nome}, {n} antes desta", { nome, n: total - 1 })}
+      onClick={(e) => {
+        // o clique não chega ao nó: o painel não abre
+        e.stopPropagation();
+        alternar(cartao, total);
+      }}
+    >
+      {t(aberto ? "Aninhar de novo" : "Desaninhar")}
     </button>
   );
 }

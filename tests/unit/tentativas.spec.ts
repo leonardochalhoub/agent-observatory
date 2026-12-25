@@ -1,6 +1,7 @@
 // F71 tentativas juntas: a regra que junta as tentativas do mesmo trabalho num cartão só (src/lib/tentativas.ts).
 // Dados inventados (Loja Aurora). Horas em UTC: São Paulo é UTC-3, então 17:55Z é 14:55 e 18:10Z é 15:10.
 import { describe, expect, it } from "vitest";
+import { layoutGraph, openView } from "../../src/lib/graph-layout";
 import { juntaTentativas } from "../../src/lib/tentativas";
 
 const UTC = (hora: string) => `2026-12-22T${hora}Z`;
@@ -362,5 +363,92 @@ describe("juntaTentativas: a folha do laço", () => {
       continuou: true,
       estado: { codigo: "sem-resultado", texto: "Continuou em outro SUPERVISOR", motivo: null, prova: "P3" },
     });
+  });
+});
+
+describe("juntaTentativas: desaninhado", () => {
+  // o segundo argumento são os cartões abertos, pelo id do cartão (o da primeira tentativa)
+  const separa = (t: any, abertos = [2]): any => (juntaTentativas as any)(t, new Set(abertos));
+  const trocada = { estado: { codigo: "falhou", texto: "Com erro", motivo: "a tentativa foi substituída por outra", prova: "P" } };
+  const recusada = { estado: { codigo: "falhou", texto: "Com erro", motivo: "a tentativa não foi aceita", prova: "P" } };
+
+  it("PU-1 (B-5, B-6): cada tentativa é um nó, da 1ª à última, ligado ao mesmo criador, com o número dela e só as contas dela", () => {
+    // 100 + 200 + 300 = 600 nanoUsd
+    // a árvore chega fora da ordem do início; a saída é a do início
+    const tree = arvore(
+      [
+        tent(2, "17:55:00", "17:56:00", "falhou", { nanoUsd: 100 }, trocada),
+        tent(4, "18:00:00", null, "andamento", { nanoUsd: 300 }),
+        tent(3, "17:57:00", "17:58:00", "falhou", { nanoUsd: 200 }, trocada),
+      ],
+      spawn(1, 2, 3, 4),
+    );
+    const r = separa(tree);
+    const filhos = r.nodes.filter((n: any) => n.id !== 1);
+    expect(filhos.map((n: any) => [n.id, n.abre, n.pilha, n.ordem, n.tentativa, n.antes.length, n.own.nanoUsd])).toEqual([
+      [2, 2, 2, 1, null, 0, 100],
+      [3, 3, 2, 2, null, 0, 200],
+      [4, 4, 2, 3, null, 0, 300],
+    ]);
+    expect(r.edges.map((e: any) => [e.from, e.to, e.kind])).toEqual([[1, 2, "spawn"], [1, 3, "spawn"], [1, 4, "spawn"]]);
+    expect([2, 3, 4].map((id) => r.dono.get(id))).toEqual([2, 3, 4]);
+    // aninhar de novo é chamar sem o segundo argumento: um cartão, como antes
+    expect(junta(tree).nodes).toHaveLength(2);
+  });
+
+  it("PU-2 (B-7): cada anterior fica com o próprio estado, sem 'outro SUPERVISOR'; a última segue a regra de hoje", () => {
+    const r = separa(
+      arvore(
+        [
+          tent(2, "17:55:00", "17:56:00", "falhou", {}, trocada),
+          tent(3, "17:57:00", "17:58:00", "falhou", {}, recusada),
+          tent(4, "18:00:00", "18:01:00", "falhou", {}, trocada),
+        ],
+        spawn(1, 2, 3, 4),
+      ),
+    );
+    const de = (id: number) => r.nodes.find((n: any) => n.id === id);
+    expect(de(2).estado).toEqual(trocada.estado);
+    expect(de(2).continuou).toBeUndefined();
+    expect(de(3).estado).toEqual(recusada.estado);
+    expect(de(4)).toMatchObject({ continuou: true, estado: { texto: "Continuou em outro SUPERVISOR" } });
+  });
+
+  it("PU-3 (B-5): só o cartão aberto se separa; o outro segue empilhado e o de uma tentativa só não ganha número", () => {
+    const nome = (n: string) => ({ name: n });
+    const tree = arvore(
+      [
+        tent(2, "17:55:00", "17:56:00", "falhou", {}, nome("A")),
+        tent(3, "17:57:00", "17:58:00", "concluido", {}, nome("A")),
+        tent(4, "17:55:00", "17:56:00", "falhou", {}, nome("B")),
+        tent(5, "17:57:00", "17:58:00", "concluido", {}, nome("B")),
+        tent(6, "17:55:00", "17:56:00", "concluido", {}, nome("C")),
+      ],
+      spawn(1, 2, 3, 4, 5, 6),
+    );
+    const r = separa(tree, [2]);
+    expect(r.nodes.map((n: any) => n.id)).toEqual([1, 2, 3, 4, 6]);
+    expect(r.nodes.find((n: any) => n.id === 4)).toMatchObject({ tentativa: 2, abre: 5 });
+    expect(r.nodes.find((n: any) => n.id === 6).ordem).toBeUndefined();
+  });
+});
+
+describe("openView: a sobra das abas", () => {
+  it("PU-5 (B-9): o vão abaixo de uma fileira com pilha é a pilha + 35; sem pilha, o de sempre", () => {
+    const nos = [{ id: 1, role: null }, { id: 2, role: null }, { id: 3, role: null }];
+    const arestas = [{ from: 1, to: 2, kind: "spawn" }, { from: 2, to: 3, kind: "spawn" }];
+    const alturas = new Map([[1, 100], [2, 100], [3, 100]]);
+    const r = (layoutGraph as any)(1, nos, arestas, alturas, undefined, 40, new Map([[2, 60]]));
+    // 100 + 40 = 140; 140 + 100 + (60 + 35) = 335
+    expect(r.nodes.map((n: any) => n.y)).toEqual([0, 140, 335]);
+  });
+
+  it("PU-4 (B-9): 25 px a mais na altura do enquadre encolhem o zoom", () => {
+    // fundo = 259 + 288 = 547; (500 - 32) / 547 sem sobra e / (547 + 25) com ela
+    const nos = [{ id: 1, layer: 1, x: 0, y: 0 }, { id: 2, layer: 2, x: 0, y: 259 }];
+    const alturas = new Map([[1, 199], [2, 288]]);
+    const zoom = (sobra?: number) => (openView as any)(nos, 1200, 500, alturas, false, sobra).zoom;
+    expect(zoom()).toBeCloseTo(468 / 547, 4);
+    expect(zoom(25)).toBeCloseTo(468 / 572, 4);
   });
 });
