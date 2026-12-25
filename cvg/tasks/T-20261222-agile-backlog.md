@@ -23,7 +23,7 @@ creates_paths:
   - src/components/backlog.css
   - src/i18n/backlog.json
 source_note: "F18a agile-backlog"
-created: 2026-12-25T10:33:44Z
+created: 2026-12-25T10:36:50Z
 tags: []
 owner: (none)
 priority: P1
@@ -43,10 +43,9 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/agile-backlog.spec.ts
-signed_off: true
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-25T10:36:41Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8a5163f8ff7e928a6b6eb05f922e95581443c0c31e532276359cda1b75f44d77
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
@@ -127,6 +126,7 @@ O backlog da aba Agile mostra as planejadas por épico, com o lugar de cada uma 
 - entrada: `visao=backlog`, `epico` com valor que não existe, `bot` vazio; história sem pontos (–) e sem épico; título de 90 letras e um com `<b>`; responsável com nome de uma letra (BL-1 e BL-3) (tests/e2e/agile-backlog.spec.ts, eval_2).
 - legado: resposta sem `ordem` ou sem `lugar` (o servidor velho por alguns segundos depois da entrega) mostra o esqueleto, e não uma lista vazia (BL-1) (tests/e2e/agile-backlog.spec.ts, eval_2).
 - colisao: dado novo com a linha na mão; dois movimentos seguidos no mesmo épico: vale o último (BL-2) (tests/e2e/agile-backlog.spec.ts, eval_2).
+- tempo: a ordem muda por outra aba com o backlog aberto: a tela segue a ordem nova (tests/e2e/agile-backlog.spec.ts, eval_2).
 - falha: a rota de gravar responde 500 ou não responde; a de leitura falha depois de já ter mostrado: fica o último dado, com o aviso da pílula (BL-2) (tests/e2e/agile-backlog.spec.ts, eval_2).
 - real: n/a — sem eval; o dono confere na prévia.
 
