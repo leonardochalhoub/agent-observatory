@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agentes-conta-c2
+id: T-20261222-agentes-conta-d
 title: "A conta por agente no servidor, igual ao FinOps"
 titulo: "Conta por agente no servidor"
 status: ready
@@ -37,10 +37,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Yolanda
-signed_off_at: 2026-12-25T06:13:09Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ac07652471a5f19607f5984c87a106821ad92671a2791c7d8b1dcd6e4da98ff5
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Ada | especialista-dados-ts; leia a definição dela e atue como tal.
 
@@ -75,8 +74,8 @@ Papel: worker Ada | especialista-dados-ts; leia a definição dela e atue como t
 
 ## Ciclo anterior
 
-- causa: teste esperava worker antes de sub-worker; o B-14 manda localeCompare
-- correcao: teste corrigido; o código do c1 volta por repor-patch
+- causa: teste com erros de tipo que só aparecem com o módulo pronto
+- correcao: tipos do teste corrigidos; mesmo código do c1
 - skill: task-spec
 
 ## Goal
