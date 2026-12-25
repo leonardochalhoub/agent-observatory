@@ -38,6 +38,24 @@
   .periodo-aviso { position: absolute; top: 100%; right: 0; margin-top: 4px; white-space: nowrap; }
 }
 
+/* Execuções e Traces (item 243, parte 3): o grupo da lista sobe para a faixa de 900 px para cima, à direita, numa linha de 40 px, como o do Dashboard.
+   O clique passa por baixo do bloco (pointer-events) e só o grupo e o escopo recebem o clique, para o menu ao lado não ser coberto. Abaixo de 900 px fica na linha de cima da página. */
+.periodo-da-lista { display: flex; justify-content: flex-end; }
+/* 36 px cabem na faixa de 40 px; o celular (até 600 px) segue com o alvo de toque de 44 px do Dashboard */
+@media (min-width: 601px) {
+  .periodo-da-lista .dashboard-periodos button { min-height: 36px; }
+}
+@media (min-width: 900px) {
+  .faixa ~ .shell .periodo-da-lista { position: relative; align-items: center; height: 40px; margin: -48px 0 22px; padding-left: 400px; pointer-events: none; }
+  .faixa ~ .shell .periodo-da-lista > * { pointer-events: auto; }
+  /* com o aviso de dado velho acima, a linha fica no lugar dela */
+  .faixa ~ .shell:has(> .stale) .periodo-da-lista { margin-top: 0; padding-left: 0; }
+  .faixa ~ .shell .periodo-da-lista .periodo { flex: 0 1 auto; min-width: 0; flex-direction: row-reverse; align-items: center; gap: 12px; }
+  .faixa ~ .shell .periodo-da-lista .dashboard-periodos { flex: none; flex-wrap: nowrap; }
+  .faixa ~ .shell .periodo-da-lista .periodo-escopo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .faixa ~ .shell .periodo-da-lista .periodo-aviso { position: absolute; top: 100%; right: 0; margin-top: 4px; white-space: nowrap; }
+}
+
 /* na faixa do alto (Factories e Desempenho, FactoryNoTopo.tsx): de 1100 px o grupo fica à direita, na linha de 40 px da faixa
    (na célula do título, que é a da direita). Abaixo, a faixa cresce e o grupo desce para uma linha à parte, à direita. */
 .faixa > .periodo { grid-area: 1 / 2; justify-self: end; }

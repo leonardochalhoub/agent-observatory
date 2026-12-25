@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Periodo as PeriodoCalendario } from "@/server/dashboard";
 import { PERIODOS } from "@/lib/indicadores";
 import { periodRange } from "@/lib/period";
 import { datas, t, type Idioma } from "@/lib/idioma";
 import { useIdioma } from "./Idioma";
+import { doEndereco } from "./tokenomics/filtro";
+import "./dashboard.css";
 import "./periodo.css";
 
 /** O que está escolhido: um período de calendário, ou o intervalo que a pessoa pôs em De e Até. */
@@ -196,5 +199,68 @@ export function Periodo({
         </p>
       )}
     </div>
+  );
+}
+
+/** O que o endereço pede: Semana sem `periodo`; intervalo só com De e Até que existem. `invalido`: o endereço trazia um período que não vale (a tela mostra Semana e avisa). */
+export function periodoDoEndereco(busca: string): { escolhido: Escolhido; intervalo: Intervalo | null; invalido: boolean } {
+  const e = doEndereco(busca, []);
+  const pedido = new URLSearchParams(busca).get("periodo");
+  return {
+    escolhido: e.p,
+    intervalo: e.p === "intervalo" && e.de && e.ate ? { de: e.de, ate: e.ate } : null,
+    invalido: pedido !== null && pedido !== "" && pedido !== "semana" && e.p === "semana",
+  };
+}
+
+/** Os parâmetros de período de uma chamada à API: `periodo=` (Semana quando não há escolha) e, no intervalo, `from` e `to`. */
+export function paramsDoPeriodo(escolhido: Escolhido, intervalo: Intervalo | null): URLSearchParams {
+  const p = new URLSearchParams({ periodo: escolhido });
+  if (escolhido === "intervalo" && intervalo) {
+    p.set("from", intervalo.de);
+    p.set("to", intervalo.ate);
+  }
+  return p;
+}
+
+/** O grupo Período de uma lista (Execuções e Traces). O aviso do link vale até a primeira escolha; a escolha vai para `onMuda`, que guarda o período. */
+export function PeriodoDaLista({ escolhido, intervalo, linkInvalido, onMuda }: { escolhido: Escolhido; intervalo: Intervalo | null; linkInvalido: boolean; onMuda: (valor: Escolhido, dias: Intervalo | null) => void }) {
+  const [escolheu, setEscolheu] = useState(false);
+  const muda = (valor: Escolhido, dias: Intervalo | null) => {
+    setEscolheu(true);
+    onMuda(valor, dias);
+  };
+  return (
+    <div className="periodo-da-lista">
+      <Periodo escolhido={escolhido} intervalo={intervalo} linkInvalido={linkInvalido && !escolheu} onEscolhe={(chave) => muda(chave, null)} onAplica={(dias) => muda("intervalo", dias)} />
+    </div>
+  );
+}
+
+/** O endereço com o período trocado: Semana sai dele; o intervalo leva `periodo=intervalo`, `de` e `ate`. */
+function comPeriodo(busca: string, valor: Escolhido, dias: Intervalo | null): string {
+  const q = new URLSearchParams(busca);
+  q.delete("periodo");
+  q.delete("de");
+  q.delete("ate");
+  if (valor === "intervalo" && dias) {
+    q.set("periodo", "intervalo");
+    q.set("de", dias.de);
+    q.set("ate", dias.ate);
+  } else if (valor !== "semana") q.set("periodo", valor);
+  return q.size ? `?${q}` : "";
+}
+
+/** O grupo Período de uma página cujo período mora só no endereço (Execuções): a escolha troca o endereço sem recarregar, e a lista lê dele. */
+export function PeriodoNoEndereco() {
+  const busca = useSearchParams();
+  const { escolhido, intervalo, invalido } = periodoDoEndereco(busca.toString());
+  return (
+    <PeriodoDaLista
+      escolhido={escolhido}
+      intervalo={intervalo}
+      linkInvalido={invalido}
+      onMuda={(valor, dias) => window.history.replaceState(null, "", `${window.location.pathname}${comPeriodo(window.location.search, valor, dias)}`)}
+    />
   );
 }
