@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T23:35:00Z
-graph_revision_digest: sha256:315b2dc29e4e89fb46bd96cedebbae0395cd5a539a440232c2006c4abd9d9a92
+graph_revision_digest: sha256:6c516e63222a2ac317140e81991651c97e403b54a228c95c2293a6394a306868
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1895,6 +1895,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T23:35:00Z
   validator_version: 2
+- id: T-20261222-factories-leves
+  path: cvg/tasks/T-20261222-factories-leves.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T23:35:00Z
+  validator_version: 2
 - id: T-20261222-factories-no-periodo-c2
   path: cvg/tasks/T-20261222-factories-no-periodo-c2.md
   status: ready
@@ -2245,6 +2251,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-periodo-factories-desempenho-c2
   path: cvg/tasks/T-20261222-periodo-factories-desempenho-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T23:35:00Z
+  validator_version: 2
+- id: T-20261222-periodo-finops-tokenomics-d
+  path: cvg/tasks/T-20261222-periodo-finops-tokenomics-d.md
   status: ready
   effort: S
   last_validated: 2026-12-25T23:35:00Z
@@ -3327,6 +3339,7 @@ ready_queue:
   - T-20261222-factories-dados
   - T-20261222-factories-e-numeros-d
   - T-20261222-factories-idioma
+  - T-20261222-factories-leves
   - T-20261222-factories-no-periodo-c2
   - T-20261222-factories-selos
   - T-20261222-factory-nas-contas-d
@@ -3386,6 +3399,7 @@ ready_queue:
   - T-20261222-periodo-aviso
   - T-20261222-periodo-base-d
   - T-20261222-periodo-factories-desempenho-c2
+  - T-20261222-periodo-finops-tokenomics-d
   - T-20261222-periodo-listas
   - T-20261222-periodo-tarefas-agile-d
   - T-20261222-ponto-de-partida-c2
@@ -3491,8 +3505,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 501
-  ready: 472
+  total: 503
+  ready: 474
   in_progress: 0
   blocked: 0
   done: 0
