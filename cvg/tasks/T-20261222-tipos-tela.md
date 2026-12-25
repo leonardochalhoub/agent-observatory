@@ -53,9 +53,10 @@ tests:
     - tests/e2e/tipos-tela.spec.ts
     - tests/fixtures/idioma/tipos-tela.json
     - tests/fixtures/idioma/tipos-tela.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-25T16:49:39Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6845f32ed5b108fcd3bdd03713edf8028d1ea18d7d8fdb73ea0d833a17b40875
 ---
 Papel: worker Davi | especialista-telas.
 
