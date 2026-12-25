@@ -34,12 +34,9 @@ tests:
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
-accepted: true
-accepted_by: leochalhoub
-accepted_at: 2026-12-25T05:35:17Z
-accepted_tier: 1
-accepted_attempt_id: b2e90ca6-cd0e-467a-bbde-695914c1dfb2
-acceptance_record_digest: sha256:66cec6e34459112162c7f141f9c50e1be555962c19dbc7e23e2dce49422b071b
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
 ---
 Papel: worker Bia | especialista-telas.
 
