@@ -97,7 +97,7 @@
   ],
   "Com os filhos": [
     "Con los hijos",
-    "With children"
+    "Including child agents"
   ],
   "duração: {tempo}": [
     "duración: {tempo}",
@@ -241,7 +241,7 @@
   ],
   "Total das chamadas:": [
     "Total de las llamadas:",
-    "Total of the calls:"
+    "Total calls:"
   ],
   "Subtotal das chamadas recebidas por handoff:": [
     "Subtotal de las llamadas recibidas por handoff:",
@@ -308,7 +308,7 @@
     "over 200k"
   ],
   "Prompt de sistema": [
-    "Prompt de sistema",
+    "Prompt del sistema",
     "System prompt"
   ],
   "Skills e arquivos carregados": [
