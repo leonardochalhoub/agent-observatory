@@ -334,6 +334,10 @@ O dono responde; a folha não decide sozinha.
 - Arraste no celular: não existe (D-304-e), por isso não há teste.
 - Regressão das outras telas da aba Agile (`agile-epicos`, `agile-epico`, `agile-muda`, `agile-muda-arvore`, `acertos-no-celular`): ficam para a conferência completa do fim (`npm run e2e`), não para esta folha.
 
+## Ciclo anterior
+
+- causa: (preencher)
+
 ## Rollback Plan
 
 Reverter os arquivos da folha. Os dados não precisam de restauração: o registro só cresce. Se a 303 voltar, as linhas `ritual-editado` e `ritual-apagado` viram ilegíveis para ela, que as ignora com log, e a agenda volta à forma da 303.
