@@ -204,6 +204,8 @@ export function Runs() {
             ? t(data.all === 1 ? "{n} de {total} execução" : "{n} de {total} execuções", { n: int(data.count), total: int(data.all) })
             : contagem(data.all, "{n} execução", "{n} execuções")
           : "";
+  // as que uma conversa de bot chamou não têm linha em Todas, só na factory delas: a diferença entre a soma das factories e o total
+  const nosBots = data?.porFactory ? Object.values(data.porFactory).reduce((soma, n) => soma + n, 0) - data.count : 0;
   // com a troca em curso, o número é o do dado antigo: some até o novo chegar (nenhum número fica sob outro nome)
   const contador = trocando ? "" : contadorDoDado;
   return (
@@ -245,6 +247,11 @@ export function Runs() {
           {contador}
         </span>
       </div>
+      {!lateral && factory === null && tarefa === null && !tarefaInvalida && !trocando && nosBots > 0 && (
+        <p className="muted" data-testid="run-nos-bots">
+          {contagem(nosBots, "Mais {n} execução aparece dentro da conversa com o bot que a chamou; numa factory ela tem linha própria.", "Mais {n} execuções aparecem dentro das conversas com os bots que as chamaram; numa factory elas têm linha própria.")}
+        </p>
+      )}
       <div data-testid="run-list" aria-busy={trocando} style={trocando ? { opacity: 0.55 } : undefined}>
         {tarefaInvalida ? (
           vazioDaTarefa

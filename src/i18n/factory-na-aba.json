@@ -1,4 +1,6 @@
 {
+  "Mais {n} execução aparece dentro da conversa com o bot que a chamou; numa factory ela tem linha própria.": ["{n} ejecución más aparece dentro de la conversación con el bot que la llamó; en una factory tiene línea propia.", "{n} more run appears inside the conversation with the bot that called it; in a factory it gets its own line."],
+  "Mais {n} execuções aparecem dentro das conversas com os bots que as chamaram; numa factory elas têm linha própria.": ["{n} ejecuciones más aparecen dentro de las conversaciones con los bots que las llamaron; en una factory tienen línea propia.", "{n} more runs appear inside the conversations with the bots that called them; in a factory they get their own line."],
   "Nada aqui por enquanto": ["Nada aquí por ahora", "Nothing here for now"],
   "A factory «{nome}» ainda não tem tarefas.": ["La factory «{nome}» todavía no tiene tareas.", "The factory “{nome}” has no tasks yet."],
   "A factory «{id}» não existe.": ["La factory «{id}» no existe.", "The factory “{id}” does not exist."],

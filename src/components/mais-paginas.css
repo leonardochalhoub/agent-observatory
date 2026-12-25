@@ -55,3 +55,9 @@ body:has(header.top [popover]:popover-open) > :not(header), body:has(header.top 
     #mais-paginas:popover-open > a { transform: translateY(-4px); }
   }
 }
+
+/* Desempenho e Ingestão trazem o nome no botão dos três pontos: com os contadores nas abas, até 1320 px elas têm 5 px de cada lado e perdem o ponto */
+@media (min-width: 1100px) and (max-width: 1320px) {
+  header.top:has(.mais[data-pagina]) nav:has(.aba-n) a { padding: 0 5px; }
+  header.top:has(.mais[data-pagina]) nav a.aba-recortada::before { content: none; }
+}
