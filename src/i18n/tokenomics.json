@@ -354,7 +354,7 @@
   "Fora das factories": ["Fuera de las factories", "Outside the factories"],
   "total do período": ["total del período", "total for the period"],
   "Onde você está": ["Dónde estás", "Where you are"],
-  "Clique numa fatia para seguir o dinheiro até uma chamada. Esc volta um nível.": ["Haz clic en una porción para seguir el dinero hasta una llamada. Esc vuelve un nivel.", "Click a slice to follow the money down to a call. Esc goes back one level."],
+  "Clique no botão de uma fatia, abaixo da barra, para seguir o dinheiro até uma chamada. Esc volta um nível.": ["Haz clic en el botón de una porción, bajo la barra, para seguir el dinero hasta una llamada. Esc vuelve un nivel.", "Click a slice's button, below the bar, to follow the money down to a call. Esc goes back one level."],
   "outras {n} especialidades": ["otras {n} especialidades", "{n} other specialties"],
   "outra especialidade": ["otra especialidad", "one other specialty"],
   "outros {n} bots": ["otros {n} bots", "{n} other bots"],
