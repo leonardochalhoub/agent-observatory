@@ -1,0 +1,29 @@
+[
+ {"id":"tela-01","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-telas"],"arquivos":["src/components/caso-01.tsx"],"duracaoS":900,"tokens":52000,"custoNano":500000000,"testes":5},
+ {"id":"tela-02","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-telas"],"arquivos":["src/components/caso-02.tsx"],"duracaoS":600,"tokens":38000,"custoNano":100000000,"testes":3},
+ {"id":"tela-03","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-telas"],"arquivos":["src/components/caso-03.tsx"],"duracaoS":1200,"tokens":90000,"custoNano":2000000000,"testes":12},
+ {"id":"tela-04","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-telas"],"arquivos":["src/components/caso-04.tsx"],"duracaoS":780,"tokens":48000,"custoNano":400000000,"testes":4},
+ {"id":"tela-05","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-telas"],"arquivos":["src/components/caso-05.tsx"],"duracaoS":1020,"tokens":70000,"custoNano":800000000,"testes":7},
+ {"id":"tela-06","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-telas"],"arquivos":["src/components/caso-06.tsx"],"duracaoS":660,"tokens":42000,"custoNano":200000000,"testes":3},
+ {"id":"tela-07","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-telas"],"arquivos":["src/components/caso-07.tsx"],"duracaoS":840,"tokens":50000,"custoNano":600000000,"testes":5},
+ {"id":"tela-08","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-telas"],"arquivos":["src/components/caso-08.tsx"],"duracaoS":1080,"tokens":61000,"custoNano":700000000,"testes":6},
+ {"id":"tela-09","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-telas"],"arquivos":["src/components/caso-09.tsx"],"duracaoS":720,"tokens":45000,"custoNano":300000000,"testes":4},
+ {"id":"tela-10","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-telas"],"arquivos":["src/components/caso-10.tsx"],"duracaoS":960,"tokens":55000,"custoNano":900000000,"testes":5},
+
+ {"id":"dados-01","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-dados"],"arquivos":["src/server/dado-01.ts"],"duracaoS":300,"tokens":null,"custoNano":100000000,"testes":2},
+ {"id":"dados-02","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-dados"],"arquivos":["src/server/dado-02.ts"],"duracaoS":420,"tokens":null,"custoNano":null,"testes":2},
+ {"id":"dados-03","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-dados"],"arquivos":["src/server/dado-03.ts"],"duracaoS":360,"tokens":null,"custoNano":300000000,"testes":3},
+ {"id":"dados-04","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-dados"],"arquivos":["src/server/dado-04.ts"],"duracaoS":480,"tokens":null,"custoNano":200000000,"testes":1},
+ {"id":"dados-05","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-dados"],"arquivos":["src/server/dado-05.ts"],"duracaoS":540,"tokens":null,"custoNano":null,"testes":4},
+ {"id":"dados-06","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-dados"],"arquivos":["src/server/dado-06.ts"],"duracaoS":600,"tokens":null,"custoNano":400000000,"testes":2},
+
+ {"id":"contrato-01","nivel":"etapa","papeis":["supervisor"],"especialistas":[],"arquivos":["cvg/tasks/t-inventado-01.md"],"duracaoS":120,"tokens":9000,"custoNano":50000000,"testes":1},
+
+ {"id":"geral-01","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-docs"],"arquivos":["src/lib/inventado.ts"],"duracaoS":200,"tokens":20000,"custoNano":80000000,"testes":2},
+ {"id":"geral-02","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-dados"],"arquivos":["src/components/y-inventado.tsx"],"duracaoS":400,"tokens":40000,"custoNano":null,"testes":2},
+
+ {"id":"sem-tipo-01","nivel":"etapa","papeis":["worker"],"especialistas":["especialista-docs"],"arquivos":["docs/guia-inventado.md"],"duracaoS":60,"tokens":5000,"custoNano":10000000,"testes":0},
+
+ {"id":"tarefa-01","nivel":"tarefa","papeis":["worker","supervisor"],"especialistas":["especialista-telas"],"arquivos":["src/components/a-inventado.tsx","src/server/b-inventado.ts"],"duracaoS":3600,"tokens":400000,"custoNano":4000000000,"testes":9},
+ {"id":"tarefa-02","nivel":"tarefa","papeis":["worker"],"especialistas":["especialista-dados"],"arquivos":["src/server/c-inventado.ts"],"duracaoS":1800,"tokens":100000,"custoNano":null,"testes":3}
+]
