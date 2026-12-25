@@ -15,6 +15,7 @@ import { useIdioma } from "@/components/Idioma";
 import { Quadro } from "@/components/Quadro";
 import { Autonomia } from "@/components/tokenomics/autonomia";
 import { Cena, RECORTE } from "@/components/tokenomics/cena";
+import { CamadasEntraSai } from "@/components/tokenomics/camadas";
 import { Centavo } from "@/components/tokenomics/centavo";
 import { Como } from "@/components/tokenomics/como";
 import { Engenheiro } from "@/components/tokenomics/engenheiro";
@@ -54,6 +55,8 @@ export default function Page() {
   // a factory é a do seletor do alto (a faixa do topo); a tarefa vem do endereço, não de estado
   const alto = useFactory();
   const tarefa = useSearchParams().get("tarefa");
+  // o nível do bloco "O que entra e o que sai" (`tudo` ou `f<id>`); fica no endereço
+  const camada = useSearchParams().get("camada");
   const { data: dados, falhou, tentar, certo } = useBusca<Resposta>("/api/tokenomics", useBatida(10_000));
   // o recorte que a página pede antes de ter o endereço lido: o do endereço, ou Semana
   const [inicio] = useState<Escolha>(() => (typeof window === "undefined" ? INICIO : doEndereco(window.location.search, [])));
@@ -149,6 +152,14 @@ export default function Page() {
     setJanela(null);
     volta.current?.focus({ preventScroll: true });
   };
+  // o nível vai no endereço com pushState (o voltar do navegador sobe um nível); tudo sem factory tira o parâmetro
+  const mudaCamada = (nova: string) => {
+    const p = new URLSearchParams(window.location.search);
+    if (nova === "tudo" && !e.f) p.delete("camada");
+    else p.set("camada", nova);
+    const busca = p.toString();
+    window.history.pushState(null, "", `${window.location.pathname}${busca ? `?${busca}` : ""}`);
+  };
   const gerado = dia(dados.janela.geradoEm);
   const pendente = fabricas.periodo.chave !== escolha.p;
 
@@ -220,6 +231,7 @@ export default function Page() {
         <section id="b3">
           <Saiu c={c} factories={dados.factories} abre={abre} />
         </section>
+        <CamadasEntraSai periodo={e.p} de={de} ate={ate} factory={e.f || null} camada={camada} mudaCamada={mudaCamada} />
         <Centavo dados={dados} de={de} ate={ate} factory={e.f || null} />
         <section id="b5">
           <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={padrao} tamanho={tamanho} escolheTamanho={escolheTamanho} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />

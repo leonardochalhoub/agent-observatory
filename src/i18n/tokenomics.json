@@ -387,5 +387,19 @@
   "mediana {m} s, maior {x} s, em {n} chamadas": ["mediana {m} s, mayor {x} s, en {n} llamadas", "median {m} s, slowest {x} s, across {n} calls"],
   "Só as últimas {n} chamadas foram olhadas; as mais antigas não entram aqui.": ["Solo se miraron las últimas {n} llamadas; las más antiguas no entran aquí.", "Only the latest {n} calls were checked; older ones are not shown here."],
   "Nenhuma chamada nesta fatia.": ["Ninguna llamada en esta porción.", "No calls in this slice."],
-  "Não deu para ler as chamadas agora.": ["No se pudieron leer las llamadas ahora.", "The calls could not be read right now."]
+  "Não deu para ler as chamadas agora.": ["No se pudieron leer las llamadas ahora.", "The calls could not be read right now."],
+  "O que entra e o que sai": ["Lo que entra y lo que sale", "What goes in and what comes out"],
+  "Token é o pedaço de texto que o modelo lê ou escreve, e é por ele que se cobra. Ele relê o contexto a cada passo: por isso lê muito mais do que escreve.": ["El token es el pedazo de texto que el modelo lee o escribe, y por él se cobra. Relee el contexto en cada paso: por eso lee mucho más de lo que escribe.", "A token is the piece of text the model reads or writes, and it is what gets charged. It rereads the context at every step, which is why it reads far more than it writes."],
+  "Entrou": ["Entró", "In"],
+  "Saiu": ["Salió", "Out"],
+  "novo": ["nuevo", "new"],
+  "gravado no cache": ["escrito en la caché", "written to cache"],
+  "relido do cache": ["leído de la caché", "read from cache"],
+  "raciocínio": ["razonamiento", "reasoning"],
+  "Ferramentas": ["Herramientas", "Tools"],
+  "Custo de tabela": ["Costo de tarifa", "List-price cost"],
+  "Só o que sai, em escala própria": ["Solo lo que sale, en escala propia", "Only what goes out, on its own scale"],
+  "outra escala": ["otra escala", "other scale"],
+  "Fora de tarefa": ["Fuera de tarea", "Outside any task"],
+  "‹ Voltar": ["‹ Volver", "‹ Back"]
 }

@@ -321,3 +321,48 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
   from { opacity: 0.35; }
   to { opacity: 1; }
 }
+
+/* O que entra e o que sai (camadas): só tokens --tk-*, claro e escuro. O gravado no cache é o mesmo ciano mais escuro (não é hachura). */
+.tk .camadas { --tk-gravado: color-mix(in srgb, var(--tk-fact) 60%, var(--tk-ink)); --tk-relido: color-mix(in srgb, var(--tk-fact) 45%, var(--tk-paper)); min-width: 0; }
+:root:not([data-theme="light"]) .tk .camadas { --tk-gravado: color-mix(in srgb, var(--tk-fact) 60%, var(--tk-paper)); --tk-relido: color-mix(in srgb, var(--tk-fact) 45%, var(--tk-card)); }
+:root[data-theme="dark"] .tk .camadas { --tk-gravado: color-mix(in srgb, var(--tk-fact) 60%, var(--tk-paper)); --tk-relido: color-mix(in srgb, var(--tk-fact) 45%, var(--tk-card)); }
+/* largura de leitura (B-6b): todo parágrafo do bloco (a frase do token e a da faixa do que sai) para em 42ch; TH-12 mede até 66 letras por linha */
+.camadas p { overflow-wrap: anywhere; max-width: 42ch; }
+.camadas-legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 8px 0; padding: 0; font-size: 13px; line-height: 20px; }
+.camadas-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--tk-ink); }
+.camadas-sw-novo { background: var(--tk-fact); }
+.camadas-sw-gravado { background: var(--tk-gravado); }
+.camadas-sw-relido { background: var(--tk-relido); }
+.camadas-sw-saiu { background: var(--tk-team); }
+.camadas-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.camadas-corpo[data-carregando="true"] { min-height: 820px; }
+.camadas-caminho ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; min-width: 0; }
+.camadas-caminho li { min-width: 0; overflow-wrap: anywhere; }
+.camadas-caminho li + li::before { content: "›"; padding: 0 6px; color: var(--tk-muted); }
+.tk section button.camadas-voltar { justify-self: start; }
+.camadas-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
+.camadas-item { min-width: 0; }
+.tk section button.camadas-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; max-width: 42ch; box-sizing: border-box; min-height: 44px; margin: 0; padding: 8px 12px; text-align: left; font-size: 15px; line-height: 20px; color: var(--tk-ink); background: var(--tk-card); border: 1px solid var(--tk-line); border-radius: 12px; }
+.camadas-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.camadas-total { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.camadas-trilha { grid-column: 1 / -1; display: block; position: relative; width: 100%; max-width: 300px; height: 12px; box-sizing: border-box; background: var(--tk-paper); border: 1px solid var(--tk-line); border-radius: 4px; overflow: hidden; }
+.camadas-trilha-fina { height: 6px; }
+.camadas-barra { position: absolute; left: 0; top: 0; bottom: 0; display: flex; min-width: 0; }
+.camadas-barra-saiu { background: var(--tk-team); }
+.camadas-seg { display: block; flex: 0 1 0; height: 100%; }
+.camadas-seg-novo { background: var(--tk-fact); }
+.camadas-seg-gravado { background: var(--tk-gravado); }
+.camadas-seg-relido { background: var(--tk-relido); }
+.camadas-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px; line-height: 18px; color: var(--tk-muted); min-width: 0; }
+.camadas-meta b { color: var(--tk-ink); font-weight: 600; }
+.camadas-parcial { color: var(--tk-ink); border: 1px dashed var(--tk-muted); border-radius: 6px; padding: 0 6px; }
+.tk section button.camadas-mais { justify-self: start; }
+.camadas-faixa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; border-top: 1px solid var(--tk-line); padding-top: 12px; min-width: 0; }
+.camadas-faixa p { margin: 0; font-size: 13px; line-height: 20px; }
+.camadas-selo { display: inline-block; font-weight: 600; color: var(--tk-team); border: 1.5px dashed var(--tk-team); border-radius: 6px; padding: 0 8px; margin-right: 4px; }
+.camadas-faixa-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; font-size: 13px; line-height: 20px; min-width: 0; }
+.camadas-faixa-linha .camadas-trilha { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .tk section button.camadas-linha, .tk section .camadas-caminho button, .tk section button.camadas-voltar, .tk section button.camadas-mais { min-height: 44px; }
+  .camadas-trilha { max-width: none; }
+}
