@@ -1,12 +1,12 @@
 ---
-id: T-20261222-dashboard-tres-tempos
+id: T-20261222-dashboard-tres-tempos-c2
 title: "Dashboard: o tempo dos agentes em três números"
 titulo: "Dashboard: tempo dos agentes em três números"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -19,17 +19,9 @@ touches_paths:
   - src/components/Dashboard.tsx
   - src/components/dashboard.css
   - src/i18n/principal.json
-  - tests/e2e/pagina-inicial.spec.ts
-  - tests/e2e/idioma-principal.spec.ts
-  - tests/e2e/aviso-no-canto.spec.ts
-  - tests/e2e/quadro-tela.spec.ts
-  - tests/e2e/quadro-aberto.spec.ts
-  - tests/fixtures/idioma/principal.arquivos
 creates_paths:
   - src/lib/tempos.ts
   - src/components/TempoDosAgentes.tsx
-  - tests/unit/dashboard-tres-tempos.spec.ts
-  - tests/e2e/dashboard-tres-tempos.spec.ts
 source_note: "tarefa 312; SPEC_F100_DASHBOARD_TEMPOS.md v3 (25/12/2026); direção do Designer da terceira rodada (REVISAO_DESIGNER_F91_CARTOES.md)"
 created: 2026-12-25T00:00:00Z
 tags: []
@@ -46,10 +38,9 @@ execution_backend: any
 pontos: 3
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Sofia
-signed_off_at: 2026-12-25T11:03:12Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:6f27db41d5c6548b07010baa90ed82b54cdb780028dfab266c68942211ea645c
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 ## Success Criteria
@@ -91,6 +82,12 @@ eval_1() {
 - O total do título é `tempo.ms` (o mesmo número de hoje). As partes: agentes das factories (`trabalho`, menos os bots), conversas com bots ("Sem factory", `porFactory["sem-factory"]`) e o que sobra (só aberto).
 - Protótipo aprovado: amostra da folha 293, guardada fora do repositório (só leitura). Ele passa em tudo menos na altura do quadro, que a v3 da spec muda. Serve de amostra de leiaute; o que vale é o que os testes medem.
 - A base é `origin/painel-v1`. Esta folha nasce de `ab567e69`. O patch do protótipo aplica de três vias (`format.ts`, `metrics.ts` e `tokenomics.ts` divergiram; a conta do intervalo já tem a consulta única da base).
+
+## Ciclo anterior
+
+- causa: página rola 11 px a 984x662 em duas tentativas
+- correcao: contrato passa a dizer o aperto de 984 a 1139 px que a amostra tem
+- skill: factory-licoes
 
 ## Goal
 
@@ -197,7 +194,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 300
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
