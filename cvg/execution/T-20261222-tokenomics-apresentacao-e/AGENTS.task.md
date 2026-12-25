@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-tokenomics-apresentacao-e.md`
 - **Contract:** `cvg/execution/T-20261222-tokenomics-apresentacao-e/execution-profile.yaml`
-- **Epoch:** `T-20261222-tokenomics-apresentacao-e@3b78c68b13fa`
+- **Epoch:** `T-20261222-tokenomics-apresentacao-e@3e2a414d3426`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
