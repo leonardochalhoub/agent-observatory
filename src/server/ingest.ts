@@ -671,9 +671,17 @@ export async function ingestAll(db: Db, config: Config, adapters?: SourceAdapter
       orcaChanged = ligacoesDoOrca(state) !== ligacoesDoOrca(antes);
       orcaMudou = state !== antes;
       if (orcaMudou) setMeta(db, "orca", state);
-      db.raw.prepare("DELETE FROM meta WHERE key = 'orca_error_since'").run();
-    } catch {
-      db.raw.prepare("INSERT OR IGNORE INTO meta VALUES ('orca_error_since', ?)").run(new Date().toISOString());
+      db.raw.prepare("DELETE FROM meta WHERE key IN ('orca_error_since', 'orca_ausente')").run();
+    } catch (e) {
+      // o Orca é opcional: ausente = o programa não existe (ENOENT) e nunca houve leitura guardada; o resto é falha
+      if ((e as NodeJS.ErrnoException).code === "ENOENT" && getMeta(db, "orca") === undefined) {
+        db.raw.prepare("DELETE FROM meta WHERE key = 'orca_error_since'").run();
+        db.raw.prepare("INSERT OR REPLACE INTO meta VALUES ('orca_ausente', ?)").run(new Date().toISOString());
+      } else {
+        // falha de verdade: a marca de ausência de antes sai, para não mostrar duas situações ao mesmo tempo
+        db.raw.prepare("DELETE FROM meta WHERE key = 'orca_ausente'").run();
+        db.raw.prepare("INSERT OR IGNORE INTO meta VALUES ('orca_error_since', ?)").run(new Date().toISOString());
+      }
     }
   }
   report.orca = orcaMudou;
