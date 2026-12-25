@@ -66,6 +66,7 @@ Fonte: a spec `SPEC_F92_TOKENOMICS_CAMADAS.md` (fora do repositório), itens R-1
 - **B-5** — O bloco segue o período e a factory da página. Com uma factory escolhida, ele abre já no nível dela. Se a pessoa sobe para "Tudo" com a factory escolhida na página, o nível tudo mostra só essa factory, igual ao FinOps (o filtro da página corta tudo); decisão do coordenador. [pedido: "Adicione nesta página os mesmos filtros que temos nas demais"] Prova: SOMA-3 (com `factory`, o nível é `factory`). A troca de período não tem teste nesta folha: ver "Sem prova".
 - **B-6** — O bloco diz, em uma frase, o que é um token e por que se lê muito mais do que se escreve. Texto na tela, nos três idiomas. [pedido: "poucos números"] (a frase ajuda a ler os números; D3 da spec) Prova: CM-1 (frase em português).
 - **B-6b** — Nenhuma linha de texto do bloco passa de 66 letras (regra da aba, TH-12). A regra de CSS dos parágrafos do bloco é exatamente `.camadas p { overflow-wrap: anywhere; max-width: 42ch; }`: nenhum `max-width` maior que 42ch em parágrafo ou item de texto do bloco (60ch já reprovou: a frase ficou com 720 px). Se o código já na pasta tiver outro valor, troque por este. [pedido: "dá pra melhorar"] Prova: TH-12 (eval_2).
+- **B-6c** — As variáveis `--tk-*` novas são declaradas só sob a raiz `.tk` da aba (`.tk .camadas { … }`, `:root:not([data-theme="light"]) .tk .camadas`, `:root[data-theme="dark"] .tk .camadas`), e `src/i18n/tokenomics.json` só ganha chaves: nenhuma chave existente sai. [pedido: "dá pra melhorar"] Prova: TKH-3 e RA-1 (eval_1).
 - **B-7** — Funciona com teclado (R-12, marcado como P1 na spec) [pedido: "dá pra melhorar"]: Enter desce a partir da linha focada, Esc sobe, e o foco vai para a linha certa (a primeira linha do nível novo ao descer; a linha da factory de origem ao subir). Em 390 px nada rola para o lado, e o bloco sai em espanhol e inglês, sem o título em português. Prova: CM-2 (teclado), CM-3 (390 px, es e en).
 
 ## Onde mexer
@@ -147,7 +148,7 @@ eval_1() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
   npm run typecheck 2>&1 | tail -40 || return 1
-  timeout 120 nice -n 10 npx vitest run tests/unit/camadas.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/static.spec.ts tests/unit/adapter.spec.ts --maxWorkers=2 2>&1 | tail -40
+  timeout 120 nice -n 10 npx vitest run tests/unit/camadas.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/static.spec.ts tests/unit/adapter.spec.ts tests/unit/tokenomics-historia.spec.ts tests/unit/revisao-idioma-aplicada.spec.ts --maxWorkers=2 2>&1 | tail -40
 }
 # eval_2: o bloco, o nível, o endereço, o teclado, o 390 px e os três idiomas no navegador, com o build e a trava do e2e;
 # inclui a ordem dos blocos (TH-1, TE-1), e os casos de largura e contraste da aba que o bloco novo atravessa (TH-12, TE-10, TA-3)
