@@ -1,5 +1,5 @@
 ---
-id: T-20261222-equipes-lado-a-lado-c2
+id: T-20261222-equipes-lado-a-lado-c3
 title: "Tokenomics: a factory ao lado de equipes de 3, 8 e 20 pessoas, e o risco de contratar"
 titulo: "Tokenomics: a factory ao lado de equipes de 3, 8 e 20 pessoas"
 status: ready
