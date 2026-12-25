@@ -65,7 +65,7 @@ eval_1() {
 eval_2() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
-  test "$(git grep -l default_project_filter -- src | grep -v '^src/server/config.ts$' | wc -l)" -eq 0 || return 1
+  test "$(git grep -l default_project_filter -- src ':!src/server/config.ts' | wc -l)" -eq 0 || return 1
   timeout 150 nice -n 10 npx vitest run tests/unit/nascimentos-til.spec.ts tests/unit/idioma.spec.ts tests/unit/static.spec.ts tests/unit/tarefas-do-orca.spec.ts tests/unit/leitura-situacao.spec.ts tests/unit/leitura-avisos.spec.ts tests/unit/dashboard.spec.ts tests/unit/repos-da-fabrica.spec.ts --maxWorkers=2 2>&1 | tail -40 || return 1
   npm run build 2>&1 | tail -40 || return 1
   git diff --quiet -- next-env.d.ts || git checkout -- next-env.d.ts
