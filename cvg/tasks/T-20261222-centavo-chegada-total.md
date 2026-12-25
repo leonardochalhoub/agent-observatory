@@ -32,12 +32,13 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 evidence_refs: []
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Vera
+signed_off_at: 2026-12-25T06:42:17Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
+signed_off_sig: hmac-sha256-v3:705d1b9b:d977f03cd18ff665f172a4475504a97e3bbff37e3d6af17b912fd8a740c0b75d
 ---
 
 ## Pedido do dono
