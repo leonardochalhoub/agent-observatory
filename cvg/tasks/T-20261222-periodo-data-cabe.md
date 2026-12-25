@@ -28,11 +28,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind: tests/e2e/periodo-data-cabe.spec.ts"
+signed_off_by: supervisor:Flora
+signed_off_at: 2026-12-25T23:48:14Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8f9113d5261cb324a9a3df1b8ce99bb036bace0bedb07363ba667d4da9a27e32
 ---
 
 Papel: worker Clara | especialista-telas; leia a definição dela e atue como tal.
