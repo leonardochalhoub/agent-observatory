@@ -37,9 +37,10 @@ evidence_refs: []
 
 tests:
   na: "teste commitado antes do bind: tests/e2e/agile-escala.spec.ts"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-25T11:18:44Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:75f3a4b8e1e1eb013f02eb9fb7ccca5a0007318f6a7ec2ede8cf1b62530083d8
 ---
 Papel: worker Breno | especialista-telas.
 
