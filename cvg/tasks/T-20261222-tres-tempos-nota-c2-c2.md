@@ -33,9 +33,10 @@ execution_backend: any
 pontos: 3
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Sofia
+signed_off_at: 2026-12-25T13:20:24Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ce8bf88d94c1051a1c94cb379147886e966d4900849426046fd1eba8e0995c1a
 ---
 
 ## Success Criteria
