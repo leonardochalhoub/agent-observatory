@@ -38,10 +38,7 @@ evidence_refs: []
 
 tests:
   na: "testes escritos nesta folha (tests/unit/risco-recusada.spec.ts e casos RR-1 a RR-5 em tests/e2e/tokenomics-risco.spec.ts), commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Cecília
-signed_off_at: 2026-12-25T10:46:42Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:5df3d36295c810c0659d2a6ce072f1ae7ce61a3d6aa2b5d0689b2813f763919f
+signed_off: false
 ---
 
 Papel: worker Lia | especialista-dados-ts.
@@ -50,7 +47,7 @@ Papel: worker Lia | especialista-dados-ts.
 
 ## Pedido do dono
 
-Mostrar, no cartão "Quando não dá certo", quanto custa em US$ uma tentativa que a Fábrica recusou, medido nas chamadas ao modelo dessas sessões: mediana, cauda e total do período. Repositório público: todos os dados dos testes são inventados.
+Mostrar, no cartão "Quando não dá certo", quanto custa uma tentativa recusada, em US$, medido nas chamadas ao modelo dessas sessões: é o custo medido da factory: mediana, cauda e total do período. Repositório público: todos os dados dos testes são inventados.
 
 ## Behavior
 
@@ -91,12 +88,12 @@ O cartão "Quando não dá certo" mostra o custo medido das tentativas que a Fá
 
 ## Bordas
 
-- tempo: chamada antes de 12/12 não conta a tentativa (RRC-5, sessão de 10/12). Chamada às 02h30 UTC de 25/12 cai no dia 24/12 (RRC-5).
-- falha: sessão sem chamada, ou que não está no banco, não entra (RRC-5). Sem a chave em `meta`, `null` e "sem dado" (RRC-6, RR-4). Com a chave e lista vazia, "nenhuma recusada no período" (RRC-6, RR-3).
-- real: depois do merge, conferir com o banco real pela prévia (`/api/tokenomics`, sem número escrito à mão). Não é teste desta folha.
-- entrada: corpo ilegível, `accepted` ausente ou `true`, executores que não são lista, ou sem `sessao`, são ignorados (RRC-1, RRC-3).
-- legado: os cartões "Até começar a render" e "Quando alguém sai" não mudam (tokenomics-risco RL-1 a RL-4, tokenomics-lado-a-lado LA-*).
-- colisao: a chave `meta` 'recusadas' é nova; `grep` agora confirma que nenhum arquivo de `src/` a usa. Só `derive()` a grava; a página só lê.
+- tempo: chamada antes do começo da aba não conta, e a das 02h30 UTC de 25/12 cai em 24/12 (eval_1: tests/unit/risco-recusada.spec.ts)
+- falha: sessão sem chamada ou fora do banco não entra; sem a chave em meta, sem dado (eval_1: tests/unit/risco-recusada.spec.ts)
+- real: n/a — dados inventados porque o repositório é público; o número real é conferido na prévia depois do merge
+- entrada: corpo ilegível ou accepted ausente é ignorado (eval_1: tests/unit/risco-recusada.spec.ts)
+- legado: os outros dois cartões não mudam (eval_2: tests/e2e/tokenomics-risco.spec.ts)
+- colisao: a mesma linha em dois repositórios conta uma vez (eval_1: tests/unit/risco-recusada.spec.ts)
 
 ## Rótulos
 
