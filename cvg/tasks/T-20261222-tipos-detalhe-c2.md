@@ -1,12 +1,12 @@
 ---
-id: T-20261222-tipos-detalhe
+id: T-20261222-tipos-detalhe-c2
 title: "Dar ao detalhe do tipo a altura da janela"
 titulo: "Detalhe do tipo até o rodapé"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,7 +15,6 @@ supersedes: (none)
 touches_paths:
   - src/components/TiposDeTarefas.tsx
   - src/components/tipos-de-tarefas.css
-  - tests/e2e/tipos-tela.spec.ts
 creates_paths: []
 source_note: "F18a tipos-detalhe"
 created: 2026-12-25T18:41:33Z
@@ -36,12 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/tipos-tela.spec.ts
-signed_off: true
-signed_off_by: supervisor:Teo
-signed_off_at: 2026-12-25T18:43:19Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3cbc2c1a3a5cfcb326c68403b461345bb7f5f7475ccd3140c67b3f18bcfef597
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-telas.
 
@@ -68,6 +65,12 @@ Papel: worker Davi | especialista-telas.
 - tempo: n/a — sem data
 - falha: n/a — sem gravação
 - real: n/a — conferido na prévia a 1272 × 649, claro e escuro
+
+## Ciclo anterior
+
+- causa: a altura do detalhe saia de constantes fixas e sobravam 43 px nos dois niveis
+- correcao: a altura vem do layout, sem numero fixo
+- skill: factory-licoes
 
 ## Goal
 O detalhe aproveita a altura da janela e o título se lê no escuro.
