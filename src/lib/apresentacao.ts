@@ -186,18 +186,20 @@ function secoes(e: EntradaApresentacao, L: Idioma): string[] {
   const maxMedia = Math.max(0, ...medias.map((m) => m ?? 0));
   // dia com dado é uma coluna; dias seguidos sem dado viram uma faixa só ("qui a dom: sem dado"), para o rótulo caber
   const semDado = (i: number) => (medias[i] ?? null) === null;
+  // o rótulo visível leva só o número (o título do gráfico já diz "horas"); o aria-label mantém a unidade
   let colunasSemana = "";
   for (let i = 0; i < 7; ) {
     const m = medias[i] ?? null;
     if (m !== null) {
-      colunasSemana += `<div class="gcol" role="img" aria-label="${nomeDia(i)}: ${hv(m)}"><div class="pares">${barra("ag", "var(--ag)", m, maxMedia)}</div><span class="glbl">${nomeDia(i)}<br>${hv(m)}</span></div>`;
+      colunasSemana += `<div class="gcol" role="img" aria-label="${nomeDia(i)}: ${hv(m)}"><div class="pares">${barra("ag", "var(--ag)", m, maxMedia)}</div><span class="glbl">${nomeDia(i)}<br>${escapa(numero(m, 1))}</span></div>`;
       i++;
       continue;
     }
     let j = i;
     while (j < 6 && semDado(j + 1)) j++;
     const nomes = j > i ? T("{d1} a {d2}", { d1: nomeDia(i), d2: nomeDia(j) }) : nomeDia(i);
-    colunasSemana += `<div class="faixaSem" style="grid-column:span ${j - i + 1}" role="img" aria-label="${nomes}: ${sem()}"><span>${nomes}: ${sem()}</span></div>`;
+    // a hachura fica na linha das barras; a frase vai na linha dos rótulos, fora dela (a altura é a de dois rótulos de dia)
+    colunasSemana += `<div class="faixaSem" style="grid-column:span ${j - i + 1}" role="img" aria-label="${nomes}: ${sem()}"><i class="hach"></i><span class="glbl">${nomes}: ${sem()}</span></div>`;
     i = j + 1;
   }
   // sem a hora do dia, ou com todas as horas zeradas, não há pico: o quadro diz "sem dado", nunca zero
@@ -209,7 +211,7 @@ function secoes(e: EntradaApresentacao, L: Idioma): string[] {
       : `<div class="caixa" data-testid="hora-caixa"><p class="corpo"><b>${T("Hora do dia")}</b></p><p class="rot">${T("Pico às {hora}: {h} de agente", { hora: `${String(horaPico).padStart(2, "0")}:00`, h: horas(maiorHora) })}</p></div>`;
   const dia = slide(
     titulos.dia,
-    `<h2>${titulos.dia}</h2><div class="grid2"><div class="col"><p class="corpo">${T("Média de horas de agente por dia da semana")}</p><div class="graf" style="--n:7">${colunasSemana}</div></div><div class="col">${caixaHora}</div></div>`,
+    `<h2>${titulos.dia}</h2><div class="grid2"><div class="col"><p class="corpo">${T("Média de horas de agente por dia da semana")}</p><div class="graf grafSem" style="--n:7">${colunasSemana}</div></div><div class="col">${caixaHora}</div></div>`,
   );
 
   // 7. equipe: três tamanhos, sempre "conta em revisão" (a tarefa 295 não está aceita)
@@ -264,10 +266,10 @@ function cssDasCores(tokens: { claro: Tokens; escuro: Tokens }, W: number, H: nu
     return `--bg:${c.paper};--card:${card};--ink:${c.ink};--mut:${c.muted};--ag:${c.fact};--bots:${c.me};--ab:${c.team};--rel:${c.muted};--eixo:${c.muted};--faixa:${c.line};--trilho:${c.line};--foco:${c.ink};--fora:${c.fora}`;
   };
   const retrato = orientacao === "em-pe";
-  // rótulo de 32 px no deitado: a 1272 × 649 o texto sai com 16 px reais (escala 0,52)
+  // rótulo da semana (só o gráfico do slide 6): 24 px no deitado e 42 px no em pé; a 1272 × 649 sai com ~12 px reais nos dois
   const tamanhos = retrato
-    ? "--m:96px;--titulo:56px;--corpo:44px;--rotulo:42px;--grande:140px;--capa:104px;--dinheiro:112px"
-    : "--m:96px;--titulo:56px;--corpo:32px;--rotulo:32px;--grande:120px;--capa:96px;--dinheiro:96px";
+    ? "--m:96px;--titulo:56px;--corpo:44px;--rotulo:42px;--rotuloSemana:42px;--grande:140px;--capa:104px;--dinheiro:112px"
+    : "--m:96px;--titulo:56px;--corpo:32px;--rotulo:32px;--rotuloSemana:24px;--grande:120px;--capa:96px;--dinheiro:96px";
   return `:root{--W:${W}px;--H:${H}px;--s:0.5;${tamanhos};${variaveis(tokens.claro)}}\nhtml[data-tema=escuro]{${variaveis(tokens.escuro)}}`;
 }
 
@@ -314,11 +316,16 @@ html[data-orient=em-pe] .facs{grid-template-columns:1fr}
 .sw{display:inline-block;width:20px;height:20px;border-radius:3px;vertical-align:-4px;margin-right:8px;background:var(--c)}
 .graf{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;flex:1;min-height:0;border-bottom:3px solid var(--eixo)}
 .gcol{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
-.faixaSem{display:flex;align-items:center;justify-content:center;text-align:center;align-self:stretch;min-width:0;padding:8px;border:3px dashed var(--eixo);border-radius:12px;background:repeating-linear-gradient(135deg,var(--eixo) 0 3px,transparent 3px 14px);font-size:var(--rotulo);line-height:1.25;color:var(--mut)}
-.faixaSem span{background:var(--bg);padding:4px 10px;border-radius:8px;overflow-wrap:anywhere}
+.faixaSem{display:grid;grid-template-rows:minmax(0,1fr) auto;align-self:stretch;min-width:0;min-height:0}
+.hach{display:block;border:3px dashed var(--eixo);border-radius:12px;background:repeating-linear-gradient(135deg,var(--eixo) 0 3px,transparent 3px 14px)}
+.faixaSem .glbl{white-space:normal;overflow-wrap:anywhere}
 .pares{display:flex;align-items:flex-end;justify-content:center;gap:4px;min-height:0}
 .b{display:block;width:40%;max-width:44px;background:var(--c);min-height:2px}
 .glbl{font-size:var(--rotulo);color:var(--mut);text-align:center;padding-top:6px;white-space:nowrap;line-height:1.25}
+.grafSem .gcol{grid-template-columns:minmax(0,1fr)}
+.grafSem .gcol .glbl{justify-self:center}
+.grafSem .glbl{font-size:var(--rotuloSemana);font-variant-numeric:tabular-nums;min-height:calc(2lh + 6px)}
+html[data-orient=em-pe] .grafSem{gap:40px}
 .linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:baseline}
 .linha .nome{font-size:var(--corpo);font-weight:600}
 .linha .val{font-size:var(--corpo);font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
