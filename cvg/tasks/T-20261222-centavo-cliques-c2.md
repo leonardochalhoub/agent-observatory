@@ -35,9 +35,10 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 evidence_refs: []
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Vera
+signed_off_at: 2026-12-25T05:42:38Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c570322dc8e915f9dcce670dfd9a8d25add3f50d9b7286e73094f3ab5fd0e789
 ---
 Papel: worker Luna | especialista-telas; leia a definição e atue como tal. Modelo de partida: Haiku 5.5 `high`.
 Papéis: supervisor | agentspec:architect:genai-architect; juiz | agentspec:python:code-reviewer.
