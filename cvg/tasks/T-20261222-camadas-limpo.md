@@ -37,9 +37,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T16:39:38Z
 evidence_refs: []
 
 tests:
@@ -48,6 +48,10 @@ signed_off: true
 signed_off_by: supervisor:Marina
 signed_off_at: 2026-12-25T16:27:35Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:0a4745d89fbc8024bc4d8b8105a6657a2acf0c005dc094ad59b20ea4b9043a6a
+accepted_tier: 1
+accepted_attempt_id: 01e7ebf2-2f44-450f-87e3-994a8c7351a1
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:0a4745d89fbc8024bc4d8b8105a6657a2acf0c005dc094ad59b20ea4b9043a6a
+acceptance_record_digest: sha256:971e834c5cf80b2290604913ebcfca083691694a357963b15831df8d99ab0ff3
 ---
 Papel: worker Alice | especialista-telas.
 
