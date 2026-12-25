@@ -11,6 +11,8 @@ import { useCaminho, type Numeros } from "./Caminho";
 import { enderecoDaFactory, useFactory } from "./FactoryNoTopo";
 import { type Chave, datas, EMPRESAS, IDIOMAS, localAtual, t, traduz } from "@/lib/idioma";
 import { Estado } from "./Estado";
+import { AoVivo } from "./AoVivo";
+import { useLiveCalmo } from "./data";
 import { Num, type Source } from "./Provenance";
 import { Barras } from "./Barras";
 import { porCusto } from "@/lib/barras";
@@ -23,7 +25,7 @@ type Result = FinopsPagina & { tarefas?: BlocoTarefas };
 type Row = { key: string; metric: Metric };
 type Query = { period: PeriodKey; from?: string; to?: string; project?: string; factory?: string };
 /** Uma carga inteira: a resposta de /api/finops, o pedido que a gerou e a hora. Sem `data`, a carga falhou. `base` é o pedido sem a factory da faixa. */
-type Snapshot = { query: Query; base: Query; data?: Result; at?: string };
+type Snapshot = { query: Query; base: Query; data?: Result; at?: string; certo?: number };
 const TIMEOUT_MS = 30_000;
 // falhou a carga: tenta de novo sozinho, como as outras abas (RETRY_MS de data.ts)
 const RETRY_MS = 2000;
@@ -212,6 +214,11 @@ export function Finops() {
   // a 1ª carga e o "Tentar de novo" saem na hora; mudança de filtro espera DEBOUNCE_MS
   const primeira = useRef(true);
   const agora = useRef(false);
+  // ao vivo: a carga atual se refaz no máximo a cada 30 s, sem zerar os números (eles ficam até a nova chegar)
+  const aoVivo = useLiveCalmo(30_000);
+  useEffect(() => {
+    if (aoVivo > 0) agora.current = true;
+  }, [aoVivo]);
   useEffect(() => {
     const espera = primeira.current || agora.current ? 0 : DEBOUNCE_MS;
     primeira.current = false;
@@ -228,17 +235,18 @@ export function Finops() {
       const limite = setTimeout(() => tentativa.abort(), TIMEOUT_MS);
       limit = limite;
       fetch(`/api/finops?${new URLSearchParams(pedido)}`, { signal: tentativa.signal })
-        .then((r) => {
+        .then(async (r) => {
           if (!r.ok) throw new Error(String(r.status));
-          return r.json();
+          return { data: await r.json(), certo: Date.parse(r.headers.get("x-dados-de") ?? "") || Date.now() };
         })
-        .then((data) => {
+        .then(({ data, certo }) => {
           if (dropped) return;
-          setSnapshot({ query: pedido, base: query, data, at: new Date().toISOString() });
+          setSnapshot({ query: pedido, base: query, data, at: new Date().toISOString(), certo });
         })
         .catch(() => {
           if (dropped) return;
-          setSnapshot({ query: pedido, base: query });
+          // a falha de uma atualização ao vivo não zera os números que já estão na tela; a hora deles segue na pílula
+          setSnapshot((atual) => (atual?.query === pedido && atual.data ? atual : { query: pedido, base: query }));
           retry = setTimeout(busca, RETRY_MS);
         })
         .finally(() => clearTimeout(limite));
@@ -252,7 +260,7 @@ export function Finops() {
       clearTimeout(limit);
       request?.abort();
     };
-  }, [pedido]);
+  }, [pedido, aoVivo]);
   const current = snapshot?.query === pedido ? snapshot : null;
   // só a factory mudou e o novo não chegou: o que está na tela fica, com o pedido que o gerou
   const mostrado = current ?? (snapshot?.data && snapshot.base === query ? snapshot : null);
@@ -349,6 +357,9 @@ export function Finops() {
   const cartoes = formas.length > 1 ? formas : [];
   return (
     <main className="page finops">
+      <div className="ao-cab">
+        <AoVivo dados={mostrado?.certo ?? null} />
+      </div>
       <p className="muted">{t("Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.")}</p>
       {fontes.length > 0 && (
         <p className="muted" data-testid="finops-fontes">
