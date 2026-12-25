@@ -145,7 +145,7 @@ eval_1() {
 # eval_2: as telas no servidor compilado. Build antes e fora da trava; flock só em volta do playwright, só com -g.
 eval_2() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && git checkout -q -- next-env.d.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts -g "TT-" 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-(4|5|6|10)$" 2>&1 | tail -40 && npx vitest run tests/integration/tokenomics-rota.spec.ts 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && git checkout -q -- next-env.d.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts -g "TT-" 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-(4|5|6|10) " 2>&1 | tail -40 && npx vitest run tests/integration/tokenomics-rota.spec.ts 2>&1 | tail -40
 }
 ```
 
