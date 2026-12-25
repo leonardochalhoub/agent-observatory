@@ -25,7 +25,7 @@ tests:
   paths:
     - tests/unit/medidas.spec.ts
     - tests/unit/chamadas-servidor.spec.ts
-      source_note: "spec F96 tokenomics-centavo, parte 2 (pedido do dono em 24/12/2026, spec v2): folha 1 de 2 (servidor)"
+source_note: "spec F96 tokenomics-centavo, parte 2 (pedido do dono em 24/12/2026, spec v2): folha 1 de 2 (servidor)"
 created: 2026-12-25T04:30:00Z
 tags: []
 owner: (none)
