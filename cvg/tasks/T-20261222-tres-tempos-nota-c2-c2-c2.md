@@ -37,6 +37,13 @@ signed_off: true
 signed_off_by: supervisor:Sofia
 signed_off_at: 2026-12-25T13:29:58Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:b0bedd961f5dedcc345f417dcb97467b8fe573dc0e9c16c06d74a3cfa28c7be4
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T13:42:55Z
+accepted_tier: 1
+accepted_attempt_id: ac7d2c46-b726-4db8-a37a-def6101d961d
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:b0bedd961f5dedcc345f417dcb97467b8fe573dc0e9c16c06d74a3cfa28c7be4
+acceptance_record_digest: sha256:cce010b5c9929bd4ccbca93dbc65479b5ad1ac08d36de60293a2cc40b70d098b
 ---
 
 ## Success Criteria
