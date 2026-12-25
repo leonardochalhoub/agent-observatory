@@ -1,10 +1,12 @@
 /* A barra da sprint, no topo da aba Agile (tarefa 302), e a gaveta de revisão. Só tokens: nenhuma cor fixa. */
 
-/* no desktop a barra divide a linha do título; o aviso é o que encolhe */
-.agile-cab > .sprint-barra { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px 12px; overflow: hidden; }
+/* a barra é a terceira coluna do resumo, na linha do percentual; quebra os controles sem cortar nada */
+.agile-resumo:has(> .sprint-barra) { grid-template-columns: auto minmax(0, 1fr) minmax(0, 440px); column-gap: 24px; padding-block: 4px; }
+.agile-resumo > .sprint-barra { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
 .sprint-barra > * { flex: none; white-space: nowrap; }
 .sprint-barra > .sprint-aviso { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-muted); font-size: 13px; line-height: 18px; }
 
+.sprint-factory { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
 .sprint-titulo { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
 .sprint-datas, .sprint-progresso { font-size: 13px; line-height: 18px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .sprint-estado { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: 12px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
@@ -29,13 +31,12 @@
 .sprint-gaveta .sprint-acoes button { height: 32px; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); font-size: 13px; font-weight: 600; }
 .sprint-gaveta .sprint-acoes .sprint-principal { background: var(--color-ink); color: var(--color-canvas); border-color: var(--color-ink); }
 
-/* abaixo de 900 px a barra ocupa uma linha própria, e os botões têm 44 px de alvo */
+/* abaixo de 900 px os botões têm 44 px de alvo */
 @media (max-width: 899px) {
-  .agile-cab > .sprint-barra { flex-basis: 100%; flex-wrap: wrap; overflow: visible; }
   .sprint-barra button, .sprint-gaveta select { min-height: 44px; }
   .sprint-barra > .sprint-aviso { white-space: normal; }
 }
-/* com a grade do cabeçalho (até 700 px), a barra também vai para a linha toda */
-@media (max-width: 700px) {
-  .agile-cab > .sprint-barra { grid-column: 1 / -1; }
+/* abaixo de 900 px a grade do resumo tem uma coluna: a barra desce para baixo do resumo */
+@media (max-width: 899px) {
+  .agile-resumo:has(> .sprint-barra) { grid-template-columns: minmax(0, 1fr); }
 }

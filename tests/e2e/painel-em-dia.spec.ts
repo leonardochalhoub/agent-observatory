@@ -89,25 +89,26 @@ const TAREFA = {
   },
 };
 
-test("PE-9 a página da tarefa, que não tem selo, mostra a faixa com a hora, legível nos dois temas, e a faixa some sozinha", async ({ page, start }) => {
+test("PE-9 a página da tarefa, que não tem selo, mostra a hora na pílula do topo, legível nos dois temas, e volta a 'Ao vivo' sozinha", async ({ page, start }) => {
   const app = await start();
   await prepara(page);
   await page.route("**/api/tarefas/77", (r) => r.fulfill({ json: TAREFA }));
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url("/tarefas/77"));
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Vitrine da Loja Aurora");
-  const faixa = page.locator(".stale");
-  await expect(faixa).toHaveCount(0);
+  await expect(page.locator(".stale")).toHaveCount(0);
 
+  // R-4: a pílula do topo diz a hora dos dados; a faixa antiga de atraso não existe nesta página
   await manda(page, "vivo", PARADA);
-  await expect(faixa).toHaveText("Os dados desta tela são das 14:18. O painel ainda está lendo o que veio depois.");
-  await expect(faixa).toHaveAttribute("role", "status");
+  await expect(pilula(page)).toHaveAttribute("data-estado", "atrasado");
+  await expect(page.locator(".ao-texto")).toHaveText("dados de 14:18:05");
   for (const tema of ["light", "dark"]) {
     await page.evaluate((x) => document.documentElement.setAttribute("data-theme", x), tema);
-    const { violations } = await new AxeBuilder({ page }).include(".stale").withRules(["color-contrast"]).analyze();
+    const { violations } = await new AxeBuilder({ page }).include(".ao-vivo").withRules(["color-contrast"]).analyze();
     expect(violations.map((v) => v.id), tema).toEqual([]);
   }
 
   await manda(page, "vivo", EM_DIA);
-  await expect(faixa).toHaveCount(0);
+  await expect(pilula(page)).toHaveAttribute("data-estado", "vivo");
+  await expect(page.locator(".ao-rotulo")).toHaveText("Ao vivo");
 });

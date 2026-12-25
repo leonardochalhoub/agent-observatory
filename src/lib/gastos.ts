@@ -15,11 +15,17 @@ export interface Linha {
   semPreco: number;
 }
 
-/** O `gastos` da resposta de `/api/tokenomics`. `chegada`: read_at − ts das chamadas das últimas três horas, desde o arranque; `null` sem chamada. */
+/** A chegada: a medida (read_at − ts, em segundos) das chamadas lidas desde o arranque, e `total`, quantas chamadas há nas três horas (com ou sem tempo medido). */
+export interface Chegada extends Medida {
+  /** ausente em respostas antigas (antes do total); quando há, conta as chamadas com ou sem tempo medido */
+  total?: number;
+}
+
+/** O `gastos` da resposta de `/api/tokenomics`. `chegada`: a medida das chamadas das últimas três horas, desde o arranque; `null` sem medida. */
 export interface Gastos {
   corte: string | null;
   linhas: Linha[];
-  chegada: Medida | null;
+  chegada: Chegada | null;
 }
 
 export interface Recorte {
@@ -118,4 +124,129 @@ export function especialidadeDe(r: Resumo): number | null {
   if (total === 0) return null;
   const declarada = eles.filter((l) => l.quem !== null && !GENERICOS.has(l.quem)).reduce((s, l) => s + l.nano, 0);
   return Math.round((declarada * 1000) / total) / 10;
+}
+
+/** Uma fatia de um nível: `normal` tem a chave; `outras` é o resto (`n` fatias); `sem` é a conta sem especialidade. */
+export interface Fatia {
+  tipo: "normal" | "outras" | "sem";
+  chave: string | null;
+  nano: number;
+  cents: number;
+  n: number;
+}
+
+/** A janela da tela: o mesmo recorte de `resumo`. */
+export type Janela = Recorte;
+
+/** Até quantas fatias nomeadas um nível mostra; o resto vai para "outras". */
+const MAX_FATIAS = 6;
+const PAPEIS_DENTRO = ["supervisor", "worker", "juiz", "agente"];
+const PAPEIS_FORA = ["bot", "avulso"];
+
+/** Os filhos de `pai` em nano, sem arredondar (chave `null` = sem especialidade). Caminho que não existe: nenhum. */
+function filhosEmNano(r: Resumo, pai: string[]): { chave: string | null; nano: number }[] {
+  const [lado, papel] = pai;
+  if (pai.length === 0) return [{ chave: "dentro", nano: r.dentro }, { chave: "fora", nano: r.bots + r.avulsos }];
+  if (pai.length === 1) {
+    if (lado === "dentro") return [{ chave: "supervisor", nano: r.porPapel.supervisor }, { chave: "worker", nano: r.porPapel.worker }, { chave: "juiz", nano: r.porPapel.juiz }, { chave: "agente", nano: r.porPapel.agente }];
+    if (lado === "fora") return [{ chave: "bot", nano: r.bots }, { chave: "avulso", nano: r.avulsos }];
+    return [];
+  }
+  if (pai.length !== 2) return [];
+  // o nível de especialidade: as linhas do papel, agrupadas por `quem` (vazio = sem especialidade)
+  const linhas: Linha[] | null =
+    lado === "dentro" && PAPEIS_DENTRO.includes(papel ?? "")
+      ? r.linhas.filter((l) => l.factory !== null && l.papel === papel)
+      : lado === "fora" && papel === "bot"
+        ? r.linhas.filter((l) => l.papel === "bot")
+        : lado === "fora" && papel === "avulso"
+          ? r.linhas.filter((l) => l.factory === null && l.papel !== "bot")
+          : null;
+  if (linhas === null) return [];
+  const porQuem = new Map<string | null, number>();
+  for (const l of linhas) porQuem.set(l.quem || null, (porQuem.get(l.quem || null) ?? 0) + l.nano);
+  return [...porQuem].map(([chave, nano]) => ({ chave, nano }));
+}
+
+interface Repartida {
+  chave: string | null;
+  nano: number;
+  cents: number;
+}
+
+/**
+ * Os filhos de `pai` com centavos. Cada nível reparte o centavo do pai com `centavosDe` (D-A): a soma dos filhos é
+ * sempre o centavo do pai. Os de zero centavo não entram.
+ */
+function repartidos(r: Resumo, pai: string[]): Repartida[] {
+  const filhos = filhosEmNano(r, pai).filter((f) => f.nano > 0);
+  let centavosDoPai: number;
+  if (pai.length === 0) {
+    centavosDoPai = Math.round(r.total / CENTAVO);
+  } else {
+    const acima = repartidos(r, pai.slice(0, -1)).find((f) => (f.chave ?? "") === pai[pai.length - 1]);
+    if (!acima) return [];
+    centavosDoPai = acima.cents;
+  }
+  const cents = centavosDe(
+    filhos.map((f) => f.nano),
+    centavosDoPai * CENTAVO,
+  );
+  return filhos.map((f, i) => ({ chave: f.chave, nano: f.nano, cents: cents[i] ?? 0 }));
+}
+
+const soma = (xs: Repartida[], campo: "nano" | "cents") => xs.reduce((s, f) => s + f[campo], 0);
+const ordemDoNome = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * As fatias de um nível, dado o caminho do pai (`[]` é o primeiro nível). Até seis nomeadas, da maior para a menor
+ * (empate pelo nome); o resto em "outras"; "sem especialidade" por último, fora da conta do resto.
+ */
+export function fatiasDoNivel(g: Gastos, janela: Janela, caminho: string[]): Fatia[] {
+  const todas = repartidos(resumo(g, janela), caminho).filter((f) => f.cents > 0);
+  const nomeadas = todas.filter((f) => f.chave !== null).sort((a, b) => b.nano - a.nano || ordemDoNome(a.chave ?? "", b.chave ?? ""));
+  const fatias: Fatia[] = nomeadas.slice(0, MAX_FATIAS).map((f): Fatia => ({ tipo: "normal", chave: f.chave, nano: f.nano, cents: f.cents, n: 0 }));
+  const resto = nomeadas.slice(MAX_FATIAS);
+  if (resto.length > 0) fatias.push({ tipo: "outras", chave: null, nano: soma(resto, "nano"), cents: soma(resto, "cents"), n: resto.length });
+  const sem = todas.find((f) => f.chave === null);
+  if (sem) fatias.push({ tipo: "sem", chave: null, nano: sem.nano, cents: sem.cents, n: 0 });
+  return fatias;
+}
+
+/** O maior prefixo de `caminho` que existe nos gastos e no recorte. O resto cai (o endereço ruim abre no nível que existe). */
+export function caminhoValido(g: Gastos, janela: Janela, caminho: string[]): string[] {
+  const r = resumo(g, janela);
+  for (let k = 1; k <= caminho.length; k++) {
+    const acima = repartidos(r, caminho.slice(0, k - 1));
+    if (!acima.some((f) => (f.chave ?? "") === caminho[k - 1])) return caminho.slice(0, k - 1);
+  }
+  return caminho;
+}
+
+/**
+ * O `?fatia=` lido: `null` para o que não é caminho (dentro|fora, papel do lado, até 64 letras no nome, texto que
+ * `decodeURIComponent` não lê). Sem parâmetro, `[]`. Cada parte é lida depois de separar por `/`.
+ */
+export function lerCaminho(texto: string | null): string[] | null {
+  if (texto === null) return [];
+  const partes = texto.split("/");
+  if (partes.length > 3) return null;
+  const lidas: string[] = [];
+  for (const p of partes) {
+    try {
+      lidas.push(decodeURIComponent(p));
+    } catch {
+      return null;
+    }
+  }
+  const [lado, papel, quem] = lidas;
+  if (lado !== "dentro" && lado !== "fora") return null;
+  if (papel !== undefined && !(lado === "dentro" ? PAPEIS_DENTRO : PAPEIS_FORA).includes(papel)) return null;
+  if (quem !== undefined && quem.length > 64) return null;
+  return lidas;
+}
+
+/** O caminho como vai no endereço: cada parte codificada, separadas por `/` (a barra dentro de um nome vira %2F). */
+export function escreveCaminho(caminho: string[]): string {
+  return caminho.map((p) => encodeURIComponent(p)).join("/");
 }

@@ -1,8 +1,8 @@
 // Gastos do primeiro nível da aba Tokenomics ("Cada centavo tem dono"): as chamadas do período, por dia, factory, papel e quem.
 // Reusa o `Map` de chamadas de `montaContas` (sem consulta nova às chamadas); só lê as execuções `fabrica_role`, que ficam de fora dele.
 // A chegada (read_at − ts) e a lista das últimas chamadas saem daqui também. A fatia (lado e papel) é uma só, para a conta e para a rota.
-import type { Gastos, Linha, Papel } from "../lib/gastos";
-import { medidas, type Medida } from "../lib/medidas";
+import type { Chegada, Gastos, Linha, Papel } from "../lib/gastos";
+import { medidas } from "../lib/medidas";
 import type { Db } from "./db";
 import { donasDe, SEM_FACTORY } from "./factories";
 import { callsByRun, type Call } from "./metrics";
@@ -74,9 +74,12 @@ export function fatiaDe(run: { kind: string }, factory: string | null | undefine
   return { lado, papel: papelDeTela(papel), factory: dentroDe };
 }
 
-/** Chegada: `read_at − ts`, em segundos, das chamadas com `ts` nas três horas até `agora` e `read_at` depois de `subiuEm` (o arranque). Sem chamada, `null`. */
+/**
+ * Chegada: `read_at − ts`, em segundos, das chamadas com `ts` nas três horas até `agora` e `read_at` depois de `subiuEm` (o arranque),
+ * e `total`, quantas chamadas há nas três horas (com ou sem tempo medido). Sem medida, `null` (mesmo com chamadas sem tempo medido).
+ */
 const TRES_HORAS = 3 * HORA;
-export function chegadaDe(db: Db, agora: Date, subiuEm: number): Medida | null {
+export function chegadaDe(db: Db, agora: Date, subiuEm: number): Chegada | null {
   const fim = agora.getTime();
   const linhas = db.raw.prepare("SELECT ts, read_at FROM usage WHERE ts >= ?1 AND ts <= ?2").all(new Date(fim - TRES_HORAS).toISOString(), new Date(fim).toISOString()) as unknown as { ts: string; read_at: string }[];
   const valores: number[] = [];
@@ -87,7 +90,8 @@ export function chegadaDe(db: Db, agora: Date, subiuEm: number): Medida | null {
     if (Number.isNaN(ts) || Number.isNaN(lida) || lida <= subiuEm) continue;
     valores.push((lida - ts) / 1000);
   }
-  return medidas(valores);
+  const medida = medidas(valores);
+  return medida === null ? null : { ...medida, total: linhas.length };
 }
 
 /**

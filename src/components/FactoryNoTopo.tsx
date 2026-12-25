@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Keyboar
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Caminho, useAcima, useCaminho, type Fabrica } from "./Caminho";
 import { useIdioma } from "./Idioma";
+import { AoVivo } from "./AoVivo";
 import { t } from "@/lib/idioma";
 
 const TODAS = "todas";
@@ -87,6 +88,8 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   // Ingestão e as provas de Como trabalhamos valem para todas as factories: sem setinha
   const comoTrabalhamos = secao === "agile" && params.get("visao") === "como";
   const leitura = secao === "ingestao" || comoTrabalhamos;
+  // a pílula ao vivo fica na faixa só na página de uma tarefa, à direita do nome da factory
+  const naTarefa = secao === "tarefas" && sub !== undefined && !leitura;
   // os nomes vêm no HTML; o anel de quem trabalha entra quando /api/faixa responder
   const visivel = aberto && !leitura;
   const nomeDe = (id: string) => (id === TODAS ? t("Todas as factories") : id === SEM ? t("Sem factory") : (fabricas.find((f) => f.id === id)?.nome ?? id));
@@ -212,6 +215,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
           </button>
         </div>
       )}
+      {naTarefa && <AoVivo />}
       {visivel && (
         <div className="faixa-caixa" onKeyDown={teclado}>
           {comBusca && (

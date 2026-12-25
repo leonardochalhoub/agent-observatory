@@ -1,7 +1,8 @@
 // T-20261222-centavo-chegada: `medidas()` (MD-1 a MD-4). Só números inventados; a conta de cada valor está ao lado.
 // Interpolação de `quantil` (contas-tarefas.ts): posição = (n - 1) x p, entre o valor abaixo e o de cima.
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { medidas } from "../../src/lib/medidas";
+import { medidas, quantil } from "../../src/lib/medidas";
 
 const perto = (a: number | null, b: number) => {
   expect(a).not.toBeNull();
@@ -41,5 +42,27 @@ describe("medidas (chegada, B-3)", () => {
   test("MD-4: vazio é null; um número dá mediana e maior, sem p90 nem p99", () => {
     expect(medidas([])).toBeNull();
     expect(medidas([7])).toEqual({ casos: 1, mediana: 7, p90: null, p99: null, maior: 7 });
+  });
+
+  // T308 agentes-medidas: o quantil (posição (n − 1) × p) é o de src/lib/medidas.ts, sem cópia fora dele
+  test("MD-5: quantil com interpolação e cem números conhecidos (1 a 100, em ordem)", () => {
+    // conta: n = 100. p = 0,5 -> posição 49,5 -> 50 + 0,5 x (51 - 50) = 50,5
+    // p = 0,9 -> posição 89,1 -> 90 + 0,1 x (91 - 90) = 90,1; p = 0,99 -> posição 98,01 -> 99 + 0,01 x (100 - 99) = 99,01
+    const cem = Array.from({ length: 100 }, (_, i) => i + 1);
+    perto(quantil(cem, 0.5), 50.5);
+    perto(quantil(cem, 0.9), 90.1);
+    perto(quantil(cem, 0.99), 99.01);
+    // um valor só é o próprio valor em qualquer p
+    expect(quantil([7], 0.9)).toBe(7);
+  });
+
+  test("MD-6: a interpolação (n − 1) × p mora só em src/lib/medidas.ts, sem cópia em src", () => {
+    // o padrão `.length - 1) *` é a assinatura da conta; hoje aparece em contas-tarefas.ts e em relatorios.ts (duas cópias)
+    const raiz = new URL("../../src/", import.meta.url);
+    const arquivos = (readdirSync(raiz, { recursive: true }) as string[])
+      .filter((f) => /\.(ts|tsx)$/.test(f))
+      .filter((f) => f !== "lib/medidas.ts");
+    const copias = arquivos.filter((f) => /\.length\s*-\s*1\)\s*\*/.test(readFileSync(new URL(f, raiz), "utf8")));
+    expect(copias).toEqual([]);
   });
 });

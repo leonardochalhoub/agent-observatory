@@ -123,7 +123,7 @@ function rows(db: Db, sql: string, ...args: (string | number)[]): any[] {
 }
 
 /** Chamadas com o equivalente calculado; `where` é SQL fixo, valores sempre em `args`. */
-function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
+export function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
   const table = prices();
   return rows(db, `SELECT id, run_id, ts, provider, model, purpose, input, output, cache_write_short, cache_write_long, cache_read, reasoning, speed, geo, effort, src_path, src_line FROM usage WHERE ${where}`, ...args).map((r) => {
     const tokens: Tokens = {
@@ -179,7 +179,7 @@ type Span = { startedAt: string | null; endedAt: string | null };
  * Soma. Ausente continua null. Com `spans`, início, fim e duração são os das execuções que têm chamadas;
  * sem ele (recortes do FinOps e por modelo), os das próprias chamadas, e a duração é a soma por execução.
  */
-function metric(list: Call[], spans?: Map<number, Span>): Metric {
+export function metric(list: Call[], spans?: Map<number, Span>): Metric {
   const sum: Record<string, number | null> = { input: null, output: null, cacheWriteShort: null, cacheWriteLong: null, cacheRead: null, reasoning: null, total: null };
   const add = (key: string, v: number | null) => {
     if (v !== null) sum[key] = (sum[key] ?? 0) + v;

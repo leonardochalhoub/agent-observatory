@@ -60,29 +60,21 @@ test("TH-2 (B-1, B-2, R-17): a cena cabe inteira em 1272 × 649, com uma linha p
   await expect(page.getByTestId("cena-sem-factory")).toBeVisible();
 });
 
-test("TH-3 (B-3, R-6, R-14): o Engenheiro N vezes é horas de pessoa ÷ suas horas, com faixa, a palavra estimativa e a conta aberta", async ({ page, start }) => {
+test("TH-3 (B-3, R-6, R-14): o Engenheiro N vezes é a equipe inteira ÷ as suas horas, com a mão na massa menor, a faixa, a palavra estimativa e o seu tempo em reais", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  const cartao = page.locator("#b6 .card.est");
-  // horas de pessoa (cinco tarefas com estimativa): baixo 10+20+30+8+16 = 84; provável 12+24+36+10+20 = 102; alto 14+28+42+12+24 = 120
-  // suas horas (20 a 23/12, dono.porDia): baixo 20; provável 34 (4+7+9+14); alto 28 (4+6+8+10)
-  // N vezes: 84 ÷ 28 = 3,0 (baixo usa suas horas altas); 102 ÷ 34 = 3,0; 120 ÷ 20 = 6,0 (alto usa suas horas baixas)
-  // faixa e número grande saem inteiros (nf sem casa); a tabela e o aria mostram uma casa (nx)
-  await expect(cartao.locator("h2")).toContainText("Engenheiro ≈ 3×");
-  await expect(cartao.locator(".etq")).toHaveText("estimativa");
-  await expect(cartao.locator(".faixaN")).toHaveText("entre 3× e 6×");
-  await expect(cartao.locator("table tr", { hasText: "Baixo" })).toContainText("84 h");
-  await expect(cartao.locator("table tr", { hasText: "Baixo" })).toContainText("28,0 h");
-  await expect(cartao.locator("table tr", { hasText: "Provável" })).toContainText("102 h");
-  await expect(cartao.locator("table tr", { hasText: "Provável" })).toContainText("34,0 h");
-  await expect(cartao.locator("table tr", { hasText: "Alto" })).toContainText("120 h");
-  await expect(cartao.locator("table tr", { hasText: "Alto" })).toContainText("20,0 h");
-  // parcial: 5 de 6 concluídas de produto têm estimativa (T9 não tem)
-  await expect(cartao).toContainText("Parcial: só 5 de 6 tarefas têm estimativa.");
-  // horas de agente: 6+9+12+15 = 42 ÷ 34 = 1,2 → "cerca de 1" (sem casa decimal); hora de agente não entra na divisão
-  await expect(cartao).toContainText("São 42,0 h de agente para 34,0 h suas.");
-  await expect(cartao).toContainText("horas de agente por hora sua, cerca de 1.");
-  await expect(cartao.locator("svg")).toHaveAttribute("aria-label", "Estimativa: provável 3,0×, entre 3,0× e 6,0×");
+  const cartao = page.locator('#b6 [data-bloco="engenheiro"]');
+  // equipe de 8 padrão (config equipe), com as horas de pessoa do recorte tudo (provável 102) e as suas (provável 34, dono.porDia): N = 5,1 e a mão na massa = 3,0 (a mesma conta de TT-7)
+  // suas 34 horas valem R$ 7.498 pelo custo de um Lead (B-5)
+  await expect(cartao.locator("h2")).toContainText("N vezes");
+  await expect(cartao).toContainText("Contra a equipe inteira");
+  await expect(cartao.locator('[data-n="contra-equipe"]')).toContainText("5,1");
+  await expect(cartao.locator('[data-n="so-mao"]')).toContainText("3,0");
+  await expect(cartao.locator('[data-n="codigo"]')).toContainText("sem dado");
+  await expect(cartao).toContainText("As suas 34 horas valem R$ 7.498, pelo custo de um Lead.");
+  // B-6 e B-9: o número é estimado, com a palavra "estimativa" e a faixa ao lado (entre um N e outro N)
+  await expect(cartao).toContainText("estimativa");
+  await expect(cartao).toContainText(/entre [\d,]+× e [\d,]+×/);
 });
 
 // TH-4 (o dia de 24 horas e a tabela dos dias) saiu com o dia típico (folha 293, B-9 e D9): não há bloco para afirmar.
@@ -139,7 +131,8 @@ test("TH-7 (B-7, B-12, R-10): factory e tarefa reescrevem a conta; 'Ver com tudo
   await expect(horas(page)).toContainText("cerca de 72 h");
   await expect(horas(page)).toContainText("de uma pessoa, estimativa de 60 h a 84 h (parcial: 3 de 4)");
   await expect(page.locator('#b3 [data-num="tempo"] b')).toHaveText("5 h");
-  await expect(page.locator("#b6")).toContainText("Este número só vale para tudo junto.");
+  await expect(page.locator('#b6 [data-n="contra-equipe"]')).toContainText("sem dado");
+  await expect(page.locator("#b6")).toContainText("Este número é de todas as factories");
   await page.locator('#b6 button[data-acao="tudo"]').click();
   await expect(page).not.toHaveURL(/factory=/);
   await expect(feitas(page)).toHaveText("6");
