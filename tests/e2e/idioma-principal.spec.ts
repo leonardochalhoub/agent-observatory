@@ -45,8 +45,9 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
   const app = await start();
   const ESPERADO = {
     en: {
-      nomes: [/^API equivalent.*week$/, /^Tasks completed.*week$/, /^Agents.*week$/, /^Agent time.*week$/, /^Accepted on 1st try.*week$/],
-      valores: [["≈ US$ 12,873.88", "▲ 12% vs. the previous week"], ["31", "▲ 11% vs. the previous week"], ["1,491", "▲ 66% vs. the previous week"], ["401 h", "0% vs. the previous week"], ["81%", "151 of 187 steps · ▲ 32 points"]],
+      nomes: [/^API equivalent.*week$/, /^Tasks completed.*week$/, /^Agents.*week$/, /^Accepted on 1st try.*week$/],
+      faixa: /^Agent time · 401 h$/,
+      valores: [["≈ US$ 12,873.88", "▲ 12% vs. the previous week"], ["31", "▲ 11% vs. the previous week"], ["1,491", "▲ 66% vs. the previous week"], ["81%", "151 of 187 steps · ▲ 32 points"]],
       periodos: ["Today", "Week", "Month", "6 months"],
       grupo: "Period",
       periodo: "12/21/2026 to 12/27/2026 · data from 12/22 19:00",
@@ -54,8 +55,9 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       avisos: ["⚠ No data from Orca since 12/22 18:35","⚠ 2 files were not read", "⚠ 1,640 calls with cost not calculated"],
     },
     es: {
-      nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Tiempo de los agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
-      valores: [["≈ US$ 12.873,88", "▲ 12% sobre la semana anterior"], ["31", "▲ 11% sobre la semana anterior"], ["1.491", "▲ 66% sobre la semana anterior"], ["401 h", "0% sobre la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
+      nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
+      faixa: /^Tiempo de los agentes · 401 h$/,
+      valores: [["≈ US$ 12.873,88", "▲ 12% sobre la semana anterior"], ["31", "▲ 11% sobre la semana anterior"], ["1.491", "▲ 66% sobre la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
       periodos: ["Hoy", "Semana", "Mes", "6 meses"],
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
@@ -66,7 +68,9 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
   for (const i of ["en", "es"] as const) {
     const [page, e] = [await abre(browser, app, i), ESPERADO[i]];
     await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 }), i).toHaveText([...e.nomes]);
-    const ids = ["custo", "tarefas", "execucoes", "tempo", "aceite"];
+    // a faixa "Tempo dos agentes" tem o título no idioma; os números dela ficam no teste da faixa
+    await expect(page.getByTestId("tempos-faixa").getByRole("heading", { level: 2 }), i).toHaveText(e.faixa);
+    const ids = ["custo", "tarefas", "execucoes", "aceite"];
     await expect(linha(page, "tarefas"), i).toHaveText(e.valores[1][1]);
     expect(await Promise.all(ids.map(async (id) => [await numero(page, id).textContent(), await linha(page, id).textContent()])), i).toEqual(e.valores);
     await expect(page.getByRole("group", { name: e.grupo, exact: true }).getByRole("button"), i).toHaveText([...e.periodos]);
@@ -75,7 +79,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
     await expect(page.getByTestId("aviso-canto"), i).toContainText(i === "en" ? "3 panel notices" : "3 avisos del panel");
     await page.getByTestId("aviso-canto").getByRole("button", { name: e.ver }).click();
     await expect(page.getByTestId("aviso-canto").getByTestId("aviso-frase"), i).toHaveText([...e.avisos]);
-    expect(new Set(await page.locator('[data-testid^="indicador-"]').evaluateAll((es) => es.map((x) => x.getBoundingClientRect().height))), `${i}: os cinco cartões com a altura de sempre`).toEqual(new Set([84]));
+    expect(new Set(await page.locator('[data-testid^="indicador-"]').evaluateAll((es) => es.map((x) => x.getBoundingClientRect().height))), `${i}: os quatro cartões com a altura de sempre`).toEqual(new Set([84]));
     await page.context().close();
   }
 });
