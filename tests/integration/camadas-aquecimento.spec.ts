@@ -75,9 +75,9 @@ describe("camadas: aquecimento e resposta na hora (B-2, B-3)", () => {
     expect(Date.parse(r.headers["x-dados-de"] ?? ""), `x-dados-de = ${r.headers["x-dados-de"]}`).toBeLessThan(t0);
   }, 60_000);
 
-  // B-2 com o banco mudado: a resposta guardada sai na hora, sem esperar a conta nova (a fila da hora não espera a versão)
-  test("CS-4 (B-2): com o banco mudado depois do aquecimento, o nível tudo sai na hora com a mesma resposta guardada", async () => {
-    const antes = await get(server.port, pede("semana", "tudo"));
+  // B-2 com o banco mudado: a resposta guardada sai na hora, sem esperar a conta nova (a fila da hora não espera a versão).
+  // Não se exige a mesma hora: um pedido anterior pode ter mandado refazer a conta ao fundo
+  test("CS-4 (B-2): com o banco mudado depois do aquecimento, o nível tudo sai na hora com uma resposta já guardada", async () => {
     const quantas = (await server.json("/api/runs?limit=1")).all;
     sessao(SESSOES);
     const fim = Date.now() + 30_000;
@@ -88,6 +88,6 @@ describe("camadas: aquecimento e resposta na hora (B-2, B-3)", () => {
     const demorou = Date.now() - t0;
     expect(r.status).toBe(200);
     expect(demorou, `${demorou} ms`).toBeLessThanOrEqual(500);
-    expect(r.headers["x-dados-de"], "a mesma resposta guardada").toBe(antes.headers["x-dados-de"]);
+    expect(Date.parse(r.headers["x-dados-de"] ?? ""), "calculada antes do pedido").toBeLessThan(t0);
   }, 90_000);
 });
