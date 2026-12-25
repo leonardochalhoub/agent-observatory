@@ -27,8 +27,8 @@ test("CB-1: a 1272 × 649 com zoom de 150%, a página da tarefa não rola e o ro
   expect(rodape.y + rodape.height, "rodapé no fim da janela").toBeLessThanOrEqual(649.5);
   expect(await fimDaCaixa(page), "a caixa acaba antes do rodapé").toBeLessThanOrEqual(rodape.y + 0.5);
   // as abas na linha do título não empurram a caixa
-  // 173 e não 169: a faixa da factory tem 40 px onde o caminho tinha 36
-  expect(Math.abs((await caixa(page)).y - 173), "topo da caixa").toBeLessThanOrEqual(0.5);
+  // 161: até 700 px de altura a linha dos números e do seletor tem 28 px (eram 40, caixa em 173)
+  expect(Math.abs((await caixa(page)).y - 161), "topo da caixa").toBeLessThanOrEqual(0.5);
 });
 
 test("CB-2: a caixa vai até 17 px do fim da janela (1 da borda e 16 da margem); sem rodapé, sobe até lá", async ({ page, start }) => {
