@@ -32,9 +32,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T06:03:44Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Yolanda
 signed_off_at: 2026-12-25T05:59:11Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:29a7060e44a8f72be3a0f8a309874c9afd04fcde03c9766d10db11b0014e7dbb
+accepted_tier: 1
+accepted_attempt_id: 85d9f0f1-09ee-48e5-bae2-dc6ffd57765f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:29a7060e44a8f72be3a0f8a309874c9afd04fcde03c9766d10db11b0014e7dbb
+acceptance_record_digest: sha256:ca398444441e0831ca4eccdd7061d3992fa8804cc8552789dd929902443f45d2
 ---
 Papel: worker Ada | especialista-dados-ts; leia a definição dela e atue como tal.
 
