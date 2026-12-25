@@ -59,7 +59,7 @@ function exemplo(db: Db) {
   run(db, 5, "agent-observatory", null, null, 0); // sem começo nem fim: a conta é só o sinal
   sinais(db, 5, [hora(10, 0), hora(10, 4)]); // 4 min
   run(db, 7, "loja-aurora", hora(10), hora(19), 0); // outra factory
-  sinais(db, 7, [hora(10, 0), hora(10, 30), hora(10, 50)]); // [10h00] vale 0; [10h30–10h50] vale 20 min
+  sinais(db, 7, [hora(10, 0), hora(10, 30), hora(10, 40), hora(10, 50)]); // [10h00] vale 0; 10h30–10h50, de 10 em 10 min, vale 20 min
 }
 
 describe("a conta das horas", () => {
