@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T03:37:50Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Lídia
 signed_off_at: 2026-12-25T03:16:45Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:1c183d9d7521e30f2ae51cb5945004931a27eaebccf0bf58eea2e5bebf4d77f0
+accepted_tier: 1
+accepted_attempt_id: a5bacabd-8d32-4ab0-b0ba-9b22a3feece6
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:1c183d9d7521e30f2ae51cb5945004931a27eaebccf0bf58eea2e5bebf4d77f0
+acceptance_record_digest: sha256:a0a808044a703eca4f72abeae007656a2c6c504510d84293fe2f45aba85549b8
 ---
 Papel: worker Guto | especialista-telas.
 
