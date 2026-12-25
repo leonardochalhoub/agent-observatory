@@ -68,6 +68,7 @@ test("VE-1 (B-1, B-2, B-3, B-7, B-8, B-11): sem arquivo é desligado e nada é c
   await expect(page.getByTestId("vigia-modelo")).toHaveText("modelo sem dado");
 
   // B-8 e B-1: batida de 61 000 ms atrás passa dos 60 000 ms: sem sinal, e sem "por hora"
+  escreve(dir, "ligado.json", { ligado: true, desde: new Date(Date.now() - 120_000).toISOString() });
   escreve(dir, "estado.json", estado("agindo", 61_000));
   await page.reload();
   await expect(vigia(page)).toHaveAttribute("data-estado", "sem-sinal");
@@ -136,7 +137,7 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   // B-9: o mouse abre a dica; o cartão continua aberto com o mouse sobre ela; Esc fecha
   await olho(page).hover();
   await expect(page.getByTestId("vigia-cartao")).toBeVisible();
-  await expect(page.getByTestId("vigia-cartao")).toContainText("Clique para desligar: o agente e a cobrança param na hora.");
+  await expect(page.getByTestId("vigia-cartao")).toContainText("Clique no olho para desligar: o agente e a cobrança param na hora.");
   await page.getByTestId("vigia-cartao").hover();
   await expect(page.getByTestId("vigia-cartao")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -220,7 +221,7 @@ test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo e o mo
     const custo = (await texto.boundingBox())!;
     const o = (await vigia(page).getByRole("switch").boundingBox())!;
     // bloco de 44 px, custo de hoje e etiqueta do modelo alinhados à esquerda, sem corte
-    const bloco = (await page.getByRole("button", { name: /US\$/ }).boundingBox())!;
+    const bloco = (await vigia(page).locator(".vg-dados").boundingBox())!;
     const etiqueta = (await page.getByTestId("vigia-modelo").boundingBox())!;
     expect(bloco.height, `${idioma}: bloco de 44 px`).toBeGreaterThanOrEqual(44);
     expect(Math.abs(custo.x - etiqueta.x), `${idioma}: alinhados à esquerda`).toBeLessThanOrEqual(1);
