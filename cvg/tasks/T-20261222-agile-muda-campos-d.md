@@ -31,9 +31,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T00:11:29Z
 evidence_refs: []
 
 tests:
@@ -42,6 +42,10 @@ signed_off: true
 signed_off_by: supervisor:Glória
 signed_off_at: 2026-12-24T23:33:16Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:17c091f3736f8f0e9cea10a208ffee902e873ad1fd21e2630faeef04ceb2f1f4
+accepted_tier: 1
+accepted_attempt_id: 79580f4f-3d98-4821-8762-3e49d1308ffb
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:17c091f3736f8f0e9cea10a208ffee902e873ad1fd21e2630faeef04ceb2f1f4
+acceptance_record_digest: sha256:f38d1b3d41d4d9db34ec00a9402b97c2f7a999a2f365526e5f5a1bf6164a4abd
 ---
 Papel: worker Breno | especialista-telas.
 
