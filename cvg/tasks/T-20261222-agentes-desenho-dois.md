@@ -38,7 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/agentes-desenho-dado.spec.ts
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Yolanda
+signed_off_at: 2026-12-25T16:03:34Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:dbdc313a34c880bc2c08ee3c8f11bceca7136d89d7d2b39aa6e186f06941409a
 ---
 Papel: worker Lina | especialista-telas; leia a definição dela e atue como tal.
 
