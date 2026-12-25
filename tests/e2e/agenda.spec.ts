@@ -18,10 +18,18 @@ const AGORA = "2026-12-22T15:00:00-03:00";
 /** Pasta nova do registro, com a factory inventada. */
 function registro(): string {
   const dir = mkdtempSync(join(tmpdir(), "agenda-e2e-"));
-  writeFileSync(join(dir, "factory.jsonl"), JSON.stringify({ tipo: "factory", id: FABRICA, sigla: "LAU" }) + "\n");
+  // as histórias 102 e 103 são da loja pelo épico: sem isso caem em "sem factory" e não há sugestão
+  const linhasDoRegistro = [
+    { tipo: "factory", id: FABRICA, sigla: "LAU" },
+    { tipo: "epico", chave: "EP-1", factory: FABRICA, nome: "Vitrine" },
+    { tipo: "historia", numero: 102, epico: "EP-1" },
+    { tipo: "historia", numero: 103, epico: "EP-1" },
+  ];
+  writeFileSync(join(dir, "factory.jsonl"), linhasDoRegistro.map((l) => JSON.stringify(l) + "\n").join(""));
+  writeFileSync(join(dir, "factories.yaml"), `- id: ${FABRICA}\n  nome: Loja Aurora\n  resumo: Inventada.\n  repos: [f-loja]\n`);
   return dir;
 }
-const ambiente = (dir: string) => ({ OBS_AGILE: dir, FABRICA_DESEMPENHO_DIR: dir, OBS_NOW: AGORA });
+const ambiente = (dir: string) => ({ OBS_AGILE: dir, OBS_FACTORIES: join(dir, "factories.yaml"), FABRICA_DESEMPENHO_DIR: dir, OBS_NOW: AGORA });
 const linhas = (dir: string): string[] => (existsSync(join(dir, "rituais.jsonl")) ? readFileSync(join(dir, "rituais.jsonl"), "utf8").split("\n").filter(Boolean) : []);
 
 /** Caminho e hash de cada arquivo da pasta, sem o log do stub do Orca: fontes e registros não mudam com a agenda. */
