@@ -213,12 +213,12 @@ test("AG-9 B-8 a grade é a da amostra: dez colunas em dois blocos de cinco, e o
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(agendaURL(app));
   const grade = page.getByTestId("agenda-grade");
-  await expect(grade.locator("[data-dia]")).toHaveCount(10);
-  const coluna = (await grade.locator('[data-dia="2026-12-14"]').boundingBox())!;
+  await expect(grade.locator("[data-dia]:not([data-ritual])")).toHaveCount(10);
+  const coluna = (await grade.locator('[data-dia="2026-12-14"]:not([data-ritual])').boundingBox())!;
   const cartao = (await grade.locator('[data-dia="2026-12-14"] [data-ritual="Planning"]').boundingBox())!;
   expect(Math.abs(cartao.y - coluna.y - (coluna.height * 60) / 540)).toBeLessThanOrEqual(2);
-  const sexta = (await grade.locator('[data-dia="2026-12-18"]').boundingBox())!;
-  const segunda = (await grade.locator('[data-dia="2026-12-21"]').boundingBox())!;
+  const sexta = (await grade.locator('[data-dia="2026-12-18"]:not([data-ritual])').boundingBox())!;
+  const segunda = (await grade.locator('[data-dia="2026-12-21"]:not([data-ritual])').boundingBox())!;
   expect(segunda.x - (sexta.x + sexta.width)).toBeGreaterThanOrEqual(7);
   await expect(grade).toContainText("9h");
   await expect(grade).toContainText("17h");
