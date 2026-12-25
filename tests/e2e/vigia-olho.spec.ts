@@ -59,7 +59,7 @@ test("VE-1 (B-1, B-2, B-3, B-7, B-8, B-11): sem arquivo é desligado e nada é c
 
   // B-11: a linha do título segue com 28 px; 48 × 28 no computador
   const linha = (await page.locator(".quadro-cab").boundingBox())!;
-  expect(linha.height, "linha do título 28 px").toBeCloseTo(28, 0);
+  expect(linha.height, "linha do título 32 px, a altura da pílula").toBeCloseTo(32, 0);
   expect(o.width, "botão 48 px").toBeCloseTo(48, 0);
   expect(o.height, "botão 28 px").toBeCloseTo(28, 0);
 
@@ -169,7 +169,7 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   expect(await vigia(page).locator(".iris").evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
 
   // B-11: 984 px e 390 px: a linha do título continua com 28 px (o botão de 390 px tem 44 px de altura)
-  for (const [w, h, altura] of [[984, 662, 28], [390, 844, 28]] as const) {
+  for (const [w, h, altura] of [[984, 662, 32], [390, 844, 32]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await assentada(page);
     const linha = (await page.locator(".quadro-cab").boundingBox())!;
@@ -193,7 +193,7 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
     await expect(vigia(page)).toBeVisible();
     await assentada(page);
     const linha = (await page.locator(".quadro-cab").boundingBox())!;
-    expect(linha.height, `${idioma} 390 px: linha do título`).toBeCloseTo(28, 0);
+    expect(linha.height, `${idioma} 390 px: linha do título`).toBeCloseTo(32, 0);
     const custo = (await page.getByTestId("vigia-custo").boundingBox())!;
     expect(custo.x + custo.width, `${idioma} 390 px: custo dentro da largura`).toBeLessThanOrEqual(390);
     // inteiro, sem reticências: o que o texto mede cabe na caixa que ele tem

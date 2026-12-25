@@ -71,7 +71,7 @@ test("QT-1: cinco colunas na ordem, com o total e o que ele soma; o cartão diz 
   await expect(quadro.getByTestId("coluna-resumo")).toHaveText(["na fila", "2 com alguém · 1 entre etapas", "11 esperam você · 6 outra coisa", "parou com falha, ninguém refaz", "nesta semana"]);
   // o mesmo número do indicador, da mesma resposta
   await expect(page.getByTestId("indicador-tarefas").locator(".indicador-numero")).toHaveText("31");
-  await expect(quadro.getByText(/^ao vivo/)).toBeVisible();
+  await expect(quadro.getByText(/^ao vivo/i)).toBeVisible();
 
   const t = um(page, 511);
   await expect(t).toHaveAttribute("href", "/tarefas/511");

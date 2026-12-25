@@ -259,7 +259,8 @@ test.describe("ao vivo em todas as telas", () => {
     const antes = pedidos.de("/api/quadro");
     await manda(page);
     await page.clock.runFor(2_200);
-    expect(pedidos.de("/api/quadro"), "os dados seguem").toBeGreaterThan(antes);
+    // o pedido chega ao contador depois que o relógio falso anda
+    await expect.poll(() => pedidos.de("/api/quadro"), "os dados seguem").toBeGreaterThan(antes);
   });
 
   // AT-10 [R-4, B-4]: falha no Dashboard: sem a faixa .stale; a pílula diz "Sem atualizar" com a última hora boa; o quadro não sai do lugar
