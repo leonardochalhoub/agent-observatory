@@ -1,5 +1,5 @@
 "use client";
-import { createElement, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { createElement, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { t } from "@/lib/idioma";
 import { useIdioma } from "./Idioma";
 
@@ -473,8 +473,8 @@ export function useJson<T>(url: string | null, version = 0): T | null {
   return useBusca<T>(url, version).data;
 }
 
-/** Busca de uma rota local: `falhou` vale enquanto a última tentativa falhou; `tentar` pede de novo agora, sem esperar a nova tentativa automática. */
-export function useBusca<T>(url: string | null, version = 0): { data: T | null; falhou: boolean; tentar: () => void; certo: number | null } {
+/** Busca de uma rota local: `falhou` vale enquanto a última tentativa falhou; `tentar` pede de novo agora, sem esperar a nova tentativa automática. Com `trocando`, o último dado segue na tela enquanto a URL nova responde (`trocando` diz isso). */
+export function useBusca<T>(url: string | null, version = 0, opcoes: { trocando?: boolean } = {}): { data: T | null; falhou: boolean; tentar: () => void; certo: number | null; trocando: boolean } {
   const key = useId();
   const record = useSyncExternalStore(subscribe, () => records.get(key), () => undefined);
   // avisos ao vivo que atingem esta URL somam à versão; as outras URLs não assinam
@@ -558,5 +558,11 @@ export function useBusca<T>(url: string | null, version = 0): { data: T | null; 
 
   // até o efeito trocar o registro, o da URL anterior não é mostrado
   const atual = record?.url === url ? record : undefined;
-  return { data: atual ? (atual.data as T | null) : null, falhou: !!atual?.failed, tentar: () => records.get(key)?.run(), certo: atual?.certo ?? null };
+  const dado = atual ? (atual.data as T | null) : null;
+  // com `trocando`, o último dado segue na tela enquanto o da URL nova chega; com erro, ele sai
+  const ultimo = useRef<T | null>(null);
+  if (dado !== null) ultimo.current = dado;
+  const falhou = !!atual?.failed;
+  const antigo = opcoes.trocando && dado === null && !falhou && url !== null ? ultimo.current : null;
+  return { data: dado ?? antigo, falhou, tentar: () => records.get(key)?.run(), certo: atual?.certo ?? null, trocando: antigo !== null };
 }

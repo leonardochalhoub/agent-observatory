@@ -1,5 +1,8 @@
 {
   "Nada aqui por enquanto": ["Nada aquí por ahora", "Nothing here for now"],
   "A factory «{nome}» ainda não tem tarefas.": ["La factory «{nome}» todavía no tiene tareas.", "The factory “{nome}” has no tasks yet."],
-  "A factory «{id}» não existe.": ["La factory «{id}» no existe.", "The factory “{id}” does not exist."]
+  "A factory «{id}» não existe.": ["La factory «{id}» no existe.", "The factory “{id}” does not exist."],
+  "A factory «{nome}» ainda não tem execuções.": ["La factory «{nome}» todavía no tiene ejecuciones.", "The factory “{nome}” has no runs yet."],
+  "A factory «{nome}» ainda não tem traces.": ["La factory «{nome}» todavía no tiene trazas.", "The factory “{nome}” has no traces yet."],
+  "Uma execução que trabalhou para mais de uma factory conta em cada uma.": ["Una ejecución que trabajó para más de una factory cuenta en cada una.", "A run that worked for more than one factory counts in each one."]
 }
