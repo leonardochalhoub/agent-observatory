@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T02:45:48Z
 evidence_refs: []
 
 tests:
@@ -47,6 +47,10 @@ signed_off: true
 signed_off_by: supervisor:Simone
 signed_off_at: 2026-12-25T02:18:37Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:521e85dc7924a5503831089a9351861ff41fbe0566619c80846e3173ec4e52ea
+accepted_tier: 1
+accepted_attempt_id: 9df74e3e-d49a-4793-8075-c42eec6f764f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:521e85dc7924a5503831089a9351861ff41fbe0566619c80846e3173ec4e52ea
+acceptance_record_digest: sha256:ca5181a207ce95e684fb48f0b726fae7314d2dd8fd3137c932a227f6a43b1eb8
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
