@@ -65,6 +65,11 @@ Na tela real, a barra da sprint inteira fica visível: o botão Iniciar não som
 ## Success Criteria
 
 ```bash
+# eval_1: tipos e as proibições de cor (sem tela)
+eval_1() {
+  set -o pipefail
+  cd "$(git rev-parse --show-toplevel)" && npm run typecheck 2>&1 | tail -40 && timeout 120 nice -n 10 npx vitest run tests/unit/static.spec.ts --maxWorkers=2 2>&1 | tail -40
+}
 # eval_2: a barra inteira em 984, 1248, 1272 e 390 px, com histórias e controles, no navegador (build e trava do e2e)
 eval_2() {
   set -o pipefail
@@ -77,10 +82,46 @@ eval_2() {
 ```
 
 ## Validation Card
-- Sim: o caso S-6 falha no código de hoje e passa com a correção.
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: "tipos e proibições de cor"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-8]
+    terminal: false
+    expected_duration_sec: 60
+  - id: eval_2
+    description: "a barra inteira nas quatro medidas, no navegador"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-8]
+    terminal: true
+    expected_duration_sec: 200
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash, node]
+  timeout_minutes: 30
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
 
 ## Exit Check
-- `eval_2` sai com 0.
+
+```bash
+eval_1
+eval_2
+```
 
 ## Sem prova
 - A aparência fina da barra: nenhum teste compara pixels.
