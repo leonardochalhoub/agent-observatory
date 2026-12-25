@@ -43,7 +43,8 @@ test("TE-1 (B-1, B-9): os blocos vêm na ordem da folha 293: cena, quadro, o que
   await abre(page, app);
   // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento
   const ids = await page.locator("section#b2q, .tk > section").evaluateAll((s) => s.map((e) => e.id));
-  expect(ids).toEqual(["b1", "b2q", "b3", "b5", "b6", "b4", "b7", "b8"]);
+  // T-20261225-centavo-primeiro-nivel: "Cada centavo tem dono" entra logo depois de "O que saiu" (id `centavo`)
+  expect(ids).toEqual(["b1", "b2q", "b3", "centavo", "b5", "b6", "b4", "b7", "b8"]);
 });
 
 test("TE-2 (B-2, R-12): a régua tem cinco níveis, o da factory marcado, a contagem bate com o total do recorte e a regra fica ao lado", async ({ page, start }) => {
