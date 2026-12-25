@@ -5,7 +5,7 @@ titulo: "Dashboard: consertos dos três tempos"
 status: ready
 format_version: 3
 profile: standard
-effort: S
+effort: M
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -30,7 +30,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-pontos: 2
+pontos: 3
 tests:
   na: "testes do supervisor, commitados antes do bind"
 signed_off: false
@@ -101,6 +101,15 @@ A faixa "Tempo dos agentes" fica legível em todas as larguras: de 1140 px para 
 - **B-12** — `dashboard()` faz um número fixo de consultas e a resposta leva até 1 s numa cópia do banco (critério medido fora do eval, como na folha c2). [pedido: "a resposta leva até 1 s"] Prova: TD-U4 (eval_1).
 - **B-13** — Trocar de período ou de factory troca os três números e o total juntos. [pedido: "e o que foi o resto"] Prova: TD-2 (eval_2).
 - **B-14** — O "?" abre a explicação por clique, Enter, Espaço ou passagem do mouse; Esc e clique fora fecham, e o foco volta ao botão; a explicação não empurra a linha. [pedido: "quero explicação desse resto."] Prova: TD-5 (eval_2).
+
+## Bordas
+
+- entrada: sem execução no período, o total é "0 h" e as partes são zero de verdade (tests/e2e/dashboard-tres-tempos.spec.ts, TD-3)
+- legado: resposta sem o campo `trabalho`: as partes dizem "sem dado" e a página segue (tests/e2e/dashboard-tres-tempos.spec.ts, TD-3)
+- colisao: factory escolhida no alto; "conversas com bots" mostra "–" e "só no total" (tests/e2e/dashboard-tres-tempos.spec.ts, TD-3)
+- tempo: comando de 25 min conta 25; pergunta de 3 h conta zero (tests/unit/dashboard-tres-tempos.spec.ts, TD-U2)
+- falha: custo de bots não calculado vira "custo não calculado", nunca zero (tests/e2e/dashboard-tres-tempos.spec.ts, TD-2)
+- real: n/a — os testes usam dados inventados (fa-loja, sem-factory); a medida com a cópia real fica fora desta folha
 
 ## Formato
 
@@ -183,7 +192,7 @@ eval_1
 ## Open Questions
 
 - Cor da conversa: o FinOps não tem cor de bot. Uso `--serie-custo` (a barra de custo da própria FinOps). O Designer confirma; se quiser outro token, muda só `dashboard.css`.
-- Esforço: a folha tem 3 caminhos (`touches_paths`); `S` admite 2. Se a ferramenta recusar, o dono decide entre S com exceção ou M.
+- Esforço: pedido como S, mas a folha tem 3 caminhos (`touches_paths`), e o validador manda M (até 3). Virou M; o Designer confirma se quiser S com a folha quebrada.
 - Vigia (390): se a sobreposição vier de `Vigia.tsx`/`vigia.css`, a folha para e volta com o achado; esses arquivos estão fora desta folha.
 - Os textos es e en do rótulo com o custo são propostas; o Designer revisa.
 - Pedido do dono: as linhas de "Pedido do dono" vêm da folha c2 e carregam a atribuição da conversa. Se o repositório for público e isso não puder ir no commit, o dono diz como trocar.
