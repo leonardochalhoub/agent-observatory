@@ -65,10 +65,11 @@ function Linha({ item, grupo, abrir, medida, maximo, posicao, un, local }: { ite
 const ESTREITO = "(max-width: 600px)";
 
 function Tabela({ titulo, grupo, itens, semEspecialidade, abrir, topo, ativo, expandido, aoExpandir, medida, un, local }: { titulo: Chave; grupo: Grupo; itens: Item[]; semEspecialidade: number; abrir: AbrirAgente; topo: number; ativo: boolean; expandido: boolean; aoExpandir: () => void; medida: Medida; un: [string, string, string]; local: string }) {
-  // a linha sem especialidade não tem posição: fica sempre no fim e não conta no topo; a ordem segue a medida escolhida
-  const ordenados = itens.filter((i) => i.chave !== null).sort((a, b) => valorDe(b, medida) - valorDe(a, medida));
+  // sem posição: a linha sem especialidade e a que não tem o dado da medida escolhida (tokens ou custo nulos); vão para o fim e não contam no topo
+  const temPosicao = (i: Item) => i.chave !== null && (medida === "tokens" ? i.tokens !== null : medida === "custo" ? i.nanoUsd !== null : true);
+  const ordenados = itens.filter(temPosicao).sort((a, b) => valorDe(b, medida) - valorDe(a, medida));
   const posicionados = ordenados.map((i, n) => ({ ...i, posicao: n + 1 }));
-  const sem = itens.filter((i) => i.chave === null);
+  const sem = itens.filter((i) => !temPosicao(i));
   const mostrados = expandido ? posicionados : posicionados.slice(0, topo);
   const maximo = Math.max(0, ...posicionados.map((i) => valorDe(i, medida)));
   const rotuloMedida = t(MEDIDAS.find((m) => m.medida === medida)!.rotulo);
@@ -94,7 +95,7 @@ function Tabela({ titulo, grupo, itens, semEspecialidade, abrir, topo, ativo, ex
             <Linha key={item.chave ?? "sem-especialidade"} item={item} grupo={grupo} abrir={abrir} medida={medida} maximo={maximo} posicao={item.posicao} un={un} local={local} />
           ))}
           {sem.map((item) => (
-            <Linha key="sem-especialidade" item={item} grupo={grupo} abrir={abrir} medida={medida} maximo={maximo} posicao={null} un={un} local={local} />
+            <Linha key={item.chave ?? "sem-especialidade"} item={item} grupo={grupo} abrir={abrir} medida={medida} maximo={maximo} posicao={null} un={un} local={local} />
           ))}
         </tbody>
       </table>

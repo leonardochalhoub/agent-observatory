@@ -247,7 +247,10 @@ function Cartao({ l, abrir, f }: { l: LinhaDoAgente; abrir: AbrirAgente; f: Form
           <dd>{celTokens(l, f)}</dd>
         </div>
         <div>
-          <dt>{t("Custo")}</dt>
+          <dt>
+            {t("Custo")}
+            <span className="pequeno">{t("equivalente em API")}</span>
+          </dt>
           <dd>{celCusto(l)}</dd>
         </div>
         <div>
