@@ -582,8 +582,8 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     const frame = requestAnimationFrame(medir);
     return () => cancelAnimationFrame(frame);
   }, [graph, aberto]);
-  // F18a giro: pausa escolhida no navegador, comum a todos os grafos da página
-  const [pausado, alternaPausa] = usePausa();
+  // a pausa é a da pílula ao vivo: o desenho para junto com os dados e o quadro
+  const [pausado] = usePausa();
   // marca data-gira nos anéis das caixas em andamento à vista (até MAX_GIRO). Só muda o atributo de quem mudou, e a limpeza não o tira:
   // tirar recomeçaria a volta de quem continua na atualização ao vivo. Espera um quadro, porque o React Flow desenha a árvore nova depois do efeito
   useEffect(() => {
@@ -681,7 +681,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
-  const { nodes, flowNodes, flowEdges, legenda, denso, andando, arvore: grupos, conteineres } = graph;
+  const { nodes, flowNodes, flowEdges, legenda, denso, arvore: grupos, conteineres } = graph;
   // a equipe da imagem e dos atributos do grafo: quantos agentes de cada papel a árvore tem, recolhidos ou não
   const { trabalhos } = graph;
   const equipe = {
@@ -771,11 +771,8 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
           <div data-testid="graph-controls">
             <button type="button" className="barra-zoom" aria-label={t("Aproximar")} onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
             <button type="button" className="barra-zoom" aria-label={t("Afastar")} onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
-            <button type="button" onClick={alternaPausa} disabled={andando.length === 0} title={andando.length === 0 ? t("Nada em movimento") : undefined}>
-              {pausado ? t("Retomar movimento") : t("Pausar movimento")}
-            </button>{" "}
             <button type="button" className="barra-mais" aria-expanded={mais} onClick={() => setMais(!mais)}>{t("Mais")}</button>{" "}
-            <button type="button" className="barra-resto" onClick={() => void flow.current?.fitView()}>{t("Centralizar tudo")}</button>{" "}
+            <button type="button" onClick={() => void flow.current?.fitView()}>{t("Centralizar tudo")}</button>{" "}
             <button type="button" className="barra-resto" onClick={open}>{t("Ir ao SUPERVISOR")}</button>
           </div>
           {conteineres.map((c) => (
