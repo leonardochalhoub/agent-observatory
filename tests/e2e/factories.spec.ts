@@ -28,7 +28,8 @@ const SEM = factory("sem-factory", "Sem factory", {
   resumo: "O que não é de nenhuma factory declarada.", execucoes: 7, nanoUsd: 2_000_000_000, tokens: 50, tarefas: [tarefa(70, "Avulsa", "in_progress", { execucoes: 0 })],
   partes: [{ nome: "Conversas com os bots", execucoes: 5, nanoUsd: 1_500_000_000, semPreco: 0, tokens: 40 }, { nome: "Outras pastas", execucoes: 2, nanoUsd: 500_000_000, semPreco: 0, tokens: 10 }],
 });
-const CORPO = { periodo: { chave: "mes", rotulo: "01/12/2026 a 31/12/2026" }, avisos: [] as string[], factories: [HORTA, PADARIA, MUSEU, PRINCIPAL], sem: SEM };
+// a semana é o padrão (Periodo factories-desempenho): sem período no endereço, o corpo inventado é da semana
+const CORPO = { periodo: { chave: "semana", rotulo: "21/12/2026 a 27/12/2026" }, avisos: [] as string[], factories: [HORTA, PADARIA, MUSEU, PRINCIPAL], sem: SEM };
 
 /** Abre com a resposta trocada; `pedidos` guarda o período de cada busca. */
 async function abre(browser: any, app: any, { caminho = "/factories", corpo = CORPO, largura = 1248, altura = 790, tema = "dark", antesDeAbrir }: { caminho?: string; corpo?: unknown; largura?: number; altura?: number; tema?: "dark" | "light"; antesDeAbrir?: (p: Page) => Promise<void> } = {}) {
@@ -69,8 +70,8 @@ test("FT-2: um cartão por factory, na ordem que o servidor manda, e o do que n�
   await expect(agora.nth(1)).toHaveText("Espera a sua resposta em Preço do pão");
   await expect(agora.nth(2)).toHaveText(/^Última atividade em \d\d\/\d\d \d\d:\d\d$/);
   await expect(agora.nth(3)).toHaveText("Nenhum agente dela apareceu no painel ainda");
-  expect(await numeros(cartoes(page).nth(0))).toEqual({ "em andamento": "3 agora", "esperando você": "1 agora", "concluídas": "11 neste mês" });
-  expect(await numeros(cartoes(page).nth(1))).toEqual({ "em andamento": "0 agora", "esperando você": "1 agora", "concluídas": "1 neste mês" });
+  expect(await numeros(cartoes(page).nth(0))).toEqual({ "em andamento": "3 agora", "esperando você": "1 agora", "concluídas": "11 nesta semana" });
+  expect(await numeros(cartoes(page).nth(1))).toEqual({ "em andamento": "0 agora", "esperando você": "1 agora", "concluídas": "1 nesta semana" });
   // o período numa linha: agentes, dinheiro e tokens (o número inteiro no title)
   await expect(page.getByTestId("factory-custo")).toHaveText(["1.188 agentes · ≈ US$ 663,49 · 3,54 bi tokens", "1 agente · ≈ US$ 0,000005 · 900 tokens", "4 agentes · custo não calculado · 10 tokens", "nenhum gasto", "7 agentes · ≈ US$ 2,00 · 50 tokens"]);
   await expect(page.getByTestId("factory-custo").first()).toHaveAttribute("title", "3.536.207.097 tokens");
@@ -82,7 +83,7 @@ test("FT-3: a faixa do alto é a soma dos cartões, e Sem factory é um cartão 
   const faixa = page.getByTestId("factory-faixa");
   await expect(faixa).toBeVisible();
   expect(await faixa.evaluate((e) => Object.fromEntries([...e.children].map((d) => [d.querySelector("dt")!.textContent, d.querySelector("dd")!.textContent])))).toEqual({
-    "factories trabalhando agora": "1 de 5", "tarefas em andamento": "4 agora", "esperando você": "2 agora", "custo de 01/12/2026 a 31/12/2026 · 4 chamadas sem custo calculado": "≈ US$ 665,49",
+    "factories trabalhando agora": "1 de 5", "tarefas em andamento": "4 agora", "esperando você": "2 agora", "custo de 21/12/2026 a 27/12/2026 · 4 chamadas sem custo calculado": "≈ US$ 665,49",
   });
   // o que se lê em cima é a soma do que se lê embaixo: nenhum número fica escondido
   const lidos = await Promise.all((await cartoes(page).all()).map(numeros));
@@ -94,7 +95,7 @@ test("FT-3: a faixa do alto é a soma dos cartões, e Sem factory é um cartão 
   await expect(sem.getByTestId("factory-link")).toHaveAttribute("href", "/factories/sem-factory");
   const partes = (c: typeof sem) => c.evaluate((e) => [...e.children].map((f) => `${f.tagName}.${f.className}`));
   expect((await partes(sem)).slice(0, 6)).toEqual((await partes(outra)).slice(0, 6));
-  expect(await numeros(sem)).toEqual({ "em andamento": "1 agora", "esperando você": "0 agora", "concluídas": "0 neste mês" });
+  expect(await numeros(sem)).toEqual({ "em andamento": "1 agora", "esperando você": "0 agora", "concluídas": "0 nesta semana" });
   expect((await sem.boundingBox())!.width).toBeCloseTo((await outra.boundingBox())!.width, 0);
   expect(await sem.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("solid");
 });
@@ -114,24 +115,25 @@ test("FT-4: o cartão inteiro abre a factory, por clique e por Enter; o nome da 
   await expect(page).toHaveURL(app.url("/tarefas/20"));
 });
 
-test("FT-5: o período começa no mês; trocar pede o novo, fica na URL e vai junto para a factory e de volta", async ({ browser, start }) => {
+test("FT-5: o período começa na semana; trocar pede o novo, fica na URL e vai junto para a factory e de volta", async ({ browser, start }) => {
   const app = await start();
   const { page, pedidos } = await abre(browser, app);
+  await expect(page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => pedidos).toEqual(["semana"]);
+  await page.getByTestId("periodo-mes").click();
+  await expect(page).toHaveURL(app.url("/factories?periodo=mes"));
+  await expect.poll(() => pedidos).toEqual(["semana", "mes"]);
   await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => pedidos).toEqual(["mes"]);
-  await page.getByTestId("periodo-semana").click();
-  await expect(page).toHaveURL(app.url("/factories?periodo=semana"));
-  await expect.poll(() => pedidos).toEqual(["mes", "semana"]);
-  await expect(page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("factory-link").first().click();
-  await expect(page).toHaveURL(app.url("/factories/horta?periodo=semana"));
-  await expect(page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(app.url("/factories/horta?periodo=mes"));
+  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("link", { name: "← Factories" }).click();
-  await expect(page).toHaveURL(app.url("/factories?periodo=semana"));
-  expect(new Set(pedidos.slice(1))).toEqual(new Set(["semana"]));
-  // período que não existe vale o mês, sem erro
+  await expect(page).toHaveURL(app.url("/factories?periodo=mes"));
+  expect(new Set(pedidos.slice(1))).toEqual(new Set(["mes"]));
+  // período que não existe vale a semana, com o aviso do link (Periodo factories-desempenho, B-7)
   const outra = await abre(browser, app, { caminho: "/factories?periodo=ano" });
-  await expect(outra.page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
+  await expect(outra.page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "true");
+  await expect(outra.page.getByRole("status")).toHaveText("Período do link inválido; mostrando Semana.");
 });
 
 test("FT-6: a página da factory diz o que ela faz agora, os números e as tarefas, dez à vista, cada uma com o seu link", async ({ browser, start }) => {
@@ -139,7 +141,7 @@ test("FT-6: a página da factory diz o que ela faz agora, os números e as taref
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Factory Horta do Bairro");
   await expect(page.getByTestId("factory-estado")).toHaveText("●Trabalhando agora");
   await expect(page.getByRole("region", { name: "Agora" })).toContainText("3 agentes em Canteiro novo");
-  expect(await page.getByTestId("factory-faixa").evaluate((e) => [...e.querySelectorAll("dd")].map((d) => d.textContent))).toEqual(["3 agora", "1 agora", "11 neste mês", "1.188", "≈ US$ 663,49"]);
+  expect(await page.getByTestId("factory-faixa").evaluate((e) => [...e.querySelectorAll("dd")].map((d) => d.textContent))).toEqual(["3 agora", "1 agora", "11 nesta semana", "1.188", "≈ US$ 663,49"]);
   const linhas = page.getByTestId("factory-tarefa");
   await expect(linhas).toHaveCount(10);
   await expect(linhas.nth(0)).toContainText("Canteiro novo");
