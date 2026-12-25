@@ -1,5 +1,5 @@
 ---
-id: T-20261222-camadas-seis-rapido
+id: T-20261222-camadas-seis-rapido-c2
 title: "Tokenomics: seis itens do bloco inteiros na primeira tela, e o aquecimento dos níveis das camadas"
 titulo: "Camadas: seis itens na tela e aquecimento dos níveis"
 status: ready
@@ -32,10 +32,9 @@ execution_backend: any
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Marina
-signed_off_at: 2026-12-25T11:42:32Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:b7858c40f03f608cff39d15f0a33bee9d1606c87f45d24e3a43465cda1330c42
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-telas.
 
@@ -76,6 +75,12 @@ Fonte: a spec `SPEC_F92_TOKENOMICS_CAMADAS.md` (fora do repositório), R-10 (cad
 - O contrato anterior (`T-20261222-camadas-primeiro-e`, "Onde mexer" 3b) dizia que a rota não entra no aquecimento `OITO`. Esta folha reverte essa decisão (ver Open Questions).
 - O mock do e2e de `/api/tokenomics/camadas` é o de `tests/e2e/tokenomics-camadas.spec.ts`, e não casa com `/api/tokenomics` (o regex da página não pega o endereço novo).
 - Bloco e 760 px: a 2 colunas, cada item tem a mesma altura de hoje; o ganho vem de ter mais itens por linha da janela.
+
+## Ciclo anterior
+
+- causa: um teste comparava a resposta com uma anterior, que a rota refaz ao fundo
+- correcao: o teste compara a hora da conta com a hora do pedido
+- skill: teste de resposta guardada
 
 ## Goal
 Quem abre a aba Tokenomics vê seis itens do bloco inteiros na primeira tela, em 1272 × 649 e 984 × 662; e o nível `tudo` e o de cada factory já estão calculados quando a aba é aberta, com a resposta na hora.
