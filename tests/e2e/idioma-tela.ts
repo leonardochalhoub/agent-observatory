@@ -19,6 +19,8 @@ export interface Tela {
   inteiros: string;
   /** textos que são iguais em espanhol e português por natureza (ex.: a palavra WORKERS); só os casos citados, o mais estreito possível */
   iguais?: RegExp;
+  /** regras do axe que a tela já não cumpria antes desta etapa; só as citadas, com o motivo ao lado */
+  semRegras?: string[];
 }
 
 const JANELAS = [[1248, 790], [984, 662], [390, 780]] as const;
@@ -93,8 +95,8 @@ export async function confereTela(browser: Browser, url: string, tela: Tela) {
       expect(m.length, `${r}: os mesmos textos à vista`).toBe(antes.length);
       expect(m.filter((x, k) => x.corta || x.linhas > Math.max(1, antes[k]!.linhas)), `${r}: textos cortados ou com mais linhas que em português`).toEqual([]);
       if (width !== 984) {
-        const { violations } = await new AxeBuilder({ page }).include(escopo).analyze();
-        expect(violations.map((v) => `${v.id}: ${v.nodes[0]!.html.slice(0, 90)}`), `${r}: axe`).toEqual([]);
+        // o nome falado do "Ao vivo" acompanha a largura na batida seguinte (meio segundo): só conta a falha que fica
+        await expect.poll(async () => (await new AxeBuilder({ page }).include(escopo).disableRules(tela.semRegras ?? []).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]!.html.slice(0, 90)}`), { message: `${r}: axe`, timeout: 5000 }).toEqual([]);
       }
     }
     await page.context().close();

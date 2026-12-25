@@ -49,6 +49,6 @@ test("D-5 supervisor real da fixture: a rota entrega a linha de modelo com a fon
   await openRun(page, app, "solo-main");
   await node(page, "solo-main").click();
   const painel = await openDetailTab(page, "decisoes");
-  await expect(painel.getByTestId("detail-decisao").first()).toContainText("modelo claude-sonnet-5-5");
+  await expect(painel.getByTestId("detail-decisao").first()).toContainText("modelo Sonnet 5.5");
   await expect(painel.getByTestId("detail-decisao").first()).toContainText("Fonte:");
 });

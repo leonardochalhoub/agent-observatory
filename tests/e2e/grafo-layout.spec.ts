@@ -32,7 +32,7 @@ async function abrir(page: Page, app: App, w = 1440, h = 900, expandir = true) {
   // recolhido (abertura): 8 juízes e 6 workers viram 2 grupos ao lado do supervisor e dos 2 sub-workers
   if (!expandir) return expect(node(page, "tree-main")).toBeAttached();
   // papel próprio em cada nó: nenhum grupo se forma, e os 17 nós ficam no grafo
-  const ir = page.getByRole("button", { name: "Ir ao supervisor", exact: true });
+  const ir = page.getByRole("button", { name: "Ir ao SUPERVISOR", exact: true });
   if (await ir.isVisible()) await ir.click();
   await expect(page.getByTestId("node")).toHaveCount(17);
 }
@@ -60,6 +60,8 @@ for (const w of [1440, 390])
 test("L-2: nenhum nó corta texto, na vertical nem na horizontal", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app);
+  // o anel que gira em volta de quem está em andamento é enfeite e passa da caixa de propósito
+  await page.addStyleTag({ content: ".react-flow__node .anel { display: none }" });
   const cortados = await page.locator(".react-flow__node").evaluateAll((ns) => ns.flatMap((n) =>
     [n, ...n.querySelectorAll("*")].filter((e) => {
       const h = e as HTMLElement;
@@ -83,16 +85,17 @@ test("L-3: juiz acima do supervisor, workers abaixo dele, sub-workers abaixo dos
 test("L-4: o supervisor tem o rótulo SUPERVISOR; a borda é a do estado, não mais a do papel", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app);
-  expect(await node(page, "tree-main").innerText()).toContain("SUPERVISOR");
-  expect(await node(page, "w0").innerText()).not.toContain("SUPERVISOR");
+  // o rótulo é a linha inteira: "SUPERVISOR da Factory" é a especialidade que os WORKERS inventados copiam
+  expect(await node(page, "tree-main").innerText()).toMatch(/^SUPERVISOR$/m);
+  expect(await node(page, "w0").innerText()).not.toMatch(/^SUPERVISOR$/m);
 });
 
 test("L-5: cada juiz tem o selo 'Juiz · tipo'", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app);
-  await expect(node(page, "j1")).toContainText("Juiz · codigo");
-  await expect(node(page, "j0")).toContainText("Juiz · não registrado");
-  await expect(node(page, "w0")).not.toContainText("Juiz ·");
+  await expect(node(page, "j1")).toContainText("JUIZ · codigo");
+  await expect(node(page, "j0")).toContainText("JUIZ (tipo não registrado)");
+  await expect(node(page, "w0")).not.toContainText("JUIZ");
 });
 
 for (const [w, h, min] of [[1440, 900, 440], [1440, 420, 440], [390, 844, 360], [390, 380, 360]] as const)

@@ -101,6 +101,21 @@ export function lerDeclaracao(arquivo: string = caminhoDaDeclaracao()): Declarac
   return { declaradas, avisos };
 }
 
+const DIA_CIVIL = /^\d{4}-\d{2}-\d{2}$/;
+/** Um dia `aaaa-mm-dd` que existe no calendário (`2026-02-30` não). */
+const diaExiste = (s: string | null): s is string => {
+  if (s === null || !DIA_CIVIL.test(s)) return false;
+  const t = Date.parse(`${s}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+};
+
+/** O intervalo `from` e `to` do pedido (dias de São Paulo, incluídos nas duas pontas); `null` se falta um, não existe ou `from` é depois de `to`. */
+export function intervaloDoPedido(q: URLSearchParams): { from: string; to: string } | null {
+  const [from, to] = [q.get("from"), q.get("to")];
+  if (!diaExiste(from) || !diaExiste(to) || from > to) return null;
+  return { from, to };
+}
+
 function consulta<T>(db: Db, sql: string): T[] {
   return db.raw.prepare(sql).all() as unknown as T[];
 }
@@ -271,7 +286,7 @@ export interface Factory extends Numeros {
   listas: { execucoes: number; traces: number };
 }
 export interface Resposta {
-  periodo: { chave: Periodo; rotulo: string };
+  periodo: { chave: Periodo | "intervalo"; rotulo: string };
   avisos: string[];
   factories: Factory[];
   sem: Factory;
@@ -426,8 +441,8 @@ export function donasDe(db: Db): ContasDeDonas {
  * Factories e "sem factory" do período. Um número por chamada, lida uma vez; execução com chamada conta uma vez, na
  * factory dela. Sem chamada no período, custo e tokens são `null` (não zero).
  */
-export function factories(db: Db, periodo: Periodo, agora: Date, declaracao: Declaracao = lerDeclaracao()): Resposta {
-  const { from, to, label } = periodRange(periodo, agora);
+export function factories(db: Db, periodo: Periodo | "intervalo", agora: Date, declaracao: Declaracao = lerDeclaracao(), custom?: { from: string; to: string }): Resposta {
+  const { from, to, label } = periodRange(periodo, agora, custom);
   const [de, ate] = [from.getTime(), to.getTime()];
   const dentro = (iso: string | null): boolean => {
     const ms = iso === null ? NaN : Date.parse(iso);

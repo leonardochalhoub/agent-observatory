@@ -38,13 +38,17 @@ export type DiaFactory = {
   media: number | null;
   pico: number | null;
   usd: number | null;
+  /** horas em que as execuções da linha ficaram abertas (cortadas na meia-noite de São Paulo); `null` sem dado */
+  horasAbertas?: number | null;
 };
 export type DonoDia = { dia: string; baixo: number | null; provavel: number | null; alto: number | null };
-export type Janela = { de: string; ate: string; geradoEm?: string };
+export type Janela = { de: string; ate: string; geradoEm?: string; horasPassadas?: number | null };
 export type ContasJson = {
   janela: Janela;
   factories: Factory[];
   tarefas: Tarefa[];
+  /** factory → dia → 24 minutos de agente por hora de São Paulo (sem a linha "todas") */
+  horasDoDia?: Record<string, Record<string, number[]>>;
   dias: DiaFactory[];
   dono: { porDia?: DonoDia[]; mensagens: number | null; respostas: number | null };
 };

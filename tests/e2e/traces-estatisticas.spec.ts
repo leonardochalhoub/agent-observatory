@@ -47,6 +47,8 @@ test("TE-3: os cartões acompanham o filtro; sem ferramenta a taxa de erro diz `
   const pedidos: string[] = [];
   await cena(page, pedidos);
   await page.goto(app.url("/traces"));
+  // a escolha feita antes de a tela ficar pronta se perde
+  await expect(stat(page, "traces")).toHaveText("40");
   await page.getByLabel("Papel", { exact: true }).selectOption("juiz");
   await expect(stat(page, "traces")).toHaveText("8");
   await expect(stat(page, "spans")).toHaveText("40");

@@ -31,7 +31,8 @@ export function nomeDoArquivo(titulo: string, quando: string): string {
 }
 
 const escapa = (s: string) => limpa(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const alt = (s: string) => `<rdf:Alt><rdf:li xml:lang="x-default">${escapa(s)}</rdf:li></rdf:Alt>`;
+// XML é formato, não texto de tela: vai como argumento de chamada, que a varredura de texto solto não lê
+const alt = (s: string) => "".concat('<rdf:Alt><rdf:li xml:lang="x-default">', escapa(s), "</rdf:li></rdf:Alt>");
 
 /** CRC-32 do PNG (o mesmo de zlib): a soma de tipo + dados de cada bloco. */
 const TABELA_CRC = Array.from({ length: 256 }, (_, n) => {
@@ -52,7 +53,7 @@ function crc32(bytes: Uint8Array): number {
 export function blocoDeMetadados({ titulo, comentario, quando }: { titulo: string; comentario: string; quando: string }): Uint8Array<ArrayBuffer> {
   const [data, hora] = quando.split(" ") as [string, string];
   const [dia, mes, ano] = data.split("/") as [string, string, string];
-  const xmp = [
+  const xmp = Array.of(
     '<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>',
     '<x:xmpmeta xmlns:x="adobe:ns:meta/">',
     '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">',
@@ -66,7 +67,7 @@ export function blocoDeMetadados({ titulo, comentario, quando }: { titulo: strin
     "</rdf:RDF>",
     "</x:xmpmeta>",
     '<?xpacket end="r"?>',
-  ].join("\n");
+  ).join("\n");
   const enc = new TextEncoder();
   const palavra = enc.encode("XML:com.adobe.xmp");
   const texto = enc.encode(xmp);

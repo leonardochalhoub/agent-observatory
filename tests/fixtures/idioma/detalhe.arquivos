@@ -1,0 +1,8 @@
+src/components/Detail.tsx
+src/components/AgentCard.tsx
+src/components/RunTabs.tsx
+src/components/Timeline.tsx
+src/components/Tabela.tsx
+src/components/Spans.tsx
+src/components/Fields.tsx
+src/lib/detalhe.ts

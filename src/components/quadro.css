@@ -173,9 +173,9 @@
 }
 .quadro-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .quadro-meta > span { min-width: 0; overflow-wrap: anywhere; }
-/* F62: com o passo, o cartão não cresce: sem largura, os workers saem da linha (ficam na dica do cartão) */
-.quadro-meta[data-passo] { container-type: inline-size; }
-@container (max-width: 320px) { .quadro-meta > .quadro-meta-workers { display: none; } }
+/* F62: com o passo, o cartão não cresce: o que não cabe sai da linha (Meta mede) e fica na dica do cartão */
+.quadro-meta[data-passo] > .quadro-desde { white-space: nowrap; }
+.quadro-meta .passo-icone { margin-right: 4px; vertical-align: -2px; }
 
 /* em andamento: o anel gira no sentido horário, em 10 s; quem sai da pausa roda */
 .quadro-cartao[data-estado="andamento"] { border-color: transparent; box-shadow: 0 0 12px var(--run-g); }

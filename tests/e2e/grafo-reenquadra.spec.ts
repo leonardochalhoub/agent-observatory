@@ -63,8 +63,8 @@ test("R-1: a 1440x900 com o detalhe aberto num worker, o nó escolhido e o super
 test("R-2: ao fechar o detalhe, o enquadramento volta ao da abertura (mesmo transform, ±1 px)", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 3, 4, 4);
-  // a abertura é o enquadramento do tamanho de agora: "Ir ao supervisor" o refaz depois que o layout assentou (a caixa muda de altura nos primeiros instantes)
-  await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
+  // a abertura é o enquadramento do tamanho de agora: "Ir ao SUPERVISOR" o refaz depois que o layout assentou (a caixa muda de altura nos primeiros instantes)
+  await page.getByRole("button", { name: "Ir ao SUPERVISOR", exact: true }).click();
   await page.waitForTimeout(400);
   const antes = await matriz(page);
   await abrirNo(page, "w3");

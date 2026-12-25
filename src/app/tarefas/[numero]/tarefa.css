@@ -23,7 +23,7 @@
 }
 
 /* F62: o que acontece agora, em uma frase, sem caixa; na tela estreita quebra em até 3 linhas */
-.agora-frase { max-width: 720px; margin: 6px 0 10px; font-size: 15px; font-weight: 500; line-height: 28px; color: var(--color-ink); overflow-wrap: anywhere; }
+.agora-frase { display: flex; align-items: center; gap: 8px; max-width: 720px; margin: 4px 0 0; font-size: 15px; font-weight: 500; line-height: 28px; color: var(--color-ink); overflow-wrap: anywhere; }
 
 /* pílulas: a pílula do estado, o estado do despacho e os itens da faixa. O fundo é a superfície do cartão (`--color-subtle`), não `--panel`: os tons `-t` passam 4,5:1 sobre ela nos dois temas, e o cinza do `--panel` no claro não passa */
 .pilula, .estado-despacho, .tarefa-faixa li {
@@ -126,8 +126,10 @@
   .tarefa-trilho { flex: 1 0 100%; height: 44px; margin-left: 0; }
   .tarefa-trilho [role="tab"] { min-height: 44px; }
   .tarefa-topo .tarefa-trilho { margin: 0; order: 4; flex: 1 0 100%; }
-  .tarefa-topo .tarefa-trilho [role="tab"] { flex: 1 1 0; justify-content: center; }
+  .tarefa-topo .tarefa-trilho [role="tab"] { flex: 1 1 0; justify-content: center; white-space: nowrap; padding-inline: 8px; }
 }
+/* no celular estreito o contador sai do rótulo à vista; o nome acessível da aba segue com ele */
+@media (max-width: 419px) { .tarefa-topo .aba-numero { display: none; } }
 
 /* painel do agente: começa na linha dos números e termina com a caixa; quem rola é ele (a página não rola). Só no desktop */
 @media (min-width: 900px) {

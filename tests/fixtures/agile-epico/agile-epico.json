@@ -1,0 +1,14 @@
+{
+  "Pronto quando": ["Terminada cuando", "Done when"],
+  "Responsáveis": ["Responsables", "Assignees"],
+  "pelo preço oficial da API": ["al precio oficial de la API", "at the official API price"],
+  "Épico anterior: {nome}": ["Épica anterior: {nome}", "Previous epic: {nome}"],
+  "Próximo épico: {nome}": ["Épica siguiente: {nome}", "Next epic: {nome}"],
+  "← Anterior": ["← Anterior", "← Previous"],
+  "Próximo →": ["Siguiente →", "Next →"],
+  "1 história · {p}": ["1 historia · {p}", "1 story · {p}"],
+  "{n} histórias · {p}": ["{n} historias · {p}", "{n} stories · {p}"],
+  "Não achei o épico {chave}.": ["No encontré la épica {chave}.", "I couldn’t find epic {chave}."],
+  "Voltar à aba Agile": ["Volver a la pestaña Agile", "Back to the Agile tab"],
+  "Ainda não há histórias neste épico.": ["Todavía no hay historias en esta épica.", "No stories in this epic yet."]
+}

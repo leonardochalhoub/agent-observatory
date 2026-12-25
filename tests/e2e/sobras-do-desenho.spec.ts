@@ -76,7 +76,7 @@ test("A-16d: 1272 × 649, painel aberto: a barra fica como está, sem Mais", asy
   // 820 = 819 do limite do "Mais" + 1: a caixa do desenho com o painel aberto tem que passar disso (conta: 1272 − 52 − 380 − 16 ≈ 824)
   expect((await caixa(page.getByTestId("graph"))).width).toBeGreaterThanOrEqual(820);
   await expect(page.locator(".barra-mais")).toBeHidden();
-  for (const nome of ["Centralizar tudo", "Ir ao supervisor"]) await expect(page.getByRole("button", { name: nome, exact: true })).toBeVisible();
+  for (const nome of ["Centralizar tudo", "Ir ao SUPERVISOR"]) await expect(page.getByRole("button", { name: nome, exact: true })).toBeVisible();
   await expect(page.getByTestId("workers-toggle")).toBeVisible();
   await expect(page.getByTestId("baixar-imagem")).toBeVisible();
   await expect.poll(() => botoesCobertos(page)).toEqual([]);

@@ -296,7 +296,7 @@ test("A-6: doze agentes, cinco deles anteriores: sete cartões; o botão e a Equ
   // 1 supervisor + 6 trabalhos = 7 cartões; 11 workers - 6 trabalhos = 5 anteriores
   await expect(page.locator(".react-flow__node")).toHaveCount(7);
   await expect(page.getByTestId("graph")).toHaveAttribute("data-workers", "6");
-  await expect(page.getByTestId("workers-toggle")).toContainText("6 workers");
+  await expect(page.getByTestId("workers-toggle")).toContainText("6 WORKERS");
   // sem preço: "sem dado" no cartão, nunca "US$ 0,00"
   await expect(node(page, "x6003")).toContainText("sem dado");
   await expect(node(page, "x6003")).not.toContainText("US$ 0,00");
@@ -304,7 +304,7 @@ test("A-6: doze agentes, cinco deles anteriores: sete cartões; o botão e a Equ
   const baixada = await baixa(page, page.getByTestId("baixar-imagem"));
   const folha = await abreFolha(page, baixada, info);
   expect(await caixas(folha.locator("svg").first())).toHaveLength(7);
-  expect(await dados(folha)).toEqual(expect.arrayContaining([["Equipe", "1 supervisor · 6 workers"]]));
+  expect(await dados(folha)).toEqual(expect.arrayContaining([["Equipe", "1 SUPERVISOR · 6 WORKERS"]]));
   expect(await dados(folha)).toEqual(expect.arrayContaining([["Equivalente em API", expect.stringContaining(usd(120_000_000))]]));
   await expect(folha.locator(".tent-faixa")).toHaveCount(4);
 });
