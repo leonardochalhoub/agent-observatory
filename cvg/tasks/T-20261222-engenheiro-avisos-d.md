@@ -1,5 +1,5 @@
 ---
-id: T-20261222-equipe-na-tela
+id: T-20261222-engenheiro-avisos-d
 title: "Tokenomics: a equipe na tela, com o Engenheiro N vezes e os descontos"
 titulo: "Tokenomics: a equipe na tela, com descontos e N vezes"
 status: ready
@@ -15,20 +15,9 @@ supersedes: (none)
 touches_paths:
   - src/components/tokenomics/equipe.tsx
   - src/components/tokenomics/engenheiro.tsx
-  - src/components/tokenomics/como.tsx
+  - src/app/tokenomics/page.tsx
   - src/components/tokenomics.css
   - src/i18n/tokenomics.json
-  - src/app/tokenomics/page.tsx
-  - src/lib/tokenomics.ts
-  - config/tokenomics.json
-  - src/server/tokenomics.ts
-  - tests/fixtures/tokenomics-config.json
-  - tests/integration/tokenomics-rota.spec.ts
-  - tests/unit/equipe-tela.spec.ts
-  - tests/unit/tokenomics.spec.ts
-  - tests/unit/tokenomics-equipe.spec.ts
-  - tests/e2e/tokenomics-equipe-tela.spec.ts
-  - tests/e2e/tokenomics-equipe.spec.ts
 creates_paths: []
 source_note: "tarefa 295, folha 3 (equipe-na-tela) da spec de tokenomics v5: R-1, R-2, R-4, R-5, R-8 a R-13, R-23, anexos E e I"
 created: 2026-12-25T00:00:00Z
@@ -46,12 +35,18 @@ execution_backend: claude
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/equipe-tela.spec.ts
-    - tests/unit/tokenomics.spec.ts
-    - tests/unit/tokenomics-equipe.spec.ts
-    - tests/e2e/tokenomics-equipe-tela.spec.ts
-    - tests/e2e/tokenomics-equipe.spec.ts
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-25T06:01:30Z
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T06:17:54Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6acb01a7eb84ce895c7d0b150f9ec5a677a15b186822b146fc799006757e164c
+accepted_tier: 1
+accepted_attempt_id: 792492be-0ab3-4979-86ab-e299b0ce0c41
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:6acb01a7eb84ce895c7d0b150f9ec5a677a15b186822b146fc799006757e164c
+acceptance_record_digest: sha256:6821411a7e30c3bce2fe7f54173bbeadd8c7558deead988f63587e7cc766f2ea
 ---
 
 Papel: worker Lia | especialista-telas.
@@ -59,6 +54,8 @@ Papel: worker Lia | especialista-telas.
 # Tokenomics: a equipe na tela, com descontos e N vezes
 
 ## Pedido do dono
+"faixa em um eixo que começa em zero"
+"partir de 3, 8 ou 20 pessoas"
 "Está falando de salários mensais ou anuais?"
 "essa parte não está legal"
 "mais 1000 de Vale-Alimentação, Saúde Odonto, PPR, décimo terceiro salário, fgts"
@@ -84,6 +81,8 @@ Papel: worker Lia | especialista-telas.
 - **B-11** — Os descontos aparecem em linhas próprias: férias (lei, CLT art. 130), contratar (hipótese), rampa (hipótese). Cada uma tem a fonte. A espera entre tarefas é uma linha de texto, sem número: "não descontada, sem fonte; isso favorece a equipe". O total bate com a soma [pedido: "a conta deve ser Justa e correta, não ajudar time"]
 - **B-12** — A hora útil é 6,5 em toda a página, e "5 horas úteis" não aparece em nenhum lugar, nem na cena nem em "Como contamos" [pedido: "deve passar de 5 para 6,5 de 8 por dia útil"]
 - **B-13** — A segunda conta, pelo tamanho do código, diz "sem dado" enquanto a folha 2 não existe, e não vira número [pedido: "isso aqui também está subestimado"]
+- **B-14** — O bloco da equipe tem três botões de tamanho (`.tamanhos > button`: "3 pessoas", "8 pessoas", "20 pessoas"), o da equipe mostrada com `aria-pressed="true"`; a troca mantém a lista aberta, e "Voltar à equipe de {n}" volta ao tamanho escolhido. Num recorte fora da conta (manutenção), o bloco diz "Este recorte está fora da conta." [pedido: "partir de 3, 8 ou 20 pessoas"]
+- **B-15** — O cartão do Engenheiro N vezes volta a ter o que tinha e a página nova perdeu (veja `engenheiro.tsx` em origin/painel-v1): a frase "Parcial: só {n} de {m} tarefas têm estimativa." quando faltar estimativa, a linha "horas de agente por hora sua" (ou "sem dado") e o texto sob a tabela; e a faixa da equipe desenhada em `svg.eixo` (dentro de `#b6`) com eixo linear que começa em "0×" [pedido: "faixa em um eixo que começa em zero"]
 
 ## Context
 - A conta pura já está em `src/lib/equipe.ts` (folha equipe-conta): `equipeDoConfig`, `ajusta`, `itensPessoa`, `custoEquipeMes`, `contaEquipe` (com `prazo`, `N`, `maoNaMassa`, `motivo`), `seuTempoReais`. Esta folha só LIGA a aba a ela. Não muda a conta.
@@ -93,9 +92,19 @@ Papel: worker Lia | especialista-telas.
 - A amostra de direção (`tokenomics-centavo-equipes.html`, fora do repositório) e a direção do Designer (seção D e E) são a referência visual. As fotos 5 e 6 do dono (fora do repositório) mostram o estado atual.
 - Dados: `tests/e2e/tokenomics-dados.ts` (DADOS_TRES) é inventado. Com ele, o recorte "tudo" dá H = [84, 102, 120] e as horas do dono [20, 34, 28]. A conta da equipe de 8 está nos comentários dos testes.
 - A folha 2 (linhas de código) não existe na base: o campo de código é `null`, e a tela diz "sem dado".
-- A comparação com 3, 8 e 20 pessoas, "Para fazer o mesmo", sai desta página: é da folha 5.
+- A seção #b5 "Para fazer o mesmo" sai desta página inteira, com o prazo, o custo, os detalhes da conta e a citação do livro (anexo E da spec). Com ela saem o [9] do câmbio e a citação do bloco 5: a comparação das três equipes é da folha 5.
+
+## Ciclo anterior
+
+- causa: worker do laco tirou os tres tamanhos e afrouxou TE-5 e TE-6, que estavam no escopo dele
+- correcao: TE-5 e TE-6 restaurados, B-14 no contrato, testes fora do touches do c2; partir do codigo do c1
+- skill: factory-licoes
 
 ## Goal
+Para o executor: "Parcial: ..." e "Pelos pontos: ..." ficam no mesmo `<p className="leg">`; o número de `[data-n="so-mao"]` sai com uma casa decimal (`vezes`); `svg.eixo` é linear e a primeira marca de texto é "0×".
+
+O código dos ciclos anteriores já está na base: faltam só o B-15 (o que o cartão do Engenheiro perdeu). Não reescreva o resto.
+
 A aba mostra a equipe montada com + e −, o custo por mês e por ano, o prazo com os descontos linha por linha, e o Engenheiro N vezes com a faixa e a mão na massa. A conta vem de `src/lib/equipe.ts`. Os testes unitários e os e2e novos (TT-1 a TT-12) passam, e os casos antigos que o texto novo muda foram ajustados na mesma folha.
 
 ## Onde mexer (arquivo e função)
@@ -115,7 +124,8 @@ A aba mostra a equipe montada com + e −, o custo por mês e por ano, o prazo c
   - `tests/unit/tokenomics.spec.ts`: TK-5 e TK-8 saem (os números migram para `equipe-tela.spec.ts`); a paridade com a amostra sai ou passa a cobrir só o que não mudou; TK-12 não tem mais `times` na lista de chaves.
   - `tests/unit/tokenomics-equipe.spec.ts`: TKE-3c (prazo antigo) sai; TKE-3a, 3b, 3d passam a ler a config nova.
   - `tests/e2e/tokenomics-equipe-tela.spec.ts` (novo): TT-1 a TT-12. Já escrito; o executor não edita os números.
-  - `tests/e2e/tokenomics-equipe.spec.ts`: TE-4 (estimado), TE-5 (troca de equipe, vira TT-3 e TT-4), TE-6 (recorte sem estimativa, a frase "sem dado" do novo bloco) e TE-10 (larguras, vira TT-9) são ajustados. Os demais casos (TE-1 a TE-3, TE-7 a TE-9, TE-11) ficam.
+  - `tests/e2e/tokenomics-equipe.spec.ts`: TE-4 (estimado), TE-5 (troca de equipe, vira TT-3 e TT-4), TE-6 (recorte sem estimativa, a frase "sem dado" do novo bloco), TE-7 e TE-7b (a citação do bloco 3, que sobra), TE-8 (fonte [A] do bloco 4, no lugar do [9]), TE-9 (ao vivo, com a lista do Lead no lugar da conta) e TE-10 (larguras, vira TT-9) são ajustados. Os demais casos (TE-1 a TE-3, TE-11) ficam.
+- `tests/e2e/tokenomics-historia.spec.ts`: TH-3 (o Engenheiro N vezes sai com o número e a mão na massa de TT-7; a tabela de faixas sai com o card antigo, e a faixa e a palavra "estimativa" são cobradas do card novo) e TH-7 (a frase de B-8, "Este número é de todas as factories", e o "sem dado" do N) são ajustados. Os demais casos (TH-1, TH-2, TH-5, TH-6, TH-8 a TH-13) ficam.
 - Fora de tests/: 8 arquivos, dentro do limite de 12.
 
 ## Behavior (testes que provam)
@@ -145,7 +155,7 @@ eval_1() {
 # eval_2: as telas no servidor compilado. Build antes e fora da trava; flock só em volta do playwright, só com -g.
 eval_2() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && git checkout -q -- next-env.d.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts -g "TT-" 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-(4|5|6|10) " 2>&1 | tail -40 && npx vitest run tests/integration/tokenomics-rota.spec.ts 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && git checkout -q -- next-env.d.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts -g "TT-" 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-(4|5|6|7b?|8|9|10) " 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-historia.spec.ts -g "TH-(3|7) " 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-acertos.spec.ts -g "TA-(1|2) " 2>&1 | tail -40 && npx vitest run tests/integration/tokenomics-rota.spec.ts 2>&1 | tail -40
 }
 ```
 
@@ -164,7 +174,7 @@ success_criteria:
     description: "as telas novas (TT-1 a TT-12) e os casos antigos ajustados (TE-4, TE-5, TE-6, TE-10) no servidor compilado"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-6, B-7, B-8, B-9, B-10, B-11, B-12, B-13]
+    verifies: [B-1, B-2, B-3, B-4, B-6, B-7, B-8, B-9, B-10, B-11, B-12, B-13, B-14, B-15]
     terminal: true
     expected_duration_sec: 420
 retry_policy:
@@ -219,8 +229,6 @@ Reverter o commit desta folha. A aba volta ao bloco antigo, com `times` na confi
 - `src/components/format.ts`
 - `tests/e2e/tokenomics-dados.ts`
 - `tests/fixtures/tokenomics-amostra.html`
-- `tests/unit/tokenomics-historia.spec.ts`
-- `tests/e2e/tokenomics-historia.spec.ts`
 - `next-env.d.ts`
 
 ## Open Questions

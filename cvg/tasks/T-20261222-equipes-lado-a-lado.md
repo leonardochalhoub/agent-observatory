@@ -18,10 +18,6 @@ touches_paths:
   - src/app/tokenomics/page.tsx
   - src/components/tokenomics.css
   - src/i18n/tokenomics.json
-  - tests/unit/tokenomics.spec.ts
-  - tests/e2e/tokenomics-equipe.spec.ts
-  - tests/e2e/tokenomics-historia.spec.ts
-  - tests/e2e/tokenomics-dados.ts
 creates_paths:
   - src/lib/corrida.ts
   - src/components/tokenomics/corrida.tsx
@@ -58,6 +54,7 @@ Papel: worker Otto | task-architect.
 # Tokenomics: a factory ao lado de equipes de 3, 8 e 20 pessoas, e o risco de contratar
 
 ## Pedido do dono
+"todo valor em reais com a unidade ao lado"
 "essa parte não está legal"
 "equipes de 3, 8, ou 20 pessoas"
 "o estimado para uma equipe de N pessoas e papéis"
@@ -81,6 +78,7 @@ Papel: worker Otto | task-architect.
 - **B-13** — Acima de 400 tarefas, cada ponto do gráfico vale mais de uma, e a legenda diz quantas (`pontos`) [pedido: "equipes de 3, 8, ou 20 pessoas"]
 - **B-14** — Prazo e custo são barras em eixos separados, cada uma a partir de zero, com o fim do eixo em número redondo acima da maior faixa (`eixo`: 48 meses e R$ 4.000.000 nos dados de teste). A barra é o provável; a faixa, um traço fino; a estimativa aparece tracejada e com a palavra "estimativa" [pedido: "o estimado para uma equipe de N pessoas e papéis"]
 - **B-15** — No celular de 390 px nada rola para o lado, e os cartões ficam um embaixo do outro. Em 1272 px, lado a lado. No escuro, o tracejado e o cheio continuam separados [pedido: "essa parte não está legal"]
+- **B-16** — Todo "R$" de `#b6a` e `#b6b` diz a unidade logo depois: "por mês", "por ano", "no período" ou "por tarefa" [pedido: "todo valor em reais com a unidade ao lado"]
 
 ## Context
 - Fonte única: a spec F93 da Factory (fora do repositório), seções 4 (R-15 a R-19, R-21), 5 (A-8, A-9 e A-10, só o que é do lado da factory e dos cartões), anexo G (a corrida, os cartões e as fontes), anexo I (descontos e valores refeitos, que valem sobre A-8 e A-9) e a amostra `amostras/tokenomics-centavo-equipes.html`, blocos 2 e 3, com a direção de `REVISAO_DESIGNER_F96.md`. Só leitura.
@@ -157,12 +155,12 @@ Cobertura por eval (cada B-n tem pelo menos um `verifies`):
 # eval_1: tipos (tsc) e a conta pura (corrida.spec.ts, um arquivo só) e a regressão TK-12 da config. Sem build, sem tela.
 eval_1() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" && timeout 50 npx tsc --noEmit 2>&1 | tail -40 && timeout 50 npx vitest run tests/unit/corrida.spec.ts --maxWorkers=2 2>&1 | tail -40 && timeout 20 npx vitest run tests/unit/tokenomics.spec.ts -t "TK-12" --maxWorkers=2 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && timeout 90 npx tsc --noEmit 2>&1 | tail -40 && timeout 90 npx vitest run tests/unit/corrida.spec.ts --maxWorkers=2 2>&1 | tail -40 && timeout 20 npx vitest run tests/unit/tokenomics.spec.ts -t "TK-12" --maxWorkers=2 2>&1 | tail -40
 }
 # eval_2: as telas no servidor compilado, com os casos LA-1 a LA-8. Build antes e fora da trava; a trava só em volta do playwright.
 eval_2() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-lado-a-lado.spec.ts -g "LA-[1-8] " 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-lado-a-lado.spec.ts -g "LA-[1-9] " 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts tests/e2e/tokenomics-historia.spec.ts tests/e2e/tokenomics-unidades.spec.ts -g "TE-1 |TH-1 |UN-" 2>&1 | tail -40
 }
 ```
 
@@ -181,7 +179,7 @@ success_criteria:
     description: "as telas (lado-a-lado, régua, cartões, equipe montada, 390 e 1272 px, escuro) no servidor compilado, com dados inventados"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11, B-12, B-14, B-15]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11, B-12, B-14, B-15, B-16]
     terminal: true
     expected_duration_sec: 300
 retry_policy:

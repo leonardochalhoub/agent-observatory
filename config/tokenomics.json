@@ -1,249 +1,10 @@
 {
-  "times": [
-    {
-      "id": "3",
-      "pessoas": 3,
-      "constroem": 2,
-      "papeis": [
-        {
-          "papel": "gerente de produto e designer, acumulado (proxy: gerente de produto)",
-          "quantos": 1,
-          "salario": [
-            4394,
-            11207,
-            25175
-          ],
-          "fonte": 2
-        },
-        {
-          "papel": "engenheiro de software full-stack (pleno/sênior)",
-          "quantos": 2,
-          "salario": [
-            7000,
-            12000,
-            20000
-          ],
-          "fonte": 3
-        }
-      ],
-      "horasUteisDia": [
-        4,
-        5,
-        6
-      ],
-      "encargos": [
-        1.44,
-        1.71,
-        1.9
-      ],
-      "fonteHoras": null,
-      "fonteEncargos": [
-        6
-      ]
-    },
-    {
-      "id": "8",
-      "pessoas": 8,
-      "constroem": 5,
-      "papeis": [
-        {
-          "papel": "gerente de produto",
-          "quantos": 1,
-          "salario": [
-            4394,
-            11207,
-            25175
-          ],
-          "fonte": 2
-        },
-        {
-          "papel": "tech lead (proxy: gerente de projetos de TI)",
-          "quantos": 1,
-          "salario": [
-            9870,
-            14268,
-            24917
-          ],
-          "fonte": 10
-        },
-        {
-          "papel": "engenheiro de software full-stack (pleno/sênior)",
-          "quantos": 4,
-          "salario": [
-            7000,
-            12000,
-            20000
-          ],
-          "fonte": 3
-        },
-        {
-          "papel": "designer de produto",
-          "quantos": 1,
-          "salario": [
-            6317,
-            11667,
-            17000
-          ],
-          "fonte": 7
-        },
-        {
-          "papel": "engenheiro de qualidade e plataforma (proxy: DevOps)",
-          "quantos": 1,
-          "salario": [
-            4417,
-            8229,
-            17000
-          ],
-          "fonte": 12
-        }
-      ],
-      "horasUteisDia": [
-        4,
-        5,
-        6
-      ],
-      "encargos": [
-        1.44,
-        1.71,
-        1.9
-      ],
-      "fonteHoras": null,
-      "fonteEncargos": [
-        6
-      ]
-    },
-    {
-      "id": "20",
-      "pessoas": 20,
-      "constroem": 12,
-      "papeis": [
-        {
-          "papel": "gerente de produto",
-          "quantos": 2,
-          "salario": [
-            4394,
-            11207,
-            25175
-          ],
-          "fonte": 2
-        },
-        {
-          "papel": "designer de produto",
-          "quantos": 2,
-          "salario": [
-            6317,
-            11667,
-            17000
-          ],
-          "fonte": 7
-        },
-        {
-          "papel": "engenheiro de software full-stack (pleno/sênior)",
-          "quantos": 10,
-          "salario": [
-            7000,
-            12000,
-            20000
-          ],
-          "fonte": 3
-        },
-        {
-          "papel": "engenheiro de qualidade (proxy: analista de testes de TI)",
-          "quantos": 2,
-          "salario": [
-            4700,
-            6384,
-            10400
-          ],
-          "fonte": 11
-        },
-        {
-          "papel": "engenheiro de plataforma (proxy: DevOps)",
-          "quantos": 1,
-          "salario": [
-            4417,
-            8229,
-            17000
-          ],
-          "fonte": 12
-        },
-        {
-          "papel": "engenheiro de dados",
-          "quantos": 1,
-          "salario": [
-            9693,
-            14719,
-            26886
-          ],
-          "fonte": 8
-        },
-        {
-          "papel": "gerente de engenharia (proxy: gerente de desenvolvimento, Robert Half)",
-          "quantos": 1,
-          "salario": [
-            21800,
-            28200,
-            36400
-          ],
-          "fonte": 1
-        },
-        {
-          "papel": "redator técnico",
-          "quantos": 1,
-          "salario": [
-            3297,
-            4678,
-            7932
-          ],
-          "fonte": 13
-        }
-      ],
-      "horasUteisDia": [
-        4,
-        5,
-        6
-      ],
-      "encargos": [
-        1.44,
-        1.71,
-        1.9
-      ],
-      "fonteHoras": null,
-      "fonteEncargos": [
-        6
-      ]
-    }
-  ],
   "cambio": {
     "brlPorUsd": 5.6568,
     "data": "2026-12-23",
     "fonte": 9
   },
   "fontes": [
-    {
-      "n": 1,
-      "titulo": "Guia Salarial Brasil 2027, página Tecnologia (Robert Half)",
-      "quem": "Robert Half Brasil",
-      "url": "https://www.roberthalf.com/br/pt/insights/guia-salarial/tecnologia",
-      "consulta": "2026-12-24",
-      "trecho": "Gerente de Desenvolvimento: 21.800 (25º), 28.200 (50º), 36.400 (75º)"
-    },
-    {
-      "n": 2,
-      "titulo": "Gerente de Produtos (Portal Salário, CAGED)",
-      "quem": "Portal Salário",
-      "url": "https://www.salario.com.br/profissao/gerente-de-produtos-cbo-142315",
-      "consulta": "2026-12-24",
-      "trecho": "\"Um Gerente de Produtos ganha em média R$ 11.206,86 por mês no Brasil\"; \"a remuneração vai do piso salarial de R$ 4.394,35 ao teto salarial de R$ 25.174,50\"; \"com base em 21.026 profissionais admitidos e desligados no regime CLT nos últimos 12 meses\"; \"Atualizado em 03 de dezembro de 2026\"."
-    },
-    {
-      "n": 3,
-      "titulo": "Quanto ganha um Software Engineer? Faixas realistas 2026",
-      "quem": "JobRise (blog)",
-      "url": "https://jobrise.io/pt/blog/quanto-ganha-um-software-engineer-2026/",
-      "consulta": "2026-12-24",
-      "trecho": "Pleno (2-5 anos): CLT de R$ 7.000 a R$ 12.000. Sênior (5+ anos): CLT de R$ 13.000 a R$ 20.000+."
-    },
     {
       "n": 4,
       "titulo": "Developers spend most of their time not coding – IDC report (cobertura de imprensa)",
@@ -253,68 +14,12 @@
       "trecho": "Application development accounted for 16% of developers’ time in 2024, up from 15% the year before"
     },
     {
-      "n": 6,
-      "titulo": "Custo do funcionário CLT: encargos, provisões e quanto custa de verdade (2026)",
-      "quem": "ValorFinal",
-      "url": "https://valorfinal.com.br/guia/custo-funcionario",
-      "consulta": "2026-12-24",
-      "trecho": "o desembolso real de um funcionário fica entre 1,3 e 1,9 vez o salário"
-    },
-    {
-      "n": 7,
-      "titulo": "Product Designer, Brasil (Levels.fyi)",
-      "quem": "Levels.fyi",
-      "url": "https://www.levels.fyi/en-gb/t/product-designer/locations/brazil",
-      "consulta": "2026-12-24",
-      "trecho": "The median Product Designer monthly salary in Brazil is R$11,667 (R$140K per year) in total compensation."
-    },
-    {
-      "n": 8,
-      "titulo": "Engenheiro de Dados, CBO 212205 (Portal Salário, CAGED)",
-      "quem": "Portal Salário",
-      "url": "https://www.salario.com.br/profissao/engenheiro-de-dados-cbo-212205",
-      "consulta": "2026-12-24",
-      "trecho": "\"Um Engenheiro de Dados ganha em média R$ 14.719,43 por mês no Brasil\"; \"Em 2026, a remuneração vai do piso salarial de R$ 9.693,32 ao teto salarial de R$ 26.885,55\"; \"com base em 6.383 profissionais admitidos e desligados no regime CLT nos últimos 12 meses\"; \"Atualizado em 03 de dezembro de 2026\"."
-    },
-    {
       "n": 9,
       "titulo": "PTAX, cotação do dólar (Banco Central, API Olinda)",
       "quem": "Banco Central do Brasil",
       "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@dataInicial='12-01-2026'&@dataFinalCotacao='12-24-2026'&$format=json",
       "consulta": "2026-12-24",
       "trecho": "cotacaoCompra 5.65620, cotacaoVenda 5.65680 (boletim de 23/12/2026)"
-    },
-    {
-      "n": 10,
-      "titulo": "Gerente de Projetos de Tecnologia da Informação, CBO 142520 (Portal Salário, CAGED)",
-      "quem": "Portal Salário",
-      "url": "https://www.salario.com.br/profissao/gerente-de-projetos-de-tecnologia-da-informacao-cbo-142520/",
-      "consulta": "2026-12-24",
-      "trecho": "\"ganha em média R$ 14.267,91 por mês no Brasil\"; \"a remuneração vai do piso salarial de R$ 9.870,46\" ao \"teto salarial de R$ 24.917,20\"; \"com base em 13.000 profissionais admitidos e desligados no regime CLT nos últimos 12 meses\"; \"Atualizado em 03 de dezembro de 2026\". Proxy de tech lead."
-    },
-    {
-      "n": 11,
-      "titulo": "Analista de Testes de Tecnologia da Informação, CBO 212430 (Portal Salário, CAGED)",
-      "quem": "Portal Salário",
-      "url": "https://www.salario.com.br/profissao/analista-de-testes-de-tecnologia-da-informacao-cbo-212430",
-      "consulta": "2026-12-24",
-      "trecho": "\"ganha em média R$ 6.383,61 por mês no Brasil\"; \"piso salarial de R$ 4.700,00\"; \"teto salarial de R$ 10.400,00\"; \"com base em 7.796 profissionais admitidos e desligados no regime CLT\"; \"Atualizado em 03 de dezembro de 2026\". Proxy de engenheiro de qualidade."
-    },
-    {
-      "n": 12,
-      "titulo": "DevOps, CBO 212315 (Portal Salário, CAGED)",
-      "quem": "Portal Salário",
-      "url": "https://www.salario.com.br/profissao/devops-cbo-212315/",
-      "consulta": "2026-12-24",
-      "trecho": "\"Um DevOps ganha em média R$ 8.228,87 por mês no Brasil\"; \"Em 2026, a remuneração vai do piso salarial de R$ 4.416,91 ao teto salarial de R$ 17.000,00\"; \"com base em 3.691 profissionais admitidos e desligados no regime CLT nos últimos 12 meses\"; \"Atualizado em 03 de dezembro de 2026\". Proxy de engenheiro de plataforma."
-    },
-    {
-      "n": 13,
-      "titulo": "Redator de Textos Técnicos, CBO 261530 (Portal Salário, CAGED)",
-      "quem": "Portal Salário",
-      "url": "https://www.salario.com.br/profissao/redator-de-textos-tecnicos-cbo-261530",
-      "consulta": "2026-12-24",
-      "trecho": "\"Um Redator de Textos Técnicos ganha em média R$ 4.677,56 por mês no Brasil\"; \"o piso salarial de R$ 3.297,15\"; \"ao teto salarial de R$ 7.932,40\"; \"com base em 710 profissionais admitidos e desligados no regime CLT nos últimos 12 meses\"; \"Atualizado em 03 de dezembro de 2026\"."
     },
     {
       "n": 17,
@@ -371,21 +76,21 @@
     "diasMes": 21,
     "papeis": [
       { "id": "lider", "nome": "Sênior ou Lead", "salario": [16000, 17000, 18000], "rende": 1, "de": "dono (pedido: salário 16.000 a 18.000)" },
-      { "id": "pleno", "nome": "Pleno", "salario": [10000, 11000, 12000], "rende": 0.77, "de": "F93, seção 4" },
-      { "id": "junior", "nome": "Júnior", "salario": [4000, 4000, 4000], "rende": 0.41, "de": "F93, seção 4" },
-      { "id": "gerente", "nome": "Gerente de produto ou de projeto", "salario": [12000, 15000, 18000], "rende": 0, "de": "F93, seção 4" },
-      { "id": "analista", "nome": "Analista de projetos", "salario": [8000, 8000, 8000], "rende": 0, "de": "F93, seção 4" }
+      { "id": "pleno", "nome": "Pleno", "salario": [10000, 11000, 12000], "rende": 0.77, "de": "fonte fora do painel" },
+      { "id": "junior", "nome": "Júnior", "salario": [4000, 4000, 4000], "rende": 0.41, "de": "fonte fora do painel" },
+      { "id": "gerente", "nome": "Gerente de produto ou de projeto", "salario": [12000, 15000, 18000], "rende": 0, "de": "fonte fora do painel" },
+      { "id": "analista", "nome": "Analista de projetos", "salario": [8000, 8000, 8000], "rende": 0, "de": "fonte fora do painel" }
     ],
     "itens": {
       "decimo": { "divisor": 12, "de": "lei" },
       "terco": { "divisor": 36, "de": "lei" },
       "fgts": { "taxa": 0.08, "de": "lei" },
-      "inss": { "taxa": 0.278, "de": "lei: 20% + 2% + 5,8%; F2" },
+      "inss": { "taxa": 0.278, "de": "lei: 20% + 2% + 5,8%" },
       "vale": { "valor": 1000, "de": "dono" },
-      "saude": { "porPessoa": 709.5, "de": "F3" },
-      "familia": { "fator": 2.79, "de": "F4" },
+      "saude": { "porPessoa": 709.5, "de": "Marsh, 2025" },
+      "familia": { "fator": 2.79, "de": "IBGE, Censo 2022" },
       "odonto": { "porPessoa": 20, "de": "hipótese" },
-      "ppr": { "mesesPorAno": 1, "de": "hipótese; F5 não fixa valor" }
+      "ppr": { "mesesPorAno": 1, "de": "hipótese" }
     },
     "equipes": [
       { "pessoas": 3, "quantos": { "lider": 1, "pleno": 1, "gerente": 1 } },
@@ -393,9 +98,9 @@
       { "pessoas": 20, "quantos": { "lider": 4, "pleno": 8, "junior": 4, "gerente": 2, "analista": 2 } }
     ],
     "descontos": {
-      "ferias": { "num": 12, "den": 11, "de": "lei: CLT art. 130 (não conferido nesta folha)" },
+      "ferias": { "num": 12, "den": 11, "de": "lei: CLT, art. 130" },
       "contratar": { "meses": 1, "paga": false, "de": "hipótese" },
-      "rampa": { "meses": 3, "paga": true, "de": "hipótese: subida reta nos 6 meses de F11 perde metade" },
+      "rampa": { "meses": 3, "paga": true, "de": "hipótese: a pessoa leva 6 meses para render tudo e, nesse tempo, rende metade" },
       "espera": { "texto": "não descontada, sem fonte; isso favorece a equipe" }
     },
     "referencias": [

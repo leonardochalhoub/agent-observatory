@@ -118,14 +118,16 @@ test("TT-10 (B-12): '5 horas úteis' não aparece em nenhum lugar da página", a
   // A hora útil é 6,5 em toda a página (R-6, A-3).
   const app = await start();
   await abre(page, app);
-  await expect(page.getByText("5 horas úteis")).toHaveCount(0);
-  await expect(page.getByText("6,5 horas úteis").first()).toBeVisible();
+  // getByText casa por trecho: "6,5 horas úteis" contém "5 horas úteis", então o padrão não pode pegar o que vem depois de dígito ou vírgula
+  await expect(page.getByText(/(?<![\d,])5 horas úteis/)).toHaveCount(0);
+  // o texto da hora útil está em "Como contamos", que é um bloco fechado: no DOM, não visível
+  await expect(page.getByText("6,5 horas úteis").first()).toBeAttached();
 });
 
 test("TT-11 (B-9): o estimado é tracejado no CSS da aba e tem a palavra 'estimativa'; a equipe é estimativa", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  const estimado = equipe(page).locator(".est").first();
+  const estimado = page.locator('[data-bloco="equipe"].est'); // o cartão da equipe é o próprio estimado (classe est)
   await expect(estimado).toBeVisible();
   await expect(estimado).toHaveCSS("border-top-style", "dashed");
   await expect(equipe(page)).toContainText("estimativa");

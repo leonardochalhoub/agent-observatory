@@ -10,7 +10,9 @@ import * as lib from "../../src/lib/tokenomics";
 
 const FIX = (nome: string) => fileURLToPath(new URL(`../fixtures/${nome}`, import.meta.url));
 const AMOSTRA = readFileSync(FIX("tokenomics-amostra.html"), "utf8");
-const CFG = JSON.parse(readFileSync(FIX("tokenomics-config.json"), "utf8")) as { times: any[]; cambio: any; fontes: any[] };
+const CFG = JSON.parse(readFileSync(FIX("tokenomics-config.json"), "utf8")) as { cambio: any; fontes: any[]; equipe: any };
+// Só a amostra antiga (HTML, usada na paridade) ainda lê uma tabela de equipe. É dado inventado de teste: a lib e a tela leem a config `equipe`.
+const TIMES_AMOSTRA = [{ pessoas: 8, constroem: 5, horasUteisDia: [4, 5, 6], encargos: [1.44, 1.71, 1.9], papeis: [{ papel: "Engenheiro", quantos: 8, salario: [4000, 5000, 6000], fonte: 1 }] }];
 
 const JANELA = { de: "2026-12-12", ate: "2026-12-24", geradoEm: "2026-12-24T04:54:02-03:00" };
 const FACTORIES = [
@@ -63,10 +65,10 @@ function dadosFicticios(): any {
   }
   const porDia = [];
   for (let d = 12; d <= 24; d++) porDia.push({ dia: dia2(d), baixo: 3 + (d % 4), provavel: 5 + (d % 4), alto: 8 + (d % 4) });
-  return { janela: JANELA, factories: FACTORIES, tarefas, dias, dono: { porDia, mensagens: 120, respostas: 40 }, times: CFG.times, cambio: CFG.cambio, fontes: CFG.fontes };
+  return { janela: JANELA, factories: FACTORIES, tarefas, dias, dono: { porDia, mensagens: 120, respostas: 40 }, times: TIMES_AMOSTRA, cambio: CFG.cambio, fontes: CFG.fontes };
 }
 const DADOS = dadosFicticios();
-const TIME8 = [...CFG.times].sort((a, b) => a.pessoas - b.pessoas).findIndex((t) => t.pessoas === 8);
+const TIME8 = 0; // o filtro guarda o campo; a lib nova não lê a equipe por índice
 
 // Contrato de uma "motor": a amostra e a lib expõem o mesmo conjunto.
 type Motor = Record<string, (...a: any[]) => any>;
@@ -190,6 +192,10 @@ const motorLib: Motor = {
 };
 
 const chave = (t: any) => `${t.n}|${t.factory}`;
+const semEquipe = (c: any) => {
+  const { prazo: _p, custo: _c, tm: _t, ...resto } = c;
+  return resto;
+};
 const achar = (f: (t: any) => boolean) => {
   const t = DADOS.tarefas.find(f);
   if (!t) throw new Error("dado inventado sem o caso");
@@ -235,8 +241,9 @@ function paridade(nomeSuite: string, nova: () => Motor) {
         const m = nova();
         const cA = ref.calc(DADOS, cfg, cen.f);
         const cB = m.calc(DADOS, cfg, cen.f);
-        // a conta inteira: horas, dono, N, prazo, custo, lista, paradas, nível, dias, base e manutenção
-        expect(norm(cB)).toEqual(norm(cA));
+        // a conta inteira: horas, dono, N, lista, paradas, nível, dias, base e manutenção.
+        // prazo, custo e tm eram da equipe antiga: saíram da lib (a conta da equipe é src/lib/equipe.ts).
+        expect(norm(semEquipe(cB))).toEqual(norm(semEquipe(cA)));
         expect(norm(m.sugestoes(cB, DADOS))).toEqual(norm(ref.sugestoes(cA, DADOS)));
       });
       test(`PAR-2 dólar, fraco e gente iguais: ${cen.nome}`, () => {
@@ -245,7 +252,7 @@ function paridade(nomeSuite: string, nova: () => Motor) {
         const cB = m.calc(DADOS, cfg, cen.f);
         expect(norm(m.custoFactory(cB, DADOS.cambio))).toEqual(norm(ref.custoFactory(cA, DADOS.cambio)));
         expect(m.concentracao10(cB)).toBe(ref.concentracao10(cA));
-        expect(norm(m.entrega(cB))).toEqual(norm(ref.entrega(cA)));
+        // entrega (pessoas para o prazo) era da equipe antiga: a comparação saiu com ela.
       });
     }
 
@@ -286,7 +293,7 @@ describe("tokenomics: casos de borda da lib", () => {
     refaz: false, esperaDono: null, fora: null, agentes: null, ...p,
   });
   const dados = (p: Record<string, unknown> = {}) => ({ ...DADOS, tarefas: [], dias: [], dono: { porDia: [], mensagens: 0, respostas: 0 }, ...p });
-  const cfgLib = { times: CFG.times, cambio: CFG.cambio, fontes: CFG.fontes };
+  const cfgLib = { cambio: CFG.cambio, fontes: CFG.fontes };
 
   test("TK-1 entrada: datas e somas sem dado", () => {
     expect(lib.dia(null)).toBeNull();
@@ -335,14 +342,9 @@ describe("tokenomics: casos de borda da lib", () => {
     expect(c.dono).toEqual([1, 2, 3]);
   });
 
-  test("TK-5 falha: faixa, nível e folha sem NaN", () => {
+  test("TK-5 falha: faixa e nível sem NaN", () => {
     expect(lib.faixa([])).toBeNull();
     expect(lib.nivelDaFactory([])).toBeNull();
-    const semSalario = { ...CFG.times[TIME8], papeis: [{ papel: "Engenheiro", quantos: 8, salario: [4000, null, 6000], fonte: 1 }] };
-    expect(lib.folha(semSalario as any)).toEqual([32000, null, 48000]);
-    const cu = lib.custoTime([66.67, 180, 450], lib.folha(semSalario as any), semSalario as any);
-    expect(cu[1]).toBeNull();
-    expect(cu.some((v: unknown) => typeof v === "number" && Number.isNaN(v))).toBe(false);
   });
 
   test("TK-6 B-1 e B-2: horas de pessoa em faixa, com o que fica fora à parte", () => {
@@ -379,23 +381,7 @@ describe("tokenomics: casos de borda da lib", () => {
     expect(so.N).toBeNull();
   });
 
-  test("TK-8 B-5 e B-6: prazo em dias úteis e custo do time de 8 pessoas", () => {
-    const H = [2000, 4500, 9000];
-    // prazo = H ÷ (5 construindo × horas úteis): 2.000 ÷ (5 × 6); 4.500 ÷ (5 × 5); 9.000 ÷ (5 × 4)
-    const pz = lib.prazo(H, { ...CFG.times[TIME8], constroem: 5, horasUteisDia: [4, 5, 6] } as any);
-    expect(pz[0]).toBeCloseTo(66.67, 2);
-    expect(pz[1]).toBeCloseTo(180, 6);
-    expect(pz[2]).toBeCloseTo(450, 6);
-    // time inventado: 8 engenheiros a 4.000 / 5.000 / 6.000, encargos 1,44 / 1,71 / 1,90, 5 constroem
-    const time = { ...CFG.times[TIME8], papeis: [{ papel: "Engenheiro", quantos: 8, salario: [4000, 5000, 6000], fonte: 1 }], encargos: [1.44, 1.71, 1.9], horasUteisDia: [4, 5, 6], constroem: 5 };
-    // folha = 8 × salário: 32.000; 40.000; 48.000
-    expect(lib.folha(time as any)).toEqual([32000, 40000, 48000]);
-    // custo = folha × encargos ÷ 21 × prazo: 32.000 × 1,44 ÷ 21 × 66,67; 40.000 × 1,71 ÷ 21 × 180; 48.000 × 1,90 ÷ 21 × 450
-    const cu = lib.custoTime(pz, lib.folha(time as any), time as any);
-    expect(cu[0]).toBeCloseTo(146285.71, 1);
-    expect(cu[1]).toBeCloseTo(586285.71, 1);
-    expect(cu[2]).toBeCloseTo(1954285.71, 1);
-  });
+  // TK-8 (prazo e custo do time) saiu com a equipe antiga: a conta nova está em tests/unit/equipe-tela.spec.ts (EQ-T2 a EQ-T8).
 
   test("TK-9 B-7: nível por parada e nível da factory pela regra de 8 em 10", () => {
     expect(lib.nivel(tarefa({ n: 1, paradas: 0 }) as any)).toBe(5);
@@ -455,11 +441,8 @@ describe("tokenomics: casos de borda da lib", () => {
 
   test("TK-12 config pública: as chaves (inclui as fotos com autor, licença e página), e o arquivo é o mesmo da fixture", () => {
     const cfg = JSON.parse(readFileSync(FIX("../../config/tokenomics.json"), "utf8")) as Record<string, unknown>;
-    // T-20261222-equipes-lado-a-lado: a chave `lado` (fontes e textos fixos dos cartões do risco) entra na config pública
-    expect(Object.keys(cfg).sort()).toEqual(["cambio", "equipe", "fontes", "fotos", "lado", "times"]);
+    expect(Object.keys(cfg).sort()).toEqual(["cambio", "equipe", "fontes", "fotos", "lado"]);
     expect(cfg).toEqual(CFG);
-    const times = cfg.times as any[];
-    expect(times.find((t) => t.pessoas === 8)?.encargos).toEqual([1.44, 1.71, 1.9]);
-    expect(times.find((t) => t.pessoas === 20)?.constroem).toBe(12);
+    expect((cfg.equipe as any).papeis.map((p: any) => p.id)).toEqual(["lider", "pleno", "junior", "gerente", "analista"]);
   });
 });

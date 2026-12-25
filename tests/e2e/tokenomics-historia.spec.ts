@@ -37,14 +37,14 @@ async function abre(page: Page, app: App, caminho = "/tokenomics?periodo=6meses"
 const feitas = (page: Page) => page.locator('#b3 [data-num="feitas"] b');
 const horas = (page: Page) => page.locator('#b3 [data-num="horas"]');
 
-// B-9 da folha 293: o dia típico saiu e o quadro entra no lugar dele; o índice "Ir para" saiu (B-7), e o teste dele também.
-test("TH-1 (B-1, B-9): os blocos vêm na ordem da folha 293: cena, quadro, o que saiu, equipe, N vezes, equipes lado a lado, risco de contratar, autonomia, onde você entra, como contamos", async ({ page, start }) => {
+// B-9 da folha 24h: o bloco das 24 horas (b2) entra entre a cena e o quadro; o índice "Ir para" saiu (B-7), e o teste dele também.
+test("TH-1 (B-1, B-9): os blocos vêm na ordem: cena, as 24 horas, quadro, o que saiu, equipe, N vezes, autonomia, onde você entra, como contamos", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento
-  // T-20261222-equipes-lado-a-lado: as seções b6a (equipes lado a lado) e b6b (risco de contratar) entram depois do N vezes
+  // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento (b2 é a seção de 24 horas, dentro de .tk, depois de b1)
   const ids = await page.locator("section#b2q, .tk > section").evaluateAll((s) => s.map((e) => e.id));
-  expect(ids).toEqual(["b1", "b2q", "b3", "b5", "b6", "b6a", "b6b", "b4", "b7", "b8"]);
+  // T-20261225-centavo-primeiro-nivel: "Cada centavo tem dono" entra logo depois de "O que saiu" (id `centavo`)
+  expect(ids).toEqual(["b1", "b2", "b2q", "b3", "centavo", "b5", "b6", "b6a", "b6b", "b4", "b7", "b8"]);
 });
 
 test("TH-2 (B-1, B-2, R-17): a cena cabe inteira em 1272 × 649, com uma linha por factory com trabalho e a linha 'Sem factory' embaixo", async ({ page, start }) => {
@@ -59,29 +59,21 @@ test("TH-2 (B-1, B-2, R-17): a cena cabe inteira em 1272 × 649, com uma linha p
   await expect(page.getByTestId("cena-sem-factory")).toBeVisible();
 });
 
-test("TH-3 (B-3, R-6, R-14): o Engenheiro N vezes é horas de pessoa ÷ suas horas, com faixa, a palavra estimativa e a conta aberta", async ({ page, start }) => {
+test("TH-3 (B-3, R-6, R-14): o Engenheiro N vezes é a equipe inteira ÷ as suas horas, com a mão na massa menor, a faixa, a palavra estimativa e o seu tempo em reais", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  const cartao = page.locator("#b6 .card.est");
-  // horas de pessoa (cinco tarefas com estimativa): baixo 10+20+30+8+16 = 84; provável 12+24+36+10+20 = 102; alto 14+28+42+12+24 = 120
-  // suas horas (20 a 23/12, dono.porDia): baixo 20; provável 34 (4+7+9+14); alto 28 (4+6+8+10)
-  // N vezes: 84 ÷ 28 = 3,0 (baixo usa suas horas altas); 102 ÷ 34 = 3,0; 120 ÷ 20 = 6,0 (alto usa suas horas baixas)
-  // faixa e número grande saem inteiros (nf sem casa); a tabela e o aria mostram uma casa (nx)
-  await expect(cartao.locator("h2")).toContainText("Engenheiro ≈ 3×");
-  await expect(cartao.locator(".etq")).toHaveText("estimativa");
-  await expect(cartao.locator(".faixaN")).toHaveText("entre 3× e 6×");
-  await expect(cartao.locator("table tr", { hasText: "Baixo" })).toContainText("84 h");
-  await expect(cartao.locator("table tr", { hasText: "Baixo" })).toContainText("28,0 h");
-  await expect(cartao.locator("table tr", { hasText: "Provável" })).toContainText("102 h");
-  await expect(cartao.locator("table tr", { hasText: "Provável" })).toContainText("34,0 h");
-  await expect(cartao.locator("table tr", { hasText: "Alto" })).toContainText("120 h");
-  await expect(cartao.locator("table tr", { hasText: "Alto" })).toContainText("20,0 h");
-  // parcial: 5 de 6 concluídas de produto têm estimativa (T9 não tem)
-  await expect(cartao).toContainText("Parcial: só 5 de 6 tarefas têm estimativa.");
-  // horas de agente: 6+9+12+15 = 42 ÷ 34 = 1,2 → "cerca de 1" (sem casa decimal); hora de agente não entra na divisão
-  await expect(cartao).toContainText("São 42,0 h de agente para 34,0 h suas.");
-  await expect(cartao).toContainText("horas de agente por hora sua, cerca de 1.");
-  await expect(cartao.locator("svg")).toHaveAttribute("aria-label", "Estimativa: provável 3,0×, entre 3,0× e 6,0×");
+  const cartao = page.locator('#b6 [data-bloco="engenheiro"]');
+  // equipe de 8 padrão (config equipe), com as horas de pessoa do recorte tudo (provável 102) e as suas (provável 34, dono.porDia): N = 5,1 e a mão na massa = 3,0 (a mesma conta de TT-7)
+  // suas 34 horas valem R$ 7.498 pelo custo de um Lead (B-5)
+  await expect(cartao.locator("h2")).toContainText("N vezes");
+  await expect(cartao).toContainText("Contra a equipe inteira");
+  await expect(cartao.locator('[data-n="contra-equipe"]')).toContainText("5,1");
+  await expect(cartao.locator('[data-n="so-mao"]')).toContainText("3,0");
+  await expect(cartao.locator('[data-n="codigo"]')).toContainText("sem dado");
+  await expect(cartao).toContainText("As suas 34 horas valem R$ 7.498 no período, pelo custo de um Lead.");
+  // B-6 e B-9: o número é estimado, com a palavra "estimativa" e a faixa ao lado (entre um N e outro N)
+  await expect(cartao).toContainText("estimativa");
+  await expect(cartao).toContainText(/entre [\d,]+× e [\d,]+×/);
 });
 
 // TH-4 (o dia de 24 horas e a tabela dos dias) saiu com o dia típico (folha 293, B-9 e D9): não há bloco para afirmar.
@@ -138,7 +130,8 @@ test("TH-7 (B-7, B-12, R-10): factory e tarefa reescrevem a conta; 'Ver com tudo
   await expect(horas(page)).toContainText("cerca de 72 h");
   await expect(horas(page)).toContainText("de uma pessoa, estimativa de 60 h a 84 h (parcial: 3 de 4)");
   await expect(page.locator('#b3 [data-num="tempo"] b')).toHaveText("5 h");
-  await expect(page.locator("#b6")).toContainText("Este número só vale para tudo junto.");
+  await expect(page.locator('#b6 [data-n="contra-equipe"]')).toContainText("sem dado");
+  await expect(page.locator("#b6")).toContainText("Este número é de todas as factories");
   await page.locator('#b6 button[data-acao="tudo"]').click();
   await expect(page).not.toHaveURL(/factory=/);
   await expect(feitas(page)).toHaveText("6");
@@ -191,9 +184,9 @@ test("TH-11 (B-11, R-15, R-16): cada foto tem crédito e link, e as citações d
   const app = await start();
   await abre(page, app);
   const figuras = page.locator("figure:has(img)");
-  // uma foto só (folha 293): a esteira, de "o que saiu". Céu e via láctea eram do dia típico, que saiu.
-  await expect(figuras).toHaveCount(1);
-  for (let i = 0; i < 1; i++) {
+  // duas fotos (folha 24h, B-9): céu (observatório) e via láctea, no bloco das 24 horas. A esteira saiu (D9): não é mais contada.
+  await expect(figuras).toHaveCount(2);
+  for (let i = 0; i < 2; i++) {
     const legenda = figuras.nth(i).locator("figcaption");
     await expect(legenda).toContainText("Foto:");
     await expect(legenda).toContainText("CC0");

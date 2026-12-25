@@ -78,7 +78,7 @@ describe("B-3: nove itens por papel, cada um com de onde veio (R-4)", () => {
       itens.reduce((s, it) => s + it.valor, 0),
       30103.08,
     );
-    for (const it of itens) expect(it.de, it.id).toMatch(/dono|lei|F\d|hipótese/);
+    for (const it of itens) expect(it.de, it.id).toMatch(/dono|lei|hipótese|Marsh|IBGE/);
   });
 });
 
@@ -237,9 +237,10 @@ describe("Bordas", () => {
     expect(contaEquipe(CFG, OITO, { H: null, dono: null }).prazo).toBeNull();
   });
 
-  test("legado: as chaves antigas da config (times, cambio, fontes, fotos) continuam nela", () => {
+  test("legado: as chaves da config (cambio, fontes, fotos) continuam nela, e a equipe antiga (times) saiu (folha equipe-na-tela)", () => {
     const cfg = config as Record<string, unknown>;
-    for (const k of ["times", "cambio", "fontes", "fotos"]) expect(cfg, k).toHaveProperty(k);
+    for (const k of ["cambio", "fontes", "fotos", "equipe"]) expect(cfg, k).toHaveProperty(k);
+    expect(cfg).not.toHaveProperty("times");
   });
 
   test("colisao: um papel com zero pessoas sai do custo e não muda o prazo (gerente não constrói)", () => {

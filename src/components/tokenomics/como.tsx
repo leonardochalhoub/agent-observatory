@@ -1,7 +1,7 @@
 // Bloco 8: como contamos. A conta, as premissas, a divergência, os limites e as fontes.
 import { mediana, soma, type Conta, type ContasJson, type Fonte } from "@/lib/tokenomics";
 import { horasDePessoa, numero, tk } from "../format";
-import { fontesDe, obra, TextoDaFonte, type Janela } from "./saiu";
+import { obra, TextoDaFonte, type Janela } from "./saiu";
 
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -21,8 +21,7 @@ function divergencia(c: Conta): string | null {
   );
 }
 
-export function Como({ c, dados, fontes, abre }: { c: Conta; dados: ContasJson; fontes: readonly Fonte[]; abre: (j: Janela) => void }) {
-  const tm = c.tm;
+export function Como({ c, dados, fontes, horasUteis, abre }: { c: Conta; dados: ContasJson; fontes: readonly Fonte[]; horasUteis: number; abre: (j: Janela) => void }) {
   return (
     <div className="col">
       <h2>{tk("Como contamos")}</h2>
@@ -32,25 +31,15 @@ export function Como({ c, dados, fontes, abre }: { c: Conta; dados: ContasJson; 
         <ul>
           <li>{tk("Unidade: tarefa pedida e concluída em factory de produto.")}</li>
           <li>{tk("Horas de relógio de várias factories não se somam: vale o tempo em que ao menos uma trabalhava.")}</li>
-          <li>{tk("Prazo da equipe = horas de pessoa ÷ (quem constrói × horas úteis por dia).")}</li>
-          <li>{tk("Custo = soma dos salários × encargos ÷ 21 × dias úteis.")}</li>
+          <li>{tk("Prazo da equipe = horas de pessoa ÷ (o que a equipe rende × horas úteis por dia), com férias, contratação e rampa.")}</li>
+          <li>{tk("Custo por mês = salário, encargos e benefícios de cada pessoa. Custo do período = prazo em meses × custo por mês.")}</li>
           <li>{tk("Na equipe, a ponta baixa junta o que encurta e barateia: menos trabalho, mais horas úteis por dia e salário menor. A alta junta o contrário.")}</li>
           <li>{tk("N vezes: provável ÷ provável; ponta baixa = baixo ÷ alto; ponta alta = alto ÷ baixo.")}</li>
         </ul>
         <h3>{tk("Premissas")}</h3>
-        {tm ? (
-          <p>
-            {tk("Equipe de {n}: {m} constroem; horas úteis por dia {h}; encargos {e} vezes o salário; 21 dias úteis por mês.", {
-              n: numero(tm.pessoas),
-              m: numero(tm.constroem),
-              h: tm.horasUteisDia.map((v) => numero(v, v % 1 ? 1 : 0)).join(", "),
-              e: tm.encargos.map((v) => numero(v, 2)).join(", "),
-            })}{" "}
-            {tk("Encargos:")} {fontesDe(tm.fonteEncargos, "sem fonte numerada", abre)}. {tk("Horas úteis:")} {fontesDe(tm.fonteHoras, "hipótese nossa", abre)}. {tk("Os 21 dias por mês são hipótese nossa.")}
-          </p>
-        ) : (
-          <p><b>{tk("sem dado")}</b></p>
-        )}
+        <p>
+          {tk("Cada dia de trabalho tem {h} horas úteis; o mês tem 21 dias úteis.", { h: numero(horasUteis, 1) })} {tk("Os 21 dias por mês são hipótese nossa.")}
+        </p>
         <h3>{tk("O quanto as estimativas divergem")}</h3>
         <p>{divergencia(c) ?? <b>{tk("sem dado")}</b>}</p>
         <h3>{tk("Os limites")}</h3>

@@ -1,4 +1,5 @@
 {
+  "A factory «{nome}» não tem tarefas medidas em {periodo}.": ["La factory «{nome}» no tiene tareas medidas en {periodo}.", "The “{nome}” factory has no measured tasks in {periodo}."],
   "Estado": ["Estado", "Status"],
   "Todos os estados": ["Todos los estados", "All statuses"],
   "Todos os bots": ["Todos los bots", "All bots"],

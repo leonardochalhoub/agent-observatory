@@ -38,14 +38,14 @@ async function abre(page: Page, app: App, caminho = "/tokenomics?periodo=6meses"
 const feitas = (page: Page) => page.locator('#b3 [data-num="feitas"] b');
 const regua = (page: Page) => page.locator("#b4 ol.regua li");
 
-// B-9 da folha 293: a ordem nova (o dia típico saiu, o quadro entra no lugar dele). O índice "Ir para" saiu (B-7), e o teste dele também.
-test("TE-1 (B-1, B-9): os blocos vêm na ordem da folha 293: cena, quadro, o que saiu, equipe, N vezes, equipes lado a lado, risco de contratar, autonomia, onde você entra, como contamos", async ({ page, start }) => {
+// B-9 da folha 24h: o bloco das 24 horas (b2) entra entre a cena e o quadro. O índice "Ir para" saiu (B-7), e o teste dele também.
+test("TE-1 (B-1, B-9): os blocos vêm na ordem: cena, as 24 horas, quadro, o que saiu, equipe, N vezes, autonomia, onde você entra, como contamos", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento
-  // T-20261222-equipes-lado-a-lado: as seções b6a (equipes lado a lado) e b6b (risco de contratar) entram depois do N vezes
+  // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento (b2 é a seção de 24 horas, dentro de .tk, depois de b1)
   const ids = await page.locator("section#b2q, .tk > section").evaluateAll((s) => s.map((e) => e.id));
-  expect(ids).toEqual(["b1", "b2q", "b3", "b5", "b6", "b6a", "b6b", "b4", "b7", "b8"]);
+  // T-20261225-centavo-primeiro-nivel: "Cada centavo tem dono" entra logo depois de "O que saiu" (id `centavo`)
+  expect(ids).toEqual(["b1", "b2", "b2q", "b3", "centavo", "b5", "b6", "b6a", "b6b", "b4", "b7", "b8"]);
 });
 
 test("TE-2 (B-2, R-12): a régua tem cinco níveis, o da factory marcado, a contagem bate com o total do recorte e a regra fica ao lado", async ({ page, start }) => {
@@ -81,45 +81,33 @@ test("TE-3 (B-3, R-13): onde você entra mostra cartões com o que pede e o que 
   await expect(primeiro.locator("[data-tarefa]").first()).toBeVisible();
 });
 
-test("TE-4 (B-4, R-14): o estimado é tracejado e tem a palavra 'estimativa'; as barras começam em zero", async ({ page, start }) => {
+test("TE-4 (B-9, R-14): o estimado é tracejado e tem a palavra 'estimativa' (o bloco da equipe é estimativa)", async ({ page, start }) => {
+  // Conta: as barras de faixa da equipe antiga saíram com a tabela de equipe antiga; o bloco novo só pede o tracejado (B-9).
   const app = await start();
   await abre(page, app);
-  const estimados = page.locator("#b5 .est");
-  expect(await estimados.count()).toBeGreaterThanOrEqual(2);
+  const estimados = page.locator('#b5 [data-bloco="equipe"].est');
+  expect(await estimados.count()).toBeGreaterThanOrEqual(1);
   const estilos = await estimados.evaluateAll((els) => els.map((e) => getComputedStyle(e).borderTopStyle));
   for (const s of estilos) expect(["dashed", "dotted"]).toContain(s);
   await expect(page.locator("#b5")).toContainText("estimativa");
-  // a primeira barra de cada trilho encosta na borda esquerda do trilho: a escala começa em zero
-  const folgas = await page.locator("#b5 .tr").evaluateAll((trilhos) =>
-    trilhos.map((t) => {
-      const primeira = t.querySelector("i");
-      return primeira ? Math.abs(primeira.getBoundingClientRect().left - t.getBoundingClientRect().left) : 0;
-    }),
-  );
-  expect(folgas.length).toBeGreaterThanOrEqual(2);
-  for (const f of folgas) expect(f).toBeLessThanOrEqual(1);
 });
 
-test("TE-5 (B-5, R-9): a equipe troca entre 3, 8 e 20 pessoas sem fechar a conta aberta, e o prazo muda com a conta", async ({ page, start }) => {
+test("TE-5 (B-4, B-7, R-9): a equipe troca entre 3, 8 e 20 pessoas, o + e o − mudam o total, e a lista aberta continua aberta", async ({ page, start }) => {
+  // Conta: 3, 8 e 20 pessoas são os tamanhos da config (equipes); o total da equipe de 8 é R$ 173.951 por mês (TT-1).
   const app = await start();
   await abre(page, app);
-  const botoes = page.locator("#b5 [data-time]");
-  await expect(botoes).toHaveText(["Equipe de 3", "Equipe de 8", "Equipe de 20"]);
-  await expect(page.locator('#b5 [data-time][aria-pressed="true"]')).toHaveText("Equipe de 8");
-  // Tudo, equipe de 8: horas de pessoa provável = 12 + 24 + 36 + 10 + 20 = 102 (T1 a T5, as com estimativa). Dias úteis = 102 ÷ (5 constroem × 5 h) = 4,08, que sai "4,1"
-  await expect(page.locator("#b5")).toContainText("provável 4,1 dias úteis");
-  await page.locator("#b5 details[data-d='conta'] summary").click();
-  await botoes.nth(0).click();
-  // equipe de 3: 2 constroem, 5 horas úteis no provável: 102 ÷ (2 × 5) = 10,2, que sai "10" (a partir de 10 não há casa decimal).
-  // Faixa: 84 ÷ (2 × 6) = 7,0 a 120 ÷ (2 × 4) = 15
-  await expect(page.locator('#b5 [data-time][aria-pressed="true"]')).toHaveText("Equipe de 3");
-  await expect(page.locator("#b5")).toContainText("provável 10 dias úteis");
-  await expect(page.locator("#b5")).toContainText("de 7,0 dias úteis a 15 dias úteis");
-  // 5 de 6 tarefas têm custo: a linha diz "(parcial: 5 de 6)", e a tarefa sem estimativa não entra como zero
-  await expect(page.locator("#b5")).toContainText("(parcial: 5 de 6)");
-  // a tabela de salários é a da equipe escolhida: 1 linha de cabeçalho e 2 papéis
-  await expect(page.locator("#b5 table.sal tr")).toHaveCount(3);
-  await expect(page.locator("#b5 details[data-d='conta']")).toHaveAttribute("open", "");
+  const tamanhos = page.locator('#b5 [data-bloco="equipe"] .tamanhos > button');
+  await expect(tamanhos).toHaveText(["3 pessoas", "8 pessoas", "20 pessoas"]);
+  await expect(page.locator('#b5 [data-bloco="equipe"] [data-total="mes"]')).toContainText("R$ 173.951");
+  await page.locator('#b5 [data-bloco="equipe"] [data-papel="lider"] [data-abre="itens"]').click();
+  await tamanhos.nth(0).click();
+  await expect(tamanhos.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#b5 [data-bloco="equipe"] [data-total="mes"]')).not.toContainText("R$ 173.951");
+  // a lista aberta do Lead continua aberta depois de trocar a equipe
+  await expect(page.locator('#b5 [data-bloco="equipe"] [data-papel="lider"] [data-itens]')).toBeVisible();
+  // + e − mudam o número de pessoas; "Voltar à equipe de 3" aparece enquanto a equipe for mexida
+  await page.locator('#b5 [data-bloco="equipe"] [data-papel="junior"] [data-acao="mais"]').click();
+  await expect(page.getByText("Voltar à equipe de 3")).toBeVisible();
 });
 
 test("TE-6 (B-6, R-10): com uma tarefa ou um recorte que a conta não permite, a página diz o porquê e não inventa número", async ({ page, start }) => {
@@ -129,7 +117,7 @@ test("TE-6 (B-6, R-10): com uma tarefa ou um recorte que a conta não permite, a
   await page.locator("#f-t").fill("Loja Aurora: tela de pedidos · Padaria Aurora #1");
   await page.locator("#f-t").press("Tab");
   await expect(page.locator("#b4")).toContainText("Esta tarefa ficou no nível 5: Você observa.");
-  await expect(page.locator("#b5")).toContainText("A mesma tarefa, feita");
+  // a linha "A mesma tarefa, feita por pessoas" saiu com a equipe antiga: a equipe da aba não muda com a tarefa (B-6 é o N)
   // T8 (ainda em andamento): a janela do que saiu diz que ela não terminou; a régua mostra o nível do registro
   await page.locator("#f-t").fill("Horta Vizinha: busca · Horta Vizinha #8");
   await page.locator("#f-t").press("Tab");
@@ -138,17 +126,17 @@ test("TE-6 (B-6, R-10): com uma tarefa ou um recorte que a conta não permite, a
   // recorte que a conta não permite: "Sem factory" saiu do seletor (folha 293, B-2); a manutenção (Oficina do Vale) fica fora da conta, sem equipe nem número
   await escolheNoTopo(page, "oficina");
   await expect(page.locator("#b3")).toContainText("Este recorte está fora da conta.");
-  await expect(page.locator("#b5 [data-time]")).toHaveCount(0);
-  await expect(page.locator("#b5")).not.toContainText("provável");
+  await expect(page.locator("#b5")).toContainText("Este recorte está fora da conta.");
+  await expect(page.locator("#b5")).not.toContainText("dias úteis");
 });
 
-test("TE-7 (B-7, R-16): o livro entra com duas citações, autor, obra, ano e página, e a citação em inglês sai igual à do livro", async ({ page, start }) => {
+test("TE-7 (B-7, R-16): o livro entra com a citação da página 77, autor, obra, ano e página, e a citação em inglês sai igual à do livro", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  // duas citações na página inteira (a do bloco 3 e a do bloco 5)
-  await expect(page.locator("blockquote")).toHaveCount(2);
-  await expect(page.locator("#b5 blockquote")).toContainText("Newbies often make the mistake of selecting tokens whose price does not match the price of the given capability.");
-  await expect(page.locator("#b5 blockquote footer")).toContainText("EJEKE, Patrick. Tokenomics. 2022, p. 82");
+  // uma citação na página inteira: a do bloco 3 ("O que saiu"). A do bloco 5 saiu com "Para fazer o mesmo" (folha 5, anexo E).
+  await expect(page.locator("blockquote")).toHaveCount(1);
+  await expect(page.locator("#b3 blockquote")).toContainText("For the token to make sense, there must be genuine usefulness for a corporation or people.");
+  await expect(page.locator("#b3 blockquote footer")).toContainText("EJEKE, Patrick. Tokenomics. 2022, p. 77");
 });
 
 test("TE-7b (B-7, D-B): em espanhol e inglês a citação sai só em inglês, sem tradução (só na página)", async ({ page, start }) => {
@@ -156,11 +144,11 @@ test("TE-7b (B-7, D-B): em espanhol e inglês a citação sai só em inglês, se
   const app = await start();
   for (const idioma of ["es", "en"] as const) {
     await abre(page, app, "/tokenomics", { idioma });
-    await expect(page.locator("#b5 blockquote")).toContainText("Newbies often make the mistake");
-    await expect(page.locator("#b5 blockquote p.o"), idioma).toHaveCount(0);
+    await expect(page.locator("#b3 blockquote")).toContainText("For the token to make sense");
+    await expect(page.locator("#b3 blockquote p.o"), idioma).toHaveCount(0);
   }
   await abre(page, app, "/tokenomics", { idioma: "pt" });
-  await expect(page.locator("#b5 blockquote p.o")).toHaveCount(1);
+  await expect(page.locator("#b3 blockquote p.o")).toHaveCount(1);
 });
 
 test("TE-8 (B-8, R-9): o número, a tarefa e a fonte abrem a janela; Esc fecha; o foco volta ao gatilho (o foco volta só na página)", async ({ page, start }) => {
@@ -179,10 +167,10 @@ test("TE-8 (B-8, R-9): o número, a tarefa e a fonte abrem a janela; Esc fecha; 
   await expect(page.locator("dialog[open]")).toContainText("Relógio (medido)");
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  // fonte: o [9] do dólar abre a fonte inventada
-  const fonte = page.locator('#b5 [data-fonte="9"]');
+  // fonte: o [A] da régua de autonomia abre a fonte (o [9] do dólar saiu com "Para fazer o mesmo")
+  const fonte = page.locator('#b4 [data-fonte="A"]');
   await fonte.click();
-  await expect(page.locator("dialog[open]")).toContainText("Cotação de teste");
+  await expect(page.locator("dialog[open]")).toContainText("Levels of Autonomy for AI Agents");
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   if (!AMOSTRA) await expect(fonte).toBeFocused();
@@ -193,7 +181,7 @@ test("TE-9 (B-9, R-18): ao vivo, o número troca no lugar, o bloco aberto contin
   const app = await start();
   const pedidos = await abre(page, app, "/tokenomics", { dados: DADOS_TRES, depois: DADOS_DEPOIS_TRES });
   await expect(regua(page).nth(0)).toContainText("3 tarefas");
-  await page.locator("#b5 details[data-d='conta'] summary").click();
+  await page.locator('#b5 [data-bloco="equipe"] [data-papel="lider"] [data-abre="itens"]').click();
   await page.locator("#como summary").click();
   const antes = await page.locator("#b5").boundingBox();
   // T8 termina na resposta seguinte: a régua do nível 5 vai a 4 tarefas em até 15 s, sem a página pular
@@ -201,7 +189,7 @@ test("TE-9 (B-9, R-18): ao vivo, o número troca no lugar, o bloco aberto contin
   await expect(feitas(page)).toHaveText("7");
   const depois = await page.locator("#b5").boundingBox();
   expect(Math.abs(depois!.y - antes!.y)).toBeLessThanOrEqual(1);
-  await expect(page.locator("#b5 details[data-d='conta']")).toHaveAttribute("open", "");
+  await expect(page.locator('#b5 [data-bloco="equipe"] [data-papel="lider"] [data-itens]')).toBeVisible();
   await expect(page.locator("#como")).toHaveAttribute("open", "");
   // pausa: "Pausado" aparece e nenhum pedido novo sai durante 16 s
   await page.getByRole("button", { name: /Pausar atualização/ }).click();

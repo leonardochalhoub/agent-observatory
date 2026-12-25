@@ -8,6 +8,7 @@ import type { OrcaItem, OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
 import { pontosPorTarefa } from "./desempenho";
 import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, seguemATarefa, SEM_FACTORY, SEM_NOME } from "./factories";
+import { gastosDaResposta } from "./gastos";
 import { callsByRun, repositorios } from "./metrics";
 import { tarefasDoOrca, type Tarefa } from "./tarefas";
 
@@ -345,15 +346,15 @@ function doHistorico(item: OrcaItem | undefined, agora: number) {
   };
 }
 
-/** `times`, `cambio` e `fontes` vêm da configuração da folha base; ausente ou ilegível, `null`. */
+/** `cambio` e `fontes` vêm da configuração da folha base; ausente ou ilegível, `null`. */
 function lerConfiguracao() {
   try {
     const lida: unknown = JSON.parse(readFileSync("config/tokenomics.json", "utf8"));
-    if (objeto(lida)) return { config: "ok" as const, times: lida.times ?? null, cambio: lida.cambio ?? null, fontes: lida.fontes ?? null };
+    if (objeto(lida)) return { config: "ok" as const, cambio: lida.cambio ?? null, fontes: lida.fontes ?? null };
   } catch {
     // dito em `janela.config`; a resposta segue
   }
-  return { config: "ausente" as const, times: null, cambio: null, fontes: null };
+  return { config: "ausente" as const, cambio: null, fontes: null };
 }
 
 /** Os instantes (eventos e usos com hora) de cada execução que conta, numa consulta só. */
@@ -392,8 +393,10 @@ function intervalosDasExecucoes(db: Db): Map<number, Intervalo[]> {
 /** Soma em nano-dólar; `null` quando nenhuma chamada tem preço. */
 const somaNula = (xs: (number | null)[]): number | null => xs.reduce<number | null>((s, x) => (x === null ? s : (s ?? 0) + x), null);
 const dolar = (nano: number | null): number | null => (nano === null ? null : nano / 1e9);
+/** O instante em que este processo subiu (ms): a chegada só conta o que foi lido depois dele. */
+const arranque = (): number => Date.now() - process.uptime() * 1000;
 
-export function montaContas(db: Db, agora: Date) {
+export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
   const ate = diaBR(agora.getTime());
   const dias: string[] = [];
   for (let t = inicioDoDia(DE); diaBR(t) <= ate; t += DIA) dias.push(diaBR(t));
@@ -522,7 +525,7 @@ export function montaContas(db: Db, agora: Date) {
   const [baixo, provavel, alto] = [10, 20, 30].map((gap) => horasDoDono([...falas, ...respostas], gap).porDia);
   const horas = (v: number | undefined) => (v === undefined ? null : casas(v));
 
-  const { config, times, cambio, fontes } = lerConfiguracao();
+  const { config, cambio, fontes } = lerConfiguracao();
   const faltaEstimativa = comPessoa.some((t) => t.situacao === "concluida" && t.produto && !t.pessoa);
   return {
     janela: {
@@ -542,7 +545,8 @@ export function montaContas(db: Db, agora: Date) {
       mensagens: contados(falas),
       respostas: contados(respostas),
     },
-    times,
+    // o primeiro nível de "Cada centavo tem dono": as chamadas que a conta acima já leu
+    gastos: gastosDaResposta(db, chamadas, dona, diaBR, agora, subiuEm),
     cambio,
     fontes,
     // sem a linha no registro o campo não sai (TK-R1)

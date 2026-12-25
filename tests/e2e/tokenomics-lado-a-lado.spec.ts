@@ -177,3 +177,15 @@ test("LA-8 (B-15): em 1272 px os cartões ficam lado a lado e em 390 px um embai
   await expect(risco(page).locator('[data-lado="pessoa"]').first()).toHaveCSS("border-left-style", "dashed");
   await expect(risco(page).locator('[data-lado="factory"]').first()).toHaveCSS("border-left-style", "solid");
 });
+
+// Queixa do dono (25/12): todo valor em reais diz a unidade. Vale também para a comparação e os cartões.
+test("LA-9 (B-16): todo R$ das seções b6a e b6b diz por mês, por ano, no período ou por tarefa", async ({ page, start }) => {
+  const app = await start();
+  await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS_LADO }));
+  await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
+  await page.goto(app.url("/tokenomics?periodo=6meses"));
+  await expect(page.locator("#b6a")).toContainText("R$");
+  const t = `${await page.locator("#b6a").innerText()}\n${await page.locator("#b6b").innerText()}`;
+  const sem = [...t.matchAll(/R\$\s?[\d.]+(,\d+)?( (mil|milhão|milhões))?/g)].filter((m) => !/^\s*(por mês|por ano|no período|por tarefa|até )/.test(t.slice(m.index! + m[0].length))).map((m) => t.slice(m.index!, m.index! + 40));
+  expect(sem).toEqual([]);
+});
