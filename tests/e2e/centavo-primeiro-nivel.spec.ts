@@ -4,6 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { DADOS_CENTAVO } from "./centavo-dados";
+import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
 import { fabricasDe } from "./tokenomics-dados";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
@@ -74,9 +75,9 @@ test("CP-2 (B-5): 'Hoje' muda todos os números: total 1,10, frase de cem por ce
 });
 
 test("CP-3 (B-5): factory Horta, seis meses: total 2,50, frase 'dentro dela', sem linha de bots e a frase de que bot não é de factory", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFabricas(start);
   await abre(page, app, "/tokenomics?periodo=6meses");
-  await page.locator("#f-f").selectOption("horta");
+  await escolheNoTopo(page, "horta");
   const b = bloco(page);
   // horta: supervisor 2,00 + juiz 0,30 + agente 0,20 = 2,50; 2,00 ÷ 2,50 = 80
   await expect(b.locator("[data-total]")).toContainText("US$ 2,50");
@@ -86,9 +87,9 @@ test("CP-3 (B-5): factory Horta, seis meses: total 2,50, frase 'dentro dela', se
 });
 
 test("CP-4 (B-5): Horta e 'Hoje' sem gasto no recorte: a frase diz isso, sem US$ 0,00", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFabricas(start);
   await abre(page, app, "/tokenomics?periodo=6meses");
-  await page.locator("#f-f").selectOption("horta");
+  await escolheNoTopo(page, "horta");
   await periodo(page, "Hoje").click();
   const b = bloco(page);
   await expect(b).toContainText("Nenhum gasto dentro dela neste período.");
