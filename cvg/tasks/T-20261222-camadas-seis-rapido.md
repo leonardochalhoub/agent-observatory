@@ -34,8 +34,8 @@ tests:
   na: "testes do supervisor, commitados antes do bind"
 signed_off: true
 signed_off_by: supervisor:Marina
-signed_off_at: 2026-12-25T11:35:43Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:73e923adb72e234df84b2cc488c02ceae94551e9372c87c10d988548c8cc4250
+signed_off_at: 2026-12-25T11:42:32Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:b7858c40f03f608cff39d15f0a33bee9d1606c87f45d24e3a43465cda1330c42
 ---
 Papel: worker Davi | especialista-telas.
 
