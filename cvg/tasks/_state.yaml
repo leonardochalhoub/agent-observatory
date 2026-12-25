@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T12:00:00Z
-graph_revision_digest: sha256:c116c922cbf55cca2aeac1c720cd3b1a9e8b8cce1169d42a86911d522e498f15
+graph_revision_digest: sha256:7b169752648fdcbd525a6478bccd5864e6472e4fcd27e93863df29ed6a6795b3
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1249,6 +1249,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-agile-agenda-g
   path: cvg/tasks/T-20261222-agile-agenda-g.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
+- id: T-20261222-agile-backlog-c2
+  path: cvg/tasks/T-20261222-agile-backlog-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-25T12:00:00Z
@@ -3010,6 +3016,7 @@ ready_queue:
   - T-20261222-agentes-rankings-c2
   - T-20261222-agile-agenda-e
   - T-20261222-agile-agenda-g
+  - T-20261222-agile-backlog-c2
   - T-20261222-agile-chave-e
   - T-20261222-agile-conversa
   - T-20261222-agile-epico
@@ -3246,8 +3253,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 466
-  ready: 437
+  total: 467
+  ready: 438
   in_progress: 0
   blocked: 0
   done: 0
