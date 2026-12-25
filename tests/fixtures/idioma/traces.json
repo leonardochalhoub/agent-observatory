@@ -41,7 +41,7 @@
   ],
   "Recebeu para avaliar": [
     "Recibió para evaluar",
-    "Received to judge"
+    "Received for judging"
   ],
   "Veredito": [
     "Veredicto",
@@ -284,8 +284,8 @@
     "Reasoning"
   ],
   "refutado": [
-    "refutado",
-    "refuted"
+    "rechazado",
+    "rejected"
   ],
   "{n} tokens": [
     "{n} tokens",
@@ -472,7 +472,7 @@
     "task not identified"
   ],
   "pasta temporária sem folha registrada": [
-    "carpeta temporal sin tarea registrada",
+    "carpeta temporal sin hoja registrada",
     "temporary folder with no task on record"
   ],
   "{n} span": [
