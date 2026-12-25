@@ -34,9 +34,7 @@ tracker_ref: (none)
 execution_backend: claude
 pontos: 3
 tests:
-  paths:
-    - tests/unit/config-neutra-orca.spec.ts
-    - tests/e2e/fontes-orca-ausente.spec.ts
+  na: "testes commitados antes do bind: tests/unit/config-neutra-orca.spec.ts e tests/e2e/fontes-orca-ausente.spec.ts"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -116,12 +114,12 @@ Aba Ingestão:
 
 ## Bordas
 
-- entrada: `orca_bin: null` (ORCA-7), caminho com `~` (ORCA-8), e `orcaAusente` ausente da resposta de um servidor antigo (TELA-4).
-- legado: banco de antes desta folha, com `orca_error_since` de ausência (ORCA-6). A tela só vê `orcaAusente`.
-- colisao: Orca que já foi lido e some: aviso de hoje, não ausência (ORCA-2). Orca parado com `orcaAusente` falso: a frase de parada vence (TELA-2).
-- tempo: programa que demora mais de 10 s não é ausência (ORCA-5). A frase da tela não tem hora.
-- falha: programa que existe e sai com erro (ORCA-4) ou sem permissão de execução (ORCA-9) não é ausência. Texto em espanhol ou inglês faltando cai no português; `tests/unit/idioma.spec.ts` reprova chave sem os três textos.
-- real: n/a no repositório — os testes usam programas falsos (`#!/usr/bin/env node`), pastas temporárias e dados inventados (`tests/e2e/fontes-leitura.ts`). A conferência com o Orca real do dono fica fora do repositório.
+- entrada: `orca_bin: null` e caminho com `~`, e `orcaAusente` ausente da resposta de um servidor antigo (tests/unit/config-neutra-orca.spec.ts, ORCA-7 e ORCA-8; tests/e2e/fontes-orca-ausente.spec.ts, TELA-4)
+- legado: banco de antes desta folha, com `orca_error_since` de ausência (tests/unit/config-neutra-orca.spec.ts, ORCA-6)
+- colisao: Orca que já foi lido e some, e Orca parado com `orcaAusente` falso (tests/unit/config-neutra-orca.spec.ts, ORCA-2; tests/e2e/fontes-orca-ausente.spec.ts, TELA-2)
+- tempo: programa que demora mais de 10 s não é ausência; a frase da tela não tem hora (tests/unit/config-neutra-orca.spec.ts, ORCA-5)
+- falha: programa que existe e sai com erro ou sem permissão de execução não é ausência; texto em espanhol ou inglês faltando cai no português (tests/unit/config-neutra-orca.spec.ts, ORCA-4 e ORCA-9; tests/unit/idioma.spec.ts)
+- real: n/a — os testes usam programas falsos, pastas temporárias e dados inventados; a conferência com o Orca real do dono fica fora do repositório
 
 ## Formato
 
