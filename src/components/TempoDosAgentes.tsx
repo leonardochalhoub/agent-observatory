@@ -4,8 +4,6 @@ import { tresTempos } from "@/lib/tempos";
 import { horasDePessoa, int, NO_DATA, usd } from "./format";
 import { Num, type Source } from "./Provenance";
 
-const HORA = 3_600_000;
-
 /** Os números da faixa, em ms (o total e as partes). `null` quando falta o dado; zero de verdade quando não houve execução. */
 export interface DadosDaFaixa {
   total: number | null;
@@ -69,7 +67,6 @@ export function TempoDosAgentes({ dados, fontes }: { dados: DadosDaFaixa | null;
   const tres = dados ? tresTempos(dados.total, dados.agentes, dados.bots) : null;
   const daFactory = dados?.daFactory ?? false;
   const custo = dados?.custoBots ?? null;
-  const total = dados?.total ?? null;
   // os pedaços da barra, proporcionais às horas. Sem agentes ou sem só aberto, não há barra (uma parte sozinha ocuparia tudo);
   // dentro de uma factory os bots não entram (`null`) e a barra fica com as duas; hora zero não tem pedaço
   const pedacos =
@@ -80,20 +77,20 @@ export function TempoDosAgentes({ dados, fontes }: { dados: DadosDaFaixa | null;
           { id: "aberto", horas: tres.aberto },
         ].filter((p): p is { id: string; horas: number } => p.horas !== null && p.horas > 0)
       : [];
-  // o custo do FinOps no rótulo (B-5); sem custo calculado diz por que falta, e carregando não mostra valor
+  // o custo do FinOps no rótulo (B-3); sem custo calculado diz por que falta, e carregando não mostra valor
   const nomeDosBots = daFactory
-    ? t("conversas com bots · só no total")
+    ? t("fora das factories · só no total")
     : custo === null
       ? carregando
-        ? t("conversas com bots · custa")
-        : t("conversas com bots · custo não calculado")
-      : t("conversas com bots · custa {usd}", { usd: usd(custo) });
+        ? t("fora das factories · custa")
+        : t("fora das factories · custo não calculado")
+      : t("fora das factories · custa {usd}", { usd: usd(custo) });
 
   return (
     <section className="tempos" data-testid="tempos-faixa" aria-busy={carregando}>
       <h2>
         {t("Tempo dos agentes")} ·{" "}
-        {carregando ? <span className="esqueleto" aria-hidden="true" /> : horasDePessoa(total === null ? null : total / HORA)}
+        {carregando ? <span className="esqueleto" aria-hidden="true" /> : horasDePessoa(tres?.trabalho ?? null)}
       </h2>
       <div className="tempo-partes">
         <Parte id="agentes" valor={tres?.agentes ?? null} nome={t("agentes trabalhando")} fonte={fontes?.agentes} carregando={carregando} />
@@ -117,13 +114,12 @@ export function TempoDosAgentes({ dados, fontes }: { dados: DadosDaFaixa | null;
             <p>{t("Agentes trabalhando: WORKERS e SUPERVISORES em tarefas das factories. Custa.")}</p>
             <p>
               {daFactory
-                ? t("Conversas com os bots não são de uma factory: aparecem só no total.")
+                ? t("Fora das factories: não são desta factory; aparecem só no total.")
                 : custo === null
-                  ? t("Conversas com os bots: você falando com os bots, fora das factories. Custo não calculado. Pode incluir outros usos sem factory.")
-                  : t("Conversas com os bots: você falando com os bots, fora das factories. Custa {usd}; o valor é o do FinOps no mesmo período. Pode incluir outros usos sem factory.", { usd: usd(custo) })}
+                  ? t("Fora das factories: você falando com os bots, um bot falando com outro, automações e outros usos sem factory. Custo não calculado.")
+                  : t("Fora das factories: você falando com os bots, um bot falando com outro, automações e outros usos sem factory. Custa {usd}; o valor é o do FinOps no mesmo período.", { usd: usd(custo) })}
             </p>
             <p>{t("Tempo só aberto: sessão aberta e parada, sem ninguém trabalhando. Não custa.")}</p>
-            <p>{t("Os três somam o total do período.")}</p>
           </div>
         )}
       </div>

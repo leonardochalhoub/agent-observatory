@@ -5,7 +5,7 @@ import type { LinhaDoAgente } from "@/server/agentes";
 import { rotuloPapel, tokensTotal, valor } from "@/lib/agentes";
 import { type Chave, t } from "@/lib/idioma";
 import { useIdioma } from "./Idioma";
-import { contagem, dateTime, int, minutos, usd } from "./format";
+import { contagem, dateTime, int, minutos, modeloCurto, usd } from "./format";
 
 /** Diálogo com os dados de uma linha do agente. Esc e Fechar fecham; `origem` (o botão que abriu) recebe o foco de volta. */
 export function AgenteDetalhe({ linha, origem, onFechar }: { linha: LinhaDoAgente; origem: HTMLElement; onFechar: () => void }) {
@@ -93,7 +93,7 @@ export function AgenteDetalhe({ linha, origem, onFechar }: { linha: LinhaDoAgent
             {linha.modelos.map((m, i) => (
               <span key={i}>
                 {i > 0 && " · "}
-                <b>{m.modelo}</b> {int(m.chamadas)}
+                <b>{modeloCurto(m.modelo) ?? m.modelo}</b> {contagem(m.chamadas, "{n} chamada de modelo", "{n} chamadas de modelo")}
               </span>
             ))}
           </span>
@@ -109,7 +109,7 @@ export function AgenteDetalhe({ linha, origem, onFechar }: { linha: LinhaDoAgent
             {linha.temperaturas.map((x, i) => (
               <span key={i}>
                 {i > 0 && " · "}
-                {x.temperatura ?? t("sem dado")} {int(x.chamadas)}
+                {x.temperatura ?? t("sem dado")} · {contagem(x.chamadas, "{n} chamada de modelo", "{n} chamadas de modelo")}
               </span>
             ))}
           </span>

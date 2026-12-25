@@ -360,8 +360,8 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .tk .camadas { --tk-gravado: color-mix(in srgb, var(--tk-fact) 60%, var(--tk-ink)); --tk-relido: color-mix(in srgb, var(--tk-fact) 45%, var(--tk-paper)); min-width: 0; }
 :root:not([data-theme="light"]) .tk .camadas { --tk-gravado: color-mix(in srgb, var(--tk-fact) 60%, var(--tk-paper)); --tk-relido: color-mix(in srgb, var(--tk-fact) 45%, var(--tk-card)); }
 :root[data-theme="dark"] .tk .camadas { --tk-gravado: color-mix(in srgb, var(--tk-fact) 60%, var(--tk-paper)); --tk-relido: color-mix(in srgb, var(--tk-fact) 45%, var(--tk-card)); }
-/* largura de leitura (B-6b): todo parágrafo do bloco (a frase do token e a da faixa do que sai) para em 42ch; TH-12 mede até 66 letras por linha */
-.camadas p { overflow-wrap: anywhere; max-width: 42ch; }
+/* largura de leitura (B-11): todo parágrafo do bloco para antes de 66 letras; o limite é em em (não em ch) e fica abaixo da sonda de 66 "n" */
+.camadas p { overflow-wrap: anywhere; max-width: 29em; }
 .camadas-legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 8px 0; padding: 0; font-size: 13px; line-height: 20px; }
 .camadas-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--tk-ink); }
 .camadas-sw-novo { background: var(--tk-fact); }
@@ -376,7 +376,8 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .tk section button.camadas-voltar { justify-self: start; }
 .camadas-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .camadas-item { min-width: 0; }
-.tk section button.camadas-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; max-width: 42ch; box-sizing: border-box; min-height: 44px; margin: 0; padding: 8px 12px; text-align: left; font-size: 15px; line-height: 20px; color: var(--tk-ink); background: var(--tk-card); border: 1px solid var(--tk-line); border-radius: 12px; }
+.camadas-linha-fixa { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; box-sizing: border-box; min-height: 44px; margin: 0; padding: 8px 12px; font-size: 15px; line-height: 20px; color: var(--tk-ink); background: var(--tk-card); border: 1px solid var(--tk-line); border-radius: 12px; }
+.tk section button.camadas-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; box-sizing: border-box; min-height: 44px; margin: 0; padding: 8px 12px; text-align: left; font-size: 15px; line-height: 20px; color: var(--tk-ink); background: var(--tk-card); border: 1px solid var(--tk-line); border-radius: 12px; }
 .camadas-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .camadas-total { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .camadas-trilha { grid-column: 1 / -1; display: block; position: relative; width: 100%; max-width: 300px; height: 12px; box-sizing: border-box; background: var(--tk-paper); border: 1px solid var(--tk-line); border-radius: 4px; overflow: hidden; }
@@ -396,6 +397,23 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .camadas-selo { display: inline-block; font-weight: 600; color: var(--tk-team); border: 1.5px dashed var(--tk-team); border-radius: 6px; padding: 0 8px; margin-right: 4px; }
 .camadas-faixa-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; font-size: 13px; line-height: 20px; min-width: 0; }
 .camadas-faixa-linha .camadas-trilha { grid-column: 1 / -1; }
+/* o gráfico no tempo: dois painéis no mesmo eixo e na mesma escala, a partir do zero; a barra do dia é o próprio botão */
+.camadas-grafico { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.camadas-grafico-painel { min-width: 0; }
+.camadas-grafico-titulo { margin: 0 0 6px; font-size: 13px; line-height: 20px; }
+.camadas-grafico-barras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: 100%; gap: 2px; height: 140px; border-bottom: 1px solid var(--tk-line); min-width: 0; }
+.camadas-grafico-coluna { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 16px; align-items: end; height: 100%; min-width: 0; }
+.camadas-grafico-barra { display: block; width: 100%; box-sizing: border-box; min-height: 2px; margin: 0; padding: 0; border: 0; border-radius: 3px 3px 0 0; }
+.camadas-grafico-barra-entrou { background: var(--tk-fact); }
+.camadas-grafico-barra-saiu { background: var(--tk-team); }
+.camadas-grafico-barra:focus-visible { outline: 2px solid var(--tk-ink); outline-offset: 2px; }
+.camadas-grafico-rotulo { font-size: 12px; line-height: 16px; text-align: center; color: var(--tk-muted); white-space: nowrap; overflow: hidden; }
+.camadas-sem-dado { display: grid; justify-items: start; gap: 8px; padding: 12px; font-size: 15px; line-height: 20px; color: var(--tk-ink); border: 1px dashed var(--tk-muted); border-radius: 12px; min-width: 0; }
+.camadas-sem-dado p { margin: 0; }
+.camadas-paginas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.camadas-paginas p { margin: 0; font-size: 13px; line-height: 20px; color: var(--tk-muted); }
+.camadas-texto { margin: 0 0 0 12px; padding: 4px 0; font-size: 14px; line-height: 20px; }
+.camadas-texto a { color: var(--tk-ink); text-decoration: underline; }
 @media (max-width: 760px) {
   .tk section button.camadas-linha, .tk section .camadas-caminho button, .tk section button.camadas-voltar, .tk section button.camadas-mais { min-height: 44px; }
   .camadas-trilha { max-width: none; }
@@ -404,3 +422,7 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 @media (min-width: 760px) {
   .camadas-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.tk section button.camadas-grafico-barra { min-height: 2px; padding: 0; border: 0; border-radius: 3px 3px 0 0; }
+.tk section button.camadas-grafico-barra-entrou { background: var(--tk-fact); }
+.tk section button.camadas-grafico-barra-saiu { background: var(--tk-team); }
+.camadas p.camadas-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }

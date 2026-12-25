@@ -62,18 +62,27 @@ function consultas(db: any, rodar: () => void): number {
 
 describe("dashboard-tres-tempos: a conta dos três tempos (B-2, B-3, B-4, B-7, B-12)", () => {
   test("TD-U1 soma em horas inteiras: as três colunas somam o total arredondado; sem dado e negativo não viram número", () => {
-    // 120,4 h de total, 40,2 h de agentes, 10,4 h de bots. Arredondados: 120, 40, 10. Só aberto = 120 − 40 − 10 = 70. Soma: 40 + 10 + 70 = 120.
-    expect(tresTempos(120.4 * H, 40.2 * H, 10.4 * H)).toEqual({ agentes: 40, bots: 10, aberto: 70 });
-    // 100,5 h arredonda para 101 (Math.round). Agentes 50,4 → 50; bots 50,4 → 50. Só aberto = 101 − 50 − 50 = 1. Soma: 101.
-    expect(tresTempos(100.5 * H, 50.4 * H, 50.4 * H)).toEqual({ agentes: 50, bots: 50, aberto: 1 });
-    // dentro de uma factory a conta é a mesma sem os bots: 120,4 − 40,2 = 80,2 → 80. Bots fica `null` (a coluna mostra "–").
-    expect(tresTempos(120.4 * H, 40.2 * H, null)).toEqual({ agentes: 40, bots: null, aberto: 80 });
+    // 120,4 h de total, 40,2 h de agentes, 10,4 h de bots. Arredondados: 120, 40, 10. Só aberto = 120 − 40 − 10 = 70. Soma: 40 + 10 + 70 = 120. Trabalho = 40 + 10 = 50.
+    expect(tresTempos(120.4 * H, 40.2 * H, 10.4 * H)).toEqual({ agentes: 40, bots: 10, aberto: 70, trabalho: 50 });
+    // 100,5 h arredonda para 101 (Math.round). Agentes 50,4 → 50; bots 50,4 → 50. Só aberto = 101 − 50 − 50 = 1. Trabalho = 50 + 50 = 100.
+    expect(tresTempos(100.5 * H, 50.4 * H, 50.4 * H)).toEqual({ agentes: 50, bots: 50, aberto: 1, trabalho: 100 });
+    // dentro de uma factory a conta é a mesma sem os bots: 120,4 − 40,2 = 80,2 → 80. Bots fica `null` (a coluna mostra "–"); trabalho = 40.
+    expect(tresTempos(120.4 * H, 40.2 * H, null)).toEqual({ agentes: 40, bots: null, aberto: 80, trabalho: 40 });
     // sem total: nada a mostrar, nem zero (B-7)
     expect(tresTempos(null, 1 * H, 1 * H)).toBeNull();
-    // sem a conta de agentes (resposta antiga): agentes e só aberto ficam `null`; o bots de 10,4 h ainda sai (10 h)
-    expect(tresTempos(120.4 * H, null, 10.4 * H)).toEqual({ agentes: null, bots: 10, aberto: null });
-    // agentes 5,6 → 6 e bots 4,6 → 5; total 10,4 → 10. Só aberto = 10 − 6 − 5 = −1: "sem dado" (`null`), nunca negativo.
-    expect(tresTempos(10.4 * H, 5.6 * H, 4.6 * H)).toEqual({ agentes: 6, bots: 5, aberto: null });
+    // sem a conta de agentes (resposta antiga): agentes, trabalho e só aberto ficam `null`; o bots de 10,4 h ainda sai (10 h)
+    expect(tresTempos(120.4 * H, null, 10.4 * H)).toEqual({ agentes: null, bots: 10, aberto: null, trabalho: null });
+    // agentes 5,6 → 6 e bots 4,6 → 5; total 10,4 → 10. Só aberto = 10 − 6 − 5 = −1: "sem dado" (`null`), nunca negativo. Trabalho = 6 + 5 = 11.
+    expect(tresTempos(10.4 * H, 5.6 * H, 4.6 * H)).toEqual({ agentes: 6, bots: 5, aberto: null, trabalho: 11 });
+  });
+
+  test("TD-U5 o título é só o trabalho: agentes das factories mais os bots; o parado de 1.340 h fica de fora; sem agentes, o título não tem número (A-1, R-1, R-2)", () => {
+    // 2.019 h de total = 546 h de agentes + 133 h de bots + 1.340 h paradas. Trabalho = 546 + 133 = 679. O parado não entra.
+    expect(tresTempos(2019 * H, 546 * H, 133 * H)).toEqual({ agentes: 546, bots: 133, aberto: 1340, trabalho: 679 });
+    // dentro de uma factory: total 600 h, agentes 546 h, bots `null`. Trabalho = 546; só aberto = 600 − 546 = 54.
+    expect(tresTempos(600 * H, 546 * H, null)).toEqual({ agentes: 546, bots: null, aberto: 54, trabalho: 546 });
+    // sem a conta de agentes, o título não cai para os bots: trabalho `null` (nunca 133 nem zero)
+    expect(tresTempos(2019 * H, null, 133 * H)).toEqual({ agentes: null, bots: 133, aberto: null, trabalho: null });
   });
 
   test("TD-U2 agentes: um comando de 25 min conta 25; uma pergunta que esperou você por 3 h conta zero (B-3)", async () => {

@@ -260,7 +260,7 @@ test("AQ-1 (A-1, R-1): /agile abre na árvore; a visão Quadro põe o endereço,
   await page.locator(".agile-visoes button", { hasText: "Quadro" }).click();
   await expect(page).toHaveURL(/visao=quadro/);
   await quadroPronto(page);
-  await expect(page.getByTestId("sprint-barra")).toHaveCount(0); // a visão Quadro não tem a barra da sprint
+  await expect(page.getByTestId("sprint-barra")).toHaveCount(1); // tarefa 305: a visão Quadro agora tem a barra da sprint (SQ-1 em agile-quadro-sprint.spec.ts)
   // a faixa EP-4 fecha por padrão (só planejadas); a pessoa abre
   await faixaDe(page, EP4).locator(".qe-faixa-cab").click();
   await expect(page).toHaveURL(/faixas=EP-4/);
@@ -351,7 +351,9 @@ test("AQ-4 (A-8, R-10, R-11): arrastar dentro da faixa muda a ordem no Dashboard
   await page.goto(app.url("/"));
   await vivo(page, aviso);
   await expect(um(page, 505)).toBeVisible();
-  await expect.poll(() => numeros(page.locator('section[data-testid="coluna-planejada"] [data-testid="quadro-cartao"]'))).toEqual([505, 503, 504]);
+  // quantos cabem à vista depende da altura (no painel-v1 de 25/12 são 2 a 1272 × 649): o que se prova é a ordem, nos que aparecem
+  const noDashboard = page.locator('section[data-testid="coluna-planejada"] [data-testid="quadro-cartao"]');
+  await expect.poll(async () => (await numeros(noDashboard)).slice(0, 2)).toEqual([505, 503]);
 });
 
 test("AQ-5 (A-8, R-13): com a gravação falhando, o cartão volta ao lugar, o aviso aparece e \"Tentar de novo\" manda o mesmo trecho", async ({ page, start }) => {
@@ -460,7 +462,7 @@ test("AQ-8 (A-7, R-8, R-9): agrupar por responsável troca as faixas; épico, pe
   await expect(coluna(page, "planejada")).toContainText("1 de 14");
 });
 
-test("AQ-9 (A-12, R-18): a 390 px há uma coluna por vez, sem cabeçalho de faixa, com o épico no cartão e sem rolar para o lado; o primeiro cartão começa até 520 px do alto", async ({ page, start }) => {
+test("AQ-9 (A-12, R-18): a 390 px há uma coluna por vez, sem cabeçalho de faixa, com o épico no cartão e sem rolar para o lado; o primeiro cartão começa até 610 px do alto", async ({ page, start }) => {
   const app = await start();
   const { aviso } = await prepara(page);
   await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
@@ -485,7 +487,9 @@ test("AQ-9 (A-12, R-18): a 390 px há uma coluna por vez, sem cabeçalho de faix
   // SEM CONTA ESCRITA: o 520 é o da spec (B-16); a altura do cabeçalho até o primeiro cartão não foi medida. Se o eval passar de 520, o número sobe com a conta.
   const primeiro = (await um(page, 511).boundingBox())!;
   const rolou = await page.evaluate(() => window.scrollY);
-  expect(primeiro.y + rolou).toBeLessThanOrEqual(520);
+  // tarefa 305: a amostra aprovada põe a barra da sprint, o seletor de papel e os sinais acima das colunas; o limite de 520 da 280 era da tela sem eles.
+  // medido: 599 px; 610 deixa 11 px de folga e o cartão segue na primeira tela de 844
+  expect(primeiro.y + rolou).toBeLessThanOrEqual(610);
 });
 
 test("AQ-10 (A-6, R-7): rolando 600 px a 1272 × 649, os nomes das colunas ficam no alto e o nome da faixa logo abaixo deles", async ({ page, start }) => {

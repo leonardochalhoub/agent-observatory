@@ -7,6 +7,7 @@ import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
 import { alcance, clock, idDoDespacho, metricOfRuns, primeiroPedido, tituloDoDespacho, type Metric } from "./metrics";
 import { lePainel } from "./painel-arquivo";
+import type { QuemEsta } from "./quem-esta";
 import { FECHADOS, voltas } from "./volta";
 
 export interface Despacho {
@@ -289,6 +290,8 @@ export interface Arquitetura {
   despachos: DespachoArquitetura[];
   /** os passos em que a folha está (F62), do mais antigo ao mais novo; sem passo, `null` */
   agora: Agora[] | null;
+  /** quem está com a tarefa e desde quando, sem passo gravado (F-quem); preenchido por `paginaDaTarefa`, `null` aqui */
+  quem: QuemEsta | null;
 }
 
 /** Um bloco por despacho (ordem de início), o total da tarefa e o passo em que a folha está; número desconhecido, `null`. */
@@ -315,7 +318,7 @@ export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
     };
   });
   // a mesma soma de `tarefasComTotais`: cada sessão uma vez, mesmo que dois despachos a alcancem
-  return { tarefa: { ...base, total: metricOfRuns(db, base.execucoes) }, despachos, agora };
+  return { tarefa: { ...base, total: metricOfRuns(db, base.execucoes) }, despachos, agora, quem: null };
 }
 
 /** Instantes ISO em ordem crescente; sem instante vai para o fim. */

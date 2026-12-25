@@ -46,7 +46,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
   const ESPERADO = {
     en: {
       nomes: [/^API equivalent.*week$/, /^Tasks completed.*week$/, /^Agents.*week$/, /^Accepted on 1st try.*week$/],
-      faixa: /^Agent time · 401 h$/,
+      faixa: /^Agent time · no data$/,
       valores: [["≈ US$ 12,873.88", "▲ 12% vs. the previous week"], ["31", "▲ 11% vs. the previous week"], ["1,491", "▲ 66% vs. the previous week"], ["81%", "151 of 187 steps · ▲ 32 points"]],
       periodos: ["Today", "Week", "Month", "6 months"],
       grupo: "Period",
@@ -56,7 +56,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
     },
     es: {
       nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
-      faixa: /^Tiempo de los agentes · 401 h$/,
+      faixa: /^Tiempo de los agentes · sin datos$/,
       valores: [["≈ US$ 12.873,88", "▲ 12% frente a la semana anterior"], ["31", "▲ 11% frente a la semana anterior"], ["1.491", "▲ 66% frente a la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
       periodos: ["Hoy", "Semana", "Mes", "6 meses"],
       grupo: "Período",
@@ -68,7 +68,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
   for (const i of ["en", "es"] as const) {
     const [page, e] = [await abre(browser, app, i), ESPERADO[i]];
     await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 }), i).toHaveText([...e.nomes]);
-    // a faixa "Tempo dos agentes" tem o título no idioma; os números dela ficam no teste da faixa
+    // a faixa "Tempo dos agentes" tem o título no idioma; sem o trabalho por factory (a cena padrão não traz), o título diz "sem dado"; os números ficam no teste da faixa
     await expect(page.getByTestId("tempos-faixa").getByRole("heading", { level: 2 }), i).toHaveText(e.faixa);
     const ids = ["custo", "tarefas", "execucoes", "aceite"];
     await expect(linha(page, "tarefas"), i).toHaveText(e.valores[1][1]);

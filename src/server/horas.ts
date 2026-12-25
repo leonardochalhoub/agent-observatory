@@ -2,23 +2,17 @@
 import type { Idioma } from "../lib/idioma";
 import type { Db } from "./db";
 import { type DeclaradaFactory, factoryDasExecucoes } from "./factories";
+import { trabalhoDeAgente } from "./tokenomics";
 
 const MS_POR_HORA = 3_600_000;
 
 /**
- * Horas das execuções com uso da factory `id`: fim menos começo, pela regra de `clippedRuns` (metrics.ts), sem recorte de período.
- * Sem começo, sem fim ou com fim antes do começo não soma. Arredondado a 2 casas; sem nada, 0.
+ * Horas de trabalho de agente da factory `id`: a mesma conta de `trabalhoDeAgente` (tokenomics.ts), sem recorte de período.
+ * As esperas de mais de 10 min sem sinal ficam de fora. Arredondado a 2 casas; sem nada, 0.
  */
 export function horasDaFactory(db: Db, id: string, declaradas: DeclaradaFactory[]): number {
-  const dona = factoryDasExecucoes(db, declaradas);
-  const comUso = new Set((db.raw.prepare("SELECT DISTINCT run_id FROM usage").all() as { run_id: number }[]).map((r) => r.run_id));
-  const runs = db.raw.prepare("SELECT id, started_at, ended_at FROM run").all() as { id: number; started_at: string | null; ended_at: string | null }[];
-  let ms = 0;
-  for (const r of runs) {
-    if (dona.get(r.id) !== id || !comUso.has(r.id) || !r.started_at || !r.ended_at) continue;
-    const duracao = Date.parse(r.ended_at) - Date.parse(r.started_at);
-    if (duracao > 0) ms += duracao;
-  }
+  const todo = { from: new Date(0), to: new Date(8.64e15) };
+  const ms = trabalhoDeAgente(db, todo, factoryDasExecucoes(db, declaradas))[id] ?? 0;
   return Math.round((ms / MS_POR_HORA) * 100) / 100;
 }
 
