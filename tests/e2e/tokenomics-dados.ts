@@ -119,3 +119,14 @@ export const DADOS_PONTOS = {
     { n: 11, titulo: "Loja Aurora: estoque", factory: "padaria", situacao: "concluida", pontos: null, inicio: "2026-12-23", fim: "2026-12-23", relogioMin: null, horasAgente: null, usd: null, paradas: 0, esperaMin: 0, nivel: 5, produto: true, pessoa: null, refaz: null, esperaDono: false, fora: null, agentes: null },
   ],
 };
+
+/** Resposta de `/api/factories` com as factories de DADOS (a aba pede as factories à parte desde a folha 293). Ids e nomes são os de DADOS. */
+export function fabricasDe(periodo: string) {
+  const com = (id: string, nome: string) => ({ id, nome, estado: "parada", agentesAgora: 0, execucoes: 1, concluidas: 1, ultimaAtividade: null });
+  return {
+    periodo: { chave: periodo, rotulo: periodo },
+    avisos: [],
+    factories: [com("padaria", "Padaria Aurora"), com("horta", "Horta Vizinha"), com("oficina", "Oficina do Vale")],
+    sem: { ...com("sem-factory", "Sem factory"), estado: "sem-registro" },
+  };
+}

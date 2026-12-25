@@ -6,7 +6,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
-import { DADOS_DEPOIS_TRES, DADOS_TRES } from "./tokenomics-dados";
+import { DADOS_DEPOIS_TRES, DADOS_TRES, fabricasDe } from "./tokenomics-dados";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -17,7 +17,7 @@ const AMOSTRA = process.env.TOKENOMICS_AMOSTRA;
 type Opcoes = { idioma?: "pt" | "es" | "en"; tema?: "claro" | "escuro"; largura?: number; altura?: number; dados?: unknown; depois?: unknown };
 
 /** Abre a aba com a resposta inventada (a segunda em diante vem de `depois`, se houver). Devolve os pedidos recebidos. */
-async function abre(page: Page, app: App, caminho = "/tokenomics", o: Opcoes = {}): Promise<string[]> {
+async function abre(page: Page, app: App, caminho = "/tokenomics?periodo=6meses", o: Opcoes = {}): Promise<string[]> {
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: o.idioma ?? "pt", url: app.origin }]);
   if (o.tema) await page.context().addCookies([{ name: "obs-tema", value: o.tema === "escuro" ? "dark" : "light", url: app.origin }]);
   await page.emulateMedia({ colorScheme: o.tema === "escuro" ? "dark" : "light" });
@@ -27,6 +27,7 @@ async function abre(page: Page, app: App, caminho = "/tokenomics", o: Opcoes = {
     pedidos.push(r.request().url());
     return r.fulfill({ json: pedidos.length > 1 && o.depois ? o.depois : (o.dados ?? DADOS_TRES) });
   });
+  await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
   if (AMOSTRA) await page.route(/\/tokenomics(\?.*)?$/, (r) => (r.request().resourceType() === "document" ? r.fulfill({ path: AMOSTRA, contentType: "text/html" }) : r.continue()));
   await page.goto(app.url(caminho));
   await expect(page.locator("#b1 h1")).toBeVisible();
@@ -36,14 +37,13 @@ async function abre(page: Page, app: App, caminho = "/tokenomics", o: Opcoes = {
 const feitas = (page: Page) => page.locator('#b3 [data-num="feitas"] b');
 const regua = (page: Page) => page.locator("#b4 ol.regua li");
 
-test("TE-1 (B-1, R-9): os oito blocos vêm na ordem da spec, e o índice aponta para seções que existem", async ({ page, start }) => {
+// B-9 da folha 293: a ordem nova (o dia típico saiu, o quadro entra no lugar dele). O índice "Ir para" saiu (B-7), e o teste dele também.
+test("TE-1 (B-1, B-9): os blocos vêm na ordem da folha 293: cena, quadro, o que saiu, equipe, N vezes, autonomia, onde você entra, como contamos", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  const ids = await page.locator("main > section").evaluateAll((s) => s.map((e) => e.id));
-  expect(ids).toEqual(["b1", "b6", "b2", "b3", "b4", "b5", "b7", "b8"]);
-  const alvos = await page.locator("#indice a").evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).hash.slice(1)));
-  expect(alvos).toEqual(expect.arrayContaining(["b4", "b5", "b7", "b8"]));
-  for (const id of alvos) await expect(page.locator(`#${id}`), id).toHaveCount(1);
+  // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento
+  const ids = await page.locator("section#b2q, .tk > section").evaluateAll((s) => s.map((e) => e.id));
+  expect(ids).toEqual(["b1", "b2q", "b3", "b5", "b6", "b4", "b7", "b8"]);
 });
 
 test("TE-2 (B-2, R-12): a régua tem cinco níveis, o da factory marcado, a contagem bate com o total do recorte e a regra fica ao lado", async ({ page, start }) => {
@@ -133,8 +133,9 @@ test("TE-6 (B-6, R-10): com uma tarefa ou um recorte que a conta não permite, a
   await page.locator("#f-t").press("Tab");
   await expect(page.locator("#b3")).toContainText("Esta tarefa ainda não terminou.");
   await expect(page.locator("#b4")).toContainText("Esta tarefa ficou no nível 4: Você aprova.");
-  // factory "Sem factory": a tarefa sai do filtro, não há equipe nem dias úteis, e a página não inventa número
-  await page.locator("#f-f").selectOption("sem-factory");
+  // recorte que a conta não permite: "Sem factory" saiu do seletor (folha 293, B-2); a manutenção (Oficina do Vale) fica fora da conta, sem equipe nem número
+  await page.locator("#f-f").selectOption("oficina");
+  await expect(page.locator("#b3")).toContainText("Este recorte está fora da conta.");
   await expect(page.locator("#b5 [data-time]")).toHaveCount(0);
   await expect(page.locator("#b5")).not.toContainText("provável");
 });
@@ -248,7 +249,8 @@ test("TE-11 (B-11, R-17): em espanhol e inglês os quatro blocos saem traduzidos
     await abre(page, app, "/tokenomics", { idioma });
     await expect(page.locator("#b4 h2, #b5 h2, #b7 h2, #b8 h2")).toHaveCount(4);
     for (const pt of ["Quanta autonomia", "E se fosse uma equipe?", "Onde você entra", "Como contamos"]) {
-      await expect(page.locator("main"), `${idioma}: ${pt}`).not.toContainText(pt);
+      // há dois blocos .tk dentro do mesmo <main>: confere-se o documento inteiro
+      await expect(page.locator("body"), `${idioma}: ${pt}`).not.toContainText(pt);
     }
   }
 });
