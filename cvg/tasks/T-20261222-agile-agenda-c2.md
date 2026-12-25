@@ -213,6 +213,7 @@ function agenda(){
 - **B-6** — Os cartões nascem com as durações do R-4: Planning 2 h, Daily 15 min, Review 1 h, Retrospectiva 45 min, Refinamento 1 h. Editar a duração não está nesta folha (tarefa 304). [pedido: "com os rituais do Scrum como Dailies, Reviews, Planning e outras"] Prova: RIT-7, AG-4.
 - **B-7** — A tela segue o idioma (pt, es, en), o tema (claro e escuro) e o padrão de números do painel. Tudo se faz pelo teclado: o botão Agenda abre a visão, Enter abre a sugestão, Esc fecha e devolve o foco. Em 1272 × 649 o rodapé cabe na janela; em 390 × 844 nada rola para o lado; nenhum cartão corta o texto. [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-5, AG-6, idioma.spec, static.spec.
 - **B-8** — O desenho é o da amostra: dez colunas em dois blocos de cinco, horas de 9h a 18h, cartão posicionado pela hora (o Planning das 10:00 começa a 11,1% da coluna), legenda e gaveta como na amostra. [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-9. A nota 9 do Designer é externa (ver Sem prova).
+- **B-9** — O aspecto é o da amostra: ver a seção "B-9" acima (caixa única, cartão com borda, Daily numa linha, hoje marcado, legenda embaixo). [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-10.
 
 ## Bordas
 
