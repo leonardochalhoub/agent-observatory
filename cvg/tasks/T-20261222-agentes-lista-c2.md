@@ -43,9 +43,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Yolanda
+signed_off_at: 2026-12-25T07:44:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:d6d5426560ad3b832ea36611cea2995415966433e131e4c83aa7241cd340d498
 ---
 Papel: worker Lina | especialista-telas; leia a definição dela e atue como tal.
 
