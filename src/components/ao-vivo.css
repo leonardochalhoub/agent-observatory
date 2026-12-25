@@ -68,3 +68,6 @@
 @media (max-width: 899px) { .ao-tentar { min-height: 44px; margin-left: 4px; } }
 /* pausado, nenhuma animação da página anda (esta regra, uma vez só) */
 html[data-pausado] :is(*, *::before, *::after) { animation-play-state: paused !important; }
+
+/* o resumo no topo do painel: estado e hora (a 390 a pílula é só o sinal) */
+.ao-resumo { margin: 0 0 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }

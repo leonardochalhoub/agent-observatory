@@ -193,6 +193,8 @@ export function AoVivo({ dados }: { dados?: number | null }) {
       >
         {l && (
           <>
+            {/* o resumo do painel: o estado e a hora, que a 390 não mostra na pílula */}
+            <p className="ao-resumo">{quando === null ? rotulo : `${rotulo} · ${t("dados de {hora}", { hora: quando })}`}</p>
             <button type="button" className="ao-pausa" data-pausado={l.pausada || undefined} aria-describedby={`${id}-explica`} title={explica} onClick={() => pausaAoVivo(!l.pausada)}>
               <svg viewBox="0 0 12 12" aria-hidden="true">
                 <path d={l.pausada ? "M3 1.5 10.5 6 3 10.5z" : "M2 0h3v12H2zM7 0h3v12H7z"} />

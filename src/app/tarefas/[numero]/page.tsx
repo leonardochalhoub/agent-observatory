@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Frase } from "@/components/Agora";
 import { Conversa } from "@/components/Conversa";
-import { useBusca, useLive, useLiveCalmo } from "@/components/data";
+import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
 import { Detail, type Abrir } from "@/components/Detail";
 import { contagem, dataCurta, dateTime, duration, int, usd } from "@/components/format";
 import { gravaNoQuadro } from "@/components/revisao";
@@ -27,60 +27,6 @@ import type { Arquitetura, DespachoArquitetura } from "@/server/tarefas";
 const compacto = (n: number) => n.toLocaleString(localAtual(), { notation: "compact", maximumSignificantDigits: 3 });
 
 type Carga = { estado: "carregando" } | { estado: "falhou" } | { estado: "nao-achada" } | { estado: "ok"; dados: Arquitetura };
-
-// ao vivo: no máximo uma busca a cada 10 s, contada desde a última
-const AO_VIVO_MS = 10_000;
-
-async function buscaTarefa(numero: string, sinal: AbortSignal): Promise<Carga> {
-  const r = await fetch(`/api/tarefas/${encodeURIComponent(numero)}`, { signal: sinal });
-  if (r.status === 404) return { estado: "nao-achada" };
-  if (!r.ok) throw new Error(String(r.status));
-  return { estado: "ok", dados: (await r.json()) as Arquitetura };
-}
-
-/**
- * Arquitetura da tarefa. Não usa `useBusca`: ele trata 404 como falha e pede de novo a cada 2 s, e aqui 404 é "Tarefa não encontrada".
- * Dois efeitos separados: a carga inicial (por `numero` e por "Tentar de novo") e o ao vivo, que espera o fim dos 10 s, troca os dados
- * sem "carregando" e, numa falha, deixa o que já se vê.
- */
-function useArquitetura(numero: string): { carga: Carga; tentar: () => void } {
-  const [carga, setCarga] = useState<Carga>({ estado: "carregando" });
-  const [tentativa, setTentativa] = useState(0);
-  const aoVivo = useLive();
-  const ultima = useRef(0);
-  const pedidoAoVivo = useRef<AbortController | null>(null);
-  useEffect(() => {
-    const pedido = new AbortController();
-    setCarga({ estado: "carregando" });
-    ultima.current = Date.now();
-    buscaTarefa(numero, pedido.signal).then(setCarga, () => {
-      if (!pedido.signal.aborted) setCarga({ estado: "falhou" });
-    });
-    return () => {
-      pedido.abort();
-      pedidoAoVivo.current?.abort();
-    };
-  }, [numero, tentativa]);
-  useEffect(() => {
-    if (carga.estado !== "ok") return;
-    const t = setTimeout(
-      () => {
-        const pedido = new AbortController();
-        pedidoAoVivo.current = pedido;
-        ultima.current = Date.now();
-        buscaTarefa(numero, pedido.signal).then(
-          (c) => {
-            if (c.estado === "ok") setCarga(c);
-          },
-          () => {},
-        );
-      },
-      Math.max(0, ultima.current + AO_VIVO_MS - Date.now()),
-    );
-    return () => clearTimeout(t);
-  }, [aoVivo, carga.estado, numero]);
-  return { carga, tentar: () => setTentativa((n) => n + 1) };
-}
 
 type EstadoDoDespacho = { simbolo: string; rotulo: string; motivo: string | null; cor: string };
 
@@ -189,16 +135,6 @@ type DespachoProps = {
   foto: Foto;
 };
 
-/** Sobe a cada `ms`: comentário no Orca não manda aviso do servidor, então a página pergunta sozinha. */
-function useBatida(ms: number): number {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setN((x) => x + 1), ms);
-    return () => clearInterval(id);
-  }, [ms]);
-  return n;
-}
-
 /**
  * Um despacho: sozinho (sem cabeçalho) ou dentro de um grupo `details` com cabeçalho. O grafo é o da execução do supervisor, sem a tabela de passos.
  */
@@ -271,7 +207,16 @@ function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir,
 
 export default function Page() {
   const { numero } = useParams<{ numero: string }>();
-  const { carga, tentar } = useArquitetura(numero);
+  // a arquitetura pela busca de data.ts: um relógio só, com a janela de 10 s (o tempo escolhido, se for maior), contada da última busca
+  const arquitetura = useBusca<Arquitetura>(`/api/tarefas/${encodeURIComponent(numero)}`, useBatida(10_000), { minimo: 10_000 });
+  const carga: Carga = arquitetura.nao
+    ? { estado: "nao-achada" }
+    : arquitetura.data
+      ? { estado: "ok", dados: arquitetura.data }
+      : arquitetura.falhou
+        ? { estado: "falhou" }
+        : { estado: "carregando" };
+  const { tentar } = arquitetura;
   useIdioma();
   // o caminho (Factory e tarefa) de quem a imagem leva junto: a foto só sai com ele pronto
   const { caminho, falhou } = useCaminho();
