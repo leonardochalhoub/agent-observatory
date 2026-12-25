@@ -29,8 +29,8 @@ type Fabricas = { periodo: { chave: string; rotulo: string }; avisos: string[]; 
 /** `/api/quadro`: a mesma resposta que o Dashboard recebe. */
 type RespostaQuadro = ReturnType<typeof quadro>;
 const CONFIG = config as unknown as TokenomicsConfig;
-/** A equipe que a aba abre: a de 8 pessoas da config. "Voltar à equipe de 8" volta a ela. */
-const PADRAO: Quantos = equipeDoConfig(CONFIG.equipe, 8);
+/** A equipe que a aba abre: a de 8 pessoas da config. "Voltar à equipe de {n}" volta à escolhida. */
+const PADRAO = 8;
 const HORAS_UTEIS = CONFIG.equipe.horasUteisDia;
 const PERIODOS: [Periodo, ChaveTk][] = [["dia", "Hoje"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]];
 
@@ -62,7 +62,8 @@ export default function Page() {
   const [quadroVisto, setQuadroVisto] = useState<RespostaQuadro | null>(null);
   const [texto, setTexto] = useState<string | null>(null);
   // a equipe montada é estado da página: + e − mudam, e a troca de recorte não a zera
-  const [quantos, setQuantos] = useState<Quantos>(PADRAO);
+  const [tamanho, setTamanho] = useState(PADRAO);
+  const [quantos, setQuantos] = useState<Quantos>(equipeDoConfig(CONFIG.equipe, PADRAO));
   const [janela, setJanela] = useState<Janela | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const volta = useRef<HTMLElement | null>(null);
@@ -114,6 +115,12 @@ export default function Page() {
   const escolhida = e.t !== null && dados.tarefas.some((x) => chaveDaTarefa(x) === e.t) ? e.t : null;
   const c = calc(dados, CONFIG, { de, ate, f: e.f, t: escolhida });
   const eq = contaDaEquipe(c, CONFIG, quantos);
+  const padrao = equipeDoConfig(CONFIG.equipe, tamanho);
+  // trocar de tamanho põe a equipe da config daquele tamanho (e "Voltar" volta a ele)
+  const escolheTamanho = (n: number) => {
+    setTamanho(n);
+    setQuantos(equipeDoConfig(CONFIG.equipe, n));
+  };
   const fontes = fontesDaPagina(dados.fontes ?? CONFIG.fontes);
   const tudo = !e.f && escolhida === null && de === dados.janela.de && ate === dados.janela.ate;
   const cena = cenaDe(fabricas.factories);
@@ -198,7 +205,7 @@ export default function Page() {
           <Saiu c={c} factories={dados.factories} fotos={CONFIG.fotos} abre={abre} />
         </section>
         <section id="b5">
-          <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={PADRAO} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
+          <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={padrao} tamanho={tamanho} escolheTamanho={escolheTamanho} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
         </section>
         <section id="b6">
           <Engenheiro c={c} eq={eq} cfg={CONFIG.equipe} verTudo={() => { muda({ ...e, f: "" }); document.getElementById("b6")?.scrollIntoView(); }} />

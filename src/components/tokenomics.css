@@ -181,6 +181,7 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .tk .eq-ano { font-variant-numeric: tabular-nums; }
 .tk .eq-tamanho { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 8px 0; }
 .tk .eq-tamanho p { margin: 0; }
+.tk .tamanhos button { min-height: 44px; }
 .tk .eq-papeis { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
 .tk .eq-papel { min-width: 0; border-bottom: 1px solid var(--tk-muted); padding-bottom: 8px; }
 .tk .eq-linha { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; }

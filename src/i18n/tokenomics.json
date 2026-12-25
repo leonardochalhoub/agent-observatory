@@ -168,6 +168,7 @@
   "E se fosse uma equipe?": ["¿Y si fuera un equipo?", "What if it were a team?"],
   "Equipe de {n}": ["Equipo de {n}", "Team of {n}"],
   "Tamanho da equipe": ["Tamaño del equipo", "Team size"],
+  "{n} pessoas": ["{n} personas", "{n} people"],
   "A mesma tarefa, feita por pessoas. É uma estimativa, por isso vem em faixa e tracejada.": ["La misma tarea, hecha por personas. Es una estimación, por eso viene en rango y con trazo discontinuo.", "The same task, done by people. It is an estimate, so it comes as a range and dashed."],
   "As mesmas {n} tarefas, feitas por pessoas. É uma estimativa, por isso vem em faixa e tracejada.": ["Las mismas {n} tareas, hechas por personas. Es una estimación, por eso viene en rango y con trazo discontinuo.", "The same {n} tasks, done by people. It is an estimate, so it comes as a range and dashed."],
   "{n} dia corrido ({d}) tem {uteis}; {h} ÷ ({du} × {hu}) = cerca de {p}.": ["{n} día corrido ({d}) tiene {uteis}; {h} ÷ ({du} × {hu}) = unas {p}.", "{n} calendar day ({d}) has {uteis}; {h} ÷ ({du} × {hu}) = about {p}."],

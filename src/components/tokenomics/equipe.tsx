@@ -92,6 +92,8 @@ type Props = {
   cfg: EquipeCfg;
   quantos: Quantos;
   padrao: Quantos;
+  tamanho: number;
+  escolheTamanho: (n: number) => void;
   mudaQuantos: (q: Quantos) => void;
   horasUteis: number;
   terceira: Terceira | undefined;
@@ -100,7 +102,7 @@ type Props = {
   abre: (j: Janela) => void;
 };
 
-export function Equipe({ c, eq, cfg, quantos, padrao, mudaQuantos, horasUteis, terceira, tudo, fontes, abre }: Props) {
+export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, escolheTamanho, mudaQuantos, horasUteis, terceira, tudo, fontes, abre }: Props) {
   // quais papéis estão com a lista de itens aberta (o estado fica ao atualizar a resposta)
   const [abertos, setAbertos] = useState<string[]>([]);
   const titulo = <h2>{tk("E se fosse uma equipe?")}</h2>;
@@ -108,13 +110,12 @@ export function Equipe({ c, eq, cfg, quantos, padrao, mudaQuantos, horasUteis, t
     return (
       <div className="col">
         {titulo}
-        <p className="abre">{tk(c.sem as ChaveTk)}</p>
+        <p className="abre">{tk(c.soManut && !c.um ? "Este recorte está fora da conta." : (c.sem as ChaveTk))}</p>
         <p><b>{tk("sem dado")}</b> {tk("falta a estimativa de pessoa deste recorte")}</p>
         {c.um && <Medido x={c.um} />}
       </div>
     );
   const q = (id: string) => quantos[id] ?? 0;
-  const nPadrao = Object.values(padrao).reduce((s, v) => s + v, 0);
   const mudou = cfg.papeis.some((p) => q(p.id) !== (padrao[p.id] ?? 0));
   const dU = eq.prazo?.diasUteis;
   const ms = eq.prazo?.meses;
@@ -137,7 +138,14 @@ export function Equipe({ c, eq, cfg, quantos, padrao, mudaQuantos, horasUteis, t
         <p className="leg">{tk("Todos os salários são por mês, em reais.")}</p>
         <div className="eq-tamanho">
           <p>{tk("Equipe de {n}", { n: numero(eq.pessoas) })}</p>
-          {mudou && <button type="button" onClick={() => mudaQuantos(padrao)}>{tk("Voltar à equipe de {n}", { n: numero(nPadrao) })}</button>}
+          <div className="seg tamanhos" role="group" aria-label={tk("Tamanho da equipe")}>
+            {cfg.equipes.map((t) => (
+              <button key={t.pessoas} type="button" aria-pressed={t.pessoas === tamanho} onClick={() => escolheTamanho(t.pessoas)}>
+                {tk("{n} pessoas", { n: numero(t.pessoas) })}
+              </button>
+            ))}
+          </div>
+          {mudou && <button type="button" onClick={() => escolheTamanho(tamanho)}>{tk("Voltar à equipe de {n}", { n: numero(tamanho) })}</button>}
         </div>
         <ul className="eq-papeis">
           {cfg.papeis.map((p) => {
