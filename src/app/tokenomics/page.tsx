@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { calc, contaDaEquipe, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
 import { contaDoCodigo } from "@/lib/codigo";
 import { equipeDoConfig, type Equipe as Quantos } from "@/lib/equipe";
@@ -56,6 +56,7 @@ function diasDo(e: Escolha, janela: ContasJson["janela"]): { de: string; ate: st
 
 export default function Page() {
   const { idioma } = useIdioma();
+  const router = useRouter();
   // a factory é a do seletor do alto (a faixa do topo); a tarefa vem do endereço, não de estado
   const alto = useFactory();
   const tarefa = useSearchParams().get("tarefa");
@@ -118,7 +119,10 @@ export default function Page() {
   const muda = (nova: Escolha) => {
     setEscolha(nova);
     setTexto(null);
-    window.history.replaceState(null, "", `${window.location.pathname}${paraEndereco(nova)}`);
+    const p = new URLSearchParams(paraEndereco(nova));
+    const nivel = new URLSearchParams(window.location.search).get("camada");
+    if (nivel && nova.f === e.f) p.set("camada", nivel);
+    window.history.replaceState(null, "", `${window.location.pathname}${p.size ? `?${p}` : ""}`);
   };
   // a factory vem do seletor do alto a cada render: uma factory que a aba não conhece vira tudo
   const e: Escolha = { p: escolha.p, f: factoryDoAlto(alto, [...dados.factories, ...fabricas.factories].map((x) => x.id)), t: tarefa, de: escolha.de, ate: escolha.ate };
@@ -156,13 +160,15 @@ export default function Page() {
     setJanela(null);
     volta.current?.focus({ preventScroll: true });
   };
-  // o nível vai no endereço com pushState (o voltar do navegador sobe um nível); tudo sem factory tira o parâmetro
+  // o nível vai no endereço como entrada nova do histórico (o voltar do navegador sobe um nível); tudo sem factory tira o parâmetro.
+  // Pelo roteador, não por `history.pushState`: depois de recarregar e voltar, o pushState dado enquanto o Next ainda restaura a entrada
+  // era perdido (o endereço mudava e a tela ficava no nível antigo).
   const mudaCamada = (nova: string) => {
     const p = new URLSearchParams(window.location.search);
     if (nova === "tudo" && !e.f) p.delete("camada");
     else p.set("camada", nova);
     const busca = p.toString();
-    window.history.pushState(null, "", `${window.location.pathname}${busca ? `?${busca}` : ""}`);
+    router.push(`${window.location.pathname}${busca ? `?${busca}` : ""}`, { scroll: false });
   };
   const gerado = dia(dados.janela.geradoEm);
   const pendente = fabricas.periodo.chave !== escolha.p;
@@ -236,7 +242,7 @@ export default function Page() {
         <section id="b3">
           <Saiu c={c} factories={dados.factories} abre={abre} />
         </section>
-        <CamadasEntraSai periodo={e.p} de={de} ate={ate} factory={e.f || null} camada={camada} mudaCamada={mudaCamada} />
+        <CamadasEntraSai periodo={e.p} de={de} ate={ate} factory={e.f || null} camada={camada} mudaCamada={mudaCamada} irPara={escolheDatas} />
         <Centavo dados={dados} de={de} ate={ate} factory={e.f || null} />
         <section id="b5">
           <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={padrao} tamanho={tamanho} escolheTamanho={escolheTamanho} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />

@@ -457,5 +457,17 @@
   "B e E por cenário: baixo {bb} e {be}; provável {pb} e {pe}; alto {ab} e {ae}.": ["B y E por escenario: bajo {bb} y {be}; probable {pb} y {pe}; alto {ab} y {ae}.", "B and E by scenario: low {bb} and {be}; probable {pb} and {pe}; high {ab} and {ae}."],
   "O que enfraquece: a fórmula é de 1997, linha de código não é valor, e o agente escreve mais linhas que gente para a mesma coisa.": ["Lo que la debilita: la fórmula es de 1997, una línea de código no es un valor, y el agente escribe más líneas que una persona para lo mismo.", "What weakens it: the formula dates from 1997, a line of code is not a value, and an agent writes more lines than a person for the same thing."],
   "O fator {f} é hipótese nossa, sem fonte.": ["El factor {f} es una hipótesis nuestra, sin fuente.", "The factor {f} is our assumption, with no source."],
-  "Falta o registro do código por dia.": ["Falta el registro del código por día.", "The per-day code record is missing."]
+  "Falta o registro do código por dia.": ["Falta el registro del código por día.", "The per-day code record is missing."],
+  "Entrou no período": ["Entró en el período", "In during the period"],
+  "Saiu no período": ["Salió en el período", "Out during the period"],
+  "Por hora": ["Por hora", "By hour"],
+  "Por dia": ["Por día", "By day"],
+  "{dia}: entrou {entrou}, saiu {saiu}, {n} chamadas": ["{dia}: entró {entrou}, salió {saiu}, {n} llamadas", "{dia}: in {entrou}, out {saiu}, {n} calls"],
+  "Próximas {n}": ["Siguientes {n}", "Next {n}"],
+  "Anteriores {n}": ["Anteriores {n}", "Previous {n}"],
+  "Página {n} de {m}": ["Página {n} de {m}", "Page {n} of {m}"],
+  "Não há dado neste período para este nível": ["No hay dato en este período para este nivel", "There is no data in this period for this level"],
+  "Ver o texto na aba Traces": ["Ver el texto en la pestaña Traces", "See the text in the Traces tab"],
+  "papel não declarado": ["rol no declarado", "role not declared"],
+  "especialidade não declarada": ["especialidad no declarada", "specialty not declared"]
 }

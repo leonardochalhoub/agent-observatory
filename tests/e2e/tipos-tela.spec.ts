@@ -1,0 +1,175 @@
+// T-20261225-tipos-tela (eval_2): a página /tipos-de-tarefas no navegador, com a resposta de /api/tipos inventada (tests/fixtures/tipos/tabela.json). Tudo inventado.
+// Medidas à mão, em segundos (tempo) e em contagens:
+//   tela-inventada, 10 casos: 600 900 1200 1500 1800 2100 2400 2700 3000 6000
+//     mediana (1800 + 2100) / 2 = 1950; p90 3000 + 0,1 x 3000 = 3300; p99 3000 + 0,91 x 3000 = 5730; maior 6000
+//   dados-inventados, 9 casos: 300 600 ... 2700; mediana 1500 (o quinto); sem p90 nem p99; maior 2700
+//   tarefa-tela, 12 casos: 600 1200 ... 7200; mediana (3600 + 4200) / 2 = 3900; p90 6000 + 0,9 x 600 = 6540; p99 6600 + 0,89 x 600 = 7134; maior 7200
+//   geral-inventado, 4 casos: 100 200 300 400; mediana 250; maior 400
+//   contrato-inventado: 0 casos, tudo nulo
+// Os nomes em inglês vêm do próprio tipo (tabela.json): "Invented screen" etc.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, REPO, test } from "./app";
+
+test.use({ hasTouch: true, viewport: { width: 1272, height: 649 } });
+test.describe.configure({ timeout: 60_000 });
+expect.configure({ timeout: 15_000 });
+
+const TABELA = JSON.parse(readFileSync(join(REPO, "tests/fixtures/tipos/tabela.json"), "utf8")) as { tipos: Record<string, unknown>[] };
+const tipo = (id: string) => TABELA.tipos.find((t) => t.id === id)!;
+const ORDEM = ["tela-inventada", "dados-inventados", "contrato-inventado", "geral-inventado", "tarefa-tela"];
+
+type Med = { casos: number; mediana: number; p90: number | null; p99: number | null; maior: number };
+const med = (casos: number, mediana: number, p90: number | null, p99: number | null, maior: number): Med => ({ casos, mediana, p90, p99, maior });
+const linha = (id: string, casos: number, tempo: Med | null, custo: Med | null, testes: Med | null) => ({
+  tipo: tipo(id),
+  casos,
+  tempo,
+  tokens: null,
+  custo,
+  testes,
+  tokensSemDado: casos,
+  custoSemDado: casos - (custo?.casos ?? 0),
+  testesSemDado: casos - (testes?.casos ?? 0),
+});
+const TIPOS = [
+  linha("tela-inventada", 10, med(10, 1950, 3300, 5730, 6000), null, med(10, 5, 5, 5, 5)),
+  linha("dados-inventados", 9, med(9, 1500, null, null, 2700), null, null),
+  linha("contrato-inventado", 0, null, null, null),
+  linha("geral-inventado", 4, med(4, 250, null, null, 400), med(4, 100, null, null, 150), null),
+  linha("tarefa-tela", 12, med(12, 3900, 6540, 7134, 7200), med(12, 900, 900, 900, 900), null),
+];
+const RESPOSTA = { tipos: TIPOS, semTipo: { etapa: 3, tarefa: 2 }, avisos: [] };
+
+/** Serve a resposta (ou outra) e guarda os pedidos. */
+async function abre(page: Page, url: string, resposta: unknown = RESPOSTA) {
+  const pedidos: URLSearchParams[] = [];
+  await page.route("**/api/tipos?*", (rota) => {
+    pedidos.push(new URL(rota.request().url()).searchParams);
+    return rota.fulfill({ json: resposta });
+  });
+  await page.goto(url);
+  return pedidos;
+}
+const lista = (page: Page) => page.getByTestId("tipos-lista").locator("[data-tipo]");
+const ids = (page: Page) => lista(page).evaluateAll((els) => els.map((e) => e.getAttribute("data-tipo")));
+const detalhe = (page: Page) => page.getByTestId("tipo-detalhe");
+const medida = (page: Page, nome: string) => page.locator(`[data-medida="${nome}"]`);
+
+test("TT-1: o menu abre a página, com o título e o pedido de semana por padrão", async ({ page, start }) => {
+  const app = await start();
+  const pedidos = await abre(page, app.url("/desempenho"));
+  await page.getByRole("button", { name: /Mais páginas: Desempenho, Ingestão, Agentes e Tipos de Tarefas/ }).click();
+  await page.locator("#mais-paginas").getByRole("link", { name: /Tipos de Tarefas/ }).click();
+  await expect(page).toHaveURL(/\/tipos-de-tarefas$/);
+  await expect(page).toHaveTitle("Tipos de Tarefas · Agent Observatory");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tipos de Tarefas");
+  await expect.poll(() => pedidos.map(String)).toContain("periodo=semana");
+  await expect.poll(() => ids(page)).toEqual(ORDEM);
+});
+
+test("TT-2: ordem por tempo, custo e casos; busca por nome; limpar a busca volta a tudo", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/tipos-de-tarefas"));
+  await expect.poll(() => ids(page)).toEqual(ORDEM);
+  await page.getByTestId("tipos-ordem").selectOption("tempo");
+  // mediana maior primeiro: 3900, 1950, 1500, 250; sem medida no fim
+  await expect.poll(() => ids(page)).toEqual(["tarefa-tela", "tela-inventada", "dados-inventados", "geral-inventado", "contrato-inventado"]);
+  await page.getByTestId("tipos-ordem").selectOption("custo");
+  // só têm custo tarefa (900) e geral (100); os sem dado seguem na ordem da tabela
+  await expect.poll(() => ids(page)).toEqual(["tarefa-tela", "geral-inventado", "tela-inventada", "dados-inventados", "contrato-inventado"]);
+  await page.getByTestId("tipos-ordem").selectOption("casos");
+  await expect.poll(() => ids(page)).toEqual(["tarefa-tela", "tela-inventada", "dados-inventados", "geral-inventado", "contrato-inventado"]);
+  await page.getByTestId("tipos-ordem").selectOption("tabela");
+  await page.getByRole("searchbox").fill("contrato");
+  await expect.poll(() => ids(page)).toEqual(["contrato-inventado"]);
+  await page.getByRole("searchbox").fill("");
+  await expect.poll(() => ids(page)).toEqual(ORDEM);
+});
+
+test("TT-3: o detalhe abre pelo mouse, pelo toque e pelo teclado", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/tipos-de-tarefas"));
+  await expect.poll(() => ids(page)).toEqual(ORDEM);
+  await page.getByTestId("tipos-lista").locator('[data-tipo="tela-inventada"]').click();
+  await expect(detalhe(page)).toHaveAttribute("data-detalhe", "tela-inventada");
+  await page.getByTestId("tipos-lista").locator('[data-tipo="dados-inventados"]').tap();
+  await expect(detalhe(page)).toHaveAttribute("data-detalhe", "dados-inventados");
+  await page.getByTestId("tipos-lista").locator('[data-tipo="geral-inventado"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(detalhe(page)).toHaveAttribute("data-detalhe", "geral-inventado");
+});
+
+test("TT-4: com dez casos há p90 e p99; com nove, só mediana e maior", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/tipos-de-tarefas"));
+  await page.getByTestId("tipos-lista").locator('[data-tipo="tela-inventada"]').click();
+  const tempo = medida(page, "tempo");
+  await expect(tempo).toHaveAttribute("data-casos", "10");
+  await expect(tempo).toHaveAttribute("data-mediana", "1950");
+  await expect(tempo).toHaveAttribute("data-p90", "3300");
+  await expect(tempo).toHaveAttribute("data-p99", "5730");
+  await expect(tempo).toHaveAttribute("data-maior", "6000");
+  await expect(medida(page, "testes")).toHaveAttribute("data-mediana", "5");
+  await page.getByTestId("tipos-lista").locator('[data-tipo="dados-inventados"]').click();
+  await expect(medida(page, "tempo")).toHaveAttribute("data-casos", "9");
+  await expect(medida(page, "tempo")).toHaveAttribute("data-mediana", "1500");
+  await expect(medida(page, "tempo")).toHaveAttribute("data-maior", "2700");
+  // sem p90 nem p99: o atributo nem existe (nunca zero no lugar)
+  await expect(medida(page, "tempo")).not.toHaveAttribute("data-p90");
+  await expect(medida(page, "tempo")).not.toHaveAttribute("data-p99");
+});
+
+test("TT-5: sem tabela, a tela diz por quê; os sem tipo entram com a contagem", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/tipos-de-tarefas"), { tipos: [], semTipo: { etapa: 3, tarefa: 2 }, avisos: [{ tipo: "sem-tabela" }] });
+  await expect(page.locator('[data-aviso="sem-tabela"]')).toBeVisible();
+  await expect(page.getByTestId("sem-tipo")).toHaveAttribute("data-etapa", "3");
+  await expect(page.getByTestId("sem-tipo")).toHaveAttribute("data-tarefa", "2");
+  await expect(lista(page)).toHaveCount(0);
+});
+
+test("TT-6: factory e período vão no pedido; trocar o período mantém a factory", async ({ page, start }) => {
+  const app = await start();
+  const pedidos = await abre(page, app.url("/tipos-de-tarefas?periodo=dia&factory=horta"));
+  await expect.poll(() => pedidos.map(String)).toContain("periodo=dia&factory=horta");
+  await page.getByTestId("periodo-mes").click();
+  await expect.poll(() => pedidos.map(String)).toContain("periodo=mes&factory=horta");
+  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("TT-7: a tela troca de idioma: título e nomes do servidor em inglês", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/tipos-de-tarefas"));
+  await page.getByRole("radio", { name: "English (United States)", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Task Types");
+  await page.getByTestId("tipos-lista").locator('[data-tipo="tela-inventada"]').click();
+  await expect(detalhe(page)).toContainText("Invented screen");
+});
+
+test("TT-8: a pausa da atualização ao vivo alterna o rótulo do botão", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/tipos-de-tarefas"));
+  await page.locator(".ao-vivo button").first().click();
+  await page.getByRole("button", { name: "Pausar atualização", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Retomar atualização", exact: true })).toBeVisible();
+});
+
+test("TT-9: cabe em 1272 x 649, 984 e 390, sem rolagem horizontal; as cinco linhas aparecem sem rolar a 1272", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/tipos-de-tarefas"));
+  await expect.poll(() => ids(page)).toEqual(ORDEM);
+  for (const [largura, altura] of [[1272, 649], [984, 662], [390, 844]] as const) {
+    await page.setViewportSize({ width: largura, height: altura });
+    const rolagem = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(rolagem, `${largura}: rolagem horizontal`).toBeLessThanOrEqual(0);
+    const fora = await lista(page).evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > window.innerWidth + 0.5).length);
+    expect(fora, `${largura}: linhas que passam da largura`).toBe(0);
+    if (largura === 1272) {
+      const ultima = (await lista(page).last().boundingBox())!;
+      expect(ultima.y + ultima.height, "1272: a última linha cabe em 649").toBeLessThanOrEqual(altura);
+    }
+  }
+});

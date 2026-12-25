@@ -124,6 +124,11 @@ test("GF-4 factories(), o byFactory do FinOps, sessoesDe e horasDaFactory põem 
   run(22, "horta-app");
   run(23, "padaria-site");
   orca.tarefas = [tarefa(501, [despacho(dia(10), [20, 21])])]; // 20 é o supervisor, 21 o worker; 22 e 23 ficam na base
+  // as horas são de trabalho: um sinal (sem tokens) a cada 10 min na 1 h de cada execução da loja
+  for (const id of [20, 21])
+    for (let m = 10; m <= 60; m += 10)
+      db.raw.prepare(`INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, cache_write_short, cache_write_long, cache_read, src_path, src_line, read_at, origins)
+        VALUES ('claude-code', ?, ?, ?, 'anthropic', 'claude-sonnet-5-5', 0, 0, 0, 0, 0, 'fake.jsonl', 1, ?, '{}')`).run(`h${id}-${m}`, id, new Date(ms(dia(18)) + m * 60_000).toISOString(), dia(18));
   const decl = await declaradas();
   const f = mod.factories(db, "mes", AGORA, { declaradas: decl, avisos: [] });
   const execs = Object.fromEntries(f.factories.map((x: any) => [x.id, x.execucoes]));

@@ -1,4 +1,4 @@
-// Os três tempos da faixa "Tempo dos agentes" (B-2): horas inteiras que somam o total do título. Função pura: a tela e o teste usam a mesma conta.
+// Os três tempos da faixa "Tempo dos agentes" (B-2): horas inteiras. O título mostra o trabalho (agentes + bots), não o total. Função pura: a tela e o teste usam a mesma conta.
 const HORA = 3_600_000;
 
 export interface TresTempos {
@@ -8,6 +8,8 @@ export interface TresTempos {
   bots: number | null;
   /** o que sobra do total: só aberto (`null` quando falta o dado ou a conta daria negativo) */
   aberto: number | null;
+  /** o trabalho: agentes das factories mais os bots (`null` quando não há agentes; o título diz "sem dado") */
+  trabalho: number | null;
 }
 
 /** Horas inteiras (arredonda meia hora para cima); `null` quando não há número. */
@@ -23,5 +25,6 @@ export function tresTempos(totalMs: number | null, agentesMs: number | null, bot
   const agentes = inteiras(agentesMs);
   const bots = inteiras(botsMs);
   const aberto = agentes === null ? null : total - agentes - (bots ?? 0);
-  return { agentes, bots, aberto: aberto === null || aberto < 0 ? null : aberto };
+  const trabalho = agentes === null ? null : agentes + (bots ?? 0);
+  return { agentes, bots, aberto: aberto === null || aberto < 0 ? null : aberto, trabalho };
 }
