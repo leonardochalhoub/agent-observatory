@@ -37,9 +37,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Yolanda
+signed_off_at: 2026-12-25T06:19:15Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7d266ecbf3b6ba01345046f3aeb1812578984885c1936f4abfecba161e0d76a4
 ---
 Papel: worker Ada | especialista-dados-ts; leia a definição dela e atue como tal.
 
