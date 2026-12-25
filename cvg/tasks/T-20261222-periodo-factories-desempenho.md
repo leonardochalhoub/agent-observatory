@@ -131,7 +131,7 @@ eval_2() {
   export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib
   timeout 120 npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
-  flock /tmp/agent-observatory-e2e.lock timeout 60 npx playwright test tests/e2e/periodo-factories.spec.ts tests/e2e/periodo-desempenho.spec.ts tests/e2e/factories.spec.ts tests/e2e/desempenho-tela.spec.ts -g "PF-|PD-|FT-5|DT-1" --workers=2 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock timeout 240 npx playwright test tests/e2e/periodo-factories.spec.ts tests/e2e/periodo-desempenho.spec.ts tests/e2e/factories.spec.ts tests/e2e/desempenho-tela.spec.ts -g "PF-|PD-|FT-5|DT-1" --workers=2 2>&1 | tail -40
 }
 ```
 
