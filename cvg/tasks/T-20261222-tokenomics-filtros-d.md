@@ -45,9 +45,10 @@ tests:
   paths:
     - tests/unit/tokenomics-filtros.spec.ts
     - tests/e2e/tokenomics-filtros.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Íris
+signed_off_at: 2026-12-25T01:59:21Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:963663e2161d1889cb4c6ebf818f982134d392f55961aff7cd0fd5d945e66487
 ---
 Papel: worker Lívia | especialista-telas; leia a definição dela e atue como tal.
 
