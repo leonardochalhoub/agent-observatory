@@ -123,3 +123,14 @@ export function separa(linhas: LinhaDoAgente[]): { agentes: LinhaDoAgente[]; sem
 export function rotuloPapel(papel: string | null): string | null {
   return papel === null ? null : papel.toUpperCase();
 }
+
+/** Tokens na linha: abaixo de mil, o número inteiro; de mil em diante, uma casa decimal e a unidade do idioma (mil, mi, bi). Se o arredondamento chegar a 1000, sobe para a unidade seguinte (AD-2). */
+export function abreviaTokens(n: number, unidades: [string, string, string], local: string): string {
+  if (n < 1000) return new Intl.NumberFormat(local, { maximumFractionDigits: 0 }).format(Math.round(n));
+  const fmt = new Intl.NumberFormat(local, { maximumFractionDigits: 1 });
+  for (const [base, nome] of [[1e3, unidades[0]], [1e6, unidades[1]]] as const) {
+    const x = Math.round((n / base) * 10) / 10;
+    if (x < 1000) return `${fmt.format(x)} ${nome}`;
+  }
+  return `${fmt.format(Math.round((n / 1e9) * 10) / 10)} ${unidades[2]}`;
+}

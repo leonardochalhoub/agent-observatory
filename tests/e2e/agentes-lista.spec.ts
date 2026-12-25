@@ -49,7 +49,9 @@ test("LS-2: a linha-resumo, as linhas, os números e o nunca chamado batem com a
   await mocka(page);
   await page.goto(app.url("/agentes"));
   // 4 agentes (R1, R2, R3, R4); 3 chamados; 1 nunca chamado; 41 execuções sem especialidade (R5)
-  await expect(page.getByText("4 agentes · 3 chamados · 1 nunca chamado · 41 execuções sem especialidade")).toBeVisible();
+  // o resumo traz o botão das execuções sem especialidade (desenho, B-7): a frase tem duas partes
+  await expect(page.locator(".agentes-resumo")).toContainText("4 agentes · 3 chamados · 1 nunca chamado");
+  await expect(page.getByRole("button", { name: "41 execuções sem especialidade" })).toBeVisible();
   const tabela = LISTA(page).getByRole("table");
   // R1 (frontend): 214 chamadas; tokens 132 = 100 + 20 + 3 + 4 + 5; custo 90 US$ (90.000.000.000 nano); mediana 1080 s = 18 min; p90 3120 s = 52 min; p99 5760 s = 1 h 36; 201 casos
   const front = tabela.getByRole("row", { name: /frontend/ });
@@ -173,9 +175,9 @@ test("LS-6: 1272 com o começo sem rolar; 984 com seis colunas sem rolagem; 390 
   const page = await ctx.newPage();
   await mocka(page);
   await page.goto(app.url("/agentes"));
-  // 1272 × 649: a quarta linha de agente acaba dentro da tela, sem rolar a página
-  const quarta = (await LISTA(page).getByRole("table").getByRole("row").nth(4).boundingBox())!; // linha 0 é o cabeçalho; 1 a 4, os quatro agentes
-  expect(quarta.y + quarta.height).toBeLessThanOrEqual(649);
+  // 1272 × 649: a primeira linha de agente cabe dentro da tela, sem rolar a página (A-7 do desenho: os rankings sobem acima da lista)
+  const primeira = (await LISTA(page).getByRole("table").getByRole("row").nth(1).boundingBox())!; // linha 0 é o cabeçalho
+  expect(primeira.y + primeira.height).toBeLessThanOrEqual(649);
   // 984 × 662: seis colunas visíveis e a tabela sem rolagem horizontal
   await page.setViewportSize({ width: 984, height: 662 });
   await expect(LISTA(page).locator("thead th:visible")).toHaveCount(6);

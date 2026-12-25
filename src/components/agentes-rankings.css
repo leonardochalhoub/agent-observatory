@@ -1,22 +1,35 @@
 /* os rankings e o detalhe do agente (T308 parte 3). Cores só por token do tema; claro e escuro vêm de globals.css. */
 
 /* a seção Rankings, abaixo do total da lista */
-.rankings { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-top: 16px; }
-.rankings h2 { margin: 0; font-size: 18px; color: var(--color-strong); }
+.rankings { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin-top: 0; }
+.rankings-medida { display: flex; flex-wrap: wrap; gap: 6px; }
+.rankings-medida button { min-height: 28px; padding: 0 10px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: var(--color-subtle); color: var(--color-body); font: inherit; font-size: 13px; cursor: pointer; }
+.rankings-medida button[aria-pressed="true"] { font-weight: 700; border-color: var(--color-body); }
+/* as três tabelas lado a lado a partir de 601 px; até 600 px, uma por vez (seletor) */
+.rankings-caixas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.rankings-seletor { display: none; gap: 6px; }
+.rankings-seletor button { min-height: 44px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: var(--color-subtle); color: var(--color-body); font: inherit; font-size: 14px; cursor: pointer; }
+.rankings-seletor button[aria-pressed="true"] { font-weight: 700; border-color: var(--color-body); }
+.ver-todos { min-height: 24px; margin: 0 6px 0; padding: 0 10px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: var(--color-subtle); color: var(--color-body); font: inherit; font-size: 14px; cursor: pointer; }
+.rankings h2 { margin: 0; font-size: 16px; color: var(--color-strong); }
 .rankings-frase, .ranking-fora { margin: 0; font-size: 14px; color: var(--color-muted); overflow-wrap: anywhere; }
 
 /* cada tabela tem a caixa própria: se não couber, rola dentro dela, não a página */
 .ranking-caixa { min-width: 0; overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-subtle); }
-.ranking { width: 100%; border-collapse: collapse; font-size: 13px; }
-.ranking caption { padding: 8px; text-align: left; font-size: 14px; font-weight: 600; color: var(--color-strong); }
-.ranking th, .ranking td { padding: 6px 8px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
-.ranking thead th { border-bottom: 2px solid var(--color-border); font-weight: 600; white-space: nowrap; }
-.ranking tbody th { font-weight: 400; }
-.ranking .numero-col { text-align: right; font-variant-numeric: tabular-nums; }
-.ranking tr.sem-especialidade th, .ranking tr.sem-especialidade td { border-top: 3px solid var(--color-border); }
-.ranking .agente-nome { color: var(--color-body); }
-.ranking .so-estreito { display: none; }
-.ranking-nota { margin: 0; padding: 8px; font-size: 13px; color: var(--color-muted); overflow-wrap: anywhere; }
+/* linhas como cartão: posição, nome numa linha só, valor com barra atrás; sem bordas de célula; cabeçalho só para leitor de tela */
+.ranking { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.ranking caption { padding: 0 6px; text-align: left; font-size: 13px; font-weight: 600; color: var(--color-strong); }
+.ranking th, .ranking td { padding: 1px 6px; border: 0; text-align: left; vertical-align: middle; line-height: 20px; }
+.ranking .pos { width: 40px; font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.ranking .nome-cel { min-width: 0; font-weight: 400; }
+.ranking .nome-cel .agente-nome { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking .valor-cel { position: relative; width: 36%; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ranking .barra-trilho { position: absolute; inset: 2px 0; border-radius: var(--radius-sm); overflow: hidden; pointer-events: none; }
+.ranking .barra-preench { display: block; height: 100%; background: var(--color-control-border); opacity: 0.45; }
+.ranking .valor-texto { position: relative; }
+.ranking tr.sem-especialidade td, .ranking tr.sem-especialidade th { padding-top: 2px; }
+.ranking .agente-nome { color: var(--color-body); min-height: 20px; line-height: 20px; }
+.ranking-nota { margin: 0; padding: 0 6px; font-size: 12px; line-height: 16px; color: var(--color-muted); overflow-wrap: anywhere; }
 
 .agente-nome:focus-visible, .agente-fechar:focus-visible, .ranking-caixa:focus-visible { outline: 2px solid var(--color-body); outline-offset: 2px; }
 
@@ -35,11 +48,19 @@
 .agente-campos .numero { display: block; }
 .agente-lista { margin: 0; padding: 0; list-style: none; }
 
-/* a 600 px para baixo: a tabela tira a coluna de tokens e leva o número embaixo do nome; o diálogo ocupa a tela */
+/* a 600 px para baixo: um ranking por vez; o diálogo ocupa a tela */
 @media (max-width: 600px) {
-  .ranking .so-largo { display: none; }
-  .ranking .so-estreito { display: block; }
+  .rankings-caixas { grid-template-columns: minmax(0, 1fr); }
+  .rankings-seletor { display: flex; flex-wrap: wrap; }
+  .ranking-caixa[data-ativo="false"] { display: none; }
   .agente-fundo { padding: 0; }
   .agente-detalhe { width: 100%; max-height: 100%; border-radius: 0; }
   .agente-campos { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+
+.rankings-seletor { display: flex; flex-wrap: nowrap; }
+.rankings-seletor button { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 12px; }
+
 }
