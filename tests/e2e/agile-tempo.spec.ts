@@ -36,7 +36,7 @@ const pos = (ms: number, j: { ini: number; fim: number }) => ((ms - j.ini) / (j.
 /** Medida do desenho: 1272 × 649 (como agile-epicos). */
 const ALTURA = 649;
 /** Ordem da R-15 (pt). Só aparece a que já existe; a ordem é a mesma. */
-const ORDEM = ["Épicos", "Quadro", "Backlog", "Linha do tempo", "Relatórios", "Como trabalhamos"];
+const ORDEM = ["Épicos", "Quadro", "Backlog", "Linha do tempo", "Relatórios", "Como trabalhamos", "Agenda"];
 /** Linhas de cada épico em `tudo`, na ordem de esperado.json: 10 (Padaria 3, Horta 1, Oficina 1, Biblioteca 1, Correio 1, Ateliê 2, Sem factory 1). */
 const NOMES_TUDO = [
   "Pão quente na hora certa", "Estoque sem pressa", "Ainda sem épico",
@@ -256,7 +256,7 @@ test("LT-6 (A-15, R-15, E): as visões na ordem da R-15, em linha a 1272 px e em
   const botoes = page.locator(".agile-visoes button");
   const nomes = await botoes.allTextContents();
   expect(naOrdem(nomes), nomes.join(" | ")).toBe(true);
-  expect(nomes.at(-1)).toBe("Como trabalhamos");
+  expect(nomes.at(-1)).toBe("Agenda");
   expect(nomes).toContain("Linha do tempo");
   expect(await botoes.evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size)).toBe(1);
   await expect(page.getByRole("button", { name: "Linha do tempo", exact: true })).toHaveAttribute("aria-pressed", "true");
