@@ -126,6 +126,7 @@ test("NL-3 (B-2, B-5): com o estado 'Concluída', cada linha conta só as conclu
   const app = await start({ env: { OBS_FACTORIES: fabricas() } });
   await tarefasNaRota(page);
   await page.goto(app.url("/tarefas"));
+  await expect(contador(page)).toHaveText("15 tarefas");
   await page.locator("#filtro-estado").selectOption("done");
   // conta: concluídas da Padaria 10 (as duas em andamento saem), Horta 2, Biblioteca 0, Sem factory 1; 10 + 2 + 0 + 1 = 13
   await numerosDaLista(page, ["todas", "padaria", "horta", "biblioteca", "sem-factory"], { todas: "13 tarefas", padaria: "10 tarefas", horta: "2 tarefas", biblioteca: "0 tarefas", "sem-factory": "1 tarefa" });

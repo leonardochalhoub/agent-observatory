@@ -6,6 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
 import { DADOS, DADOS_DEPOIS, fabricasDe } from "./tokenomics-dados";
+import { comFabricas, escolheNoTopo } from "./tokenomics-topo";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -128,17 +129,17 @@ test("TH-6 (B-6, B-5, R-10): o período reescreve os números sem recarregar; 'H
 });
 
 test("TH-7 (B-7, B-12, R-10): factory e tarefa reescrevem a conta; 'Ver com tudo junto' volta (o 'sem factory' saiu do seletor, e a frase do dia típico saiu com ele)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFabricas(start);
   await abre(page, app);
-  // uma factory (padaria, Semana = os 7 dias): concluídas T1, T2, T3, T9 = 4; estimativas T1, T2, T3: baixo 60, provável 72, alto 84
-  await page.locator("#f-f").selectOption("padaria");
+  // uma factory (padaria, Semana = os 7 dias), pelo seletor do alto: concluídas T1, T2, T3, T9 = 4; estimativas T1, T2, T3: baixo 60, provável 72, alto 84
+  await escolheNoTopo(page, "padaria");
   await expect(feitas(page)).toHaveText("4");
   await expect(horas(page)).toContainText("cerca de 72 h");
   await expect(horas(page)).toContainText("de uma pessoa, estimativa de 60 h a 84 h (parcial: 3 de 4)");
   await expect(page.locator('#b3 [data-num="tempo"] b')).toHaveText("5 h");
   await expect(page.locator("#b6")).toContainText("Este número só vale para tudo junto.");
   await page.locator('#b6 button[data-acao="tudo"]').click();
-  await expect(page.locator("#f-f")).toHaveValue("");
+  await expect(page).not.toHaveURL(/factory=/);
   await expect(feitas(page)).toHaveText("6");
   // tarefa concluída (T1): a conta cai para a tarefa, com as suas horas e a faixa
   await page.locator("#f-t").fill("Loja Aurora: tela de pedidos · Padaria Aurora #1");
@@ -255,7 +256,7 @@ test("TH-8 (B-5, R-10): a URL guarda o período e a factory, e uma entrada ruim 
   // Mês de padaria: T1, T2, T3, T9 = 4; o endereço leva o período e a factory
   await expect(feitas(page)).toHaveText("4");
   await expect(page.getByRole("group", { name: "Período" }).getByRole("button", { name: "Mês" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#f-f")).toHaveValue("padaria");
+  await expect(page).toHaveURL(/factory=padaria/);
   await page.reload();
   await expect(feitas(page)).toHaveText("4");
   // entrada ruim: período que não existe, factory e tarefa que não existem → a página abre em Semana, com tudo (6) e sem erro

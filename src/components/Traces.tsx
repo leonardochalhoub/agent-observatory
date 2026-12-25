@@ -1,15 +1,19 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Papel, SortKey, TracePage, TraceRow, TraceStats } from "@/server/traces";
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { curto, porcento } from "@/lib/numero";
 import { classeDaAbertura, NOME_DO_PAPEL, TEXTO_ABERTURA } from "@/lib/papel";
-import { RecorteDaLista, useCaminho } from "./Caminho";
+import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
+import { useBusca } from "./data";
+import { Estado } from "./Estado";
+import { enderecoDaFactory } from "./FactoryNoTopo";
 import { contagem, dataCurta, duration, int, modeloCurto, NO_DATA, STATUS, usd } from "./format";
 import { useIdioma } from "./Idioma";
 
 const PAGINA = 30;
+const escreveTrace = (n: number) => contagem(n, "{n} trace", "{n} traces");
 type Ordem = { sort: SortKey; dir: "asc" | "desc" };
 const PADRAO: Ordem = { sort: "inicio", dir: "desc" };
 // papéis do filtro (ordem do select); a API aceita lista, a tela pede um por vez
@@ -298,10 +302,30 @@ export function Traces() {
   // a URL só é lida no cliente, depois da montagem: o HTML do servidor segue sem filtro
   const [lido, setLido] = useState(false);
   // o recorte do endereço (run, tarefa ou factory) vale para a lista inteira; os filtros se somam a ele
-  const { alvo } = useCaminho();
+  const { alvo, fabricas, mostraTitulo, mostraNumeros } = useCaminho();
   const chave = chaveDe(ordem, filtros, alvo);
-  // as linhas da lista são de um recorte só; `chave` diz de qual. Enquanto o recorte novo não chega, a tela fica vazia.
-  const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[]; stats: TraceStats | null; opcoes: Opcoes }>({ chave: "", count: 0, rows: [], stats: null, opcoes: SEM_OPCOES });
+  // as linhas da lista são de um recorte só; `chave` diz de qual. Enquanto o recorte novo não chega, ficam as linhas antigas, marcadas como antigas.
+  // `erro`: o pedido deste recorte falhou (sem linhas, com "Tentar de novo"). `porFactory`: a conta por factory, quando o servidor a manda.
+  const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[]; stats: TraceStats | null; opcoes: Opcoes; porFactory: Record<string, number> | null; erro: boolean }>({ chave: "", count: 0, rows: [], stats: null, opcoes: SEM_OPCOES, porFactory: null, erro: false });
+  // com a factory escolhida, a conta das linhas da faixa vem de um pedido sem ela (`limit=1`: só a conta)
+  const idDaFactory = alvo?.startsWith("factory=") ? alvo.slice("factory=".length) : null;
+  const semFactoria = useBusca<{ count: number; porFactory?: Record<string, number> }>(idDaFactory !== null ? "/api/traces?limit=1" : null);
+  const nomeDaFactory = (idDaFactory === null ? "" : (fabricas?.find((f) => f.id === idDaFactory)?.nome ?? idDaFactory)).replace(/^Factory /, "");
+  // a conta de cada linha da faixa; sem ela, a linha fica vazia (nunca zero)
+  // `idDaFactory` vem do endereço: a mudança dele já aparece em `semFactoria`
+  const numeros = useMemo<Numeros>(() => {
+    const conta = idDaFactory !== null ? semFactoria.data : lista.porFactory ? { count: lista.count, porFactory: lista.porFactory } : null;
+    return conta?.porFactory ? { texto: escreveTrace, total: conta.count, porId: conta.porFactory } : null;
+  }, [idDaFactory, semFactoria.data, lista]);
+  // o título da aba vai para a faixa, e a conta para as linhas dela
+  useEffect(() => {
+    mostraTitulo("Traces");
+    return () => mostraTitulo(null);
+  }, [mostraTitulo]);
+  useEffect(() => {
+    mostraNumeros(numeros);
+    return () => mostraNumeros(null);
+  }, [numeros, mostraNumeros]);
   const pendente = useRef<AbortController | null>(null);
 
   // offset 0 troca a lista; offset > 0 soma. Um pedido novo cancela o anterior, então resposta atrasada não entra no recorte errado.
@@ -325,14 +349,14 @@ export function Traces() {
     fetch(`/api/traces?${query}`, { signal: pedido.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(String(r.status));
-        const p = (await r.json()) as TracePage;
+        const p = (await r.json()) as TracePage & { porFactory?: Record<string, number> };
         if (pedido.signal.aborted) return;
         // `stats` é o total do recorte: a página seguinte não muda os cartões
-        setLista((atual) => ({ chave: k, count: p.count, rows: offset > 0 ? [...atual.rows, ...p.rows] : p.rows, stats: offset > 0 ? atual.stats : p.stats, opcoes: p.opcoes ?? atual.opcoes }));
+        setLista((atual) => ({ chave: k, count: p.count, rows: offset > 0 ? [...atual.rows, ...p.rows] : p.rows, stats: offset > 0 ? atual.stats : p.stats, opcoes: p.opcoes ?? atual.opcoes, porFactory: p.porFactory ?? atual.porFactory, erro: false }));
       })
       .catch(() => {
-        // sem dado: a tabela fica vazia e o contador diz "0 de 0 traces"; sem `stats` o bloco não aparece; a página não quebra
-        if (!pedido.signal.aborted && offset === 0) setLista((atual) => ({ chave: k, count: 0, rows: [], stats: null, opcoes: atual.opcoes }));
+        // falha: o dado antigo sai e entra o erro com "Tentar de novo"; sem `stats` o bloco não aparece; a página não quebra
+        if (!pedido.signal.aborted && offset === 0) setLista((atual) => ({ chave: k, count: 0, rows: [], stats: null, opcoes: atual.opcoes, porFactory: null, erro: true }));
       });
   };
 
@@ -368,9 +392,11 @@ export function Traces() {
   }, [texto]);
 
   const pronto = lista.chave === chave;
-  // os cartões seguem as linhas: só aparecem com o recorte pronto, sem números de outro filtro
+  // as linhas antigas ficam na tela, marcadas, até o recorte novo chegar; o bloco de estatísticas só aparece com o recorte pronto
   const stats = pronto ? lista.stats : null;
-  const linhas = pronto ? lista.rows : [];
+  const linhas = lista.rows;
+  const trocando = !pronto && linhas.length > 0;
+  const erro = pronto && lista.erro;
   const restam = pronto ? lista.count - linhas.length : 0;
   const ativos = (filtros.papel ? 1 : 0) + (filtros.tarefa ? 1 : 0) + (filtros.projeto ? 1 : 0) + (filtros.modelo ? 1 : 0) + (filtros.periodo ? 1 : 0) + (filtros.erro ? 1 : 0) + (filtros.q ? 1 : 0);
   // clicar numa coluna nova usa o sentido de costume da ordem dela; a mesma coluna inverte
@@ -451,7 +477,7 @@ export function Traces() {
       </div>
       {/* contêiner que rola sozinho quando a tabela não cabe: rola pelo teclado (tabIndex) e tem nome (region) */}
       <div className="traces-tabela" data-testid="traces-rolagem" role="region" aria-label={t("Tabela de traces")} tabIndex={0}>
-        <table aria-label={t("Traces")} aria-busy={!pronto}>
+        <table aria-label={t("Traces")} aria-busy={!pronto} style={trocando ? { opacity: 0.55 } : undefined}>
           <thead>
             <tr>
               {COLUNAS.map((c) => {
@@ -480,12 +506,13 @@ export function Traces() {
           </tbody>
         </table>
       </div>
-      <ul className="traces-cartoes">
+      <ul className="traces-cartoes" style={trocando ? { opacity: 0.55 } : undefined}>
         {linhas.map((x) => (
           <Cartao key={x.id} x={x} />
         ))}
       </ul>
-      {pronto && linhas.length === 0 && ativos > 0 && (
+      {erro && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: () => buscar(ordem, filtros, 0, alvo) }} />}
+      {pronto && !erro && linhas.length === 0 && ativos > 0 && (
         <div className="traces-vazio" data-testid="traces-vazio">
           <p className="muted">{t("Nenhum trace para estes filtros.")}</p>
           <button type="button" className="ghost" onClick={limpar}>
@@ -493,8 +520,16 @@ export function Traces() {
           </button>
         </div>
       )}
+      {/* a factory sem trace: diz o nome e leva de volta a todas (o período fica no endereço) */}
+      {pronto && !erro && linhas.length === 0 && ativos === 0 && idDaFactory !== null && (
+        <Estado
+          tipo="vazio"
+          texto={t("A factory «{nome}» ainda não tem traces.", { nome: nomeDaFactory })}
+          acao={{ rotulo: t("Todas as factories"), onClick: () => window.history.pushState(null, "", `${window.location.pathname}${enderecoDaFactory(window.location.search, null)}`) }}
+        />
+      )}
       {/* com recorte e sem filtro, a culpa não é de nenhum filtro: o recorte ainda não tem trace (sem botão de limpar) */}
-      {pronto && linhas.length === 0 && ativos === 0 && alvo !== null && (
+      {pronto && !erro && linhas.length === 0 && ativos === 0 && alvo !== null && idDaFactory === null && (
         <div className="traces-vazio" data-testid="traces-vazio">
           <p className="muted">{t("Nenhum trace neste recorte ainda.")}</p>
         </div>
