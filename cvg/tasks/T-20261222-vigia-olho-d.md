@@ -34,9 +34,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T03:08:29Z
 evidence_refs: []
 
 tests:
@@ -45,6 +45,10 @@ signed_off: true
 signed_off_by: supervisor:Zélia
 signed_off_at: 2026-12-25T02:47:49Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:03a513d2775ae4d7f37d87cba3c074af0e0d495f609b81d42efeeee7b8e2dc62
+accepted_tier: 1
+accepted_attempt_id: 05d87a7a-fac6-4b25-a0b4-2998d1c61a10
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:03a513d2775ae4d7f37d87cba3c074af0e0d495f609b81d42efeeee7b8e2dc62
+acceptance_record_digest: sha256:3bbf0bad02e147d5ade912798d33d4339e73c7bd35b309e401724bb1104307ea
 ---
 Papel: worker Mia | especialista-telas. Esforço M, perfil standard. Modelo de partida: o do bind; não começar acima do necessário.
 
