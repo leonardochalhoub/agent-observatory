@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agile-sprints-tela
+id: T-20261222-agile-sprints-tela-c2
 title: "Sprint na aba Agile: barra, Iniciar, Fechar e a revisão"
 titulo: "Sprint na aba Agile: barra e revisão"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -17,8 +17,6 @@ touches_paths:
   - src/i18n/agile.json
 creates_paths:
   - src/components/sprints.css
-  - tests/e2e/sprints.spec.ts
-  - tests/unit/sprints-textos.spec.ts
 source_note: "F18a agile-sprints-tela"
 created: 2026-12-25T03:51:23Z
 tags: []
@@ -38,13 +36,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/sprints.spec.ts
-    - tests/unit/sprints-textos.spec.ts
-signed_off: true
-signed_off_by: supervisor:Lúcia
-signed_off_at: 2026-12-25T04:38:46Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8d62fd7b1e9d4acef246bffaced90b2742b8313be68b8b94b7489d49b4e6db74
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas.
 
@@ -103,6 +98,12 @@ Fonte: `SPEC_T302.md` v2 e a amostra aprovada `amostra-agile.html` (fora do repo
 - Fechada
 - {a} de {b} pontos
 - {a} pts prontos de {b}. {c} pts seguem adiante.
+
+## Ciclo anterior
+
+- causa: o teste contava o registro de chamadas do stub do Orca como fonte alterada
+- correcao: a assinatura deixa bin/orca.log de fora e confere que só há leituras
+- skill: task-spec
 
 ## Goal
 Quem está na aba Agile vê a sprint de hoje, inicia, fecha, lê a revisão e passa as não terminadas, sem sair do teclado, em três idiomas e dois temas.
