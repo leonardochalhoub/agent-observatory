@@ -97,6 +97,10 @@ export function duracaoTarefa(min: number | null): string {
 export { porcento } from "@/lib/numero";
 /** "2026-12-20" vira "20/12": o dia do grupo, sem mudar o fuso (ele já vem calculado). */
 export const diaCurto = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? datas(`${iso.slice(8)}/${iso.slice(5, 7)}`) : t(NO_DATA));
+/** A hora de um minuto do dia: 600 é "10:00". É a única formatação de hora da agenda da sprint. */
+export const horaDoDia = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+/** "2026-12-14" vira "seg", "lun" ou "Mon", pelo idioma da tela. Conta ao meio-dia: o dia da semana não muda com o fuso. */
+export const diaDaSemana = (iso: string): string => new Intl.DateTimeFormat(localAtual(), { weekday: "short" }).format(new Date(`${iso}T12:00:00`)).replace(/\.$/, "");
 
 export const LABELS: Record<string, Chave> = {
   usd: "Equivalente em API",

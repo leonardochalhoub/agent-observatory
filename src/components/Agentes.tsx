@@ -11,6 +11,8 @@ import { Estado } from "./Estado";
 import { useFactory } from "./FactoryNoTopo";
 import { useIdioma } from "./Idioma";
 import { contagem, dataCurta, dolar, int, minutos, usd } from "./format";
+import { AgenteDetalhe } from "./AgenteDetalhe";
+import { Rankings, type AbrirAgente } from "./Rankings";
 
 type Conta = { rows: LinhaDoAgente[]; catalogoLido: boolean };
 type Largura = "cartao" | "seis" | "sete";
@@ -191,11 +193,11 @@ function celUltima(l: LinhaDoAgente) {
   return <span>{l.chamadas === 0 ? t("nunca chamado") : dataCurta(l.ultimaVez)}</span>;
 }
 
-/** O nome da linha: o botão do cabeçalho (o detalhe abre na parte 3) e, embaixo, papel · catálogo. */
-function Nome({ l }: { l: LinhaDoAgente }) {
+/** O nome da linha: o botão que abre o detalhe e, embaixo, papel · catálogo. */
+function Nome({ l, abrir }: { l: LinhaDoAgente; abrir: AbrirAgente }) {
   return (
     <>
-      <button type="button" className="agente-nome">
+      <button type="button" className="agente-nome" onClick={(e) => abrir(l, e.currentTarget)}>
         {l.semEspecialidade ? t("⚠ sem especialidade") : (l.especialidade ?? t("sem dado"))}
       </button>
       <span className="pequeno">{l.semEspecialidade ? t("falha de registro") : `${rotuloPapel(l.papel) ?? t("sem dado")} · ${l.origem ?? t("sem dado")}`}</span>
@@ -203,11 +205,11 @@ function Nome({ l }: { l: LinhaDoAgente }) {
   );
 }
 
-function Linha({ l, largura }: { l: LinhaDoAgente; largura: "seis" | "sete" }) {
+function Linha({ l, largura, abrir }: { l: LinhaDoAgente; largura: "seis" | "sete"; abrir: AbrirAgente }) {
   return (
     <tr className={l.semEspecialidade ? "sem-especialidade" : undefined}>
       <th scope="row">
-        <Nome l={l} />
+        <Nome l={l} abrir={abrir} />
       </th>
       <td className="numero-col">{celChamadas(l)}</td>
       <td className="numero-col">{celTokens(l)}</td>
@@ -226,11 +228,11 @@ function Linha({ l, largura }: { l: LinhaDoAgente; largura: "seis" | "sete" }) {
   );
 }
 
-function Cartao({ l }: { l: LinhaDoAgente }) {
+function Cartao({ l, abrir }: { l: LinhaDoAgente; abrir: AbrirAgente }) {
   return (
     <li className={l.semEspecialidade ? "cartao-agente sem-especialidade" : "cartao-agente"}>
       <div className="cartao-topo">
-        <Nome l={l} />
+        <Nome l={l} abrir={abrir} />
       </div>
       <dl className="cartao-campos">
         <div>
@@ -282,6 +284,9 @@ export function Agentes() {
   // com ponteiro ou foco dentro da lista, a tela segura a foto que estava: a atualização aplica quando eles saem
   const [retido, setRetido] = useState<{ dado: Conta | null } | null>(null);
   const aoVivo = useLiveCalmo(30_000);
+  // o detalhe guarda a linha e o botão do nome que o abriu (o foco volta a ele ao fechar)
+  const [detalhe, setDetalhe] = useState<{ linha: LinhaDoAgente; origem: HTMLElement } | null>(null);
+  const abre: AbrirAgente = (linha, origem) => setDetalhe({ linha, origem });
 
   const q = new URLSearchParams({ period: periodo.period });
   if (periodo.from && periodo.to) {
@@ -413,7 +418,7 @@ export function Agentes() {
         {haCartoes ? (
           <ul className="cartoes-agente">
             {mostradas.map((l, i) => (
-              <Cartao key={i} l={l} />
+              <Cartao key={i} l={l} abrir={abre} />
             ))}
           </ul>
         ) : (
@@ -431,26 +436,27 @@ export function Agentes() {
             </thead>
             <tbody>
               {visiveis.map((l, i) => (
-                <Linha key={`a${i}`} l={l} largura={largura === "seis" ? "seis" : "sete"} />
+                <Linha key={`a${i}`} l={l} largura={largura === "seis" ? "seis" : "sete"} abrir={abre} />
               ))}
               {semVisiveis.map((l, i) => (
-                <Linha key={`s${i}`} l={l} largura={largura === "seis" ? "seis" : "sete"} />
+                <Linha key={`s${i}`} l={l} largura={largura === "seis" ? "seis" : "sete"} abrir={abre} />
               ))}
             </tbody>
           </table>
         )}
+        {/* os controles de ver e recolher ficam dentro da região da lista: são dela */}
+        {haEscondidas && (
+          <button type="button" className="ver-lista" onClick={() => setExpandida(true)}>
+            {t("Ver a lista inteira ({n})", { n: int(linhas.length) })}
+          </button>
+        )}
+        {aberta && !procurando && (
+          <button type="button" className="ver-lista" onClick={() => setExpandida(false)}>
+            {t("Recolher")}
+          </button>
+        )}
       </div>
 
-      {haEscondidas && (
-        <button type="button" className="ver-lista" onClick={() => setExpandida(true)}>
-          {t("Ver a lista inteira ({n})", { n: int(linhas.length) })}
-        </button>
-      )}
-      {aberta && !procurando && (
-        <button type="button" className="ver-lista" onClick={() => setExpandida(false)}>
-          {t("Recolher")}
-        </button>
-      )}
       {aberta && mostra && (
         <div className="agentes-total">
           <p>
@@ -463,6 +469,8 @@ export function Agentes() {
           {total.semCusto > 0 && <p className="pequeno">{t("{n} sem dado de custo fora da soma", { n: int(total.semCusto) })}</p>}
         </div>
       )}
+      {mostra && <Rankings linhas={mostra.rows} abrir={abre} />}
+      {detalhe && <AgenteDetalhe linha={detalhe.linha} origem={detalhe.origem} onFechar={() => setDetalhe(null)} />}
     </main>
   );
 }
