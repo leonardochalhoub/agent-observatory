@@ -36,6 +36,13 @@ signed_off: true
 signed_off_by: supervisor:Cecília
 signed_off_at: 2026-12-25T11:37:44Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:fbb366bd370dda5b6ddc71d91fcac11476725c5945e68d2d42812bfe788a62d8
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T11:41:14Z
+accepted_tier: 1
+accepted_attempt_id: 72f99774-17ce-4c52-9220-708c76f66ec2
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:fbb366bd370dda5b6ddc71d91fcac11476725c5945e68d2d42812bfe788a62d8
+acceptance_record_digest: sha256:82affca8b7f6f5ba86c8a212403f76fa6e801f4d6e77ed624ed778b256e5c6c2
 ---
 
 Papel: worker Davi | especialista-dados-ts.
