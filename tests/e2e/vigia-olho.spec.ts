@@ -203,7 +203,9 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
 
 test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo fica inteiro ao lado do olho, em até duas linhas, nos três idiomas", async ({ page, start }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const app = await start({ env: { FABRICA_VIGIA_DIR: pasta() } });
+  const dir = pasta();
+  escreve(dir, "estado.json", estado("olhando"));
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
   // a cena tem cartão em andamento: o botão "Pausar movimento" aparece, como com os dados reais
   await cena(page);
   for (const idioma of ["pt", "es", "en"] as const) {
