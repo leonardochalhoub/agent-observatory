@@ -15,11 +15,17 @@ export interface Linha {
   semPreco: number;
 }
 
-/** O `gastos` da resposta de `/api/tokenomics`. `chegada`: read_at − ts das chamadas das últimas três horas, desde o arranque; `null` sem chamada. */
+/** A chegada: a medida (read_at − ts, em segundos) das chamadas lidas desde o arranque, e `total`, quantas chamadas há nas três horas (com ou sem tempo medido). */
+export interface Chegada extends Medida {
+  /** ausente em respostas antigas (antes do total); quando há, conta as chamadas com ou sem tempo medido */
+  total?: number;
+}
+
+/** O `gastos` da resposta de `/api/tokenomics`. `chegada`: a medida das chamadas das últimas três horas, desde o arranque; `null` sem medida. */
 export interface Gastos {
   corte: string | null;
   linhas: Linha[];
-  chegada: Medida | null;
+  chegada: Chegada | null;
 }
 
 export interface Recorte {
