@@ -1,0 +1,16 @@
+{
+  "Quadro": ["Tablero", "Board"],
+  "Agrupar por": ["Agrupar por", "Group by"],
+  "Épico": ["Épica", "Epic"],
+  "Responsável": ["Responsable", "Assignee"],
+  "Nenhum": ["Ninguno", "None"],
+  "Épico: todos": ["Épica: todas", "Epic: all"],
+  "{nome}, {n} abertas": ["{nome}, {n} abiertas", "{nome}, {n} open"],
+  "{nome}, 1 aberta": ["{nome}, 1 abierta", "{nome}, 1 open"],
+  "Recolher {coluna}": ["Contraer {coluna}", "Collapse {coluna}"],
+  "espera você": ["te espera", "waiting for you"],
+  "1 épico pronto, sem nada aberto": ["1 épica lista, sin nada abierto", "1 epic done, nothing open"],
+  "{n} épicos prontos, sem nada aberto": ["{n} épicas listas, sin nada abierto", "{n} epics done, nothing open"],
+  "Buscar épico, história ou responsável": ["Buscar épica, historia o responsable", "Search epic, story or assignee"],
+  "Nenhuma aqui": ["Ninguna aquí", "None here"]
+}
