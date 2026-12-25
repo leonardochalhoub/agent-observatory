@@ -47,6 +47,10 @@ tests:
   paths:
     - tests/unit/vigia-tela.spec.ts
     - tests/e2e/vigia-olho.spec.ts
+signed_off: true
+signed_off_by: supervisor:Lara
+signed_off_at: 2026-12-25T00:40:25Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:859fd40bbd3e5f7363e726a17649b13f70de055cc554d3073ef666d09d9c91d2
 ---
 Papel: worker Mia | especialista-telas. Esforço M, perfil standard. Modelo de partida: o do bind; não começar acima do necessário.
 
