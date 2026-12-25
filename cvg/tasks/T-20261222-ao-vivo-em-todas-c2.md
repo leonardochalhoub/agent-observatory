@@ -46,9 +46,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Aurora
+signed_off_at: 2026-12-25T15:42:53Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1eacd9c7bc7dc543d33b94a5929824572f2cc23fd482811c37ab11922c073f85
 ---
 Papel: worker Nilo | especialista-telas.
 
