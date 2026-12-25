@@ -35,10 +35,14 @@ evidence_refs: []
 signed_off: true
 signed_off_by: supervisor:Vera
 signed_off_at: 2026-12-25T06:42:17Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T06:46:41Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:d977f03cd18ff665f172a4475504a97e3bbff37e3d6af17b912fd8a740c0b75d
+accepted_tier: 1
+accepted_attempt_id: 769fad7d-f165-4154-84e6-d3b9d6f08e46
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d977f03cd18ff665f172a4475504a97e3bbff37e3d6af17b912fd8a740c0b75d
+acceptance_record_digest: sha256:5c43be5f6399ab3cbfff374ad7d39bd98bc87ae77070b1a6ad5557831349c01b
 ---
 
 ## Pedido do dono
