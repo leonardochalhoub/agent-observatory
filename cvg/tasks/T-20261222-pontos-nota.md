@@ -36,8 +36,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/agile-escala.spec.ts
+  na: "teste commitado antes do bind: tests/e2e/agile-escala.spec.ts"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
