@@ -657,3 +657,25 @@ test("A-13 (R-19): nas larguras 1272, 984, 800, 390 e 360 nada rola para o lado,
     expect(contraste.violations, `${largura}: contraste`).toEqual([]);
   }
 });
+
+test("AQ-13 (B-18): com um nome de épico de 50 letras, a 390 px o título fica em uma linha e as duas listas dividem a linha", async ({ page, start }) => {
+  const app = await start();
+  const { aviso, e } = await prepara(page);
+  // o maior nome real tem 50 letras: o da cena é inventado, do mesmo tamanho
+  const longo = "Entregas da Loja Aurora com o prazo à vista de todos".slice(0, 50);
+  await page.route(/\/api\/agile(\?.*)?$/, (rota) => {
+    const dados = agileDe(e);
+    return rota.fulfill({ json: { ...dados, epicos: dados.epicos.map((x) => (x.chave === "EP-40" ? { ...x, nome: longo } : x)) } });
+  });
+  await abre(page, app, aviso, "/agile?visao=quadro", 390, 780);
+  await quadroPronto(page);
+  const visao = page.getByRole("combobox", { name: "Visão", exact: true });
+  const epico = page.getByLabel("Épico", { exact: true });
+  await expect(epico.locator("option", { hasText: longo })).toHaveCount(1);
+  const [t, v, p] = await Promise.all([page.locator(".agile-cab h1").boundingBox(), visao.boundingBox(), epico.boundingBox()]);
+  expect(t!.height).toBeLessThanOrEqual(32); // uma linha de 28 px
+  expect(v!.width).toBeGreaterThanOrEqual(120);
+  expect(p!.width).toBeGreaterThanOrEqual(120);
+  expect(Math.abs(v!.y - p!.y)).toBeLessThanOrEqual(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
