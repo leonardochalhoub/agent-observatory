@@ -48,9 +48,10 @@ tests:
   paths:
     - tests/unit/quadro-agile-faixas.spec.ts
     - tests/e2e/agile-quadro.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Caio
+signed_off_at: 2026-12-25T08:13:24Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:6e4ebcd571be8a0bf9a23f87996a82ce976554f8264fdad45a832172138e8810
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
