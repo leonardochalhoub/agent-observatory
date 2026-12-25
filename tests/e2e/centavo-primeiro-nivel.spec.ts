@@ -1,4 +1,4 @@
-// T-20261225-centavo-primeiro-nivel: o bloco "Cada centavo tem dono" na aba Tokenomics (CP-1 a CP-6).
+// T-20261222-centavo-primeiro-nivel: o bloco "Cada centavo tem dono" na aba Tokenomics (CP-1 a CP-6).
 // A resposta de `/api/tokenomics` é a inventada de centavo-dados.ts. Nenhum número aqui é real: cada um tem a conta ao lado.
 // Ganchos do DOM: `#centavo` (a seção), `[data-papel]` (cada linha do primeiro nível, com o valor no texto), `[data-total]` (o total).
 import type { Page } from "@playwright/test";
@@ -32,7 +32,7 @@ const centavosDe = (texto: string): number => {
   return Number(m[1]!.replace(/\./g, "")) * 100 + Number(m[2]);
 };
 
-test("CP-1 (B-1, B-2, B-3, B-4, B-6): seis meses, português: título, texto, cinco linhas que somam o total, números e preço de tabela", async ({ page, start }) => {
+test("CP-1 (B-1, B-2, B-3, B-4, B-6): seis meses, português: título, texto, seis linhas que somam o total, números e preço de tabela", async ({ page, start }) => {
   const app = await start();
   await abre(page, app, "/tokenomics?periodo=6meses");
   const b = bloco(page);
@@ -40,9 +40,9 @@ test("CP-1 (B-1, B-2, B-3, B-4, B-6): seis meses, português: título, texto, ci
   await expect(b).toContainText("O token gasto na factory vai direto para SUPERVISORES e WORKERS especialistas.");
   // dentro das factories: supervisores 9,00 + workers 3,00 = 12,00 de 12,50 (juízes 0,30 e agentes 0,20): 12,00 ÷ 12,50 = 96%
   await expect(b).toContainText("De cada dólar gasto dentro das factories, 96 centavos vão para eles.");
-  // 9,00 + 3,00 + 0,30 + 0,20 + 5,10 = 17,60
+  // 9,00 + 3,00 + 0,30 + 0,20 + 5,00 + 0,10 = 17,60
   const linhas = await b.locator("[data-papel]").evaluateAll((els) => els.map((e) => e.textContent ?? ""));
-  expect(linhas).toHaveLength(5);
+  expect(linhas).toHaveLength(6);
   const soma = linhas.reduce((s, t) => s + centavosDe(t), 0);
   expect(soma).toBe(1760);
   expect(centavosDe((await b.locator("[data-total]").innerText()))).toBe(1760);
@@ -50,7 +50,8 @@ test("CP-1 (B-1, B-2, B-3, B-4, B-6): seis meses, português: título, texto, ci
   await expect(b.locator('[data-papel="worker"]')).toContainText("US$ 3,00");
   await expect(b.locator('[data-papel="juiz"]')).toContainText("US$ 0,30");
   await expect(b.locator('[data-papel="agente"]')).toContainText("US$ 0,20");
-  await expect(b.locator('[data-papel="bot"]')).toContainText("US$ 5,10");
+  await expect(b.locator('[data-papel="bot"]')).toContainText("US$ 5,00");
+  await expect(b.locator('[data-papel="avulso"]')).toContainText("US$ 0,10");
   // 176 chamadas (30+40+15+5+20+3+2+50+10+1), 1 sem preço (linha 4)
   await expect(b).toContainText("176 chamadas ao modelo, 1 sem preço");
   // especialidade: (9,00 + 2,50) ÷ 12,00 = 95,8%

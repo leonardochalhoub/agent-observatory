@@ -1,4 +1,4 @@
-// T-20261225-centavo-primeiro-nivel: `gastos` INVENTADO para a tela (CP-1 a CP-6). Nenhum nome, valor ou conversa é real.
+// T-20261222-centavo-primeiro-nivel: `gastos` INVENTADO para a tela (CP-1 a CP-6). Nenhum nome, valor ou conversa é real.
 // Factories: "Padaria Aurora" (padaria) e "Horta Vizinha" (horta). Bot: "atendimento-vale". Dólar em nano: 1 US$ = 1e9.
 // A conta de cada número dos testes está no contrato (cvg/tasks/T-20261225-centavo-primeiro-nivel.md, seção Testes).
 import { DADOS, JANELA } from "./tokenomics-dados";

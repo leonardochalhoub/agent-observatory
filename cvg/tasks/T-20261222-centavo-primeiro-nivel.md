@@ -1,5 +1,5 @@
 ---
-id: T-20261225-centavo-primeiro-nivel
+id: T-20261222-centavo-primeiro-nivel
 title: "Tokenomics: each cent has an owner, first level"
 titulo: "Cada centavo tem dono: o primeiro nível"
 status: ready
@@ -52,7 +52,7 @@ tests:
     - tests/e2e/tokenomics-equipe.spec.ts
 ---
 Papel: worker Luna | especialista-telas; leia a definição dela e atue como tal.
-Modelo de partida: Sonnet 5.6 `medium` (número que muda em quatro lugares e medida de tela).
+Modelo de partida: Haiku 5.5 `high` (ordem do dono, 24/12).
 
 # Tokenomics: cada centavo tem dono, primeiro nível
 
@@ -72,22 +72,22 @@ Modelo de partida: Sonnet 5.6 `medium` (número que muda em quatro lugares e med
 - A spec completa está na pasta de specs do dono, fora deste repositório (SPEC_F96_TOKENOMICS_CENTAVO.md). Nenhum número real ou nome real entra aqui: os testes usam dados inventados ("Padaria Aurora", "Horta Vizinha", "bot atendimento-vale").
 
 ## Goal
-A aba mostra, logo depois de "O que saiu", o bloco "Cada centavo tem dono": o título, o texto que diz que o token da factory vai direto para SUPERVISORES e WORKERS especialistas, com quantos centavos de cada dólar dentro da factory foram para eles, e o primeiro nível do gasto, em cinco fatias (supervisores, workers, juízes, outros agentes da factory e conversas com os bots). As fatias somam o total centavo por centavo. Segue o período e a factory da página. Cliques, últimas chamadas e ao vivo ficam fora desta folha.
+A aba mostra, logo depois de "O que saiu", o bloco "Cada centavo tem dono": o título, o texto que diz que o token da factory vai direto para SUPERVISORES e WORKERS especialistas, com quantos centavos de cada dólar dentro da factory foram para eles, e o primeiro nível do gasto, em fatias (supervisores, workers, juízes, outros agentes da factory, conversas com os bots e, se houver, agentes sem factory). As fatias somam o total centavo por centavo. Segue o período e a factory da página. Cliques, últimas chamadas e ao vivo ficam fora desta folha.
 
 ## Behavior
 - **B-1** texto e título. O bloco tem o título "Cada centavo tem dono" e, logo abaixo, a frase "O token gasto na factory vai direto para SUPERVISORES e WORKERS especialistas.", seguida da frase de centavos (D-B). [pedido: "adicione texto falando que os tokens da factory são gastos diretamente com supervisors e workers especialistas"] Prova: CP-1, CP-5.
 - **B-2** centavo que fecha. Todo número do primeiro nível é mostrado em centavos. As cinco fatias somam o total mostrado, centavo por centavo; o centavo que sobra ou falta vai para a fatia que o arredondamento mais mudou (D-A). O total é o do FinOps no mesmo período e factory. [pedido: "até o último centavo em tempo real"] Prova: CU-1, CU-2, CS-1, CP-1.
-- **B-3** primeiro nível. Cinco linhas, na ordem: Supervisores, Workers, Juízes e Outros agentes (gasto dentro de uma factory, por papel), e Conversas com os bots (todo gasto fora das factories, com o mesmo peso, inclusive o de bot dentro de factory). Cada linha mostra o valor e a porcentagem do total. [pedido: "total do período dividido entre SUPERVISORES, WORKERS e conversas com os bots"] Prova: CU-6, CS-2, CP-1.
+- **B-3** primeiro nível. Linhas, na ordem (mais "Agentes sem factory" no fim, D-D): Supervisores, Workers, Juízes e Outros agentes (gasto dentro de uma factory, por papel), e Conversas com os bots (com o mesmo peso, inclusive o de bot dentro de factory). Cada linha mostra o valor e a porcentagem do total. [pedido: "total do período dividido entre SUPERVISORES, WORKERS e conversas com os bots"] Prova: CU-6, CS-2, CP-1.
 - **B-4** três números e especialidade. O bloco mostra o número de chamadas e quantas ficaram sem preço ("176 chamadas ao modelo, 1 sem preço"; "nenhuma sem preço" quando zero). A chegada mostra "ainda medindo" enquanto `gastos.chegada` for `null`. A parte com especialidade declarada é a dos SUPERVISORES e WORKERS que têm especialista não genérico, em porcentagem com uma casa decimal, sem "0,0%" quando o total é zero. O gasto de "sem especialidade" dos workers não soma a nenhum especialista. [pedido: "supervisors e workers especialistas"] A chegada vem da mesma regra de medida (P3, parte seguinte). Prova: CU-3, CU-4, CS-3, CP-1.
 - **B-5** período e factory. Todos os números seguem o período e a factory da página. Com uma factory escolhida, o primeiro nível mostra só os papéis dela, sem a linha de conversas com os bots, e a frase "As conversas com os bots não são de nenhuma factory." Sem gasto dentro das factories no recorte, a frase "Nenhum gasto dentro das factories neste período." (ou "dentro dela"), sem erro e sem zero inventado. [pedido: "segue período e factory"] Prova: CU-5, CP-2, CP-3, CP-4.
 - **B-6** preço de tabela. O bloco diz que o valor é o preço de tabela da API e que não é cobrança: "Preço de tabela da API: o que estas chamadas custariam pela API. Não é cobrança." [pedido: "O preço de tabela é o que custaria pela API"] Prova: CP-1, CP-5.
 - **B-7** idioma, tema, largura e teclado. Os três idiomas, os dois temas e as larguras 1272, 984 e 390 px, sem rolar para o lado, com mouse, toque e teclado; o título cabe em uma linha a 390 px. [pedido: "funcionar com mouse, toque e teclado, em 1272, 984 e 390 px, no claro e no escuro, nos três idiomas, sem rolar para o lado"] Prova: CP-5, CP-6.
 
 ## Decisões
-- **D-A (centavo).** Cada parte vira centavos por arredondamento meio para cima, sobre a soma em nano-dólar (inteiros). A diferença para o total de cima vai, um centavo por vez, para a parte com a maior mudança de arredondamento (em valor absoluto, em centavos); empate vai para a primeira da lista. O total é o de cima, em centavos. Função: `centavosDe(partes, total)`.
+- **D-A (centavo).** Cada parte vira centavos por arredondamento meio para cima, sobre a soma em nano-dólar (inteiros). A diferença para o total de cima vai, um centavo por vez, para a parte que o arredondamento mais mudou NO SENTIDO DA CORREÇÃO (falta: a que mais perdeu; sobra: a que mais ganhou); empate vai para a primeira da lista. Função: `centavosDe(partes, total)`. A tela reparte em dois passos, como os níveis da parte seguinte: primeiro dentro das factories e fora delas contra o total; depois os papéis de cada lado contra os centavos do lado (`centavosDe(papeis, centavosDoLado * 10_000_000)`).
 - **D-B (frase de centavos).** N = arredondamento de 100 × (supervisores + workers) ÷ (gasto dentro das factories). Se o arredondamento der 100 e sobrar centavo para fora (outro papel dentro da factory), N é 99: nunca se diz "cada centavo" quando não é. Só com as outras partes exatamente zero a frase diz "Cada centavo gasto dentro das factories foi para eles." (ou "dentro dela").
 - **D-C (papel).** O papel de tela é um de Supervisores, Workers, Juízes, Outros agentes ou Conversas com os bots. O sub-worker (delegado de quem também foi delegado) vira Worker. Bot (`run.kind = 'bot'`) vai para Conversas com os bots, mesmo dentro de factory.
-- **D-D (fora das factories).** Todo gasto sem factory (factory `null`) é Conversas com os bots nesta folha. A fatia "agentes sem factory" é da parte seguinte.
+- **D-D (fora das factories).** Fora das factories há duas fatias: "Conversas com os bots" (papel `bot`) e "Agentes sem factory" (qualquer outro papel com factory `null`, `data-papel="avulso"`), que só aparece quando o valor não é zero. Em `resumo`, `bots` é só o papel `bot` e `avulsos` é o resto de fora. Agente que não é bot nunca é chamado de conversa com bot.
 - **D-E (especialidade).** `quem` é a última parte de `run.especialista` (depois do último `:`); vazio ou ausente é `null` ("sem especialidade"). `general-purpose`, `claude`, `Explore`, `Plan` e `fork` são genéricos: aparecem com o nome, mas não contam como especialidade declarada. Bot: `quem` é `repoOf(cwd, projeto)`.
 - **D-F (chamadas).** Conta todas as chamadas do período, como o FinOps: as das execuções `fabrica_role` também entram (a consulta extra sai vazia hoje). "Sem preço" é chamada com preço `null` e que não é `noTokens` (o mesmo critério de `missing` no FinOps).
 - **D-G (chegada).** `chegada` vai `null` nesta folha. A linha mostra "ainda medindo". As medidas de chegada (mediana, p90, p99) são da parte seguinte.
@@ -96,7 +96,7 @@ A aba mostra, logo depois de "O que saiu", o bloco "Cada centavo tem dono": o t�
 
 ## Código (o que mudar, por arquivo)
 Sete arquivos fora de `tests/`, dentro do limite de doze.
-- `src/lib/gastos.ts` (novo): a conta pura, sem DOM nem banco. Tipos `Papel`, `Linha`, `Gastos` (a forma do item B da spec, com `chegada` opcional e nula nesta folha), `Resumo`. Funções exportadas, que os testes importam: `centavosDe(partes, total)` (D-A); `resumo(gastos, {de, ate, factory})` devolve `Resumo` com `total`, `dentro` (factory não nula e papel que não é bot), `bots` (o resto: sem factory ou papel bot), `porPapel` (`supervisor`, `worker`, `juiz`, `agente`, dentro), `chamadas` e `semPreco`, tudo em nano; `parteDeN(resumo)` (D-B, `null` sem gasto dentro); `todoCentavo(resumo)` (D-B: a frase de "cada centavo"); `especialidadeDe(resumo)` (D-E, em porcentagem, `null` quando não há gasto de supervisor e worker). Só soma inteiros de nano-dólar; converte em centavos no fim.
+- `src/lib/gastos.ts` (novo): a conta pura, sem DOM nem banco. Tipos `Papel`, `Linha`, `Gastos` (a forma do item B da spec, com `chegada` opcional e nula nesta folha), `Resumo`. Funções exportadas, que os testes importam: `centavosDe(partes, total)` (D-A); `resumo(gastos, {de, ate, factory})` devolve `Resumo` com `total`, `dentro` (factory não nula e papel que não é bot), `bots` (papel bot), `avulsos` (factory nula e papel que não é bot), `porPapel` (`supervisor`, `worker`, `juiz`, `agente`, dentro), `chamadas` e `semPreco`, tudo em nano; `parteDeN(resumo)` (D-B, `null` sem gasto dentro); `todoCentavo(resumo)` (D-B: a frase de "cada centavo"); `especialidadeDe(resumo)` (D-E, em porcentagem, `null` quando não há gasto de supervisor e worker). Só soma inteiros de nano-dólar; converte em centavos no fim.
 - `src/server/gastos.ts` (novo): `gastosDaResposta(db, chamadas, dona, diaDe)` devolve `Gastos`. `chamadas` é o `Map` de `montaContas`; a função junta as chamadas das execuções `fabrica_role`. Para cada chamada: dia (pelo `diaDe`, o `diaBR` de `tokenomics.ts`), factory (`dona`, ou `null` se for `SEM_FACTORY`), papel (`papeisDoGrafo`, com D-C), `quem` (D-E) e a soma de nano e de chamadas. `diaDe` entra por parâmetro para não criar import circular com `tokenomics.ts`.
 - `src/server/tokenomics.ts` (só o campo `gastos`): `montaContas` passa `chamadas` e `dona` (já calculados ali) para `gastosDaResposta` e devolve `gastos` na resposta. Nada mais muda na conta existente.
 - `src/components/tokenomics/centavo.tsx` (novo): o bloco. Recebe `dados` (com `gastos` opcional), `de`, `ate` e `factory`. Renderiza `section#centavo` com `aria-labelledby`, o título em `h2`, o texto, os três números, a trilha (barra de cinco segmentos com `aria-hidden`) e a lista de linhas. Ganchos que os testes usam: cada linha do primeiro nível é um elemento com `data-papel="supervisor|worker|juiz|agente|bot"` e o valor no texto ("US$ 9,00"); o total é um elemento com `data-total`. Sem cor fixa: os tokens `--tk-fact` e o novo `--tk-fora` do CSS.
@@ -121,6 +121,7 @@ Os valores entre `{}` são os mesmos nos três idiomas (`idioma.spec.ts`).
 - "Juízes" → "Jueces" · "Judges"
 - "Outros agentes" → "Otros agentes" · "Other agents"
 - "Conversas com os bots" → "Conversaciones con los bots" · "Conversations with the bots"
+- "Agentes sem factory" → "Agentes sin factory" · "Agents outside factories"
 - "{n} chamadas ao modelo, nenhuma sem preço" → "{n} llamadas al modelo, ninguna sin precio" · "{n} calls to the model, none without a price"
 - "{n} chamadas ao modelo, {sem} sem preço" → "{n} llamadas al modelo, {sem} sin precio" · "{n} calls to the model, {sem} without a price"
 - "{p} do que eles gastaram tinha especialidade declarada" → "{p} de lo que ellos gastaron tenía especialidad declarada" · "{p} of what they spent had a declared specialty"
@@ -147,7 +148,7 @@ Dados: `tests/e2e/centavo-dados.ts` tem `GASTOS` (dez linhas) e `DADOS_CENTAVO` 
 | 10 | 24/12 | (null) | agente | general-purpose | 0,10 | 1 | 0 |
 
 Contas (US$, chamadas):
-- Seis meses (18 a 24/12): total 17,60 = 12,50 dentro + 5,10 fora (bots 5,00 + 0,10). Supervisores 9,00 (7,00 + 2,00); Workers 3,00 (1,50 + 0,50 + 1,00); Juízes 0,30; Outros agentes 0,20. Chamadas 176 (30+40+15+5+20+3+2+50+10+1); sem preço 1. N = 12,00 ÷ 12,50 = 96. Especialidade = (9,00 + 2,50) ÷ 12,00 = 95,8%.
+- Seis meses (18 a 24/12): total 17,60 = 12,50 dentro + 5,10 fora (bots 5,00; agentes sem factory 0,10). Supervisores 9,00 (7,00 + 2,00); Workers 3,00 (1,50 + 0,50 + 1,00); Juízes 0,30; Outros agentes 0,20. Chamadas 176 (30+40+15+5+20+3+2+50+10+1); sem preço 1. N = 12,00 ÷ 12,50 = 96. Especialidade = (9,00 + 2,50) ÷ 12,00 = 95,8%.
 - Semana (21 a 24/12): total 14,60 = 9,50 dentro + 5,10 fora. Chamadas 146; sem preço 1. N = 9,00 ÷ 9,50 = 94,7, arredonda para 95. Especialidade = (6,00 + 2,50) ÷ 9,00 = 94,4%.
 - Hoje (24/12): total 1,10 = 1,00 dentro + 0,10 fora. Chamadas 11; sem preço 0. N = 1,00 ÷ 1,00 = 100 com as outras partes zero: frase "Cada centavo gasto dentro das factories foi para eles.". Especialidade 100%.
 - Horta, seis meses: dentro 2,50 (2,00 + 0,30 + 0,20), sem linha de bots. N = 2,00 ÷ 2,50 = 80. Especialidade 100%.
@@ -167,7 +168,7 @@ Contas (US$, chamadas):
 - **CS-3 (B-4, falha):** sem chamada, `linhas = []`, `corte = null`, `chegada = null`. Com chamadas, `corte` é o instante da chamada mais nova contada.
 
 **Tela, `tests/e2e/centavo-primeiro-nivel.spec.ts`** (resposta de `/api/tokenomics` com `DADOS_CENTAVO`, idioma e tema por cookie, como `tokenomics-historia.spec.ts`):
-- **CP-1 (B-1, B-2, B-3, B-4, B-6):** seis meses, português, 1272 px. Título "Cada centavo tem dono"; "O token gasto na factory vai direto para SUPERVISORES e WORKERS especialistas."; "De cada dólar gasto dentro das factories, 96 centavos vão para eles."; as cinco linhas: "US$ 9,00", "US$ 3,00", "US$ 0,30", "US$ 0,20", "US$ 5,10"; o total "US$ 17,60"; a soma das cinco linhas em centavos é 1760; "176 chamadas ao modelo, 1 sem preço"; "95,8% do que eles gastaram tinha especialidade declarada"; "ainda medindo"; "Preço de tabela da API".
+- **CP-1 (B-1, B-2, B-3, B-4, B-6):** seis meses, português, 1272 px. Título "Cada centavo tem dono"; "O token gasto na factory vai direto para SUPERVISORES e WORKERS especialistas."; "De cada dólar gasto dentro das factories, 96 centavos vão para eles."; as seis linhas: "US$ 9,00", "US$ 3,00", "US$ 0,30", "US$ 0,20", "US$ 5,00", "US$ 0,10"; o total "US$ 17,60"; a soma das seis linhas em centavos é 1760; "176 chamadas ao modelo, 1 sem preço"; "95,8% do que eles gastaram tinha especialidade declarada"; "ainda medindo"; "Preço de tabela da API".
 - **CP-2 (B-5):** "Hoje" (seletor de período): total "US$ 1,10"; "Cada centavo gasto dentro das factories foi para eles."; "11 chamadas ao modelo, nenhuma sem preço"; "100%".
 - **CP-3 (B-5):** factory "Horta Vizinha" (seletor `#f-f` com valor `horta`), seis meses: total "US$ 2,50"; "De cada dólar gasto dentro dela, 80 centavos vão para eles."; "As conversas com os bots não são de nenhuma factory."; nenhuma linha "Conversas com os bots" dentro de `#centavo`.
 - **CP-4 (B-5):** Horta e "Hoje": "Nenhum gasto dentro dela neste período."; nenhum "US$ 0,00" dentro de `#centavo`.
@@ -252,7 +253,7 @@ eval_1 && eval_2
 ```
 
 ## Papéis
-- supervisor: Valentina | agentspec:architect:genai-architect
+- supervisor: Dalva | agentspec:architect:genai-architect
 - worker: Luna | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
@@ -293,9 +294,6 @@ Os arquivos abaixo não mudam nesta folha, um por linha:
 - tests/e2e/tokenomics-acertos.spec.ts
 
 ## Open Questions
-- "Agentes sem factory" (agente fora de factory que não é bot) entra na parte seguinte. Nesta folha ele fica em "Conversas com os bots" (D-D).
 - A chegada fica "ainda medindo" (D-G): as medidas (mediana, p90, p99, quantas) são da parte seguinte, com a consulta de chegada.
-- O número de uma semana do anexo, o do gasto dentro das factories, não reproduz com a regra de centavos (D-A): a conta dá um centavo a menos nas factories, e a fatia de conversas com os bots absorve a diferença. Conferido fora do repositório; o dono confirma antes da entrega.
-- Especialista: a parte de servidor é TypeScript, mas a maior parte é tela. A folha usa `especialista-telas`; se o dono preferir `especialista-dados-ts` para a conta, a troca é só na seção Papéis.
-- Orçamento: o `taskspec` conta sete arquivos fora de `tests/` para uma folha S (dois caminhos de orçamento); o aviso de tamanho aparece no `validate`. A Factory aceita até doze arquivos por pedido do dono. Fica para o dono decidir se a folha vira duas (conta e tela), como a spec sugeria.
+- A semana do anexo difere em um centavo nas factories quando se reparte em um passo só; a repartição em dois passos (D-A) é a que vale.
 - Sub-worker vira Worker na tela (D-C). Se o dono quiser "sub-worker" como linha própria, é uma mudança de papel na conta.

@@ -1,4 +1,4 @@
-// T-20261225-centavo-primeiro-nivel: `gastos` da resposta de montaContas (CS-1 a CS-3), num banco temporário com dados inventados.
+// T-20261222-centavo-primeiro-nivel: `gastos` da resposta de montaContas (CS-1 a CS-3), num banco temporário com dados inventados.
 // Nomes inventados: "padaria-aurora", "horta-vizinha", bot "atendimento-vale". Nenhum dado real.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -1,4 +1,4 @@
-// T-20261225-centavo-primeiro-nivel: a conta pura do bloco "Cada centavo tem dono" (CU-1 a CU-6).
+// T-20261222-centavo-primeiro-nivel: a conta pura do bloco "Cada centavo tem dono" (CU-1 a CU-6).
 // Dados inventados ("Padaria Aurora", "Horta Vizinha"). Valores em nano-dólar (1 centavo = 10_000_000 nano).
 import { describe, expect, test } from "vitest";
 import { centavosDe, especialidadeDe, parteDeN, resumo, todoCentavo, type Linha } from "../../src/lib/gastos";
@@ -95,13 +95,14 @@ describe("CU-5 (B-5): período e factory do recorte", () => {
     const r = resumo({ corte: null, linhas, chegada: null }, { de: DIA, ate: DIA, factory: "horta" });
     expect(r.dentro).toBe(0);
   });
-  test("sem factory, o mesmo dia: total 1,10; dentro 1,00; chamadas 2; sem preço 0; bots 0,10", () => {
+  test("sem factory, o mesmo dia: total 1,10; dentro 1,00; chamadas 2; sem preço 0; bots 0; agentes sem factory 0,10", () => {
     const r = resumo({ corte: null, linhas, chegada: null }, todas);
     expect(r.total).toBe(1_100_000_000);
     expect(r.dentro).toBe(1_000_000_000);
     expect(r.chamadas).toBe(2);
     expect(r.semPreco).toBe(0);
-    expect(r.bots).toBe(100_000_000);
+    expect(r.bots).toBe(0);
+    expect(r.avulsos).toBe(100_000_000);
   });
   test("dia fora do recorte não conta", () => {
     const r = resumo({ corte: null, linhas: [{ ...linhas[0]!, dia: "2026-12-23" }], chegada: null }, todas);
