@@ -365,5 +365,46 @@
       "licenca": "CC0",
       "pagina": "https://commons.wikimedia.org/wiki/File:Conveyor_system_in_a_factory.jpg"
     }
+  },
+  "equipe": {
+    "horasUteisDia": 6.5,
+    "diasMes": 21,
+    "papeis": [
+      { "id": "lider", "nome": "Sênior ou Lead", "salario": [16000, 17000, 18000], "rende": 1, "de": "dono (pedido: salário 16.000 a 18.000)" },
+      { "id": "pleno", "nome": "Pleno", "salario": [10000, 11000, 12000], "rende": 0.77, "de": "F93, seção 4" },
+      { "id": "junior", "nome": "Júnior", "salario": [4000, 4000, 4000], "rende": 0.41, "de": "F93, seção 4" },
+      { "id": "gerente", "nome": "Gerente de produto ou de projeto", "salario": [12000, 15000, 18000], "rende": 0, "de": "F93, seção 4" },
+      { "id": "analista", "nome": "Analista de projetos", "salario": [8000, 8000, 8000], "rende": 0, "de": "F93, seção 4" }
+    ],
+    "itens": {
+      "decimo": { "divisor": 12, "de": "lei" },
+      "terco": { "divisor": 36, "de": "lei" },
+      "fgts": { "taxa": 0.08, "de": "lei" },
+      "inss": { "taxa": 0.278, "de": "lei: 20% + 2% + 5,8%; F2" },
+      "vale": { "valor": 1000, "de": "dono" },
+      "saude": { "porPessoa": 709.5, "de": "F3" },
+      "familia": { "fator": 2.79, "de": "F4" },
+      "odonto": { "porPessoa": 20, "de": "hipótese" },
+      "ppr": { "mesesPorAno": 1, "de": "hipótese; F5 não fixa valor" }
+    },
+    "equipes": [
+      { "pessoas": 3, "quantos": { "lider": 1, "pleno": 1, "gerente": 1 } },
+      { "pessoas": 8, "quantos": { "lider": 2, "pleno": 3, "junior": 1, "gerente": 1, "analista": 1 } },
+      { "pessoas": 20, "quantos": { "lider": 4, "pleno": 8, "junior": 4, "gerente": 2, "analista": 2 } }
+    ],
+    "descontos": {
+      "ferias": { "num": 12, "den": 11, "de": "lei: CLT art. 130 (não conferido nesta folha)" },
+      "contratar": { "meses": 1, "paga": false, "de": "hipótese" },
+      "rampa": { "meses": 3, "paga": true, "de": "hipótese: subida reta nos 6 meses de F11 perde metade" },
+      "espera": { "texto": "não descontada, sem fonte; isso favorece a equipe" }
+    },
+    "referencias": [
+      { "id": "F2", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" },
+      { "id": "F3", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" },
+      { "id": "F4", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" },
+      { "id": "F5", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" },
+      { "id": "F6", "titulo": "Custo do funcionário CLT: encargos, provisões e quanto custa de verdade (2026)", "url": "https://valorfinal.com.br/guia/custo-funcionario", "consulta": "2026-12-24", "nota": "igual à fonte 6 de fontes (encargos); conferir com a seção 8 da F93" },
+      { "id": "F11", "titulo": null, "url": null, "consulta": null, "nota": "não copiado nesta folha: a seção 8 da F93 está fora do repositório" }
+    ]
   }
 }
