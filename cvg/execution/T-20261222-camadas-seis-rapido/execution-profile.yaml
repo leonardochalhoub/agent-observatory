@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-camadas-seis-rapido@41c6ff7e88e2",
+    "epoch": "T-20261222-camadas-seis-rapido@ed987b4454da",
     "grants": [
       {
         "capability": "fs.read",
@@ -316,7 +316,7 @@
     "id": "T-20261222-camadas-seis-rapido",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-camadas-seis-rapido.md",
-      "sha256": "41c6ff7e88e216a69518903eded04083a3e8734bcaadf2e88196a4d221ee898e"
+      "sha256": "ed987b4454da428ff5a43ba9b04f321b2823e2043a37cbbef38132998e762032"
     }
   },
   "topology": {
