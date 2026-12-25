@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { GET } from "../../src/app/api/stream/route";
-import { estadoDaPilula, rotuloAoVivo } from "../../src/components/data";
+import { estadoDaPilula } from "../../src/components/data";
 import { define } from "../../src/lib/idioma";
 import { type Db, openDb } from "../../src/server/db";
 import { leituraParada } from "../../src/server/fontes";
@@ -82,13 +82,14 @@ describe("PE-6 o que a tela diz", () => {
     expect(estadoDaPilula({ ...base, parada: null })).toBe("vivo");
   });
 
-  test("o quadro diz a hora da última volta, nos três idiomas", () => {
+  // folha ao-vivo-em-todas: o texto "atrasado · dados de HH:MM:SS" era do LiveStatus, que saiu; a pílula diz o estado e a hora (AT/PE-7)
+  test("o estado da pílula é 'atrasado' com a hora da última volta, sem reconectar", () => {
     const agora = fimMs + 300_000;
-    expect(rotuloAoVivo(true, agora, fimMs)).toBe("atrasado · dados de 14:18:05");
-    expect(rotuloAoVivo(false, agora, fimMs)).toBe("reconectando…");
+    expect(estadoDaPilula({ ...base, agora, parada: fimMs })).toBe("atrasado");
+    expect(estadoDaPilula({ ...base, agora, parada: fimMs, online: false })).toBe("sem-conexao");
     define("es");
-    expect(rotuloAoVivo(true, agora, fimMs)).toBe("con retraso · datos de 14:18:05");
+    expect(estadoDaPilula({ ...base, agora, parada: fimMs })).toBe("atrasado");
     define("en");
-    expect(rotuloAoVivo(true, agora, fimMs)).toBe("delayed · data as of 14:18:05");
+    expect(estadoDaPilula({ ...base, agora, parada: fimMs })).toBe("atrasado");
   });
 });

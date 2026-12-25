@@ -6,7 +6,8 @@ import { t, traduz, type Chave } from "@/lib/idioma";
 import { curto, porcento } from "@/lib/numero";
 import { classeDaAbertura, NOME_DO_PAPEL, TEXTO_ABERTURA } from "@/lib/papel";
 import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
-import { useBusca } from "./data";
+import { useBusca, useLiveCalmo } from "./data";
+import { AoVivo } from "./AoVivo";
 import { Estado } from "./Estado";
 import { enderecoDaFactory } from "./FactoryNoTopo";
 import { contagem, dataCurta, duration, int, modeloCurto, NO_DATA, STATUS, usd } from "./format";
@@ -306,7 +307,8 @@ export function Traces() {
   const chave = chaveDe(ordem, filtros, alvo);
   // as linhas da lista são de um recorte só; `chave` diz de qual. Enquanto o recorte novo não chega, ficam as linhas antigas, marcadas como antigas.
   // `erro`: o pedido deste recorte falhou (sem linhas, com "Tentar de novo"). `porFactory`: a conta por factory, quando o servidor a manda.
-  const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[]; stats: TraceStats | null; opcoes: Opcoes; porFactory: Record<string, number> | null; erro: boolean }>({ chave: "", count: 0, rows: [], stats: null, opcoes: SEM_OPCOES, porFactory: null, erro: false });
+  // `certo`: a hora (ms) dos números da última resposta deste recorte (`x-dados-de`), que a pílula mostra
+  const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[]; stats: TraceStats | null; opcoes: Opcoes; porFactory: Record<string, number> | null; erro: boolean; certo: number | null }>({ chave: "", count: 0, rows: [], stats: null, opcoes: SEM_OPCOES, porFactory: null, erro: false, certo: null });
   // com a factory escolhida, a conta das linhas da faixa vem de um pedido sem ela (`limit=1`: só a conta)
   const idDaFactory = alvo?.startsWith("factory=") ? alvo.slice("factory=".length) : null;
   const semFactoria = useBusca<{ count: number; porFactory?: Record<string, number> }>(idDaFactory !== null ? "/api/traces?limit=1" : null);
@@ -329,12 +331,12 @@ export function Traces() {
   const pendente = useRef<AbortController | null>(null);
 
   // offset 0 troca a lista; offset > 0 soma. Um pedido novo cancela o anterior, então resposta atrasada não entra no recorte errado.
-  const buscar = (o: Ordem, f: Filtros, offset: number, recorte: string | null) => {
+  const buscar = (o: Ordem, f: Filtros, offset: number, recorte: string | null, limite = PAGINA) => {
     pendente.current?.abort();
     const pedido = new AbortController();
     pendente.current = pedido;
     const k = chaveDe(o, f, recorte);
-    const query = new URLSearchParams({ sort: o.sort, dir: o.dir, limit: String(PAGINA), offset: String(offset) });
+    const query = new URLSearchParams({ sort: o.sort, dir: o.dir, limit: String(limite), offset: String(offset) });
     if (recorte) {
       const [nome, valor] = recorte.split("=") as [string, string];
       query.set(nome, valor);
@@ -351,12 +353,13 @@ export function Traces() {
         if (!r.ok) throw new Error(String(r.status));
         const p = (await r.json()) as TracePage & { porFactory?: Record<string, number> };
         if (pedido.signal.aborted) return;
+        const certo = Date.parse(r.headers.get("x-dados-de") ?? "") || Date.now();
         // `stats` é o total do recorte: a página seguinte não muda os cartões
-        setLista((atual) => ({ chave: k, count: p.count, rows: offset > 0 ? [...atual.rows, ...p.rows] : p.rows, stats: offset > 0 ? atual.stats : p.stats, opcoes: p.opcoes ?? atual.opcoes, porFactory: p.porFactory ?? atual.porFactory, erro: false }));
+        setLista((atual) => ({ chave: k, count: p.count, rows: offset > 0 ? [...atual.rows, ...p.rows] : p.rows, stats: offset > 0 ? atual.stats : p.stats, opcoes: p.opcoes ?? atual.opcoes, porFactory: p.porFactory ?? atual.porFactory, erro: false, certo }));
       })
       .catch(() => {
-        // falha: o dado antigo sai e entra o erro com "Tentar de novo"; sem `stats` o bloco não aparece; a página não quebra
-        if (!pedido.signal.aborted && offset === 0) setLista((atual) => ({ chave: k, count: 0, rows: [], stats: null, opcoes: atual.opcoes, porFactory: null, erro: true }));
+        // falha: o dado antigo sai e entra o erro com "Tentar de novo"; sem `stats` o bloco não aparece; a página não quebra. A hora dos números fica (a pílula diz desde quando)
+        if (!pedido.signal.aborted && offset === 0) setLista((atual) => ({ chave: k, count: 0, rows: [], stats: null, opcoes: atual.opcoes, porFactory: null, erro: true, certo: atual.certo }));
       });
   };
 
@@ -399,6 +402,12 @@ export function Traces() {
   const erro = pronto && lista.erro;
   const restam = pronto ? lista.count - linhas.length : 0;
   const ativos = (filtros.papel ? 1 : 0) + (filtros.tarefa ? 1 : 0) + (filtros.projeto ? 1 : 0) + (filtros.modelo ? 1 : 0) + (filtros.periodo ? 1 : 0) + (filtros.erro ? 1 : 0) + (filtros.q ? 1 : 0);
+  // a lista se refaz sozinha a cada aviso ao vivo (no máximo a cada 15 s): mesmo recorte, e as linhas já mostradas ficam (200 é o máximo do servidor)
+  const aoVivo = useLiveCalmo(15_000);
+  useEffect(() => {
+    if (!lido || aoVivo === 0) return;
+    buscar(ordem, filtros, 0, alvo, Math.min(200, Math.max(PAGINA, linhas.length)));
+  }, [aoVivo]);
   // clicar numa coluna nova usa o sentido de costume da ordem dela; a mesma coluna inverte
   const ordenar = (sort: SortKey) =>
     setOrdem((o) => (o.sort === sort ? { sort, dir: o.dir === "desc" ? "asc" : "desc" } : { sort, dir: ORDENS[sort][0] }));
@@ -413,6 +422,9 @@ export function Traces() {
 
   return (
     <>
+      <div className="ao-cab">
+        <AoVivo dados={pronto ? lista.certo : null} />
+      </div>
       {stats && <Recorte s={stats} />}
       <div className="traces-filtros" role="group" aria-label={t("Filtros de traces")}>
         <RecorteDaLista />
@@ -448,7 +460,7 @@ export function Traces() {
             <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} />
           </label>
           <p className="muted contador" data-testid="traces-contador">
-            {pronto ? t(lista.count === 1 ? "{x} de {n} trace" : "{x} de {n} traces", { x: int(linhas.length), n: int(lista.count) }) : ""}
+            {pronto && !erro ? t(lista.count === 1 ? "{x} de {n} trace" : "{x} de {n} traces", { x: int(linhas.length), n: int(lista.count) }) : ""}
           </p>
         </span>
         {ativos > 0 && (
@@ -511,6 +523,7 @@ export function Traces() {
           <Cartao key={x.id} x={x} />
         ))}
       </ul>
+      {!pronto && linhas.length === 0 && <Estado tipo="carregando" />}
       {erro && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: () => buscar(ordem, filtros, 0, alvo) }} />}
       {pronto && !erro && linhas.length === 0 && ativos > 0 && (
         <div className="traces-vazio" data-testid="traces-vazio">

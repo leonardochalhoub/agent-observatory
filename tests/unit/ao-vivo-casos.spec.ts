@@ -1,9 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { atinge, esperaDe, rotuloAoVivo } from "../../src/components/data";
+import { atinge, esperaDe } from "../../src/components/data";
 import { lanesOf } from "../../src/lib/timeline";
-
-// 18:05:09 UTC é 15:05:09 em São Paulo (UTC-3, sem horário de verão)
-const T = Date.parse("2026-12-14T18:05:09.000Z");
 
 // nó mínimo no formato de runTree (só os campos que a linha do tempo lê)
 const node = (id: number, status: string, startedAt: string | null, endedAt: string | null) =>
@@ -31,17 +28,5 @@ describe("ao vivo: casos da tabela", () => {
 
   test("filtro de atinge: a lista vê qualquer aviso; a execução vê só o seu id", () => {
     expect([atinge([1, 2], null), atinge([1, 2], 2), atinge([1, 2], 3)]).toEqual([true, true, false]);
-  });
-
-  test("rótulo conectado com hora: ao vivo · dados de HH:MM:SS de São Paulo", () => {
-    expect(rotuloAoVivo(true, T)).toBe("ao vivo · dados de 15:05:09");
-  });
-
-  test("rótulo conectado sem hora: ao vivo", () => {
-    expect(rotuloAoVivo(true, null)).toBe("ao vivo");
-  });
-
-  test("rótulo caído: reconectando…", () => {
-    expect(rotuloAoVivo(false, T)).toBe("reconectando…");
   });
 });

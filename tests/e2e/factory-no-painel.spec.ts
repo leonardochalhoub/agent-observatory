@@ -103,7 +103,7 @@ test("FP-7 legado: /finops?factory=brisa abre com o título na faixa e sem h1 da
   await expect(page.locator("main h1")).toHaveCount(0);
 });
 
-test("FP-8 a linha do título do quadro tem 28 px com a conexão em espera, e os cartões à vista por coluna já nascem como depois (B-13)", async ({ page, start }) => {
+test("FP-8 a linha do título do quadro tem 32 px (a pílula) com a conexão em espera, nunca diz reconectando, e os cartões à vista por coluna já nascem como depois (B-13)", async ({ page, start }) => {
   const app = await comFactories(start);
   await page.setViewportSize({ width: 1248, height: 790 });
   await cena(page);
@@ -114,9 +114,11 @@ test("FP-8 a linha do título do quadro tem 28 px com a conexão em espera, e os
   });
   await page.goto(app.url("/"));
   await expect(page.getByTestId("quadro-cartao").first()).toBeVisible();
-  await expect(page.locator(".quadro-cab .aviso-conexao button")).toBeVisible();
+  // folha ao-vivo-em-todas: a pílula é o aviso; ela nasce com a altura final e não diz "reconectando"
+  await expect(page.locator(".quadro-cab .ao-pilula")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("reconectando");
   const cab = await page.locator(".quadro-cab").evaluate((e) => Math.round(e.getBoundingClientRect().height));
-  expect(cab, "altura da linha do título (B-13)").toBe(28);
+  expect(cab, "altura da linha do título (B-13): a pílula de 32 px").toBe(32);
   const aVista = () => Promise.all(Object.keys(colunas()).map((id) => page.getByTestId(`coluna-${id}`).getByTestId("quadro-cartao").count()));
   const noComeco = await aVista();
   await page.waitForTimeout(2500);

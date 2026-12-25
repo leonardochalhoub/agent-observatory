@@ -11,7 +11,6 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 vi.mock("../../src/components/data", () => ({
   useBusca: () => ({ ...busca.atual, tentar: () => {}, certo: null }),
   useLiveCalmo: () => 0,
-  LiveStatus: () => null,
 }));
 
 const ESTADOS = ["planned", "in_progress", "needs_you", "waiting", "done", "canceled"];

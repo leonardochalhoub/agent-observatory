@@ -7,7 +7,9 @@ import { janelaDaLista } from "@/lib/janela-da-lista";
 import { NOME_DO_PAPEL } from "@/lib/papel";
 import type { PassoDoTrace, PassosDoTrace } from "@/server/trace-passos";
 import type { TraceDetalhe as Dados, Vinculo } from "@/server/traces";
+import { AoVivo } from "./AoVivo";
 import { useCaminho } from "./Caminho";
+import { useBatida, useBusca } from "./data";
 import { dateTime, duration, int, modeloCurto, STATUS, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { fraseDoPasso, Icone, pastaDoPasso, PassoLinha } from "./PassoLinha";
@@ -59,23 +61,10 @@ function useMedia(consulta: string): boolean {
   return vale;
 }
 
-/** Um pedido que só vale para o endereço e a tentativa que o fizeram: `undefined` enquanto carrega, `null` na falha. */
+/** Um pedido que se refaz sozinho a cada 10 s (a janela de `useBusca`): `undefined` enquanto carrega, `null` na falha. `certo` é a hora dos números. */
 function usePedido<T>(url: string) {
-  const [tentativa, setTentativa] = useState(0);
-  const [res, setRes] = useState<{ chave: string; dados: T | null } | null>(null);
-  const chave = `${url}#${tentativa}`;
-  useEffect(() => {
-    const pedido = new AbortController();
-    const minha = `${url}#${tentativa}`;
-    fetch(url, { signal: pedido.signal })
-      .then(async (r) => (r.ok ? ((await r.json()) as T) : null))
-      .catch(() => null)
-      .then((dados) => {
-        if (!pedido.signal.aborted) setRes({ chave: minha, dados });
-      });
-    return () => pedido.abort();
-  }, [url, tentativa]);
-  return { dados: res?.chave === chave ? res.dados : undefined, denovo: () => setTentativa((n) => n + 1) };
+  const busca = useBusca<T>(url, useBatida(10_000), { minimo: 10_000 });
+  return { dados: busca.data ?? (busca.falhou ? null : undefined), denovo: busca.tentar, certo: busca.certo };
 }
 
 function Falha({ texto, denovo }: { texto: string; denovo: () => void }) {
@@ -89,7 +78,7 @@ function Falha({ texto, denovo }: { texto: string; denovo: () => void }) {
   );
 }
 
-function Cabecalho({ d, passos, mais, alternarMais, botaoMais }: { d: Dados; passos: PassosDoTrace | null; mais: boolean; alternarMais: () => void; botaoMais: React.Ref<HTMLButtonElement> }) {
+function Cabecalho({ d, passos, mais, alternarMais, botaoMais, certo }: { d: Dados; passos: PassosDoTrace | null; mais: boolean; alternarMais: () => void; botaoMais: React.Ref<HTMLButtonElement>; certo: number | null }) {
   const { trace: x, pai } = d;
   const erros = passos?.erros ?? x.errors;
   const total = passos?.total ?? x.spans;
@@ -112,6 +101,7 @@ function Cabecalho({ d, passos, mais, alternarMais, botaoMais }: { d: Dados; pas
             <span aria-hidden="true">✕</span> {t(erros === 1 ? "{n} erro" : "{n} erros", { n: int(erros) })}
           </span>
         )}
+        <AoVivo dados={certo} />
       </div>
       <p data-testid="cab-l2" className="tno-meta">
         <span data-dado="papel" className="tno-maiuscula">{t(NOME_DO_PAPEL[x.papel])}</span>
@@ -382,7 +372,7 @@ function Trace({ id }: { id: string }) {
 
   return (
     <div className="tno" data-testid="trace-na-ordem" data-tela={tela}>
-      <Cabecalho d={d} passos={passos} mais={mais} alternarMais={() => setMais((v) => !v)} botaoMais={botaoMais} />
+      <Cabecalho d={d} passos={passos} mais={mais} alternarMais={() => setMais((v) => !v)} botaoMais={botaoMais} certo={detalhe.certo} />
       {mais && <Detalhes d={d} />}
       {lista.dados === undefined && (
         <div data-testid="colunas" className="tno-colunas">
