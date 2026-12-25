@@ -49,10 +49,11 @@
 /* o link da tarefa fica por cima do ::after: clicar nele abre a tarefa, não a factory */
 .factory-tarefa-link { position: relative; z-index: 1; color: var(--color-strong); text-decoration: underline; text-underline-offset: 3px; }
 
-.factory-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 0; }
+/* três números em fila; a fila quebra entre eles (não dentro deles), e cada número fica numa linha só */
+.factory-numeros { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 6px 0 0; }
 .factory-numeros > div { min-width: 0; }
 .factory-numeros dt { font-size: 12px; line-height: 16px; color: var(--color-muted); overflow-wrap: anywhere; }
-.factory-numeros dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; text-align: left; font-variant-numeric: tabular-nums; }
+.factory-numeros dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .factory-custo { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* atalhos do cartão: pílulas no pé, por cima do ::after do nome (o cartão inteiro abre a factory); 32 px, 44 abaixo de 900 px */

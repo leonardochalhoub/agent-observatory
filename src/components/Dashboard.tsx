@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { dashboard, Periodo } from "@/server/dashboard";
 import type { quadro } from "@/server/quadro";
 import { curto, linhaDoAceite, PERIODOS, porcento, variacao } from "@/lib/indicadores";
@@ -10,7 +10,7 @@ import { Quadro as QuadroVivo } from "./Quadro";
 import { Num } from "./Provenance";
 import { useIdioma } from "./Idioma";
 import { comFactory, enderecoDaFactory, useFactory } from "./FactoryNoTopo";
-import { useCaminho } from "./Caminho";
+import { useCaminho, type Numeros } from "./Caminho";
 import { datas, t, traduz } from "@/lib/idioma";
 import { Avisos, type AvisoCanto } from "./Avisos";
 import { chaveArquivos, chaveOrca, chavePreco } from "./avisos";
@@ -153,7 +153,7 @@ function Indicadores({ p, factory, periodo, q, quadroFalhou }: { p: Painel | nul
 export function Dashboard({ inicial }: { inicial: Periodo }) {
   useIdioma();
   // o título mora na faixa, fora da linha do conteúdo
-  const { mostraTitulo } = useCaminho();
+  const { mostraTitulo, mostraNumeros } = useCaminho();
   useLayoutEffect(() => {
     mostraTitulo("Dashboard");
     return () => mostraTitulo(null);
@@ -165,6 +165,15 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
   const painel = useBusca<Painel>(`/api/dashboard?periodo=${periodo}`, avisoPainel);
   const quadroBusca = useBusca<Quadro>(`/api/quadro?periodo=${periodo}`, avisoQuadro);
   const p = painel.data;
+  // a conta de cada linha da faixa: as execuções de cada factory (porFactory). Sem porFactory, nenhuma linha tem número
+  const numeros = useMemo<Numeros>(
+    () => (p?.porFactory ? { texto: (n) => int(n), total: p.execucoes.total, porId: Object.fromEntries(Object.entries(p.porFactory).map(([id, r]) => [id, r.execucoes.total])) } : null),
+    [p],
+  );
+  useEffect(() => {
+    mostraNumeros(numeros);
+    return () => mostraNumeros(null);
+  }, [numeros, mostraNumeros]);
   // a factory da faixa vale na página inteira, sem pedido novo: os números dela já vêm nas duas respostas
   const factory = useFactory();
   const daFabrica = factory === null ? undefined : p?.porFactory?.[factory];
