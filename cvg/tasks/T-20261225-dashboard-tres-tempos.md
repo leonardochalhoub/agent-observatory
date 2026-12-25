@@ -60,9 +60,6 @@ eval_2() {
   flock /tmp/agent-observatory-e2e.lock timeout 150 npx playwright test tests/e2e/dashboard-tres-tempos.spec.ts 2>&1 | tail -40 || return 1
   flock /tmp/agent-observatory-e2e.lock timeout 90 npx playwright test tests/e2e/pagina-inicial.spec.ts tests/e2e/idioma-principal.spec.ts tests/e2e/aviso-no-canto.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/tira-do-quadro.spec.ts tests/e2e/quadro-aberto.spec.ts -g "PI-4|PI-6|IP-2|AC-1|QT-7|CB-1|CB-2|TQ-6|QA-3" 2>&1 | tail -40
 }
-```
-
-```bash
 # eval_1: tipos, conta pura, conta no banco, consulta fixa, textos do idioma e as proibições de src. Até 2 min: typecheck 75 s + vitest 45 s.
 eval_1() {
   set -o pipefail
@@ -71,6 +68,8 @@ eval_1() {
   timeout 45 nice -n 10 npx vitest run tests/unit/dashboard-tres-tempos.spec.ts tests/unit/dashboard.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/idioma.spec.ts tests/unit/static.spec.ts --maxWorkers=2 2>&1 | tail -40
 }
 ```
+
+
 
 ## Pedido do dono
 
@@ -140,6 +139,8 @@ Quem abre o Dashboard vê, numa faixa de uma linha abaixo dos cartões, quanto f
 - A tabela `tests/fixtures/idioma/principal.json` não muda: nenhuma chave dela sai.
 
 ## Medida de texto (uma linha, a 1272 px, nos três idiomas)
+
+Não medida nesta rodada: a ferramenta `mede-texto` não rodou contra a faixa (precisa de servidor na porta 4400 e do protótipo compilado). A linha é conferida pelo TD-1 na própria página a 1272 px (sem corte, altura de linha ≤ 17 px). Medida de largura em pt, es e en fica pendente.
 
 Medida com a mesma fonte do elemento (tamanho e peso de cada parte), na página da faixa, antes de cada assinatura: o título é 12/600, o número 20/700, o "h" 12/400 e o rótulo 12/400. A linha inteira (título, três blocos com marcador de 8 px e vão de 6 px, número, "h", rótulo; vãos de 24 px entre as partes; "?" de 24 px com vão de 16 px; padding de 12 px dos dois lados) precisa caber em `1272 − 48 = 1224` px.
 
