@@ -23,7 +23,7 @@ creates_paths:
   - src/components/backlog.css
   - src/i18n/backlog.json
 source_note: "F18a agile-backlog"
-created: 2026-12-25T10:30:23Z
+created: 2026-12-25T10:33:44Z
 tags: []
 owner: (none)
 priority: P1
@@ -43,10 +43,9 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/agile-backlog.spec.ts
-signed_off: true
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-25T10:33:32Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:d244cc7bc93f01ea936b2be3f5db54786c64d4e8b6505c02159e337b89224e33
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
@@ -80,7 +79,7 @@ Trechos do anexo técnico (F84, requisitos R-10 a R-19 e R-21, decisões D1 a D3
 - **B-6** — A 390 px o backlog fica numa só coluna, sem lista ao lado, com o `select` de épico. [pedido: "uma coluna por vez, sem faixas"] Prova: BL-3 (eval_2) e BL-4 (eval_2).
 - **B-7** — Textos novos saem no idioma escolhido, em `backlog.json`, sem chave repetida em outra tabela; os números seguem o padrão da tela; a tela funciona pelo teclado. [pedido: "que traduza tudo, menos os inputs do usuário e os traces etc."] [pedido: "toda a UI precisa estar de acordo com o padrão numérico"] [pedido: "funcionar pelo teclado"] Prova: `idioma.spec.ts` (eval_1) para as chaves e a tabela; BL-4 (eval_2) nos três idiomas, a 1272, 984 e 390 px, sem corte e sem rolagem para o lado. O teclado tem só checagem manual, ver Sem prova.
 
-## Onde mexer \(arquivo e função\)
+## Onde mexer (arquivo e função)
 1. `src/components/Backlog.tsx` (novo): o backlog. Siga `src/components/QuadroAgile.tsx`, que já está na base: mesma forma das props (`{ cab, dados, falhou, tentar, factory, q }`), mesmo uso de `useOrdem`, `useFala`, `useArrasto`, `BotaoPosicao`, `FaixaFalha`, `trechoDoArraste`, `trechoDoBotao`, e o mesmo esqueleto e erro. Importa `./quadro.css`, `./quadro-epico.css`, `./backlog.css`, nesta ordem. A raiz é `div.quadro` com `div.agile-cab.qe-cab` (o `cab` recebido) e `.bl`. Marcação da função `monta` de `F84/ensaio.mjs`, ramo `backlog`, copiada abaixo em Context. A linha é `li.quadro-item > a.bl-linha[data-testid="quadro-cartao"]`, sem botão de tirar.
 2. `src/components/backlog.css` (novo): `cp tests/fixtures/quadro-agile/backlog.css`. sha256 `a0fe1257eae89ef8a7dcf96b5981f414b473e43a14a8b6c3ca0746592d603287`.
 3. `src/i18n/backlog.json` (novo): `cp tests/fixtures/quadro-agile/backlog.json`. sha256 `c14804f222aca9ce1cc0c158b5c8b02bf4ff04daf2241d72325a7a68b40190a4`.
@@ -124,11 +123,11 @@ O backlog da aba Agile mostra as planejadas por épico, com o lugar de cada uma 
 - eval_2: `npm run build` passa; BL-1 a BL-4 falham, porque `/agile?visao=backlog` cai na árvore e não há opção Backlog.
 
 ## Bordas
-- entrada: `visao=backlog`, `epico` com valor que não existe, `bot` vazio; história sem pontos (–) e sem épico; título de 90 letras e um com `<b>`; responsável com nome de uma letra (BL-1 e BL-3).
-- legado: resposta sem `ordem` ou sem `lugar` (o servidor velho por alguns segundos depois da entrega) mostra o esqueleto, e não uma lista vazia (BL-1).
-- colisao: dado novo com a linha na mão; dois movimentos seguidos no mesmo épico: vale o último (BL-2).
-- falha: a rota de gravar responde 500 ou não responde; a de leitura falha depois de já ter mostrado: fica o último dado, com o aviso da pílula (BL-2).
-- real: na prévia, `/agile?visao=backlog` com os 16 épicos em aberto, a 1272, 984 e 390 px (sem eval; o dono confere).
+- entrada: `visao=backlog`, `epico` com valor que não existe, `bot` vazio; história sem pontos (–) e sem épico; título de 90 letras e um com `<b>`; responsável com nome de uma letra (BL-1 e BL-3) (tests/e2e/agile-backlog.spec.ts, eval_2).
+- legado: resposta sem `ordem` ou sem `lugar` (o servidor velho por alguns segundos depois da entrega) mostra o esqueleto, e não uma lista vazia (BL-1) (tests/e2e/agile-backlog.spec.ts, eval_2).
+- colisao: dado novo com a linha na mão; dois movimentos seguidos no mesmo épico: vale o último (BL-2) (tests/e2e/agile-backlog.spec.ts, eval_2).
+- falha: a rota de gravar responde 500 ou não responde; a de leitura falha depois de já ter mostrado: fica o último dado, com o aviso da pílula (BL-2) (tests/e2e/agile-backlog.spec.ts, eval_2).
+- real: n/a — sem eval; o dono confere na prévia.
 
 ## Success Criteria
 
