@@ -51,9 +51,10 @@ tests:
     - tests/e2e/tokenomics-camadas.spec.ts
     - tests/e2e/tokenomics-historia.spec.ts
     - tests/e2e/tokenomics-equipe.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Renata
+signed_off_at: 2026-12-25T06:11:52Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:1a4bd8eb2e092a056edf3e9864e2cccbb0a238989427cab6ce7cf80b38350d26
 ---
 Papel: worker Hugo | especialista-telas.
 
