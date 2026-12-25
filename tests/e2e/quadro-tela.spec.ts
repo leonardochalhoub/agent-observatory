@@ -33,7 +33,8 @@ const animou = (page: Page) => page.evaluate(() => (window as any).__anima as { 
 /** O que gira na página: o cartão, pelo número, ou o anel da coluna, pelo nome dela. */
 const giros = (page: Page) =>
   page.evaluate(() =>
-    document.getAnimations().map((a) => {
+    // os anéis da pílula ao vivo não são o giro do quadro
+    document.getAnimations().filter((a) => !(a.effect as KeyframeEffect).target!.closest(".ao-vivo")).map((a) => {
       const e = a.effect as KeyframeEffect;
       const cartao = e.target!.closest<HTMLElement>("[data-numero]");
       return { nome: (a as CSSAnimation).animationName, estado: a.playState, quem: cartao?.dataset.numero ?? e.target!.closest<HTMLElement>("[data-coluna]")?.dataset.coluna, ms: e.getTiming().duration, fim: String(e.getKeyframes().at(-1)!.transform) };
@@ -71,7 +72,7 @@ test("QT-1: cinco colunas na ordem, com o total e o que ele soma; o cartão diz 
   await expect(quadro.getByTestId("coluna-resumo")).toHaveText(["na fila", "2 com alguém · 1 entre etapas", "11 esperam você · 6 outra coisa", "parou com falha, ninguém refaz", "nesta semana"]);
   // o mesmo número do indicador, da mesma resposta
   await expect(page.getByTestId("indicador-tarefas").locator(".indicador-numero")).toHaveText("31");
-  await expect(quadro.getByText(/^ao vivo/i)).toBeVisible();
+  await expect(quadro.locator(".ao-rotulo")).toHaveText(/^ao vivo$/i);
 
   const t = um(page, 511);
   await expect(t).toHaveAttribute("href", "/tarefas/511");

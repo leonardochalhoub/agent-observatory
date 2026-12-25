@@ -24,7 +24,8 @@ const simula = (page: Page, n: number, muda: (t: any) => void = () => {}) =>
 /** Animações em execução no documento, com a caixa de cada uma. */
 const girando = (page: Page) =>
   page.evaluate(() =>
-    document.getAnimations().filter((a) => a.playState === "running").map((a) => {
+    // os anéis da pílula ao vivo não são o giro das caixas
+    document.getAnimations().filter((a) => a.playState === "running" && !(a.effect as KeyframeEffect).target!.closest(".ao-vivo")).map((a) => {
       const alvo = (a.effect as KeyframeEffect).target as HTMLElement;
       const t = a.effect!.getTiming();
       return { nome: (a as CSSAnimation).animationName, caixa: alvo.closest(".react-flow__node")?.querySelector<HTMLElement>(".grafo-no")?.dataset.externalId ?? alvo.tagName, duracao: t.duration, voltas: t.iterations === Infinity ? "sem fim" : t.iterations, curva: getComputedStyle(alvo).animationTimingFunction };
