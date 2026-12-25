@@ -28,9 +28,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T06:58:06Z
 evidence_refs: []
 
 tests:
@@ -39,6 +39,10 @@ signed_off: true
 signed_off_by: supervisor:Yolanda
 signed_off_at: 2026-12-25T06:53:50Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:e2ebd70f67012ef16c7454ae3fe48299082563e90c2e74d407f542c481f045d4
+accepted_tier: 1
+accepted_attempt_id: d867ecf3-425d-4739-ac1a-0c34df9cf8f3
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e2ebd70f67012ef16c7454ae3fe48299082563e90c2e74d407f542c481f045d4
+acceptance_record_digest: sha256:012bdc762e7965cb27cb875756ecedd229fa819d6a188360ad240654ee928f93
 ---
 Papel: worker Nora | task-architect.
 
