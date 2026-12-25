@@ -81,6 +81,7 @@ interface NivelProps {
 /** Um nível: a barra (a largura é o centavo, a cor é o lado) e a legenda com os botões. */
 function Nivel({ k, pai, fatias, caminho, escolhe }: NivelProps) {
   const total = fatias.reduce((s, f) => s + f.cents, 0);
+  const pctDe = (f: Fatia) => (total > 0 ? (f.cents / total) * 100 : 0);
   // no primeiro nível, o lado é a própria fatia; nos demais, é o primeiro da trilha
   const ladoDe = (f: Fatia) => (k === 0 ? (f.chave ?? "") : (pai[0] ?? ""));
   return (
@@ -91,7 +92,9 @@ function Nivel({ k, pai, fatias, caminho, escolhe }: NivelProps) {
             key={`${f.tipo}-${f.chave ?? ""}`}
             className={`centavo-seg centavo-lado-${ladoDe(f)}`}
             style={{ flex: f.cents, "--ramp": RAMPA[Math.min(i, RAMPA.length - 1)] } as CSSProperties}
-          />
+          >
+            {pctDe(f) >= 6 && <span className="centavo-seg-pct" data-seg-pct>{porcento(pctDe(f))}</span>}
+          </span>
         ))}
       </div>
       <ul className="centavo-legenda">
@@ -100,9 +103,10 @@ function Nivel({ k, pai, fatias, caminho, escolhe }: NivelProps) {
           const corpo = (
             <>
               <span className={`centavo-cor centavo-lado-${ladoDe(f)}`} data-cor aria-hidden="true" />
+              <span className="centavo-ordem" data-ordem aria-hidden="true">{i + 1}</span>
               <span className="centavo-nome">{nomeDaFatia(f, pai)}</span>
               <span className="num">{dolar(f.cents / 100)}</span>
-              <span className="num">{porcento(total > 0 ? (f.cents / total) * 100 : 0)}</span>
+              <span className="num">{porcento(pctDe(f))}</span>
             </>
           );
           if (f.tipo === "outras")
@@ -219,7 +223,7 @@ export function Centavo({ dados, de, ate, factory }: Props) {
       <p>{tk("O token gasto na factory vai direto para SUPERVISORES e WORKERS especialistas.")}</p>
       <p>{frase}</p>
       {factory !== null && <p className="leg">{tk("As conversas com os bots não são de nenhuma factory.")}</p>}
-      <p className="leg">{tk("Clique numa fatia para seguir o dinheiro até uma chamada. Esc volta um nível.")}</p>
+      <p className="leg">{tk("Clique no botão de uma fatia, abaixo da barra, para seguir o dinheiro até uma chamada. Esc volta um nível.")}</p>
       <div className="centavo-numeros">
         {cTotal > 0 && (
           <p>
