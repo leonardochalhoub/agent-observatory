@@ -1,5 +1,5 @@
 ---
-id: T-20261222-tres-tempos-nota
+id: T-20261222-tres-tempos-nota-c2
 title: "Dashboard: tempos dos agentes, consertos do Designer"
 titulo: "Dashboard: consertos dos três tempos"
 status: ready
@@ -33,10 +33,9 @@ execution_backend: any
 pontos: 3
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Sofia
-signed_off_at: 2026-12-25T12:42:48Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:99525ec069a3b857da1bc6ce812412884125677cbcbabde5dd3240c1bddfcb82
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 ## Success Criteria
@@ -83,6 +82,12 @@ eval_2() {
 - Cor da conversa: o FinOps não tem cor própria de bot. A linha "Sem factory" (os bots) é barra de custo, `.finops .barras-barra` (`barras.css:23`), com `var(--serie-custo)`. A conversa usa esse mesmo token. Se o Designer quiser outro, é decisão dele (ver Open Questions).
 - Custo no rótulo: `usd(porFactory["sem-factory"].custo.nanoUsd)` (`format.ts`, dá "≈ US$ 2,00"). Sem custo calculado: "custo não calculado", nunca zero.
 - Alvo do "?": a área de toque é o `::after` com `inset: -10px` (24 + 20 = 44 px), abaixo de 1200 px.
+
+## Ciclo anterior
+
+- causa: TD-4 procura texto que a cena não tem
+- correcao: mede o elemento data-testid vigia
+- skill: factory-licoes
 
 ## Goal
 
