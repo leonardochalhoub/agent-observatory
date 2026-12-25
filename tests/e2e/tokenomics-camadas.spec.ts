@@ -79,7 +79,8 @@ test("CM-1 (B-1, B-2, R-1, R-5, R-10): o bloco vem depois de 'Cada centavo tem d
   await expect(page.locator('#camadas [data-linha="horta"]')).toContainText("parcial");
   // R-11: a frase do que é um token, em uma frase, na própria tela
   await expect(page.locator("#camadas")).toContainText("Token é o pedaço de texto que o modelo lê ou escreve");
-  // A-6: em 1272 × 649, pelo menos as seis primeiras linhas aparecem sem rolar o bloco
+  // A-6: em 1272 × 649, pelo menos as seis primeiras linhas aparecem sem rolar o bloco (o bloco é trazido à vista pela página, não pela lista)
+  await page.locator("#camadas").scrollIntoViewIfNeeded();
   await expect(page.locator("#camadas [data-linha]").nth(5)).toBeInViewport();
   // A-4, razão 124 para 1: a linha a tem entrou 12.400 e saiu 100. No eixo comum, a barra de 12.400 ocupa a trilha (W px),
   // e a de 100 ocuparia 100 / 12.400 × W, que com W = 300 px dá 2,4 px; sobe para o mínimo de 3 px. Ambas começam no zero do eixo.
