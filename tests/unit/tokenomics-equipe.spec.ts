@@ -1,12 +1,12 @@
 // F76 tokenomics-equipe: contas puras e varreduras da folha da equipe (sem servidor e sem navegador).
 // TKE-1: números só por format.ts. TKE-2: os blocos 4, 5, 7 e 8 estão na aba e com texto no i18n. TKE-3: régua, nível da factory,
-// prazo por equipe e sugestões batem com a conta à mão dos dados inventados (DADOS_TRES). TKE-4: o estimado é tracejado no CSS.
+// régua, nível da factory e sugestões batem com a conta à mão dos dados inventados (DADOS_TRES). TKE-4: o estimado é tracejado no CSS.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "vitest";
-import { calc, nivel, nivelDaFactory, prazo, sugestoes, type ContasJson, type Filtro, type TokenomicsConfig } from "../../src/lib/tokenomics";
+import { calc, nivel, nivelDaFactory, sugestoes, type ContasJson, type Filtro, type TokenomicsConfig } from "../../src/lib/tokenomics";
 import config from "../../config/tokenomics.json";
-import { DADOS, DADOS_TRES, TIMES_TRES } from "../e2e/tokenomics-dados";
+import { DADOS, DADOS_TRES } from "../e2e/tokenomics-dados";
 
 const RAIZ = join(__dirname, "..", "..");
 const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
@@ -34,8 +34,8 @@ describe("TKE-1 e TKE-2: o escopo e os números", () => {
 
 describe("TKE-3 e TKE-4: as contas da folha e o estilo do estimado", () => {
   // Os 6 que contam em Tudo (T1, T2, T3, T4, T5, T9). Níveis pelo campo `nivel`: 5, 4, 3, 5, 4, 5.
-  const JANELA_TUDO: Filtro = { de: DADOS_TRES.janela.de, ate: DADOS_TRES.janela.ate, f: "", t: null, time: 1 };
-  const cfg = { ...(config as unknown as TokenomicsConfig), times: TIMES_TRES } as TokenomicsConfig;
+  const JANELA_TUDO: Filtro = { de: DADOS_TRES.janela.de, ate: DADOS_TRES.janela.ate, f: "", t: null, time: 0 };
+  const cfg = config as unknown as TokenomicsConfig;
   const dados = DADOS_TRES as unknown as ContasJson;
 
   test("TKE-3a: a régua conta 3, 2, 1, 0 e 0 tarefas nos níveis 5 a 1, e a soma é o total do recorte (6) (B-2, R-12)", () => {
@@ -52,16 +52,7 @@ describe("TKE-3 e TKE-4: as contas da folha e o estilo do estimado", () => {
     expect(nivelDaFactory([5, 4, 3, 5, 4, 5])).toBe(4);
   });
 
-  test("TKE-3c: prazo da equipe de 8 em Tudo: 102 h de pessoa provável, 84 a 120 h na faixa; dias úteis = h ÷ (constroem × horas úteis) (B-5, R-9)", () => {
-    const equipe8 = TIMES_TRES[1]!;
-    // baixo usa 6 h úteis, provável 5 h, alto 4 h (decisão D5). 84 ÷ (5 × 6) = 2,8; 102 ÷ (5 × 5) = 4,08; 120 ÷ (5 × 4) = 6,0
-    const [baixo, provavel, alto] = prazo([84, 102, 120], equipe8);
-    expect(baixo).toBeCloseTo(2.8, 6);
-    expect(provavel).toBeCloseTo(4.08, 6);
-    expect(alto).toBeCloseTo(6.0, 6);
-    // equipe de 3: 2 constroem, 5 h úteis no provável: 102 ÷ (2 × 5) = 10,2
-    expect(prazo([84, 102, 120], TIMES_TRES[0])[1]).toBeCloseTo(10.2, 6);
-  });
+  // TKE-3c (prazo da equipe de 8) saiu com a equipe antiga: EQ-T2 a EQ-T5 e EQ-T8 em tests/unit/equipe-tela.spec.ts cobrem o prazo.
 
   test("TKE-3d: cada sugestão de 'Onde você entra' tem ao menos uma tarefa de origem (B-3, R-13)", () => {
     const c = calc(dados, cfg, JANELA_TUDO);

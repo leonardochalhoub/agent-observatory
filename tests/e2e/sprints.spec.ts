@@ -50,10 +50,13 @@ test("S-1 B-2 a barra mostra a Sprint 26, de 14/12 a 25/12, e o botão Iniciar n
   await expect(barra).toContainText("Sprint 26");
   await expect(barra).toContainText("14/12 – 25/12");
   await expect(barra.getByRole("button", { name: INICIAR })).toBeVisible();
-  // título, datas, estado, meta, progresso e botão: a esquerda cresce nessa ordem
-  const xs: number[] = [];
-  for (const texto of ["Sprint 26", "14/12 – 25/12", "Planejada", INICIAR]) xs.push((await barra.getByText(texto, { exact: false }).first().boundingBox())!.x);
-  expect(xs).toEqual([...xs].sort((a, b) => a - b));
+  // título, datas, estado e botão em ordem de leitura: cada um à direita do anterior na mesma linha, ou abaixo dele
+  const caixas: { x: number; y: number }[] = [];
+  for (const texto of ["Sprint 26", "14/12 – 25/12", "Planejada", INICIAR]) { const b = (await barra.getByText(texto, { exact: false }).first().boundingBox())!; caixas.push({ x: b.x, y: b.y + b.height / 2 }); }
+  for (let i = 1; i < caixas.length; i++) {
+    const [a, b] = [caixas[i - 1]!, caixas[i]!];
+    expect(Math.abs(b.y - a.y) < 12 ? b.x > a.x : b.y > a.y, `item ${i} fora da ordem`).toBe(true);
+  }
   // antes de iniciar, nada foi gravado
   expect(linhas(dir)).toHaveLength(0);
 });
@@ -210,4 +213,24 @@ test("S-6 B-8 A-6 com histórias e controles da tela real, Iniciar cabe inteiro 
       await expect.poll(async () => { const r = (await page.getByRole("contentinfo").boundingBox())!; return r.y + r.height; }).toBeLessThanOrEqual(altura);
     }
   }
+});
+
+// S-7 (B-8, R-2): /agile sem `?factory=`, com o registro padrão do harness e histórias, 1272 × 649: a página cabe, o botão inteiro aparece e a barra diz a factory.
+test("S-7 B-8 R-2 /agile sem factory, 1272 × 649, com as seis factories: a página cabe e a barra diz a factory", async ({ page, start }) => {
+  const dir = registro();
+  // a primeira factory do registro é a das três histórias (tarefa sem épico cai em "sem-factory"), como na tela real
+  writeFileSync(join(dir, "factory.jsonl"), JSON.stringify({ tipo: "factory", id: "sem-factory", sigla: "SEM" }) + "\n");
+  const app = await start({ env: ambiente(dir), prepare: estoqueDeTarefas });
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await page.goto(app.url("/agile"));
+  const barra = page.getByTestId("sprint-barra");
+  await expect(barra).toBeVisible();
+  await expect(barra.getByTestId("sprint-factory")).toHaveText("Sem factory");
+  await expect(page.locator(".agile-factory-cab").first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight), { timeout: 15_000 }).toBeLessThanOrEqual(649);
+  const botao = barra.getByRole("button", { name: /Iniciar a Sprint|Fechar a sprint/ });
+  await expect(botao).toBeVisible();
+  const caixa = (await botao.boundingBox())!;
+  expect(caixa.x + caixa.width, "botão fora da janela").toBeLessThanOrEqual(1272);
+  expect(caixa.y + caixa.height, "botão abaixo da janela").toBeLessThanOrEqual(649);
 });
