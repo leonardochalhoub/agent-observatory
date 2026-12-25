@@ -20,6 +20,7 @@ import { useIdioma } from "./Idioma";
 import { usePausa } from "./giro";
 import { gravaNoQuadro, mostraVazia, TAG, textoDoPe } from "./revisao";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
+import { Vigia } from "./Vigia";
 import "./quadro.css";
 
 type Dados = ReturnType<typeof quadro>;
@@ -1079,6 +1080,7 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
     <section data-testid="quadro" className="quadro" aria-busy={pendente} aria-labelledby={`${id}-titulo`} data-pausado={pausa ? "" : undefined}>
       <div className="quadro-cab">
         <h2 id={`${id}-titulo`}>{t("Quadro Kanban")}</h2>
+        <Vigia />
         <div className="quadro-cab-direita">
           <LiveStatus />
           {temMovimento && (

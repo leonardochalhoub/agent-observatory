@@ -38,6 +38,11 @@
   .quadro-abas { display: flex; flex-wrap: wrap; gap: 8px; }
   .quadro-abas button { min-height: 44px; }
   .quadro-pausa { min-height: 44px; }
+  /* o olho do Vigia (F297) divide a linha: o "ao vivo" passa a duas linhas de 14 px e deixa o lugar do custo, sem a linha crescer.
+     Com o botão de pausa ou sem conexão a direita segue como antes e, se não couber, desce */
+  .quadro-cab:has(.vigia) { column-gap: 4px; }
+  .quadro-cab:has(.vigia):not(:has(.quadro-pausa, .desconectado)) .quadro-cab-direita { max-width: 108px; }
+  .quadro-cab:has(.vigia) .aviso-conexao:not(.desconectado) { margin: 0; font-size: 12px; line-height: 14px; text-align: right; }
 }
 
 .quadro-coluna {
