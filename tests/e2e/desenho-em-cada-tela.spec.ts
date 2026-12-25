@@ -3,7 +3,7 @@ import { expect, node, test } from "./app";
 import { abreTarefa, grupo } from "./imagem";
 import { abre, abreDesenho, botoesCobertos, caixa, cena, faixa, no, rolaPagina } from "./desenho-cena";
 
-const OUTROS = ["Centralizar tudo", "Ir ao supervisor"];
+const OUTROS = ["Centralizar tudo", "Ir ao SUPERVISOR"];
 
 test("A-11: 1272 × 649, 16 WORKERS: com o painel aberto nenhum botão da barra fica coberto; fechado, a legenda volta à barra", async ({ page, start }) => {
   const app = await start();

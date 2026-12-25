@@ -73,6 +73,8 @@ export const test = base.extend<{ start: (o?: StartOpts) => Promise<App> }>({
       // F61: a pasta de escrita da Agile é sempre a temporária desta rodada, nunca a do dono
       const agile = join(tmp, "agile");
       mkdirSync(agile, { recursive: true });
+      // o Vigia (F297) também lê a pasta do dono por padrão: a de cada rodada é uma pasta que não existe, e o teste põe a sua por `env`
+      const vigia = join(tmp, "vigia");
       const { configPath, dir } = makeFixtures(join(tmp, "fx"));
       opts.prepare?.(dir);
       const port = await freePort();
@@ -80,7 +82,7 @@ export const test = base.extend<{ start: (o?: StartOpts) => Promise<App> }>({
       writeFileSync(cfg, JSON.stringify({ ...JSON.parse(readFileSync(configPath, "utf8")), port }));
       const env: any = {
         ...process.env, NODE_ENV: "production", TZ: "UTC", NEXT_TELEMETRY_DISABLED: "1", PORT: String(port),
-        OBS_CONFIG: cfg, OBS_DB: join(tmp, "obs.db"), OBS_FACTORIES: join(tmp, "factories.yaml"), OBS_AGILE: agile, OBS_NOW: expected.periods.now, ...opts.env,
+        OBS_CONFIG: cfg, OBS_DB: join(tmp, "obs.db"), OBS_FACTORIES: join(tmp, "factories.yaml"), OBS_AGILE: agile, OBS_NOW: expected.periods.now, FABRICA_VIGIA_DIR: vigia, ...opts.env,
       };
       for (const k of Object.keys(env)) if (env[k] === undefined) delete env[k];
       const [cmd, args] = opts.npm

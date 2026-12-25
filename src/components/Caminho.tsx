@@ -23,9 +23,33 @@ type Valor = {
   /** O título que a página entrega à faixa (chave da tabela). */
   titulo: Chave | null;
   mostraTitulo: Dispatch<SetStateAction<Chave | null>>;
+  /** Os números da lista de factories (a aba entrega; `null` = sem número, ex.: carregando). */
+  numeros: Numeros;
+  mostraNumeros: Dispatch<SetStateAction<Numeros>>;
+  /** As factories declaradas (id e nome), para a frase de vazio e a faixa. */
+  fabricas: Fabrica[] | null;
+  mostraFabricas: Dispatch<SetStateAction<Fabrica[] | null>>;
 };
 
-const Contexto = createContext<Valor>({ alvo: null, lista: null, caminho: null, falhou: false, span: null, mostraSpan: () => {}, titulo: null, mostraTitulo: () => {} });
+/** Uma factory declarada: o id e o nome que a pessoa lê. */
+export type Fabrica = { id: string; nome: string };
+/** Os números da lista: `texto` escreve um número no idioma de agora; `porId` traz a conta de cada factory (`sem-factory` incluso). */
+export type Numeros = { texto: (n: number) => string; total: number; porId: Record<string, number> } | null;
+
+const Contexto = createContext<Valor>({
+  alvo: null,
+  lista: null,
+  caminho: null,
+  falhou: false,
+  span: null,
+  mostraSpan: () => {},
+  titulo: null,
+  mostraTitulo: () => {},
+  numeros: null,
+  mostraNumeros: () => {},
+  fabricas: null,
+  mostraFabricas: () => {},
+});
 /** O alvo, o nome da lista (se a página é uma), a resposta de `/api/caminho` (buscada uma vez para a faixa e as abas) e o span aberto. */
 export const useCaminho = (): Valor => useContext(Contexto);
 
@@ -86,12 +110,27 @@ export function CaminhoProvider({ children }: { children: ReactNode }) {
   const [versao, setVersao] = useState(0);
   const [span, setSpan] = useState<SpanDoTrace | null>(null);
   const [titulo, setTitulo] = useState<Chave | null>(null);
+  const [numeros, setNumeros] = useState<Numeros>(null);
+  const [fabricas, setFabricas] = useState<Fabrica[] | null>(null);
   const { data, falhou } = useBusca<Resposta>(alvo === null ? null : `/api/caminho?${alvo}`, versao);
   // o span só vale no trace dele: em outra página, ele não entra no caminho
   const spanDeAgora = span !== null && alvo === `trace=${span.trace}` ? span : null;
   const valor = useMemo<Valor>(
-    () => ({ alvo, lista, caminho: data, falhou, span: spanDeAgora, mostraSpan: setSpan, titulo, mostraTitulo: setTitulo }),
-    [alvo, lista, data, falhou, spanDeAgora, titulo],
+    () => ({
+      alvo,
+      lista,
+      caminho: data,
+      falhou,
+      span: spanDeAgora,
+      mostraSpan: setSpan,
+      titulo,
+      mostraTitulo: setTitulo,
+      numeros,
+      mostraNumeros: setNumeros,
+      fabricas,
+      mostraFabricas: setFabricas,
+    }),
+    [alvo, lista, data, falhou, spanDeAgora, titulo, numeros, fabricas],
   );
   return (
     <Contexto.Provider value={valor}>
@@ -134,21 +173,6 @@ function Nome({ item }: { item: Item }) {
   return <a href={item.href} title={item.nome}>{item.nome}</a>;
 }
 
-/** O passo de cima, na linha do celular: a palavra vai junto no link. */
-function PassoDeCima({ item }: { item: Item }) {
-  if (item.href === null) return <span className="caminho-sem">{item.nome}</span>;
-  return (
-    <a href={item.href} title={item.nome}>
-      {item.palavra !== null && (
-        <>
-          {t(item.palavra)}{" "}
-        </>
-      )}
-      {item.nome}
-    </a>
-  );
-}
-
 /** O endereço do passo de cima (o mais próximo com link), para o voltar do celular. */
 export function useAcima(): string | null {
   const { alvo, lista, caminho, falhou, span } = useCaminho();
@@ -156,10 +180,17 @@ export function useAcima(): string | null {
   return itensDe(caminho.passos, lista, span).slice(0, -1).filter((i) => i.href !== null).at(-1)?.href ?? null;
 }
 
-/** O caminho: cada passo, e o último é onde a pessoa está. Até 600 px é uma linha com o passo de cima e o botão "Caminho", que abre a lista. */
+/**
+ * O caminho: cada passo, e o último é onde a pessoa está. Até 600 px é só o botão "Caminho", que abre a lista (o passo de cima é o Voltar da faixa).
+ * Lista com só a factory da pílula (inclusive "Sem factory") não tem caminho: a factory já está na faixa.
+ */
 export function Caminho() {
   useIdioma();
-  const { alvo, lista, caminho, falhou, span } = useCaminho();
+  const { alvo, lista, caminho: caminhoRecebido, falhou, span } = useCaminho();
+  const rota = usePathname();
+  const fac = useSearchParams().get("factory");
+  // na página de uma tarefa com ?factory=, o passo da factory repete o seletor da faixa: sai (só esse passo)
+  const caminho = caminhoRecebido && /^\/tarefas\/[^/]+$/.test(rota) && fac !== null ? { ...caminhoRecebido, passos: caminhoRecebido.passos.filter((p) => !(p.tipo === "factory" && p.href === `/factories/${fac}`)) } : caminhoRecebido;
   const id = useId();
   const [aberto, setAberto] = useState(false);
   if (alvo === null || falhou) return null;
@@ -167,12 +198,12 @@ export function Caminho() {
   if (caminho === null) return <div className="caminho" aria-hidden="true" />;
   // alvo que o banco não conhece: sem faixa
   if (caminho.passos.length === 0) return null;
+  // a factory da pílula é o único passo de uma lista: ela já está na faixa, então não há caminho
+  if (lista !== null && span === null && caminho.passos.every((p) => p.tipo === "factory")) return null;
   const itens = itensDe(caminho.passos, lista, span);
-  const acima = itens.length > 1 ? itens[itens.length - 2] : undefined;
   return (
     <nav aria-label={t("Caminho")} className="caminho" data-testid="caminho" data-aberto={aberto ? "true" : undefined}>
       <div className="caminho-celular">
-        {acima && <PassoDeCima item={acima} />}
         <button type="button" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto((a) => !a)}>
           {t("Caminho")}
         </button>

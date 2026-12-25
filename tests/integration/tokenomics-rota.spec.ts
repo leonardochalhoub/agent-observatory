@@ -7,7 +7,8 @@ import { config, tmp, userRow, writeLines } from "../unit/helpers";
 import { startServer } from "./server";
 
 const MARCADOR = "MARCADOR-AURORA-NAO-PUBLICO";
-const CHAVES = ["janela", "factories", "dias", "tarefas", "dono", "times", "cambio", "fontes"];
+// `times` saiu da config (folha equipe-na-tela): a resposta não traz mais essa chave, e `equipe` não vai ao servidor.
+const CHAVES = ["janela", "factories", "dias", "tarefas", "dono", "cambio", "fontes"];
 
 let server: Awaited<ReturnType<typeof startServer>>;
 let dirEstimativas: string;
@@ -20,7 +21,8 @@ beforeAll(async () => {
   writeLines(join(pasta, "sessao-aurora.jsonl"), [userRow("sessao-aurora", "2026-12-15T13:00:00.000Z", `${MARCADOR} pedido da Loja Aurora`)]);
   // sem o registro de estimativas: a resposta diz que falta, sem erro
   dirEstimativas = join(dir, "sem-estimativas");
-  server = await startServer(cfg, { env: { FABRICA_DESEMPENHO_DIR: dirEstimativas } });
+  // relógio fixo depois do pedido da Loja Aurora: a rota passou a usar o relógio do painel (`OBS_NOW`)
+  server = await startServer(cfg, { env: { FABRICA_DESEMPENHO_DIR: dirEstimativas, OBS_NOW: "2026-12-24T21:00:00.000Z" } });
 }, 120_000);
 
 afterAll(async () => {
@@ -36,6 +38,7 @@ describe("GET /api/tokenomics (R-1, R-5, R-20, A-9)", () => {
     const corpo = JSON.parse(r.body);
     for (const chave of CHAVES) expect(corpo).toHaveProperty(chave);
     expect(corpo).not.toHaveProperty("terceira");
+    expect(corpo).not.toHaveProperty("times");
     expect(corpo.janela.de).toBe("2026-12-12");
   });
 

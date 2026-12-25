@@ -37,6 +37,8 @@
 .faixa-lista li[aria-selected="true"] { background: var(--trilho); box-shadow: none; }
 .faixa-lista li[data-ativo] { outline: 2px solid var(--color-ink); outline-offset: -2px; }
 .faixa-opcao { flex: 1 1 auto; min-width: 0; }
+/* o número de tarefas da linha: na mesma linha do nome, à direita; some só quando não há conta (carregando) */
+.faixa-numero { flex: none; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-muted); }
 .faixa-certo { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
 .faixa-lista li[aria-selected="true"] .faixa-certo { visibility: visible; }
 .faixa-parada { flex: none; width: 12px; }
@@ -70,7 +72,8 @@
   .faixa button.faixa-volta { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 26px; line-height: 1; }
   .faixa-pilula { flex: 1 1 0; height: auto; min-height: 44px; border-radius: 22px; }
   .faixa-nome { flex: 1 1 auto; max-width: none; height: auto; min-height: 44px; padding: 0 12px; border-radius: 22px 0 0 22px; font-size: 13px; line-height: 18px; }
-  .faixa-nome span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  /* o nome cabe em até duas linhas de 16 px (32 px, abaixo dos 36 px de teto) */
+  .faixa-nome span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 16px; }
   .faixa button.faixa-seta { width: 44px; height: 44px; border-radius: 0 22px 22px 0; }
   .faixa button.faixa-seta[aria-expanded="true"] { border-radius: 22px; }
   .faixa-nota { flex: 1 1 0; }
@@ -78,4 +81,17 @@
   .faixa-lista li { min-height: 48px; }
   /* o título fica para o leitor de tela */
   .faixa-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* a pílula ao vivo da página da tarefa: na faixa, logo depois do nome da factory, com a borda e a altura do seletor (28 px no desktop) */
+.faixa > .ao-vivo { flex: none; margin: 0 12px; }
+.faixa > .ao-vivo .ao-pilula { height: 28px; border-radius: 14px; background: light-dark(var(--color-subtle), var(--trilho)); box-shadow: inset 0 0 0 1px light-dark(#d4d4d8, transparent); }
+
+/* celular: a pílula vira só o sinal e a seta, 44 px de área de toque; o sinal fica parado num anel visível (o pausado é outra forma); o nome acessível (aria-label) segue completo com estado e hora */
+@media (max-width: 600px) {
+  .faixa > .ao-vivo { margin: 0 4px; }
+  .faixa > .ao-vivo .ao-pilula { width: 44px; height: 44px; padding: 0; gap: 0; justify-content: center; box-sizing: border-box; border-radius: 22px; }
+  .faixa > .ao-vivo .ao-rotulo, .faixa > .ao-vivo .ao-filete, .faixa > .ao-vivo .ao-texto { display: none; }
+  .faixa > .ao-vivo .ao-sinal .anel-v { animation: none; opacity: .6; transform: none; }
+  .faixa > .ao-vivo .ao-sinal .anel-v + .anel-v { display: none; }
 }

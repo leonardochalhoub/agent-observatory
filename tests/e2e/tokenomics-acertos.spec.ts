@@ -3,7 +3,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test, type App } from "./app";
-import { DADOS, DADOS_PONTOS } from "./tokenomics-dados";
+import { DADOS, DADOS_PONTOS, fabricasDe } from "./tokenomics-dados";
 
 test.use({ timezoneId: "America/Sao_Paulo" });
 test.describe.configure({ timeout: 240_000 });
@@ -18,7 +18,9 @@ async function abre(page: Page, app: App, o: Opcoes = {}) {
   await page.emulateMedia({ colorScheme: o.tema === "escuro" ? "dark" : "light" });
   await page.setViewportSize({ width: o.largura ?? 1272, height: o.altura ?? 649 });
   await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: o.dados ?? DADOS_PONTOS }));
-  await page.goto(app.url("/tokenomics"));
+  await page.route(/\/api\/factories(\?.*)?$/, (r) => r.fulfill({ json: fabricasDe(new URL(r.request().url()).searchParams.get("periodo") ?? "semana") }));
+  // a aba abre em Semana (folha 293, B-5); 6 meses cobre a conta inteira desde 12/12, como o "Tudo" de antes
+  await page.goto(app.url("/tokenomics?periodo=6meses"));
   await expect(page.locator("#b1 h1")).toBeVisible();
 }
 
@@ -28,8 +30,9 @@ test("TA-1 (B-3, B-4): as horas pelos pontos entram na conta, e a página diz qu
   // pessoa: baixo 84+7 = 91; provável 102+17 = 119; alto 120+40 = 160. Do dono: baixo 20, provável 34, alto 28.
   // N: 91 ÷ 28 = 3,25 → 3×; 119 ÷ 34 = 3,5 → ≈ 4×; 160 ÷ 20 = 8×
   const cartao = page.locator("#b6 .card.est");
-  await expect(cartao.locator("h2")).toContainText("Engenheiro ≈ 4×");
-  await expect(cartao.locator(".faixaN")).toHaveText("entre 3× e 8×");
+  // o número grande passou a ser o da equipe inteira (R-9); 91 ÷ 28, 119 ÷ 34 e 160 ÷ 20 são a conta "só mão na massa".
+  // A conta mostra uma casa decimal como nos outros testes do cartão ("3,0" em tokenomics-equipe-tela.spec.ts): 119 ÷ 34 = 3,5.
+  await expect(cartao.locator('[data-n="so-mao"] b')).toHaveText("3,5×");
   for (const [cenario, pessoa] of [["Baixo", "91 h"], ["Provável", "119 h"], ["Alto", "160 h"]] as const) {
     await expect(cartao.locator("table tr", { hasText: cenario })).toContainText(pessoa);
   }
@@ -39,19 +42,19 @@ test("TA-1 (B-3, B-4): as horas pelos pontos entram na conta, e a página diz qu
   await expect(horas).toContainText("cerca de 119 h");
   await expect(horas).toContainText("(parcial: 6 de 7)");
 
-  await page.locator("[data-quadro]").first().click();
-  await page.locator('#b3 [data-col="concluida"]').click();
-  await expect(page.locator('[data-tarefa="1|padaria"]')).toContainText("cerca de 12 h de pessoa (estimativa: 10 h a 14 h)");
-  const t9 = page.locator('[data-tarefa="9|padaria"]');
-  await expect(t9).toContainText("cerca de 17 h de pessoa, pelos pontos (estimativa: 7 h a 40 h)");
-  await t9.click();
+  // o Quadro por situação saiu (folha 293): a conta por tarefa abre pela janela das horas, com a faixa e o porquê
+  await page.locator('#b3 [data-num="horas"]').click();
+  const t9 = page.locator("dialog[open] li", { hasText: "Loja Aurora: exportação" });
+  await expect(t9).toContainText("17 h");
+  await t9.getByRole("button").click();
+  await expect(page.locator("dialog[open] tr", { hasText: "Horas de pessoa" })).toContainText("cerca de 17 h, de 7 h a 40 h");
   await expect(page.locator("dialog[open] tr", { hasText: "Por quê" })).toContainText("Pelos pontos: a média das já estimadas com os mesmos pontos (3).");
 
   // resposta antiga, sem `pelosPontos`: a frase não aparece e a conta é a de hoje (102 h)
   await page.unrouteAll();
   await abre(page, app, { dados: DADOS });
   await expect(page.locator('#b3 [data-num="horas"]')).toContainText("cerca de 102 h");
-  await expect(page.locator("main")).not.toContainText("Pelos pontos");
+  await expect(page.locator("body")).not.toContainText("Pelos pontos");
 });
 
 test("TA-2 (B-5, B-6, B-7): a letra, a tabela, os cartões e a setinha são os da amostra", async ({ page, start }) => {
@@ -97,32 +100,23 @@ test("TA-2 (B-5, B-6, B-7): a letra, a tabela, os cartões e a setinha são os d
   const summaries = await page.locator(".tk summary").evaluateAll((els) => els.map((e) => getComputedStyle(e).display));
   expect(summaries.length).toBeGreaterThan(0);
   expect([...new Set(summaries)]).toEqual(["list-item"]);
-  await expect(page.locator("#b3 h3", { hasText: "Quadro por situação" })).toHaveCSS("font-weight", "700");
+  // o h3 "Quadro por situação" saiu (folha 293); o quadro é a peça do Dashboard, fora de .tk, então a regra de .tk h3 não o alcança: prova-se que ele está na página
+  await expect(page.getByTestId("quadro")).toBeVisible();
 
-  await expect(page.locator("#b6 .faixaN b")).toHaveText(["3×", "8×"]);
-  // a obra vem em itálico nas duas citações
-  await expect(page.locator("blockquote footer i")).toHaveText(["Tokenomics", "Tokenomics"]);
+  // a faixa da equipe é desenhada em um eixo que começa em zero (anexo E: a escala logarítmica sai)
+  await expect(page.locator("#b6 svg.eixo")).toBeVisible();
+  await expect(page.locator("#b6 svg.eixo text").first()).toHaveText("0×");
+  await expect(page.locator("#b6 .card.est")).toContainText("horas de agente por hora sua");
+  // a obra vem em itálico na citação que sobra (bloco 3, p. 77); a do bloco 5 saiu com #b5 (contrato, Behavior B-15 e Context)
+  await expect(page.locator("blockquote footer i")).toHaveText(["Tokenomics"]);
 });
 
-test("TA-3 (B-8, B-9): '24 h' no eixo sem barra por cima, sem botão de tema na barra da aba, e nada rola de lado", async ({ page, start }) => {
+test("TA-3 (B-8, B-9): sem botão de tema na barra da aba, e nada rola de lado nem perde contraste (o eixo '24 h' saiu com o dia típico)", async ({ page, start }) => {
   const app = await start();
-  for (const largura of [1272, 390]) {
-    await abre(page, app, { largura, altura: largura === 390 ? 844 : 649 });
-    const grafico = page.locator('#b2 svg[aria-label^="Horas por dia"]');
-    await expect(grafico.locator("text", { hasText: /^24 h$/ })).toHaveCount(1);
-    await expect(grafico.locator("text", { hasText: /^24$/ })).toHaveCount(0);
-    const cruzam = await grafico.evaluate((svg) => {
-      const t = Array.from(svg.querySelectorAll("text")).find((x) => x.textContent === "24 h")!.getBoundingClientRect();
-      return Array.from(svg.querySelectorAll("rect")).filter((e) => {
-        const r = e.getBoundingClientRect();
-        return r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top;
-      }).length;
-    });
-    expect(cruzam, `${largura}`).toBe(0);
-  }
 
   await abre(page, app, { tema: "claro" });
-  await expect(page.locator(".tk .barra button", { hasText: /Tema (claro|escuro)/ })).toHaveCount(0);
+  // a barra da aba é a nova (folha 293, B-5 e B-7): o botão de tema não pode estar dentro de .tk
+  await expect(page.locator(".tk button", { hasText: /Tema (claro|escuro)/ })).toHaveCount(0);
   await page.getByTestId("tema").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 

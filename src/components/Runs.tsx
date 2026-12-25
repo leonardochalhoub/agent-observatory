@@ -1,12 +1,13 @@
 "use client";
 import { Capped } from "./Capped";
-import { Fragment, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { GrupoDeSoltos, ListedRun } from "@/server/metrics";
 import type { TarefaComTotais } from "@/server/tarefas";
 import { t, type Chave } from "@/lib/idioma";
 import { Estado } from "./Estado";
-import { RecorteDaLista, useCaminho } from "./Caminho";
+import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
+import { enderecoDaFactory } from "./FactoryNoTopo";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
 import { useIdioma } from "./Idioma";
@@ -17,6 +18,7 @@ export { openable } from "./openable";
 
 const PAGINA = 50;
 const TAREFA_NUM = /^\d{1,15}$/;
+const escreve = (n: number) => contagem(n, "{n} execução", "{n} execuções");
 
 /** A tarefa de cada execução: a do despacho mais novo que a chamou. Despachos por início, do mais antigo ao mais novo; o último ganha. */
 function tarefaDeCadaExecucao(tarefas: TarefaComTotais[]): Map<number, { numero: number; titulo: string }> {
@@ -79,7 +81,8 @@ export function Runs() {
   const [onlyWorkers, setOnlyWorkers] = useState(false);
   const [limite, setLimite] = useState(PAGINA);
   const urlAtual = useSearchParams();
-  const { alvo, lista } = useCaminho();
+  const { alvo, lista, mostraTitulo, mostraNumeros, fabricas } = useCaminho();
+  const rota = usePathname();
   // ao lado de uma execução aberta (?run=) o endereço é da execução: a tarefa escolhida fica aqui, num state, e o endereço não muda
   const lateral = lista === null;
   const [tarefaLocal, setTarefaLocal] = useState<string | null>(null);
@@ -98,7 +101,24 @@ export function Runs() {
   // o atalho do cartão de factory leva o período: a lista é só dele; sem `periodo=` na URL, a lista inteira
   const periodo = lePeriodo(urlAtual.get("periodo"));
   if (periodo !== null && !lateral) params.set("periodo", periodo);
-  const { data, falhou, tentar } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[] }>(tarefaInvalida ? null : `/api/runs?${params}`);
+  // a troca de factory mostra o dado antigo, marcado, até o novo chegar (`trocando`)
+  const { data, falhou, tentar, trocando } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[]; porFactory?: Record<string, number> }>(tarefaInvalida ? null : `/api/runs?${params}`, 0, { trocando: true });
+  // com a factory escolhida, a conta das linhas vem de um pedido sem ela (`limit=1`: só a conta); sem factory, da própria lista
+  const semFactoria = useBusca<{ count: number; porFactory?: Record<string, number> }>(factory ? "/api/runs?limit=1" : null);
+  const contas = factory ? semFactoria.data : data;
+  // a conta de cada linha da faixa; sem `porFactory` (ainda não chegou ou falhou), a linha fica vazia, nunca zero
+  const numeros = useMemo<Numeros>(() => (!lateral && contas?.porFactory ? { texto: escreve, total: contas.count, porId: contas.porFactory } : null), [contas, lateral]);
+  // o título da aba vai para a faixa, e a conta para as linhas dela (ao lado de uma execução aberta, nenhum dos dois)
+  useEffect(() => {
+    if (lateral) return;
+    mostraTitulo("Execuções");
+    return () => mostraTitulo(null);
+  }, [lateral, mostraTitulo]);
+  useEffect(() => {
+    mostraNumeros(numeros);
+    return () => mostraNumeros(null);
+  }, [numeros, mostraNumeros]);
+  const nomeDaFactory = (factory === null ? "" : (fabricas?.find((f) => f.id === factory)?.nome ?? factory)).replace(/^Factory /, "");
   // se /api/tarefas falhar, o select fica só com "Todas as tarefas" e a lista segue; na factory, só as tarefas dela
   const tarefas = useBusca<{ tarefas: TarefaComTotais[] }>(factory ? `/api/tarefas?${new URLSearchParams({ factory })}` : "/api/tarefas").data?.tarefas ?? [];
   const tarefaDaExecucao = tarefaDeCadaExecucao(tarefas);
@@ -174,7 +194,7 @@ export function Runs() {
   const nAntigos = antigos.reduce((n, g) => n + g.runs.length, 0);
   // com recorte (tarefa ou factory), `all` já vem filtrado pelo servidor: o contador usa `count`
   const nDaTarefa = tarefaInvalida ? 0 : data?.count;
-  const contador =
+  const contadorDoDado =
     tarefa !== null
       ? nDaTarefa === undefined ? "" : contagem(nDaTarefa, "{n} execução desta tarefa", "{n} execuções desta tarefa")
       : factory !== null
@@ -184,6 +204,10 @@ export function Runs() {
             ? t(data.all === 1 ? "{n} de {total} execução" : "{n} de {total} execuções", { n: int(data.count), total: int(data.all) })
             : contagem(data.all, "{n} execução", "{n} execuções")
           : "";
+  // as que uma conversa de bot chamou não têm linha em Todas, só na factory delas: a diferença entre a soma das factories e o total
+  const nosBots = data?.porFactory ? Object.values(data.porFactory).reduce((soma, n) => soma + n, 0) - data.count : 0;
+  // com a troca em curso, o número é o do dado antigo: some até o novo chegar (nenhum número fica sob outro nome)
+  const contador = trocando ? "" : contadorDoDado;
   return (
     <>
       <div className="card run-filtros" data-testid="run-filtros">
@@ -223,7 +247,12 @@ export function Runs() {
           {contador}
         </span>
       </div>
-      <div data-testid="run-list">
+      {!lateral && factory === null && tarefa === null && !tarefaInvalida && !trocando && nosBots > 0 && (
+        <p className="muted" data-testid="run-nos-bots">
+          {contagem(nosBots, "Mais {n} execução aparece dentro da conversa com o bot que a chamou; numa factory ela tem linha própria.", "Mais {n} execuções aparecem dentro das conversas com os bots que as chamaram; numa factory elas têm linha própria.")}
+        </p>
+      )}
+      <div data-testid="run-list" aria-busy={trocando} style={trocando ? { opacity: 0.55 } : undefined}>
         {tarefaInvalida ? (
           vazioDaTarefa
         ) : !data ? (
@@ -235,7 +264,12 @@ export function Runs() {
           ) : tarefa !== null ? (
             vazioDaTarefa
           ) : factory !== null ? (
-            <Estado tipo="vazio" texto={t("Nenhuma execução desta factory ainda.")} />
+            // a factory sem execução: diz o nome e leva de volta a todas (o período fica no endereço)
+            <Estado
+              tipo="vazio"
+              texto={t("A factory «{nome}» ainda não tem execuções.", { nome: nomeDaFactory })}
+              acao={{ rotulo: t("Todas as factories"), onClick: () => window.history.pushState(null, "", `${rota}${enderecoDaFactory(window.location.search, null)}`) }}
+            />
           ) : (
             <Estado tipo="vazio" texto={t("Nenhuma execução registrada.")} acao={{ rotulo: t("Atualizar"), onClick: tentar }} />
           )
@@ -256,6 +290,7 @@ export function Runs() {
                 {gruposDoDia(antigos)}
               </details>
             )}
+            {factory !== null && <p className="muted">{t("Uma execução que trabalhou para mais de uma factory conta em cada uma.")}</p>}
           </>
         )}
       </div>

@@ -54,9 +54,9 @@ test("F-2: o que saiu da face do juiz continua no cartão do agente", async ({ p
 test("F-3: 8 juízes viram um grupo acima do supervisor, com contagem, vereditos e custo somado; o clique abre a lista no painel", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 8, 2);
-  const g = grupo(page, /juízes/);
+  const g = grupo(page, /JUÍZES/);
   await expect(g).toHaveCount(1);
-  await expect(g).toContainText("8 juízes · 6 aceitos · 2 refutados");
+  await expect(g).toContainText("8 JUÍZES · 6 aceitos · 2 refutados");
   await expect(g).toContainText("8,00");
   await expect(page.locator('[data-testid="node"][data-external-id^="j"]')).toHaveCount(0);
   const [gb, sb] = [await caixa(g), await caixa(node(page, "tree-main"))];
@@ -72,8 +72,8 @@ test("F-3: 8 juízes viram um grupo acima do supervisor, com contagem, vereditos
 test("F-4: o grupo abre a lista com Enter", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 2, 6);
-  const g = grupo(page, /workers/);
-  await expect(g).toContainText("6 workers");
+  const g = grupo(page, /WORKERS/);
+  await expect(g).toContainText("6 WORKERS");
   await expect(g).toContainText("6,00");
   await page.locator(".react-flow__node").filter({ has: g }).focus();
   await page.keyboard.press("Enter");
@@ -92,7 +92,7 @@ test.describe("toque", () => {
   test("F-7: um toque abre a lista do grupo", async ({ page, start }) => {
     const app = await start();
     await abrir(page, app, 8, 2);
-    await grupo(page, /juízes/).tap();
+    await grupo(page, /JUÍZES/).tap();
     await expect(page.getByTestId("grupo-linha")).toHaveCount(8);
   });
 });
@@ -100,7 +100,7 @@ test.describe("toque", () => {
 test("F-6: na abertura com 8 juízes e 53 workers nenhum texto do grafo fica abaixo de 12 px na tela", async ({ page, start }) => {
   const app = await start();
   await abrir(page, app, 8, 53);
-  await expect(grupo(page, /workers/)).toContainText("53 workers");
+  await expect(grupo(page, /WORKERS/)).toContainText("53 WORKERS");
   await expect
     .poll(() =>
       page.getByTestId("graph").evaluate((g) => {

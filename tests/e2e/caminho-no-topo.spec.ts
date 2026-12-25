@@ -110,9 +110,9 @@ test("CM-5: cabe na janela do dono e na menor, nos dois temas; no celular é uma
   }
   for (const largura of [390, 360]) {
     const { page } = await abre(browser, app, "/tarefas/10", tudo, { largura, altura: 800 });
-    const acima = faixa(page).getByRole("link", { name: "Execução de 21/12 às 21:10" });
+    // o passo de cima sai da linha do celular: o "Voltar" da faixa leva a ele (NL-14 do numero-na-lista)
+    const acima = page.getByRole("button", { name: "Voltar", exact: true });
     await expect(acima).toBeVisible();
-    await expect(acima).toHaveAttribute("href", "/?run=2");
     const botao = faixa(page).getByRole("button", { name: "Caminho" });
     await expect(botao).toHaveAttribute("aria-expanded", "false");
     await expect(faixa(page).getByRole("listitem")).toHaveCount(0);

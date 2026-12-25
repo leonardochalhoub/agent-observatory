@@ -3,41 +3,44 @@
 import "./epico.css";
 import "./agile.css";
 import "./muda.css";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import "./sprints.css";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { AgendaDaSprint } from "./AgendaDaSprint";
 import { AoVivo } from "./AoVivo";
 import { ComoTrabalhamos, VisoesDaAgile } from "./ComoTrabalhamos";
 import { useBatida, useBusca, useLiveCalmo } from "./data";
-import { contagem, dataCurta, int } from "./format";
+import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
 import { NovoEpico } from "./NovoEpico";
+import { QuadroAgile, type HistoriaDoQuadro } from "./QuadroAgile";
+import { Backlog } from "./Backlog";
 import { haQuanto } from "@/lib/factories";
 import { datas, t, type Chave } from "@/lib/idioma";
 import { formatDateTime } from "@/lib/period";
+import { proximaSprint, sprintDoAno, type Sprint } from "@/lib/sprint";
 import type { IdColuna } from "@/server/quadro";
+import type { Aberta, Destino, Estado as EstadoDasSprints, Feita, NaoTerminada, Revisao } from "@/server/agile/sprints";
+import { conta, Fala, Icone, ICONES, iniciais, NOMES, PontosDaHistoria, realca, semAcento, Sinal, type Historia, type Situacao } from "./agile-pecas";
 
-interface Pontos { valor: number; origem: "medido" | "estimado"; porque: string | null; etapas: { xs: number; s: number; minutos: number } | null; mudado?: { em: string } }
-interface Historia {
-  numero: number; chave: string; titulo: string; epico: string | null; factory: string;
-  coluna: IdColuna | null; esperaVoce: boolean; bot: string; pontos: Pontos | null; comentarios: number;
-  comecouEm: string | null; mexidaEm: string | null; terminadaEm: string | null;
-}
+export { conta, Icone, iniciais, NOMES, Sinal } from "./agile-pecas";
+
 interface Epico { chave: string; factory: string; nome: string; objetivo: string; cor: string }
 interface Resposta {
   factories: { id: string; nome: string; sigla: string }[];
   epicos: Epico[];
-  historias: Historia[];
+  historias: HistoriaDoQuadro[];
   avisos: { tipo: "sem-registro" | "linha-ilegivel"; n?: number }[];
+  /** a ordem guardada pelo dono (a do Dashboard): o quadro e a conta do Dashboard leem a mesma */
+  ordem: { versao: number; lista: number[] };
 }
 
-type Situacao = IdColuna | "cancelada";
 type Medida = "quantidade" | "pontos";
 type Aberto = Set<string> | "tudo";
 
 const SEM_FACTORY = "sem-factory";
 /** A ordem das barras e da legenda. */
 export const BARRA: IdColuna[] = ["concluida", "andamento", "esperando", "erro", "planejada"];
-export const NOMES: Record<Situacao, Chave> = { concluida: "Concluída", andamento: "Em andamento", esperando: "Esperando", erro: "Com erro", planejada: "Planejada", cancelada: "Cancelada" };
 /** Exemplo de chave da busca vazia: é a da própria spec, igual nos três idiomas. */
 const EXEMPLO = "obs-249".toUpperCase();
 const MARCA = "\u0000";
@@ -45,27 +48,7 @@ const MARCA = "\u0000";
 // ---------- contas ----------
 
 const situacao = (h: Historia): Situacao => h.coluna ?? "cancelada";
-const semAcento = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const porcento = (parte: number, total: number) => (total ? Math.round((parte * 100) / total) : 0);
-
-export function conta(historias: Historia[]) {
-  const zero = (): Record<IdColuna, number> => ({ planejada: 0, andamento: 0, esperando: 0, erro: 0, concluida: 0 });
-  const r = { n: 0, pt: 0, q: zero(), pts: zero(), canceladas: 0, voce: 0, sp: 0 };
-  for (const h of historias) {
-    if (h.coluna === null) {
-      r.canceladas++;
-      continue;
-    }
-    const valor = h.pontos?.valor ?? 0;
-    if (h.esperaVoce) r.voce++;
-    if (!h.pontos) r.sp++;
-    r.n++;
-    r.pt += valor;
-    r.q[h.coluna]++;
-    r.pts[h.coluna] += valor;
-  }
-  return r;
-}
 
 /** Começo e fim do trabalho; fim nulo = ainda não acabou. Nulo = não começou. */
 function periodo(historias: Historia[]): [number, number | null] | null {
@@ -102,40 +85,6 @@ function peso(historias: Historia[]): number {
 
 // ---------- pedaços ----------
 
-const ICONES = { abre: "M6 3.5 10.5 8 6 12.5", busca: "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10z M10.7 10.7 14 14", limpa: "M4 4l8 8M12 4l-8 8" };
-export function Icone({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-function Fala() {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2.5 3.5h11v7.5H7.4L4.6 13.4V11H2.5Z" />
-    </svg>
-  );
-}
-export function Sinal({ s, lado }: { s: Situacao; lado: number }) {
-  const cheio = s === "concluida" || s === "erro";
-  return (
-    <svg viewBox="0 0 14 14" width={lado} height={lado} aria-hidden="true">
-      {cheio ? (
-        <>
-          <circle cx="7" cy="7" r="6" fill="currentColor" />
-          <path d={s === "erro" ? "M5 5l4 4M9 5l-4 4" : "M4.3 7.2 6.2 9.1 9.7 5.2"} fill="none" stroke="var(--color-subtle)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      ) : (
-        <circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray={s === "planejada" ? "2.3 1.824" : undefined} />
-      )}
-      {s === "andamento" && <circle cx="7" cy="7" r="2.6" fill="currentColor" />}
-      {s === "esperando" && <path d="M7 1.75a5.25 5.25 0 0 1 0 10.5Z" fill="currentColor" />}
-      {s === "cancelada" && <path d="M3.5 10.5 10.5 3.5" stroke="currentColor" strokeWidth="1.5" />}
-    </svg>
-  );
-}
-
 /** "3 de 19" com o primeiro número em negrito; o `texto` vem com a marca no lugar dele. */
 function negrito(texto: string, numero: number): ReactNode {
   const [, resto] = texto.split(MARCA);
@@ -143,19 +92,6 @@ function negrito(texto: string, numero: number): ReactNode {
     <>
       <b>{int(numero)}</b>
       {resto}
-    </>
-  );
-}
-
-function realca(texto: string, q: string): ReactNode {
-  const base = semAcento(texto);
-  const i = q && base.length === texto.length ? base.indexOf(q) : -1;
-  if (i < 0) return texto;
-  return (
-    <>
-      {texto.slice(0, i)}
-      <mark>{texto.slice(i, i + q.length)}</mark>
-      {texto.slice(i + q.length)}
     </>
   );
 }
@@ -199,31 +135,6 @@ function Andamento({ historias, medida }: { historias: Historia[]; medida: Medid
       </span>
       <span className="agile-num agile-datas">{periodoTexto}</span>
     </>
-  );
-}
-
-export const iniciais = (nome: string) => {
-  const palavras = nome.trim().split(/\s+/);
-  return (palavras.length > 1 ? palavras[0]!.charAt(0) + palavras[1]!.charAt(0) : nome.trim().slice(0, 2)).toUpperCase();
-};
-
-function PontosDaHistoria({ h }: { h: Historia }) {
-  const p = h.pontos;
-  if (!p) return <span className="agile-pontos">–</span>;
-  const [um, varios]: [Chave, Chave] =
-    p.origem === "estimado"
-      ? ["1 ponto, estimado", "{n} pontos, estimado"]
-      : h.coluna === "concluida"
-        ? ["1 ponto, medido", "{n} pontos, medido"]
-        : ["1 ponto, medido até agora", "{n} pontos, medido até agora"];
-  const frase = contagem(p.valor, um, varios);
-  const etapas = p.etapas && t("{s} etapas S e {xs} XS, {m} min em média", { s: int(p.etapas.s), xs: int(p.etapas.xs), m: int(p.etapas.minutos) });
-  const mudado = p.mudado && t("mudado por você, {quando}", { quando: dataCurta(p.mudado.em) });
-  return (
-    <span className="agile-pontos" data-origem={p.origem} title={[frase, mudado, p.porque, etapas].filter(Boolean).join("\n")}>
-      {int(p.valor)}
-      <span className="sr-only">{frase.slice(int(p.valor).length)}</span>
-    </span>
   );
 }
 
@@ -350,7 +261,8 @@ function BlocoDoEpico({ grupo, inteiro, aberto, alterna, medida, q }: { grupo: G
   );
 }
 
-function Resumo({ historias, medida }: { historias: Historia[]; medida: Medida }) {
+/** `children` é a barra da sprint: a terceira coluna, na linha do percentual. */
+function Resumo({ historias, medida, children }: { historias: Historia[]; medida: Medida; children: ReactNode }) {
   const r = conta(historias);
   const emPontos = medida === "pontos";
   const v = emPontos ? r.pts : r.q;
@@ -383,6 +295,7 @@ function Resumo({ historias, medida }: { historias: Historia[]; medida: Medida }
           {r.canceladas > 0 && <li>{contagem(r.canceladas, "1 cancelada, não conta", "{n} canceladas, não contam")}</li>}
         </ul>
       </div>
+      {children}
     </section>
   );
 }
@@ -407,6 +320,215 @@ function teclas(ev: KeyboardEvent<HTMLDivElement>) {
     else if (el.closest(".agile-epico")) el.closest(".agile-factory")?.querySelector<HTMLElement>(".agile-factory-cab .agile-abre")?.focus();
   } else return;
   ev.preventDefault();
+}
+
+// ---------- a barra da sprint (tarefa 302) ----------
+
+interface Carga { url: string; estado: EstadoDasSprints }
+type Gaveta = { modo: "fechar" } | { modo: "ver"; revisao: Revisao };
+
+/** Soma os pontos de uma lista; história sem pontos não soma. */
+const pontosDe = (xs: { pontos: number | null }[]) => xs.reduce((soma, x) => soma + (x.pontos ?? 0), 0);
+const ptsDe = (p: number | null) => (p === null ? t(NO_DATA) : t("{n} pts", { n: numero(p) }));
+
+/**
+ * A barra da sprint no topo da aba: a sprint de hoje (ou a aberta), o progresso, o aviso, a revisão da última fechada e o botão principal.
+ * Só lê e grava por `/api/agile/sprints`. Nada aparece de uma factory enquanto o pedido de outra ainda não chegou.
+ */
+export function SprintBarra({ factory, historias, nomes }: { factory: string | null; historias: Historia[]; nomes: Resposta["factories"] }) {
+  const url = `/api/agile/sprints${factory ? `?factory=${encodeURIComponent(factory)}` : ""}`;
+  const [carga, setCarga] = useState<Carga | null>(null);
+  const [falha, setFalha] = useState<{ url: string; sumiu: boolean } | null>(null);
+  const [tentativa, setTentativa] = useState(0);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [erro, setErro] = useState(false);
+  const [gaveta, setGaveta] = useState<Gaveta | null>(null);
+  const [destinos, setDestinos] = useState<Record<number, Destino>>({});
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const abriu = useRef<HTMLButtonElement | null>(null);
+  const ocupado = useRef(false);
+
+  // cada troca de factory ou de tentativa pede de novo, e o pedido anterior é cancelado
+  useEffect(() => {
+    const pedido = new AbortController();
+    fetch(url, { signal: pedido.signal, cache: "no-store" })
+      .then(async (r) => {
+        if (r.status === 404) return setFalha({ url, sumiu: true });
+        if (!r.ok) throw new Error(String(r.status));
+        setCarga({ url, estado: (await r.json()) as EstadoDasSprints });
+        setFalha(null);
+      })
+      .catch(() => {
+        if (!pedido.signal.aborted) setFalha({ url, sumiu: false });
+      });
+    return () => pedido.abort();
+  }, [url, tentativa]);
+
+  useEffect(() => {
+    setAviso(null);
+    setErro(false);
+  }, [url]);
+
+  // a gaveta abre e fecha como `<dialog>` nativo: Esc fecha e o `onClose` devolve o foco a quem abriu
+  useEffect(() => {
+    const d = dialogo.current;
+    if (!d) return;
+    if (gaveta && !d.open) d.showModal();
+    else if (!gaveta && d.open) d.close();
+  }, [gaveta]);
+
+  const estado = carga?.url === url ? carga.estado : null;
+  const caiu = falha?.url === url ? falha : null;
+  if (caiu?.sumiu) return null;
+
+  const aberta = estado?.aberta ?? null;
+  const alvo: Sprint | null = aberta ? sprintDoAno(aberta.ano, aberta.numero) : (estado?.proxima ?? null);
+  const daSprint = nomes.find((f) => f.id === estado?.factory);
+  const nomeBruto = daSprint?.nome ?? estado?.factory ?? "";
+  // o nome declarado que já começa por "Factory" não ganha o prefixo de novo
+  const nomeDaFactory = estado && (estado.factory === SEM_FACTORY ? t("Sem factory") : /^Factory\b/.test(nomeBruto) ? nomeBruto : `${t("Factory")} ${nomeBruto}`);
+  const ultima = estado?.revisoes.at(-1) ?? null;
+  const revisao = gaveta?.modo === "ver" ? gaveta.revisao : null;
+  const base = revisao ?? aberta;
+  const proximoNum = base ? proximaSprint(base).numero : 0;
+
+  // histórias da factory que a barra mostra: canceladas não contam nem entram na revisão
+  const daFactory = historias.filter((h) => h.factory === estado?.factory);
+  const vivas = daFactory.filter((h) => h.coluna !== null);
+  const soma = conta(daFactory);
+  const feitas: Feita[] = revisao ? revisao.feitas : vivas.filter((h) => h.coluna === "concluida").map((h) => ({ numero: h.numero, titulo: h.titulo, pontos: h.pontos?.valor ?? null }));
+  const naoTerminadas: NaoTerminada[] = revisao
+    ? revisao.naoTerminadas
+    : vivas
+        .filter((h) => h.coluna !== "concluida")
+        .map((h) => ({ numero: h.numero, titulo: h.titulo, pontos: h.pontos?.valor ?? null, coluna: h.coluna ?? "", destino: destinos[h.numero] ?? "proxima" }));
+  const passam = naoTerminadas.filter((h) => h.destino === "proxima");
+  const a = pontosDe(feitas);
+  const b = a + pontosDe(naoTerminadas);
+  const c = pontosDe(passam);
+
+  /** Um pedido de ação; devolve o que o servidor respondeu, ou `null` com a tela atualizada. Um pedido por vez. */
+  const envia = async (corpo: Record<string, unknown>): Promise<unknown> => {
+    if (!estado || ocupado.current) return null;
+    ocupado.current = true;
+    setErro(false);
+    let dados: unknown = null;
+    try {
+      const resp = await fetch("/api/agile/sprints", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...corpo, factory: estado.factory }) });
+      if (resp.ok) dados = await resp.json();
+      else setErro(true);
+    } catch {
+      setErro(true);
+    } finally {
+      ocupado.current = false;
+      setGaveta(null);
+      setTentativa((n) => n + 1);
+    }
+    return dados;
+  };
+  const inicia = async () => {
+    const dados = (await envia({ acao: "iniciar" })) as Aberta | null;
+    if (dados) setAviso(t("Sprint {n} iniciada", { n: numero(dados.numero) }));
+  };
+  const fecha = async () => {
+    const dados = (await envia({ acao: "fechar", destinos: Object.fromEntries(naoTerminadas.map((h) => [h.numero, h.destino])) })) as Revisao | null;
+    if (dados) setAviso(t("Sprint {n} fechada. Passaram adiante: {k}", { n: numero(dados.numero), k: numero(passam.length) }));
+  };
+  const principal = (ev: MouseEvent<HTMLButtonElement>) => {
+    abriu.current = ev.currentTarget;
+    if (aberta) {
+      setDestinos({});
+      setGaveta({ modo: "fechar" });
+    } else inicia();
+  };
+  const abreRevisao = (ev: MouseEvent<HTMLButtonElement>) => {
+    abriu.current = ev.currentTarget;
+    if (ultima) setGaveta({ modo: "ver", revisao: ultima });
+  };
+  const fechou = () => {
+    setGaveta(null);
+    abriu.current?.focus();
+  };
+
+  if (caiu)
+    return (
+      <section className="sprint-barra" data-testid="sprint-barra">
+        <span className="sprint-erro" role="alert">{t("Não foi possível carregar os dados.")}</span>
+        <button type="button" onClick={() => setTentativa((n) => n + 1)}>{t("Tentar de novo")}</button>
+      </section>
+    );
+
+  return (
+    <section className="sprint-barra" data-testid="sprint-barra" aria-label={alvo ? t("Sprint {n}", { n: numero(alvo.numero) }) : undefined} aria-busy={estado ? undefined : true}>
+      {estado && alvo && (
+        <>
+          {nomeDaFactory && <span className="sprint-factory" data-testid="sprint-factory">{nomeDaFactory}</span>}
+          <span className="sprint-titulo">{t("Sprint {n}", { n: numero(alvo.numero) })}</span>
+          <span className="sprint-datas">{`${diaCurto(alvo.inicio)} – ${diaCurto(alvo.fim)}`}</span>
+          <span className="sprint-estado" data-estado={aberta ? "aberta" : "planejada"}>{aberta ? t("Em andamento") : `◌ ${t("Planejada")}`}</span>
+          <span className="sprint-progresso">
+            {t("{a} de {b} pontos", { a: numero(soma.pts.concluida), b: numero(soma.pt) })}
+            {soma.sp > 0 && <> · {t("{n} sem pontos", { n: numero(soma.sp) })}</>}
+          </span>
+          <span className="sprint-aviso" role="status" title={aviso ?? undefined}>{aviso}</span>
+          {erro && <span className="sprint-erro" role="alert">{t("Não foi possível gravar. A tela foi atualizada.")}</span>}
+          {ultima && <button type="button" onClick={abreRevisao}>{t("Revisão da Sprint {n}", { n: numero(ultima.numero) })}</button>}
+          <button type="button" className="sprint-principal" onClick={principal}>
+            {aberta ? t("Fechar a sprint") : t("Iniciar a Sprint {n}", { n: numero(alvo.numero) })}
+          </button>
+        </>
+      )}
+      <dialog ref={dialogo} className="agile-dialogo sprint-gaveta" aria-labelledby="sprint-gaveta-t" onClose={fechou}>
+        {gaveta && estado && (revisao || alvo) && (
+          <>
+            <h2 id="sprint-gaveta-t">{revisao ? t("Revisão da Sprint {n}", { n: numero(revisao.numero) }) : t("Revisão do fechamento")}</h2>
+            {revisao && <p className="sprint-chip">{t("Fechada")}</p>}
+            <p className="sprint-frase">{t("{a} pts prontos de {b}. {c} pts seguem adiante.", { a: numero(a), b: numero(b), c: numero(c) })}</p>
+            <h3>{t("Feitas ({n})", { n: numero(feitas.length) })}</h3>
+            <ul className="sprint-lista">
+              {feitas.map((h) => (
+                <li key={h.numero}>
+                  <span className="sprint-nome">{h.titulo}</span>
+                  <span className="sprint-pts">{ptsDe(h.pontos)}</span>
+                </li>
+              ))}
+            </ul>
+            <h3>{t("Não terminadas ({n}): para onde vão?", { n: numero(naoTerminadas.length) })}</h3>
+            <ul className="sprint-lista">
+              {naoTerminadas.map((h) => (
+                <li key={h.numero}>
+                  <span className="sprint-nome">{h.titulo}</span>
+                  <span className="sprint-pts">{ptsDe(h.pontos)}</span>
+                  {revisao ? (
+                    <span>{h.destino === "backlog" ? t("Voltar ao backlog") : t("Sprint {n}", { n: numero(proximoNum) })}</span>
+                  ) : (
+                    <select
+                      aria-label={t("OBS-{n}", { n: h.numero })}
+                      value={h.destino === "backlog" ? "b" : String(proximoNum)}
+                      onChange={(ev) => setDestinos((antes) => ({ ...antes, [h.numero]: ev.target.value === "b" ? "backlog" : "proxima" }))}
+                    >
+                      <option value={String(proximoNum)}>{t("Sprint {n}", { n: numero(proximoNum) })}</option>
+                      <option value="b">{t("Voltar ao backlog")}</option>
+                    </select>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="sprint-acoes">
+              {revisao ? (
+                <button type="button" onClick={() => dialogo.current?.close()}>{t("Fechar")}</button>
+              ) : (
+                <>
+                  <button type="button" onClick={() => dialogo.current?.close()}>{t("Cancelar")}</button>
+                  <button type="button" className="sprint-principal" onClick={fecha}>{t("Fechar a Sprint {n}", { n: numero(alvo?.numero ?? 0) })}</button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </dialog>
+    </section>
+  );
 }
 
 export function Agile() {
@@ -483,54 +605,97 @@ export function Agile() {
   };
 
   const historias = mostradas.flatMap((f) => f.historias);
+  const agenda = params.get("visao") === "agenda";
   if (params.get("visao") === "como") return <ComoTrabalhamos />;
+  // o cabeçalho das duas visões de dados: título, ao vivo, visões e busca. O quadro usa o mesmo, sem a medida e o "Abrir todos" da árvore
+  const quadro = params.get("visao") === "quadro";
+  const backlog = params.get("visao") === "backlog";
+  const rotuloBusca = backlog ? t("Buscar") : quadro ? t("Buscar épico, história ou responsável") : t("Buscar épico ou história");
+  const cab = (
+    <>
+      <h1>{t("Agile")}</h1>
+      <AoVivo dados={certo} />
+      <VisoesDaAgile />
+      <span className="agile-busca">
+        <Icone d={ICONES.busca} />
+        <input
+          ref={campo}
+          type="search"
+          aria-label={rotuloBusca}
+          placeholder={rotuloBusca}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={200}
+          value={busca}
+          onChange={(e) => escreve(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            escreve("");
+          }}
+        />
+        {busca && (
+          <button
+            type="button"
+            aria-label={t("Limpar a busca")}
+            onClick={() => {
+              escreve("");
+              campo.current?.focus();
+            }}
+          >
+            <Icone d={ICONES.limpa} />
+          </button>
+        )}
+      </span>
+    </>
+  );
+  if (quadro) {
+    return (
+      <div className="agile">
+        <QuadroAgile cab={cab} dados={data} falhou={falhou} tentar={tentar} factory={escolhida} q={q} />
+      </div>
+    );
+  }
+  if (backlog) {
+    return (
+      <div className="agile">
+        <Backlog cab={cab} dados={data} falhou={falhou} tentar={tentar} factory={escolhida} q={q} />
+      </div>
+    );
+  }
   return (
     <div className="agile" onKeyDown={teclas}>
       <div className="agile-cab">
-        <h1>{t("Agile")}</h1>
-        <AoVivo dados={certo} />
-        <VisoesDaAgile />
-        <span className="agile-busca">
-          <Icone d={ICONES.busca} />
-          <input
-            ref={campo}
-            type="search"
-            aria-label={t("Buscar épico ou história")}
-            placeholder={t("Buscar épico ou história")}
-            autoComplete="off"
-            spellCheck={false}
-            maxLength={200}
-            value={busca}
-            onChange={(e) => escreve(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Escape") return;
-              e.preventDefault();
-              escreve("");
-            }}
-          />
-          {busca && (
-            <button
-              type="button"
-              aria-label={t("Limpar a busca")}
-              onClick={() => {
-                escreve("");
-                campo.current?.focus();
-              }}
-            >
-              <Icone d={ICONES.limpa} />
+        {agenda ? (
+          <>
+            <h1>{t("Agile")}</h1>
+            <AoVivo dados={certo} />
+            <VisoesDaAgile />
+          </>
+        ) : (
+          <>
+            {cab}
+            <div className="agile-medida" role="group" aria-label={t("O que as barras medem")}>
+              <button type="button" aria-pressed={medida === "quantidade"} onClick={() => setMedida("quantidade")}>{t("Quantidade")}</button>
+              <button type="button" aria-pressed={medida === "pontos"} onClick={() => setMedida("pontos")}>{t("Pontos")}</button>
+            </div>
+            <button type="button" className="agile-todos" disabled={!data} onClick={todosOuNenhum}>
+              {algum ? t("Fechar todos") : t("Abrir todos")}
             </button>
-          )}
-        </span>
-        <div className="agile-medida" role="group" aria-label={t("O que as barras medem")}>
-          <button type="button" aria-pressed={medida === "quantidade"} onClick={() => setMedida("quantidade")}>{t("Quantidade")}</button>
-          <button type="button" aria-pressed={medida === "pontos"} onClick={() => setMedida("pontos")}>{t("Pontos")}</button>
-        </div>
-        <button type="button" className="agile-todos" disabled={!data} onClick={todosOuNenhum}>
-          {algum ? t("Fechar todos") : t("Abrir todos")}
-        </button>
+          </>
+        )}
       </div>
 
-      {!data ? (
+      {agenda ? (
+        <>
+          {data && (
+            <div className="agenda-topo">
+              <SprintBarra factory={escolhida} historias={data.historias} nomes={data.factories} />
+            </div>
+          )}
+          <AgendaDaSprint factory={escolhida} />
+        </>
+      ) : !data ? (
         falhou ? (
           <div className="agile-vazio" role="alert">
             <p>{t("Não foi possível carregar os dados.")}</p>
@@ -549,7 +714,9 @@ export function Agile() {
         )
       ) : (
         <>
-          <Resumo historias={historias} medida={medida} />
+          <Resumo historias={historias} medida={medida}>
+            <SprintBarra factory={escolhida} historias={data.historias} nomes={data.factories} />
+          </Resumo>
           <div className="agile-arvore">
             <div className="agile-colunas" aria-hidden="true">
               <span />

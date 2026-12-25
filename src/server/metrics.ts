@@ -115,7 +115,7 @@ export interface Call {
 
 const CATEGORIES = ["input", "output", "cacheWriteShort", "cacheWriteLong", "cacheRead"] as const;
 
-const prices = (): PriceTable => loadPrices(process.env.OBS_PRICES || "config/prices.json");
+export const prices = (): PriceTable => loadPrices(process.env.OBS_PRICES || "config/prices.json");
 export const clock = () => (process.env.OBS_NOW ? Date.parse(process.env.OBS_NOW) : Date.now());
 
 function rows(db: Db, sql: string, ...args: (string | number)[]): any[] {
@@ -123,7 +123,7 @@ function rows(db: Db, sql: string, ...args: (string | number)[]): any[] {
 }
 
 /** Chamadas com o equivalente calculado; `where` é SQL fixo, valores sempre em `args`. */
-function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
+export function calls(db: Db, where = "1", ...args: (string | number)[]): Call[] {
   const table = prices();
   return rows(db, `SELECT id, run_id, ts, provider, model, purpose, input, output, cache_write_short, cache_write_long, cache_read, reasoning, speed, geo, effort, src_path, src_line FROM usage WHERE ${where}`, ...args).map((r) => {
     const tokens: Tokens = {
@@ -179,7 +179,7 @@ type Span = { startedAt: string | null; endedAt: string | null };
  * Soma. Ausente continua null. Com `spans`, início, fim e duração são os das execuções que têm chamadas;
  * sem ele (recortes do FinOps e por modelo), os das próprias chamadas, e a duração é a soma por execução.
  */
-function metric(list: Call[], spans?: Map<number, Span>): Metric {
+export function metric(list: Call[], spans?: Map<number, Span>): Metric {
   const sum: Record<string, number | null> = { input: null, output: null, cacheWriteShort: null, cacheWriteLong: null, cacheRead: null, reasoning: null, total: null };
   const add = (key: string, v: number | null) => {
     if (v !== null) sum[key] = (sum[key] ?? 0) + v;
@@ -1247,6 +1247,23 @@ function idadeEm(criada: number, agora: Date): number | null {
   return Number.isNaN(criada) ? null : Math.floor((agora.getTime() - criada) / 86_400_000);
 }
 
+/**
+ * Tarefa de cada execução: cada execução de tarefa vale uma vez, na do despacho mais novo (sem hora perde; empate, número maior).
+ * É a conta que a aba Tokenomics e o bloco "O que entra e o que sai" usam.
+ */
+export function tarefaVencedora(tarefas: Tarefa[]): Map<number, Tarefa> {
+  const vencedora = new Map<number, { ms: number; tarefa: Tarefa }>();
+  for (const t of tarefas)
+    for (const d of t.despachos) {
+      const ms = Date.parse(d.inicio ?? "") || -Infinity;
+      for (const id of d.execucoes) {
+        const atual = vencedora.get(id);
+        if (!atual || ms > atual.ms || (ms === atual.ms && t.numero > atual.tarefa.numero)) vencedora.set(id, { ms, tarefa: t });
+      }
+    }
+  return new Map([...vencedora].map(([id, v]) => [id, v.tarefa]));
+}
+
 /** Leituras comuns ao bloco e às listas dele: cada número é contado sobre as mesmas linhas que a lista abre. */
 function dadosDoBloco(db: Db, q: ConsultaDoBloco) {
   const range = periodRange(q.period, q.now, q.from && q.to ? { from: q.from, to: q.to } : undefined);
@@ -1257,16 +1274,8 @@ function dadosDoBloco(db: Db, q: ConsultaDoBloco) {
     return t.estado === "done" && fim >= range.from.getTime() && fim < range.to.getTime();
   };
 
-  // cada execução de tarefa entra na soma uma vez: a do despacho mais novo (sem hora perde; empate, número maior)
-  const vencedora = new Map<number, { ms: number; tarefa: Tarefa }>();
-  for (const t of tarefas)
-    for (const d of t.despachos) {
-      const ms = Date.parse(d.inicio ?? "") || -Infinity;
-      for (const id of d.execucoes) {
-        const atual = vencedora.get(id);
-        if (!atual || ms > atual.ms || (ms === atual.ms && t.numero > atual.tarefa.numero)) vencedora.set(id, { ms, tarefa: t });
-      }
-    }
+  // cada execução de tarefa entra na soma uma vez: a do despacho mais novo
+  const vencedora = tarefaVencedora(tarefas);
 
   const sessoes = new Map(rows(db, "SELECT id, kind, role, papel, name, title, ended_at FROM run").map((r) => [r.id as number, r as SessaoDoPapel & { name: string | null; title: string | null }]));
   const deTarefa = JSON.stringify([...vencedora.keys()]);
@@ -1327,7 +1336,7 @@ function dadosDoBloco(db: Db, q: ConsultaDoBloco) {
   const porExecucao = [...terminam].flatMap((id) => {
     const minutos = minutosDe([id]);
     if (minutos === null) return [];
-    const t = vencedora.get(id)?.tarefa;
+    const t = vencedora.get(id);
     const s = sessoes.get(id)!;
     const linha: LinhaDoBloco = {
       tarefa: t?.numero ?? null,
@@ -1347,7 +1356,7 @@ function dadosDoBloco(db: Db, q: ConsultaDoBloco) {
   const factoriaDaTarefaDe = new Map(porTarefa.map((t) => [t.linha.tarefa!, t.linha.factory]));
   const doPeriodo = calls(db, "ts >= ? AND ts < ?", range.from.toISOString(), range.to.toISOString()).flatMap((c) => {
     if (c.nanoUsd === null) return [];
-    const t = vencedora.get(c.runId)?.tarefa;
+    const t = vencedora.get(c.runId);
     const total = factoriaDaExecucao(c.runId);
     return [{ nano: c.nanoUsd, total, factory: t ? factoriaDaTarefaDe.get(t.numero)! : total, parte: !t ? "fora" : concluida(t) ? "concluidas" : "outras" }];
   });

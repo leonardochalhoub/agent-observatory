@@ -131,7 +131,7 @@ test("IA-4: os dados da execução estão escritos no topo, com os números da t
   await expect(folha.locator(".foto-titulo .foto-etiqueta")).toHaveText(/^\s*✓ Concluído\s*$/);
   const [inicio, duracao] = tempo.split(" · ");
   const [tokens, custo] = [/^([\d.]+) tokens/.exec(total)![1], /Equivalente em API: (.+)$/s.exec(total)![1]!.trim()];
-  const esperado = [["Projeto", projeto], ["Início", inicio], ["Duração", duracao], ["Equivalente em API", custo], ["Total de tokens", tokens], ["Equipe", "1 supervisor · 6 workers · 2 juízes"]];
+  const esperado = [["Projeto", projeto], ["Início", inicio], ["Duração", duracao], ["Equivalente em API", custo], ["Total de tokens", tokens], ["Equipe", "1 SUPERVISOR · 6 WORKERS · 2 JUÍZES"]];
   expect(await dados(folha)).toEqual(esperado);
   await expect(folha.locator(".foto-ligacao"), "cada tipo de ligação uma vez").toHaveText(["delegou", "retorno", "avaliação"]);
   // o pé: quando a imagem foi tirada, no horário de São Paulo; situação final não leva o aviso
@@ -164,7 +164,7 @@ test("IA-5: na página da tarefa, a imagem diz a tarefa, o bot e os totais dela;
   await expect(folha.locator(".foto-acima")).toHaveText("Agent Observatory · Factory Horta do Bairro · Tarefa");
   await expect(folha.locator(".foto-titulo .foto-nome")).toHaveText("Canteiro novo");
   await expect(folha.locator(".foto-titulo .foto-etiqueta")).toHaveText((await page.getByTestId("tarefa-estado").innerText()).replace(/\s+/g, " ").trim());
-  expect(await dados(folha)).toEqual([["Bot", "bot-a"], ["Criada em", "22/12/2026"], ["Duração", "15 min 00 s"], ["Equivalente em API", "≈ US$ 6,25"], ["Total de tokens", "1,5 mi"], ["Equipe", "1 supervisor · 5 workers"]]);
+  expect(await dados(folha)).toEqual([["Bot", "bot-a"], ["Criada em", "22/12/2026"], ["Duração", "15 min 00 s"], ["Equivalente em API", "≈ US$ 6,25"], ["Total de tokens", "1,5 mi"], ["Equipe", "1 SUPERVISOR · 5 WORKERS"]]);
   await expect(folha.locator(".foto-pe")).toHaveText(/^\s*Retrato de .+ \(UTC−3\)\. Situação e números daquele momento\s*$/);
   await expect(folha.locator(".foto-painel"), "um supervisor só não ganha moldura").toHaveCount(0);
   expect(imagem.nome).toMatch(/^agent-observatory_canteiro-novo_/);
@@ -187,7 +187,7 @@ test("IA-6: numa tarefa com vários supervisores, o botão do que está à vista
   await expect(folha.locator(".foto-acima")).toHaveText("Agent Observatory · Factory Horta do Bairro · Tarefa Canteiro novo · grupo 2 de 3");
   await expect(folha.locator(".foto-titulo .foto-nome")).toHaveText("Etapa sintética 2");
   await expect(folha.locator(".foto-titulo .foto-etiqueta")).toHaveText(/^\s*✓ Concluído\s*$/);
-  expect(await dados(folha)).toEqual([["Bot", "bot-a"], ["Início", "22/12/2026 09:00:00"], ["Duração", "5 min 00 s"], ["Equivalente em API", "≈ US$ 2,50"], ["Total de tokens", "1 mi"], ["Equipe", "1 supervisor · 5 workers"]]);
+  expect(await dados(folha)).toEqual([["Bot", "bot-a"], ["Início", "22/12/2026 09:00:00"], ["Duração", "5 min 00 s"], ["Equivalente em API", "≈ US$ 2,50"], ["Total de tokens", "1 mi"], ["Equipe", "1 SUPERVISOR · 5 WORKERS"]]);
   await expect(folha.locator(".foto-painel")).toHaveCount(0);
   expect(await folha.locator(".react-flow__node").count()).toBe(6);
   expect((await caixas(folha.locator("svg").first())).length).toBe(6);
@@ -295,12 +295,12 @@ test("IA-10: título com sinais, controle e meio emoji, e um estilo de outra ori
 const LINGUA = {
   es: {
     botao: "Descargar imagen", largura: 168, falhou: "Reintentar", acima: "Agent Observatory · Factory Horta do Bairro · Tarea",
-    dados: [["Bot", "bot-a"], ["Creada el", "22/12/2026"], ["Duración", "15 min 00 s"], ["Equivalente en API", "≈ US$ 6,25"], ["Total de tokens", "1,5 M"], ["Equipo", "1 supervisor · 5 workers"]],
+    dados: [["Bot", "bot-a"], ["Creada el", "22/12/2026"], ["Duración", "15 min 00 s"], ["Equivalente en API", "≈ US$ 6,25"], ["Total de tokens", "1,5 M"], ["Equipo", "1 SUPERVISOR · 5 WORKERS"]],
     pe: /^Captura del \d\d\/\d\d\/\d{4} \d\d:\d\d \(UTC−3\)\. Estado y cifras de ese momento$/,
   },
   en: {
     botao: "Download image", largura: 152, falhou: "Try again", acima: "Agent Observatory · Factory Horta do Bairro · Task",
-    dados: [["Bot", "bot-a"], ["Created on", "12/22/2026"], ["Duration", "15 min 00 s"], ["API equivalent", "≈ US$ 6.25"], ["Total tokens", "1.5M"], ["Team", "1 supervisor · 5 workers"]],
+    dados: [["Bot", "bot-a"], ["Created on", "12/22/2026"], ["Duration", "15 min 00 s"], ["API equivalent", "≈ US$ 6.25"], ["Total tokens", "1.5M"], ["Team", "1 SUPERVISOR · 5 WORKERS"]],
     pe: /^Snapshot taken \d\d\/\d\d\/\d{4} \d\d:\d\d \(UTC−3\)\. Status and numbers at that moment$/,
   },
 };

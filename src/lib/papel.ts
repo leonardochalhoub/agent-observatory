@@ -9,6 +9,9 @@ export type Catalogo = "AgentSpec" | "Fábrica" | "embutido do Claude Code" | "C
 /** O papel como o FinOps o escreve (chave da tabela). Executor conta como WORKER. */
 export const NOME_DO_PAPEL: Record<Papel, Chave> = { supervisor: "SUPERVISOR", worker: "WORKER", executor: "WORKER", "sub-worker": "SUB-WORKER", juiz: "JUIZ", agente: "Agente" };
 
+/** O papel como a tela escreve; papel que o painel não conhece sai como veio. */
+export const papelNaTela = (papel: Papel): string => (NOME_DO_PAPEL[papel] ? t(NOME_DO_PAPEL[papel]) : papel);
+
 /** Entrada de `factory/runs.jsonl` (campo `agentes` do medidor), gravada em `run.declarado`. */
 export interface Declarado {
   papel: string;
@@ -228,7 +231,7 @@ export function especialistaRotulo(r: { especialista: string | null; catalogo: C
 
 /** Nome da caixa: onde o papel é "agente", o nome curto do especialista (depois do último `:`) ou o que a sessão é; os outros papéis saem pela tabela (maiúsculas). */
 export function rotuloPapel(n: { papel: Papel; especialista: string | null; semEspecialista?: string | null }): string {
-  if (n.papel !== "agente") return t(NOME_DO_PAPEL[n.papel]);
+  if (n.papel !== "agente") return papelNaTela(n.papel);
   if (n.especialista) return n.especialista.split(":").pop()!.trim();
   return t(n.semEspecialista?.startsWith("chamada direta") ? "chamada direta" : "conversa direta");
 }

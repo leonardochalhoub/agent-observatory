@@ -1,4 +1,5 @@
 {
+  "A factory «{nome}» não tem tarefas medidas em {periodo}.": ["La factory «{nome}» no tiene tareas medidas en {periodo}.", "The “{nome}” factory has no measured tasks in {periodo}."],
   "Estado": ["Estado", "Status"],
   "Todos os estados": ["Todos los estados", "All statuses"],
   "Todos os bots": ["Todos los bots", "All bots"],
@@ -17,7 +18,6 @@
   "{n} tarefas desta factory": ["{n} tareas de esta factory", "{n} tasks in this factory"],
   "{x} de {n} tarefa desta factory": ["{x} de {n} tarea de esta factory", "{x} of {n} task in this factory"],
   "{x} de {n} tarefas desta factory": ["{x} de {n} tareas de esta factory", "{x} of {n} tasks in this factory"],
-  "Nenhuma tarefa desta factory ainda.": ["Esta factory aún no tiene tareas.", "This factory has no tasks yet."],
   "Nenhuma tarefa neste filtro": ["Ninguna tarea con este filtro", "No tasks match this filter"],
   "Quantas tarefas mostrar": ["Cuántas tareas mostrar", "How many tasks to show"],
   "Tudo ({n})": ["Todo ({n})", "All ({n})"],

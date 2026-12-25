@@ -9,7 +9,8 @@ const cartao = (page: Page) => page.getByTestId("run-cabecalho");
 
 async function ir(page: Page, app: App) {
   await page.goto(app.url(`/?run=${app.runId("sup-main")}`));
-  await expect(cartao(page)).toContainText("supervisor");
+  // F79 parte 6: o papel sai em maiúsculas (SUPERVISOR, WORKER, JUIZ) em toda tela
+  await expect(cartao(page)).toContainText("SUPERVISOR");
 }
 
 test("H-1: o cartão traz título, projeto, tempo, '1 supervisor · N workers · N juízes', total de tokens e equivalente", async ({ page, start }) => {
@@ -23,7 +24,7 @@ test("H-1: o cartão traz título, projeto, tempo, '1 supervisor · N workers ·
   await expect(c.getByTestId("cab-projeto")).toContainText(r.repo);
   await expect(c.getByTestId("cab-tempo")).toContainText(/\d{2}\/\d{2}\/\d{4}/);
   const um = (n: number, a: string, b: string) => `${n} ${n === 1 ? a : b}`;
-  await expect(c.getByTestId("cab-contagem")).toHaveText(`1 supervisor · ${um(r.workers, "worker", "workers")} · ${um(r.judges, "juiz", "juízes")}`);
+  await expect(c.getByTestId("cab-contagem")).toHaveText(`1 SUPERVISOR · ${um(r.workers, "WORKER", "WORKERS")} · ${um(r.judges, "JUIZ", "JUÍZES")}`);
   await expect(c.getByTestId("cab-total")).toContainText(`${tree.total.tokens.total.toLocaleString("pt-BR")} tokens`);
   await expect(c.getByTestId("cab-total")).toContainText(`US$ ${(tree.total.nanoUsd / 1e9).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   expect(await c.evaluate((e) => ({ r: parseFloat(getComputedStyle(e).borderTopLeftRadius), b: parseFloat(getComputedStyle(e).borderTopWidth) }))).toEqual({ r: 8, b: 1 });

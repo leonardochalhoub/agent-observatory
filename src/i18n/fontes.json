@@ -46,7 +46,7 @@
   "Arquivo que não abriu": ["Archivo que no se ha podido abrir", "File that could not be opened"],
   "Registro novo com tokens que o painel ainda não soma": ["Registro nuevo con tokens que el panel aún no suma", "New record with tokens the dashboard does not add up yet"],
   "Registro com números que não fecham": ["Registro con números que no cuadran", "Record with numbers that do not add up"],
-  "Linha gravada pela metade": ["Línea guardada a medias", "Line saved only halfway"],
+  "Linha gravada pela metade": ["Línea guardada a medias", "Half-written line"],
   "Registro novo que o painel ainda não usa": ["Registro nuevo que el panel aún no usa", "New record the dashboard does not use yet"],
   "Entra nos números das outras abas.": ["Entra en los números de las otras pestañas.", "It counts in the numbers of the other tabs."],
   "Não entra nos números: a linha não tem consumo.": ["No entra en los números: la línea no tiene consumo.", "It does not count in the numbers: the line has no usage."],

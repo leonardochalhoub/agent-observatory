@@ -1,9 +1,10 @@
-// Título de um agente: a única regra, usada pelo nó do grafo e pela coluna Nome da aba Tabela. Função pura.
+// Título de um agente: a única regra, usada pelo nó do grafo e pela coluna Nome da aba Tabela. Sem I/O; as frases saem no idioma da tela.
+import { t } from "./idioma";
 
 /** Juiz com o nome cru "judge" (qualquer caixa) vira "avaliador <modelo>"; o resto vale o próprio nome. */
 export function tituloDoNo({ name, model, juiz }: { name: string | null | undefined; model: string | null | undefined; juiz: boolean }): string {
   const nome = name ?? "";
-  return juiz && nome.toLowerCase() === "judge" ? `avaliador ${model ?? "sem modelo registrado"}` : nome;
+  return juiz && nome.toLowerCase() === "judge" ? t("avaliador {modelo}", { modelo: model ?? t("sem modelo registrado") }) : nome;
 }
 
 /** Até `max` caracteres fica igual; acima disso, `max - 1` caracteres e "…" (total de `max`). */
@@ -26,8 +27,8 @@ export function comHora(itens: { id: number; texto: string; inicio: string | nul
   const nomes = new Map<number, string>(
     itens.map(({ id, texto, inicio }) => {
       if ((vezes.get(texto) ?? 0) < 2) return [id, texto];
-      const t = inicio ? Date.parse(inicio) : NaN;
-      return [id, `${texto} · ${Number.isNaN(t) ? "hora não registrada" : HORA.format(t)}`];
+      const quando = inicio ? Date.parse(inicio) : NaN;
+      return [id, `${texto} · ${Number.isNaN(quando) ? t("hora não registrada") : HORA.format(quando)}`];
     }),
   );
   const grupos = new Map<string, number[]>();

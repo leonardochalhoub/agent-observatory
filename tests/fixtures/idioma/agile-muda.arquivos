@@ -1,1 +1,3 @@
 src/components/NovoEpico.tsx
+src/components/MudaHistoria.tsx
+src/components/PainelPontos.tsx

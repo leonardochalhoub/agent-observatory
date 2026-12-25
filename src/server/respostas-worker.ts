@@ -1,5 +1,6 @@
 // F38 respostas-prontas: a linha à parte. Faz as contas pesadas com a própria conexão do banco; o site segue livre.
 import { parentPort, workerData } from "node:worker_threads";
+import { GET as agentes } from "@/app/api/agentes/route";
 import { GET as agile } from "@/app/api/agile/route";
 import { GET as agileTrabalho } from "@/app/api/agile/trabalho/route";
 import { GET as caminho } from "@/app/api/caminho/route";
@@ -13,6 +14,7 @@ import { GET as quadro } from "@/app/api/quadro/route";
 import { GET as runs } from "@/app/api/runs/route";
 import { GET as tarefas } from "@/app/api/tarefas/route";
 import { GET as tokenomics } from "@/app/api/tokenomics/route";
+import { GET as camadas } from "@/app/api/tokenomics/camadas/route";
 import { GET as traces } from "@/app/api/traces/route";
 import { openDb } from "./db";
 import { aquiMesmo, reply } from "./runtime";
@@ -20,6 +22,7 @@ import { tabelaDeTraces } from "./traces";
 
 type Rota = (request: Request) => Response | Promise<Response>;
 const ROTAS = new Map<string, Rota>([
+  ["/api/agentes", agentes],
   ["/api/agile", agile],
   ["/api/agile/trabalho", agileTrabalho],
   ["/api/caminho", caminho],
@@ -33,6 +36,7 @@ const ROTAS = new Map<string, Rota>([
   ["/api/runs", runs],
   ["/api/tarefas", tarefas],
   ["/api/tokenomics", tokenomics],
+  ["/api/tokenomics/camadas", camadas],
   ["/api/traces", traces],
   // a tabela da lista de Traces: só a linha à parte conhece este endereço, o site não o publica
   ["/interno/traces", () => reply(tabelaDeTraces)],

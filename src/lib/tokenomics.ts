@@ -2,6 +2,7 @@
 // tests/fixtures/tokenomics-amostra.html. A data entra pelo filtro e por `dados.janela`.
 // Os textos vêm da amostra, em português; a tradução para src/i18n é da folha de tela.
 import { bucketKey } from "./period";
+import { contaEquipe, type Conta as ContaEquipe, type Equipe, type EquipeCfg } from "./equipe";
 
 export type Situacao = "planejada" | "andamento" | "espera" | "concluida";
 export type Fora = "manutencao" | "sem-factory";
@@ -38,36 +39,32 @@ export type DiaFactory = {
   media: number | null;
   pico: number | null;
   usd: number | null;
+  /** horas em que as execuções da linha ficaram abertas (cortadas na meia-noite de São Paulo); `null` sem dado */
+  horasAbertas?: number | null;
 };
 export type DonoDia = { dia: string; baixo: number | null; provavel: number | null; alto: number | null };
-export type Janela = { de: string; ate: string; geradoEm?: string };
+export type Janela = { de: string; ate: string; geradoEm?: string; horasPassadas?: number | null };
 export type ContasJson = {
   janela: Janela;
   factories: Factory[];
   tarefas: Tarefa[];
+  /** factory → dia → 24 minutos de agente por hora de São Paulo (sem a linha "todas") */
+  horasDoDia?: Record<string, Record<string, number[]>>;
   dias: DiaFactory[];
   dono: { porDia?: DonoDia[]; mensagens: number | null; respostas: number | null };
-};
-export type Papel = { papel: string; quantos: number; salario: (number | null)[]; fonte?: number };
-export type Time = {
-  id: string;
-  pessoas: number;
-  constroem: number;
-  papeis: Papel[];
-  horasUteisDia: number[];
-  encargos: number[];
-  fonteHoras?: number[] | null;
-  fonteEncargos?: number[] | null;
+  /** o risco medido: segundos do começo de um supervisor até a primeira chamada do primeiro especialista */
+  risco?: { primeiro: { dia: string; factory: string; segundos: number }[]; recusadas?: { dia: string; factory: string; nano: number | null }[] | null };
 };
 export type Fonte = { n: number | string; titulo: string; quem: string; url: string; consulta?: string; trecho?: string };
 export type Cambio = { brlPorUsd: number; data?: string; fonte?: number };
 export type TokenomicsConfig = {
-  times: Time[];
   cambio?: Cambio;
   fontes?: Fonte[];
   fotos?: Record<string, { autor: string; licenca: string; pagina: string }>;
+  equipe: EquipeCfg;
 };
-export type Filtro = { de: string; ate: string; f: string; t: string | null; time: number };
+/** `time` é o campo antigo do filtro (a equipe de três tamanhos saiu): a conta não o lê; a equipe montada é estado da página. */
+export type Filtro = { de: string; ate: string; f: string; t: string | null; time?: number };
 export type Soma = { v: number | null; n: number; de: number };
 export type Conta = {
   um: Tarefa | null;
@@ -90,9 +87,6 @@ export type Conta = {
   vale: boolean;
   /** É `null` em execução quando não há N (o tipo não diz isso porque o teste da folha indexa direto): teste antes de ler. */
   N: number[];
-  tm: Time | undefined;
-  prazo: Cenario;
-  custo: Cenario;
   alav: number | null;
 };
 export type Sugestao = { t: string; pq: string; l: Tarefa[]; pede: string; jogo: string };
@@ -176,36 +170,11 @@ export function nivelDaFactory(niveis: readonly number[]): number | null {
   return null;
 }
 
-/** Dias úteis; a ponta baixa junta menos trabalho e mais horas úteis por dia. */
-export function prazo(H: readonly (number | null)[], time: Time | undefined): Cenario {
-  if (!time) return [null, null, null];
-  return [2, 1, 0].map((u, i) => {
-    const h = H[i];
-    return ok(h) ? h / (time.constroem * time.horasUteisDia[u]!) : null;
-  });
-}
-
-/** Salários de um mês do time; falta um salário no cenário, o cenário é `null`. */
-export function folha(time: Time | undefined): Cenario {
-  if (!time) return [null, null, null];
-  return [0, 1, 2].map((i) =>
-    time.papeis.every((p) => ok(p.salario?.[i])) ? time.papeis.reduce((s, p) => s + p.quantos * p.salario[i]!, 0) : null,
-  );
-}
-
-/** Folha com encargos, por 21 dias úteis no mês, vezes o prazo. */
-export function custoTime(dias: readonly (number | null)[], salarios: readonly (number | null)[], time: Time | undefined): Cenario {
-  return [0, 1, 2].map((i) => {
-    const p = dias[i];
-    const f = salarios[i];
-    return time && ok(p) && ok(f) ? ((f * time.encargos[i]!) / 21) * p : null;
-  });
-}
-
 // Tamanho do recorte em dias, para `avisos`, sem acrescentar chave à conta.
 const RECORTE = new WeakMap<Conta, number>();
 
-export function calc(dados: ContasJson, cfg: TokenomicsConfig, filtro: Filtro): Conta {
+/** `_cfg` não é lido: a conta da equipe é `contaDaEquipe`. Fica na assinatura para as contas das paridades. */
+export function calc(dados: ContasJson, _cfg: Partial<TokenomicsConfig>, filtro: Filtro): Conta {
   const { de, ate, f, t } = filtro;
   const { factories } = dados;
   const no = (d: string) => d >= de && d <= ate;
@@ -238,8 +207,6 @@ export function calc(dados: ContasJson, cfg: TokenomicsConfig, filtro: Filtro): 
   const [d0, d1, d2] = dono;
   const temHoras = (v: number | null | undefined): v is number => ok(v) && v > 0;
   const N = vale && ok(h0) && ok(h1) && ok(h2) && temHoras(d0) && temHoras(d1) && temHoras(d2) ? [h0 / d2, h1 / d1, h2 / d0] : null;
-  const tm = [...cfg.times].sort((a, b) => a.pessoas - b.pessoas)[filtro.time];
-  const dur = prazo(H, tm);
   const um = t != null ? (lista[0] ?? null) : null;
   const sem =
     um && um.situacao !== "concluida"
@@ -270,9 +237,6 @@ export function calc(dados: ContasJson, cfg: TokenomicsConfig, filtro: Filtro): 
     nivelF: nivelDaFactory(nvs),
     vale,
     N: N as number[],
-    tm,
-    prazo: dur,
-    custo: custoTime(dur, folha(tm), tm),
     alav: vale && temHoras(d1) && agente != null ? agente / d1 : null,
   };
   RECORTE.set(conta, (Date.parse(ate) - Date.parse(de)) / 864e5 + 1);
@@ -365,14 +329,13 @@ export function concentracao10(c: Conta): number | null {
   return h.length > 10 && tot > 0 ? Math.round((100 * h.slice(0, 10).reduce((s, v) => s + v, 0)) / tot) : null;
 }
 
-/** Dias úteis do recorte e quantas pessoas construindo dariam conta das horas prováveis nesses dias. */
-export function entrega(c: Conta): { du: number; pessoas: number } | null {
-  const horas = c.H[1];
-  if (c.um || !ok(horas) || !c.tm || !c.ini || !c.fim) return null;
-  const du = uteis(c.ini, c.fim);
-  if (!du) return null;
-  const q = horas / (du * c.tm.horasUteisDia[1]!);
-  return { du, pessoas: q >= 20 ? Math.round(q / 5) * 5 : Math.max(1, Math.round(q)) };
+/**
+ * Conta da equipe montada (src/lib/equipe.ts) sobre o recorte: as horas de pessoa do recorte e as horas do dono.
+ * Com factory escolhida, o dono é de todas as factories: o N fica vazio (sem dono, `contaEquipe` não divide).
+ */
+export function contaDaEquipe(c: Conta, cfg: { equipe: EquipeCfg }, eq: Equipe): ContaEquipe {
+  const trio = (v: readonly (number | null)[]): [number, number, number] | null => (v.every(ok) ? [v[0]!, v[1]!, v[2]!] : null);
+  return contaEquipe(cfg.equipe, eq, { H: trio(c.H), dono: c.vale ? trio(c.dono) : null });
 }
 
 export function periodo(v: "tudo" | "7" | "3", janela: Janela): { de: string; ate: string } {

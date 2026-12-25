@@ -2,8 +2,9 @@
 import "./factory-no-topo.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Caminho, useAcima, useCaminho } from "./Caminho";
+import { Caminho, useAcima, useCaminho, type Fabrica } from "./Caminho";
 import { useIdioma } from "./Idioma";
+import { AoVivo } from "./AoVivo";
 import { t } from "@/lib/idioma";
 
 const TODAS = "todas";
@@ -27,24 +28,23 @@ export function ordemDaLista(ids: string[]): string[] {
   return [TODAS, ...ids, SEM];
 }
 
-/** A factory escolhida: a da página dela ou a do `?factory=`. Fora do formato conta como ausente. */
+/** A factory escolhida: a da página dela ou a do `?factory=`. Fora do formato, ou com 64 letras, conta como ausente. */
 export function useFactory(): string | null {
   const [, secao, daPagina] = usePathname().split("/");
   const doEndereco = useSearchParams().get("factory");
   const id = secao === "factories" && daPagina ? daPagina : doEndereco;
-  return id !== null && id.length <= 64 && ID.test(id) ? id : null;
+  return id !== null && id.length < 64 && ID.test(id) ? id : null;
 }
 
-/** O link com a factory junto. Quem já diz a factory fica como veio. */
+/** O link com a factory junto. Na página de factories, a factory vira o endereço da página dela. Quem já diz a factory fica como veio. */
 export function comFactory(href: string, id: string | null): string {
   if (id === null) return href;
   const [rota, q = ""] = href.split("?");
+  if (rota === "/factories") return `/factories/${id}`;
   const p = new URLSearchParams(q);
   if (!p.has("factory")) p.set("factory", id);
   return `${rota}?${p}`;
 }
-
-type Fabrica = { id: string; nome: string };
 
 /** Quem trabalha agora (pedido ao montar e a cada abertura). Sem resposta, a lista fica sem anel. */
 function useVivas() {
@@ -67,8 +67,12 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   const router = useRouter();
   const escolhida = useFactory();
   const acima = useAcima();
-  const { titulo } = useCaminho();
+  const { titulo, numeros, mostraFabricas } = useCaminho();
   const { vivas, pedeVivas } = useVivas();
+  // a lista de factories vai para a página (a frase de vazio da aba Tarefas usa o nome)
+  useEffect(() => {
+    mostraFabricas(fabricas);
+  }, [fabricas, mostraFabricas]);
   const [aberto, setAberto] = useState(false);
   const [ativo, setAtivo] = useState(TODAS);
   const [busca, setBusca] = useState("");
@@ -81,7 +85,11 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
   const digitado = useRef({ texto: "", quando: 0 });
 
   const [, secao = "", sub] = rota.split("/");
-  const leitura = secao === "ingestao";
+  // Ingestão e as provas de Como trabalhamos valem para todas as factories: sem setinha
+  const comoTrabalhamos = secao === "agile" && params.get("visao") === "como";
+  const leitura = secao === "ingestao" || comoTrabalhamos;
+  // a pílula ao vivo fica na faixa só na página de uma tarefa, à direita do nome da factory
+  const naTarefa = secao === "tarefas" && sub !== undefined && !leitura;
   // os nomes vêm no HTML; o anel de quem trabalha entra quando /api/faixa responder
   const visivel = aberto && !leitura;
   const nomeDe = (id: string) => (id === TODAS ? t("Todas as factories") : id === SEM ? t("Sem factory") : (fabricas.find((f) => f.id === id)?.nome ?? id));
@@ -175,7 +183,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
       {leitura ? (
         <>
           <span className="faixa-todas" data-testid="faixa-nome">{t("Todas as factories")}</span>
-          <span className="faixa-nota">{t("A leitura vale para todas as factories.")}</span>
+          <span className="faixa-nota">{comoTrabalhamos ? t("As provas valem para todas as factories.") : t("A leitura vale para todas as factories.")}</span>
         </>
       ) : (
         <div className="faixa-pilula">
@@ -207,6 +215,7 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
           </button>
         </div>
       )}
+      {naTarefa && <AoVivo />}
       {visivel && (
         <div className="faixa-caixa" onKeyDown={teclado}>
           {comBusca && (
@@ -221,6 +230,9 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
                   <span className="faixa-opcao">
                     {nomeDe(id)}
                     {viva && <span className="sr-only">{", "}{t("em andamento")}</span>}
+                  </span>
+                  <span data-testid="faixa-numero" className="faixa-numero">
+                    {numeros === null ? "" : numeros.texto(id === TODAS ? numeros.total : (numeros.porId[id] ?? 0))}
                   </span>
                   <svg className="faixa-certo" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
                     <path d="m3 8.5 3.2 3.2L13 5" />

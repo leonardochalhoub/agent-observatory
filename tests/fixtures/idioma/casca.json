@@ -7,8 +7,9 @@
   "Traces": ["Traces", "Traces"],
   "FinOps": ["FinOps", "FinOps"],
   "Ingestão": ["Ingesta", "Ingestion"],
-  "Mais páginas: Desempenho e Ingestão": ["Más páginas: Desempeño e Ingesta", "More pages: Performance and Ingestion"],
-  "{pagina}. Mais páginas: Desempenho e Ingestão": ["{pagina}. Más páginas: Desempeño e Ingesta", "{pagina}. More pages: Performance and Ingestion"],
+  "Mais páginas: Desempenho, Ingestão e Agentes": ["Más páginas: Desempeño, Ingesta y Agentes", "More pages: Performance, Ingestion and Agents"],
+  "{pagina}. Mais páginas: Desempenho, Ingestão e Agentes": ["{pagina}. Más páginas: Desempeño, Ingesta y Agentes", "{pagina}. More pages: Performance, Ingestion and Agents"],
+  "Quem são, quanto trabalham e quanto custam.": ["Quiénes son, cuánto trabajan y cuánto cuestan.", "Who they are, how much they work and what they cost."],
   "Quanto cada tarefa passou do previsto, e por quê.": ["Cuánto pasó cada tarea de lo previsto, y por qué.", "How far each task went over the estimate, and why."],
   "Os arquivos foram lidos? O que ficou de fora?": ["¿Se leyeron los archivos? ¿Qué quedó fuera?", "Were the files read? What was left out?"],
   "{aba} {n}, só de {por}": ["{aba} {n}, solo de {por}", "{aba} {n}, only from {por}"],
@@ -46,6 +47,6 @@
   "Voltar": ["Volver", "Back"],
   "das {hora}": ["de las {hora}", "at {hora}"],
   "de {dia} às {hora}": ["del {dia} a las {hora}", "on {dia} at {hora}"],
-  "sem horário registrado": ["sin hora registrada", "with no time recorded"],
+  "sem horário registrado": ["sin hora registrada", "no time recorded"],
   "Sem tarefa registrada": ["Sin tarea registrada", "No task recorded"]
 }

@@ -1,10 +1,17 @@
-import { factories, lerDeclaracao, PERIODOS, type Periodo } from "@/server/factories";
+import { factories, intervaloDoPedido, lerDeclaracao, PERIODOS, type Periodo } from "@/server/factories";
 import { badRequest, now, reply } from "@/server/runtime";
 
 const ehPeriodo = (v: string): v is Periodo => (PERIODOS as readonly string[]).includes(v);
 
+/** `periodo=intervalo` pede `from` e `to` (dias que existem, `from` não depois de `to`); sem eles, 400. */
 export function GET(request: Request) {
-  const periodo = new URL(request.url).searchParams.get("periodo") || "mes";
+  const q = new URL(request.url).searchParams;
+  const periodo = q.get("periodo") || "mes";
+  if (periodo === "intervalo") {
+    const custom = intervaloDoPedido(q);
+    if (custom === null) return badRequest();
+    return reply((db) => factories(db, "intervalo", now(), lerDeclaracao(), custom), request);
+  }
   if (!ehPeriodo(periodo)) return badRequest();
   return reply((db) => factories(db, periodo, now(), lerDeclaracao()), request);
 }

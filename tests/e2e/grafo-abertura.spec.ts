@@ -32,7 +32,7 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
     const app = await start();
     await crowd(page);
     await page.goto(app.url(`/?run=${app.runId("tree-main")}`));
-    await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).click();
+    await page.getByRole("button", { name: "Ir ao SUPERVISOR", exact: true }).click();
     await expect(page.getByTestId("node")).toHaveCount(137);
     const boss = node(page, "tree-main");
     const graph = page.getByTestId("graph");
@@ -79,7 +79,7 @@ for (const [w, h] of [[1920, 1080], [1600, 900]] as const)
       const at = await box(graph as any);
       return [...(await boxes(page, "x")), await box(boss)].filter((b) => within(at, b)).length;
     }).toBe(137);
-    await page.getByRole("button", { name: "Ir ao supervisor", exact: true }).press("Enter");
+    await page.getByRole("button", { name: "Ir ao SUPERVISOR", exact: true }).press("Enter");
     await expect.poll(opened).toBe(true);
     await expect.poll(async () => (await box(boss)).width).toBeGreaterThanOrEqual(104);
   });
