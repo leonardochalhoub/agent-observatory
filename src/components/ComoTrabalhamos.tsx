@@ -2,6 +2,7 @@
 // A visão "Como trabalhamos" da aba Agile: as ideias do Manifesto com a prova de cada uma. Só lê `/api/agile/como`.
 import "./agile.css";
 import "./como-trabalhamos.css";
+import "./visoes.css";
 import { Fragment } from "react";
 import { useSearchParams } from "next/navigation";
 import { AoVivo } from "./AoVivo";
@@ -59,25 +60,40 @@ function SeloDaIdeia({ selo }: { selo: Selo }) {
   );
 }
 
-/** Os botões da linha do título: Épicos, Como trabalhamos e Agenda. A troca é só no endereço: os outros parâmetros ficam. */
+/** As visões da aba, nesta ordem: o valor do endereço (`visao`) e o nome. "" é a árvore. */
+const VISOES: [string, Chave][] = [
+  ["", "Épicos"],
+  ["quadro", "Quadro"],
+  ["como", "Como trabalhamos"],
+  ["agenda", "Agenda"],
+];
+
+/** As visões da linha do título: botões no computador, lista (`select`) no celular. A troca é só no endereço: os outros parâmetros ficam. */
 export function VisoesDaAgile() {
   useIdioma();
-  const visao = useSearchParams().get("visao");
-  const epicos = visao !== "como" && visao !== "agenda";
-  const vai = (nova: "como" | "agenda" | null) => {
-    if (nova === visao) return;
+  const bruto = useSearchParams().get("visao") ?? "";
+  const atual = VISOES.some(([v]) => v === bruto) ? bruto : "";
+  const vai = (valor: string) => {
+    if (valor === bruto) return;
     const novo = new URLSearchParams(window.location.search);
-    if (nova) novo.set("visao", nova);
+    if (valor) novo.set("visao", valor);
     else novo.delete("visao");
     const texto = novo.toString();
     window.history.pushState(null, "", texto ? `${window.location.pathname}?${texto}` : window.location.pathname);
   };
   return (
-    <div className="agile-visoes" role="group" aria-label={t("Visão")}>
-      <button type="button" aria-pressed={epicos} onClick={() => vai(null)}>{t("Épicos")}</button>
-      <button type="button" aria-pressed={visao === "como"} onClick={() => vai("como")}>{t("Como trabalhamos")}</button>
-      <button type="button" aria-pressed={visao === "agenda"} onClick={() => vai("agenda")}>{t("Agenda")}</button>
-    </div>
+    <>
+      <div className="agile-visoes" role="group" aria-label={t("Visão")}>
+        {VISOES.map(([valor, nome]) => (
+          <button key={valor || "epicos"} type="button" aria-pressed={atual === valor} onClick={() => vai(valor)}>{t(nome)}</button>
+        ))}
+      </div>
+      <select className="agile-visao" aria-label={t("Visão")} value={atual} onChange={(e) => vai(e.target.value)}>
+        {VISOES.map(([valor, nome]) => (
+          <option key={valor || "epicos"} value={valor}>{t(nome)}</option>
+        ))}
+      </select>
+    </>
   );
 }
 
