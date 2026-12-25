@@ -2,7 +2,9 @@
 import { acontecimentosDoItem, ordemDoEvento, prDoOrca, type EventoDoOrca, type OrcaItem, type OrcaState, type PrDoOrca } from "../adapters/orca";
 import { obj, text } from "../adapters/types";
 import type { Db } from "../db";
+import { lePainel } from "../painel-arquivo";
 import { redactJson } from "../redact";
+import { lerRegistro } from "./registro";
 
 export interface Autor {
   tipo: "dono" | "orca" | "bot";
@@ -26,7 +28,9 @@ export type Acontecimento =
   | (Base & { tipo: "comentario"; texto: string; perguntas: Pergunta[]; responde: { id: string; perguntas: string[] } | null; imagens: number })
   | (Base & { tipo: "situacao"; de: string | null; para: string | null; nota: string | null })
   | (Base & { tipo: "edicao"; campo: "titulo" | "descricao" | "pronto_quando"; de: string | null; para: string | null })
-  | (Base & { tipo: "ligacao"; alvo: "execucao" | "pr"; ref: string; titulo: string | null });
+  | (Base & { tipo: "ligacao"; alvo: "execucao" | "pr"; ref: string; titulo: string | null })
+  /** o dono mudou pontos ou épico no painel; `de` e `para` são o que se lê (épico que sumiu: a chave) */
+  | (Base & { tipo: "mudanca"; campo: "pontos" | "epico"; de: string | null; para: string | null; daFactory: boolean });
 export interface Historia {
   numero: number;
   titulo: string;
@@ -183,6 +187,30 @@ function escolhe(perguntas: Pergunta[], resposta: string): void {
   }
 }
 
+/** Cada mudança do painel entra depois do último acontecimento do Orca com hora menor ou igual; a ordem dos do Orca não muda. */
+function comMudancas(doOrca: Acontecimento[], numero: number): Acontecimento[] {
+  const painel = lePainel();
+  // o id é a posição da mudança no arquivo do painel, que só cresce
+  const minhas = painel.mudancas
+    .map((m, i) => ({ m, id: `painel-${i}` }))
+    .filter(({ m }) => m.tarefa === numero)
+    .sort((a, b) => Date.parse(a.m.em) - Date.parse(b.m.em));
+  if (!minhas.length) return doOrca;
+  const registro = lerRegistro().epicos;
+  const lido = (v: number | string | null): string | null =>
+    v === null ? null : typeof v === "number" ? String(v) : ((painel.epicos.get(v) ?? registro.get(v))?.nome ?? v);
+  const depoisDe = new Map<number, Acontecimento[]>();
+  for (const { m, id } of minhas) {
+    let lugar = -1;
+    doOrca.forEach((a, i) => {
+      if (Date.parse(a.em) <= Date.parse(m.em)) lugar = i;
+    });
+    const mudanca: Acontecimento = { id, em: m.em, autor: { tipo: "dono", nome: null }, tipo: "mudanca", campo: m.tipo === "pontos" ? "pontos" : "epico", de: lido(m.antes), para: lido(m.depois), daFactory: m.valor === null };
+    depoisDe.set(lugar, [...(depoisDe.get(lugar) ?? []), mudanca]);
+  }
+  return [...(depoisDe.get(-1) ?? []), ...doOrca.flatMap((a, i) => [a, ...(depoisDe.get(i) ?? [])])];
+}
+
 /** A tarefa com a conversa na ordem do Orca; `null` quando o Orca nunca mostrou esse número. */
 export function historia(db: Db, numero: number): Historia | null {
   const state = orcaDe(db);
@@ -272,6 +300,6 @@ export function historia(db: Db, numero: number): Historia | null {
     pergunta: item.pergunta ?? null,
     espera: item.espera ?? null,
     prs: [...prs.values()],
-    conversa: { completa: fim !== undefined && ultima !== undefined && ultima >= fim, comentarios: totalComentarios, doDono, acontecimentos },
+    conversa: { completa: fim !== undefined && ultima !== undefined && ultima >= fim, comentarios: totalComentarios, doDono, acontecimentos: comMudancas(acontecimentos, item.number) },
   };
 }
