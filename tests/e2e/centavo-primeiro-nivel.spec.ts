@@ -41,16 +41,21 @@ test("CP-1 (B-1, B-2, B-3, B-4, B-6): seis meses, português: título, texto, se
   await expect(b).toContainText("O token gasto na factory vai direto para SUPERVISORES e WORKERS especialistas.");
   // dentro das factories: supervisores 9,00 + workers 3,00 = 12,00 de 12,50 (juízes 0,30 e agentes 0,20): 12,00 ÷ 12,50 = 96%
   await expect(b).toContainText("De cada dólar gasto dentro das factories, 96 centavos vão para eles.");
-  // 9,00 + 3,00 + 0,30 + 0,20 + 5,00 + 0,10 = 17,60
-  const linhas = await b.locator("[data-papel]").evaluateAll((els) => els.map((e) => e.textContent ?? ""));
-  expect(linhas).toHaveLength(6);
-  const soma = linhas.reduce((s, t) => s + centavosDe(t), 0);
-  expect(soma).toBe(1760);
-  expect(centavosDe((await b.locator("[data-total]").innerText()))).toBe(1760);
+  // T-20261222-centavo-cliques (ajuste de CP-1): o primeiro nível é dentro e fora; as linhas de papel aparecem depois de um clique em cada lado.
+  // dentro: 9,00 + 3,00 + 0,30 + 0,20 = 12,50; fora: 5,00 + 0,10 = 5,10; 12,50 + 5,10 = 17,60
+  await b.locator('[data-fatia][data-chave="dentro"]').click();
+  const dentro = await b.locator('[data-papel][data-nivel="dentro"]').evaluateAll((els) => els.map((e) => e.textContent ?? ""));
+  expect(dentro).toHaveLength(4);
+  expect(dentro.reduce((s, t) => s + centavosDe(t), 0)).toBe(1250);
   await expect(b.locator('[data-papel="supervisor"]')).toContainText("US$ 9,00");
   await expect(b.locator('[data-papel="worker"]')).toContainText("US$ 3,00");
   await expect(b.locator('[data-papel="juiz"]')).toContainText("US$ 0,30");
   await expect(b.locator('[data-papel="agente"]')).toContainText("US$ 0,20");
+  await b.locator('[data-fatia][data-chave="fora"]').click();
+  const fora = await b.locator('[data-papel][data-nivel="fora"]').evaluateAll((els) => els.map((e) => e.textContent ?? ""));
+  expect(fora).toHaveLength(2);
+  expect(fora.reduce((s, t) => s + centavosDe(t), 0)).toBe(510);
+  expect(centavosDe((await b.locator("[data-total]").innerText()))).toBe(1760);
   await expect(b.locator('[data-papel="bot"]')).toContainText("US$ 5,00");
   await expect(b.locator('[data-papel="avulso"]')).toContainText("US$ 0,10");
   // 176 chamadas (30+40+15+5+20+3+2+50+10+1), 1 sem preço (linha 4)
