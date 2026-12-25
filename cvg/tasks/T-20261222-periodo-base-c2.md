@@ -41,14 +41,7 @@ signed_off: false
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/periodo-rotas.spec.ts
-    - tests/unit/periodo-servidor.spec.ts
-    - tests/unit/periodo-idioma.spec.ts
-    - tests/unit/periodo-endereco.spec.ts
-    - tests/e2e/periodo-base.spec.ts
-    - tests/e2e/aviso-no-canto.spec.ts
-    - tests/e2e/idioma-principal.spec.ts
+  na: "testes do supervisor, commitados antes do bind"
 signed_off_by: (none)
 signed_off_at: (none)
 ---
