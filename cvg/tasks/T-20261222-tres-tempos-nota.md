@@ -5,7 +5,7 @@ titulo: "Dashboard: consertos dos três tempos"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
