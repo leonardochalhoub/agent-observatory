@@ -455,7 +455,8 @@ describe("tokenomics: casos de borda da lib", () => {
 
   test("TK-12 config pública: as chaves (inclui as fotos com autor, licença e página), e o arquivo é o mesmo da fixture", () => {
     const cfg = JSON.parse(readFileSync(FIX("../../config/tokenomics.json"), "utf8")) as Record<string, unknown>;
-    expect(Object.keys(cfg).sort()).toEqual(["cambio", "equipe", "fontes", "fotos", "times"]);
+    // T-20261222-equipes-lado-a-lado: a chave `lado` (fontes e textos fixos dos cartões do risco) entra na config pública
+    expect(Object.keys(cfg).sort()).toEqual(["cambio", "equipe", "fontes", "fotos", "lado", "times"]);
     expect(cfg).toEqual(CFG);
     const times = cfg.times as any[];
     expect(times.find((t) => t.pessoas === 8)?.encargos).toEqual([1.44, 1.71, 1.9]);

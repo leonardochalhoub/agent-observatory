@@ -38,12 +38,13 @@ const feitas = (page: Page) => page.locator('#b3 [data-num="feitas"] b');
 const horas = (page: Page) => page.locator('#b3 [data-num="horas"]');
 
 // B-9 da folha 293: o dia típico saiu e o quadro entra no lugar dele; o índice "Ir para" saiu (B-7), e o teste dele também.
-test("TH-1 (B-1, B-9): os blocos vêm na ordem da folha 293: cena, quadro, o que saiu, equipe, N vezes, autonomia, onde você entra, como contamos", async ({ page, start }) => {
+test("TH-1 (B-1, B-9): os blocos vêm na ordem da folha 293: cena, quadro, o que saiu, equipe, N vezes, equipes lado a lado, risco de contratar, autonomia, onde você entra, como contamos", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
   // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento
+  // T-20261222-equipes-lado-a-lado: as seções b6a (equipes lado a lado) e b6b (risco de contratar) entram depois do N vezes
   const ids = await page.locator("section#b2q, .tk > section").evaluateAll((s) => s.map((e) => e.id));
-  expect(ids).toEqual(["b1", "b2q", "b3", "b5", "b6", "b4", "b7", "b8"]);
+  expect(ids).toEqual(["b1", "b2q", "b3", "b5", "b6", "b6a", "b6b", "b4", "b7", "b8"]);
 });
 
 test("TH-2 (B-1, B-2, R-17): a cena cabe inteira em 1272 × 649, com uma linha por factory com trabalho e a linha 'Sem factory' embaixo", async ({ page, start }) => {
