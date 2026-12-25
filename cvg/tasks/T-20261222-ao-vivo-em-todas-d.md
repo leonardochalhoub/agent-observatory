@@ -50,7 +50,7 @@ signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
 ---
-Papel: worker Nilo | especialista-telas.
+Papel: worker Caio | especialista-telas.
 
 # Ao vivo em todas as telas, com pausa (folha 1)
 
@@ -238,9 +238,7 @@ eval_2() {
   set -o pipefail
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/giro.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/vigia-olho.spec.ts -g "GI-1:|GI-2|GI-3|GI-4|GI-5|GI-7|QT-1:|QT-4|QT-5|VE-4|VE-5" --reporter=line 2>&1 | tail -60 || return 1
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/ao-vivo-em-todas.spec.ts -g "AT-" --reporter=line 2>&1 | tail -60 || return 1
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/quadro-tela.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/painel-em-dia.spec.ts tests/e2e/factory-no-painel.spec.ts tests/e2e/vigia-olho.spec.ts tests/e2e/desenho-em-cada-tela.spec.ts -g "QT-8|CB-4|PE-8|FP-8|VE-5|A-15 \(|A-15:" --reporter=line 2>&1 | tail -60 || return 1
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/giro.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/vigia-olho.spec.ts tests/e2e/ao-vivo-em-todas.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/painel-em-dia.spec.ts tests/e2e/factory-no-painel.spec.ts tests/e2e/desenho-em-cada-tela.spec.ts -g "GI-1:|GI-2|GI-3|GI-4|GI-5|GI-7|QT-1:|QT-4|QT-5|VE-4|VE-5|AT-|QT-8|CB-4|PE-8|FP-8|A-15 \(|A-15:" --reporter=line 2>&1 | tail -60 || return 1
 }
 # eval_1: typecheck, os unitários novos e os antigos que citam o que muda (sem navegador)
 eval_1() {
@@ -298,7 +296,7 @@ eval_1
 
 ## Papéis
 - supervisor: Aurora | agentspec:architect:genai-architect
-- worker: a definir pela supervisora | especialista-telas
+- worker: Caio | especialista-telas
 - juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
