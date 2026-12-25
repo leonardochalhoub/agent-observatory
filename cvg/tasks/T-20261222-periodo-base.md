@@ -44,7 +44,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: true
+signed_off: false
 evidence_refs: []
 
 tests:
@@ -56,9 +56,6 @@ tests:
     - tests/e2e/periodo-base.spec.ts
     - tests/e2e/aviso-no-canto.spec.ts
     - tests/e2e/idioma-principal.spec.ts
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-25T18:25:49Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:93677a02aba0f3004ad71de1c2558cbfa5ae289f57f57288a40002f2552e960c
 ---
 
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
@@ -68,6 +65,7 @@ Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal
 ## Pedido do dono
 - "o filtro de período fica igual em todas as abas, com datas à escolha, e o que você escolher vale em todas" (item 243 v10, objetivo, aprovado por P2 "Sim, construa" com a amostra `periodo-em-todas.html`).
 - Esta folha é a parte 1 de 5: o componente comum, o endereço, as abas e o Dashboard com o quadro. As outras abas (Factories, Desempenho, Execuções, Traces, Tarefas, Agile, FinOps, Tokenomics) ficam para as folhas seguintes.
+- Trechos da spec 243 v10 e da amostra aprovada ("Sim, construa"): os mesmos botões Hoje, Semana, Mês, 6 meses e Personalizado; entrada ruim vira semana; /api/dashboard e /api/quadro aceitam intervalo; só a coluna Concluída segue o período; valer na aba seguinte; faixa a 1248 e 984 px; nomes acessíveis para leitor de tela; i18n pt/es/en.
 
 ## Context
 - O Dashboard tem hoje os seus botões em `src/components/Dashboard.tsx` (`.dashboard-periodos`, `data-testid="periodo-<chave>"`) e a página lê `periodo` em `src/app/page.tsx`. Muitos testes antigos usam os `data-testid` `periodo-dia|semana|mes|6meses`: eles ficam como estão.
@@ -101,8 +99,8 @@ O Dashboard mostra o grupo Período com Hoje, Semana, Mês, 6 meses e Personaliz
 - legado: `periodo-<chave>` mantém o `data-testid` (testes antigos); `/api/dashboard?periodo=intervalo` sem datas segue 400 (`tests/unit/dashboard.spec.ts`); a factory no endereço não muda; o endereço sem período segue com Semana; `dashboard-periodo` continua sendo o texto do período.
 - colisao: n/a — o endereço é do navegador; não há escrita concorrente.
 - tempo: dia civil de São Paulo: 01/12/2026 às 00:00 é 03:00 UTC (PS-1). O campo Até abre em hoje, e hoje é o de São Paulo; o teste usa 2099 para não depender da data.
-- falha: intervalo ruim na API é 400 e na tela vira Semana com aviso (B-7); se `/api/dashboard` falhar, a mensagem de erro atual segue.
-- real: a prévia com dado real a 1248 e 984 px é do supervisor, depois do merge; esta folha prova com respostas falsas (`dashboardFalso`).
+- falha: intervalo ruim na API é 400 e na tela vira Semana com aviso (B-7); se `/api/dashboard` falhar, a mensagem de erro atual segue. (PB-7, tests/unit/periodo-rotas.spec.ts)
+- real: a prévia com dado real a 1248 e 984 px é do supervisor, depois do merge; esta folha prova com respostas falsas (`dashboardFalso`). (eval_2)
 
 ## Rótulos
 - Personalizado
@@ -185,6 +183,7 @@ Rodadas aqui, com o `node_modules` de outro worktree, em `tests/unit/periodo-*.s
 ## Papéis
 - supervisor: Caio | agentspec:architect:genai-architect
 - worker: Nina | especialista-telas
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Rollback Plan
 Reverter os arquivos de `touches_paths` (`git checkout -- <arquivo>`), apagar os de `creates_paths` e estacionar a folha com o contexto do que falhou.
