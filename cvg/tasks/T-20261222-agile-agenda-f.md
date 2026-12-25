@@ -41,9 +41,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/agenda-rituais.spec.ts ajustado, tests/unit/agenda-edicao.spec.ts, tests/e2e/agenda-edicao.spec.ts, tests/fixtures/idioma/agenda.arquivos), escritos e commitados antes do bind; o worker do laço não mexe em tests/"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Júlia
+signed_off_at: 2026-12-25T10:00:40Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4e0a9439cd63d45f797c6c13a143caddce101cd0acceef309941e41604d7e52a
 ---
 Papel: worker Bia | especialista-telas.
 
