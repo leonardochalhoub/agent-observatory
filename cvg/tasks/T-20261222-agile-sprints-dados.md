@@ -5,7 +5,7 @@ titulo: "Sprints: calendário, registro e rota"
 status: ready
 format_version: 3
 profile: standard
-effort: L
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -60,7 +60,7 @@ Fonte: `SPEC_T302.md` v2 e a amostra aprovada `amostra-agile.html` (fora do repo
 - **B-3** — Iniciar grava a próxima sprint da factory (a maior entre a de hoje e a última fechada mais um) com dia e hora (instante em UTC) numa linha `sprint-iniciou` de `sprints.jsonl`, na pasta do registro. Com uma sprint aberta na factory, outra não inicia (`ja-aberta`, rota 409); outra factory inicia a dela. [pedido: "botão de iniciar"] Prova: REG-1, REG-2, REG-8, ROTA-2.
 - **B-4** — Fechar grava a revisão numa linha `sprint-fechou`: feitas (coluna `concluida`) e não terminadas, cada uma com a decisão (`proxima` por padrão; `backlog` se foi desmarcada). Cancelada (coluna nula) não entra. A linha é um retrato: mudar a história depois não muda o que foi gravado. [pedido: "depois review do que foi feito, quais histórias vão de uma sprint pra outra"] Prova: REG-3, REG-4, REG-6.
 - **B-5** — Recusas, sem gravar nada: fechar sem sprint aberta (`sem-aberta`); destino que não é `proxima` nem `backlog`, história que não está na lista de não terminadas e factory desconhecida (`destino-invalido`, `factory-desconhecida`); na rota, origem de outro site e tipo que não é JSON (403), corpo sem factory ou com ação inventada (400). O GET diz a sprint aberta, ou a próxima que Iniciar começa, e responde 404 para factory desconhecida. [pedido: "botão de Fechar a sprint"] Prova: REG-6, REG-7, ROTA-1, ROTA-3.
-- **B-6** — O registro só cresce e nada é apagado: cada ação acrescenta uma linha, o começo do arquivo fica igual, e nada é escrito fora da pasta do registro: nem no Orca, nem no banco do painel, nem no painel (`atendeGravacao` não grava sprint). [pedido: "registro que só cresce"] Prova: REG-5; e2e S-3 da folha `agile-sprints-tela` (assinatura das fontes).
+- **B-6** — O registro só cresce e nada é apagado: cada ação acrescenta uma linha, o começo do arquivo fica igual, e nada é escrito fora da pasta do registro: nem no Orca, nem no banco do painel, nem no painel (`atendeGravacao` não grava sprint). [pedido: "depois review do que foi feito"] Prova: REG-5; e2e S-3 da folha `agile-sprints-tela` (assinatura das fontes).
 
 ## Onde mexer
 1. `src/lib/sprint.ts` (novo): `semanasDoAno(ano)`, `sprintDe(dia)` (recebe `AAAA-MM-DD` e devolve `{ano, numero, inicio, fim, semanas}`), `sprintsDoAno(ano)`, `proximaSprint({ano, numero})` e `diaDeSP(instante)` (dia civil de São Paulo, com `Intl` e `America/Sao_Paulo`). Puro: sem `Date` local, sem banco, sem pasta.
@@ -91,11 +91,11 @@ O servidor conhece as sprints do ano, guarda início e revisão num registro que
 - eval_2: a rota não foi compilada: `test -f` do arquivo de rota no build sai com erro. O build em si passa na base; por isso o eval_2 checa a rota.
 
 ## Bordas
-- entrada: factory desconhecida e destino inválido recusados (REG-7); corpo que não é JSON e ação inventada (ROTA-1).
-- legado: o arquivo `sprints.jsonl` ainda não existe: estado vazio, sem sprint aberta (ROTA-3).
-- colisao: duas factories com sprint aberta ao mesmo tempo (REG-2).
-- tempo: 23:30 de 25/12 em São Paulo ainda é a Sprint 26 (CAL-7); ano de 53 semanas (CAL-3).
-- falha: iniciar com a sprint aberta responde 409 (ROTA-2); fechar sem aberta é recusado (REG-6).
+- entrada: factory desconhecida e destino inválido recusados (REG-7); corpo que não é JSON e ação inventada (ROTA-1) (tests/unit/sprints.spec.ts)
+- legado: o arquivo `sprints.jsonl` ainda não existe: estado vazio, sem sprint aberta (ROTA-3) (tests/unit/sprints.spec.ts)
+- colisao: duas factories com sprint aberta ao mesmo tempo (REG-2) (tests/unit/sprints.spec.ts)
+- tempo: 23:30 de 25/12 em São Paulo ainda é a Sprint 26 (CAL-7); ano de 53 semanas (CAL-3) (tests/unit/sprints.spec.ts)
+- falha: iniciar com a sprint aberta responde 409 (ROTA-2); fechar sem aberta é recusado (REG-6) (tests/unit/sprints.spec.ts)
 - real: n/a — nenhum dado real; a conferência com o registro da Factory é do dono, na prévia.
 
 ## Success Criteria
