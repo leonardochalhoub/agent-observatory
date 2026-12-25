@@ -1,0 +1,119 @@
+/* aba Agile, visão Relatórios: seis gráficos do trabalho. Um eixo por gráfico, sempre a partir de zero */
+.rel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rel-cartao { display: grid; align-content: start; gap: 12px; min-width: 0; padding: 14px 18px 16px; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: light-dark(0 1px 2px rgb(0 0 0 / .06), 0 0 transparent); }
+.rel-largo { grid-column: 1 / -1; }
+.rel-cab { display: flex; align-items: flex-start; gap: 12px; }
+.rel-cab > div { min-width: 0; }
+.agile .rel-cab h2 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+.agile .rel-cab p { max-width: 76ch; font-size: 13px; line-height: 18px; color: var(--fraco); }
+.agile .rel-cab button { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 32px; margin-left: auto; padding: 0 12px; border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+.agile .rel-cab button:hover, .agile .rel-cab button[aria-pressed="true"] { background: var(--passa); }
+
+/* o desenho: a escala à esquerda, as linhas de grade atrás e as datas embaixo, tudo em porcentagem */
+.rel-quadro { position: relative; height: var(--alt); margin: 6px 0 24px 36px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.rel-grade { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--linha); }
+.rel-grade[data-zero] { border-top-color: var(--semsin); }
+.rel-grade > span { position: absolute; right: 100%; top: -8px; padding-right: 8px; white-space: nowrap; }
+.rel-data { position: absolute; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; }
+
+/* 1. histórias em cada situação */
+.rel-fluxo { display: grid; grid-template-columns: minmax(0, 1fr) 148px; gap: 12px; }
+.rel-fluxo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rel-fluxo path { fill: var(--cor); fill-opacity: .86; stroke: var(--color-subtle); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.agile .rel-hoje { position: relative; margin: 6px 0 24px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.rel-hoje li { position: absolute; left: 0; display: flex; align-items: center; gap: 6px; transform: translateY(-50%); white-space: nowrap; }
+.rel-hoje svg { position: static; width: 14px; height: 14px; color: var(--tom); }
+.rel-hoje b { font-weight: 600; color: var(--color-ink); }
+
+/* 2. entregas por dia: em cima as histórias, embaixo os pontos, cada um com a sua escala */
+.rel-serie > h3 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--fraco); }
+.rel-serie:not(:last-child) .rel-quadro { margin-bottom: 10px; }
+.rel-colunas { position: absolute; inset: 0; display: flex; }
+.rel-colunas > span { position: relative; flex: 1 1 0; display: flex; align-items: flex-end; justify-content: center; min-width: 0; }
+.rel-colunas > span:hover { background: var(--passa); }
+.rel-colunas i { width: 62%; max-width: 24px; height: var(--v); border-radius: 4px 4px 0 0; background: var(--barra); }
+.rel-colunas b { position: absolute; bottom: calc(var(--v) + 2px); font-weight: 600; white-space: nowrap; color: var(--color-ink); }
+
+/* 3, 5: uma barra por linha, com o valor ao lado */
+.agile .rel-linhas { display: grid; gap: 6px; }
+.rel-linhas li { display: grid; grid-template-columns: var(--rotulo) minmax(0, 1fr); gap: 12px; align-items: center; min-height: 26px; font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.rel-linhas .agile-pontos { justify-self: end; }
+.rel-linhas .rel-cauda { grid-column: 2; margin-top: -6px; font-size: 12px; line-height: 16px; color: var(--fraco); }
+/* sozinha no cartão, a lista ocupa a altura do vizinho */
+.agile .rel-cartao:has(> .rel-linhas:last-child) { grid-template-rows: auto 1fr; }
+.agile .rel-linhas:last-child { align-content: space-between; }
+.rel-pista { display: flex; align-items: center; gap: 10px; min-width: 0; padding-right: var(--folga); }
+.rel-pista > i { flex: none; width: var(--v); min-width: 4px; height: 16px; border-radius: 0 4px 4px 0; background: var(--semsin); }
+.rel-pista > span { margin-right: calc(-1 * var(--folga)); white-space: nowrap; }
+.rel-pista b { font-weight: 600; color: var(--color-ink); }
+
+/* 4. do pedido ao fim, e as tabelas de cada gráfico */
+.rel-rola { overflow-x: auto; }
+.rel-tabela { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; color: var(--color-body); }
+.rel-tabela th { font-size: 12px; font-weight: 500; text-align: left; color: var(--fraco); }
+.rel-tabela th[data-n] { white-space: normal; }
+.rel-tabela, .rel-tabela :is(th, td) { border: 0; }
+.rel-tabela :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+.rel-tabela tr:last-child td { border-bottom: 0; }
+.rel-tabela [data-n] { text-align: right; }
+.rel-tabela td[data-n] { white-space: nowrap; }
+.rel-tabela b { font-weight: 600; color: var(--color-ink); }
+.rel-tabela .rel-divide { width: 32%; min-width: 72px; padding-right: 0; }
+.rel-faixas { display: flex; gap: 2px; height: 12px; }
+.rel-faixas i { flex: var(--v) 1 0; min-width: 3px; border-radius: 2px; }
+.rel [data-tempo="0"] { background: var(--color-ink); }
+.rel [data-tempo="1"] { background: color-mix(in srgb, var(--color-ink) 52%, var(--color-subtle)); }
+/* a mais clara leva contorno: sozinha, não chega a 3:1 sobre o cartão */
+.rel [data-tempo="2"] { background: color-mix(in srgb, var(--color-ink) 16%, var(--color-subtle)); box-shadow: inset 0 0 0 1px var(--fraco); }
+.agile .rel-legenda { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.rel-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.rel-legenda i { width: 12px; height: 12px; border-radius: 3px; }
+
+/* 5. as mais antigas; 6. onde está o que falta */
+.agile .rel-cartao h3.rel-sub { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+.rel-velhas li { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 36px; padding: 6px 0; border-top: 1px solid var(--linha); font-size: 13px; line-height: 18px; }
+.rel-velhas a { text-decoration: none; color: var(--color-ink); }
+.rel-velhas a::after { content: ""; position: absolute; inset: 0; }
+.rel-velhas li:hover a, .rel-falta a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rel-velhas [data-situacao] { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; color: var(--fraco); }
+.rel-velhas svg { color: var(--tom); }
+.rel-falta li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 44%) 112px; gap: 16px; align-items: center; min-height: 40px; padding: 8px 0; border-top: 1px solid var(--linha); }
+.rel-falta li:first-child { border-top: 0; }
+.rel-falta a { display: inline-flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; color: var(--color-ink); }
+.rel-falta .agile-marca { flex: none; width: 12px; height: 12px; }
+.rel-falta .agile-barra { height: 12px; border-radius: 6px; }
+
+@media (max-width: 1200px) {
+  .agile .rel-cab button { height: 44px; margin-block: -6px; }
+  .rel-velhas li, .rel-falta li, .rel-falta a { min-height: 44px; }
+  .rel-falta li { padding: 0; }
+}
+@media (max-width: 900px) {
+  .rel { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .rel-cartao { padding: 14px 16px; }
+  .rel-fluxo { grid-template-columns: minmax(0, 1fr); }
+  .agile .rel-hoje { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
+  .rel-hoje li { position: static; transform: none; }
+  .rel-tabela .rel-divide, .rel-legenda li:not([data-nota]), .rel-legenda:not(:has([data-nota])) { display: none; }
+  .rel-tabela :is(th, td) { padding-right: 8px; }
+  .rel-tabela :is(th, td):is(:last-child, :has(+ .rel-divide)) { padding-right: 0; }
+  .rel-falta li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding-bottom: 12px; }
+  .rel-falta a { grid-column: 1 / -1; }
+  .rel-falta .agile-barra { grid-column: 1; }
+  .agile .rel-falta .agile-num { display: block; }
+  /* ontem foi o dia mais alto: o número dele vai para a esquerda, para não encostar no de hoje */
+  .rel-colunas [data-vespera] b { right: calc(50% - 6px); }
+}
+/* cinco colunas de número: abaixo de 1200 px as faixas saem; no celular, a letra e o vão encolhem */
+@media (max-width: 1200px) {
+  .rel-tabela .rel-divide, .rel-legenda li:not([data-nota]), .rel-legenda:not(:has([data-nota])) { display: none; }
+  .rel-tabela :is(th, td) { padding-right: 8px; }
+  .rel-tabela :is(th, td):is(:last-child, :has(+ .rel-divide)) { padding-right: 0; }
+}
+@media (max-width: 420px) {
+  .rel-tabela, .rel-tabela th { font-size: 11px; }
+  .rel-tabela :is(th, td) { padding-right: 5px; }
+}
+@media (forced-colors: active) { .rel :is(i, path) { forced-color-adjust: none; } }
