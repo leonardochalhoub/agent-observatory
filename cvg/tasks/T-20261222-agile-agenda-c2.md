@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agile-agenda
+id: T-20261222-agile-agenda-c2
 title: "Sprint na aba Agile: a agenda com os rituais sugeridos"
 titulo: "Agenda da sprint com os rituais sugeridos"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -22,9 +22,6 @@ creates_paths:
   - src/app/api/agile/rituais/route.ts
   - src/components/AgendaDaSprint.tsx
   - src/components/agenda.css
-  - tests/unit/agenda-rituais.spec.ts
-  - tests/e2e/agenda.spec.ts
-  - tests/fixtures/idioma/agenda.arquivos
 source_note: "F18a agile-agenda"
 created: 2026-12-25T07:38:30Z
 tags: []
@@ -44,14 +41,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/agenda-rituais.spec.ts
-    - tests/e2e/agenda.spec.ts
-    - tests/fixtures/idioma/agenda.arquivos
-signed_off: true
-signed_off_by: supervisor:Marta
-signed_off_at: 2026-12-25T07:41:36Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:bfe04f0e418c392e0393bf744ec729b67b35e75f306a00e452763209cf65bc79
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas.
 
@@ -125,6 +118,12 @@ eval_1
 - "Uma sprint precisa estar integrada ao calendário, com os rituais do Scrum como Dailies, Reviews, Planning e outras." (pedido do dono, 24/12/2026)
 - "A cada sprint, nosso algoritmo sugere os rituais padrão mínimos, e às vezes pode sugerir outro ritual" (pedido do dono, 24/12/2026)
 - "Faça uma agenda linda para nós no Agile" (pedido do dono, 24/12/2026)
+
+## Ciclo anterior
+
+- causa: dois casos de teste com a cena errada, não rodados antes contra código; contrato sem o CSS da amostra
+- correcao: teste rodado contra o código, amostra copiada no contrato, AG-10 prova o aspecto
+- skill: task-spec
 
 ## Goal
 
