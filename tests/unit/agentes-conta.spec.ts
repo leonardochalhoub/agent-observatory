@@ -137,8 +137,8 @@ function catalogoEmArquivo(): string {
 const LINHAS = [
   ["Atendente Aurora", "agente", 2, 2], // runs 6 e 8: chamadas de modelo c8 e c10
   ["planejador-aurora", "supervisor", 1, 2], // run 1: c1 e c2
-  ["programador-aurora", "worker", 1, 2], // run 2: c3 e c4 (a run 7 está fora do período)
   ["programador-aurora", "sub-worker", 1, 1], // run 3: c5
+  ["programador-aurora", "worker", 1, 2], // run 2: c3 e c4 (a run 7 está fora do período)
   ["sem-uso-aurora", "agente", 1, 0], // run 9: nenhuma chamada de modelo registrada
   [null, "agente", 1, 1], // run 4: c6
   [null, "juiz", 1, 1], // run 5: c7
