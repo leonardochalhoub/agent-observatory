@@ -86,7 +86,7 @@ success_criteria:
     description: "agenda na tela: cartões nos dias certos, sugestão com razão, teclado, três idiomas, dois temas, 1272 × 649 e 390 × 844, geometria da amostra; a barra da 302 segue"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9]
     terminal: true
     expected_duration_sec: 480
 retry_policy:
@@ -139,6 +139,69 @@ Ver a sprint num calendário de duas semanas, com os rituais já no lugar: Plann
 - `src/components/format.ts`: `numero`, `minutos`, `diaCurto`, `contagem`. Número e data só saem daqui.
 - `src/lib/medidas.ts`: nenhum número desta folha é mediana; por isso não há p90, p99 nem n.
 - Amostra aprovada na tarefa 300 (`amostra-agile.html`, fora do repositório; abrir com `?tela=agenda&lang=&theme=`). O desenho se copia (grade, cartão, legenda, gaveta, lista do celular), não se refaz.
+
+## B-9 — o aspecto é o da amostra (o que falta neste ciclo)
+
+O código do ciclo anterior é posto na sua pasta e passa em AG-1 a AG-9. Falta o desenho: mude `agenda.css` e a marcação de `AgendaDaSprint.tsx` para ficar igual à amostra aprovada abaixo, até o AG-10 passar sem quebrar os outros. [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-10.
+
+- A grade é UMA caixa (`data-testid="agenda-grade"`): borda 1px, raio 14px, colunas `44px repeat(5,minmax(0,1fr)) 8px repeat(5,minmax(0,1fr))`, linhas de hora na coluna, altura que sobra (sem rolar em 1272 × 649).
+- Cabeçalho do dia: "seg 14" (número em negrito) e, embaixo, a data "14/12" nas segundas; no feriado, "feriado nacional". O dia de hoje (relógio do servidor) leva a classe `hoje` no `[data-cab]`. A data sai de `format.ts`.
+- Cartão: borda 1px nos quatro lados e 4px à esquerda na cor do tipo, raio 6px, fundo no tom do tipo. Cartão com menos de 45 min mostra uma linha só, "09:30 Daily".
+- Legenda (`.agenda-legenda`) e as duas notas vêm ABAIXO da grade; o `role="status"` continua dentro da `section`.
+- Variáveis da amostra para tokens do painel: `--sub`=`--color-subtle`, `--line`=`--color-border`, `--ink`=`--color-ink`, `--muted`=`--color-muted`, `--plan`=`--criado`, `--review`=`--ok`, `--retro`=`--espera`, `--daily`=`--run-c`, `--refino`=`--semres`. Sem cor fixa.
+- Não há arraste nem "+ Ritual" (tarefa 304): ignore essas regras.
+
+CSS da amostra:
+
+```css
+.agenda{flex:1;min-height:0;display:grid;grid-template-columns:44px repeat(5,minmax(0,1fr)) 8px repeat(5,minmax(0,1fr));grid-template-rows:36px minmax(0,1fr);background:var(--sub);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dia-cab{grid-row:1;border-bottom:1px solid var(--line);text-align:center;font-size:12px;line-height:16px;padding-top:2px;white-space:nowrap;overflow:hidden}
+.dia-cab b{color:var(--ink);font-size:13px}
+.dia-cab.hoje{box-shadow:inset 0 3px 0 var(--run)}.dia-cab.hoje b{background:var(--ink);color:var(--canvas);border-radius:999px;padding:0 7px}
+.horas{grid-row:2;position:relative;font-size:11px;color:var(--muted)}
+.horas span{position:absolute;right:6px;transform:translateY(-50%)}.horas span:first-child{transform:none}
+.dia{grid-row:2;position:relative;border-left:1px solid var(--grid);background:repeating-linear-gradient(to bottom,transparent 0 calc(100%/9 - 1px),var(--grid) calc(100%/9 - 1px) calc(100%/9))}
+.dia.feriado{background:repeating-linear-gradient(45deg,transparent 0 7px,var(--grid) 7px 9px)}
+.dia.alvo{box-shadow:inset 0 0 0 2px var(--run)}
+.meio{grid-row:1/3;background:var(--canvas)}
+.ev{--c:var(--outro);position:absolute;display:block;text-align:left;overflow:hidden;min-height:20px;padding:0 4px 0 7px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--sub));border-radius:6px;font-size:11.5px;line-height:17px;color:var(--ink);touch-action:none;cursor:grab;user-select:none}
+.ev b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ev small{display:block;font-size:11px;color:var(--muted);white-space:nowrap}
+.ev.arrasta{cursor:grabbing;box-shadow:0 8px 22px rgb(0 0 0/.35);z-index:5;opacity:.92}
+.ev.cancel{border-style:dashed;background:transparent;color:var(--muted)}.ev.cancel b{text-decoration:line-through}
+.lista{display:none}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
+@media (min-width:901px) and (min-height:600px){body{height:100svh;overflow:hidden}}
+@media (max-width:900px){
+ button,select,input{min-height:44px}
+ header.top{gap:4px 8px;padding:4px 12px}.marca{font-size:13px}#idiomas button{padding:0 6px}#tema{min-width:44px}.tema-nome{display:none}header.top .sp{flex:1}
+ header.top nav{order:3;flex:1 0 100%;overflow-x:auto}
+ header.top nav span{padding:8px 6px;font-size:13px}
+ .agenda,.dica{display:none}
+ .lista{display:grid;gap:8px}
+ .lista section{background:var(--sub);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:6px}
+ .lista h3{font-size:13px;color:var(--ink)}
+ .lista .ev{position:static;width:100%;min-height:44px;cursor:pointer;font-size:13px;padding:4px 8px;touch-action:auto}
+ .quadro{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:420px}
+```
+
+Marcação da amostra (referência):
+
+```js
+const rotulo=e=>`${nome(e)}, ${sem(e.d)} ${dm(e.d)}, ${hm(e.ini)}–${hm(e.ini+e.dur)}${e.cancel?", "+t("cancelado"):""}`;
+function cartao(e,pos){
+ return `<button class="ev ${e.cancel?"cancel":""}" data-ev="${e.id}" style="--c:var(--${COR[e.tipo]});${pos||""}" aria-label="${h(rotulo(e))}" title="${h(rotulo(e))}">
+ <b>${pos&&e.dur<45?hm(e.ini)+" ":""}${h(nome(e))}</b>${pos&&e.dur<45?"":`<small>${hm(e.ini)}–${hm(e.ini+e.dur)}</small>`}</button>`;
+}
+function agenda(){
+ const cab=DIAS.map((_,i)=>`<div class="dia-cab ${i===HOJE?"hoje":""}" style="grid-column:${i<5?i+2:i+3}">${sem(i)} <b>${DIAS[i]}</b><br><span class="muted">${i===FERIADO?t("Natal")+" · "+t("feriado"):i===0||i===5?dm(i):"&nbsp;"}</span></div>`).join("");
+ const corpo=DIAS.map((_,i)=>{const l=EVS.filter(e=>e.d===i),f=faixas(l);return `<div class="dia ${i===FERIADO?"feriado":""}" data-d="${i}" style="grid-column:${i<5?i+2:i+3}">${l.map(e=>{const [k,n]=f.get(e.id);return cartao(e,`top:${(e.ini-INI)/(FIM-INI)*100}%;height:${e.dur/(FIM-INI)*100}%;left:calc(${k/n*100}% + 2px);width:calc(${100/n}% - 4px)`)}).join("")}</div>`}).join("");
+ const lista=[...DIAS.keys()].map(i=>{const l=EVS.filter(e=>e.d===i).sort((a,b)=>a.ini-b.ini);return l.length||i===FERIADO?`<section><h3>${sem(i)} ${dm(i)}${i===FERIADO?" · "+t("Natal")+" ("+t("feriado")+")":""}</h3>${l.map(e=>cartao(e)).join("")}</section>`:""}).join("");
+ return `<div class="agenda"><div class="horas" style="grid-column:1">${Array.from({length:9},(_,i)=>`<span style="top:${i/9*100}%">${9+i}h</span>`).join("")}</div>${cab}<div class="meio" style="grid-column:7"></div>${corpo}</div>
+ <div class="lista">${lista}</div>
+ <div class="legenda">${Object.keys(COR).filter(k=>k!=="Outro").map(k=>`<span style="--c:var(--${COR[k]})"><i></i>${t(k)}${k==="Refinamento"?" ("+t("sugerido")+")":""}</span>`).join("")}<span class="sp"></span><span class="dica">${t("Arraste para mudar dia e hora. Teclado: setas movem, Enter abre, Delete cancela.")}</span></div>`;
+}
+```
 
 ## Behavior
 
