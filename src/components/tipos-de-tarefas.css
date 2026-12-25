@@ -1,18 +1,39 @@
-/* Tipos de Tarefas: a lista e o detalhe lado a lado a partir de 900 px, empilhados abaixo. Números à direita, em tabular-nums. Só tokens do tema. */
-.tipos { display: grid; gap: 12px; min-width: 0; }
+/* Tipos de Tarefas: período, lista e detalhe. A partir de 900 px, a lista e o detalhe lado a lado, rolando por dentro, com a página inteira na janela. Números à direita, em tabular-nums. Só tokens do tema. */
+.tipos {
+  display: grid; gap: 12px; min-width: 0;
+  /* o que fica acima e abaixo da lista, em px: a casca (cabeçalho 48, faixa 48, margens 16 + 16 e rodapé 49) e o cabeçalho da tela (frase, período, filtros e a linha sem tipo, com os vãos de 12 px). Cada aviso, o botão de 0 casos e as datas somam o que ocupam */
+  --tipos-cromo: 0px; --tipos-aviso: 0px; --tipos-botao: 0px; --tipos-datas: 0px;
+  --tipos-fora: calc(389px + var(--tipos-cromo) + var(--tipos-aviso) + var(--tipos-botao) + var(--tipos-datas));
+}
+.tipos:has(.tipos-aviso) { --tipos-aviso: 56px; }
+.tipos:has([data-testid="sem-casos"]) { --tipos-botao: 52px; }
+.tipos:has(.tipos-datas) { --tipos-datas: 96px; }
+.tipos-frase { margin: 0; font-size: 14px; color: var(--color-muted); overflow-wrap: anywhere; }
 .tipos-cab { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; min-width: 0; }
+.tipos-periodo { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; min-width: 0; }
+.tipos-intervalo { margin: 0; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tipos-datas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; margin: 0; padding: 12px 16px; }
+.tipos-datas label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tipos-datas input { min-height: 32px; }
+.tipos-datas p { margin: 0; flex: 0 0 100%; color: var(--color-muted); }
 .tipos-filtros { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 16px; align-items: end; margin: 0; padding: 12px 16px; }
 .tipos-filtros label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .tipos-filtros input, .tipos-filtros select { width: 100%; min-width: 0; min-height: 32px; }
 .tipos-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; min-width: 0; }
 .tipos-coluna { display: grid; gap: 8px; min-width: 0; }
 .tipos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
-.tipos-lista button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink); font: inherit; text-align: left; cursor: pointer; }
+.tipos-lista button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 4px; width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink); font: inherit; text-align: left; cursor: pointer; }
 .tipos-lista button[aria-current="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 .tipos-nome { min-width: 0; overflow-wrap: anywhere; }
-.tipos-casos { flex: none; color: var(--color-muted); font-variant-numeric: tabular-nums; }
-.tipos-mais { justify-self: start; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink); font: inherit; cursor: pointer; }
-.tipos-aviso { margin: 0; padding: 8px 12px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-warn); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink); }
+.tipos-casos { color: var(--color-muted); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.tipos-trilha { grid-column: 1 / -1; display: block; height: 6px; border-radius: var(--radius-sm); background: var(--color-border); }
+.tipos-barra { display: block; height: 6px; max-width: 100%; border-radius: var(--radius-sm); background: var(--color-ink); }
+.tipos-mais, .tipos-sem-casos { justify-self: start; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink); font: inherit; cursor: pointer; }
+.tipos-sem-casos { color: var(--color-muted); }
+.tipos-aviso { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 12px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-warn); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink); }
+.tipos-aviso p { margin: 0; }
+.tipos-aviso-icone { flex: none; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: var(--color-warn); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tipos-aviso-corpo { display: grid; gap: 4px; min-width: 0; }
 .tipos-sem { margin: 0; color: var(--color-muted); }
 .tipos-detalhe { display: grid; gap: 8px; margin: 0; min-width: 0; }
 .tipos-detalhe h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
@@ -29,11 +50,20 @@
   .tipos-filtros { grid-template-columns: minmax(0, 1fr) minmax(0, 220px); }
   .tipos-medidas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* a faixa do topo é 44 px mais alta entre 900 e 1099 px (o título quebra) */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .tipos { --tipos-cromo: 44px; }
+}
 @media (min-width: 900px) {
   .tipos-corpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
-  /* a lista e o detalhe rolam por dentro: a página inteira cabe na janela (1272 x 649 com 17 tipos). Os 380 px são o cabeçalho e os filtros, medidos pelo layout, sem conferir na tela */
-  .tipos-lista, .tipos-detalhe { max-height: max(240px, calc(100svh - 380px)); overflow-y: auto; }
+  /* a lista rola por dentro em passos de linha inteira: cada linha tem 48 px e o vão 6 px, então o passo é 54 px. A altura é o múltiplo de 54 que cabe, e nenhuma linha fica cortada */
+  .tipos-lista button { height: 48px; padding: 6px 12px; }
+  .tipos-lista, .tipos-detalhe { max-height: max(54px, round(down, calc(100svh - var(--tipos-fora)), 54px)); overflow-y: auto; }
+}
+/* o período e o Ao vivo na mesma linha, com alvos de 44 px abaixo de 1200 */
+@media (max-width: 1199px) {
+  .tipos .periodos button, .tipos-datas input { min-height: 44px; }
 }
 @media (max-width: 900px) {
-  .tipos-filtros input, .tipos-filtros select, .tipos-lista button, .tipos-mais { min-height: 44px; }
+  .tipos-filtros input, .tipos-filtros select, .tipos-lista button, .tipos-mais, .tipos-sem-casos { min-height: 44px; }
 }

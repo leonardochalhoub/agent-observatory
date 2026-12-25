@@ -4,9 +4,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { medidas, type Medida } from "../lib/medidas";
-import { periodRange } from "../lib/period";
+import { periodRange, type PeriodKey } from "../lib/period";
 import { text, obj } from "./adapters/types";
-import type { Periodo } from "./dashboard";
 import type { Db } from "./db";
 import { ciclosDoMedidor, donoDasSessoes, type CicloDoMedidor } from "./etapas";
 import { callsByRun, metric } from "./metrics";
@@ -71,6 +70,14 @@ export interface Resumo {
 export type Aviso = { tipo: "sem-tabela" } | { tipo: "sem-contrato"; casos: number };
 export interface Resposta extends Resumo {
   avisos: Aviso[];
+  /** os dias do período, nas duas pontas incluídas (AAAA-MM-DD, calendário de São Paulo) */
+  intervalo: { de: string; ate: string };
+}
+/** O que a rota decide: o período, o intervalo (só com `periodo` = intervalo) e a factory. */
+export interface Filtro {
+  periodo: PeriodKey;
+  intervalo: { from: string; to: string } | undefined;
+  factory: string | null;
 }
 /** O que um contrato em `cvg/tasks` diz da etapa: os caminhos que toca ou cria, e quantos `eval_N` tem. */
 export interface Contrato {
@@ -366,12 +373,29 @@ export function casosDoBanco(db: Db, r: { from: Date; to: Date; factory: string 
   return { casos: [...etapas, ...tarefas], semContrato };
 }
 
+const DIA_SP = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** O dia civil de São Paulo de um instante, AAAA-MM-DD. */
+function diaSP(at: Date): string {
+  const partes = DIA_SP.formatToParts(at);
+  const pega = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? "";
+  return `${pega("year")}-${pega("month")}-${pega("day")}`;
+}
+
+/** Um dia AAAA-MM-DD que existe de verdade (30 de fevereiro não). A rota usa para responder 400. */
+export function diaValido(s: string | null): s is string {
+  if (s === null || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const t = Date.parse(`${s}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+}
+
 /** A resposta de `GET /api/tipos`. Sem tabela, todo caso fica sem tipo e o aviso diz por quê. */
-export function tiposDoBanco(db: Db, tabela: Tipo[] | null, filtro: { periodo: Periodo; factory: string | null }, agora: Date, repos: string[]): Resposta {
-  const { from, to } = periodRange(filtro.periodo, agora);
+export function tiposDoBanco(db: Db, tabela: Tipo[] | null, filtro: Filtro, agora: Date, repos: string[]): Resposta {
+  const { from, to } = periodRange(filtro.periodo, agora, filtro.intervalo);
   const { casos, semContrato } = casosDoBanco(db, { from, to, factory: filtro.factory }, repos);
   const avisos: Aviso[] = [];
   if (tabela === null) avisos.push({ tipo: "sem-tabela" });
   if (semContrato > 0) avisos.push({ tipo: "sem-contrato", casos: semContrato });
-  return { ...porTipo(tabela ?? [], casos), avisos };
+  // `to` é exclusivo: o último dia incluído é o da véspera da meia-noite final
+  return { ...porTipo(tabela ?? [], casos), avisos, intervalo: { de: diaSP(from), ate: diaSP(new Date(to.getTime() - 1)) } };
 }

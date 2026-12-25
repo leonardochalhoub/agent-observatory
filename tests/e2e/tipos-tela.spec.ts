@@ -18,7 +18,8 @@ expect.configure({ timeout: 15_000 });
 
 const TABELA = JSON.parse(readFileSync(join(REPO, "tests/fixtures/tipos/tabela.json"), "utf8")) as { tipos: Record<string, unknown>[] };
 const tipo = (id: string) => TABELA.tipos.find((t) => t.id === id)!;
-const ORDEM = ["tela-inventada", "dados-inventados", "contrato-inventado", "geral-inventado", "tarefa-tela"];
+// o que aparece ao abrir: por casos, maior primeiro; o de 0 casos fica recolhido
+const PADRAO = ["tarefa-tela", "tela-inventada", "dados-inventados", "geral-inventado"];
 
 type Med = { casos: number; mediana: number; p90: number | null; p99: number | null; maior: number };
 const med = (casos: number, mediana: number, p90: number | null, p99: number | null, maior: number): Med => ({ casos, mediana, p90, p99, maior });
@@ -40,7 +41,7 @@ const TIPOS = [
   linha("geral-inventado", 4, med(4, 250, null, null, 400), med(4, 100, null, null, 150), null),
   linha("tarefa-tela", 12, med(12, 3900, 6540, 7134, 7200), med(12, 900, 900, 900, 900), null),
 ];
-const RESPOSTA = { tipos: TIPOS, semTipo: { etapa: 3, tarefa: 2 }, avisos: [] };
+const RESPOSTA = { tipos: TIPOS, semTipo: { etapa: 3, tarefa: 2 }, avisos: [], intervalo: { de: "2026-12-21", ate: "2026-12-27" } };
 
 /** Serve a resposta (ou outra) e guarda os pedidos. */
 async function abre(page: Page, url: string, resposta: unknown = RESPOSTA) {
@@ -66,32 +67,35 @@ test("TT-1: o menu abre a página, com o título e o pedido de semana por padrã
   await expect(page).toHaveTitle("Tipos de Tarefas · Agent Observatory");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tipos de Tarefas");
   await expect.poll(() => pedidos.map(String)).toContain("periodo=semana");
-  await expect.poll(() => ids(page)).toEqual(ORDEM);
+  await expect.poll(() => ids(page)).toEqual(PADRAO);
 });
 
 test("TT-2: ordem por tempo, custo e casos; busca por nome; limpar a busca volta a tudo", async ({ page, start }) => {
   const app = await start();
   await abre(page, app.url("/tipos-de-tarefas"));
-  await expect.poll(() => ids(page)).toEqual(ORDEM);
+  await expect.poll(() => ids(page)).toEqual(PADRAO);
   await page.getByTestId("tipos-ordem").selectOption("tempo");
   // mediana maior primeiro: 3900, 1950, 1500, 250; sem medida no fim
-  await expect.poll(() => ids(page)).toEqual(["tarefa-tela", "tela-inventada", "dados-inventados", "geral-inventado", "contrato-inventado"]);
+  await expect.poll(() => ids(page)).toEqual(PADRAO);
   await page.getByTestId("tipos-ordem").selectOption("custo");
   // só têm custo tarefa (900) e geral (100); os sem dado seguem na ordem da tabela
-  await expect.poll(() => ids(page)).toEqual(["tarefa-tela", "geral-inventado", "tela-inventada", "dados-inventados", "contrato-inventado"]);
+  await expect.poll(() => ids(page)).toEqual(["tarefa-tela", "geral-inventado", "tela-inventada", "dados-inventados"]);
   await page.getByTestId("tipos-ordem").selectOption("casos");
-  await expect.poll(() => ids(page)).toEqual(["tarefa-tela", "tela-inventada", "dados-inventados", "geral-inventado", "contrato-inventado"]);
+  await expect.poll(() => ids(page)).toEqual(PADRAO);
   await page.getByTestId("tipos-ordem").selectOption("tabela");
+  await expect(page.getByTestId("tipos-ordem").locator('option[value="tabela"]')).toHaveText("Ordem da spec");
+  await expect.poll(() => ids(page)).toEqual(["tela-inventada", "dados-inventados", "geral-inventado", "tarefa-tela"]);
   await page.getByRole("searchbox").fill("contrato");
   await expect.poll(() => ids(page)).toEqual(["contrato-inventado"]);
   await page.getByRole("searchbox").fill("");
-  await expect.poll(() => ids(page)).toEqual(ORDEM);
+  await page.getByTestId("tipos-ordem").selectOption("casos");
+  await expect.poll(() => ids(page)).toEqual(PADRAO);
 });
 
 test("TT-3: o detalhe abre pelo mouse, pelo toque e pelo teclado", async ({ page, start }) => {
   const app = await start();
   await abre(page, app.url("/tipos-de-tarefas"));
-  await expect.poll(() => ids(page)).toEqual(ORDEM);
+  await expect.poll(() => ids(page)).toEqual(PADRAO);
   await page.getByTestId("tipos-lista").locator('[data-tipo="tela-inventada"]').click();
   await expect(detalhe(page)).toHaveAttribute("data-detalhe", "tela-inventada");
   await page.getByTestId("tipos-lista").locator('[data-tipo="dados-inventados"]').tap();
@@ -160,7 +164,7 @@ test("TT-8: a pausa da atualização ao vivo alterna o rótulo do botão", async
 test("TT-9: cabe em 1272 x 649, 984 e 390, sem rolagem horizontal; as cinco linhas aparecem sem rolar a 1272", async ({ page, start }) => {
   const app = await start();
   await abre(page, app.url("/tipos-de-tarefas"));
-  await expect.poll(() => ids(page)).toEqual(ORDEM);
+  await expect.poll(() => ids(page)).toEqual(PADRAO);
   for (const [largura, altura] of [[1272, 649], [984, 662], [390, 844]] as const) {
     await page.setViewportSize({ width: largura, height: altura });
     const rolagem = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -186,4 +190,72 @@ test("TT-10: com 17 tipos, a página não rola a 1272 x 649 e a lista rola por d
   await lista(page).last().click();
   await expect(detalhe(page)).toHaveAttribute("data-detalhe", "inventado-16");
   expect(await sobra()).toBeLessThanOrEqual(0);
+});
+
+test("TT-11: abre já no primeiro tipo com casos e explica o que é tipo e caso, em 14 px", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/tipos-de-tarefas"));
+  await expect(detalhe(page)).toHaveAttribute("data-detalhe", "tarefa-tela");
+  const frase = page.getByTestId("tipos-frase");
+  await expect(frase).toContainText("tipo");
+  await expect(frase).toContainText("caso");
+  await expect(frase).toHaveCSS("font-size", "14px");
+});
+
+test("TT-12: os de 0 casos ficam recolhidos num botão, e cada linha tem a barra de 6 px com o número de casos", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/tipos-de-tarefas"));
+  const recolhidos = page.getByTestId("sem-casos");
+  await expect(recolhidos).toHaveText("Sem casos neste período (1)");
+  await expect(recolhidos).toHaveAttribute("aria-expanded", "false");
+  await recolhidos.click();
+  await expect.poll(() => ids(page)).toEqual([...PADRAO, "contrato-inventado"]);
+  const barra = (id: string) => page.locator(`[data-tipo="${id}"] [data-barra]`).boundingBox();
+  const [maior, menor] = [(await barra("tarefa-tela"))!, (await barra("geral-inventado"))!];
+  expect(Math.round(maior.height)).toBe(6);
+  expect(Math.abs(menor.width / maior.width - 4 / 12)).toBeLessThan(0.05);
+});
+
+test("TT-13: o aviso sem contrato tem ícone e a linha Sem tipo dentro dele", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/tipos-de-tarefas"), { ...RESPOSTA, avisos: [{ tipo: "sem-contrato", casos: 3 }] });
+  const aviso = page.locator('[data-aviso="sem-contrato"]');
+  await expect(aviso.locator("svg")).toHaveCount(1);
+  await expect(aviso.getByTestId("sem-tipo")).toHaveAttribute("data-etapa", "3");
+});
+
+test("TT-14: o período mostra o intervalo, e Personalizado pede as datas", async ({ page, start }) => {
+  const app = await start();
+  const pedidos = await abre(page, app.url("/tipos-de-tarefas?factory=horta"));
+  await expect(page.getByTestId("intervalo")).toContainText("21/12");
+  await expect(page.getByTestId("intervalo")).toContainText("27/12");
+  await page.getByRole("button", { name: "Personalizado", exact: true }).click();
+  await page.getByLabel("De", { exact: true }).fill("2026-12-01");
+  await page.getByLabel("Até", { exact: true }).fill("2026-12-05");
+  await expect.poll(() => pedidos.map(String)).toContain("periodo=intervalo&factory=horta&from=2026-12-01&to=2026-12-05");
+});
+
+test("TT-15: período com 44 px abaixo de 1200; a 984, período e Ao vivo numa linha só", async ({ page, start }) => {
+  const app = await start();
+  await page.setViewportSize({ width: 984, height: 662 });
+  await abre(page, app.url("/tipos-de-tarefas"));
+  await expect.poll(() => ids(page)).toEqual(PADRAO);
+  const periodo = (await page.getByTestId("periodo-semana").boundingBox())!;
+  const personalizado = (await page.getByRole("button", { name: "Personalizado", exact: true }).boundingBox())!;
+  const vivo = (await page.locator(".ao-vivo").boundingBox())!;
+  expect(periodo.height).toBeGreaterThanOrEqual(44);
+  for (const caixa of [personalizado, vivo]) expect(Math.abs(caixa.y + caixa.height / 2 - (periodo.y + periodo.height / 2))).toBeLessThan(8);
+});
+
+test("TT-16: a 1272 nenhuma linha da lista aparece cortada ao meio", async ({ page, start }) => {
+  const app = await start();
+  const muitos = Array.from({ length: 17 }, (_, i) => ({ ...TIPOS[0]!, tipo: { ...TIPOS[0]!.tipo, id: `inventado-${i}` } }));
+  await abre(page, app.url("/tipos-de-tarefas"), { ...RESPOSTA, tipos: muitos, avisos: [{ tipo: "sem-contrato", casos: 3 }] });
+  await expect(lista(page)).toHaveCount(17);
+  const cortadas = () =>
+    page.getByTestId("tipos-lista").evaluate((ul) => {
+      const fim = Math.min(ul.getBoundingClientRect().bottom, document.querySelector("footer")!.getBoundingClientRect().top);
+      return [...ul.querySelectorAll("[data-tipo]")].map((b) => b.getBoundingClientRect()).filter((r) => r.top < fim - 0.5 && r.bottom > fim + 0.5).length;
+    });
+  await expect.poll(cortadas).toBe(0);
 });

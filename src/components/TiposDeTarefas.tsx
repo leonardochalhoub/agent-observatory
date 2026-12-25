@@ -9,7 +9,7 @@ import { Estado } from "./Estado";
 import { useFactory } from "./FactoryNoTopo";
 import { contagem, duration, int, usd } from "./format";
 import { useIdioma } from "./Idioma";
-import { t, type Chave } from "@/lib/idioma";
+import { IDIOMAS, t, type Chave } from "@/lib/idioma";
 import { PERIODOS } from "@/lib/indicadores";
 import type { Medida } from "@/lib/medidas";
 import { buscaTipos, ordenaTipos, type Lingua, type Ordem } from "@/lib/tipos-tela";
@@ -17,7 +17,7 @@ import type { Linha, Resposta } from "@/server/tipos";
 
 /** Os quatro jeitos de ordenar, com o rótulo de cada um. */
 const ORDENS: [Ordem, Chave][] = [
-  ["tabela", "Ordem da tabela"],
+  ["tabela", "Ordem da spec"],
   ["tempo", "Tempo (mediana)"],
   ["custo", "Custo (mediana)"],
   ["casos", "Casos"],
@@ -28,6 +28,8 @@ const MOSTRA_ATE = 20;
 /** Número do atributo de dado: duas casas no máximo, sem ruído de ponto flutuante. */
 const numero = (n: number): string => String(Math.round(n * 100) / 100);
 const numeroOuNada = (n: number | null | undefined): string | undefined => (typeof n === "number" ? numero(n) : undefined);
+/** Um dia AAAA-MM-DD em dd/mm, como o período aparece na tela. */
+const diaMes = (dia: string): string => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
 
 /**
  * Uma medida do tipo (tempo, tokens, custo ou testes). Mediana, maior e casos sempre que houver dado; p90 e p99 só quando não são nulos (dez casos ou mais).
@@ -91,7 +93,9 @@ function DetalheDoTipo({ linha, lingua }: { linha: Linha | undefined; lingua: Li
   );
 }
 
-/** A página /tipos-de-tarefas: a tabela de tipos com ordem, busca, detalhe e os avisos do que falta. Só lê `/api/tipos`. */
+/**
+ * A página /tipos-de-tarefas: o período (com o Personalizado, que pede as duas datas), a tabela de tipos com ordem, busca, detalhe e os avisos do que falta. Só lê `/api/tipos`.
+ */
 export function TiposDeTarefas() {
   const { idioma } = useIdioma();
   const params = useSearchParams();
@@ -100,21 +104,41 @@ export function TiposDeTarefas() {
     mostraTitulo("Tipos de Tarefas");
     return () => mostraTitulo(null);
   }, [mostraTitulo]);
-  // sem período na URL, a semana; a factory é a do endereço ou da faixa do topo
-  const periodo = PERIODOS.find(([chave]) => chave === params.get("periodo"))?.[0] ?? "semana";
+  // sem período na URL, a semana; "intervalo" é o Personalizado: só pede os dados com as duas datas
+  const lido = params.get("periodo");
+  const personalizado = lido === "intervalo";
+  const periodo = PERIODOS.find(([chave]) => chave === lido)?.[0] ?? "semana";
+  const [faixa, setFaixa] = useState({ de: "", ate: "" });
+  const pronto = !personalizado || (faixa.de !== "" && faixa.ate !== "");
+  // a factory é a do endereço ou da faixa do topo
   const factory = useFactory();
   const aoVivo = useLiveCalmo(30_000);
-  const pedido = new URLSearchParams({ periodo });
+  const pedido = new URLSearchParams({ periodo: personalizado ? "intervalo" : periodo });
   if (factory !== null) pedido.set("factory", factory);
+  if (personalizado) {
+    pedido.set("from", faixa.de);
+    pedido.set("to", faixa.ate);
+  }
   // sem `trocando`: a tela não mostra o dado de outro período ou factory enquanto o novo não chega; o pedido anterior é cancelado
-  const { data, falhou, tentar, certo } = useBusca<Resposta>(`/api/tipos?${pedido}`, aoVivo);
-  const [ordem, setOrdem] = useState<Ordem>("tabela");
+  const { data, falhou, tentar, certo } = useBusca<Resposta>(pronto ? `/api/tipos?${pedido}` : null, aoVivo);
+  const dado = pronto ? data : null;
+  const [ordem, setOrdem] = useState<Ordem>("casos");
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<string | null>(null);
   const [quantas, setQuantas] = useState(MOSTRA_ATE);
+  const [semCasosAbertos, setSemCasosAbertos] = useState(false);
   const lingua: Lingua = idioma;
-  const linhas = data ? buscaTipos(ordenaTipos(data.tipos, ordem), busca, lingua) : [];
-  const semTabela = data?.avisos.some((a) => a.tipo === "sem-tabela") ?? false;
+  const buscando = busca.trim() !== "";
+  // na busca, todo achado aparece (também os de 0 casos); sem busca, os de 0 casos ficam recolhidos no botão
+  const achados = dado ? buscaTipos(ordenaTipos(dado.tipos, ordem), busca, lingua) : [];
+  const linhas = buscando ? achados : [...achados.filter((l) => l.casos > 0), ...(semCasosAbertos ? achados.filter((l) => l.casos === 0) : [])];
+  const zerados = dado ? dado.tipos.filter((l) => l.casos === 0).length : 0;
+  // o tipo aberto; sem escolha, o primeiro da lista com casos
+  const idAberto = aberto ?? linhas.find((l) => l.casos > 0)?.tipo.id ?? linhas[0]?.tipo.id ?? null;
+  // a barra de cada tipo é proporcional ao caso maior da tabela inteira, não da lista filtrada
+  const maiorCasos = dado ? Math.max(0, ...dado.tipos.map((l) => l.casos)) : 0;
+  const semTabela = dado?.avisos.some((a) => a.tipo === "sem-tabela") ?? false;
+  const avisoSemContrato = dado?.avisos.some((a) => a.tipo === "sem-contrato") ?? false;
 
   // trocar o período mantém a factory e tudo o mais do endereço
   const escolhePeriodo = (chave: string) => {
@@ -132,18 +156,114 @@ export function TiposDeTarefas() {
     botoes[Math.min(botoes.length - 1, Math.max(0, i + passo))]?.focus();
   };
 
+  // a sem tipo: dentro do aviso de contrato quando ele existe (o aviso explica), senão sozinha
+  const linhaSemTipo = dado && (
+    <p className="tipos-sem" data-testid="sem-tipo" data-etapa={dado.semTipo.etapa} data-tarefa={dado.semTipo.tarefa}>
+      {t("Sem tipo: etapas {etapa}, tarefas {tarefa}.", { etapa: int(dado.semTipo.etapa), tarefa: int(dado.semTipo.tarefa) })}
+    </p>
+  );
+
+  const conteudo = dado && (
+    <>
+      {dado.avisos.map((a) =>
+        a.tipo === "sem-tabela" ? (
+          <p key="sem-tabela" className="tipos-aviso" data-aviso="sem-tabela">
+            {t("Não há tabela de tipos. Todos os casos ficam sem tipo até ela existir.")}
+          </p>
+        ) : (
+          <div key="sem-contrato" className="tipos-aviso" data-aviso="sem-contrato" data-casos={a.casos}>
+            <svg className="tipos-aviso-icone" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M7 1.8 13 12H1zM7 5.5v3M7 10.4v.1" />
+            </svg>
+            <div className="tipos-aviso-corpo">
+              <p>{contagem(a.casos, "{n} caso sem contrato: os testes dele não entram na conta.", "{n} casos sem contrato: os testes deles não entram na conta.")}</p>
+              {linhaSemTipo}
+            </div>
+          </div>
+        ),
+      )}
+      {!avisoSemContrato && linhaSemTipo}
+
+      <div className="tipos-corpo">
+        <div className="tipos-coluna">
+          {dado.tipos.length === 0 ? (
+            !semTabela && <Estado tipo="vazio" texto={t("A tabela não tem nenhum tipo.")} />
+          ) : buscando && linhas.length === 0 ? (
+            <Estado tipo="vazio" texto={t("Nenhum tipo com «{termo}». Apague a busca para ver todos.", { termo: busca.trim() })} acao={{ rotulo: t("Apagar a busca"), onClick: () => setBusca("") }} />
+          ) : (
+            <>
+              {linhas.length === 0 ? (
+                <Estado tipo="vazio" texto={t("Nenhum caso neste período.")} />
+              ) : (
+                <ul data-testid="tipos-lista" className="tipos-lista" aria-label={t("Lista de tipos")} onKeyDown={andaLista}>
+                  {linhas.slice(0, quantas).map(({ tipo, casos }) => (
+                    <li key={tipo.id}>
+                      <button type="button" data-tipo={tipo.id} aria-current={idAberto === tipo.id ? "true" : undefined} onClick={() => setAberto(tipo.id)}>
+                        <span className="tipos-nome">{tipo.nome[lingua]}</span>
+                        <span className="tipos-casos">{contagem(casos, "{n} caso", "{n} casos")}</span>
+                        <span className="tipos-trilha" aria-hidden="true">
+                          <span className="tipos-barra" data-barra="" style={{ width: `${maiorCasos > 0 ? (casos / maiorCasos) * 100 : 0}%` }} />
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {linhas.length > quantas && (
+                <button type="button" className="tipos-mais" onClick={() => setQuantas((n) => n + MOSTRA_ATE)}>
+                  {t("Mostrar mais {n}", { n: int(linhas.length - quantas) })}
+                </button>
+              )}
+              {zerados > 0 && !buscando && (
+                <button type="button" className="tipos-sem-casos" data-testid="sem-casos" aria-expanded={semCasosAbertos} onClick={() => setSemCasosAbertos((v) => !v)}>
+                  {t("Sem casos neste período ({n})", { n: int(zerados) })}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        <DetalheDoTipo linha={dado.tipos.find((l) => l.tipo.id === idAberto)} lingua={lingua} />
+      </div>
+    </>
+  );
+
   return (
     <div className="tipos">
+      <p className="tipos-frase" data-testid="tipos-frase">
+        {t("Cada tarefa e cada etapa tem um tipo. Um caso é uma tarefa ou etapa feita no período.")}
+      </p>
       <div className="tipos-cab">
-        <div role="group" aria-label={t("Período")} className="periodos">
-          {PERIODOS.map(([chave, rotulo]) => (
-            <button key={chave} type="button" data-testid={`periodo-${chave}`} aria-pressed={periodo === chave} onClick={() => escolhePeriodo(chave)}>
-              {t(rotulo)}
+        <div className="tipos-periodo">
+          <div role="group" aria-label={t("Período")} className="periodos">
+            {PERIODOS.map(([chave, rotulo]) => (
+              <button key={chave} type="button" data-testid={`periodo-${chave}`} aria-pressed={!personalizado && periodo === chave} onClick={() => escolhePeriodo(chave)}>
+                {t(rotulo)}
+              </button>
+            ))}
+            <button type="button" data-testid="periodo-intervalo" aria-pressed={personalizado} onClick={() => escolhePeriodo("intervalo")}>
+              {t("Personalizado")}
             </button>
-          ))}
+          </div>
+          {dado?.intervalo && (
+            <p className="tipos-intervalo" data-testid="intervalo">
+              {t("{de} a {ate}", { de: diaMes(dado.intervalo.de), ate: diaMes(dado.intervalo.ate) })}
+            </p>
+          )}
         </div>
         <AoVivo dados={certo} />
       </div>
+
+      {personalizado && (
+        <section className="card tipos-datas" aria-label={t("Personalizado")}>
+          <label>
+            {t("De")} <input type="date" lang={IDIOMAS[idioma].lang} value={faixa.de} onChange={(e) => setFaixa({ ...faixa, de: e.target.value })} />
+          </label>
+          <label>
+            {t("Até")} <input type="date" lang={IDIOMAS[idioma].lang} value={faixa.ate} onChange={(e) => setFaixa({ ...faixa, ate: e.target.value })} />
+          </label>
+          {!pronto && <p>{t("Escolha as duas datas para ver os tipos.")}</p>}
+        </section>
+      )}
 
       <section className="card tipos-filtros" aria-label={t("Filtros")}>
         <label>
@@ -162,56 +282,12 @@ export function TiposDeTarefas() {
         </label>
       </section>
 
-      {!data && falhou ? (
+      {!pronto ? null : !dado && falhou ? (
         <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} />
-      ) : !data ? (
+      ) : !dado ? (
         <Estado tipo="carregando" linhas={5} />
       ) : (
-        <>
-          {data.avisos.map((a) =>
-            a.tipo === "sem-tabela" ? (
-              <p key="sem-tabela" className="tipos-aviso" data-aviso="sem-tabela">
-                {t("Não há tabela de tipos. Todos os casos ficam sem tipo até ela existir.")}
-              </p>
-            ) : (
-              <p key="sem-contrato" className="tipos-aviso" data-aviso="sem-contrato" data-casos={a.casos}>
-                {contagem(a.casos, "{n} caso sem contrato: os testes dele não entram na conta.", "{n} casos sem contrato: os testes deles não entram na conta.")}
-              </p>
-            ),
-          )}
-          <p className="tipos-sem" data-testid="sem-tipo" data-etapa={data.semTipo.etapa} data-tarefa={data.semTipo.tarefa}>
-            {t("Sem tipo: etapas {etapa}, tarefas {tarefa}.", { etapa: int(data.semTipo.etapa), tarefa: int(data.semTipo.tarefa) })}
-          </p>
-
-          <div className="tipos-corpo">
-            <div className="tipos-coluna">
-              {data.tipos.length === 0 ? (
-                !semTabela && <Estado tipo="vazio" texto={t("A tabela não tem nenhum tipo.")} />
-              ) : linhas.length === 0 ? (
-                <Estado tipo="vazio" texto={t("Nenhum tipo com «{termo}». Apague a busca para ver todos.", { termo: busca.trim() })} acao={{ rotulo: t("Apagar a busca"), onClick: () => setBusca("") }} />
-              ) : (
-                <>
-                  <ul data-testid="tipos-lista" className="tipos-lista" aria-label={t("Lista de tipos")} onKeyDown={andaLista}>
-                    {linhas.slice(0, quantas).map(({ tipo, casos }) => (
-                      <li key={tipo.id}>
-                        <button type="button" data-tipo={tipo.id} aria-current={aberto === tipo.id ? "true" : undefined} onClick={() => setAberto(tipo.id)}>
-                          <span className="tipos-nome">{tipo.nome[lingua]}</span>
-                          <span className="tipos-casos">{contagem(casos, "{n} caso", "{n} casos")}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  {linhas.length > quantas && (
-                    <button type="button" className="tipos-mais" onClick={() => setQuantas((n) => n + MOSTRA_ATE)}>
-                      {t("Mostrar mais {n}", { n: int(linhas.length - quantas) })}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-            <DetalheDoTipo linha={data.tipos.find((l) => l.tipo.id === aberto)} lingua={lingua} />
-          </div>
-        </>
+        conteudo
       )}
     </div>
   );
