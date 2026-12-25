@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T12:00:00Z
-graph_revision_digest: sha256:af952eeab1a8f7831332a4f9d6876dd67741c7e99ad9910167eb7164500dc714
+graph_revision_digest: sha256:394d3343f489470b21a6ae39d0ecde5aa21c504d6ab0111a0f831789df4a73a7
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1595,6 +1595,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:00:00Z
   validator_version: 2
+- id: T-20261222-dashboard-tres-tempos
+  path: cvg/tasks/T-20261222-dashboard-tres-tempos.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
 - id: T-20261222-derive-leve
   path: cvg/tasks/T-20261222-derive-leve.md
   status: ready
@@ -3037,6 +3043,7 @@ ready_queue:
   - T-20261222-custo-pequeno
   - T-20261222-dashboard-acabamento-c2
   - T-20261222-dashboard-numeros
+  - T-20261222-dashboard-tres-tempos
   - T-20261222-derive-leve
   - T-20261222-desempenho-acertos
   - T-20261222-desempenho-causas
@@ -3211,8 +3218,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 461
-  ready: 432
+  total: 462
+  ready: 433
   in_progress: 0
   blocked: 0
   done: 0

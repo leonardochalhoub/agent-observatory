@@ -1,11 +1,11 @@
 ---
-id: T-20261225-dashboard-tres-tempos
+id: T-20261222-dashboard-tres-tempos
 title: "Dashboard: o tempo dos agentes em três números"
-titulo: "No Dashboard, o tempo dos agentes vira três números: agentes, conversas com bots e tempo só aberto"
-status: draft
+titulo: "Dashboard: tempo dos agentes em três números"
+status: ready
 format_version: 3
 profile: standard
-effort: L
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -44,6 +44,8 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
 pontos: 3
+tests:
+  na: "testes do supervisor, commitados antes do bind"
 ---
 
 ## Success Criteria
@@ -100,7 +102,7 @@ Quem abre o Dashboard vê, numa faixa de uma linha abaixo dos cartões, quanto f
 - **B-6** — Com uma factory escolhida no alto, agentes e tempo só aberto são os da factory. "conversas com bots" mostra "–" e o rótulo "· só no total", e a explicação diz que bots não são de uma factory. [pedido: "quero explicação desse resto."] Prova: TD-3 (eval_2).
 - **B-7** — Resposta sem total, ou sem o campo novo (servidor antigo), mostra "sem dado" nas partes afetadas, sem erro; os cartões seguem. Sem execução no período, o total é "0 h" e as partes são zero de verdade. [pedido: "ltieralmente dos agentes"] Prova: TD-3 (eval_2); TD-U1 (eval_1).
 - **B-8** — Cada número da faixa tem a fonte que a pessoa abre ("Ver a fonte", `Num`): agentes e bots têm a regra "Horas de agente" (campo `trabalho`); "tempo só aberto" tem a regra do tempo. [pedido: "quero explicação desse resto."] Prova: TD-3 (eval_2).
-- **B-9** — A 1272 × 649 a página não rola, nem na vertical nem na horizontal. O quadro kanban fica com 285 px ou mais de altura com a faixa (289 medidos, folga de 4 px). Os quatro cartões seguem com 84 px de altura. [pedido: "a página não pode rolar a 1272x649"; "Sim, quadro mais baixo"] Prova: TD-1 (eval_2); CB-1 (eval_2, com -g).
+- **B-9** — A 1272 × 649 a página não rola, nem na vertical nem na horizontal. O quadro kanban fica com 285 px ou mais de altura com a faixa (289 medidos, folga de 4 px). Os quatro cartões seguem com 84 px de altura. [pedido: "Sim, quadro mais baixo"] Prova: TD-1 (eval_2); CB-1 (eval_2, com -g).
 - **B-10** — Por largura: de 1140 px para cima, uma linha de 40 px com os rótulos. De 984 a 1139 px, uma linha baixa de 28 px com título e números; as palavras de cada parte saem da linha (ficam no leitor de tela e na dica "?"). A 984 × 662 a página não rola. Abaixo de 984 px as três partes empilham, uma por linha; a página pode rolar na vertical, não de lado. [pedido: "Precisa ter cards para o que foi ltieralmente dos agentes"] Prova: TD-4 (eval_2).
 - **B-11** — Os textos novos existem em português, espanhol e inglês em `src/i18n/principal.json`. Nos dois idiomas testados, a faixa sai traduzida, com os números iguais, e o texto tem contraste de 4,5:1 ou mais (axe, `color-contrast`) nos dois temas. [pedido: "Precisa ter cards para o que foi ltieralmente dos agentes"] Prova: TD-6 (eval_2); `tests/unit/idioma-principal.spec.ts` e `tests/unit/idioma.spec.ts` (eval_1).
 - **B-12** — `dashboard()` faz um número fixo de consultas, qualquer que seja o número de execuções; a conta de cada execução fica guardada entre as chamadas e só é refeita quando muda. A resposta de `/api/dashboard` leva até 1 s numa cópia do banco: essa medida é o critério A-1 e roda fora do eval (depende da carga), com o procedimento de "Medida do tempo". [pedido: "a resposta leva até 1 s"] Prova: TD-U4 (eval_1); medida em "Medida do tempo".
@@ -195,7 +197,7 @@ retry_policy:
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
-  version: 3
+  version: 2
   read: [intent, behavior, contract, guardrails]
   produce: [code]
   required_tools: [git, bash]
@@ -243,3 +245,16 @@ eval_1
 - QA-3 (celular, `quadro-aberto.spec.ts`): com a faixa empilhada, depois de recolher a seta pode sair da vista sem rolagem. O teste passa a rolar até a seta antes de conferir (ela fica alcançável). Mudança de teste, não de produto: o dono decide se a seta deve voltar à vista sozinha.
 - QT-7 (`quadro-tela.spec.ts`): o topo das colunas sobe de 240 para 288 px (240 + 48 da faixa e do vão). É conta, não afrouxamento; o comentário do teste tem a soma.
 - IP-2 (es, `idioma-principal.spec.ts`): o teste já estava vermelho na base desde 24/12 (a tabela diz "{pct}% frente a {rotulo}", o teste dizia "sobre"). Esta folha alinha o teste à tabela. A frase é texto de produto: o dono confirma.
+
+## Papéis
+- supervisor: Sofia | agentspec:architect:genai-architect
+- worker: Tiago | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os arquivos da folha.
+
+## Observability Hooks
+
+(none)
