@@ -109,3 +109,19 @@ test("BR-4 B-1 sem factory, a barra diz Sem factory, sem o prefixo", async ({ pa
   await page.goto(app.url("/agile"));
   await expect(page.getByTestId("sprint-barra").getByTestId("sprint-factory")).toHaveText("Sem factory");
 });
+
+// BR-5: o nome declarado que já começa por "Factory" não ganha o prefixo de novo.
+for (const nome of ["Factory Loja Aurora", "Factory"]) {
+  test(`BR-5 o nome "${nome}" aparece sem repetir o prefixo`, async ({ page, start }) => {
+    const app = await start({ env: ambiente(registro()) });
+    await page.route(/\/api\/agile(\?|$)/, async (rota) => {
+      const resposta = await rota.fetch();
+      const corpo = await resposta.json();
+      corpo.factories = [...corpo.factories.filter((f: { id: string }) => f.id !== FABRICA), { id: FABRICA, nome, sigla: "LAU" }];
+      await rota.fulfill({ response: resposta, json: corpo });
+    });
+    await page.setViewportSize({ width: 1272, height: 649 });
+    await page.goto(app.url(`/agile?factory=${FABRICA}`));
+    await expect(page.getByTestId("sprint-barra").getByTestId("sprint-factory")).toHaveText(nome);
+  });
+}
