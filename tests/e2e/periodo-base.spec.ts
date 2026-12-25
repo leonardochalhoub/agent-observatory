@@ -16,7 +16,7 @@ const porPeriodo = (p: string) => (p === "intervalo" ? dashboardFalso("intervalo
 const grupo = (page: Page, nome = "Período") => page.getByRole("group", { name: nome, exact: true });
 const botao = (page: Page, nome: string) => grupo(page).getByRole("button", { name: nome, exact: true });
 // o nome do botão vira "Personalizado: 01/12/2026 a 10/12/2026" quando há intervalo; em en, o nome é Custom
-const personalizado = (page: Page) => grupo(page).getByRole("button", { name: /^(Personalizado|Custom)/ });
+const personalizado = (page: Page) => page.getByRole("group", { name: /^(Período|Period)$/ }).getByRole("button", { name: /^(Personalizado|Custom)/ });
 const painel = (page: Page, nome = "Personalizado") => page.getByRole("dialog", { name: nome, exact: true });
 
 test("PB-1 o grupo Período tem Hoje, Semana, Mês, 6 meses e Personalizado; a 1248 px numa linha, a 984 px dentro da janela e com toque de 44 px; Semana marcada sem nada no endereço; o escopo diz que vale para as abas (B-1, B-11, R-2)", async ({ page, start }) => {
