@@ -10,6 +10,7 @@ import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, dateTime, duration, int } from "./format";
 import { CampoEpico, CampoPontos } from "./MudaHistoria";
+import { PainelPontos } from "./PainelPontos";
 import { AUTOR } from "./Rodape";
 import { celulas, ehRegua, ehTabela } from "./Spec";
 import { acharLinks, limiteAoVivo, marcas, montar, nomeDoAutor, rotuloMais, separaAnexos, temMais, visiveis, type Ac, type Vista } from "@/lib/conversa";
@@ -20,6 +21,8 @@ import type { Agile, Historia as HistoriaDaArvore } from "@/server/agile/arvore"
 import type { Historia as HistoriaDaConversa, Pergunta } from "@/server/agile/conversas";
 
 export type BuscaDaConversa = { data: HistoriaDaConversa | null; falhou: boolean; tentar: () => void };
+/** A árvore do Agile que a aba lê: o painel de Pontos e os campos da coluna de detalhes leem a mesma busca. */
+type BuscaDaArvore = { data: Agile | null; falhou: boolean; tentar: () => void };
 type Comentario = Extract<Ac, { tipo: "comentario" }>;
 
 const LINHAS = 20;
@@ -405,10 +408,7 @@ function Prs({ prs }: { prs: HistoriaDaConversa["prs"] }) {
 }
 
 /** Chave, pontos, épico, factory e responsável: o que vem da árvore do Agile. */
-function DoAgile({ h }: { h: HistoriaDaConversa }) {
-  // a página pede a árvore com a tarefa: sem o valor do dono, o servidor não manda o nosso (D8)
-  const agile = useBusca<Agile>(`/api/agile?tarefa=${h.numero}`, useLiveCalmo(2_000));
-  const item: HistoriaDaArvore | undefined = agile.data?.historias.find((x) => x.numero === h.numero);
+function DoAgile({ h, agile, item }: { h: HistoriaDaConversa; agile: BuscaDaArvore; item: HistoriaDaArvore | undefined }) {
   const factory = item && (item.factory === "sem-factory" ? t("Sem factory") : agile.data!.factories.find((f) => f.id === item.factory)?.nome.replace(/^Factory /, ""));
   const [chave, rotuloEpico, responsavel] = partes("Chave · Épico · Responsável");
   const bloco = useRef<HTMLDListElement>(null);
@@ -468,7 +468,7 @@ function Datas({ h }: { h: HistoriaDaConversa }) {
 }
 
 /** A partir de 900 px ficam sempre abertos; no celular nascem fechados. */
-function Detalhes({ h }: { h: HistoriaDaConversa }) {
+function Detalhes({ h, agile, item }: { h: HistoriaDaConversa; agile: BuscaDaArvore; item: HistoriaDaArvore | undefined }) {
   const [celular, setCelular] = useState(() => matchMedia(CELULAR).matches);
   const [aberto, setAberto] = useState(!celular);
   useEffect(() => {
@@ -486,7 +486,7 @@ function Detalhes({ h }: { h: HistoriaDaConversa }) {
         {t("Detalhes")}
         <Icone d={IC.abre} />
       </summary>
-      <DoAgile h={h} />
+      <DoAgile h={h} agile={agile} item={item} />
       <Datas h={h} />
       <Prs prs={h.prs} />
     </details>
@@ -568,14 +568,18 @@ function Lista({ h }: { h: HistoriaDaConversa }) {
 
 export function Conversa({ busca }: { busca: BuscaDaConversa }) {
   const h = busca.data;
+  // a página pede a árvore com a tarefa: sem o valor do dono, o servidor não manda o nosso (D8). Sem história, não pede
+  const agile = useBusca<Agile>(h ? `/api/agile?tarefa=${h.numero}` : null, useLiveCalmo(2_000));
   if (!h) return busca.falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: busca.tentar }} /> : <Estado tipo="carregando" />;
+  const item: HistoriaDaArvore | undefined = agile.data?.historias.find((x) => x.numero === h.numero);
   return (
     <div className="agile conversa">
       <div className="conversa-coluna">
         <Espera h={h} />
+        {agile.data && item && <PainelPontos key={h.numero} numero={h.numero} dados={agile.data} item={item} reler={agile.tentar} />}
         <Lista h={h} />
       </div>
-      <Detalhes h={h} />
+      <Detalhes h={h} agile={agile} item={item} />
     </div>
   );
 }
