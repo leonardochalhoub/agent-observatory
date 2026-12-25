@@ -78,7 +78,7 @@ describe("B-3: nove itens por papel, cada um com de onde veio (R-4)", () => {
       itens.reduce((s, it) => s + it.valor, 0),
       30103.08,
     );
-    for (const it of itens) expect(it.de, it.id).toMatch(/dono|lei|F\d|hipótese/);
+    for (const it of itens) expect(it.de, it.id).toMatch(/dono|lei|hipótese|Marsh|IBGE/);
   });
 });
 
