@@ -47,9 +47,10 @@ tests:
   paths:
     - tests/unit/agora-sempre-fala.spec.ts
     - tests/e2e/agora-sempre-fala.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Rita
+signed_off_at: 2026-12-25T15:44:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:204a9dc92da1aac23c1f7f85276931b203f12dd4940af9349e029d5efa49c23f
 ---
 Papel: worker Ivo | especialista-telas.
 
