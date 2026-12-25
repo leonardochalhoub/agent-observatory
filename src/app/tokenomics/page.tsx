@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { calc, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
 import { IDIOMAS } from "@/lib/idioma";
 import { periodRange } from "@/lib/period";
+import type { Gastos } from "@/lib/gastos";
 import type { quadro } from "@/server/quadro";
 import { AoVivo } from "@/components/AoVivo";
 import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
@@ -13,6 +14,7 @@ import { useIdioma } from "@/components/Idioma";
 import { Quadro } from "@/components/Quadro";
 import { Autonomia } from "@/components/tokenomics/autonomia";
 import { Cena, RECORTE } from "@/components/tokenomics/cena";
+import { Centavo } from "@/components/tokenomics/centavo";
 import { Como } from "@/components/tokenomics/como";
 import { Engenheiro } from "@/components/tokenomics/engenheiro";
 import { Equipe, type Terceira } from "@/components/tokenomics/equipe";
@@ -24,7 +26,7 @@ import config from "../../../config/tokenomics.json";
 import "@/components/tokenomics.css";
 
 /** A resposta pode trazer equipes, câmbio e fontes; sem eles, vale o config público. */
-type Resposta = ContasJson & { times?: TokenomicsConfig["times"]; cambio?: Cambio; fontes?: TokenomicsConfig["fontes"]; terceira?: Terceira };
+type Resposta = ContasJson & { times?: TokenomicsConfig["times"]; cambio?: Cambio; fontes?: TokenomicsConfig["fontes"]; terceira?: Terceira; gastos?: Gastos };
 /** `/api/factories`: as factories com trabalho no período e "Sem factory" à parte. */
 type Fabricas = { periodo: { chave: string; rotulo: string }; avisos: string[]; factories: CenaFactory[]; sem: CenaFactory };
 /** `/api/quadro`: a mesma resposta que o Dashboard recebe. */
@@ -208,6 +210,7 @@ export default function Page() {
         <section id="b3">
           <Saiu c={c} factories={dados.factories} abre={abre} />
         </section>
+        <Centavo dados={dados} de={de} ate={ate} factory={e.f || null} />
         <section id="b5">
           <Equipe c={c} times={pessoas} time={equipe} escolheTime={setTime} cambio={dados.cambio ?? cfg.cambio} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
         </section>
