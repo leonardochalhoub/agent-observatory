@@ -6,6 +6,7 @@ import "./muda.css";
 import "./sprints.css";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { AgendaDaSprint } from "./AgendaDaSprint";
 import { AoVivo } from "./AoVivo";
 import { ComoTrabalhamos, VisoesDaAgile } from "./ComoTrabalhamos";
 import { useBatida, useBusca, useLiveCalmo } from "./data";
@@ -598,6 +599,7 @@ export function Agile() {
   };
 
   const historias = mostradas.flatMap((f) => f.historias);
+  const agenda = params.get("visao") === "agenda";
   if (params.get("visao") === "como") return <ComoTrabalhamos />;
   return (
     <div className="agile" onKeyDown={teclas}>
@@ -605,47 +607,60 @@ export function Agile() {
         <h1>{t("Agile")}</h1>
         <AoVivo dados={certo} />
         <VisoesDaAgile />
-        <span className="agile-busca">
-          <Icone d={ICONES.busca} />
-          <input
-            ref={campo}
-            type="search"
-            aria-label={t("Buscar épico ou história")}
-            placeholder={t("Buscar épico ou história")}
-            autoComplete="off"
-            spellCheck={false}
-            maxLength={200}
-            value={busca}
-            onChange={(e) => escreve(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Escape") return;
-              e.preventDefault();
-              escreve("");
-            }}
-          />
-          {busca && (
-            <button
-              type="button"
-              aria-label={t("Limpar a busca")}
-              onClick={() => {
-                escreve("");
-                campo.current?.focus();
-              }}
-            >
-              <Icone d={ICONES.limpa} />
+        {!agenda && (
+          <>
+            <span className="agile-busca">
+              <Icone d={ICONES.busca} />
+              <input
+                ref={campo}
+                type="search"
+                aria-label={t("Buscar épico ou história")}
+                placeholder={t("Buscar épico ou história")}
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={200}
+                value={busca}
+                onChange={(e) => escreve(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return;
+                  e.preventDefault();
+                  escreve("");
+                }}
+              />
+              {busca && (
+                <button
+                  type="button"
+                  aria-label={t("Limpar a busca")}
+                  onClick={() => {
+                    escreve("");
+                    campo.current?.focus();
+                  }}
+                >
+                  <Icone d={ICONES.limpa} />
+                </button>
+              )}
+            </span>
+            <div className="agile-medida" role="group" aria-label={t("O que as barras medem")}>
+              <button type="button" aria-pressed={medida === "quantidade"} onClick={() => setMedida("quantidade")}>{t("Quantidade")}</button>
+              <button type="button" aria-pressed={medida === "pontos"} onClick={() => setMedida("pontos")}>{t("Pontos")}</button>
+            </div>
+            <button type="button" className="agile-todos" disabled={!data} onClick={todosOuNenhum}>
+              {algum ? t("Fechar todos") : t("Abrir todos")}
             </button>
-          )}
-        </span>
-        <div className="agile-medida" role="group" aria-label={t("O que as barras medem")}>
-          <button type="button" aria-pressed={medida === "quantidade"} onClick={() => setMedida("quantidade")}>{t("Quantidade")}</button>
-          <button type="button" aria-pressed={medida === "pontos"} onClick={() => setMedida("pontos")}>{t("Pontos")}</button>
-        </div>
-        <button type="button" className="agile-todos" disabled={!data} onClick={todosOuNenhum}>
-          {algum ? t("Fechar todos") : t("Abrir todos")}
-        </button>
+          </>
+        )}
       </div>
 
-      {!data ? (
+      {agenda ? (
+        <>
+          {data && (
+            <div className="agenda-topo">
+              <SprintBarra factory={escolhida} historias={data.historias} nomes={data.factories} />
+            </div>
+          )}
+          <AgendaDaSprint factory={escolhida} />
+        </>
+      ) : !data ? (
         falhou ? (
           <div className="agile-vazio" role="alert">
             <p>{t("Não foi possível carregar os dados.")}</p>
