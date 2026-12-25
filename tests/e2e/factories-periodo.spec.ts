@@ -44,17 +44,17 @@ const nomes = (page: Page) => page.getByTestId("factory-link").allTextContents()
 
 test("FPE-1: trocar o período muda concluídas, agentes e tokens de cada cartão e de Sem factory, e os três atalhos vão para o mesmo período", async ({ browser, start }) => {
   const { page, pedidos } = await abre(browser, await start());
-  await expect(cartoes(page)).toHaveCount(4);
+  await expect(cartoes(page)).toHaveCount(3);
   expect(await numeros(cartoes(page).nth(0))).toMatchObject({ "concluídas": "3 neste mês" });
   await page.getByTestId("periodo-semana").click();
   await expect.poll(() => pedidos.at(-1)).toBe("semana");
   await expect(cartoes(page).nth(0).getByTestId("factory-atalhos").getByRole("link")).toHaveCount(3);
   expect(await numeros(cartoes(page).nth(0))).toMatchObject({ "concluídas": "1 nesta semana" });
-  expect(await numeros(cartoes(page).last())).toMatchObject({ "concluídas": "1 nesta semana" });
+  expect(await numeros(page.getByTestId("factory-fora"))).toMatchObject({ "concluídas": "1 nesta semana" });
   // a lista que cada botão abre vem no mesmo período e mostra o mesmo número
   const hrefs = await cartoes(page).nth(0).getByTestId("factory-atalhos").getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   expect(hrefs).toEqual(["/tarefas?factory=horta&periodo=semana", "/execucoes?factory=horta&periodo=semana", "/traces?factory=horta&periodo=semana"]);
-  const sem = await cartoes(page).last().getByTestId("factory-atalhos").getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  const sem = await page.getByTestId("factory-fora").getByTestId("factory-atalhos").getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   expect(sem).toEqual(["/tarefas?factory=sem-factory&periodo=semana", "/execucoes?factory=sem-factory&periodo=semana", "/traces?factory=sem-factory&periodo=semana"]);
 });
 
