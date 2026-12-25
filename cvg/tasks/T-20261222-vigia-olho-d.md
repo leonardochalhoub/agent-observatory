@@ -1,5 +1,5 @@
 ---
-id: T-20261222-vigia-olho-c2
+id: T-20261222-vigia-olho-d
 title: "Olho do Vigia em cima do quadro, com custo e dica"
 titulo: "Olho clicável, custo ao lado e dica na linha do Quadro Kanban"
 status: ready
@@ -41,10 +41,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Zélia
-signed_off_at: 2026-12-25T02:04:48Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:f91d096bf88a1162f2ef8642e6fa8a32d938bc464c7e50981e6783c46272914a
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Mia | especialista-telas. Esforço M, perfil standard. Modelo de partida: o do bind; não começar acima do necessário.
 
@@ -88,8 +87,8 @@ Fonte: a spec da tarefa 297 (fora do repositório). Esta folha cobre R-1, R-3 e 
 
 ## Ciclo anterior
 
-- causa: teste media a linha a 390 px antes de o aviso ao vivo conectar; o botao Reconectar agora quebrava a linha sem relacao com o olho (xhigh e max cairam tambem nisso; no xhigh havia ainda movimento reduzido no codigo)
-- correcao: o teste espera o aviso conectado e o quadro carregado antes de medir
+- causa: teste mudou depois da base do contrato e o aceite o conta fora do escopo
+- correcao: teste comitado antes do contrato novo, com o mesmo codigo verde
 - skill: factory-licoes
 
 ## Goal
