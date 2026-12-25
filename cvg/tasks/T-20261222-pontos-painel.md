@@ -75,6 +75,14 @@ Papel: worker Breno | especialista-telas.
 - falha: gravação 500 volta ao valor de antes com "Tentar de novo" (peça `Falha` de hoje; AM-6) (eval_2).
 - real: n/a — a prévia se olha à mão depois da entrega, sem gravar ponto.
 
+## Goal
+A aba Conversa da tarefa mostra o painel de Pontos como na amostra aprovada: cartas para dar o seu valor e os quadros Você, Nós e Medido.
+
+## Context
+- `src/components/MudaHistoria.tsx`: `CampoPontos`, `useEscolha`, `Medicao`, `Falha`, `NOME`, `PRAZO`.
+- `src/components/Conversa.tsx`: `Conversa` e `DoAgile` (a busca da árvore com `?tarefa=`).
+- `src/lib/escala-pontos.ts`: `ESCALAS`, `VALORES` (já existe, fica como está).
+
 ## Success Criteria
 
 ```bash
