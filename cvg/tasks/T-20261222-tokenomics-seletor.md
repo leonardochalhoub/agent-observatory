@@ -48,9 +48,10 @@ tests:
     - tests/e2e/tokenomics-filtros.spec.ts
     - tests/e2e/tokenomics-historia.spec.ts
     - tests/e2e/tokenomics-equipe.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Marta
+signed_off_at: 2026-12-25T03:47:43Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:cfc577026238d958a86053b980cfe3b10152a1bc30743d08c54eef34c710a76c
 ---
 Papel: worker Caio | especialista-telas.
 
