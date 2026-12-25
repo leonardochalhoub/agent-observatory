@@ -227,14 +227,14 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
     db.close();
     // lote-tempo: execuções de 60 a 600 s (1 a 10 min). Posições: mediana (n-1)×0,5 = 4,5 -> 300 + 0,5 x 60 = 330;
     // p90 em 8,1 -> 540 + 0,1 x 60 = 546; p99 em 8,91 -> 540 + 0,91 x 60 = 594,6; maior 600. Casos 10.
-    const dez = lista.find((r) => r.especialidade === "lote-tempo");
+    const dez = lista.find((r: any) => r.especialidade === "lote-tempo");
     expect(dez.tempo.casos).toBe(10);
     expect(dez.tempo.mediana).toBeCloseTo(330, 9);
     expect(dez.tempo.p90).toBeCloseTo(546, 9);
     expect(dez.tempo.p99).toBeCloseTo(594.6, 9);
     expect(dez.tempo.maior).toBe(600);
     // lote-nove: 60 a 540 s, nove casos. Mediana na posição 4 -> 300; sem p90 nem p99 (menos de dez); maior 540
-    const nove = lista.find((r) => r.especialidade === "lote-nove");
+    const nove = lista.find((r: any) => r.especialidade === "lote-nove");
     expect(nove.tempo).toEqual({ casos: 9, mediana: 300, p90: null, p99: null, maior: 540 });
     // a linha com uma só chamada de modelo não tem trabalho medido: null, nunca zero (a linha de sub-worker da AG-1)
     expect(linha("programador-aurora", "sub-worker").tempo).toBeNull();
@@ -242,7 +242,7 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
 
   test("AG-8 (B-9, B-10): total igual ao do FinOps no mesmo período e factory; fora do período e de outra factory, nada entra", () => {
     pronto();
-    const soma = (campo: (r: any) => number | null) => rows.reduce((s, r) => s + (campo(r) ?? 0), 0);
+    const soma = (campo: (r: any) => number | null) => rows.reduce((s: number, r: any) => s + (campo(r) ?? 0), 0);
     const db = openDb(banco, { readOnly: true });
     const fin = finops(db, { period: "intervalo", from: PERIODO.from, to: PERIODO.to, now: PERIODO.now }, () => DONA).total;
     // conta: execuções no período 1, 2, 3, 4, 5, 6, 8, 9 = 8 (a 7 está fora)
@@ -254,15 +254,15 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
     expect(soma((r) => r.tokens?.input ?? null)).toBe(fin.tokens.input);
     expect(soma((r) => r.tokens?.output ?? null)).toBe(fin.tokens.output); // saída 154
     expect(soma((r) => r.tokens?.cacheRead ?? null)).toBe(fin.tokens.cacheRead); // leitura de cache 3300
-    expect(soma((r) => r.nanoUsd)).toBeCloseTo(fin.nanoUsd, 3);
+    expect(soma((r) => r.nanoUsd)).toBeCloseTo(fin.nanoUsd!, 3);
     // a factory-a sozinha: a c10 (factory-b) sai, e a linha de Atendente Aurora fica com 1 execução e 1 chamada de modelo
     const daA = M.contaDosAgentes(db, { ...PERIODO, factory: "factory-a" }, APOIO);
     const finA = finops(db, { ...PERIODO, period: "intervalo", factory: "factory-a" }, () => DONA).total;
     db.close();
-    expect(daA.find((r) => r.especialidade === "Atendente Aurora" && r.papel === "agente")).toMatchObject({ chamadas: 1, chamadasModelo: 1 });
-    expect(daA.reduce((s, r) => s + r.chamadasModelo, 0)).toBe(8); // 9 - 1 (c10)
+    expect(daA.find((r: any) => r.especialidade === "Atendente Aurora" && r.papel === "agente")).toMatchObject({ chamadas: 1, chamadasModelo: 1 });
+    expect(daA.reduce((s: number, r: any) => s + r.chamadasModelo, 0)).toBe(8); // 9 - 1 (c10)
     expect(finA.calls).toBe(8);
-    expect(daA.reduce((s, r) => s + (r.tokens?.input ?? 0), 0)).toBe(345); // 395 - 50 (c10)
+    expect(daA.reduce((s: number, r: any) => s + (r.tokens?.input ?? 0), 0)).toBe(345); // 395 - 50 (c10)
   });
 
   test("AG-9 (B-11): a linha traz o que o filtro e o detalhe precisam: formas, descrição e origem do catálogo, projetos, factories e tarefas", () => {
@@ -279,7 +279,7 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
     pronto();
     const arquivo = catalogoEmArquivo();
     const lido = M.lerCatalogo(arquivo);
-    expect(lido?.map((e) => e.nome)).toEqual(["planejador-aurora", "programador-aurora", "revisor-nunca", "auditor-nunca"]);
+    expect(lido?.map((e: any) => e.nome)).toEqual(["planejador-aurora", "programador-aurora", "revisor-nunca", "auditor-nunca"]);
     expect(Object.keys(lido![0]!).sort()).toEqual(["especialidade", "fonte", "nome"]);
     expect(M.lerCatalogo(join(DIR, "nao-existe.jsonl"))).toBeNull();
   });
