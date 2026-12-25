@@ -1,10 +1,12 @@
 // Estado do Vigia: lê `estado.json` (escrito pelo agente, só lido aqui) e grava a chave `ligado.json` a cada clique.
 // Sem `ligado.json` válido o Vigia está desligado: nada liga sem clique.
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { bucketKey } from "@/lib/period";
 import { objeto } from "./agile/registro";
+import { redact } from "./redact";
 
 export type Situacao = "olhando" | "agindo" | "desligado" | "sem sinal";
 export interface Leitura {
@@ -14,6 +16,17 @@ export interface Leitura {
   ultimaAcao: string | null;
   custoHoje: number | null;
   custoHora: number | null;
+  /** Recém-ligado e ainda sem batida fresca. */
+  ligando: boolean;
+  batida: string | null;
+  custoTotal: number | null;
+  modelo: string | null;
+  esforco: string | null;
+  analisesHoje: number | null;
+  pediramOrdem: number | null;
+  ordensHoje: number | null;
+  respondidas: number | null;
+  propostas: number | null;
 }
 
 /** Batida mais velha que isso é sem sinal. */
@@ -34,6 +47,82 @@ function lêJson(caminho: string): unknown {
   }
 }
 
+/** Texto livre já redigido; outro tipo ou vazio é falta. */
+export const texto = (v: unknown): string | null => (typeof v === "string" && v ? redact(v) : null);
+export const conta = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+const ausente = (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT";
+
+/** Os objetos de um JSONL; linha quebrada (ou ainda sendo escrita) é pulada. Sem o arquivo, `null`; outra falha de leitura lança. */
+export function leLinhas(caminho: string): Record<string, unknown>[] | null {
+  let bruto: string;
+  try {
+    bruto = readFileSync(caminho, "utf8");
+  } catch (e) {
+    if (ausente(e)) return null;
+    throw e;
+  }
+  return bruto.split("\n").flatMap((linha) => {
+    try {
+      const v: unknown = JSON.parse(linha);
+      return objeto(v) ? [v] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** As propostas de lição (`propostas/*.md`); a ilegível é pulada. Sem a pasta, `null`. */
+export function lePropostas(pasta: string): { causa: string; texto: string; quando: string }[] | null {
+  const dir = join(pasta, "propostas");
+  let nomes: string[];
+  try {
+    nomes = readdirSync(dir);
+  } catch (e) {
+    if (ausente(e)) return null;
+    throw e;
+  }
+  return nomes
+    .filter((n) => n.endsWith(".md"))
+    .flatMap((n) => {
+      try {
+        const caminho = join(dir, n);
+        return [{ causa: redact(n.slice(0, -3)), texto: redact(readFileSync(caminho, "utf8")), quando: statSync(caminho).mtime.toISOString() }];
+      } catch {
+        return [];
+      }
+    });
+}
+
+function ouNada<T>(le: () => T | null): T | null {
+  try {
+    return le();
+  } catch {
+    return null;
+  }
+}
+
+/** Modelo, esforço e as contas de hoje (dia de São Paulo). Sem o arquivo, tudo `null`, nunca zero. */
+// ponytail: relê os arquivos inteiros a cada consulta; se crescerem demais, guardar por tamanho e hora como em agile/registro
+function contas(agora: Date, pasta: string) {
+  const chamadas = ouNada(() => leLinhas(join(pasta, "chamadas.jsonl")));
+  const historico = ouNada(() => leLinhas(join(pasta, "historico.jsonl")));
+  const hoje = bucketKey(agora, "day");
+  const deHoje = (v: unknown) => typeof v === "string" && !Number.isNaN(Date.parse(v)) && bucketKey(new Date(v), "day") === hoje;
+  const analises = chamadas?.filter((c) => deHoje(c.hora));
+  const ordens = historico?.filter((o) => deHoje(o.hora_ordem));
+  const ultima = chamadas?.findLast((c) => typeof c.modelo === "string" && c.modelo);
+  return {
+    modelo: texto(ultima?.modelo),
+    esforco: texto(ultima?.nivel),
+    analisesHoje: analises?.length ?? null,
+    pediramOrdem: analises?.filter((c) => c.necessario === true).length ?? null,
+    ordensHoje: ordens?.length ?? null,
+    respondidas: ordens?.filter((o) => typeof o.efeito === "string" && o.efeito !== "fechada").length ?? null,
+    propostas: ouNada(() => lePropostas(pasta))?.length ?? null,
+  };
+}
+
 /** Lê o que o Vigia está fazendo agora; não cria nada e não lança por conteúdo ruim. */
 export function leVigia(agora: Date, pasta: string = pastaDoVigia()): Leitura {
   const ligadoJson = lêJson(join(pasta, "ligado.json"));
@@ -43,20 +132,28 @@ export function leVigia(agora: Date, pasta: string = pastaDoVigia()): Leitura {
 
   const estadoJson = lêJson(join(pasta, "estado.json"));
   const estado = objeto(estadoJson) ? estadoJson : null;
-  const custoHoje = typeof estado?.custo_hoje === "number" ? estado.custo_hoje : null;
-  const ultimaAcao = typeof estado?.ultima_acao === "string" ? estado.ultima_acao : null;
+  const batida = typeof estado?.batida === "string" && !Number.isNaN(Date.parse(estado.batida)) ? estado.batida : null;
+  const comum = {
+    ligado,
+    desde,
+    batida,
+    ultimaAcao: texto(estado?.ultima_acao),
+    custoHoje: conta(estado?.custo_hoje),
+    custoTotal: conta(estado?.custo_total),
+    ...contas(agora, pasta),
+  };
 
-  if (!ligado) return { ligado: false, situacao: "desligado", desde, ultimaAcao, custoHoje, custoHora: null };
+  if (!ligado) return { ...comum, situacao: "desligado", ligando: false, custoHora: null };
 
-  const batida = typeof estado?.batida === "string" ? Date.parse(estado.batida) : NaN;
   const doAgente = typeof estado?.estado === "string" && ESTADOS_DO_AGENTE.includes(estado.estado) ? estado.estado : null;
   // batida no futuro conta como agora: a diferença só é velha quando passa da janela
-  const semSinal = doAgente === null || Number.isNaN(batida) || agora.getTime() - batida > JANELA_MS;
-  if (semSinal) return { ligado: true, situacao: "sem sinal", desde, ultimaAcao, custoHoje, custoHora: null };
+  const fresca = batida !== null && agora.getTime() - Date.parse(batida) <= JANELA_MS;
+  if (doAgente === null || !fresca) {
+    const ligando = !fresca && desde !== null && agora.getTime() - Date.parse(desde) <= JANELA_MS;
+    return { ...comum, situacao: "sem sinal", ligando, custoHora: null };
+  }
 
-  const situacao = doAgente as Situacao;
-  const custoHora = typeof estado?.custo_hora === "number" ? estado.custo_hora : null;
-  return { ligado: true, situacao, desde, ultimaAcao, custoHoje, custoHora };
+  return { ...comum, situacao: doAgente as Situacao, ligando: false, custoHora: conta(estado?.custo_hora) };
 }
 
 /** Grava `ligado.json` de forma atômica: arquivo novo na mesma pasta, depois `rename`. Falhou, lança. */

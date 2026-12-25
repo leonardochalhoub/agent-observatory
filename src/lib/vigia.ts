@@ -1,11 +1,12 @@
 // F297 vigia-olho: as regras puras do olho do Vigia (estado desenhado e custo que aparece).
 import type { Leitura } from "@/server/vigia";
 
-export type Estado = "olhando" | "agindo" | "desligado" | "sem-sinal";
+export type Estado = "olhando" | "agindo" | "desligado" | "sem-sinal" | "ligando";
 
 export function estadoDoOlho(l: Leitura): Estado {
   if (!l.ligado) return "desligado";
-  return l.situacao === "sem sinal" ? "sem-sinal" : l.situacao;
+  if (l.situacao !== "sem sinal") return l.situacao;
+  return l.ligando ? "ligando" : "sem-sinal";
 }
 
 /** Valor que não é custo (ausente, negativo, infinito ou NaN) é falta de dado, nunca zero. */
