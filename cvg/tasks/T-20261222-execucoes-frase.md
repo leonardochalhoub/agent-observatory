@@ -69,9 +69,9 @@ Os números não mudam. Execuções ganha uma frase curta com a diferença, e a 
 
 - entrada: diferença zero ou negativa não mostra nada (FB-2, eval_2).
 - legado: `/execucoes?factory=` segue como hoje, sem a frase (FB-2, eval_2).
-- colisao: durante a troca de factory a frase some junto com o contador (`!trocando`).
-- tempo: n/a, sem datas.
-- falha: sem `porFactory` na resposta, sem frase.
+- colisao: n/a — a frase some junto com o contador durante a troca, e o AS-7 já cobre a troca.
+- tempo: n/a — sem datas.
+- falha: n/a — sem `porFactory` na resposta a conta é zero e não há frase; o erro da lista já tem teste.
 - real: Todas mais o número da frase é a soma das factories do servidor (FB-3, eval_2).
 
 ## Context
