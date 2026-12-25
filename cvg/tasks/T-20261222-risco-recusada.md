@@ -42,6 +42,13 @@ signed_off: true
 signed_off_by: supervisor:Cecília
 signed_off_at: 2026-12-25T10:49:17Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:e2532db3203e7d2a72da7600f8cbc84a5ee12c46d600bb341d982ccd1fbb15ce
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T11:00:56Z
+accepted_tier: 1
+accepted_attempt_id: 93c5a143-83f4-4b29-9390-9c7e9a3f1bcc
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e2532db3203e7d2a72da7600f8cbc84a5ee12c46d600bb341d982ccd1fbb15ce
+acceptance_record_digest: sha256:32fa36b6113d7d3ec2a8741e79142e0e08defb876622b79d4b65fd7f54474416
 ---
 
 Papel: worker Lia | especialista-dados-ts.
