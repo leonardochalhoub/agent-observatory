@@ -43,9 +43,10 @@ tests:
   paths:
     - tests/e2e/painel-nota.spec.ts
     - tests/unit/painel-nota-grafo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Simone
+signed_off_at: 2026-12-25T02:18:37Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:521e85dc7924a5503831089a9351861ff41fbe0566619c80846e3173ec4e52ea
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
