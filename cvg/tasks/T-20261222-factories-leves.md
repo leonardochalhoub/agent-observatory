@@ -62,7 +62,9 @@ Papel: worker Nina | especialista-telas.
 ## Pedido do dono
 - "Hoje estão totalmente com a cor da tarefa, e está feio. Deixar a tarefa com o exemplo de execução com aquela borda brilhante em volta."
 - "um tempo diferente em cada uma"
-- "Trocar \"seis factories\" por \"N factories\""
+- "Trocar seis factories por N factories"
+- "para ficar mais dinâmico"
+- "os cards das factories, que inclusive estão feios"
 - "deixar mais leve, transparente e bonito"
 
 ## Context
@@ -73,7 +75,7 @@ Tela `/factories` (`ListaDeFactories`). Causas: `.factory-cartao` é um bloco pr
 - **B-2** — GIVEN uma factory trabalhando ou esperando o dono THEN o que acontece agora vai num bloco `.fac-exec` com borda e brilho na cor do estado; parada ou sem registro não tem o bloco [pedido: "o exemplo de execução com aquela borda brilhante em volta"]
 - **B-3** — GIVEN duas ou mais trabalhando THEN cada brilho tem uma duração própria, de 5 a 9 s, estável pelo id [pedido: "um tempo diferente em cada uma"]
 - **B-4** — GIVEN movimento reduzido ou o painel pausado THEN nada anima e o brilho fica em 0,7 [pedido: "para ficar mais dinâmico"]
-- **B-5** — GIVEN n factories declaradas THEN o topo diz "{t} de {n} factory/factories", sem contar "Sem factory", nos três idiomas [pedido: "por \"N factories\""]
+- **B-5** — GIVEN n factories declaradas THEN o topo diz "{t} de {n} factory/factories", sem contar "Sem factory", nos três idiomas [pedido: "Trocar seis factories por N factories"]
 - **B-6** — GIVEN "Sem factory" THEN sai da grade e vira o rodapé "Fora de factories", sem cartão nem cor, com custo, números e atalhos; as somas do topo continuam a contá-la [pedido: "mais leve, transparente e bonito"]
 - **B-7** — GIVEN uma descrição longa THEN aparece até 3 linhas, sem reticências, com o botão "Mostrar tudo" / "Mostrar menos" (`aria-expanded`); se cabe, não há botão [pedido: "mais leve, transparente e bonito"]
 - **B-8** — GIVEN a grade THEN cada cartão tem a altura do que tem dentro, o parado mostra "Última atividade em dd/mm/aaaa hh:mm", só o nome e os links abrem algo, e nada rola para o lado [pedido: "os cards das factories, que inclusive estão feios"]
