@@ -104,7 +104,7 @@ success_criteria:
     expected_duration_sec: 180
 retry_policy:
   max_iterations: 2
-  circuit_breaker_no_progress: 3
+  circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
   version: 2
