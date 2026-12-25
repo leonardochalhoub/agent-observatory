@@ -40,9 +40,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/sprints.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lúcia
+signed_off_at: 2026-12-25T03:56:21Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4fd7316ad65f6d7be6924d9bd8eecc46b53fd76583996be83d2458b3b2d44f67
 ---
 Papel: worker Bia | especialista-dados-ts.
 
