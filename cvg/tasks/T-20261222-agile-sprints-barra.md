@@ -35,6 +35,9 @@ Papel: worker Bia | especialista-telas.
 
 # A barra da sprint cabe na linha do título (tarefa 302, folha XS)
 
+## Pedido do dono
+- "se em 22/12/2026 iniciou uma sprint (botão de iniciar, depois botão de Fechar a sprint, depois review do que foi feito, quais histórias vão de uma sprint pra outra" (24/12/2026 21:10)
+
 ## Regra de CSS provada
 
 `.agile-cab > .sprint-barra { order: 10; flex: 0 0 100%; min-width: 0; flex-wrap: wrap }`, sem `overflow: hidden` e sem `flex: 1 1 0`. Sem o `order: 10` a barra divide os controles em três linhas.
@@ -43,13 +46,21 @@ Papel: worker Bia | especialista-telas.
 Na tela real, a barra da sprint inteira fica visível: o botão Iniciar não some nem sai da janela em 984, 1248 e 1272 px, com as histórias e os controles da aba.
 
 ## Behavior
-- **B-8** — Com histórias e os controles da tela real (busca, medida, Abrir todos), o botão da barra cabe inteiro na janela e na própria barra, nada rola para o lado, e o rodapé fica dentro da janela nas larguras de desktop. [pedido: "botão de Fechar a sprint"] Prova: S-6.
+- **B-8** — Com histórias e os controles da tela real (busca, medida, Abrir todos), o botão da barra cabe inteiro na janela e na própria barra, nada rola para o lado, e o rodapé fica dentro da janela nas larguras de desktop. [pedido: "botão de iniciar"] Prova: S-6.
 
 ## Onde mexer
 1. `src/components/sprints.css` (muda): a barra vai para linha própria, com `flex-basis: 100%`, quebra (`flex-wrap: wrap`) e sem `overflow: hidden`, em toda largura. Nada mais muda.
 
 ## Armadilhas
 - O corte de hoje vem de `overflow: hidden` e de `flex: 1 1 0` no `.agile-cab > .sprint-barra`: a barra fica com 60 px para 645 de conteúdo.
+
+## Bordas
+- entrada: barra com histórias e controles reais, S-6 (tests/e2e/sprints.spec.ts)
+- legado: sem sprints.jsonl, S-1 (tests/e2e/sprints.spec.ts)
+- colisao: n/a — só CSS
+- tempo: n/a — só CSS
+- falha: n/a — só CSS
+- real: n/a — foto na prévia com dados reais, depois da entrega
 
 ## Success Criteria
 
@@ -73,6 +84,11 @@ eval_2() {
 
 ## Sem prova
 - A aparência fina da barra: nenhum teste compara pixels.
+
+## Papéis
+- supervisor: Lúcia | agentspec:architect:genai-architect
+- worker: Bia | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
 
 ## Do-Not-Touch
 - `src/components/Agile.tsx`
