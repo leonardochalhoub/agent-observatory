@@ -84,7 +84,7 @@ test("PT-5 (B-3): a escolha em Tarefas segue para Execuções e recarregar mant�
   await expect(page).toHaveURL(/periodo=mes/);
   await page.reload();
   await expect(page).toHaveURL(/periodo=mes/);
-  await expect(page.getByTestId("faixa").getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "Mês", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("group", { name: "Período", exact: true }).getByRole("button", { name: "Mês", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("PT-6 (B-5): data que não existe e De depois de Até dizem o erro em Tarefas, desabilitam Aplicar e não mudam o endereço", async ({ page, start }) => {
