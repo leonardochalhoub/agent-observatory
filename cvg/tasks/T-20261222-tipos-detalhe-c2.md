@@ -53,6 +53,8 @@ Papel: worker Davi | especialista-telas.
 ## Context
 - Hoje `.tipos-detalhe` fica com cerca de 108 px a 1272 × 649 e sobra espaço até o rodapé. A regra de altura do detalhe e a da lista estão no CSS da tela. No escuro, algo (classe `card` ou regra global de `h2`) apaga o título: confira a especificidade.
 
+- **Desenho obrigatório:** não calcule a altura do detalhe com `calc` e número fixo (`--tipos-fora` e afins sobram 43 px). A partir de 900 px a altura vem do layout: `.tipos` em coluna flex com a altura que sobra na janela até o rodapé, `.tipos-corpo` com `flex: 1; min-height: 0`, e o detalhe esticado nessa linha com `overflow-y: auto`. Se precisar de um número do shell, meça no elemento (`getBoundingClientRect` e `ResizeObserver`) e passe por variável CSS. A lista continua sem linha cortada (TT-16).
+
 ## Behavior
 - **B-1** — A 1272 × 649 e a 984 × 662, o detalhe vai até o rodapé (folga de 0 a 24 px), rola por dentro (`overflow-y: auto`) e a página não rola [pedido: "Tipos de Tarefas dentro do menu"]
 - **B-2** — O `h2` do detalhe usa `var(--color-ink)` e peso 600 [pedido: "já com metadados completos"]
