@@ -67,12 +67,12 @@ eval_2() {
 ## Pedido do dono
 "um botão bonito para baixar o conteúdo do tokenomics como uma presentation em html javascript linda, pede pra escolher entre deitado ou em pé" (tarefa 293).
 
+## Behavior
 - **B-1** — No slide 6 do arquivo, os valores dos dias não se encostam (folga de 4 px ou mais) e a frase "sem dado" fica abaixo do hachurado, fora dele, deitado a 1272 e em pé a 390. [pedido: "presentation em html javascript linda"] Prova: TD-1 (eval_2).
 - **B-2** — Em pé a 390, todas as barras da semana têm a mesma linha de base, todos os rótulos a mesma altura e o valor de cada dia fica em uma linha. [pedido: "deitado ou em pé"] Prova: TC2-4 (eval_2).
 - **B-3** — Em pé, o texto segue com 12 px reais ou mais e nada sai cortado. [pedido: "em pé"] Prova: TP-4 (eval_2).
 
-## Behavior
-- **B-1**, **B-2** e **B-3** acima. O resto do arquivo não muda.
+O resto do arquivo não muda.
 
 ## Onde mexer
 Só `src/lib/apresentacao.ts`: o slide 6 (`colunasSemana`, `.faixaSem`, `.graf`, `.glbl` e a grade desse slide).
@@ -142,6 +142,7 @@ Nenhum texto novo.
 ## Papéis
 - supervisor: Bianca | agentspec:architect:genai-architect
 - worker: Caio | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
 
