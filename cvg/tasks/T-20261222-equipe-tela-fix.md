@@ -1,5 +1,5 @@
 ---
-id: T-20261222-equipe-na-tela-c2
+id: T-20261222-equipe-tela-fix
 title: "Tokenomics: a equipe na tela, com o Engenheiro N vezes e os descontos"
 titulo: "Tokenomics: a equipe na tela, com descontos e N vezes"
 status: ready
@@ -36,17 +36,12 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Cecília
-signed_off_at: 2026-12-25T05:25:52Z
-accepted: true
-accepted_by: leochalhoub
-accepted_at: 2026-12-25T05:39:52Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8c44791472071527077d8ab4e89710de038e1e1e03fadfa181bd3b1dbeaaea3c
-accepted_tier: 1
-accepted_attempt_id: 3bfb3edc-bb76-4e97-a459-f77e8e0f320a
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8c44791472071527077d8ab4e89710de038e1e1e03fadfa181bd3b1dbeaaea3c
-acceptance_record_digest: sha256:064ddbffd0df193bf14b0e683cdaef50af98da8c246c2e050eafa5cc1b3d4eba
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
 ---
 
 Papel: worker Lia | especialista-telas.
@@ -101,7 +96,7 @@ Papel: worker Lia | especialista-telas.
 - skill: factory-licoes
 
 ## Goal
-O código do ciclo anterior já está na base desta folha: falta só o B-14 (os três tamanhos e a frase do recorte fora da conta). Não reescreva o resto.
+O código dos ciclos anteriores já está na base: faltam só o B-15 (o que o cartão do Engenheiro perdeu). Não reescreva o resto.
 
 A aba mostra a equipe montada com + e −, o custo por mês e por ano, o prazo com os descontos linha por linha, e o Engenheiro N vezes com a faixa e a mão na massa. A conta vem de `src/lib/equipe.ts`. Os testes unitários e os e2e novos (TT-1 a TT-12) passam, e os casos antigos que o texto novo muda foram ajustados na mesma folha.
 
