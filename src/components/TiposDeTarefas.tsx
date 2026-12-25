@@ -1,6 +1,6 @@
 "use client";
 import "./tipos-de-tarefas.css";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { AoVivo } from "./AoVivo";
 import { useCaminho } from "./Caminho";
@@ -24,6 +24,8 @@ const ORDENS: [Ordem, Chave][] = [
 ];
 /** Lista longa entra em partes: cada "Mostrar mais" acrescenta este tanto. A tabela real tem 17 tipos: cabem todos na primeira parte. */
 const MOSTRA_ATE = 20;
+/** Altura de uma linha da lista com o vão: 48 px de linha e 6 px entre elas (tipos-de-tarefas.css). */
+const PASSO_LINHA = 54;
 
 /** Número do atributo de dado: duas casas no máximo, sem ruído de ponto flutuante. */
 const numero = (n: number): string => String(Math.round(n * 100) / 100);
@@ -140,6 +142,30 @@ export function TiposDeTarefas() {
   const semTabela = dado?.avisos.some((a) => a.tipo === "sem-tabela") ?? false;
   const avisoSemContrato = dado?.avisos.some((a) => a.tipo === "sem-contrato") ?? false;
 
+  // a lista cabe a coluna em linhas inteiras (TT-16): a coluna tem a altura que o layout lhe dá, e a lista recebe o múltiplo de 54 px que cabe
+  const raizRef = useRef<HTMLDivElement>(null);
+  const ajustaLista = () => {
+    const coluna = raizRef.current?.querySelector<HTMLElement>(".tipos-coluna");
+    const lista = coluna?.querySelector<HTMLElement>(".tipos-lista");
+    if (!coluna || !lista) return;
+    const outros = Array.from(coluna.children).filter((c) => c !== lista);
+    const vao = parseFloat(getComputedStyle(coluna).rowGap) || 0;
+    const gasto = outros.reduce((soma, c) => soma + c.getBoundingClientRect().height, 0) + vao * outros.length;
+    const linhas = Math.max(1, Math.floor((coluna.clientHeight - gasto) / PASSO_LINHA));
+    coluna.style.setProperty("--tipos-lista-alto", `${linhas * PASSO_LINHA}px`);
+  };
+  // a cada tela nova (a lista muda de tamanho) e quando a janela muda: a raiz da tela acompanha a altura da janela
+  useLayoutEffect(() => {
+    ajustaLista();
+  });
+  useEffect(() => {
+    const raiz = raizRef.current;
+    if (!raiz || typeof ResizeObserver === "undefined") return;
+    const observador = new ResizeObserver(() => ajustaLista());
+    observador.observe(raiz);
+    return () => observador.disconnect();
+  }, []);
+
   // trocar o período mantém a factory e tudo o mais do endereço
   const escolhePeriodo = (chave: string) => {
     const novo = new URLSearchParams(params.toString());
@@ -200,9 +226,9 @@ export function TiposDeTarefas() {
                     <li key={tipo.id}>
                       <button type="button" data-tipo={tipo.id} aria-current={idAberto === tipo.id ? "true" : undefined} onClick={() => setAberto(tipo.id)}>
                         <span className="tipos-nome">{tipo.nome[lingua]}</span>
-                        <span className="tipos-casos">{contagem(casos, "{n} caso", "{n} casos")}</span>
-                        <span className="tipos-trilha" aria-hidden="true">
-                          <span className="tipos-barra" data-barra="" style={{ width: `${maiorCasos > 0 ? (casos / maiorCasos) * 100 : 0}%` }} />
+                        <span className="tipos-casos" aria-hidden="true">{contagem(casos, "{n} caso", "{n} casos")}</span>
+                        <span className="tipos-trilha">
+                          <span className="tipos-barra" data-barra="" role="img" aria-label={contagem(casos, "{n} caso", "{n} casos")} style={{ width: `${maiorCasos > 0 ? (casos / maiorCasos) * 100 : 0}%` }} />
                         </span>
                       </button>
                     </li>
@@ -228,7 +254,7 @@ export function TiposDeTarefas() {
   );
 
   return (
-    <div className="tipos">
+    <div className="tipos" ref={raizRef}>
       <p className="tipos-frase" data-testid="tipos-frase">
         {t("Cada tarefa e cada etapa tem um tipo. Um caso é uma tarefa ou etapa feita no período.")}
       </p>
