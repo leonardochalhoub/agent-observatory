@@ -1,5 +1,5 @@
 ---
-id: T-20261222-camadas-seis-rapido-c2
+id: T-20261222-camadas-seis-rapido-d
 title: "Tokenomics: seis itens do bloco inteiros na primeira tela, e o aquecimento dos níveis das camadas"
 titulo: "Camadas: seis itens na tela e aquecimento dos níveis"
 status: ready
@@ -32,10 +32,9 @@ execution_backend: any
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Marina
-signed_off_at: 2026-12-25T11:52:37Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:8e210823c1f3fc404d3ac775a6b618322cde2c10489aa528f0f87e7c110a3446
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-telas.
 
@@ -79,9 +78,9 @@ Fonte: a spec `SPEC_F92_TOKENOMICS_CAMADAS.md` (fora do repositório), R-10 (cad
 
 ## Ciclo anterior
 
-- causa: um teste comparava a resposta com uma anterior, que a rota refaz ao fundo
-- correcao: o teste compara a hora da conta com a hora do pedido
-- skill: teste de resposta guardada
+- causa: um teste antigo contava as contas do aquecimento e não foi ajustado na folha
+- correcao: o teste antigo entrou no contrato
+- skill: procurar testes que contam a lista que a folha aumenta
 
 ## Goal
 Quem abre a aba Tokenomics vê seis itens do bloco inteiros na primeira tela, em 1272 × 649 e 984 × 662; e o nível `tudo` e o de cada factory já estão calculados quando a aba é aberta, com a resposta na hora.
