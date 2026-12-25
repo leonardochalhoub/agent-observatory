@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T07:54:12Z
-graph_revision_digest: sha256:09134d8a6498f36ec0856dfea9fa67e7d2bd30c8899903d6d7ca3634dd914155
+graph_revision_digest: sha256:93b6544ebe78d740d0fd06dfd36c4b840f8c91929ad1d68e7d1392df38a3c2fc
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1223,6 +1223,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T07:54:12Z
   validator_version: 2
+- id: T-20261222-agentes-lista-c2
+  path: cvg/tasks/T-20261222-agentes-lista-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T07:54:12Z
+  validator_version: 2
 - id: T-20261222-agentes-medidas
   path: cvg/tasks/T-20261222-agentes-medidas.md
   status: ready
@@ -1423,6 +1429,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-caixa-brilho
   path: cvg/tasks/T-20261222-caixa-brilho.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T07:54:12Z
+  validator_version: 2
+- id: T-20261222-camadas-primeiro-e
+  path: cvg/tasks/T-20261222-camadas-primeiro-e.md
   status: ready
   effort: S
   last_validated: 2026-12-25T07:54:12Z
@@ -2921,6 +2933,7 @@ ready_queue:
   - T-20261222-aba-factories-c2
   - T-20261222-acertos-no-celular
   - T-20261222-agentes-conta-d
+  - T-20261222-agentes-lista-c2
   - T-20261222-agentes-medidas
   - T-20261222-agile-chave-e
   - T-20261222-agile-conversa
@@ -2955,6 +2968,7 @@ ready_queue:
   - T-20261222-barra-prefixo
   - T-20261222-barra-sprint-c2
   - T-20261222-caixa-brilho
+  - T-20261222-camadas-primeiro-e
   - T-20261222-caminho-dados
   - T-20261222-caminho-no-topo
   - T-20261222-cartao-arrasta-c2
@@ -3148,8 +3162,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 452
-  ready: 423
+  total: 454
+  ready: 425
   in_progress: 0
   blocked: 0
   done: 0

@@ -1,0 +1,14 @@
+{
+  "Rankings": ["Rankings", "Rankings"],
+  "Quem foi chamado mais, por papel e por especialidade.": ["Quién fue llamado más, por rol y por especialidad.", "Who was called most, by role and by specialty."],
+  "Papéis mais chamados": ["Roles más llamados", "Most called roles"],
+  "Supervisores por especialidade": ["Supervisores por especialidad", "Supervisors by specialty"],
+  "Workers por especialidade": ["Workers por especialidad", "Workers by specialty"],
+  "Posição": ["Posición", "Rank"],
+  "sem posição": ["sin posición", "no rank"],
+  "{texto}, sem posição": ["{texto}, sin posición", "{texto}, no rank"],
+  "Fora dos rankings: {texto}": ["Fuera de los rankings: {texto}", "Outside the rankings: {texto}"],
+  "Nenhum agente chamado neste período.": ["Ningún agente llamado en este período.", "No agent called in this period."],
+  "Detalhe do agente {nome}": ["Detalle del agente {nome}", "Agent details: {nome}"],
+  "Origem": ["Origen", "Origin"]
+}

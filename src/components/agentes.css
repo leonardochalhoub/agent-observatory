@@ -1,0 +1,65 @@
+/* a lista de agentes (T308 parte 2). Cores só por token do tema; claro e escuro vêm de globals.css. */
+
+.agentes { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+/* o resumo e a pílula na mesma linha; a linha quebra antes de cortar */
+.agentes-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-width: 0; }
+.agentes-resumo { margin: 0; font-size: 14px; color: var(--color-body); min-width: 0; overflow-wrap: anywhere; }
+
+.agentes-filtros { margin: 0; }
+
+/* busca e ordem: uma linha, quebra no celular */
+.agentes-busca { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.agentes-busca label { font-size: 13px; color: var(--color-muted); }
+.agentes-busca input[type="search"] { min-width: 0; width: min(100%, 260px); min-height: 32px; padding: 0 8px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: var(--color-subtle); color: var(--color-body); font: inherit; }
+.agentes-busca select { min-height: 32px; max-width: 100%; padding: 0 6px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: var(--color-subtle); color: var(--color-body); font: inherit; }
+.agentes-busca .sentido { min-height: 32px; padding: 0 10px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: var(--color-subtle); color: var(--color-body); font: inherit; font-size: 13px; cursor: pointer; }
+.agentes-busca .contagem-busca { margin: 0; font-size: 13px; color: var(--color-muted); }
+
+/* a caixa rola na vertical; o cabeçalho da tabela fica preso no topo dela */
+.agentes-lista { max-height: 60vh; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-subtle); min-width: 0; }
+.agentes-lista:focus-visible { outline: 2px solid var(--color-body); outline-offset: 2px; }
+
+.agentes-lista table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.agentes-lista th, .agentes-lista td { padding: 6px 8px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.agentes-lista thead th { position: sticky; top: 0; z-index: 1; background: var(--color-subtle); border-bottom: 2px solid var(--color-border); font-weight: 600; white-space: nowrap; }
+.agentes-lista tbody th { font-weight: 400; }
+.agentes-lista .numero-col { text-align: right; font-variant-numeric: tabular-nums; }
+.agentes-lista .numero { display: block; font-variant-numeric: tabular-nums; }
+.agentes-lista .modelos b { font-weight: 700; }
+.agentes-lista tr.sem-especialidade th, .agentes-lista tr.sem-especialidade td { border-top: 3px solid var(--color-border); }
+.agentes-lista tr.sem-especialidade .agente-nome { color: var(--color-warn); }
+
+.agentes-lista .ordena { min-height: 32px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.agentes-lista th[aria-sort] .ordena { text-decoration: underline; }
+
+.agente-nome { display: block; min-height: 32px; padding: 0; border: 0; background: none; color: var(--color-body); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.agentes-lista th[scope="row"] .pequeno { color: var(--color-muted); }
+
+.pequeno { display: block; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+
+.ver-lista { min-height: 44px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: var(--color-subtle); color: var(--color-body); font: inherit; font-size: 14px; cursor: pointer; }
+
+.agentes-total { margin-top: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.agentes-total p { margin: 0; }
+
+/* de 601 a 984 px: seis colunas, sem rolagem horizontal */
+@media (min-width: 601px) and (max-width: 984px) {
+  .agentes-lista table { table-layout: fixed; }
+  .agentes-lista th, .agentes-lista td { padding: 6px 6px; }
+}
+
+/* a 390 px: cartões empilhados, alvos de 44 px */
+.cartoes-agente { list-style: none; margin: 0; padding: 0; }
+.cartao-agente { padding: 10px 12px; border-bottom: 1px solid var(--color-border); min-width: 0; }
+.cartao-agente.sem-especialidade { border-top: 3px solid var(--color-border); }
+.cartao-agente .agente-nome { min-height: 44px; }
+.cartao-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; margin: 6px 0 0; font-size: 13px; }
+.cartao-campos > div { min-width: 0; }
+.cartao-campos dt { font-size: 12px; color: var(--color-muted); }
+.cartao-campos dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  .agentes-busca input[type="search"], .agentes-busca select, .agentes-busca .sentido, .ver-lista { min-height: 44px; }
+  .agentes-lista { max-height: none; }
+}

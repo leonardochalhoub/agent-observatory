@@ -45,7 +45,8 @@ test("TE-1 (B-1, B-9): os blocos vêm na ordem: cena, as 24 horas, quadro, o que
   // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento (b2 é a seção de 24 horas, dentro de .tk, depois de b1)
   const ids = await page.locator("section#b2q, .tk > section").evaluateAll((s) => s.map((e) => e.id));
   // T-20261225-centavo-primeiro-nivel: "Cada centavo tem dono" entra logo depois de "O que saiu" (id `centavo`)
-  expect(ids).toEqual(["b1", "b2", "b2q", "b3", "centavo", "b5", "b6", "b6a", "b6b", "b4", "b7", "b8"]);
+  // T-20261222-camadas-primeiro: "O que entra e o que sai" (id `camadas`) entra entre "O que saiu" (b3) e o centavo
+  expect(ids).toEqual(["b1", "b2", "b2q", "b3", "camadas", "centavo", "b5", "b6", "b6a", "b6b", "b4", "b7", "b8"]);
 });
 
 test("TE-2 (B-2, R-12): a régua tem cinco níveis, o da factory marcado, a contagem bate com o total do recorte e a regra fica ao lado", async ({ page, start }) => {
