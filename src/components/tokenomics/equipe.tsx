@@ -9,7 +9,10 @@ import { Medido, Ref, type Janela } from "./saiu";
 export type Terceira = { prs: number; prsLidos: number; entregas: number; min: number; max: number; porTamanho?: number[] };
 
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
-const reais = (v: number | null | undefined, casas = 0) => (finito(v) ? `R$ ${numero(v, casas)}` : tk("sem dado"));
+// Sem valor, diz "sem dado" e não ganha unidade.
+const reais = (v: number | null | undefined, casas = 0, unidade?: ChaveTk) => (finito(v) ? `R$ ${numero(v, casas)}${unidade ? ` ${tk(unidade)}` : ""}` : tk("sem dado"));
+// A fonte de um item pode juntar duas ("Marsh, 2025; IBGE, Censo 2022"): cada parte passa pela tabela.
+const fonteTk = (de: string) => de.split("; ").map((parte) => tk(parte as ChaveTk)).join("; ");
 const diasUteis = (v: number | null | undefined) => (finito(v) ? tk("{n} dias úteis", { n: numero(v, v < 10 ? 1 : 0) }) : tk("sem dado"));
 const meses = (v: number | null | undefined, casas: number) => (finito(v) ? tk("{m} meses", { m: numero(v, casas) }) : tk("sem dado"));
 
@@ -164,7 +167,7 @@ export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, escolheTamanho, m
                   </span>
                 </div>
                 <p className="eq-valores">
-                  {tk("Salário")} {reais(soma(["salario"]))} · {tk("Encargos")} {reais(soma(ENCARGOS))} · {tk("Benefícios")} {reais(soma(BENEFICIOS))}
+                  {tk("Salário")} {reais(soma(["salario"]), 0, "por mês")} · {tk("Encargos")} {reais(soma(ENCARGOS), 0, "por mês")} · {tk("Benefícios")} {reais(soma(BENEFICIOS), 0, "por mês")}
                 </p>
                 <button
                   type="button"
@@ -178,7 +181,7 @@ export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, escolheTamanho, m
                   <ul className="eq-itens" data-itens>
                     {itens.map((i) => (
                       <li key={i.id}>
-                        <span>{tk(ROTULO[i.id] ?? "sem dado")}</span> <b>{reais(i.valor, 2)}</b> <span className="leg">{tk("por pessoa")}. {tk("Fonte")}: {i.de}</span>
+                        <span>{tk(ROTULO[i.id] ?? "sem dado")}</span> <b>{reais(i.valor, 2, "por mês")}</b> <span className="leg">{tk("por pessoa")}. {tk("Fonte")}: {fonteTk(i.de)}</span>
                       </li>
                     ))}
                   </ul>
@@ -207,12 +210,12 @@ export function Equipe({ c, eq, cfg, quantos, padrao, tamanho, escolheTamanho, m
                 const rotulo: ChaveTk = l.id === "ferias" ? "Férias" : l.id === "contratar" ? "Contratar" : "Rampa";
                 return (
                   <li key={l.id}>
-                    <b>{tk(rotulo)}</b> {meses(l.meses[1], 2)}, {paga ? reais(l.custo[1]) : tk("não pago")}. <span className="leg">{tk("Fonte")}: {de}</span>
+                    <b>{tk(rotulo)}</b> {meses(l.meses[1], 2)}, {paga ? reais(l.custo[1], 0, "no período") : tk("não pago")}. <span className="leg">{tk("Fonte")}: {fonteTk(de)}</span>
                   </li>
                 );
               })}
               <li>
-                <b>{tk("Espera entre tarefas")}</b>: {cfg.descontos.espera.texto}
+                <b>{tk("Espera entre tarefas")}</b>: {tk(cfg.descontos.espera.texto as ChaveTk)}
               </li>
             </ul>
           </>

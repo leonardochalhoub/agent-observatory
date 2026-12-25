@@ -380,7 +380,9 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
   const aberta = estado?.aberta ?? null;
   const alvo: Sprint | null = aberta ? sprintDoAno(aberta.ano, aberta.numero) : (estado?.proxima ?? null);
   const daSprint = nomes.find((f) => f.id === estado?.factory);
-  const nomeDaFactory = estado && (estado.factory === SEM_FACTORY ? t("Sem factory") : (daSprint?.nome ?? estado.factory));
+  const nomeBruto = daSprint?.nome ?? estado?.factory ?? "";
+  // o nome declarado que já começa por "Factory" não ganha o prefixo de novo
+  const nomeDaFactory = estado && (estado.factory === SEM_FACTORY ? t("Sem factory") : /^Factory\b/.test(nomeBruto) ? nomeBruto : `${t("Factory")} ${nomeBruto}`);
   const ultima = estado?.revisoes.at(-1) ?? null;
   const revisao = gaveta?.modo === "ver" ? gaveta.revisao : null;
   const base = revisao ?? aberta;
@@ -459,7 +461,7 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
           {nomeDaFactory && <span className="sprint-factory" data-testid="sprint-factory">{nomeDaFactory}</span>}
           <span className="sprint-titulo">{t("Sprint {n}", { n: numero(alvo.numero) })}</span>
           <span className="sprint-datas">{`${diaCurto(alvo.inicio)} – ${diaCurto(alvo.fim)}`}</span>
-          <span className="sprint-estado" data-estado={aberta ? "aberta" : "planejada"}>{t(aberta ? "Em andamento" : "Planejada")}</span>
+          <span className="sprint-estado" data-estado={aberta ? "aberta" : "planejada"}>{aberta ? t("Em andamento") : `◌ ${t("Planejada")}`}</span>
           <span className="sprint-progresso">
             {t("{a} de {b} pontos", { a: numero(soma.pts.concluida), b: numero(soma.pt) })}
             {soma.sp > 0 && <> · {t("{n} sem pontos", { n: numero(soma.sp) })}</>}
