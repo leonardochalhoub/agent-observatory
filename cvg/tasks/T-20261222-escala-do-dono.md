@@ -42,10 +42,6 @@ evidence_refs: []
 
 tests:
   na: "testes commitados antes do bind (06ba031f, a3b95d00 e os de 75ff3957): tests/unit e tests/e2e listados em Do-Not-Touch"
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-25T09:10:03Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:e9d5a341de1ded0e6c1d338a5268b3313f22aea4ec939fffed6ddd050c4fe34a
 ---
 Papel: worker Breno | especialista-telas.
 
@@ -127,12 +123,12 @@ Na tarefa, a pessoa dá o seu valor numa das três escalas. Só depois a página
 - integração e tela da aba Spec (eval_2): I-8 e I-10 vermelhos (a base manda `ficha.pontos: 2` e a linha Pontos); I-9 passa na base (preservação); SN-21 vermelho (a base mostra o círculo com null). I-1 a I-7 passam.
 
 ## Bordas
-- entrada: valor 0, 4 na escala atual, 8 na de 1 a 5, escala "xpto", valor como texto, número de tarefa com letra, negativo ou decimal, antes fora da escala: 400, nada gravado (RT-6; PE-3 para linhas do arquivo); consulta `?tarefa=abc`, `?tarefa=7x`, `?tarefa=` (RT-11).
-- legado: linha antiga sem escala vale como a atual (PE-2; PA-1); cancelar sem escala (PE-4; RT-2).
-- colisao: duas abas mudam a mesma tarefa: vale a última gravação, e o painel guarda as duas (AM-9, servidor de verdade; fora do eval). O primeiro valor não muda com a segunda aba (PE-4).
-- tempo: concluída sem hora de começo: sem medido, sem comparação, sem faixa desse tamanho (AR-21; EP-4). Tamanho com 3 casos, depois um quarto de 90 min: a faixa muda e a comparação também (AR-23). Faixa com menos de 10 casos: até o maior (EP-4).
-- falha: gravação 500 volta ao valor de antes com "Tentar de novo" (AM-6 existente); o arquivo fica byte a byte igual e não avisa (RT-8).
-- real: tarefa pronta criada direto como pronta, sem "em andamento" no Orca: sem medido e sem comparação (AR-21; sem tela nesta folha).
+- entrada: valor 0, 4 na escala atual, 8 na de 1 a 5, escala "xpto", valor como texto, número de tarefa com letra, negativo ou decimal, antes fora da escala: 400, nada gravado (RT-6; PE-3 para linhas do arquivo); consulta `?tarefa=abc`, `?tarefa=7x`, `?tarefa=` (RT-11) (eval_1).
+- legado: linha antiga sem escala vale como a atual (PE-2; PA-1); cancelar sem escala (PE-4; RT-2) (eval_1).
+- colisao: duas abas mudam a mesma tarefa: vale a última gravação, e o painel guarda as duas (AM-9, servidor de verdade; fora do eval). O primeiro valor não muda com a segunda aba (PE-4) (eval_1).
+- tempo: concluída sem hora de começo: sem medido, sem comparação, sem faixa desse tamanho (AR-21; EP-4). Tamanho com 3 casos, depois um quarto de 90 min: a faixa muda e a comparação também (AR-23). Faixa com menos de 10 casos: até o maior (EP-4) (eval_1).
+- falha: gravação 500 volta ao valor de antes com "Tentar de novo" (AM-6 existente); o arquivo fica byte a byte igual e não avisa (RT-8) (eval_1).
+- real: tarefa pronta criada direto como pronta, sem "em andamento" no Orca: sem medido e sem comparação (AR-21; sem tela nesta folha) (eval_1).
 - página x árvore: a mesma história, com e sem `?tarefa=`: a página não traz o nosso; a árvore traz (AR-20 e AR-24).
 - spec sem o dono, com 2 pontos: a seção obrigatória continua (I-8). Livre com a linha `Pontos`: a linha sai, o texto fica (I-10). Com o dono: a rota é a de hoje (I-9).
 
