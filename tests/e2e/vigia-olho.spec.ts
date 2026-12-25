@@ -22,6 +22,11 @@ const lido = (dir: string) => JSON.parse(readFileSync(join(dir, "ligado.json"), 
 const olho = (page: Page) => page.getByRole("switch", { name: "Vigia" });
 const vigia = (page: Page) => page.getByTestId("vigia");
 const titulo = (page: Page) => page.locator(".quadro-cab h2");
+/** A linha só se mede assentada: até o aviso ao vivo conectar, "Reconectar agora" ocupa a direita e quebra a linha, com ou sem o Vigia. */
+const assentada = async (page: Page) => {
+  await expect(page.getByTestId("aviso-conexao")).not.toHaveClass(/desconectado/);
+  await expect(page.getByTestId("quadro")).toHaveAttribute("aria-busy", "false");
+};
 
 test("VE-1 (B-1, B-2, B-3, B-7, B-8, B-11): sem arquivo é desligado e nada é criado; os quatro estados; lugar do olho; custo; atualiza sozinho", async ({ page, start }) => {
   await page.setViewportSize({ width: 1272, height: 649 });
@@ -42,6 +47,7 @@ test("VE-1 (B-1, B-2, B-3, B-7, B-8, B-11): sem arquivo é desligado e nada é c
   escreve(dir, "estado.json", estado("agindo"));
   await page.reload();
   await expect(vigia(page)).toHaveAttribute("data-estado", "agindo");
+  await assentada(page);
 
   // B-2: o olho fica logo depois do título, na mesma faixa vertical (centros a até 8 px um do outro)
   const h2 = (await titulo(page).boundingBox())!;
@@ -163,6 +169,7 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   // B-11: 984 px e 390 px: a linha do título continua com 28 px (o botão de 390 px tem 44 px de altura)
   for (const [w, h, altura] of [[984, 662, 28], [390, 844, 28]] as const) {
     await page.setViewportSize({ width: w, height: h });
+    await assentada(page);
     const linha = (await page.locator(".quadro-cab").boundingBox())!;
     // "não fica mais alta" (R-5): a mesma linha com e sem o Vigia; a 390 px os controles já podem quebrar sem ele
     const sem = await page.locator(".quadro-cab").evaluate((e) => {
@@ -182,6 +189,7 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
     await page.goto(app.url("/"));
     await expect(vigia(page)).toBeVisible();
+    await assentada(page);
     const linha = (await page.locator(".quadro-cab").boundingBox())!;
     expect(linha.height, `${idioma} 390 px: linha do título`).toBeCloseTo(28, 0);
     const custo = (await page.getByTestId("vigia-custo").boundingBox())!;
