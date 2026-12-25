@@ -13,6 +13,7 @@ import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
 import { NovoEpico } from "./NovoEpico";
+import { periodoDaFaixa, usePeriodo } from "./FactoryNoTopo";
 import { QuadroAgile, type HistoriaDoQuadro } from "./QuadroAgile";
 import { MUDOU_SPRINT } from "./sprint-quadro";
 import { Backlog } from "./Backlog";
@@ -172,6 +173,16 @@ export function LinhaDaHistoria({ h, q }: { h: Historia; q: string }) {
 /** Um grupo de histórias dentro da factory: um épico, ou (sem `epico`) as que ainda não têm. */
 interface Grupo { id: string; epico: Epico | null; historias: Historia[] }
 interface NoDaFactory { id: string; nome: string; historias: Historia[]; grupos: Grupo[]; epicos: number }
+
+/** Só as histórias do período da faixa: as que começaram, terminaram ou se mexeram nele (`de` incluído, `ate` exclusivo). Épico sem história nele sai. */
+function historiasDoPeriodo(dados: Resposta, de: number, ate: number): Resposta {
+  const dentro = (iso: string | null) => {
+    const ms = Date.parse(iso ?? "");
+    return ms >= de && ms < ate;
+  };
+  const historias = dados.historias.filter((h) => dentro(h.comecouEm) || dentro(h.terminadaEm) || dentro(h.mexidaEm));
+  return { ...dados, historias, epicos: dados.epicos.filter((e) => historias.some((h) => h.epico === e.chave)) };
+}
 
 function montar(dados: Resposta): NoDaFactory[] {
   const nos = dados.factories.map((f) => {
@@ -549,6 +560,9 @@ export function Agile() {
   const aoVivo = useLiveCalmo(30_000);
   // a batida: o registro dos épicos muda sem aviso do servidor, e o "há N min" anda
   const { data, falhou, tentar, certo } = useBusca<Resposta>("/api/agile", aoVivo + useBatida(30_000));
+  // o período da faixa (Semana por padrão) filtra a árvore; as visões de tempo, relatórios e backlog ainda mostram tudo
+  const { escolha } = usePeriodo();
+  const alcance = periodoDaFaixa(escolha, new Date());
   const escolhida = params.get("factory");
   const [aberto, setAberto] = useState<Aberto>(() => {
     const lido = params.get("aberto");
@@ -594,7 +608,8 @@ export function Agile() {
     setFechados(new Set());
   };
 
-  const todas = data ? montar(data) : [];
+  const noPeriodo = data ? historiasDoPeriodo(data, alcance.from.getTime(), alcance.to.getTime()) : null;
+  const todas = noPeriodo ? montar(noPeriodo) : [];
   const filtrada = todas.find((f) => f.id === escolhida);
   // factory sem história não aparece
   const mostradas = (filtrada ? [filtrada] : todas).filter((f) => f.historias.length > 0);
