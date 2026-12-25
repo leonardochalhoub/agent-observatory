@@ -29,6 +29,12 @@
   font-weight: 600;
 }
 .sq-pertence:disabled { cursor: progress; color: var(--color-muted); }
+/* o chip ligado é cheio (B-1): o reset de `.agile button` zera a borda e o fundo, e este seletor, mais forte, devolve o fundo e a letra */
+.sq-chip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-canvas); }
+/* a sprint vazia (B-2): a frase e o botão numa linha, acima das colunas; o botão tem 44 px de alvo */
+.sq-vazia { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.sq-vazia p { margin: 0; }
+.sq-vazia button { min-height: 44px; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 6px; background: var(--color-subtle); color: var(--color-ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .sq-sinais {
   display: flex;
   flex-wrap: wrap;

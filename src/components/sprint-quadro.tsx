@@ -25,11 +25,25 @@ export function SeletorDePapel({ papel, muda }: { papel: Papel; muda: (p: Papel)
   );
 }
 
+/** Ligado, o chip diz como voltar (B-1); desligado, conta as histórias de fora. */
 export function ChipForaDaSprint({ n, aberto, muda }: { n: number; aberto: boolean; muda: () => void }) {
   return (
     <button type="button" className="sq-chip" aria-pressed={aberto} onClick={muda}>
-      {t("Fora da sprint: {n}", { n: int(n) })}
+      {aberto ? t("Voltar à sprint") : t("Fora da sprint: {n}", { n: int(n) })}
     </button>
+  );
+}
+
+/** A sprint sem nenhuma tarefa desta factory: diz quantas estão fora e leva a elas, pelo mesmo caminho do chip (B-2). */
+export function SprintVazia({ n, m, muda }: { n: number; m: number; muda: () => void }) {
+  const frase = m === 1 ? t("Nada na Sprint {n} ainda. 1 tarefa fora dela.", { n }) : t("Nada na Sprint {n} ainda. {m} tarefas fora dela.", { n, m: int(m) });
+  return (
+    <div className="sq-vazia">
+      <p>{frase}</p>
+      <button type="button" onClick={muda}>
+        {t("Ver as tarefas")}
+      </button>
+    </div>
   );
 }
 
