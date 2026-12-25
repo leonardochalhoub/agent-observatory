@@ -158,16 +158,26 @@ export function gravaEpico(novo: EpicoNovo, naTarefa: { tarefa: number; antes: s
 const recusa = (status: 400 | 403 | 500, erro: string) => Response.json({ erro }, { status });
 
 /**
+ * Confere origem e tipo, nesta ordem, e lê o corpo: o corpo que veio (`null` se não é JSON), ou a recusa de origem ou de tipo.
+ * Quem chama decide o que o corpo vale.
+ */
+export async function lePedido(request: Request): Promise<{ corpo: unknown } | { recusa: Response }> {
+  const porta = process.env.PORT || "4317";
+  const origem = request.headers.get("origin");
+  if (origem !== `http://127.0.0.1:${porta}` && origem !== `http://localhost:${porta}`) return { recusa: recusa(403, "origem não permitida") };
+  const tipo = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+  if (tipo !== "application/json") return { recusa: recusa(403, "o pedido precisa ser JSON") };
+  return { corpo: await request.json().catch(() => null) };
+}
+
+/**
  * Confere origem, tipo e corpo, nesta ordem; grava e avisa só se gravou. `valida` devolve a gravação a fazer,
  * ou `null` se o corpo não serve.
  */
 export async function atendeGravacao(request: Request, valida: (corpo: Record<string, unknown>) => (() => number) | null, avisa: () => void): Promise<Response> {
-  const porta = process.env.PORT || "4317";
-  const origem = request.headers.get("origin");
-  if (origem !== `http://127.0.0.1:${porta}` && origem !== `http://localhost:${porta}`) return recusa(403, "origem não permitida");
-  const tipo = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-  if (tipo !== "application/json") return recusa(403, "o pedido precisa ser JSON");
-  const corpo: unknown = await request.json().catch(() => null);
+  const lido = await lePedido(request);
+  if ("recusa" in lido) return lido.recusa;
+  const { corpo } = lido;
   const gravacao = objeto(corpo) ? valida(corpo) : null;
   if (!gravacao) return recusa(400, "parâmetro inválido");
   let versao: number;
