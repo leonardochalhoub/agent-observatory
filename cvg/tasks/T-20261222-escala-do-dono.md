@@ -42,6 +42,10 @@ evidence_refs: []
 
 tests:
   na: "testes commitados antes do bind (06ba031f, a3b95d00 e os de 75ff3957): tests/unit e tests/e2e listados em Do-Not-Touch"
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-25T09:12:21Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e0042521b228d9dfa30a750eb6eea825d7f836dcc0c5e72488227bf819a4bff3
 ---
 Papel: worker Breno | especialista-telas.
 
