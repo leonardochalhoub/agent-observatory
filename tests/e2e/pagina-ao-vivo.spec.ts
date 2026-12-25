@@ -244,6 +244,8 @@ test.describe("página da tarefa ao vivo", () => {
     await expect(pilula(page)).toHaveAttribute("data-estado", "vivo");
     // ao vivo, os anéis andam: sem isto, "nada anda" passaria numa tela sem sinal
     await expect.poll(() => andando(page)).toBeGreaterThan(0);
+    // o primeiro dado já está na tela: sem isto, sob carga a busca presa seria a primeira, e a pausa a descartaria
+    await expect(page.getByTestId("tarefa-faixa")).toContainText("bot-aurora");
     // uma busca sai agora e fica presa; a pausa vem antes de ela chegar
     c.segura = true;
     c.dados = corpo("bot-antes-da-pausa");
