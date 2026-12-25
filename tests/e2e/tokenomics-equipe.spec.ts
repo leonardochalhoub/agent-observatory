@@ -129,13 +129,13 @@ test("TE-6 (B-6, R-10): com uma tarefa ou um recorte que a conta não permite, a
   await expect(page.locator("#b5")).not.toContainText("dias úteis");
 });
 
-test("TE-7 (B-7, R-16): o livro entra com duas citações, autor, obra, ano e página, e a citação em inglês sai igual à do livro", async ({ page, start }) => {
+test("TE-7 (B-7, R-16): o livro entra com a citação da página 77, autor, obra, ano e página, e a citação em inglês sai igual à do livro", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  // duas citações na página inteira (a do bloco 3 e a do bloco 5)
-  await expect(page.locator("blockquote")).toHaveCount(2);
-  await expect(page.locator("#b5 blockquote")).toContainText("Newbies often make the mistake of selecting tokens whose price does not match the price of the given capability.");
-  await expect(page.locator("#b5 blockquote footer")).toContainText("EJEKE, Patrick. Tokenomics. 2022, p. 82");
+  // uma citação na página inteira: a do bloco 3 ("O que saiu"). A do bloco 5 saiu com "Para fazer o mesmo" (folha 5, anexo E).
+  await expect(page.locator("blockquote")).toHaveCount(1);
+  await expect(page.locator("#b3 blockquote")).toContainText("For the token to make sense, there must be genuine usefulness for a corporation or people.");
+  await expect(page.locator("#b3 blockquote footer")).toContainText("EJEKE, Patrick. Tokenomics. 2022, p. 77");
 });
 
 test("TE-7b (B-7, D-B): em espanhol e inglês a citação sai só em inglês, sem tradução (só na página)", async ({ page, start }) => {
@@ -143,11 +143,11 @@ test("TE-7b (B-7, D-B): em espanhol e inglês a citação sai só em inglês, se
   const app = await start();
   for (const idioma of ["es", "en"] as const) {
     await abre(page, app, "/tokenomics", { idioma });
-    await expect(page.locator("#b5 blockquote")).toContainText("Newbies often make the mistake");
-    await expect(page.locator("#b5 blockquote p.o"), idioma).toHaveCount(0);
+    await expect(page.locator("#b3 blockquote")).toContainText("For the token to make sense");
+    await expect(page.locator("#b3 blockquote p.o"), idioma).toHaveCount(0);
   }
   await abre(page, app, "/tokenomics", { idioma: "pt" });
-  await expect(page.locator("#b5 blockquote p.o")).toHaveCount(1);
+  await expect(page.locator("#b3 blockquote p.o")).toHaveCount(1);
 });
 
 test("TE-8 (B-8, R-9): o número, a tarefa e a fonte abrem a janela; Esc fecha; o foco volta ao gatilho (o foco volta só na página)", async ({ page, start }) => {
@@ -166,10 +166,10 @@ test("TE-8 (B-8, R-9): o número, a tarefa e a fonte abrem a janela; Esc fecha; 
   await expect(page.locator("dialog[open]")).toContainText("Relógio (medido)");
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  // fonte: o [9] do dólar abre a fonte inventada
-  const fonte = page.locator('#b5 [data-fonte="9"]');
+  // fonte: o [A] da régua de autonomia abre a fonte (o [9] do dólar saiu com "Para fazer o mesmo")
+  const fonte = page.locator('#b4 [data-fonte="A"]');
   await fonte.click();
-  await expect(page.locator("dialog[open]")).toContainText("Cotação de teste");
+  await expect(page.locator("dialog[open]")).toContainText("Levels of Autonomy for AI Agents");
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   if (!AMOSTRA) await expect(fonte).toBeFocused();
@@ -180,7 +180,7 @@ test("TE-9 (B-9, R-18): ao vivo, o número troca no lugar, o bloco aberto contin
   const app = await start();
   const pedidos = await abre(page, app, "/tokenomics", { dados: DADOS_TRES, depois: DADOS_DEPOIS_TRES });
   await expect(regua(page).nth(0)).toContainText("3 tarefas");
-  await page.locator("#b5 details[data-d='conta'] summary").click();
+  await page.locator('#b5 [data-bloco="equipe"] [data-papel="lider"] [data-abre="itens"]').click();
   await page.locator("#como summary").click();
   const antes = await page.locator("#b5").boundingBox();
   // T8 termina na resposta seguinte: a régua do nível 5 vai a 4 tarefas em até 15 s, sem a página pular
@@ -188,7 +188,7 @@ test("TE-9 (B-9, R-18): ao vivo, o número troca no lugar, o bloco aberto contin
   await expect(feitas(page)).toHaveText("7");
   const depois = await page.locator("#b5").boundingBox();
   expect(Math.abs(depois!.y - antes!.y)).toBeLessThanOrEqual(1);
-  await expect(page.locator("#b5 details[data-d='conta']")).toHaveAttribute("open", "");
+  await expect(page.locator('#b5 [data-bloco="equipe"] [data-papel="lider"] [data-itens]')).toBeVisible();
   await expect(page.locator("#como")).toHaveAttribute("open", "");
   // pausa: "Pausado" aparece e nenhum pedido novo sai durante 16 s
   await page.getByRole("button", { name: /Pausar atualização/ }).click();

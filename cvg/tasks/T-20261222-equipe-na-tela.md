@@ -24,11 +24,13 @@ touches_paths:
   - src/server/tokenomics.ts
   - tests/fixtures/tokenomics-config.json
   - tests/integration/tokenomics-rota.spec.ts
+  - tests/unit/equipe-conta.spec.ts
   - tests/unit/equipe-tela.spec.ts
   - tests/unit/tokenomics.spec.ts
   - tests/unit/tokenomics-equipe.spec.ts
   - tests/e2e/tokenomics-equipe-tela.spec.ts
   - tests/e2e/tokenomics-equipe.spec.ts
+  - tests/e2e/tokenomics-historia.spec.ts
 creates_paths: []
 source_note: "tarefa 295, folha 3 (equipe-na-tela) da spec de tokenomics v5: R-1, R-2, R-4, R-5, R-8 a R-13, R-23, anexos E e I"
 created: 2026-12-25T00:00:00Z
@@ -52,6 +54,7 @@ tests:
     - tests/unit/tokenomics-equipe.spec.ts
     - tests/e2e/tokenomics-equipe-tela.spec.ts
     - tests/e2e/tokenomics-equipe.spec.ts
+    - tests/e2e/tokenomics-historia.spec.ts
 ---
 
 Papel: worker Lia | especialista-telas.
@@ -93,7 +96,7 @@ Papel: worker Lia | especialista-telas.
 - A amostra de direção (`tokenomics-centavo-equipes.html`, fora do repositório) e a direção do Designer (seção D e E) são a referência visual. As fotos 5 e 6 do dono (fora do repositório) mostram o estado atual.
 - Dados: `tests/e2e/tokenomics-dados.ts` (DADOS_TRES) é inventado. Com ele, o recorte "tudo" dá H = [84, 102, 120] e as horas do dono [20, 34, 28]. A conta da equipe de 8 está nos comentários dos testes.
 - A folha 2 (linhas de código) não existe na base: o campo de código é `null`, e a tela diz "sem dado".
-- A comparação com 3, 8 e 20 pessoas, "Para fazer o mesmo", sai desta página: é da folha 5.
+- A seção #b5 "Para fazer o mesmo" sai desta página inteira, com o prazo, o custo, os detalhes da conta e a citação do livro (anexo E da spec). Com ela saem o [9] do câmbio e a citação do bloco 5: a comparação das três equipes é da folha 5.
 
 ## Goal
 A aba mostra a equipe montada com + e −, o custo por mês e por ano, o prazo com os descontos linha por linha, e o Engenheiro N vezes com a faixa e a mão na massa. A conta vem de `src/lib/equipe.ts`. Os testes unitários e os e2e novos (TT-1 a TT-12) passam, e os casos antigos que o texto novo muda foram ajustados na mesma folha.
@@ -115,7 +118,8 @@ A aba mostra a equipe montada com + e −, o custo por mês e por ano, o prazo c
   - `tests/unit/tokenomics.spec.ts`: TK-5 e TK-8 saem (os números migram para `equipe-tela.spec.ts`); a paridade com a amostra sai ou passa a cobrir só o que não mudou; TK-12 não tem mais `times` na lista de chaves.
   - `tests/unit/tokenomics-equipe.spec.ts`: TKE-3c (prazo antigo) sai; TKE-3a, 3b, 3d passam a ler a config nova.
   - `tests/e2e/tokenomics-equipe-tela.spec.ts` (novo): TT-1 a TT-12. Já escrito; o executor não edita os números.
-  - `tests/e2e/tokenomics-equipe.spec.ts`: TE-4 (estimado), TE-5 (troca de equipe, vira TT-3 e TT-4), TE-6 (recorte sem estimativa, a frase "sem dado" do novo bloco) e TE-10 (larguras, vira TT-9) são ajustados. Os demais casos (TE-1 a TE-3, TE-7 a TE-9, TE-11) ficam.
+  - `tests/e2e/tokenomics-equipe.spec.ts`: TE-4 (estimado), TE-5 (troca de equipe, vira TT-3 e TT-4), TE-6 (recorte sem estimativa, a frase "sem dado" do novo bloco), TE-7 e TE-7b (a citação do bloco 3, que sobra), TE-8 (fonte [A] do bloco 4, no lugar do [9]), TE-9 (ao vivo, com a lista do Lead no lugar da conta) e TE-10 (larguras, vira TT-9) são ajustados. Os demais casos (TE-1 a TE-3, TE-11) ficam.
+- `tests/e2e/tokenomics-historia.spec.ts`: TH-3 (o Engenheiro N vezes sai com o número e a mão na massa de TT-7; a tabela de faixas sai com o card antigo, e a faixa e a palavra "estimativa" são cobradas do card novo) e TH-7 (a frase de B-8, "Este número é de todas as factories", e o "sem dado" do N) são ajustados. Os demais casos (TH-1, TH-2, TH-5, TH-6, TH-8 a TH-13) ficam.
 - Fora de tests/: 8 arquivos, dentro do limite de 12.
 
 ## Behavior (testes que provam)
@@ -145,7 +149,7 @@ eval_1() {
 # eval_2: as telas no servidor compilado. Build antes e fora da trava; flock só em volta do playwright, só com -g.
 eval_2() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && git checkout -q -- next-env.d.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts -g "TT-" 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-(4|5|6|10) " 2>&1 | tail -40 && npx vitest run tests/integration/tokenomics-rota.spec.ts 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && git checkout -q -- next-env.d.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts -g "TT-" 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-(4|5|6|7b?|8|9|10) " 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-historia.spec.ts -g "TH-(3|7) " 2>&1 | tail -40 && npx vitest run tests/integration/tokenomics-rota.spec.ts 2>&1 | tail -40
 }
 ```
 
@@ -219,8 +223,6 @@ Reverter o commit desta folha. A aba volta ao bloco antigo, com `times` na confi
 - `src/components/format.ts`
 - `tests/e2e/tokenomics-dados.ts`
 - `tests/fixtures/tokenomics-amostra.html`
-- `tests/unit/tokenomics-historia.spec.ts`
-- `tests/e2e/tokenomics-historia.spec.ts`
 - `next-env.d.ts`
 
 ## Open Questions
