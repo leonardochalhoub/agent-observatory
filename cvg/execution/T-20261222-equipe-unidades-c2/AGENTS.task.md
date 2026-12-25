@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-equipe-unidades-c2.md`
 - **Contract:** `cvg/execution/T-20261222-equipe-unidades-c2/execution-profile.yaml`
-- **Epoch:** `T-20261222-equipe-unidades-c2@e2662dd83551`
+- **Epoch:** `T-20261222-equipe-unidades-c2@173c68d38964`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
