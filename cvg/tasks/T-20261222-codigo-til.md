@@ -32,10 +32,7 @@ evidence_refs: []
 
 tests:
   na: "teste escrito antes do bind: tests/unit/codigo-til.spec.ts"
-signed_off: true
-signed_off_by: supervisor:Cecília
-signed_off_at: 2026-12-25T11:37:02Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3c82235316b6f017186016654ad94eea15e0c72e128c3c7ce0a7329e952f25b9
+signed_off: false
 ---
 
 Papel: worker Davi | especialista-dados-ts.
@@ -48,7 +45,7 @@ O codigo.json real grava "pasta" começando com "~/", e a leitura não expande: 
 
 ## Behavior
 
-- **B-1** — Ao ler o registro do código, a pasta que começa com "~/" (ou é só "~") vira a pasta do usuário, antes de qualquer comando do git. Caminho absoluto e "~" no meio do caminho ficam como estão. O ramo não muda. [pedido: "grava "pasta" começando com "~/""]
+- **B-1** — Ao ler o registro do código, a pasta que começa com "~/" (ou é só "~") vira a pasta do usuário, antes de qualquer comando do git. Caminho absoluto e "~" no meio do caminho ficam como estão. O ramo não muda. [pedido: "toda leitura do git falha"]
 
 ## Context
 
