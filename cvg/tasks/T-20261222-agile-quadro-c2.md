@@ -1,12 +1,12 @@
 ---
-id: T-20261222-agile-quadro
+id: T-20261222-agile-quadro-c2
 title: "Aba Agile: o quadro por épico, com as cinco colunas e o botão das visões"
 titulo: "Quadro por épico na aba Agile, na ordem do Dashboard"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -22,10 +22,7 @@ creates_paths:
   - src/components/quadro-epico.css
   - src/i18n/quadro-agile.json
   - src/lib/quadro-agile.ts
-  - tests/fixtures/idioma/quadro-agile.arquivos
   - src/components/visoes.css
-  - tests/unit/quadro-agile-faixas.spec.ts
-  - tests/e2e/agile-quadro.spec.ts
 source_note: "F18a agile-quadro"
 created: 2026-12-25T08:11:25Z
 tags: []
@@ -45,13 +42,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/quadro-agile-faixas.spec.ts
-    - tests/e2e/agile-quadro.spec.ts
-signed_off: true
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-25T08:13:24Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:6e4ebcd571be8a0bf9a23f87996a82ce976554f8264fdad45a832172138e8810
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
@@ -149,6 +143,12 @@ Em `agile.css`, os quatro números de altura que a folha 2 baixou (`.agile-cab` 
 - Desenho e nota do Designer (A-15), fotos a 1272, 984 e 390 px nos dois temas: nenhuma eval. O dono confere.
 - A foto a 1272, 984 e 390 px nos dois temas: o dono confere. O contraste 4,5:1 e os alvos de 44 px até 1200 têm prova automática no A-13 do e2e (axe e `getBoundingClientRect`).
 - A tabela de mover (item D) roda na folha 1, em `quadro-agile-trecho.spec.ts`. Esta folha só a usa pelo e2e (AQ-4).
+
+## Ciclo anterior
+
+- causa: teste errado e contrato sem fichas, teto de doze e valor do select
+- correcao: testes corrigidos e contrato com os tres pontos, mais contraste e altura a 390
+- skill: factory
 
 ## Goal
 O quadro e o botão das visões da aba Agile mostram as tarefas por épico, na ordem do Dashboard, com mouse, teclado e ao vivo, sem texto solto e sem mudar a árvore nem o Dashboard.
