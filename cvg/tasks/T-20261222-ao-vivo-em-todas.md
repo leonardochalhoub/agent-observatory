@@ -78,9 +78,10 @@ tests:
     - tests/unit/leitura-parada.spec.ts
     - tests/unit/aviso-calmo.spec.ts
     - tests/unit/factories-selos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Aurora
+signed_off_at: 2026-12-25T14:20:05Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c9da0877237d4304081e6ce5a4ad312194b64e3751a62534ae0d543890cec551
 ---
 Papel: worker Nilo | especialista-telas.
 
