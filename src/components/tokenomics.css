@@ -400,3 +400,7 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
   .tk section button.camadas-linha, .tk section .camadas-caminho button, .tk section button.camadas-voltar, .tk section button.camadas-mais { min-height: 44px; }
   .camadas-trilha { max-width: none; }
 }
+/* a partir de 760 px, duas colunas: seis itens inteiros cabem na primeira tela (B-1) */
+@media (min-width: 760px) {
+  .camadas-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

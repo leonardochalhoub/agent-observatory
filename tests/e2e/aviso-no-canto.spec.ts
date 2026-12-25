@@ -12,7 +12,8 @@ const pronta = (page: Page) => expect(page.getByTestId("indicador-execucoes").lo
 
 /** Os botões de período e os indicadores: nada do aviso pode cobrir. */
 async function alvos(page: Page): Promise<Caixa[]> {
-  const itens = await page.locator(".dashboard-periodos button, [data-testid^='indicador-']").all();
+  // a faixa "Tempo dos agentes" (tempos-faixa) também: o aviso não pode cobrir nenhuma das três
+  const itens = await page.locator(".dashboard-periodos button, [data-testid^='indicador-'], [data-testid='tempos-faixa']").all();
   return Promise.all(itens.map(async (i) => (await i.boundingBox())!));
 }
 

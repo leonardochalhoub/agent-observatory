@@ -274,5 +274,19 @@
   "Clique para ligar.": ["Haz clic para encender.", "Click to turn on."],
   "Clique para desligar: o agente e a cobrança param na hora.": ["Haz clic para apagar: el agente y el cobro se detienen al momento.", "Click to turn off: the agent and the charges stop right away."],
   "Última ação: {acao}": ["Última acción: {acao}", "Last action: {acao}"],
-  "Não foi possível ligar ou desligar o Vigia. Tente de novo.": ["No se ha podido encender o apagar el Vigía. Inténtalo de nuevo.", "Could not turn Vigia on or off. Try again."]
+  "Não foi possível ligar ou desligar o Vigia. Tente de novo.": ["No se ha podido encender o apagar el Vigía. Inténtalo de nuevo.", "Could not turn Vigia on or off. Try again."],
+  "agentes trabalhando": ["agentes trabajando", "agents working"],
+  "conversas com bots · custa": ["chats con bots · cuesta", "bot conversations · costs"],
+  "conversas com bots · custa {usd}": ["chats con bots · cuesta {usd}", "bot conversations · costs {usd}"],
+  "conversas com bots · custo não calculado": ["chats con bots · costo sin calcular", "bot conversations · cost not calculated"],
+  "conversas com bots · só no total": ["chats con bots · solo en el total", "bot conversations · only in the total"],
+  "tempo só aberto · não custa": ["tiempo solo abierto · no cuesta", "open time only · costs nothing"],
+  "Explicar os três tempos": ["Explicar los tres tiempos", "Explain the three times"],
+  "Agentes trabalhando: WORKERS e SUPERVISORES em tarefas das factories. Custa.": ["Agentes trabajando: WORKERS y SUPERVISORES en tareas de las factories. Cuesta.", "Agents working: WORKERS and SUPERVISORES on factory tasks. Costs."],
+  "Conversas com os bots: você falando com os bots, fora das factories. Custa {usd}; o valor é o do FinOps no mesmo período. Pode incluir outros usos sem factory.": ["Chats con los bots: tú hablando con los bots, fuera de las factories. Cuesta {usd}; el valor es el de FinOps en el mismo período. Puede incluir otros usos sin factory.", "Bot conversations: you talking to the bots, outside the factories. Costs {usd}; the value is FinOps' for the same period. It may include other uses without a factory."],
+  "Conversas com os bots: você falando com os bots, fora das factories. Custo não calculado. Pode incluir outros usos sem factory.": ["Chats con los bots: tú hablando con los bots, fuera de las factories. Costo sin calcular. Puede incluir otros usos sin factory.", "Bot conversations: you talking to the bots, outside the factories. Cost not calculated. It may include other uses without a factory."],
+  "Conversas com os bots não são de uma factory: aparecem só no total.": ["Los chats con los bots no son de una factory: aparecen solo en el total.", "Bot conversations are not from a factory: they only appear in the total."],
+  "Tempo só aberto: sessão aberta e parada, sem ninguém trabalhando. Não custa.": ["Tiempo solo abierto: sesión abierta y parada, sin nadie trabajando. No cuesta.", "Open time only: session open and idle, nobody working. Costs nothing."],
+  "Os três somam o total do período.": ["Los tres suman el total del período.", "The three add up to the period total."],
+  "Horas de agente: o trabalho de cada agente. Pausa de até 10 min conta; pergunta e espera de você ficam de fora.": ["Horas de agente: el trabajo de cada agente. Una pausa de hasta 10 min cuenta; las preguntas y las esperas de ti quedan fuera.", "Agent hours: the work of each agent. A pause of up to 10 min counts; questions and waits for you are left out."]
 }

@@ -336,7 +336,8 @@ test("QT-7: cabe na janela do dono e na menor; no celular, uma coluna por vez, c
     return page;
   };
   const dono = await abre(1248, 790, "dark");
-  expect(Math.max(...(await caixas(dono)).map((b) => b.y)), "as colunas começam logo depois dos indicadores").toBeLessThanOrEqual(240);
+  // conta: 240 px era o topo das colunas sem a faixa "Tempo dos agentes"; a faixa põe 48 px acima do quadro (40 de faixa + 8 de vão): 240 + 48 = 288
+  expect(Math.max(...(await caixas(dono)).map((b) => b.y)), "as colunas começam logo depois dos indicadores e da faixa").toBeLessThanOrEqual(288);
   for (const id of ["planejada", "andamento", "esperando", "concluida"]) {
     const fins = await cartoes(dono, id).evaluateAll((es) => es.map((e) => e.getBoundingClientRect().bottom));
     expect(fins.filter((y) => y <= 790).length, `${id}: cartões inteiros à vista`).toBeGreaterThanOrEqual(2);

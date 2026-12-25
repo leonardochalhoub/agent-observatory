@@ -15,6 +15,8 @@ import { useIdioma } from "./Idioma";
 import { NovoEpico } from "./NovoEpico";
 import { QuadroAgile, type HistoriaDoQuadro } from "./QuadroAgile";
 import { Backlog } from "./Backlog";
+import { LinhaDoTempo } from "./LinhaDoTempo";
+import { Relatorios } from "./Relatorios";
 import { haQuanto } from "@/lib/factories";
 import { datas, t, type Chave } from "@/lib/idioma";
 import { formatDateTime } from "@/lib/period";
@@ -606,7 +608,45 @@ export function Agile() {
 
   const historias = mostradas.flatMap((f) => f.historias);
   const agenda = params.get("visao") === "agenda";
+  if (params.get("visao") === "tempo") {
+    return (
+      <div className="agile" onKeyDown={teclas}>
+        <LinhaDoTempo
+          cab={
+            <>
+              <h1>{t("Agile")}</h1>
+              <AoVivo dados={certo} />
+              <VisoesDaAgile />
+            </>
+          }
+          dados={data}
+          falhou={falhou}
+          tentar={tentar}
+          factory={escolhida}
+        />
+      </div>
+    );
+  }
   if (params.get("visao") === "como") return <ComoTrabalhamos />;
+  if (params.get("visao") === "relatorios") {
+    return (
+      <div className="agile">
+        <Relatorios
+          cab={
+            <>
+              <h1>{t("Agile")}</h1>
+              <AoVivo dados={certo} />
+              <VisoesDaAgile />
+            </>
+          }
+          dados={data}
+          falhou={falhou}
+          tentar={tentar}
+          factory={escolhida}
+        />
+      </div>
+    );
+  }
   // o cabeçalho das duas visões de dados: título, ao vivo, visões e busca. O quadro usa o mesmo, sem a medida e o "Abrir todos" da árvore
   const quadro = params.get("visao") === "quadro";
   const backlog = params.get("visao") === "backlog";

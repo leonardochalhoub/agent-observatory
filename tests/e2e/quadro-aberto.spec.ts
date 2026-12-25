@@ -67,6 +67,9 @@ test("QA-3: no celular a página rola inteira, a setinha fica à vista no alto d
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await seta.click();
   await expect(cartoes(page, "concluida")).toHaveCount(3);
+  // mudança de teste (T-20261225-dashboard-tres-tempos, Open Questions): com a faixa empilhada no celular, depois de recolher a seta pode
+  // sair da vista sem rolagem. A conferência rola até ela e confere que está alcançável. Se o dono quiser a seta à vista sem rolar, é mudança de produto.
+  await seta.scrollIntoViewIfNeeded();
   await expect(seta).toBeInViewport();
 });
 

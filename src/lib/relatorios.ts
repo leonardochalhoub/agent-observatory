@@ -1,16 +1,17 @@
 // Contas dos seis relatórios da aba Agile (SPEC_F87). Puras: servem na tela e no servidor, sem banco e sem arquivo.
 // Cada conta é a de `tests/fixtures/agile-relatorios/contas.mjs`, traduzida sem mudar número.
 // O dia é o de Brasília: meia-noite e chave vêm de `period.ts` (`periodRange`, `bucketKey`), sem hora fixa e sem passo de 24 h.
-// A regra do "9 em 10" é o `quantil` de `./medidas`, a mesma conta do FinOps (sem cópia).
+// Mediana, p90, p99 e o maior são o `medidas` de `./medidas`, a mesma conta do FinOps (sem cópia).
 // Quem chama filtra as canceladas (coluna null): aqui não há filtro de cancelada.
 import type { Historia as HistoriaDaArvore } from "../server/agile/arvore";
-import { quantil } from "./medidas";
+import { medidas, type Medida } from "./medidas";
 import { bucketKey, periodRange } from "./period";
 
 export type Passagem = readonly [de: number, ate: number | null, estado: "planejada" | "andamento" | "esperando" | "concluida" | "cancelada"];
 export type Passagens = Readonly<Record<string, readonly Passagem[]>>;
 
-type Historia = Pick<HistoriaDaArvore, "numero" | "epico" | "coluna" | "pontos" | "terminadaEm">;
+/** Dos pontos, as contas só leem o valor: serve a história do servidor e a da tela. */
+type Historia = Pick<HistoriaDaArvore, "numero" | "epico" | "coluna" | "terminadaEm"> & { pontos: { valor: number } | null };
 type Situacao = "concluida" | "andamento" | "esperando" | "planejada";
 type Contagem = Record<Situacao, number>;
 
@@ -26,19 +27,6 @@ const chaveDoDia = (ms: number): string => bucketKey(new Date(ms), "day");
 
 /** Menor valor de uma lista não vazia (quem chama checa o vazio antes). */
 const minimo = (v: readonly number[]): number => v.reduce((m, x) => Math.min(m, x), Infinity);
-
-/** Mediana; lista vazia dá 0, nunca NaN. Média dos dois do meio com número par. */
-export function mediana(v: readonly number[]): number {
-  if (!v.length) return 0;
-  const o = [...v].sort((a, b) => a - b), m = o.length >> 1;
-  return o.length % 2 ? o[m]! : (o[m - 1]! + o[m]!) / 2;
-}
-
-/** O 9 em 10: interpola na posição (n − 1) × 0,9, arredonda ao milissegundo; com menos de dez não há número. */
-export function noveEmDez(v: readonly number[]): number | null {
-  if (v.length < 10) return null;
-  return Math.round(quantil([...v].sort((a, b) => a - b), 0.9));
-}
 
 const pedida = (p: readonly Passagem[] | undefined): number | null => p?.[0]?.[0] ?? null;
 const estadoEm = (p: readonly Passagem[], x: number): Passagem[2] | null =>
@@ -82,17 +70,17 @@ export function porSituacao(
   return { inicio, amostras, dias };
 }
 
-/** 2. Histórias e pontos entregues em cada um dos últimos 31 dias (menos, se o primeiro pedido é mais novo). A mediana não conta hoje. */
+/** 2. Histórias e pontos entregues em cada um dos últimos 31 dias (menos, se o primeiro pedido é mais novo). A medida não conta hoje. */
 export function porDia(
   historias: readonly Historia[],
   passagens: Passagens,
   agora: number,
-): { dias: { dia: string; historias: number; pontos: number }[]; mediana: number } {
+): { dias: { dia: string; historias: number; pontos: number }[]; medidas: Medida | null } {
   const pedidos = historias.flatMap((h) => {
     const de = pedida(passagens[h.numero]);
     return de === null ? [] : [de];
   });
-  if (!pedidos.length) return { dias: [], mediana: 0 };
+  if (!pedidos.length) return { dias: [], medidas: null };
   const hoje = inicioDoDia(agora);
   let corte = hoje;
   for (let i = 0; i < 30; i++) corte = inicioDoDia(corte - 1);
@@ -107,40 +95,40 @@ export function porDia(
     const no = entregas.filter((x) => x.f >= a && x.f < b);
     dias.push({ dia: chaveDoDia(a), historias: no.length, pontos: no.reduce((s, x) => s + x.pontos, 0) });
   }
-  return { dias, mediana: mediana((dias.length > 1 ? dias.slice(0, -1) : dias).map((d) => d.historias)) };
+  return { dias, medidas: medidas((dias.length > 1 ? dias.slice(0, -1) : dias).map((d) => d.historias)) };
 }
 
-/** 3. Mediana do custo das prontas de cada tamanho (só custo maior que zero); tamanho sem nenhuma conta não aparece. */
+/** 3. Medidas do custo das prontas de cada tamanho (só custo maior que zero); tamanho sem nenhuma conta não aparece. */
 export function porTamanho(
   historias: readonly Historia[],
   custos: Readonly<Record<string, number>>,
-): { pontos: number; n: number; mediana: number }[] {
+): ({ pontos: number } & Medida)[] {
   return TAMANHOS.flatMap((pontos) => {
     const v = historias.flatMap((h) => {
       if (h.coluna !== "concluida" || h.pontos?.valor !== pontos) return [];
       const c = custos[h.numero];
       return c !== undefined && c > 0 ? [c] : [];
     });
-    return v.length ? [{ pontos, n: v.length, mediana: mediana(v) }] : [];
+    const m = medidas(v);
+    return m ? [{ pontos, ...m }] : [];
   });
 }
 
-/** 4. Do pedido ao fim: quantas, mediana, nove em dez e as faixas (até 1 h, até 1 dia, mais). `null` sem nenhuma pronta. */
+/** 4. Do pedido ao fim: as medidas e as faixas (até 1 h, até 1 dia, mais). `null` sem nenhuma pronta. */
 export function doPedidoAoFim(
   historias: readonly Historia[],
   passagens: Passagens,
-): { n: number; mediana: number; noveEmDez: number | null; faixas: [number, number, number] } | null {
+): (Medida & { faixas: [number, number, number] }) | null {
   const v = historias.flatMap((h) => {
     const de = pedida(passagens[h.numero]);
     const ate = fimDe(h);
     if (h.coluna !== "concluida" || de === null || ate === null || ate - de < 0) return [];
     return [ate - de];
   });
-  if (!v.length) return null;
+  const m = medidas(v);
+  if (!m) return null;
   return {
-    n: v.length,
-    mediana: mediana(v),
-    noveEmDez: noveEmDez(v),
+    ...m,
     faixas: [v.filter((x) => x <= HORA).length, v.filter((x) => x > HORA && x <= DIA).length, v.filter((x) => x > DIA).length],
   };
 }
