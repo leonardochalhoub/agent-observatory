@@ -1,9 +1,9 @@
 /* Aba Tokenomics (amostra, linhas 8 a 106). Os tokens --tk-* e todas as regras ficam na raiz .tk. */
-.tk, #b2q { --tk-paper: #F7F2E8; --tk-card: #EFE7D8; --tk-ink: #1F1B16; --tk-muted: #514940; --tk-team: #A33B25; --tk-fact: #1F6F6A; --tk-me: #8A5F00; --tk-line: #CFC5B4; }
+.tk, #b2q { --tk-paper: #F7F2E8; --tk-card: #EFE7D8; --tk-ink: #1F1B16; --tk-muted: #514940; --tk-team: #A33B25; --tk-fact: #1F6F6A; --tk-me: #8A5F00; --tk-line: #CFC5B4; --tk-fora: #6A72D0; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tk, :root:not([data-theme="light"]) #b2q { --tk-paper: #17130F; --tk-card: #211C16; --tk-ink: #F3ECE0; --tk-muted: #B9AE9F; --tk-team: #FF9477; --tk-fact: #5CC8BE; --tk-me: #F2C14E; --tk-line: #3A332A; }
+  :root:not([data-theme="light"]) .tk, :root:not([data-theme="light"]) #b2q { --tk-paper: #17130F; --tk-card: #211C16; --tk-ink: #F3ECE0; --tk-muted: #B9AE9F; --tk-team: #FF9477; --tk-fact: #5CC8BE; --tk-me: #F2C14E; --tk-line: #3A332A; --tk-fora: #7487D6; }
 }
-:root[data-theme="dark"] .tk, :root[data-theme="dark"] #b2q { --tk-paper: #17130F; --tk-card: #211C16; --tk-ink: #F3ECE0; --tk-muted: #B9AE9F; --tk-team: #FF9477; --tk-fact: #5CC8BE; --tk-me: #F2C14E; --tk-line: #3A332A; }
+:root[data-theme="dark"] .tk, :root[data-theme="dark"] #b2q { --tk-paper: #17130F; --tk-card: #211C16; --tk-ink: #F3ECE0; --tk-muted: #B9AE9F; --tk-team: #FF9477; --tk-fact: #5CC8BE; --tk-me: #F2C14E; --tk-line: #3A332A; --tk-fora: #7487D6; }
 
 /* a aba vai de borda a borda */
 .shell:has(.tk) { width: 100%; max-width: none; margin: 0; }
@@ -196,4 +196,52 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
   .tk .card { padding: 16px; }
   .tk .gigante { font-size: 60px; line-height: 66px; }
   .tk .barra > div { justify-content: space-between; }
+  .tk .h24 .h24-rotulo { min-height: 44px; }
 }
+
+/* as 24 horas (folha 24h): o prefixo `.tk .h24` vence `.tk section button:not(.num)`, que põe 44 px de altura e 12 px de padding em todo botão */
+.tk .h24 { margin: 8px 0 0; }
+.tk .h24-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; }
+.tk .h24-titulo { font: 600 26px/32px var(--font-fraunces), Georgia, serif; margin: 0; font-variation-settings: "opsz" 72; }
+.tk .h24-contas { margin: 0; font-size: 16px; line-height: 24px; font-variant-numeric: tabular-nums; }
+.tk .h24-sub { margin: 16px 0 4px; font-size: 14px; line-height: 20px; color: var(--tk-muted); }
+.tk .h24-chave { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 8px; font-size: 13px; line-height: 20px; color: var(--tk-muted); }
+.tk .h24-chave span { display: inline-flex; align-items: center; gap: 2px; }
+.tk .h24 .f0 { background: var(--tk-card); }
+.tk .h24 .f1 { background: color-mix(in srgb, var(--tk-fact) 25%, var(--tk-paper)); }
+.tk .h24 .f2 { background: color-mix(in srgb, var(--tk-fact) 45%, var(--tk-paper)); }
+.tk .h24 .f3 { background: color-mix(in srgb, var(--tk-fact) 65%, var(--tk-paper)); }
+.tk .h24 .f4 { background: color-mix(in srgb, var(--tk-fact) 85%, var(--tk-paper)); }
+.tk .h24 .f5 { background: var(--tk-fact); }
+.tk .h24 .fs { background: repeating-linear-gradient(135deg, transparent 0 4px, var(--tk-line) 4px 5px); }
+.tk .h24-chave i { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--tk-line); border-radius: 3px; }
+
+.tk .h24-barras { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 160px; margin-top: 8px; border-bottom: 1px solid var(--tk-ink); }
+.tk .h24 .h24-barra { display: flex; align-items: flex-end; height: 100%; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; font-size: 0; line-height: 0; }
+.tk .h24 .h24-barra i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--tk-fact); }
+.tk .h24 .h24-barra.ativa { outline: 2px solid var(--tk-ink); outline-offset: 1px; }
+.tk .h24-eixo-barras { font-size: 12px; line-height: 16px; color: var(--tk-muted); font-variant-numeric: tabular-nums; }
+.tk .h24-eixo-barras { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); }
+
+.tk .h24-grade { display: grid; gap: 3px; margin-top: 8px; }
+.tk .h24-linha, .tk .h24-eixo-grade { display: grid; grid-template-columns: minmax(0, 84px) repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; }
+.tk .h24-eixo-grade span { font-size: 12px; line-height: 16px; color: var(--tk-muted); font-variant-numeric: tabular-nums; }
+.tk .h24 .h24-rotulo { min-height: 28px; padding: 2px 4px 2px 0; border: 0; border-radius: 0; background: none; color: var(--tk-ink); font-size: 13px; line-height: 18px; text-align: left; text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tk .h24 .h24-cel { width: 100%; height: 22px; min-height: 22px; padding: 0; margin: 0; border: 0; border-radius: 3px; font-size: 0; line-height: 0; }
+.tk .h24 .h24-cel.ativa { outline: 2px solid var(--tk-ink); outline-offset: 1px; }
+
+.tk .h24-painel { min-height: 44px; margin: 8px 0 0; font-size: 15px; line-height: 22px; }
+.tk .h24-fotos { margin-top: 16px; }
+
+/* Cada centavo tem dono (depois de "O que saiu"): cores só dos tokens --tk-fact (dentro das factories) e --tk-fora (de fora). */
+.tk .centavo ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.tk .centavo .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; min-width: 7ch; }
+.tk .centavo-total strong { font-variant-numeric: tabular-nums; }
+.tk .centavo-linha { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; padding: 6px 0; border-bottom: 1px solid var(--tk-line); }
+.tk .centavo-nome { flex: 1 1 180px; overflow-wrap: anywhere; }
+.tk .centavo-trilha { display: flex; gap: 2px; height: 14px; margin: 12px 0 4px; }
+.tk .centavo-fatia { display: block; height: 100%; min-width: 2px; background: var(--tk-fact); }
+.tk .centavo-worker { opacity: 0.75; }
+.tk .centavo-juiz { opacity: 0.55; }
+.tk .centavo-agente { opacity: 0.35; }
+.tk .centavo-bot, .tk .centavo-avulso { background: var(--tk-fora); }
