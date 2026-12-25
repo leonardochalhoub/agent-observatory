@@ -5,7 +5,7 @@ import { Runs } from "@/components/Runs";
 export default function Page() {
   return (
     <main>
-      <CabecaDaLista titulo="Execuções" />
+      <CabecaDaLista titulo="Execuções" naFaixa />
       <Runs />
     </main>
   );
