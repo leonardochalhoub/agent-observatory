@@ -23,6 +23,7 @@ touches_paths:
   - tests/e2e/idioma-principal.spec.ts
   - tests/e2e/aviso-no-canto.spec.ts
   - tests/e2e/quadro-tela.spec.ts
+  - tests/e2e/quadro-aberto.spec.ts
   - tests/fixtures/idioma/principal.arquivos
 creates_paths:
   - src/lib/tempos.ts
@@ -238,4 +239,5 @@ eval_1
 - Esforço: a folha tem 8 caminhos fora de tests/ (6 tocados e 2 criados) e passa do limite de L (5) e do de S (2); a ferramenta da Factory só aceita XS ou S. Decisão do dono: aceitar a folha única com essa exceção, ou quebrar em duas (servidor: `tokenomics.ts`, `dashboard.ts`, `metrics.ts`, `tempos.ts`; tela: `Dashboard.tsx`, `dashboard.css`, `TempoDosAgentes.tsx`, `principal.json`).
 - B-12: o tempo de 1 s na cópia não é eval (depende da carga). Se o dono quiser o critério como eval, precisa de uma tabela derivada ou de um cache por `meta.last_ingest` (decisão de produto, não desta folha).
 - Os textos es e en são propostas: o Designer revisa se pedir.
-- O teste de QA-3 (celular, setinha) e o de QT-7 são ajustados por esta folha; a mudança de cada um está no comentário do teste e precisa de aceite do dono antes de virar "cumprido".
+- QA-3 (celular, `quadro-aberto.spec.ts`): com a faixa empilhada, depois de recolher a seta pode sair da vista sem rolagem. O teste passa a rolar até a seta antes de conferir (ela fica alcançável). Mudança de teste, não de produto: o dono decide se a seta deve voltar à vista sozinha.
+- QT-7 (`quadro-tela.spec.ts`): o topo das colunas sobe de 240 para 288 px (240 + 48 da faixa e do vão). É conta, não afrouxamento; o comentário do teste tem a soma.
