@@ -117,6 +117,8 @@ A faixa "Tempo dos agentes" fica legível em todas as larguras: de 1140 px para 
 - **B-13** — Trocar de período ou de factory troca os três números e o total juntos. [pedido: "e o que foi o resto"] Prova: TD-2 (eval_2).
 - **B-14** — O "?" abre a explicação por clique, Enter, Espaço ou passagem do mouse; Esc e clique fora fecham, e o foco volta ao botão; a explicação não empurra a linha. [pedido: "quero explicação desse resto."] Prova: TD-5 (eval_2).
 
+A 984 × 662 a página pode rolar na vertical o que os rótulos pedem; CB-2 e TQ-6 só exigem isso de 1272 para cima (CB-2 a 984 confere só a rolagem de lado).
+
 ## Bordas
 
 - entrada: sem execução no período, o total é "0 h" e as partes são zero de verdade (tests/e2e/dashboard-tres-tempos.spec.ts, TD-3)
