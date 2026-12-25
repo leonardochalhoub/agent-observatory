@@ -38,9 +38,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Dalva
+signed_off_at: 2026-12-25T04:22:44Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3caeebf43e078d6df2c4b8ee58e8d67940701f7a6198dcdaab1cbbb1a6b7bcd0
 ---
 Papel: worker Luna | especialista-telas; leia a definição dela e atue como tal.
 Modelo de partida: Haiku 5.5 `high` (ordem do dono, 24/12).
