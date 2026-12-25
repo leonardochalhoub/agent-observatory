@@ -71,6 +71,20 @@
       "pagina": "https://commons.wikimedia.org/wiki/File:Conveyor_system_in_a_factory.jpg"
     }
   },
+  "codigo": {
+    "de": "Pessoas-mês, expoentes e escala: COCOMO II (1997), equações 1 e 12 e Apêndice D. O fator 0,7 é hipótese nossa, sem fonte. E é o produto dos seis pesos de experiência 'alto' (0,83 × 0,87 × 0,89 × 0,88 × 0,91 × 0,86 = 0,4426), arredondado a 0,443. B = 1,01 + 0,01 × 14,30, a soma dos cinco pesos médios.",
+    "pessoasMes": 2.45,
+    "fator": 0.7,
+    "cenarios": {
+      "baixo": { "B": 1.01, "E": 0.443 },
+      "provavel": { "B": 1.153, "E": 0.443 },
+      "alto": { "B": 1.153, "E": 1 }
+    },
+    "fonte": {
+      "titulo": "COCOMO II Model Definition Manual, versão 1.4 (Universidade do Sul da Califórnia, 1997)",
+      "url": "https://www.cs.montana.edu/courses/spring2004/352/public/cocomo/modelman.pdf"
+    }
+  },
   "equipe": {
     "horasUteisDia": 6.5,
     "diasMes": 21,
