@@ -32,6 +32,13 @@ export function caminhoDoCodigo(): string {
   return join(process.env.FABRICA_DESEMPENHO_DIR ?? join(homedir(), ".local", "share", "factory"), "tokenomics", "codigo.json");
 }
 
+/** `~` e `~/resto` viram a pasta do usuário (antes de qualquer comando do git); qualquer outro valor volta igual. */
+export function expandeTil(caminho: string): string {
+  if (caminho === "~") return homedir();
+  if (caminho.startsWith("~/")) return join(homedir(), caminho.slice(2));
+  return caminho;
+}
+
 /** `null` se ausente, ilegível ou se o topo não é objeto. Entrada sem `pasta` ou `ramo` (texto) é ignorada. Nunca lança. */
 export function lerRegistroDoCodigo(caminho: string): Registro[] | null {
   let topo: unknown;
@@ -45,7 +52,7 @@ export function lerRegistroDoCodigo(caminho: string): Registro[] | null {
   for (const [factory, valor] of Object.entries(topo)) {
     if (typeof valor !== "object" || valor === null || !("pasta" in valor) || !("ramo" in valor)) continue;
     if (typeof valor.pasta !== "string" || typeof valor.ramo !== "string") continue;
-    saida.push({ factory, pasta: valor.pasta, ramo: valor.ramo });
+    saida.push({ factory, pasta: expandeTil(valor.pasta), ramo: valor.ramo });
   }
   return saida;
 }
