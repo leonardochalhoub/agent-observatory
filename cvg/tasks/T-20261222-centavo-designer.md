@@ -55,7 +55,7 @@ Cada fatia se lê (percentual, ordem, separador, contraste) e os alvos e textos 
 - **B-2** separador. Do segundo segmento em diante, `border-left: 2px solid var(--tk-ink)`. [pedido: "percentual e separador nas fatias"] Prova: CD-2.
 - **B-3** contraste. Toda fatia tem 3:1 ou mais contra o fundo de `.tk`, claro e escuro, dentro e fora. A rampa continua em `data-ramp` (não muda); o CSS a aperta acima de um piso: mistura = piso + (ramp − 37) / 63 × (100 − piso), em %. Pisos mínimos medidos: escuro dentro 50, escuro fora 67, claro dentro 72, claro fora 86. A cor continua só por token; o piso escuro segue os mesmos seletores de tema das linhas 3 a 6 do CSS. [pedido: "contraste da fatia escura"] Prova: CD-2.
 - **B-4** ajuda. A frase de ajuda passa a ser "Clique no botão de uma fatia, abaixo da barra, para seguir o dinheiro até uma chamada. Esc volta um nível." (es e en como no teste CD-4); a chave antiga sai do JSON. [pedido: "ajuda citando os chips"] Prova: CD-4.
-- **B-5** 390. Até 760 px, botões do caminho, das fatias, "Ver 10" e a pausa com 44 px ou mais, e 8 px entre as fatias da legenda. O "›" passa para depois do item (`li:not(:last-child)::after`), sem `::before`. [pedido: "alvos de 44 px, o \"›\" no 390"] Prova: CD-3.
+- **B-5** 390. Até 760 px, botões do caminho, das fatias, "Ver 10" e a pausa com 44 px ou mais, e 8 px entre as fatias da legenda. O "›" passa para depois do item (`li:not(:last-child)::after`), sem `::before`. [pedido: "alvos de 44 px"] Prova: CD-3.
 - **B-6** texto. Nenhum texto do bloco abaixo de 13 px. [pedido: "texto de pelo menos 13 px"] Prova: CD-3.
 - Sem mudar: barra de 28 px e botão de 30 px em 1272 (CL-11), os números, a ordem das fatias e os ganchos `data-*`.
 
