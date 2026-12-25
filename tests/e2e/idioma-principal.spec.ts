@@ -57,7 +57,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
     es: {
       nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
       faixa: /^Tiempo de los agentes · 401 h$/,
-      valores: [["≈ US$ 12.873,88", "▲ 12% sobre la semana anterior"], ["31", "▲ 11% sobre la semana anterior"], ["1.491", "▲ 66% sobre la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
+      valores: [["≈ US$ 12.873,88", "▲ 12% frente a la semana anterior"], ["31", "▲ 11% frente a la semana anterior"], ["1.491", "▲ 66% frente a la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
       periodos: ["Hoy", "Semana", "Mes", "6 meses"],
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",

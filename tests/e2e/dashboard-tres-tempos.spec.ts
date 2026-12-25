@@ -174,7 +174,9 @@ test("TD-4 a 1272, 1140, 1139, 984 e 983 px e a 390: até 1139 a faixa é uma li
   // 1139 px: a linha baixa de 28 px; as palavras saem da linha (ficam na dica "?") e o título e os números cabem
   await page.setViewportSize({ width: 1139, height: 662 });
   await expect.poll(() => alturaDaFaixa(page)).toBe(28);
-  await expect(nome(page, "agentes")).toBeHidden();
+  // as palavras saem da linha: ficam no DOM para o leitor de tela, com 1 px e fora da vista (clip), não na linha
+  await expect(nome(page, "agentes")).toHaveText("agentes trabalhando");
+  expect(await nome(page, "agentes").evaluate((e) => e.getBoundingClientRect().width), "palavra fora da linha: 1 px").toBeLessThanOrEqual(1);
   expect(new Set(await tops()).size, "1139: uma linha baixa").toBe(1);
   // 984 × 662: a página não rola e a linha baixa continua
   await page.setViewportSize({ width: 984, height: 662 });
