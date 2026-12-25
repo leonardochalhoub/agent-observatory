@@ -35,8 +35,8 @@ tests:
   na: "testes do supervisor, commitados antes do bind"
 signed_off: true
 signed_off_by: supervisor:Cecília
-signed_off_at: 2026-12-25T08:49:33Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3198c43d4e449dc398a0f604dea4c028cff89fd47b75177ea793db10b4707718
+signed_off_at: 2026-12-25T09:20:29Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:180878a0e4ddb8415c5a4b34d4448af796cf33db2e2952548dbfe060bf385720
 accepted: true
 accepted_by: leochalhoub
 accepted_at: 2026-12-25T08:57:36Z
