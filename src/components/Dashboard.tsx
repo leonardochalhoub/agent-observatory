@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { dashboard, Periodo } from "@/server/dashboard";
+import type { dashboard } from "@/server/dashboard";
 import type { quadro } from "@/server/quadro";
 import { linhaDoAceite, PERIODOS, porcento, variacao } from "@/lib/indicadores";
+import type { Escolha } from "./tokenomics/filtro";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
@@ -15,13 +16,11 @@ import { useCaminho, type Numeros } from "./Caminho";
 import { datas, t, traduz } from "@/lib/idioma";
 import { Avisos, type AvisoCanto } from "./Avisos";
 import { chaveArquivos, chaveOrca, chavePreco } from "./avisos";
+import { diaSP, Periodo, textoDoIntervalo, type Escolhido, type Intervalo } from "./Periodo";
 import "./dashboard.css";
 
 type Painel = ReturnType<typeof dashboard>;
 type Quadro = ReturnType<typeof quadro>;
-
-/** Dia civil de São Paulo ("aaaa-mm-dd") de um instante: a conta do FinOps usa o mesmo calendário. */
-const diaSP = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
 
 /** Fonte de um número: o mesmo recorte do período da página, para a janela "Ver a fonte". `ate` é exclusivo. */
 const fonteDe = (p: Painel, field: string, factory: string | null) => ({
@@ -117,8 +116,7 @@ function dadosDaFaixa(visto: Painel, todas: Painel, factory: string | null): Dad
 }
 
 /** Os quatro números do período. Sem `p` (ainda carregando), a mesma grade com a barra no lugar de cada número. */
-function Indicadores({ p, factory, periodo, q, quadroFalhou }: { p: Painel | null; factory: string | null; periodo: Periodo; q: Quadro | null; quadroFalhou: boolean }) {
-  const nomePeriodo = t(PERIODOS.find(([chave]) => chave === periodo)![2]);
+function Indicadores({ p, factory, nomePeriodo, q, quadroFalhou }: { p: Painel | null; factory: string | null; nomePeriodo: string; q: Quadro | null; quadroFalhou: boolean }) {
   // a variação só sai com o período anterior: sem ele, a linha fica vazia e o cartão não muda de altura
   const comparar = (agora: number | null, antes: number | null) => (p?.anterior && agora !== null ? (variacao(agora, antes, traduz(datas(p.anterior.rotulo))) ?? "") : "");
 
@@ -164,7 +162,7 @@ function Indicadores({ p, factory, periodo, q, quadroFalhou }: { p: Painel | nul
 }
 
 /** A página que abre: período, linha de atenção e os cinco indicadores. Cada pedido tem o seu aviso ao vivo e a sua falha. */
-export function Dashboard({ inicial }: { inicial: Periodo }) {
+export function Dashboard({ inicial, linkInvalido }: { inicial: Escolha; linkInvalido: boolean }) {
   useIdioma();
   // o título mora na faixa, fora da linha do conteúdo
   const { mostraTitulo, mostraNumeros } = useCaminho();
@@ -172,12 +170,19 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
     mostraTitulo("Dashboard");
     return () => mostraTitulo(null);
   }, [mostraTitulo]);
-  const [periodo, setPeriodo] = useState<Periodo>(inicial);
+  // o período: um de calendário, ou o intervalo De e Até (que vai junto para as duas rotas)
+  const [escolhido, setEscolhido] = useState<Escolhido>(inicial.p);
+  const [intervalo, setIntervalo] = useState<Intervalo | null>(inicial.p === "intervalo" && inicial.de && inicial.ate ? { de: inicial.de, ate: inicial.ate } : null);
+  // o aviso do link inválido vale só até a primeira escolha: o endereço muda sem recarregar, então a prop da carga ficaria velha
+  const [avisoLink, setAvisoLink] = useState(linkInvalido);
+  const pedido = escolhido === "intervalo" && intervalo ? `periodo=intervalo&from=${intervalo.de}&to=${intervalo.ate}` : `periodo=${escolhido}`;
+  // o nome do período nos cartões: o nome curto do botão, ou o intervalo quando há um
+  const nomePeriodo = escolhido === "intervalo" && intervalo ? textoDoIntervalo(intervalo) : t(PERIODOS.find(([chave]) => chave === escolhido)?.[2] ?? "semana");
   // ao vivo: o painel no máximo a cada 15 s e o quadro a cada 2 s; o último aviso nunca se perde
   const avisoPainel = useLiveCalmo(15_000);
   const avisoQuadro = useLiveCalmo(2_000);
-  const painel = useBusca<Painel>(`/api/dashboard?periodo=${periodo}`, avisoPainel);
-  const quadroBusca = useBusca<Quadro>(`/api/quadro?periodo=${periodo}`, avisoQuadro);
+  const painel = useBusca<Painel>(`/api/dashboard?${pedido}`, avisoPainel);
+  const quadroBusca = useBusca<Quadro>(`/api/quadro?${pedido}`, avisoQuadro);
   const p = painel.data;
   // a conta de cada linha da faixa: as execuções de cada factory (porFactory). Sem porFactory, nenhuma linha tem número
   const numeros = useMemo<Numeros>(
@@ -207,13 +212,30 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
     if (quadroBusca.data) setQuadroVisto(quadroBusca.data);
   }, [quadroBusca.data]);
 
-  // o endereço leva o período (Semana fica de fora) e a tela troca sem recarregar
-  const escolhe = (chave: Periodo) => {
-    setPeriodo(chave);
+  // o endereço leva o período (Semana fica de fora; o intervalo leva de e ate) e a tela troca sem recarregar
+  const enderecoDo = (valor: Escolhido, dias: Intervalo | null) => {
     const q = new URLSearchParams(window.location.search);
-    if (chave === "semana") q.delete("periodo");
-    else q.set("periodo", chave);
+    q.delete("periodo");
+    q.delete("de");
+    q.delete("ate");
+    if (valor === "intervalo" && dias) {
+      q.set("periodo", "intervalo");
+      q.set("de", dias.de);
+      q.set("ate", dias.ate);
+    } else if (valor !== "semana") q.set("periodo", valor);
     window.history.replaceState(null, "", `${window.location.pathname}${q.size ? `?${q}` : ""}`);
+  };
+  const escolhe = (chave: Escolhido) => {
+    setAvisoLink(false);
+    setEscolhido(chave);
+    setIntervalo(null);
+    enderecoDo(chave, null);
+  };
+  const aplica = (dias: Intervalo) => {
+    setAvisoLink(false);
+    setEscolhido("intervalo");
+    setIntervalo(dias);
+    enderecoDo("intervalo", dias);
   };
 
   const texto = p
@@ -234,13 +256,7 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
         <p className="dashboard-periodo-texto" data-testid="dashboard-periodo">
           {texto}
         </p>
-        <div role="group" aria-label={t("Período")} className="dashboard-periodos">
-          {PERIODOS.map(([chave, rotulo]) => (
-            <button key={chave} type="button" data-testid={`periodo-${chave}`} aria-pressed={periodo === chave} onClick={() => escolhe(chave)}>
-              {t(rotulo)}
-            </button>
-          ))}
-        </div>
+        <Periodo escolhido={escolhido} intervalo={intervalo} linkInvalido={avisoLink} onEscolhe={escolhe} onAplica={aplica} />
       </div>
       <Avisos avisos={avisos} cabRef={cabRef} />
       {(naoExiste || semNada) && (
@@ -261,7 +277,7 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
             <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: painel.tentar }} />
           ) : (
             <>
-              <Indicadores p={visto} factory={factory} periodo={periodo} q={q} quadroFalhou={quadroBusca.falhou} />
+              <Indicadores p={visto} factory={factory} nomePeriodo={nomePeriodo} q={q} quadroFalhou={quadroBusca.falhou} />
               <TempoDosAgentes dados={faixa} fontes={fontes} />
             </>
           )}
