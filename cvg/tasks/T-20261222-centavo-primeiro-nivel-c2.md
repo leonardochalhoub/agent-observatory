@@ -1,12 +1,12 @@
 ---
-id: T-20261222-centavo-primeiro-nivel
+id: T-20261222-centavo-primeiro-nivel-c2
 title: "Tokenomics: each cent has an owner, first level"
 titulo: "Cada centavo tem dono: o primeiro nível"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -17,17 +17,10 @@ touches_paths:
   - src/app/tokenomics/page.tsx
   - src/components/tokenomics.css
   - src/i18n/tokenomics.json
-  - tests/e2e/tokenomics-historia.spec.ts
-  - tests/e2e/tokenomics-equipe.spec.ts
 creates_paths:
   - src/lib/gastos.ts
   - src/server/gastos.ts
   - src/components/tokenomics/centavo.tsx
-  - tests/unit/centavo-conta.spec.ts
-  - tests/unit/centavo-servidor.spec.ts
-  - tests/e2e/centavo-dados.ts
-  - tests/e2e/centavo-primeiro-nivel.spec.ts
-  - tests/fixtures/idioma/tokenomics-centavo.arquivos
 source_note: "spec F96 tokenomics-centavo, parte 1 (pedido do dono em 24/12/2026, spec v2)"
 created: 2026-12-25T03:50:00Z
 tags: []
@@ -44,16 +37,10 @@ execution_backend: any
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/centavo-conta.spec.ts
-    - tests/unit/centavo-servidor.spec.ts
-    - tests/e2e/centavo-primeiro-nivel.spec.ts
-    - tests/e2e/tokenomics-historia.spec.ts
-    - tests/e2e/tokenomics-equipe.spec.ts
-signed_off: true
-signed_off_by: supervisor:Dalva
-signed_off_at: 2026-12-25T03:56:32Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:1e630db74f0238481da8a40c245cb10688a3b90bd879dec1750e1c131b3f96ff
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Luna | especialista-telas; leia a definição dela e atue como tal.
 Modelo de partida: Haiku 5.5 `high` (ordem do dono, 24/12).
@@ -74,6 +61,12 @@ Modelo de partida: Haiku 5.5 `high` (ordem do dono, 24/12).
 - O total do bloco é o do FinOps no mesmo período (`finops()` em `src/server/metrics.ts`, campo `total`). Ele já é calculado com `callsByRun` em `montaContas` (`src/server/tokenomics.ts`); esta folha reusa essa leitura e não faz consulta nova ao banco.
 - As peças que a conta reusa, sem copiar: `callsByRun` (metrics.ts), `donasDe` e `seguemATarefa` (factories.ts) para a factory de cada execução, `papeisDoGrafo` (papeis.ts) para o papel, `run.kind = 'bot'` para bot, `run.especialista` para a especialidade, `repoOf` (label.ts) para o nome do bot como Execuções mostra, `dolar` e `porcento` (format.ts e numero.ts) para os textos.
 - A spec completa está na pasta de specs do dono, fora deste repositório (SPEC_F96_TOKENOMICS_CENTAVO.md). Nenhum número real ou nome real entra aqui: os testes usam dados inventados ("Padaria Aurora", "Horta Vizinha", "bot atendimento-vale").
+
+## Ciclo anterior
+
+- causa: o painel-v1 trocou o seletor de factory (tokenomics-seletor) durante a folha: #f-f sumiu e a aba passou a usar e.f
+- correcao: CP-3 e CP-4 usam o seletor do alto; o bloco recebe factory={e.f || null}
+- skill: ao juntar o painel-v1, conferir que os controles que o teste usa e as props do bloco ainda existem
 
 ## Goal
 A aba mostra, logo depois de "O que saiu", o bloco "Cada centavo tem dono": o título, o texto que diz que o token da factory vai direto para SUPERVISORES e WORKERS especialistas, com quantos centavos de cada dólar dentro da factory foram para eles, e o primeiro nível do gasto, em fatias (supervisores, workers, juízes, outros agentes da factory, conversas com os bots e, se houver, agentes sem factory). As fatias somam o total centavo por centavo. Segue o período e a factory da página. Cliques, últimas chamadas e ao vivo ficam fora desta folha.
