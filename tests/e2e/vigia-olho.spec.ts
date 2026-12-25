@@ -1,7 +1,7 @@
 // F297 vigia-olho (folha 2): o olho do Vigia em cima do quadro, o custo ao lado e a dica. Dados inventados ("Loja Aurora").
 // A pasta do Vigia é sempre uma temporária por teste (`FABRICA_VIGIA_DIR`), nunca a do dono. O Vigia usa o relógio real
 // (OBS_NOW não vale para ele), então a batida dos arquivos é escrita a partir de agora.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
@@ -18,8 +18,7 @@ const estado = (valor: string, atras = 0) => ({
 });
 const pasta = () => mkdtempSync(join(tmpdir(), "vigia-tela-"));
 const escreve = (dir: string, nome: string, corpo: unknown) => writeFileSync(join(dir, nome), JSON.stringify(corpo));
-// a tela muda antes de o arquivo existir: sem ele, devolve vazio para o expect.poll tentar de novo
-const lido = (dir: string) => (existsSync(join(dir, "ligado.json")) ? JSON.parse(readFileSync(join(dir, "ligado.json"), "utf8")) : {});
+const lido = (dir: string) => JSON.parse(readFileSync(join(dir, "ligado.json"), "utf8"));
 const olho = (page: Page) => page.getByRole("switch", { name: "Vigia" });
 const vigia = (page: Page) => page.getByTestId("vigia");
 const titulo = (page: Page) => page.locator(".quadro-cab h2");
