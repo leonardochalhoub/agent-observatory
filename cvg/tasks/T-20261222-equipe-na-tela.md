@@ -59,6 +59,13 @@ signed_off: true
 signed_off_by: supervisor:Cecília
 signed_off_at: 2026-12-25T04:59:41Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:290ae1b493f85ac8057bae8b5c692114aec689bd75fbb971f4dc2a6392056dab
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T05:19:24Z
+accepted_tier: 1
+accepted_attempt_id: 91f062d1-cccf-4ff9-9f70-aae1b8d34961
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:290ae1b493f85ac8057bae8b5c692114aec689bd75fbb971f4dc2a6392056dab
+acceptance_record_digest: sha256:4ff6f54d378823d74f313b41fdb03f2eb9850740eecae8590052dd1e0a113fcb
 ---
 
 Papel: worker Lia | especialista-telas.
@@ -66,6 +73,7 @@ Papel: worker Lia | especialista-telas.
 # Tokenomics: a equipe na tela, com descontos e N vezes
 
 ## Pedido do dono
+"partir de 3, 8 ou 20 pessoas"
 "Está falando de salários mensais ou anuais?"
 "essa parte não está legal"
 "mais 1000 de Vale-Alimentação, Saúde Odonto, PPR, décimo terceiro salário, fgts"
@@ -91,6 +99,7 @@ Papel: worker Lia | especialista-telas.
 - **B-11** — Os descontos aparecem em linhas próprias: férias (lei, CLT art. 130), contratar (hipótese), rampa (hipótese). Cada uma tem a fonte. A espera entre tarefas é uma linha de texto, sem número: "não descontada, sem fonte; isso favorece a equipe". O total bate com a soma [pedido: "a conta deve ser Justa e correta, não ajudar time"]
 - **B-12** — A hora útil é 6,5 em toda a página, e "5 horas úteis" não aparece em nenhum lugar, nem na cena nem em "Como contamos" [pedido: "deve passar de 5 para 6,5 de 8 por dia útil"]
 - **B-13** — A segunda conta, pelo tamanho do código, diz "sem dado" enquanto a folha 2 não existe, e não vira número [pedido: "isso aqui também está subestimado"]
+- **B-14** — O bloco da equipe tem três botões de tamanho (`.tamanhos > button`: "3 pessoas", "8 pessoas", "20 pessoas"), o da equipe mostrada com `aria-pressed="true"`; a troca mantém a lista aberta, e "Voltar à equipe de {n}" volta ao tamanho escolhido. Num recorte fora da conta (manutenção), o bloco diz "Este recorte está fora da conta." [pedido: "partir de 3, 8 ou 20 pessoas"]
 
 ## Context
 - A conta pura já está em `src/lib/equipe.ts` (folha equipe-conta): `equipeDoConfig`, `ajusta`, `itensPessoa`, `custoEquipeMes`, `contaEquipe` (com `prazo`, `N`, `maoNaMassa`, `motivo`), `seuTempoReais`. Esta folha só LIGA a aba a ela. Não muda a conta.
