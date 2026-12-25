@@ -1,5 +1,5 @@
 ---
-id: T-20261222-periodo-base-c2
+id: T-20261222-periodo-base-d
 title: "O mesmo filtro de período no Dashboard, com Personalizado"
 titulo: "Período igual no Dashboard, com datas à escolha"
 status: ready
@@ -37,14 +37,13 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: true
+signed_off: false
 evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-25T18:43:19Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ce81edf1be4f8436abe407016259515f771f764a82488219b7ceefe5ec50a15c
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
@@ -67,9 +66,9 @@ Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal
 
 ## Ciclo anterior
 
-- causa: PB-10: o ajudante do teste procurava o grupo em português na tela em inglês; PB-8: o grupo do período, mais alto, cobria o botão Mais páginas
-- correcao: teste corrigido; o grupo do período não pode cobrir o cabeçalho: escopo e aviso não aumentam a linha que sobe para a faixa (PB-8)
-- skill: contrato de tela mede que o filtro não cobre o menu
+- causa: PB-8: a linha .dashboard-cab tem 40 px (margem negativa, a partir de 1100 px) e o grupo com escopo e aviso em coluna passa dela e cobre o cabeçalho
+- correcao: a partir de 1100 px o grupo Período, o escopo e o aviso cabem numa única linha de 40 px: .periodo em linha, sem quebrar, escopo à esquerda dos botões; aviso fora do fluxo (abaixo, absoluto); o texto do período cede com reticências. Só periodo.css e dashboard.css bastam
+- skill: contrato de tela diz a altura da linha que sobe para a faixa
 
 ## Goal
 O Dashboard mostra o grupo Período com Hoje, Semana, Mês, 6 meses e Personalizado; o período vai para o endereço e para as abas; o intervalo De e Até muda os dados pela API; no quadro só a coluna Concluída muda.
