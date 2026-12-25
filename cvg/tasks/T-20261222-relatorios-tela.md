@@ -44,9 +44,10 @@ tests:
   paths:
     - tests/e2e/agile-relatorios.spec.ts
     - tests/unit/relatorios.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Yara
+signed_off_at: 2026-12-25T13:09:25Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:4d755b9667c3159aa03478bd02b372a6ee0560243528a87fa1ebcb51b09386e9
 ---
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
 
