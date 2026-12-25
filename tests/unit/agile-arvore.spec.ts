@@ -3,9 +3,10 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { type Agile, arvore, type EntradaAgile, montaArvore } from "../../src/server/agile/arvore";
+import { type Agile, arvore, type EntradaAgile, type EventoDaTarefa, montaArvore } from "../../src/server/agile/arvore";
 import { openDb, type Db } from "../../src/server/db";
 import type { EpicoEscrito, HistoriaEscrita, PontosEscritos, RegistroLido } from "../../src/server/agile/registro";
+import { lePainel, type Painel } from "../../src/server/painel-arquivo";
 import type { Etapa } from "../../src/server/etapas";
 import type { Fato } from "../../src/server/desempenho";
 import type { Tarefa } from "../../src/server/tarefas";
@@ -26,6 +27,10 @@ const epico = (chave: string, factory = "loja-aurora"): EpicoEscrito => ({ chave
 const historia = (numero: number, epicoChave: string | null, pontos: PontosEscritos | null = null): HistoriaEscrita => ({ numero, epico: epicoChave, pontos });
 const medido = (valor: number, porque: string | null = null): PontosEscritos => ({ valor, origem: "medido", porque });
 const estimado = (valor: number, porque: string | null = null): PontosEscritos => ({ valor, origem: "estimado", porque });
+// R-4: sem o valor do dono, a árvore não traz o nosso. Os testes de C.5 leem o nosso pelo `mudado.factory`, que só existe com o do dono.
+const EM_DONO = "2026-12-24T17:30:00.000Z";
+const donos = (...linhas: [number, number, "fib" | "cinco" | "fib5"][]): Painel =>
+  ({ versao: linhas.length, lista: [], revisao: new Map(), pontos: new Map(linhas.map(([n, valor, escala]) => [n, { valor, escala, em: EM_DONO }])), primeiros: new Map(), epicoDaTarefa: new Map(), epicos: new Map(), mudancas: [] }) as Painel;
 
 function entrada(over: Partial<EntradaAgile> = {}): EntradaAgile {
   return { tarefas: [], etapas: new Map(), fatos: [], eventos: [], registro: reg(), declaradas: DECL, factoryDe: () => "loja-aurora", agora: AGORA, painel: { versao: 0, lista: [] }, emAndamento: new Map(), ...over };
@@ -47,18 +52,31 @@ test("AR-1 A-5: cada situação sai com a palavra da coluna do quadro; esperando
   expect(achada(r, 202)).toMatchObject({ chave: "LAU-202", bot: "bot-a", comentarios: 0 });
 });
 
-test("AR-2 C.5 concluída: o medido do registro vale antes das etapas; sem ele, as etapas; sem as duas, o estimado", () => {
+test("AR-2 C.5 concluída: o medido do registro vale antes das etapas; sem ele, as etapas; sem as duas, o estimado (lido pelo 'mudado.factory', com o dono)", () => {
   const r = montaArvore(entrada({
     tarefas: [tarefa(301, { estado: "done" }), tarefa(302, { estado: "done" }), tarefa(303, { estado: "done" }), tarefa(304, { estado: "done" })],
     etapas: new Map([[302, [etapa("S")]]]), // 1 S aceita = 2 unidades = degrau 2
     fatos: [fato(303, "estimativa", "2026-12-10T10:00:00Z", { pontos: 8, razao: "parecida com a 301", previsto_min: 60 })],
     registro: reg({ historias: new Map([[301, historia(301, null, medido(5, "pelo registro"))], [302, historia(302, null, estimado(8, "x"))]]) }),
+    escolhas: donos([301, 1, "fib"], [302, 1, "fib"], [303, 1, "fib"], [304, 1, "fib"]),
   }));
-  // 301: o registro medido (5), etapas nenhuma. 302: medido das etapas (2) vence o estimado do registro (8).
-  expect(achada(r, 301).pontos).toEqual({ valor: 5, origem: "medido", porque: "pelo registro", etapas: null });
-  expect(achada(r, 302).pontos).toEqual({ valor: 2, origem: "medido", porque: null, etapas: { xs: 0, s: 1, minutos: 20 } });
-  expect(achada(r, 303).pontos).toEqual({ valor: 8, origem: "estimado", porque: "parecida com a 301", etapas: null });
-  expect(achada(r, 304).pontos, "sem nada: sem pontos, nunca zero").toBeNull();
+  // 301: o registro medido (5) vale. 302: medido das etapas (2) vence o estimado do registro (8); as etapas vêm junto. 304: nada da Factory.
+  expect(achada(r, 301).pontos?.mudado).toEqual({ em: EM_DONO, factory: 5 });
+  expect(achada(r, 302).pontos).toMatchObject({ mudado: { factory: 2 }, etapas: { xs: 0, s: 1, minutos: 20 } });
+  expect(achada(r, 303).pontos?.mudado).toEqual({ em: EM_DONO, factory: 8 });
+  expect(achada(r, 304).pontos?.mudado, "sem nada da Factory: factory é null, nunca zero").toEqual({ em: EM_DONO, factory: null });
+});
+
+test("AR-20 R-4 e A-4: sem o valor do dono, a árvore não traz o nosso, nem na aberta, nem na concluída, nem na cancelada", () => {
+  const r = montaArvore(entrada({
+    tarefas: [tarefa(351, { estado: "done" }), tarefa(352, { estado: "in_progress", despachos: TRABALHANDO }), tarefa(353, { estado: "canceled" })],
+    etapas: new Map([[352, [etapa("S")]]]),
+    fatos: [fato(352, "estimativa", "2026-12-10T10:00:00Z", { pontos: 8, razao: "parecida", previsto_min: 60 })],
+    registro: reg({ historias: new Map([[351, historia(351, null, medido(5))], [353, historia(353, null, medido(2))]]) }),
+  }));
+  // o nosso existe (registro, etapas e fatos), mas nada sai: pontos null, e o JSON da resposta não tem o número
+  expect([351, 352, 353].map((n) => achada(r, n).pontos)).toEqual([null, null, null]);
+  expect(JSON.stringify(r.historias), "o nosso valor não vai ao navegador").not.toMatch(/"valor":(5|8|2)\b/);
 });
 
 test("AR-3 A-8 aberta: o maior entre estimado e medido; no empate, estimado", () => {
@@ -74,11 +92,12 @@ test("AR-3 A-8 aberta: o maior entre estimado e medido; no empate, estimado", ()
       fato(312, "estimativa", "2026-12-10T10:00:00Z", { pontos: 8, razao: "b", previsto_min: 60 }),
       fato(313, "estimativa", "2026-12-10T10:00:00Z", { pontos: 3, razao: "c", previsto_min: 60 }),
     ],
+    escolhas: donos([311, 1, "fib"], [312, 1, "fib"], [313, 1, "fib"]),
   }));
-  // 311: 8 medidos > 5 estimados ("medido até agora"). 312: 8 estimados > 3 medidos ("estimado"). 313: 3 = 3, estimado.
-  expect(achada(r, 311).pontos).toMatchObject({ valor: 8, origem: "medido" });
-  expect(achada(r, 312).pontos).toMatchObject({ valor: 8, origem: "estimado", porque: "b" });
-  expect(achada(r, 313).pontos).toMatchObject({ valor: 3, origem: "estimado" });
+  // 311: 8 medidos > 5 estimados ("medido até agora"). 312: 8 estimados > 3 medidos. 313: 3 = 3. Lido pelo nosso (mudado.factory).
+  expect(achada(r, 311).pontos?.mudado).toEqual({ em: EM_DONO, factory: 8 });
+  expect(achada(r, 312).pontos?.mudado).toEqual({ em: EM_DONO, factory: 8 });
+  expect(achada(r, 313).pontos?.mudado).toEqual({ em: EM_DONO, factory: 3 });
 });
 
 test("AR-4 R-13 o estimado vem da última estimativa ou revisão com pontos na escala; sem ela, o do registro", () => {
@@ -91,19 +110,22 @@ test("AR-4 R-13 o estimado vem da última estimativa ou revisão com pontos na e
       fato(322, "estimativa", "2026-12-20T10:00:00Z", { pontos: 8, razao: "d", previsto_min: 60 }),
     ],
     registro: reg({ historias: new Map([[321, historia(321, null, estimado(1, "antigo"))], [322, historia(322, null, estimado(5, "pelo registro"))]]) }),
+    escolhas: donos([321, 1, "fib"], [322, 1, "fib"]),
   }));
-  expect(achada(r, 321).pontos).toMatchObject({ valor: 13, origem: "estimado", porque: "b" });
-  expect(achada(r, 322).pontos, "a estimativa do arquivo de fatos vale antes do registro").toMatchObject({ valor: 8, porque: "d" });
-  const so = montaArvore(entrada({ tarefas: [tarefa(323)], registro: reg({ historias: new Map([[323, historia(323, null, estimado(5, "pelo registro"))]]) }) }));
-  expect(achada(so, 323).pontos).toMatchObject({ valor: 5, origem: "estimado", porque: "pelo registro" });
+  // o nosso vem da última revisão com pontos na escala (13, não 4); na 322, a estimativa dos fatos (8) vale antes do registro (5)
+  expect(achada(r, 321).pontos?.mudado).toEqual({ em: EM_DONO, factory: 13 });
+  expect(achada(r, 322).pontos?.mudado, "a estimativa do arquivo de fatos vale antes do registro").toEqual({ em: EM_DONO, factory: 8 });
+  const so = montaArvore(entrada({ tarefas: [tarefa(323)], registro: reg({ historias: new Map([[323, historia(323, null, estimado(5, "pelo registro"))]]) }), escolhas: donos([323, 1, "fib"]) }));
+  expect(achada(so, 323).pontos?.mudado).toEqual({ em: EM_DONO, factory: 5 });
 });
 
-test("AR-5 R-11 cancelada: sem coluna e sem esperaVoce, fica na lista; o medido do registro conta", () => {
+test("AR-5 R-11 cancelada: sem coluna e sem esperaVoce, fica na lista; o medido do registro conta (lido pelo 'mudado.factory', com o dono)", () => {
   const r = montaArvore(entrada({
     tarefas: [tarefa(341, { estado: "canceled" })],
     registro: reg({ historias: new Map([[341, historia(341, "EP-1", medido(2))]]), epicos: new Map([["EP-1", epico("EP-1")]]) }),
+    escolhas: donos([341, 1, "fib"]),
   }));
-  expect(achada(r, 341)).toMatchObject({ coluna: null, esperaVoce: false, epico: "EP-1", pontos: { valor: 2, origem: "medido" } });
+  expect(achada(r, 341)).toMatchObject({ coluna: null, esperaVoce: false, epico: "EP-1", pontos: { valor: 1, mudado: { factory: 2 } } });
 });
 
 test("AR-6 C.6 começo: a primeira vez em andamento (status ou made); fim e movimento vêm da tarefa", () => {
@@ -254,14 +276,14 @@ test("AR-13 (D) valor do dono vence o da Factory: pontos com origem estimado, se
   orca.tarefas = [tarefaD(601)];
   painel({ tipo: "pontos", tarefa: 601, valor: 5, antes: 3, depois: 5 });
   // a Factory diz 3 (estimado); o dono disse 5: a tela mostra 5, e 3 fica em "Voltar ao da Factory"
-  expect(naArvore(601).pontos).toEqual({ valor: 5, origem: "estimado", porque: null, etapas: null, mudado: { em: EM, factory: 3 } });
+  expect(naArvore(601).pontos).toEqual({ valor: 5, escala: "fib", origem: "estimado", porque: null, etapas: null, mudado: { em: EM, factory: 3 }, primeiro: { valor: 5, escala: "fib" } });
 });
 
 test("AR-14 (D) sem valor da Factory: o do dono vale mesmo assim, e 'mudado.factory' é null", () => {
   registro(historiaReg(602));
   orca.tarefas = [tarefaD(602)];
   painel({ tipo: "pontos", tarefa: 602, valor: 8, antes: null, depois: 8 });
-  expect(naArvore(602).pontos).toEqual({ valor: 8, origem: "estimado", porque: null, etapas: null, mudado: { em: EM, factory: null } });
+  expect(naArvore(602).pontos).toEqual({ valor: 8, escala: "fib", origem: "estimado", porque: null, etapas: null, mudado: { em: EM, factory: null }, primeiro: { valor: 8, escala: "fib" } });
 });
 
 test("AR-15 (D) a Factory medir depois não muda o que a tela diz: o valor é o do dono, e 'mudado.factory' passa a ser o valor novo da Factory", () => {
@@ -273,14 +295,16 @@ test("AR-15 (D) a Factory medir depois não muda o que a tela diz: o valor é o 
   expect(naArvore(601).pontos).toMatchObject({ valor: 5, mudado: { factory: 8 } });
 });
 
-test("AR-16 (D) valor nulo volta ao da Factory: os pontos são os dela, e a tarefa não tem 'mudado'", () => {
+test("AR-16 (D, R-4) cancelar o próprio valor (nulo) tira o valor do dono; sem ele, o nosso não sai de novo: pontos null", () => {
   registro(historiaReg(601, { pontos: 3, origem: "estimado", porque: "parecida com a 599" }));
   orca.tarefas = [tarefaD(601)];
   painel({ tipo: "pontos", tarefa: 601, valor: 5, antes: 3, depois: 5 });
-  expect(naArvore(601).pontos?.mudado, "antes do voltar, a frase 'mudado por você' está").toEqual({ em: EM, factory: 3 });
-  painel({ tipo: "pontos", tarefa: 601, valor: null, antes: 5, depois: 3 }, "2026-12-24T18:05:00.000Z"); // 15:05 de São Paulo
-  expect(naArvore(601).pontos).toEqual({ valor: 3, origem: "estimado", porque: "parecida com a 599", etapas: null });
-  expect(naArvore(601).pontos?.mudado).toBeUndefined();
+  expect(naArvore(601).pontos?.mudado, "antes de cancelar, a frase 'mudado por você' está").toEqual({ em: EM, factory: 3 });
+  painel({ tipo: "pontos", tarefa: 601, valor: null, escala: null, antes: 5, depois: 3 }, "2026-12-24T18:05:00.000Z"); // 15:05 de São Paulo
+  // sem valor do dono, a árvore não manda o nosso (3): é a regra de R-4, e não um apagão (a linha de 5 continua no arquivo)
+  expect(naArvore(601).pontos).toBeNull();
+  // e o primeiro valor que o dono deu continua guardado: R-11
+  expect(lePainel().primeiros.get(601)).toEqual({ valor: 5, escala: "fib" });
 });
 
 test("AR-17 (D) épico do dono vale quando é da mesma factory da história: a história aponta para o novo, e 'epicoMudado' guarda a hora e o épico da Factory", () => {
@@ -314,4 +338,51 @@ test("AR-19 (D) épico criado no painel e sem história entra na lista da factor
   const r = arvore(db);
   expect(r.epicos.map((e) => e.chave)).toEqual(["EP-7", "EP-40"]);
   expect(r.epicos.find((e) => e.chave === "EP-40")).toMatchObject({ factory: "loja-aurora", nome: "Boreal pronto", cor: "ardosia" });
+});
+
+// ---- Item E (escala-do-dono): o tempo medido, as faixas da escala atual e a comparação (R-5, A-5). Contas em minutos, de 08:00Z ou 10:00Z.
+/** Começo de uma tarefa: o evento `status` para in_progress, como o Orca grava. */
+const comeca = (n: number, em: string): EventoDaTarefa => ({ numero: n, tipo: "status", em, dados: { to: "in_progress" } });
+/** Concluídas de tamanho 3 (nosso valor do registro medido 3): 08:00Z a 16:00Z = 480 min; a 18:00Z = 600; a 00:00Z do dia 23 = 960. */
+const tresConcluidas = () => ({
+  tarefas: [
+    tarefa(361, { estado: "done", terminadaEm: "2026-12-22T16:00:00Z" }),
+    tarefa(362, { estado: "done", terminadaEm: "2026-12-22T18:00:00Z" }),
+    tarefa(363, { estado: "done", terminadaEm: "2026-12-23T00:00:00Z" }),
+  ],
+  eventos: [comeca(361, "2026-12-22T08:00:00Z"), comeca(362, "2026-12-22T08:00:00Z"), comeca(363, "2026-12-22T08:00:00Z")],
+  registro: reg({ historias: new Map([[361, historia(361, null, medido(3))], [362, historia(362, null, medido(3))], [363, historia(363, null, medido(3))]]) }),
+});
+
+test("AR-21 (E, D5) tempo medido da concluída: do primeiro 'em andamento' até a hora em que ficou pronta, com a espera junto; sem começo, sem medido", () => {
+  const r = montaArvore(entrada({
+    tarefas: [tarefa(351, { estado: "done", terminadaEm: "2026-12-22T12:30:00Z" }), tarefa(352, { estado: "done", terminadaEm: "2026-12-22T12:30:00Z" })],
+    // 351 começa às 10:00Z, para em espera às 11:00Z (continua contando) e fica pronta às 12:30Z: 10:00 a 12:30 = 150 min
+    eventos: [comeca(351, "2026-12-22T10:00:00Z"), { numero: 351, tipo: "status", em: "2026-12-22T11:00:00Z", dados: { to: "waiting" } }],
+  }));
+  expect(achada(r, 351).medidoMin).toBe(150);
+  expect(achada(r, 352).medidoMin, "sem começo não há medido: null, nunca zero").toBeNull();
+});
+
+test("AR-22 (E, D7) faixas da escala atual: por tamanho do nosso valor, com mediana, p90, p99, maior e n das concluídas daquele tamanho", () => {
+  const r = montaArvore(entrada(tresConcluidas()));
+  // 3 casos (480, 600, 960): mediana 600, maior 960, sem p90 (menos de 10 casos). Tamanho 8 sem concluída: sem faixa.
+  expect(r.faixas["3"]).toMatchObject({ casos: 3, mediana: 600, maior: 960, p90: null, p99: null });
+  expect(r.faixas["8"]).toBeUndefined();
+});
+
+test("AR-23 (E, A-5, R-5) comparação com o dono: seu 1 de 1 a 5 e nosso 3, com 90 min medidos: você acima (subestimou), nós abaixo (superestimamos)", () => {
+  // as três de tamanho 3 (AR-22) mais uma de 90 min (10:00Z a 11:30Z), nosso 3: 4 casos (90, 480, 600, 960), mediana 540, maior 960
+  const base = tresConcluidas();
+  const r = montaArvore(entrada({
+    tarefas: [...base.tarefas, tarefa(371, { estado: "done", terminadaEm: "2026-12-22T11:30:00Z" })],
+    eventos: [...base.eventos, comeca(371, "2026-12-22T10:00:00Z")],
+    registro: reg({ historias: new Map([...base.registro.historias, [371, historia(371, null, medido(3))]]) }),
+    escolhas: donos([371, 1, "cinco"]),
+  }));
+  expect(achada(r, 371)).toMatchObject({ medidoMin: 90, pontos: { valor: 1, escala: "cinco", mudado: { factory: 3 } } });
+  expect(achada(r, 371).comparacao).toEqual({ voce: "acima", nos: "abaixo", faixaVoce: { desde: 0, ate: 30 }, faixaNos: { desde: 540, ate: 960 } });
+  expect(r.faixas["3"], "a faixa do 3 leva a de 90 min também").toMatchObject({ casos: 4, mediana: 540, maior: 960 });
+  // sem o dono, não há comparação, e a das outras sai null (R-4)
+  expect(achada(r, 361).comparacao).toBeNull();
 });

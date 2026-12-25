@@ -37,8 +37,9 @@ test("PA-1 (B) linha de pontos: a tarefa tem o valor do dono e a hora da linha; 
   escreve(pontos(276, 5, 3, 5));
   const p = lePainel() as any;
   expect(p.pontos, "Painel tem o mapa pontos").toBeInstanceOf(Map);
-  expect(p.pontos.get(276)).toEqual({ valor: 5, em: EM });
-  expect(p.mudancas).toEqual([expect.objectContaining({ tipo: "pontos", tarefa: 276, valor: 5, antes: 3, depois: 5 })]);
+  // linha sem escala (legado) vale como a escala atual, "fib" (R-10; ver painel-escala.spec.ts)
+  expect(p.pontos.get(276)).toEqual({ valor: 5, escala: "fib", em: EM });
+  expect(p.mudancas).toEqual([expect.objectContaining({ tipo: "pontos", tarefa: 276, valor: 5, escala: "fib", antes: 3, depois: 5 })]);
   expect(p.versao).toBe(1);
 });
 
