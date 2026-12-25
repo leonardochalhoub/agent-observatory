@@ -1,5 +1,5 @@
 ---
-id: T-20261222-periodo-factories-desempenho
+id: T-20261222-periodo-factories-desempenho-c2
 title: "Factories e Desempenho com o mesmo período, com Personalizado"
 titulo: "Período igual em Factories e Desempenho"
 status: ready
@@ -22,15 +22,7 @@ touches_paths:
   - src/app/api/factories/route.ts
   - src/app/api/desempenho/route.ts
   - src/server/desempenho.ts
-  - tests/unit/desempenho-rota.spec.ts
-  - tests/unit/factories.spec.ts
-  - tests/e2e/factories.spec.ts
-  - tests/e2e/desempenho-tela.spec.ts
-creates_paths:
-  - tests/unit/periodo-tela-nomes.spec.ts
-  - tests/e2e/periodo-tela.ts
-  - tests/e2e/periodo-factories.spec.ts
-  - tests/e2e/periodo-desempenho.spec.ts
+creates_paths: []
 source_note: "item 243 v10, parte 2 (periodo-factories-desempenho); a parte 1 é periodo-base-d, já verde"
 created: 2026-12-25T19:00:00Z
 tags: []
@@ -47,19 +39,10 @@ execution_backend: any
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/desempenho-rota.spec.ts
-    - tests/unit/factories.spec.ts
-    - tests/unit/periodo-tela-nomes.spec.ts
-    - tests/e2e/factories.spec.ts
-    - tests/e2e/desempenho-tela.spec.ts
-    - tests/e2e/periodo-tela.ts
-    - tests/e2e/periodo-factories.spec.ts
-    - tests/e2e/periodo-desempenho.spec.ts
-signed_off: true
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-25T20:16:48Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:9a2438b1511a4ef9f6b87731ebb54093a99f86dc881fb65aed8a40fb18bcefff
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 Papel: worker Nina | especialista-telas. Leia a definição dela e atue como tal.
@@ -86,6 +69,12 @@ Papel: worker Nina | especialista-telas. Leia a definição dela e atue como tal
 - "Mais páginas" é `button.mais` com `popover` id `mais-paginas` (`src/components/MaisPaginas.tsx`, não editar). O link de Desempenho no menu leva o período pela base (B-10 de `periodo-base-d`).
 - Textos: tudo que é novo do filtro já está em `src/i18n/periodo.json` (base). Não criar texto novo fora dela.
 - Testes: `tests/e2e/periodo-tela.ts` tem os nomes em pt, es e en (`NOMES`, `ORDEM`, `grupo`, `botao`, `personalizado`, `painel`, `campo`); `tests/unit/periodo-tela-nomes.spec.ts` confere esses nomes com a tabela de textos.
+
+## Ciclo anterior
+
+- causa: eval_2 cortava o playwright em 60 s e a rodada leva mais de 70 s; três seletores de teste errados
+- correcao: prazo de 240 s e seletores corrigidos; o código do primeiro ciclo estava certo
+- skill: o prazo de cada comando do eval sai do tempo medido
 
 ## Goal
 Factories (lista e página de uma factory) e Desempenho mostram o mesmo grupo Período da base, com Semana como padrão, Personalizado com De e Até, o intervalo no endereço (`periodo=intervalo&de&ate`) e na API (`from` e `to`), e o período que a pessoa escolhe segue para a aba seguinte.
