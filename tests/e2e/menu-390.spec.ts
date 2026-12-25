@@ -57,7 +57,7 @@ test("MN-3: a aba atual segue sublinhada a 390 (só ela), em cada tela", async (
     const page = await abrir(browser, app, 390, path);
     const m = await page.evaluate(() => [...document.querySelectorAll("header.top nav a")].map((a) => [a.textContent, getComputedStyle(a).borderBottomWidth, a.getAttribute("aria-current")]));
     expect(m.filter(([, , c]) => c === "page").map(([n]) => n), path).toEqual([atual]);
-    const cor = (n: string) => page.locator(`header.top nav a:text-is("${n}")`).evaluate((a) => getComputedStyle(a).borderBottomColor);
+    const cor = (n: string) => page.locator("header.top nav a").filter({ hasText: new RegExp(`^${n}$`) }).evaluate((a) => getComputedStyle(a).borderBottomColor);
     const on = await cor(atual);
     for (const [n] of ABAS) if (n !== atual) expect(await cor(n), `${path}: ${n} sem sublinhado`).not.toBe(on);
   }
