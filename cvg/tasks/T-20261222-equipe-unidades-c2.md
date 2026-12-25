@@ -61,6 +61,12 @@ Papel: worker Lia | especialista-telas.
 ## Context
 O PR 464 já está no `painel-v1`. A conta (`src/lib/equipe.ts`) não muda: `eq.horasEquipe` e `eq.N` já existem, em ordem baixo, provável, alto (linha i usa `dono[j]`, como hoje).
 
+## Ciclo anterior
+
+- causa: EQ-4 e TH-3 cobravam o texto antigo
+- correcao: os dois testes no texto novo; o codigo do c1 entra na pasta do laco
+- skill: factory-licoes
+
 ## Goal
 `tests/e2e/tokenomics-unidades.spec.ts` verde, sem quebrar os testes antigos da aba.
 
