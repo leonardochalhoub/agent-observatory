@@ -5,7 +5,7 @@ titulo: "Quadro a 390 px: título e listas no lugar"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -17,7 +17,7 @@ touches_paths:
   - tests/e2e/agile-quadro.spec.ts
 creates_paths: []
 source_note: "F18a agile-quadro-390"
-created: 2026-12-25T10:18:47Z
+created: 2026-12-25T10:20:40Z
 tags: []
 owner: (none)
 priority: P1
@@ -70,6 +70,9 @@ Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal
 - tempo: n/a — só estilo.
 - falha: n/a — só estilo.
 - real: n/a — medido na prévia, só leitura; o dono confere.
+
+## Goal
+No celular, o título e as duas listas do Quadro ficam no lugar com nomes de épico reais.
 
 ## Success Criteria
 
