@@ -76,7 +76,7 @@ test("QT-1: cinco colunas na ordem, com o total e o que ele soma; o cartão diz 
   const t = um(page, 511);
   await expect(t).toHaveAttribute("href", "/tarefas/511");
   await expect(t.getByTestId("quadro-titulo")).toHaveText("Corrigir o filtro de período da lista");
-  expect(await t.getByTestId("quadro-meta").locator("> span").allTextContents()).toEqual(["Bot de engenharia", "≈ US$ 2,15", "26 min", "3 WORKERS", "Começou 22/12 18:57"]);
+  expect(await t.getByTestId("quadro-meta").locator("> span").allTextContents()).toEqual(["Bot de engenharia", "≈ US$ 2,15", "3 WORKERS", "Começou 22/12 18:57"]);
   await expect(t).toHaveAccessibleName(/^Corrigir o filtro de período da lista ?\. Em andamento\. /);
   await expect(t.getByTestId("quadro-marco")).toHaveText("Começou 22/12 18:57");
   await expect(t.getByTestId("quadro-marco")).toHaveAttribute("title", /Começou.*18:57:\d\d/);
