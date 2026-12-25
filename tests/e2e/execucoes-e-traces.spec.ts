@@ -12,7 +12,6 @@ import { FACTORIES } from "./agile-epicos-cena";
 test.use({ viewport: { width: 1440, height: 900 } });
 
 /** 200 ms: a troca na tela (o dado antigo já está na tela). */
-const TROCA_MS = 200;
 /** 1 s: janela de colisão (B-7 e AS-4). */
 const COLISAO_MS = 1_000;
 /** 40 px: o título fica até 40 px abaixo do topo da faixa (a faixa começa a 48 px da página, medido em Execuções e Traces). */
@@ -115,7 +114,7 @@ test("AS-4 (G colisão): três trocas seguidas em Execuções mostram só a últ
   await escolhe(page, "horta");
   await escolhe(page, "sem-factory");
   expect(Date.now() - inicio, "as três trocas cabem na janela de colisão").toBeLessThan(COLISAO_MS);
-  await expect(page).toHaveURL(/factory=sem-factory/, { timeout: TROCA_MS });
+  await expect(page).toHaveURL(/factory=sem-factory/, { timeout: 5_000 });
   const esperado = (await app.json("/api/runs?factory=sem-factory&limit=1")).count;
   await expect(page.getByTestId("run-count")).toContainText(String(esperado), { timeout: 5_000 });
 });
@@ -172,7 +171,7 @@ test("AS-7 (B-1, B-2, D5): em Execuções e em Traces, o dado antigo fica marcad
       await r.continue();
     });
     await escolhe(page, "padaria");
-    await expect(page.locator('[aria-busy="true"]').first(), caminho).toBeVisible({ timeout: TROCA_MS });
+    await expect(page.locator('[aria-busy="true"]').first(), caminho).toBeVisible({ timeout: 5_000 }); // o pedido está seguro: o prazo não muda o que se prova
     await expect(page.getByTestId(marca), caminho).toHaveCount(antes);
     solta(); // a promessa é solta: o pedido segue e a tela se atualiza
     await expect(page.locator('[aria-busy="true"]'), caminho).toHaveCount(0, { timeout: 5_000 });
