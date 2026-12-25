@@ -14,14 +14,9 @@ supersedes: (none)
 
 touches_paths:
   - src/components/tokenomics/equipe.tsx
-  - src/components/tokenomics/engenheiro.tsx
-  - src/components/tokenomics/como.tsx
+  - src/app/tokenomics/page.tsx
   - src/components/tokenomics.css
   - src/i18n/tokenomics.json
-  - src/app/tokenomics/page.tsx
-  - src/lib/tokenomics.ts
-  - config/tokenomics.json
-  - src/server/tokenomics.ts
 creates_paths: []
 source_note: "tarefa 295, folha 3 (equipe-na-tela) da spec de tokenomics v5: R-1, R-2, R-4, R-5, R-8 a R-13, R-23, anexos E e I"
 created: 2026-12-25T00:00:00Z
@@ -98,6 +93,8 @@ Papel: worker Lia | especialista-telas.
 - skill: factory-licoes
 
 ## Goal
+O código do ciclo anterior já está na base desta folha: falta só o B-14 (os três tamanhos e a frase do recorte fora da conta). Não reescreva o resto.
+
 A aba mostra a equipe montada com + e −, o custo por mês e por ano, o prazo com os descontos linha por linha, e o Engenheiro N vezes com a faixa e a mão na massa. A conta vem de `src/lib/equipe.ts`. Os testes unitários e os e2e novos (TT-1 a TT-12) passam, e os casos antigos que o texto novo muda foram ajustados na mesma folha.
 
 ## Onde mexer (arquivo e função)
@@ -167,7 +164,7 @@ success_criteria:
     description: "as telas novas (TT-1 a TT-12) e os casos antigos ajustados (TE-4, TE-5, TE-6, TE-10) no servidor compilado"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-6, B-7, B-8, B-9, B-10, B-11, B-12, B-13]
+    verifies: [B-1, B-2, B-3, B-4, B-6, B-7, B-8, B-9, B-10, B-11, B-12, B-13, B-14]
     terminal: true
     expected_duration_sec: 420
 retry_policy:
