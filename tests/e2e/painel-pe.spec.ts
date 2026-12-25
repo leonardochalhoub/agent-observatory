@@ -29,13 +29,6 @@ const abrePainel = async (page: Page, start: any) => {
   await expect(page.getByTestId("painel-agente")).toBeVisible();
 };
 
-test("PN-1: o título do painel ocupa a linha própria, cabe em 2 linhas, tem title igual ao texto e nenhum irmão divide a faixa", async ({ page, start }) => {
-  await abrePainel(page, start);
-  // o h2 mede a linha toda; os irmãos (selo, Abrir o trace, Fechar) não podem estar na mesma faixa vertical
-  const m = await page.locator(".detalhe-cab").evaluate((cab) => {
-    const h2 = cab.querySelector("h2")!;
-    const r = h2.getBoundingClientRect();
-
 test("PE-1: o pé do painel tem uma sombra fina, sem esmaecimento sobre os dados", async ({ page, start }) => {
   await abrePainel(page, start);
   const pe = await page.locator(".detalhe-corpo").evaluate((e) => {
