@@ -172,6 +172,29 @@ main:has(> .tk) { max-width: 992px; margin: auto; padding: 0 16px; }
 .tk .est, .tk button.num.est { background-color: transparent; }
 .tk button.num.est { background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--tk-team) 10%, transparent) 7px 9px); }
 
+/* Bloco da equipe (folha equipe-na-tela): total em duas escalas, linha de cada papel com − n +, e nada que role de lado. */
+.tk .dois > * { min-width: 0; }
+.tk .eq { overflow-wrap: anywhere; }
+.tk .eq-total { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; margin: 4px 0; }
+.tk .eq-mes { font: 600 32px/38px var(--font-fraunces), Georgia, serif; font-variant-numeric: tabular-nums; }
+.tk .eq-mes small { font-size: 16px; }
+.tk .eq-ano { font-variant-numeric: tabular-nums; }
+.tk .eq-tamanho { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 8px 0; }
+.tk .eq-tamanho p { margin: 0; }
+.tk .tamanhos button { min-height: 44px; }
+.tk .eq-papeis { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
+.tk .eq-papel { min-width: 0; border-bottom: 1px solid var(--tk-muted); padding-bottom: 8px; }
+.tk .eq-linha { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; }
+.tk .eq-nome { min-width: 0; }
+.tk .eq-qtd { display: inline-flex; align-items: center; gap: 8px; }
+.tk .eq-qtd button { min-width: 44px; min-height: 44px; }
+.tk .eq-qtd [data-quantos] { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+.tk .eq-valores { margin: 4px 0; }
+.tk .eq-papel > button { min-height: 44px; }
+.tk .eq-itens { list-style: none; padding: 0; margin: 4px 0; }
+.tk .eq-itens li { padding: 4px 0; }
+.tk .eq-descontos { padding-left: 20px; }
+.tk .eq-descontos li { margin: 4px 0; }
 @media (min-width: 761px) {
   .tk .barra > div { flex-wrap: nowrap; padding: 3px 12px; }
   .tk .barra label { flex: 0 1 auto; white-space: nowrap; }
