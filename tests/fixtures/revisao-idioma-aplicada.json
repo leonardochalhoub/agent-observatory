@@ -210,12 +210,6 @@
   "sugerida": "no time recorded"
  },
  {
-  "arquivo": "src/i18n/agile-muda.json",
-  "chave": "Voltar ao da Factory: {n}",
-  "coluna": 1,
-  "sugerida": "Back to the Factory's points: {n}"
- },
- {
   "arquivo": "src/i18n/conversa.json",
   "chave": "{quem} ligou o pull request",
   "coluna": 1,
