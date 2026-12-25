@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-camadas-seis-rapido.md`
 - **Contract:** `cvg/execution/T-20261222-camadas-seis-rapido/execution-profile.yaml`
-- **Epoch:** `T-20261222-camadas-seis-rapido@bb01805b6cdf`
+- **Epoch:** `T-20261222-camadas-seis-rapido@41c6ff7e88e2`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
