@@ -1,12 +1,12 @@
 ---
-id: T-20261222-painel-pe
+id: T-20261222-painel-pe-c2
 title: "Pé do painel e altura da página da tarefa"
 titulo: "Painel sem dado coberto e sem rolar"
 status: ready
 format_version: 3
 profile: standard
 effort: XS
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -15,7 +15,6 @@ supersedes: (none)
 touches_paths:
   - src/app/globals.css
   - src/app/tarefas/[numero]/tarefa.css
-  - tests/e2e/painel-pe.spec.ts
 creates_paths: []
 source_note: "F18a painel-pe"
 created: 2026-12-25T02:58:22Z
@@ -36,12 +35,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/painel-pe.spec.ts
-signed_off: true
-signed_off_by: supervisor:Simone
-signed_off_at: 2026-12-25T03:00:14Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:57310f866844c1fc2cd0d48da07d69b3232e8a02342d7e198b63cf91878b44bc
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
@@ -49,6 +46,12 @@ Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal
 
 ## Pedido do dono
 "no pé do painel do agente, sombra fina no lugar do esmaecimento que cobre dados"; "a página da tarefa a 1272x649 com o painel aberto não rola os 15 px do rodapé"; "o grafo abre sem cortar os WORKERS embaixo".
+
+## Ciclo anterior
+
+- causa: teste cortado ao copiar o preparo: arquivo nao carregava
+- correcao: teste consertado e provado contra o codigo antes de assinar
+- skill: nenhuma
 
 ## Goal
 A 1272 x 649, nada de dado coberto, sem rolagem da página e a primeira fileira de WORKERS inteira.
