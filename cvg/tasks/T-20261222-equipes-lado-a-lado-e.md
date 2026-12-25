@@ -56,8 +56,8 @@ Fazer a folha curta que deixa o idioma.spec verde.
 
 ## Behavior
 
-- B-1: cada chave de tradução existe em um arquivo só: a chave "{a} e {b}" sai de src/i18n/tokenomics.json (já existe igual em traces.json).
-- B-2: src/components/tokenomics/corrida.tsx não tem texto solto: o literal "UTC" sai e a data continua a mesma.
+- **B-1** — cada chave de tradução existe em um arquivo só: a chave "{a} e {b}" sai de src/i18n/tokenomics.json (já existe igual em traces.json).
+- **B-2** — src/components/tokenomics/corrida.tsx não tem texto solto: o literal "UTC" sai e a data continua a mesma.
 
 ## Context
 
@@ -79,6 +79,11 @@ tests/unit/idioma.spec.ts verde sem mudar a tela.
 ## Bordas
 
 - tempo: a data é montada e formatada no mesmo fuso, então o dia não muda (eval_2: LA-2).
+- falha: n/a — nenhuma gravação nem leitura nova.
+- real: n/a — só texto de tabela e formato de data, sem dado.
+- entrada: n/a — nenhuma entrada nova.
+- legado: a chave continua em traces.json, com a mesma tradução (eval_1).
+- colisao: n/a — sem escrita concorrente.
 
 ## Rótulos
 
