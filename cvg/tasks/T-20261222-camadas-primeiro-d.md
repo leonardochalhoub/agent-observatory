@@ -1,5 +1,5 @@
 ---
-id: T-20261222-camadas-primeiro-c2
+id: T-20261222-camadas-primeiro-d
 title: "Tokenomics: o que entra e o que sai, nos níveis tudo e factory (servidor e tela)"
 titulo: "O que entra e o que sai: tudo e factory"
 status: ready
@@ -42,10 +42,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Renata
-signed_off_at: 2026-12-25T06:35:20Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:240af0f721d6324477fd257b1f3b109740366bf5fd784223d988f301973bcbfb
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Hugo | especialista-telas.
 
@@ -99,8 +98,8 @@ Fonte: a spec `SPEC_F92_TOKENOMICS_CAMADAS.md` (fora do repositório), itens R-1
 
 ## Ciclo anterior
 
-- causa: o contrato não dizia a regra de 66 letras por linha e o único vermelho foi TH-12
-- correcao: B-6b diz a regra e o CSS
+- causa: o contrato mandou max-width 60ch, que afrouxa os 42ch da aba
+- correcao: 42ch no contrato
 - skill: factory-licoes
 
 ## Goal
