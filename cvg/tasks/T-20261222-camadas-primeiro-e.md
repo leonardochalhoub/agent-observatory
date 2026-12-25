@@ -35,9 +35,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T07:47:18Z
 evidence_refs: []
 
 tests:
@@ -46,6 +46,10 @@ signed_off: true
 signed_off_by: supervisor:Renata
 signed_off_at: 2026-12-25T07:31:15Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:7cdcbacd6979d402100f6af1c09aa49800236d9fcc4d582e49672a182ff8b141
+accepted_tier: 1
+accepted_attempt_id: 2fb5f05f-7e39-426c-af2d-7d2fda2c26e8
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:7cdcbacd6979d402100f6af1c09aa49800236d9fcc4d582e49672a182ff8b141
+acceptance_record_digest: sha256:91760b39a6e2e715cf91e49d469da24a0f09fc52c81ccf886da17feb31af5128
 ---
 Papel: worker Hugo | especialista-telas.
 
