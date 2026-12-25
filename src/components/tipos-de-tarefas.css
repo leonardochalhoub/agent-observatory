@@ -1,13 +1,7 @@
 /* Tipos de Tarefas: período, lista e detalhe. A partir de 900 px, a lista e o detalhe lado a lado, rolando por dentro, com a página inteira na janela. Números à direita, em tabular-nums. Só tokens do tema. */
 .tipos {
   display: grid; gap: 12px; min-width: 0;
-  /* o que fica acima e abaixo da lista, em px: a casca (cabeçalho 48, faixa 48, margens 16 + 16 e rodapé 49) e o cabeçalho da tela (frase, período, filtros e a linha sem tipo, com os vãos de 12 px). Cada aviso, o botão de 0 casos e as datas somam o que ocupam */
-  --tipos-cromo: 0px; --tipos-aviso: 0px; --tipos-botao: 0px; --tipos-datas: 0px;
-  --tipos-fora: calc(389px + var(--tipos-cromo) + var(--tipos-aviso) + var(--tipos-botao) + var(--tipos-datas));
 }
-.tipos:has(.tipos-aviso) { --tipos-aviso: 56px; }
-.tipos:has([data-testid="sem-casos"]) { --tipos-botao: 52px; }
-.tipos:has(.tipos-datas) { --tipos-datas: 96px; }
 .tipos-frase { margin: 0; font-size: 14px; color: var(--color-muted); overflow-wrap: anywhere; }
 .tipos-cab { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; min-width: 0; }
 .tipos-periodo { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; min-width: 0; }
@@ -36,7 +30,7 @@
 .tipos-aviso-corpo { display: grid; gap: 4px; min-width: 0; }
 .tipos-sem { margin: 0; color: var(--color-muted); }
 .tipos-detalhe { display: grid; gap: 8px; margin: 0; min-width: 0; }
-.tipos-detalhe h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.tipos-detalhe h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
 .tipos-detalhe h3 { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--color-muted); }
 .tipos-detalhe p { margin: 0; overflow-wrap: anywhere; }
 .tipos-medidas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
@@ -50,15 +44,17 @@
   .tipos-filtros { grid-template-columns: minmax(0, 1fr) minmax(0, 220px); }
   .tipos-medidas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* a faixa do topo é 44 px mais alta entre 900 e 1099 px (o título quebra) */
-@media (min-width: 900px) and (max-width: 1099px) {
-  .tipos { --tipos-cromo: 44px; }
-}
+/* a partir de 900 px a altura vem do layout: o shell (a área entre a faixa e o rodapé) e o main ocupam o que sobra na janela, em coluna; o .tipos e o corpo dividem essa altura, e a lista e o detalhe rolam por dentro. Sem número fixo: a folga até o rodapé é a margem do shell */
 @media (min-width: 900px) {
-  .tipos-corpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
-  /* a lista rola por dentro em passos de linha inteira: cada linha tem 48 px e o vão 6 px, então o passo é 54 px. A altura é o múltiplo de 54 que cabe, e nenhuma linha fica cortada */
+  .shell:has(.tipos) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .shell:has(.tipos) > main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .tipos { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .tipos-corpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; flex: 1 1 0; min-height: 0; }
+  .tipos-coluna { min-height: 0; }
+  /* a lista rola por dentro em passos de linha inteira: cada linha tem 48 px e o vão 6 px, então o passo é 54 px. O JS (TiposDeTarefas.tsx) mede a coluna e põe em --tipos-lista-alto o múltiplo de 54 que cabe, para nenhuma linha ficar cortada */
   .tipos-lista button { height: 48px; padding: 6px 12px; }
-  .tipos-lista, .tipos-detalhe { max-height: max(54px, round(down, calc(100svh - var(--tipos-fora)), 54px)); overflow-y: auto; }
+  .tipos-lista { max-height: var(--tipos-lista-alto, none); overflow-y: auto; }
+  .tipos-detalhe { min-height: 0; overflow-y: auto; }
 }
 /* o período e o Ao vivo na mesma linha, com alvos de 44 px abaixo de 1200 */
 @media (max-width: 1199px) {
