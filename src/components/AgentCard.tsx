@@ -49,10 +49,10 @@ export function AgentCard({ node, subtreeRunning, inferida, antes }: Props) {
       {antes}
       <p><strong>{papelNaTela(node.papel)}</strong></p>
       {/* dado: igual nos três idiomas */}
-      <p className="one-line" data-operacao>{firstLine(node.name)}</p>
+      <p className="agente-nome" data-testid="agente-nome" data-operacao>{firstLine(node.name)}</p>
       <EspecialistaLinha node={node} />
       <p>{t("temperatura: {t}", { t: traduz(temp.text) })}</p>
-      {temp.source && <p className="muted">{t("fonte da temperatura: {fonte}", { fonte: traduz(temp.source) })}</p>}
+      {temp.source && <p className="muted fonte-temperatura">{t("fonte da temperatura: {fonte}", { fonte: traduz(temp.source) })}</p>}
       <p>{t("esforço: {esforco}", { esforco: esforcoTexto(node.effort) })}</p>
       {/* lado a lado: empilhadas, o cartão dobra de altura e cobre os nós vizinhos */}
       <div className="columns">
