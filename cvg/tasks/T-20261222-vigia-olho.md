@@ -5,7 +5,7 @@ titulo: "Olho clicável, custo ao lado e dica na linha do Quadro Kanban"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -47,10 +47,7 @@ tests:
   paths:
     - tests/unit/vigia-tela.spec.ts
     - tests/e2e/vigia-olho.spec.ts
-signed_off: true
-signed_off_by: supervisor:Lara
-signed_off_at: 2026-12-25T00:40:25Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:859fd40bbd3e5f7363e726a17649b13f70de055cc554d3073ef666d09d9c91d2
+signed_off: false
 ---
 Papel: worker Mia | especialista-telas. Esforço M, perfil standard. Modelo de partida: o do bind; não começar acima do necessário.
 
@@ -127,9 +124,9 @@ O olho do Vigia aparece em cima do quadro, mostra o estado pela forma e pela pal
 - **B-8** — (sem sinal sem hora) Com `sem-sinal` ou `desligado`, o custo mostra só o de hoje, sem "por hora", mesmo com `custo_hora` no arquivo. [pedido: "o custo de rodar o vigia"]
 - **B-9** — (dica) A dica abre ao passar o mouse sobre o olho, e com o foco do teclado no olho. Continua aberta com o mouse sobre ela; Esc fecha. Conteúdo: `Clique para desligar: o agente e a cobrança param na hora.` ou `Clique para ligar.`. A dica não cobre o título da coluna. [pedido: "o olho deve ser clicável"]
 - **B-10** — (teclado e nome) O olho responde a Enter e Espaço; tem foco visível; o nome é `Vigia` e a descrição é o texto do custo. [pedido: "o olho deve ser clicável"]
-- **B-11** — (altura) A linha do título segue com 28 px em 1272 × 649, 984 e 390. O botão tem 48 × 28 no computador e 48 × 44 até 900 px, com margem negativa para não empurrar a linha. A página não ganha rolagem por causa do olho. [D3]
+- **B-11** — (altura) A linha do título segue com 28 px em 1272 × 649, 984 e 390. O botão tem 48 × 28 no computador e 48 × 44 até 900 px, com margem negativa para não empurrar a linha. A página não ganha rolagem por causa do olho. [pedido: "Sua atividade pode ficar em cima do kanban"]
   Medido no protótipo: a 390 px a linha só cabe nos três idiomas se, até 900 px, (1) sai a palavra inicial "Vigia"/"Vigía" (um `span` à parte; o `textContent` continua inteiro) e o "por hora", (2) `.quadro-cab:has(.vigia)` usa `column-gap: 4px`, (3) `.vigia` usa `flex: 1 1 0; gap: 2px; min-width: 0`, (4) o botão usa `margin-inline: -4px; flex: none`, e (5) o texto usa `min-width: 0; overflow: hidden; text-overflow: ellipsis`. O texto de `agindo` não pode sair cortado.
-- **B-12** — (movimento e cores) `agindo` anima a íris ±3 px em 1,6 s; com `prefers-reduced-motion: reduce` a íris fica parada. Nenhuma cor fixa em `.ts` ou `.tsx`; cores de CSS só por token. [D1]
+- **B-12** — (movimento e cores) `agindo` anima a íris ±3 px em 1,6 s; com `prefers-reduced-motion: reduce` a íris fica parada. Nenhuma cor fixa em `.ts` ou `.tsx`; cores de CSS só por token. [pedido: "bonito, transparente também"]
 
 ## Bordas
 
