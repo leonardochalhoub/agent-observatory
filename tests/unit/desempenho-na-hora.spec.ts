@@ -86,6 +86,8 @@ async function liga() {
   const dir = tmp();
   vi.stubEnv("OBS_DB", `${dir}/obs.db`);
   vi.stubEnv("OBS_CONFIG", config(dir));
+  // sem declaração de factories: o aquecimento das camadas fica só nos três níveis "tudo", na máquina que for
+  vi.stubEnv("OBS_FACTORIES", `${dir}/sem-factories.yaml`);
   const rt = await import("../../src/server/runtime");
   rt.runtime();
   const contas = () => linhas.filter((l) => l.arquivo.href.includes("respostas-worker"));
@@ -101,12 +103,12 @@ async function liga() {
 const urls = (l: any) => l.pedidas.map((p: any) => new URL(p.url).pathname + new URL(p.url).search);
 const ABA = "/api/desempenho?periodo=mes";
 
-/** as dez contas que o servidor calcula ao ligar, na ordem de runtime.ts */
-const SEIS = ["/api/dashboard?periodo=semana", "/interno/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", ABA, "/api/agile", "/api/agile/trabalho", "/api/tokenomics"];
+/** as treze contas que o servidor calcula ao ligar, na ordem de runtime.ts: as dez abas e o nível tudo das camadas */
+const SEIS = ["/api/dashboard?periodo=semana", "/interno/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", ABA, "/api/agile", "/api/agile/trabalho", "/api/tokenomics", ...["dia", "semana", "mes"].map((p) => `/api/tokenomics/camadas?periodo=${p}&camada=tudo`)];
 const DASH = SEIS[0];
 
 describe("ao ligar", () => {
-  it("NH-3: calcula as dez, uma por vez e na ordem, e quem abre a aba já a encontra", async () => {
+  it("NH-3: calcula as treze, uma por vez e na ordem, e quem abre a aba já a encontra", async () => {
     const { contas, responde, pede } = await liga();
     await passa(4_000);
     expect(contas()).toHaveLength(0);
