@@ -33,8 +33,8 @@ tests:
   na: "teste do supervisor (S-7 em tests/e2e/sprints.spec.ts), commitado antes do bind"
 signed_off: true
 signed_off_by: supervisor:Lúcia
-signed_off_at: 2026-12-25T05:29:00Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3894ab21c976a0878c3fd11ba4250312d27c9371c4fac8a2e36b501eb5bc6de1
+signed_off_at: 2026-12-25T05:55:57Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:050893bcc6eb25ce7299b1af80ed9f5b20eff69d0b294259ce57e85f1d5508b3
 accepted: true
 accepted_by: leochalhoub
 accepted_at: 2026-12-25T05:35:17Z
