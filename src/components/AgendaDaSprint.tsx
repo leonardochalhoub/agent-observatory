@@ -273,12 +273,17 @@ export function AgendaDaSprint({ factory }: { factory: string | null }) {
         </small>
       </>
     );
-    const estilo = naGrade ? { top: pos(r.inicio), minHeight: `max(20px, ${(r.duracao / SPAN) * 100}%)` } : undefined;
+    // o cartão de uma linha ancora pelo fim: a caixa de 16 px termina na hora de fim, e não sobe até o início
+    const estilo = naGrade
+      ? linhaUnica
+        ? { top: `max(0px, calc(${pos(r.inicio + r.duracao)} - 16px))`, height: 16, minHeight: 0 }
+        : { top: pos(r.inicio), minHeight: `max(20px, ${(r.duracao / SPAN) * 100}%)` }
+      : undefined;
     return (
       <button
         key={r.chave}
         type="button"
-        className={`ev${ehSugestao ? " ev-sugestao" : ""}${previa?.chave === r.chave ? " arrastando" : ""}`}
+        className={`ev${ehSugestao ? " ev-sugestao" : ""}${previa?.chave === r.chave ? " arrastando" : ""}${linhaUnica ? " ev-linha" : ""}`}
         data-tipo={r.tipo}
         data-ritual={r.tipo}
         data-chave={r.chave}
