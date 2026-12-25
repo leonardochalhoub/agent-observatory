@@ -25,6 +25,8 @@ export function openView(
   height: number,
   heights?: Map<number, number>,
   estreito = false,
+  // altura das abas de tentativas, que passa do pé do cartão
+  sobra = 0,
 ): { x: number; y: number; zoom: number } {
   if (estreito) return { x: width / 2 - (CARD_W / 2) * MIN_ZOOM, y: PAD - Math.min(...positions.map((p) => p.y)) * MIN_ZOOM, zoom: MIN_ZOOM };
   const boss = positions.find((p) => p.layer === 1) ?? positions[0]!;
@@ -34,10 +36,10 @@ export function openView(
   const below = positions.filter((p) => p.layer >= 2);
   const first = Math.min(...below.map((p) => p.y));
   const row = below.length ? below.filter((p) => p.y === first) : [boss];
-  const bottom = row[0]!.y + Math.max(...row.map((p) => heights?.get(p.id!) ?? DEFAULT_H));
+  const bottom = row[0]!.y + Math.max(...row.map((p) => heights?.get(p.id!) ?? DEFAULT_H)) + sobra;
   const rowWidth = 2 * Math.max(...positions.map((p) => Math.abs(p.x))) + CARD_W;
   // todas as fileiras (sub-workers inclusive) entram quando cabem sem encolher abaixo do mínimo
-  const fundo = Math.max(...positions.map((p) => p.y + (heights?.get(p.id ?? -1) ?? DEFAULT_H)));
+  const fundo = Math.max(...positions.map((p) => p.y + (heights?.get(p.id ?? -1) ?? DEFAULT_H))) + sobra;
   const largura = 2 * Math.max(...positions.map((p) => Math.max(-p.x, p.x + CARD_W))) - CARD_W;
   const tudo = Math.min((height - 2 * PAD) / (fundo - top), width / (largura + 2 * PAD));
   const fit = tudo >= MIN_ZOOM ? tudo : Math.min((height - 2 * PAD) / (bottom - top), width / (rowWidth + 2 * PAD));
@@ -58,8 +60,9 @@ export function reenquadra(
   heights: Map<number, number>,
   escolhido: number | null,
   estreito = false,
+  sobra = 0,
 ): { x: number; y: number; zoom: number } {
-  const abertura = openView(positions, width, height, heights, estreito);
+  const abertura = openView(positions, width, height, heights, estreito, sobra);
   if (estreito) return abertura;
   const alvo = escolhido === null ? undefined : positions.find((p) => p.id === escolhido);
   // o SUPERVISOR (camada 1) já está na abertura, no alto, com a primeira fileira de workers
@@ -144,6 +147,8 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(
   heights?: Map<number, number>,
   porFileira?: number,
   vao = ROW_GAP,
+  // altura das abas por nó: abaixo de uma fileira com pilha o vão é a maior dela + 35
+  pilhas?: Map<number, number>,
 ): { nodes: (N & { layer: number; x: number; y: number })[]; edges: LayoutEdge<E>[] } {
   // a raiz não conta como juiz: juiz aberto por id é a raiz, e ela tem que entrar em `agents` para ganhar a camada 1
   const judges = new Set(nodes.filter((n) => n.role === "judge" && n.id !== root).map((n) => n.id));
@@ -195,7 +200,8 @@ export function layoutGraph<N extends InputNode, E extends InputEdge>(
     for (let start = 0; start < members.length; start += perRow) {
       const row = members.slice(start, start + perRow);
       row.forEach((n, i) => placed.push({ ...n, layer: l, x: (i - (row.length - 1) / 2) * GAP_X, y }));
-      y += Math.max(...row.map((n) => heights?.get(n.id) ?? DEFAULT_H)) + vao;
+      const pilha = Math.max(0, ...row.map((n) => pilhas?.get(n.id) ?? 0));
+      y += Math.max(...row.map((n) => heights?.get(n.id) ?? DEFAULT_H)) + (pilha ? pilha + 35 : vao);
     }
   }
   return { nodes: placed, edges: [...kept, ...evaluations] };
