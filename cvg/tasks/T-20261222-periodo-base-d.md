@@ -37,13 +37,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off_by: supervisor:Caio
+signed_off_at: 2026-12-25T18:52:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:101a7a107d44dde85bfccfe6bfeacd09793da750ca6a50a03c56d9aae375cf08
 ---
 
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
