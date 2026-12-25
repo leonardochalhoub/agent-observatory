@@ -92,11 +92,11 @@ test("TT-3: o detalhe abre pelo mouse, pelo toque e pelo teclado", async ({ page
   const app = await start();
   await abre(page, app.url("/tipos-de-tarefas"));
   await expect.poll(() => ids(page)).toEqual(ORDEM);
-  await lista(page).locator('[data-tipo="tela-inventada"]').click();
+  await page.getByTestId("tipos-lista").locator('[data-tipo="tela-inventada"]').click();
   await expect(detalhe(page)).toHaveAttribute("data-detalhe", "tela-inventada");
-  await lista(page).locator('[data-tipo="dados-inventados"]').tap();
+  await page.getByTestId("tipos-lista").locator('[data-tipo="dados-inventados"]').tap();
   await expect(detalhe(page)).toHaveAttribute("data-detalhe", "dados-inventados");
-  await lista(page).locator('[data-tipo="geral-inventado"]').focus();
+  await page.getByTestId("tipos-lista").locator('[data-tipo="geral-inventado"]').focus();
   await page.keyboard.press("Enter");
   await expect(detalhe(page)).toHaveAttribute("data-detalhe", "geral-inventado");
 });
@@ -104,7 +104,7 @@ test("TT-3: o detalhe abre pelo mouse, pelo toque e pelo teclado", async ({ page
 test("TT-4: com dez casos há p90 e p99; com nove, só mediana e maior", async ({ page, start }) => {
   const app = await start();
   await abre(page, app.url("/tipos-de-tarefas"));
-  await lista(page).locator('[data-tipo="tela-inventada"]').click();
+  await page.getByTestId("tipos-lista").locator('[data-tipo="tela-inventada"]').click();
   const tempo = medida(page, "tempo");
   await expect(tempo).toHaveAttribute("data-casos", "10");
   await expect(tempo).toHaveAttribute("data-mediana", "1950");
@@ -112,7 +112,7 @@ test("TT-4: com dez casos há p90 e p99; com nove, só mediana e maior", async (
   await expect(tempo).toHaveAttribute("data-p99", "5730");
   await expect(tempo).toHaveAttribute("data-maior", "6000");
   await expect(medida(page, "testes")).toHaveAttribute("data-mediana", "5");
-  await lista(page).locator('[data-tipo="dados-inventados"]').click();
+  await page.getByTestId("tipos-lista").locator('[data-tipo="dados-inventados"]').click();
   await expect(medida(page, "tempo")).toHaveAttribute("data-casos", "9");
   await expect(medida(page, "tempo")).toHaveAttribute("data-mediana", "1500");
   await expect(medida(page, "tempo")).toHaveAttribute("data-maior", "2700");
@@ -143,15 +143,16 @@ test("TT-7: a tela troca de idioma: título e nomes do servidor em inglês", asy
   const app = await start();
   await abre(page, app.url("/tipos-de-tarefas"));
   await page.getByRole("radio", { name: "English (United States)", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Task Types");
-  await lista(page).locator('[data-tipo="tela-inventada"]').click();
+  await page.getByTestId("tipos-lista").locator('[data-tipo="tela-inventada"]').click();
   await expect(detalhe(page)).toContainText("Invented screen");
 });
 
 test("TT-8: a pausa da atualização ao vivo alterna o rótulo do botão", async ({ page, start }) => {
   const app = await start();
   await abre(page, app.url("/tipos-de-tarefas"));
+  await page.locator(".ao-vivo button").first().click();
   await page.getByRole("button", { name: "Pausar atualização", exact: true }).click();
   await expect(page.getByRole("button", { name: "Retomar atualização", exact: true })).toBeVisible();
 });
