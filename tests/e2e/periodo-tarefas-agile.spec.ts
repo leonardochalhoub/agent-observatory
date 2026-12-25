@@ -15,7 +15,8 @@ const total = (nanoUsd: number | null, tokens: number, durationMs: number, calls
 function tarefa(numero: number, inicio: number, fim: number | null) {
   return {
     id: `tarefa-sintetica-${numero}`, numero, titulo: `Tarefa sintética ${numero}`, estado: fim === null ? "em_andamento" : "concluida",
-    inicio: iso(inicio), fim: fim === null ? null : iso(fim), factory: "sem-factory", bot: "bot-a", execucoes: [], total: total(10, 100, HORA),
+    resumo: null, criadaEm: iso(inicio), atualizadaEm: iso(fim ?? inicio), terminadaEm: fim === null ? null : iso(fim), factory: "sem-factory", bot: "bot-a", execucoes: [], total: total(10, 100, HORA),
+    despachos: [{ ref: `ctx_${numero}`, latest: null, titulo: `Despacho ${numero}`, estado: "completed", inicio: iso(inicio), fim: fim === null ? null : iso(fim), execucoes: [], semSessao: false }],
   };
 }
 
