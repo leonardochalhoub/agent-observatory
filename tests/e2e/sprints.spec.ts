@@ -176,3 +176,38 @@ test("S-5 B-8 A-6 três idiomas, dois temas, 1272 × 649 e 390 × 844: nada rola
     }
   }
 });
+
+// S-6 (B-8, A-6): com as histórias e os controles da tela real, o botão Iniciar cabe inteiro na janela e na barra, e nada rola para o lado.
+// Dados do `estoqueDeTarefas` (três histórias): a busca, a medida e "Abrir todos" só aparecem com histórias.
+test("S-6 B-8 A-6 com histórias e controles da tela real, Iniciar cabe inteiro na janela e na barra", async ({ page, start }) => {
+  const app = await start({ env: { OBS_AGILE: registro(), OBS_NOW: AGORA }, prepare: estoqueDeTarefas });
+  for (const [largura, altura] of [
+    [984, 662],
+    [1248, 790],
+    [1272, 649],
+    [390, 844],
+  ] as const) {
+    const rotulo = `${largura}x${altura}`;
+    await page.setViewportSize({ width: largura, height: altura });
+    await page.goto(app.url(`/agile?factory=${FABRICA}`));
+    const barra = page.getByTestId("sprint-barra");
+    const botao = barra.getByRole("button", { name: INICIAR });
+    await expect(botao, rotulo).toBeVisible();
+    await expect(page.getByPlaceholder("Buscar épico ou história"), rotulo).toBeVisible();
+    await expect(page.getByRole("group", { name: "O que as barras medem" }), rotulo).toBeVisible();
+    await expect(page.getByRole("button", { name: "Abrir todos" }), rotulo).toBeVisible();
+    const caixa = (await botao.boundingBox())!;
+    const caixaBarra = (await barra.boundingBox())!;
+    expect(caixa.x, rotulo).toBeGreaterThanOrEqual(0);
+    expect(caixa.x + caixa.width, rotulo).toBeLessThanOrEqual(largura);
+    expect(caixa.y + caixa.height, rotulo).toBeLessThanOrEqual(altura);
+    expect(caixa.x + caixa.width, `${rotulo} botão fora da barra`).toBeLessThanOrEqual(caixaBarra.x + caixaBarra.width);
+    expect(caixa.y + caixa.height, `${rotulo} botão abaixo da barra`).toBeLessThanOrEqual(caixaBarra.y + caixaBarra.height);
+    expect(await barra.evaluate((e) => e.scrollWidth - e.clientWidth), `${rotulo} barra corta`).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${rotulo} rola para o lado`).toBeLessThanOrEqual(0);
+    if (largura >= 984) {
+      const rodape = (await page.getByRole("contentinfo").boundingBox())!;
+      expect(rodape.y + rodape.height, `${rotulo} rodapé fora da janela`).toBeLessThanOrEqual(altura);
+    }
+  }
+});

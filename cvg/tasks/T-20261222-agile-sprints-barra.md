@@ -1,0 +1,77 @@
+---
+id: T-20261222-agile-sprints-barra
+title: "Sprint na aba Agile: a barra cabe na linha do título"
+titulo: "Barra da sprint sem corte"
+status: ready
+format_version: 3
+profile: lite
+effort: XS
+budget_iterations: 3
+agent: any
+parent: (none)
+depends_on: []
+supersedes: (none)
+
+touches_paths:
+  - src/components/sprints.css
+creates_paths: []
+source_note: "F18a agile-sprints-barra (tela real a 984, 1248 e 1272 px)"
+created: 2026-12-25T06:00:00Z
+tags: []
+owner: (none)
+priority: P1
+severity: bug
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: claude
+tests:
+  na: "teste do supervisor (S-6 em tests/e2e/sprints.spec.ts), commitado antes do bind"
+---
+Papel: worker Bia | especialista-telas.
+
+# A barra da sprint cabe na linha do título (tarefa 302, folha XS)
+
+## Goal
+Na tela real, a barra da sprint inteira fica visível: o botão Iniciar não some nem sai da janela em 984, 1248 e 1272 px, com as histórias e os controles da aba.
+
+## Behavior
+- **B-8** — Com histórias e os controles da tela real (busca, medida, Abrir todos), o botão da barra cabe inteiro na janela e na própria barra, nada rola para o lado, e o rodapé fica dentro da janela nas larguras de desktop. [pedido: "botão de Fechar a sprint"] Prova: S-6.
+
+## Onde mexer
+1. `src/components/sprints.css` (muda): a barra vai para linha própria, com `flex-basis: 100%`, quebra (`flex-wrap: wrap`) e sem `overflow: hidden`, em toda largura. Nada mais muda.
+
+## Armadilhas
+- O corte de hoje vem de `overflow: hidden` e de `flex: 1 1 0` no `.agile-cab > .sprint-barra`: a barra fica com 60 px para 645 de conteúdo.
+
+## Success Criteria
+
+```bash
+# eval_2: a barra inteira em 984, 1248, 1272 e 390 px, com histórias e controles, no navegador (build e trava do e2e)
+eval_2() {
+  set -o pipefail
+  cd "$(git rev-parse --show-toplevel)" || return 1
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}"
+  npm run build 2>&1 | tail -40 || return 1
+  git checkout -q -- next-env.d.ts 2>/dev/null || true
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/sprints.spec.ts --workers=2 2>&1 | tail -40
+}
+```
+
+## Validation Card
+- Sim: o caso S-6 falha no código de hoje e passa com a correção.
+
+## Exit Check
+- `eval_2` sai com 0.
+
+## Sem prova
+- A aparência fina da barra: nenhum teste compara pixels.
+
+## Do-Not-Touch
+- `src/components/Agile.tsx`
+- `src/i18n/agile.json`
+- `tests/e2e/sprints.spec.ts`
+- `src/server/agile/sprints.ts`
