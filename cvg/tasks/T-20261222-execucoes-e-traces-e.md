@@ -1,5 +1,5 @@
 ---
-id: T-20261222-execucoes-e-traces-d
+id: T-20261222-execucoes-e-traces-e
 title: "Execuções e Traces obedecem à factory escolhida, com o número de cada linha da lista"
 titulo: "Execuções e Traces na factory"
 status: ready
@@ -41,10 +41,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Lídia
-signed_off_at: 2026-12-25T01:07:18Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:419908767c8a3e367066ae95e8b3e6c2d064ae64d88de31dc785c145880d080e
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Guto | especialista-telas.
 
@@ -62,9 +61,9 @@ Decisões que valem aqui: D2 (um número por linha, o da aba aberta), D3 (a esco
 
 ## Ciclo anterior
 
-- causa: os seis casos vermelhos eram erro de teste
-- correcao: medir dentro da faixa, aceitar a conta da faixa e usar as frases do contrato
-- skill: factory-licoes
+- causa: AS-7 cobrava 200 ms e caiu duas vezes no aceite com a máquina carregada
+- correcao: o pedido já fica seguro pelo teste; prazo de 5 s
+- skill: teste com pedido seguro não cobra prazo curto
 
 ## Goal
 
