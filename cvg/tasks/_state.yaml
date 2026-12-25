@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T12:00:00Z
-graph_revision_digest: sha256:e80a12f08ea9c286fb3fa8188a935c967d9102ef6472465444abb5f41fce7e54
+graph_revision_digest: sha256:ee880155c5e9821c62aae917ab6d1e78804306b3ab10dc627fa3eeda97f07af5
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -2207,6 +2207,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:00:00Z
   validator_version: 2
+- id: T-20261222-risco-primeiro
+  path: cvg/tasks/T-20261222-risco-primeiro.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
 - id: T-20261222-rodape-c2
   path: cvg/tasks/T-20261222-rodape-c2.md
   status: ready
@@ -3145,6 +3151,7 @@ ready_queue:
   - T-20261222-relogio-ate-concluir
   - T-20261222-respostas-prontas
   - T-20261222-risco-licoes
+  - T-20261222-risco-primeiro
   - T-20261222-rodape-c2
   - T-20261222-saida-do-juiz
   - T-20261222-seletor-bonito
@@ -3218,8 +3225,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 462
-  ready: 433
+  total: 463
+  ready: 434
   in_progress: 0
   blocked: 0
   done: 0
