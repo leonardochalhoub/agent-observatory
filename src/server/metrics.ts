@@ -1528,6 +1528,7 @@ export const FIELD_RULES: Record<string, string> = {
   inicio: "Menor timestamp da execução",
   fim: "Maior timestamp da execução",
   duracao: "Fim − início (tempo de parede, inclui esperas)",
+  trabalho: "Horas de agente: o trabalho de cada agente. Pausa de até 10 min conta; pergunta e espera de você ficam de fora.",
   instante: "Timestamp do registro",
 };
 
