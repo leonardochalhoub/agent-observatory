@@ -158,6 +158,17 @@ test("DS-1 (R-9, F4): sem o seu valor, o painel tem a pergunta, sete cartas, o b
   expect(await estilo(page, ".carta", ["border-top-width", "border-top-left-radius", "font-size"])).toEqual(["1px", "10px", "20px"]);
   expect(await estilo(page, ".lado", ["border-top-style", "border-top-left-radius", "text-align"])).toEqual(["dashed", "12px", "center"]);
   expect(await estilo(page, ".lado strong", ["font-size"])).toEqual(["30px"]);
+  // nota do Designer: textos dos quadros com 12 px, cadeado grande, a linha do meio com a mesma altura nos três
+  for (const i of [0, 1, 2]) expect(await quadros(page).nth(i).locator("small").evaluate((el) => getComputedStyle(el).fontSize)).toBe("12px");
+  expect((await quadros(page).getByRole("img", { name: "escondido" }).boundingBox())!.height).toBeGreaterThanOrEqual(30);
+  for (const alvo of ["span", "strong", "small"]) {
+    const ys = await Promise.all([0, 1, 2].map(async (i) => Math.round((await quadros(page).nth(i).locator(alvo).boundingBox())!.y)));
+    expect(ys, alvo).toEqual([ys[0], ys[0], ys[0]]);
+  }
+  // o botão desativado é preenchido e sem contorno
+  const dar = await painel(page).getByRole("button", { name: "Escolha uma carta" }).evaluate((el) => [getComputedStyle(el).borderTopColor, getComputedStyle(el).backgroundColor]);
+  expect(dar[0]).toBe("rgba(0, 0, 0, 0)");
+  expect(dar[1]).not.toBe("rgba(0, 0, 0, 0)");
   const caixas = await Promise.all([0, 1, 2].map(async (i) => (await quadros(page).nth(i).boundingBox())!));
   expect(caixas.map((c) => Math.round(c.y))).toEqual([Math.round(caixas[0]!.y), Math.round(caixas[0]!.y), Math.round(caixas[0]!.y)]);
   // o painel vem antes da conversa
@@ -200,4 +211,41 @@ test("DS-4 (R-8): a 390 px as cartas quebram a linha e os três quadros cabem, s
     const c = (await quadros(page).nth(i).boundingBox())!;
     expect(c.x + c.width).toBeLessThanOrEqual(390);
   }
+  // no celular, Pontos vem antes dos Detalhes e aparece na primeira tela
+  const p = (await painel(page).boundingBox())!;
+  expect(p.y).toBeLessThan((await page.locator(".conversa-detalhes").boundingBox())!.y);
+  expect(p.y).toBeLessThan(844);
+});
+
+/** Contraste entre a borda da primeira carta e o fundo do painel (fórmula do WCAG). */
+const contrasteDaCarta = (page: Page) =>
+  painel(page).evaluate((el) => {
+    const lum = (cor: string) => {
+      const [r, g, b] = cor.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+        const c = Number(v) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const [a, b] = [lum(getComputedStyle(el.querySelector(".carta")!).borderTopColor), lum(getComputedStyle(el).backgroundColor)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+
+for (const tema of ["dark", "light"] as const)
+  test(`DS-5 (Designer): a borda da carta tem contraste de pelo menos 3:1 no tema ${tema}`, async ({ page, start }) => {
+    await page.emulateMedia({ colorScheme: tema });
+    const app = await start();
+    await abre(page, app, semDono, []);
+    await expect(painel(page).locator(".carta")).toHaveCount(7);
+    expect(await contrasteDaCarta(page)).toBeGreaterThanOrEqual(3);
+  });
+
+test("DS-6 (Designer): concluída sem o seu palpite não pede carta: diz que ficou sem palpite e mostra o medido", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app, { coluna: "concluida", pontos: null, medidoMin: 90, comparacao: null, terminadaEm: "2026-12-22T11:30:00Z" }, []);
+  await expect(painel(page).getByText("Ficou sem palpite seu.")).toBeVisible();
+  await expect(painel(page).locator(".carta")).toHaveCount(0);
+  await expect(painel(page).getByText("Quanto você acha que esta tarefa vale?")).toHaveCount(0);
+  await expect(painel(page).getByRole("button", { name: "Escolha uma carta" })).toHaveCount(0);
+  await expect(quadros(page).nth(2).locator("strong")).toHaveText("1 h 30 min");
 });
