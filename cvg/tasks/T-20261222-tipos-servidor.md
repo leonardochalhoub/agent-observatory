@@ -17,8 +17,11 @@ touches_paths:
 creates_paths:
   - src/server/tipos.ts
   - src/app/api/tipos/route.ts
+  - tests/unit/tipos.spec.ts
+  - tests/fixtures/tipos/tabela.json
+  - tests/fixtures/tipos/casos.json
 source_note: "F18a tipos-servidor"
-created: 2026-12-25T16:18:35Z
+created: 2026-12-25T16:19:13Z
 tags: []
 owner: (none)
 priority: P1
@@ -49,7 +52,8 @@ Papel: worker Caio | especialista-dados-ts.
 # Tipos de tarefa: conta por tipo no servidor
 
 ## Pedido do dono
-- Tarefa 315, parte 2 da spec v1 (25/12/2026): a conta por tipo no servidor. Cada tarefa e etapa tem um tipo, e o servidor mede tempo, tokens, custo e testes de cada tipo.
+- "você fala sobre tipo de tarefa. não temos uma tabela para isso. Crie, já com metadados completos, e adicione uma opção Tipos de Tarefas dentro do menu"
+- "não use apenas a mediana, use o p90 e o 99 também para suas comparações"
 
 ## Contrato
 - Folha de servidor: `src/server/tipos.ts` (tabela, classificação e medidas) e `src/app/api/tipos/route.ts` (a rota, no molde de `src/app/api/desempenho/route.ts`). Sem tela, sem menu: isso é a folha 3.
@@ -63,12 +67,12 @@ Papel: worker Caio | especialista-dados-ts.
 - Conta de quantil: `medidas()` de `src/lib/medidas.ts`, a única do painel.
 
 ## Behavior
-- **B-1** — A tabela é um arquivo só, lido de `OBS_TIPOS` (padrão `~/fabrica/tipos/tipos.json`). Sem arquivo, a resposta traz o aviso `sem-tabela` e nenhum tipo (R-1, D1) [pedido: "uma tabela só de tipos" (spec R-1)]
-- **B-2** — Tipo com um campo obrigatório faltando é recusado dizendo qual: `<id>: falta <campo>`, com subcampo em ponto (`testes.tela`); `reconhecer` sem nenhum critério conta como falta. A rota responde 422 com o mesmo texto em `erro` (A-2, R-2) [pedido: "metadados completos" (P1)]
-- **B-3** — Tempo, tokens, custo e testes de cada tipo saem como casos, mediana, p90, p99 e maior, pela `medidas()`. Com menos de dez casos, p90 e p99 são nulos; mediana e maior ficam (R-3, D3) [pedido: "use o p90 e o 99 também" (P2)]
-- **B-4** — Cada etapa e cada tarefa cai na primeira linha do mesmo nível em que todo critério não vazio casa (AND entre critérios, OU dentro de cada lista). O que não casa é "sem tipo", contado por nível (R-4) [pedido: "o que não couber fica em \"sem tipo\"" (spec R-4)]
-- **B-5** — Tokens ou custo sem dado (sem contagem, sem preço) saem da conta e são contados em `tokensSemDado` e `custoSemDado`. Zero nunca entra no lugar; sem nenhum valor, a medida é nula (FORMATO: "custo não calculado") [pedido: "Tempo, tokens, custo e quantidade de testes de cada tipo" (spec R-3)]
-- **B-6** — `GET /api/tipos` aceita `periodo` (padrão `semana`, mesmos valores de desempenho) e `factory` (opcional). Valor inválido dá 400. A resposta traz `tipos` na ordem da tabela, `semTipo` por nível e `avisos`. A rota está em `ROTAS` (R-6, D4) [pedido: "obedecer aos filtros de factory e período" (spec R-6)]
+- **B-1** — A tabela é um arquivo só, lido de `OBS_TIPOS` (padrão `~/fabrica/tipos/tipos.json`). Sem arquivo, a resposta traz o aviso `sem-tabela` e nenhum tipo (R-1, D1) [pedido: "não temos uma tabela para isso"]
+- **B-2** — Tipo com um campo obrigatório faltando é recusado dizendo qual: `<id>: falta <campo>`, com subcampo em ponto (`testes.tela`); `reconhecer` sem nenhum critério conta como falta. A rota responde 422 com o mesmo texto em `erro` (A-2, R-2) [pedido: "já com metadados completos"]
+- **B-3** — Tempo, tokens, custo e testes de cada tipo saem como casos, mediana, p90, p99 e maior, pela `medidas()`. Com menos de dez casos, p90 e p99 são nulos; mediana e maior ficam (R-3, D3) [pedido: "use o p90 e o 99 também"]
+- **B-4** — Cada etapa e cada tarefa cai na primeira linha do mesmo nível em que todo critério não vazio casa (AND entre critérios, OU dentro de cada lista). O que não casa é "sem tipo", contado por nível (R-4) [pedido: "você fala sobre tipo de tarefa"]
+- **B-5** — Tokens ou custo sem dado (sem contagem, sem preço) saem da conta e são contados em `tokensSemDado` e `custoSemDado`. Zero nunca entra no lugar; sem nenhum valor, a medida é nula (FORMATO: "custo não calculado") [pedido: "para suas comparações"]
+- **B-6** — `GET /api/tipos` aceita `periodo` (padrão `semana`, mesmos valores de desempenho) e `factory` (opcional). Valor inválido dá 400. A resposta traz `tipos` na ordem da tabela, `semTipo` por nível e `avisos`. A rota está em `ROTAS` (R-6, D4) [pedido: "Tipos de Tarefas dentro do menu"]
 
 ## Bordas
 - vazio: sem caso nenhum, toda medida é nula e a contagem é zero (test "sem caso nenhum, toda medida é nula e a contagem é zero")
