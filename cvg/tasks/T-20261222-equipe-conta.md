@@ -1,5 +1,5 @@
 ---
-id: T-20261225-equipe-conta
+id: T-20261222-equipe-conta
 title: "Tokenomics: custo da equipe por mês e prazo em conta pura"
 titulo: "Equipe com custo por mês e prazo, em conta pura"
 status: ready
@@ -38,6 +38,10 @@ tests:
   paths:
     - tests/unit/equipe-conta.spec.ts
     - tests/unit/tokenomics.spec.ts
+signed_off: true
+signed_off_by: supervisor:Cecília
+signed_off_at: 2026-12-25T03:52:56Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8b992c0294d63b9e646cfcd53290935e74059146cfbded70254bb88824b18935
 ---
 
 Papel: worker Lia | especialista-dados-ts.
@@ -172,7 +176,7 @@ eval_2
 Apagar `src/lib/equipe.ts`, tirar a chave `equipe` de `config/tokenomics.json` e copiar de novo a config para `tests/fixtures/tokenomics-config.json`. A aba não muda nesta folha, então não há tela para reverter.
 
 ## Papéis
-- supervisor: Dora | agentspec:architect:genai-architect
+- supervisor: Cecília | agentspec:architect:genai-architect
 - worker: Lia | especialista-dados-ts
 - juiz: Teo | agentspec:python:code-reviewer
 
