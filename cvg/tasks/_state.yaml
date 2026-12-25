@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T04:26:47Z
-graph_revision_digest: sha256:9231e687528c63abed0e752192b96dc0a0d70b573c2b29a76dc6ae89dbad8640
+graph_revision_digest: sha256:57f54461aa00f581dc2ec86d3ad0047bde167d5c6cef4d4bf36596b7d3e7eb49
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1511,6 +1511,18 @@ tasks:
   effort: S
   last_validated: 2026-12-25T04:26:47Z
   validator_version: 2
+- id: T-20261222-desempenho-na-factory-d
+  path: cvg/tasks/T-20261222-desempenho-na-factory-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T04:26:47Z
+  validator_version: 2
+- id: T-20261222-desempenho-na-factory
+  path: cvg/tasks/T-20261222-desempenho-na-factory.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T04:26:47Z
+  validator_version: 2
 - id: T-20261222-desempenho-na-hora
   path: cvg/tasks/T-20261222-desempenho-na-hora.md
   status: ready
@@ -2825,6 +2837,8 @@ ready_queue:
   - T-20261222-desempenho-causas
   - T-20261222-desempenho-etapas
   - T-20261222-desempenho-linha-alheia
+  - T-20261222-desempenho-na-factory-d
+  - T-20261222-desempenho-na-factory
   - T-20261222-desempenho-na-hora
   - T-20261222-desempenho-relogio
   - T-20261222-desempenho-rota
@@ -2980,8 +2994,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 428
-  ready: 399
+  total: 430
+  ready: 401
   in_progress: 0
   blocked: 0
   done: 0

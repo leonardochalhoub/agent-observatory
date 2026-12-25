@@ -1,12 +1,13 @@
 "use client";
 import "./desempenho.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { RecorteDaLista, useCaminho } from "./Caminho";
+import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
+import { enderecoDaFactory, useFactory } from "./FactoryNoTopo";
 import { useIdioma } from "./Idioma";
-import { dataCurta, int } from "./format";
+import { contagem as conta, dataCurta, int } from "./format";
 import { DesempenhoCausas, linhasDasCausas, type ChaveDaCausa } from "./DesempenhoCausas";
 import { DesempenhoLicoes, FILTROS, mostra, type Filtro } from "./DesempenhoLicoes";
 import { DesempenhoCiclo, DesempenhoPesa, type Bloco } from "./DesempenhoCiclo";
@@ -618,14 +619,37 @@ const AVISO: Record<Resposta["avisos"][number]["tipo"], Chave> = {
   "espera-nao-registrada": "Tarefas sem registro da espera pelo dono: {n}. Nelas o tempo real é o relógio inteiro.",
 };
 
+/** O texto de um número da lista da faixa. Função de módulo: a faixa a recebe e não muda a cada render. */
+const escreve = (n: number) => conta(n, "{n} tarefa", "{n} tarefas");
+
 export function Desempenho() {
   useIdioma();
   const params = useSearchParams();
   const periodo = PERIODOS.find(([chave]) => chave === params.get("periodo"))?.[0] ?? "mes";
-  const { alvo } = useCaminho();
+  const { alvo, mostraTitulo, mostraNumeros, fabricas } = useCaminho();
   const recorte = alvo?.startsWith("factory=") ? alvo : null;
+  // a factory escolhida na faixa (o id); a aba mostra só ela quando há recorte
+  const factory = useFactory();
   const aoVivo = useLiveCalmo(30_000);
-  const { data, falhou, tentar } = useBusca<Resposta>(`/api/desempenho?periodo=${periodo}${recorte ? `&${recorte}` : ""}`, aoVivo);
+  // com factory, o último dado segue na tela (marcado como antigo) até o novo chegar
+  const { data, falhou, tentar, trocando } = useBusca<Resposta>(`/api/desempenho?periodo=${periodo}${recorte ? `&${recorte}` : ""}`, aoVivo, { trocando: true });
+  // a conta da faixa sai do pedido sem factory= (só ele traz porFactory); sem recorte, é a da própria aba
+  const contaDaFaixa = useBusca<Resposta>(recorte ? `/api/desempenho?periodo=${periodo}` : null, aoVivo);
+  const contada = recorte ? contaDaFaixa.data : data;
+  const [, rotuloDoPeriodo] = PERIODOS.find(([chave]) => chave === periodo)!;
+  // sem a conta, a linha fica sem número (nunca zero)
+  const numeros = useMemo<Numeros>(() => {
+    if (!contada?.porFactory) return null;
+    // "Sem factory" é o que sobra do total; as declaradas vêm do servidor
+    const declaradas = Object.entries(contada.porFactory).filter(([id]) => id !== "sem-factory");
+    const total = contada.tarefas.length;
+    const porId: Record<string, number> = Object.fromEntries(declaradas);
+    porId["sem-factory"] = total - declaradas.reduce((soma, [, n]) => soma + n, 0);
+    return { texto: escreve, total, porId };
+  }, [contada]);
+  // a factory sem tarefa medida no período: só quando o dado dela já chegou (não o antigo)
+  const vazia = recorte !== null && data !== null && !trocando && data.tarefas.length === 0;
+  const nomeDaFactory = (fabricas?.find((f) => f.id === factory)?.nome ?? factory ?? "").replace(/^Factory /, "");
   // o link da página de uma tarefa (`?tarefa=` sem `visao`) abre Tarefas
   const visao: Visao = VISOES.find(([chave]) => chave === params.get("visao"))?.[0] ?? (params.get("visao") === null && params.has("tarefa") ? "tarefas" : "licoes");
   const filtro: Filtro = FILTROS.find(([chave]) => chave === params.get("licao"))?.[0] ?? "todas";
@@ -663,6 +687,15 @@ export function Desempenho() {
     seta.focus();
     setFocar(null);
   });
+  // o nome da aba vai para a faixa (o h1 mora lá); a conta vai para as linhas da lista dela
+  useEffect(() => {
+    mostraTitulo("Desempenho");
+    return () => mostraTitulo(null);
+  }, [mostraTitulo]);
+  useEffect(() => {
+    mostraNumeros(numeros);
+    return () => mostraNumeros(null);
+  }, [numeros, mostraNumeros]);
   const causas = data ? linhasDasCausas(data.causas, data.tarefas, data.numeros.base) : [];
   const quantas: Record<Visao, number> = { tarefas: data?.tarefas.length ?? 0, causas: causas.length, licoes: data?.licoes.length ?? 0, partida: linhasDaPartida(data?.partida?.linhas ?? []).length };
   const visoes = (
@@ -702,7 +735,6 @@ export function Desempenho() {
   return (
     <div className="desempenho" ref={raiz}>
       <div className="desempenho-cab">
-        <h1>{t("Desempenho")}</h1>
         <div className="filtros">
           <div role="group" aria-label={t("Período")} className="periodos">
             {PERIODOS.map(([chave, rotulo]) => (
@@ -717,7 +749,7 @@ export function Desempenho() {
       {!data && falhou ? (
         <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} />
       ) : (
-        <>
+        <div aria-busy={trocando} style={trocando ? { opacity: 0.55 } : undefined}>
           {avisos.length > 0 && (
             <ul className="desempenho-avisos" data-testid="desempenho-avisos">
               {avisos.map((a) => (
@@ -729,6 +761,15 @@ export function Desempenho() {
           <DesempenhoPesa data={data} linhas={causas} abre={abreCausa} />
           {!data ? (
             <Estado tipo="carregando" linhas={6} />
+          ) : vazia ? (
+            <>
+              {trilho(null)}
+              <Estado
+                tipo="vazio"
+                texto={t("A factory «{nome}» não tem tarefas medidas em {periodo}.", { nome: nomeDaFactory, periodo: t(rotuloDoPeriodo) })}
+                acao={{ rotulo: t("Todas as factories"), onClick: () => window.history.pushState(null, "", `${window.location.pathname}${enderecoDaFactory(window.location.search, null)}`) }}
+              />
+            </>
           ) : visao === "tarefas" ? (
             <Tarefas
               tarefas={data.tarefas}
@@ -753,7 +794,7 @@ export function Desempenho() {
               <DesempenhoLicoes key={filtro} licoes={data.licoes} filtro={filtro} quantas={recorte?.startsWith("factory=") ? 2 : 3} />
             </>
           )}
-        </>
+        </div>
       )}
     </div>
   );

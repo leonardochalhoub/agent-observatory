@@ -28,15 +28,18 @@ test("DT-1: aba depois de Factories, título, e a rota recebe período e factory
   await expect(page.locator("header.top nav a")).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas", "Execuções", "Traces", "FinOps", "Tokenomics"]);
   await expect(page.locator("header.top nav .mais")).toHaveText("Desempenho");
   await expect(page).toHaveTitle("Desempenho · Agent Observatory");
-  await expect(page.locator("main h1")).toHaveText("Desempenho");
+  // o nome da aba é o h1 da faixa, fora de <main> (folha 3, B-4)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Desempenho");
   await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => pedidos.at(-1)?.toString()).toBe("periodo=mes");
   await page.getByTestId("periodo-semana").click();
   await expect.poll(() => pedidos.at(-1)?.toString()).toBe("periodo=semana");
   await expect(page).toHaveURL(/periodo=semana/);
   await page.goto(app.url("/desempenho?visao=tarefas&periodo=dia&factory=horta"));
-  await expect.poll(() => pedidos.at(-1)?.toString()).toBe("periodo=dia&factory=horta");
-  await expect(page.getByTestId("recorte")).toBeVisible();
+  // o último pedido pode ser o da conta da faixa, sem factory= (B-7)
+  await expect.poll(() => pedidos.map(String)).toContain("periodo=dia&factory=horta");
+  // a factory não tem pílula de recorte: ela está na faixa
+  await expect(page.getByTestId("recorte")).toHaveCount(0);
   await expect(linhas(page).first().locator(".fac")).toHaveCount(0);
 });
 
