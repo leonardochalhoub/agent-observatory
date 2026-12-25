@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T12:00:00Z
-graph_revision_digest: sha256:ee880155c5e9821c62aae917ab6d1e78804306b3ab10dc627fa3eeda97f07af5
+graph_revision_digest: sha256:9a889e6cb23e579ddd16a57c7451afa322c49ea1c758b107f34f04d09fc5bbbf
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1247,6 +1247,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:00:00Z
   validator_version: 2
+- id: T-20261222-agile-agenda-g
+  path: cvg/tasks/T-20261222-agile-agenda-g.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
 - id: T-20261222-agile-chave-e
   path: cvg/tasks/T-20261222-agile-chave-e.md
   status: ready
@@ -2213,6 +2219,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T12:00:00Z
   validator_version: 2
+- id: T-20261222-risco-recusada
+  path: cvg/tasks/T-20261222-risco-recusada.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T12:00:00Z
+  validator_version: 2
 - id: T-20261222-rodape-c2
   path: cvg/tasks/T-20261222-rodape-c2.md
   status: ready
@@ -2991,6 +3003,7 @@ ready_queue:
   - T-20261222-agentes-medidas
   - T-20261222-agentes-rankings-c2
   - T-20261222-agile-agenda-e
+  - T-20261222-agile-agenda-g
   - T-20261222-agile-chave-e
   - T-20261222-agile-conversa
   - T-20261222-agile-epico
@@ -3152,6 +3165,7 @@ ready_queue:
   - T-20261222-respostas-prontas
   - T-20261222-risco-licoes
   - T-20261222-risco-primeiro
+  - T-20261222-risco-recusada
   - T-20261222-rodape-c2
   - T-20261222-saida-do-juiz
   - T-20261222-seletor-bonito
@@ -3225,8 +3239,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 463
-  ready: 434
+  total: 465
+  ready: 436
   in_progress: 0
   blocked: 0
   done: 0

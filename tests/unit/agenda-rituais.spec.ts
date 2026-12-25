@@ -83,11 +83,12 @@ test("RIT-5 B-4 A-3 a sugestão de Refinamento tem a razão (n histórias sem po
 });
 
 // RIT-6 (B-5, R-3): sugestão e aceite não entram em rituaisPadrao: a lista padrão é só o que nasce com a sprint.
+// 304: a sugestão ganha a chave e os campos de edição (titulo e pauta nulos quando não editados); os valores de 303 não mudam.
 test("RIT-6 B-5 o ritual sugerido não está na lista padrão: só entra na agenda depois do aceite", () => {
   expect(rituaisPadrao(S26).some((r) => r.tipo === "Refinamento")).toBe(false);
   const estado = estadoDosRituais(FABRICA, AGORA, 2);
   expect(estado.rituais).toHaveLength(12);
-  expect(estado.sugestao).toEqual({ tipo: "Refinamento", dia: "2026-12-16", inicio: 900, duracao: 60, n: 2, aceita: false });
+  expect(estado.sugestao).toMatchObject({ chave: "Refinamento", tipo: "Refinamento", dia: "2026-12-16", inicio: 900, duracao: 60, n: 2, aceita: false, titulo: null, pauta: null, editado: false });
 });
 
 // RIT-7 (B-6, A-4): os cartões nascem com as durações do R-4: Planning 2 h, Daily 15 min, Review 1 h, Retrospectiva 45 min, Refinamento 1 h.
@@ -132,12 +133,13 @@ test("RIT-9 B-5 A-3 aceitar entra na agenda; cancelar e desfazer acrescentam lin
   expect(JSON.parse(linhas()[0]!)).toMatchObject({ v: 1, tipo: "ritual-aceito", factory: FABRICA, ano: 2026, numero: 26, chave: "Refinamento", em: AGORA.toISOString() });
 });
 
-// RIT-10 (recusas, B-5): chave que não é a sugestão, sugestão sem histórias sem pontos, aceitar duas vezes, cancelar o que não foi aceito,
-// e factory que não existe: cada um recusa e não grava nada.
-test("RIT-10 B-5 recusas: chave desconhecida, sem sugestão, aceite repetido, cancelar sem aceite e factory desconhecida não gravam", () => {
-  expect(acaoDoRitual(FABRICA, "aceitar", "Planning", AGORA, 2)).toEqual({ ok: false, motivo: "chave-desconhecida" });
+// RIT-10 (recusas, B-5): chave que não é da sprint, aceitar sem sugestão, aceite repetido e factory que não existe: cada um recusa e não grava nada.
+// 304: cancelar a sugestão ainda não aceita passou a ser permitido (tira o cartão, R-3): está em EDT-5, não aqui. "nao-aceita" saiu.
+// Conta: "Planning" é chave da sprint, mas só a sugestão de Refinamento se aceita: sem-sugestao. "Pizza" não é chave de sprint nenhuma.
+test("RIT-10 B-5 recusas: chave desconhecida, aceitar sem sugestão, aceite repetido e factory desconhecida não gravam", () => {
+  expect(acaoDoRitual(FABRICA, "aceitar", "Pizza", AGORA, 2)).toEqual({ ok: false, motivo: "chave-desconhecida" });
+  expect(acaoDoRitual(FABRICA, "aceitar", "Planning", AGORA, 2)).toEqual({ ok: false, motivo: "sem-sugestao" });
   expect(acaoDoRitual(FABRICA, "aceitar", "Refinamento", AGORA, 0)).toEqual({ ok: false, motivo: "sem-sugestao" });
-  expect(acaoDoRitual(FABRICA, "cancelar", "Refinamento", AGORA, 2)).toEqual({ ok: false, motivo: "nao-aceita" });
   expect(acaoDoRitual("loja-horta", "aceitar", "Refinamento", AGORA, 2)).toEqual({ ok: false, motivo: "factory-desconhecida" });
   expect(existsSync(arquivo())).toBe(false);
   expect(acaoDoRitual(FABRICA, "aceitar", "Refinamento", AGORA, 2).ok).toBe(true);
