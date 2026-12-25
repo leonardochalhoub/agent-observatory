@@ -39,9 +39,10 @@ source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
 evidence_refs: []
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Dalva
+signed_off_at: 2026-12-25T04:48:26Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:112d70a044a6200a69555d9b983fbfe6da8dffba0950389fce255e1b1feb5ccd
 ---
 Papel: worker Iago | especialista-dados-ts; leia a definição e atue como tal. Modelo de partida: Haiku 5.5 `high`.
 Papéis: supervisor | agentspec:architect:genai-architect; juiz | agentspec:python:code-reviewer.
