@@ -45,9 +45,10 @@ tests:
     - tests/unit/horas.spec.ts
     - tests/e2e/dashboard-tres-tempos.spec.ts
     - tests/e2e/idioma-principal.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Sofia
+signed_off_at: 2026-12-25T16:45:02Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:200fb94c95d018bb96322e9dc511c8b7f2a0241e2df62f01c9b3897d840111dd
 ---
 Papel: worker Nina | especialista-telas.
 
