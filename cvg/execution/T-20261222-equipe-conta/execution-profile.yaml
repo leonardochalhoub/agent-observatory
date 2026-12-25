@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-equipe-conta@b1beab3cbedb",
+    "epoch": "T-20261222-equipe-conta@dc6444c1e3d2",
     "grants": [
       {
         "capability": "fs.read",
@@ -310,7 +310,7 @@
     "id": "T-20261222-equipe-conta",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-equipe-conta.md",
-      "sha256": "b1beab3cbedbf9214c3bcb14d303e2f59a5b99f5a3c7ca03d9b395efca7cf41c"
+      "sha256": "dc6444c1e3d2593a4951c7b8d8935f28a57049fb93767fbd080ff28c490be24b"
     }
   },
   "topology": {
