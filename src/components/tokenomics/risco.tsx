@@ -1,8 +1,11 @@
+"use client";
 // Bloco "risco": três cartões do que dá errado ao contratar. De cada lado, a pessoa (traço tracejado) e a factory (traço cheio).
 // Os números fixos vêm de config/tokenomics.json (chave lado) e da conta de custoPessoaMes. O lado da factory diz "sem dado"
 // até o registro do risco medido chegar: o número nunca vira zero.
 import { custoPessoaMes, type EquipeCfg } from "@/lib/equipe";
+import type { RespostaComo } from "@/lib/como";
 import { numero, tk } from "../format";
+import { useJson } from "../data";
 
 type Fonte = { titulo: string; url: string; consulta: string };
 /** A chave `lado` de config/tokenomics.json. */
@@ -28,13 +31,14 @@ function Fontes({ fontes }: { fontes: Fonte[] }) {
   );
 }
 
-/** O lado da factory: o número do registro, ou "sem dado" com o motivo. */
-function LadoFactory({ valor }: { valor: string | null }) {
+/** O lado da factory: o número do registro, ou "sem dado" com o motivo. `nota` aparece só quando há número. */
+function LadoFactory({ valor, nota }: { valor: string | null; nota?: string }) {
   return (
     <div data-lado="factory">
       <span className="rotulo">{tk("Factory")}</span>
       <b>{valor ?? tk("sem dado")}</b>
       {valor === null && <p>{tk("falta o registro do risco medido")}</p>}
+      {nota !== undefined && <p>{nota}</p>}
     </div>
   );
 }
@@ -44,6 +48,9 @@ export function Risco({ cfg, lado, risco }: { cfg: EquipeCfg; lado: LadoCfg; ris
   const meses = lado.contratar.dias / DIAS_POR_MES;
   const mil = numero((meses * custoPessoaMes(cfg, "pleno", 1)) / 1000, 1);
   const r = (c: Cartao) => risco?.[c] ?? null;
+  // as lições escritas vêm da mesma medida de "Como trabalhamos"; sem medida, o lado diz "sem dado"
+  const como = useJson<RespostaComo>("/api/agile/como");
+  const n = como?.estado === "ok" ? como.medida.numeros.licoes : null;
   return (
     <div className="risco" data-bloco="risco">
       <h2>{tk("Contratar tem risco; aqui o risco é medido")}</h2>
@@ -81,7 +88,10 @@ export function Risco({ cfg, lado, risco }: { cfg: EquipeCfg; lado: LadoCfg; ris
               <p>{tk("de quem sai; rotatividade de {r}", { r: lado.sair.rotatividade })}</p>
               <Fontes fontes={lado.sair.fontes} />
             </div>
-            <LadoFactory valor={r("sair")} />
+            <LadoFactory
+              valor={n === null ? r("sair") : tk("{n} lições escritas", { n: numero(n) })}
+              nota={n === null ? undefined : tk("o que uma tentativa ensina fica escrito para a próxima")}
+            />
           </div>
         </article>
       </div>
