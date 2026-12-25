@@ -14,6 +14,7 @@ supersedes: (none)
 
 touches_paths:
   - src/components/tokenomics/equipe.tsx
+  - src/components/tokenomics/engenheiro.tsx
   - src/app/tokenomics/page.tsx
   - src/components/tokenomics.css
   - src/i18n/tokenomics.json
@@ -53,6 +54,7 @@ Papel: worker Lia | especialista-telas.
 # Tokenomics: a equipe na tela, com descontos e N vezes
 
 ## Pedido do dono
+"faixa em um eixo que começa em zero"
 "partir de 3, 8 ou 20 pessoas"
 "Está falando de salários mensais ou anuais?"
 "essa parte não está legal"
@@ -80,6 +82,7 @@ Papel: worker Lia | especialista-telas.
 - **B-12** — A hora útil é 6,5 em toda a página, e "5 horas úteis" não aparece em nenhum lugar, nem na cena nem em "Como contamos" [pedido: "deve passar de 5 para 6,5 de 8 por dia útil"]
 - **B-13** — A segunda conta, pelo tamanho do código, diz "sem dado" enquanto a folha 2 não existe, e não vira número [pedido: "isso aqui também está subestimado"]
 - **B-14** — O bloco da equipe tem três botões de tamanho (`.tamanhos > button`: "3 pessoas", "8 pessoas", "20 pessoas"), o da equipe mostrada com `aria-pressed="true"`; a troca mantém a lista aberta, e "Voltar à equipe de {n}" volta ao tamanho escolhido. Num recorte fora da conta (manutenção), o bloco diz "Este recorte está fora da conta." [pedido: "partir de 3, 8 ou 20 pessoas"]
+- **B-15** — O cartão do Engenheiro N vezes volta a ter o que tinha e a página nova perdeu (veja `engenheiro.tsx` em origin/painel-v1): a frase "Parcial: só {n} de {m} tarefas têm estimativa." quando faltar estimativa, a linha "horas de agente por hora sua" (ou "sem dado") e o texto sob a tabela; e a faixa da equipe desenhada em `svg.eixo` (dentro de `#b6`) com eixo linear que começa em "0×" [pedido: "faixa em um eixo que começa em zero"]
 
 ## Context
 - A conta pura já está em `src/lib/equipe.ts` (folha equipe-conta): `equipeDoConfig`, `ajusta`, `itensPessoa`, `custoEquipeMes`, `contaEquipe` (com `prazo`, `N`, `maoNaMassa`, `motivo`), `seuTempoReais`. Esta folha só LIGA a aba a ela. Não muda a conta.
@@ -150,7 +153,7 @@ eval_1() {
 # eval_2: as telas no servidor compilado. Build antes e fora da trava; flock só em volta do playwright, só com -g.
 eval_2() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && git checkout -q -- next-env.d.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts -g "TT-" 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-(4|5|6|7b?|8|9|10) " 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-historia.spec.ts -g "TH-(3|7) " 2>&1 | tail -40 && npx vitest run tests/integration/tokenomics-rota.spec.ts 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && npm run build 2>&1 | tail -40 && git checkout -q -- next-env.d.ts && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe-tela.spec.ts -g "TT-" 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-(4|5|6|7b?|8|9|10) " 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-historia.spec.ts -g "TH-(3|7) " 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-acertos.spec.ts -g "TA-(1|2) " 2>&1 | tail -40 && npx vitest run tests/integration/tokenomics-rota.spec.ts 2>&1 | tail -40
 }
 ```
 
@@ -169,7 +172,7 @@ success_criteria:
     description: "as telas novas (TT-1 a TT-12) e os casos antigos ajustados (TE-4, TE-5, TE-6, TE-10) no servidor compilado"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-6, B-7, B-8, B-9, B-10, B-11, B-12, B-13, B-14]
+    verifies: [B-1, B-2, B-3, B-4, B-6, B-7, B-8, B-9, B-10, B-11, B-12, B-13, B-14, B-15]
     terminal: true
     expected_duration_sec: 420
 retry_policy:
