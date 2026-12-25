@@ -60,8 +60,7 @@ const agile = (over: Record<string, unknown> = {}) => ({
     numero: 77, chave: "LA-77", titulo: "Vitrine da Loja Aurora", epico: "EP-1", factory: "padaria", coluna: "andamento", esperaVoce: false,
     bot: "Bot Inventado A",
     // 1 xs + 3 s = 4 partes; minutos 57 em média
-    // R-4 (escala-do-dono): sem valor do dono, a árvore não traz o nosso (que seria 4 partes, 57 min): pontos é null
-    pontos: null,
+    pontos: { valor: 4, origem: "medido", porque: null, etapas: { xs: 1, s: 3, minutos: 57 } },
     comentarios: 26, comecouEm: "2026-12-22T12:05:00Z", mexidaEm: as(0), terminadaEm: null,
   }],
   ...over,
@@ -331,15 +330,13 @@ test("A-7 (tabela e anexo): tabela de 4 colunas corre de lado na própria moldur
   expect(await page.locator(".conversa").innerText()).not.toContain("/home/");
 });
 
-test("A-8: sem valor do dono, o campo pede o seu e não mostra o nosso ('4 partes' some); 'Ainda sem épico' sem épico, e cinco pull requests mostram três e 'Mostrar os 5'", async ({ page, start }) => {
+test("A-8: pontos com a conta e o motivo, 'Ainda sem épico' sem épico, e cinco pull requests mostram três e 'Mostrar os 5'", async ({ page, start }) => {
   const prs = [11, 12, 13, 14, 15].map((n) => ({ numero: n, url: `https://github.invalido/loja-aurora/pull/${n}`, titulo: `Vitrine inventada ${n}` }));
   await abre(page, start, {
     historia: () => historia(COM_26, { prs }),
     agile: agile({ historias: [{ ...agile().historias[0], epico: null }] }),
   });
-  // R-4 e D6: o nosso não aparece antes do do dono, e o medido é o tempo da tarefa, não as etapas
-  await expect(page.locator(".conversa-detalhes")).toContainText("Dê os seus pontos para ver os nossos");
-  await expect(page.locator(".conversa-detalhes")).not.toContainText("4 partes");
+  await expect(page.locator(".conversa-detalhes")).toContainText("medido: 4 partes, 57 min cada, em média"); // 1 + 3 = 4 partes
   await expect(page.locator(".conversa-detalhes")).toContainText("Ainda sem épico");
   await expect(page.locator('.conversa-detalhes a[href*="github.invalido"]')).toHaveCount(3); // 3 de 5
   await expect(page.getByRole("button", { name: "Mostrar os 5" })).toBeVisible(); // 5 pull requests

@@ -112,9 +112,6 @@ test("S-3 B-3 B-4 B-5 B-6 Fechar abre a revisão com a conta de pontos, a 102 va
   const F = ativas[0]!.factory;
   // o registro passa a declarar essa factory e os pontos das três histórias (só leitura da tela; o teste grava na pasta temporária)
   writeFileSync(join(dir, "factory.jsonl"), [{ tipo: "factory", id: F, sigla: "SEM" }, ...Object.entries(PONTOS).map(([n, p]) => ({ tipo: "historia", numero: Number(n), epico: null, pontos: p, origem: "estimado" }))].map((o) => JSON.stringify(o)).join("\n") + "\n");
-  // R-4 (escala-do-dono): sem valor do dono, o nosso não sai na árvore nem no fechamento. A conta continua a mesma (3, 5 e 2)
-  // porque o dono dá esses mesmos valores, na escala atual ("fib"): 3 + 5 + 2 = 10 pontos, como antes.
-  writeFileSync(join(dir, "painel.jsonl"), Object.entries(PONTOS).map(([n, p], i) => JSON.stringify({ v: 1, id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`, em: "2026-12-24T17:30:00.000Z", quem: "dono", tipo: "pontos", tarefa: Number(n), valor: p, escala: "fib", antes: null, depois: p }) + "\n").join(""));
   // a = pontos das feitas (3), b = de todas (10), c = das não terminadas que seguem para a Sprint 27 (5 + 2 = 7)
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url(`/agile?factory=${F}`));

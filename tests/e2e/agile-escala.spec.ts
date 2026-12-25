@@ -60,7 +60,10 @@ async function abre(page: Page, app: { url: (p: string) => string }, t: Tarefa77
   await page.route(/\/api\/agile(\?.*)?$/, (r) =>
     r.fulfill({ json: { ...resposta(), ordem: { versao: gravacoes.length, lista: [] }, historias: [...resposta().historias.filter((h) => h.numero !== 77), historia77(t)] } }),
   );
+  // a página da tarefa pede a árvore com `?tarefa=77`: é a resposta que o servidor esconde o nosso sem o valor do dono (D8)
+  const pediu = page.waitForRequest((r) => r.url().endsWith("/api/agile?tarefa=77"));
   await page.goto(app.url("/tarefas/77?aba=conversa"));
+  await pediu;
   await expect(page.locator(".conversa-detalhes")).toBeVisible();
 }
 

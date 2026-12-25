@@ -297,3 +297,17 @@ test("RT-10 (C, R-2, R-10, A-10) 4 na escala de 1 a 5 grava com a escala 'cinco'
   expect(lePainel().pontos.get(101)).toMatchObject({ valor: 8, escala: "fib" });
   expect(aviso()).toHaveBeenCalledTimes(2);
 });
+
+async function rotaArvore(): Promise<(r: Request) => Promise<Response>> {
+  const mod: any = await import("../../src/app/api/agile/route").catch(() => ({}));
+  expect(typeof mod.GET, "src/app/api/agile/route.ts exporta GET").toBe("function");
+  return mod.GET;
+}
+
+test("RT-11 (D8): `GET /api/agile?tarefa=<n>` aceita só número de tarefa; outra consulta recebe 400 antes de ler o banco", async () => {
+  const GET = await rotaArvore();
+  // 'abc', '7x' e vazio não são número de tarefa: 400 (sem parâmetro, a árvore inteira continua igual, com o nosso)
+  for (const consulta of ["?tarefa=abc", "?tarefa=7x", "?tarefa="]) {
+    expect((await GET(new Request(`${ORIGEM}/api/agile${consulta}`))).status, consulta).toBe(400);
+  }
+});
