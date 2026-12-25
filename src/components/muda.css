@@ -73,14 +73,14 @@
 .agile .painel-pontos .escalas button[aria-pressed="true"] { background: var(--trilho); font-weight: 600; color: var(--color-ink); }
 /* as cartas: 46 × 60 px no mínimo, o número de 20 px no centro; a de 1 a 5 traz o tempo embaixo */
 .agile .painel-pontos .cartas { display: flex; flex-wrap: wrap; gap: 8px; }
-.agile .painel-pontos .carta { display: grid; place-items: center; align-content: center; gap: 2px; min-width: 46px; min-height: 60px; padding: 6px 10px; border: 1px solid var(--contorno); border-radius: 10px; background: var(--realce); font-size: 20px; line-height: 24px; font-weight: 700; text-align: center; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.agile .painel-pontos .carta { display: grid; place-items: center; align-content: center; gap: 2px; min-width: 46px; min-height: 60px; padding: 6px 10px; border: 1px solid var(--color-control-border); border-radius: 10px; background: var(--realce); font-size: 20px; line-height: 24px; font-weight: 700; text-align: center; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .agile .painel-pontos .carta:hover { background: var(--trilho); }
 .agile .painel-pontos .carta[aria-pressed="true"] { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-canvas); }
 .agile .painel-pontos .carta small { font-size: 12px; line-height: 16px; font-weight: 400; }
 .agile .painel-pontos .painel-dar { display: flex; }
 .agile .painel-pontos .dar { min-height: 32px; padding: 0 15px; border: 1px solid var(--color-control-border); border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
 .agile .painel-pontos .dar:not(:disabled) { border-color: transparent; background: var(--color-ink); color: var(--color-canvas); }
-.agile .painel-pontos .dar:disabled { color: var(--fraco); }
+.agile .painel-pontos .dar:disabled { border-color: transparent; background: var(--trilho); color: var(--fraco); }
 .agile .painel-pontos .painel-nota { font-size: 12px; line-height: 16px; color: var(--fraco); }
 .agile .painel-pontos :is(.escala, .escalas button, .carta, .dar):focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
 /* os três quadros lado a lado; sem valor, a borda é tracejada */
@@ -88,11 +88,18 @@
 .agile .painel-pontos .lado { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 96px; padding: 8px 6px; border: 1px solid var(--contorno); border-radius: 12px; font-size: 12px; line-height: 16px; text-align: center; color: var(--fraco); overflow-wrap: anywhere; }
 .agile .painel-pontos .lado.fechado { border-style: dashed; }
 .agile .painel-pontos .lado span { font-weight: 600; color: var(--color-ink); }
-.agile .painel-pontos .lado strong { font-size: 30px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+/* a linha do valor tem 36 px também com o cadeado, centrado; assim os três quadros ficam na mesma altura. min-height: um valor que quebra em 390 px cresce em vez de cobrir a nota */
+.agile .painel-pontos .lado strong { display: flex; align-items: center; justify-content: center; min-height: 36px; font-size: 30px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+/* a nota tem 12 px: o navegador põe `small` um degrau menor, então fixa o tamanho */
+.agile .painel-pontos .lado small { font-size: 12px; }
 .agile .painel-pontos .lado svg { color: var(--fraco); }
 .agile .painel-pontos .aviso-epico { margin-top: 0; }
 @media (max-width: 1199px) {
   .agile .painel-pontos .escala, .agile .painel-pontos .escalas button, .agile .painel-pontos .dar { min-height: 44px; }
+}
+/* até 899 px o painel vem antes dos Detalhes (a espera, com order -2, continua a primeira) */
+@media (max-width: 899px) {
+  .agile .painel-pontos { order: -1; }
 }
 @media (max-width: 1199px) {
   .agile .campo { min-height: 44px; margin: -6px -8px; }
