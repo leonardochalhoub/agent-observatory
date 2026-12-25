@@ -70,7 +70,7 @@ test("TH-3 (B-3, R-6, R-14): o Engenheiro N vezes é a equipe inteira ÷ as suas
   await expect(cartao.locator('[data-n="contra-equipe"]')).toContainText("5,1");
   await expect(cartao.locator('[data-n="so-mao"]')).toContainText("3,0");
   await expect(cartao.locator('[data-n="codigo"]')).toContainText("sem dado");
-  await expect(cartao).toContainText("As suas 34 horas valem R$ 7.498, pelo custo de um Lead.");
+  await expect(cartao).toContainText("As suas 34 horas valem R$ 7.498 no período, pelo custo de um Lead.");
   // B-6 e B-9: o número é estimado, com a palavra "estimativa" e a faixa ao lado (entre um N e outro N)
   await expect(cartao).toContainText("estimativa");
   await expect(cartao).toContainText(/entre [\d,]+× e [\d,]+×/);
