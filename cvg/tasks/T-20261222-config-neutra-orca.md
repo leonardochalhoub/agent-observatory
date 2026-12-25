@@ -37,13 +37,14 @@ execution_backend: claude
 pontos: 3
 tests:
   na: "testes commitados antes do bind: tests/unit/config-neutra-cfg.spec.ts, tests/unit/config-neutra-orca.spec.ts e tests/e2e/fontes-orca-ausente.spec.ts"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Raquel
+signed_off_at: 2026-12-25T15:00:16Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
 circuit_breaker_no_progress: 2
+signed_off_sig: hmac-sha256-v3:705d1b9b:f098f71e7f62e4eb2ed063fc9ae97bc3cdd521268de2c9e89441ce398b11406b
 ---
 
 Papel: worker Hugo | especialista-dados-ts.
