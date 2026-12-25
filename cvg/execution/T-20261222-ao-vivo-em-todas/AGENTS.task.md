@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-ao-vivo-em-todas.md`
 - **Contract:** `cvg/execution/T-20261222-ao-vivo-em-todas/execution-profile.yaml`
-- **Epoch:** `T-20261222-ao-vivo-em-todas@f48a0056920c`
+- **Epoch:** `T-20261222-ao-vivo-em-todas@7d216ed7fd8b`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal

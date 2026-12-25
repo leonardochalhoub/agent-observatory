@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-ao-vivo-em-todas@f48a0056920c",
+    "epoch": "T-20261222-ao-vivo-em-todas@7d216ed7fd8b",
     "grants": [
       {
         "capability": "fs.read",
@@ -360,7 +360,7 @@
     "id": "T-20261222-ao-vivo-em-todas",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-ao-vivo-em-todas.md",
-      "sha256": "f48a0056920c89801f88c3bb44ea3c87f9090883d29ebd2d4562044250bfa9c3"
+      "sha256": "7d216ed7fd8b8ea3d05dc0b69fbe2156783d6d806a08623a550d3c77760a459a"
     }
   },
   "topology": {
