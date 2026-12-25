@@ -152,6 +152,14 @@ Em `agile.css`, os quatro números de altura que a folha 2 baixou (`.agile-cab` 
 - correcao: tipo do select corrigido no teste; faltam cinco defeitos de codigo
 - skill: factory
 
+## O que falta (o resto do código já está na pasta e passa 10 dos 15 casos; não reescreva)
+
+1. `QuadroAgile.tsx`, select de épico: `value` é a chave do épico, não o nome (AQ-8).
+2. Sem faixa (agrupar por Nenhum, e até 900 px), a célula mostra 12 e "Ver mais {n}", nunca tudo (A-2).
+3. Fichas de pessoa `.qe-gente` como no ensaio: até oito, `aria-pressed`, `bot=` no endereço, "Limpar filtro" (AQ-12).
+4. A 390 px o primeiro cartão começa em 531 px e o teto é 520 (AQ-9): encurte o que fica entre as abas e o cartão.
+5. Todo botão visível tem 44 px de altura até 1200 px de largura, inclusive a 984 (A-13), e o contraste passa 4,5:1 (Armadilha 17).
+
 ## Goal
 O quadro e o botão das visões da aba Agile mostram as tarefas por épico, na ordem do Dashboard, com mouse, teclado e ao vivo, sem texto solto e sem mudar a árvore nem o Dashboard.
 
