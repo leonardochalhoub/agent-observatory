@@ -1,5 +1,5 @@
 ---
-id: T-20261222-equipe-tela-fix
+id: T-20261222-equipe-na-tela-d
 title: "Tokenomics: a equipe na tela, com o Engenheiro N vezes e os descontos"
 titulo: "Tokenomics: a equipe na tela, com descontos e N vezes"
 status: ready
@@ -96,6 +96,8 @@ Papel: worker Lia | especialista-telas.
 - skill: factory-licoes
 
 ## Goal
+Para o executor: "Parcial: ..." e "Pelos pontos: ..." ficam no mesmo `<p className="leg">`; o número de `[data-n="so-mao"]` sai com uma casa decimal (`vezes`); `svg.eixo` é linear e a primeira marca de texto é "0×".
+
 O código dos ciclos anteriores já está na base: faltam só o B-15 (o que o cartão do Engenheiro perdeu). Não reescreva o resto.
 
 A aba mostra a equipe montada com + e −, o custo por mês e por ano, o prazo com os descontos linha por linha, e o Engenheiro N vezes com a faixa e a mão na massa. A conta vem de `src/lib/equipe.ts`. Os testes unitários e os e2e novos (TT-1 a TT-12) passam, e os casos antigos que o texto novo muda foram ajustados na mesma folha.
