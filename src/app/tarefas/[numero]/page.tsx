@@ -269,16 +269,19 @@ export default function Page() {
     document.querySelector<HTMLElement>('[data-testid="tarefa-trilho"] [aria-selected="true"]')?.focus({ preventScroll: true });
   };
 
-  if (carga.estado === "carregando") return <main><Estado tipo="carregando" /></main>;
+  // o "Ver no quadro ›" aparece em todos os estados da página, sem depender de a tarefa ter carregado (B-8)
+  const verNoQuadro = <a className="tarefa-quadro" href={`/agile?visao=quadro&historia=${encodeURIComponent(numero)}`}>{traducao("Ver no quadro ›")}</a>;
+  if (carga.estado === "carregando") return <main>{verNoQuadro}<Estado tipo="carregando" /></main>;
   if (carga.estado === "nao-achada")
     return (
       <main>
+        {verNoQuadro}
         <div data-testid="tarefa-nao-achada">
           <Estado tipo="vazio" texto={traducao("Tarefa não encontrada")} acao={{ rotulo: traducao("Voltar às tarefas"), href: "/tarefas" }} />
         </div>
       </main>
     );
-  if (carga.estado === "falhou") return <main><Estado tipo="erro" acao={{ rotulo: traducao("Tentar de novo"), onClick: tentar }} /></main>;
+  if (carga.estado === "falhou") return <main>{verNoQuadro}<Estado tipo="erro" acao={{ rotulo: traducao("Tentar de novo"), onClick: tentar }} /></main>;
 
   const { tarefa: t, despachos } = carga.dados;
   const agora = Date.now();
@@ -334,6 +337,7 @@ export default function Page() {
     <main className="tarefa-cabe">
       <div className="tarefa-topo">
         <h1>{t.titulo}</h1>
+        {verNoQuadro}
         <span data-testid="tarefa-estado" data-cor={estado.cor} className="pilula">
           <span aria-hidden="true">{estado.icone} </span>
           {traduz(estado.texto)}
