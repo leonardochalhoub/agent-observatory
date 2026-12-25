@@ -38,9 +38,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T15:55:22Z
 evidence_refs: []
 
 tests:
@@ -51,6 +51,10 @@ signed_off: true
 signed_off_by: supervisor:Rita
 signed_off_at: 2026-12-25T15:44:03Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:204a9dc92da1aac23c1f7f85276931b203f12dd4940af9349e029d5efa49c23f
+accepted_tier: 1
+accepted_attempt_id: 5acd915b-e76f-4713-b0c7-49f73c4a0388
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:204a9dc92da1aac23c1f7f85276931b203f12dd4940af9349e029d5efa49c23f
+acceptance_record_digest: sha256:5ea70621c9497c1dd869409fa7e19ffa744f2461bbbca89f5cc4c26322ee5a60
 ---
 Papel: worker Ivo | especialista-telas.
 
