@@ -1,5 +1,5 @@
 ---
-id: T-20261222-factories-e-numeros-c2
+id: T-20261222-factories-e-numeros-d
 title: "Factories, Ingestão, Dashboard e FinOps: o nome da aba na faixa, o cartão em uma linha, e o número de cada linha da lista"
 titulo: "Factories, números e títulos"
 status: ready
@@ -39,10 +39,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Lídia
-signed_off_at: 2026-12-24T23:29:38Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3988f413e0c218feaf03fd62ea1173d8be602d5cda733ce60bac257db6444348
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Nina | especialista-telas.
 
@@ -60,8 +59,8 @@ Decisões que valem aqui: D1 (o nome da aba mora na faixa, não no corpo), D2 (u
 
 ## Ciclo anterior
 
-- causa: laco em Haiku low ficou vermelho e a folha bateu o teto de 90 min em fila
-- correcao: sobe para Haiku medium partindo do codigo
+- causa: os cinco casos vermelhos eram erro de teste
+- correcao: medir dentro da faixa, ler a resposta antes da pagina e usar metric.nanoUsd
 - skill: factory-licoes
 
 ## Goal
