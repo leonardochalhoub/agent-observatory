@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T02:24:03Z
-graph_revision_digest: sha256:291ae9c7e70e11879eb1140ac2b58cdcc0fc2ad69a49381aab22f0660902734b
+graph_revision_digest: sha256:c0f3cf70b9183e51728a87c80cdc444ed99efbf52f73a0503b83f66691a50034
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1589,6 +1589,12 @@ tasks:
   effort: S
   last_validated: 2026-12-25T02:24:03Z
   validator_version: 2
+- id: T-20261222-factories-e-numeros-d
+  path: cvg/tasks/T-20261222-factories-e-numeros-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T02:24:03Z
+  validator_version: 2
 - id: T-20261222-factories-idioma
   path: cvg/tasks/T-20261222-factories-idioma.md
   status: ready
@@ -2778,6 +2784,7 @@ ready_queue:
   - T-20261222-execucao-na-hora-c2
   - T-20261222-execucoes-rota
   - T-20261222-factories-dados
+  - T-20261222-factories-e-numeros-d
   - T-20261222-factories-idioma
   - T-20261222-factories-no-periodo-c2
   - T-20261222-factories-selos
@@ -2910,8 +2917,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 418
-  ready: 389
+  total: 419
+  ready: 390
   in_progress: 0
   blocked: 0
   done: 0
