@@ -14,9 +14,10 @@ supersedes: (none)
 
 touches_paths:
   - src/components/agile.css
+  - tests/e2e/agile-quadro.spec.ts
 creates_paths: []
 source_note: "F18a agile-quadro-390"
-created: 2026-12-25T10:16:21Z
+created: 2026-12-25T10:18:47Z
 tags: []
 owner: (none)
 priority: P1
@@ -68,7 +69,7 @@ Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal
 - colisao: n/a — só estilo.
 - tempo: n/a — só estilo.
 - falha: n/a — só estilo.
-- real: medido na prévia, só leitura; o dono confere.
+- real: n/a — medido na prévia, só leitura; o dono confere.
 
 ## Success Criteria
 
