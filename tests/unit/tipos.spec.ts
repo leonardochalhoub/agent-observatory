@@ -211,3 +211,11 @@ test("B-6 a rota está em ROTAS de respostas-worker, senão a linha à parte res
   expect(fonte).toMatch(/import \{ GET as tipos \} from "@\/app\/api\/tipos\/route"/);
   expect(fonte).toMatch(/\["\/api\/tipos", tipos\]/);
 });
+
+test("B-7 intervalo sem as duas datas dá 400; com elas, a resposta diz de que dia a que dia", async () => {
+  prepara();
+  for (const q of ["?periodo=intervalo", "?periodo=intervalo&from=2026-12-01", "?periodo=intervalo&from=2026-13-01&to=2026-12-05"]) expect((await pede(q)).status, q).toBe(400);
+  const r = await pede("?periodo=intervalo&from=2026-12-01&to=2026-12-05");
+  expect(r.status).toBe(200);
+  expect((await r.json()).intervalo).toEqual({ de: "2026-12-01", ate: "2026-12-05" });
+});
