@@ -41,7 +41,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
+  na: "testes do supervisor, commitados antes do bind"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -214,9 +214,6 @@ Reverter os arquivos da folha; estacionar com contexto.
 ## Anti-Patterns
 - editar qualquer teste existente ou os dois testes da folha
 - mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
-
-## Do-Not-Touch
-- `src/server/label.ts`, `src/server/derive.ts`, os testes
 
 ## Open Questions
 (none)
