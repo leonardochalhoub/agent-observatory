@@ -78,10 +78,9 @@ tests:
     - tests/unit/leitura-parada.spec.ts
     - tests/unit/aviso-calmo.spec.ts
     - tests/unit/factories-selos.spec.ts
-signed_off: true
-signed_off_by: supervisor:Aurora
-signed_off_at: 2026-12-25T14:18:19Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:14d1003f338f2575b31df4f73e52a77a94e63710d7faeb6cb312c8c03fdfd346
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Nilo | especialista-telas.
 
@@ -229,12 +228,12 @@ Medido no baseline (HEAD 32358328, sem src desta folha, com os testes desta folh
 
 ## Bordas
 
-- entrada: o `?periodo=` de um valor desconhecido continua o padrão; um id de trace que não existe responde 404 e a página diz "Tarefa não encontrada"/"Trace não encontrado" sem nova tentativa (AT-4 e os testes de trace de hoje).
-- legado: sem pílula montada, `data.ts` se comporta como hoje (a pausa e o tempo não valem); o `estadoDaPilula` de `leitura-parada.spec.ts` continua verde.
-- colisao: pausar enquanto um aviso chega e enquanto uma resposta está presa: nenhum pedido novo, e a resposta que saiu antes da pausa é descartada (AT-7).
-- tempo: pausada, nenhum pedido em 10 s; a janela da lista de Traces é de 15 s, e a de FinOps, de 30 s, com 10% de folga (AT-2, AT-5).
-- falha: duas falhas seguidas com a hora dos dados que a tela mostra, e a primeira falha da lista de Traces com "Tentar de novo" (AT-3, AT-4, AT-10).
-- real: 1272 × 649 com o Dashboard, 390 e 360 com a barra do desenho, e nomes longos de trace; nenhuma tela rola de lado (eval_2: AT-1, AT-8).
+- entrada: o `?periodo=` de um valor desconhecido continua o padrão; um id de trace que não existe responde 404 e a página diz "Tarefa não encontrada"/"Trace não encontrado" sem nova tentativa (AT-4 e os testes de trace de hoje) (eval_2: tests/e2e/ao-vivo-em-todas.spec.ts)
+- legado: sem pílula montada, `data.ts` se comporta como hoje (a pausa e o tempo não valem); o `estadoDaPilula` de `leitura-parada.spec.ts` continua verde (eval_1: tests/unit/leitura-parada.spec.ts)
+- colisao: pausar enquanto um aviso chega e enquanto uma resposta está presa: nenhum pedido novo, e a resposta que saiu antes da pausa é descartada (AT-7) (eval_2: tests/e2e/ao-vivo-em-todas.spec.ts)
+- tempo: pausada, nenhum pedido em 10 s; a janela da lista de Traces é de 15 s, e a de FinOps, de 30 s, com 10% de folga (AT-2, AT-5) (eval_2: tests/e2e/ao-vivo-em-todas.spec.ts)
+- falha: duas falhas seguidas com a hora dos dados que a tela mostra, e a primeira falha da lista de Traces com "Tentar de novo" (AT-3, AT-4, AT-10) (eval_2: tests/e2e/ao-vivo-em-todas.spec.ts)
+- real: 1272 × 649 com o Dashboard, 390 e 360 com a barra do desenho, e nomes longos de trace; nenhuma tela rola de lado (eval_2: AT-1, AT-8) (eval_2: tests/e2e/ao-vivo-em-todas.spec.ts)
 
 ## Success Criteria
 
