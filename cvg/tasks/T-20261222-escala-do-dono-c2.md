@@ -46,6 +46,13 @@ signed_off: true
 signed_off_by: supervisor:Helena
 signed_off_at: 2026-12-25T09:36:41Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:9b3960a8d1cd802e3aefa6e3cd4fb8205162dda1c137a62c07aa22537b8e072d
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T09:47:26Z
+accepted_tier: 1
+accepted_attempt_id: 9060039f-d7c1-477b-8326-d7fb9f375dea
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:9b3960a8d1cd802e3aefa6e3cd4fb8205162dda1c137a62c07aa22537b8e072d
+acceptance_record_digest: sha256:f50a10b4cb95cc51285df6ca39508e7376e7c62e9139398455a7c713b54d7d9b
 ---
 Papel: worker Breno | especialista-telas.
 
