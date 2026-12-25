@@ -2,12 +2,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { dashboard, Periodo } from "@/server/dashboard";
 import type { quadro } from "@/server/quadro";
-import { curto, linhaDoAceite, PERIODOS, porcento, variacao } from "@/lib/indicadores";
+import { linhaDoAceite, PERIODOS, porcento, variacao } from "@/lib/indicadores";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Quadro as QuadroVivo } from "./Quadro";
 import { Num } from "./Provenance";
+import { TempoDosAgentes, type DadosDaFaixa, type FontesDaFaixa } from "./TempoDosAgentes";
 import { useIdioma } from "./Idioma";
 import { comFactory, enderecoDaFactory, useFactory } from "./FactoryNoTopo";
 import { useCaminho, type Numeros } from "./Caminho";
@@ -93,14 +94,35 @@ function Cartao({ id, nome, periodo, numero, linha, title }: { id: string; nome:
   );
 }
 
-/** Os cinco números do período. Sem `p` (ainda carregando), a mesma grade com a barra no lugar de cada número. */
+/** "Sem factory": são os bots (a faixa lê o custo e as horas deles). */
+const SEM_FACTORY = "sem-factory";
+
+/**
+ * Os números da faixa "Tempo dos agentes", da mesma resposta (B-13). `visto` é a factory escolhida, ou a página toda; `todas`
+ * é a página toda (de lá saem os bots). Sem execução no período, zero de verdade; sem o dado, `null`, nunca zero.
+ */
+function dadosDaFaixa(visto: Painel, todas: Painel, factory: string | null): DadosDaFaixa {
+  const semDado = (valor: number | null | undefined, execucoes: number) => valor ?? (execucoes === 0 ? 0 : null);
+  const total = semDado(visto.tempo.ms, visto.execucoes.total);
+  const trabalho = semDado(visto.trabalho?.ms, visto.execucoes.total);
+  // dentro de uma factory, a conta não separa os bots: a faixa diz "só no total"
+  if (factory !== null) return { total, agentes: trabalho, bots: null, custoBots: null, daFactory: true };
+  // os bots são "Sem factory": resposta sem a conta (sem porFactory) não tem o número; sem conversa com bot, zero de verdade
+  const dosBots = todas.porFactory?.[SEM_FACTORY];
+  const bots = dosBots ? semDado(dosBots.trabalho?.ms, dosBots.execucoes.total) : null;
+  const custoBots = dosBots ? semDado(dosBots.custo.nanoUsd, dosBots.execucoes.total) : null;
+  // o trabalho de agente é o das factories mais os bots; se a conta não fecha, não há número (nunca negativo)
+  const agentes = trabalho === null || bots === null || trabalho < bots ? null : trabalho - bots;
+  return { total, agentes, bots, custoBots, daFactory: false };
+}
+
+/** Os quatro números do período. Sem `p` (ainda carregando), a mesma grade com a barra no lugar de cada número. */
 function Indicadores({ p, factory, periodo, q, quadroFalhou }: { p: Painel | null; factory: string | null; periodo: Periodo; q: Quadro | null; quadroFalhou: boolean }) {
   const nomePeriodo = t(PERIODOS.find(([chave]) => chave === periodo)![2]);
   // a variação só sai com o período anterior: sem ele, a linha fica vazia e o cartão não muda de altura
   const comparar = (agora: number | null, antes: number | null) => (p?.anterior && agora !== null ? (variacao(agora, antes, traduz(datas(p.anterior.rotulo))) ?? "") : "");
 
   const nano = p ? (p.custo.nanoUsd ?? (p.execucoes.total === 0 ? 0 : null)) : null;
-  const ms = p ? (p.tempo.ms ?? (p.execucoes.total === 0 ? 0 : null)) : null;
   const prontas = q?.colunas.find((c) => c.id === "concluida");
   const concluidas = !prontas ? null : factory === null ? prontas.total : prontas.cartoes.filter((c) => c.factoryId === factory).length;
   const concluidasAntes = (factory === null ? q?.concluidasAntes : q?.porFactory?.[factory]?.concluidasAntes) ?? null;
@@ -129,14 +151,6 @@ function Indicadores({ p, factory, periodo, q, quadroFalhou }: { p: Painel | nul
         title={t("Quantos agentes trabalharam: cada sessão conta uma vez")}
         numero={p === null ? null : <Num text={int(p.execucoes.total)} src={fonteDe(p, "agents", factory)} />}
         linha={p === null ? "" : comparar(p.execucoes.total, p.execucoes.antes)}
-      />
-      <Cartao
-        id="tempo"
-        nome={t("Tempo dos agentes")}
-        periodo={nomePeriodo}
-        title={t("Soma do tempo de cada agente; os que rodaram juntos contam cada um")}
-        numero={p === null ? null : ms === null ? t(NO_DATA) : <Num text={curto(ms)} src={fonteDe(p, "duracao", factory)} />}
-        linha={p === null || ms === null ? "" : comparar(ms, p.tempo.antes ?? 0)}
       />
       <Cartao
         id="aceite"
@@ -179,6 +193,9 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
   const daFabrica = factory === null ? undefined : p?.porFactory?.[factory];
   // sem os números da factory escolhida, o esqueleto: o total de todas nunca aparece com o nome de uma
   const visto = factory === null ? p : p && daFabrica ? { ...p, ...daFabrica } : null;
+  // a faixa "Tempo dos agentes" sai da mesma resposta dos cartões, e espera como eles quando a factory ainda não chegou
+  const faixa = visto && p ? dadosDaFaixa(visto, p, factory) : null;
+  const fontes: FontesDaFaixa | null = visto && p ? { agentes: fonteDe(p, "trabalho", factory), bots: fonteDe(p, "trabalho", SEM_FACTORY), aberto: fonteDe(p, "duracao", factory) } : null;
   const q = quadroBusca.data;
   const contas = factory === null ? undefined : q?.porFactory?.[factory];
   const naoExiste = factory !== null && q?.porFactory !== undefined && !contas;
@@ -243,7 +260,10 @@ export function Dashboard({ inicial }: { inicial: Periodo }) {
           {p === null && painel.falhou ? (
             <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: painel.tentar }} />
           ) : (
-            <Indicadores p={visto} factory={factory} periodo={periodo} q={q} quadroFalhou={quadroBusca.falhou} />
+            <>
+              <Indicadores p={visto} factory={factory} periodo={periodo} q={q} quadroFalhou={quadroBusca.falhou} />
+              <TempoDosAgentes dados={faixa} fontes={fontes} />
+            </>
           )}
           <QuadroVivo dados={quadroVisto} factory={factory} semNada={semNada} pendente={q === null && !quadroBusca.falhou} falhou={quadroBusca.falhou} tentar={quadroBusca.tentar} />
         </>
