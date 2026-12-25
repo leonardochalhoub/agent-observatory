@@ -137,6 +137,8 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
   await expect(page.getByTestId("vigia-dica")).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(vigia(page)).toHaveAttribute("data-estado", "desligado", { timeout: 1_000 });
+  // a tela muda antes da resposta: espera o POST gravar, senão ele apaga o que o teste regrava abaixo
+  await expect.poll(() => lido(dir).ligado).toBe(false);
 
   // B-7: o custo nos três idiomas, com o formato de cada um (0,031 → 0,03; 0,047 → 0,05)
   for (const [idioma, texto] of [
