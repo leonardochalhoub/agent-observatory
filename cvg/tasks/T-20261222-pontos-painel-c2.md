@@ -1,12 +1,12 @@
 ---
-id: T-20261222-pontos-painel
+id: T-20261222-pontos-painel-c2
 title: "Painel de Pontos com as cartas e os quadros Você, Nós e Medido da amostra"
 titulo: "Pontos: cartas e quadros da amostra"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -39,10 +39,9 @@ evidence_refs: []
 
 tests:
   na: "testes commitados antes do bind: tests/e2e/agile-escala.spec.ts e tests/fixtures/idioma/agile-muda.arquivos"
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-25T10:12:16Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:15397ac7659f12fd8d03576f2d4ee27aa396c3a4b36d2336940324c2408b5327
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Breno | especialista-telas.
 
@@ -75,6 +74,12 @@ Papel: worker Breno | especialista-telas.
 - tempo: história sem hora de começo: quadro Medido com "–", nunca zero (DS-1) (eval_2).
 - falha: gravação 500 volta ao valor de antes com "Tentar de novo" (peça `Falha` de hoje; AM-6) (eval_2).
 - real: n/a — a prévia se olha à mão depois da entrega, sem gravar ponto.
+
+## Ciclo anterior
+
+- causa: prazo de 240 s do eval_2 menor que os 42 casos dos três arquivos
+- correcao: prazo de 480 s; o código passou nos 42
+- skill: factory-licoes
 
 ## Goal
 A aba Conversa da tarefa mostra o painel de Pontos como na amostra aprovada: cartas para dar o seu valor e os quadros Você, Nós e Medido.
