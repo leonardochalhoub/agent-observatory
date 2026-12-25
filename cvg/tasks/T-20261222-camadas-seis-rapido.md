@@ -41,15 +41,16 @@ Papel: worker Davi | especialista-telas.
 
 # Tokenomics: seis itens do bloco inteiros na primeira tela, e o aquecimento dos níveis das camadas
 
-## Pedido
-- Pedido do coordenador (25/12): na aba Tokenomics, o bloco "O que entra e o que sai" mostra seis itens inteiros na primeira tela, sem rolar o bloco.
-- Pedido do coordenador (25/12): um nível já calculado abre na hora, e o nível de cada factory já está pronto quando alguém abre a aba.
-- Fonte: a folha de tela `T-20261222-camadas-primeiro-e` (já no `painel-v1`), que deixou dois pontos de desempenho abertos: o alcance do bloco e o tempo do primeiro clique. Os números da cena são inventados.
+## Pedido do dono
+- "você mostra poucos números, gráficos interativos, especialmente em relação a números reais in and out que temos a cada layer até o mais granular." (pedido do dono, 24/12/2026)
+- "você fez um conteúdo bom, mas dá pra melhorar." (pedido do dono, 24/12/2026)
+
+Fonte: a spec `SPEC_F92_TOKENOMICS_CAMADAS.md` (fora do repositório), R-10 (cada passo em até 1 segundo), A-5 e A-6 (pelo menos seis linhas sem rolar o bloco). A folha `T-20261222-camadas-primeiro-e` (já no `painel-v1`) deixou esses dois pontos abertos. Os números da cena são inventados.
 
 ## Behavior
-- **B-1** — Na aba Tokenomics, no bloco "O que entra e o que sai": em 1272 × 649 e em 984 × 662, com o topo de `#camadas` no alto da tela, pelo menos 6 itens `.camadas-item` ficam inteiros na janela (`top >= 0` e `bottom <= innerHeight`; visível em parte não conta). Em 390 px a lista continua com uma coluna e nada rola para o lado. A ordem de leitura e o teclado (Enter, Esc, foco) não mudam. A regra para 760 px ou mais é `@media (min-width: 760px) { .camadas-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }`, e o botão `button.camadas-linha` só tira o `max-width` nesse mesmo bloco se a medida pedir (ver Open Questions). Os parágrafos (`.camadas p`) seguem com `max-width: 42ch`. [pedido: "seis itens inteiros na primeira tela, sem rolar o bloco"] Prova: CM-4 (e2e), CM-1 e CM-3 (já existentes), e TH-12, TE-10 e TA-3 (largura e contraste da aba, sem quebrar).
-- **B-2** — `GET /api/tokenomics/camadas` responde na hora o que já foi calculado: a rota entra em `DA_HORA` de `src/server/runtime.ts`, e assim sai da fila da hora (`naHora`). Com a resposta guardada, o pedido não espera a conta nova, mesmo que o banco tenha mudado depois. [pedido: "um nível já calculado abre na hora"] Prova: CS-3 (até 500 ms e hora de antes do pedido) e CS-4 (banco mudado, mesma resposta, até 500 ms) em `tests/integration/camadas-aquecimento.spec.ts`.
-- **B-3** — Ao ligar, o aquecimento (`aquece` com `OITO`, em `src/server/runtime.ts`) calcula sozinho: o nível `tudo` dos períodos `dia`, `semana` e `mes`, e o nível `f<id>` de cada factory declarada (`donasDe(db).declaradas`) em `semana` e em `mes`. Os endereços saem de uma função pura exportada, `urlsDeCamadas(ids: string[]): string[]`, e são iguais aos que a tela pede: `periodo` antes de `camada`, sem `factory`, na forma `/api/tokenomics/camadas?periodo=semana&camada=fpadaria`. Os três `tudo` vêm primeiro, depois as factories na ordem da declaração. Os endereços do aquecimento entram depois dos dez de `OITO` e também na fila da hora. [pedido: "o nível de cada factory já pronto quando alguém abre a aba"] Prova: CA-1 a CA-3 (`tests/unit/camadas-aquecimento.spec.ts`, eval_1), CS-1 e CS-2 (controle) em `tests/integration/camadas-aquecimento.spec.ts`, e CM-5 (e2e: a tela pede com essa mesma forma).
+- **B-1** — Na aba Tokenomics, no bloco "O que entra e o que sai": em 1272 × 649 e em 984 × 662, com o topo de `#camadas` no alto da tela, pelo menos 6 itens `.camadas-item` ficam inteiros na janela (`top >= 0` e `bottom <= innerHeight`; visível em parte não conta). Em 390 px a lista continua com uma coluna e nada rola para o lado. A ordem de leitura e o teclado (Enter, Esc, foco) não mudam. A regra para 760 px ou mais é `@media (min-width: 760px) { .camadas-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }`, e o botão `button.camadas-linha` só tira o `max-width` nesse mesmo bloco se a medida pedir (ver Open Questions). Os parágrafos (`.camadas p`) seguem com `max-width: 42ch`. [pedido: "você mostra poucos números"] Prova: CM-4 (e2e), CM-1 e CM-3 (já existentes), e TH-12, TE-10 e TA-3 (largura e contraste da aba, sem quebrar).
+- **B-2** — `GET /api/tokenomics/camadas` responde na hora o que já foi calculado: a rota entra em `DA_HORA` de `src/server/runtime.ts`, e assim sai da fila da hora (`naHora`). Com a resposta guardada, o pedido não espera a conta nova, mesmo que o banco tenha mudado depois. [pedido: "gráficos interativos"] Prova: CS-3 (até 500 ms e hora de antes do pedido) e CS-4 (banco mudado, mesma resposta, até 500 ms) em `tests/integration/camadas-aquecimento.spec.ts`.
+- **B-3** — Ao ligar, o aquecimento (`aquece` com `OITO`, em `src/server/runtime.ts`) calcula sozinho: o nível `tudo` dos períodos `dia`, `semana` e `mes`, e o nível `f<id>` de cada factory declarada (`donasDe(db).declaradas`) em `semana` e em `mes`. Os endereços saem de uma função pura exportada, `urlsDeCamadas(ids: string[]): string[]`, e são iguais aos que a tela pede: `periodo` antes de `camada`, sem `factory`, na forma `/api/tokenomics/camadas?periodo=semana&camada=fpadaria`. Os três `tudo` vêm primeiro, depois as factories na ordem da declaração. Os endereços do aquecimento entram depois dos dez de `OITO` e também na fila da hora. [pedido: "dá pra melhorar"] Prova: CA-1 a CA-3 (`tests/unit/camadas-aquecimento.spec.ts`, eval_1), CS-1 e CS-2 (controle) em `tests/integration/camadas-aquecimento.spec.ts`, e CM-5 (e2e: a tela pede com essa mesma forma).
 
 ## Onde mexer
 1. `src/server/runtime.ts` (muda):
@@ -91,7 +92,7 @@ Quem abre a aba Tokenomics vê seis itens do bloco inteiros na primeira tela, em
 - legado: sem `factories.yaml`, a lista é só a dos três `tudo` (tests/unit/traces-na-hora.spec.ts, TNH-2d, com `OBS_FACTORIES` apontando para arquivo inexistente).
 - colisao: `tudo` e `f<id>` são endereços diferentes; nenhum endereço sai duas vezes (tests/unit/camadas-aquecimento.spec.ts, CA-2).
 - tempo: CS-3 e CS-4 medem até 500 ms no servidor de verdade, e a hora do cabeçalho é de antes do pedido (tests/integration/camadas-aquecimento.spec.ts).
-- falha: se `donasDe` lançar no boot, o servidor sobe com `OITO` e sem as camadas, sem texto do erro no log. Sem teste nesta folha (ver Sem prova).
+- falha: n/a — se `donasDe` lançar no boot, o servidor sobe com `OITO` e sem as camadas, sem texto do erro no log; sem teste nesta folha (ver "Sem prova").
 - real: n/a — factories, sessões e tarefas da cena são inventadas.
 
 ## Success Criteria
@@ -205,9 +206,9 @@ eval_2
 4. TNH-2d sai de 10 para 13 entradas, por causa da lista nova. É ajuste da expectativa, feito já no commit do contrato, e não mudança de lógica.
 
 ## Papéis
-- supervisor: Renata | agentspec:architect:genai-architect
+- supervisor: Marina | agentspec:architect:genai-architect
 - worker: Davi | especialista-telas
-- juiz: (a definir pelo coordenador)
+- juiz: Bruno | agentspec:python:code-reviewer
 
 ## Rollback Plan
 Reverter `src/server/runtime.ts` e `src/components/tokenomics.css` ao `painel-v1`; a rota e a tela continuam como estão. Nenhum dado é alterado: nada de banco, nada de fonte.
