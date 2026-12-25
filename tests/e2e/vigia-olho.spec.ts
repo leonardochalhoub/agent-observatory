@@ -216,7 +216,7 @@ test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo fica i
     await assentada(page);
     const texto = page.getByTestId("vigia-custo");
     const custo = (await texto.boundingBox())!;
-    const o = (await olho(page).boundingBox())!;
+    const o = (await vigia(page).getByRole("switch").boundingBox())!;
     // duas linhas de 14 px = 28 px; 150 px cabem a forma curta "desligado · sem dado hoje"
     expect(custo.height, `${idioma}: custo em até duas linhas`).toBeLessThanOrEqual(28);
     expect(custo.width, `${idioma}: custo não vira coluna estreita`).toBeGreaterThanOrEqual(150);
