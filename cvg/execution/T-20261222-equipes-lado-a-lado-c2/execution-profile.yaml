@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-equipes-lado-a-lado-c2@2fc672656ac0",
+    "epoch": "T-20261222-equipes-lado-a-lado-c2@13b3520276fe",
     "grants": [
       {
         "capability": "fs.read",
@@ -328,7 +328,7 @@
     "id": "T-20261222-equipes-lado-a-lado-c2",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-equipes-lado-a-lado-c2.md",
-      "sha256": "2fc672656ac069c5f7c7e8376e88e480c5900e6a072aad1894daae0039d5212d"
+      "sha256": "13b3520276fe11f8b39ad0a2145ed5b55bcb5b46c8eaa93b4bbf77bce575d25f"
     }
   },
   "topology": {
