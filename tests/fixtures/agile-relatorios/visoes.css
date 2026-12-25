@@ -1,8 +1,0 @@
-/* a escolha da visão da aba Agile: botões no computador e, no celular, a lista do próprio aparelho */
-.agile .agile-visao { display: none; }
-@media (max-width: 700px) {
-  .agile-cab > .agile-visoes { display: none; }
-  .agile-cab > select.agile-visao { display: block; order: 4; flex: 1 1 100%; min-width: 160px; max-width: none; height: 44px; font-size: 16px; }
-  /* no quadro e no backlog, ela divide a linha com a lista de épicos */
-  .agile-cab:has(> .qe-barra) > select.agile-visao { flex-basis: 0; min-width: 0; }
-}

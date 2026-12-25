@@ -38,6 +38,7 @@
 .agile .rel-linhas { display: grid; gap: 6px; }
 .rel-linhas li { display: grid; grid-template-columns: var(--rotulo) minmax(0, 1fr); gap: 12px; align-items: center; min-height: 26px; font-size: 13px; line-height: 18px; color: var(--color-muted); }
 .rel-linhas .agile-pontos { justify-self: end; }
+.rel-linhas .rel-cauda { grid-column: 2; margin-top: -6px; font-size: 12px; line-height: 16px; color: var(--fraco); }
 /* sozinha no cartão, a lista ocupa a altura do vizinho */
 .agile .rel-cartao:has(> .rel-linhas:last-child) { grid-template-rows: auto 1fr; }
 .agile .rel-linhas:last-child { align-content: space-between; }
@@ -104,5 +105,15 @@
   .agile .rel-falta .agile-num { display: block; }
   /* ontem foi o dia mais alto: o número dele vai para a esquerda, para não encostar no de hoje */
   .rel-colunas [data-vespera] b { right: calc(50% - 6px); }
+}
+/* cinco colunas de número: abaixo de 1200 px as faixas saem; no celular, a letra e o vão encolhem */
+@media (max-width: 1200px) {
+  .rel-tabela .rel-divide, .rel-legenda li:not([data-nota]), .rel-legenda:not(:has([data-nota])) { display: none; }
+  .rel-tabela :is(th, td) { padding-right: 8px; }
+  .rel-tabela :is(th, td):is(:last-child, :has(+ .rel-divide)) { padding-right: 0; }
+}
+@media (max-width: 420px) {
+  .rel-tabela, .rel-tabela th { font-size: 11px; }
+  .rel-tabela :is(th, td) { padding-right: 5px; }
 }
 @media (forced-colors: active) { .rel :is(i, path) { forced-color-adjust: none; } }
