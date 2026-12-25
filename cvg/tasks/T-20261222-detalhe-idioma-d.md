@@ -39,9 +39,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T00:13:51Z
 evidence_refs: []
 
 tests:
@@ -50,6 +50,10 @@ signed_off: true
 signed_off_by: supervisor:Simone
 signed_off_at: 2026-12-24T23:45:08Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:b78f44a75abe6e6463b5f31024847a4f8c3ca716c9477c71b141a17c85de6ab2
+accepted_tier: 1
+accepted_attempt_id: 825154f4-ddfe-405f-8e91-e23923e5c272
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:b78f44a75abe6e6463b5f31024847a4f8c3ca716c9477c71b141a17c85de6ab2
+acceptance_record_digest: sha256:00cc28bfb1d4fc3dd4575f87b3f8e8318cdedef07acb9a92ced85a9f9781de8e
 ---
 Papel: worker Cida | especialista-telas; leia a definição dela e atue como tal.
 
