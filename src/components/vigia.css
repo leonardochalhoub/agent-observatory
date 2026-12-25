@@ -1,0 +1,38 @@
+/* F297 vigia-olho: o olho na linha do título do quadro. Só tokens do tema. */
+/* ocupa o que sobra da linha, sem a empurrar; o mínimo faz a direita descer antes de o custo virar uma coluna estreita */
+.vigia { position: relative; display: flex; flex: 1 1 0; align-items: center; gap: 4px; min-width: 200px; color: var(--color-muted); }
+.vigia-alvo { display: flex; flex: none; }
+.vigia-olho { position: relative; z-index: 1; display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 28px; padding: 0; background: transparent; border: 0; color: inherit; }
+.vigia-olho[aria-disabled="true"] { cursor: default; }
+.vigia-olho:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
+/* meio transparente, ainda acima de 3:1 (desenho) e de 4,5:1 (texto) nos dois temas; cheio ao apontar ou focar */
+.vigia-olho svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
+/* o que não cabe numa linha quebra em duas (28 px, a altura da linha do título) em vez de ser cortado */
+.vigia-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; opacity: 0.8; }
+.vigia:is(:hover, :focus-within) :is(.vigia-olho svg, .vigia-texto) { opacity: 1; }
+
+/* a forma, além da palavra: íris cheia (olhando, agindo), tracejada (sem sinal), vazia e cortada (desligado) */
+.vigia:is([data-estado="olhando"], [data-estado="agindo"]) .iris { fill: currentColor; }
+.vigia[data-estado="sem-sinal"] .iris { stroke-dasharray: 2 2.2; stroke-linecap: butt; }
+.vigia-olho svg .vigia-corte { stroke: var(--color-canvas); stroke-width: 6; }
+@media (prefers-reduced-motion: no-preference) {
+  .vigia[data-estado="agindo"] .iris { animation: vigia-olha 1.6s ease-in-out infinite; }
+  .quadro[data-pausado] .vigia[data-estado="agindo"] .iris { animation-play-state: paused; }
+}
+@keyframes vigia-olha { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+
+/* dica e erro: acima da linha, para não cobrir o título das colunas; o padding de baixo é a ponte do mouse até eles */
+.vigia-flutua { position: absolute; left: 0; bottom: 100%; z-index: 5; display: grid; gap: 4px; width: max-content; max-width: min(280px, max(100%, 220px)); padding-bottom: 4px; }
+.vigia-dica, .vigia-erro { padding: 6px 10px; background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: var(--radius-md); font-size: 12px; line-height: 16px; color: var(--color-ink); overflow-wrap: anywhere; }
+.vigia-erro { border-color: var(--erro); }
+.vigia-erro::before { content: "⚠ "; }
+.vigia-dica > span { display: block; }
+.vigia-acao { max-height: 96px; overflow-y: auto; color: var(--color-muted); }
+
+/* até 900 px: forma curta e alvo de 44 px; no leiaute ele conta 18 px, menos que o título, para não engordar a linha */
+@media (max-width: 900px) {
+  /* sem mínimo (B-11): a direita da linha não desce; o custo quebra em linhas dentro dos 28 px */
+  .vigia { gap: 2px; min-width: 0; }
+  .vigia-olho { height: 44px; margin-block: -13px; margin-inline: -4px; }
+  .vigia-nome, .vigia-hora { display: none; }
+}

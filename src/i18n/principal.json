@@ -260,5 +260,19 @@
   "em teste · {tempo}": ["en prueba · {tempo}", "in testing · {tempo}"],
   "conferindo · {tempo}": ["revisando · {tempo}", "checking · {tempo}"],
   "entregando · {tempo}": ["entregando · {tempo}", "delivering · {tempo}"],
-  "ainda sem custo": ["aún sin costo", "no cost yet"]
+  "ainda sem custo": ["aún sin costo", "no cost yet"],
+  "Vigia": ["Vigía", "Vigia"],
+  "Vigia olhando": ["Vigía mirando", "Vigia watching"],
+  "Vigia agindo": ["Vigía actuando", "Vigia acting"],
+  "Vigia desligado": ["Vigía apagado", "Vigia off"],
+  "Vigia sem sinal": ["Vigía sin señal", "Vigia no signal"],
+  "olhando": ["mirando", "watching"],
+  "agindo": ["actuando", "acting"],
+  "desligado": ["apagado", "off"],
+  "sem sinal": ["sin señal", "no signal"],
+  "por hora": ["por hora", "per hour"],
+  "Clique para ligar.": ["Haz clic para encender.", "Click to turn on."],
+  "Clique para desligar: o agente e a cobrança param na hora.": ["Haz clic para apagar: el agente y el cobro se detienen al momento.", "Click to turn off: the agent and the charges stop right away."],
+  "Última ação: {acao}": ["Última acción: {acao}", "Last action: {acao}"],
+  "Não foi possível ligar ou desligar o Vigia. Tente de novo.": ["No se ha podido encender o apagar el Vigía. Inténtalo de nuevo.", "Could not turn Vigia on or off. Try again."]
 }
