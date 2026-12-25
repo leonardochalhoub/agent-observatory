@@ -1,5 +1,12 @@
 // T-20261222-centavo-chegada: a medida de uma lista de valores em segundos (mediana, p90, p99 e maior). Pura: serve na tela e no servidor.
-import { quantil } from "../server/contas-tarefas";
+
+/** Quantil com interpolação linear (posição `(n-1) x p`) de uma lista não vazia em ordem crescente. É o único lugar da conta. */
+export function quantil(ordenados: number[], p: number): number {
+  const posicao = (ordenados.length - 1) * p;
+  const abaixo = Math.floor(posicao);
+  const a = ordenados[abaixo]!;
+  return a + (posicao - abaixo) * ((ordenados[abaixo + 1] ?? a) - a);
+}
 
 /** `casos` valores; `p90` e `p99` são `null` com menos de dez casos (a mediana e o maior continuam). */
 export interface Medida {
