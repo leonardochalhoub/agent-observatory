@@ -11,6 +11,16 @@ const leitura = (o: Partial<Leitura>): Leitura => ({
   ultimaAcao: null,
   custoHoje: 0.031,
   custoHora: 0.047,
+  ligando: false,
+  batida: null,
+  custoTotal: null,
+  modelo: null,
+  esforco: null,
+  analisesHoje: null,
+  pediramOrdem: null,
+  ordensHoje: null,
+  respondidas: null,
+  propostas: null,
   ...o,
 });
 
@@ -22,6 +32,13 @@ describe("VT-1 (B-1): o estado do olho vira o atributo data-estado", () => {
     ["sem sinal", "sem-sinal"],
   ] as const)("situação %s vira %s", (situacao, esperado) => {
     expect(estadoDoOlho(leitura({ situacao, ligado: situacao !== "desligado" }))).toBe(esperado);
+  });
+});
+
+describe("VT-4: ligando vem do campo próprio", () => {
+  test("sem sinal e ligando vira ligando; desligado nunca é ligando", () => {
+    expect(estadoDoOlho(leitura({ situacao: "sem sinal", ligando: true }))).toBe("ligando");
+    expect(estadoDoOlho(leitura({ situacao: "desligado", ligado: false, ligando: true }))).toBe("desligado");
   });
 });
 

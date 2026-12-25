@@ -1,1 +1,3 @@
 src/components/Vigia.tsx
+src/components/VigiaHistorico.tsx
+src/app/vigia/page.tsx

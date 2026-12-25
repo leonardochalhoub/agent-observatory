@@ -80,10 +80,11 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 | `tarefas` | Tarefas | `tarefas/[numero]` é a página de uma tarefa (abas Arquitetura, Spec, Conversa) |
 | `tokenomics` | Tokenomics | horas de agente, horas do dono e custo |
 | `traces` | Traces | `traces/[id]` é a página de um trace (pedido, resposta, passos, JSON) |
+| `vigia` | Vigia | o que o Vigia fez, analisou e propôs; abre pelo link do cartão do olho, sem aba |
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `caminho`; `dashboard`; `desempenho`; `factories`; `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `stream`; `tarefas/[n]` (`spec`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia`.
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `caminho`; `dashboard`; `desempenho`; `factories`; `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `stream`; `tarefas/[n]` (`spec`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
 
 ## Como o dado anda
 
@@ -140,7 +141,8 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `pais.ts` | idioma esperado do país, pelo fuso do computador (só o servidor usa) |
 | `horas.ts` | horas de uma factory e troca das marcas dos README (puro) |
 | `redact.ts` | redação por padrões antes de gravar (chaves, senhas, CPF, cartão) |
-| `vigia.ts` | estado do Vigia: lê `estado.json` e grava `ligado.json` a cada clique |
+| `vigia.ts` | estado do Vigia: lê `estado.json`, `chamadas.jsonl`, `historico.jsonl` e `propostas/`, e grava `ligado.json` a cada clique |
+| `vigia-historico.ts` | ações, análises, lições propostas e o que parou de cobrar (só lê) |
 | `shell.ts` | reconhece a forma fechada de `codex exec`, para ligar sessão ao id na saída |
 | `types.ts`, `adapters/types.ts` | tipos compartilhados do servidor e dos adapters |
 | `adapters/claude-code.ts` | lê as sessões do Claude Code (`claude_projects`) |
