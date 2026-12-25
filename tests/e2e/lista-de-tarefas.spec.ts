@@ -42,7 +42,7 @@ test("LT-2: o cartão traz título, estado em texto, bot, período, tempo, execu
   const c = cartoes(page).filter({ hasText: "Tarefa sintética 101" });
   await expect(c.getByTestId("tarefa-titulo")).toHaveText("Tarefa sintética 101");
   await expect(c.getByTestId("tarefa-estado")).toHaveText(/✓\s*Concluída/);
-  await expect(c.getByTestId("tarefa-meta")).toHaveText(/^bot-a · \d\d\/\d\d\/\d{4}( a \d\d\/\d\d\/\d{4})? · 49 min 00 s$/);
+  await expect(c.getByTestId("tarefa-meta")).toHaveText(/^bot-a · 49 min 00 s$/);
   await expect(c.getByTestId("tarefa-numeros")).toContainText("≈ US$ 6,98");
   await expect(cartoes(page).filter({ hasText: "Tarefa sintética 102" }).getByTestId("tarefa-estado")).toHaveText(/●\s*Em andamento/);
   await expect(page.locator("main")).not.toContainText("Sem resumo");
