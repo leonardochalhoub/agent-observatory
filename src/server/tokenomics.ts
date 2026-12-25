@@ -8,6 +8,7 @@ import type { OrcaItem, OrcaState } from "./adapters/orca";
 import type { Db } from "./db";
 import { pontosPorTarefa } from "./desempenho";
 import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, seguemATarefa, SEM_FACTORY, SEM_NOME } from "./factories";
+import { gastosDaResposta } from "./gastos";
 import { callsByRun, repositorios } from "./metrics";
 import { tarefasDoOrca, type Tarefa } from "./tarefas";
 
@@ -542,6 +543,8 @@ export function montaContas(db: Db, agora: Date) {
       mensagens: contados(falas),
       respostas: contados(respostas),
     },
+    // o primeiro nível de "Cada centavo tem dono": as chamadas que a conta acima já leu
+    gastos: gastosDaResposta(db, chamadas, dona, diaBR),
     times,
     cambio,
     fontes,
