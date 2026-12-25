@@ -18,7 +18,8 @@ const NOVOS: [string, [string, string]][] = [
 ];
 
 test("PI-1 src/i18n/periodo.json tem cada texto novo com o par [espanhol, inglês] da amostra (B-13)", async () => {
-  const tabela = (await import("../../src/i18n/periodo.json")).default as Record<string, string[]>;
+  // "Personalizado" já mora em casca.json (entrada de outra entrega): o texto vale em qualquer uma das duas tabelas
+  const tabela = { ...(await import("../../src/i18n/casca.json")).default, ...(await import("../../src/i18n/periodo.json")).default } as Record<string, string[]>;
   for (const [chave, par] of NOVOS) expect(tabela[chave], chave).toEqual(par);
 });
 
