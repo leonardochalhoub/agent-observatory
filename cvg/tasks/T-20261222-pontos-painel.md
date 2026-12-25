@@ -39,9 +39,10 @@ evidence_refs: []
 
 tests:
   na: "testes commitados antes do bind: tests/e2e/agile-escala.spec.ts e tests/fixtures/idioma/agile-muda.arquivos"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-25T10:12:16Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:15397ac7659f12fd8d03576f2d4ee27aa396c3a4b36d2336940324c2408b5327
 ---
 Papel: worker Breno | especialista-telas.
 
