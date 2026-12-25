@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { localAtual } from "@/lib/idioma";
 import { useBatida, useBusca } from "../data";
-import { int, tk } from "../format";
+import { int, precoDe, tk } from "../format";
 
 /** Uma chamada da rota `/api/tokenomics/chamadas`. `id`, `modelo` e `trace` não entram na tela. */
 interface Chamada {
@@ -30,17 +30,6 @@ interface Props {
   corte: string | null;
   /** a fatia aberta: [lado], [lado, papel] ou [lado, papel, especialidade] ("" = sem especialidade) */
   caminho: string[];
-}
-
-/** O preço com quatro casas ("US$ 0,0500"); abaixo de um décimo de milésimo, as casas que faltam ("US$ 0,00022"). */
-function precoDe(nano: number): string {
-  const v = nano / 1e9;
-  const loc = localAtual();
-  const texto =
-    v >= 0.0001 || v === 0
-      ? v.toLocaleString(loc, { minimumFractionDigits: 4, maximumFractionDigits: 4 })
-      : Number(v.toPrecision(2)).toLocaleString(loc, { minimumFractionDigits: 4, maximumFractionDigits: 20 });
-  return `US$ ${texto}`;
 }
 
 /** A hora de São Paulo da chamada (a tela é desse fuso, como o resto da aba). */
