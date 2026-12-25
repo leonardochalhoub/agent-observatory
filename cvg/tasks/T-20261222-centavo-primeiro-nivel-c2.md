@@ -42,6 +42,13 @@ signed_off: true
 signed_off_by: supervisor:Dalva
 signed_off_at: 2026-12-25T04:22:44Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:3caeebf43e078d6df2c4b8ee58e8d67940701f7a6198dcdaab1cbbb1a6b7bcd0
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T04:36:33Z
+accepted_tier: 1
+accepted_attempt_id: 78c85ccd-6f10-45a7-b31a-62554dddef51
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:3caeebf43e078d6df2c4b8ee58e8d67940701f7a6198dcdaab1cbbb1a6b7bcd0
+acceptance_record_digest: sha256:7e5664bd0fe83d72f76ea8d990d4771770363e446c7482ccb6082479a5cf8f41
 ---
 Papel: worker Luna | especialista-telas; leia a definição dela e atue como tal.
 Modelo de partida: Haiku 5.5 `high` (ordem do dono, 24/12).
