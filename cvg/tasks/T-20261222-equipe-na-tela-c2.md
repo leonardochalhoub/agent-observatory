@@ -1,5 +1,5 @@
 ---
-id: T-20261222-equipe-na-tela
+id: T-20261222-equipe-na-tela-c2
 title: "Tokenomics: a equipe na tela, com o Engenheiro N vezes e os descontos"
 titulo: "Tokenomics: a equipe na tela, com descontos e N vezes"
 status: ready
@@ -22,15 +22,6 @@ touches_paths:
   - src/lib/tokenomics.ts
   - config/tokenomics.json
   - src/server/tokenomics.ts
-  - tests/fixtures/tokenomics-config.json
-  - tests/integration/tokenomics-rota.spec.ts
-  - tests/unit/equipe-conta.spec.ts
-  - tests/unit/equipe-tela.spec.ts
-  - tests/unit/tokenomics.spec.ts
-  - tests/unit/tokenomics-equipe.spec.ts
-  - tests/e2e/tokenomics-equipe-tela.spec.ts
-  - tests/e2e/tokenomics-equipe.spec.ts
-  - tests/e2e/tokenomics-historia.spec.ts
 creates_paths: []
 source_note: "tarefa 295, folha 3 (equipe-na-tela) da spec de tokenomics v5: R-1, R-2, R-4, R-5, R-8 a R-13, R-23, anexos E e I"
 created: 2026-12-25T00:00:00Z
@@ -48,24 +39,13 @@ execution_backend: claude
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/equipe-tela.spec.ts
-    - tests/unit/tokenomics.spec.ts
-    - tests/unit/tokenomics-equipe.spec.ts
-    - tests/e2e/tokenomics-equipe-tela.spec.ts
-    - tests/e2e/tokenomics-equipe.spec.ts
-    - tests/e2e/tokenomics-historia.spec.ts
-signed_off: true
-signed_off_by: supervisor:Cecília
-signed_off_at: 2026-12-25T04:59:41Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:290ae1b493f85ac8057bae8b5c692114aec689bd75fbb971f4dc2a6392056dab
-accepted: true
-accepted_by: leochalhoub
-accepted_at: 2026-12-25T05:19:24Z
-accepted_tier: 1
-accepted_attempt_id: 91f062d1-cccf-4ff9-9f70-aae1b8d34961
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:290ae1b493f85ac8057bae8b5c692114aec689bd75fbb971f4dc2a6392056dab
-acceptance_record_digest: sha256:4ff6f54d378823d74f313b41fdb03f2eb9850740eecae8590052dd1e0a113fcb
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
 ---
 
 Papel: worker Lia | especialista-telas.
@@ -110,6 +90,12 @@ Papel: worker Lia | especialista-telas.
 - Dados: `tests/e2e/tokenomics-dados.ts` (DADOS_TRES) é inventado. Com ele, o recorte "tudo" dá H = [84, 102, 120] e as horas do dono [20, 34, 28]. A conta da equipe de 8 está nos comentários dos testes.
 - A folha 2 (linhas de código) não existe na base: o campo de código é `null`, e a tela diz "sem dado".
 - A seção #b5 "Para fazer o mesmo" sai desta página inteira, com o prazo, o custo, os detalhes da conta e a citação do livro (anexo E da spec). Com ela saem o [9] do câmbio e a citação do bloco 5: a comparação das três equipes é da folha 5.
+
+## Ciclo anterior
+
+- causa: worker do laco tirou os tres tamanhos e afrouxou TE-5 e TE-6, que estavam no escopo dele
+- correcao: TE-5 e TE-6 restaurados, B-14 no contrato, testes fora do touches do c2; partir do codigo do c1
+- skill: factory-licoes
 
 ## Goal
 A aba mostra a equipe montada com + e −, o custo por mês e por ano, o prazo com os descontos linha por linha, e o Engenheiro N vezes com a faixa e a mão na massa. A conta vem de `src/lib/equipe.ts`. Os testes unitários e os e2e novos (TT-1 a TT-12) passam, e os casos antigos que o texto novo muda foram ajustados na mesma folha.
