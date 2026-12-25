@@ -1,5 +1,5 @@
 ---
-id: T-20261222-ao-vivo-em-todas-c2
+id: T-20261222-ao-vivo-em-todas-d
 title: "Ao vivo em todas as telas, com pausa (folha 1)"
 titulo: "Ao vivo em todas"
 status: ready
@@ -46,10 +46,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Aurora
-signed_off_at: 2026-12-25T15:42:53Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:1eacd9c7bc7dc543d33b94a5929824572f2cc23fd482811c37ab11922c073f85
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Nilo | especialista-telas.
 
@@ -179,11 +178,25 @@ Os testes antigos que citam o que muda (listados em `touches_paths` e em `tests.
 
 ## Ciclo anterior
 
-- QT-2 e QT-3 de quadro-tela já caem no painel-v1 de hoje, sem o código desta folha (conferido em 25/12): saem do eval_2.
-
-- causa: o laco caiu no AT-11: a pilula muda de largura quando a hora chega
-- correcao: o medidor da hora usa a hora mais larga, 22:22:22, porque os digitos da fonte nao medem igual
+- causa: no fechamento do c2 a linha do título do quadro quebrava a 390 px, e com menos movimento os cartões giravam e deslizavam; testes antigos contavam os anéis da pílula.
+- correcao: os três ajustes abaixo, além do código do c2.
 - skill: agentspec:python:code-reviewer
+- QT-2 e QT-3 de quadro-tela já caem no painel-v1 sem este código: ficam fora do eval_2.
+
+## Ajustes desta folha (provados em protótipo; copie exatamente)
+
+1. `src/components/quadro.css`, dentro do `@media (max-width: 900px)`, logo depois da regra `.quadro-cab:has(.ao-pilula, .quadro-pausa, .desconectado) .vigia { order: 1; flex-basis: 100%; }`, feche esse bloco e acrescente:
+
+```css
+@media (max-width: 520px) {
+  .quadro-cab:has(.vigia):has(.ao-pilula) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .quadro-cab:has(.vigia):has(.ao-pilula) .vigia { flex: 1 1 0; min-width: 144px; }
+  .quadro-cab:has(.vigia) .ao-texto::after { content: none; }
+}
+```
+
+2. `src/components/quadro.css`: a regra de `prefers-reduced-motion` vira `@media (prefers-reduced-motion: reduce) { .quadro *, .quadro *::before, .quadro *::after { animation: none !important; } }` (pseudo-elemento dentro de `:is()` é ignorado).
+3. `src/components/Quadro.tsx`, no deslize do cartão: `if (pausa || window.matchMedia("(prefers-reduced-motion: reduce)").matches || antes.largura === 0 || deslizaram >= DESLIZAM) continue;`
 
 ## Goal
 
@@ -225,6 +238,7 @@ eval_2() {
   set -o pipefail
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/giro.spec.ts tests/e2e/quadro-tela.spec.ts tests/e2e/vigia-olho.spec.ts -g "GI-1:|GI-2|GI-3|GI-4|GI-5|GI-7|QT-1:|QT-4|QT-5|VE-4|VE-5" --reporter=line 2>&1 | tail -60 || return 1
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/ao-vivo-em-todas.spec.ts -g "AT-" --reporter=line 2>&1 | tail -60 || return 1
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/quadro-tela.spec.ts tests/e2e/quadro-cabe.spec.ts tests/e2e/painel-em-dia.spec.ts tests/e2e/factory-no-painel.spec.ts tests/e2e/vigia-olho.spec.ts tests/e2e/desenho-em-cada-tela.spec.ts -g "QT-8|CB-4|PE-8|FP-8|VE-5|A-15 \(|A-15:" --reporter=line 2>&1 | tail -60 || return 1
 }
