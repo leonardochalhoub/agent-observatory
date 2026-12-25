@@ -20,7 +20,6 @@ touches_paths:
 creates_paths:
   - src/components/Relatorios.tsx
   - src/components/relatorios.css
-  - src/lib/passagens.ts
   - src/i18n/agile-relatorios.json
   - tests/e2e/agile-relatorios.spec.ts
 source_note: "F18a relatorios-tela"
@@ -108,7 +107,7 @@ A visão Relatórios da aba Agile: os seis relatórios numa página, em cartões
 ## Onde mexer
 
 1. `src/lib/relatorios.ts` (já existe): `porDia`, `porTamanho` e `doPedidoAoFim` passam a devolver `medidas(...)` de `src/lib/medidas.ts`, no formato de `medidas`, `{ casos, mediana, p90, p99, maior }`, sem trocar nome (`esperado.json` chama `casos` de `n`; o teste converte). Sem valor, `null` (`porDia` devolve `medidas: null`). `mediana` e `noveEmDez` saem do arquivo. Nenhuma conta de `porSituacao`, `abertas`, `oQueFalta` ou `grade` muda.
-2. `src/components/Relatorios.tsx` (novo): a visão. Seis `section.rel-cartao` numa `div.rel`, conforme `marcacao-relatorios.txt`. A conta vem de `src/lib/relatorios.ts`; `tempo` (até duas unidades, sem segundos: "47 min", "1 h 8 min", "2 d 11 h") vai em `src/lib/passagens.ts` (novo), só com essa função.
+2. `src/components/Relatorios.tsx` (novo): a visão. Seis `section.rel-cartao` numa `div.rel`, conforme `marcacao-relatorios.txt`. A conta vem de `src/lib/relatorios.ts`; `tempo` (duração com até duas unidades) já existe em `src/lib/passagens.ts`: importe, não copie nem mude esse arquivo; como em `LinhaDoTempo.tsx`: `tempo(ms, int, (u) => t(u))`.
 3. `src/components/relatorios.css` (novo): `cp` do `relatorios.css` pronto, inteiro.
 4. `src/i18n/agile-relatorios.json` (novo): `cp` do JSON pronto, já sem a chave "Tabela".
 5. `src/lib/idioma.ts`: um `import` e uma entrada em `TEXTOS` com `...agileRelatorios`.
@@ -149,7 +148,7 @@ eval_2() {
 5. Frase com número se testa com cena em que os números parecidos são diferentes (prontas e histórias totais).
 6. `Math.min()` de lista vazia dá infinito, e com `NaN` o gráfico some sem erro nenhum. Guardar a lista vazia antes.
 7. O repositório é público: só a cena inventada. A prova com dados de verdade fica fora dele.
-8. `tempo` não existe no repositório: crie só ele em `src/lib/passagens.ts`.
+8. `tempo` já existe em `src/lib/passagens.ts` (veio da 282): use a assinatura dele.
 9. `medidas` devolve `casos`, não `n`. Use `casos` na tela e nas frases. `abertas` segue com o seu próprio `n`.
 
 ## Mensagens esperadas na base
