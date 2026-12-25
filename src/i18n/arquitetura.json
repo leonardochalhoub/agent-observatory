@@ -434,5 +434,37 @@
   "terminou, resultado não registrado: sucesso não confirmado": [
     "terminó, resultado no registrado: éxito sin confirmar",
     "ended, result not recorded: success not confirmed"
+  ],
+  "Desaninhar": [
+    "Desanidar",
+    "Unstack"
+  ],
+  "Aninhar de novo": [
+    "Anidar de nuevo",
+    "Stack again"
+  ],
+  "Desaninhar: {nome}, {n} antes desta": [
+    "Desanidar: {nome}, {n} antes de este",
+    "Unstack: {nome}, {n} before this one"
+  ],
+  "Aninhar de novo: {nome}": [
+    "Anidar de nuevo: {nome}",
+    "Stack again: {nome}"
+  ],
+  "{n} tentativas lado a lado": [
+    "{n} intentos uno al lado del otro",
+    "{n} attempts side by side"
+  ],
+  "Tentativas empilhadas": [
+    "Intentos apilados",
+    "Attempts stacked"
+  ],
+  "Ver lista · {n} antes": [
+    "Ver lista · {n} antes",
+    "See list · {n} before"
+  ],
+  "Atual": [
+    "Actual",
+    "Current"
   ]
 }
