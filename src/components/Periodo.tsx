@@ -183,7 +183,7 @@ export function Periodo({
             ))}
           </div>
           {erro !== null && (
-            <p id={erroId} className="periodo-erro" aria-live="polite">
+            <p id={erroId} className="periodo-erro" role="status">
               {erro.mensagem}
             </p>
           )}

@@ -10,6 +10,7 @@ import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto } from "./MoverCartao";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { FiltroColuna } from "./FiltroColuna";
 import { useBusca } from "./data";
+import { periodoDaFaixa, usePeriodo } from "./FactoryNoTopo";
 import { BotaoDaSprint, ChipForaDaSprint, DadosDoPapel, MUDOU_SPRINT, SeletorDePapel, SinaisDoPapel, SprintVazia } from "./sprint-quadro";
 import "./sprint-quadro.css";
 import { Fala, iniciais, PontosDaHistoria, semAcento, type Historia } from "./agile-pecas";
@@ -108,6 +109,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const [falhaSprint, setFalhaSprint] = useState(false);
   const sprints = useBusca<EstadoDasSprints>(`/api/agile/sprints${factory ? `?factory=${encodeURIComponent(factory)}` : ""}`);
   const custos = useBusca<{ custos: Record<string, number> }>("/api/agile/trabalho");
+  // o período da faixa: só a coluna Concluída o segue (ver `noPeriodo`)
+  const { escolha } = usePeriodo();
   // `historia=` no endereço (o "Ver no quadro" da tarefa): o foco vai ao cartão dela
   const historiaPedida = Number(params.get("historia")) || null;
   const [estreito, setEstreito] = useState(false);
@@ -195,6 +198,13 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const naSprintDaFactory = historias.filter((h) => h.coluna !== null && deFactory(h) && membros.has(h.numero)).length;
   const custosDe = custos.data?.custos ?? {};
   const agora = new Date();
+  const alcance = periodoDaFaixa(escolha, agora);
+  // a coluna Concluída segue o período: só entra a que terminou nele. As outras mostram o agora, e o intervalo não as muda
+  const noPeriodo = (h: HistoriaDoQuadro): boolean => {
+    if (h.coluna !== "concluida") return true;
+    const fim = Date.parse(h.terminadaEm ?? "");
+    return fim >= alcance.from.getTime() && fim < alcance.to.getTime();
+  };
   const cartaoDe = (h: HistoriaDoQuadro): CartaoDoPapel => ({
     coluna: h.coluna,
     dias: h.desde ? diasNaColuna(h.desde, agora) : null,
@@ -219,6 +229,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
     (end.epico === null || (end.epico === SEM ? h.epico === null : h.epico === end.epico)) &&
     (end.bots.length === 0 || end.bots.includes(h.bot)) &&
     (fora || naSprint(h.numero)) &&
+    noPeriodo(h) &&
     casa(h);
   const vis = Object.fromEntries(COLUNAS.map((id) => [id, ordenadas[id].filter(passa)])) as Record<IdColuna, HistoriaDoQuadro[]>;
   // o filtro de cada coluna, por cima do que a página deixa ver
