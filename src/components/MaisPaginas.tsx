@@ -8,6 +8,7 @@ import "./mais-paginas.css";
 export const PAGINAS: readonly { nome: Chave; href: string; frase: Chave; tracos: readonly string[] }[] = [
   { nome: "Desempenho", href: "/desempenho", frase: "Quanto cada tarefa passou do previsto, e por quê.", tracos: ["M12 14l4-4", "M3.34 19a10 10 0 1 1 17.32 0"] },
   { nome: "Ingestão", href: "/ingestao", frase: "Os arquivos foram lidos? O que ficou de fora?", tracos: ["M12 2.5V10m-3-3 3 3 3-3", "M7 5H6.2a2 2 0 0 0-1.8 1.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-2.4-5.9A2 2 0 0 0 17.8 5H17", "M2 12.5h5.5l2 3h5l2-3H22"] },
+  { nome: "Agentes", href: "/agentes", frase: "Quem são, quanto trabalham e quanto custam.", tracos: ["M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8", "M3 21v-1a6 6 0 0 1 12 0v1", "M16 3.13a4 4 0 0 1 0 7.75", "M21 21v-1a6 6 0 0 0-4-5.66"] },
 ];
 
 /** O botão de três pontos, último filho da barra. Na página de dentro (`atual`), leva o nome dela. */
@@ -15,7 +16,7 @@ export function BotaoMais({ atual }: { atual: Chave | null }) {
   useIdioma();
   const pagina = PAGINAS.find((p) => p.nome === atual);
   return (
-    <button type="button" className="mais" popoverTarget="mais-paginas" data-pagina={pagina ? "" : undefined} aria-label={pagina ? t("{pagina}. Mais páginas: Desempenho e Ingestão", { pagina: t(pagina.nome) }) : t("Mais páginas: Desempenho e Ingestão")}>
+    <button type="button" className="mais" popoverTarget="mais-paginas" data-pagina={pagina ? "" : undefined} aria-label={pagina ? t("{pagina}. Mais páginas: Desempenho, Ingestão e Agentes", { pagina: t(pagina.nome) }) : t("Mais páginas: Desempenho, Ingestão e Agentes")}>
       {pagina && <span>{t(pagina.nome)}</span>}
       <span className="pontos" aria-hidden="true">
         <i />
@@ -55,7 +56,7 @@ export function CartaoMais({ atual }: { atual: Chave | null }) {
       ref={cartao}
       popover="auto"
       role="group"
-      aria-label={t("Mais páginas: Desempenho e Ingestão")}
+      aria-label={t("Mais páginas: Desempenho, Ingestão e Agentes")}
       onBeforeToggle={(e) => {
         if (e.newState === "open") posiciona(e.currentTarget);
       }}
