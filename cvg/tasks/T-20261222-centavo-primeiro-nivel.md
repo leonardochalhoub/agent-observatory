@@ -187,16 +187,14 @@ Contas (US$, chamadas):
 ## Success Criteria
 
 ```bash
-# eval_2: tela (CP-1 a CP-6) e as duas telas antigas (TH-1, TE-1), com build antes e a trava só no playwright
+# eval_2: tela (CP-1 a CP-6); TH-1 e TE-1 rodam no fechamento, com build antes e a trava só no playwright
 eval_2() {
   set -o pipefail
   cd "$(git rev-parse --show-toplevel)" || return 1
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   npm run build 2>&1 | tail -20 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/centavo-primeiro-nivel.spec.ts --reporter=line 2>&1 | tail -40 || return 1
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-historia.spec.ts -g "TH-1" --reporter=line 2>&1 | tail -40 || return 1
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tokenomics-equipe.spec.ts -g "TE-1" --reporter=line 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/centavo-primeiro-nivel.spec.ts --reporter=line 2>&1 | tail -40
 }
 # eval_1: tipos e unidade, sem navegador; cada arquivo roda sozinho (um arquivo que existe não pode mascarar o outro)
 eval_1() {
@@ -223,7 +221,7 @@ success_criteria:
     terminal: false
     expected_duration_sec: 120
   - id: eval_2
-    description: "tela (CP-1 a CP-6): título, texto, números, período, factory, idiomas, temas e larguras; TH-1 e TE-1 com a seção nova"
+    description: "tela (CP-1 a CP-6): título, texto, números, período, factory, idiomas, temas e larguras"
     runnable: bash
     check_type: deterministic
     verifies: [B-1, B-3, B-4, B-5, B-6, B-7]
