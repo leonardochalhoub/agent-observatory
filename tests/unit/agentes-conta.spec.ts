@@ -37,12 +37,12 @@ const CATALOGO = [
   { nome: "revisor-nunca", especialidade: "Revisa código (inventado)", fonte: "agentspec" },
   { nome: "auditor-nunca", especialidade: "Audita dados (inventado)", fonte: "wshobson" },
 ];
-// runs 1 a 7 na factory-a; run 8 na factory-b
+// runs 1 a 7 na factory-a; run 8 na factory-b; run 9 na factory-a
 const DONA = new Map<number, string>([
-  [1, "factory-a"], [2, "factory-a"], [3, "factory-a"], [4, "factory-a"], [5, "factory-a"], [6, "factory-a"], [7, "factory-a"], [8, "factory-b"],
+  [1, "factory-a"], [2, "factory-a"], [3, "factory-a"], [4, "factory-a"], [5, "factory-a"], [6, "factory-a"], [7, "factory-a"], [8, "factory-b"], [9, "factory-a"],
 ]);
 const PROJETOS = new Map<number, string>([
-  [1, "Loja Aurora"], [2, "Loja Aurora"], [3, "Loja Aurora"], [4, "Loja Aurora"], [5, "Loja Aurora"], [6, "Padaria Sol"], [7, "Padaria Sol"], [8, "Padaria Sol"],
+  [1, "Loja Aurora"], [2, "Loja Aurora"], [3, "Loja Aurora"], [4, "Loja Aurora"], [5, "Loja Aurora"], [6, "Padaria Sol"], [7, "Padaria Sol"], [8, "Padaria Sol"], [9, "Padaria Sol"],
 ]);
 // tarefa 7 do Orca: as execuções 1, 2 e 3 trabalharam nela
 const TAREFAS = [{ numero: 7, titulo: "Loja Aurora: tela de pedidos", execucoes: [1, 2, 3] }];
@@ -71,7 +71,7 @@ function arestas(db: Db, pares: [number, number, string][]) {
   for (const [de, para, tipo] of pares) ins.run(de, para, tipo);
 }
 
-/** O banco da conta: 8 execuções, 10 chamadas (uma fora do período), 1 cadeia supervisor -> worker -> sub-worker. */
+/** O banco da conta: 9 execuções (a 7 fica fora do período; a 9 não tem nenhuma chamada de modelo), 10 chamadas de modelo (uma fora do período), 1 cadeia supervisor -> worker -> sub-worker. */
 function bancoA(): string {
   const path = join(DIR, `a-${Math.random().toString(36).slice(2)}.db`);
   const db = openDb(path);
@@ -84,6 +84,7 @@ function bancoA(): string {
     [6, "main", null, "Padaria Sol", "Atendente Aurora", "outro", "2026-12-12T08:00:00.000Z", "2026-12-12T08:10:00.000Z"],
     [7, "main", null, "Padaria Sol", "programador-aurora", "outro", "2026-11-05T10:00:00.000Z", "2026-11-05T10:10:00.000Z"],
     [8, "main", null, "Padaria Sol", "Atendente Aurora", "outro", "2026-12-12T09:00:00.000Z", "2026-12-12T09:05:00.000Z"],
+    [9, "main", null, "Padaria Sol", "sem-uso-aurora", "outro", "2026-12-12T11:00:00.000Z", "2026-12-12T11:05:00.000Z"], // sem chamada de modelo
   ]);
   arestas(db, [[1, 2, "spawn"], [2, 3, "spawn"]]);
   chamadas(db, [
@@ -130,17 +131,19 @@ function catalogoEmArquivo(): string {
   return path;
 }
 
-// Linha: [especialidade, papel, execuções, chamadas]. Ordem: chamadas do maior para o menor; empate pelo nome (localeCompare);
-// sem especialidade depois dos nomeados; catálogo nunca chamado por último. A conta dos números está na AG-1 e na AG-4.
+// Linha: [especialidade, papel, chamadas (execuções que começam no período), chamadasModelo].
+// Ordem: chamadas do maior para o menor; empate: nomeados antes dos sem especialidade, depois nome (localeCompare) e papel;
+// catálogo nunca chamado (0 execuções) por último. A conta dos números está na AG-1, AG-3 e AG-8.
 const LINHAS = [
-  ["Atendente Aurora", "agente", 2, 2], // runs 6 e 8: chamadas c8 e c10
+  ["Atendente Aurora", "agente", 2, 2], // runs 6 e 8: chamadas de modelo c8 e c10
   ["planejador-aurora", "supervisor", 1, 2], // run 1: c1 e c2
   ["programador-aurora", "worker", 1, 2], // run 2: c3 e c4 (a run 7 está fora do período)
   ["programador-aurora", "sub-worker", 1, 1], // run 3: c5
+  ["sem-uso-aurora", "agente", 1, 0], // run 9: nenhuma chamada de modelo registrada
   [null, "agente", 1, 1], // run 4: c6
   [null, "juiz", 1, 1], // run 5: c7
-  ["auditor-nunca", null, 0, 0], // catálogo, nunca chamado no período
-  ["revisor-nunca", null, 0, 0], // catálogo, nunca chamado no período
+  ["auditor-nunca", null, 0, 0], // catálogo, nunca chamado no período: zero provado
+  ["revisor-nunca", null, 0, 0], // catálogo, nunca chamado no período: zero provado
 ];
 
 let banco: string;
@@ -158,27 +161,29 @@ const linha = (especialidade: string | null, papel: string | null) => rows.find(
 describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
   test("AG-1 (B-1, B-3): uma linha por especialidade e papel; o prefixo de catálogo se junta; sem especialidade tem linha própria", () => {
     pronto();
-    // conta: 8 execuções no grafo. 1 e 2 e 3 (planejador, programador) e 6 e 8 (atendente) no período; 4 e 5 sem especialidade; 7 fora.
-    expect(rows.map((r) => [r.especialidade, r.papel, r.execucoes, r.chamadas])).toEqual(LINHAS);
+    // conta: 9 execuções no grafo, 8 no período (a 7 está fora). 1, 2 e 3 (planejador, programador) e 6 e 8 (atendente) e 9 (sem-uso) no período; 4 e 5 sem especialidade.
+    expect(rows.map((r) => [r.especialidade, r.papel, r.chamadas, r.chamadasModelo])).toEqual(LINHAS);
     // sem especialidade: duas linhas (agente e juiz), cada uma com a sua contagem, e nenhuma soma com um agente
     expect(rows.filter((r) => r.semEspecialidade).map((r) => r.papel).sort()).toEqual(["agente", "juiz"]);
   });
 
-  test("AG-2 (B-2): catálogo nunca chamado aparece com zero chamadas e sem medida (null, nunca zero)", () => {
+  test("AG-2 (B-2): catálogo nunca chamado tem zero provado: chamadas 0, chamadasModelo 0, tarefas 0, tokens 0 e custo 0", () => {
     pronto();
     const r = linha("revisor-nunca", null);
-    // o catálogo tem o nome, mas nenhuma execução no período: 0 execuções + 0 chamadas
-    expect(r).toMatchObject({ execucoes: 0, chamadas: 0, formas: [], ultimaVez: null, tempo: null, nanoUsd: null, origem: "agentspec" });
-    expect(r.tokens).toBeNull();
+    // o catálogo tem o nome, mas nenhuma execução no período: zero provado, não falta de dado
+    expect(r).toMatchObject({ chamadas: 0, chamadasModelo: 0, tarefas: [], formas: [], ultimaVez: null, tempo: null, nanoUsd: 0, origem: "agentspec" });
+    // tokens zerados (zero provado), nunca null
+    expect(r.tokens).toMatchObject({ input: 0, output: 0, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0 });
     expect(linha("auditor-nunca", null).origem).toBe("wshobson");
   });
 
   test("AG-3 (B-3): o sem especialidade é contado pelo papel e nunca soma com um agente nomeado", () => {
     pronto();
-    // conta: run 4 (agente, c6 = 1 chamada) e run 5 (juiz, c7 = 1 chamada); nenhuma das duas soma em planejador ou programador
-    expect(linha(null, "agente")).toMatchObject({ execucoes: 1, chamadas: 1, semEspecialidade: true, especialidade: null });
-    expect(linha(null, "juiz")).toMatchObject({ execucoes: 1, chamadas: 1, semEspecialidade: true });
-    expect(linha("planejador-aurora", "supervisor").chamadas).toBe(2);
+    // conta: run 4 (agente, c6 = 1 chamada de modelo) e run 5 (juiz, c7 = 1 chamada de modelo); nenhuma das duas soma em planejador ou programador
+    expect(linha(null, "agente")).toMatchObject({ chamadas: 1, chamadasModelo: 1, semEspecialidade: true, especialidade: null });
+    expect(linha(null, "juiz")).toMatchObject({ chamadas: 1, chamadasModelo: 1, semEspecialidade: true });
+    // planejador: 1 execução (run 1), 2 chamadas de modelo (c1 e c2)
+    expect(linha("planejador-aurora", "supervisor")).toMatchObject({ chamadas: 1, chamadasModelo: 2 });
   });
 
   test("AG-4 (B-4): tokens somados por linha; tarefas com número e título do Orca; última vez é a última chamada do período", () => {
@@ -187,19 +192,21 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
     expect(linha("planejador-aurora", "supervisor").tokens).toMatchObject({ input: 300, output: 130, cacheRead: 3000, cacheWriteShort: 0, cacheWriteLong: 0 });
     // worker: entrada 10 + 20 = 30; saída 5 + 10 = 15; cache de leitura 100 + 200 = 300
     expect(linha("programador-aurora", "worker").tokens).toMatchObject({ input: 30, output: 15, cacheRead: 300 });
-    // as três linhas da tarefa 7 (execuções 1, 2 e 3) e nenhuma das outras
+    // as três primeiras execuções trabalharam na tarefa 7 do Orca (planejador tem a 1); o atendente não tem nenhuma
     expect(linha("planejador-aurora", "supervisor").tarefas).toEqual([{ numero: 7, titulo: "Loja Aurora: tela de pedidos" }]);
     expect(linha("Atendente Aurora", "agente").tarefas).toEqual([]);
     // última chamada do planejador: c2 às 10:10
     expect(linha("planejador-aurora", "supervisor").ultimaVez).toBe("2026-12-10T10:10:00.000Z");
   });
 
-  test("AG-5 (B-5): custo é null quando nenhuma chamada tem preço, e conta as chamadas sem preço", () => {
+  test("AG-5 (B-5): custo é null quando nenhuma chamada tem preço; execução sem chamada de modelo fica com tokens e custo null", () => {
     pronto();
     expect(linha("planejador-aurora", "supervisor").nanoUsd).toBeTypeOf("number"); // duas chamadas com preço
     // conta: só c5 (modelo sem preço): custo null e uma chamada sem preço, nunca zero
     expect(linha("programador-aurora", "sub-worker")).toMatchObject({ nanoUsd: null, semPreco: 1 });
     expect(linha("planejador-aurora", "supervisor").semPreco).toBe(0);
+    // run 9: execução sem nenhuma chamada de modelo registrada: sem dado, não zero
+    expect(linha("sem-uso-aurora", "agente")).toMatchObject({ chamadas: 1, chamadasModelo: 0, nanoUsd: null, tokens: null, ultimaVez: null });
   });
 
   test("AG-6 (B-6, B-7): modelos e temperaturas dividem a linha; chamada sem temperatura vai para a linha null", () => {
@@ -207,9 +214,9 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
     expect(linha("planejador-aurora", "supervisor").modelos.map((m: any) => [m.modelo, m.chamadas])).toEqual([["claude-opus-5-6", 2]]);
     // conta: c3 (high) e c4 (sem temperatura), 1 + 1 = 2 chamadas do worker
     expect(linha("programador-aurora", "worker").temperaturas.map((t: any) => [t.temperatura, t.chamadas])).toEqual([["high", 1], [null, 1]]);
-    for (const r of rows.filter((x) => x.chamadas > 0)) {
-      expect(r.modelos.reduce((s: number, m: any) => s + m.chamadas, 0)).toBe(r.chamadas);
-      expect(r.temperaturas.reduce((s: number, t: any) => s + t.chamadas, 0)).toBe(r.chamadas);
+    for (const r of rows.filter((x) => x.chamadasModelo > 0)) {
+      expect(r.modelos.reduce((s: number, m: any) => s + m.chamadas, 0)).toBe(r.chamadasModelo);
+      expect(r.temperaturas.reduce((s: number, t: any) => s + t.chamadas, 0)).toBe(r.chamadasModelo);
     }
   });
 
@@ -229,7 +236,7 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
     // lote-nove: 60 a 540 s, nove casos. Mediana na posição 4 -> 300; sem p90 nem p99 (menos de dez); maior 540
     const nove = lista.find((r) => r.especialidade === "lote-nove");
     expect(nove.tempo).toEqual({ casos: 9, mediana: 300, p90: null, p99: null, maior: 540 });
-    // a linha com uma só chamada não tem trabalho medido: null, nunca zero (a linha de sub-worker da AG-1)
+    // a linha com uma só chamada de modelo não tem trabalho medido: null, nunca zero (a linha de sub-worker da AG-1)
     expect(linha("programador-aurora", "sub-worker").tempo).toBeNull();
   });
 
@@ -238,20 +245,22 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
     const soma = (campo: (r: any) => number | null) => rows.reduce((s, r) => s + (campo(r) ?? 0), 0);
     const db = openDb(banco, { readOnly: true });
     const fin = finops(db, { period: "intervalo", from: PERIODO.from, to: PERIODO.to, now: PERIODO.now }, () => DONA).total;
-    // conta: 2+2+1+1+1+2 = 9 chamadas (c1 a c8 e c10); entrada 100+200+10+20+7+1+4+3+50 = 395 (sem c9, que tem 999)
+    // conta: execuções no período 1, 2, 3, 4, 5, 6, 8, 9 = 8 (a 7 está fora)
+    expect(soma((r) => r.chamadas)).toBe(8);
+    // chamadas de modelo: 2+2+1+1+1+2 = 9 (c1 a c8 e c10); entrada 100+200+10+20+7+1+4+3+50 = 395 (sem c9, que tem 999)
     expect(fin.calls).toBe(9);
-    expect(soma((r) => r.chamadas)).toBe(fin.calls);
+    expect(soma((r) => r.chamadasModelo)).toBe(fin.calls);
     expect(soma((r) => r.tokens?.input ?? null)).toBe(395);
     expect(soma((r) => r.tokens?.input ?? null)).toBe(fin.tokens.input);
     expect(soma((r) => r.tokens?.output ?? null)).toBe(fin.tokens.output); // saída 154
     expect(soma((r) => r.tokens?.cacheRead ?? null)).toBe(fin.tokens.cacheRead); // leitura de cache 3300
     expect(soma((r) => r.nanoUsd)).toBeCloseTo(fin.nanoUsd, 3);
-    // a factory-a sozinha: a c10 (factory-b) sai, e a linha de Atendente Aurora fica com 1 execução e 1 chamada
+    // a factory-a sozinha: a c10 (factory-b) sai, e a linha de Atendente Aurora fica com 1 execução e 1 chamada de modelo
     const daA = M.contaDosAgentes(db, { ...PERIODO, factory: "factory-a" }, APOIO);
     const finA = finops(db, { ...PERIODO, period: "intervalo", factory: "factory-a" }, () => DONA).total;
     db.close();
-    expect(daA.find((r) => r.especialidade === "Atendente Aurora" && r.papel === "agente")).toMatchObject({ execucoes: 1, chamadas: 1 });
-    expect(daA.reduce((s, r) => s + r.chamadas, 0)).toBe(8); // 9 - 1 (c10)
+    expect(daA.find((r) => r.especialidade === "Atendente Aurora" && r.papel === "agente")).toMatchObject({ chamadas: 1, chamadasModelo: 1 });
+    expect(daA.reduce((s, r) => s + r.chamadasModelo, 0)).toBe(8); // 9 - 1 (c10)
     expect(finA.calls).toBe(8);
     expect(daA.reduce((s, r) => s + (r.tokens?.input ?? 0), 0)).toBe(345); // 395 - 50 (c10)
   });
@@ -259,7 +268,7 @@ describe("agentes-conta (T308 parte 1, B-1 a B-14)", () => {
   test("AG-9 (B-11): a linha traz o que o filtro e o detalhe precisam: formas, descrição e origem do catálogo, projetos, factories e tarefas", () => {
     pronto();
     const p = linha("planejador-aurora", "supervisor");
-    expect(p.formas).toEqual([{ nome: "agentspec:arquiteto:planejador-aurora", catalogo: "AgentSpec", execucoes: 1 }]);
+    expect(p.formas).toEqual([{ nome: "agentspec:arquiteto:planejador-aurora", catalogo: "AgentSpec", chamadas: 1 }]);
     expect(p).toMatchObject({ descricao: "Planeja tarefas da loja (inventado)", origem: "agentspec", projetos: ["Loja Aurora"], factories: ["factory-a"] });
     // o atendente não está no catálogo: descrição e origem são null, e as duas factories aparecem
     const a = linha("Atendente Aurora", "agente");
@@ -298,7 +307,7 @@ describe("rota GET /api/agentes (B-13)", () => {
     const res = await GET(new Request("http://127.0.0.1:4317/api/agentes?period=intervalo&from=2026-12-01&to=2026-12-31"));
     const corpo: any = await res.json();
     expect(corpo.catalogoLido).toBe(true);
-    expect(corpo.rows.map((r: any) => [r.especialidade, r.papel, r.chamadas])).toEqual(LINHAS.map(([e, p, , c]) => [e, p, c]));
+    expect(corpo.rows.map((r: any) => [r.especialidade, r.papel, r.chamadas])).toEqual(LINHAS.map(([e, p, x]) => [e, p, x]));
   });
 
   test("AR-2: período que não existe é 400, como no FinOps", async () => {
