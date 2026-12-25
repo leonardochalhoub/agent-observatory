@@ -60,7 +60,9 @@
 .agenda .ev { display: block; box-sizing: border-box; height: auto; min-height: 20px; margin: 0; padding: 0 4px 0 7px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-left: 4px solid var(--c); border-radius: 6px; background: color-mix(in srgb, var(--c) 14%, var(--sub)); color: var(--ink); font: inherit; font-size: 12px; line-height: 16px; text-align: left; overflow: hidden; overflow-wrap: anywhere; user-select: none; }
 .agenda .ev b { display: block; font-weight: 600; }
 .agenda .ev small { display: block; font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.agenda-grade .ev { position: absolute; left: 3px; right: 3px; }
+.agenda-grade .ev { position: absolute; left: 3px; right: 3px; cursor: grab; }
+/* o cartão em arraste: um pouco transparente e por cima dos outros, para o ponteiro e a coluna ficarem visíveis */
+.agenda .ev.arrastando { opacity: 0.85; z-index: 2; cursor: grabbing; box-shadow: 0 4px 12px color-mix(in srgb, var(--ink) 25%, transparent); }
 /* a sugestão: borda tracejada e fundo transparente, para não parecer cartão firme; aceita, fica sólida */
 .agenda .ev-sugestao { cursor: pointer; border: 1px dashed var(--c); border-left: 4px dashed var(--c); background: transparent; }
 .agenda .ev-sugestao[data-aceito="true"] { border-style: solid; border-left-style: solid; background: color-mix(in srgb, var(--c) 14%, var(--sub)); }
@@ -76,16 +78,26 @@
 .agenda-erro { gap: 8px; align-items: flex-start; }
 .agenda-erro p { margin: 0; }
 
-/* a gaveta: a razão, o horário e as ações; Esc fecha e o foco volta ao cartão */
-.agenda-gaveta { width: min(420px, calc(100vw - 32px)); padding: 16px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); }
+/* a gaveta: uma caixa de 460 px à direita, de altura da janela (no celular, a tela inteira); o que não cabe rola dentro dela */
+.agenda-gaveta { inset: 0 0 0 auto; margin: 0; box-sizing: border-box; width: min(460px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; overflow-y: auto; padding: 16px; border: 0; border-left: 1px solid var(--color-border); border-radius: 0; background: var(--color-subtle); color: var(--color-ink); }
+.agenda-gaveta::backdrop { background: color-mix(in srgb, var(--color-ink) 20%, transparent); }
 .agenda-gaveta h2 { margin: 0 0 8px; font-size: 16px; line-height: 22px; font-weight: 600; }
 .agenda-gaveta p { margin: 0 0 8px; font-size: 14px; line-height: 20px; }
-.agenda-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.agenda-gaveta form { display: flex; flex-direction: column; gap: 10px; }
+.agenda-gaveta .gaveta-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.agenda-gaveta .gaveta-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.agenda-gaveta .gaveta-largo { grid-column: 1 / -1; }
+.agenda-gaveta input, .agenda-gaveta select, .agenda-gaveta textarea { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 6px 8px; border: 1px solid var(--color-control-border); border-radius: 6px; background: var(--color-canvas); color: var(--color-ink); font: inherit; font-size: 13px; line-height: 18px; }
+.agenda-gaveta textarea { min-height: 170px; resize: vertical; }
+.agenda-gaveta .agenda-razao { color: var(--color-muted); }
+.agenda-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .agenda-principal { background: var(--color-ink) !important; color: var(--color-canvas) !important; border-color: var(--color-ink) !important; }
 
-/* abaixo de 900 px: a lista no lugar da grade, e os botões com 44 px de alvo */
+/* abaixo de 900 px: a lista no lugar da grade, os botões com 44 px de alvo, e a gaveta com os campos empilhados */
 @media (max-width: 900px) {
   .agenda-grade { display: none; }
   .agenda-lista { display: flex; }
   .agenda button, .agenda .ev-sugestao { min-height: 44px; }
+  .agenda-gaveta .gaveta-campos { grid-template-columns: minmax(0, 1fr); }
+  .agenda-gaveta input, .agenda-gaveta select { min-height: 44px; }
 }

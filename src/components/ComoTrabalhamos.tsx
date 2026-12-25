@@ -64,6 +64,7 @@ function SeloDaIdeia({ selo }: { selo: Selo }) {
 const VISOES: [string, Chave][] = [
   ["", "Épicos"],
   ["quadro", "Quadro"],
+  ["backlog", "Backlog"],
   ["como", "Como trabalhamos"],
   ["agenda", "Agenda"],
 ];

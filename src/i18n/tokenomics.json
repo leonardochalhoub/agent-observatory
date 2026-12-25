@@ -119,6 +119,10 @@
 
   "menos de 1 h": ["menos de 1 h", "less than 1 h"],
   "{n} min": ["{n} min", "{n} min"],
+  "{n} s": ["{n} s", "{n} s"],
+  "até o primeiro especialista começar (mediana)": ["hasta que empieza el primer especialista (mediana)", "until the first specialist starts (median)"],
+  "p90 {a}, p99 {b}, {n} casos": ["p90 {a}, p99 {b}, {n} casos", "p90 {a}, p99 {b}, {n} cases"],
+  "o maior foi {a}, {n} casos": ["el mayor fue {a}, {n} casos", "the largest was {a}, {n} cases"],
   "{n} dias": ["{n} días", "{n} days"],
 
   "Autonomia": ["Autonomía", "Autonomy"],
@@ -444,5 +448,8 @@
   "Só o que sai, em escala própria": ["Solo lo que sale, en escala propia", "Only what goes out, on its own scale"],
   "outra escala": ["otra escala", "other scale"],
   "Fora de tarefa": ["Fuera de tarea", "Outside any task"],
-  "‹ Voltar": ["‹ Volver", "‹ Back"]
+  "‹ Voltar": ["‹ Volver", "‹ Back"],
+  "por tentativa recusada (mediana)": ["por intento rechazado (mediana)", "per rejected attempt (median)"],
+  "todas as recusadas do período somam {v}": ["todos los rechazados del período suman {v}", "all rejected attempts in the period add up to {v}"],
+  "nenhuma recusada no período": ["ningún rechazado en el período", "no rejected attempts in the period"]
 }

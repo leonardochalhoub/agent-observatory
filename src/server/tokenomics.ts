@@ -9,7 +9,8 @@ import type { Db } from "./db";
 import { pontosPorTarefa } from "./desempenho";
 import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, seguemATarefa, SEM_FACTORY, SEM_NOME } from "./factories";
 import { gastosDaResposta } from "./gastos";
-import { callsByRun, repositorios } from "./metrics";
+import { callsByRun, metric, repositorios } from "./metrics";
+import { primeiroEspecialista } from "./risco";
 import { tarefasDoOrca, type Tarefa } from "./tarefas";
 
 const DE = "2026-12-12";
@@ -427,6 +428,30 @@ const dolar = (nano: number | null): number | null => (nano === null ? null : na
 /** O instante em que este processo subiu (ms): a chegada só conta o que foi lido depois dele. */
 const arranque = (): number => Date.now() - process.uptime() * 1000;
 
+/**
+ * As tentativas recusadas pela Fábrica (`meta` 'recusadas', gravada pelo `derive`): uma por sessão com chamada no período.
+ * O custo é tudo ou nada: uma chamada sem preço deixa a tentativa sem custo calculado (`null`); `somaNula` não serve aqui.
+ * Sem a chave, `null`: falta o registro, e a lista vazia não entra no lugar dele.
+ */
+function tentativasRecusadas(db: Db, dona: Map<number, string>, naJanela: (dia: string) => boolean): { dia: string; factory: string; nano: number | null }[] | null {
+  const linha = db.raw.prepare("SELECT value FROM meta WHERE key = 'recusadas'").get() as { value: string } | undefined;
+  if (!linha) return null;
+  const lida: unknown = JSON.parse(linha.value);
+  const sessoes = Array.isArray(lida) ? (lida as unknown[]).filter((s): s is string => typeof s === "string") : [];
+  const ids = (db.raw.prepare("SELECT id FROM run WHERE external_id IN (SELECT value FROM json_each(?1))").all(JSON.stringify(sessoes)) as unknown as { id: number }[]).map((r) => r.id);
+  const saida: { dia: string; factory: string; nano: number | null }[] = [];
+  for (const [id, lista] of callsByRun(db, ids)) {
+    // o dia é o da última chamada com instante; sem nenhum, a tentativa não cai em dia nenhum e não entra
+    const instantes = lista.flatMap((c) => (c.ts === null ? [] : [Date.parse(c.ts)])).filter((ms) => !Number.isNaN(ms));
+    if (!instantes.length) continue;
+    const dia = diaBR(Math.max(...instantes));
+    if (!naJanela(dia)) continue;
+    const m = metric(lista);
+    saida.push({ dia, factory: dona.get(id) ?? SEM_FACTORY, nano: m.missing === 0 ? m.nanoUsd : null });
+  }
+  return saida;
+}
+
 export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
   const ate = diaBR(agora.getTime());
   const dias: string[] = [];
@@ -556,6 +581,21 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
   const [baixo, provavel, alto] = [10, 20, 30].map((gap) => horasDoDono([...falas, ...respostas], gap).porDia);
   const horas = (v: number | undefined) => (v === undefined ? null : casas(v));
 
+  // o risco medido: do começo de cada supervisor até a primeira chamada ao modelo do primeiro especialista (risco.ts)
+  const runs = (db.raw.prepare("SELECT id, papel, role, started_at FROM run").all() as unknown as { id: number; papel: string | null; role: string | null; started_at: string | null }[]).map((r) => {
+    const ms = r.started_at ? Date.parse(r.started_at) : NaN;
+    return { id: r.id, papel: r.papel, role: r.role, inicio: Number.isNaN(ms) ? null : ms };
+  });
+  const primeiraChamada = new Map<number, number>();
+  for (const l of db.raw.prepare("SELECT run_id, MIN(ts) AS ts FROM usage WHERE ts IS NOT NULL GROUP BY run_id").all() as unknown as { run_id: number; ts: string }[]) {
+    const ms = Date.parse(l.ts);
+    if (!Number.isNaN(ms)) primeiraChamada.set(l.run_id, ms);
+  }
+  const filhos = (db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind = 'spawn'").all() as unknown as { from_id: number; to_id: number }[]).map((l): [number, number] => [l.from_id, l.to_id]);
+  const primeiro = primeiroEspecialista(runs, primeiraChamada, filhos)
+    .map((s) => ({ dia: diaBR(s.inicio), factory: dona.get(s.id) ?? SEM_FACTORY, segundos: s.segundos }))
+    .filter((x) => naJanela(x.dia));
+
   const { config, cambio, fontes } = lerConfiguracao();
   const faltaEstimativa = comPessoa.some((t) => t.situacao === "concluida" && t.produto && !t.pessoa);
   return {
@@ -578,6 +618,7 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
     },
     // o primeiro nível de "Cada centavo tem dono": as chamadas que a conta acima já leu
     gastos: gastosDaResposta(db, chamadas, dona, diaBR, agora, subiuEm),
+    risco: { primeiro, recusadas: tentativasRecusadas(db, dona, naJanela) },
     cambio,
     fontes,
     // sem a linha no registro o campo não sai (TK-R1)

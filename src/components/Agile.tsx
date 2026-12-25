@@ -14,6 +14,7 @@ import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
 import { NovoEpico } from "./NovoEpico";
 import { QuadroAgile, type HistoriaDoQuadro } from "./QuadroAgile";
+import { Backlog } from "./Backlog";
 import { haQuanto } from "@/lib/factories";
 import { datas, t, type Chave } from "@/lib/idioma";
 import { formatDateTime } from "@/lib/period";
@@ -608,7 +609,8 @@ export function Agile() {
   if (params.get("visao") === "como") return <ComoTrabalhamos />;
   // o cabeçalho das duas visões de dados: título, ao vivo, visões e busca. O quadro usa o mesmo, sem a medida e o "Abrir todos" da árvore
   const quadro = params.get("visao") === "quadro";
-  const rotuloBusca = quadro ? t("Buscar épico, história ou responsável") : t("Buscar épico ou história");
+  const backlog = params.get("visao") === "backlog";
+  const rotuloBusca = backlog ? t("Buscar") : quadro ? t("Buscar épico, história ou responsável") : t("Buscar épico ou história");
   const cab = (
     <>
       <h1>{t("Agile")}</h1>
@@ -651,6 +653,13 @@ export function Agile() {
     return (
       <div className="agile">
         <QuadroAgile cab={cab} dados={data} falhou={falhou} tentar={tentar} factory={escolhida} q={q} />
+      </div>
+    );
+  }
+  if (backlog) {
+    return (
+      <div className="agile">
+        <Backlog cab={cab} dados={data} falhou={falhou} tentar={tentar} factory={escolhida} q={q} />
       </div>
     );
   }

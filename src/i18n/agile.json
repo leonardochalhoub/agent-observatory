@@ -89,5 +89,33 @@
   "Ritual cancelado": ["Ritual cancelado", "Ritual cancelled"],
   "Ritual desfeito": ["Ritual deshecho", "Ritual undone"],
   "Os rituais padrão já estão na agenda. Sugestões entram só com o seu aceite.": ["Los rituales estándar ya están en la agenda. Las sugerencias entran solo con tu aceptación.", "Standard rituals are already in the calendar. Suggestions get in only when you accept."],
-  "Teclado: Enter abre, Esc fecha.": ["Teclado: Enter abre, Esc cierra.", "Keyboard: Enter opens, Esc closes."]
+  "Teclado: setas movem, Enter abre, Delete cancela.": ["Teclado: flechas mueven, Enter abre, Delete cancela.", "Keyboard: arrows move, Enter opens, Delete cancels."],
+  "Título": ["Título", "Title"],
+  "Pauta e notas": ["Agenda y notas", "Agenda and notes"],
+  "Salvar": ["Guardar", "Save"],
+  "Apagar": ["Borrar", "Delete"],
+  "Ritual salvo": ["Ritual guardado", "Ritual saved"],
+  "Ritual apagado": ["Ritual borrado", "Ritual deleted"],
+  "Ritual movido para {d}, {h}": ["Ritual movido a {d}, {h}", "Ritual moved to {d}, {h}"],
+  "Não foi possível gravar. Confira os campos.": ["No se pudo guardar. Revisa los campos.", "Could not save. Check the fields."],
+  "Objetivo da sprint:\n• \n\nO que entra (pela ordem de prioridade):\n• \n\nCapacidade e riscos:\n• \n\nPontos: você dá os seus antes de ver os nossos.": [
+    "Objetivo del sprint:\n• \n\nQué entra (por prioridad):\n• \n\nCapacidad y riesgos:\n• \n\nPuntos: das los tuyos antes de ver los nuestros.",
+    "Sprint goal:\n• \n\nWhat goes in (by priority):\n• \n\nCapacity and risks:\n• \n\nPoints: give yours before seeing ours."
+  ],
+  "O que ficou pronto desde ontem:\n• \nO que vem hoje:\n• \nO que está travado e quem destrava:\n• ": [
+    "Terminado desde ayer:\n• \nHoy:\n• \nBloqueos y quién los quita:\n• ",
+    "Done since yesterday:\n• \nToday:\n• \nBlocked, and who unblocks:\n• "
+  ],
+  "Meta da sprint: cumprida? \nDemonstrar:\n• \nFicou de fora e por quê:\n• \nO que o dono achou:\n• ": [
+    "¿Se cumplió la meta?\nMostrar:\n• \nQuedó fuera y por qué:\n• \nOpinión del dueño:\n• ",
+    "Was the goal met?\nDemo:\n• \nLeft out and why:\n• \nOwner's feedback:\n• "
+  ],
+  "Foi bem:\n• \nAtrapalhou:\n• \nUma melhoria para a próxima sprint (com responsável):\n• \nEstimativas: onde erramos mais?": [
+    "Fue bien:\n• \nEstorbó:\n• \nUna mejora para el próximo sprint (con responsable):\n• \nEstimaciones: ¿dónde fallamos más?",
+    "Went well:\n• \nGot in the way:\n• \nOne improvement for next sprint (with an owner):\n• \nEstimates: where were we furthest off?"
+  ],
+  "Histórias a detalhar:\n• \nCritérios de aceite que faltam:\n• \nQuebrar o que passar de 8 pontos:\n• ": [
+    "Historias por detallar:\n• \nCriterios que faltan:\n• \nDividir lo que pase de 8 puntos:\n• ",
+    "Stories to refine:\n• \nMissing acceptance criteria:\n• \nSplit anything above 8 points:\n• "
+  ]
 }

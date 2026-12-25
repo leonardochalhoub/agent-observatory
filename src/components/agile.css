@@ -32,6 +32,7 @@
 .agile-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .agile-cab h1 { margin: 0 8px 0 0; font-size: 20px; line-height: 28px; font-weight: 600; color: var(--color-ink); }
 .agile-busca { position: relative; display: inline-flex; align-items: center; color: var(--fraco); }
+@media (min-width: 701px) { .agile .agile-cab > .agile-busca { flex: 1 1 120px; max-width: 216px; } .agile .agile-cab .agile-busca input { width: 100%; } }
 .agile-busca > svg { position: absolute; left: 10px; pointer-events: none; }
 .agile .agile-busca input { width: 216px; height: 32px; padding: 0 30px 0 32px; border: 1px solid var(--contorno); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); }
 .agile-busca input::placeholder { color: var(--fraco); opacity: 1; }
@@ -136,6 +137,9 @@
 .agile .agile-cab .agile-visoes button { padding: 0 8px; }
 @media (max-width: 374px) {
   .agile-cab > select.agile-visao { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .agile .agile-cab .qe-barra select { width: 0; min-width: 100%; }
 }
 
 @media (max-width: 1200px) {
