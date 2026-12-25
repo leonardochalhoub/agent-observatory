@@ -122,6 +122,8 @@ A faixa "Tempo dos agentes" fica legível em todas as larguras: de 1140 px para 
 
 ## Formato
 
+- Alvo do "?" abaixo de 1200 px: o pseudo-elemento de `.tempo-explica` em `dashboard.css` leva `inset: -11px`. O botão tem 24 px com borda de 1 px e o pseudo-elemento parte de dentro da borda (22 px): com `-10px` o alvo sai com 42 px; com `-11px`, 44 px.
+
 - Faixa: `section.tempos`, `data-testid="tempos-faixa"`, igual à c2. Só muda o CSS: de 1140 px para cima, 40 px numa linha; de 984 a 1139 px e abaixo de 984, `.tempo-partes` em coluna, uma parte por linha, `.tempo-nome` visível (sem clip).
 - Marcadores: `.tempo-marca.agentes`, `.tempo-marca.bots` e `.tempo-marca.aberto` com as formas de B-6. Barra de 4 px (`.tempo-barra`) igual à c2; a conversa usa `--serie-custo` na barra também.
 - "?": `button.tempo-explica` com 24 px; abaixo de 1200 px, a área de toque é o `::after` com `inset: -10px` (44 px).
