@@ -1,8 +1,9 @@
 "use client";
 // F62 agora-na-tela: a frase da página da tarefa e o conteúdo do nó "Na fila" do grafo.
 import { useEffect, useState } from "react";
-import { fraseDoPasso, linhaDaFila, partesDoTexto, type PassoDaTela } from "@/lib/agora-texto";
+import { fraseDoPasso, fraseDoQuem, linhaDaFila, partesDoTexto, type PassoDaTela } from "@/lib/agora-texto";
 import { t } from "@/lib/idioma";
+import type { QuemEsta } from "@/server/quem-esta";
 import { leituraDaPilula } from "./data";
 import { useIdioma } from "./Idioma";
 import "./agora.css";
@@ -51,6 +52,19 @@ export function Frase({ passos }: { passos: PassoDaTela[] | null | undefined }) 
       <PassoIcone etapa={primeiro.etapa} tamanho={16} />
       <span>
         {partesDoTexto(fraseDoPasso(primeiro, agora, t)).map((parte, i) => (parte.forte ? <strong key={i}>{parte.texto}</strong> : <span key={i}>{parte.texto}</span>))}
+      </span>
+    </p>
+  );
+}
+
+/** Sem passo gravado: quem está com a tarefa e desde quando (a conta do quadro). Sem ícone, porque não há passo; o texto diz quem. */
+export function FraseQuem({ quem }: { quem: QuemEsta }) {
+  useIdioma();
+  const agora = useRelogio(quem);
+  return (
+    <p className="agora-frase" data-testid="agora-frase" aria-live="polite">
+      <span>
+        {partesDoTexto(fraseDoQuem(quem, agora, t)).map((parte, i) => (parte.forte ? <strong key={i}>{parte.texto}</strong> : <span key={i}>{parte.texto}</span>))}
       </span>
     </p>
   );

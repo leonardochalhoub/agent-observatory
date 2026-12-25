@@ -1,6 +1,6 @@
 import { arvore } from "@/server/agile/arvore";
 import { lerRegistro, objeto } from "@/server/agile/registro";
-import { estadoDasSprints, fechaSprint, iniciaSprint, type Motivo } from "@/server/agile/sprints";
+import { estadoDasSprints, fechaSprint, iniciaSprint, pertencer, type Motivo } from "@/server/agile/sprints";
 import { lePedido } from "@/server/painel-arquivo";
 import { avisaGravacao, now, runtime } from "@/server/runtime";
 
@@ -11,6 +11,7 @@ const RECUSA: Record<Motivo, { status: number; erro: string }> = {
   "sem-aberta": { status: 409, erro: "não há sprint aberta nesta factory" },
   "destino-invalido": { status: 400, erro: "destino inválido" },
   "factory-desconhecida": { status: 404, erro: "factory desconhecida" },
+  "historia-desconhecida": { status: 404, erro: "história fora das vivas desta factory" },
 };
 
 const recusaDe = (motivo: Motivo): Response => Response.json({ erro: RECUSA[motivo].erro, motivo }, { status: RECUSA[motivo].status });
@@ -46,7 +47,7 @@ function decisoesDe(v: unknown): Record<string, string> | null {
   return decisoes;
 }
 
-/** `{acao: "iniciar" | "fechar", factory, destinos?}`. Origem e tipo JSON são conferidos antes do corpo. */
+/** `{acao: "iniciar" | "fechar" | "entrar" | "sair", factory, destinos?, historia?}`. Origem e tipo JSON são conferidos antes do corpo. */
 export async function POST(request: Request): Promise<Response> {
   const lido = await lePedido(request);
   if ("recusa" in lido) return lido.recusa;
@@ -59,12 +60,25 @@ export async function POST(request: Request): Promise<Response> {
       const r = iniciaSprint(factory, now());
       return r.ok ? Response.json(r.valor) : recusaDe(r.motivo);
     }
+    if (acao === "entrar" || acao === "sair") {
+      const historia = corpo.historia;
+      if (typeof historia !== "number" || !Number.isSafeInteger(historia)) return invalido();
+      // só o que está nas vivas da factory: a coluna nula (cancelada) fica de fora
+      const vivas = arvore(runtime().db)
+        .historias.filter((h) => h.factory === factory && h.coluna !== null)
+        .map((h) => h.numero);
+      const r = pertencer(factory, historia, acao === "entrar" ? "entrar" : "sair", now(), vivas);
+      if (!r.ok) return recusaDe(r.motivo);
+      if (r.valor.mudou) avisaGravacao();
+      return Response.json(r.valor);
+    }
     if (acao !== "fechar") return invalido();
     const decisoes = decisoesDe(destinos);
     if (decisoes === null) return invalido();
-    // só as que a rota entrega ao fechamento: as de coluna nula (canceladas) ficam de fora
+    // só as da sprint (membros), vivas e da factory; as de coluna nula (canceladas) ficam de fora
+    const dosMembros = new Set(estadoDasSprints(factory, now()).membros.map((m) => m.numero));
     const historias = arvore(runtime().db)
-      .historias.filter((h) => h.factory === factory && h.coluna !== null)
+      .historias.filter((h) => h.factory === factory && h.coluna !== null && dosMembros.has(h.numero))
       .map((h) => ({ numero: h.numero, titulo: h.titulo, pontos: h.pontos?.valor ?? null, coluna: h.coluna }));
     const r = fechaSprint(factory, now(), decisoes, historias);
     if (!r.ok) return recusaDe(r.motivo);

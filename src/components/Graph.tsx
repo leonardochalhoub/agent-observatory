@@ -10,11 +10,11 @@ import { comHora, tituloDoNo } from "@/lib/titulo";
 import { estadoDaCaixa, giram, vereditoTexto } from "@/lib/caixa";
 import { ICONE_ESTADO } from "@/lib/estado";
 import { t, traduz, type Chave } from "@/lib/idioma";
-import { juntaTentativas, type Juntada, type Trabalho } from "@/lib/tentativas";
+import { juntaTentativas, passoDaAba, pilha, type Juntada, type Trabalho } from "@/lib/tentativas";
 import type { PassoDaTela } from "@/lib/agora-texto";
 import { ConteudoFila, LinhaDaFila } from "./Agora";
 import { useIdioma } from "./Idioma";
-import { Anteriores, Faixa, ListaContexto, ListaTentativas, motivoCurto, useLista } from "./Tentativas";
+import { AlternarContexto, Anteriores, Desaninhar, Faixa, ListaContexto, ListaTentativas, motivoCurto, useLista } from "./Tentativas";
 import type { ListedRun, runTree } from "@/server/metrics";
 import { withSubtree } from "./AgentCard";
 import { Balao } from "./Balao";
@@ -44,6 +44,7 @@ const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === 
 const SETA = { type: MarkerType.ArrowClosed, width: 32, height: 32, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
 // retornos que chegam ao mesmo pai, cada um num ponto próprio
 const RETORNOS = [40, -40, 64, -64, 88, -88, 104, -104];
+const NENHUM: ReadonlySet<number> = new Set();
 
 // delegação: ida cheia (com o rótulo) e retorno tracejado, do topo do filho à base do pai, ao lado da ida
 function Criacao({ sourceX, sourceY, targetX, targetY, markerEnd, style, data }: EdgeProps) {
@@ -53,7 +54,11 @@ function Criacao({ sourceX, sourceY, targetX, targetY, markerEnd, style, data }:
   return (
     <>
       <BaseEdge path={ida} markerEnd={markerEnd} style={style} />
-      <BaseEdge path={volta} markerEnd={markerEnd} style={{ strokeDasharray: TRACO.retorno }} />
+      {data!.atual ? (
+        <path className="tent-volta" d={volta} markerEnd={markerEnd} style={{ strokeDasharray: TRACO.retorno }} />
+      ) : (
+        <BaseEdge path={volta} markerEnd={markerEnd} style={{ strokeDasharray: TRACO.retorno }} />
+      )}
     </>
   );
 }
@@ -101,6 +106,8 @@ export function agrupar<N extends No>(tree: { root: number; nodes: N[]; edges: A
   for (const e of spawns) if (!criador.has(e.to)) criador.set(e.to, e.from);
   const irmaos = new Map<string, N[]>();
   for (const n of tree.nodes) {
+    // tentativa desaninhada não entra em grupo: recolher os WORKERS não a esconde
+    if ("ordem" in n) continue;
     const pai = n.role === "judge" ? "juizes" : criador.get(n.id);
     if (pai === undefined || n.id === tree.root) continue;
     const chave = `${pai}:${n.papel}`;
@@ -178,13 +185,17 @@ function noDaFila(tree: Juntada) {
 }
 
 // fora do componente e memorizado por árvore e alturas medidas: nó recriado é remedido pelo React Flow, que o esconde por um instante e dispara mouseleave
-function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, estreito: boolean, recolhidos: ReadonlySet<string>, vao: number, porFileira: number) {
-  // um cartão por trabalho: tudo o que se desenha e se lista parte daqui
-  const juntada = juntaTentativas(tree);
+function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, estreito: boolean, recolhidos: ReadonlySet<string>, vao: number, porFileira: number, abertos: ReadonlySet<number>) {
+  // um cartão por trabalho (ou por tentativa, no desaninhado): o desenho parte de `juntada`; a lista em árvore, sempre de `base`
+  const base = juntaTentativas(tree);
+  const juntada = abertos.size ? juntaTentativas(tree, abertos) : base;
   const visiveis = agrupar(juntada, recolhidos);
   const fila = noDaFila(juntada);
   const agoraMs = Date.now();
-  const layout = layoutGraph(tree.root, [...visiveis.items, ...fila.nos], [...visiveis.edges, ...fila.arestas], heights, estreito ? 2 : porFileira, vao);
+  // altura das abas de cada cartão empilhado
+  const pilhas = new Map(juntada.nodes.filter((n) => n.antes.length > 0).map((n) => [n.id, n.antes.length * passoDaAba(n.antes.length)[1]]));
+  const sobra = Math.max(0, ...pilhas.values());
+  const layout = layoutGraph(tree.root, [...visiveis.items, ...fila.nos], [...visiveis.edges, ...fila.arestas], heights, estreito ? 2 : porFileira, vao, pilhas);
   const { edges } = layout;
   const nodes = manter(layout.nodes, fixas, heights);
   // estado de cada caixa; modo denso com 20 ou mais concluídas na tela
@@ -193,15 +204,22 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   // as caixas em andamento desenhadas (sem grupo): quem pode girar, e se o botão de pausa está ativo
   const andando = nodes.filter((n) => !n.grupo && !n.fila && estados.get(n.id)!.codigo === "andamento");
   // juiz sem papel legível: o rótulo cru vira português, com o modelo; nomes repetidos na árvore ganham a hora de início
-  const titulos = comHora(juntada.nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.role === "judge" }), inicio: n.own.startedAt })));
+  const titulos = comHora(base.nodes.map((n) => ({ id: n.id, texto: tituloDoNo({ name: n.name, model: n.model, juiz: n.role === "judge" }), inicio: n.own.startedAt })));
   // trabalho com várias tentativas sai sem a hora: ela está na lista
-  const fullName = (n: Trabalho) => (n.tentativa === null ? titulos.get(n.id)! : n.name);
+  const fullName = (n: Trabalho) => (n.tentativa === null && n.ordem === undefined ? titulos.get(n.id)! : n.name);
+  // quantas tentativas tem cada trabalho desaninhado: a última é a "atual"
+  const totais = new Map<number, number>();
+  for (const n of juntada.nodes) if (n.pilha !== undefined) totais.set(n.pilha, Math.max(totais.get(n.pilha) ?? 0, n.ordem!));
+  const atual = (n: Trabalho) => n.pilha !== undefined && n.ordem === totais.get(n.pilha);
+  const vez = (n: Trabalho) => n.ordem ?? n.tentativa;
   const comFilhos = (n: Trabalho) => withSubtree(n) || n.antes.some((a) => withSubtree(a.no));
   const situacao = (n: Trabalho, estado: { texto: string }) =>
-    `${traduz(estado.texto)}${n.tentativa === null ? "" : ` · ${t("{n}ª tentativa", { n: n.tentativa })}`}`;
+    `${traduz(estado.texto)}${vez(n) === null ? "" : ` · ${t("{n}ª tentativa", { n: vez(n)! })}`}`;
   const nomeAcessivel = (n: Trabalho) => {
     const conta = comFilhos(n) ? n.subtree : n.own;
-    return [firstLine(n.name), situacao(n, estadoDaCaixa(n)), t("{n} anteriores", { n: n.antes.length }), `${usd(conta.nanoUsd, conta.missing)} ${t("no total")}`].join(", ");
+    const custo = usd(conta.nanoUsd, conta.missing);
+    const resto = n.ordem === undefined ? [t("{n} anteriores", { n: n.antes.length }), `${custo} ${t("no total")}`] : [...(atual(n) ? [t("Atual")] : []), custo];
+    return [firstLine(n.name), situacao(n, estadoDaCaixa(n)), ...resto].join(", ");
   };
   // quem trabalhou sem equipe: só a raiz que não delegou a ninguém
   const delegou = tree.edges.some((e) => e.kind === "spawn" && e.from === tree.root);
@@ -244,9 +262,15 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
         {" · "}
         {esforcoTexto(n.effort)}
       </div>
+      {vez(n) !== null && (
+        <div data-testid="node-vez" className="tentativa">
+          {t("{n}ª tentativa", { n: vez(n)! })}
+          {atual(n) && <span className="tent-atual">{t("Atual")}</span>}
+        </div>
+      )}
       {/* uma linha: ícone, espaço e texto, na cor do estado (CSS); o title traz o motivo ou, sem ele, de onde veio a leitura */}
       <div data-testid="node-estado" title={traduz(estado.motivo ?? estado.prova)}>
-        <span aria-hidden="true">{n.continuou ? "↪" : ICONE_ESTADO[estado.codigo]}</span> {situacao(n, estado)}
+        <span aria-hidden="true">{n.continuou ? "↪" : ICONE_ESTADO[estado.codigo]}</span> {traduz(estado.texto)}
       </div>
       {equipe(n) && <div data-testid="node-equipe" className="selo-warn">{equipe(n)}</div>}
       {estado.motivo && MOTIVO_NA_CAIXA.has(estado.codigo) && <div data-testid="node-motivo">{motivoCurto(estado.motivo)}</div>}
@@ -262,7 +286,13 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
       ) : (
         own(n, "", n.tentativa !== null)
       )}
-      {n.tentativa !== null && <Faixa cartao={n.id} anteriores={n.antes.length} />}
+      {n.tentativa !== null && (
+        <>
+          <Faixa cartao={n.id} anteriores={n.antes.length} />
+          <Desaninhar cartao={n.id} nome={firstLine(n.name)} total={n.tentativa} aberto={false} />
+        </>
+      )}
+      {atual(n) && <Desaninhar cartao={n.pilha!} nome={firstLine(n.name)} total={n.ordem!} aberto />}
     </>
   );
   // grupo recolhido: contagem, vereditos e custo somado; clique, Enter ou toque abrem a lista dele no painel de detalhe
@@ -284,8 +314,10 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
           )}
           <div
             data-testid="node"
-            className={n.tentativa === null ? "grafo-no" : "grafo-no tent-cartao"}
-            {...(n.tentativa !== null && { role: "group", "aria-label": nomeAcessivel(n) })}
+            className={n.tentativa !== null ? "grafo-no tent-cartao" : n.ordem === undefined ? "grafo-no" : atual(n) ? "grafo-no tent-aberta" : "grafo-no tent-antes"}
+            {...(vez(n) !== null && { role: "group", "aria-label": nomeAcessivel(n) })}
+            data-abas={n.antes.length || undefined}
+            data-tentativa={n.ordem}
             data-external-id={n.externalId}
             data-status={n.status}
             data-estado={estados.get(n.id)!.codigo}
@@ -316,11 +348,12 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
     data: { label: face(n) },
     ...(!n.grupo && !n.fila && { className: `caixa-${estados.get(n.id)!.codigo}` }),
     ...(n.fila && { focusable: false }),
-    style: { width: CARD_W, minHeight: fileira.get(n.y), padding: 4, lineHeight: 1.2 },
+    style: { width: CARD_W, minHeight: fileira.get(n.y), padding: 4, lineHeight: 1.2, ...(pilhas.has(n.id) && { "--tent-pilha": pilha(n.antes.length) }) },
   }));
   // o tipo de ligação vai escrito e no traço: não depende de cor
   const external = new Map(nodes.map((n) => [n.id, n.externalId]));
   const running = new Set(nodes.filter((n) => n.status === "running").map((n) => n.id));
+  const atuais = new Set(nodes.filter((n) => !n.fila && atual(n)).map((n) => n.id));
   const retornos = new Map<number, number>();
   const retorno = (pai: number) => {
     const i = retornos.get(pai) ?? 0;
@@ -334,13 +367,13 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
     id: String(i),
     source: String(e.from),
     target: String(e.to),
-    ...(e.kind === "spawn" && { type: "criacao", data: { dx: retorno(e.from) } }),
+    ...(e.kind === "spawn" && { type: "criacao", data: { dx: retorno(e.from), atual: atuais.has(e.to) } }),
     // sem texto na aresta: o tipo vai no aria-label; a ativa diz "em andamento" nele
     ariaLabel: t(NOME[e.kind as Tipo]) + (running.has(e.to) ? ` · ${t("em andamento")}` : ""),
     // aresta ativa: traço mais grosso, sem animação
     style: {
       ...(e.kind !== "spawn" && { strokeDasharray: TRACO[e.kind as Tipo] }),
-      ...(running.has(e.to) && { strokeWidth: 3 }),
+      ...((running.has(e.to) || atuais.has(e.to)) && { strokeWidth: 3 }),
     },
     markerEnd: SETA,
     domAttributes: { "data-testid": "edge", "data-from": external.get(e.from), "data-to": external.get(e.to), "data-kind": e.kind } as Edge["domAttributes"], // data-* não está no tipo do React Flow
@@ -348,7 +381,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   // lista em árvore (tela estreita): o supervisor primeiro, fora de grupo; depois juízes e workers, cada um em grupo.
   // workers = tudo que não é juiz, em pré-ordem a partir do supervisor (sub-worker no nível seguinte); nó que ninguém delegou entra no nível 1
   // a lista tem todos os agentes, sem grupos: calculada sobre a árvore inteira
-  const todos = layoutGraph(tree.root, juntada.nodes, juntada.edges);
+  const todos = layoutGraph(tree.root, base.nodes, base.edges);
   const porId = new Map(todos.nodes.map((n) => [n.id, n]));
   const vistos = new Set<number>();
   const linha = (n: (typeof todos.nodes)[number], nivel: number): Linha => ({ id: n.id, externalId: n.externalId, titulo: firstLine(fullName(n)), estado: [situacao(n, estadoDaCaixa(n)), equipe(n)].filter(Boolean).join(" · "), nivel, trabalho: n });
@@ -368,7 +401,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   };
   for (const e of todos.edges) if (e.kind === "spawn" && e.from === tree.root) visitar(e.to, 1);
   for (const n of todos.nodes) visitar(n.id, 1);
-  return { trabalhos: juntada.nodes, dono: juntada.dono, comFilhos, conteineres: visiveis.contêineres, nodes, flowNodes, flowEdges, legenda, denso, andando, arvore: { supervisor, juizes, trabalhadores, fila: fila.nos.map((n) => ({ id: n.externalId, passo: n.fila! })), agoraMs } };
+  return { sobra, equipeNos: base.nodes, trabalhos: juntada.nodes, dono: juntada.dono, comFilhos, conteineres: visiveis.contêineres, nodes, flowNodes, flowEdges, legenda, denso, andando, arvore: { supervisor, juizes, trabalhadores, fila: fila.nos.map((n) => ({ id: n.externalId, passo: n.fila! })), agoraMs } };
 }
 
 const VISIVEIS = 30;
@@ -492,10 +525,33 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   }, []);
   const [recolhidos, setRecolhidos] = useState<ReadonlySet<string>>(() => new Set());
   const { idioma } = useIdioma();
-  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current, estreito, recolhidos, vao, porFileira) : null), [tree, heights, estreito, recolhidos, vao, porFileira, idioma]);
+  // os trabalhos desaninhados, pelo id do cartão
+  const [abertos, setAbertos] = useState(NENHUM);
+  const [aviso, setAviso] = useState("");
+  // o cartão cujo controle recebe o foco de volta depois da troca (o nó muda de id e o botão é outro)
+  const focar = useRef<number | null>(null);
+  const graph = useMemo(() => (tree ? build(tree, heights, fixas.current, estreito, recolhidos, vao, porFileira, abertos) : null), [tree, heights, estreito, recolhidos, vao, porFileira, abertos, idioma]);
   const anteriores = useLista();
-  // outra execução: a lista não vem junto
-  useEffect(() => anteriores.setAberta(null), [run]);
+  // outra execução: a lista não vem junto e tudo abre empilhado
+  useEffect(() => {
+    anteriores.setAberta(null);
+    setAbertos(NENHUM);
+    setAviso("");
+    focar.current = null;
+  }, [run]);
+  const alternar = (cartao: number, total: number) => {
+    const next = new Set(abertos);
+    const abrindo = !next.delete(cartao);
+    if (abrindo) next.add(cartao);
+    // outro desenho: posições e alturas são medidas de novo
+    fixas.current = null;
+    focar.current = cartao;
+    setHeights(new Map());
+    setAbertos(next);
+    anteriores.setAberta(null);
+    setSobre(null);
+    setAviso(abrindo ? t("{n} tentativas lado a lado", { n: total }) : t("Tentativas empilhadas"));
+  };
   useEffect(() => {
     if (graph && medido(graph.nodes, heights)) fixas.current = new Map(graph.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
   }, [graph]);
@@ -582,8 +638,8 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     const frame = requestAnimationFrame(medir);
     return () => cancelAnimationFrame(frame);
   }, [graph, aberto]);
-  // F18a giro: pausa escolhida no navegador, comum a todos os grafos da página
-  const [pausado, alternaPausa] = usePausa();
+  // a pausa é a da pílula ao vivo: o desenho para junto com os dados e o quadro
+  const [pausado] = usePausa();
   // marca data-gira nos anéis das caixas em andamento à vista (até MAX_GIRO). Só muda o atributo de quem mudou, e a limpeza não o tira:
   // tirar recomeçaria a volta de quem continua na atualização ao vivo. Espera um quadro, porque o React Flow desenha a árvore nova depois do efeito
   useEffect(() => {
@@ -628,7 +684,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       return;
     }
     const moldura = caixa.offsetHeight - area().clientHeight;
-    caixa.style.setProperty("--grafo-h", alturaEstreita(graph.nodes, heights) + moldura + "px");
+    caixa.style.setProperty("--grafo-h", alturaEstreita(graph.nodes, heights) + graph.sobra + moldura + "px");
   }, [graph, heights, estreito, aberto, mais]);
   // o enquadramento de abertura acontece uma vez, com as alturas medidas; depois disso nada chama setViewport
   useEffect(() => {
@@ -636,7 +692,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     if (!instancia || enquadradaEm.current === instancia || !graph || !box.current || (height === null && window.innerWidth >= 900) || !medido(graph.nodes, heights)) return;
     enquadradaEm.current = instancia;
     const a = area();
-    void instancia.setViewport(openView(graph.nodes, a.clientWidth, a.clientHeight, heights, estreito));
+    void instancia.setViewport(openView(graph.nodes, a.clientWidth, a.clientHeight, heights, estreito, graph.sobra));
   }, [instancia, graph, height, heights, estreito]);
   // reenquadra quando o agente aberto muda e quando a janela muda; a altura da caixa assenta depois da largura, então um
   // ResizeObserver reenquadra enquanto o gatilho está armado (500 ms depois de cada gatilho, e sempre com um agente aberto)
@@ -651,7 +707,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     const arma = () => { ate = Date.now() + 500; };
     const refaz = () => {
       const { graph: g, heights: hs, escolhido: e, estreito: es } = ultimo.current;
-      if (g && enquadradaEm.current === instancia) void instancia.setViewport(reenquadra(g.nodes, alvo.clientWidth, alvo.clientHeight, hs, e, es));
+      if (g && enquadradaEm.current === instancia) void instancia.setViewport(reenquadra(g.nodes, alvo.clientWidth, alvo.clientHeight, hs, e, es, g.sobra));
     };
     const observa = new ResizeObserver(() => {
       if (ultimo.current.escolhido === null && Date.now() > ate) return;
@@ -672,6 +728,26 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       observa.disconnect();
     };
   }, [instancia, escolhido]);
+  // depois da troca, com tudo medido: o foco volta ao controle, e o cartão dele fica à vista
+  useEffect(() => {
+    const cartao = focar.current;
+    if (cartao === null || !graph || !medido(graph.nodes, heights)) return;
+    const alvo = graph.nodes.filter((n) => !n.fila && (n.pilha === cartao || (n.pilha === undefined && n.id === cartao))).at(-1);
+    let frame = 0;
+    let quadros = 0;
+    // o React Flow mostra o nó novo alguns quadros depois: antes disso o botão não recebe foco
+    const tenta = () => {
+      const botao = box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${alvo?.id}"] .tent-desaninhar`);
+      botao?.focus({ preventScroll: true });
+      if (botao && document.activeElement === botao) {
+        focar.current = null;
+        const a = area();
+        void instancia?.setViewport(reenquadra(graph.nodes, a.clientWidth, a.clientHeight, heights, alvo!.id, estreito, graph.sobra));
+      } else if (++quadros < 60) frame = requestAnimationFrame(tenta);
+    };
+    frame = requestAnimationFrame(tenta);
+    return () => cancelAnimationFrame(frame);
+  }, [graph, heights]);
   if (list && !known) return <Estado tipo="vazio" texto={t("Execução não encontrada.")} acao={{ rotulo: t("Voltar às execuções"), href: "/execucoes" }} />;
   if (!tree || !graph || !known) {
     const tentar = () => {
@@ -681,14 +757,15 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
     return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
-  const { nodes, flowNodes, flowEdges, legenda, denso, andando, arvore: grupos, conteineres } = graph;
+  const { nodes, flowNodes, flowEdges, legenda, denso, arvore: grupos, conteineres } = graph;
   // a equipe da imagem e dos atributos do grafo: quantos agentes de cada papel a árvore tem, recolhidos ou não
-  const { trabalhos } = graph;
+  const { trabalhos, equipeNos } = graph;
+  // desaninhar não muda a equipe: conta um por trabalho
   const equipe = {
-    supervisores: trabalhos.filter((n) => n.papel === "supervisor").length,
-    agentes: trabalhos.filter((n) => n.papel === "agente").length,
-    workers: trabalhos.filter((n) => n.papel === "worker" || n.papel === "sub-worker" || n.papel === "executor").length,
-    juizes: trabalhos.filter((n) => n.role === "judge" || n.papel === "juiz").length,
+    supervisores: equipeNos.filter((n) => n.papel === "supervisor").length,
+    agentes: equipeNos.filter((n) => n.papel === "agente").length,
+    workers: equipeNos.filter((n) => n.papel === "worker" || n.papel === "sub-worker" || n.papel === "executor").length,
+    juizes: equipeNos.filter((n) => n.role === "judge" || n.papel === "juiz").length,
   };
   // a foto da execução: a barra dela; a da tarefa vem por `foto`
   const fotoDaExecucao = (): Foto => {
@@ -725,7 +802,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   const sobreDe = sobreNo ? box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${sobre}"]`) : null;
   const open = () => {
     const a = area();
-    void flow.current?.setViewport(openView(nodes, a.clientWidth, a.clientHeight, heights, estreito));
+    void flow.current?.setViewport(openView(nodes, a.clientWidth, a.clientHeight, heights, estreito, graph.sobra));
   };
   // agente abre o painel dele; grupo abre a lista do grupo (chave), sem mexer no grafo
   const abrirNo = (id: string, voltar: HTMLElement) => {
@@ -755,8 +832,8 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
         data-denso={denso ? "true" : undefined}
         data-pausado={pausado ? "true" : undefined}
         style={height === null ? undefined : { height }}
-        // a faixa é um controle à parte: o foco nela (também ao fechar a lista) não abre o balão
-        onFocus={(e) => setSobre((e.target as HTMLElement).matches(".tent-faixa") ? null : ((e.target as HTMLElement).closest<HTMLElement>(".react-flow__node")?.dataset.id ?? null))}
+        // a faixa e o botão são controles à parte: o foco neles (também ao fechar a lista) não abre o balão
+        onFocus={(e) => setSobre((e.target as HTMLElement).matches(".tent-faixa, .tent-desaninhar") ? null : ((e.target as HTMLElement).closest<HTMLElement>(".react-flow__node")?.dataset.id ?? null))}
         onBlur={() => setSobre(null)}
         onKeyDown={(e) => {
           // Enter ou espaço no próprio nó; um número dentro do nó é outro gesto
@@ -771,11 +848,8 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
           <div data-testid="graph-controls">
             <button type="button" className="barra-zoom" aria-label={t("Aproximar")} onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
             <button type="button" className="barra-zoom" aria-label={t("Afastar")} onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
-            <button type="button" onClick={alternaPausa} disabled={andando.length === 0} title={andando.length === 0 ? t("Nada em movimento") : undefined}>
-              {pausado ? t("Retomar movimento") : t("Pausar movimento")}
-            </button>{" "}
             <button type="button" className="barra-mais" aria-expanded={mais} onClick={() => setMais(!mais)}>{t("Mais")}</button>{" "}
-            <button type="button" className="barra-resto" onClick={() => void flow.current?.fitView()}>{t("Centralizar tudo")}</button>{" "}
+            <button type="button" onClick={() => void flow.current?.fitView()}>{t("Centralizar tudo")}</button>{" "}
             <button type="button" className="barra-resto" onClick={open}>{t("Ir ao SUPERVISOR")}</button>
           </div>
           {conteineres.map((c) => (
@@ -802,6 +876,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
         </div>
         <div className="grafo-area">
           <ListaContexto.Provider value={anteriores}>
+          <AlternarContexto.Provider value={alternar}>
           <ReactFlow
             key={run}
             // o selo não pode cobrir a faixa do cartão
@@ -828,8 +903,10 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
           >
             <ForaDaVista cartoes={flowNodes.map((n) => ({ ...n.position, w: CARD_W, h: n.style.minHeight ?? 0 }))} />
           </ReactFlow>
+          </AlternarContexto.Provider>
           </ListaContexto.Provider>
         </div>
+        <p className="sr-only" role="status">{aviso}</p>
         {/* legenda dentro da caixa, abaixo da área do grafo: nunca cobre um nó; só os tipos desenhados */}
         {legenda.length > 0 && (
           <ul className="legenda" data-testid="graph-legend" data-lugar={cabe ? (lugar ?? undefined) : undefined}>

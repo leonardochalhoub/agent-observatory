@@ -11,7 +11,6 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 vi.mock("../../src/components/data", () => ({
   useBusca: () => ({ ...busca.atual, tentar: () => {}, certo: null }),
   useLiveCalmo: () => 0,
-  LiveStatus: () => null,
 }));
 
 const ESTADOS = ["planned", "in_progress", "needs_you", "waiting", "done", "canceled"];
@@ -75,11 +74,10 @@ for (const idioma of ["en", "es"] as const) {
     expect(selos(tela(pagina("horta"))).sort()).toEqual([...e.selos].sort());
   });
 
-  test(`FS-3 (${idioma}) o grupo de período e o botão de tentar de novo saem no idioma`, () => {
+  test(`FS-3 (${idioma}) o botão de tentar de novo sai no idioma (o grupo de período, agora na faixa, é provado pelo PF-1)`, () => {
     define(idioma);
     for (const p of [lista(), pagina("horta")]) {
       const html = tela(p, true);
-      expect(html).toContain(`aria-label="${e.periodo}"`);
       expect(html).toContain(`>${e.denovo}</button>`);
     }
   });

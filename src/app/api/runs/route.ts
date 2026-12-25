@@ -1,5 +1,5 @@
 import { lePeriodo, periodRange } from "@/lib/period";
-import { donasDe } from "@/server/factories";
+import { donasDe, intervaloDoPedido } from "@/server/factories";
 import { listRuns, metricOfRuns, totalMetric } from "@/server/metrics";
 import { lerRecorte, sessoesDe } from "@/server/recorte";
 import { badRequest, now, reply, runId } from "@/server/runtime";
@@ -20,11 +20,18 @@ export function GET(request: Request) {
       return { runs, total: dentro === undefined ? totalMetric(db, project) : metricOfRuns(db, [...new Set(runs.flatMap((r) => r.runIds))]) };
     }, request);
   if (!/^\d{1,3}$/.test(limit) || Number(limit) < 1 || Number(limit) > 500) return badRequest();
-  // período da lista (o atalho do cartão de factory leva `periodo=`): desconhecido é 400; sem ele, a lista inteira
+  // período da lista (o atalho do cartão de factory leva `periodo=`): intervalo pede from e to; desconhecido é 400; sem ele, a lista inteira
   const pedido = params.get("periodo");
-  const periodo = pedido === null ? null : lePeriodo(pedido);
-  if (pedido !== null && periodo === null) return badRequest();
-  const trecho = periodo === null ? undefined : periodRange(periodo, now());
+  let trecho: { from: Date; to: Date } | undefined;
+  if (pedido === "intervalo") {
+    const dias = intervaloDoPedido(params);
+    if (dias === null) return badRequest();
+    trecho = periodRange("intervalo", now(), dias);
+  } else if (pedido !== null) {
+    const periodo = lePeriodo(pedido);
+    if (periodo === null) return badRequest();
+    trecho = periodRange(periodo, now());
+  }
   const q = params.get("q") ?? "";
   // id malformado vira -1: não casa nenhuma execução (a tela diz "não encontrada", como antes)
   const raw = params.get("id");

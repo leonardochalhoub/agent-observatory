@@ -121,17 +121,17 @@ for (const largura of [360, 390]) {
   });
 }
 
-test("A-12: a ordem do Tab é Papel, Projeto, Tarefa, Modelo, Período; a 1272 muda só essa ordem", async ({ page, start }) => {
+test("A-12: a ordem do Tab é Papel, Projeto, Tarefa, Modelo; o Período saiu desta barra (está na faixa); a 1272 muda só essa ordem", async ({ page, start }) => {
   const app = await start();
   for (const largura of [390, 1272]) {
     await page.setViewportSize({ width: largura, height: 844 });
     await page.goto(app.url("/traces"));
     await page.getByLabel("Papel", { exact: true }).focus();
     const ids: string[] = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       await page.keyboard.press("Tab");
       ids.push(await page.evaluate(() => document.activeElement?.id ?? ""));
     }
-    expect(ids, `${largura} px`).toEqual(["filtro-projeto", "filtro-tarefa", "filtro-modelo", "filtro-periodo"]);
+    expect(ids, `${largura} px`).toEqual(["filtro-projeto", "filtro-tarefa", "filtro-modelo"]);
   }
 });

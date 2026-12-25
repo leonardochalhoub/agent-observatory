@@ -7,7 +7,7 @@ import { temperature } from "../lib/temperature";
 import type { Db } from "./db";
 import { factoryDasExecucoes, lerDeclaracao } from "./factories";
 import { repoOf } from "./label";
-import { callDetails, callsByRun, contaPorFactory, dadosDaFabrica, lastEffort, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
+import { callDetails, callsByRun, contaPorFactory, dadosDaFabrica, lastEffort, resumoDasExecucoes, runDetail, runSummaries, type Call, type Node, type RunSummary } from "./metrics";
 import { papeisDoGrafo, type Papel } from "./papeis";
 import { redact } from "./redact";
 import { chamadoresDe, donoDasSessoes, tarefasDoOrca, type DonoDaSessao } from "./tarefas";
@@ -99,6 +99,8 @@ export interface TraceFilter {
   modelo?: string;
   estado?: string;
   periodo?: PeriodKey;
+  /** os dias (aaaa-mm-dd, de São Paulo, os dois incluídos) quando `periodo` é `intervalo` */
+  intervalo?: { from: string; to: string };
   erro?: boolean;
   /** texto, sem maiúsculas, em nome, projeto e tarefa (já resolvidos) */
   q?: string;
@@ -283,8 +285,11 @@ interface Sessao extends Identidade {
   erros: number;
 }
 
-/** O nome do agente segue a etapa (a folha); sem ela, a tarefa do dono. */
-const nomeDe = (s: Sessao) => nomeResolvido(s.node.name, s.papel, s.node.especialista, s.node.judgment?.judgeType ?? null, s.folha ?? s.tarefa);
+/**
+ * O nome do agente segue a etapa (a folha); sem ela, a tarefa do dono. Sem nome próprio (a execução só tem o id da sessão, que o
+ * resumo põe no lugar do nome), conta como genérico: a pessoa lê "especialista · tarefa", não o id.
+ */
+const nomeDe = (s: Sessao) => nomeResolvido(s.node.name === redact(s.node.externalId) ? "" : s.node.name, s.papel, s.node.especialista, s.node.judgment?.judgeType ?? null, s.folha ?? s.tarefa);
 
 /** Linha de uma sessão (a da lista e a do detalhe são esta). `chamadas` são as dela, de `callDetails`. */
 function linhaDe(s: Sessao, chamadas: Call[]): TraceRow {
@@ -467,9 +472,48 @@ export function tabelaDeTraces(db: Db, recortes = true): TabelaDeTraces {
   return { total: runs.length, opcoes, linhas };
 }
 
+/** Nome, papel, especialidade e modelos de uma execução, como a aba Traces os mostra. */
+export interface IdentidadeDaExecucao {
+  name: string;
+  papel: Papel;
+  /** o especialista como vem da fonte (com `:` quando tem); quem quiser só o último trecho corta aqui */
+  especialista: string | null;
+  modelos: string[];
+}
+
+/**
+ * Identidade de cada execução pedida, igual à da `tabelaDeTraces`, mas em lote: uma leitura de tarefas, de arestas e de papéis
+ * para todas, e o resumo só delas (com o das donas, que a identidade lê). Nenhuma leitura por execução (`sessaoUma` e
+ * `nomeDoTrace` leem os eventos de cada uma). Sem `dono`, lê o de `donoDasSessoes(db, true)`. Execução que não existe, ou que é
+ * `fabrica_role`, não entra no mapa.
+ */
+export function identidadesDasExecucoes(db: Db, ids: number[], dono: (id: number) => DonoDaSessao = donoDasSessoes(db, true)): Map<number, IdentidadeDaExecucao> {
+  if (ids.length === 0) return new Map();
+  const fab = dadosDaFabrica(db);
+  const tarefas = new Map((db.raw.prepare("SELECT id, task_id FROM run").all() as { id: number; task_id: string | null }[]).map((r): [number, string | null] => [r.id, r.task_id]));
+  const pais = new Map<number, number[]>();
+  for (const e of db.raw.prepare("SELECT from_id, to_id FROM edge WHERE kind IN ('participated', 'spawn')").all() as { from_id: number; to_id: number }[])
+    pais.set(e.to_id, [...(pais.get(e.to_id) ?? []), e.from_id]);
+  // o mesmo conjunto da tabela: sem `fabrica_role`, porque o papel de quem tem pai depende do grafo inteiro
+  const runs = db.raw.prepare("SELECT id, role, papel FROM run WHERE kind != 'fabrica_role' ORDER BY id").all() as { id: number; role: string | null; papel: string | null }[];
+  const papeis = papeisDoGrafo(db, runs);
+  const donos = ids.map((id) => dono(id));
+  const resumos = resumoDasExecucoes(db, [...new Set([...ids, ...donos.map((d) => d.execucao)])]);
+  const saida = new Map<number, IdentidadeDaExecucao>();
+  for (const [i, id] of ids.entries()) {
+    const node = resumos.get(id);
+    const papel = papeis.get(id);
+    if (node === undefined || papel === undefined) continue;
+    const identidade = identidadeDe(node, folhaDaSessao(id, tarefas, pais, fab), fab, donos[i]!, resumos.get(donos[i]!.execucao));
+    const name = nomeDe({ ...identidade, node, papel, ferramentas: 0, marcas: 0, decisoes: 0, erros: 0 });
+    saida.set(id, { name, papel, especialista: node.especialista, modelos: node.models });
+  }
+  return saida;
+}
+
 /** As linhas da tabela que passam no filtro, na ordem dela. Pura. */
 export function filtraLinhas(tabela: TabelaDeTraces, f: FiltroDaPagina = {}, now = new Date()): LinhaDaTabela[] {
-  const periodo = f.periodo ? periodRange(f.periodo, now) : null;
+  const periodo = f.periodo ? periodRange(f.periodo, now, f.intervalo) : null;
   const papeisPedidos = f.papel ? new Set(f.papel.split(",").map((p) => p.trim())) : null;
   const texto = f.q?.toLowerCase();
 

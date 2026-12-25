@@ -6,7 +6,8 @@ const ehPeriodo = (v: string): v is Periodo => (PERIODOS as readonly string[]).i
 /** `periodo=intervalo` pede `from` e `to` (dias que existem, `from` não depois de `to`); sem eles, 400. */
 export function GET(request: Request) {
   const q = new URL(request.url).searchParams;
-  const periodo = q.get("periodo") || "mes";
+  // sem período, a semana (Periodo factories-desempenho, B-2)
+  const periodo = q.get("periodo") || "semana";
   if (periodo === "intervalo") {
     const custom = intervaloDoPedido(q);
     if (custom === null) return badRequest();

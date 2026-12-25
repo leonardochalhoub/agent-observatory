@@ -33,7 +33,8 @@ const animou = (page: Page) => page.evaluate(() => (window as any).__anima as { 
 /** O que gira na página: o cartão, pelo número, ou o anel da coluna, pelo nome dela. */
 const giros = (page: Page) =>
   page.evaluate(() =>
-    document.getAnimations().map((a) => {
+    // os anéis da pílula ao vivo não são o giro do quadro
+    document.getAnimations().filter((a) => !(a.effect as KeyframeEffect).target!.closest(".ao-vivo")).map((a) => {
       const e = a.effect as KeyframeEffect;
       const cartao = e.target!.closest<HTMLElement>("[data-numero]");
       return { nome: (a as CSSAnimation).animationName, estado: a.playState, quem: cartao?.dataset.numero ?? e.target!.closest<HTMLElement>("[data-coluna]")?.dataset.coluna, ms: e.getTiming().duration, fim: String(e.getKeyframes().at(-1)!.transform) };
@@ -71,7 +72,7 @@ test("QT-1: cinco colunas na ordem, com o total e o que ele soma; o cartão diz 
   await expect(quadro.getByTestId("coluna-resumo")).toHaveText(["na fila", "2 com alguém · 1 entre etapas", "11 esperam você · 6 outra coisa", "parou com falha, ninguém refaz", "nesta semana"]);
   // o mesmo número do indicador, da mesma resposta
   await expect(page.getByTestId("indicador-tarefas").locator(".indicador-numero")).toHaveText("31");
-  await expect(quadro.getByText(/^ao vivo/)).toBeVisible();
+  await expect(quadro.locator(".ao-rotulo")).toHaveText(/^ao vivo$/i);
 
   const t = um(page, 511);
   await expect(t).toHaveAttribute("href", "/tarefas/511");
@@ -214,14 +215,16 @@ test("QT-5: só quem está em andamento gira, devagar e no sentido horário; dá
   await expect(um(page, 511)).toBeVisible();
   await expect.poll(() => girando(page), "os dois cartões com alguém, e o anel da coluna deles").toEqual(["511", "512", "andamento"]);
   for (const g of await giros(page)) expect([g.nome, g.ms, /rotate\(360deg\)/.test(g.fim)]).toEqual(["quadro-gira", 10_000, true]);
-  const pausa = page.getByTestId("quadro-pausa");
-  await expect(pausa).toHaveText("Pausar movimento");
-  await pausa.click();
-  await expect(pausa).toHaveText("Retomar movimento");
+  // a pausa é a da pílula do quadro (folha ao-vivo-em-todas): para dados e movimento juntos
+  await page.locator(".quadro-cab .ao-vivo > button").click();
+  await page.locator(".ao-pausa").click();
+  await expect(page.locator(".quadro-cab .ao-pilula")).toHaveAttribute("data-estado", "pausado");
+  await page.keyboard.press("Escape");
   expect((await giros(page)).map((g) => g.estado)).toEqual(["paused", "paused", "paused"]);
+  // R-7: a pausa não sobrevive a recarregar, e o quadro volta a girar
   await page.reload();
-  await expect(pausa).toHaveText("Retomar movimento");
-  expect((await giros(page)).map((g) => g.estado)).toEqual(["paused", "paused", "paused"]);
+  await expect(page.locator(".quadro-cab .ao-pilula")).toHaveAttribute("data-estado", "vivo");
+  await expect.poll(async () => (await giros(page)).map((g) => g.estado), "depois de recarregar, o quadro volta a girar").toEqual(["running", "running", "running"]);
 
   // movimento reduzido no sistema: começa parado, e o cartão que muda não desliza, só ganha o contorno
   const calmo = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
@@ -242,6 +245,7 @@ test("QT-5: só quem está em andamento gira, devagar e no sentido horário; dá
   await calmo.reload();
   await expect(coluna(calmo, "andamento")).toContainText("Ninguém trabalhando agora.");
   await expect(calmo.getByTestId("quadro-pausa")).toHaveCount(0);
+  await expect(calmo.getByText("Pausar movimento")).toHaveCount(0);
   expect(await giros(calmo)).toEqual([]);
 });
 
@@ -279,11 +283,17 @@ test("QT-10: Em andamento e Com erro têm em volta o anel dos cartões: girando 
     // o anel e o brilho do primeiro erro acendem em 240 ms; pausar o movimento não deixa o anel apagado
     const camadas = () => coluna(page, "erro").evaluate((e) => [getComputedStyle(e, "::before"), getComputedStyle(e.querySelector(".quadro-anel")!, "::before")].map((s) => [s.animationName, s.animationDuration, s.opacity]));
     await expect.poll(camadas).toEqual([["quadro-acende", "0.24s", "1"], ["quadro-acende, quadro-gira", "0.24s, 10s", "1"]]);
-    await page.getByTestId("quadro-pausa").click();
+    await page.locator(".quadro-cab .ao-vivo > button").click();
+    await page.locator(".ao-pausa").click();
+    await page.keyboard.press("Escape");
     await expect.poll(() => girando(page), "com algo girando, dá para pausar").toEqual([]);
     await page.reload();
     await expect(um(page, 551)).toBeVisible();
-    if ((await girando(page)).length > 0) await page.getByTestId("quadro-pausa").click();
+    if ((await girando(page)).length > 0) {
+      await page.locator(".quadro-cab .ao-vivo > button").click();
+      await page.locator(".ao-pausa").click();
+      await page.keyboard.press("Escape");
+    }
     await expect.poll(async () => (await camadas()).map((x) => x[2])).toEqual(["1", "1"]);
     await page.context().close();
   }
@@ -337,7 +347,8 @@ test("QT-7: cabe na janela do dono e na menor; no celular, uma coluna por vez, c
     return page;
   };
   const dono = await abre(1248, 790, "dark");
-  expect(Math.max(...(await caixas(dono)).map((b) => b.y)), "as colunas começam logo depois dos indicadores").toBeLessThanOrEqual(240);
+  // conta: 240 px era o topo das colunas sem a faixa "Tempo dos agentes"; a faixa põe 48 px acima do quadro (40 de faixa + 8 de vão): 240 + 48 = 288
+  expect(Math.max(...(await caixas(dono)).map((b) => b.y)), "as colunas começam logo depois dos indicadores e da faixa").toBeLessThanOrEqual(288);
   for (const id of ["planejada", "andamento", "esperando", "concluida"]) {
     const fins = await cartoes(dono, id).evaluateAll((es) => es.map((e) => e.getBoundingClientRect().bottom));
     expect(fins.filter((y) => y <= 790).length, `${id}: cartões inteiros à vista`).toBeGreaterThanOrEqual(2);

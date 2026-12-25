@@ -30,11 +30,12 @@ test("DT-1: aba depois de Factories, título, e a rota recebe período e factory
   await expect(page).toHaveTitle("Desempenho · Agent Observatory");
   // o nome da aba é o h1 da faixa, fora de <main> (folha 3, B-4)
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Desempenho");
-  await expect(page.getByTestId("periodo-mes")).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => pedidos.at(-1)?.toString()).toBe("periodo=mes");
-  await page.getByTestId("periodo-semana").click();
+  // a semana é o padrão (Periodo factories-desempenho, B-2): sem período no endereço, a rota recebe periodo=semana
+  await expect(page.getByTestId("periodo-semana")).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => pedidos.at(-1)?.toString()).toBe("periodo=semana");
-  await expect(page).toHaveURL(/periodo=semana/);
+  await page.getByTestId("periodo-mes").click();
+  await expect.poll(() => pedidos.at(-1)?.toString()).toBe("periodo=mes");
+  await expect(page).toHaveURL(/periodo=mes/);
   await page.goto(app.url("/desempenho?visao=tarefas&periodo=dia&factory=horta"));
   // o último pedido pode ser o da conta da faixa, sem factory= (B-7)
   await expect.poll(() => pedidos.map(String)).toContain("periodo=dia&factory=horta");

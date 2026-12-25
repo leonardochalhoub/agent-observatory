@@ -11,7 +11,7 @@ import { enderecoDaFactory } from "./FactoryNoTopo";
 import { Num } from "./Provenance";
 import { useBusca } from "./data";
 import { useIdioma } from "./Idioma";
-import { lePeriodo } from "@/lib/period";
+import { paramsDoPeriodo, periodoDoEndereco } from "./Periodo";
 import { contagem, dataCurta, dateTime, diaCurto, int, STATUS, subtituloPartes, usd } from "./format";
 
 export { openable } from "./openable";
@@ -98,13 +98,16 @@ export function Runs() {
   if (onlyWorkers) params.set("workers", "1");
   if (tarefa !== null && !tarefaInvalida) params.set("tarefa", tarefa);
   else if (factory) params.set("factory", factory);
-  // o atalho do cartão de factory leva o período: a lista é só dele; sem `periodo=` na URL, a lista inteira
-  const periodo = lePeriodo(urlAtual.get("periodo"));
-  if (periodo !== null && !lateral) params.set("periodo", periodo);
+  // a lista pede o período do endereço (Semana quando ele não traz nenhum); dentro de uma execução aberta, a lista segue sem período
+  const periodoDaLista = periodoDoEndereco(urlAtual.toString());
+  const periodo = paramsDoPeriodo(periodoDaLista.escolhido, periodoDaLista.intervalo);
+  if (!lateral) periodo.forEach((valor, chave) => params.set(chave, valor));
   // a troca de factory mostra o dado antigo, marcado, até o novo chegar (`trocando`)
   const { data, falhou, tentar, trocando } = useBusca<{ runs: ListedRun[]; count: number; all: number; grupos?: GrupoDeSoltos[]; antigos?: GrupoDeSoltos[]; porFactory?: Record<string, number> }>(tarefaInvalida ? null : `/api/runs?${params}`, 0, { trocando: true });
-  // com a factory escolhida, a conta das linhas vem de um pedido sem ela (`limit=1`: só a conta); sem factory, da própria lista
-  const semFactoria = useBusca<{ count: number; porFactory?: Record<string, number> }>(factory ? "/api/runs?limit=1" : null);
+  // com a factory escolhida, a conta das linhas vem de um pedido sem ela (`limit=1`, com o mesmo período: só a conta); sem factory, da própria lista
+  const conta = new URLSearchParams(periodo);
+  conta.set("limit", "1");
+  const semFactoria = useBusca<{ count: number; porFactory?: Record<string, number> }>(factory ? `/api/runs?${conta}` : null);
   const contas = factory ? semFactoria.data : data;
   // a conta de cada linha da faixa; sem `porFactory` (ainda não chegou ou falhou), a linha fica vazia, nunca zero
   const numeros = useMemo<Numeros>(() => (!lateral && contas?.porFactory ? { texto: escreve, total: contas.count, porId: contas.porFactory } : null), [contas, lateral]);

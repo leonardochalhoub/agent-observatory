@@ -1,4 +1,4 @@
-import { lerDeclaracao } from "@/server/factories";
+import { intervaloDoPedido, lerDeclaracao } from "@/server/factories";
 import { BASE, type Pronta } from "@/server/prontas";
 import { lerRecorte, sessoesDe } from "@/server/recorte";
 import { badRequest, now, reply, runtime } from "@/server/runtime";
@@ -12,8 +12,8 @@ function tabelaDe({ em, corpo }: Pronta): TabelaDeTraces {
   return lida.tabela;
 }
 
-// intervalo fica de fora: exige from e to, que esta rota não lê
-const PERIODOS = ["dia", "semana", "mes", "6meses"] as const;
+// intervalo pede from e to (aaaa-mm-dd): sem eles, ou com dia que não existe, a resposta é 400
+const PERIODOS = ["dia", "semana", "mes", "6meses", "intervalo"] as const;
 
 /** Valor da lista; undefined se ausente, null se fora dela (vira 400). */
 function escolha<T extends string>(raw: string | null, valores: readonly T[]): T | undefined | null {
@@ -31,7 +31,8 @@ export function GET(request: Request) {
   const tarefaDoOrca = tarefaRaw !== null && /^\d+$/.test(tarefaRaw) ? tarefaRaw : undefined;
   const tarefaTexto = (tarefaRaw !== null && tarefaDoOrca === undefined ? tarefaRaw : "").slice(0, 200) || undefined;
   const recorte = lerRecorte({ run: params.get("run"), tarefa: tarefaDoOrca, factory: params.get("factory") });
-  if (sort === null || dir === null || periodo === null || recorte === null) return badRequest();
+  const intervalo = periodo === "intervalo" ? intervaloDoPedido(params) : undefined;
+  if (sort === null || dir === null || periodo === null || recorte === null || intervalo === null) return badRequest();
   const limitRaw = params.get("limit");
   if (limitRaw !== null && !(/^\d{1,3}$/.test(limitRaw) && Number(limitRaw) >= 1 && Number(limitRaw) <= 200)) return badRequest();
   const offsetRaw = params.get("offset") ?? "0";
@@ -43,6 +44,7 @@ export function GET(request: Request) {
     modelo: params.get("modelo") || undefined,
     estado: params.get("estado") || undefined,
     periodo,
+    intervalo: intervalo ?? undefined,
     erro: params.get("erro") === "1",
     q: (params.get("q") ?? "").slice(0, 200),
     sort,

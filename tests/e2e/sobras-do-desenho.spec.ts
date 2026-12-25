@@ -48,13 +48,13 @@ for (const [w, h] of [[984, 662], [1200, 649]] as const)
   });
 
 for (const [w, h] of [[984, 662], [1200, 649]] as const)
-  test(`A-16c: ${w} × ${h}, painel aberto: + − Pausar movimento e Mais numa linha, legenda sem encostar, Mais abre o resto e a página não cresce`, async ({ page, start }) => {
+  test(`A-16c: ${w} × ${h}, painel aberto: + − Centralizar tudo e Mais numa linha, legenda sem encostar, Mais abre o resto e a página não cresce`, async ({ page, start }) => {
     const app = await start();
     await abre(page, app, w, h);
     await abrePainel(page);
     const barra = page.locator(".graph-bar");
     const botao = (nome: string) => (nome === "Mais" ? barra.locator(".barra-mais") : barra.getByRole("button", { name: nome, exact: true }));
-    const primeiros = ["Aproximar", "Afastar", "Pausar movimento", "Mais"];
+    const primeiros = ["Aproximar", "Afastar", "Centralizar tudo", "Mais"];
     const linha = await Promise.all(primeiros.map((n) => caixa(botao(n))));
     // 1 px: folga de arredondamento; botões de uma linha têm o mesmo topo (como em A-16b)
     for (const c of linha) expect(Math.abs(c.y - linha[0]!.y), "uma linha").toBeLessThanOrEqual(1);

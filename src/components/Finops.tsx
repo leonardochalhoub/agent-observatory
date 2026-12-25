@@ -8,9 +8,12 @@ import type { PeriodKey } from "@/lib/period";
 import { dateTime, dolar, int, LABELS, modeloCurto, signed, usd, value } from "./format";
 import { useIdioma } from "./Idioma";
 import { useCaminho, type Numeros } from "./Caminho";
-import { enderecoDaFactory, useFactory } from "./FactoryNoTopo";
+import { enderecoDaFactory, enderecoDoPeriodo, useFactory, usePeriodo } from "./FactoryNoTopo";
+import type { Escolha } from "./tokenomics/filtro";
 import { type Chave, datas, EMPRESAS, IDIOMAS, localAtual, t, traduz } from "@/lib/idioma";
 import { Estado } from "./Estado";
+import { AoVivo } from "./AoVivo";
+import { useLiveCalmo } from "./data";
 import { Num, type Source } from "./Provenance";
 import { Barras } from "./Barras";
 import { porCusto } from "@/lib/barras";
@@ -23,13 +26,12 @@ type Result = FinopsPagina & { tarefas?: BlocoTarefas };
 type Row = { key: string; metric: Metric };
 type Query = { period: PeriodKey; from?: string; to?: string; project?: string; factory?: string };
 /** Uma carga inteira: a resposta de /api/finops, o pedido que a gerou e a hora. Sem `data`, a carga falhou. `base` é o pedido sem a factory da faixa. */
-type Snapshot = { query: Query; base: Query; data?: Result; at?: string };
+type Snapshot = { query: Query; base: Query; data?: Result; at?: string; certo?: number };
 const TIMEOUT_MS = 30_000;
 // falhou a carga: tenta de novo sozinho, como as outras abas (RETRY_MS de data.ts)
 const RETRY_MS = 2000;
 // espera depois da última mudança de filtro, antes de pedir a busca de novo
 const DEBOUNCE_MS = 300;
-const PERIODS = [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]] as const;
 /** As formas de cobrança do topo, nesta ordem. `segue` vem depois da fatia, após `junta`; `unica` é a nota do primeiro cartão quando só esta forma teve chamada. */
 const FORMAS = [
   { key: "subscription", id: "kpi-assinatura", titulo: "Pela assinatura", junta: " ", segue: "do equivalente", unica: "(estimativa) · tudo pela assinatura" },
@@ -187,8 +189,13 @@ function Rows({ head, rows, fields, label, source, shown }: { head: string; rows
   return <Capped items={rows} render={table} shown={shown} />;
 }
 
+/** O período do endereço como o pedido da API: `period`, e `from` e `to` só no intervalo (sem chave vazia, que a API leria como texto). */
+function periodoDoEndereco(e: Escolha): Pick<Query, "period" | "from" | "to"> {
+  return e.p === "intervalo" && e.de && e.ate ? { period: e.p, from: e.de, to: e.ate } : { period: e.p };
+}
+
 export function Finops() {
-  const { idioma } = useIdioma();
+  useIdioma();
   // o título mora na faixa
   const { mostraTitulo, mostraNumeros } = useCaminho();
   useLayoutEffect(() => {
@@ -196,9 +203,19 @@ export function Finops() {
     return () => mostraTitulo(null);
   }, [mostraTitulo]);
   const factory = useFactory();
+  // o período é o do endereço (a faixa do alto o troca): a carga começa com ele e o efeito abaixo segue as trocas
+  const { escolha: periodo } = usePeriodo();
   // cada objeto é um pedido: trocar o filtro ou pedir de novo cria outro, e só a resposta do atual aparece
-  const [query, setQuery] = useState<Query>({ period: "mes" });
-  const [range, setRange] = useState({ from: "", to: "" });
+  const [query, setQuery] = useState<Query>(() => periodoDoEndereco(periodo));
+  useEffect(() => {
+    const novo = periodoDoEndereco(periodo);
+    setQuery((q) => {
+      if (q.period === novo.period && q.from === novo.from && q.to === novo.to) return q;
+      // o Projeto fica; o intervalo antigo sai antes do novo entrar
+      const { from: _de, to: _ate, ...resto } = q;
+      return { ...resto, ...novo };
+    });
+  }, [periodo.p, periodo.de, periodo.ate]);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const pedido = useMemo<Query>(() => (factory === null ? query : { ...query, factory }), [query, factory]);
   // os blocos recolhidos guardam o que a pessoa abriu: a carga desmonta a página, o estado fica aqui
@@ -212,6 +229,11 @@ export function Finops() {
   // a 1ª carga e o "Tentar de novo" saem na hora; mudança de filtro espera DEBOUNCE_MS
   const primeira = useRef(true);
   const agora = useRef(false);
+  // ao vivo: a carga atual se refaz no máximo a cada 30 s, sem zerar os números (eles ficam até a nova chegar)
+  const aoVivo = useLiveCalmo(30_000);
+  useEffect(() => {
+    if (aoVivo > 0) agora.current = true;
+  }, [aoVivo]);
   useEffect(() => {
     const espera = primeira.current || agora.current ? 0 : DEBOUNCE_MS;
     primeira.current = false;
@@ -228,17 +250,18 @@ export function Finops() {
       const limite = setTimeout(() => tentativa.abort(), TIMEOUT_MS);
       limit = limite;
       fetch(`/api/finops?${new URLSearchParams(pedido)}`, { signal: tentativa.signal })
-        .then((r) => {
+        .then(async (r) => {
           if (!r.ok) throw new Error(String(r.status));
-          return r.json();
+          return { data: await r.json(), certo: Date.parse(r.headers.get("x-dados-de") ?? "") || Date.now() };
         })
-        .then((data) => {
+        .then(({ data, certo }) => {
           if (dropped) return;
-          setSnapshot({ query: pedido, base: query, data, at: new Date().toISOString() });
+          setSnapshot({ query: pedido, base: query, data, at: new Date().toISOString(), certo });
         })
         .catch(() => {
           if (dropped) return;
-          setSnapshot({ query: pedido, base: query });
+          // a falha de uma atualização ao vivo não zera os números que já estão na tela; a hora deles segue na pílula
+          setSnapshot((atual) => (atual?.query === pedido && atual.data ? atual : { query: pedido, base: query }));
           retry = setTimeout(busca, RETRY_MS);
         })
         .finally(() => clearTimeout(limite));
@@ -252,7 +275,7 @@ export function Finops() {
       clearTimeout(limit);
       request?.abort();
     };
-  }, [pedido]);
+  }, [pedido, aoVivo]);
   const current = snapshot?.query === pedido ? snapshot : null;
   // só a factory mudou e o novo não chegou: o que está na tela fica, com o pedido que o gerou
   const mostrado = current ?? (snapshot?.data && snapshot.base === query ? snapshot : null);
@@ -289,12 +312,8 @@ export function Finops() {
   }, [numeros, mostraNumeros]);
   // a tabela de preços não muda com o período: a linha fica enquanto a próxima carga não chega
   const fontes = snapshot?.data?.fontes ?? [];
-  const apply = (next: PeriodKey, interval?: { from: string; to: string }) => setQuery({ period: next, ...interval, ...(project ? { project } : {}) });
-  const custom = (next: { from: string; to: string }) => {
-    setRange(next);
-    if (next.from && next.to) apply("intervalo", next);
-    else if (period === "intervalo") apply("mes");
-  };
+  // um dia clicado na barra de dias vira o intervalo de um dia só, no endereço (a faixa mostra Personalizado com ele)
+  const vaiParaDia = (dia: string) => window.history.replaceState(null, "", `${window.location.pathname}${enderecoDoPeriodo(window.location.search, "intervalo", { de: dia, ate: dia })}`);
   // a fonte pede as datas que o instantâneo resolveu, nunca o período relativo (o dia pode virar com a tela aberta)
   const day = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
   const src = (extra: Source = {}) => ({
@@ -349,6 +368,9 @@ export function Finops() {
   const cartoes = formas.length > 1 ? formas : [];
   return (
     <main className="page finops">
+      <div className="ao-cab">
+        <AoVivo dados={mostrado?.certo ?? null} />
+      </div>
       <p className="muted">{t("Equivalente em API (estimativa): tokens × preço de tabela. É ≈, não é cobrança.")}</p>
       {fontes.length > 0 && (
         <p className="muted" data-testid="finops-fontes">
@@ -366,24 +388,7 @@ export function Finops() {
         </p>
       )}
       <section className="card filtros" data-testid="finops-filtros" aria-label={t("Filtros")}>
-        <div role="group" aria-label={t("Período")} className="periodos">
-          {PERIODS.map(([key, label]) => (
-            <button key={key} data-testid={`period-${key}`} aria-pressed={period === key} onClick={() => {
-                // limpa De/Até: repetir as mesmas datas volta a valer como intervalo
-                setRange({ from: "", to: "" });
-                if (key !== period) apply(key); // o período já ativo não recarrega (S1)
-              }}>
-              {t(label)}
-            </button>
-          ))}
-        </div>
         <div className="campos">
-          <label>
-            {t("De")} <input type="date" lang={IDIOMAS[idioma].lang} data-testid="period-from" value={range.from} onChange={(e) => custom({ ...range, from: e.target.value })} />
-          </label>
-          <label>
-            {t("Até")} <input type="date" lang={IDIOMAS[idioma].lang} data-testid="period-to" value={range.to} onChange={(e) => custom({ ...range, to: e.target.value })} />
-          </label>
           <label>
             {t("Projeto")}{" "}
             <select data-testid="finops-project" value={project} onChange={(e) => setQuery({ period, ...dates, ...(e.target.value ? { project: e.target.value } : {}) })}>
@@ -397,7 +402,6 @@ export function Finops() {
           </label>
         </div>
       </section>
-      {!range.from !== !range.to && <p role="status">{t(range.from ? "Intervalo não aplicado: falta a data final (Até)." : "Intervalo não aplicado: falta a data inicial (De).")}</p>}
       {!mostrado && <Estado tipo="carregando" />}
       {current && !data && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), testid: "finops-retry", onClick: reload }} />}
       {naoExiste && (
@@ -448,7 +452,7 @@ export function Finops() {
               );
             })}
           </section>
-          <DiaADia buckets={data.buckets} bucket={data.range.bucket} total={data.total} label={when} source={(k) => src({ bucket: k })} onDay={(d) => custom({ from: d, to: d })} />
+          <DiaADia buckets={data.buckets} bucket={data.range.bucket} total={data.total} label={when} source={(k) => src({ bucket: k })} onDay={vaiParaDia} />
           {/* modelo, projeto e factory em barras, lado a lado (barras.css); a tabela inteira, do maior custo para o menor, abre numa faixa embaixo deles */}
           <div className="barras-par">
             <Barras {...daFaixa("finops-tabela-model")} titulo={t("Por modelo")} plural="modelos" linhas={data.byModel} total={data.total.nanoUsd} nome={modeloDe} source={(k) => src({ model: k })}>

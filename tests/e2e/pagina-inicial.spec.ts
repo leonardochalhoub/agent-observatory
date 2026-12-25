@@ -3,7 +3,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 import { AGORA, avisosFalsos, cena, dashboardFalso, quadroFalso } from "./dashboard-cena";
 
-const IDS = ["custo", "tarefas", "execucoes", "tempo", "aceite"] as const;
+// os quatro cartões; a faixa "Tempo dos agentes" (tempos-faixa) é irmã da seção e tem o próprio teste (dashboard-tres-tempos.spec.ts)
+const IDS = ["custo", "tarefas", "execucoes", "aceite"] as const;
 const cartao = (page: Page, id: (typeof IDS)[number]) => page.getByTestId(`indicador-${id}`);
 const numero = (page: Page, id: (typeof IDS)[number]) => cartao(page, id).locator(".indicador-numero");
 const linha = (page: Page, id: (typeof IDS)[number]) => cartao(page, id).locator(".indicador-linha");
@@ -54,7 +55,7 @@ test("PI-3: o período começa em Semana, fica no endereço e vale para os dois 
   const c = await cena(page);
   await page.goto(app.url("/"));
   const botao = (p: string) => page.getByTestId(`periodo-${p}`);
-  await expect(page.getByRole("group", { name: "Período" }).getByRole("button")).toHaveText(["Hoje", "Semana", "Mês", "6 meses"]);
+  await expect(page.getByRole("group", { name: "Período" }).getByRole("button")).toHaveText(["Hoje", "Semana", "Mês", "6 meses", "Personalizado"]);
   await expect(botao("semana")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("dashboard-periodo")).toContainText("21/12/2026 a 27/12/2026");
   expect([c.pedidos.dashboard.at(-1), c.pedidos.quadro.at(-1)]).toEqual(["semana", "semana"]);
@@ -80,7 +81,7 @@ test("PI-4: cada indicador diz o nome, o número e a variação; sem comparaçã
   const c = await cena(page);
   await page.setViewportSize({ width: 1248, height: 790 });
   await page.goto(app.url("/"));
-  await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveText([/^Equivalente em API/, /^Tarefas concluídas/, /^Agentes/, /^Tempo dos agentes/, /^Aceitas na 1ª tentativa/]);
+  await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveText([/^Equivalente em API/, /^Tarefas concluídas/, /^Agentes/, /^Aceitas na 1ª tentativa/]);
   const textos = async () => Promise.all(IDS.map(async (id) => [await numero(page, id).textContent(), await linha(page, id).textContent()]));
   await expect(numero(page, "custo")).toHaveText("≈ US$ 12.873,88");
   await expect(numero(page, "tarefas")).toHaveText("31");
@@ -88,7 +89,6 @@ test("PI-4: cada indicador diz o nome, o número e a variação; sem comparaçã
     ["≈ US$ 12.873,88", "▲ 12% sobre a semana anterior"],
     ["31", "▲ 11% sobre a semana anterior"],
     ["1.491", "▲ 66% sobre a semana anterior"],
-    ["401 h", "0% sobre a semana anterior"],
     ["81%", "151 de 187 etapas · ▲ 32 pontos"],
   ]);
   const alturas = () => page.locator('[data-testid^="indicador-"]').evaluateAll((es) => es.map((e) => e.getBoundingClientRect().height));
@@ -99,7 +99,7 @@ test("PI-4: cada indicador diz o nome, o número e a variação; sem comparaçã
   c.quadro = (p) => ({ ...quadroFalso(p), concluidasAntes: null });
   await page.getByTestId("periodo-6meses").click();
   await expect(numero(page, "custo")).toHaveText("≈ US$ 0,00004");
-  expect(await textos()).toEqual([["≈ US$ 0,00004", ""], ["31", ""], ["1", ""], ["45 s", ""], ["–", "nenhuma etapa no período"]]);
+  expect(await textos()).toEqual([["≈ US$ 0,00004", ""], ["31", ""], ["1", ""], ["–", "nenhuma etapa no período"]]);
   await expect(page.getByText("sem comparação: os dados começam em 16/11/2026")).toHaveCount(1);
   expect(await alturas()).toEqual(antes);
 
@@ -107,7 +107,6 @@ test("PI-4: cada indicador diz o nome, o número e a variação; sem comparaçã
   c.dashboard = (p) => dashboardFalso(p, { custo: { nanoUsd: null, antes: null, semPreco: 0, modelosSemPreco: [] }, execucoes: { total: 0, antes: 0 }, tempo: { ms: null, antes: null } });
   await page.getByTestId("periodo-dia").click();
   await expect(numero(page, "custo")).toHaveText("≈ US$ 0,00");
-  await expect(numero(page, "tempo")).toHaveText("0 s");
   c.dashboard = (p) => dashboardFalso(p, { custo: { nanoUsd: null, antes: null, semPreco: 3, modelosSemPreco: ["claude-sonnet-5-6"] } });
   await page.getByTestId("periodo-mes").click();
   await expect(numero(page, "custo")).toHaveText("não calculado");
@@ -152,7 +151,7 @@ test("PI-6: cabe na janela do dono e na menor, nos dois temas: nada corta, nada 
     expect(Math.min(...alvos), `${width}: altura dos botões de período`).toBeGreaterThanOrEqual(width === 390 ? 44 : 36);
     if (width > 900) {
       const topos = await page.locator('[data-testid^="indicador-"]').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
-      expect(new Set(topos).size, `${width}: os cinco na mesma linha`).toBe(1);
+      expect(new Set(topos).size, `${width}: os quatro na mesma linha`).toBe(1);
     }
     if (width === 1248) expect((await page.getByTestId("indicadores").boundingBox())!.y, "os indicadores começam logo abaixo do título").toBeLessThanOrEqual(112);
     await page.context().close();

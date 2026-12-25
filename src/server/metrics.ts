@@ -802,6 +802,23 @@ export function runSummaries(db: Db): Map<number, RunSummary> {
   return new Map(rows(db, "SELECT * FROM run ORDER BY id").map((r): [number, RunSummary] => [r.id, summary(r, models.get(r.id) ?? new Map(), judged, spawned)]));
 }
 
+/**
+ * `runSummaries` só para as execuções pedidas: as linhas delas, os modelos que as usam (uma consulta só nas linhas de uso delas),
+ * e julgamentos e arestas lidos uma vez cada. Mesmos campos do resumo.
+ */
+export function resumoDasExecucoes(db: Db, ids: number[]): Map<number, RunSummary> {
+  if (!ids.length) return new Map();
+  const models = new Map<number, Map<string | null, { length: number }>>();
+  for (const u of rows(db, `SELECT run_id, model FROM usage WHERE run_id IN (${marks(ids)}) ORDER BY id`, ...ids)) {
+    const m = models.get(u.run_id) ?? new Map<string | null, { length: number }>();
+    m.set(u.model, { length: (m.get(u.model)?.length ?? 0) + 1 });
+    models.set(u.run_id, m);
+  }
+  const judged = judgments(db);
+  const spawned = spawnedIds(db);
+  return new Map(rows(db, `SELECT * FROM run WHERE id IN (${marks(ids)}) ORDER BY id`, ...ids).map((r): [number, RunSummary] => [r.id, summary(r, models.get(r.id) ?? new Map(), judged, spawned)]));
+}
+
 /** Métrica da soma das chamadas destas execuções (mesma regra de null: sem dado é null, nunca zero). */
 export function metricOfRuns(db: Db, ids: number[]): Metric {
   if (!ids.length) return metric([]);
@@ -1528,6 +1545,7 @@ export const FIELD_RULES: Record<string, string> = {
   inicio: "Menor timestamp da execução",
   fim: "Maior timestamp da execução",
   duracao: "Fim − início (tempo de parede, inclui esperas)",
+  trabalho: "Horas de agente: o trabalho de cada agente. Pausa de até 10 min conta; pergunta e espera de você ficam de fora.",
   instante: "Timestamp do registro",
 };
 

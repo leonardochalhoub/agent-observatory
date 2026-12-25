@@ -1,0 +1,65 @@
+/* filtro de período (item 243, parte 1): o grupo com Personalizado, a linha de escopo e o painel De e Até. Só tokens do tema. */
+
+/* à direita da linha do título; o grupo quebra em linhas e o escopo e o aviso ficam abaixo, alinhados à direita */
+.periodo { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; max-width: 100%; }
+.periodo .dashboard-periodos { max-width: 100%; justify-content: flex-end; }
+.periodo-escopo, .periodo-aviso { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+/* texto do aviso na cor de corpo: o laranja do tema fica abaixo de 4,5:1 sobre o fundo claro (--color-canvas) */
+.periodo-aviso { color: var(--color-body); }
+
+/* o painel abre por baixo do grupo, por cima do conteúdo: fora do fluxo, então não empurra a página */
+.periodo-painel {
+  position: absolute; top: 100%; right: 0; z-index: 20; box-sizing: border-box; width: min(300px, calc(100vw - 32px)); margin-top: 4px;
+  padding: 12px; display: flex; flex-direction: column; gap: 8px; border-radius: var(--radius-md);
+  background: var(--color-subtle); box-shadow: inset 0 0 0 1px var(--color-border); color: var(--color-ink); font-size: 12px; line-height: 16px;
+}
+.periodo-campos { display: flex; gap: 8px; }
+.periodo-campo { display: flex; flex: 1 1 0; flex-direction: column; gap: 4px; min-width: 0; color: var(--color-ink); }
+.periodo-campo input {
+  box-sizing: border-box; width: 100%; min-height: 36px; margin: 0; padding: 0 8px; font: inherit; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--color-control-border); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink);
+}
+.periodo-campo input[aria-invalid="true"] { border-color: var(--color-expense); box-shadow: inset 0 0 0 1px var(--color-expense); }
+.periodo-erro { margin: 0; color: var(--color-expense); }
+.periodo-aplicar { align-self: flex-end; min-height: 36px; }
+.periodo-aplicar:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* até 1024 px o alvo de toque é de 44 px (a janela de 984 × 662 pede) */
+@media (max-width: 1024px) {
+  .periodo-campo input, .periodo-aplicar { min-height: 44px; }
+}
+
+/* de 1100 px para cima a linha do título tem 40 px (factory-no-topo.css): o grupo, o escopo e o aviso cabem numa linha só.
+   O escopo fica à esquerda dos botões e não quebra; o aviso sai do fluxo, abaixo do grupo. O texto do período cede (dashboard.css). */
+@media (min-width: 1100px) {
+  .periodo { flex: none; flex-direction: row-reverse; align-items: center; gap: 12px; }
+  .periodo .dashboard-periodos { flex-wrap: nowrap; }
+  .periodo-escopo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .periodo-aviso { position: absolute; top: 100%; right: 0; margin-top: 4px; white-space: nowrap; }
+}
+
+/* Execuções e Traces (item 243, parte 3): o grupo da lista sobe para a faixa de 900 px para cima, à direita, numa linha de 40 px, como o do Dashboard.
+   O clique passa por baixo do bloco (pointer-events) e só o grupo e o escopo recebem o clique, para o menu ao lado não ser coberto. Abaixo de 900 px fica na linha de cima da página. */
+.periodo-da-lista { display: flex; justify-content: flex-end; }
+/* 36 px cabem na faixa de 40 px; o celular (até 600 px) segue com o alvo de toque de 44 px do Dashboard */
+@media (min-width: 601px) {
+  .periodo-da-lista .dashboard-periodos button { min-height: 36px; }
+}
+@media (min-width: 900px) {
+  .faixa ~ .shell .periodo-da-lista { position: relative; align-items: center; height: 40px; margin: -48px 0 22px; padding-left: 400px; pointer-events: none; }
+  .faixa ~ .shell .periodo-da-lista > * { pointer-events: auto; }
+  /* com o aviso de dado velho acima, a linha fica no lugar dela */
+  .faixa ~ .shell:has(> .stale) .periodo-da-lista { margin-top: 0; padding-left: 0; }
+  .faixa ~ .shell .periodo-da-lista .periodo { flex: 0 1 auto; min-width: 0; flex-direction: row-reverse; align-items: center; gap: 12px; }
+  .faixa ~ .shell .periodo-da-lista .dashboard-periodos { flex: none; flex-wrap: nowrap; }
+  .faixa ~ .shell .periodo-da-lista .periodo-escopo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .faixa ~ .shell .periodo-da-lista .periodo-aviso { position: absolute; top: 100%; right: 0; margin-top: 4px; white-space: nowrap; }
+}
+
+/* na faixa do alto (Factories e Desempenho, FactoryNoTopo.tsx): de 1100 px o grupo fica à direita, na linha de 40 px da faixa
+   (na célula do título, que é a da direita). Abaixo, a faixa cresce e o grupo desce para uma linha à parte, à direita. */
+.faixa > .periodo { grid-area: 1 / 2; justify-self: end; }
+@media (max-width: 1099px) {
+  .faixa:has(> .periodo) { height: auto; flex-wrap: wrap; row-gap: 4px; padding: 4px 0; }
+  .faixa > .periodo { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+}

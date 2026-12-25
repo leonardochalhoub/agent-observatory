@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { pastaDeTeste } from "./adapters/claude-code";
 import type { OrcaItem, OrcaState } from "./adapters/orca";
+import { codigoDaResposta } from "./codigo";
 import type { Db } from "./db";
 import { pontosPorTarefa } from "./desempenho";
 import { donasPeloProjeto, factoryDaTarefa, lerDeclaracao, seguemATarefa, SEM_FACTORY, SEM_NOME } from "./factories";
@@ -13,7 +14,7 @@ import { callsByRun, metric, repositorios } from "./metrics";
 import { primeiroEspecialista } from "./risco";
 import { tarefasDoOrca, type Tarefa } from "./tarefas";
 
-const DE = "2026-12-12";
+export const DE = "2026-12-12";
 const MINUTO = 60_000;
 const HORA = 3_600_000;
 const DIA = 24 * HORA;
@@ -391,6 +392,37 @@ function intervalosDasExecucoes(db: Db): Map<number, Intervalo[]> {
   return new Map([...instantes].map(([id, l]) => [id, contaIntervalos(l, janelas.get(id) ?? [])]));
 }
 
+/** A conta de cada execução, guardada por banco: só se refaz quando o último ingest muda (B-12). */
+const contaGuardada = new WeakMap<Db, { ingestao: string; porExecucao: Map<number, Intervalo[]> }>();
+
+/** `meta.last_ingest` é gravado no fim do ingest, depois de todas as linhas: a conta guardada nunca lê linha pela metade. */
+function intervalosGuardados(db: Db): Map<number, Intervalo[]> {
+  const ingestao = (db.raw.prepare("SELECT value FROM meta WHERE key = 'last_ingest'").get() as { value: string } | undefined)?.value;
+  if (ingestao === undefined) return intervalosDasExecucoes(db);
+  const guardada = contaGuardada.get(db);
+  if (guardada?.ingestao === ingestao) return guardada.porExecucao;
+  const porExecucao = intervalosDasExecucoes(db);
+  contaGuardada.set(db, { ingestao, porExecucao });
+  return porExecucao;
+}
+
+/**
+ * Horas de agente de cada factory no trecho (`to` exclusivo): a conta de intervalos da aba Tokenomics, cortada nos limites
+ * do trecho. "Sem factory" são os bots. Quem não teve agente no trecho não aparece (quem chama lê como zero).
+ */
+export function trabalhoDeAgente(db: Db, trecho: { from: Date; to: Date }, dona: Map<number, string>): Record<string, number> {
+  const [de, ate] = [trecho.from.getTime(), trecho.to.getTime()];
+  const porFactory: Record<string, number> = {};
+  for (const [id, intervalos] of intervalosGuardados(db)) {
+    const factory = dona.get(id) ?? SEM_FACTORY;
+    for (const [a, b] of intervalos) {
+      const dentro = Math.min(b, ate) - Math.max(a, de);
+      if (dentro > 0) porFactory[factory] = (porFactory[factory] ?? 0) + dentro;
+    }
+  }
+  return porFactory;
+}
+
 /** Soma em nano-dólar; `null` quando nenhuma chamada tem preço. */
 const somaNula = (xs: (number | null)[]): number | null => xs.reduce<number | null>((s, x) => (x === null ? s : (s ?? 0) + x), null);
 const dolar = (nano: number | null): number | null => (nano === null ? null : nano / 1e9);
@@ -588,6 +620,8 @@ export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
     // o primeiro nível de "Cada centavo tem dono": as chamadas que a conta acima já leu
     gastos: gastosDaResposta(db, chamadas, dona, diaBR, agora, subiuEm),
     risco: { primeiro, recusadas: tentativasRecusadas(db, dona, naJanela) },
+    // a segunda conta do Engenheiro: só lê a meta que o vigia grava (codigo.ts); sem ela, null
+    codigo: codigoDaResposta(db, DE, ate),
     cambio,
     fontes,
     // sem a linha no registro o campo não sai (TK-R1)

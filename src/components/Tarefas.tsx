@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import type { TarefaComTotais } from "@/server/tarefas";
 import type { Metric } from "@/server/metrics";
 import { datas, t, traduz, type Chave } from "@/lib/idioma";
-import { formatDateTime, lePeriodo, periodRange, type Periodo } from "@/lib/period";
+import { formatDateTime } from "@/lib/period";
 import { cruza, intervalos, opcoes, ordena, PAGINA, semExecucao, type Ordem } from "@/lib/tarefas-lista";
 import { Estado } from "./Estado";
 import { useCaminho, type Numeros } from "./Caminho";
-import { enderecoDaFactory, useFactory } from "./FactoryNoTopo";
+import { enderecoDaFactory, enderecoDoPeriodo, periodoDaFaixa, useFactory, usePeriodo } from "./FactoryNoTopo";
 import { CabecaDaLista } from "./CabecaDaLista";
 import { contagem, duration, int, usd } from "./format";
 import { useBusca, useLiveCalmo } from "./data";
@@ -39,13 +39,6 @@ const PILULA: Record<string, { simbolo: string; rotulo: Chave; cor: string }> = 
 const DESCONHECIDO = { simbolo: "?", rotulo: "Estado desconhecido" as Chave, cor: "sem-sinal" };
 const pilula = (estado: string | null) => (estado !== null && Object.hasOwn(PILULA, estado) ? PILULA[estado]! : DESCONHECIDO);
 
-const PERIODOS: [Periodo, Chave][] = [
-  ["dia", "Dia"],
-  ["semana", "Semana"],
-  ["mes", "Mês"],
-  ["6meses", "6 meses"],
-];
-
 const dia = (ms: number) => formatDateTime(new Date(ms)).slice(0, 10);
 
 /** Período do cartão: "21/12/2026", ou "20/12/2026 a 21/12/2026" quando cruza dias (na ordem do idioma). */
@@ -69,9 +62,9 @@ type Linha = TarefaComTotais & { factory: string };
 const escreve = (n: number) => contagem(n, "{n} tarefa", "{n} tarefas");
 
 /** Os filtros de estado, bot, período e revisão (o da factory fica de fora). */
-type Filtro = { estado: string; bot: string; soRevisao: boolean; alcance: ReturnType<typeof periodRange> | null; agora: number };
+type Filtro = { estado: string; bot: string; soRevisao: boolean; alcance: ReturnType<typeof periodoDaFaixa>; agora: number };
 function passaFiltros(t: Linha, f: Filtro): boolean {
-  return (!f.soRevisao || Boolean(t.revisao)) && (!f.estado || t.estado === f.estado) && (!f.bot || t.bot === f.bot) && (!f.alcance || cruza(intervalos(t, f.agora), f.alcance.from.getTime(), f.alcance.to.getTime()));
+  return (!f.soRevisao || Boolean(t.revisao)) && (!f.estado || t.estado === f.estado) && (!f.bot || t.bot === f.bot) && cruza(intervalos(t, f.agora), f.alcance.from.getTime(), f.alcance.to.getTime());
 }
 
 function Cartao({ tarefa, agora }: { tarefa: TarefaComTotais; agora: number }) {
@@ -124,9 +117,9 @@ export function Tarefas() {
   const { data, falhou, tentar, certo } = useBusca<{ tarefas: Linha[] }>("/api/tarefas", aoVivo);
   const [estado, setEstado] = useState("");
   const [bot, setBot] = useState("");
-  // o período vem do atalho da factory (?periodo=); sem ele, a lista sem filtro de período
+  // o período é o do grupo da faixa (o endereço): Semana sem nada nele, e vale para as outras abas
+  const { escolha } = usePeriodo();
   const urlAtual = useSearchParams();
-  const [periodo, setPeriodo] = useState<"" | Periodo>(() => lePeriodo(urlAtual.get("periodo")) ?? "");
   const [ordem, setOrdem] = useState<Ordem>("situacao");
   // o pé da coluna do quadro leva a ?tag=revisao
   const [soRevisao, setSoRevisao] = useState(() => urlAtual.get("tag") === TAG);
@@ -134,34 +127,31 @@ export function Tarefas() {
   const [limite, setLimite] = useState<number>(PAGINA);
   const tarefas = data?.tarefas ?? [];
   const bots = [...new Set(tarefas.map((t) => t.bot))].sort();
-  const filtrando = estado !== "" || bot !== "" || periodo !== "" || soRevisao;
   const agora = Date.now();
-  const alcance = periodo ? periodRange(periodo, new Date(agora)) : null;
+  // a lista só tem as tarefas com atividade no período da faixa (Semana por padrão)
+  const alcance = periodoDaFaixa(escolha, new Date(agora));
   // a factory vem primeiro: o filtro só tira linhas, e a ordem escolhida vale antes dele
   const visiveis = ordena(tarefas, ordem).filter((t) => (!factory || t.factory === factory) && passaFiltros(t, { estado, bot, soRevisao, alcance, agora }));
   const mostradas = visiveis.slice(0, limite);
   const quantas = opcoes(visiveis.length);
-  // o total da factory escolhida (ou de todas): o contador com filtro diz "de quantas"
+  // o total da factory escolhida (ou de todas): o contador diz "de quantas", porque o período sempre filtra
   const n = tarefas.filter((t) => !factory || t.factory === factory).length;
-  const contador = !data
-    ? ""
-    : filtrando
-      ? t(n === 1 ? "{n} de {total} tarefa" : "{n} de {total} tarefas", { n: int(visiveis.length), total: int(n) })
-      : contagem(n, "{n} tarefa", "{n} tarefas");
+  const contador = !data ? "" : n === 0 ? contagem(n, "{n} tarefa", "{n} tarefas") : t(n === 1 ? "{n} de {total} tarefa" : "{n} de {total} tarefas", { n: int(visiveis.length), total: int(n) });
   // a conta de cada linha da faixa: os filtros sem o da factory (a aba mostra a que a pessoa escolheu)
+  const { p, de, ate } = escolha;
   const numeros = useMemo<Numeros>(() => {
     if (!data) return null;
     const momento = Date.now();
-    const periodoDeAgora = periodo ? periodRange(periodo, new Date(momento)) : null;
+    const alcanceDeAgora = periodoDaFaixa({ p, f: "", t: null, de, ate }, new Date(momento));
     const porId: Record<string, number> = {};
     let total = 0;
     for (const t of data.tarefas) {
-      if (!passaFiltros(t, { estado, bot, soRevisao, alcance: periodoDeAgora, agora: momento })) continue;
+      if (!passaFiltros(t, { estado, bot, soRevisao, alcance: alcanceDeAgora, agora: momento })) continue;
       total += 1;
       porId[t.factory] = (porId[t.factory] ?? 0) + 1;
     }
     return { texto: escreve, total, porId };
-  }, [data, estado, bot, periodo, soRevisao]);
+  }, [data, estado, bot, soRevisao, p, de, ate]);
   // o título da aba vai para a faixa; a conta vai para as linhas dela (sem data, nenhuma linha tem número)
   useEffect(() => {
     mostraTitulo("Tarefas");
@@ -176,12 +166,13 @@ export function Tarefas() {
     setLimite(PAGINA);
   }, [factory]);
   const nomeDaFactory = factory === null ? "" : (fabricas?.find((f) => f.id === factory)?.nome ?? factory).replace(/^Factory /, "");
+  // Limpar volta a Semana (sai do endereço) e tira os filtros de estado, bot e revisão
   const limpar = () => {
     setEstado("");
     setBot("");
-    setPeriodo("");
     setSoRevisao(false);
     setLimite(PAGINA);
+    window.history.replaceState(null, "", `${window.location.pathname}${enderecoDoPeriodo(window.location.search, "semana", null)}`);
   };
 
   const conteudo = !data ? (
@@ -193,7 +184,7 @@ export function Tarefas() {
   ) : tarefas.length === 0 && factory === null ? (
     <Estado tipo="vazio" texto={t("Nenhuma tarefa registrada ainda.")} />
   ) : visiveis.length === 0 ? (
-    factory !== null && !filtrando ? (
+    factory !== null && n === 0 ? (
       // a factory sem tarefa: diz o nome e leva de volta a todas (o período fica no endereço)
       <Estado
         tipo="vazio"
@@ -261,24 +252,6 @@ export function Tarefas() {
             {bots.map((b) => (
               <option key={b} value={b}>
                 {b}
-              </option>
-            ))}
-          </select>
-        </span>
-        <span className="tarefa-campo">
-          <label htmlFor="filtro-periodo">{t("Período")}</label>
-          <select
-            id="filtro-periodo"
-            value={periodo}
-            onChange={(e) => {
-              setPeriodo(e.target.value as "" | Periodo);
-              setLimite(PAGINA);
-            }}
-          >
-            <option value="">{t("Todos os períodos")}</option>
-            {PERIODOS.map(([valor, rotulo]) => (
-              <option key={valor} value={valor}>
-                {t(rotulo)}
               </option>
             ))}
           </select>

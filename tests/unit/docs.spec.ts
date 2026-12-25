@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { REPO } from "./helpers";
@@ -21,6 +21,41 @@ function comandos(texto: string): string[] {
       return comando ? [comando] : [];
     });
   });
+}
+
+/** Rotas de src/app com page.tsx (as dinâmicas, com `[`, ficam de fora). A raiz é "/". */
+function rotasDe(dir: string, rota = ""): string[] {
+  const subpastas = readdirSync(join(REPO, dir), { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.includes("["))
+    .flatMap((e) => rotasDe(join(dir, e.name), `${rota}/${e.name}`));
+  return existsSync(join(REPO, dir, "page.tsx")) ? [rota || "/", ...subpastas] : subpastas;
+}
+const ROTAS = rotasDe("src/app");
+/** As telas de hoje: primeiro as abas da barra (na ordem dela), depois as do menu de três pontos. Nome em português, pela chave. */
+const TELAS = (() => {
+  const barra = [...ler("src/components/ThemeButton.tsx").match(/const ABAS[^\n]*/)![0].matchAll(/\["([^"]+)"(?: as Chave)?, "(\/[^"]*)"\]/g)].map((m) => ({ nome: m[1]!, rota: m[2]!, barra: true }));
+  const menu = [...ler("src/components/MaisPaginas.tsx").matchAll(/nome: "([^"]+)", href: "(\/[^"]*)"/g)].map((m) => ({ nome: m[1]!, rota: m[2]!, barra: false }));
+  const nav = [...barra, ...menu];
+  // /vigia abre pelo link do cartão do olho, não pela barra nem pelo menu (tarefa 323)
+  const sem = ROTAS.filter((r) => r !== "/vigia" && !nav.some((t) => t.rota === r));
+  if (sem.length) throw new Error(`rotas de src/app sem aba na barra nem no menu: ${sem.join(", ")}`);
+  return nav.filter((t) => ROTAS.includes(t.rota));
+})();
+/** Os nomes por idioma: src/i18n tem `"Português": ["Espanhol", "Inglês"]`, em qualquer arquivo da pasta. */
+const TRADUCOES: Record<string, [string, string]> = Object.assign({}, ...readdirSync(join(REPO, "src/i18n")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(ler(`src/i18n/${f}`))));
+const nomeEm = (pt: string, lingua: string): string => {
+  if (lingua === "pt") return pt;
+  const par = TRADUCOES[pt];
+  if (!par) throw new Error(`${pt}: sem tradução em src/i18n`);
+  return lingua === "es" ? par[0] : par[1];
+};
+/** A seção das telas: do título que fala de telas (ou screens, pantallas) até o próximo título de nível 2. */
+function secaoDasTelas(texto: string): string | undefined {
+  const m = /^## [^\n]*(telas|screens|pantallas)[^\n]*$/im.exec(texto);
+  if (!m) return undefined;
+  const resto = texto.slice(m.index + m[0].length);
+  const fim = resto.search(/^## /m);
+  return fim < 0 ? resto : resto.slice(0, fim);
 }
 
 /** Imagens de um README: as de markdown e as de `<img>` e `<source>`, com os atributos em qualquer linha. */
@@ -87,5 +122,29 @@ describe("documentação", () => {
 
   test("E-DOC-PASTA nenhum README traz caminho de pasta pessoal", () => {
     for (const nome of NOMES) expect(ler(nome), nome).not.toMatch(/\/(home|Users)\/[A-Za-z0-9_]/);
+  });
+
+  test("E-DOC-ABAS cada README traz todas as telas em negrito, na seção das telas, e as abas da barra na ordem dela", () => {
+    for (const nome of NOMES) {
+      const secao = secaoDasTelas(ler(nome));
+      expect(secao, `${nome}: sem seção das telas (título com "telas", "screens" ou "pantallas")`).toBeDefined();
+      const posicoes: number[] = [];
+      for (const tela of TELAS) {
+        const negrito = `**${nomeEm(tela.nome, READMES[nome])}**`;
+        const i = (secao ?? "").indexOf(negrito);
+        expect(i, `${nome}: falta a tela ${negrito} na seção das telas`).toBeGreaterThanOrEqual(0);
+        if (tela.barra) posicoes.push(i);
+      }
+      expect(posicoes, `${nome}: abas da barra fora da ordem da barra`).toEqual([...posicoes].sort((a, b) => a - b));
+    }
+  });
+
+  test("E-DOC-ABAS o CLAUDE.md cita a pasta de cada página de src/app", () => {
+    const texto = ler("CLAUDE.md");
+    for (const rota of ROTAS) {
+      const pasta = rota === "/" ? "src/app" : rota.slice(1);
+      const citada = rota === "/" ? texto.includes("`src/app`") : texto.includes(`\`${pasta}\``) || texto.includes(`src/app/${pasta}`);
+      expect(citada, `CLAUDE.md: falta a página ${rota} (src/app/${pasta})`).toBe(true);
+    }
   });
 });

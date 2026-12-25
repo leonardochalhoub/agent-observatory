@@ -4,15 +4,10 @@
 .quadro { margin-top: 0; min-width: 0; }
 .quadro[aria-busy="true"] .quadro-grade { opacity: 0.45; }
 
-.quadro-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 28px; }
+/* a linha do título tem a pílula de 32 px (B-2): a linha não é mais baixa que ela */
+.quadro-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 32px; }
 .quadro-cab h2 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--color-ink); }
 .quadro-cab-direita { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
-.quadro-pausa { min-height: 28px; }
-/* no computador, "reconectando…" cabe na linha do título: ela não cresce nem tira cartão das colunas (F63) */
-@media (min-width: 901px) {
-  .quadro-cab .aviso-conexao { margin: 0; }
-  .quadro-cab .aviso-conexao button { height: 24px; min-height: 24px; padding-block: 0; }
-}
 
 /* cinco colunas; as bordas caem em múltiplos de 4 px (com o zoom do Windows em 150%, o anel que gira mostra um degrau), e a sobra se reparte entre as colunas.
    Com erro vazia fica estreita, de 112 px, acima de 900 px */
@@ -37,14 +32,17 @@
   .quadro-coluna:not([data-escolhida="true"]) { display: none; }
   .quadro-abas { display: flex; flex-wrap: wrap; gap: 8px; }
   .quadro-abas button { min-height: 44px; }
-  .quadro-pausa { min-height: 44px; }
-  /* o olho do Vigia (F297) divide a linha: o "ao vivo" passa a duas linhas de 14 px e deixa o lugar do custo, sem a linha crescer.
-     Com o botão de pausa ou sem conexão a direita segue como antes e, se não couber, desce */
+  /* o olho do Vigia (F297) divide a linha: o "ao vivo" passa a duas linhas de 14 px e deixa o lugar do custo, sem a linha crescer */
   .quadro-cab:has(.vigia) { column-gap: 4px; }
-  .quadro-cab:has(.vigia):not(:has(.quadro-pausa, .desconectado)) .quadro-cab-direita { max-width: 108px; }
-  .quadro-cab:has(.vigia) .aviso-conexao:not(.desconectado) { margin: 0; font-size: 12px; line-height: 14px; text-align: right; }
-  /* com o botão de pausa ou sem conexão na linha, o olho e o custo descem para uma linha só deles, de largura inteira, depois do título e dos controles (B-1) */
-  .quadro-cab:has(.quadro-pausa, .desconectado) .vigia { order: 1; flex-basis: 100%; }
+  /* com a pílula na linha, o olho e o custo descem para uma linha só deles, de largura inteira, depois do título e dos controles (B-1) */
+  .quadro-cab:has(.ao-pilula, .quadro-pausa, .desconectado) .vigia { order: 1; flex-basis: 100%; }
+}
+/* no celular, com o olho do Vigia e a pílula, o título "Quadro" sai só da vista (o leitor de tela ainda o lê): os dois cabem numa linha de 32 px */
+@media (max-width: 520px) {
+  .quadro-cab:has(.vigia):has(.ao-pilula) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .quadro-cab:has(.vigia):has(.ao-pilula) .vigia { flex: 1 1 0; min-width: 144px; }
+  /* sem guardar lugar para "atualizando…", que em espanhol empurrava a pílula para a linha de baixo */
+  .quadro-cab:has(.vigia) .ao-texto::after { content: none; }
 }
 
 .quadro-coluna {
@@ -194,6 +192,8 @@
 .quadro-cartao[data-estado="andamento"]::after { content: ""; position: absolute; z-index: -1; inset: 2px; border-radius: 10px; background: var(--fundo); }
 .quadro[data-pausado] .quadro-cartao[data-estado="andamento"]::before { animation-play-state: paused; }
 @keyframes quadro-gira { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* movimento reduzido no sistema: o quadro não anima (anel, giro e alerta da coluna); os dados seguem ao vivo, e a pausa não começa sozinha */
+@media (prefers-reduced-motion: reduce) { .quadro *, .quadro *::before, .quadro *::after { animation: none !important; } }
 
 /* F61: o item é o cartão (link) e o botão de posição, lado a lado no DOM; o botão fica sobre o canto, sem mudar a altura */
 .quadro-item { position: relative; min-width: 0; user-select: none; }

@@ -3,7 +3,6 @@ import { cookies } from "next/headers"
 import { Fraunces, Geist, Geist_Mono } from "next/font/google"
 import { Announcer } from "@/components/Announcer"
 import { ProvenanceProvider }from "@/components/Provenance"
-import { Stale } from "@/components/data"
 import { Abas, ThemeButton } from "@/components/ThemeButton"
 import { CaminhoProvider } from "@/components/Caminho"
 import { FactoryNoTopo } from "@/components/FactoryNoTopo"
@@ -48,7 +47,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <FactoryNoTopo fabricas={fabricas} />
             <Announcer />
             <div className="shell" data-testid="shell">
-              <Stale />
               <ProvenanceProvider>{children}</ProvenanceProvider>
             </div>
             <Rodape versao={pkg.version} atualizadoEm={process.env.OBS_ATUALIZADO_EM!} />

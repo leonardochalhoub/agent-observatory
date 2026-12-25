@@ -13,6 +13,7 @@ import { GET as finopsTarefas } from "@/app/api/finops/tarefas/route";
 import { GET as quadro } from "@/app/api/quadro/route";
 import { GET as runs } from "@/app/api/runs/route";
 import { GET as tarefas } from "@/app/api/tarefas/route";
+import { GET as tipos } from "@/app/api/tipos/route";
 import { GET as tokenomics } from "@/app/api/tokenomics/route";
 import { GET as camadas } from "@/app/api/tokenomics/camadas/route";
 import { GET as traces } from "@/app/api/traces/route";
@@ -35,6 +36,7 @@ const ROTAS = new Map<string, Rota>([
   ["/api/quadro", quadro],
   ["/api/runs", runs],
   ["/api/tarefas", tarefas],
+  ["/api/tipos", tipos],
   ["/api/tokenomics", tokenomics],
   ["/api/tokenomics/camadas", camadas],
   ["/api/traces", traces],

@@ -151,5 +151,7 @@ export function leitura(db: Db, config: Config, agora: Date): Leitura {
     total: { arquivos: totalArquivos, bytes: soma("bytes"), linhas: soma("linhas"), chamadas: Number(uso.n), desde: uso.desde, apagados },
     avisos: lista,
     confianca: { semTokens: Number(uso.sem ?? 0), semPreco: semPrecoCadastrado(db) },
+    // o Orca opcional: a chave só aparece quando a marca existe (sem ela, a resposta é a de sempre)
+    ...(meta("orca_ausente") !== null ? { orcaAusente: true } : {}),
   };
 }

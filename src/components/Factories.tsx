@@ -1,21 +1,21 @@
 "use client";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { contagem, emOrdem, noPeriodo, plural, seloDaFactory, seloDaTarefa, type Factory, type RespostaFactories, type Selo, type TarefaDaFactory } from "@/lib/factories";
-import { datas, t, traduz, type Chave } from "@/lib/idioma";
+import { datas, t, traduz } from "@/lib/idioma";
 import { curto } from "@/lib/numero";
-import { lePeriodo, PERIODOS, type Periodo } from "@/lib/period";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int, usd } from "./format";
 import "./factories.css";
 import { AoVivo } from "./AoVivo";
 import { useCaminho, type Numeros } from "./Caminho";
+import { pedidoDoPeriodo, qsDoPeriodo, usePeriodo } from "./FactoryNoTopo";
+import type { Escolha } from "./tokenomics/filtro";
 
-/** Os botões de período: o texto sai da tabela de idioma. */
-const ROTULO: Record<Periodo, Chave> = { dia: "Dia", semana: "Semana", mes: "Mês", "6meses": "6 meses" };
-/** O mês é o padrão: fica fora da URL. */
-const qs = (periodo: Periodo) => (periodo === "mes" ? "" : `?periodo=${periodo}`);
+/** "no período" no intervalo De e Até; os períodos de calendário, o texto de `noPeriodo`. */
+const noPeriodoDaTela = (p: Escolha["p"]): string => (p === "intervalo" ? t("no período") : noPeriodo(p));
+/** O período dos atalhos da factory: sempre dito, porque a lista de dentro dela pode ter outro padrão que não a semana. */
+const periodoDoAtalho = (e: Escolha): string => (e.p === "intervalo" && e.de && e.ate ? `periodo=intervalo&de=${e.de}&ate=${e.ate}` : `periodo=${e.p}`);
 
 // ao vivo: no máximo um pedido a cada 15 s; o último aviso nunca se perde
 const AO_VIVO_MS = 15_000;
@@ -48,8 +48,8 @@ const nomeDe = (f: Factory) => (f.id === SEM ? t("Sem factory") : f.nome);
 const resumoDe = (f: Factory) => (f.id === SEM ? traduz(f.resumo) : f.resumo);
 
 /** Os atalhos do cartão: a lista de tarefas, de execuções e de traces dela, no mesmo período. Zero não vira link; sem nenhum, não há lista. */
-function AtalhosDaFactory({ f, periodo }: { f: Factory; periodo: Periodo }) {
-  const alvo = (aba: string) => `${aba}?factory=${f.id}&periodo=${periodo}`;
+function AtalhosDaFactory({ f, periodo }: { f: Factory; periodo: string }) {
+  const alvo = (aba: string) => `${aba}?factory=${f.id}&${periodo}`;
   const itens: [string, string][] = [];
   if (f.tarefas.length > 0) itens.push([alvo("/tarefas"), plural(f.tarefas.length, "tarefa", "tarefas")]);
   if (f.listas.execucoes > 0) itens.push([alvo("/execucoes"), plural(f.listas.execucoes, "execução", "execuções")]);
@@ -81,27 +81,6 @@ function Titulo({ texto, certo }: { texto: string; certo: number | null }) {
     <div className="ao-cab">
       <h1>{texto}</h1>
       <AoVivo dados={certo} />
-    </div>
-  );
-}
-
-/** Os botões de período. */
-function Periodos({ atual }: { atual: Periodo }) {
-  return (
-    <div className="factory-linha">
-      <div role="group" aria-label={t("Período")} className="factory-periodos">
-        {PERIODOS.map((chave) => (
-          <button
-            key={chave}
-            type="button"
-            data-testid={`periodo-${chave}`}
-            aria-pressed={atual === chave}
-            onClick={() => window.history.replaceState(null, "", `${window.location.pathname}${qs(chave)}`)}
-          >
-            {t(ROTULO[chave])}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
@@ -144,12 +123,12 @@ function fraseAgora(f: Factory): ReactNode {
 }
 
 /** Um cartão. "Sem factory" é um cartão igual aos outros: mesmas partes, mesma ordem, mesmos atalhos. */
-function Cartao({ f, periodo, instante }: { f: Factory; periodo: Periodo; instante: number }) {
+function Cartao({ f, escolha, instante }: { f: Factory; escolha: Escolha; instante: number }) {
   const c = contagem(f.tarefas);
   return (
     <li data-testid="factory-cartao" data-estado={f.estado} className="factory-cartao">
       <h2 className="factory-nome">
-        <a data-testid="factory-link" href={`/factories/${f.id}${qs(periodo)}`}>
+        <a data-testid="factory-link" href={`/factories/${f.id}${qsDoPeriodo(escolha)}`}>
           {nomeDe(f)}
         </a>
       </h2>
@@ -171,13 +150,13 @@ function Cartao({ f, periodo, instante }: { f: Factory; periodo: Periodo; instan
         </div>
         <div>
           <dt>{t("concluídas")}</dt>
-          <dd>{quantas(f.concluidas, noPeriodo(periodo))}</dd>
+          <dd>{quantas(f.concluidas, noPeriodoDaTela(escolha.p))}</dd>
         </div>
       </dl>
       <p data-testid="factory-custo" className="factory-custo" title={f.tokens !== null ? `${int(f.tokens)} tokens` : undefined}>
         {custoDe(f)}
       </p>
-      <AtalhosDaFactory f={f} periodo={periodo} />
+      <AtalhosDaFactory f={f} periodo={periodoDoAtalho(escolha)} />
     </li>
   );
 }
@@ -190,9 +169,9 @@ const posicao = (ordem: string[], id: string): number => {
 
 /** Lista das factories: a faixa do alto soma tudo; cada cartão abre a factory. */
 export function ListaDeFactories() {
-  const periodo = lePeriodo(useSearchParams().get("periodo")) ?? "mes";
+  const { escolha } = usePeriodo();
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
-  const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?periodo=${periodo}`, aoVivo);
+  const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?${pedidoDoPeriodo(escolha)}`, aoVivo);
   // o nome da aba vai para a faixa; a conta de cada linha dela são as tarefas concluídas, as mesmas do cartão
   const { mostraTitulo, mostraNumeros } = useCaminho();
   useEffect(() => {
@@ -262,7 +241,7 @@ export function ListaDeFactories() {
         {factories.length === 0 && <Estado tipo="vazio" texto={t("Nenhuma factory declarada ainda. Uma factory se declara no arquivo factories.yaml, na ferramenta da Factory.")} />}
         <ul data-testid="factory-lista" className="factory-cartoes">
           {todas.map((f) => (
-            <Cartao key={f.id} f={f} periodo={periodo} instante={instante} />
+            <Cartao key={f.id} f={f} escolha={escolha} instante={instante} />
           ))}
         </ul>
       </>
@@ -274,7 +253,6 @@ export function ListaDeFactories() {
       <div className="ao-cab">
         <AoVivo dados={certo} />
       </div>
-      <Periodos atual={periodo} />
       {corpo}
     </div>
   );
@@ -282,13 +260,13 @@ export function ListaDeFactories() {
 
 /** Uma factory (ou "Sem factory", com `id` = sem-factory): o que faz agora, os números e as tarefas, dez à vista. */
 export function PaginaDaFactory({ id }: { id: string }) {
-  const periodo = lePeriodo(useSearchParams().get("periodo")) ?? "mes";
+  const { escolha } = usePeriodo();
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
-  const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?periodo=${periodo}`, aoVivo);
+  const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?${pedidoDoPeriodo(escolha)}`, aoVivo);
   const [todas, setTodas] = useState(false);
   const instante = Date.now();
   const voltar = (
-    <a className="ghost" href={`/factories${qs(periodo)}`}>
+    <a className="ghost" href={`/factories${qsDoPeriodo(escolha)}`}>
       ← {t("Factories")}
     </a>
   );
@@ -298,7 +276,6 @@ export function PaginaDaFactory({ id }: { id: string }) {
       <div className="factories">
         {voltar}
         <Titulo texto="Factory" certo={certo} />
-        <Periodos atual={periodo} />
         {falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : <Estado tipo="carregando" linhas={4} />}
       </div>
     );
@@ -310,8 +287,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
       <div className="factories">
         {voltar}
         <Titulo texto="Factory" certo={certo} />
-        <Periodos atual={periodo} />
-        <Estado tipo="vazio" texto={t("Esta factory não está no arquivo factories.yaml.")} acao={{ rotulo: t("Ver todas as factories"), href: `/factories${qs(periodo)}` }} />
+        <Estado tipo="vazio" texto={t("Esta factory não está no arquivo factories.yaml.")} acao={{ rotulo: t("Ver todas as factories"), href: `/factories${qsDoPeriodo(escolha)}` }} />
       </div>
     );
   }
@@ -329,7 +305,6 @@ export function PaginaDaFactory({ id }: { id: string }) {
         <AoVivo dados={certo} />
       </div>
       <p className="factory-resumo-pagina">{resumoDe(f)}</p>
-      <Periodos atual={periodo} />
       <section aria-label={t("Agora")} className="factory-agora-bloco">
         <p>{fraseAgora(f)}</p>
       </section>
@@ -344,7 +319,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
         </div>
         <div>
           <dt>{t("concluídas")}</dt>
-          <dd>{quantas(f.concluidas, noPeriodo(periodo))}</dd>
+          <dd>{quantas(f.concluidas, noPeriodoDaTela(escolha.p))}</dd>
         </div>
         <div>
           <dt>{t(f.execucoes === 1 ? "agente" : "agentes")}</dt>

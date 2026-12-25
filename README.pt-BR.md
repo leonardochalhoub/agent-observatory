@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="docs/img/capa-neon-v1.jpg" alt="O painel numa tela, o trabalho em outra. Ilustração em roxo, rosa e laranja." width="720">
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-escuro.svg">
     <img src="docs/img/logo-claro.svg" alt="agent-observatory" width="360">
@@ -39,7 +43,7 @@ _Cada coluna é um estado da tarefa. Toque na imagem para ampliar._
 
 ## Como rodar
 
-São seis passos. Rode um comando por vez.
+São cinco passos. Rode um comando por vez.
 
 > [!WARNING]
 > **Sistemas:** foi usado em Linux (WSL2). Os comandos do `package.json` usam a sintaxe de shell do Linux e do macOS. O macOS não foi testado. No Windows, use o WSL; o terminal comum do Windows não entende esses comandos.
@@ -62,6 +66,7 @@ No fim, o terminal volta ao normal e existe a pasta `agent-observatory`.
 
 - `git: command not found`: instale o Git.
 - `already exists and is not an empty directory`: você já baixou. Entre na pasta ou escolha outro lugar.
+- `Repository not found`: a sua conta não tem acesso ao repositório. Peça a quem o mantém que libere o acesso, e rode de novo.
 
 ### 2. Instalar 🔧
 
@@ -80,64 +85,7 @@ Uma linha que começa com `added` e diz quantos pacotes entraram. O número muda
 - Erro de rede: confira a internet e rode de novo.
 - Aviso `EBADENGINE` ou erro de versão: atualize o Node para 22.13 ou mais novo.
 
-### 3. Apontar as suas pastas 📁
-
-As pastas do arquivo que vem no projeto já são as padrão do Claude Code e do Codex. **Em geral não precisa mudar nada: você pode pular este passo.** Pulando, o painel também mostra os registros da construção dele mesmo (`factory/`) e, sem o Orca, avisa que não consegue lê-lo. Para evitar os dois, copie o bloco inteiro, até o `EOF` do fim:
-
-```bash
-cat >config/observatory.json \
-  <<'EOF'
-{
-  "port": 4317,
-  "claude_projects":
-    "~/.claude/projects",
-  "codex_roots": [
-    "~/.codex/sessions",
-    "~/.codex/archived_sessions"
-  ],
-  "factory_repos": [],
-  "orca_bin": null,
-  "orca_dados": null,
-  "nascimentos": null,
-  "default_project_filter": [],
-  "timezone":
-    "America/Sao_Paulo",
-  "max_body_bytes": 32768,
-  "billing_override": {}
-}
-EOF
-```
-
-Se preferir, abra o arquivo no seu editor. Se você usa o Orca, abra o arquivo e troque `"orca_bin": null` por `"orca_bin": "orca"` e `"orca_dados": null` por `"orca_dados": "~/.orca"`.
-
-**✅ O que deve aparecer**
-
-Nada: o terminal volta ao normal. Sem mensagem é sinal de que gravou.
-
-**🛠️ Se não aparecer**
-
-- `No such file or directory`: você está fora da pasta do projeto. Rode `cd agent-observatory` e repita.
-
-Todos os campos aceitos (o `~` quer dizer a sua pasta pessoal):
-
-- `claude_projects`: sessões do Claude Code. Padrão: `~/.claude/projects`. Se não existir: nada é lido, sem erro.
-- `codex_roots`: lista de pastas de sessões do Codex. Padrão: `~/.codex/sessions` e `~/.codex/archived_sessions`. Se não existir: nada é lido, sem erro.
-- `factory_repos`: lista de repositórios com registros de uma factory (`factory/`, `cvg/`, `docs/adr/`). Aceita `[]`. Padrão: uma pasta do autor. Escreva sempre o campo. Se não existir: a pasta é ignorada, sem erro.
-- `orca_bin`: comando do Orca. `null` desliga. Padrão: `orca`. Se não existir: a leitura segue. O painel avisa que não consegue ler o Orca.
-- `orca_dados`: pasta de dados do Orca, usada só para perceber mudanças. `null` desliga. Padrão: `~/.orca`. Se não existir: sem aviso de mudança; o Orca é relido a cada 10 segundos.
-- `nascimentos`: arquivo que diz qual agente criou qual. `null` desliga. Padrão: `~/.local/state/fabrica/nascimentos.jsonl`. Se não existir: segue sem ele.
-- `codex_state`: arquivo de estado do Codex, usado só por `npm run reconcile`. Padrão: desligado. Se não existir: essa comparação não é feita.
-- `default_project_filter`: é lido e validado, mas **hoje nada no painel usa**. Aceita `[]`. Padrão: um filtro do autor.
-- `port`: é validado, mas **não muda a porta**. Para isso use `PORT`. Padrão: `4317`.
-- `timezone`: fuso das datas. Só aceita `America/Sao_Paulo`. Padrão: `America/Sao_Paulo`. Se não existir: outro valor dá erro.
-- `max_body_bytes`: tamanho máximo do texto guardado em cada registro. Padrão: `32768`.
-- `billing_override`: diz se um projeto é pago por uso (`"api"`) ou por assinatura (`"subscription"`). Ex.: `{ "loja-aurora": "api" }`. Padrão: `{}`. Se não existir: projeto desconhecido não muda nada.
-
-Mesmo com `factory_repos` vazio, o painel procura `factory/runs.jsonl` nos repositórios onde você usou o Claude Code e, com o Orca ligado, nos repositórios dele.
-
-Para não mexer no arquivo do projeto, faça uma cópia e aponte para ela com `OBS_CONFIG=caminho/do/arquivo.json` na frente dos comandos.
-
-### 4. Ler as fontes 📥
+### 3. Ler as fontes 📥
 
 ```bash
 npm run ingest
@@ -167,18 +115,18 @@ Os seus números serão outros. `ignoradas` são linhas que o painel não entend
 |---|---|
 | `ENOENT: no such file or directory, open '...'` | O arquivo de configuração não foi achado. Rode dentro da pasta do projeto ou confira o `OBS_CONFIG` |
 | `Expected double-quoted property name in JSON at position ...` | O JSON está com erro, em geral uma vírgula sobrando. Corrija |
-| `configuração inválida em ...: factory_repos` | O campo citado no fim está com o tipo errado. Veja a lista acima |
+| `configuração inválida em ...: factory_repos` | O campo citado no fim está com o tipo errado. Veja a seção Usar outras pastas |
 | `No such built-in module: node:sqlite` | O Node é antigo. Atualize |
-| Tudo zero | As pastas não têm sessões ou o caminho está errado. Confira `claude_projects` e `codex_roots` |
+| Tudo zero | As pastas não têm sessões ou o caminho está errado. Confira `claude_projects` e `codex_roots` na seção Usar outras pastas |
 
-💡 **Quer ver o painel cheio sem usar os seus dados?** Gere as sessões inventadas numa pasta nova e leia só elas. No passo 6, repita `OBS_CONFIG` e `OBS_DB` na frente do comando.
+💡 **Quer ver o painel cheio sem usar os seus dados?** Gere as sessões inventadas numa pasta nova e leia só elas. No passo 5, repita `OBS_CONFIG` e `OBS_DB` na frente do comando.
 
 ```bash
 npx tsx tests/fixtures/make.ts /tmp/loja-aurora
 OBS_CONFIG=/tmp/loja-aurora/observatory.json OBS_DB=/tmp/loja-aurora/obs.db npm run ingest
 ```
 
-### 5. Compilar 🧱
+### 4. Compilar 🧱
 
 ```bash
 npm run build
@@ -201,7 +149,7 @@ O tempo muda. Avisos no meio (`warnings`, `deprecated`, `agentUpgrade`) são esp
 - `next: not found`: volte ao passo 2.
 - Erro de memória ou processo encerrado: feche outros programas pesados e rode de novo.
 
-### 6. Abrir 🚀
+### 5. Abrir 🚀
 
 ```bash
 npm run start
@@ -224,7 +172,7 @@ A linha `Network` é o mesmo endereço, só deste computador. O painel abre na s
 
 | O que aconteceu | Causa e conserto |
 |---|---|
-| `Could not find a production build` | Falta o passo 5 |
+| `Could not find a production build` | Falta o passo 4 |
 | `Error: listen EADDRINUSE: address already in use 127.0.0.1:4317` | A porta está ocupada. Use outra (abaixo) |
 | A página mostra `acesso recusado` | Use exatamente `127.0.0.1` ou `localhost`, com a porta certa |
 
@@ -237,6 +185,27 @@ PORT=4318 npm run start
 Depois abra `http://127.0.0.1:4318`. Para parar, volte ao terminal do servidor e aperte `Ctrl+C`.
 
 Para desenvolver sem compilar, existe `npm run dev`, no mesmo endereço.
+
+## Usar outras pastas 📁
+
+Nada disso é preciso para começar: o painel já procura nas pastas padrão do Claude Code e do Codex. Quando quiser outras pastas, abra o arquivo `config/observatory.json` no seu editor e troque o valor do campo. Para não mexer no arquivo do projeto, faça uma cópia e aponte para ela com `OBS_CONFIG=caminho/do/arquivo.json` na frente dos comandos.
+
+Todos os campos aceitos (o `~` quer dizer a sua pasta pessoal):
+
+- `claude_projects`: sessões do Claude Code. Padrão: `~/.claude/projects`. Se não existir: nada é lido, sem erro.
+- `codex_roots`: lista de pastas de sessões do Codex. Padrão: `~/.codex/sessions` e `~/.codex/archived_sessions`. Se não existir: nada é lido, sem erro.
+- `factory_repos`: lista de repositórios com registros de uma factory (`factory/`, `cvg/`, `docs/adr/`). Aceita `[]`. Padrão: `[]`, nenhuma pasta. Se não existir: a pasta é ignorada, sem erro.
+- `orca_bin`: comando do Orca. `null` desliga. Padrão: `orca`. Se não existir: a leitura segue, e a aba Ingestão diz que o Orca é opcional e não foi encontrado.
+- `orca_dados`: pasta de dados do Orca, usada só para perceber mudanças. `null` desliga. Padrão: `~/.orca`. Se não existir: sem aviso de mudança, o Orca é relido a cada 10 segundos.
+- `nascimentos`: arquivo que diz qual agente criou qual. `null` desliga. Padrão: `~/.local/state/fabrica/nascimentos.jsonl`. Se não existir: segue sem ele.
+- `codex_state`: arquivo de estado do Codex, usado só por `npm run reconcile`. Padrão: desligado (`null`). Se não existir: essa comparação não é feita.
+- `default_project_filter`: é lido e validado, mas **hoje nada no painel usa**. Aceita `[]`. Padrão: `[]`.
+- `port`: é validado, mas **não muda a porta**. Para isso use `PORT`. Padrão: `4317`.
+- `timezone`: fuso das datas. Só aceita `America/Sao_Paulo`. Padrão: `America/Sao_Paulo`. Outro valor dá erro.
+- `max_body_bytes`: tamanho máximo do texto guardado em cada registro. Padrão: `32768`.
+- `billing_override`: diz se um projeto é pago por uso (`"api"`) ou por assinatura (`"subscription"`). Ex.: `{ "loja-aurora": "api" }`. Padrão: `{}`. Se não existir: projeto desconhecido não muda nada.
+
+Mesmo com `factory_repos` vazio, o painel procura `factory/runs.jsonl` nos repositórios onde você usou o Claude Code e, com o Orca ligado, nos repositórios dele.
 
 ## Declarar as suas factories 🏭
 
@@ -302,14 +271,52 @@ Sem divergência entre os dois leitores, o comando termina bem. Isso não confir
 
 ### O que cada aba responde
 
-- 📊 **Dashboard** (com o Quadro Kanban, chamado na tela de "Quadro de tarefas"): o que está acontecendo agora e como foi o período?
+- 📊 **Dashboard**: o que está acontecendo agora e como foi o período? Traz o **Quadro Kanban**, com uma coluna para cada estado da tarefa.
 - 🏭 **Factories**: quanto cada equipe de agentes trabalhou e gastou?
-- ⏰ **Desempenho**: cada tarefa levou o tempo previsto? Se passou, onde e por quê?
+- 🧭 **Agile**: como andam os épicos, as histórias e as sprints?
+  - A aba abre nos **Épicos**. Um botão troca de visão: **Épicos**, **Quadro**, **Backlog**, **Linha do tempo**, **Relatórios**, **Como trabalhamos** e **Agenda**.
 - 📋 **Tarefas**: o que foi pedido, em que estado está e o que espera por mim?
 - 🚀 **Execuções**: quais agentes rodaram e quem chamou quem?
-- 🔍 **Traces**: o que o agente fez, passo a passo?
+- 🧵 **Traces**: o que o agente fez, passo a passo?
 - 💰 **FinOps**: quanto valeria esse uso, por modelo e por projeto?
+- 🪙 **Tokenomics**: quantas horas de uma pessoa valem as horas da sua equipe de agentes, e quanto ela gasta em tokens?
+
+No botão de três pontos, no fim da barra, ficam as páginas que não cabem nela:
+
+- ⏰ **Desempenho**: cada tarefa levou o tempo previsto? Se passou, onde e por quê?
 - 📥 **Ingestão**: os arquivos foram lidos? O que ficou de fora?
+- 👥 **Agentes**: quem são, quanto trabalham e quanto custam?
+- 🧩 **Tipos de Tarefas**: quanto leva, custa e testa cada tipo de tarefa e de etapa, e o que fica fora do normal?
+
+### Dentro de uma tarefa e de um trace
+
+**Uma tarefa** abre com três abas: **Arquitetura** (cada agente num cartão, e as linhas mostram quem chamou quem), **Spec** e **Conversa**. No alto, fica o que está acontecendo agora.
+
+![Cada cartão é um agente, com modelo, estado e valor; as linhas mostram quem chamou quem. Toque para ampliar.](docs/img/arquitetura-pt.png)
+
+_Cada cartão é um agente, com modelo, estado e valor; as linhas mostram quem chamou quem. Toque para ampliar._
+
+**Um trace** mostra o pedido e a resposta à vista. O resto fica atrás de botões, como **Mais detalhes**, e o trace inteiro sai em **Baixar JSON**.
+
+![Cada linha é um passo do trace. Toque na imagem para ampliar.](docs/img/trace-pt.png)
+
+_Cada linha é um passo do trace. Toque na imagem para ampliar._
+
+### Agile, FinOps e Tokenomics
+
+![A aba Agile abre na árvore de épicos. Toque na imagem para ampliar.](docs/img/agile-pt.png)
+
+_A aba Agile abre na árvore de épicos. Toque na imagem para ampliar._
+
+![Em cima, o valor do período; embaixo, o dia a dia. Toque para ampliar.](docs/img/finops-pt.png)
+
+_Em cima, o valor do período; embaixo, o dia a dia. Toque para ampliar._
+
+O FinOps mostra o valor estimado do período, quanto veio da assinatura e quanto foi pago por uso, e o dia a dia. Mais abaixo, na mesma tela, vem a divisão por modelo e por projeto.
+
+![O Tokenomics compara as horas dos agentes com as de uma pessoa. Toque para ampliar.](docs/img/tokenomics-pt.png)
+
+_O Tokenomics compara as horas dos agentes com as de uma pessoa. Toque para ampliar._
 
 ### Palavras que aparecem aqui
 
@@ -318,6 +325,8 @@ Sem divergência entre os dois leitores, o comando termina bem. Isso não confir
 | **Agente** | Um programa com modelo de IA que faz um trabalho para você |
 | **Sessão** | Uma conversa de um agente, do começo ao fim |
 | **Factory** | Uma equipe de agentes que trabalha nos mesmos repositórios |
+| **Épico** | Um grupo de histórias de trabalho, que aparece na aba Agile |
+| **Sprint** | Um ciclo de trabalho da aba Agile, com começo, fim e revisão |
 | **Trace** | O registro, passo a passo, do que o agente fez |
 | **Token** | O pedaço de texto que o modelo lê ou escreve, e que serve de medida de uso |
 | **Ingestão** | A leitura dos arquivos das sessões para o banco do painel |
@@ -329,17 +338,7 @@ A aba Ingestão mostra os arquivos lidos e as linhas que ficaram de fora. O avis
 
 Tarefas e Quadro dependem do Orca. Sem ele, essas áreas ficam sem tarefas.
 
-O painel troca de idioma no alto da tela (português, español, English) e, na primeira visita, escolhe pelo país do fuso do computador onde ele roda. Hoje só o topo e o Dashboard mudam de idioma; as outras telas continuam em português. As mensagens do terminal saem em português.
-
-![Cada cartão é um agente, com modelo, estado e valor; as linhas mostram quem chamou quem. Toque para ampliar.](docs/img/arquitetura-pt.png)
-
-_Cada cartão é um agente, com modelo, estado e valor; as linhas mostram quem chamou quem. Toque para ampliar._
-
-![Em cima, o valor do período; embaixo, o dia a dia. Toque para ampliar.](docs/img/finops-pt.png)
-
-_Em cima, o valor do período; embaixo, o dia a dia. Toque para ampliar._
-
-O FinOps mostra o valor estimado do período, quanto veio da assinatura e quanto foi pago por uso, e o dia a dia. Mais abaixo, na mesma tela, vem a divisão por modelo e por projeto.
+O painel troca de idioma no alto da tela (português, español, English) e, na primeira visita, escolhe pelo país do fuso do computador onde ele roda. As telas seguem o idioma escolhido. As mensagens do terminal saem em português.
 
 ## De onde vem cada número 📊
 
@@ -348,18 +347,18 @@ O FinOps mostra o valor estimado do período, quanto veio da assinatura e quanto
 | **Equivalente em API** | Tokens das sessões e `config/prices.json` | Tokens de cada tipo vezes o preço do modelo na data da chamada, somado |
 | **Tarefas concluídas** | Orca | Tarefas na coluna "Concluída" no período |
 | **Agentes** | Sessões lidas | Quantos trabalharam no período; cada sessão conta uma vez |
-| **Tempo dos agentes** | Hora de começo e de fim das sessões | Soma do tempo de cada um. Quem rodou junto conta separado |
+| **Tempo dos agentes** | Hora de começo e de fim das sessões | Trabalho dos agentes das factories e de Sem factory, somado. Quem rodou junto conta separado. O que sobra do total é o **tempo só aberto**, que não custa |
 | **Aceitas na 1ª tentativa** | `factory/runs.jsonl` | Etapas aceitas de primeira sobre o total de etapas do período |
 | **Pela assinatura / Pago por uso** | O que a sessão registra, ou `billing_override` | Divide o equivalente pela forma de pagamento |
 | **Tempo real** | Sessões dos agentes e histórico do item no Orca | Do começo até a conclusão, sem contar a espera pelo dono do projeto |
 | **Previsto, causas e lições** | `~/.local/share/factory/desempenho.jsonl` (a variável `FABRICA_DESEMPENHO_DIR` aponta para outra pasta) | Tempo previsto, causas anotadas e lições do registro local da Factory |
 | **Ingestão** | O próprio leitor | Arquivos, linhas lidas e linhas ignoradas |
 
-**Sem esse registro, a aba Desempenho avisa que não há estimativas.** O que não foi registrado aparece como "não registrado", nunca como zero.
+**Sem esse registro, a aba Desempenho diz: "Não há registro de estimativas neste computador."** O que não foi registrado aparece como "não registrado", nunca como zero.
 
 **O dólar é uma estimativa.** Ele responde "quanto custaria se fosse pago pela API, pelos preços da tabela". Não é cobrança nem fatura, e pode ser bem diferente do que você paga numa assinatura.
 
-Quando falta algo, o painel diz, em vez de mostrar zero. O Dashboard mostra esses textos no seu idioma; as outras telas, em português:
+Quando falta algo, o painel diz, em vez de mostrar zero. Esses textos saem no idioma que você escolheu:
 
 - `custo não calculado` ou `não calculado`: falta o preço do modelo ou a contagem de tokens. Para um modelo novo, acrescente a linha em `config/prices.json`.
 - `parcial (N sem dado)`: a soma deixou N chamadas de fora.
@@ -390,9 +389,13 @@ flowchart TB
 
 Ele foi construído por uma factory de agentes: o SUPERVISOR decide o que fazer. Os WORKERS escrevem o código. Uma conferência automática roda antes de cada mudança entrar.
 
-**<!-- horas -->357,84<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.1.0<!-- /versao --> (<!-- data -->23/12/2026<!-- /data -->).
+**<!-- horas -->602,62<!-- /horas --> horas** de trabalho dos agentes, até a versão <!-- versao -->0.1.0<!-- /versao --> (<!-- data -->25/12/2026<!-- /data -->).
 
-A conta: para cada agente desta factory que fez ao menos uma chamada de modelo, o fim menos o começo da sessão dele; soma tudo. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. A sessão conta inteira, com as esperas dentro dela. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
+A conta: soma o trabalho de cada agente desta factory, que é o tempo dos trechos com sinal de uso; uma espera de mais de 10 min sem sinal fica de fora. Agentes que rodaram juntos contam cada um, por isso o total passa das horas do relógio. Quem decide se o agente é desta factory é a mesma regra da aba Factories (a de quem chamou vale primeiro; sem ela, a do repositório). Não são horas de pessoas. Atualiza sozinho a cada versão nova (`npm run horas`).
+
+## Próximas versões 🔭
+
+- 💸 **Custo das conversas entre agentes**: ponto a melhorar em versões futuras.
 
 ## Perguntas
 

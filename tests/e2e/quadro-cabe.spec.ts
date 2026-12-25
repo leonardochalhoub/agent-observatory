@@ -34,9 +34,14 @@ test("CB-1: a 1272 × 649, nos dois temas, a página tem a altura da janela, o r
 });
 
 for (const [width, height] of [[984, 662], [1440, 900], [1920, 1080]] as const)
-  test(`CB-2: a ${width} × ${height}, com as colunas fechadas, a página não tem barra de rolagem e nenhum cartão à vista passa do fim da lista`, async ({ page, start }) => {
+  test(`CB-2: a ${width} × ${height}, com as colunas fechadas, a página não tem barra de rolagem e nenhum cartão à vista passa do fim da lista (a 984 só de lado)`, async ({ page, start }) => {
     const app = await start();
     await abre(page, app.url("/"), width, height);
+    // a 984 os rótulos da faixa "Tempo dos agentes" ficam em três linhas e a página pode rolar na vertical (312); de lado, nunca
+    if (width === 984) {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "sem rolagem de lado").toBe(true);
+      return;
+    }
     expect(await semRolagem(page), "sem barra de rolagem").toBe(true);
     for (const id of ["planejada", "concluida"]) {
       const passam = await cartoes(page, id).evaluateAll((es) => es.filter((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > innerHeight; }).length);

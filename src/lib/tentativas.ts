@@ -7,13 +7,26 @@ import { estadoDaCaixa } from "./caixa";
 export type Tentativa = { n: number; no: No };
 /** Um cartão por trabalho: `abre` é o id da última (é ela que o clique abre); `tentativa` é null com uma só. */
 /** `continuou` só existe quando a última foi substituída por outra (não é erro). */
-export type Trabalho = No & { abre: number; tentativa: number | null; antes: Tentativa[]; continuou?: true };
+/** `pilha` e `ordem` só existem no cartão desaninhado: o id do cartão aberto e a vez dele (1 = a mais antiga). */
+export type Trabalho = No & { abre: number; tentativa: number | null; antes: Tentativa[]; continuou?: true; pilha?: number; ordem?: number };
 /** `dono` leva o id de cada tentativa ao id do cartão (todo nó aparece, mesmo sem junção). */
 export type Juntada = Omit<Arv, "nodes"> & { nodes: Trabalho[]; dono: Map<number, number> };
 
 type Conta = No["own"];
 type Tokens = Conta["tokens"];
 type Item = { no: No; ini: number };
+
+/** Passo [x, y] das abas atrás do cartão: até 5 anteriores em diagonal; de 6 em diante, retas para baixo. */
+export const passoDaAba = (n: number): [number, number] => (n > 5 ? [0, 4] : [3, 5]);
+
+/** O box-shadow de uma aba por anterior. */
+export function pilha(n: number): string {
+  const [x, y] = passoDaAba(n);
+  return Array.from({ length: n }, (_, i) => {
+    const d = `${(i + 1) * x}px ${(i + 1) * y}px 0`;
+    return `${d} -1px var(--color-subtle), ${d} 0 var(--tent-folha)`;
+  }).join(", ");
+}
 
 const tempo = (iso: string): number => Date.parse(iso);
 const soma = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
@@ -110,7 +123,8 @@ function cartao(ordem: No[]): Trabalho {
   };
 }
 
-export function juntaTentativas(tree: Arv): Juntada {
+/** `abertos`: ids de cartão (o da primeira tentativa) que saem desaninhados, um nó por tentativa. */
+export function juntaTentativas(tree: Arv, abertos?: ReadonlySet<number>): Juntada {
   // criador de cada nó: a primeira aresta spawn que chega a ele
   const criador = new Map<number, number>();
   for (const e of tree.edges) if (e.kind === "spawn" && !criador.has(e.to)) criador.set(e.to, e.from);
@@ -138,16 +152,26 @@ export function juntaTentativas(tree: Arv): Juntada {
     for (const pedaco of pedacos) {
       if (pedaco.length < 2) continue;
       const primeiro = pedaco[0].no.id;
-      for (const { no } of pedaco) dono.set(no.id, primeiro);
+      // aberto, cada tentativa é dona de si mesma: as ligações originais ficam
+      if (!abertos?.has(primeiro)) for (const { no } of pedaco) dono.set(no.id, primeiro);
       cartoes.set(primeiro, pedaco.map((x) => x.no));
     }
   }
 
   // um cartão por trabalho, no lugar da primeira tentativa; as outras tentativas somem da lista
   const nodes: Trabalho[] = [];
+  // as desaninhadas entram todas juntas, em ordem de início, no lugar do cartão
+  const soltas = new Set([...cartoes].flatMap(([id, t]) => (abertos?.has(id) ? t.map((no) => no.id) : [])));
   for (const no of tree.nodes) {
     const tentativas = cartoes.get(no.id);
-    if (tentativas) nodes.push(situa(cartao(tentativas)));
+    if (tentativas && abertos?.has(no.id)) {
+      tentativas.forEach((t, i) => {
+        const solta: Trabalho = { ...t, abre: t.id, tentativa: null, antes: [], pilha: no.id, ordem: i + 1 };
+        // só a última pode ter "continuado em outro SUPERVISOR"
+        nodes.push(i === tentativas.length - 1 ? situa(solta) : solta);
+      });
+    } else if (soltas.has(no.id)) continue;
+    else if (tentativas) nodes.push(situa(cartao(tentativas)));
     else if (dono.get(no.id) === no.id) nodes.push(situa({ ...no, abre: no.id, tentativa: null, antes: [] }));
   }
 

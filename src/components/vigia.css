@@ -1,19 +1,19 @@
 /* F297 vigia-olho: o olho na linha do título do quadro. Só tokens do tema. */
-/* ocupa o que sobra da linha, sem a empurrar; o mínimo faz a direita descer antes de o custo virar uma coluna estreita */
-.vigia { position: relative; display: flex; flex: 1 1 0; align-items: center; gap: 4px; min-width: 200px; color: var(--color-muted); }
+/* ocupa o que sobra da linha; o mínimo é o próprio conteúdo: a direita desce antes de ele passar por cima */
+.vigia { position: relative; display: flex; flex: 1 1 0; align-items: center; gap: 4px; min-width: max-content; color: var(--color-muted); }
 .vigia-alvo { display: flex; flex: none; }
 .vigia-olho { position: relative; z-index: 1; display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 28px; padding: 0; background: transparent; border: 0; color: inherit; }
 .vigia-olho[aria-disabled="true"] { cursor: default; }
 .vigia-olho:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
 /* meio transparente, ainda acima de 3:1 (desenho) e de 4,5:1 (texto) nos dois temas; cheio ao apontar ou focar */
 .vigia-olho svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
-/* o que não cabe numa linha quebra em duas (28 px, a altura da linha do título) em vez de ser cortado */
-.vigia-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; opacity: 0.8; }
-.vigia:is(:hover, :focus-within) :is(.vigia-olho svg, .vigia-texto) { opacity: 1; }
+.vigia:is(:hover, :focus-within) .vigia-olho svg { opacity: 1; }
 
-/* a forma, além da palavra: íris cheia (olhando, agindo), tracejada (sem sinal), vazia e cortada (desligado) */
-.vigia:is([data-estado="olhando"], [data-estado="agindo"]) .iris { fill: currentColor; }
-.vigia[data-estado="sem-sinal"] .iris { stroke-dasharray: 2 2.2; stroke-linecap: butt; }
+/* a forma, além da palavra: íris cheia (olhando, agindo), vazia (ligando), meia pálpebra pontilhada (sem sinal) e cortada (desligado) */
+.vigia-olho svg .iris.cheia { fill: currentColor; }
+.vigia-olho svg .pont { stroke-dasharray: 1 3.2; }
+.vigia-olho svg .meia { fill: currentColor; stroke: none; }
+.vigia[data-estado="sem-sinal"] .vigia-olho svg { color: var(--espera-t); opacity: 1; }
 .vigia-olho svg .vigia-corte { stroke: var(--color-canvas); stroke-width: 6; }
 @media (prefers-reduced-motion: no-preference) {
   .vigia[data-estado="agindo"] .iris { animation: vigia-olha 1.6s ease-in-out infinite; }
@@ -21,18 +21,61 @@
 }
 @keyframes vigia-olha { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
 
-/* dica e erro: acima da linha, para não cobrir o título das colunas; o padding de baixo é a ponte do mouse até eles */
-.vigia-flutua { position: absolute; left: 0; bottom: 100%; z-index: 5; display: grid; gap: 4px; width: max-content; max-width: min(280px, max(100%, 220px)); padding-bottom: 4px; }
-.vigia-dica, .vigia-erro { padding: 6px 10px; background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: var(--radius-md); font-size: 12px; line-height: 16px; color: var(--color-ink); overflow-wrap: anywhere; }
-.vigia-erro { border-color: var(--erro); }
-.vigia-erro::before { content: "⚠ "; }
-.vigia-dica > span { display: block; }
-.vigia-acao { max-height: 96px; overflow-y: auto; color: var(--color-muted); }
+.vg-selo { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; padding: 0 10px 0 4px; border-radius: 12px; background: var(--ao-trilho); color: var(--color-ink); font-size: 12px; white-space: nowrap; }
+.vg-selo b { text-transform: uppercase; letter-spacing: .06em; }
+.vg-falha, .vg-falha .ao-sinal { color: var(--espera-t); }
+.vg-selo.vg-falha { background: var(--color-subtle); }
+.vg-falha .ao-sinal svg.tri { left: 2px; top: 2px; width: 16px; height: 16px; fill: none; }
+.vg-off { font-size: 12px; color: var(--color-muted); }
 
-/* até 900 px: forma curta e alvo de 44 px; no leiaute ele conta 18 px, menos que o título, para não engordar a linha */
+.vg-dados { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 4px; background: none; border: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vg-dados:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 1px; }
+.vg-modelo { padding: 0 6px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); font-size: 12px; line-height: 16px; color: var(--color-ink); }
+
+/* cartão e erro: abaixo da linha; o padding de cima é a ponte do mouse até eles */
+.vigia-flutua { position: absolute; left: 0; top: 100%; z-index: 20; display: grid; gap: 4px; width: min(300px, calc(100vw - 16px)); padding-top: 4px; }
+.vigia-erro { padding: 6px 10px; background: var(--color-subtle); border: 1px solid var(--erro); border-radius: var(--radius-md); font-size: 12px; line-height: 16px; color: var(--color-ink); overflow-wrap: anywhere; }
+.vigia-erro::before { content: "⚠ "; }
+.vg-card { display: block; overflow-y: auto; padding: 12px; background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: 12px; box-shadow: var(--shadow-sm); font-size: 12px; line-height: 16px; color: var(--color-ink); }
+.vg-card h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--color-ink); }
+.vg-card dl { display: grid; gap: 4px; margin: 0; }
+.vg-card dl > div { display: flex; justify-content: space-between; gap: 8px; }
+.vg-card dt, .vg-ult span, .vg-dica { color: var(--color-muted); }
+.vg-card dd { margin: 0; text-align: right; }
+.vg-ult { margin: 8px 0 0; overflow-wrap: anywhere; }
+.vg-ult span { display: block; }
+.vg-card a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+.vg-dica { margin: 0; }
+
+/* a página /vigia: tabela a partir de 984 px, lista abaixo */
+.vg-tabela { width: 100%; border-collapse: collapse; font-size: 12px; }
+.vg-tabela :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.vg-tabela .vg-num { text-align: right; font-variant-numeric: tabular-nums; }
+.vg-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.vg-texto button { min-height: 28px; }
+.vg-etiqueta { padding: 0 6px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); }
+@media (max-width: 983px) {
+  .vg-tabela, .vg-tabela :is(tbody, tr, td) { display: block; }
+  .vg-tabela thead { display: none; }
+  .vg-tabela tr { padding: 8px 0; border-bottom: 1px solid var(--color-border); }
+  .vg-tabela td { padding: 2px 0; border: 0; }
+  .vg-tabela .vg-num { text-align: left; }
+  .vg-tabela td::before { content: attr(data-rotulo) ": "; color: var(--color-muted); }
+  .vg-texto button { min-height: 44px; }
+}
+
+@media (max-width: 1199px) {
+  .vg-selo { padding: 0 2px; }
+  .vg-selo b, .vg-off { display: none; }
+}
+
+/* até 900 px: custo em cima e modelo embaixo num bloco de 44 px; as margens negativas não deixam a linha engordar */
 @media (max-width: 900px) {
-  /* sem mínimo (B-11): a direita da linha não desce; o custo quebra em linhas dentro dos 28 px */
+  /* sem mínimo (B-11): a direita da linha não desce */
   .vigia { gap: 2px; min-width: 0; }
   .vigia-olho { height: 44px; margin-block: -13px; margin-inline: -4px; }
-  .vigia-nome, .vigia-hora { display: none; }
+  .vg-hora { display: none; }
+  /* sem largura, "modelo sem dado" quebra em duas linhas em vez de passar por cima da pílula ao lado */
+  .vg-dados { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-width: 44px; min-height: 44px; margin-block: -10px; white-space: normal; text-align: left; }
+  .vg-custo { white-space: nowrap; }
 }

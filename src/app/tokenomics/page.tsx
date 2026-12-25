@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { calc, contaDaEquipe, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
+import { contaDoCodigo } from "@/lib/codigo";
 import { equipeDoConfig, type Equipe as Quantos } from "@/lib/equipe";
 import { IDIOMAS } from "@/lib/idioma";
 import { periodRange } from "@/lib/period";
@@ -9,8 +10,8 @@ import type { Gastos } from "@/lib/gastos";
 import type { quadro } from "@/server/quadro";
 import { AoVivo } from "@/components/AoVivo";
 import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
-import { useFactory } from "@/components/FactoryNoTopo";
-import { diaCurto, tk, type ChaveTk } from "@/components/format";
+import { useFactory, usePeriodo } from "@/components/FactoryNoTopo";
+import { diaCurto, tk } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
 import { Quadro } from "@/components/Quadro";
 import { Autonomia } from "@/components/tokenomics/autonomia";
@@ -22,7 +23,7 @@ import { Como } from "@/components/tokenomics/como";
 import { Corrida, montadaSeMudou } from "@/components/tokenomics/corrida";
 import { Engenheiro } from "@/components/tokenomics/engenheiro";
 import { Equipe, type Terceira } from "@/components/tokenomics/equipe";
-import { cenaDe, chaveDaTarefa, doEndereco, factoryDoAlto, INICIO, paraEndereco, type CenaFactory, type Escolha, type Periodo } from "@/components/tokenomics/filtro";
+import { cenaDe, chaveDaTarefa, doEndereco, factoryDoAlto, INICIO, paraEndereco, type CenaFactory, type Escolha } from "@/components/tokenomics/filtro";
 import { Horas24 } from "@/components/tokenomics/horas24";
 import { Onde } from "@/components/tokenomics/onde";
 import { Risco } from "@/components/tokenomics/risco";
@@ -40,7 +41,6 @@ const CONFIG = config as unknown as TokenomicsConfig;
 /** A equipe que a aba abre: a de 8 pessoas da config. "Voltar à equipe de {n}" volta à escolhida. */
 const PADRAO = 8;
 const HORAS_UTEIS = CONFIG.equipe.horasUteisDia;
-const PERIODOS: [Periodo, ChaveTk][] = [["dia", "Hoje"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]];
 
 const diaSP = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
 /** O instante em que a resposta foi gerada (sem ele, meio-dia do último dia que ela cobre). */
@@ -55,6 +55,7 @@ function diasDo(e: Escolha, janela: ContasJson["janela"]): { de: string; ate: st
 
 export default function Page() {
   const { idioma } = useIdioma();
+  const router = useRouter();
   // a factory é a do seletor do alto (a faixa do topo); a tarefa vem do endereço, não de estado
   const alto = useFactory();
   const tarefa = useSearchParams().get("tarefa");
@@ -92,6 +93,16 @@ export default function Page() {
     if (fabricas && !escolha) setEscolha(doEndereco(window.location.search, cenaDe(fabricas.factories).map((f) => f.id)));
   }, [fabricas, escolha]);
 
+  // o período é o do endereço: a faixa do alto o troca sem passar por esta página, então a página segue o endereço
+  const { escolha: periodoDoEnd } = usePeriodo();
+  useEffect(() => {
+    setEscolha((atual) =>
+      atual === null || (atual.p === periodoDoEnd.p && atual.de === periodoDoEnd.de && atual.ate === periodoDoEnd.ate)
+        ? atual
+        : { ...atual, p: periodoDoEnd.p, de: periodoDoEnd.de, ate: periodoDoEnd.ate },
+    );
+  }, [periodoDoEnd.p, periodoDoEnd.de, periodoDoEnd.ate]);
+
   useEffect(() => {
     if (janela && !dlg.current?.open) dlg.current?.showModal();
   }, [janela]);
@@ -117,7 +128,10 @@ export default function Page() {
   const muda = (nova: Escolha) => {
     setEscolha(nova);
     setTexto(null);
-    window.history.replaceState(null, "", `${window.location.pathname}${paraEndereco(nova)}`);
+    const p = new URLSearchParams(paraEndereco(nova));
+    const nivel = new URLSearchParams(window.location.search).get("camada");
+    if (nivel && nova.f === e.f) p.set("camada", nivel);
+    window.history.replaceState(null, "", `${window.location.pathname}${p.size ? `?${p}` : ""}`);
   };
   // a factory vem do seletor do alto a cada render: uma factory que a aba não conhece vira tudo
   const e: Escolha = { p: escolha.p, f: factoryDoAlto(alto, [...dados.factories, ...fabricas.factories].map((x) => x.id)), t: tarefa, de: escolha.de, ate: escolha.ate };
@@ -155,13 +169,15 @@ export default function Page() {
     setJanela(null);
     volta.current?.focus({ preventScroll: true });
   };
-  // o nível vai no endereço com pushState (o voltar do navegador sobe um nível); tudo sem factory tira o parâmetro
+  // o nível vai no endereço como entrada nova do histórico (o voltar do navegador sobe um nível); tudo sem factory tira o parâmetro.
+  // Pelo roteador, não por `history.pushState`: depois de recarregar e voltar, o pushState dado enquanto o Next ainda restaura a entrada
+  // era perdido (o endereço mudava e a tela ficava no nível antigo).
   const mudaCamada = (nova: string) => {
     const p = new URLSearchParams(window.location.search);
     if (nova === "tudo" && !e.f) p.delete("camada");
     else p.set("camada", nova);
     const busca = p.toString();
-    window.history.pushState(null, "", `${window.location.pathname}${busca ? `?${busca}` : ""}`);
+    router.push(`${window.location.pathname}${busca ? `?${busca}` : ""}`, { scroll: false });
   };
   const gerado = dia(dados.janela.geradoEm);
   const pendente = fabricas.periodo.chave !== escolha.p;
@@ -171,13 +187,6 @@ export default function Page() {
       <div className="tk">
         <div className="barra">
           <div>
-            <div role="group" aria-label={tk("Período")} className="periodos">
-              {PERIODOS.map(([p, nome]) => (
-                <button key={p} type="button" aria-pressed={e.p === p} onClick={() => muda({ ...e, p })}>
-                  {tk(nome)}
-                </button>
-              ))}
-            </div>
             <label>
               {tk("De")} <input id="f-de" type="date" lang={IDIOMAS[idioma].lang} value={de} onChange={(ev) => { if (ev.target.value) muda({ ...e, p: "intervalo", de: ev.target.value, ate: ate < ev.target.value ? ev.target.value : ate }); }} />
             </label>
@@ -235,13 +244,20 @@ export default function Page() {
         <section id="b3">
           <Saiu c={c} factories={dados.factories} abre={abre} />
         </section>
-        <CamadasEntraSai periodo={e.p} de={de} ate={ate} factory={e.f || null} camada={camada} mudaCamada={mudaCamada} />
+        <CamadasEntraSai periodo={e.p} de={de} ate={ate} factory={e.f || null} camada={camada} mudaCamada={mudaCamada} irPara={escolheDatas} />
         <Centavo dados={dados} de={de} ate={ate} factory={e.f || null} />
         <section id="b5">
           <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={padrao} tamanho={tamanho} escolheTamanho={escolheTamanho} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
         </section>
         <section id="b6">
-          <Engenheiro c={c} eq={eq} cfg={CONFIG.equipe} verTudo={() => { muda({ ...e, f: "" }); document.getElementById("b6")?.scrollIntoView(); }} />
+          <Engenheiro
+            c={c}
+            eq={eq}
+            cfg={CONFIG.equipe}
+            verTudo={() => { muda({ ...e, f: "" }); document.getElementById("b6")?.scrollIntoView(); }}
+            codigo={contaDoCodigo(dados.codigo ?? null, CONFIG.codigo, { de, ate, f: e.f || null, dono: c.dono, horasPorMes: CONFIG.equipe.diasMes * CONFIG.equipe.horasUteisDia })}
+            cfgCodigo={CONFIG.codigo}
+          />
         </section>
         <section id="b6a">
           <Corrida c={c} cfg={CONFIG.equipe} cambio={dados.cambio?.brlPorUsd ?? CONFIG.cambio?.brlPorUsd ?? 0} de={de} ate={ate} montada={montadaSeMudou(quantos, padrao)} />

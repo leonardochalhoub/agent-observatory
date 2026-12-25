@@ -12,7 +12,8 @@ const pronta = (page: Page) => expect(page.getByTestId("indicador-execucoes").lo
 
 /** Os botões de período e os indicadores: nada do aviso pode cobrir. */
 async function alvos(page: Page): Promise<Caixa[]> {
-  const itens = await page.locator(".dashboard-periodos button, [data-testid^='indicador-']").all();
+  // a faixa "Tempo dos agentes" (tempos-faixa) também: o aviso não pode cobrir nenhuma das três
+  const itens = await page.locator(".periodo button, [data-testid^='indicador-'], [data-testid='tempos-faixa']").all();
   return Promise.all(itens.map(async (i) => (await i.boundingBox())!));
 }
 
@@ -33,7 +34,7 @@ test("AC-1: a 1272 × 649 o aviso tem 360 × 52, a 56 do topo e 12 px à esquerd
   for (const tema of ["dark", "light"] as const) {
     const { page, ctx } = await abre(browser, app, 1272, 649, tema, DOIS_ARQUIVOS);
     const b = await caixa(cartao(page));
-    const botoes = await caixa(page.locator(".dashboard-periodos"));
+    const botoes = await caixa(page.locator(".periodo"));
     expect(Math.abs(b.x + b.width - (botoes.x - 12)), tema).toBeLessThanOrEqual(1);
     expect(Math.abs(b.width - 360), tema).toBeLessThanOrEqual(1);
     expect(Math.abs(b.y - 56), tema).toBeLessThanOrEqual(1);
@@ -48,7 +49,7 @@ test("AC-2: a 984 × 662 o aviso fica dentro da janela e não cobre botão de pe
   const { page, ctx } = await abre(browser, app, 984, 662, "light", DOIS_ARQUIVOS);
   const b = await caixa(cartao(page));
   expect(b.x + b.width).toBeLessThanOrEqual(984);
-  for (const botao of await page.locator(".dashboard-periodos button").all()) expect(sobrepoe(b, await caixa(botao))).toBe(false);
+  for (const botao of await page.locator(".periodo button").all()) expect(sobrepoe(b, await caixa(botao))).toBe(false);
   await ctx.close();
 });
 

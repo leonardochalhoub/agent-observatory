@@ -13,7 +13,9 @@ import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
 import { NovoEpico } from "./NovoEpico";
+import { periodoDaFaixa, usePeriodo } from "./FactoryNoTopo";
 import { QuadroAgile, type HistoriaDoQuadro } from "./QuadroAgile";
+import { MUDOU_SPRINT } from "./sprint-quadro";
 import { Backlog } from "./Backlog";
 import { LinhaDoTempo } from "./LinhaDoTempo";
 import { Relatorios } from "./Relatorios";
@@ -171,6 +173,16 @@ export function LinhaDaHistoria({ h, q }: { h: Historia; q: string }) {
 /** Um grupo de histórias dentro da factory: um épico, ou (sem `epico`) as que ainda não têm. */
 interface Grupo { id: string; epico: Epico | null; historias: Historia[] }
 interface NoDaFactory { id: string; nome: string; historias: Historia[]; grupos: Grupo[]; epicos: number }
+
+/** Só as histórias do período da faixa: as que começaram, terminaram ou se mexeram nele (`de` incluído, `ate` exclusivo). Épico sem história nele sai. */
+function historiasDoPeriodo(dados: Resposta, de: number, ate: number): Resposta {
+  const dentro = (iso: string | null) => {
+    const ms = Date.parse(iso ?? "");
+    return ms >= de && ms < ate;
+  };
+  const historias = dados.historias.filter((h) => dentro(h.comecouEm) || dentro(h.terminadaEm) || dentro(h.mexidaEm));
+  return { ...dados, historias, epicos: dados.epicos.filter((e) => historias.some((h) => h.epico === e.chave)) };
+}
 
 function montar(dados: Resposta): NoDaFactory[] {
   const nos = dados.factories.map((f) => {
@@ -371,6 +383,13 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
     setErro(false);
   }, [url]);
 
+  // o quadro põe e tira histórias da sprint: a barra busca de novo para contar a pertença nova
+  useEffect(() => {
+    const avisa = () => setTentativa((n) => n + 1);
+    window.addEventListener(MUDOU_SPRINT, avisa);
+    return () => window.removeEventListener(MUDOU_SPRINT, avisa);
+  }, []);
+
   // a gaveta abre e fecha como `<dialog>` nativo: Esc fecha e o `onClose` devolve o foco a quem abriu
   useEffect(() => {
     const d = dialogo.current;
@@ -380,6 +399,8 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
   }, [gaveta]);
 
   const estado = carga?.url === url ? carga.estado : null;
+  // a sprint conta só as histórias da pertença dela (a da aberta, ou a planejada)
+  const dosMembros = new Set((estado?.membros ?? []).map((m) => m.numero));
   const caiu = falha?.url === url ? falha : null;
   if (caiu?.sumiu) return null;
 
@@ -395,7 +416,7 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
   const proximoNum = base ? proximaSprint(base).numero : 0;
 
   // histórias da factory que a barra mostra: canceladas não contam nem entram na revisão
-  const daFactory = historias.filter((h) => h.factory === estado?.factory);
+  const daFactory = historias.filter((h) => h.factory === estado?.factory && dosMembros.has(h.numero));
   const vivas = daFactory.filter((h) => h.coluna !== null);
   const soma = conta(daFactory);
   const feitas: Feita[] = revisao ? revisao.feitas : vivas.filter((h) => h.coluna === "concluida").map((h) => ({ numero: h.numero, titulo: h.titulo, pontos: h.pontos?.valor ?? null }));
@@ -539,6 +560,9 @@ export function Agile() {
   const aoVivo = useLiveCalmo(30_000);
   // a batida: o registro dos épicos muda sem aviso do servidor, e o "há N min" anda
   const { data, falhou, tentar, certo } = useBusca<Resposta>("/api/agile", aoVivo + useBatida(30_000));
+  // o período da faixa (Semana por padrão) filtra a árvore; as visões de tempo, relatórios e backlog ainda mostram tudo
+  const { escolha } = usePeriodo();
+  const alcance = periodoDaFaixa(escolha, new Date());
   const escolhida = params.get("factory");
   const [aberto, setAberto] = useState<Aberto>(() => {
     const lido = params.get("aberto");
@@ -584,7 +608,8 @@ export function Agile() {
     setFechados(new Set());
   };
 
-  const todas = data ? montar(data) : [];
+  const noPeriodo = data ? historiasDoPeriodo(data, alcance.from.getTime(), alcance.to.getTime()) : null;
+  const todas = noPeriodo ? montar(noPeriodo) : [];
   const filtrada = todas.find((f) => f.id === escolhida);
   // factory sem história não aparece
   const mostradas = (filtrada ? [filtrada] : todas).filter((f) => f.historias.length > 0);
@@ -662,7 +687,7 @@ export function Agile() {
           ref={campo}
           type="search"
           aria-label={rotuloBusca}
-          placeholder={rotuloBusca}
+          placeholder={quadro ? t("Buscar") : rotuloBusca}
           autoComplete="off"
           spellCheck={false}
           maxLength={200}
@@ -692,7 +717,15 @@ export function Agile() {
   if (quadro) {
     return (
       <div className="agile">
-        <QuadroAgile cab={cab} dados={data} falhou={falhou} tentar={tentar} factory={escolhida} q={q} />
+        <QuadroAgile
+          cab={cab}
+          barra={data && <div className="agenda-topo"><SprintBarra factory={escolhida} historias={data.historias} nomes={data.factories} /></div>}
+          dados={data}
+          falhou={falhou}
+          tentar={tentar}
+          factory={escolhida}
+          q={q}
+        />
       </div>
     );
   }

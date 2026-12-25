@@ -552,8 +552,8 @@ export function montaDesempenho(e: {
 }
 
 /** A casca: junta as tarefas do recorte, o relógio, as etapas e os fatos. A aberta sempre entra no período. */
-export function desempenho(db: Db, filtro: { periodo: Periodo; factory: string | null }, agora: Date): Desempenho {
-  const { from, to } = periodRange(filtro.periodo, agora);
+export function desempenho(db: Db, filtro: { periodo: Periodo | "intervalo"; factory: string | null; intervalo?: { from: string; to: string } }, agora: Date): Desempenho {
+  const { from, to } = periodRange(filtro.periodo, agora, filtro.intervalo);
   const todasAsTarefas = tarefasDoOrca(db);
   const vivas = todasAsTarefas.filter((t) => t.estado !== "canceled");
   const doRecorte = filtro.factory === null ? vivas : tarefasDaFactory(db, vivas, filtro.factory);

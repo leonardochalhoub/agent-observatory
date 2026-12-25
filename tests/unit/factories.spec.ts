@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { beforeEach, expect, test, vi } from "vitest";
 import { openDb, type Db } from "../../src/server/db";
 import { finops } from "../../src/server/metrics";
+import { periodRange } from "../../src/lib/period";
 import { tmp } from "./helpers";
 
 // a rota roda com o banco do teste, sem ligar a leitura contínua
@@ -196,7 +197,7 @@ test("FD-6 a tarefa é da factory do último supervisor que trabalhou nela; sem 
   expect(de("sem-factory").map((t: any) => [t.numero, t.agora])).toEqual([[13, false], [12, false]]);
 });
 
-test("FD-7 /api/factories usa o mês quando não se diz o período, lê o arquivo de OBS_FACTORIES e recusa período desconhecido", async () => {
+test("FD-7 /api/factories usa a semana quando não se diz o período (Periodo factories-desempenho, B-2), lê o arquivo de OBS_FACTORIES e recusa período desconhecido", async () => {
   run(1, { cwd: "/home/fake/horta-app" });
   vi.stubEnv("OBS_DB", caminho);
   vi.stubEnv("OBS_FACTORIES", arquivo(YAML));
@@ -204,7 +205,9 @@ test("FD-7 /api/factories usa o mês quando não se diz o período, lê o arquiv
   expect(typeof rota.GET, "src/app/api/factories/route.ts exporta GET").toBe("function");
   const pede = (q: string) => rota.GET(new Request(`http://127.0.0.1/api/factories${q}`)) as Response;
   const corpo = await (await pede("")).json();
-  expect(corpo.periodo).toEqual({ chave: "mes", rotulo: "01/12/2026 a 31/12/2026" });
+  // a semana de AGORA (terça, 22/12/2026): o rótulo sai do mesmo cálculo do período, não de um texto copiado
+  expect(corpo.periodo).toEqual({ chave: "semana", rotulo: periodRange("semana", AGORA).label });
+  expect((await (await pede("?periodo=mes")).json()).periodo.chave).toBe("mes");
   expect(corpo.factories.map((f: any) => f.nome)).toEqual(["Factory Horta", "Factory", "Factory Museu", "Factory Padaria"]);
   expect(corpo.avisos).toEqual([]);
   expect((await (await pede("?periodo=dia")).json()).periodo.chave).toBe("dia");

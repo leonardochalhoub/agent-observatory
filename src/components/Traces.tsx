@@ -6,11 +6,13 @@ import { t, traduz, type Chave } from "@/lib/idioma";
 import { curto, porcento } from "@/lib/numero";
 import { classeDaAbertura, NOME_DO_PAPEL, TEXTO_ABERTURA } from "@/lib/papel";
 import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
-import { useBusca } from "./data";
+import { useBusca, useLiveCalmo } from "./data";
+import { AoVivo } from "./AoVivo";
 import { Estado } from "./Estado";
 import { enderecoDaFactory } from "./FactoryNoTopo";
 import { contagem, dataCurta, duration, int, modeloCurto, NO_DATA, STATUS, usd } from "./format";
 import { useIdioma } from "./Idioma";
+import { PeriodoDaLista, paramsDoPeriodo, periodoDoEndereco, type Escolhido, type Intervalo } from "./Periodo";
 
 const PAGINA = 30;
 const escreveTrace = (n: number) => contagem(n, "{n} trace", "{n} traces");
@@ -18,15 +20,9 @@ type Ordem = { sort: SortKey; dir: "asc" | "desc" };
 const PADRAO: Ordem = { sort: "inicio", dir: "desc" };
 // papéis do filtro (ordem do select); a API aceita lista, a tela pede um por vez
 const PAPEIS: Papel[] = ["supervisor", "worker", "sub-worker", "juiz", "agente"];
-type Periodo = "dia" | "semana" | "mes" | "6meses";
-const PERIODOS: { valor: Periodo; rotulo: Chave }[] = [
-  { valor: "dia", rotulo: "Dia" },
-  { valor: "semana", rotulo: "Semana" },
-  { valor: "mes", rotulo: "Mês" },
-  { valor: "6meses", rotulo: "6 meses" },
-];
-type Filtros = { papel: Papel | ""; tarefa: string; projeto: string; modelo: string; periodo: Periodo | ""; erro: boolean; q: string };
-const SEM_FILTRO: Filtros = { papel: "", tarefa: "", projeto: "", modelo: "", periodo: "", erro: false, q: "" };
+// o período é o grupo da faixa; Semana é o padrão e não aparece no endereço
+type Filtros = { papel: Papel | ""; tarefa: string; projeto: string; modelo: string; periodo: Escolhido; intervalo: Intervalo | null; erro: boolean; q: string };
+const SEM_FILTRO: Filtros = { papel: "", tarefa: "", projeto: "", modelo: "", periodo: "semana", intervalo: null, erro: false, q: "" };
 type Opcoes = TracePage["opcoes"];
 const SEM_OPCOES: Opcoes = { tarefas: [], projetos: [], modelos: [] };
 const ESPERA_BUSCA = 250;
@@ -60,20 +56,21 @@ const COLUNAS: { rotulo: Chave; chave?: SortKey; num?: true; embaixo?: Chave }[]
 const papelDe = (valor: string | null): Papel | "" => PAPEIS.find((p) => p === valor) ?? "";
 /** Texto da busca: corta em 200 caracteres (como a API) e tira as pontas. */
 const limpaQ = (texto: string) => texto.slice(0, TAMANHO_BUSCA).trim();
-const periodoDe = (valor: string | null): Periodo | "" => PERIODOS.find((p) => p.valor === valor)?.valor ?? "";
 const corta = (valor: string | null) => (valor ?? "").slice(0, TAMANHO_BUSCA);
-/** Filtros e ordem da URL; valor fora da lista vira o padrão, sem erro. `tarefa` só com dígitos é o recorte (vem do caminho), não filtro de texto. Ordem inválida volta à padrão; sentido inválido volta ao de costume da ordem. */
-function daUrl(search: string): { filtros: Filtros; ordem: Ordem } {
+/** Filtros e ordem da URL; valor fora da lista vira o padrão, sem erro (o período inválido vira Semana e `periodoInvalido` diz para avisar). `tarefa` só com dígitos é o recorte (vem do caminho), não filtro de texto. Ordem inválida volta à padrão; sentido inválido volta ao de costume da ordem. */
+function daUrl(search: string): { filtros: Filtros; ordem: Ordem; periodoInvalido: boolean } {
   const p = new URLSearchParams(search);
   const sort = CHAVES_ORDEM.find((k) => k === p.get("sort"));
   const dir = p.get("dir");
   const tarefaDaUrl = p.get("tarefa") ?? "";
+  const periodo = periodoDoEndereco(search);
   return {
-    filtros: { papel: papelDe(p.get("papel")), tarefa: /^\d+$/.test(tarefaDaUrl) ? "" : corta(tarefaDaUrl), projeto: corta(p.get("projeto")), modelo: corta(p.get("modelo")), periodo: periodoDe(p.get("periodo")), erro: p.get("erro") === "1", q: limpaQ(p.get("q") ?? "") },
+    filtros: { papel: papelDe(p.get("papel")), tarefa: /^\d+$/.test(tarefaDaUrl) ? "" : corta(tarefaDaUrl), projeto: corta(p.get("projeto")), modelo: corta(p.get("modelo")), periodo: periodo.escolhido, intervalo: periodo.intervalo, erro: p.get("erro") === "1", q: limpaQ(p.get("q") ?? "") },
     ordem: sort ? { sort, dir: dir === "asc" || dir === "desc" ? dir : ORDENS[sort][0] } : PADRAO,
+    periodoInvalido: periodo.invalido,
   };
 }
-/** Só o que sai do padrão, na ordem recorte (run, tarefa ou factory), papel, tarefa, projeto, modelo, periodo, erro, q, sort, dir. A ordem vai inteira (sort e dir) quando não é a padrão. */
+/** Só o que sai do padrão, na ordem recorte (run, tarefa ou factory), papel, tarefa, projeto, modelo, periodo (com de e ate no intervalo), erro, q, sort, dir. A ordem vai inteira (sort e dir) quando não é a padrão. */
 function paraUrl(f: Filtros, o: Ordem, recorte: string | null): string {
   const p = new URLSearchParams();
   if (recorte) {
@@ -84,7 +81,11 @@ function paraUrl(f: Filtros, o: Ordem, recorte: string | null): string {
   if (f.tarefa) p.set("tarefa", f.tarefa);
   if (f.projeto) p.set("projeto", f.projeto);
   if (f.modelo) p.set("modelo", f.modelo);
-  if (f.periodo) p.set("periodo", f.periodo);
+  if (f.periodo !== "semana") p.set("periodo", f.periodo);
+  if (f.periodo === "intervalo" && f.intervalo) {
+    p.set("de", f.intervalo.de);
+    p.set("ate", f.intervalo.ate);
+  }
   if (f.erro) p.set("erro", "1");
   if (f.q) p.set("q", f.q);
   if (o.sort !== PADRAO.sort || o.dir !== PADRAO.dir) {
@@ -94,7 +95,7 @@ function paraUrl(f: Filtros, o: Ordem, recorte: string | null): string {
   const qs = p.toString();
   return qs ? `?${qs}` : "";
 }
-const chaveDe = (o: Ordem, f: Filtros, recorte: string | null) => `${recorte ?? ""}|${o.sort}:${o.dir}|${f.papel}|${f.tarefa}|${f.projeto}|${f.modelo}|${f.periodo}|${f.erro}|${f.q}`;
+const chaveDe = (o: Ordem, f: Filtros, recorte: string | null) => `${recorte ?? ""}|${o.sort}:${o.dir}|${f.papel}|${f.tarefa}|${f.projeto}|${f.modelo}|${f.periodo}:${f.intervalo?.de ?? ""}..${f.intervalo?.ate ?? ""}|${f.erro}|${f.q}`;
 /** Nome de uma ordem na lista ("inicio:desc" vira "Mais recentes"): o de costume quando o sentido é o de costume, o inverso quando não é. */
 const nomeDaOrdem = (valor: string) => {
   const [sort, dir] = valor.split(":") as [SortKey, Ordem["dir"]];
@@ -301,15 +302,21 @@ export function Traces() {
   const [texto, setTexto] = useState("");
   // a URL só é lida no cliente, depois da montagem: o HTML do servidor segue sem filtro
   const [lido, setLido] = useState(false);
+  // o período do endereço trazia um valor que não vale (a tela mostra Semana e avisa, até a primeira escolha)
+  const [linkInvalido, setLinkInvalido] = useState(false);
   // o recorte do endereço (run, tarefa ou factory) vale para a lista inteira; os filtros se somam a ele
   const { alvo, fabricas, mostraTitulo, mostraNumeros } = useCaminho();
   const chave = chaveDe(ordem, filtros, alvo);
   // as linhas da lista são de um recorte só; `chave` diz de qual. Enquanto o recorte novo não chega, ficam as linhas antigas, marcadas como antigas.
   // `erro`: o pedido deste recorte falhou (sem linhas, com "Tentar de novo"). `porFactory`: a conta por factory, quando o servidor a manda.
-  const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[]; stats: TraceStats | null; opcoes: Opcoes; porFactory: Record<string, number> | null; erro: boolean }>({ chave: "", count: 0, rows: [], stats: null, opcoes: SEM_OPCOES, porFactory: null, erro: false });
+  // `certo`: a hora (ms) dos números da última resposta deste recorte (`x-dados-de`), que a pílula mostra
+  const [lista, setLista] = useState<{ chave: string; count: number; rows: TraceRow[]; stats: TraceStats | null; opcoes: Opcoes; porFactory: Record<string, number> | null; erro: boolean; certo: number | null }>({ chave: "", count: 0, rows: [], stats: null, opcoes: SEM_OPCOES, porFactory: null, erro: false, certo: null });
   // com a factory escolhida, a conta das linhas da faixa vem de um pedido sem ela (`limit=1`: só a conta)
   const idDaFactory = alvo?.startsWith("factory=") ? alvo.slice("factory=".length) : null;
-  const semFactoria = useBusca<{ count: number; porFactory?: Record<string, number> }>(idDaFactory !== null ? "/api/traces?limit=1" : null);
+  // a conta da factory vem com o mesmo período da lista (só a conta: `limit=1`)
+  const contaDaFactoria = paramsDoPeriodo(filtros.periodo, filtros.intervalo);
+  contaDaFactoria.set("limit", "1");
+  const semFactoria = useBusca<{ count: number; porFactory?: Record<string, number> }>(idDaFactory !== null ? `/api/traces?${contaDaFactoria}` : null);
   const nomeDaFactory = (idDaFactory === null ? "" : (fabricas?.find((f) => f.id === idDaFactory)?.nome ?? idDaFactory)).replace(/^Factory /, "");
   // a conta de cada linha da faixa; sem ela, a linha fica vazia (nunca zero)
   // `idDaFactory` vem do endereço: a mudança dele já aparece em `semFactoria`
@@ -329,12 +336,12 @@ export function Traces() {
   const pendente = useRef<AbortController | null>(null);
 
   // offset 0 troca a lista; offset > 0 soma. Um pedido novo cancela o anterior, então resposta atrasada não entra no recorte errado.
-  const buscar = (o: Ordem, f: Filtros, offset: number, recorte: string | null) => {
+  const buscar = (o: Ordem, f: Filtros, offset: number, recorte: string | null, limite = PAGINA) => {
     pendente.current?.abort();
     const pedido = new AbortController();
     pendente.current = pedido;
     const k = chaveDe(o, f, recorte);
-    const query = new URLSearchParams({ sort: o.sort, dir: o.dir, limit: String(PAGINA), offset: String(offset) });
+    const query = new URLSearchParams({ sort: o.sort, dir: o.dir, limit: String(limite), offset: String(offset) });
     if (recorte) {
       const [nome, valor] = recorte.split("=") as [string, string];
       query.set(nome, valor);
@@ -343,7 +350,8 @@ export function Traces() {
     if (f.tarefa) query.set("tarefa", f.tarefa);
     if (f.projeto) query.set("projeto", f.projeto);
     if (f.modelo) query.set("modelo", f.modelo);
-    if (f.periodo) query.set("periodo", f.periodo);
+    // Semana vai explícita à API; o intervalo leva from e to
+    paramsDoPeriodo(f.periodo, f.intervalo).forEach((valor, chave) => query.set(chave, valor));
     if (f.erro) query.set("erro", "1");
     if (f.q) query.set("q", f.q);
     fetch(`/api/traces?${query}`, { signal: pedido.signal })
@@ -351,12 +359,13 @@ export function Traces() {
         if (!r.ok) throw new Error(String(r.status));
         const p = (await r.json()) as TracePage & { porFactory?: Record<string, number> };
         if (pedido.signal.aborted) return;
+        const certo = Date.parse(r.headers.get("x-dados-de") ?? "") || Date.now();
         // `stats` é o total do recorte: a página seguinte não muda os cartões
-        setLista((atual) => ({ chave: k, count: p.count, rows: offset > 0 ? [...atual.rows, ...p.rows] : p.rows, stats: offset > 0 ? atual.stats : p.stats, opcoes: p.opcoes ?? atual.opcoes, porFactory: p.porFactory ?? atual.porFactory, erro: false }));
+        setLista((atual) => ({ chave: k, count: p.count, rows: offset > 0 ? [...atual.rows, ...p.rows] : p.rows, stats: offset > 0 ? atual.stats : p.stats, opcoes: p.opcoes ?? atual.opcoes, porFactory: p.porFactory ?? atual.porFactory, erro: false, certo }));
       })
       .catch(() => {
-        // falha: o dado antigo sai e entra o erro com "Tentar de novo"; sem `stats` o bloco não aparece; a página não quebra
-        if (!pedido.signal.aborted && offset === 0) setLista((atual) => ({ chave: k, count: 0, rows: [], stats: null, opcoes: atual.opcoes, porFactory: null, erro: true }));
+        // falha: o dado antigo sai e entra o erro com "Tentar de novo"; sem `stats` o bloco não aparece; a página não quebra. A hora dos números fica (a pílula diz desde quando)
+        if (!pedido.signal.aborted && offset === 0) setLista((atual) => ({ chave: k, count: 0, rows: [], stats: null, opcoes: atual.opcoes, porFactory: null, erro: true, certo: atual.certo }));
       });
   };
 
@@ -366,6 +375,7 @@ export function Traces() {
     setOrdem(inicial.ordem);
     setFiltros(inicial.filtros);
     setTexto(inicial.filtros.q);
+    setLinkInvalido(inicial.periodoInvalido);
     setLido(true);
   }, []);
 
@@ -398,7 +408,14 @@ export function Traces() {
   const trocando = !pronto && linhas.length > 0;
   const erro = pronto && lista.erro;
   const restam = pronto ? lista.count - linhas.length : 0;
-  const ativos = (filtros.papel ? 1 : 0) + (filtros.tarefa ? 1 : 0) + (filtros.projeto ? 1 : 0) + (filtros.modelo ? 1 : 0) + (filtros.periodo ? 1 : 0) + (filtros.erro ? 1 : 0) + (filtros.q ? 1 : 0);
+  // o período não conta: ele é o grupo da faixa, e não uma pílula
+  const ativos = (filtros.papel ? 1 : 0) + (filtros.tarefa ? 1 : 0) + (filtros.projeto ? 1 : 0) + (filtros.modelo ? 1 : 0) + (filtros.erro ? 1 : 0) + (filtros.q ? 1 : 0);
+  // a lista se refaz sozinha a cada aviso ao vivo (no máximo a cada 15 s): mesmo recorte, e as linhas já mostradas ficam (200 é o máximo do servidor)
+  const aoVivo = useLiveCalmo(15_000);
+  useEffect(() => {
+    if (!lido || aoVivo === 0) return;
+    buscar(ordem, filtros, 0, alvo, Math.min(200, Math.max(PAGINA, linhas.length)));
+  }, [aoVivo]);
   // clicar numa coluna nova usa o sentido de costume da ordem dela; a mesma coluna inverte
   const ordenar = (sort: SortKey) =>
     setOrdem((o) => (o.sort === sort ? { sort, dir: o.dir === "desc" ? "asc" : "desc" } : { sort, dir: ORDENS[sort][0] }));
@@ -406,13 +423,16 @@ export function Traces() {
     setTexto("");
     setFiltros(SEM_FILTRO);
   };
-  const nomeDoPeriodo = (v: string) => {
-    const p = PERIODOS.find((x) => x.valor === v);
-    return p ? t(p.rotulo) : v;
-  };
+  // o período muda o filtro e vai para o endereço (Semana não vai); a faixa do grupo é a da página inteira
+  const mudaPeriodo = (valor: Escolhido, dias: Intervalo | null) => setFiltros((f) => ({ ...f, periodo: valor, intervalo: valor === "intervalo" ? dias : null }));
 
   return (
     <>
+      {/* o primeiro bloco da página: de 900 px para cima o grupo sobe para a faixa (periodo.css) */}
+      <PeriodoDaLista escolhido={filtros.periodo} intervalo={filtros.intervalo} linkInvalido={linkInvalido} onMuda={mudaPeriodo} />
+      <div className="ao-cab">
+        <AoVivo dados={pronto ? lista.certo : null} />
+      </div>
       {stats && <Recorte s={stats} />}
       <div className="traces-filtros" role="group" aria-label={t("Filtros de traces")}>
         <RecorteDaLista />
@@ -421,7 +441,6 @@ export function Traces() {
         {/* dentro de uma tarefa, o seletor some: a tarefa do endereço é o recorte, e o parâmetro é o mesmo */}
         {!alvo?.startsWith("tarefa=") && <Seletor id="filtro-tarefa" rotulo={t("Tarefa")} todos={t("Todas as tarefas")} valor={filtros.tarefa} opcoes={lista.opcoes.tarefas} onEscolher={(v) => setFiltros((f) => ({ ...f, tarefa: corta(v) }))} />}
         <Seletor id="filtro-modelo" rotulo={t("Modelo")} todos={t("Todos os modelos")} valor={filtros.modelo} opcoes={lista.opcoes.modelos} nome={(m) => modeloCurto(m) ?? m} titulo={(m) => m} onEscolher={(v) => setFiltros((f) => ({ ...f, modelo: corta(v) }))} />
-        <Seletor id="filtro-periodo" rotulo={t("Período")} todos={t("Todo o período")} valor={filtros.periodo} opcoes={PERIODOS.map((p) => p.valor)} nome={nomeDoPeriodo} onEscolher={(v) => setFiltros((f) => ({ ...f, periodo: periodoDe(v) }))} />
         <Seletor
           id="filtro-ordem"
           rotulo={t("Ordem")}
@@ -448,7 +467,7 @@ export function Traces() {
             <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} />
           </label>
           <p className="muted contador" data-testid="traces-contador">
-            {pronto ? t(lista.count === 1 ? "{x} de {n} trace" : "{x} de {n} traces", { x: int(linhas.length), n: int(lista.count) }) : ""}
+            {pronto && !erro ? t(lista.count === 1 ? "{x} de {n} trace" : "{x} de {n} traces", { x: int(linhas.length), n: int(lista.count) }) : ""}
           </p>
         </span>
         {ativos > 0 && (
@@ -457,7 +476,6 @@ export function Traces() {
             {!!filtros.tarefa && <Pilula texto={t("Tarefa: {titulo}", { titulo: filtros.tarefa })} nome={t("Tarefa")} onRemover={() => setFiltros((f) => ({ ...f, tarefa: "" }))} />}
             {!!filtros.projeto && <Pilula texto={t("Projeto: {valor}", { valor: filtros.projeto })} nome={t("Projeto")} onRemover={() => setFiltros((f) => ({ ...f, projeto: "" }))} />}
             {!!filtros.modelo && <Pilula texto={t("Modelo: {valor}", { valor: modeloCurto(filtros.modelo) ?? filtros.modelo })} titulo={filtros.modelo} nome={t("Modelo")} onRemover={() => setFiltros((f) => ({ ...f, modelo: "" }))} />}
-            {!!filtros.periodo && <Pilula texto={t("Período: {valor}", { valor: nomeDoPeriodo(filtros.periodo) })} nome={t("Período")} onRemover={() => setFiltros((f) => ({ ...f, periodo: "" }))} />}
             {filtros.erro && <Pilula texto={t("Só com erro")} nome={t("Só com erro")} onRemover={() => setFiltros((f) => ({ ...f, erro: false }))} />}
             {!!filtros.q && (
               <Pilula
@@ -511,6 +529,7 @@ export function Traces() {
           <Cartao key={x.id} x={x} />
         ))}
       </ul>
+      {!pronto && linhas.length === 0 && <Estado tipo="carregando" />}
       {erro && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: () => buscar(ordem, filtros, 0, alvo) }} />}
       {pronto && !erro && linhas.length === 0 && ativos > 0 && (
         <div className="traces-vazio" data-testid="traces-vazio">

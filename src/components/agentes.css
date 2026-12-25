@@ -6,7 +6,18 @@
 .agentes-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-width: 0; }
 .agentes-resumo { margin: 0; font-size: 14px; color: var(--color-body); min-width: 0; overflow-wrap: anywhere; }
 
-.agentes-filtros { margin: 0; }
+/* a faixa de período numa linha (44 px): botões e De/Até lado a lado; até 600 px quebra em no máximo duas */
+/* a faixa de período fica numa linha só de 601 px para cima (44 px); a 600 px para baixo quebra linha */
+.agentes-filtros { margin: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px 12px; padding: 0 8px; min-height: 44px; box-sizing: border-box; }
+.agentes-filtros.card { padding: 0 8px; }
+.agentes-filtros .periodos { display: flex; flex-wrap: nowrap; gap: 6px; }
+.agentes-filtros .periodos button { min-height: 44px; }
+.agentes-filtros .campos { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; }
+.agentes-filtros .campos label { display: flex; flex: 0 0 auto; flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; }
+.agentes-filtros .campos input[type="date"] { min-height: 36px; width: 9.5rem; max-width: 100%; }
+/* o texto no cor do corpo (contraste de 4,5:1 no tema claro); o sublinhado leva o cor de aviso (B-7) */
+.sem-botao { min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--color-body); font: inherit; text-decoration: underline; text-decoration-color: var(--color-warn); cursor: pointer; }
+.sem-botao[aria-pressed="true"] { font-weight: 700; }
 
 /* busca e ordem: uma linha, quebra no celular */
 .agentes-busca { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
@@ -35,6 +46,7 @@
 
 .agente-nome { display: block; min-height: 32px; padding: 0; border: 0; background: none; color: var(--color-body); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .agentes-lista th[scope="row"] .pequeno { color: var(--color-muted); }
+.agentes-lista thead th .pequeno { font-weight: 400; }
 
 .pequeno { display: block; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 
@@ -60,6 +72,28 @@
 .cartao-campos dd { margin: 0; overflow-wrap: anywhere; }
 
 @media (max-width: 600px) {
+  .agentes-filtros { flex-wrap: wrap; }
   .agentes-busca input[type="search"], .agentes-busca select, .agentes-busca .sentido, .ver-lista { min-height: 44px; }
   .agentes-lista { max-height: none; }
+  /* 390: busca e ordem numa linha; os rótulos saem da vista, mas continuam para o leitor de tela */
+  .agentes-busca { gap: 6px; flex-wrap: nowrap; }
+  .agentes-busca label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .agentes-busca input[type="search"] { width: 100%; flex: 1 1 auto; }
+  .agentes-busca select { max-width: 40%; }
+}
+
+/* de 601 px para cima, o resumo cabe numa linha (o botão de sem especialidade vai junto) */
+@media (min-width: 601px) {
+  .agentes-resumo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+@media (max-width: 600px) {
+
+/* agentes.css */
+.agentes-filtros .campos { width: 100%; gap: 8px; }
+.agentes-filtros .campos label { flex: 1 1 0; min-width: 0; }
+.agentes-filtros .campos input[type="date"] { width: 100%; min-width: 0; }
+.agentes-busca select { max-width: 36%; }
+.agentes-busca .sentido { white-space: nowrap; font-size: 13px; flex: 0 0 auto; }
+
 }

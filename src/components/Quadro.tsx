@@ -12,7 +12,7 @@ import { chaveDoFiltro, guardaTexto, leTexto, procura, type Achado, type Campo, 
 import { curto, ha } from "@/lib/indicadores";
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { livreDaColuna, quantosCabem } from "@/lib/quadro-cabe";
-import { LiveStatus } from "./data";
+import { AoVivo } from "./AoVivo";
 import { Estado } from "./Estado";
 import { FiltroColuna } from "./FiltroColuna";
 import { contagem, dataCurta, int, usd } from "./format";
@@ -974,7 +974,7 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
 /** Quadro ao vivo. `dados` é a última resposta boa (fica na tela durante a troca de período); `pendente` marca a troca. */
 export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tentar, altura }: { dados: Dados | null; factory: string | null; passa?: Passa; semNada: boolean; pendente: boolean; falhou: boolean; tentar: () => void; altura?: number }) {
   useIdioma();
-  const [pausa, alterna] = usePausa();
+  const [pausa] = usePausa();
   const id = useId();
   const [escolhida, setEscolhida] = useState<IdColuna | null>(null);
   const { fala, anuncia } = useFala();
@@ -1042,7 +1042,7 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
       const cor = getComputedStyle(el).getPropertyValue("--cor").trim();
       el.animate([{ outlineColor: cor }, { outlineColor: "transparent" }], { duration: 2600, easing: "linear" });
       // com o movimento parado (pausa ou "reduzir movimento") só o contorno
-      if (pausa || antes.largura === 0 || deslizaram >= DESLIZAM) continue;
+      if (pausa || window.matchMedia("(prefers-reduced-motion: reduce)").matches || antes.largura === 0 || deslizaram >= DESLIZAM) continue;
       deslizaram++;
       // quem voa é o item inteiro, com o botão junto
       const li = el.parentElement!;
@@ -1071,7 +1071,6 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
   const ordem = (dados as (Dados & { ordem?: { versao: number; lista: number[] } }) | null)?.ordem;
   const { naOrdem, aoMover, volta, desfaz, selo, falha, setFalha } = useOrdem({ colunas: dados?.colunas ?? [], ordem, tentar, anuncia });
 
-  const temMovimento = vistos?.colunas.some(gira) ?? false;
   const erroVazia = (vistos?.colunas.find((c) => c.id === "erro")?.cartoes.length ?? 0) === 0;
   // a aba inicial sai já na primeira resposta (sem piscar em outra coluna); o efeito acima a fixa para depois
   const aba = escolhida ?? (vistos ? padrao(vistos) : "andamento");
@@ -1082,12 +1081,7 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
         <h2 id={`${id}-titulo`}>{t("Quadro Kanban")}</h2>
         <Vigia />
         <div className="quadro-cab-direita">
-          <LiveStatus />
-          {temMovimento && (
-            <button type="button" className="quadro-pausa" data-testid="quadro-pausa" onClick={alterna}>
-              {t(pausa ? "Retomar movimento" : "Pausar movimento")}
-            </button>
-          )}
+          <AoVivo />
         </div>
       </div>
       {vistos && <AbasDoQuadro dados={vistos} aba={aba} setEscolhida={setEscolhida} />}

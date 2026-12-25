@@ -1,9 +1,10 @@
 // F71 desenho-em-cada-tela (folha 4): legenda, cartões por fileira, lado e fim da lista, folha e barra do celular. Dados inventados (Loja Aurora).
 import { expect, node, test } from "./app";
 import { abreTarefa, grupo } from "./imagem";
-import { abre, abreDesenho, botoesCobertos, caixa, cena, faixa, no, rolaPagina } from "./desenho-cena";
+import { abre, abreDesenho, aVista, botoesCobertos, caixa, cena, faixa, no, rolaPagina } from "./desenho-cena";
 
-const OUTROS = ["Centralizar tudo", "Ir ao SUPERVISOR"];
+// "Centralizar tudo" sai de "Mais" e fica na barra no lugar de "Pausar movimento" (folha ao-vivo-em-todas, R-17)
+const OUTROS = ["Ir ao SUPERVISOR"];
 
 test("A-11: 1272 × 649, 16 WORKERS: com o painel aberto nenhum botão da barra fica coberto; fechado, a legenda volta à barra", async ({ page, start }) => {
   const app = await start();
@@ -49,6 +50,7 @@ for (const [w, h] of [[1272, 649], [984, 662]] as const)
     const app = await start();
     await abre(page, app, w, h);
     await expect.poll(() => rolaPagina(page)).toBeLessThanOrEqual(0);
+    await aVista(page, faixa(page, "x6000"));
     await faixa(page, "x6000").click();
     await expect(page.getByTestId("tentativas-lista")).toBeVisible();
     await expect.poll(() => rolaPagina(page)).toBeLessThanOrEqual(0);
@@ -62,6 +64,7 @@ test("A-13: 1272 × 649: a lista do 3º cartão abre à esquerda com o SUPERVISO
   const mascara = () => itens.evaluate((e) => getComputedStyle(e).maskImage);
   const chefe = await caixa(no(page, "tree-main"));
   for (const [id, lado] of [["x6006", "esquerda"], ["x6018", "direita"]] as const) {
+    await aVista(page, faixa(page, id));
     await faixa(page, id).click();
     await expect(lista).toBeVisible();
     await expect(lista).toHaveAttribute("data-lado", lado);
@@ -78,6 +81,7 @@ test("A-13: 1272 × 649: a lista do 3º cartão abre à esquerda com o SUPERVISO
     await expect(faixa(page, id)).toHaveAttribute("aria-expanded", "false");
   }
   // Tab por todas as linhas e links (11 × 2 = 22 paradas): o focado nunca fica no trecho apagado
+  await aVista(page, faixa(page, "x6006"));
   await faixa(page, "x6006").click();
   await expect(lista.locator(".tent-linha").first()).toBeFocused();
   for (let i = 1; i < 22; i++) {
@@ -119,13 +123,13 @@ test("A-14: 390 px: a lista de quatro linhas tem a altura delas; Fechar, Esc e u
 });
 
 for (const w of [360, 390])
-  test(`A-15: ${w} px: a barra em uma linha, "Mais" abre e fecha os outros quatro, todos com 44 px, sem rolagem lateral`, async ({ page, start }) => {
+  test(`A-15: ${w} px: a barra em uma linha, "Mais" abre e fecha os outros três, todos com 44 px, sem rolagem lateral`, async ({ page, start }) => {
     const app = await start();
     await abre(page, app, w, 844);
     const barra = page.locator(".graph-bar");
     const botao = (nome: string) => (nome === "Mais" ? barra.locator(".barra-mais") : barra.getByRole("button", { name: nome, exact: true }));
-    const primeiros = ["Aproximar", "Afastar", "Pausar movimento", "Mais"];
-    const resto = [botao(OUTROS[0]!), botao(OUTROS[1]!), page.getByTestId("workers-toggle"), page.getByTestId("baixar-imagem")];
+    const primeiros = ["Aproximar", "Afastar", "Centralizar tudo", "Mais"];
+    const resto = [botao(OUTROS[0]!), page.getByTestId("workers-toggle"), page.getByTestId("baixar-imagem")];
     const linha = await Promise.all(primeiros.map((n) => caixa(botao(n))));
     for (const c of linha) expect(Math.abs(c.y - linha[0]!.y), "uma linha").toBeLessThanOrEqual(1);
     for (const r of resto) await expect(r).toBeHidden();
@@ -165,5 +169,5 @@ for (const [w, h] of [[984, 662], [1272, 649]] as const)
     await abre(page, app, w, h);
     await expect(page.locator(".barra-mais")).toBeHidden();
     await expect(page.locator(".graph-dica")).toBeHidden();
-    for (const nome of OUTROS) await expect(page.getByRole("button", { name: nome, exact: true })).toBeVisible();
+    for (const nome of [...OUTROS, "Centralizar tudo"]) await expect(page.getByRole("button", { name: nome, exact: true })).toBeVisible();
   });

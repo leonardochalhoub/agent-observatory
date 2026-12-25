@@ -83,5 +83,6 @@
   "Todas as chamadas trouxeram o número de tokens.": ["Todas las llamadas trajeron el número de tokens.", "Every call came with its number of tokens."],
   "{n} de {total} chamadas vieram sem o número de tokens e ficam fora das somas.": ["{n} de {total} llamadas llegaron sin el número de tokens y quedan fuera de las sumas.", "{n} of {total} calls came without the number of tokens and are left out of the sums."],
   "Todos os modelos usados têm preço cadastrado.": ["Todos los modelos usados tienen precio registrado.", "Every model used has a price on file."],
-  "{n} chamadas são de modelos sem preço cadastrado: {modelos}.": ["{n} llamadas son de modelos sin precio registrado: {modelos}.", "{n} calls are from models with no price on file: {modelos}."]
+  "{n} chamadas são de modelos sem preço cadastrado: {modelos}.": ["{n} llamadas son de modelos sin precio registrado: {modelos}.", "{n} calls are from models with no price on file: {modelos}."],
+  "O Orca não foi encontrado. Ele é opcional: sem ele, Tarefas e Quadro ficam vazios.": ["No se encontró Orca. Es opcional: sin él, Tareas y Tablero quedan vacíos.", "Orca was not found. It is optional: without it, Tasks and Board stay empty."]
 }
