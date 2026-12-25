@@ -163,7 +163,7 @@ function Rows({ head, rows, fields, label, source, shown }: { head: string; rows
         <tbody>
           {list.map((r) => (
             <tr key={r.key}>
-              <th scope="row">{label(r.key)}</th>
+              <th scope="row" style={{ fontWeight: 600 }}>{label(r.key)}</th>
               {idle(r.metric) ? (
                 <td colSpan={fields.length}>
                   {numero(idle(r.metric)!, r.key, fields[0]!)}

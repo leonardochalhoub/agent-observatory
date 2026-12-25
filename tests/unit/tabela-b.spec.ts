@@ -127,7 +127,7 @@ describe("mais de 30 agentes (B-7)", () => {
 describe("juiz e execução de 1 agente (tabela de casos)", () => {
   test("T-juiz: papel mostra 'juiz Bruno' e ordena com os demais papéis", () => {
     const juiz = linha(2, { role: "judge", papel: "juiz", name: "Bruno" });
-    expect(juiz.celulas.papel.texto).toBe("juiz Bruno");
+    expect(juiz.celulas.papel.texto).toBe("JUIZ Bruno");
     const linhas = [linha(1), juiz, linha(3, { papel: "agente" })];
     expect(ids(ordenar(linhas, "papel", "asc"))).toEqual([3, 2, 1]);
   });
@@ -151,7 +151,7 @@ describe("juiz e execução de 1 agente (tabela de casos)", () => {
 describe("papel estrutural e especialista na tabela", () => {
   test("T-papel: a coluna Papel usa o papel da posição, nunca o role", () => {
     const c = linha(1, { role: "Líder sintético", papel: "worker", especialista: "Líder sintético", catalogo: "outro" }).celulas;
-    expect(c.papel.texto).toBe("worker");
+    expect(c.papel.texto).toBe("WORKER");
     expect(c.especialista.texto).toBe("Líder sintético (outro)");
     expect(COLUNAS.map((x) => x.id).slice(0, 3)).toEqual(["papel", "nome", "especialista"]);
   });

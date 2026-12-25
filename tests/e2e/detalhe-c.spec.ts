@@ -18,7 +18,7 @@ test("C-2 a aba Tokens mostra entrada, saída, escrita e leitura de cache, total
   const tokens = await openDetailTab(page, "tokens");
   for (const [name, value] of [["input", 100], ["output", 1000], ["cache_write", 7000], ["cache_read", 65000], ["total", 73100]] as const)
     await expectTokens(field(tokens, name), value, name);
-  await expect(tokens).toContainText("claude-sonnet-5-5");
+  await expect(tokens).toContainText("Sonnet 5.5"); // nome curto em negrito; o técnico fica no title (F79 parte 6)
   await expect(field(tokens, "usd")).toBeVisible();
 });
 

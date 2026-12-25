@@ -126,8 +126,10 @@
   .tarefa-trilho { flex: 1 0 100%; height: 44px; margin-left: 0; }
   .tarefa-trilho [role="tab"] { min-height: 44px; }
   .tarefa-topo .tarefa-trilho { margin: 0; order: 4; flex: 1 0 100%; }
-  .tarefa-topo .tarefa-trilho [role="tab"] { flex: 1 1 0; justify-content: center; }
+  .tarefa-topo .tarefa-trilho [role="tab"] { flex: 1 1 0; justify-content: center; white-space: nowrap; padding-inline: 8px; }
 }
+/* no celular estreito o contador sai do rótulo à vista; o nome acessível da aba segue com ele */
+@media (max-width: 419px) { .tarefa-topo .aba-numero { display: none; } }
 
 /* painel do agente: começa na linha dos números e termina com a caixa; quem rola é ele (a página não rola). Só no desktop */
 @media (min-width: 900px) {

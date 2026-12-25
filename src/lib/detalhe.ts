@@ -1,4 +1,6 @@
 // Painel detail (folha detalhe-b): funções puras, sem DOM nem banco. Servidor e tela usam as mesmas regras.
+// Os textos do site saem daqui em português (a chave da tabela); quem desenha chama `t`.
+import type { Chave } from "./idioma";
 
 const LIMITE_CONTEXTO = 200_000;
 
@@ -25,13 +27,13 @@ export interface ParteDeContexto {
 /** Contexto acima de 200 mil: o cartão e a aba Contexto marcam igual. Nulo não é acima. */
 export const acimaDe200k = (maximo: number | null): boolean => maximo !== null && maximo > LIMITE_CONTEXTO;
 
-export const marcaContexto = (maximo: number | null): string | null => (acimaDe200k(maximo) ? "acima de 200k" : null);
+export const marcaContexto = (maximo: number | null): Chave | null => (acimaDe200k(maximo) ? "acima de 200k" : null);
 
 /** Parte de contexto: o prompt de sistema tem dois nomes (Claude e Codex); o resto são skills e arquivos carregados. */
-export const rotuloParte = (nome: string | null): string => (nome === "system" || nome === "base_instructions" ? "Prompt de sistema" : "Skills e arquivos carregados");
+export const rotuloParte = (nome: string | null): Chave =>(nome === "system" || nome === "base_instructions" ? "Prompt de sistema" : "Skills e arquivos carregados");
 
 /** O que dizer onde falta dado: o agente ainda roda, ou a fonte não registrou. */
-export const semParte = (emAndamento: boolean): string => (emAndamento ? "em andamento" : "não registrada");
+export const semParte = (emAndamento: boolean): Chave =>(emAndamento ? "em andamento" : "não registrada");
 
 /**
  * Texto de um passo. Pensamento sem texto: o provedor omitiu (corpo vazio) ou protegeu (redacted_thinking).
@@ -44,5 +46,5 @@ export const textoDoPasso = (passo: Passo): string => {
 };
 
 /** Rodapé do histórico: sem saída e com o agente ainda rodando, "em andamento"; senão, nada. */
-export const rodape = (passos: Passo[], emAndamento: boolean): string | null =>
+export const rodape = (passos: Passo[], emAndamento: boolean): Chave | null =>
   emAndamento && !passos.some((p) => p.papel === "saida") ? "em andamento" : null;
