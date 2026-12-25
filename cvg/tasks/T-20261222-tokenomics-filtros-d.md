@@ -36,9 +36,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T02:24:03Z
 evidence_refs: []
 
 tests:
@@ -49,6 +49,10 @@ signed_off: true
 signed_off_by: supervisor:Íris
 signed_off_at: 2026-12-25T01:59:21Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:963663e2161d1889cb4c6ebf818f982134d392f55961aff7cd0fd5d945e66487
+accepted_tier: 1
+accepted_attempt_id: 9e2534db-ffb4-4e50-94d5-18fcf3de2126
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:963663e2161d1889cb4c6ebf818f982134d392f55961aff7cd0fd5d945e66487
+acceptance_record_digest: sha256:7f45e6fb765c0aa39ff8b73cc38f440543d716f78d26e331c947cde7fa2208b9
 ---
 Papel: worker Lívia | especialista-telas; leia a definição dela e atue como tal.
 
