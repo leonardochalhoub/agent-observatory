@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agile-backlog
+id: T-20261222-agile-backlog-c2
 title: "Aba Agile: o Backlog por épico, na ordem do Dashboard"
 titulo: "Backlog por épico na aba Agile"
 status: ready
@@ -43,10 +43,9 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/agile-backlog.spec.ts
-signed_off: true
-signed_off_by: supervisor:Caio
-signed_off_at: 2026-12-25T10:39:09Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:34f2bb5e10895b70900fc3257aadd05688e424e217e7b4f89cfb11d54d15150d
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
@@ -115,6 +114,12 @@ el("aside", { class: "bl-lado", "aria-label": t("Épicos") }, el("h2", {}, t("É
 ## Sem prova
 - Desenho e nota do Designer, fotos, teclado e leitor de tela: o dono confere.
 - Com uma linha na mão a tela esperar o soltar: vem de `useArrasto`, sem caso próprio no backlog.
+
+## Ciclo anterior
+
+- causa: a cena do teste dava o nome do epico no lugar da chave, e a base era anterior ao conserto a 390
+- correcao: teste corrigido e base atualizada; o codigo ja esta na pasta: rode o teste liberado e nao mude o que nao falhar
+- skill: factory
 
 ## Goal
 O backlog da aba Agile mostra as planejadas por épico, com o lugar de cada uma na fila do Dashboard, e a mesma ordem muda com o mouse, com o botão de posição e ao vivo, sem texto solto e sem mudar o Dashboard.
