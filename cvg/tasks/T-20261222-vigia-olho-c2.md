@@ -41,9 +41,10 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Zélia
+signed_off_at: 2026-12-25T02:04:48Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:f91d096bf88a1162f2ef8642e6fa8a32d938bc464c7e50981e6783c46272914a
 ---
 Papel: worker Mia | especialista-telas. Esforço M, perfil standard. Modelo de partida: o do bind; não começar acima do necessário.
 
