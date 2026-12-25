@@ -9,7 +9,7 @@ effort: S
 budget_iterations: 3
 agent: any
 parent: (none)
-depends_on: [T-20261222-equipe-conta, T-20261222-equipe-na-tela]
+depends_on: [T-20261222-equipe-conta, T-20261222-equipe-unidades-c2]
 supersedes: (none)
 
 touches_paths:
@@ -22,8 +22,6 @@ creates_paths:
   - src/lib/corrida.ts
   - src/components/tokenomics/corrida.tsx
   - src/components/tokenomics/risco.tsx
-  - tests/e2e/tokenomics-lado-a-lado.spec.ts
-  - tests/fixtures/idioma/tokenomics-lado.arquivos
 source_note: "tarefa 295, folha 5 (equipes-lado-a-lado) da spec de tokenomics v5: R-15 a R-19 e R-21, anexos G, H e I (descontos e valores refeitos), e a amostra (blocos 2 e 3) com REVISAO_DESIGNER_F96"
 created: 2026-12-25T00:00:00Z
 tags: []
