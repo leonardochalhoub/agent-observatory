@@ -7,7 +7,8 @@ import { config, tmp, userRow, writeLines } from "../unit/helpers";
 import { startServer } from "./server";
 
 const MARCADOR = "MARCADOR-AURORA-NAO-PUBLICO";
-const CHAVES = ["janela", "factories", "dias", "tarefas", "dono", "times", "cambio", "fontes"];
+// `times` saiu da config (folha equipe-na-tela): a resposta não traz mais essa chave, e `equipe` não vai ao servidor.
+const CHAVES = ["janela", "factories", "dias", "tarefas", "dono", "cambio", "fontes"];
 
 let server: Awaited<ReturnType<typeof startServer>>;
 let dirEstimativas: string;
@@ -37,6 +38,7 @@ describe("GET /api/tokenomics (R-1, R-5, R-20, A-9)", () => {
     const corpo = JSON.parse(r.body);
     for (const chave of CHAVES) expect(corpo).toHaveProperty(chave);
     expect(corpo).not.toHaveProperty("terceira");
+    expect(corpo).not.toHaveProperty("times");
     expect(corpo.janela.de).toBe("2026-12-12");
   });
 

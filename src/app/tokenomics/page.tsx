@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { calc, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
+import { calc, contaDaEquipe, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
+import { equipeDoConfig, type Equipe as Quantos } from "@/lib/equipe";
 import { IDIOMAS } from "@/lib/idioma";
 import { periodRange } from "@/lib/period";
 import type { Gastos } from "@/lib/gastos";
@@ -25,13 +26,16 @@ import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } f
 import config from "../../../config/tokenomics.json";
 import "@/components/tokenomics.css";
 
-/** A resposta pode trazer equipes, câmbio e fontes; sem eles, vale o config público. */
-type Resposta = ContasJson & { times?: TokenomicsConfig["times"]; cambio?: Cambio; fontes?: TokenomicsConfig["fontes"]; terceira?: Terceira; gastos?: Gastos };
+/** A resposta pode trazer câmbio e fontes; sem eles, vale o config público. */
+type Resposta = ContasJson & { cambio?: Cambio; fontes?: TokenomicsConfig["fontes"]; terceira?: Terceira; gastos?: Gastos };
 /** `/api/factories`: as factories com trabalho no período e "Sem factory" à parte. */
 type Fabricas = { periodo: { chave: string; rotulo: string }; avisos: string[]; factories: CenaFactory[]; sem: CenaFactory };
 /** `/api/quadro`: a mesma resposta que o Dashboard recebe. */
 type RespostaQuadro = ReturnType<typeof quadro>;
 const CONFIG = config as unknown as TokenomicsConfig;
+/** A equipe que a aba abre: a de 8 pessoas da config. "Voltar à equipe de {n}" volta à escolhida. */
+const PADRAO = 8;
+const HORAS_UTEIS = CONFIG.equipe.horasUteisDia;
 const PERIODOS: [Periodo, ChaveTk][] = [["dia", "Hoje"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]];
 
 const diaSP = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
@@ -62,7 +66,9 @@ export default function Page() {
   const [fabricas, setFabricas] = useState<Fabricas | null>(null);
   const [quadroVisto, setQuadroVisto] = useState<RespostaQuadro | null>(null);
   const [texto, setTexto] = useState<string | null>(null);
-  const [time, setTime] = useState<number | null>(null);
+  // a equipe montada é estado da página: + e − mudam, e a troca de recorte não a zera
+  const [tamanho, setTamanho] = useState(PADRAO);
+  const [quantos, setQuantos] = useState<Quantos>(equipeDoConfig(CONFIG.equipe, PADRAO));
   const [janela, setJanela] = useState<Janela | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const volta = useRef<HTMLElement | null>(null);
@@ -109,14 +115,18 @@ export default function Page() {
   };
   // a factory vem do seletor do alto a cada render: uma factory que a aba não conhece vira tudo
   const e: Escolha = { p: escolha.p, f: factoryDoAlto(alto, [...dados.factories, ...fabricas.factories].map((x) => x.id)), t: tarefa, de: escolha.de, ate: escolha.ate };
-  const cfg: TokenomicsConfig = { ...CONFIG, times: dados.times ?? CONFIG.times };
   const { de, ate } = diasDo(e, dados.janela);
   // a tarefa escolhida pode sair da resposta com a página aberta: volta a tudo
   const escolhida = e.t !== null && dados.tarefas.some((x) => chaveDaTarefa(x) === e.t) ? e.t : null;
-  const pessoas = [...cfg.times].sort((a, b) => a.pessoas - b.pessoas);
-  const equipe = time ?? Math.max(0, pessoas.findIndex((x) => x.pessoas === 8));
-  const c = calc(dados, cfg, { de, ate, f: e.f, t: escolhida, time: equipe });
-  const fontes = fontesDaPagina(dados.fontes ?? cfg.fontes);
+  const c = calc(dados, CONFIG, { de, ate, f: e.f, t: escolhida });
+  const eq = contaDaEquipe(c, CONFIG, quantos);
+  const padrao = equipeDoConfig(CONFIG.equipe, tamanho);
+  // trocar de tamanho põe a equipe da config daquele tamanho (e "Voltar" volta a ele)
+  const escolheTamanho = (n: number) => {
+    setTamanho(n);
+    setQuantos(equipeDoConfig(CONFIG.equipe, n));
+  };
+  const fontes = fontesDaPagina(dados.fontes ?? CONFIG.fontes);
   const tudo = !e.f && escolhida === null && de === dados.janela.de && ate === dados.janela.ate;
   const cena = cenaDe(fabricas.factories);
   const nomeF = (id: string) => fabricas.factories.find((f) => f.id === id)?.nome ?? dados.factories.find((f) => f.id === id)?.nome ?? id;
@@ -192,7 +202,7 @@ export default function Page() {
           <Cena factories={fabricas.factories} sem={fabricas.sem} periodo={e.p} agora={geradoEm(dados.janela).getTime()} escolhida={e.f} escolhe={escolheFactory} pendente={pendente} />
         </section>
         <section id="b2">
-          <Horas24 periodo={e.p} de={de} ate={ate} factory={e.f} horasDoDia={dados.horasDoDia} linhas={dados.dias} fabricas={dados.factories} agora={geradoEm(dados.janela).toISOString()} fotos={cfg.fotos} escolhe={escolheDatas} />
+          <Horas24 periodo={e.p} de={de} ate={ate} factory={e.f} horasDoDia={dados.horasDoDia} linhas={dados.dias} fabricas={dados.factories} agora={geradoEm(dados.janela).toISOString()} fotos={CONFIG.fotos} escolhe={escolheDatas} />
         </section>
       </div>
       <section id="b2q">
@@ -212,10 +222,10 @@ export default function Page() {
         </section>
         <Centavo dados={dados} de={de} ate={ate} factory={e.f || null} />
         <section id="b5">
-          <Equipe c={c} times={pessoas} time={equipe} escolheTime={setTime} cambio={dados.cambio ?? cfg.cambio} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
+          <Equipe c={c} eq={eq} cfg={CONFIG.equipe} quantos={quantos} padrao={padrao} tamanho={tamanho} escolheTamanho={escolheTamanho} mudaQuantos={setQuantos} horasUteis={HORAS_UTEIS} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
         </section>
         <section id="b6">
-          <Engenheiro c={c} verTudo={() => { muda({ ...e, f: "" }); document.getElementById("b6")?.scrollIntoView(); }} />
+          <Engenheiro c={c} eq={eq} cfg={CONFIG.equipe} verTudo={() => { muda({ ...e, f: "" }); document.getElementById("b6")?.scrollIntoView(); }} />
         </section>
         <section id="b4">
           <Autonomia c={c} abre={abre} />
@@ -224,7 +234,7 @@ export default function Page() {
           <Onde c={c} dados={dados} abre={abre} />
         </section>
         <section id="b8">
-          <Como c={c} dados={dados} fontes={fontes} abre={abre} />
+          <Como c={c} dados={dados} fontes={fontes} horasUteis={HORAS_UTEIS} abre={abre} />
         </section>
         <div className="fim leg">
           <p>{tk("Dados gerados em {data}. Letras: Geist (© Vercel) e Fraunces (© The Fraunces Project Authors), licença SIL Open Font License 1.1. Desenhos próprios; fotos com crédito na legenda.", { data: gerado ? diaCurto(gerado) : tk("sem dado") })}</p>

@@ -30,8 +30,9 @@ test("TA-1 (B-3, B-4): as horas pelos pontos entram na conta, e a página diz qu
   // pessoa: baixo 84+7 = 91; provável 102+17 = 119; alto 120+40 = 160. Do dono: baixo 20, provável 34, alto 28.
   // N: 91 ÷ 28 = 3,25 → 3×; 119 ÷ 34 = 3,5 → ≈ 4×; 160 ÷ 20 = 8×
   const cartao = page.locator("#b6 .card.est");
-  await expect(cartao.locator("h2")).toContainText("Engenheiro ≈ 4×");
-  await expect(cartao.locator(".faixaN")).toHaveText("entre 3× e 8×");
+  // o número grande passou a ser o da equipe inteira (R-9); 91 ÷ 28, 119 ÷ 34 e 160 ÷ 20 são a conta "só mão na massa".
+  // A conta mostra uma casa decimal como nos outros testes do cartão ("3,0" em tokenomics-equipe-tela.spec.ts): 119 ÷ 34 = 3,5.
+  await expect(cartao.locator('[data-n="so-mao"] b')).toHaveText("3,5×");
   for (const [cenario, pessoa] of [["Baixo", "91 h"], ["Provável", "119 h"], ["Alto", "160 h"]] as const) {
     await expect(cartao.locator("table tr", { hasText: cenario })).toContainText(pessoa);
   }
@@ -102,9 +103,12 @@ test("TA-2 (B-5, B-6, B-7): a letra, a tabela, os cartões e a setinha são os d
   // o h3 "Quadro por situação" saiu (folha 293); o quadro é a peça do Dashboard, fora de .tk, então a regra de .tk h3 não o alcança: prova-se que ele está na página
   await expect(page.getByTestId("quadro")).toBeVisible();
 
-  await expect(page.locator("#b6 .faixaN b")).toHaveText(["3×", "8×"]);
-  // a obra vem em itálico nas duas citações
-  await expect(page.locator("blockquote footer i")).toHaveText(["Tokenomics", "Tokenomics"]);
+  // a faixa da equipe é desenhada em um eixo que começa em zero (anexo E: a escala logarítmica sai)
+  await expect(page.locator("#b6 svg.eixo")).toBeVisible();
+  await expect(page.locator("#b6 svg.eixo text").first()).toHaveText("0×");
+  await expect(page.locator("#b6 .card.est")).toContainText("horas de agente por hora sua");
+  // a obra vem em itálico na citação que sobra (bloco 3, p. 77); a do bloco 5 saiu com #b5 (contrato, Behavior B-15 e Context)
+  await expect(page.locator("blockquote footer i")).toHaveText(["Tokenomics"]);
 });
 
 test("TA-3 (B-8, B-9): sem botão de tema na barra da aba, e nada rola de lado nem perde contraste (o eixo '24 h' saiu com o dia típico)", async ({ page, start }) => {
