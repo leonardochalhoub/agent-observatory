@@ -35,11 +35,14 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: claude
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   na: "os testes são os arquivos de tests/ listados em touches_paths e creates_paths; escritos com o contrato, sem commit"
+signed_off_by: supervisor:Caio
+signed_off_at: 2026-12-25T21:44:49Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:116656adce132dc4514fc9abf74f7dcb0abaa3155fc82bb0e6de982500732ffc
 ---
 
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
