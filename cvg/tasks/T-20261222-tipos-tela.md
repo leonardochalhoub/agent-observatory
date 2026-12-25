@@ -30,7 +30,7 @@ creates_paths:
   - tests/fixtures/idioma/tipos-tela.json
   - tests/fixtures/idioma/tipos-tela.arquivos
 source_note: "F18a tipos-tela"
-created: 2026-12-25T16:48:06Z
+created: 2026-12-25T16:49:48Z
 tags: []
 owner: (none)
 priority: P1
@@ -53,10 +53,9 @@ tests:
     - tests/e2e/tipos-tela.spec.ts
     - tests/fixtures/idioma/tipos-tela.json
     - tests/fixtures/idioma/tipos-tela.arquivos
-signed_off: true
-signed_off_by: supervisor:Teo
-signed_off_at: 2026-12-25T16:49:39Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:6845f32ed5b108fcd3bdd03713edf8028d1ea18d7d8fdb73ea0d833a17b40875
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Davi | especialista-telas.
 
@@ -89,8 +88,8 @@ Papel: worker Davi | especialista-telas.
 - **B-2** — A lista vem na ordem da tabela; a ordem por tempo, custo ou casos segue `ordenaTipos`; a busca segue `buscaTipos`, na língua da tela (R-5) [pedido: "você fala sobre tipo de tarefa"]
 - **B-3** — Cada tipo abre o detalhe pelo mouse, pelo toque e pelo teclado (Enter em linha com foco). O detalhe mostra as medidas de tempo, tokens, custo e testes com mediana, maior e casos; p90 e p99 só aparecem com dez casos ou mais (R-2, R-3) [pedido: "não use apenas a mediana, use o p90 e o 99 também para suas comparações"]
 - **B-4** — Os sem tipo saem com a contagem por nível (`sem-tipo`). Sem tabela, a lista fica vazia e o aviso `sem-tabela` diz por quê; `sem-contrato` mostra quantos casos não têm contrato (R-4) [pedido: "não temos uma tabela para isso"]
-- **B-5** — O pedido leva `periodo` e `factory` da URL; trocar o período mantém a factory no pedido e no botão marcado (R-6, D4) [pedido: "adicione uma opção Tipos de Tarefas dentro do menu"; D4: é o que as outras telas já fazem]
-- **B-6** — A tela monta o `AoVivo` do cabeçalho: o botão "Pausar atualização" vira "Retomar atualização" e volta ao clicar de novo (R-6, D4) [pedido: "adicione uma opção Tipos de Tarefas dentro do menu"; D4]
+- **B-5** — O pedido leva `periodo` e `factory` da URL; trocar o período mantém a factory no pedido e no botão marcado (R-6, D4) [pedido: "adicione uma opção Tipos de Tarefas dentro do menu"]
+- **B-6** — A tela monta o `AoVivo` do cabeçalho: o botão "Pausar atualização" vira "Retomar atualização" e volta ao clicar de novo (R-6, D4) [pedido: "adicione uma opção Tipos de Tarefas dentro do menu"]
 - **B-7** — Fala os três idiomas: o `h1` e o nome de cada tipo vêm do idioma escolhido (inglês: "Task Types", "Invented screen"). Cabe em 1272 × 649, 984 e 390 sem rolagem horizontal, e as cinco linhas aparecem sem rolar a 1272 (R-6, A-5) [pedido: "adicione uma opção Tipos de Tarefas dentro do menu"]
 
 ## Bordas
