@@ -43,7 +43,8 @@ test("TH-1 (B-1, B-9): os blocos vêm na ordem: cena, as 24 horas, quadro, o que
   await abre(page, app);
   // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento (b2 é a seção de 24 horas, dentro de .tk, depois de b1)
   const ids = await page.locator("section#b2q, .tk > section").evaluateAll((s) => s.map((e) => e.id));
-  expect(ids).toEqual(["b1", "b2", "b2q", "b3", "b5", "b6", "b4", "b7", "b8"]);
+  // T-20261225-centavo-primeiro-nivel: "Cada centavo tem dono" entra logo depois de "O que saiu" (id `centavo`)
+  expect(ids).toEqual(["b1", "b2", "b2q", "b3", "centavo", "b5", "b6", "b4", "b7", "b8"]);
 });
 
 test("TH-2 (B-1, B-2, R-17): a cena cabe inteira em 1272 × 649, com uma linha por factory com trabalho e a linha 'Sem factory' embaixo", async ({ page, start }) => {
