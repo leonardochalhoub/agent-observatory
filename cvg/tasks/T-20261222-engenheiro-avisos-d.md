@@ -1,5 +1,5 @@
 ---
-id: T-20261222-equipe-na-tela-d
+id: T-20261222-engenheiro-avisos-d
 title: "Tokenomics: a equipe na tela, com o Engenheiro N vezes e os descontos"
 titulo: "Tokenomics: a equipe na tela, com descontos e N vezes"
 status: ready
