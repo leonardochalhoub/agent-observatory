@@ -22,6 +22,8 @@ function registro(): string {
   writeFileSync(join(dir, "factory.jsonl"), JSON.stringify({ tipo: "factory", id: FABRICA, sigla: "LAU" }) + "\n");
   return dir;
 }
+/** Registro e estimativas na pasta do caso: sem a segunda, o servidor lê as estimativas da Factory da máquina. */
+const ambiente = (dir: string) => ({ OBS_AGILE: dir, FABRICA_DESEMPENHO_DIR: dir, OBS_NOW: AGORA });
 const linhas = (dir: string): string[] => (existsSync(join(dir, "sprints.jsonl")) ? readFileSync(join(dir, "sprints.jsonl"), "utf8").split("\n").filter(Boolean) : []);
 
 /** Caminho e hash de cada arquivo da pasta: fontes e banco do painel não podem mudar com iniciar ou fechar. */
@@ -40,7 +42,7 @@ const pedido = (app: { origin: string; url: (p: string) => string }, page: { req
 // S-1 (B-2, B-9): a barra mostra a Sprint 26, de 14/12 a 25/12, com o botão Iniciar, na ordem da amostra.
 test("S-1 B-2 a barra mostra a Sprint 26, de 14/12 a 25/12, e o botão Iniciar na ordem da amostra", async ({ page, start }) => {
   const dir = registro();
-  const app = await start({ env: { OBS_AGILE: dir, OBS_NOW: AGORA } });
+  const app = await start({ env: ambiente(dir) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url(`/agile?factory=${FABRICA}`));
   const barra = page.getByTestId("sprint-barra");
@@ -58,7 +60,7 @@ test("S-1 B-2 a barra mostra a Sprint 26, de 14/12 a 25/12, e o botão Iniciar n
 // S-2 (B-3, A-2): Iniciar grava uma vez; o botão vira Fechar a sprint; um segundo início é recusado pelo servidor.
 test("S-2 B-3 A-2 Iniciar grava uma vez, o botão vira Fechar a sprint, e outro início é recusado", async ({ page, start }) => {
   const dir = registro();
-  const app = await start({ env: { OBS_AGILE: dir, OBS_NOW: AGORA } });
+  const app = await start({ env: ambiente(dir) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url(`/agile?factory=${FABRICA}`));
   await page.getByRole("button", { name: INICIAR }).click();
@@ -93,7 +95,7 @@ function estoqueDeTarefas(dir: string): void {
 // S-3 (B-3, B-4, B-5, B-6, A-3, A-4): Fechar abre a revisão com a frase de pontos; a 102 vai ao backlog e a frase muda; depois de recarregar, a revisão continua lá, só para ler.
 test("S-3 B-3 B-4 B-5 B-6 Fechar abre a revisão com a conta de pontos, a 102 vai ao backlog, e a revisão fica consultável", async ({ page, start }) => {
   const dir = registro();
-  const app = await start({ env: { OBS_AGILE: dir, OBS_NOW: AGORA }, prepare: estoqueDeTarefas });
+  const app = await start({ env: ambiente(dir), prepare: estoqueDeTarefas });
   // B-7: a fonte (Orca e banco do painel) fica igual do começo ao fim do caso
   const fontesAntes = assinatura(app.dir);
   const historias = (await app.json("/api/agile")).historias as { numero: number; factory: string; coluna: string | null }[];
@@ -134,7 +136,7 @@ test("S-3 B-3 B-4 B-5 B-6 Fechar abre a revisão com a conta de pontos, a 102 va
 
 // S-4 (B-8): tudo pelo teclado. Enter inicia, Enter abre a revisão, Esc fecha e devolve o foco ao botão.
 test("S-4 B-8 tudo se faz pelo teclado: Enter inicia e abre a revisão, Esc fecha e devolve o foco", async ({ page, start }) => {
-  const app = await start({ env: { OBS_AGILE: registro(), OBS_NOW: AGORA } });
+  const app = await start({ env: ambiente(registro()) });
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url(`/agile?factory=${FABRICA}`));
   await page.getByRole("button", { name: INICIAR }).focus();
@@ -150,7 +152,7 @@ test("S-4 B-8 tudo se faz pelo teclado: Enter inicia e abre a revisão, Esc fech
 
 // S-5 (B-8, A-6): nos três idiomas, nos dois temas e nas duas medidas, nada rola para o lado; no desktop o rodapé fica dentro dos 649 px.
 test("S-5 B-8 A-6 três idiomas, dois temas, 1272 × 649 e 390 × 844: nada rola para o lado e o rodapé cabe", async ({ page, start }) => {
-  const app = await start({ env: { OBS_AGILE: registro(), OBS_NOW: AGORA } });
+  const app = await start({ env: ambiente(registro()) });
   for (const [largura, altura] of [
     [1272, 649],
     [390, 844],
