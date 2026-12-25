@@ -1,6 +1,7 @@
 // Bloco 2: horas de pessoa ÷ suas horas. Hora de agente não entra na divisão.
 // "Contra a equipe inteira" usa a equipe montada (src/lib/equipe.ts); "Só mão na massa" é um Engenheiro sozinho, o da conta do recorte.
 import { avisos, soma, type Conta } from "@/lib/tokenomics";
+import type { CodigoCfg, ContaCodigo } from "@/lib/codigo";
 import { seuTempoReais, type Conta as ContaEquipe, type EquipeCfg } from "@/lib/equipe";
 import { horas, horasDePessoa, numero, tk, vezes } from "../format";
 
@@ -32,8 +33,51 @@ function Eixo({ n }: { n: readonly number[] }) {
 
 const CENARIOS = [["Baixo", 0, 2], ["Provável", 1, 1], ["Alto", 2, 0]] as const;
 const finito = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+/** Casas do número sem zeros à direita (1,01; 1,153; 1). */
+const semZeros = (v: number) => numero(v, String(v).split(".")[1]?.length ?? 0);
 
-export function Engenheiro({ c, eq, cfg, verTudo }: { c: Conta; eq: ContaEquipe; cfg: EquipeCfg; verTudo: () => void }) {
+/** A segunda conta, pelo tamanho do código: as linhas, a fórmula, a fonte e o que a enfraquece. Sem número grande. */
+function SegundaConta({ k, cfg, diasMes, horasUteisDia }: { k: ContaCodigo; cfg: CodigoCfg; diasMes: number; horasUteisDia: number }) {
+  const { N, linhas, soDeUma } = k;
+  const m = cfg.cenarios;
+  return (
+    <>
+      <p>
+        {tk("Provável")} <b>{vezes(N?.[1])}</b> <span className="etq">{tk("estimativa")}</span>
+      </p>
+      <p className="faixaN">{N ? tk("entre {a} e {b}", { a: vezes(N[0]), b: vezes(N[2]) }) : tk("sem dado")}</p>
+      <p className="leg">
+        {linhas ? tk("{c} linhas de código e {t} de teste no período", { c: numero(linhas.codigo), t: numero(linhas.teste) }) : tk("sem dado")}
+      </p>
+      {soDeUma && <p className="leg">{tk("Linhas só desta factory; o número é de todas, porque as suas mensagens não dizem de qual factory são.")}</p>}
+      <p className="leg">
+        {tk("Fórmula: pessoas-mês = {p} × E × ({f} × k)^B, somadas entre factories; horas = pessoas-mês × {d} × {h}, com k em mil linhas de código.", {
+          p: numero(cfg.pessoasMes, 2),
+          f: numero(cfg.fator, 1),
+          d: numero(diasMes),
+          h: numero(horasUteisDia, 1),
+        })}
+      </p>
+      <p className="leg">
+        {tk("B e E por cenário: baixo {bb} e {be}; provável {pb} e {pe}; alto {ab} e {ae}.", {
+          bb: semZeros(m.baixo.B),
+          be: semZeros(m.baixo.E),
+          pb: semZeros(m.provavel.B),
+          pe: semZeros(m.provavel.E),
+          ab: semZeros(m.alto.B),
+          ae: semZeros(m.alto.E),
+        })}
+      </p>
+      <p className="leg">{tk("O fator {f} é hipótese nossa, sem fonte.", { f: numero(cfg.fator, 1) })}</p>
+      <p className="leg">
+        {tk("Fonte")}: <a href={cfg.fonte.url}>{cfg.fonte.titulo}</a>
+      </p>
+      <p className="leg">{tk("O que enfraquece: a fórmula é de 1997, linha de código não é valor, e o agente escreve mais linhas que gente para a mesma coisa.")}</p>
+    </>
+  );
+}
+
+export function Engenheiro({ c, eq, cfg, verTudo, codigo, cfgCodigo }: { c: Conta; eq: ContaEquipe; cfg: EquipeCfg; verTudo: () => void; codigo: ContaCodigo | null; cfgCodigo: CodigoCfg }) {
   // a lib devolve null (o tipo não diz) quando falta hora de pessoa ou a sua
   const n = c.N as number[] | null;
   const contra = eq.N;
@@ -85,7 +129,14 @@ export function Engenheiro({ c, eq, cfg, verTudo }: { c: Conta; eq: ContaEquipe;
         </div>
         <div data-n="codigo">
           <p className="leg">{tk("Pelo tamanho do código")}</p>
-          <p><b>{tk("sem dado")}</b> {tk("ainda não medimos o tamanho do código por dia")}</p>
+          {codigo ? (
+            <SegundaConta k={codigo} cfg={cfgCodigo} diasMes={cfg.diasMes} horasUteisDia={cfg.horasUteisDia} />
+          ) : (
+            <>
+              <p><b>{tk("sem dado")}</b></p>
+              <p>{tk("Falta o registro do código por dia.")}</p>
+            </>
+          )}
         </div>
         <h3>{tk("Suas horas, pelo custo de um Lead")}</h3>
         {finito(suas) && seu !== null ? (
