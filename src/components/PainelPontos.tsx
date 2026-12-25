@@ -80,7 +80,8 @@ export function PainelPontos({ numero, dados, item, reler }: Comum) {
           ))}
         </div>
       )}
-      {!comDono && (
+      {!comDono && concluida && <p className="painel-nota">{t("Ficou sem palpite seu.")}</p>}
+      {!comDono && !concluida && (
         <>
           <h3 id={pergunta}>{t("Quanto você acha que esta tarefa vale?")}</h3>
           <div className="cartas" role="group" aria-labelledby={pergunta} onKeyDown={setas}>
@@ -108,7 +109,7 @@ export function PainelPontos({ numero, dados, item, reler }: Comum) {
         <div className={nosso === null ? "lado fechado" : "lado"}>
           <span>{t("Nós")}</span>
           <strong>
-            {comDono ? numeroOuTraco(nosso) : <svg role="img" aria-label={t("escondido")} width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={CADEADO} /></svg>}
+            {comDono ? numeroOuTraco(nosso) : <svg role="img" aria-label={t("escondido")} width="32" height="32" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={CADEADO} /></svg>}
           </strong>
           <small>{!comDono ? t("escondido") : nosso === null ? t("sem dado") : t("estimado antes")}</small>
         </div>
