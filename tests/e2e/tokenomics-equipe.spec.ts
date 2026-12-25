@@ -38,14 +38,14 @@ async function abre(page: Page, app: App, caminho = "/tokenomics?periodo=6meses"
 const feitas = (page: Page) => page.locator('#b3 [data-num="feitas"] b');
 const regua = (page: Page) => page.locator("#b4 ol.regua li");
 
-// B-9 da folha 293: a ordem nova (o dia típico saiu, o quadro entra no lugar dele). O índice "Ir para" saiu (B-7), e o teste dele também.
-test("TE-1 (B-1, B-9): os blocos vêm na ordem da folha 293: cena, quadro, o que saiu, equipe, N vezes, autonomia, onde você entra, como contamos", async ({ page, start }) => {
+// B-9 da folha 24h: o bloco das 24 horas (b2) entra entre a cena e o quadro. O índice "Ir para" saiu (B-7), e o teste dele também.
+test("TE-1 (B-1, B-9): os blocos vêm na ordem: cena, as 24 horas, quadro, o que saiu, equipe, N vezes, autonomia, onde você entra, como contamos", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento
+  // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento (b2 é a seção de 24 horas, dentro de .tk, depois de b1)
   const ids = await page.locator("section#b2q, .tk > section").evaluateAll((s) => s.map((e) => e.id));
   // T-20261225-centavo-primeiro-nivel: "Cada centavo tem dono" entra logo depois de "O que saiu" (id `centavo`)
-  expect(ids).toEqual(["b1", "b2q", "b3", "centavo", "b5", "b6", "b4", "b7", "b8"]);
+  expect(ids).toEqual(["b1", "b2", "b2q", "b3", "centavo", "b5", "b6", "b4", "b7", "b8"]);
 });
 
 test("TE-2 (B-2, R-12): a régua tem cinco níveis, o da factory marcado, a contagem bate com o total do recorte e a regra fica ao lado", async ({ page, start }) => {

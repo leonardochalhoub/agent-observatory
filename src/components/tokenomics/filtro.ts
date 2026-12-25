@@ -1,7 +1,8 @@
 // O recorte da aba: o que a pessoa escolheu, como vai para o endereço e como volta dele. Funções puras.
 
-export type Periodo = "dia" | "semana" | "mes" | "6meses";
-export type Escolha = { p: Periodo; f: string; t: string | null };
+export type Periodo = "dia" | "semana" | "mes" | "6meses" | "intervalo";
+/** `de` e `ate` só existem no intervalo (aaaa-mm-dd, os dois incluídos). */
+export type Escolha = { p: Periodo; f: string; t: string | null; de?: string; ate?: string };
 
 const PERIODOS: readonly string[] = ["dia", "semana", "mes", "6meses"];
 export const INICIO: Escolha = { p: "semana", f: "", t: null };
@@ -31,14 +32,25 @@ export function linhaSemFactory(sem: CenaFactory): CenaFactory | null {
   return sem.execucoes > 0 || sem.concluidas > 0 ? sem : null;
 }
 
-/** Entrada ruim é ignorada: período que não existe vira Semana; factory fora da lista some. */
+/** Uma data aaaa-mm-dd que existe no calendário (13/01 e 30/02 não existem). */
+function diaExiste(s: string | null): s is string {
+  if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const t = Date.parse(`${s}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+}
+
+/** Entrada ruim é ignorada: período que não existe vira Semana; factory fora da lista some. O intervalo pede `de` e `ate` válidos e na ordem; o endereço antigo, só com `de` e `ate`, também abre nele. */
 export function doEndereco(busca: string, ids: readonly string[]): Escolha {
   const q = new URLSearchParams(busca);
   const [p, f, t] = [q.get("periodo"), q.get("factory"), q.get("tarefa")];
+  const [de, ate] = [q.get("de"), q.get("ate")];
   const e: Escolha = { ...INICIO };
   if (p && PERIODOS.includes(p)) e.p = p as Periodo;
   if (t) e.t = t;
   else if (f && ids.includes(f)) e.f = f;
+  if (p === "intervalo" || (p === null && de !== null && ate !== null)) {
+    if (diaExiste(de) && diaExiste(ate) && de <= ate) return { ...e, p: "intervalo", de, ate };
+  }
   return e;
 }
 
@@ -51,6 +63,10 @@ export function factoryDoAlto(id: string | null, conhecidas: readonly string[]):
 export function paraEndereco(e: Escolha): string {
   const q = new URLSearchParams();
   if (e.p !== INICIO.p) q.set("periodo", e.p);
+  if (e.p === "intervalo" && e.de && e.ate) {
+    q.set("de", e.de);
+    q.set("ate", e.ate);
+  }
   if (e.f) q.set("factory", e.f);
   if (e.t) q.set("tarefa", e.t);
   const texto = q.toString();
