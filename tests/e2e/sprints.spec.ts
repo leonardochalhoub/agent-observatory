@@ -112,6 +112,8 @@ test("S-3 B-3 B-4 B-5 B-6 Fechar abre a revisão com a conta de pontos, a 102 va
   const F = ativas[0]!.factory;
   // o registro passa a declarar essa factory e os pontos das três histórias (só leitura da tela; o teste grava na pasta temporária)
   writeFileSync(join(dir, "factory.jsonl"), [{ tipo: "factory", id: F, sigla: "SEM" }, ...Object.entries(PONTOS).map(([n, p]) => ({ tipo: "historia", numero: Number(n), epico: null, pontos: p, origem: "estimado" }))].map((o) => JSON.stringify(o)).join("\n") + "\n");
+  // tarefa 305: a sprint só tem as histórias que entraram nela. As três entram antes do começo (21/12), então nenhuma fica marcada como depois do começo
+  writeFileSync(join(dir, "sprints.jsonl"), [101, 102, 103].map((n) => JSON.stringify({ v: 1, tipo: "historia-entrou", factory: F, ano: 2026, numero: 26, historia: n, em: "2026-12-21T12:00:00.000Z" })).join("\n") + "\n");
   // a = pontos das feitas (3), b = de todas (10), c = das não terminadas que seguem para a Sprint 27 (5 + 2 = 7)
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url(`/agile?factory=${F}`));
@@ -134,7 +136,8 @@ test("S-3 B-3 B-4 B-5 B-6 Fechar abre a revisão com a conta de pontos, a 102 va
   await page.getByRole("button", { name: "Revisão da Sprint 26" }).click();
   await expect(page.getByRole("dialog")).toContainText("3 pts prontos de 10. 2 pts seguem adiante.");
   await expect(page.getByRole("dialog").getByRole("combobox")).toHaveCount(0);
-  expect(linhas(dir)).toHaveLength(2);
+  // 3 entradas semeadas antes do começo + a de início + a de fechamento = 5 (tarefa 305)
+  expect(linhas(dir)).toHaveLength(5);
   expect(assinatura(app.dir)).toBe(fontesAntes);
   const chamadas = readFileSync(join(app.dir, "bin", "orca.log"), "utf8").split("\n").filter(Boolean).map((l) => (JSON.parse(l) as string[]).join(" "));
   expect(chamadas.filter((c) => !/^(bot list|bot chats|bot item list|worktree ps|repo list) /.test(c))).toEqual([]);

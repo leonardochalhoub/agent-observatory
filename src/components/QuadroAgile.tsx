@@ -9,7 +9,13 @@ import { AbasDoQuadro, Marcado, useFala, useOrdem } from "./Quadro";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto } from "./MoverCartao";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { FiltroColuna } from "./FiltroColuna";
+import { useBusca } from "./data";
+import { BotaoDaSprint, ChipForaDaSprint, DadosDoPapel, MUDOU_SPRINT, SeletorDePapel, SinaisDoPapel } from "./sprint-quadro";
+import "./sprint-quadro.css";
 import { Fala, iniciais, PontosDaHistoria, semAcento, type Historia } from "./agile-pecas";
+import { diaDeSP, sprintDoAno, type Sprint } from "@/lib/sprint";
+import { diasNaColuna, diasUteisRestantes, sinaisDoPapel, type CartaoDoPapel, type Papel } from "@/lib/papel-quadro";
+import type { Estado as EstadoDasSprints } from "@/server/agile/sprints";
 import { trechoDoArraste, trechoDoBotao, type Acao } from "./arrasto";
 import { gravaNoQuadro, TAG, textoDoPe } from "./revisao";
 import { contagem, dataCurta, int, tk } from "./format";
@@ -58,6 +64,17 @@ const LIMITE_SEM_FAIXA = 12;
 const FICHAS = 8;
 /** Valor do épico "sem épico" no endereço e no seletor. */
 const SEM = "sem";
+/** O papel do endereço (`papel=po`, `papel=pm`); sem ele, ou com outro valor, o Scrum Master. */
+const leePapel = (v: string | null): Papel => (v === "po" || v === "pm" ? v : "sm");
+/** Os pontos que o dono deu: só vêm com a escala dele. Sem ela, a pessoa ainda não deu, e o cartão diz "seus pontos?". */
+const seuDe = (h: Historia): number | null => (h.pontos && "escala" in h.pontos && h.pontos.escala ? h.pontos.valor : null);
+/** Põe um parâmetro na URL (ou tira, com valor vazio), sem entrada nova no histórico. */
+const poeNaUrl = (nome: string, valor: string) => {
+  const url = new URL(window.location.href);
+  if (valor) url.searchParams.set(nome, valor);
+  else url.searchParams.delete(nome);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+};
 
 /** O endereço de agora, em texto, para ler com `leEndereco`. */
 const queryDe = (u: Ui): string => {
@@ -78,12 +95,21 @@ const camposDe = (h: HistoriaDoQuadro, nomeDo: Map<string, string>): Campo[] => 
   { id: "epico", texto: (h.epico && nomeDo.get(h.epico)) || "", visivel: false },
 ];
 
-export function QuadroAgile({ cab, dados, falhou, tentar, factory, q }: { cab: ReactNode; dados: DadosDoQuadro | null; falhou: boolean; tentar: () => void; factory: string | null; q: string }) {
+export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: { cab: ReactNode; barra?: ReactNode; dados: DadosDoQuadro | null; falhou: boolean; tentar: () => void; factory: string | null; q: string }) {
   useIdioma();
   const params = useSearchParams();
   const uid = useId();
   // o endereço da visão: começa do que a URL diz e fica nos cliques; cada escolha também vai para a URL
   const [ui, setUi] = useState<Ui>(() => ({ por: params.get("por") ?? "", epico: params.get("epico") ?? "", bots: params.getAll("bot"), faixas: params.get("faixas") ?? "" }));
+  // a visão por papel e o chip "Fora da sprint" (`sprint=tudo`); a sprint e os custos vêm de suas rotas, e o quadro refaz depois de gravar
+  const [papel, setPapel] = useState<Papel>(() => leePapel(params.get("papel")));
+  const [mostraFora, setMostraFora] = useState(() => params.get("sprint") === "tudo");
+  const [gravandoSprint, setGravandoSprint] = useState<Set<number>>(() => new Set());
+  const [falhaSprint, setFalhaSprint] = useState(false);
+  const sprints = useBusca<EstadoDasSprints>(`/api/agile/sprints${factory ? `?factory=${encodeURIComponent(factory)}` : ""}`);
+  const custos = useBusca<{ custos: Record<string, number> }>("/api/agile/trabalho");
+  // `historia=` no endereço (o "Ver no quadro" da tarefa): o foco vai ao cartão dela
+  const historiaPedida = Number(params.get("historia")) || null;
   const [estreito, setEstreito] = useState(false);
   const [prontasAbertas, setProntasAbertas] = useState(false);
   const [celulasAbertas, setCelulasAbertas] = useState<Set<string>>(() => new Set());
@@ -128,6 +154,13 @@ export function QuadroAgile({ cab, dados, falhou, tentar, factory, q }: { cab: R
 
   const usa = segurando && congelado.current ? congelado.current : dados;
   const historias = usa?.historias ?? [];
+  // a volta da tarefa: com `historia=`, o cartão dela leva o foco e fica à vista (depois que o quadro e a sprint chegaram)
+  useEffect(() => {
+    if (historiaPedida === null || !usa) return;
+    const cartaoPedido = raiz.current?.querySelector<HTMLElement>(`a[href="/tarefas/${historiaPedida}"]`);
+    cartaoPedido?.scrollIntoView({ block: "center" });
+    cartaoPedido?.focus();
+  }, [historiaPedida, usa !== null, sprints.data !== null]);
   const porNumero = new Map(historias.map((h) => [h.numero, h] as const));
   const nomeDo = new Map((usa?.epicos ?? []).map((e) => [e.chave, e.nome] as const));
   const pessoas = [...new Set(historias.map((h) => h.bot))];
@@ -149,6 +182,29 @@ export function QuadroAgile({ cab, dados, falhou, tentar, factory, q }: { cab: R
   const naTela = (id: IdColuna): HistoriaDoQuadro[] => naOrdem(colunaTipo(id)).cartoes.map((i) => porNumero.get(i.numero)!);
   const ordenadas = Object.fromEntries(COLUNAS.map((id) => [id, naTela(id)])) as Record<IdColuna, HistoriaDoQuadro[]>;
 
+  // a sprint: a aberta, ou a planejada; sem nenhuma, o quadro mostra tudo. Só entram as da pertença (membros), com o chip para as de fora
+  const estadoS = sprints.data;
+  const alvo: Sprint | null = estadoS ? (estadoS.aberta ? sprintDoAno(estadoS.aberta.ano, estadoS.aberta.numero) : estadoS.proxima) : null;
+  const membros = new Map((estadoS?.membros ?? []).map((m) => [m.numero, m] as const));
+  const naSprint = (n: number): boolean => alvo === null || membros.has(n);
+  // a história pedida pelo endereço abre o quadro com ela, mesmo que esteja fora da sprint
+  const fora = mostraFora || (historiaPedida !== null && alvo !== null && !membros.has(historiaPedida));
+  const deFactory = (h: HistoriaDoQuadro): boolean => factory === null || h.factory === factory;
+  const foraDaSprint = alvo === null ? 0 : historias.filter((h) => h.coluna !== null && deFactory(h) && !membros.has(h.numero)).length;
+  const custosDe = custos.data?.custos ?? {};
+  const agora = new Date();
+  const cartaoDe = (h: HistoriaDoQuadro): CartaoDoPapel => ({
+    coluna: h.coluna,
+    dias: h.desde ? diasNaColuna(h.desde, agora) : null,
+    esperaVoce: h.esperaVoce,
+    epico: h.epico,
+    pontos: h.pontos?.valor ?? null,
+    seu: seuDe(h),
+    custo: custosDe[String(h.numero)] ?? null,
+  });
+  const diasRestantes = alvo !== null && papel === "pm" ? diasUteisRestantes(diaDeSP(agora), alvo.fim) : null;
+  const sinais = sinaisDoPapel(papel, historias.filter((h) => deFactory(h) && naSprint(h.numero)).map(cartaoDe), diasRestantes);
+
   // o que os filtros da página deixam ver: factory escolhida, épico, pessoa e busca
   const acha = (x: string) => semAcento(x).includes(q);
   const casa = (h: HistoriaDoQuadro): boolean => {
@@ -160,6 +216,7 @@ export function QuadroAgile({ cab, dados, falhou, tentar, factory, q }: { cab: R
     (factory === null || h.factory === factory) &&
     (end.epico === null || (end.epico === SEM ? h.epico === null : h.epico === end.epico)) &&
     (end.bots.length === 0 || end.bots.includes(h.bot)) &&
+    (fora || naSprint(h.numero)) &&
     casa(h);
   const vis = Object.fromEntries(COLUNAS.map((id) => [id, ordenadas[id].filter(passa)])) as Record<IdColuna, HistoriaDoQuadro[]>;
   // o filtro de cada coluna, por cima do que a página deixa ver
@@ -314,6 +371,36 @@ export function QuadroAgile({ cab, dados, falhou, tentar, factory, q }: { cab: R
     else setFalhaTirar({ numero, titulo });
   };
 
+  const mudaPapel = (p: Papel) => {
+    setPapel(p);
+    poeNaUrl("papel", p === "sm" ? "" : p);
+  };
+  const mudaFora = () => {
+    setMostraFora(!fora);
+    poeNaUrl("sprint", fora ? "" : "tudo");
+  };
+  /** Pôr ou tirar a história da sprint. Um pedido por vez por história; depois, o quadro e a barra refazem a pertença. */
+  const pertencaDaSprint = async (numero: number, acao: "entrar" | "sair") => {
+    if (gravandoSprint.has(numero)) return;
+    setFalhaSprint(false);
+    setGravandoSprint((antes) => new Set(antes).add(numero));
+    let ok = false;
+    try {
+      const resp = await fetch("/api/agile/sprints", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao, historia: numero, factory: estadoS?.factory }) });
+      ok = resp.ok;
+    } catch {
+      ok = false;
+    }
+    setGravandoSprint((antes) => {
+      const novo = new Set(antes);
+      novo.delete(numero);
+      return novo;
+    });
+    sprints.tentar();
+    if (ok) window.dispatchEvent(new Event(MUDOU_SPRINT));
+    else setFalhaSprint(true);
+  };
+
   const cartao = (h: HistoriaDoQuadro, id: IdColuna, grupo: string, cartoes: HistoriaDoQuadro[]) => {
     const confirmando = confirma === h.numero;
     const naMao = mao?.numero === h.numero ? mao : null;
@@ -373,6 +460,9 @@ export function QuadroAgile({ cab, dados, falhou, tentar, factory, q }: { cab: R
               </span>
             )}
             {h.esperaVoce && <span className="qe-voce">{t("espera você")}</span>}
+            {!confirmando && (
+              <DadosDoPapel papel={papel} dias={h.desde ? diasNaColuna(h.desde, agora) : null} seu={seuDe(h)} custo={custosDe[String(h.numero)]} depois={membros.get(h.numero)?.depois ?? false} />
+            )}
             {h.desde !== null && (
               <span className="quadro-desde" title={dataCurta(h.desde)}>
                 {haQuanto(h.desde, Date.now())}
@@ -398,6 +488,9 @@ export function QuadroAgile({ cab, dados, falhou, tentar, factory, q }: { cab: R
               ultimo={cartoes.at(-1)?.numero === h.numero}
               move={(acao) => pelaPosicao(h.numero, acao, id, cartoes)}
             />
+            {alvo !== null && (
+              <BotaoDaSprint dentro={membros.has(h.numero)} titulo={h.titulo} ocupado={gravandoSprint.has(h.numero)} muda={() => void pertencaDaSprint(h.numero, membros.has(h.numero) ? "sair" : "entrar")} />
+            )}
           </>
         )}
       </li>
@@ -458,6 +551,7 @@ export function QuadroAgile({ cab, dados, falhou, tentar, factory, q }: { cab: R
     <>
       <div className="agile-cab qe-cab">
         {cab}
+        {barra}
         <div className="qe-barra">
           <div className="agile-medida" role="group" aria-label={t("Agrupar por")}>
             <button type="button" aria-pressed={modo === "epico"} onClick={() => trocaAgrupamento("epico")}>{t("Épico")}</button>
@@ -489,6 +583,9 @@ export function QuadroAgile({ cab, dados, falhou, tentar, factory, q }: { cab: R
             ))}
             <option value={SEM}>{t("Ainda sem épico")}</option>
           </select>
+          <SeletorDePapel papel={papel} muda={mudaPapel} />
+          {alvo !== null && <ChipForaDaSprint n={foraDaSprint} aberto={fora} muda={mudaFora} />}
+          {usa && historias.length > 0 && <SinaisDoPapel sinais={sinais} />}
         </div>
         {end.bots.length > 0 && (
           <button type="button" className="qe-limpa" onClick={() => mudaUi({ ...ui, bots: [] })}>
@@ -496,6 +593,7 @@ export function QuadroAgile({ cab, dados, falhou, tentar, factory, q }: { cab: R
           </button>
         )}
       </div>
+      {falhaSprint && <p role="alert" className="sq-sinais">{t("Não foi possível gravar. A tela foi atualizada.")}</p>}
       <section ref={raiz} className="quadro qe" data-testid="quadro" aria-busy={!usa} aria-labelledby={`${uid}-titulo`}>
         <h2 id={`${uid}-titulo`} className="sr-only">{t("Quadro")}</h2>
         {!usa && !falhou && (

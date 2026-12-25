@@ -2,7 +2,7 @@
 import "./tarefa.css";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Frase } from "@/components/Agora";
+import { Frase, FraseQuem } from "@/components/Agora";
 import { Conversa } from "@/components/Conversa";
 import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
 import { Detail, type Abrir } from "@/components/Detail";
@@ -269,16 +269,19 @@ export default function Page() {
     document.querySelector<HTMLElement>('[data-testid="tarefa-trilho"] [aria-selected="true"]')?.focus({ preventScroll: true });
   };
 
-  if (carga.estado === "carregando") return <main><Estado tipo="carregando" /></main>;
+  // o "Ver no quadro ›" aparece em todos os estados da página, sem depender de a tarefa ter carregado (B-8)
+  const verNoQuadro = <a className="tarefa-quadro" href={`/agile?visao=quadro&historia=${encodeURIComponent(numero)}`}>{traducao("Ver no quadro ›")}</a>;
+  if (carga.estado === "carregando") return <main>{verNoQuadro}<Estado tipo="carregando" /></main>;
   if (carga.estado === "nao-achada")
     return (
       <main>
+        {verNoQuadro}
         <div data-testid="tarefa-nao-achada">
           <Estado tipo="vazio" texto={traducao("Tarefa não encontrada")} acao={{ rotulo: traducao("Voltar às tarefas"), href: "/tarefas" }} />
         </div>
       </main>
     );
-  if (carga.estado === "falhou") return <main><Estado tipo="erro" acao={{ rotulo: traducao("Tentar de novo"), onClick: tentar }} /></main>;
+  if (carga.estado === "falhou") return <main>{verNoQuadro}<Estado tipo="erro" acao={{ rotulo: traducao("Tentar de novo"), onClick: tentar }} /></main>;
 
   const { tarefa: t, despachos } = carga.dados;
   const agora = Date.now();
@@ -334,6 +337,7 @@ export default function Page() {
     <main className="tarefa-cabe">
       <div className="tarefa-topo">
         <h1>{t.titulo}</h1>
+        {verNoQuadro}
         <span data-testid="tarefa-estado" data-cor={estado.cor} className="pilula">
           <span aria-hidden="true">{estado.icone} </span>
           {traduz(estado.texto)}
@@ -389,7 +393,8 @@ export default function Page() {
           </button>
         </div>
       </div>
-      {t.estado === "in_progress" && <Frase passos={carga.dados.agora} />}
+      {/* com passo gravado, o passo vale; sem ele, quem está com a tarefa (F-quem); fora de Em andamento, nada */}
+      {t.estado === "in_progress" && (carga.dados.agora?.length ? <Frase passos={carga.dados.agora} /> : carga.dados.quem && <FraseQuem quem={carga.dados.quem} />)}
       {revisao !== null && (
         <div data-testid="pagina-revisao" className="tarefa-faixa-linha" style={{ alignItems: "center" }}>
           <span>{traducao("Fora do quadro desde {quando}.", { quando: dataCurta(revisao) })}</span>

@@ -180,6 +180,27 @@
   .agile-quando { margin-left: auto; }
   .agile-canceladas { padding-left: 36px; }
 }
+/* tarefa 305 (B-7): a nota do topo do Backlog ocupa a linha toda a 390 px, em vez de um terço */
+@media (max-width: 700px) {
+  .agile .bl-nota { grid-column: 1 / -1; }
+}
+/* tarefa 305 (AQ-4, AQ-9): nada novo acima das colunas. A barra da sprint fica na linha das abas; o papel, o chip e os sinais, na linha de filtros */
+.agile .agile-cab > .agenda-topo { order: 1; flex: 1 1 260px; min-width: 0; margin: 0; }
+.agile .qe-barra > .sq-sinais { margin: 0; }
+/* até 900 px a linha de filtros esconde o que não é o select do épico (quadro-epico.css); o papel, o chip e os sinais voltam */
+@media (max-width: 900px) {
+  .agile .qe-barra > :is(.sq-papeis, .sq-chip) { display: inline-flex; }
+  .agile .qe-barra > .sq-sinais { display: flex; }
+}
+/* até 700 px: a barra só com nome e pontos (sem as datas); o papel numa linha só; os sinais numa linha, com rolagem própria */
+@media (max-width: 700px) {
+  .agile .agile-cab > .agenda-topo { grid-column: 1 / -1; flex: 1 1 100%; order: 5; }
+  .agile .agenda-topo .sprint-datas { display: none; }
+  .agile .qe-barra > .sq-papeis { grid-column: 1 / -1; flex: 1 1 100%; order: 6; min-width: 0; }
+  .agile .qe-barra > .sq-papeis button { flex: 1 1 0; min-width: 0; }
+  .agile .qe-barra > .sq-chip { order: 7; }
+  .agile .qe-barra > .sq-sinais { grid-column: 1 / -1; flex: 1 1 100%; order: 8; min-width: 0; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+}
 @media (forced-colors: active) {
   .agile-barra > span, .agile-geral > span, .agile-marca { forced-color-adjust: none; }
 }

@@ -14,6 +14,7 @@ import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
 import { NovoEpico } from "./NovoEpico";
 import { QuadroAgile, type HistoriaDoQuadro } from "./QuadroAgile";
+import { MUDOU_SPRINT } from "./sprint-quadro";
 import { Backlog } from "./Backlog";
 import { LinhaDoTempo } from "./LinhaDoTempo";
 import { Relatorios } from "./Relatorios";
@@ -371,6 +372,13 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
     setErro(false);
   }, [url]);
 
+  // o quadro põe e tira histórias da sprint: a barra busca de novo para contar a pertença nova
+  useEffect(() => {
+    const avisa = () => setTentativa((n) => n + 1);
+    window.addEventListener(MUDOU_SPRINT, avisa);
+    return () => window.removeEventListener(MUDOU_SPRINT, avisa);
+  }, []);
+
   // a gaveta abre e fecha como `<dialog>` nativo: Esc fecha e o `onClose` devolve o foco a quem abriu
   useEffect(() => {
     const d = dialogo.current;
@@ -380,6 +388,8 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
   }, [gaveta]);
 
   const estado = carga?.url === url ? carga.estado : null;
+  // a sprint conta só as histórias da pertença dela (a da aberta, ou a planejada)
+  const dosMembros = new Set((estado?.membros ?? []).map((m) => m.numero));
   const caiu = falha?.url === url ? falha : null;
   if (caiu?.sumiu) return null;
 
@@ -395,7 +405,7 @@ export function SprintBarra({ factory, historias, nomes }: { factory: string | n
   const proximoNum = base ? proximaSprint(base).numero : 0;
 
   // histórias da factory que a barra mostra: canceladas não contam nem entram na revisão
-  const daFactory = historias.filter((h) => h.factory === estado?.factory);
+  const daFactory = historias.filter((h) => h.factory === estado?.factory && dosMembros.has(h.numero));
   const vivas = daFactory.filter((h) => h.coluna !== null);
   const soma = conta(daFactory);
   const feitas: Feita[] = revisao ? revisao.feitas : vivas.filter((h) => h.coluna === "concluida").map((h) => ({ numero: h.numero, titulo: h.titulo, pontos: h.pontos?.valor ?? null }));
@@ -692,7 +702,15 @@ export function Agile() {
   if (quadro) {
     return (
       <div className="agile">
-        <QuadroAgile cab={cab} dados={data} falhou={falhou} tentar={tentar} factory={escolhida} q={q} />
+        <QuadroAgile
+          cab={cab}
+          barra={data && <div className="agenda-topo"><SprintBarra factory={escolhida} historias={data.historias} nomes={data.factories} /></div>}
+          dados={data}
+          falhou={falhou}
+          tentar={tentar}
+          factory={escolhida}
+          q={q}
+        />
       </div>
     );
   }

@@ -1,0 +1,23 @@
+{
+  "Scrum Master": ["Scrum Master", "Scrum Master"],
+  "Product Owner": ["Product Owner", "Product Owner"],
+  "Project Manager": ["Project Manager", "Project Manager"],
+  "Fora da sprint: {n}": ["Fuera de la sprint: {n}", "Outside the sprint: {n}"],
+  "parada": ["parada", "stalled"],
+  "Paradas há 3 dias ou mais: {n}": ["Paradas hace 3 días o más: {n}", "Stalled 3 days or more: {n}"],
+  "Esperando você: {n}": ["Esperando tu respuesta: {n}", "Waiting for you: {n}"],
+  "Com erro: {n}": ["Con error: {n}", "Failed: {n}"],
+  "Você {n}": ["Tú {n}", "You {n}"],
+  "seus pontos?": ["¿tus puntos?", "your points?"],
+  "Abertas sem seus pontos: {n}": ["Abiertas sin tus puntos: {n}", "Open without your points: {n}"],
+  "Épicos na sprint: {n}": ["Épicas en la sprint: {n}", "Epics in the sprint: {n}"],
+  "Dias úteis restantes: {n} · {p} pts abertos": ["Días hábiles restantes: {n} · {p} pts abiertos", "Working days left: {n} · {p} pts open"],
+  "{p} pts abertos": ["{p} pts abiertos", "{p} pts open"],
+  "custo não calculado em {n}": ["costo no calculado en {n}", "cost not calculated for {n}"],
+  "Custo na sprint: {valor}": ["Costo en la sprint: {valor}", "Cost in the sprint: {valor}"],
+  "custo ainda não calculado": ["costo aún no calculado", "cost not calculated yet"],
+  "Pôr na sprint": ["Poner en la sprint", "Add to sprint"],
+  "Tirar da sprint": ["Quitar de la sprint", "Remove from sprint"],
+  "entrou depois do começo": ["entró después del inicio", "joined after the start"],
+  "Ver no quadro ›": ["Ver en el tablero ›", "See on the board ›"]
+}

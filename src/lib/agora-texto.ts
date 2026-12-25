@@ -1,11 +1,15 @@
 // F62 agora-na-tela: o passo de agora em palavras (frase da página, linha do cartão e do nó "Na fila"). Puro: sem React.
 import { int } from "../components/format";
 import type { Agora } from "../server/agora";
+import type { QuemEsta, SituacaoQuem } from "../server/quem-esta";
 import type { Chave } from "./idioma";
 
 export type PassoDaTela = Pick<Agora, "etapa" | "desde" | "worker" | "especialista" | "naFrente">;
 type Tradutor = (chave: Chave, valores?: Record<string, string | number>) => string;
 type Etapa = PassoDaTela["etapa"];
+
+/** Hora de São Paulo em HH:MM (fuso fixo neste projeto); o mesmo `Intl` de `horaSP`, sem importar o servidor. */
+const HORA_SP = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 const FEMININOS = new Set(["alice", "iris", "beatriz", "raquel", "ester", "isabel", "ines", "ruth", "lis", "carmen", "malu", "noemi", "nair", "pilar", "fabi", "irene", "simone", "zoe"]);
 const MASCULINOS_EM_A = new Set(["juca", "luca", "joca", "zeca"]);
@@ -69,6 +73,23 @@ export function fraseDoPasso(p: PassoDaTela, agoraMs: number, t: Tradutor): stri
   const chaves = fila === null ? FRASES[p.etapa] : FILA_COM_LUGAR;
   const chave = chaves[p.worker ? generoDoNome(p.worker) : "n"];
   return t(chave, { nome: p.worker ?? "", tempo: tempoDoPasso(p.desde, agoraMs, t), ...(fila !== null && { fila }) });
+}
+
+/** As frases sem passo gravado, uma por situação (B-9); o trabalho de um só WORKER tem a sua. */
+const FRASES_QUEM: Record<SituacaoQuem, Chave> = {
+  trabalhando: "{n} WORKERS trabalham desde **{hora}**, há **{tempo}**.",
+  sozinho: "O SUPERVISOR está sozinho com a tarefa desde **{hora}**, há **{tempo}**.",
+  github: "Esperando o teste do GitHub desde **{hora}**, há **{tempo}**.",
+  "entre-etapas": "Entre uma etapa e outra desde **{hora}**, há **{tempo}**.",
+  ninguem: "Sem ninguém agora desde **{hora}**, há **{tempo}**.",
+};
+const UM_WORKER: Chave = "O WORKER trabalha desde **{hora}**, há **{tempo}**.";
+
+/** Quem está com a tarefa sem passo gravado: a hora de São Paulo e o tempo desde ela (o relógio é `agoraMs`). Com `**`, o negrito. */
+export function fraseDoQuem(quem: QuemEsta, agoraMs: number, t: Tradutor): string {
+  const chave = quem.situacao === "trabalhando" && quem.workers === 1 ? UM_WORKER : FRASES_QUEM[quem.situacao];
+  const hora = HORA_SP.format(Date.parse(quem.desde));
+  return t(chave, { n: int(quem.workers), hora, tempo: tempoDoPasso(quem.desde, agoraMs, t) });
 }
 
 export function linhaDaFila(p: PassoDaTela, agoraMs: number, t: Tradutor): string {
