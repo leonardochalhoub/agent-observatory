@@ -1,5 +1,5 @@
 ---
-id: T-20261222-camadas-primeiro-d
+id: T-20261222-camadas-primeiro-e
 title: "Tokenomics: o que entra e o que sai, nos níveis tudo e factory (servidor e tela)"
 titulo: "O que entra e o que sai: tudo e factory"
 status: ready
@@ -42,10 +42,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Renata
-signed_off_at: 2026-12-25T06:54:20Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:d77d00ec457a0a24071f6767874ff595ea8058d92a32c9c64e86e111d1631788
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Hugo | especialista-telas.
 
@@ -100,8 +99,8 @@ Fonte: a spec `SPEC_F92_TOKENOMICS_CAMADAS.md` (fora do repositório), itens R-1
 
 ## Ciclo anterior
 
-- causa: o contrato mandou max-width 60ch, que afrouxa os 42ch da aba
-- correcao: 42ch no contrato
+- causa: cores fora da raiz .tk e textos retirados na junção
+- correcao: B-6c e eval_1 com os dois testes
 - skill: factory-licoes
 
 ## Goal
