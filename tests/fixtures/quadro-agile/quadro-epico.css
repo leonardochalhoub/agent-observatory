@@ -1,0 +1,81 @@
+/* aba Agile, visão Quadro: as cinco colunas do Dashboard, com uma faixa por épico (ou por responsável). O cartão, a coluna, o filtro e o arrasto são os do quadro.css */
+/* os controles do quadro são a segunda linha do cabeçalho; no celular entram nas linhas dele */
+.qe-barra { flex: 1 1 100%; order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; line-height: 16px; color: var(--fraco); }
+.qe-fim { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-left: auto; }
+.qe-gente { display: flex; gap: 4px; }
+.agile .qe-gente button { display: grid; place-items: center; width: 34px; height: 32px; border-radius: 9px; }
+.agile .qe-gente button:hover { background: var(--passa); }
+.agile .qe-gente button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--color-ink); }
+/* 12 px é a menor letra: a ficha tem 28 × 24, e o rosto do cartão e o do backlog, 24 × 24 */
+.agile :is(.qe, .qe-barra, .bl) .agile-bot { width: 24px; height: 24px; font-size: 12px; line-height: 16px; letter-spacing: -.02em; }
+.agile .qe-gente .agile-bot { width: 28px; }
+.agile .qe-barra select { height: 32px; max-width: 260px; }
+.agile .qe-limpa { min-height: 32px; padding: 0 8px; border-radius: 8px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--semsin); text-underline-offset: 3px; color: var(--color-ink); }
+
+/* o cabeçalho das colunas gruda no alto enquanto as faixas passam */
+.qe .quadro-grade { margin-top: 0; }
+.qe-cabs { position: sticky; top: 0; z-index: 4; padding-bottom: 8px; background: var(--color-canvas); }
+.qe-cabs .quadro-coluna { padding: 10px 12px 8px; border-radius: 12px; }
+.qe-cabs .quadro-coluna-cab { position: static; }
+.qe-cabs .quadro-coluna[data-coluna="erro"][data-vazia] { align-self: stretch; min-height: 0; }
+.qe-cabs .quadro-coluna[data-coluna="erro"][data-vazia] :is(h3, .quadro-total) { font-size: 14px; line-height: 19px; }
+.agile .agile-visao { display: none; }
+
+/* a faixa. Os botões daqui são texto: sem a caixa que os botões do site têm */
+.qe :is(.qe-mais, .qe-prontos), .qe-barra .qe-gente button { border: 0; background: none; box-shadow: none; }
+.qe .qe-faixa-cab { border: 0; box-shadow: none; }
+.qe-faixa .quadro-grade { align-items: stretch; }
+.qe-faixa { margin-bottom: 8px; }
+/* o nome da faixa gruda logo abaixo das colunas (83 px do cabeçalho e 8 de respiro), enquanto os cartões dela passam */
+.qe .qe-faixa-cab { position: sticky; top: 91px; z-index: 3; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 8px 0 4px; border-radius: 0; text-align: left; background: var(--color-canvas); }
+.qe .qe-faixa-cab:hover { background: color-mix(in srgb, var(--color-ink) 6%, var(--color-canvas)); }
+.qe-faixa-cab b { min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+.qe-seta { color: var(--fraco); }
+.qe-faixa-cab[aria-expanded="true"] .qe-seta, .qe-prontos[aria-expanded="true"] .qe-seta { transform: rotate(90deg); }
+.qe-contas { display: flex; gap: 12px; margin-left: auto; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.qe-contas > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.qe-contas svg { color: var(--tom); }
+.qe-cel { min-width: 0; padding: 8px; border-radius: 12px; background: light-dark(rgb(255 255 255 / .45), color-mix(in srgb, var(--color-subtle) 55%, var(--color-canvas))); }
+.agile .qe-nenhum { padding: 2px 4px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.agile .qe-mais { width: 100%; min-height: 32px; margin-top: 6px; border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--color-muted); }
+.agile .qe-mais:hover { background: var(--passa); color: var(--color-ink); }
+.agile .qe-mais[aria-expanded="true"] { border: 1px solid var(--contorno); }
+.agile .qe-prontos { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 12px 0 4px; border-radius: 8px; box-shadow: 0 -1px 0 var(--contorno); font-size: 14px; line-height: 20px; font-weight: 600; text-align: left; color: var(--color-ink); }
+.agile .qe-prontos:hover { background: var(--passa); }
+.qe-prontos [data-situacao] { color: var(--tom); }
+
+/* o cartão: a caixa é a do quadro; a face é a da história */
+.qe .quadro-cartao { gap: 6px; padding: 9px 12px; }
+.qe .quadro-cartao[data-estado="andamento"]::after { border-radius: 10px; }
+.qe-linha { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 20px; }
+.qe-alto { padding-right: 24px; }
+.qe-alto .agile-pontos { margin-left: auto; }
+.qe .quadro-tirar { top: 5px; }
+.qe-epico { display: flex; align-items: baseline; gap: 6px; font-size: 12px; line-height: 16px; color: var(--color-muted); }
+.qe-epico .agile-marca { flex: none; width: 10px; height: 10px; }
+.qe-voce { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--espera-t); }
+.qe-pe { color: var(--color-muted); }
+.qe-pe .quadro-desde { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; white-space: nowrap; }
+
+@media (max-width: 1200px) {
+  .agile-cab > .agile-busca { flex: 1 1 180px; }
+  .agile .agile-busca input { width: 100%; }
+  .qe-gente { gap: 0; }
+  .agile .qe-gente button { width: 40px; height: 44px; }
+  .agile .qe-barra select { max-width: 200px; }
+  .agile .qe-barra select, .agile .qe-limpa, .agile .qe-mais, .agile .qe-faixa-cab { min-height: 44px; }
+}
+/* até 900 px: uma coluna por vez, sem faixas: o nome do épico vai no cartão */
+@media (max-width: 900px) {
+  .qe-cabs { position: static; padding-bottom: 8px; }
+  .qe-cel:not([data-escolhida="true"]), .qe-barra > :not(select, .bl-nota) { display: none; }
+  .qe .quadro-abas { margin-bottom: 8px; }
+  .qe .quadro-tirar { top: -4px; }
+}
+/* até 700 px: a visão e o épico dividem uma linha, em duas listas do próprio aparelho */
+@media (max-width: 700px) {
+  .agile-cab > .agile-visoes { display: none; }
+  .agile-cab > .agile-busca { flex: 1 1 100%; }
+  .qe-barra { display: contents; }
+  .agile .agile-visao, .agile .qe-barra select { display: block; order: 4; flex: 1 1 0; min-width: 0; max-width: none; height: 44px; font-size: 16px; }
+}
