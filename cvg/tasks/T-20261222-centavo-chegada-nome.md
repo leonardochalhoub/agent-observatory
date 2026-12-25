@@ -66,9 +66,9 @@ Já escritos: `tests/unit/chamadas-servidor.spec.ts` (CH-5 com `total`) e CL-7 e
 
 ## Bordas
 - entrada: `chegada` null e `total` ausente: CL-7 em `tests/e2e/cliques-primeiro-nivel.spec.ts`.
-- legado: resposta sem `total` segue mostrando o número: CL-7 (fixture de 120 casos).
+- legado: resposta sem `total` segue mostrando o número, caso de 120 chamadas em `tests/e2e/cliques-primeiro-nivel.spec.ts`.
 - colisao: n/a — campo novo na resposta, sem outro com o nome.
-- tempo: metade exata não é maioria: CL-7 (3 de 6).
+- tempo: metade exata não é maioria, 3 de 6 em `tests/e2e/cliques-primeiro-nivel.spec.ts`.
 - falha: n/a — sem chamada nova, a conta é a mesma.
 - real: n/a — dados inventados.
 
