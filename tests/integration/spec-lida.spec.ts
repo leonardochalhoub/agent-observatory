@@ -80,7 +80,7 @@ describe("GET /api/tarefas/<n>/spec", () => {
   test("I-8 D8: sem o valor do dono, o JSON cru não leva o nosso ponto (ficha.pontos null, sem a linha); a spec pequena (2 pontos) segue 'spec', com as seções que ela pede", async () => {
     // a 9101 tem 2 pontos na ficha: o servidor decide a seção obrigatória com esse 2 antes de esconder (tipo 'spec', não 'livre' nem 503)
     const cru = (await srv.get("/api/tarefas/9101/spec")).body;
-    expect(JSON.parse(cru)).toMatchObject({ tipo: "spec", ficha: { tarefa: 9101, pontos: null, titulo: "Pedido inventado para o teste" } });
+    expect(JSON.parse(cru)).toMatchObject({ tipo: "spec", ficha: { tarefa: 9101, pontos: null, titulo: "Versão dois inventada" } });
     expect(cru, "o número da ficha não está no JSON").not.toContain('"pontos":2');
     expect(cru).not.toContain("**Pontos:**");
   });
