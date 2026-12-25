@@ -234,7 +234,25 @@ Remover os arquivos criados (`src/components/Vigia.tsx`, `src/components/vigia.c
 - `src/server/metrics.ts`
 - `src/components/format.ts` (só reusa `dolar` e `NO_DATA`)
 - `src/lib/idioma.ts`
-- `src/i18n/*.json`, exceto `src/i18n/principal.json`
+- `src/i18n/agile-epico.json`
+- `src/i18n/agile-muda.json`
+- `src/i18n/agile.json`
+- `src/i18n/ao-vivo.json`
+- `src/i18n/arquitetura.json`
+- `src/i18n/casca.json`
+- `src/i18n/como.json`
+- `src/i18n/conversa.json`
+- `src/i18n/desempenho.json`
+- `src/i18n/detalhe.json`
+- `src/i18n/factory-na-aba.json`
+- `src/i18n/finops.json`
+- `src/i18n/fonte.json`
+- `src/i18n/fontes.json`
+- `src/i18n/foto.json`
+- `src/i18n/listas.json`
+- `src/i18n/spec.json`
+- `src/i18n/tokenomics.json`
+- `src/i18n/traces.json`
 - `tests/unit/vigia-servidor.spec.ts` e `tests/unit/vigia-rota.spec.ts` (folha 1)
 - `tests/unit/static.spec.ts`
 - `package.json`
