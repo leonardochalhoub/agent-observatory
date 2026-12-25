@@ -465,3 +465,11 @@ test("SN-20: o selo fechado tem seta para baixo; aberto, seta para cima e anel",
   const [a, b] = [(await selo(page, "Dono · P1").boundingBox())!, (await selo(page, "Nossa decisão · D1").boundingBox())!];
   expect(b.x - (a.x + a.width), "o anel não encosta no selo do lado").toBeGreaterThanOrEqual(8);
 });
+
+test("SN-21 (D8): sem o valor do dono, a ficha não mostra o nosso ponto: 'Dê os seus pontos para ver os nossos' no lugar do círculo", async ({ page, start }) => {
+  // a rota manda `ficha.pontos: null` quando não há o valor do dono (o servidor esconde o nosso); a tela não tem círculo nenhum
+  const r = resposta() as unknown as { ficha: object };
+  await abre(page, start, { caminho: "/tarefas/77?aba=spec", spec: { ...r, ficha: { ...r.ficha, pontos: null } } });
+  await expect(page.getByText("Dê os seus pontos para ver os nossos")).toBeVisible();
+  await expect(page.getByTestId("spec-pontos"), "sem o número, sem o círculo").toHaveCount(0);
+});

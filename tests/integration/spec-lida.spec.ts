@@ -1,5 +1,6 @@
 // Rota da spec (folha spec-lida): o servidor de verdade lê o registro em FACTORY_SPECS_DIR. Specs e tarefas INVENTADAS.
 // `npm run build` antes: esta suíte usa o .next compilado.
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { config, tmp } from "../unit/helpers";
@@ -16,7 +17,13 @@ beforeAll(async () => {
   gravaSpec(registro, 9111, 1, specTexto({ tarefa: 9111, titulo: "<script>alert(1)</script>" }));
   gravaSpec(registro, 9112, 1, Buffer.from([0xff, 0xfe, 0x41, 0x0a]));
   gravaSpec(registro, 9113, 1, "<!-- formato: livre -->\n# Antiga inventada\n\nTexto antigo.\n");
-  srv = await startServer(config(dir), { env: { FACTORY_SPECS_DIR: registro } });
+  // D8: a tarefa 9102 tem o valor do dono (5, na escala atual) no painel; as outras não têm. A 9114 é livre e leva a linha "Pontos".
+  gravaSpec(registro, 9102, 1, specTexto({ tarefa: 9102, pontos: 3 }));
+  gravaSpec(registro, 9114, 1, "<!-- formato: livre -->\n# Livre inventada com pontos\n\n- **Pontos:** 7\n\nTexto livre inventado.\n");
+  const agile = join(dir, "agile");
+  mkdirSync(agile);
+  writeFileSync(join(agile, "painel.jsonl"), JSON.stringify({ v: 1, id: "00000000-0000-4000-8000-000000000301", em: "2026-12-24T17:30:00.000Z", quem: "dono", tipo: "pontos", tarefa: 9102, valor: 5, escala: "fib", antes: null, depois: 5 }) + "\n");
+  srv = await startServer(config(dir), { env: { FACTORY_SPECS_DIR: registro, OBS_AGILE: agile } });
 }, 120_000);
 
 afterAll(async () => {
@@ -68,5 +75,28 @@ describe("GET /api/tarefas/<n>/spec", () => {
     const r = await srv.json("/api/tarefas/9113/spec");
     expect(r).toMatchObject({ tipo: "livre", versao: 1 });
     expect(JSON.stringify(r)).not.toContain("formato: livre");
+  });
+
+  test("I-8 D8: sem o valor do dono, o JSON cru não leva o nosso ponto (ficha.pontos null, sem a linha); a spec pequena (2 pontos) segue 'spec', com as seções que ela pede", async () => {
+    // a 9101 tem 2 pontos na ficha: o servidor decide a seção obrigatória com esse 2 antes de esconder (tipo 'spec', não 'livre' nem 503)
+    const cru = (await srv.get("/api/tarefas/9101/spec")).body;
+    expect(JSON.parse(cru)).toMatchObject({ tipo: "spec", ficha: { tarefa: 9101, pontos: null, titulo: "Pedido inventado para o teste" } });
+    expect(cru, "o número da ficha não está no JSON").not.toContain('"pontos":2');
+    expect(cru).not.toContain("**Pontos:**");
+  });
+
+  test("I-9 D8: com o valor do dono (painel de teste), a rota segue como hoje: o número da ficha vai ao JSON", async () => {
+    // 9102: a ficha diz 3 pontos; o dono deu 5. A resposta traz o 3 da ficha, como antes.
+    const cru = (await srv.get("/api/tarefas/9102/spec")).body;
+    expect(JSON.parse(cru)).toMatchObject({ tipo: "spec", ficha: { tarefa: 9102, pontos: 3 } });
+    expect(cru).toContain('"pontos":3');
+  });
+
+  test("I-10 D8: spec livre sem o valor do dono não leva a linha 'Pontos' no texto; o resto do texto fica", async () => {
+    // 9114 é livre e tem '- **Pontos:** 7' no meio do texto
+    const cru = (await srv.get("/api/tarefas/9114/spec")).body;
+    expect(JSON.parse(cru)).toMatchObject({ tipo: "livre", versao: 1 });
+    expect(cru, "a linha e o número 7 da ficha saem").not.toContain("Pontos:");
+    expect(cru).toContain("Texto livre inventado.");
   });
 });
