@@ -256,7 +256,8 @@ function BlocoDoEpico({ grupo, inteiro, aberto, alterna, medida, q }: { grupo: G
   );
 }
 
-function Resumo({ historias, medida }: { historias: Historia[]; medida: Medida }) {
+/** `children` é a barra da sprint: a terceira coluna, na linha do percentual. */
+function Resumo({ historias, medida, children }: { historias: Historia[]; medida: Medida; children: ReactNode }) {
   const r = conta(historias);
   const emPontos = medida === "pontos";
   const v = emPontos ? r.pts : r.q;
@@ -289,6 +290,7 @@ function Resumo({ historias, medida }: { historias: Historia[]; medida: Medida }
           {r.canceladas > 0 && <li>{contagem(r.canceladas, "1 cancelada, não conta", "{n} canceladas, não contam")}</li>}
         </ul>
       </div>
+      {children}
     </section>
   );
 }
@@ -328,7 +330,7 @@ const ptsDe = (p: number | null) => (p === null ? t(NO_DATA) : t("{n} pts", { n:
  * A barra da sprint no topo da aba: a sprint de hoje (ou a aberta), o progresso, o aviso, a revisão da última fechada e o botão principal.
  * Só lê e grava por `/api/agile/sprints`. Nada aparece de uma factory enquanto o pedido de outra ainda não chegou.
  */
-export function SprintBarra({ factory, historias }: { factory: string | null; historias: Historia[] }) {
+export function SprintBarra({ factory, historias, nomes }: { factory: string | null; historias: Historia[]; nomes: Resposta["factories"] }) {
   const url = `/api/agile/sprints${factory ? `?factory=${encodeURIComponent(factory)}` : ""}`;
   const [carga, setCarga] = useState<Carga | null>(null);
   const [falha, setFalha] = useState<{ url: string; sumiu: boolean } | null>(null);
@@ -376,6 +378,10 @@ export function SprintBarra({ factory, historias }: { factory: string | null; hi
 
   const aberta = estado?.aberta ?? null;
   const alvo: Sprint | null = aberta ? sprintDoAno(aberta.ano, aberta.numero) : (estado?.proxima ?? null);
+  const daSprint = nomes.find((f) => f.id === estado?.factory);
+  const nomeBruto = daSprint?.nome ?? estado?.factory ?? "";
+  // o nome declarado que já começa por "Factory" não ganha o prefixo de novo
+  const nomeDaFactory = estado && (estado.factory === SEM_FACTORY ? t("Sem factory") : /^Factory\b/.test(nomeBruto) ? nomeBruto : `${t("Factory")} ${nomeBruto}`);
   const ultima = estado?.revisoes.at(-1) ?? null;
   const revisao = gaveta?.modo === "ver" ? gaveta.revisao : null;
   const base = revisao ?? aberta;
@@ -451,9 +457,10 @@ export function SprintBarra({ factory, historias }: { factory: string | null; hi
     <section className="sprint-barra" data-testid="sprint-barra" aria-label={alvo ? t("Sprint {n}", { n: numero(alvo.numero) }) : undefined} aria-busy={estado ? undefined : true}>
       {estado && alvo && (
         <>
+          {nomeDaFactory && <span className="sprint-factory" data-testid="sprint-factory">{nomeDaFactory}</span>}
           <span className="sprint-titulo">{t("Sprint {n}", { n: numero(alvo.numero) })}</span>
           <span className="sprint-datas">{`${diaCurto(alvo.inicio)} – ${diaCurto(alvo.fim)}`}</span>
-          <span className="sprint-estado" data-estado={aberta ? "aberta" : "planejada"}>{t(aberta ? "Em andamento" : "Planejada")}</span>
+          <span className="sprint-estado" data-estado={aberta ? "aberta" : "planejada"}>{aberta ? t("Em andamento") : `◌ ${t("Planejada")}`}</span>
           <span className="sprint-progresso">
             {t("{a} de {b} pontos", { a: numero(soma.pts.concluida), b: numero(soma.pt) })}
             {soma.sp > 0 && <> · {t("{n} sem pontos", { n: numero(soma.sp) })}</>}
@@ -598,7 +605,6 @@ export function Agile() {
     <div className="agile" onKeyDown={teclas}>
       <div className="agile-cab">
         <h1>{t("Agile")}</h1>
-        <SprintBarra factory={escolhida} historias={data?.historias ?? []} />
         <AoVivo dados={certo} />
         <VisoesDaAgile />
         <span className="agile-busca">
@@ -660,7 +666,9 @@ export function Agile() {
         )
       ) : (
         <>
-          <Resumo historias={historias} medida={medida} />
+          <Resumo historias={historias} medida={medida}>
+            <SprintBarra factory={escolhida} historias={data.historias} nomes={data.factories} />
+          </Resumo>
           <div className="agile-arvore">
             <div className="agile-colunas" aria-hidden="true">
               <span />

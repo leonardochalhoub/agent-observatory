@@ -51,7 +51,7 @@ export function AgenteDetalhe({ linha, origem, onFechar }: { linha: LinhaDoAgent
   const tempo = linha.tempo;
 
   const campos: { rotulo: Chave; corpo: ReactNode }[] = [
-    { rotulo: "Especialidade", corpo: linha.semEspecialidade ? t("falha de registro") : (linha.especialidade ?? t("sem dado")) },
+    { rotulo: "Especialidade" as Chave, corpo: linha.semEspecialidade ? t("falha de registro") : (linha.especialidade ?? t("sem dado")) },
     { rotulo: "Origem", corpo: `${rotuloPapel(linha.papel) ?? t("sem dado")} · ${linha.origem ?? t("sem dado")}` },
     { rotulo: "Chamadas", corpo: int(linha.chamadas) },
     {
