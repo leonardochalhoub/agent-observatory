@@ -137,6 +137,9 @@
 @media (max-width: 374px) {
   .agile-cab > select.agile-visao { grid-column: 1 / -1; }
 }
+@media (max-width: 700px) {
+  .agile .agile-cab .qe-barra select { width: 0; min-width: 100%; }
+}
 
 @media (max-width: 1200px) {
   .agile { --cols: 24px minmax(0, 1fr) 180px 92px 68px; }
