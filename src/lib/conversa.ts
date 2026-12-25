@@ -101,6 +101,7 @@ function lido(a: Ac): string[] {
     case "situacao":
       return [nome, a.nota ?? "", a.de ? t(estadoDaTarefa(a.de).texto as never) : "", a.para ? t(estadoDaTarefa(a.para).texto as never) : ""];
     case "edicao":
+    case "mudanca":
       return [nome, a.de ?? "", a.para ?? ""];
     case "ligacao":
       return [nome, a.titulo ?? "", a.alvo === "pr" ? a.ref : ""];

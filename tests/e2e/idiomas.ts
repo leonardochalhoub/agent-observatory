@@ -39,12 +39,17 @@ export const textos = (page: Page, escopo: string, fora = "[data-operacao]") => 
   return [...new Set(saida)];
 }, fora);
 
-/** O que ficou em português: texto igual a uma chave da tabela (com qualquer valor nos lugares) cuja tradução é outra. */
-export async function emPortugues(page: Page, idioma: Exclude<Idioma, "pt">, escopo: string, fora?: string): Promise<string[]> {
+/** Dos textos dados, os que ficaram em português: iguais a uma chave da tabela (com qualquer valor nos lugares) cuja tradução é outra. */
+export function emPortuguesEntre(idioma: Exclude<Idioma, "pt">, lista: string[]): string[] {
   const foge = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // chave sem palavra própria ("{n} de {total}") só casa com números: com ".+" ela acusava qualquer título com "de"
+  const forma = (frase: string) => new RegExp(`^${frase.split(/\{\w+\}/).map(foge).join(/\p{L}{3}/u.test(frase.replace(/\{\w+\}/g, "")) ? ".+" : "[\\d.,]+")}$`);
   const formas = Object.entries(tabela())
-    .filter(([chave, par]) => par[idioma === "es" ? 0 : 1] !== chave)
-    // chave sem palavra própria ("{n} de {total}") só casa com números: com ".+" ela acusava qualquer título com "de"
-    .map(([chave]) => new RegExp(`^${chave.split(/\{\w+\}/).map(foge).join(/\p{L}{3}/u.test(chave.replace(/\{\w+\}/g, "")) ? ".+" : "[\\d.,]+")}$`));
-  return (await textos(page, escopo, fora)).filter((s) => formas.some((f) => f.test(s)));
+    .map(([chave, par]) => [chave, par[idioma === "es" ? 0 : 1]] as const)
+    .filter(([chave, outra]) => outra !== chave)
+    .map(([chave, outra]) => [forma(chave), forma(outra)] as const);
+  // "desde el 23/12" também casa com "desde {data}": quem já está na forma traduzida da mesma chave não conta
+  return lista.filter((s) => formas.some(([pt, outra]) => pt.test(s) && !outra.test(s)));
 }
+/** O que ficou em português à vista dentro de `escopo`, menos o que está em `fora`. */
+export const emPortugues = async (page: Page, idioma: Exclude<Idioma, "pt">, escopo: string, fora?: string): Promise<string[]> => emPortuguesEntre(idioma, await textos(page, escopo, fora));

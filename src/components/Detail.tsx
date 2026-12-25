@@ -1,17 +1,17 @@
 "use client";
-import { cloneElement, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { t } from "@/lib/idioma";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { type Chave, t, traduz } from "@/lib/idioma";
 import { juntaTentativas } from "@/lib/tentativas";
 import { useIdioma } from "./Idioma";
 import { rodape, semParte, textoDoPasso, type Passo } from "@/lib/detalhe";
 import type { AgentDetail, Chamada, Decisao, TokensDoAgente } from "@/server/detail";
 import type { runTree } from "@/server/metrics";
 import { esforcoTexto } from "@/lib/esforco";
-import { tiposDoGrupo } from "@/lib/papel";
+import { papelNaTela, tiposDoGrupo } from "@/lib/papel";
 import { AgentCard } from "./AgentCard";
 import { Estado } from "./Estado";
 import { useJson } from "./data";
-import { dateTime, dolar, firstLine, int, LABELS, NO_DATA, usd } from "./format";
+import { contagem, dateTime, firstLine, int, LABELS, modeloCurto, usd } from "./format";
 import { agrupar, type Arv, ICONE, type No, STATE } from "./Graph";
 import { Num } from "./Provenance";
 
@@ -19,7 +19,7 @@ import { Num } from "./Provenance";
 export type Abrir = (agente: string, voltar: HTMLElement) => void;
 
 // label é o texto visível (curto); nome e dica (aria-label e title) só onde o rótulo curto não basta
-type AbaDef = { id: "resumo" | "contexto" | "io" | "decisoes" | "tokens"; label: string; nome?: string; dica?: string };
+type AbaDef = { id: "resumo" | "contexto" | "io" | "decisoes" | "tokens"; label: Chave; nome?: Chave; dica?: Chave };
 const ABAS: readonly AbaDef[] = [
   { id: "resumo", label: "Resumo" },
   { id: "contexto", label: "Contexto" },
@@ -31,6 +31,9 @@ type Aba = AbaDef["id"];
 
 const PAPEL = { entrada: "Entrada", saida: "Saída", pensamento: "Pensamento" } as const;
 
+// o modelo à vista é o curto, em negrito; o nome técnico fica na dica
+const Modelo = ({ nome }: { nome: string }) => <strong title={nome}>{modeloCurto(nome)}</strong>;
+
 // texto longo quebra linha dentro do painel; sem isso uma mensagem de 32 KiB estoura a tela
 const TEXTO: CSSProperties = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" };
 
@@ -39,6 +42,7 @@ const LIMITE_LINHAS = 30;
 const LIMITE_LISTA = 30;
 
 function Trecho({ testid, titulo, texto, cortada }: { testid: string; titulo: string; texto: string; cortada: boolean }) {
+  useIdioma();
   const [todo, setTodo] = useState(false);
   const linhas = texto.split("\n");
   const longo = linhas.length > LIMITE_LINHAS;
@@ -48,16 +52,17 @@ function Trecho({ testid, titulo, texto, cortada }: { testid: string; titulo: st
       <pre style={TEXTO}>{todo || !longo ? texto : linhas.slice(0, LIMITE_LINHAS).join("\n")}</pre>
       {longo && !todo && (
         <button type="button" onClick={() => setTodo(true)}>
-          ver tudo
+          {t("ver tudo")}
         </button>
       )}
-      {cortada && <p className="muted">cortado no limite de 32 KiB</p>}
+      {cortada && <p className="muted">{t("cortado no limite de 32 KiB")}</p>}
     </section>
   );
 }
 
 /** Lista com no máximo 30 itens visíveis; o resto abre com "mais N" (testid `${testid}-mais`). */
 function Limitada<T>({ testid, itens, render }: { testid: string; itens: T[]; render: (item: T, i: number) => ReactNode }) {
+  useIdioma();
   const [todos, setTodos] = useState(false);
   const visiveis = todos ? itens : itens.slice(0, LIMITE_LISTA);
   return (
@@ -65,7 +70,7 @@ function Limitada<T>({ testid, itens, render }: { testid: string; itens: T[]; re
       {visiveis.map(render)}
       {!todos && itens.length > LIMITE_LISTA && (
         <button type="button" data-testid={`${testid}-mais`} onClick={() => setTodos(true)}>
-          mais {itens.length - LIMITE_LISTA}
+          {t("mais {n}" as Chave, { n: int(itens.length - LIMITE_LISTA) })}
         </button>
       )}
     </>
@@ -73,7 +78,7 @@ function Limitada<T>({ testid, itens, render }: { testid: string; itens: T[]; re
 }
 
 // custo próprio: a mesma leitura do cartão (US$ com a parte sem dado), sem o total com os filhos
-const custo = (t: TokensDoAgente["tokens"]) => (t.usd === null ? NO_DATA : `≈ ${dolar(t.usd)}${t.missing ? ` parcial (${t.missing} sem dado)` : ""}`);
+const custo = (c: TokensDoAgente["tokens"]) => usd(c.usd === null ? null : c.usd * 1e9, c.missing);
 
 const LINHAS_TOKENS = [
   { campo: "input", valor: (t: TokensDoAgente["tokens"]) => t.input },
@@ -88,10 +93,11 @@ const LIMITE_DECISOES = 30;
 
 // no máximo 30 chamadas visíveis, como as decisões; o resto abre com "mais N"
 const LIMITE_CHAMADAS = 30;
-const custoChamada = (usd: number | null) => (usd === null ? NO_DATA : `≈ ${dolar(usd)}`);
+const custoChamada = (dolares: number | null) => usd(dolares === null ? null : dolares * 1e9);
 
 /** Chamadas do agente, em ordem de hora: hora, modelo, os quatro tokens, custo e a fonte (recolhida em "ver a fonte"). */
 function Chamadas({ chamadas }: { chamadas: Chamada[] }) {
+  useIdioma();
   const [todas, setTodas] = useState(false);
   const visiveis = todas ? chamadas : chamadas.slice(0, LIMITE_CHAMADAS);
   return (
@@ -99,25 +105,25 @@ function Chamadas({ chamadas }: { chamadas: Chamada[] }) {
       <ol>
         {visiveis.map((c, i) => (
           <li key={i} data-testid="detail-chamada">
-            <span>{dateTime(c.instante)}</span> · <span>{c.modelo ?? "sem modelo"}</span> · <span>esforço: {esforcoTexto(c.esforco)}</span>
+            <span>{dateTime(c.instante)}</span> · <span>{c.modelo ? <Modelo nome={c.modelo} /> : t("sem modelo")}</span> · <span>{t("esforço: {esforco}", { esforco: esforcoTexto(c.esforco) })}</span>
             <br />
             <span>
-              {LABELS.input}: <span data-col="input">{int(c.input)}</span>
+              {t(LABELS.input!)}: <span data-col="input">{int(c.input)}</span>
             </span>{" "}
             <span>
-              {LABELS.output}: <span data-col="output">{int(c.output)}</span>
+              {t(LABELS.output!)}: <span data-col="output">{int(c.output)}</span>
             </span>{" "}
             <span>
-              {LABELS.cache_write}: <span data-col="cache_write">{int(c.cacheWrite)}</span>
+              {t(LABELS.cache_write!)}: <span data-col="cache_write">{int(c.cacheWrite)}</span>
             </span>{" "}
             <span>
-              {LABELS.cache_read}: <span data-col="cache_read">{int(c.cacheRead)}</span>
+              {t(LABELS.cache_read!)}: <span data-col="cache_read">{int(c.cacheRead)}</span>
             </span>{" "}
             <span>
-              {LABELS.usd}: <span data-col="usd">{custoChamada(c.usd)}</span>
+              {t(LABELS.usd!)}: <span data-col="usd">{custoChamada(c.usd)}</span>
             </span>
             <details>
-              <summary>ver a fonte</summary>
+              <summary>{t("ver a fonte")}</summary>
               <code>{c.fonte}</code>
             </details>
           </li>
@@ -125,15 +131,45 @@ function Chamadas({ chamadas }: { chamadas: Chamada[] }) {
       </ol>
       {!todas && chamadas.length > LIMITE_CHAMADAS && (
         <button type="button" data-testid="detail-chamadas-mais" onClick={() => setTodas(true)}>
-          mais {chamadas.length - LIMITE_CHAMADAS}
+          {t("mais {n}" as Chave, { n: int(chamadas.length - LIMITE_CHAMADAS) })}
         </button>
       )}
     </>
   );
 }
 
+/**
+ * Texto de uma decisão. A registrada pela fonte é dado e sai igual; as outras são frases do site.
+ * Na de modelo, a frase inteira é uma chave e um marcador guarda o lugar do negrito.
+ */
+function textoDaDecisao({ tipo, texto }: Decisao): ReactNode {
+  if (tipo === "registrada") return texto;
+  const modelo = tipo === "modelo" ? /^modelo (.+?) · esforço (.+)$/.exec(texto) : null;
+  if (modelo) {
+    const [antes, depois] = t("modelo {modelo} · esforço {esforco}", { modelo: "\u0000", esforco: traduz(modelo[2]!) }).split("\u0000");
+    return (
+      <>
+        {antes}
+        <Modelo nome={modelo[1]!} />
+        {depois}
+      </>
+    );
+  }
+  const compactou = tipo === "compactou" ? /^compactou o contexto \((.+) → (.+)\)$/.exec(texto) : null;
+  if (compactou) {
+    const comNumero = (v: string) => traduz(v.replace(/^\d+/, (n) => int(Number(n))));
+    return t("compactou o contexto ({antes} → {depois})", { antes: comNumero(compactou[1]!), depois: comNumero(compactou[2]!) });
+  }
+  // o que falta dentro da frase também é texto do site
+  return traduz(texto).replace(/sem veredito$/, () => t("sem veredito")).replace(/sem título$/, () => t("sem título"));
+}
+
+/** De onde se sabe quem delegou é frase do site, com o papel em maiúsculas; as outras fontes são arquivo e linha, ou o registro: dado. */
+const fonteDaDecisao = ({ tipo, fonte }: Decisao) => (tipo === "delegou" ? traduz(fonte.replace(/\b(supervisor|worker|juiz)\b/g, (p) => p.toUpperCase())) : fonte);
+
 /** Decisões estruturais, em ordem de hora; cada linha mostra a fonte (arquivo e linha, ou o evento). */
 function Decisoes({ decisoes }: { decisoes: Decisao[] }) {
+  useIdioma();
   const [todas, setTodas] = useState(false);
   const visiveis = todas ? decisoes : decisoes.slice(0, LIMITE_DECISOES);
   return (
@@ -141,18 +177,18 @@ function Decisoes({ decisoes }: { decisoes: Decisao[] }) {
       <ol>
         {visiveis.map((d, i) => (
           <li key={i} data-testid="detail-decisao" style={TEXTO}>
-            {d.texto}
-            {d.cortada && <span className="muted"> (cortado no limite de 32 KiB)</span>}
+            {textoDaDecisao(d)}
+            {d.cortada && <span className="muted"> {t("(cortado no limite de 32 KiB)")}</span>}
             <br />
             <span className="muted">
-              Fonte: <code>{d.fonte}</code>
+              {t("Fonte:")} <code data-operacao={d.tipo === "delegou" ? undefined : true}>{fonteDaDecisao(d)}</code>
             </span>
           </li>
         ))}
       </ol>
       {!todas && decisoes.length > LIMITE_DECISOES && (
         <button type="button" data-testid="detail-decisoes-mais" onClick={() => setTodas(true)}>
-          mais {decisoes.length - LIMITE_DECISOES}
+          {t("mais {n}" as Chave, { n: int(decisoes.length - LIMITE_DECISOES) })}
         </button>
       )}
     </>
@@ -161,6 +197,7 @@ function Decisoes({ decisoes }: { decisoes: Decisao[] }) {
 
 /** Casca do painel de detalhe (agente e grupo): a folha abaixo de 900 px com alça, o título que recebe o foco a cada `chave`, Fechar e Esc. */
 function Casca({ rotulo, titulo, chave, cab, onClose, children }: { rotulo: string; titulo: string; chave: string; cab?: ReactNode; onClose: () => void; children: ReactNode }) {
+  useIdioma();
   const ref = useRef<HTMLHeadingElement>(null);
   const arraste = useRef<number | null>(null);
   // abaixo de 900 px o painel é a folha inferior (CSS); a posição fica com o CSS, não com scrollIntoView
@@ -208,12 +245,12 @@ function Casca({ rotulo, titulo, chave, cab, onClose, children }: { rotulo: stri
         />
       )}
       <div className="detalhe-cab" data-testid="detail-cab">
-        <h2 ref={ref} tabIndex={-1}>
+        <h2 ref={ref} tabIndex={-1} title={titulo}>
           {titulo}
         </h2>
         {cab}
         <button type="button" onClick={onClose}>
-          Fechar
+          {t("Fechar")}
         </button>
       </div>
       <div className="detalhe-corpo" data-testid="detail-corpo">
@@ -224,7 +261,7 @@ function Casca({ rotulo, titulo, chave, cab, onClose, children }: { rotulo: stri
 }
 
 // juiz: primeira palavra do veredito; sem veredito, a frase diz isso
-const veredito = (n: No) => n.judgment?.verdict?.trim().split(/\s+/)[0] || "sem veredito";
+const veredito = (n: No) => n.judgment?.verdict?.trim().split(/\s+/)[0] || t("sem veredito");
 // ícone da linha do grupo: juiz pelo veredito (✕ REFUTED, ✓ UPHELD, ? outro); o resto pelo estado
 const iconeDoGrupo = (n: No) => {
   if (n.role !== "judge") return ICONE[n.status];
@@ -233,15 +270,16 @@ const iconeDoGrupo = (n: No) => {
 };
 const LIMITE_GRUPO = 30;
 
-// mesmo título da face: juízes e a contagem por tipo; senão o papel no plural (worker, sub-worker, executor)
+// mesmo título da face: juízes e a contagem por tipo; senão o papel no plural (executor também é WORKER)
 function tituloDoGrupo(membros: No[]) {
-  if (membros[0]!.role === "judge") return [`${membros.length} juízes`, ...tiposDoGrupo(membros)].join(" · ");
-  const { papel } = membros[0]!;
-  return `${membros.length} ${papel === "sub-worker" || papel === "executor" ? papel : "worker"}s`;
+  if (membros[0]!.role === "judge") return [contagem(membros.length, "{n} JUIZ", "{n} JUÍZES"), ...tiposDoGrupo(membros)].join(" · ");
+  if (membros[0]!.papel === "sub-worker") return t("{n} SUB-WORKERS", { n: int(membros.length) });
+  return contagem(membros.length, "{n} WORKER", "{n} WORKERS");
 }
 
 /** Lista do grupo: uma linha por agente, REFUTED primeiro; 30 linhas visíveis e o resto recolhido. Clicar numa linha abre o agente (`abrirFilho`). */
 function Grupo({ run, chave, vez, onClose, abrirFilho }: { run: string; chave: string; vez: number; onClose: () => void; abrirFilho: (id: string) => void }) {
+  useIdioma();
   const tree = useJson<Arv>(`/api/runs/${run}/tree`);
   const membros = tree ? agrupar(juntaTentativas(tree)).items.find((i) => i.chave === chave)?.grupo : undefined;
   const ordenados = membros ? [...membros].sort((a, b) => Number(veredito(a) !== "REFUTED") - Number(veredito(b) !== "REFUTED")) : [];
@@ -249,7 +287,7 @@ function Grupo({ run, chave, vez, onClose, abrirFilho }: { run: string; chave: s
     <li key={n.id} data-testid="grupo-linha" data-external-id={n.externalId}>
       <button type="button" onClick={() => abrirFilho(String(n.abre))}>
         <span aria-hidden="true" data-testid="grupo-icone">{iconeDoGrupo(n)}</span>
-        <span className="grupo-texto">{n.role === "judge" ? veredito(n) : STATE[n.status]} · {n.model ?? "modelo não registrado"}</span>
+        <span className="grupo-texto">{n.role === "judge" ? veredito(n) : traduz(STATE[n.status])} · {n.model ? <Modelo nome={n.model} /> : t("modelo não registrado")}</span>
         <span className="grupo-hora muted" data-testid="grupo-hora">{dateTime(n.own.startedAt)}</span>
         <span className="grupo-custo" data-testid="grupo-custo">{usd(n.own.nanoUsd, n.own.missing)}</span>
         <span aria-hidden="true" data-testid="grupo-chevron">›</span>
@@ -257,17 +295,17 @@ function Grupo({ run, chave, vez, onClose, abrirFilho }: { run: string; chave: s
     </li>
   );
   return (
-    <Casca rotulo="Detalhe do grupo" titulo={membros ? tituloDoGrupo(membros) : "Grupo"} chave={`${vez}:grupo:${chave}`} onClose={onClose}>
+    <Casca rotulo={t("Detalhe do grupo")} titulo={membros ? tituloDoGrupo(membros) : t("Grupo")} chave={`${vez}:grupo:${chave}`} onClose={onClose}>
       {!tree ? (
         <Estado tipo="carregando" />
       ) : !membros ? (
-        <Estado tipo="vazio" texto="Grupo não encontrado." />
+        <Estado tipo="vazio" texto={t("Grupo não encontrado.")} />
       ) : (
         <>
           <ul data-testid="grupo-lista" className="grupo-lista">{ordenados.slice(0, LIMITE_GRUPO).map(linha)}</ul>
           {ordenados.length > LIMITE_GRUPO && (
             <details>
-              <summary>Mais {ordenados.length - LIMITE_GRUPO} itens</summary>
+              <summary>{t("Mais {n} itens", { n: int(ordenados.length - LIMITE_GRUPO) })}</summary>
               <ul className="grupo-lista">{ordenados.slice(LIMITE_GRUPO).map(linha)}</ul>
             </details>
           )}
@@ -291,16 +329,18 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
   const trabalho = juntada?.nodes.find((n) => n.id === juntada.dono.get(node!.id));
   const tentativa = trabalho?.antes.find((a) => a.no.id === node?.id)?.n ?? trabalho?.tentativa ?? null;
 
-  const cartao = () => {
-    // o AgentCard não tem hooks e está fora deste contrato: a linha entra no alto dele. Quando puder mudá-lo, vira propriedade
-    const el = AgentCard({ node: node!, subtreeRunning: tree!.nodes.some((n) => n.status === "running" && node!.subtreeRuns.includes(n.id)), inferida: tree!.edges.some((e) => e.inferred && e.to === node!.id) });
-    if (tentativa === null) return el;
-    return cloneElement(el, undefined, <p data-testid="tentativa-de">{t("{n}ª tentativa · os números são só dela", { n: tentativa })}</p>, el.props.children);
-  };
+  const cartao = () => (
+    <AgentCard
+      node={node!}
+      subtreeRunning={tree!.nodes.some((n) => n.status === "running" && node!.subtreeRuns.includes(n.id))}
+      inferida={tree!.edges.some((e) => e.inferred && e.to === node!.id)}
+      antes={tentativa === null ? null : <p data-testid="tentativa-de">{t("{n}ª tentativa · os números são só dela", { n: tentativa })}</p>}
+    />
+  );
 
   // setas trocam de aba (circulares); Home e End vão à primeira e à última; o foco acompanha a aba
   const teclas = (e: KeyboardEvent<HTMLDivElement>) => {
-    const atual = ABAS.findIndex((t) => t.id === aba);
+    const atual = ABAS.findIndex((a) => a.id === aba);
     const to: Record<string, number> = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: ABAS.length - 1 };
     const next = to[e.key];
     if (next === undefined) return;
@@ -318,42 +358,42 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
 
   return (
     <Casca
-      rotulo="Detalhe do agente"
-      titulo={node ? firstLine(node.name) : "Agente"}
+      rotulo={t("Detalhe do agente")}
+      titulo={node ? firstLine(node.name) : t("Agente")}
       chave={`${vez}:${agente}`}
       onClose={onClose}
       cab={
         <>
-          {node && <span className="badge">{node.papel}</span>}
+          {node && <span className="badge">{papelNaTela(node.papel)}</span>}
           {node && (
             <a data-testid="abrir-trace" href={`/traces/${node.id}`}>
-              Abrir o trace
+              {t("Abrir o trace")}
             </a>
           )}
           {voltar && (
             <button type="button" data-testid="detail-voltar-grupo" onClick={voltar}>
-              Voltar ao grupo
+              {t("Voltar ao grupo")}
             </button>
           )}
         </>
       }
     >
-        <div role="tablist" aria-label="Abas do detalhe" className="abas-detalhe" onKeyDown={teclas}>
-          {ABAS.map((t) => (
+        <div role="tablist" aria-label={t("Abas do detalhe")} className="abas-detalhe" onKeyDown={teclas}>
+          {ABAS.map((a) => (
             <button
-              key={t.id}
+              key={a.id}
               type="button"
               role="tab"
-              id={`detail-tab-${t.id}`}
-              data-testid={`detail-tab-${t.id}`}
-              aria-selected={aba === t.id}
-              aria-controls={`detail-painel-${t.id}`}
-              aria-label={t.nome}
-              title={t.dica}
-              tabIndex={aba === t.id ? 0 : -1}
-              onClick={() => setAba(t.id)}
+              id={`detail-tab-${a.id}`}
+              data-testid={`detail-tab-${a.id}`}
+              aria-selected={aba === a.id}
+              aria-controls={`detail-painel-${a.id}`}
+              aria-label={a.nome && t(a.nome)}
+              title={a.dica && t(a.dica)}
+              tabIndex={aba === a.id ? 0 : -1}
+              onClick={() => setAba(a.id)}
             >
-              {t.label}
+              {t(a.label)}
             </button>
           ))}
         </div>
@@ -373,9 +413,9 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
               "contexto",
               <>
                 {detail.contexto.length ? (
-                  <Limitada testid="detail-partes" itens={detail.contexto} render={(p, i) => <Trecho key={i} testid="detail-parte" titulo={p.nome} texto={p.texto} cortada={p.cortada} />} />
+                  <Limitada testid="detail-partes" itens={detail.contexto} render={(p, i) => <Trecho key={i} testid="detail-parte" titulo={traduz(p.nome)} texto={p.texto} cortada={p.cortada} />} />
                 ) : (
-                  <p>{vazio}</p>
+                  <p>{t(vazio)}</p>
                 )}
               </>,
             )}
@@ -390,16 +430,17 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
                       <Trecho
                         key={i}
                         testid="detail-passo"
-                        titulo={p.nome ? `${PAPEL[p.papel]} · ${p.nome}` : PAPEL[p.papel]}
-                        texto={textoDoPasso(p)}
+                        titulo={p.nome ? `${t(PAPEL[p.papel])} · ${p.nome}` : t(PAPEL[p.papel])}
+                        // com texto, é dado e sai igual; sem ele, é a frase do site
+                        texto={p.texto ? textoDoPasso(p) : t(textoDoPasso(p) as Chave)}
                         cortada={p.cortada}
                       />
                     )}
                   />
                 ) : (
-                  <p>{vazio}</p>
+                  <p>{t(vazio)}</p>
                 )}
-                {rodape(detail.passos, emAndamento) && <p>{rodape(detail.passos, emAndamento)}</p>}
+                {rodape(detail.passos, emAndamento) && <p>{t(rodape(detail.passos, emAndamento)!)}</p>}
               </>,
             )}
             {panel(
@@ -407,7 +448,7 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
               detail.decisoes.length ? (
                 <Decisoes decisoes={detail.decisoes} />
               ) : (
-                <p>Nenhuma decisão registrada pela fonte</p>
+                <p>{t("Nenhuma decisão registrada pela fonte")}</p>
               ),
             )}
             {panel(
@@ -416,20 +457,20 @@ function DetalheAgente({ run, agente, vez, onClose, voltar }: { run: string; age
                 <dl className="fields">
                   {LINHAS_TOKENS.map((l) => (
                     <div key={l.campo} data-field={l.campo}>
-                      <dt>{LABELS[l.campo]}</dt>
+                      <dt>{t(LABELS[l.campo]!)}</dt>
                       <dd>
                         <Num text={int(l.valor(detail.tokens))} src={{ field: l.campo, runs: agente }} />
                       </dd>
                     </div>
                   ))}
                   <div data-field="usd">
-                    <dt>{LABELS.usd}</dt>
+                    <dt>{t(LABELS.usd!)}</dt>
                     <dd>
                       <Num text={custo(detail.tokens)} src={{ field: "usd", runs: agente }} />
                     </dd>
                   </div>
                 </dl>
-                <h3>Chamadas</h3>
+                <h3>{t("Chamadas")}</h3>
                 <Chamadas chamadas={detail.chamadas} />
               </>,
             )}

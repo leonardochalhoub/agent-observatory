@@ -1,0 +1,66 @@
+/* pontos e épico que se mudam na página da tarefa, e o diálogo do épico novo. Cores e formas: as da aba Agile (agile.css) */
+.agile .campo { display: inline-flex; align-items: center; gap: 8px; max-width: calc(100% + 16px); margin: -4px -8px; padding: 4px 8px; border-radius: 8px; font: inherit; text-align: left; color: var(--color-ink); }
+.agile .campo:is(:hover, [aria-expanded="true"]) { background: var(--passa); }
+.campo > svg { margin-left: 2px; color: var(--fraco); }
+.campo .agile-marca { align-self: start; margin: 3px 0; flex: none; }
+/* não deu para guardar: o valor de antes volta e o aviso fica no próprio campo */
+.campo-falha { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--erro-t); }
+.agile .campo-falha button { min-height: 24px; font-size: 12px; line-height: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--color-ink); }
+.agile-lista { position: fixed; inset: auto; z-index: 30; width: min(340px, calc(100vw - 32px)); margin: 0; padding: 4px; overflow-y: auto; border: 1px solid var(--contorno); border-radius: 12px; background: var(--color-subtle); box-shadow: 0 8px 24px rgb(0 0 0 / .3); color: var(--color-body); scroll-padding: 32px 0 56px; }
+/* o título fica parado no alto enquanto a lista rola; o item levado à vista não fica por baixo dele nem do pé */
+.agile-lista .cab { position: sticky; top: -4px; z-index: 1; margin-top: -4px; padding: 8px 12px 4px; font-size: 12px; line-height: 16px; color: var(--fraco); background: var(--color-subtle); }
+.agile .agile-lista .fecha { display: none; }
+.agile .agile-lista button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 400; text-align: left; color: var(--color-body); }
+.agile .agile-lista button:is(:hover, :focus-visible) { background: var(--passa); }
+.agile .agile-lista button:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
+.agile .agile-lista button[aria-current="true"] { background: var(--trilho); font-weight: 600; color: var(--color-ink); }
+.agile-lista .agile-pontos { justify-self: start; min-width: 30px; }
+.agile-lista .agile-chave { white-space: nowrap; }
+/* a ação fica sempre à vista: a lista rola por baixo dela */
+.agile-lista .fim { position: sticky; bottom: -4px; margin: 0 -4px -4px; padding: 4px; border-top: 1px solid var(--linha); background: var(--color-subtle); }
+.agile .agile-lista button.acao { font-weight: 600; color: var(--color-ink); }
+.agile-dialogo { width: min(480px, calc(100vw - 32px)); margin: auto; padding: 24px; border: 1px solid var(--contorno); border-radius: 16px; background: var(--color-subtle); color: var(--color-body); box-shadow: 0 16px 48px rgb(0 0 0 / .3); font-size: 14px; line-height: 20px; }
+.agile-dialogo::backdrop { background: rgb(0 0 0 / .4); }
+.agile-dialogo h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; color: var(--color-ink); }
+.agile-dialogo h2 + p { margin: 0 0 16px; font-size: 13px; line-height: 18px; color: var(--fraco); }
+.agile-dialogo .rotulo { display: block; margin: 14px 0 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
+.agile-dialogo :is(input, textarea) { display: block; width: 100%; min-height: 40px; padding: 9px 12px; border: 1px solid var(--color-control-border); border-radius: 8px; background: light-dark(var(--color-subtle), var(--color-canvas)); font: inherit; color: var(--color-ink); }
+.agile-dialogo textarea { min-height: 72px; resize: vertical; }
+.agile-dialogo ::placeholder { color: var(--fraco); opacity: 1; }
+.agile-dialogo :is(input, textarea):focus-visible { outline: 2px solid var(--color-strong); outline-offset: 1px; }
+.agile-dialogo [aria-invalid="true"] { border-color: var(--erro-t); }
+.agile-dialogo .erro { margin-top: 6px; font-size: 13px; line-height: 18px; color: var(--erro-t); }
+.agile-cores { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -11px; }
+/* rádio de verdade, escondido: as setas do teclado já funcionam */
+.agile-cores label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; cursor: pointer; }
+.agile-dialogo .agile-cores input { position: absolute; inset: 0; width: 44px; min-height: 0; height: 44px; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.agile-cores label:hover { background: var(--passa); }
+.agile-cores label:has(:checked) { box-shadow: inset 0 0 0 2px var(--color-ink); }
+.agile-cores label:has(:focus-visible) { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+.agile-cores label:not(:has(:checked)) svg { display: none; }
+.agile-cores i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: var(--epico); color: var(--color-subtle); }
+.agile-dialogo .pe { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.agile .agile-dialogo .pe button { min-height: 32px; padding: 0 15px; border: 1px solid var(--color-control-border); border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--color-ink); }
+.agile .agile-dialogo .pe button:hover { background: var(--passa); }
+.agile .agile-dialogo .pe button[type="submit"] { border-color: transparent; background: light-dark(#18181b, #f4f4f5); color: light-dark(#fafafa, #18181b); }
+/* a última linha de cada factory aberta, na árvore */
+.agile .agile-novo { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 44px; padding: 0 16px 0 48px; border-top: 1px solid var(--linha); font-size: 13px; line-height: 20px; font-weight: 600; text-align: left; color: var(--color-muted); }
+.agile .agile-novo:hover { background: var(--realce); color: var(--color-ink); }
+.agile .agile-novo:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
+.agile .agile-lista [aria-current="true"] .refere { font-weight: 400; }
+@media (max-width: 1199px) {
+  .agile .campo { min-height: 44px; margin: -6px -8px; }
+  .agile .agile-lista button { min-height: 44px; }
+  .agile .agile-dialogo .pe button, .agile .campo-falha button { min-height: 44px; }
+}
+@media (max-width: 899px) {
+  .agile-dialogo { padding: 20px; }
+  .agile-lista .cab { display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 12px; }
+  .agile-lista { scroll-padding-top: 48px; }
+  .agile .agile-lista .fecha { display: grid; grid-template-columns: 1fr; place-items: center; width: 44px; min-height: 44px; padding: 0; color: var(--color-muted); }
+  .agile-cores { display: grid; grid-template-columns: repeat(4, 44px); gap: 4px 8px; }
+  .agile-dialogo :is(input, textarea) { font-size: 16px; }
+}
+@media (max-width: 700px) {
+  .agile .agile-novo { padding: 0 14px 0 44px; }
+}

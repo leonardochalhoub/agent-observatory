@@ -26,9 +26,9 @@ test("QT-1 worker chamado direto: diz quem chamou, que foi sem supervisor, e mos
     await page.setViewportSize({ width: w, height: h });
     await page.goto(app.url(`/?run=${app.runId("qc-direto")}`));
     const parte = page.getByTestId("parte-de");
-    await expect(parte).toHaveText(/^Chamado por .+, sem supervisor$/);
+    await expect(parte).toHaveText(/^Chamado por .+, sem SUPERVISOR$/);
     await expect(parte.getByRole("link")).toHaveAttribute("href", `/?run=${app.runId("qc-conversa")}`);
-    await expect(page.getByTestId("cab-contagem")).toHaveText("1 worker");
+    await expect(page.getByTestId("cab-contagem")).toHaveText("1 WORKER");
     await expect(node(page, "qc-direto").getByTestId("node-especialista")).toHaveText("python-developer · AgentSpec");
     await expect(page.getByText(/conversa direta|não declarado/)).toHaveCount(0);
   }
@@ -38,15 +38,15 @@ test("QT-2 worker de um supervisor, e o próprio supervisor: quem chamou, sem o 
   const app = await start({ prepare, calls: undefined });
   await page.goto(app.url(`/?run=${app.runId("qc-w")}`));
   await expect(page.getByTestId("parte-de")).toHaveText(/^Chamado por .+/);
-  await expect(page.getByTestId("parte-de")).not.toContainText("sem supervisor");
+  await expect(page.getByTestId("parte-de")).not.toContainText("sem SUPERVISOR");
   await page.goto(app.url(`/?run=${app.runId("qc-sup")}`));
-  await expect(page.getByTestId("cab-contagem")).toHaveText("1 supervisor · 1 worker · 0 juízes");
-  await expect(page.getByTestId("parte-de")).not.toContainText("sem supervisor");
+  await expect(page.getByTestId("cab-contagem")).toHaveText("1 SUPERVISOR · 1 WORKER · 0 JUÍZES");
+  await expect(page.getByTestId("parte-de")).not.toContainText("sem SUPERVISOR");
 });
 
 test("QT-3 conversa comum que chamou agentes: a contagem não inventa supervisor sozinho", async ({ page, start }) => {
   const app = await start({ prepare, calls: undefined });
   await page.goto(app.url(`/?run=${app.runId("qc-conversa")}`));
   await expect(page.getByTestId("parte-de")).toHaveCount(0);
-  await expect(page.getByTestId("cab-contagem")).toHaveText("1 supervisor · 3 workers · 0 juízes");
+  await expect(page.getByTestId("cab-contagem")).toHaveText("1 SUPERVISOR · 3 WORKERS · 0 JUÍZES");
 });

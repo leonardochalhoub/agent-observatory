@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { especialistaRotulo } from "@/lib/papel";
+import { especialistaRotulo, papelNaTela } from "@/lib/papel";
+import { type Chave, localAtual, t, traduz } from "@/lib/idioma";
 import { acimaDe200k } from "@/lib/detalhe";
 import type { Node } from "@/server/metrics";
 import { esforcoTexto } from "@/lib/esforco";
@@ -7,7 +8,8 @@ import { temperature } from "@/lib/temperature";
 import { comHora, cortaNome, tituloDoNo } from "@/lib/titulo";
 import { Capped } from "./Capped";
 import type { Abrir } from "./Detail";
-import { dataCurta, dateTime, duration, firstLine, int, NO_DATA, STATUS, usd } from "./format";
+import { dataCurta, dateTime, duration, firstLine, int, modeloCurto, NO_DATA, STATUS, usd } from "./format";
+import { useIdioma } from "./Idioma";
 import { Num } from "./Provenance";
 import { nomeDoJuiz } from "./Timeline";
 
@@ -37,8 +39,8 @@ export const COLUNAS = [
 export type ColunaId = (typeof COLUNAS)[number]["id"];
 /** Valor para ordenar: número (datas em ms, tokens, custo) ou texto. `null` = ausente. */
 export type Ordem = number | string | null;
-/** `completo`: texto inteiro quando `texto` foi cortado; vai no `title` da célula. */
-export type Celula = { texto: string; ordem: Ordem; completo?: string };
+/** `completo`: texto inteiro quando `texto` foi cortado; vai no `title` da célula. `modelo`: nome técnico, só na coluna do modelo. */
+export type Celula = { texto: string; ordem: Ordem; completo?: string; modelo?: string };
 export type Celulas = Record<ColunaId, Celula>;
 export type Direcao = "asc" | "desc";
 export type Ordenacao = { coluna: ColunaId; direcao: Direcao };
@@ -49,7 +51,7 @@ const CAMPO: Partial<Record<ColunaId, string>> = {
   custo: "usd", inicio: "inicio", fim: "fim", duracao: "duracao", contexto: "contexto",
 };
 
-const EM_ANDAMENTO = "em andamento";
+const EM_ANDAMENTO: Chave = "em andamento";
 const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
 
 /**
@@ -59,11 +61,12 @@ const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
  */
 export function celulas(no: Node, _agora: number, nomeComHora?: string): Celulas {
   const m = no.own;
-  const t = m.tokens;
+  const tk = m.tokens;
   const temp = temperature(no.model, no.source);
   const rodando = m.endedAt === null;
-  const cacheEscrita = t.cacheWriteShort === null && t.cacheWriteLong === null ? null : (t.cacheWriteShort ?? 0) + (t.cacheWriteLong ?? 0);
-  const papel = no.papel === "juiz" ? ["juiz", nomeDoJuiz(no.name)].filter(Boolean).join(" ") : no.papel;
+  const cacheEscrita = tk.cacheWriteShort === null && tk.cacheWriteLong === null ? null : (tk.cacheWriteShort ?? 0) + (tk.cacheWriteLong ?? 0);
+  const nomeDoPapel = papelNaTela(no.papel);
+  const papel = no.papel === "juiz" ? [nomeDoPapel, nomeDoJuiz(no.name)].filter(Boolean).join(" ") : nomeDoPapel;
   const especialista = especialistaRotulo(no);
   const titulo = tituloDoNo({ name: no.name, model: no.model, juiz: no.papel === "juiz" });
   const completo = nomeComHora ?? titulo;
@@ -73,22 +76,22 @@ export function celulas(no: Node, _agora: number, nomeComHora?: string): Celulas
     papel: { texto: papel, ordem: papel },
     nome: { texto: cortaNome(firstLine(titulo), 60 - [...sufixo].length) + sufixo, ordem: firstLine(completo) || null, completo },
     especialista: { texto: especialista, ordem: no.especialista ? especialista : null },
-    modelo: { texto: no.model ?? NO_DATA, ordem: no.model },
-    temperatura: { texto: temp.text, ordem: temp.source === null ? null : temp.text },
+    modelo: { texto: modeloCurto(no.model) ?? t(NO_DATA), ordem: no.model, modelo: no.model ?? undefined },
+    temperatura: { texto: traduz(temp.text), ordem: temp.source === null ? null : temp.text },
     esforco: { texto: esforcoTexto(no.effort), ordem: no.effort },
     inicio: { texto: dataCurta(m.startedAt), ordem: ms(m.startedAt), completo: dateTime(m.startedAt) },
     fim: rodando
-      ? { texto: EM_ANDAMENTO, ordem: ms(m.endedAt) }
+      ? { texto: t(EM_ANDAMENTO), ordem: ms(m.endedAt) }
       : { texto: dataCurta(m.endedAt), ordem: ms(m.endedAt), completo: dateTime(m.endedAt) },
-    duracao: { texto: rodando ? EM_ANDAMENTO : duration(m.durationMs), ordem: rodando ? null : m.durationMs },
-    entrada: { texto: int(t.input), ordem: t.input },
-    saida: { texto: int(t.output), ordem: t.output },
-    total: { texto: int(t.total), ordem: t.total },
+    duracao: { texto: rodando ? t(EM_ANDAMENTO) : duration(m.durationMs), ordem: rodando ? null : m.durationMs },
+    entrada: { texto: int(tk.input), ordem: tk.input },
+    saida: { texto: int(tk.output), ordem: tk.output },
+    total: { texto: int(tk.total), ordem: tk.total },
     cacheEscrita: { texto: int(cacheEscrita), ordem: cacheEscrita },
-    cacheLeitura: { texto: int(t.cacheRead), ordem: t.cacheRead },
+    cacheLeitura: { texto: int(tk.cacheRead), ordem: tk.cacheRead },
     custo: { texto: usd(m.nanoUsd, m.missing), ordem: m.nanoUsd },
     contexto: { texto: int(no.maxContext), ordem: no.maxContext },
-    estado: { texto: STATUS[no.status] ?? no.status, ordem: no.status },
+    estado: { texto: traduz(STATUS[no.status] ?? no.status), ordem: no.status },
   };
 }
 
@@ -103,7 +106,7 @@ export function ordenar<L extends { celulas: Celulas }>(linhas: L[], coluna: Col
     const y = b.celulas[coluna].ordem;
     if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
     // cada coluna tem um só tipo de ordem: texto ou número
-    const cmp = typeof x === "string" ? x.localeCompare(String(y), "pt-BR") : (x as number) - (y as number);
+    const cmp = typeof x === "string" ? x.localeCompare(String(y), localAtual()) : (x as number) - (y as number);
     return cmp * sinal;
   });
 }
@@ -125,6 +128,7 @@ export function ariaSort(atual: Ordenacao | null, coluna: ColunaId): "ascending"
  * cabeçalho troca a ordem. Linhas focáveis por Tab; clique ou Enter/espaço na linha abre o detalhe.
  */
 export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao; abrir?: Abrir }) {
+  useIdioma();
   const [ordem, setOrdem] = useState<Ordenacao | null>(sort ?? null);
   const caixa = useRef<HTMLDivElement>(null);
   // mede a distância do topo da caixa até o topo do documento; a altura máxima do CSS usa essa distância para caber na janela
@@ -153,7 +157,7 @@ export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao
                 {COLUNAS.map((c) => (
                   <th key={c.id} scope="col" data-coluna={c.id} aria-sort={ariaSort(ordem, c.id)}>
                     <button type="button" onClick={() => setOrdem(proximaOrdem(ordem, c.id))}>
-                      {c.rotulo}
+                      {t(c.rotulo)}
                       {ordem?.coluna === c.id && <span className="seta" aria-hidden="true">{ordem.direcao === "asc" ? "▲" : "▼"}</span>}
                     </button>
                   </th>
@@ -181,9 +185,9 @@ export function Tabela({ nodes, sort, abrir }: { nodes: Node[]; sort?: Ordenacao
                     // contexto sem valor não tem chamada a apontar: texto puro, sem data-field
                     const comFonte = campo !== undefined && (c.id !== "contexto" || l.celulas.contexto.ordem !== null);
                     return (
-                      <td key={c.id} data-coluna={c.id} data-field={comFonte ? campo : undefined} title={l.celulas[c.id].completo}>
+                      <td key={c.id} data-coluna={c.id} data-field={comFonte ? campo : undefined} title={l.celulas[c.id].completo} data-operacao={c.id === "nome" ? true : undefined}>
                         {/* o data-field fica no td; o Num não repete (dois data-field no mesmo número) */}
-                        {comFonte ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} /> : c.id === "nome" ? <span className="nome-clamp">{l.celulas[c.id].texto}</span> : l.celulas[c.id].texto}
+                        {comFonte ? <Num text={l.celulas[c.id].texto} src={{ field: campo, runs: String(l.id) }} /> : c.id === "nome" ? <span className="nome-clamp">{l.celulas[c.id].texto}</span> : l.celulas[c.id].modelo ? <strong title={l.celulas[c.id].modelo}>{l.celulas[c.id].texto}</strong> :l.celulas[c.id].texto}
                         {c.id === "contexto" && l.acima && <strong className="selo-warn"> ▲ &gt;200k</strong>}
                       </td>
                     );

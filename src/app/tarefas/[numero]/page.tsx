@@ -17,7 +17,7 @@ import { useIdioma } from "@/components/Idioma";
 import { linhaAcima, type Dado, type Foto } from "@/components/foto";
 import { TextoDoItem } from "@/components/TextoDoItem";
 import { ICONE_ESTADO } from "@/lib/estado";
-import { datas, localAtual, t as traducao } from "@/lib/idioma";
+import { datas, localAtual, t as traducao, traduz } from "@/lib/idioma";
 import { dia, estadoDaTarefa, nomeDoDespacho, ordemDosDespachos, semSupervisor, vivo } from "@/lib/tarefa";
 import type { Historia as HistoriaDaConversa } from "@/server/agile/conversas";
 import type { Passo } from "@/server/recorte";
@@ -96,8 +96,8 @@ function estadoDo(d: DespachoArquitetura): EstadoDoDespacho {
 
 /** Quanto tempo o despacho parado está assim, a partir do último evento; sem evento, diz só que está parado. */
 function paradoHa(ultimoEvento: string | null): string {
-  if (!ultimoEvento) return "parado (sem evento registrado)";
-  return `parado há ${duration(Date.now() - Date.parse(ultimoEvento))} (último evento em ${dateTime(ultimoEvento)})`;
+  if (!ultimoEvento) return traducao("parado (sem evento registrado)");
+  return traducao("parado há {tempo} (último evento em {quando})", { tempo: duration(Date.now() - Date.parse(ultimoEvento)), quando: dateTime(ultimoEvento) });
 }
 
 /** A foto de uma tarefa com um grupo só: a tarefa inteira, com o bot, a criação e, se há chamadas, a duração e os totais. */
@@ -111,13 +111,13 @@ function fotoDaTarefa(t: Arquitetura["tarefa"], notas: string[], ctx: Contexto):
   ];
   if (calls > 0) {
     dados.push(["Duração", durationMs === null ? null : duration(durationMs)]);
-    dados.push(["Equivalente em API", nanoUsd === null ? "custo não calculado: falta o preço deste modelo" : usd(nanoUsd, missing)]);
+    dados.push(["Equivalente em API", nanoUsd === null ? traducao("custo não calculado: falta o preço deste modelo") : usd(nanoUsd, missing)]);
     dados.push(["Total de tokens", tokens === null ? null : compacto(tokens)]);
   }
   return {
     acima: linhaAcima(ctx.passos, ["Tarefa"]),
     titulo: t.titulo,
-    situacao: { icone: estado.icone, texto: estado.texto, cor: estado.cor },
+    situacao: { icone: estado.icone, texto: traduz(estado.texto), cor: estado.cor },
     dados,
     paineis: ctx.run === null ? [] : [{ run: ctx.run, notas }],
     pronta: ctx.pronta,
@@ -127,14 +127,14 @@ function fotoDaTarefa(t: Arquitetura["tarefa"], notas: string[], ctx: Contexto):
 /** A foto de um despacho: com um só, a tarefa inteira; com vários, o grupo dele, com o nome, a situação e os números dele. */
 function fotoDoDespacho(t: Arquitetura["tarefa"], d: DespachoArquitetura, n: number, total: number, agora: number, ctx: Pick<Contexto, "passos" | "pronta">): Foto {
   const estado = estadoDo(d);
-  const notas = [estado.motivo, d.parado ? paradoHa(d.ultimoEvento) : null].filter((x): x is string => x !== null);
+  const notas = [estado.motivo && traduz(estado.motivo), d.parado ? paradoHa(d.ultimoEvento) : null].filter((x): x is string => x !== null);
   const run = d.supervisor === null ? null : String(d.supervisor);
   if (total === 1) return fotoDaTarefa(t, notas, { ...ctx, run });
   const nome = nomeDoDespacho(d.titulo, t.titulo, d.inicio, agora);
   return {
     acima: linhaAcima(ctx.passos, ["Tarefa {n}", { n: t.titulo }], ["grupo {n} de {total}", { n, total }]),
     titulo: nome,
-    situacao: { icone: estado.simbolo, texto: estado.rotulo, cor: estado.cor },
+    situacao: { icone: estado.simbolo, texto: traduz(estado.rotulo), cor: estado.cor },
     dados: [
       ["Bot", t.bot],
       ["Início", d.inicio === null ? null : dateTime(d.inicio)],
@@ -225,13 +225,12 @@ function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir,
     return () => observador.disconnect();
     // o grupo recolhido desmonta o grafo: ao abrir de novo, o celular abre o grafo outra vez
   }, [aberto, sozinho]);
-  const classe = d.parado ? "despacho despacho-parado" : "despacho";
   const corpo = (
     <>
-      {estado.motivo && <p data-testid="despacho-motivo">{estado.motivo}</p>}
+      {estado.motivo && <p data-testid="despacho-motivo">{traduz(estado.motivo)}</p>}
       {d.parado && <p data-testid="despacho-parado-ha">{paradoHa(d.ultimoEvento)}</p>}
       {run === null ? (
-        <p className="muted">Sem registro da conversa deste supervisor</p>
+        <p className="muted">{traducao("Sem registro da conversa deste SUPERVISOR")}</p>
       ) : (
         <Graph run={run} abrir={abrir(run)} agente={detalhe?.run === run ? detalhe.agente : null} passos={false} foto={foto} cabe />
       )}
@@ -239,15 +238,15 @@ function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir,
   );
   if (sozinho)
     return (
-      <section ref={secao} data-testid="despacho" className={`${classe} sozinho`}>
+      <section ref={secao} data-testid="despacho" className={`despacho${d.parado ? " despacho-parado" : ""} sozinho`}>
         <div className="despacho-corpo">{corpo}</div>
       </section>
     );
   return (
-    <section ref={secao} data-testid="despacho" className={classe}>
+    <section ref={secao} data-testid="despacho" className={`despacho${d.parado ? " despacho-parado" : ""}`}>
       {run !== null && (
         <a data-testid="despacho-execucao" className="despacho-execucao" href={`/?run=${run}`}>
-          Execução →
+          {traducao("Execução →")}
         </a>
       )}
       <details open={aberto} onToggle={(e) => alterna(e.currentTarget.open)}>
@@ -255,12 +254,12 @@ function Despacho({ d, sozinho, n, total, agora, tarefa, aberto, alterna, abrir,
           <span className="seta-grupo" aria-hidden="true">
             {aberto ? "▾" : "▸"}
           </span>
-          <span className="ordem">{`${n} de ${total}`}</span>
-          {vivo(d.estadoAgente?.codigo) && <span className="agora">agora</span>}
+          <span className="ordem">{traducao("{n} de {total}", { n, total })}</span>
+          {vivo(d.estadoAgente?.codigo) && <span className="agora">{traducao("agora")}</span>}
           <h2>{nomeDoDespacho(d.titulo, tarefa, d.inicio, agora)}</h2>
           <span data-testid="despacho-estado" data-cor={estado.cor} className="estado-despacho">
             {estado.simbolo && <span aria-hidden="true">{estado.simbolo} </span>}
-            {estado.rotulo}
+            {traduz(estado.rotulo)}
           </span>
           {d.total.nanoUsd !== null && <span data-testid="despacho-total">{usd(d.total.nanoUsd, d.total.missing)}</span>}
         </summary>
@@ -330,11 +329,11 @@ export default function Page() {
     return (
       <main>
         <div data-testid="tarefa-nao-achada">
-          <Estado tipo="vazio" texto="Tarefa não encontrada" acao={{ rotulo: "Voltar às tarefas", href: "/tarefas" }} />
+          <Estado tipo="vazio" texto={traducao("Tarefa não encontrada")} acao={{ rotulo: traducao("Voltar às tarefas"), href: "/tarefas" }} />
         </div>
       </main>
     );
-  if (carga.estado === "falhou") return <main><Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /></main>;
+  if (carga.estado === "falhou") return <main><Estado tipo="erro" acao={{ rotulo: traducao("Tentar de novo"), onClick: tentar }} /></main>;
 
   const { tarefa: t, despachos } = carga.dados;
   const agora = Date.now();
@@ -392,7 +391,7 @@ export default function Page() {
         <h1>{t.titulo}</h1>
         <span data-testid="tarefa-estado" data-cor={estado.cor} className="pilula">
           <span aria-hidden="true">{estado.icone} </span>
-          {estado.texto}
+          {traduz(estado.texto)}
         </span>
         {revisao !== null && (
           <span data-testid="tag-revisao" className="pilula">
@@ -408,7 +407,7 @@ export default function Page() {
             aria-controls="painel-tarefa"
             aria-selected={aba === "arquitetura"}
             aria-disabled={desligada || undefined}
-            title={desligada ? traducao("A arquitetura aparece quando o supervisor for chamado.") : undefined}
+            title={desligada ? traducao("A arquitetura aparece quando o SUPERVISOR for chamado.") : undefined}
             tabIndex={aba === "arquitetura" ? 0 : -1}
             onClick={() => trocaAba("arquitetura")}
             onKeyDown={setas}
@@ -460,9 +459,9 @@ export default function Page() {
           <div className="tarefa-faixa-linha">
             <ul data-testid="tarefa-faixa" className="tarefa-faixa">
               <li>{t.bot}</li>
-              {t.criadaEm !== null && <li>{dia(t.criadaEm)}</li>}
+              {t.criadaEm !== null && <li>{datas(dia(t.criadaEm))}</li>}
               {calls > 0 && t.total.durationMs !== null && (
-                <li title="Do primeiro início ao último fim dos agentes desta tarefa">{duration(t.total.durationMs)}</li>
+                <li title={traducao("Do primeiro início ao último fim dos agentes desta tarefa")}>{duration(t.total.durationMs)}</li>
               )}
               {calls > 0 && t.total.durationMs !== null && (
                 <li className="tarefa-tempo">
@@ -471,11 +470,11 @@ export default function Page() {
                 </li>
               )}
               {calls > 0 && (
-                <li title="Equivalente em API, inclusive os despachos parados">
-                  {t.total.nanoUsd === null ? "custo não calculado: falta o preço deste modelo" : usd(t.total.nanoUsd, t.total.missing)}
+                <li title={traducao("Equivalente em API, inclusive os despachos parados")}>
+                  {t.total.nanoUsd === null ? traducao("custo não calculado: falta o preço deste modelo") : usd(t.total.nanoUsd, t.total.missing)}
                 </li>
               )}
-              {calls > 0 && tokens !== null && <li className="tarefa-tokens" title={int(tokens)}>{`${compacto(tokens)} tokens`}</li>}
+              {calls > 0 && tokens !== null && <li className="tarefa-tokens" title={int(tokens)}>{traducao("{n} tokens", { n: compacto(tokens) })}</li>}
             </ul>
             {varios && atual && aba === "arquitetura" && (
               <SeletorSupervisor
@@ -503,7 +502,7 @@ export default function Page() {
             {aba === "arquitetura" ? (
               sem ? (
                 <section data-testid="tarefa-espera" data-cor={estado.cor} className="tarefa-espera">
-                  <p>{sem[0]}</p>
+                  <p>{traduz(sem[0])}</p>
                   {sem[1] && <p>{sem[1]}</p>}
                   {comResumo && (
                     <div className="tarefa-resumo-bloco">
@@ -534,7 +533,7 @@ export default function Page() {
               <>
                 {desligada && sem && (
                   <section data-testid="tarefa-espera" data-cor={estado.cor} className="tarefa-espera na-spec">
-                    <p>{sem[0]}</p>
+                    <p>{traduz(sem[0])}</p>
                   </section>
                 )}
                 <Spec

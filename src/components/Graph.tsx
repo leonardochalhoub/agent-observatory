@@ -5,11 +5,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { alturaEstreita, cantoLivre, CARD_W, foraDaVista, LARGURA_ESTREITA, layoutGraph, openView, porFileiraDaJanela, reenquadra, sobrepoe } from "@/lib/graph-layout";
 import { caixaDaTarefa, type LugarLegenda } from "@/lib/tarefa-cabe";
 import { esforcoTexto } from "@/lib/esforco";
-import { classeDaAbertura, especialistaRotulo, rotuloPapel, tiposDoGrupo } from "@/lib/papel";
+import { catalogoNaTela, classeDaAbertura, especialistaRotulo, rotuloPapel, tipoDoJuiz, tiposDoGrupo } from "@/lib/papel";
 import { comHora, tituloDoNo } from "@/lib/titulo";
 import { estadoDaCaixa, giram, vereditoTexto } from "@/lib/caixa";
 import { ICONE_ESTADO } from "@/lib/estado";
-import { t, traduz } from "@/lib/idioma";
+import { t, traduz, type Chave } from "@/lib/idioma";
 import { juntaTentativas, type Juntada, type Trabalho } from "@/lib/tentativas";
 import type { PassoDaTela } from "@/lib/agora-texto";
 import { ConteudoFila, LinhaDaFila } from "./Agora";
@@ -21,7 +21,7 @@ import { Balao } from "./Balao";
 import type { Abrir } from "./Detail";
 import { Estado } from "./Estado";
 import { useBusca } from "./data";
-import { dateTime, duration, firstLine, int, usd } from "./format";
+import { contagem, dateTime, duration, firstLine, int, modeloCurto, usd } from "./format";
 import { Num } from "./Provenance";
 import { abre } from "./openable";
 import { Spans } from "./Spans";
@@ -30,17 +30,16 @@ import { useCaminho } from "./Caminho";
 import { BaixarImagem } from "./BaixarImagem";
 import { linhaAcima, type Foto, type Rotulo } from "./foto";
 
-const NONE = "não registrado";
 // o nome de cada tipo é o aria-label da aresta e o texto da legenda; o traço é o mesmo na aresta e na legenda
-const NOME = { spawn: "delegou", retorno: "retorno", evaluation: "avaliação", handoff: "passou a tarefa", participated: "participou" };
+const NOME = { spawn: "delegou", retorno: "retorno", evaluation: "avaliação", handoff: "passou a tarefa", participated: "participou" } satisfies Record<string, Chave>;
 const TRACO = { spawn: "none", retorno: "6 4", evaluation: "2 3", handoff: "10 3 2 3", participated: "1 4" };
 type Tipo = keyof typeof NOME;
-export const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" };
+export const STATE = { done: "concluído", failed: "falhou", running: "em andamento", idle: "ocioso", unknown: "desconhecido" } satisfies Record<string, Chave>;
 // a face mostra o estado com ícone e texto: a cor não é o único canal
 export const ICONE = { done: "✓", failed: "✕", running: "▶", idle: "○", unknown: "?" };
 // o motivo aparece embaixo da caixa só nestes estados (os que não afirmam sucesso nem andamento)
 const MOTIVO_NA_CAIXA = new Set(["falhou", "sem-resultado", "sem-sinal"]);
-const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? `equivalente ${NONE}` : usd(m.nanoUsd, m.missing));
+const cost = (m: { nanoUsd: number | null; missing: number }) => (m.nanoUsd === null ? t("equivalente não registrado") : usd(m.nanoUsd, m.missing));
 // ponta em px fixos: não cresce com o traço grosso da aresta ativa
 const SETA = { type: MarkerType.ArrowClosed, width: 32, height: 32, color: "var(--muted)", markerUnits: "userSpaceOnUse" };
 // retornos que chegam ao mesmo pai, cada um num ponto próprio
@@ -136,17 +135,22 @@ function resumo(membros: No[]) {
   if (membros[0]!.role !== "judge") {
     // membro de grupo nunca é a raiz: além de sub-worker e executor, o que sobra é worker
     const { papel } = membros[0]!;
-    return { titulo: `${membros.length} ${papel === "sub-worker" || papel === "executor" ? papel : "worker"}s`, custo };
+    // executor conta como WORKER
+    return { titulo: t(papel === "sub-worker" ? "{n} SUB-WORKERS" : "{n} WORKERS", { n: membros.length }), custo };
   }
-  const vereditos = new Map<string, number>();
+  const vereditos = new Map<ReturnType<typeof vereditoTexto>, number>();
   for (const n of membros) {
     const v = vereditoTexto(n.judgment?.verdict);
     vereditos.set(v, (vereditos.get(v) ?? 0) + 1);
   }
-  // em português e no plural quando passa de um: "6 aceitos · 2 refutados"; "sem veredito" não muda
-  const PLURAL: Record<string, string> = { aceito: "aceitos", refutado: "refutados" };
-  const contagem = [...vereditos].sort((a, b) => b[1] - a[1]).map(([v, q]) => `${q} ${q === 1 ? v : (PLURAL[v] ?? v)}`);
-  return { titulo: [`${membros.length} juízes`, ...tiposDoGrupo(membros), ...contagem].join(" · "), custo };
+  // cada contagem é uma frase inteira da tabela: "6 aceitos · 2 refutados"
+  const CONTA: Record<ReturnType<typeof vereditoTexto>, [um: Chave, varios: Chave]> = {
+    aceito: ["1 aceito", "{n} aceitos"],
+    refutado: ["1 refutado", "{n} refutados"],
+    "sem veredito": ["{n} sem veredito", "{n} sem veredito"],
+  };
+  const contados = [...vereditos].sort((a, b) => b[1] - a[1]).map(([v, q]) => contagem(q, ...CONTA[v]));
+  return { titulo: [t("{n} JUÍZES", { n: membros.length }), ...tiposDoGrupo(membros), ...contados].join(" · "), custo };
 }
 
 // F62: um nó sintético por passo na fila, só com a raiz rodando. Id negativo e fora de `trabalhos`: não entra em conta nenhuma.
@@ -169,7 +173,7 @@ function noDaFila(tree: Juntada) {
     chave: "",
     fila: passo,
   }));
-  const arestas: Arv["edges"] = nos.map((n) => ({ from: tree.root, to: n.id, kind: "spawn", evidence: "passo registrado pela Factory", inferred: false }));
+  const arestas: Arv["edges"] = nos.map((n) => ({ from: tree.root, to: n.id, kind: "spawn", evidence: "", inferred: false }));
   return { nos, arestas };
 }
 
@@ -194,7 +198,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const fullName = (n: Trabalho) => (n.tentativa === null ? titulos.get(n.id)! : n.name);
   const comFilhos = (n: Trabalho) => withSubtree(n) || n.antes.some((a) => withSubtree(a.no));
   const situacao = (n: Trabalho, estado: { texto: string }) =>
-    `${n.continuou ? traduz(estado.texto) : estado.texto}${n.tentativa === null ? "" : ` · ${t("{n}ª tentativa", { n: n.tentativa })}`}`;
+    `${traduz(estado.texto)}${n.tentativa === null ? "" : ` · ${t("{n}ª tentativa", { n: n.tentativa })}`}`;
   const nomeAcessivel = (n: Trabalho) => {
     const conta = comFilhos(n) ? n.subtree : n.own;
     return [firstLine(n.name), situacao(n, estadoDaCaixa(n)), t("{n} anteriores", { n: n.antes.length }), `${usd(conta.nanoUsd, conta.missing)} ${t("no total")}`].join(", ");
@@ -220,27 +224,37 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
   const card = (n: (typeof nodes)[number], estado = estados.get(n.id)!) => (
     <>
       <div>
-        {/* o papel é o texto original; o supervisor sai em maiúsculas só pelo CSS */}
+        {/* o papel sai pela tabela, já em maiúsculas */}
         <strong className={n.id === tree.root && n.papel === "supervisor" ? "rotulo-supervisor" : undefined}>
-          {n.layer === 0 ? `Juiz · ${n.judgment?.judgeType ?? NONE}` : rotuloPapel(n)}
+          {n.layer === 0 ? tipoDoJuiz(n.judgment?.judgeType) : rotuloPapel(n)}
         </strong>
       </div>
       <div>{firstLine(fullName(n))}</div>
       {n.layer !== 0 && (
-        <div data-testid="node-especialista">{n.especialista ? `${n.especialista.split(":").pop()!.trim()}${n.catalogo ? ` · ${n.catalogo}` : ""}` : <span className={classeDaAbertura(n.abertura)}>{especialistaRotulo(n)}</span>}</div>
+        <div data-testid="node-especialista">{n.especialista ? `${n.especialista.split(":").pop()!.trim()}${n.catalogo ? ` · ${catalogoNaTela(n.catalogo)}` : ""}` : <span className={classeDaAbertura(n.abertura)}>{especialistaRotulo(n)}</span>}</div>
       )}
-      <div>{n.model ?? NONE} · {esforcoTexto(n.effort)}</div>
+      <div>
+        {n.model ? (
+          <strong title={n.model} style={{ fontWeight: 600 }}>
+            {modeloCurto(n.model)}
+          </strong>
+        ) : (
+          t("não registrado")
+        )}
+        {" · "}
+        {esforcoTexto(n.effort)}
+      </div>
       {/* uma linha: ícone, espaço e texto, na cor do estado (CSS); o title traz o motivo ou, sem ele, de onde veio a leitura */}
-      <div data-testid="node-estado" title={estado.motivo ?? estado.prova}>
+      <div data-testid="node-estado" title={traduz(estado.motivo ?? estado.prova)}>
         <span aria-hidden="true">{n.continuou ? "↪" : ICONE_ESTADO[estado.codigo]}</span> {situacao(n, estado)}
       </div>
       {equipe(n) && <div data-testid="node-equipe" className="selo-warn">{equipe(n)}</div>}
       {estado.motivo && MOTIVO_NA_CAIXA.has(estado.codigo) && <div data-testid="node-motivo">{motivoCurto(estado.motivo)}</div>}
       {comFilhos(n) ? (
         <>
-          {own(n, "próprio: ")}
+          {own(n, `${t("próprio:")} `)}
           <div data-testid="node-subtree-usd">
-            com os filhos: <Num text={usd(n.subtree.nanoUsd, n.subtree.missing)} src={{ field: "usd", runs: n.subtreeRuns.join(",") }} field="usd" />
+            {t("com os filhos:")} <Num text={usd(n.subtree.nanoUsd, n.subtree.missing)} src={{ field: "usd", runs: n.subtreeRuns.join(",") }} field="usd" />
             {n.subtree.nanoUsd === null && ` · ${cost(n.subtree)}`}
             {n.tentativa !== null && ` ${t("no total")}`}
           </div>
@@ -287,7 +301,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
       <div data-testid="node-group" className="grafo-no" data-external-id={n.externalId}>
         <strong data-testid="grupo-resumo">{titulo}</strong>
         <div data-testid="grupo-resumo">{custo}</div>
-        <div className="muted" data-testid="grupo-resumo">Ver os {n.grupo.length}</div>
+        <div className="muted" data-testid="grupo-resumo">{t("Ver os {n}", { n: n.grupo.length })}</div>
       </div>
     );
   };
@@ -322,7 +336,7 @@ function build(tree: Arv, heights: Map<number, number>, fixas: Posicoes | null, 
     target: String(e.to),
     ...(e.kind === "spawn" && { type: "criacao", data: { dx: retorno(e.from) } }),
     // sem texto na aresta: o tipo vai no aria-label; a ativa diz "em andamento" nele
-    ariaLabel: NOME[e.kind as Tipo] + (running.has(e.to) ? " · em andamento" : ""),
+    ariaLabel: t(NOME[e.kind as Tipo]) + (running.has(e.to) ? ` · ${t("em andamento")}` : ""),
     // aresta ativa: traço mais grosso, sem animação
     style: {
       ...(e.kind !== "spawn" && { strokeDasharray: TRACO[e.kind as Tipo] }),
@@ -388,10 +402,10 @@ function Arvore({ arvore, abrir, comFilhos, estreito }: { arvore: ReturnType<typ
   const ocultas = todas.slice(VISIVEIS);
   return (
     <div className="graph-tree" data-testid="graph-tree">
-      {todas.length === 1 && fila.length === 0 && <p>Esta execução não delegou a ninguém</p>}
+      {todas.length === 1 && fila.length === 0 && <p>{t("Esta execução não delegou a ninguém")}</p>}
       {lista(supervisor)}
-      {grupo("Juízes", juizes)}
-      {grupo("Workers", trabalhadores)}
+      {grupo(t("JUÍZES"), juizes)}
+      {grupo(t("WORKERS"), trabalhadores)}
       {/* F62: fora dos grupos, para não entrar nas contagens; sem botão, porque não há o que abrir */}
       {fila.length > 0 && (
         <ul>
@@ -406,7 +420,7 @@ function Arvore({ arvore, abrir, comFilhos, estreito }: { arvore: ReturnType<typ
       )}
       {ocultas.length > 0 && (
         <details>
-          <summary>Mais {ocultas.length} itens</summary>
+          <summary>{t("Mais {n} itens", { n: ocultas.length })}</summary>
           <ul>{ocultas.map(item)}</ul>
         </details>
       )}
@@ -523,7 +537,12 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       const livreNaBarra = barra.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight) - usado - gaps;
       larguraLegendaMedida.current = larguraDaLegenda(box.current!.querySelector<HTMLElement>('[data-testid="graph-legend"]')) || larguraLegendaMedida.current;
       const rodape = document.querySelector<HTMLElement>('[data-testid="rodape"]')?.offsetHeight ?? 0;
-      const conta = caixaDaTarefa({ janela: window.innerHeight, topo, rodape, livreNaBarra, larguraLegenda: larguraLegendaMedida.current });
+      const linha = document.querySelector<HTMLElement>(".agora-frase");
+      const frase = linha ? linha.offsetHeight + parseFloat(getComputedStyle(linha).marginTop) : 0;
+      // o título em duas linhas empurra a caixa do mesmo jeito que a frase
+      const titulo = document.querySelector<HTMLElement>(".tarefa-topo h1");
+      const dobra = titulo ? Math.max(0, titulo.offsetHeight - parseFloat(getComputedStyle(titulo).lineHeight)) : 0;
+      const conta = caixaDaTarefa({ janela: window.innerHeight, topo, rodape, livreNaBarra, larguraLegenda: larguraLegendaMedida.current, frase: frase + dobra });
       setHeight(conta.caixa);
       setLugar(conta.legenda);
     };
@@ -653,13 +672,13 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
       observa.disconnect();
     };
   }, [instancia, escolhido]);
-  if (list && !known) return <Estado tipo="vazio" texto="Execução não encontrada." acao={{ rotulo: "Voltar às execuções", href: "/execucoes" }} />;
+  if (list && !known) return <Estado tipo="vazio" texto={t("Execução não encontrada.")} acao={{ rotulo: t("Voltar às execuções"), href: "/execucoes" }} />;
   if (!tree || !graph || !known) {
     const tentar = () => {
       lista.tentar();
       arvore.tentar();
     };
-    return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: "Tentar de novo", onClick: tentar }} /> : <Estado tipo="carregando" />;
+    return lista.falhou || arvore.falhou ? <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} /> : <Estado tipo="carregando" />;
   }
 
   const { nodes, flowNodes, flowEdges, legenda, denso, andando, arvore: grupos, conteineres } = graph;
@@ -717,7 +736,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
   return (
     <>
       <button type="button" className="abrir-grafo" aria-expanded={aberto} onClick={() => setAbertoEm(aberto ? null : run)}>
-        Abrir o grafo
+        {t("Abrir o grafo")}
       </button>
       {/* fechado, o grafo continua montado e medido (só invisível); a lista vem depois para não empurrar a caixa */}
       <div className={aberto ? "grafo-caixa" : "grafo-caixa fechado"}>
@@ -750,14 +769,14 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
         {/* tira no topo, dentro da caixa, à esquerda: os botões ficam fora da área do grafo, então nunca cobrem um nó */}
         <div className="graph-bar" data-mais={mais ? "" : undefined}>
           <div data-testid="graph-controls">
-            <button type="button" aria-label="Aproximar" onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
-            <button type="button" aria-label="Afastar" onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
-            <button type="button" onClick={alternaPausa} disabled={andando.length === 0} title={andando.length === 0 ? "Nada em movimento" : undefined}>
-              {pausado ? "Retomar movimento" : "Pausar movimento"}
+            <button type="button" className="barra-zoom" aria-label={t("Aproximar")} onClick={() => void flow.current?.zoomIn()}>+</button>{" "}
+            <button type="button" className="barra-zoom" aria-label={t("Afastar")} onClick={() => void flow.current?.zoomOut()}>−</button>{" "}
+            <button type="button" onClick={alternaPausa} disabled={andando.length === 0} title={andando.length === 0 ? t("Nada em movimento") : undefined}>
+              {pausado ? t("Retomar movimento") : t("Pausar movimento")}
             </button>{" "}
             <button type="button" className="barra-mais" aria-expanded={mais} onClick={() => setMais(!mais)}>{t("Mais")}</button>{" "}
-            <button type="button" className="barra-resto" onClick={() => void flow.current?.fitView()}>Centralizar tudo</button>{" "}
-            <button type="button" className="barra-resto" onClick={open}>Ir ao supervisor</button>
+            <button type="button" className="barra-resto" onClick={() => void flow.current?.fitView()}>{t("Centralizar tudo")}</button>{" "}
+            <button type="button" className="barra-resto" onClick={open}>{t("Ir ao SUPERVISOR")}</button>
           </div>
           {conteineres.map((c) => (
             <button
@@ -775,7 +794,7 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
                 });
               }}
             >
-              {c.aberto ? "Recolher" : "Abrir"} os {c.n} workers
+              {t(c.aberto ? "Recolher os {n} WORKERS" : "Abrir os {n} WORKERS", { n: c.n })}
             </button>
           ))}
           <BaixarImagem foto={fotoDaTela} de={foto?.de} />
@@ -814,12 +833,12 @@ export function Graph({ run, abrir, agente = null, passos = true, foto, cabe = f
         {/* legenda dentro da caixa, abaixo da área do grafo: nunca cobre um nó; só os tipos desenhados */}
         {legenda.length > 0 && (
           <ul className="legenda" data-testid="graph-legend" data-lugar={cabe ? (lugar ?? undefined) : undefined}>
-            {legenda.map((t) => (
-              <li key={t} data-testid="legenda-item" data-kind={t}>
+            {legenda.map((k) => (
+              <li key={k} data-testid="legenda-item" data-kind={k}>
                 <svg width={32} height={8} aria-hidden="true">
-                  <line x1={0} x2={32} y1={4} y2={4} stroke="var(--muted)" strokeWidth={2} strokeDasharray={TRACO[t]} />
+                  <line x1={0} x2={32} y1={4} y2={4} stroke="var(--muted)" strokeWidth={2} strokeDasharray={TRACO[k]} />
                 </svg>
-                {NOME[t]}
+                {t(NOME[k])}
               </li>
             ))}
           </ul>

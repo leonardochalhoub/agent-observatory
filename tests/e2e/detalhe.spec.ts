@@ -15,7 +15,8 @@ test("E-HISTUI o nó abre com abas, entrada, saída, ferramenta e modelo; o que 
   for (const want of ["analise o arquivo sintético", "vou ler o arquivo", "resposta sintética msg_solo_2", "Read", "dados.txt", "conteúdo sintético do arquivo"])
     expect(tabs.io, want).toContain(want);
   expect(tabs.io, "thinking vazio").toContain("pensamento · texto omitido pelo provedor");
-  expect(tabs.tokens).toContain("claude-sonnet-5-5");
+  // F79 parte 6: o modelo sai com o nome curto, em negrito; o técnico fica no title
+  expect(tabs.tokens).toContain("Sonnet 5.5");
   const tokens = await openDetailTab(page, "tokens");
   for (const [name, value] of [["input", 100], ["output", 1000], ["cache_write", 7000], ["cache_read", 65000], ["total", 73100]] as const)
     for (const row of await rows(tokens, name)) await expectTokens(row, value, name);
@@ -23,7 +24,7 @@ test("E-HISTUI o nó abre com abas, entrada, saída, ferramenta e modelo; o que 
   await openRun(page, app, "tree-main");
   await node(page, "agent-tree-w2").click();
   const w2 = await detailTexts(page);
-  expect(w2.tokens).toContain("claude-sonnet-5-5");
+  expect(w2.tokens).toContain("Sonnet 5.5");
   expect(w2.tokens, "tokens ausentes").toContain("sem dado");
   const absent = await openDetailTab(page, "tokens");
   for (const name of ["input", "output", "cache_write", "cache_read", "total"])

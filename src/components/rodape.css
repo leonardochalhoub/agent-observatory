@@ -17,6 +17,12 @@
   .rodape-lado { gap: 6px; }
   .rodape-versao { gap: 4px; }
 }
+/* até 900 px a linha da versão quebra antes de passar da borda; a data e a hora não se separam */
+@media (min-width: 768px) and (max-width: 900px) {
+  .rodape-linha { flex-wrap: wrap; }
+  .rodape-versao { flex-wrap: wrap; min-width: 0; row-gap: 0; }
+  .rodape-versao time { white-space: nowrap; }
+}
 /* celular: empilha e centraliza, com alvos de 44 px */
 @media (max-width: 767px) {
   .rodape-linha { flex-direction: column; gap: 4px; padding: 8px 0 16px; }

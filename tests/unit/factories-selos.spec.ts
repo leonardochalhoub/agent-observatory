@@ -42,7 +42,7 @@ const ESPERADO = {
   },
   es: {
     topo: "1 de 3",
-    selos: ["Planificada", "En curso", "Te espera a ti", "En espera", "Completada", "Cancelada"],
+    selos: ["Planificada", "En curso", "Esperando tu respuesta", "En espera", "Completada", "Cancelada"],
     periodo: "Período",
     denovo: "Reintentar",
     resumo: "Lo que no es de ninguna factory declarada.",

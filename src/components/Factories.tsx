@@ -1,6 +1,6 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { contagem, emOrdem, noPeriodo, plural, seloDaFactory, seloDaTarefa, type Factory, type RespostaFactories, type Selo, type TarefaDaFactory } from "@/lib/factories";
 import { datas, t, traduz, type Chave } from "@/lib/idioma";
 import { curto } from "@/lib/numero";
@@ -10,6 +10,7 @@ import { Estado } from "./Estado";
 import { dataCurta, int, usd } from "./format";
 import "./factories.css";
 import { AoVivo } from "./AoVivo";
+import { useCaminho, type Numeros } from "./Caminho";
 
 /** Os botões de período: o texto sai da tabela de idioma. */
 const ROTULO: Record<Periodo, Chave> = { dia: "Dia", semana: "Semana", mes: "Mês", "6meses": "6 meses" };
@@ -192,6 +193,23 @@ export function ListaDeFactories() {
   const periodo = lePeriodo(useSearchParams().get("periodo")) ?? "mes";
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
   const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?periodo=${periodo}`, aoVivo);
+  // o nome da aba vai para a faixa; a conta de cada linha dela são as tarefas concluídas, as mesmas do cartão
+  const { mostraTitulo, mostraNumeros } = useCaminho();
+  useEffect(() => {
+    mostraTitulo("Factories");
+    return () => mostraTitulo(null);
+  }, [mostraTitulo]);
+  const numeros = useMemo<Numeros>(() => {
+    if (!data) return null;
+    const todas = [...data.factories, data.sem];
+    const porId: Record<string, number> = {};
+    for (const f of todas) porId[f.id] = f.concluidas;
+    return { texto: (n) => t(n === 1 ? "{n} tarefa" : "{n} tarefas", { n: int(n) }), total: todas.reduce((s, f) => s + f.concluidas, 0), porId };
+  }, [data]);
+  useEffect(() => {
+    mostraNumeros(numeros);
+    return () => mostraNumeros(null);
+  }, [numeros, mostraNumeros]);
   // a ordem dos cartões é a da primeira resposta com factories; depois, a tela segue essa, mesmo que o servidor mude a dele
   const ordemFixa = useRef<string[] | null>(null);
   const instante = Date.now();
@@ -253,7 +271,9 @@ export function ListaDeFactories() {
 
   return (
     <div className="factories">
-      <Titulo texto={t("Factories")} certo={certo} />
+      <div className="ao-cab">
+        <AoVivo dados={certo} />
+      </div>
       <Periodos atual={periodo} />
       {corpo}
     </div>

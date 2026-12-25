@@ -1,17 +1,19 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { calc, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
+import { periodRange } from "@/lib/period";
+import type { quadro } from "@/server/quadro";
 import { AoVivo } from "@/components/AoVivo";
-import { useBatida, useBusca } from "@/components/data";
-import { diaCurto, tk } from "@/components/format";
+import { useBatida, useBusca, useLiveCalmo } from "@/components/data";
+import { diaCurto, tk, type ChaveTk } from "@/components/format";
 import { useIdioma } from "@/components/Idioma";
+import { Quadro } from "@/components/Quadro";
 import { Autonomia } from "@/components/tokenomics/autonomia";
-import { Cena } from "@/components/tokenomics/cena";
+import { Cena, RECORTE } from "@/components/tokenomics/cena";
 import { Como } from "@/components/tokenomics/como";
-import { Dia } from "@/components/tokenomics/dia";
 import { Engenheiro } from "@/components/tokenomics/engenheiro";
 import { Equipe, type Terceira } from "@/components/tokenomics/equipe";
-import { chaveDaTarefa, comDado, datasDe, doEndereco, INICIO, paraEndereco, type Escolha, type Periodo } from "@/components/tokenomics/filtro";
+import { cenaDe, chaveDaTarefa, doEndereco, INICIO, paraEndereco, type CenaFactory, type Escolha, type Periodo } from "@/components/tokenomics/filtro";
 import { Onde } from "@/components/tokenomics/onde";
 import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } from "@/components/tokenomics/saiu";
 import config from "../../../config/tokenomics.json";
@@ -19,30 +21,60 @@ import "@/components/tokenomics.css";
 
 /** A resposta pode trazer equipes, câmbio e fontes; sem eles, vale o config público. */
 type Resposta = ContasJson & { times?: TokenomicsConfig["times"]; cambio?: Cambio; fontes?: TokenomicsConfig["fontes"]; terceira?: Terceira };
+/** `/api/factories`: as factories com trabalho no período e "Sem factory" à parte. */
+type Fabricas = { periodo: { chave: string; rotulo: string }; avisos: string[]; factories: CenaFactory[]; sem: CenaFactory };
+/** `/api/quadro`: a mesma resposta que o Dashboard recebe. */
+type RespostaQuadro = ReturnType<typeof quadro>;
 const CONFIG = config as unknown as TokenomicsConfig;
+const PERIODOS: [Periodo, ChaveTk][] = [["dia", "Hoje"], ["semana", "Semana"], ["mes", "Mês"], ["6meses", "6 meses"]];
+
+const diaSP = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
+/** O instante em que a resposta foi gerada (sem ele, meio-dia do último dia que ela cobre). */
+const geradoEm = (janela: ContasJson["janela"]): Date => new Date(janela.geradoEm ?? `${janela.ate}T12:00:00Z`);
+/** Os dias do período pelo calendário de São Paulo (o das factories e do Dashboard), presos aos dias que a resposta cobre. */
+function diasDo(p: Periodo, janela: ContasJson["janela"]): { de: string; ate: string } {
+  const r = periodRange(p, geradoEm(janela));
+  const de = diaSP(r.from);
+  const ate = diaSP(new Date(r.to.getTime() - 1));
+  return { de: de < janela.de ? janela.de : de, ate: ate > janela.ate ? janela.ate : ate };
+}
 
 export default function Page() {
   useIdioma();
   const { data: dados, falhou, tentar, certo } = useBusca<Resposta>("/api/tokenomics", useBatida(10_000));
+  // o período que a página pede antes de ter o endereço lido: o do endereço, ou Semana
+  const [periodoDoInicio] = useState<Periodo>(() => (typeof window === "undefined" ? INICIO.p : doEndereco(window.location.search, []).p));
   const [escolha, setEscolha] = useState<Escolha | null>(null);
+  const pedido = escolha?.p ?? periodoDoInicio;
+  const fabricasBusca = useBusca<Fabricas>(`/api/factories?periodo=${pedido}`, useBatida(10_000));
+  const quadroBusca = useBusca<RespostaQuadro>(`/api/quadro?periodo=${pedido}`, useLiveCalmo(2_000));
+  // a última resposta boa fica na tela enquanto o período novo chega (B-11)
+  const [fabricas, setFabricas] = useState<Fabricas | null>(null);
+  const [quadroVisto, setQuadroVisto] = useState<RespostaQuadro | null>(null);
   const [texto, setTexto] = useState<string | null>(null);
-  const [filtrosAbertos, setFiltros] = useState(false);
-  const [indiceAberto, setIndice] = useState(false);
-  const [janela, setJanela] = useState<Janela | null>(null);
   const [time, setTime] = useState<number | null>(null);
+  const [janela, setJanela] = useState<Janela | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const volta = useRef<HTMLElement | null>(null);
-  const botaoIr = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (dados && !escolha) setEscolha(doEndereco(window.location.search, dados));
-  }, [dados, escolha]);
+    if (fabricasBusca.data) setFabricas(fabricasBusca.data);
+  }, [fabricasBusca.data]);
+
+  useEffect(() => {
+    if (quadroBusca.data) setQuadroVisto(quadroBusca.data);
+  }, [quadroBusca.data]);
+
+  // o endereço só vale depois de a lista de factories chegar: a factory do endereço precisa estar nela
+  useEffect(() => {
+    if (fabricas && !escolha) setEscolha(doEndereco(window.location.search, cenaDe(fabricas.factories).map((f) => f.id)));
+  }, [fabricas, escolha]);
 
   useEffect(() => {
     if (janela && !dlg.current?.open) dlg.current?.showModal();
   }, [janela]);
 
-  if (!dados || !escolha)
+  if (!dados || !escolha || !fabricas)
     return (
       <div className="tk">
         <main>
@@ -63,10 +95,10 @@ export default function Page() {
   const muda = (nova: Escolha) => {
     setEscolha(nova);
     setTexto(null);
-    window.history.replaceState(null, "", `${window.location.pathname}${paraEndereco(nova, dados.janela)}`);
+    window.history.replaceState(null, "", `${window.location.pathname}${paraEndereco(nova)}`);
   };
   const cfg: TokenomicsConfig = { ...CONFIG, times: dados.times ?? CONFIG.times };
-  const { de, ate } = datasDe(escolha, dados.janela);
+  const { de, ate } = diasDo(escolha.p, dados.janela);
   // a tarefa escolhida pode sair da resposta com a página aberta: volta a tudo
   const escolhida = escolha.t !== null && dados.tarefas.some((x) => chaveDaTarefa(x) === escolha.t) ? escolha.t : null;
   const pessoas = [...cfg.times].sort((a, b) => a.pessoas - b.pessoas);
@@ -74,28 +106,17 @@ export default function Page() {
   const c = calc(dados, cfg, { de, ate, f: escolha.f, t: escolhida, time: equipe });
   const fontes = fontesDaPagina(dados.fontes ?? cfg.fontes);
   const tudo = !escolha.f && escolhida === null && de === dados.janela.de && ate === dados.janela.ate;
-  const factories = comDado(dados);
-  const nomeF = (id: string) => dados.factories.find((f) => f.id === id)?.nome ?? id;
+  const cena = cenaDe(fabricas.factories);
+  const nomeF = (id: string) => fabricas.factories.find((f) => f.id === id)?.nome ?? dados.factories.find((f) => f.id === id)?.nome ?? id;
   const rotulos = new Map(dados.tarefas.map((x) => [`${x.titulo} · ${nomeF(x.factory)} #${x.n}`, chaveDaTarefa(x)]));
   const rotuloEscolhido = [...rotulos].find(([, k]) => k === escolhida)?.[0] ?? "";
+  const recorte = tk(RECORTE[escolha.p]);
   const quem = escolhida
     ? tk("a tarefa “{titulo}”", { titulo: c.lista[0]!.titulo })
     : escolha.f
-      ? tk("{factory}, de {de} a {ate}", { factory: nomeF(escolha.f), de: diaCurto(de), ate: diaCurto(ate) })
-      : tk("todas as factories, de {de} a {ate}", { de: diaCurto(de), ate: diaCurto(ate) });
-  const periodos: [Periodo, string][] = [
-    ["tudo", tk("Tudo ({de} a {ate})", { de: diaCurto(dados.janela.de), ate: diaCurto(dados.janela.ate) })],
-    ["7", tk("Últimos 7 dias")],
-    ["3", tk("Últimos 3 dias")],
-    ["outro", tk("Escolher datas")],
-  ];
-  const mudaData = (qual: "de" | "ate", valor: string) => {
-    if (!valor) return;
-    const nova = { ...escolha, p: "outro" as const, de, ate, [qual]: valor };
-    if (nova.de > nova.ate) nova[qual === "de" ? "ate" : "de"] = valor;
-    muda(nova);
-  };
-  const limpa = () => muda(INICIO);
+      ? tk("{factory}, {recorte}", { factory: nomeF(escolha.f), recorte })
+      : tk("todas as factories, {recorte}", { recorte });
+  const escolheFactory = (id: string) => muda({ ...escolha, f: id, t: null });
   const abre = (j: Janela) => {
     if (!janela) volta.current = document.activeElement as HTMLElement | null;
     setJanela(j);
@@ -105,115 +126,82 @@ export default function Page() {
     volta.current?.focus({ preventScroll: true });
   };
   const gerado = dia(dados.janela.geradoEm);
+  const pendente = fabricas.periodo.chave !== escolha.p;
 
   return (
-    <div
-      className="tk"
-      onKeyDown={(e) => {
-        if (e.key !== "Escape" || !indiceAberto) return;
-        setIndice(false);
-        botaoIr.current?.focus();
-      }}
-    >
-      <div className="barra">
-        <div>
-          <button type="button" className="abre-filtros" aria-expanded={filtrosAbertos} aria-controls="campos" onClick={() => { setFiltros(!filtrosAbertos); setIndice(false); }}>
-            {tk("Filtros")}
-          </button>
-          <button type="button" ref={botaoIr} className="abre-indice" aria-expanded={indiceAberto} aria-controls="indice" onClick={() => setIndice(!indiceAberto)}>
-            {tk("Ir para")}
-          </button>
-          <div id="campos" className={filtrosAbertos ? "on" : undefined}>
-            <label>
-              {tk("Período")}
-              <select
-                id="f-p"
-                value={escolha.p}
-                onChange={(e) => muda({ ...escolha, p: e.target.value as Periodo, de, ate })}
-              >
-                {periodos.map(([v, nome]) => <option key={v} value={v}>{nome}</option>)}
-              </select>
-            </label>
-            {escolha.p === "outro" && (
-              <>
-                <label>
-                  {tk("De")}
-                  <input type="date" id="f-de" min={dados.janela.de} max={dados.janela.ate} value={de} onChange={(e) => mudaData("de", e.target.value)} />
-                </label>
-                <label>
-                  {tk("Até")}
-                  <input type="date" id="f-ate" min={dados.janela.de} max={dados.janela.ate} value={ate} onChange={(e) => mudaData("ate", e.target.value)} />
-                </label>
-              </>
-            )}
+    <main>
+      <div className="tk">
+        <div className="barra">
+          <div>
             <label>
               {tk("Factory")}
-              <select id="f-f" value={escolha.f} onChange={(e) => muda({ ...escolha, f: e.target.value, t: null })}>
+              <select id="f-f" value={escolha.f} onChange={(e) => escolheFactory(e.target.value)}>
                 <option value="">{tk("Todas as factories")}</option>
-                {factories.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+                {cena.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
               </select>
             </label>
-            <label>
-              {tk("Tarefa")}
-              <input
-                id="f-t"
-                list="lt"
-                placeholder={tk("Buscar tarefa")}
-                value={texto ?? rotuloEscolhido}
-                onChange={(e) => {
-                  const k = rotulos.get(e.target.value);
-                  if (k) muda({ ...escolha, f: "", t: k });
-                  else setTexto(e.target.value);
-                }}
-                onBlur={(e) => {
-                  e.target.scrollLeft = 0;
-                  // texto que não é tarefa nenhuma: sai, e o recorte volta a não ter tarefa
-                  if (texto !== null) muda({ ...escolha, t: null });
-                }}
-              />
-              <datalist id="lt">
-                {[...rotulos.keys()].map((r) => <option key={r} value={r} />)}
-              </datalist>
-            </label>
-            <button type="button" id="limpa" onClick={limpa}>{tk("Limpar")}</button>
+            <div role="group" aria-label={tk("Período")} className="periodos">
+              {PERIODOS.map(([p, nome]) => (
+                <button key={p} type="button" aria-pressed={escolha.p === p} onClick={() => muda({ ...escolha, p })}>
+                  {tk(nome)}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-      <nav className={indiceAberto ? "indice on" : "indice"} id="indice" aria-label={tk("Blocos da página")} onClick={() => setIndice(false)}>
-        <a href="#b6">{tk("N vezes")}</a>
-        <a href="#b2">{tk("O dia")}</a>
-        <a href="#b3">{tk("O que saiu")}</a>
-        <a href="#b4">{tk("Autonomia")}</a>
-        <a href="#b5">{tk("Equipe")}</a>
-        <a href="#b7">{tk("Onde você entra")}</a>
-        <a href="#b8">{tk("Como contamos")}</a>
-      </nav>
-      <main>
         <div className="vivo">
-          <p className="leg" role="status">{tk("Mostrando {quem}.", { quem })}</p>
+          <p className="leg" role="status" data-testid="recorte">{tk("Mostrando {quem}.", { quem })}</p>
+          <label className="busca-tarefa">
+            {tk("Tarefa")}
+            <input
+              id="f-t"
+              list="lt"
+              placeholder={tk("Buscar tarefa")}
+              value={texto ?? rotuloEscolhido}
+              onChange={(e) => {
+                const k = rotulos.get(e.target.value);
+                if (k) muda({ ...escolha, f: "", t: k });
+                else setTexto(e.target.value);
+              }}
+              onBlur={(e) => {
+                e.target.scrollLeft = 0;
+                // texto que não é tarefa nenhuma: sai, e o recorte volta a não ter tarefa
+                if (texto !== null) muda({ ...escolha, t: null });
+              }}
+            />
+            <datalist id="lt">
+              {[...rotulos.keys()].map((r) => <option key={r} value={r} />)}
+            </datalist>
+          </label>
           <AoVivo dados={certo} />
         </div>
         <section id="b1" aria-labelledby="h1">
-          <div className="topo">
-            <h1 id="h1">{tk("Uma pessoa. Uma factory.")}</h1>
-            <p>{tk("Você pede. Vários agentes fazem ao mesmo tempo. Você decide o que é arriscado.")}</p>
-          </div>
-          <Cena c={c} escolhida={escolhida !== null} />
+          <Cena factories={fabricas.factories} sem={fabricas.sem} periodo={escolha.p} agora={geradoEm(dados.janela).getTime()} escolhida={escolha.f} escolhe={escolheFactory} pendente={pendente} />
         </section>
-        <section id="b6">
-          <Engenheiro c={c} verTudo={() => { limpa(); document.getElementById("b6")?.scrollIntoView(); }} />
-        </section>
-        <section id="b2">
-          <Dia c={c} fotos={cfg.fotos} geradoEm={dados.janela.geradoEm} escolhida={escolhida !== null} />
-        </section>
+      </div>
+      <section id="b2q">
+        <Quadro
+          dados={quadroVisto}
+          factory={escolha.f || null}
+          semNada={escolha.f !== "" && !cena.some((f) => f.id === escolha.f)}
+          pendente={!quadroBusca.falhou && quadroVisto?.periodo.chave !== escolha.p}
+          falhou={quadroBusca.falhou}
+          tentar={quadroBusca.tentar}
+          altura={520}
+        />
+      </section>
+      <div className="tk">
         <section id="b3">
           <Saiu c={c} factories={dados.factories} fotos={cfg.fotos} abre={abre} />
         </section>
-        <section id="b4">
-          <Autonomia c={c} abre={abre} />
-        </section>
         <section id="b5">
           <Equipe c={c} times={pessoas} time={equipe} escolheTime={setTime} cambio={dados.cambio ?? cfg.cambio} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
+        </section>
+        <section id="b6">
+          <Engenheiro c={c} verTudo={() => { muda({ ...escolha, f: "" }); document.getElementById("b6")?.scrollIntoView(); }} />
+        </section>
+        <section id="b4">
+          <Autonomia c={c} abre={abre} />
         </section>
         <section id="b7">
           <Onde c={c} dados={dados} abre={abre} />
@@ -221,33 +209,33 @@ export default function Page() {
         <section id="b8">
           <Como c={c} dados={dados} fontes={fontes} abre={abre} />
         </section>
-      </main>
-      <div className="fim leg">
-        <p>{tk("Dados gerados em {data}. Letras: Geist (© Vercel) e Fraunces (© The Fraunces Project Authors), licença SIL Open Font License 1.1. Desenhos próprios; fotos com crédito na legenda.", { data: gerado ? diaCurto(gerado) : tk("sem dado") })}</p>
+        <div className="fim leg">
+          <p>{tk("Dados gerados em {data}. Letras: Geist (© Vercel) e Fraunces (© The Fraunces Project Authors), licença SIL Open Font License 1.1. Desenhos próprios; fotos com crédito na legenda.", { data: gerado ? diaCurto(gerado) : tk("sem dado") })}</p>
+        </div>
+        <dialog ref={dlg} aria-labelledby="dlg-h" onClose={fecha}>
+          {janela && (
+            <>
+              <h3 id="dlg-h">{tituloDaJanela(janela, dados)}</h3>
+              <ConteudoDaJanela
+                j={janela}
+                c={c}
+                dados={dados}
+                fontes={fontes}
+                escolhida={escolhida}
+                abre={abre}
+                escolhe={(k) => {
+                  dlg.current?.close();
+                  muda({ ...escolha, f: "", t: k });
+                  window.scrollTo(0, 0);
+                }}
+              />
+            </>
+          )}
+          <form method="dialog">
+            <button>{tk("Fechar")}</button>
+          </form>
+        </dialog>
       </div>
-      <dialog ref={dlg} aria-labelledby="dlg-h" onClose={fecha}>
-        {janela && (
-          <>
-            <h3 id="dlg-h">{tituloDaJanela(janela, dados)}</h3>
-            <ConteudoDaJanela
-              j={janela}
-              c={c}
-              dados={dados}
-              fontes={fontes}
-              escolhida={escolhida}
-              abre={abre}
-              escolhe={(k) => {
-                dlg.current?.close();
-                muda({ ...escolha, f: "", t: k });
-                window.scrollTo(0, 0);
-              }}
-            />
-          </>
-        )}
-        <form method="dialog">
-          <button>{tk("Fechar")}</button>
-        </form>
-      </dialog>
-    </div>
+    </main>
   );
 }

@@ -84,13 +84,13 @@ function equipeDe(runs: string[]): Dado | null {
   const soma = (campo: string) => runs.reduce((s, r) => s + Number(grafoDe(r)?.dataset[campo] ?? 0), 0);
   const partes: string[] = [];
   const sup = soma("supervisores");
-  if (sup) partes.push(sup === 1 ? t("1 supervisor") : t("{n} supervisores", { n: sup }));
+  if (sup) partes.push(sup === 1 ? t("1 SUPERVISOR") : t("{n} SUPERVISORES", { n: sup }));
   const ag = soma("agentes");
   if (ag) partes.push(ag === 1 ? t("1 agente") : t("{n} agentes", { n: ag }));
   const wk = soma("workers");
-  if (wk) partes.push(wk === 1 ? "1 worker" : `${wk} workers`);
+  if (wk) partes.push(wk === 1 ? t("1 WORKER") : t("{n} WORKERS", { n: wk }));
   const jz = soma("juizes");
-  if (jz) partes.push(jz === 1 ? t("1 juiz") : t("{n} juízes", { n: jz }));
+  if (jz) partes.push(jz === 1 ? t("1 JUIZ") : t("{n} JUÍZES", { n: jz }));
   return partes.length ? ["Equipe", partes.join(" · ")] : null;
 }
 
