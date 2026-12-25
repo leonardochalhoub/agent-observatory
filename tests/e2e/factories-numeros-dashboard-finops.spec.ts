@@ -33,7 +33,9 @@ async function clicaNoPonto(page: Page, alvo: Locator) {
 /** O número escrito na linha (faixa-numero), com a lista aberta; fecha com Esc. */
 async function numeroDe(page: Page, id: string): Promise<number> {
   await seta(page).click();
-  const texto = await opcao(page, id).getByTestId("faixa-numero").innerText();
+  const numero = opcao(page, id).getByTestId("faixa-numero");
+  await expect(numero).toHaveText(/\d/); // a conta chega depois da lista
+  const texto = await numero.innerText();
   await page.keyboard.press("Escape");
   return Number(texto.replace(/\D/g, ""));
 }
