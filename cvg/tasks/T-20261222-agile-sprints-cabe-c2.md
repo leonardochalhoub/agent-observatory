@@ -34,10 +34,14 @@ tests:
 signed_off: true
 signed_off_by: supervisor:Lúcia
 signed_off_at: 2026-12-25T06:26:33Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T06:38:58Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:5f5cde22c2a55c4e457fc031caf6c6fde48ebf7a133d6e274820d91168a3dba1
+accepted_tier: 1
+accepted_attempt_id: e16abdae-0e06-480b-9100-395afdba54ba
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:5f5cde22c2a55c4e457fc031caf6c6fde48ebf7a133d6e274820d91168a3dba1
+acceptance_record_digest: sha256:f775e69ba7eb7a556f424905d48a6ae9977bf35d0a18102ed263abfb82c23cef
 ---
 Papel: worker Bia | especialista-telas.
 
