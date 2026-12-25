@@ -4,19 +4,21 @@ import { avisos, soma, type Conta } from "@/lib/tokenomics";
 import { seuTempoReais, type Conta as ContaEquipe, type EquipeCfg } from "@/lib/equipe";
 import { horas, horasDePessoa, numero, tk, vezes } from "../format";
 
-function Escala({ n }: { n: number[] }) {
+/** A faixa da equipe num eixo linear a partir de zero, com no máximo 7 marcas em passos de 1, 2 ou 5. */
+function Eixo({ n }: { n: readonly number[] }) {
   const [baixo, provavel, alto] = n as [number, number, number];
-  const lo = Math.min(1, 10 ** Math.floor(Math.log10(baixo)));
-  const hi = Math.max(100, 10 ** Math.ceil(Math.log10(alto)));
-  const x = (v: number) => 24 + 312 * (Math.log10(v / lo) / Math.log10(hi / lo));
-  const marcas = [25];
-  for (let v = lo; v <= hi * 1.01; v *= 10) marcas.push(v);
+  const minimo = (alto || 1) / 6;
+  const base = 10 ** Math.floor(Math.log10(minimo));
+  const passo = base * [1, 2, 5, 10].find((m) => m * base >= minimo)!;
+  const marcas = Array.from({ length: Math.ceil((alto || 1) / passo) + 1 }, (_, i) => i * passo);
+  const x = (v: number) => 24 + 312 * (v / marcas[marcas.length - 1]!);
+  const casas = passo < 1 ? Math.ceil(-Math.log10(passo)) : 0;
   return (
-    <svg viewBox="0 0 360 60" role="img" aria-label={tk("Estimativa: provável {p}, entre {a} e {b}", { p: vezes(provavel), a: vezes(baixo), b: vezes(alto) })}>
+    <svg className="eixo" viewBox="0 0 360 60" role="img" aria-label={tk("Estimativa: provável {p}, entre {a} e {b}", { p: vezes(provavel), a: vezes(baixo), b: vezes(alto) })}>
       {marcas.map((v) => (
         <g key={v}>
           <path d={`M${x(v)} 20v16`} className="marca-escala" />
-          <text className="mu" x={x(v)} y="54" fontSize="14" textAnchor="middle">{`${numero(v, v < 1 ? 1 : 0)}×`}</text>
+          <text className="mu" x={x(v)} y="54" fontSize="14" textAnchor="middle">{`${numero(v, v ? casas : 0)}×`}</text>
         </g>
       ))}
       <path d="M24 28H336" className="linha-base" />
@@ -54,6 +56,7 @@ export function Engenheiro({ c, eq, cfg, verTudo }: { c: Conta; eq: ContaEquipe;
                 <span className="gigante">{vezes(contra[1])}</span> <span className="etq">{tk("estimativa")}</span>
               </p>
               <p className="faixaN">{tk("entre {a} e {b}", { a: vezes(contra[0]), b: vezes(contra[2]) })}</p>
+              <Eixo n={contra} />
             </>
           ) : (
             <>
@@ -90,7 +93,6 @@ export function Engenheiro({ c, eq, cfg, verTudo }: { c: Conta; eq: ContaEquipe;
         ) : (
           <p><b>{tk("sem dado")}</b> {tk("Faltam as horas de pessoa ou as suas horas neste período.")}</p>
         )}
-        {porPontos > 0 && <p className="leg">{tk("Pelos pontos: {n}, com a média das já estimadas com os mesmos pontos.", { n: numero(porPontos) })}</p>}
       </div>
       <div>
         <table>
@@ -114,10 +116,10 @@ export function Engenheiro({ c, eq, cfg, verTudo }: { c: Conta; eq: ContaEquipe;
             ))}
           </tbody>
         </table>
-        {n && <Escala n={n} />}
         <p className="leg">
           {tk("O cenário baixo divide pouco trabalho por muito tempo seu. O alto, o contrário. Hora de agente não entra.")}
           {c.est.length < c.base.length && ` ${tk("Parcial: só {n} de {m} tarefas têm estimativa.", { n: numero(c.est.length), m: numero(c.base.length) })}`}
+          {porPontos > 0 && ` ${tk("Pelos pontos: {n}, com a média das já estimadas com os mesmos pontos.", { n: numero(porPontos) })}`}
         </p>
         {c.alav != null && agentes != null && suas != null ? (
           <p className="leg">
