@@ -57,8 +57,13 @@ async function abre(page: Page, app: { url: (p: string) => string }, t: Tarefa77
     gravacoes.push(r.request().postDataJSON());
     return r.fulfill({ json: { versao: gravacoes.length } });
   });
+  // depois de uma gravação a árvore traz o valor gravado, como o servidor: sem isso o selo volta a "–"
+  const depois = (): Tarefa77 => {
+    const g = gravacoes.at(-1) as { pontos: number; escala: "fib" | "cinco" | "fib5" } | undefined;
+    return g ? { ...t, pontos: { valor: g.pontos, escala: g.escala, mudado: { em: AGORA_ISO, factory: 3 }, primeiro: null } } : t;
+  };
   await page.route(/\/api\/agile(\?.*)?$/, (r) =>
-    r.fulfill({ json: { ...resposta(), faixas: {}, ordem: { versao: gravacoes.length, lista: [] }, historias: [...resposta().historias.filter((h) => h.numero !== 77), historia77(t)] } }),
+    r.fulfill({ json: { ...resposta(), faixas: {}, ordem: { versao: gravacoes.length, lista: [] }, historias: [...resposta().historias.filter((h) => h.numero !== 77), historia77(depois())] } }),
   );
   // a página da tarefa pede a árvore com `?tarefa=77`: é a resposta que o servidor esconde o nosso sem o valor do dono (D8)
   const pediu = page.waitForRequest((r) => r.url().endsWith("/api/agile?tarefa=77"));
