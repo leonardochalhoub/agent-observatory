@@ -5,7 +5,7 @@ titulo: "Prefixo uma vez só"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -53,6 +53,9 @@ Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal
 
 ## Onde mexer
 Só `src/components/Agile.tsx`, em `SprintBarra`, na linha de `nomeDaFactory`: com nome que casa com `/^Factory\b/`, usar o nome como está; senão, o prefixo como hoje. `Sem factory` não muda. O teste já está no repositório e não se mexe nele.
+
+## Context
+A barra da sprint está em `SprintBarra` (`src/components/Agile.tsx`). Outras abas já tiram o prefixo repetido do nome declarado.
 
 ## Goal
 O nome da factory aparece na barra com o prefixo Factory uma única vez.
