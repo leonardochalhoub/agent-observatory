@@ -36,6 +36,13 @@ tests:
 signed_off_by: supervisor:Flora
 signed_off_at: 2026-12-25T23:48:14Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:8f9113d5261cb324a9a3df1b8ce99bb036bace0bedb07363ba667d4da9a27e32
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T23:54:04Z
+accepted_tier: 1
+accepted_attempt_id: 43447db4-28f3-46e0-81ba-20a401a42cd8
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:8f9113d5261cb324a9a3df1b8ce99bb036bace0bedb07363ba667d4da9a27e32
+acceptance_record_digest: sha256:ba77ef032fa12743bb003b725b9770b79b5fbdfbeef527851364636c4624e376
 ---
 
 Papel: worker Clara | especialista-telas; leia a definição dela e atue como tal.
