@@ -3,6 +3,7 @@
 // Os textos vêm da amostra, em português; a tradução para src/i18n é da folha de tela.
 import { bucketKey } from "./period";
 import { contaEquipe, type Conta as ContaEquipe, type Equipe, type EquipeCfg } from "./equipe";
+import type { CodigoCfg, DiasCodigo } from "./codigo";
 
 export type Situacao = "planejada" | "andamento" | "espera" | "concluida";
 export type Fora = "manutencao" | "sem-factory";
@@ -54,6 +55,8 @@ export type ContasJson = {
   dono: { porDia?: DonoDia[]; mensagens: number | null; respostas: number | null };
   /** o risco medido: segundos do começo de um supervisor até a primeira chamada do primeiro especialista */
   risco?: { primeiro: { dia: string; factory: string; segundos: number }[]; recusadas?: { dia: string; factory: string; nano: number | null }[] | null };
+  /** a segunda conta do Engenheiro: factory → dia → [código, teste] no fim do dia; `null` sem o registro */
+  codigo?: DiasCodigo | null;
 };
 export type Fonte = { n: number | string; titulo: string; quem: string; url: string; consulta?: string; trecho?: string };
 export type Cambio = { brlPorUsd: number; data?: string; fonte?: number };
@@ -62,6 +65,7 @@ export type TokenomicsConfig = {
   fontes?: Fonte[];
   fotos?: Record<string, { autor: string; licenca: string; pagina: string }>;
   equipe: EquipeCfg;
+  codigo: CodigoCfg;
 };
 /** `time` é o campo antigo do filtro (a equipe de três tamanhos saiu): a conta não o lê; a equipe montada é estado da página. */
 export type Filtro = { de: string; ate: string; f: string; t: string | null; time?: number };
