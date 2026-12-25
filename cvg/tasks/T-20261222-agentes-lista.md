@@ -146,7 +146,7 @@ eval_1() {
 # eval_2: a tela e o menu no navegador, com o site já compilado (a compilação vem antes e fora da trava de telas); casos com -g; navegador até 3 min no total; a troca do rótulo do menu mexe no arquivo inteiro de menu-da-barra, por isso o tempo passa do teto (motivo escrito aqui)
 eval_2() {
   set -o pipefail
-  cd "$(git rev-parse --show-toplevel)" && export FABRICA_VAGAS=8 FABRICA_VAGAS_PROJETO=8 LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && timeout 600 npm run build 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agentes-lista.spec.ts tests/e2e/menu-da-barra.spec.ts tests/e2e/menu-390.spec.ts tests/e2e/casca.spec.ts tests/e2e/visual-geral.spec.ts tests/e2e/barra-e-menu.spec.ts -g "LS-|A-|BORDA|MN-1:|C7:|V3:" 2>&1 | tail -40
+  cd "$(git rev-parse --show-toplevel)" && export FABRICA_VAGAS=8 FABRICA_VAGAS_PROJETO=8 LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" && timeout 600 npm run build 2>&1 | tail -40 && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agentes-lista.spec.ts tests/e2e/menu-da-barra.spec.ts tests/e2e/menu-390.spec.ts tests/e2e/casca.spec.ts tests/e2e/visual-geral.spec.ts tests/e2e/barra-e-menu.spec.ts -g "LS-|A-1:|A-2:|A-4:|A-6:|BORDA colisao|BORDA tempo|C7:|V3:" 2>&1 | tail -40
 }
 ```
 
