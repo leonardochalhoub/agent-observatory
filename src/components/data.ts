@@ -1,15 +1,11 @@
 "use client";
-import { createElement, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { t } from "@/lib/idioma";
-import { useIdioma } from "./Idioma";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 const RETRY_MS = 2000;
 // resposta que demora até 30 s chega à tela; só depois disso o pedido é desistido
 const TIMEOUT_MS = 30_000;
 // o servidor manda heartbeat a cada 15 s: 35 s sem nada é conexão morta
 const VIGIA_MS = 35_000;
-/** Sem resposta por este tempo, a tela diz de que horário são os números. Uma atualização do painel leva uns 11 s e não assusta. */
-export const CALMA_MS = 20_000;
 
 /** Tudo de uma busca montada. `version` é o último aviso ao vivo recebido; `waiting`, pedido ou nova tentativa pendente; `revision` sobe quando a resposta muda. `certo` é a hora dos números (null = ainda não chegou nenhum); `semResposta` é quando saiu o primeiro pedido que falha em seguida (null = o último deu certo). `ultima` é quando saiu o último pedido (0 = nenhum), e a janela mínima de uma busca conta dele; `nao` é 404 (resposta final, sem nova tentativa). */
 type Search = { url: string; data: unknown; revision: number; failed: boolean; waiting: boolean; version: number; run: () => void; certo: number | null; semResposta: number | null; falhas: number; saiu: number | null; proxima: number | null; ultima: number; nao: boolean };
@@ -27,32 +23,6 @@ const patch = (key: string, next: Partial<Search>) => {
   emit();
 };
 
-/** Hora (em ms) dos números velhos que a tela mostra: a mais antiga entre as buscas paradas há `CALMA_MS` ou mais; null = nenhuma; 0 = paradas sem número nenhum. */
-export function dadosVelhos(buscas: Iterable<Pick<Search, "certo" | "semResposta">>, agora: number): number | null {
-  const paradas = [...buscas].filter((b) => b.semResposta !== null && agora - b.semResposta >= CALMA_MS);
-  if (paradas.length === 0) return null;
-  const certos = paradas.flatMap((b) => (b.certo === null ? [] : [b.certo]));
-  return certos.length === 0 ? 0 : Math.min(...certos);
-}
-
-/** Aviso único no layout: só aparece quando algum número da tela já é velho de verdade (ver `dadosVelhos`). */
-export function Stale() {
-  useIdioma();
-  // tela com pílula já diz desde quando são os números
-  const velho = useSyncExternalStore(subscribe, () => (pilulas > 0 ? null : dadosVelhos(records.values(), Date.now())), () => null);
-  // leitura atrasada: só onde nem a pílula nem o `LiveStatus` já dizem a hora
-  const atraso = useSyncExternalStore(ouveOAtraso, () => (pilulas + rotulos > 0 ? null : lePublica().parada), () => null);
-  if (velho === null)
-    return atraso === null
-      ? null
-      : createElement("p", { role: "status", className: "stale atrasada" }, t("Os dados desta tela são das {hora}. O painel ainda está lendo o que veio depois.", { hora: hora.format(atraso).slice(0, 5) }));
-  const texto =
-    velho === 0
-      ? t("O painel não está respondendo. Tentando de novo…")
-      : t("Sem resposta do painel desde as {hora}. Os números desta tela são desse horário. Tentando de novo…", { hora: hora.format(velho).slice(0, 5) });
-  return createElement("p", { role: "alert", className: "stale" }, texto);
-}
-
 /** Muda quando alguma busca montada recebe dado diferente do anterior (dado bruto, não o texto exibido). */
 export function useRevision(): number {
   return useSyncExternalStore(subscribe, () => [...records.values()].reduce((sum, r) => sum + r.revision, 0), () => 0);
@@ -63,8 +33,6 @@ export function useRevision(): number {
 export const TEMPOS_ATUALIZAR_S = [2, 5, 15, 30, 60, 300] as const;
 const CHAVE_DO_TEMPO = "obs-atualizar";
 let pilulas = 0;
-// `LiveStatus` montados: também dizem a hora, mas não ligam a pausa nem os tempos
-let rotulos = 0;
 let pausada = false;
 // sobe a cada pausa: resposta de pedido que saiu antes dela é descartada
 let geracao = 0;
@@ -97,9 +65,11 @@ export function estadoDaPilula(e: { pausada: boolean; online: boolean; falhas: n
   if (!e.online) return "sem-conexao";
   if (e.falhas === 0 && e.parada != null) return "atrasado";
   if (e.falhas === 0) return e.pedidoDesdeMs !== null && e.agora - e.pedidoDesdeMs > 600 ? "buscando" : "vivo";
+  // duas falhas seguidas são "Sem atualizar" mesmo com o dado com mais de 60 s: o "velho" é só para uma falha
+  if (e.falhas >= 2) return "parado";
   const idade = e.dadosMs === null ? 0 : e.agora - e.dadosMs;
   if (idade >= 60_000) return "velho";
-  return e.falhas >= 2 || idade >= 30_000 ? "parado" : "recente";
+  return idade >= 30_000 ? "parado" : "recente";
 }
 
 /** Pausa e tempo só valem com pílula montada; a última a sair desfaz a pausa. */
@@ -122,11 +92,13 @@ export function leituraDaPilula(): { pausada: boolean; tempo: number; falhas: nu
     const n = v.filter((x): x is number => x !== null);
     return n.length ? Math.min(...n) : null;
   };
+  // a hora dos números é a da resposta mais nova que a tela já mostra: uma tela com várias buscas (o Dashboard) diz a do quadro, que muda a cada 2 s
+  const certos = buscas.flatMap((b) => (b.certo === null ? [] : [b.certo]));
   return {
     pausada,
     tempo: tempoAtual(),
     falhas: Math.max(tentativa, ...buscas.map((b) => b.falhas)),
-    certo: menor(buscas.map((b) => b.certo)),
+    certo: certos.length ? Math.max(...certos) : null,
     ultimoMs: estado.ultimoMs,
     parada: estado.parada,
     pedidoDesdeMs: menor(buscas.map((b) => b.saiu)),
@@ -198,7 +170,6 @@ export function useBatida(ms: number): number {
 /** `run` é a execução da página (null = a lista, que vê todo aviso); `sobe` avisa o contador. */
 type Assinante = { run: number | null; sobe: (jaJa?: boolean) => void };
 const assinantes = new Set<Assinante>();
-const ouvintesVivo = new Set<() => void>();
 let estado: { conectado: boolean; ultimoMs: number | null; parada: number | null } = { conectado: false, ultimoMs: null, parada: null };
 let fonte: EventSource | null = null;
 let pausa: ReturnType<typeof setTimeout> | undefined;
@@ -210,7 +181,6 @@ let proximaConexao: number | null = null;
 
 const mudaEstado = (parcial: Partial<typeof estado>) => {
   estado = { ...estado, ...parcial };
-  ouvintesVivo.forEach((l) => l());
 };
 
 /** Espera antes da tentativa n (a primeira é a 0): 1 s, 2 s, 4 s… até 30 s. */
@@ -222,15 +192,6 @@ export function esperaDe(n: number): number {
 export function atinge(runIds: unknown, run: number | null): boolean {
   if (!Array.isArray(runIds) || runIds.length === 0 || !runIds.every((id) => typeof id === "number")) return false;
   return run === null || runIds.includes(run);
-}
-
-const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
-
-/** Estado da conexão; com hora, mostra quando chegou o último dado. No idioma de agora (a hora já vem formatada). */
-export function rotuloAoVivo(conectado: boolean, ultimoMs: number | null, parada: number | null = null): string {
-  if (!conectado) return t("reconectando…");
-  if (parada !== null) return t("atrasado · dados de {hora}", { hora: hora.format(parada) });
-  return ultimoMs === null ? t("ao vivo") : t("ao vivo · dados de {hora}", { hora: hora.format(ultimoMs) });
 }
 
 /** `runIds` do aviso; aviso ilegível vira undefined, que avisa todos. */
@@ -418,49 +379,11 @@ export function useLiveCalmo(ms: number): number {
   return contador;
 }
 
-const ouvePublica = (l: () => void) => {
-  ouvintesVivo.add(l);
-  return () => void ouvintesVivo.delete(l);
-};
-const lePublica = () => estado;
-
-/** A faixa do atraso depende dos dois: do estado ao vivo e de quem está montado na tela. */
-function ouveOAtraso(l: () => void) {
-  const registros = subscribe(l);
-  const publica = ouvePublica(l);
-  return () => {
-    registros();
-    publica();
-  };
-}
-
 /** Abre a conexão agora, sem esperar a espera da queda. Não faz nada se já há uma aberta. */
 export function reconecta() {
   if (fonte) return;
   clearTimeout(pausa);
   abre();
-}
-
-/** Rótulo "ao vivo · dados de HH:MM:SS" ou "reconectando…", com "Reconectar agora" só quando caiu. Mantém a conexão aberta sozinho. `dados` é a hora dos números da tela (quando ela a conhece); sem ele, vale a do último aviso. */
-export function LiveStatus({ dados }: { dados?: number | null } = {}) {
-  useIdioma();
-  useEffect(() => {
-    rotulos++;
-    emit();
-    const fim = assina({ run: null, sobe: () => {} });
-    return () => {
-      rotulos--;
-      emit();
-      fim();
-    };
-  }, []);
-  const { conectado, ultimoMs, parada } = useSyncExternalStore(ouvePublica, lePublica, lePublica);
-  return createElement(
-    "div",
-    { "data-testid": "aviso-conexao", className: conectado ? "aviso-conexao" : "aviso-conexao desconectado" },
-    createElement("p", { role: "status" }, rotuloAoVivo(conectado, dados === undefined ? ultimoMs : dados, parada)),
-    conectado ? null : createElement("button", { type: "button", onClick: reconecta }, t("Reconectar agora")),
-  );
 }
 
 /** Quem assina por esta URL: `null` = a lista (todo aviso), número = a execução, `undefined` = ninguém (não abre conexão). */
@@ -470,6 +393,8 @@ const alvoDaUrl = (url: string | null): number | null | undefined => {
   if (url === "/api/runs" || url.startsWith("/api/runs?")) return null;
   // a tarefa inteira (`/api/tarefas/<n>`) atinge com qualquer aviso: a janela dela é a de `useBusca`
   if (/^\/api\/tarefas\/\d+$/.test(url)) return null;
+  // o trace e os passos dele (`/api/traces/<n>`, `/api/traces/<n>/passos`) também: a janela é a de `useBusca`
+  if (/^\/api\/traces\/\d+(\/passos)?$/.test(url)) return null;
   const m = /^\/api\/runs\/(\d+)\/(?:tree|spans)$/.exec(url);
   return m ? Number(m[1]) : undefined;
 };

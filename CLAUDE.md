@@ -37,7 +37,7 @@ Requer Node 22.13 ou mais novo (`node:sqlite`) e `python3` para a conferência.
 
 Conferência completa: `npm run typecheck && npm run build && npm test && npm run e2e`.
 
-Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `PORT` (4317).
+Variáveis: `OBS_CONFIG` (padrão `config/observatory.json`), `OBS_DB` (`data/obs.db`), `OBS_FACTORIES` (`~/fabrica/factories.yaml`), `OBS_NOW` (data ISO fixa, para teste), `OBS_REPORT` (`data/reconcile.json`), `FABRICA_DESEMPENHO_DIR` (`~/.local/share/factory`), `OBS_TIPOS` (`~/fabrica/tipos/tipos.json`), `OBS_PRICES` (`config/prices.json`), `OBS_AGENTES` (`~/fabrica/agentes/indice.jsonl`), `OBS_AGILE` (`~/.local/share/factory/agile`), `FACTORY_SPECS_DIR` (`~/.local/share/factory/specs`), `FABRICA_AGORA_DIR` (`~/.local/state/fabrica/agora`), `FABRICA_VIGIA_DIR` (`~/.local/state/fabrica/vigia`), `PORT` (4317).
 
 Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH` para a pasta `lib` do ambiente conda `dev-env`.
 
@@ -102,7 +102,9 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `dashboard.ts` | números do alto da página inicial, com a comparação com o período anterior |
 | `contas-tarefas.ts` | blocos "Quanto leva e quanto custa" do FinOps: medida, tempo de trabalho e papel |
 | `gastos.ts`, `camadas.ts` | Tokenomics: gastos do primeiro nível (chamadas por dia, factory, papel e quem) e o bloco "O que entra e o que sai" (tokens por factory e tarefa) |
+| `camadas-tempo.ts` | gráfico no tempo do bloco "O que entra e o que sai": entrada, saída e chamadas por balde (dia de São Paulo; em Hoje, a hora) |
 | `tokenomics.ts` | números medidos da Tokenomics (horas de agente, horas do dono, tarefas, custo) e estimativas |
+| `codigo.ts` | linhas de código prontas por dia e por factory, lidas do git de cada pasta do registro (roda na thread do vigia) |
 | `agentes.ts` | conta por agente: uma linha por especialidade e papel, com as somas do FinOps |
 | `detail.ts` | contexto e histórico de um agente, lidos do banco |
 | `estado.ts`, `estados.ts` | estado de um agente: `estado.ts` é a regra pura (recebe `agora`); `estados.ts` junta as provas do banco |
@@ -115,6 +117,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `factories.ts` | lê `factories.yaml`; junta execuções e tarefas a cada factory por prova do banco |
 | `tarefas.ts` | tarefas = itens do Orca; liga cada despacho às execuções pelo `--dispatch-id` |
 | `quadro.ts` | tarefas do Orca em cinco colunas, cada uma uma vez, com motivo e números |
+| `quem-esta.ts` | quem está com a tarefa e desde quando, sem passo gravado, pela mesma conta do quadro |
 | `spec.ts` | spec de uma tarefa, do registro ou de `cvg/tasks` (só lê) |
 | `volta.ts` | SUPERVISOR que volta: despacho que o Orca fechou e segue trabalhando |
 | `risco.ts`, `recusadas.ts` | tempo do supervisor até a primeira chamada de um especialista; sessões que a Fábrica recusou |

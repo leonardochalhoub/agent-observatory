@@ -8,6 +8,8 @@ import "./ao-vivo.css";
 
 const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 const LUGAR = "\u0000";
+// a hora mais larga que a pílula mostra: os dígitos da fonte não medem igual (0 e 1 são mais estreitos), então o medidor reserva esta
+const MAIOR_HORA = "22:22:22";
 
 type Leitura = ReturnType<typeof leituraDaPilula> & { agora: number; online: boolean; estreito: boolean };
 
@@ -147,22 +149,22 @@ export function AoVivo({ dados }: { dados?: number | null }) {
             <Sinal estado={estado} />
           </span>
           <b className="ao-rotulo">{rotulo}</b>{" "}
-          {visivel && (
-            <>
-              <i className="ao-filete" aria-hidden="true" />
-              <span className="ao-texto">
-                {pref ? (
+          <i className="ao-filete" aria-hidden="true" />
+          {/* os medidores são pseudo-elementos (CSS, `attr`): reservam a largura do maior texto que pode aparecer, sem entrar na leitura nem no texto da pílula */}
+          <span className="ao-texto" data-medida-pref={t("dados de {hora}", { hora: MAIOR_HORA })} data-medida-hora={MAIOR_HORA} data-medida-busca={t("atualizando…")}>
+            <span className="ao-vis">
+              {visivel &&
+                (pref ? (
                   <>
                     <span className="ao-pref">{pref}</span>
                     <span className="ao-hora">{visivel}</span>
                   </>
                 ) : (
                   visivel
-                )}
-                {depois && <span className="ao-pref">{depois}</span>}
-              </span>
-            </>
-          )}
+                ))}
+              {depois && <span className="ao-pref">{depois}</span>}
+            </span>
+          </span>
           <svg className="ao-indica" viewBox="0 0 12 12" aria-hidden="true">
             <path d="M2 4.5 6 8.5 10 4.5" />
           </svg>

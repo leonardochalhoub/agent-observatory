@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
 import { useBusca, useLiveCalmo } from "./data";
+import { AoVivo } from "./AoVivo";
 import { Estado } from "./Estado";
 import { enderecoDaFactory, pedidoDoPeriodo, useFactory, usePeriodo } from "./FactoryNoTopo";
 import { textoDoIntervalo } from "./Periodo";
@@ -635,7 +636,7 @@ export function Desempenho() {
   const factory = useFactory();
   const aoVivo = useLiveCalmo(30_000);
   // com factory, o último dado segue na tela (marcado como antigo) até o novo chegar
-  const { data, falhou, tentar, trocando } = useBusca<Resposta>(`/api/desempenho?${pedido}${recorte ? `&${recorte}` : ""}`, aoVivo, { trocando: true });
+  const { data, falhou, tentar, trocando, certo } = useBusca<Resposta>(`/api/desempenho?${pedido}${recorte ? `&${recorte}` : ""}`, aoVivo, { trocando: true });
   // a conta da faixa sai do pedido sem factory= (só ele traz porFactory); sem recorte, é a da própria aba
   const contaDaFaixa = useBusca<Resposta>(recorte ? `/api/desempenho?${pedido}` : null, aoVivo);
   const contada = recorte ? contaDaFaixa.data : data;
@@ -737,6 +738,7 @@ export function Desempenho() {
         <div className="filtros">
           <RecorteDaLista />
         </div>
+        <AoVivo dados={certo} />
       </div>
       {!data && falhou ? (
         <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} />

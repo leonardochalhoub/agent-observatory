@@ -3,7 +3,8 @@ import { expect, node, test } from "./app";
 import { abreTarefa, grupo } from "./imagem";
 import { abre, abreDesenho, botoesCobertos, caixa, cena, faixa, no, rolaPagina } from "./desenho-cena";
 
-const OUTROS = ["Centralizar tudo", "Ir ao SUPERVISOR"];
+// "Centralizar tudo" sai de "Mais" e fica na barra no lugar de "Pausar movimento" (folha ao-vivo-em-todas, R-17)
+const OUTROS = ["Ir ao SUPERVISOR"];
 
 test("A-11: 1272 × 649, 16 WORKERS: com o painel aberto nenhum botão da barra fica coberto; fechado, a legenda volta à barra", async ({ page, start }) => {
   const app = await start();
@@ -119,13 +120,13 @@ test("A-14: 390 px: a lista de quatro linhas tem a altura delas; Fechar, Esc e u
 });
 
 for (const w of [360, 390])
-  test(`A-15: ${w} px: a barra em uma linha, "Mais" abre e fecha os outros quatro, todos com 44 px, sem rolagem lateral`, async ({ page, start }) => {
+  test(`A-15: ${w} px: a barra em uma linha, "Mais" abre e fecha os outros três, todos com 44 px, sem rolagem lateral`, async ({ page, start }) => {
     const app = await start();
     await abre(page, app, w, 844);
     const barra = page.locator(".graph-bar");
     const botao = (nome: string) => (nome === "Mais" ? barra.locator(".barra-mais") : barra.getByRole("button", { name: nome, exact: true }));
-    const primeiros = ["Aproximar", "Afastar", "Pausar movimento", "Mais"];
-    const resto = [botao(OUTROS[0]!), botao(OUTROS[1]!), page.getByTestId("workers-toggle"), page.getByTestId("baixar-imagem")];
+    const primeiros = ["Aproximar", "Afastar", "Centralizar tudo", "Mais"];
+    const resto = [botao(OUTROS[0]!), page.getByTestId("workers-toggle"), page.getByTestId("baixar-imagem")];
     const linha = await Promise.all(primeiros.map((n) => caixa(botao(n))));
     for (const c of linha) expect(Math.abs(c.y - linha[0]!.y), "uma linha").toBeLessThanOrEqual(1);
     for (const r of resto) await expect(r).toBeHidden();
@@ -165,5 +166,5 @@ for (const [w, h] of [[984, 662], [1272, 649]] as const)
     await abre(page, app, w, h);
     await expect(page.locator(".barra-mais")).toBeHidden();
     await expect(page.locator(".graph-dica")).toBeHidden();
-    for (const nome of OUTROS) await expect(page.getByRole("button", { name: nome, exact: true })).toBeVisible();
+    for (const nome of [...OUTROS, "Centralizar tudo"]) await expect(page.getByRole("button", { name: nome, exact: true })).toBeVisible();
   });

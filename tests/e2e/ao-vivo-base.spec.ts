@@ -340,7 +340,8 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
     // o primeiro aviso sobe na hora; o segundo, no fim da janela de 2 s do quadro, e não em 300 s
     await manda(page);
     await expect.poll(() => pedidos.de("/api/quadro")).toBe(antes + 1);
-    await expect(page.getByTestId("quadro").getByText(/^ao vivo · dados de \d\d:\d\d:\d\d$/)).toBeVisible();
+    // folha ao-vivo-em-todas: o texto do aviso do quadro é o da pílula (o LiveStatus saiu)
+    await expect(page.locator(".quadro-cab .ao-pilula")).toHaveText(/^Ao vivo\s*dados de \d\d:\d\d:\d\d$/);
     await manda(page);
     await page.clock.runFor(2_200);
     await expect.poll(() => pedidos.de("/api/quadro")).toBe(antes + 2);
