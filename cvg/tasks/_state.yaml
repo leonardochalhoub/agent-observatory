@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T07:54:12Z
-graph_revision_digest: sha256:4629ed048d704633a15a94fc525a702b1c2d5bee3c81a070b9bee1a7dcc4ed29
+graph_revision_digest: sha256:09134d8a6498f36ec0856dfea9fa67e7d2bd30c8899903d6d7ca3634dd914155
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1405,6 +1405,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-barra-oito-abas
   path: cvg/tasks/T-20261222-barra-oito-abas.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-25T07:54:12Z
+  validator_version: 2
+- id: T-20261222-barra-prefixo
+  path: cvg/tasks/T-20261222-barra-prefixo.md
   status: ready
   effort: S
   last_validated: 2026-12-25T07:54:12Z
@@ -2946,6 +2952,7 @@ ready_queue:
   - T-20261222-aviso-no-canto-c2-c2
   - T-20261222-balao-do-idioma
   - T-20261222-barra-oito-abas
+  - T-20261222-barra-prefixo
   - T-20261222-barra-sprint-c2
   - T-20261222-caixa-brilho
   - T-20261222-caminho-dados
@@ -3141,8 +3148,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 451
-  ready: 422
+  total: 452
+  ready: 423
   in_progress: 0
   blocked: 0
   done: 0
