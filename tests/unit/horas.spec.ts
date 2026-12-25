@@ -1,9 +1,11 @@
 // F60 horas-da-factory: o total de horas da factory, atualizado a cada versão nova. Dados inventados.
+// Tarefa 316 (tempo-so-trabalho): as horas da factory são o trabalho de agente, a mesma conta de `trabalhoDeAgente` (tokenomics.ts), sem as esperas.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { openDb, type Db } from "../../src/server/db";
+import { factoryDasExecucoes } from "../../src/server/factories";
 import { REPO, tmp } from "./helpers";
 
 // importado dentro do teste: sem o arquivo, cada teste diz o que falta e a trava continua rodando
@@ -33,24 +35,54 @@ function run(db: Db, id: number, repo: string, ini: string | null, fim: string |
 }
 const liga = (db: Db, de: number, para: number) =>
   db.raw.prepare("INSERT INTO edge (from_id, to_id, kind, evidence, inferred, origin) VALUES (?, ?, 'spawn', 'teste', 0, 'teste')").run(de, para);
+/** Sinais de uso nos instantes dados: cada um é uma chamada com uso, como as que a ingestão grava (a conta lê o instante). */
+function sinais(db: Db, id: number, instantes: string[]) {
+  instantes.forEach((ts, k) =>
+    db.raw.prepare(`INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins)
+      VALUES ('claude-code', ?, ?, ?, 'anthropic', 'claude-sonnet-5-5', 100, 10, 'fake.jsonl', 1, ?, '{}')`).run(`s${id}-${k}`, id, ts, hora(0)),
+  );
+}
+
+/**
+ * O exemplo da conta (dados inventados). "agent-observatory": 17 + 4 + 9 + 4 = 34 min de trabalho; a espera de 38 min entre 10h12 e 10h50 não entra,
+ * e a execução 1 dura 2 h no relógio. "loja-aurora": 20 min (10h30 a 10h50), a outra factory.
+ */
+function exemplo(db: Db) {
+  run(db, 1, "agent-observatory", hora(10), hora(12), 0); // 10h–12h no relógio; sinais de 6, 6 e 38 min de intervalo
+  sinais(db, 1, [hora(10, 0), hora(10, 6), hora(10, 12), hora(10, 50), hora(10, 55)]); // 12 + 5 = 17 min
+  run(db, 2, "loja-aurora", hora(10, 30), hora(11), 0); // filha de quem é da factory: herda
+  sinais(db, 2, [hora(11, 0), hora(11, 4)]); // 4 min
+  liga(db, 1, 2);
+  run(db, 3, "agent-observatory", hora(10), hora(11), 0); // ao mesmo tempo que a 1: conta também
+  sinais(db, 3, [hora(13, 0), hora(13, 9)]); // 9 min
+  run(db, 4, "agent-observatory", hora(10), hora(15), 0); // sem uso: nada
+  run(db, 5, "agent-observatory", null, null, 0); // sem começo nem fim: a conta é só o sinal
+  sinais(db, 5, [hora(10, 0), hora(10, 4)]); // 4 min
+  run(db, 7, "loja-aurora", hora(10), hora(19), 0); // outra factory
+  sinais(db, 7, [hora(10, 0), hora(10, 30), hora(10, 50)]); // [10h00] vale 0; [10h30–10h50] vale 20 min
+}
 
 describe("a conta das horas", () => {
-  test("H-1 soma a duração de cada execução com uso da factory, pela mesma regra da aba Factories", async () => {
+  test("H-1 soma o trabalho de agente de cada execução da factory: a espera de mais de 10 min sem sinal não entra, e começo e fim não contam", async () => {
     const db = openDb(join(tmp(), "obs.db"));
-    run(db, 1, "agent-observatory", hora(10), hora(12), 3); // 2 h, e várias chamadas não somam duas vezes
-    run(db, 2, "loja-aurora", hora(10, 30), hora(11)); // filha de quem é da factory: herda, 0,5 h
-    liga(db, 1, 2);
-    run(db, 3, "agent-observatory", hora(10), hora(11)); // ao mesmo tempo que a 1: conta também, 1 h
-    run(db, 4, "agent-observatory", hora(10), hora(15), 0); // sem uso
-    run(db, 5, "agent-observatory", hora(10), null); // sem fim
-    run(db, 6, "agent-observatory", null, hora(12)); // sem começo
-    run(db, 7, "loja-aurora", hora(10), hora(19)); // outra factory
-    run(db, 8, "agent-observatory", hora(12), hora(11)); // fim antes do começo não tira horas
-    run(db, 9, "agent-observatory", hora(13), hora(13, 20)); // 20 min: 3,8333... h no total
+    exemplo(db);
     const { horasDaFactory } = await modulo();
-    expect(horasDaFactory(db, "agent-observatory", DECLARADAS)).toBe(3.83);
-    expect(horasDaFactory(db, "loja", DECLARADAS)).toBe(9);
+    // 17 + 4 + 9 + 4 = 34 min = 0,5666… h → 0,57; loja: 20 min = 0,333… h → 0,33; factory sem execução: 0
+    expect(horasDaFactory(db, "agent-observatory", DECLARADAS)).toBe(0.57);
+    expect(horasDaFactory(db, "loja", DECLARADAS)).toBe(0.33);
     expect(horasDaFactory(db, "nao-existe", DECLARADAS)).toBe(0);
+    db.close();
+  });
+
+  test("H-1b o número da factory é o do painel: a mesma conta de trabalhoDeAgente no mesmo corte, arredondada a 2 casas (A-4, R-6)", async () => {
+    const db = openDb(join(tmp(), "obs.db"));
+    exemplo(db);
+    const { horasDaFactory } = await modulo();
+    const { trabalhoDeAgente } = await import("../../src/server/tokenomics");
+    const painel = trabalhoDeAgente(db, { from: new Date("2026-01-01T00:00:00Z"), to: new Date("2027-01-01T00:00:00Z") }, factoryDasExecucoes(db, DECLARADAS));
+    // 2.040.000 ms = 34 min: 2.040.000 / 3.600.000 = 0,5666… → 0,57
+    expect(painel["agent-observatory"]).toBe(34 * 60_000);
+    expect(horasDaFactory(db, "agent-observatory", DECLARADAS)).toBe(Math.round((painel["agent-observatory"]! / 3_600_000) * 100) / 100);
     db.close();
   });
 });
@@ -103,7 +135,9 @@ function pasta({ banco = true, comHoras = true, yaml = YAML } = {}) {
   if (banco) {
     mkdirSync(join(dir, "data"));
     const db = openDb(join(dir, "data/obs.db"));
-    run(db, 1, comHoras ? "agent-observatory" : "loja-aurora", hora(10), hora(12));
+    // sinais de 10 em 10 min, das 10h às 12h: sem espera, 2 h de trabalho
+    run(db, 1, comHoras ? "agent-observatory" : "loja-aurora", hora(10), hora(12), 0);
+    sinais(db, 1, Array.from({ length: 13 }, (_, k) => hora(10, 10 * k)));
     db.close();
   }
   return dir;
