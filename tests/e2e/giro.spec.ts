@@ -172,7 +172,7 @@ test("GI-7: a atualização ao vivo não recomeça a volta, e quem termina para"
   await expect.poll(async () => (await girando(page)).length).toBe(3);
   const inicio = () =>
     page.evaluate(() => {
-      const a = document.getAnimations().find((x) => ((x.effect as KeyframeEffect).target as HTMLElement).closest(".react-flow__node")!.querySelector<HTMLElement>(".grafo-no")!.dataset.externalId === "x5000");
+      const a = document.getAnimations().find((x) => ((x.effect as KeyframeEffect).target as HTMLElement).closest(".react-flow__node")?.querySelector<HTMLElement>(".grafo-no")?.dataset.externalId === "x5000");
       return a?.startTime ?? null;
     });
   // a animação recém-criada já conta como "running", mas a hora de início só existe um quadro depois
