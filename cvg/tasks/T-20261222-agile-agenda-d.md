@@ -1,5 +1,5 @@
 ---
-id: T-20261222-agile-agenda-c2
+id: T-20261222-agile-agenda-d
 title: "Sprint na aba Agile: a agenda com os rituais sugeridos"
 titulo: "Agenda da sprint com os rituais sugeridos"
 status: ready
@@ -42,10 +42,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Marta
-signed_off_at: 2026-12-25T08:12:28Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:2b140a98231bb3fe3fdfb02e437f73cec19a716d87460451fb65bb9d8969bfb0
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas.
 
@@ -68,7 +67,8 @@ eval_2() {
   timeout 600 npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
   flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agenda.spec.ts --workers=2 2>&1 | tail -40 || return 1
-  flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/sprints.spec.ts --workers=2 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/sprints.spec.ts --workers=2 2>&1 | tail -40 || return 1
+  flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agile-epicos.spec.ts -g "AG-2|AG-3" --workers=2 2>&1 | tail -40
 }
 ```
 
@@ -87,7 +87,7 @@ success_criteria:
     description: "agenda na tela: cartões nos dias certos, sugestão com razão, teclado, três idiomas, dois temas, 1272 × 649 e 390 × 844, geometria da amostra; a barra da 302 segue"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-10]
     terminal: true
     expected_duration_sec: 480
 retry_policy:
@@ -204,6 +204,10 @@ function agenda(){
 }
 ```
 
+## B-10 — o que falta neste ciclo
+
+O código do ciclo anterior é posto na sua pasta e passa em AG-1 a AG-10. Na visão Histórias, a 1272 × 649, o grupo "Visão da sprint" (sem estilo) faz a linha do topo quebrar e a página passa a 685 px. Estilize o grupo como os botões vizinhos e aperte o que for preciso (busca, espaços) para a linha do topo seguir única nos três idiomas e dois temas. Prova: `tests/e2e/agile-epicos.spec.ts` AG-2 e AG-3. Pode mudar `agenda.css`, `Agile.tsx` e `agile.json`.
+
 ## Behavior
 
 - **B-1** — A sprint mostra o calendário de segunda a sexta das suas semanas: 10 dias na Sprint 26 (14/12 a 25/12) e 5 na Sprint 27 de 2026 (28/12 a 01/01). [pedido: "Uma sprint precisa estar integrada ao calendário"] Prova: RIT-1, RIT-8, RIT-11, AG-1, AG-7.
@@ -215,6 +219,7 @@ function agenda(){
 - **B-7** — A tela segue o idioma (pt, es, en), o tema (claro e escuro) e o padrão de números do painel. Tudo se faz pelo teclado: o botão Agenda abre a visão, Enter abre a sugestão, Esc fecha e devolve o foco. Em 1272 × 649 o rodapé cabe na janela; em 390 × 844 nada rola para o lado; nenhum cartão corta o texto. [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-5, AG-6, idioma.spec, static.spec.
 - **B-8** — O desenho é o da amostra: dez colunas em dois blocos de cinco, horas de 9h a 18h, cartão posicionado pela hora (o Planning das 10:00 começa a 11,1% da coluna), legenda e gaveta como na amostra. [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-9. A nota 9 do Designer é externa (ver Sem prova).
 - **B-9** — O aspecto é o da amostra: ver a seção "B-9" acima (caixa única, cartão com borda, Daily numa linha, hoje marcado, legenda embaixo). [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-10.
+- **B-10** — A visão Histórias segue cabendo em 1272 × 649 com o rodapé, com o grupo de visão na mesma linha. [pedido: "Faça uma agenda linda para nós no Agile"] Prova: AG-2 e AG-3 de agile-epicos.
 
 ## Bordas
 
