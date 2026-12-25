@@ -1,0 +1,234 @@
+---
+id: T-20261225-escala-do-dono
+title: "Pontos do dono numa escala escolhida, com a comparação com o tempo medido"
+titulo: "Seus pontos numa escala, e quem subestimou"
+status: ready
+format_version: 3
+profile: standard
+effort: S
+budget_iterations: 3
+agent: any
+parent: (none)
+depends_on: []
+supersedes: (none)
+
+touches_paths:
+  - src/server/painel-arquivo.ts
+  - src/server/agile/arvore.ts
+  - src/app/api/agile/historias/[n]/route.ts
+  - src/components/MudaHistoria.tsx
+  - src/components/Conversa.tsx
+  - src/components/muda.css
+  - src/i18n/agile-muda.json
+creates_paths:
+  - src/lib/escala-pontos.ts
+source_note: "spec v2 de pontos do dono (fora do repositório)"
+created: 2026-12-25T12:00:00Z
+tags: []
+owner: (none)
+priority: P1
+severity: feature
+due_date: (none)
+precondition: (none)
+blocked_reason: (none)
+security_class: (none)
+source_action_item: (none)
+tracker_ref: (none)
+execution_backend: any
+evidence_refs: []
+
+tests:
+  na: "testes commitados antes do bind (75ff3957): tests/unit e tests/e2e listados em Do-Not-Touch"
+---
+Papel: worker Breno | especialista-telas.
+
+# Pontos do dono numa escala escolhida, com a comparação com o tempo medido
+
+## Pedido do dono
+- "colocar os story points esperados por mim para aquela atividade" (pedido de 24/12: a pessoa dá o seu valor na história).
+- "uma pequena setinha onde se pode escolher outra escala" (pedido de 24/12: a escala atual, 1 a 5 e Fibonacci até 5).
+- "1 é a mais fácil de todas", "5 representa 2 semanas de uma sprint" (pedido de 24/12: o que é 1 e o que é 5 na escala de 1 a 5).
+- "quem subestimou ou superestimou" e "daí você compara sua avaliação com a minha" (pedido de 24/12: a comparação na história pronta).
+- "eu quero alguma forma no Agile" (pedido de 24/12: a tela de pontos no Agile).
+
+Fonte: spec v2 de pontos do dono, fora do repositório (R-1 a R-11, A-1 a A-11, D1 a D7). Base: a folha `painel-v1` com os testes desta folha já commitados em `75ff3957`. Decisões que valem aqui (da spec, não reabrir): D2 (nada é apagado, cancelar é linha nova), D4 (o nosso fica escondido até o dono dar o seu), D5 (o medido é o relógio em andamento, com a espera junto), D6 (medido é o tempo da tarefa, não as etapas).
+
+## Behavior
+- **B-1** — O campo Pontos da tarefa guarda o valor que a pessoa deu, separado do nosso. Dar um valor grava uma linha no `painel.jsonl` com o valor, a escala, o antes e o depois, e não muda o nosso. [pedido: "colocar os story points esperados por mim para aquela atividade"] Prova: RT-1, RT-10 e PE-5 (eval_1); AE-1 (eval_2).
+- **B-2** — A setinha escolhe entre a escala atual (1, 2, 3, 5, 8, 13, 21), a de 1 a 5 e Fibonacci até 5 (1, 2, 3, 5). Trocar a escala troca as opções; o que já foi dado continua na escala em que foi dado, sem conversão. [pedido: "uma pequena setinha onde se pode escolher outra escala"] Prova: EP-1 e RT-10 (eval_1); AE-1 (eval_2).
+- **B-3** — Na escala de 1 a 5, cada número mostra o tempo esperado: 1 até 30 min, 2 até 4 h, 3 até 2 dias úteis, 4 até 1 semana, 5 a sprint inteira. Contas: 30 min; 4 h = 240 min; dia útil = 8 h = 480 min; 2 dias = 960; 1 semana = 5 dias = 2400; sprint = 10 dias = 4800 (ver Open Questions 2). [pedido: "1 é a mais fácil de todas"] [pedido: "5 representa 2 semanas de uma sprint"] Prova: EP-2 (eval_1); AE-1 (eval_2).
+- **B-4** — Sem o valor do dono, a árvore do Agile não traz o nosso (`pontos` vem null) e a tela não o mostra: o campo diz "Dê os seus pontos para ver os nossos". A regra vale para a árvore inteira e, por ela, para o fechamento de sprint. [pedido: "daí você compara sua avaliação com a minha"] Prova: AR-2, AR-16 e AR-20 (eval_1); AE-1 e o A-8 de conversa-na-tarefa (eval_2).
+- **B-5** — Na história pronta, o tempo medido é o da tarefa: do primeiro "em andamento" até a hora em que ficou pronta, com a espera junto. Sem hora de começo, não há medido. A tela mostra "Medido: {tempo}" (ex.: "1 h 30 min"). Não são as etapas. [pedido: "quem subestimou ou superestimou"] Prova: AR-21 (eval_1); AE-2 (eval_2).
+- **B-6** — A faixa de cada número: na escala de 1 a 5, a da tabela de B-3; na escala atual e em Fibonacci até 5, a faixa de um tamanho vai da mediana medida das concluídas daquele tamanho até o p90 (com menos de 10 casos, até o maior). A árvore manda `faixas` por tamanho com casos, mediana, p90, p99 e maior (lib `medidas`). Tamanho sem concluída não tem faixa: nunca zero. [pedido: "daí você compara sua avaliação com a minha"] Prova: EP-4 e AR-22 (eval_1).
+- **B-7** — Com o medido e a faixa de cada lado, a tela diz se o tempo ficou abaixo, dentro ou acima da faixa do dono e da do nosso. Dono acima: "Você subestimou". Nosso abaixo: "Nós superestimamos". Quando houver, mostra mediana, p90, p99 e n do tamanho. [pedido: "quem subestimou ou superestimou"] Prova: EP-3 e AR-23 (eval_1); AE-2 (eval_2).
+- **B-8** — Acima de 5, ou 5 na escala atual, o valor do dono ou o nosso mostrado pede épico: a tela diz "Esta história é maior que 5: vire um épico com histórias próprias." Um 5 da escala de 1 a 5 não pede (ver Open Questions 6). [pedido: "5 representa 2 semanas de uma sprint"] Prova: EP-5 (eval_1); AE-3 (eval_2).
+- **B-9** — O dono pode mudar o valor depois de ver o nosso. A tela diz o atual e o primeiro valor que ele deu: "5 (antes 3)". "Cancelar os meus pontos" grava uma linha com valor e escala nulos: o valor do dono sai, o nosso some de novo, e o primeiro continua guardado. Nada é apagado do arquivo. [pedido: "eu quero alguma forma no Agile"] Prova: PE-4 e AR-16 (eval_1); AM-1 (o "(antes 3)") e AM-2 (eval_2).
+- **B-10** — A setinha e a lista de escalas são botões do teclado, como a lista atual: Enter abre, as setas andam, Esc fecha e devolve o foco. Cabem em 1272 × 649 e 390 × 844 sem rolar para o lado. [pedido: "uma pequena setinha onde se pode escolher outra escala"] Prova: AM-7 (eval_2), que cobre a lista; a seta nova sem prova própria (ver Sem prova).
+- **B-11** — Os textos novos e os trocados (escala, tempos, "Medido", comparação, "Cancelar os meus pontos", "tirou os seus pontos" no histórico) estão em `src/i18n/agile-muda.json` nos três idiomas, com a chave em português. "Voltar ao da Factory: {n}" sai da tabela. [pedido: "eu quero alguma forma no Agile"] Prova: `idioma.spec.ts` e `idioma-principal.spec.ts` (eval_1); os textos pt de AE-1, AE-2, AE-3 e AM-2 (eval_2).
+
+## Onde mexer (arquivo e função)
+1. `src/lib/escala-pontos.ts` (novo, puro: serve na árvore e na tela): `ESCALAS`, `VALORES` (fib = 1,2,3,5,8,13,21; cinco = 1 a 5; fib5 = 1,2,3,5), `DIA_UTIL` (480 min), `ATE_CINCO` (1: 30, 2: 240, 3: 960, 4: 2400, 5: 4800), `valorValido(valor, escala)`, `faixaCinco(valor)`, `faixaDaMedida(medida)` (desde a mediana, até o p90 ou o maior), `faixaDo(valor, escala, faixasFib)`, `classe(medidoMin, faixa)` ("abaixo", "dentro", "acima"; limites dentro), `comparar(medidoMin, dono, nosso, faixasFib)` (null sem medido ou sem dono), `pedeEpico(valor, escala)`.
+2. `src/server/painel-arquivo.ts`: a linha `pontos` ganha `escala` (ausente = "fib", legado); `pontosOuNulo` vira a checagem com `valorValido`; `Painel.pontos` guarda `{valor, escala, em}`; novo `Painel.primeiros` (primeiro valor não nulo de cada tarefa); `Mudanca` ganha `escala`; `gravaPontos(tarefa, valor, escala, antes, depois)`. Só `appendFileSync`.
+3. `src/server/agile/arvore.ts`: `Pontos` ganha `escala` e `primeiro`; `pontosDe` devolve null sem valor do dono (R-4), e o nosso fica só em `mudado.factory`; `Historia` ganha `medidoMin` (`terminadaEm − comecouEm`, em minutos, do `comecos` que já existe) e `comparacao` (só com o do dono e o medido); `Agile` ganha `faixas` (um `Medida` de `src/lib/medidas.ts` por tamanho da escala atual, só concluídas com medido). `montaArvore` calcula as faixas antes das histórias.
+4. `src/app/api/agile/historias/[n]/route.ts`: o corpo de pontos tem quatro chaves (`pontos`, `escala`, `antes`, `depois`); `escala` passa por `valorValido`; com `pontos: null`, `escala` é null. O corpo de épico continua com três chaves.
+5. `src/components/MudaHistoria.tsx`: `CampoPontos` ganha a setinha "Escala: {nome}" (botão dentro da lista, `aria-haspopup`, opções com `aria-pressed`), a lista da escala escolhida com o tempo de cada número na de 1 a 5, a gravação `{pontos, escala, antes, depois}`, "Cancelar os meus pontos" em `.fim button.acao` (grava `{pontos: null, escala: null, antes, depois: null}`), o texto "Dê os seus pontos para ver os nossos" sem valor, o bloco "Medido: …" com "Você subestimou" / "Nós superestimamos" (ou acertou, ou abaixo/dentro/acima) só com valor do dono e história pronta, e o aviso de épico. Para de usar `textoDosPontos` (medido das etapas sai: D6).
+6. `src/components/Conversa.tsx`, linha 275: a linha de cancelar no histórico diz "{quem} tirou os seus pontos" (chave nova) no lugar de "voltou aos pontos da Factory"; as demais linhas de `mudanca` não mudam.
+7. `src/components/muda.css`: a setinha, a lista de escalas, o tempo de cada número, o bloco de comparação e o aviso; só variáveis de `.agile` (claro e escuro), sem cor fixa.
+8. `src/i18n/agile-muda.json`: os textos novos (três idiomas, mesmos `{lugares}`), e sai "Voltar ao da Factory: {n}".
+
+## Armadilhas
+1. O `painel.jsonl` só cresce: cancelar é linha nova. Nunca reescrever o arquivo.
+2. `pontos: null` na árvore significa "sem valor do dono", não "a Factory não mediu". Os totais do Agile e do fechamento de sprint passam a somar só o que o dono deu (ver Open Questions 1).
+3. A escala de 1 a 5 e a atual não se convertem: 4 só existe na de 1 a 5, 8 só na atual. `valorValido` é a única conta de validade.
+4. `medidoMin` é o relógio da tarefa (começo em andamento até terminada). Não somar etapas.
+5. `primeiros` é o primeiro valor do dono, não o antes: "5 (antes 3)" mostra o primeiro.
+6. Dia útil, sprint e tabela de B-3 ficam em `escala-pontos.ts`, com comentário de conta. Mudar exige contrato novo.
+7. `muda.css` entra depois de `agile.css` (`.agile button` zera botões). A setinha e a lista herdam as cores de `.agile`.
+8. O campo de tarefa com valor do dono é o estado de agile-muda.spec.ts (3, na escala atual). Sem valor, é o caso de agile-escala.spec.ts (AE-1).
+
+## Context
+- `src/server/agile/registro.ts`: `ESCALA` (1, 2, 3, 5, 8, 13, 21) é a dos valores da Factory; fica como está.
+- `src/server/agile/pontos.ts`: o medido das etapas da Factory (C.5); fica como está. A árvore só o usa para o nosso quando há valor do dono.
+- `src/server/agile/arvore.ts`: `pontosDaFactory`, `pontosDe`, `historiaDe`, `montaArvore`, `arvore(db)`; `comecos` (primeiro `in_progress`) já existe.
+- `src/components/MudaHistoria.tsx`: `Campo` (popover, setas, Home e End, Esc), `useEscolha` (gravação na hora e falha), `CampoPontos`, `CampoEpico`.
+- `src/lib/medidas.ts`: `medidas` (mediana, p90, p99, maior e casos; p90 e p99 null com menos de 10 casos).
+- Linha do painel: `{v:1, id, em, quem:"dono", tipo:"pontos", tarefa, valor, escala, antes, depois}`.
+
+## Sem prova
+- Seta nova em 390 × 844 e 1272 × 649: AM-8 (agile-muda.spec.ts) cobre a lista atual e não entra no eval desta folha.
+- Contraste e as fotos da amostra (A-9): conferidos à mão, não por teste.
+- "Gravado antes" (R-4): esta folha prova que o nosso não sai antes do dono; não prova um instante de gravação anterior (Open Questions 7).
+- Resumo da sprint da amostra ("chegou mais perto em…"): não está na spec v2; fica de fora.
+
+## Goal
+Na tarefa, a pessoa dá o seu valor numa das três escalas. Só depois aparece o nosso. Quando a história fica pronta, a tela compara o tempo medido com a faixa de cada um e diz quem subestimou e quem superestimou.
+
+## Mensagens esperadas na base
+- eval_1: o typecheck falha (tipos sem `medidoMin`, `comparacao`, `faixas`, `escala`, `primeiro`, `primeiros`) e os unitários novos ficam vermelhos: `escala-pontos.spec.ts` (módulo não existe), `painel-escala.spec.ts` (PE-1 a PE-5), `painel-agile.spec.ts` (PA-1), `agile-rotas.spec.ts` (RT-1, RT-2, RT-5, RT-6, RT-10; RT-8 falha no preparo, pelo corpo de quatro chaves), `agile-arvore.spec.ts` (AR-13, AR-14, AR-16, AR-20 a AR-23). AR-2, AR-3, AR-4 e AR-5 passam na base: são de preservação do cálculo do nosso.
+- eval_2: AE-1, AE-2 e AE-3 vermelhos; AM-1 (corpo com escala e "(antes 3)") e AM-2 ("Cancelar os meus pontos") vermelhos; A-8 de conversa-na-tarefa vermelho (ainda mostra o nosso). AM-7 e S-3 de sprints passam na base: são guarda de regressão.
+
+## Bordas
+- entrada: valor 0, 4 na escala atual, 8 na de 1 a 5, escala "xpto", valor como texto, número de tarefa com letra, negativo ou decimal, antes fora da escala: 400, nada gravado (RT-6; PE-3 para linhas do arquivo).
+- legado: linha antiga sem escala vale como a atual (PE-2; PA-1); cancelar sem escala (PE-4; RT-2).
+- colisao: duas abas mudam a mesma tarefa: vale a última gravação, e o painel guarda as duas (AM-9, servidor de verdade; fora do eval). O primeiro valor não muda com a segunda aba (PE-4).
+- tempo: concluída sem hora de começo: sem medido, sem comparação, sem faixa desse tamanho (AR-21; EP-4). Tamanho com 3 casos, depois um quarto de 90 min: a faixa muda e a comparação também (AR-23). Faixa com menos de 10 casos: até o maior (EP-4).
+- falha: gravação 500 volta ao valor de antes com "Tentar de novo" (AM-6 existente); o arquivo fica byte a byte igual e não avisa (RT-8).
+- real: tarefa pronta criada direto como pronta, sem "em andamento" no Orca: sem medido e sem comparação (AR-21; sem tela nesta folha).
+
+## Success Criteria
+
+```bash
+# eval_1: tipos e unidade (até 2 min): escalas, tempos, faixas, comparação, painel, rota, árvore e textos das tabelas
+eval_1() {
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && npm run typecheck 2>&1 | tail -40 && timeout 110 npx vitest run tests/unit/escala-pontos.spec.ts tests/unit/painel-escala.spec.ts tests/unit/painel-agile.spec.ts tests/unit/agile-rotas.spec.ts tests/unit/agile-arvore.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-principal.spec.ts tests/unit/static.spec.ts --maxWorkers=2 2>&1 | tail -40
+}
+# eval_2: telas (até 3 min de navegador): setinha e escalas, sem valor do dono, medido e comparação, épico, cancelar, teclado e a sprint
+eval_2() {
+  cd "$(git rev-parse --show-toplevel)" && set -o pipefail && npm run build 2>&1 | tail -40 && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib:${LD_LIBRARY_PATH:-}" && flock /tmp/agent-observatory-e2e.lock timeout 180 npx playwright test tests/e2e/agile-escala.spec.ts tests/e2e/agile-muda.spec.ts tests/e2e/conversa-na-tarefa.spec.ts tests/e2e/sprints.spec.ts -g "AE-(1|2|3) |AM-(1|2|7) |A-8: |S-3 " --workers=2 2>&1 | tail -40
+}
+eval_1
+eval_2
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: "tipos e unidade: escalas, tempos, faixas, comparação, painel com escala, rota de quatro chaves, árvore sem o nosso antes do dono, textos das tabelas"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11]
+    terminal: false
+    expected_duration_sec: 120
+  - id: eval_2
+    description: "telas: setinha e escalas, pontos sem o nosso, medido e comparação, épico, cancelar, teclado e a sprint, na tela"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-7, B-8, B-9, B-10, B-11]
+    terminal: true
+    expected_duration_sec: 420
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash, node]
+  timeout_minutes: 90
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+
+```bash
+eval_1
+eval_2
+```
+
+## Papéis
+- supervisor: Glória | agentspec:architect:genai-architect
+- worker: Breno | especialista-telas
+- juiz: Bruno | agentspec:python:code-reviewer
+
+## Rollback Plan
+
+Reverter os oito arquivos da folha e os novos. Nada é apagado: o `painel.jsonl` só cresce. A versão antiga lê a linha com escala, mas pula valor 4 ou 8 que não está na escala atual; com essas linhas no arquivo, esses valores somem da versão antiga. Estacionar com contexto.
+
+## Observability Hooks
+(none)
+
+## Anti-Patterns
+- editar os testes desta folha (commitados em 75ff3957) ou os evals para passar;
+- gravar o nosso valor no painel, ou converter um ponto de uma escala para outra;
+- cor fixa em `.ts` ou `.tsx`; `dangerouslySetInnerHTML`; texto novo fora de `src/i18n`.
+
+## Do-Not-Touch
+- `tests/unit/escala-pontos.spec.ts`
+- `tests/unit/painel-escala.spec.ts`
+- `tests/unit/painel-agile.spec.ts`
+- `tests/unit/agile-rotas.spec.ts`
+- `tests/unit/agile-arvore.spec.ts`
+- `tests/e2e/agile-escala.spec.ts`
+- `tests/e2e/agile-muda.spec.ts`
+- `tests/e2e/conversa-na-tarefa.spec.ts`
+- `tests/e2e/sprints.spec.ts`
+- `tests/fixtures/idioma/agile-muda.arquivos`
+- `src/server/agile/conversas.ts`
+- `src/server/agile/pontos.ts`
+- `src/server/agile/registro.ts`
+- `src/server/agile/sprints.ts`
+- `src/server/agile/trabalho.ts`
+- `src/components/Agile.tsx`
+- `src/lib/conversa.ts`
+- `src/lib/medidas.ts`
+- `src/server/db.ts`
+- `src/server/adapters/orca.ts`
+- `config/prices.json`
+- `next-env.d.ts`
+
+## Rótulos
+- Voltar ao da Factory
+- mudado por você
+- Cancelar os meus pontos
+- Dê os seus pontos para ver os nossos
+- voltou aos pontos da Factory
+
+## Open Questions
+1. R-4 pela letra tira o nosso da árvore inteira. A aba Agile (modo pontos e totais) e o fechamento de sprint passam a somar só o que o dono deu; sem valor, aparece "sem pontos". Esta folha segue a letra. Alternativa: esconder só na tela da tarefa, o que pede outro payload. Confirmar antes de assinar.
+2. Dia útil = 8 h (480 min) para "2 dias úteis", "1 semana" (5 dias) e "sprint inteira" (10 dias). A spec não define a duração do dia útil. Proposta.
+3. Faixa da escala atual (D7): a spec diz só "sai da mediana". Proposta: de mediana a p90 (com menos de 10 casos, até o maior). A mediana como borda de baixo faz metade das concluídas cair em "abaixo". Confirmar a largura.
+4. Fibonacci até 5 usa as faixas da escala atual (proposta; a spec não diz).
+5. "Voltar ao da Factory" sai, porque o nosso só aparece com o do dono. "Cancelar os meus pontos" tira o valor do dono e o nosso some de novo. Alternativa: voltar ao valor anterior do dono.
+6. Aviso de épico: "5 na escala atual" lido ao pé da letra. Um 5 da escala de 1 a 5 não pede épico. Confirmar.
+7. "Gravado antes" (R-4): hoje o nosso sai ao vivo do registro e das etapas. A folha não grava um instante do nosso antes do dono. Se for exigido, é uma linha nova com a hora, em outra folha.
+8. O resumo da sprint da amostra ("chegou mais perto em…") não está na spec v2: fica de fora.
+9. A folha mistura TS de servidor (quatro arquivos) e tela (quatro). O worker é o de telas. Se preferir, divide em duas folhas: dados (`especialista-dados-ts`) e telas (`especialista-telas`).
+10. "tirou os seus pontos" é o texto novo da linha do histórico no lugar de "voltou aos pontos da Factory" (proposta).
+11. O Dashboard (`/api/quadro`) ainda mostra a estimativa da Factory: fica fora desta folha.
