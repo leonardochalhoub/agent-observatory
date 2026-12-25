@@ -22,7 +22,6 @@ creates_paths:
   - src/lib/corrida.ts
   - src/components/tokenomics/corrida.tsx
   - src/components/tokenomics/risco.tsx
-  - tests/unit/corrida.spec.ts
   - tests/e2e/tokenomics-lado-a-lado.spec.ts
   - tests/fixtures/idioma/tokenomics-lado.arquivos
 source_note: "tarefa 295, folha 5 (equipes-lado-a-lado) da spec de tokenomics v5: R-15 a R-19 e R-21, anexos G, H e I (descontos e valores refeitos), e a amostra (blocos 2 e 3) com REVISAO_DESIGNER_F96"
@@ -41,15 +40,10 @@ execution_backend: claude
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/corrida.spec.ts
-    - tests/unit/tokenomics.spec.ts
-    - tests/e2e/tokenomics-lado-a-lado.spec.ts
-    - tests/e2e/tokenomics-equipe.spec.ts
-    - tests/e2e/tokenomics-historia.spec.ts
+  na: "testes do supervisor, commitados antes do bind"
 ---
 
-Papel: worker Otto | task-architect.
+Papel: worker Lia | especialista-telas.
 
 # Tokenomics: a factory ao lado de equipes de 3, 8 e 20 pessoas, e o risco de contratar
 
@@ -211,8 +205,8 @@ Apagar `src/lib/corrida.ts`, `src/components/tokenomics/corrida.tsx` e `src/comp
 
 ## Papéis
 - supervisor: Cecília | agentspec:architect:genai-architect
-- worker: (a definir pelo supervisor na folha de produto) | especialista-telas e especialista-dados-ts
-- juiz: desligado (decisão do dono: juiz só com pedido explícito)
+- worker: Lia | especialista-telas
+- juiz: Teo | agentspec:python:code-reviewer
 
 ## Observability Hooks
 (none)
