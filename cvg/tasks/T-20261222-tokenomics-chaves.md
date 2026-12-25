@@ -35,9 +35,10 @@ evidence_refs: []
 
 tests:
   na: "Sem teste novo: RA-1 e os testes de idioma já existem e a eval_1 só os roda, sem escrever neles."
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Yolanda
+signed_off_at: 2026-12-25T06:53:50Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:e2ebd70f67012ef16c7454ae3fe48299082563e90c2e74d407f542c481f045d4
 ---
 Papel: worker Nora | task-architect.
 
