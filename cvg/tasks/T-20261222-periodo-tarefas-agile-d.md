@@ -42,11 +42,17 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-accepted: false
+accepted: true
 signed_off: true
 signed_off_by: supervisor:Caio
 signed_off_at: 2026-12-25T22:34:25Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:c1afa05621f201874dc6a86c4be8aa654781a8d98d857c185090e0372f3e320d
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T22:47:36Z
+accepted_tier: 1
+accepted_attempt_id: 5ef2a73f-9860-48c0-b188-a5172fa87972
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c1afa05621f201874dc6a86c4be8aa654781a8d98d857c185090e0372f3e320d
+acceptance_record_digest: sha256:d5cd9e5b6a5ab47247b82c4c511d2a95a70dd4e136a501e0d9fd374c98694e47
 ---
 
 Papel: worker Nina | especialista-telas. Leia a definição dela e atue como tal.
