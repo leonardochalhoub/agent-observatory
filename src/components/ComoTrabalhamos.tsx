@@ -65,6 +65,7 @@ const VISOES: [string, Chave][] = [
   ["", "Épicos"],
   ["quadro", "Quadro"],
   ["backlog", "Backlog"],
+  ["tempo", "Linha do tempo"],
   ["como", "Como trabalhamos"],
   ["agenda", "Agenda"],
 ];

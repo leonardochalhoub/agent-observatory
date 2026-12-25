@@ -127,3 +127,32 @@ test("CM-3 (B-6, R-12): em 390 px nada rola para o lado, e o bloco sai em espanh
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), idioma).toBe(true);
   }
 });
+
+// T-20261222-camadas-seis-rapido (B-1): com o topo do bloco no alto da tela, seis itens aparecem inteiros; em 390 px a lista tem uma coluna
+test("CM-4 (B-1): em 1272 × 649 e 984 × 662, com o bloco no alto, seis itens aparecem inteiros; em 390 px a lista tem uma coluna", async ({ page, start }) => {
+  const app = await start();
+  for (const [largura, altura] of [[1272, 649], [984, 662]] as const) {
+    await abre(page, app, "/tokenomics?periodo=semana", { largura, altura });
+    await page.locator("#camadas").evaluate((el) => el.scrollIntoView({ block: "start" }));
+    // inteiro: a caixa inteira cabe entre o alto e a base da janela (visível em parte não conta)
+    const inteiros = await page.locator("#camadas .camadas-item").evaluateAll((es) => es.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.height > 0; }).length);
+    expect(inteiros, `${largura} × ${altura}`).toBeGreaterThanOrEqual(6);
+  }
+  await abre(page, app, "/tokenomics?periodo=semana", { largura: 390, altura: 844 });
+  const colunas = await page.locator("#camadas .camadas-lista").evaluate((ul) => getComputedStyle(ul).gridTemplateColumns.split(" ").length);
+  expect(colunas, "colunas da lista em 390 px").toBe(1);
+});
+
+// T-20261222-camadas-seis-rapido (B-3): a tela pede `periodo` antes de `camada`, sem `factory`; é o mesmo texto que o aquecimento faz (tests/unit/camadas-aquecimento.spec.ts)
+test("CM-5 (B-3): a tela pede o nível tudo e o nível da factory com `periodo` antes de `camada`, e sem `factory`", async ({ page, start }) => {
+  const app = await start();
+  const pedidos: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/tokenomics/camadas")) pedidos.push(new URL(r.url()).search);
+  });
+  await abre(page, app);
+  await page.locator('#camadas [data-linha="padaria"]').click();
+  await expect.poll(() => pedidos).toContain("?periodo=semana&camada=fpadaria");
+  expect(pedidos).toContain("?periodo=semana&camada=tudo");
+  expect(pedidos.some((p) => p.includes("factory="))).toBe(false);
+});
