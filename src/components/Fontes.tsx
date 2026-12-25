@@ -1,6 +1,6 @@
 "use client";
 // A aba Ingestão diz de onde vêm os dados, como o painel os lê e por que isso importa. O detalhe técnico fica recolhido.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Aviso, AvisoTipo, Efeito, Fonte, FonteId, Leitura, Parte, ParteId, Situacao } from "@/lib/fontes";
 import { localAtual, t as geral, type Chave as ChaveGeral } from "@/lib/idioma";
 import TEXTOS_DAQUI from "@/i18n/fontes.json";
@@ -10,6 +10,7 @@ import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { dataCurta, dateTime, int } from "./format";
 import "./fontes.css";
 import { AoVivo } from "./AoVivo";
+import { useCaminho } from "./Caminho";
 
 // A tabela desta aba é lida aqui porque `src/lib/idioma.ts` ficou fora do contrato; somá-la lá tira este `t` local.
 type Chave = ChaveGeral | keyof typeof TEXTOS_DAQUI;
@@ -186,13 +187,18 @@ function LinhaDoAviso({ a }: { a: Aviso }) {
 
 export function Fontes() {
   useIdioma();
+  // o nome da aba mora na faixa, fora da linha do conteúdo
+  const { mostraTitulo } = useCaminho();
+  useLayoutEffect(() => {
+    mostraTitulo("Ingestão");
+    return () => mostraTitulo(null);
+  }, [mostraTitulo]);
   // a batida: a leitura parada não manda aviso, então a página pergunta sozinha
   const { data, falhou, tentar, certo } = useBusca<{ leitura: Leitura }>("/api/ingest", useLiveCalmo(5_000) + useBatida(15_000));
   const l = data?.leitura;
   return (
     <main className="page fontes">
       <div className="ao-cab">
-        <h1>{t("Ingestão")}</h1>
         <AoVivo dados={certo} />
       </div>
       {/* com dado na tela, a falha não mexe em nada: a pílula diz desde quando ele é */}

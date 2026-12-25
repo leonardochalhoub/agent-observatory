@@ -7,7 +7,7 @@ import type { BlocoTarefas, CostStateDiff, FinopsPagina, Metric } from "@/server
 import type { PeriodKey } from "@/lib/period";
 import { dateTime, dolar, int, LABELS, modeloCurto, signed, usd, value } from "./format";
 import { useIdioma } from "./Idioma";
-import { useCaminho } from "./Caminho";
+import { useCaminho, type Numeros } from "./Caminho";
 import { enderecoDaFactory, useFactory } from "./FactoryNoTopo";
 import { type Chave, datas, EMPRESAS, IDIOMAS, localAtual, t, traduz } from "@/lib/idioma";
 import { Estado } from "./Estado";
@@ -51,6 +51,9 @@ function conferida(de: string, ate: string) {
   const inicio = soDia ? de.slice(8, 10) : de.slice(0, 4) === ate.slice(0, 4) ? br(de).slice(0, 5) : br(de);
   return t("(conferida de {inicio} a {fim})", { inicio: datas(inicio), fim: datas(br(ate)) });
 }
+
+/** Valor da faixa quando a factory não tem custo calculado (nenhum número real é negativo). */
+const SEM_CUSTO = -1;
 
 const bucketLabel = (key: string, year: boolean) => (key.includes("T") ? `${key.slice(11)}h` : datas(`${key.slice(8, 10)}/${key.slice(5, 7)}${year ? `/${key.slice(0, 4)}` : ""}`));
 /** Rótulo de cada projeto como o HTML o mostra: nunca "Todos" (a opção sem filtro) nem igual ao de outro. */
@@ -187,7 +190,7 @@ function Rows({ head, rows, fields, label, source, shown }: { head: string; rows
 export function Finops() {
   const { idioma } = useIdioma();
   // o título mora na faixa
-  const { mostraTitulo } = useCaminho();
+  const { mostraTitulo, mostraNumeros } = useCaminho();
   useLayoutEffect(() => {
     mostraTitulo("FinOps");
     return () => mostraTitulo(null);
@@ -272,6 +275,18 @@ export function Finops() {
   const fabricaDe = (k: string) => (k === SEM_FABRICA ? t("Sem factory") : (nomesDasFabricas.get(k) ?? t("(sem nome)")));
   // "Por factory" mostra todas, mesmo com uma escolhida: a base das fatias é a soma delas
   const totalDasFabricas = porFabrica.reduce<number | null>((soma, r) => (r.metric.nanoUsd === null ? soma : (soma ?? 0) + r.metric.nanoUsd), null);
+  // a conta de cada linha da faixa: o custo da factory em dólar (byFactory). A faixa só recebe números, então o "custo não calculado" é o SEM_CUSTO, que a tela nunca mostra como número
+  const numeros = useMemo<Numeros>(() => {
+    const byFactory = snapshot?.data?.byFactory;
+    if (!byFactory) return null;
+    const porId: Record<string, number> = {};
+    for (const r of byFactory) porId[r.key] = r.metric.nanoUsd ?? SEM_CUSTO;
+    return { texto: (n) => (n === SEM_CUSTO ? t("custo não calculado") : usd(n)), total: totalDasFabricas ?? SEM_CUSTO, porId };
+  }, [snapshot, totalDasFabricas]);
+  useEffect(() => {
+    mostraNumeros(numeros);
+    return () => mostraNumeros(null);
+  }, [numeros, mostraNumeros]);
   // a tabela de preços não muda com o período: a linha fica enquanto a próxima carga não chega
   const fontes = snapshot?.data?.fontes ?? [];
   const apply = (next: PeriodKey, interval?: { from: string; to: string }) => setQuery({ period: next, ...interval, ...(project ? { project } : {}) });
