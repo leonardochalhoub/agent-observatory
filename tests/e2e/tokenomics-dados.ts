@@ -130,3 +130,39 @@ export function fabricasDe(periodo: string) {
     sem: { ...com("sem-factory", "Sem factory"), estado: "sem-registro" },
   };
 }
+
+// T-20261222-equipes-lado-a-lado: 12 tarefas concluídas, 6 em cada factory de produto (Padaria Aurora e Horta Vizinha), dentro de 18 a 24/12.
+// Conta feita antes, fora do repositório, com src/lib/equipe.ts. Horas de pessoa de cada tarefa: 400, 500 e 600 (baixo, provável, alto);
+// H = [4.800, 6.000, 7.200]. Dono: 6, 8 e 10 horas (um dia, 22/12). Tokens: 1.000 em 21/12 e 1.000 em 22/12 = US$ 2.000.
+// Factory: 2.000 × 5,6568 + horas do dono × custo do Lead ÷ 136,5 = R$ 12.637 / R$ 13.078 / R$ 13.519.
+// Sem `risco` na resposta: o cartão da factory diz "sem dado".
+export const DADOS_LADO = {
+  janela: JANELA,
+  factories: DADOS.factories,
+  dias: [
+    { dia: "2026-12-21", factory: "todas", horasAgente: 6, horasRelogio: 4, media: 1.5, pico: 3, usd: 1000 },
+    { dia: "2026-12-22", factory: "todas", horasAgente: 9, horasRelogio: 6, media: 2, pico: 4, usd: 1000 },
+  ],
+  tarefas: Array.from({ length: 12 }, (_, i) => ({
+    n: i + 1,
+    titulo: `Loja Aurora: pedido ${i + 1}`,
+    factory: i % 2 === 0 ? "padaria" : "horta",
+    situacao: "concluida",
+    pontos: null,
+    inicio: i < 6 ? "2026-12-21" : "2026-12-22",
+    fim: i < 6 ? "2026-12-21" : "2026-12-22",
+    relogioMin: 60,
+    horasAgente: 1,
+    usd: null,
+    paradas: 0,
+    esperaMin: 0,
+    nivel: 5,
+    produto: true,
+    pessoa: { baixo: 400, provavel: 500, alto: 600, a: [400, 500, 600], b: [400, 500, 600], porque: "Duas estimativas às cegas." },
+    refaz: null,
+    esperaDono: false,
+    fora: null,
+    agentes: 1,
+  })),
+  dono: { porDia: [{ dia: "2026-12-22", baixo: 6, provavel: 8, alto: 10 }], mensagens: 3, respostas: 2 },
+};
