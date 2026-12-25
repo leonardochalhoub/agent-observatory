@@ -1,7 +1,7 @@
 /* A barra da sprint, no topo da aba Agile (tarefa 302), e a gaveta de revisão. Só tokens: nenhuma cor fixa. */
 
-/* no desktop a barra divide a linha do título; o aviso é o que encolhe */
-.agile-cab > .sprint-barra { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px 12px; overflow: hidden; }
+/* a barra vai para uma linha própria, em toda largura, e quebra os controles sem cortar nada (order 10: depois do título) */
+.agile-cab > .sprint-barra { order: 10; flex: 0 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .sprint-barra > * { flex: none; white-space: nowrap; }
 .sprint-barra > .sprint-aviso { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-muted); font-size: 13px; line-height: 18px; }
 
@@ -29,9 +29,8 @@
 .sprint-gaveta .sprint-acoes button { height: 32px; padding: 0 14px; border: 1px solid var(--color-control-border); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); font-size: 13px; font-weight: 600; }
 .sprint-gaveta .sprint-acoes .sprint-principal { background: var(--color-ink); color: var(--color-canvas); border-color: var(--color-ink); }
 
-/* abaixo de 900 px a barra ocupa uma linha própria, e os botões têm 44 px de alvo */
+/* abaixo de 900 px os botões têm 44 px de alvo */
 @media (max-width: 899px) {
-  .agile-cab > .sprint-barra { flex-basis: 100%; flex-wrap: wrap; overflow: visible; }
   .sprint-barra button, .sprint-gaveta select { min-height: 44px; }
   .sprint-barra > .sprint-aviso { white-space: normal; }
 }
