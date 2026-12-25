@@ -33,13 +33,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-accepted: true
-accepted_by: leochalhoub
-accepted_at: 2026-12-25T19:31:20Z
-accepted_tier: 1
-accepted_attempt_id: 6af232cc-a03c-4eb7-8a4d-f87a80762457
-accepted_authorization_ref: hmac-sha256-v3:705d1b9b:101a7a107d44dde85bfccfe6bfeacd09793da750ca6a50a03c56d9aae375cf08
-acceptance_record_digest: sha256:b9c364e1a071defb123b32c7b34ba0effd173e94f64a515305c7549fba0a6b77
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
 ---
 
 Papel: worker Nina | especialista-telas; leia a definição dela e atue como tal.
@@ -107,7 +103,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 3
+  max_iterations: 2
   circuit_breaker_no_progress: 3
   on_terminal_failure: park_with_context
 agent_contract:
