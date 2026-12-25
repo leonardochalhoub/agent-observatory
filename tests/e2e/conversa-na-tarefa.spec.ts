@@ -55,6 +55,7 @@ const historia = (acontecimentos: Ac[], over: Record<string, unknown> = {}) => (
 /** `GET /api/agile`: a tarefa 77 com pontos, épico e factory; o resto é a árvore inventada de agile-epicos-cena.ts. */
 const agile = (over: Record<string, unknown> = {}) => ({
   ...agileResposta(),
+  ordem: { versao: 0, lista: [] }, // o servidor sempre manda; os campos que se mudam leem daqui
   historias: [{
     numero: 77, chave: "LA-77", titulo: "Vitrine da Loja Aurora", epico: "EP-1", factory: "padaria", coluna: "andamento", esperaVoce: false,
     bot: "Bot Inventado A",
