@@ -78,9 +78,10 @@ tests:
     - tests/e2e/detalhe-titulo.spec.ts
     - tests/fixtures/revisao-idioma-aplicada.json
     - tests/unit/revisao-idioma-aplicada.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Simone
+signed_off_at: 2026-12-25T01:05:29Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2dff1ad204961d4d7cf8f53aa05ab9679cddcc81ec650df1031c63795cf30ca6
 ---
 Papel: worker Sol | translator-es; leia a definição dela e atue como tal.
 
