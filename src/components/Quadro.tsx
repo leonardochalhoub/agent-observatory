@@ -38,7 +38,7 @@ const VAZIA: Record<IdColuna, Chave> = {
   erro: "Nenhum erro agora.",
   concluida: "Nenhuma tarefa concluída no período.",
 };
-const CONCLUIDAS_NO_PERIODO: Record<Periodo, Chave> = { dia: "hoje", semana: "nesta semana", mes: "neste mês", "6meses": "em 6 meses" };
+const CONCLUIDAS_NO_PERIODO: Record<Periodo | "intervalo", Chave> = { dia: "hoje", semana: "nesta semana", mes: "neste mês", "6meses": "em 6 meses", intervalo: "no período" };
 /** Os motivos que escreve o próprio painel: só estes são traduzidos. Qualquer outro foi escrito por alguém e segue como veio. */
 const MOTIVOS_DO_PAINEL = [
   "O Orca não informou a situação",
