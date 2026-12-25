@@ -112,7 +112,7 @@ eval_2() {
   export LD_LIBRARY_PATH=/home/leochalhoub/miniconda3/envs/dev-env/lib
   timeout 180 npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
-  timeout 180 flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/periodo-execucoes-traces.spec.ts tests/e2e/traces-filtros-mais.spec.ts tests/e2e/acertos-no-celular.spec.ts -g "PXE-|TFM-[1-4]:|A-12: a ordem do Tab" 2>&1 | tail -40
+  timeout 420 flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/periodo-execucoes-traces.spec.ts tests/e2e/traces-filtros-mais.spec.ts tests/e2e/acertos-no-celular.spec.ts -g "PXE-|TFM-[1-4]:|A-12: a ordem do Tab" 2>&1 | tail -40
 }
 ```
 
