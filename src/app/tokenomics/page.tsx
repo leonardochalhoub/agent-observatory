@@ -245,7 +245,12 @@ export default function Page() {
           <Corrida c={c} cfg={CONFIG.equipe} cambio={dados.cambio?.brlPorUsd ?? CONFIG.cambio?.brlPorUsd ?? 0} de={de} ate={ate} montada={montadaSeMudou(quantos, padrao)} />
         </section>
         <section id="b6b">
-          <Risco cfg={CONFIG.equipe} lado={config.lado} primeiro={(dados.risco?.primeiro ?? []).filter((x) => x.dia >= de && x.dia <= ate && (!e.f || x.factory === e.f)).map((x) => x.segundos)} />
+          <Risco
+            cfg={CONFIG.equipe}
+            lado={config.lado}
+            primeiro={(dados.risco?.primeiro ?? []).filter((x) => x.dia >= de && x.dia <= ate && (!e.f || x.factory === e.f)).map((x) => x.segundos)}
+            recusadas={dados.risco?.recusadas == null ? null : dados.risco.recusadas.filter((x) => x.dia >= de && x.dia <= ate && (!e.f || x.factory === e.f))}
+          />
         </section>
         <section id="b4">
           <Autonomia c={c} abre={abre} />
