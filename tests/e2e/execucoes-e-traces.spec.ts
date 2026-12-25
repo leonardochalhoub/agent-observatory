@@ -15,7 +15,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 const TROCA_MS = 200;
 /** 1 s: janela de colisão (B-7 e AS-4). */
 const COLISAO_MS = 1_000;
-/** 40 px: a altura da faixa. Um título dentro dela tem `y` menor que isso. */
+/** 40 px: o título fica até 40 px abaixo do topo da faixa (a faixa começa a 48 px da página, medido em Execuções e Traces). */
 const FAIXA_PX = 40;
 /** 65 letras: id acima de 64 caracteres (`^[\w-]{1,64}$`), inválido; a página ignora e a lista segue inteira (AS-1). */
 const LETRAS_DEMAIS = 65;
@@ -191,7 +191,10 @@ test("AS-8 (B-4, R-3): Execuções e Traces têm um h1 só, o nome da aba, dentr
     const h1 = page.getByRole("heading", { level: 1 });
     await expect(h1, caminho).toHaveCount(1);
     await expect(h1, caminho).toHaveText(titulo);
-    expect((await h1.boundingBox())!.y, `${caminho}: o título cabe na faixa`).toBeLessThan(FAIXA_PX);
+    await expect(page.getByTestId("faixa").getByRole("heading", { level: 1 }), caminho).toHaveCount(1);
+    const faixa = (await page.getByTestId("faixa").boundingBox())!;
+    const caixa = (await h1.boundingBox())!;
+    expect(caixa.y - faixa.y, `${caminho}: o título fica no alto da faixa`).toBeLessThan(FAIXA_PX);
   }
 });
 
