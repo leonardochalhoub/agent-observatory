@@ -35,6 +35,10 @@ Papel: worker Bia | especialista-telas.
 
 # A barra da sprint cabe na linha do título (tarefa 302, folha XS)
 
+## Regra de CSS provada
+
+`.agile-cab > .sprint-barra { order: 10; flex: 0 0 100%; min-width: 0; flex-wrap: wrap }`, sem `overflow: hidden` e sem `flex: 1 1 0`. Sem o `order: 10` a barra divide os controles em três linhas.
+
 ## Goal
 Na tela real, a barra da sprint inteira fica visível: o botão Iniciar não some nem sai da janela em 984, 1248 e 1272 px, com as histórias e os controles da aba.
 
