@@ -49,6 +49,13 @@ signed_off: true
 signed_off_by: supervisor:Caio
 signed_off_at: 2026-12-25T22:35:50Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:051cde867be23511f383f3e77434a8c513729b8e3df7ffde5b07c95deaec991f
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-25T23:02:31Z
+accepted_tier: 1
+accepted_attempt_id: f09f13de-5454-4a52-ba8b-4827b0fd0335
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:051cde867be23511f383f3e77434a8c513729b8e3df7ffde5b07c95deaec991f
+acceptance_record_digest: sha256:83f4687c856523dd7657865cbc5fcfc4b59be56780c49795313eeb9f4bed0d01
 ---
 
 Papel: worker Nina | especialista-telas. Leia a definição dela e atue como tal.
