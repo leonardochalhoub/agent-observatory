@@ -172,8 +172,5 @@ Reverter os arquivos da folha; estacionar com contexto.
 - editar qualquer teste existente ou os dois testes da folha
 - mexer em tela, dado ou estilo que o contrato não cita; cor fixa nova
 
-## Do-Not-Touch
-- `src/lib/*`, `src/server/label.ts`, `src/server/derive.ts`, os testes
-
 ## Open Questions
 (none)
