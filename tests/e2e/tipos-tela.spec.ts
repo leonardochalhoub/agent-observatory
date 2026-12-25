@@ -173,3 +173,17 @@ test("TT-9: cabe em 1272 x 649, 984 e 390, sem rolagem horizontal; as cinco linh
     }
   }
 });
+
+test("TT-10: com 17 tipos, a página não rola a 1272 x 649 e a lista rola por dentro até o último", async ({ page, start }) => {
+  const app = await start();
+  const muitos = Array.from({ length: 17 }, (_, i) => ({ ...TIPOS[0]!, tipo: { ...TIPOS[0]!.tipo, id: `inventado-${i}` } }));
+  await page.setViewportSize({ width: 1272, height: 649 });
+  await abre(page, app.url("/tipos-de-tarefas"), { ...RESPOSTA, tipos: muitos, avisos: [{ tipo: "sem-contrato", casos: 3 }] });
+  await expect(lista(page)).toHaveCount(17);
+  await lista(page).first().click();
+  const sobra = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  await expect.poll(sobra).toBeLessThanOrEqual(0);
+  await lista(page).last().click();
+  await expect(detalhe(page)).toHaveAttribute("data-detalhe", "inventado-16");
+  expect(await sobra()).toBeLessThanOrEqual(0);
+});
