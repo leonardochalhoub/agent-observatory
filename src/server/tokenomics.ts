@@ -393,8 +393,10 @@ function intervalosDasExecucoes(db: Db): Map<number, Intervalo[]> {
 /** Soma em nano-dólar; `null` quando nenhuma chamada tem preço. */
 const somaNula = (xs: (number | null)[]): number | null => xs.reduce<number | null>((s, x) => (x === null ? s : (s ?? 0) + x), null);
 const dolar = (nano: number | null): number | null => (nano === null ? null : nano / 1e9);
+/** O instante em que este processo subiu (ms): a chegada só conta o que foi lido depois dele. */
+const arranque = (): number => Date.now() - process.uptime() * 1000;
 
-export function montaContas(db: Db, agora: Date) {
+export function montaContas(db: Db, agora: Date, subiuEm = arranque()) {
   const ate = diaBR(agora.getTime());
   const dias: string[] = [];
   for (let t = inicioDoDia(DE); diaBR(t) <= ate; t += DIA) dias.push(diaBR(t));
@@ -544,7 +546,7 @@ export function montaContas(db: Db, agora: Date) {
       respostas: contados(respostas),
     },
     // o primeiro nível de "Cada centavo tem dono": as chamadas que a conta acima já leu
-    gastos: gastosDaResposta(db, chamadas, dona, diaBR),
+    gastos: gastosDaResposta(db, chamadas, dona, diaBR, agora, subiuEm),
     times,
     cambio,
     fontes,

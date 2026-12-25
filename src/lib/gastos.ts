@@ -1,5 +1,6 @@
 // T-20261222-centavo-primeiro-nivel: a conta pura do bloco "Cada centavo tem dono" (sem DOM nem banco).
 // Soma em nano-dólar (inteiros; 1 centavo = 10.000.000 nano) e só converte em centavos no fim.
+import type { Medida } from "./medidas";
 
 export type Papel = "supervisor" | "worker" | "juiz" | "agente" | "bot";
 
@@ -14,11 +15,11 @@ export interface Linha {
   semPreco: number;
 }
 
-/** O `gastos` da resposta de `/api/tokenomics`. `chegada` fica nula nesta folha: a medida é da parte seguinte. */
+/** O `gastos` da resposta de `/api/tokenomics`. `chegada`: read_at − ts das chamadas das últimas três horas, desde o arranque; `null` sem chamada. */
 export interface Gastos {
   corte: string | null;
   linhas: Linha[];
-  chegada?: null;
+  chegada: Medida | null;
 }
 
 export interface Recorte {
