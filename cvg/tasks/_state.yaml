@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-25T06:41:02Z
-graph_revision_digest: sha256:2d038107f7ee7d92877a02d289076344700b616499856c059350527d0d79573c
+graph_revision_digest: sha256:284b65e651fc7f96c4ebc7863448d94ee76585490c96ee9eccbcd5835ab6d903
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1287,6 +1287,12 @@ tasks:
   path: cvg/tasks/T-20261222-agile-sprints-barra.md
   status: ready
   effort: XS
+  last_validated: 2026-12-25T06:41:02Z
+  validator_version: 2
+- id: T-20261222-agile-sprints-cabe-c2
+  path: cvg/tasks/T-20261222-agile-sprints-cabe-c2.md
+  status: ready
+  effort: S
   last_validated: 2026-12-25T06:41:02Z
   validator_version: 2
 - id: T-20261222-agile-sprints-dados
@@ -2872,6 +2878,7 @@ ready_queue:
   - T-20261222-agile-novo-epico-d
   - T-20261222-agile-registro-d
   - T-20261222-agile-sprints-barra
+  - T-20261222-agile-sprints-cabe-c2
   - T-20261222-agile-sprints-dados
   - T-20261222-agile-sprints-tela-c2
   - T-20261222-agile-trabalho-c2
@@ -3078,8 +3085,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 442
-  ready: 413
+  total: 443
+  ready: 414
   in_progress: 0
   blocked: 0
   done: 0
