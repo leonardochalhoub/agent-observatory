@@ -37,13 +37,13 @@ async function abre(page: Page, app: App, caminho = "/tokenomics?periodo=6meses"
 const feitas = (page: Page) => page.locator('#b3 [data-num="feitas"] b');
 const horas = (page: Page) => page.locator('#b3 [data-num="horas"]');
 
-// B-9 da folha 293: o dia típico saiu e o quadro entra no lugar dele; o índice "Ir para" saiu (B-7), e o teste dele também.
-test("TH-1 (B-1, B-9): os blocos vêm na ordem da folha 293: cena, quadro, o que saiu, equipe, N vezes, autonomia, onde você entra, como contamos", async ({ page, start }) => {
+// B-9 da folha 24h: o bloco das 24 horas (b2) entra entre a cena e o quadro; o índice "Ir para" saiu (B-7), e o teste dele também.
+test("TH-1 (B-1, B-9): os blocos vêm na ordem: cena, as 24 horas, quadro, o que saiu, equipe, N vezes, autonomia, onde você entra, como contamos", async ({ page, start }) => {
   const app = await start();
   await abre(page, app);
-  // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento
+  // o quadro (b2q) fica fora de .tk: o seletor junta as seções pela ordem do documento (b2 é a seção de 24 horas, dentro de .tk, depois de b1)
   const ids = await page.locator("section#b2q, .tk > section").evaluateAll((s) => s.map((e) => e.id));
-  expect(ids).toEqual(["b1", "b2q", "b3", "b5", "b6", "b4", "b7", "b8"]);
+  expect(ids).toEqual(["b1", "b2", "b2q", "b3", "b5", "b6", "b4", "b7", "b8"]);
 });
 
 test("TH-2 (B-1, B-2, R-17): a cena cabe inteira em 1272 × 649, com uma linha por factory com trabalho e a linha 'Sem factory' embaixo", async ({ page, start }) => {
@@ -190,9 +190,9 @@ test("TH-11 (B-11, R-15, R-16): cada foto tem crédito e link, e as citações d
   const app = await start();
   await abre(page, app);
   const figuras = page.locator("figure:has(img)");
-  // uma foto só (folha 293): a esteira, de "o que saiu". Céu e via láctea eram do dia típico, que saiu.
-  await expect(figuras).toHaveCount(1);
-  for (let i = 0; i < 1; i++) {
+  // duas fotos (folha 24h, B-9): céu (observatório) e via láctea, no bloco das 24 horas. A esteira saiu (D9): não é mais contada.
+  await expect(figuras).toHaveCount(2);
+  for (let i = 0; i < 2; i++) {
     const legenda = figuras.nth(i).locator("figcaption");
     await expect(legenda).toContainText("Foto:");
     await expect(legenda).toContainText("CC0");

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { calc, dia, type Cambio, type ContasJson, type TokenomicsConfig } from "@/lib/tokenomics";
+import { IDIOMAS } from "@/lib/idioma";
 import { periodRange } from "@/lib/period";
 import type { quadro } from "@/server/quadro";
 import { AoVivo } from "@/components/AoVivo";
@@ -16,6 +17,8 @@ import { Como } from "@/components/tokenomics/como";
 import { Engenheiro } from "@/components/tokenomics/engenheiro";
 import { Equipe, type Terceira } from "@/components/tokenomics/equipe";
 import { cenaDe, chaveDaTarefa, doEndereco, factoryDoAlto, INICIO, paraEndereco, type CenaFactory, type Escolha, type Periodo } from "@/components/tokenomics/filtro";
+import { Horas24 } from "@/components/tokenomics/horas24";
+import { inicioDaSemana } from "@/components/tokenomics/horas24-conta";
 import { Onde } from "@/components/tokenomics/onde";
 import { ConteudoDaJanela, fontesDaPagina, Saiu, tituloDaJanela, type Janela } from "@/components/tokenomics/saiu";
 import config from "../../../config/tokenomics.json";
@@ -33,26 +36,27 @@ const PERIODOS: [Periodo, ChaveTk][] = [["dia", "Hoje"], ["semana", "Semana"], [
 const diaSP = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
 /** O instante em que a resposta foi gerada (sem ele, meio-dia do último dia que ela cobre). */
 const geradoEm = (janela: ContasJson["janela"]): Date => new Date(janela.geradoEm ?? `${janela.ate}T12:00:00Z`);
-/** Os dias do período pelo calendário de São Paulo (o das factories e do Dashboard), presos aos dias que a resposta cobre. */
-function diasDo(p: Periodo, janela: ContasJson["janela"]): { de: string; ate: string } {
-  const r = periodRange(p, geradoEm(janela));
+/** Os dias do período pelo calendário de São Paulo (o das factories e do Dashboard), presos aos dias que a resposta cobre. O intervalo usa o De e o Até escolhidos. */
+function diasDo(e: Escolha, janela: ContasJson["janela"]): { de: string; ate: string } {
+  const r = periodRange(e.p, geradoEm(janela), e.de && e.ate ? { from: e.de, to: e.ate } : undefined);
   const de = diaSP(r.from);
   const ate = diaSP(new Date(r.to.getTime() - 1));
   return { de: de < janela.de ? janela.de : de, ate: ate > janela.ate ? janela.ate : ate };
 }
 
 export default function Page() {
-  useIdioma();
+  const { idioma } = useIdioma();
   // a factory é a do seletor do alto (a faixa do topo); a tarefa vem do endereço, não de estado
   const alto = useFactory();
   const tarefa = useSearchParams().get("tarefa");
   const { data: dados, falhou, tentar, certo } = useBusca<Resposta>("/api/tokenomics", useBatida(10_000));
-  // o período que a página pede antes de ter o endereço lido: o do endereço, ou Semana
-  const [periodoDoInicio] = useState<Periodo>(() => (typeof window === "undefined" ? INICIO.p : doEndereco(window.location.search, []).p));
+  // o recorte que a página pede antes de ter o endereço lido: o do endereço, ou Semana
+  const [inicio] = useState<Escolha>(() => (typeof window === "undefined" ? INICIO : doEndereco(window.location.search, [])));
   const [escolha, setEscolha] = useState<Escolha | null>(null);
-  const pedido = escolha?.p ?? periodoDoInicio;
-  const fabricasBusca = useBusca<Fabricas>(`/api/factories?periodo=${pedido}`, useBatida(10_000));
-  const quadroBusca = useBusca<RespostaQuadro>(`/api/quadro?periodo=${pedido}`, useLiveCalmo(2_000));
+  const pedido = escolha ?? inicio;
+  const consulta = pedido.p === "intervalo" ? `periodo=intervalo&from=${pedido.de}&to=${pedido.ate}` : `periodo=${pedido.p}`;
+  const fabricasBusca = useBusca<Fabricas>(`/api/factories?${consulta}`, useBatida(10_000));
+  const quadroBusca = useBusca<RespostaQuadro>(`/api/quadro?${consulta}`, useLiveCalmo(2_000));
   // a última resposta boa fica na tela enquanto o período novo chega (B-11)
   const [fabricas, setFabricas] = useState<Fabricas | null>(null);
   const [quadroVisto, setQuadroVisto] = useState<RespostaQuadro | null>(null);
@@ -103,9 +107,9 @@ export default function Page() {
     window.history.replaceState(null, "", `${window.location.pathname}${paraEndereco(nova)}`);
   };
   // a factory vem do seletor do alto a cada render: uma factory que a aba não conhece vira tudo
-  const e: Escolha = { p: escolha.p, f: factoryDoAlto(alto, [...dados.factories, ...fabricas.factories].map((x) => x.id)), t: tarefa };
+  const e: Escolha = { p: escolha.p, f: factoryDoAlto(alto, [...dados.factories, ...fabricas.factories].map((x) => x.id)), t: tarefa, de: escolha.de, ate: escolha.ate };
   const cfg: TokenomicsConfig = { ...CONFIG, times: dados.times ?? CONFIG.times };
-  const { de, ate } = diasDo(e.p, dados.janela);
+  const { de, ate } = diasDo(e, dados.janela);
   // a tarefa escolhida pode sair da resposta com a página aberta: volta a tudo
   const escolhida = e.t !== null && dados.tarefas.some((x) => chaveDaTarefa(x) === e.t) ? e.t : null;
   const pessoas = [...cfg.times].sort((a, b) => a.pessoas - b.pessoas);
@@ -117,13 +121,15 @@ export default function Page() {
   const nomeF = (id: string) => fabricas.factories.find((f) => f.id === id)?.nome ?? dados.factories.find((f) => f.id === id)?.nome ?? id;
   const rotulos = new Map(dados.tarefas.map((x) => [`${x.titulo} · ${nomeF(x.factory)} #${x.n}`, chaveDaTarefa(x)]));
   const rotuloEscolhido = [...rotulos].find(([, k]) => k === escolhida)?.[0] ?? "";
-  const recorte = tk(RECORTE[e.p]);
+  const recorte = e.p === "intervalo" ? tk("de {de} a {ate}", { de: diaCurto(de), ate: diaCurto(ate) }) : tk(RECORTE[e.p]);
   const quem = escolhida
     ? tk("a tarefa “{titulo}”", { titulo: c.lista[0]!.titulo })
     : e.f
       ? tk("{factory}, {recorte}", { factory: nomeF(e.f), recorte })
       : tk("todas as factories, {recorte}", { recorte });
   const escolheFactory = (id: string) => muda({ ...e, f: id, t: null });
+  // De e Até: escolher uma data põe o intervalo; a outra data não fica antes (ou depois) da escolhida
+  const escolheDatas = (ini: string, fim: string) => muda({ ...e, p: "intervalo", de: ini, ate: fim });
   const abre = (j: Janela) => {
     if (!janela) volta.current = document.activeElement as HTMLElement | null;
     setJanela(j);
@@ -147,6 +153,12 @@ export default function Page() {
                 </button>
               ))}
             </div>
+            <label>
+              {tk("De")} <input id="f-de" type="date" lang={IDIOMAS[idioma].lang} value={de} onChange={(ev) => { if (ev.target.value) muda({ ...e, p: "intervalo", de: ev.target.value, ate: ate < ev.target.value ? ev.target.value : ate }); }} />
+            </label>
+            <label>
+              {tk("Até")} <input id="f-ate" type="date" lang={IDIOMAS[idioma].lang} value={ate} onChange={(ev) => { if (ev.target.value) muda({ ...e, p: "intervalo", de: de > ev.target.value ? ev.target.value : de, ate: ev.target.value }); }} />
+            </label>
           </div>
         </div>
         <div className="vivo">
@@ -178,6 +190,9 @@ export default function Page() {
         <section id="b1" aria-labelledby="h1">
           <Cena factories={fabricas.factories} sem={fabricas.sem} periodo={e.p} agora={geradoEm(dados.janela).getTime()} escolhida={e.f} escolhe={escolheFactory} pendente={pendente} />
         </section>
+        <section id="b2">
+          <Horas24 periodo={e.p} de={e.p === "semana" ? inicioDaSemana(ate, dados.janela.de) : de} ate={ate} factory={e.f} horasDoDia={dados.horasDoDia} linhas={dados.dias} fabricas={dados.factories} agora={geradoEm(dados.janela).toISOString()} fotos={cfg.fotos} escolhe={escolheDatas} />
+        </section>
       </div>
       <section id="b2q">
         <Quadro
@@ -192,7 +207,7 @@ export default function Page() {
       </section>
       <div className="tk">
         <section id="b3">
-          <Saiu c={c} factories={dados.factories} fotos={cfg.fotos} abre={abre} />
+          <Saiu c={c} factories={dados.factories} abre={abre} />
         </section>
         <section id="b5">
           <Equipe c={c} times={pessoas} time={equipe} escolheTime={setTime} cambio={dados.cambio ?? cfg.cambio} terceira={dados.terceira} tudo={tudo} fontes={fontes} abre={abre} />
