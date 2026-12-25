@@ -194,9 +194,9 @@ test("TD-4 de 1140 px para cima, uma linha de 40 px; de 1139 px para baixo, cada
   const sobrepostos = await page.evaluate(() => {
     const caixa = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
     const todos = [...document.querySelectorAll("body *")].filter((e) => e.children.length === 0 && e.textContent?.trim());
-    const alvo = todos.find((e) => e.textContent?.trim() === "Vigia olhando");
-    if (!alvo) throw new Error("falta o texto Vigia olhando");
-    const a = caixa(alvo);
+    const alvo = document.querySelector('[data-testid="vigia"]');
+    if (!alvo) throw new Error("falta o Vigia");
+    const a = alvo.getBoundingClientRect();
     return todos
       .filter((e) => e !== alvo && !e.contains(alvo) && !alvo.contains(e))
       .filter((e) => { const b = caixa(e); return b.width > 0 && b.height > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; })
