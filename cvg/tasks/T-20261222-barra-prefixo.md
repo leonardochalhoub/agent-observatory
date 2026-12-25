@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/sprints-barra.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Diana
+signed_off_at: 2026-12-25T07:45:13Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:94ae9eb6dc50cd62925807afe3beb09c5057cd8749b9ba8d2861dabac94f366a
 ---
 Papel: worker Vera | especialista-telas; leia a definição dela e atue como tal.
 
