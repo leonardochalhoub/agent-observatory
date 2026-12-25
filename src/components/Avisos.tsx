@@ -36,7 +36,7 @@ function fimDoTexto(el: Element | null): number {
 }
 
 function medidas(cab: HTMLElement): Medidas {
-  const periodos = cab.querySelector(".dashboard-periodos")!.getBoundingClientRect();
+  const periodos = cab.querySelector(".periodo")!.getBoundingClientRect();
   return {
     largura: window.innerWidth,
     barra: document.querySelector("header.top")?.getBoundingClientRect().bottom ?? 0,
@@ -66,8 +66,8 @@ export function Avisos({ avisos, cabRef }: { avisos: AvisoCanto[] | null; cabRef
     mede();
     const observa = new ResizeObserver(mede);
     observa.observe(cab);
-    const grupo = cab.querySelector(".dashboard-periodos");
-    if (grupo) observa.observe(grupo);
+    const bloco = cab.querySelector(".periodo");
+    if (bloco) observa.observe(bloco);
     window.addEventListener("resize", mede);
     void document.fonts?.ready.then(mede);
     return () => {
