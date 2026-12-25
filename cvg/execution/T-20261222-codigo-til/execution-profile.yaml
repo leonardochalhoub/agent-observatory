@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-codigo-til@153f09badc63",
+    "epoch": "T-20261222-codigo-til@66708417e183",
     "grants": [
       {
         "capability": "fs.read",
@@ -306,7 +306,7 @@
     "id": "T-20261222-codigo-til",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-codigo-til.md",
-      "sha256": "153f09badc639c34af4480085a65372ee5d1c6669ad60b67cd890e74c457ba8c"
+      "sha256": "66708417e183208b8577d0242bd73a1bf5a7f7fd4258642fe464af27053d80bd"
     }
   },
   "topology": {
