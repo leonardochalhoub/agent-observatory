@@ -1,9 +1,9 @@
 "use client";
 import "./agentes-rankings.css";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import type { LinhaDoAgente } from "@/server/agentes";
-import { rotuloPapel } from "@/lib/agentes";
-import { type Chave, t } from "@/lib/idioma";
+import { abreviaTokens, rotuloPapel } from "@/lib/agentes";
+import { IDIOMAS, type Chave, t } from "@/lib/idioma";
 import { ranking, type Grupo, type Item } from "@/lib/rankings";
 import { useIdioma } from "./Idioma";
 import { contagem, int, usd } from "./format";
@@ -17,13 +17,32 @@ const SECOES: { grupo: Grupo; titulo: Chave }[] = [
   { grupo: "worker", titulo: "Workers por especialidade" },
 ];
 
-/** Uma linha da tabela. Papel é grupo, não agente: o nome sai como texto. Especialidade abre o detalhe da linha dela. */
-function Linha({ item, grupo, abrir }: { item: Item; grupo: Grupo; abrir: AbrirAgente }) {
+/** A medida que ordena os três rankings e aparece na linha: chamadas, tokens ou custo (R-6). */
+export type Medida = "chamadas" | "tokens" | "custo";
+const MEDIDAS: { medida: Medida; rotulo: Chave }[] = [
+  { medida: "chamadas", rotulo: "Chamadas" },
+  { medida: "tokens", rotulo: "Tokens" },
+  { medida: "custo", rotulo: "Custo" },
+];
+const valorDe = (i: Item, m: Medida): number => (m === "chamadas" ? i.chamadas : m === "tokens" ? (i.tokens ?? -1) : (i.nanoUsd ?? -1));
+
+/** Uma linha: posição, nome (uma linha), barra do zero atrás do valor da medida escolhida. Três colunas, sem tokens e custo fixos. */
+function Linha({ item, grupo, abrir, medida, maximo, posicao, un, local }: { item: Item; grupo: Grupo; abrir: AbrirAgente; medida: Medida; maximo: number; posicao: number | null; un: [string, string, string]; local: string }) {
   const rotulo = grupo === "papel" ? (rotuloPapel(item.chave) ?? t("sem dado")) : (item.chave ?? t("⚠ sem especialidade"));
+  const v = valorDe(item, medida);
+  const texto =
+    medida === "chamadas"
+      ? int(item.chamadas)
+      : medida === "tokens"
+        ? item.tokens === null
+          ? t("sem dado")
+          : abreviaTokens(item.tokens, un, local)
+        : usd(item.nanoUsd, item.semPreco);
+  const pct = v > 0 && maximo > 0 ? (v / maximo) * 100 : 0;
   return (
     <tr className={item.chave === null ? "sem-especialidade" : undefined}>
-      <td className="numero-col">{item.posicao === null ? t("sem posição") : int(item.posicao)}</td>
-      <th scope="row">
+      <td className="pos">{posicao === null ? t("sem posição") : int(posicao)}</td>
+      <th scope="row" className="nome-cel">
         {grupo === "papel" ? (
           <span className="agente-nome">{rotulo}</span>
         ) : (
@@ -31,43 +50,59 @@ function Linha({ item, grupo, abrir }: { item: Item; grupo: Grupo; abrir: AbrirA
             {rotulo}
           </button>
         )}
-        <span className="pequeno so-estreito">
-          {t("Tokens")}: {int(item.tokens)}
-        </span>
       </th>
-      <td className="numero-col">{int(item.chamadas)}</td>
-      <td className="numero-col so-largo">{int(item.tokens)}</td>
-      <td className="numero-col">{usd(item.nanoUsd, item.semPreco)}</td>
+      <td className="valor-cel">
+        <span className="barra-trilho" aria-hidden="true">
+          <span className="barra-preench" style={{ width: `${pct}%` }} />
+        </span>
+        <span className="valor-texto">{texto}</span>
+      </td>
     </tr>
   );
 }
 
-function Tabela({ titulo, grupo, itens, semEspecialidade, abrir }: { titulo: Chave; grupo: Grupo; itens: Item[]; semEspecialidade: number; abrir: AbrirAgente }) {
+/** A 390 px um ranking por vez e de 601 px para cima as três tabelas; a linha sem especialidade fica no fim, sem posição. */
+const ESTREITO = "(max-width: 600px)";
+
+function Tabela({ titulo, grupo, itens, semEspecialidade, abrir, topo, ativo, expandido, aoExpandir, medida, un, local }: { titulo: Chave; grupo: Grupo; itens: Item[]; semEspecialidade: number; abrir: AbrirAgente; topo: number; ativo: boolean; expandido: boolean; aoExpandir: () => void; medida: Medida; un: [string, string, string]; local: string }) {
+  // a linha sem especialidade não tem posição: fica sempre no fim e não conta no topo; a ordem segue a medida escolhida
+  const ordenados = itens.filter((i) => i.chave !== null).sort((a, b) => valorDe(b, medida) - valorDe(a, medida));
+  const posicionados = ordenados.map((i, n) => ({ ...i, posicao: n + 1 }));
+  const sem = itens.filter((i) => i.chave === null);
+  const mostrados = expandido ? posicionados : posicionados.slice(0, topo);
+  const maximo = Math.max(0, ...posicionados.map((i) => valorDe(i, medida)));
+  const rotuloMedida = t(MEDIDAS.find((m) => m.medida === medida)!.rotulo);
   return (
-    <div className="ranking-caixa">
+    <div className="ranking-caixa" data-ativo={ativo ? "true" : "false"}>
       <table className="ranking">
         <caption>{t(titulo)}</caption>
         <thead>
           <tr>
-            <th scope="col">{t("Posição")}</th>
-            <th scope="col">{t("Nome")}</th>
-            <th scope="col" className="numero-col">
-              {t("Chamadas")}
+            <th scope="col" className="sr-only">
+              {t("Posição")}
             </th>
-            <th scope="col" className="numero-col so-largo">
-              {t("Tokens")}
+            <th scope="col" className="sr-only">
+              {t("Nome")}
             </th>
-            <th scope="col" className="numero-col">
-              {t("Custo")}
+            <th scope="col" className="sr-only">
+              {rotuloMedida}
             </th>
           </tr>
         </thead>
         <tbody>
-          {itens.map((item) => (
-            <Linha key={item.chave ?? "sem-especialidade"} item={item} grupo={grupo} abrir={abrir} />
+          {mostrados.map((item) => (
+            <Linha key={item.chave ?? "sem-especialidade"} item={item} grupo={grupo} abrir={abrir} medida={medida} maximo={maximo} posicao={item.posicao} un={un} local={local} />
+          ))}
+          {sem.map((item) => (
+            <Linha key="sem-especialidade" item={item} grupo={grupo} abrir={abrir} medida={medida} maximo={maximo} posicao={null} un={un} local={local} />
           ))}
         </tbody>
       </table>
+      {posicionados.length > topo && (
+        <button type="button" className="ver-todos" onClick={aoExpandir}>
+          {expandido ? t("Recolher") : t("Ver todos ({n})", { n: int(posicionados.length) })}
+        </button>
+      )}
       {grupo === "worker" && semEspecialidade > 0 && (
         <p className="ranking-nota">
           {t("{texto}, sem posição", { texto: contagem(semEspecialidade, "{n} execução sem especialidade", "{n} execuções sem especialidade") })}
@@ -77,21 +112,69 @@ function Tabela({ titulo, grupo, itens, semEspecialidade, abrir }: { titulo: Cha
   );
 }
 
-/** A seção "Rankings" da página Agentes: três tabelas (papéis, supervisores e workers), a conta dos nunca chamados e a frase de abertura. */
+/** A seção "Rankings" da página Agentes: o seletor de medida, as três tabelas e a conta dos nunca chamados. */
 export function Rankings({ linhas, abrir }: { linhas: LinhaDoAgente[]; abrir: AbrirAgente }) {
-  useIdioma();
+  const { idioma } = useIdioma();
   const id = useId();
+  const [estreito, setEstreito] = useState(false);
+  const [escolhido, setEscolhido] = useState<Grupo>("papel");
+  const [medida, setMedida] = useState<Medida>("chamadas");
+  const [expandidos, setExpandidos] = useState<Record<Grupo, boolean>>({ papel: false, supervisor: false, worker: false });
+  useEffect(() => {
+    const m = window.matchMedia(ESTREITO);
+    const ler = () => setEstreito(m.matches);
+    ler();
+    m.addEventListener("change", ler);
+    return () => m.removeEventListener("change", ler);
+  }, []);
   const secoes = SECOES.map((s) => ({ ...s, r: ranking(linhas, s.grupo) }));
   // nunca chamado conta o mesmo em qualquer grupo: a seção usa a conta de papéis
   const { r: papeis } = secoes[0]!;
+  const un: [string, string, string] = [t("mil"), t("mi"), t("bi")];
+  const local = IDIOMAS[idioma].lang;
   return (
     <section className="rankings" aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`}>{t("Rankings")}</h2>
-      <p className="rankings-frase">{t("Quem foi chamado mais, por papel e por especialidade.")}</p>
+      <h2 id={`${id}-titulo`} className="sr-only">
+        {t("Rankings")}
+      </h2>
       {papeis.itens.length === 0 ? (
         <p role="status">{t("Nenhum agente chamado neste período.")}</p>
       ) : (
-        secoes.map(({ grupo, titulo, r }) => <Tabela key={grupo} titulo={titulo} grupo={grupo} itens={r.itens} semEspecialidade={r.semEspecialidade} abrir={abrir} />)
+        <>
+          <div className="rankings-medida" role="group" aria-label={t("Medir por")}>
+            {MEDIDAS.map(({ medida: m, rotulo }) => (
+              <button key={m} type="button" aria-pressed={medida === m} onClick={() => setMedida(m)}>
+                {t(rotulo)}
+              </button>
+            ))}
+          </div>
+          <div className="rankings-seletor" role="group" aria-label={t("Rankings")}>
+            {secoes.map(({ grupo, titulo }) => (
+              <button key={grupo} type="button" aria-pressed={escolhido === grupo} onClick={() => setEscolhido(grupo)}>
+                {t(titulo)}
+              </button>
+            ))}
+          </div>
+          <div className="rankings-caixas">
+            {secoes.map(({ grupo, titulo, r }) => (
+              <Tabela
+                key={grupo}
+                titulo={titulo}
+                grupo={grupo}
+                itens={r.itens}
+                semEspecialidade={r.semEspecialidade}
+                abrir={abrir}
+                topo={estreito ? 3 : 5}
+                ativo={!estreito || escolhido === grupo}
+                expandido={expandidos[grupo]}
+                aoExpandir={() => setExpandidos((e) => ({ ...e, [grupo]: !e[grupo] }))}
+                medida={medida}
+                un={un}
+                local={local}
+              />
+            ))}
+          </div>
+        </>
       )}
       {papeis.naoChamados > 0 && (
         <p className="ranking-fora">{t("Fora dos rankings: {texto}", { texto: contagem(papeis.naoChamados, "{n} nunca chamado", "{n} nunca chamados") })}</p>

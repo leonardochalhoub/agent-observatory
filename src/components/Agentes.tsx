@@ -2,7 +2,7 @@
 import "./agentes.css";
 import { useEffect, useId, useLayoutEffect, useState } from "react";
 import type { LinhaDoAgente } from "@/server/agentes";
-import { CAMPOS, type Campo, ehTexto, exibe, filtra, ordena, rotuloPapel, separa, tokensTotal, valor } from "@/lib/agentes";
+import { abreviaTokens, CAMPOS, type Campo, ehTexto, exibe, filtra, ordena, rotuloPapel, separa, tokensTotal, valor } from "@/lib/agentes";
 import { IDIOMAS, t } from "@/lib/idioma";
 import { AoVivo } from "./AoVivo";
 import { useCaminho } from "./Caminho";
@@ -10,7 +10,7 @@ import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { useFactory } from "./FactoryNoTopo";
 import { useIdioma } from "./Idioma";
-import { contagem, dataCurta, dolar, int, minutos, usd } from "./format";
+import { contagem, dataCurta, dolar, int, minutos, modeloCurto, usd } from "./format";
 import { AgenteDetalhe } from "./AgenteDetalhe";
 import { Rankings, type AbrirAgente } from "./Rankings";
 
@@ -103,16 +103,20 @@ function celChamadas(l: LinhaDoAgente) {
   );
 }
 
-function celTokens(l: LinhaDoAgente) {
+/** Formato da tela: idioma (para o separador decimal) e as unidades mil, mi, bi do idioma. */
+type Formato = { local: string; un: [string, string, string] };
+
+function celTokens(l: LinhaDoAgente, f: Formato) {
   const e = exibe(l, "tokens");
   if (e !== "valor") return <span>{e === "nunca" ? t("nunca chamado") : t("sem dado")}</span>;
   const tk = l.tokens!;
   const cache = valor(l, "cache");
+  const ab = (x: number | null) => (x === null ? t("sem dado") : abreviaTokens(x, f.un, f.local));
   return (
     <>
-      <span className="numero">{int(tokensTotal(tk))}</span>
+      <span className="numero">{ab(tokensTotal(tk))}</span>
       <span className="pequeno">
-        {t("entrada · saída · cache")}: {int(tk.input)} · {int(tk.output)} · {int(typeof cache === "number" ? cache : null)}
+        {ab(tk.input)} · {ab(tk.output)} · {ab(typeof cache === "number" ? cache : null)}
       </span>
     </>
   );
@@ -124,7 +128,6 @@ function celCusto(l: LinhaDoAgente) {
   return (
     <>
       <span className="numero">{usd(l.nanoUsd, l.semPreco)}</span>
-      <span className="pequeno">{t("equivalente em API, não cobrança")}</span>
     </>
   );
 }
@@ -139,16 +142,16 @@ function celModelos(l: LinhaDoAgente) {
         <span>{nunca ? t("nunca chamado") : t("sem dado")}</span>
       ) : (
         <span className="modelos">
-          {l.modelos.map((m, i) => (
+          {l.modelos.slice(0, 2).map((m, i) => (
             <span key={i}>
-              {i > 0 && " · "}
-              <b>{m.modelo}</b> {int(m.chamadas)}
+              {i > 0 && ", "}
+              <b>{modeloCurto(m.modelo) ?? m.modelo}</b>
             </span>
           ))}
+          {l.modelos.length > 2 && <span> {t("+{n}", { n: int(l.modelos.length - 2) })}</span>}
         </span>
       )}
       <span className="pequeno">
-        <span>{t("Temperaturas")}</span>{" "}
         {semTemperatura ? (
           <span>{nunca ? t("nunca chamado") : t("sem dado")}</span>
         ) : (
@@ -156,7 +159,7 @@ function celModelos(l: LinhaDoAgente) {
             {l.temperaturas.map((x, i) => (
               <span key={i}>
                 {i > 0 && " · "}
-                {x.temperatura ?? t("sem dado")} {int(x.chamadas)}
+                {x.temperatura ?? t("sem dado")}
               </span>
             ))}
           </span>
@@ -205,14 +208,14 @@ function Nome({ l, abrir }: { l: LinhaDoAgente; abrir: AbrirAgente }) {
   );
 }
 
-function Linha({ l, largura, abrir }: { l: LinhaDoAgente; largura: "seis" | "sete"; abrir: AbrirAgente }) {
+function Linha({ l, largura, abrir, f }: { l: LinhaDoAgente; largura: "seis" | "sete"; abrir: AbrirAgente; f: Formato }) {
   return (
     <tr className={l.semEspecialidade ? "sem-especialidade" : undefined}>
       <th scope="row">
         <Nome l={l} abrir={abrir} />
       </th>
       <td className="numero-col">{celChamadas(l)}</td>
-      <td className="numero-col">{celTokens(l)}</td>
+      <td className="numero-col">{celTokens(l, f)}</td>
       <td className="numero-col">
         {celCusto(l)}
         {largura === "seis" && (
@@ -228,7 +231,7 @@ function Linha({ l, largura, abrir }: { l: LinhaDoAgente; largura: "seis" | "set
   );
 }
 
-function Cartao({ l, abrir }: { l: LinhaDoAgente; abrir: AbrirAgente }) {
+function Cartao({ l, abrir, f }: { l: LinhaDoAgente; abrir: AbrirAgente; f: Formato }) {
   return (
     <li className={l.semEspecialidade ? "cartao-agente sem-especialidade" : "cartao-agente"}>
       <div className="cartao-topo">
@@ -241,7 +244,7 @@ function Cartao({ l, abrir }: { l: LinhaDoAgente; abrir: AbrirAgente }) {
         </div>
         <div>
           <dt>{t("Tokens")}</dt>
-          <dd>{celTokens(l)}</dd>
+          <dd>{celTokens(l, f)}</dd>
         </div>
         <div>
           <dt>{t("Custo")}</dt>
@@ -280,6 +283,7 @@ export function Agentes() {
   const [faixa, setFaixa] = useState({ from: "", to: "" });
   const [busca, setBusca] = useState("");
   const [expandida, setExpandida] = useState(false);
+  const [soSem, setSoSem] = useState(false);
   const [ordem, setOrdem] = useState<Ordem>({ campo: "chamadas", sentido: -1 });
   // com ponteiro ou foco dentro da lista, a tela segura a foto que estava: a atualização aplica quando eles saem
   const [retido, setRetido] = useState<{ dado: Conta | null } | null>(null);
@@ -305,10 +309,11 @@ export function Agentes() {
   const ordenados = ordena(achados, ordem.campo, ordem.sentido);
   const procurando = busca.trim() !== "";
   const aberta = procurando || expandida;
-  const visiveis = aberta ? ordenados : ordenados.slice(0, MOSTRA_ATE);
-  const semVisiveis = aberta ? achadosSem : [];
+  const visiveis = soSem ? [] : aberta ? ordenados : ordenados.slice(0, MOSTRA_ATE);
+  const semVisiveis = soSem || aberta ? achadosSem : [];
   const mostradas = [...visiveis, ...semVisiveis];
-  const haEscondidas = !aberta && (agentes.length > MOSTRA_ATE || semEspecialidade.length > 0);
+  // a linha sem especialidade escondida também pede "Ver a lista inteira", senão some sem caminho até ela
+  const haEscondidas = !aberta && !soSem && (agentes.length > MOSTRA_ATE || semEspecialidade.length > 0);
 
   const chamados = agentes.filter((l) => l.chamadas > 0).length;
   const nunca = agentes.length - chamados;
@@ -317,8 +322,8 @@ export function Agentes() {
     contagem(agentes.length, "{n} agente", "{n} agentes"),
     contagem(chamados, "{n} chamado", "{n} chamados"),
     contagem(nunca, "{n} nunca chamado", "{n} nunca chamados"),
-    contagem(execSem, "{n} execução sem especialidade", "{n} execuções sem especialidade"),
   ].join(" · ");
+  const textoSem = contagem(execSem, "{n} execução sem especialidade", "{n} execuções sem especialidade");
   const total = totais(mostradas);
 
   const escolhe = (period: string) => {
@@ -335,7 +340,7 @@ export function Agentes() {
     setOrdem((o) => (o.campo === campo ? { campo, sentido: o.sentido === 1 ? -1 : 1 } : { campo, sentido: ehTexto(campo) ? 1 : -1 }));
   const inverte = () => setOrdem((o) => ({ ...o, sentido: o.sentido === 1 ? -1 : 1 }));
 
-  const cabecalho = (campo: Campo, rotulo: string) => {
+  const cabecalho = (campo: Campo, rotulo: string, sub?: string) => {
     const ativo = ordem.campo === campo;
     return (
       <th scope="col" aria-sort={ativo ? (ordem.sentido === -1 ? "descending" : "ascending") : "none"}>
@@ -343,17 +348,27 @@ export function Agentes() {
           {rotulo}
           {ativo && <span aria-hidden="true">{ordem.sentido === -1 ? " ▼" : " ▲"}</span>}
         </button>
+        {sub && <span className="pequeno">{sub}</span>}
       </th>
     );
   };
 
   const rotulos = rotulosDosCampos();
   const haCartoes = largura === "cartao";
+  const formato: Formato = { local: IDIOMAS[idioma].lang, un: [t("mil"), t("mi"), t("bi")] };
 
   return (
     <main className="page agentes">
       <div className="agentes-cab">
-        <p className="agentes-resumo">{mostra && resumo}</p>
+        <p className="agentes-resumo">
+          {mostra && resumo}
+          {mostra && " · "}
+          {mostra && (
+            <button type="button" className="sem-botao" aria-pressed={soSem} onClick={() => setSoSem((v) => !v)}>
+              {textoSem}
+            </button>
+          )}
+        </p>
         <AoVivo dados={certo} />
       </div>
 
@@ -374,6 +389,8 @@ export function Agentes() {
           </label>
         </div>
       </section>
+
+      {mostra && <Rankings linhas={mostra.rows} abrir={abre} />}
 
       <div className="agentes-busca">
         <label htmlFor={buscaId}>{t("Buscar")}</label>
@@ -418,7 +435,7 @@ export function Agentes() {
         {haCartoes ? (
           <ul className="cartoes-agente">
             {mostradas.map((l, i) => (
-              <Cartao key={i} l={l} abrir={abre} />
+              <Cartao key={i} l={l} abrir={abre} f={formato} />
             ))}
           </ul>
         ) : (
@@ -427,8 +444,8 @@ export function Agentes() {
               <tr>
                 {cabecalho("nome", rotulos.nome)}
                 {cabecalho("chamadas", rotulos.chamadas)}
-                {cabecalho("tokens", rotulos.tokens)}
-                {cabecalho("custo", rotulos.custo)}
+                {cabecalho("tokens", rotulos.tokens, t("entrada · saída · cache"))}
+                {cabecalho("custo", rotulos.custo, t("equivalente em API"))}
                 {cabecalho("modelos", rotulos.modelos)}
                 {cabecalho("mediana", rotulos.mediana)}
                 {largura === "sete" && cabecalho("ultima", rotulos.ultima)}
@@ -436,10 +453,10 @@ export function Agentes() {
             </thead>
             <tbody>
               {visiveis.map((l, i) => (
-                <Linha key={`a${i}`} l={l} largura={largura === "seis" ? "seis" : "sete"} abrir={abre} />
+                <Linha key={`a${i}`} l={l} largura={largura === "seis" ? "seis" : "sete"} abrir={abre} f={formato} />
               ))}
               {semVisiveis.map((l, i) => (
-                <Linha key={`s${i}`} l={l} largura={largura === "seis" ? "seis" : "sete"} abrir={abre} />
+                <Linha key={`s${i}`} l={l} largura={largura === "seis" ? "seis" : "sete"} abrir={abre} f={formato} />
               ))}
             </tbody>
           </table>
@@ -447,7 +464,7 @@ export function Agentes() {
         {/* os controles de ver e recolher ficam dentro da região da lista: são dela */}
         {haEscondidas && (
           <button type="button" className="ver-lista" onClick={() => setExpandida(true)}>
-            {t("Ver a lista inteira ({n})", { n: int(linhas.length) })}
+            {t("Ver a lista inteira ({n})", { n: int(agentes.length) })}
           </button>
         )}
         {aberta && !procurando && (
@@ -469,7 +486,6 @@ export function Agentes() {
           {total.semCusto > 0 && <p className="pequeno">{t("{n} sem dado de custo fora da soma", { n: int(total.semCusto) })}</p>}
         </div>
       )}
-      {mostra && <Rankings linhas={mostra.rows} abrir={abre} />}
       {detalhe && <AgenteDetalhe linha={detalhe.linha} origem={detalhe.origem} onFechar={() => setDetalhe(null)} />}
     </main>
   );
