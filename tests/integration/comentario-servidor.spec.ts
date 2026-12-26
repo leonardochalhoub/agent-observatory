@@ -39,7 +39,7 @@ function envia(corpo: string, cabecalhos: Record<string, string | null>): Promis
 
 test("R-2 (A-2, real): origem de outro site recusa com 403 e não cria o arquivo; o pedido local com o mesmo corpo passa (200)", async () => {
   // o 403 sozinho já vale hoje (o middleware recusa a origem); o que ainda não existe é a rota: o pedido local precisa passar
-  const corpo = JSON.stringify({ texto: "Loja Aurora: não deve entrar." });
+  const corpo = JSON.stringify({ texto: "Loja Aurora: não deve entrar.", avisar: false });
   const r = await envia(corpo, { origin: "http://evil.example" });
   expect(r.status).toBe(403);
   expect(existsSync(arquivo()), "nada gravado").toBe(false);

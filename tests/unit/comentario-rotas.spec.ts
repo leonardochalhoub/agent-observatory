@@ -68,7 +68,7 @@ test("R-1 (B-1, A-1): comentário vira uma linha nova em painel.jsonl; responde 
 test("R-1 (B-1): a segunda linha entra no fim e a primeira fica byte a byte igual", async () => {
   await envia(comAvisoDesligado);
   const primeira = bytes();
-  const r = await envia({ texto: "Segundo comentário da Loja Aurora." });
+  const r = await envia({ texto: "Segundo comentário da Loja Aurora.", avisar: false });
   expect(await r.json()).toEqual({ versao: 2, avisado: false, motivo: "nao-pedido" });
   expect(bytes().subarray(0, primeira.length).equals(primeira), "a primeira linha não mudou").toBe(true);
 });
@@ -114,14 +114,14 @@ test("R-2 (B-2, A-2): campo extra, avisar ausente ou não booleano, texto vazio,
 });
 
 test("R-2 (B-2): 2.000 letras acentuadas passam (a conta é por letra, não por byte)", async () => {
-  const r = await envia({ texto: "ç".repeat(2000) });
+  const r = await envia({ texto: "ç".repeat(2000), avisar: false });
   expect(r.status).toBe(200);
 });
 
 test("R-2 (B-2, A-2): corpo acima de 16 KiB: 413, arquivo igual e sem aviso", async () => {
   writeFileSync(cena.painel, '{"v":1,"id":"x","em":"2026-12-24T01:27:00.000Z","quem":"dono","tipo":"ordem","moveu":101,"lista":[101]}\n');
   const antes = bytes();
-  const r = await envia({ texto: "a".repeat(16_500) });
+  const r = await envia({ texto: "a".repeat(16_500), avisar: false });
   expect(r.status).toBe(413);
   expect(bytes().equals(antes)).toBe(true);
   expect(aviso()).not.toHaveBeenCalled();
@@ -138,7 +138,7 @@ test("R-2 (B-2): não conseguiu gravar: 500, arquivo igual, sem aviso às telas"
 });
 
 test("R-3 (B-3, A-3 no arquivo): chave inventada no texto fica redigida no arquivo e nada mais é gravado", async () => {
-  await envia({ texto: "Loja Aurora, chave sk-ant-sintetico0000000000 no texto." });
+  await envia({ texto: "Loja Aurora, chave sk-ant-sintetico0000000000 no texto.", avisar: false });
   const linha = readFileSync(cena.painel, "utf8");
   expect(linha).toContain("[REDIGIDO:anthropic]");
   expect(linha).not.toContain("sk-ant-sintetico");
