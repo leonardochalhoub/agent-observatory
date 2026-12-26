@@ -151,7 +151,7 @@ Reverter os arquivos da folha; estacionar com contexto.
 - mexer em dado ou estilo que o contrato não cita; cor fixa nova
 
 ## Do-Not-Touch
-- `src/lib/*` exceto `src/lib/medidas.ts`, `src/server/label.ts`, `src/server/derive.ts` e testes existentes fora do teste criado nesta folha
+- Preserve `src/server/label.ts`, `src/server/derive.ts` e os testes existentes fora desta folha.
 
 ## Open Questions
 (none)
