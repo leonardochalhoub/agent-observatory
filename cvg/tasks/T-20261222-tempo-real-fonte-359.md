@@ -5,7 +5,7 @@ titulo: "fonte unica de tempo"
 status: ready
 format_version: 3
 profile: standard
-effort: S
+effort: M
 budget_iterations: 3
 agent: any
 parent: (none)
@@ -30,11 +30,11 @@ precondition: (none)
 blocked_reason: (none)
 security_class: (none)
 source_action_item: 359
-tracker_ref: specs/359/v3.md
+tracker_ref: (none)
 execution_backend: any
-accepted: true
-accepted_by: leochalhoub
-accepted_at: 2026-12-26T19:24:50Z
+accepted: false
+accepted_by: (none)
+accepted_at: (none)
 evidence_refs: []
 
 tests:
@@ -47,7 +47,7 @@ signed_off_at: (none)
 Papel: worker fonte-unica | task-architect.
 
 ## Pedido do dono
-A spec 359 v3 define início e fim do mesmo grupo como os extremos do decorrido e diz "Tela e exportação DEVEM compartilhar os valores." A primeira folha preserva a semântica legada de `Node.startedAt`. Na captura da TR-3, o cabeçalho mostra 30 min enquanto os detalhes mostram 19 h 20 min, porque RunTabs e Graph ainda derivam extremos dos nós.
+A spec v3 do item 359 define início e fim do mesmo grupo como os extremos do decorrido e diz "Tela e exportação DEVEM compartilhar os valores." A primeira folha preserva a semântica legada de `Node.startedAt`. Na captura da TR-3, o cabeçalho mostra 30 min enquanto os detalhes mostram 19 h 20 min, porque RunTabs e Graph ainda derivam extremos dos nós.
 
 ## Goal
 Fazer cabeçalho e PNG simples consumirem os mesmos `tempo.inicio`, `tempo.fim` e `tempo.decorridoMs`; usar extremos de nós só como fallback se o resumo estiver ausente.
