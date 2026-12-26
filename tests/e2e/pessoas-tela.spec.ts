@@ -323,3 +323,65 @@ test("PT-5 (B-8): três idiomas, dois temas e 1272, 984 e 390 px sem sobra, com 
     }
   }
 });
+
+test("PT-6 (amostra): contato e número de subtarefas em colunas a 1272 e 984, cadeado, e Adicionar na largura toda a 390", async ({ page, start }) => {
+  const contatos = ["ana@exemplo.invalid", null, `${"carla".repeat(14)}@exemplo.invalid`];
+  const dir = pasta(PESSOAS.map((p, i) => ({ ...p, contato: contatos[i]! })) as typeof PESSOAS);
+  const { app } = await monta(page, start, dir);
+  await vai(page, app, "/agile?visao=pessoas");
+  const itens = lista(page).getByRole("listitem");
+  const colunas = [
+    ["ana@exemplo.invalid", "sem contato", contatos[2]!],
+    ["2 subtarefas", "nenhuma subtarefa", "1 subtarefa"],
+  ];
+  for (const largura of [1272, 984]) {
+    await page.setViewportSize({ width: largura, height: 649 });
+    await expect(itens).toHaveCount(3);
+    const nome = (await itens.first().getByText("Ana Prado", { exact: true }).boundingBox())!;
+    let antes = nome.x;
+    for (const textos of colunas) {
+      const xs: number[] = [];
+      for (const [i, texto] of textos.entries()) xs.push(Math.round((await itens.nth(i).getByText(texto, { exact: true }).boundingBox())!.x));
+      expect(new Set(xs).size, `${largura} ${textos[0]} ${xs.join()}`).toBe(1);
+      expect(xs[0]!, `${largura} ${textos[0]}`).toBeGreaterThan(antes + 100);
+      antes = xs[0]!;
+    }
+    expect(await semSobra(page), `${largura}`).toBe(0);
+  }
+  const aviso = page.getByText("Fica só neste computador", { exact: true });
+  await expect(aviso.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 649 });
+  const adiciona = (await botao(page, "Adicionar pessoa").boundingBox())!;
+  const caixa = (await lista(page).boundingBox())!;
+  expect(Math.abs(adiciona.x - caixa.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(adiciona.width - caixa.width)).toBeLessThanOrEqual(1);
+  expect(await semSobra(page)).toBe(0);
+});
+
+test("PT-7 (amostra): o nome da subtarefa em negrito e a situação na cor dela, nos dois temas", async ({ page, start }) => {
+  const { app } = await monta(page, start, pasta());
+  await vai(page, app, "/agile?aberto=tudo&ver=12");
+  const casos = [
+    ["Desenhar o aviso", "Em andamento", "--run-t"],
+    ["Combinar o texto", "Planejada", "--criado-t"],
+    ["Listar as padarias", "Concluída", "--ok-t"],
+  ] as const;
+  expect(await bloco(page).getByText(LONGO, { exact: true }).evaluate((el) => Number(getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(600);
+  for (const tema of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: tema });
+    for (const [sub, situacao, token] of casos) {
+      const cores = await linha(page, sub)
+        .getByText(situacao, { exact: true })
+        .evaluate((el, v) => {
+          const prova = document.body.appendChild(document.createElement("i"));
+          prova.style.color = `var(${v})`;
+          const trio = [getComputedStyle(el).color, getComputedStyle(prova).color, getComputedStyle(el.parentElement!).color];
+          prova.remove();
+          return trio;
+        }, token);
+      expect(cores[0], `${tema} ${situacao}`).toBe(cores[1]);
+      // o resto da linha de dados continua na cor apagada
+      expect(cores[2], `${tema} ${situacao}`).not.toBe(cores[1]);
+    }
+  }
+});

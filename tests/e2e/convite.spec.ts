@@ -30,7 +30,7 @@ function escuta(page: Page): { url: string; metodo: string }[] {
 const fora = (pedidos: { url: string }[], origem: string) => pedidos.filter((p) => !/^(blob|data):/.test(p.url) && new URL(p.url).origin !== origem);
 
 async function baixa(page: Page, botao: string): Promise<{ nome: string; texto: string; linhas: string[] }> {
-  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15_000 }), page.getByRole("dialog").getByRole("button", { name: botao }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15_000 }), page.getByRole("dialog").getByRole("button", { name: botao, exact: true }).click()]);
   const texto = readFileSync(await download.path(), "utf8");
   return { nome: download.suggestedFilename(), texto, linhas: texto.replace(/\r\n[ \t]/g, "").split("\r\n").filter(Boolean) };
 }
@@ -44,7 +44,7 @@ test("CV-1 B-1 B-4 B-5 baixar o convite do Planning dá o .ics certo, sem pedido
   await page.setViewportSize({ width: 1272, height: 649 });
   await page.goto(app.url(`/agile?factory=${FABRICA}&visao=agenda`));
   await page.getByTestId("agenda-grade").locator('[data-ritual="Planning"]').click();
-  const { nome, texto, linhas } = await baixa(page, "Baixar convite");
+  const { nome, texto, linhas } = await baixa(page, "Baixar convite (.ics)");
   expect(nome).toBe("planning-2026-12-14.ics");
   expect(linhas[0]).toBe("BEGIN:VCALENDAR");
   expect(linhas).toContain("DTSTART;TZID=America/Sao_Paulo:20261214T100000");
@@ -69,14 +69,14 @@ test("CV-2 B-6 o convite leva o que está na gaveta, e o UID é do cartão", asy
   await page.goto(app.url(`/agile?factory=${FABRICA}&visao=agenda`));
   const grade = page.getByTestId("agenda-grade");
   await grade.locator('[data-ritual="Review"]').click();
-  const antes = await baixa(page, "Baixar convite");
+  const antes = await baixa(page, "Baixar convite (.ics)");
   const gaveta = page.getByRole("dialog");
   await gaveta.getByLabel("Título").fill("Demo; Loja Aurora, parte 1");
   await gaveta.getByLabel("Dia").selectOption("2026-12-15");
   await gaveta.getByLabel("Início").selectOption("900");
   await gaveta.getByLabel("Duração").selectOption("90");
   await gaveta.getByLabel("Pauta e notas").fill("Mostrar a vitrine\nCombinar o frete");
-  const depois = await baixa(page, "Baixar convite");
+  const depois = await baixa(page, "Baixar convite (.ics)");
   expect(depois.nome).toBe("review-2026-12-15.ics");
   expect(depois.linhas).toContain("SUMMARY:Demo\\; Loja Aurora\\, parte 1");
   expect(depois.linhas).toContain("DTSTART;TZID=America/Sao_Paulo:20261215T150000");
@@ -85,10 +85,10 @@ test("CV-2 B-6 o convite leva o que está na gaveta, e o UID é do cartão", asy
   expect(campo(depois.linhas, "UID:")).toBe(campo(antes.linhas, "UID:"));
   // título apagado: vale o nome do tipo
   await gaveta.getByLabel("Título").fill("   ");
-  expect((await baixa(page, "Baixar convite")).linhas).toContain("SUMMARY:Review");
+  expect((await baixa(page, "Baixar convite (.ics)")).linhas).toContain("SUMMARY:Review");
   await page.keyboard.press("Escape");
   await grade.locator('[data-ritual="Retrospectiva"]').click();
-  const retro = await baixa(page, "Baixar convite");
+  const retro = await baixa(page, "Baixar convite (.ics)");
   expect(campo(retro.linhas, "UID:")).not.toBe(campo(antes.linhas, "UID:"));
   expect(existsSync(join(dir, "rituais.jsonl"))).toBe(false);
 });
@@ -97,9 +97,9 @@ test("CV-2 B-6 o convite leva o que está na gaveta, e o UID é do cartão", asy
 test("CV-3 B-7 R-7 o botão e o arquivo nos outros idiomas, e a gaveta cabe nos três tamanhos", async ({ page, start }) => {
   const app = await start({ env: ambiente(registro()) });
   const casos = [
-    { idioma: "en", tema: "dark", w: 390, h: 844, botao: "Download invite", titulo: "SUMMARY:Retrospective" },
-    { idioma: "es", tema: "light", w: 984, h: 649, botao: "Descargar invitación", titulo: "SUMMARY:Retrospectiva" },
-    { idioma: "en", tema: "light", w: 1272, h: 649, botao: "Download invite", titulo: "SUMMARY:Retrospective" },
+    { idioma: "en", tema: "dark", w: 390, h: 844, botao: "Download invite (.ics)", titulo: "SUMMARY:Retrospective" },
+    { idioma: "es", tema: "light", w: 984, h: 649, botao: "Descargar invitación (.ics)", titulo: "SUMMARY:Retrospectiva" },
+    { idioma: "en", tema: "light", w: 1272, h: 649, botao: "Download invite (.ics)", titulo: "SUMMARY:Retrospective" },
   ];
   for (const c of casos) {
     await page.context().addCookies([["obs-idioma-escolhido", c.idioma], ["obs-tema", c.tema]].map(([name, value]) => ({ name: name!, value: value!, url: app.url("/") })));
@@ -107,7 +107,7 @@ test("CV-3 B-7 R-7 o botão e o arquivo nos outros idiomas, e a gaveta cabe nos 
     await page.goto(app.url(`/agile?factory=${FABRICA}&visao=agenda`));
     // até 900 px a agenda é a lista; acima, a grade
     await page.getByTestId(c.w <= 900 ? "agenda-lista" : "agenda-grade").locator('[data-ritual="Retrospectiva"]').click();
-    const botao = page.getByRole("dialog").getByRole("button", { name: c.botao });
+    const botao = page.getByRole("dialog").getByRole("button", { name: c.botao, exact: true });
     await botao.scrollIntoViewIfNeeded();
     const caixa = (await botao.boundingBox())!;
     expect(caixa.x).toBeGreaterThanOrEqual(0);
@@ -115,5 +115,44 @@ test("CV-3 B-7 R-7 o botão e o arquivo nos outros idiomas, e a gaveta cabe nos 
     expect(caixa.y + caixa.height).toBeLessThanOrEqual(c.h + 0.5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     expect((await baixa(page, c.botao)).linhas).toContain(c.titulo);
+  }
+});
+
+// CV-4 (folha pessoas-como-na-amostra): a caixa do convite e o aviso com o dia e a hora escolhidos na gaveta antes de baixar.
+test("CV-4 a caixa do convite tem ícone e explicação, e o aviso diz o dia e a hora baixados, nos três idiomas", async ({ page, start }) => {
+  const app = await start({ env: ambiente(registro()) });
+  const casos = [
+    { idioma: "pt", botao: "Baixar convite (.ics)", dica: "Baixa um arquivo de agenda. Nada é enviado.", aviso: "Convite baixado: ter, 15/12/2026, 15:00 (horário de São Paulo)." },
+    { idioma: "es", botao: "Descargar invitación (.ics)", dica: "Descarga un archivo de calendario. No se envía nada.", aviso: "Invitación descargada: mar, 15/12/2026, 15:00 (hora de São Paulo)." },
+    { idioma: "en", botao: "Download invite (.ics)", dica: "Downloads a calendar file. Nothing is sent.", aviso: "Invite downloaded: Tue, 12/15/2026, 15:00 (São Paulo time)." },
+  ];
+  await page.setViewportSize({ width: 1272, height: 649 });
+  for (const c of casos) {
+    await page.context().addCookies([{ name: "obs-idioma-escolhido", value: c.idioma, url: app.url("/") }]);
+    await page.goto(app.url(`/agile?factory=${FABRICA}&visao=agenda`));
+    const grade = page.getByTestId("agenda-grade");
+    await grade.locator('[data-ritual="Planning"]').click();
+    const gaveta = page.getByRole("dialog");
+    const botao = gaveta.getByRole("button", { name: c.botao, exact: true });
+    await expect(botao).toHaveAccessibleDescription(c.dica);
+    await expect(gaveta.getByText(c.dica, { exact: true })).toBeVisible();
+    await expect(botao.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+    expect(await botao.evaluate((el) => parseFloat(getComputedStyle(el.parentElement!).borderTopWidth)), c.idioma).toBeGreaterThanOrEqual(1);
+    const status = gaveta.getByRole("status");
+    await expect(status).toHaveText("");
+    await gaveta.locator("#gaveta-dia").selectOption("2026-12-15");
+    await gaveta.locator("#gaveta-inicio").selectOption("900");
+    await baixa(page, c.botao);
+    await expect(status).toHaveText(c.aviso);
+    await expect(status).toBeInViewport({ ratio: 1 });
+    // o aviso é do arquivo baixado: mudar o campo depois não o reescreve
+    await gaveta.locator("#gaveta-inicio").selectOption("600");
+    await expect(status).toHaveText(c.aviso);
+    // outro cartão abre sem aviso
+    await page.keyboard.press("Escape");
+    await expect(gaveta).toBeHidden();
+    await grade.locator('[data-ritual="Review"]').click();
+    await expect(status).toHaveText("");
+    await page.keyboard.press("Escape");
   }
 });
