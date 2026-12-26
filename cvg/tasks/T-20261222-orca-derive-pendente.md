@@ -34,7 +34,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
+  na: "provas do supervisor já commitadas antes da assinatura"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
