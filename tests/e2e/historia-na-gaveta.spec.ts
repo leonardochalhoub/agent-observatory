@@ -454,7 +454,7 @@ test("HG-11 (B-5, B-6, B-7, B-8, B-9, B-10, B-11, R-5, R-6, R-7, R-8, R-9, R-10,
       expect(Math.abs(chave.y + chave.height / 2 - (nome.y + nome.height / 2)), `${idioma} ${tema}: mesma linha`).toBeLessThanOrEqual(12);
       // (B-10) título, situação, pontos e épico cabem sem rolar a 1272 × 649
       expect(await g.evaluate((el) => el.scrollTop), `${idioma} ${tema}`).toBe(0);
-      for (const rotulo of [g.getByRole("heading", { level: 2 }), g.getByText("Pontos", { exact: true }).first()]) {
+      for (const rotulo of [g.getByRole("heading", { level: 2 }), g.locator(".conversa-detalhes .agile-pontos").first()]) {
         const b = (await rotulo.boundingBox())!;
         expect(b.y + b.height).toBeLessThanOrEqual(TELA.height);
       }
