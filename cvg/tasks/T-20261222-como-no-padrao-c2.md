@@ -18,6 +18,10 @@ touches_paths:
   - src/components/tokenomics/pdf.tsx
   - src/components/tokenomics/pdf.css
   - src/i18n/tokenomics.json
+  - tests/unit/como-no-padrao.spec.ts
+  - tests/e2e/como-no-padrao.spec.ts
+  - tests/fixtures/como/medida-inventada.json
+  - tests/fixtures/como/textos-antes.json
 creates_paths: []
 source_note: "tarefa 334, SPEC_334_COMO_TRABALHAMOS v2"
 created: 2026-12-26T03:13:42Z
