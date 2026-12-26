@@ -14,15 +14,13 @@ source_note: "Tarefa 355, prioridade das tarefas 356 e 360"
 created: 2026-12-26T17:51:00Z
 touches_paths:
   - src/server/adapters/orca-worker-show.ts
+  - tests/
 creates_paths: []
-signed_off: true
+signed_off: false
 accepted: false
 tests:
   paths:
     - tests/unit/orca-worker-show.spec.ts
-signed_off_by: supervisor:Ada
-signed_off_at: 2026-12-26T18:30:31Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:3dcc779129a75c038a70ff4dd9cc4b95e0c91faab994357ec6af07108fc3cbb1
 ---
 
 # Consulta Orca com execFile
@@ -30,6 +28,7 @@ signed_off_sig: hmac-sha256-v3:705d1b9b:3dcc779129a75c038a70ff4dd9cc4b95e0c91faa
 ## Pedido do dono
 
 O portão fixo E-NOHTML deve passar sem alterar o teste.
+A consulta Orca deve preservar o uso de execFile e os vínculos existentes.
 
 ## Goal
 
@@ -37,8 +36,8 @@ Preservar o uso de execFile na consulta Orca e aprovar o portão estático.
 
 ## Behavior
 
-- **B-1** — GIVEN o adapter Orca WHEN o portão E-NOHTML avalia o código THEN o teste fica verde sem mudar suas regras.
-- **B-2** — GIVEN um despacho Orca válido WHEN o adapter consulta a CLI THEN preserva a chamada execFile com argumentos separados e as provas de vínculo e custo.
+- **B-1** — GIVEN o adapter Orca WHEN o portão E-NOHTML avalia o código THEN o teste fica verde sem mudar suas regras. [pedido: "O portão fixo E-NOHTML deve passar sem alterar o teste."]
+- **B-2** — GIVEN um despacho Orca válido WHEN o adapter consulta a CLI THEN preserva a chamada execFile com argumentos separados e as provas de vínculo e custo. [pedido: "A consulta Orca deve preservar o uso de execFile e os vínculos existentes."]
 
 ## Context
 
@@ -48,6 +47,9 @@ A chamada de um helper local chamado exec aciona a regra que detecta chamadas de
 
 - entrada: execute o portão E-NOHTML fixo (eval_1).
 - legado: preserve a consulta de despacho e os vínculos comprovados (eval_1).
+- colisao: identidades incompatíveis continuam recusadas (eval_1).
+- tempo: n/a — a correção muda apenas o nome do helper.
+- real: portão executado no código de painel-v1 que falhou (eval_1).
 - falha: preserve a recusa de resultados conflitantes (eval_1).
 
 ## Success Criteria
@@ -93,6 +95,7 @@ eval_1
 
 - supervisor: Ada | agentspec:architect:genai-architect
 - worker: Luna | agentspec:python:python-developer
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Rollback Plan
 
