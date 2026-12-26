@@ -36,15 +36,19 @@ execution_backend: any
 signed_off: true
 signed_off_by: dono:item-335:e4809
 signed_off_at: 2026-12-26T06:00:28Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T06:08:41Z
 evidence_refs: []
 
 tests:
   paths:
     - tests/unit/pessoas-e-subtarefas.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:d18025c38f108a75d7ed3268a6c33821fc202ab17ff10256d90f5a810aa95a77
+accepted_tier: 1
+accepted_attempt_id: 542b1481-8e83-45b1-83d4-b9ea24fbf29a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:d18025c38f108a75d7ed3268a6c33821fc202ab17ff10256d90f5a810aa95a77
+acceptance_record_digest: sha256:45eaab46ba0d572e4e708ebb6175c331c6bba80a189214f6af32dea9fb726e02
 ---
 
 # Guardar pessoas e subtarefas no servidor, fora do repositório
