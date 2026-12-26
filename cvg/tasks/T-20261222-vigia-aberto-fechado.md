@@ -42,9 +42,10 @@ tests:
   paths:
     - tests/e2e/vigia-cartao.spec.ts
     - tests/e2e/vigia-olho.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Bia
+signed_off_at: 2026-12-26T00:55:57Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:c406f626290d0be30e0513312b0d71f70121c7f1800cc201e3950a0d0b87b86b
 ---
 Papel: worker Rui | especialista-telas.
 
