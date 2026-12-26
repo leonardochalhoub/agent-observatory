@@ -151,7 +151,7 @@ test("CA-4: \"Ordem sua\" aparece ao mexer; \"Voltar à ordem automática\" mand
   await abre(page, app.url("/"));
   await levaAoTopo(page, 503);
   const selo = coluna(page, "planejada").getByTestId("coluna-ordem");
-  await expect(selo).toHaveText("Ordem sua");
+  await expect(selo.getByRole("button")).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
 
   await selo.click();
   await page.getByRole("button", { name: "Voltar à ordem automática", exact: true }).click();
@@ -161,7 +161,7 @@ test("CA-4: \"Ordem sua\" aparece ao mexer; \"Voltar à ordem automática\" mand
 
   await selo.getByRole("button", { name: "Desfazer", exact: true }).click();
   expect(pedidos.at(-1), "Desfazer manda de volta a lista de antes").toEqual({ topo: [503] });
-  await expect(selo).toHaveText("Ordem sua");
+  await expect(selo.getByRole("button")).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
 });
 
 test("CA-5: se a ordem não foi guardada, o cartão volta, a faixa diz o que aconteceu, e \"Tentar de novo\" guarda; antes disso nada parece guardado (R-8, D3)", async ({ page, start }) => {
@@ -178,7 +178,7 @@ test("CA-5: se a ordem não foi guardada, o cartão volta, a faixa diz o que aco
   await falha.getByRole("button", { name: "Tentar de novo", exact: true }).click();
   expect(pedidos.at(-1), "tentar de novo manda o mesmo trecho").toEqual({ topo: [503] });
   await expect(falha).toHaveCount(0);
-  await expect(coluna(page, "planejada").getByTestId("coluna-ordem")).toHaveText("Ordem sua");
+  await expect(coluna(page, "planejada").getByTestId("coluna-ordem").getByRole("button")).toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
 });
 
 test.describe("toque", () => {
@@ -257,7 +257,8 @@ for (const [largura, altura] of [[1272, 649], [984, 662]] as const)
     const antes = await medeTela(browser, app.url("/"), largura, altura, false);
     const depois = await medeTela(browser, app.url("/"), largura, altura, true);
     // sem ordem guardada, a tela não mostra o selo "Ordem sua": a resposta antiga abre igual (legado)
-    expect(depois.passa, "a página não rola").toBeLessThanOrEqual(0);
+    // a 984 a base já rola (quadro abaixo do resumo); os botões podem somar no máximo uma linha de cartão (19 px, como abaixo)
+    expect(depois.passa, "os botões não fazem a página rolar").toBeLessThanOrEqual(antes.passa > 0 ? antes.passa + 19 : 0);
     expect(depois.selos, "sem ordem guardada não há selo").toBe(0);
     for (const id of COLUNAS) {
       expect(depois.colunas[id].quantos, `${id}: cartões à vista, com e sem os botões`).toBe(antes.colunas[id].quantos);

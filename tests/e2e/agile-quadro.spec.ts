@@ -176,8 +176,8 @@ function quadroDe(e: Estado) {
 }
 
 /** Rotas da cena: Agile, Dashboard, gravação da ordem e de Revisão. `falha` responde 500 no pedido que disser. */
-async function prepara(page: Page, opcoes: { falha?: (n: number) => boolean } = {}) {
-  const e: Estado = { versao: 1, lista: [], tirados: new Set(), extras: [] };
+async function prepara(page: Page, opcoes: { falha?: (n: number) => boolean; lista?: number[] } = {}) {
+  const e: Estado = { versao: 1, lista: [...(opcoes.lista ?? [])], tirados: new Set(), extras: [] };
   const pedidos = { ordem: [] as { topo?: number[]; automatica?: number[] }[], revisao: [] as { tarefa: number; posta: boolean }[] };
   // o EventSource falso tem de estar no ar antes do primeiro `goto`
   const aviso = await avisosFalsos(page);
@@ -776,4 +776,21 @@ test("QC-9 (B-3, R-14): na Agile a 390 px, sem ninguém esperando, cabeçalho e 
       )
       .toBe(true);
   }
+});
+
+// T341 (R-13, decisão do dono): o Agile tem a cabeça do Dashboard, sem linha de resumo; a ordem é ícone com nome acessível; a seta é pílula de 28 px
+test("AQ-14 (T341, R-13): a cabeça do Agile tem o filtro abaixo do total, a ordem como ícone e a seta em pílula de 28 px", async ({ page, start }) => {
+  const app = await start();
+  const { aviso } = await prepara(page, { lista: [503] });
+  await abre(page, app, aviso, "/agile?visao=quadro");
+  await quadroPronto(page);
+  const col = coluna(page, "planejada");
+  await expect(col.getByTestId("coluna-ordem").getByRole("button"), "ícone com nome acessível").toHaveAccessibleName("Ordem sua. Voltar à ordem automática");
+  await expect(col.getByTestId("coluna-ordem"), "sem texto visível").not.toContainText("Ordem sua");
+  await expect(col.locator(".quadro-resumo"), "sem linha de resumo no Agile").toHaveCount(0);
+  const total = (await col.locator(".quadro-total").boundingBox())!;
+  const campo = (await col.getByTestId("coluna-filtro").boundingBox())!;
+  expect(campo.y, "filtro abaixo do total").toBeGreaterThan(total.y + total.height - 1);
+  const seta = col.locator(".quadro-coluna-cab .quadro-mais");
+  expect(await seta.evaluate((e) => [getComputedStyle(e).borderRadius, (e as HTMLElement).offsetHeight]), "pílula de 28 px").toEqual(["999px", 28]);
 });
