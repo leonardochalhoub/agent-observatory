@@ -1,12 +1,12 @@
 ---
-id: T-20261222-bots-nota9-b
+id: T-20261222-bots-nota9-b-c2
 title: "Aba Bots, nota 9 (parte 2): cabeçalho fixo, ordem das tarefas, barras explicadas e colunas fixas"
 titulo: "Aba Bots: a gaveta a 9"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: [T-20261222-bots-nota9]
@@ -19,8 +19,6 @@ touches_paths:
   - src/app/globals.css
   - src/components/format.ts
   - src/i18n/casca.json
-  - tests/unit/bots-nota9.spec.ts
-  - tests/e2e/bots-nota9.spec.ts
 creates_paths: []
 source_note: "F18a bots-nota9-b"
 created: 2026-12-26T14:00:00Z
@@ -39,13 +37,10 @@ accepted: false
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/bots-nota9.spec.ts
-    - tests/e2e/bots-nota9.spec.ts
-signed_off: true
-signed_off_by: supervisor:Teo
-signed_off_at: 2026-12-26T12:58:45Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:32e9229c0e9e3c8db9dc63c0f3f1d2420cd11e8ea073ea0202818b4ce9f7d969
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Caio | especialista-telas; leia a definição dele e atue como tal.
 
@@ -137,6 +132,12 @@ Textos nos três idiomas; números por format.ts. Sem banco, preço ou texto de 
 ## Context
 A primeira folha (T-20261222-bots-nota9) entrou no painel-v1: a gaveta tem a duração, as últimas sessões, o Sem dado e o Onde com barra. A segunda folha pede o que faltou para a nota 9 do Designer (7,8). A conta do servidor é a mesma; só deixa de cortar as sessões em 10.
 
+## Ciclo anterior
+
+- causa: contrato sem os tokens no Por modelo
+- correcao: Por modelo mantem os tokens
+- skill: nenhuma
+
 ## Goal
 A gaveta do bot fica com cabeçalho fixo, tarefas em ordem de importância, sessões e modelos em colunas que se leem, barras que dizem o que medem e um tema claro com contraste suficiente, a 1248 e a 390 px.
 
@@ -185,7 +186,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 180
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
