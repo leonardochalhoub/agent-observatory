@@ -31,14 +31,18 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Lia
 signed_off_at: 2026-12-26T12:31:23Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T12:41:48Z
 evidence_refs: []
 
 tests:
   na: "teste comitado antes da assinatura"
 signed_off_sig: hmac-sha256-v3:705d1b9b:9e77ca65bfb00684e8be528a440826cf546011946958107d4c97b1f731f1a776
+accepted_tier: 1
+accepted_attempt_id: c01f73c5-50e4-4a23-90b4-67509c8b604a
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:9e77ca65bfb00684e8be528a440826cf546011946958107d4c97b1f731f1a776
+acceptance_record_digest: sha256:2f2bd79f38cfd97096e5ef06f80bc799e5dabe82928c756c92f76f8f360b6804
 ---
 
 # Cartões de modelo e projeto inteiros no papel
