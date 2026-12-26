@@ -17,13 +17,19 @@ touches_paths:
   - tests/
 creates_paths: []
 signed_off: true
-accepted: false
+accepted: true
 tests:
   paths:
     - tests/unit/supervisor-codex-nascimento.spec.ts
 signed_off_by: supervisor:Ada
 signed_off_at: 2026-12-26T17:44:11Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:e88930e72d7932bdb21cd677759ca3ce8867d011db0c68b61bf2f079535b5b02
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T17:50:20Z
+accepted_tier: 1
+accepted_attempt_id: cf830f22-a17e-47ff-afa8-f549917ccede
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e88930e72d7932bdb21cd677759ca3ce8867d011db0c68b61bf2f079535b5b02
+acceptance_record_digest: sha256:60b550e16b6aaa9a466fedef825d6816c9651033ff0d7619ba0aa4836f169207
 ---
 
 # Especialidade do executor Codex no Painel
