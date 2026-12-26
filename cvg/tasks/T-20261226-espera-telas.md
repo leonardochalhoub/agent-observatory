@@ -4,11 +4,11 @@ title: "esperar 15 s nas verificacoes dos testes de tela"
 titulo: "Testes de tela esperam até 15 s por resposta"
 status: ready
 format_version: 3
-profile: standard  # lite | standard | full — scales required zones to effort/blast-radius (see docs/concepts/profiles.md)
+profile: standard
 effort: S
 budget_iterations: 15
 agent: any
-parent: (none)  # FEATURE-altitude PRD/SDD this task decomposes from (path or url); the task DISTILLS it, never embeds it
+parent: (none)
 depends_on: []
 supersedes: (none)
 
@@ -21,18 +21,18 @@ created: 2026-12-26T09:12:34Z
 tags: []
 owner: (none)
 priority: P2
-severity: bugfix  # cosmetic | refactor | feature | bugfix | security | financial-critical
+severity: bugfix
 due_date: (none)
 precondition: (none)
 blocked_reason: (none)
 security_class: (none)
 source_action_item: (none)
-tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
-execution_backend: any  # OPEN STRING naming the executor. L must use a backend listed in TASKSPEC_LONG_HORIZON_BACKENDS.
+tracker_ref: (none)
+execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Teo
-signed_off_at: 2026-12-26T09:15:27Z
-accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
+signed_off_at: 2026-12-26T09:16:40Z
+accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
@@ -40,7 +40,7 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/espera-do-expect.spec.ts
-signed_off_sig: hmac-sha256-v3:705d1b9b:6d5e59013da6db9bedb660b661f73d2f763cfdb3e678f1a4c15ee65ba46e8ba7
+signed_off_sig: hmac-sha256-v3:705d1b9b:bae6213f51a6294ae219074b431f15b7a5421538005e5ac7fb9d9a5810c27384
 ---
 
 # Testes de tela esperam até 15 s por resposta
