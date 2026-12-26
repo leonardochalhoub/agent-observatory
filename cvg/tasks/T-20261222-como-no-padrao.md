@@ -362,7 +362,7 @@ Reverter o commit da folha.
 ## Papéis
 - supervisor: Miguel | agentspec:architect:genai-architect
 - worker: Rui | especialista-telas
-- juiz: n/a — juiz desligado, o aceite é o eval em checkout limpo
+- juiz: Vera | agentspec:python:code-reviewer
 
 ## Observability Hooks
 (none)
