@@ -29,9 +29,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Heloísa
+signed_off_at: 2026-12-26T02:01:54Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -39,6 +39,7 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/agenda-na-hora.spec.ts e tests/integration/agenda-na-hora.spec.ts), commitados antes do bind"
+signed_off_sig: hmac-sha256-v3:705d1b9b:c846d7ad124003c7cf34ceaf85246b6955bc4bcf37f67830ae3f872d928d2dad
 ---
 
 Papel: worker Rui | especialista-dados-ts.
