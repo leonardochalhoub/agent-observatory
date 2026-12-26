@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-quadro-com-cartoes@c0ba033fe40c",
+    "epoch": "T-20261222-quadro-com-cartoes@16b6b30e758c",
     "grants": [
       {
         "capability": "fs.read",
@@ -305,7 +305,7 @@
     "id": "T-20261222-quadro-com-cartoes",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-quadro-com-cartoes.md",
-      "sha256": "c0ba033fe40c1bf772d3e05bd42694dc173d751504c5b58c7e95bda014a0b8ad"
+      "sha256": "16b6b30e758cd1da54dc9e91cd8286a76b5c3f025bde8774c989b2fbebb2a4df"
     }
   },
   "topology": {

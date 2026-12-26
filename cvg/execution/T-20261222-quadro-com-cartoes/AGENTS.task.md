@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-quadro-com-cartoes.md`
 - **Contract:** `cvg/execution/T-20261222-quadro-com-cartoes/execution-profile.yaml`
-- **Epoch:** `T-20261222-quadro-com-cartoes@c0ba033fe40c`
+- **Epoch:** `T-20261222-quadro-com-cartoes@16b6b30e758c`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
