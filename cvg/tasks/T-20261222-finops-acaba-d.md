@@ -1,5 +1,5 @@
 ---
-id: T-20261222-finops-acaba-c2
+id: T-20261222-finops-acaba-d
 title: "FinOps: rótulo legível e total nos tokens"
 titulo: "Rótulo legível e total nas pilhas de tokens"
 status: ready
@@ -36,10 +36,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Lia
-signed_off_at: 2026-12-26T09:20:03Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:4842c7340d9c6cde4d9244d9f49b005b5a75c95c508f9fd5ddf04b11706f2791
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
@@ -61,9 +60,9 @@ Armadilha medida: a série de cima da pilha é a ÚLTIMA de `ligadas` (entrada),
 
 ## Ciclo anterior
 
-- causa: o rótulo saía só da série de cima, que some quando é zero no dia
-- correcao: o contrato diz de qual série o rótulo sai
-- skill: factory-licoes: medir o desenho com um valor zero
+- causa: rótulo colado no topo da barra
+- correcao: o texto sobe 6 px
+- skill: factory-licoes: medir a posição do texto
 
 ## Goal
 Todo valor escrito se lê sem a grade por cima, e o total de tokens de cada dia se lê sem passar o mouse. Não edite `tests/`.
