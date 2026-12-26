@@ -1,12 +1,12 @@
 ---
-id: T-20261222-licao-higienizada
+id: T-20261222-licao-higienizada-c2
 title: "Higieniza as lições em Desempenho"
 titulo: "Higieniza as lições em Desempenho"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -14,7 +14,6 @@ supersedes: (none)
 
 touches_paths:
   - src/server/desempenho.ts
-  - tests/unit/desempenho.spec.ts
 creates_paths: []
 source_note: "F18a licao-higienizada"
 created: 2026-12-26T20:22:51Z
@@ -35,12 +34,10 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/unit/desempenho.spec.ts
-signed_off: true
-signed_off_by: supervisor:Amélia
-signed_off_at: 2026-12-26T20:26:16Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:38e899f8d2b92e69ed089bcb2951afb122dbe50a8c853591f9a614d74b41838d
+  na: "testes do supervisor, commitados antes do bind"
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Otto | especialista-dados-ts.
 
@@ -49,6 +46,12 @@ Papel: worker Otto | especialista-dados-ts.
 
 ## Context
 Prova unitária benigna da revisão do SHA da suíte.
+
+## Ciclo anterior
+
+- causa: duas lições distintas colapsam após limpar a chave de agrupamento
+- correcao: preservar chave original em memória, limpar apenas os campos projetados e cobrir duas lições distintas com o mesmo rótulo limpo
+- skill: typescript
 
 ## Goal
 O texto de lição sai higienizado.
