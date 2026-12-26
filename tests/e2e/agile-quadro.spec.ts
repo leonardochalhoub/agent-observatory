@@ -328,7 +328,8 @@ test("AQ-3 (A-4, R-4, R-5): uma célula com 8 cartões mostra 3 e \"Ver mais 5\"
 test("AQ-4 (A-8, R-10, R-11): arrastar dentro da faixa muda a ordem no Dashboard; soltar em outra faixa não envia nada e o cartão fica na dele", async ({ page, start }) => {
   const app = await start();
   const { pedidos, aviso } = await prepara(page);
-  await abre(page, app, aviso, "/agile?visao=quadro");
+  // 341: a cabeça do Agile tem o filtro em linha própria; a 649 px o 505 (630 a 727) passa da janela e o arrasto não começa
+  await abre(page, app, aviso, "/agile?visao=quadro", 1272, 800);
   await quadroPronto(page);
   const cel = celula(faixaDe(page, EP1), "planejada");
   // as três à vista são 503, 504 e 505 (lugares 1 a 3). 505 vai para cima do 503: solta a 4 px do alto dele
@@ -362,7 +363,8 @@ test("AQ-4 (A-8, R-10, R-11): arrastar dentro da faixa muda a ordem no Dashboard
 test("AQ-5 (A-8, R-13): com a gravação falhando, o cartão volta ao lugar, o aviso aparece e \"Tentar de novo\" manda o mesmo trecho", async ({ page, start }) => {
   const app = await start();
   const { pedidos, aviso } = await prepara(page, { falha: (n) => n === 1 });
-  await abre(page, app, aviso, "/agile?visao=quadro");
+  // 341: a cabeça do Agile tem o filtro em linha própria; a 649 px o 505 (630 a 727) passa da janela e o arrasto não começa
+  await abre(page, app, aviso, "/agile?visao=quadro", 1272, 800);
   await quadroPronto(page);
   const cel = celula(faixaDe(page, EP1), "planejada");
   const topo503 = (await um(page, 503).boundingBox())!;
@@ -493,8 +495,8 @@ test("AQ-9 (A-12, R-18): a 390 px as cinco colunas passam com o dedo, sem cabeç
   // tarefa 305: a amostra aprovada põe a barra da sprint, o seletor de papel e os sinais acima das colunas; o limite de 520 da 280 era da tela sem eles.
   // quadro-no-celular (B-5): a 390 as cinco opções, com o sinal e os nomes em 12 px, quebram em duas linhas de 44 px.
   // conta medida no protótipo: topo das opções 503 + 92 (duas linhas) + 8 (vão) + 61 (cabeçalho das colunas) + 8 (respiro do cartão) = 672; 680 deixa 8 px
-  // quadro-com-cartoes (B-1): sem sprint aberta há uma linha que diz isso, acima das colunas: 700 + 16 (linha) + 8 (vão) + folga = 750
-  expect(primeiro.y + rolou).toBeLessThanOrEqual(750);
+  // medido: 742 com a linha "sem sprint aberta" (quadro-com-cartoes, B-1) e 813 com a cabeça da 341 (filtro em linha própria, alvos de 44 px e o Vigia sem margem negativa)
+  expect(primeiro.y + rolou).toBeLessThanOrEqual(820);
 });
 
 test("AQ-10 (A-6, R-7): rolando 600 px a 1272 × 649, os nomes das colunas ficam no alto e o nome da faixa logo abaixo deles", async ({ page, start }) => {
