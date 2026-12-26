@@ -17,9 +17,15 @@ Papel: worker dados | task-architect.
 - **B-2** [pedido: “tempo em espera, tempo de processamento/trabalho”] Trabalho reutiliza a definição de Desempenho e une atividade concorrente antes da soma. Comando longo em execução cobre chamada até resultado. Espera pelo dono exige pergunta aberta e nenhum agente ativo; demais hiatos observáveis são espera sem causa. Agente-horas soma por agente e pode ultrapassar o decorrido.
 - **B-3** [pedido: “quantidade de pausas”] Inferir pausas pelos horários dos eventos como hiatos na união dos intervalos de atividade de todos os agentes, usando a mesma definição de trabalho. Detalhar início/fim, duração e motivo. Motivo ausente: “sem registro”. Cobertura temporal insuficiente: quantidade/detalhe de pausas “sem registro”. Retomada após pausa ou nova sessão no mesmo papel com evidência de continuidade conta como reinício; novo WORKER paralelo não conta.
 - **B-4** [pedido: “comparação com a aba Desempenho”] Usar mesmo grupo e medidas existentes, separando trabalho e espera. Com n≥20 mostrar mediana, p90, p99 e n; n=8..19 mediana e n; n<8 omitir comparação. Usar as mesmas linhas elegíveis de Desempenho.
+- **B-5** [pedido: “eu quero saber início real”] No detalhe do despacho, o resumo pertence à janela do despacho. Manter `d.inicio` e `d.total.durationMs` como campos legados separados; a interface de grupo distingue início, fim, trabalho, espera e decorrido sem usar duração da vida das sessões como duração do despacho.
 
 ## Provas sintéticas
 
 - **A-1** Com fixture sintética na entrada real `runTree`, invólucro 17:00–20:00Z e primeiro evento de trabalho 18:15Z, a base falha porque apresenta 17:00Z como início e 180 min como duração. Após correção, apresenta 18:15Z, 20:00Z e 105 min; confere também duração ≤ fim − início.
-- **A-2** Cobre intervalos paralelos, comando longo, pergunta aberta sem agentes, hiato sem causa, retomada, outro WORKER paralelo, evidência temporal ausente e motivo ausente. Trabalho e espera não excedem o intervalo; agente-horas pode exceder.
-- **A-3** Confere igualdade das medidas da aba Desempenho e transições n=7, 8, 19 e 20.
+- **A-2** Chama `trechosDe`/`duracaoUnida` com horários sintéticos paralelos e hiatos; cobre comando longo, pausa seguida de retomada, WORKER paralelo, sessão sem uso (sem cobertura) e despacho com `motivo: null` (sem causa). Sobreposição conta uma vez.
+- **A-3** Chama `medidas` da produção com amostras de 8, 19 e 20 casos e usa os campos de mediana, p90 e p99 compartilhados com Desempenho; a apresentação omite caudas abaixo de 20 e comparação abaixo de 8.
+- **A-4** Usa `tarefaArquitetura` sobre fixture sintética: `d.inicio` vem do despacho, `d.total.durationMs` continua das execuções, e o resumo novo não mistura as janelas. F4 registra a diferença de 11 min contra 13 h.
+
+## Evidência observada
+
+- **F4** `fotoDoDespacho` em `src/app/tarefas/[numero]/page.tsx` combina `d.inicio` (`dispatch.startedAt`) com `d.total.durationMs` (`metricOfRuns(d.execucoes)`). Medição: despacho de 11 min 31,941 s e execuções de 13 h 54 min 57,448 s, escopos distintos.
