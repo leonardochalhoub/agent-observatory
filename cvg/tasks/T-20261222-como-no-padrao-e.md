@@ -48,6 +48,13 @@ tests:
 signed_off_by: supervisor:Miguel
 signed_off_at: 2026-12-26T04:29:05Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:a5189bf27053f040a3d1885b1ce62eea1d1edbd5f16b7115f833e0cdee78fe6a
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T04:40:12Z
+accepted_tier: 1
+accepted_attempt_id: f6ebe2bf-203d-4526-b4f3-35fd60725781
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a5189bf27053f040a3d1885b1ce62eea1d1edbd5f16b7115f833e0cdee78fe6a
+acceptance_record_digest: sha256:2e4da8c95321faa290118d5888fd4d248bd2a0cbcd54ffec124eb0fe6482bba4
 ---
 
 # Como trabalhamos no padrão do site, com PDF para baixar
