@@ -43,9 +43,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Lia
 signed_off_at: 2026-12-26T07:42:23Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T08:15:36Z
 evidence_refs: []
 
 tests:
@@ -53,6 +53,10 @@ tests:
     - tests/unit/csv.spec.ts
     - tests/e2e/baixar-csv.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:e234eaeacb158d9375fc788f74c7619dcceb34f23bda2075d0621805d37d51bd
+accepted_tier: 1
+accepted_attempt_id: 1c04b895-3847-448e-83aa-18617b5d2de9
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:e234eaeacb158d9375fc788f74c7619dcceb34f23bda2075d0621805d37d51bd
+acceptance_record_digest: sha256:ea0dcfee796bfefae4f01c73fb11463b6f7c413a4ba55eb737bc39304087cb6f
 ---
 
 ---
