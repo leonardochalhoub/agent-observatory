@@ -18,27 +18,33 @@ const ABAS: Record<Idioma, string[]> = {
 };
 
 // A-2, A-4 e A-6: textos do anexo B, nos três idiomas
-const TEXTOS: Record<Idioma, { botao: string; pagina: (nome: string) => string; desempenho: string; ingestao: string; frases: [string, string] }> = {
+const TEXTOS: Record<Idioma, { botao: string; pagina: (nome: string) => string; desempenho: string; ingestao: string; frases: [string, string]; vigia: [string, string]; nomes: string[] }> = {
   pt: {
-    botao: "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem",
-    pagina: (nome) => `${nome}. Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem`,
+    botao: "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia",
+    pagina: (nome) => `${nome}. Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas, Linhagem e Vigia`,
     desempenho: "Desempenho",
     ingestao: "Ingestão",
     frases: ["Quanto cada tarefa passou do previsto, e por quê.", "Os arquivos foram lidos? O que ficou de fora?"],
+    vigia: ["Vigia", "Atividade, efeitos, custos e propostas do Vigia, com o que fica sem dado."],
+    nomes: ["Desempenho", "Ingestão", "Agentes", "Bots", "Tipos de Tarefas", "Linhagem", "Vigia"],
   },
   es: {
-    botao: "Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas y Linhagem",
-    pagina: (nome) => `${nome}. Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas y Linhagem`,
+    botao: "Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas, Linaje y Vigía",
+    pagina: (nome) => `${nome}. Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas, Linaje y Vigía`,
     desempenho: "Desempeño",
     ingestao: "Ingesta",
     frases: ["Cuánto pasó cada tarea de lo previsto, y por qué.", "¿Se leyeron los archivos? ¿Qué quedó fuera?"],
+    vigia: ["Vigía", "Actividad, efectos, costos y propuestas de Vigia, con lo que queda sin datos."],
+    nomes: ["Desempeño", "Ingesta", "Agentes", "Bots", "Tipos de Tareas", "Linaje", "Vigía"],
   },
   en: {
-    botao: "More pages: Performance, Ingestion, Agents, Bots, Task Types and Lineage",
-    pagina: (nome) => `${nome}. More pages: Performance, Ingestion, Agents, Bots, Task Types and Lineage`,
+    botao: "More pages: Performance, Ingestion, Agents, Bots, Task Types, Lineage and Vigia",
+    pagina: (nome) => `${nome}. More pages: Performance, Ingestion, Agents, Bots, Task Types, Lineage and Vigia`,
     desempenho: "Performance",
     ingestao: "Ingestion",
     frases: ["How far each task went over the estimate, and why.", "Were the files read? What was left out?"],
+    vigia: ["Vigia", "Vigia activity, effects, costs, and proposals, including what has no data."],
+    nomes: ["Performance", "Ingestion", "Agents", "Bots", "Task Types", "Lineage", "Vigia"],
   },
 };
 
@@ -104,7 +110,7 @@ test("A-2: clique, Enter e Espaço abrem o cartão de 320 px, 4 px abaixo da bar
   const barra = (await page.locator("header.top").boundingBox())!;
   expect(c.width).toBeCloseTo(320, 0);
   expect(c.y).toBeCloseTo(barra.y + barra.height + 4, 0);
-  await expect(linhas(page)).toHaveCount(6); // 6 cartões: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem (T345, T350)
+  await expect(linhas(page)).toHaveCount(7); // sete cartões, incluindo Vigia
   for (const k of [0, 1]) {
     const l = (await linhas(page).nth(k).boundingBox())!;
     expect(l.height, `linha ${k}: altura`).toBeGreaterThanOrEqual(64);
@@ -169,6 +175,7 @@ test("A-4: em Desempenho e em Ingestão, o botão mostra o nome com o traço de 
   for (const [path, nome, href] of [
     ["/desempenho", "Desempenho", "/desempenho"],
     ["/ingestao", "Ingestão", "/ingestao"],
+    ["/vigia", "Vigia", "/vigia"],
   ] as const) {
     const page = await abre(browser, app, "pt", path);
     await expect(botao(page), path).toHaveText(nome);
@@ -181,7 +188,7 @@ test("A-4: em Desempenho e em Ingestão, o botão mostra o nome com o traço de 
     expect(traco[1], `${path}: cor do traço (--color-strong no claro)`).toBe("rgb(0, 0, 0)");
     await expect(page.locator("#mais-paginas a[aria-current='page']"), path).toHaveCount(1);
     await expect(page.locator("#mais-paginas a[aria-current='page']"), path).toHaveAttribute("href", href);
-    await expect(page.locator("#mais-paginas a:not([aria-current])"), path).toHaveCount(4); // as outras quatro linhas: a atual é uma das cinco
+    await expect(page.locator("#mais-paginas a:not([aria-current])"), path).toHaveCount(6); // seis páginas além da atual
     await page.context().close();
   }
 
@@ -216,19 +223,23 @@ test("A-6: nomes, frases e o leitor de tela seguem o idioma do site, com 4,5:1 n
       await botao(page).click();
       await calma(cartao(page)).toBeVisible();
       await expect(linhas(page).nth(0), `${tema} ${i}`).toContainText(TEXTOS[i].desempenho);
+      await expect(linhas(page).locator(".mais-nome"), `${tema} ${i}: nomes das sete páginas`).toHaveText(TEXTOS[i].nomes);
       await expect(linhas(page).nth(0), `${tema} ${i}`).toContainText(TEXTOS[i].frases[0]);
       await expect(linhas(page).nth(1), `${tema} ${i}`).toContainText(TEXTOS[i].ingestao);
       await expect(linhas(page).nth(1), `${tema} ${i}`).toContainText(TEXTOS[i].frases[1]);
+      await expect(linhas(page).nth(6), `${tema} ${i}: nome de Vigia`).toContainText(TEXTOS[i].vigia[0]);
+      await expect(linhas(page).nth(6), `${tema} ${i}: frase de Vigia`).toContainText(TEXTOS[i].vigia[1]);
       await page.context().close();
     }
   }
 });
 
-test("A-7: /desempenho e /ingestao abrem direto pelo endereço, com as páginas de hoje", async ({ browser, start }) => {
+test("A-7: /desempenho, /ingestao e /vigia abrem direto pelo endereço, com as páginas de hoje", async ({ browser, start }) => {
   const app = await start();
   for (const [path, h1] of [
     ["/desempenho", "Desempenho"],
     ["/ingestao", "Ingestão"],
+    ["/vigia", "Vigia"],
   ] as const) {
     const page = await abre(browser, app, "pt", path);
     expect(new URL(page.url()).pathname, path).toBe(path);
@@ -320,10 +331,24 @@ for (const { largura, altura } of CARTAO_A7)
       // cada navegação do documento entra aqui: um clique que só fecha o cartão não pode trocar de página
       const navegacoes: string[] = [];
       page.on("framenavigated", (f) => { if (f === page.mainFrame()) navegacoes.push(f.url()); });
-      // a 1272 e 984: "6 meses", um cartão do quadro e o rodapé. A 390 o cartão do menu cobre "6 meses" (x 300–374, y 210–254), e o cartão do quadro (y 870) e o rodapé (y 1124) ficam fora da janela de 844 px: o alvo é uma aba do quadro à vista e não escolhida
+      // Em 984 px, o menu pode cobrir "6 meses". Provamos o mesmo comportamento com um período não escolhido e descoberto.
+      // Em 390 px, a aba não escolhida do quadro é o alvo que fica à vista.
       const alvos = largura === 390 ? ['[data-testid^="aba-"]:not([aria-pressed="true"]):visible'] : ['[data-testid="periodo-6meses"]', '[data-testid="quadro-cartao"]:visible', "footer :is(a, button):visible"];
-      for (const alvo of alvos) {
+      for (let alvo of alvos) {
         await abre();
+        if (largura === 984 && alvo === '[data-testid="periodo-6meses"]') {
+          const periodo = await page.locator('button[data-testid^="periodo-"][aria-pressed="false"]:visible').evaluateAll((botoes) => {
+            const menu = document.querySelector("#mais-paginas")?.getBoundingClientRect();
+            return botoes.find((botao) => {
+              const r = botao.getBoundingClientRect();
+              const x = r.left + r.width / 2;
+              const y = r.top + r.height / 2;
+              return !menu || x < menu.left || x > menu.right || y < menu.top || y > menu.bottom;
+            })?.getAttribute("data-testid");
+          });
+          expect(periodo, "Há um período não escolhido com o centro fora do menu").toBeTruthy();
+          alvo = `[data-testid="${periodo}"]`;
+        }
         navegacoes.length = 0;
         const endereco = page.url();
         const pressionado = await page.locator(alvo).first().getAttribute("aria-pressed");
