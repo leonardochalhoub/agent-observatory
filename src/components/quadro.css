@@ -158,6 +158,8 @@
 }
 .quadro-cartao:focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
 .quadro-cartao[data-estado="criado"] { border-style: dashed; }
+/* cartão planejado: a borda usa a cor de espera, não a roxa da coluna */
+.quadro-coluna[data-coluna="planejada"] .quadro-cartao { border-color: var(--espera); }
 .quadro-cartao[data-estado="ocioso"] { border-color: var(--ocioso); }
 .quadro-cartao[data-estado="concluido"] { box-shadow: inset 0 2px 0 var(--ok); }
 .quadro-cartao[data-estado="falhou"] { border: 2px solid var(--erro); }
