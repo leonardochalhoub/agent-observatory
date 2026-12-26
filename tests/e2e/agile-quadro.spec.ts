@@ -496,7 +496,8 @@ test("AQ-9 (A-12, R-18): a 390 px as cinco colunas passam com o dedo, sem cabeç
   // quadro-no-celular (B-5): a 390 as cinco opções, com o sinal e os nomes em 12 px, quebram em duas linhas de 44 px.
   // conta medida no protótipo: topo das opções 503 + 92 (duas linhas) + 8 (vão) + 61 (cabeçalho das colunas) + 8 (respiro do cartão) = 672; 680 deixa 8 px
   // medido: 742 com a linha "sem sprint aberta" (quadro-com-cartoes, B-1) e 813 com a cabeça da 341 (filtro em linha própria, alvos de 44 px e o Vigia sem margem negativa)
-  expect(primeiro.y + rolou).toBeLessThanOrEqual(820);
+  // 333: o total subiu para o cabeçalho do quadro (B-5) e a medida foi a 822; 830 deixa 8 px
+  expect(primeiro.y + rolou).toBeLessThanOrEqual(830);
 });
 
 test("AQ-10 (A-6, R-7): rolando 600 px a 1272 × 649, os nomes das colunas ficam no alto e o nome da faixa logo abaixo deles", async ({ page, start }) => {
