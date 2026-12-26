@@ -1,7 +1,9 @@
 // Folha B listas-tela (tarefa 243): cada cartão e cada parte com lista abre a lista com o mesmo número, o mesmo período
 // e a mesma factory; "Ver a fonte" é irmão do link; o rodapé da lista é o total do cartão. Dados fictícios (fixtures do servidor).
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, test } from "./app";
+import { type App, expect, type StartOpts, test } from "./app";
 import { abreTelaEm } from "./idioma-tela";
 
 const cartao = (page: Page, id: "custo" | "tarefas" | "execucoes" | "aceite") => page.getByTestId(`indicador-${id}`);
@@ -10,7 +12,24 @@ const bloco = (page: Page, id: "agentes" | "bots" | "aberto") => page.getByTestI
 const numeroDaParte = (page: Page, id: "agentes" | "bots" | "aberto") => bloco(page, id).locator(".tempo-numero");
 const lista = (page: Page) => page.getByTestId("lista");
 const rodape = (page: Page) => page.getByTestId("total-lista");
+/** O número do cartão, sem o botão "Ver a fonte" que fica dentro de `.indicador-numero`. */
+const textoDoNumero = (page: Page, id: "custo" | "tarefas" | "execucoes" | "aceite") =>
+  numero(page, id).evaluate((el) => [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n as HTMLElement).tagName === "A").map((n) => n.textContent).join("").trim());
 const semRolagemDeLado = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+/** Factories inventadas (Aurora e Brisa) nos repositórios das fixtures, como em factory-no-painel.spec.ts. */
+function comFactories(start: (o?: StartOpts) => Promise<App>): Promise<App> {
+  let arquivo = "";
+  const env: Record<string, string> = {};
+  return start({
+    env,
+    prepare: (dir: string) => {
+      arquivo = join(dir, "factories.yaml");
+      writeFileSync(arquivo, "- id: aurora\n  nome: Factory Aurora\n  resumo: Inventada.\n  repos: [f-tree]\n- id: brisa\n  nome: Factory Brisa\n  resumo: Inventada.\n  repos: [f-brisa]\n");
+      env.OBS_FACTORIES = arquivo;
+    },
+  });
+}
 
 /** A factory com trabalho no mês, pelo próprio `/api/dashboard` (nenhum id inventado). */
 async function fabricaComTrabalho(app: { json: (u: string) => Promise<any> }): Promise<string> {
@@ -21,19 +40,24 @@ async function fabricaComTrabalho(app: { json: (u: string) => Promise<any> }): P
 }
 
 test("LT-1: cada cartão com lista tem o número como link para /lista/<tipo>, com o período e a factory do endereço", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const f = await fabricaComTrabalho(app);
   await page.goto(app.url(`/?periodo=mes&factory=${f}`));
   await expect(numero(page, "execucoes")).toHaveText(/\d/);
   const esperado = { custo: "/lista/custo", execucoes: "/lista/agentes", tarefas: "/lista/tarefas", aceite: "/lista/aceite" } as const;
   for (const [id, caminho] of Object.entries(esperado) as [keyof typeof esperado, string][]) {
+    // sem número ("–", sem etapas no período) não há lista para abrir (B-11): sem link
+    if ((await textoDoNumero(page, id)) === "–") {
+      await expect(numero(page, id).getByRole("link"), `${id}: sem número, sem link`).toHaveCount(0);
+      continue;
+    }
     const link = numero(page, id).getByRole("link");
     await expect(link, `${id}: link do número`).toHaveAttribute("href", new RegExp(`${caminho}\\?.*periodo=mes.*factory=${f}`));
   }
 });
 
 test("LT-2: o rodapé de cada lista é o total do cartão de origem, por período e por factory (colisao, real)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const f = await fabricaComTrabalho(app);
   for (const periodo of ["semana", "mes"] as const) {
     for (const factory of [null, f] as const) {
@@ -42,10 +66,10 @@ test("LT-2: o rodapé de cada lista é o total do cartão de origem, por períod
       await expect(numero(page, "execucoes")).toHaveText(/\d/);
       await expect(numero(page, "aceite")).toHaveText(/%|–/);
       const cards = {
-        custo: (await numero(page, "custo").textContent())!.replace(/^≈\s*/, ""),
-        agentes: (await numero(page, "execucoes").textContent())!,
-        tarefas: (await numero(page, "tarefas").textContent())!,
-        aceite: (await numero(page, "aceite").textContent())!,
+        custo: (await textoDoNumero(page, "custo")).replace(/^≈\s*/, ""),
+        agentes: await textoDoNumero(page, "execucoes"),
+        tarefas: await textoDoNumero(page, "tarefas"),
+        aceite: await textoDoNumero(page, "aceite"),
       };
       const caso = `${periodo} ${factory ?? "todas"}`;
       // custo: a lista de custo e a de agentes são as mesmas linhas de sessão, cada uma com o seu cartão (colisao)
@@ -60,16 +84,18 @@ test("LT-2: o rodapé de cada lista é o total do cartão de origem, por períod
       await numero(page, "tarefas").getByRole("link").click();
       await expect(rodape(page), `${caso} tarefas`).toContainText(`Total: ${cards.tarefas} tarefas`);
       await page.goBack();
-      await numero(page, "aceite").getByRole("link").click();
-      const [a, t] = (await rodape(page).textContent())!.match(/Total: (\d+) de (\d+) aceitas/)!.slice(1).map(Number);
-      expect(`${Math.round((a! / t!) * 100)}%`, `${caso} aceite`).toBe(cards.aceite);
-      await page.goBack();
+      if (cards.aceite !== "–") {
+        await numero(page, "aceite").getByRole("link").click();
+        const [a, t] = (await rodape(page).textContent())!.match(/Total: (\d+) de (\d+) aceitas/)!.slice(1).map(Number);
+        expect(`${Math.round((a! / t!) * 100)}%`, `${caso} aceite`).toBe(cards.aceite);
+        await page.goBack();
+      }
     }
   }
 });
 
 test("LT-3: as partes da faixa abrem as horas; \"tempo só aberto\" não tem link e diz que não há lista; o \"–\" de bots com factory não tem link (B-2)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const f = await fabricaComTrabalho(app);
   await page.goto(app.url("/?periodo=mes"));
   await expect(numeroDaParte(page, "agentes")).toHaveText(/\d/);
@@ -82,11 +108,11 @@ test("LT-3: as partes da faixa abrem as horas; \"tempo só aberto\" não tem lin
   await expect(numeroDaParte(page, "bots").getByRole("link")).toHaveCount(0);
   await numeroDaParte(page, "agentes").getByRole("link").click();
   await expect(lista(page)).toBeVisible();
-  await expect(rodape(page)).toContainText(/Total: [\d.]+ h/);
+  await expect(rodape(page)).toContainText(/Total: (<\s?1|[\d.,]+) h/);
 });
 
 test("LT-4: \"Ver a fonte\" está em todo número com lista e é irmão do link, nunca filho dele (B-3)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   await page.goto(app.url("/?periodo=mes"));
   await expect(numero(page, "execucoes")).toHaveText(/\d/);
   for (const id of ["custo", "execucoes"] as const) {
@@ -104,7 +130,7 @@ test("LT-4: \"Ver a fonte\" está em todo número com lista e é irmão do link,
 });
 
 test("LT-5: o cabeçalho da lista tem a volta com período e factory, o título, o \"Ver a fonte\" e a origem (B-4, B-6)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   const f = await fabricaComTrabalho(app);
   await page.goto(app.url(`/lista/custo?periodo=mes&factory=${f}`));
   await expect(lista(page)).toBeVisible();
@@ -118,7 +144,7 @@ test("LT-5: o cabeçalho da lista tem a volta com período e factory, o título,
 });
 
 test("LT-6: tipo ou parte que não existe diz \"Esta lista não existe.\" e não chama a lista (entrada)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   for (const caminho of ["/lista/nada?periodo=mes", "/lista/horas?periodo=mes", "/lista/horas?parte=outra&periodo=mes"]) {
     await page.goto(app.url(caminho));
     await expect(page.getByTestId("lista-inexistente"), caminho).toBeVisible();
@@ -127,7 +153,7 @@ test("LT-6: tipo ou parte que não existe diz \"Esta lista não existe.\" e não
 });
 
 test("LT-7: endereço sem período nem factory abre com semana e \"Todas as factories\", como o Dashboard (legado)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   await page.goto(app.url("/lista/custo"));
   await expect(lista(page)).toBeVisible();
   await expect(page.getByTestId("lista-sub")).toContainText("semana");
@@ -135,7 +161,7 @@ test("LT-7: endereço sem período nem factory abre com semana e \"Todas as fact
 });
 
 test("LT-8: sem número, o cartão não é link (tempo): o link aparece quando o número chega", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   let falha = true;
   await page.route(/\/api\/dashboard\?/, (route) => (falha ? route.fulfill({ status: 500, body: "{}" }) : route.continue()));
   await page.goto(app.url("/?periodo=mes"));
@@ -147,7 +173,7 @@ test("LT-8: sem número, o cartão não é link (tempo): o link aparece quando o
 });
 
 test("LT-9: Tarefas e Aceitas têm \"Ver a fonte\" com a regra da amostra e a nota de origem, sem registros de chamada (B-3, P-1)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   await page.goto(app.url("/?periodo=mes"));
   await expect(numero(page, "tarefas")).toHaveText(/\d/);
   const regras = { tarefas: "Regra: Cartões da coluna Concluída com término no período", aceite: "Regra: Primeira tentativa de cada folha no período, aceita ou não" } as const;
@@ -161,7 +187,7 @@ test("LT-9: Tarefas e Aceitas têm \"Ver a fonte\" com a regra da amostra e a no
 });
 
 test("LT-10: os textos da lista e o link de volta saem no idioma escolhido, sem o banner de proposta (B-7, B-9)", async ({ browser, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   for (const [i, volta, total] of [
     ["en", "← Back to Dashboard", "Total:"],
     ["es", "← Volver al Dashboard", "Total:"],
@@ -175,7 +201,7 @@ test("LT-10: os textos da lista e o link de volta saem no idioma escolhido, sem 
 });
 
 test("LT-11: lista que não carrega mostra \"Tentar de novo\" e nenhum total zero (falha, B-11)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   await page.route(/\/api\/lista\?/, (route) => route.fulfill({ status: 500, body: "{}" }));
   await page.goto(app.url("/lista/custo?periodo=mes"));
   await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
@@ -183,7 +209,7 @@ test("LT-11: lista que não carrega mostra \"Tentar de novo\" e nenhum total zer
 });
 
 test("LT-12: a lista no celular (390 px) não rola para o lado e o \"Ver a fonte\" tem 44 px de altura (B-7)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   await page.setViewportSize({ width: 390, height: 780 });
   await page.goto(app.url("/lista/custo?periodo=mes"));
   await expect(lista(page)).toBeVisible();
@@ -193,7 +219,7 @@ test("LT-12: a lista no celular (390 px) não rola para o lado e o \"Ver a fonte
 });
 
 test("LT-13: a lista aberta pelo teclado: o link do número recebe o foco e Enter abre a lista (B-8)", async ({ page, start }) => {
-  const app = await start();
+  const app = await comFactories(start);
   await page.goto(app.url("/?periodo=mes"));
   await expect(numero(page, "custo")).toHaveText(/\d/);
   await numero(page, "custo").getByRole("link").focus();
