@@ -93,3 +93,18 @@ test("BC-3: se uma página falha, avisa e não baixa arquivo pela metade", async
   await expect(botao(page)).toBeEnabled();
   expect(baixou).toBe(false);
 });
+
+test("BC-4: nos Traces o botão mora na linha do ao vivo, sem linha própria empurrando a tabela", async ({ page, start }) => {
+  const app = await start();
+  await cenaDeTraces(page, []);
+  await page.setViewportSize({ width: 1248, height: 790 });
+  await page.goto(app.url("/traces"));
+  await expect(page.getByTestId("traces-contador")).toHaveText("30 de 900 traces");
+  await expect(page.locator(".ao-cab").getByTestId("baixar-csv")).toBeVisible();
+  await expect(page.locator(".baixar-linha")).toHaveCount(0);
+  const linha = (await page.locator(".ao-cab").boundingBox())!;
+  expect(linha.height, "a linha do ao vivo não cresce").toBeLessThanOrEqual(32);
+  const [csv, aoVivo] = [(await botao(page).boundingBox())!, (await page.locator(".ao-cab .ao-pilula").boundingBox())!];
+  expect(csv.x + csv.width, "o botão antes do ao vivo").toBeLessThanOrEqual(aoVivo.x);
+  expect(csv.x, "os dois à direita").toBeGreaterThan(linha.x + linha.width / 2);
+});
