@@ -43,9 +43,10 @@ tests:
   paths:
     - tests/unit/bots-ajustes.spec.ts
     - tests/e2e/bots-ajustes.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Bruno
+signed_off_at: 2026-12-26T10:28:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:3c7b06bc2146e24875dea312d9ecc7c610912b029e4f7b1a6068e966496557ec
 ---
 Papel: worker Caio | especialista-telas; leia a definição dele e atue como tal.
 
