@@ -1,7 +1,7 @@
 ---
 id: T-20261222-execucoes-contagem-periodo
 title: "Contagem de Execuções no período"
-titulo: "Igualar o total de Execuções na aba e na lista para a factory e o período selecionados"
+titulo: "Igualar contagem de Execuções na aba e na lista"
 status: ready
 format_version: 3
 profile: standard
@@ -18,7 +18,7 @@ touches_paths:
   - src/server/recorte.ts
 creates_paths: []
 source_note: "F18a execucoes-contagem-periodo"
-created: 2026-12-26T22:49:50Z
+created: 2026-12-26T22:50:26Z
 tags: []
 owner: (none)
 priority: P1
@@ -37,13 +37,14 @@ evidence_refs: []
 
 tests:
   paths:
-    - tests/unit/caminho-dados.spec.ts
-    - tests/e2e/listas-no-recorte.spec.ts
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
 ---
 Papel: worker Hugo | especialista-dados-ts.
+
+## Pedido do dono
+> número que não bate entre duas telas é defeito à vista
 
 ## Goal
 
@@ -51,18 +52,20 @@ Igualar a contagem de Execuções na navegação à da lista para a factory e o 
 
 ## Behavior
 
-- B-1 [pedido: "número que não bate entre duas telas é defeito à vista"] Ao abrir Execuções pela navegação, o total exibido na aba corresponde ao total da lista para a factory e a Semana inicial. LR-6 verificou 27 na aba e 24 na lista.
-- B-2 [pedido: "número que não bate entre duas telas é defeito à vista"] Ao selecionar um período, a aba usa o mesmo recorte temporal da lista. Com relógio fixado, a Semana inclui três execuções fictícias e o Dia inclui duas, pois 22/12 às 00:10Z é 21/12 às 21:10 em São Paulo.
-- B-3 [pedido: "número que não bate entre duas telas é defeito à vista"] A API mantém a contagem histórica de Execuções quando um cliente omite o período. As contagens de Traces e Tarefas continuam com a semântica atual.
+- **B-1** [pedido: "número que não bate entre duas telas é defeito à vista"] Ao abrir Execuções pela navegação, o total exibido na aba corresponde ao total da lista para a factory e a Semana inicial. LR-6 verificou 27 na aba e 24 na lista.
+- **B-2** [pedido: "número que não bate entre duas telas é defeito à vista"] Ao selecionar um período, a aba usa o mesmo recorte temporal da lista. Com relógio fixado, a Semana inclui três execuções fictícias e o Dia inclui duas, pois 22/12 às 00:10Z é 21/12 às 21:10 em São Paulo.
+- **B-3** [pedido: "número que não bate entre duas telas é defeito à vista"] A API mantém a contagem histórica de Execuções quando um cliente omite o período. As contagens de Traces e Tarefas continuam com a semântica atual.
 
 ## Bordas
 
-1. Entrada: use o filtro de período existente e a validação adotada na lista.
-2. Legado: o contrato CD-10 sem período continua válido.
-3. Colisão: a factory selecionada segue filtrando a mesma população em ambas as rotas.
-4. Tempo: recortes explícitos e relativos seguem a interpretação usada pela lista.
-5. Falha: preserve o tratamento de parâmetros inválidos e de alvos ausentes.
-6. Real: LR-6 usa a lista e o caminho reais sobre registros sintéticos e conserva as guardas de Traces e factory.
+- entrada: período declarado na URL e Semana inicial (eval_1 e eval_2).
+- legado: CD-10 conserva a contagem sem período (eval_1).
+- colisao: a factory selecionada filtra a mesma população (eval_2).
+- tempo: janela relativa de Dia e Semana com relógio fixado (eval_1).
+- falha: preservar o tratamento de parâmetros e alvos ausentes (eval_1).
+- real: n/a — os testes usam dados fictícios nas rotas reais.
+
+## Success Criteria
 
 ```sh
 eval_1() {
@@ -76,6 +79,41 @@ eval_2() {
   npm run build 2>&1 | tail -40 || return
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/listas-no-recorte.spec.ts -g 'LR-6:' --workers=1 2>&1 | tail -40
 }
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: Contagens em Dia, Semana e sem parâmetro
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-2, B-3]
+    terminal: true
+    expected_duration_sec: 60
+  - id: eval_2
+    description: Contagem e navegação na lista real
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1]
+    terminal: true
+    expected_duration_sec: 180
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash]
+  timeout_minutes: 15
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
 ```
 
 ## Papéis
