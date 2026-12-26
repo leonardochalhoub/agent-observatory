@@ -45,10 +45,9 @@ tests:
     - tests/e2e/historia-na-gaveta.spec.ts
     - tests/e2e/agile-epicos.spec.ts
     - tests/e2e/agile-relatorios.spec.ts
-signed_off: true
-signed_off_by: supervisor:Heloísa
-signed_off_at: 2026-12-26T03:28:41Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:9f540d4a88649e342af023af12057bee56fc5933d630453ed2accbb30c475670
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Bruna | especialista-jira.
 
@@ -242,7 +241,7 @@ Reverter os arquivos de produto da folha (`Agile.tsx`, `agile.css`, `MudaHistori
 - `src/lib/endereco.ts` (usa `canonico`, não muda), e `src/lib/*` em geral
 - `src/server/**` (nenhuma rota nova: a gaveta lê as que já existem)
 - `src/app/tarefas/[numero]/page.tsx` (a página da tarefa não muda)
-- `src/i18n/*.json` que não seja `agile.json`
+- `src/i18n/agentes-desenho.json`, `src/i18n/agentes-rankings.json`, `src/i18n/agentes.json`, `src/i18n/agile-epico.json`, `src/i18n/agile-muda.json`, `src/i18n/agile-relatorios.json`, `src/i18n/agile-tempo.json`, `src/i18n/ao-vivo.json`, `src/i18n/apresentacao.json`, `src/i18n/arquitetura.json`, `src/i18n/backlog.json`, `src/i18n/casca.json`, `src/i18n/como.json`, `src/i18n/conversa.json`, `src/i18n/desempenho.json`, `src/i18n/detalhe.json`, `src/i18n/factory-na-aba.json`, `src/i18n/finops.json`, `src/i18n/fonte.json`, `src/i18n/fontes.json`, `src/i18n/foto.json`, `src/i18n/listas.json`, `src/i18n/periodo.json`, `src/i18n/principal.json`, `src/i18n/quadro-agile.json`, `src/i18n/spec.json`, `src/i18n/sprint-quadro.json`, `src/i18n/tokenomics.json`, `src/i18n/traces.json`
 - `tests/e2e/agile-quadro-sprint.spec.ts`, `cartao-arrasta.spec.ts`, `agile-muda.spec.ts` (só lidos)
 - `tests/fixtures/idioma/*.arquivos` (a varredura dos textos já cobre `Agile.tsx`)
 - `next-env.d.ts`, `tasks/_state.yaml`, `cvg/INDEX.md`
