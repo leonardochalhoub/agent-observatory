@@ -53,8 +53,8 @@ tests:
     - tests/e2e/agile-tempo.spec.ts
     - tests/e2e/agile-muda.spec.ts
 signed_off_by: supervisor:Clarice
-signed_off_at: 2026-12-26T11:55:01Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:c4ad8b669e43d8e930fed7dbe4a30d1cb8aabcd97ea6662c223d7c56b0105c4f
+signed_off_at: 2026-12-26T13:09:16Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:200a83fe3585994a2ab3694429b51f413ed33223500d31698e80ca39799996f2
 ---
 
 # Toda história e todo épico começam pela sigla na aba Agile
