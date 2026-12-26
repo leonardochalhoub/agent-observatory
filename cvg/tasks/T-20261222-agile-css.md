@@ -41,8 +41,10 @@ tests:
     - tests/e2e/agile-epicos.spec.ts
     - tests/e2e/agile-backlog.spec.ts
   signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T20:00:37Z
+signed_off: true
+signed_off_sig: hmac-sha256-v3:705d1b9b:9b405424171f20561f80ec520c4bd00e69f8b2b06aef618ff6c40405eae730d7
 ---
 Papel: worker Nina | especialista-telas.
 
