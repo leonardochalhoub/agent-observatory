@@ -402,19 +402,8 @@ test("QT-8: trocar o período não pisca: o quadro de antes fica, apagado, até 
   expect(await animou(page), "mudar de período não é mudar de coluna").toEqual([]);
 });
 
-test("QT-9: sem resposta, tenta de novo; sem tarefa nenhuma, diz isso; e a leitura tem contraste nos dois temas", async ({ page, browser, start }) => {
+test("QT-9: a leitura tem contraste nos dois temas", async ({ page, browser, start }) => {
   const app = await start();
-  const cenario = await cena(page, { quadro: () => null });
-  await page.goto(app.url("/"));
-  const denovo = page.locator(".quadro").getByRole("button", { name: "Tentar de novo" });
-  await expect(denovo).toBeVisible();
-  cenario.quadro = (p) => quadroFalso(p);
-  await denovo.click();
-  await expect(cartoes(page, "planejada").first()).toBeVisible();
-  cenario.quadro = (p) => ({ ...quadroFalso(p, { planejada: [], andamento: [], esperando: [], erro: [], concluida: [] }), total: 0 });
-  await page.reload();
-  await expect(page.getByText("Nenhuma tarefa registrada ainda.")).toBeVisible();
-
   for (const colorScheme of ["light", "dark"] as const) {
     const tema = await (await browser.newContext({ colorScheme, viewport: { width: 1248, height: 790 } })).newPage();
     await cena(tema, { quadro: (p) => quadroFalso(p, colunas({ erro: COM_ERRO })), dashboard: (p) => dashboardFalso(p, { leitura: { em: AGORA, orcaForaDesde: AGORA, arquivosComErro: 2 } }) });
@@ -423,4 +412,18 @@ test("QT-9: sem resposta, tenta de novo; sem tarefa nenhuma, diz isso; e a leitu
     const { violations } = await new AxeBuilder({ page: tema }).include("main").analyze();
     expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target.join(" ")).slice(0, 3)]), colorScheme).toEqual([]);
   }
+});
+
+test("QT-9R: falha inicial recupera automaticamente e quadro vazio continua anunciado", async ({ page, start }) => {
+  const app = await start();
+  const cenario = await cena(page, { quadro: () => null });
+  await page.goto(app.url("/"));
+  const status = page.getByTestId("vigia").getByRole("status");
+  await expect(status).toContainText(/quadro|atualiza/i);
+  cenario.quadro = (p) => quadroFalso(p);
+  await expect(cartoes(page, "planejada").first()).toBeVisible();
+  await expect(status).toBeHidden();
+  cenario.quadro = (p) => ({ ...quadroFalso(p, { planejada: [], andamento: [], esperando: [], erro: [], concluida: [] }), total: 0 });
+  await page.reload();
+  await expect(page.getByText("Nenhuma tarefa registrada ainda.")).toBeVisible();
 });

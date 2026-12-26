@@ -299,6 +299,7 @@
   "entregando · {tempo}": ["entregando · {tempo}", "delivering · {tempo}"],
   "ainda sem custo": ["aún sin coste", "no cost yet"],
   "Vigia": ["Vigía", "Vigia"],
+  "Atualização do quadro: tentando de novo": ["Actualización del tablero: reintentando", "Board update: retrying"],
   "Vigia {estado}": ["Vigía {estado}", "Vigia {estado}"],
   "ligando": ["encendiendo", "starting"],
   "Vigia: {custo} hoje, modelo {modelo}. Ver detalhes": ["Vigía: {custo} hoy, modelo {modelo}. Ver detalles", "Vigia: {custo} today, model {modelo}. See details"],
