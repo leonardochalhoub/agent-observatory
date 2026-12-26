@@ -10,6 +10,17 @@ import type { LinhaDoBot } from "@/server/bots";
 /** Quantas linhas uma lista mostra antes do "Ver mais" ou do "e mais N". */
 const LIMITE = 10;
 
+/** A faixa de cada situação na lista: Em andamento; Esperando (as duas, na mesma faixa); Planejada; Concluída; Cancelada. Outra, ou sem estado, vem depois. */
+const FAIXA = new Map<string, number>([
+  ["in_progress", 0],
+  ["needs_you", 1],
+  ["waiting", 1],
+  ["planned", 2],
+  ["done", 3],
+  ["canceled", 4],
+]);
+const ordemDaSituacao = (estado: string | null | undefined): number => FAIXA.get(estado ?? "") ?? 5;
+
 /** Soma das cinco categorias; sem nenhuma, `null`, nunca 0. */
 const totalDeTokens = (tokens: LinhaDoBot["proprio"]["tokens"]) => {
   const com = tokens ? Object.values(tokens).filter((v) => v !== null) : [];
@@ -43,7 +54,8 @@ function Bloco({ nome, titulo, escala, vazio, children }: { nome: string; titulo
 export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const [todasFeitas, setTodasFeitas] = useState(false);
+  // cada situação cortada (Concluída, Cancelada) tem o seu "Ver mais"
+  const [expandidas, setExpandidas] = useState<Set<string>>(() => new Set());
   const [todasSessoes, setTodasSessoes] = useState(false);
   useEffect(() => {
     const d = dialogo.current!;
@@ -61,9 +73,8 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
     const { texto } = estadoDaTarefa(tarefa.estado);
     situacoes.set(texto, [...(situacoes.get(texto) ?? []), tarefa]);
   }
-  // "Em andamento" primeiro; os outros grupos seguem a ordem de antes
-  const emAndamento = (lista: LinhaDoBot["tarefas"]) => lista[0]!.estado === "in_progress";
-  const grupos = [...situacoes].sort(([, a], [, b]) => Number(emAndamento(b)) - Number(emAndamento(a)));
+  // na ordem do pedido por faixa; o sort é estável, então a ordem de aparição vale dentro de cada faixa
+  const grupos = [...situacoes].sort(([, a], [, b]) => ordemDaSituacao(a[0]!.estado) - ordemDaSituacao(b[0]!.estado));
   // as sessões: o servidor manda todas; a tela mostra LIMITE e o botão mostra o resto
   const sessoesVistas = todasSessoes ? recentes : recentes.slice(0, LIMITE);
   const sessoesRestantes = recentes.length - LIMITE;
@@ -86,7 +97,7 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
   const numeros: [string, Chave, string][] = [
     ["sessoes", "Sessões", proprio.sessoes === 0 && proprio.chamadasModelo === 0 ? t(NO_DATA) : int(proprio.sessoes)],
     ["tokens", "Tokens", int(totalDeTokens(proprio.tokens))],
-    ["custo", "Custo ≈ US$", usd(proprio.nanoUsd, proprio.semPreco)],
+    ["custo", "Custo", usd(proprio.nanoUsd, proprio.semPreco)],
     ["ultima", "Última vez", dataCurta(linha.ultimaVez)],
   ];
 
@@ -188,17 +199,18 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
         </ul>
         {!todasSessoes && sessoesRestantes > 0 && (
           <button type="button" className="bots-mais" onClick={() => setTodasSessoes(true)}>
-            {t("e mais {n}", { n: int(sessoesRestantes) })}
+            {t("Ver mais ({n})", { n: int(sessoesRestantes) })}
           </button>
         )}
       </Bloco>
       <Bloco nome="tarefas" titulo="Tarefas" vazio={!tarefas.length}>
         {grupos.map(([texto, lista]) => {
-          // só "Concluída" é cortada: mostra LIMITE e o "Ver mais" mostra as outras
-          const concluidas = lista[0]!.estado === "done";
-          const cortada = concluidas && !todasFeitas && lista.length > LIMITE;
+          // Concluída e Cancelada são cortadas: mostram LIMITE e o "Ver mais" de cada uma mostra as outras
+          const estado = lista[0]!.estado ?? "desconhecido";
+          const cortavel = (estado === "done" || estado === "canceled") && lista.length > LIMITE;
+          const cortada = cortavel && !expandidas.has(estado);
           return (
-            <div key={texto} data-estado={lista[0]!.estado ?? "desconhecido"}>
+            <div key={texto} data-estado={estado}>
               <h4>
                 {t(texto as Chave)} {int(lista.length)}
               </h4>
@@ -212,8 +224,8 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
                 ))}
               </ul>
               {cortada && (
-                <button type="button" className="bots-mais" onClick={() => setTodasFeitas(true)}>
-                  {t("Ver mais")}
+                <button type="button" className="bots-mais" onClick={() => setExpandidas((antes) => new Set(antes).add(estado))}>
+                  {t("Ver mais ({n})", { n: int(lista.length - LIMITE) })}
                 </button>
               )}
             </div>

@@ -22,6 +22,7 @@ const tokens = { input: 1_000, output: 500, cacheRead: 250, cacheWriteShort: 0, 
 const chamou = { sessoes: 0, chamadasModelo: 0, tokens: null, nanoUsd: null, semPreco: 0, inferidas: 0 };
 const modelo = (nome: string | null, nanoUsd: number | null) => ({ modelo: nome, chamadas: 1, tokens, nanoUsd, semPreco: nanoUsd === null ? 1 : 0 });
 const medida = (casos: number, mediana: number, p90: number | null, p99: number | null, maior: number) => ({ casos, mediana, p90, p99, maior });
+const tarefa = (numero: number, estado: string) => ({ numero, titulo: `Loja Aurora: tarefa ${numero}`, estado, despachos: 1 });
 const DIA = 86_400_000;
 
 const BALCAO = {
@@ -38,9 +39,13 @@ const BALCAO = {
   semProjeto: 1,
   ferramentas: [{ nome: "Bash", chamadas: 40 }, { nome: "Read", chamadas: 10 }],
   // as concluídas primeiro no mock; a tela põe "Em andamento" no alto
+  // T-20261222-bots-nota9-d: todas as situações no mock, fora da ordem da tela (a tela põe Em andamento, Esperando, Planejada, Concluída, Cancelada)
   tarefas: [
-    ...Array.from({ length: 12 }, (_, i) => ({ numero: i + 1, titulo: `Loja Aurora: tarefa ${i + 1}`, estado: "done", despachos: 1 })),
-    { numero: 13, titulo: "Loja Aurora: tarefa 13", estado: "in_progress", despachos: 1 },
+    ...Array.from({ length: 12 }, (_, i) => tarefa(i + 1, "done")),
+    ...Array.from({ length: 12 }, (_, i) => tarefa(16 + i, "canceled")),
+    tarefa(15, "planned"),
+    tarefa(14, "needs_you"),
+    tarefa(13, "in_progress"),
   ],
   duracao: medida(12, 1_950_000, 3_270_000, 3_567_000, 3_600_000),
   semFim: 2,
@@ -53,7 +58,8 @@ const BALCAO = {
       duracaoMs: 600_000,
       modelo: "claude-haiku-5-5",
       modelos: 1,
-      nanoUsd: 1_000_000_000,
+      // a de 18/12 custa 9.458.230 nano (0,00945823 US$): a lista inteira pede quatro casas
+      nanoUsd: i === 0 ? 9_458_230 : 1_000_000_000,
       semPreco: 0,
     })),
   ],
@@ -88,6 +94,33 @@ const VITRINE = {
 };
 const RESPOSTA = { linhas: [BALCAO, ESTOQUE, VITRINE], total: { proprio: BALCAO.proprio, chamou }, orcaLido: true };
 
+// T-20261222-bots-nota9-e: números grandes (13 caracteres de tokens e US$ 1.865,45) para provar que nada se sobrepõe.
+// Tokens: 2.000.000.000 + 500.000.000 + 296.369.355 = 2.796.369.355 (a conta é a soma dos cinco campos).
+const TOKENS_GRANDES = { input: 2_000_000_000, output: 500_000_000, cacheRead: 296_369_355, cacheWriteShort: 0, cacheWriteLong: 0 };
+const DEPOSITO = {
+  nome: "Depósito Aurora",
+  proprio: { sessoes: 3, chamadasModelo: 3, tokens: TOKENS_GRANDES, nanoUsd: 2_765_450_000_000, semPreco: 0 },
+  chamou,
+  modelos: [
+    { modelo: "claude-opus-5-6", chamadas: 1, tokens: TOKENS_GRANDES, nanoUsd: 1_865_450_000_000, semPreco: 0 },
+    { modelo: "claude-haiku-5-5", chamadas: 1, tokens: { input: 1_000_000_000, output: 234_567_890, cacheRead: 0, cacheWriteShort: 0, cacheWriteLong: 0 }, nanoUsd: 900_000_000_000, semPreco: 0 },
+    modelo(null, null),
+  ],
+  ultimaVez: "2026-12-20T17:30:00.000Z",
+  onde: [],
+  semProjeto: 0,
+  ferramentas: [],
+  tarefas: [],
+  duracao: null,
+  semFim: 0,
+  recentes: [
+    { inicio: "2026-12-20T17:30:00.000Z", duracaoMs: 1_950_000, modelo: "claude-opus-5-6", modelos: 1, nanoUsd: 1_865_450_000_000, semPreco: 0 },
+    { inicio: "2026-12-19T12:00:00.000Z", duracaoMs: null, modelo: null, modelos: 0, nanoUsd: null, semPreco: 0 },
+    { inicio: "2026-12-18T12:00:00.000Z", duracaoMs: 600_000, modelo: "claude-haiku-5-5", modelos: 1, nanoUsd: 900_000_000_000, semPreco: 0 },
+  ],
+};
+const RESPOSTA_GRANDE = { linhas: [DEPOSITO], total: { proprio: DEPOSITO.proprio, chamou }, orcaLido: true };
+
 const mocka = (page: Page) => page.route("**/api/bots?*", (r) => r.fulfill({ json: RESPOSTA }));
 const botao = (page: Page, nome: string) => page.locator(`.bots-lista tr[data-bot="${nome}"] th button`);
 const gaveta = (page: Page) => page.locator("dialog.bots-gaveta");
@@ -98,6 +131,13 @@ const proporcao = async (li: Locator) => {
   const cheia = (await li.locator(".bots-barra > i").boundingBox())!;
   return { altura: barra.height, razao: cheia.width / barra.width };
 };
+/** Quantas linhas de texto o elemento ocupa: os topos distintos dos retângulos do texto dele. */
+const linhasDe = (el: Locator) =>
+  el.evaluate((e) => {
+    const faixa = document.createRange();
+    faixa.selectNodeContents(e);
+    return new Set([...faixa.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
 /** Um alvo de toque: espera aparecer, desce até ele e mede. */
 const alvo = async (el: Locator) => {
   await expect(el).toBeVisible();
@@ -162,8 +202,8 @@ test("BN-3: os blocos vêm em ordem; as sessões saem com data de São Paulo, du
   // a de 19/12 não tem fim, modelo nem chamada: três "sem dado"
   await expect(sessoes.nth(1)).toContainText("19/12/2026 09:00");
   expect(((await sessoes.nth(1).innerText()).match(/sem dado/g) ?? []).length).toBe(3);
-  // o botão "e mais 2" mostra as outras e some
-  const mais = bloco(page, "ultimas").getByRole("button", { name: "e mais 2" });
+  // o botão "Ver mais (2)" mostra as outras e some
+  const mais = bloco(page, "ultimas").getByRole("button", { name: "Ver mais (2)" });
   await alvo(mais);
   await mais.click();
   await expect(sessoes).toHaveCount(12);
@@ -249,20 +289,64 @@ test("BN-7: o nome e o Fechar ficam no alto da gaveta ao rolar, a 1248 e a 390 p
   }
 });
 
-test("BN-8: 'Em andamento' vem primeiro; Concluída mostra 10 e 'Ver mais' mostra as outras", async ({ page, start }) => {
+test("BN-8: as situações vêm em ordem (Em andamento, Esperando, Planejada, Concluída, Cancelada); Concluída e Cancelada mostram 10 e 'Ver mais' mostra as outras", async ({ page, start }) => {
   const app = await start();
   await mocka(page);
   await page.goto(app.url("/bots"));
   await botao(page, "Balcão Aurora").click();
   const grupos = bloco(page, "tarefas").locator("[data-estado]");
-  await expect(grupos.first()).toHaveAttribute("data-estado", "in_progress");
-  const feitas = bloco(page, "tarefas").locator('[data-estado="done"]');
-  await expect(feitas.locator("h4")).toHaveText("Concluída 12");
-  await expect(feitas.locator("li")).toHaveCount(10);
-  const ver = feitas.getByRole("button", { name: "Ver mais" });
-  await ver.click();
-  await expect(feitas.locator("li")).toHaveCount(12);
-  await expect(ver).toHaveCount(0);
+  await expect(grupos).toHaveCount(5);
+  const ordem = await grupos.evaluateAll((es) => es.map((e) => e.getAttribute("data-estado")));
+  expect(ordem).toEqual(["in_progress", "needs_you", "planned", "done", "canceled"]);
+  for (const [estado, total] of [
+    ["done", 12],
+    ["canceled", 12],
+  ] as const) {
+    const grupo = bloco(page, "tarefas").locator(`[data-estado="${estado}"]`);
+    await expect(grupo.locator("li")).toHaveCount(10);
+    const ver = grupo.getByRole("button", { name: "Ver mais (2)" });
+    await expect(ver).toBeVisible();
+    await ver.click();
+    await expect(grupo.locator("li")).toHaveCount(total);
+    await expect(ver).toHaveCount(0);
+  }
+});
+
+test("BN-12: o custo da sessão sai com as casas certas, sem ruído, numa linha; o rótulo do alto é Custo", async ({ page, start }) => {
+  const app = await start();
+  await mocka(page);
+  await page.goto(app.url("/bots"));
+  await botao(page, "Balcão Aurora").click();
+  await expect(gaveta(page).locator('[data-numero="custo"] dt')).toHaveText("Custo");
+  const sessoes = bloco(page, "ultimas").locator("li[data-sessao]");
+  await expect(sessoes).toHaveCount(10);
+  // a terceira sessão custa 9.458.230 nano: 0,00945823 US$, que sai com quatro casas, como "≈ US$ 0,0095"
+  const custo = sessoes.nth(2).locator('[data-col="custo"]');
+  await expect(custo).toHaveText("≈ US$ 0,0095");
+  expect(await custo.evaluate((e) => e.textContent ?? "")).not.toMatch(/,\d{5,}/);
+  expect(await linhasDe(custo)).toBe(1);
+});
+
+test("BN-13: a 390 px, Tokens N fica numa linha, a data da sessão não quebra no meio e o custo também; nada rola de lado", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abrirEm(browser, app.url("/ingestao"), "pt", { viewport: { width: 390, height: 800 } });
+  await mocka(page);
+  await page.goto(app.url("/bots"));
+  await botao(page, "Balcão Aurora").click();
+  const modelos = bloco(page, "modelos").locator("li");
+  await expect(modelos).toHaveCount(3);
+  const tokens = modelos.nth(0).locator('[data-col="tokens"]');
+  await expect(tokens).toBeVisible();
+  expect(await tokens.evaluate((e) => getComputedStyle(e).whiteSpace)).toBe("nowrap");
+  expect(await linhasDe(tokens)).toBe(1);
+  const sessoes = bloco(page, "ultimas").locator("li[data-sessao]");
+  await expect(sessoes).toHaveCount(10);
+  const data = sessoes.nth(0).locator('[data-col="inicio"]');
+  await expect(data).toHaveText("20/12/2026 14:30");
+  expect(await linhasDe(data)).toBe(1);
+  expect(await linhasDe(sessoes.nth(2).locator('[data-col="custo"]'))).toBe(1);
+  expect(await gaveta(page).evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
+  await page.context().close();
 });
 
 test("BN-9: a 390 px, 'Ver mais' e 'e mais 2' têm 44 px e nada rola de lado", async ({ browser, start }) => {
@@ -271,8 +355,8 @@ test("BN-9: a 390 px, 'Ver mais' e 'e mais 2' têm 44 px e nada rola de lado", a
   await mocka(page);
   await page.goto(app.url("/bots"));
   await botao(page, "Balcão Aurora").click();
-  const ver = bloco(page, "tarefas").locator('[data-estado="done"]').getByRole("button", { name: "Ver mais" });
-  const mais = bloco(page, "ultimas").getByRole("button", { name: "e mais 2" });
+  const ver = bloco(page, "tarefas").locator('[data-estado="done"]').getByRole("button", { name: "Ver mais (2)" });
+  const mais = bloco(page, "ultimas").getByRole("button", { name: "Ver mais (2)" });
   for (const b of [ver, mais]) {
     const caixa = await alvo(b);
     expect(caixa.width).toBeGreaterThanOrEqual(44);
@@ -318,4 +402,93 @@ test("BN-11: sessões e modelos em colunas fixas, com o rótulo Início e númer
   await expect(modelos).toHaveCount(3);
   const fimModelos = await modelos.evaluateAll((lis) => lis.map((li) => Math.round(li.querySelector('[data-col="custo"]')!.getBoundingClientRect().right)));
   expect(new Set(fimModelos).size).toBe(1);
+});
+
+/** Dentro de uma linha: os textos de colunas diferentes não se cruzam e, quando dividem a mesma linha, têm 8 px de folga. Roda na página; sem referência a outro helper. */
+const conflitos = (li: Element): string[] => {
+  const colunas = [...li.querySelectorAll("[data-col]")].map((col) => {
+    const faixa = document.createRange();
+    faixa.selectNodeContents(col);
+    return { nome: col.getAttribute("data-col") ?? "", caixas: [...faixa.getClientRects()].filter((r) => r.width > 0 && r.height > 0) };
+  });
+  const problemas: string[] = [];
+  for (let i = 0; i < colunas.length; i++)
+    for (let j = i + 1; j < colunas.length; j++)
+      for (const a of colunas[i]!.caixas)
+        for (const b of colunas[j]!.caixas) {
+          const mesmaLinha = a.top < b.bottom && b.top < a.bottom;
+          const cruza = mesmaLinha && a.left < b.right && b.left < a.right;
+          const folga = a.left <= b.left ? b.left - a.right : a.left - b.right;
+          if (cruza || (mesmaLinha && folga < 8)) problemas.push(`${colunas[i]!.nome} x ${colunas[j]!.nome}`);
+        }
+  return problemas;
+};
+
+test("BN-14: em Por modelo e nas sessões, nenhum texto de coluna se cruza com outro e a folga na mesma linha é de 8 px, a 390, 984, 1248 e 1272 px; nada rola de lado", async ({ browser, start }) => {
+  const app = await start();
+  for (const largura of [390, 984, 1248, 1272]) {
+    const page = await abrirEm(browser, app.url("/ingestao"), "pt", { viewport: { width: largura, height: 800 } });
+    await page.route("**/api/bots?*", (r) => r.fulfill({ json: RESPOSTA_GRANDE }));
+    await page.goto(app.url("/bots"));
+    await botao(page, "Depósito Aurora").click();
+    const modelos = bloco(page, "modelos").locator("li");
+    await expect(modelos).toHaveCount(3);
+    await expect(modelos.nth(0).locator('[data-col="tokens"]')).toContainText("2.796.369.355");
+    await expect(modelos.nth(0).locator('[data-col="custo"]')).toContainText("1.865,45");
+    const sessoes = bloco(page, "ultimas").locator("li[data-sessao]");
+    await expect(sessoes).toHaveCount(3);
+    // cada linha das duas listas: sem cruzamento e com 8 px de folga na mesma linha
+    expect(await Promise.all((await modelos.all()).map((li) => li.evaluate(conflitos))), `${largura}: Por modelo`).toEqual([[], [], []]);
+    expect(await Promise.all((await sessoes.all()).map((li) => li.evaluate(conflitos))), `${largura}: sessões`).toEqual([[], [], []]);
+    // a coluna do custo termina no mesmo x em todas as linhas de Por modelo
+    const fins = await modelos.evaluateAll((lis) => lis.map((li) => Math.round(li.querySelector('[data-col="custo"]')!.getBoundingClientRect().right)));
+    expect(new Set(fins).size, `${largura}: custo alinhado`).toBe(1);
+    expect(await gaveta(page).evaluate((d) => d.scrollWidth - d.clientWidth), `${largura}: rola de lado`).toBeLessThanOrEqual(0);
+    await page.context().close();
+  }
+});
+
+test("BN-15: uma linha separa o cabeçalho fixo da lista de números, na cor da borda do tema, a 1248 e a 390 px", async ({ browser, start }) => {
+  const app = await start();
+  for (const largura of [1248, 390]) {
+    const page = await abrirEm(browser, app.url("/ingestao"), "pt", { viewport: { width: largura, height: 800 } });
+    await mocka(page);
+    await page.goto(app.url("/bots"));
+    await botao(page, "Balcão Aurora").click();
+    const linha = bloco(page, "tarefas").locator("li").first();
+    await expect(linha).toBeAttached();
+    const borda = await gaveta(page).locator("header").evaluate((h) => {
+      const s = getComputedStyle(h);
+      return { largura: s.borderBottomWidth, estilo: s.borderBottomStyle, cor: s.borderBottomColor };
+    });
+    // a cor vem do mesmo token que o filete das linhas: a mesma cor computada
+    const corDaLinha = await linha.evaluate((li) => getComputedStyle(li).borderTopColor);
+    expect(borda, `${largura}: linha na base do cabeçalho`).toEqual({ largura: "1px", estilo: "solid", cor: corDaLinha });
+    await page.context().close();
+  }
+});
+
+test("BN-16: a 390 px, a linha de tarefa de uma linha fica centrada na vertical no seu link de 44 px", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abrirEm(browser, app.url("/ingestao"), "pt", { viewport: { width: 390, height: 800 } });
+  await mocka(page);
+  await page.goto(app.url("/bots"));
+  await botao(page, "Balcão Aurora").click();
+  const link = bloco(page, "tarefas").locator('[data-estado="in_progress"] a');
+  const caixa = await alvo(link);
+  expect(caixa.height).toBeGreaterThanOrEqual(44);
+  const medida = await link.evaluate((a) => {
+    const faixa = document.createRange();
+    faixa.selectNodeContents(a);
+    const textos = [...faixa.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+    const caixaLink = a.getBoundingClientRect();
+    return {
+      linhas: new Set(textos.map((r) => Math.round(r.top))).size,
+      textoNoMeio: (Math.min(...textos.map((r) => r.top)) + Math.max(...textos.map((r) => r.bottom))) / 2,
+      linkNoMeio: (caixaLink.top + caixaLink.bottom) / 2,
+    };
+  });
+  expect(medida.linhas).toBe(1);
+  expect(Math.abs(medida.textoNoMeio - medida.linkNoMeio)).toBeLessThanOrEqual(1);
+  await page.context().close();
 });

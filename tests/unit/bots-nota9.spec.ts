@@ -38,7 +38,7 @@ const NOVOS = [
   "{n} chamada sem nome de modelo",
   "{n} chamadas sem nome de modelo",
   // T-20261222-bots-nota9-b
-  "Ver mais",
+  "Ver mais ({n})",
   "do primeiro ao último registro",
   "{p} do custo",
   "menos de 1% do custo",
@@ -99,6 +99,14 @@ describe("bots-nota9", () => {
     expect(ler("src/server/bots.ts")).not.toMatch(/length - 1\) \*/);
   });
 
+  test("BN-U7 a linha na base do cabeçalho fixo usa o token de borda do tema, sem cor fixa", () => {
+    // T-20261222-bots-nota9-e: a regra do cabeçalho traz a linha de baixo com var(--color-border)
+    const css = ler("src/components/bots.css");
+    const regra = /\.bots-gaveta header \{[^}]*\}/.exec(css)?.[0] ?? "";
+    expect(regra, "regra do cabeçalho").not.toBe("");
+    expect(regra).toMatch(/border-bottom: 1px solid var\(--color-border\)/);
+  });
+
   test("BN-U3 os textos novos estão nos três idiomas, com os mesmos lugares, e sem texto de tela solto no JSX", () => {
     const tudo = tabelas();
     for (const chave of NOVOS) {
@@ -121,6 +129,14 @@ describe("bots-nota9", () => {
     expect(F.casasDaLista([30_000_000_000, 40_000])).toBe(5);
     expect(F.usdNaLista(null, 5)).toBe("sem dado");
     expect([30_000_000_000, 40_000_000, 40_000].map((nano: number) => F.usdNaLista(nano, 5))).toEqual(["≈ US$ 30,00000", "≈ US$ 0,04000", "≈ US$ 0,00004"]);
+    // T-20261222-bots-nota9-d: o ruído binário de 0,0095 (que o toFixed(20) mostrava) não conta como casa
+    // 9.458.230 nano = 0,00945823 US$ -> "0,0095" (4 casas); 1.234.567 nano = 0,001234567 US$ -> 4 casas; 7.000.000 nano = 0,007 US$ -> 3 casas
+    expect(F.casasDaLista([9_458_230])).toBe(4);
+    expect(F.casasDaLista([1_234_567])).toBe(4);
+    expect(F.casasDaLista([7_000_000])).toBe(3);
+    expect(F.casasDaLista([9_458_230, 30_000_000_000])).toBe(4);
+    expect(F.usdNaLista(9_458_230, F.casasDaLista([9_458_230]))).toBe("≈ US$ 0,0095");
+    expect(F.usdNaLista(1_234_567, F.casasDaLista([1_234_567]))).toBe("≈ US$ 0,0012");
     define("pt");
   });
 

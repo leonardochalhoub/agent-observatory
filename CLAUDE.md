@@ -142,6 +142,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `watch.ts` | varredura das fontes por polling (10 s sem aviso; 60 s com aviso do Orca) |
 | `runtime.ts` | um banco e um vigia por processo |
 | `db.ts` | abre o SQLite, cria as tabelas e relê o registro da Factory em bancos antigos |
+| `catalogo.ts` | o porquê de cada tabela e coluna do banco e de cada campo dos arquivos json e jsonl que o painel grava; o derivado diz de onde vem e para onde vai (tabela, coluna ou campo novo sem texto reprova) |
 | `derive.ts` | arestas e atributos que dependem de mais de um arquivo; refeitos após cada ciclo |
 | `fontes.ts` | de onde vêm os dados e em que estado está a leitura (aba Ingestão) |
 | `config.ts` | lê e valida `config/observatory.json`, com os padrões de cada campo |

@@ -21,7 +21,7 @@
   "{n} deduzido": ["{n} deducido", "{n} deduced"],
   "{n} deduzidos": ["{n} deducidos", "{n} deduced"],
   "menos de 1%": ["menos de 1%", "less than 1%"],
-  "Ver mais": ["Ver más", "Show more"],
+  "Ver mais ({n})": ["Ver más ({n})", "Show more ({n})"],
   "do primeiro ao último registro": ["del primer al último registro", "from the first to the last record"],
   "{p} do custo": ["{p} del costo", "{p} of cost"],
   "menos de 1% do custo": ["menos de 1% del costo", "less than 1% of cost"],

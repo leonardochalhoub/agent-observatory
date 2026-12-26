@@ -56,10 +56,13 @@ export const NO_DATA: Chave = "sem dado";
 /** Título é uma linha: o resto do prompt fica no detalhe. */
 export const firstLine = (s: string) => s.split("\n", 1)[0]!;
 
-/** US$ sem sinal; `v` >= 0. 2 casas; entre 0 e 1 centavo, 2 algarismos significativos (mín. 2 casas). */
+/** US$ sem sinal; `v` >= 0. 2 casas; entre 0 e 1 centavo, 2 algarismos significativos (mín. 2 casas). Positivo que as 20 casas arredondariam a zero sai em notação científica localizada ("1E-21"), para não virar zero. */
 export const dolar = (v: number) => {
+  const loc = localAtual();
   const pequeno = v > 0 && v < 0.01;
-  return `US$ ${(pequeno ? Number(v.toPrecision(2)) : v).toLocaleString(localAtual(), { useGrouping: "always", minimumFractionDigits: 2, maximumFractionDigits: pequeno ? 20 : 2 })}`;
+  const decimal = (pequeno ? Number(v.toPrecision(2)) : v).toLocaleString(loc, { useGrouping: "always", minimumFractionDigits: 2, maximumFractionDigits: pequeno ? 20 : 2 });
+  const texto = v > 0 && !/[1-9]/.test(decimal) ? v.toLocaleString(loc, { notation: "scientific", maximumSignificantDigits: 2 }) : decimal;
+  return `US$ ${texto}`;
 };
 export const signed = (v: number) => (v < 0 ? "−" : "+") + dolar(Math.abs(v));
 
@@ -74,7 +77,9 @@ export function casasDaLista(nanos: (number | null)[]): number {
     if (nano === null) continue;
     const v = nano / 1e9;
     if (v > 0 && v < 0.01) {
-      const decimais = Number(v.toPrecision(2)).toFixed(20).replace(/0+$/, "").split(".")[1]!.length;
+      // toExponential(1) não mostra o ruído binário (o toFixed(20) mostrava): "9.5e-3" pede 3 + 1 casas; "7.0e-3", só 3
+      const [mantissa, expoente] = v.toExponential(1).split("e");
+      const decimais = -Number(expoente) + (mantissa!.endsWith("0") ? 0 : 1);
       casas = Math.max(casas, decimais);
     }
   }
