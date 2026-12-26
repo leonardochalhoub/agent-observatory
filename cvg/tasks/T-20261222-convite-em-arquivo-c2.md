@@ -36,9 +36,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: dono:item-335:e4809
 signed_off_at: 2026-12-26T06:25:39Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T06:57:26Z
 evidence_refs: []
 
 tests:
@@ -46,6 +46,10 @@ tests:
     - tests/unit/convite.spec.ts
     - tests/e2e/convite.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:dbfb9d81465cb0aa667c9d8e39049142d9aadc34c69e42e1a004ef37a48c5205
+accepted_tier: 1
+accepted_attempt_id: 08bae8b2-9238-426a-9e4e-64b6490832d7
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:dbfb9d81465cb0aa667c9d8e39049142d9aadc34c69e42e1a004ef37a48c5205
+acceptance_record_digest: sha256:79266d8c3de7c2747259e78e9c92ce1139f16250ed8d2256b20c9625d5730bc6
 ---
 
 Papel: worker Caio | especialista-telas.
