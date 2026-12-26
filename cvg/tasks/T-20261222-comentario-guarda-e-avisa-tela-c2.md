@@ -43,11 +43,7 @@ evidence_refs:
   - "decomposicao da parte 1 em duas folhas (servidor e tela), porque a lista de arquivos fora de tests passa de 12"
 
 tests:
-  paths:
-    - tests/e2e/comentario-conversa.spec.ts
-    - tests/e2e/comentario-orca.ts
-    - tests/unit/comentario-tela.spec.ts
-    - tests/fixtures/idioma/conversa-na-tarefa.arquivos
+  na: "testes do supervisor, commitados antes do bind"
 signed_off_by: (none)
 signed_off_at: (none)
 ---
