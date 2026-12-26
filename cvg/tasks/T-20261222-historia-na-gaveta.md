@@ -35,9 +35,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T03:54:44Z
 evidence_refs: []
 
 tests:
@@ -49,6 +49,10 @@ signed_off: true
 signed_off_by: supervisor:Heloísa
 signed_off_at: 2026-12-26T03:35:51Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:244d1f187d71d35bdf1ca13d073f19dac9668f182522074df114f382773eec35
+accepted_tier: 1
+accepted_attempt_id: 58f41d7c-888c-4aa4-8cb1-26e8d26756f5
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:244d1f187d71d35bdf1ca13d073f19dac9668f182522074df114f382773eec35
+acceptance_record_digest: sha256:f3ca3f4e79268595fbbc24710ba692ee408ea6b0076035f94f816a4ee800dfb0
 ---
 Papel: worker Bruna | especialista-jira.
 
