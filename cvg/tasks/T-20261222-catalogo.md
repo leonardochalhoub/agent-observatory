@@ -19,6 +19,7 @@ touches_paths:
   - src/server/vigia.ts
   - scripts/reconcile.ts
   - scripts/horas.ts
+  - CLAUDE.md
 creates_paths:
   - src/server/catalogo.ts
   - tests/unit/catalogo-banco.spec.ts
@@ -66,6 +67,7 @@ Papel: worker Cora | especialista-dados-ts; leia a definição dela e atue como 
 - **B-4** — O catálogo fica preso aos tipos das linhas gravadas: campo ou tipo de linha novo sem texto não compila (`npm run typecheck`). Para isso, os tipos abaixo passam a existir e a ser exportados, sem mudar nenhum byte do que é gravado [pedido: "todos os metadados catalogados"]
 - **B-5** — Arquivo gravado por um escritor novo reprova a conferência (o teste já existe e passa na base: é a trava; não mude a conta dele) [pedido: "Tudo documentado"]
 - **B-6** — Nada muda no banco, no esquema, nos arquivos gravados nem na tela; os textos são inventados ou descrevem o código, sem caminho pessoal, e-mail ou dado real [pedido: "Tudo documentado"]
+- **B-7** — A tabela "Onde cada conta mora" do `CLAUDE.md` ganha a linha de `catalogo.ts` [pedido: "Tudo documentado"]
 
 ## Forma exata (o teste importa isto)
 ```ts
@@ -158,7 +160,7 @@ success_criteria:
     description: "catálogo igual ao banco (novo e migrado) e aos 8 arquivos, derivados com origem e destino, preso aos tipos, sem escritor novo, e os testes antigos verdes"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7]
     terminal: true
     expected_duration_sec: 90
 retry_policy:
