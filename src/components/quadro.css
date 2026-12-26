@@ -35,6 +35,8 @@
   .quadro-grade::after { content: ""; flex: 0 0 24px; }
   .quadro-abas { display: flex; flex-wrap: wrap; gap: 4px; }
   .quadro-abas button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 12px; line-height: 16px; white-space: nowrap; }
+  /* tarefa 339, última etapa: cada linha de abas ocupa a largura toda, dividida entre as suas abas (3 em cima, 2 embaixo) */
+  .quadro:not(.qe) .quadro-abas button { flex: 1 1 auto; }
   .quadro-abas svg { flex: none; color: var(--cor); }
   /* marcada: contorno de 2 px na cor da situação e fundo tingido; o texto segue na cor do texto */
   .quadro-abas button[aria-pressed="true"] { color: var(--color-ink); background: color-mix(in srgb, var(--cor) 16%, var(--color-subtle)); border-color: var(--cor); box-shadow: inset 0 0 0 1px var(--cor); }
@@ -305,7 +307,7 @@
   .quadro:not(.qe) .quadro-grade::after { content: none; }
 
   /* o Vigia tem a sua linha, depois do título e dos controles */
-  .quadro:not(.qe) .quadro-cab .vigia { order: 1; flex: 0 0 100%; min-width: 0; height: 44px; }
+  .quadro:not(.qe) .quadro-cab .vigia { order: 1; flex: 0 0 100%; min-width: 0; height: 44px; margin-bottom: 4px; }
 
   /* cabeçalho em linhas: nome, número e setinha; resumo; filtro */
   .quadro:not(.qe) .quadro-coluna:not([data-vazia]) .quadro-coluna-cab { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
@@ -320,6 +322,7 @@
   /* cartão na largura toda; o botão de posição fica a 8 px da borda, numa coluna que o pé do cartão deixa livre (48 px) */
   .quadro:not(.qe) .quadro-coluna .quadro-item { display: block; }
   .quadro:not(.qe) .quadro-coluna .quadro-posicao { position: absolute; right: 9px; bottom: 9px; }
+  .quadro:not(.qe) .quadro-coluna .quadro-posicao > button { border: 0; background: transparent; }
   .quadro:not(.qe) .quadro-coluna .quadro-item:has(> :is([data-estado="falhou"], [data-estado="sem-sinal"])) > .quadro-posicao { right: 10px; bottom: 10px; }
   .quadro:not(.qe) .quadro-coluna .quadro-tirar { right: 0; }
   /* claro: cartão branco. --creme é o do desenho do Designer; o tema não tem token para ele */
