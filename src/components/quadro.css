@@ -26,12 +26,18 @@
 }
 /* as abas só aparecem até 900 px; a regra padrão vem antes da media, senão ela vence a de 900 px */
 .quadro-abas { display: none; }
-/* até 900 px: uma coluna por vez, escolhida pelos botões */
+/* até 900 px: as cinco colunas numa faixa que passa com o dedo; os botões levam a cada uma */
 @media (max-width: 900px) {
-  .quadro-grade { grid-template-columns: minmax(0, 1fr); }
-  .quadro-coluna:not([data-escolhida="true"]) { display: none; }
-  .quadro-abas { display: flex; flex-wrap: wrap; gap: 8px; }
-  .quadro-abas button { min-height: 44px; }
+  /* a faixa vai até as bordas da tela; a coluna deixa à vista a ponta da seguinte, e o ::after dá rolagem para a última encaixar */
+  /* relative: o texto só do leitor de tela (absolute) fica preso na faixa e não alarga a página */
+  .quadro-grade { position: relative; display: flex;gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; margin-inline: -16px; padding: 0 16px 4px; scroll-padding-inline: 16px; }
+  .quadro-grade > * { flex: 0 0 calc(100% - 32px); box-sizing: border-box; min-width: 0; scroll-snap-align: start; }
+  .quadro-grade::after { content: ""; flex: 0 0 24px; }
+  .quadro-abas { display: flex; flex-wrap: wrap; gap: 4px; }
+  .quadro-abas button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 12px; line-height: 16px; white-space: nowrap; }
+  .quadro-abas svg { flex: none; color: var(--cor); }
+  /* marcada: contorno de 2 px na cor da situação e fundo tingido; o texto segue na cor do texto */
+  .quadro-abas button[aria-pressed="true"] { color: var(--color-ink); background: color-mix(in srgb, var(--cor) 16%, var(--color-subtle)); border-color: var(--cor); box-shadow: inset 0 0 0 1px var(--cor); }
   /* o olho do Vigia (F297) divide a linha: o "ao vivo" passa a duas linhas de 14 px e deixa o lugar do custo, sem a linha crescer */
   .quadro-cab:has(.vigia) { column-gap: 4px; }
   /* com a pílula na linha, o olho e o custo descem para uma linha só deles, de largura inteira, depois do título e dos controles (B-1) */
@@ -51,11 +57,12 @@
   padding: 10px 10px 8px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: 14px;
   box-shadow: inset 0 3px 0 var(--cor);
 }
-.quadro-coluna[data-coluna="planejada"] { --cor: var(--criado); }
-.quadro-coluna[data-coluna="andamento"] { --cor: var(--run-a); }
-.quadro-coluna[data-coluna="esperando"] { --cor: var(--espera); }
-.quadro-coluna[data-coluna="erro"] { --cor: var(--erro); }
-.quadro-coluna[data-coluna="concluida"] { --cor: var(--ok); }
+/* a mesma cor na coluna e na opção que leva a ela */
+:is(.quadro-coluna, .quadro-abas button)[data-coluna="planejada"] { --cor: var(--criado); }
+:is(.quadro-coluna, .quadro-abas button)[data-coluna="andamento"] { --cor: var(--run-a); }
+:is(.quadro-coluna, .quadro-abas button)[data-coluna="esperando"] { --cor: var(--espera); }
+:is(.quadro-coluna, .quadro-abas button)[data-coluna="erro"] { --cor: var(--erro); }
+:is(.quadro-coluna, .quadro-abas button)[data-coluna="concluida"] { --cor: var(--ok); }
 
 /* Em andamento e Com erro: o anel de 2 px em volta da coluna, com brilho. Com algo dentro ele gira (10 s por volta); sem nada fica parado, com o brilho em 60% */
 .quadro-coluna[data-anel] { position: relative; border-color: transparent; box-shadow: none; }
@@ -65,6 +72,10 @@
 .quadro-coluna[data-coluna="andamento"] { --raio: 18px; --brilho: var(--run-g); --anel-a: var(--run-a); --anel-b: var(--run-b); --anel-c: var(--run-c); }
 .quadro-coluna[data-coluna="erro"] { --raio: 14px; --brilho: var(--erro-g); --anel-a: var(--erro); --anel-b: color-mix(in srgb, var(--erro) 60%, light-dark(var(--color-subtle), var(--color-ink))); --anel-c: var(--erro); }
 .quadro-coluna[data-coluna="erro"][data-vazia] { --brilho: var(--color-muted); --anel-a: var(--color-border); --anel-b: var(--color-muted); --anel-c: var(--color-border); }
+/* Com erro vazia: borda igual à das outras; o anel cinza parecia coluna selecionada */
+.quadro-coluna[data-coluna="erro"][data-anel][data-vazia] { border-color: var(--color-border); }
+.quadro-coluna[data-coluna="erro"][data-vazia]::before { opacity: 0; }
+.quadro-coluna[data-coluna="erro"][data-vazia] > .quadro-anel { visibility: hidden; }
 .quadro-anel { position: absolute; inset: -1px; container-type: size; overflow: hidden; border-radius: 14px; pointer-events: none; }
 .quadro-anel::before {
   content: ""; position: absolute; left: 50%; top: 50%; width: calc(100cqw + 100cqh); height: calc(100cqw + 100cqh); translate: -50% -50%;
