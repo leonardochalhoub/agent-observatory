@@ -103,26 +103,29 @@ test("FP-7 legado: /finops?factory=brisa abre com o título na faixa e sem h1 da
   await expect(page.locator("main h1")).toHaveCount(0);
 });
 
-test("FP-8 a linha do título do quadro tem 32 px (a pílula) com a conexão em espera, nunca diz reconectando, e os cartões à vista por coluna já nascem como depois (B-13)", async ({ page, start }) => {
+test("FP-8 a pílula na faixa tem altura estável, nunca diz reconectando ao abrir e os cartões por coluna já nascem como depois (B-13)", async ({ page, start }) => {
   const app = await comFactories(start);
   await page.setViewportSize({ width: 1248, height: 790 });
   await cena(page);
-  // segura /api/stream por 1,5 s: a linha mostra "reconectando…" e, sem o CSS, cresce de 28 para 52 px
+  // Segura /api/stream por 1,5 s para medir na conexão inicial.
   await page.route("**/api/stream*", async (route) => {
     await new Promise((r) => setTimeout(r, 1500));
     await route.abort().catch(() => {});
   });
   await page.goto(app.url("/"));
   await expect(page.getByTestId("quadro-cartao").first()).toBeVisible();
-  // folha ao-vivo-em-todas: a pílula é o aviso; ela nasce com a altura final e não diz "reconectando"
-  await expect(page.locator(".quadro-cab .ao-pilula")).toBeVisible();
+  // A faixa comum aprovada contém a pílula compacta, de 28 px.
+  const pilula = page.getByTestId("faixa").locator(".ao-pilula");
+  await expect(pilula).toBeVisible();
   await expect(page.locator("body")).not.toContainText("reconectando");
-  const cab = await page.locator(".quadro-cab").evaluate((e) => Math.round(e.getBoundingClientRect().height));
-  expect(cab, "altura da linha do título (B-13): a pílula de 32 px").toBe(32);
+  expect((await pilula.boundingBox())!.height).toBe(28);
+  const alturaDoTitulo = (await page.locator(".quadro-cab").boundingBox())!.height;
   const aVista = () => Promise.all(Object.keys(colunas()).map((id) => page.getByTestId(`coluna-${id}`).getByTestId("quadro-cartao").count()));
   const noComeco = await aVista();
   await page.waitForTimeout(2500);
   expect(noComeco, "cartões por coluna no primeiro instante").toEqual(await aVista());
+  expect((await pilula.boundingBox())!.height).toBe(28);
+  expect((await page.locator(".quadro-cab").boundingBox())!.height).toBe(alturaDoTitulo);
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
