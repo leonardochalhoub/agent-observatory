@@ -9,14 +9,21 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { oQueFalta } from "../../src/lib/relatorios";
 import { arvore } from "../../src/server/agile/arvore";
 import { openDb, type Db } from "../../src/server/db";
+import { BASE, criaProntas, ESPERA_MS } from "../../src/server/prontas";
 import { REPO, tmp } from "./helpers";
 
-const cena = vi.hoisted(() => ({ db: null as any, tarefas: [] as any[], aviso: 0 }));
+// `naHora` e `prontas` ficam fora (undefined) nos testes antigos: a árvore sai da conta feita aqui, como antes.
+const cena = vi.hoisted(() => ({ db: null as any, tarefas: [] as any[], aviso: 0, naHora: undefined as any, prontas: undefined as any, arvoreChamadas: 0 }));
 vi.mock("../../src/server/runtime", async (importOriginal) => ({
   ...(await importOriginal<any>()),
-  runtime: () => ({ db: cena.db }),
+  runtime: () => ({ db: cena.db, naHora: cena.naHora, prontas: cena.prontas }),
   avisaGravacao: () => void (cena.aviso += 1),
 }));
+// conta a montagem da árvore; quem chama segue com a conta de verdade
+vi.mock("../../src/server/agile/arvore", async (importOriginal) => {
+  const real: any = await importOriginal();
+  return { ...real, arvore: (...a: unknown[]) => ((cena.arvoreChamadas += 1), real.arvore(...a)) };
+});
 vi.mock("../../src/server/tarefas", async (importOriginal) => ({ ...(await importOriginal<any>()), tarefasDoOrca: () => cena.tarefas }));
 
 const ORIGEM = "http://127.0.0.1:4317";
@@ -36,6 +43,9 @@ beforeEach(() => {
   db = openDb(join(base, "obs.db"));
   cena.db = db;
   cena.aviso = 0;
+  cena.naHora = undefined;
+  cena.prontas = undefined;
+  cena.arvoreChamadas = 0;
   writeFileSync(join(base, "factories.yaml"), "- id: loja-aurora\n  nome: Loja Aurora\n  resumo: Vitrines inventadas\n  repos:\n    - loja-aurora-site\n");
   vi.stubEnv("OBS_AGILE", dir);
   vi.stubEnv("OBS_FACTORIES", join(base, "factories.yaml"));
@@ -295,4 +305,58 @@ test("B-9 (A-3) história de 5 pontos com três subtarefas: o épico continua so
   const depois = arvore(db);
   expect(oQueFalta(depois.historias, depois.epicos)).toEqual([{ epico: "EP-7", total: 5, falta: 5 }]);
   expect(JSON.stringify(depois)).toBe(antes);
+});
+
+// Folha subtarefa-na-hora (B-1, B-2): criar subtarefa lê a resposta guardada (`naHora`); a árvore só é refeita se a história não estiver nela.
+// Caso real: a conta nova de `/api/agile` demora mais que ESPERA_MS (a aba travava 8 a 16 s quando a árvore saía aqui).
+const AGILE = `${BASE}/api/agile`;
+const SUB_601 = { id: 1, historia: 601, nome: "Fotografar a vitrine", prazo: null, pontos: null, escala: null, situacao: "planejada", pessoa: null };
+
+// SNH-1 (B-1): com a conta nova lenta, criar sai na hora com a resposta guardada e não monta a árvore aqui
+test("SNH-1 B-1 criar subtarefa com a conta nova lenta sai na hora com a resposta guardada e não monta a árvore", async () => {
+  await cria();
+  const guardada = JSON.stringify(arvore(db));
+  let lenta = false;
+  // a conta de `/api/agile` sai na hora até o caso; depois disso nunca termina (passa da espera)
+  const calcula = (): Promise<{ status: number; corpo: string }> => (lenta ? new Promise(() => {}) : Promise.resolve({ status: 200, corpo: guardada }));
+  cena.naHora = criaProntas(calcula, () => {}, Date.now, true);
+  cena.prontas = criaProntas(calcula, () => {});
+  await cena.naHora.pede(AGILE);
+  await cena.prontas.pede(AGILE);
+  // a guardada começou antes do pedido; depois, uma gravação deixa a conta de `prontas` velha
+  await new Promise((ok) => setTimeout(ok, 5));
+  lenta = true;
+  cena.prontas.mudou();
+  cena.naHora.mudou();
+  cena.arvoreChamadas = 0;
+  const comeco = Date.now();
+  const r = await sub();
+  expect(r).toEqual({ status: 200, corpo: { subtarefa: SUB_601 } });
+  expect(cena.arvoreChamadas, "a árvore não é montada na linha desta resposta").toBe(0);
+  expect(Date.now() - comeco, "sem esperar a conta nova").toBeLessThan(ESPERA_MS);
+});
+
+// SNH-2 (B-2): sem a história na guardada, a árvore é refeita uma vez; com a coluna nula, a história segue recusada sem refazer
+test("SNH-2 B-2 sem a história na guardada a árvore é refeita uma vez; com coluna nula segue recusada sem refazer", async () => {
+  await cria();
+  // os corpos são montados antes da contagem: a árvore só conta o que a rota chamar
+  const cheia = arvore(db);
+  const historia = cheia.historias.find((h) => h.numero === 601)!;
+  const semHistoria = JSON.stringify({ ...cheia, historias: [] });
+  const comColunaNula = JSON.stringify({ ...cheia, historias: [{ ...historia, coluna: null }] });
+  const pronta = (corpo: string) => ({ status: 200, corpo, em: Date.now(), versao: 0 });
+
+  cena.naHora = { pede: vi.fn(async () => pronta(semHistoria)) };
+  cena.arvoreChamadas = 0;
+  const nova = await sub();
+  expect(nova).toEqual({ status: 200, corpo: { subtarefa: SUB_601 } });
+  expect(cena.arvoreChamadas, "história ausente da guardada: árvore refeita uma vez").toBe(1);
+
+  cena.naHora = { pede: vi.fn(async () => pronta(comColunaNula)) };
+  cena.arvoreChamadas = 0;
+  const avisos = cena.aviso;
+  const recusada = await sub({ nome: "Medir a prateleira" });
+  expect([recusada.status, recusada.corpo.motivo]).toEqual([404, "historia-desconhecida"]);
+  expect(cena.arvoreChamadas, "história presente com coluna nula: não refaz").toBe(0);
+  expect(cena.aviso - avisos, "sem gravar nem avisar").toBe(0);
 });
