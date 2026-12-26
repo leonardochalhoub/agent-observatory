@@ -37,9 +37,10 @@ evidence_refs: []
 
 tests:
   na: "provas do supervisor já commitadas antes da assinatura"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T20:47:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:db406245b676503227dd06df0bbe6dfd03fb45e106fdcbe9602f983243c402ec
 ---
 Papel: worker Eva | especialista-telas.
 
