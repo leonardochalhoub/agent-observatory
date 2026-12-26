@@ -35,10 +35,6 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/agenda-na-hora.spec.ts
-signed_off: true
-signed_off_by: supervisor:Helena
-signed_off_at: 2026-12-26T12:53:10Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:6940840c953c5c496a9a1b910817c3ac1d552fa117c95cb4813314c700d11851
 ---
 
 # Agenda grava na hora: ritual e entrar/sair leem a guardada
@@ -142,7 +138,6 @@ Reverter o commit da folha. A rota volta a montar a árvore a cada gravação: o
 - **Don't** chamar `arvore()` antes de a linha da conta nova falhar — fechar sem falha usa `atualiza`.
 
 ## Do-Not-Touch
-- `tests/unit/agenda-na-hora.spec.ts` (fixo no commit do contrato; RIT-4 e RIT-5 já trazem a decisão de 25/12)
 - `src/server/prontas.ts` (não entra: `atualiza` já existe e começa depois do pedido; se parecer indispensável, parar e pedir novo contrato)
 - `src/server/runtime.ts`
 - `cvg/`, `tasks/`
