@@ -56,7 +56,7 @@ Papel: worker Rui | especialista-telas.
 - **B-4** — O modelo é só texto, sem borda e sem fundo, meio transparente, com contraste de 4,5:1 ou mais nos temas claro e escuro. [pedido: "dentro de uma caixa, feio. Deixe apenas texto, meio transparente"]
 - **B-5** — O texto é "Claude Haiku 5.5 · temperatura baixa" (nível traduzido: low/medium/high/xhigh/max = baixa/média/alta/muito alta/máxima; es baja/media/alta/muy alta/máxima; en low/medium/high/very high/max; nível desconhecido aparece como veio; é o effort registrado, comentar no código): "Claude " + `modeloCurto(modelo)` e, depois de " · ", `Leitura.esforco` (o `nivel` real da última chamada). Sem esforço, só o nome; sem modelo, "modelo sem dado". Nome que `modeloCurto` não encurta aparece como veio, sem "Claude " na frente. O `aria-label` do botão usa o mesmo nome. [pedido: "escrito o nome completo Claude Haiku 5.5 temperatura tal"]
 - **B-6** — O cartão usa o mesmo nome completo e "temperatura {nivel}" no lugar de "esforço {nivel}". [pedido: "escrito o nome completo Claude Haiku 5.5 temperatura tal"]
-- **B-7** — O custo continua. A 1272x649 e a 390 nada é cortado e a linha do título não fica mais alta; até 900 px, custo em cima e nome embaixo, sem quebra, no bloco de 44 px. [pedido: "bonito, executivo, profissional"]
+- **B-7** — O custo continua. A 1272x649 e a 390 nada é cortado e a linha do título não fica mais alta; até 900 px, custo em cima e nome embaixo, no bloco de 44 px. Até 900 px o modelo quebra no " · " em duas linhas ("Claude Haiku 5.5" e embaixo "temperatura baixa", sem o ponto do meio): custo, nome e temperatura com line-height 14 px, três linhas em 42 px. Ao lado da pílula do quadro sobram cerca de 160 px: nada pode passar de 390 nem criar rolagem de lado. [pedido: "bonito, executivo, profissional"]
 
 ## Onde mexer (arquivo e função)
 - `src/components/Vigia.tsx`: `Olho` (fechado no desligado), remover `Selo`, `modeloDaEtiqueta` e o import `ao-vivo.css`; nome completo numa função só, usada pela linha, pelo cartão (`linhasDoCartao`) e pelo `aria-label`.
@@ -83,7 +83,9 @@ CSS a somar em `vigia.css`:
 .vg-modelo { padding: 0; border: 0; border-radius: 0; color: inherit; font-weight: 500; }
 .vg-dados:is(:hover, :focus-visible) > span { opacity: 1; }
 @media (max-width: 900px) { .vg-dados { gap: 1px; } }
-@media (max-width: 900px) { .vg-dados { letter-spacing: 0; padding: 0; } .vg-modelo { white-space: nowrap; } }
+@media (max-width: 900px) { .vg-dados { letter-spacing: 0; padding: 0; } .vg-modelo { display: flex; flex-direction: column; } }
+/* o modelo vem em dois spans; o " · " some até 900 px, mas o textContent da linha continua "Claude Haiku 5.5 · temperatura baixa" (esconda só visualmente) */
+@media (max-width: 900px) { .vg-dados, .vg-custo, .vg-modelo { line-height: 14px; } }
 ```
 A amostra recomenda "esforço" porque o dado é o `--effort`; o contrato segue o pedido do dono, "temperatura".
 
