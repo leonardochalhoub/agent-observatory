@@ -92,6 +92,12 @@
 .agenda-gaveta input, .agenda-gaveta select, .agenda-gaveta textarea { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 6px 8px; border: 1px solid var(--color-control-border); border-radius: 6px; background: var(--color-canvas); color: var(--color-ink); font: inherit; font-size: 13px; line-height: 18px; }
 .agenda-gaveta textarea { min-height: 170px; resize: vertical; }
 .agenda-gaveta .agenda-razao { color: var(--color-muted); }
+/* a caixa do convite; --contorno e --fraco vêm de `.agile` (agile.css) */
+.agenda-gaveta .gaveta-convite { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--contorno); border-radius: 8px; }
+.agenda-gaveta .gaveta-convite button { justify-self: start; display: inline-flex; align-items: center; gap: 8px; }
+.agenda-gaveta .gaveta-convite p { margin: 0; font-size: 12px; line-height: 16px; color: var(--fraco); }
+.gaveta-convite [role="status"]:not(:empty) { display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; border: 1px solid var(--ok-t); border-radius: 8px; color: var(--color-ink); font-size: 13px; line-height: 18px; }
+.gaveta-convite [role="status"] svg { color: var(--ok-t); margin-top: 1px; }
 .agenda-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .agenda-principal { background: var(--color-ink) !important; color: var(--color-canvas) !important; border-color: var(--color-ink) !important; }
 

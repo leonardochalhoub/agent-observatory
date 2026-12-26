@@ -275,7 +275,8 @@ With no mismatch between the two readers, the command ends successfully. That do
 - 📊 **Dashboard**: what is happening now, and how did the period go? It shows the **Kanban board**, with one column for each task state.
 - 🏭 **Factories**: how much did each team of agents work and spend?
 - 🧭 **Agile**: how are the epics, the stories and the sprints going?
-  - The tab opens on **Epics**. A button switches the view: **Epics**, **Board**, **Backlog**, **Timeline**, **Reports**, **How we work** and **Calendar**.
+  - The tab opens on **Epics**. A button switches the view: **Epics**, **Board**, **Backlog**, **Timeline**, **Reports**, **How we work**, **Calendar** and **People**.
+  - **People** keeps who does the work (name, role and optional contact) only on your computer. A story opened on the side accepts **subtasks** with name, due date, points, status and person; their points are not added to the story or the epic.
 - 📋 **Tasks**: what was asked, what state is it in and what is waiting for me?
 - 🚀 **Runs**: which agents ran and who called whom?
 - 🧵 **Traces**: what did the agent do, step by step?

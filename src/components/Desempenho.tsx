@@ -14,6 +14,7 @@ import { DesempenhoCausas, linhasDasCausas, type ChaveDaCausa } from "./Desempen
 import { DesempenhoLicoes, FILTROS, mostra, type Filtro } from "./DesempenhoLicoes";
 import { DesempenhoCiclo, DesempenhoPesa, type Bloco } from "./DesempenhoCiclo";
 import { DesempenhoPartida, linhasDaPartida } from "./DesempenhoPartida";
+import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import { t, localAtual, type Chave } from "@/lib/idioma";
 import { causaPrincipal } from "@/lib/desempenho";
 import { PERIODOS, curto } from "@/lib/indicadores";
@@ -221,12 +222,19 @@ function Licao({ l }: { l: Linha }) {
 /** B-3: quanto tempo a tarefa rodou antes da estimativa (a frase cabe em três linhas). */
 const ANTES = (l: Linha) => (l.retomada ? t("+ {tempo} antes da estimativa", { tempo: estreito(l.retomada.minutos) }) : null);
 
-function LinhaDaTarefa({ l, aberta, comFactory, alterna }: { l: Linha; aberta: boolean; comFactory: boolean; alterna: (pelaSeta: boolean) => void }) {
+function LinhaDaTarefa({ l, chave, aberta, comFactory, alterna }: { l: Linha; chave: string | undefined; aberta: boolean; comFactory: boolean; alterna: (pelaSeta: boolean) => void }) {
   const principal = causaPrincipal(l);
   return (
     <tr className="desempenho-lin" data-tarefa={l.tarefa} data-aberta={aberta || undefined} onClick={() => alterna(false)}>
       <td className="c-t">
-        <span className="numero">{l.tarefa}</span> <span className="titulo">{l.titulo}</span>
+        {chave ? (
+          <Sigla numero={l.tarefa} chave={chave} />
+        ) : (
+          <>
+            <span className="numero">{l.tarefa}</span>{" "}
+          </>
+        )}
+        <span className="titulo">{l.titulo}</span>
         <span className="sub">
           {l.pontos !== null && (
             <span className="pts">
@@ -458,7 +466,7 @@ const COLUNAS: [string, Chave, Coluna | "resultado" | null][] = [
 ];
 const PRIMEIRAS = 12;
 
-function Tarefas({ tarefas, numeros, comFactory, trilho, espera }: { tarefas: Linha[]; numeros: Resposta["numeros"]; comFactory: boolean; trilho: (lado: React.ReactNode) => React.ReactNode; espera: string | null }) {
+function Tarefas({ tarefas, siglas, numeros, comFactory, trilho, espera }: { tarefas: Linha[]; siglas: Chaves; numeros: Resposta["numeros"]; comFactory: boolean; trilho: (lado: React.ReactNode) => React.ReactNode; espera: string | null }) {
   const param = useSearchParams().get("tarefa");
   const [so, setSo] = useState(false);
   const [ordem, setOrdem] = useState<Ordem>(null);
@@ -577,6 +585,7 @@ function Tarefas({ tarefas, numeros, comFactory, trilho, espera }: { tarefas: Li
                 <LinhaDaTarefa
                   key={l.tarefa}
                   l={l}
+                  chave={siglas[l.tarefa]}
                   aberta={aberta === l.tarefa}
                   comFactory={comFactory}
                   alterna={(pelaSeta) => {
@@ -626,6 +635,7 @@ const escreve = (n: number) => conta(n, "{n} tarefa", "{n} tarefas");
 
 export function Desempenho() {
   useIdioma();
+  const siglas = useSiglas();
   const params = useSearchParams();
   // o período vem do endereço (o grupo da faixa o troca); sem ele, a semana
   const { escolha } = usePeriodo();
@@ -767,6 +777,7 @@ export function Desempenho() {
           ) : visao === "tarefas" ? (
             <Tarefas
               tarefas={data.tarefas}
+              siglas={siglas}
               numeros={data.numeros}
               comFactory={recorte === null}
               trilho={trilho}
@@ -775,7 +786,7 @@ export function Desempenho() {
           ) : visao === "causas" ? (
             <>
               {trilho(null)}
-              <DesempenhoCausas linhas={causas} aberta={causaAberta} abre={setCausaAberta} {...{ comparadas: data.numeros.comparadas, base: data.numeros.base }} />
+              <DesempenhoCausas siglas={siglas} linhas={causas} aberta={causaAberta} abre={setCausaAberta} {...{ comparadas: data.numeros.comparadas, base: data.numeros.base }} />
             </>
           ) : visao === "partida" ? (
             <>
@@ -785,7 +796,7 @@ export function Desempenho() {
           ) : (
             <>
               {trilho(filtros)}
-              <DesempenhoLicoes key={filtro} licoes={data.licoes} filtro={filtro} quantas={recorte?.startsWith("factory=") ? 2 : 3} />
+              <DesempenhoLicoes key={filtro} siglas={siglas} licoes={data.licoes} filtro={filtro} quantas={recorte?.startsWith("factory=") ? 2 : 3} />
             </>
           )}
         </div>

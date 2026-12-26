@@ -15,6 +15,8 @@ import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
 import { MUDOU_HISTORIA } from "./MudaHistoria";
 import { NovoEpico } from "./NovoEpico";
+import { Pessoas } from "./Pessoas";
+import { Subtarefas } from "./Subtarefas";
 import { periodoDaFaixa, usePeriodo } from "./FactoryNoTopo";
 import { QuadroAgile, type HistoriaDoQuadro } from "./QuadroAgile";
 import { MUDOU_SPRINT } from "./sprint-quadro";
@@ -24,6 +26,7 @@ import { Relatorios } from "./Relatorios";
 import { nomeDoAutor } from "@/lib/conversa";
 import { canonico } from "@/lib/endereco";
 import { haQuanto } from "@/lib/factories";
+import type { Escala } from "@/lib/escala-pontos";
 import { datas, t, type Chave } from "@/lib/idioma";
 import { formatDateTime } from "@/lib/period";
 import { proximaSprint, sprintDoAno, type Sprint } from "@/lib/sprint";
@@ -703,6 +706,8 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
       }}
       onPointerDown={(ev) => {
         if (ev.target !== ev.currentTarget || ev.clientX >= ev.currentTarget.getBoundingClientRect().left) return;
+        // sem isto o toque no fundo leva o foco ao `body` depois de ele voltar à história
+        ev.preventDefault();
         engoleOClique();
         ev.currentTarget.close();
         fecha();
@@ -745,20 +750,23 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
               custo: trabalho.data ? (trabalho.data.custos[String(ver)] ?? null) : undefined,
               pediu: criada ? nomeDoAutor(criada.autor) : null,
               corpo: h && (
-                <section className="sec">
-                  <h3>{t("Descrição")}</h3>
-                  {h.descricao ? <Texto texto={h.descricao} termo="" /> : <p>{t("sem dado")}</p>}
-                  <h3>{t("Critério de aceite")}</h3>
-                  {criterios.length ? (
-                    <ul>
-                      {criterios.map((linha, i) => (
-                        <li key={i}>{linha}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>{t("sem dado")}</p>
-                  )}
-                </section>
+                <>
+                  <section className="sec">
+                    <h3>{t("Descrição")}</h3>
+                    {h.descricao ? <Texto texto={h.descricao} termo="" /> : <p>{t("sem dado")}</p>}
+                    <h3>{t("Critério de aceite")}</h3>
+                    {criterios.length ? (
+                      <ul>
+                        {criterios.map((linha, i) => (
+                          <li key={i}>{linha}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>{t("sem dado")}</p>
+                    )}
+                  </section>
+                  <Subtarefas key={ver} numero={ver} pontos={item?.pontos?.valor ?? null} escala={(item?.pontos as { escala?: Escala } | null | undefined)?.escala} />
+                </>
               ),
             }}
           />
@@ -875,6 +883,22 @@ export function Agile() {
     );
   }
   if (params.get("visao") === "como") return <ComoTrabalhamos />;
+  if (params.get("visao") === "pessoas") {
+    return (
+      <div className="agile">
+        <Pessoas
+          cab={
+            <>
+              <h1 className="sr-only">{t("Agile")}</h1>
+              <AoVivo dados={certo} />
+              <VisoesDaAgile />
+            </>
+          }
+          dados={data}
+        />
+      </div>
+    );
+  }
   if (params.get("visao") === "relatorios") {
     return (
       <div className="agile">
