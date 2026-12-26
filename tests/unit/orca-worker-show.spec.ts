@@ -1,6 +1,6 @@
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { sincronizarWorkerShow, validarWorkerShow } from "../../src/server/adapters/orca-worker-show";
 import { openDb } from "../../src/server/db";
 import { derive } from "../../src/server/derive";
@@ -76,6 +76,32 @@ describe("prova oficial do worker-show", () => {
     expect(custoProprio).toBeGreaterThan(0);
     expect(Number(page.tarefa.total.nanoUsd)).toBe(custoProprio);
     expect(page.tarefa.total.tokens.input).toBe(300);
+    db.close();
+  });
+
+  test("falhas não ocupam as quatro vagas da rodada seguinte e voltam após a tentativa dos demais", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-26T12:00:00.000Z"));
+    const dir = tmp();
+    const db = openDb(join(dir, "queue.db"));
+    const parentPrompt = "You are working inside Orca, a multi-agent IDE.\nYour coordinator's Orca session ID is: orca_session_id:supervisor-session\nYour task ID is: task-parent\nYour Orca Session ID is: orca_session_id:supervisor-session\n--dispatch-id ctx_aaee\n=== TASK ===\nPapel: supervisor Codex";
+    const insRun = db.raw.prepare("INSERT INTO run (external_id, source, project, cwd, task_id, started_at, observed_billing) VALUES (?, 'codex', 'synthetic', '/synthetic', ?, ?, 'tokens')");
+    insRun.run("parent", "task-parent", "2026-12-26T10:00:00.000Z");
+    const insEvent = db.raw.prepare("INSERT INTO event (run_id, type, name, body, src_path, src_line, read_at, key) VALUES (?, 'message', 'user', ?, 'synthetic', ?, '', ?)");
+    insEvent.run(1, parentPrompt, 1, "parent");
+    for (let i = 1; i <= 5; i++) {
+      insRun.run(`child-${i}`, `task-${i}`, `2026-12-26T10:00:0${i}.000Z`);
+      insEvent.run(i + 1, `You are working inside Orca, a multi-agent IDE.\nYour coordinator's Orca session ID is: orca_session_id:supervisor-session\nYour task ID is: task-${i}\nYour Orca Session ID is: orca_session_id:worker-${i}\n--dispatch-id ctx_000${i}\n=== TASK ===\nPapel: worker Codex`, i + 1, `child-${i}`);
+    }
+    const bin = join(dir, "orca-queue-mock");
+    writeFileSync(bin, `#!/usr/bin/env node\nconst id=process.argv[process.argv.indexOf('--dispatch')+1];\nif(id==='ctx_0005'){const run='run-synth';const d=(id,task,creator)=>({id,taskId:task,runId:run,creatorDispatchId:creator}); const result={dispatch:d(id,'task-5','ctx_aaee'),worker:{dispatchId:id,effects:[{kind:'terminal',action:'created',id:'term-5',sessionId:'worker-5'}]},terminalResource:{originDispatchId:id,ownerDispatchId:id}}; console.log(JSON.stringify({ok:true,result}));} else {console.error('synthetic failure');process.exit(1);}\n`);
+    chmodSync(bin, 0o755);
+    await sincronizarWorkerShow(db, bin);
+    vi.setSystemTime(new Date("2026-12-26T12:00:31.000Z"));
+    await sincronizarWorkerShow(db, bin);
+    const saved = JSON.parse(((db.raw.prepare("SELECT value FROM meta WHERE key = 'orca_worker_show_proofs'").get() as { value: string } | undefined)?.value) ?? "[]");
+    expect(saved.map((p: { childDispatchId: string }) => p.childDispatchId)).toEqual(["ctx_0005"]);
+    vi.useRealTimers();
     db.close();
   });
 });
