@@ -99,6 +99,7 @@ Cada critério é uma função bash que devolve 0 (passa) ou diferente de 0 (fal
 eval_2() {
   cd "$(git rev-parse --show-toplevel)" || return 1
   set -o pipefail
+  export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
   flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agile-quadro-sprint.spec.ts -g "QU-2|QS-|SQ-2" 2>&1 | tail -40 || return 1
