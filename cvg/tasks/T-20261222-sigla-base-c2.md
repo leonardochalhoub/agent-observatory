@@ -1,5 +1,5 @@
 ---
-id: T-20261222-sigla-base
+id: T-20261222-sigla-base-c2
 title: "Sigla antes do nome da tarefa no Dashboard e nas Factories"
 titulo: "O nome da tarefa começa pela sigla no Dashboard e nas Factories"
 status: ready
@@ -21,15 +21,11 @@ touches_paths:
   - src/components/Fluxo.tsx
   - src/i18n/principal.json
   - CLAUDE.md
-  - tests/unit/agile-arvore.spec.ts
-  - tests/fixtures/idioma/principal.arquivos
 creates_paths:
   - src/server/sigla.ts
   - src/app/api/siglas/route.ts
   - src/components/Sigla.tsx
   - src/components/sigla.css
-  - tests/unit/sigla.spec.ts
-  - tests/e2e/sigla.spec.ts
 source_note: "tarefa 333, folha 1 de 5"
 created: 2026-12-26T00:00:00Z
 tags: []
@@ -43,7 +39,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
+signed_off: false
 evidence_refs: []
 
 tests:
@@ -51,9 +47,8 @@ tests:
     - tests/unit/sigla.spec.ts
     - tests/unit/agile-arvore.spec.ts
     - tests/e2e/sigla.spec.ts
-signed_off_by: supervisor:Clarice
-signed_off_at: 2026-12-26T09:37:54Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:440417c55891856ec3345552262d0888f593ccb4e22311ab9d7687398f5ac900
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 # O nome da tarefa começa pela sigla no Dashboard e nas Factories
@@ -77,6 +72,12 @@ Decisões do coordenador para esta folha: a sigla é um elemento irmão antes do
 
 ## Context
 Hoje a chave só existe na aba Agile: `siglaDe` em `src/server/agile/arvore.ts`, que dá `AVU` a quem não tem factory. As telas fora do Agile não mostram sigla. A factory de cada tarefa é `factoryDaTarefa` (`src/server/factories.ts`); `donasDe(db)` já entrega tarefas e base. O registro é `lerRegistro()`. As folhas 2 (Tarefas, Execuções, Traces, FinOps, Desempenho) e 3 (Agile) reusam o que esta cria.
+
+## Ciclo anterior
+
+- causa: casos de tela do eval nao rodados na base antes de assinar
+- correcao: janela mais alta e faixa do topo nos testes
+- skill: factory-licoes
 
 ## Goal
 `tests/unit/sigla.spec.ts` e `tests/e2e/sigla.spec.ts` passam (já estão escritos; o WORKER não mexe em `tests/`).
