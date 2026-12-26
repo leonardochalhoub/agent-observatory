@@ -380,13 +380,11 @@ Cuando falta algo, el panel lo dice en vez de mostrar cero. Estos textos salen e
 
 ## Cómo funciona por dentro 🧩
 
-```mermaid
-flowchart TB
-  F["Fuentes<br>Claude Code, Codex,<br>factory, Orca"] --> L["Lectura<br>y limpieza"]
-  L --> B[("Base local<br>data/obs.db")]
-  B --> S["Servidor<br>127.0.0.1"]
-  S --> T["Pantallas<br>en el navegador"]
-```
+El panel lo construye una factory, que sigue este flujo:
+
+![Diagrama del flujo: la persona hace el pedido y aprueba la spec y el pull request; los agentes redactan la spec, planifican, implementan y verifican; la evidencia (pruebas, juez, riesgo del PR) pasa por las puertas antes del release; el harness compartido (entorno, acceso, pipeline, medidores) lo ejecuta todo; lo que falló y lo que costó vuelve como ajuste de skill y de pipeline.](docs/img/arquitetura-fluxo-es.svg)
+
+_Basado en el material de Luan Moreno._
 
 | Carpeta | Qué contiene |
 |---|---|
