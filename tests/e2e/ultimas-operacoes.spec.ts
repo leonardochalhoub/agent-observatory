@@ -100,7 +100,7 @@ test("UO-3: filtro com uma opção só não aparece; falta de custo é dita na l
   await card(page).getByLabel("Só com custo calculado").check();
   await expect(conta(page)).toHaveText(`2 de 2 · ${real(4e9)} neste filtro · ${real(4e9)} no período`);
   await expect(card(page).getByText("sem dado")).toHaveCount(0);
-  await page.getByTestId("period-semana").click();
+  await page.getByTestId("periodo-semana").click();
   await expect(conta(page)).toContainText(real(3e9));
   await expect(card(page).getByLabel("Só com custo calculado"), "nenhuma sem custo: o filtro some").toHaveCount(0);
 });
@@ -167,11 +167,11 @@ test("UO-6: as escolhas seguem de um período para o outro; a que não existe no
   await lista(page, "Ordem").selectOption("caras");
   await lista(page, "Projeto").selectOption("agenda");
   await expect(conta(page)).toContainText("15 de 15");
-  await page.getByTestId("period-semana").click();
+  await page.getByTestId("periodo-semana").click();
   await expect(lista(page, "Projeto")).toHaveValue("");
   await expect(conta(page)).toHaveText(`2 de 2 · ${real(3e9)} no período`);
   await expect(nomes(page)).toHaveText(["Tarefa 002", "Tarefa 001"]);
-  await page.getByTestId("period-mes").click();
+  await page.getByTestId("periodo-mes").click();
   await expect(lista(page, "Projeto")).toHaveValue("agenda");
   await expect(conta(page)).toContainText("15 de 15");
 });
@@ -186,7 +186,7 @@ test("UO-7: período vazio diz isso; lista que não carrega diz isso, com Tentar
   falha.ligada = false;
   await botao(page, "Tentar de novo").click();
   await expect(linhas(page)).toHaveCount(2);
-  await page.getByTestId("period-semana").click();
+  await page.getByTestId("periodo-semana").click();
   await expect(card(page)).toContainText("Nenhuma execução neste período.");
   await expect(card(page).locator("table, select, input")).toHaveCount(0);
 });
