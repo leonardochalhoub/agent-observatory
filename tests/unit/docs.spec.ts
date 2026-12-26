@@ -36,8 +36,7 @@ const TELAS = (() => {
   const barra = [...ler("src/components/ThemeButton.tsx").match(/const ABAS[^\n]*/)![0].matchAll(/\["([^"]+)"(?: as Chave)?, "(\/[^"]*)"\]/g)].map((m) => ({ nome: m[1]!, rota: m[2]!, barra: true }));
   const menu = [...ler("src/components/MaisPaginas.tsx").matchAll(/nome: "([^"]+)", href: "(\/[^"]*)"/g)].map((m) => ({ nome: m[1]!, rota: m[2]!, barra: false }));
   const nav = [...barra, ...menu];
-  // /vigia abre pelo link do cartão do olho, não pela barra nem pelo menu (tarefa 323)
-  const sem = ROTAS.filter((r) => r !== "/vigia" && !nav.some((t) => t.rota === r));
+  const sem = ROTAS.filter((r) => !nav.some((t) => t.rota === r));
   if (sem.length) throw new Error(`rotas de src/app sem aba na barra nem no menu: ${sem.join(", ")}`);
   return nav.filter((t) => ROTAS.includes(t.rota));
 })();

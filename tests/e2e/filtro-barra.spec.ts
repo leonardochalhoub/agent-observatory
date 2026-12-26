@@ -36,7 +36,7 @@ async function medidas(page: Page) {
 }
 const rolaDeLado = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-test("FB-1 a 1272 × 649, em toda aba: factory, período e ao vivo numa linha da faixa; Ingestão e Vigia sem período", async ({ page, start }) => {
+test("FB-1 a 1272 × 649, em toda aba: factory, período e ao vivo numa linha da faixa; só Ingestão sem período", async ({ page, start }) => {
   const app = await start();
   await prepara(page);
   await page.setViewportSize({ width: 1272, height: 649 });
@@ -54,7 +54,8 @@ test("FB-1 a 1272 × 649, em toda aba: factory, período e ao vivo numa linha da
   await expect(grupo(page), "/ingestao: sem período").toHaveCount(0);
   await page.goto(app.url("/vigia"));
   await expect(faixa(page)).toBeVisible();
-  await expect(grupo(page), "/vigia: sem período").toHaveCount(0);
+  await expect(grupo(page), "/vigia: período comum").toHaveCount(1);
+  await expect(faixa(page).getByRole("group", { name: "Período", exact: true })).toBeVisible();
 });
 
 test("FB-2 Épicos a 1272 × 649 não tem rolagem vertical; a 984 a busca do Agile tem 220 px ou mais", async ({ page, start }) => {
