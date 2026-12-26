@@ -54,6 +54,8 @@ Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
 ## Context
 
+Segunda armadilha medida: o `content` do `LabelList` recebe `y` = topo da barra, então o texto nasce com a base no topo e desce 4 px sobre ela. Em `RotuloDaBarra`, desenhe o `Text` com `dy={-6}` (vale para os três painéis); a margem de cima de 20 px já comporta.
+
 Armadilha medida: a série de cima da pilha é a ÚLTIMA de `ligadas` (entrada), e num dia com essa série zero o Recharts não desenha o retângulo nem o rótulo dela (DS-10: 11 rótulos em vez de 12). O rótulo da pilha tem de sair da última série com valor maior que zero NAQUELE dia (um `LabelList` por série, cujo `texto` devolve `null` fora dessa série), nunca só da última série.
 `Painel`, `paineis`, `Grafico`, `margem` e `RotuloDaBarra` em `src/components/DiaADia.tsx`.
 
