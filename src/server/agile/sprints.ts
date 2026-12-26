@@ -48,6 +48,8 @@ type Linha =
   | { tipo: "sprint-iniciou"; factory: string; ano: number; numero: number; em: string }
   | { tipo: "sprint-fechou"; factory: string; ano: number; numero: number; em: string; feitas: Feita[]; naoTerminadas: NaoTerminada[] }
   | { tipo: "historia-entrou" | "historia-saiu"; factory: string; ano: number; numero: number; historia: number; em: string };
+/** A linha como é gravada, com a versão. Campo novo pede texto em `catalogo.ts`. */
+export type LinhaDeSprint = { v: 1 } & Linha;
 
 const NOME = "sprints.jsonl";
 const arquivo = (): string => join(pasta(), NOME);
@@ -112,7 +114,7 @@ function lerLinhas(): Linha[] {
 /** Acrescenta uma linha. Só isto escreve no arquivo. */
 function grava(linha: Linha): void {
   mkdirSync(pasta(), { recursive: true, mode: 0o700 });
-  appendFileSync(arquivo(), `${JSON.stringify({ v: 1, ...linha })}\n`, { mode: 0o600 });
+  appendFileSync(arquivo(), `${JSON.stringify({ v: 1, ...linha } satisfies LinhaDeSprint)}\n`, { mode: 0o600 });
 }
 
 /** A factory existe no registro da Factory. */

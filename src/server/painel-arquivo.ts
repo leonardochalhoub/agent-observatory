@@ -64,6 +64,17 @@ export interface EpicoNovo {
   cor: Cor;
 }
 
+/** O que cada tipo de linha leva além do que toda linha tem. */
+type Conteudo =
+  | { tipo: "ordem"; moveu: number | null; lista: number[] }
+  | { tipo: "tag"; tarefa: number; tag: "revisao"; posta: boolean }
+  | { tipo: "pontos"; tarefa: number; valor: number | null; escala: Escala | null; antes: number | null; depois: number | null }
+  | { tipo: "epico-da-tarefa"; tarefa: number; valor: string | null; antes: string | null; depois: string | null }
+  | ({ tipo: "epico"; chave: string } & EpicoNovo)
+  | { tipo: "comentario"; tarefa: number; texto: string };
+/** A linha inteira de `painel.jsonl`, como é gravada. Campo novo pede texto em `catalogo.ts`. */
+export type LinhaDoPainel = { v: 1; id: string; em: string; quem: "dono" } & Conteudo;
+
 const NOME = "painel.jsonl";
 
 export const numeroDeTarefa = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
@@ -162,11 +173,11 @@ export const lePainel = (): Painel => le(texto());
  * Acrescenta, numa escrita só, as linhas que `monta` faz a partir do que o arquivo já tem, e devolve a versão nova.
  * Falhou, lança.
  */
-function grava(monta: (antes: Painel) => Record<string, unknown>[]): number {
+function grava(monta: (antes: Painel) => Conteudo[]): number {
   const conteudo = texto();
   const antes = le(conteudo);
   const em = new Date().toISOString();
-  const linhas = monta(antes).map((l) => `${JSON.stringify({ v: 1, id: randomUUID(), em, quem: "dono", ...l })}\n`);
+  const linhas = monta(antes).map((l) => `${JSON.stringify({ v: 1, id: randomUUID(), em, quem: "dono", ...l } satisfies LinhaDoPainel)}\n`);
   // meia linha no fim fica onde está: a nova começa na linha seguinte
   const quebra = conteudo === "" || conteudo.endsWith("\n") ? "" : "\n";
   mkdirSync(pasta(), { recursive: true, mode: 0o700 });
@@ -215,7 +226,7 @@ export function gravaEpico(novo: EpicoNovo, naTarefa: { tarefa: number; antes: s
   return grava(({ epicos }) => {
     const numeros = [...lerRegistro().epicos.keys(), ...epicos.keys()].map((c) => Number(c.slice(3)));
     const chave = `EP-${numeros.reduce((a, b) => Math.max(a, b), 0) + 1}`;
-    const linha = { tipo: "epico", chave, ...novo };
+    const linha: Conteudo = { tipo: "epico", chave, ...novo };
     if (naTarefa === null) return [linha];
     const { tarefa, antes } = naTarefa;
     return [linha, { tipo: "epico-da-tarefa", tarefa, valor: chave, antes, depois: chave }];

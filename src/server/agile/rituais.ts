@@ -44,7 +44,8 @@ export interface EstadoDosRituais {
 }
 
 type TipoDeLinha = "ritual-aceito" | "ritual-cancelado" | "ritual-apagado" | "ritual-editado" | "ritual-desfeito";
-interface Linha {
+/** A linha como é gravada. Campo novo pede texto em `catalogo.ts`. */
+export interface LinhaDeRitual {
   v: 1;
   tipo: TipoDeLinha;
   factory: string;
@@ -89,7 +90,7 @@ function camposDe(v: unknown): Campos | null {
 }
 
 /** A linha como registro, ou `null` se não é uma linha desta versão. */
-function linhaDe(texto: string): Linha | null {
+function linhaDe(texto: string): LinhaDeRitual | null {
   let v: unknown;
   try {
     v = JSON.parse(texto);
@@ -110,7 +111,7 @@ function linhaDe(texto: string): Linha | null {
 }
 
 /** As linhas que leem, na ordem do arquivo. Sem arquivo, nenhuma. Não cria o arquivo. */
-function lerLinhas(): Linha[] {
+function lerLinhas(): LinhaDeRitual[] {
   let texto: string;
   try {
     texto = readFileSync(arquivo(), "utf8");
@@ -118,7 +119,7 @@ function lerLinhas(): Linha[] {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw e;
   }
-  const linhas: Linha[] = [];
+  const linhas: LinhaDeRitual[] = [];
   let ilegiveis = 0;
   for (const bruta of texto.split("\n")) {
     if (!bruta.trim()) continue;
@@ -131,13 +132,13 @@ function lerLinhas(): Linha[] {
 }
 
 /** Acrescenta uma linha. Só isto escreve no arquivo. */
-function grava(linha: Linha): void {
+function grava(linha: LinhaDeRitual): void {
   mkdirSync(pasta(), { recursive: true, mode: 0o700 });
   appendFileSync(arquivo(), `${JSON.stringify(linha)}\n`, { mode: 0o600 });
 }
 
 /** As pilhas da sprint, por chave, montadas na ordem do arquivo. */
-function pilhasDaSprint(linhas: Linha[], factory: string, sprint: Sprint): Map<string, Pilha> {
+function pilhasDaSprint(linhas: LinhaDeRitual[], factory: string, sprint: Sprint): Map<string, Pilha> {
   const pilhas = new Map<string, Pilha>();
   for (const l of linhas) {
     if (l.factory !== factory || l.ano !== sprint.ano || l.numero !== sprint.numero) continue;
