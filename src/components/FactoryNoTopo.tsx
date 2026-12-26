@@ -200,6 +200,8 @@ export function FactoryNoTopo({ fabricas }: { fabricas: Fabrica[] }) {
       const antes = completados.get(a);
       const original = antes?.para === escrito ? antes.de : escrito;
       const url = new URL(original, window.location.href);
+      // um arquivo (com `download`) ou um endereço que não é http nem https (`blob:`) sai como veio: completá-lo cancela o download
+      if (a.hasAttribute("download") || (url.protocol !== "http:" && url.protocol !== "https:")) return;
       const aba = canonico(url.pathname);
       // a mesma tela (limpar um filtro), a execução (`?run=`) e o link que já diz o período ficam como vieram
       if (aba === canonico(window.location.pathname) || ["periodo", "de", "run"].some((c) => url.searchParams.has(c))) return;
