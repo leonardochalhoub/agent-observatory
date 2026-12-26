@@ -51,25 +51,25 @@ Papel: worker Caio | especialista-telas; leia a definição dele e atue como tal
 ## Pedido do dono
 Pedido da tarefa 345, 26/12, segunda folha (a primeira, T-20261222-bots-nota9, já entrou no painel-v1). O Designer deu 7,8; a meta é 9. Itens, na ordem:
 1. "Cabeçalho da gaveta (nome e Fechar) fixo (sticky) ao rolar, 1248 e 390."
-2. "Tarefas: \"Em andamento\" primeiro; concluídas mostram 10 e um botão \"Ver mais\" (44 px a 390)."
-3. "\"e mais N\" das sessões vira botão que mostra as outras (o servidor devolve todas as sessões próprias do período; a tela mostra 10 e expande)."
-4. "Por modelo: \"94% do custo\"."
+2. "Tarefas: 'Em andamento' primeiro; concluídas mostram 10 e um botão 'Ver mais' (44 px a 390)."
+3. "'e mais N' das sessões vira botão que mostra as outras (o servidor devolve todas as sessões próprias do período; a tela mostra 10 e expande)."
+4. "Por modelo: '94% do custo'."
 5. "o título de Onde e de Como diz que a barra é relativa ao maior, e o de Por modelo que é parte do custo."
 6. "Trilho da barra mais claro no tema claro, com contraste >= 3:1 entre preenchido e trilho nos dois temas (token)."
 7. "Sessões e modelos em colunas fixas (duração, modelo, custo), tabular-nums, custo com as mesmas casas na mesma lista (use format.ts; se precisar mexer nele, inclua), e rótulo dizendo que a data é o início."
-De carona: "a duração diz \"do primeiro ao último registro\"."
+De carona: "a duração diz 'do primeiro ao último registro'."
 
-Sem banco, preço ou texto de conversa novo. O servidor só deixa de cortar as sessões em 10; a conta do período é a mesma.
+Textos nos três idiomas; números por format.ts. Sem banco, preço ou texto de conversa novo. O servidor só deixa de cortar as sessões em 10; a conta do período é a mesma.
 
 ## Behavior
 - **B-1** — O cabeçalho da gaveta (nome e botão Fechar) fica no alto ao rolar, a 1248 e a 390 px: depois de descer até o fim, a linha do cabeçalho está no topo da gaveta (até 1 px de diferença) e o Fechar e o nome seguem visíveis [pedido: "Cabeçalho da gaveta (nome e Fechar) fixo (sticky) ao rolar, 1248 e 390."]
-- **B-2** — Em "Tarefas", a situação "Em andamento" vem primeiro; as outras seguem a ordem de hoje. A situação "Concluída" mostra 10 tarefas e, se tem mais, um botão "Ver mais" dentro do próprio bloco; o botão mostra todas e some [pedido: "\"Em andamento\" primeiro; concluídas mostram 10 e um botão \"Ver mais\""]
-- **B-3** — O "e mais N" das sessões é um botão: mostra as sessões que faltam (a tela começa com 10) e some. O servidor devolve todas as sessões próprias do período, a mais nova primeiro [pedido: "\"e mais N\" das sessões vira botão que mostra as outras (o servidor devolve todas as sessões próprias do período; a tela mostra 10 e expande)."]
-- **B-4** — "Por modelo" mostra a parte de cada modelo no custo do bot escrita como "94% do custo" (ou "menos de 1% do custo" abaixo de 0,5%); o modelo sem custo não tem parte [pedido: "Por modelo: \"94% do custo\"."]
+- **B-2** — Em "Tarefas", a situação "Em andamento" vem primeiro; as outras seguem a ordem de hoje. A situação "Concluída" mostra 10 tarefas e, se tem mais, um botão "Ver mais" dentro do próprio bloco; o botão mostra todas e some [pedido: "'Em andamento' primeiro; concluídas mostram 10 e um botão 'Ver mais'"]
+- **B-3** — O "e mais N" das sessões é um botão: mostra as sessões que faltam (a tela começa com 10) e some. O servidor devolve todas as sessões próprias do período, a mais nova primeiro [pedido: "'e mais N' das sessões vira botão que mostra as outras (o servidor devolve todas as sessões próprias do período; a tela mostra 10 e expande)."]
+- **B-4** — "Por modelo" mostra a parte de cada modelo no custo do bot escrita como "94% do custo" (ou "menos de 1% do custo" abaixo de 0,5%); o modelo sem custo não tem parte [pedido: "Por modelo: '94% do custo'."]
 - **B-5** — O título de "Onde" e o de "Como" dizem "· barra relativa ao maior"; o de "Por modelo" diz "· barra é parte do custo do bot". Os títulos são o próprio `h3`, com o texto da escala no mesmo título [pedido: "o título de Onde e de Como diz que a barra é relativa ao maior, e o de Por modelo que é parte do custo."]
 - **B-6** — O trilho da barra (`.bots-barra`) usa o token `--color-trilho`. No tema claro ele é mais claro que o de hoje, e em cada tema o preenchido (`--color-muted`) tem contraste de pelo menos 3:1 com o trilho [pedido: "Trilho da barra mais claro no tema claro, com contraste >= 3:1 entre preenchido e trilho nos dois temas (token)."]
 - **B-7** — "Sessões" e "Por modelo" são listas de colunas fixas: as sessões têm, nesta ordem, Início (a data, com o rótulo "Início" no cabeçalho), Duração, Modelo e Custo; o Por modelo tem modelo, custo e "% do custo". Os números são `font-variant-numeric: tabular-nums`, e o custo tem as mesmas casas decimais em toda a lista [pedido: "Sessões e modelos em colunas fixas (duração, modelo, custo), tabular-nums, custo com as mesmas casas na mesma lista (use format.ts; se precisar mexer nele, inclua), e rótulo dizendo que a data é o início."]
-- **B-8** — A duração do bloco de cima diz "do primeiro ao último registro" depois da medida [pedido: "a duração diz \"do primeiro ao último registro\"."]
+- **B-8** — A duração do bloco de cima diz "do primeiro ao último registro" depois da medida [pedido: "a duração diz 'do primeiro ao último registro'."]
 - **B-9** — A 390 px, "Ver mais" e "e mais N" têm 44 × 44 px no mínimo e a gaveta não rola de lado [pedido: "(44 px a 390)"]
 - **B-10** — Textos novos nos três idiomas em `src/i18n/casca.json`, com `t(...)` no JSX. Números só por `src/components/format.ts`; se o custo de lista precisa de uma função nova, ela entra no próprio `format.ts`. Em `BotGaveta.tsx` e `bots.css`, sem `toLocaleString`, `Intl`, cor fixa nem `rgba(` [pedido: "Textos nos três idiomas; números por format.ts"]
 
