@@ -1,11 +1,12 @@
 // F11: tarefas = itens do Orca. Cada despacho liga às execuções pelo `--dispatch-id` do preâmbulo do supervisor.
 import type { EstadoAgente } from "../lib/estado";
 import { papelDaPosicao, type Papel } from "../lib/papel";
+import { tempoDoGrupo, type TempoDoGrupo } from "./contas-tarefas";
 import type { OrcaItem, OrcaState } from "./adapters/orca";
 import { agoraDasTarefas, lerPassos, type Agora } from "./agora";
 import type { Db } from "./db";
 import { descendentesPorSpawn, estadosDe } from "./estados";
-import { alcance, clock, idDoDespacho, metricOfRuns, primeiroPedido, tituloDoDespacho, type Metric } from "./metrics";
+import { alcance, clock, idDoDespacho, metricOfRuns, primeiroPedido, tituloDoDespacho, trechosDasExecucoes, type Metric } from "./metrics";
 import { lePainel } from "./painel-arquivo";
 import type { QuemEsta } from "./quem-esta";
 import { FECHADOS, voltas } from "./volta";
@@ -393,6 +394,8 @@ export type DespachoArquitetura = Despacho & {
   ultimoEvento: string | null;
   /** o mesmo estado da caixa do supervisor (`runTree`); sem sessão, `null` */
   estadoAgente: EstadoAgente | null;
+  /** o tempo do despacho: a janela dele (início e fim do Orca) e o trabalho das sessões dentro dela; `total` segue com a vida das sessões */
+  tempo: TempoDoGrupo;
 };
 export interface Arquitetura {
   tarefa: TarefaComTotais;
@@ -424,10 +427,18 @@ export function tarefaArquitetura(db: Db, numero: number): Arquitetura | null {
       total,
       ultimoEvento: total.endedAt,
       estadoAgente: supervisor === null ? null : (estados.get(supervisor) ?? null),
+      tempo: tempoDoGrupo(trechosDasExecucoes(db, d.execucoes), janelaDoDespacho(d)),
     };
   });
   // a mesma soma de `tarefasComTotais`: cada sessão uma vez, mesmo que dois despachos a alcancem
   return { tarefa: { ...base, total: metricOfRuns(db, base.execucoes) }, despachos, agora, quem: null };
+}
+
+/** A janela do despacho em ms: início e fim do Orca; sem fim e ainda trabalhando, até agora. Sem a hora, `null`. */
+function janelaDoDespacho(d: Despacho): { inicio: number | null; fim: number | null } {
+  const inicio = d.inicio === null ? NaN : Date.parse(d.inicio);
+  const fim = d.fim !== null ? Date.parse(d.fim) : d.estado === "working" ? clock() : NaN;
+  return { inicio: Number.isFinite(inicio) ? inicio : null, fim: Number.isFinite(fim) ? fim : null };
 }
 
 /** Instantes ISO em ordem crescente; sem instante vai para o fim. */

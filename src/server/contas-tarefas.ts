@@ -52,6 +52,78 @@ export function duracaoUnida(trechos: Trecho[]): number {
   return total;
 }
 
+/** Hiato sem causa registrada: não se inventa causa. */
+export const SEM_REGISTRO = "sem registro";
+
+export interface Pausa {
+  inicio: string;
+  fim: string;
+  duracaoMs: number;
+  motivo: string;
+}
+
+/** Tempo de um grupo (execução, árvore ou despacho). `pausas` e `reinicios` são null sem cobertura de trabalho. */
+export interface TempoDoGrupo {
+  inicio: string | null;
+  fim: string | null;
+  decorridoMs: number | null;
+  trabalhoMs: number | null;
+  esperaMs: number | null;
+  pausas: Pausa[] | null;
+  reinicios: string[] | null;
+}
+
+const SEM_TEMPO: TempoDoGrupo = { inicio: null, fim: null, decorridoMs: null, trabalhoMs: null, esperaMs: null, pausas: null, reinicios: null };
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** Junta trechos que se sobrepõem ou têm hiato de até PAUSA_MS entre eles: o mesmo critério de `trechosDe`, entre execuções. */
+export function juntaTrechos(trechos: Trecho[]): Trecho[] {
+  const juntos: Trecho[] = [];
+  for (const [a, b] of [...trechos].sort((x, y) => x[0] - y[0])) {
+    const ultimo = juntos.at(-1);
+    if (ultimo && a - ultimo[1] <= PAUSA_MS) ultimo[1] = Math.max(ultimo[1], b);
+    else juntos.push([a, b]);
+  }
+  return juntos;
+}
+
+/**
+ * Tempo de um grupo pelos trechos de trabalho de todas as suas execuções (sobreposição conta uma vez).
+ * Com `janela` completa (o despacho), início e fim são a janela, e trabalho, espera e pausas saem dos trechos dentro dela.
+ * Sem janela completa (a árvore), o início é o 1º trabalho; sem trabalho, tudo é nulo.
+ */
+export function tempoDoGrupo(trechos: Trecho[], janela: { inicio: number | null; fim: number | null }): TempoDoGrupo {
+  const completa = janela.inicio !== null && janela.fim !== null;
+  const dentro: Trecho[] = completa
+    ? trechos.flatMap(([a, b]): Trecho[] => {
+        const x = Math.max(a, janela.inicio!);
+        const y = Math.min(b, janela.fim!);
+        return x <= y ? [[x, y]] : [];
+      })
+    : trechos;
+  const cobertos = juntaTrechos(dentro);
+  if (!cobertos.length && !completa) return SEM_TEMPO;
+  const ultimo = cobertos.at(-1)?.[1];
+  const inicio = completa ? janela.inicio! : cobertos[0]![0];
+  const fim = completa ? janela.fim! : Math.max(janela.fim ?? -Infinity, ultimo!);
+  const decorridoMs = fim - inicio;
+  if (!cobertos.length) return { inicio: iso(inicio), fim: iso(fim), decorridoMs, trabalhoMs: null, esperaMs: null, pausas: null, reinicios: null };
+  const pausa = (a: number, b: number): Pausa => ({ inicio: iso(a), fim: iso(b), duracaoMs: b - a, motivo: SEM_REGISTRO });
+  const pausas: Pausa[] = [];
+  for (let i = 1; i < cobertos.length; i++) pausas.push(pausa(cobertos[i - 1]![1], cobertos[i]![0]));
+  if (fim - ultimo! > PAUSA_MS) pausas.push(pausa(ultimo!, fim));
+  const trabalhoMs = duracaoUnida(cobertos);
+  return {
+    inicio: iso(inicio),
+    fim: iso(fim),
+    decorridoMs,
+    trabalhoMs,
+    esperaMs: decorridoMs - trabalhoMs,
+    pausas,
+    reinicios: cobertos.slice(1).map(([a]) => iso(a)),
+  };
+}
+
 export interface SessaoDoPapel {
   kind: string;
   role: string | null;

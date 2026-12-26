@@ -10,7 +10,7 @@ import { bucketKey, formatDateTime, periodRange, type Bucket, type PeriodKey } f
 import { orcaParadoDesde } from "../lib/fontes";
 import { comHora } from "../lib/titulo";
 import { agoraDaSessao, lerPassos, type Agora } from "./agora";
-import { duracaoUnida, papeisDasArvores, resumoDaMedida, trechosDe, type Medida, type SessaoDoPapel, type Trecho } from "./contas-tarefas";
+import { duracaoUnida, papeisDasArvores, resumoDaMedida, tempoDoGrupo, trechosDe, type Medida, type SessaoDoPapel, type TempoDoGrupo, type Trecho } from "./contas-tarefas";
 import type { Db } from "./db";
 import { estadosDe, folhasEmTeste } from "./estados";
 import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "./factories";
@@ -703,7 +703,42 @@ export function lastEffort(list: Call[]): string | null {
   return com.length ? com[com.length - 1]!.effort : null;
 }
 
-export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null } {
+/**
+ * Trechos de trabalho das execuções `ids`: os instantes de cada uma (usage e event) pelo `trechosDe`, mais cada
+ * chamada–resultado (mesmo `ref` na mesma execução), que conta mesmo quando passa do limite de pausa. Sem registro, `[]`.
+ */
+export function trechosDasExecucoes(db: Db, ids: number[]): Trecho[] {
+  if (!ids.length) return [];
+  const porRun = new Map<number, number[]>();
+  const anota = (id: number, ts: string | null) => {
+    const t = Date.parse(ts ?? "");
+    if (!Number.isFinite(t)) return;
+    const lista = porRun.get(id);
+    if (lista) lista.push(t);
+    else porRun.set(id, [t]);
+  };
+  for (const u of rows(db, `SELECT run_id, ts FROM usage WHERE run_id IN (${marks(ids)})`, ...ids)) anota(u.run_id, u.ts);
+  const chamadas = new Map<string, number>();
+  const pares: Trecho[] = [];
+  for (const e of rows(db, `SELECT run_id, ts, type, ref FROM event WHERE run_id IN (${marks(ids)}) ORDER BY id`, ...ids)) {
+    anota(e.run_id, e.ts);
+    const t = Date.parse(e.ts ?? "");
+    if (e.ref === null || !Number.isFinite(t)) continue;
+    const chave = `${e.run_id}|${e.ref}`;
+    if (e.type === "tool_call") {
+      if (!chamadas.has(chave)) chamadas.set(chave, t);
+    } else if (e.type === "tool_result") {
+      const ini = chamadas.get(chave);
+      if (ini !== undefined && t >= ini) {
+        pares.push([ini, t]);
+        chamadas.delete(chave);
+      }
+    }
+  }
+  return [...[...porRun.values()].flatMap((instantes) => trechosDe(instantes)), ...pares];
+}
+
+export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[]; edges: Edge[]; groups: Group[]; total: Metric; totalRuns: number[]; judges: Metric; agora: Agora[] | null; tempo: TempoDoGrupo } {
   const outgoing = db.raw.prepare("SELECT from_id, to_id, kind, evidence, inferred, origin_removed FROM edge WHERE from_id = ? ORDER BY to_id, kind");
   const edges: Edge[] = [];
   const ids = new Set([rootRunId]);
@@ -783,7 +818,13 @@ export function runTree(db: Db, rootRunId: number): { root: number; nodes: Node[
   });
   // o total e a fonte dele usam as mesmas execuções: handoff fica de fora dos dois
   const totalRuns = reach(rootRunId, judges);
-  return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans), agora };
+  // o tempo da árvore: do 1º trabalho das execuções do total até o fim delas (uma ativa vai até agora); sem trabalho, nulo
+  const doTotal = new Set(totalRuns);
+  const noTotal = base.filter((n) => doTotal.has(n.id));
+  const finais = noTotal.flatMap((n) => (n.endedAt ? [Date.parse(n.endedAt)] : [])).filter(Number.isFinite);
+  const fim = noTotal.some((n) => n.status === "running") ? clock() : finais.length ? Math.max(...finais) : null;
+  const tempo = tempoDoGrupo(trechosDasExecucoes(db, totalRuns), { inicio: null, fim });
+  return { root: rootRunId, nodes, edges, groups, total: sum(totalRuns), totalRuns, judges: metric([...judges].flatMap((x) => byRun.get(x) ?? []), spans), agora, tempo };
 }
 
 /**
