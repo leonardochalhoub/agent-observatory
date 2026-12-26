@@ -227,6 +227,7 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `id`: lowercase letters, numbers and hyphen. `nome` and `repos` are required. `resumo` is optional.
 - `repos` takes the **name** of the repository (the folder's name), not the path. A repository can belong to only one factory.
 - Without the file, the screen warns `Não encontrei o arquivo factories.yaml.` and everything goes under "No factory".
+- Above the cards, the Factory flow shows what is at each stage right now; click a stage to open its list. A stage with no source says "no data".
 
 ## Privacy 🔒
 
