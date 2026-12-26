@@ -242,3 +242,18 @@ test("QC-9 (B-3, R-14): a 390 px, sem ninguém esperando, a faixa abre alinhada 
     expect(await semRolagem(page), "a página não rola de lado").toBe(true);
   }
 });
+
+test("QC-12 (tarefa 339): a 390 px, no cabeçalho da coluna o resumo fica abaixo do nome e o filtro abaixo do resumo, sem um cobrir o outro", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abre(browser, app.url("/"), 390, 844, "light");
+  for (const id of ["andamento", "esperando"]) {
+    await opcao(page, id).click();
+    const cab = coluna(page, id).locator(".quadro-coluna-cab");
+    const caixa = async (q: string) => (await cab.locator(q).boundingBox())!;
+    const [nome, total, resumo, filtro] = [await caixa("h3"), await caixa(".quadro-total"), await caixa(".quadro-resumo"), await caixa(".quadro-filtro")];
+    expect(resumo.y, `${id}: resumo abaixo do nome`).toBeGreaterThanOrEqual(nome.y + nome.height - 0.5);
+    expect(filtro.y, `${id}: filtro abaixo do resumo`).toBeGreaterThanOrEqual(resumo.y + resumo.height - 0.5);
+    // nome e número lado a lado: o vão da grade é de 8 px
+    expect(total.x - (nome.x + nome.width), `${id}: número junto do nome`).toBeCloseTo(8, 0);
+  }
+});
