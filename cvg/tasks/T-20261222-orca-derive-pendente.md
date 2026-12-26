@@ -28,9 +28,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T22:06:52Z
 evidence_refs: []
 
 tests:
@@ -39,6 +39,10 @@ signed_off: true
 signed_off_by: supervisor:Amélia
 signed_off_at: 2026-12-26T22:01:43Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:37f2b9285be361df1ad5b14aed03dca2c2af22acefbe164aebd1dbea9c448a19
+accepted_tier: 1
+accepted_attempt_id: 548c0769-e2ea-4658-8762-8f7f9c8cd736
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:37f2b9285be361df1ad5b14aed03dca2c2af22acefbe164aebd1dbea9c448a19
+acceptance_record_digest: sha256:d61316790b82019632a65a7e325d7148b5ad88e2957fc15d2792ff20fd270e01
 ---
 Papel: worker Rui | especialista-dados-ts.
 
