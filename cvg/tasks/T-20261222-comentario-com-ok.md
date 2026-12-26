@@ -73,6 +73,7 @@ Papel: worker Bia | nextjs-developer.
 - **B-8** — A aba Conversa mostra, abaixo da lista e acima de "Seu comentário", cada rascunho que espera com o rótulo "Aguardando seu ok" e os botões "Publicar" e "Não publicar"; o que está em espera mostra "Em espera (não publicado)" e nenhum botão. A fala do supervisor mostra o nome em `<b>` (já vem assim, sem outro `<b>`), na ordem do tempo (mais recentes primeiro, como a aba), como texto de React. Mensagens: "Publicado e avisado ao bot.", "Publicado, não avisado: {motivo}.", "Em espera: o rascunho não foi publicado.", e as recusas de 403, 404, 409 e falha. Um envio por vez. [pedido: "Com ok, publica e a tarefa acaba; sem ok, fica em espera"]
 - **B-9** — Um `[Abrir](javascript:...)` escrito à mão no arquivo não vira link na tela: sai como texto. [pedido: "Padrão conciso, com evidências e links"]
 - **B-10** — Os três README descrevem o comando, o limite de 600 letras, os links aceitos e o que é publicar e não publicar; `scripts/` lista `rascunho`; `package.json` tem `"rascunho": "tsx scripts/rascunho.ts"`. `docs.spec.ts`, `idioma.spec.ts` e `idioma-principal.spec.ts` passam. Os textos novos entram em `src/i18n/comentario.json`, sem repetir chave de outra tabela; `conversa.json` não muda. [pedido: "Com ok, publica e a tarefa acaba; sem ok, fica em espera"]
+- **B-11** — Na coluna da conversa, `PainelPontos`, `Rascunhos` e `ComentarioDono` são irmãos: cada um tem a sua `key` (por exemplo `pontos-`, `rascunhos-` e `comentario-` mais o número). Com a mesma `key`, o React duplica o bloco na tela. No máximo um `key={h.numero}` no arquivo. [pedido: "Com ok, publica e a tarefa acaba; sem ok, fica em espera"]
 
 ## Onde mexer (arquivo e função)
 - `scripts/rascunho.ts` (novo): B-1. Lê o arquivo ou `-`, `validaRascunho`, `redact`, `gravaRascunho`.
@@ -139,7 +140,7 @@ success_criteria:
     description: "tipos; comando (600, 601, link, redação, sem gravar na recusa); histórico com rascunhos; decisão (argv, corpo fixo, desligar, limite, falha, recusas 403/400/404/409/413); docs e textos; conversas (CV-7 sem a chave nova)"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-10]
+    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-10, B-11]
     terminal: true
     expected_duration_sec: 120
   - id: eval_2
