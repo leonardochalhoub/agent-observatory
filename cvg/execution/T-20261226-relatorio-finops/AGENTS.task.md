@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261226-relatorio-finops.md`
 - **Contract:** `cvg/execution/T-20261226-relatorio-finops/execution-profile.yaml`
-- **Epoch:** `T-20261226-relatorio-finops@fe2913ca580f`
+- **Epoch:** `T-20261226-relatorio-finops@2a140ce307ac`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
