@@ -66,9 +66,9 @@ test("FT-2: um cartão por factory, na ordem que o servidor manda, e o do que n�
   await expect(page.getByTestId("factory-link")).toHaveText(["Factory Horta do Bairro", "Factory Padaria", "Factory Museu", "Factory", "Sem factory"]);
   await expect(page.getByTestId("factory-estado")).toHaveText(["●Trabalhando agora", "◐Esperando você", "○Parada há 3 dias", "–Ainda sem registro"]);
   const agora = cartoes(page).getByTestId("factory-agora");
-  await expect(agora.nth(0)).toHaveText("3 agentes em Canteiro novo com um título comprido o bastante para ocupar duas linhas do cartão e mais 1 tarefa");
-  await expect(agora.nth(1)).toHaveText("Espera a sua resposta em Preço do pão");
-  await expect(agora.nth(2)).toHaveText(/^Última atividade em \d\d\/\d\d \d\d:\d\d$/);
+  await expect(agora.nth(0)).toHaveText("●Em andamento3 agentes em Canteiro novo com um título comprido o bastante para ocupar duas linhas do cartão e mais 1 tarefa");
+  await expect(agora.nth(1)).toHaveText("◐Esperando vocêEspera a sua resposta em Preço do pão");
+  await expect(agora.nth(2)).toHaveText(/^Última atividade em \d\d\/\d\d\/\d{4} \d\d:\d\d$/);
   await expect(agora.nth(3)).toHaveText("Nenhum agente dela apareceu no painel ainda");
   expect(await numeros(cartoes(page).nth(0))).toEqual({ "em andamento": "3 agora", "esperando você": "1 agora", "concluídas": "11 nesta semana" });
   expect(await numeros(cartoes(page).nth(1))).toEqual({ "em andamento": "0 agora", "esperando você": "1 agora", "concluídas": "1 nesta semana" });

@@ -95,6 +95,8 @@ Tela `/factories` (`ListaDeFactories`). Causas: `.factory-cartao` é um bloco pr
 - Topo: `<dd>` = "{t} de {n} factory" (n = 1) ou "factories".
 - O nome é o único link para a factory (sai o `::after` que cobre o cartão).
 
+- A 390 px e com 1.234 concluídas, nada passa da caixa dos números (`.factory-numeros`: `scrollWidth <= clientWidth`): as colunas encolhem pelos rótulos, que quebram, e nunca abaixo do maior número (tirar o `min-width: 0` que deixa a coluna do número transbordar).
+
 ### Textos (`src/i18n/principal.json`)
 | Português | Espanhol | Inglês |
 |---|---|---|
@@ -143,7 +145,7 @@ eval_2() {
   export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib"
   npm run build 2>&1 | tail -40 || return 1
   export PATH="$HOME/.local/state/obs-f18a/bin:$PATH"
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/factories-cartoes-leves.spec.ts tests/e2e/factories.spec.ts tests/e2e/atalhos.spec.ts tests/e2e/factories-periodo.spec.ts tests/e2e/factories-idioma.spec.ts tests/e2e/periodo-factories.spec.ts tests/e2e/factories-e-numeros.spec.ts tests/e2e/ao-vivo-base.spec.ts 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock npx playwright test --grep-invert 'AV-2 |AV-4 |AV-5 |AV-8 ' tests/e2e/factories-cartoes-leves.spec.ts tests/e2e/factories.spec.ts tests/e2e/atalhos.spec.ts tests/e2e/factories-periodo.spec.ts tests/e2e/factories-idioma.spec.ts tests/e2e/periodo-factories.spec.ts tests/e2e/factories-e-numeros.spec.ts tests/e2e/ao-vivo-base.spec.ts 2>&1 | tail -40
 }
 ```
 

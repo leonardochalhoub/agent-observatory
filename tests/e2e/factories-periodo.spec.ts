@@ -43,7 +43,7 @@ const numeros = (alvo: any): Promise<Record<string, string>> => alvo.evaluate((e
 const nomes = (page: Page) => page.getByTestId("factory-link").allTextContents();
 
 test("FPE-1: trocar o período muda concluídas, agentes e tokens de cada cartão e de Sem factory, e os três atalhos vão para o mesmo período", async ({ browser, start }) => {
-  const { page, pedidos } = await abre(browser, await start());
+  const { page, pedidos } = await abre(browser, await start(), { caminho: "/factories?periodo=mes" });
   await expect(cartoes(page)).toHaveCount(3);
   expect(await numeros(cartoes(page).nth(0))).toMatchObject({ "concluídas": "3 neste mês" });
   await page.getByTestId("periodo-semana").click();

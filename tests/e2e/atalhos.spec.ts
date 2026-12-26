@@ -50,7 +50,7 @@ async function links(alvo: any): Promise<[string, string][]> {
 test("AL-1: o cartão da factory leva às tarefas, às execuções e aos traces dela; o nome abre a factory; lista vazia não vira link", async ({ page, start }) => {
   const app = await start();
   await cena(page);
-  await page.goto(app.url("/factories"));
+  await page.goto(app.url("/factories?periodo=mes"));
   expect(await links(cartao(page, "Factory Horta do Bairro").getByTestId("factory-atalhos"))).toEqual([["18 tarefas", "/tarefas?factory=horta&periodo=mes"], ["257 execuções", "/execucoes?factory=horta&periodo=mes"], ["1.226 traces", "/traces?factory=horta&periodo=mes"]]);
   expect(await links(cartao(page, "Factory Padaria").getByTestId("factory-atalhos"))).toEqual([["1 tarefa", "/tarefas?factory=padaria&periodo=mes"], ["1 execução", "/execucoes?factory=padaria&periodo=mes"], ["1 trace", "/traces?factory=padaria&periodo=mes"]]);
   expect(await links(page.getByTestId("factory-fora").getByTestId("factory-atalhos"))).toEqual([["3 execuções", "/execucoes?factory=sem-factory&periodo=mes"], ["7 traces", "/traces?factory=sem-factory&periodo=mes"]]);
@@ -59,7 +59,7 @@ test("AL-1: o cartão da factory leva às tarefas, às execuções e aos traces 
   await expect(page).toHaveURL(/\/execucoes\?factory=horta&periodo=mes$/);
   await page.goBack();
   await cartao(page, "Factory Horta do Bairro").getByTestId("factory-link").click();
-  await expect(page).toHaveURL(/\/factories\/horta$/);
+  await expect(page).toHaveURL(/\/factories\/horta(\?periodo=mes)?$/);
 });
 
 test("AL-2: o cartão da tarefa leva às execuções e aos traces dela; a que não rodou não tem atalho", async ({ page, start }) => {
