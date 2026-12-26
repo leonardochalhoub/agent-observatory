@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/prontas-arquivo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T20:25:37Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:374b8a0eea7c2570e45c1d9149e4fea46e34357c3e50f987a7210cdc15d01f1d
 ---
 Papel: worker Otto | especialista-dados-ts.
 
