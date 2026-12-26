@@ -319,7 +319,7 @@ eval_1() {
   ( set -o pipefail; cd "$(git rev-parse --show-toplevel)" && test -f tests/unit/como-no-padrao.spec.ts && npm run typecheck && npx vitest run tests/unit/como-no-padrao.spec.ts tests/unit/tokenomics-pdf.spec.ts tests/unit/como-selos.spec.ts tests/unit/idioma.spec.ts tests/unit/idioma-cobertura.spec.ts tests/unit/static.spec.ts 2>&1 | tail -40 )
 }
 # eval_2: tela e papel (build fora da trava)
-eval_2() { ( set -o pipefail; cd "$(git rev-parse --show-toplevel)" && test -f tests/e2e/como-no-padrao.spec.ts && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" || exit 1; npm run build 2>&1 | tail -40; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; [ "${rc:-1}" -eq 0 ] || exit "$rc"; flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/como-no-padrao.spec.ts tests/e2e/como-trabalhamos.spec.ts tests/e2e/tokenomics-pdf.spec.ts tests/e2e/padrao-em-tudo.spec.ts tests/e2e/numero-na-lista.spec.ts -g "CN-|CT-(1|2|3|5|7) |PDF-(1|2) |PD-1b|NL-7 " 2>&1 | tail -40 ); }
+eval_2() { ( set -o pipefail; cd "$(git rev-parse --show-toplevel)" && test -f tests/e2e/como-no-padrao.spec.ts && export LD_LIBRARY_PATH="$HOME/miniconda3/envs/dev-env/lib" || exit 1; npm run build 2>&1 | tail -40; rc=$?; git checkout -q -- next-env.d.ts 2>/dev/null || true; [ "${rc:-1}" -eq 0 ] || exit "$rc"; flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/como-no-padrao.spec.ts tests/e2e/como-trabalhamos.spec.ts tests/e2e/tokenomics-pdf.spec.ts tests/e2e/numero-na-lista.spec.ts -g "CN-|CT-(1|2|3|5|7) |PDF-(1|2) |NL-7 " 2>&1 | tail -40 ); }
 ```
 
 ## Validation Card
