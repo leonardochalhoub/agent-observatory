@@ -9,7 +9,7 @@ import { donasDe, lerDeclaracao, SEM_FACTORY, type Declaracao } from "./factorie
 import { entradasDasFactories, ingestStatus, resumoPorFactory, type ResumoDoPeriodo } from "./metrics";
 import { trabalhoDeAgente } from "./tokenomics";
 
-export const PERIODOS = ["dia", "semana", "mes", "6meses"] as const satisfies readonly PeriodoDeCalendario[];
+export const PERIODOS = ["24h", "dia", "ontem", "semana", "mes", "6meses", "12meses", "geral"] as const satisfies readonly PeriodoDeCalendario[];
 export type Periodo = (typeof PERIODOS)[number];
 
 /** Uma folha (com as repetições reunidas), na hora da primeira linha dela no registro. */
@@ -80,7 +80,8 @@ function leitura(db: Db, agora: Date) {
 export function dashboard(db: Db, periodo: Periodo | "intervalo", agoraEntrada: Date | string, declaracao: Declaracao = lerDeclaracao(), dona: Map<number, string> = donasDe(db).dona, custom?: { from: string; to: string }) {
   const agora = new Date(agoraEntrada);
   const atual = periodRange(periodo, agora, custom);
-  const trecho = periodo === "intervalo" ? null : trechoAnterior(periodo, agora);
+  // "geral" começa no começo: não há período anterior
+  const trecho = periodo === "intervalo" || periodo === "geral" ? null : trechoAnterior(periodo, agora);
   // sem o dado desde o início do trecho, a comparação seria com um período incompleto: não há comparação
   const primeiro = primeiroDado(db);
   const semComparacao =

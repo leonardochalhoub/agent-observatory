@@ -131,13 +131,14 @@ export function Periodo({
     onAplica({ de: checagem.de, ate: checagem.ate });
     fecha();
   };
-  const rotuloDoEscopo = aplicado ? textoDoIntervalo(aplicado) : t(PERIODOS.find(([chave]) => chave === escolhido)?.[1] ?? "Semana");
+  // "24 h" é só o texto do botão; por extenso é "Últimas 24 horas"
+  const rotuloDoEscopo = aplicado ? textoDoIntervalo(aplicado) : escolhido === "24h" ? t("Últimas 24 horas") : t(PERIODOS.find(([chave]) => chave === escolhido)?.[1] ?? "Semana");
 
   return (
     <div className="periodo">
       <div role="group" aria-label={t("Período")} className="dashboard-periodos">
         {PERIODOS.map(([chave, rotulo]) => (
-          <button key={chave} type="button" data-testid={`periodo-${chave}`} aria-pressed={escolhido === chave} onClick={() => onEscolhe(chave)}>
+          <button key={chave} type="button" data-testid={`periodo-${chave}`} title={chave === "24h" ? t("Últimas 24 horas") : undefined} aria-pressed={escolhido === chave} onClick={() => onEscolhe(chave)}>
             {t(rotulo)}
           </button>
         ))}

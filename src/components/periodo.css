@@ -3,6 +3,11 @@
 /* à direita da linha do título; o grupo quebra em linhas e o escopo e o aviso ficam abaixo, alinhados à direita */
 .periodo { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; max-width: 100%; }
 .periodo .dashboard-periodos { max-width: 100%; justify-content: flex-end; }
+/* botões pequenos: 44 px de toque abaixo de 1200 px, 28 px daí para cima */
+.periodo .dashboard-periodos button { box-sizing: border-box; min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
+@media (min-width: 1200px) {
+  .periodo .dashboard-periodos button { min-width: 0; min-height: 28px; height: 28px; }
+}
 .periodo-escopo, .periodo-aviso { margin: 0; font-size: 12px; line-height: 16px; color: var(--color-muted); }
 /* texto do aviso na cor de corpo: o laranja do tema fica abaixo de 4,5:1 sobre o fundo claro (--color-canvas) */
 .periodo-aviso { color: var(--color-body); }
@@ -41,12 +46,9 @@
 /* Execuções e Traces (item 243, parte 3): o grupo da lista sobe para a faixa de 900 px para cima, à direita, numa linha de 40 px, como o do Dashboard.
    O clique passa por baixo do bloco (pointer-events) e só o grupo e o escopo recebem o clique, para o menu ao lado não ser coberto. Abaixo de 900 px fica na linha de cima da página. */
 .periodo-da-lista { display: flex; justify-content: flex-end; }
-/* 36 px cabem na faixa de 40 px; o celular (até 600 px) segue com o alvo de toque de 44 px do Dashboard */
-@media (min-width: 601px) {
-  .periodo-da-lista .dashboard-periodos button { min-height: 36px; }
-}
 @media (min-width: 900px) {
-  .faixa ~ .shell .periodo-da-lista { position: relative; align-items: center; height: 40px; margin: -48px 0 22px; padding-left: 400px; pointer-events: none; }
+  /* 44 px de altura (o botão de toque); as margens somam o mesmo que antes, e a lista não desce */
+  .faixa ~ .shell .periodo-da-lista { position: relative; align-items: center; height: 44px; margin: -50px 0 20px; padding-left: 400px; pointer-events: none; }
   .faixa ~ .shell .periodo-da-lista > * { pointer-events: auto; }
   /* com o aviso de dado velho acima, a linha fica no lugar dela */
   .faixa ~ .shell:has(> .stale) .periodo-da-lista { margin-top: 0; padding-left: 0; }

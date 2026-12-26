@@ -5,7 +5,7 @@ export type PeriodKey = (typeof CHAVES_DE_PERIODO)[number];
 export type Bucket = "hour" | "day" | "week";
 
 /** Os períodos da aba Factories, das listas e da API: a ordem é a dos botões. */
-export const PERIODOS = ["dia", "semana", "mes", "6meses"] as const;
+export const PERIODOS = ["24h", "dia", "ontem", "semana", "mes", "6meses", "12meses", "geral"] as const;
 export type Periodo = (typeof PERIODOS)[number];
 /** O período de um texto (da URL); outro valor, `null`. */
 export function lePeriodo(valor: string | null): Periodo | null {
