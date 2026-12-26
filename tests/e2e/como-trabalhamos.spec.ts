@@ -115,9 +115,9 @@ test("CT-1 (A-1, R-1): o botão troca de visão pelo endereço, o Voltar do nave
   await page.goto(app.url("/agile?q=sementes&medida=pontos"));
   const visoes = page.locator(".agile-visoes");
   await expect(visoes).toBeVisible();
-  // o botão fica na linha do título: o centro dele e o do h1 estão a menos de 20 px
-  const [titulo, grupo] = await Promise.all([page.locator(".agile-cab h1").boundingBox(), visoes.boundingBox()]);
-  expect(Math.abs(titulo!.y + titulo!.height / 2 - (grupo!.y + grupo!.height / 2))).toBeLessThan(20);
+  // o botão fica na primeira linha do cabeçalho (o título só existe para o leitor de tela e não marca a linha)
+  const [cabecalho, grupo] = await Promise.all([page.locator(".agile-cab").boundingBox(), visoes.boundingBox()]);
+  expect(grupo!.y - cabecalho!.y).toBeLessThan(20);
 
   await visoes.getByRole("button", { name: tx("pt", "Como trabalhamos") }).click();
   await expect(page).toHaveURL(/visao=como/);

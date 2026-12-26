@@ -30,7 +30,6 @@
 
 /* linha do título */
 .agile-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
-.agile-cab h1 { margin: 0 8px 0 0; font-size: 20px; line-height: 28px; font-weight: 600; color: var(--color-ink); }
 .agile-busca { position: relative; display: inline-flex; align-items: center; color: var(--fraco); }
 @media (min-width: 701px) { .agile .agile-cab > .agile-busca { flex: 1 1 120px; max-width: 216px; } .agile .agile-cab .agile-busca input { width: 100%; } }
 .agile-busca > svg { position: absolute; left: 10px; pointer-events: none; }
