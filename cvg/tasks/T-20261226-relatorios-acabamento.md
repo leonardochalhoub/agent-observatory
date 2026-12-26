@@ -36,14 +36,18 @@ execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Lia
 signed_off_at: 2026-12-26T11:49:58Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T11:57:36Z
 evidence_refs: []
 
 tests:
   na: "teste comitado antes da assinatura"
 signed_off_sig: hmac-sha256-v3:705d1b9b:288b64fdeb07723a1f57329797c7529d6a6a1cc31b213e5ffe26113e1ec13521
+accepted_tier: 1
+accepted_attempt_id: b1b63679-8582-40db-b14d-660469280bc9
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:288b64fdeb07723a1f57329797c7529d6a6a1cc31b213e5ffe26113e1ec13521
+acceptance_record_digest: sha256:3e7ae2e400291ab030184ea488436233fe94c9e2e1b17c51fb47c7dc71d37302
 ---
 
 # Acabamento dos botões e do relatório impresso
