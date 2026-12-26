@@ -1,0 +1,15 @@
+src/app/execucoes/page.tsx
+src/app/finops/page.tsx
+src/app/ingestao/page.tsx
+src/app/layout.tsx
+src/app/page.tsx
+src/app/tarefas/page.tsx
+src/app/traces/[id]/page.tsx
+src/app/traces/page.tsx
+src/components/Announcer.tsx
+src/components/Marca.tsx
+src/components/Periodo.tsx
+src/components/TextoDoItem.tsx
+src/components/Titulo.tsx
+src/components/TraceDetalhe.tsx
+src/components/agile-pecas.tsx
