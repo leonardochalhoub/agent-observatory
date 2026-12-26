@@ -38,7 +38,7 @@ tracker_ref: (none)
 execution_backend: any
 signed_off: true
 signed_off_by: dono:item-335:e4809
-signed_off_at: 2026-12-26T11:21:06Z
+signed_off_at: 2026-12-26T11:57:05Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -49,7 +49,7 @@ tests:
     - tests/e2e/pessoas-tela.spec.ts
     - tests/e2e/convite.spec.ts
     - tests/unit/pessoas-tela.spec.ts
-signed_off_sig: hmac-sha256-v3:705d1b9b:6ae611f75564d0ab824aa3e661593c670ce19c73fb50c382163ce851fd6e6dd6
+signed_off_sig: hmac-sha256-v3:705d1b9b:2d840ee4ee1c9c73e961c6eb11cb138aee27410377a94cee34a8a37f12eb3ca7
 ---
 
 # Convite, lista de pessoas e subtarefas como na amostra aprovada
