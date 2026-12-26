@@ -9,6 +9,7 @@ import { AoVivo } from "./AoVivo";
 import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, int, tk, usd } from "./format";
 import { useIdioma } from "./Idioma";
+import { Sigla } from "./Sigla";
 import { localAtual, t, type Chave } from "@/lib/idioma";
 import type { Trabalho } from "@/server/agile/trabalho";
 import FONTES from "@/i18n/fontes.json";
@@ -211,7 +212,10 @@ export function PaginaDoEpico({ chave }: { chave: string }) {
           </nav>
           {pilula}
         </div>
-        <h1 className="ep-nome">{e.nome}</h1>
+        <div className="sg-nome sg-titulo">
+          <Sigla chave={e.chave} />
+          <h1 className="ep-nome">{e.nome}</h1>
+        </div>
         {e.objetivo && <p className="ep-objetivo">{e.objetivo}</p>}
         <div className="ep-fita" aria-hidden="true" />
         <div className="ep-grade">
