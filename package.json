@@ -13,6 +13,7 @@
     "ingest": "tsx scripts/ingest.ts",
     "reconcile": "tsx scripts/reconcile.ts",
     "horas": "tsx scripts/horas.ts",
+    "rascunho": "tsx scripts/rascunho.ts",
     "version": "npm run horas && git add docs/horas.json README.md README.pt-BR.md README.es.md"
   },
   "dependencies": {

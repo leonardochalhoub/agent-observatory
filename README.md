@@ -297,6 +297,7 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 - 👥 **Agents**: who they are, how much they work and how much they cost?
 - 🤖 **Bots**: which bots do we use, where, how, and what do they cost?
 - 🧩 **Task Types**: how long, how much and how many tests does each task type take, and what falls outside the norm?
+- 🔗 **Lineage**: where each table and column comes from, and how they connect.
 
 ### Inside a task and a trace
 
@@ -307,6 +308,8 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 _Each card is an agent, with model, state and value; the lines show who called whom. Tap to enlarge._
 
 **Comment on a task.** Under the list in **Conversation**, the **Your comment** field keeps your note in the panel, and it is still there after a reload. With **Notify the bot** checked (it starts checked), the panel also sends the note to the task's owner bot through Orca. Uncheck the box to keep one comment from notifying the bot. To turn it off for good, set `avisar_bot` to `false` in `config/observatory.json`. The panel notifies at most 10 times an hour; past that, the comment is still saved and the screen says it was not notified.
+
+**Supervisor's draft.** `npm run rascunho -- <task number> <file or ->` saves a draft from the supervisor on the task. It reads the text from a file or from the standard input, never from an argument. A draft has at most 600 letters and needs at least one link `[name](address)`; only `http`, `https` or a path of this panel pass (anything else, such as `javascript:`, is refused, and on screen a link that does not pass shows as plain text). The draft waits in **Conversation** marked **Waiting for your OK**, with the buttons **Publish** and **Don't publish**. **Publish** puts the text in the conversation as the supervisor's message and notifies the owner bot with a short fixed message that does not include the draft's text; the 10-per-hour limit applies. **Don't publish** keeps the draft on hold and notifies no one. Nothing goes to Orca without your Publish.
 
 **A trace** shows the request and the response at a glance. The rest sits behind buttons, such as **More details**, and the whole trace comes out in **Download JSON**.
 
@@ -391,7 +394,7 @@ flowchart TB
 | Folder | What is in it |
 |---|---|
 | `config/` | Your configuration and the price table |
-| `scripts/` | The `ingest`, `reconcile` and `horas` commands |
+| `scripts/` | The `ingest`, `reconcile`, `horas` and `rascunho` commands |
 | `src/server/` | Reading of the sources, database and calculations |
 | `src/app/` | Pages and API addresses |
 | `src/components/` | The screens |

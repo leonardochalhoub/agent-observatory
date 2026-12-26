@@ -29,6 +29,13 @@
 .vg-modelo { opacity: .9; font-weight: 500; }
 .vg-dados:is(:hover, :focus-visible) > span { opacity: 1; }
 
+/* status da leitura do quadro (B-1): na linha do olho, entre ele e o custo; 28 px de altura, a linha não muda. Abaixo de 1200 px só o ícone aparece (o texto segue para o leitor de tela), para a linha não quebrar e empurrar o quadro */
+.vigia-quadro { position: relative; display: inline-flex; flex: none; align-items: center; gap: 4px; height: 28px; font-size: 12px; line-height: 16px; color: var(--color-muted); white-space: nowrap; }
+.vigia-quadro svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 1199px) {
+  .vigia-quadro-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
 /* cartão e erro: abaixo da linha; o padding de cima é a ponte do mouse até eles */
 .vigia-flutua { position: absolute; left: 0; top: 100%; z-index: 20; display: grid; gap: 4px; width: min(300px, calc(100vw - 16px)); padding-top: 4px; }
 .vigia-erro { padding: 6px 10px; background: var(--color-subtle); border: 1px solid var(--erro); border-radius: var(--radius-md); font-size: 12px; line-height: 16px; color: var(--color-ink); overflow-wrap: anywhere; }

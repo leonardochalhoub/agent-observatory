@@ -14,7 +14,6 @@ import { curto, ha } from "@/lib/indicadores";
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { livreDaColuna, quantosCabem } from "@/lib/quadro-cabe";
 import { AoVivo } from "./AoVivo";
-import { Estado } from "./Estado";
 import { FiltroColuna } from "./FiltroColuna";
 import { contagem, dataCurta, diaDoMarco, dicaDoMarco, int, ROTULO_DO_MARCO, usd } from "./format";
 import { useIdioma } from "./Idioma";
@@ -317,7 +316,7 @@ interface Tirar {
   tira: (numero: number) => void;
 }
 
-export function Lista<I extends { numero: number; titulo: string; esperaVoce: boolean }>({ itens, achados, mover, tirar, face }: { itens: I[]; achados: Map<number, Achado>; mover: Mover<I>; tirar?: Tirar; face: (item: I, achado: Achado | undefined, confirmando: boolean) => React.ReactNode }) {
+export function Lista<I extends { numero: number; titulo: string; esperaVoce: boolean }>({ itens, achados, mover, tirar, face, cortar }: { itens: I[]; achados: Map<number, Achado>; mover: Mover<I>; tirar?: Tirar; face: (item: I, achado: Achado | undefined, confirmando: boolean) => React.ReactNode; cortar?: number | null }) {
   const { mao } = mover;
   const vao = mao && <Vao key="vao" altura={mao.altura} n={mover.posicaoDoVao} total={mover.total} />;
   const pego = itens.find((i) => i.numero === mao?.numero);
@@ -328,7 +327,7 @@ export function Lista<I extends { numero: number; titulo: string; esperaVoce: bo
     if (antes < 0) antes = itens.reduce((fim, i, k) => (mover.grupoDe(i) === mover.grupoDe(pego) ? k + 1 : fim), 0);
   }
   return (
-    <ul className="quadro-lista">
+    <ul className="quadro-lista" style={cortar ? { maxHeight: cortar, overflowY: "auto" } : undefined}>
       {itens.map((i, k) => {
         const naMao = mao?.numero === i.numero ? mao : null;
         const avista = mover.avista(i);
@@ -377,8 +376,10 @@ export function Lista<I extends { numero: number; titulo: string; esperaVoce: bo
  * Quantos cartões a coluna fechada mostra. Mede os que estão na tela e, se todos couberem, desenha mais um para medir;
  * tudo antes de pintar. A altura guardada vale para o mesmo dado e a mesma largura.
  */
-function useCabem<I extends object>(secao: { current: HTMLElement | null }, cs: I[], limite: number, parado: boolean, texto: string, pe: boolean, altura?: number): number {
+function useCabem<I extends object>(secao: { current: HTMLElement | null }, cs: I[], limite: number, parado: boolean, texto: string, pe: boolean, altura?: number): { quantos: number; cortar: number | null } {
   const [quantos, setQuantos] = useState(limite);
+  // o primeiro cartão pode ser mais alto que a janela: aí a lista fechada rola por dentro, com a altura que sobra (B-2)
+  const [cortar, setCortar] = useState<number | null>(null);
   const [, refaz] = useReducer((n: number) => n + 1, 0);
   // só o observador, a janela e o filtro esvaziam: conferir a largura na conta entraria em laço quando o cartão a mais traz a barra de rolagem
   const guardadas = useRef(new WeakMap<I, number>());
@@ -410,6 +411,7 @@ function useCabem<I extends object>(secao: { current: HTMLElement | null }, cs: 
     if (parado) return;
     if (window.matchMedia("(max-width: 900px)").matches) {
       setQuantos(limite);
+      setCortar(null);
       return;
     }
     const lista = secao.current?.querySelector(".quadro-lista");
@@ -440,9 +442,11 @@ function useCabem<I extends object>(secao: { current: HTMLElement | null }, cs: 
     );
     const k = quantosCabem(livre, conhecidas);
     setQuantos(k === conhecidas.length && k < cs.length ? k + 1 : Math.max(k, 1));
+    // a conta acima mostra um cartão mesmo que ele não caiba: se ele passa da janela, a lista rola (nunca menos de 120 px)
+    setCortar(altura === undefined && conhecidas.length > 0 && conhecidas[0]! > livre ? Math.max(livre, 120) : null);
   });
 
-  return quantos;
+  return { quantos, cortar };
 }
 
 type Passa = (item: Item) => boolean;
@@ -642,7 +646,7 @@ export function useColuna<I extends { numero: number; titulo: string; esperaVoce
     : daqui;
   const [confirma, setConfirma] = useState<number | null>(null);
   const confirmando = cs.some((i) => i.numero === confirma);
-  const quantos = useCabem(secao, filtrados, limite, parado || confirmando, texto, pe, altura);
+  const { quantos, cortar } = useCabem(secao, filtrados, limite, parado || confirmando, texto, pe, altura);
   // depois de a tela assentar: o próximo dado novo compara com os lugares filtrados ou reordenados, e nenhum cartão voa
   const chaveDaOrdem = cs.map((i) => i.numero).join();
   useEffect(() => aoFiltrar(), [texto, chaveDaOrdem, refiltro, aoFiltrar]);
@@ -763,7 +767,7 @@ export function useColuna<I extends { numero: number; titulo: string; esperaVoce
     },
   };
 
-  return { texto, muda, emUso, setEmUso, achados, filtrados, quantos, mover, tirar };
+  return { texto, muda, emUso, setEmUso, achados, filtrados, quantos, cortar, mover, tirar };
 }
 
 /** O alto da coluna: nome, total, filtro, resumo, selo da ordem e a setinha. */
@@ -957,7 +961,7 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
   if (pedida && !aberta) setAberta(false);
   const emRevisao = vista.revisao ?? 0;
   const pe = textoDoPe(emRevisao);
-  const { texto, muda, emUso, setEmUso, achados, filtrados, quantos, mover, tirar } = useColuna<Item>({
+  const { texto, muda, emUso, setEmUso, achados, filtrados, quantos, cortar, mover, tirar } = useColuna<Item>({
     coluna: c,
     viva,
     setParada,
@@ -1082,7 +1086,7 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
           <Lista itens={outra} achados={achados} mover={mover} tirar={tirar} face={face(false)} />
         </>
       ) : (
-        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} achados={achados} mover={mover} tirar={tirar} face={face(c.id === "andamento")} />
+        <Lista itens={aberta ? filtrados : filtrados.slice(0, quantos)} achados={achados} mover={mover} tirar={tirar} face={face(c.id === "andamento")} cortar={aberta ? null : cortar} />
       )}
       {pe && (
         <a className="quadro-revisao" data-testid="coluna-revisao" href={comFactory(`/tarefas?tag=${TAG}`, factory)}>
@@ -1268,15 +1272,14 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
         <a className="quadro-link" data-testid="ver-projeto" href={linkDoQuadro("/agile?visao=quadro", periodoDoLink, factory)}>
           {t("Ver no projeto")}
         </a>
-        <Vigia />
+        <Vigia quadroFalhou={falhou} />
         <div className="quadro-cab-direita">
           <AoVivo />
         </div>
       </div>
       {dados?.vagas && <VagasDoQuadro vagas={dados.vagas} agora={agora} />}
       {vistos && <AbasDoQuadro dados={vistos} aba={aba} setEscolhida={setEscolhida} />}
-      {falhou && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: tentar }} />}
-      {!dados && !falhou && (
+      {!dados && (
         <div className="quadro-grade" aria-hidden="true">
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="quadro-coluna">

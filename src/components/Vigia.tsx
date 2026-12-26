@@ -80,7 +80,7 @@ function linhasDoCartao(l: Leitura, estado: Estado): [Chave, ReactNode][] {
   ];
 }
 
-export function Vigia() {
+export function Vigia({ quadroFalhou = false }: { quadroFalhou?: boolean }) {
   useIdioma();
   const id = useId();
   // undefined: ainda carregando; null: a leitura falhou
@@ -272,6 +272,15 @@ export function Vigia() {
           </span>
         )}
       </span>
+      {/* a leitura do quadro falhou: a tentativa automática segue; o aviso fica na linha do olho e some quando a resposta volta */}
+      {quadroFalhou && (
+        <span role="status" className="vigia-quadro">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+            <path d="M2 6a4 4 0 0 1 7.1-2.5M9.4 1v2.6H6.8" />
+          </svg>
+          <span className="vigia-quadro-texto">{t("Atualização do quadro: tentando de novo")}</span>
+        </span>
+      )}
       <button
         ref={dados}
         type="button"
