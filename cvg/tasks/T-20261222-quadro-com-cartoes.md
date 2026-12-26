@@ -1,11 +1,11 @@
 ---
 id: T-20261222-quadro-com-cartoes
-title: "Quadro mostra todas as histórias quando a sprint aberta não tem nenhuma"
-titulo: "Quadro mostra todas as histórias quando a sprint aberta não tem nenhuma"
+title: "Quadro mostra tudo quando a sprint não tem histórias"
+titulo: "Quadro mostra tudo quando a sprint não tem histórias"
 status: ready
 format_version: 3
 profile: standard
-effort: M
+effort: S
 budget_iterations: 3
 agent: especialista-telas
 parent: (none)
@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
-signed_off_by: supervisor:Heloísa
-signed_off_at: 2026-12-26T02:04:59Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -40,16 +40,23 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/quadro-com-cartoes.spec.ts e os casos QU-2, QS-1, QS-3 e QS-4 em tests/e2e/agile-quadro-sprint.spec.ts), commitados antes do bind"
-signed_off_sig: hmac-sha256-v3:705d1b9b:175e0fdbff53d0531bc8b1d8721a8857753871fbadd7b647fb461124caa3a6b1
 ---
 
 Papel: worker Rui | especialista-telas.
 
-# Quadro mostra todas as histórias quando a sprint aberta não tem nenhuma
+# Quadro mostra tudo quando a sprint não tem histórias
 
 ## Pedido do dono
 
 Sem sprint aberta, ou com a sprint sem histórias, o quadro abre com as histórias de todas as situações e diz isso em uma linha. Com histórias na sprint aberta, o quadro continua só com as dela. Fonte: spec da tarefa 249, parte 2 (fora do repositório).
+
+Trechos da spec:
+
+> "abrir com as histórias de todas as situações, e dizer isso em uma linha"
+> "continuar abrindo só com as dela"
+> "a sprint só filtra o Quadro quando tem histórias"
+> "Sem sprint aberta, ou com a sprint sem histórias, o Quadro"
+> "dizer isso em uma linha"
 
 ## Behavior
 
@@ -84,12 +91,13 @@ O quadro abre com as histórias de todas as situações quando não há sprint a
 
 ## Bordas
 
-- entrada: `sprint=tudo` no endereço mostra todas, com a sprint cheia e o chip "Voltar à sprint" ligado, sem linha de sprint vazia (QS-3).
+- entrada: `sprint=tudo` no endereço mostra todas, com a sprint cheia e o chip "Voltar à sprint" ligado, sem linha de sprint vazia (QS-3) (eval_1)
 - legado: n/a — o endereço antigo é o mesmo caso de entrada (QS-3).
 - colisao: n/a — o quadro não grava nada novo aqui; arrastar segue como antes.
 - tempo: n/a — sem relógio novo; os dias úteis só aparecem com filtro (B-5).
-- falha: sem a resposta de `/api/agile/sprints` (erro), a linha não aparece e as tarefas seguem; falta de dado não vira "nenhuma sprint aberta" (QS-4).
+- falha: sem a resposta de `/api/agile/sprints` (erro), a linha não aparece e as tarefas seguem; falta de dado não vira "nenhuma sprint aberta" (QS-4) (eval_1)
 - real: n/a — nomes, números e datas são inventados ("Loja Aurora", Sprint 26).
+
 
 ## Success Criteria
 
