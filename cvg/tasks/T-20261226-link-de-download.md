@@ -3,11 +3,11 @@ id: T-20261226-link-de-download
 title: "Link de download não é reescrito pela barra de filtro"
 status: ready
 format_version: 3
-profile: standard  # lite | standard | full — scales required zones to effort/blast-radius (see docs/concepts/profiles.md)
+profile: standard
 effort: S
 budget_iterations: 15
 agent: any
-parent: (none)  # FEATURE-altitude PRD/SDD this task decomposes from (path or url); the task DISTILLS it, never embeds it
+parent: (none)
 depends_on: []
 supersedes: (none)
 
@@ -19,18 +19,18 @@ created: 2026-12-26T10:24:19Z
 tags: []
 owner: (none)
 priority: P1
-severity: bugfix  # cosmetic | refactor | feature | bugfix | security | financial-critical
+severity: bugfix
 due_date: (none)
 precondition: (none)
 blocked_reason: (none)
 security_class: (none)
 source_action_item: (none)
-tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
-execution_backend: any  # OPEN STRING naming the executor. L must use a backend listed in TASKSPEC_LONG_HORIZON_BACKENDS.
+tracker_ref: (none)
+execution_backend: any
 signed_off: true
 signed_off_by: supervisor:Teo
-signed_off_at: 2026-12-26T10:36:28Z
-accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
+signed_off_at: 2026-12-26T10:40:30Z
+accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
@@ -38,7 +38,7 @@ evidence_refs: []
 titulo: "Baixar imagem e apresentação funcionam com factory escolhida"
 tests: 
   na: "teste do supervisor, commitado antes do bind"
-signed_off_sig: hmac-sha256-v3:705d1b9b:f2715cb79a2d73473d920f76608d0dc42cf407acb484b17d4132134d102c51ae
+signed_off_sig: hmac-sha256-v3:705d1b9b:b1fb03f286de0bdbf45f36a7d47b156da47d22ced5ee06045874cdf90ce08741
 ---
 
 Papel: worker Nina | especialista-telas.
