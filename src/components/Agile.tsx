@@ -9,7 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { AgendaDaSprint } from "./AgendaDaSprint";
 import { AoVivo } from "./AoVivo";
 import { ComoTrabalhamos, VisoesDaAgile } from "./ComoTrabalhamos";
-import { Conversa } from "./Conversa";
+import { Conversa, Texto } from "./Conversa";
 import { useBatida, useBusca, useLiveCalmo } from "./data";
 import { contagem, dataCurta, diaCurto, int, NO_DATA, numero } from "./format";
 import { useIdioma } from "./Idioma";
@@ -642,7 +642,11 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
     const d = dialogo.current!;
     if (ver !== null) {
       ultima.current = ver;
-      if (!d.open) d.showModal();
+      if (!d.open) {
+        d.showModal();
+        // o foco é do diálogo, não do link da chave que o showModal escolheria (B-4)
+        d.focus();
+      }
       return;
     }
     if (ultima.current === null) return;
@@ -691,6 +695,7 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
     <dialog
       ref={dialogo}
       className="gaveta"
+      tabIndex={-1}
       aria-label={ver === null ? undefined : `${chave}: ${titulo}`}
       // o `close` de um diálogo de dentro também sobe no React: só vale o desta
       onClose={(ev) => {
@@ -710,8 +715,8 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
             <a className="agile-chave" href={`/tarefas/${ver}`}>{chave}</a>
             <span className="fim">
               <span role="status">{copia && t(copia)}</span>
-              <button type="button" onClick={copiar}>{t("Copiar link")}</button>
-              <a href={`/tarefas/${ver}`}>{t("Abrir em página")}</a>
+              <button type="button" className="g-acao" onClick={copiar}>{t("Copiar link")}</button>
+              <a className="g-acao" href={`/tarefas/${ver}`}>{t("Abrir em página")}</a>
               <button type="button" aria-label={t("Fechar")} onClick={fecha}>
                 <Icone d={ICONES.limpa} />
               </button>
@@ -721,6 +726,7 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
             <p className="g-epico" data-cor-epico={epico?.cor}>
               {epico && <span className="agile-marca" aria-hidden="true" />}
               {epico?.nome ?? t("Ainda sem épico")}
+              {epico && <span className="agile-chave">{epico.chave}</span>}
             </p>
             <div className="g-titulo">
               <h2>{titulo}</h2>
@@ -741,7 +747,7 @@ function HistoriaNaGaveta({ dados }: { dados: Resposta | null }) {
               corpo: h && (
                 <section className="sec">
                   <h3>{t("Descrição")}</h3>
-                  {h.descricao ? <p className="g-descricao">{h.descricao}</p> : <p>{t("sem dado")}</p>}
+                  {h.descricao ? <Texto texto={h.descricao} termo="" /> : <p>{t("sem dado")}</p>}
                   <h3>{t("Critério de aceite")}</h3>
                   {criterios.length ? (
                     <ul>

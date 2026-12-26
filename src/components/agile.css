@@ -32,6 +32,8 @@
 .agile-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .agile-busca { position: relative; display: inline-flex; align-items: center; color: var(--fraco); }
 @media (min-width: 701px) { .agile .agile-cab > .agile-busca { flex: 1 1 120px; max-width: 216px; } .agile .agile-cab .agile-busca input { width: 100%; } }
+/* na árvore, a busca não encolhe abaixo de 220 px */
+@media (min-width: 701px) { .agile .agile-cab:has(> .agile-todos) > .agile-busca { flex: 1 1 220px; min-width: 220px; max-width: 260px; } }
 .agile-busca > svg { position: absolute; left: 10px; pointer-events: none; }
 .agile .agile-busca input { width: 216px; height: 32px; padding: 0 30px 0 32px; border: 1px solid var(--contorno); border-radius: 8px; background: var(--color-subtle); color: var(--color-ink); }
 .agile-busca input::placeholder { color: var(--fraco); opacity: 1; }
@@ -126,6 +128,8 @@
 @media (max-width: 1200px) {
   .agile .qe-cab .ao-vivo > button { height: 44px; margin: -6px 0; }
   .agile .quadro :is(.quadro-filtro, .quadro-selo) button { min-height: 44px; }
+  /* o Recolher do alto da coluna tem 44 px até 1200 px (B-13); acima disso, a pílula de 28 px */
+  .agile .quadro .quadro-coluna-cab .quadro-mais { min-height: 44px; }
 }
 /* até 900 px, a coluna não tem a folga de baixo: o primeiro cartão começa até 520 px do alto (AQ-9, 16 px a menos) */
 @media (max-width: 900px) {
@@ -211,7 +215,8 @@
 }
 
 /* a história na gaveta, à direita, por cima da visão */
-.agile .gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0; border: 0; width: min(640px, 100vw); height: 100dvh; max-width: none; max-height: none; overflow-x: hidden; overflow-y: auto; background: var(--color-canvas); color: var(--color-body); box-shadow: 0 16px 48px rgb(0 0 0 / .3); animation: entra .22s ease-out; }
+.agile .gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0; border: 0; width: min(640px, 100vw); height: 100dvh; max-width: none; max-height: none; overflow-x: hidden; overflow-y: auto; background: var(--color-canvas); color: var(--color-body); box-shadow: 0 16px 48px rgb(0 0 0 / .3); animation: entra .22s ease-out; overscroll-behavior: contain; }
+.agile .gaveta:focus { outline: none; }
 .agile .gaveta::backdrop { background: rgb(0 0 0 / .4); }
 @keyframes entra { from { transform: translateX(48px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .agile .gaveta { animation: none; } }
@@ -220,6 +225,7 @@
 .agile .g-topo .fim { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; font-size: 13px; line-height: 16px; }
 .agile .g-topo a, .agile .g-topo button { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; min-width: 32px; padding: 0 8px; border-radius: 8px; color: var(--color-ink); }
 .agile .g-topo a.agile-chave { justify-content: flex-start; padding: 0; color: var(--fraco); }
+.agile .g-topo .g-acao { border: 1px solid var(--contorno); text-decoration: none; }
 .agile .g-topo :is(a, button):hover { background: var(--passa); }
 .agile .g-cab { padding: 12px 18px; }
 .agile .g-epico { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--fraco); }
@@ -234,7 +240,6 @@
 .agile .gaveta .sec h3 { margin: 0 0 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
 .agile .gaveta .sec * + h3 { margin-top: 16px; }
 .agile .gaveta .sec ul { padding-left: 20px; list-style: disc; }
-.agile .gaveta .g-descricao { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; white-space: pre-line; }
 @media (max-width: 1199px) { .agile .g-topo a, .agile .g-topo button { min-height: 44px; min-width: 44px; } }
 @media (max-width: 700px) {
   /* 24 px de fundo à esquerda, para o toque fora */

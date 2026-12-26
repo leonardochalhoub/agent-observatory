@@ -11,7 +11,7 @@ const TITULO = "Canteiro novo com um título comprido o bastante para não caber
 const TOTAL = { tokens: { input: 1, output: 0, cacheWriteShort: 0, cacheWriteLong: 0, cacheRead: 0, total: 1 }, nanoUsd: 6_980_000_000, missing: 0, calls: 1, startedAt: null, endedAt: null, durationMs: 60_000, agents: 1 };
 const despacho = (ref: string, h: number, execucoes: number[]) => ({ ref, latest: null, titulo: ref, estado: "completed", inicio: iso(h), fim: iso(h - 0.5), execucoes, semSessao: false });
 const tarefa = (numero: number, titulo: string, despachos: ReturnType<typeof despacho>[]) => ({
-  numero, titulo, resumo: null, estado: "done", bot: "bot-a", criadaEm: iso(30), atualizadaEm: iso(numero), despachos, execucoes: [...new Set(despachos.flatMap((d) => d.execucoes))], total: TOTAL,
+  numero, titulo, resumo: null, estado: "done", bot: "bot-a", criadaEm: iso(30), atualizadaEm: iso(numero), marcos: { pedida: iso(30), comecou: iso(20), concluida: iso(numero) }, despachos, execucoes: [...new Set(despachos.flatMap((d) => d.execucoes))], total: TOTAL,
 });
 // 5000 trabalhou nas duas tarefas: vale a do despacho mais novo (a 10)
 const TAREFAS = [tarefa(10, TITULO, [despacho("a", 9, [5000, 6001, 6002]), despacho("b", 8, [5001]), despacho("c", 7, [5000])]), tarefa(11, "Rega 1", [despacho("d", 20, [5000]), despacho("e", 6, [5002, 6003])]), tarefa(12, "Na fila", [])];

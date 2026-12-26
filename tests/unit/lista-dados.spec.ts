@@ -136,3 +136,17 @@ test("B-7 sem periodo a lista é a semana, e o total bate com o cartão da seman
   expect(d.total).toEqual({ n: painel.execucoes.total, nanoUsd: painel.custo.nanoUsd });
   db.close();
 });
+
+// B-7 (nome): a lista mostra o nome do agente, o mesmo das outras telas, e não o código da sessão
+test("B-7 /api/lista?tipo=custo: cada linha traz o nome do agente, nunca o código da sessão", async () => {
+  const db = prepara();
+  cenaBase(db);
+  const { linhas } = await pede("tipo=custo&periodo=semana");
+  expect(linhas.length).toBeGreaterThan(0);
+  for (const l of linhas) {
+    expect(l.titulo, String(l.id)).toEqual(expect.any(String));
+    expect(l.titulo).not.toBe("");
+    expect(l.titulo, String(l.id)).not.toBe(l.agente);
+  }
+  db.close();
+});

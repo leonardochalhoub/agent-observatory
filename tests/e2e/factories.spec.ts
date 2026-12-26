@@ -77,7 +77,8 @@ test("FT-2: um cartão por factory, na ordem que o servidor manda, e o do que n�
   // o período numa linha: agentes, dinheiro e tokens (o número inteiro no title)
   await expect(page.getByTestId("factory-custo")).toHaveText(["1.188 agentes · ≈ US$ 663,49 · 3,54 bi tokens", "1 agente · ≈ US$ 0,000005 · 900 tokens", "4 agentes · custo não calculado · 10 tokens", "nenhum gasto", "7 agentes · ≈ US$ 2,00 · 50 tokens"]);
   await expect(page.getByTestId("factory-custo").first()).toHaveAttribute("title", "3.536.207.097 tokens");
-  await expect(page.locator("main")).not.toContainText("sem dado");
+  // o fluxo acima dos cartões (tarefa 329) diz "sem dado" onde não há fonte; os cartões continuam sem isso
+  for (const parte of ["factory-faixa", "factory-lista", "factory-fora"]) await expect(page.getByTestId(parte), parte).not.toContainText("sem dado");
 });
 
 test("FT-3: a faixa do alto é a soma dos cartões, e Sem factory fica fora da grade e da contagem de factories", async ({ browser, start }) => {

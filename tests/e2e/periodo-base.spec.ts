@@ -24,9 +24,9 @@ test("PB-1 o grupo Período tem Hoje, Semana, Mês, 6 meses e Personalizado; a 1
   await cena(page, { dashboard: porPeriodo });
   await page.setViewportSize({ width: 1248, height: 790 });
   await page.goto(app.url("/"));
-  await expect(grupo(page).getByRole("button")).toHaveText(["Hoje", "Semana", "Mês", "6 meses", "Personalizado"]);
+  await expect(grupo(page).getByRole("button")).toHaveText(["24 h", "Hoje", "Ontem", "Semana", "Mês", "6 meses", "12 meses", "Geral", "Personalizado"]);
   await expect(botao(page, "Semana")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Semana, vale para as abas")).toBeVisible();
+  await expect(grupo(page)).toHaveAttribute("title", "Semana, vale para as abas");
   const caixas = () => grupo(page).getByRole("button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ topo: r.top, esquerda: r.left, direita: r.right, altura: r.height })));
   const largo = await caixas();
   // 1248 px: os cinco na mesma linha (mesmo topo) e dentro da janela
@@ -96,7 +96,8 @@ test("PB-5 Esc fecha o painel e devolve o foco a Personalizado; clicar fora fech
   await expect(personalizado(page)).toBeFocused();
   await personalizado(page).click();
   await expect(painel(page)).toBeVisible();
-  await page.getByTestId("indicador-custo").click({ position: { x: 4, y: 4 } });
+  // tarefa 327: o painel abre da faixa por cima da direita desta linha; o clique fora é na ponta esquerda
+  await page.getByTestId("dashboard-periodo").click({ position: { x: 4, y: 4 } }); // texto parado: os cartões viraram links
   await expect(painel(page)).toBeHidden();
   await expect(botao(page, "Semana")).toHaveAttribute("aria-pressed", "true");
   expect(page.url()).not.toContain("periodo=");
@@ -156,14 +157,14 @@ test("PB-10 em es e en os botões, o painel e os erros saem no idioma, e o campo
   await cena(page, { dashboard: porPeriodo });
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "es", url: app.url("/") }]);
   await page.goto(app.url("/"));
-  await expect(grupo(page, "Período").getByRole("button")).toHaveText(["Hoy", "Semana", "Mes", "6 meses", "Personalizado"]);
+  await expect(grupo(page, "Período").getByRole("button")).toHaveText(["24 h", "Hoy", "Ayer", "Semana", "Mes", "6 meses", "12 meses", "Todo", "Personalizado"]);
   await personalizado(page).click();
   await painel(page).getByLabel("Desde", { exact: true }).fill("31/02/2026");
   await expect(painel(page).getByText("Fecha no válida. Usa dd/mm/aaaa.")).toBeVisible();
   await page.context().clearCookies();
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "en", url: app.url("/") }]);
   await page.goto(app.url("/"));
-  await expect(grupo(page, "Period").getByRole("button")).toHaveText(["Today", "Week", "Month", "6 months", "Custom"]);
+  await expect(grupo(page, "Period").getByRole("button")).toHaveText(["24 h", "Today", "Yesterday", "Week", "Month", "6 months", "12 months", "All time", "Custom"]);
   await personalizado(page).click();
   await expect(painel(page, "Custom").getByLabel("From", { exact: true })).toHaveAttribute("placeholder", "mm/dd/yyyy");
   await painel(page, "Custom").getByLabel("From", { exact: true }).fill("31/02/2026");

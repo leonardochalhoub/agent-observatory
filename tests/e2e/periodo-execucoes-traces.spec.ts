@@ -23,7 +23,7 @@ const aba = (page: Page, nome: string) => page.locator("header.top nav").getByRo
 test("PXE-1 Execuções sem período: o grupo tem Hoje, Semana, Mês, 6 meses e Personalizado, Semana marcada, nada no endereço, e a lista é a semana (B-1, B-2)", async ({ page, start }) => {
   const app = await start();
   await page.goto(app.url("/execucoes"));
-  await expect(grupo(page).getByRole("button")).toHaveText(["Hoje", "Semana", "Mês", "6 meses", "Personalizado"]);
+  await expect(grupo(page).getByRole("button")).toHaveText(["24 h", "Hoje", "Ontem", "Semana", "Mês", "6 meses", "12 meses", "Geral", "Personalizado"]);
   await expect(grupo(page).getByRole("button", { name: "Semana", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/\/execucoes$/);
   await expect(page.locator(linhaDeExecucao(app, "time-day"))).toHaveCount(1);
@@ -134,7 +134,7 @@ test("PXE-7 Hoje, Semana, Mês e 6 meses trocam o período e tiram de/ate do end
 
 test("PXE-8 entrada ruim vira Semana com aviso (role status): período que não existe, e intervalo com De depois de Até (B-7)", async ({ page, start }) => {
   const app = await start();
-  await page.goto(app.url("/traces?periodo=ontem"));
+  await page.goto(app.url("/traces?periodo=ano"));
   await expect(grupo(page).getByRole("button", { name: "Semana", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(aviso(page)).toHaveText("Período do link inválido; mostrando Semana.");
   await page.goto(app.url("/execucoes?periodo=intervalo&de=2026-12-11&ate=2026-12-01"));
@@ -156,13 +156,15 @@ for (const [largura, altura] of [
   [1248, 790],
   [984, 662],
 ] as const) {
-  test(`PXE-10 a ${largura} × ${altura}: o grupo Período fica na faixa numa linha de até 40 px, dentro da janela, sem cobrir "Mais páginas"; a primeira linha da lista não desce (B-10)`, async ({ page, start }) => {
+  test(`PXE-10 a ${largura} × ${altura}: o grupo Período fica na faixa numa linha só, dentro da janela, sem cobrir "Mais páginas"; a primeira linha da lista não desce (B-10)`, async ({ page, start }) => {
     const app = await start();
     await page.setViewportSize({ width: largura, height: altura });
     for (const caminho of ["/execucoes", "/traces"]) {
       await page.goto(app.url(caminho));
+      // tarefa 327: o grupo chega à faixa depois de montar; só então se mede
+      await expect(page.getByTestId("faixa").getByRole("group", { name: "Período", exact: true }), caminho).toBeVisible();
       const caixa = await grupo(page).boundingBox();
-      expect(caixa!.height, `${caminho}: altura do grupo`).toBeLessThanOrEqual(40);
+      expect(caixa!.height, `${caminho}: altura do grupo`).toBeLessThanOrEqual(largura < 1200 ? 44 : 40); // alvo de toque abaixo de 1200
       const botoes = await grupo(page).getByRole("button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
       expect(new Set(botoes.map((b) => Math.round(b.top))).size, `${caminho}: uma linha`).toBe(1);
       expect(Math.max(...botoes.map((b) => b.right)), `${caminho}: dentro da janela`).toBeLessThanOrEqual(largura);
@@ -194,10 +196,10 @@ test("PXE-12 textos em es e en: Hoy, Semana, Mes, 6 meses, Personalizado; em en,
   // o idioma vai no cookie de idioma (COOKIE_IDIOMA em src/lib/idioma.ts: "obs-idioma-escolhido")
   await context.addCookies([{ name: "obs-idioma-escolhido", value: "es", url: app.origin }]);
   await page.goto(app.url("/execucoes"));
-  await expect(page.getByRole("group", { name: "Período", exact: true }).getByRole("button")).toHaveText(["Hoy", "Semana", "Mes", "6 meses", "Personalizado"]);
+  await expect(page.getByRole("group", { name: "Período", exact: true }).getByRole("button")).toHaveText(["24 h", "Hoy", "Ayer", "Semana", "Mes", "6 meses", "12 meses", "Todo", "Personalizado"]);
   await context.addCookies([{ name: "obs-idioma-escolhido", value: "en", url: app.origin }]);
   await page.goto(app.url("/execucoes"));
-  await expect(page.getByRole("group", { name: "Period", exact: true }).getByRole("button")).toHaveText(["Today", "Week", "Month", "6 months", "Custom"]);
+  await expect(page.getByRole("group", { name: "Period", exact: true }).getByRole("button")).toHaveText(["24 h", "Today", "Yesterday", "Week", "Month", "6 months", "12 months", "All time", "Custom"]);
   await page.getByRole("group", { name: "Period", exact: true }).getByRole("button", { name: "Custom" }).click();
   await expect(painel(page).getByLabel("From", { exact: true })).toHaveAttribute("placeholder", "mm/dd/yyyy");
 });

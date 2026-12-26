@@ -48,7 +48,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       nomes: [/^API equivalent.*week$/, /^Tasks completed.*week$/, /^Agents.*week$/, /^Accepted on 1st try.*week$/],
       faixa: /^Agent time · no data$/,
       valores: [["≈ US$ 12,873.88", "▲ 12% vs. the previous week"], ["31", "▲ 11% vs. the previous week"], ["1,491", "▲ 66% vs. the previous week"], ["81%", "151 of 187 steps · ▲ 32 points"]],
-      periodos: ["Today", "Week", "Month", "6 months", "Custom"],
+      periodos: ["24 h", "Today", "Yesterday", "Week", "Month", "6 months", "12 months", "All time", "Custom"],
       grupo: "Period",
       periodo: "12/21/2026 to 12/27/2026 · data from 12/22 19:00",
       ver: "See details",
@@ -58,7 +58,7 @@ test("IP-2: cada indicador, aviso e período nos dois idiomas, com os números e
       nomes: [/^Equivalente en API.*semana$/, /^Tareas completadas.*semana$/, /^Agentes.*semana$/, /^Aceptadas a la primera.*semana$/],
       faixa: /^Tiempo de los agentes · sin datos$/,
       valores: [["≈ US$ 12.873,88", "▲ 12% frente a la semana anterior"], ["31", "▲ 11% frente a la semana anterior"], ["1.491", "▲ 66% frente a la semana anterior"], ["81%", "151 de 187 etapas · ▲ 32 puntos"]],
-      periodos: ["Hoy", "Semana", "Mes", "6 meses", "Personalizado"],
+      periodos: ["24 h", "Hoy", "Ayer", "Semana", "Mes", "6 meses", "12 meses", "Todo", "Personalizado"],
       grupo: "Período",
       periodo: "21/12/2026 a 27/12/2026 · datos del 22/12 19:00",
       ver: "Ver detalles",
@@ -166,8 +166,9 @@ test("IP-6: a janela da fonte de um número sai inteira no idioma, com a data na
     ["es", "Cerrar", "Regla: Equivalente en API (estimación): tokens × precio vigente en la fecha de la llamada", /Leído el: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}/],
   ] as const) {
     // os dados fictícios do servidor de verdade, para a fonte existir
-    const page = await abreTelaEm(browser, app.url("/?periodo=mes"), i, { pronta: (p) => expect(numero(p, "custo").getByRole("button")).toHaveText(/\d/) });
-    const custo = numero(page, "custo").getByRole("button");
+    // o número do custo é link para a lista (B-1); a fonte é o botão "Ver a fonte" do próprio cartão (B-3)
+    const page = await abreTelaEm(browser, app.url("/?periodo=mes"), i, { pronta: (p) => expect(numero(p, "custo")).toHaveText(/\d/) });
+    const custo = page.getByTestId("indicador-custo").getByTestId("ver-fonte");
     await expect(custo).toHaveAttribute("title", i === "en" ? "Source" : "Fuente");
     await custo.click();
     const janela = page.getByRole("dialog", { name: i === "en" ? "Source of the number" : "Fuente del número", exact: true });

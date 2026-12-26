@@ -62,7 +62,8 @@ test("QA-3: no celular a página rola inteira, a setinha fica à vista no alto d
   for (const n of [1, 60, 183]) {
     await cartoes(page, "concluida").nth(n - 1).scrollIntoViewIfNeeded();
     await expect(seta, `perto do cartão ${n}`).toBeInViewport({ ratio: 1 });
-    expect((await seta.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // a pílula tem 28 px; o alvo de toque de 44 px é o ::after com inset de -8 px em cima e embaixo
+    expect(await seta.evaluate((e) => (e as HTMLElement).offsetHeight - 2 * parseFloat(getComputedStyle(e, "::after").top)), "alvo de 44 px").toBeGreaterThanOrEqual(44);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await seta.click();
@@ -90,3 +91,24 @@ for (const [width, height] of [[1248, 790], [984, 662]] as const)
       expect(passam, `${id}: quantos px cada cartão passa da borda`).toEqual([]);
     }
   });
+
+test("QA-4: no celular, se a altura acima do quadro muda sem rolagem, o cabeçalho da coluna aberta continua à vista", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app.url("/"), 390, 844);
+  await page.getByTestId("aba-concluida").click();
+  await coluna(page, "concluida").getByTestId("coluna-mais").click();
+  await expect(cartoes(page, "concluida")).toHaveCount(MES);
+  // sem âncora de rolagem, encolher o que está acima move a coluna sem nenhum evento de rolagem
+  await page.evaluate(() => {
+    document.documentElement.style.overflowAnchor = "none";
+    const vao = document.createElement("div");
+    vao.id = "qa4-vao";
+    vao.style.height = "600px";
+    document.body.prepend(vao);
+  });
+  await cartoes(page, "concluida").nth(59).scrollIntoViewIfNeeded();
+  const seta = coluna(page, "concluida").getByTestId("coluna-mais");
+  await expect(seta).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => document.getElementById("qa4-vao")!.remove());
+  await expect(seta, "depois de a página encolher acima da coluna").toBeInViewport({ ratio: 1 });
+});

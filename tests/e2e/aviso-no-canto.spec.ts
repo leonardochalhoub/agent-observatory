@@ -29,16 +29,19 @@ async function abre(browser: Browser, app: App, largura: number, altura: number,
 
 const DOIS_ARQUIVOS = { leitura: { em: AGORA, orcaForaDesde: null, arquivosComErro: 2, arquivos: ["aa11bb22cc33", "dd44ee55ff66"] } };
 
-test("AC-1: a 1272 × 649 o aviso tem 360 × 52, a 56 do topo e 12 px à esquerda dos botões, sem tocar botão nem indicador, nos dois temas", async ({ browser, start }) => {
+test("AC-1: a 1272 × 649 o aviso tem 360 × 52 no canto de baixo à direita, acima do rodapé, sem tocar botão nem indicador, nos dois temas", async ({ browser, start }) => {
   const app = await start();
   for (const tema of ["dark", "light"] as const) {
     const { page, ctx } = await abre(browser, app, 1272, 649, tema, DOIS_ARQUIVOS);
     const b = await caixa(cartao(page));
-    const botoes = await caixa(page.locator(".periodo"));
-    expect(Math.abs(b.x + b.width - (botoes.x - 12)), tema).toBeLessThanOrEqual(1);
+    // a faixa do topo agora tem a factory, o período e o ao vivo: o aviso desce para o canto de baixo (tarefa 327)
+    const rodape = await caixa(page.getByTestId("rodape"));
+    expect(Math.abs(b.x + b.width - (1272 - 24)), tema).toBeLessThanOrEqual(8);
     expect(Math.abs(b.width - 360), tema).toBeLessThanOrEqual(1);
-    expect(Math.abs(b.y - 56), tema).toBeLessThanOrEqual(1);
     expect(Math.abs(b.height - 52), tema).toBeLessThanOrEqual(1);
+    expect(b.y + b.height, tema).toBeLessThanOrEqual(rodape.y);
+    expect(b.y, tema).toBeGreaterThan(649 / 2);
+    for (const botao of await page.locator(".periodo button").all()) expect(sobrepoe(b, await caixa(botao)), tema).toBe(false);
     for (const alvo of await alvos(page)) expect(sobrepoe(b, alvo), tema).toBe(false);
     await ctx.close();
   }

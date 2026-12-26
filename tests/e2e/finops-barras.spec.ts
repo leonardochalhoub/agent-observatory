@@ -44,7 +44,7 @@ test("BA-3: por modelo mostra as 5 maiores em ordem, Outros com a soma, e barras
   b.forEach((x, i) => {
     expect(Math.abs(x.fatia - esperado[i]!), `${x.texto}: largura`).toBeLessThanOrEqual(1);
     expect(x.esquerda, "a barra começa no 0").toBeLessThanOrEqual(0.5);
-    expect(Math.round(x.altura)).toBe(8);
+    expect(Math.round(x.altura)).toBe(6);
   });
   const opus = page.getByTestId("finops-tabela-model").locator("li[data-barra]").nth(1);
   await expect(opus.getByTitle("falta o custo de 3 chamadas")).toBeVisible();

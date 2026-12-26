@@ -2,7 +2,7 @@
 // Assim os testes e2e em pt, es e en procuram o nome que a tela mostra. Na base (b69fba03) passa: os textos já estão nas tabelas.
 // Guarda contra a deriva: se a tabela mudar um nome, o e2e deixa de achar o botão e este teste aponta a causa.
 import { expect, test } from "vitest";
-import { NOMES, type Lingua } from "../e2e/periodo-tela";
+import { NOMES, ORDEM, type Lingua } from "../e2e/periodo-tela";
 import { TEXTOS } from "../../src/lib/idioma";
 
 // [texto em português (chave da tabela), nome do ajudante] para cada língua estrangeira
@@ -10,6 +10,10 @@ const pares = (l: Exclude<Lingua, "pt">): [string, string][] => {
   const n = NOMES[l];
   return [
     ["Período", n.grupo],
+    ["24 h", n.botoes["24h"]],
+    ["Ontem", n.botoes.ontem],
+    ["12 meses", n.botoes["12meses"]],
+    ["Geral", n.botoes.geral],
     ["Hoje", n.botoes.dia],
     ["Semana", n.botoes.semana],
     ["Mês", n.botoes.mes],
@@ -28,6 +32,6 @@ test("NT-1 cada nome do grupo, dos botões e do painel é o texto que a tabela d
   for (const [texto, en] of pares("en")) expect(tabela[texto]?.[1], `en: ${texto}`).toBe(en);
 });
 
-test("NT-2 o ajudante do português é o próprio texto: os cinco botões seguem a ordem da amostra (B-1)", () => {
-  expect(Object.values(NOMES.pt.botoes)).toEqual(["Hoje", "Semana", "Mês", "6 meses", "Personalizado"]);
+test("NT-2 o ajudante do português é o próprio texto: os nove botões seguem a ordem da amostra (B-1)", () => {
+  expect(ORDEM("pt")).toEqual(["24 h", "Hoje", "Ontem", "Semana", "Mês", "6 meses", "12 meses", "Geral", "Personalizado"]);
 });

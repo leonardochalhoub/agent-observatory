@@ -1,9 +1,9 @@
-import type { PeriodKey } from "@/lib/period";
+import { CHAVES_DE_PERIODO, type PeriodKey } from "@/lib/period";
 import { montaCamadas } from "@/server/camadas";
 import { lerRecorte } from "@/server/recorte";
 import { badRequest, now, reply } from "@/server/runtime";
 
-const PERIODS = ["dia", "semana", "mes", "6meses", "intervalo"];
+const PERIODS: readonly string[] = CHAVES_DE_PERIODO;
 /** `tudo`, `f<id>` (factory), `f<id>.fora`, `t<n>` (tarefa) e `a<n>` (agente). O id de factory segue a regra de `ID_DE_FACTORY` (`recorte.ts`), repetida aqui. */
 const CAMADA = /^(tudo|f[a-z0-9]+(?:-[a-z0-9]+)*(?:\.fora)?|t\d+|a\d+)$/;
 /** Página: inteiro maior que zero, e seguro como número (um valor maior é pedido inválido). */

@@ -15,7 +15,8 @@ const gravado = JSON.parse(readFileSync(new URL("../fixtures/traces-na-hora.json
 const INTERNO = "http://painel/interno/traces";
 const loja = globalThis as any;
 /** O corpo como a tela o recebe: a tabela e a página passam por JSON. */
-const json = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+// `tarefaNumero` (sigla nas listas) é campo novo de cada linha, fora do gabarito gravado
+const json = <T>(v: T): T => JSON.parse(JSON.stringify(v), (k, x) => (k === "tarefaNumero" ? undefined : x));
 const tabela = (db: any) => {
   expect(typeof traces.tabelaDeTraces, "tabelaDeTraces exportada").toBe("function");
   expect(typeof traces.paginaDeTraces, "paginaDeTraces exportada").toBe("function");
@@ -96,7 +97,7 @@ describe("TNH-1 as mesmas linhas, somas e opções de antes", () => {
 
   test("TNH-1d a rota responde o gravado nos quinze pedidos, com uma conta só", async () => {
     const s = site();
-    for (const c of [...COMBINACOES, ...RECORTES]) expect(semPorFactory((await s.pede(c.url)).corpo), c.nome).toEqual(gravado[c.nome]);
+    for (const c of [...COMBINACOES, ...RECORTES]) expect(json(semPorFactory((await s.pede(c.url)).corpo)), c.nome).toEqual(gravado[c.nome]);
     expect(s.chamadas).toEqual([INTERNO]);
   });
 });
@@ -150,14 +151,14 @@ describe("TNH-2 com a tabela pronta, filtro novo não refaz a conta", () => {
       const r = runtime();
       expect(aquecidas.map((a) => a.url).slice(0, 2)).toEqual(["http://painel/api/dashboard?periodo=semana", INTERNO]);
       // 8 abas, contando a Tokenomics, mais a tabela de Traces e o trabalho da Agile; depois, os três níveis tudo das camadas, na fila da hora
-      expect(aquecidas).toHaveLength(13);
+      expect(aquecidas).toHaveLength(14);
       expect(aquecidas[1]!.fila, "a mesma fila que a rota usa").toBe(r.naHora);
-      expect(aquecidas.slice(10).map((a) => a.url)).toEqual([
+      expect(aquecidas.slice(11).map((a) => a.url)).toEqual([
         "http://painel/api/tokenomics/camadas?periodo=dia&camada=tudo",
         "http://painel/api/tokenomics/camadas?periodo=semana&camada=tudo",
         "http://painel/api/tokenomics/camadas?periodo=mes&camada=tudo",
       ]);
-      expect(aquecidas.slice(10).every((a) => a.fila === r.naHora), "fila da hora").toBe(true);
+      expect(aquecidas.slice(11).every((a) => a.fila === r.naHora), "fila da hora").toBe(true);
     } finally {
       vi.doUnmock("node:worker_threads");
       vi.doUnmock("../../src/server/prontas");
@@ -203,7 +204,7 @@ describe("TNH-4 a conta da tabela falha", () => {
     for (const nome of ["03 página seguinte", "14 recorte por tarefa"]) {
       const { url } = [...COMBINACOES, ...RECORTES].find((c) => c.nome === nome)!;
       const r = await s.pede(url);
-      expect([r.status, semPorFactory(r.corpo)], nome).toEqual([200, gravado[nome]]);
+      expect([r.status, json(semPorFactory(r.corpo))], nome).toEqual([200, gravado[nome]]);
     }
     expect(s.chamadas[0]).toBe(INTERNO);
   });

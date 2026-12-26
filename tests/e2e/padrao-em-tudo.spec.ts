@@ -90,9 +90,9 @@ test("PD-1: todas as telas da barra, do menu Mais, uma execução e um trace sae
   expect({ es: await telas(browser, app, "es", rotas), en: await telas(browser, app, "en", rotas) }).toEqual({ es: nada, en: nada });
 });
 
-test("PD-1b: a página da tarefa e a Tokenomics, com a resposta inventada delas, saem no padrão nos dois idiomas", async ({ browser, start }) => {
+for (const rota of ["/tarefas/77", "/tokenomics", "/agile?visao=como"]) test(`PD-1b ${rota}: com a resposta inventada, sai no padrão nos dois idiomas`, async ({ browser, start }) => {
   const app = await start();
-  const rotas = ["/tarefas/77", "/tokenomics", "/agile?visao=como"];
+  const rotas = [rota];
   const prepara = async (page: Page) => {
     await page.route(/\/api\/tokenomics(\?.*)?$/, (r) => r.fulfill({ json: DADOS_PONTOS }));
     await arvore(page, 8);

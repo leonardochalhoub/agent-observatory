@@ -4,6 +4,7 @@
   --serie-custo: #1f6fd1; --serie-chamadas: #8a6a00; --serie-escrita: #0e8a66; --serie-saida: #c4540f; --serie-entrada: #6a55d6; --serie-leitura: #b3287e;
   --color-canvas: #dcdce0; --color-subtle: #ffffff; --color-border: #71717a; --color-muted: #3f3f46;
   --color-body: #000000; --color-strong: #000000; --color-ink: #000000;
+  --color-ink-78: color-mix(in srgb, var(--color-ink) 78%, transparent); --color-ink-52: color-mix(in srgb, var(--color-ink) 52%, transparent);
   /* F18a: cor e brilho de cada estado da caixa; o -t é a cor do texto (escurecida para 4,5:1 no claro) */
   --run-a: #0A5BD0; --run-b: #D99A00; --run-c: #0891C8; --run-g: rgb(8 145 200 / .28); --run-t: #06719C;
   --criado: #6B4FD8; --criado-g: rgb(107 79 216 / .22); --criado-t: #6B4FD8;
@@ -824,6 +825,8 @@ input[type="checkbox"]:checked::before { content: "✓"; background: var(--accen
 .dias-tabela { margin-top: 8px; }
 .dias-tabela > summary { cursor: pointer; }
 .dias .recharts-cartesian-grid line { stroke: color-mix(in srgb, var(--color-muted) 20%, transparent); }
+/* o valor escrito acima da barra: 12 px, números alinhados, a cor do texto do tema */
+.dias .rotulo-valor { font-size: 12px; fill: var(--color-body); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--color-subtle); stroke-width: 4px; stroke-linejoin: round; }
 /* blocos recolhidos do topo: o título é o alvo de 44 px, com seta (▸ fechado, ▾ aberto); o número dentro segue o cartão do topo sem caixa própria */
 .finops details.recolhido { margin: 16px 0 0; }
 .finops .recolhido > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }

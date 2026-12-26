@@ -19,8 +19,8 @@
 .finops .barras-topo { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .finops .barras-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--color-strong); }
 .finops .barras-valor { flex: none; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
-.finops .barras-trilha { height: 8px; margin-top: 4px; border-radius: 2px; background: color-mix(in srgb, var(--color-muted) 20%, transparent); }
-.finops .barras-barra { display: block; height: 100%; border-radius: 2px; background: var(--serie-custo); }
+.finops .barras-trilha { height: 6px; margin-top: 4px; border-radius: 3px; background: var(--color-border); }
+.finops .barras-barra { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--color-ink) 75%, transparent); }
 .finops .barras-outros .barras-barra { opacity: 0.45; }
 .finops .barras li + li.barras-fixa { padding-top: 12px; border-top: 1px solid var(--color-border); }
 /* a linha que não é de nenhuma factory: hachura cinza, sem a cor das outras, e a frase que diz o que ela junta */

@@ -5,6 +5,8 @@ import { datas, t, traduz } from "@/lib/idioma";
 import { curto } from "@/lib/numero";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
+import { Fluxo } from "./Fluxo";
+import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import { dataComAno, dataCurta, dataDoPasso, int, usd, type PassoDoMarco } from "./format";
 import "./factories.css";
 import { AoVivo } from "./AoVivo";
@@ -110,16 +112,19 @@ function colunaDoPasso(testid: string, iso: string | null, passo: PassoDoMarco) 
   );
 }
 
-function TarefaDoAgora({ t: tarefa }: { t: TarefaDaFactory }) {
+function TarefaDoAgora({ t: tarefa, siglas }: { t: TarefaDaFactory; siglas: Chaves }) {
   return (
-    <a className="factory-tarefa-link" href={`/tarefas/${tarefa.numero}`}>
-      {tarefa.titulo}
-    </a>
+    <>
+      <Sigla numero={tarefa.numero} chave={siglas[tarefa.numero]} />
+      <a className="factory-tarefa-link" href={`/tarefas/${tarefa.numero}`}>
+        {tarefa.titulo}
+      </a>
+    </>
   );
 }
 
 /** A frase do que acontece agora, com o link da tarefa quando há uma. `data` formata a última atividade. */
-function fraseAgora(f: Factory, data: (iso: string) => string = dataCurta): ReactNode {
+function fraseAgora(f: Factory, siglas: Chaves, data: (iso: string) => string = dataCurta): ReactNode {
   const ordem = emOrdem(f.tarefas);
   if (f.estado === "trabalhando") {
     const ativas = ordem.filter((x) => x.agora);
@@ -128,7 +133,7 @@ function fraseAgora(f: Factory, data: (iso: string) => string = dataCurta): Reac
     const outras = ativas.length - 1;
     return (
       <>
-        {t("{agentes} em", { agentes })} <TarefaDoAgora t={ativas[0]!} />
+        {t("{agentes} em", { agentes })} <TarefaDoAgora t={ativas[0]!} siglas={siglas} />
         {outras > 0 ? ` ${t("e mais {n}", { n: plural(outras, "tarefa", "tarefas") })}` : ""}
       </>
     );
@@ -137,7 +142,7 @@ function fraseAgora(f: Factory, data: (iso: string) => string = dataCurta): Reac
     const espera = ordem.find((x) => x.estado === "needs_you");
     return espera ? (
       <>
-        {t("Espera a sua resposta em")} <TarefaDoAgora t={espera} />
+        {t("Espera a sua resposta em")} <TarefaDoAgora t={espera} siglas={siglas} />
       </>
     ) : (
       t("Espera a sua resposta")
@@ -148,18 +153,18 @@ function fraseAgora(f: Factory, data: (iso: string) => string = dataCurta): Reac
 }
 
 /** O que acontece agora. Trabalhando ou esperando o dono, ganha o bloco com a borda na cor do estado. */
-function Agora({ f, brilho }: { f: Factory; brilho: number | undefined }) {
+function Agora({ f, brilho, siglas }: { f: Factory; brilho: number | undefined; siglas: Chaves }) {
   const exec = f.estado === "trabalhando" ? "andamento" : f.estado === "esperando-voce" ? "esperando" : null;
   if (exec === null) {
     return (
       <p data-testid="factory-agora" className="factory-agora">
-        {fraseAgora(f, dataComAno)}
+        {fraseAgora(f, siglas, dataComAno)}
       </p>
     );
   }
   return (
     <p data-testid="factory-agora" className="factory-agora fac-exec" data-estado={exec} style={exec === "andamento" ? ({ "--brilho-t": `${brilho}s` } as CSSProperties) : undefined}>
-      {fraseAgora(f)}
+      {fraseAgora(f, siglas)}
     </p>
   );
 }
@@ -229,7 +234,7 @@ function CustoDaFactory({ f }: { f: Factory }) {
   );
 }
 
-function Cartao({ f, escolha, instante, brilho }: { f: Factory; escolha: Escolha; instante: number; brilho: number | undefined }) {
+function Cartao({ f, escolha, instante, brilho, siglas }: { siglas: Chaves; f: Factory; escolha: Escolha; instante: number; brilho: number | undefined }) {
   return (
     <li data-testid="factory-cartao" data-estado={f.estado} className="factory-cartao">
       <h2 className="factory-nome">
@@ -237,7 +242,7 @@ function Cartao({ f, escolha, instante, brilho }: { f: Factory; escolha: Escolha
       </h2>
       <SeloDe selo={seloDaFactory(f, instante)} testid="factory-estado" />
       <Resumo texto={f.resumo} />
-      <Agora f={f} brilho={brilho} />
+      <Agora f={f} brilho={brilho} siglas={siglas} />
       <NumerosDaFactory f={f} p={escolha.p} />
       <CustoDaFactory f={f} />
       <AtalhosDaFactory f={f} periodo={periodoDoAtalho(escolha)} />
@@ -273,6 +278,7 @@ export function ListaDeFactories() {
   const { escolha } = usePeriodo();
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
   const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?${pedidoDoPeriodo(escolha)}`, aoVivo);
+  const siglas = useSiglas();
   // o nome da aba vai para a faixa; a conta de cada linha dela são as tarefas concluídas, as mesmas do cartão
   const { mostraTitulo, mostraNumeros } = useCaminho();
   useEffect(() => {
@@ -342,9 +348,10 @@ export function ListaDeFactories() {
           </div>
         )}
         {factories.length === 0 && <Estado tipo="vazio" texto={t("Nenhuma factory declarada ainda. Uma factory se declara no arquivo factories.yaml, na ferramenta da Factory.")} />}
+        <Fluxo />
         <ul data-testid="factory-lista" className="factory-cartoes">
           {naGrade.map((f) => (
-            <Cartao key={f.id} f={f} escolha={escolha} instante={instante} brilho={brilhos[f.id]} />
+            <Cartao key={f.id} f={f} escolha={escolha} instante={instante} brilho={brilhos[f.id]} siglas={siglas} />
           ))}
         </ul>
         <ForaDeFactories f={sem} escolha={escolha} />
@@ -368,6 +375,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
   const { data, falhou, tentar, certo } = useBusca<RespostaFactories>(`/api/factories?${pedidoDoPeriodo(escolha)}`, aoVivo);
   const [todas, setTodas] = useState(false);
+  const siglas = useSiglas();
   const instante = Date.now();
   const voltar = (
     <a className="ghost" href={`/factories${qsDoPeriodo(escolha)}`}>
@@ -409,8 +417,9 @@ export function PaginaDaFactory({ id }: { id: string }) {
         <AoVivo dados={certo} />
       </div>
       <p className="factory-resumo-pagina">{resumoDe(f)}</p>
+      <Fluxo factory={f.id} />
       <section aria-label={t("Agora")} className="factory-agora-bloco">
-        <p>{fraseAgora(f)}</p>
+        <p>{fraseAgora(f, siglas)}</p>
       </section>
       <dl data-testid="factory-faixa" className="factory-faixa">
         <div>
@@ -461,6 +470,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
             <ul data-testid="factory-tarefas" className="factory-tarefas">
               {mostradas.map((x) => (
                 <li key={x.numero} data-testid="factory-tarefa" className="factory-tarefa">
+                  <Sigla numero={x.numero} chave={siglas[x.numero]} />
                   <a className="factory-tarefa-titulo" href={`/tarefas/${x.numero}`}>
                     {x.titulo}
                   </a>

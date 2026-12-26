@@ -8,6 +8,7 @@ import { canonico, local } from "../../src/lib/endereco";
 const TABELA: [string, string, string][] = [
   ["/", "/", "/"],
   ["/agentes", "/agentes", "/agents"],
+  ["/bots", "/bots", "/bots"],
   ["/desempenho", "/desempeno", "/performance"],
   ["/execucoes", "/ejecuciones", "/runs"],
   ["/ingestao", "/ingesta", "/ingestion"],
@@ -33,6 +34,7 @@ const TABELA: [string, string, string][] = [
   ["/tarefas/10#spec", "/tareas/10#spec", "/tasks/10#spec"],
   ["/agile?visao=epicos", "/agile?visao=epicos", "/agile?visao=epicos"],
   ["/?run=3", "/?run=3", "/?run=3"],
+  ["/lista/custo?periodo=semana", "/lista/custo?periodo=semana", "/list/custo?periodo=semana"],
 ];
 
 const INTACTOS = ["/api/tarefas/10", "/api/agentes?x=1", "https://exemplo.invalid/tarefas", "//exemplo.invalid/tarefas", "#tarefas", "?volta=/tarefas"];
@@ -55,7 +57,7 @@ test("toda pasta de página de src/app tem slug definido na tabela e vai e volta
     .filter((f) => /(^|\/)page\.tsx$/.test(f))
     // [id], [numero] e [chave] viram um valor de exemplo
     .map((f) => `/${f.replace(/\/?page\.tsx$/, "")}`.replace(/\[\w+\]/g, "x1"));
-  const forma = (u: string) => u.replace(/^(\/(?:tarefas|traces|factories|agile\/epicos))\/[^/]+$/, "$1/x1");
+  const forma = (u: string) => u.replace(/^(\/(?:tarefas|traces|factories|agile\/epicos|lista))\/[^/]+$/, "$1/x1");
   const definidas = new Set(TABELA.map(([interno]) => forma(interno)));
   expect(paginas.filter((p) => !definidas.has(p))).toEqual([]);
   for (const p of paginas) for (const i of ["es", "en"] as const) expect(canonico(local(p, i)), `${i} ${p}`).toBe(p);

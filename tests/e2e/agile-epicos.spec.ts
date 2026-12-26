@@ -33,11 +33,13 @@ async function serve(page: Page, resp: Resposta): Promise<string[]> {
   });
   return pedidos;
 }
+/** A aba abre em Semana, e as histórias da cena (de 1 a 24 de dezembro) saem dela: a cena pede 6 meses (`periodo`). */
+const comPeriodo = (caminho: string) => `${caminho}${caminho.includes("?") ? "&" : "?"}periodo=6meses`;
 async function abre(page: Page, app: { url: (p: string) => string }, caminho: string, resp: Resposta = resposta(), largura = 1272, altura = ALTURA) {
   await page.clock.setFixedTime(AGORA);
   const pedidos = await serve(page, resp);
   await page.setViewportSize({ width: largura, height: altura });
-  await page.goto(app.url(caminho));
+  await page.goto(app.url(comPeriodo(caminho)));
   await expect(page.locator("section.agile-resumo")).toBeVisible();
   return pedidos;
 }
@@ -125,7 +127,8 @@ test("AG-3 (A-3, R-3): com tudo aberto só a página rola, o cabeçalho da facto
   await expect(page.locator(".agile-factory[data-aberta]")).toHaveCount(7);
   expect(await alturaPagina(page)).toBeGreaterThan(ALTURA);
   // nenhuma parte da lista tem rolagem própria (R-3); o menu do ao vivo é um popover, que o navegador já cria com rolagem
-  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".agile *:not([popover])")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).length)).toBe(0);
+  // a gaveta da história (`ver=`, historia-na-gaveta) é um `dialog` com rolagem própria, como o popover: não é a lista
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".agile *:not([popover]):not(dialog)")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).length)).toBe(0);
   // rola 300 px: o cabeçalho da Padaria fica colado no alto (top 0) e a seção sai por cima
   await page.evaluate(() => window.scrollTo(0, 300));
   const preso = await cabFactory(page, "Padaria").evaluate((e) => ({ topo: e.getBoundingClientRect().top, secao: e.parentElement!.getBoundingClientRect().top }));
@@ -347,7 +350,7 @@ test("AG-11 (A-13, R-23): as setas andam pela árvore, a direita abre e a esquer
   await expect(page.locator(".agile-epico-linha .agile-abre").first()).toHaveAttribute("aria-expanded", "false");
   // 390 px: nada rola para o lado e todo alvo tem 44 px (com tudo fechado, "Abrir todos")
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(app.url("/agile"));
+  await page.goto(app.url(comPeriodo("/agile")));
   await abrirTudo(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   const alvos = await page.evaluate(() => {

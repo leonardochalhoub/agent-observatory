@@ -26,7 +26,7 @@ async function abre(browser: Browser, app: App, largura: number, altura: number,
 const medidas = (page: Page) =>
   page.evaluate(() => {
     const texto = document.querySelector<HTMLElement>(".dashboard-periodo-texto")!;
-    const grupo = document.querySelector<HTMLElement>(".periodo")!.getBoundingClientRect();
+    const grupo = document.querySelector<HTMLElement>('[data-testid=faixa] [role=group]')!.getBoundingClientRect();
     const caixa = texto.getBoundingClientRect();
     return {
       texto: texto.textContent ?? "",
@@ -35,7 +35,7 @@ const medidas = (page: Page) =>
       alturaCaixa: texto.clientHeight,
       alturaConteudo: texto.scrollHeight,
       fimDoTexto: caixa.right,
-      inicioDoGrupo: grupo.left,
+      cobre: caixa.left < grupo.right && caixa.right > grupo.left && caixa.top < grupo.bottom && caixa.bottom > grupo.top,
       rolagem: document.documentElement.scrollWidth - window.innerWidth,
     };
   });
@@ -49,7 +49,7 @@ test("DC-1: a 1272 × 649 a data do período cabe inteira, em pt, es e en, claro
       // pt: 297 px de texto em 282 px de caixa; es: 296 em 222 (antes da solução). A caixa mostra a linha inteira ou quebra em duas.
       expect(m.larguraConteudo, `${lingua} ${tema}: texto cortado na horizontal («${m.texto}», ${m.larguraConteudo} px em ${m.larguraCaixa} px)`).toBeLessThanOrEqual(m.larguraCaixa);
       expect(m.alturaConteudo, `${lingua} ${tema}: texto cortado na vertical («${m.texto}»)`).toBeLessThanOrEqual(m.alturaCaixa);
-      expect(m.fimDoTexto, `${lingua} ${tema}: o texto encosta no grupo Período`).toBeLessThanOrEqual(m.inicioDoGrupo);
+      expect(m.cobre, `${lingua} ${tema}: o texto encosta no grupo Período`).toBe(false);
       await ctx.close();
     }
 });
@@ -61,7 +61,7 @@ test("DC-2: a 1248 × 790 os cinco botões seguem numa linha e o texto não enco
     const m = await medidas(page);
     const topos = await page.getByRole("group", { name: /^(Período|Period)$/ }).getByRole("button").evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
     expect(topos, `${lingua} a 1248: os botões de período numa linha`).toBe(1);
-    expect(m.fimDoTexto, `${lingua} a 1248: o texto encosta no grupo`).toBeLessThanOrEqual(m.inicioDoGrupo);
+    expect(m.cobre, `${lingua} a 1248: o texto encosta no grupo`).toBe(false);
     expect(m.rolagem, `${lingua} a 1248: a página rola para o lado`).toBeLessThanOrEqual(0);
     await ctx.close();
   }

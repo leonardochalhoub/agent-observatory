@@ -26,7 +26,8 @@ const vigia = (page: Page) => page.getByTestId("vigia");
 const titulo = (page: Page) => page.locator(".quadro-cab h2");
 /** A linha só se mede assentada: sem conexão, a pílula do quadro ocupa a direita e quebra a linha, com ou sem o Vigia (folha ao-vivo-em-todas: a pílula é o aviso). */
 const assentada = async (page: Page) => {
-  await expect(page.locator(".quadro-cab .ao-pilula")).not.toHaveAttribute("data-estado", "sem-conexao");
+  // tarefa 327: a pílula mora na faixa, não mais no quadro
+  await expect(page.locator("[data-testid=faixa] .ao-pilula")).not.toHaveAttribute("data-estado", "sem-conexao");
   await expect(page.getByTestId("quadro")).toHaveAttribute("aria-busy", "false");
 };
 
@@ -185,7 +186,13 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
       return h;
     });
     console.log(`MEDIDA ${w}px com=${linha.height} sem=${sem}`);
-    expect(linha.height, `${w} px: linha do título`).toBeLessThanOrEqual(sem + 0.5);
+    // até 640 px o Vigia tem a sua linha de 44 px (tarefa 339, desenho do Designer)
+    if (w > 640) expect(linha.height, `${w} px: linha do título`).toBeLessThanOrEqual(sem + 0.5);
+    else {
+      const proprio = (await vigia(page).boundingBox())!;
+      expect(proprio.width, `${w} px: o Vigia tem a linha toda`).toBeCloseTo(linha.width, 0);
+      expect(proprio.height, `${w} px: linha do Vigia`).toBeCloseTo(44, 0);
+    }
     if (w > 900) expect(linha.height).toBeCloseTo(altura, 0);
   }
 
@@ -196,7 +203,9 @@ test("VE-4 (B-9, B-10, B-12, B-7, B-11): dica por mouse e teclado com Esc; tecla
     await expect(vigia(page)).toBeVisible();
     await assentada(page);
     const linha = (await page.locator(".quadro-cab").boundingBox())!;
-    expect(linha.height, `${idioma} 390 px: linha do título`).toBeCloseTo(32, 0);
+    const proprio = (await vigia(page).boundingBox())!;
+    expect(proprio.width, `${idioma} 390 px: o Vigia tem a linha toda`).toBeCloseTo(linha.width, 0);
+    expect(proprio.height, `${idioma} 390 px: linha do Vigia`).toBeCloseTo(44, 0);
     const custo = (await page.getByTestId("vigia-custo").boundingBox())!;
     expect(custo.x + custo.width, `${idioma} 390 px: custo dentro da largura`).toBeLessThanOrEqual(390);
     // inteiro, sem reticências: o que o texto mede cabe na caixa que ele tem
@@ -216,7 +225,7 @@ test("VE-5 (B-7, B-11): a 390 px, com o botão de pausa na linha, o custo e o no
   for (const idioma of ["pt", "es", "en"] as const) {
     await page.context().addCookies([{ name: "obs-idioma-escolhido", value: idioma, url: app.origin }]);
     await page.goto(app.url("/"));
-    await expect(page.locator(".quadro-cab .ao-vivo > button")).toBeVisible();
+    await expect(page.locator("[data-testid=faixa] .ao-vivo > button")).toBeVisible();
     await expect(page.getByTestId("vigia-custo")).toContainText("US$");
     await assentada(page);
     const texto = page.getByTestId("vigia-custo");

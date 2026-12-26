@@ -7,6 +7,8 @@ import { type Chave, t } from "@/lib/idioma";
 import { SEM_FABRICA } from "@/lib/operacoes";
 import { contagem, dolar, duracaoTarefa, int, porcento } from "./format";
 import { Estado } from "./Estado";
+import { useImpressao } from "./RelatorioFinops";
+import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import "./tempo-e-custo.css";
 
 type Recorte = BlocoTarefas["atual"];
@@ -101,7 +103,7 @@ function soma(linhas: LinhaDoBloco[], coluna: Coluna) {
   return sem ? `${texto} ${t("({n} sem dado)", { n: int(sem) })}` : texto;
 }
 
-function Linhas({ pedido, linhas }: { pedido: Pedido; linhas: LinhaDoBloco[] }) {
+function Linhas({ pedido, linhas, siglas }: { pedido: Pedido; linhas: LinhaDoBloco[]; siglas: Chaves }) {
   const marcada = maisPerto(linhas, pedido.tipico);
   const celula = (l: LinhaDoBloco, c: Coluna) => {
     if (c === "tempo") return duracaoTarefa(l.minutos);
@@ -121,6 +123,7 @@ function Linhas({ pedido, linhas }: { pedido: Pedido; linhas: LinhaDoBloco[] }) 
         {linhas.map((l, i) => (
           <tr key={`${l.tarefa}-${l.execucao}`} className={i === marcada ? "tipico" : undefined}>
             <th scope="row">
+              {l.tarefa !== null && <Sigla numero={l.tarefa} chave={siglas[l.tarefa]} />}
               {l.titulo}
               {i === marcada && <span className="marca-tipico">{t("típico")}</span>}
             </th>
@@ -145,6 +148,7 @@ function Linhas({ pedido, linhas }: { pedido: Pedido; linhas: LinhaDoBloco[] }) 
 function Lista({ dialogo, pedido, periodo, fecha }: { dialogo: RefObject<HTMLDialogElement | null>; pedido: Pedido | null; periodo: BlocoTarefas["periodo"] | undefined; fecha: () => void }) {
   const [carga, setCarga] = useState<{ pedido: Pedido; linhas?: LinhaDoBloco[] } | null>(null);
   const [tentativa, setTentativa] = useState(0);
+  const siglas = useSiglas(pedido !== null);
   // o gesto começou fora da caixa? Arrastar de dentro para fora (selecionar texto) não fecha
   const comecouFora = useRef(false);
   useEffect(() => {
@@ -196,7 +200,7 @@ function Lista({ dialogo, pedido, periodo, fecha }: { dialogo: RefObject<HTMLDia
       <div className="dlg-rola" tabIndex={0}>
         {pedido && !atual && <Estado tipo="carregando" />}
         {atual && !atual.linhas && <Estado tipo="erro" acao={{ rotulo: t("Tentar de novo"), onClick: () => setTentativa((n) => n + 1) }} />}
-        {atual?.linhas && <Linhas pedido={atual.pedido} linhas={atual.linhas} />}
+        {atual?.linhas && <Linhas pedido={atual.pedido} linhas={atual.linhas} siglas={siglas} />}
       </div>
     </dialog>
   );
@@ -207,10 +211,12 @@ function Lista({ dialogo, pedido, periodo, fecha }: { dialogo: RefObject<HTMLDia
 type Abre = (pedido: Pedido) => void;
 
 /** Um número que abre a lista; o nome falado diz de que número se trata. */
-function Numero({ texto, rotulo, classe, abre }: { texto: string; rotulo: string; classe: string; abre: () => void }) {
+function Numero({ texto, sufixo, rotulo, classe, abre }: { texto: string; sufixo?: string; rotulo: string; classe: string; abre: () => void }) {
   return (
-    <button type="button" className={`num ${classe}`} data-conta={classe === "conta" ? "" : undefined} aria-label={t("{nome}: {rotulo}", { nome: rotulo, rotulo: texto })} aria-haspopup="dialog" onClick={abre}>
+    <button type="button" className={`num ${classe}`} data-conta={classe === "conta" ? "" : undefined} aria-label={t("{nome}: {rotulo}", { nome: rotulo, rotulo: sufixo ? `${texto} ${sufixo}` : texto })} aria-haspopup="dialog" onClick={abre}>
       {texto}
+      {/* a dica de clique: sai no papel */}
+      {sufixo && <span className="ver-dica"> {sufixo}</span>}
     </button>
   );
 }
@@ -336,12 +342,14 @@ function Fabricas({ linhas, escolhida, estreito, abre }: { linhas: Recorte[]; es
   const largo = useMidia("(min-width: 1200px)");
   const [aberto, setAberto] = useState(largo);
   useEffect(() => setAberto(largo), [largo]);
+  // no papel a lista vai aberta, sem mudar o que a pessoa deixou na tela
+  const { imprimindo } = useImpressao();
   const ordenadas = [...linhas].sort((a, b) => Number(a.factory === SEM_FABRICA) - Number(b.factory === SEM_FABRICA));
   const maximo = (m: Coluna) => Math.max(0, ...linhas.filter((r) => r[m].n >= POUCAS).map((r) => r[m].p90 ?? 0));
   const max = { tempo: maximo("tempo"), custo: maximo("custo") };
   const pouco = (m: Medida) => m.n > 0 && m.n < POUCAS;
   return (
-    <details data-testid="tempo-fabricas" open={aberto} onToggle={(e) => setAberto(e.currentTarget.open)}>
+    <details data-testid="tempo-fabricas" open={aberto || imprimindo} onToggle={(e) => !imprimindo && setAberto(e.currentTarget.open)}>
       <summary>{t("Por factory")}</summary>
       <div className="fab cab" aria-hidden="true">
         <span>{t("Factory")}</span>
@@ -424,7 +432,6 @@ export function TempoECusto({ bloco, periodo, fabrica }: { bloco: BlocoTarefas |
     dialogo.current?.showModal();
   };
   const sem = r?.semRegistro;
-  const textoSem = sem === undefined ? "" : `${quantasTarefas(sem)} ${t("(ver)")}`;
   const explicacoes: [Chave, string][] = [
     ["Tempo de uma tarefa", t(COMO_TEMPO)],
     ["Custo de uma tarefa", t(COMO_CUSTO)],
@@ -452,7 +459,7 @@ export function TempoECusto({ bloco, periodo, fabrica }: { bloco: BlocoTarefas |
           ) : sem === 0 ? (
             quantasTarefas(0)
           ) : (
-            <Numero classe="conta ver" texto={textoSem} rotulo={t("Tarefas sem registro de tempo")}
+            <Numero classe="conta ver" texto={quantasTarefas(sem)} sufixo={t("(ver)")} rotulo={t("Tarefas sem registro de tempo")}
               abre={() => abre({ titulo: t("Tarefas sem registro de tempo"), como: t(COMO_SEM), medidas: ["sem-registro"], completa: ["custo"], colunas: ["custo"], factory: escolhida })} />
           )}
         </p>

@@ -7,11 +7,12 @@ import { donasDe, factoryDaTarefa, SEM_FACTORY, SEM_NOME } from "../factories";
 import { colunaDe, emAndamentoDe, entradaDe, ESTADO, ordenaColunas, type Contas, type Entrada, type Estado, type IdColuna } from "../quadro";
 import { lePainel, type Painel } from "../painel-arquivo";
 import { now } from "../runtime";
+import { chaveDaTarefa, siglaDe } from "../sigla";
 import { tarefasDoOrca, type Tarefa } from "../tarefas";
 import { comparar, type Comparacao, type Escala, type Faixas } from "../../lib/escala-pontos";
 import { medidas } from "../../lib/medidas";
 import { medida } from "./pontos";
-import { CORES, ESCALA, lerRegistro, objeto, siglaPadrao, type PontosEscritos, type RegistroLido } from "./registro";
+import { CORES, ESCALA, lerRegistro, objeto, type PontosEscritos, type RegistroLido } from "./registro";
 
 export interface Pontos {
   valor: number;
@@ -172,11 +173,6 @@ function faixasDe(e: EntradaAgile, medidoPor: Map<number, number | null>): Faixa
 /** Quando a tarefa começou a andar: a primeira vez em `in_progress`, por `status` ou por `made` (C.6). */
 const iniciou = (ev: EventoDaTarefa): boolean => (ev.tipo === "status" && ev.dados.to === "in_progress") || (ev.tipo === "made" && ev.dados.status === "in_progress");
 
-/** Sigla de uma factory: a do registro; sem ela, `sem-factory` é AVU e as outras, as três primeiras letras. */
-function siglaDe(id: string, e: EntradaAgile): string {
-  return e.registro.factories.get(id)?.sigla ?? (id === SEM_FACTORY ? "AVU" : siglaPadrao(id));
-}
-
 /** Estado e hora do cartão do Dashboard (B-4, B-5), com a mesma regra de `quadro()`: sem-sinal vence a espera do GitHub, e a espera manda a hora. */
 function cartaoDe(en: Entrada, conta: { semNinguem: boolean; github: number | null } | undefined): { estado: Estado; desde: string | null } {
   const andamento = en.pos.coluna === "andamento";
@@ -227,7 +223,7 @@ function historiaDe(
   return {
     numero: t.numero,
     // a chave é a sigla da factory da história + "-" + número da tarefa (ex.: LAU-202)
-    chave: `${siglaDe(factory, e)}-${t.numero}`,
+    chave: chaveDaTarefa(factory, t.numero, e.registro),
     titulo: t.titulo,
     epico: dono?.valor ?? doRegistro,
     ...(dono === null ? {} : { epicoMudado: { em: dono.em, factory: doRegistro } }),
@@ -296,7 +292,7 @@ function factoriasDe(historias: Historia[], e: EntradaAgile): Agile["factories"]
   const nomeDe = (id: string): string => (id === SEM_FACTORY ? SEM_NOME : (nomes.get(id) ?? id));
   return [...contagem]
     .sort(([a, na], [b, nb]) => Number(a === SEM_FACTORY) - Number(b === SEM_FACTORY) || nb - na || nomeDe(a).localeCompare(nomeDe(b)))
-    .map(([id]) => ({ id, nome: nomeDe(id), sigla: siglaDe(id, e) }));
+    .map(([id]) => ({ id, nome: nomeDe(id), sigla: siglaDe(id, e.registro) }));
 }
 
 /** Épicos do registro e do painel, pelo grupo (C.7) e depois pela chave numérica. Canceladas contam para aparecer (C.8). */

@@ -227,6 +227,7 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `id`: letras minúsculas, números e hífen. `nome` e `repos` são obrigatórios. `resumo` é opcional.
 - `repos` leva o **nome** do repositório (o da pasta), não o caminho. Um repositório só pode ser de uma factory.
 - Sem o arquivo, a tela avisa `Não encontrei o arquivo factories.yaml.` e tudo fica em "Sem factory".
+- Acima dos cartões, o fluxo da Factory mostra o que há em cada etapa agora; o clique na etapa abre a lista dela. Etapa sem fonte diz "sem dado".
 
 ## Vagas da fila 🎟️
 
@@ -293,6 +294,7 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 - ⏰ **Desempenho**: cada tarefa levou o tempo previsto? Se passou, onde e por quê?
 - 📥 **Ingestão**: os arquivos foram lidos? O que ficou de fora?
 - 👥 **Agentes**: quem são, quanto trabalham e quanto custam?
+- 🤖 **Bots**: quais bots usamos, onde, como e quanto custam?
 - 🧩 **Tipos de Tarefas**: quanto leva, custa e testa cada tipo de tarefa e de etapa, e o que fica fora do normal?
 
 ### Dentro de uma tarefa e de um trace
@@ -302,6 +304,8 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 ![Cada cartão é um agente, com modelo, estado e valor; as linhas mostram quem chamou quem. Toque para ampliar.](docs/img/arquitetura-pt.png)
 
 _Cada cartão é um agente, com modelo, estado e valor; as linhas mostram quem chamou quem. Toque para ampliar._
+
+**Comentar numa tarefa.** Embaixo da lista, na **Conversa**, o campo **Seu comentário** guarda a sua nota no painel, e ela continua lá depois de recarregar. Com **Avisar o bot** marcada (vem marcada), o painel também manda a nota ao bot dono da tarefa, pelo Orca. Desmarque a caixa para que aquele comentário não avise o bot. Para desligar de vez, troque `avisar_bot` por `false` em `config/observatory.json`. O painel avisa no máximo 10 vezes por hora; passou disso, o comentário fica guardado e a tela diz que não foi avisado.
 
 **Um trace** mostra o pedido e a resposta à vista. O resto fica atrás de botões, como **Mais detalhes**, e o trace inteiro sai em **Baixar JSON**.
 
@@ -319,7 +323,9 @@ _A aba Agile abre na árvore de épicos. Toque na imagem para ampliar._
 
 _Em cima, o valor do período; embaixo, o dia a dia. Toque para ampliar._
 
-O FinOps mostra o valor estimado do período, quanto veio da assinatura e quanto foi pago por uso, e o dia a dia. Mais abaixo, na mesma tela, vem a divisão por modelo e por projeto.
+O FinOps mostra o valor estimado do período, quanto veio da assinatura e quanto foi pago por uso, e o dia a dia. Mais abaixo, na mesma tela, vem a divisão por modelo e por projeto. O botão **Baixar PDF** imprime essa tela como o Relatório de FinOps, em retrato ou paisagem.
+
+No FinOps (cartão Últimas operações) e na aba Traces, o botão **Baixar CSV** baixa todas as linhas do filtro escolhido, só com os dados, sem título, pedido nem resposta.
 
 ![O Tokenomics compara as horas dos agentes com as de uma pessoa. Toque para ampliar.](docs/img/tokenomics-pt.png)
 

@@ -26,7 +26,7 @@ describe("a página da tarefa ao vivo", () => {
   test("TA-3: a faixa do topo desenha a AoVivo só na página de uma tarefa, e o CSS a põe na faixa, sem grade de título", () => {
     const faixa = readFileSync(FAIXA, "utf8");
     const css = readFileSync(CSS_FAIXA, "utf8");
-    expect(faixa, "AoVivo importada na faixa").toMatch(/import \{ AoVivo \} from "\.\/AoVivo"/);
+    expect(faixa, "AoVivo importada na faixa").toMatch(/import \{ AoVivo\b[^}]*\} from "\.\/AoVivo"/);
     expect(faixa, "AoVivo só quando é a página de uma tarefa").toMatch(/const naTarefa = secao === "tarefas" && sub !== undefined && !leitura;/);
     expect(faixa, "a pílula entra na faixa").toMatch(/\{naTarefa && <AoVivo \/>\}/);
     expect(css, "a pílula é filha direta da faixa, sem ocupar linha").toMatch(/\.faixa > \.ao-vivo \{[^}]*flex: none/);

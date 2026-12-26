@@ -1,5 +1,5 @@
 // Gráfico no tempo do bloco "O que entra e o que sai": o que entrou, o que saiu e quantas chamadas por balde.
-// O balde é o dia de São Paulo (em Hoje, a hora de São Paulo). O SQL agrupa pela hora UTC, e cada hora vira o balde dela com `bucketKey`;
+// O balde é o dia de São Paulo (em Hoje, 24h e ontem, a hora de São Paulo). O SQL agrupa pela hora UTC, e cada hora vira o balde dela com `bucketKey`;
 // não se usa `substr(ts, 1, 10)`, porque o dia de São Paulo não é o dia UTC. Balde sem chamada sai com zero.
 import type { Bucket } from "../lib/period";
 import { bucketKey } from "../lib/period";
@@ -16,11 +16,11 @@ const HORA = 3_600_000;
 const DIA = 86_400_000;
 
 /**
- * Baldes de [de, ate) (ISO, em UTC): por hora quando `periodo` é `dia` (Hoje), senão por dia de São Paulo. `runs` restringe às
+ * Baldes de [de, ate) (ISO, em UTC): por hora quando `periodo` é `dia` (Hoje), `24h` ou `ontem`, senão por dia de São Paulo. `runs` restringe às
  * execuções pedidas; sem ele, todas. Tokens sem contagem não somam (o gráfico é de contagens; o total do nível sai de `tokensPorExecucao`).
  */
 export function noTempo(db: Db, q: { periodo: string; de: string; ate: string; runs?: number[] }): Balde[] {
-  const porHora = q.periodo === "dia";
+  const porHora = ["dia", "24h", "ontem"].includes(q.periodo);
   const bucket: Bucket = porHora ? "hour" : "day";
   const soma = new Map<string, Balde>();
   // sem execução pedida, nada a ler: o período sai zerado
@@ -47,9 +47,11 @@ export function noTempo(db: Db, q: { periodo: string; de: string; ate: string; r
   // os baldes do período, na ordem (sem DST em São Paulo desde 2019: o passo é fixo)
   const passo = porHora ? HORA : DIA;
   const chaves: string[] = [];
-  for (let t = Date.parse(q.de); t < Date.parse(q.ate); t += passo) chaves.push(bucketKey(new Date(t), bucket));
+  // por hora, o passo começa na hora cheia: em 24h `de` cai no meio de uma hora, e a de agora ficaria de fora
+  const inicio = porHora ? Math.floor(Date.parse(q.de) / HORA) * HORA : Date.parse(q.de);
+  for (let t = inicio; t < Date.parse(q.ate); t += passo) chaves.push(bucketKey(new Date(t), bucket));
   const zerado = (chave: string): Balde => ({ chave, entra: 0, sai: 0, chamadas: 0 });
-  // Hoje: as 24 horas, com zero onde não houve chamada. Dias: do primeiro ao último dia com chamada (zero entre eles);
+  // Por hora: todas as horas do período, com zero onde não houve chamada. Dias: do primeiro ao último dia com chamada (zero entre eles);
   // sem chamada nenhuma, o período inteiro zerado. Assim, um agente que trabalhou um dia só mostra um balde.
   if (porHora) return chaves.map((chave) => soma.get(chave) ?? zerado(chave));
   const comDado = chaves.filter((chave) => soma.has(chave));

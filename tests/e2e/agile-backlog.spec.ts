@@ -157,9 +157,9 @@ async function abre(page: Page, app: App, caminho: string, largura = 1272, altur
   await page.goto(app.url(caminho));
 }
 
-/** A linha do backlog de uma história, pelo link da tarefa (a linha não tem data-numero). */
-const linha = (page: Page, n: number) => page.locator(`a.bl-linha[href="/tarefas/${n}"]`);
-const itemBl = (page: Page, n: number) => page.locator(`li.quadro-item:has(a.bl-linha[href="/tarefas/${n}"])`);
+/** A linha do backlog de uma história, pelo link da tarefa (a linha não tem data-numero). O caminho muda com o idioma (`/tarefas/` em pt, `/tareas/` em es, endereco.ts): vale o número no fim. */
+const linha = (page: Page, n: number) => page.locator(`a.bl-linha[href$="/${n}"]`);
+const itemBl = (page: Page, n: number) => page.locator(`li.quadro-item:has(a.bl-linha[href$="/${n}"])`);
 const grupos = (page: Page) => page.locator("section.bl-grupo .bl-cab b");
 const secao = (page: Page, i: number) => page.locator("section.bl-grupo").nth(i);
 /** Os números das linhas do backlog, na ordem da tela. */

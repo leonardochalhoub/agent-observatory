@@ -5,7 +5,7 @@ import "./quadro.css";
 import "./quadro-epico.css";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { AbasDoQuadro, Marcado, useFala, useOrdem } from "./Quadro";
+import { AbasDoQuadro, Marcado, useFaixa, useFala, useOrdem } from "./Quadro";
 import { BotaoPosicao, FaixaFalha, SeloOrdem, useArrasto } from "./MoverCartao";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { FiltroColuna } from "./FiltroColuna";
@@ -134,7 +134,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
   const { fala, anuncia } = useFala();
 
   useEffect(() => {
-    // até 900 px há uma coluna por vez e uma faixa só, sem cabeçalho (B-16)
+    // até 900 px há uma faixa só, sem cabeçalho de épico, com as colunas passando com o dedo (B-16)
     const meio = window.matchMedia("(max-width: 900px)");
     const ajusta = () => setEstreito(meio.matches);
     ajusta();
@@ -294,6 +294,7 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
       ? "erro"
       : "andamento";
   const aba = escolhida ?? padraoAba;
+  useFaixa(raiz, aba, setEscolhida);
   const erroVazia = vis.erro.length === 0;
   const emRevisao = historias.filter((h) => h.revisao && passa(h)).length;
   const pe = textoDoPe(emRevisao);
@@ -654,6 +655,8 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
                         {vis[id].length > 0 && (
                           <FiltroColuna coluna={t(NOME[id])} texto={textos[id]} ficam={final[id].length} total={vis[id].length} muda={(v) => mudaTexto(id, v)} emUso={ignora} />
                         )}
+                        {/* sem tarefa na coluna, o selo de ordem não aparece (B-3) */}
+                        {s !== null && vis[id].length > 0 && <SeloOrdem automatica={s} volta={() => volta(id)} desfaz={() => desfaz(id)} />}
                         {temMais(id) && (
                           <button
                             type="button"
@@ -661,7 +664,6 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
                             data-testid="coluna-mais"
                             aria-expanded={temAberta(id)}
                             aria-label={t("Recolher {coluna}", { coluna: t(NOME[id]) })}
-                            style={{ minHeight: 44 }}
                             onClick={() => recolhe(id)}
                           >
                             <span className="quadro-mais-texto">{t("Recolher")}</span>
@@ -673,12 +675,6 @@ export function QuadroAgile({ cab, barra, dados, falhou, tentar, factory, q }: {
                           </button>
                         )}
                       </div>
-                      {/* sem tarefa na coluna, o selo de ordem não aparece (B-3) */}
-                      {s !== null && vis[id].length > 0 && (
-                        <div className="quadro-linha">
-                          <SeloOrdem automatica={s} volta={() => volta(id)} desfaz={() => desfaz(id)} />
-                        </div>
-                      )}
                     </section>
                   );
                 })}

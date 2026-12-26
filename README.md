@@ -227,6 +227,7 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `id`: lowercase letters, numbers and hyphen. `nome` and `repos` are required. `resumo` is optional.
 - `repos` takes the **name** of the repository (the folder's name), not the path. A repository can belong to only one factory.
 - Without the file, the screen warns `Não encontrei o arquivo factories.yaml.` and everything goes under "No factory".
+- Above the cards, the Factory flow shows what is at each stage right now; click a stage to open its list. A stage with no source says "no data".
 
 ## Queue slots 🎟️
 
@@ -293,6 +294,7 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 - ⏰ **Performance**: did each task take the estimated time? If it ran over, where and why?
 - 📥 **Ingestion**: were the files read? What was left out?
 - 👥 **Agents**: who they are, how much they work and how much they cost?
+- 🤖 **Bots**: which bots do we use, where, how, and what do they cost?
 - 🧩 **Task Types**: how long, how much and how many tests does each task type take, and what falls outside the norm?
 
 ### Inside a task and a trace
@@ -302,6 +304,8 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 ![Each card is an agent, with model, state and value; the lines show who called whom. Tap to enlarge.](docs/img/arquitetura-en.png)
 
 _Each card is an agent, with model, state and value; the lines show who called whom. Tap to enlarge._
+
+**Comment on a task.** Under the list in **Conversation**, the **Your comment** field keeps your note in the panel, and it is still there after a reload. With **Notify the bot** checked (it starts checked), the panel also sends the note to the task's owner bot through Orca. Uncheck the box to keep one comment from notifying the bot. To turn it off for good, set `avisar_bot` to `false` in `config/observatory.json`. The panel notifies at most 10 times an hour; past that, the comment is still saved and the screen says it was not notified.
 
 **A trace** shows the request and the response at a glance. The rest sits behind buttons, such as **More details**, and the whole trace comes out in **Download JSON**.
 
@@ -319,7 +323,9 @@ _The Agile tab opens on the epics tree. Tap the image to enlarge._
 
 _On top, the period's value; below, day by day. Tap to enlarge._
 
-FinOps shows the estimated value of the period, how much came from the subscription and how much was paid per use, and the day by day. Further down the same screen comes the split by model and by project.
+FinOps shows the estimated value of the period, how much came from the subscription and how much was paid per use, and the day by day. Further down the same screen comes the split by model and by project. The **Download PDF** button prints that screen as the FinOps report, in portrait or landscape.
+
+In FinOps (the Latest operations card) and in the Traces tab, the **Download CSV** button downloads every row of the chosen filter, data only, with no title, request or answer.
 
 ![Tokenomics compares the agents' hours with those of a person. Tap to enlarge.](docs/img/tokenomics-en.png)
 

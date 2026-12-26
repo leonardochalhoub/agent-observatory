@@ -1,9 +1,9 @@
-import type { PeriodKey } from "@/lib/period";
+import { CHAVES_DE_PERIODO, type PeriodKey } from "@/lib/period";
 import { donasDe } from "@/server/factories";
 import { provenance, sources, type SourceQuery } from "@/server/metrics";
 import { badRequest, now, reply, runId } from "@/server/runtime";
 
-const PERIODS = ["dia", "semana", "mes", "6meses", "intervalo"];
+const PERIODS: readonly string[] = CHAVES_DE_PERIODO;
 
 export function GET(request: Request) {
   const q = new URL(request.url).searchParams;
