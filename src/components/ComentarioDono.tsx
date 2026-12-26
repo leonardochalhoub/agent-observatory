@@ -51,18 +51,20 @@ export function ComentarioDono({ numero, recarrega }: { numero: number; recarreg
     ev.preventDefault();
     if (voando.current) return;
     voando.current = true;
+    const enviado = texto; // o que sai no pedido; o que for digitado até a resposta não é dele
     setEnviando(true);
     setResposta(null);
     try {
       const r = await fetch(`/api/tarefas/${numero}/comentarios`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ texto, avisar }),
+        body: JSON.stringify({ texto: enviado, avisar }),
         signal: AbortSignal.timeout(PRAZO_MS),
       });
       if (r.ok) {
         const { avisado, motivo } = (await r.json()) as { avisado: boolean; motivo: Motivo | null };
-        setTexto(""); // o campo só é limpo depois de gravado
+        // limpa só o que foi enviado: se o dono editou durante o envio, o rascunho novo fica
+        setTexto((atual) => (atual === enviado ? "" : atual));
         setResposta(deGravado(avisado, motivo));
         recarrega();
       } else {
