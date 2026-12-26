@@ -38,9 +38,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/finops-desenho.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lia
+signed_off_at: 2026-12-26T08:48:56Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:15a98041b7e628333f80fe6718749dff43106c08d4abeda113c8f917c105e768
 ---
 Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 
