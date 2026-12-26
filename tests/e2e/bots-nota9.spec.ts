@@ -22,6 +22,7 @@ const tokens = { input: 1_000, output: 500, cacheRead: 250, cacheWriteShort: 0, 
 const chamou = { sessoes: 0, chamadasModelo: 0, tokens: null, nanoUsd: null, semPreco: 0, inferidas: 0 };
 const modelo = (nome: string | null, nanoUsd: number | null) => ({ modelo: nome, chamadas: 1, tokens, nanoUsd, semPreco: nanoUsd === null ? 1 : 0 });
 const medida = (casos: number, mediana: number, p90: number | null, p99: number | null, maior: number) => ({ casos, mediana, p90, p99, maior });
+const tarefa = (numero: number, estado: string) => ({ numero, titulo: `Loja Aurora: tarefa ${numero}`, estado, despachos: 1 });
 const DIA = 86_400_000;
 
 const BALCAO = {
@@ -38,9 +39,13 @@ const BALCAO = {
   semProjeto: 1,
   ferramentas: [{ nome: "Bash", chamadas: 40 }, { nome: "Read", chamadas: 10 }],
   // as concluídas primeiro no mock; a tela põe "Em andamento" no alto
+  // T-20261222-bots-nota9-d: todas as situações no mock, fora da ordem da tela (a tela põe Em andamento, Esperando, Planejada, Concluída, Cancelada)
   tarefas: [
-    ...Array.from({ length: 12 }, (_, i) => ({ numero: i + 1, titulo: `Loja Aurora: tarefa ${i + 1}`, estado: "done", despachos: 1 })),
-    { numero: 13, titulo: "Loja Aurora: tarefa 13", estado: "in_progress", despachos: 1 },
+    ...Array.from({ length: 12 }, (_, i) => tarefa(i + 1, "done")),
+    ...Array.from({ length: 12 }, (_, i) => tarefa(16 + i, "canceled")),
+    tarefa(15, "planned"),
+    tarefa(14, "needs_you"),
+    tarefa(13, "in_progress"),
   ],
   duracao: medida(12, 1_950_000, 3_270_000, 3_567_000, 3_600_000),
   semFim: 2,
@@ -53,7 +58,8 @@ const BALCAO = {
       duracaoMs: 600_000,
       modelo: "claude-haiku-5-5",
       modelos: 1,
-      nanoUsd: 1_000_000_000,
+      // a de 18/12 custa 9.458.230 nano (0,00945823 US$): a lista inteira pede quatro casas
+      nanoUsd: i === 0 ? 9_458_230 : 1_000_000_000,
       semPreco: 0,
     })),
   ],
@@ -98,6 +104,13 @@ const proporcao = async (li: Locator) => {
   const cheia = (await li.locator(".bots-barra > i").boundingBox())!;
   return { altura: barra.height, razao: cheia.width / barra.width };
 };
+/** Quantas linhas de texto o elemento ocupa: os topos distintos dos retângulos do texto dele. */
+const linhasDe = (el: Locator) =>
+  el.evaluate((e) => {
+    const faixa = document.createRange();
+    faixa.selectNodeContents(e);
+    return new Set([...faixa.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
 /** Um alvo de toque: espera aparecer, desce até ele e mede. */
 const alvo = async (el: Locator) => {
   await expect(el).toBeVisible();
@@ -249,20 +262,64 @@ test("BN-7: o nome e o Fechar ficam no alto da gaveta ao rolar, a 1248 e a 390 p
   }
 });
 
-test("BN-8: 'Em andamento' vem primeiro; Concluída mostra 10 e 'Ver mais' mostra as outras", async ({ page, start }) => {
+test("BN-8: as situações vêm em ordem (Em andamento, Esperando, Planejada, Concluída, Cancelada); Concluída e Cancelada mostram 10 e 'Ver mais' mostra as outras", async ({ page, start }) => {
   const app = await start();
   await mocka(page);
   await page.goto(app.url("/bots"));
   await botao(page, "Balcão Aurora").click();
   const grupos = bloco(page, "tarefas").locator("[data-estado]");
-  await expect(grupos.first()).toHaveAttribute("data-estado", "in_progress");
-  const feitas = bloco(page, "tarefas").locator('[data-estado="done"]');
-  await expect(feitas.locator("h4")).toHaveText("Concluída 12");
-  await expect(feitas.locator("li")).toHaveCount(10);
-  const ver = feitas.getByRole("button", { name: "Ver mais" });
-  await ver.click();
-  await expect(feitas.locator("li")).toHaveCount(12);
-  await expect(ver).toHaveCount(0);
+  await expect(grupos).toHaveCount(5);
+  const ordem = await grupos.evaluateAll((es) => es.map((e) => e.getAttribute("data-estado")));
+  expect(ordem).toEqual(["in_progress", "needs_you", "planned", "done", "canceled"]);
+  for (const [estado, total] of [
+    ["done", 12],
+    ["canceled", 12],
+  ] as const) {
+    const grupo = bloco(page, "tarefas").locator(`[data-estado="${estado}"]`);
+    await expect(grupo.locator("li")).toHaveCount(10);
+    const ver = grupo.getByRole("button", { name: "Ver mais" });
+    await expect(ver).toBeVisible();
+    await ver.click();
+    await expect(grupo.locator("li")).toHaveCount(total);
+    await expect(ver).toHaveCount(0);
+  }
+});
+
+test("BN-12: o custo da sessão sai com as casas certas, sem ruído, numa linha; o rótulo do alto é Custo", async ({ page, start }) => {
+  const app = await start();
+  await mocka(page);
+  await page.goto(app.url("/bots"));
+  await botao(page, "Balcão Aurora").click();
+  await expect(gaveta(page).locator('[data-numero="custo"] dt')).toHaveText("Custo");
+  const sessoes = bloco(page, "ultimas").locator("li[data-sessao]");
+  await expect(sessoes).toHaveCount(10);
+  // a terceira sessão custa 9.458.230 nano: 0,00945823 US$, que sai com quatro casas, como "≈ US$ 0,0095"
+  const custo = sessoes.nth(2).locator('[data-col="custo"]');
+  await expect(custo).toHaveText("≈ US$ 0,0095");
+  expect(await custo.evaluate((e) => e.textContent ?? "")).not.toMatch(/,\d{5,}/);
+  expect(await linhasDe(custo)).toBe(1);
+});
+
+test("BN-13: a 390 px, Tokens N fica numa linha, a data da sessão não quebra no meio e o custo também; nada rola de lado", async ({ browser, start }) => {
+  const app = await start();
+  const page = await abrirEm(browser, app.url("/ingestao"), "pt", { viewport: { width: 390, height: 800 } });
+  await mocka(page);
+  await page.goto(app.url("/bots"));
+  await botao(page, "Balcão Aurora").click();
+  const modelos = bloco(page, "modelos").locator("li");
+  await expect(modelos).toHaveCount(3);
+  const tokens = modelos.nth(0).locator('[data-col="tokens"]');
+  await expect(tokens).toBeVisible();
+  expect(await tokens.evaluate((e) => getComputedStyle(e).whiteSpace)).toBe("nowrap");
+  expect(await linhasDe(tokens)).toBe(1);
+  const sessoes = bloco(page, "ultimas").locator("li[data-sessao]");
+  await expect(sessoes).toHaveCount(10);
+  const data = sessoes.nth(0).locator('[data-col="inicio"]');
+  await expect(data).toHaveText("20/12/2026 14:30");
+  expect(await linhasDe(data)).toBe(1);
+  expect(await linhasDe(sessoes.nth(2).locator('[data-col="custo"]'))).toBe(1);
+  expect(await gaveta(page).evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
+  await page.context().close();
 });
 
 test("BN-9: a 390 px, 'Ver mais' e 'e mais 2' têm 44 px e nada rola de lado", async ({ browser, start }) => {

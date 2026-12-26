@@ -380,13 +380,17 @@ Quando falta algo, o painel diz, em vez de mostrar zero. Esses textos saem no id
 
 ## Como funciona por dentro 🧩
 
-```mermaid
-flowchart TB
-  F["Fontes<br>Claude Code, Codex,<br>factory, Orca"] --> L["Leitura<br>e limpeza"]
-  L --> B[("Banco local<br>data/obs.db")]
-  B --> S["Servidor<br>127.0.0.1"]
-  S --> T["Telas<br>no navegador"]
-```
+O painel é construído por uma factory, que segue este fluxo:
+
+![Desenho do fluxo: 1. Humano: pedido. 2. Agentes: spec; o gate humano 1 aprova. 3. Agentes: plano, implementação, verificação. 4. Gate: evidência (testes, juiz, risco do PR); o gate humano 2 decide o PR. 5. Release; o que falhou e o que custou volta como ajuste de skill e de pipeline.](docs/img/arquitetura-fluxo-pt.svg)
+
+1. Humano: pedido.
+2. Agentes: spec; o gate humano 1 aprova.
+3. Agentes: plano, implementação, verificação.
+4. Gate: evidência (testes, juiz, risco do PR); o gate humano 2 decide o PR.
+5. Release; o que falhou e o que custou volta como ajuste de skill e de pipeline.
+
+_Baseado no material de Luan Moreno._
 
 | Pasta | O que tem |
 |---|---|
