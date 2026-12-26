@@ -40,9 +40,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
-signed_off_by: supervisor:Lia
-signed_off_at: 2026-12-26T09:28:15Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -52,7 +52,6 @@ tests:
   paths:
     - tests/unit/relatorio.spec.ts
     - tests/e2e/relatorio-finops.spec.ts
-signed_off_sig: hmac-sha256-v3:705d1b9b:b87bddbf549eeb492514b5f8fee7df11f25fc75e1db4820493da6c649305d284
 ---
 
 # Baixar o relatório do FinOps em PDF
@@ -154,6 +153,8 @@ body:has(.finops) main { page: rel; }
   :root .rel-cabecalho dt { color: var(--color-muted); }
   :root .rel-cabecalho dd { font-weight: 600; }
   :root .finops .card { box-shadow: none; border-width: .5pt; padding: 10px 12px; }
+  /* o pé do bloco de tempo sangra até a borda do cartão: acompanha o respiro de 12 px, senão passa 4 px da folha */
+  :root .finops .tq .pe { margin-inline: -12px; padding-inline: 12px; }
   :root .finops [data-testid="finops-kpis"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   :root .finops .barras-par { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
   :root .finops .barras-par > .card.barras-fabrica { grid-column: 1 / -1; }
