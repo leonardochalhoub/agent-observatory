@@ -15,9 +15,12 @@ export function useImpressao(): { imprimindo: boolean; quando: string } {
     const liga = () => flushSync(() => setEstado({ imprimindo: true, quando: dateTime(new Date().toISOString()) }));
     const desliga = () => setEstado({ imprimindo: false, quando: "" });
     window.addEventListener("beforeprint", liga);
+    // o botão avisa antes: os gráficos se redesenham mais baixos enquanto ainda há tempo
+    window.addEventListener("rel-preparar", liga);
     window.addEventListener("afterprint", desliga);
     return () => {
       window.removeEventListener("beforeprint", liga);
+      window.removeEventListener("rel-preparar", liga);
       window.removeEventListener("afterprint", desliga);
     };
   }, []);
@@ -38,6 +41,7 @@ async function prepara(folha: "portrait" | "landscape") {
     },
     { once: true },
   );
+  window.dispatchEvent(new Event("rel-preparar"));
   // dois quadros e 100 ms: o ResponsiveContainer mede e redesenha, sem evento que avise o fim
   await new Promise<void>((pronto) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(pronto, 100))));
 }
@@ -58,23 +62,34 @@ export function RelatorioBarra({ semFiltro }: { semFiltro: boolean }) {
 /** Só no papel. Sem `factory` ou `projeto`, o relatório é de todos. */
 export function RelatorioCabecalho({ periodo, factory, projeto, quando }: { periodo: string; factory?: string; projeto?: string; quando: string }) {
   return (
-    <div className="rel-cabecalho" data-testid="rel-cabecalho">
-      <h1>{t("Relatório de FinOps")}</h1>
-      <p className="rel-quando">{t("Gerado em {quando}", { quando })}</p>
-      <dl>
-        <div>
-          <dt>{t("Período")}</dt>
-          <dd>{periodo}</dd>
-        </div>
-        <div>
-          <dt>{t("Factory")}</dt>
-          <dd>{factory ?? t("Todas")}</dd>
-        </div>
-        <div>
-          <dt>{t("Projeto")}</dt>
-          <dd>{projeto ?? t("Todos")}</dd>
-        </div>
-      </dl>
-    </div>
+    <>
+      <div className="rel-cabecalho" data-testid="rel-cabecalho">
+        <h1>{t("Relatório de FinOps")}</h1>
+        <p className="rel-quando">{t("Gerado em {quando}", { quando })}</p>
+        <dl>
+          <div>
+            <dt>{t("Período")}</dt>
+            <dd>{periodo}</dd>
+          </div>
+          <div>
+            <dt>{t("Factory")}</dt>
+            <dd>{factory ?? t("Todas")}</dd>
+          </div>
+          <div>
+            <dt>{t("Projeto")}</dt>
+            <dd>{projeto ?? t("Todos")}</dd>
+          </div>
+        </dl>
+      </div>
+      {/* o desenho da hachura da Saída, usado só no papel (relatorio.css) */}
+      <svg aria-hidden="true" width="0" height="0" style={{ position: "absolute" }}>
+        <defs>
+          <pattern id="rel-hachura-saida" width="5" height="5" patternUnits="userSpaceOnUse">
+            <rect width="5" height="5" fill="var(--serie-saida)" />
+            <rect width="5" height="2" fill="var(--color-canvas)" />
+          </pattern>
+        </defs>
+      </svg>
+    </>
   );
 }

@@ -457,12 +457,6 @@ export function Traces() {
       {/* o primeiro bloco da página: de 900 px para cima o grupo sobe para a faixa (periodo.css) */}
       <PeriodoDaLista escolhido={filtros.periodo} intervalo={filtros.intervalo} linkInvalido={linkInvalido} onMuda={mudaPeriodo} />
       <div className="ao-cab">
-        {linhas.length > 0 && (
-          <div className="baixar-cab">
-            <span className="baixar-aviso" role="status">{divergiu?.chave === chave ? t("O CSV saiu com {x} de {n} linhas. Baixe de novo.", { x: int(divergiu.x), n: int(divergiu.n) }) : ""}</span>
-            <BaixarCsv base="traces" linhas={lista.count} desligado={!pronto} gera={geraCsv} />
-          </div>
-        )}
         <AoVivo dados={pronto ? lista.certo : null} />
       </div>
       {stats && <Recorte s={stats} />}
@@ -493,15 +487,22 @@ export function Traces() {
           {t("Só com erro")}
         </label>
         {/* busca e contador andam juntos: quando a barra quebra, o contador não fica sozinho numa linha */}
-        <span className="traces-busca-linha">
+        {/* div: o grupo do botão é um bloco, e não cabe dentro de um span */}
+        <div className="traces-busca-linha">
           <label className="busca">
             {t("Buscar")}{" "}
             <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} />
           </label>
+          {linhas.length > 0 && (
+            <div className="baixar-cab">
+              <span className="baixar-aviso" role="status">{divergiu?.chave === chave ? t("O CSV saiu com {x} de {n} linhas. Baixe de novo.", { x: int(divergiu.x), n: int(divergiu.n) }) : ""}</span>
+              <BaixarCsv base="traces" linhas={lista.count} desligado={!pronto} gera={geraCsv} />
+            </div>
+          )}
           <p className="muted contador" data-testid="traces-contador">
             {pronto && !erro ? t(lista.count === 1 ? "{x} de {n} trace" : "{x} de {n} traces", { x: int(linhas.length), n: int(lista.count) }) : ""}
           </p>
-        </span>
+        </div>
         {ativos > 0 && (
           <>
             {!!filtros.papel && <Pilula texto={t("Papel: {valor}", { valor: t(NOME_DO_PAPEL[filtros.papel]) })} nome={t("Papel")} onRemover={() => setFiltros((f) => ({ ...f, papel: "" }))} />}
