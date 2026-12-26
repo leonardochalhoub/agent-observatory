@@ -31,12 +31,15 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
   paths:
     - tests/e2e/fluxo.spec.ts
+signed_off_by: supervisor:Otto
+signed_off_at: 2026-12-26T05:16:36Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:a357adaff41eb2166b11ac84902cee6c0f6faa0d221032e23d2fc86890e0a011
 ---
 
 # Fluxo da Factory: textos da imagem
