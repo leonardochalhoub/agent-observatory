@@ -4,13 +4,13 @@ title: "Baixar em CSV as operações do FinOps e a lista de Traces"
 titulo: "Baixar em CSV as operações do FinOps e a lista de Traces"
 status: ready
 format_version: 3
-profile: standard  # lite | standard | full — scales required zones to effort/blast-radius (see docs/concepts/profiles.md)
-effort: S  # LEAF: XS|S|M|L. NODE: XL|XXL (must declare children; never delegated directly).
+profile: standard
+effort: S
 budget_iterations: 5
 agent: any
-parent: (none)  # FEATURE-altitude PRD/SDD this task decomposes from (path or url); the task DISTILLS it, never embeds it
+parent: (none)
 depends_on: []
-supersedes: (none)  # explicit replanning only; downstream dependencies are never rewritten automatically
+supersedes: (none)
 
 touches_paths:
   - src/components/UltimasOperacoes.tsx
@@ -38,12 +38,12 @@ precondition: (none)
 blocked_reason: (none)
 security_class: (none)
 source_action_item: (none)
-tracker_ref: (none)  # optional vendor-neutral backlink: <tracker>:<reference>
-execution_backend: any  # OPEN STRING naming the executor. L must use a backend listed in TASKSPEC_LONG_HORIZON_BACKENDS.
-signed_off: false  # flipped true by safe-to-delegate.sh — the autonomy contract; nothing runs unattended without it
-signed_off_by: (none)  # who/what signed off (e.g. luan, safe-to-delegate.sh)
-signed_off_at: (none)  # ISO-8601 timestamp of sign-off
-accepted: false  # flipped true by accept-task.sh AFTER execution — closes the loop (evals re-run from clean checkout + blast-radius + envelope)
+tracker_ref: (none)
+execution_backend: any
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
+accepted: false
 accepted_by: (none)
 accepted_at: (none)
 evidence_refs: []
