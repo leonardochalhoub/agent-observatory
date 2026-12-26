@@ -19,6 +19,11 @@ import { redact, redactJson } from "../src/server/redact";
 // compartilhada como a janela: a regra do que executa `codex exec` é uma só
 import { runsCodexExec, startedDuring } from "../src/server/shell";
 
+/** O relatório gravado em `reconcile.json`. Campo novo pede texto em `src/server/catalogo.ts`. */
+export type Divergencia = { externalId: string; field: string; app: unknown; oracle: unknown };
+export type Conferido = { externalId: string; source: "cost-state" | "codex-state"; app: number | null; reference: number | null; diff: number | null; missing?: number };
+export type Relatorio = { ok: boolean; diffs: Divergencia[]; external: Conferido[]; checked: Conferido[] };
+
 // erro pode trazer caminho; a saída também é redigida
 process.on("uncaughtException", (e) => {
   console.error(redact(String(e.message)));
@@ -38,7 +43,7 @@ const oracle = JSON.parse(
 const expected = new Map(Object.entries(oracle).map(([id, s]) => [redact(id), { ...s, project: redact(s.project) }]));
 
 const db = openDb(process.env.OBS_DB || "data/obs.db", { readOnly: true });
-const diffs: { externalId: string; field: string; app: unknown; oracle: unknown }[] = [];
+const diffs: Divergencia[] = [];
 const compare = (externalId: string, field: string, app: unknown, want: unknown) => {
   if (app !== want) diffs.push({ externalId, field, app: app ?? null, oracle: want ?? null });
 };
@@ -305,7 +310,7 @@ for (const key of new Set([...appEdges.keys(), ...wantEdges.keys()])) {
 }
 
 // app e diff null = sem dado; `missing` > 0 = soma parcial. Nenhum dos dois vira 0.
-const checked: { externalId: string; source: "cost-state" | "codex-state"; app: number | null; reference: number | null; diff: number | null; missing?: number }[] = costStateChecks(db).map(
+const checked: Conferido[] = costStateChecks(db).map(
   ({ externalId, app, reference, diff, missing }) => ({ externalId, source: "cost-state", app, reference, diff, ...(missing ? { missing } : {}) }),
 );
 
@@ -336,7 +341,7 @@ if (config.codex_state && existsSync(config.codex_state)) {
 }
 db.close();
 
-const report = { ok: diffs.length === 0, diffs, external: checked.filter((c) => c.diff !== 0), checked };
+const report: Relatorio = { ok: diffs.length === 0, diffs, external: checked.filter((c) => c.diff !== 0), checked };
 const out = process.env.OBS_REPORT || "data/reconcile.json";
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, redactJson(report), { mode: 0o600 });
