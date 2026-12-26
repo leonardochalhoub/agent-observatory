@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T05:39:09Z
 evidence_refs: []
 
 tests:
@@ -41,6 +41,10 @@ signed_off: true
 signed_off_by: supervisor:Iara
 signed_off_at: 2026-12-26T05:32:45Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:2daceb2a869ff3b2bb37ce5e03707549894030e7a299b388e75a71da31106710
+accepted_tier: 1
+accepted_attempt_id: 0741cff8-f9e1-416f-a14a-f4df6746f88b
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2daceb2a869ff3b2bb37ce5e03707549894030e7a299b388e75a71da31106710
+acceptance_record_digest: sha256:cbf525d18bace8e7aaad50e57861af052a10267648e56283ae592209d79d8983
 ---
 Papel: worker Otto | especialista-telas;
 
