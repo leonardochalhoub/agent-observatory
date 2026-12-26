@@ -37,6 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/pessoas-e-subtarefas.spec.ts
+signed_off: true
+signed_off_by: supervisor:Helena
+signed_off_at: 2026-12-26T12:53:59Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:535461e10629ea2885d42c438389c75666d556365692973cc530ae7ba113640c
 ---
 
 # Criar subtarefa responde na hora, sem travar o site
