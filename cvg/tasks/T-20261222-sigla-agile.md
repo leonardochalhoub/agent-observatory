@@ -98,7 +98,7 @@ A chave já chega pronta de `server/agile/arvore.ts` (`h.chave`, e `epico.chave`
 - legado: testes antigos que acham a linha por `.agile-chave` (eval_2, AG-9); os mocks de `agile-muda.spec.ts` ganharam `faixas`, `marcos` e `detalhes`, sem os quais a página já quebrava na base
 - colisao: chave antiga e sigla nova no mesmo bloco, contada uma vez (eval_2, SGA-1, SGA-3 a SGA-6)
 - tempo: n/a — sem data; a chave vem da mesma resposta que o nome
-- falha: sprint com história fora da lista fica sem sigla; não coberto por teste
+- falha: n/a — sem I/O nova; história de sprint fora da lista fica sem sigla
 - real: 1272, 984 e 390 px, claro e escuro (eval_2, SGA-1); 390 no backlog e na linha do tempo (SGA-3, SGA-5); es e en só pelo dicionário já existente (eval_1)
 
 ## Success Criteria
