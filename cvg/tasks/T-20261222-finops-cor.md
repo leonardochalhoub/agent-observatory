@@ -5,7 +5,7 @@ titulo: "Cores das barras do FinOps como tokens"
 status: ready
 format_version: 3
 profile: standard
-effort: XS
+effort: S
 budget_iterations: 5
 agent: any
 parent: (none)
@@ -52,6 +52,10 @@ Papel: worker Bia | especialista-telas; leia a definição dela e atue como tal.
 ## Behavior
 - **B-1** — em `src/app/globals.css`, ao lado dos outros tokens, declare `--color-ink-78: color-mix(in srgb, var(--color-ink) 78%, transparent);` e `--color-ink-52:` (o mesmo com 52%), valendo em claro e escuro. [pedido: "Os gráficos estão nota 7 e podem ficar melhores"]
 - **B-2** — em `src/components/DiaADia.tsx`, `COR.usd` passa a `"var(--color-ink-78)"` e `COR.calls` a `"var(--color-ink-52)"`. Nada mais muda. [pedido: "Os gráficos estão nota 7 e podem ficar melhores"]
+
+## Context
+
+`COR` em `src/components/DiaADia.tsx` (linhas 28 a 40) e os tokens de cor em `src/app/globals.css`.
 
 ## Goal
 O teste de idioma ID-4 passa e as barras continuam com a mesma cor na tela. Não edite `tests/`.
