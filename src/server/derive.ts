@@ -25,7 +25,7 @@ interface Primeira {
 // Sem isso o SQLite lê todas as chamadas e, para cada uma, a sessão inteira: quem tirar um dos dois volta à leitura lenta.
 const READY_RESULTS = `SELECT tr.run_id, tc.ts AS called, tr.body FROM event tr
   CROSS JOIN event tc ON tc.ref = tr.ref AND +tc.run_id = tr.run_id AND tc.type = 'tool_call'
-  WHERE tr.type = 'tool_result' AND (tr.body LIKE '%state=ready%' OR (tr.body LIKE '%"dispatchId"%' AND tr.body LIKE '%"ready"%'))`;
+  WHERE tr.type = 'tool_result' AND tr.body LIKE '%dispatchId%' AND (tr.body LIKE '%ready%' OR tr.body LIKE '%state=ready%')`;
 /** Comandos Bash de uma sessão, com o instante da chamada e o do resultado (nulo enquanto ela segue em curso). */
 // O `+` no `run_id` do resultado tira o índice da sessão dele, para o `ref` ligar o par: sem ele a sessão inteira é varrida por comando.
 const BASH_CALLS = `SELECT tc.ts AS called, tr.ts AS returned FROM event tc
@@ -59,6 +59,7 @@ const PAPEIS_DO_PEDIDO = ["supervisor", "worker", "sub-worker", "juiz"] as const
 /** O que o pedido da Orca declara sobre o próprio worker: a linha `Papel:` do começo da tarefa (nulos quando não há). */
 export interface PedidoDaOrca {
   papel: (typeof PAPEIS_DO_PEDIDO)[number] | null;
+  nome?: string | null;
   especialista: string | null;
 }
 
@@ -66,8 +67,8 @@ export interface PedidoDaOrca {
 function papelDoPedido(body: string): PedidoDaOrca {
   const at = body.indexOf("=== TASK ===");
   const linha = at < 0 ? undefined : body.slice(at + "=== TASK ===".length).split("\n").map((l) => l.trim()).find((l) => l !== "");
-  const m = linha?.match(/^Papel: (supervisor|worker|sub-worker|juiz) .+? \| ([^;]+?)\s*(?:;|$)/);
-  return { papel: PAPEIS_DO_PEDIDO.find((p) => p === m?.[1]) ?? null, especialista: m?.[2]?.trim() || null };
+  const m = linha?.match(/^Papel: (supervisor|worker|sub-worker|juiz) (.+?) \| ([^;]+?)\s*(?:;|$)/);
+  return { papel: PAPEIS_DO_PEDIDO.find((p) => p === m?.[1]) ?? null, nome: m?.[2]?.trim() || null, especialista: m?.[3]?.trim() || null };
 }
 
 /**
@@ -75,9 +76,26 @@ function papelDoPedido(body: string): PedidoDaOrca {
  * e `"state": "ready"` (compacto ou em várias linhas, em qualquer ordem, no mesmo objeto: nenhum objeto aninhado entre eles).
  */
 function anuncia(body: string, id: string, linha: RegExp): boolean {
-  if (body.split("\n").some((l) => linha.test(l) && /(?<![\w])state=ready(?![\w-])/.test(l))) return true;
-  const despacho = new RegExp(`"dispatchId"\\s*:\\s*"${id}"`);
-  return (body.match(/\{[^{}]*\}/g) ?? []).some((objeto) => despacho.test(objeto) && /"state"\s*:\s*"ready"/.test(objeto));
+  const despacho = new RegExp('"dispatchId"\\s*:\\s*"' + id + '"');
+  let texto = body;
+  for (let camada = 0; camada < 4; camada++) {
+    const linhas = texto.split("\n").filter((l) => linha.test(l));
+    if (linhas.length) return linhas.length === 1 && /(?<![\w])state=ready(?![\w-])/.test(linhas[0]!);
+
+    const objetos = texto.match(/\{[^{}]*\}/g) ?? [];
+    const comId = objetos.filter((objeto) => despacho.test(objeto));
+    if (comId.length) {
+      const prontos = objetos.filter((objeto) => /"state"\s*:\s*"ready"/.test(objeto));
+      return comId.length === 1 && prontos.length === 1 && comId[0] === prontos[0];
+    }
+
+    // O transcript pode guardar o recibo do tool result como uma string JSON escapada.
+    // Só desescapamos barras e aspas, e a camada seguinte ainda precisa provar um objeto local.
+    const decodificado = texto.replace(/\\([\\"])/g, "$1");
+    if (decodificado === texto) break;
+    texto = decodificado;
+  }
+  return false;
 }
 
 /**
@@ -439,6 +457,12 @@ export interface Nascimento {
   pai: string;
   /** sessão Claude do supervisor (só a linha de papel `supervisor`) */
   sessao: string | null;
+  /** Motor de quem nasceu, quando declarado pelo registro. */
+  motor?: string | null;
+  /** Nome declarado no nascimento. */
+  nome?: string | null;
+  /** Sessão Orca associada ao supervisor, quando registrada. */
+  orca?: string | null;
   esforco: string | null;
   especialista: string | null;
 }
@@ -460,7 +484,7 @@ export function lerNascimentos(path: string | null): Nascimento[] {
       const supervisor = o.papel === "supervisor";
       // `pasta` e `pai` só são opcionais na linha de supervisor
       if (!supervisor && (typeof o.pasta !== "string" || typeof o.pai !== "string")) return [];
-      return [{ pasta: typeof o.pasta === "string" ? o.pasta : "", papel: o.papel, pai: typeof o.pai === "string" ? o.pai : "", sessao: typeof o.sessao === "string" ? o.sessao : null, esforco: typeof o.esforco === "string" ? o.esforco : null, especialista: typeof o.especialista === "string" ? o.especialista : null }];
+      return [{ pasta: typeof o.pasta === "string" ? o.pasta : "", papel: o.papel, pai: typeof o.pai === "string" ? o.pai : "", sessao: typeof o.sessao === "string" ? o.sessao : null, motor: typeof o.motor === "string" ? o.motor : null, nome: typeof o.nome === "string" ? o.nome : null, orca: typeof o.orca === "string" ? o.orca : null, esforco: typeof o.esforco === "string" ? o.esforco : null, especialista: typeof o.especialista === "string" ? o.especialista : null }];
     } catch {
       return [];
     }
@@ -528,20 +552,23 @@ function especialistasRegistrados(byId: Map<number, Run>, nascimentos: Nasciment
 }
 
 /**
- * Supervisor que o registro de nascimento declara: a sessão Claude principal da linha (pasta em `/tmp/` é teste da Fábrica e não
+ * Supervisor que o registro de nascimento declara: a sessão principal da linha (pasta em `/tmp/` é teste da Fábrica e não
  * vale) e o especialista dela, quando não é vazio. Usado pelo `derive` e pela declaração na hora; a última linha vale.
  */
-export function supervisoresDoRegistro(byExt: Map<string, { id: number; source: string; kind: string }>, linhas: Nascimento[]): { supervisores: Set<number>; especialistas: Map<number, string> } {
+export function supervisoresDoRegistro(byExt: Map<string, { id: number; source: string; kind: string }>, linhas: Nascimento[]): { supervisores: Set<number>; especialistas: Map<number, string>; nomes: Map<number, string> } {
   const supervisores = new Set<number>();
   const especialistas = new Map<number, string>();
+  const nomes = new Map<number, string>();
   for (const l of linhas) {
     if (l.papel !== "supervisor" || !l.sessao || l.pasta.startsWith("/tmp/")) continue;
     const sup = byExt.get(l.sessao);
-    if (!sup || sup.source !== "claude-code" || sup.kind !== "main") continue;
+    const motorCodex = l.motor === "codex";
+    if (!sup || sup.kind !== "main" || (motorCodex ? sup.source !== "codex" : sup.source !== "claude-code")) continue;
     supervisores.add(sup.id);
     if (l.especialista?.trim()) especialistas.set(sup.id, l.especialista);
+    if (l.nome?.trim()) nomes.set(sup.id, l.nome);
   }
-  return { supervisores, especialistas };
+  return { supervisores, especialistas, nomes };
 }
 
 /** Pai que o `cvg` grava quando não sabe quem lançou o executor. */
@@ -554,7 +581,7 @@ const PAI_DESCONHECIDO = "pai desconhecido";
  * do executor que o transcript não trouxe. Devolve os executores que o registro decidiu, ligados ou não, e os motivos
  * dos que ficaram soltos. Nenhum texto do registro vai para a evidência.
  */
-function deriveNascimentos(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>, edge: Link, linhas: Nascimento[]) {
+function deriveNascimentos(db: Db, byId: Map<number, Run>, byExt: Map<string, Run>, edge: Link, linhas: Nascimento[], dispatchClaimed: ReadonlySet<number> = new Set()) {
   const pais = new Map<string, Set<string>>();
   const esforcos = new Map<string, Set<string>>();
   for (const l of linhas) {
@@ -565,10 +592,12 @@ function deriveNascimentos(db: Db, byId: Map<number, Run>, byExt: Map<string, Ru
   const fillEffort = db.raw.prepare("UPDATE usage SET effort = ? WHERE run_id = ? AND effort IS NULL");
   const claimed = new Set<number>();
   const motivos = new Map<number, string>();
+  const codexPais = new Set([...supervisoresDoRegistro(byExt, linhas).supervisores]
+    .map((id) => byId.get(id)?.external_id).filter((id): id is string => typeof id === "string"));
   for (const run of byId.values()) {
     const pasta = run.cwd?.match(/^(.*\/cvg-wt-[^/]+)/)?.[1];
     const ps = pasta && isLoopExecutor(run) ? pais.get(pasta) : undefined;
-    if (!pasta || !ps) continue;
+    if (!pasta || !ps || dispatchClaimed.has(run.id)) continue;
     claimed.add(run.id);
     const es = esforcos.get(pasta);
     if (es?.size === 1) fillEffort.run([...es][0]!, run.id);
@@ -577,7 +606,8 @@ function deriveNascimentos(db: Db, byId: Map<number, Run>, byExt: Map<string, Ru
       continue;
     }
     const sup = byExt.get([...ps][0]!);
-    if (!sup || sup.source !== "claude-code" || sup.kind === "subagent") {
+    const paiCodexComProva = sup?.source === "codex" && sup.kind === "main" && codexPais.has([...ps][0]!);
+    if (!sup || sup.kind === "subagent" || (sup.source !== "claude-code" && !paiCodexComProva)) {
       motivos.set(run.id, PAI_DESCONHECIDO);
       continue;
     }
@@ -863,12 +893,12 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   }
 
   db.raw.exec("UPDATE run SET kind = 'main', role = NULL WHERE kind = 'bot'");
-  // o registro de nascimento é a primeira prova de ligação: o executor que ele decidiu não passa pelas outras
-  const linhasNascimento = lerNascimentos(config.nascimentos);
-  const nascimento = deriveNascimentos(db, byId, byExt, edge, linhasNascimento);
-  // antes do Orca: o id do despacho é prova direta, e a pasta-mãe não pode dar um segundo criador
+  // o despacho Orca é prova própria e prioritária para WORKER; não deixa o nascimento da Fábrica relabelar a origem
   const pedidos = deriveDispatch(db, byId, edge, orca, primeiras);
   const dispatched = new Set(pedidos.keys());
+  // o registro de nascimento é a primeira prova de ligação dos executores que não vieram de despacho Orca
+  const linhasNascimento = lerNascimentos(config.nascimentos);
+  const nascimento = deriveNascimentos(db, byId, byExt, edge, linhasNascimento, dispatched);
   const provas = (q(PROVAS) as Prova[]).filter((r) => !isJudge(byId.get(Number(r.run_id))!));
   deriveJudges(db, byId, edge, provas.filter((r) => r.juiz), primeiras);
   // o registro da folha antes das provas: o executor que ele decidiu não passa por elas
@@ -903,8 +933,10 @@ export function derive(db: Db, config: Config, orca: OrcaState | null) {
   // depois de papel de Orca e de juiz: eles são fontes do papel; o especialista do registro entra como fonte 5
   const registrados = especialistasRegistrados(byId, linhasNascimento, lerExecutores(config.factory_repos));
   // supervisor nascido: a sessão Claude `main` da linha, com o especialista que a linha declara (fonte 5)
-  const { supervisores, especialistas } = supervisoresDoRegistro(byExt, linhasNascimento);
+  const { supervisores, especialistas, nomes } = supervisoresDoRegistro(byExt, linhasNascimento);
   for (const [id, especialista] of especialistas) registrados.set(id, especialista);
+  const gravarNome = db.raw.prepare("UPDATE run SET name = ? WHERE id = ?");
+  for (const [id, nome] of nomes) gravarNome.run(nome, id);
   deriveAgentes(db, registrados, supervisores, pedidos);
   // as sessões que a Fábrica recusou (B-1): a lista vai sempre, mesmo `[]`, para "nada recusado" não virar "sem dado"
   const eventosDaFabrica = q("SELECT key, name, body FROM event WHERE type IN ('gate', 'registro') AND name IN ('run', 'registro')") as EventoDaFabrica[];

@@ -38,7 +38,7 @@ const DO_PAINEL = {
   v: "Versão do formato da linha, para um formato futuro não ser lido como este. Hoje é 1; outra é pulada.",
   tipo: "O que a linha registra: diz quais são os outros campos.",
   quem: {
-    porque: "Autor da mudança, para auditoria. Hoje só o dono grava por aqui, então é sempre `dono`.",
+    porque: "Autor da mudança, para auditoria. É sempre `dono`, salvo o rascunho, que é `supervisor`.",
     de: "src/server/painel-arquivo.ts, fixo",
     para: "ninguém lê: fica para auditoria, se um dia outra pessoa também gravar",
   },
@@ -580,7 +580,7 @@ export const CATALOGO = {
 
   arquivos: {
     "painel.jsonl": {
-      porque: "O que o dono decide no quadro e o Orca não guarda (ordem, revisão, pontos, épicos e comentários). Só cresce: a decisão antiga continua lá.",
+      porque: "O que o dono decide no quadro e o Orca não guarda (ordem, revisão, pontos, épicos e comentários), e o rascunho do supervisor com a decisão do dono sobre ele. Só cresce: a decisão antiga continua lá.",
       tipos: {
         ordem: {
           ...DO_PAINEL,
@@ -683,6 +683,54 @@ export const CATALOGO = {
             porque: "O que o dono escreveu, sem espaços nas pontas e já redigido: o painel guarda porque não escreve no Orca.",
             de: "src/server/comentarios.ts, que redige, e src/server/painel-arquivo.ts, que grava",
             para: "src/server/agile/conversas.ts",
+          },
+        },
+        rascunho: {
+          ...DO_PAINEL,
+          quem: {
+            porque: "Autor do rascunho: o supervisor, não o dono. Só essa linha tem outro autor.",
+            de: "src/server/painel-arquivo.ts, fixo em `supervisor`",
+            para: "src/server/painel-arquivo.ts, que só aceita o rascunho com quem = supervisor",
+          },
+          id: {
+            porque: "Identidade única do rascunho: a decisão do dono cita este id para dizer qual rascunho decidiu.",
+            de: "src/server/painel-arquivo.ts, sorteado a cada linha",
+            para: "src/server/agile/conversas.ts, que junta a decisão ao rascunho pelo id",
+          },
+          em: {
+            porque: "Quando o supervisor deixou o rascunho, em UTC: é a hora em que ele aparece como aguardando.",
+            de: "src/server/painel-arquivo.ts, pelo relógio do servidor",
+            para: "src/server/agile/conversas.ts",
+          },
+          tarefa: "Número da tarefa do rascunho.",
+          texto: {
+            porque: "O que o supervisor propõe ao dono, já redigido antes de gravar: não vira fala do supervisor sem o ok do dono.",
+            de: "scripts/rascunho.ts, que redige e confere, e src/server/painel-arquivo.ts, que grava",
+            para: "src/server/agile/conversas.ts, que mostra o rascunho como aguardando ou, com o ok, como fala",
+          },
+        },
+        decisao: {
+          ...DO_PAINEL,
+          id: {
+            porque: "Identidade única da decisão, para citá-la sem depender da posição no arquivo.",
+            de: "src/server/painel-arquivo.ts, sorteado a cada linha",
+            para: "ninguém usa o valor: a leitura só confere que existe",
+          },
+          em: {
+            porque: "Quando o dono decidiu, em UTC: a fala publicada entra na conversa depois do último acontecimento do Orca com hora menor ou igual.",
+            de: "src/server/painel-arquivo.ts, pelo relógio do servidor",
+            para: "src/server/agile/conversas.ts",
+          },
+          tarefa: "Número da tarefa do rascunho decidido.",
+          rascunho: {
+            porque: "O id do rascunho que a decisão responde: é ele que liga a decisão ao texto certo.",
+            de: "src/server/painel-arquivo.ts, com o id que a rota recebe e confere",
+            para: "src/server/agile/conversas.ts, que junta a decisão ao rascunho pelo id",
+          },
+          decisao: {
+            porque: "Publicar ou não publicar, como o dono disse: só `publicar` põe o rascunho na conversa como fala do supervisor.",
+            de: "src/server/painel-arquivo.ts, com o valor que a rota recebe e confere",
+            para: "src/server/agile/conversas.ts, que põe a fala só quando vale `publicar`",
           },
         },
       },

@@ -16,10 +16,11 @@ import { AUTOR } from "./Rodape";
 import { celulas, ehRegua, ehTabela } from "./Spec";
 import { acharLinks, limiteAoVivo, marcas, montar, nomeDoAutor, rotuloMais, separaAnexos, temMais, visiveis, type Ac, type Vista } from "@/lib/conversa";
 import { localAtual, t, type Chave } from "@/lib/idioma";
+import { linhasDoRascunho } from "@/lib/rascunho";
 import FONTES from "@/i18n/fontes.json";
 import { blocos, estadoDaTarefa, pedacos, type Pedaco } from "@/lib/tarefa";
 import type { Agile, Historia as HistoriaDaArvore } from "@/server/agile/arvore";
-import type { Historia as HistoriaDaConversa, Pergunta } from "@/server/agile/conversas";
+import type { Historia as HistoriaDaConversa, Pergunta, Rascunho } from "@/server/agile/conversas";
 
 export type BuscaDaConversa = { data: HistoriaDaConversa | null; falhou: boolean; tentar: () => void };
 /** A árvore do Agile que a aba lê: o painel de Pontos e os campos da coluna de detalhes leem a mesma busca. */
@@ -211,17 +212,35 @@ function Opcoes({ p, termo }: { p: Pergunta; termo: string }) {
 
 const Hora = ({ em }: { em: string }) => <time dateTime={em} title={dateTime(em)}>{dataCurta(em)}</time>;
 
+/** O texto do supervisor, já publicado: link permitido abre em outra aba; o que não passa sai como texto. */
+function Rascunhado({ texto }: { texto: string }) {
+  return linhasDoRascunho(texto).map((linha, i) => (
+    <Fragment key={i}>
+      {i > 0 && <br />}
+      {linha.map((p, j) =>
+        p.tipo === "link" ? (
+          <a key={j} href={p.href} target="_blank" rel="noopener noreferrer">{p.texto}</a>
+        ) : (
+          <Fragment key={j}>{p.texto}</Fragment>
+        ),
+      )}
+    </Fragment>
+  ));
+}
+
 function Fala({ a, termo }: { a: Comentario; termo: string }) {
   const nome = nomeDoAutor(a.autor);
   const dono = a.autor.tipo === "dono";
-  const [texto, anexos] = separaAnexos(a.texto);
+  const supervisor = a.autor.tipo === "supervisor";
+  // o supervisor não manda anexos: o texto dele vai inteiro
+  const [texto, anexos]: [string, string[]] = supervisor ? [a.texto, []] : separaAnexos(a.texto);
   return (
     <>
       <span className="conversa-rosto" aria-hidden="true">{iniciais(dono ? AUTOR : nome)}</span>
       <div>
         <div className="conversa-quem">
           <b><Marcado texto={nome} termo={termo} /></b>
-          {!dono && <i>{a.autor.tipo === "orca" ? t("sistema") : "bot"}</i>}
+          {!dono && <i>{a.autor.tipo === "orca" ? t("sistema") : supervisor ? t("supervisor") : "bot"}</i>}
           <Hora em={a.em} />
         </div>
         {a.responde && (
@@ -229,7 +248,7 @@ function Fala({ a, termo }: { a: Comentario; termo: string }) {
             {a.responde.perguntas.length ? t("em resposta a “{pergunta}”", { pergunta: a.responde.perguntas.join("” e “") }) : t("em resposta a uma pergunta")}
           </p>
         )}
-        {texto !== "" && <Texto texto={texto} termo={termo} />}
+        {texto !== "" && (supervisor ? <div className="texto-item aberto"><Rascunhado texto={texto} /></div> : <Texto texto={texto} termo={termo} />)}
         {a.perguntas.map((p, i) => <Opcoes key={i} p={p} termo={termo} />)}
         {(anexos.length > 0 || a.imagens > 0) && (
           <p className="conversa-imagens">
@@ -621,6 +640,96 @@ function Lista({ h }: { h: HistoriaDaConversa }) {
   );
 }
 
+/** Motivos que o servidor dá quando não avisa o bot. A tabela de `ComentarioDono` não é exportada, então a cópia fica aqui (6 linhas). */
+type MotivoDoAviso = "orca-falhou" | "sem-item" | "sem-bot" | "sem-orca" | "desligado" | "limite";
+const MOTIVO_DO_AVISO: Record<MotivoDoAviso, Chave> = {
+  "orca-falhou": "o Orca não aceitou o aviso",
+  "sem-item": "o item não está no Orca",
+  "sem-bot": "o bot dono não está no Orca",
+  "sem-orca": "o Orca não está configurado",
+  desligado: "o aviso está desligado na configuração",
+  limite: "passou de 10 avisos nesta hora",
+};
+
+const PRAZO_DA_DECISAO_MS = 30_000;
+/** Recusa do servidor por código; qualquer outro código, ou falha de rede, cai em "não foi possível gravar". */
+const RECUSA_DA_DECISAO: Record<number, Chave> = {
+  403: "Não publicado: o painel recusou o pedido.",
+  404: "Não publicado: o rascunho não foi encontrado.",
+  409: "Não publicado: ele já foi decidido.",
+};
+const FALHA_DA_DECISAO: Chave = "Não publicado: não foi possível gravar.";
+
+type Decisao = "publicar" | "nao-publicar";
+type RespostaRascunho = { tom: "ok" | "aviso" | "erro"; texto: Chave; motivo?: Chave };
+
+/** Resposta de 200 do servidor (`{decisao, avisado, motivo}`) na mensagem da tela. */
+function deDecidido(decisao: Decisao, avisado: boolean, motivo: MotivoDoAviso | null): RespostaRascunho {
+  if (decisao === "nao-publicar") return { tom: "ok", texto: "Em espera: o rascunho não foi publicado." };
+  if (avisado) return { tom: "ok", texto: "Publicado e avisado ao bot." };
+  return { tom: "aviso", texto: "Publicado, não avisado: {motivo}.", motivo: MOTIVO_DO_AVISO[motivo ?? "orca-falhou"] };
+}
+
+/** Os rascunhos do supervisor que esperam o seu ok (com Publicar e Não publicar) e os que ficaram em espera. */
+function Rascunhos({ numero, lista, recarrega }: { numero: number; lista: Rascunho[]; recarrega: () => void }) {
+  const [resposta, setResposta] = useState<RespostaRascunho | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  // a trava vale antes do próximo render: dois cliques seguidos são um envio só
+  const voando = useRef(false);
+
+  const decide = async (id: string, decisao: Decisao) => {
+    if (voando.current) return;
+    voando.current = true;
+    setEnviando(true);
+    setResposta(null);
+    try {
+      const r = await fetch(`/api/tarefas/${numero}/rascunhos/${id}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ decisao }),
+        signal: AbortSignal.timeout(PRAZO_DA_DECISAO_MS),
+      });
+      if (r.ok) {
+        const { avisado, motivo } = (await r.json()) as { avisado: boolean; motivo: MotivoDoAviso | null };
+        setResposta(deDecidido(decisao, avisado, motivo));
+        recarrega();
+      } else {
+        setResposta({ tom: "erro", texto: RECUSA_DA_DECISAO[r.status] ?? FALHA_DA_DECISAO }); // a caixa segue como estava; não tenta de novo sozinha
+      }
+    } catch {
+      setResposta({ tom: "erro", texto: FALHA_DA_DECISAO });
+    } finally {
+      voando.current = false;
+      setEnviando(false);
+    }
+  };
+
+  // sem rascunho e sem mensagem, a aba não ganha nada; a mensagem sobrevive ao último rascunho decidido
+  if (lista.length === 0 && resposta === null) return null;
+  return (
+    <section className="rascunhos">
+      {lista.map((r) => {
+        const aguarda = r.estado === "aguardando";
+        return (
+          <div key={r.id} className="comentario-dono rascunho-item" data-estado={r.estado}>
+            <span className="comentario-rotulo">{aguarda ? t("Esperando seu ok") : t("Em espera (não publicado)")}</span>
+            <div className="texto-item aberto"><Rascunhado texto={r.texto} /></div>
+            {aguarda && (
+              <div className="comentario-linha">
+                <button type="button" className="comentario-enviar" disabled={enviando} onClick={() => decide(r.id, "publicar")}>{t("Publicar")}</button>
+                <button type="button" className="comentario-enviar" disabled={enviando} onClick={() => decide(r.id, "nao-publicar")}>{t("Não publicar")}</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <div className="comentario-resposta" role="status" data-tom={resposta?.tom}>
+        {resposta && t(resposta.texto, resposta.motivo ? { motivo: t(resposta.motivo) } : {})}
+      </div>
+    </section>
+  );
+}
+
 export function Conversa({ busca, gaveta }: { busca: BuscaDaConversa; gaveta?: NaGaveta }) {
   const h = busca.data;
   // a página pede a árvore com a tarefa: sem o valor do dono, o servidor não manda o nosso (D8). Sem história, não pede
@@ -632,9 +741,10 @@ export function Conversa({ busca, gaveta }: { busca: BuscaDaConversa; gaveta?: N
       <div className="conversa-coluna">
         <Espera h={h} />
         {gaveta?.corpo}
-        {!gaveta && agile.data && item && <PainelPontos key={h.numero} numero={h.numero} dados={agile.data} item={item} reler={agile.tentar} />}
+        {!gaveta && agile.data && item && <PainelPontos key={`pontos-${h.numero}`} numero={h.numero} dados={agile.data} item={item} reler={agile.tentar} />}
         <Lista h={h} />
-        {!gaveta && <ComentarioDono key={h.numero} numero={h.numero} recarrega={busca.tentar} />}
+        {!gaveta && <Rascunhos key={`rascunhos-${h.numero}`} numero={h.numero} lista={h.rascunhos ?? []} recarrega={busca.tentar} />}
+        {!gaveta && <ComentarioDono key={`comentario-${h.numero}`} numero={h.numero} recarrega={busca.tentar} />}
       </div>
       <Detalhes h={h} agile={agile} item={item} gaveta={gaveta} />
     </div>

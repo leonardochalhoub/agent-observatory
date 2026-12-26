@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T18:00:00Z
-graph_revision_digest: sha256:8afe7a085d63d7be5d15d040028634cea649737ed41151ecede9600b51813e22
+graph_revision_digest: sha256:8d9854082ee616991d0885aee7f3bbc7b36e581d54108a9e1bdcd2f0b495c774
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1661,6 +1661,18 @@ tasks:
   effort: XS
   last_validated: 2026-12-26T18:00:00Z
   validator_version: 2
+- id: T-20261222-codex-cartao-355
+  path: cvg/tasks/T-20261222-codex-cartao-355.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-codex-precos-355
+  path: cvg/tasks/T-20261222-codex-precos-355.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
 - id: T-20261222-codigo-por-dia
   path: cvg/tasks/T-20261222-codigo-por-dia.md
   status: ready
@@ -1679,6 +1691,18 @@ tasks:
   effort: S
   last_validated: 2026-12-26T18:00:00Z
   validator_version: 2
+- id: T-20261222-comentario-com-ok-c2
+  path: cvg/tasks/T-20261222-comentario-com-ok-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-comentario-esperando
+  path: cvg/tasks/T-20261222-comentario-esperando.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
 - id: T-20261222-comentario-guarda-e-avisa-c2
   path: cvg/tasks/T-20261222-comentario-guarda-e-avisa-c2.md
   status: ready
@@ -1687,6 +1711,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-comentario-guarda-e-avisa-tela-d
   path: cvg/tasks/T-20261222-comentario-guarda-e-avisa-tela-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-comentario-tipo-c2
+  path: cvg/tasks/T-20261222-comentario-tipo-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-26T18:00:00Z
@@ -2267,6 +2297,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-26T18:00:00Z
   validator_version: 2
+- id: T-20261222-linhagem-d
+  path: cvg/tasks/T-20261222-linhagem-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
 - id: T-20261222-link-de-arquivo
   path: cvg/tasks/T-20261222-link-de-arquivo.md
   status: ready
@@ -2537,6 +2573,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T18:00:00Z
   validator_version: 2
+- id: T-20261222-quadro-ajustes-pe
+  path: cvg/tasks/T-20261222-quadro-ajustes-pe.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
 - id: T-20261222-quadro-cab-390
   path: cvg/tasks/T-20261222-quadro-cab-390.md
   status: ready
@@ -2707,6 +2749,18 @@ tasks:
   validator_version: 2
 - id: T-20261222-relogio-ate-concluir
   path: cvg/tasks/T-20261222-relogio-ate-concluir.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-respostas-atravessam-a-troca-aquece
+  path: cvg/tasks/T-20261222-respostas-atravessam-a-troca-aquece.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-respostas-atravessam-a-troca
+  path: cvg/tasks/T-20261222-respostas-atravessam-a-troca.md
   status: ready
   effort: S
   last_validated: 2026-12-26T18:00:00Z
@@ -3239,6 +3293,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T18:00:00Z
   validator_version: 2
+- id: T-20261222-vigia-quadro-revisao-356
+  path: cvg/tasks/T-20261222-vigia-quadro-revisao-356.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
 - id: T-20261222-worker-que-entregou-c2
   path: cvg/tasks/T-20261222-worker-que-entregou-c2.md
   status: ready
@@ -3756,11 +3816,16 @@ ready_queue:
   - T-20261222-centavo-designer
   - T-20261222-centavo-primeiro-nivel-c2
   - T-20261222-chamada-legivel
+  - T-20261222-codex-cartao-355
+  - T-20261222-codex-precos-355
   - T-20261222-codigo-por-dia
   - T-20261222-codigo-til
   - T-20261222-coluna-esperando-texto
+  - T-20261222-comentario-com-ok-c2
+  - T-20261222-comentario-esperando
   - T-20261222-comentario-guarda-e-avisa-c2
   - T-20261222-comentario-guarda-e-avisa-tela-d
+  - T-20261222-comentario-tipo-c2
   - T-20261222-como-copia
   - T-20261222-como-medido
   - T-20261222-como-no-padrao-e
@@ -3857,6 +3922,7 @@ ready_queue:
   - T-20261222-leitura-rapida
   - T-20261222-letra-na-imagem
   - T-20261222-linha-so-le
+  - T-20261222-linhagem-d
   - T-20261222-link-de-arquivo
   - T-20261222-listas-cabe
   - T-20261222-listas-dados
@@ -3902,6 +3968,7 @@ ready_queue:
   - T-20261222-precos-5-6
   - T-20261222-quadro-acabamento-f
   - T-20261222-quadro-acabamento-fim-c2
+  - T-20261222-quadro-ajustes-pe
   - T-20261222-quadro-cab-390
   - T-20261222-quadro-cabe-c2
   - T-20261222-quadro-cabeca-c2
@@ -3931,6 +3998,8 @@ ready_queue:
   - T-20261222-relatorios-tela
   - T-20261222-relogio-ate-concluir-c2
   - T-20261222-relogio-ate-concluir
+  - T-20261222-respostas-atravessam-a-troca-aquece
+  - T-20261222-respostas-atravessam-a-troca
   - T-20261222-respostas-prontas
   - T-20261222-risco-licoes
   - T-20261222-risco-primeiro
@@ -4019,6 +4088,7 @@ ready_queue:
   - T-20261222-vigia-custo-revisao-356
   - T-20261222-vigia-no-servidor
   - T-20261222-vigia-olho-d
+  - T-20261222-vigia-quadro-revisao-356
   - T-20261222-worker-que-entregou-c2
   - T-20261226-espera-telas
   - T-20261226-link-de-download
@@ -4037,8 +4107,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 579
-  ready: 550
+  total: 589
+  ready: 560
   in_progress: 0
   blocked: 0
   done: 0

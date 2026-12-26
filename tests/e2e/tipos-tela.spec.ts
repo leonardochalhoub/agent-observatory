@@ -61,7 +61,7 @@ const medida = (page: Page, nome: string) => page.locator(`[data-medida="${nome}
 test("TT-1: o menu abre a página, com o título e o pedido de semana por padrão", async ({ page, start }) => {
   const app = await start();
   const pedidos = await abre(page, app.url("/desempenho"));
-  await page.getByRole("button", { name: /Mais páginas: Desempenho, Ingestão, Agentes, Bots e Tipos de Tarefas/ }).click();
+  await page.getByRole("button", { name: /Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem/ }).click();
   await page.locator("#mais-paginas").getByRole("link", { name: /Tipos de Tarefas/ }).click();
   await expect(page).toHaveURL(/\/tipos-de-tarefas$/);
   await expect(page).toHaveTitle("Tipos de Tarefas · Agent Observatory");

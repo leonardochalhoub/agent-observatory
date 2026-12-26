@@ -1,4 +1,6 @@
 {
+  "Linhagem": ["Linaje", "Lineage"],
+  "De onde vem cada tabela e coluna, e como se ligam.": ["De dónde viene cada tabla y columna, y cómo se conectan.", "Where each table and column comes from, and how they connect."],
   "Principal": ["Principal", "Main"],
   "Dashboard": ["Panel", "Dashboard"],
   "Factories": ["Factories", "Factories"],
@@ -7,8 +9,8 @@
   "Traces": ["Traces", "Traces"],
   "FinOps": ["FinOps", "FinOps"],
   "Ingestão": ["Ingesta", "Ingestion"],
-  "Mais páginas: Desempenho, Ingestão, Agentes, Bots e Tipos de Tarefas": ["Más páginas: Desempeño, Ingesta, Agentes, Bots y Tipos de Tareas", "More pages: Performance, Ingestion, Agents, Bots and Task Types"],
-  "{pagina}. Mais páginas: Desempenho, Ingestão, Agentes, Bots e Tipos de Tarefas": ["{pagina}. Más páginas: Desempeño, Ingesta, Agentes, Bots y Tipos de Tareas", "{pagina}. More pages: Performance, Ingestion, Agents, Bots and Task Types"],
+  "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem": ["Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas y Linhagem", "More pages: Performance, Ingestion, Agents, Bots, Task Types and Lineage"],
+  "{pagina}. Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem": ["{pagina}. Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas y Linhagem", "{pagina}. More pages: Performance, Ingestion, Agents, Bots, Task Types and Lineage"],
   "Quem são, quanto trabalham e quanto custam.": ["Quiénes son, cuánto trabajan y cuánto cuestan.", "Who they are, how much they work and what they cost."],
   "Quanto cada tarefa passou do previsto, e por quê.": ["Cuánto pasó cada tarea de lo previsto, y por qué.", "How far each task went over the estimate, and why."],
   "Os arquivos foram lidos? O que ficou de fora?": ["¿Se leyeron los archivos? ¿Qué quedó fuera?", "Were the files read? What was left out?"],

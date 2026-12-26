@@ -297,6 +297,7 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 - 👥 **Agentes**: quem são, quanto trabalham e quanto custam?
 - 🤖 **Bots**: quais bots usamos, onde, como e quanto custam?
 - 🧩 **Tipos de Tarefas**: quanto leva, custa e testa cada tipo de tarefa e de etapa, e o que fica fora do normal?
+- 🔗 **Linhagem**: de onde vem cada tabela e coluna, e como se ligam.
 
 ### Dentro de uma tarefa e de um trace
 
@@ -307,6 +308,8 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 _Cada cartão é um agente, com modelo, estado e valor; as linhas mostram quem chamou quem. Toque para ampliar._
 
 **Comentar numa tarefa.** Embaixo da lista, na **Conversa**, o campo **Seu comentário** guarda a sua nota no painel, e ela continua lá depois de recarregar. Com **Avisar o bot** marcada (vem marcada), o painel também manda a nota ao bot dono da tarefa, pelo Orca. Desmarque a caixa para que aquele comentário não avise o bot. Para desligar de vez, troque `avisar_bot` por `false` em `config/observatory.json`. O painel avisa no máximo 10 vezes por hora; passou disso, o comentário fica guardado e a tela diz que não foi avisado.
+
+**Rascunho do supervisor.** `npm run rascunho -- <número da tarefa> <arquivo | ->` guarda um rascunho do supervisor na tarefa. O texto vem de um arquivo ou da entrada padrão, nunca de argumento. O rascunho tem até 600 letras e precisa de pelo menos um link `[nome](endereço)`; só passam `http`, `https` ou caminho deste painel (o resto, como `javascript:`, é recusado; na tela, um link que não passa sai como texto). O rascunho espera na **Conversa**, marcado **Esperando seu ok**, com os botões **Publicar** e **Não publicar**. **Publicar** põe o texto na conversa como fala do supervisor e avisa o bot dono com uma mensagem fixa e curta, sem o texto do rascunho; vale o limite de 10 avisos por hora. **Não publicar** deixa o rascunho em espera e não avisa ninguém. Nada vai ao Orca sem o seu Publicar.
 
 **Um trace** mostra o pedido e a resposta à vista. O resto fica atrás de botões, como **Mais detalhes**, e o trace inteiro sai em **Baixar JSON**.
 
@@ -391,7 +394,7 @@ flowchart TB
 | Pasta | O que tem |
 |---|---|
 | `config/` | Sua configuração e a tabela de preços |
-| `scripts/` | Os comandos `ingest`, `reconcile` e `horas` |
+| `scripts/` | Os comandos `ingest`, `reconcile`, `horas` e `rascunho` |
 | `src/server/` | Leitura das fontes, banco e contas |
 | `src/app/` | Páginas e endereços da API |
 | `src/components/` | As telas |

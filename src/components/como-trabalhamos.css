@@ -1,6 +1,6 @@
 /* aba Agile, "Como trabalhamos": página de leitura, com os tokens e a letra do site. O papel está em tokenomics/pdf.css */
 .agile-visoes { display: inline-flex; height: 32px; padding: 2px; border-radius: 16px; background: light-dark(#fff, #27272a); box-shadow: inset 0 0 0 1px light-dark(#d4d4d8, transparent); }
-.agile .agile-visoes button { height: 28px; padding: 0 12px; border-radius: 14px; font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; color: var(--color-muted); }
+.agile .agile-visoes button { height: 28px; padding: 0 12px; border: 0; border-radius: 14px; font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; color: var(--color-muted); }
 .agile .agile-visoes button:hover { background: var(--passa); color: var(--color-ink); }
 .agile .agile-visoes button[aria-pressed="true"] { background: light-dark(#18181b, #f4f4f5); color: light-dark(#fafafa, #18181b); }
 

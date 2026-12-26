@@ -94,4 +94,15 @@ describe("preços", () => {
     expect(none.nanoUsd).toBeNull();
     expect(none.reason).toBeTruthy();
   });
+
+  test.each([
+    ["gpt-6.2-sol", 417_200_000, 829_400_200],
+    ["gpt-6-luna", 21_220_000, 42_190_020],
+  ])("CX-355 tarifa padrão de %s nas duas faixas", (model, short, long) => {
+    // 200.000 tokens novos + 72.000 em cache ficam na faixa curta.
+    const call = (cacheRead: number) => price(model, { input: 200_000, cacheRead, output: 1_000 },
+      { at: new Date("2026-12-26T15:00:00Z") }).nanoUsd;
+    expect(call(72_000)).toBe(short);
+    expect(call(72_001)).toBe(long);
+  });
 });

@@ -145,10 +145,11 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
   };
   /** Supervisor também com 0 workers: sessão em `supervisor_sessao`, nascimento de supervisor, quem abriu executor ou `main` com a skill da Fábrica. */
   const ehSupervisor = (r: any) =>
-    r.kind === "main" && r.source === "claude-code" && (supervisorLinha.has(r.external_id) || supervisoresNascidos.has(r.id) || executoresDe.has(r.id) || comSkill.has(r.id));
+    r.kind === "main" && ((r.source === "claude-code" && (supervisorLinha.has(r.external_id) || executoresDe.has(r.id) || comSkill.has(r.id))) || supervisoresNascidos.has(r.id));
   const papelSave = db.raw.prepare("UPDATE run SET papel = ? WHERE id = ?");
   const call = db.raw.prepare(CALL);
   const save = db.raw.prepare("UPDATE run SET especialista = ?, catalogo = ?, fontes = ? WHERE id = ?");
+  const nomePedido = db.raw.prepare("UPDATE run SET name = ? WHERE id = ?");
   // primeira passada: o especialista e quem é supervisor de cada execução escolhida (o papel de quem a criou depende disto)
   const escolhidas = so ? runs.filter((r) => so.has(r.id)) : runs;
   const decididas: Decidida[] = escolhidas.map((r) => {
@@ -195,6 +196,7 @@ export function deriveAgentes(db: Db, registrados: Map<number, string> = new Map
   const mudou = new Set<number>();
   for (const d of decididas) {
     const { r, chamada, registro, pedido, c } = d;
+    if (r.kind === "main" && !supervisoresNascidos.has(r.id) && pedido?.nome?.trim()) nomePedido.run(pedido.nome.trim(), r.id);
     const semDecl = !d.supervisor && semDeclaracao(d, new Set());
     // a fonte (1) está na chamada do pai; a (3) de um registro ligado, na linha do registro; as demais, na própria execução
     const local = (fonte: Fonte): Local =>
