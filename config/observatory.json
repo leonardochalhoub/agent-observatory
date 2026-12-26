@@ -7,5 +7,6 @@
   "default_project_filter": [],
   "timezone": "America/Sao_Paulo",
   "max_body_bytes": 32768,
-  "billing_override": {}
+  "billing_override": {},
+  "avisar_bot": true
 }
