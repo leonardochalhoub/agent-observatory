@@ -78,4 +78,6 @@
 /* até 640 px o Vigia tem a sua linha de 44 px (quadro.css): sem margem negativa, nada passa dela */
 @media (max-width: 640px) {
   .vigia-olho, .vg-dados { margin-block: 0; }
+  /* tarefa 339, última etapa: o alvo de 44 px a 390 px; o -4px de até 900 px encolhia o olho para 36 px */
+  .vigia-olho { width: 44px; margin-inline: 0; }
 }
