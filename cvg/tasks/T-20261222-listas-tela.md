@@ -54,9 +54,10 @@ tests:
     - tests/e2e/dashboard-tres-tempos.spec.ts
     - tests/e2e/idioma-principal.spec.ts
     - tests/fixtures/idioma/lista.arquivos
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Iara
+signed_off_at: 2026-12-26T01:41:22Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:06e2efebd1176a0d7f18f166a1bc9d7c53d595207e7e1fbb7275c1ee97d77af4
 ---
 Papel: worker Otto | especialista-telas;
 
