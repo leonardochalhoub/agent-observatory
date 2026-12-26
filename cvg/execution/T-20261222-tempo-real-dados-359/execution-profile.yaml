@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-tempo-real-dados-359@18a7130e7f2d",
+    "epoch": "T-20261222-tempo-real-dados-359@5d440705dab8",
     "grants": [
       {
         "capability": "fs.read",
@@ -30,6 +30,7 @@
         "phase": "implement",
         "scope": [
           "src/components/RunTabs.tsx",
+          "src/server/metrics.ts",
           "tests/unit/tempo-real-dados359.spec.ts"
         ]
       },
@@ -53,6 +54,7 @@
         "phase": "settle",
         "scope": [
           "src/components/RunTabs.tsx",
+          "src/server/metrics.ts",
           "tests/unit/tempo-real-dados359.spec.ts"
         ]
       },
@@ -295,7 +297,7 @@
     "id": "T-20261222-tempo-real-dados-359",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-tempo-real-dados-359.md",
-      "sha256": "18a7130e7f2de84053d3b740261573a87e93a378798993e68bd89052a2095436"
+      "sha256": "5d440705dab81d98c08ff2ddf7ac46f7f663afff553e28bd9e36c6bb0dc4662b"
     }
   },
   "topology": {

@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-tempo-real-dados-359.md`
 - **Contract:** `cvg/execution/T-20261222-tempo-real-dados-359/execution-profile.yaml`
-- **Epoch:** `T-20261222-tempo-real-dados-359@18a7130e7f2d`
+- **Epoch:** `T-20261222-tempo-real-dados-359@5d440705dab8`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -14,6 +14,7 @@ Mostrar extremos e distribuição de tempo coerentes, com ausências de evidênc
 ## You may write ONLY these paths
 
 - `src/components/RunTabs.tsx`
+- `src/server/metrics.ts`
 - `tests/unit/tempo-real-dados359.spec.ts`
 
 **Never touch:**
