@@ -40,7 +40,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
+signed_off: true
 evidence_refs: []
 
 tests:
@@ -50,8 +50,9 @@ tests:
     - tests/e2e/fluxo.spec.ts
     - tests/e2e/factories.spec.ts
     - tests/fixtures/idioma/factories.arquivos
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off_by: supervisor:Otto
+signed_off_at: 2026-12-26T04:15:06Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:7d5aa5014d80189c18f79c6f45b4877a84c2f8751e73d209265faf546822ceee
 ---
 
 # Fluxo da Factory: a tela
