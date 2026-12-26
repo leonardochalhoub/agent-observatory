@@ -1,4 +1,6 @@
 import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useIdioma } from "./Idioma";
+import { t } from "@/lib/idioma";
 import { blocos, type Bloco, type Pedaco } from "@/lib/tarefa";
 
 /** Trechos de uma linha como elementos do React: texto, negrito e código. Nada entra por HTML. */
@@ -31,6 +33,7 @@ function BlocoDeTexto({ b }: { b: Bloco }) {
  * `aberto` começa com tudo visível e sem botão (quem ainda não tem o que ler fechado não ganha o botão).
  */
 export function TextoDoItem({ texto, aberto = false }: { texto: string; aberto?: boolean }) {
+  useIdioma();
   const caixa = useRef<HTMLDivElement>(null);
   const id = useId();
   const partes = useMemo(() => blocos(texto), [texto]);
@@ -57,7 +60,7 @@ export function TextoDoItem({ texto, aberto = false }: { texto: string; aberto?:
       </div>
       {cortado && (
         <button type="button" className="texto-botao" aria-expanded={expandido} aria-controls={id} onClick={() => setExpandido((e) => !e)}>
-          {expandido ? "Ler menos" : "Ler tudo"}
+          {expandido ? t("Ler menos") : t("Ler tudo")}
         </button>
       )}
     </>

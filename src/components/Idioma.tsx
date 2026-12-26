@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo,useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { COOKIE_IDIOMA, define, IDIOMAS, t, type Idioma } from "@/lib/idioma";
+import { local } from "@/lib/endereco";
 import "./idioma.css";
 
 type Valor = { idioma: Idioma; muda: (idioma: Idioma) => void };
@@ -8,10 +9,67 @@ const Contexto = createContext<Valor>({ idioma: "pt", muda: () => {} });
 /** O idioma de agora e a troca. Quem mostra texto chama isto na primeira linha: ao trocar, redesenha no lugar (sem `key`, que recomeçaria a página). */
 export const useIdioma = (): Valor => useContext(Contexto);
 
+// ---------- o endereço no idioma escolhido ----------
+
+/** O idioma dos endereços; fica fora do React porque o `history` trocado abaixo é um só. */
+let dosEnderecos: Idioma = "pt";
+let historicoTrocado = false;
+
+/** O que vai para a barra: o caminho no idioma. Endereço de outro site fica como veio. */
+function naBarra(url: string | URL): string {
+  const u = new URL(url, window.location.href);
+  return u.origin === window.location.origin ? local(`${u.pathname}${u.search}${u.hash}`, dosEnderecos) : String(url);
+}
+
+const acertaBarra = () => window.history.replaceState(window.history.state, "", window.location.href);
+
+/** Troca, uma vez, `pushState` e `replaceState` (o Next e as telas passam por eles) e acerta o voltar. Não se desfaz: o Next embrulha estas funções. */
+function trocaHistorico() {
+  if (historicoTrocado) return;
+  historicoTrocado = true;
+  for (const nome of ["pushState", "replaceState"] as const) {
+    const original = window.history[nome].bind(window.history);
+    window.history[nome] = (estado, sobra, url) => original(estado, sobra, url == null ? url : naBarra(url));
+  }
+  window.addEventListener("popstate", acertaBarra);
+}
+
+/** Põe no idioma o `href` do link; só grava quando muda, para o observador não entrar em laço. */
+function acertaLink(a: Element) {
+  const href = a.getAttribute("href");
+  if (href === null) return;
+  const novo = local(href, dosEnderecos);
+  if (novo !== href) a.setAttribute("href", novo);
+}
+function acertaDentro(raiz: Element) {
+  if (raiz.matches("a")) acertaLink(raiz);
+  raiz.querySelectorAll("a[href]").forEach(acertaLink);
+}
+
+/** O único lugar que escreve endereço traduzido: a barra e os links, também os que chegam depois. */
+function useEnderecos(idioma: Idioma) {
+  useEffect(() => {
+    dosEnderecos = idioma;
+    trocaHistorico();
+    acertaBarra();
+    acertaDentro(document.body);
+    const observador = new MutationObserver((mudancas) => {
+      for (const m of mudancas) {
+        if (m.type === "attributes") {
+          if ((m.target as Element).matches("a")) acertaLink(m.target as Element);
+        } else m.addedNodes.forEach((n) => n instanceof Element && acertaDentro(n));
+      }
+    });
+    observador.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["href"] });
+    return () => observador.disconnect();
+  }, [idioma]);
+}
+
 /** Guarda o idioma; `define` roda ao desenhar, antes dos filhos. A troca põe o `lang` do html e grava o cookie de um ano. */
 export function IdiomaProvider({ inicial, children }: { inicial: Idioma; children: ReactNode }) {
   const [idioma, setIdioma] = useState<Idioma>(inicial);
   define(idioma);
+  useEnderecos(idioma);
   const valor = useMemo<Valor>(
     () => ({
       idioma,
