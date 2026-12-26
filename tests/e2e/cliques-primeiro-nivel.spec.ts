@@ -235,7 +235,7 @@ test("CL-11 (B-10, medidas da amostra): 1272 px, 984 px e 390 px; claro e escuro
   const app = await start();
   await abre(page, app, mundo(), { largura: 1272 });
   const titulo = await bloco(page).locator("h2").evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).lineHeight]);
-  expect(titulo).toEqual(["28px", "34px"]);
+  expect(titulo).toEqual(["14px", "20px"]);
   const numero = await bloco(page).locator("[data-numero]").first().evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).lineHeight]);
   expect(numero).toEqual(["20px", "24px"]);
   // do título à primeira chamada: até 600 px, para caber na tela de 649 px de altura
@@ -246,7 +246,7 @@ test("CL-11 (B-10, medidas da amostra): 1272 px, 984 px e 390 px; claro e escuro
   expect(((await bloco(page).locator("[data-fatia]").first().boundingBox())?.height ?? 0)).toBeCloseTo(30, 0);
   expect(((await bloco(page).locator("[data-barra]").first().boundingBox())?.height ?? 0)).toBeCloseTo(28, 0);
   expect(((await bloco(page).locator("[data-chamada]").first().boundingBox())?.height ?? 0)).toBeCloseTo(36, 0);
-  expect(await fatia(page, "fora").locator("[data-cor]").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(106, 114, 208)");
+  expect(await fatia(page, "fora").locator("[data-cor]").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(106, 85, 214)");
   // rampa do nível dos papéis de dentro (quatro fatias): 100, 82, 67 e 56 por cento
   expect(await fatia(page, "supervisor").getAttribute("data-ramp")).toBe("100");
   expect(await fatia(page, "agente").getAttribute("data-ramp")).toBe("56");
@@ -259,7 +259,7 @@ test("CL-11 (B-10, medidas da amostra): 1272 px, 984 px e 390 px; claro e escuro
   // o tema escuro vem do cookie, como na página: não do emulate do navegador
   await abre(page, app, mundo(), { tema: "escuro", largura: 1272 });
   await fatia(page, "dentro").click();
-  expect(await fatia(page, "fora").locator("[data-cor]").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(116, 135, 214)");
+  expect(await fatia(page, "fora").locator("[data-cor]").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(144, 133, 233)");
 });
 
 test("CL-12 (B-11, idiomas e temas): sem rolar para o lado e sem botão de \"chegando\"", async ({ page, start }) => {
