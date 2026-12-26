@@ -104,7 +104,7 @@ const urls = (l: any) => l.pedidas.map((p: any) => new URL(p.url).pathname + new
 const ABA = "/api/desempenho?periodo=mes";
 
 /** as treze contas que o servidor calcula ao ligar, na ordem de runtime.ts: as dez abas e o nível tudo das camadas */
-const SEIS = ["/api/dashboard?periodo=semana", "/interno/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", ABA, "/api/agile", "/api/agile/trabalho", "/api/tokenomics", ...["dia", "semana", "mes"].map((p) => `/api/tokenomics/camadas?periodo=${p}&camada=tudo`)];
+const SEIS = ["/api/dashboard?periodo=semana", "/interno/traces", "/api/quadro?periodo=semana", "/api/finops?period=mes", "/api/runs?limit=50", "/api/factories?periodo=mes", ABA, "/api/agile", "/api/agile/trabalho", "/api/tokenomics", "/api/agile?tarefa=0", ...["dia", "semana", "mes"].map((p) => `/api/tokenomics/camadas?periodo=${p}&camada=tudo`)];
 const DASH = SEIS[0];
 
 describe("ao ligar", () => {
