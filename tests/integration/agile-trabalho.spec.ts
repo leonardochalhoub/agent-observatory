@@ -20,10 +20,12 @@ afterAll(() => server?.stop());
 
 test("AT-1 GET /api/agile/trabalho devolve passagens, custos e épicos, com a entrada do épico do registro", async () => {
   const r = await server.json("/api/agile/trabalho");
-  expect(Object.keys(r).sort()).toEqual(["custos", "epicos", "passagens"]);
+  expect(Object.keys(r).sort()).toEqual(["custos", "epicos", "parciais", "passagens", "tempos"]);
   // sem tarefa no banco de teste: nenhuma passagem nem custo; o épico do registro tem a sua entrada, com custo nulo (nunca zero)
   expect(r.passagens).toEqual({});
   expect(r.custos).toEqual({});
+  expect(r.parciais).toEqual([]);
+  expect(r.tempos).toEqual({});
   expect(r.epicos["EP-1"]).toEqual({ nanoUsd: null, semPreco: 0, agentes: 0, prontoQuando: "Pão pronto na hora certa" });
 });
 
