@@ -71,6 +71,8 @@ test("CL-3 só quem trabalha ou espera tem o exemplo de execução; as que traba
   expect(exemplos).toEqual(["andamento", "andamento", "esperando"]);
   const tempos = [...html.matchAll(/--brilho-t:([0-9.]+)s/g)].map((m) => m[1]);
   expect(tempos).toHaveLength(2);
+  // o estado já está no selo do alto: a caixa não repete o rótulo
+  expect(html).not.toContain("factory-rotulo");
   expect(new Set(tempos).size).toBe(2);
   // 15:30Z é 12:30 em São Paulo
   expect(html).toContain("Última atividade em 10/11/2026 12:30");
@@ -82,6 +84,7 @@ test("CL-4 o CSS para o brilho com movimento reduzido e com a pausa, anima só o
   expect(css).toMatch(/\[data-pausado\][^{]*\.fac-exec[^{]*::after\s*\{[^}]*animation:\s*none[^}]*opacity:\s*0?\.7/);
   const quadros = [...css.matchAll(/@keyframes [\w-]+\s*\{((?:[^{}]*\{[^}]*\})*)\s*\}/g)];
   expect(quadros).toHaveLength(1);
+  expect(quadros[0]![1]).toMatch(/opacity:\s*0?\.45/);
   expect([...quadros[0]![1]!.matchAll(/([\w-]+)\s*:/g)].every((m) => m[1] === "opacity")).toBe(true);
   expect(css).not.toMatch(/text-overflow:\s*ellipsis|line-clamp/);
 });

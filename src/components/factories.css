@@ -25,10 +25,10 @@
 .factory-selo[data-cor="concluido"] { color: var(--ok-t); }
 .factory-selo[data-cor="sem-resultado"] { color: var(--semres-t); }
 
-/* cartões: a grade põe quantas colunas couberem (3 a 1248 px, 2 a 984 px, 1 a 390 px); cada um tem a altura do que tem dentro */
-.factory-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 12px; list-style: none; margin: 0; padding: 0; }
+/* cartões: em colunas, até 3 (3 a 1248 px, 2 a 984 px, 1 a 390 px); cada um tem a altura do que tem dentro */
+.factory-cartoes { display: block; columns: 3 340px; column-gap: 16px; list-style: none; margin: 0; padding: 0; }
 .factory-cartao {
-  display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px;
+  display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; break-inside: avoid; margin-bottom: 16px;
   background: color-mix(in srgb, var(--color-ink) 3%, transparent); border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent); border-radius: 14px;
 }
 
@@ -42,23 +42,22 @@
 .factory-resumo-curto { max-height: 60px; overflow: hidden; }
 .factory-mostrar { min-height: 24px; padding: 0; background: none; border: 0; color: var(--accent); font-size: 12px; font-weight: 500; }
 
-.factory-agora { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-body); overflow-wrap: anywhere; }
+.factory-agora { margin: 0; font-size: 13px; line-height: 18px; color: var(--color-body); overflow-wrap: anywhere; text-wrap: pretty; }
 .factory-tarefa-link { color: var(--color-strong); text-decoration: underline; text-underline-offset: 3px; }
-.factory-cartao .factory-tarefa-link { display: inline-flex; align-items: center; min-height: 24px; }
+/* link na frase: a área de toque vem do padding, que não muda a altura da linha */
+.factory-cartao .factory-tarefa-link { display: inline; padding: 4px 0; }
 
 /* o exemplo de execução: borda na cor do estado; o brilho fica no ::after e só a opacidade dele anda */
-.fac-exec { position: relative; padding: 10px 12px; border: 1.5px solid color-mix(in srgb, var(--brilho-cor) 75%, transparent); border-radius: var(--radius-lg); }
+.fac-exec { position: relative; padding: 10px 12px; border: 1.5px solid var(--brilho-cor); border-radius: var(--radius-lg); }
 .fac-exec[data-estado="andamento"] { --brilho-cor: var(--run-t); }
 .fac-exec[data-estado="esperando"] { --brilho-cor: var(--espera-t); }
 .fac-exec::after { content: ""; position: absolute; inset: -1.5px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 10px 0 color-mix(in srgb, var(--brilho-cor) 35%, transparent); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .fac-exec::after { box-shadow: 0 0 14px 1px color-mix(in srgb, var(--brilho-cor) 55%, transparent); }
+  :root:not([data-theme="light"]) .fac-exec::after { box-shadow: 0 0 16px 2px color-mix(in srgb, var(--brilho-cor) 60%, transparent); }
 }
-:root[data-theme="dark"] .fac-exec::after { box-shadow: 0 0 14px 1px color-mix(in srgb, var(--brilho-cor) 55%, transparent); }
-.factory-rotulo { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-strong); }
-.factory-rotulo > span { color: var(--brilho-cor); }
+:root[data-theme="dark"] .fac-exec::after { box-shadow: 0 0 16px 2px color-mix(in srgb, var(--brilho-cor) 60%, transparent); }
 .fac-exec[data-estado="andamento"]::after { animation: fac-brilho var(--brilho-t) ease-in-out infinite; }
-@keyframes fac-brilho { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes fac-brilho { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .fac-exec[data-estado]::after { animation: none; opacity: 0.7; }
 }
@@ -109,7 +108,9 @@
   .factory-tarefa-titulo { min-height: 44px; display: flex; align-items: center; }
 }
 @media (max-width: 1199px) {
-  .factory-atalhos a, .factory-nome a, .factory-fora a[data-testid="factory-link"], .factory-cartao .factory-tarefa-link, .factory-mostrar { min-height: 44px; }
+  .factory-atalhos a, .factory-nome a, .factory-fora a[data-testid="factory-link"], .factory-mostrar { min-height: 44px; }
+  .factory-nome a { margin: -10px 0; }
+  .factory-cartao .factory-tarefa-link { padding: 14px 0; }
 }
 @media (max-width: 599px) {
   .factory-tarefa { grid-template-columns: minmax(0, 1fr) auto; }
