@@ -44,6 +44,13 @@ tests:
 signed_off_by: supervisor:Otto
 signed_off_at: 2026-12-26T02:21:45Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:bb969c30df79603b78d893f6ea96b5ad9e0a98b49d773bba2f42de6ef1369ef6
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T02:33:14Z
+accepted_tier: 1
+accepted_attempt_id: 54bb61c4-3408-4137-b397-ef8763e6cf56
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:bb969c30df79603b78d893f6ea96b5ad9e0a98b49d773bba2f42de6ef1369ef6
+acceptance_record_digest: sha256:f2618c438cfeb5ddb5275c4ba3572b147e78f53a0aebe5a6efaa0b18d8a994c8
 ---
 
 # Fluxo da Factory: os números
