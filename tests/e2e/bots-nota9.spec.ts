@@ -176,6 +176,7 @@ test("BN-6: a 390 px, o nome, os três botões de ordem e o Fechar têm 44 px; F
   const page = await abrirEm(browser, app.url("/ingestao"), "pt", { viewport: { width: 390, height: 800 } });
   await mocka(page);
   await page.goto(app.url("/bots"));
+  await expect(page.locator(".bots-lista thead th button")).toHaveCount(3);
   const alvos = [botao(page, "Balcão Aurora"), ...(await page.locator(".bots-lista thead th button").all())];
   expect(alvos).toHaveLength(4);
   for (const alvo of alvos) {
