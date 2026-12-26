@@ -42,7 +42,10 @@ tests:
   paths:
     - tests/unit/bots-nota9.spec.ts
     - tests/e2e/bots-nota9.spec.ts
-signed_off: false
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-26T12:58:45Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:32e9229c0e9e3c8db9dc63c0f3f1d2420cd11e8ea073ea0202818b4ce9f7d969
 ---
 Papel: worker Caio | especialista-telas; leia a definição dele e atue como tal.
 
