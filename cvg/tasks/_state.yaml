@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T18:00:00Z
-graph_revision_digest: sha256:51ab52e05123a9b81cf14e7979875a311344185c5fb79fe2b86d73b5345522fa
+graph_revision_digest: sha256:6fb45eba628ebda27e8d69e6c09161ef5d370e320fa4f5a9bdf3bc0bc30c6b87
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -3263,6 +3263,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T18:00:00Z
   validator_version: 2
+- id: T-20261222-vigia-guia-revisao-356
+  path: cvg/tasks/T-20261222-vigia-guia-revisao-356.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
 - id: T-20261222-vigia-no-servidor
   path: cvg/tasks/T-20261222-vigia-no-servidor.md
   status: ready
@@ -4065,6 +4071,7 @@ ready_queue:
   - T-20261222-vigia-390-c2
   - T-20261222-vigia-aberto-fechado-c2
   - T-20261222-vigia-custo-revisao-356
+  - T-20261222-vigia-guia-revisao-356
   - T-20261222-vigia-no-servidor
   - T-20261222-vigia-olho-d
   - T-20261222-vigia-quadro-revisao-356
@@ -4086,8 +4093,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 586
-  ready: 557
+  total: 587
+  ready: 558
   in_progress: 0
   blocked: 0
   done: 0

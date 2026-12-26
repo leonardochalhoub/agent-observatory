@@ -1,19 +1,20 @@
 // r1-vigia: controle curto, três ícones, cartão com link e a página do Vigia. Dados inventados (Loja Aurora).
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "./app";
 
 const escreve = (dir: string, nome: string, corpo: unknown) => writeFileSync(join(dir, nome), typeof corpo === "string" ? corpo : JSON.stringify(corpo));
 const agora = () => new Date().toISOString();
-function cena() {
+function cena(instante = agora()) {
   const dir = mkdtempSync(join(tmpdir(), "vigia-cartao-"));
   escreve(dir, "ligado.json", { ligado: true, desde: agora() });
   escreve(dir, "estado.json", { estado: "olhando", batida: agora(), custo_hoje: 0.031, custo_total: 0.2, custo_hora: 0.047, ultima_acao: "ordem tarefa 12" });
-  escreve(dir, "chamadas.jsonl", `${JSON.stringify({ hora: agora(), tarefa: 12, modelo: "claude-haiku-5-5", custo: 0.002, motivo: "teste repetido na Loja Aurora", nivel: "low", necessario: false })}\n`);
-  escreve(dir, "historico.jsonl", `${JSON.stringify({ hora_ordem: agora(), tarefa: "12", motivos: ["teste longo"], resposta: "rodei só o que falhou", efeito: "ajudou" })}\n`);
+  escreve(dir, "chamadas.jsonl", `${JSON.stringify({ hora: instante, tarefa: 12, modelo: "claude-haiku-5-5", custo: 0.002, motivo: "teste repetido na Loja Aurora", nivel: "low", necessario: false })}\n`);
+  escreve(dir, "historico.jsonl", `${JSON.stringify({ hora_ordem: instante, tarefa: "12", motivos: ["teste longo"], resposta: "rodei só o que falhou", efeito: "ajudou" })}\n`);
   mkdirSync(join(dir, "propostas"));
   escreve(dir, "propostas/testes.md", "# Loja Aurora\nRodar só o teste que falhou.\n");
+  utimesSync(join(dir, "propostas/testes.md"), new Date(instante), new Date(instante));
   return dir;
 }
 
@@ -102,7 +103,10 @@ test("texto do modelo sem caixa, meio transparente com AA nos dois temas, inteir
 });
 
 test("B-5, B-6: o cartão começa com Vigia, alcança o link pelo teclado e a página lista o real; o que falta se diz", async ({ page, start }) => {
-  const app = await start({ env: { FABRICA_VIGIA_DIR: cena() } });
+  const OBS_NOW = agora();
+  const dir = cena(OBS_NOW);
+  escreve(dir, "parados.jsonl", "");
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir, OBS_NOW } });
   await page.goto(app.url("/"));
   await page.getByRole("switch", { name: "Vigia" }).focus();
   const cartao = page.getByTestId("vigia-cartao");
@@ -132,28 +136,29 @@ test("B-8: a 390 px o cartão e a página cabem sem rolagem de lado", async ({ p
   await page.getByRole("switch", { name: "Vigia" }).focus();
   await expect(page.getByTestId("vigia-cartao")).toBeVisible();
   expect(await sobra()).toBeLessThanOrEqual(0);
-  await page.goto(app.url("/vigia"));
+  await page.goto(app.url("/vigia?periodo=geral"));
   await expect(page.getByTestId("vigia-acoes")).toBeVisible();
   await expect(page.getByTestId("vigia-acoes").getByRole("columnheader")).toHaveCount(0);
   expect(await sobra()).toBeLessThanOrEqual(0);
 });
 
 test("VC-2: olho, cartão e histórico distinguem custo positivo, zero e ausência", async ({ page, start }) => {
-  const dir = cena();
+  const instante = agora();
+  const dir = cena(instante);
   escreve(dir, "estado.json", {
     estado: "olhando",
-    batida: agora(),
+    batida: instante,
     custo_hoje: 0.000008,
     custo_hora: 0,
     custo_total: 0.000008,
   });
   escreve(dir, "chamadas.jsonl", [
-    { hora: agora(), tarefa: 1, custo: 1e-21 },
-    { hora: agora(), tarefa: 2, custo: 0 },
-    { hora: agora(), tarefa: 3 },
+    { hora: instante, tarefa: 1, custo: 1e-21 },
+    { hora: instante, tarefa: 2, custo: 0 },
+    { hora: instante, tarefa: 3 },
   ].map((linha) => JSON.stringify(linha)).join("\n"));
   await page.setViewportSize({ width: 1272, height: 790 });
-  const app = await start({ env: { FABRICA_VIGIA_DIR: dir } });
+  const app = await start({ env: { FABRICA_VIGIA_DIR: dir, OBS_NOW: instante } });
   const custo = page.getByTestId("vigia-custo");
   const cartao = page.getByTestId("vigia-cartao");
   for (const [idioma, valor, zero, rotulo] of [
@@ -170,7 +175,7 @@ test("VC-2: olho, cartão e histórico distinguem custo positivo, zero e ausênc
     await expect(cartao).toContainText(`US$ ${valor}`);
   }
   await page.context().addCookies([{ name: "obs-idioma-escolhido", value: "pt", url: app.origin }]);
-  await page.goto(app.url("/vigia"));
+  await page.goto(app.url("/vigia?periodo=geral"));
   const analises = page.getByTestId("vigia-analises");
   await expect(analises.getByText("≈ US$ 1E-21", { exact: true })).toBeVisible();
   await expect(analises.getByText("≈ US$ 0,00", { exact: true })).toBeVisible();
