@@ -9,6 +9,7 @@ import { curto } from "@/lib/numero";
 import { Capped } from "./Capped";
 import { dolar, int, LABELS, usd, value } from "./format";
 import { Num, type Source } from "./Provenance";
+import { useImpressao } from "./RelatorioFinops";
 
 type Balde = { key: string; metric: Metric };
 type Linha = { key: string; label: string; curso: boolean; metric: Metric } & Record<string, unknown>;
@@ -18,6 +19,8 @@ type Balao = (p: { active?: boolean; payload?: readonly { payload?: Linha }[] })
 const NO_THROTTLE: [] = [];
 // a área das colunas, igual nos três painéis: 168 px em 1248 e 130 px em 390; a margem e o eixo de datas somam o resto
 const PLOTAGEM = [168, 130] as const;
+// no papel a altura do desenho inteiro é menor, para o cartão caber numa folha
+const ALTURA_NO_PAPEL: Record<string, number> = { usd: 150, chamadas: 90, tokens: 120 };
 const EIXO_X = 22;
 const MARGEM = { top: 8, right: 8, bottom: 0, left: 0 };
 // sem eixo de datas, o "0" do eixo de valor desce meio rótulo para fora do desenho: a margem o guarda
@@ -105,6 +108,7 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
   const estreito = useSyncExternalStore(assinaEstreito, estreitoAgora, () => false);
   const ate984 = useSyncExternalStore(assinaAte984, ate984Agora, () => false);
   const barra = ate984 ? 18 : 22;
+  const { imprimindo } = useImpressao();
   const comRotulo = buckets.length <= ROTULOS_ATE;
   // a coluna sob o ponteiro: as outras ficam mais claras; o índice é o mesmo nos três painéis (syncId)
   const [sobPonteiro, setSobPonteiro] = useState<number | null>(null);
@@ -216,7 +220,7 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
     <section className="card dias" data-testid="finops-dias">
       <h2>{t(nome.titulo)}</h2>
       {paineis.map((p) => (
-        <Grafico key={p.id} p={p} uid={uid} estreito={estreito} barra={barra} onDay={onDay} balao={balao(p.id)} onFoco={() => setFoco(p.id)} sob={sobPonteiro} setSob={setSobPonteiro} />
+        <Grafico key={p.id} p={p} uid={uid} estreito={estreito} papel={imprimindo} barra={barra} onDay={onDay} balao={balao(p.id)} onFoco={() => setFoco(p.id)} sob={sobPonteiro} setSob={setSobPonteiro} />
       ))}
       {algumCurso && <p className="muted nota-curso">{t(nome.curso)}</p>}
       <details data-testid="finops-dias-tabela" className="dias-tabela">
@@ -227,11 +231,11 @@ export function DiaADia({ buckets, bucket, total, label, source, onDay }: { buck
   );
 }
 
-function Grafico({ p, uid, estreito, barra, onDay, balao, onFoco, sob, setSob }: { p: Painel; uid: string; estreito: boolean; barra: number; onDay: (d: string) => void; balao: Balao; onFoco: () => void; sob: number | null; setSob: (i: number | null) => void }) {
+function Grafico({ p, uid, estreito, papel, barra, onDay, balao, onFoco, sob, setSob }: { p: Painel; uid: string; estreito: boolean; papel: boolean; barra: number; onDay: (d: string) => void; balao: Balao; onFoco: () => void; sob: number | null; setSob: (i: number | null) => void }) {
   const { rotulo } = p;
   const base = p.x ? MARGEM : MARGEM_SEM_EIXO;
   const margem = rotulo ? { ...base, top: TOPO_COM_ROTULO } : base;
-  const altura = PLOTAGEM[estreito ? 1 : 0] + margem.top + margem.bottom + (p.x ? EIXO_X : 0);
+  const altura = papel ? ALTURA_NO_PAPEL[p.id]! : PLOTAGEM[estreito ? 1 : 0] + margem.top + margem.bottom + (p.x ? EIXO_X : 0);
   const maxTotal = p.linhas.reduce((m, r) => Math.max(m, p.series.reduce((s, { f }) => s + (Number(r[f]) || 0), 0)), 0);
   const ticks = eixo3(maxTotal, p.tipo);
   const topo = ticks[2];

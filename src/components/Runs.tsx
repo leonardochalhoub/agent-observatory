@@ -10,6 +10,7 @@ import { Estado } from "./Estado";
 import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
 import { enderecoDaFactory } from "./FactoryNoTopo";
 import { Num } from "./Provenance";
+import { Sigla, useSiglas } from "./Sigla";
 import { useBusca } from "./data";
 import { useIdioma } from "./Idioma";
 import { paramsDoPeriodo, periodoDoEndereco } from "./Periodo";
@@ -78,6 +79,7 @@ const textoDoSubtitulo = (r: ListedRun) => subtituloPartes(r).map((p) => (p.tipo
 
 export function Runs() {
   useIdioma();
+  const siglas = useSiglas();
   const [search, setSearch] = useState("");
   const [onlyWorkers, setOnlyWorkers] = useState(false);
   const [limite, setLimite] = useState(PAGINA);
@@ -152,9 +154,12 @@ export function Runs() {
     return (
       <>
         {da && (
-          <a className="run-atalho run-tarefa" data-testid="run-tarefa" href={`/tarefas/${da.numero}`} title={da.titulo}>
-            {r.label === da.titulo ? t("Abrir a tarefa") : t("Tarefa: {titulo}", { titulo: da.titulo })}
-          </a>
+          <>
+            <Sigla numero={da.numero} chave={siglas[da.numero]} />
+            <a className="run-atalho run-tarefa" data-testid="run-tarefa" href={`/tarefas/${da.numero}`} title={da.titulo}>
+              {r.label === da.titulo ? t("Abrir a tarefa") : t("Tarefa: {titulo}", { titulo: da.titulo })}
+            </a>
+          </>
         )}
         <a className="run-atalho" data-testid="run-traces" href={`/traces?run=${r.id}`}>{contagem(r.runIds.length, "{n} trace", "{n} traces")}</a>
       </>
@@ -242,7 +247,7 @@ export function Runs() {
           <option value="">{t("Todas as tarefas")}</option>
           {tarefas.map((x) => (
             <option key={x.numero} value={String(x.numero)}>
-              {x.titulo}
+              {siglas[x.numero] ? `${siglas[x.numero]} ${x.titulo}` : x.titulo}
             </option>
           ))}
         </select>

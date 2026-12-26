@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { decimal, NOME_DA_CAUSA, tempo } from "./Desempenho";
 import { dataCurta, int } from "./format";
+import { Sigla, type Chaves } from "./Sigla";
 import { t, type Chave } from "@/lib/idioma";
 import type { LinhaLicao } from "@/server/desempenho";
 
@@ -64,7 +65,7 @@ const temBarra = (lado: LinhaLicao["antes"]) => lado.de >= 5;
 const dia = (iso: string) => dataCurta(iso).split(" ")[0]!;
 
 /** A linha aberta: onde o erro voltou e o que se sabe da lição. */
-function Detalhe({ l, id, destino }: { l: LinhaLicao; id: string; destino: (tarefa: number) => string }) {
+function Detalhe({ l, siglas, id, destino }: { l: LinhaLicao; siglas: Chaves; id: string; destino: (tarefa: number) => string }) {
   const voltas = l.voltouEm.length;
   const custou = l.voltouEm.reduce((s, v) => s + v.minutos, 0);
   const numero = /(?<!\d)\d{3}(?!\d)/.exec(l.onde)?.[0];
@@ -84,7 +85,8 @@ function Detalhe({ l, id, destino }: { l: LinhaLicao; id: string; destino: (tare
           <ul>
             {l.voltouEm.map((v) => (
               <li key={v.tarefa}>
-                <a href={destino(v.tarefa)}>{`${v.tarefa} · ${v.titulo}`}</a>
+                <Sigla numero={v.tarefa} chave={siglas[v.tarefa]} />
+                <a href={destino(v.tarefa)}>{siglas[v.tarefa] ? v.titulo : `${v.tarefa} · ${v.titulo}`}</a>
                 <span>{tempo(v.minutos)}</span>
               </li>
             ))}
@@ -122,7 +124,7 @@ function Detalhe({ l, id, destino }: { l: LinhaLicao; id: string; destino: (tare
   );
 }
 
-export function DesempenhoLicoes({ licoes, filtro, quantas }: { licoes: LinhaLicao[]; filtro: Filtro; quantas: number }) {
+export function DesempenhoLicoes({ licoes, siglas, filtro, quantas }: { licoes: LinhaLicao[]; siglas: Chaves; filtro: Filtro; quantas: number }) {
   const params = useSearchParams();
   const [todas, setTodas] = useState(false);
   const [aberta, setAberta] = useState<string | null>(null);
@@ -243,7 +245,7 @@ export function DesempenhoLicoes({ licoes, filtro, quantas }: { licoes: LinhaLic
               >
                 <Desenho nome="seta" lado={18} />
               </button>
-              {abriu && <Detalhe l={l} id={`al-det-${i}`} destino={destino} />}
+              {abriu && <Detalhe l={l} siglas={siglas} id={`al-det-${i}`} destino={destino} />}
             </li>
           );
         })}

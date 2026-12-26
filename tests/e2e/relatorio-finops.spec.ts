@@ -28,7 +28,8 @@ async function abre(page: Page, app: App, caminho = "/finops") {
     if (new URL(route.request().url()).searchParams.get("more") === "operacoes") return route.fulfill({ json: { rows: OPERACOES } });
     const body = await (await route.fetch()).json();
     const tarefas = blocoPara("semana");
-    body.tarefas = tarefas;
+    // há tarefa sem registro de tempo: é o número que leva o "(ver)"
+    body.tarefas = { ...tarefas, atual: { ...tarefas.atual, semRegistro: 2 } };
     body.buckets = Array.from({ length: 7 }, (_, i) => balde(i));
     body.byFactory = tarefas.porFactory.map((f) => ({ key: f.factory, nome: f.nome, metric: { ...body.total, nanoUsd: f.soma.totalNano } }));
     body.quality = { undatedCalls: 0, unpricedCalls: 0, callsWithoutTokens: 2, ignoredLines: 3, costStateDiffs: 1, costState: COST_STATE };
@@ -146,4 +147,52 @@ test("RF-3: com factory, projeto ou a factory do cartão, sai o bloco que ignora
   await imprime(page, 688);
   await expect(page.getByTestId("finops-tabela-factory")).toBeVisible();
   await expect(page.getByTestId("finops-tempo")).toBeHidden();
+});
+
+test("RF-4: acabamento: a barra à direita na tela; no papel, blocos inteiros, sem marcas de clique e a Saída com hachura", async ({ page, start }) => {
+  const app = await start();
+  await abre(page, app);
+  for (const width of [1272, 984]) {
+    await page.setViewportSize({ width, height: 800 });
+    const barra = (await page.locator(".ao-cab .rel-barra").boundingBox())!;
+    // a pílula "ao vivo" pode estar na faixa do alto, fora da linha
+    const pilula = (await page.locator(".ao-cab .ao-pilula").count()) ? (await page.locator(".ao-cab .ao-pilula").boundingBox())! : null;
+    const linha = (await page.locator(".ao-cab").boundingBox())!;
+    const naMesma = !!pilula && pilula.y < barra.y + barra.height && barra.y < pilula.y + pilula.height;
+    const vao = (naMesma ? pilula!.x : linha.x + linha.width) - (barra.x + barra.width);
+    expect(vao, `${width}: a barra à direita`).toBeLessThanOrEqual(24);
+    expect(vao, `${width}: sem passar por cima`).toBeGreaterThanOrEqual(-1);
+  }
+  await expect(page.locator(".tq .ver-dica")).toBeVisible();
+
+  await imprime(page, 688);
+  const estilo = (seletor: string, prop: string, pseudo?: string) =>
+    page.locator(seletor).evaluateAll((l, [p, ps]) => l.filter((e) => e.checkVisibility()).map((e) => getComputedStyle(e, ps || null).getPropertyValue(p!)), [prop, pseudo ?? ""] as const);
+  const todos = async (seletor: string, prop: string, valor: string, pseudo?: string) => {
+    const v = await estilo(seletor, prop, pseudo);
+    expect(v.length, seletor).toBeGreaterThan(0);
+    expect([...new Set(v)], `${seletor} ${prop}`).toEqual([valor]);
+  };
+  await todos(".serie-legenda button", "border-top-width", "0px");
+  await todos(".serie-legenda button", "box-shadow", "none");
+  await todos(".serie-legenda button", "background-color", "rgba(0, 0, 0, 0)");
+  await todos("main.finops button.num", "text-decoration-line", "none");
+  await todos('[data-testid="finops-avisos"] > summary', "content", "none", "::before");
+  await todos('[data-testid="tempo-fabricas"] > summary', "list-style-type", "none");
+  await todos('[data-testid="finops-dias"]', "break-inside", "avoid");
+  await todos('[data-testid="finops-tempo"]', "break-inside", "avoid");
+  await expect(page.locator(".tq .ver-dica")).toBeHidden();
+  expect(await page.locator(".tq button.ver").innerText(), "a contagem fica").toMatch(/^2 tarefas$/);
+
+  // gráficos mais baixos no papel, para o cartão caber numa folha
+  await expect
+    .poll(() => page.locator(".dias .recharts-responsive-container").evaluateAll((l) => l.map((e, i) => e.getBoundingClientRect().height <= [150, 90, 120][i]! && e.querySelector("svg.recharts-surface")!.getBoundingClientRect().height <= e.getBoundingClientRect().height + 1)))
+    .toEqual([true, true, true]);
+
+  const fill = (serie: string) => page.locator(`.dias path[fill="var(--serie-${serie})"]`).first().evaluate((e) => getComputedStyle(e).fill);
+  expect(await fill("saida")).toContain("rel-hachura-saida");
+  expect(await fill("escrita")).not.toContain("url(");
+  await expect(page.locator("pattern#rel-hachura-saida")).toHaveCount(1);
+  const amostra = await page.locator(".serie-legenda button:nth-of-type(2) i").evaluate((e) => getComputedStyle(e).backgroundImage);
+  expect(amostra).toContain("repeating-linear-gradient");
 });
