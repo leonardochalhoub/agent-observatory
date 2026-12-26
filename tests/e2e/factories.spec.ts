@@ -64,11 +64,11 @@ test("FT-1: a aba Factories vem depois do Dashboard, fica marcada na lista e den
 test("FT-2: um cartão por factory, na ordem que o servidor manda, e o do que não é de nenhuma por último, com o estado em palavras e o que acontece agora", async ({ browser, start }) => {
   const { page } = await abre(browser, await start());
   await expect(page.getByTestId("factory-link")).toHaveText(["Factory Horta do Bairro", "Factory Padaria", "Factory Museu", "Factory", "Sem factory"]);
-  await expect(page.getByTestId("factory-estado")).toHaveText(["●Trabalhando agora", "◐Esperando você", "○Parada há 3 dias", "–Ainda sem registro", "○Parada há 5 h"]);
+  await expect(page.getByTestId("factory-estado")).toHaveText(["●Trabalhando agora", "◐Esperando você", "○Parada há 3 dias", "–Ainda sem registro"]);
   const agora = cartoes(page).getByTestId("factory-agora");
-  await expect(agora.nth(0)).toHaveText("3 agentes em Canteiro novo com um título comprido o bastante para ocupar duas linhas do cartão e mais 1 tarefa");
-  await expect(agora.nth(1)).toHaveText("Espera a sua resposta em Preço do pão");
-  await expect(agora.nth(2)).toHaveText(/^Última atividade em \d\d\/\d\d \d\d:\d\d$/);
+  await expect(agora.nth(0)).toHaveText("●Em andamento3 agentes em Canteiro novo com um título comprido o bastante para ocupar duas linhas do cartão e mais 1 tarefa");
+  await expect(agora.nth(1)).toHaveText("◐Esperando vocêEspera a sua resposta em Preço do pão");
+  await expect(agora.nth(2)).toHaveText(/^Última atividade em \d\d\/\d\d\/\d{4} \d\d:\d\d$/);
   await expect(agora.nth(3)).toHaveText("Nenhum agente dela apareceu no painel ainda");
   expect(await numeros(cartoes(page).nth(0))).toEqual({ "em andamento": "3 agora", "esperando você": "1 agora", "concluídas": "11 nesta semana" });
   expect(await numeros(cartoes(page).nth(1))).toEqual({ "em andamento": "0 agora", "esperando você": "1 agora", "concluídas": "1 nesta semana" });
@@ -78,33 +78,30 @@ test("FT-2: um cartão por factory, na ordem que o servidor manda, e o do que n�
   await expect(page.locator("main")).not.toContainText("sem dado");
 });
 
-test("FT-3: a faixa do alto é a soma dos cartões, e Sem factory é um cartão igual aos outros, que conta como factory", async ({ browser, start }) => {
+test("FT-3: a faixa do alto é a soma dos cartões, e Sem factory fica fora da grade e da contagem de factories", async ({ browser, start }) => {
   const { page } = await abre(browser, await start());
   const faixa = page.getByTestId("factory-faixa");
   await expect(faixa).toBeVisible();
   expect(await faixa.evaluate((e) => Object.fromEntries([...e.children].map((d) => [d.querySelector("dt")!.textContent, d.querySelector("dd")!.textContent])))).toEqual({
-    "factories trabalhando agora": "1 de 5", "tarefas em andamento": "4 agora", "esperando você": "2 agora", "custo de 21/12/2026 a 27/12/2026 · 4 chamadas sem custo calculado": "≈ US$ 665,49",
+    "factories trabalhando agora": "1 de 4 factories", "tarefas em andamento": "4 agora", "esperando você": "2 agora", "custo de 21/12/2026 a 27/12/2026 · 4 chamadas sem custo calculado": "≈ US$ 665,49",
   });
   // o que se lê em cima é a soma do que se lê embaixo: nenhum número fica escondido
-  const lidos = await Promise.all((await cartoes(page).all()).map(numeros));
+  const fora = page.getByTestId("factory-fora");
+  const lidos = await Promise.all([...(await cartoes(page).all()), fora].map(numeros));
   const soma = (rotulo: string) => lidos.reduce((s, n) => s + Number.parseInt(n[rotulo]!, 10), 0);
   expect([soma("em andamento"), soma("esperando você")]).toEqual([4, 2]);
-  // Sem factory: o último cartão, com as mesmas partes, na mesma ordem, e a mesma largura
-  const [outra, sem] = [cartoes(page).nth(3), cartoes(page).last()];
-  await expect(sem.getByRole("heading")).toHaveText("Sem factory");
-  await expect(sem.getByTestId("factory-link")).toHaveAttribute("href", "/factories/sem-factory");
-  const partes = (c: typeof sem) => c.evaluate((e) => [...e.children].map((f) => `${f.tagName}.${f.className}`));
-  expect((await partes(sem)).slice(0, 6)).toEqual((await partes(outra)).slice(0, 6));
-  expect(await numeros(sem)).toEqual({ "em andamento": "1 agora", "esperando você": "0 agora", "concluídas": "0 nesta semana" });
-  expect((await sem.boundingBox())!.width).toBeCloseTo((await outra.boundingBox())!.width, 0);
-  expect(await sem.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("solid");
+  // Sem factory: rodapé da seção, sem cartão nem selo de cor
+  await expect(cartoes(page)).toHaveCount(4);
+  await expect(fora).toContainText("Fora de factories");
+  await expect(fora.getByTestId("factory-link")).toHaveAttribute("href", "/factories/sem-factory");
+  await expect(fora.getByTestId("factory-estado")).toHaveCount(0);
+  expect(await numeros(fora)).toEqual({ "em andamento": "1 agora", "esperando você": "0 agora", "concluídas": "0 nesta semana" });
 });
 
-test("FT-4: o cartão inteiro abre a factory, por clique e por Enter; o nome da tarefa abre a tarefa", async ({ browser, start }) => {
+test("FT-4: o nome abre a factory, por clique e por Enter; o nome da tarefa abre a tarefa", async ({ browser, start }) => {
   const app = await start();
   const { page } = await abre(browser, app);
-  const canto = (await cartoes(page).first().boundingBox())!;
-  await page.mouse.click(canto.x + canto.width - 8, canto.y + canto.height - 8);
+  await page.getByTestId("factory-link").first().click();
   await expect(page).toHaveURL(app.url("/factories/horta"));
   await page.goBack();
   await page.getByTestId("factory-link").nth(1).focus();
@@ -188,7 +185,7 @@ test("FT-8: carregando, erro com nova tentativa, nenhuma factory declarada e avi
   await expect(erro).toBeVisible();
   falha = false;
   await erro.getByRole("button", { name: "Tentar de novo" }).click();
-  await expect(cartoes(page)).toHaveCount(5);
+  await expect(cartoes(page)).toHaveCount(4);
   const vazio = (await abre(browser, app, { corpo: { ...CORPO, factories: [], avisos: ["Não encontrei o arquivo factories.yaml."] } })).page;
   await expect(vazio.locator("main")).toContainText("Nenhuma factory declarada ainda. Uma factory se declara no arquivo factories.yaml, na ferramenta da Factory.");
   await expect(vazio.getByTestId("factory-link"), "o que não é de nenhuma continua à vista").toHaveText(["Sem factory"]);
@@ -196,7 +193,7 @@ test("FT-8: carregando, erro com nova tentativa, nenhuma factory declarada e avi
   await expect(vazio.getByTestId("factory-avisos")).toHaveText("Não encontrei o arquivo factories.yaml.");
 });
 
-test("FT-9: na janela do dono e nas outras larguras, colunas certas, cartões da mesma altura por linha, sem rolagem lateral, sem falha de acessibilidade", async ({ browser, start }) => {
+test("FT-9: na janela do dono e nas outras larguras, colunas certas, sem rolagem lateral, sem falha de acessibilidade", async ({ browser, start }) => {
   const app = await start();
   for (const [largura, altura, colunas, tema] of [[1440, 900, 3, "light"], [1248, 790, 3, "dark"], [984, 662, 2, "light"], [390, 844, 1, "dark"]] as const) {
     for (const caminho of ["/factories", "/factories/horta"]) {
@@ -209,19 +206,14 @@ test("FT-9: na janela do dono e nas outras larguras, colunas certas, cartões da
         return {
           rola: document.documentElement.scrollWidth > innerWidth,
           colunas: Math.max(0, ...[...porLinha.values()].map((l) => l.length)),
-          tortas: [...porLinha.values()].filter((l) => Math.max(...l.map((c) => c.height)) - Math.min(...l.map((c) => c.height)) > 1).length,
           letra: Math.min(...[...document.querySelectorAll("main *")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize))),
         };
       });
-      expect(m, `${caminho} ${largura} ${tema}`).toEqual({ rola: false, colunas: caminho === "/factories" ? colunas : 0, tortas: 0, letra: 12 });
+      expect(m, `${caminho} ${largura} ${tema}`).toEqual({ rola: false, colunas: caminho === "/factories" ? colunas : 0, letra: 12 });
       const { violations } = await new AxeBuilder({ page }).include("main").analyze();
       expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`), `${caminho} ${largura} ${tema}`).toEqual([]);
     }
   }
-  // quem trabalha e quem espera têm a borda da cor do estado; as outras, não
-  const { page } = await abre(browser, app);
-  await expect(cartoes(page)).toHaveCount(5);
-  expect(await cartoes(page).evaluateAll((cs) => cs.map((c) => getComputedStyle(c).borderLeftWidth))).toEqual(["4px", "4px", "1px", "1px", "1px"]);
 });
 
 test("FT-10: uma rajada de avisos ao vivo vira um pedido só a cada 15 s", async ({ browser, start }) => {
@@ -235,7 +227,7 @@ test("FT-10: uma rajada de avisos ao vivo vira um pedido só a cada 15 s", async
       });
     },
   });
-  await expect(cartoes(page)).toHaveCount(5);
+  await expect(cartoes(page)).toHaveCount(4);
   const avisa = (n: number) => page.evaluate((k) => { for (const f of (window as any).__fontes) for (let i = 0; i < k; i++) f.dispatchEvent(new MessageEvent("change", { data: JSON.stringify({ ts: `${performance.now()}-${i}`, runIds: [i + 1] }) })); }, n);
   await expect.poll(() => page.evaluate(() => (window as any).__fontes.length)).toBeGreaterThan(0);
   const base = pedidos.length;

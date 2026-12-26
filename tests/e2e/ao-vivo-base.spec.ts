@@ -12,8 +12,8 @@ const tempo = (page: Page, t: string) => page.getByRole("radio", { name: new Reg
 const H1 = "2027-01-02T14:59:00.000Z";
 const H2 = "2027-01-02T15:00:00.000Z";
 const FACTORIES = /\/api\/factories(\?|$)/;
-// "concluídas" do cartão "Sem factory", que é sempre o último
-const concluidas = (page: Page) => page.getByTestId("factory-cartao").last().locator(".factory-numeros dd").nth(2);
+// "concluídas" de "Sem factory", no rodapé da seção
+const concluidas = (page: Page) => page.getByTestId("factory-fora").locator(".factory-numeros dd").nth(2);
 // animações CSS andando agora (transição de botão não conta)
 const andando = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation && a.playState === "running").length);
 

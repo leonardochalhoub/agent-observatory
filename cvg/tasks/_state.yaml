@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T01:11:47Z
-graph_revision_digest: sha256:8bcf35437e96755557c736937a2808e8e078cab2f3500545b0d35712ffdddbb6
+graph_revision_digest: sha256:18c3bc45a7e50c1a431e51f4b6c82c42d1c3ee59d1e2a8dec0bdfc1042ce9ca0
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1895,6 +1895,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T01:11:47Z
   validator_version: 2
+- id: T-20261222-factories-leves-c2
+  path: cvg/tasks/T-20261222-factories-leves-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T01:11:47Z
+  validator_version: 2
 - id: T-20261222-factories-no-periodo-c2
   path: cvg/tasks/T-20261222-factories-no-periodo-c2.md
   status: ready
@@ -2109,6 +2115,12 @@ tasks:
   path: cvg/tasks/T-20261222-linha-so-le.md
   status: ready
   effort: XS
+  last_validated: 2026-12-26T01:11:47Z
+  validator_version: 2
+- id: T-20261222-listas-dados
+  path: cvg/tasks/T-20261222-listas-dados.md
+  status: ready
+  effort: S
   last_validated: 2026-12-26T01:11:47Z
   validator_version: 2
 - id: T-20261222-listas-em-tres-c2
@@ -3369,6 +3381,7 @@ ready_queue:
   - T-20261222-factories-dados
   - T-20261222-factories-e-numeros-d
   - T-20261222-factories-idioma
+  - T-20261222-factories-leves-c2
   - T-20261222-factories-no-periodo-c2
   - T-20261222-factories-selos
   - T-20261222-factory-nas-contas-d
@@ -3405,6 +3418,7 @@ ready_queue:
   - T-20261222-leitura-rapida
   - T-20261222-letra-na-imagem
   - T-20261222-linha-so-le
+  - T-20261222-listas-dados
   - T-20261222-listas-em-tres-c2
   - T-20261222-listas-frases-c2
   - T-20261222-listas-na-linha-c2
@@ -3540,8 +3554,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 508
-  ready: 479
+  total: 510
+  ready: 481
   in_progress: 0
   blocked: 0
   done: 0
