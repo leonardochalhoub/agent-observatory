@@ -15,10 +15,12 @@ supersedes: (none)
 touches_paths:
   - src/server/adapters/orca.ts
   - src/server/agile/registro.ts
+  - tests/unit/agile-registro.spec.ts
+  - tests/unit/tarefas-do-orca.spec.ts
 creates_paths:
   - tests/unit/nomes-formais.spec.ts
 source_note: "F18a nomes-formais"
-created: 2026-12-26T23:48:54Z
+created: 2026-12-26T23:49:41Z
 tags: []
 owner: (none)
 priority: P1
@@ -46,24 +48,25 @@ signed_off_at: (none)
 ---
 Papel: worker nomes-formais | especialista-dados-ts.
 
-## Pedido
-Aplicar os nomes formais aprovados às tarefas e despachos do Orca quando o título corresponde ao título registrado, preservando o título atual quando divergir. O contrato implementa a parte nomes-formais da tarefa 362.
+## Pedido do dono
+P1: "Toda tarefa tem um nome formal; títulos de épicos e histórias em tom profissional e executivo. Em Kanbans e listas, o nome começa com a sigla do Agile (ex.: EP-27, OBS-232, OBS-257)."
+P2: "Encerre e aplique os nomes"
 
 ## Comportamentos
-- **B-1** [pedido: "Toda tarefa tem um nome formal; títulos de épicos e histórias em tom profissional e executivo. Em Kanbans e listas, o nome começa com a sigla do Agile"]: com nome formal válido no registro e título correspondente, as leituras leve e completa expõem o nome formal.
-- **B-2** [pedido: "Se o título mudou no Orca depois da aprovação, o painel DEVE mostrar o título do Orca"]: título divergente mantém texto do Orca; espaços repetidos são normalizados apenas para comparação.
-- **B-3** [pedido: "Sem nome formal, ou com a linha do registro estragada, o painel DEVE mostrar o título do Orca"]: ausência, nome vazio, de ausente/inválido ou linha formal ilegível preserva fallback ao título do Orca e registra aviso; linha formal inválida não altera épico nem pontos.
-- **B-4** [pedido: "A execução que repete o título da tarefa DEVE mostrar o mesmo nome formal, e a que tem título próprio NÃO DEVE mudar"]: despachos cujo título corresponde ao título de origem recebem nome formal; título próprio fica como está.
-- **B-5** [pedido: "O título no Orca NÃO DEVE mudar"]: a transformação ocorre somente na leitura do painel e não altera dados do Orca.
-- **B-6** [pedido: "Vale a última linha. nome: null desfaz"]: última linha formal válida prevalece; null desfaz sem exigir `de`.
+- **B-1** [pedido: "Toda tarefa tem um nome formal; títulos de épicos e histórias em tom profissional e executivo. Em Kanbans e listas, o nome começa com a sigla do Agile (ex.: EP-27, OBS-232, OBS-257)."]: o nome formal registrado aparece no título da tarefa Orca quando corresponde. (eval_1, tests/unit/nomes-formais.spec.ts)
+- **B-2** [pedido: "Se o título mudou no Orca depois da aprovação, o painel DEVE mostrar o título do Orca"]: título divergente conserva o título do Orca; a comparação normaliza espaços. (eval_1, tests/unit/nomes-formais.spec.ts)
+- **B-3** [pedido: "Sem nome formal, ou com a linha do registro estragada, o painel DEVE mostrar o título do Orca"]: fallback ao Orca e aviso para linha formal malformada. (eval_1, tests/unit/nomes-formais.spec.ts)
+- **B-4** [pedido: "A execução que repete o título da tarefa DEVE mostrar o mesmo nome formal, e a que tem título próprio NÃO DEVE mudar"]: despachos repetidos recebem o nome formal e títulos próprios ficam intactos. (eval_1, tests/unit/nomes-formais.spec.ts)
+- **B-5** [pedido: "O título no Orca NÃO DEVE mudar"]: transformação somente na leitura. (eval_1, tests/unit/tarefas-do-orca.spec.ts)
+- **B-6** [pedido: "P2: Encerre e aplique os nomes"]: última linha válida prevalece e null desfaz sem de. (eval_1, tests/unit/nomes-formais.spec.ts)
 
 ## Bordas
-- **Entrada:** registro ausente, válido, atualizado após leitura, inválido; título do item e de cada despacho.
-- **Limites:** número de história inteiro positivo; nome e origem não vazios após trim; normalização de espaços na comparação.
-- **Estado:** última linha prevalece; linha inválida não modifica épico/pontos anteriores; null desfaz.
-- **Falhas:** JSON ruim, nome vazio, `de` ausente ou inválido contabilizados em avisos, com fallback ao Orca.
-- **Compatibilidade:** leitura leve/completa compartilham itemDoOrca; campos existentes e título do Orca permanecem inalterados.
-- **Desempenho:** registro lido uma vez por página e mapa passado diretamente a cada item.
+- entrada: registro ausente, válido e atualizado depois da leitura (eval_1, tests/unit/nomes-formais.spec.ts)
+- legado: n/a — não há migração nem mudança de esquema
+- colisao: nome vazio, repetido e título igual após normalizar espaços (eval_1, tests/unit/nomes-formais.spec.ts)
+- tempo: n/a — sem cálculos de data, hora ou janela
+- falha: JSON malformado, nome vazio ou `de` ausente/inválido mantém fallback e registra aviso (eval_1, tests/unit/nomes-formais.spec.ts)
+- real: n/a — provas usam registro e Orca inventados, sem acesso a dados reais
 
 ## Do Not Touch
 - `src/server/adapters/orca.ts`
@@ -71,7 +74,7 @@ Aplicar os nomes formais aprovados às tarefas e despachos do Orca quando o tít
 - `tests/unit/agile-registro.spec.ts`
 - `tests/unit/tarefas-do-orca.spec.ts`
 - `tests/e2e`
-- registros reais em `~/.local/share/factory/agile`
+- registro Agile real
 
 ## eval_1
 ```bash
@@ -79,10 +82,10 @@ npm run typecheck && npx vitest run tests/unit/nomes-formais.spec.ts tests/unit/
 ```
 
 ## eval_2
-Sem eval de navegador. Não há mudança de desenho, cor, posição, texto de tela ou layout.
+n/a — sem navegador: a mudança não altera tela, desenho, cor, posição ou texto visual.
 
 ## Papéis
-- supervisor: Codex | agentspec:architect:genai-architect
+- supervisor: Bruno | agentspec:architect:genai-architect
 - worker: nomes-formais | especialista-dados-ts
 - juiz: Bruno | agentspec:python:code-reviewer
 
