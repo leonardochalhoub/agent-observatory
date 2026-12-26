@@ -297,6 +297,7 @@ En el botón de tres puntos, al final de la barra, están las páginas que no ca
 - 👥 **Agentes**: quiénes son, cuánto trabajan y cuánto cuestan.
 - 🤖 **Bots**: qué bots usamos, dónde, cómo y cuánto cuestan.
 - 🧩 **Tipos de Tareas**: cuánto lleva, cuesta y prueba cada tipo de tarea y de etapa, y qué queda fuera de lo normal.
+- 🔗 **Linaje**: de dónde viene cada tabla y columna, y cómo se conectan.
 
 ### Dentro de una tarea y de un trace
 

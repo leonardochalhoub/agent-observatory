@@ -20,22 +20,22 @@ const ABAS: Record<Idioma, string[]> = {
 // A-2, A-4 e A-6: textos do anexo B, nos três idiomas
 const TEXTOS: Record<Idioma, { botao: string; pagina: (nome: string) => string; desempenho: string; ingestao: string; frases: [string, string] }> = {
   pt: {
-    botao: "Mais páginas: Desempenho, Ingestão, Agentes, Bots e Tipos de Tarefas",
-    pagina: (nome) => `${nome}. Mais páginas: Desempenho, Ingestão, Agentes, Bots e Tipos de Tarefas`,
+    botao: "Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem",
+    pagina: (nome) => `${nome}. Mais páginas: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem`,
     desempenho: "Desempenho",
     ingestao: "Ingestão",
     frases: ["Quanto cada tarefa passou do previsto, e por quê.", "Os arquivos foram lidos? O que ficou de fora?"],
   },
   es: {
-    botao: "Más páginas: Desempeño, Ingesta, Agentes, Bots y Tipos de Tareas",
-    pagina: (nome) => `${nome}. Más páginas: Desempeño, Ingesta, Agentes, Bots y Tipos de Tareas`,
+    botao: "Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas y Linhagem",
+    pagina: (nome) => `${nome}. Más páginas: Desempeño, Ingesta, Agentes, Bots, Tipos de Tareas y Linhagem`,
     desempenho: "Desempeño",
     ingestao: "Ingesta",
     frases: ["Cuánto pasó cada tarea de lo previsto, y por qué.", "¿Se leyeron los archivos? ¿Qué quedó fuera?"],
   },
   en: {
-    botao: "More pages: Performance, Ingestion, Agents, Bots and Task Types",
-    pagina: (nome) => `${nome}. More pages: Performance, Ingestion, Agents, Bots and Task Types`,
+    botao: "More pages: Performance, Ingestion, Agents, Bots, Task Types and Lineage",
+    pagina: (nome) => `${nome}. More pages: Performance, Ingestion, Agents, Bots, Task Types and Lineage`,
     desempenho: "Performance",
     ingestao: "Ingestion",
     frases: ["How far each task went over the estimate, and why.", "Were the files read? What was left out?"],
@@ -104,7 +104,7 @@ test("A-2: clique, Enter e Espaço abrem o cartão de 320 px, 4 px abaixo da bar
   const barra = (await page.locator("header.top").boundingBox())!;
   expect(c.width).toBeCloseTo(320, 0);
   expect(c.y).toBeCloseTo(barra.y + barra.height + 4, 0);
-  await expect(linhas(page)).toHaveCount(5); // 5 cartões: Desempenho, Ingestão, Agentes, Bots e Tipos de Tarefas (T345)
+  await expect(linhas(page)).toHaveCount(6); // 6 cartões: Desempenho, Ingestão, Agentes, Bots, Tipos de Tarefas e Linhagem (T345, T350)
   for (const k of [0, 1]) {
     const l = (await linhas(page).nth(k).boundingBox())!;
     expect(l.height, `linha ${k}: altura`).toBeGreaterThanOrEqual(64);
