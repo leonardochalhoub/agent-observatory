@@ -8,7 +8,7 @@ import { AoVivo } from "./AoVivo";
 import { useCaminho } from "./Caminho";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { useFactory } from "./FactoryNoTopo";
+import { useFactory, usePeriodo } from "./FactoryNoTopo";
 import { useIdioma } from "./Idioma";
 import { contagem, dataCurta, dolar, int, minutos, modeloCurto, usd } from "./format";
 import { AgenteDetalhe } from "./AgenteDetalhe";
@@ -16,16 +16,8 @@ import { Rankings, type AbrirAgente } from "./Rankings";
 
 type Conta = { rows: LinhaDoAgente[]; catalogoLido: boolean };
 type Largura = "cartao" | "seis" | "sete";
-type Periodo = { period: string; from?: string; to?: string };
 type Ordem = { campo: Campo; sentido: 1 | -1 };
 
-/** Os botões de período do FinOps, na mesma ordem e com as mesmas chaves. */
-const PERIODOS = [
-  ["dia", "Dia"],
-  ["semana", "Semana"],
-  ["mes", "Mês"],
-  ["6meses", "6 meses"],
-] as const;
 /** Quantas linhas de agentes aparecem antes de "Ver a lista inteira" (B-14). */
 const MOSTRA_ATE = 4;
 
@@ -282,8 +274,8 @@ export function Agentes() {
   const largura = useLargura();
   const buscaId = useId();
   const ordemId = useId();
-  const [periodo, setPeriodo] = useState<Periodo>({ period: "mes" });
-  const [faixa, setFaixa] = useState({ from: "", to: "" });
+  // o período é o da faixa do topo (o endereço): Semana sem nada nele
+  const { escolha } = usePeriodo();
   const [busca, setBusca] = useState("");
   const [expandida, setExpandida] = useState(false);
   const [soSem, setSoSem] = useState(false);
@@ -295,10 +287,10 @@ export function Agentes() {
   const [detalhe, setDetalhe] = useState<{ linha: LinhaDoAgente; origem: HTMLElement } | null>(null);
   const abre: AbrirAgente = (linha, origem) => setDetalhe({ linha, origem });
 
-  const q = new URLSearchParams({ period: periodo.period });
-  if (periodo.from && periodo.to) {
-    q.set("from", periodo.from);
-    q.set("to", periodo.to);
+  const q = new URLSearchParams({ period: escolha.p });
+  if (escolha.p === "intervalo" && escolha.de && escolha.ate) {
+    q.set("from", escolha.de);
+    q.set("to", escolha.ate);
   }
   if (factory !== null) q.set("factory", factory);
   const { data, falhou, tentar, certo } = useBusca<Conta>(`/api/agentes?${q}`, aoVivo, { trocando: true });
@@ -329,15 +321,6 @@ export function Agentes() {
   const textoSem = contagem(execSem, "{n} execução sem especialidade", "{n} execuções sem especialidade");
   const total = totais(mostradas);
 
-  const escolhe = (period: string) => {
-    setFaixa({ from: "", to: "" });
-    setPeriodo({ period });
-  };
-  const intervalo = (proximo: { from: string; to: string }) => {
-    setFaixa(proximo);
-    if (proximo.from && proximo.to) setPeriodo({ period: "intervalo", from: proximo.from, to: proximo.to });
-    else if (periodo.period === "intervalo") setPeriodo({ period: "mes" });
-  };
   // clicar no mesmo campo inverte; um campo novo começa em "maior primeiro" (números) ou "A a Z" (textos)
   const clicaCampo = (campo: Campo) =>
     setOrdem((o) => (o.campo === campo ? { campo, sentido: o.sentido === 1 ? -1 : 1 } : { campo, sentido: ehTexto(campo) ? 1 : -1 }));
@@ -374,24 +357,6 @@ export function Agentes() {
         </p>
         <AoVivo dados={certo} />
       </div>
-
-      <section className="card filtros agentes-filtros" aria-label={t("Filtros")}>
-        <div role="group" aria-label={t("Período")} className="periodos">
-          {PERIODOS.map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={periodo.period === key} onClick={() => escolhe(key)}>
-              {t(label)}
-            </button>
-          ))}
-        </div>
-        <div className="campos">
-          <label>
-            {t("De")} <input type="date" lang={IDIOMAS[idioma].lang} value={faixa.from} onChange={(e) => intervalo({ ...faixa, from: e.target.value })} />
-          </label>
-          <label>
-            {t("Até")} <input type="date" lang={IDIOMAS[idioma].lang} value={faixa.to} onChange={(e) => intervalo({ ...faixa, to: e.target.value })} />
-          </label>
-        </div>
-      </section>
 
       {mostra && <Rankings linhas={mostra.rows} abrir={abre} />}
 
