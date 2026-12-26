@@ -17,8 +17,8 @@ import "./tema.css";
 const ABAS: readonly [Chave, string][] = [["Dashboard", "/"], ["Factories", "/factories"], ["Agile", "/agile"], ["Tarefas", "/tarefas"], ["Execuções", "/execucoes"], ["Traces", "/traces"], ["FinOps", "/finops"], ["Tokenomics" as Chave, "/tokenomics"]];
 /** As três abas que o caminho recorta: o número e o "só de" vêm da resposta de `/api/caminho`. */
 const RECORTADAS: Record<string, "tarefas" | "execucoes" | "traces"> = { "/tarefas": "tarefas", "/execucoes": "execucoes", "/traces": "traces" };
-/** As abas que levam o período junto com a factory: as nove do filtro (Dashboard e as outras oito) e Desempenho no menu. Ingestão não leva. */
-const LEVAM_PERIODO = ["/", "/factories", "/agile", "/tarefas", "/execucoes", "/traces", "/finops", "/tokenomics", "/desempenho", "/bots"];
+/** As abas que levam o período junto com a factory: as da barra e, no menu, Desempenho, Agentes, Bots e Tipos. Ingestão não leva. */
+const LEVAM_PERIODO = ["/", "/factories", "/agile", "/tarefas", "/execucoes", "/traces", "/finops", "/tokenomics", "/desempenho", "/agentes", "/bots", "/tipos-de-tarefas"];
 
 /** O endereço de uma aba: a factory, e nas abas que levam período, o período do endereço atual (`busca`), com o intervalo junto. */
 export function enderecoDaAba(href: string, factory: string | null, busca: string): string {

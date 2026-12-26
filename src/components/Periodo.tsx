@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+import { useNaFaixa } from "./AoVivo";
 import { useSearchParams } from "next/navigation";
 import type { Periodo as PeriodoCalendario } from "@/server/dashboard";
 import { PERIODOS } from "@/lib/indicadores";
@@ -72,7 +74,7 @@ const CAMPOS: [Campo, "De" | "Até"][] = [
 
 /**
  * O grupo Período da página: os quatro períodos e Personalizado, que abre o painel De e Até. O painel fecha com Esc (e devolve o foco
- * ao botão) ou com um clique fora (sem mudar nada). A linha de escopo diz o que vale para as abas.
+ * ao botão) ou com um clique fora (sem mudar nada). O `title` do grupo diz o que vale para as abas; as setas andam entre os botões.
  */
 export function Periodo({
   escolhido,
@@ -97,6 +99,7 @@ export function Periodo({
   const botao = useRef<HTMLButtonElement>(null);
   const painel = useRef<HTMLDivElement>(null);
   const primeiro = useRef<HTMLInputElement>(null);
+  const lugar = useNaFaixa("periodo");
 
   const abre = () => {
     // sem intervalo aplicado, os campos mostram o período atual (Até nunca depois de hoje)
@@ -134,9 +137,19 @@ export function Periodo({
   // "24 h" é só o texto do botão; por extenso é "Últimas 24 horas"
   const rotuloDoEscopo = aplicado ? textoDoIntervalo(aplicado) : escolhido === "24h" ? t("Últimas 24 horas") : t(PERIODOS.find(([chave]) => chave === escolhido)?.[1] ?? "Semana");
 
-  return (
+  const setas = (e: KeyboardEvent<HTMLDivElement>) => {
+    const passo = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!passo) return;
+    const botoes = Array.from(e.currentTarget.querySelectorAll("button"));
+    const i = botoes.indexOf(e.target as HTMLButtonElement);
+    if (i === -1) return;
+    e.preventDefault();
+    botoes[(i + passo + botoes.length) % botoes.length]!.focus();
+  };
+
+  const peca = (
     <div className="periodo">
-      <div role="group" aria-label={t("Período")} className="dashboard-periodos">
+      <div role="group" aria-label={t("Período")} title={t("{p}, vale para as abas", { p: rotuloDoEscopo })} className="dashboard-periodos" onKeyDown={setas}>
         {PERIODOS.map(([chave, rotulo]) => (
           <button key={chave} type="button" data-testid={`periodo-${chave}`} title={chave === "24h" ? t("Últimas 24 horas") : undefined} aria-pressed={escolhido === chave} onClick={() => onEscolhe(chave)}>
             {t(rotulo)}
@@ -193,7 +206,6 @@ export function Periodo({
           </button>
         </div>
       )}
-      <p className="periodo-escopo">{t("{p}, vale para as abas", { p: rotuloDoEscopo })}</p>
       {linkInvalido && (
         <p className="periodo-aviso" role="status">
           {t("Período do link inválido; mostrando {p}.", { p: t("Semana") })}
@@ -201,6 +213,7 @@ export function Periodo({
       )}
     </div>
   );
+  return lugar ? createPortal(peca, lugar) : peca;
 }
 
 /** O que o endereço pede: Semana sem `periodo`; intervalo só com De e Até que existem. `invalido`: o endereço trazia um período que não vale (a tela mostra Semana e avisa). */
@@ -231,11 +244,7 @@ export function PeriodoDaLista({ escolhido, intervalo, linkInvalido, onMuda }: {
     setEscolheu(true);
     onMuda(valor, dias);
   };
-  return (
-    <div className="periodo-da-lista">
-      <Periodo escolhido={escolhido} intervalo={intervalo} linkInvalido={linkInvalido && !escolheu} onEscolhe={(chave) => muda(chave, null)} onAplica={(dias) => muda("intervalo", dias)} />
-    </div>
-  );
+  return <Periodo escolhido={escolhido} intervalo={intervalo} linkInvalido={linkInvalido && !escolheu} onEscolhe={(chave) => muda(chave, null)} onAplica={(dias) => muda("intervalo", dias)} />;
 }
 
 /** O endereço com o período trocado: Semana sai dele; o intervalo leva `periodo=intervalo`, `de` e `ate`. */

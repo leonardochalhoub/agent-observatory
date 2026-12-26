@@ -318,6 +318,8 @@ _On top, the period's value; below, day by day. Tap to enlarge._
 
 FinOps shows the estimated value of the period, how much came from the subscription and how much was paid per use, and the day by day. Further down the same screen comes the split by model and by project.
 
+In FinOps (the Latest operations card) and in the Traces tab, the **Download CSV** button downloads every row of the chosen filter, data only, with no title, request or answer.
+
 ![Tokenomics compares the agents' hours with those of a person. Tap to enlarge.](docs/img/tokenomics-en.png)
 
 _Tokenomics compares the agents' hours with those of a person. Tap to enlarge._

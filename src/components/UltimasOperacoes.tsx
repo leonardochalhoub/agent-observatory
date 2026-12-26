@@ -5,6 +5,8 @@ import { filtra, opcoes, ordena, type Filtro, type Operacao, type Ordem, pagina,
 import { NOME_DO_PAPEL, type Papel } from "@/lib/papel";
 import { type Chave, t } from "@/lib/idioma";
 import { curto } from "@/lib/numero";
+import { COBRANCA, csvDasOperacoes } from "@/lib/csv";
+import { BaixarCsv } from "./BaixarCsv";
 import { dataCurta, int, modeloCurto, NO_DATA, usd } from "./format";
 import { Estado } from "./Estado";
 import { Num, type Source } from "./Provenance";
@@ -33,7 +35,6 @@ const ORDENS: [Ordem, Chave][] = [
   ["caras", "Mais caras"],
   ["nome", "Nome (A–Z)"],
 ];
-const COBRANCA: Record<string, Chave> = { subscription: "Pela assinatura", api: "Pago por uso", unknown: "Não identificada" };
 const QUANTAS = [10, 25, 50] as const;
 
 /** Um valor da conta: zero quando a lista está vazia; "custo não calculado" quando há linhas e nenhuma tem custo. */
@@ -203,13 +204,18 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
     else if (tudo) voltarPrimeiras();
   };
 
-  const cab = (
+  const cab = (baixar?: ReactNode) => (
     <div className="operacoes-cab">
       <h2>{t("Últimas operações")}</h2>
-      {tudo && (
-        <button ref={voltar} type="button" className="operacoes-voltar" onClick={voltarPrimeiras}>
-          {t("← Voltar às {n} primeiras", { n: escolhas.quantas })}
-        </button>
+      {(tudo || baixar) && (
+        <div className="operacoes-acoes">
+          {tudo && (
+            <button ref={voltar} type="button" className="operacoes-voltar" onClick={voltarPrimeiras}>
+              {t("← Voltar às {n} primeiras", { n: escolhas.quantas })}
+            </button>
+          )}
+          {baixar}
+        </div>
       )}
     </div>
   );
@@ -217,14 +223,14 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
   if (carga.tipo === "carregando")
     return (
       <section className="card operacoes" data-testid="finops-operacoes">
-        {cab}
+        {cab()}
         <Estado tipo="carregando" linhas={6} />
       </section>
     );
   if (carga.tipo === "erro")
     return (
       <section className="card operacoes" data-testid="finops-operacoes">
-        {cab}
+        {cab()}
         <div className="operacoes-erro" role="alert">
           <p>{t("Não foi possível carregar as operações.")}</p>
           <button type="button" onClick={tentar}>
@@ -238,7 +244,7 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
   if (lista.length === 0)
     return (
       <section className="card operacoes" data-testid="finops-operacoes">
-        {cab}
+        {cab()}
         <Estado tipo="vazio" texto={t("Nenhuma execução neste período.")} />
       </section>
     );
@@ -269,7 +275,7 @@ export function UltimasOperacoes({ carrega, total, escolhas, muda, projeto, sour
 
   return (
     <section ref={cardRef} className="card operacoes" data-testid="finops-operacoes" onKeyDown={onKey}>
-      {cab}
+      {cab(<BaixarCsv base="finops-operacoes" linhas={filtrada.length} desligado={filtrada.length === 0} gera={() => csvDasOperacoes(filtrada, { projeto, fabricas, modelo: efetivo.modelo })} />)}
       <div className="operacoes-filtros">
         <div className="operacoes-campo">
           <label htmlFor={buscaId}>{t("Buscar")}</label>

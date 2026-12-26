@@ -318,6 +318,8 @@ _Arriba, el valor del período; abajo, día por día. Toca para ampliar._
 
 FinOps muestra el valor estimado del período, cuánto vino de la suscripción y cuánto se pagó por uso, y el día a día. Más abajo, en la misma pantalla, está el reparto por modelo y por proyecto.
 
+En FinOps (tarjeta Últimas operaciones) y en la pestaña Traces, el botón **Descargar CSV** descarga todas las líneas del filtro elegido, solo con los datos, sin título, pedido ni respuesta.
+
 ![Tokenomics compara las horas de los agentes con las de una persona. Toca para ampliar.](docs/img/tokenomics-es.png)
 
 _Tokenomics compara las horas de los agentes con las de una persona. Toca para ampliar._
