@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/unit/desempenho.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T20:26:16Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:38e899f8d2b92e69ed089bcb2951afb122dbe50a8c853591f9a614d74b41838d
 ---
 Papel: worker Otto | especialista-dados-ts.
 
