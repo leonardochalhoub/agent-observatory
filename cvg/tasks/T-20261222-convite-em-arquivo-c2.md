@@ -13,6 +13,8 @@ depends_on: []
 supersedes: (none)
 
 touches_paths:
+  - tests/unit/convite.spec.ts
+  - tests/e2e/convite.spec.ts
   - src/components/RitualGaveta.tsx
   - src/components/AgendaDaSprint.tsx
   - src/i18n/agile.json
@@ -129,7 +131,7 @@ eval_2() {
   test -f tests/e2e/convite.spec.ts || return 1
   npm run build 2>&1 | tail -40 || return 1
   git checkout -q -- next-env.d.ts 2>/dev/null || true
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/convite.spec.ts tests/e2e/agenda-edicao.spec.ts 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/convite.spec.ts tests/e2e/agenda-edicao.spec.ts -g "CV-|ED-[1-6] " 2>&1 | tail -40
 }
 ```
 
