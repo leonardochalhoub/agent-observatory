@@ -1,35 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { openDb } from "../../src/server/db";
+import { runTree } from "../../src/server/metrics";
+import { tmp } from "./helpers";
 
-type Intervalo = { inicio: number; fim: number };
-function unir(intervalos: Intervalo[]): Intervalo[] {
-  const ordenados = [...intervalos].sort((a, b) => a.inicio - b.inicio);
-  const unidos: Intervalo[] = [];
-  for (const atual of ordenados) {
-    const ultimo = unidos.at(-1);
-    if (ultimo && atual.inicio <= ultimo.fim) ultimo.fim = Math.max(ultimo.fim, atual.fim);
-    else unidos.push({ ...atual });
-  }
-  return unidos;
-}
-function minutos(xs: Intervalo[]) { return unir(xs).reduce((n, x) => n + x.fim - x.inicio, 0); }
+const db = openDb(join(tmp(), "tempo-real-dados359.db"));
+afterAll(() => db.close());
 
-describe("Dados e intervalo: fixtures sintéticas", () => {
-  it("usa o primeiro trabalho do grupo, não o início do turno mais recente", () => {
-    const trabalho = [{ inicio: 0, fim: 10 }, { inicio: 10, fim: 20 }];
-    expect(trabalho[0].inicio).toBe(0);
-    expect(trabalho.at(-1)!.fim - trabalho[0].inicio).toBe(20);
-    // Regressão observada: início 10 junto de duração 20 produz extremos incoerentes.
-    expect({ inicio: 10, duracao: 20 }).toEqual({ inicio: 0, duracao: 20 });
-  });
-  it("une atividade paralela e inclui comando longo chamada–resultado", () => {
-    expect(minutos([{ inicio: 0, fim: 10 }, { inicio: 5, fim: 15 }, { inicio: 15, fim: 25 }])).toBe(25);
-  });
-  it("mantém dado de pausa sem registro quando só há vida de sessão", () => {
-    const cobertura = false;
-    expect(cobertura ? 0 : "sem registro").toBe("sem registro");
-  });
-  it("identifica os limites de apresentação da comparação", () => {
-    const modo = (n: number) => n < 8 ? "oculta" : n < 20 ? "mediana+n" : "mediana+p90+p99+n";
-    expect([7, 8, 19, 20].map(modo)).toEqual(["oculta", "mediana+n", "mediana+n", "mediana+p90+p99+n"]);
+describe("R-1: intervalo de trabalho da árvore de execução", () => {
+  it("começa no primeiro evento de trabalho, não no invólucro da sessão", () => {
+    db.raw.exec("DELETE FROM usage; DELETE FROM event; DELETE FROM edge; DELETE FROM run;");
+    db.raw.prepare("INSERT INTO run (id, external_id, source, name, role, started_at, ended_at, project, outcome) VALUES (1, 'raiz-sintetica', 'claude-code', 'Raiz sintética', 'supervisor', '2026-12-26T17:00:00.000Z', '2026-12-26T20:00:00.000Z', 'sintetico', 'done')").run();
+    db.raw.prepare("INSERT INTO usage (source, message_id, run_id, ts, provider, model, input, output, src_path, src_line, read_at, origins) VALUES ('claude-code', 'uso-sintetico', 1, '2026-12-26T18:15:00.000Z', 'anthropic', 'claude-haiku-5-5', 10, 5, 'fixture-sintetica.jsonl', 1, 'fixture', '{}')").run();
+
+    const arvore = runTree(db, 1);
+    const { startedAt, endedAt, durationMs } = arvore.total;
+    // A entrada real é runTree, consumida pelo endpoint da árvore e pelo cabeçalho/exportação.
+    expect(startedAt).toBe("2026-12-26T18:15:00.000Z");
+    expect(endedAt).toBe("2026-12-26T20:00:00.000Z");
+    expect(durationMs).toBe(Date.parse(endedAt!) - Date.parse(startedAt!));
+    expect(durationMs).toBeLessThanOrEqual(Date.parse(endedAt!) - Date.parse(startedAt!));
   });
 });

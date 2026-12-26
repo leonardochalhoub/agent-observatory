@@ -14,6 +14,7 @@ supersedes: (none)
 
 touches_paths:
   - src/components/RunTabs.tsx
+  - src/server/metrics.ts
 creates_paths:
   - tests/unit/tempo-real-dados359.spec.ts
 source_note: "F18a tempo-real-dados-359"
@@ -70,7 +71,7 @@ Na página da execução e na imagem exportada, o dono pediu "eu quero saber in�
 - **B-4** — Dada comparação com Desempenho, quando há 7, 8, 19 ou 20 casos, então omite comparação em 7, mostra mediana+n entre 8–19 e mediana+p90+p99+n a partir de 20 [pedido: "interligando isso com a questão da Perfomance"]
 
 ## Context
-A base de evidência F1–F3 está registrada na spec 359 v2. Sessões representam vida de sessão, não atividade contínua. Reutilizar a definição de trabalho e os grupos existentes em Desempenho.
+A exportação PNG captura a mesma arquitetura e metadados renderizados pela UI. O cabeçalho lê `/api/runs/:id/tree`, cujo `runTree` agrega os nós de `totalRuns`; a duração é diferença entre o menor `startedAt` e maior `endedAt` do invólucro da sessão. A fixture com invólucro 17:00–20:00Z e primeiro evento de uso 18:15Z confirma que esse início não é início real de trabalho. Corrigir a origem dos metadados e preservar a desigualdade duração ≤ fim − início. Sessões sem cobertura de atividade não provam atividade contínua.
 
 ## Goal
 Mostrar extremos e distribuição de tempo coerentes, com ausências de evidência explícitas.
