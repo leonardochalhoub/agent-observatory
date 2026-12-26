@@ -96,7 +96,7 @@ test("FB-4 links das telas levam factory e período (Tarefas, Traces, FinOps); a
     // um link sem nada no endereço, posto dentro da tela: só o ouvinte central pode completá-lo
     await page.evaluate((href) => {
       const a = Object.assign(document.createElement("a"), { href, textContent: "link inventado" });
-      document.querySelector('[data-testid="shell"]')!.prepend(a);
+      document.querySelector('[data-testid="shell"]')!.append(a);
     }, destino);
     await page.getByRole("link", { name: "link inventado" }).click();
     await expect.poll(() => new URL(page.url()).pathname).toBe(destino);
