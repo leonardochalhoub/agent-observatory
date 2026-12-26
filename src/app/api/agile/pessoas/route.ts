@@ -1,4 +1,4 @@
-import { dadosDePessoa, gravaPessoas, lePessoas, numeroValido } from "@/server/agile/pessoas";
+import { dadosDePessoa, gravaPessoas, lePessoas, numeroValido, type Pessoa } from "@/server/agile/pessoas";
 import { objeto } from "@/server/agile/registro";
 import { leSubtarefas } from "@/server/agile/subtarefas";
 import { lePedido } from "@/server/painel-arquivo";
@@ -10,6 +10,9 @@ export const dynamic = "force-dynamic";
 const invalido = (): Response => Response.json({ erro: "parâmetro inválido" }, { status: 400 });
 const desconhecida = (): Response => Response.json({ erro: "pessoa desconhecida", motivo: "pessoa-desconhecida" }, { status: 404 });
 const soAs = (corpo: Record<string, unknown>, chaves: string[]): boolean => Object.keys(corpo).every((c) => chaves.includes(c));
+const conflito = (): Response => Response.json({ erro: "edição desatualizada", motivo: "conflito-edicao" }, { status: 409 });
+/** Os campos que a tela viu ao abrir a edição; `null` se não servem (mesmo validador dos três campos). */
+const esperadoDe = (v: unknown): Omit<Pessoa, "id"> | null => (objeto(v) && soAs(v, ["nome", "papel", "contato"]) ? dadosDePessoa(v.nome, v.papel, v.contato) : null);
 
 /** Só o código do erro: a mensagem pode citar o conteúdo ou o caminho. */
 function falha(e: unknown): Response {
@@ -44,9 +47,14 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (acao === "mudar") {
       const dados = dadosDePessoa(corpo.nome, corpo.papel, corpo.contato);
-      if (!dados || !numeroValido(id) || !soAs(corpo, ["acao", "id", "nome", "papel", "contato"])) return invalido();
+      // `esperado` é opcional: sem ele, vale o contrato antigo (clientes que ainda não o enviam)
+      const esperado = corpo.esperado === undefined ? undefined : esperadoDe(corpo.esperado);
+      if (!dados || esperado === null || !numeroValido(id) || !soAs(corpo, ["acao", "id", "nome", "papel", "contato", "esperado"])) return invalido();
+      // leitura, comparação e gravação sem `await` no meio: outra gravação não entra no meio
       const { proximo, pessoas } = lePessoas();
-      if (!pessoas.some((p) => p.id === id)) return desconhecida();
+      const atual = pessoas.find((p) => p.id === id);
+      if (!atual) return desconhecida();
+      if (esperado && (esperado.nome !== atual.nome || esperado.papel !== atual.papel || esperado.contato !== atual.contato)) return conflito();
       const pessoa = { id, ...dados };
       gravaPessoas({ proximo, pessoas: pessoas.map((p) => (p.id === id ? pessoa : p)) });
       avisaGravacao();

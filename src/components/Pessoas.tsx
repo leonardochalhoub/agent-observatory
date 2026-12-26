@@ -22,6 +22,8 @@ function Lateral({ pessoa, reler, fechou }: { pessoa: Pessoa | null; reler: () =
   const [nome, setNome] = useState(pessoa?.nome ?? "");
   const [papel, setPapel] = useState(pessoa?.papel ?? "");
   const [contato, setContato] = useState(pessoa?.contato ?? "");
+  // o cadastro como estava ao abrir: o servidor recusa a gravação se outra já mudou algum desses campos
+  const [aberto] = useState(pessoa ? { nome: pessoa.nome, papel: pessoa.papel, contato: pessoa.contato } : null);
   const [tentou, setTentou] = useState(false);
   const [falhou, setFalhou] = useState(false);
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -45,7 +47,7 @@ function Lateral({ pessoa, reler, fechou }: { pessoa: Pessoa | null; reler: () =
     if (!papel.trim()) return campoPapel.current?.focus();
     gravando.current = true;
     const dados = { nome: nome.trim(), papel: papel.trim(), contato: contato.trim() || null };
-    const r = await manda(ROTA, pessoa ? { acao: "mudar", id: pessoa.id, ...dados } : { acao: "criar", ...dados });
+    const r = await manda(ROTA, pessoa ? { acao: "mudar", id: pessoa.id, esperado: aberto, ...dados } : { acao: "criar", ...dados });
     gravando.current = false;
     reler();
     if (r?.ok) dialogo.current?.close();
