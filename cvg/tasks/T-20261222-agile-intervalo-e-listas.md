@@ -1,7 +1,7 @@
 ---
 id: T-20261222-agile-intervalo-e-listas
 title: "Intervalo e listas do Agile"
-titulo: "Preservar o cartão de intervalo e corrigir estilos e encaixe provados no Quadro e no Backlog"
+titulo: "Ajustar intervalo, abas e listas do Agile"
 status: ready
 format_version: 3
 profile: standard
@@ -36,10 +36,7 @@ accepted_at: (none)
 evidence_refs: []
 
 tests:
-  paths:
-    - tests/e2e/agile-tempo.spec.ts
-    - tests/e2e/agile-backlog.spec.ts
-    - tests/e2e/agile-quadro.spec.ts
+  na: "provas do supervisor já commitadas antes da assinatura"
 signed_off: false
 signed_off_by: (none)
 signed_off_at: (none)
@@ -75,7 +72,7 @@ Preservar a tela e as interações confirmadas pelas provas de regressão.
 ## Evidência
 LT-P0 falha antes do título Agile renderizar quando o épico tem uma história concluída sem fim registrado. Em `periodoDe`, `Math.max` recebe a data ausente e devolve `NaN`, que chega à formatação ISO no cartão. Preserve o fim desconhecido e mostre “hoje” no intervalo sem inventar uma conclusão.
 BL-E5252 está verde na amostra isolada. Ajuste a exclusão do estilo-base do botão usando `:where(:not(.quadro *), .agile-visoes *, .bl-lado *)` no seletor atual para deixar os estilos de abas e lista do Agile valerem.
-AQ-13 mede uma das listas em 18 px a 390. Preserve a linha e os dois pisos definidos no teste.
+AQ-13 mede uma das listas em 18 px a 390. Preserve a linha e os dois pisos definidos no teste. A amostra confirmou duas colunas de mesmo tamanho nas listas, com o título usando as duas colunas.
 
 ## Success Criteria
 
