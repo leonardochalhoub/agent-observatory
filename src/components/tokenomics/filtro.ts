@@ -1,10 +1,10 @@
 // O recorte da aba: o que a pessoa escolheu, como vai para o endereço e como volta dele. Funções puras.
 
-export type Periodo = "dia" | "semana" | "mes" | "6meses" | "intervalo";
+export type Periodo = "24h" | "dia" | "ontem" | "semana" | "mes" | "6meses" | "12meses" | "geral" | "intervalo";
 /** `de` e `ate` só existem no intervalo (aaaa-mm-dd, os dois incluídos). */
 export type Escolha = { p: Periodo; f: string; t: string | null; de?: string; ate?: string };
 
-const PERIODOS: readonly string[] = ["dia", "semana", "mes", "6meses"];
+const PERIODOS: readonly string[] = ["24h", "dia", "ontem", "semana", "mes", "6meses", "12meses", "geral"];
 export const INICIO: Escolha = { p: "semana", f: "", t: null };
 
 export const chaveDaTarefa = (x: { n: number; factory: string }) => `${x.n}|${x.factory}`;

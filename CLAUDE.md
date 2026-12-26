@@ -84,7 +84,7 @@ Se o navegador dos testes reclamar de `libasound.so.2`, aponte `LD_LIBRARY_PATH`
 
 ### Rotas de `src/app/api`
 
-`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `stream`; `tarefas/[n]` (`spec`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
+`agentes`; `agile` (`como`, `epicos`, `historias/[n]`, `rituais`, `sprints`, `trabalho`); `caminho`; `dashboard`; `desempenho`; `factories` (`fluxo`); `faixa`; `finops` (`tarefas`); `ingest`; `provenance`; `quadro` (`ordem`, `revisao`); `runs` (`[id]`, `[id]/agentes/[agente]`, `[id]/spans`, `[id]/spans/[passo]`, `[id]/spans/[passo]/io`, `[id]/tree`); `stream`; `tarefas/[n]` (`spec`, `comentarios`); `tipos`; `tokenomics` (`camadas`, `chamadas`); `traces/[id]` (`json`, `passos`); `vigia` (`historico`).
 
 ## Como o dado anda
 
@@ -159,6 +159,7 @@ Procure antes de criar outra. Todo arquivo de `src/server` e dos adapters está 
 | `agile/conversas.ts` | conversa de cada tarefa do Orca, guardada no painel (nunca escrita no Orca) |
 | `agile/como.ts` | lê `como-trabalhamos.json`, fora do repo, e valida campo a campo |
 | `painel-arquivo.ts` | ordem do quadro, tag Revisão, pontos e épicos guardados pelo painel em `painel.jsonl` |
+| `comentarios.ts` | comentário do dono numa tarefa: guarda no painel e, se pedido e ligado, avisa o bot dono pelo Orca (até 10 avisos por hora) |
 
 - Número na tela tem fonte que a pessoa abre (`/api/provenance`, `components/Provenance.tsx`).
 - Falta de dado aparece como falta ("sem dado", "custo não calculado", "parcial"), nunca como zero.
@@ -195,7 +196,7 @@ Testes que varrem o repositório, em `tests/unit`:
 
 ## Nunca
 
-- Escrever nas fontes (sessões, registros, Orca).
+- Escrever nas fontes (sessões, registros, Orca), a não ser a exceção do aviso ao bot: o painel manda mensagem ao bot dono pelo Orca (`orca orchestration send`), só quando o dono marca "Avisar o bot" num comentário (spec 320).
 - Pôr dado real, segredo ou caminho pessoal em algo que vai para o repositório.
 - Codar produto sem contrato assinado, ou mergear com defeito conhecido.
 - Levar mudança para `main` antes do julgamento final.

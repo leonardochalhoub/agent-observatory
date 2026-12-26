@@ -227,3 +227,16 @@ test("LT-13: a lista aberta pelo teclado: o link do número recebe o foco e Ente
   await expect(lista(page)).toBeVisible();
   await expect(page).toHaveURL(/\/lista\/custo\?/);
 });
+
+test("LT-14: com nome longo, a tabela cabe na largura: nenhuma coluna cortada a 984 e a 1248", async ({ page, start }) => {
+  const app = await comFactories(start);
+  const titulo = "Nome inventado bem comprido de uma execução da Loja Aurora ".repeat(3).trim();
+  const linhas = [{ id: 1, agente: "a1", titulo, projeto: "loja-aurora", factoryId: "aurora", data: "2026-03-10T12:00:00.000Z", custo: 991_180_000_000 }];
+  await page.route(/\/api\/lista\?/, (route) => route.fulfill({ json: { linhas, total: { n: 1, nanoUsd: 991_180_000_000 } } }));
+  for (const largura of [984, 1248]) {
+    await page.setViewportSize({ width: largura, height: 700 });
+    await page.goto(app.url("/lista/custo?periodo=mes"));
+    await expect(rodape(page)).toBeVisible();
+    expect(await lista(page).locator(".rolagem").evaluate((e) => e.scrollWidth - e.clientWidth), `${largura} px: rolagem de lado na tabela`).toBeLessThanOrEqual(0);
+  }
+});
