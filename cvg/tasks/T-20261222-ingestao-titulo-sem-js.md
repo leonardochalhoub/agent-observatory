@@ -55,7 +55,7 @@ Conferência da primeira entrega do painel. A prova direcionada registra uma fal
 ## Goal
 Os comportamentos abaixo passam nas provas direcionadas, com o resultado verificável na prévia.
 
-## Pedido e comportamento
+## Behavior
 - **B-1** — Ao abrir Ingestão pelo menu com JavaScript desligado, o título localizado da página aparece no HTML entregue. [pedido: "defeito de tela vira conserto pelo laço"]
 
 ## Evidência
