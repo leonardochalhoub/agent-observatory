@@ -16,7 +16,7 @@ touches_paths:
   - src/components/AgendaDaSprint.tsx
 creates_paths: []
 source_note: "F18a agenda-origem-desfazer"
-created: 2026-12-26T20:56:33Z
+created: 2026-12-26T20:57:08Z
 tags: []
 owner: (none)
 priority: P1
@@ -68,10 +68,52 @@ eval_1() {
   npx tsc --noEmit 2>&1 | tail -40
 }
 eval_2() {
+  export LD_LIBRARY_PATH=042$HOME/miniconda3/envs/dev-env/lib042
   set -o pipefail
   npm run build 2>&1 | tail -40 &&
-  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agenda.spec.ts -g 'AG-14|AG-2:' 2>&1 | tail -40
+  flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/agenda.spec.ts -g 'AG-ORIGEM:|AG-3 B-4' 2>&1 | tail -40
 }
+```
+
+## Validation Card
+
+```yaml
+success_criteria:
+  - id: eval_1
+    description: Tipos da aplicação
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2]
+    terminal: true
+    expected_duration_sec: 30
+  - id: eval_2
+    description: Origem do Desfazer e guarda de teclado
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-1, B-2]
+    terminal: true
+    expected_duration_sec: 120
+retry_policy:
+  max_iterations: 3
+  circuit_breaker_no_progress: 2
+  on_terminal_failure: park_with_context
+agent_contract:
+  version: 2
+  read: [intent, behavior, contract, guardrails]
+  produce: [code]
+  required_tools: [git, bash]
+  timeout_minutes: 15
+  sandbox_type: host
+  output_artifacts: []
+  mcp_dependencies: []
+  emit: [pass, fail, retry_with_reason, parked_with_context]
+  backend_metadata: {}
+```
+
+## Exit Check
+
+```bash
+eval_1 && eval_2
 ```
 
 ## Papéis
