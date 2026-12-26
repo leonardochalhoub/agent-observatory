@@ -1,5 +1,5 @@
 ---
-id: T-20261222-quadro-com-cartoes
+id: T-20261222-quadro-com-cartoes-c2
 title: "Quadro mostra tudo quando a sprint não tem histórias"
 titulo: "Quadro mostra tudo quando a sprint não tem histórias"
 status: ready
@@ -30,9 +30,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
-signed_off_by: supervisor:Heloísa
-signed_off_at: 2026-12-26T02:12:17Z
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -40,7 +40,6 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor (tests/unit/quadro-com-cartoes.spec.ts e os casos QU-2, QS-1, QS-3 e QS-4 em tests/e2e/agile-quadro-sprint.spec.ts), commitados antes do bind"
-signed_off_sig: hmac-sha256-v3:705d1b9b:d4ced891e415c6e5289c4524e9da4892da1f71cf803b44102917d641169c3eb8
 ---
 
 Papel: worker Rui | especialista-telas.
@@ -85,6 +84,12 @@ Textos (valor em pt; depois es e en, nessa ordem, na tabela):
 
 - "Nada na Sprint {n} ainda. Aqui estão todas as tarefas." → "Nada en la Sprint {n} todavía. Aquí están todas las tareas.", "Nothing in Sprint {n} yet. All tasks are here."
 - "Nenhuma sprint aberta. Aqui estão todas as tarefas." → "Ninguna sprint abierta. Aquí están todas las tareas.", "No open sprint. All tasks are here."
+
+## Ciclo anterior
+
+- causa: o filtro de casos do eval pegava outros casos de tela
+- correcao: o eval passou a escolher so o caso pedido
+- skill: factory-licoes
 
 ## Goal
 
