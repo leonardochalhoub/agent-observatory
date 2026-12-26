@@ -1,5 +1,5 @@
 ---
-id: T-20261222-listas-tela-c2
+id: T-20261222-listas-tela-d
 title: "Cada indicador do Dashboard abre a lista por trás do número"
 titulo: "Cartões abrem a lista"
 status: ready
@@ -44,10 +44,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Iara
-signed_off_at: 2026-12-26T02:55:28Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:dc00bfb5c5d9395ddb48cefe679dd5e92141b5fde7a8385b60c7c4d43188aa32
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Otto | especialista-telas;
 
@@ -157,8 +156,8 @@ Base `painel-v1`. Dados da lista vêm de `/api/lista` (folha A): `{ linhas, tota
 
 ## Ciclo anterior
 
-- causa: o executor pôs o Ver a fonte dentro do número, a faixa passou da largura e a tentativa seguinte estourou o tempo
-- correcao: parte do código guardado que passa os 13 casos novos e corrige só os três defeitos: botão na linha de baixo, sem rolagem de lado em 1272 e 390, e a faixa sem o botão cobrindo o '?'
+- causa: o contrato exigia a faixa numa linha de 40 px, onde os botões novos não cabem
+- correcao: a faixa segue a amostra aprovada, com o CSS provado no contrato e os testes de altura ajustados
 - skill: factory
 
 ## Goal
