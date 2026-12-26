@@ -39,12 +39,7 @@ evidence_refs:
   - "decomposicao da parte 1 em duas folhas (servidor e tela), porque a lista de arquivos fora de tests passa de 12"
 
 tests:
-  paths:
-    - tests/unit/comentario-rotas.spec.ts
-    - tests/unit/comentario-aviso.spec.ts
-    - tests/unit/comentario-conversa.spec.ts
-    - tests/unit/comentario-orca-falso.ts
-    - tests/integration/comentario-servidor.spec.ts
+  na: "testes do supervisor, commitados antes do bind"
 signed_off_by: (none)
 signed_off_at: (none)
 ---
