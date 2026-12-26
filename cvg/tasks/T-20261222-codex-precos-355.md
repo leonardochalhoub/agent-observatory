@@ -14,6 +14,7 @@ source_note: "Tarefa 355, piloto Codex"
 created: 2026-12-26T15:15:00Z
 touches_paths:
   - config/prices.json
+  - tests/unit/pricing.spec.ts
 creates_paths: []
 signed_off: false
 accepted: false
@@ -39,7 +40,7 @@ O painel calcula o custo estimado das sessões Luna e Sol com a tarifa padrão p
 
 ## Context
 
-Use o padrão das linhas OpenAI existentes. Fonte https://developers.openai.com/api/docs/pricing, conferida em 26/12/2026. Por milhão de tokens, na ordem entrada, leitura de cache, saída, escrita de 30 minutos, escrita de 12 horas: Sol curto 2, 0,10, 10, 2,50, 5. Sol longo 4, 0,20, 15, 5, 10. Luna curto 0,10, 0,01, 0,50, 0,125, 0,25. Luna longo 0,20, 0,02, 0,75, 0,25, 0,50. Use 26/12/2026 como início da vigência da tarifa conferida.
+Os testes já estão escritos. Edite apenas config/prices.json. Use o padrão das linhas OpenAI existentes. Fonte https://developers.openai.com/api/docs/pricing, conferida em 26/12/2026. Por milhão de tokens, na ordem entrada, leitura de cache, saída, escrita de 30 minutos, escrita de 12 horas: Sol curto 2, 0,10, 10, 2,50, 5. Sol longo 4, 0,20, 15, 5, 10. Luna curto 0,10, 0,01, 0,50, 0,125, 0,25. Luna longo 0,20, 0,02, 0,75, 0,25, 0,50. Use 26/12/2026 como início da vigência da tarifa conferida.
 
 ## Bordas
 
@@ -101,7 +102,7 @@ eval_1 && eval_2
 
 ## Papéis
 
-- supervisor: Codex | agentspec:architect:genai-architect
+- supervisor: Ada | agentspec:architect:genai-architect
 - worker: Luna | agentspec:python:python-developer
 - juiz: Vera | agentspec:python:code-reviewer
 
