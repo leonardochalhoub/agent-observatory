@@ -71,6 +71,13 @@ function fotoDaTarefa(t: Arquitetura["tarefa"], notas: string[], ctx: Contexto):
   };
 }
 
+/** Quanto durou a janela do despacho (do início ao fim do Orca); sem início ou fim, não há o que medir. */
+function janelaDeTempo(d: DespachoArquitetura): string | null {
+  if (d.inicio === null || d.fim === null) return null;
+  const ms = Date.parse(d.fim) - Date.parse(d.inicio);
+  return Number.isFinite(ms) && ms >= 0 ? duration(ms) : null;
+}
+
 /** A foto de um despacho: com um só, a tarefa inteira; com vários, o grupo dele, com o nome, a situação e os números dele. */
 function fotoDoDespacho(t: Arquitetura["tarefa"], d: DespachoArquitetura, n: number, total: number, agora: number, ctx: Pick<Contexto, "passos" | "pronta">): Foto {
   const estado = estadoDo(d);
@@ -85,7 +92,8 @@ function fotoDoDespacho(t: Arquitetura["tarefa"], d: DespachoArquitetura, n: num
     dados: [
       ["Bot", t.bot],
       ["Início", d.inicio === null ? null : dateTime(d.inicio)],
-      ["Duração", d.total.durationMs === null ? null : duration(d.total.durationMs)],
+      ["Tempo do despacho", janelaDeTempo(d)],
+      ["Duração das execuções", d.total.durationMs === null ? null : duration(d.total.durationMs)],
       ["Equivalente em API", d.total.nanoUsd === null ? null : usd(d.total.nanoUsd, d.total.missing)],
       ["Total de tokens", d.total.tokens.total === null ? null : compacto(d.total.tokens.total)],
     ],

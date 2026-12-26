@@ -64,7 +64,7 @@ function Cabecalho({ run }: { run: string }) {
         )}
         <span data-testid="cab-projeto" data-operacao>{known.repo}</span>
         <span data-testid="cab-tempo">
-          <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {num("duracao", ms, duration(ms))}
+          {t("Início real")}: <time dateTime={inicio ?? undefined}>{num("inicio", inicio, dateTime(inicio))}</time> · {t("Decorrido")}: {num("duracao", ms, duration(ms))}
         </span>
         <span data-testid="cab-contagem">{equipe}</span>
         {/* um nó só: o total já está no nó, não se repete aqui; a nota da estimativa vira dica e texto acessível */}
