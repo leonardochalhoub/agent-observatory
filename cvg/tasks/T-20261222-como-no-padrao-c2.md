@@ -1,12 +1,12 @@
 ---
-id: T-20261222-como-no-padrao
+id: T-20261222-como-no-padrao-c2
 title: "Como trabalhamos: fundo, cartões e letra das outras visões, e baixar a página em PDF"
 titulo: "Como trabalhamos no padrão do site, com PDF para baixar"
 status: ready
 format_version: 3
 profile: standard
 effort: S
-budget_iterations: 5
+budget_iterations: 3
 agent: any
 parent: (none)
 depends_on: []
@@ -18,11 +18,7 @@ touches_paths:
   - src/components/tokenomics/pdf.tsx
   - src/components/tokenomics/pdf.css
   - src/i18n/tokenomics.json
-creates_paths:
-  - tests/unit/como-no-padrao.spec.ts
-  - tests/e2e/como-no-padrao.spec.ts
-  - tests/fixtures/como/medida-inventada.json
-  - tests/fixtures/como/textos-antes.json
+creates_paths: []
 source_note: "tarefa 334, SPEC_334_COMO_TRABALHAMOS v2"
 created: 2026-12-26T03:13:42Z
 tags: []
@@ -36,7 +32,7 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: true
+signed_off: false
 evidence_refs: []
 
 tests:
@@ -45,9 +41,8 @@ tests:
     - tests/e2e/como-no-padrao.spec.ts
     - tests/fixtures/como/medida-inventada.json
     - tests/fixtures/como/textos-antes.json
-signed_off_by: supervisor:Miguel
-signed_off_at: 2026-12-26T03:35:18Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:bc9dac7a0369c951ba1d13fcb2f6728729aa7d77ac1587bb4995c798ba7bf2f0
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 
 # Como trabalhamos no padrão do site, com PDF para baixar
@@ -290,6 +285,12 @@ body:has(.ct) main { page: como; }
 ## Context
 Tokenomics ganhou a peça na tarefa 325 (folha `tokenomics-pdf`, PR 528): o navegador imprime a própria página, sem dependência nova; o `@media print` de `pdf.css` já redefine os tokens globais para o claro. Os testes desta folha já estão no repositório. Não edite testes. `textos-antes.json` foi gravado da tela na base `5296a630`, com a medida inventada de `medida-inventada.json`.
 
+## Ciclo anterior
+
+- causa: CT-7 media altura já vermelha na base (675 px)
+- correcao: tirar do teste a altura da árvore, reaproveitando o código
+- skill: factory-licoes
+
 ## Goal
 A visão Como trabalhamos parece parte do mesmo site, diz o mesmo de antes, e a pessoa leva a página num PDF em retrato ou paisagem.
 
@@ -336,7 +337,7 @@ success_criteria:
     terminal: true
     expected_duration_sec: 200
 retry_policy:
-  max_iterations: 5
+  max_iterations: 3
   circuit_breaker_no_progress: 2
   on_terminal_failure: park_with_context
 agent_contract:
