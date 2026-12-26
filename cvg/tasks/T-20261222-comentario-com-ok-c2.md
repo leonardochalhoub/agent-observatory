@@ -50,6 +50,13 @@ signed_off: true
 signed_off_by: dono:item-320:e4863
 signed_off_at: 2026-12-26T14:38:54Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:46f3556f63e8fd5f14a8f00db71b676044510e289cf223384b01621e52eb0bc0
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T14:57:24Z
+accepted_tier: 1
+accepted_attempt_id: 7f2f933b-a868-4b6d-a5d2-f26b9bc228f4
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:46f3556f63e8fd5f14a8f00db71b676044510e289cf223384b01621e52eb0bc0
+acceptance_record_digest: sha256:fdfe62316d61fef1c62585534e1798b1e6d00031cca441d02188e1a6e911e168
 ---
 
 # Rascunho do supervisor: publicar com o seu ok, não publicar, e o aviso da publicação
