@@ -36,9 +36,10 @@ evidence_refs: []
 
 tests:
   na: "teste comitado antes da assinatura"
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Nilo
+signed_off_at: 2026-12-26T15:04:06Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ce2af34e4a6942b2f3efc9a5dd1a66d0c5fd481d010849e0a97173d6beda6caf
 ---
 Papel: worker Nina | especialista-dados-ts; leia a definição dela e atue como tal.
 
