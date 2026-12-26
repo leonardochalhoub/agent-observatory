@@ -22,8 +22,8 @@ tests:
   paths:
     - tests/unit/orca-worker-show.spec.ts
 signed_off_by: supervisor:Ada
-signed_off_at: 2026-12-26T18:11:30Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ee368eefc36cd531f0d18ec497a5cb0fd0e1e36a95d50ef6890ce616b4cf02b5
+signed_off_at: 2026-12-26T18:15:51Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:2d9967f85cc75769599484dd56de92e022ed3b81010b212fe0b9382a62981c1f
 ---
 
 # WORKERS do SUPERVISOR Codex na tarefa
