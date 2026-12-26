@@ -39,6 +39,13 @@ tests:
 signed_off_by: supervisor:Teo
 signed_off_at: 2026-12-26T13:39:36Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:c089a8991b429b52d211a3f706d97c7157e5ac0f0fde5ea30fcf4852e221e98f
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T13:55:33Z
+accepted_tier: 1
+accepted_attempt_id: 77ea2c77-2cd4-480f-9859-df637ae7acc6
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:c089a8991b429b52d211a3f706d97c7157e5ac0f0fde5ea30fcf4852e221e98f
+acceptance_record_digest: sha256:cff8aa95125f9956b2e19b50dc58db3d16378d73a014ee5c8f21cd4eae6ff02f
 ---
 
 # Quadro no celular: abas em linhas iguais, alvos do Vigia e do botão de mover
