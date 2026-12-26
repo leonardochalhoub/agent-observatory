@@ -257,10 +257,9 @@ export function contaDosBots(db: Db, q: PerguntaDaConta, apoio: ApoioDosBots): C
       duracao: medidas(duracoes.filter((d): d is number => d !== null)),
       semFim: duracoes.filter((d) => d === null).length,
       semProjeto,
-      // a sessão do bot com as chamadas dos subagentes dela (os que entram no período)
+      // todas as sessões do bot no período, a mais nova primeiro; a tela mostra 10 e expande
       recentes: [...sessoesBot]
         .sort((a, b) => maisNovaPrimeiro(a.started_at, b.started_at))
-        .slice(0, 10)
         .map((s) => {
           const ids = [s.id, ...(subagentesDe.get(s.external_id) ?? []).map((x) => x.id).filter(entra)];
           const chamadas = chamadasDe(ids);

@@ -14,6 +14,7 @@ import { contagem, dataCurta, int, NO_DATA } from "./format";
 import { useIdioma } from "./Idioma";
 import type { DadosDoQuadro, EpicoDoQuadro, HistoriaDoQuadro } from "./QuadroAgile";
 import { t } from "@/lib/idioma";
+import { Sigla } from "./Sigla";
 import type { IdColuna } from "@/server/quadro";
 
 type ColunaDoServidor = Parameters<typeof useOrdem>[0]["colunas"][number];
@@ -194,8 +195,10 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
       >
         <a className="bl-linha" data-testid="quadro-cartao" href={`/tarefas/${h.numero}`} draggable={false} onDragStart={(e) => e.preventDefault()}>
           <span className="bl-lugar" title={t("posição {n} de {total}", { n, total: fila.length })}>{int(n)}</span>
-          <span className="agile-chave">{h.chave}</span>
-          <span className="bl-titulo">{h.titulo}</span>
+          <span className="sg-nome">
+            <Sigla numero={h.numero} chave={h.chave} classe="agile-chave" />
+            <span className="bl-titulo">{h.titulo}</span>
+          </span>
           <PontosDaHistoria h={h} />
           <span className="agile-bot" title={h.bot || t(NO_DATA)} role="img" aria-label={h.bot || t(NO_DATA)}>{iniciais(h.bot)}</span>
           <span className="bl-quando">{pedida ? t("pedida {quando}", { quando: dataCurta(pedida) }) : t(NO_DATA)}</span>
@@ -215,7 +218,10 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
     <section key={g.chave} className="bl-grupo" data-grupo={g.chave} data-cor-epico={g.epico?.cor} data-sem={g.epico ? undefined : true}>
       <div className="bl-cab">
         {g.epico && <span className="agile-marca" aria-hidden="true" />}
-        <b>{g.nome}</b>
+        <span className="sg-nome">
+          <Sigla chave={g.epico?.chave} />
+          <b>{g.nome}</b>
+        </span>
         <span>{resumo(g.hs)}</span>
       </div>
       <ul className="quadro-lista bl-lista">{g.hs.map((h) => cartao(h, g.hs))}</ul>
@@ -234,7 +240,10 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
       {todos.map((g) => (
         <button key={g.chave} type="button" aria-pressed={epico === g.chave} data-cor-epico={g.epico?.cor} onClick={() => escolhe(g.chave)}>
           {g.epico ? <span className="agile-marca" aria-hidden="true" /> : <span />}
-          <span>{g.nome}</span>
+          <span>
+            <Sigla chave={g.epico?.chave} />
+            {g.nome}
+          </span>
           <span>{int(g.hs.length)}</span>
         </button>
       ))}
@@ -264,7 +273,7 @@ export function Backlog({ cab, dados, falhou, tentar, factory, q }: { cab: React
           <select aria-label={t("Épico")} value={epico} onChange={(e) => escolhe(e.target.value)} disabled={!pronto}>
             <option value="">{t("Épico: todos")}</option>
             {todos.map((g) => (
-              <option key={g.chave} value={g.chave}>{g.nome}</option>
+              <option key={g.chave} value={g.chave}>{g.epico ? `${g.epico.chave} ${g.nome}` : g.nome}</option>
             ))}
           </select>
         </div>
