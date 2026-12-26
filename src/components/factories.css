@@ -101,6 +101,12 @@
 .factory-tarefa { display: grid; grid-template-columns: minmax(0, 1fr) auto 232px; align-items: center; gap: 4px 12px; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--color-border); }
 .factory-tarefa-titulo { min-width: 0; overflow-wrap: anywhere; }
 .factory-tarefa-meta { font-size: 12px; line-height: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+/* as três datas dos passos, na linha de baixo da tarefa: três colunas de 92 px com 12 px de vão, como em Tarefas */
+.factory-tarefa-datas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 92px); column-gap: 12px; font-variant-numeric: tabular-nums; }
+.factory-tarefa-datas > * { min-width: 0; white-space: nowrap; }
+.factory-tarefa-datas .d-dia, .factory-tarefa-datas .d-hora { display: block; }
+.factory-tarefa-datas .d-dia { font-size: 13px; line-height: 18px; }
+.factory-tarefa-datas .d-hora { font-size: 12px; line-height: 16px; color: var(--muted); }
 .factory-todas { margin-top: 8px; }
 
 @media (max-width: 899px) {

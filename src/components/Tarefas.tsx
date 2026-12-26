@@ -56,6 +56,18 @@ function passaFiltros(t: Linha, f: Filtro): boolean {
   return (!f.soRevisao || Boolean(t.revisao)) && (!f.estado || t.estado === f.estado) && (!f.bot || t.bot === f.bot) && cruza(intervalos(t, f.agora), f.alcance.from.getTime(), f.alcance.to.getTime());
 }
 
+/** Uma data de passo em duas linhas: o dia em cima e a hora embaixo ("23/12" e "14:07"). O espaço entre elas fica no texto; o traço "–" fica sozinho. */
+function DiaEHora({ texto }: { texto: string }) {
+  const corte = texto.lastIndexOf(" ");
+  if (corte < 0) return <span className="d-dia">{texto}</span>;
+  return (
+    <>
+      <span className="d-dia">{texto.slice(0, corte)}</span>{" "}
+      <span className="d-hora">{texto.slice(corte + 1)}</span>
+    </>
+  );
+}
+
 function Cartao({ tarefa, agora }: { tarefa: TarefaComTotais; agora: number }) {
   const p = pilula(tarefa.estado);
   const n = tarefa.execucoes.length;
@@ -88,9 +100,9 @@ function Cartao({ tarefa, agora }: { tarefa: TarefaComTotais; agora: number }) {
           <span data-testid="tarefa-meta" className="muted">{meta}</span>
         </span>
         <span className="tarefa-datas">
-          <span data-testid="tarefa-pedida" aria-label={pedida.rotulo} title={pedida.dica}>{pedida.texto}</span>
-          <span data-testid="tarefa-comecou" aria-label={comecou.rotulo} title={comecou.dica}>{comecou.texto}</span>
-          <span data-testid="tarefa-concluida" aria-label={concluida.rotulo} title={concluida.dica}>{concluida.texto}</span>
+          <span data-testid="tarefa-pedida" aria-label={pedida.rotulo} title={pedida.dica}><DiaEHora texto={pedida.texto} /></span>
+          <span data-testid="tarefa-comecou" aria-label={comecou.rotulo} title={comecou.dica}><DiaEHora texto={comecou.texto} /></span>
+          <span data-testid="tarefa-concluida" aria-label={concluida.rotulo} title={concluida.dica}><DiaEHora texto={concluida.texto} /></span>
         </span>
       </a>
       {(traces > 0 || custo) && (
