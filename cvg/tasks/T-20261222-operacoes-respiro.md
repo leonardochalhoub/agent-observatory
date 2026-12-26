@@ -52,7 +52,7 @@ Conferência da primeira entrega do painel. A prova direcionada registra uma fal
 ## Goal
 Os comportamentos abaixo passam nas provas direcionadas, com o resultado verificável na prévia.
 
-## Pedido
+## Behavior
 - **B-1** — O cabeçalho de Últimas operações mantém o topo do título a no máximo 18 px da borda do cartão, com exportação, controles e contraste preservados. [pedido: "o que a mudança altera (altura, número, texto, cor, clique)"]
 
 ## Evidência e causa
