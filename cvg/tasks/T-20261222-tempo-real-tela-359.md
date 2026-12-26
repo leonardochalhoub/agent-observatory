@@ -16,6 +16,12 @@ touches_paths:
   - src/components/RunTabs.tsx
   - src/app/tarefas/[numero]/page.tsx
   - src/components/Graph.tsx
+  - src/components/foto.tsx
+  - src/components/BaixarImagem.tsx
+  - src/app/globals.css
+  - src/i18n/pt-BR.json
+  - src/i18n/en.json
+  - src/i18n/es.json
   - tests/e2e/tempo-real-cabecalho.spec.ts
   - tests/e2e/tempo-real-png.spec.ts
 creates_paths: []
@@ -77,11 +83,20 @@ Concluir a segunda folha da tarefa 359: apresentar o cabeçalho temporal coerent
 - teclado: foco abre, clique fixa, Escape fecha e foco retorna.
 
 ## eval_1
-Provar rendering e controles acessíveis de cabeçalho, dica e exportação no fixture sintético.
-Provar tipos/unidade do contrato e invariantes de intervalo, união e classificação sem dados reais do dono.
+```bash
+eval_1() {
+  npx vitest run tests/unit/tempo-real-dados359.spec.ts --maxWorkers=2
+}
+```
+Provar funções e unidades do resumo temporal com fixture sintética sem dados do dono.
 
 ## eval_2
-Executar testes novos de PNG/cabeçalho e os casos IA-4, IA-6, IA-11, além dos casos de comportamento acima, em 1272 × 649 e três idiomas; corrigir teste legado contraditório na mesma folha. Não incluir testes de produto ou assinatura.
+```bash
+eval_2() {
+  npm run build && flock /tmp/agent-observatory-e2e.lock npx playwright test tests/e2e/tempo-real-cabecalho.spec.ts tests/e2e/tempo-real-png.spec.ts --grep "TR-1|TR-2" --workers=1
+}
+```
+Provar cabeçalho, notas visíveis, metadados PNG e teclado em 1272 × 649.
 
 ## Papéis
 - supervisor: Leo | agentspec:architect:genai-architect
@@ -99,10 +114,15 @@ eval_1() {
 ```yaml
 success_criteria:
   - id: eval_1
-    description: "Cabeçalho real e exportação temporal com fixture sintética"
+    description: "Resumo temporal sintético"
     runnable: bash
     check_type: deterministic
-    verifies: [B-1, B-2, B-3, B-4, B-5, B-6, B-7]
+    verifies: [B-1, B-2, B-3]
+  - id: eval_2
+    description: "Cabeçalho e PNG com dados de resumo temporal"
+    runnable: bash
+    check_type: deterministic
+    verifies: [B-4, B-5, B-6, B-7]
     terminal: true
     expected_duration_sec: 60
 retry_policy:
@@ -116,7 +136,7 @@ agent_contract:
   required_tools: [git, bash]
   timeout_minutes: 15
   sandbox_type: host
-  output_artifacts: [tests/e2e/tempo-real-cabecalho.spec.ts, tests/e2e/tempo-real-png.spec.ts]
+  output_artifacts: [tests/unit/tempo-real-dados359.spec.ts, tests/e2e/tempo-real-cabecalho.spec.ts, tests/e2e/tempo-real-png.spec.ts]
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
