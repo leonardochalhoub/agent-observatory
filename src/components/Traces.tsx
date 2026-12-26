@@ -5,6 +5,8 @@ import type { Papel, SortKey, TracePage, TraceRow, TraceStats } from "@/server/t
 import { t, traduz, type Chave } from "@/lib/idioma";
 import { curto, porcento } from "@/lib/numero";
 import { classeDaAbertura, NOME_DO_PAPEL, TEXTO_ABERTURA } from "@/lib/papel";
+import { csvDosTraces, todasAsLinhas } from "@/lib/csv";
+import { BaixarCsv } from "./BaixarCsv";
 import { RecorteDaLista, useCaminho, type Numeros } from "./Caminho";
 import { useBusca, useLiveCalmo } from "./data";
 import { AoVivo } from "./AoVivo";
@@ -96,6 +98,23 @@ function paraUrl(f: Filtros, o: Ordem, recorte: string | null): string {
   return qs ? `?${qs}` : "";
 }
 const chaveDe = (o: Ordem, f: Filtros, recorte: string | null) => `${recorte ?? ""}|${o.sort}:${o.dir}|${f.papel}|${f.tarefa}|${f.projeto}|${f.modelo}|${f.periodo}:${f.intervalo?.de ?? ""}..${f.intervalo?.ate ?? ""}|${f.erro}|${f.q}`;
+/** A consulta de `/api/traces`: a mesma para a lista da tela e para o CSV. */
+function consulta(o: Ordem, f: Filtros, offset: number, recorte: string | null, limite: number): URLSearchParams {
+  const query = new URLSearchParams({ sort: o.sort, dir: o.dir, limit: String(limite), offset: String(offset) });
+  if (recorte) {
+    const [nome, valor] = recorte.split("=") as [string, string];
+    query.set(nome, valor);
+  }
+  if (f.papel) query.set("papel", f.papel);
+  if (f.tarefa) query.set("tarefa", f.tarefa);
+  if (f.projeto) query.set("projeto", f.projeto);
+  if (f.modelo) query.set("modelo", f.modelo);
+  // Semana vai explícita à API; o intervalo leva from e to
+  paramsDoPeriodo(f.periodo, f.intervalo).forEach((valor, chave) => query.set(chave, valor));
+  if (f.erro) query.set("erro", "1");
+  if (f.q) query.set("q", f.q);
+  return query;
+}
 /** Nome de uma ordem na lista ("inicio:desc" vira "Mais recentes"): o de costume quando o sentido é o de costume, o inverso quando não é. */
 const nomeDaOrdem = (valor: string) => {
   const [sort, dir] = valor.split(":") as [SortKey, Ordem["dir"]];
@@ -341,20 +360,7 @@ export function Traces() {
     const pedido = new AbortController();
     pendente.current = pedido;
     const k = chaveDe(o, f, recorte);
-    const query = new URLSearchParams({ sort: o.sort, dir: o.dir, limit: String(limite), offset: String(offset) });
-    if (recorte) {
-      const [nome, valor] = recorte.split("=") as [string, string];
-      query.set(nome, valor);
-    }
-    if (f.papel) query.set("papel", f.papel);
-    if (f.tarefa) query.set("tarefa", f.tarefa);
-    if (f.projeto) query.set("projeto", f.projeto);
-    if (f.modelo) query.set("modelo", f.modelo);
-    // Semana vai explícita à API; o intervalo leva from e to
-    paramsDoPeriodo(f.periodo, f.intervalo).forEach((valor, chave) => query.set(chave, valor));
-    if (f.erro) query.set("erro", "1");
-    if (f.q) query.set("q", f.q);
-    fetch(`/api/traces?${query}`, { signal: pedido.signal })
+    fetch(`/api/traces?${consulta(o, f, offset, recorte, limite)}`, { signal: pedido.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(String(r.status));
         const p = (await r.json()) as TracePage & { porFactory?: Record<string, number> };
@@ -402,6 +408,22 @@ export function Traces() {
   }, [texto]);
 
   const pronto = lista.chave === chave;
+  // o CSV saiu com menos ou mais linhas que o total: a lista mudou entre as páginas. O aviso vale só para o recorte em que saiu
+  const [divergiu, setDivergiu] = useState<{ chave: string; x: number; n: number } | null>(null);
+  // o CSV pede as próprias páginas: não usa o `AbortController` da lista nem muda o que está na tela
+  const geraCsv = async () => {
+    setDivergiu(null);
+    let total = 0;
+    const todas = await todasAsLinhas<TraceRow>(async (offset) => {
+      const r = await fetch(`/api/traces?${consulta(ordem, filtros, offset, alvo, 200)}`);
+      if (!r.ok) throw new Error(String(r.status));
+      const p = (await r.json()) as TracePage;
+      total = p.count;
+      return p;
+    });
+    if (todas.length !== total) setDivergiu({ chave, x: todas.length, n: total });
+    return csvDosTraces(todas, projeto);
+  };
   // as linhas antigas ficam na tela, marcadas, até o recorte novo chegar; o bloco de estatísticas só aparece com o recorte pronto
   const stats = pronto ? lista.stats : null;
   const linhas = lista.rows;
@@ -431,6 +453,12 @@ export function Traces() {
       {/* o primeiro bloco da página: de 900 px para cima o grupo sobe para a faixa (periodo.css) */}
       <PeriodoDaLista escolhido={filtros.periodo} intervalo={filtros.intervalo} linkInvalido={linkInvalido} onMuda={mudaPeriodo} />
       <div className="ao-cab">
+        {linhas.length > 0 && (
+          <div className="baixar-cab">
+            <span className="baixar-aviso" role="status">{divergiu?.chave === chave ? t("O CSV saiu com {x} de {n} linhas. Baixe de novo.", { x: int(divergiu.x), n: int(divergiu.n) }) : ""}</span>
+            <BaixarCsv base="traces" linhas={lista.count} desligado={!pronto} gera={geraCsv} />
+          </div>
+        )}
         <AoVivo dados={pronto ? lista.certo : null} />
       </div>
       {stats && <Recorte s={stats} />}
