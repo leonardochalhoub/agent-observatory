@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { contagem, emOrdem, noPeriodo, plural, seloDaFactory, seloDaTarefa, type Factory, type RespostaFactories, type Selo, type TarefaDaFactory } from "@/lib/factories";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { contagem, emOrdem, noPeriodo, plural, seloDaFactory, seloDaTarefa, temposDoBrilho, type Factory, type RespostaFactories, type Selo, type TarefaDaFactory } from "@/lib/factories";
 import { datas, t, traduz } from "@/lib/idioma";
 import { curto } from "@/lib/numero";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { dataCurta, int, usd } from "./format";
+import { dataComAno, dataCurta, int, usd } from "./format";
 import "./factories.css";
 import { AoVivo } from "./AoVivo";
 import { useCaminho, type Numeros } from "./Caminho";
@@ -21,6 +21,9 @@ const periodoDoAtalho = (e: Escolha): string => (e.p === "intervalo" && e.de && 
 const AO_VIVO_MS = 15_000;
 const SEM = "sem-factory";
 const TAMANHO_DA_LISTA = 10;
+
+// sem DOM (teste em node) não há o que medir
+const useMedida = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** Só dinheiro, sem o que falta: "custo não calculado" quando há execução sem preço, "nenhum gasto" quando não há execução. */
 const dinheiro = (nano: number | null, execucoes: number) => (nano !== null ? usd(nano) : execucoes === 0 ? t("nenhum gasto") : t("custo não calculado"));
@@ -93,8 +96,8 @@ function TarefaDoAgora({ t: tarefa }: { t: TarefaDaFactory }) {
   );
 }
 
-/** A frase do que acontece agora, com o link da tarefa quando há uma. */
-function fraseAgora(f: Factory): ReactNode {
+/** A frase do que acontece agora, com o link da tarefa quando há uma. `data` formata a última atividade. */
+function fraseAgora(f: Factory, data: (iso: string) => string = dataCurta): ReactNode {
   const ordem = emOrdem(f.tarefas);
   if (f.estado === "trabalhando") {
     const ativas = ordem.filter((x) => x.agora);
@@ -118,46 +121,126 @@ function fraseAgora(f: Factory): ReactNode {
       t("Espera a sua resposta")
     );
   }
-  if (f.estado === "parada") return f.ultimaAtividade ? t("Última atividade em {data}", { data: dataCurta(f.ultimaAtividade) }) : t("Sem atividade registrada");
+  if (f.estado === "parada") return f.ultimaAtividade ? t("Última atividade em {data}", { data: data(f.ultimaAtividade) }) : t("Sem atividade registrada");
   return t("Nenhum agente dela apareceu no painel ainda");
 }
 
-/** Um cartão. "Sem factory" é um cartão igual aos outros: mesmas partes, mesma ordem, mesmos atalhos. */
-function Cartao({ f, escolha, instante }: { f: Factory; escolha: Escolha; instante: number }) {
+/** O que acontece agora. Trabalhando ou esperando o dono, ganha o bloco com a borda na cor do estado. */
+function Agora({ f, brilho }: { f: Factory; brilho: number | undefined }) {
+  const exec = f.estado === "trabalhando" ? "andamento" : f.estado === "esperando-voce" ? "esperando" : null;
+  if (exec === null) {
+    return (
+      <p data-testid="factory-agora" className="factory-agora">
+        {fraseAgora(f, dataComAno)}
+      </p>
+    );
+  }
+  return (
+    <p data-testid="factory-agora" className="factory-agora fac-exec" data-estado={exec} style={exec === "andamento" ? ({ "--brilho-t": `${brilho}s` } as CSSProperties) : undefined}>
+      <span className="factory-rotulo">
+        <span aria-hidden="true">{exec === "andamento" ? "●" : "◐"}</span>
+        {t(exec === "andamento" ? "Em andamento" : "Esperando você")}
+      </span>
+      {fraseAgora(f)}
+    </p>
+  );
+}
+
+/** A descrição até 3 linhas; o botão só existe quando o texto não cabe nelas. */
+function Resumo({ texto }: { texto: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [passa, setPassa] = useState(false);
+  const [aberto, setAberto] = useState(false);
+  useMedida(() => {
+    const el = ref.current!;
+    const mede = () => setPassa(el.scrollHeight > 3 * parseFloat(getComputedStyle(el).lineHeight) + 1);
+    mede();
+    const olho = new ResizeObserver(mede);
+    olho.observe(el);
+    return () => olho.disconnect();
+  }, [texto]);
+  return (
+    <div className="factory-descricao">
+      <p ref={ref} data-testid="factory-resumo" className={aberto ? "factory-resumo" : "factory-resumo factory-resumo-curto"}>
+        {texto}
+      </p>
+      {passa && (
+        <button type="button" className="factory-mostrar" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
+          {t(aberto ? "Mostrar menos" : "Mostrar tudo")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function NomeDaFactory({ f, escolha }: { f: Factory; escolha: Escolha }) {
+  return (
+    <a data-testid="factory-link" href={`/factories/${f.id}${qsDoPeriodo(escolha)}`}>
+      {nomeDe(f)}
+    </a>
+  );
+}
+
+/** Os três números numa linha; o "quando" vem menor, para caber a 390 px. */
+function NumerosDaFactory({ f, p }: { f: Factory; p: Escolha["p"] }) {
   const c = contagem(f.tarefas);
+  const itens: [string, number, string][] = [
+    [t("em andamento"), c.andamento, t("agora")],
+    [t("esperando você"), c.esperando, t("agora")],
+    [t("concluídas"), f.concluidas, noPeriodoDaTela(p)],
+  ];
+  return (
+    <dl className="factory-numeros">
+      {itens.map(([rotulo, n, quando]) => (
+        <div key={rotulo}>
+          <dt>{rotulo}</dt>
+          <dd>
+            {int(n)} <span className="factory-quando">{quando}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function CustoDaFactory({ f }: { f: Factory }) {
+  return (
+    <p data-testid="factory-custo" className="factory-custo" title={f.tokens !== null ? `${int(f.tokens)} tokens` : undefined}>
+      {custoDe(f)}
+    </p>
+  );
+}
+
+function Cartao({ f, escolha, instante, brilho }: { f: Factory; escolha: Escolha; instante: number; brilho: number | undefined }) {
   return (
     <li data-testid="factory-cartao" data-estado={f.estado} className="factory-cartao">
       <h2 className="factory-nome">
-        <a data-testid="factory-link" href={`/factories/${f.id}${qsDoPeriodo(escolha)}`}>
-          {nomeDe(f)}
-        </a>
+        <NomeDaFactory f={f} escolha={escolha} />
       </h2>
       <SeloDe selo={seloDaFactory(f, instante)} testid="factory-estado" />
-      <p className="factory-resumo" title={resumoDe(f)}>
-        {resumoDe(f)}
-      </p>
-      <p data-testid="factory-agora" className="factory-agora">
-        {fraseAgora(f)}
-      </p>
-      <dl className="factory-numeros">
-        <div>
-          <dt>{t("em andamento")}</dt>
-          <dd>{quantas(c.andamento, t("agora"))}</dd>
-        </div>
-        <div>
-          <dt>{t("esperando você")}</dt>
-          <dd>{quantas(c.esperando, t("agora"))}</dd>
-        </div>
-        <div>
-          <dt>{t("concluídas")}</dt>
-          <dd>{quantas(f.concluidas, noPeriodoDaTela(escolha.p))}</dd>
-        </div>
-      </dl>
-      <p data-testid="factory-custo" className="factory-custo" title={f.tokens !== null ? `${int(f.tokens)} tokens` : undefined}>
-        {custoDe(f)}
-      </p>
+      <Resumo texto={f.resumo} />
+      <Agora f={f} brilho={brilho} />
+      <NumerosDaFactory f={f} p={escolha.p} />
+      <CustoDaFactory f={f} />
       <AtalhosDaFactory f={f} periodo={periodoDoAtalho(escolha)} />
     </li>
+  );
+}
+
+/** O que não é de nenhuma factory: rodapé da seção, sem cartão nem selo. Continua nas somas do topo. */
+function ForaDeFactories({ f, escolha }: { f: Factory; escolha: Escolha }) {
+  const ponto = <span aria-hidden="true">·</span>;
+  return (
+    <div data-testid="factory-fora" className="factory-fora">
+      <span>
+        {t("Fora de factories")}: <NomeDaFactory f={f} escolha={escolha} />
+      </span>
+      {ponto}
+      <CustoDaFactory f={f} />
+      {ponto}
+      <NumerosDaFactory f={f} p={escolha.p} />
+      <AtalhosDaFactory f={f} periodo={periodoDoAtalho(escolha)} />
+    </div>
   );
 }
 
@@ -200,20 +283,22 @@ export function ListaDeFactories() {
     const { factories, sem, avisos } = data;
     if (ordemFixa.current === null && factories.length > 0) ordemFixa.current = factories.map((f) => f.id);
     const ordem = ordemFixa.current ?? [];
-    // Sem factory por último, como cartão igual aos outros: entra na soma do topo
-    const todas = [...factories].sort((a, b) => posicao(ordem, a.id) - posicao(ordem, b.id)).concat(sem);
+    const naGrade = [...factories].sort((a, b) => posicao(ordem, a.id) - posicao(ordem, b.id));
+    // Sem factory fica fora da grade e da contagem de factories, mas entra nas somas do topo
+    const todas = naGrade.concat(sem);
+    const brilhos = temposDoBrilho(factories.map((f) => f.id));
     const nanos = todas.flatMap((f) => (f.nanoUsd === null ? [] : [f.nanoUsd]));
     const nanoTotal = nanos.length ? nanos.reduce((a, b) => a + b, 0) : null;
     const semPreco = todas.reduce((a, f) => a + f.semPreco, 0);
     const execucoes = todas.reduce((a, f) => a + f.execucoes, 0);
     const soma = (chave: "andamento" | "esperando") => todas.reduce((a, f) => a + contagem(f.tarefas)[chave], 0);
-    const trabalhando = todas.filter((f) => f.estado === "trabalhando").length;
+    const trabalhando = factories.filter((f) => f.estado === "trabalhando").length;
     corpo = (
       <>
         <dl data-testid="factory-faixa" className="factory-faixa">
           <div>
             <dt>{t("factories trabalhando agora")}</dt>
-            <dd>{`${trabalhando} ${t("de")} ${todas.length}`}</dd>
+            <dd>{`${trabalhando} ${t("de")} ${plural(factories.length, "factory", "factories")}`}</dd>
           </div>
           <div>
             <dt>{t("tarefas em andamento")}</dt>
@@ -240,10 +325,11 @@ export function ListaDeFactories() {
         )}
         {factories.length === 0 && <Estado tipo="vazio" texto={t("Nenhuma factory declarada ainda. Uma factory se declara no arquivo factories.yaml, na ferramenta da Factory.")} />}
         <ul data-testid="factory-lista" className="factory-cartoes">
-          {todas.map((f) => (
-            <Cartao key={f.id} f={f} escolha={escolha} instante={instante} />
+          {naGrade.map((f) => (
+            <Cartao key={f.id} f={f} escolha={escolha} instante={instante} brilho={brilhos[f.id]} />
           ))}
         </ul>
+        <ForaDeFactories f={sem} escolha={escolha} />
       </>
     );
   }
