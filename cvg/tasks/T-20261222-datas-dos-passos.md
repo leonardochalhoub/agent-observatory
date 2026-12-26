@@ -62,9 +62,10 @@ tests:
   paths:
     - tests/unit/datas-dos-passos.spec.ts
     - tests/e2e/datas-dos-passos.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Teo
+signed_off_at: 2026-12-26T01:34:46Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:27be4934700bf032f187b6f72830e2bf0574928ef6e8912a0ca7830e08238293
 ---
 Papel: worker Mauro | task-architect.
 
