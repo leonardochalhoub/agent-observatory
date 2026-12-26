@@ -16,12 +16,15 @@ touches_paths:
   - src/components/RunTabs.tsx
   - src/app/tarefas/[numero]/page.tsx
   - src/components/Graph.tsx
-  - src/components/foto.tsx
+  - src/components/foto.ts
   - src/components/BaixarImagem.tsx
   - src/app/globals.css
-  - src/i18n/pt-BR.json
-  - src/i18n/en.json
-  - src/i18n/es.json
+  - src/i18n/arquitetura.json
+  - src/i18n/foto.json
+  - src/i18n/detalhe.json
+  - src/server/contas-tarefas.ts
+  - src/server/metrics.ts
+  - src/server/tarefas.ts
   - tests/e2e/tempo-real-cabecalho.spec.ts
   - tests/e2e/tempo-real-png.spec.ts
 creates_paths: []
@@ -56,10 +59,13 @@ Papel: worker painel-tempo | especialista-telas.
 ## Pedido do dono
 Na spec 359 v3, o dono pediu "eu quero saber início real, quantidade de pausas, com um i pequeniniho ao lado, que quando o mouse passa por cima, mostra um card com motivos"; também pediu "tempo em espera, tempo de processamento/trabalho" e "data do último reinício, com outro i pequenininho ao lado, com as datas e horários utc-3 dos reinícios".
 
-## Objetivo
+## Context
+A spec 359 v3 registra o caso em que a imagem do despacho lê o início do Orca e a duração de outro intervalo. O resumo tempo está disponível na árvore e nos despachos.
+
+## Goal
 Concluir a segunda folha da tarefa 359: apresentar o cabeçalho temporal coerente e a exportação legível na execução e na tarefa, reutilizando resumo comum e agrupamento existente.
 
-## Comportamentos
+## Behavior
 - **B-1** [pedido: "eu quero saber início real"] A execução mostra pedido em separado, primeiro início do trabalho do grupo e fim/atualização do mesmo grupo; decorrido respeita esses extremos e preserva custo, tokens e equipe. Um teste sintético falha na base quando um turno recente é confundido com o início da sessão.
 - **B-2** [pedido: "quantidade de pausas, com um i pequeniniho ao lado"] Cabeçalho e PNG exibem trabalho, espera, pausas e último reinício a partir de dados sintéticos com evidência; card lista hiato, duração e motivo, usa “sem registro” quando falta cobertura e liga à aba Desempenho pelo mesmo grupo.
 - **B-3** [pedido: "tempo em espera, tempo de processamento/trabalho"] A tela e PNG compartilham resumo temporal, preservam medidas legadas, unem trabalho paralelo, contam comando longo ativo e mostram agente-horas em separado. Fixture não contém dados do dono.
@@ -145,6 +151,11 @@ agent_contract:
   mcp_dependencies: []
   emit: [pass, fail, retry_with_reason, parked_with_context]
   backend_metadata: {}
+```
+
+## Exit Check
+```bash
+eval_1 && eval_2
 ```
 
 ## Rollback Plan
