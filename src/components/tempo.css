@@ -19,7 +19,7 @@
 .lt-linha:hover { background: var(--realce); }
 .lt-nome { display: grid; grid-template-columns: 24px 12px minmax(0, 1fr); gap: 8px; align-items: center; min-width: 0; padding: 6px 12px 6px 6px; font-size: 13px; line-height: 18px; }
 .lt-nome .agile-marca { width: 12px; height: 12px; }
-.lt-nome > :is(a, span:last-child) { font-weight: 500; text-decoration: none; color: var(--color-ink); }
+.lt-nome :is(a, span:last-child) { font-weight: 500; text-decoration: none; color: var(--color-ink); }
 .lt-nome a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .lt-linha[data-historia] .lt-nome { grid-template-columns: minmax(0, 1fr); padding-left: 38px; font-size: 12px; line-height: 16px; }
 .lt-linha[data-historia] .lt-nome a { font-weight: 400; color: var(--color-body); }

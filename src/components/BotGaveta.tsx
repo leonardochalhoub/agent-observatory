@@ -1,11 +1,14 @@
 "use client";
 // A gaveta de um bot: só o que /api/bots já traz.
-import { useEffect, useId, useRef, type ReactNode } from "react";
-import { contagem, dataComAno, dataCurta, duration, int, modeloCurto, NO_DATA, porcento, usd } from "./format";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { casasDaLista, contagem, dataComAno, dataCurta, duration, int, modeloCurto, NO_DATA, porcento, usd, usdNaLista } from "./format";
 import { somaFerramentas } from "@/lib/bots-tela";
 import { t, type Chave } from "@/lib/idioma";
 import { estadoDaTarefa } from "@/lib/tarefa";
 import type { LinhaDoBot } from "@/server/bots";
+
+/** Quantas linhas uma lista mostra antes do "Ver mais" ou do "e mais N". */
+const LIMITE = 10;
 
 /** Soma das cinco categorias; sem nenhuma, `null`, nunca 0. */
 const totalDeTokens = (tokens: LinhaDoBot["proprio"]["tokens"]) => {
@@ -19,10 +22,19 @@ const Barra = ({ parte }: { parte: number }) => (
   </span>
 );
 
-function Bloco({ nome, titulo, vazio, children }: { nome: string; titulo: Chave; vazio: boolean; children: ReactNode }) {
+/** O título do bloco; a escala (quando há) vai no mesmo `h3`, ao lado do título. */
+function Bloco({ nome, titulo, escala, vazio, children }: { nome: string; titulo: Chave; escala?: Chave; vazio: boolean; children: ReactNode }) {
   return (
     <section data-bloco={nome}>
-      <h3>{t(titulo)}</h3>
+      <h3>
+        {t(titulo)}
+        {escala && (
+          <>
+            {" "}
+            <span className="bots-escala">{t(escala)}</span>
+          </>
+        )}
+      </h3>
       {vazio ? <p>{t(NO_DATA)}</p> : children}
     </section>
   );
@@ -31,6 +43,8 @@ function Bloco({ nome, titulo, vazio, children }: { nome: string; titulo: Chave;
 export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const [todasFeitas, setTodasFeitas] = useState(false);
+  const [todasSessoes, setTodasSessoes] = useState(false);
   useEffect(() => {
     const d = dialogo.current!;
     if (!d.open) d.showModal();
@@ -47,6 +61,14 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
     const { texto } = estadoDaTarefa(tarefa.estado);
     situacoes.set(texto, [...(situacoes.get(texto) ?? []), tarefa]);
   }
+  // "Em andamento" primeiro; os outros grupos seguem a ordem de antes
+  const emAndamento = (lista: LinhaDoBot["tarefas"]) => lista[0]!.estado === "in_progress";
+  const grupos = [...situacoes].sort(([, a], [, b]) => Number(emAndamento(b)) - Number(emAndamento(a)));
+  // as sessões: o servidor manda todas; a tela mostra LIMITE e o botão mostra o resto
+  const sessoesVistas = todasSessoes ? recentes : recentes.slice(0, LIMITE);
+  const sessoesRestantes = recentes.length - LIMITE;
+  const casasModelos = casasDaLista(modelos.map((m) => m.nanoUsd));
+  const casasSessoes = casasDaLista(recentes.map((s) => s.nanoUsd));
   const textoDuracao =
     duracao === null
       ? t("sem dado: nenhuma sessão com início e fim")
@@ -87,20 +109,23 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
       <p data-duracao className="bots-duracao">
         <b>{t("Duração das sessões")}</b>
         {textoDuracao}
+        {duracao !== null && <span className="bots-duracao-nota">{t("do primeiro ao último registro")}</span>}
       </p>
-      <Bloco nome="modelos" titulo="Por modelo" vazio={!modelos.length}>
+      <Bloco nome="modelos" titulo="Por modelo" escala="· barra é parte do custo do bot" vazio={!modelos.length}>
         <ul>
           {modelos.map((m) => {
             const parte = m.nanoUsd !== null && custoTotal > 0 ? m.nanoUsd / custoTotal : null;
             return (
-              <li key={m.modelo ?? ""}>
-                <b>{modeloCurto(m.modelo) ?? t(NO_DATA)}</b>
-                <span className="bots-detalhes">
-                  <span>
-                    {t("Tokens")} {int(totalDeTokens(m.tokens))}
-                  </span>
-                  <span>{usd(m.nanoUsd, m.semPreco)}</span>
-                  {parte !== null && <span>{parte > 0 && parte < 0.005 ? t("menos de 1%") : porcento(Math.round(parte * 100))}</span>}
+              <li key={m.modelo ?? ""} className="bots-modelo">
+                <span data-col="modelo">
+                  <b>{modeloCurto(m.modelo) ?? t(NO_DATA)}</b>
+                </span>
+                <span data-col="tokens">
+                  {t("Tokens")} {int(totalDeTokens(m.tokens))}
+                </span>
+                <span data-col="custo">{usdNaLista(m.nanoUsd, casasModelos, m.semPreco)}</span>
+                <span data-col="parte">
+                  {parte !== null && (parte > 0 && parte < 0.005 ? t("menos de 1% do custo") : t("{p} do custo", { p: porcento(Math.round(parte * 100)) }))}
                 </span>
                 {parte !== null && <Barra parte={parte} />}
               </li>
@@ -108,7 +133,7 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
           })}
         </ul>
       </Bloco>
-      <Bloco nome="onde" titulo="Onde" vazio={!onde.length && !semProjeto}>
+      <Bloco nome="onde" titulo="Onde" escala="· barra relativa ao maior" vazio={!onde.length && !semProjeto}>
         <ul>
           {onde.map((o) => (
             <li key={o.projeto}>
@@ -131,7 +156,7 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
           )}
         </ul>
       </Bloco>
-      <Bloco nome="como" titulo="Como" vazio={!como.length}>
+      <Bloco nome="como" titulo="Como" escala="· barra relativa ao maior" vazio={!como.length}>
         <ul>
           {como.map((f) => (
             <li key={f.nome}>
@@ -142,40 +167,58 @@ export function BotGaveta({ linha, aoFechar }: { linha: LinhaDoBot; aoFechar: ()
         </ul>
       </Bloco>
       <Bloco nome="ultimas" titulo="Últimas sessões" vazio={!recentes.length}>
+        <div data-cabecalho="sessoes" className="bots-sessao bots-cabecalho">
+          <span>{t("Início")}</span>
+          <span>{t("Duração")}</span>
+          <span>{t("Modelo")}</span>
+          <span>{t("Custo")}</span>
+        </div>
         <ul>
-          {recentes.map((s, i) => (
-            <li key={i} data-sessao>
-              <b>{s.inicio === null ? t(NO_DATA) : dataComAno(s.inicio)}</b>
-              <span className="bots-detalhes">
-                <span>{duration(s.duracaoMs)}</span>
-                <span>
-                  {modeloCurto(s.modelo) ?? t(NO_DATA)}
-                  {s.modelos > 1 && ` ${t("e mais {n}", { n: int(s.modelos - 1) })}`}
-                </span>
-                <span>{usd(s.nanoUsd, s.semPreco)}</span>
+          {sessoesVistas.map((s, i) => (
+            <li key={i} data-sessao className="bots-sessao">
+              <span data-col="inicio">{s.inicio === null ? t(NO_DATA) : dataComAno(s.inicio)}</span>
+              <span data-col="duracao">{duration(s.duracaoMs)}</span>
+              <span data-col="modelo">
+                {modeloCurto(s.modelo) ?? t(NO_DATA)}
+                {s.modelos > 1 && ` ${t("e mais {n}", { n: int(s.modelos - 1) })}`}
               </span>
+              <span data-col="custo">{usdNaLista(s.nanoUsd, casasSessoes, s.semPreco)}</span>
             </li>
           ))}
         </ul>
-        {proprio.sessoes > recentes.length && <p>{t("e mais {n}", { n: int(proprio.sessoes - recentes.length) })}</p>}
+        {!todasSessoes && sessoesRestantes > 0 && (
+          <button type="button" className="bots-mais" onClick={() => setTodasSessoes(true)}>
+            {t("e mais {n}", { n: int(sessoesRestantes) })}
+          </button>
+        )}
       </Bloco>
       <Bloco nome="tarefas" titulo="Tarefas" vazio={!tarefas.length}>
-        {[...situacoes].map(([texto, lista]) => (
-          <div key={texto} data-estado={lista[0]!.estado ?? "desconhecido"}>
-            <h4>
-              {t(texto as Chave)} {int(lista.length)}
-            </h4>
-            <ul>
-              {lista.map((tarefa) => (
-                <li key={tarefa.numero}>
-                  <a href={`/tarefas/${tarefa.numero}`}>
-                    {tarefa.numero} · {tarefa.titulo}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {grupos.map(([texto, lista]) => {
+          // só "Concluída" é cortada: mostra LIMITE e o "Ver mais" mostra as outras
+          const concluidas = lista[0]!.estado === "done";
+          const cortada = concluidas && !todasFeitas && lista.length > LIMITE;
+          return (
+            <div key={texto} data-estado={lista[0]!.estado ?? "desconhecido"}>
+              <h4>
+                {t(texto as Chave)} {int(lista.length)}
+              </h4>
+              <ul>
+                {(cortada ? lista.slice(0, LIMITE) : lista).map((tarefa) => (
+                  <li key={tarefa.numero}>
+                    <a href={`/tarefas/${tarefa.numero}`}>
+                      {tarefa.numero} · {tarefa.titulo}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              {cortada && (
+                <button type="button" className="bots-mais" onClick={() => setTodasFeitas(true)}>
+                  {t("Ver mais")}
+                </button>
+              )}
+            </div>
+          );
+        })}
       </Bloco>
       {lacunas.length > 0 && (
         <details data-bloco="semdado">

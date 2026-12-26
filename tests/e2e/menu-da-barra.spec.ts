@@ -150,7 +150,8 @@ test("A-3: passar o mouse não abre; Esc fecha e devolve o foco ao botão; cliqu
 
   await botao(page).click();
   await calma(cartao(page)).toBeVisible();
-  await page.locator("main").first().click({ position: { x: 2, y: 2 } });
+  // o canto (2, 2) é do body, e não de `main`: o clique vai direto no ponto, que fica fora do cartão
+  await page.mouse.click(2, 2);
   await calma(cartao(page)).toBeHidden();
 
   await botao(page).click();

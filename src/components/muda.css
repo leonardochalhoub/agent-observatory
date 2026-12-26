@@ -15,7 +15,6 @@
 .agile .agile-lista button:focus-visible { outline: 2px solid var(--color-strong); outline-offset: -2px; }
 .agile .agile-lista button[aria-current="true"] { background: var(--trilho); font-weight: 600; color: var(--color-ink); }
 .agile-lista .agile-pontos { justify-self: start; min-width: 30px; }
-.agile-lista .agile-chave { white-space: nowrap; }
 /* a ação fica sempre à vista: a lista rola por baixo dela */
 .agile-lista .fim { position: sticky; bottom: -4px; margin: 0 -4px -4px; padding: 4px; border-top: 1px solid var(--linha); background: var(--color-subtle); }
 .agile .agile-lista button.acao { font-weight: 600; color: var(--color-ink); }
