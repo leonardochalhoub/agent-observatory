@@ -99,9 +99,11 @@ test("B-7: item que o Orca não tem: motivo sem-item e nenhuma chamada", async (
 });
 
 test("B-7: bot dono que não está na lista do Orca: motivo sem-bot e nenhuma chamada", async () => {
-  await prepara({});
-  const r = await envia("Loja Aurora: bot sumiu.");
-  expect(r.corpo).toEqual({ versao: 1, avisado: false, motivo: "sem-bot" });
+  // o Orca falso só lista item de bot que ele conhece: o estado com o item e sem o bot é montado à mão
+  const { avisaBot } = await import("../../src/server/comentarios");
+  const estado = { items: [{ number: 77, bot: "horta" }], bots: {} };
+  const r = await avisaBot({ estado, config: cena.config, numero: 77, texto: "Loja Aurora: bot sumiu." });
+  expect(r).toEqual({ avisado: false, motivo: "sem-bot" });
   expect(cena.falso.pedidos()).toHaveLength(0);
 });
 
