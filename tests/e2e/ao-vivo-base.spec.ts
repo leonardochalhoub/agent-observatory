@@ -182,12 +182,15 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
     // 30 s contados da busca de abertura; com 10% de folga nada sai antes de 27 s (aqui 26) e sai até 33 s (26 + 7)
     await page.keyboard.press("Escape");
     await expect(page.locator(".ao-hora")).toBeVisible();
-    const antes = pedidos.de("/api/factories");
+    // A lista e o fluxo têm rotas distintas e cada um respeita a janela.
+    const lista = "/api/factories?";
+    const fluxo = "/api/factories/fluxo?";
+    const antes = [pedidos.de(lista), pedidos.de(fluxo)];
     await manda(page);
     await page.clock.runFor(26_000);
-    expect(pedidos.de("/api/factories")).toBe(antes);
+    expect([pedidos.de(lista), pedidos.de(fluxo)]).toEqual(antes);
     await page.clock.runFor(7_000);
-    await expect.poll(() => pedidos.de("/api/factories")).toBe(antes + 1);
+    await expect.poll(() => [pedidos.de(lista), pedidos.de(fluxo)]).toEqual(antes.map((n) => n + 1));
   });
 
   // AV-4 [R-4, A-3]: resposta falhando; o conteúdo não muda de lugar (0 px) e a pílula diz desde quando são os dados
@@ -196,9 +199,13 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
     await prepara(page, app);
     let falha = false;
     let pedidos = 0;
+    let falhas = 0;
     await page.route(FACTORIES, async (route) => {
       pedidos++;
-      if (falha) return route.fulfill({ status: 500, body: "x" });
+      if (falha) {
+        falhas++;
+        return route.fulfill({ status: 500, body: "x" });
+      }
       const j = await (await route.fetch()).json();
       await route.fulfill({ json: j, headers: { "x-dados-de": H2 } });
     });
@@ -216,10 +223,14 @@ test.describe("ao vivo base: a pílula nas sete telas", () => {
     await expect(page.locator(".ao-hora")).toHaveText("12:00:00");
     await expect(page.locator(".ao-vivo [role=status]")).toHaveText("Sem atualizar");
     expect((await faixa.boundingBox())!.y).toBe(topo);
-    // 35 + 30 = 65 s: velho, e o texto passa a dizer a idade em minutos inteiros (65 / 60 = 1)
+    // A repetição da falha mantém "Sem atualizar" e a última hora boa (AT-3 e AT-10).
+    // 35 + 30 = 65 s, quando uma falha isolada já passaria para "velho".
+    await manda(page);
     await page.clock.runFor(30_000);
-    await expect(pilula(page)).toHaveAttribute("data-estado", "velho");
-    await expect(pilula(page)).toContainText("dados com 1 min");
+    await expect.poll(() => falhas).toBeGreaterThanOrEqual(2);
+    await expect(pilula(page)).toHaveAttribute("data-estado", "parado");
+    await expect(pilula(page)).toContainText("Sem atualizar");
+    await expect(page.locator(".ao-hora")).toHaveText("12:00:00");
     expect((await faixa.boundingBox())!.y).toBe(topo);
     await expect(page.locator(".stale")).toHaveCount(0);
     falha = false;
