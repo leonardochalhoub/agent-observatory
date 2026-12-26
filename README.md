@@ -380,13 +380,17 @@ When something is missing, the dashboard says so instead of showing zero. These 
 
 ## How it works inside 🧩
 
-```mermaid
-flowchart TB
-  F["Sources<br>Claude Code, Codex,<br>factory, Orca"] --> L["Reading<br>and cleanup"]
-  L --> B[("Local database<br>data/obs.db")]
-  B --> S["Server<br>127.0.0.1"]
-  S --> T["Screens<br>in the browser"]
-```
+The dashboard is built by a factory, which follows this flow:
+
+![Flow diagram: 1. Human: request. 2. Agents: spec; human gate 1 approves it. 3. Agents: plan, implementation, verification. 4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR. 5. Release; what failed and what it cost goes back as skill and pipeline fixes.](docs/img/arquitetura-fluxo-en.svg)
+
+1. Human: request.
+2. Agents: spec; human gate 1 approves it.
+3. Agents: plan, implementation, verification.
+4. Gate: evidence (tests, judge, PR risk); human gate 2 decides the PR.
+5. Release; what failed and what it cost goes back as skill and pipeline fixes.
+
+_Based on material by Luan Moreno._
 
 | Folder | What is in it |
 |---|---|
