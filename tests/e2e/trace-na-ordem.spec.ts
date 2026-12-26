@@ -1,91 +1,31 @@
 // F65 trace-na-ordem: a página /traces/<id> com a lista de passos, o painel, a busca, os erros, o teclado e o endereço.
 // Dados inventados ("Loja Aurora") pelas rotas mockadas de trace-na-ordem-cena.ts. A ordem e as frases vêm do servidor (folha 1).
-import type { Locator, Page } from "@playwright/test";
-import { cena, ENTREGOU, io, msg, passosDe58, passosDeNove, RECEBEU, TRACE_ID, trace } from "./trace-na-ordem-cena";
+import type { Page } from "@playwright/test";
+import { cena, ENTREGOU, io, msg, passosDe58, RECEBEU, TRACE_ID, trace } from "./trace-na-ordem-cena";
 import { expect, test } from "./app";
 
 const pagina = (app: { url: (p: string) => string }) => app.url(`/traces/${TRACE_ID}`);
 const passo = (page: Page, texto: string) => page.getByTestId("passo").filter({ hasText: texto }).first();
-const selecionado = (page: Page) => page.locator('[data-testid="passo"][aria-selected="true"], [data-testid="passo-todo"][aria-selected="true"]');
 const painel = (page: Page) => page.getByTestId("painel");
 
-/**
- * Linhas à vista de um bloco de texto (altura da caixa ÷ altura da linha), se a altura é um número inteiro de linhas e se o painel
- * cortou a caixa por fora. O texto que não coube fica escondido dentro da própria caixa (line-clamp ou max-height), e isso é o esperado.
- */
-async function linhas(loc: Locator, linha = 22) {
-  return loc.evaluate((el, l) => {
-    const h = el.getBoundingClientRect().height;
-    const painel = el.closest('[data-testid="painel"]')!.getBoundingClientRect();
-    return { linhas: Math.round(h / l), inteira: Math.abs(h - Math.round(h / l) * l) < 0.5, cortado: el.getBoundingClientRect().bottom > Math.min(painel.bottom, innerHeight) + 0.5 };
-  }, linha);
+const passoDe = (page: Page, texto: string) => passo(page, texto);
+/** Abre as partes pedidas de um passo pelos botões dele. */
+async function abrir(page: Page, texto: string, ...partes: ("Entrada" | "Saída" | "Metadados")[]) {
+  for (const parte of partes) await passoDe(page, texto).getByRole("button", { name: parte, exact: true }).click();
 }
+const escolhido = (page: Page) => page.locator('[data-testid="passo"][data-escolhido="true"]');
 
-/** Linhas de passo (a de "O trabalho inteiro" e as demais, de qualquer nível) com a caixa inteira dentro da lista, que rola por dentro. */
-const inteirosNaLista = (page: Page) =>
-  page.getByTestId("lista-passos").evaluate((lista) => { const l = lista.getBoundingClientRect(); return [...lista.querySelectorAll('[data-testid="passo"], [data-testid="passo-todo"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= l.top && r.bottom <= Math.min(l.bottom, innerHeight); }).length; });
-
-/** Os 58 passos com contexto: o botão dele ocupa uma fileira no painel de "O trabalho inteiro". */
-const comContexto = () => ({ ...passosDe58(), contexto: [{ id: "e1", nome: "context", caracteres: 5_000 }] });
-
-test("TNO-1: abre em 'O trabalho inteiro', mostra os dois textos, faz um pedido ao trace e um à lista de passos, e nenhum a /io", async ({ page, start }) => {
+test("TNO-1: mostra 'O trabalho inteiro' com os dois textos, faz um pedido ao trace e um à lista de passos, e /io só do passo que falhou", async ({ page, start }) => {
   const app = await start();
   await page.setViewportSize({ width: 1272, height: 649 });
   const c = await cena(page);
   await page.goto(pagina(app));
-  await expect(page.getByTestId("passo-todo")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("inteiro")).toBeVisible();
   await expect(page.locator('[data-bloco="recebeu-tarefa"]')).toContainText("Monte a vitrine da Loja Aurora.");
   await expect(page.locator('[data-bloco="entregou"]')).toContainText("Linha 1 da entrega da Loja Aurora.");
   const traces = c.apis().filter((p) => p.startsWith("/api/traces/"));
   expect(traces.sort()).toEqual([`/api/traces/${TRACE_ID}`, `/api/traces/${TRACE_ID}/passos`]);
-  expect(c.apis().some((p) => p.endsWith("/io"))).toBe(false);
-});
-
-test("TNO-2: a 1272 × 649 nos dois temas (1,5 de escala): cada texto tem 5 linhas inteiras, a página não rola, o rodapé aparece e 10 passos inteiros ficam à vista", async ({ browser, start }) => {
-  const app = await start();
-  for (const tema of ["light", "dark"] as const) {
-    const contexto = await browser.newContext({ colorScheme: tema, viewport: { width: 1272, height: 649 }, deviceScaleFactor: 1.5 });
-    const page = await contexto.newPage();
-    await cena(page, { passos: comContexto() });
-    await page.goto(pagina(app));
-    await expect(page.getByTestId("passo-todo")).toHaveAttribute("aria-selected", "true");
-    for (const bloco of ["recebeu-tarefa", "entregou"]) {
-      const texto = await linhas(page.locator(`[data-bloco="${bloco}"] [data-testid="bloco-texto"]`));
-      expect(texto, `${tema} ${bloco}`).toEqual({ linhas: 5, inteira: true, cortado: false });
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), tema).toBe(true);
-    const rodape = await page.getByRole("contentinfo").boundingBox();
-    expect(rodape && rodape.y + rodape.height <= 649, tema).toBe(true);
-    expect(await inteirosNaLista(page), tema).toBeGreaterThanOrEqual(10);
-    await contexto.close();
-  }
-});
-
-test("TNO-3: a 984 × 662, a 1440 × 900 e a 1920 × 1080 a página não rola nem passa da largura, nenhum texto termina no meio da linha, e 1440 mostra mais linhas que 1272", async ({ page, start }) => {
-  const app = await start();
-  await cena(page, { passos: comContexto() });
-  await page.goto(pagina(app));
-  const medir = async () => {
-    const r = await linhas(page.locator('[data-bloco="entregou"] [data-testid="bloco-texto"]'));
-    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    return r;
-  };
-  await page.setViewportSize({ width: 1272, height: 649 });
-  const r1272 = await medir();
-  expect(r1272).toEqual({ linhas: 5, inteira: true, cortado: false });
-  await page.setViewportSize({ width: 984, height: 662 });
-  expect(await medir()).toEqual({ linhas: 4, inteira: true, cortado: false });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const r1440 = await medir();
-  expect(r1440.inteira && !r1440.cortado).toBe(true);
-  expect(r1440.linhas).toBeGreaterThan(r1272.linhas);
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  expect((await medir()).inteira).toBe(true);
-  // a fileira de botões do painel de um passo aparece inteira
-  await passo(page, "Vou montar a vitrine 1").click();
-  const botoes = page.getByTestId("botoes-painel").getByRole("button");
-  await expect(botoes.first()).toBeVisible();
-  for (const b of await botoes.all()) expect(await b.evaluate((el) => { const r = el.getBoundingClientRect(); return r.right <= innerWidth && r.bottom <= innerHeight; })).toBe(true);
+  await expect.poll(() => c.apis().filter((p) => p.endsWith("/io"))).toEqual([`/api/runs/${TRACE_ID}/spans/f3-2/io`]);
 });
 
 test("TNO-4: o cabeçalho cabe em 82 px e diz cada dado uma vez; 'Mais detalhes' traz o resto, com os agentes chamados em link", async ({ page, start }) => {
@@ -122,19 +62,6 @@ test("TNO-5: os passos saem na ordem recebida; cada ferramenta fica recuada sob 
   expect(nomes[2]![1]).toContain("Leu item-1-2.ts");
   expect(nomes[3]![1]).toContain("Vou montar a vitrine 2");
   await expect(passo(page, "Vou montar a vitrine 1")).toHaveAttribute("data-kind", "modelo");
-});
-
-test("TNO-6: uma resposta com 9 ferramentas, a oitava com erro, mostra 3, a que falhou e '+ 5 ferramentas'; o erro nunca fica escondido", async ({ page, start }) => {
-  const app = await start();
-  await cena(page, { passos: passosDeNove() });
-  await page.goto(pagina(app));
-  const filhas = page.locator('[data-testid="passo"][data-nivel="1"]');
-  await expect(filhas).toHaveCount(4);
-  await expect(filhas.nth(0)).toContainText("Leu arquivo-1.ts");
-  await expect(filhas.nth(2)).toContainText("Leu arquivo-3.ts");
-  await expect(filhas.nth(3)).toHaveAttribute("data-erro", "true");
-  await expect(filhas.nth(3)).toContainText("Falhou: npm test");
-  await expect(page.getByText("+ 5 ferramentas")).toBeVisible();
 });
 
 test("TNO-7: as frases da tabela (anexo B) saem escritas nos três idiomas, e o texto do agente, o comando e o arquivo não mudam", async ({ page, start }) => {
@@ -188,15 +115,14 @@ test("TNO-8: 'Com erro' deixa só os que falharam (o número é o do cabeçalho)
   await expect(page.getByTestId("pilula-erros")).toContainText("2");
   await page.getByRole("button", { name: "Todos" }).click();
   await page.getByRole("button", { name: "Ir ao próximo erro" }).click();
-  await expect(passo(page, "Falhou: npm test")).toHaveAttribute("aria-selected", "true");
+  await expect(passo(page, "Falhou: npm test")).toHaveAttribute("data-escolhido", "true");
   await page.getByRole("button", { name: "Ir ao próximo erro" }).click();
-  await expect(passo(page, "Falhou: npm run build")).toHaveAttribute("aria-selected", "true");
+  await expect(passo(page, "Falhou: npm run build")).toHaveAttribute("data-escolhido", "true");
   await page.getByRole("button", { name: "Ir ao próximo erro" }).click();
-  await expect(passo(page, "Falhou: npm test")).toHaveAttribute("aria-selected", "true");
-  await expect(painel(page)).toContainText("Falhou: npm test");
+  await expect(passo(page, "Falhou: npm test")).toHaveAttribute("data-escolhido", "true");
 });
 
-test("TNO-9: a busca acha pela frase, pelo arquivo e pela pasta; setas, Home e End movem a escolha e o painel acompanha", async ({ page, start }) => {
+test("TNO-9: a busca acha pela frase, pelo arquivo e pela pasta", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(pagina(app));
@@ -209,17 +135,10 @@ test("TNO-9: a busca acha pela frase, pelo arquivo e pela pasta; setas, Home e E
   await busca.fill("nada disso");
   await expect(page.getByText("Nenhum passo com esse filtro.")).toBeVisible();
   await busca.fill("");
-  await passo(page, "Vou montar a vitrine 1").click();
-  await page.keyboard.press("ArrowDown");
-  await expect(selecionado(page)).toContainText("Leu item-1-1.ts");
-  await expect(painel(page)).toContainText("Leu item-1-1.ts");
-  await page.keyboard.press("End");
-  await expect(selecionado(page)).toContainText("Leu item-20-1.ts");
-  await page.keyboard.press("Home");
-  await expect(selecionado(page)).toHaveAttribute("data-testid", "passo-todo");
+  await expect(page.getByTestId("passo").first()).toBeVisible();
 });
 
-test("TNO-10: um clique mostra os dois blocos do passo; o texto sai literal, com quebra de linha de verdade, sem <img>, sem escapes e com negrito, título e código", async ({ page, start }) => {
+test("TNO-10: 'Entrada' e 'Saída' mostram os dois blocos do passo; o texto sai literal, com quebra de linha de verdade, sem <img>, sem escapes e com negrito, título e código", async ({ page, start }) => {
   const app = await start();
   // o segredo não entra aqui: a prova dele é o TP-3 de trace-painel-io, com o marcador real do servidor
   await cena(page, {
@@ -228,7 +147,7 @@ test("TNO-10: um clique mostra os dois blocos do passo; o texto sai literal, com
       : { kind: "modelo", input: [], output: [] }),
   });
   await page.goto(pagina(app));
-  await passo(page, "Vou montar a vitrine 1").click();
+  await abrir(page, "Vou montar a vitrine 1", "Entrada", "Saída");
   await expect(painel(page).locator('[data-bloco="recebeu"]')).toContainText("Linha dois");
   const texto = painel(page).locator('[data-bloco="recebeu"]');
   await expect(texto).toContainText('<img src=x onerror=window.__xss=1>');
@@ -250,10 +169,11 @@ test("TNO-11: texto maior que o bloco tem 'Ver tudo (N caracteres)' que abre no 
   const entregou = page.locator('[data-bloco="entregou"]');
   const ver = entregou.getByRole("button", { name: /^Ver tudo \(\d[\d.]* caracteres\)$/ });
   await expect(ver).toBeVisible();
-  const antes = await linhas(page.locator('[data-bloco="entregou"] [data-testid="bloco-texto"]'));
+  const alto = async () => (await entregou.getByTestId("bloco-texto").boundingBox())!.height;
+  // 20 linhas de 20 px
+  expect(await alto()).toBeLessThanOrEqual(400);
   await ver.click();
-  const depois = await linhas(page.locator('[data-bloco="entregou"] [data-testid="bloco-texto"]'));
-  expect(depois.linhas).toBeGreaterThan(antes.linhas);
+  expect(await alto()).toBeGreaterThan(400);
   await entregou.getByRole("button", { name: "Mostrar menos" }).click();
   await expect(ver).toBeVisible();
 });
@@ -264,25 +184,27 @@ test("TNO-12: 'Baixar JSON' existe na página e em cada passo; o arquivo da pág
   await page.goto(pagina(app));
   const baixar = page.getByRole("link", { name: "Baixar JSON" }).first();
   await expect(baixar).toHaveAttribute("href", `/api/traces/${TRACE_ID}/json`);
-  await passo(page, "Vou montar a vitrine 1").click();
+  await abrir(page, "Vou montar a vitrine 1", "Entrada", "Metadados");
   await expect(painel(page).getByRole("link", { name: "Baixar JSON" })).toHaveAttribute("href", /\/api\/traces\/9800\/json\?passo=m1$/);
   const [arquivo] = await Promise.all([page.waitForEvent("download"), baixar.click()]);
   expect(arquivo.suggestedFilename()).toBe(`trace-${TRACE_ID}.json`);
 });
 
-test("TNO-13: o endereço guarda o passo (?span=); recarregar volta ao mesmo passo; um passo que não existe volta a 'O trabalho inteiro'", async ({ page, start }) => {
+test("TNO-13: o endereço guarda o passo (?span=); recarregar volta ao mesmo passo; um passo que não existe não escolhe nenhum", async ({ page, start }) => {
   const app = await start();
   await cena(page);
   await page.goto(pagina(app));
-  await passo(page, "Vou montar a vitrine 2").click();
+  await abrir(page, "Vou montar a vitrine 2", "Entrada");
   await expect(page).toHaveURL(new RegExp(`/traces/${TRACE_ID}\\?span=m2$`));
   await page.reload();
-  await expect(selecionado(page)).toContainText("Vou montar a vitrine 2");
+  await expect(escolhido(page)).toContainText("Vou montar a vitrine 2");
+  await expect(escolhido(page).getByTestId("painel")).toContainText("Entrada do passo m2");
   await page.goto(app.url(`/traces/${TRACE_ID}?span=nao-existe`));
-  await expect(page.getByTestId("passo-todo")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("passo").first()).toBeVisible();
+  await expect(escolhido(page)).toHaveCount(0);
 });
 
-test("TNO-14: falha do /io mostra a frase no painel e a lista continua; um passo lento não sobrescreve o que foi escolhido depois", async ({ page, start }) => {
+test("TNO-14: falha do /io mostra a frase no painel e a lista continua; o passo lento não escreve no painel de outro", async ({ page, start }) => {
   const app = await start();
   await cena(page, { io: (passo) => (passo === "m2" ? "falha" : { kind: "modelo", input: [msg("user", "Entrada do passo rápido")], output: [] }) });
   await page.route(`**/api/runs/${TRACE_ID}/spans/m1/io`, async (route) => {
@@ -290,14 +212,15 @@ test("TNO-14: falha do /io mostra a frase no painel e a lista continua; um passo
     await route.fulfill({ json: { kind: "modelo", input: [msg("user", "Entrada do passo LENTO")], output: [] } });
   });
   await page.goto(pagina(app));
-  await passo(page, "Vou montar a vitrine 2").click();
-  await expect(painel(page).getByRole("alert")).toContainText("Não foi possível ler a entrada e a saída deste passo.");
-  await expect(page.getByTestId("passo")).not.toHaveCount(0);
-  await passo(page, "Vou montar a vitrine 1").click();
-  await passo(page, "Vou montar a vitrine 3").click();
-  await expect(painel(page)).toContainText("Entrada do passo rápido");
+  const painelDe = (n: number) => passo(page, `Vou montar a vitrine ${n}`).getByTestId("painel");
+  await abrir(page, "Vou montar a vitrine 2", "Entrada");
+  await expect(painelDe(2).getByRole("alert")).toContainText("Não foi possível ler a entrada e a saída deste passo.");
+  await abrir(page, "Vou montar a vitrine 1", "Entrada");
+  await abrir(page, "Vou montar a vitrine 3", "Entrada");
+  await expect(painelDe(3)).toContainText("Entrada do passo rápido");
   await page.waitForTimeout(2_000);
-  await expect(painel(page)).not.toContainText("LENTO");
+  await expect(painelDe(3)).not.toContainText("LENTO");
+  await expect(painelDe(1)).toContainText("LENTO");
 });
 
 test("TNO-15: passo sem hora vai para o fim da lista e a duração diz '–'", async ({ page, start }) => {
@@ -328,7 +251,9 @@ test("TNO-17: 'Argumentos · JSON' e 'Dados brutos · JSON' ficam fechados em bo
     io: (passo) => (passo === "f1-1" ? { kind: "ferramenta", input: [msg("tool_call", '{"command":"ls"}', { name: "Read" })], output: [msg("tool", "item-1-1 lido")] } : io(passo)),
   });
   await page.goto(pagina(app));
-  await page.locator('[data-testid="passo"][data-nivel="1"]').first().click();
+  const primeira = page.locator('[data-testid="passo"][data-nivel="1"]').first();
+  await primeira.getByRole("button", { name: "Entrada", exact: true }).click();
+  await primeira.getByRole("button", { name: "Metadados", exact: true }).click();
   const argumentos = page.getByRole("button", { name: /^Argumentos · JSON · \d+ caracteres$/ });
   await expect(argumentos).toBeVisible();
   await expect(page.getByRole("button", { name: /^Dados brutos · JSON · \d+ caracteres$/ })).toBeVisible();

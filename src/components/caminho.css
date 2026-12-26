@@ -5,7 +5,10 @@
 /* com o caminho, a coluna da execução aberta ganha altura */
 .faixa:has(.caminho) ~ .shell .zona-lista .run-filtros { padding-block: 12px; }
 
-.caminho-passos { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; }
+/* os passos e, na página do trace, a data embaixo: as duas linhas cabem nos 40 px da faixa */
+.caminho-corpo { display: flex; flex-direction: column; justify-content: center; flex: 1 1 auto; min-width: 0; line-height: 18px; }
+.caminho-quando { overflow: hidden; color: var(--color-muted); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.caminho-passos { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .caminho-passos li { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
 /* o "›" entre dois passos é do CSS, fora do texto */
 .caminho-passos li + li::before { content: "›"; flex: none; padding: 0 6px; color: var(--color-muted); }
@@ -25,6 +28,9 @@
 .caminho-celular { display: none; }
 
 @media (max-width: 600px) {
+  /* no celular a faixa não tem largura para a data: ela segue em "Mais detalhes" */
+  .caminho-corpo { display: contents; }
+  .caminho-quando { display: none; }
   .caminho { flex: none; max-width: none; height: 44px; margin-left: auto; padding-left: 0; }
   .caminho-celular { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; }
   .caminho-celular a,

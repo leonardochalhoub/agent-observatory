@@ -4,7 +4,8 @@ import { createContext, useContext, useEffect, useId, useMemo, useState, type Di
 import { usePathname, useSearchParams } from "next/navigation";
 import { useBusca, useLiveCalmo } from "./data";
 import { useIdioma } from "./Idioma";
-import { datas, t, traduz, type Chave } from "@/lib/idioma";
+import { datas, localAtual, t, traduz, type Chave, type Idioma } from "@/lib/idioma";
+import { nomeDaExecucao } from "@/lib/nome-da-execucao";
 import { canonico } from "@/lib/endereco";
 import type { Caminho as CaminhoDoServidor,Passo as PassoDoServidor } from "@/server/recorte";
 
@@ -21,6 +22,9 @@ type Valor = {
   span: SpanDoTrace | null;
   /** O `set` do estado do span: identidade estável, para o efeito de quem chama não entrar em laço. */
   mostraSpan: Dispatch<SetStateAction<SpanDoTrace | null>>;
+  /** A linha de data e duração que a página do trace põe embaixo do caminho. */
+  quando: string | null;
+  mostraQuando: Dispatch<SetStateAction<string | null>>;
   /** O título que a página entrega à faixa (chave da tabela). */
   titulo: Chave | null;
   mostraTitulo: Dispatch<SetStateAction<Chave | null>>;
@@ -44,6 +48,8 @@ const Contexto = createContext<Valor>({
   falhou: false,
   span: null,
   mostraSpan: () => {},
+  quando: null,
+  mostraQuando: () => {},
   titulo: null,
   mostraTitulo: () => {},
   numeros: null,
@@ -110,6 +116,7 @@ export function CaminhoProvider({ children }: { children: ReactNode }) {
   const { alvo, lista } = alvoDoEndereco(rota, params);
   const [versao, setVersao] = useState(0);
   const [span, setSpan] = useState<SpanDoTrace | null>(null);
+  const [quando, setQuando] = useState<string | null>(null);
   const [titulo, setTitulo] = useState<Chave | null>(null);
   const [numeros, setNumeros] = useState<Numeros>(null);
   const [fabricas, setFabricas] = useState<Fabrica[] | null>(null);
@@ -124,6 +131,8 @@ export function CaminhoProvider({ children }: { children: ReactNode }) {
       falhou,
       span: spanDeAgora,
       mostraSpan: setSpan,
+      quando,
+      mostraQuando: setQuando,
       titulo,
       mostraTitulo: setTitulo,
       numeros,
@@ -131,7 +140,7 @@ export function CaminhoProvider({ children }: { children: ReactNode }) {
       fabricas,
       mostraFabricas: setFabricas,
     }),
-    [alvo, lista, data, falhou, spanDeAgora, titulo, numeros, fabricas],
+    [alvo, lista, data, falhou, spanDeAgora, quando, titulo, numeros, fabricas],
   );
   return (
     <Contexto.Provider value={valor}>
@@ -147,10 +156,12 @@ export function CaminhoProvider({ children }: { children: ReactNode }) {
 export const PALAVRA: Record<PassoDoServidor["tipo"], Chave | null> = { factory: null, tarefa: "Tarefa", execucao: "Execução", trace: "Trace" };
 
 /** Um passo na faixa: a palavra do tipo (se houver), o nome, o link (ou nenhum) e se é onde a pessoa está. */
-type Item = { palavra: Chave | null; nome: string; href: string | null; atual: boolean };
+type Item = { palavra: Chave | null; nome: string; titulo: string; href: string | null; atual: boolean };
 
 /** O nome de um passo na tela: o da execução e o do passo sem link são texto da interface, no idioma de agora. */
-const nomeDoPasso = (p: PassoDoServidor) => (p.tipo === "execucao" || p.href === null ? traduz(datas(p.nome)) : p.nome);
+const noIdioma = (p: PassoDoServidor) => (p.tipo === "execucao" || p.href === null ? traduz(datas(p.nome)) : p.nome);
+/** O nome que se lê: o da execução leva o número dela. */
+export const nomeDoPasso = (p: PassoDoServidor) => (p.tipo === "execucao" ? nomeDaExecucao(noIdioma(p), p.href, localAtual().slice(0, 2) as Idioma) : noIdioma(p));
 
 /**
  * Os passos do servidor, e na lista o próprio nome da aba como o último (o atual). No trace com span, o último é o span (o atual)
@@ -160,18 +171,19 @@ function itensDe(passos: PassoDoServidor[], lista: Chave | null, span: SpanDoTra
   const itens: Item[] = passos.map((p, i) => ({
     palavra: p.href === null ? null : PALAVRA[p.tipo],
     nome: nomeDoPasso(p),
+    titulo: noIdioma(p),
     href: p.href,
     atual: lista === null && span === null && i === passos.length - 1,
   }));
-  if (lista !== null) itens.push({ palavra: null, nome: t(lista), href: null, atual: true });
-  if (span !== null) itens.push({ palavra: null, nome: span.nome, href: null, atual: true });
+  if (lista !== null) itens.push({ palavra: null, nome: t(lista), titulo: t(lista), href: null, atual: true });
+  if (span !== null) itens.push({ palavra: null, nome: span.nome, titulo: span.nome, href: null, atual: true });
   return itens;
 }
 
 function Nome({ item }: { item: Item }) {
-  if (item.atual) return <span aria-current="page" title={item.nome}>{item.nome}</span>;
+  if (item.atual) return <span aria-current="page" title={item.titulo}>{item.nome}</span>;
   if (item.href === null) return <span className="caminho-sem">{item.nome}</span>;
-  return <a href={item.href} title={item.nome}>{item.nome}</a>;
+  return <a href={item.href} title={item.titulo}>{item.nome}</a>;
 }
 
 /** O endereço do passo de cima (o mais próximo com link), para o voltar do celular. */
@@ -187,7 +199,7 @@ export function useAcima(): string | null {
  */
 export function Caminho() {
   useIdioma();
-  const { alvo, lista, caminho: caminhoRecebido, falhou, span } = useCaminho();
+  const { alvo, lista, caminho: caminhoRecebido, falhou, span, quando } = useCaminho();
   const rota = canonico(usePathname());
   const fac = useSearchParams().get("factory");
   // na página de uma tarefa com ?factory=, o passo da factory repete o seletor da faixa: sai (só esse passo)
@@ -209,18 +221,23 @@ export function Caminho() {
           {t("Caminho")}
         </button>
       </div>
-      <ol id={id} className="caminho-passos">
-        {itens.map((item, i) => (
-          <li key={i}>
-            {item.palavra !== null && (
-              <>
-                <span className="caminho-tipo">{t(item.palavra)}</span>{" "}
-              </>
-            )}
-            <Nome item={item} />
-          </li>
-        ))}
-      </ol>
+      <div className="caminho-corpo">
+        <ol id={id} className="caminho-passos">
+          {itens.map((item, i) => (
+            <li key={i}>
+              {item.palavra !== null && (
+                <>
+                  <span className="caminho-tipo">{t(item.palavra)}</span>{" "}
+                </>
+              )}
+              <Nome item={item} />
+            </li>
+          ))}
+        </ol>
+        {quando !== null && (
+          <span className="caminho-quando" data-testid="caminho-quando">{quando}</span>
+        )}
+      </div>
     </nav>
   );
 }

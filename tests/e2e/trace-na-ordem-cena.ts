@@ -23,9 +23,9 @@ export const ENTREGOU = msg("assistant", LONGO);
 
 const modelo = (n: number, filhos: object[] = [], texto: string | null = `Vou montar a vitrine ${n}`) => ({
   id: `m${n}`, kind: "modelo", inicioMs: (1_000 + n * 4_000) as number | null, duracaoMs: 3_000, erro: false,
-  frase: texto === null ? { tipo: "semTexto" } : { tipo: "texto", texto }, tokens: 120, nanoUsd: 1_000_000, filhos,
+  frase: texto === null ? { tipo: "semTexto" } : { tipo: "texto", texto }, tokens: 120, nanoUsd: 1_000_000, filhos, resumo: texto, tem: { entrada: true, saida: true },
 });
-export const ferramenta = (id: string, inicioMs: number | null, frase: object, erro = false, nome = "Read") => ({ id, kind: "ferramenta", ferramenta: nome, inicioMs, duracaoMs: 80, erro, frase });
+export const ferramenta = (id: string, inicioMs: number | null, frase: object, erro = false, nome = "Read") => ({ id, kind: "ferramenta", ferramenta: nome, inicioMs, duracaoMs: 80, erro, frase, resumo: `trecho de ${id}` as string | null, tem: { entrada: true, saida: true } });
 
 /** 58 passos (20 respostas, 38 ferramentas), um erro: a ferramenta f3-2 (rodou os testes). */
 export function passosDe58() {

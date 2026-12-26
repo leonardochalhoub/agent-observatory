@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { PALAVRA, useCaminho } from "./Caminho";
+import { nomeDoPasso, PALAVRA, useCaminho } from "./Caminho";
 import { comFactory, useFactory } from "./FactoryNoTopo";
 import { useIdioma } from "./Idioma";
 import { BotaoMais, CartaoMais, PAGINAS } from "./MaisPaginas";
 // importar format também soma os textos de tokenomics.json a `t` (o nome da oitava aba está lá)
 import { int } from "./format";
 import { COOKIE_TEMA, type Tema } from "@/lib/tema";
-import { datas, t, traduz, type Chave } from "@/lib/idioma";
+import { t, type Chave } from "@/lib/idioma";
 import { doEndereco, paraEndereco } from "./tokenomics/filtro";
 import { canonico } from "@/lib/endereco";
 import "./tema.css";
@@ -65,7 +65,7 @@ export function Abas() {
   const porNaTela = (por: string) => {
     for (const p of caminho?.passos ?? []) {
       const palavra = PALAVRA[p.tipo];
-      if (palavra !== null && por === `${palavra} ${p.nome}`) return `${t(palavra)} ${p.tipo === "execucao" ? traduz(datas(p.nome)) : p.nome}`;
+      if (palavra !== null && por === `${palavra} ${p.nome}`) return `${t(palavra)} ${p.tipo === "execucao" ? nomeDoPasso(p) : p.nome}`;
     }
     return por;
   };

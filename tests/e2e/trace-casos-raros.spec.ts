@@ -8,8 +8,9 @@ import { expect, test } from "./app";
 const GRANDE = 5_310;
 const pagina = (app: { url: (p: string) => string }, query = "") => app.url(`/traces/${TRACE_ID}${query}`);
 const painel = (page: Page) => page.getByTestId("painel");
+const inteiro = (page: Page) => page.getByTestId("inteiro");
 const passo = (page: Page, n: number) => page.locator(`[data-testid="passo"][data-id="f${n}"]`);
-const linhas = (page: Page) => page.getByTestId("lista-passos").getByRole("option").count();
+const linhas = (page: Page) => page.getByTestId("passo").count();
 /** O número do primeiro e do último passo desenhados. */
 const desenhados = (page: Page) => page.getByTestId("passo").evaluateAll((es) => [es[0], es[es.length - 1]].map((e) => Number(e!.getAttribute("data-id")!.slice(1))));
 
@@ -37,7 +38,7 @@ test("TCR-1 (guarda): JUIZ só com contexto, trace em andamento e trace sem pass
   await cena(page, { passos: vazio, trace: { ...trace, papel: "juiz", errors: 0 }, io: () => ({ kind: "modelo", input: [msg("context", "Regras internas da Loja Aurora")], output: [] }) });
   await page.goto(pagina(app));
   await expect(page.locator('[data-bloco="entregou"]')).toContainText("Sem resposta registrada.");
-  await expect(painel(page)).not.toContainText("Regras internas");
+  await expect(inteiro(page)).not.toContainText("Regras internas");
   await expect(page.getByRole("button", { name: /^Contexto do Orca · 30 caracteres$/ })).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByText("Este agente ainda não fez nenhum passo.")).toBeVisible();
 
@@ -61,7 +62,7 @@ test("TCR-2 (guarda): falha do trace, dos passos e do /io mostra a frase e 'Tent
   await de_novo.click();
   await expect(page.getByText("Não foi possível ler os passos deste trace.")).toBeVisible();
   await de_novo.click();
-  await page.getByTestId("passo").first().click();
+  await page.getByTestId("passo").first().getByRole("button", { name: "Entrada", exact: true }).click();
   await expect(painel(page).getByRole("alert")).toContainText("Não foi possível ler a entrada e a saída deste passo.");
   await expect(page.getByTestId("passo").first()).toBeVisible();
   await painel(page).getByRole("button", { name: "Tentar de novo" }).click();
@@ -98,7 +99,7 @@ test("TCR-4: 'Ir ao próximo erro' chega ao passo 5.000 sem passar de 400 linhas
   const app = await start();
   await abrirGrande(page, pagina(app));
   await page.getByRole("button", { name: "Ir ao próximo erro" }).click();
-  await expect(passo(page, 5_000)).toHaveAttribute("aria-selected", "true");
+  await expect(passo(page, 5_000)).toHaveAttribute("data-escolhido", "true");
   await expect(passo(page, 5_000)).toBeInViewport();
   expect(await linhas(page)).toBeLessThanOrEqual(400);
   const [primeiro] = await desenhados(page);
@@ -110,27 +111,8 @@ test("TCR-4: 'Ir ao próximo erro' chega ao passo 5.000 sem passar de 400 linhas
 test("TCR-5: o endereço do passo 5.000 abre com a linha dele à vista, sem passar de 400 linhas", async ({ page, start }) => {
   const app = await start();
   await abrirGrande(page, pagina(app, "?span=f5000"));
-  await expect(passo(page, 5_000)).toHaveAttribute("aria-selected", "true");
+  await expect(passo(page, 5_000)).toHaveAttribute("data-escolhido", "true");
   await expect(passo(page, 5_000)).toBeInViewport();
-  expect(await linhas(page)).toBeLessThanOrEqual(400);
-});
-
-test("TCR-6: no trace grande as setas passam do último passo desenhado, End vai ao passo 5.310 e Home volta ao começo", async ({ page, start }) => {
-  const app = await start();
-  await abrirGrande(page, pagina(app));
-  const [, ultimo] = await desenhados(page);
-  await passo(page, ultimo!).click();
-  await page.keyboard.press("ArrowDown");
-  await expect(passo(page, ultimo! + 1)).toHaveAttribute("aria-selected", "true");
-  await page.keyboard.press("ArrowDown");
-  await expect(passo(page, ultimo! + 2)).toHaveAttribute("aria-selected", "true");
-  await page.keyboard.press("End");
-  await expect(passo(page, GRANDE)).toHaveAttribute("aria-selected", "true");
-  await expect(passo(page, GRANDE)).toBeInViewport();
-  expect(await linhas(page)).toBeLessThanOrEqual(400);
-  await page.keyboard.press("Home");
-  await expect(page.getByTestId("passo-todo")).toHaveAttribute("aria-selected", "true");
-  await expect(passo(page, 1)).toBeInViewport();
   expect(await linhas(page)).toBeLessThanOrEqual(400);
 });
 
@@ -154,12 +136,12 @@ test("TCR-8: falha ao ler o contexto tem frase e 'Tentar de novo', nunca 'não r
   });
   await page.goto(pagina(app));
   await page.getByRole("button", { name: /^Contexto do Orca/ }).click();
-  await expect(painel(page).getByRole("alert")).toContainText("Não foi possível ler o contexto.");
-  await expect(painel(page)).not.toContainText("Contexto e1 da Loja Aurora");
+  await expect(inteiro(page).getByRole("alert")).toContainText("Não foi possível ler o contexto.");
+  await expect(inteiro(page)).not.toContainText("Contexto e1 da Loja Aurora");
   await expect(page.getByTestId("passo").first()).toBeVisible();
-  await painel(page).getByRole("button", { name: "Tentar de novo" }).click();
-  await expect(painel(page)).toContainText("Contexto e1 da Loja Aurora");
-  await expect(painel(page)).toContainText("Contexto e2 da Loja Aurora");
+  await inteiro(page).getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(inteiro(page)).toContainText("Contexto e1 da Loja Aurora");
+  await expect(inteiro(page)).toContainText("Contexto e2 da Loja Aurora");
 });
 
 test("TCR-9: o filtro diz 'Com erro N', com o número de erros do cabeçalho", async ({ page, start }) => {
@@ -172,33 +154,6 @@ test("TCR-9: o filtro diz 'Com erro N', com o número de erros do cabeçalho", a
   await expect(page.getByTestId("pilula-erros")).toContainText("2");
   await page.getByRole("button", { name: "Com erro 2", exact: true }).click();
   await expect(page.getByTestId("passo")).toHaveCount(2);
-});
-
-test("TCR-10: a 1272 × 649, com o cabeçalho cheio, o caminho de quatro passos e o botão do contexto, cada texto tem 5 linhas inteiras e há 10 linhas de passo à vista", async ({ page, start }) => {
-  const app = await start();
-  await page.setViewportSize({ width: 1272, height: 649 });
-  await cena(page, {
-    passos: { ...passosDe58(), contexto: [{ id: "e1", nome: "context", caracteres: 5_000 }] },
-    trace: { ...trace, name: "Vitrine nova da Loja Aurora com preços, estoque e fotos dos produtos da estação", especialista: "agentspec:python:python-developer" },
-  });
-  // registrada depois da cena: vale no lugar do caminho curto dela
-  const passoDoCaminho = (tipo: string, nome: string) => ({ tipo, nome, href: "/traces" });
-  await page.route("**/api/caminho?*", (route) =>
-    route.fulfill({ json: { abas: null, passos: [passoDoCaminho("factory", "Factory da Loja Aurora"), passoDoCaminho("tarefa", "Vitrine nova"), passoDoCaminho("execucao", "Execução da manhã"), passoDoCaminho("trace", "Agente da Loja Aurora")] } }));
-  await page.goto(pagina(app));
-  await expect(page.getByTestId("caminho")).toContainText("Execução da manhã");
-  await expect(page.getByRole("button", { name: /^Contexto do Orca/ })).toBeVisible();
-  for (const bloco of ["recebeu-tarefa", "entregou"]) {
-    const texto = page.locator(`[data-bloco="${bloco}"] [data-testid="bloco-texto"]`);
-    await expect.poll(() => texto.evaluate((e) => e.getBoundingClientRect().height), { message: bloco }).toBe(5 * 22);
-  }
-  expect(await page.getByTestId("botoes-painel").evaluate((e) => e.getBoundingClientRect().bottom <= e.closest('[data-testid="painel"]')!.getBoundingClientRect().bottom)).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
-  const inteiras = await page.getByTestId("lista-passos").evaluate((lista) => {
-    const l = lista.getBoundingClientRect();
-    return [...lista.querySelectorAll('[role="option"]')].filter((e) => e.getBoundingClientRect().top >= l.top && e.getBoundingClientRect().bottom <= l.bottom).length;
-  });
-  expect(inteiras).toBeGreaterThanOrEqual(10);
 });
 
 test("TCR-11: 'Este agente ainda não fez nenhum passo.' fica dentro da caixa da lista", async ({ page, start }) => {

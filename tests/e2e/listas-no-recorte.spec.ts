@@ -65,7 +65,7 @@ test("LR-1: cada lista pede só o que é do endereço, e o contador diz de quê"
   const c = await cena(page);
   for (const [rota, lista, contador, texto] of [
     // NL: a aba Tarefas filtra no navegador; o pedido sai sem factory= e o contador perde "desta factory"
-    ["/tarefas?factory=horta", "tarefas", "tarefa-count", "2 tarefas"],
+    ["/tarefas?factory=horta&periodo=6meses", "tarefas", "tarefa-count", "2 de 2 tarefas"],
     ["/execucoes?factory=horta", "runs", "run-count", "5 execuções desta factory"],
     ["/execucoes?tarefa=10", "runs", "run-count", "2 execuções desta tarefa"],
     ["/traces?factory=horta", "traces", "traces-contador", "30 de 33 traces"],
@@ -83,7 +83,7 @@ test("LR-1: cada lista pede só o que é do endereço, e o contador diz de quê"
     for (const p of pedidos.filter((q) => q.get("limit") === null)) expect(p.get(chave), rota).toBe(lista === "tarefas" ? null : valor);
   }
   // sem recorte, tudo como antes: nem pílula nem parâmetro
-  for (const [rota, texto] of [["/tarefas", "3 tarefas"], ["/execucoes", "8 execuções"], ["/traces", "30 de 40 traces"]] as const) {
+  for (const [rota, texto] of [["/tarefas?periodo=6meses", "3 de 3 tarefas"], ["/execucoes", "8 execuções"], ["/traces", "30 de 40 traces"]] as const) {
     await page.goto(app.url(rota));
     await expect(page.getByText(texto, { exact: true })).toBeVisible();
     await expect(pilula(page), rota).toHaveCount(0);
@@ -103,7 +103,7 @@ test("LR-2: a pílula nasce com o endereço e ganha o nome quando o caminho resp
   c.caminho = Promise.resolve();
   // a pílula da factory saiu da barra (anexo C da tarefa 243): a execução continua com a sua
   await page.goto(app.url("/traces?run=2"));
-  await expect(pilula(page)).toHaveText("Recorte: Execução de 21/12 às 21:10×");
+  await expect(pilula(page)).toHaveText("Recorte: Execução 2 de 21/12 às 21h10×");
   await page.goto(app.url("/tarefas?factory=horta"));
   await expect(pilula(page)).toHaveCount(0);
 });
@@ -182,7 +182,7 @@ test("LR-6: com o servidor de verdade, a lista aberta pela aba tem o número que
   expect(n.Traces).toBeGreaterThan(1);
   await aba("Traces").click();
   await expect(page.getByTestId("traces-contador")).toHaveText(`${Math.min(30, n.Traces)} de ${n.Traces} traces`);
-  await expect(pilula(page)).toHaveText(/^Recorte: Execução (das|de) .+×$/);
+  await expect(pilula(page)).toHaveText(/^Recorte: Execução \d+ (das|de) .+×$/);
   await page.goto(app.url(`/?run=${app.runId("sup-main")}`));
   await expect(aba("Execuções").locator(".aba-n")).toHaveCount(1); // a aba só leva o recorte depois que o caminho chega
   await aba("Execuções").click();

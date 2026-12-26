@@ -35,7 +35,7 @@ test("CM-1: a faixa mostra cada passo com o seu link, e o atual sem link, em 36 
   const app = await start();
   const { page, pedidos } = await abre(browser, app, "/traces/3", { passos: [FACTORY, TAREFA, EXECUCAO, TRACE], abas: ABAS });
   await expect(faixa(page)).toHaveCount(1);
-  await expect(faixa(page).getByRole("listitem")).toHaveText(["Factory Horta do Bairro", `Tarefa ${TITULO}`, "Execução de 21/12 às 21:10", `Trace ${TRACE.nome}`]);
+  await expect(faixa(page).getByRole("listitem")).toHaveText(["Factory Horta do Bairro", `Tarefa ${TITULO}`, "Execução 2 de 21/12 às 21h10", `Trace ${TRACE.nome}`]);
   expect(await faixa(page).getByRole("listitem").getByRole("link").evaluateAll((l: Element[]) => l.map((a) => [a.getAttribute("href"), a.getAttribute("title")]))).toEqual([["/factories/horta", FACTORY.nome], ["/tarefas/10", TITULO], ["/?run=2", EXECUCAO.nome]]);
   const atual = faixa(page).locator('[aria-current="page"]');
   await expect(atual).toHaveCount(1);
@@ -74,12 +74,12 @@ test("CM-3: dentro do caminho, Tarefas, Execuções e Traces levam à lista só 
   const app = await start();
   const { page } = await abre(browser, app, "/tarefas/10");
   await expect(abas(page)).toHaveText(["Dashboard", "Factories", "Agile", "Tarefas 13", "Execuções 2", "Traces 1.199", "FinOps", "Tokenomics"]);
-  expect(await abas(page).evaluateAll((l: Element[]) => l.map((a) => a.getAttribute("href")))).toEqual(["/", "/factories", "/agile", "/tarefas?factory=horta", "/execucoes?tarefa=10", "/traces?tarefa=10", "/finops"]);
+  expect(await abas(page).evaluateAll((l: Element[]) => l.map((a) => a.getAttribute("href")))).toEqual(["/", "/factories", "/agile", "/tarefas?factory=horta", "/execucoes?tarefa=10", "/traces?tarefa=10", "/finops", "/tokenomics"]);
   await expect(abas(page).nth(4)).toHaveAttribute("aria-label", `Execuções 2, só de Tarefa ${TITULO}`);
   await expect(abas(page).nth(3)).toHaveAttribute("aria-current", "page");
   // o ponto marca a aba recortada que não é a atual
   const pontos = await abas(page).evaluateAll((l: Element[]) => l.map((a) => { const e = getComputedStyle(a, "::before"); return e.content !== "none" && e.width === "6px"; }));
-  expect(pontos).toEqual([false, false, false, false, true, true, false]); // Agile entra antes de Tarefas: as posições andam uma
+  expect(pontos).toEqual([false, false, false, true, true, true, false, false]); // Agile entra antes de Tarefas: as posições andam uma
   await abas(page).nth(5).click();
   await expect(page).toHaveURL(/\/traces\?tarefa=10$/);
   // na lista recortada, a tarefa continua com link e o passo atual é a lista
@@ -92,9 +92,9 @@ test("CM-4: elo que o registro não tem vira texto, sem link", async ({ browser,
   const app = await start();
   const sem = { tipo: "tarefa", nome: "Sem tarefa registrada", href: null };
   const { page } = await abre(browser, app, "/?run=9", { passos: [FACTORY, sem, { ...EXECUCAO, href: "/?run=9" }], abas: { ...ABAS, execucoes: { href: "/execucoes?factory=horta", n: 0, por: FACTORY.nome } } });
-  await expect(faixa(page).getByRole("listitem")).toHaveText(["Factory Horta do Bairro", "Sem tarefa registrada", "Execução de 21/12 às 21:10"]);
+  await expect(faixa(page).getByRole("listitem")).toHaveText(["Factory Horta do Bairro", "Sem tarefa registrada", "Execução 9 de 21/12 às 21h10"]);
   expect(await faixa(page).getByRole("listitem").getByRole("link").evaluateAll((l: Element[]) => l.map((a) => a.getAttribute("href")))).toEqual(["/factories/horta"]);
-  await expect(abas(page).nth(3)).toHaveText("Execuções 0");
+  await expect(abas(page).nth(4)).toHaveText("Execuções 0");
 });
 
 test("CM-5: cabe na janela do dono e na menor, nos dois temas; no celular é uma linha com o passo de cima e o botão que abre o caminho todo", async ({ browser, start }) => {
@@ -133,9 +133,9 @@ test("CM-6: com o servidor de verdade, a execução aberta mostra o caminho dela
   const app = await start();
   const id = app.runId("sup-main");
   await page.goto(app.url(`/?run=${id}`));
-  await expect(faixa(page).getByRole("listitem")).toHaveText(["Sem factory", "Sem tarefa registrada", /^Execução (das|de) /]);
+  await expect(faixa(page).getByRole("listitem")).toHaveText(["Sem factory", "Sem tarefa registrada", /^Execução \d+ (das|de) \d/]);
   await expect(faixa(page).getByRole("link", { name: "Sem factory" })).toHaveAttribute("href", "/factories/sem-factory");
-  const [, , tarefas, execucoes, traces] = await abas(page).all();
+  const [, , , tarefas, execucoes, traces] = await abas(page).all();
   const numero = async (aba: any) => Number((await aba.locator(".aba-n").textContent()).replace(/\D/g, ""));
   const q = async (aba: any) => (await aba.getAttribute("href")).split("?")[1];
   expect(await numero(tarefas)).toBe((await app.json(`/api/tarefas?${await q(tarefas)}`)).tarefas.length);
