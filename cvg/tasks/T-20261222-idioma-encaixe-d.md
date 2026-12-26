@@ -1,5 +1,5 @@
 ---
-id: T-20261222-idioma-encaixe-c2
+id: T-20261222-idioma-encaixe-d
 title: "Encaixe em espanhol e nome acessível do Vigia"
 titulo: "Corrige os três desvios reproduzidos por IP-1 sem alterar os números."
 status: ready
@@ -36,10 +36,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Amélia
-signed_off_at: 2026-12-26T20:41:53Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:d4ca7a2c25ebf0412ff69affcbae193372d6f64cd7b7a22acac888089b750697
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Eva | especialista-telas.
 
@@ -52,9 +51,9 @@ Com três cartões concluídos na cena sintética, IP-1 chega à prova de encaix
 
 ## Ciclo anterior
 
-- causa: IU-3 ainda exige o comparativo espanhol anterior
-- correcao: ajustar IU-3 ao texto validado e reaproveitar o código do ciclo anterior
-- skill: typescript
+- causa: dois comparativos da mesma tradução ainda fixavam a redação antiga
+- correcao: conferir as três variantes que compartilham a chave de idioma antes de assinar
+- skill: especialista-telas
 
 ## Goal
 O resumo de espera cabe em uma linha a 1248 px em espanhol e não perde os números ou a categoria. O nome acessível do Vigia contém o rótulo visível em cada idioma.
