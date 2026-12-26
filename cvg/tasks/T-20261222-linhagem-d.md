@@ -1,5 +1,5 @@
 ---
-id: T-20261222-linhagem-c2
+id: T-20261222-linhagem-d
 title: "Linhagem: de onde vem cada tabela e coluna do painel"
 titulo: "Linhagem: tabelas, colunas e parecer"
 status: ready
@@ -46,10 +46,9 @@ evidence_refs: []
 
 tests:
   na: "testes do supervisor, commitados antes do bind"
-signed_off: true
-signed_off_by: supervisor:Dora
-signed_off_at: 2026-12-26T15:28:58Z
-signed_off_sig: hmac-sha256-v3:705d1b9b:ce10d3f9b7ef3d319cb1e7de734a178336bf2367e91fb70c55022eb28853e741
+signed_off: false
+signed_off_by: (none)
+signed_off_at: (none)
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
@@ -89,8 +88,8 @@ Ordem do coordenador (26/12, depois da nota 9,0 do Designer): coluna sem prova m
 
 ## Ciclo anterior
 
-- causa: três testes errados (endereço sem linha, seletor ambíguo, radio em popover)
-- correcao: testes corrigidos e código do c1 reaproveitado
+- causa: dois testes pediam idioma com menu fechado e rótulo antigo
+- correcao: testes corrigidos e provados contra o código guardado
 - skill: factory-licoes
 
 ## Goal
