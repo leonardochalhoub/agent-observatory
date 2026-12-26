@@ -153,13 +153,13 @@ function ResumoDoTempo({ tempo }: { tempo: TempoDoGrupo }) {
       <span data-testid="cab-agente-horas">{t("Agente-horas: {tempo}", { tempo: tempo.agenteHorasMs === null ? sem : duration(tempo.agenteHorasMs) })}</span>
       <span data-testid="cab-pausas">
         {pausas === null ? t("Pausas: {n}", { n: sem }) : contagem(pausas.length, "{n} pausa", "{n} pausas")}
-        <button type="button" className="tempo-ajuda" aria-label={t("Detalhes das pausas")} aria-expanded={quem === "pausas"} aria-controls={`${id}-cartao`} {...gatilho("pausas")}>
+        <button type="button" className="cab-tempo-ajuda" aria-label={t("Detalhes das pausas")} aria-expanded={quem === "pausas"} aria-controls={`${id}-cartao`} {...gatilho("pausas")}>
           i
         </button>
       </span>
       <span data-testid="cab-reinicio">
         {t("Último reinício: {quando}", { quando: ultimo === null ? (reinicios === null ? sem : t("nenhum")) : dateTime(ultimo) })}
-        <button type="button" className="tempo-ajuda" aria-label={t("Detalhes dos reinícios")} aria-expanded={quem === "reinicios"} aria-controls={`${id}-cartao`} {...gatilho("reinicios")}>
+        <button type="button" className="cab-tempo-ajuda" aria-label={t("Detalhes dos reinícios")} aria-expanded={quem === "reinicios"} aria-controls={`${id}-cartao`} {...gatilho("reinicios")}>
           i
         </button>
       </span>

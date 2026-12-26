@@ -154,11 +154,11 @@ button.num:hover, button.num:focus-visible { text-decoration: underline; }
   .run-cabecalho > .aviso-conexao { grid-area: aviso; align-self: start; padding-top: 4px; }
 }
 .cab-linha .aviso-conexao, .run-cabecalho > .aviso-conexao { margin: 0 0 0 auto; }
-/* tempo do grupo no cabeçalho, com o i de ajuda; o cartão fechado tem 0 px (segue na árvore, sem aparecer) */
+/* tempo do grupo no cabeçalho, com o i de ajuda (classe cab-tempo-ajuda: tempo-ajuda é do dashboard, com posição absoluta no canto); o cartão fechado tem 0 px (segue na árvore, sem aparecer) */
 .cab-tempo-resumo { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-width: 0; max-width: 100%; font-variant-numeric: tabular-nums; }
 .cab-tempo-resumo > span { min-width: 0; overflow-wrap: anywhere; }
-.cab-tempo-resumo .tempo-ajuda { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 12px; line-height: 1; vertical-align: middle; }
-@media (pointer: coarse) { .cab-tempo-resumo .tempo-ajuda { min-width: 44px; min-height: 44px; } }
+.cab-tempo-resumo .cab-tempo-ajuda { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 12px; line-height: 1; vertical-align: middle; }
+@media (pointer: coarse) { .cab-tempo-resumo .cab-tempo-ajuda { min-width: 44px; min-height: 44px; } }
 .tempo-cartao { position: absolute; top: 100%; left: 0; z-index: 30; display: grid; gap: 4px; width: min(380px, calc(100vw - 48px)); margin-top: 6px; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-ink); box-shadow: var(--shadow-sm); font-size: 13px; line-height: 1.5; text-align: left; pointer-events: none; }
 .tempo-cartao[data-aberto="false"] { width: 0; height: 0; margin: 0; padding: 0; border: 0; overflow: hidden; }
 .tempo-cartao ul { margin: 0; padding-left: 18px; }
