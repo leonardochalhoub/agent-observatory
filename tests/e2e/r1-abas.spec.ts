@@ -194,3 +194,39 @@ test("R1A-6 (B-9): na Agile estreita, sem o título segurando o lugar, o Ao vivo
     }
   }
 });
+
+test("R1A-7 (321): a 320 e 390, nos três idiomas e com cada aba aberta, sobra vão entre os textos dos nomes, sem rolagem nem terceira linha", async ({ page, start }) => {
+  const app = await start();
+  for (const idioma of ["pt", "en", "es"]) {
+    await lingua(page, app.origin, idioma);
+    for (const largura of [320, 390]) {
+      await page.setViewportSize({ width: largura, height: 800 });
+      for (const [rota] of [...ABAS, ...MAIS]) {
+        await page.goto(app.url(rota));
+        await expect(page.locator('header.top nav > a[aria-current="page"], header.top nav > button.mais[data-pagina]')).toHaveCount(1);
+        const m = await page.evaluate(() => {
+          // o texto de cada item (Range), não a caixa: a área de toque pode encostar, os nomes não
+          const itens = [...document.querySelectorAll<HTMLElement>("header.top nav > a, header.top nav > button.mais")].map((e) => {
+            const caixas: DOMRect[] = [];
+            const textos = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+            for (let n; (n = textos.nextNode()); ) {
+              if (!n.textContent!.trim() || !n.parentElement!.checkVisibility()) continue;
+              const r = document.createRange();
+              r.selectNodeContents(n);
+              caixas.push(...r.getClientRects());
+            }
+            // o botão de três pontos fora das quatro páginas não tem nome: valem os pontos
+            if (!caixas.length) caixas.push(e.querySelector(".pontos")!.getBoundingClientRect());
+            return { nome: e.textContent!.trim() || "três pontos", linha: e.offsetTop, de: Math.min(...caixas.map((c) => c.left)), ate: Math.max(...caixas.map((c) => c.right)) };
+          });
+          const juntos = itens.slice(1).flatMap((b, i) => (b.linha === itens[i]!.linha && b.de - itens[i]!.ate < 3 ? [`${itens[i]!.nome}|${b.nome} ${(b.de - itens[i]!.ate).toFixed(1)}`] : []));
+          return { juntos, linhas: new Set(itens.map((i) => i.linha)).size, rola: Math.max(...itens.map((i) => i.ate)) - innerWidth };
+        });
+        const onde = `${idioma} ${largura} ${rota}`;
+        expect.soft(m.juntos, `${onde}: nomes colados`).toEqual([]);
+        expect.soft(m.linhas, `${onde}: linhas`).toBeLessThanOrEqual(2);
+        expect.soft(m.rola, `${onde}: nenhum nome sai da tela`).toBeLessThanOrEqual(0);
+      }
+    }
+  }
+});
