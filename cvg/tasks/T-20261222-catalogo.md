@@ -39,9 +39,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T15:00:10Z
 evidence_refs: []
 
 tests:
@@ -53,6 +53,10 @@ signed_off: true
 signed_off_by: dono:item-352:e5113
 signed_off_at: 2026-12-26T14:45:28Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:13c39d8c9612f29a4127ee50094d22cbf0eaf2ef992ba4204bf009db0101c7c4
+accepted_tier: 1
+accepted_attempt_id: 14a87021-88d3-49ba-95d0-e96e74eb606c
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:13c39d8c9612f29a4127ee50094d22cbf0eaf2ef992ba4204bf009db0101c7c4
+acceptance_record_digest: sha256:3ad18644ce202af8141a3974c04cec6430b0fec058223f415748023777247f00
 ---
 Papel: worker Cora | especialista-dados-ts; leia a definição dela e atue como tal.
 
