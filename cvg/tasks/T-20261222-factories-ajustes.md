@@ -43,6 +43,13 @@ tests:
 signed_off_by: supervisor:Marta
 signed_off_at: 2026-12-26T01:32:15Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:cf3950e41f34c9d623fd2f36484a6ef1c2e5726c29afeed67e76479e3cdb2484
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T01:43:37Z
+accepted_tier: 1
+accepted_attempt_id: fe565c61-0092-482f-8443-825870d5330f
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:cf3950e41f34c9d623fd2f36484a6ef1c2e5726c29afeed67e76479e3cdb2484
+acceptance_record_digest: sha256:caa564a937cc631f10aa426b2fbb0e8ee2c9130817ea876a8ea5c98e5e19b622
 ---
 
 # Ajustes dos cartões das Factories
