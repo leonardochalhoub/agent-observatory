@@ -2,9 +2,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 
-// endereço, nome da aba. As quatro últimas ficam no botão de três pontos.
+// endereço, nome da aba. As cinco últimas ficam no botão de três pontos.
 const ABAS = [["/", "Dashboard"], ["/factories", "Factories"], ["/agile", "Agile"], ["/tarefas", "Tarefas"], ["/execucoes", "Execuções"], ["/traces", "Traces"], ["/finops", "FinOps"], ["/tokenomics", "Tokenomics"]] as const;
-const MAIS = [["/desempenho", "Desempenho"], ["/ingestao", "Ingestão"], ["/agentes", "Agentes"], ["/tipos-de-tarefas", "Tipos de Tarefas"]] as const;
+const MAIS = [["/desempenho", "Desempenho"], ["/ingestao", "Ingestão"], ["/agentes", "Agentes"], ["/bots", "Bots"], ["/tipos-de-tarefas", "Tipos de Tarefas"]] as const;
 
 // números grandes nas três abas recortadas, como no FB-4 (frase-e-barra): a resposta de /api/caminho é inventada
 const CAMINHO = {

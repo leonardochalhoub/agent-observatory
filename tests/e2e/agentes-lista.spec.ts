@@ -19,15 +19,15 @@ async function mocka(page: Page, pedidos?: { n: number }) {
   });
 }
 
-test("LS-1: o três pontos lista Desempenho, Ingestão, Agentes e Tipos de Tarefas; Agentes abre /agentes; Dia pede period=dia", async ({ browser, start }) => {
+test("LS-1: o três pontos lista Desempenho, Ingestão, Agentes, Bots e Tipos de Tarefas; Agentes abre /agentes; Dia pede period=dia", async ({ browser, start }) => {
   const app = await start();
   const ctx = await browser.newContext({ viewport: { width: 1272, height: 649 } });
   const page = await ctx.newPage();
   await mocka(page);
   await page.goto(app.url("/desempenho"));
-  await page.getByRole("button", { name: /Mais páginas: Desempenho, Ingestão, Agentes e Tipos de Tarefas/ }).click();
+  await page.getByRole("button", { name: /Mais páginas: Desempenho, Ingestão, Agentes, Bots e Tipos de Tarefas/ }).click();
   const links = page.locator("#mais-paginas a");
-  await expect(links).toHaveCount(4); // quatro cartões: a página atual não sai da lista
+  await expect(links).toHaveCount(5); // cinco cartões: a página atual não sai da lista
   await expect(links.nth(0)).toContainText("Desempenho");
   await expect(links.nth(1)).toContainText("Ingestão");
   await expect(links.nth(2)).toContainText("Agentes");

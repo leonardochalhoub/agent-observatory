@@ -1,0 +1,19 @@
+{
+  "Bots": ["Bots", "Bots"],
+  "Bots em uso": ["Bots en uso", "Bots in use"],
+  "Sessões": ["Sesiones", "Sessions"],
+  "Custo ≈ US$": ["Coste ≈ US$", "Cost ≈ US$"],
+  "Onde": ["Dónde", "Where"],
+  "Como": ["Cómo", "How"],
+  "entrada": ["entrada", "input"],
+  "saída": ["salida", "output"],
+  "cache": ["caché", "cache"],
+  "{n} inferido": ["{n} inferido", "{n} inferred"],
+  "{n} inferidos": ["{n} inferidos", "{n} inferred"],
+  "Totais dos bots": ["Totales de los bots", "Bot totals"],
+  "Lista dos bots": ["Lista de los bots", "Bot list"],
+  "Nenhum bot neste período.": ["Ningún bot en este período.", "No bots in this period."],
+  "Cadastro dos bots não lido: aparecem só os que têm sessão.": ["Registro de los bots sin leer: solo aparecen los que tienen sesión.", "Bot registry not read: only bots with a session are listed."],
+  "Custo é estimativa em equivalente de API, não é cobrança.": ["El coste es una estimación en equivalente de API, no es un cobro.", "Cost is an API-equivalent estimate, not a charge."],
+  "Quais bots usamos, onde, como e quanto custam.": ["Qué bots usamos, dónde, cómo y cuánto cuestan.", "Which bots we use, where, how and what they cost."]
+}
