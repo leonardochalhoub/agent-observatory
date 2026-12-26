@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T18:00:00Z
-graph_revision_digest: sha256:0b67b7b6946a6764ec766581fa874e650e78a477c37ee3870dca1e681949a1ce
+graph_revision_digest: sha256:51ab52e05123a9b81cf14e7979875a311344185c5fb79fe2b86d73b5345522fa
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1661,6 +1661,12 @@ tasks:
   effort: XS
   last_validated: 2026-12-26T18:00:00Z
   validator_version: 2
+- id: T-20261222-codex-precos-355
+  path: cvg/tasks/T-20261222-codex-precos-355.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
 - id: T-20261222-codigo-por-dia
   path: cvg/tasks/T-20261222-codigo-por-dia.md
   status: ready
@@ -1679,6 +1685,18 @@ tasks:
   effort: S
   last_validated: 2026-12-26T18:00:00Z
   validator_version: 2
+- id: T-20261222-comentario-com-ok-c2
+  path: cvg/tasks/T-20261222-comentario-com-ok-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-comentario-esperando
+  path: cvg/tasks/T-20261222-comentario-esperando.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
 - id: T-20261222-comentario-guarda-e-avisa-c2
   path: cvg/tasks/T-20261222-comentario-guarda-e-avisa-c2.md
   status: ready
@@ -1687,6 +1705,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-comentario-guarda-e-avisa-tela-d
   path: cvg/tasks/T-20261222-comentario-guarda-e-avisa-tela-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-comentario-tipo-c2
+  path: cvg/tasks/T-20261222-comentario-tipo-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-26T18:00:00Z
@@ -2539,6 +2563,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-quadro-acabamento-fim-c2
   path: cvg/tasks/T-20261222-quadro-acabamento-fim-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T18:00:00Z
+  validator_version: 2
+- id: T-20261222-quadro-ajustes-pe
+  path: cvg/tasks/T-20261222-quadro-ajustes-pe.md
   status: ready
   effort: S
   last_validated: 2026-12-26T18:00:00Z
@@ -3768,11 +3798,15 @@ ready_queue:
   - T-20261222-centavo-designer
   - T-20261222-centavo-primeiro-nivel-c2
   - T-20261222-chamada-legivel
+  - T-20261222-codex-precos-355
   - T-20261222-codigo-por-dia
   - T-20261222-codigo-til
   - T-20261222-coluna-esperando-texto
+  - T-20261222-comentario-com-ok-c2
+  - T-20261222-comentario-esperando
   - T-20261222-comentario-guarda-e-avisa-c2
   - T-20261222-comentario-guarda-e-avisa-tela-d
+  - T-20261222-comentario-tipo-c2
   - T-20261222-como-copia
   - T-20261222-como-medido
   - T-20261222-como-no-padrao-e
@@ -3915,6 +3949,7 @@ ready_queue:
   - T-20261222-precos-5-6
   - T-20261222-quadro-acabamento-f
   - T-20261222-quadro-acabamento-fim-c2
+  - T-20261222-quadro-ajustes-pe
   - T-20261222-quadro-cab-390
   - T-20261222-quadro-cabe-c2
   - T-20261222-quadro-cabeca-c2
@@ -4051,8 +4086,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 581
-  ready: 552
+  total: 586
+  ready: 557
   in_progress: 0
   blocked: 0
   done: 0

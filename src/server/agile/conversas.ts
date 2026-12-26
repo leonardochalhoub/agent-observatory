@@ -8,9 +8,16 @@ import { marcosDeUmItem, type Marcos } from "../tarefas";
 import { lerRegistro } from "./registro";
 
 export interface Autor {
-  tipo: "dono" | "orca" | "bot";
-  /** nome só no bot; null quando ninguém sabe mais quem é */
+  tipo: "dono" | "orca" | "bot" | "supervisor";
+  /** nome só no bot e no supervisor; null quando ninguém sabe mais quem é */
   nome: string | null;
+}
+/** Um rascunho do supervisor que ainda não virou fala: esperando o seu ok, ou em espera (você disse não). */
+export interface Rascunho {
+  id: string;
+  em: string;
+  texto: string;
+  estado: "aguardando" | "em-espera";
 }
 /** `escolhida`: posição da opção escolhida; null sem resposta ou com resposta livre */
 export interface Pergunta {
@@ -53,6 +60,8 @@ export interface Historia {
   conversa: { completa: boolean; comentarios: number; doDono: number; acontecimentos: Acontecimento[] };
   /** os marcos da linha do tempo (`marcosDaTarefa`), os mesmos do quadro e da lista */
   marcos: Marcos;
+  /** só quando a tarefa tem rascunho do supervisor no painel: os que não viraram fala */
+  rascunhos?: Rascunho[];
 }
 
 /** Com este tanto de falhas numa volta, ela para: o Orca deve estar fora do ar. */
@@ -191,22 +200,44 @@ function escolhe(perguntas: Pergunta[], resposta: string): void {
   }
 }
 
+type Na = { em: string; a: Acontecimento };
+
 /**
- * Cada mudança e cada comentário do dono no painel entra depois do último acontecimento do Orca com hora menor ou igual;
- * a ordem dos do Orca não muda. Devolve também quantos comentários do painel a tarefa tem.
+ * Os rascunhos do supervisor da tarefa. O publicado vira fala dele na hora da decisão; os outros ficam na lista,
+ * "aguardando" (sem decisão) ou "em-espera" (você disse não). `rascunhos` é `null` sem rascunho no painel.
  */
-function comPainel(doOrca: Acontecimento[], numero: number, painel: Painel): { acontecimentos: Acontecimento[]; comentarios: number } {
+function rascunhosDoPainel(numero: number, painel: Painel): { falas: Na[]; rascunhos: Rascunho[] | null } {
+  const meus = (painel.rascunhos ?? []).filter((r) => r.tarefa === numero);
+  if (!meus.length) return { falas: [], rascunhos: null };
+  const falas: Na[] = [];
+  const rascunhos: Rascunho[] = [];
+  for (const r of meus) {
+    const decisao = (painel.decisoes ?? []).find((d) => d.rascunho === r.id && d.tarefa === numero);
+    if (decisao?.decisao === "publicar") {
+      falas.push({ em: decisao.em, a: { id: `painel-publicado-${r.id}`, em: decisao.em, autor: { tipo: "supervisor", nome: "Supervisor" }, tipo: "comentario", texto: r.texto, perguntas: [], responde: null, imagens: 0 } });
+    } else {
+      rascunhos.push({ id: r.id, em: r.em, texto: r.texto, estado: decisao ? "em-espera" : "aguardando" });
+    }
+  }
+  return { falas, rascunhos };
+}
+
+/**
+ * Cada mudança, cada comentário do dono e cada rascunho publicado no painel entra depois do último acontecimento do Orca com hora menor ou igual;
+ * a ordem dos do Orca não muda. Devolve também quantos comentários do painel a tarefa tem (`doDono` são só os do dono) e os rascunhos que não viraram fala.
+ */
+function comPainel(doOrca: Acontecimento[], numero: number, painel: Painel): { acontecimentos: Acontecimento[]; comentarios: number; doDono: number; rascunhos: Rascunho[] | null } {
   // o id é a posição da linha no arquivo do painel, que só cresce
   const minhasComentarios = (painel.comentarios ?? []).map((c, i) => ({ c, i })).filter(({ c }) => c.tarefa === numero);
   const minhas = painel.mudancas
     .map((m, i) => ({ m, id: `painel-${i}` }))
     .filter(({ m }) => m.tarefa === numero)
     .sort((a, b) => Date.parse(a.m.em) - Date.parse(b.m.em));
-  if (!minhas.length && !minhasComentarios.length) return { acontecimentos: doOrca, comentarios: 0 };
+  const { falas, rascunhos } = rascunhosDoPainel(numero, painel);
+  if (!minhas.length && !minhasComentarios.length && !falas.length) return { acontecimentos: doOrca, comentarios: 0, doDono: 0, rascunhos };
   const registro = lerRegistro().epicos;
   const lido = (v: number | string | null): string | null =>
     v === null ? null : typeof v === "number" ? String(v) : ((painel.epicos.get(v) ?? registro.get(v))?.nome ?? v);
-  type Na = { em: string; a: Acontecimento };
   const comoAcontecimento: Na[] = [
     ...minhas.map(({ m, id }): Na => ({
       em: m.em,
@@ -216,6 +247,7 @@ function comPainel(doOrca: Acontecimento[], numero: number, painel: Painel): { a
       em: c.em,
       a: { id: `painel-comentario-${i}`, em: c.em, autor: { tipo: "dono", nome: null }, tipo: "comentario", texto: c.texto, perguntas: [], responde: null, imagens: 0 },
     })),
+    ...falas,
   ].sort((x, y) => Date.parse(x.em) - Date.parse(y.em));
   const depoisDe = new Map<number, Acontecimento[]>();
   for (const { em, a } of comoAcontecimento) {
@@ -227,7 +259,9 @@ function comPainel(doOrca: Acontecimento[], numero: number, painel: Painel): { a
   }
   return {
     acontecimentos: [...(depoisDe.get(-1) ?? []), ...doOrca.flatMap((a, i) => [a, ...(depoisDe.get(i) ?? [])])],
-    comentarios: minhasComentarios.length,
+    comentarios: minhasComentarios.length + falas.length,
+    doDono: minhasComentarios.length,
+    rascunhos,
   };
 }
 
@@ -325,9 +359,10 @@ export function historia(db: Db, numero: number): Historia | null {
     conversa: {
       completa: fim !== undefined && ultima !== undefined && ultima >= fim,
       comentarios: totalComentarios + painelDaTarefa.comentarios,
-      doDono: doDono + painelDaTarefa.comentarios,
+      doDono: doDono + painelDaTarefa.doDono,
       acontecimentos: painelDaTarefa.acontecimentos,
     },
     marcos: marcosDeUmItem(db, item),
+    ...(painelDaTarefa.rascunhos ? { rascunhos: painelDaTarefa.rascunhos } : {}),
   };
 }

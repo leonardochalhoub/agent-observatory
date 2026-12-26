@@ -309,6 +309,8 @@ _Cada tarjeta es un agente, con modelo, estado y valor; las líneas muestran qui
 
 **Comentar en una tarea.** Debajo de la lista, en **Conversación**, el campo **Tu comentario** guarda tu nota en el panel, y sigue ahí después de recargar. Con **Avisar al bot** marcada (viene marcada), el panel también envía la nota al bot dueño de la tarea, por Orca. Desmarca la casilla para que ese comentario no avise al bot. Para apagarlo del todo, cambia `avisar_bot` a `false` en `config/observatory.json`. El panel avisa como máximo 10 veces por hora; si pasa de ahí, el comentario queda guardado y la pantalla dice que no se avisó.
 
+**Borrador del supervisor.** `npm run rascunho -- <número de la tarea> <archivo | ->` guarda un borrador del supervisor en la tarea. El texto viene de un archivo o de la entrada estándar, nunca de un argumento. El borrador tiene hasta 600 letras y necesita al menos un enlace `[nombre](dirección)`; solo pasan `http`, `https` o una ruta de este panel (lo demás, como `javascript:`, se rechaza; en la pantalla, un enlace que no pasa sale como texto). El borrador espera en **Conversación**, marcado **Esperando tu ok**, con los botones **Publicar** y **No publicar**. **Publicar** pone el texto en la conversación como mensaje del supervisor y avisa al bot dueño con un mensaje fijo y corto, sin el texto del borrador; vale el límite de 10 avisos por hora. **No publicar** deja el borrador en espera y no avisa a nadie. Nada va a Orca sin tu Publicar.
+
 **Un trace** muestra el pedido y la respuesta a la vista. Lo demás queda detrás de botones, como **Más detalles**, y el trace entero sale en **Descargar JSON**.
 
 ![Cada línea es un paso del trace. Toca la imagen para ampliarla.](docs/img/trace-es.png)
@@ -392,7 +394,7 @@ flowchart TB
 | Carpeta | Qué contiene |
 |---|---|
 | `config/` | Tu configuración y la tabla de precios |
-| `scripts/` | Los comandos `ingest`, `reconcile` y `horas` |
+| `scripts/` | Los comandos `ingest`, `reconcile`, `horas` y `rascunho` |
 | `src/server/` | Lectura de las fuentes, base de datos y cálculos |
 | `src/app/` | Páginas y direcciones de la API |
 | `src/components/` | Las pantallas |
