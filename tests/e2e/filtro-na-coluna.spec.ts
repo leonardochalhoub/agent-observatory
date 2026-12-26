@@ -43,9 +43,9 @@ test("FC-1: só coluna com tarefa tem filtro; parado é uma dica sem fundo na li
     expect(cor[2], `${tema}: sem fundo`).toBe("rgba(0, 0, 0, 0)");
     expect(cor.slice(3), `${tema}: sem opacidade que apague a dica`).toEqual(["1", "1"]);
     expect(razao(cor[0]!, cor[1]!), `${tema}: contraste da dica`).toBeGreaterThanOrEqual(4.5);
-    const [t, d, col] = await Promise.all([coluna(page, "planejada").getByTestId("coluna-total"), dica, coluna(page, "planejada")].map(async (l) => (await l.boundingBox())!));
-    expect(Math.abs(t.y + t.height / 2 - (d.y + d.height / 2)), "na linha do número").toBeLessThanOrEqual(4);
-    expect(d.x, "à direita do começo do número").toBeGreaterThan(t.x + 20);
+    const [t, d, col] = await Promise.all([coluna(page, "planejada").getByTestId("coluna-resumo"), dica, coluna(page, "planejada")].map(async (l) => (await l.boundingBox())!));
+    expect(Math.abs(t.y + t.height / 2 - (d.y + d.height / 2)), "na linha do resumo").toBeLessThanOrEqual(4);
+    expect(d.x, "à direita do começo do resumo").toBeGreaterThan(t.x + 20);
     expect(d.x + d.width).toBeLessThanOrEqual(col.x + col.width);
     const antes = [await cabecalho(page, "planejada"), await primeiro(page, "planejada")];
     await dica.click();
