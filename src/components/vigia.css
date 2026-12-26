@@ -65,10 +65,10 @@
 @media (max-width: 900px) {
   /* sem mínimo (B-11): a direita da linha não desce */
   .vigia { gap: 2px; min-width: 0; }
-  .vigia-olho { height: 44px; margin-block: -13px; margin-inline: -4px; }
+  .vigia-olho { height: 44px; margin-block: 0; margin-inline: -4px; }
   .vg-hora { display: none; }
   /* sem largura, "modelo sem dado" quebra em duas linhas em vez de passar por cima da pílula ao lado */
-  .vg-dados { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 0; letter-spacing: 0; line-height: 14px; min-width: 44px; min-height: 44px; margin-block: -10px; white-space: normal; text-align: left; }
+  .vg-dados { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 0; letter-spacing: 0; line-height: 14px; min-width: 44px; min-height: 44px; margin-block: 0; white-space: normal; text-align: left; }
   .vg-custo { white-space: nowrap; line-height: 14px; }
   /* nome em cima, temperatura embaixo; o " · " some da vista e continua no texto */
   .vg-modelo { display: flex; flex-direction: column; line-height: 14px; overflow-wrap: anywhere; }

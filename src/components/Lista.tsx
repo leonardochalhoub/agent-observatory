@@ -13,6 +13,7 @@ import { dateTime, horasDePessoa, int, NO_DATA, usd } from "./format";
 import { useIdioma } from "./Idioma";
 import { pedidoDoPeriodo, useFactory, usePeriodo } from "./FactoryNoTopo";
 import { textoDoIntervalo } from "./Periodo";
+import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import { VerAFonte, type Source } from "./Provenance";
 
 /** "Sem factory": são os bots (a parte "fora das factories"). */
@@ -58,7 +59,7 @@ interface Conteudo {
 const agenteDaLinha = (l: LinhaSessao): string => (l.projeto && !l.titulo.includes(l.projeto) ? `${l.titulo} · ${l.projeto}` : l.titulo);
 
 /** As linhas e o rodapé de cada tipo. O total vem da resposta: a tela não soma nada, salvo as horas do "agentes" (sem a linha dos bots). */
-function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string) => string): Conteudo {
+function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string) => string, siglas: Chaves): Conteudo {
   switch (lista.tipo) {
     case "custo":
     case "agentes": {
@@ -76,7 +77,14 @@ function conteudoDa(lista: ListaDoEndereco, dados: Resposta, nomeDe: (id: string
       const r = dados as Extract<Resposta, { linhas: LinhaTarefa[] }>;
       return {
         cabecalho: [t("Tarefa"), t("Factory"), t("Terminada em")],
-        linhas: r.linhas.map((l) => [l.titulo, nomeDe(l.factoryId), dateTime(l.fim)]),
+        linhas: r.linhas.map((l) => [
+          <>
+            <Sigla numero={l.numero} chave={siglas[l.numero]} />
+            {l.titulo}
+          </>,
+          nomeDe(l.factoryId),
+          dateTime(l.fim),
+        ]),
         total: t("Total: {n} tarefas", { n: int(r.total.n) }),
         card: t("Tarefas concluídas"),
         valor: int(r.total.n),
@@ -122,6 +130,7 @@ export function Lista({ tipo, parte }: { tipo: string; parte: string | null }) {
   const pedido = pedidoDoPeriodo(escolha);
   const url = lista ? `/api/lista?tipo=${lista.tipo}${lista.parte === "bots" ? "&parte=bots" : ""}&${pedido}${factory ? `&factory=${factory}` : ""}` : null;
   const busca = useBusca<Resposta>(url, aviso);
+  const siglas = useSiglas(lista?.tipo === "tarefas");
   // o nome de cada factory (o endereço só traz o id); "Sem factory" tem nome próprio
   const nomes = useBusca<RespostaFactories>(lista ? `/api/factories?${pedido}` : null, aviso);
   const nomeDe = (id: string): string => (id === SEM ? t("Sem factory") : (nomes.data?.factories.find((f) => f.id === id)?.nome ?? id));
@@ -142,7 +151,7 @@ export function Lista({ tipo, parte }: { tipo: string; parte: string | null }) {
     );
   }
 
-  const conteudo = busca.data ? conteudoDa(lista, busca.data, nomeDe) : null;
+  const conteudo = busca.data ? conteudoDa(lista, busca.data, nomeDe, siglas) : null;
   // a fonte é a da janela que já existe; as horas do "agentes" e as dos bots olham cada uma o seu recorte
   const fonte: Source = { field: CAMPO[lista.tipo], factory: (lista.parte === "bots" ? SEM : factory) ?? undefined, period: escolha.p, from: escolha.de ?? undefined, to: escolha.ate ?? undefined };
   const colunas = conteudo?.cabecalho.length ?? 1;

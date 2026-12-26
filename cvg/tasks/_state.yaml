@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T12:00:00Z
-graph_revision_digest: sha256:8e673cc827afbd64f688e50e8c05a5e498b07fae43a4b5a45e35bdbfea3be17b
+graph_revision_digest: sha256:f67fc4c7b64f936705cbb511fd9f588c7346112e4c93114cb0745ec0db97f810
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1505,8 +1505,20 @@ tasks:
   effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
+- id: T-20261222-bots-ajustes
+  path: cvg/tasks/T-20261222-bots-ajustes.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
 - id: T-20261222-bots-dados-c2
   path: cvg/tasks/T-20261222-bots-dados-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
+- id: T-20261222-bots-tela-c2
+  path: cvg/tasks/T-20261222-bots-tela-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-26T12:00:00Z
@@ -2003,6 +2015,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
+- id: T-20261222-finops-acaba-d
+  path: cvg/tasks/T-20261222-finops-acaba-d.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
 - id: T-20261222-finops-acabamento-c2
   path: cvg/tasks/T-20261222-finops-acabamento-c2.md
   status: ready
@@ -2199,6 +2217,12 @@ tasks:
   path: cvg/tasks/T-20261222-linha-so-le.md
   status: ready
   effort: XS
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
+- id: T-20261222-link-de-arquivo
+  path: cvg/tasks/T-20261222-link-de-arquivo.md
+  status: ready
+  effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
 - id: T-20261222-listas-cabe
@@ -2429,6 +2453,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
+- id: T-20261222-quadro-cabeca-c2
+  path: cvg/tasks/T-20261222-quadro-cabeca-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
 - id: T-20261222-quadro-celular-e
   path: cvg/tasks/T-20261222-quadro-celular-e.md
   status: ready
@@ -2629,6 +2659,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-sem-voltar
   path: cvg/tasks/T-20261222-sem-voltar.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
+- id: T-20261222-sigla-base-c2
+  path: cvg/tasks/T-20261222-sigla-base-c2.md
   status: ready
   effort: S
   last_validated: 2026-12-26T12:00:00Z
@@ -3083,6 +3119,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T12:00:00Z
   validator_version: 2
+- id: T-20261226-link-de-download
+  path: cvg/tasks/T-20261226-link-de-download.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
 - id: T-20261226-quadro-celular-c2
   path: cvg/tasks/T-20261226-quadro-celular-c2.md
   status: ready
@@ -3097,6 +3139,12 @@ tasks:
   validator_version: 2
 - id: T-20261226-quadro-celular
   path: cvg/tasks/T-20261226-quadro-celular.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T12:00:00Z
+  validator_version: 2
+- id: T-20261226-relatorio-finops
+  path: cvg/tasks/T-20261226-relatorio-finops.md
   status: ready
   effort: S
   last_validated: 2026-12-26T12:00:00Z
@@ -3532,7 +3580,9 @@ ready_queue:
   - T-20261222-barra-oito-abas
   - T-20261222-barra-prefixo
   - T-20261222-barra-sprint-c2
+  - T-20261222-bots-ajustes
   - T-20261222-bots-dados-c2
+  - T-20261222-bots-tela-c2
   - T-20261222-caixa-brilho
   - T-20261222-camadas-limpo
   - T-20261222-camadas-primeiro-e
@@ -3615,6 +3665,7 @@ ready_queue:
   - T-20261222-faixa-da-factory-d
   - T-20261222-faixa-e-bandeira
   - T-20261222-filtro-na-coluna-c2
+  - T-20261222-finops-acaba-d
   - T-20261222-finops-acabamento-c2
   - T-20261222-finops-barras
   - T-20261222-finops-cor
@@ -3648,6 +3699,7 @@ ready_queue:
   - T-20261222-leitura-rapida
   - T-20261222-letra-na-imagem
   - T-20261222-linha-so-le
+  - T-20261222-link-de-arquivo
   - T-20261222-listas-cabe
   - T-20261222-listas-dados
   - T-20261222-listas-em-tres-c2
@@ -3686,6 +3738,7 @@ ready_queue:
   - T-20261222-precos-5-6
   - T-20261222-quadro-acabamento-f
   - T-20261222-quadro-cabe-c2
+  - T-20261222-quadro-cabeca-c2
   - T-20261222-quadro-celular-e
   - T-20261222-quadro-certo
   - T-20261222-quadro-com-cartoes-c2
@@ -3720,6 +3773,7 @@ ready_queue:
   - T-20261222-seletor-cabe-no-botao
   - T-20261222-seletor-sem-corte
   - T-20261222-sem-voltar
+  - T-20261222-sigla-base-c2
   - T-20261222-sobras-do-desenho-d
   - T-20261222-spec-acabamento
   - T-20261222-spec-le-as-reais
@@ -3795,9 +3849,11 @@ ready_queue:
   - T-20261222-vigia-olho-d
   - T-20261222-worker-que-entregou-c2
   - T-20261226-espera-telas
+  - T-20261226-link-de-download
   - T-20261226-quadro-celular-c2
   - T-20261226-quadro-celular-d
   - T-20261226-quadro-celular
+  - T-20261226-relatorio-finops
   - T-20261226-relatorios-csv-b
   - T-20261226-relatorios-csv
 
@@ -3806,8 +3862,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 546
-  ready: 517
+  total: 554
+  ready: 525
   in_progress: 0
   blocked: 0
   done: 0

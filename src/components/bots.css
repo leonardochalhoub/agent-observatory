@@ -1,0 +1,68 @@
+/* Bots: quatro números e uma tabela por bot; abaixo de 900 px, um cartão por bot. Só tokens do tema. */
+.bots { min-width: 0; }
+.bots-aviso { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-warn); border-radius: var(--radius-md); background: var(--color-subtle); }
+.bots-resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.bots-resumo > .card { min-width: 0; margin: 0; padding: 12px 16px; }
+.bots-resumo dt { font-size: 12px; color: var(--color-muted); }
+.bots-resumo dd { margin: 0; font-size: 22px; font-weight: 600; color: var(--color-ink); text-align: right; overflow-wrap: anywhere; }
+.bots-curto { display: none; white-space: nowrap; }
+.bots-valor { white-space: nowrap; }
+.bots-parcial { display: block; font-size: 12px; font-weight: 400; color: var(--color-muted); }
+.bots-nota { margin: 8px 0; font-size: 12px; color: var(--color-muted); }
+.bots-lista { min-width: 0; }
+.bots-lista table { display: block; width: 100%; border: 0; }
+.bots-lista tbody, .bots-lista th, .bots-lista td { display: block; min-width: 0; border: 0; overflow-wrap: anywhere; }
+.bots-lista tr { min-width: 0; margin-top: 12px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-subtle); overflow-wrap: anywhere; }
+.bots-lista th { text-align: left; }
+.bots-lista tbody th { font-weight: 600; color: var(--color-ink); }
+.bots-lista thead th button { min-height: 24px; padding: 0;border: 0; background: none; color: inherit; font-weight: inherit; }
+.bots-lista thead th[aria-sort] { color: var(--color-ink); }
+.bots-lista td::before { content: attr(data-rotulo); font-size: 12px; color: var(--color-muted); }
+.bots-lista td > div { min-width: 0; }
+.bots-lista ul { list-style: none; margin: 0; padding: 0; }
+.bots-lista b { font-weight: 700; color: var(--color-ink); }
+.bots-num { font-variant-numeric: tabular-nums; }
+.bots-lista td:is([data-col="tokens"], [data-col="custo"], [data-col="sessoes"]) > div { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 599px) {
+  .bots-longo { display: none; }
+  .bots-curto { display: inline; }
+}
+@media (max-width: 600px) {
+  .bots-resumo > .card { padding-left: 8px; padding-right: 8px; }
+  .bots-resumo dd { font-size: 16px; }
+}
+
+@media (max-width: 899px) {
+  /* do cabeçalho ficam só os três botões de ordem, em linha */
+  .bots-lista thead { display: block; }
+  .bots-lista thead tr { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; border: 0; background: none; }
+  .bots-lista thead th { display: none; }
+  .bots-lista thead th:is([data-col="custo"], [data-col="sessoes"], [data-col="ultima"]) { display: block; padding: 0; }
+  .bots-lista thead th button { min-height: 44px; min-width: 44px; padding: 0 12px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); font-size: 12px; }
+  /* o cartão: nome e custo no topo; cada campo com o rótulo à esquerda, o valor à direita e um filete */
+  .bots-lista tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+  .bots-lista tbody th { grid-area: 1 / 1; padding: 0 0 8px; }
+  .bots-lista td { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 88px) minmax(0, 1fr); gap: 8px; padding: 6px 0; border-top: 1px solid var(--color-border); }
+  .bots-lista td > div { text-align: right; }
+  .bots-lista td[data-col="custo"] { display: block; grid-area: 1 / 2; padding: 0 0 8px; border-top: 0; }
+  .bots-lista td[data-col="custo"]::before { content: none; }
+}
+
+@media (min-width: 900px) {
+  .bots-resumo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bots-lista table { display: table; table-layout: fixed; border-collapse: collapse; background: var(--color-subtle); border: 1px solid var(--color-border); }
+  .bots-lista tbody { display: table-row-group; }
+  .bots-lista tr { display: table-row; }
+  .bots-lista th, .bots-lista td { display: table-cell; padding: 8px 6px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+  .bots-lista thead th { font-size: 12px; font-weight: 500; color: var(--color-muted); }
+  .bots-lista thead th:is([data-col="tokens"], [data-col="custo"], [data-col="sessoes"]) { text-align: right; }
+  .bots-lista td::before { content: none; }
+  .bots-lista thead th[data-col="bot"] { width: 10%; }
+  .bots-lista thead th[data-col="onde"] { width: 19%; }
+  .bots-lista thead th[data-col="como"] { width: 18%; }
+  .bots-lista thead th[data-col="tokens"] { width: 14%; }
+  .bots-lista thead th[data-col="custo"] { width: 11%; }
+  .bots-lista thead th[data-col="sessoes"] { width: 8%; }
+  .bots-lista thead th[data-col="ultima"] { width: 9%; }
+}

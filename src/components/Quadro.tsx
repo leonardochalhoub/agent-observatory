@@ -19,6 +19,7 @@ import { contagem, dataCurta, diaDoMarco, dicaDoMarco, int, ROTULO_DO_MARCO, usd
 import { useIdioma } from "./Idioma";
 import { usePausa } from "./giro";
 import { gravaNoQuadro, mostraVazia, TAG, textoDoPe } from "./revisao";
+import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import { BotaoTirar, ConfirmaTirar, FalhaTirar } from "./TirarCartao";
 import { Vigia } from "./Vigia";
 import "./quadro.css";
@@ -243,7 +244,7 @@ function Meta({ c, agora, marcas, passo }: { c: Item; agora: number; marcas: Ach
   );
 }
 
-function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory }: { c: Item; agora: number; achado?: Achado; confirmando: boolean; emAndamento: boolean; factory: string | null }) {
+function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory, chave }: { chave: string | undefined; c: Item; agora: number; achado?: Achado; confirmando: boolean; emAndamento: boolean; factory: string | null }) {
   // o passo vivo mais antigo, só em Em andamento; a dica do cartão é escrita pela Meta (sem `title` aqui)
   const passo = emAndamento ? c.agora?.[0] : undefined;
   const motivo = textoDoMotivo(c);
@@ -264,6 +265,7 @@ function CartaoQuadro({ c, agora, achado, confirmando, emAndamento, factory }: {
           ))}
         </span>
       )}
+      <Sigla numero={c.numero} chave={chave} />
       <span className="quadro-cabeca">
         <span aria-hidden="true" className="quadro-icone">
           {ICONE_ESTADO[c.estado.codigo]}
@@ -786,12 +788,10 @@ export function CabecaColuna({ c, periodo, id, texto, muda, filtrados, emUso, se
         <span className="sr-only">{` ${c.total === 1 ? t("tarefa") : t("tarefas")}`}</span>
       </p>
       {(c.cartoes.length > 0 || emUso) && <FiltroColuna coluna={traduz(c.nome)} texto={texto} ficam={filtrados.length} total={c.cartoes.length} muda={muda} emUso={setEmUso} />}
-      <div className="quadro-linha">
-        <p className="quadro-resumo" data-testid="coluna-resumo">
-          {resumo(c, periodo)}
-        </p>
-        {selo !== null && <SeloOrdem automatica={selo} volta={volta} desfaz={desfaz} />}
-      </div>
+      <p className="quadro-resumo" data-testid="coluna-resumo">
+        {resumo(c, periodo)}
+      </p>
+      {selo !== null && <SeloOrdem automatica={selo} volta={volta} desfaz={desfaz} />}
       {(aberta || quantos < filtrados.length) && (
         <button type="button" className="quadro-mais" data-testid="coluna-mais" aria-expanded={aberta} aria-label={aberta ? t("Recolher") : t("Ver todas ({n})", { n: texto ? filtrados.length : c.total })} ref={botao} onClick={alterna}>
           <span className="quadro-mais-texto">{aberta ? t("Recolher") : t("Ver todas")}</span>
@@ -913,6 +913,7 @@ interface PropsColuna {
   atualiza: () => void;
   aoFalhar: (falha: Falha | null) => void;
   altura?: number;
+  siglas: Chaves;
 }
 
 interface Falha {
@@ -930,7 +931,7 @@ interface Mudanca {
   ordem: number[];
 }
 
-function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar, altura }: PropsColuna) {
+function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolhida, pausa, aoFiltrar, selo, aoMover, volta, desfaz, atualiza, aoFalhar, altura, siglas }: PropsColuna) {
   const id = useId();
   const [pedida, setAberta] = useState(false);
   const secao = useRef<HTMLElement>(null);
@@ -984,7 +985,12 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
     acompanha();
     window.addEventListener("scroll", acompanha, { passive: true });
     window.addEventListener("resize", acompanha);
+    // a página muda de altura sem rolar (filtro, dado novo, aviso): o cabeçalho acompanha (B-14)
+    const observa = new ResizeObserver(acompanha);
+    observa.observe(document.body);
+    observa.observe(coluna);
     return () => {
+      observa.disconnect();
       window.removeEventListener("scroll", acompanha);
       window.removeEventListener("resize", acompanha);
       cab.style.transform = "";
@@ -1004,7 +1010,7 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
     devolve.current = aberta;
     // globals.css desliga animação e transição: o giro da setinha sai por animate
     if (!pausa && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-      botao.current?.querySelector("svg")?.animate([{ transform: `rotate(${aberta ? 180 : 0}deg)` }, { transform: `rotate(${aberta ? 0 : 180}deg)` }], { duration: 200, easing: "ease-out" });
+      botao.current?.querySelector("svg")?.animate([{ transform: `rotate(${aberta ? 180 : 0}deg)` }, { transform: `rotate(${aberta ? 0 : 180}deg)` }], { duration: 150, easing: "ease-out" });
     setAberta(!aberta);
   };
 
@@ -1014,7 +1020,7 @@ function ColunaQuadro({ c: viva, factory, passa, semNada, periodo, agora, escolh
   const separa = c.id === "esperando" && aberta && voce.length > 0 && outra.length > 0;
   const anel = temAnel(c) ? (gira(vista) ? "gira" : "parado") : undefined;
   const face = (emAndamento: boolean) => (i: Item, achado: Achado | undefined, confirmando: boolean) => (
-    <CartaoQuadro c={i} agora={agora} achado={achado} confirmando={confirmando} emAndamento={emAndamento} factory={factory} />
+    <CartaoQuadro c={i} agora={agora} achado={achado} confirmando={confirmando} emAndamento={emAndamento} factory={factory} chave={siglas[i.numero]} />
   );
 
   return (
@@ -1087,6 +1093,7 @@ function lugaresDe(caixa: HTMLElement | null): { els: Map<number, HTMLElement>; 
 export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tentar, altura }: { dados: Dados | null; factory: string | null; passa?: Passa; semNada: boolean; pendente: boolean; falhou: boolean; tentar: () => void; altura?: number }) {
   useIdioma();
   const [pausa] = usePausa();
+  const siglas = useSiglas();
   const id = useId();
   const [escolhida, setEscolhida] = useState<IdColuna | null>(null);
   const { fala, anuncia } = useFala();
@@ -1247,6 +1254,7 @@ export function Quadro({ dados, factory, passa, semNada, pendente, falhou, tenta
               atualiza={tentar}
               aoFalhar={setFalha}
               altura={altura}
+              siglas={siglas}
             />
           ))}
         </div>

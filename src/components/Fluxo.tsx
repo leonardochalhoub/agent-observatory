@@ -6,6 +6,7 @@ import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, int } from "./format";
 import { pedidoDoPeriodo, usePeriodo } from "./FactoryNoTopo";
+import { Sigla, useSiglas, type Chaves } from "./Sigla";
 import "./fluxo.css";
 
 const AO_VIVO_MS = 15_000;
@@ -148,7 +149,7 @@ function Numero({ etapa, unidade }: { etapa: Etapa; unidade?: [Chave, Chave] }) 
 }
 
 /** A lista de uma etapa, em partes de dez. */
-function Lista({ id, nome, etapa, fechar }: { id: IdEtapa; nome: string; etapa: Etapa; fechar: () => void }) {
+function Lista({ id, nome, etapa, fechar, siglas }: { siglas: Chaves; id: IdEtapa; nome: string; etapa: Etapa; fechar: () => void }) {
   const [quantos, setQuantos] = useState(PARTE);
   return (
     <>
@@ -167,12 +168,17 @@ function Lista({ id, nome, etapa, fechar }: { id: IdEtapa; nome: string; etapa: 
             <p>{t("Nenhum item agora.")}</p>
           ) : (
             <ul>
-              {etapa.itens.slice(0, quantos).map((item, i) => (
-                <li key={i}>
-                  {item.href ? <a href={item.href}>{item.texto}</a> : item.texto}
-                  {[item.worker, item.especialista, item.desde && t("desde {data}", { data: dataCurta(item.desde) })].filter(Boolean).map((parte) => ` · ${parte}`)}
-                </li>
-              ))}
+              {etapa.itens.slice(0, quantos).map((item, i) => {
+                // a lição não é o nome de uma tarefa: fica sem sigla
+                const numero = id === "retorno" ? undefined : item.href?.match(/^\/tarefas\/(\d+)/)?.[1];
+                return (
+                  <li key={i}>
+                    {numero && <Sigla numero={Number(numero)} chave={siglas[numero]} />}
+                    {item.href ? <a href={item.href}>{item.texto}</a> : item.texto}
+                    {[item.worker, item.especialista, item.desde && t("desde {data}", { data: dataCurta(item.desde) })].filter(Boolean).map((parte) => ` · ${parte}`)}
+                  </li>
+                );
+              })}
             </ul>
           )}
           {etapa.itens.length > quantos && (
@@ -192,6 +198,7 @@ export function Fluxo({ factory }: { factory?: string }) {
   const aoVivo = useLiveCalmo(AO_VIVO_MS);
   const { data, falhou, tentar } = useBusca<RespostaFluxo>(`/api/factories/fluxo?${pedidoDoPeriodo(escolha)}${factory ? `&factory=${encodeURIComponent(factory)}` : ""}`, aoVivo);
   const [recolhido, setRecolhido] = useState(false);
+  const siglas = useSiglas();
   const [aberta, setAberta] = useState<IdEtapa | null>(null);
   const secao = useRef<HTMLElement>(null);
   const base = useId();
@@ -329,7 +336,7 @@ export function Fluxo({ factory }: { factory?: string }) {
       </div>
       {!recolhido && desenho}
       <div id={idLista} data-testid="fluxo-lista" className="fluxo-lista" hidden={!aberta || !etapas || recolhido}>
-        {aberta && etapas && <Lista key={aberta} id={aberta} nome={nomeDaEtapa(aberta)} etapa={etapas[aberta]} fechar={fechar} />}
+        {aberta && etapas && <Lista key={aberta} id={aberta} nome={nomeDaEtapa(aberta)} etapa={etapas[aberta]} fechar={fechar} siglas={siglas} />}
       </div>
     </section>
   );
