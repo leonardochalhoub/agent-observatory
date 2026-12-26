@@ -33,9 +33,9 @@ security_class: (none)
 source_action_item: (none)
 tracker_ref: (none)
 execution_backend: any
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Lia
+signed_off_at: 2026-12-26T11:49:58Z
 accepted: false
 accepted_by: (none)
 accepted_at: (none)
@@ -43,6 +43,7 @@ evidence_refs: []
 
 tests:
   na: "teste comitado antes da assinatura"
+signed_off_sig: hmac-sha256-v3:705d1b9b:288b64fdeb07723a1f57329797c7529d6a6a1cc31b213e5ffe26113e1ec13521
 ---
 
 # Acabamento dos botões e do relatório impresso
