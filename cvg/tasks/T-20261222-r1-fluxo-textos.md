@@ -40,6 +40,13 @@ tests:
 signed_off_by: supervisor:Otto
 signed_off_at: 2026-12-26T05:16:36Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:a357adaff41eb2166b11ac84902cee6c0f6faa0d221032e23d2fc86890e0a011
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T05:24:29Z
+accepted_tier: 1
+accepted_attempt_id: 82aa027b-53f9-4b64-9316-d98a6888d7cf
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:a357adaff41eb2166b11ac84902cee6c0f6faa0d221032e23d2fc86890e0a011
+acceptance_record_digest: sha256:20de3c7d0e37c8e612c91a6b79000a5065e726f71aeec1c23905e7f7ce777738
 ---
 
 # Fluxo da Factory: textos da imagem
