@@ -39,9 +39,9 @@ execution_backend: any
 signed_off: true
 signed_off_by: dono:item-335:e4809
 signed_off_at: 2026-12-26T11:57:05Z
-accepted: false
-accepted_by: (none)
-accepted_at: (none)
+accepted: true
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T12:10:54Z
 evidence_refs: []
 
 tests:
@@ -50,6 +50,10 @@ tests:
     - tests/e2e/convite.spec.ts
     - tests/unit/pessoas-tela.spec.ts
 signed_off_sig: hmac-sha256-v3:705d1b9b:2d840ee4ee1c9c73e961c6eb11cb138aee27410377a94cee34a8a37f12eb3ca7
+accepted_tier: 1
+accepted_attempt_id: 04925d81-8175-42df-a342-b2ba9e083b88
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:2d840ee4ee1c9c73e961c6eb11cb138aee27410377a94cee34a8a37f12eb3ca7
+acceptance_record_digest: sha256:a87c52ead55aaaa2c74f19c5cf326ff9307879eda08591f6b16515d3b10773a2
 ---
 
 # Convite, lista de pessoas e subtarefas como na amostra aprovada
