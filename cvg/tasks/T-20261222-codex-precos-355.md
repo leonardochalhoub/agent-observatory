@@ -17,13 +17,19 @@ touches_paths:
   - tests/unit/pricing.spec.ts
 creates_paths: []
 signed_off: true
-accepted: false
+accepted: true
 tests:
   paths:
     - tests/unit/pricing.spec.ts
 signed_off_by: dono:item-355:e5139
 signed_off_at: 2026-12-26T15:26:00Z
 signed_off_sig: hmac-sha256-v3:705d1b9b:f9df083c179de2ee8ded8587bb2040b0227e4ae78120a4adb38bfa1a8c00a662
+accepted_by: leochalhoub
+accepted_at: 2026-12-26T15:29:47Z
+accepted_tier: 1
+accepted_attempt_id: b76f43a0-ecb1-4380-833e-4caeeb7b0696
+accepted_authorization_ref: hmac-sha256-v3:705d1b9b:f9df083c179de2ee8ded8587bb2040b0227e4ae78120a4adb38bfa1a8c00a662
+acceptance_record_digest: sha256:6842f4414f96b6bfbf44d46ec36ee1c3770319c87cc1596fa458ed08482922dd
 ---
 
 # Custo dos modelos Luna e Sol
