@@ -8,6 +8,7 @@ const PAGINAS: Nomes[] = [
   ["desempenho", "desempeno", "performance"],
   ["execucoes", "ejecuciones", "runs"],
   ["ingestao", "ingesta", "ingestion"],
+  ["linhagem", "linaje", "lineage"],
   ["lista", "lista", "list"],
   ["tarefas", "tareas", "tasks"],
   ["tipos-de-tarefas", "tipos-de-tareas", "task-types"],

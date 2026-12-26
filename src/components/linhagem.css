@@ -1,0 +1,107 @@
+/* Linhagem: tudo escopado em .linhagem, para as regras de elemento não mexerem nas outras telas. Cores só por tokens de globals.css (claro e escuro). */
+.linhagem,
+.linhagem *,
+.linhagem *::before,
+.linhagem *::after { box-sizing: border-box; }
+.linhagem { color: var(--color-body); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.linhagem :focus-visible { outline: 2px solid var(--color-strong); outline-offset: 2px; }
+.linhagem button { font: inherit; color: var(--color-ink); background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+.linhagem p { margin: 0; }
+.linhagem h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0; color: var(--color-ink); }
+.linhagem h2 { font-size: 16px; line-height: 24px; font-weight: 600; margin: 0; color: var(--color-ink); }
+.linhagem h3 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 0; color: var(--color-ink); }
+.linhagem section { margin-top: 28px; min-width: 0; }
+
+/* cabeçalho da página: a frase tem 72 caracteres de largura */
+.linhagem .frase { margin: 4px 0 0; color: var(--color-muted); max-width: 72ch; }
+.linhagem .ajuda { margin: 4px 0 8px; color: var(--color-muted); max-width: 72ch; }
+
+/* lista das tabelas: uma linha por tabela; a escolhida tem fundo --color-subtle e contorno de 2 px na cor de tinta */
+.linhagem ul.tabelas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.linhagem .tabela { display: grid; grid-template-columns: minmax(0, 170px) minmax(0, 1fr) auto minmax(0, 200px); grid-template-areas: "nome funcao qtd marca"; align-items: center; gap: 4px 16px; width: 100%; min-height: 24px; padding: 6px 12px; text-align: left; background: transparent; border: 2px solid transparent; border-radius: var(--radius-md); }
+.linhagem .tabela[aria-pressed="true"] { background: var(--color-subtle); border-color: var(--color-ink); }
+.linhagem .tabela .nome { grid-area: nome; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600; color: var(--color-ink); }
+.linhagem .tabela .funcao { grid-area: funcao; color: var(--color-muted); min-width: 0; }
+.linhagem .tabela .qtd { grid-area: qtd; color: var(--color-muted); white-space: nowrap; }
+.linhagem .tabela .marca-tab { grid-area: marca; }
+@media (max-width: 900px) {
+  .linhagem .tabela { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome qtd" "funcao funcao" "marca marca"; }
+}
+@media (max-width: 1199px) { .linhagem .tabela { min-height: 44px; } }
+.linhagem .marca-tab { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-body); }
+.linhagem .ic { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.linhagem .ic-ok { color: var(--ok-t); }
+.linhagem .ic-alerta { color: var(--color-warn); }
+
+/* diagrama: três colunas a partir de 1200 px; abaixo, empilhadas */
+.linhagem .diagrama { position: relative; margin-top: 12px; }
+.linhagem .escolha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 32px; margin-bottom: 12px; }
+.linhagem .escolha-txt { color: var(--color-body); overflow-wrap: anywhere; }
+.linhagem .escolha .limpar { min-height: 24px; }
+@media (max-width: 1199px) { .linhagem .escolha .limpar { min-height: 44px; } }
+.linhagem .colunas-3 { display: grid; gap: 24px; align-items: start; }
+@media (min-width: 1200px) { .linhagem .colunas-3 { grid-template-columns: minmax(0, 1fr) 230px minmax(0, 1fr); column-gap: 88px; } }
+.linhagem .lado { min-width: 0; }
+.linhagem .cab-lado { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-bottom: 8px; }
+.linhagem .cab-lado .vem { font-size: 12px; color: var(--color-muted); }
+.linhagem .raiz { align-self: start; position: relative; z-index: 1; padding: 12px; background: var(--color-subtle); border: 2px solid var(--color-ink); border-radius: var(--radius-lg); display: grid; gap: 4px; }
+.linhagem .raiz .rotulo { font-size: 12px; color: var(--color-muted); }
+.linhagem .raiz .nome-raiz { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 16px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
+.linhagem .raiz .funcao-raiz, .linhagem .raiz .qtd { color: var(--color-muted); }
+.linhagem .expande { min-height: 24px; margin-top: 4px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 1199px) { .linhagem .expande { min-height: 44px; } }
+.linhagem .vazio { margin: 4px 0; color: var(--color-muted); }
+
+/* árvore: cada nível 16 px à direita; o nó é uma linha com nome, selo e a coluna que liga */
+.linhagem ul.arvore { list-style: none; margin: 4px 0 0; padding: 0; }
+.linhagem ul.arvore ul { list-style: none; margin: 0 0 0 16px; padding: 0; }
+.linhagem li.no { margin-top: 6px; min-width: 0; }
+.linhagem .no-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 36px; padding: 4px 8px; background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.linhagem .no-nome { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.linhagem .no-nome.tab { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: var(--color-ink); }
+.linhagem .no-det { font-size: 12px; color: var(--color-muted); }
+.linhagem .selo { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; padding: 1px 6px; border: 1px solid var(--color-border); border-radius: 4px; color: var(--color-body); background: var(--color-canvas); }
+
+/* faixa laranja: a tabela não tem nenhuma coluna com origem comprovada */
+.linhagem .faixa { display: flex; gap: 8px; align-items: flex-start; margin-top: 4px; padding: 8px 10px; background: var(--color-canvas); border-left: 3px solid var(--color-warn); border-radius: var(--radius-sm); }
+.linhagem .faixa .ic { margin-top: 3px; }
+.linhagem .faixa-txt { color: var(--color-body); font-size: 13px; }
+
+/* colunas da tabela escolhida: filtro e contador acima; cada coluna é uma linha */
+.linhagem .colunas-tit { margin-top: 24px; }
+.linhagem .filtro { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; margin: 4px 0 8px; }
+.linhagem .filtro label { display: grid; gap: 4px; font-size: 12px; color: var(--color-muted); }
+.linhagem .filtro input { font: inherit; color: var(--color-body); background: var(--color-subtle); border: 1px solid var(--color-control-border); border-radius: 4px; padding: 4px 8px; min-height: 24px; width: min(280px, 100%); }
+.linhagem .filtro .contador { margin: 0; color: var(--color-muted); white-space: nowrap; }
+@media (max-width: 899px) { .linhagem .filtro input { min-height: 44px; } }
+.linhagem table.colunas { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.linhagem table.colunas th, .linhagem table.colunas td { padding: 6px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--color-border); }
+.linhagem table.colunas th { font-size: 12px; font-weight: 500; color: var(--color-muted); }
+.linhagem table.colunas .botao-col { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; text-align: left; min-height: 24px; padding: 2px 6px; background: transparent; border: 2px solid transparent; border-radius: 4px; }
+.linhagem table.colunas .botao-col[aria-pressed="true"] { background: var(--color-subtle); border-color: var(--color-ink); }
+.linhagem table.colunas tr[hidden] { display: none; }
+.linhagem .chave { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.linhagem .sem { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+/* abaixo de 900 px: cada coluna é uma linha de duas linhas (nome, tipo e papel; origem), com alvo de 44 px */
+@media (max-width: 899px) {
+  .linhagem table.colunas thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .linhagem table.colunas, .linhagem table.colunas tbody { display: block; width: 100%; }
+  .linhagem table.colunas tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "nome tipo papel" "origem origem origem"; align-items: center; column-gap: 12px; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--color-border); }
+  .linhagem table.colunas td { display: block; min-width: 0; padding: 0; border: 0; }
+  .linhagem table.colunas td:nth-child(1) { grid-area: nome; }
+  .linhagem table.colunas td:nth-child(2) { grid-area: tipo; }
+  .linhagem table.colunas td:nth-child(3) { grid-area: papel; }
+  .linhagem table.colunas td:nth-child(3)::before { content: "· "; color: var(--color-muted); }
+  .linhagem table.colunas td:nth-child(4) { grid-area: origem; font-size: 13px; }
+  .linhagem table.colunas .botao-col { min-height: 44px; width: 100%; padding: 2px 0; }
+}
+
+/* parecer: a leitura tem 72 caracteres de largura */
+.linhagem section.card { background: var(--color-subtle); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
+.linhagem .assin { margin-top: 4px; font-size: 13px; color: var(--color-muted); max-width: 72ch; }
+.linhagem dl.parecer { max-width: 72ch; margin: 8px 0 0; }
+.linhagem dl.parecer dt { margin-top: 12px; font-weight: 600; color: var(--color-ink); }
+.linhagem dl.parecer dd { margin: 4px 0 0; }
+.linhagem .resp { font-weight: 600; }
+.linhagem dl.parecer ol, .linhagem dl.parecer ul { margin: 4px 0 0; padding-left: 20px; }
+.linhagem dl.parecer li + li { margin-top: 4px; }

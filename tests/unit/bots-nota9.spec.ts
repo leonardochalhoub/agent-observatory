@@ -38,7 +38,7 @@ const NOVOS = [
   "{n} chamada sem nome de modelo",
   "{n} chamadas sem nome de modelo",
   // T-20261222-bots-nota9-b
-  "Ver mais",
+  "Ver mais ({n})",
   "do primeiro ao último registro",
   "{p} do custo",
   "menos de 1% do custo",
@@ -97,6 +97,14 @@ describe("bots-nota9", () => {
   test("BN-U2 as medidas de duração vêm de src/lib/medidas.ts; o servidor não tem cópia da conta de quantil", () => {
     expect(ler("src/server/bots.ts")).toMatch(/from "\.\.\/lib\/medidas"/);
     expect(ler("src/server/bots.ts")).not.toMatch(/length - 1\) \*/);
+  });
+
+  test("BN-U7 a linha na base do cabeçalho fixo usa o token de borda do tema, sem cor fixa", () => {
+    // T-20261222-bots-nota9-e: a regra do cabeçalho traz a linha de baixo com var(--color-border)
+    const css = ler("src/components/bots.css");
+    const regra = /\.bots-gaveta header \{[^}]*\}/.exec(css)?.[0] ?? "";
+    expect(regra, "regra do cabeçalho").not.toBe("");
+    expect(regra).toMatch(/border-bottom: 1px solid var\(--color-border\)/);
   });
 
   test("BN-U3 os textos novos estão nos três idiomas, com os mesmos lugares, e sem texto de tela solto no JSX", () => {
