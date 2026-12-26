@@ -37,9 +37,10 @@ evidence_refs: []
 tests:
   paths:
     - tests/e2e/finops-topo.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Amélia
+signed_off_at: 2026-12-26T19:51:03Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:8126ffc3aa0bd99be26652168e700d775b98727084d3eb47e90a7693b9e872ad
 ---
 Papel: worker Nina | especialista-telas.
 
