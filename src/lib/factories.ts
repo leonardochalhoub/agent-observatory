@@ -106,6 +106,22 @@ export function emOrdem<T extends TarefaDaFactory>(tarefas: T[]): T[] {
   });
 }
 
+// 5,0 a 9,0 s de 0,1 em 0,1: 41 tempos; com mais de 41 factories eles se repetem
+const PASSOS = 41;
+
+/** A duração do brilho de cada factory, em segundos: sai do id, não se repete e não depende da ordem recebida. */
+export function temposDoBrilho(ids: string[]): Record<string, number> {
+  const usados = new Set<number>();
+  const tempos: Record<string, number> = {};
+  for (const id of [...ids].sort()) {
+    let passo = [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % PASSOS;
+    while (usados.has(passo) && usados.size < PASSOS) passo = (passo + 1) % PASSOS;
+    usados.add(passo);
+    tempos[id] = (50 + passo) / 10;
+  }
+  return tempos;
+}
+
 /** "1 tarefa", "2 tarefas", "1.188 execuções": o número e a palavra no idioma escolhido, a palavra no singular só para 1. As palavras são chaves da tabela. */
 export function plural(n: number, um: Chave, varios: Chave): string {
   return `${n.toLocaleString(localAtual())} ${t(n === 1 ? um : varios)}`;
