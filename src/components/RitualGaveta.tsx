@@ -1,10 +1,10 @@
 "use client";
 // A gaveta de um cartão da agenda (304): `<dialog>` nativo com título, dia, início, duração e pauta, e as ações do cartão.
 // Só manda ao pai o que o usuário mudou (`Salvar` sem mudança só fecha). Esc fecha e o `onClose` devolve o foco ao cartão, no pai.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { diaCurto, diaDaSemana, horaDoDia, minutos } from "./format";
 import { montaConvite, nomeDoConvite } from "@/lib/convite";
-import { t, type Chave } from "@/lib/idioma";
+import { datas, t, type Chave } from "@/lib/idioma";
 import { HORA_FINAL, HORA_INICIAL, PASSO, PASSOS_DE_DURACAO, type Campos, type Tipo } from "@/lib/rituais";
 import type { Cartao } from "@/server/agile/rituais";
 
@@ -46,6 +46,13 @@ export function RitualGaveta({ cartao, factory, sugerido, razao, uteis, erroDeCa
   const duracaoRef = useRef<HTMLSelectElement>(null);
   const pautaRef = useRef<HTMLTextAreaElement>(null);
   const aberta = cartao !== null;
+  // o dia e a hora do último arquivo baixado; o texto sai de `t` a cada desenho
+  const [baixado, setBaixado] = useState<{ dia: string; inicio: number } | null>(null);
+  const avisoRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setBaixado(null), [cartao?.chave]);
+  useEffect(() => {
+    if (baixado) avisoRef.current?.scrollIntoView({ block: "nearest" });
+  }, [baixado]);
 
   // a gaveta é `<dialog>` nativo: abre como modal e o foco vai a Aceitar (sugestão) ou ao Título
   useEffect(() => {
@@ -76,11 +83,12 @@ export function RitualGaveta({ cartao, factory, sugerido, razao, uteis, erroDeCa
   const baixarConvite = () => {
     if (!cartao || !tituloRef.current || !diaRef.current || !inicioRef.current || !duracaoRef.current || !pautaRef.current) return;
     const dia = diaRef.current.value;
+    const inicio = Number(inicioRef.current.value);
     const texto = montaConvite({
       uid: `${cartao.chave.replace(/@/g, "-")}.${uteis[0]}.${factory}@agent-observatory`,
       titulo: tituloRef.current.value.trim() || t(NOME[cartao.tipo]),
       dia,
-      inicio: Number(inicioRef.current.value),
+      inicio,
       duracao: Number(duracaoRef.current.value),
       pauta: pautaRef.current.value,
       agora: new Date(),
@@ -94,6 +102,7 @@ export function RitualGaveta({ cartao, factory, sugerido, razao, uteis, erroDeCa
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    setBaixado({ dia, inicio });
   };
 
   return (
@@ -148,6 +157,30 @@ export function RitualGaveta({ cartao, factory, sugerido, razao, uteis, erroDeCa
             </div>
           </div>
           {erroDeCampos && <p role="alert">{t("Não foi possível gravar. Confira os campos.")}</p>}
+          <div className="gaveta-convite">
+            <button type="button" onClick={baixarConvite} aria-describedby="gaveta-convite-dica">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M8 2.5v8 M4.5 7.5 8 11l3.5-3.5 M3 13.5h10" />
+              </svg>
+              {t("Baixar convite (.ics)")}
+            </button>
+            <p id="gaveta-convite-dica">{t("Baixa um arquivo de agenda. Nada é enviado.")}</p>
+            <div ref={avisoRef} role="status">
+              {baixado && (
+                <>
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 8.5 6.5 12 13 4.5" />
+                  </svg>
+                  <span>
+                    {t("Convite baixado: {d}, {h} (horário de São Paulo).", {
+                      d: `${diaDaSemana(baixado.dia)}, ${datas(baixado.dia.split("-").reverse().join("/"))}`,
+                      h: horaDoDia(baixado.inicio),
+                    })}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
           <div className="agenda-acoes">
             {sugerido && (
               <button ref={aceitarRef} type="button" className="agenda-principal" onClick={() => aoAgir("aceitar")}>
@@ -156,9 +189,6 @@ export function RitualGaveta({ cartao, factory, sugerido, razao, uteis, erroDeCa
             )}
             <button type="submit" className={sugerido ? undefined : "agenda-principal"}>
               {t("Salvar")}
-            </button>
-            <button type="button" onClick={baixarConvite}>
-              {t("Baixar convite")}
             </button>
             <button type="button" onClick={() => aoAgir("cancelar")}>
               {t("Cancelar o ritual")}

@@ -233,7 +233,7 @@ export function Subtarefas({ numero, pontos, escala }: { numero: number; pontos:
                           <span className="sub-rotulo">{t("Editar")}</span>
                         </button>
                         <span className="sub-dados">
-                          <span>{t(NOMES[s.situacao])}</span>
+                          <span data-situacao={s.situacao}>{t(NOMES[s.situacao])}</span>
                           <Prazo s={s} />
                           <span>{s.pontos === null ? t("sem pontos") : contagem(s.pontos, "1 ponto", "{n} pontos")}</span>
                           <Quem id={s.pessoa} pessoas={pessoas} />

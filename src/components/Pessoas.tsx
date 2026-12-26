@@ -192,7 +192,12 @@ export function Pessoas({ cab, dados }: { cab: ReactNode; dados: Arvore | null }
       <section className="gente">
         <div className="gente-topo">
           <h2>{t("Pessoas")}</h2>
-          <p>{t("Fica só neste computador")}</p>
+          <p>
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 7.5h8v6H4z M5.5 7.5V5.2a2.5 2.5 0 0 1 5 0v2.3" />
+            </svg>
+            {t("Fica só neste computador")}
+          </p>
           <button
             ref={adiciona}
             type="button"
@@ -226,9 +231,9 @@ export function Pessoas({ cab, dados }: { cab: ReactNode; dados: Arvore | null }
                 <span className="gente-quem">
                   <b>{p.nome}</b>
                   <span>{p.papel}</span>
-                  <span>{p.contato ?? t("sem contato")}</span>
-                  <span>{quantas(p.id)}</span>
                 </span>
+                <span className="gente-contato" data-falta={p.contato === null || undefined}>{p.contato ?? t("sem contato")}</span>
+                <span className="gente-conta">{quantas(p.id)}</span>
                 <span className="gente-acoes">
                   <button
                     type="button"
