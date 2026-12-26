@@ -42,9 +42,10 @@ tests:
     - tests/unit/bots-tela.spec.ts
     - tests/unit/docs.spec.ts
     - tests/unit/idioma.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:vigia-guia
+signed_off_at: 2026-12-26T18:21:13Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:5ddb5a31e00e2ebb29f7e03a4cc729d3e4c0f971b0510ecc2d7502f0a8c261a2
 ---
 Papel: worker documentacao-vigia | especialista-telas.
 
