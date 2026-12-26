@@ -5,6 +5,7 @@ import { datas, t, traduz } from "@/lib/idioma";
 import { curto } from "@/lib/numero";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
+import { Fluxo } from "./Fluxo";
 import { dataComAno, dataCurta, dataDoPasso, int, usd, type PassoDoMarco } from "./format";
 import "./factories.css";
 import { AoVivo } from "./AoVivo";
@@ -342,6 +343,7 @@ export function ListaDeFactories() {
           </div>
         )}
         {factories.length === 0 && <Estado tipo="vazio" texto={t("Nenhuma factory declarada ainda. Uma factory se declara no arquivo factories.yaml, na ferramenta da Factory.")} />}
+        <Fluxo />
         <ul data-testid="factory-lista" className="factory-cartoes">
           {naGrade.map((f) => (
             <Cartao key={f.id} f={f} escolha={escolha} instante={instante} brilho={brilhos[f.id]} />
@@ -409,6 +411,7 @@ export function PaginaDaFactory({ id }: { id: string }) {
         <AoVivo dados={certo} />
       </div>
       <p className="factory-resumo-pagina">{resumoDe(f)}</p>
+      <Fluxo factory={f.id} />
       <section aria-label={t("Agora")} className="factory-agora-bloco">
         <p>{fraseAgora(f)}</p>
       </section>
