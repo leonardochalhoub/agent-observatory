@@ -4,7 +4,7 @@
 
 - **Spec (canonical):** `cvg/tasks/T-20261222-codex-precos-355.md`
 - **Contract:** `cvg/execution/T-20261222-codex-precos-355/execution-profile.yaml`
-- **Epoch:** `T-20261222-codex-precos-355@62f8fb6b8c0f`
+- **Epoch:** `T-20261222-codex-precos-355@6ea9dcdcca5a`
 - **Project conventions:** `CLAUDE.md` (read it once; it is the router)
 
 ## Goal
@@ -14,6 +14,7 @@ O painel calcula o custo estimado das sessões Luna e Sol com a tarifa padrão p
 ## You may write ONLY these paths
 
 - `config/prices.json`
+- `tests/unit/pricing.spec.ts`
 
 ## Done means
 

@@ -11,7 +11,7 @@
         "epoch_change"
       ]
     },
-    "epoch": "T-20261222-codex-precos-355@62f8fb6b8c0f",
+    "epoch": "T-20261222-codex-precos-355@6ea9dcdcca5a",
     "grants": [
       {
         "capability": "fs.read",
@@ -27,7 +27,8 @@
         "granted": true,
         "phase": "implement",
         "scope": [
-          "config/prices.json"
+          "config/prices.json",
+          "tests/unit/pricing.spec.ts"
         ]
       },
       {
@@ -49,7 +50,8 @@
         "granted": true,
         "phase": "settle",
         "scope": [
-          "config/prices.json"
+          "config/prices.json",
+          "tests/unit/pricing.spec.ts"
         ]
       },
       {
@@ -291,7 +293,7 @@
     "id": "T-20261222-codex-precos-355",
     "spec_ref": {
       "path": "cvg/tasks/T-20261222-codex-precos-355.md",
-      "sha256": "62f8fb6b8c0fc5b1f9b78061784015a9ea107363b616273f6025e1411f6fa73c"
+      "sha256": "6ea9dcdcca5a99d55061570e0c901b74880e6c8d2be869cdeae2e5cf127ba081"
     }
   },
   "topology": {
