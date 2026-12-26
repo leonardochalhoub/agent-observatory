@@ -30,7 +30,7 @@ test("NB-2 cada período novo vai ao endereço e ao pedido", async ({ page, star
   const c = await cena(page);
   await page.goto(app.url("/"));
   const grupo = page.getByRole("group", { name: "Período", exact: true });
-  for (const [nome, chave] of [["Últimas 24 horas", "24h"], ["Ontem", "ontem"], ["12 meses", "12meses"], ["Geral", "geral"]] as const) {
+  for (const [nome, chave] of [["24 h", "24h"], ["Ontem", "ontem"], ["12 meses", "12meses"], ["Geral", "geral"]] as const) {
     await grupo.getByRole("button", { name: nome, exact: true }).click();
     await expect.poll(() => new URL(page.url()).searchParams.get("periodo")).toBe(chave);
     await expect.poll(() => c.pedidos.dashboard.at(-1)).toBe(chave);

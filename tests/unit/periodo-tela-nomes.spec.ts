@@ -10,7 +10,7 @@ const pares = (l: Exclude<Lingua, "pt">): [string, string][] => {
   const n = NOMES[l];
   return [
     ["Período", n.grupo],
-    ["Últimas 24 horas", n.botoes["24h"]],
+    ["24 h", n.botoes["24h"]],
     ["Ontem", n.botoes.ontem],
     ["12 meses", n.botoes["12meses"]],
     ["Geral", n.botoes.geral],
@@ -33,5 +33,5 @@ test("NT-1 cada nome do grupo, dos botões e do painel é o texto que a tabela d
 });
 
 test("NT-2 o ajudante do português é o próprio texto: os nove botões seguem a ordem da amostra (B-1)", () => {
-  expect(ORDEM("pt")).toEqual(["Últimas 24 horas", "Hoje", "Ontem", "Semana", "Mês", "6 meses", "12 meses", "Geral", "Personalizado"]);
+  expect(ORDEM("pt")).toEqual(["24 h", "Hoje", "Ontem", "Semana", "Mês", "6 meses", "12 meses", "Geral", "Personalizado"]);
 });

@@ -8,9 +8,9 @@ export type Chave = "24h" | "dia" | "ontem" | "semana" | "mes" | "6meses" | "12m
 
 /** Os nomes da tela, na ordem Hoje, Semana, Mês, 6 meses, Personalizado. Os textos novos (Personalizado, Aplicar, De, Até) saem da amostra. */
 export const NOMES: Record<Lingua, { grupo: string; botoes: Record<Chave, string>; painel: string; de: string; ate: string; aplicar: string }> = {
-  pt: { grupo: "Período", botoes: { "24h": "Últimas 24 horas", ontem: "Ontem", "12meses": "12 meses", geral: "Geral", dia: "Hoje", semana: "Semana", mes: "Mês", "6meses": "6 meses", intervalo: "Personalizado" }, painel: "Personalizado", de: "De", ate: "Até", aplicar: "Aplicar" },
-  es: { grupo: "Período", botoes: { "24h": "Últimas 24 horas", ontem: "Ayer", "12meses": "12 meses", geral: "Todo", dia: "Hoy", semana: "Semana", mes: "Mes", "6meses": "6 meses", intervalo: "Personalizado" }, painel: "Personalizado", de: "Desde", ate: "Hasta", aplicar: "Aplicar" },
-  en: { grupo: "Period", botoes: { "24h": "Last 24 hours", ontem: "Yesterday", "12meses": "12 months", geral: "All time", dia: "Today", semana: "Week", mes: "Month", "6meses": "6 months", intervalo: "Custom" }, painel: "Custom", de: "From", ate: "To", aplicar: "Apply" },
+  pt: { grupo: "Período", botoes: { "24h": "24 h", ontem: "Ontem", "12meses": "12 meses", geral: "Geral", dia: "Hoje", semana: "Semana", mes: "Mês", "6meses": "6 meses", intervalo: "Personalizado" }, painel: "Personalizado", de: "De", ate: "Até", aplicar: "Aplicar" },
+  es: { grupo: "Período", botoes: { "24h": "24 h", ontem: "Ayer", "12meses": "12 meses", geral: "Todo", dia: "Hoy", semana: "Semana", mes: "Mes", "6meses": "6 meses", intervalo: "Personalizado" }, painel: "Personalizado", de: "Desde", ate: "Hasta", aplicar: "Aplicar" },
+  en: { grupo: "Period", botoes: { "24h": "24 h", ontem: "Yesterday", "12meses": "12 months", geral: "All time", dia: "Today", semana: "Week", mes: "Month", "6meses": "6 months", intervalo: "Custom" }, painel: "Custom", de: "From", ate: "To", aplicar: "Apply" },
 };
 
 /** As três línguas da tela: cada teste que mostra texto roda nas três. */
