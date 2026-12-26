@@ -51,9 +51,10 @@ tests:
   paths:
     - tests/unit/linhagem.spec.ts
     - tests/e2e/linhagem.spec.ts
-signed_off: false
-signed_off_by: (none)
-signed_off_at: (none)
+signed_off: true
+signed_off_by: supervisor:Dora
+signed_off_at: 2026-12-26T14:58:26Z
+signed_off_sig: hmac-sha256-v3:705d1b9b:ce3b930a210196857befd1fc44aa67816831eee7113e8100662a4c7ab466c824
 ---
 Papel: worker Iris | especialista-telas; leia a definição dela e atue como tal.
 
