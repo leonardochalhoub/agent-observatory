@@ -2,7 +2,7 @@
 # Source of truth: frontmatter in each tasks/T-*.md
 schema_version: 1
 last_rebuilt: 2026-12-26T02:33:14Z
-graph_revision_digest: sha256:e1cc9b9fbf6b327e1d11ef37296761861967b7498c32006e63facd26929c18ea
+graph_revision_digest: sha256:f62aa3497e1a0e2285152750b665abbdb22b16a635c40d66626fcaca80c3815f
 
 tasks:
 - id: T-20261213-cartao-agente
@@ -1219,6 +1219,12 @@ tasks:
   validator_version: 2
 - id: T-20261222-agenda-984-305-c2
   path: cvg/tasks/T-20261222-agenda-984-305-c2.md
+  status: ready
+  effort: S
+  last_validated: 2026-12-26T02:33:14Z
+  validator_version: 2
+- id: T-20261222-agenda-na-hora
+  path: cvg/tasks/T-20261222-agenda-na-hora.md
   status: ready
   effort: S
   last_validated: 2026-12-26T02:33:14Z
@@ -2669,6 +2675,12 @@ tasks:
   effort: S
   last_validated: 2026-12-26T02:33:14Z
   validator_version: 2
+- id: T-20261222-tokenomics-beaba-alinhado
+  path: cvg/tasks/T-20261222-tokenomics-beaba-alinhado.md
+  status: ready
+  effort: XS
+  last_validated: 2026-12-26T02:33:14Z
+  validator_version: 2
 - id: T-20261222-tokenomics-chaves
   path: cvg/tasks/T-20261222-tokenomics-chaves.md
   status: ready
@@ -3299,6 +3311,7 @@ ready_queue:
   - T-20261222-aba-factories-c2
   - T-20261222-acertos-no-celular
   - T-20261222-agenda-984-305-c2
+  - T-20261222-agenda-na-hora
   - T-20261222-agentes-conta-d
   - T-20261222-agentes-desenho-copia
   - T-20261222-agentes-desenho-dois
@@ -3540,6 +3553,7 @@ ready_queue:
   - T-20261222-tokenomics-apresentacao-c2
   - T-20261222-tokenomics-apresentacao-e
   - T-20261222-tokenomics-base
+  - T-20261222-tokenomics-beaba-alinhado
   - T-20261222-tokenomics-chaves
   - T-20261222-tokenomics-conta
   - T-20261222-tokenomics-equipe
@@ -3589,8 +3603,8 @@ in_progress:
 blocked:
 
 stats:
-  total: 515
-  ready: 486
+  total: 517
+  ready: 488
   in_progress: 0
   blocked: 0
   done: 0
