@@ -1,9 +1,11 @@
 // Calendário de São Paulo, independente do TZ da máquina. Puro: serve no cliente.
-export type PeriodKey = "dia" | "semana" | "mes" | "6meses" | "intervalo";
+/** Todas as chaves que o calendário conhece, mais o intervalo de datas: a lista que as rotas aceitam. */
+export const CHAVES_DE_PERIODO = ["24h", "dia", "ontem", "semana", "mes", "6meses", "12meses", "geral", "intervalo"] as const;
+export type PeriodKey = (typeof CHAVES_DE_PERIODO)[number];
 export type Bucket = "hour" | "day" | "week";
 
 /** Os períodos da aba Factories, das listas e da API: a ordem é a dos botões. */
-export const PERIODOS = ["dia", "semana", "mes", "6meses"] as const;
+export const PERIODOS = ["24h", "dia", "ontem", "semana", "mes", "6meses", "12meses", "geral"] as const;
 export type Periodo = (typeof PERIODOS)[number];
 /** O período de um texto (da URL); outro valor, `null`. */
 export function lePeriodo(valor: string | null): Periodo | null {
@@ -51,6 +53,12 @@ function parseDay(s: string): number {
 
 /** `to` é exclusivo. */
 export function periodRange(key: PeriodKey, now: Date, custom?: { from: string; to: string }): { from: Date; to: Date; bucket: Bucket; label: string } {
+  if (key === "24h") {
+    // acaba no fim do minuto de agora: no mesmo minuto a janela não muda, e a conta guardada serve
+    const to = (Math.floor(now.getTime() / 60_000) + 1) * 60_000;
+    const from = to - DAY;
+    return { from: new Date(from), to: new Date(to), bucket: "hour", label: `${br(civil(new Date(from)))} a ${br(civil(new Date(to - 1)))}` };
+  }
   const today = civil(now);
   const y = new Date(today).getUTCFullYear();
   const m = new Date(today).getUTCMonth();
@@ -59,6 +67,8 @@ export function periodRange(key: PeriodKey, now: Date, custom?: { from: string; 
   let bucket: Bucket = "day";
   if (key === "dia") {
     [first, end, bucket] = [today, today + DAY, "hour"];
+  } else if (key === "ontem") {
+    [first, end, bucket] = [today - DAY, today, "hour"];
   } else if (key === "semana") {
     first = monday(today);
     end = first + 7 * DAY;
@@ -66,6 +76,10 @@ export function periodRange(key: PeriodKey, now: Date, custom?: { from: string; 
     [first, end] = [Date.UTC(y, m, 1), Date.UTC(y, m + 1, 1)];
   } else if (key === "6meses") {
     [first, end, bucket] = [Date.UTC(y, m - 5, 1), Date.UTC(y, m + 1, 1), "week"];
+  } else if (key === "12meses") {
+    [first, end, bucket] = [Date.UTC(y, m - 11, 1), Date.UTC(y, m + 1, 1), "week"];
+  } else if (key === "geral") {
+    [first, end, bucket] = [Date.UTC(2020, 0, 1), today + DAY, "week"];
   } else if (key === "intervalo") {
     if (!custom) throw new RangeError("intervalo exige from e to");
     const [a, b] = [parseDay(custom.from), parseDay(custom.to)];

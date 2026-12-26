@@ -227,6 +227,7 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `id`: lowercase letters, numbers and hyphen. `nome` and `repos` are required. `resumo` is optional.
 - `repos` takes the **name** of the repository (the folder's name), not the path. A repository can belong to only one factory.
 - Without the file, the screen warns `Não encontrei o arquivo factories.yaml.` and everything goes under "No factory".
+- Above the cards, the Factory flow shows what is at each stage right now; click a stage to open its list. A stage with no source says "no data".
 
 ## Privacy 🔒
 
@@ -295,6 +296,8 @@ The three-dot button, at the end of the bar, holds the pages that do not fit in 
 ![Each card is an agent, with model, state and value; the lines show who called whom. Tap to enlarge.](docs/img/arquitetura-en.png)
 
 _Each card is an agent, with model, state and value; the lines show who called whom. Tap to enlarge._
+
+**Comment on a task.** Under the list in **Conversation**, the **Your comment** field keeps your note in the panel, and it is still there after a reload. With **Notify the bot** checked (it starts checked), the panel also sends the note to the task's owner bot through Orca. Uncheck the box to keep one comment from notifying the bot. To turn it off for good, set `avisar_bot` to `false` in `config/observatory.json`. The panel notifies at most 10 times an hour; past that, the comment is still saved and the screen says it was not notified.
 
 **A trace** shows the request and the response at a glance. The rest sits behind buttons, such as **More details**, and the whole trace comes out in **Download JSON**.
 

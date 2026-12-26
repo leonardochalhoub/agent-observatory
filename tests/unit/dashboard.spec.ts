@@ -138,13 +138,13 @@ test("DB-6 o Orca fora do ar aparece no Dashboard só depois de 120 s, com a hor
   db.close();
 });
 
-test("DB-6 GET /api/dashboard: semana por padrão, os quatro períodos, e 400 no que não existe", async () => {
+test("DB-6 GET /api/dashboard: semana por padrão, os períodos, e 400 no que não existe", async () => {
   const { db, dbPath } = await cena(SESSOES);
   db.close();
   process.env.OBS_DB = dbPath;
   const rota: any = await import("../../src/app/api/dashboard/route").catch(() => ({}));
   expect(typeof rota.GET, "src/app/api/dashboard/route.ts exporta GET").toBe("function");
-  expect(((await import("../../src/server/dashboard")) as any).PERIODOS, "a lista que o quadro também usa").toEqual(["dia", "semana", "mes", "6meses"]);
+  expect(((await import("../../src/server/dashboard")) as any).PERIODOS, "a lista que o quadro também usa").toEqual(["24h", "dia", "ontem", "semana", "mes", "6meses", "12meses", "geral"]);
   const get = async (qs: string) => {
     const r: Response = await rota.GET(new Request(`http://127.0.0.1/api/dashboard${qs}`));
     return [r.status, (await r.json())?.periodo?.chave ?? null];

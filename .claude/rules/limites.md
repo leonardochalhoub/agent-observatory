@@ -28,6 +28,7 @@ O pedido do dono já é o ok para o que ele pediu. Em tarefa da Fábrica, a spec
 Só deste projeto:
 
 - MUST só ler as sessões e os registros dos agentes, sem alterar nada na origem.
+- Exceção aprovada pelo dono (spec 320): com "Avisar o bot", o painel manda mensagem ao bot dono pelo Orca (`orca orchestration send`). Nenhuma outra escrita nas fontes.
 - MUST mostrar só o que a origem prova; quando faltar dado, dizer o que falta e por quê.
 - MUST NOT pôr conversa, dado real, segredo ou caminho pessoal em commit, teste, pull request ou log: o repositório é público.
 - MUST NOT levar mudança para a `main` antes do julgamento final do painel.

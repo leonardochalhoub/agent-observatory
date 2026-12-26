@@ -6,6 +6,7 @@ import "./muda.css";
 import "./conversa.css";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import { Icone, Sinal, iniciais } from "./agile-pecas";
+import { ComentarioDono } from "./ComentarioDono";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
 import { dataCurta, dataDoPasso, dateTime, duration, int, intervaloDeMarcos, NO_DATA, usd } from "./format";
@@ -147,7 +148,7 @@ function Marcacao({ texto, termo }: { texto: string; termo: string }) {
 }
 
 /** Texto longo mostra 10 linhas; na busca aparece inteiro. */
-function Texto({ texto, termo }: { texto: string; termo: string }) {
+export function Texto({ texto, termo }: { texto: string; termo: string }) {
   const caixa = useRef<HTMLDivElement>(null);
   const id = useId();
   const [aberto, setAberto] = useState(false);
@@ -413,6 +414,8 @@ function Prs({ prs }: { prs: HistoriaDaConversa["prs"] }) {
 function DoAgile({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: BuscaDaArvore; item: HistoriaDaArvore | undefined; gaveta?: NaGaveta }) {
   const factory = item && (item.factory === "sem-factory" ? t("Sem factory") : agile.data!.factories.find((f) => f.id === item.factory)?.nome.replace(/^Factory /, ""));
   const [chave, rotuloEpico, responsavel] = partes("Chave · Épico · Responsável");
+  // na gaveta, a Factory vem depois de "Quem pediu"; na página da tarefa, antes do Responsável (não muda)
+  const linhaFactory = factory && <Linha rotulo={t("Factory")}>{factory}</Linha>;
   const bloco = useRef<HTMLDListElement>(null);
   // os campos que se mudam ficam à vista também no celular: os detalhes abrem sozinhos (B-11, AM-8)
   useEffect(() => {
@@ -434,7 +437,7 @@ function DoAgile({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: Bus
             </Linha>
           </>
         )}
-        {factory && <Linha rotulo={t("Factory")}>{factory}</Linha>}
+        {!gaveta && linhaFactory}
         <Linha rotulo={responsavel!}>
           <span className="conversa-linha">
             <span className="agile-bot" aria-hidden="true">{iniciais(h.bot)}</span>
@@ -442,6 +445,7 @@ function DoAgile({ h, agile, item, gaveta }: { h: HistoriaDaConversa; agile: Bus
           </span>
         </Linha>
         {gaveta && <Linha rotulo={t("Quem pediu")}>{gaveta.pediu ?? t(NO_DATA)}</Linha>}
+        {gaveta && linhaFactory}
       </dl>
     </>
   );
@@ -630,6 +634,7 @@ export function Conversa({ busca, gaveta }: { busca: BuscaDaConversa; gaveta?: N
         {gaveta?.corpo}
         {!gaveta && agile.data && item && <PainelPontos key={h.numero} numero={h.numero} dados={agile.data} item={item} reler={agile.tentar} />}
         <Lista h={h} />
+        {!gaveta && <ComentarioDono key={h.numero} numero={h.numero} recarrega={busca.tentar} />}
       </div>
       <Detalhes h={h} agile={agile} item={item} gaveta={gaveta} />
     </div>

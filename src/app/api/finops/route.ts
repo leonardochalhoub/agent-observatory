@@ -1,10 +1,10 @@
-import type { PeriodKey } from "@/lib/period";
+import { CHAVES_DE_PERIODO, type PeriodKey } from "@/lib/period";
 import { donasDe, lerDeclaracao } from "@/server/factories";
 import { A_VISTA, blocoDasTarefas, daFoto, finops, paginaFinops } from "@/server/metrics";
 import { lerRecorte } from "@/server/recorte";
 import { badRequest, now, reply } from "@/server/runtime";
 
-const PERIODS = ["dia", "semana", "mes", "6meses", "intervalo"];
+const PERIODS: readonly string[] = CHAVES_DE_PERIODO;
 /** o resto de cada tabela longa, e a lista de operações, depois da primeira carga */
 const MAIS = ["agent", "costState", "operacoes"];
 /** identificador da foto que a primeira carga devolveu (um UUID); só caracteres seguros */

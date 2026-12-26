@@ -227,6 +227,7 @@ OBS_FACTORIES=~/factories.yaml npm run start
 - `id`: letras minúsculas, números e hífen. `nome` e `repos` são obrigatórios. `resumo` é opcional.
 - `repos` leva o **nome** do repositório (o da pasta), não o caminho. Um repositório só pode ser de uma factory.
 - Sem o arquivo, a tela avisa `Não encontrei o arquivo factories.yaml.` e tudo fica em "Sem factory".
+- Acima dos cartões, o fluxo da Factory mostra o que há em cada etapa agora; o clique na etapa abre a lista dela. Etapa sem fonte diz "sem dado".
 
 ## Privacidade 🔒
 
@@ -295,6 +296,8 @@ No botão de três pontos, no fim da barra, ficam as páginas que não cabem nel
 ![Cada cartão é um agente, com modelo, estado e valor; as linhas mostram quem chamou quem. Toque para ampliar.](docs/img/arquitetura-pt.png)
 
 _Cada cartão é um agente, com modelo, estado e valor; as linhas mostram quem chamou quem. Toque para ampliar._
+
+**Comentar numa tarefa.** Embaixo da lista, na **Conversa**, o campo **Seu comentário** guarda a sua nota no painel, e ela continua lá depois de recarregar. Com **Avisar o bot** marcada (vem marcada), o painel também manda a nota ao bot dono da tarefa, pelo Orca. Desmarque a caixa para que aquele comentário não avise o bot. Para desligar de vez, troque `avisar_bot` por `false` em `config/observatory.json`. O painel avisa no máximo 10 vezes por hora; passou disso, o comentário fica guardado e a tela diz que não foi avisado.
 
 **Um trace** mostra o pedido e a resposta à vista. O resto fica atrás de botões, como **Mais detalhes**, e o trace inteiro sai em **Baixar JSON**.
 

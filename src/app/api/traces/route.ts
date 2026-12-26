@@ -1,3 +1,4 @@
+import { CHAVES_DE_PERIODO } from "@/lib/period";
 import { intervaloDoPedido, lerDeclaracao } from "@/server/factories";
 import { BASE, type Pronta } from "@/server/prontas";
 import { lerRecorte, sessoesDe } from "@/server/recorte";
@@ -13,7 +14,6 @@ function tabelaDe({ em, corpo }: Pronta): TabelaDeTraces {
 }
 
 // intervalo pede from e to (aaaa-mm-dd): sem eles, ou com dia que não existe, a resposta é 400
-const PERIODOS = ["dia", "semana", "mes", "6meses", "intervalo"] as const;
 
 /** Valor da lista; undefined se ausente, null se fora dela (vira 400). */
 function escolha<T extends string>(raw: string | null, valores: readonly T[]): T | undefined | null {
@@ -25,7 +25,7 @@ export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const sort = escolha(params.get("sort"), SORT_KEYS);
   const dir = escolha(params.get("dir"), ["asc", "desc"] as const);
-  const periodo = escolha(params.get("periodo"), PERIODOS);
+  const periodo = escolha(params.get("periodo"), CHAVES_DE_PERIODO);
   // tarefa só com dígitos é a do Orca (recorte, F26); com texto, o título da folha, como antes
   const tarefaRaw = params.get("tarefa");
   const tarefaDoOrca = tarefaRaw !== null && /^\d+$/.test(tarefaRaw) ? tarefaRaw : undefined;

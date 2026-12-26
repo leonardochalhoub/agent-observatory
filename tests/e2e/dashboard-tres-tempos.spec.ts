@@ -39,7 +39,7 @@ const explicacao = (page: Page) => page.getByTestId("tempo-explicacao");
 const alturaDaFaixa = (page: Page) => faixa(page).evaluate((e) => e.getBoundingClientRect().height);
 const semRolagemDeLado = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-test("TD-1 os três tempos são uma faixa de 40 px, em largura toda, abaixo dos quatro cartões; a página não rola a 1272 × 649 e o quadro fica com 285 px ou mais; rótulos numa linha e barra de 4 px (B-1, B-2, B-9, B-15, B-16, A-2)", async ({ page, start }) => {
+test("TD-1 os três tempos são uma faixa de 85 px (a amostra: título em cima, três partes em grade, nome embaixo), em largura toda, abaixo dos quatro cartões; a página não rola a 1272 × 649 e o quadro fica com 285 px ou mais; rótulos numa linha e barra de 4 px (B-1, B-2, B-9, B-15, B-16, A-2)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.setViewportSize({ width: 1272, height: 649 });
@@ -67,12 +67,13 @@ test("TD-1 os três tempos são uma faixa de 40 px, em largura toda, abaixo dos 
   expect(await estilo("bots", "backgroundColor"), "conversa: a cor de custo do FinOps, sem amarelo").toBe(corDoFinops);
   // os quatro cartões mantêm o nome de sempre; a faixa é irmã da seção e vem depois dela
   await expect(page.getByTestId("indicadores").getByRole("heading", { level: 2 })).toHaveText([/^Equivalente em API/, /^Tarefas concluídas/, /^Agentes/, /^Aceitas na 1ª tentativa/]);
-  // geometria (contas): altura 40 = 40 px de faixa; largura igual à da seção de cartões (± 1 px); vão de 8 px abaixo dos cartões (± 1 px)
+  // geometria (contas, medidas em 1272 × 649): faixa = 8 (padding) + 16 (título) + 6 (margem) + 47 (partes: 24 do número + 4 + 16 do nome, com 3 px de folga) + 8 (padding) = 85 px;
+  // antes eram 40 px com tudo numa linha; a linha de cima da parte tem o número, a unidade e "Ver a fonte", a de baixo o nome. Largura igual à dos cartões (± 1 px); vão de 8 px (± 1 px)
   const geo = await page.evaluate(() => {
     const r = (e: Element | null) => { if (!e) throw new Error("falta um elemento"); const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, bottom: b.bottom }; };
     return { faixa: r(document.querySelector('[data-testid="tempos-faixa"]')), cartoes: r(document.querySelector(".indicadores")), quadro: r(document.querySelector('[data-testid="quadro"]')), barra: r(document.querySelector(".tempo-barra")), explica: r(document.querySelector(".tempo-explica")), pagina: [document.documentElement.scrollWidth, document.documentElement.scrollHeight] };
   });
-  expect(Math.abs(geo.faixa.h - 40), `faixa ${geo.faixa.h} px`).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(geo.faixa.h - 85), `faixa ${geo.faixa.h} px`).toBeLessThanOrEqual(0.5);
   expect(Math.abs(geo.faixa.w - geo.cartoes.w), "faixa com a largura dos cartões").toBeLessThanOrEqual(1);
   expect(Math.abs(geo.faixa.y - geo.cartoes.bottom - 8), "vão de 8 px abaixo dos cartões").toBeLessThanOrEqual(1);
   // a página cabe: 1272 × 649 sem rolagem de lado nem de cima (A-2)
@@ -146,9 +147,10 @@ test("TD-3 com uma factory escolhida, os bots mostram \"–\" e a parte diz \"s�
   await expect(explicacao(page)).toContainText("aparecem só no total");
   await expect(explicacao(page)).not.toContainText("US$ 2,00");
   await page.keyboard.press("Escape");
-  // fonte (B-8): o número de agentes abre a janela com a regra "Horas de agente"
+  // lista (B-2): o número de agentes é link para a lista das horas dos agentes; a fonte é o "Ver a fonte" da parte (B-3)
   await page.goto(app.url("/"));
-  await numero(page, "agentes").getByRole("button").click();
+  await expect(numero(page, "agentes").getByRole("link")).toHaveAttribute("href", /\/lista\/horas\?parte=agentes/);
+  await bloco(page, "agentes").getByTestId("ver-fonte").click();
   await expect(page.getByTestId("provenance")).toContainText("Horas de agente");
   await page.keyboard.press("Escape");
   // falha: sem total de tempo, as três partes dizem "sem dado" e os cartões seguem
@@ -174,22 +176,23 @@ test("TD-3 com uma factory escolhida, os bots mostram \"–\" e a parte diz \"s�
   await expect(numero(page, "agentes")).toHaveText("0");
 });
 
-test("TD-4 de 1140 px para cima, uma linha de 40 px; de 1139 px para baixo, cada tempo numa linha com o rótulo visível e sem rolagem de lado; o \"?\" tem alvo de 44 px abaixo de 1200 px; a 390, o Vigia não cobre texto (B-1, B-2, B-7, B-8)", async ({ page, start }) => {
+test("TD-4 a partir de 1140 px, as três partes na mesma linha de grade com o nome embaixo (faixa de 110 px a 1140, por causa da nota de \"tempo só aberto\"); de 1139 px para baixo, o mesmo, com o rótulo visível e sem rolagem de lado; o \"?\" tem alvo de 44 px abaixo de 1200 px; a 390, o Vigia não cobre texto (B-1, B-2, B-7, B-8)", async ({ page, start }) => {
   const app = await start();
   await cena(page, { dashboard: (p) => tresFalso(p) });
   await page.goto(app.url("/"));
   await expect(titulo(page)).toHaveText("Tempo dos agentes · 679 h");
   // quantas linhas (tops distintos) têm os três tempos
   const linhas = () => page.locator('[data-testid^="tempo-"]:not([data-testid="tempos-faixa"])').evaluateAll((es) => new Set(es.map((e) => Math.round(e.getBoundingClientRect().top))).size);
-  // 1140 px (o limite): uma linha de 40 px com os rótulos
+  // 1140 px (o limite): as três partes numa linha de grade (mesmo topo); a faixa tem 110 px = 8 + 16 + 6 + 72 + 8, em que 72 é a parte
+  // "tempo só aberto" com a nota (24 número + 4 + 16 nome + 4 + 24 "Ver a fonte"), que a grade estica para as três
   await page.setViewportSize({ width: 1140, height: 662 });
-  await expect.poll(() => alturaDaFaixa(page)).toBe(40);
-  expect(await linhas(), "1140: uma linha").toBe(1);
+  await expect.poll(() => alturaDaFaixa(page)).toBe(110);
+  expect(await linhas(), "1140: uma linha de grade").toBe(1);
   // 1139, 984, 983 e 390 px: uma linha por tempo, cada rótulo visível (sem a palavra fora da linha), sem rolagem de lado.
   // A página pode rolar na vertical; a 984 × 662 não é mais exigida (B-2).
   for (const largura of [1139, 984, 983, 390]) {
     await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 662 });
-    await expect.poll(linhas, { message: `${largura}: uma linha por tempo` }).toBe(3);
+    await expect.poll(linhas, { message: `${largura}: as três partes na mesma linha de grade` }).toBe(1);
     for (const id of ["agentes", "bots", "aberto"] as const) await expect(nome(page, id), `${largura}: rótulo visível`).toBeVisible();
     expect(await semRolagemDeLado(page), `${largura}: sem rolagem de lado`).toBe(true);
   }
@@ -233,7 +236,7 @@ test("TD-5 o \"?\" abre a explicação por clique, Enter, Espaço e passagem do 
   await expect(explicacao(page)).toContainText("Tempo só aberto: sessão aberta e parada, sem ninguém trabalhando. Não custa.");
   await expect(explicacao(page)).not.toContainText("Os três somam o total do período.");
   // a explicação não empurra nada: a faixa segue com 40 px e o quadro não muda de topo
-  expect(await alturaDaFaixa(page), "com a explicação aberta, a faixa segue com 40 px").toBe(40);
+  expect(await alturaDaFaixa(page), "com a explicação aberta, a faixa segue com 85 px (1272 × 649)").toBe(85);
   expect(await quadroTopo()).toBe(topoAntes);
   await page.keyboard.press("Escape");
   await expect(explicacao(page)).toBeHidden();
@@ -276,7 +279,7 @@ test("TD-6 em espanhol e em inglês a faixa sai no idioma, com os números iguai
     // a linha inteira (título, três partes, "?") cabe em 1272 − 48 = 1224 px, sem corte (B-9)
     const linhaInteira = await faixa(page).evaluate((f) => { const r = [...f.querySelectorAll("h2, .tempo-bloco, .tempo-ajuda")].map((e) => e.getBoundingClientRect()); return Math.max(...r.map((b) => b.right)) - Math.min(...r.map((b) => b.left)); });
     expect(linhaInteira, `${i}: linha inteira`).toBeLessThanOrEqual(1224);
-    expect(await alturaDaFaixa(page), `${i}: faixa de 40 px`).toBe(40);
+    expect(await alturaDaFaixa(page), `${i}: faixa de 85 px (1248 × 790, medida)`).toBe(85);
     // a explicação diz o que entra fora das factories, no idioma (R-3)
     await page.getByRole("button", { name: ajuda }).click();
     await expect(explicacao(page), `${i}: os quatro usos`).toContainText(usos);

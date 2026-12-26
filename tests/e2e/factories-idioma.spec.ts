@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 
 const antes = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+const MARCOS = { pedida: null, comecou: null, concluida: null };
 const factory = (id: string, nome: string, over: Record<string, unknown> = {}) => ({
   id, nome, resumo: `O resumo da ${nome}.`, repos: [id], estado: "parada", agentesAgora: 0, ultimaAtividade: antes(300),
   tarefas: [], concluidas: 0, execucoes: 0, nanoUsd: null, semPreco: 0, tokens: null, partes: [], listas: { execucoes: 0, traces: 0 }, ...over,
@@ -12,8 +13,8 @@ const CORPO = {
   periodo: { chave: "mes", rotulo: "01/12/2026 a 31/12/2026" }, avisos: [] as string[],
   factories: [
     factory("horta", "Factory Horta do Bairro", { estado: "trabalhando", agentesAgora: 3, execucoes: 1188, nanoUsd: 663_490_000_000, tokens: 3_536_207_097, concluidas: 11, listas: { execucoes: 1188, traces: 1226 },
-      tarefas: [{ numero: 20, titulo: "Canteiro novo", estado: "in_progress", atualizadaEm: antes(2), execucoes: 2, agora: true }] }),
-    factory("padaria", "Factory Padaria", { estado: "esperando-voce", execucoes: 1, nanoUsd: 5_000, tokens: 900, concluidas: 1, tarefas: [{ numero: 50, titulo: "Preço do pão", estado: "needs_you", atualizadaEm: antes(10), execucoes: 1, agora: false }] }),
+      tarefas: [{ numero: 20, titulo: "Canteiro novo", estado: "in_progress", atualizadaEm: antes(2), execucoes: 2, agora: true, marcos: MARCOS }] }),
+    factory("padaria", "Factory Padaria", { estado: "esperando-voce", execucoes: 1, nanoUsd: 5_000, tokens: 900, concluidas: 1, tarefas: [{ numero: 50, titulo: "Preço do pão", estado: "needs_you", atualizadaEm: antes(10), execucoes: 1, agora: false, marcos: MARCOS }] }),
   ],
   sem: factory("sem-factory", "Sem factory", { execucoes: 7, nanoUsd: 2_000_000_000, tokens: 50 }),
 };
