@@ -481,3 +481,16 @@ test("HG-11 (B-5, B-6, B-7, B-8, B-9, B-10, B-11, R-5, R-6, R-7, R-8, R-9, R-10,
     await fechaComEsc(page);
   }
 });
+
+// B-1: a descrição sai formatada, como na conversa da página da tarefa; a marcação não aparece.
+test("HG-12 (B-1): a descrição da gaveta sai formatada, sem a marcação crua", async ({ page, start }) => {
+  const app = await start();
+  await monta(page);
+  await page.route(/\/api\/agile\/historias\/12(\?.*)?$/, (r) => r.fulfill({ json: { ...detalhe(12), descricao: "**Prazo:** hoje.\n\n- avisar no painel\n- conferir a mensagem" } }));
+  await abre(page, app, "/agile?visao=quadro&ver=12");
+  const caixa = gaveta(page).locator(".sec .texto-item");
+  await expect(caixa.locator("strong")).toHaveText("Prazo:");
+  await expect(caixa.locator("ul > li")).toHaveText(["avisar no painel", "conferir a mensagem"]);
+  await expect(caixa).not.toContainText("**");
+  await expect(caixa).not.toContainText("- avisar");
+});
