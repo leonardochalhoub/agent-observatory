@@ -1,8 +1,9 @@
 // F17 aba-factories: o que a tela diz sobre a resposta de /api/factories. Funções puras; os textos saem da tabela de idioma.
 import { localAtual, t, type Chave } from "./idioma";
 import type { Periodo } from "./period";
+import type { Marcos } from "@/server/tarefas";
 
-export type TarefaDaFactory = { numero: number; titulo: string; estado: string | null; atualizadaEm: string | null; execucoes: number; agora: boolean };
+export type TarefaDaFactory = { numero: number; titulo: string; estado: string | null; atualizadaEm: string | null; execucoes: number; agora: boolean; marcos: Marcos };
 export type ParteDaFactory = { nome: string; execucoes: number; nanoUsd: number | null; semPreco: number; tokens: number | null };
 export type Factory = {
   id: string;

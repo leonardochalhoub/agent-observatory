@@ -35,7 +35,8 @@ export const numero = (v: number | null | undefined, casas = 0) =>
   finito(v) ? v.toLocaleString(localAtual(), { useGrouping: "always", minimumFractionDigits: casas, maximumFractionDigits: casas }) : t(NO_DATA);
 export const horas = (h: number | null | undefined) => (finito(h) ? `${numero(h, 1)} h` : t(NO_DATA));
 /** Horas de pessoa: sem casa decimal. */
-export const horasDePessoa = (h: number | null | undefined) => (!finito(h) ? t(NO_DATA) : h > 0 && h < 1 ? tk("menos de 1 h") : `${numero(h)} h`);
+// U+00A0 antes do h: a unidade não quebra para outra linha (folha datas-dos-passos)
+export const horasDePessoa = (h: number | null | undefined) => (!finito(h) ? t(NO_DATA) : h > 0 && h < 1 ? tk("menos de 1 h") : `${numero(h)}\u00a0h`);
 export const vezes = (v: number | null | undefined) => (finito(v) ? `${numero(v, v < 10 ? 1 : 0)}×` : t(NO_DATA));
 export function minutos(m: number | null | undefined): string {
   if (!finito(m)) return t(NO_DATA);
@@ -86,6 +87,50 @@ export function dataCurta(iso: string | null): string {
   const completa = formatDateTime(new Date(iso));
   return datas(`${completa.slice(0, 5)} ${completa.slice(11, 16)}`);
 }
+/** O rótulo de cada passo do marco (folha datas-dos-passos). A chave é o texto da tabela de idiomas. */
+export const ROTULO_DO_MARCO = {
+  pedida: "Pedida",
+  comecou: "Começou",
+  esperandoVoce: "Esperando você desde",
+  esperando: "Esperando desde",
+  ultimoSinal: "Último sinal",
+  ociosa: "Ociosa desde",
+  concluida: "Concluída",
+  cancelada: "Cancelada",
+} satisfies Record<string, Chave>;
+export type PassoDoMarco = keyof typeof ROTULO_DO_MARCO;
+
+/** "dd/mm" do instante de Brasília, com "/aaaa" só quando o ano não é o do relógio `agora`. */
+function diaNoRelogio(completa: string, agora: number): string {
+  return completa.slice(6, 10) === formatDateTime(new Date(agora)).slice(6, 10) ? completa.slice(0, 5) : completa.slice(0, 10);
+}
+/** Dia e hora de Brasília de um marco ("23/12 14:07"); o ano só quando não é o do relógio. Sem data, `null`. Passa por `datas()`, como `dataCurta`. */
+export function dataDoMarco(iso: string | null, agora: number): string | null {
+  if (iso === null) return null;
+  const completa = formatDateTime(new Date(iso));
+  return datas(`${diaNoRelogio(completa, agora)} ${completa.slice(11, 16)}`);
+}
+/** O dia de um marco ("23/12"), com o ano só quando não é o do relógio. Sem data, `null`. */
+export function diaDoMarco(iso: string | null, agora: number): string | null {
+  return iso === null ? null : datas(diaNoRelogio(formatDateTime(new Date(iso)), agora));
+}
+/** A dica do marco, com a hora e o fuso que a linha não mostra: "Começou 22/12/2026 18:57:00, UTC−3". */
+export function dicaDoMarco(passo: PassoDoMarco, iso: string): string {
+  return t("{rotulo} {quando}, UTC−3", { rotulo: t(ROTULO_DO_MARCO[passo]), quando: datas(formatDateTime(new Date(iso))) });
+}
+/** A data de um passo numa lista: o texto (o traço "–" quando o passo não aconteceu), a dica e o nome do passo para o leitor de tela. */
+export const dataDoPasso = (iso: string | null, passo: PassoDoMarco, agora: number) => ({
+  texto: dataDoMarco(iso, agora) ?? "–",
+  dica: iso === null ? undefined : dicaDoMarco(passo, iso),
+  rotulo: t(ROTULO_DO_MARCO[passo]),
+});
+/** O tempo entre dois marcos em horas e minutos ("1 h 0 min"; abaixo de uma hora, "45 min"), com espaço que não quebra. */
+export function intervaloDeMarcos(de: string, ate: string): string {
+  const min = Math.max(0, Math.floor((Date.parse(ate) - Date.parse(de)) / 60_000));
+  const h = Math.floor(min / 60);
+  return h > 0 ? `${int(h)}\u00a0h ${int(min % 60)}\u00a0min` : `${int(min)}\u00a0min`;
+}
+
 export const duration = (ms: number | null) => (ms === null ? t(NO_DATA) : formatDuration(ms, localAtual()));
 /** Tempo de trabalho em minutos: "38 min"; a partir de 60, horas com uma casa ("1,0 h"). */
 export function duracaoTarefa(min: number | null): string {
@@ -148,10 +193,12 @@ export function subtituloPartes(r: Pick<ListedRun, "repo" | "kind" | "role" | "w
   const modelo = modeloCurto(r.model);
   const parteModelo: Pedaco | null = modelo ? { texto: modelo, tipo: "modelo" } : null;
   const motivo: Pedaco | null = r.solto ? { texto: r.solto, tipo: "motivo" } : null;
+  // "cópia temporária" não é nome de projeto: a tela diz que o projeto não foi identificado (B-16)
+  const projeto = r.repo === "cópia temporária" ? t("projeto não identificado") : r.repo;
   const pedacos: (Pedaco | null)[] =
     r.kind === "bot"
-      ? [r.repo.startsWith("bot ") ? null : { texto: r.repo }, r.role ? { texto: r.role } : null, parteModelo ?? { texto: SOURCE[r.source] ?? r.source }, motivo]
-      : [{ texto: r.repo }, { texto: papel(r) }, parteModelo, motivo];
+      ? [r.repo.startsWith("bot ") ? null : { texto: projeto }, r.role ? { texto: r.role } : null, parteModelo ?? { texto: SOURCE[r.source] ?? r.source }, motivo]
+      : [{ texto: projeto }, { texto: papel(r) }, parteModelo, motivo];
   return pedacos.filter((p): p is Pedaco => p !== null && p.texto !== "");
 }
 

@@ -5,7 +5,7 @@ import { datas, t, traduz } from "@/lib/idioma";
 import { curto } from "@/lib/numero";
 import { useBusca, useLiveCalmo } from "./data";
 import { Estado } from "./Estado";
-import { dataCurta, int, usd } from "./format";
+import { dataCurta, dataDoPasso, int, usd, type PassoDoMarco } from "./format";
 import "./factories.css";
 import { AoVivo } from "./AoVivo";
 import { useCaminho, type Numeros } from "./Caminho";
@@ -82,6 +82,16 @@ function Titulo({ texto, certo }: { texto: string; certo: number | null }) {
       <h1>{texto}</h1>
       <AoVivo dados={certo} />
     </div>
+  );
+}
+
+/** Uma data de passo na lista da factory: o dia e a hora de Brasília, o traço quando o passo não aconteceu (B-13). */
+function colunaDoPasso(testid: string, iso: string | null, passo: PassoDoMarco) {
+  const p = dataDoPasso(iso, passo, Date.now());
+  return (
+    <span data-testid={testid} aria-label={p.rotulo} title={p.dica}>
+      {p.texto}
+    </span>
   );
 }
 
@@ -363,6 +373,12 @@ export function PaginaDaFactory({ id }: { id: string }) {
                   <SeloDe selo={seloDaTarefa(x.estado, x.agora)} testid="factory-tarefa-estado" />
                   <span className="muted factory-tarefa-meta">
                     {[x.atualizadaEm ? t("atualizada {data}", { data: dataCurta(x.atualizadaEm) }) : t("sem data registrada"), x.execucoes > 0 ? plural(x.execucoes, "agente", "agentes") : t("ainda sem execução")].join(" · ")}
+                  </span>
+                  {/* as três datas dos passos, no mesmo formato da lista de Tarefas (folha datas-dos-passos, B-13) */}
+                  <span className="factory-tarefa-datas">
+                    {colunaDoPasso("factory-tarefa-pedida", x.marcos.pedida, "pedida")}
+                    {colunaDoPasso("factory-tarefa-comecou", x.marcos.comecou, "comecou")}
+                    {colunaDoPasso("factory-tarefa-concluida", x.marcos.concluida, "concluida")}
                   </span>
                 </li>
               ))}

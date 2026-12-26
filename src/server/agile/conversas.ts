@@ -4,6 +4,7 @@ import { obj, text } from "../adapters/types";
 import type { Db } from "../db";
 import { lePainel } from "../painel-arquivo";
 import { redactJson } from "../redact";
+import { marcosDeUmItem, type Marcos } from "../tarefas";
 import { lerRegistro } from "./registro";
 
 export interface Autor {
@@ -50,6 +51,8 @@ export interface Historia {
   prs: PrDoOrca[];
   /** completa: a cópia vai até o ultimoEvento */
   conversa: { completa: boolean; comentarios: number; doDono: number; acontecimentos: Acontecimento[] };
+  /** os marcos da linha do tempo (`marcosDaTarefa`), os mesmos do quadro e da lista */
+  marcos: Marcos;
 }
 
 /** Com este tanto de falhas numa volta, ela para: o Orca deve estar fora do ar. */
@@ -301,5 +304,6 @@ export function historia(db: Db, numero: number): Historia | null {
     espera: item.espera ?? null,
     prs: [...prs.values()],
     conversa: { completa: fim !== undefined && ultima !== undefined && ultima >= fim, comentarios: totalComentarios, doDono, acontecimentos: comMudancas(acontecimentos, item.number) },
+    marcos: marcosDeUmItem(db, item),
   };
 }
